@@ -1,0 +1,547 @@
+import {
+  buildTree,
+  describe,
+  intoTree,
+  previewStats,
+  traitLevel,
+  type AbilityDef,
+  type ActiveTrait,
+  type IntoTree,
+  type ItemId,
+  type RecipeTree,
+  type StatMods,
+  type TraitId,
+  type UnitId,
+} from '../../core';
+import { useEffect, useRef } from 'react';
+import { assetUrl } from '../../assets/manifest';
+import { spellLook, type Delivery, type School } from '../../art/spellLook';
+import { unitStage } from '../../render3d/unitStage';
+import { formatMods, roleLabel, statLines, thresholdLabel } from '../format';
+import { gameCtx as ctx } from '../store';
+import { factionColors, rarityColors, tierColors } from '../theme';
+import { Tip } from './Tip';
+
+// ---------- small visual atoms ----------
+
+type CSSVars = React.CSSProperties & Record<`--${string}`, string | number>;
+
+export const rarityColor = (level: number): string =>
+  rarityColors[level - 1] ?? rarityColors[rarityColors.length - 1] ?? '#9c9282';
+
+export const rarityName = (level: number): string => ctx.config.units.rarities[level - 1] ?? `Level ${level}`;
+
+/**
+ * The character figure alone: the unit's 3D battle model on a transparent background, feet at
+ * the bottom, idling (or a cached still with `animate={false}`, for long lists).
+ */
+export function UnitFigure({
+  def,
+  size = 120,
+  className,
+  animate = true,
+}: {
+  def: UnitId;
+  size?: number;
+  className?: string;
+  animate?: boolean;
+}) {
+  const d = ctx.content.db.units[def];
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !d) return;
+    return unitStage.attach(el, d, { animate });
+  }, [d, animate]);
+  return (
+    <canvas
+      ref={ref}
+      className={`figure ${className ?? ''}`}
+      style={{ '--fig': `${size}px` } as CSSVars}
+      role="img"
+      aria-label={d?.name ?? def}
+    />
+  );
+}
+
+/**
+ * A unit as a small standing figure on a faction-tinted ground, with a rarity ring at its feet.
+ * Used wherever a unit appears in a list (draft picks, rest, summary, evolution).
+ */
+export function UnitPortrait({
+  def,
+  size = 72,
+  animate = true,
+}: {
+  def: UnitId;
+  size?: number;
+  animate?: boolean;
+}) {
+  const d = ctx.content.db.units[def];
+  const style: CSSVars = {
+    width: size,
+    height: size,
+    '--fc': d ? (factionColors[d.faction] ?? '#8f8a80') : '#8f8a80',
+    '--rc': rarityColor(d?.rarity ?? 1),
+  };
+  return (
+    <span className={`portrait r${d?.rarity ?? 1}`} style={style}>
+      <UnitFigure def={def} size={size} animate={animate} />
+    </span>
+  );
+}
+
+export function ItemIcon({ id, size = 40, tip = true }: { id: ItemId; size?: number; tip?: boolean }) {
+  const it = ctx.content.db.items[id];
+  const img = (
+    <img
+      className={`item-icon t${it?.tier ?? 1}`}
+      src={assetUrl('item', id)}
+      width={size}
+      height={size}
+      alt={it?.name ?? id}
+      draggable={false}
+      style={{ borderColor: tierColors[(it?.tier ?? 1) - 1] ?? tierColors[tierColors.length - 1] }}
+    />
+  );
+  return tip ? <Tip content={<ItemTooltip id={id} />}>{img}</Tip> : img;
+}
+
+export function TraitBadge({ id, size = 22 }: { id: TraitId; size?: number }) {
+  const t = ctx.content.db.traits[id];
+  const color = factionColors[id];
+  return (
+    <span
+      className={`trait-badge ${t?.kind ?? ''}`}
+      style={color ? ({ '--tc': color } as CSSVars) : undefined}
+    >
+      <img src={assetUrl('trait', id)} width={size} height={size} alt="" draggable={false} />
+      {t?.name ?? id}
+    </span>
+  );
+}
+
+/** Rarity marks on a unit chip: none for common, one gem per rarity step above it. */
+export function RarityPips({ def }: { def: UnitId }) {
+  const d = ctx.content.db.units[def];
+  if (!d || d.rarity <= 1) return null;
+  return (
+    <span className="chip-pips" style={{ '--rc': rarityColor(d.rarity) } as CSSVars}>
+      {Array.from({ length: d.rarity - 1 }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  );
+}
+
+export function RarityTag({ level }: { level: number }) {
+  return (
+    <span className={`rarity-tag r${level}`} style={{ '--rc': rarityColor(level) } as CSSVars}>
+      {rarityName(level)}
+    </span>
+  );
+}
+
+// ---------- tooltips ----------
+
+export function UnitTooltip({
+  def,
+  items = [],
+  bonus = {},
+  traits = [],
+}: {
+  def: UnitId;
+  items?: readonly ItemId[];
+  bonus?: StatMods;
+  traits?: readonly ActiveTrait[];
+}) {
+  const d = ctx.content.db.units[def];
+  if (!d) return <div>Unknown unit</div>;
+  const ab = ctx.content.db.abilities[d.ability];
+  const s = previewStats(ctx.content, ctx.config, def, items, bonus, traits);
+  const bonusLines = formatMods(bonus);
+  return (
+    <div className="tt tt-unit">
+      <div className="tt-unit-head">
+        <UnitPortrait def={def} size={64} animate={false} />
+        <div className="tt-unit-id">
+          <div className="tt-head">
+            <span className="tt-title">{d.name}</span>
+            <RarityTag level={d.rarity} />
+            {d.rarity === 1 && <span className="tt-cost">Cost {d.cost}</span>}
+          </div>
+          <div className="tt-row">
+            <TraitBadge id={d.faction} /> <span className="role-tag">{roleLabel[d.role]}</span>
+          </div>
+        </div>
+      </div>
+      {s && (
+        <div className="stat-grid">
+          {statLines(s, ctx.config.battle.attackTempo).map((l) => (
+            <div key={l.label}>
+              <span className="dim">{l.label}</span> {l.value}
+            </div>
+          ))}
+        </div>
+      )}
+      {ab && (
+        <div className="tt-ability">
+          <b className="tt-ability-name">
+            {ab.name} <SpellTag ability={ab} faction={d.faction} />
+          </b>
+          <div>
+            {describe(ab.description, ab, 'ability', { level: d.rarity, abilityPower: s?.abilityPower ?? 0 })}
+          </div>
+        </div>
+      )}
+      {d.passive && (
+        <div className="tt-ability tt-passive">
+          <b className="tt-ability-name">
+            {d.passive.name} <span className="dim small">passive</span>
+          </b>
+          <div>
+            {describe(d.passive.description, d.passive, 'triggers', { level: d.rarity, abilityPower: 0 })}
+          </div>
+        </div>
+      )}
+      {d.evolvesInto.length > 0 && (
+        <div className="small">
+          <span className="dim">{ctx.config.units.mergeCount} copies evolve into </span>
+          {d.evolvesInto.map((id, i) => {
+            const e = ctx.content.db.units[id];
+            return (
+              <span key={id}>
+                {i > 0 && <span className="dim"> or </span>}
+                <span style={{ color: rarityColors[(e?.rarity ?? 1) - 1] }}>{e?.name ?? id}</span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {items.length > 0 && (
+        <div className="tt-row">
+          {items.map((i, k) => (
+            <span key={k} className="tt-item">
+              <ItemIcon id={i} size={22} tip={false} /> {ctx.content.db.items[i]?.name}
+            </span>
+          ))}
+        </div>
+      )}
+      {bonusLines.length > 0 && <div className="dim small">Permanent: {bonusLines.join(', ')}</div>}
+    </div>
+  );
+}
+
+export function ItemTooltip({ id }: { id: ItemId }) {
+  const it = ctx.content.db.items[id];
+  if (!it) return <div>Unknown item</div>;
+  const mods = formatMods(it.stats);
+  const text = describe(it.description, it, 'triggers', { level: 1, abilityPower: 0 });
+  return (
+    <div className="tt">
+      <div className="tt-head">
+        <span className="tt-title">{it.name}</span>
+        <span className="tier" style={{ color: tierColors[it.tier - 1] }}>
+          {it.tier === 1 ? 'Component' : `Tier ${it.tier}`}
+        </span>
+      </div>
+      {mods.length > 0 && (
+        <ul className="mods">
+          {mods.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      {it.tier > 1 && <div className="tt-effect">{text}</div>}
+      <RecipeChain id={id} />
+    </div>
+  );
+}
+
+/** Both directions of the recipe chain, as small trees. Scales to any number of tiers. */
+export function RecipeChain({ id, depth = 2 }: { id: ItemId; depth?: number }) {
+  const from = buildTree(ctx.content, id);
+  const into = intoTree(ctx.content, id);
+  return (
+    <div className="chain">
+      {from.from && (
+        <div>
+          <div className="dim small">Built from</div>
+          <FromTree tree={from} />
+        </div>
+      )}
+      {into.length > 0 && (
+        <div>
+          <div className="dim small">Builds into</div>
+          <IntoList nodes={into} depth={depth} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FromTree({ tree }: { tree: RecipeTree }) {
+  if (!tree.from) return null;
+  return (
+    <div className="from-tree">
+      {tree.from.map((child, i) => (
+        <div key={i} className="from-node">
+          <ItemIcon id={child.item} size={24} tip={false} />
+          <span>{ctx.content.db.items[child.item]?.name}</span>
+          <FromTree tree={child} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function IntoList({ nodes, depth }: { nodes: readonly IntoTree[]; depth: number }) {
+  return (
+    <div className="into-list">
+      {nodes.map((n) => (
+        <div key={`${n.other}-${n.output}`} className="into-node">
+          <span className="into-line">
+            <span className="dim">+</span>
+            <ItemIcon id={n.other} size={20} tip={false} />
+            <span className="dim">→</span>
+            <ItemIcon id={n.output} size={22} tip={false} />
+            <span>{ctx.content.db.items[n.output]?.name}</span>
+          </span>
+          {depth > 1 && n.then.length > 0 && <IntoList nodes={n.then} depth={depth - 1} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number }) {
+  const t = ctx.content.db.traits[id];
+  if (!t) return <div>Unknown trait</div>;
+  const members = Object.values(ctx.content.db.units).filter((u) => u.pool === 'player' && u.faction === id);
+  return (
+    <div className="tt">
+      <div className="tt-head">
+        <span className="tt-title">{t.name}</span>
+        <span className="dim">{t.kind === 'faction' ? 'Faction' : 'Class'}</span>
+      </div>
+      {t.blurb && <div className="tt-blurb">{t.blurb}</div>}
+      {t.thresholds.map((th, i) => {
+        const active = traitLevel(t, count) === i;
+        const mods = formatMods(th.stats ?? {});
+        return (
+          <div key={th.count} className={`threshold ${active ? 'active' : ''}`}>
+            <b>({thresholdLabel(th)})</b>{' '}
+            {describe(th.description, th, 'triggers', { level: 1, abilityPower: 0 })}
+            {mods.length > 0 && <span className="dim"> {mods.join(', ')}</span>}
+            <span className="dim small">
+              {' '}
+              {th.appliesTo === 'allAllies' ? '· all allies' : `· ${t.name} units`}
+            </span>
+          </div>
+        );
+      })}
+      <div className="dim small">
+        Counts distinct units on the board. Units: {members.map((m) => m.name).join(', ')}
+      </div>
+    </div>
+  );
+}
+
+/** Synergy panel: active and partial traits for a team. */
+export function TraitPanel({
+  traits,
+  title,
+  side,
+}: {
+  traits: readonly ActiveTrait[];
+  title?: string;
+  side?: 'player' | 'enemy';
+}) {
+  return (
+    <div className={`trait-panel plate ${side ?? ''}`}>
+      {title && <div className="panel-title">{title}</div>}
+      {traits.length === 0 && <div className="dim small">No synergies yet</div>}
+      {traits.map((t) => {
+        const def = ctx.content.db.traits[t.trait];
+        if (!def) return null;
+        const color = factionColors[t.trait];
+        return (
+          <Tip key={t.trait} content={<TraitTooltip id={t.trait} count={t.count} />}>
+            <div
+              className={`trait-row ${t.level >= 0 ? 'active' : ''}`}
+              style={color ? ({ '--tc': color } as CSSVars) : undefined}
+            >
+              <img src={assetUrl('trait', t.trait)} width={30} height={30} alt="" draggable={false} />
+              <span className="trait-count">{t.count}</span>
+              <span className="trait-name">{def.name}</span>
+              <span className="trait-steps">
+                {def.thresholds.map((th, i) => (
+                  <i
+                    key={th.count}
+                    className={`${i === t.level ? 'on cur' : i < t.level && th.match !== 'exactly' ? 'on' : ''} ${th.match === 'exactly' ? 'exact' : ''}`}
+                    title={th.match === 'exactly' ? `Exactly ${th.count}` : `${th.count} or more`}
+                  >
+                    {th.count}
+                  </i>
+                ))}
+              </span>
+            </div>
+          </Tip>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Compact synergies for the battle view: one small icon chip per trait with its unit count (and
+ * the next threshold); hover a chip for the full trait. Active traits come first, lit in their colour.
+ */
+export function TraitChips({
+  traits,
+  label,
+  side,
+}: {
+  traits: readonly ActiveTrait[];
+  label: string;
+  side: 'player' | 'enemy';
+}) {
+  const sorted = [...traits].sort((a, b) => Number(b.level >= 0) - Number(a.level >= 0));
+  return (
+    <div className={`trait-chips ${side}`} aria-label={label}>
+      <span className="tc-label">{label}</span>
+      {sorted.length === 0 && <span className="tc-none">None</span>}
+      {sorted.map((t) => {
+        const def = ctx.content.db.traits[t.trait];
+        if (!def) return null;
+        const color = factionColors[t.trait];
+        const next = def.thresholds.find((th) => th.count > t.count)?.count;
+        return (
+          <Tip key={t.trait} content={<TraitTooltip id={t.trait} count={t.count} />}>
+            <span
+              className={`trait-chip ${t.level >= 0 ? 'active' : ''}`}
+              style={color ? ({ '--tc': color } as CSSVars) : undefined}
+              aria-label={`${def.name}: ${t.count}${next ? ` of ${next}` : ''}`}
+            >
+              <img src={assetUrl('trait', t.trait)} width={34} height={34} alt="" draggable={false} />
+              <span className="tc-count">
+                {t.count}
+                {next !== undefined && <small>/{next}</small>}
+              </span>
+            </span>
+          </Tip>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Offer card used by draft, rewards, the shop and evolution. */
+export function UnitCard({
+  def,
+  onClick,
+  disabled,
+  footer,
+  note,
+  stamp,
+  compact,
+  index = 0,
+}: {
+  def: UnitId;
+  onClick?: () => void;
+  disabled?: boolean;
+  footer?: React.ReactNode;
+  note?: string | null;
+  /** Big diagonal mark over a spent offer ("Recruited", "Sold"). */
+  stamp?: string | null;
+  compact?: boolean;
+  /** Position in its row, for the staggered reveal. */
+  index?: number;
+}) {
+  const d = ctx.content.db.units[def];
+  if (!d) return null;
+  const style: CSSVars = {
+    '--rc': rarityColor(d.rarity),
+    '--fc': factionColors[d.faction] ?? '#8f8a80',
+    '--i': index,
+  };
+  const evolves = note?.startsWith('Evolves') ?? false;
+  return (
+    <Tip content={<UnitTooltip def={def} />}>
+      <button
+        className={`unit-card r${d.rarity} ${compact ? 'compact' : ''} ${stamp ? 'spent' : ''}`}
+        onClick={onClick}
+        disabled={disabled}
+        style={style}
+      >
+        <span className="uc-gem" />
+        <span className="uc-stage">
+          <UnitFigure def={def} size={compact ? 176 : 224} />
+          {note && !evolves && <span className="uc-note">{note}</span>}
+        </span>
+        {note && evolves && <span className="uc-note evolve">{note}</span>}
+        <span className="uc-plate">
+          <span className="uc-rarity">{rarityName(d.rarity)}</span>
+          <span className="card-name">{d.name}</span>
+          <span className="card-traits">
+            <TraitBadge id={d.faction} size={20} />
+            <span className="role-tag">{roleLabel[d.role]}</span>
+          </span>
+          {d.passive && (
+            <span className="uc-path">
+              <b>{d.passive.name}</b> {d.passive.role}
+            </span>
+          )}
+        </span>
+        {footer && <span className="card-footer">{footer}</span>}
+        {stamp && <span className="uc-stamp">{stamp}</span>}
+      </button>
+    </Tip>
+  );
+}
+
+const SCHOOL_NAME: Readonly<Record<School, string>> = {
+  arcane: 'Arcane',
+  fire: 'Fire',
+  frost: 'Frost',
+  poison: 'Poison',
+  nature: 'Nature',
+  holy: 'Holy',
+  shadow: 'Shadow',
+  blood: 'Blood',
+  tech: 'Tech',
+  wind: 'Wind',
+  earth: 'Earth',
+};
+const DELIVERY_NAME: Readonly<Record<Delivery, string>> = {
+  missile: 'missile',
+  beam: 'beam',
+  meteor: 'rain from above',
+  smite: 'smite',
+  nova: 'burst around self',
+  ground: 'area at target',
+  dash: 'dash strike',
+  volley: 'volley',
+  flurry: 'flurry',
+  spin: 'spin',
+  guard: 'guard',
+  buff: 'self buff',
+  rally: 'team buff',
+  summon: 'summon',
+  veil: 'vanish',
+  mark: 'mark',
+};
+
+/**
+ * The ability's school and shape, in the colour it has in battle, so a player learns to spot it
+ * on the field ("Frost · area at target").
+ */
+export function SpellTag({ ability, faction }: { ability: AbilityDef; faction: string }) {
+  const look = spellLook(ability, faction);
+  return (
+    <span className="spell-tag" style={{ '--sc': look.glow } as CSSVars}>
+      <i aria-hidden="true" />
+      {SCHOOL_NAME[look.school]} · {DELIVERY_NAME[look.delivery]}
+    </span>
+  );
+}

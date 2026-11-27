@@ -1,0 +1,357 @@
+/**
+ * Placeholder-art generator: npm run assets [-- --force]
+ * Writes one SVG per unit, item, map node type and trait to src/assets/<folder>/<id>.svg, using
+ * only theme colours. Existing files are skipped unless --force is passed, so hand-made art is
+ * never clobbered.
+ */
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { contentDb } from '../content';
+import type { ItemDef, NodeType, TraitDef } from '../core/defs';
+import { escapeXml, hashId } from '../assets/placeholder';
+import { factionColors, nodeColors, palette, tierColors } from '../ui/theme';
+
+const force = process.argv.includes('--force');
+const assetsDir = fileURLToPath(new URL('../assets/', import.meta.url));
+const INK = palette.ink;
+const SERIF = "Georgia, 'Times New Roman', serif";
+
+// ---------------------------------------------------------------- helpers
+
+const f = (x: number): string => (Math.round(x * 100) / 100).toString();
+
+function rgb(hex: string): [number, number, number] {
+  const n = Number.parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Linear blend of two hex colours; t = 0 gives a, t = 1 gives b. */
+function mix(a: string, b: string, t: number): string {
+  const [ar, ag, ab] = rgb(a);
+  const [br, bg, bb] = rgb(b);
+  const c = (x: number, y: number): string =>
+    Math.round(x + (y - x) * t)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${c(ar, br)}${c(ag, bg)}${c(ab, bb)}`;
+}
+
+const darken = (c: string, t: number): string => mix(c, INK, t);
+const lighten = (c: string, t: number): string => mix(c, palette.parchment, t);
+const tierColor = (tier: number): string =>
+  tierColors[Math.min(Math.max(tier, 1), tierColors.length) - 1] ?? palette.dust;
+
+function svg(size: number, body: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${body}</svg>\n`;
+}
+
+/** Place a glyph drawn in a 0..100 box at (x, y) with the given size. */
+const place = (x: number, y: number, size: number, glyph: string): string =>
+  `<g transform="translate(${f(x)} ${f(y)}) scale(${f(size / 100)})">${glyph}</g>`;
+
+/** Glyph shapes keep a constant outline width however they are scaled. */
+const NS = 'vector-effect="non-scaling-stroke"';
+const shape = (tag: string, attrs: string, fill: string, sw = 1.5): string =>
+  `<${tag} ${attrs} fill="${fill}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round" ${NS}/>`;
+const line = (d: string, color: string, sw: number, opacity = 1): string =>
+  `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"${opacity < 1 ? ` stroke-opacity="${opacity}"` : ''} ${NS}/>`;
+/** A stroke with a dark outline: the ink line underneath, the colour on top. */
+const inkedLine = (d: string, color: string, sw: number): string =>
+  line(d, INK, sw + 2.5) + line(d, color, sw);
+
+function starPoints(n: number, cx: number, cy: number, ro: number, ri: number, rot = -Math.PI / 2): string {
+  const pts: string[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 === 0 ? ro : ri;
+    const a = rot + (Math.PI / n) * i;
+    pts.push(`${f(cx + r * Math.cos(a))},${f(cy + r * Math.sin(a))}`);
+  }
+  return pts.join(' ');
+}
+
+const letterGlyph = (text: string, color: string): string =>
+  `<text x="50" y="50" dy="0.35em" text-anchor="middle" font-family="${SERIF}" font-weight="bold" font-size="${text.length > 1 ? 44 : 64}" fill="${color}" stroke="${INK}" stroke-width="3" paint-order="stroke">${escapeXml(text)}</text>`;
+
+const initialOf = (s: string): string => (/[a-z0-9]/i.exec(s)?.[0] ?? '?').toUpperCase();
+
+// ---------------------------------------------------------------- faction emblems (0..100 box)
+
+const factionEmblemArt: Record<string, (c: string) => string> = {
+  // Cross pattee on a kite shield.
+  templars: (c) =>
+    shape('path', 'd="M14 10H86V46C86 70 70 86 50 94C30 86 14 70 14 46Z"', darken(c, 0.25), 2) +
+    shape('path', 'd="M44 18H56L54 40L76 38V50L54 48L56 80H44L46 48L24 50V38L46 40Z"', lighten(c, 0.25), 1.8),
+  // Four-point arcane star inside a ring.
+  mages: (c) =>
+    line('M50 50m-38 0a38 38 0 1 0 76 0a38 38 0 1 0 -76 0', lighten(c, 0.2), 2, 0.8) +
+    shape('polygon', `points="${starPoints(4, 50, 50, 44, 11)}"`, c, 2) +
+    shape('circle', 'cx="50" cy="50" r="8"', lighten(c, 0.5), 1.5),
+  // Four-bladed shuriken.
+  ninjas: (c) =>
+    shape('polygon', `points="${starPoints(4, 50, 50, 46, 13, -Math.PI / 2 + 0.35)}"`, c, 2) +
+    shape('circle', 'cx="50" cy="50" r="8"', INK, 0) +
+    shape('circle', 'cx="50" cy="50" r="4"', lighten(c, 0.4), 1),
+  // Cog with a glowing core.
+  robots: (c) =>
+    shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +
+    shape('circle', 'cx="50" cy="50" r="26"', darken(c, 0.2), 2) +
+    shape('circle', 'cx="50" cy="50" r="11"', lighten(c, 0.55), 1.5),
+  // Oak leaf crossed by an arrow.
+  rangers: (c) =>
+    shape('path', 'd="M50 6C82 24 86 62 50 94C14 62 18 24 50 6Z"', c, 2) +
+    line('M50 18V88M50 44L34 34M50 44L66 34M50 64L32 52M50 64L68 52', darken(c, 0.35), 1.5) +
+    inkedLine('M12 88L82 18', lighten(c, 0.5), 3) +
+    shape('polygon', 'points="88,12 72,18 82,28"', lighten(c, 0.5), 1.5),
+};
+
+function factionEmblem(factionId: string, color: string): string {
+  const draw = factionEmblemArt[factionId];
+  return draw ? draw(color) : letterGlyph(initialOf(factionId), color);
+}
+
+// ---------------------------------------------------------------- items (96x96)
+
+interface ComponentArt {
+  readonly color: string;
+  readonly draw: (c: string) => string;
+}
+
+const componentArt: Record<string, ComponentArt> = {
+  whetstone: {
+    color: palette.dust,
+    draw: (c) =>
+      `<g transform="rotate(-24 50 50)">` +
+      shape('rect', 'x="12" y="34" width="76" height="32" rx="12"', c, 2) +
+      line('M26 44H70M32 52H76M24 58H56', lighten(c, 0.45), 1.5, 0.8) +
+      `</g>`,
+  },
+  iron_plate: {
+    color: palette.shield,
+    draw: (c) =>
+      shape(
+        'path',
+        'd="M28 14L42 22H58L72 14L86 28L78 48C78 72 66 86 50 92C34 86 22 72 22 48L14 28Z"',
+        c,
+        2,
+      ) +
+      line('M50 26V86', darken(c, 0.35), 1.5) +
+      line('M30 40C40 46 60 46 70 40', darken(c, 0.25), 1.2),
+  },
+  heartstone: {
+    color: palette.life,
+    draw: (c) =>
+      shape(
+        'path',
+        'd="M50 88C20 66 8 48 12 32C16 16 38 12 50 30C62 12 84 16 88 32C92 48 80 66 50 88Z"',
+        c,
+        2,
+      ) +
+      line('M12 32L32 40L50 30L68 40L88 32M32 40L50 88L68 40', darken(c, 0.3), 1.2) +
+      shape('path', 'd="M24 28C28 22 36 22 40 28"', 'none', 0) +
+      line('M22 30C26 23 34 22 38 26', lighten(c, 0.6), 2, 0.8),
+  },
+  quickfeather: {
+    color: palette.heal,
+    draw: (c) =>
+      shape('path', 'd="M82 8C52 14 28 38 24 74L20 90L30 80C62 76 82 46 82 8Z"', c, 2) +
+      line('M20 90L68 26', darken(c, 0.4), 1.5) +
+      line('M36 66L56 64M44 54L66 50M52 42L72 36', darken(c, 0.25), 1.2),
+  },
+  focus_shard: {
+    color: mix(palette.mana, palette.life, 0.35),
+    draw: (c) =>
+      shape('polygon', 'points="50,4 74,38 60,94 40,94 26,38"', c, 2) +
+      line('M26 38H74M50 4L44 38L40 94M50 4L56 38L60 94', darken(c, 0.3), 1.2) +
+      line('M38 24L46 12', lighten(c, 0.6), 2, 0.8),
+  },
+  mana_vial: {
+    color: palette.mana,
+    draw: (c) =>
+      shape(
+        'path',
+        'd="M40 8H60V18H56V34C72 40 82 54 80 70C78 84 66 92 50 92C34 92 22 84 20 70C18 54 28 40 44 34V18H40Z"',
+        lighten(palette.shield, 0.3),
+        2,
+      ) +
+      shape('path', 'd="M22 64C34 58 66 58 78 64C78 82 66 90 50 90C34 90 22 82 22 64Z"', c, 0) +
+      line('M30 50C32 44 36 40 40 38', palette.parchment, 2, 0.7) +
+      shape('path', 'd="M40 8H60V18H40Z"', darken(palette.dust, 0.3), 1.5),
+  },
+};
+
+const recipeInputs = new Map(contentDb.recipes.map((r) => [r.output, r.inputs] as const));
+
+function itemColor(id: string, depth = 0): string {
+  const art = componentArt[id];
+  if (art) return art.color;
+  const inputs = recipeInputs.get(id);
+  if (inputs && depth < 4) return mix(itemColor(inputs[0], depth + 1), itemColor(inputs[1], depth + 1), 0.5);
+  const swatches = Object.values(factionColors);
+  return swatches[hashId(id) % swatches.length] ?? palette.dust;
+}
+
+/** An item's icon in a 0..100 box: a component shape, or a combination of its inputs' icons. */
+function itemGlyph(id: string, depth = 0): string {
+  const art = componentArt[id];
+  if (art) return art.draw(art.color);
+  const inputs = recipeInputs.get(id);
+  if (inputs && depth < 4) {
+    const [a, b] = inputs;
+    const ca = darken(itemColor(a), 0.55);
+    const cb = darken(itemColor(b), 0.55);
+    return (
+      `<path d="M8 8H92L8 92Z" fill="${ca}"/><path d="M92 8V92H8Z" fill="${cb}"/>` +
+      line('M92 8L8 92', INK, 1.2, 0.6) +
+      place(4, 4, 54, itemGlyph(a, depth + 1)) +
+      place(42, 42, 54, itemGlyph(b, depth + 1))
+    );
+  }
+  // Unknown component: a hash-shaped gem with its initial.
+  const c = itemColor(id);
+  const n = 4 + (hashId(id) % 4);
+  return (
+    shape('polygon', `points="${starPoints(n, 50, 50, 40, 30)}"`, c, 2) +
+    letterGlyph(initialOf(id), palette.parchment)
+  );
+}
+
+/** Frame keyed by tier number: one ring per tier, corner studs from tier 2, tier pips below. */
+function itemFrame(tier: number): string {
+  const tc = tierColor(tier);
+  const rings = Array.from({ length: Math.max(1, tier) }, (_, i) => {
+    const o = 2 + i * 4;
+    return `<rect x="${o}" y="${o}" width="${96 - o * 2}" height="${96 - o * 2}" rx="${Math.max(4, 12 - i * 3)}" fill="none" stroke="${i === 0 ? tc : darken(tc, 0.25)}" stroke-width="${i === 0 ? 2 : 1.2}"/>`;
+  }).join('');
+  const studs =
+    tier >= 2
+      ? [
+          [8, 8],
+          [88, 8],
+          [8, 88],
+          [88, 88],
+        ]
+          .map(
+            ([x = 0, y = 0]) =>
+              `<path d="M${x} ${y - 4}l4 4l-4 4l-4-4Z" fill="${tc}" stroke="${INK}" stroke-width="0.8"/>`,
+          )
+          .join('')
+      : '';
+  const pips = Array.from({ length: tier }, (_, i) => {
+    const x = 48 - ((tier - 1) * 7) / 2 + i * 7;
+    return `<circle cx="${f(x)}" cy="90" r="2" fill="${tc}" stroke="${INK}" stroke-width="0.6"/>`;
+  }).join('');
+  return rings + studs + pips;
+}
+
+function itemSvg(it: ItemDef): string {
+  const grad = `hl-${it.id}`;
+  const inset = 6 + Math.max(1, it.tier) * 4;
+  const body =
+    `<defs><radialGradient id="${grad}" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="${palette.slate}"/><stop offset="1" stop-color="${palette.ink}"/></radialGradient></defs>` +
+    `<rect x="1" y="1" width="94" height="94" rx="14" fill="url(#${grad})"/>` +
+    itemFrame(it.tier) +
+    place(inset, inset, 96 - inset * 2, itemGlyph(it.id));
+  return svg(96, body);
+}
+
+// ---------------------------------------------------------------- map nodes (64x64)
+
+const swordD = 'M50 4L58 14V64H42V14Z';
+const crossedSword = (rot: number, c: string): string =>
+  `<g transform="rotate(${rot} 50 50)">` +
+  shape('path', `d="${swordD}"`, lighten(c, 0.5), 1.5) +
+  shape('rect', 'x="30" y="64" width="40" height="7" rx="3"', darken(c, 0.3), 1.5) +
+  shape('rect', 'x="46" y="71" width="8" height="16"', darken(c, 0.45), 1.5) +
+  `</g>`;
+
+const nodeGlyphArt: Record<NodeType, (c: string) => string> = {
+  battle: (c) => crossedSword(-40, c) + crossedSword(40, c),
+  elite: (c) =>
+    shape('path', 'd="M22 30C10 26 6 14 10 6C14 18 22 22 30 24Z"', lighten(c, 0.55), 1.5) +
+    shape('path', 'd="M78 30C90 26 94 14 90 6C86 18 78 22 70 24Z"', lighten(c, 0.55), 1.5) +
+    shape('path', 'd="M20 60C20 30 80 30 80 60V86H20Z"', lighten(c, 0.3), 2) +
+    shape('path', 'd="M28 56H72V64H56V84H44V64H28Z"', palette.ink, 0),
+  shop: (c) =>
+    shape('path', 'd="M36 28L42 16H58L64 28C84 42 86 86 50 90C14 86 16 42 36 28Z"', lighten(c, 0.15), 2) +
+    line('M36 28H64', INK, 2.5) +
+    shape('circle', 'cx="50" cy="62" r="14"', lighten(c, 0.5), 1.5) +
+    line('M50 54V70', darken(c, 0.4), 2),
+  event: (c) =>
+    `<text x="50" y="52" dy="0.35em" text-anchor="middle" font-family="${SERIF}" font-weight="bold" font-size="78" fill="${lighten(c, 0.45)}" stroke="${INK}" stroke-width="4" paint-order="stroke">?</text>`,
+  rest: () =>
+    inkedLine('M18 88L82 70', darken(palette.goldDeep, 0.3), 7) +
+    inkedLine('M18 70L82 88', darken(palette.goldDeep, 0.2), 7) +
+    shape(
+      'path',
+      'd="M50 10C60 28 74 38 70 58C68 70 60 76 50 76C40 76 32 70 30 58C28 44 40 38 42 24C46 34 50 36 52 42C56 32 54 22 50 10Z"',
+      palette.gold,
+      2,
+    ) +
+    shape(
+      'path',
+      'd="M50 46C56 52 58 60 56 66C52 72 48 72 44 66C42 60 46 54 50 46Z"',
+      lighten(palette.gold, 0.6),
+      0,
+    ),
+  treasure: (c) =>
+    shape('path', 'd="M12 46C12 26 88 26 88 46Z"', darken(c, 0.25), 2) +
+    shape('rect', 'x="12" y="46" width="76" height="40" rx="3"', darken(c, 0.4), 2) +
+    line('M12 58H88', c, 3) +
+    shape('rect', 'x="42" y="50" width="16" height="18" rx="2"', lighten(c, 0.4), 1.5),
+  boss: (c) =>
+    shape('path', 'd="M10 80V28L30 52L50 16L70 52L90 28V80Z"', lighten(c, 0.2), 2) +
+    shape('rect', 'x="10" y="72" width="80" height="12"', darken(c, 0.2), 2) +
+    shape('circle', 'cx="50" cy="56" r="7"', palette.life, 1.5),
+};
+
+const NODE_TYPES: readonly NodeType[] = ['battle', 'elite', 'shop', 'event', 'rest', 'treasure', 'boss'];
+
+function nodeSvg(type: NodeType): string {
+  const c = nodeColors[type] ?? palette.dust;
+  const body =
+    `<circle cx="32" cy="32" r="29" fill="${darken(c, 0.62)}" stroke="${c}" stroke-width="2"/>` +
+    `<circle cx="32" cy="32" r="25" fill="none" stroke="${INK}" stroke-width="1"/>` +
+    `<path d="M14 22A21 21 0 0 1 30 10" fill="none" stroke="${palette.parchment}" stroke-width="1.5" stroke-opacity="0.25" stroke-linecap="round"/>` +
+    place(13, 13, 38, nodeGlyphArt[type](c));
+  return svg(64, body);
+}
+
+// ---------------------------------------------------------------- traits (48x48)
+
+function traitSvg(t: TraitDef): string {
+  const c = factionColors[t.id] ?? palette.dust;
+  const glyph = factionEmblem(t.id, lighten(c, 0.15));
+  // A hexagon in the faction colour.
+  const frame = `<polygon points="${starPoints(3, 24, 24, 22, 22, -Math.PI / 2)}" fill="${darken(c, 0.55)}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
+  return svg(48, frame + place(10, 10, 28, glyph));
+}
+
+// ---------------------------------------------------------------- write
+
+let wrote = 0;
+let skipped = 0;
+
+function emit(folder: string, id: string, content: string): void {
+  const dir = join(assetsDir, folder);
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, `${id}.svg`);
+  const rel = `src/assets/${folder}/${id}.svg`;
+  if (existsSync(path) && !force) {
+    skipped++;
+    console.log(`skip   ${rel} (exists; --force to overwrite)`);
+    return;
+  }
+  writeFileSync(path, content);
+  wrote++;
+  console.log(`write  ${rel}`);
+}
+
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : undefined;
+const want = (folder: string): boolean => only === undefined || only === folder;
+
+if (want('items')) for (const it of Object.values(contentDb.items)) emit('items', it.id, itemSvg(it));
+if (want('nodes')) for (const type of NODE_TYPES) emit('nodes', type, nodeSvg(type));
+if (want('traits')) for (const t of Object.values(contentDb.traits)) emit('traits', t.id, traitSvg(t));
+
+console.log(`\n${wrote} written, ${skipped} skipped${force ? ' (--force)' : ''}.`);

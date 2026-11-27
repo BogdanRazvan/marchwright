@@ -1,0 +1,112 @@
+/**
+ * Balance simulator: npm run sim -- --runs 500 [--seed 1] [--json report.json]
+ * Plays full act-1 runs with the naive bot and prints win rate, floor reached, lives lost per
+ * floor, and per-unit / per-item pick and win rates.
+ */
+import { newRun } from '../core';
+import { createGameCtx } from '../content';
+import { playRun } from './bot';
+
+const args = process.argv.slice(2);
+const arg = (name: string, fallback: number): number => {
+  const i = args.indexOf(`--${name}`);
+  const v = i >= 0 ? Number(args[i + 1]) : NaN;
+  return Number.isFinite(v) ? v : fallback;
+};
+const runs = arg('runs', 200);
+const seed0 = arg('seed', 1);
+const jsonIdx = args.indexOf('--json');
+const jsonPath = jsonIdx >= 0 ? args[jsonIdx + 1] : undefined;
+
+const ctx = createGameCtx();
+const floors = ctx.content.db.acts[0]?.map.floors ?? 15;
+
+let wins = 0;
+const reached = new Array<number>(floors + 1).fill(0);
+const livesLost = new Array<number>(floors + 1).fill(0);
+const unitPicks = new Map<string, number>();
+const unitRuns = new Map<string, { runs: number; wins: number }>();
+const itemRuns = new Map<string, { runs: number; wins: number }>();
+const t0 = performance.now();
+
+for (let r = 0; r < runs; r++) {
+  const { final, log } = playRun(ctx, newRun(ctx, seed0 + r));
+  const won = final.phase.kind === 'ended' && final.phase.outcome === 'victory';
+  if (won) wins++;
+  const floor = final.map.nodes[final.path[final.path.length - 1] ?? '']?.floor ?? 0;
+  reached[floor] = (reached[floor] ?? 0) + 1;
+  final.stats.livesLostByFloor.forEach((n, f) => (livesLost[f] = (livesLost[f] ?? 0) + n));
+  for (const id of log.picks) unitPicks.set(id, (unitPicks.get(id) ?? 0) + 1);
+  // Final warband composition: what the run ended with.
+  for (const id of new Set(final.units.map((u) => u.def))) {
+    const e = unitRuns.get(id) ?? { runs: 0, wins: 0 };
+    e.runs++;
+    if (won) e.wins++;
+    unitRuns.set(id, e);
+  }
+  for (const id of new Set(final.units.flatMap((u) => u.items))) {
+    const e = itemRuns.get(id) ?? { runs: 0, wins: 0 };
+    e.runs++;
+    if (won) e.wins++;
+    itemRuns.set(id, e);
+  }
+}
+
+const pct = (n: number, d: number): string => (d ? `${((100 * n) / d).toFixed(1)}%` : '-');
+const pad = (s: string, n: number): string => s.padEnd(n);
+const rpad = (s: string, n: number): string => s.padStart(n);
+const ms = performance.now() - t0;
+
+console.log(
+  `\nMarchwright balance report: ${runs} runs, seeds ${seed0}..${seed0 + runs - 1} (${(ms / 1000).toFixed(1)}s)\n`,
+);
+console.log(`Win rate: ${pct(wins, runs)} (${wins}/${runs})\n`);
+
+console.log('Floor reached (where the run ended)   Lives lost per run, by floor');
+for (let f = 1; f <= floors; f++) {
+  const n = reached[f] ?? 0;
+  const bar = '#'.repeat(Math.round((40 * n) / runs));
+  console.log(
+    `  ${rpad(String(f), 2)}  ${rpad(pct(n, runs), 6)} ${pad(bar, 28)}  ${((livesLost[f] ?? 0) / runs).toFixed(3)}`,
+  );
+}
+
+const ld = ctx.content.db;
+console.log('\nUnits                 picks/run   in final warband   win rate when held');
+for (const u of Object.values(ld.units)
+  .filter((x) => x.pool === 'player')
+  .sort((a, b) => a.rarity - b.rarity || a.cost - b.cost || a.name.localeCompare(b.name))) {
+  const e = unitRuns.get(u.id) ?? { runs: 0, wins: 0 };
+  console.log(
+    `  ${pad(`${u.name} (${u.rarity === 1 ? `C${u.cost}` : (ctx.config.units.rarities[u.rarity - 1] ?? '').slice(0, 1)})`, 22)}${rpad(((unitPicks.get(u.id) ?? 0) / runs).toFixed(2), 7)}${rpad(pct(e.runs, runs), 16)}${rpad(pct(e.wins, e.runs), 19)}`,
+  );
+}
+
+console.log('\nItems                 held at end   win rate when held');
+for (const it of Object.values(ld.items).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name))) {
+  const e = itemRuns.get(it.id) ?? { runs: 0, wins: 0 };
+  console.log(
+    `  ${pad(`${it.name} (T${it.tier})`, 22)}${rpad(pct(e.runs, runs), 11)}${rpad(pct(e.wins, e.runs), 19)}`,
+  );
+}
+
+if (jsonPath) {
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(
+    jsonPath,
+    JSON.stringify(
+      {
+        runs,
+        winRate: wins / runs,
+        reached,
+        livesLostPerRun: livesLost.map((n) => n / runs),
+        units: Object.fromEntries(unitRuns),
+        items: Object.fromEntries(itemRuns),
+        picks: Object.fromEntries(unitPicks),
+      },
+      null,
+      2,
+    ),
+  );
+  console.log(`\nWrote ${jsonPath}`);
+}

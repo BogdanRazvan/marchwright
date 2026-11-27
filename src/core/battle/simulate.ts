@@ -1,0 +1,1235 @@
+import type { GameCtx } from '../context';
+import type { AbilityDef, UnitDef } from '../defs';
+import type {
+  Amount,
+  BuffSpec,
+  DamageType,
+  Effect,
+  EffectStep,
+  TargetSelector,
+  Trigger,
+  TriggeredEffect,
+} from '../effects/types';
+import type { BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
+import { createRng, type Rng } from '../rng';
+import { atLevel } from '../scalar';
+import type { StatMods, Stats } from '../stats';
+import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffectsFor } from '../units';
+import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup, Team } from './types';
+
+import { BOARD_H, BOARD_W } from '../board';
+export { BOARD_H, BOARD_W };
+
+type DamageCause = 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime';
+type ProcCause = 'ability' | 'item' | 'trait';
+
+interface StatusInst {
+  readonly id: StatusId;
+  until: number | null;
+  charges: number | null;
+  readonly stats: StatMods | undefined;
+  readonly source: BattleUid;
+  regs: TriggerReg[];
+}
+
+type Origin =
+  | { readonly kind: 'item'; readonly item: ItemId }
+  | { readonly kind: 'trait'; readonly trait: TraitId }
+  | { readonly kind: 'status'; readonly status: StatusInst }
+  | { readonly kind: 'passive' };
+
+interface TriggerReg {
+  readonly te: TriggeredEffect;
+  readonly origin: Origin;
+  count: number;
+  fired: boolean;
+  nextTick: number;
+}
+
+interface Dot {
+  readonly id: StatusId;
+  readonly source: Unit;
+  perPulse: number;
+  until: number;
+  readonly damageType: DamageType;
+  readonly stats: StatMods | undefined;
+  /** Bleed: perPulse is dealt per cell moved instead of every half second. */
+  readonly onMove: boolean;
+}
+
+/** Facing (degrees) from one cell toward another: 0 is +y, 90 is +x. */
+export function facingTo(from: Cell, to: Cell): number {
+  const a = (Math.atan2(to.x - from.x, to.y - from.y) * 180) / Math.PI;
+  return a < 0 ? a + 360 : a;
+}
+
+/** Signed shortest turn from `b` to `a`, in degrees (-180..180]. */
+export function angleDiff(a: number, b: number): number {
+  let d = (a - b) % 360;
+  if (d > 180) d -= 360;
+  if (d <= -180) d += 360;
+  return d;
+}
+
+interface Unit {
+  readonly uid: BattleUid;
+  readonly team: Team;
+  readonly def: UnitDef;
+  readonly ability: AbilityDef;
+  readonly abilityNeedsTarget: boolean;
+  /** Rarity level: indexes per-level ability values. */
+  readonly level: number;
+  readonly items: readonly ItemId[];
+  readonly base: Stats;
+  readonly permMods: readonly StatMods[];
+  readonly meleeLocked: boolean;
+  stats: Stats;
+  cell: Cell;
+  alive: boolean;
+  /** Inside its own death resolution (onDeath triggers running); blocks re-entrant deaths. */
+  dying: boolean;
+  hp: number;
+  mana: number;
+  shields: { amount: number; until: number | null }[];
+  readyAt: number;
+  busyUntil: number;
+  /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
+  facing: number;
+  target: Unit | null;
+  stunUntil: number;
+  taunt: { by: Unit; until: number } | null;
+  /** Entangled until this tick: no moving. */
+  rootUntil: number;
+  /** Sprinting to a dash target; the ability's remaining steps run on arrival. */
+  charge: Charge | null;
+  /** Untargetable by enemies until this tick, or until it lands a basic attack. */
+  stealthUntil: number;
+  /** Created mid-battle (turrets): does not keep its team in the fight. */
+  readonly summoned: boolean;
+  statuses: StatusInst[];
+  dots: Dot[];
+  regs: TriggerReg[];
+  dmgDealt: number;
+  dmgTaken: number;
+  healing: number;
+}
+
+interface Charge {
+  readonly target: Unit;
+  readonly until: number;
+  steps: readonly EffectStep[];
+  readonly pc: ProcCtx;
+}
+
+interface ProcCtx {
+  readonly cause: ProcCause;
+  readonly eventSource?: Unit | null;
+  readonly eventTarget?: Unit | null;
+  readonly eventDamage?: number;
+  readonly depth: number;
+}
+
+interface PendingHit {
+  readonly at: number;
+  readonly attacker: Unit;
+  readonly target: Unit;
+  readonly extra: boolean;
+}
+
+const MAX_DEPTH = 3;
+const DIRS: readonly (readonly [number, number])[] = [
+  [0, -1],
+  [0, 1],
+  [-1, 0],
+  [1, 0],
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
+
+export const cheb = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+const cellKey = (c: Cell): number => c.y * BOARD_W + c.x;
+const inBounds = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < BOARD_W && y < BOARD_H;
+
+function stepNeedsTarget(step: EffectStep | undefined): boolean {
+  if (!step) return false;
+  const t = step.target;
+  return t.kind === 'currentTarget' || (t.kind === 'area' && t.center === 'currentTarget');
+}
+
+class Battle {
+  readonly rng: Rng;
+  readonly tps: number;
+  readonly events: BattleEvent[] = [];
+  readonly units: Unit[] = [];
+  readonly grid = new Map<number, Unit>();
+  pending: PendingHit[] = [];
+  tick = 0;
+  nextUid = 1;
+  traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
+  /** teamOnce trait triggers already registered, keyed by team. */
+  readonly teamOnceTaken = new Set<string>();
+
+  constructor(
+    readonly input: BattleInput,
+    readonly ctx: GameCtx,
+  ) {
+    this.rng = createRng(input.seed);
+    this.tps = ctx.config.battle.ticksPerSecond;
+  }
+
+  sec(s: number): number {
+    return Math.max(1, Math.round(s * this.tps));
+  }
+
+  emit(e: BattleEvent): void {
+    this.events.push(e);
+  }
+
+  // ---------- setup ----------
+
+  spawn(): void {
+    const ix = this.ctx.content;
+    const teams: Record<Team, readonly BattleUnitSetup[]> = {
+      player: this.input.player,
+      enemy: this.input.enemy,
+    };
+    const traits = {
+      player: teamTraits(
+        ix,
+        teams.player.map((s) => s.def),
+      ),
+      enemy: teamTraits(
+        ix,
+        teams.enemy.map((s) => s.def),
+      ),
+    };
+    this.traits = traits;
+    // Interleave uids so neither side always acts first within a tick.
+    const order: { team: Team; setup: BattleUnitSetup }[] = [];
+    const n = Math.max(teams.player.length, teams.enemy.length);
+    for (let i = 0; i < n; i++) {
+      const p = teams.player[i];
+      const e = teams.enemy[i];
+      if (p) order.push({ team: 'player', setup: p });
+      if (e) order.push({ team: 'enemy', setup: e });
+    }
+    for (const { team, setup } of order) {
+      if (!inBounds(setup.cell.x, setup.cell.y) || this.grid.has(cellKey(setup.cell)))
+        throw new Error(`battle: bad or duplicate cell for ${setup.def}`);
+      this.makeUnit(team, setup, false);
+    }
+    for (const team of ['player', 'enemy'] as const)
+      this.emit({
+        type: 'traitsActive',
+        tick: 0,
+        team,
+        traits: traits[team].map((t) => ({ trait: t.trait, count: t.count, level: t.level })),
+      });
+  }
+
+  /** Create a unit on a free cell: at spawn, or mid-battle for a summon. */
+  makeUnit(team: Team, setup: BattleUnitSetup, summoned: boolean): Unit {
+    const ix = this.ctx.content;
+    const def = ix.db.units[setup.def];
+    const ability = def ? ix.db.abilities[def.ability] : undefined;
+    if (!def || !ability) throw new Error(`battle: unknown unit ${setup.def}`);
+    const base = baseStats(this.ctx.config, def);
+    const permMods: StatMods[] = [];
+    const regs: TriggerReg[] = [];
+    if (setup.bonus) permMods.push(setup.bonus);
+    for (const itemId of setup.items) {
+      const item = ix.db.items[itemId];
+      if (!item) throw new Error(`battle: unknown item ${itemId}`);
+      permMods.push(item.stats);
+      for (const te of item.triggers ?? []) regs.push(this.reg(te, { kind: 'item', item: itemId }));
+    }
+    if (def.passive) {
+      if (def.passive.stats) permMods.push(def.passive.stats);
+      for (const te of def.passive.triggers ?? []) regs.push(this.reg(te, { kind: 'passive' }));
+    }
+    for (const { trait, threshold } of traitEffectsFor(ix, def, this.traits[team])) {
+      if (threshold.stats) permMods.push(threshold.stats);
+      (threshold.triggers ?? []).forEach((te, i) => {
+        if (te.teamOnce) {
+          const key = `${team}:${trait}:${i}`;
+          if (this.teamOnceTaken.has(key)) return;
+          this.teamOnceTaken.add(key);
+        }
+        regs.push(this.reg(te, { kind: 'trait', trait }));
+      });
+    }
+    const meleeLocked = !this.ctx.config.battle.rangeModsAffectMelee && !isRanged(def);
+    const stats = applyMods(base, permMods, meleeLocked);
+    const u: Unit = {
+      uid: this.nextUid++,
+      team,
+      def,
+      ability,
+      abilityNeedsTarget: stepNeedsTarget(ability.steps[0]),
+      level: def.rarity,
+      items: setup.items,
+      base,
+      permMods,
+      meleeLocked,
+      stats,
+      cell: { x: setup.cell.x, y: setup.cell.y },
+      alive: true,
+      dying: false,
+      hp: Math.round(stats.maxHp),
+      mana: Math.min(stats.maxMana, stats.startingMana),
+      shields: [],
+      readyAt: 0,
+      busyUntil: 0,
+      // Each side starts facing the other.
+      facing: team === 'player' ? 180 : 0,
+      target: null,
+      stunUntil: -1,
+      taunt: null,
+      rootUntil: -1,
+      charge: null,
+      stealthUntil: -1,
+      summoned,
+      statuses: [],
+      dots: [],
+      regs,
+      dmgDealt: 0,
+      dmgTaken: 0,
+      healing: 0,
+    };
+    this.units.push(u);
+    this.grid.set(cellKey(u.cell), u);
+    this.emit({
+      type: 'unitSpawned',
+      tick: this.tick,
+      uid: u.uid,
+      team,
+      def: def.id,
+      rarity: u.level,
+      cell: { ...u.cell },
+      maxHp: u.hp,
+      maxMana: stats.maxMana,
+      mana: u.mana,
+    });
+    return u;
+  }
+
+  reg(te: TriggeredEffect, origin: Origin): TriggerReg {
+    return { te, origin, count: 0, fired: false, nextTick: te.intervalSec ? this.sec(te.intervalSec) : 0 };
+  }
+
+  // ---------- stats ----------
+
+  recompute(u: Unit): void {
+    const mods: StatMods[] = [...u.permMods];
+    for (const s of u.statuses) if (s.stats) mods.push(s.stats);
+    for (const d of u.dots) if (d.stats) mods.push(d.stats);
+    u.stats = applyMods(u.base, mods, u.meleeLocked);
+    u.hp = Math.min(u.hp, Math.round(u.stats.maxHp));
+  }
+
+  maxHp(u: Unit): number {
+    return Math.round(u.stats.maxHp);
+  }
+
+  // ---------- main loop ----------
+
+  run(): BattleResult {
+    const cfg = this.ctx.config.battle;
+    this.spawn();
+    for (const u of this.units) this.fire(u, 'onBattleStart', { cause: 'item', depth: 0 });
+
+    const overtimeAt = this.sec(cfg.overtimeStartSec);
+    const hardCap = this.sec(cfg.hardCapSec);
+    let overtimeDamage = cfg.overtimeDamageBase;
+    let winner: Team | null = this.winner();
+
+    while (winner === null) {
+      const t = this.tick;
+      this.resolvePending();
+      this.upkeep();
+      if (t === overtimeAt) this.emit({ type: 'overtimeStarted', tick: t });
+      if (t >= overtimeAt && (t - overtimeAt) % this.tps === 0) {
+        for (const u of this.units) if (u.alive) this.damage(null, u, overtimeDamage, 'true', 'overtime', 0);
+        overtimeDamage *= cfg.overtimeDamageGrowth;
+      }
+      for (const u of this.units) if (u.alive) this.act(u);
+      winner = this.winner();
+      if (winner === null && t >= hardCap) winner = 'enemy';
+      if (winner === null) this.tick++;
+    }
+
+    const survivors = this.units.filter((u) => u.alive).map((u) => u.uid);
+    this.emit({ type: 'battleEnded', tick: this.tick, winner, survivors });
+    return {
+      winner,
+      ticks: this.tick,
+      events: this.events,
+      stats: this.units.map((u) => ({
+        uid: u.uid,
+        team: u.team,
+        def: u.def.id,
+        damageDealt: u.dmgDealt,
+        damageTaken: u.dmgTaken,
+        healing: u.healing,
+        survived: u.alive,
+      })),
+    };
+  }
+
+  winner(): Team | null {
+    let p = 0;
+    let e = 0;
+    for (const u of this.units) {
+      if (!u.alive || u.summoned) continue;
+      if (u.team === 'player') p++;
+      else e++;
+    }
+    if (p > 0 && e > 0) return null;
+    return p > 0 ? 'player' : 'enemy'; // simultaneous wipe = enemy win
+  }
+
+  upkeep(): void {
+    const t = this.tick;
+    const pulse = this.sec(0.5);
+    for (const u of this.units) {
+      if (!u.alive) continue;
+      // statuses
+      let changed = false;
+      for (const s of u.statuses.slice()) {
+        if (s.until !== null && t >= s.until) {
+          this.removeStatus(u, s);
+          changed = true;
+        }
+      }
+      if (changed) this.recompute(u);
+      const before = u.shields.length;
+      u.shields = u.shields.filter((s) => s.amount > 0 && (s.until === null || t < s.until));
+      if (u.shields.length !== before) {
+        const total = u.shields.reduce((sum, x) => sum + x.amount, 0);
+        this.emit({ type: 'shield', tick: t, source: u.uid, target: u.uid, amount: 0, total });
+      }
+      if (u.stunUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'stun' });
+      if (u.taunt && (t >= u.taunt.until || !u.taunt.by.alive)) {
+        u.taunt = null;
+        this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'taunt' });
+      }
+      if (u.rootUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'root' });
+      if (u.stealthUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'stealth' });
+      // damage over time
+      let slowed = false;
+      for (const d of u.dots.slice()) {
+        if (t >= d.until) {
+          u.dots.splice(u.dots.indexOf(d), 1);
+          if (d.stats) slowed = true;
+          this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: d.id });
+          continue;
+        }
+        if (!d.onMove && t % pulse === 0 && u.alive)
+          this.damage(d.source, u, d.perPulse, d.damageType, 'dot', 0);
+      }
+      if (slowed && u.alive) this.recompute(u);
+      if (u.alive && u.stats.manaRegen > 0)
+        this.gainMana(u, (u.stats.manaRegen / this.tps) * u.stats.manaGainMult);
+      // intervals
+      for (const r of u.regs.slice()) {
+        if (!u.alive) break;
+        if (r.te.trigger !== 'onInterval' || t < r.nextTick) continue;
+        r.nextTick += this.sec(r.te.intervalSec ?? 1);
+        this.fireReg(u, r, { cause: this.causeOf(r), depth: 0 });
+      }
+    }
+  }
+
+  resolvePending(): void {
+    const now = this.pending.filter((h) => h.at <= this.tick);
+    if (now.length === 0) return;
+    this.pending = this.pending.filter((h) => h.at > this.tick);
+    for (const h of now) {
+      if (!h.target.alive || !h.attacker.alive) continue;
+      const dist = cheb(h.attacker.cell, h.target.cell);
+      const amount =
+        (h.attacker.stats.attackDamage / (h.extra ? 1 : this.ctx.config.battle.attackTempo)) *
+        (1 + (h.attacker.stats.damagePerCell / 100) * dist);
+      if (this.hidden(h.attacker)) {
+        h.attacker.stealthUntil = -1;
+        this.emit({ type: 'statusEnded', tick: this.tick, uid: h.attacker.uid, status: 'stealth' });
+      }
+      const r = this.damage(h.attacker, h.target, amount, 'physical', 'attack', 0);
+      if (r.dodged) continue;
+      this.fire(h.attacker, 'onAttackHit', {
+        cause: 'item',
+        eventTarget: h.target,
+        eventDamage: r.dealt,
+        depth: 0,
+      });
+    }
+  }
+
+  // ---------- unit behaviour ----------
+
+  act(u: Unit): void {
+    const t = this.tick;
+    if (t < u.stunUntil || t < u.busyUntil) return;
+    if (u.charge && this.chargeStep(u, u.charge)) return;
+
+    // Targeting: taunt overrides; otherwise keep target while alive and in range.
+    if (u.taunt && u.taunt.by.alive) u.target = u.taunt.by;
+    else if (
+      !u.target ||
+      !u.target.alive ||
+      this.hidden(u.target) ||
+      cheb(u.cell, u.target.cell) > u.stats.range
+    )
+      u.target = this.nearestEnemy(u);
+    const target = u.target;
+    if (!target) return;
+    const inRange = cheb(u.cell, target.cell) <= u.stats.range;
+
+    if (u.stats.maxMana > 0 && u.mana >= u.stats.maxMana && (inRange || !u.abilityNeedsTarget)) {
+      // A targeted spell is aimed: face the target first.
+      if (u.abilityNeedsTarget && this.turnToward(u, target)) return;
+      this.cast(u, false);
+      return;
+    }
+    if (inRange) {
+      // The unit squares up when it is ready to strike, so a turn delays that strike.
+      if (t >= u.readyAt && !this.turnToward(u, target)) this.attack(u, target);
+      return;
+    }
+    if (t < u.rootUntil || u.stats.moveSpeed <= 0) return;
+    this.moveToward(u);
+  }
+
+  /**
+   * Turn in place to face `target`, if not already facing it. Returns true when a turn started:
+   * the unit is busy until it completes, then acts again.
+   */
+  turnToward(u: Unit, target: Unit): boolean {
+    if (target === u) return false;
+    const want = facingTo(u.cell, target.cell);
+    const diff = Math.abs(angleDiff(want, u.facing));
+    if (diff < 1) return false;
+    const perTick = this.turnSpeed(u) / this.tps;
+    const ticks = perTick > 0 ? Math.max(1, Math.ceil(diff / perTick)) : 0;
+    const from = u.facing;
+    u.facing = want;
+    if (ticks === 0) return false;
+    u.busyUntil = Math.max(u.busyUntil, this.tick + ticks);
+    this.emit({
+      type: 'unitTurned',
+      tick: this.tick,
+      uid: u.uid,
+      from,
+      facing: want,
+      untilTick: this.tick + ticks,
+    });
+    return true;
+  }
+
+  /** Degrees per second this unit turns: light units faster, heavy ones slower. */
+  turnSpeed(u: Unit): number {
+    const b = this.ctx.config.battle;
+    const m = b.turnSpeedMult;
+    const boss = u.def.pool === 'enemy' && u.def.rarity >= 4;
+    return (
+      b.turnSpeedDegPerSec *
+      (m.roles[u.def.role] ?? 1) *
+      (m.factions[u.def.faction] ?? 1) *
+      (boss ? m.boss : 1)
+    );
+  }
+
+  /** Stealthed: enemies cannot pick it as a target. */
+  hidden(u: Unit): boolean {
+    return this.tick < u.stealthUntil;
+  }
+
+  /** A unit moved `cells` cells on its own or by force: bleeds hurt it. */
+  moved(u: Unit, cells: number): void {
+    for (const d of u.dots.slice())
+      if (d.onMove && u.alive && cells > 0)
+        this.damage(d.source, u, d.perPulse * cells, d.damageType, 'dot', 0);
+  }
+
+  nearestEnemy(u: Unit): Unit | null {
+    let best: Unit | null = null;
+    let bestD = Infinity;
+    for (const o of this.units) {
+      if (!o.alive || o.team === u.team || this.hidden(o)) continue;
+      const d = cheb(u.cell, o.cell);
+      if (d < bestD) {
+        best = o;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  attack(u: Unit, target: Unit): void {
+    const t = this.tick;
+    const ranged = u.stats.range > 1;
+    const b = this.ctx.config.battle;
+    const delay = Math.max(
+      1,
+      ranged
+        ? this.sec(b.rangedWindupSec) +
+            Math.round(b.projectileSecPerCell * this.tps * cheb(u.cell, target.cell))
+        : this.sec(b.meleeWindupSec),
+    );
+    u.readyAt = t + this.tps / (u.stats.attackSpeed * b.attackTempo);
+    // Committed to the swing until it lands (or the shot leaves), then a short recovery: no
+    // casting or moving mid-attack, so every swing reads in full.
+    const committed = ranged ? this.sec(b.rangedWindupSec) : delay;
+    u.busyUntil = Math.max(u.busyUntil, t + committed + this.sec(b.attackRecoverSec));
+    this.emit({ type: 'attack', tick: t, uid: u.uid, target: target.uid, ranged, hitTick: t + delay });
+    this.pending.push({ at: t + delay, attacker: u, target, extra: false });
+    this.gainMana(u, (b.manaPerAttack / b.attackTempo) * u.stats.manaGainMult);
+    this.fire(u, 'onAttack', { cause: 'item', eventTarget: target, depth: 0 });
+  }
+
+  cast(u: Unit, echo: boolean): void {
+    const t = this.tick;
+    if (!echo) this.setMana(u, 0);
+    u.busyUntil = t + this.sec(this.ctx.config.battle.castLockSec);
+    const pc: ProcCtx = { cause: 'ability', depth: 0 };
+    const first = u.ability.steps[0];
+    const firstTargets = first ? this.select(u, first.target, pc, []) : [];
+    this.emit({
+      type: 'abilityCast',
+      tick: t,
+      uid: u.uid,
+      ability: u.ability.id,
+      targets: firstTargets.map((x) => x.uid),
+      echo,
+    });
+    this.runSteps(u, u.ability.steps, pc, firstTargets);
+    if (!u.alive) return;
+    this.fire(u, 'onCast', { cause: 'item', depth: 0 });
+    if (!echo && u.alive && this.rng.chance(u.stats.doubleCastChance)) this.cast(u, true);
+  }
+
+  moveToward(u: Unit, goal?: Unit, speedMult = 1): void {
+    const step = this.pathStep(u, goal);
+    if (!step) return;
+    const from = u.cell;
+    this.grid.delete(cellKey(from));
+    u.cell = step;
+    this.grid.set(cellKey(step), u);
+    // Walking turns the body along the way: facing follows the path at no extra cost.
+    u.facing = facingTo(from, step);
+    const dur = Math.max(1, Math.round(this.tps / Math.max(0.1, u.stats.moveSpeed * speedMult)));
+    u.busyUntil = this.tick + dur;
+    this.emit({
+      type: 'unitMoved',
+      tick: this.tick,
+      uid: u.uid,
+      from,
+      to: step,
+      arriveTick: this.tick + dur,
+    });
+    this.moved(u, 1);
+  }
+
+  /** BFS over free cells to the nearest cell from which any enemy is in range; returns the first step. */
+  pathStep(u: Unit, goal?: Unit): Cell | null {
+    const enemies = goal ? [goal] : this.units.filter((o) => o.alive && o.team !== u.team);
+    if (enemies.length === 0) return null;
+    const range = goal ? 1 : u.stats.range;
+    const isGoal = (x: number, y: number): boolean => enemies.some((e) => cheb({ x, y }, e.cell) <= range);
+    const start = cellKey(u.cell);
+    const firstStep = new Map<number, number>();
+    const queue: number[] = [];
+    const seen = new Set<number>([start]);
+    for (const [dx, dy] of DIRS) {
+      const x = u.cell.x + dx;
+      const y = u.cell.y + dy;
+      if (!inBounds(x, y)) continue;
+      const k = y * BOARD_W + x;
+      if (this.grid.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      firstStep.set(k, k);
+      queue.push(k);
+    }
+    for (let qi = 0; qi < queue.length; qi++) {
+      const k = queue[qi] as number;
+      const x = k % BOARD_W;
+      const y = (k - x) / BOARD_W;
+      const fs = firstStep.get(k) as number;
+      if (isGoal(x, y)) return { x: fs % BOARD_W, y: (fs - (fs % BOARD_W)) / BOARD_W };
+      for (const [dx, dy] of DIRS) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (!inBounds(nx, ny)) continue;
+        const nk = ny * BOARD_W + nx;
+        if (this.grid.has(nk) || seen.has(nk)) continue;
+        seen.add(nk);
+        firstStep.set(nk, fs);
+        queue.push(nk);
+      }
+    }
+    return null;
+  }
+
+  // ---------- effects ----------
+
+  runSteps(
+    owner: Unit,
+    steps: readonly EffectStep[],
+    pc: ProcCtx,
+    firstTargets?: Unit[],
+    prevSeed: Unit[] = [],
+  ): void {
+    let prev: Unit[] = prevSeed;
+    let prevDamage = 0;
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i] as EffectStep;
+      const charging = owner.charge;
+      const targets = i === 0 && firstTargets ? firstTargets : this.select(owner, step.target, pc, prev);
+      let stepDamage = 0;
+      for (const target of targets)
+        for (const e of step.effects) stepDamage += this.apply(owner, target, e, pc, prevDamage);
+      prev = targets;
+      prevDamage = stepDamage;
+      // A dash started a charge: the rest of the ability happens when the unit arrives.
+      if (owner.charge && owner.charge !== charging) {
+        owner.charge.steps = steps.slice(i + 1);
+        return;
+      }
+    }
+  }
+
+  /** One tick of a charge. Returns true while the charge occupies the unit. */
+  chargeStep(u: Unit, c: Charge): boolean {
+    if (!c.target.alive || this.tick >= c.until) {
+      u.charge = null;
+      return false;
+    }
+    if (cheb(u.cell, c.target.cell) <= 1) {
+      u.charge = null;
+      u.target = c.target;
+      if (c.steps.length) this.runSteps(u, c.steps, c.pc, undefined, [c.target]);
+      return true;
+    }
+    if (this.tick < u.rootUntil || u.stats.moveSpeed <= 0) return true;
+    this.moveToward(u, c.target, this.ctx.config.battle.chargeSpeedMult);
+    return true;
+  }
+
+  enemiesOf(u: Unit): Unit[] {
+    return this.units.filter((o) => o.alive && o.team !== u.team);
+  }
+
+  alliesOf(u: Unit): Unit[] {
+    return this.units.filter((o) => o.alive && o.team === u.team);
+  }
+
+  select(owner: Unit, sel: TargetSelector, pc: ProcCtx, prev: readonly Unit[]): Unit[] {
+    const live = (u: Unit | null | undefined): Unit[] => (u && u.alive ? [u] : []);
+    const pool = (team: 'enemies' | 'allies'): Unit[] =>
+      team === 'enemies' ? this.enemiesOf(owner) : this.alliesOf(owner);
+    // Picking one enemy out (lowest, random, farthest...) cannot find a stealthed one; areas still hit it.
+    const pick = (team: 'enemies' | 'allies'): Unit[] =>
+      team === 'enemies' ? pool(team).filter((u) => !this.hidden(u)) : pool(team);
+    switch (sel.kind) {
+      case 'self':
+        return live(owner);
+      case 'currentTarget':
+        return live(owner.target);
+      case 'eventSource':
+        return live(pc.eventSource);
+      case 'eventTarget':
+        return live(pc.eventTarget);
+      case 'previous':
+        return prev.filter((u) => u.alive);
+      case 'lowest': {
+        let cands = pick(sel.team);
+        if (sel.team === 'allies' && sel.includeSelf === false) cands = cands.filter((u) => u !== owner);
+        const maxD = sel.maxDistance;
+        if (maxD !== undefined) cands = cands.filter((u) => cheb(owner.cell, u.cell) <= maxD);
+        const key = (u: Unit): number => (sel.by === 'hp' ? u.hp : u.hp / this.maxHp(u));
+        let best: Unit | null = null;
+        for (const c of cands) if (!best || key(c) < key(best)) best = c;
+        return best ? [best] : [];
+      }
+      case 'area': {
+        const center =
+          sel.center === 'self' ? owner : sel.center === 'currentTarget' ? owner.target : (prev[0] ?? null);
+        if (!center) return [];
+        return pool(sel.team).filter(
+          (u) => cheb(center.cell, u.cell) <= sel.radius && (sel.includeCenter !== false || u !== center),
+        );
+      }
+      case 'random': {
+        const n = Math.round(atLevel(sel.count, owner.level));
+        return this.rng.shuffle(pick(sel.team)).slice(0, n);
+      }
+      case 'farthest': {
+        let best: Unit | null = null;
+        let bestD = -1;
+        for (const c of pick(sel.team)) {
+          if (c === owner) continue;
+          const d = cheb(owner.cell, c.cell);
+          if (d > bestD) {
+            best = c;
+            bestD = d;
+          }
+        }
+        return best ? [best] : [];
+      }
+      case 'all':
+        return pool(sel.team);
+      case 'nearestTo': {
+        const origin = sel.origin === 'eventTarget' ? pc.eventTarget : owner.target;
+        if (!origin) return [];
+        const n = Math.round(atLevel(sel.count, owner.level));
+        return pick(sel.team)
+          .filter((u) => u !== origin)
+          .sort((a, b) => cheb(origin.cell, a.cell) - cheb(origin.cell, b.cell) || a.uid - b.uid)
+          .slice(0, n);
+      }
+    }
+  }
+
+  amount(owner: Unit, target: Unit, a: Amount, pc: ProcCtx, prevDamage: number): number {
+    let v = a.flat !== undefined ? atLevel(a.flat, owner.level) : 0;
+    if (a.pct) {
+      const src =
+        a.pct.of === 'selfAttackDamage'
+          ? owner.stats.attackDamage
+          : a.pct.of === 'selfMaxHp'
+            ? this.maxHp(owner)
+            : a.pct.of === 'selfMaxMana'
+              ? owner.stats.maxMana
+              : a.pct.of === 'targetMaxHp'
+                ? this.maxHp(target)
+                : a.pct.of === 'eventDamage'
+                  ? (pc.eventDamage ?? 0)
+                  : prevDamage;
+      v += (atLevel(a.pct.value, owner.level) / 100) * src;
+    }
+    if (a.ap) v *= 1 + owner.stats.abilityPower / 100;
+    return v;
+  }
+
+  /** Returns damage dealt (for previousStepDamage). */
+  apply(owner: Unit, target: Unit, e: Effect, pc: ProcCtx, prevDamage: number): number {
+    const t = this.tick;
+    switch (e.type) {
+      case 'damage': {
+        if (!target.alive) return 0;
+        const raw = this.amount(owner, target, e.amount, pc, prevDamage);
+        const cause: DamageCause = pc.cause;
+        const r = this.damage(owner, target, raw, e.damageType, cause, pc.depth);
+        if (pc.cause === 'ability' && r.dealt > 0 && owner.alive)
+          this.fire(owner, 'onAbilityHit', {
+            cause: 'item',
+            eventTarget: target,
+            eventDamage: r.dealt,
+            depth: pc.depth + 1,
+          });
+        return r.dealt;
+      }
+      case 'heal':
+        this.heal(owner, target, this.amount(owner, target, e.amount, pc, prevDamage));
+        return 0;
+      case 'shield': {
+        if (!target.alive) return 0;
+        const amt = Math.round(this.amount(owner, target, e.amount, pc, prevDamage));
+        if (amt <= 0) return 0;
+        const until = e.durationSec !== undefined ? t + this.sec(atLevel(e.durationSec, owner.level)) : null;
+        target.shields.push({ amount: amt, until });
+        const total = target.shields.reduce((s, x) => s + x.amount, 0);
+        this.emit({ type: 'shield', tick: t, source: owner.uid, target: target.uid, amount: amt, total });
+        return 0;
+      }
+      case 'stun': {
+        if (!target.alive) return 0;
+        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        if (until > target.stunUntil) {
+          target.stunUntil = until;
+          this.emit({
+            type: 'statusApplied',
+            tick: t,
+            uid: target.uid,
+            status: 'stun',
+            untilTick: until,
+            source: owner.uid,
+          });
+        }
+        return 0;
+      }
+      case 'taunt': {
+        if (!target.alive) return 0;
+        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        target.taunt = { by: owner, until };
+        target.target = owner;
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: 'taunt',
+          untilTick: until,
+          source: owner.uid,
+        });
+        return 0;
+      }
+      case 'buff':
+        this.applyBuff(owner, target, e.buff);
+        return 0;
+      case 'dot': {
+        if (!target.alive) return 0;
+        const dps = this.amount(owner, target, e.dps, pc, prevDamage);
+        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        const perPulse = dps * 0.5;
+        const perHit = e.onMove ? dps : perPulse;
+        const existing = target.dots.find((d) => d.id === e.id);
+        if (existing) {
+          existing.until = Math.max(existing.until, until);
+          existing.perPulse = Math.max(existing.perPulse, perHit);
+        } else {
+          target.dots.push({
+            id: e.id,
+            source: owner,
+            perPulse: perHit,
+            until,
+            damageType: e.damageType,
+            stats: e.stats,
+            onMove: e.onMove ?? false,
+          });
+          if (e.stats) this.recompute(target);
+        }
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: e.id,
+          untilTick: until,
+          source: owner.uid,
+        });
+        return 0;
+      }
+      case 'gainMana':
+        this.gainMana(target, this.amount(owner, target, e.amount, pc, prevDamage));
+        return 0;
+      case 'dash':
+        this.dash(owner, target, pc);
+        return 0;
+      case 'extraAttack':
+        if (target.alive && owner.alive)
+          this.pending.push({ at: t + 1, attacker: owner, target, extra: true });
+        return 0;
+      case 'revive':
+        if (target.hp <= 0) target.hp = Math.max(1, Math.round((this.maxHp(target) * e.hpPct) / 100));
+        return 0;
+      case 'summon':
+        this.summon(owner, e.unit, Math.round(atLevel(e.count, owner.level)));
+        return 0;
+      case 'knockback':
+        this.knockback(owner, target, Math.round(atLevel(e.cells, owner.level)));
+        return 0;
+      case 'root':
+      case 'stealth': {
+        if (!target.alive) return 0;
+        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        if (e.type === 'root') {
+          if (until <= target.rootUntil) return 0;
+          target.rootUntil = until;
+        } else {
+          if (until <= target.stealthUntil) return 0;
+          target.stealthUntil = until;
+          // Enemies lose sight of it at once.
+          for (const o of this.units) if (o.team !== target.team && o.target === target) o.target = null;
+        }
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: e.type,
+          untilTick: until,
+          source: owner.uid,
+        });
+        return 0;
+      }
+    }
+  }
+
+  /** Place summons on the free cells nearest the owner (closest first, then reading order). */
+  summon(owner: Unit, unit: UnitId, count: number): void {
+    if (!owner.alive) return;
+    const free: Cell[] = [];
+    for (let y = 0; y < BOARD_H; y++)
+      for (let x = 0; x < BOARD_W; x++) if (!this.grid.has(y * BOARD_W + x)) free.push({ x, y });
+    free.sort((a, b) => cheb(owner.cell, a) - cheb(owner.cell, b));
+    for (const cell of free.slice(0, count)) {
+      const s = this.makeUnit(owner.team, { def: unit, items: [], cell }, true);
+      this.fire(s, 'onBattleStart', { cause: 'item', depth: 1 });
+    }
+  }
+
+  /** Push target straight away from the owner, one free cell at a time. */
+  knockback(owner: Unit, target: Unit, cells: number): void {
+    if (!target.alive || cells <= 0 || target.stats.moveSpeed <= 0) return;
+    const dx = Math.sign(target.cell.x - owner.cell.x);
+    const dy = Math.sign(target.cell.y - owner.cell.y);
+    if (dx === 0 && dy === 0) return;
+    const from = target.cell;
+    let to = from;
+    for (let i = 0; i < cells; i++) {
+      const x = to.x + dx;
+      const y = to.y + dy;
+      if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x)) break;
+      to = { x, y };
+    }
+    if (to === from) return;
+    this.grid.delete(cellKey(from));
+    target.cell = to;
+    this.grid.set(cellKey(to), target);
+    const arrive = this.tick + 3;
+    target.busyUntil = Math.max(target.busyUntil, arrive);
+    this.emit({
+      type: 'unitMoved',
+      tick: this.tick,
+      uid: target.uid,
+      from,
+      to,
+      arriveTick: arrive,
+      forced: true,
+    });
+    this.moved(target, cheb(from, to));
+  }
+
+  applyBuff(owner: Unit, target: Unit, spec: BuffSpec): void {
+    if (!target.alive) return;
+    const t = this.tick;
+    const until =
+      spec.durationSec !== undefined ? t + this.sec(atLevel(spec.durationSec, owner.level)) : null;
+    const existing = target.statuses.find((s) => s.id === spec.id);
+    if (existing && spec.stacking === 'ignore') return;
+    if (existing && spec.stacking === 'refresh') {
+      existing.until = until;
+      existing.charges = spec.charges ?? null;
+    } else {
+      const inst: StatusInst = {
+        id: spec.id,
+        until,
+        charges: spec.charges ?? null,
+        stats: spec.stats,
+        source: owner.uid,
+        regs: [],
+      };
+      inst.regs = (spec.triggers ?? []).map((te) => this.reg(te, { kind: 'status', status: inst }));
+      target.statuses.push(inst);
+      target.regs.push(...inst.regs);
+      this.recompute(target);
+    }
+    this.emit({
+      type: 'statusApplied',
+      tick: t,
+      uid: target.uid,
+      status: spec.id,
+      untilTick: until,
+      source: owner.uid,
+    });
+  }
+
+  removeStatus(u: Unit, s: StatusInst): void {
+    const i = u.statuses.indexOf(s);
+    if (i < 0) return;
+    u.statuses.splice(i, 1);
+    u.regs = u.regs.filter((r) => !(r.origin.kind === 'status' && r.origin.status === s));
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: s.id });
+  }
+
+  dash(owner: Unit, target: Unit, pc: ProcCtx = { cause: 'ability', depth: 0 }): void {
+    if (!target.alive || !owner.alive || owner.stats.moveSpeed <= 0) return;
+    owner.target = target;
+    if (cheb(owner.cell, target.cell) <= 1) return;
+    // A charge, not a teleport: sprint there along the board (see chargeStep).
+    owner.charge = {
+      target,
+      until: this.tick + this.sec(this.ctx.config.battle.chargeMaxSec),
+      steps: [],
+      pc,
+    };
+  }
+
+  // ---------- damage, healing, mana ----------
+
+  damage(
+    src: Unit | null,
+    target: Unit,
+    raw: number,
+    type: DamageType,
+    cause: DamageCause,
+    depth: number,
+  ): { dealt: number; dodged: boolean } {
+    const t = this.tick;
+    const cfg = this.ctx.config.battle;
+    if (!target.alive || raw <= 0) return { dealt: 0, dodged: false };
+    if (
+      cause === 'attack' &&
+      src &&
+      target.stats.dodgeChance > 0 &&
+      this.rng.chance(target.stats.dodgeChance)
+    ) {
+      this.emit({ type: 'dodge', tick: t, uid: target.uid, attacker: src.uid });
+      this.fire(target, 'onDodge', { cause: 'item', eventSource: src, depth: depth + 1 });
+      return { dealt: 0, dodged: true };
+    }
+    let dmg = raw;
+    const resist =
+      type === 'physical'
+        ? target.stats.armor * (1 - (src?.stats.armorPen ?? 0))
+        : type === 'magic'
+          ? target.stats.magicResist * (1 - (src?.stats.magicPen ?? 0))
+          : 0;
+    if (resist !== 0) dmg = (dmg * cfg.armorConstant) / (cfg.armorConstant + resist);
+    if (cause !== 'dot' && cause !== 'overtime') dmg -= target.stats.damageReductionFlat;
+    dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
+    if (dmg <= 0) return { dealt: 0, dodged: false };
+
+    let absorbed = 0;
+    for (const s of target.shields) {
+      if (absorbed >= dmg) break;
+      const take = Math.min(s.amount, dmg - absorbed);
+      s.amount -= take;
+      absorbed += take;
+    }
+    target.shields = target.shields.filter((s) => s.amount > 0);
+    const hpLoss = dmg - absorbed;
+    target.hp -= hpLoss;
+    target.dmgTaken += dmg;
+    if (src) src.dmgDealt += dmg;
+    this.emit({
+      type: 'damage',
+      tick: t,
+      source: src ? src.uid : null,
+      target: target.uid,
+      amount: hpLoss,
+      absorbed,
+      damageType: type,
+      cause,
+      hp: Math.max(0, target.hp),
+    });
+
+    if (cause !== 'overtime') {
+      this.gainMana(
+        target,
+        (dmg / this.maxHp(target)) *
+          cfg.manaPerFullHpTaken *
+          target.stats.manaGainMult *
+          target.stats.manaFromDamageMult,
+      );
+      if (depth < MAX_DEPTH) {
+        const from = cause === 'attack' ? 'attack' : cause === 'ability' ? 'ability' : 'other';
+        this.fire(
+          target,
+          'onDamaged',
+          { cause: 'item', eventSource: src, eventDamage: dmg, depth: depth + 1 },
+          from,
+        );
+      }
+    }
+
+    if (target.hp > 0) {
+      for (const r of target.regs.slice()) {
+        if (r.te.trigger !== 'onLowHealth' || r.fired) continue;
+        if (target.hp / this.maxHp(target) < (r.te.hpThreshold ?? 0)) {
+          r.fired = true;
+          this.fireReg(target, r, { cause: this.causeOf(r), eventSource: src, depth: depth + 1 }, true);
+        }
+      }
+    } else {
+      this.die(target, src);
+    }
+    return { dealt: dmg, dodged: false };
+  }
+
+  die(u: Unit, killer: Unit | null): void {
+    // A death effect can damage its own owner again (e.g. two erupting units side by side);
+    // each death resolves once.
+    if (u.dying || !u.alive) return;
+    u.dying = true;
+    u.hp = 0;
+    this.fire(u, 'onDeath', { cause: 'item', eventSource: killer, depth: 0 });
+    u.dying = false;
+    if (u.hp > 0) {
+      for (const d of u.dots) this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: d.id });
+      u.dots = [];
+      this.emit({ type: 'unitRevived', tick: this.tick, uid: u.uid, hp: u.hp });
+      return;
+    }
+    u.alive = false;
+    this.grid.delete(cellKey(u.cell));
+    this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
+    if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
+  }
+
+  heal(src: Unit, target: Unit, raw: number): void {
+    if (!target.alive) return;
+    const amount = Math.min(Math.round(raw), this.maxHp(target) - target.hp);
+    if (amount <= 0) return;
+    target.hp += amount;
+    src.healing += amount;
+    this.emit({ type: 'heal', tick: this.tick, source: src.uid, target: target.uid, amount, hp: target.hp });
+  }
+
+  gainMana(u: Unit, amount: number): void {
+    if (!u.alive || amount <= 0 || u.stats.maxMana <= 0) return;
+    this.setMana(u, Math.min(u.stats.maxMana, u.mana + amount));
+  }
+
+  setMana(u: Unit, mana: number): void {
+    const before = Math.floor(u.mana);
+    u.mana = mana;
+    if (Math.floor(mana) !== before)
+      this.emit({ type: 'mana', tick: this.tick, uid: u.uid, mana: Math.floor(mana) });
+  }
+
+  // ---------- triggers ----------
+
+  causeOf(r: TriggerReg): ProcCause {
+    return r.origin.kind === 'trait' || r.origin.kind === 'passive' ? 'trait' : 'item';
+  }
+
+  fire(u: Unit, trigger: Trigger, pc: ProcCtx, damageFrom?: 'attack' | 'ability' | 'other'): void {
+    if (pc.depth > MAX_DEPTH) return;
+    for (const r of u.regs.slice()) {
+      if (r.te.trigger !== trigger) continue;
+      if (trigger === 'onDamaged') {
+        const want = r.te.damageFrom ?? 'any';
+        if (want !== 'any' && want !== damageFrom) continue;
+      }
+      this.fireReg(u, r, { ...pc, cause: this.causeOf(r) });
+    }
+  }
+
+  fireReg(u: Unit, r: TriggerReg, pc: ProcCtx, skipOnceCheck = false): void {
+    const te = r.te;
+    if (te.oncePerBattle && r.fired && !skipOnceCheck) return;
+    r.count++;
+    if (te.everyN && r.count % te.everyN !== 0) return;
+    if (te.chance !== undefined && !this.rng.chance(te.chance)) return;
+    r.fired = true;
+    if (r.origin.kind === 'item')
+      this.emit({ type: 'itemProc', tick: this.tick, uid: u.uid, item: r.origin.item });
+    this.runSteps(u, te.steps, pc);
+    if (te.consumesCharge && r.origin.kind === 'status') {
+      const s = r.origin.status;
+      if (s.charges !== null) {
+        s.charges--;
+        if (s.charges <= 0) {
+          this.removeStatus(u, s);
+          this.recompute(u);
+        }
+      }
+    }
+  }
+}
+
+/** Run a whole battle. Pure: same input and content give the same result. */
+export function simulate(input: BattleInput, ctx: GameCtx): BattleResult {
+  return new Battle(input, ctx).run();
+}

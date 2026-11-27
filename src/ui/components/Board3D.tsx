@@ -1,0 +1,169 @@
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import { BattleView3D } from '../../render3d/BattleView3D';
+import type { LineupSpot, LineupUnit } from '../../render3d/types';
+import { useStage } from '../Stage';
+import { useGame } from '../store';
+
+/** A unit on the 3D board plus the DOM hit target (drag, click, tooltip) kept over its figure. */
+export interface Board3DUnit extends LineupUnit {
+  readonly handle: ReactNode;
+}
+
+const spotKey = (s: LineupSpot): string => (s.kind === 'board' ? `b:${s.x},${s.y}` : `n:${s.index}`);
+function parseSpot(key: string): LineupSpot | null {
+  const [kind, rest = ''] = key.split(':');
+  const [a, b] = rest.split(',').map(Number);
+  if (kind === 'n' && a !== undefined && Number.isFinite(a)) return { kind: 'bench', index: a };
+  if (kind === 'b' && a !== undefined && b !== undefined && Number.isFinite(a) && Number.isFinite(b))
+    return { kind: 'board', x: a, y: b };
+  return null;
+}
+/** A press that moves farther than this (px) was a camera drag, not a click. */
+const CLICK_SLOP = 5;
+
+/**
+ * The battle's 3D scene (arena, board, bench, lighting, detailed models) for arranging units. Drag
+ * the board or floor to rotate, wheel to zoom, double-click to reset; drag a unit to move it. The
+ * scene only displays; every action goes through the callbacks, as board squares or bench slots.
+ */
+export function Board3D({
+  units,
+  width,
+  height,
+  frame,
+  focus,
+  benchSize,
+  selected,
+  targets,
+  armed,
+  canTarget,
+  onCellClick,
+  onCellDrop,
+}: {
+  units: readonly Board3DUnit[];
+  /** Fixed size in stage px; leave both out to fill the container (it follows its size). */
+  width?: number;
+  height?: number;
+  /** How much of the view the board may fill (room for a HUD over the edges). */
+  frame?: { x: number; y: number };
+  focus: 'board' | 'player';
+  benchSize: number;
+  selected: number | null;
+  targets: readonly number[];
+  /** Something is picked up: show the spot under the pointer. */
+  armed: boolean;
+  /** Spots that accept a click or a drop (the rest are not highlighted). */
+  canTarget: (spot: LineupSpot) => boolean;
+  onCellClick: (spot: LineupSpot) => void;
+  onCellDrop: (spot: LineupSpot, e: DragEvent) => void;
+}) {
+  const { ctx } = useGame();
+  const { scale } = useStage();
+  const fill = width === undefined || height === undefined;
+  const frameX = frame?.x;
+  const frameY = frame?.y;
+  const host = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<BattleView3D | null>(null);
+  const press = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    let alive = true;
+    let v: BattleView3D | null = null;
+    // Filling its container: the view follows the container's layout size (stage units).
+    const fit = (): void => v?.resize(el.clientWidth, el.clientHeight);
+    const obs = new ResizeObserver(fit);
+    const frameOpt = frameX !== undefined && frameY !== undefined ? { x: frameX, y: frameY } : undefined;
+    void BattleView3D.create(el, {
+      ctx,
+      width: width ?? el.clientWidth,
+      height: height ?? el.clientHeight,
+      mode: 'lineup',
+      focus,
+      benchSize,
+      ...(frameOpt ? { frame: frameOpt } : {}),
+    }).then((bv) => {
+      if (!alive) return bv.destroy();
+      v = bv;
+      setView(bv);
+      if (fill) obs.observe(el);
+    });
+    return () => {
+      alive = false;
+      obs.disconnect();
+      v?.destroy();
+      setView(null);
+    };
+  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize]);
+
+  // A new stage scale changes the view's size on screen, not its layout size: refit its resolution.
+  useEffect(() => {
+    const el = host.current;
+    if (fill && el) view?.resize(el.clientWidth, el.clientHeight);
+  }, [scale, fill, view]);
+
+  // showLineup only diffs (unchanged units stay as they are), so syncing every render is cheap.
+  useEffect(() => view?.showLineup(units));
+  useEffect(() => view?.setMarks(selected, targets), [view, selected, targets]);
+  useEffect(() => {
+    if (!armed) view?.setHover(null);
+  }, [view, armed]);
+
+  /**
+   * The spot under the pointer. Over a figure it is that unit's own spot (figures stand up over
+   * the squares behind them); elsewhere the square or slot hit by a ray from the camera.
+   */
+  const spotAt = (e: { clientX: number; clientY: number; target: EventTarget }): LineupSpot | null => {
+    const tagged = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-spot]') : null;
+    const s = tagged ? parseSpot(tagged.dataset.spot ?? '') : (view?.spotAt(e.clientX, e.clientY) ?? null);
+    return s && canTarget(s) ? s : null;
+  };
+
+  return (
+    <div
+      className={`board3d ${fill ? 'fill' : ''}`}
+      style={fill ? undefined : { width, height }}
+      onPointerDown={(e) => {
+        press.current = { x: e.clientX, y: e.clientY };
+      }}
+      onClick={(e: MouseEvent) => {
+        // The end of a camera drag is not a click on a square.
+        const p = press.current;
+        press.current = null;
+        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > CLICK_SLOP) return;
+        const c = spotAt(e);
+        if (c) onCellClick(c);
+      }}
+      onMouseMove={(e) => {
+        if (armed) view?.setHover(spotAt(e));
+      }}
+      onMouseLeave={() => view?.setHover(null)}
+      onDragOver={(e) => {
+        e.preventDefault();
+        view?.setHover(spotAt(e));
+      }}
+      onDragLeave={() => view?.setHover(null)}
+      onDrop={(e) => {
+        e.preventDefault();
+        view?.setHover(null);
+        const c = spotAt(e);
+        if (c) onCellDrop(c, e);
+      }}
+    >
+      <div ref={host} className="board3d-canvas" style={fill ? undefined : { width, height }} />
+      <div className="board3d-handles">
+        {units.map((u) => (
+          <div
+            key={u.key}
+            className="board3d-handle"
+            data-spot={spotKey(u.spot)}
+            ref={(el) => view?.setHandle(u.key, el)}
+          >
+            {u.handle}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

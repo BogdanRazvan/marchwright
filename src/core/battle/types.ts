@@ -1,0 +1,157 @@
+import type { DamageType } from '../effects/types';
+
+/** Built-in statuses use the reserved ids 'stun' and 'taunt'; content statuses use their own ids. */
+import type { AbilityId, BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
+import type { StatMods } from '../stats';
+
+export type Team = 'player' | 'enemy';
+
+export interface BattleUnitSetup {
+  readonly def: UnitId;
+  readonly items: readonly ItemId[];
+  readonly cell: Cell; // absolute battlefield coordinates
+  /** Permanent run bonuses (rest sites, events) and enemy floor scaling. */
+  readonly bonus?: StatMods;
+}
+
+export interface BattleInput {
+  readonly seed: number;
+  readonly player: readonly BattleUnitSetup[];
+  readonly enemy: readonly BattleUnitSetup[];
+}
+
+/** Every event carries the tick it happened on. The renderer interpolates between ticks. */
+export type BattleEvent =
+  | {
+      readonly type: 'unitSpawned';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly team: Team;
+      readonly def: UnitId;
+      readonly rarity: number;
+      readonly cell: Cell;
+      readonly maxHp: number;
+      readonly maxMana: number;
+      readonly mana: number;
+    }
+  | {
+      readonly type: 'traitsActive';
+      readonly tick: number;
+      readonly team: Team;
+      readonly traits: readonly { readonly trait: TraitId; readonly count: number; readonly level: number }[];
+    }
+  | {
+      readonly type: 'unitMoved';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly from: Cell;
+      readonly to: Cell;
+      readonly arriveTick: number;
+      /** Pushed by an enemy (knockback), not moving on its own. */
+      readonly forced?: boolean;
+    }
+  | {
+      readonly type: 'attack';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly target: BattleUid;
+      readonly ranged: boolean;
+      readonly hitTick: number;
+    }
+  | {
+      readonly type: 'abilityCast';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly ability: AbilityId;
+      readonly targets: readonly BattleUid[];
+      readonly echo: boolean;
+    }
+  | {
+      readonly type: 'damage';
+      readonly tick: number;
+      readonly source: BattleUid | null; // null = overtime
+      readonly target: BattleUid;
+      readonly amount: number; // to HP
+      readonly absorbed: number; // by shield
+      readonly damageType: DamageType;
+      readonly cause: 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime';
+      readonly hp: number; // after
+    }
+  | { readonly type: 'dodge'; readonly tick: number; readonly uid: BattleUid; readonly attacker: BattleUid }
+  /**
+   * Turned in place to face its target: from `from` to `facing` (degrees: 0 faces +y, 90 faces +x),
+   * done at `untilTick`. Moving units face along their path without a turn event.
+   */
+  | {
+      readonly type: 'unitTurned';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly from: number;
+      readonly facing: number;
+      readonly untilTick: number;
+    }
+  | {
+      readonly type: 'heal';
+      readonly tick: number;
+      readonly source: BattleUid;
+      readonly target: BattleUid;
+      readonly amount: number;
+      readonly hp: number;
+    }
+  /** amount 0 = shields expired; `total` is always the new shield total. */
+  | {
+      readonly type: 'shield';
+      readonly tick: number;
+      readonly source: BattleUid;
+      readonly target: BattleUid;
+      readonly amount: number;
+      readonly total: number;
+    }
+  | { readonly type: 'mana'; readonly tick: number; readonly uid: BattleUid; readonly mana: number }
+  | {
+      readonly type: 'statusApplied';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly status: StatusId;
+      readonly untilTick: number | null;
+      readonly source: BattleUid;
+    }
+  | {
+      readonly type: 'statusEnded';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly status: StatusId;
+    }
+  | { readonly type: 'itemProc'; readonly tick: number; readonly uid: BattleUid; readonly item: ItemId }
+  | {
+      readonly type: 'unitDied';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly killer: BattleUid | null;
+    }
+  | { readonly type: 'unitRevived'; readonly tick: number; readonly uid: BattleUid; readonly hp: number }
+  | { readonly type: 'overtimeStarted'; readonly tick: number }
+  | {
+      readonly type: 'battleEnded';
+      readonly tick: number;
+      readonly winner: Team;
+      readonly survivors: readonly BattleUid[];
+    };
+
+export type BattleEventType = BattleEvent['type'];
+
+export interface BattleResult {
+  readonly winner: Team; // a simultaneous wipe counts as an enemy win
+  readonly ticks: number;
+  readonly events: readonly BattleEvent[];
+  /** Per-unit totals for the post-battle summary and the sim report. */
+  readonly stats: readonly {
+    readonly uid: BattleUid;
+    readonly team: Team;
+    readonly def: UnitId;
+    readonly damageDealt: number;
+    readonly damageTaken: number;
+    readonly healing: number;
+    readonly survived: boolean;
+  }[];
+}

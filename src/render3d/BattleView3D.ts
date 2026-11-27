@@ -1,0 +1,2608 @@
+/**
+ * Three.js battlefield. Same contract as the Pixi BattleView: it replays a precomputed battle's
+ * events (never decides outcomes), advancing a tick cursor at 1x/2x/4x. Characters are CC0 KayKit
+ * models with real skeletal animation (idle, run, attack, cast, hit, death, cheer) timed so a
+ * swing or shot lands on the core's hit tick. HP bars, numbers and labels are an HTML overlay
+ * projected from 3D, so text stays crisp at any resolution.
+ */
+import {
+  ACESFilmicToneMapping,
+  Color,
+  DirectionalLight,
+  Fog,
+  Group,
+  HemisphereLight,
+  LoopOnce,
+  LoopRepeat,
+  Mesh,
+  MeshBasicMaterial,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PointLight,
+  RingGeometry,
+  CircleGeometry,
+  AdditiveBlending,
+  Scene,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderer,
+  type AnimationAction,
+  type AnimationClip,
+  type Object3D,
+  type BufferGeometry,
+  type Material,
+  PMREMGenerator,
+  Vector2,
+  WebGLRenderTarget,
+  HalfFloatType,
+  Plane,
+  Raycaster,
+  BoxGeometry,
+  MeshStandardMaterial,
+} from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { ColorCorrectionShader } from 'three/addons/shaders/ColorCorrectionShader.js';
+import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildArena, type Arena } from './arena';
+import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
+import type { BattleEvent, BattleResult, UnitDef } from '../core';
+import { BOARD_H, BOARD_W, HALF } from '../core';
+import {
+  PREP_SEC,
+  type BattleSpeed,
+  type BattleViewOptions,
+  type LineupSpot,
+  type LineupUnit,
+} from './types';
+import { palette, rarityColors } from '../ui/theme';
+import { createAura, type Aura } from './aura';
+import { Fx3D } from './fx3d';
+import { SpellFx } from './spellFx';
+import { playCast } from './castFx';
+import { spellLook } from '../art/spellLook';
+import { cockedFraction, contactFraction } from './clipTiming';
+import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
+
+const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer)/;
+
+/** The first visible melee weapon mesh, with its blade's base and tip in the mesh's own space. */
+function findWeapon(root: Object3D): { obj: Object3D; base: Vector3; tip: Vector3 } | null {
+  const meshes: Mesh[] = [];
+  root.traverse((o) => {
+    if (
+      o instanceof Mesh &&
+      o.visible &&
+      WEAPON_NAMES.test(o.name) &&
+      !(o.userData as { outline?: boolean }).outline
+    )
+      meshes.push(o as Mesh);
+  });
+  const m = meshes[0];
+  if (!m) return null;
+  const geo = m.geometry;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  if (!bb) return null;
+  const size = new Vector3();
+  bb.getSize(size);
+  // The blade runs along the longest axis; its tip is the end farthest from the grip (origin).
+  const axis: 'x' | 'y' | 'z' = size.x > size.y && size.x > size.z ? 'x' : size.y > size.z ? 'y' : 'z';
+  const lo = bb.min[axis];
+  const hi = bb.max[axis];
+  const tipAt = Math.abs(hi) > Math.abs(lo) ? hi : lo;
+  const tip = new Vector3();
+  bb.getCenter(tip);
+  const base = tip.clone();
+  tip[axis] = tipAt;
+  base[axis] = tipAt * 0.35;
+  return { obj: m, base, tip };
+}
+
+const TAIL_SEC = 1.2;
+/** Vertical field of view of the battle camera, in degrees. */
+const BASE_FOV = 25;
+/** Narrowest view (width / height) the base lens frames the board for; narrower views widen it. */
+const MIN_ASPECT = 1220 / 900;
+
+interface Orbit {
+  azimuthDeg: number;
+  pitchDeg: number;
+  distance: number;
+}
+const DEFAULT_ORBIT: Readonly<Orbit> = { azimuthDeg: 18, pitchDeg: 40, distance: 22 };
+/** The view the player last left the camera at; kept between battles. */
+const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
+const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78, distMin: 11, distMax: 32 } as const;
+/** Lineup bench row: its centre's distance past the board's middle, along the player's side. */
+const BENCH_Z = (BOARD_H - 1) / 2 + 1.75;
+
+function orbitPosition(
+  o: { azimuthDeg: number; pitchDeg: number; distance: number },
+  target: Vector3,
+): Vector3 {
+  const az = (o.azimuthDeg * Math.PI) / 180;
+  const pitch = (o.pitchDeg * Math.PI) / 180;
+  const flat = Math.cos(pitch) * o.distance;
+  return new Vector3(
+    target.x + Math.sin(az) * flat,
+    target.y + Math.sin(pitch) * o.distance,
+    target.z + Math.cos(az) * flat,
+  );
+}
+const TEAM_COLOR = { player: '#5f9fd8', enemy: '#d0604f' } as const;
+
+/**
+ * A scheduled attack or ability clip. The battle is precomputed, so the view looks ahead and
+ * starts each clip early enough that its contact frame (blade connects, arrow or spell leaves)
+ * lands exactly on the tick the core resolves it.
+ */
+interface Cue {
+  readonly uid: number;
+  readonly target: number | null;
+  /** Battle tick the clip starts. */
+  readonly at: number;
+  /** Battle tick its contact frame lands on. */
+  readonly contact: number;
+  readonly clip: string;
+  readonly timeScale: number;
+  /** Clip seconds to start from (skips part of a long wind-up when there is no room). */
+  readonly offset: number;
+  readonly melee: boolean;
+  /** A basic attack (casts don't re-aim the body: the battle turns it first when it must). */
+  readonly attack: boolean;
+}
+
+/**
+ * Timeline of a scheduled clip in battle seconds: wind-up (slow build, fast finish), a short hold
+ * on the contact frame, then a quick recovery that settles.
+ */
+interface Drive {
+  readonly action: AnimationAction;
+  readonly start: number;
+  /** Battle seconds: cocked pose reached, coil ends (the strike begins). */
+  readonly cocked: number;
+  readonly strike: number;
+  readonly contact: number;
+  readonly hold: number;
+  readonly end: number;
+  /** Clip seconds: where playback starts, the cocked frame, the contact frame, the clip's end. */
+  readonly from: number;
+  readonly cockT: number;
+  readonly contactT: number;
+  readonly dur: number;
+  readonly melee: boolean;
+  /** Dust kicked up at the moment of contact (once). */
+  puffed: boolean;
+}
+
+const easeOut = (u: number): number => 1 - (1 - u) ** 3;
+const easeIn = (u: number): number => u ** 2.2;
+const recoverCurve = (v: number): number => 1 - (1 - v) ** 2.2;
+
+/** Crowd control, damage over time and stealth; anything else a unit puts on itself is a buff. */
+const CONTROL_STATUSES = new Set([
+  'stun',
+  'root',
+  'taunt',
+  'burn',
+  'poison',
+  'frost',
+  'chill',
+  'bleed',
+  'stealth',
+]);
+
+interface Unit {
+  readonly uid: number;
+  readonly team: 'player' | 'enemy';
+  readonly def: UnitDef;
+  readonly look: Look3D;
+  readonly model: UnitModel;
+  readonly group: Group;
+  /** Rarity aura (in the effects scene), null for commons. */
+  readonly aura: Aura | null;
+  base: AnimationAction | null;
+  baseName: string;
+  oneShot: AnimationAction | null;
+  /** Mixer time at which the one-shot starts blending back to the base loop. */
+  oneShotReturnAt: number;
+  /** Blend-out length for the current one-shot, in mixer seconds. */
+  oneShotBlend: number;
+  /** Death and victory hold their last pose instead of returning to the base loop. */
+  oneShotHold: boolean;
+  /** Fx second until which this unit's animation is held for a beat of impact. */
+  impactUntil: number;
+  /** A scheduled clip whose time is driven by battle time through a punchy curve. */
+  drive: Drive | null;
+  /** Smoothed run lean and turn bank, radians. */
+  runLean: number;
+  bank: number;
+  /** Battle second of the last footstep puff. */
+  stepAt: number;
+  /** Idle breathing phase. */
+  readonly breath: number;
+  /** Buffs the unit gave itself (shown as a lingering aura while active). */
+  readonly buffs: Set<string>;
+  /** Fx second of the last lingering status particle. */
+  statusFxAt: number;
+  /** Materials currently faded for stealth. */
+  ghosted: boolean;
+  /** Second copy of each one-shot clip, so a clip that repeats back to back can crossfade into itself. */
+  readonly altClips: Map<string, AnimationClip>;
+  yaw: number;
+  targetYaw: number;
+  /** A turn in place from the battle (unitTurned): yaw sweeps from `from` to `to` over its ticks. */
+  turn: { from: number; to: number; start: number; end: number } | null;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  moveStart: number;
+  moveEnd: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  mana: number;
+  maxMana: number;
+  alive: boolean;
+  deadAt: number;
+  flashAt: number;
+  readonly statuses: Set<string>;
+  /** Whether the model is currently drawn see-through for stealth. */
+  stealthed: boolean;
+  /** Melee weapon mesh with its blade's base and tip in its own space (for swing trails). */
+  readonly weapon: { obj: Object3D; base: Vector3; tip: Vector3 } | null;
+  trailUntil: number;
+  /** Fx second the weapon trail starts (the strike, not the wind-up). */
+  trailFrom: number;
+  /** Normalised model scale, before animation squash. */
+  readonly baseScale: number;
+  /** Fx-clock second the unit drops onto the board (staggered intro). */
+  spawnAt: number;
+  /** Melee lunge, in battle seconds. */
+  lungeAt: number;
+  lungeDur: number;
+  readonly lungeDir: Vector3;
+  /** Hit knockback, on the fx clock. */
+  knockAt: number;
+  readonly knockDir: Vector3;
+  /** Caster lift ends at this battle second. */
+  castUntil: number;
+  /** Victory hop start (fx clock), -1 if none. */
+  winAt: number;
+  spawnFx: boolean;
+  readonly el: HTMLDivElement;
+  readonly hpEl: HTMLDivElement;
+  readonly shEl: HTMLDivElement;
+  readonly mnEl: HTMLElement;
+  readonly stEl: HTMLDivElement;
+}
+
+const STYLE_ID = 'mw-battle3d-style';
+const CSS = `
+.mw3-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-body, sans-serif)}
+.mw3-bar{position:absolute;width:62px;transform:translate(-50%,-100%);}
+.mw3-bar .frame{height:9px;background:rgba(14,11,8,.88);border:1px solid rgba(0,0,0,.9);border-radius:3px;position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.mw3-bar .hp{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .12s linear}
+.mw3-bar .sh{position:absolute;top:0;bottom:0;background:#dfe9f2;opacity:.95}
+.mw3-bar .mn{height:3px;margin-top:2px;background:rgba(14,11,8,.8);border-radius:2px;overflow:hidden}
+.mw3-bar .mn i{display:block;height:100%;background:#5aa0e6}
+.mw3-bar .pips{position:absolute;left:50%;top:-11px;transform:translateX(-50%);font-size:10px;letter-spacing:1px;text-shadow:0 1px 2px #000}
+.mw3-bar .st{position:absolute;left:100%;top:-3px;margin-left:3px;display:flex;gap:2px}
+.mw3-bar .st b{width:11px;height:11px;border-radius:50%;border:1px solid #000;display:block}
+.mw3-num{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:22px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.8);animation:mw3float .95s ease-out forwards;white-space:nowrap}
+.mw3-num.small{font-size:16px}
+.mw3-num.big{font-size:28px}
+.mw3-label{position:absolute;transform:translate(-50%,-100%);font-family:var(--font-display, serif);font-size:20px;color:#f6e7c4;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.9),0 0 16px var(--glow, transparent),0 0 4px var(--glow, transparent);animation:mw3label 1.2s ease-out forwards;white-space:nowrap;letter-spacing:.04em}
+.mw3-banner{position:absolute;left:0;right:0;top:44%;text-align:center;font-family:var(--font-display, serif);font-size:54px;color:#f0c96a;text-shadow:0 3px 0 #000,0 0 30px rgba(0,0,0,.9);animation:mw3banner 2.2s ease-out forwards;letter-spacing:.08em}
+@keyframes mw3float{0%{opacity:0;margin-top:6px;scale:1.35}12%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0;margin-top:-46px}}
+@keyframes mw3label{0%{opacity:0;margin-top:8px}15%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-14px}}
+@keyframes mw3banner{0%{opacity:0;scale:1.15}15%{opacity:1;scale:1}75%{opacity:1}100%{opacity:0}}
+.mw3-count{position:absolute;left:0;right:0;top:38%;text-align:center;font-family:var(--font-display, serif);font-size:120px;line-height:1;color:#f6e7c4;text-shadow:0 4px 0 #000,0 0 40px rgba(0,0,0,.9);animation:mw3count 1s ease-out forwards;pointer-events:none}
+.mw3-count.go{color:#f0c96a;font-size:96px;letter-spacing:.08em;animation-duration:1.1s}
+@keyframes mw3count{0%{opacity:0;scale:1.6}18%{opacity:1;scale:1}75%{opacity:1}100%{opacity:0;scale:.9}}
+@media (prefers-reduced-motion: reduce){.mw3-num,.mw3-label,.mw3-banner,.mw3-count{animation-duration:.01s}}
+`;
+
+const STATUS_COLOR: Record<string, string> = {
+  stun: '#f1c94b',
+  root: '#7fae4a',
+  burn: '#f0803a',
+  poison: '#8fd14f',
+  bleed: '#c2312b',
+  chill: '#9fd6f5',
+  frost: '#9fd6f5',
+  taunt: '#d65a4a',
+  stealth: '#9a8fb0',
+};
+
+/** Model opacity while stealthed. */
+const STEALTH_OPACITY = 0.35;
+
+function disposeMesh(m: Mesh): void {
+  m.removeFromParent();
+  m.geometry.dispose();
+  (m.material as Material).dispose();
+}
+
+export class BattleView3D {
+  onProgress: ((tick: number, totalTicks: number) => void) | null = null;
+  onEnd: (() => void) | null = null;
+  /** Each team's remaining strength (health plus shields over total health, 0..1), a few times a second. */
+  onTeams: ((player: number, enemy: number) => void) | null = null;
+
+  private readonly opts: BattleViewOptions;
+  private readonly tps: number;
+  private renderer: WebGLRenderer | null = null;
+  private readonly scene = new Scene();
+  /** Effects render in their own pass after ambient occlusion (AO would turn sprites into dark quads). */
+  private readonly fxScene = new Scene();
+  private readonly camera: PerspectiveCamera;
+  private readonly overlay = document.createElement('div');
+  private readonly fx = new Fx3D();
+  private readonly sfx = new SpellFx();
+  private readonly units = new Map<number, Unit>();
+  private result: BattleResult | null = null;
+  private next = 0;
+  private cursor = 0;
+  private fxSec = 0;
+  private speed: BattleSpeed = 1;
+  private paused = false;
+  private ended = true;
+  private lastProgress = -1;
+  private raf = 0;
+  private lastTime = 0;
+  private destroyed = false;
+  private shake = 0;
+  /**
+   * Camera on an orbit around the board: `azimuth` is the angle from straight behind the
+   * player's side (0 = centred, positive swings toward the right-hand corner), `pitch` the
+   * angle above the floor, `distance` from the look target.
+   */
+  /** Current (smoothed) and wanted orbit; the player rotates and zooms the wanted one. */
+  private readonly camOrbit = { ...savedOrbit };
+  private readonly camGoal = { ...savedOrbit };
+  private readonly camBase = orbitPosition(this.camOrbit, new Vector3(0, 0, 0.6));
+  private drag: { x: number; y: number } | null = null;
+  private detachInput: (() => void) | null = null;
+  /** Battle seconds advanced this frame (unit motion is frame-rate independent). */
+  private stepDt = 0;
+  private readonly torches: PointLight[] = [];
+  private readonly flames: Vector3[] = [];
+  private composer: EffectComposer | null = null;
+  private aoPass: GTAOPass | null = null;
+  /**
+   * Automatic quality: 2 = full, 1 = no ambient occlusion, 0 = also a lower render resolution.
+   * Steps down (never up) when frames stay slow, so a weak machine keeps the fight smooth.
+   */
+  private quality = 2;
+  private perf = { frames: 0, ms: 0, since: 0 };
+  private resizeObs: ResizeObserver | null = null;
+  private lastPr = 0;
+  private flameAt = 0;
+  private dustAt = 0;
+  private sparkleAt = 0;
+  private readonly v = new Vector3();
+  private readonly trailTip = new Vector3();
+  private readonly bodyOff = new Vector3();
+  /** Real seconds left before battle time starts moving. */
+  private prep = 0;
+  private cues: Cue[] = [];
+  /** For each step of a chained walk, where the following step goes (for smoother facing). */
+  private moveAhead = new Map<BattleEvent, { x: number; y: number }>();
+  private cueNext = 0;
+  private prepShown = -1;
+  private readonly lookTarget = new Vector3(0, 0, 0.6);
+  private hitstop = 0;
+  private readonly trailBase = new Vector3();
+  /** Lineup mode: a static board (and bench) for arranging units; no playback. */
+  private readonly lineup: boolean;
+  private readonly benchSize: number;
+  /** Lineup mode: the fitted view, where double-click returns to. */
+  private homeOrbit: Orbit = { ...DEFAULT_ORBIT };
+  private zoomLimits: { min: number; max: number } = { min: ORBIT_LIMITS.distMin, max: ORBIT_LIMITS.distMax };
+  private lineupShown = false;
+  /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
+  private readonly handles = new Map<number, HTMLElement>();
+  private readonly marks = new Map<number, Mesh>();
+  /** Floating numbers per unit: how many are up right now, so new ones fan out instead of stacking. */
+  private readonly numStack = new Map<number, { n: number; at: number }>();
+  private teamsAt = 0;
+  private markSelected: number | null = null;
+  private markTargets: readonly number[] = [];
+  private hoverTile: Mesh | null = null;
+  private benchGroup: Group | null = null;
+  private readonly raycaster = new Raycaster();
+  private readonly floor = new Plane(new Vector3(0, 1, 0), -0.06);
+
+  private constructor(opts: BattleViewOptions) {
+    this.opts = { ...opts };
+    this.lineup = opts.mode === 'lineup';
+    this.benchSize = this.lineup ? (opts.benchSize ?? 0) : 0;
+    this.tps = opts.ctx.config.battle.ticksPerSecond;
+    this.camera = new PerspectiveCamera(BASE_FOV, opts.width / opts.height, 0.1, 100);
+    if (!this.lineup) this.fitLens();
+  }
+
+  /**
+   * Battle mode: the view's size changed (its container was resized). The scene is redrawn at
+   * the new size, and the lens widens on narrow views so the board's width still fits.
+   */
+  resize(width: number, height: number): void {
+    const w = Math.max(1, Math.round(width));
+    const h = Math.max(1, Math.round(height));
+    if (this.destroyed) return;
+    this.opts.width = w;
+    this.opts.height = h;
+    if (!this.lineup) this.fitLens();
+    else {
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      // A new shape needs a new framing for the board and bench (this resets any turn or zoom).
+      this.fitLineupCamera();
+    }
+    // Force a refit: the on-screen scale may have changed even when the size did not.
+    this.lastPr = 0;
+    this.fitResolution();
+  }
+
+  /** Vertical field of view: the base one, widened when the view is narrower than the design. */
+  private fitLens(): void {
+    const aspect = this.opts.width / this.opts.height;
+    const half = (BASE_FOV * Math.PI) / 360;
+    this.camera.aspect = aspect;
+    this.camera.fov =
+      aspect >= MIN_ASPECT ? BASE_FOV : (Math.atan((Math.tan(half) * MIN_ASPECT) / aspect) * 360) / Math.PI;
+    this.camera.updateProjectionMatrix();
+  }
+
+  static async create(parent: HTMLElement, opts: BattleViewOptions): Promise<BattleView3D> {
+    const view = new BattleView3D(opts);
+    const [, arena] = await Promise.all([preloadBodies(), buildArena()]);
+    if (!view.destroyed) view.init(parent, arena);
+    return view;
+  }
+
+  play(result: BattleResult): void {
+    if (this.destroyed || !this.renderer) return;
+    for (const u of this.units.values()) this.removeUnit(u);
+    this.units.clear();
+    this.fx.clear();
+    this.sfx.clear();
+    this.overlay.querySelectorAll('.mw3-num,.mw3-label,.mw3-banner,.mw3-count').forEach((n) => n.remove());
+    this.result = result;
+    this.next = 0;
+    this.cursor = 0;
+    this.cues = this.buildCues(result);
+    this.moveAhead = this.buildMoveAhead(result);
+    this.cueNext = 0;
+    this.prep = PREP_SEC;
+    this.prepShown = -1;
+    this.ended = false;
+    this.lastProgress = -1;
+    // Only the lineups appear during the countdown; orders and opening shots wait for "Fight!".
+    this.applyUpTo(0, true, true);
+  }
+
+  setSpeed(speed: BattleSpeed): void {
+    this.speed = speed;
+  }
+
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+  }
+
+  skipToEnd(): void {
+    const r = this.result;
+    if (!r || this.ended || this.destroyed) return;
+    this.prep = 0;
+    this.cueNext = this.cues.length;
+    this.overlay.querySelectorAll('.mw3-count').forEach((n) => n.remove());
+    this.applyUpTo(Number.POSITIVE_INFINITY, false);
+    this.cursor = r.ticks + TAIL_SEC * this.tps;
+    this.fx.clear();
+    this.sfx.clear();
+    for (const u of this.units.values()) {
+      if (!u.alive) u.group.visible = false;
+      this.placeUnit(u);
+    }
+    this.finish(r);
+  }
+
+  // ------------------------------------------------------------------------- lineup mode
+
+  /**
+   * Lineup mode: show these units standing on their cells. Units already shown with the same key
+   * and def just move to their new cell; new ones drop in; the rest are removed.
+   */
+  showLineup(list: readonly LineupUnit[]): void {
+    if (!this.lineup || this.destroyed || !this.renderer) return;
+    const keep = new Set<number>();
+    for (const l of list) {
+      keep.add(l.key);
+      const u = this.units.get(l.key);
+      const at = this.spotCell(l.spot);
+      if (u && u.def.id === l.def && u.team === l.team) {
+        u.fromX = u.toX = at.x;
+        u.fromY = u.toY = at.y;
+        continue;
+      }
+      const def = this.opts.ctx.content.db.units[l.def];
+      if (!def) continue;
+      this.spawnUnit({
+        type: 'unitSpawned',
+        tick: 0,
+        uid: l.key,
+        team: l.team,
+        def: l.def,
+        rarity: def.rarity,
+        cell: at,
+        maxHp: 1,
+        maxMana: 0,
+        mana: 0,
+      });
+      const s = this.units.get(l.key);
+      if (!s) continue;
+      // No health or mana bars outside battle.
+      s.el.style.display = 'none';
+      // The opening lineup drops in staggered; later placements land at once.
+      if (this.lineupShown) s.spawnAt = this.fxSec;
+    }
+    for (const [k, u] of this.units)
+      if (!keep.has(k)) {
+        this.removeUnit(u);
+        this.units.delete(k);
+      }
+    this.lineupShown = true;
+  }
+
+  /** Lineup mode: keep `el` positioned over the unit with this key (null stops tracking). */
+  setHandle(key: number, el: HTMLElement | null): void {
+    if (el) this.handles.set(key, el);
+    else this.handles.delete(key);
+  }
+
+  /** Lineup mode: ring the selected unit (gold) and the units an item would fuse with (blue). */
+  setMarks(selected: number | null, targets: readonly number[]): void {
+    this.markSelected = selected;
+    this.markTargets = targets;
+  }
+
+  /** Lineup mode: highlight one spot (where a unit or item would land), or none. */
+  setHover(spot: LineupSpot | null): void {
+    if (!this.hoverTile) {
+      const tile = new Mesh(
+        new PlaneGeometry(0.94, 0.94),
+        new MeshBasicMaterial({
+          color: 0xe8b04a,
+          transparent: true,
+          opacity: 0.32,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      tile.rotation.x = -Math.PI / 2;
+      tile.renderOrder = 2;
+      this.scene.add(tile);
+      this.hoverTile = tile;
+    }
+    this.hoverTile.visible = spot !== null;
+    if (spot) {
+      const cell = this.spotCell(spot);
+      this.cellToWorld(cell.x, cell.y, this.v);
+      this.hoverTile.position.set(this.v.x, 0.08, this.v.z);
+    }
+  }
+
+  /** The board square or bench slot under a screen point (client px), or null. */
+  spotAt(clientX: number, clientY: number): LineupSpot | null {
+    const el = this.renderer?.domElement;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
+    const ndc = new Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hit = this.raycaster.ray.intersectPlane(this.floor, new Vector3());
+    if (!hit) return null;
+    if (this.benchSize > 0 && Math.abs(hit.z - BENCH_Z) <= 0.5) {
+      const index = Math.round(hit.x + (this.benchSize - 1) / 2);
+      return index >= 0 && index < this.benchSize ? { kind: 'bench', index } : null;
+    }
+    const x = Math.round(hit.x + (BOARD_W - 1) / 2);
+    const y = Math.round(hit.z + (BOARD_H - 1) / 2);
+    return x >= 0 && x < BOARD_W && y >= 0 && y < BOARD_H ? { kind: 'board', x, y } : null;
+  }
+
+  /** A spot as (fractional) board coordinates: bench slots sit on a row past the last rank. */
+  private spotCell(spot: LineupSpot): { x: number; y: number } {
+    return spot.kind === 'board'
+      ? { x: spot.x, y: spot.y }
+      : { x: spot.index + (BOARD_W - this.benchSize) / 2, y: BENCH_Z + (BOARD_H - 1) / 2 };
+  }
+
+  /** The bench row: one raised slab per slot, darker than the board so it reads as a shelf. */
+  private buildBench(): void {
+    if (this.benchSize <= 0) return;
+    const group = new Group();
+    const slab = new MeshStandardMaterial({ color: 0x3a2c1e, roughness: 0.85, metalness: 0.05 });
+    const rim = new MeshBasicMaterial({
+      color: 0xc9a24a,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+    });
+    const geo = new BoxGeometry(0.9, 0.08, 0.9);
+    const rimGeo = new RingGeometry(0.4, 0.43, 4, 1, Math.PI / 4);
+    for (let i = 0; i < this.benchSize; i++) {
+      const c = this.spotCell({ kind: 'bench', index: i });
+      this.cellToWorld(c.x, c.y, this.v);
+      const m = new Mesh(geo, slab);
+      m.position.set(this.v.x, 0.04, this.v.z);
+      m.receiveShadow = true;
+      group.add(m);
+      const r = new Mesh(rimGeo, rim);
+      r.rotation.x = -Math.PI / 2;
+      r.position.set(this.v.x, 0.085, this.v.z);
+      group.add(r);
+    }
+    this.scene.add(group);
+    this.benchGroup = group;
+  }
+
+  /**
+   * Fixed camera for the lineup: the battle's viewing angle, pulled back just far enough that the
+   * framed rows (with standing figures) fit the view.
+   */
+  private fitLineupCamera(): void {
+    const fx = this.opts.frame?.x ?? 0.97;
+    const fy = this.opts.frame?.y ?? 0.95;
+    const [r0, r1] = this.opts.focus === 'player' ? [HALF, BOARD_H - 1] : [0, BOARD_H - 1];
+    const zNear = this.benchSize > 0 ? BENCH_Z + 0.5 : r1 - (BOARD_H - 1) / 2 + 0.5;
+    const zFar = r0 - (BOARD_H - 1) / 2 - 0.5;
+    const halfW = Math.max(BOARD_W, this.benchSize) / 2;
+    // The board's corners, plus the head height of a figure on the far row.
+    const pts = [
+      new Vector3(-halfW, 0, zNear),
+      new Vector3(halfW, 0, zNear),
+      new Vector3(-halfW, 0, zFar),
+      new Vector3(halfW, 0, zFar),
+      new Vector3(-halfW + 0.5, 1.1, zFar + 0.5),
+      new Vector3(halfW - 0.5, 1.1, zFar + 0.5),
+    ];
+    // Seen from the battle camera's default angle, so the board looks the same before and during the fight.
+    const orbit = { azimuthDeg: DEFAULT_ORBIT.azimuthDeg, pitchDeg: DEFAULT_ORBIT.pitchDeg, distance: 8 };
+    const p = new Vector3();
+    const target = new Vector3();
+    const fits = (): boolean => {
+      this.camera.position.copy(orbitPosition(orbit, target));
+      this.camera.lookAt(target);
+      this.camera.updateMatrixWorld(true);
+      return pts.every((c) => {
+        p.copy(c).project(this.camera);
+        return Math.abs(p.x) <= fx && Math.abs(p.y) <= fy;
+      });
+    };
+    /** How far off-centre (vertically) the framed points sit at the current camera. */
+    const offCentre = (): number => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const c of pts) {
+        p.copy(c).project(this.camera);
+        lo = Math.min(lo, p.y);
+        hi = Math.max(hi, p.y);
+      }
+      return Math.abs(lo + hi);
+    };
+    // The closest camera that frames it all; among look points that allow (about) that distance,
+    // the one that centres the board.
+    const options: { d: number; z: number; off: number }[] = [];
+    for (let z = zFar; z <= zNear; z += 0.1) {
+      target.set(0, 0, z);
+      for (orbit.distance = 6; orbit.distance < 40; orbit.distance += 0.1)
+        if (fits()) {
+          options.push({ d: orbit.distance, z, off: offCentre() });
+          break;
+        }
+    }
+    const minD = Math.min(...options.map((o) => o.d));
+    const best = options.filter((o) => o.d <= minD + 0.4).sort((a, b) => a.off - b.off)[0];
+    orbit.distance = best?.d ?? DEFAULT_ORBIT.distance;
+    this.lookTarget.set(0, 0, best?.z ?? 0);
+    Object.assign(this.camOrbit, orbit);
+    Object.assign(this.camGoal, orbit);
+    this.homeOrbit = { ...orbit };
+    // Zoom around the fitted view, at least as far as the battle allows.
+    this.zoomLimits = {
+      min: Math.min(ORBIT_LIMITS.distMin, orbit.distance * 0.55),
+      max: Math.max(ORBIT_LIMITS.distMax, orbit.distance * 1.6),
+    };
+    this.camBase.copy(orbitPosition(orbit, this.lookTarget));
+  }
+
+  /** Lineup mode, per frame: move the DOM handles over their figures, and draw the marks. */
+  private layoutLineup(now: number): void {
+    const head = new Vector3();
+    for (const [key, el] of this.handles) {
+      const u = this.units.get(key);
+      if (!u) {
+        el.style.display = 'none';
+        continue;
+      }
+      const feet = this.project(u.group.position);
+      const behind = this.v.z > 1;
+      head.set(u.group.position.x, u.group.position.y + u.model.height + 0.1, u.group.position.z);
+      const top = this.project(head);
+      const h = Math.max(24, feet.y - top.y);
+      // Off the view (rotated or zoomed away): no handle, so nothing outside the board catches the pointer.
+      const { width, height } = this.opts;
+      if (behind || feet.x < 0 || feet.x > width || top.y > height || feet.y < 0) {
+        el.style.display = 'none';
+        continue;
+      }
+      el.style.display = '';
+      el.style.left = `${feet.x}px`;
+      el.style.top = `${top.y}px`;
+      el.style.height = `${h}px`;
+      el.style.width = `${Math.max(36, h * 0.62)}px`;
+      // Nearer units sit on top, as they do in the scene.
+      el.style.zIndex = String(Math.round(feet.y));
+    }
+    const want = new Map<number, string>();
+    for (const k of this.markTargets) want.set(k, '#6fb8ff');
+    if (this.markSelected !== null) want.set(this.markSelected, '#f0c45a');
+    for (const [k, m] of this.marks)
+      if (!want.has(k) || !this.units.has(k)) {
+        disposeMesh(m);
+        this.marks.delete(k);
+      }
+    for (const [k, color] of want) {
+      const u = this.units.get(k);
+      if (!u) continue;
+      let m = this.marks.get(k);
+      const mat = m?.material as MeshBasicMaterial | undefined;
+      if (!m || !mat || `#${mat.color.getHexString()}` !== color) {
+        if (m) disposeMesh(m);
+        m = new Mesh(
+          new RingGeometry(0.4, 0.49, 48),
+          new MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.9,
+            blending: AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        m.rotation.x = -Math.PI / 2;
+        this.scene.add(m);
+        this.marks.set(k, m);
+      }
+      m.position.set(u.group.position.x, 0.085, u.group.position.z);
+      const pulse = k === this.markSelected ? 0.9 : 0.55 + 0.35 * Math.sin(now * 0.008);
+      (m.material as MeshBasicMaterial).opacity = pulse;
+    }
+  }
+
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.onEnd = null;
+    this.onProgress = null;
+    this.onTeams = null;
+    cancelAnimationFrame(this.raf);
+    this.detachInput?.();
+    for (const u of this.units.values()) this.removeUnit(u);
+    this.units.clear();
+    for (const m of this.marks.values()) disposeMesh(m);
+    this.marks.clear();
+    if (this.hoverTile) disposeMesh(this.hoverTile);
+    if (this.benchGroup) {
+      const first = this.benchGroup.children[0] as Mesh | undefined;
+      const last = this.benchGroup.children[1] as Mesh | undefined;
+      for (const m of [first, last]) {
+        m?.geometry.dispose();
+        (m?.material as Material | undefined)?.dispose();
+      }
+      this.benchGroup.removeFromParent();
+    }
+    this.handles.clear();
+    this.fx.dispose();
+    this.sfx.dispose();
+    this.overlay.remove();
+    this.resizeObs?.disconnect();
+    this.composer?.dispose();
+    if (this.renderer) {
+      this.renderer.domElement.remove();
+      this.renderer.dispose();
+      this.renderer = null;
+    }
+  }
+
+  // ----------------------------------------------------------------------------- setup
+
+  private init(parent: HTMLElement, arena: Arena): void {
+    const { width, height } = this.opts;
+    const renderer = new WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.setSize(width, height);
+    renderer.outputColorSpace = SRGBColorSpace;
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.88;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+    renderer.domElement.style.display = 'block';
+    this.renderer = renderer;
+
+    if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+    parent.appendChild(renderer.domElement);
+    this.overlay.className = 'mw3-overlay';
+    parent.appendChild(this.overlay);
+    if (!document.getElementById(STYLE_ID)) {
+      const st = document.createElement('style');
+      st.id = STYLE_ID;
+      st.textContent = CSS;
+      document.head.appendChild(st);
+    }
+
+    this.buildScene(arena);
+    if (import.meta.env.DEV && !this.lineup) (window as unknown as { __mw3d?: BattleView3D }).__mw3d = this;
+    if (this.lineup) {
+      this.buildBench();
+      this.fitLineupCamera();
+    }
+    this.setupComposer();
+    // Render at the canvas's real on-screen size: the stage scales the UI, and a 3D scene drawn
+    // at the design size and stretched up looks soft.
+    this.resizeObs = new ResizeObserver(() => this.fitResolution());
+    this.resizeObs.observe(renderer.domElement);
+    this.fitResolution();
+    this.camera.position.copy(this.camBase);
+    this.camera.lookAt(this.lookTarget);
+    // Lineup mode too: dragging the board or floor turns the camera, while units are dragged by
+    // their DOM handles, which sit outside this element.
+    this.attachCameraInput(parent);
+    this.lastTime = performance.now();
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  private buildScene(arena: Arena): void {
+    const s = this.scene;
+    const bg = new Color('#120d09');
+    s.background = bg;
+    s.fog = new Fog(bg, 17, 32);
+
+    // Image-based ambient light gives the flat-shaded models soft, believable shading.
+    if (this.renderer) {
+      const pmrem = new PMREMGenerator(this.renderer);
+      s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      s.environmentIntensity = 0.22;
+      pmrem.dispose();
+    }
+    s.add(new HemisphereLight(0xffe0b5, 0x241a12, 0.5));
+    const sun = new DirectionalLight(0xffefd6, 2.2);
+    sun.position.set(-3.2, 8.5, 5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(4096, 4096);
+    sun.shadow.camera.left = -7;
+    sun.shadow.camera.right = 7;
+    sun.shadow.camera.top = 7;
+    sun.shadow.camera.bottom = -7;
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 3;
+    s.add(sun);
+    const rim = new DirectionalLight(0x9fc2ff, 1.1);
+    rim.position.set(2.5, 4, -7);
+    s.add(rim);
+
+    s.add(arena.group);
+    // A faint glowing seam between the halves.
+    const mid = new Mesh(
+      new PlaneGeometry(BOARD_W, 0.04),
+      new MeshBasicMaterial({
+        color: 0xe0a848,
+        transparent: true,
+        opacity: 0.45,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    mid.rotation.x = -Math.PI / 2;
+    mid.position.set(0, 0.075, 0);
+    s.add(mid);
+
+    for (const f of arena.flames) {
+      const light = new PointLight(0xff8c3a, 3, 6, 1.8);
+      light.position.copy(f).add(new Vector3(0, 0.12, 0));
+      s.add(light);
+      this.torches.push(light);
+      this.flames.push(f);
+    }
+    this.fxScene.add(this.fx.group, this.sfx.group);
+    // Spikes are solid, lit and cast shadows: they live in the main scene.
+    this.scene.add(this.sfx.solid);
+  }
+
+  private setupComposer(): void {
+    const r = this.renderer;
+    if (!r) return;
+    const { width, height } = this.opts;
+    const target = new WebGLRenderTarget(width, height, { samples: 4, type: HalfFloatType });
+    const composer = new EffectComposer(r, target);
+    composer.addPass(new RenderPass(this.scene, this.camera));
+    // Effects draw straight after the scene, into the same target, so they are depth-tested against
+    // the units and the floor. (Drawn after ambient occlusion they lost the scene's depth and failed
+    // the depth test.) AO is computed from the scene alone, so sprites never become dark quads.
+    const fxPass = new RenderPass(this.fxScene, this.camera);
+    fxPass.clear = false;
+    composer.addPass(fxPass);
+    const ao = new GTAOPass(this.scene, this.camera, width, height);
+    ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.6, thickness: 1, scale: 1.1 });
+    ao.blendIntensity = 0.85;
+    composer.addPass(ao);
+    this.aoPass = ao;
+    composer.addPass(new UnrealBloomPass(new Vector2(width, height), 0.28, 0.45, 0.92));
+    // Finish: a warm grade and vignette frame the fight (no depth blur: every unit must stay readable).
+    composer.addPass(new OutputPass());
+    const grade = new ShaderPass(ColorCorrectionShader);
+    const gU = grade.uniforms as {
+      powRGB: { value: Vector3 };
+      mulRGB: { value: Vector3 };
+      addRGB: { value: Vector3 };
+    };
+    gU.powRGB.value.set(1.05, 1.02, 1.08);
+    gU.mulRGB.value.set(1.06, 1.0, 0.92);
+    gU.addRGB.value.set(0.012, 0.004, 0);
+    composer.addPass(grade);
+    const vignette = new ShaderPass(VignetteShader);
+    const viU = vignette.uniforms as { offset: { value: number }; darkness: { value: number } };
+    viU.offset.value = 1.05;
+    viU.darkness.value = 1.25;
+    composer.addPass(vignette);
+    this.composer = composer;
+  }
+
+  private adaptQuality(now: number, dtMs: number): void {
+    const p = this.perf;
+    if (this.quality === 0) return;
+    if (p.since === 0) p.since = now + 2000; // let loading and shader compiles settle first
+    // A hidden tab (or a hitch long enough to hit the cap) says nothing about rendering speed:
+    // the browser throttles hidden tabs. Start the measurement over.
+    if (document.hidden || dtMs >= 99) {
+      p.frames = 0;
+      p.ms = 0;
+      p.since = Math.max(p.since, now + 500);
+      return;
+    }
+    if (now < p.since) return;
+    p.frames++;
+    p.ms += dtMs;
+    if (now - p.since < 3000) return;
+    const avg = p.ms / p.frames;
+    p.frames = 0;
+    p.ms = 0;
+    p.since = now;
+    if (avg <= 28) return; // ~36 fps or better: keep the current quality
+    this.quality--;
+    if (this.quality === 1 && this.aoPass) this.aoPass.enabled = false;
+    if (this.quality === 0) {
+      this.lastPr = 0;
+      this.fitResolution();
+    }
+    if (import.meta.env.DEV)
+      console.info(`[battle] frames slow (${avg.toFixed(1)} ms): quality ${this.quality}`);
+  }
+
+  private fitResolution(): void {
+    const r = this.renderer;
+    if (!r) return;
+    const rect = r.domElement.getBoundingClientRect();
+    const onScreen = rect.width > 0 ? rect.width / this.opts.width : 1;
+    // Quantise so sub-pixel layout jitter never triggers a resize loop.
+    const pr =
+      Math.round(
+        Math.min(
+          this.quality === 0 ? 1 : 2.5,
+          Math.max(this.quality === 0 ? 0.75 : 1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75)),
+        ) * 4,
+      ) / 4;
+    if (pr === this.lastPr) return;
+    this.lastPr = pr;
+    r.setPixelRatio(pr);
+    r.setSize(this.opts.width, this.opts.height, false);
+    r.domElement.style.width = `${this.opts.width}px`;
+    r.domElement.style.height = `${this.opts.height}px`;
+    this.composer?.setPixelRatio(pr);
+    this.composer?.setSize(this.opts.width, this.opts.height);
+  }
+
+  // ----------------------------------------------------------------------------- loop
+
+  private readonly frame = (now: number): void => {
+    if (this.destroyed) return;
+    this.raf = requestAnimationFrame(this.frame);
+    const dtMs = Math.min(100, now - this.lastTime);
+    this.lastTime = now;
+    this.adaptQuality(now, dtMs);
+    const r = this.result;
+    let dtBattle = this.paused || !r ? 0 : (dtMs / 1000) * this.speed;
+    // Pre-fight pause: the lineups stand ready for a few seconds with a countdown.
+    if (r && !this.ended && this.prep > 0) {
+      if (!this.paused) this.prep = Math.max(0, this.prep - dtMs / 1000);
+      dtBattle = 0;
+      this.showCountdown();
+    }
+    if (this.hitstop > 0) {
+      this.hitstop -= dtMs / 1000;
+      dtBattle *= 0.12;
+    }
+    this.fxSec += this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed);
+    if (r && !this.ended) {
+      this.cursor = Math.min(r.ticks + TAIL_SEC * this.tps, this.cursor + dtBattle * this.tps);
+      if (this.prep > 0) this.applyUpTo(this.cursor, true, true);
+      else {
+        this.fireCues(this.cursor);
+        this.applyUpTo(this.cursor, true);
+      }
+    }
+    // Units idle in real time while battle time is held: the countdown, and the lineup board.
+    const holding = this.prep > 0 || this.lineup;
+    this.stepDt = this.paused ? 0 : holding ? dtMs / 1000 : dtBattle;
+    for (const u of this.units.values()) {
+      // Idle keeps breathing during the pre-fight countdown, when battle time is held.
+      if (u.drive) this.applyDrive(u, u.drive);
+      const hold = this.fxSec < u.impactUntil ? 0.1 : 1;
+      u.model.mixer.update(this.paused ? 0 : holding ? dtMs / 1000 : dtBattle * hold);
+      this.settleOneShot(u);
+      this.placeUnit(u);
+      if (u.weapon && u.alive && this.fxSec >= u.trailFrom && this.fxSec < u.trailUntil) {
+        u.group.updateMatrixWorld(true);
+        const tip = u.weapon.obj.localToWorld(this.trailTip.copy(u.weapon.tip));
+        const base = u.weapon.obj.localToWorld(this.trailBase.copy(u.weapon.base));
+        // Only the outer half of the blade leaves a streak.
+        base.lerp(tip, 0.5);
+        this.fx.trailPoint(u.uid, tip, base, u.look.rarity >= 3 ? u.look.color : '#fff2d8', this.fxSec);
+      }
+    }
+    this.fx.update(this.fxSec, this.cursor, (at, kind, color) => {
+      // Clean impact: one quick flash, a few sparks; orbs add a small soft burst.
+      const c = kind === 'orb' ? color : '#fff1cf';
+      this.fx.particlesAt(at, c, this.fxSec, {
+        count: 1,
+        spread: 0,
+        speed: 0,
+        rise: 0,
+        life: 0.14,
+        size: 0.36,
+      });
+      this.fx.particlesAt(at, c, this.fxSec, {
+        count: kind === 'orb' ? 7 : 5,
+        speed: 1.1,
+        spread: 0.03,
+        life: 0.28,
+        size: 0.06,
+        rise: 0.25,
+        gravity: kind === 'bolt' ? 2.5 : 0,
+      });
+      if (kind === 'orb') this.fx.bubble(at, 0.05, 0.3, `#${color.getHexString()}`, this.fxSec, 0.22, 0.4);
+    });
+    this.sfx.update(this.fxSec);
+    if (this.fxSec - this.dustAt > 0.12) {
+      // Dust motes drifting through the torchlight.
+      this.dustAt = this.fxSec;
+      this.v.set((Math.random() - 0.5) * 9, 0.2 + Math.random() * 1.6, (Math.random() - 0.5) * 8 - 0.5);
+      this.fx.particlesAt(this.v, '#ffcf8a', this.fxSec, {
+        count: 1,
+        spread: 0,
+        speed: 0.06,
+        rise: 0.04,
+        life: 4,
+        size: 0.035,
+      });
+    }
+    if (this.fxSec - this.sparkleAt > 0.22) {
+      // Unique and legendary units shimmer.
+      this.sparkleAt = this.fxSec;
+      for (const u of this.units.values()) {
+        if (!u.alive || !u.group.visible || (u.look.rarity < 3 && !u.look.boss)) continue;
+        const color =
+          u.look.boss || u.look.rarity >= 4 ? '#ffd36a' : (rarityColors[u.look.rarity - 1] ?? '#ffffff');
+        this.v.set(
+          u.group.position.x,
+          u.group.position.y + Math.random() * u.model.height,
+          u.group.position.z,
+        );
+        this.fx.particlesAt(this.v, color, this.fxSec, {
+          count: u.look.rarity >= 4 || u.look.boss ? 2 : 1,
+          spread: 0.3,
+          speed: 0.05,
+          rise: 0.35,
+          life: 0.9,
+          size: 0.07,
+          star: true,
+        });
+      }
+    }
+    if (this.fxSec - this.flameAt > 0.05) {
+      this.flameAt = this.fxSec;
+      for (const f of this.flames)
+        this.fx.particlesAt(f, Math.random() < 0.5 ? '#ff9a3c' : '#ffd36a', this.fxSec, {
+          count: 1,
+          spread: 0.08,
+          speed: 0.05,
+          rise: 0.7,
+          life: 0.55,
+          size: 0.2,
+        });
+    }
+    for (let i = 0; i < this.torches.length; i++) {
+      const t = this.torches[i];
+      if (t) t.intensity = 2.6 + Math.sin(now * 0.011 + i * 1.7) * 0.35 + Math.sin(now * 0.027 + i) * 0.2;
+    }
+    // Ease the camera toward the player's chosen orbit.
+    const ease = 1 - Math.exp(-(dtMs / 1000) * 12);
+    let dAz = this.camGoal.azimuthDeg - this.camOrbit.azimuthDeg;
+    dAz = ((dAz + 540) % 360) - 180;
+    this.camOrbit.azimuthDeg += dAz * ease;
+    this.camOrbit.pitchDeg += (this.camGoal.pitchDeg - this.camOrbit.pitchDeg) * ease;
+    this.camOrbit.distance += (this.camGoal.distance - this.camOrbit.distance) * ease;
+    this.camBase.copy(orbitPosition(this.camOrbit, this.lookTarget));
+    // Gentle drift, and a small shake on heavy blows. (No zoom pulses: the camera's distance only
+    // changes when the player zooms.)
+    const cam = this.camera.position;
+    cam.copy(this.camBase);
+    cam.x += Math.sin(this.fxSec * 0.21) * 0.12;
+    cam.z += Math.cos(this.fxSec * 0.17) * 0.1;
+    if (this.shake > 0) {
+      this.shake = Math.max(0, this.shake - dtMs / 1000);
+      const k = this.shake * 0.12;
+      cam.x += (Math.random() - 0.5) * k;
+      cam.y += (Math.random() - 0.5) * k;
+    }
+    this.camera.lookAt(this.lookTarget);
+    if (this.composer) this.composer.render();
+    else this.renderer?.render(this.scene, this.camera);
+    this.layoutOverlay();
+    if (this.lineup) this.layoutLineup(now);
+    else if (now - this.teamsAt > 120 && this.onTeams) {
+      this.teamsAt = now;
+      const sum = { player: [0, 0], enemy: [0, 0] };
+      for (const u of this.units.values()) {
+        const t = sum[u.team];
+        t[0] = (t[0] ?? 0) + Math.max(0, u.alive ? u.hp + u.shield : 0);
+        t[1] = (t[1] ?? 0) + u.maxHp;
+      }
+      const f = (x: number[]): number => ((x[1] ?? 0) > 0 ? Math.min(1, (x[0] ?? 0) / (x[1] ?? 1)) : 0);
+      this.onTeams(f(sum.player), f(sum.enemy));
+    }
+
+    if (r && !this.ended) {
+      const tick = Math.min(Math.floor(this.cursor), r.ticks);
+      if (tick !== this.lastProgress) {
+        this.lastProgress = tick;
+        this.onProgress?.(tick, r.ticks);
+      }
+      if (this.next >= r.events.length && this.cursor >= r.ticks + TAIL_SEC * this.tps) this.finish(r);
+    }
+  };
+
+  private finish(r: BattleResult): void {
+    this.ended = true;
+    this.onProgress?.(r.ticks, r.ticks);
+    this.onEnd?.();
+  }
+
+  private applyUpTo(cursor: number, withFx: boolean, spawnsOnly = false): void {
+    const events = this.result?.events;
+    if (!events) return;
+    while (this.next < events.length) {
+      const e = events[this.next];
+      if (!e || e.tick > cursor || (spawnsOnly && e.type !== 'unitSpawned')) break;
+      this.next++;
+      this.apply(e, withFx);
+    }
+  }
+
+  // ----------------------------------------------------------------------------- geometry
+
+  private cellToWorld(x: number, y: number, out: Vector3): Vector3 {
+    return out.set(x - (BOARD_W - 1) / 2, 0.06, y - (BOARD_H - 1) / 2);
+  }
+
+  private chest(u: Unit, out = new Vector3()): Vector3 {
+    return out.set(u.group.position.x, u.group.position.y + u.model.height * 0.55, u.group.position.z);
+  }
+
+  private placeUnit(u: Unit): void {
+    const c = this.cursor;
+    const span = u.moveEnd - u.moveStart;
+    let m = span > 0 ? Math.min(1, Math.max(0, (c - u.moveStart) / span)) : 1;
+    // Dashes and pushes (a few ticks) ease in and out instead of sliding at a constant rate.
+    if (span <= 3) m = m * m * (3 - 2 * m);
+    this.cellToWorld(u.fromX + (u.toX - u.fromX) * m, u.fromY + (u.toY - u.fromY) * m, this.v);
+    u.group.position.set(this.v.x, this.v.y, this.v.z);
+    // Run while travelling a normal step; dashes are too quick to animate.
+    const moving = c < u.moveEnd && span > 3;
+    if (u.alive) this.setBase(u, moving ? u.look.clips.run : u.look.clips.idle);
+    if (u.base) {
+      // Feet stay planted: the run cycle's stride covers ~1.3 model heights per second at 1x, so
+      // its cadence follows the actual travel speed (no ice skating).
+      const cells = Math.hypot(u.toX - u.fromX, u.toY - u.fromY);
+      const speed = moving ? cells / (span / this.tps) : 0;
+      u.base.timeScale = moving ? Math.min(2.6, Math.max(0.7, speed / (1.3 * u.model.height))) : 1;
+    }
+    const dt = this.stepDt;
+    let turn: number;
+    if (u.turn) {
+      // A turn in place decided by the battle: sweep from where the body was to the new facing over
+      // exactly the battle's turn ticks, so a big turn visibly costs time.
+      const tr = u.turn;
+      const k = Math.min(1, Math.max(0, (c - tr.start) / Math.max(1, tr.end - tr.start)));
+      let span = tr.to - tr.from;
+      while (span > Math.PI) span -= Math.PI * 2;
+      while (span < -Math.PI) span += Math.PI * 2;
+      const next = tr.from + span * k;
+      turn = next - u.yaw;
+      u.yaw = next;
+      if (k >= 1) u.turn = null;
+    } else {
+      // Turn toward the target yaw: eased, frame-rate independent, with a capped turn speed.
+      let d = u.targetYaw - u.yaw;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      const maxTurn = 11 * dt;
+      turn = Math.max(-maxTurn, Math.min(maxTurn, d * (1 - Math.exp(-(moving ? 14 : 10) * dt))));
+      u.yaw += turn;
+    }
+    u.model.root.rotation.y = u.yaw;
+    // Bank into turns in proportion to the turn rate.
+    const rate = dt > 0 ? turn / dt : 0;
+    u.bank += (Math.max(-0.12, Math.min(0.12, -rate * 0.025)) - u.bank) * (1 - Math.exp(-10 * dt));
+    this.animateBody(u);
+    if (u.aura) {
+      u.aura.group.position.copy(u.group.position);
+      u.aura.group.visible = u.alive && u.model.root.visible && u.group.visible;
+      u.aura.update(this.fxSec);
+    }
+    // Hit flash and death sink.
+    // A white pop on the frame of the blow, then a short red fade.
+    const age = this.fxSec - u.flashAt;
+    const f = Math.max(0, 1 - age / 0.2);
+    const white = age >= 0 && age < 0.05;
+    const frozen = u.statuses.has('frost') || u.statuses.has('chill');
+    for (const mat of u.model.materials) {
+      if (white) mat.emissive.set('#ffe9cf');
+      else if (f > 0) mat.emissive.set('#ff4a3a');
+      else if (frozen) mat.emissive.set('#6fb8ff');
+      else if (u.look.rarity >= 4 || u.look.boss) mat.emissive.set(u.look.color);
+      else mat.emissive.set('#ff4a3a');
+      mat.emissiveIntensity = white
+        ? 0.26
+        : f > 0
+          ? 0.5 * f
+          : frozen
+            ? 0.22
+            : u.look.rarity >= 4 || u.look.boss
+              ? 0.08
+              : 0;
+    }
+    this.statusVisuals(u);
+    if (!u.alive && u.deadAt >= 0) {
+      const t = this.fxSec - u.deadAt;
+      if (t > 1.3) u.group.position.y -= Math.min(1, (t - 1.3) / 0.7) * 0.6;
+      if (t > 2.1) u.group.visible = false;
+    }
+  }
+
+  /**
+   * Statuses that last show for as long as they last: circling stars while stunned, vines at the
+   * feet while rooted, a translucent body while unseen, motes rising from a unit's own buffs.
+   */
+  private statusVisuals(u: Unit): void {
+    const now = this.fxSec;
+    const ghost = u.alive && u.statuses.has('stealth');
+    if (ghost !== u.ghosted) {
+      u.ghosted = ghost;
+      for (const m of u.model.materials) {
+        m.transparent = ghost;
+        m.opacity = ghost ? 0.35 : 1;
+        m.depthWrite = !ghost;
+        m.needsUpdate = true;
+      }
+      // The ink outline shells fade with the body.
+      u.model.root.traverse((o) => {
+        if (!(o instanceof Mesh) || !(o.userData as { outline?: boolean }).outline) return;
+        const m = o.material as MeshBasicMaterial;
+        m.transparent = ghost;
+        m.opacity = ghost ? 0.2 : 1;
+        m.needsUpdate = true;
+      });
+    }
+    if (!u.alive || now - u.statusFxAt < 0.12) return;
+    u.statusFxAt = now;
+    const p = u.group.position;
+    if (u.statuses.has('stun')) {
+      const a = now * 7;
+      this.v.set(p.x + Math.cos(a) * 0.22, p.y + u.model.height + 0.12, p.z + Math.sin(a) * 0.22);
+      this.fx.particlesAt(this.v, '#f6d055', now, {
+        count: 1,
+        spread: 0,
+        speed: 0,
+        rise: 0,
+        life: 0.35,
+        size: 0.11,
+        star: true,
+      });
+    }
+    if (u.statuses.has('root')) {
+      this.v.set(p.x, 0.12, p.z);
+      this.fx.particlesAt(this.v, '#7fae4a', now, {
+        count: 2,
+        spread: 0.3,
+        speed: 0.05,
+        rise: 0.35,
+        life: 0.5,
+        size: 0.1,
+      });
+      if (Math.floor(now / 0.6) !== Math.floor((now - 0.12) / 0.6))
+        this.fx.ring(p.clone(), 0.42, 0.32, '#7fae4a', now, 0.55, 0.7);
+    }
+    if (u.buffs.size > 0) {
+      this.v.set(p.x, 0.15, p.z);
+      this.fx.particlesAt(this.v, u.look.color, now, {
+        count: 1,
+        spread: 0.3,
+        speed: 0.05,
+        rise: 0.9,
+        life: 0.7,
+        size: 0.08,
+      });
+    }
+  }
+
+  /** Link each walking step to the next one of the same unit when they chain without a pause. */
+  private buildMoveAhead(result: BattleResult): Map<BattleEvent, { x: number; y: number }> {
+    const out = new Map<BattleEvent, { x: number; y: number }>();
+    const last = new Map<number, Extract<BattleEvent, { type: 'unitMoved' }>>();
+    for (const e of result.events) {
+      if (e.type !== 'unitMoved' || e.forced === true) continue;
+      const prev = last.get(e.uid);
+      if (prev && e.tick <= prev.arriveTick + 1) out.set(prev, e.to);
+      last.set(e.uid, e);
+    }
+    return out;
+  }
+
+  /** End a one-shot clip now, blending back to the base loop (used when the unit starts walking). */
+  private releaseOneShot(u: Unit, blend: number): void {
+    const a = u.oneShot;
+    if (!a || u.oneShotHold || !u.alive) return;
+    a.fadeOut(blend);
+    u.drive = null;
+    if (u.base) {
+      u.base.enabled = true;
+      u.base.play();
+      u.base.stopFading().fadeIn(blend);
+    }
+    u.oneShot = null;
+  }
+
+  /** Look ahead over the whole battle and schedule every attack and ability clip. */
+  private buildCues(result: BattleResult): Cue[] {
+    const tps = this.tps;
+    const db = this.opts.ctx.content.db;
+    const releaseTicks = Math.max(1, Math.round(this.opts.ctx.config.battle.rangedWindupSec * tps));
+    const looks = new Map<number, Look3D>();
+    const freeAt = new Map<number, number>();
+    const out: Cue[] = [];
+    for (const e of result.events) {
+      if (e.type === 'unitSpawned') {
+        const def = db.units[e.def];
+        if (def) looks.set(e.uid, look3d(def));
+      } else if (e.type === 'unitMoved') {
+        // Never start a swing while still running into place.
+        freeAt.set(e.uid, Math.max(freeAt.get(e.uid) ?? 0, e.arriveTick));
+      } else if (e.type === 'unitTurned') {
+        // ...nor while still turning to face the target.
+        freeAt.set(e.uid, Math.max(freeAt.get(e.uid) ?? 0, e.untilTick));
+      } else if (e.type === 'attack' || e.type === 'abilityCast') {
+        const look = looks.get(e.uid);
+        if (!look) continue;
+        // One of the unit's three attacks (seeded by unit and tick); the cue keeps it, so its swing
+        // and its contact timing match.
+        const clip = e.type === 'attack' ? pickAttack(look.clips, e.uid, e.tick) : look.clips.cast;
+        const dur = clipDuration(look.body, clip);
+        if (!dur) continue;
+        const contact = e.type === 'attack' ? (e.ranged ? e.tick + releaseTicks : e.hitTick) : e.tick;
+        // Ticks from the clip's first frame to its contact frame at natural speed.
+        // Melee clips open with a slow, barely moving approach to the drawn-back pose; skip its
+        // first part so the unit idles until the wind-up reads as one.
+        const skip = e.type === 'attack' && !e.ranged ? cockedFraction(clip) * dur * 0.3 : 0;
+        const lead = (contactFraction(clip) * dur - skip) * tps;
+        const earliest = Math.max(0, freeAt.get(e.uid) ?? 0);
+        let timeScale = 1;
+        let offset = skip;
+        let at = contact - lead;
+        if (at < earliest) {
+          // Not enough room at natural speed: play a little faster, and if that still isn't
+          // enough, start part-way into the wind-up (the crossfade hides the skipped frames).
+          const room = Math.max(1, contact - earliest);
+          timeScale = Math.min(1.6, lead / room);
+          const extra = Math.max(0, (lead - room * timeScale) / tps);
+          offset = skip + extra;
+          at = contact - (lead - extra * tps) / timeScale;
+        }
+        out.push({
+          uid: e.uid,
+          target: e.type === 'attack' ? e.target : (e.targets[0] ?? null),
+          at,
+          contact,
+          clip,
+          timeScale,
+          offset,
+          melee: e.type === 'attack' && !e.ranged,
+          attack: e.type === 'attack',
+        });
+        // The next clip may begin shortly after this one connects; the follow-through is
+        // fast-forwarded through the crossfade (see oneShot), so nothing is cut short.
+        const follow = ((1 - contactFraction(clip)) * dur * tps) / timeScale;
+        const recover = this.opts.ctx.config.battle.attackRecoverSec * tps;
+        freeAt.set(e.uid, contact + Math.min(follow, recover));
+      }
+    }
+    return out.sort((a, b) => a.at - b.at);
+  }
+
+  private fireCues(cursor: number): void {
+    while (this.cueNext < this.cues.length) {
+      const c = this.cues[this.cueNext];
+      if (!c || c.at > cursor) break;
+      this.cueNext++;
+      const u = this.units.get(c.uid);
+      if (!u || !u.alive) continue;
+      const t = c.target !== null ? this.units.get(c.target) : undefined;
+      if (c.attack && t && t !== u) this.face(u, t);
+      this.oneShot(u, c.clip, null, false, { timeScale: c.timeScale, offset: c.offset, blend: 0.08 });
+      const lead = (c.contact - c.at) / this.tps;
+      const action = u.oneShot;
+      if (action) {
+        const dur = action.getClip().duration;
+        const contactT = contactFraction(c.clip) * dur;
+        const from = Math.min(contactT, c.offset);
+        const cockT = Math.max(from, Math.min(contactT, cockedFraction(c.clip) * dur));
+        const hold = c.melee ? 0.06 : 0.03;
+        // Ready, coil, strike: the strike is a fast snap (a fraction of its natural length),
+        // the ready eases into the drawn-back pose and a short coil holds it.
+        const windup = lead;
+        const strikeSec = Math.min(windup * 0.4, Math.max(0.06, ((contactT - cockT) / c.timeScale) * 0.55));
+        const readySec = (windup - strikeSec) * 0.8;
+        const t0 = c.at / this.tps;
+        // Recover a little quicker than the clip's own follow-through: snappy, then settle.
+        const recover = (dur - contactT) / (1.3 * c.timeScale);
+        action.timeScale = 0;
+        u.drive = {
+          action,
+          start: t0,
+          cocked: t0 + readySec,
+          strike: c.contact / this.tps - strikeSec,
+          contact: c.contact / this.tps,
+          hold,
+          end: c.contact / this.tps + hold + recover,
+          from,
+          cockT,
+          contactT,
+          dur,
+          melee: c.melee,
+          puffed: false,
+        };
+      }
+      if (c.melee && t) {
+        // Lean in so the lunge peaks as the blade connects.
+        u.lungeAt = c.at / this.tps;
+        u.lungeDur = lead / 0.45;
+        u.lungeDir
+          .set(t.group.position.x - u.group.position.x, 0, t.group.position.z - u.group.position.z)
+          .normalize();
+      }
+      if (c.melee && u.weapon) {
+        const k = 1 / Math.sqrt(this.speed);
+        u.trailFrom = this.fxSec + Math.max(0, lead - 0.2) * k;
+        u.trailUntil = this.fxSec + (lead + 0.14) * k;
+      }
+    }
+  }
+
+  /** Drag to rotate (any button), wheel to zoom, double-click to reset the view. */
+  private attachCameraInput(el: HTMLElement): void {
+    const g = this.camGoal;
+    // The battle remembers its camera between fights; the lineup keeps its own.
+    const save = (): void => {
+      if (!this.lineup) Object.assign(savedOrbit, g);
+    };
+    const down = (e: PointerEvent): void => {
+      this.drag = { x: e.clientX, y: e.clientY };
+      el.setPointerCapture(e.pointerId);
+      el.style.cursor = 'grabbing';
+    };
+    const move = (e: PointerEvent): void => {
+      if (!this.drag) return;
+      // The placement board is smaller on screen, so it turns a little slower per pixel.
+      g.azimuthDeg -= (e.clientX - this.drag.x) * (this.lineup ? 0.2 : 0.3);
+      g.pitchDeg = Math.min(
+        ORBIT_LIMITS.pitchMax,
+        Math.max(ORBIT_LIMITS.pitchMin, g.pitchDeg + (e.clientY - this.drag.y) * 0.25),
+      );
+      this.drag = { x: e.clientX, y: e.clientY };
+      save();
+    };
+    const up = (e: PointerEvent): void => {
+      this.drag = null;
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      el.style.cursor = 'grab';
+    };
+    const wheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      g.distance = Math.min(
+        this.zoomLimits.max,
+        Math.max(this.zoomLimits.min, g.distance * Math.exp(e.deltaY * 0.0012)),
+      );
+      save();
+    };
+    const reset = (): void => {
+      Object.assign(g, this.lineup ? this.homeOrbit : DEFAULT_ORBIT);
+      save();
+    };
+    const menu = (e: Event): void => e.preventDefault();
+    el.style.cursor = 'grab';
+    el.style.touchAction = 'none';
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('wheel', wheel, { passive: false });
+    el.addEventListener('dblclick', reset);
+    el.addEventListener('contextmenu', menu);
+    this.detachInput = () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      el.removeEventListener('wheel', wheel);
+      el.removeEventListener('dblclick', reset);
+      el.removeEventListener('contextmenu', menu);
+    };
+  }
+
+  /** 3, 2, 1, then "Fight!" as the pause ends. */
+  private showCountdown(): void {
+    const n = Math.ceil(this.prep);
+    if (n === this.prepShown) return;
+    this.prepShown = n;
+    this.overlay.querySelectorAll('.mw3-count').forEach((el) => el.remove());
+    const el = document.createElement('div');
+    el.className = n > 0 ? 'mw3-count' : 'mw3-count go';
+    el.textContent = n > 0 ? String(n) : 'Fight!';
+    this.overlay.appendChild(el);
+    window.setTimeout(() => el.remove(), n > 0 ? 1000 : 1100);
+  }
+
+  /** Set a scheduled clip's frame from battle time (see Drive). */
+  private applyDrive(u: Unit, d: Drive): void {
+    const sec = this.cursor / this.tps;
+    const k = (a: number, b: number): number => Math.min(1, Math.max(0, (sec - a) / Math.max(0.001, b - a)));
+    let t: number;
+    if (sec < d.cocked) t = d.from + (d.cockT - d.from) * easeOut(k(d.start, d.cocked));
+    else if (sec < d.strike) t = d.cockT;
+    else if (sec < d.contact) t = d.cockT + (d.contactT - d.cockT) * easeIn(k(d.strike, d.contact));
+    else if (sec < d.contact + d.hold) t = d.contactT;
+    else t = d.contactT + (d.dur - d.contactT) * recoverCurve(k(d.contact + d.hold, d.end));
+    d.action.time = Math.min(d.dur - 0.001, t);
+  }
+
+  /** Lean (forward +) contributed by the current action: wind back, drive through, recover. */
+  private actionLean(u: Unit): number {
+    const d = u.drive;
+    if (!d || !d.melee) return 0;
+    const sec = this.cursor / this.tps;
+    const k = (a: number, b: number): number => Math.min(1, Math.max(0, (sec - a) / Math.max(0.001, b - a)));
+    if (sec < d.strike) return -0.05 * easeOut(k(d.start, d.cocked));
+    if (sec < d.contact) return -0.05 + 0.14 * easeIn(k(d.strike, d.contact));
+    if (sec < d.contact + d.hold) return 0.09;
+    return 0.09 * (1 - recoverCurve(k(d.contact + d.hold, d.end)));
+  }
+
+  /** Procedural motion layered over the skeletal clips: intro drop, lunge, knockback, lift, hop. */
+  private animateBody(u: Unit): void {
+    const off = this.bodyOff.set(0, 0, 0);
+    let sx = 1;
+    let sy = 1;
+    const sec = this.cursor / this.tps;
+    // Intro: drop in from above with a little overshoot, staggered per unit.
+    const ts = this.fxSec - u.spawnAt;
+    u.model.root.visible = ts >= 0 || !u.alive;
+    if (ts >= 0 && ts < 0.45) {
+      const t = ts / 0.45;
+      const fall = 1 - t * t;
+      off.y += fall * 0.9;
+      if (t > 0.6) {
+        const k = Math.sin(((t - 0.6) / 0.4) * Math.PI);
+        sy -= 0.14 * k;
+        sx += 0.08 * k;
+      }
+      if (u.spawnFx && t > 0.6) {
+        u.spawnFx = false;
+        this.fx.ring(u.group.position.clone(), 0.15, 0.55, '#d9c3a0', this.fxSec, 0.45, 0.55);
+      }
+    }
+    // Melee lunge toward the target, peaking as the blow lands.
+    const tl = (sec - u.lungeAt) / u.lungeDur;
+    if (tl > 0 && tl < 1) off.addScaledVector(u.lungeDir, 0.13 * Math.sin(Math.PI * Math.min(1, tl * 1.1)));
+    // Knockback and squash when hit.
+    const tk = (this.fxSec - u.knockAt) / 0.22;
+    if (tk >= 0 && tk < 1) {
+      const k = (1 - tk) * (1 - tk);
+      off.addScaledVector(u.knockDir, 0.08 * k);
+      sy -= 0.09 * k;
+      sx += 0.06 * k;
+    }
+    // Casters rise slightly while channelling.
+    if (sec < u.castUntil) off.y += 0.07 * Math.min(1, (u.castUntil - sec) / 0.15, 1);
+    // Winners hop.
+    if (u.winAt >= 0) {
+      const t = this.fxSec - u.winAt;
+      if (t < 2.4) off.y += Math.abs(Math.sin(t * 5.5)) * 0.13 * (1 - t / 2.4);
+    }
+    // Lean and bank: into runs and turns, into strikes, back from blows, back while casting.
+    const moving = this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3 && u.alive;
+    u.runLean += ((moving ? 0.13 : 0) - u.runLean) * (1 - Math.exp(-9 * this.stepDt));
+    let lean = u.runLean + this.actionLean(u);
+    if (tk >= 0 && tk < 1) lean -= 0.22 * (1 - tk) * (1 - tk);
+    if (sec < u.castUntil) lean -= 0.06;
+    u.model.root.rotation.x = u.alive ? lean : 0;
+    u.model.root.rotation.z = u.alive ? u.bank : 0;
+    // A beat of squash as a melee blow lands; a stretch through the strike.
+    const d = u.drive;
+    if (d?.melee) {
+      if (sec >= d.contact && sec < d.contact + d.hold + 0.08) {
+        sy -= 0.06;
+        sx += 0.04;
+        if (!d.puffed) {
+          d.puffed = true;
+          // The planted foot scuffs the floor as the blow lands.
+          this.fx.particlesAt(this.v.copy(u.group.position).setY(0.1), '#c2ae90', this.fxSec, {
+            count: 4,
+            spread: 0.12,
+            speed: 0.45,
+            rise: 0.18,
+            life: 0.4,
+            size: 0.1,
+          });
+        }
+      } else if (sec >= d.strike && sec < d.contact) sy += 0.04;
+    }
+    // Breathing at rest.
+    if (!u.oneShot && !moving && u.alive) sy += 0.012 * Math.sin(this.fxSec * 2.4 + u.breath);
+    // Footstep puffs while running.
+    if (moving && sec - u.stepAt > 0.26) {
+      u.stepAt = sec;
+      this.fx.particlesAt(this.v.copy(u.group.position).setY(0.1), '#b9a78c', this.fxSec, {
+        count: 2,
+        spread: 0.08,
+        speed: 0.25,
+        rise: 0.15,
+        life: 0.45,
+        size: 0.09,
+      });
+    }
+    u.model.root.position.copy(off);
+    u.model.root.scale.set(u.baseScale * sx, u.baseScale * sy, u.baseScale * sx);
+  }
+
+  private face(u: Unit, target: Unit | Vector3): void {
+    const p = target instanceof Vector3 ? target : target.group.position;
+    const dx = p.x - u.group.position.x;
+    const dz = p.z - u.group.position.z;
+    if (Math.abs(dx) + Math.abs(dz) > 0.001) u.targetYaw = Math.atan2(dx, dz);
+  }
+
+  // ----------------------------------------------------------------------------- animation
+
+  /**
+   * The looping base clip (idle or run). While a one-shot is playing the new base starts at
+   * zero weight and is blended in when the one-shot hands back, so a move never cuts a swing.
+   */
+  private setBase(u: Unit, name: string): void {
+    if (u.baseName === name) return;
+    const clip = u.model.clips.get(name) ?? u.model.clips.get('Idle');
+    if (!clip) return;
+    const next = u.model.mixer.clipAction(clip);
+    // Note: an action's weight stays 1; fades scale it, and a finished fade-out disables it.
+    next.setLoop(LoopRepeat, Infinity);
+    next.stopFading().setEffectiveWeight(1).play();
+    if (u.oneShot) {
+      // Parked until the one-shot hands back (settleOneShot fades it in).
+      next.enabled = false;
+      if (u.base && u.base !== next) u.base.enabled = false;
+    } else if (!u.base) {
+      // First pose (spawn): on at full weight, never blended up from the rest pose.
+      next.enabled = true;
+    } else {
+      next.enabled = true;
+      // Into a run quickly (feet must catch up with the body), back to idle a touch softer.
+      const blend = name === u.look.clips.run ? 0.06 : 0.16;
+      next.fadeIn(blend);
+      if (u.base !== next) u.base.fadeOut(blend);
+    }
+    u.base = next;
+    u.baseName = name;
+  }
+
+  /**
+   * Play a clip once, lasting `dur` battle seconds (or its natural length). It plays to the end:
+   * the hand-back to the base loop is a crossfade timed to finish exactly as the clip does, so
+   * no pose ever snaps.
+   */
+  private oneShot(
+    u: Unit,
+    name: string,
+    dur: number | null,
+    hold = false,
+    opts: { timeScale?: number; snap?: boolean; offset?: number; blend?: number } = {},
+  ): void {
+    const base = u.model.clips.get(name);
+    if (!base) return;
+    u.drive = null;
+    let clip = base;
+    // The same action can't fade into itself (a fade-in restarts from zero weight), so a clip
+    // that is still visible plays from its twin copy instead.
+    const visible = (x: AnimationAction): boolean => x.enabled && x.getEffectiveWeight() > 0.001;
+    if (visible(u.model.mixer.clipAction(base))) {
+      let alt = u.altClips.get(name);
+      if (!alt) {
+        alt = base.clone();
+        u.altClips.set(name, alt);
+      }
+      clip = alt;
+    }
+    const a = u.model.mixer.clipAction(clip);
+    const timeScale = opts.timeScale ?? (dur ? Math.min(2.2, Math.max(0.7, clip.duration / dur)) : 1);
+    // A snap (hit reaction) starts just in; a scheduled clip may skip part of its wind-up.
+    const startAt = opts.snap ? clip.duration * 0.04 : Math.min(clip.duration * 0.9, opts.offset ?? 0);
+    const length = (clip.duration - startAt) / timeScale;
+    // Interrupting a clip that is still playing (an ability right after a swing lands) blends
+    // through its follow-through instead of cutting it.
+    const prev = u.oneShot;
+    const prevLeft =
+      prev && prev.enabled ? (prev.getClip().duration - prev.time) / Math.max(0.01, prev.timeScale) : 0;
+    // A snap (hit reaction) shows the flinch at once: a very short blend, starting just in.
+    const blendIn = opts.snap
+      ? 0.04
+      : opts.blend !== undefined
+        ? opts.blend
+        : Math.min(length * 0.4, Math.max(Math.min(0.1, length * 0.2), Math.min(0.25, prevLeft)));
+    a.reset();
+    a.time = startAt;
+    a.setLoop(LoopOnce, 1);
+    a.clampWhenFinished = true;
+    a.timeScale = timeScale;
+    // Crossfade from whatever is on screen; if nothing is (rare), start at full weight rather
+    // than blending up from the rest pose.
+    const covered =
+      (u.base !== null && visible(u.base)) || (u.oneShot !== null && u.oneShot !== a && visible(u.oneShot));
+    a.stopFading().setEffectiveWeight(1).play();
+    a.enabled = true;
+    if (covered) a.fadeIn(blendIn);
+    if (u.oneShot && u.oneShot !== a) {
+      // Fast-forward the interrupted clip so it still reaches its final pose as it fades out.
+      const p = u.oneShot;
+      const leftClip = p.getClip().duration - p.time;
+      if (leftClip > 0) p.timeScale = Math.max(p.timeScale, leftClip / Math.max(0.05, blendIn));
+      p.fadeOut(blendIn);
+    }
+    if (u.base) u.base.fadeOut(blendIn);
+    u.oneShot = a;
+    u.oneShotHold = hold;
+    u.oneShotBlend = Math.min(0.18, length * 0.3);
+    u.oneShotReturnAt = u.model.mixer.time + length - u.oneShotBlend;
+  }
+
+  /** Hand a finishing one-shot back to the base loop with a crossfade that ends with the clip. */
+  private settleOneShot(u: Unit): void {
+    const a = u.oneShot;
+    if (!a || u.oneShotHold || !u.alive) return;
+    if (u.drive) {
+      if (this.cursor / this.tps < u.drive.end - u.oneShotBlend) return;
+      u.drive = null;
+    } else if (u.model.mixer.time < u.oneShotReturnAt) return;
+    a.fadeOut(u.oneShotBlend);
+    if (u.base) {
+      u.base.enabled = true;
+      u.base.play();
+      u.base.stopFading().fadeIn(u.oneShotBlend);
+    }
+    u.oneShot = null;
+  }
+
+  // ----------------------------------------------------------------------------- overlay
+
+  private spawnUnit(e: Extract<BattleEvent, { type: 'unitSpawned' }>): void {
+    const def = this.opts.ctx.content.db.units[e.def];
+    if (!def) return;
+    const prev = this.units.get(e.uid);
+    if (prev) this.removeUnit(prev);
+    const look = look3d(def);
+    const model = createUnitModel(look);
+    // Yaw first, then lean and bank in the unit's own frame.
+    model.root.rotation.order = 'YXZ';
+    const group = new Group();
+    group.add(model.root);
+
+    // Team base disc and rarity ring under the feet.
+    const disc = new Mesh(
+      new CircleGeometry(0.32 * Math.min(1.4, look.scale), 32),
+      new MeshBasicMaterial({
+        color: TEAM_COLOR[e.team],
+        transparent: true,
+        opacity: 0.16,
+        depthWrite: false,
+      }),
+    );
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.065;
+    group.add(disc);
+    if (look.rarity >= 2 || look.boss) {
+      const rc = look.boss ? '#e3a33b' : (rarityColors[look.rarity - 1] ?? '#ffffff');
+      const ring = new Mesh(
+        new RingGeometry(0.38 * Math.min(1.4, look.scale), 0.44 * Math.min(1.4, look.scale), 40),
+        new MeshBasicMaterial({
+          color: rc,
+          transparent: true,
+          opacity: 0.85,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.07;
+      group.add(ring);
+    }
+    this.scene.add(group);
+    const aura = createAura(look, model.height);
+    if (aura) this.fxScene.add(aura.group);
+
+    const el = document.createElement('div');
+    el.className = 'mw3-bar';
+    const frame = document.createElement('div');
+    frame.className = 'frame';
+    const hpEl = document.createElement('div');
+    hpEl.className = 'hp';
+    hpEl.style.background = e.team === 'player' ? palette.heal : palette.life;
+    const shEl = document.createElement('div');
+    shEl.className = 'sh';
+    frame.append(hpEl, shEl);
+    const mn = document.createElement('div');
+    mn.className = 'mn';
+    const mnEl = document.createElement('i');
+    mn.appendChild(mnEl);
+    const stEl = document.createElement('div');
+    stEl.className = 'st';
+    el.append(frame, mn, stEl);
+    if (look.rarity >= 2) {
+      const pips = document.createElement('div');
+      pips.className = 'pips';
+      pips.style.color = rarityColors[look.rarity - 1] ?? '#fff';
+      pips.textContent = '◆'.repeat(look.rarity - 1);
+      el.appendChild(pips);
+    }
+    this.overlay.appendChild(el);
+
+    const u: Unit = {
+      uid: e.uid,
+      team: e.team,
+      def,
+      look,
+      model,
+      group,
+      base: null,
+      baseName: '',
+      oneShot: null,
+      oneShotReturnAt: 0,
+      oneShotBlend: 0.2,
+      oneShotHold: false,
+      impactUntil: -1,
+      drive: null,
+      runLean: 0,
+      bank: 0,
+      stepAt: 0,
+      breath: Math.random() * Math.PI * 2,
+      buffs: new Set(),
+      statusFxAt: 0,
+      ghosted: false,
+      altClips: new Map(),
+      yaw: e.team === 'player' ? Math.PI : 0,
+      targetYaw: e.team === 'player' ? Math.PI : 0,
+      turn: null,
+      fromX: e.cell.x,
+      fromY: e.cell.y,
+      toX: e.cell.x,
+      toY: e.cell.y,
+      moveStart: 0,
+      moveEnd: 0,
+      hp: e.maxHp,
+      maxHp: e.maxHp,
+      shield: 0,
+      mana: e.mana,
+      maxMana: e.maxMana,
+      alive: true,
+      deadAt: -1,
+      flashAt: -10,
+      statuses: new Set(),
+      stealthed: false,
+      weapon: look.projectile ? null : findWeapon(model.root),
+      aura,
+      trailUntil: -1,
+      trailFrom: -1,
+      baseScale: model.root.scale.x,
+      // Pre-battle units drop in staggered; mid-battle summons appear at once.
+      spawnAt: e.tick > 0 ? this.fxSec : this.fxSec + this.units.size * 0.07,
+      lungeAt: -10,
+      lungeDur: 0.3,
+      lungeDir: new Vector3(),
+      knockAt: -10,
+      knockDir: new Vector3(),
+      castUntil: -10,
+      winAt: -1,
+      spawnFx: true,
+      el,
+      hpEl,
+      shEl,
+      mnEl,
+      stEl,
+    };
+    // Desync idle loops so a crowd never breathes in step.
+    this.setBase(u, look.clips.idle);
+    if (u.base) u.base.time = Math.random() * 2;
+    this.units.set(e.uid, u);
+    this.updateBars(u);
+    // A unit called in mid-battle (a summoned construct) lands in a column of light.
+    if (e.tick > 0 && !this.lineup) {
+      const at = this.cellToWorld(e.cell.x, e.cell.y, new Vector3());
+      this.sfx.pillar(at, look.color, this.fxSec, { radius: 0.35, height: 4, dur: 0.6 });
+      this.fx.ring(at, 0.2, 0.8, look.color, this.fxSec, 0.45);
+    }
+  }
+
+  private removeUnit(u: Unit): void {
+    u.model.mixer.stopAllAction();
+    u.aura?.dispose();
+    this.scene.remove(u.group);
+    u.group.traverse((o) => {
+      if (o instanceof Mesh && o.parent === u.group) {
+        (o.geometry as BufferGeometry).dispose();
+        (o.material as MeshBasicMaterial).dispose();
+      }
+    });
+    for (const m of u.model.materials) m.dispose();
+    u.el.remove();
+  }
+
+  private updateBars(u: Unit): void {
+    const total = Math.max(u.maxHp, u.hp + u.shield, 1);
+    u.hpEl.style.width = `${(100 * Math.max(0, u.hp)) / total}%`;
+    u.shEl.style.left = `${(100 * Math.max(0, u.hp)) / total}%`;
+    u.shEl.style.width = `${(100 * Math.max(0, u.shield)) / total}%`;
+    u.mnEl.style.width = u.maxMana > 0 ? `${(100 * Math.min(u.mana, u.maxMana)) / u.maxMana}%` : '0%';
+    u.el.style.display = u.alive ? '' : 'none';
+    this.applyStealth(u);
+    u.stEl.replaceChildren(
+      ...[...u.statuses]
+        .filter((s) => STATUS_COLOR[s])
+        .map((s) => {
+          const b = document.createElement('b');
+          b.style.background = STATUS_COLOR[s] ?? '#fff';
+          b.title = s;
+          return b;
+        }),
+    );
+  }
+
+  /** Stealthed units turn see-through; restored when the status ends, on death or revive. */
+  private applyStealth(u: Unit): void {
+    const on = u.alive && u.statuses.has('stealth');
+    if (on === u.stealthed) return;
+    u.stealthed = on;
+    u.model.root.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        const mat = m as Material;
+        mat.transparent = on;
+        mat.opacity = on ? STEALTH_OPACITY : 1;
+        mat.depthWrite = !on;
+        mat.needsUpdate = true;
+      }
+    });
+  }
+
+  private project(p: Vector3): { x: number; y: number } {
+    this.v.copy(p).project(this.camera);
+    return { x: ((this.v.x + 1) / 2) * this.opts.width, y: ((1 - this.v.y) / 2) * this.opts.height };
+  }
+
+  private layoutOverlay(): void {
+    for (const u of this.units.values()) {
+      if (!u.alive || !u.group.visible) continue;
+      const head = new Vector3(
+        u.group.position.x,
+        u.group.position.y + u.model.height + 0.3,
+        u.group.position.z,
+      );
+      const s = this.project(head);
+      u.el.style.left = `${s.x}px`;
+      u.el.style.top = `${s.y}px`;
+    }
+  }
+
+  /** Sparks of a blow, in the attacker's faction style. */
+  private debris(feel: Feel, at: Vector3, now: number): void {
+    const n = Math.round(5 * feel.weight);
+    this.fx.particlesAt(at, '#fff4dc', now, {
+      count: 2,
+      spread: 0.02,
+      speed: 1.6,
+      rise: 0.2,
+      life: 0.2,
+      size: 0.09,
+    });
+    switch (feel.debris) {
+      case 'holy':
+      case 'arcane':
+        this.fx.particlesAt(at, feel.impact, now, {
+          count: n,
+          spread: 0.06,
+          speed: 1,
+          rise: 0.5,
+          life: 0.5,
+          size: 0.09,
+          star: true,
+        });
+        break;
+      case 'shadow':
+        this.fx.particlesAt(at, '#6a3d9a', now, {
+          count: n,
+          spread: 0.1,
+          speed: 0.5,
+          rise: 0.4,
+          life: 0.55,
+          size: 0.14,
+        });
+        break;
+      case 'tech':
+        this.fx.particlesAt(at, feel.impact, now, {
+          count: n + 3,
+          spread: 0.02,
+          speed: 2.2,
+          rise: 0.4,
+          gravity: 5,
+          life: 0.35,
+          size: 0.05,
+        });
+        break;
+      case 'nature':
+        this.fx.particlesAt(at, feel.impact, now, {
+          count: n,
+          spread: 0.08,
+          speed: 0.9,
+          rise: 0.5,
+          gravity: 1.4,
+          life: 0.7,
+          size: 0.08,
+        });
+        break;
+      default:
+        this.fx.particlesAt(at, feel.impact, now, {
+          count: n,
+          spread: 0.04,
+          speed: 1.4,
+          rise: 0.2,
+          life: 0.3,
+          size: 0.09,
+        });
+    }
+  }
+
+  private text(u: Unit, text: string, color: string, size: '' | 'small' | 'big' = ''): void {
+    const head = new Vector3(
+      u.group.position.x,
+      u.group.position.y + u.model.height * 0.8,
+      u.group.position.z,
+    );
+    const s = this.project(head);
+    const el = document.createElement('div');
+    el.className = `mw3-num ${size}`;
+    el.textContent = text;
+    el.style.color = color;
+    // Numbers that arrive together fan out left, right and up instead of piling on one spot.
+    const t = performance.now();
+    const st = this.numStack.get(u.uid);
+    const n = st && t - st.at < 420 ? st.n + 1 : 0;
+    this.numStack.set(u.uid, { n, at: t });
+    const lane = [0, -1, 1, -0.5, 0.5][n % 5] ?? 0;
+    el.style.left = `${s.x + lane * 30 + (Math.random() - 0.5) * 8}px`;
+    el.style.top = `${s.y - Math.floor(n / 3) * 16}px`;
+    this.overlay.appendChild(el);
+    window.setTimeout(() => el.remove(), 1000);
+  }
+
+  private label(u: Unit, text: string, color?: string): void {
+    const head = new Vector3(
+      u.group.position.x,
+      u.group.position.y + u.model.height + 0.4,
+      u.group.position.z,
+    );
+    const s = this.project(head);
+    const el = document.createElement('div');
+    el.className = 'mw3-label';
+    el.textContent = text;
+    // The spell's name carries its school's colour, so it matches what the player sees.
+    if (color) el.style.setProperty('--glow', color);
+    el.style.left = `${s.x}px`;
+    el.style.top = `${Math.max(28, s.y)}px`;
+    this.overlay.appendChild(el);
+    window.setTimeout(() => el.remove(), 1250);
+  }
+
+  // ----------------------------------------------------------------------------- events
+
+  private apply(e: BattleEvent, fx: boolean): void {
+    const now = this.fxSec;
+    switch (e.type) {
+      case 'unitSpawned':
+        this.spawnUnit(e);
+        return;
+      case 'traitsActive':
+      case 'itemProc':
+        return;
+      case 'unitTurned': {
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        const to = (e.facing * Math.PI) / 180;
+        u.turn = { from: u.yaw, to, start: e.tick, end: e.untilTick };
+        u.targetYaw = to;
+        return;
+      }
+      case 'mana': {
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        u.mana = e.mana;
+        this.updateBars(u);
+        return;
+      }
+      case 'unitMoved': {
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        u.fromX = e.from.x;
+        u.fromY = e.from.y;
+        u.toX = e.to.x;
+        u.toY = e.to.y;
+        u.moveStart = e.tick;
+        u.moveEnd = e.arriveTick;
+        if (e.forced === true) {
+          // Shoved: keep facing the fight, kick up a little dust instead of a dash streak.
+          if (fx)
+            this.fx.particlesAt(this.cellToWorld(e.from.x, e.from.y, new Vector3()), '#b5a890', now, {
+              count: 6,
+              spread: 0.2,
+              speed: 0.3,
+              rise: 0.2,
+              life: 0.5,
+              size: 0.12,
+            });
+          return;
+        }
+        // Walking: cut any lingering attack or spell recovery, so nobody glides in a combat pose.
+        if (e.arriveTick - e.tick > 3) this.releaseOneShot(u, 0.1);
+        // Face along the path, looking one step ahead so zig-zag paths don't wobble.
+        const ahead = this.moveAhead.get(e) ?? e.to;
+        this.face(u, this.cellToWorld((e.to.x + ahead.x) / 2, (e.to.y + ahead.y) / 2, new Vector3()));
+        if (fx && e.arriveTick - e.tick <= 3) {
+          const a = this.cellToWorld(e.from.x, e.from.y, new Vector3());
+          const b = this.cellToWorld(e.to.x, e.to.y, new Vector3());
+          for (let i = 0; i <= 6; i++) {
+            const p = new Vector3().lerpVectors(a, b, i / 6);
+            p.y += u.model.height * 0.5;
+            this.fx.particlesAt(p, u.look.color, now + i * 0.015, {
+              count: 2,
+              spread: 0.06,
+              speed: 0.1,
+              life: 0.35,
+              size: 0.16,
+              rise: 0,
+            });
+          }
+        }
+        return;
+      }
+      case 'attack': {
+        const a = this.units.get(e.uid);
+        const t = this.units.get(e.target);
+        if (!a || !t) return;
+        this.face(a, t);
+        // The swing or draw itself was started ahead of time by its cue (see buildCues).
+        const releaseTicks = e.ranged
+          ? Math.max(1, Math.round(this.opts.ctx.config.battle.rangedWindupSec * this.tps))
+          : 0;
+        if (fx && e.ranged && a.look.projectile) {
+          const from = this.chest(a);
+          from.y += 0.08;
+          this.fx.shoot(
+            a.look.projectile,
+            from,
+            () => (t.group.visible ? this.chest(t) : null),
+            e.tick,
+            e.hitTick,
+            a.look.color,
+            e.tick + releaseTicks,
+          );
+        }
+        return;
+      }
+      case 'abilityCast': {
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        const ability = this.opts.ctx.content.db.abilities[e.ability];
+        u.castUntil = e.tick / this.tps + 0.6;
+        if (!fx) return;
+        const look = spellLook(ability, u.def.faction);
+        this.label(u, ability ? (e.echo ? `${ability.name} ×2` : ability.name) : e.ability, look.glow);
+        const targets = e.targets.flatMap((id) => {
+          const t = this.units.get(id);
+          return t ? [t] : [];
+        });
+        playCast(
+          {
+            fx: this.fx,
+            sfx: this.sfx,
+            now,
+            tick: e.tick,
+            tps: this.tps,
+            chest: (c) => this.chest(c as Unit),
+            shake: (k) => {
+              this.shake = Math.max(this.shake, k);
+            },
+          },
+          look,
+          u,
+          targets,
+        );
+        return;
+      }
+      case 'damage': {
+        const u = this.units.get(e.target);
+        if (!u) return;
+        u.hp = e.hp;
+        u.shield = Math.max(0, u.shield - e.absorbed);
+        this.updateBars(u);
+        if (!fx) return;
+        const amount = Math.round(e.amount);
+        const minor = e.cause === 'dot' || e.cause === 'overtime';
+        const color =
+          e.damageType === 'magic' ? '#c9a8ff' : e.damageType === 'true' ? palette.gold : '#ffffff';
+        if (amount > 0) this.text(u, String(amount), color, minor ? 'small' : amount >= 300 ? 'big' : '');
+        else if (e.absorbed > 0) this.text(u, String(Math.round(e.absorbed)), '#cfe4f5', 'small');
+        if (!minor && amount > 0) {
+          u.flashAt = now;
+          u.knockAt = now;
+          const src = e.source !== null ? this.units.get(e.source) : undefined;
+          if (src)
+            u.knockDir
+              .set(u.group.position.x - src.group.position.x, 0, u.group.position.z - src.group.position.z)
+              .normalize();
+          if (amount >= u.maxHp * 0.16) {
+            // Heavy blow: a brief hit-stop and a nudge of the camera sell the impact.
+            this.hitstop = 0.075;
+            this.shake = Math.max(this.shake, 0.12);
+          }
+          // React on the frame of the blow: flinch at once (or a beat of impact if busy).
+          const reacting = u.oneShot?.getClip().name === u.look.clips.hit;
+          const walking = this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3;
+          if (!walking && (!u.oneShot || reacting)) {
+            this.oneShot(u, u.look.clips.hit, 0.4, false, { snap: true });
+          }
+          const ownBlow =
+            src?.drive !== null && src?.drive !== undefined && e.tick / this.tps <= src.drive.contact + 0.03;
+          if (e.cause === 'attack' && src && !src.look.projectile && src.alive && !ownBlow) {
+            // An extra strike (a flurry or a passive) has no swing of its own: snap one in, from the
+            // drawn-back pose straight to the blow.
+            const clip = pickAttack(src.look.clips, src.uid, e.tick);
+            const dur = src.model.clips.get(clip)?.duration ?? 1;
+            this.oneShot(src, clip, null, false, {
+              timeScale: 2.2,
+              offset: cockedFraction(clip) * dur,
+              blend: 0.05,
+            });
+            if (src.weapon) {
+              src.trailFrom = now;
+              src.trailUntil = now + 0.18;
+            }
+          }
+          if (e.cause === 'attack' && src && !src.look.projectile) {
+            const feel = src.look.feel;
+            const beat = amount >= u.maxHp * 0.16 ? 0.09 : 0.05;
+            u.impactUntil = now + beat * Math.max(0.7, feel.weight);
+            // A crisp slash across the point of impact, sized by the blow's weight, in the
+            // attacker's faction colour.
+            const dir = this.v.set(
+              u.group.position.x - src.group.position.x,
+              0,
+              u.group.position.z - src.group.position.z,
+            );
+            const at = this.chest(u).addScaledVector(dir.normalize(), -0.22);
+            const tint = src.look.rarity >= 3 ? src.look.color : feel.impact;
+            this.fx.slash(at, dir, tint, now, 0.3 * feel.weight);
+            if (feel.weight < 0.85) {
+              // Quick fighters cut twice: a second, crossing stroke right behind the first.
+              this.fx.slash(at, this.trailTip.set(-dir.z, 0, dir.x), '#fff4dc', now + 0.05, 0.26);
+            }
+            if (feel.weight >= 1.25) {
+              // Heavy blows stall the fight a beat and thump the ground under the target.
+              this.hitstop = Math.max(this.hitstop, 0.04 * feel.weight);
+              const ground = u.group.position.clone().setY(0.08);
+              this.fx.ring(ground, 0.15, 0.45 * feel.weight, '#d8c4a0', now, 0.35, 0.55);
+              this.fx.particlesAt(ground, '#b5a38a', now, {
+                count: 6,
+                spread: 0.2,
+                speed: 0.6,
+                rise: 0.25,
+                gravity: 1,
+                life: 0.5,
+                size: 0.12,
+              });
+            }
+            this.shake = Math.max(this.shake, 0.04 * feel.weight);
+          }
+          if (e.cause === 'attack' && src) this.debris(src.look.feel, this.chest(u), now);
+          else if (e.cause === 'attack')
+            this.fx.particlesAt(this.chest(u), '#fff0d0', now, {
+              count: 6,
+              spread: 0.04,
+              speed: 1.4,
+              rise: 0.2,
+              life: 0.3,
+              size: 0.09,
+            });
+        }
+        if (e.cause === 'dot' && amount > 0)
+          this.fx.particlesAt(this.chest(u), '#ff8a3a', now, {
+            count: 3,
+            spread: 0.15,
+            speed: 0.15,
+            rise: 0.8,
+            life: 0.6,
+            size: 0.12,
+          });
+        return;
+      }
+      case 'dodge': {
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        if (!u.oneShot) this.oneShot(u, u.look.clips.dodge, 0.4);
+        if (fx) this.text(u, 'dodge', palette.dust, 'small');
+        return;
+      }
+      case 'heal': {
+        const u = this.units.get(e.target);
+        if (!u) return;
+        u.hp = e.hp;
+        this.updateBars(u);
+        const amount = Math.round(e.amount);
+        if (fx && amount > 0) {
+          this.text(u, `+${amount}`, '#8fe08a', 'small');
+          this.fx.particlesAt(u.group.position.clone().setY(0.2), '#7ee07a', now, {
+            count: amount > 60 ? 8 : 3,
+            spread: 0.25,
+            speed: 0.1,
+            rise: 0.9,
+            life: 0.9,
+            size: 0.1,
+          });
+        }
+        return;
+      }
+      case 'shield': {
+        const u = this.units.get(e.target);
+        if (!u) return;
+        u.shield = e.total;
+        this.updateBars(u);
+        if (fx && e.amount > 0) {
+          this.text(u, `+${Math.round(e.amount)}`, '#cfe4f5', 'small');
+          this.fx.bubble(this.chest(u), 0.45, 0.62, '#9fd0ff', now, 0.8, 0.4, () =>
+            u.group.visible ? this.chest(u) : null,
+          );
+        }
+        return;
+      }
+      case 'statusApplied': {
+        const u = this.units.get(e.uid);
+        if (!u || !u.alive) return;
+        const fresh = !u.statuses.has(e.status);
+        u.statuses.add(e.status);
+        if (!CONTROL_STATUSES.has(e.status)) u.buffs.add(e.status);
+        this.updateBars(u);
+        if (!fx || !fresh) return;
+        const head = new Vector3(
+          u.group.position.x,
+          u.group.position.y + u.model.height + 0.05,
+          u.group.position.z,
+        );
+        if (e.status === 'stun')
+          this.fx.particlesAt(head, '#f6d055', now, {
+            count: 6,
+            spread: 0.18,
+            speed: 0.15,
+            rise: 0.05,
+            life: 1.1,
+            size: 0.13,
+            star: true,
+          });
+        else if (e.status === 'burn')
+          this.fx.particlesAt(this.chest(u), '#ff7a30', now, {
+            count: 8,
+            spread: 0.18,
+            speed: 0.2,
+            rise: 1,
+            life: 0.6,
+            size: 0.13,
+          });
+        else if (e.status === 'chill' || e.status === 'frost')
+          this.fx.particlesAt(head, '#bfe8ff', now, {
+            count: 8,
+            spread: 0.3,
+            speed: 0.1,
+            rise: -0.4,
+            life: 0.9,
+            size: 0.09,
+            star: true,
+          });
+        else if (e.status === 'poison')
+          this.fx.particlesAt(this.chest(u), '#8fd14f', now, {
+            count: 8,
+            spread: 0.2,
+            speed: 0.08,
+            rise: 0.5,
+            life: 0.9,
+            size: 0.11,
+          });
+        else if (e.status === 'bleed')
+          this.fx.particlesAt(this.chest(u), '#c2312b', now, {
+            count: 7,
+            spread: 0.15,
+            speed: 0.15,
+            rise: 0.1,
+            gravity: 1.2,
+            life: 0.7,
+            size: 0.09,
+          });
+        else if (e.status === 'root') this.fx.ring(u.group.position.clone(), 0.7, 0.35, '#7fae4a', now, 0.5);
+        else if (e.status === 'stealth')
+          this.fx.particlesAt(this.chest(u), '#b5a890', now, {
+            count: 12,
+            spread: 0.3,
+            speed: 0.3,
+            rise: 0.2,
+            life: 0.7,
+            size: 0.16,
+          });
+        else if (e.status === 'taunt') this.fx.ring(u.group.position.clone(), 0.3, 1.2, '#d65a4a', now, 0.5);
+        else if (!CONTROL_STATUSES.has(e.status))
+          this.fx.particlesAt(u.group.position.clone().setY(0.15), u.look.color, now, {
+            count: 10,
+            spread: 0.3,
+            speed: 0.1,
+            rise: 1,
+            life: 0.8,
+            size: 0.1,
+          });
+        return;
+      }
+      case 'statusEnded': {
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        u.statuses.delete(e.status);
+        u.buffs.delete(e.status);
+        this.updateBars(u);
+        return;
+      }
+      case 'unitDied': {
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        u.alive = false;
+        u.statuses.clear();
+        u.shield = 0;
+        this.updateBars(u);
+        this.oneShot(u, u.look.clips.death, null, true);
+        if (u.base) u.base.fadeOut(0.1);
+        if (fx) {
+          u.deadAt = now;
+          // The fallen leave in their faction's colour, over a ring in their team's.
+          this.fx.ring(u.group.position.clone(), 0.2, 0.9, TEAM_COLOR[u.team], now, 0.6, 0.6);
+          this.fx.particlesAt(this.chest(u), u.look.feel.impact, now, {
+            count: 6,
+            spread: 0.12,
+            speed: 0.05,
+            rise: 1.1,
+            life: 1.5,
+            size: 0.12,
+            star: true,
+          });
+          this.fx.particlesAt(u.group.position.clone().setY(0.15), '#b5a890', now, {
+            count: 14,
+            spread: 0.3,
+            speed: 0.4,
+            rise: 0.3,
+            gravity: 0.5,
+            life: 0.9,
+            size: 0.14,
+          });
+        } else u.group.visible = false;
+        return;
+      }
+      case 'unitRevived': {
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        u.alive = true;
+        u.hp = e.hp;
+        u.deadAt = -1;
+        u.group.visible = true;
+        u.statuses.clear();
+        u.oneShot?.stop();
+        u.oneShot = null;
+        u.oneShotHold = false;
+        u.baseName = '';
+        this.setBase(u, u.look.clips.idle);
+        this.updateBars(u);
+        if (fx) {
+          this.fx.ring(u.group.position.clone(), 0.2, 1.1, palette.gold, now, 0.7);
+          this.fx.particlesAt(this.chest(u), palette.gold, now, {
+            count: 20,
+            spread: 0.3,
+            speed: 0.6,
+            rise: 1.2,
+            life: 0.9,
+            size: 0.14,
+          });
+          this.text(u, 'revived', palette.gold);
+        }
+        return;
+      }
+      case 'overtimeStarted': {
+        if (!fx) return;
+        const el = document.createElement('div');
+        el.className = 'mw3-banner';
+        el.textContent = 'Overtime';
+        this.overlay.appendChild(el);
+        window.setTimeout(() => el.remove(), 2300);
+        return;
+      }
+      case 'battleEnded': {
+        for (const uid of e.survivors) {
+          const u = this.units.get(uid);
+          if (u) {
+            this.oneShot(u, u.look.clips.victory, null);
+            u.winAt = this.fxSec;
+          }
+        }
+        return;
+      }
+      default: {
+        const _x: never = e;
+        return _x;
+      }
+    }
+  }
+}

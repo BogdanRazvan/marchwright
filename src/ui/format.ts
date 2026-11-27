@@ -1,0 +1,131 @@
+import {
+  describe as describeTemplate,
+  type StatKey,
+  type StatMods,
+  type Stats,
+  type TraitDef,
+  type TraitThreshold,
+} from '../core';
+
+const LABELS: Record<StatKey, string> = {
+  maxHp: 'Health',
+  attackDamage: 'Attack damage',
+  attackSpeed: 'Attack speed',
+  range: 'Range',
+  armor: 'Armor',
+  magicResist: 'Magic resist',
+  armorPen: 'Armor penetration',
+  magicPen: 'Magic penetration',
+  maxMana: 'Max mana',
+  startingMana: 'Starting mana',
+  abilityPower: 'Ability power',
+  moveSpeed: 'Move speed',
+  damageReductionFlat: 'Damage blocked per hit',
+  dodgeChance: 'Dodge chance',
+  doubleCastChance: 'Double cast chance',
+  manaGainMult: 'Mana gain',
+  manaFromDamageMult: 'Mana from damage taken',
+  manaRegen: 'Mana per second',
+  damagePerCell: 'Attack damage per cell of distance',
+};
+
+export const statLabel = (k: StatKey): string => LABELS[k];
+
+/** A unit's battlefield job, shown next to its faction. Not a trait. */
+export const roleLabel: Record<string, string> = {
+  tank: 'Tank',
+  fighter: 'Fighter',
+  marksman: 'Marksman',
+  caster: 'Caster',
+  turret: 'Turret',
+};
+
+const r1 = (n: number): string => {
+  const v = Math.round(n * 10) / 10;
+  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+};
+
+/** "+12 Attack damage", "+12% Attack speed", "+20% Dodge chance" ... */
+export function formatMods(mods: StatMods): string[] {
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(mods.flat ?? {}) as [StatKey, number][]) {
+    if (!v) continue;
+    const sign = v > 0 ? '+' : '';
+    if (k === 'dodgeChance' || k === 'doubleCastChance' || k === 'armorPen' || k === 'magicPen')
+      out.push(`${sign}${r1(v * 100)}% ${LABELS[k]}`);
+    else if (k === 'manaGainMult' || k === 'manaFromDamageMult')
+      out.push(`${sign}${r1(v * 100)}% ${LABELS[k]}`);
+    else if (k === 'abilityPower' || k === 'damagePerCell') out.push(`${sign}${r1(v)}% ${LABELS[k]}`);
+    else out.push(`${sign}${r1(v)} ${LABELS[k]}`);
+  }
+  for (const [k, v] of Object.entries(mods.pct ?? {}) as [StatKey, number][]) {
+    if (!v) continue;
+    out.push(`${v > 0 ? '+' : ''}${r1(v)}% ${LABELS[k]}`);
+  }
+  return out;
+}
+
+export interface StatLine {
+  readonly label: string;
+  readonly value: string;
+}
+
+/** Stat rows as the battle uses them: `tempo` is config.battle.attackTempo (fewer, heavier blows). */
+export function statLines(s: Stats, tempo = 1): StatLine[] {
+  return [
+    { label: 'Health', value: r1(s.maxHp) },
+    { label: 'Attack', value: r1(s.attackDamage / tempo) },
+    { label: 'Attack speed', value: `${(s.attackSpeed * tempo).toFixed(2)}/s` },
+    { label: 'Range', value: String(s.range) },
+    { label: 'Armor', value: r1(s.armor) },
+    ...(s.magicResist ? [{ label: 'Magic resist', value: r1(s.magicResist) }] : []),
+    ...(s.armorPen ? [{ label: 'Armor pen', value: `${r1(s.armorPen * 100)}%` }] : []),
+    ...(s.magicPen ? [{ label: 'Magic pen', value: `${r1(s.magicPen * 100)}%` }] : []),
+    ...(s.manaRegen ? [{ label: 'Mana regen', value: `${r1(s.manaRegen)}/s` }] : []),
+    ...(s.damagePerCell ? [{ label: 'Damage per cell', value: `+${r1(s.damagePerCell)}%` }] : []),
+    { label: 'Mana', value: `${r1(Math.min(s.startingMana, s.maxMana))}/${r1(s.maxMana)}` },
+    ...(s.abilityPower ? [{ label: 'Ability power', value: `${r1(s.abilityPower)}%` }] : []),
+    ...(s.dodgeChance ? [{ label: 'Dodge', value: `${r1(s.dodgeChance * 100)}%` }] : []),
+    ...(s.damageReductionFlat ? [{ label: 'Blocks per hit', value: r1(s.damageReductionFlat) }] : []),
+    ...(s.doubleCastChance ? [{ label: 'Double cast', value: `${r1(s.doubleCastChance * 100)}%` }] : []),
+    ...(s.manaGainMult !== 1 ? [{ label: 'Mana gain', value: `×${s.manaGainMult.toFixed(2)}` }] : []),
+  ];
+}
+
+export const describeAbility = describeTemplate;
+
+export const stars = (n: number): string => '★'.repeat(n);
+
+export const nodeLabel: Record<string, string> = {
+  battle: 'Battle',
+  elite: 'Elite battle',
+  shop: 'Shop',
+  event: 'Event',
+  rest: 'Rest site',
+  treasure: 'Treasure',
+  boss: 'Boss',
+};
+
+export const nodeBlurb: Record<string, string> = {
+  battle: 'Win gold and pick a new unit.',
+  elite: 'A tougher fight with items. More gold, a component and a unit.',
+  shop: 'Buy units and components, reroll, sell.',
+  event: 'A short encounter with a choice.',
+  rest: 'Restore a life or strengthen your board.',
+  treasure: 'Choose one of three components.',
+  boss: 'The act boss. Losing ends the run.',
+};
+
+/** "=3" for exact thresholds, "3+" otherwise. */
+export function thresholdLabel(th: TraitThreshold): string {
+  return th.match === 'exactly' ? `=${th.count}` : `${th.count}+`;
+}
+
+/** Plain-words activation rule for a trait, e.g. "Exactly 3", "Even counts only", "4+ or 9+". */
+export function activationRule(t: TraitDef): string {
+  const ths = t.thresholds;
+  const allExact = ths.every((th) => th.match === 'exactly');
+  if (allExact && ths.length === 1) return `Exactly ${ths[0]?.count}`;
+  if (allExact && ths.length > 1 && ths.every((th) => th.count % 2 === 0)) return 'Even counts only';
+  return ths.map((th) => (th.match === 'exactly' ? `exactly ${th.count}` : `${th.count}+`)).join(', ');
+}

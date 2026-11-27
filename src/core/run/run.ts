@@ -1,0 +1,483 @@
+import { simulate } from '../battle/simulate';
+import { BOARD_H, COLUMN_ORDER, PLAYER_ROWS } from '../board';
+import type { BattleInput, BattleUnitSetup } from '../battle/types';
+import type { GameCtx } from '../context';
+import type { ActDef, EventOutcome } from '../defs';
+import type { NodeId } from '../ids';
+import { availableNodes, generateMap } from '../map/generate';
+import type { MapNode } from '../map/types';
+import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
+import { addMods } from '../scalar';
+import { type DeepMutable, type Draft, draftOf, fail, RuleError } from './draft';
+import { generateEnemies } from './enemies';
+import { equipItem, fuseInventory, unequipItem } from './items';
+import { itemPool, playerUnitPool, rollItemOffer, rollShop, rollUnitOffer } from './offers';
+import { acquire, boardUnits, buySlot, canAcquire, chooseEvolution, moveUnit, sellUnit } from './roster';
+import {
+  type ActionResult,
+  type Phase,
+  type PlayerAction,
+  type Recruit,
+  type RecruitOffer,
+  RUN_STATE_VERSION,
+  type RunState,
+} from './types';
+
+export function currentAct(ctx: GameCtx, s: RunState): ActDef {
+  const act = ctx.content.db.acts[s.act];
+  if (!act) throw new Error(`no act ${s.act}`);
+  return act;
+}
+
+/** Use one persisted RNG stream inside the draft. */
+function stream<T>(s: Draft, name: RngStream, fn: (rng: Rng) => T): T {
+  const rng = createRng(s.rng[name]);
+  const v = fn(rng);
+  s.rng[name] = rng.state();
+  return v;
+}
+
+export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
+  const a = ctx.content.db.acts[act];
+  if (!a) throw new Error(`no act ${act}`);
+  const rng = Object.fromEntries(RNG_STREAMS.map((n) => [n, hashSeed(seed, 'stream', n)])) as Record<
+    RngStream,
+    number
+  >;
+  const mapRng = createRng(rng.map);
+  const map = generateMap(a, mapRng);
+  rng.map = mapRng.state();
+  const s: Draft = {
+    version: RUN_STATE_VERSION,
+    seed: seed >>> 0,
+    act,
+    rng,
+    map: mut(map),
+    path: [],
+    lives: ctx.config.run.lives,
+    gold: ctx.config.run.startingGold,
+    nextUid: 1,
+    units: [],
+    inventory: [],
+    seenEvents: [],
+    extraSlots: 0,
+    evolution: null,
+    phase: { kind: 'map' },
+    stats: {
+      battlesWon: 0,
+      battlesLost: 0,
+      livesLostByFloor: Array.from({ length: a.map.floors + 1 }, () => 0),
+      unitsPicked: [],
+      unitsEvolved: [],
+      itemsBuilt: [],
+    },
+  };
+  s.phase = { kind: 'draft', round: 0, offer: draftOffer(ctx, s) };
+  return s;
+}
+
+function draftOffer(ctx: GameCtx, s: Draft): string[] {
+  return stream(s, 'draft', (r) =>
+    rollUnitOffer(ctx, 1, ctx.config.run.offerSize, r, ctx.config.run.draftCost),
+  );
+}
+
+const mut = <T>(v: T): DeepMutable<T> => v as DeepMutable<T>;
+
+const MANAGE_PHASES: ReadonlySet<Phase['kind']> = new Set([
+  'map',
+  'prepare',
+  'reward',
+  'shop',
+  'event',
+  'rest',
+  'treasure',
+]);
+
+/** The single entry point for player decisions. Pure: returns a new state or an error. */
+export function applyAction(ctx: GameCtx, state: RunState, action: PlayerAction): ActionResult {
+  try {
+    const s = draftOf(state);
+    reduce(ctx, s, action);
+    return { ok: true, state: s };
+  } catch (e) {
+    if (e instanceof RuleError) return { ok: false, error: e.message };
+    throw e;
+  }
+}
+
+function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
+  const ph = s.phase;
+  if (s.evolution && a.type !== 'chooseEvolution') fail('Choose an evolution first');
+  switch (a.type) {
+    case 'chooseEvolution':
+      chooseEvolution(ctx, s, a.index);
+      return;
+
+    case 'buySlot':
+      if (!MANAGE_PHASES.has(ph.kind)) fail('Cannot manage the warband right now');
+      buySlot(ctx, s);
+      return;
+
+    case 'moveUnit':
+    case 'sellUnit':
+    case 'equipItem':
+    case 'unequipItem':
+    case 'fuseInventory':
+      if (!MANAGE_PHASES.has(ph.kind)) fail('Cannot manage the warband right now');
+      if (a.type === 'moveUnit') moveUnit(ctx, s, a.uid, a.to);
+      else if (a.type === 'sellUnit') sellUnit(ctx, s, a.uid);
+      else if (a.type === 'equipItem') equipItem(ctx, s, a.inventoryIndex, a.uid, a.fuseWith);
+      else if (a.type === 'unequipItem') unequipItem(s, a.uid, a.itemIndex);
+      else fuseInventory(ctx, s, a.a, a.b);
+      return;
+
+    case 'draftPick': {
+      if (ph.kind !== 'draft') fail('Not drafting');
+      const id = ph.offer[a.index];
+      if (id === undefined) fail('No such pick');
+      acquire(ctx, s, id);
+      autoField(ctx, s);
+      const round = ph.round + 1;
+      s.phase =
+        round >= ctx.config.run.draftRounds
+          ? { kind: 'map' }
+          : { kind: 'draft', round, offer: draftOffer(ctx, s) };
+      return;
+    }
+
+    case 'chooseNode': {
+      if (ph.kind !== 'map') fail('Not on the map');
+      if (!availableNodes(s.map, s.path).includes(a.node)) fail('That node is not reachable');
+      s.path.push(a.node);
+      enterNode(ctx, s, a.node);
+      return;
+    }
+
+    case 'startBattle': {
+      if (ph.kind !== 'prepare') fail('No battle to start');
+      const board = boardUnits(s);
+      if (board.length === 0) fail('Place at least one unit on the board');
+      const input: BattleInput = {
+        seed: hashSeed(s.seed, 'battle', ph.node, ph.attempt),
+        player: board.map((u) => {
+          const cell = u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : { x: 0, y: BOARD_H - 1 };
+          const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: u.bonus };
+          return setup;
+        }),
+        enemy: ph.enemy,
+      };
+      const result = simulate(input, ctx);
+      s.phase = mut<Phase>({
+        kind: 'battle',
+        node: ph.node,
+        input,
+        won: result.winner === 'player',
+        attempt: ph.attempt,
+      });
+      return;
+    }
+
+    case 'finishBattle': {
+      if (ph.kind !== 'battle') fail('No battle to finish');
+      finishBattle(ctx, s, ph.node, ph.won);
+      return;
+    }
+
+    case 'recruitBuy': {
+      if (ph.kind !== 'reward' || !ph.recruit) fail('Nothing to recruit');
+      const offer = ph.recruit.offers[a.index];
+      if (!offer || offer.sold) fail('Already recruited');
+      if (ph.recruit.points < offer.cost) fail('Not enough recruit points');
+      if (!canAcquire(ctx, s, offer.id)) fail('Bench is full: sell a unit first');
+      acquire(ctx, s, offer.id);
+      ph.recruit.points -= offer.cost;
+      offer.sold = true;
+      return;
+    }
+
+    case 'recruitReroll': {
+      if (ph.kind !== 'reward' || !ph.recruit) fail('Nothing to recruit');
+      const cost = ctx.config.economy.recruit.rerollCost;
+      if (ph.recruit.points < cost) fail('Not enough recruit points');
+      ph.recruit.points -= cost;
+      ph.recruit.rerolls += 1;
+      const floor = s.map.nodes[ph.node]?.floor ?? 1;
+      ph.recruit.offers = mut(rollRecruitOffers(ctx, s, floor));
+      return;
+    }
+
+    case 'pickItem': {
+      if (ph.kind === 'reward' || ph.kind === 'treasure') {
+        const id = ph.items[a.index];
+        if (id === undefined) fail('No such item');
+        s.inventory.push(id);
+        ph.items = [];
+        if (ph.kind === 'treasure') s.phase = { kind: 'map' };
+        return;
+      }
+      return fail('No item to pick');
+    }
+
+    case 'shopBuy': {
+      if (ph.kind !== 'shop') fail('Not in a shop');
+      const offer = ph.offers[a.index];
+      if (!offer || offer.sold) fail('Not for sale');
+      if (s.gold < offer.price) fail('Not enough gold');
+      if (offer.kind === 'unit') {
+        if (!canAcquire(ctx, s, offer.id)) fail('Bench is full: sell a unit first');
+        acquire(ctx, s, offer.id);
+      } else s.inventory.push(offer.id);
+      s.gold -= offer.price;
+      offer.sold = true;
+      return;
+    }
+
+    case 'shopReroll': {
+      if (ph.kind !== 'shop') fail('Not in a shop');
+      const cost = ctx.config.shop.rerollCost;
+      if (s.gold < cost) fail('Not enough gold');
+      s.gold -= cost;
+      const floor = s.map.nodes[ph.node]?.floor ?? 1;
+      ph.offers = stream(s, 'shop', (r) => rollShop(ctx, floor, r));
+      ph.rerolls += 1;
+      return;
+    }
+
+    case 'restChoose': {
+      if (ph.kind !== 'rest') fail('Not resting');
+      if (a.choice === 'life') {
+        if (s.lives >= ctx.config.run.lives) fail('Already at full lives');
+        s.lives = Math.min(ctx.config.run.lives, s.lives + ctx.config.rest.lifeRestore);
+      } else {
+        const b = ctx.config.rest.boardBoostPct;
+        for (const u of boardUnits(s))
+          u.bonus = mut(addMods(u.bonus, { pct: { maxHp: b.maxHp, attackDamage: b.attackDamage } }));
+      }
+      s.phase = { kind: 'map' };
+      return;
+    }
+
+    case 'eventChoose': {
+      if (ph.kind !== 'event') fail('No event');
+      if (ph.chosen !== null) fail('Already chosen');
+      const ev = ctx.content.db.events[ph.event];
+      const choice = ev?.choices[a.index];
+      if (!choice) fail('No such choice');
+      const req = choice.requires;
+      if (req?.gold !== undefined && s.gold < req.gold) fail('Not enough gold');
+      if (req?.items !== undefined && s.inventory.length < req.items) fail('Not enough items');
+      if (
+        req?.benchUnits !== undefined &&
+        s.units.filter((u) => u.slot.kind === 'bench').length < req.benchUnits
+      )
+        fail('Not enough units on the bench');
+      for (const o of choice.outcomes) applyOutcome(ctx, s, o);
+      ph.chosen = a.index;
+      if (s.lives <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
+      return;
+    }
+
+    case 'leaveNode': {
+      if (ph.kind === 'shop' || ph.kind === 'treasure' || ph.kind === 'reward') {
+        s.phase = { kind: 'map' };
+        return;
+      }
+      if (ph.kind === 'event') {
+        if (ph.chosen === null) fail('Make a choice first');
+        s.phase = { kind: 'map' };
+        return;
+      }
+      return fail('Nothing to leave');
+    }
+  }
+}
+
+function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
+  const node = s.map.nodes[id] as MapNode | undefined;
+  if (!node) fail('Unknown node');
+  const act = currentAct(ctx, s);
+  switch (node.type) {
+    case 'battle':
+    case 'elite':
+    case 'boss': {
+      const enemy = stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r));
+      s.phase = mut<Phase>({ kind: 'prepare', node: id, enemy, attempt: 0 });
+      return;
+    }
+    case 'shop':
+      s.phase = {
+        kind: 'shop',
+        node: id,
+        offers: stream(s, 'shop', (r) => rollShop(ctx, node.floor, r)),
+        rerolls: 0,
+      };
+      return;
+    case 'treasure':
+      s.phase = {
+        kind: 'treasure',
+        node: id,
+        items: stream(s, 'rewards', (r) => rollItemOffer(ctx, ctx.config.economy.componentChoices, r)),
+      };
+      return;
+    case 'rest':
+      s.phase = { kind: 'rest', node: id };
+      return;
+    case 'event': {
+      const unseen = act.eventPool.filter((e) => !s.seenEvents.includes(e));
+      const pool = unseen.length ? unseen : act.eventPool;
+      const event = stream(s, 'events', (r) => r.pick(pool));
+      s.seenEvents.push(event);
+      s.phase = { kind: 'event', node: id, event, chosen: null };
+      return;
+    }
+  }
+}
+
+function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): void {
+  const node = s.map.nodes[nodeId];
+  if (!node) fail('Unknown node');
+  const econ = ctx.config.economy;
+  const loss = ctx.config.run.loss;
+  const rc = econ.recruit;
+  const recruit = (points: number): Recruit => ({
+    points,
+    offers: rollRecruitOffers(ctx, s, node.floor),
+    rerolls: 0,
+  });
+
+  if (won) {
+    s.stats.battlesWon += 1;
+    if (node.type === 'boss') {
+      s.gold += econ.bossGold;
+      s.phase = { kind: 'ended', outcome: 'victory' };
+      return;
+    }
+    const gold = node.type === 'elite' ? econ.eliteGold : econ.battleGold;
+    s.gold += gold;
+    const items =
+      node.type === 'elite' ? stream(s, 'rewards', (r) => rollItemOffer(ctx, econ.componentChoices, r)) : [];
+    const points =
+      Math.min(
+        rc.pointsWin.max,
+        rc.pointsWin.base + Math.floor((node.floor - 1) / rc.pointsWin.everyFloors),
+      ) + (node.type === 'elite' ? rc.eliteBonus : 0);
+    s.phase = mut<Phase>({ kind: 'reward', node: nodeId, won: true, gold, recruit: recruit(points), items });
+    return;
+  }
+
+  s.stats.battlesLost += 1;
+  const lost = node.type === 'boss' && loss.boss === 'endRun' ? s.lives : Math.min(s.lives, loss.livesLost);
+  s.lives -= lost;
+  s.stats.livesLostByFloor[node.floor] = (s.stats.livesLostByFloor[node.floor] ?? 0) + lost;
+  if (s.lives <= 0) {
+    s.phase = { kind: 'ended', outcome: 'defeat' };
+    return;
+  }
+  if (node.type === 'boss') {
+    // 'retry' mode: refight the same boss with a fresh battle seed.
+    const prev = s.phase.kind === 'battle' ? s.phase : null;
+    s.phase = mut<Phase>({
+      kind: 'prepare',
+      node: nodeId,
+      enemy: prev ? prev.input.enemy : [],
+      attempt: (prev?.attempt ?? 0) + 1,
+    });
+    return;
+  }
+  const gold = loss.goldOnLoss ? (node.type === 'elite' ? econ.eliteGold : econ.battleGold) : 0;
+  s.gold += gold;
+  s.phase = mut<Phase>({
+    kind: 'reward',
+    node: nodeId,
+    won: false,
+    gold,
+    recruit: loss.recruitOnLoss ? recruit(rc.pointsLoss) : null,
+    items: [],
+  });
+}
+
+/** Recruit offers: distinct commons rolled by floor odds, priced in points at their cost. */
+function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[] {
+  const rc = ctx.config.economy.recruit;
+  const ids = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, rc.offerSize, r));
+  return ids.map((id) => ({ id, cost: ctx.content.db.units[id]?.cost ?? 1, sold: false }));
+}
+
+function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome): void {
+  switch (o.kind) {
+    case 'gold':
+      s.gold = Math.max(0, s.gold + o.amount);
+      return;
+    case 'lives':
+      s.lives = Math.min(ctx.config.run.lives, s.lives + o.amount);
+      return;
+    case 'item':
+      s.inventory.push(o.item);
+      return;
+    case 'randomItem': {
+      const pool = itemPool(ctx, o.tier);
+      if (pool.length) s.inventory.push(stream(s, 'events', (r) => r.pick(pool)));
+      return;
+    }
+    case 'randomUnit': {
+      const pool = playerUnitPool(ctx, o.cost);
+      if (!pool.length) return;
+      const id = stream(s, 'events', (r) => r.pick(pool));
+      if (canAcquire(ctx, s, id)) acquire(ctx, s, id);
+      else s.gold += o.cost * ctx.config.units.goldPerCost; // no room: paid out instead
+      return;
+    }
+    case 'boardStats':
+      for (const u of boardUnits(s)) u.bonus = mut(addMods(u.bonus, o.stats));
+      return;
+    case 'loseRandomBenchUnit': {
+      const bench = s.units.filter((u) => u.slot.kind === 'bench');
+      if (!bench.length) return;
+      const victim = stream(s, 'events', (r) => r.pick(bench));
+      s.inventory.push(...victim.items);
+      s.units = s.units.filter((u) => u !== victim);
+      return;
+    }
+    case 'loseRandomItem': {
+      if (s.inventory.length) {
+        const i = stream(s, 'events', (r) => r.int(0, s.inventory.length - 1));
+        s.inventory.splice(i, 1);
+        return;
+      }
+      const holders = s.units.filter((u) => u.items.length > 0);
+      if (!holders.length) return;
+      const u = stream(s, 'events', (r) => r.pick(holders));
+      const i = stream(s, 'events', (r) => r.int(0, u.items.length - 1));
+      u.items.splice(i, 1);
+      return;
+    }
+    case 'nothing':
+      return;
+  }
+}
+
+/** During the draft, newly drafted units go straight onto the board while there is room. */
+function autoField(ctx: GameCtx, s: Draft): void {
+  const max = ctx.config.run.teamSize.start;
+  const taken = new Set(s.units.flatMap((u) => (u.slot.kind === 'board' ? [`${u.slot.x},${u.slot.y}`] : [])));
+  for (const u of s.units) {
+    if (u.slot.kind !== 'bench') continue;
+    if (boardUnits(s).length >= max) break;
+    const def = ctx.content.db.units[u.def];
+    const rows = def && def.stats.range > 1 ? [...PLAYER_ROWS].reverse() : PLAYER_ROWS;
+    let placed = false;
+    for (const y of rows) {
+      for (const x of COLUMN_ORDER) {
+        if (taken.has(`${x},${y}`)) continue;
+        u.slot = { kind: 'board', x, y };
+        taken.add(`${x},${y}`);
+        placed = true;
+        break;
+      }
+      if (placed) break;
+    }
+  }
+}
+
+export { availableNodes };

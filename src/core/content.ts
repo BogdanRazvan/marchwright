@@ -1,0 +1,194 @@
+import type { GameConfig } from './config/types';
+import type { EffectStep, TriggeredEffect } from './effects/types';
+import type { ContentDb, ContentIndex, ItemDef, UnitDef } from './defs';
+import type { ItemId } from './ids';
+import { renderTemplate } from './text';
+
+export function pairKey(a: ItemId, b: ItemId): string {
+  return a < b ? `${a}+${b}` : `${b}+${a}`;
+}
+
+export class ContentError extends Error {
+  constructor(readonly problems: readonly string[]) {
+    super(`Invalid content:\n- ${problems.join('\n- ')}`);
+  }
+}
+
+/** Validate cross references and invariants, then build lookup indexes. Throws ContentError. */
+export function buildContentIndex(db: ContentDb, config: GameConfig): ContentIndex {
+  const p: string[] = [];
+  const opts = { level: 1, abilityPower: 0 };
+
+  const checkSteps = (where: string, steps: readonly EffectStep[]): void => {
+    if (steps.length === 0) p.push(`${where}: no steps`);
+    steps.forEach((s, i) => {
+      if (s.effects.length === 0) p.push(`${where}: step ${i} has no effects`);
+      if (i === 0 && s.target.kind === 'previous') p.push(`${where}: first step targets 'previous'`);
+      for (const e of s.effects)
+        if (e.type === 'summon' && db.units[e.unit]?.pool !== 'summon')
+          p.push(`${where}: summons ${e.unit}, which is not a unit in the 'summon' pool`);
+    });
+  };
+  const checkTriggers = (where: string, ts: readonly TriggeredEffect[] | undefined): void => {
+    (ts ?? []).forEach((t, i) => {
+      checkSteps(`${where} trigger ${i}`, t.steps);
+      if (t.trigger === 'onInterval' && !(t.intervalSec && t.intervalSec > 0))
+        p.push(`${where} trigger ${i}: onInterval needs intervalSec > 0`);
+      if (t.trigger === 'onLowHealth' && !(t.hpThreshold && t.hpThreshold > 0 && t.hpThreshold < 1))
+        p.push(`${where} trigger ${i}: onLowHealth needs hpThreshold in (0, 1)`);
+      if (t.chance !== undefined && (t.chance <= 0 || t.chance > 1))
+        p.push(`${where} trigger ${i}: chance out of range`);
+    });
+  };
+
+  for (const [key, a] of Object.entries(db.abilities)) {
+    if (a.id !== key) p.push(`ability ${key}: id mismatch`);
+    checkSteps(`ability ${key}`, a.steps);
+    const r = renderTemplate(a.description, a, 'ability', opts);
+    if (!r.ok) p.push(`ability ${key}: ${r.error}`);
+  }
+
+  for (const [key, t] of Object.entries(db.traits)) {
+    if (t.id !== key) p.push(`trait ${key}: id mismatch`);
+    if (t.thresholds.length === 0) p.push(`trait ${key}: no thresholds`);
+    let last = 0;
+    t.thresholds.forEach((th, i) => {
+      if (th.count <= last) p.push(`trait ${key}: thresholds must ascend`);
+      const maxBoard = config.run.teamSize.max + config.run.extraSlotPrices.length;
+      if (th.count < 1 || th.count > maxBoard)
+        p.push(`trait ${key}: threshold ${th.count} outside 1..${maxBoard}`);
+      last = th.count;
+      checkTriggers(`trait ${key} threshold ${i}`, th.triggers);
+      const r = renderTemplate(th.description, th, 'triggers', opts);
+      if (!r.ok) p.push(`trait ${key} threshold ${i}: ${r.error}`);
+    });
+  }
+
+  const checkUnit = (key: string, u: UnitDef): void => {
+    if (u.id !== key) p.push(`unit ${key}: id mismatch`);
+    if (!db.abilities[u.ability]) p.push(`unit ${key}: unknown ability ${u.ability}`);
+    const f = db.traits[u.faction];
+    if (!f || f.kind !== 'faction') p.push(`unit ${key}: unknown faction ${u.faction}`);
+    if (!Number.isInteger(u.rarity) || u.rarity < 1 || u.rarity > config.units.rarities.length)
+      p.push(`unit ${key}: rarity ${u.rarity} is not in config.units.rarities`);
+    if (!(u.cost > 0)) p.push(`unit ${key}: cost must be positive`);
+    for (const to of u.evolvesInto) {
+      const t = db.units[to];
+      if (!t) p.push(`unit ${key}: evolves into unknown unit ${to}`);
+      else {
+        if (t.rarity !== u.rarity + 1)
+          p.push(`unit ${key}: evolution ${to} must be exactly one rarity higher`);
+        if (t.faction !== u.faction || t.role !== u.role)
+          p.push(`unit ${key}: evolution ${to} must keep faction and role`);
+      }
+    }
+    if (u.stats.maxHp <= 0 || u.stats.attackSpeed <= 0 || u.stats.range < 1) p.push(`unit ${key}: bad stats`);
+    if (u.passive) {
+      checkTriggers(`unit ${key} passive`, u.passive.triggers);
+      const r = renderTemplate(u.passive.description, u.passive, 'triggers', opts);
+      if (!r.ok) p.push(`unit ${key} passive: ${r.error}`);
+    }
+  };
+  for (const [key, u] of Object.entries(db.units)) checkUnit(key, u);
+
+  const checkItem = (key: string, it: ItemDef): void => {
+    if (it.id !== key) p.push(`item ${key}: id mismatch`);
+    if (!Number.isInteger(it.tier) || it.tier < 1) p.push(`item ${key}: bad tier`);
+    checkTriggers(`item ${key}`, it.triggers);
+    const r = renderTemplate(it.description, it, 'triggers', opts);
+    if (!r.ok) p.push(`item ${key}: ${r.error}`);
+  };
+  for (const [key, it] of Object.entries(db.items)) checkItem(key, it);
+
+  const recipeByPair = new Map<string, ItemId>();
+  const buildsFrom = new Map<ItemId, readonly [ItemId, ItemId]>();
+  const buildsInto = new Map<ItemId, { other: ItemId; output: ItemId }[]>();
+  for (const r of db.recipes) {
+    const [a, b] = r.inputs;
+    const ia = db.items[a];
+    const ib = db.items[b];
+    const out = db.items[r.output];
+    if (!ia || !ib || !out) {
+      p.push(`recipe ${a}+${b}->${r.output}: unknown item`);
+      continue;
+    }
+    if (out.tier !== Math.max(ia.tier, ib.tier) + 1)
+      p.push(`recipe ${a}+${b}->${r.output}: output tier must be max(input tiers) + 1`);
+    const k = pairKey(a, b);
+    if (recipeByPair.has(k)) p.push(`recipe ${k}: duplicate pair`);
+    if (buildsFrom.has(r.output)) p.push(`recipe ${k}: ${r.output} already has a recipe`);
+    recipeByPair.set(k, r.output);
+    buildsFrom.set(r.output, [a, b]);
+    const push = (from: ItemId, other: ItemId): void => {
+      const list = buildsInto.get(from) ?? [];
+      list.push({ other, output: r.output });
+      buildsInto.set(from, list);
+    };
+    push(a, b);
+    if (a !== b) push(b, a);
+  }
+  for (const it of Object.values(db.items))
+    if (it.tier > 1 && !buildsFrom.has(it.id)) p.push(`item ${it.id}: tier ${it.tier} item has no recipe`);
+
+  for (const [key, ev] of Object.entries(db.events)) {
+    if (ev.id !== key) p.push(`event ${key}: id mismatch`);
+    if (ev.choices.length < 2) p.push(`event ${key}: needs at least two choices`);
+    if (!ev.choices.some((c) => !c.requires)) p.push(`event ${key}: needs a choice without requirements`);
+    for (const c of ev.choices)
+      for (const o of c.outcomes)
+        if (o.kind === 'item' && !db.items[o.item]) p.push(`event ${key}: unknown item ${o.item}`);
+  }
+
+  if (db.acts.length === 0) p.push('no acts');
+  for (const act of db.acts) {
+    const w = `act ${act.id}`;
+    const m = act.map;
+    for (const id of [...act.enemyPool, ...act.elitePool, act.boss.unit, ...act.boss.escort])
+      if (!db.units[id]) p.push(`${w}: unknown unit ${id}`);
+    for (const id of act.boss.items) if (!db.items[id]) p.push(`${w}: unknown boss item ${id}`);
+    for (const id of act.eventPool) if (!db.events[id]) p.push(`${w}: unknown event ${id}`);
+    if (act.enemyPool.length === 0 || act.elitePool.length === 0) p.push(`${w}: empty enemy pool`);
+    if (m.treasureFloor <= 1 || m.treasureFloor >= m.floors - 1) p.push(`${w}: treasure floor out of range`);
+    if (act.scaling.battleBudget.length < m.floors) p.push(`${w}: battleBudget shorter than floors`);
+    if (act.scaling.enemyStatMult.length < m.floors) p.push(`${w}: enemyStatMult shorter than floors`);
+    if (config.economy.costOdds.length < m.floors) p.push(`${w}: config costOdds shorter than floors`);
+    if (m.paths < 2 || m.columns < 3) p.push(`${w}: map too small`);
+  }
+
+  if (p.length) throw new ContentError(p);
+  return { db, recipeByPair, buildsFrom, buildsInto };
+}
+
+export function recipeFor(ix: ContentIndex, a: ItemId, b: ItemId): ItemId | undefined {
+  return ix.recipeByPair.get(pairKey(a, b));
+}
+
+/** Full ancestry of an item as a tree (what it is built from), any depth. */
+export interface RecipeTree {
+  readonly item: ItemId;
+  readonly from: readonly [RecipeTree, RecipeTree] | null;
+}
+
+export function buildTree(ix: ContentIndex, item: ItemId, depth = 0): RecipeTree {
+  const from = depth < 16 ? ix.buildsFrom.get(item) : undefined;
+  return {
+    item,
+    from: from ? [buildTree(ix, from[0], depth + 1), buildTree(ix, from[1], depth + 1)] : null,
+  };
+}
+
+/** Everything an item can become, recursively: each node is {with, output, then}. */
+export interface IntoTree {
+  readonly other: ItemId;
+  readonly output: ItemId;
+  readonly then: readonly IntoTree[];
+}
+
+export function intoTree(ix: ContentIndex, item: ItemId, depth = 0): readonly IntoTree[] {
+  if (depth >= 16) return [];
+  return (ix.buildsInto.get(item) ?? []).map((e) => ({
+    other: e.other,
+    output: e.output,
+    then: intoTree(ix, e.output, depth + 1),
+  }));
+}

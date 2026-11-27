@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { buildContentIndex, buildTree, ContentError, intoTree, recipeFor } from '../src/core/content';
+import { describe as describeText } from '../src/core/text';
+import { contentDb, createGameCtx } from '../src/content';
+import { config } from '../src/content/config';
+import { components } from '../src/content/items';
+
+const ctx = createGameCtx();
+
+describe('content', () => {
+  it('validates', () => {
+    expect(() => createGameCtx()).not.toThrow();
+  });
+
+  it('has the act 1 roster', () => {
+    const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.rarity === 1);
+    expect(commons).toHaveLength(31);
+    const per = (f: string): number => commons.filter((u) => u.faction === f).length;
+    expect([per('templars'), per('mages'), per('ninjas'), per('robots'), per('rangers')]).toEqual([
+      4, 6, 9, 6, 6,
+    ]);
+    for (const cost of [1, 2, 3]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
+    for (const level of [2, 3, 4])
+      expect(
+        Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.rarity === level),
+      ).toHaveLength(62);
+    expect(Object.values(contentDb.traits)).toHaveLength(5);
+    expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('every evolution keeps faction and role, goes up one rarity, and offers a choice of two', () => {
+    for (const u of Object.values(contentDb.units)) {
+      if (u.pool !== 'player') continue;
+      if (u.rarity < 4) expect(u.evolvesInto, u.id).toHaveLength(2);
+      else expect(u.evolvesInto, u.id).toHaveLength(0);
+      for (const id of u.evolvesInto) {
+        const e = contentDb.units[id]!;
+        expect([e.faction, e.role, e.rarity]).toEqual([u.faction, u.role, u.rarity + 1]);
+      }
+    }
+    // Every evolved ability renders at every level.
+    for (const u of Object.values(contentDb.units)) {
+      const a = contentDb.abilities[u.ability]!;
+      expect(describeText(a.description, a, 'ability', { level: u.rarity, abilityPower: 0 })).not.toMatch(
+        /[{}]/,
+      );
+    }
+  });
+
+  it('rejects an evolution that changes role', () => {
+    const bad = {
+      ...contentDb,
+      units: {
+        ...contentDb.units,
+        ninja_initiate: { ...contentDb.units.ninja_initiate!, evolvesInto: ['sworn_squire'] },
+      },
+    };
+    expect(() => buildContentIndex(bad, config)).toThrow(/keep faction and role/);
+  });
+
+  it('has a recipe for every unordered pair of components, and each resolves', () => {
+    const ids = Object.keys(components);
+    let pairs = 0;
+    for (let i = 0; i < ids.length; i++)
+      for (let j = i; j < ids.length; j++) {
+        const a = ids[i] as string;
+        const b = ids[j] as string;
+        const out = recipeFor(ctx.content, a, b);
+        expect(out, `${a}+${b}`).toBeDefined();
+        expect(recipeFor(ctx.content, b, a)).toBe(out);
+        const item = ctx.content.db.items[out as string];
+        expect(item?.tier).toBe(2);
+        pairs++;
+      }
+    expect(pairs).toBe(21);
+    expect(contentDb.recipes).toHaveLength(21);
+  });
+
+  it('combined items keep both components stats', () => {
+    for (const r of contentDb.recipes) {
+      const out = ctx.content.db.items[r.output];
+      for (const input of r.inputs) {
+        const comp = ctx.content.db.items[input];
+        for (const [k, v] of Object.entries(comp?.stats.flat ?? {}))
+          expect(out?.stats.flat?.[k as 'armor'] ?? 0, `${r.output}.${k}`).toBeGreaterThanOrEqual(v);
+        for (const [k, v] of Object.entries(comp?.stats.pct ?? {}))
+          expect(out?.stats.pct?.[k as 'armor'] ?? 0, `${r.output}.${k}`).toBeGreaterThanOrEqual(v);
+      }
+    }
+  });
+
+  it('builds recipe trees in both directions without assuming a tier cap', () => {
+    const tree = buildTree(ctx.content, 'giantslayer');
+    expect(tree.from?.map((t) => t.item)).toEqual(['whetstone', 'whetstone']);
+    const into = intoTree(ctx.content, 'whetstone');
+    expect(into.map((x) => x.output).sort()).toHaveLength(6);
+
+    // A hypothetical tier 3 recipe works through the same machinery.
+    const t3db = {
+      ...contentDb,
+      items: {
+        ...contentDb.items,
+        godslayer: {
+          id: 'godslayer',
+          name: 'Godslayer',
+          tier: 3,
+          stats: {},
+          description: 'x',
+          unlocked: true,
+        },
+      },
+      recipes: [...contentDb.recipes, { inputs: ['giantslayer', 'bloodfang'] as const, output: 'godslayer' }],
+    };
+    const ix = buildContentIndex(t3db, config);
+    expect(buildTree(ix, 'godslayer').from?.[0].from?.[0].item).toBe('whetstone');
+    expect(intoTree(ix, 'whetstone').find((x) => x.output === 'giantslayer')?.then[0]?.output).toBe(
+      'godslayer',
+    );
+  });
+
+  it('rejects broken content with every problem listed', () => {
+    const bad = {
+      ...contentDb,
+      units: {
+        ...contentDb.units,
+        broken: { ...contentDb.units.ninja_initiate!, id: 'broken', ability: 'nope' },
+      },
+      recipes: [...contentDb.recipes, { inputs: ['whetstone', 'whetstone'] as const, output: 'bloodfang' }],
+    };
+    try {
+      buildContentIndex(bad, config);
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ContentError);
+      const problems = (e as ContentError).problems.join('\n');
+      expect(problems).toContain('unknown ability nope');
+      expect(problems).toContain('duplicate pair');
+    }
+  });
+
+  it('renders every tooltip template with real numbers', () => {
+    for (const a of Object.values(contentDb.abilities)) {
+      const text = describeText(a.description, a, 'ability', { level: 1, abilityPower: 0 });
+      expect(text).not.toMatch(/[{}]/);
+    }
+    for (const it of Object.values(contentDb.items)) {
+      expect(describeText(it.description, it, 'triggers', { level: 1, abilityPower: 0 })).not.toMatch(/[{}]/);
+    }
+    expect(
+      describeText(contentDb.abilities.arcane_bolt!.description, contentDb.abilities.arcane_bolt, 'ability', {
+        level: 1,
+        abilityPower: 50,
+      }),
+    ).toContain('255');
+  });
+});

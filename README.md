@@ -1,0 +1,244 @@
+# Marchwright
+
+A single-player roguelike autobattler. Climb a branching map of battles, elites, shops, events, rest
+sites and treasure to the act boss. Position your units before each fight, equip and combine items,
+then watch the battle resolve on its own. Act 1 is playable. After each battle you get recruit points for that round only, to spend on
+several commons from an offer of five. Three identical units evolve into a new unit of the next
+rarity (common → rare → unique → legendary), and you pick one of two options. Extra board slots
+can be bought with gold.
+
+## Run it
+
+Requires Node 22.12 or newer.
+
+```sh
+npm install
+npm run dev          # http://localhost:5173
+```
+
+| Command                                 | What it does                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`                           | Vite dev server                                                          |
+| `npm run build`                         | Typecheck (TypeScript 7) and production build to `dist/`                 |
+| `npm test`                              | Vitest: core rules, content, map, battles, items, traits, saves, assets  |
+| `npm run typecheck`                     | `tsc` from TypeScript 7 (see "TypeScript versions" below)                |
+| `npm run lint`                          | ESLint with type-aware rules, plus the core purity rules                 |
+| `npm run format`                        | Prettier                                                                 |
+| `npm run check`                         | typecheck + lint + tests                                                 |
+| `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--json out.json`) |
+| `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                 |
+| `npm run factions [-- --trait ember]`   | Faction power report: each tier as team power %, checked against budget  |
+| `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches               |
+| `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)      |
+
+## Controls
+
+Mouse for everything. Keys: `W` warband (on the map), `R` recipe book, `L` character library
+(also on the title screen), `Esc` cancel or close,
+`Enter` start the battle or continue, and during battles `1`/`2`/`3` for speed, `Space` to pause,
+`S` to skip.
+
+## Architecture
+
+```
+src/
+  core/      pure TS rules: rng, battle/, map/, run/, effects/, content index, text templates
+  content/   typed data: units, abilities, traits, items, recipes, events, acts/act1, config
+  render3d/  Three.js battlefield and UI figures: plays back battle events, never decides outcomes
+  ui/        React screens and components, Zustand store, theme.ts (the one palette)
+  platform/  Platform interface + browser implementation (localStorage saves)
+  assets/    SVGs keyed by content ID + manifest.ts (placeholder fallback)
+  tools/     sim CLI, balance bot, battle CLI, asset generator
+tests/
+```
+
+- **The core is pure and headless.** Nothing in `src/core` imports React, Three.js, the DOM, content or
+  any browser API, and it never calls `Math.random`, `Date` or `Math.pow/exp/sin`. ESLint enforces
+  this on `src/core/**`, and `tests/purity.test.ts` checks it as well.
+- **Determinism.** All randomness goes through a seeded mulberry32 RNG. A run keeps one RNG state per
+  stream (`map`, `draft`, `rewards`, `shop`, `events`, `enemies`), so rerolling a shop can't change
+  the map. Battle seeds are `hash(runSeed, nodeId, attempt)`. The same seed and the same decisions
+  give the same run, byte for byte.
+- **Fixed-timestep battles.** `simulate(input, ctx)` runs at 20 ticks per second and returns a typed
+  event stream (`unitMoved`, `attack`, `abilityCast`, `damage`, `heal`, `shield`, `statusApplied`,
+  `unitDied`, `battleEnded`, ...). The renderer advances a tick cursor and interpolates. Speed
+  (1×/2×/4×) only changes how fast ticks are consumed. A run stores the battle input, not the
+  events; the UI re-simulates for playback, so reloading mid-battle replays the same fight.
+- **The run is a reducer.** `applyAction(ctx, state, action)` returns a new `RunState` or an error.
+  The UI and the balance bot dispatch the same `PlayerAction`s.
+- **Saves.** `RunState` is plain JSON with a `version`. `loadSave` parses, runs `MIGRATIONS`, and
+  checks structure and content references. Any failure falls back to a new run with a notice. The UI
+  autosaves after every action, which includes every node transition.
+- **Platform seam.** Saves, achievements and the clock go through `src/platform/Platform.ts`. Electron
+  and Steamworks will be a second implementation.
+
+## Content is data
+
+Everything tunable lives in `src/content` (`config.ts` for global numbers) and is validated at
+startup by `buildContentIndex` (`src/core/content.ts`). A content mistake throws a `ContentError`
+listing every problem, and `npm test` catches it too.
+
+Abilities, items and traits share one effect system (`src/core/effects/types.ts`):
+
+- **Effects:** damage, heal, shield, stun, buff/debuff, damage over time, taunt, gain mana, dash,
+  extra attack, revive.
+- **Targeting:** self, current target, event source/target, lowest HP or HP% (optionally within N
+  cells), area around self/target, N random, all, nearest to the target.
+- **Triggers:** `onBattleStart`, `onInterval`, `onAttack`, `onAttackHit`, `onAbilityHit`, `onCast`,
+  `onDamaged`, `onDodge`, `onLowHealth`, `onDeath`, `onKill`.
+
+Tooltip numbers are never typed by hand. Descriptions use tokens that resolve against the data, for
+example `{0.0}` is step 0 / effect 0 of an ability, and `{0.0.0}` is trigger 0 / step 0 / effect 0 of
+an item.
+
+### Factions
+
+Five factions (`src/content/traits.ts`); every unit belongs to exactly one. There are no classes:
+a unit's `role` (tank, fighter, marksman, caster, turret) only sets its base stats and look. A
+threshold is `atLeast` (default) or `exactly`, and the highest threshold met applies:
+
+| Faction  | Units | Rule       | Identity                                                                  |
+| -------- | ----- | ---------- | ------------------------------------------------------------------------- |
+| Templars | 4     | 2+, 4+     | armor and magic resist; crossbows with armor penetration                  |
+| Mages    | 6     | 2+, 4+, 6+ | mana regeneration for all allies; true (arcane) damage, magic penetration |
+| Ninjas   | 9     | 3+, 6+, 9+ | attack speed and dodge; at 6 they leap onto the back row, at 9 unseen too |
+| Robots   | 6     | 2+, 4+, 6+ | repair over time; at 4 and 6 the team deploys Sentry Turrets              |
+| Rangers  | 6     | 2+, 4+, 6+ | more attack damage per cell of distance; at 4 and 6 they push melee back  |
+
+Damage types: physical (reduced by armor), magic (reduced by magic resist), true (never reduced).
+`armorPen` / `magicPen` ignore a share of the target's resistance. Damage over time comes in four
+elements (`src/content/elements.ts`): fire (damage), poison (less damage, slows movement), frost
+(even less, slows attacks and movement) and bleed (damage per cell the target moves). Other
+mechanics: stealth (cannot be picked as a target; breaks on landing an attack), root/entangle (no
+moving), knockback, summons (`pool: 'summon'` units such as the Sentry Turret; they never keep a
+team alive) and `farthest` targeting for back-row dives.
+
+`npm run factions` measures every tier as team power: the +X% health and damage on the whole team
+that wins as often as the bonus. Power per committed unit must sit in the band for its shape
+(at least 3 to 5.5%, exact 4 to 7%, deep 7+ units 6 to 10%, solo 8 to 14%).
+
+### Evolution paths
+
+Every role evolves along two paths (`PATHS` in `src/content/evolutions.ts`), each with its own
+stat shape, a signature passive (`UnitDef.passive`) and its own weapon family in 3D:
+
+| Role     | Path A                                     | Path B                                         |
+| -------- | ------------------------------------------ | ---------------------------------------------- |
+| Tank     | Bastion: armor, shields adjacent allies    | Vanguard: damage and speed, heals from blows   |
+| Fighter  | Duelist: fast, every 3rd attack hits twice | Juggernaut: health, second wind when low       |
+| Marksman | Sharpshooter: range, heavy %max-HP shots   | Skirmisher: rapid fire, shots ricochet         |
+| Caster   | Arcanist: ability power, recovers mana     | Mystic: sturdy, heals the weakest ally on cast |
+
+`npm run evolutions` pits the two paths of every line against each other in mirror team fights;
+`PATH_TUNING` holds the per-level corrections that keep each pair within a ±0.08 health margin.
+
+### Adding a unit
+
+Units have a rarity (common, rare, unique, legendary), a cost, and `evolvesInto`: the units that 3
+copies can become, chosen by the player. Only commons are offered. Evolutions must keep faction and
+role and be exactly one rarity higher; the validator checks both.
+
+1. Add the common to its faction in `src/content/roster.ts`, with its ability. Ability values are
+   per level (`[common, rare, unique, legendary]`, see `lv`/`lvSoft` in `elements.ts`).
+2. `src/content/evolutions.ts` generates its line: two rares, two uniques and two legendaries.
+   Variant A keeps the ability, variant B adds the faction's rider. Then run `npm run assets`.
+   Evolved units are generated in `src/content/evolutions.ts` from a name table, so a new
+   evolution is mostly a row there.
+3. Optionally add a common to an act's `enemyPool`/`elitePool`.
+4. Look: units are drawn from their 3D model; `src/art/look3d.ts` picks the body, gear and colours.
+
+### Adding an item and recipe
+
+Add a `combined(id, name, [inputA, inputB], description, { stats, triggers })` entry in
+`src/content/items.ts`. The recipe is derived from its inputs, and the stats are both inputs' stats
+plus any extras. A higher-tier item is the same thing with tier-2 inputs. The validator requires
+`tier = max(input tiers) + 1`, and every screen walks the recipe graph without a tier cap. Art goes
+in `src/assets/items/<id>.svg`.
+
+### Adding an event
+
+Add an `EventDef` to `src/content/events.ts` and its id to the act's `eventPool`. Each event needs at
+least two choices, and at least one with no requirements, so the player can never get stuck.
+
+### Adding an act
+
+Write an `ActDef` (map parameters, enemy and elite pools, boss with escort, event pool, budget and
+stat curves) and append it to `acts` in `src/content/index.ts`.
+
+## Balance
+
+`npm run sim -- --runs 500` plays full runs with a deliberately naive bot. It takes duplicates, then
+the highest tier; fields its strongest units with melee in front; fuses items greedily; and prefers
+treasure, then battle, shop and event nodes (rest when hurt), over elites. The report shows win
+rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. Act 1 is
+tuned so this bot wins roughly 25 to 40% of runs (see `docs/PLAN.md` for the latest numbers).
+
+## 3D battlefield (prototype)
+
+Battles render in 3D with Three.js (`src/render3d`): a lit 8x8 stone board (size and halves in `src/core/board.ts`; the arena and camera follow it), real-time shadows, braziers,
+and skinned, animated characters from **KayKit Adventurers and Skeletons by Kay Lousberg (CC0)**,
+in `public/models/kaykit/` with their licence files. The arena is built from **KayKit Dungeon
+Remastered (CC0)** in `public/models/kaykit-dungeon/`. Rendering adds ink outlines and rim light on
+characters, ambient occlusion, bloom, 4x MSAA and image-based lighting, and renders at the
+canvas's real on-screen resolution. `src/art/look3d.ts` maps every unit to a body,
+visible gear, animation clips, a faction recolour and rarity dressing.
+
+Characters also get procedural surface detail in their shader (cloth and wear mottling, micro bump,
+varied roughness, grounding shade at the feet) and a rarity aura (`src/render3d/aura.ts`): glow for
+rares, orbiting motes for uniques, a rising halo for legendaries and bosses. Battles layer procedural
+motion over the skeletal clips: staggered drop-in, melee lunges, hit knockback and squash, cast
+lift, hit-stop on heavy blows, camera drift and punch-in, and a victory hop.
+
+Attack and ability clips are scheduled ahead of time (the battle is precomputed): each starts early
+enough that its contact frame, measured per clip in `src/render3d/clipTiming.ts`, lands on the tick
+the core resolves the blow, and the target flinches on that same frame.
+
+The **character library** (`src/ui/screens/Library.tsx`, `src/render3d/UnitViewer.ts`) lists every
+unit with faction and rarity filters, a draggable 3D turntable with animation buttons, full stats,
+the ability, and clickable evolution links.
+
+Movement: units walk at 1.6 cells/s. A dash is a charge, not a teleport: the unit sprints cell by
+cell at `chargeSpeedMult` × its speed (roots stop it, slows slow it, `chargeMaxSec` caps it), and
+whatever its ability does after the dash happens when it arrives.
+
+Attack pacing: `config.battle.attackTempo` (0.72) makes basic attacks slower and proportionally
+heavier (damage and mana per hit are divided by it), so damage per second and fight length hold.
+`meleeWindupSec` / `rangedWindupSec` / `projectileSecPerCell` set when a swing or shot lands.
+
+## Art
+
+Units have no 2D sprites: every figure, in battle and in the menus (cards, board, bench, library,
+tooltips), is the unit's 3D model. `src/render3d/unitStage.ts` keeps one hidden WebGL renderer
+and copies each figure into its own small canvas, so dozens of animated figures share a single
+GPU context and normal page layering still works. Long lists use cached stills.
+
+Looks are dealt per faction and role (`src/art/look3d.ts`): each unit gets its own body, weapon
+loadout, headgear and palette (gear is shared across the KayKit bodies, which use one rig), so no
+two units of a group look alike, and an evolution never looks like the unit it came from. Rarity
+dresses units up: a cape and headgear from rare, gilded metal from unique. `tests/looks.test.ts`
+enforces all of this.
+
+In battle, drag to rotate the camera, use the wheel to zoom and double-click to reset; the view is
+kept between battles. Runs keep their feet planted (run cadence follows travel speed), turns are
+eased and capped, and all motion smoothing runs on battle time, independent of frame rate.
+
+Attacks are played on a timeline per clip (`src/render3d/clipTiming.ts` holds each clip's measured
+cocked and contact frames): ease into the drawn-back pose, a short coil, a fast strike that lands
+on the core's hit tick, a brief freeze on impact, then a quick recovery. Hits add a white pop, a
+slash across the point of impact and a tick of the camera.
+
+- **Replacing art:** item, node and trait icons are generated SVGs in `src/assets/<kind>/<id>.svg`.
+  Replace a file with the same name to change the art; missing art falls back to a generated
+  placeholder. Colours live in `src/ui/theme.ts`.
+
+## TypeScript versions
+
+`npm run typecheck` and `npm run build` use **TypeScript 7** (installed as `typescript7`, an npm alias
+of `typescript@7`). typescript-eslint doesn't support TS 7 yet (TS 7 has no classic JS compiler API),
+so `typescript@6` stays installed only as the parser behind ESLint. Vite and Vitest don't use either.
+When typescript-eslint supports TS 7, delete the alias and bump `typescript`.
+
+## Not built yet (seams are in place)
+
+Electron packaging, Steam integration, acts 2 and 3, item tiers 3 and 4, meta-progression (the
+`unlocked` flags are already filtered on), sound, localisation, controller support.

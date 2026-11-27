@@ -1,0 +1,254 @@
+# Marchwright: act 1 build plan
+
+Codename was _warband_; title is **Marchwright**. Single-player roguelike autobattler, browser first,
+Electron/Steam later.
+
+## Stack (versions checked on npm, 2026-11-25)
+
+| Concern       | Choice                                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language      | TypeScript **7.0.2** (native compiler) for `tsc` type checking; `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`             |
+| Build / dev   | Vite 8, `@vitejs/plugin-react` 6                                                                                                               |
+| UI            | React 19, Zustand 5                                                                                                                            |
+| Battlefield   | PixiJS 8.23 (async `Application.init`, `Graphics` builder API, `Assets` loader) mounted imperatively from a React component, not `@pixi/react` |
+| Tests         | Vitest 5 (Node environment for core)                                                                                                           |
+| Lint / format | ESLint 10 flat config + typescript-eslint 8, Prettier 3                                                                                        |
+| Sim CLI       | `tsx` running `src/tools/sim.ts`                                                                                                               |
+
+**TypeScript 7 setup.** `npm run typecheck` runs TS 7 (`typescript7`, an npm alias of
+`typescript@7.0.2`). typescript-eslint 8.74 needs the classic JS compiler API, which TS 7 doesn't ship
+(it supports TS `<6.1`). So `typescript` stays at 6.0.3, used only as the parser behind ESLint.
+Vite and Vitest strip types without either one. When typescript-eslint supports TS 7, delete the
+alias and bump `typescript`. Verified: TS 7 typechecks the core types, and ESLint with
+`recommendedTypeChecked` lints them.
+
+## Layers and the one rule
+
+```
+content ──► core ◄── tools (sim, bot)        core imports nothing outside core
+               ▲
+render ◄─ ui ──┘   ui owns Zustand; render only consumes BattleEvent[]
+platform ◄─ ui
+```
+
+- `src/core` is pure TS: no React, Pixi, DOM, `Math.random`, `Date`. Enforced by an ESLint
+  `no-restricted-imports` / `no-restricted-globals` block on `src/core/**`, and by running core
+  tests in Vitest's Node environment.
+- `src/content` is typed data (`ContentDb`, `GameConfig`). `validateContent()` runs at startup and in a
+  test: every ID reference resolves, recipes are unique unordered pairs, every item tier is
+  `max(input tiers) + 1`, every ability template token resolves, each act's pools are non-empty.
+- The run is a reducer: `applyAction(state, action, ctx): ActionResult`. The UI store holds the
+  `RunState`, dispatches `PlayerAction`s and autosaves on every node transition. The bot in the sim
+  dispatches the same actions, so the sim exercises exactly the code the player does.
+
+## Determinism
+
+- `Rng` = mulberry32 (one uint32 of state). The run keeps one state per stream (`map`, `draft`,
+  `rewards`, `shop`, `events`, `enemies`) inside `RunState`, so a shop reroll can't shift the map.
+- Battle seed = `hash(runSeed, nodeId, attempt)`. The `battle` phase stores the `BattleInput`, and the UI
+  re-simulates it for playback. Saves never contain event streams.
+- Float safety: only `+ - * /`, `Math.floor/round/min/max/sqrt` in core (all exactly specified).
+  No `Math.pow/exp/sin`. Overtime growth is computed by repeated multiplication. HP and damage are
+  rounded to integers per hit.
+
+## Battle
+
+- `simulate(input, ctx): BattleResult` runs to completion (fast: ~600 to 1,500 ticks) and returns the
+  full event list. The renderer plays it back at 1x, 2x or 4x by advancing a tick cursor, so speed never
+  touches outcomes.
+- Per tick: tick statuses and DoTs → per unit in stable `uid` order: stunned? → cast if mana full →
+  attack if target in range and cooldown ready → else move one step (BFS, 8-dir, occupied cells
+  blocked, target = nearest cell with an enemy in range). Moves reserve the destination cell at once
+  so two units can't enter the same cell.
+- Effects, triggers and traits all go through one interpreter (`effects/types.ts`). An ability is
+  `EffectStep[]`; items and traits are `StatMods` plus `TriggeredEffect[]`.
+
+Example data showing the hard cases fit without engine code:
+
+```ts
+// Briar Fang: strike, then heal self for the damage dealt
+steps: [
+  {
+    target: { kind: 'currentTarget' },
+    effects: [{ type: 'damage', damageType: 'magic', amount: { flat: [180, 270, 400], ap: true } }],
+  },
+  {
+    target: { kind: 'self' },
+    effects: [{ type: 'heal', amount: { pct: { of: 'previousStepDamage', value: 100 } } }],
+  },
+];
+// Spellblade: after casting, the next 3 attacks deal bonus damage
+triggers: [
+  {
+    trigger: 'onCast',
+    steps: [
+      {
+        target: { kind: 'self' },
+        effects: [
+          {
+            type: 'buff',
+            buff: {
+              id: 'spellblade',
+              charges: 3,
+              stacking: 'refresh',
+              triggers: [
+                {
+                  trigger: 'onAttackHit',
+                  consumesCharge: true,
+                  steps: [
+                    {
+                      target: { kind: 'eventTarget' },
+                      effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 40 } }],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  },
+];
+```
+
+## Map generation
+
+Grid of 15 floors × 7 columns. Run 6 walkers from random floor-1 columns (the first two distinct). Each
+step goes to column −1, 0 or +1, rejecting moves that cross an existing edge between the same two
+floors. Shared cells merge. Assign types floor by floor: floor 1 battle, treasure floor fixed, floor
+14 rest, floor 15 boss (every floor-14 node connects to it). Elsewhere it's weighted random, re-rolled
+against the rules (no elite/rest before `minEliteRestFloor`, no shop→shop or rest→rest along an edge).
+Tested over 1,000 seeds for: reachability, no crossings, rules, ≥2 distinct floor-1 nodes.
+
+## Enemy generation
+
+Budget per floor (in tier-cost units) from the act's `scaling` curve. Units are bought from the
+pool; when the team size cap is reached, the cheapest unit is upgraded a star. Melee goes in the front
+row (y 2), ranged behind (y 0 to 1). Elites get `eliteBudgetMult` and `eliteItems` from the component
+pool, fused greedily. Enemy HP/AD scale by `enemyStatMult[floor]`. The boss is a unique
+`pool: 'enemy'` unit that occupies one cell like any other. It's fielded with a fixed escort
+(`ActDef.boss.escort`) and its own items, and its strength comes from its stats and ability.
+
+## Items
+
+Any item can be an input. `equipItem` onto a unit holding an item X where `recipe(X, new)` exists
+returns a fusion preview (`previewEquip`) and the UI asks before sending `fuseWith`. If several held
+items match, the player picks which one. The recipe book, the "builds from / builds into" tree and the
+board highlights all read from `ContentIndex.buildsFrom/buildsInto`, recursively, without a tier cap.
+
+## Build order
+
+1. Scaffold (package, tsconfig, lint, Vitest), RNG, content types + validator.
+2. Battle sim + effect interpreter + traits + items, with tests. Headless `npm run battle -- --seed`.
+3. Map gen, enemy gen, run reducer, merging, economy, save/migrate, with tests.
+4. Content: 20 units, boss, 27 items, 21 recipes, 8 events, act 1, config.
+5. Sim CLI + bot, then tune to a 25 to 40% bot win rate.
+6. Platform (browser), React screens, Pixi battlefield, placeholder SVG generator + manifest.
+7. README, full manual playthrough, save/resume check.
+
+## Decisions
+
+Confirmed:
+
+1. **Boss.** One cell, same rules as every unit, fielded with an escort.
+2. **Simultaneous wipe** (both teams die on the same tick) counts as a player loss.
+3. **Unequipping** is allowed during prep and on the warband screen. A fused item never splits back.
+
+4. **Ability power (AP)** is a stat that makes abilities stronger: every ability number is multiplied
+   by (1 + AP/100). Units start at 0. Focus Shard, Archmage's Orb and the Mage trait add it.
+5. **Trait counting.** Only distinct units on the board count. The highest threshold reached
+   applies (they don't add up). Each trait sets its own thresholds in data: 2/4 now, and something
+   like 3/6/9 later works without engine changes.
+6. **Losing.** On a normal or elite loss: −1 life, no gold, still pick a unit, no component choice.
+   Losing to the boss ends the run, whatever lives are left. Configurable in `config.run.loss`.
+7. **Merging.** Checked whenever a unit is acquired. The first 3 items stay, the rest go to
+   inventory with no auto-fusing. Permanent bonuses add up.
+8. **Full bench.** If a new unit has no free slot and doesn't merge, the pick waits until you sell a
+   unit. The reward screen lets you sell right there.
+9. **Rest site.** You choose one: restore 1 life (only if below max), or give each unit on the
+   board a permanent +8% max HP and +8% attack damage that carries through merges.
+10. **Range.** Range bonuses (such as Stormfeather's +1) only apply to units with base range > 1.
+    Melee units always stay melee. The player places and rearranges their own units freely. New
+    units go to the bench. Only enemy teams (and the sim bot) are placed automatically: melee in
+    front, ranged behind.
+
+## Status (2026-11-25)
+
+Built: everything in the build order. Notes on choices made while building:
+
+- **Fusing is mandatory when possible.** Putting an item on a unit that holds something it combines
+  with always fuses, after the UI confirms. A loose pair that could fuse is never useful, so the
+  core enforces it. Two loose inventory items can also be combined directly.
+- **Events** must have at least one choice with no requirements (enforced by the validator), so a
+  player with no gold and an empty bench can't get stuck.
+- **Autosave** happens after every successful action, which covers every node transition. A save
+  taken mid-battle replays the same battle.
+- **Boss** loss ends the run (`config.run.loss.boss = 'endRun'`); `'retry'` is supported too.
+- **Enemy floor scaling** uses stat multipliers per floor; the boss floor multiplier is 1, so the
+  boss is tuned directly in its unit and act data.
+
+Balance after tuning (`npm run sim -- --runs 500`, seeds 1 to 500): **bot win rate 29.6%**. About 62%
+of runs reach the boss, and most of the remaining losses happen on floors 9 to 13.
+
+## Change: recruit budget (2026-11-26)
+
+Picking one unit from three after a battle gave too few decisions. A battle now grants **recruit
+points for that round only**, spent on several units from a larger offer:
+
+- **Points:** 3 on a win, plus 1 for every 4 floors (up to 6), +1 for elites, and 2 after a loss.
+- **Offer and prices:** 5 units, priced 1/2/3 points by tier. Each offer can be bought once, and a
+  reroll costs 1 point.
+- **Unspent points are lost** when you continue. The old "skip for gold" option is gone.
+- **Tuning:** all of this lives in `config.economy.recruit`.
+- **Saves:** RunState is now version 2. A migration turns a v1 save sitting on the old reward screen
+  into a 1-point recruit with the same three offers.
+- **Rebalance:** enemy budgets went up about 35%, the boss to 3,800 HP, and its escort back to 1★
+  except the Kiln Guard. Bot win rate is **29.4%** over 500 runs, about 58% of runs reach the
+  boss, and losses spread across floors 3 to 13.
+
+## Change: evolution replaces stars (2026-11-26)
+
+- **Rarities:** common → rare → unique → legendary (`config.units.rarities`). Only commons are ever
+  offered (draft, recruit, shop, events).
+- **Commons differ in cost** (1 to 3 recruit points, gold price = cost × `goldPerCost`). Stronger commons cost more.
+- **Evolution:** 3 identical units evolve into a new unit of the next rarity. The player chooses 1
+  of 2 options, and both keep faction and class. Items and permanent bonuses carry over. While a
+  choice is pending, no other action is allowed (`RunState.evolution`).
+- **Evolution content:** each faction/class pair has 2 rares, 2 uniques and 2 legendaries (96
+  evolved units, `src/content/evolutions.ts`). Each pair and variant has one ability whose values
+  are per level, so it grows with rarity. Stars are gone; per-level values replace per-star ones.
+- **Expensive commons evolve into the same rares as cheap ones.** Buying the pricey common is for
+  power now, and stacking cheap copies is the efficient way to evolve.
+- **Extra board slots** are bought with gold (`config.run.extraSlotPrices`: 6/9/13/18) on top of the
+  natural team size.
+- **Going wide pays:** factions gained a 6-unit threshold.
+- **Enemies** buy commons from a cost budget and evolve them at random when their team is full.
+- **Saves are version 3.** A v2 save loads with starred units reverted to their base unit.
+- **Balance** (500 runs): bot win rate **29.0%**, 65% of runs reach the boss, uniques show up in
+  under 1% of runs, and legendaries never (they need 27 copies of one common).
+
+## Change: character art, animation and effects (2026-11-26)
+
+- **Art source:** no free pack covers ~117 consistent animated characters, so units are built in
+  code from modular parts (`src/art`).
+  - Class sets the silhouette and weapon, faction the palette and emblem, rarity the ornaments,
+    and a hash of the id adds variety.
+  - Static portraits and the battle rig come from the same description.
+- **Animation:** full set, timed to battle ticks (`src/render/rig.ts`).
+- **Effects:** ability visuals are derived from effect data, so new abilities get visuals without
+  code. Status, heal and shield effects come from battle events (`src/render/vfx.ts`).
+- **Engine changes:** none. Saves and tests are unaffected; `tests/art.test.ts` checks that every
+  unit renders valid, distinct art.
+
+## Change: five new factions (2026-11-27)
+
+- Removed Ember, Tide, Grove, Iron and the four class traits. New factions: Templars (4 commons),
+  Mages (6), Ninjas (9), Robots (6), Rangers (6). Units carry a `role` instead of a class.
+- Engine: magic resist, armor and magic penetration, mana regen, damage per cell of distance,
+  stealth, root, knockback (`unitMoved.forced`), summons, `farthest` targeting, slowing and on-move
+  damage over time, and `teamOnce` trait triggers.
+- 31 commons, 186 evolved units, 1 summon (Sentry Turret). Old saves reference removed units and
+  fall back to a new run.
+- **Balance** (500 runs): every faction tier inside its budget band; bot win rate 27-29% after
+  lowering `battleBudget` about 15% and the boss to 7,400 HP.

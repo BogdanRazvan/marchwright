@@ -1,0 +1,143 @@
+import { create } from 'zustand';
+import {
+  applyAction,
+  loadSave,
+  newRun,
+  serializeSave,
+  type GameCtx,
+  type ItemId,
+  type PlayerAction,
+  type RunState,
+  type UnitUid,
+} from '../core';
+import { createGameCtx } from '../content';
+import { getPlatform } from '../platform';
+
+const SAVE_SLOT = 'run';
+
+export type Overlay = 'warband' | 'recipes' | 'library' | null;
+
+/** What the player has picked up on the warband board (click-to-select, then click-to-place). */
+export type Selection =
+  { readonly kind: 'unit'; readonly uid: UnitUid } | { readonly kind: 'item'; readonly index: number } | null;
+
+export interface PendingFuse {
+  readonly inventoryIndex: number;
+  readonly uid: UnitUid;
+  readonly item: ItemId;
+  readonly options: readonly { readonly heldIndex: number; readonly output: ItemId }[];
+}
+
+interface GameStore {
+  readonly ctx: GameCtx;
+  readonly run: RunState | null;
+  readonly overlay: Overlay;
+  readonly hasSave: boolean;
+  readonly notice: string | null;
+  readonly toast: string | null;
+  readonly selection: Selection;
+  readonly pendingFuse: PendingFuse | null;
+  readonly init: () => Promise<void>;
+  readonly startNew: (seed?: number) => void;
+  readonly continueRun: () => Promise<void>;
+  readonly toTitle: () => void;
+  readonly dispatch: (action: PlayerAction) => boolean;
+  readonly setOverlay: (o: Overlay) => void;
+  readonly select: (s: Selection) => void;
+  readonly setPendingFuse: (p: PendingFuse | null) => void;
+  readonly showToast: (msg: string | null) => void;
+}
+
+/** Content is validated here, at startup; a broken content change fails loudly in dev. */
+const ctx = createGameCtx();
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+function persist(run: RunState): void {
+  const platform = getPlatform();
+  if (run.phase.kind === 'ended') void platform.saves.remove(SAVE_SLOT);
+  else void platform.saves.save(SAVE_SLOT, serializeSave(run, platform.now()));
+}
+
+export const useGame = create<GameStore>((set, get) => ({
+  ctx,
+  run: null,
+  overlay: null,
+  hasSave: false,
+  notice: null,
+  toast: null,
+  selection: null,
+  pendingFuse: null,
+
+  async init() {
+    const raw = await getPlatform().saves.load(SAVE_SLOT);
+    if (!raw) return set({ hasSave: false });
+    const r = loadSave(ctx, raw);
+    if (r.ok) set({ hasSave: true });
+    else {
+      await getPlatform().saves.remove(SAVE_SLOT);
+      set({ hasSave: false, notice: `Your saved run couldn't be loaded (${r.reason}) and was discarded.` });
+    }
+  },
+
+  startNew(seed) {
+    const s = seed ?? Math.floor(Math.random() * 2 ** 31);
+    const run = newRun(ctx, s);
+    persist(run);
+    set({ run, overlay: null, selection: null, pendingFuse: null, hasSave: true, notice: null });
+  },
+
+  async continueRun() {
+    const raw = await getPlatform().saves.load(SAVE_SLOT);
+    const r = loadSave(ctx, raw);
+    if (r.ok) set({ run: r.run, overlay: null, selection: null, notice: null });
+    else {
+      await getPlatform().saves.remove(SAVE_SLOT);
+      set({ hasSave: false, notice: `Your saved run couldn't be loaded (${r.reason}). Starting fresh.` });
+      get().startNew();
+    }
+  },
+
+  toTitle() {
+    set({ run: null, overlay: null, selection: null, pendingFuse: null });
+    void get().init();
+  },
+
+  dispatch(action) {
+    const run = get().run;
+    if (!run) return false;
+    const r = applyAction(ctx, run, action);
+    if (!r.ok) {
+      get().showToast(r.error);
+      return false;
+    }
+    persist(r.state);
+    const phaseChanged = r.state.phase.kind !== run.phase.kind;
+    set({
+      run: r.state,
+      ...(phaseChanged ? { selection: null, pendingFuse: null } : {}),
+      ...(r.state.phase.kind === 'ended' ? { hasSave: false, overlay: null } : {}),
+    });
+    return true;
+  },
+
+  setOverlay(overlay) {
+    set({ overlay, selection: null, pendingFuse: null });
+  },
+
+  select(selection) {
+    set({ selection });
+  },
+
+  setPendingFuse(pendingFuse) {
+    set({ pendingFuse });
+  },
+
+  showToast(toast) {
+    clearTimeout(toastTimer);
+    set({ toast });
+    if (toast) toastTimer = setTimeout(() => set({ toast: null }), 2600);
+  },
+}));
+
+export const gameCtx = ctx;

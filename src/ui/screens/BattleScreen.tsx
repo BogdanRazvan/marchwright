@@ -1,0 +1,264 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { simulate, teamTraits, type BattleResult } from '../../core';
+import { BattleView3D } from '../../render3d/BattleView3D';
+import type { BattleSpeed } from '../../render3d/types';
+import { TraitChips } from '../components/info';
+import { Tip } from '../components/Tip';
+import { useStage, useWindowFrame } from '../Stage';
+import { useGame } from '../store';
+
+/**
+ * Plays back the battle stored in the run. The outcome is already decided by the core; the
+ * events are re-simulated from the stored input (deterministic) and handed to the renderer.
+ * The fight fills the window; the title, strength bars, synergies and controls float over its
+ * edges, clear of the board.
+ */
+export function BattleScreen() {
+  const { ctx, run, dispatch } = useGame();
+  const { scale } = useStage();
+  const frame = useWindowFrame();
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<BattleView3D | null>(null);
+  const [speed, setSpeed] = useState<BattleSpeed>(1);
+  const [paused, setPaused] = useState(false);
+  const [done, setDone] = useState(false);
+  // Progress and team strength change many times a second: they are written straight to the DOM
+  // through refs, so the screen (and its synergy chips) doesn't re-render on every tick.
+  const progressBar = useRef<HTMLDivElement>(null);
+  const progressTime = useRef<HTMLSpanElement>(null);
+  const teamBars = useRef<HTMLDivElement>(null);
+  const phase = run?.phase.kind === 'battle' ? run.phase : null;
+
+  const result: BattleResult | null = useMemo(
+    () => (phase ? simulate(phase.input, ctx) : null),
+    [phase, ctx],
+  );
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !result) return;
+    let alive = true;
+    let v: BattleView3D | null = null;
+    // The canvas follows its container (the window): layout size in stage units.
+    const fit = (): void => v?.resize(el.clientWidth, el.clientHeight);
+    const obs = new ResizeObserver(fit);
+    void BattleView3D.create(el, {
+      ctx,
+      width: el.clientWidth,
+      height: el.clientHeight,
+    }).then((bv) => {
+      if (!alive) return bv.destroy();
+      v = bv;
+      view.current = bv;
+      fit();
+      obs.observe(el);
+      const seconds = result.ticks / ctx.config.battle.ticksPerSecond;
+      bv.onProgress = (t, total) => {
+        const f = total ? t / total : 1;
+        if (progressBar.current) progressBar.current.style.width = `${Math.round(f * 100)}%`;
+        if (progressTime.current) progressTime.current.textContent = `${(f * seconds).toFixed(1)}s`;
+      };
+      bv.onEnd = () => setDone(true);
+      bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
+      bv.play(result);
+    });
+    return () => {
+      alive = false;
+      obs.disconnect();
+      v?.destroy();
+      view.current = null;
+    };
+  }, [result, ctx]);
+
+  // A new stage scale changes the canvas's size on screen, not its layout size: refit the resolution.
+  useEffect(() => {
+    const el = host.current;
+    if (el) view.current?.resize(el.clientWidth, el.clientHeight);
+  }, [scale]);
+
+  useEffect(() => view.current?.setSpeed(speed), [speed]);
+  useEffect(() => view.current?.setPaused(paused), [paused]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const k = e.key.toLowerCase();
+      if (k === '1') setSpeed(1);
+      else if (k === '2') setSpeed(2);
+      else if (k === '3' || k === '4') setSpeed(4);
+      else if (k === ' ') {
+        e.preventDefault();
+        setPaused((p) => !p);
+      } else if (k === 'enter' || k === 's') {
+        if (done) dispatch({ type: 'finishBattle' });
+        else view.current?.skipToEnd();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [done, dispatch]);
+
+  const traits = useMemo(
+    () =>
+      phase
+        ? {
+            player: teamTraits(
+              ctx.content,
+              phase.input.player.map((u) => u.def),
+            ),
+            enemy: teamTraits(
+              ctx.content,
+              phase.input.enemy.map((u) => u.def),
+            ),
+          }
+        : null,
+    [phase, ctx],
+  );
+
+  if (!run || !phase || !result || !traits) return null;
+
+  const node = run.map.nodes[phase.node];
+  const kind = node?.type === 'boss' ? 'boss' : node?.type === 'elite' ? 'elite' : 'normal';
+  const label = kind === 'boss' ? 'Boss battle' : kind === 'elite' ? 'Elite battle' : 'Battle';
+
+  return (
+    <div className="battle-screen" style={frame}>
+      <div ref={host} className="battle-canvas" />
+      <div className="battle-hud">
+        <div className={`battle-title ${kind}`}>
+          <span className="bt-kind">{label}</span>
+          <span className="bt-floor">Floor {node?.floor}</span>
+        </div>
+        <TeamBars ref={teamBars} />
+        <div className="battle-synergies player">
+          <TraitChips traits={traits.player} label="Your synergies" side="player" />
+        </div>
+        <div className="battle-synergies enemy">
+          <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
+        </div>
+        <div className="battle-controls plate">
+          <div className="speed-group" role="group" aria-label="Speed">
+            {([1, 2, 4] as const).map((s, i) => (
+              <button
+                key={s}
+                className={`seg ${speed === s ? 'on' : ''}`}
+                onClick={() => setSpeed(s)}
+                title={`Speed ${s}× (key ${i + 1})`}
+              >
+                {s}×
+              </button>
+            ))}
+          </div>
+          <button
+            className={`bc-pause ${paused ? 'on' : ''}`}
+            onClick={() => setPaused((p) => !p)}
+            title={paused ? 'Resume (Space)' : 'Pause (Space)'}
+            aria-label={paused ? 'Resume' : 'Pause'}
+          >
+            <PauseGlyph paused={paused} />
+          </button>
+          <div className="bc-progress">
+            <div className="progress" aria-hidden="true">
+              <div ref={progressBar} style={{ width: '0%' }} />
+            </div>
+            <span ref={progressTime} className="battle-time">
+              0.0s
+            </span>
+          </div>
+          {!done ? (
+            <button className="btn bc-skip" onClick={() => view.current?.skipToEnd()}>
+              Skip <kbd>S</kbd>
+            </button>
+          ) : (
+            <button
+              className={`btn primary outcome ${phase.won ? 'won' : 'lost'}`}
+              onClick={() => dispatch({ type: 'finishBattle' })}
+            >
+              {phase.won ? 'Victory: continue' : 'Defeat: continue'} <kbd>Enter</kbd>
+            </button>
+          )}
+          <Tip content={<ControlsHelp />} className="bc-help-anchor">
+            <span className="bc-help" aria-label="Controls">
+              ?
+            </span>
+          </Tip>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PauseGlyph({ paused }: { paused: boolean }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      {paused ? (
+        <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
+      ) : (
+        <>
+          <rect x="5.5" y="4.5" width="4.5" height="15" rx="1" fill="currentColor" />
+          <rect x="14" y="4.5" width="4.5" height="15" rx="1" fill="currentColor" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** The battle's keys and camera controls, shown on hover of the "?" in the control bar. */
+function ControlsHelp() {
+  return (
+    <div className="tt battle-help">
+      <div className="tt-head">
+        <span className="tt-title">Controls</span>
+      </div>
+      <div className="key-row">
+        <kbd>1</kbd>
+        <kbd>2</kbd>
+        <kbd>3</kbd> <span>Speed</span>
+      </div>
+      <div className="key-row">
+        <kbd>Space</kbd> <span>Pause</span>
+      </div>
+      <div className="key-row">
+        <kbd>S</kbd> <span>Skip to the end</span>
+      </div>
+      <div className="key-row">
+        <kbd>Enter</kbd> <span>Continue when it is over</span>
+      </div>
+      <div className="key-row">
+        <kbd>Drag</kbd> <span>Rotate the camera</span>
+      </div>
+      <div className="key-row">
+        <kbd>Wheel</kbd> <span>Zoom</span>
+      </div>
+      <div className="key-row">
+        <kbd>Double-click</kbd> <span>Reset the view</span>
+      </div>
+    </div>
+  );
+}
+
+function updateTeamBars(el: HTMLDivElement | null, player: number, enemy: number): void {
+  if (!el) return;
+  const pct = (x: number): string => `${Math.round(x * 100)}%`;
+  el.hidden = false;
+  el.setAttribute('aria-label', `Your warband ${pct(player)}, enemy ${pct(enemy)}`);
+  const [p, e] = el.querySelectorAll<HTMLElement>('.tb-fill');
+  if (p) p.style.width = pct(player);
+  if (e) e.style.width = pct(enemy);
+}
+
+/** Who is winning: each side's remaining health (and shields), meeting in the middle. */
+function TeamBars({ ref }: { ref: React.Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className="team-bars" role="img" aria-label="Team strength" hidden>
+      <span className="tb-name player">Your warband</span>
+      <div className="tb-track player">
+        <div className="tb-fill" style={{ width: '100%' }} />
+      </div>
+      <span className="tb-vs">vs</span>
+      <div className="tb-track enemy">
+        <div className="tb-fill" style={{ width: '100%' }} />
+      </div>
+      <span className="tb-name enemy">Enemy</span>
+    </div>
+  );
+}

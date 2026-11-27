@@ -1,0 +1,435 @@
+import { describe, expect, it } from 'vitest';
+import { availableNodes } from '../src/core/map/generate';
+import { previewEquip } from '../src/core/run/items';
+import { boardUnits } from '../src/core/run/roster';
+import { applyAction, newRun } from '../src/core/run/run';
+import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
+import { playRun } from '../src/tools/bot';
+import { createGameCtx } from '../src/content';
+
+const ctx = createGameCtx();
+
+function ok(s: RunState, a: PlayerAction): RunState {
+  const r = applyAction(ctx, s, a);
+  if (!r.ok) throw new Error(`${a.type}: ${r.error}`);
+  return r.state;
+}
+
+function err(s: RunState, a: PlayerAction): string {
+  const r = applyAction(ctx, s, a);
+  if (r.ok) throw new Error(`${a.type} unexpectedly succeeded`);
+  return r.error;
+}
+
+/** A run past the draft, on the map, with a custom roster. */
+function withRoster(units: Omit<OwnedUnit, 'uid'>[], patch: Partial<RunState> = {}): RunState {
+  const s = newRun(ctx, 123);
+  return {
+    ...s,
+    phase: { kind: 'map' },
+    units: units.map((u, i) => ({ ...u, uid: i + 1 })),
+    nextUid: units.length + 1,
+    ...patch,
+  };
+}
+
+const bench = (index: number) => ({ kind: 'bench' as const, index });
+const unit = (
+  def: string,
+  slot: OwnedUnit['slot'],
+  extra: Partial<OwnedUnit> = {},
+): Omit<OwnedUnit, 'uid'> => ({
+  def,
+  items: [],
+  bonus: {},
+  slot,
+  ...extra,
+});
+
+describe('run flow', () => {
+  it('starts with a 3-round draft of 1-cost commons, then the map', () => {
+    let s = newRun(ctx, 1);
+    expect(s.phase.kind).toBe('draft');
+    expect(s.lives).toBe(3);
+    for (let i = 0; i < 3; i++) {
+      if (s.phase.kind !== 'draft') throw new Error('expected draft');
+      expect(s.phase.offer).toHaveLength(3);
+      for (const id of s.phase.offer) expect(ctx.content.db.units[id]).toMatchObject({ rarity: 1, cost: 1 });
+      s = ok(s, { type: 'draftPick', index: 0 });
+    }
+    expect(s.phase.kind).toBe('map');
+    expect(s.units.length).toBeGreaterThanOrEqual(1);
+    expect(boardUnits(s).length).toBe(Math.min(3, s.units.length));
+  });
+
+  it('only allows moving to connected nodes', () => {
+    let s = newRun(ctx, 2);
+    for (let i = 0; i < 3; i++) s = ok(s, { type: 'draftPick', index: 0 });
+    const far = Object.values(s.map.nodes).find((n) => n.floor === 3)!;
+    expect(err(s, { type: 'chooseNode', node: far.id })).toMatch(/not reachable/);
+    const first = availableNodes(s.map, s.path)[0]!;
+    s = ok(s, { type: 'chooseNode', node: first });
+    expect(s.phase.kind).toBe('prepare'); // floor 1 is always a battle
+  });
+
+  it('is deterministic: same seed and decisions give the same run', () => {
+    const a = playRun(ctx, newRun(ctx, 77)).final;
+    const b = playRun(ctx, newRun(ctx, 77)).final;
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  it('losing a battle costs a life and still offers a unit, but no gold', () => {
+    let s = withRoster([unit('mage_spellguard', { kind: 'board', x: 0, y: 6 })]);
+    const node = s.map.start[0]!;
+    s = ok(s, { type: 'chooseNode', node });
+    const gold = s.gold;
+    // Make the enemy overwhelming so we lose.
+    if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
+    s = {
+      ...s,
+      phase: {
+        ...s.phase,
+        enemy: s.phase.enemy.map((e) => ({ ...e, star: 3, items: ['titan_heart', 'giantslayer'] })),
+      },
+    };
+    s = ok(s, { type: 'startBattle' });
+    expect(s.phase.kind === 'battle' && s.phase.won).toBe(false);
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.lives).toBe(2);
+    expect(s.gold).toBe(gold);
+    expect(s.phase.kind).toBe('reward');
+    if (s.phase.kind === 'reward') {
+      expect(s.phase.recruit?.points).toBe(ctx.config.economy.recruit.pointsLoss);
+      expect(s.phase.recruit?.offers).toHaveLength(ctx.config.economy.recruit.offerSize);
+      expect(s.phase.items).toHaveLength(0);
+    }
+    expect(s.stats.livesLostByFloor[1]).toBe(1);
+  });
+
+  it('losing to the boss ends the run regardless of lives', () => {
+    let s = withRoster([unit('mage_spellguard', { kind: 'board', x: 0, y: 6 })]);
+    const pre = Object.values(s.map.nodes).find((n) => n.floor === 14)!;
+    s = { ...s, path: [pre.id] };
+    s = ok(s, { type: 'chooseNode', node: s.map.boss });
+    expect(s.phase.kind).toBe('prepare');
+    s = ok(s, { type: 'startBattle' });
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.phase).toEqual({ kind: 'ended', outcome: 'defeat' });
+  });
+
+  it('zero lives ends the run', () => {
+    let s = withRoster([unit('mage_spellguard', { kind: 'board', x: 0, y: 6 })], { lives: 1 });
+    s = ok(s, { type: 'chooseNode', node: s.map.start[0]! });
+    if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
+    s = { ...s, phase: { ...s.phase, enemy: s.phase.enemy.map((e) => ({ ...e, star: 3 })) } };
+    s = ok(ok(s, { type: 'startBattle' }), { type: 'finishBattle' });
+    expect(s.phase).toEqual({ kind: 'ended', outcome: 'defeat' });
+  });
+
+  it('enforces team size on the board', () => {
+    let s = withRoster([
+      unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }),
+      unit('templar_squire', { kind: 'board', x: 1, y: 4 }),
+      unit('ranger_scout', { kind: 'board', x: 2, y: 4 }),
+      unit('mage_apprentice', bench(0)),
+    ]);
+    expect(err(s, { type: 'moveUnit', uid: 4, to: { kind: 'board', x: 3, y: 4 } })).toMatch(/Board is full/);
+    // Swapping with a board unit is fine.
+    s = ok(s, { type: 'moveUnit', uid: 4, to: { kind: 'board', x: 0, y: 4 } });
+    expect(s.units.find((u) => u.uid === 1)?.slot).toEqual(bench(0));
+    expect(err(s, { type: 'moveUnit', uid: 1, to: { kind: 'board', x: 0, y: 1 } })).toMatch(/player cell/);
+  });
+
+  it('rest: restore a life or boost board units permanently', () => {
+    const base = withRoster(
+      [unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }), unit('templar_squire', bench(0))],
+      {
+        lives: 2,
+      },
+    );
+    const node = Object.values(base.map.nodes).find((n) => n.type === 'rest')!;
+    const resting: RunState = { ...base, phase: { kind: 'rest', node: node.id } };
+    expect(ok(resting, { type: 'restChoose', choice: 'life' }).lives).toBe(3);
+    const boosted = ok(resting, { type: 'restChoose', choice: 'boost' });
+    expect(boosted.units[0]?.bonus.pct?.maxHp).toBe(8);
+    expect(boosted.units[1]?.bonus).toEqual({});
+    expect(err({ ...resting, lives: 3 }, { type: 'restChoose', choice: 'life' })).toMatch(/full/);
+  });
+
+  it('shop: buy, reroll, and gold checks', () => {
+    let s = withRoster([unit('ninja_initiate', bench(0))], { gold: 20 });
+    const node = Object.values(s.map.nodes).find((n) => n.type === 'shop')!;
+    s = {
+      ...s,
+      path: [],
+      phase: {
+        kind: 'shop',
+        node: node.id,
+        offers: [
+          { kind: 'unit', id: 'templar_squire', price: 3, sold: false },
+          { kind: 'item', id: 'whetstone', price: 5, sold: false },
+          { kind: 'unit', id: 'mage_archmage', price: 99, sold: false },
+        ],
+        rerolls: 0,
+      },
+    };
+    s = ok(s, { type: 'shopBuy', index: 0 });
+    s = ok(s, { type: 'shopBuy', index: 1 });
+    expect(s.gold).toBe(12);
+    expect(s.inventory).toEqual(['whetstone']);
+    expect(err(s, { type: 'shopBuy', index: 0 })).toMatch(/Not for sale/);
+    expect(err(s, { type: 'shopBuy', index: 2 })).toMatch(/gold/);
+    s = ok(s, { type: 'shopReroll' });
+    expect(s.gold).toBe(11);
+    if (s.phase.kind === 'shop') expect(s.phase.rerolls).toBe(1);
+  });
+
+  it('events apply outcomes and require a choice before leaving', () => {
+    let s = withRoster([unit('ninja_initiate', bench(0))], { gold: 3 });
+    const node = Object.values(s.map.nodes).find((n) => n.type === 'event')!;
+    s = { ...s, phase: { kind: 'event', node: node.id, event: 'cursed_hoard', chosen: null } };
+    expect(err(s, { type: 'leaveNode' })).toMatch(/choice/);
+    s = ok(s, { type: 'eventChoose', index: 0 });
+    expect(s.gold).toBe(15);
+    expect(s.lives).toBe(2);
+    s = ok(s, { type: 'leaveNode' });
+    expect(s.phase.kind).toBe('map');
+    const shrine: RunState = {
+      ...s,
+      gold: 1,
+      phase: { kind: 'event', node: node.id, event: 'wayside_shrine', chosen: null },
+    };
+    expect(err(shrine, { type: 'eventChoose', index: 0 })).toMatch(/gold/);
+  });
+
+  it('team size grows by one every three floors up to seven', async () => {
+    const { teamSizeAt } = await import('../src/core/run/roster');
+    expect([1, 3, 4, 6, 7, 10, 13, 15].map((f) => teamSizeAt(ctx, f))).toEqual([3, 3, 4, 4, 5, 6, 7, 7]);
+  });
+});
+
+describe('recruiting', () => {
+  function rewardState(points: number, extra: Partial<RunState> = {}): RunState {
+    const base = withRoster([unit('ninja_initiate', bench(0))], extra);
+    const node = base.map.start[0]!;
+    return {
+      ...base,
+      phase: {
+        kind: 'reward',
+        node,
+        won: true,
+        gold: 4,
+        items: [],
+        recruit: {
+          points,
+          rerolls: 0,
+          offers: [
+            { id: 'templar_squire', cost: 1, sold: false },
+            { id: 'mage_pyromancer', cost: 2, sold: false },
+            { id: 'mage_archmage', cost: 3, sold: false },
+          ],
+        },
+      },
+    };
+  }
+
+  it('spends points on several units in one round', () => {
+    let s = ok(rewardState(3), { type: 'recruitBuy', index: 0 });
+    s = ok(s, { type: 'recruitBuy', index: 1 });
+    expect(s.units.map((u) => u.def).sort()).toEqual(['mage_pyromancer', 'ninja_initiate', 'templar_squire']);
+    if (s.phase.kind !== 'reward') throw new Error('expected reward');
+    expect(s.phase.recruit?.points).toBe(0);
+    expect(err(s, { type: 'recruitBuy', index: 2 })).toMatch(/Already|points/);
+    expect(err(s, { type: 'recruitBuy', index: 0 })).toMatch(/Already/);
+  });
+
+  it('rejects offers that cost more than the points left', () => {
+    expect(err(rewardState(2), { type: 'recruitBuy', index: 2 })).toMatch(/points/);
+  });
+
+  it('rerolls for a point and loses unspent points on leaving', () => {
+    let s = ok(rewardState(3), { type: 'recruitReroll' });
+    if (s.phase.kind !== 'reward') throw new Error('expected reward');
+    expect(s.phase.recruit?.points).toBe(2);
+    expect(s.phase.recruit?.rerolls).toBe(1);
+    expect(s.phase.recruit?.offers).toHaveLength(ctx.config.economy.recruit.offerSize);
+    for (const o of s.phase.recruit?.offers ?? [])
+      expect(ctx.content.db.units[o.id]).toMatchObject({ rarity: 1, cost: o.cost });
+    const gold = s.gold;
+    s = ok(s, { type: 'leaveNode' });
+    expect(s.phase.kind).toBe('map');
+    expect(s.gold).toBe(gold);
+  });
+
+  it("a win grants the floor's recruit points", () => {
+    const rc = ctx.config.economy.recruit;
+    let s = withRoster([
+      unit('kage_shadow_initiate', { kind: 'board', x: 2, y: 4 }),
+      unit('titanium_titan_mech', { kind: 'board', x: 3, y: 4 }),
+      unit('apex_hawkeye', { kind: 'board', x: 2, y: 6 }),
+    ]);
+    s = ok(s, { type: 'chooseNode', node: s.map.start[0]! });
+    s = ok(ok(s, { type: 'startBattle' }), { type: 'finishBattle' });
+    if (s.phase.kind !== 'reward') throw new Error('expected reward');
+    expect(s.phase.won).toBe(true);
+    expect(s.phase.recruit?.points).toBe(rc.pointsWin.base);
+  });
+});
+
+describe('evolution', () => {
+  const shopWith = (s: RunState, id: string): RunState => {
+    const node = Object.values(s.map.nodes).find((n) => n.type === 'shop')!;
+    return {
+      ...s,
+      phase: {
+        kind: 'shop',
+        node: node.id,
+        offers: [{ kind: 'unit', id, price: 3, sold: false }],
+        rerolls: 0,
+      },
+    };
+  };
+
+  it('three copies become a choice of two new units that keep faction and role', () => {
+    let s = withRoster(
+      [
+        unit(
+          'ninja_initiate',
+          { kind: 'board', x: 2, y: 4 },
+          { items: ['whetstone', 'iron_plate'], bonus: { pct: { maxHp: 8 } } },
+        ),
+        unit('ninja_initiate', bench(0), {
+          items: ['heartstone', 'focus_shard'],
+          bonus: { pct: { maxHp: 8 } },
+        }),
+      ],
+      { gold: 10 },
+    );
+    s = ok(shopWith(s, 'ninja_initiate'), { type: 'shopBuy', index: 0 });
+    expect(s.evolution?.from).toBe('ninja_initiate');
+    expect(s.evolution?.options).toEqual(['silent_shadow_initiate', 'veiled_shadow_initiate']);
+    // Nothing else can happen until the player chooses.
+    expect(err(s, { type: 'leaveNode' })).toMatch(/evolution/);
+    s = ok(s, { type: 'chooseEvolution', index: 1 });
+    expect(s.evolution).toBeNull();
+    expect(s.units).toHaveLength(1);
+    const m = s.units[0]!;
+    expect(m.def).toBe('veiled_shadow_initiate');
+    const d = ctx.content.db.units[m.def]!;
+    expect([d.faction, d.role, d.rarity]).toEqual(['ninjas', 'fighter', 2]);
+    expect(m.slot).toEqual({ kind: 'board', x: 2, y: 4 }); // stays where the board copy was
+    expect(m.items).toEqual(['whetstone', 'iron_plate', 'heartstone']);
+    expect(s.inventory).toEqual(['focus_shard']);
+    expect(m.bonus.pct?.maxHp).toBe(16);
+    expect(s.stats.unitsEvolved).toEqual(['veiled_shadow_initiate']);
+  });
+
+  it('chains common → rare → unique → legendary, and works with a full bench', () => {
+    const rares = [0, 1].map((i) => unit('sworn_squire', bench(i)));
+    const commons = [2, 3].map((i) => unit('templar_squire', bench(i)));
+    const filler = [4, 5, 6, 7].map((i) => unit(i % 2 ? 'ranger_scout' : 'mage_apprentice', bench(i)));
+    let s = withRoster([...rares, ...commons, ...filler], { gold: 10 });
+    s = ok(shopWith(s, 'templar_squire'), { type: 'shopBuy', index: 0 });
+    s = ok(s, { type: 'chooseEvolution', index: 0 }); // squires -> sworn squire (3 now)
+    expect(s.evolution?.from).toBe('sworn_squire');
+    s = ok(s, { type: 'chooseEvolution', index: 1 }); // -> a unique
+    const u = s.units.find((x) => x.def === 'hallowed_squire');
+    expect(ctx.content.db.units[u!.def]?.rarity).toBe(3);
+    expect(s.units.filter((x) => ['templar_squire', 'sworn_squire'].includes(x.def))).toHaveLength(0);
+    // Legendaries do not evolve further.
+    expect(ctx.content.db.units.grand_squire?.evolvesInto).toEqual([]);
+  });
+
+  it('blocks acquiring with a full bench when nothing evolves', () => {
+    const full = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
+      unit(i % 2 ? 'ranger_scout' : 'silent_shadow_initiate', bench(i)),
+    );
+    const s = withRoster(full, { gold: 10 });
+    expect(err(shopWith(s, 'mage_apprentice'), { type: 'shopBuy', index: 0 })).toMatch(/Bench is full/);
+  });
+
+  it('selling refunds gold by cost and returns items', () => {
+    const s = ok(
+      withRoster([
+        unit('silent_shadow_initiate', bench(0), { items: ['whetstone'] }),
+        unit('templar_squire', bench(1)),
+      ]),
+      { type: 'sellUnit', uid: 1 },
+    );
+    expect(s.gold).toBe(4 + Math.floor(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund));
+    expect(s.inventory).toEqual(['whetstone']);
+  });
+
+  it('buys extra board slots with gold at rising prices', () => {
+    let s = withRoster(
+      [
+        unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }),
+        unit('templar_squire', { kind: 'board', x: 1, y: 4 }),
+        unit('ranger_scout', { kind: 'board', x: 2, y: 4 }),
+        unit('mage_apprentice', bench(0)),
+      ],
+      { gold: 15 },
+    );
+    expect(err(s, { type: 'moveUnit', uid: 4, to: { kind: 'board', x: 3, y: 4 } })).toMatch(/Board is full/);
+    const [p1, p2] = ctx.config.run.extraSlotPrices;
+    s = ok(s, { type: 'buySlot' });
+    expect(s.gold).toBe(15 - p1!);
+    expect(s.extraSlots).toBe(1);
+    s = ok(s, { type: 'moveUnit', uid: 4, to: { kind: 'board', x: 3, y: 4 } });
+    expect(s.units.filter((u) => u.slot.kind === 'board')).toHaveLength(4);
+    if (s.gold < p2!) expect(err(s, { type: 'buySlot' })).toMatch(/gold/);
+  });
+});
+
+describe('items in the run', () => {
+  it('equipping a component onto a unit with a fusable item requires fusing', () => {
+    let s = withRoster([unit('ninja_initiate', bench(0), { items: ['whetstone'] })], {
+      inventory: ['heartstone', 'whetstone'],
+    });
+    const p = previewEquip(ctx, s, 'heartstone', 1);
+    expect(p).toEqual({ kind: 'fuse', options: [{ heldIndex: 0, output: 'bloodfang' }] });
+    expect(err(s, { type: 'equipItem', inventoryIndex: 0, uid: 1, fuseWith: null })).toMatch(/fuse/);
+    s = ok(s, { type: 'equipItem', inventoryIndex: 0, uid: 1, fuseWith: 0 });
+    expect(s.units[0]?.items).toEqual(['bloodfang']);
+    expect(s.inventory).toEqual(['whetstone']);
+    // A tier-2 item has no recipe with a component, so this is a plain equip.
+    expect(previewEquip(ctx, s, 'whetstone', 1)).toEqual({ kind: 'equip' });
+    s = ok(s, { type: 'equipItem', inventoryIndex: 0, uid: 1, fuseWith: null });
+    expect(s.units[0]?.items).toEqual(['bloodfang', 'whetstone']);
+  });
+
+  it('respects the three item slots and allows unequipping', () => {
+    let s = withRoster(
+      [unit('ninja_initiate', bench(0), { items: ['bloodfang', 'giantslayer', 'titan_heart'] })],
+      {
+        inventory: ['echo_charm'],
+      },
+    );
+    expect(previewEquip(ctx, s, 'echo_charm', 1).kind).toBe('blocked');
+    s = ok(s, { type: 'unequipItem', uid: 1, itemIndex: 1 });
+    expect(s.inventory).toEqual(['echo_charm', 'giantslayer']);
+    s = ok(s, { type: 'equipItem', inventoryIndex: 0, uid: 1, fuseWith: null });
+    expect(s.units[0]?.items).toEqual(['bloodfang', 'titan_heart', 'echo_charm']);
+  });
+
+  it('fuses two inventory items directly', () => {
+    const s = ok(
+      withRoster([unit('ninja_initiate', bench(0))], {
+        inventory: ['focus_shard', 'whetstone', 'focus_shard'],
+      }),
+      {
+        type: 'fuseInventory',
+        a: 0,
+        b: 2,
+      },
+    );
+    expect(s.inventory).toEqual(['archmages_orb', 'whetstone']);
+  });
+
+  it('cannot manage the warband during a battle or after the run', () => {
+    const s = withRoster([unit('ninja_initiate', bench(0))], {
+      phase: { kind: 'ended', outcome: 'victory' },
+    });
+    expect(err(s, { type: 'moveUnit', uid: 1, to: bench(1) })).toMatch(/Cannot manage/);
+  });
+});

@@ -1,0 +1,180 @@
+import type { EffectStep, TriggeredEffect } from './effects/types';
+import type { AbilityId, ActId, EventId, ItemId, TraitId, UnitId } from './ids';
+import type { BaseStats, StatMods } from './stats';
+
+/** Content definitions. Data lives in src/content; these types are what the engine consumes. */
+
+/** Battlefield job. Not a trait: it sets base stats and the look, never a bonus. */
+export type UnitRole = 'tank' | 'fighter' | 'marksman' | 'caster' | 'turret';
+
+export interface UnitDef {
+  readonly id: UnitId;
+  readonly name: string;
+  readonly faction: TraitId;
+  readonly role: UnitRole;
+  /**
+   * Rarity level, 1-based index into config.units.rarities (common, rare, unique, legendary).
+   * Only level-1 units are ever offered; higher levels come from evolving.
+   */
+  readonly rarity: number;
+  /**
+   * Value in recruit points. For commons this is the price (they differ in power and cost); for
+   * evolved units it is their worth for selling and enemy budgets.
+   */
+  readonly cost: number;
+  /** Units this one can evolve into when mergeCount copies combine. The player picks one. */
+  readonly evolvesInto: readonly UnitId[];
+  readonly stats: BaseStats;
+  readonly ability: AbilityId;
+  /** Meta-progression seam: pools filter on this. */
+  readonly unlocked: boolean;
+  /** Evolved units' path: an innate passive (stats and triggered effects) on top of the ability. */
+  readonly passive?: PassiveDef;
+  /**
+   * 'enemy' = never offered to the player (bosses, act-specific monsters).
+   * 'summon' = only created mid-battle by a summon effect (turrets); never offered or bought.
+   */
+  readonly pool: 'player' | 'enemy' | 'summon';
+}
+
+/** A unit's innate passive. `description` uses the same template rules as traits (`{t.s.e}`). */
+export interface PassiveDef {
+  /** Path id (e.g. 'bastion'); the look and the evolution card use it. */
+  readonly id: string;
+  readonly name: string;
+  /** One line on how the path plays (shown on the evolution choice). */
+  readonly role: string;
+  readonly description: string;
+  readonly stats?: StatMods;
+  readonly triggers?: readonly TriggeredEffect[];
+}
+
+export interface AbilityDef {
+  readonly id: AbilityId;
+  readonly name: string;
+  /**
+   * Tooltip template. `{s.e}` inserts step s / effect e's main number at the unit's
+   * level and AP. Numbers are never hand-typed.
+   */
+  readonly description: string;
+  readonly steps: readonly EffectStep[];
+}
+
+export interface TraitThreshold {
+  /** Distinct unit IDs of this trait on the board. */
+  readonly count: number;
+  /**
+   * 'atLeast' (default): active at `count` or more, until a higher threshold takes over.
+   * 'exactly': active only at exactly `count` (one more or one fewer switches it off).
+   */
+  readonly match?: 'atLeast' | 'exactly';
+  readonly appliesTo: 'members' | 'allAllies';
+  readonly stats?: StatMods;
+  readonly triggers?: readonly TriggeredEffect[];
+  readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
+}
+
+export interface TraitDef {
+  readonly id: TraitId;
+  readonly kind: 'faction';
+  readonly name: string;
+  /** One-line identity shown in the faction library (how the trait wants to be played). */
+  readonly blurb?: string;
+  /** Thresholds ascending; the highest met applies (not cumulative). */
+  readonly thresholds: readonly TraitThreshold[];
+}
+
+export interface ItemDef {
+  readonly id: ItemId;
+  readonly name: string;
+  /** 1 = component. Nothing may assume a max tier. */
+  readonly tier: number;
+  readonly stats: StatMods;
+  readonly triggers?: readonly TriggeredEffect[];
+  readonly description: string;
+  readonly unlocked: boolean;
+}
+
+/** Unordered pair: [a, b] and [b, a] are the same recipe. Inputs may be any tier. */
+export interface RecipeDef {
+  readonly inputs: readonly [ItemId, ItemId];
+  readonly output: ItemId;
+}
+
+export type EventOutcome =
+  | { readonly kind: 'gold'; readonly amount: number } // negative = cost
+  | { readonly kind: 'lives'; readonly amount: number }
+  | { readonly kind: 'item'; readonly item: ItemId }
+  | { readonly kind: 'randomItem'; readonly tier: number }
+  | { readonly kind: 'randomUnit'; readonly cost: number } // a random common of this cost
+  | { readonly kind: 'boardStats'; readonly stats: StatMods } // permanent, units on board
+  | { readonly kind: 'loseRandomBenchUnit' }
+  | { readonly kind: 'loseRandomItem' }
+  | { readonly kind: 'nothing' };
+
+export interface EventChoice {
+  readonly label: string;
+  readonly result: string; // text shown after choosing
+  readonly outcomes: readonly EventOutcome[];
+  readonly requires?: { readonly gold?: number; readonly items?: number; readonly benchUnits?: number };
+}
+
+export interface EventDef {
+  readonly id: EventId;
+  readonly title: string;
+  readonly text: string;
+  readonly choices: readonly EventChoice[];
+}
+
+export type NodeType = 'battle' | 'elite' | 'shop' | 'event' | 'rest' | 'treasure' | 'boss';
+
+export interface ActDef {
+  readonly id: ActId;
+  readonly name: string;
+  readonly map: {
+    readonly floors: number; // last floor is the boss
+    readonly columns: number;
+    readonly paths: number;
+    readonly treasureFloor: number;
+    /** Elites and rests may not appear before this floor. */
+    readonly minEliteRestFloor: number;
+    readonly weights: Readonly<Partial<Record<Exclude<NodeType, 'boss'>, number>>>;
+  };
+  /** Commons enemies are bought from; they evolve along the units' own evolution choices. */
+  readonly enemyPool: readonly UnitId[];
+  readonly elitePool: readonly UnitId[];
+  /** Boss: a single-cell unit like any other, fielded with an escort. */
+  readonly boss: {
+    readonly unit: UnitId;
+    readonly escort: readonly UnitId[];
+    readonly items: readonly ItemId[];
+  };
+  readonly eventPool: readonly EventId[];
+  readonly scaling: {
+    /** Enemy team budget per floor index (0-based), in unit cost (recruit point) units. */
+    readonly battleBudget: readonly number[];
+    readonly eliteBudgetMult: number;
+    readonly eliteItems: number; // components elites carry, fused greedily
+    /** Multiplier on enemy HP and attack damage per floor index. */
+    readonly enemyStatMult: readonly number[];
+  };
+}
+
+export interface ContentDb {
+  readonly units: Readonly<Record<UnitId, UnitDef>>;
+  readonly abilities: Readonly<Record<AbilityId, AbilityDef>>;
+  readonly traits: Readonly<Record<TraitId, TraitDef>>;
+  readonly items: Readonly<Record<ItemId, ItemDef>>;
+  readonly recipes: readonly RecipeDef[];
+  readonly events: Readonly<Record<EventId, EventDef>>;
+  readonly acts: readonly ActDef[];
+}
+
+/** Built once by validateContent(); lookups the engine and UI share. */
+export interface ContentIndex {
+  readonly db: ContentDb;
+  /** Key: inputs sorted and joined with '+'. */
+  readonly recipeByPair: ReadonlyMap<string, ItemId>;
+  readonly buildsFrom: ReadonlyMap<ItemId, readonly [ItemId, ItemId]>;
+  readonly buildsInto: ReadonlyMap<ItemId, readonly { readonly other: ItemId; readonly output: ItemId }[]>;
+}

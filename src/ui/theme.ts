@@ -1,0 +1,75 @@
+/**
+ * The one theme file: palette, faction colours, node colours. Used by the React UI, the Pixi
+ * renderer and the placeholder-asset generator. Plain data, no imports.
+ */
+export const palette = {
+  ink: '#16140f', // deepest background
+  night: '#1f1c16', // panels
+  slate: '#2b2720', // raised panels
+  edge: '#4a4234', // borders
+  parchment: '#e9dfc7', // primary text
+  dust: '#b3a688', // secondary text
+  faded: '#7d735e', // disabled text
+  gold: '#d9a441', // currency, highlights
+  goldDeep: '#a8771f',
+  life: '#c4473a', // lives, damage
+  heal: '#6fb36a',
+  shield: '#c9d3dc',
+  mana: '#4f86c6',
+  player: '#5f8fb3', // player-side tint
+  enemy: '#b35f52', // enemy-side tint
+  boardLight: '#3a3428',
+  boardDark: '#332e24',
+} as const;
+
+/** One distinct colour per faction. */
+export const factionColors: Record<string, string> = {
+  templars: '#d8c98f',
+  mages: '#8a5cc4',
+  ninjas: '#a8323a',
+  robots: '#4f9a9c',
+  rangers: '#4f8a3c',
+};
+
+export const nodeColors: Record<string, string> = {
+  battle: '#b3a688',
+  elite: '#c4473a',
+  shop: '#d9a441',
+  event: '#8c7bb8',
+  rest: '#6fb36a',
+  treasure: '#e0c25a',
+  boss: '#d0643a',
+};
+
+export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0'];
+
+/** Unit rarity colours by level: common, rare, unique, legendary. */
+export const rarityColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0', '#e3a33b'];
+
+export const fonts = {
+  /** Letterpress small caps for headings, names and buttons. */
+  display: "'IM Fell English SC', 'Georgia', serif",
+  /** Humanist workhorse for body text, numbers and tooltips. */
+  body: "'Alegreya Sans', 'Segoe UI', sans-serif",
+  /** Old-style italic for flavour text (events, taglines). */
+  flavor: "'IM Fell English', 'Georgia', serif",
+} as const;
+
+/**
+ * UI surface tokens (exposed to CSS as --surface-<key>): the leather of panels, the parchment of
+ * the map and event pages, and the inks drawn on that parchment.
+ */
+export const surface = {
+  leather: '#1b1813',
+  leatherHi: '#262119',
+  gilt: '#c99a45',
+  vellum: '#e4d3ac',
+  vellumDeep: '#c9ae78',
+  vellumEdge: '#8a6a3c',
+  sepia: '#4a3521',
+  sepiaFaint: '#8d7451',
+  inkRed: '#8e2e1c',
+} as const;
+
+/** Hex string to number for Pixi. */
+export const hex = (c: string): number => Number.parseInt(c.replace('#', ''), 16);

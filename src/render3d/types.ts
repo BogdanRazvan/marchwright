@@ -1,0 +1,39 @@
+import type { GameCtx, Team, UnitId } from '../core';
+
+export type BattleSpeed = 1 | 2 | 4;
+
+export interface BattleViewOptions {
+  ctx: GameCtx;
+  width: number; // logical px; battle views follow their container through BattleView3D.resize
+  height: number; // logical px
+  /**
+   * 'battle' (default) plays back a battle. 'lineup' shows a static board for arranging units:
+   * the same arena, lighting, models and camera controls, framed on the board, no battle playback.
+   */
+  mode?: 'battle' | 'lineup';
+  /** Lineup only: frame the whole board, or just the player's half. */
+  focus?: 'board' | 'player';
+  /** Lineup only: bench slots, drawn as a row in front of the player's half (0 = no bench). */
+  benchSize?: number;
+  /**
+   * Lineup only: how much of the view (each axis, 0..1 from the centre) the board may fill. Leave
+   * room when a HUD floats over the view's edges. Default 0.97 wide, 0.95 tall.
+   */
+  frame?: { readonly x: number; readonly y: number };
+}
+
+/** Where a unit stands in lineup mode: a board square, or a slot on the bench row. */
+export type LineupSpot =
+  | { readonly kind: 'board'; readonly x: number; readonly y: number }
+  | { readonly kind: 'bench'; readonly index: number };
+
+/** A unit standing on the board or bench in lineup mode. `key` identifies it across updates. */
+export interface LineupUnit {
+  readonly key: number;
+  readonly team: Team;
+  readonly def: UnitId;
+  readonly spot: LineupSpot;
+}
+
+/** Real seconds the lineups stand still before the fight starts (display only; the sim is unchanged). */
+export const PREP_SEC = 3;

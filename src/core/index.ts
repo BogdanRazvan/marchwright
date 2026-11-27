@@ -1,0 +1,55 @@
+/** Public surface of the pure game core. UI, renderer and tools import from here. */
+export * from './ids';
+export type * from './stats';
+export type * from './defs';
+export type * from './effects/types';
+export type * from './config/types';
+export type * from './battle/types';
+export type * from './map/types';
+export * from './run/types';
+export type { GameCtx } from './context';
+export { createRng, hashSeed, type Rng, type RngStream } from './rng';
+export {
+  buildContentIndex,
+  ContentError,
+  recipeFor,
+  buildTree,
+  intoTree,
+  pairKey,
+  type RecipeTree,
+  type IntoTree,
+} from './content';
+export { simulate, cheb } from './battle/simulate';
+export { BOARD_W, BOARD_H, HALF, PLAYER_ROWS, ENEMY_ROWS, COLUMN_ORDER } from './board';
+export { generateMap, availableNodes, nodeId } from './map/generate';
+export { newRun, applyAction, currentAct } from './run/run';
+export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
+export { nextSlotPrice, wouldMerge } from './run/roster';
+export {
+  activeFloor,
+  teamSize,
+  teamSizeAt,
+  boardUnits,
+  benchUnits,
+  boardTraits,
+  sellValue,
+  canAcquire,
+  isPlayerCell,
+  freeBenchIndex,
+} from './run/roster';
+export { autoPlace, generateEnemies } from './run/enemies';
+export { serializeSave, loadSave, MIGRATIONS, type LoadResult } from './run/save';
+export { describe, formatAmount, renderTemplate, type TextOpts } from './text';
+export { atLevel, addMods, STAT_KEYS } from './scalar';
+export {
+  baseStats,
+  previewStats,
+  teamTraits,
+  thresholdMet,
+  traitLevel,
+  traitEffectsFor,
+  unitValue,
+  isRanged,
+  rarityName,
+  type ActiveTrait,
+} from './units';

@@ -1,0 +1,149 @@
+import type { BattleUnitSetup, Team } from '../battle/types';
+import { recipeFor } from '../content';
+import type { GameCtx } from '../context';
+import type { ActDef } from '../defs';
+import type { Cell, ItemId, UnitId } from '../ids';
+import type { MapNode } from '../map/types';
+import type { Rng } from '../rng';
+import type { StatMods } from '../stats';
+import { isRanged, unitValue } from '../units';
+import { itemPool } from './offers';
+import { teamSizeAt } from './roster';
+
+import { COLUMN_ORDER, ENEMY_ROWS, PLAYER_ROWS } from '../board';
+
+/**
+ * Melee in the front row, ranged in the back, centred (see ../board.ts for the halves).
+ * Returns one cell per unit, in input order.
+ */
+export function autoPlace(ctx: GameCtx, defs: readonly UnitId[], team: Team): Cell[] {
+  const front = team === 'enemy' ? ENEMY_ROWS : PLAYER_ROWS;
+  const rows = { front, back: [...front].reverse() };
+  const used = new Set<string>();
+  const take = (order: readonly number[]): Cell => {
+    for (const y of order)
+      for (const x of COLUMN_ORDER) {
+        const k = `${x},${y}`;
+        if (!used.has(k)) {
+          used.add(k);
+          return { x, y };
+        }
+      }
+    throw new Error('autoPlace: no free cell');
+  };
+  return defs.map((id) => {
+    const def = ctx.content.db.units[id];
+    return take(def && isRanged(def) ? rows.back : rows.front);
+  });
+}
+
+function scalingBonus(act: ActDef, floor: number): StatMods {
+  const m = act.scaling.enemyStatMult[floor - 1] ?? 1;
+  const pct = Math.round((m - 1) * 100);
+  return pct === 0 ? {} : { pct: { maxHp: pct, attackDamage: pct } };
+}
+
+/** Pair up components into fused items where recipes exist, greedily. */
+export function fuseGreedy(ctx: GameCtx, items: readonly ItemId[]): ItemId[] {
+  const pool = items.slice();
+  const out: ItemId[] = [];
+  while (pool.length) {
+    const a = pool.shift() as ItemId;
+    const j = pool.findIndex((b) => recipeFor(ctx.content, a, b) !== undefined);
+    if (j >= 0) {
+      const b = pool.splice(j, 1)[0] as ItemId;
+      out.push(recipeFor(ctx.content, a, b) as ItemId);
+    } else out.push(a);
+  }
+  return out;
+}
+
+export function generateEnemies(ctx: GameCtx, act: ActDef, node: MapNode, rng: Rng): BattleUnitSetup[] {
+  const cfg = ctx.config;
+  const bonus = scalingBonus(act, node.floor);
+  const withBonus = (s: Omit<BattleUnitSetup, 'bonus'>): BattleUnitSetup => (bonus.pct ? { ...s, bonus } : s);
+
+  if (node.type === 'boss') {
+    const list: { def: UnitId; items: readonly ItemId[] }[] = [
+      { def: act.boss.unit, items: act.boss.items },
+      ...act.boss.escort.map((def) => ({ def, items: [] as ItemId[] })),
+    ];
+    const cells = autoPlace(
+      ctx,
+      list.map((l) => l.def),
+      'enemy',
+    );
+    return list.map((l, i) => withBonus({ def: l.def, items: l.items, cell: cells[i] as Cell }));
+  }
+
+  const elite = node.type === 'elite';
+  const pool = elite ? act.elitePool : act.enemyPool;
+  let budget = (act.scaling.battleBudget[node.floor - 1] ?? 0) * (elite ? act.scaling.eliteBudgetMult : 1);
+  const cap = teamSizeAt(ctx, node.floor);
+  const team: { def: UnitId }[] = [];
+  const valueOf = (id: UnitId): number => {
+    const d = ctx.content.db.units[id];
+    return d ? unitValue(d) : Infinity;
+  };
+
+  for (let guard = 0; guard < 64; guard++) {
+    if (team.length < cap) {
+      const affordable = pool.filter((id) => valueOf(id) <= budget);
+      if (affordable.length) {
+        const id = rng.pick(affordable);
+        team.push({ def: id });
+        budget -= valueOf(id);
+        continue;
+      }
+    }
+    // Team full (or nothing cheap left): evolve the cheapest affordable unit, picking its evolution at random.
+    const upgrades = team
+      .map((u, i) => {
+        const options = ctx.content.db.units[u.def]?.evolvesInto ?? [];
+        const into = options.length ? rng.pick(options) : null;
+        return { i, into, cost: into ? valueOf(into) - valueOf(u.def) : Infinity };
+      })
+      .filter((x) => x.into !== null && x.cost <= budget)
+      .sort((a, b) => a.cost - b.cost || a.i - b.i);
+    const up = upgrades[0];
+    const unit = up ? team[up.i] : undefined;
+    if (!up || !unit || !up.into) break;
+    unit.def = up.into;
+    budget -= up.cost;
+  }
+  if (team.length === 0) {
+    const cheapest = pool.slice().sort((a, b) => valueOf(a) - valueOf(b))[0];
+    if (cheapest) team.push({ def: cheapest });
+  }
+
+  // Elites carry items, given to their most valuable units first.
+  const items: ItemId[][] = team.map(() => []);
+  if (elite && act.scaling.eliteItems > 0) {
+    const comps = itemPool(ctx, 1);
+    const rolled = Array.from({ length: act.scaling.eliteItems }, () => rng.pick(comps));
+    const fused = fuseGreedy(ctx, rolled);
+    const order = team
+      .map((u, i) => ({ i, v: valueOf(u.def) }))
+      .sort((a, b) => b.v - a.v || a.i - b.i)
+      .map((x) => x.i);
+    let k = 0;
+    for (const it of fused) {
+      for (let tries = 0; tries < order.length; tries++) {
+        const idx = order[(k + tries) % order.length] as number;
+        const slot = items[idx];
+        if (slot && slot.length < cfg.run.itemSlots) {
+          slot.push(it);
+          k = (k + tries + 1) % order.length;
+          break;
+        }
+      }
+    }
+  }
+
+  const cells = autoPlace(
+    ctx,
+    team.map((u) => u.def),
+    'enemy',
+  );
+  return team.map((u, i) => withBonus({ def: u.def, items: items[i] ?? [], cell: cells[i] as Cell }));
+}

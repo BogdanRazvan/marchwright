@@ -1,0 +1,289 @@
+/**
+ * Naive balance bot. It plays through the same applyAction() the UI uses.
+ * Policy: duplicates first, then the priciest common; strongest units fielded with melee in front;
+ * the first evolution option; extra board slots bought when gold allows and the bench has units;
+ * items fused greedily onto the strongest units.
+ */
+import {
+  applyAction,
+  autoPlace,
+  availableNodes,
+  benchUnits,
+  canAcquire,
+  nextSlotPrice,
+  previewEquip,
+  teamSize,
+  teamTraits,
+  unitValue,
+  type GameCtx,
+  type OwnedUnit,
+  type PlayerAction,
+  type RunState,
+  type UnitId,
+} from '../core';
+
+export interface BotLog {
+  readonly picks: UnitId[];
+}
+
+function power(ctx: GameCtx, u: OwnedUnit): number {
+  const def = ctx.content.db.units[u.def];
+  return def ? unitValue(def) + u.items.length * 2 : 0;
+}
+
+function act(ctx: GameCtx, s: RunState, a: PlayerAction): RunState {
+  const r = applyAction(ctx, s, a);
+  if (!r.ok) throw new Error(`bot action ${a.type} failed: ${r.error}`);
+  return r.state;
+}
+
+function tryAct(ctx: GameCtx, s: RunState, a: PlayerAction): RunState {
+  const r = applyAction(ctx, s, a);
+  return r.ok ? r.state : s;
+}
+
+/** Score a unit offer: duplicates first (more copies = better), then cost. */
+function offerScore(ctx: GameCtx, s: RunState, id: UnitId): number {
+  const copies = s.units.filter((u) => u.def === id).length;
+  const cost = ctx.content.db.units[id]?.cost ?? 0;
+  return copies * 100 + cost;
+}
+
+function bestOffer(ctx: GameCtx, s: RunState, ids: readonly UnitId[]): number | null {
+  let best: number | null = null;
+  let bestScore = -Infinity;
+  ids.forEach((id, i) => {
+    const sc = offerScore(ctx, s, id);
+    if (sc > bestScore) {
+      best = i;
+      bestScore = sc;
+    }
+  });
+  return best;
+}
+
+/** Sell the weakest bench unit that isn't a pair, to make room. */
+function makeRoom(ctx: GameCtx, s: RunState): RunState {
+  const bench = [...benchUnits(s)].sort((a, b) => power(ctx, a) - power(ctx, b));
+  const victim = bench.find((u) => s.units.filter((x) => x.def === u.def).length < 2) ?? bench[0];
+  return victim ? tryAct(ctx, s, { type: 'sellUnit', uid: victim.uid }) : s;
+}
+
+function acquireWithRoom(ctx: GameCtx, s: RunState, id: UnitId): RunState {
+  return canAcquire(ctx, s, id) ? s : makeRoom(ctx, s);
+}
+
+/**
+ * Board value as the bot sees it: unit power, plus each active faction tier worth about 6% of
+ * the board per unit it needs (roughly what `npm run factions` measures).
+ */
+function boardValue(ctx: GameCtx, units: readonly OwnedUnit[]): number {
+  const raw = units.reduce((a, u) => a + power(ctx, u), 0);
+  let pct = 0;
+  for (const t of teamTraits(
+    ctx.content,
+    units.map((u) => u.def),
+  )) {
+    const def = ctx.content.db.traits[t.trait];
+    const th = t.level >= 0 ? def?.thresholds[t.level] : undefined;
+    if (def?.kind === 'faction' && th) pct += th.count * 6;
+  }
+  return raw * (1 + pct / 100);
+}
+
+/** Field the strongest units, then swap bench units in while that turns on faction bonuses. */
+export function arrangeBoard(ctx: GameCtx, s: RunState): RunState {
+  const max = teamSize(ctx, s);
+  const ranked = [...s.units].sort((a, b) => power(ctx, b) - power(ctx, a) || a.uid - b.uid);
+  // Distinct defs first so traits count; duplicates only if room remains.
+  const chosen: OwnedUnit[] = [];
+  const seen = new Set<string>();
+  for (const u of ranked) {
+    if (chosen.length >= max || seen.has(u.def)) continue;
+    chosen.push(u);
+    seen.add(u.def);
+  }
+  for (const u of ranked) if (chosen.length < max && !chosen.includes(u)) chosen.push(u);
+  // Hill-climb: best single swap (or drop, for exact-count factions) until nothing improves.
+  for (let pass = 0; pass < 12; pass++) {
+    let best = boardValue(ctx, chosen);
+    let move: (() => void) | null = null;
+    for (let i = 0; i < chosen.length; i++) {
+      for (const out of ranked) {
+        if (chosen.includes(out)) continue;
+        const trial = chosen.map((c, k) => (k === i ? out : c));
+        const v = boardValue(ctx, trial);
+        if (v > best + 1e-9) {
+          best = v;
+          move = () => (chosen[i] = out);
+        }
+      }
+    }
+    if (!move) break;
+    move();
+  }
+  const cells = autoPlace(
+    ctx,
+    chosen.map((u) => u.def),
+    'player',
+  );
+  // Clear the board to the bench, then place.
+  let st = s;
+  let benchIdx = 0;
+  const usedBench = (): Set<number> =>
+    new Set(st.units.flatMap((u) => (u.slot.kind === 'bench' ? [u.slot.index] : [])));
+  for (const u of s.units) {
+    if (u.slot.kind !== 'board') continue;
+    const used = usedBench();
+    while (used.has(benchIdx)) benchIdx++;
+    if (benchIdx >= ctx.config.run.benchSize) break;
+    st = tryAct(ctx, st, { type: 'moveUnit', uid: u.uid, to: { kind: 'bench', index: benchIdx } });
+  }
+  chosen.forEach((u, i) => {
+    const c = cells[i];
+    if (c) st = tryAct(ctx, st, { type: 'moveUnit', uid: u.uid, to: { kind: 'board', x: c.x, y: c.y } });
+  });
+  return st;
+}
+
+/** Equip every inventory item: fuse if possible, else strongest unit with a free slot. */
+export function equipGreedy(ctx: GameCtx, s: RunState): RunState {
+  let st = s;
+  for (let guard = 0; guard < 32 && st.inventory.length > 0; guard++) {
+    const item = st.inventory[0] as string;
+    const board = st.units
+      .filter((u) => u.slot.kind === 'board')
+      .sort((a, b) => power(ctx, b) - power(ctx, a));
+    const candidates = board.length ? board : [...st.units];
+    let done = false;
+    for (const u of candidates) {
+      const p = previewEquip(ctx, st, item, u.uid);
+      if (p.kind === 'fuse') {
+        st = act(ctx, st, {
+          type: 'equipItem',
+          inventoryIndex: 0,
+          uid: u.uid,
+          fuseWith: p.options[0]?.heldIndex ?? 0,
+        });
+        done = true;
+        break;
+      }
+    }
+    if (!done)
+      for (const u of candidates) {
+        if (previewEquip(ctx, st, item, u.uid).kind === 'equip') {
+          st = act(ctx, st, { type: 'equipItem', inventoryIndex: 0, uid: u.uid, fuseWith: null });
+          done = true;
+          break;
+        }
+      }
+    if (!done) break;
+  }
+  return st;
+}
+
+const NODE_PREF = ['treasure', 'battle', 'shop', 'event', 'rest', 'elite', 'boss'] as const;
+
+/** One decision. Returns the next state. */
+export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
+  if (s.evolution) return act(ctx, s, { type: 'chooseEvolution', index: 0 });
+  const ph = s.phase;
+  switch (ph.kind) {
+    case 'draft': {
+      const i = bestOffer(ctx, s, ph.offer) ?? 0;
+      log.picks.push(ph.offer[i] as string);
+      return act(ctx, s, { type: 'draftPick', index: i });
+    }
+    case 'map': {
+      const opts = availableNodes(s.map, s.path);
+      const ranked = [...opts].sort((a, b) => {
+        const ta = s.map.nodes[a]?.type ?? 'battle';
+        const tb = s.map.nodes[b]?.type ?? 'battle';
+        const pa = ta === 'rest' && s.lives < ctx.config.run.lives ? -1 : NODE_PREF.indexOf(ta);
+        const pb = tb === 'rest' && s.lives < ctx.config.run.lives ? -1 : NODE_PREF.indexOf(tb);
+        return pa - pb || (a < b ? -1 : 1);
+      });
+      return act(ctx, s, { type: 'chooseNode', node: ranked[0] as string });
+    }
+    case 'prepare': {
+      let st = s;
+      const price = nextSlotPrice(ctx, st);
+      // Go wider when rich: buy a slot if the bench has someone to put in it and gold remains.
+      if (price !== null && st.gold >= price + 4 && benchUnits(st).length > 0)
+        st = act(ctx, st, { type: 'buySlot' });
+      st = arrangeBoard(ctx, equipGreedy(ctx, st));
+      return act(ctx, st, { type: 'startBattle' });
+    }
+    case 'battle':
+      return act(ctx, s, { type: 'finishBattle' });
+    case 'reward': {
+      if (ph.items.length) return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
+      const rc = ph.recruit;
+      if (rc) {
+        // Spend points greedily: duplicates first, then highest tier, while affordable.
+        const open = rc.offers.map((o, i) => ({ o, i })).filter(({ o }) => !o.sold && o.cost <= rc.points);
+        const i = bestOffer(
+          ctx,
+          s,
+          open.map(({ o }) => o.id),
+        );
+        const pick = i === null ? undefined : open[i];
+        if (pick) {
+          const st = acquireWithRoom(ctx, s, pick.o.id);
+          if (canAcquire(ctx, st, pick.o.id)) {
+            log.picks.push(pick.o.id);
+            return act(ctx, st, { type: 'recruitBuy', index: pick.i });
+          }
+        } else if (rc.points > ctx.config.economy.recruit.rerollCost) {
+          return act(ctx, s, { type: 'recruitReroll' });
+        }
+      }
+      return act(ctx, s, { type: 'leaveNode' });
+    }
+    case 'shop': {
+      // Buy units (duplicates/highest tier) then components, while affordable.
+      const offers = ph.offers
+        .map((o, i) => ({ o, i }))
+        .filter(({ o }) => !o.sold && o.price <= s.gold)
+        .sort((a, b) => {
+          const sa = a.o.kind === 'unit' ? offerScore(ctx, s, a.o.id) : 1;
+          const sb = b.o.kind === 'unit' ? offerScore(ctx, s, b.o.id) : 1;
+          return sb - sa || a.i - b.i;
+        });
+      const pick = offers[0];
+      if (!pick) return act(ctx, equipGreedy(ctx, s), { type: 'leaveNode' });
+      let st = s;
+      if (pick.o.kind === 'unit') {
+        st = acquireWithRoom(ctx, st, pick.o.id);
+        if (!canAcquire(ctx, st, pick.o.id)) return act(ctx, st, { type: 'leaveNode' });
+        log.picks.push(pick.o.id);
+      }
+      return act(ctx, st, { type: 'shopBuy', index: pick.i });
+    }
+    case 'event': {
+      if (ph.chosen !== null) return act(ctx, s, { type: 'leaveNode' });
+      const ev = ctx.content.db.events[ph.event];
+      for (let i = 0; i < (ev?.choices.length ?? 0); i++) {
+        const r = applyAction(ctx, s, { type: 'eventChoose', index: i });
+        // Avoid choices that cost a life when low.
+        const costsLife = ev?.choices[i]?.outcomes.some((o) => o.kind === 'lives' && o.amount < 0);
+        if (r.ok && !(costsLife && s.lives <= 1)) return r.state;
+      }
+      return act(ctx, s, { type: 'eventChoose', index: 1 });
+    }
+    case 'rest':
+      return act(ctx, s, { type: 'restChoose', choice: s.lives < ctx.config.run.lives ? 'life' : 'boost' });
+    case 'treasure':
+      return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
+    case 'ended':
+      return s;
+  }
+}
+
+export function playRun(ctx: GameCtx, start: RunState, maxSteps = 2000): { final: RunState; log: BotLog } {
+  const log: BotLog = { picks: [] };
+  let s = start;
+  for (let i = 0; i < maxSteps && s.phase.kind !== 'ended'; i++) s = botStep(ctx, s, log);
+  if (s.phase.kind !== 'ended') throw new Error('bot run did not finish');
+  return { final: s, log };
+}

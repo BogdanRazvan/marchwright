@@ -1,0 +1,161 @@
+import type { BattleInput, BattleUnitSetup } from '../battle/types';
+import type { EventId, ItemId, NodeId, UnitId, UnitUid } from '../ids';
+import type { MapGraph } from '../map/types';
+import type { RngStream } from '../rng';
+import type { StatMods } from '../stats';
+
+export const RUN_STATE_VERSION = 4;
+
+/** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
+export type Slot =
+  | { readonly kind: 'board'; readonly x: number; readonly y: number }
+  | { readonly kind: 'bench'; readonly index: number };
+
+export interface OwnedUnit {
+  readonly uid: UnitUid;
+  readonly def: UnitId;
+  readonly items: readonly ItemId[];
+  /** Permanent bonuses from rest sites and events. Summed when units merge. */
+  readonly bonus: StatMods;
+  readonly slot: Slot;
+}
+
+/** A unit offered on the post-battle recruit screen, priced in recruit points. */
+export interface RecruitOffer {
+  readonly id: UnitId;
+  readonly cost: number;
+  readonly sold: boolean;
+}
+
+export interface Recruit {
+  /** Points for this round only; lost when leaving the reward screen. */
+  readonly points: number;
+  readonly offers: readonly RecruitOffer[];
+  readonly rerolls: number;
+}
+
+export type ShopOffer =
+  | { readonly kind: 'unit'; readonly id: UnitId; readonly price: number; readonly sold: boolean }
+  | { readonly kind: 'item'; readonly id: ItemId; readonly price: number; readonly sold: boolean };
+
+/** What the run is waiting on. The UI renders one screen per phase kind. */
+export type Phase =
+  | { readonly kind: 'draft'; readonly round: number; readonly offer: readonly UnitId[] }
+  | { readonly kind: 'map' }
+  | {
+      readonly kind: 'prepare';
+      readonly node: NodeId;
+      readonly enemy: readonly BattleUnitSetup[];
+      readonly attempt: number;
+    }
+  /** Battle resolved. The UI re-simulates `input` to get events for playback (deterministic). */
+  | {
+      readonly kind: 'battle';
+      readonly node: NodeId;
+      readonly input: BattleInput;
+      readonly won: boolean;
+      readonly attempt: number;
+    }
+  | {
+      readonly kind: 'reward';
+      readonly node: NodeId;
+      readonly won: boolean;
+      readonly gold: number; // already credited; shown on the screen
+      readonly recruit: Recruit | null;
+      readonly items: readonly ItemId[]; // component choice (elite win), empty once picked
+    }
+  | {
+      readonly kind: 'shop';
+      readonly node: NodeId;
+      readonly offers: readonly ShopOffer[];
+      readonly rerolls: number;
+    }
+  | { readonly kind: 'event'; readonly node: NodeId; readonly event: EventId; readonly chosen: number | null }
+  | { readonly kind: 'rest'; readonly node: NodeId }
+  | { readonly kind: 'treasure'; readonly node: NodeId; readonly items: readonly ItemId[] }
+  | { readonly kind: 'ended'; readonly outcome: 'victory' | 'defeat' };
+
+export type PhaseKind = Phase['kind'];
+
+export interface RunStats {
+  readonly battlesWon: number;
+  readonly battlesLost: number;
+  /** Index = floor (1-based; index 0 unused). */
+  readonly livesLostByFloor: readonly number[];
+  readonly unitsPicked: readonly UnitId[];
+  readonly unitsEvolved: readonly UnitId[];
+  readonly itemsBuilt: readonly ItemId[];
+}
+
+/**
+ * mergeCount identical units are ready to evolve and the player must pick what they become.
+ * While this is set, the only allowed action is chooseEvolution.
+ */
+export interface PendingEvolution {
+  readonly from: UnitId;
+  readonly uids: readonly UnitUid[];
+  readonly options: readonly UnitId[];
+}
+
+/** Plain JSON. Anything derivable (traits, team size, battle events) is not stored. */
+export interface RunState {
+  readonly version: number;
+  readonly seed: number;
+  readonly act: number; // index into ContentDb.acts
+  readonly rng: Readonly<Record<RngStream, number>>;
+  readonly map: MapGraph;
+  readonly path: readonly NodeId[]; // visited nodes, last = current
+  readonly lives: number;
+  readonly gold: number;
+  readonly nextUid: UnitUid;
+  /** Ordered by uid, which is acquisition order. */
+  readonly units: readonly OwnedUnit[];
+  readonly inventory: readonly ItemId[];
+  readonly seenEvents: readonly EventId[];
+  /** Board slots bought with gold, on top of the natural team size. */
+  readonly extraSlots: number;
+  readonly evolution: PendingEvolution | null;
+  readonly phase: Phase;
+  readonly stats: RunStats;
+}
+
+/** Every player decision. applyAction(state, action, ctx) => new state | error. */
+export type PlayerAction =
+  | { readonly type: 'draftPick'; readonly index: number }
+  | { readonly type: 'chooseNode'; readonly node: NodeId }
+  | { readonly type: 'moveUnit'; readonly uid: UnitUid; readonly to: Slot } // swaps if occupied
+  | { readonly type: 'sellUnit'; readonly uid: UnitUid }
+  /** Equip from inventory. `fuseWith` = index of a held item to combine with (after UI confirmation). */
+  | {
+      readonly type: 'equipItem';
+      readonly inventoryIndex: number;
+      readonly uid: UnitUid;
+      readonly fuseWith: number | null;
+    }
+  | { readonly type: 'unequipItem'; readonly uid: UnitUid; readonly itemIndex: number }
+  | { readonly type: 'fuseInventory'; readonly a: number; readonly b: number }
+  | { readonly type: 'chooseEvolution'; readonly index: number }
+  | { readonly type: 'buySlot' }
+  | { readonly type: 'startBattle' }
+  | { readonly type: 'finishBattle' } // battle playback done -> reward / ended
+  | { readonly type: 'recruitBuy'; readonly index: number }
+  | { readonly type: 'recruitReroll' }
+  | { readonly type: 'pickItem'; readonly index: number }
+  | { readonly type: 'shopBuy'; readonly index: number }
+  | { readonly type: 'shopReroll' }
+  | { readonly type: 'restChoose'; readonly choice: 'life' | 'boost' }
+  | { readonly type: 'eventChoose'; readonly index: number }
+  | { readonly type: 'leaveNode' };
+
+export type ActionResult =
+  { readonly ok: true; readonly state: RunState } | { readonly ok: false; readonly error: string };
+
+/** What Platform persists. The core never reads the clock; the UI stamps savedAt. */
+export interface SaveFile {
+  readonly version: number;
+  readonly savedAt: number;
+  readonly run: RunState;
+}
+
+/** migrations[n] upgrades a save's run from version n to n + 1. */
+export type Migration = (old: unknown) => unknown;

@@ -1,0 +1,717 @@
+/**
+ * 3D battle effects: glowing particles, ground shockwaves, shield bubbles and projectiles.
+ * Cosmetic only (Math.random is fine), pooled, additive-blended for a magical glow.
+ */
+import {
+  AdditiveBlending,
+  ConeGeometry,
+  CylinderGeometry,
+  PlaneGeometry,
+  CanvasTexture,
+  Color,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  RingGeometry,
+  SphereGeometry,
+  Sprite,
+  SpriteMaterial,
+  SRGBColorSpace,
+  Vector3,
+  type Texture,
+  BufferAttribute,
+  BufferGeometry,
+  ShaderMaterial,
+} from 'three';
+
+function glowTexture(): Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (g) {
+    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,1)');
+    grd.addColorStop(0.25, 'rgba(255,255,255,0.8)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 64, 64);
+  }
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+function starTexture(): Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (g) {
+    g.translate(32, 32);
+    g.fillStyle = '#fff';
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 ? 11 : 28;
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath();
+    g.fill();
+  }
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  return t;
+}
+
+interface Particle {
+  sprite: Sprite;
+  active: boolean;
+  start: number;
+  life: number;
+  pos: Vector3;
+  vel: Vector3;
+  gravity: number;
+  size: number;
+}
+
+interface Timed {
+  mesh: Mesh;
+  active: boolean;
+  start: number;
+  dur: number;
+  r0: number;
+  r1: number;
+  alpha: number;
+  follow: (() => Vector3 | null) | null;
+}
+
+interface Shot {
+  /** Arrow model or orb sprites; +z points along the flight. */
+  root: Group;
+  kind: 'bolt' | 'orb';
+  active: boolean;
+  /** Battle tick the projectile leaves the hand (after the draw / cast wind-up). */
+  releaseTick: number;
+  endTick: number;
+  launched: boolean;
+  from: Vector3;
+  to: () => Vector3 | null;
+  last: Vector3;
+  /** Peak height of the flight arc above the straight line. */
+  arc: number;
+  color: Color;
+  /** Short fading ribbon behind the projectile. */
+  trail: Trail;
+  /** Fx second of the last mote (orbs shed a few soft motes). */
+  emitAt: number;
+  /** Tinted parts: arrow fletching, or the orb's halo. */
+  tint: MeshBasicMaterial | SpriteMaterial;
+  halo: Sprite | null;
+}
+
+export interface ParticleOpts {
+  count?: number;
+  spread?: number;
+  speed?: number;
+  rise?: number;
+  gravity?: number;
+  life?: number;
+  size?: number;
+  star?: boolean;
+}
+
+interface TrailPoint {
+  readonly tip: Vector3;
+  readonly base: Vector3;
+  readonly t: number;
+}
+
+/** A fading ribbon swept by a weapon between its base and tip. */
+class Trail {
+  readonly mesh: Mesh;
+  readonly points: TrailPoint[] = [];
+  private readonly positions: Float32Array;
+  private readonly alphas: Float32Array;
+  static readonly MAX = 24;
+  static readonly LIFE = 0.16;
+
+  /**
+   * `life`: seconds a sample stays visible. `edge`: alpha of the base edge relative to the tip
+   * (weapon swings fade toward the hilt; projectile streaks are even across).
+   */
+  constructor(
+    color: string | number | Color,
+    private readonly life = Trail.LIFE,
+    private readonly edge = 0.15,
+    private readonly strength = 0.85,
+  ) {
+    const geo = new BufferGeometry();
+    this.positions = new Float32Array(Trail.MAX * 2 * 3);
+    this.alphas = new Float32Array(Trail.MAX * 2);
+    geo.setAttribute('position', new BufferAttribute(this.positions, 3));
+    geo.setAttribute('alpha', new BufferAttribute(this.alphas, 1));
+    const idx: number[] = [];
+    for (let i = 0; i < Trail.MAX - 1; i++) {
+      const a = i * 2;
+      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    geo.setIndex(idx);
+    const mat = new ShaderMaterial({
+      uniforms: { color: { value: new Color(color) }, strength: { value: strength } },
+      vertexShader: `attribute float alpha; varying float vA; void main(){ vA = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `uniform vec3 color; uniform float strength; varying float vA; void main(){ gl_FragColor = vec4(color * 1.6, vA * strength); }`,
+      transparent: true,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      // Drawn in the effects pass, which has no scene depth to test against.
+      depthTest: false,
+      side: DoubleSide,
+    });
+    this.mesh = new Mesh(geo, mat);
+    this.mesh.frustumCulled = false;
+  }
+
+  setColor(color: Color): void {
+    ((this.mesh.material as ShaderMaterial).uniforms.color?.value as Color).copy(color);
+  }
+
+  reset(): void {
+    this.points.length = 0;
+  }
+
+  push(tip: Vector3, base: Vector3, now: number): void {
+    this.points.push({ tip: tip.clone(), base: base.clone(), t: now });
+    if (this.points.length > Trail.MAX) this.points.shift();
+  }
+
+  update(now: number): void {
+    while (this.points.length && now - (this.points[0]?.t ?? now) > this.life) this.points.shift();
+    const n = this.points.length;
+    for (let i = 0; i < Trail.MAX; i++) {
+      const p = this.points[Math.min(i, n - 1)];
+      if (!p || n < 2) {
+        this.alphas[i * 2] = 0;
+        this.alphas[i * 2 + 1] = 0;
+        continue;
+      }
+      this.positions.set([p.tip.x, p.tip.y, p.tip.z, p.base.x, p.base.y, p.base.z], i * 6);
+      const a = i < n ? Math.max(0, 1 - (now - p.t) / this.life) * (i / Math.max(1, n - 1)) : 0;
+      this.alphas[i * 2] = a;
+      this.alphas[i * 2 + 1] = a * this.edge;
+    }
+    const geo = this.mesh.geometry;
+    (geo.getAttribute('position') as BufferAttribute).needsUpdate = true;
+    (geo.getAttribute('alpha') as BufferAttribute).needsUpdate = true;
+    this.mesh.visible = n >= 2;
+  }
+}
+
+export class Fx3D {
+  readonly group = new Group();
+  private readonly glow = glowTexture();
+  private readonly star = starTexture();
+  private readonly particles: Particle[] = [];
+  private readonly rings: Timed[] = [];
+  private readonly bubbles: Timed[] = [];
+  private readonly slashes: Timed[] = [];
+  private readonly beams: { mesh: Mesh; active: boolean; start: number; dur: number; width: number }[] = [];
+  private readonly shots: Shot[] = [];
+  private readonly tmp = new Vector3();
+  private readonly dir = new Vector3();
+  private readonly up = new Vector3(0, 1, 0);
+  private readonly aim = new Vector3();
+  private readonly side = new Vector3();
+  private readonly tip = new Vector3();
+  private readonly base = new Vector3();
+  private readonly trails = new Map<number, Trail>();
+
+  /** Add a sample to a unit's weapon trail. */
+  trailPoint(id: number, tip: Vector3, base: Vector3, color: string | number, now: number): void {
+    let t = this.trails.get(id);
+    if (!t) {
+      // Weapon swings: a short, light streak (it draws over the body, so it must stay subtle).
+      t = new Trail(color, 0.11, 0.1, 0.32);
+      this.trails.set(id, t);
+      this.group.add(t.mesh);
+    }
+    t.push(tip, base, now);
+  }
+
+  particlesAt(at: Vector3, color: string | number | Color, now: number, o: ParticleOpts = {}): void {
+    const count = o.count ?? 10;
+    for (let i = 0; i < count; i++) {
+      const p = this.acquireParticle(o.star ?? false);
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * (o.spread ?? 0.15);
+      const sp = (o.speed ?? 0.8) * (0.5 + Math.random() * 0.8);
+      p.active = true;
+      p.start = now;
+      p.life = (o.life ?? 0.7) * (0.7 + Math.random() * 0.6);
+      p.pos.set(at.x + Math.cos(a) * r, at.y + (Math.random() - 0.5) * r, at.z + Math.sin(a) * r);
+      p.vel.set(Math.cos(a) * sp, (o.rise ?? 0.4) + (Math.random() - 0.3) * sp, Math.sin(a) * sp);
+      p.gravity = o.gravity ?? 0;
+      p.size = (o.size ?? 0.12) * (0.7 + Math.random() * 0.6);
+      p.sprite.material.color.set(color);
+      p.sprite.visible = true;
+      p.sprite.position.copy(p.pos);
+      p.sprite.scale.setScalar(p.size);
+    }
+  }
+
+  /** Expanding ground ring (shockwave). */
+  ring(
+    at: Vector3,
+    r0: number,
+    r1: number,
+    color: string | number,
+    now: number,
+    dur = 0.5,
+    alpha = 0.9,
+  ): void {
+    let t = this.rings.find((q) => !q.active);
+    if (!t) {
+      const mesh = new Mesh(
+        new RingGeometry(0.82, 1, 48),
+        new MeshBasicMaterial({
+          transparent: true,
+          blending: AdditiveBlending,
+          depthWrite: false,
+          side: DoubleSide,
+        }),
+      );
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.visible = false;
+      this.group.add(mesh);
+      t = { mesh, active: false, start: 0, dur: 0, r0: 0, r1: 0, alpha: 1, follow: null };
+      this.rings.push(t);
+    }
+    this.startTimed(t, at, r0, r1, color, now, dur, alpha, null);
+    t.mesh.position.y = 0.08;
+  }
+
+  /** A bolt of light from caster to target that flashes and fades (instant single-target spells). */
+  beam(from: Vector3, to: Vector3, color: string | number, now: number, dur = 0.24, width = 0.05): void {
+    let b = this.beams.find((q) => !q.active);
+    if (!b) {
+      const mesh = new Mesh(
+        new CylinderGeometry(1, 1, 1, 8, 1, true),
+        new MeshBasicMaterial({
+          transparent: true,
+          blending: AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+        }),
+      );
+      mesh.renderOrder = 6;
+      mesh.visible = false;
+      this.group.add(mesh);
+      b = { mesh, active: false, start: 0, dur: 0, width: 0 };
+      this.beams.push(b);
+    }
+    const len = from.distanceTo(to);
+    b.mesh.position.copy(from).add(to).multiplyScalar(0.5);
+    b.mesh.scale.set(width, len, width);
+    // Cylinders stand on +y: tip it over to lie from `from` to `to`.
+    b.mesh.quaternion.setFromUnitVectors(this.up, this.dir.subVectors(to, from).normalize());
+    (b.mesh.material as MeshBasicMaterial).color.set(color).multiplyScalar(1.6);
+    b.active = true;
+    b.start = now;
+    b.dur = dur;
+    b.width = width;
+    b.mesh.visible = true;
+  }
+
+  /** A quick crescent swept across the point of impact, facing along `dir` (horizontal). */
+  slash(at: Vector3, dir: Vector3, color: string | number, now: number, size = 0.3): void {
+    let t = this.slashes.find((q) => !q.active);
+    if (!t) {
+      const mesh = new Mesh(
+        new RingGeometry(0.78, 1, 28, 1, -1.1, 2.2),
+        new MeshBasicMaterial({
+          transparent: true,
+          blending: AdditiveBlending,
+          depthWrite: false,
+          depthTest: false,
+          side: DoubleSide,
+        }),
+      );
+      mesh.renderOrder = 6;
+      mesh.visible = false;
+      this.group.add(mesh);
+      t = { mesh, active: false, start: 0, dur: 0, r0: 0, r1: 0, alpha: 1, follow: null };
+      this.slashes.push(t);
+    }
+    this.startTimed(t, at, size * 0.7, size, color, now, 0.14, 0.5, null);
+    // Lie the arc across the blow: face the swing direction, tilted like a diagonal cut.
+    t.mesh.rotation.set(0, Math.atan2(dir.x, dir.z), 0);
+    t.mesh.rotateX(-Math.PI / 2 + 0.5);
+    t.mesh.rotateZ(Math.PI / 2 + (Math.random() - 0.5) * 0.8);
+  }
+
+  /** Translucent sphere that pops around a unit (shield gained, area blast core). */
+  bubble(
+    at: Vector3,
+    r0: number,
+    r1: number,
+    color: string | number,
+    now: number,
+    dur = 0.6,
+    alpha = 0.45,
+    follow: (() => Vector3 | null) | null = null,
+  ): void {
+    let t = this.bubbles.find((q) => !q.active);
+    if (!t) {
+      const mesh = new Mesh(
+        new SphereGeometry(1, 24, 16),
+        new MeshBasicMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false }),
+      );
+      mesh.visible = false;
+      this.group.add(mesh);
+      t = { mesh, active: false, start: 0, dur: 0, r0: 0, r1: 0, alpha: 1, follow: null };
+      this.bubbles.push(t);
+    }
+    this.startTimed(t, at, r0, r1, color, now, dur, alpha, follow);
+  }
+
+  /**
+   * Projectile from `from` homing on `to()`. It leaves at `releaseTick` (defaults to
+   * `startTick`) and lands exactly at `endTick` (battle ticks).
+   */
+  shoot(
+    kind: 'bolt' | 'orb',
+    from: Vector3,
+    to: () => Vector3 | null,
+    startTick: number,
+    endTick: number,
+    color: string | number,
+    releaseTick = startTick,
+  ): void {
+    let s = this.shots.find((q) => !q.active && q.kind === kind);
+    if (!s) {
+      s = kind === 'bolt' ? this.makeArrow() : this.makeOrb();
+      this.group.add(s.root, s.trail.mesh);
+      this.shots.push(s);
+    }
+    s.active = true;
+    s.launched = false;
+    s.releaseTick = Math.max(startTick, Math.min(releaseTick, endTick - 1));
+    s.endTick = Math.max(endTick, s.releaseTick + 1);
+    s.from.copy(from);
+    s.last.copy(to() ?? from);
+    s.to = to;
+    const dist = Math.hypot(s.last.x - from.x, s.last.z - from.z);
+    // Arrows loft over the battlefield; magic flies flatter.
+    s.arc = kind === 'bolt' ? Math.min(0.6, 0.12 + dist * 0.07) : Math.min(0.25, dist * 0.03);
+    s.color.set(color);
+    if (kind === 'orb') {
+      // Magic should glow: greys become a pale arcane blue, every hue is lifted toward white.
+      const hsl = { h: 0, s: 0, l: 0 };
+      s.color.getHSL(hsl);
+      if (hsl.s < 0.2) s.color.set('#bcd8ff');
+      else s.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.max(0.55, hsl.l));
+    }
+    s.tint.color.copy(s.color);
+    if (kind === 'orb') s.tint.color.multiplyScalar(1.5);
+    s.trail.setColor(kind === 'bolt' ? new Color('#fff4dc') : s.color);
+    s.trail.reset();
+    s.emitAt = 0;
+    s.root.position.copy(from);
+    s.root.visible = false;
+  }
+
+  /** Advance: `now` in fx seconds, `tick` battle ticks. Returns impacts of shots that landed. */
+  update(
+    now: number,
+    tick: number,
+    onLand?: (at: Vector3, kind: 'bolt' | 'orb', color: Color) => void,
+  ): void {
+    for (const t of this.trails.values()) t.update(now);
+    for (const p of this.particles) {
+      if (!p.active) continue;
+      const age = now - p.start;
+      const t = age / p.life;
+      if (t >= 1 || age < 0) {
+        if (t >= 1) p.active = false;
+        p.sprite.visible = false;
+        continue;
+      }
+      p.sprite.visible = true;
+      p.sprite.position.set(
+        p.pos.x + p.vel.x * age,
+        p.pos.y + p.vel.y * age - 0.5 * p.gravity * age * age,
+        p.pos.z + p.vel.z * age,
+      );
+      p.sprite.material.opacity = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+      p.sprite.scale.setScalar(p.size * (1 - 0.4 * t));
+    }
+    for (const b of this.beams) {
+      if (!b.active) continue;
+      const t = (now - b.start) / b.dur;
+      if (t >= 1) {
+        b.active = false;
+        b.mesh.visible = false;
+        continue;
+      }
+      // Scheduled to start later (lands with a projectile).
+      b.mesh.visible = t >= 0;
+      if (t < 0) continue;
+      // A hard flash that thins out as it fades.
+      (b.mesh.material as MeshBasicMaterial).opacity = (1 - t) * (1 - t);
+      b.mesh.scale.x = b.mesh.scale.z = Math.max(0.008, b.width * (1 - 0.7 * t));
+    }
+    for (const list of [this.rings, this.bubbles, this.slashes]) {
+      for (const r of list) {
+        if (!r.active) continue;
+        const t = (now - r.start) / r.dur;
+        if (t >= 1) {
+          r.active = false;
+          r.mesh.visible = false;
+          continue;
+        }
+        r.mesh.visible = t >= 0;
+        if (t < 0) continue;
+        const e = 1 - (1 - t) * (1 - t);
+        const sc = r.r0 + (r.r1 - r.r0) * e;
+        r.mesh.scale.setScalar(sc);
+        const f = r.follow?.();
+        if (f) r.mesh.position.copy(f);
+        (r.mesh.material as MeshBasicMaterial).opacity = r.alpha * (1 - t);
+      }
+    }
+    for (const s of this.shots) {
+      s.trail.update(now);
+      if (!s.active) continue;
+      const target = s.to();
+      if (target) s.last.copy(target);
+      if (tick < s.releaseTick) continue;
+      if (!s.launched) {
+        s.launched = true;
+        s.root.visible = true;
+        // A small release flash at the bow or hand.
+        this.particlesAt(s.from, s.kind === 'orb' ? s.color : '#fff1cf', now, {
+          count: 1,
+          spread: 0,
+          speed: 0,
+          rise: 0,
+          life: 0.16,
+          size: s.kind === 'orb' ? 0.34 : 0.2,
+        });
+      }
+      const t = (tick - s.releaseTick) / (s.endTick - s.releaseTick);
+      if (t >= 1) {
+        s.active = false;
+        s.root.visible = false;
+        onLand?.(s.last, s.kind, s.color);
+        continue;
+      }
+      // Position on a parabolic arc, facing along its tangent (nose up, then down).
+      const h = 4 * t * (1 - t);
+      this.tmp.lerpVectors(s.from, s.last, t);
+      this.tmp.y += s.arc * h;
+      s.root.position.copy(this.tmp);
+      this.dir.subVectors(s.last, s.from);
+      this.dir.y += s.arc * 4 * (1 - 2 * t);
+      this.dir.normalize();
+      this.aim.copy(this.tmp).add(this.dir);
+      s.root.lookAt(this.aim);
+      // Streak: a thin ribbon lying flat across the flight direction.
+      this.side.set(-this.dir.z, 0, this.dir.x).normalize();
+      const w = s.kind === 'bolt' ? 0.012 : 0.04;
+      this.tip.copy(this.tmp).addScaledVector(this.side, w);
+      this.base.copy(this.tmp).addScaledVector(this.side, -w);
+      s.trail.push(this.tip, this.base, now);
+      if (s.kind === 'orb' && s.halo) {
+        s.halo.scale.setScalar(0.36 * (1 + 0.1 * Math.sin(now * 32)));
+        if (now - s.emitAt > 0.035) {
+          s.emitAt = now;
+          this.particlesAt(this.tmp, s.color, now, {
+            count: 1,
+            spread: 0.02,
+            speed: 0.04,
+            rise: 0.03,
+            life: 0.28,
+            size: 0.09,
+          });
+        }
+      }
+    }
+  }
+
+  clear(): void {
+    for (const t of this.trails.values()) {
+      this.group.remove(t.mesh);
+      t.mesh.geometry.dispose();
+      (t.mesh.material as ShaderMaterial).dispose();
+    }
+    this.trails.clear();
+    for (const p of this.particles) {
+      p.active = false;
+      p.sprite.visible = false;
+    }
+    for (const b of this.beams) {
+      b.active = false;
+      b.mesh.visible = false;
+    }
+    for (const r of [...this.rings, ...this.bubbles, ...this.slashes]) {
+      r.active = false;
+      r.mesh.visible = false;
+    }
+    for (const s of this.shots) {
+      s.active = false;
+      s.root.visible = false;
+      s.trail.reset();
+    }
+  }
+
+  dispose(): void {
+    this.group.traverse((o) => {
+      if (o instanceof Mesh) {
+        (o.geometry as BufferGeometry).dispose();
+        (o.material as MeshBasicMaterial).dispose();
+      } else if (o instanceof Sprite) o.material.dispose();
+    });
+    this.glow.dispose();
+    this.star.dispose();
+  }
+
+  private newShot(
+    kind: 'bolt' | 'orb',
+    root: Group,
+    tint: Shot['tint'],
+    halo: Sprite | null,
+    trail: Trail,
+  ): Shot {
+    root.visible = false;
+    // The effects pass runs after ambient occlusion without the scene's depth, so projectiles
+    // draw on top (as in most games) instead of testing against a stale depth buffer.
+    root.traverse((o) => {
+      const m = (o as Mesh | Sprite).material as MeshBasicMaterial | SpriteMaterial | undefined;
+      if (m) m.depthTest = false;
+      o.renderOrder = 5;
+    });
+    trail.mesh.renderOrder = 4;
+    return {
+      root,
+      kind,
+      active: false,
+      releaseTick: 0,
+      endTick: 0,
+      launched: false,
+      from: new Vector3(),
+      to: () => null,
+      last: new Vector3(),
+      arc: 0,
+      color: new Color(),
+      trail,
+      emitAt: 0,
+      tint,
+      halo,
+    };
+  }
+
+  /** An arrow: wooden shaft, bright steel head and tinted fletching, with a faint glint. */
+  private makeArrow(): Shot {
+    const root = new Group();
+    const wood = new MeshBasicMaterial({ color: 0xead2a2 });
+    const steel = new MeshBasicMaterial({ color: 0xf4f1ea });
+    const fletch = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide });
+    const shaft = new Mesh(new CylinderGeometry(0.009, 0.009, 0.34, 6), wood);
+    shaft.rotation.x = Math.PI / 2;
+    const head = new Mesh(new ConeGeometry(0.024, 0.075, 8), steel);
+    head.rotation.x = Math.PI / 2;
+    head.position.z = 0.2;
+    root.add(shaft, head);
+    for (const r of [0, Math.PI / 2]) {
+      const vane = new Mesh(new PlaneGeometry(0.03, 0.07), fletch);
+      vane.position.z = -0.14;
+      vane.rotation.set(Math.PI / 2, r, 0);
+      root.add(vane);
+    }
+    const glint = new Sprite(
+      new SpriteMaterial({
+        map: this.glow,
+        color: 0xffe7b0,
+        transparent: true,
+        opacity: 0.55,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    glint.scale.setScalar(0.13);
+    glint.position.z = 0.2;
+    root.add(glint);
+    // A touch larger than life so it reads from the high camera.
+    root.scale.setScalar(1.35);
+    return this.newShot('bolt', root, fletch, null, new Trail('#fff4dc', 0.1, 1, 0.6));
+  }
+
+  /** A magic orb: a white-hot core in a softly pulsing tinted halo. */
+  private makeOrb(): Shot {
+    const root = new Group();
+    const sprite = (color: number, opacity: number): SpriteMaterial =>
+      new SpriteMaterial({
+        map: this.glow,
+        color,
+        transparent: true,
+        opacity,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      });
+    const haloMat = sprite(0xffffff, 0.9);
+    const halo = new Sprite(haloMat);
+    halo.scale.setScalar(0.3);
+    const core = new Sprite(sprite(0xffffff, 1));
+    core.scale.setScalar(0.13);
+    root.add(halo, core);
+    return this.newShot('orb', root, haloMat, halo, new Trail('#ffffff', 0.14, 1, 0.55));
+  }
+
+  private startTimed(
+    t: Timed,
+    at: Vector3,
+    r0: number,
+    r1: number,
+    color: string | number,
+    now: number,
+    dur: number,
+    alpha: number,
+    follow: (() => Vector3 | null) | null,
+  ): void {
+    t.active = true;
+    t.start = now;
+    t.dur = dur;
+    t.r0 = r0;
+    t.r1 = r1;
+    t.alpha = alpha;
+    t.follow = follow;
+    (t.mesh.material as MeshBasicMaterial).color.set(color);
+    t.mesh.position.copy(at);
+    t.mesh.scale.setScalar(r0);
+    t.mesh.visible = true;
+  }
+
+  private acquireParticle(star: boolean): Particle {
+    const map = star ? this.star : this.glow;
+    let p = this.particles.find((q) => !q.active && q.sprite.material.map === map);
+    if (!p && this.particles.length > 500) p = this.particles.find((q) => q.sprite.material.map === map);
+    if (!p) {
+      const sprite = new Sprite(
+        new SpriteMaterial({ map, transparent: true, blending: AdditiveBlending, depthWrite: false }),
+      );
+      sprite.visible = false;
+      this.group.add(sprite);
+      p = {
+        sprite,
+        active: false,
+        start: 0,
+        life: 1,
+        pos: new Vector3(),
+        vel: new Vector3(),
+        gravity: 0,
+        size: 0.1,
+      };
+      this.particles.push(p);
+    }
+    return p;
+  }
+}

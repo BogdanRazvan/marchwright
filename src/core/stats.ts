@@ -1,0 +1,55 @@
+/** Stats every battle unit has. Base values come from UnitDef; everything else is a modifier. */
+export interface Stats {
+  maxHp: number;
+  attackDamage: number;
+  /** Attacks per second. */
+  attackSpeed: number;
+  /** Chebyshev distance in cells; 1 = melee. */
+  range: number;
+  /** Reduces physical damage: damage * K / (K + armor). */
+  armor: number;
+  /** Reduces magic damage the same way armor reduces physical. True damage ignores both. */
+  magicResist: number;
+  /** 0..1, share of the target's armor this unit's physical damage ignores. */
+  armorPen: number;
+  /** 0..1, share of the target's magic resist this unit's magic damage ignores. */
+  magicPen: number;
+  maxMana: number;
+  startingMana: number;
+  /** Percent. Ability amounts flagged `ap` are multiplied by (1 + abilityPower / 100). */
+  abilityPower: number;
+  /** Cells per second. */
+  moveSpeed: number;
+  /** Subtracted from every incoming hit after armor. */
+  damageReductionFlat: number;
+  /** 0..1 */
+  dodgeChance: number;
+  /** 0..1, chance an ability is cast a second time. */
+  doubleCastChance: number;
+  /** Multiplier on all mana gained (Tide). 1 = normal. */
+  manaGainMult: number;
+  /** Multiplier on mana gained from damage taken (Warden's Sigil). 1 = normal. */
+  manaFromDamageMult: number;
+  /** Mana gained per second, before manaGainMult. */
+  manaRegen: number;
+  /** Percent more basic-attack damage per cell between attacker and target (Rangers). */
+  damagePerCell: number;
+}
+
+export type StatKey = keyof Stats;
+
+/** Base stats a unit definition provides; the rest default from GameConfig.defaultStats. */
+export type BaseStats = Pick<
+  Stats,
+  'maxHp' | 'attackDamage' | 'attackSpeed' | 'range' | 'armor' | 'maxMana'
+> &
+  Partial<Stats>;
+
+/**
+ * Modifiers. Final stat = (base + sum(flat)) * (1 + sum(pct) / 100).
+ * Items use flat; traits mostly use pct.
+ */
+export interface StatMods {
+  readonly flat?: Partial<Readonly<Stats>>;
+  readonly pct?: Partial<Readonly<Stats>>;
+}
