@@ -15,7 +15,7 @@ import { createRng, type Rng } from '../rng';
 import { atLevel } from '../scalar';
 import type { StatMods, Stats } from '../stats';
 import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffectsFor } from '../units';
-import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup, Team } from './types';
+import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup, StatSnapshot, Team } from './types';
 
 import { BOARD_H, BOARD_W } from '../board';
 export { BOARD_H, BOARD_W };
@@ -176,6 +176,9 @@ class Battle {
   readonly rng: Rng;
   readonly tps: number;
   readonly events: BattleEvent[] = [];
+  /** Every unit's effective stats, at spawn and whenever they change (see `BattleResult.statLog`). */
+  readonly statLog: StatSnapshot[] = [];
+  private readonly loggedStats = new Map<BattleUid, Stats>();
   readonly units: Unit[] = [];
   readonly grid = new Map<number, Unit>();
   pending: PendingHit[] = [];
@@ -315,6 +318,7 @@ class Battle {
     };
     this.units.push(u);
     this.grid.set(cellKey(u.cell), u);
+    this.logStats(u);
     this.emit({
       type: 'unitSpawned',
       tick: this.tick,
@@ -342,6 +346,15 @@ class Battle {
     for (const d of u.dots) if (d.stats) mods.push(d.stats);
     u.stats = applyMods(u.base, mods, u.meleeLocked);
     u.hp = Math.min(u.hp, Math.round(u.stats.maxHp));
+    this.logStats(u);
+  }
+
+  /** Log the unit's stats if any value differs from the last logged (slows recompute every tick). */
+  logStats(u: Unit): void {
+    const last = this.loggedStats.get(u.uid);
+    if (last && (Object.keys(u.stats) as (keyof Stats)[]).every((k) => last[k] === u.stats[k])) return;
+    this.loggedStats.set(u.uid, u.stats);
+    this.statLog.push({ tick: this.tick, uid: u.uid, stats: u.stats });
   }
 
   maxHp(u: Unit): number {
@@ -375,12 +388,17 @@ class Battle {
       if (winner === null) this.tick++;
     }
 
+    // Summons don't decide the battle (see winner()), so the losing side can still have some
+    // standing: they shut down with their side instead of outliving the fight.
+    for (const u of this.units) if (u.alive && u.summoned && u.team !== winner) this.shutDown(u);
+
     const survivors = this.units.filter((u) => u.alive).map((u) => u.uid);
     this.emit({ type: 'battleEnded', tick: this.tick, winner, survivors });
     return {
       winner,
       ticks: this.tick,
       events: this.events,
+      statLog: this.statLog,
       stats: this.units.map((u) => ({
         uid: u.uid,
         team: u.team,
@@ -1398,6 +1416,14 @@ class Battle {
     this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
+  }
+
+  /** Fall without a killer and without death triggers: the battle is already decided. */
+  shutDown(u: Unit): void {
+    u.hp = 0;
+    u.alive = false;
+    this.grid.delete(cellKey(u.cell));
+    this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: null });
   }
 
   heal(src: Unit, target: Unit, raw: number): void {

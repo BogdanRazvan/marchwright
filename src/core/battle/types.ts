@@ -2,7 +2,7 @@ import type { DamageType } from '../effects/types';
 
 /** Built-in statuses use the reserved ids 'stun' and 'taunt'; content statuses use their own ids. */
 import type { AbilityId, BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
-import type { StatMods } from '../stats';
+import type { StatMods, Stats } from '../stats';
 
 export type Team = 'player' | 'enemy';
 
@@ -142,10 +142,22 @@ export type BattleEvent =
 
 export type BattleEventType = BattleEvent['type'];
 
+/** A unit's effective stats (items, traits, buffs and debuffs applied) from `tick` until its next snapshot. */
+export interface StatSnapshot {
+  readonly tick: number;
+  readonly uid: BattleUid;
+  readonly stats: Stats;
+}
+
 export interface BattleResult {
   readonly winner: Team; // a simultaneous wipe counts as an enemy win
   readonly ticks: number;
   readonly events: readonly BattleEvent[];
+  /**
+   * Every unit's effective stats, logged at spawn and whenever a value changes, in tick order: what
+   * the battle screen shows when a unit is inspected mid-fight.
+   */
+  readonly statLog: readonly StatSnapshot[];
   /** Per-unit totals for the post-battle summary and the sim report. */
   readonly stats: readonly {
     readonly uid: BattleUid;

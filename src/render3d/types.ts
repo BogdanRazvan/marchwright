@@ -2,6 +2,23 @@ import type { GameCtx, Team, UnitId } from '../core';
 
 export type BattleSpeed = 1 | 2 | 4;
 
+/** What the battle view shows of a unit right now, for the inspector panel. */
+export interface UnitInspect {
+  readonly uid: number;
+  readonly def: string;
+  readonly team: 'player' | 'enemy';
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly shield: number;
+  readonly mana: number;
+  readonly maxMana: number;
+  readonly alive: boolean;
+  /** Statuses on it now: crowd control, damage over time and buffs, by id. */
+  readonly statuses: readonly string[];
+  /** The battle tick being shown (for the stat log). */
+  readonly tick: number;
+}
+
 export interface BattleViewOptions {
   ctx: GameCtx;
   width: number; // logical px; battle views follow their container through BattleView3D.resize

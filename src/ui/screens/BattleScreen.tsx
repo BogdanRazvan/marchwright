@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { simulate, teamTraits, type BattleResult } from '../../core';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { TraitChips } from '../components/info';
 import { Tip } from '../components/Tip';
+import { UnitInspector } from '../components/UnitInspector';
 import { useStage, useWindowFrame } from '../Stage';
 import { useGame } from '../store';
 
@@ -22,6 +23,13 @@ export function BattleScreen() {
   const [speed, setSpeed] = useState<BattleSpeed>(1);
   const [paused, setPaused] = useState(false);
   const [done, setDone] = useState(false);
+  /** The unit picked on the field, whose stats show in the side panel. */
+  const [picked, setPicked] = useState<number | null>(null);
+  const readUnit = useCallback((uid: number) => view.current?.inspect(uid) ?? null, []);
+  const closeInspector = useCallback(() => {
+    view.current?.select(null);
+    setPicked(null);
+  }, []);
   // Progress and team strength change many times a second: they are written straight to the DOM
   // through refs, so the screen (and its synergy chips) doesn't re-render on every tick.
   const progressBar = useRef<HTMLDivElement>(null);
@@ -60,6 +68,8 @@ export function BattleScreen() {
       };
       bv.onEnd = () => setDone(true);
       bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
+      bv.onSelect = setPicked;
+      setPicked(null);
       bv.play(result);
     });
     return () => {
@@ -88,6 +98,8 @@ export function BattleScreen() {
       else if (k === ' ') {
         e.preventDefault();
         setPaused((p) => !p);
+      } else if (k === 'escape') {
+        closeInspector();
       } else if (k === 'enter' || k === 's') {
         if (done) dispatch({ type: 'finishBattle' });
         else view.current?.skipToEnd();
@@ -95,7 +107,7 @@ export function BattleScreen() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [done, dispatch]);
+  }, [done, dispatch, closeInspector]);
 
   const traits = useMemo(
     () =>
@@ -135,6 +147,15 @@ export function BattleScreen() {
         <div className="battle-synergies enemy">
           <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
         </div>
+        {picked !== null && (
+          <UnitInspector
+            uid={picked}
+            read={readUnit}
+            result={result}
+            input={phase.input}
+            onClose={closeInspector}
+          />
+        )}
         <div className="battle-controls plate">
           <div className="speed-group" role="group" aria-label="Speed">
             {([1, 2, 4] as const).map((s, i) => (
@@ -222,6 +243,9 @@ function ControlsHelp() {
       </div>
       <div className="key-row">
         <kbd>Enter</kbd> <span>Continue when it is over</span>
+      </div>
+      <div className="key-row">
+        <kbd>Click</kbd> <span>A unit's stats (Esc closes them)</span>
       </div>
       <div className="key-row">
         <kbd>Drag</kbd> <span>Rotate the camera</span>

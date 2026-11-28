@@ -60,6 +60,7 @@ import {
   type BattleViewOptions,
   type LineupSpot,
   type LineupUnit,
+  type UnitInspect,
 } from './types';
 import { palette, rarityColors } from '../ui/theme';
 import { createAura, type Aura } from './aura';
@@ -385,6 +386,15 @@ export class BattleView3D {
   onEnd: (() => void) | null = null;
   /** Each team's remaining strength (health plus shields over total health, 0..1), a few times a second. */
   onTeams: ((player: number, enemy: number) => void) | null = null;
+  /**
+   * A click on a unit (its uid) or on empty ground (null). While set, units can be picked: the
+   * cursor shows a hand over them and the picked one wears a gold ring.
+   */
+  onSelect: ((uid: number | null) => void) | null = null;
+  private selected: number | null = null;
+  private selectRing: Mesh | null = null;
+  /** Where the current press started: a press that ends near it is a click, not a camera drag. */
+  private press: { x: number; y: number } | null = null;
 
   private readonly opts: BattleViewOptions;
   private readonly tps: number;
@@ -526,6 +536,7 @@ export class BattleView3D {
 
   play(result: BattleResult): void {
     if (this.destroyed || !this.renderer) return;
+    this.select(null);
     for (const u of this.units.values()) this.removeUnit(u);
     this.units.clear();
     this.castSchool.clear();
@@ -1113,6 +1124,10 @@ export class BattleView3D {
         this.applyUpTo(this.cursor, true);
       }
     }
+    if (this.selectRing?.parent) {
+      const m = this.selectRing.material as MeshBasicMaterial;
+      m.opacity = 0.65 + 0.3 * Math.sin(this.fxSec * 5);
+    }
     // Units idle in real time while battle time is held: the countdown, and the lineup board.
     const holding = this.prep > 0 || this.lineup;
     this.stepDt = this.paused ? 0 : holding ? dtMs / 1000 : dtBattle;
@@ -1280,6 +1295,87 @@ export class BattleView3D {
 
   private chest(u: Unit, out = new Vector3()): Vector3 {
     return out.set(u.group.position.x, u.group.position.y + u.model.height * 0.55, u.group.position.z);
+  }
+
+  /** A unit as it stands now, for the inspector (null if there is no such unit). */
+  inspect(uid: number): UnitInspect | null {
+    const u = this.units.get(uid);
+    if (!u) return null;
+    return {
+      uid,
+      def: u.def.id,
+      team: u.team,
+      hp: Math.max(0, u.hp),
+      maxHp: u.maxHp,
+      shield: u.shield,
+      mana: u.mana,
+      maxMana: u.maxMana,
+      alive: u.alive,
+      statuses: [...u.statuses],
+      tick: Math.floor(this.cursor),
+    };
+  }
+
+  /** Mark a unit as picked (a gold ring at its feet), or none. */
+  select(uid: number | null): void {
+    this.selected = uid;
+    this.selectRing?.removeFromParent();
+    const u = uid === null ? undefined : this.units.get(uid);
+    if (!u) return;
+    if (!this.selectRing) {
+      this.selectRing = new Mesh(
+        new RingGeometry(0.47, 0.54, 56),
+        new MeshBasicMaterial({
+          color: '#ffd36a',
+          transparent: true,
+          opacity: 0.9,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      this.selectRing.rotation.x = -Math.PI / 2;
+      this.selectRing.position.y = 0.075;
+    }
+    // Sized to the figure (a rider's horse is longer than a cell).
+    this.selectRing.scale.setScalar(Math.min(1.4, u.look.scale) * (u.model.mount ? 1.3 : 1));
+    u.group.add(this.selectRing);
+  }
+
+  /**
+   * The unit under a point on the canvas (client pixels), or null: the standing unit whose body,
+   * as seen on screen, is nearest the point and close enough to it.
+   */
+  private unitAt(clientX: number, clientY: number): number | null {
+    const el = this.renderer?.domElement;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const toScreen = (v: Vector3): [number, number] => {
+      v.project(this.camera);
+      return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height];
+    };
+    let best: number | null = null;
+    let bestScore = 1;
+    const p = new Vector3();
+    for (const u of this.units.values()) {
+      if (!u.alive || !u.group.visible) continue;
+      const [fx, fy] = toScreen(p.copy(u.group.position));
+      const [hx, hy] = toScreen(
+        p.set(u.group.position.x, u.group.position.y + u.model.height, u.group.position.z),
+      );
+      // Distance from the segment feet..head, against a reach that follows the figure's size on screen.
+      const sx = hx - fx;
+      const sy = hy - fy;
+      const len2 = Math.max(1, sx * sx + sy * sy);
+      const t = Math.max(0, Math.min(1, ((clientX - fx) * sx + (clientY - fy) * sy) / len2));
+      const d = Math.hypot(clientX - (fx + sx * t), clientY - (fy + sy * t));
+      const reach = Math.max(18, Math.sqrt(len2) * 0.45);
+      const score = d / reach;
+      if (score < bestScore) {
+        bestScore = score;
+        best = u.uid;
+      }
+    }
+    return best;
   }
 
   private placeUnit(u: Unit): void {
@@ -1637,11 +1733,16 @@ export class BattleView3D {
     };
     const down = (e: PointerEvent): void => {
       this.drag = { x: e.clientX, y: e.clientY };
+      this.press = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
       el.setPointerCapture(e.pointerId);
       el.style.cursor = 'grabbing';
     };
     const move = (e: PointerEvent): void => {
-      if (!this.drag) return;
+      if (!this.drag) {
+        // Over a unit that can be inspected: a hand.
+        if (this.onSelect) el.style.cursor = this.unitAt(e.clientX, e.clientY) !== null ? 'pointer' : 'grab';
+        return;
+      }
       // The placement board is smaller on screen, so it turns a little slower per pixel.
       g.azimuthDeg -= (e.clientX - this.drag.x) * (this.lineup ? 0.2 : 0.3);
       g.pitchDeg = Math.min(
@@ -1655,6 +1756,14 @@ export class BattleView3D {
       this.drag = null;
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
       el.style.cursor = 'grab';
+      // A press that barely moved is a click: pick the unit under it (or none).
+      const p = this.press;
+      this.press = null;
+      if (p && this.onSelect && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) {
+        const uid = this.unitAt(e.clientX, e.clientY);
+        this.select(uid);
+        this.onSelect(uid);
+      }
     };
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
@@ -2187,6 +2296,8 @@ export class BattleView3D {
   }
 
   private removeUnit(u: Unit): void {
+    // The pick ring is shared: keep it out of the unit's disposal.
+    if (this.selectRing?.parent === u.group) this.selectRing.removeFromParent();
     u.model.mixer.stopAllAction();
     u.aura?.dispose();
     this.scene.remove(u.group);

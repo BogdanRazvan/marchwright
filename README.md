@@ -37,7 +37,8 @@ npm run dev          # http://localhost:5173
 Mouse for everything. Keys: `W` warband (on the map), `R` recipe book, `L` character library
 (also on the title screen), `Esc` cancel or close,
 `Enter` start the battle or continue, and during battles `1`/`2`/`3` for speed, `Space` to pause,
-`S` to skip.
+`S` to skip. Click a unit in battle to see its live stats (buffs and debuffs marked), what is on it,
+its items and its ability; `Esc` or a click on empty ground closes them.
 
 ## Architecture
 

@@ -2,6 +2,7 @@
 export * from './ids';
 export type * from './stats';
 export type * from './defs';
+export { BATTLE_STYLES } from './defs';
 export type * from './effects/types';
 export type * from './config/types';
 export type * from './battle/types';
@@ -20,6 +21,7 @@ export {
   type IntoTree,
 } from './content';
 export { simulate, cheb } from './battle/simulate';
+export { statsAt, startingStats } from './battle/inspect';
 export { BOARD_W, BOARD_H, HALF, PLAYER_ROWS, ENEMY_ROWS, COLUMN_ORDER } from './board';
 export { generateMap, availableNodes, nodeId } from './map/generate';
 export { newRun, applyAction, currentAct } from './run/run';
