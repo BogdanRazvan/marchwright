@@ -84,20 +84,20 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'allAllies',
         description: 'All allies regenerate {stats.flat.manaRegen} mana per second.',
-        stats: { flat: { manaRegen: 4 } },
+        stats: { flat: { manaRegen: 2.5 } },
       }),
       tier({
         count: 4,
         appliesTo: 'allAllies',
         description: 'All allies regenerate {stats.flat.manaRegen} mana per second.',
-        stats: { flat: { manaRegen: 4.5 } },
+        stats: { flat: { manaRegen: 3.5 } },
       }),
       tier({
         count: 6,
         appliesTo: 'allAllies',
         description:
           'All allies regenerate {stats.flat.manaRegen} mana per second and start with {stats.flat.startingMana} extra mana.',
-        stats: { flat: { manaRegen: 4.5, startingMana: 5 } },
+        stats: { flat: { manaRegen: 3.5, startingMana: 5 } },
       }),
     ],
   },

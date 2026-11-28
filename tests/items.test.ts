@@ -265,8 +265,8 @@ describe('faction bonuses', () => {
       [setup('mage_apprentice', 2, 7), setup('mage_spellguard', 4, 7)],
       [setup('t_dummy', 2, 0)],
     );
-    expect(stats('mage_apprentice', [], ['mage_apprentice', 'mage_spellguard']).manaRegen).toBe(4);
-    expect(stats('squire', [], ['squire', 'mage_apprentice', 'mage_spellguard']).manaRegen).toBe(4);
+    expect(stats('mage_apprentice', [], ['mage_apprentice', 'mage_spellguard']).manaRegen).toBe(2.5);
+    expect(stats('squire', [], ['squire', 'mage_apprentice', 'mage_spellguard']).manaRegen).toBe(2.5);
     expect(firstCastTick(pair, uidOf(pair, 'mage_apprentice'))).toBeLessThan(
       firstCastTick(solo, uidOf(solo, 'mage_apprentice')),
     );
