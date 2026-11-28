@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { simulate } from '../src/core/battle/simulate';
+import type { BattleResult, Team } from '../src/core/battle/types';
+import { autoPlace } from '../src/core/run/enemies';
+import { createGameCtx } from '../src/content';
+
+/**
+ * Spec 0010: healing can't erase a fight. A player's report, rebuilt: six 1★ commons against a healing
+ * caster team on floor 8 (+10% enemy stats). The enemy still wins (it has the bigger budget), but it
+ * must not heal back most of what it takes.
+ */
+const ctx = createGameCtx();
+const PLAYER = ['mage_spellguard', 'squire', 'monk', 'foot_archer', 'ranger_trapper', 'robot_laser'];
+const ENEMY = ['warded_frostweaver', 'warded_enchanter', 'adept_pyromancer', 'monk'];
+const SEEDS = 20;
+
+function team(ids: readonly string[], side: Team, boost: number) {
+  const cells = autoPlace(ctx, ids, side);
+  return ids.map((def, i) => ({
+    def,
+    items: [],
+    cell: cells[i] ?? { x: 0, y: 0 },
+    ...(boost ? { bonus: { pct: { maxHp: boost, attackDamage: boost } } } : {}),
+  }));
+}
+
+/** The enemy's remaining health share and the share of its damage taken that it healed back. */
+function outcome(r: BattleResult): { health: number; healed: number } {
+  const enemy = new Map<number, { max: number; hp: number }>();
+  let taken = 0;
+  let healed = 0;
+  for (const e of r.events) {
+    if (e.type === 'unitSpawned' && e.team === 'enemy') enemy.set(e.uid, { max: e.maxHp, hp: e.maxHp });
+    const u = 'target' in e ? enemy.get(e.target) : undefined;
+    if (!u) continue;
+    if (e.type === 'damage') {
+      u.hp = e.hp;
+      if (e.cause !== 'overtime') taken += e.amount + e.absorbed;
+    } else if (e.type === 'heal') {
+      u.hp = e.hp;
+      healed += e.amount;
+    }
+  }
+  let have = 0;
+  let total = 0;
+  for (const u of enemy.values()) {
+    total += u.max;
+    have += Math.max(0, u.hp);
+  }
+  return { health: total ? have / total : 0, healed: taken ? healed / taken : 0 };
+}
+
+describe('healing', () => {
+  it('a healing caster team does not end the rebuilt fight near full health', () => {
+    let health = 0;
+    let healed = 0;
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const o = outcome(
+        simulate({ seed, player: team(PLAYER, 'player', 0), enemy: team(ENEMY, 'enemy', 10) }, ctx),
+      );
+      health += o.health / SEEDS;
+      healed += o.healed / SEEDS;
+    }
+    expect(health).toBeLessThanOrEqual(0.65);
+    expect(healed).toBeLessThanOrEqual(0.55);
+  });
+});

@@ -1,0 +1,65 @@
+# Marchwright
+
+A single player roguelike autobattler, browser first. `README.md` explains the game, the
+architecture and every command; `docs/PLAN.md` holds the design and a dated log of each change.
+
+## Stack
+
+- **Language / Runtime**: TypeScript (strict, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), Node 22.12 or newer
+- **Framework**: Vite 8, React 19, Zustand 5, Three.js for the battlefield (`src/render3d`)
+- **Key dependencies**: Vitest 5, ESLint 10 with typescript-eslint 8, Prettier 3, `tsx` for the CLI tools
+- **Package manager**: npm
+- `npm run typecheck` uses TypeScript 7 (the `typescript7` alias); plain `typescript` 6 is only the ESLint parser.
+
+## Build approach
+
+<TBD, set by /scope>
+
+## Commands
+
+```bash
+npm install
+npm run dev                      # http://localhost:5173
+npm run check                    # typecheck + lint + all tests: the gate
+npm test                         # Vitest only
+npm run sim -- --runs 500        # bot win rate over full act 1 runs
+npm run evolutions               # the two evolution paths of each line, mirror matches
+npm run factions                 # each faction tier as team power, against its budget band
+npm run stars                    # each evolution's step over its base, and same star spread
+npm run comps                    # teams by number of tanks: stacking tanks must not pay
+npm run battle -- --seed 3       # one headless battle
+```
+
+## Specs
+
+Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` folder with
+`index.md`, `rationale.md`, `verify.md`). Reviews go in `docs/reviews/`.
+
+## Rules
+
+- `src/core` is pure and deterministic: no React, Three.js, DOM, content imports, `Math.random`,
+  `Date` or `Math.pow/exp/sin`. ESLint and `tests/purity.test.ts` enforce it. All randomness goes
+  through the seeded `Rng`.
+- Everything tunable is data in `src/content` (`config.ts` holds the global numbers). Each
+  character is one file, `src/content/characters/<faction>/<id>.ts`, listed in `index.ts`.
+- Tooltip numbers come from tokens like `{0.0}` that resolve against the data; never type a number
+  into a description by hand.
+- Balance is checked with numbers, not feel: run the matching tool (`sim`, `evolutions`,
+  `factions`, `stars`, `comps`) before and after a tuning change, and record the before and after
+  in `docs/PLAN.md`.
+- Faction trait work follows `.agents/skills/faction-builder/SKILL.md`.
+- Tests live in `tests/*.test.ts`; `tests/helpers.ts` has battle setup helpers and inert test units.
+- Commit messages read `<Change name>: <what it does>`, and the follow up is
+  `<Change name>: address review findings`.
+
+## Git
+
+- integration: on
+- branch prefix: raz-modex/
+- commit: per task, after verify passes
+
+## Context files
+
+<!-- Nested AGENTS.md files are listed here as they are created -->
+
+_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

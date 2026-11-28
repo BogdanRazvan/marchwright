@@ -84,20 +84,20 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'allAllies',
         description: 'All allies regenerate {stats.flat.manaRegen} mana per second.',
-        stats: { flat: { manaRegen: 4 } },
+        stats: { flat: { manaRegen: 2.5 } },
       }),
       tier({
         count: 4,
         appliesTo: 'allAllies',
         description: 'All allies regenerate {stats.flat.manaRegen} mana per second.',
-        stats: { flat: { manaRegen: 4.5 } },
+        stats: { flat: { manaRegen: 3.5 } },
       }),
       tier({
         count: 6,
         appliesTo: 'allAllies',
         description:
           'All allies regenerate {stats.flat.manaRegen} mana per second and start with {stats.flat.startingMana} extra mana.',
-        stats: { flat: { manaRegen: 4.5, startingMana: 5 } },
+        stats: { flat: { manaRegen: 3.5, startingMana: 5 } },
       }),
     ],
   },
@@ -142,21 +142,21 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'members',
         description: 'Robots repair {0.0.0} every second.',
-        triggers: [repair(5.4)],
+        triggers: [repair(3.5)],
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
           'Robots repair {0.0.0} every second. When battle starts, the team deploys {1.0.0} Sentry Turret that shoots on its own.',
-        triggers: [repair(5.4), deployTurrets(1)],
+        triggers: [repair(3.5), deployTurrets(1)],
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
           'Robots repair {0.0.0} every second. When battle starts, the team deploys {1.0.0} Sentry Turrets that shoot on their own.',
-        triggers: [repair(5.4), deployTurrets(2)],
+        triggers: [repair(3.5), deployTurrets(2)],
       }),
     ],
   },
@@ -171,14 +171,14 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Rangers deal {stats.flat.damagePerCell}% more attack damage for each cell between them and their target.',
-        stats: { flat: { damagePerCell: 15 } },
+        stats: { flat: { damagePerCell: 18 } },
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
           'Rangers deal {stats.flat.damagePerCell}% more attack damage per cell of distance. When struck by an attack, they push adjacent enemies back {0.0.0} cell.',
-        stats: { flat: { damagePerCell: 15 } },
+        stats: { flat: { damagePerCell: 18 } },
         triggers: [pushback(1)],
       }),
       tier({
