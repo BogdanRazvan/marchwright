@@ -95,17 +95,23 @@ timing system (`Drive`, cues) in charge of when things happen.
 
 **Modules**:
 
-- `src/art/reaction.ts` (new, pure, no Three.js): `planHit(blow) → HitPlan`, `planDeath(blow) → DeathPlan`,
-  `dodgeClip(angle) → clip name`, `reactionColor(school or element)`. Input angles are the source's
-  bearing in the target's own frame (radians, 0 = in front).
-- `src/render3d/bodyRig.ts` (new): finds the `hips`, `spine`, `chest`, `head` bones once per unit, stores
-  each frame's clip pose before adding (so nothing accumulates on bones a clip does not animate), and
-  runs the springs and curves.
-- `src/render3d/models.ts`: crease and edge bake (cached per geometry uuid), shader uniforms
-  `mwHit` (colour, strength, view space direction) and `mwDissolve` (amount, edge colour), on body and
-  outline materials.
-- `src/render3d/BattleView3D.ts`: wiring in `damage`, `dodge`, `unitDied`, `statusApplied/Ended`,
-  `abilityCast` (remembers each caster's school for its damage), `placeUnit` / `animateBody`.
+- `src/art/reaction.ts` (new, pure, no Three.js): `planHit(blow) → HitPlan`,
+  `planDeath(bearing, cause) → DeathPlan`, `dissolveProgress(sinceDeath, plan)`,
+  `dodgeClip(bearing, uid, tick) → clip key`, `dotSchool(statuses)` and `schoolGlow(school)` for colours.
+  Bearings are the source's direction in the target's own frame (radians, 0 = in front). Clips are
+  returned as keys of the unit's `Clips` (`hit`, `hitHeavy`, `guard`, `death`, `deathForward`, `dodge`,
+  `dodgeRight`, `dodgeBack`, set in `src/art/look3d.ts`), and the view plays `look.clips[key]`.
+- `src/render3d/bodyRig.ts` (new): finds the `spine`, `chest` and `head` bones (plus rigid capes on the
+  chest and soft hats on the head) once per unit, saves each frame's clip pose before adding the layer
+  and puts it back before the mixer update and before any clip starts (so nothing accumulates and the
+  mixer never records a layered pose), and runs the springs and curves.
+- `src/render3d/models.ts`: crease and edge bake (cached per geometry), shader inputs `mwHit*` (colour,
+  strength, view space direction) and `mwDissolve` / `mwEdgeColor`, shared by a unit's body and outline
+  materials. The shader edits live in `patchCharacterShader` / `patchOutlineShader`, which record any
+  chunk marker they fail to find (tested against the installed three.js sources).
+- `src/render3d/BattleView3D.ts`: wiring in `damage`, `dodge`, `unitDied`, `unitRevived`,
+  `statusApplied/Ended`, `abilityCast` (remembers each caster's school for its damage, cleared on
+  `play()`), `placeUnit` / `animateBody` / `shadeUnit`.
 
 **HitPlan** (from `planHit`): `tier`, `clip` (`null` for graze), `knock` (world units), `flinch`
 (spring impulse, radians), `shake` (amplitude), `hold` (seconds of impact freeze on the target),

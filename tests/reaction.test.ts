@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bearingOf,
+  dissolveProgress,
   dodgeClip,
   dotSchool,
   hitTier,
@@ -41,7 +42,7 @@ describe('hit tiers', () => {
 
   it('shows a blow the shield took entirely as a guard', () => {
     expect(hitTier(blow({ amount: 0, absorbed: 80 }))).toBe('guard');
-    expect(planHit(blow({ amount: 0, absorbed: 80 })).clip).toBe('Block_Hit');
+    expect(planHit(blow({ amount: 0, absorbed: 80 })).clip).toBe('guard');
   });
 
   it('never raises a guard for a damage tick the shield absorbs', () => {
@@ -59,8 +60,8 @@ describe('hit tiers', () => {
 
   it('plays a clip for real hits but never for a graze', () => {
     expect(planHit(blow({ amount: 30 })).clip).toBeNull();
-    expect(planHit(blow({ amount: 100 })).clip).toBe('Hit_A');
-    expect(planHit(blow({ amount: 300 })).clip).toBe('Hit_B');
+    expect(planHit(blow({ amount: 100 })).clip).toBe('hit');
+    expect(planHit(blow({ amount: 300 })).clip).toBe('hitHeavy');
   });
 
   it('scales with weight: heavier tiers knock further, shake more and flash longer', () => {
@@ -132,13 +133,13 @@ describe('determinism', () => {
 describe('deaths', () => {
   it('throws a unit struck from the front backwards, facing its killer', () => {
     const d = planDeath(0.4, 'attack');
-    expect(d.clip).toBe('Death_A');
+    expect(d.clip).toBe('death');
     expect(d.turn).toBeCloseTo(0.4);
   });
 
   it('crumples a unit struck from behind forwards, back to its killer', () => {
     const d = planDeath(Math.PI - 0.2, 'ability');
-    expect(d.clip).toBe('Death_B');
+    expect(d.clip).toBe('deathForward');
     expect(wrap((d.turn ?? 0) - (Math.PI - 0.2 + Math.PI))).toBeCloseTo(0);
     // Sped up so the body lands before it dissolves.
     expect(d.dissolveAt).toBeGreaterThan(2.63 / d.timeScale);
@@ -146,16 +147,39 @@ describe('deaths', () => {
 
   it('crumples in place with no blow to blame', () => {
     for (const d of [planDeath(null, 'overtime'), planDeath(0, 'dot')]) {
-      expect(d.clip).toBe('Death_B');
+      expect(d.clip).toBe('deathForward');
       expect(d.turn).toBeNull();
     }
   });
 });
 
+describe('dissolve', () => {
+  it('waits for the body to land, then runs from 0 to 1 and stays gone', () => {
+    const d = planDeath(0, 'attack');
+    expect(dissolveProgress(0, d)).toBeNull();
+    expect(dissolveProgress(d.dissolveAt - 0.01, d)).toBeNull();
+    expect(dissolveProgress(d.dissolveAt, d)).toBe(0);
+    expect(dissolveProgress(d.dissolveAt + d.dissolveSec / 2, d)).toBeCloseTo(0.5);
+    expect(dissolveProgress(d.dissolveAt + d.dissolveSec * 3, d)).toBe(1);
+  });
+
+  it('lets a slow forward fall land before it starts', () => {
+    const back = planDeath(0, 'attack');
+    const forward = planDeath(null, 'dot');
+    expect(forward.dissolveAt).toBeGreaterThan(back.dissolveAt);
+    expect(dissolveProgress(back.dissolveAt + 0.1, forward)).toBeNull();
+  });
+
+  it('has sensible defaults without a plan', () => {
+    expect(dissolveProgress(0.5, null)).toBeNull();
+    expect(dissolveProgress(10, null)).toBe(1);
+  });
+});
+
 describe('dodges', () => {
   it('steps away from an attacker at the side', () => {
-    expect(dodgeClip(Math.PI / 2, 1, 1)).toBe('Dodge_Right');
-    expect(dodgeClip(-Math.PI / 2, 1, 1)).toBe('Dodge_Left');
+    expect(dodgeClip(Math.PI / 2, 1, 1)).toBe('dodgeRight');
+    expect(dodgeClip(-Math.PI / 2, 1, 1)).toBe('dodge');
   });
 
   it('picks a deterministic dodge from the front', () => {
@@ -164,7 +188,7 @@ describe('dodges', () => {
       expect(dodgeClip(0, 3, t)).toBe(dodgeClip(0, 3, t));
       picks.add(dodgeClip(0, 3, t));
     }
-    expect(picks.has('Dodge_Backward')).toBe(true);
+    expect(picks.has('dodgeBack')).toBe(true);
     expect(picks.size).toBeGreaterThan(1);
   });
 });

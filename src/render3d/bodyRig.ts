@@ -170,8 +170,12 @@ export class BodyRig {
     }
   }
 
-  /** Put the clip pose back (call before the mixer update). */
+  /**
+   * Put the clip pose back (call before the mixer update, and before anything starts or stops a
+   * clip). A no-op when the layer is not on, so calling it twice never rewinds a fresh pose.
+   */
   restore(): void {
+    if (!this.layered) return;
     this.spine.bone.quaternion.copy(this.spine.pose);
     this.chest.bone.quaternion.copy(this.chest.pose);
     this.head.bone.quaternion.copy(this.head.pose);

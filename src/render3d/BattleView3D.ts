@@ -69,6 +69,7 @@ import { playCast } from './castFx';
 import { spellLook, type School } from '../art/spellLook';
 import {
   bearingOf,
+  dissolveProgress,
   dodgeClip,
   dotSchool,
   GUARD_COLOR,
@@ -213,8 +214,12 @@ const CONTROL_STATUSES = new Set([
   'stealth',
 ]);
 
-/** Hit reaction clips: a new blow may restart one of these, never an attack or a cast. */
-const REACTION_CLIPS = new Set(['Hit_A', 'Hit_B', 'Block_Hit']);
+/** Whether the unit is playing a hit reaction (a new blow may restart one, never an attack or a cast). */
+const reacting = (u: Unit): boolean => {
+  const name = u.oneShot?.getClip().name;
+  const c = u.look.clips;
+  return name !== undefined && (name === c.hit || name === c.hitHeavy || name === c.guard);
+};
 
 interface Unit {
   readonly uid: number;
@@ -283,6 +288,8 @@ interface Unit {
   hitAt: number;
   hitSec: number;
   hitPeak: number;
+  /** The glow opens with a one-frame white pop (blows, not damage ticks). */
+  hitPop: boolean;
   readonly hitColor: Color;
   readonly hitFrom: Vector3;
   /** Shake of the struck body along the blow (world units, decays fast). */
@@ -521,6 +528,7 @@ export class BattleView3D {
     if (this.destroyed || !this.renderer) return;
     for (const u of this.units.values()) this.removeUnit(u);
     this.units.clear();
+    this.castSchool.clear();
     this.fx.clear();
     this.sfx.clear();
     this.overlay.querySelectorAll('.mw3-num,.mw3-label,.mw3-banner,.mw3-count').forEach((n) => n.remove());
@@ -552,10 +560,13 @@ export class BattleView3D {
     this.prep = 0;
     this.cueNext = this.cues.length;
     this.overlay.querySelectorAll('.mw3-count').forEach((n) => n.remove());
+    for (const u of this.units.values()) u.rig?.restore();
     this.applyUpTo(Number.POSITIVE_INFINITY, false);
     this.cursor = r.ticks + TAIL_SEC * this.tps;
     this.fx.clear();
     this.sfx.clear();
+    // Place everyone once, at rest: no spring time passes on a skip.
+    this.fxDt = 0;
     for (const u of this.units.values()) {
       if (!u.alive) u.group.visible = false;
       this.placeUnit(u);
@@ -1091,6 +1102,9 @@ export class BattleView3D {
     }
     this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed);
     this.fxSec += this.fxDt;
+    // Take the bone layer off before events start or stop clips: the mixer remembers a bone's
+    // pose when a clip first binds it, and that must be the clip pose, not the layered one.
+    for (const u of this.units.values()) u.rig?.restore();
     if (r && !this.ended) {
       this.cursor = Math.min(r.ticks + TAIL_SEC * this.tps, this.cursor + dtBattle * this.tps);
       if (this.prep > 0) this.applyUpTo(this.cursor, true, true);
@@ -1333,7 +1347,7 @@ export class BattleView3D {
     const age = this.fxSec - u.hitAt;
     if (age >= 0 && age < u.hitSec) {
       // A white pop on the frame of the blow, then the blow's own colour fading out.
-      const pop = age < 0.045;
+      const pop = u.hitPop && age < 0.045;
       const k = 1 - age / u.hitSec;
       sh.hitAmt.value = u.hitPeak * (pop ? 1 : k * k);
       sh.hitColor.value.copy(pop ? this.white : u.hitColor);
@@ -1359,9 +1373,8 @@ export class BattleView3D {
     }
     if (u.alive || u.deadAt < 0) return;
     // The fallen dissolve into embers of their faction's colour once the body has landed.
-    const t = this.fxSec - u.deadAt;
-    const at = u.death?.dissolveAt ?? 1.3;
-    if (t < at) return;
+    const k = dissolveProgress(this.fxSec - u.deadAt, u.death);
+    if (k === null) return;
     if (!u.dissolving) {
       u.dissolving = true;
       sh.edgeColor.value.set(u.look.feel.impact);
@@ -1369,8 +1382,7 @@ export class BattleView3D {
         if (o instanceof Mesh) o.castShadow = false;
       });
     }
-    const k = Math.min(1, (t - at) / (u.death?.dissolveSec ?? 0.9));
-    sh.dissolve.value = 0.02 + k;
+    sh.dissolve.value = k;
     if (k >= 1) {
       u.group.visible = false;
       return;
@@ -1842,7 +1854,7 @@ export class BattleView3D {
     }
     if (cause === 'ability' && src) {
       const c = this.castSchool.get(src.uid);
-      if (c && this.fxSec - c.at < 3) return schoolGlow(c.school);
+      if (c && this.fxSec - c.at < 2) return schoolGlow(c.school);
     }
     return src ? src.look.feel.impact : PLAIN_COLOR;
   }
@@ -1887,6 +1899,7 @@ export class BattleView3D {
     if (u.baseName === name) return;
     const clip = u.model.clips.get(name) ?? u.model.clips.get('Idle');
     if (!clip) return;
+    u.rig?.restore();
     const next = u.model.mixer.clipAction(clip);
     // Note: an action's weight stays 1; fades scale it, and a finished fade-out disables it.
     next.setLoop(LoopRepeat, Infinity);
@@ -1923,6 +1936,7 @@ export class BattleView3D {
   ): void {
     const base = u.model.clips.get(name);
     if (!base) return;
+    u.rig?.restore();
     u.drive = null;
     let clip = base;
     // The same action can't fade into itself (a fade-in restarts from zero weight), so a clip
@@ -2115,6 +2129,7 @@ export class BattleView3D {
       hitAt: -10,
       hitSec: 0.2,
       hitPeak: 0,
+      hitPop: true,
       hitColor: new Color('#ffffff'),
       hitFrom: new Vector3(0, 0, 1),
       shakeAmt: 0,
@@ -2509,6 +2524,8 @@ export class BattleView3D {
         u.hitAt = now;
         u.hitSec = plan.flashSec;
         u.hitPeak = plan.flash;
+        // A damage tick glows in its element's colour from the first frame (no white pop).
+        u.hitPop = !minor;
         u.knockAt = now;
         u.knockSec = plan.knockSec;
         u.knockAmt = plan.knock;
@@ -2529,11 +2546,10 @@ export class BattleView3D {
         // React on the frame of the blow with a clip (a graze is the bone flinch alone, so a flurry
         // never restarts one; a kill falls instead). Busy units keep their action and flinch.
         if (plan.clip && plan.tier !== 'kill') {
-          const reacting = u.oneShot !== null && REACTION_CLIPS.has(u.oneShot.getClip().name);
           const walking = this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3;
-          if (!walking && (!u.oneShot || reacting)) {
+          if (!walking && (!u.oneShot || reacting(u))) {
             const dur = plan.tier === 'heavy' ? 0.55 : plan.tier === 'guard' ? 0.5 : 0.4;
-            this.oneShot(u, plan.clip, dur, false, { snap: true });
+            this.oneShot(u, u.look.clips[plan.clip], dur, false, { snap: true });
           }
         }
         if (minor) {
@@ -2629,7 +2645,7 @@ export class BattleView3D {
         const bearing = a
           ? bearingOf(a.group.position.x - u.group.position.x, a.group.position.z - u.group.position.z, u.yaw)
           : null;
-        if (!u.oneShot) this.oneShot(u, dodgeClip(bearing, u.uid, e.tick), 0.4);
+        if (!u.oneShot) this.oneShot(u, u.look.clips[dodgeClip(bearing, u.uid, e.tick)], 0.4);
         if (fx) this.text(u, 'dodge', palette.dust, 'small');
         return;
       }
@@ -2780,7 +2796,7 @@ export class BattleView3D {
           u.turn = null;
           u.targetYaw = u.yaw + plan.turn;
         }
-        this.oneShot(u, plan.clip, null, true, { timeScale: plan.timeScale, blend: 0.06 });
+        this.oneShot(u, u.look.clips[plan.clip], null, true, { timeScale: plan.timeScale, blend: 0.06 });
         if (u.base) u.base.fadeOut(0.1);
         if (fx) {
           u.deadAt = now;

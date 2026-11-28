@@ -377,6 +377,116 @@ float mwNoise(vec3 p) {
 float mwDissolveField(vec3 p) { return mwNoise(p * 7.0) * 0.72 + mwNoise(p * 19.0) * 0.28; }
 `;
 
+/** Chunk markers a shader patch expected but did not find (a three.js upgrade renamed a chunk). */
+export const shaderMisses: string[] = [];
+
+/** String replacement on shader source that records a missing marker instead of silently doing nothing. */
+class Patch {
+  out: string;
+  constructor(src: string) {
+    this.out = src;
+  }
+  replace(marker: string, code: string): Patch {
+    if (!this.out.includes(marker)) {
+      shaderMisses.push(marker);
+      console.warn(`[models] shader chunk not found: ${marker}`);
+      return this;
+    }
+    this.out = this.out.replace(marker, code);
+    return this;
+  }
+}
+
+/** The character shader edits on a MeshStandardMaterial program (see addRimLight). */
+export function patchCharacterShader(shader: { vertexShader: string; fragmentShader: string }): void {
+  shader.vertexShader = new Patch(shader.vertexShader)
+    .replace(
+      'void main() {',
+      'attribute float mwCavity;\nvarying vec3 vMwObj;\nvarying float vMwY;\nvarying float vMwCav;\nvoid main() {',
+    )
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMwObj = position;\nvMwCav = mwCavity;')
+    .replace(
+      '#include <project_vertex>',
+      '#include <project_vertex>\nvMwY = (modelMatrix * vec4(transformed, 1.0)).y;',
+    ).out;
+  shader.fragmentShader = new Patch(shader.fragmentShader)
+    .replace(
+      'void main() {',
+      `uniform vec3 rimColor;
+uniform float rimStrength;
+uniform vec3 mwHitColor;
+uniform float mwHitAmt;
+uniform vec3 mwHitDir;
+uniform float mwDissolve;
+uniform vec3 mwEdgeColor;
+varying vec3 vMwObj;
+varying float vMwY;
+varying float vMwCav;
+${NOISE_GLSL}
+void main() {`,
+    )
+    .replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      // A fallen body dissolves along a noise field; the edge about to go glows.
+      float mwEdge = 0.0;
+      if (mwDissolve > 0.0) {
+        float mwD = mwDissolveField(vMwObj) - mwDissolve * 1.08;
+        if (mwD < 0.0) discard;
+        mwEdge = 1.0 - smoothstep(0.0, 0.07, mwD);
+      }
+      // Painted detail on the flat palette colours: two octaves of cloth / wear mottling,
+      // plus grounding occlusion that darkens toward the feet.
+      float mwN = mwNoise(vMwObj * 9.0) * 0.65 + mwNoise(vMwObj * 31.0) * 0.35;
+      diffuseColor.rgb *= 0.9 + mwN * 0.2;
+      diffuseColor.rgb *= mix(0.58, 1.0, smoothstep(0.0, 0.42, vMwY));
+      // Baked creases sit in shadow; worn convex edges catch the light.
+      // Low-poly forms read convex almost everywhere, so only the sharpest ridges and the real
+      // folds count.
+      float mwCrease = smoothstep(0.02, 0.45, vMwCav);
+      float mwRidge = smoothstep(0.72, 1.0, -vMwCav);
+      diffuseColor.rgb *= (1.0 - 0.55 * mwCrease) * (1.0 + 0.3 * mwRidge);`,
+    )
+    .replace(
+      '#include <roughnessmap_fragment>',
+      `#include <roughnessmap_fragment>
+      roughnessFactor = clamp(roughnessFactor + (mwNoise(vMwObj * 23.0) - 0.5) * 0.22 - mwRidge * 0.2 + mwCrease * 0.12, 0.12, 1.0);`,
+    )
+    .replace(
+      '#include <normal_fragment_maps>',
+      `#include <normal_fragment_maps>
+      {
+        // Micro relief (hammered metal, cloth grain) as a procedural bump in object space,
+        // faded out where it would be smaller than a pixel so it never shimmers.
+        vec3 mwP = vMwObj * 22.0;
+        float mwFade = 1.0 - smoothstep(0.3, 0.8, length(fwidth(mwP)));
+        float mwH = mwNoise(mwP) * 0.7 + mwNoise(mwP * 2.3) * 0.3;
+        vec3 mwDx = dFdx(-vViewPosition);
+        vec3 mwDy = dFdy(-vViewPosition);
+        vec3 mwR1 = cross(mwDy, normal);
+        vec3 mwR2 = cross(normal, mwDx);
+        float mwDet = dot(mwDx, mwR1);
+        vec3 mwGrad = sign(mwDet) * (dFdx(mwH) * mwR1 + dFdy(mwH) * mwR2) * 0.0032 * mwFade;
+        normal = normalize(abs(mwDet) * normal - mwGrad);
+      }`,
+    )
+    .replace(
+      '#include <dithering_fragment>',
+      `vec3 mwNrm = normalize(normal);
+      float rimF = 1.0 - max(dot(mwNrm, normalize(vViewPosition)), 0.0);
+      gl_FragColor.rgb += rimColor * pow(rimF, 2.6) * rimStrength;
+      if (mwHitAmt > 0.0) {
+        // The side facing the blow lights up most, brightest at its rim.
+        float mwSide = smoothstep(-0.3, 0.85, dot(mwNrm, mwHitDir));
+        gl_FragColor.rgb += mwHitColor * mwHitAmt * (0.1 + mwSide * (0.28 + pow(rimF, 1.4) * 1.7));
+      }
+      // Hand-painted highlight on worn edges, so they read even in shadow.
+      gl_FragColor.rgb += diffuseColor.rgb * mwRidge * 0.07;
+      gl_FragColor.rgb += mwEdgeColor * mwEdge * 2.4;
+      #include <dithering_fragment>`,
+    ).out;
+}
+
 /**
  * Fresnel rim light, painted detail and battle feedback for a character material: lifts
  * silhouettes off the board, shades the baked creases and edges (see bakeCavity), glows on the
@@ -392,92 +502,7 @@ function addRimLight(mat: MeshStandardMaterial, color: string, strength: number,
     shader.uniforms.mwHitDir = fx.hitDir;
     shader.uniforms.mwDissolve = fx.dissolve;
     shader.uniforms.mwEdgeColor = fx.edgeColor;
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        'void main() {',
-        'attribute float mwCavity;\nvarying vec3 vMwObj;\nvarying float vMwY;\nvarying float vMwCav;\nvoid main() {',
-      )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMwObj = position;\nvMwCav = mwCavity;')
-      .replace(
-        '#include <project_vertex>',
-        '#include <project_vertex>\nvMwY = (modelMatrix * vec4(transformed, 1.0)).y;',
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        'void main() {',
-        `uniform vec3 rimColor;
-uniform float rimStrength;
-uniform vec3 mwHitColor;
-uniform float mwHitAmt;
-uniform vec3 mwHitDir;
-uniform float mwDissolve;
-uniform vec3 mwEdgeColor;
-varying vec3 vMwObj;
-varying float vMwY;
-varying float vMwCav;
-${NOISE_GLSL}
-void main() {`,
-      )
-      .replace(
-        '#include <map_fragment>',
-        `#include <map_fragment>
-        // A fallen body dissolves along a noise field; the edge about to go glows.
-        float mwEdge = 0.0;
-        if (mwDissolve > 0.0) {
-          float mwD = mwDissolveField(vMwObj) - mwDissolve * 1.08;
-          if (mwD < 0.0) discard;
-          mwEdge = 1.0 - smoothstep(0.0, 0.07, mwD);
-        }
-        // Painted detail on the flat palette colours: two octaves of cloth / wear mottling,
-        // plus grounding occlusion that darkens toward the feet.
-        float mwN = mwNoise(vMwObj * 9.0) * 0.65 + mwNoise(vMwObj * 31.0) * 0.35;
-        diffuseColor.rgb *= 0.9 + mwN * 0.2;
-        diffuseColor.rgb *= mix(0.58, 1.0, smoothstep(0.0, 0.42, vMwY));
-        // Baked creases sit in shadow; worn convex edges catch the light.
-        // Low-poly forms read convex almost everywhere, so only the sharpest ridges and the real
-        // folds count.
-        float mwCrease = smoothstep(0.02, 0.45, vMwCav);
-        float mwRidge = smoothstep(0.72, 1.0, -vMwCav);
-        diffuseColor.rgb *= (1.0 - 0.55 * mwCrease) * (1.0 + 0.3 * mwRidge);`,
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + (mwNoise(vMwObj * 23.0) - 0.5) * 0.22 - mwRidge * 0.2 + mwCrease * 0.12, 0.12, 1.0);`,
-      )
-      .replace(
-        '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-        {
-          // Micro relief (hammered metal, cloth grain) as a procedural bump in object space,
-          // faded out where it would be smaller than a pixel so it never shimmers.
-          vec3 mwP = vMwObj * 22.0;
-          float mwFade = 1.0 - smoothstep(0.3, 0.8, length(fwidth(mwP)));
-          float mwH = mwNoise(mwP) * 0.7 + mwNoise(mwP * 2.3) * 0.3;
-          vec3 mwDx = dFdx(-vViewPosition);
-          vec3 mwDy = dFdy(-vViewPosition);
-          vec3 mwR1 = cross(mwDy, normal);
-          vec3 mwR2 = cross(normal, mwDx);
-          float mwDet = dot(mwDx, mwR1);
-          vec3 mwGrad = sign(mwDet) * (dFdx(mwH) * mwR1 + dFdy(mwH) * mwR2) * 0.0032 * mwFade;
-          normal = normalize(abs(mwDet) * normal - mwGrad);
-        }`,
-      )
-      .replace(
-        '#include <dithering_fragment>',
-        `vec3 mwNrm = normalize(normal);
-        float rimF = 1.0 - max(dot(mwNrm, normalize(vViewPosition)), 0.0);
-        gl_FragColor.rgb += rimColor * pow(rimF, 2.6) * rimStrength;
-        if (mwHitAmt > 0.0) {
-          // The side facing the blow lights up most, brightest at its rim.
-          float mwSide = smoothstep(-0.3, 0.85, dot(mwNrm, mwHitDir));
-          gl_FragColor.rgb += mwHitColor * mwHitAmt * (0.1 + mwSide * (0.28 + pow(rimF, 1.4) * 1.7));
-        }
-        // Hand-painted highlight on worn edges, so they read even in shadow.
-        gl_FragColor.rgb += diffuseColor.rgb * mwRidge * 0.07;
-        gl_FragColor.rgb += mwEdgeColor * mwEdge * 2.4;
-        #include <dithering_fragment>`,
-      );
+    patchCharacterShader(shader);
   };
   mat.customProgramCacheKey = () => 'mw-rim4';
 }
@@ -552,6 +577,23 @@ export function bakeCavity(geo: BufferGeometry): void {
   geo.setAttribute('mwCavity', new BufferAttribute(out, 1));
 }
 
+/** The ink outline shell's edits on a MeshBasicMaterial program: push out along normals, dissolve with the body. */
+export function patchOutlineShader(shader: { vertexShader: string; fragmentShader: string }): void {
+  shader.vertexShader = new Patch(shader.vertexShader)
+    .replace('void main() {', 'uniform float outlineThickness;\nvarying vec3 vMwObj;\nvoid main() {')
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvMwObj = position;\ntransformed += normalize(normal) * outlineThickness;',
+    ).out;
+  shader.fragmentShader = new Patch(shader.fragmentShader)
+    .replace('void main() {', `uniform float mwDissolve;\nvarying vec3 vMwObj;\n${NOISE_GLSL}\nvoid main() {`)
+    .replace(
+      '#include <clipping_planes_fragment>',
+      // Go slightly ahead of the body, so no ink rim hangs around a vanishing edge.
+      '#include <clipping_planes_fragment>\nif (mwDissolve > 0.0 && mwDissolveField(vMwObj) < mwDissolve * 1.08 + 0.05 * smoothstep(0.0, 0.1, mwDissolve)) discard;',
+    ).out;
+}
+
 const OUTLINE_COLOR = new Color('#1a120c');
 /** Outline thickness in world units. */
 const OUTLINE_WORLD = 0.016;
@@ -576,22 +618,7 @@ function addOutlines(root: Object3D, fx: UnitShading): void {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.outlineThickness = { value: thickness };
       shader.uniforms.mwDissolve = fx.dissolve;
-      shader.vertexShader = shader.vertexShader
-        .replace('void main() {', 'uniform float outlineThickness;\nvarying vec3 vMwObj;\nvoid main() {')
-        .replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nvMwObj = position;\ntransformed += normalize(normal) * outlineThickness;',
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          'void main() {',
-          `uniform float mwDissolve;\nvarying vec3 vMwObj;\n${NOISE_GLSL}\nvoid main() {`,
-        )
-        .replace(
-          '#include <clipping_planes_fragment>',
-          // Go slightly ahead of the body, so no ink rim hangs around a vanishing edge.
-          '#include <clipping_planes_fragment>\nif (mwDissolve > 0.0 && mwDissolveField(vMwObj) < mwDissolve * 1.08 + 0.05) discard;',
-        );
+      patchOutlineShader(shader);
     };
     mat.customProgramCacheKey = () => 'mw-outline2';
     let hull: Mesh;

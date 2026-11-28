@@ -7,6 +7,7 @@
  * Angles: `bearing` is where the source stands in the struck unit's own frame, in radians:
  * 0 = straight ahead, +π/2 = on its left (+x of a model facing +z), ±π = behind.
  */
+import type { Clips } from './look3d';
 import { SCHOOL_COLORS, type School } from './spellLook';
 
 export type HitTier = 'graze' | 'hit' | 'heavy' | 'guard' | 'kill';
@@ -33,8 +34,8 @@ export interface Blow {
 
 export interface HitPlan {
   readonly tier: HitTier;
-  /** Reaction clip, or null for a bone flinch only (a graze never restarts a clip). */
-  readonly clip: 'Hit_A' | 'Hit_B' | 'Block_Hit' | null;
+  /** Reaction clip (a key of the unit's `Clips`), or null for a bone flinch only (a graze never restarts a clip). */
+  readonly clip: Extract<keyof Clips, 'hit' | 'hitHeavy' | 'guard'> | null;
   /** Peak knockback offset, world units, and how long it takes to settle. */
   readonly knock: number;
   readonly knockSec: number;
@@ -98,10 +99,10 @@ export function planHit(b: Blow): HitPlan {
   const bearing = b.bearing ?? 0;
   const sin = b.bearing === null ? 0 : Math.sin(bearing);
   const cos = b.bearing === null ? 1 : Math.cos(bearing);
-  const clip = tier === 'graze' ? null : tier === 'guard' ? 'Block_Hit' : tier === 'hit' ? 'Hit_A' : 'Hit_B';
+  const clip = tier === 'graze' ? null : tier === 'guard' ? 'guard' : tier === 'hit' ? 'hit' : 'hitHeavy';
   if (b.cause === 'dot') {
     // A burn, poison or bleed tick hurts from within: the body hunches a little, nothing pushes it.
-    return { ...base(tier, clip), knock: 0, pitch: amp * 0.7, roll: 0, twist: 0, shake: 0 };
+    return { ...base(tier, clip), knock: 0, pitch: amp * 0.7, roll: 0, twist: 0, shake: 0, hold: 0 };
   }
   return {
     tier,
@@ -137,8 +138,8 @@ function base(tier: HitTier, clip: HitPlan['clip']): HitPlan {
 }
 
 export interface DeathPlan {
-  /** `Death_A` is thrown back, `Death_B` crumples forward. */
-  readonly clip: 'Death_A' | 'Death_B';
+  /** `death` is thrown back, `deathForward` crumples forward (keys of the unit's `Clips`). */
+  readonly clip: Extract<keyof Clips, 'death' | 'deathForward'>;
   /** Playback speed (Death_B is long; it is sped up so the body lands in good time). */
   readonly timeScale: number;
   /**
@@ -152,7 +153,7 @@ export interface DeathPlan {
   readonly dissolveSec: number;
 }
 
-/** Natural clip lengths, measured from the KayKit rig. */
+/** Natural lengths of the KayKit rig's `Death_A` and `Death_B`, which the default clip set uses. */
 const DEATH_A_SEC = 0.8;
 const DEATH_B_SEC = 2.63;
 
@@ -165,7 +166,7 @@ export function planDeath(bearing: number | null, cause: DamageCause | null): De
   const fromFront = !noBlow && Math.abs(wrap(bearing)) <= (100 * Math.PI) / 180;
   if (fromFront) {
     return {
-      clip: 'Death_A',
+      clip: 'death',
       timeScale: 1,
       turn: wrap(bearing),
       dissolveAt: DEATH_A_SEC + 0.45,
@@ -174,7 +175,7 @@ export function planDeath(bearing: number | null, cause: DamageCause | null): De
   }
   const timeScale = 1.7;
   return {
-    clip: 'Death_B',
+    clip: 'deathForward',
     timeScale,
     turn: noBlow ? null : wrap(bearing + Math.PI),
     dissolveAt: DEATH_B_SEC / timeScale + 0.35,
@@ -182,16 +183,31 @@ export function planDeath(bearing: number | null, cause: DamageCause | null): De
   };
 }
 
+/**
+ * How far a fallen body has dissolved, `sinceDeath` seconds after it fell: null while it is still
+ * landing, then 0 to 1 (1 = gone). Without a plan (a death replayed without effects), the defaults
+ * match a `death` fall.
+ */
+export function dissolveProgress(sinceDeath: number, plan: DeathPlan | null): number | null {
+  const at = plan?.dissolveAt ?? DEATH_A_SEC + 0.45;
+  if (sinceDeath < at) return null;
+  return Math.min(1, (sinceDeath - at) / (plan?.dissolveSec ?? 0.9));
+}
+
 /** Sidestep away from the attacker: left or right if it stands to a side, else back or to a side. */
-export function dodgeClip(bearing: number | null, uid: number, tick: number): string {
+export function dodgeClip(
+  bearing: number | null,
+  uid: number,
+  tick: number,
+): Extract<keyof Clips, 'dodge' | 'dodgeRight' | 'dodgeBack'> {
   if (bearing !== null) {
     const b = wrap(bearing);
     // Attacker on the unit's left (+bearing): step to its right, and the other way round.
-    if (b > 0.5 && b < 2.6) return 'Dodge_Right';
-    if (b < -0.5 && b > -2.6) return 'Dodge_Left';
+    if (b > 0.5 && b < 2.6) return 'dodgeRight';
+    if (b < -0.5 && b > -2.6) return 'dodge';
   }
   const r = vary(uid, tick);
-  return r < 0.4 ? 'Dodge_Backward' : r < 0.7 ? 'Dodge_Left' : 'Dodge_Right';
+  return r < 0.4 ? 'dodgeBack' : r < 0.7 ? 'dodge' : 'dodgeRight';
 }
 
 /** Statuses whose damage ticks carry their element's colour, most telling first. */

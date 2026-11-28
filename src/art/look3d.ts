@@ -72,9 +72,17 @@ export interface Clips {
   readonly attack2: string;
   readonly attack3: string;
   readonly cast: string;
+  /** Reactions (see art/reaction.ts): a hit, a heavy hit, a blow caught on the guard. */
   readonly hit: string;
+  readonly hitHeavy: string;
+  readonly guard: string;
+  /** Thrown back (struck from the front) and crumpling forward (from behind, or no blow). */
   readonly death: string;
+  readonly deathForward: string;
+  /** Sidesteps: to its left, to its right, and back. */
   readonly dodge: string;
+  readonly dodgeRight: string;
+  readonly dodgeBack: string;
   readonly victory: string;
 }
 
@@ -177,8 +185,13 @@ const base = (idle: string, [attack, attack2, attack3]: Attacks, cast: string): 
   attack3,
   cast,
   hit: 'Hit_A',
+  hitHeavy: 'Hit_B',
+  guard: 'Block_Hit',
   death: 'Death_A',
+  deathForward: 'Death_B',
   dodge: 'Dodge_Left',
+  dodgeRight: 'Dodge_Right',
+  dodgeBack: 'Dodge_Backward',
   victory: 'Cheer',
 });
 
