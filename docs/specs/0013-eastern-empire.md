@@ -98,7 +98,7 @@ units, they attack 40% faster and dodge 15% of attacks (4.4% team power a slot, 
 | Samanera Monk | Rogue             | 2H_Staff                                                            | orange               |
 | Bhikkhu Monk  | Rogue             | Knife + Knife_Offhand (_tonfa_)                                     | red                  |
 | Thera Monk    | Rogue, height 1.3 | 2H_Axe (_huge club_)                                                | red                  |
-| Ashigaru      | Rogue             | 2H_Sword (_katana_), Barbarian_Hat (_jingasa_)                      | dark lacquer         |
+| Ashigaru      | Rogue             | Spear (_yari_), Jingasa (a cone built in code)                      | dark lacquer         |
 | Gokenin       | Knight            | 1H_Sword + 1H_Sword_Offhand (_katana and wakizashi_)                | navy                 |
 | Daimyo        | Knight, gilded    | Longbow, Knight_Helmet (_crested kabuto_), Knight_Cape (_jinbaori_) | red and gold         |
 
@@ -138,3 +138,5 @@ Summons: the statue reuses the Thera Monk's body in grey stone; the summoned Gen
   pair fix (spec 0011). A shape change (different bonuses per tier) needs your decision.
 - Bot win rate: 30.4% (500 runs, seeds 1+) and 27.0% (400 runs, seeds 2000+).
 - Summons never keep a side in the fight, so the Thera Monk's statue only matters while an ally stands.
+- The Ashigaru first wore a 2H sword and the Barbarian's horned hat, which read as a berserker. He now carries
+  the Spear and a jingasa: `EXTRA_PROPS` gained gear built from a shape (`shape: cone`), hung on the head.

@@ -9,6 +9,7 @@ import {
   BackSide,
   Box3,
   BufferAttribute,
+  ConeGeometry,
   type BufferGeometry,
   CanvasTexture,
   Color,
@@ -30,6 +31,7 @@ import {
   BODIES,
   BODY_PROPS,
   EXTRA_PROPS,
+  type ExtraProp,
   extraProp,
   SEAT_CLIP,
   type Body,
@@ -88,7 +90,9 @@ function loadExtra(url: string): Promise<GLTF> {
 }
 
 const EXTRA_URLS: readonly string[] = [
-  ...new Set(Object.values(EXTRA_PROPS).map((p) => PROP_URL(p.file))),
+  ...new Set(
+    Object.values(EXTRA_PROPS).flatMap((p: ExtraProp) => ('file' in p && p.file ? [PROP_URL(p.file)] : [])),
+  ),
   ...Object.values(MOUNT_URL),
 ];
 
@@ -352,9 +356,24 @@ function borrowProps(root: Object3D, look: Look3D): void {
 function attachExtraProps(root: Object3D, look: Look3D): void {
   for (const name of look.props) {
     const spec = extraProp(name);
-    const g = spec ? extrasLoaded.get(PROP_URL(spec.file)) : undefined;
     const bone = spec ? root.getObjectByName(nodeName(spec.bone)) : undefined;
-    if (!spec || !g || !bone) continue;
+    if (!spec || !bone) continue;
+    if (spec.shape) {
+      // Gear built from a shape (a jingasa): one mesh, dressed with the rest of the figure.
+      const s = spec.shape;
+      const hat = new Mesh(
+        new ConeGeometry(s.radius, s.height, 20, 1, false),
+        new MeshStandardMaterial({ color: s.color, roughness: 0.55, metalness: 0.15 }),
+      );
+      hat.name = name;
+      hat.position.set(...spec.position);
+      hat.rotation.set(...spec.rotation);
+      hat.scale.setScalar(spec.scale);
+      bone.add(hat);
+      continue;
+    }
+    const g = spec.file ? extrasLoaded.get(PROP_URL(spec.file)) : undefined;
+    if (!g) continue;
     const copy = g.scene.clone(true);
     copy.name = name;
     copy.traverse((o) => {

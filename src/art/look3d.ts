@@ -71,10 +71,20 @@ export const BODY_PROPS: Readonly<Record<Body, readonly string[]>> = {
  * it in `props` like a body's own gear.
  */
 export interface ExtraProp {
-  /** File name, without `.glb`. */
-  readonly file: string;
+  /** File name, without `.glb`; absent for gear built from a shape (`shape`). */
+  readonly file?: string;
+  /**
+   * Gear built in code where no model exists: `cone` is a wide, shallow cone, its radius and height in
+   * `size`, in `color` (an ashigaru's jingasa hat).
+   */
+  readonly shape?: {
+    readonly kind: 'cone';
+    readonly radius: number;
+    readonly height: number;
+    readonly color: string;
+  };
   /** The bone it hangs on, as the glTF names it (three.js drops the dot when loading). */
-  readonly bone: 'handslot.l' | 'handslot.r';
+  readonly bone: 'handslot.l' | 'handslot.r' | 'head';
   /** Offset, rotation (Euler XYZ, radians) and uniform scale in the bone's frame. */
   readonly position: readonly [number, number, number];
   readonly rotation: readonly [number, number, number];
@@ -100,6 +110,14 @@ export const EXTRA_PROPS = {
     position: [-0.05, 0, 0],
     rotation: [0, Math.PI / 2, Math.PI / 2],
     scale: 1.05,
+  },
+  /** A jingasa: the ashigaru's wide conical hat of lacquered iron or leather, built from a cone. */
+  Jingasa: {
+    shape: { kind: 'cone', radius: 0.82, height: 0.36, color: '#2b2420' },
+    bone: 'head',
+    position: [0, 1.02, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
   },
   /** A spear, held like a staff in the right hand. */
   Spear: {

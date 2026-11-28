@@ -12,13 +12,13 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Rogue',
-    props: ['2H_Sword', 'Barbarian_Hat'],
+    props: ['Spear', 'Jingasa'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
-      attack: '2H_Melee_Attack_Chop',
+      attack: '2H_Melee_Attack_Stab',
       attack2: '2H_Melee_Attack_Slice',
-      attack3: '2H_Melee_Attack_Stab',
+      attack3: '2H_Melee_Attack_Chop',
       cast: '2H_Melee_Attack_Spin',
       hit: 'Hit_A',
       hitHeavy: 'Hit_B',

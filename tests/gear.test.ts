@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BODY_PROPS,
   EXTRA_PROPS,
+  type ExtraProp,
   extraProp,
   HORSE_CLIPS,
   HORSE_STRIDE,
@@ -66,8 +67,10 @@ describe('extra gear and mounts (spec 0005)', () => {
   });
 
   it('ships every extra weapon and the horse with their licences', () => {
-    for (const p of Object.values(EXTRA_PROPS))
-      expect(has(`kaykit-weapons/${p.file}.glb`), p.file).toBe(true);
+    // Gear built from a shape (the jingasa) has no file.
+    for (const p of Object.values(EXTRA_PROPS) as ExtraProp[])
+      if (p.file) expect(has(`kaykit-weapons/${p.file}.glb`), p.file).toBe(true);
+      else expect(p.shape, 'a prop with no file is built from a shape').toBeDefined();
     expect(has('kaykit-weapons/LICENSE-weapons-bits.txt')).toBe(true);
     expect(has('quaternius/Horse.glb')).toBe(true);
     expect(has('quaternius/LICENSE-horse.txt')).toBe(true);
