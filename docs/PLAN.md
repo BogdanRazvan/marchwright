@@ -437,3 +437,12 @@ Spec: [0014](specs/0014-second-act.md).
   floors 16 to 30, where uniques keep growing likelier.
 - **Balance:** the bot clears act 1 in 30.4% of runs and wins 19.2% (500 runs, seeds 1+); 27.0% and 13.0%
   (400 runs, seeds 2000+). About half to three fifths of the runs that reach act 2 win it.
+
+## Change: damage report in battle (2026-11-29)
+
+Spec: [0015](specs/0015-damage-report.md). Presentation only.
+
+- A panel on the battle screen (bottom left, `D` to show or hide) lists each of your units with the attack
+  damage, ability damage (abilities, damage over time, procs), damage taken and healing done, live while
+  the fight plays and as a battle report once it ends. `battleMeter` in `src/core/battle/meter.ts` adds up
+  the battle's events, so the numbers always match the field.

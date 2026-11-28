@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { simulate, teamTraits, type BattleResult } from '../../core';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
+import { DamageMeter } from '../components/DamageMeter';
 import { TraitChips } from '../components/info';
 import { Tip } from '../components/Tip';
 import { UnitInspector } from '../components/UnitInspector';
@@ -35,6 +36,16 @@ export function BattleScreen() {
   const progressBar = useRef<HTMLDivElement>(null);
   const progressTime = useRef<HTMLSpanElement>(null);
   const teamBars = useRef<HTMLDivElement>(null);
+  // The damage report follows the playback tick through its own listeners (it re-renders a few times
+  // a second, not the whole screen every tick).
+  const [showMeter, setShowMeter] = useState(true);
+  const meterListeners = useRef(new Set<(tick: number) => void>());
+  const subscribeTick = useCallback((fn: (tick: number) => void) => {
+    meterListeners.current.add(fn);
+    return () => {
+      meterListeners.current.delete(fn);
+    };
+  }, []);
   const phase = run?.phase.kind === 'battle' ? run.phase : null;
 
   const result: BattleResult | null = useMemo(
@@ -65,6 +76,7 @@ export function BattleScreen() {
         const f = total ? t / total : 1;
         if (progressBar.current) progressBar.current.style.width = `${Math.round(f * 100)}%`;
         if (progressTime.current) progressTime.current.textContent = `${(f * seconds).toFixed(1)}s`;
+        for (const fn of meterListeners.current) fn(t);
       };
       bv.onEnd = () => setDone(true);
       bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
@@ -100,6 +112,8 @@ export function BattleScreen() {
         setPaused((p) => !p);
       } else if (k === 'escape') {
         closeInspector();
+      } else if (k === 'd') {
+        setShowMeter((m) => !m);
       } else if (k === 'enter' || k === 's') {
         if (done) dispatch({ type: 'finishBattle' });
         else view.current?.skipToEnd();
@@ -147,6 +161,15 @@ export function BattleScreen() {
         <div className="battle-synergies enemy">
           <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
         </div>
+        {showMeter && (
+          <DamageMeter
+            key={`${phase.node}:${phase.attempt}`}
+            result={result}
+            subscribe={subscribeTick}
+            done={done}
+            onClose={() => setShowMeter(false)}
+          />
+        )}
         {picked !== null && (
           <UnitInspector
             uid={picked}
@@ -197,6 +220,13 @@ export function BattleScreen() {
               {phase.won ? 'Victory: continue' : 'Defeat: continue'} <kbd>Enter</kbd>
             </button>
           )}
+          <button
+            className={`btn bc-meter ${showMeter ? 'on' : ''}`}
+            onClick={() => setShowMeter((m) => !m)}
+            title="Damage report (D)"
+          >
+            Damage <kbd>D</kbd>
+          </button>
           <Tip content={<ControlsHelp />} className="bc-help-anchor">
             <span className="bc-help" aria-label="Controls">
               ?
@@ -246,6 +276,9 @@ function ControlsHelp() {
       </div>
       <div className="key-row">
         <kbd>Click</kbd> <span>A unit's stats (Esc closes them)</span>
+      </div>
+      <div className="key-row">
+        <kbd>D</kbd> <span>Damage report: show or hide</span>
       </div>
       <div className="key-row">
         <kbd>Drag</kbd> <span>Rotate the camera</span>
