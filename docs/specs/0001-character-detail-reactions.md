@@ -1,7 +1,7 @@
 # 0001. Character detail, animation feel and hit reactions
 
 **Date**: 2026-11-28
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
