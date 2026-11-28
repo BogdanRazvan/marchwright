@@ -76,3 +76,53 @@ Unthrottled on the dev machine (Radeon RX 9070) both run at the 60 fps display c
   would sell them further.
 - Movement could carry weight too (heavy units kicking up dust as they walk).
 - No sound; this pass was visuals only.
+
+# Character pass (2026-11-28)
+
+Spec: [0001](specs/0001-character-detail-reactions.md). Presentation only: `src/core` is untouched, and
+only the existing KayKit models are used.
+
+## What changed
+
+- **Hit reactions are planned per blow** (`src/art/reaction.ts`, pure and unit-tested): each damage event
+  gets a tier from its share of max health, the attacker's weight and its cause. A _graze_ (small
+  blows, damage ticks) is a bone flinch only, so a flurry never restarts a clip; a _hit_ plays `Hit_A`;
+  a _heavy_ blow plays `Hit_B`, shoves further, shakes the struck body and stalls the fight a beat; a
+  _guard_ (a shield took it all) plays `Block_Hit` with a shield ripple; the _kill_ hits hardest.
+- **Reactions are directional.** The flinch, the knockback and the whole-body tilt push away from the
+  source in the unit's own frame, so a blow from the side tips the body sideways. A damage tick
+  hunches the body instead of pushing it.
+- **A bone layer over the clips** (`src/render3d/bodyRig.ts`): damped springs on the spine, chest and
+  head give each flinch a crisp snap with a little overshoot, the head lagging a beat behind the torso.
+  The same layer turns heads toward what each unit watches (its target, or whoever just hit it), coils
+  and unwinds the chest through melee strikes, sways stunned units, shivers frozen ones and breathes
+  the chest at rest. Capes swing on their own slow spring (trailing a run, swinging on turns and blows);
+  tall hats wobble.
+- **The struck side glows**, after a one-frame white pop, in the blow's colour: the attacker's faction
+  impact colour, the spell's school, or the element of a damage tick. It replaces the whole-body red
+  fade. Burning units flicker; frozen units stay icy and their idle slows.
+- **Deaths follow the killing blow:** struck from the front, `Death_A` throws the body back; from
+  behind, or with no blow (a damage tick, overtime), `Death_B` crumples it forward. The body turns so it
+  falls straight away from its killer, then dissolves along a noise field with a glowing edge in its
+  faction colour, shedding embers, instead of sinking through the floor. The ink outline dissolves with it.
+- **Dodges step away from the attacker** (`Dodge_Left`, `Dodge_Right` or `Dodge_Backward`).
+- **Painted detail:** a crease (concave) and ridge (convex) value is baked per vertex once per geometry
+  at load. Folds and belts sit in shadow; plate edges, brims and buttons catch a painted highlight.
+- **Idle loops** start at a per-unit phase and run a few percent faster or slower (seeded by unit id).
+
+## Performance
+
+Measured with a scripted Chromium run of the first floor 1 battle (seed 424242), CPU throttled 4x,
+automatic quality pinned at full, uncapped frame rate. Old and new builds were run alternately, 8
+times each, and the medians compared (this machine's numbers differ from the table above).
+
+|                  | fps  | main-thread work per frame |
+| ---------------- | ---- | -------------------------- |
+| Before this pass | 35.7 | 23.6 ms                    |
+| After this pass  | 34.9 | 24.1 ms                    |
+
+The difference (about 2%) is inside run-to-run noise (single runs ranged 31.9 to 37.3 fps). A
+per-section profile puts the new per-frame JavaScript (bone layer, shading inputs) at about 0.1 ms per
+frame at 4x throttle. It is cheap because there are no new draw calls, meshes or textures. The
+crease bake runs once per geometry at load, and the hit glow and dissolve are shader inputs shared by a
+unit's materials. The old per-frame hex string parse for every material's emissive colour is gone.

@@ -7,6 +7,8 @@ import {
   AnimationMixer,
   BackSide,
   Box3,
+  BufferAttribute,
+  type BufferGeometry,
   CanvasTexture,
   Color,
   Mesh,
@@ -237,6 +239,32 @@ export interface UnitModel {
   readonly height: number;
   /** Materials owned by this instance (for hit flashes / tints). */
   readonly materials: readonly MeshStandardMaterial[];
+  /** Shader inputs shared by every material of this instance (hit glow, dissolve). */
+  readonly shading: UnitShading;
+}
+
+/**
+ * Per-unit shader inputs. One object per instance, referenced by all of its materials and outline
+ * shells, so a hit or a death is one write per frame, never a recompile.
+ */
+export interface UnitShading {
+  /** Glow on the struck side: colour, strength (0 = off) and the view-space direction toward the blow. */
+  readonly hitColor: { value: Color };
+  readonly hitAmt: { value: number };
+  readonly hitDir: { value: Vector3 };
+  /** 0 = whole, 1 = gone; the dissolving edge glows in `edgeColor`. */
+  readonly dissolve: { value: number };
+  readonly edgeColor: { value: Color };
+}
+
+function createShading(): UnitShading {
+  return {
+    hitColor: { value: new Color('#ffffff') },
+    hitAmt: { value: 0 },
+    hitDir: { value: new Vector3(0, 0, 1) },
+    dissolve: { value: 0 },
+    edgeColor: { value: new Color('#ffd36a') },
+  };
 }
 
 /** Standard character height in world units (one board cell = 1). */
@@ -273,10 +301,12 @@ export function createUnitModel(look: Look3D): UnitModel {
   const optional = new Set(BODY_PROPS[look.body]);
   const materials: MeshStandardMaterial[] = [];
   const matCache = new Map<Material, MeshStandardMaterial>();
+  const shading = createShading();
 
   root.traverse((o) => {
     if (optional.has(o.name)) o.visible = show.has(o.name);
     if (!(o instanceof Mesh)) return;
+    bakeCavity(o.geometry as BufferGeometry);
     o.castShadow = true;
     o.receiveShadow = false;
     const src = o.material as Material | Material[];
@@ -306,7 +336,7 @@ export function createUnitModel(look: Look3D): UnitModel {
           mm.emissive.set(look.color);
           mm.emissiveIntensity = 0.08;
         }
-        addRimLight(mm, look.rarity >= 3 ? look.color : '#ffe2b0', look.rarity >= 3 ? 0.55 : 0.32);
+        addRimLight(mm, look.rarity >= 3 ? look.color : '#ffe2b0', look.rarity >= 3 ? 0.55 : 0.32, shading);
         matCache.set(m, mm);
         materials.push(mm);
       }
@@ -320,24 +350,54 @@ export function createUnitModel(look: Look3D): UnitModel {
   const h = Math.max(0.01, box.max.y - box.min.y);
   const s = (BASE_HEIGHT / h) * look.scale;
   root.scale.setScalar(s);
-  addOutlines(root);
+  addOutlines(root, shading);
 
   const clips = new Map<string, AnimationClip>();
   for (const c of gltf.animations) clips.set(c.name, c);
-  return { root, mixer: new AnimationMixer(root), clips, height: BASE_HEIGHT * look.scale, materials };
+  return {
+    root,
+    mixer: new AnimationMixer(root),
+    clips,
+    height: BASE_HEIGHT * look.scale,
+    materials,
+    shading,
+  };
 }
 
 // ------------------------------------------------------------------------- stylised shading
 
-/** Fresnel rim light: lifts silhouettes off the board and gives the toy-like models a polished edge. */
-function addRimLight(mat: MeshStandardMaterial, color: string, strength: number): void {
+/** Value noise in GLSL, shared by the body shader and the outline shells (so they dissolve alike). */
+const NOISE_GLSL = `
+float mwHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float mwNoise(vec3 p) {
+  vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(mwHash(i), mwHash(i + vec3(1,0,0)), f.x), mix(mwHash(i + vec3(0,1,0)), mwHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(mwHash(i + vec3(0,0,1)), mwHash(i + vec3(1,0,1)), f.x), mix(mwHash(i + vec3(0,1,1)), mwHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float mwDissolveField(vec3 p) { return mwNoise(p * 7.0) * 0.72 + mwNoise(p * 19.0) * 0.28; }
+`;
+
+/**
+ * Fresnel rim light, painted detail and battle feedback for a character material: lifts
+ * silhouettes off the board, shades the baked creases and edges (see bakeCavity), glows on the
+ * side a blow lands, and dissolves a fallen body with a glowing edge.
+ */
+function addRimLight(mat: MeshStandardMaterial, color: string, strength: number, fx: UnitShading): void {
   const rimColor = new Color(color);
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.rimColor = { value: rimColor };
     shader.uniforms.rimStrength = { value: strength };
+    shader.uniforms.mwHitColor = fx.hitColor;
+    shader.uniforms.mwHitAmt = fx.hitAmt;
+    shader.uniforms.mwHitDir = fx.hitDir;
+    shader.uniforms.mwDissolve = fx.dissolve;
+    shader.uniforms.mwEdgeColor = fx.edgeColor;
     shader.vertexShader = shader.vertexShader
-      .replace('void main() {', 'varying vec3 vMwObj;\nvarying float vMwY;\nvoid main() {')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMwObj = position;')
+      .replace(
+        'void main() {',
+        'attribute float mwCavity;\nvarying vec3 vMwObj;\nvarying float vMwY;\nvarying float vMwCav;\nvoid main() {',
+      )
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMwObj = position;\nvMwCav = mwCavity;')
       .replace(
         '#include <project_vertex>',
         '#include <project_vertex>\nvMwY = (modelMatrix * vec4(transformed, 1.0)).y;',
@@ -347,29 +407,43 @@ function addRimLight(mat: MeshStandardMaterial, color: string, strength: number)
         'void main() {',
         `uniform vec3 rimColor;
 uniform float rimStrength;
+uniform vec3 mwHitColor;
+uniform float mwHitAmt;
+uniform vec3 mwHitDir;
+uniform float mwDissolve;
+uniform vec3 mwEdgeColor;
 varying vec3 vMwObj;
 varying float vMwY;
-float mwHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float mwNoise(vec3 p) {
-  vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(mwHash(i), mwHash(i + vec3(1,0,0)), f.x), mix(mwHash(i + vec3(0,1,0)), mwHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(mwHash(i + vec3(0,0,1)), mwHash(i + vec3(1,0,1)), f.x), mix(mwHash(i + vec3(0,1,1)), mwHash(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
+varying float vMwCav;
+${NOISE_GLSL}
 void main() {`,
       )
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
+        // A fallen body dissolves along a noise field; the edge about to go glows.
+        float mwEdge = 0.0;
+        if (mwDissolve > 0.0) {
+          float mwD = mwDissolveField(vMwObj) - mwDissolve * 1.08;
+          if (mwD < 0.0) discard;
+          mwEdge = 1.0 - smoothstep(0.0, 0.07, mwD);
+        }
         // Painted detail on the flat palette colours: two octaves of cloth / wear mottling,
         // plus grounding occlusion that darkens toward the feet.
         float mwN = mwNoise(vMwObj * 9.0) * 0.65 + mwNoise(vMwObj * 31.0) * 0.35;
         diffuseColor.rgb *= 0.9 + mwN * 0.2;
-        diffuseColor.rgb *= mix(0.58, 1.0, smoothstep(0.0, 0.42, vMwY));`,
+        diffuseColor.rgb *= mix(0.58, 1.0, smoothstep(0.0, 0.42, vMwY));
+        // Baked creases sit in shadow; worn convex edges catch the light.
+        // Low-poly forms read convex almost everywhere, so only the sharpest ridges and the real
+        // folds count.
+        float mwCrease = smoothstep(0.02, 0.45, vMwCav);
+        float mwRidge = smoothstep(0.72, 1.0, -vMwCav);
+        diffuseColor.rgb *= (1.0 - 0.55 * mwCrease) * (1.0 + 0.3 * mwRidge);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(roughnessFactor + (mwNoise(vMwObj * 23.0) - 0.5) * 0.22, 0.12, 1.0);`,
+        roughnessFactor = clamp(roughnessFactor + (mwNoise(vMwObj * 23.0) - 0.5) * 0.22 - mwRidge * 0.2 + mwCrease * 0.12, 0.12, 1.0);`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -391,12 +465,91 @@ void main() {`,
       )
       .replace(
         '#include <dithering_fragment>',
-        `float rimF = 1.0 - max(dot(normalize(normal), normalize(vViewPosition)), 0.0);
+        `vec3 mwNrm = normalize(normal);
+        float rimF = 1.0 - max(dot(mwNrm, normalize(vViewPosition)), 0.0);
         gl_FragColor.rgb += rimColor * pow(rimF, 2.6) * rimStrength;
+        if (mwHitAmt > 0.0) {
+          // The side facing the blow lights up most, brightest at its rim.
+          float mwSide = smoothstep(-0.3, 0.85, dot(mwNrm, mwHitDir));
+          gl_FragColor.rgb += mwHitColor * mwHitAmt * (0.1 + mwSide * (0.28 + pow(rimF, 1.4) * 1.7));
+        }
+        // Hand-painted highlight on worn edges, so they read even in shadow.
+        gl_FragColor.rgb += diffuseColor.rgb * mwRidge * 0.07;
+        gl_FragColor.rgb += mwEdgeColor * mwEdge * 2.4;
         #include <dithering_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => 'mw-rim3';
+  mat.customProgramCacheKey = () => 'mw-rim4';
+}
+
+/**
+ * Bake a per-vertex crease (+) / ridge (-) value from the mesh's own shape, once per geometry
+ * (instances share geometry): for each vertex, the mean elevation of its neighbours above its
+ * tangent plane. Folds, belts and joints come out concave, armour plate edges and knuckles convex.
+ * Split vertices on hard edges are welded by position so neighbours across the edge count.
+ */
+export function bakeCavity(geo: BufferGeometry): void {
+  if (geo.getAttribute('mwCavity')) return;
+  const pos = geo.getAttribute('position');
+  const nor = geo.getAttribute('normal');
+  if (!pos || !nor) return;
+  const n = pos.count;
+  const out = new Float32Array(n);
+  // Weld split vertices by position.
+  const weld = new Map<string, number>();
+  const group = new Uint32Array(n);
+  const gx: number[] = [];
+  const gy: number[] = [];
+  const gz: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const k = `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`;
+    let g = weld.get(k);
+    if (g === undefined) {
+      g = gx.length;
+      weld.set(k, g);
+      gx.push(x);
+      gy.push(y);
+      gz.push(z);
+    }
+    group[i] = g;
+  }
+  const links: Set<number>[] = gx.map(() => new Set<number>());
+  const index = geo.getIndex();
+  const tris = index ? index.count : n;
+  const at = (t: number): number => (index ? index.getX(t) : t);
+  for (let t = 0; t + 2 < tris; t += 3) {
+    const a = group[at(t)] ?? 0;
+    const b = group[at(t + 1)] ?? 0;
+    const c = group[at(t + 2)] ?? 0;
+    links[a]?.add(b).add(c);
+    links[b]?.add(a).add(c);
+    links[c]?.add(a).add(b);
+  }
+  for (let i = 0; i < n; i++) {
+    const g = group[i] ?? 0;
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const nx = nor.getX(i);
+    const ny = nor.getY(i);
+    const nz = nor.getZ(i);
+    let sum = 0;
+    let cnt = 0;
+    for (const o of links[g] ?? []) {
+      const dx = (gx[o] ?? 0) - x;
+      const dy = (gy[o] ?? 0) - y;
+      const dz = (gz[o] ?? 0) - z;
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 1e-6) continue;
+      sum += (dx * nx + dy * ny + dz * nz) / len;
+      cnt++;
+    }
+    out[i] = cnt > 0 ? Math.max(-1, Math.min(1, (sum / cnt) * 2.6)) : 0;
+  }
+  geo.setAttribute('mwCavity', new BufferAttribute(out, 1));
 }
 
 const OUTLINE_COLOR = new Color('#1a120c');
@@ -406,9 +559,9 @@ const OUTLINE_WORLD = 0.016;
 /**
  * Inverted-hull ink outline for every visible mesh (skinned bodies and bone-attached props):
  * a back-face copy pushed out along its normals. Gives the crisp, readable silhouettes of
- * modern stylised games without a post-process pass.
+ * modern stylised games without a post-process pass. It dissolves with the body.
  */
-function addOutlines(root: Object3D): void {
+function addOutlines(root: Object3D, fx: UnitShading): void {
   root.updateMatrixWorld(true);
   const meshes: Mesh[] = [];
   root.traverse((o) => {
@@ -422,14 +575,25 @@ function addOutlines(root: Object3D): void {
     const mat = new MeshBasicMaterial({ color: OUTLINE_COLOR, side: BackSide });
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.outlineThickness = { value: thickness };
+      shader.uniforms.mwDissolve = fx.dissolve;
       shader.vertexShader = shader.vertexShader
-        .replace('void main() {', 'uniform float outlineThickness;\nvoid main() {')
+        .replace('void main() {', 'uniform float outlineThickness;\nvarying vec3 vMwObj;\nvoid main() {')
         .replace(
           '#include <begin_vertex>',
-          '#include <begin_vertex>\ntransformed += normalize(normal) * outlineThickness;',
+          '#include <begin_vertex>\nvMwObj = position;\ntransformed += normalize(normal) * outlineThickness;',
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          'void main() {',
+          `uniform float mwDissolve;\nvarying vec3 vMwObj;\n${NOISE_GLSL}\nvoid main() {`,
+        )
+        .replace(
+          '#include <clipping_planes_fragment>',
+          // Go slightly ahead of the body, so no ink rim hangs around a vanishing edge.
+          '#include <clipping_planes_fragment>\nif (mwDissolve > 0.0 && mwDissolveField(vMwObj) < mwDissolve * 1.08 + 0.05) discard;',
         );
     };
-    mat.customProgramCacheKey = () => 'mw-outline';
+    mat.customProgramCacheKey = () => 'mw-outline2';
     let hull: Mesh;
     if (m instanceof SkinnedMesh) {
       const sm = new SkinnedMesh(m.geometry, mat);

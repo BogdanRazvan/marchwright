@@ -66,7 +66,21 @@ import { createAura, type Aura } from './aura';
 import { Fx3D } from './fx3d';
 import { SpellFx } from './spellFx';
 import { playCast } from './castFx';
-import { spellLook } from '../art/spellLook';
+import { spellLook, type School } from '../art/spellLook';
+import {
+  bearingOf,
+  dodgeClip,
+  dotSchool,
+  GUARD_COLOR,
+  PLAIN_COLOR,
+  planDeath,
+  planHit,
+  schoolGlow,
+  vary,
+  type DamageCause,
+  type DeathPlan,
+} from '../art/reaction';
+import { BodyRig, restDrive, type RigDrive } from './bodyRig';
 import { cockedFraction, contactFraction } from './clipTiming';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
 
@@ -199,6 +213,9 @@ const CONTROL_STATUSES = new Set([
   'stealth',
 ]);
 
+/** Hit reaction clips: a new blow may restart one of these, never an attack or a cast. */
+const REACTION_CLIPS = new Set(['Hit_A', 'Hit_B', 'Block_Hit']);
+
 interface Unit {
   readonly uid: number;
   readonly team: 'player' | 'enemy';
@@ -253,8 +270,30 @@ interface Unit {
   maxMana: number;
   alive: boolean;
   deadAt: number;
-  flashAt: number;
   readonly statuses: Set<string>;
+  /** Procedural spine / chest / head layer (null if the model lacks the bones). */
+  readonly rig: BodyRig | null;
+  /** What the layer is asked to do this frame (reused). */
+  readonly rigIn: RigDrive;
+  /** Unit this one is watching (its target, or whoever just hit it). */
+  focus: number | null;
+  /** Idle loop speed: a few percent off 1 per unit, so a crowd never breathes in step. */
+  readonly idleRate: number;
+  /** Hit glow, on the fx clock: start, length, peak, colour, and the world direction toward the blow. */
+  hitAt: number;
+  hitSec: number;
+  hitPeak: number;
+  readonly hitColor: Color;
+  readonly hitFrom: Vector3;
+  /** Shake of the struck body along the blow (world units, decays fast). */
+  shakeAmt: number;
+  /** The last blow that landed: its cause and its source (decides how the unit falls). */
+  lastCause: DamageCause | null;
+  lastFrom: number | null;
+  /** How the unit falls, once dead. */
+  death: DeathPlan | null;
+  /** Fallen body: shadow already dropped for the dissolve. */
+  dissolving: boolean;
   /** Whether the model is currently drawn see-through for stealth. */
   stealthed: boolean;
   /** Melee weapon mesh with its blade's base and tip in its own space (for swing trails). */
@@ -270,8 +309,10 @@ interface Unit {
   lungeAt: number;
   lungeDur: number;
   readonly lungeDir: Vector3;
-  /** Hit knockback, on the fx clock. */
+  /** Hit knockback, on the fx clock: start, length and peak offset along `knockDir`. */
   knockAt: number;
+  knockSec: number;
+  knockAmt: number;
   readonly knockDir: Vector3;
   /** Caster lift ends at this battle second. */
   castUntil: number;
@@ -390,6 +431,12 @@ export class BattleView3D {
   private dustAt = 0;
   private sparkleAt = 0;
   private readonly v = new Vector3();
+  /** Effects-clock seconds advanced this frame. */
+  private fxDt = 0;
+  /** Each caster's latest spell school, so its spell damage glows in the right colour. */
+  private readonly castSchool = new Map<number, { school: School; at: number }>();
+  private readonly hitDirView = new Vector3();
+  private readonly white = new Color('#fff4e0');
   private readonly trailTip = new Vector3();
   private readonly bodyOff = new Vector3();
   /** Real seconds left before battle time starts moving. */
@@ -1042,7 +1089,8 @@ export class BattleView3D {
       this.hitstop -= dtMs / 1000;
       dtBattle *= 0.12;
     }
-    this.fxSec += this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed);
+    this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed);
+    this.fxSec += this.fxDt;
     if (r && !this.ended) {
       this.cursor = Math.min(r.ticks + TAIL_SEC * this.tps, this.cursor + dtBattle * this.tps);
       if (this.prep > 0) this.applyUpTo(this.cursor, true, true);
@@ -1058,6 +1106,7 @@ export class BattleView3D {
       // Idle keeps breathing during the pre-fight countdown, when battle time is held.
       if (u.drive) this.applyDrive(u, u.drive);
       const hold = this.fxSec < u.impactUntil ? 0.1 : 1;
+      u.rig?.restore();
       u.model.mixer.update(this.paused ? 0 : holding ? dtMs / 1000 : dtBattle * hold);
       this.settleOneShot(u);
       this.placeUnit(u);
@@ -1235,7 +1284,11 @@ export class BattleView3D {
       // its cadence follows the actual travel speed (no ice skating).
       const cells = Math.hypot(u.toX - u.fromX, u.toY - u.fromY);
       const speed = moving ? cells / (span / this.tps) : 0;
-      u.base.timeScale = moving ? Math.min(2.6, Math.max(0.7, speed / (1.3 * u.model.height))) : 1;
+      // At rest: the unit's own idle rate, slowed while frost or chill grips it.
+      const chilled = u.statuses.has('frost') ? 0.45 : u.statuses.has('chill') ? 0.7 : 1;
+      u.base.timeScale = moving
+        ? Math.min(2.6, Math.max(0.7, speed / (1.3 * u.model.height))) * chilled
+        : u.idleRate * chilled;
     }
     const dt = this.stepDt;
     let turn: number;
@@ -1270,33 +1323,70 @@ export class BattleView3D {
       u.aura.group.visible = u.alive && u.model.root.visible && u.group.visible;
       u.aura.update(this.fxSec);
     }
-    // Hit flash and death sink.
-    // A white pop on the frame of the blow, then a short red fade.
-    const age = this.fxSec - u.flashAt;
-    const f = Math.max(0, 1 - age / 0.2);
-    const white = age >= 0 && age < 0.05;
-    const frozen = u.statuses.has('frost') || u.statuses.has('chill');
-    for (const mat of u.model.materials) {
-      if (white) mat.emissive.set('#ffe9cf');
-      else if (f > 0) mat.emissive.set('#ff4a3a');
-      else if (frozen) mat.emissive.set('#6fb8ff');
-      else if (u.look.rarity >= 4 || u.look.boss) mat.emissive.set(u.look.color);
-      else mat.emissive.set('#ff4a3a');
-      mat.emissiveIntensity = white
-        ? 0.26
-        : f > 0
-          ? 0.5 * f
-          : frozen
-            ? 0.22
-            : u.look.rarity >= 4 || u.look.boss
-              ? 0.08
-              : 0;
-    }
+    this.shadeUnit(u);
     this.statusVisuals(u);
-    if (!u.alive && u.deadAt >= 0) {
-      const t = this.fxSec - u.deadAt;
-      if (t > 1.3) u.group.position.y -= Math.min(1, (t - 1.3) / 0.7) * 0.6;
-      if (t > 2.1) u.group.visible = false;
+  }
+
+  /** Hit glow, status tints and the fallen body's dissolve, written to the unit's shader inputs. */
+  private shadeUnit(u: Unit): void {
+    const sh = u.model.shading;
+    const age = this.fxSec - u.hitAt;
+    if (age >= 0 && age < u.hitSec) {
+      // A white pop on the frame of the blow, then the blow's own colour fading out.
+      const pop = age < 0.045;
+      const k = 1 - age / u.hitSec;
+      sh.hitAmt.value = u.hitPeak * (pop ? 1 : k * k);
+      sh.hitColor.value.copy(pop ? this.white : u.hitColor);
+      sh.hitDir.value.copy(
+        this.hitDirView.copy(u.hitFrom).transformDirection(this.camera.matrixWorldInverse),
+      );
+    } else sh.hitAmt.value = 0;
+    // Lasting tints: frost chills, a burn flickers, the rarest units carry their own glow.
+    const frozen = u.alive && (u.statuses.has('frost') || u.statuses.has('chill'));
+    const burning = u.alive && u.statuses.has('burn');
+    const own = u.look.rarity >= 4 || u.look.boss;
+    const tint = frozen ? '#6fb8ff' : burning ? '#ff6a1f' : own ? u.look.color : null;
+    const glow = frozen
+      ? 0.22
+      : burning
+        ? 0.1 + 0.09 * (0.5 + 0.5 * Math.sin(this.fxSec * 17 + u.uid * 1.7))
+        : own
+          ? 0.08
+          : 0;
+    for (const mat of u.model.materials) {
+      if (tint) mat.emissive.set(tint);
+      mat.emissiveIntensity = glow;
+    }
+    if (u.alive || u.deadAt < 0) return;
+    // The fallen dissolve into embers of their faction's colour once the body has landed.
+    const t = this.fxSec - u.deadAt;
+    const at = u.death?.dissolveAt ?? 1.3;
+    if (t < at) return;
+    if (!u.dissolving) {
+      u.dissolving = true;
+      sh.edgeColor.value.set(u.look.feel.impact);
+      u.model.root.traverse((o) => {
+        if (o instanceof Mesh) o.castShadow = false;
+      });
+    }
+    const k = Math.min(1, (t - at) / (u.death?.dissolveSec ?? 0.9));
+    sh.dissolve.value = 0.02 + k;
+    if (k >= 1) {
+      u.group.visible = false;
+      return;
+    }
+    if (this.fxSec - u.statusFxAt > 0.07 && u.group.visible) {
+      u.statusFxAt = this.fxSec;
+      this.v.set(u.group.position.x, 0.15, u.group.position.z);
+      this.fx.particlesAt(this.v, u.look.feel.impact, this.fxSec, {
+        count: 2,
+        spread: 0.28,
+        speed: 0.08,
+        rise: 0.9,
+        life: 0.8,
+        size: 0.07,
+        star: true,
+      });
     }
   }
 
@@ -1643,14 +1733,21 @@ export class BattleView3D {
     // Melee lunge toward the target, peaking as the blow lands.
     const tl = (sec - u.lungeAt) / u.lungeDur;
     if (tl > 0 && tl < 1) off.addScaledVector(u.lungeDir, 0.13 * Math.sin(Math.PI * Math.min(1, tl * 1.1)));
-    // Knockback and squash when hit.
-    const tk = (this.fxSec - u.knockAt) / 0.22;
+    // Knockback: a fast shove along the blow that eases back, with a squash. The body shakes
+    // along the blow while the impact holds (heavy blows).
+    const tk = (this.fxSec - u.knockAt) / u.knockSec;
+    let kk = 0;
     if (tk >= 0 && tk < 1) {
-      const k = (1 - tk) * (1 - tk);
-      off.addScaledVector(u.knockDir, 0.08 * k);
-      sy -= 0.09 * k;
-      sx += 0.06 * k;
+      kk = tk < 0.18 ? easeOut(tk / 0.18) : (1 - (tk - 0.18) / 0.82) ** 2;
+      off.addScaledVector(u.knockDir, u.knockAmt * kk);
+      const sq = Math.min(1.5, u.knockAmt / 0.07);
+      sy -= 0.065 * sq * kk;
+      sx += 0.04 * sq * kk;
     }
+    if (u.shakeAmt > 0.0005) {
+      off.addScaledVector(u.knockDir, Math.sin(this.fxSec * 95) * u.shakeAmt);
+      u.shakeAmt *= Math.exp(-this.fxDt * 14);
+    } else u.shakeAmt = 0;
     // Casters rise slightly while channelling.
     if (sec < u.castUntil) off.y += 0.07 * Math.min(1, (u.castUntil - sec) / 0.15, 1);
     // Winners hop.
@@ -1662,10 +1759,19 @@ export class BattleView3D {
     const moving = this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3 && u.alive;
     u.runLean += ((moving ? 0.13 : 0) - u.runLean) * (1 - Math.exp(-9 * this.stepDt));
     let lean = u.runLean + this.actionLean(u);
-    if (tk >= 0 && tk < 1) lean -= 0.22 * (1 - tk) * (1 - tk);
+    let roll = u.bank;
+    if (kk > 0 && u.alive) {
+      // The whole body tips away from the blow, in its own frame: back from the front, sideways
+      // from the side.
+      const tip = 0.13 * kk * Math.min(1.5, u.knockAmt / 0.07);
+      const sin = Math.sin(u.yaw);
+      const cos = Math.cos(u.yaw);
+      lean += tip * (u.knockDir.x * sin + u.knockDir.z * cos);
+      roll -= tip * (u.knockDir.x * cos - u.knockDir.z * sin);
+    }
     if (sec < u.castUntil) lean -= 0.06;
     u.model.root.rotation.x = u.alive ? lean : 0;
-    u.model.root.rotation.z = u.alive ? u.bank : 0;
+    u.model.root.rotation.z = u.alive ? roll : 0;
     // A beat of squash as a melee blow lands; a stretch through the strike.
     const d = u.drive;
     if (d?.melee) {
@@ -1686,8 +1792,9 @@ export class BattleView3D {
         }
       } else if (sec >= d.strike && sec < d.contact) sy += 0.04;
     }
-    // Breathing at rest.
-    if (!u.oneShot && !moving && u.alive) sy += 0.012 * Math.sin(this.fxSec * 2.4 + u.breath);
+    // Breathing at rest: mostly in the chest (rig), a touch in the whole body.
+    const resting = !u.oneShot && !moving && u.alive;
+    if (resting) sy += 0.005 * Math.sin(this.fxSec * 2.4 + u.breath);
     // Footstep puffs while running.
     if (moving && sec - u.stepAt > 0.26) {
       u.stepAt = sec;
@@ -1702,6 +1809,65 @@ export class BattleView3D {
     }
     u.model.root.position.copy(off);
     u.model.root.scale.set(u.baseScale * sx, u.baseScale * sy, u.baseScale * sx);
+    if (u.rig) {
+      const r = u.rigIn;
+      r.time = this.fxSec;
+      r.look = u.alive ? (moving ? 0.35 : 1) : 0;
+      r.lookYaw = this.lookYaw(u);
+      r.coil = u.alive ? this.coil(u) : 0;
+      r.daze = u.alive && u.statuses.has('stun') ? 1 : 0;
+      r.shiver = !u.alive ? 0 : u.statuses.has('frost') ? 1 : u.statuses.has('chill') ? 0.55 : 0;
+      r.breath = resting ? 1 : 0;
+      const span = u.moveEnd - u.moveStart;
+      const pace = moving
+        ? Math.hypot(u.toX - u.fromX, u.toY - u.fromY) / Math.max(0.05, span / this.tps)
+        : 0;
+      r.run = Math.min(1, (pace * this.speed) / 3);
+      r.lean = u.model.root.rotation.x;
+      r.roll = u.model.root.rotation.z;
+      // The flinch waits out the impact freeze, then snaps.
+      u.rig.update(this.fxDt * (this.fxSec < u.impactUntil ? 0.12 : 1), r);
+    }
+  }
+
+  /**
+   * Colour a blow glows in: a shield's blue when the shield took it, the element of a damage tick,
+   * the school of the caster's latest spell, else the attacker's faction impact colour.
+   */
+  private blowColor(cause: DamageCause, src: Unit | undefined, u: Unit, tier: string): string {
+    if (tier === 'guard') return GUARD_COLOR;
+    if (cause === 'dot') {
+      const school = dotSchool(u.statuses);
+      return school ? schoolGlow(school) : PLAIN_COLOR;
+    }
+    if (cause === 'ability' && src) {
+      const c = this.castSchool.get(src.uid);
+      if (c && this.fxSec - c.at < 3) return schoolGlow(c.school);
+    }
+    return src ? src.look.feel.impact : PLAIN_COLOR;
+  }
+
+  /** Bearing of what the unit watches, in its own frame (0 if nothing to watch). */
+  private lookYaw(u: Unit): number {
+    const f = u.focus !== null ? this.units.get(u.focus) : undefined;
+    if (!f || !f.alive || !f.group.visible) return 0;
+    const dx = f.group.position.x - u.group.position.x;
+    const dz = f.group.position.z - u.group.position.z;
+    if (Math.abs(dx) + Math.abs(dz) < 0.01) return 0;
+    return bearingOf(dx, dz, u.yaw);
+  }
+
+  /** Chest twist through a melee strike: coil away during the wind-up, unwind through the blow. */
+  private coil(u: Unit): number {
+    const d = u.drive;
+    if (!d || !d.melee) return 0;
+    const sec = this.cursor / this.tps;
+    const k = (a: number, b: number): number => Math.min(1, Math.max(0, (sec - a) / Math.max(0.001, b - a)));
+    const w = 0.2 * Math.min(1.3, u.look.feel.weight);
+    if (sec < d.strike) return -w * easeOut(k(d.start, d.cocked));
+    if (sec < d.contact) return -w + 1.6 * w * easeIn(k(d.strike, d.contact));
+    if (sec < d.contact + d.hold) return 0.6 * w;
+    return 0.6 * w * (1 - recoverCurve(k(d.contact + d.hold, d.end)));
   }
 
   private face(u: Unit, target: Unit | Vector3): void {
@@ -1941,8 +2107,21 @@ export class BattleView3D {
       maxMana: e.maxMana,
       alive: true,
       deadAt: -1,
-      flashAt: -10,
       statuses: new Set(),
+      rig: BodyRig.create(model.root, vary(e.uid, 1) * Math.PI * 2),
+      rigIn: restDrive(),
+      focus: null,
+      idleRate: 0.94 + vary(e.uid, 2) * 0.12,
+      hitAt: -10,
+      hitSec: 0.2,
+      hitPeak: 0,
+      hitColor: new Color('#ffffff'),
+      hitFrom: new Vector3(0, 0, 1),
+      shakeAmt: 0,
+      lastCause: null,
+      lastFrom: null,
+      death: null,
+      dissolving: false,
       stealthed: false,
       weapon: look.projectile ? null : findWeapon(model.root),
       aura,
@@ -1955,6 +2134,8 @@ export class BattleView3D {
       lungeDur: 0.3,
       lungeDir: new Vector3(),
       knockAt: -10,
+      knockSec: 0.22,
+      knockAmt: 0,
       knockDir: new Vector3(),
       castUntil: -10,
       winAt: -1,
@@ -1965,9 +2146,10 @@ export class BattleView3D {
       mnEl,
       stEl,
     };
-    // Desync idle loops so a crowd never breathes in step.
+    // Desync idle loops so a crowd never breathes in step: each unit starts at its own phase and
+    // runs its idle a few percent faster or slower (seeded by its id, so replays match).
     this.setBase(u, look.clips.idle);
-    if (u.base) u.base.time = Math.random() * 2;
+    if (u.base) u.base.time = vary(e.uid, 3) * u.base.getClip().duration;
     this.units.set(e.uid, u);
     this.updateBars(u);
     // A unit called in mid-battle (a summoned construct) lands in a column of light.
@@ -2233,6 +2415,7 @@ export class BattleView3D {
         const t = this.units.get(e.target);
         if (!a || !t) return;
         this.face(a, t);
+        a.focus = t.uid;
         // The swing or draw itself was started ahead of time by its cue (see buildCues).
         const releaseTicks = e.ranged
           ? Math.max(1, Math.round(this.opts.ctx.config.battle.rangedWindupSec * this.tps))
@@ -2257,8 +2440,11 @@ export class BattleView3D {
         if (!u) return;
         const ability = this.opts.ctx.content.db.abilities[e.ability];
         u.castUntil = e.tick / this.tps + 0.6;
+        const watch = e.targets.find((id) => id !== u.uid);
+        if (watch !== undefined) u.focus = watch;
         if (!fx) return;
         const look = spellLook(ability, u.def.faction);
+        this.castSchool.set(u.uid, { school: look.school, at: now });
         this.label(u, ability ? (e.echo ? `${ability.name} ×2` : ability.name) : e.ability, look.glow);
         const targets = e.targets.flatMap((id) => {
           const t = this.units.get(id);
@@ -2288,6 +2474,9 @@ export class BattleView3D {
         u.hp = e.hp;
         u.shield = Math.max(0, u.shield - e.absorbed);
         this.updateBars(u);
+        const src = e.source !== null ? this.units.get(e.source) : undefined;
+        u.lastCause = e.cause;
+        u.lastFrom = src && src !== u ? src.uid : null;
         if (!fx) return;
         const amount = Math.round(e.amount);
         const minor = e.cause === 'dot' || e.cause === 'overtime';
@@ -2295,103 +2484,152 @@ export class BattleView3D {
           e.damageType === 'magic' ? '#c9a8ff' : e.damageType === 'true' ? palette.gold : '#ffffff';
         if (amount > 0) this.text(u, String(amount), color, minor ? 'small' : amount >= 300 ? 'big' : '');
         else if (e.absorbed > 0) this.text(u, String(Math.round(e.absorbed)), '#cfe4f5', 'small');
-        if (!minor && amount > 0) {
-          u.flashAt = now;
-          u.knockAt = now;
-          const src = e.source !== null ? this.units.get(e.source) : undefined;
-          if (src)
-            u.knockDir
-              .set(u.group.position.x - src.group.position.x, 0, u.group.position.z - src.group.position.z)
-              .normalize();
-          if (amount >= u.maxHp * 0.16) {
-            // Heavy blow: a brief hit-stop and a nudge of the camera sell the impact.
-            this.hitstop = 0.075;
-            this.shake = Math.max(this.shake, 0.12);
-          }
-          // React on the frame of the blow: flinch at once (or a beat of impact if busy).
-          const reacting = u.oneShot?.getClip().name === u.look.clips.hit;
+        if (amount <= 0 && e.absorbed <= 0) return;
+        // How this blow lands: its tier (graze, hit, heavy, guard, kill), which way it pushes the
+        // body, and the colour it glows in.
+        const from = src && src !== u ? src.group.position : null;
+        const dx = from ? u.group.position.x - from.x : 0;
+        const dz = from ? u.group.position.z - from.z : 0;
+        const away = Math.hypot(dx, dz) > 0.01;
+        if (away) u.knockDir.set(dx, 0, dz).normalize();
+        else u.knockDir.set(-Math.sin(u.yaw), 0, -Math.cos(u.yaw));
+        const plan = planHit({
+          amount: e.amount,
+          absorbed: e.absorbed,
+          maxHp: u.maxHp,
+          cause: e.cause,
+          weight: src?.look.feel.weight ?? 1,
+          bearing: away ? bearingOf(-dx, -dz, u.yaw) : null,
+          lethal: e.hp <= 0 && e.amount > 0,
+          uid: u.uid,
+          tick: e.tick,
+        });
+        u.hitColor.set(this.blowColor(e.cause, src, u, plan.tier));
+        u.hitFrom.copy(u.knockDir).negate();
+        u.hitAt = now;
+        u.hitSec = plan.flashSec;
+        u.hitPeak = plan.flash;
+        u.knockAt = now;
+        u.knockSec = plan.knockSec;
+        u.knockAmt = plan.knock;
+        u.shakeAmt = Math.max(u.shakeAmt, plan.shake);
+        u.impactUntil = Math.max(u.impactUntil, now + plan.hold);
+        u.rig?.kick(plan.pitch, plan.roll, plan.twist);
+        // Whoever hits you gets a look.
+        if (src && src !== u && u.alive && !minor) u.focus = src.uid;
+        if (plan.tier === 'heavy' || plan.tier === 'kill') {
+          // A heavy blow or a kill stalls the fight a beat and nudges the camera.
+          this.hitstop = Math.max(this.hitstop, plan.tier === 'kill' ? 0.085 : 0.06);
+          this.shake = Math.max(this.shake, plan.tier === 'kill' ? 0.14 : 0.1);
+        }
+        if (plan.tier === 'guard')
+          this.fx.bubble(this.chest(u), 0.4, 0.56, GUARD_COLOR, now, 0.28, 0.5, () =>
+            u.group.visible ? this.chest(u) : null,
+          );
+        // React on the frame of the blow with a clip (a graze is the bone flinch alone, so a flurry
+        // never restarts one; a kill falls instead). Busy units keep their action and flinch.
+        if (plan.clip && plan.tier !== 'kill') {
+          const reacting = u.oneShot !== null && REACTION_CLIPS.has(u.oneShot.getClip().name);
           const walking = this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3;
           if (!walking && (!u.oneShot || reacting)) {
-            this.oneShot(u, u.look.clips.hit, 0.4, false, { snap: true });
+            const dur = plan.tier === 'heavy' ? 0.55 : plan.tier === 'guard' ? 0.5 : 0.4;
+            this.oneShot(u, plan.clip, dur, false, { snap: true });
           }
-          const ownBlow =
-            src?.drive !== null && src?.drive !== undefined && e.tick / this.tps <= src.drive.contact + 0.03;
-          if (e.cause === 'attack' && src && !src.look.projectile && src.alive && !ownBlow) {
-            // An extra strike (a flurry or a passive) has no swing of its own: snap one in, from the
-            // drawn-back pose straight to the blow.
-            const clip = pickAttack(src.look.clips, src.uid, e.tick);
-            const dur = src.model.clips.get(clip)?.duration ?? 1;
-            this.oneShot(src, clip, null, false, {
-              timeScale: 2.2,
-              offset: cockedFraction(clip) * dur,
-              blend: 0.05,
-            });
-            if (src.weapon) {
-              src.trailFrom = now;
-              src.trailUntil = now + 0.18;
-            }
-          }
-          if (e.cause === 'attack' && src && !src.look.projectile) {
-            const feel = src.look.feel;
-            const beat = amount >= u.maxHp * 0.16 ? 0.09 : 0.05;
-            u.impactUntil = now + beat * Math.max(0.7, feel.weight);
-            // A crisp slash across the point of impact, sized by the blow's weight, in the
-            // attacker's faction colour.
-            const dir = this.v.set(
-              u.group.position.x - src.group.position.x,
-              0,
-              u.group.position.z - src.group.position.z,
-            );
-            const at = this.chest(u).addScaledVector(dir.normalize(), -0.22);
-            const tint = src.look.rarity >= 3 ? src.look.color : feel.impact;
-            this.fx.slash(at, dir, tint, now, 0.3 * feel.weight);
-            if (feel.weight < 0.85) {
-              // Quick fighters cut twice: a second, crossing stroke right behind the first.
-              this.fx.slash(at, this.trailTip.set(-dir.z, 0, dir.x), '#fff4dc', now + 0.05, 0.26);
-            }
-            if (feel.weight >= 1.25) {
-              // Heavy blows stall the fight a beat and thump the ground under the target.
-              this.hitstop = Math.max(this.hitstop, 0.04 * feel.weight);
-              const ground = u.group.position.clone().setY(0.08);
-              this.fx.ring(ground, 0.15, 0.45 * feel.weight, '#d8c4a0', now, 0.35, 0.55);
-              this.fx.particlesAt(ground, '#b5a38a', now, {
-                count: 6,
-                spread: 0.2,
-                speed: 0.6,
-                rise: 0.25,
-                gravity: 1,
-                life: 0.5,
-                size: 0.12,
-              });
-            }
-            this.shake = Math.max(this.shake, 0.04 * feel.weight);
-          }
-          if (e.cause === 'attack' && src) this.debris(src.look.feel, this.chest(u), now);
-          else if (e.cause === 'attack')
-            this.fx.particlesAt(this.chest(u), '#fff0d0', now, {
-              count: 6,
-              spread: 0.04,
-              speed: 1.4,
-              rise: 0.2,
-              life: 0.3,
-              size: 0.09,
-            });
         }
-        if (e.cause === 'dot' && amount > 0)
-          this.fx.particlesAt(this.chest(u), '#ff8a3a', now, {
-            count: 3,
-            spread: 0.15,
-            speed: 0.15,
-            rise: 0.8,
-            life: 0.6,
-            size: 0.12,
+        if (minor) {
+          if (e.cause === 'dot' && amount > 0)
+            this.fx.particlesAt(this.chest(u), `#${u.hitColor.getHexString()}`, now, {
+              count: 3,
+              spread: 0.15,
+              speed: 0.15,
+              rise: 0.8,
+              life: 0.6,
+              size: 0.12,
+            });
+          return;
+        }
+        const ownBlow =
+          src?.drive !== null && src?.drive !== undefined && e.tick / this.tps <= src.drive.contact + 0.03;
+        if (e.cause === 'attack' && src && !src.look.projectile && src.alive && !ownBlow) {
+          // An extra strike (a flurry or a passive) has no swing of its own: snap one in, from the
+          // drawn-back pose straight to the blow.
+          const clip = pickAttack(src.look.clips, src.uid, e.tick);
+          const dur = src.model.clips.get(clip)?.duration ?? 1;
+          this.oneShot(src, clip, null, false, {
+            timeScale: 2.2,
+            offset: cockedFraction(clip) * dur,
+            blend: 0.05,
           });
+          if (src.weapon) {
+            src.trailFrom = now;
+            src.trailUntil = now + 0.18;
+          }
+        }
+        if (e.cause === 'attack' && src && !src.look.projectile) {
+          const feel = src.look.feel;
+          // A crisp slash across the point of impact, sized by the blow's weight, in the
+          // attacker's faction colour.
+          const dir = this.v.set(
+            u.group.position.x - src.group.position.x,
+            0,
+            u.group.position.z - src.group.position.z,
+          );
+          const at = this.chest(u).addScaledVector(dir.normalize(), -0.22);
+          const tint = src.look.rarity >= 3 ? src.look.color : feel.impact;
+          this.fx.slash(at, dir, tint, now, 0.3 * feel.weight * (plan.tier === 'graze' ? 0.8 : 1));
+          if (feel.weight < 0.85) {
+            // Quick fighters cut twice: a second, crossing stroke right behind the first.
+            this.fx.slash(at, this.trailTip.set(-dir.z, 0, dir.x), '#fff4dc', now + 0.05, 0.26);
+          }
+          if (feel.weight >= 1.25) {
+            // Heavy blows stall the fight a beat and thump the ground under the target.
+            this.hitstop = Math.max(this.hitstop, 0.04 * feel.weight);
+            const ground = u.group.position.clone().setY(0.08);
+            this.fx.ring(ground, 0.15, 0.45 * feel.weight, '#d8c4a0', now, 0.35, 0.55);
+            this.fx.particlesAt(ground, '#b5a38a', now, {
+              count: 6,
+              spread: 0.2,
+              speed: 0.6,
+              rise: 0.25,
+              gravity: 1,
+              life: 0.5,
+              size: 0.12,
+            });
+          }
+          this.shake = Math.max(this.shake, 0.04 * feel.weight);
+        }
+        if (e.cause === 'attack' && src) this.debris(src.look.feel, this.chest(u), now);
+        else if (e.cause === 'attack')
+          this.fx.particlesAt(this.chest(u), '#fff0d0', now, {
+            count: 6,
+            spread: 0.04,
+            speed: 1.4,
+            rise: 0.2,
+            life: 0.3,
+            size: 0.09,
+          });
+        else if (plan.tier !== 'guard' && plan.tier !== 'graze') {
+          // Spells and other blows burst in their own colour where they land.
+          this.fx.particlesAt(this.chest(u), `#${u.hitColor.getHexString()}`, now, {
+            count: plan.tier === 'hit' ? 5 : 9,
+            spread: 0.1,
+            speed: 0.9,
+            rise: 0.3,
+            life: 0.35,
+            size: 0.09,
+          });
+        }
         return;
       }
       case 'dodge': {
         const u = this.units.get(e.uid);
         if (!u) return;
-        if (!u.oneShot) this.oneShot(u, u.look.clips.dodge, 0.4);
+        // Step away from the attacker: to a side, or back from a blow straight ahead.
+        const a = this.units.get(e.attacker);
+        const bearing = a
+          ? bearingOf(a.group.position.x - u.group.position.x, a.group.position.z - u.group.position.z, u.yaw)
+          : null;
+        if (!u.oneShot) this.oneShot(u, dodgeClip(bearing, u.uid, e.tick), 0.4);
         if (fx) this.text(u, 'dodge', palette.dust, 'small');
         return;
       }
@@ -2525,7 +2763,24 @@ export class BattleView3D {
         u.statuses.clear();
         u.shield = 0;
         this.updateBars(u);
-        this.oneShot(u, u.look.clips.death, null, true);
+        // The killing blow decides the fall: thrown back from the front, crumpling forward from
+        // behind or with nobody to blame. The body turns so it falls straight away from its killer.
+        const killer = this.units.get(e.killer ?? u.lastFrom ?? -1);
+        const bearing =
+          killer && killer !== u
+            ? bearingOf(
+                killer.group.position.x - u.group.position.x,
+                killer.group.position.z - u.group.position.z,
+                u.yaw,
+              )
+            : null;
+        const plan = planDeath(bearing, u.lastCause);
+        u.death = plan;
+        if (plan.turn !== null) {
+          u.turn = null;
+          u.targetYaw = u.yaw + plan.turn;
+        }
+        this.oneShot(u, plan.clip, null, true, { timeScale: plan.timeScale, blend: 0.06 });
         if (u.base) u.base.fadeOut(0.1);
         if (fx) {
           u.deadAt = now;
@@ -2558,7 +2813,15 @@ export class BattleView3D {
         u.alive = true;
         u.hp = e.hp;
         u.deadAt = -1;
+        u.death = null;
         u.group.visible = true;
+        if (u.dissolving) {
+          u.dissolving = false;
+          u.model.root.traverse((o) => {
+            if (o instanceof Mesh && !(o.userData as { outline?: boolean }).outline) o.castShadow = true;
+          });
+        }
+        u.model.shading.dissolve.value = 0;
         u.statuses.clear();
         u.oneShot?.stop();
         u.oneShot = null;
