@@ -133,18 +133,22 @@ export interface Mount {
   readonly trim: string | null;
 }
 
-/** The horse clips the battle view plays (all present in Horse.glb). */
+/**
+ * The horse clips the battle view plays, as named in Horse.glb. The idle variants and the hit
+ * reactions are optional (null: the model has none; the horse then keeps to its idle and shies only
+ * with the whole unit's flinch).
+ */
 export const HORSE_CLIPS = {
   idle: 'Idle',
   /** Idle variants, played now and then while it stands: a weight shift, a lowered head. */
-  idleShift: 'Idle_2',
-  idleLow: 'Idle_Headlow',
+  idleShift: null,
+  idleLow: null,
   walk: 'Walk',
-  gallop: 'Gallop',
+  gallop: 'Run',
   death: 'Death',
-  hitLeft: 'Idle_HitReact_Left',
-  hitRight: 'Idle_HitReact_Right',
-} as const;
+  hitLeft: null,
+  hitRight: null,
+} as const satisfies Record<string, string | null>;
 
 /** The rider's clip whose first frame gives the seated lower body (every KayKit body has it). */
 export const SEAT_CLIP = 'Sit_Chair_Pose';

@@ -65,7 +65,7 @@ describe('extra gear and mounts (spec 0005)', () => {
 
   it('the horse has every clip the battle view plays, and the riders their seat', () => {
     const horse = clipNames('quaternius/Horse.glb');
-    for (const c of Object.values(HORSE_CLIPS)) expect(horse.has(c), c).toBe(true);
+    for (const c of Object.values(HORSE_CLIPS)) if (c) expect(horse.has(c), c).toBe(true);
     for (const [id, l] of looks)
       if (l.mount) expect(clipNames(`kaykit/${l.body}.glb`).has(SEAT_CLIP), `${id} ${l.body}`).toBe(true);
   });
@@ -162,7 +162,7 @@ describe('horse model', () => {
 
   it('recolours the coat keeping each swatch lighter or darker than the main coat', () => {
     const main = new MeshStandardMaterial({ name: 'Main', color: '#804020' });
-    const light = new MeshStandardMaterial({ name: 'Main_Light', color: '#c06030' });
+    const light = new MeshStandardMaterial({ name: 'Main', color: '#c06030' });
     const hooves = new MeshStandardMaterial({ name: 'Hooves', color: '#202020' });
     const mount = { animal: 'Horse', coat: '#e0e0e0', mane: null, cloth: null, trim: null } as const;
     const lum = (c: Color): number => c.r + c.g + c.b;
@@ -213,7 +213,7 @@ describe('horse model', () => {
   });
 
   it('is dressed in a saddle and blanket on its saddle bone, with the seat on top', () => {
-    const names = ['Body', 'Torso', 'Torso2'].map(nodeName);
+    const names = ['Body', 'Torso', 'Shoulders'].map(nodeName);
     const bones = names.map((n) => {
       const b = new Bone();
       b.name = n;
@@ -229,7 +229,7 @@ describe('horse model', () => {
     // A coat "barrel": a ring of points around the spine.
     const pts: number[] = [];
     for (let a = 0; a < 16; a++)
-      for (const y of [-0.002, 0.002])
+      for (const y of [-0.004, 0, 0.004])
         pts.push(
           Math.cos((a / 16) * Math.PI * 2) * 0.007,
           y,
@@ -250,12 +250,12 @@ describe('horse model', () => {
     const mesh = horse.children.find((o) => o instanceof SkinnedMesh) as SkinnedMesh;
     const n = mesh.geometry.getAttribute('position').count;
     // The tack is added, light (well under a thousand vertices), and weighted to the saddle bone.
-    expect(n).toBeGreaterThan(32);
+    expect(n).toBeGreaterThan(48);
     expect(n).toBeLessThan(1000);
     const si = mesh.geometry.getAttribute('skinIndex');
     const sw = mesh.geometry.getAttribute('skinWeight');
     const saddle = skeleton.bones.findIndex((b) => b.name === nodeName('Torso'));
-    // Every tack vertex (all but the 32 welded coat points) hangs wholly on the saddle bone.
+    // Every tack vertex (all but the 48 welded coat points) hangs wholly on the saddle bone.
     let tack = 0;
     for (let v = 0; v < n; v++)
       if (
@@ -266,13 +266,14 @@ describe('horse model', () => {
         sw.getW(v) === 0
       )
         tack++;
-    expect(tack).toBe(n - 32);
-    // The seat, in the saddle bone's frame: between Torso and Torso2 (55% of the way, y 0.0016 in
-    // bind space), on top of the blanket (barrel top 0.032 + 0.0004 clearance + 0.0012 seat), with
-    // the bone at (0, 0.006, 0.03).
+    expect(tack).toBe(n - 48);
+    // The seat, in the saddle bone's frame. Along: 28% of the way from Torso (y 0.006) to Shoulders
+    // (y -0.002). Up: on top of the blanket, the barrel's top (0.032) plus clearance and seat, which
+    // scale with the horse's height (0.032 here, so u = 0.032 / 0.048). The bone is at (0, 0.006, 0.03).
+    const u = 0.032 / 0.048;
     expect(seat.x).toBeCloseTo(0, 6);
-    expect(seat.y).toBeCloseTo(0.0016 - 0.006, 6);
-    expect(seat.z).toBeCloseTo(0.0336 - 0.03, 6);
+    expect(seat.y).toBeCloseTo(0.006 - 0.008 * 0.28 - 0.006, 6);
+    expect(seat.z).toBeCloseTo(0.032 + 0.0004 * u + 0.0012 * u - 0.03, 6);
   });
 
   it("measures a rider's height by body and headgear, not by a weapon held up", () => {
@@ -292,6 +293,17 @@ describe('horse model', () => {
   });
 });
 describe('MountRig', () => {
+  /** Every job a clip: the rig's optional idle variants and shies are covered too. */
+  const FULL = {
+    idle: 'Idle',
+    idleShift: 'IdleShift',
+    idleLow: 'IdleLow',
+    walk: 'Walk',
+    gallop: 'Gallop',
+    death: 'Death',
+    hitLeft: 'HitLeft',
+    hitRight: 'HitRight',
+  } as const;
   const clip = (name: string, len: number): AnimationClip =>
     new AnimationClip(name, len, [new NumberKeyframeTrack('Body.position[x]', [0, len], [0, 1])]);
   const make = (seed = 0) => {
@@ -300,8 +312,8 @@ describe('MountRig', () => {
     body.name = 'Body';
     root.add(body);
     const mixer = new AnimationMixer(root);
-    const clips = new Map<string, AnimationClip>(Object.values(HORSE_CLIPS).map((n) => [n, clip(n, 1)]));
-    const rig = new MountRig(mixer, clips, root, 1, seed);
+    const clips = new Map<string, AnimationClip>(Object.values(FULL).map((n) => [n, clip(n, 1)]));
+    const rig = new MountRig(mixer, clips, root, 1, seed, FULL);
     const running = (name: string): boolean => {
       const a = mixer.existingAction(clips.get(name)!, root);
       return !!a && a.isRunning() && a.getEffectiveWeight() > 0.5;
@@ -310,8 +322,7 @@ describe('MountRig', () => {
       const a = mixer.existingAction(clips.get(name)!, root);
       return a?.isScheduled() && a.enabled ? a.getEffectiveWeight() : 0;
     };
-    const standing = (): boolean =>
-      [HORSE_CLIPS.idle, HORSE_CLIPS.idleShift, HORSE_CLIPS.idleLow].some((n) => running(n));
+    const standing = (): boolean => [FULL.idle, FULL.idleShift, FULL.idleLow].some((n) => running(n));
     const step = (sec: number): void => {
       for (let t = 0; t < sec; t += 0.05) {
         mixer.update(0.05);
@@ -325,13 +336,13 @@ describe('MountRig', () => {
     const { rig, running, standing, step } = make();
     step(0.1);
     expect(standing()).toBe(true);
-    rig.gait(0.8);
+    rig.gait(0.3);
     step(0.4);
-    expect(running(HORSE_CLIPS.walk)).toBe(true);
+    expect(running(FULL.walk)).toBe(true);
     expect(standing()).toBe(false);
     rig.gait(2.4);
     step(0.4);
-    expect(running(HORSE_CLIPS.gallop)).toBe(true);
+    expect(running(FULL.gallop)).toBe(true);
     rig.gait(0);
     step(0.5);
     expect(standing()).toBe(true);
@@ -344,10 +355,10 @@ describe('MountRig', () => {
     expect(standing()).toBe(true);
     rig.gait(0.3);
     step(0.3);
-    expect(running(HORSE_CLIPS.walk)).toBe(true);
+    expect(running(FULL.walk)).toBe(true);
     rig.gait(0.1);
     step(0.3);
-    expect(running(HORSE_CLIPS.walk)).toBe(true);
+    expect(running(FULL.walk)).toBe(true);
     rig.gait(0.02);
     step(0.4);
     expect(standing()).toBe(true);
@@ -358,7 +369,7 @@ describe('MountRig', () => {
     let varied = false;
     for (let i = 0; i < 40 && !varied; i++) {
       step(0.5);
-      varied = running(HORSE_CLIPS.idleShift) || running(HORSE_CLIPS.idleLow);
+      varied = running(FULL.idleShift) || running(FULL.idleLow);
     }
     expect(varied).toBe(true);
   });
@@ -367,22 +378,22 @@ describe('MountRig', () => {
     const { rig, running, weight, standing, step } = make();
     rig.flinch(1);
     step(0.2);
-    expect(running(HORSE_CLIPS.hitLeft)).toBe(true);
+    expect(running(FULL.hitLeft)).toBe(true);
     step(1.2);
     expect(standing()).toBe(true);
     rig.die();
     rig.gait(2.4);
     step(0.5);
-    expect(running(HORSE_CLIPS.death)).toBe(true);
-    expect(running(HORSE_CLIPS.gallop)).toBe(false);
+    expect(running(FULL.death)).toBe(true);
+    expect(running(FULL.gallop)).toBe(false);
     // Dead: blows no longer move it.
     rig.flinch(1);
     step(0.1);
-    expect(running(HORSE_CLIPS.hitLeft)).toBe(false);
+    expect(running(FULL.hitLeft)).toBe(false);
     rig.revive();
     step(0.5);
-    expect(running(HORSE_CLIPS.idle)).toBe(true);
-    expect(weight(HORSE_CLIPS.death)).toBe(0);
+    expect(running(FULL.idle)).toBe(true);
+    expect(weight(FULL.death)).toBe(0);
   });
 
   it('only shies while standing, and a step forward cuts a flinch short', () => {
@@ -391,16 +402,16 @@ describe('MountRig', () => {
     step(0.3);
     rig.flinch(-1);
     step(0.1);
-    expect(running(HORSE_CLIPS.hitRight)).toBe(false);
+    expect(running(FULL.hitRight)).toBe(false);
     rig.gait(0);
     step(0.4);
     rig.flinch(-1);
     step(0.1);
-    expect(running(HORSE_CLIPS.hitRight)).toBe(true);
-    rig.gait(0.8);
+    expect(running(FULL.hitRight)).toBe(true);
+    rig.gait(0.3);
     step(0.4);
-    expect(weight(HORSE_CLIPS.hitRight)).toBe(0);
-    expect(running(HORSE_CLIPS.walk)).toBe(true);
+    expect(weight(FULL.hitRight)).toBe(0);
+    expect(running(FULL.walk)).toBe(true);
   });
 
   it('keeps the rider in the saddle as the horse moves, throws it off when it dies, seats it on a revive', () => {
@@ -453,17 +464,17 @@ describe('MountRig', () => {
     expect(rider.position.distanceTo(expected)).toBeLessThan(1e-6);
   });
 
-  it('gallops on above 1.2 cells a second and walks again only below 1.0', () => {
+  it('gallops from 0.55 cells a second and walks again only below 0.45', () => {
     const { rig, running, step } = make();
-    rig.gait(1.3);
+    rig.gait(0.6);
     step(0.4);
-    expect(running(HORSE_CLIPS.gallop)).toBe(true);
-    rig.gait(1.1);
+    expect(running(FULL.gallop)).toBe(true);
+    rig.gait(0.5);
     step(0.4);
-    expect(running(HORSE_CLIPS.gallop)).toBe(true);
-    rig.gait(0.9);
+    expect(running(FULL.gallop)).toBe(true);
+    rig.gait(0.4);
     step(0.4);
-    expect(running(HORSE_CLIPS.walk)).toBe(true);
+    expect(running(FULL.walk)).toBe(true);
   });
 
   it('idles the same for the same seed (a replay), differently for another', () => {
@@ -480,11 +491,31 @@ describe('MountRig', () => {
   it('falls with only its death playing, an idle variant mid-fade included', () => {
     const { rig, weight, running, step } = make(3);
     // Stand until a variant takes over, then die mid-crossfade.
-    for (let i = 0; i < 40 && !(running(HORSE_CLIPS.idleShift) || running(HORSE_CLIPS.idleLow)); i++)
-      step(0.25);
+    for (let i = 0; i < 40 && !(running(FULL.idleShift) || running(FULL.idleLow)); i++) step(0.25);
     rig.die();
     step(0.3);
-    for (const name of Object.values(HORSE_CLIPS))
-      if (name !== HORSE_CLIPS.death) expect(weight(name), name).toBe(0);
+    for (const name of Object.values(FULL)) if (name !== FULL.death) expect(weight(name), name).toBe(0);
+  });
+
+  it("rides the game's horse, which has no idle variants or shies: it keeps to its idle", () => {
+    const root = new Group();
+    const body = new Bone();
+    body.name = 'Body';
+    root.add(body);
+    const mixer = new AnimationMixer(root);
+    const names = Object.values(HORSE_CLIPS).filter((n): n is NonNullable<typeof n> => n !== null);
+    const clips = new Map<string, AnimationClip>(names.map((n) => [n, clip(n, 1)]));
+    const rig = new MountRig(mixer, clips, root, 1, 5);
+    const idle = mixer.existingAction(clips.get(HORSE_CLIPS.idle)!, root)!;
+    rig.flinch(1);
+    for (let t = 0; t < 4; t += 0.05) {
+      mixer.update(0.05);
+      rig.update();
+    }
+    expect(idle.isRunning() && idle.getEffectiveWeight()).toBe(1);
+    rig.die();
+    mixer.update(0.5);
+    rig.update();
+    expect(mixer.existingAction(clips.get(HORSE_CLIPS.death)!, root)!.isRunning()).toBe(true);
   });
 });

@@ -1,10 +1,11 @@
 /**
- * The stylised horse: the Quaternius horse (CC0) reshaped to sit beside the chibi KayKit figures
- * (a bigger head, a shorter neck, short sturdy legs, a fuller barrel), smooth-shaded, painted in
- * the mount's coat with darker points and a lighter back, and dressed in a saddle and a saddle
- * blanket. Everything is one skinned mesh with vertex colours: one draw and one outline per horse.
+ * The stylised horse: the Quaternius Farm Animals horse (CC0) reshaped to sit beside the chibi
+ * KayKit figures (a bigger head, a shorter neck, sturdy legs, a fuller barrel), smooth-shaded,
+ * painted in the mount's coat with darker points and a lighter back, and dressed in a saddle and a
+ * saddle blanket. Everything is one skinned mesh with vertex colours: one draw and one outline.
  *
- * The model's bind space: +z is up, its head points to -y, x runs across; a horse is ~0.05 tall.
+ * The model's bind space: +z is up, its head points to -y, x runs across. Sizes below are
+ * fractions of the horse's height there (`h`), so they hold whatever units the model is in.
  */
 import {
   BufferAttribute,
@@ -31,45 +32,41 @@ const bone = (gltfName: string): string => PropertyBinding.sanitizeNodeName(gltf
 
 /**
  * Bone scales applied to each horse (uniform; the clips only rotate and move bones). The legs are
- * not scaled: the hooves hang on IK bones of their own, so the whole horse is squashed instead
+ * not scaled: the hooves hang on foot bones of their own, so the whole horse is squashed instead
  * (`HORSE_BUILD` in models.ts).
  */
 export const HORSE_BONES: Readonly<Record<string, number>> = {
-  [bone('Head')]: 1.75,
-  [bone('Neck1')]: 0.82,
+  [bone('Head')]: 1.2,
+  [bone('Neck')]: 0.9,
 };
 
 /** Mesh thickening around each bone's axis, so the legs, hooves and neck read sturdy. */
-const THICKEN: Readonly<Record<string, number>> = {
-  [bone('IKFrontLeg.L')]: 1.5,
-  [bone('IKFrontLeg.R')]: 1.5,
-  [bone('IKBackLeg.L')]: 1.5,
-  [bone('IKBackLeg.R')]: 1.5,
-  [bone('FF.L')]: 1.45,
-  [bone('FF.R')]: 1.45,
-  [bone('FFB.L')]: 1.45,
-  [bone('FFB.R')]: 1.45,
-  [bone('FrontUpperLeg.L')]: 1.7,
-  [bone('FrontUpperLeg.R')]: 1.7,
-  [bone('FrontLowerLeg.L')]: 1.8,
-  [bone('FrontLowerLeg.R')]: 1.8,
-  [bone('BackUpperLeg.L')]: 1.6,
-  [bone('BackUpperLeg.R')]: 1.6,
-  [bone('BackLowerLeg.L')]: 1.8,
-  [bone('BackLowerLeg.R')]: 1.8,
-  [bone('Torso')]: 1.15,
-  [bone('Torso2')]: 1.15,
-  [bone('Torso3')]: 1.1,
-  [bone('Neck1')]: 1.4,
-  [bone('Neck2')]: 1.35,
-  [bone('Neck3')]: 1.25,
-};
+const THICKEN: Readonly<Record<string, number>> = Object.fromEntries(
+  [
+    ...['L', 'R'].flatMap((s) => [
+      [`FrontUpLeg${s}`, 1.35],
+      [`FrontLowLeg${s}`, 1.5],
+      [`BackUpLeg${s}`, 1.3],
+      [`BackLowLeg${s}`, 1.5],
+      [`FrontFoot${s}`, 1.4],
+      [`BackFoot${s}`, 1.4],
+    ]),
+    ['Torso', 1.1],
+    ['Shoulders', 1.06],
+    ['Neck', 1.25],
+  ].map(([n, f]) => [bone(n as string), f as number]),
+);
 
 /** Where the saddle sits: between these two spine bones (fraction from the first). */
-const SADDLE_BETWEEN = [bone('Torso'), bone('Torso2')] as const;
-const SADDLE_AT = 0.55;
+const SADDLE_BETWEEN = [bone('Torso'), bone('Shoulders')] as const;
+const SADDLE_AT = 0.28;
 /** The bone the saddle and its rider ride on. */
 export const SADDLE_BONE = bone('Torso');
+/** The front knee: the coat turns to the points below it. */
+const KNEE = bone('FrontLowLegL');
+/** Mane-part vertices on the head (the eyes) keep this colour; below the knee, the hooves. */
+const EYES = new Color('#141110');
+const HOOVES = new Color('#2a221d');
 
 /** Leather, and the points' (lower legs') share of the mane colour. */
 const LEATHER = new Color('#5b3420');
@@ -120,6 +117,37 @@ function boneAxes(skeleton: Skeleton): BoneAxis[] {
   });
 }
 
+/** The horse's height in bind space (the top of its coat). */
+function height(parts: readonly SkinnedMesh[]): number {
+  let top = 0;
+  for (const p of parts) {
+    if (!COAT_PARTS.has((p.material as MeshStandardMaterial).name)) continue;
+    const pos = p.geometry.getAttribute('position');
+    for (let v = 0; v < pos.count; v++) top = Math.max(top, pos.getZ(v));
+  }
+  return top > 0 ? top : 0.048;
+}
+
+/** The bone weighing most on vertex `v`. */
+function dominant(
+  si: BufferAttribute | InterleavedLike,
+  sw: BufferAttribute | InterleavedLike,
+  v: number,
+): number {
+  let best = -1;
+  let weight = -1;
+  for (let k = 0; k < 4; k++) {
+    const w = sw.getComponent(v, k);
+    if (w > weight) {
+      weight = w;
+      best = si.getComponent(v, k);
+    }
+  }
+  return best;
+}
+
+type InterleavedLike = { getComponent(index: number, component: number): number };
+
 const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -147,7 +175,9 @@ export function buildHorse(parts: readonly SkinnedMesh[], mount: Mount): HorseSh
   const axes = boneAxes(skeleton);
   const sculpt = axes.map((_, i) => THICKEN[skeleton.bones[i]!.name] ?? 1);
   const at = (name: string): BoneAxis | undefined => axes[skeleton.bones.findIndex((b) => b.name === name)];
-  const knee = at(bone('FrontLowerLeg.L'))?.head.z ?? 0.012;
+  const h = height(parts);
+  const knee = at(KNEE)?.head.z ?? h * 0.25;
+  const head = skeleton.bones.findIndex((b) => b.name === bone('Head'));
 
   const mats = parts.map((p) => p.material as MeshStandardMaterial);
   const main = mats.find((m) => m.name === 'Main')?.color ?? new Color('#8a4a20');
@@ -159,7 +189,7 @@ export function buildHorse(parts: readonly SkinnedMesh[], mount: Mount): HorseSh
     // Smooth shading: weld the flat-shaded corners, then let normals average across them.
     const flat = p.geometry.clone();
     flat.deleteAttribute('normal');
-    const g = mergeVertices(flat, 1e-7);
+    const g = mergeVertices(flat, h * 2e-6);
     const pos = g.getAttribute('position');
     const si = g.getAttribute('skinIndex');
     const sw = g.getAttribute('skinWeight');
@@ -194,14 +224,19 @@ export function buildHorse(parts: readonly SkinnedMesh[], mount: Mount): HorseSh
     // and the coat turning to the mane's colour down the legs (a bay's black points).
     const c = horseColour(mats[i]!, mount, main);
     const coat = COAT_PARTS.has(mats[i]!.name);
+    const mane = MANE_PARTS.has(mats[i]!.name);
     const rgb = new Float32Array(pos.count * 3);
     const col = new Color();
     for (let v = 0; v < pos.count; v++) {
       const z = pos.getZ(v);
       col.copy(c);
       if (coat) {
-        col.multiplyScalar(0.84 + 0.26 * smooth(0.02, 0.04, z));
+        col.multiplyScalar(0.84 + 0.26 * smooth(0.42 * h, 0.83 * h, z));
         col.lerp(maneColour, POINTS * smooth(knee * 1.1, knee * 0.45, z));
+      } else if (mane) {
+        // The model paints mane, tail, eyes and hooves alike: the eyes and hooves stay dark.
+        if (dominant(si, sw, v) === head) col.copy(EYES);
+        else if (z < knee * 0.55) col.copy(HOOVES);
       }
       rgb.set([col.r, col.g, col.b], v * 3);
     }
@@ -216,8 +251,8 @@ export function buildHorse(parts: readonly SkinnedMesh[], mount: Mount): HorseSh
   let seat = new Vector3();
   if (a && b && saddleBone >= 0) {
     const y = a.head.y + (b.head.y - a.head.y) * SADDLE_AT;
-    const section = barrel(pieces, mats, y);
-    const tack = buildTack(section, y, mount, first.geometry, saddleBone);
+    const section = barrel(pieces, mats, y, h);
+    const tack = buildTack(section, y, mount, first.geometry, saddleBone, h);
     pieces.push(tack.geometry);
     seat = tack.seat.applyMatrix4(skeleton.boneInverses[saddleBone]!);
   }
@@ -240,6 +275,7 @@ function barrel(
   pieces: readonly BufferGeometry[],
   mats: readonly MeshStandardMaterial[],
   y: number,
+  h: number,
 ): Section {
   let half = 0;
   let top = -Infinity;
@@ -248,16 +284,16 @@ function barrel(
     if (!COAT_PARTS.has(mats[i]!.name)) return;
     const pos = g.getAttribute('position');
     for (let v = 0; v < pos.count; v++) {
-      if (Math.abs(pos.getY(v) - y) > 0.0018) continue;
+      if (Math.abs(pos.getY(v) - y) > 0.04 * h) continue;
       const z = pos.getZ(v);
-      // Only the barrel: above the elbows, below the withers' crest.
-      if (z < 0.014) continue;
+      // Only the barrel: above the elbows.
+      if (z < 0.3 * h) continue;
       half = Math.max(half, Math.abs(pos.getX(v)));
       top = Math.max(top, z);
       bottom = Math.min(bottom, z);
     }
   });
-  if (!Number.isFinite(top)) return { half: 0.0075, top: 0.032, bottom: 0.016 };
+  if (!Number.isFinite(top)) return { half: 0.16 * h, top: 0.66 * h, bottom: 0.34 * h };
   return { half, top, bottom };
 }
 
@@ -299,16 +335,19 @@ function buildTack(
   mount: Mount,
   like: BufferGeometry,
   saddleBone: number,
+  h: number,
 ): { geometry: BufferGeometry; seat: Vector3 } {
+  // Tack sizes were drawn against a horse 0.048 tall; `u` scales them to this one.
+  const u = h / 0.048;
   // A little proud of the coat (the barrel is boxier than an ellipse).
   const cz = (s.top + s.bottom) / 2;
-  const rz = (s.top - s.bottom) / 2 + 0.0004;
-  const rx = s.half * 1.08 + 0.0002;
+  const rz = (s.top - s.bottom) / 2 + 0.0004 * u;
+  const rx = s.half * 1.08 + 0.0002 * u;
   const parts: BufferGeometry[] = [];
   if (mount.cloth) {
     const cloth = new Color(mount.cloth);
     const trimColour = mount.trim ? new Color(mount.trim) : cloth.clone().multiplyScalar(0.55);
-    const blanket = band(rx, rz, 1.75, 0.00035, 0.0135);
+    const blanket = band(rx, rz, 1.75, 0.00035 * u, 0.0135 * u);
     paint(blanket, cloth, (x, _y, z) => {
       // The lowest edge of each flank is trimmed.
       const angle = Math.atan2(z / rz, x / rx);
@@ -317,23 +356,23 @@ function buildTack(
     });
     parts.push(blanket);
   }
-  const seatBand = band(rx + 0.00035, rz + 0.00035, 0.75, 0.0007, 0.0072);
+  const seatBand = band(rx + 0.00035 * u, rz + 0.00035 * u, 0.75, 0.0007 * u, 0.0072 * u);
   paint(seatBand, LEATHER);
   parts.push(seatBand);
   // A pommel at the front, a cantle behind: the seat dips between them.
-  const pommel = new SphereGeometry(0.0011, 8, 6);
+  const pommel = new SphereGeometry(0.0011 * u, 8, 6);
   pommel.scale(1.2, 0.8, 1);
-  pommel.translate(0, -0.0036, rz + 0.0014);
+  pommel.translate(0, -0.0036 * u, rz + 0.0014 * u);
   paint(pommel, LEATHER_DARK);
   pommel.deleteAttribute('uv');
   parts.push(pommel);
-  const cantle = band(rx + 0.0011, rz + 0.0011, 0.55, 0.0009, 0.0012);
-  cantle.translate(0, 0.0032, 0);
+  const cantle = band(rx + 0.0011 * u, rz + 0.0011 * u, 0.55, 0.0009 * u, 0.0012 * u);
+  cantle.translate(0, 0.0032 * u, 0);
   // A gilded rider's cantle is rimmed in its trim.
   paint(cantle, mount.trim ? new Color(mount.trim) : LEATHER_DARK);
   parts.push(cantle);
   // The skirt under the seat, hanging lower down the flanks.
-  const skirt = band(rx + 0.0005, rz + 0.0005, 1.2, 0.0003, 0.0048);
+  const skirt = band(rx + 0.0005 * u, rz + 0.0005 * u, 1.2, 0.0003 * u, 0.0048 * u);
   paint(skirt, LEATHER);
   parts.push(skirt);
   for (const g of parts) g.translate(0, y, cz);
@@ -341,7 +380,7 @@ function buildTack(
   if (!merged) throw new Error('tack did not merge');
   // Welded and smooth-shaded, like the coat: soft leather and cloth, and few vertices.
   merged.deleteAttribute('normal');
-  const geometry = mergeVertices(merged, 1e-7);
+  const geometry = mergeVertices(merged, h * 2e-6);
   geometry.computeVertexNormals();
   // Weighted fully to the saddle bone, in the same attribute formats as the horse's own.
   const n = geometry.getAttribute('position').count;
@@ -358,7 +397,7 @@ function buildTack(
   }
   geometry.setAttribute('skinIndex', new BufferAttribute(idx, 4, srcIndex.normalized));
   geometry.setAttribute('skinWeight', new BufferAttribute(wts, 4, srcWeight.normalized));
-  return { geometry, seat: new Vector3(0, y, cz + rz + 0.0012) };
+  return { geometry, seat: new Vector3(0, y, cz + rz + 0.0012 * u) };
 }
 
 /**

@@ -328,3 +328,13 @@ Spec: [0006](specs/0006-horse-look-and-motion.md). Presentation only; same horse
   the spot and shifts its weight or lowers its head at rest. The rider follows the saddle; on death the
   rider is thrown off.
 - Three horses cost about 5% frame time at 4x CPU throttle (about 0.4 ms a frame).
+
+## Change: Farm Animals horse (2026-11-28)
+
+Spec: [0007](specs/0007-farm-horse.md). Presentation only.
+
+- The riders' horse is now the Quaternius LowPoly Animated Animals horse (CC0), converted from FBX in the
+  browser with three.js. Spec 0006's restyle, tack and motion carry over, with sizes relative to the
+  model and gait paces re-measured (a slow walk, a canter from 0.55 cells a second).
+- The model has no hit reactions or idle variants, so those clips are optional in `MountRig`.
+- Three horses cost about 3% frame time at 4x CPU throttle (median of three alternating pairs).

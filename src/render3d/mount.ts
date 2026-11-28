@@ -121,7 +121,7 @@ export function seatTracks(rider: Object3D, sit: AnimationClip): KeyframeTrack[]
 }
 
 /** The horse model's parts (material names) that take the coat colour, and the mane's. */
-export const COAT_PARTS: ReadonlySet<string> = new Set(['Main', 'Main_Light', 'Main_Dark']);
+export const COAT_PARTS: ReadonlySet<string> = new Set(['Main']);
 export const MANE_PARTS: ReadonlySet<string> = new Set(['Hair']);
 
 /**
@@ -146,11 +146,13 @@ export function seated(clip: AnimationClip, seat: readonly KeyframeTrack[]): Ani
  * built) per second, measured from the hooves' stance in the clips, so the legs keep pace with the
  * travel speed.
  */
-export const WALK_PACE = 0.49;
-export const GALLOP_PACE = 1.72;
+export const WALK_PACE = 0.13;
+export const GALLOP_PACE = 1.29;
 /** Travel speed (cells per second) from which it gallops, and below which it walks again. */
-const GALLOP_FROM = 1.2;
-const WALK_FROM = 1.0;
+const GALLOP_FROM = 0.55;
+const WALK_FROM = 0.45;
+/** How far each cycle may be sped up or slowed down to keep pace (the walk is a slow one). */
+const RATE = { walk: [0.6, 2.6], gallop: [0.5, 1.8] } as const;
 /** It sets off above this speed and stops below the lower one (no flicker as a turn eases out). */
 const START = 0.15;
 const STOP = 0.05;
@@ -159,6 +161,13 @@ const FALL_SEC = 0.42;
 const FALL_BACK = 0.3;
 
 type Gait = 'idle' | 'walk' | 'gallop';
+
+/** The horse's actions: the gaits and the fall always, the idle variants and shies if it has them. */
+type Actions = Record<'idle' | 'walk' | 'gallop' | 'death', AnimationAction> &
+  Record<'idleShift' | 'idleLow' | 'hitLeft' | 'hitRight', AnimationAction | undefined>;
+
+/** Clip names by job (`HORSE_CLIPS` for the game's horse). */
+export type HorseClipNames = { readonly [K in keyof typeof HORSE_CLIPS]: string | null };
 
 /** A small deterministic hash in [0, 1). */
 function hash(a: number, b: number): number {
@@ -196,11 +205,12 @@ export class MountRig {
   private anchor: Vector3 | null = null;
   private turn: Quaternion | null = null;
   private fall: Fall | null = null;
-  private readonly actions: Record<keyof typeof HORSE_CLIPS, AnimationAction>;
+  private readonly actions: Actions;
 
   /**
    * @param length the horse's length in cells, as built (its paces scale with it)
    * @param seed varies the idle; see `reseed`
+   * @param names the model's clip names by job
    */
   constructor(
     private readonly mixer: AnimationMixer,
@@ -208,25 +218,30 @@ export class MountRig {
     private readonly root: Object3D,
     private readonly length = 1,
     private seed = 0,
+    names: HorseClipNames = HORSE_CLIPS,
   ) {
-    const act = (name: string): AnimationAction => {
+    const need = (name: string): AnimationAction => {
       const c = clips.get(name);
       if (!c) throw new Error(`horse clip ${name} missing`);
       return mixer.clipAction(c, root);
     };
+    const may = (name: string | null): AnimationAction | undefined => {
+      const c = name ? clips.get(name) : undefined;
+      return c ? mixer.clipAction(c, root) : undefined;
+    };
     this.actions = {
-      idle: act(HORSE_CLIPS.idle),
-      idleShift: act(HORSE_CLIPS.idleShift),
-      idleLow: act(HORSE_CLIPS.idleLow),
-      walk: act(HORSE_CLIPS.walk),
-      gallop: act(HORSE_CLIPS.gallop),
-      death: act(HORSE_CLIPS.death),
-      hitLeft: act(HORSE_CLIPS.hitLeft),
-      hitRight: act(HORSE_CLIPS.hitRight),
+      idle: need(names.idle ?? ''),
+      walk: need(names.walk ?? ''),
+      gallop: need(names.gallop ?? ''),
+      death: need(names.death ?? ''),
+      idleShift: may(names.idleShift),
+      idleLow: may(names.idleLow),
+      hitLeft: may(names.hitLeft),
+      hitRight: may(names.hitRight),
     };
     for (const k of ['idle', 'idleShift', 'idleLow', 'walk', 'gallop'] as const)
-      this.actions[k].setLoop(LoopRepeat, Infinity);
-    for (const k of ['death', 'hitLeft', 'hitRight'] as const) this.actions[k].setLoop(LoopOnce, 1);
+      this.actions[k]?.setLoop(LoopRepeat, Infinity);
+    for (const k of ['death', 'hitLeft', 'hitRight'] as const) this.actions[k]?.setLoop(LoopOnce, 1);
     this.actions.death.clampWhenFinished = true;
     this.loop = this.actions.idle;
     this.loop.play();
@@ -305,7 +320,8 @@ export class MountRig {
     const a = next === 'idle' ? this.actions.idle : this.actions[next];
     if (next !== 'idle') {
       const pace = (next === 'walk' ? WALK_PACE : GALLOP_PACE) * this.length;
-      a.timeScale = Math.min(1.8, Math.max(0.55, speed / pace));
+      const [lo, hi] = RATE[next];
+      a.timeScale = Math.min(hi, Math.max(lo, speed / pace));
     }
     if (next === this.gaitNow) return;
     this.gaitNow = next;
@@ -321,6 +337,7 @@ export class MountRig {
   flinch(bearing: number): void {
     if (this.dead || this.gaitNow !== 'idle') return;
     const a = bearing > 0 ? this.actions.hitLeft : this.actions.hitRight;
+    if (!a) return;
     if (this.flinching && this.flinching !== a) this.flinching.fadeOut(0.06);
     a.reset().setEffectiveWeight(1).fadeIn(0.06).play();
     this.loop.fadeOut(0.06);
@@ -347,7 +364,8 @@ export class MountRig {
     if (this.dead || this.gaitNow !== 'idle' || this.mixer.time < this.idleNext) return;
     // Now and then, between whole idle cycles: shift its weight or lower its head.
     const r = hash(this.seed, ++this.idleCount);
-    const next = r < 0.5 ? this.actions.idle : r < 0.78 ? this.actions.idleShift : this.actions.idleLow;
+    const { idle, idleShift, idleLow } = this.actions;
+    const next = (r < 0.5 ? idle : r < 0.78 ? idleShift : idleLow) ?? idle;
     if (next !== this.loop) this.fadeTo(next, 0.6);
     this.idleNext = this.mixer.time + next.getClip().duration;
   }
@@ -359,7 +377,7 @@ export class MountRig {
     this.flinching = null;
     // Everything else fades, an idle variant still fading out included.
     for (const a of Object.values(this.actions))
-      if (a !== this.actions.death && a.isScheduled() && a.enabled) a.fadeOut(0.1);
+      if (a && a !== this.actions.death && a.isScheduled() && a.enabled) a.fadeOut(0.1);
     this.actions.death.reset().setEffectiveWeight(1).fadeIn(0.1).play();
     const rider = this.rider;
     if (rider) {

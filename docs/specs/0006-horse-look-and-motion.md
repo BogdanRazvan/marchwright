@@ -79,6 +79,9 @@ and reworks its motion. No new asset was added. It is presentation only. Decided
   measured about 2%; runs vary by about ±1 ms. A profile shows no horse code on top. The cost is the
   scene graph and draw work of three more skeletons (68 bones each) with their mesh and outline.
 
+Spec 0007 swapped the model for the Quaternius LowPoly Animated Animals horse (the first candidate
+above). This spec's restyle and motion carry over, retuned for that model.
+
 ## Consequences
 
 - `Mount` gains `cloth` and `trim`. Any future mount gets the same build, tack and motion.

@@ -40,7 +40,7 @@ export default defineCharacter({
     height: 1,
     projectile: null,
     feel: { weight: 1.0, impact: '#ffe08a', debris: 'holy' },
-    mount: { animal: 'Horse', coat: null, mane: null, cloth: '#3f6f4f', trim: null },
+    mount: { animal: 'Horse', coat: '#6b3a24', mane: null, cloth: '#3f6f4f', trim: null },
   },
   stats: {
     maxHp: 680, // health

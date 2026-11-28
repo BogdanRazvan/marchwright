@@ -1,6 +1,6 @@
-	Horse, by Quaternius (quaternius.com)
+	Horse, from "Farm Animals Animated" (LowPoly Animated Animals) by Quaternius (quaternius.com)
 
-	Source: https://poly.pizza/m/qvTrSG9pZF
+	Source: https://quaternius.itch.io/lowpoly-animated-animals
 
 			------------------------------
 
@@ -11,6 +11,8 @@
 
 			------------------------------
 
-	Changes in this repo: only the clips the game plays are kept (Idle, Idle_2, Idle_Headlow, Walk,
-	Gallop, Death, Idle_HitReact_Left, Idle_HitReact_Right); the duplicate "AnimalArmature|" copies and the
-	other clips were dropped to shrink the file.
+	Changes in this repo: converted from FBX to glTF with three.js (FBXLoader, GLTFExporter);
+	the mesh regrouped into one part per material (named Main and Hair), its all-white vertex
+	colours dropped; clips renamed without the "Armature|" prefix, only Idle, Walk, Run and Death
+	kept, and their constant position and scale tracks removed; the nodes "root" and "Armature"
+	renamed "HorseRoot" and "HorseArmature" (a rider's rig uses those names).

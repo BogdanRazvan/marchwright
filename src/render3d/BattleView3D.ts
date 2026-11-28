@@ -1337,7 +1337,7 @@ export class BattleView3D {
     const rate = dt > 0 ? turn / dt : 0;
     // A horse steps round when it turns on the spot instead of spinning on planted hooves.
     if (u.alive && u.model.mount && dt > 0)
-      u.model.mount.gait(Math.max(gaitSpeed, Math.min(0.9, Math.abs(rate) * 0.35)));
+      u.model.mount.gait(Math.max(gaitSpeed, Math.min(0.4, Math.abs(rate) * 0.25)));
     u.bank += (Math.max(-0.12, Math.min(0.12, -rate * 0.025)) - u.bank) * (1 - Math.exp(-10 * dt));
     this.animateBody(u);
     if (u.aura) {
