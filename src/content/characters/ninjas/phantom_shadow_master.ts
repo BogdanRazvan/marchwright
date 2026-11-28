@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'phantom_shadow_master',
   name: 'Phantom Shadow Master',
   faction: 'ninjas',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

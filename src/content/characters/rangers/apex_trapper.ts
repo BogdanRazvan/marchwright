@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'apex_trapper',
   name: 'Apex Trapper',
   faction: 'rangers',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

@@ -23,6 +23,9 @@ const useTip = create<TipState>((set, get) => ({
   hide: () => set({ content: null }),
 }));
 
+/** Mouse moves an inner tooltip already answered, so the tooltips around it stay quiet. */
+const shown = new WeakSet<Event>();
+
 /** Wrap anything to give it a hover tooltip. Tooltips render in one layer on top of the stage. */
 export function Tip({
   content,
@@ -42,6 +45,10 @@ export function Tip({
     <span
       className={`tip-anchor ${className ?? ''}`}
       onMouseMove={(e) => {
+        // The innermost tooltip wins (a style tag on a unit card shows its own hint, not the unit's).
+        // The event still bubbles on for everything else, such as the 3D board's hover.
+        if (shown.has(e.nativeEvent)) return;
+        shown.add(e.nativeEvent);
         const p = toStage(e.clientX, e.clientY);
         show(content, p.x, p.y);
       }}

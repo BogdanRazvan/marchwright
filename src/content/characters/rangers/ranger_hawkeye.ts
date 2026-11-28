@@ -4,7 +4,7 @@ export default defineCharacter({
   id: 'ranger_hawkeye',
   name: 'Hawkeye',
   faction: 'rangers',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 3,

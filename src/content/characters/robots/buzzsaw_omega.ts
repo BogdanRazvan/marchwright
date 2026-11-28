@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'buzzsaw_omega',
   name: 'Buzzsaw Omega',
   faction: 'robots',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

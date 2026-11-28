@@ -4,7 +4,7 @@ export default defineCharacter({
   id: 'ashen_marshal',
   name: 'The Ashen Marshal',
   faction: 'templars',
-  role: 'tank',
+  styles: ['tank'],
   pool: 'enemy',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 40,

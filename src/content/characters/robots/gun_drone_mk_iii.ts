@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'gun_drone_mk_iii',
   name: 'Gun Drone Mk III',
   faction: 'robots',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

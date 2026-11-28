@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'reinforced_gun_drone',
   name: 'Reinforced Gun Drone',
   faction: 'robots',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 4,

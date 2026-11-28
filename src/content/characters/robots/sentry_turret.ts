@@ -4,7 +4,7 @@ export default defineCharacter({
   id: 'sentry_turret',
   name: 'Sentry Turret',
   faction: 'robots',
-  role: 'turret',
+  styles: ['dps'],
   pool: 'summon',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 1,

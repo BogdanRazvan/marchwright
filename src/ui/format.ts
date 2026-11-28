@@ -1,5 +1,6 @@
 import {
   describe as describeTemplate,
+  type BattleStyle,
   type StatKey,
   type StatMods,
   type Stats,
@@ -33,13 +34,22 @@ const LABELS: Record<StatKey, string> = {
 
 export const statLabel = (k: StatKey): string => LABELS[k];
 
-/** A unit's battlefield job, shown next to its faction. Not a trait. */
-export const roleLabel: Record<string, string> = {
-  tank: 'Tank',
-  fighter: 'Fighter',
-  marksman: 'Marksman',
-  caster: 'Caster',
-  turret: 'Turret',
+/** A battle style's name on screen: what the unit does for the team. A label, not a trait. */
+export const styleLabel: Record<BattleStyle, string> = {
+  dps: 'Striker',
+  tank: 'Guardian',
+  support: 'Mender',
+  disabler: 'Binder',
+  summoner: 'Conjurer',
+};
+
+/** One line on each battle style, shown when you hover its tag. */
+export const styleHint: Record<BattleStyle, string> = {
+  dps: 'Deals the damage that wins fights.',
+  tank: 'Soaks up hits and holds the front line.',
+  support: 'Heals, shields or strengthens allies.',
+  disabler: 'Stuns, roots, taunts or pushes enemies out of the fight.',
+  summoner: 'Calls extra fighters onto the board.',
 };
 
 const r1 = (n: number): string => {

@@ -13,7 +13,6 @@ import {
   type OwnedUnit,
   type Slot,
 } from '../../core';
-import { roleLabel } from '../format';
 import { useWindowFrame } from '../Stage';
 import { gameCtx, useGame } from '../store';
 import { factionColors } from '../theme';
@@ -24,6 +23,7 @@ import {
   RarityTag,
   StarPips,
   StarTag,
+  StyleTags,
   TraitBadge,
   TraitChips,
   TraitPanel,
@@ -78,19 +78,25 @@ export function BoardEditor({
   title,
   action,
   notice,
+  panel,
+  keys,
 }: {
   enemy?: readonly BattleUnitSetup[];
   showTraits?: boolean;
   /**
-   * 'panel' (shop, warband): the board in a framed panel between side columns.
-   * 'full' (before a fight): laid out like the battle screen, the board filling the window with
-   * the title, synergies, selected unit, items and controls floating over its edges.
+   * 'panel' (warband): the board in a framed panel between side columns.
+   * 'full' (before a fight, shop): laid out like the battle screen, the board filling the window
+   * with the title, synergies, selected unit, items and controls floating over its edges.
    */
   variant?: 'panel' | 'full';
   /** Full layout: the title plate (top left), the main action (the controls bar) and a warning. */
   title?: ReactNode;
   action?: ReactNode;
   notice?: ReactNode;
+  /** Full layout: a plate floating over the top of the board (the shop's offers). */
+  panel?: ReactNode;
+  /** Full layout: this screen's own key rows in the controls help, after the shared ones. */
+  keys?: ReactNode;
 }) {
   const { ctx, run, selection, select, dispatch, pendingFuse, setPendingFuse, showToast } = useGame();
   const [invFuse, setInvFuse] = useState<{ a: number; b: number; output: string } | null>(null);
@@ -373,12 +379,13 @@ export function BoardEditor({
             </span>
             {notice}
             {action}
-            <Tip content={<PlacementHelp />} className="bc-help-anchor">
+            <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
               <span className="bc-help" aria-label="Controls">
                 ?
               </span>
             </Tip>
           </div>
+          {panel}
         </div>
         {modals}
       </div>
@@ -491,7 +498,7 @@ function SelectedPanel({ unit }: { unit: OwnedUnit | undefined }) {
           {def && (
             <div className="card-traits">
               <TraitBadge id={def.faction} size={18} />
-              <span className="role-tag">{roleLabel[def.role]}</span>
+              <StyleTags styles={def.styles} />
             </div>
           )}
         </div>
@@ -541,8 +548,8 @@ function SelectedPanel({ unit }: { unit: OwnedUnit | undefined }) {
   );
 }
 
-/** Keys and mouse actions on the board before a fight (the "?" in the controls bar). */
-function PlacementHelp() {
+/** Keys and mouse actions on the full-window board (the "?" in the controls bar). */
+function PlacementHelp({ keys }: { keys?: ReactNode }) {
   return (
     <div className="tt battle-help">
       <div className="tt-head">
@@ -566,9 +573,7 @@ function PlacementHelp() {
       <div className="key-row">
         <kbd>Esc</kbd> <span>Put down what you picked up</span>
       </div>
-      <div className="key-row">
-        <kbd>Enter</kbd> <span>Fight</span>
-      </div>
+      {keys}
       <div className="key-row">
         <kbd>R</kbd> <span>Recipes</span> <kbd>L</kbd> <span>Library</span>
       </div>

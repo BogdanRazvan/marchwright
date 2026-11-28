@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'ghost_oni_warden',
   name: 'Ghost Oni Warden',
   faction: 'ninjas',
-  role: 'tank',
+  styles: ['tank'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

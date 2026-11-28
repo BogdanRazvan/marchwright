@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'eternal_pyromancer',
   name: 'Eternal Pyromancer',
   faction: 'mages',
-  role: 'caster',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

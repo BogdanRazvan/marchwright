@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'ancient_longbowman',
   name: 'Ancient Longbowman',
   faction: 'rangers',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

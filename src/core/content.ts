@@ -1,6 +1,6 @@
 import type { GameConfig } from './config/types';
 import type { EffectStep, TriggeredEffect } from './effects/types';
-import type { ContentDb, ContentIndex, ItemDef, UnitDef } from './defs';
+import { BATTLE_STYLES, type ContentDb, type ContentIndex, type ItemDef, type UnitDef } from './defs';
 import type { ItemId } from './ids';
 import { atLevel } from './scalar';
 import { renderTemplate } from './text';
@@ -88,6 +88,13 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (!db.abilities[u.ability]) p.push(`unit ${key}: unknown ability ${u.ability}`);
     const f = db.traits[u.faction];
     if (!f || f.kind !== 'faction') p.push(`unit ${key}: unknown faction ${u.faction}`);
+    // Content files are plain data: check styles at runtime, not only through the type.
+    const styles: readonly string[] = Array.isArray(u.styles) ? u.styles : [];
+    if (styles.length === 0) p.push(`unit ${key}: needs at least one style`);
+    styles.forEach((s, i) => {
+      if (!(BATTLE_STYLES as readonly string[]).includes(s)) p.push(`unit ${key}: unknown style ${s}`);
+      else if (styles.indexOf(s) !== i) p.push(`unit ${key}: style ${s} listed twice`);
+    });
     if (!Number.isInteger(u.stars) || u.stars < 1 || u.stars > config.units.maxStars)
       p.push(`unit ${key}: stars ${u.stars} outside 1..${config.units.maxStars}`);
     if (!Number.isInteger(u.rarity) || u.rarity < 1 || u.rarity > config.units.rarities.length)
@@ -106,8 +113,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       else {
         if (t.stars !== u.stars + 1) p.push(`unit ${key}: evolution ${to} must be exactly one star higher`);
         if (t.rarity !== u.rarity) p.push(`unit ${key}: evolution ${to} must keep its rarity`);
-        if (t.faction !== u.faction || t.role !== u.role)
-          p.push(`unit ${key}: evolution ${to} must keep faction and role`);
+        if (t.faction !== u.faction) p.push(`unit ${key}: evolution ${to} must keep faction`);
       }
     }
     const st = { ...config.battle.defaultStats, ...u.stats };

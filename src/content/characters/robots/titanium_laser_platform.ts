@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'titanium_laser_platform',
   name: 'Titanium Laser Platform',
   faction: 'robots',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

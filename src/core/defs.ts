@@ -4,14 +4,20 @@ import type { BaseStats, StatMods } from './stats';
 
 /** Content definitions. Data lives in src/content; these types are what the engine consumes. */
 
-/** Battlefield job. Not a trait: it sets base stats and the look, never a bonus. */
-export type UnitRole = 'tank' | 'fighter' | 'marksman' | 'caster' | 'turret';
+/**
+ * What a unit does for the team: deals damage, soaks hits, keeps allies up, locks enemies down or
+ * brings extra bodies. A label only: styles never reach battles, offers, synergies or saves.
+ */
+export type BattleStyle = 'dps' | 'tank' | 'support' | 'disabler' | 'summoner';
+/** Every battle style, in display and sort order. */
+export const BATTLE_STYLES: readonly BattleStyle[] = ['dps', 'tank', 'support', 'disabler', 'summoner'];
 
 export interface UnitDef {
   readonly id: UnitId;
   readonly name: string;
   readonly faction: TraitId;
-  readonly role: UnitRole;
+  /** One or more, no repeats, in the order the character file lists them; the first is its main job. */
+  readonly styles: readonly BattleStyle[];
   /**
    * How many times the unit has evolved, plus one: 1 to config.units.maxStars. Only 1 star units are
    * ever offered; higher stars come from evolving (mergeCount of one unit make one of the next).

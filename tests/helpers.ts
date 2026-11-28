@@ -28,14 +28,14 @@ const zap: AbilityDef = {
 const testUnit = (
   id: string,
   faction: string,
-  role: UnitDef['role'],
+  styles: UnitDef['styles'],
   stats: Partial<UnitDef['stats']> = {},
   ability = 't_noop',
 ): UnitDef => ({
   id,
   name: id,
   faction,
-  role,
+  styles,
   stars: 1,
   rarity: 1,
   cost: 1,
@@ -48,13 +48,13 @@ const testUnit = (
 
 export const testUnits: Record<string, UnitDef> = Object.fromEntries(
   [
-    testUnit('t_dummy', 't_neutral', 'tank', { maxHp: 100000, attackDamage: 0 }),
-    testUnit('t_striker', 't_neutral', 'fighter'),
-    testUnit('t_archer', 't_neutral', 'marksman', { range: 4 }),
-    testUnit('t_frail', 't_neutral', 'tank', { maxHp: 10, attackDamage: 0, attackSpeed: 0.1 }),
-    testUnit('t_caster', 't_neutral', 'fighter', { maxMana: 50 }),
-    testUnit('t_mover', 't_neutral', 'fighter', { attackDamage: 0, moveSpeed: 4 }),
-    testUnit('t_zapper', 't_neutral', 'fighter', { maxMana: 50 }, 't_zap'),
+    testUnit('t_dummy', 't_neutral', ['tank'], { maxHp: 100000, attackDamage: 0 }),
+    testUnit('t_striker', 't_neutral', ['dps']),
+    testUnit('t_archer', 't_neutral', ['dps'], { range: 4 }),
+    testUnit('t_frail', 't_neutral', ['tank'], { maxHp: 10, attackDamage: 0, attackSpeed: 0.1 }),
+    testUnit('t_caster', 't_neutral', ['dps'], { maxMana: 50 }),
+    testUnit('t_mover', 't_neutral', ['dps'], { attackDamage: 0, moveSpeed: 4 }),
+    testUnit('t_zapper', 't_neutral', ['dps'], { maxMana: 50 }, 't_zap'),
   ].map((u) => [u.id, u]),
 );
 

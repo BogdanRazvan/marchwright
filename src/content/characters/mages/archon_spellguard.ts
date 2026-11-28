@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'archon_spellguard',
   name: 'Archon Spellguard',
   faction: 'mages',
-  role: 'tank',
+  styles: ['tank'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

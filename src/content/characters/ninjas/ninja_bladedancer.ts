@@ -4,7 +4,7 @@ export default defineCharacter({
   id: 'ninja_bladedancer',
   name: 'Blade Dancer',
   faction: 'ninjas',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 2,

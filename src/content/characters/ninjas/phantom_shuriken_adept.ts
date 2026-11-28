@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'phantom_shuriken_adept',
   name: 'Phantom Shuriken Adept',
   faction: 'ninjas',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

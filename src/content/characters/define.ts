@@ -4,7 +4,7 @@
  * `units.ts` turns these into the engine's `UnitDef`s; `art/look3d.ts` reads `looks`.
  */
 import type { Body, Clips, Feel, Mount } from '../../art/look3d';
-import type { AbilityDef, PassiveDef, UnitDef, UnitRole } from '../../core/defs';
+import type { AbilityDef, BattleStyle, PassiveDef, UnitDef } from '../../core/defs';
 import type { Stats } from '../../core/stats';
 
 /** How likely a character is to be offered; names follow `config.units.rarities`. */
@@ -59,7 +59,11 @@ export interface CharacterDef {
   readonly id: string;
   readonly name: string;
   readonly faction: string;
-  readonly role: UnitRole;
+  /**
+   * What it does for the team, one or more of dps, tank, support, disabler, summoner, set by hand.
+   * The first one is its main job (it leads the library sort and the evolution report).
+   */
+  readonly styles: readonly BattleStyle[];
   /** 'player' can be offered; 'enemy' only fights against you; 'summon' is created mid-battle. */
   readonly pool: 'player' | 'enemy' | 'summon';
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

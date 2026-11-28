@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'arcane_pyromancer',
   name: 'Arcane Pyromancer',
   faction: 'mages',
-  role: 'caster',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

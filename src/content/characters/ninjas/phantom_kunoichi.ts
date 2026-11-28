@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'phantom_kunoichi',
   name: 'Phantom Kunoichi',
   faction: 'ninjas',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

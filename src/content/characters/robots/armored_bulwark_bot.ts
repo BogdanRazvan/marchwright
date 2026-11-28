@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'armored_bulwark_bot',
   name: 'Armored Bulwark Bot',
   faction: 'robots',
-  role: 'tank',
+  styles: ['tank'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

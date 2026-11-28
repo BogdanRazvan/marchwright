@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'laser_platform_omega',
   name: 'Laser Platform Omega',
   faction: 'robots',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

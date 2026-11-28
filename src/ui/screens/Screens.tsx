@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { benchUnits, canAcquire, currentAct, sellValue, type ItemId, type UnitId } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
 import { Gold, Icon } from '../components/Icon';
@@ -89,6 +89,11 @@ export function PrepareScreen() {
         <button className="btn primary pc-fight" onClick={() => dispatch({ type: 'startBattle' })}>
           <Icon name="swords" size={20} /> Fight <kbd>Enter</kbd>
         </button>
+      }
+      keys={
+        <div className="key-row">
+          <kbd>Enter</kbd> <span>Fight</span>
+        </div>
       }
     />
   );
@@ -266,27 +271,51 @@ export function TreasureScreen() {
   );
 }
 
+/**
+ * The shop: the board fills the window like before a fight, and the offers sit in a dialog
+ * floating over the top of it. The dialog opens with the shop; S (or the Shop button) closes and
+ * reopens it, so you can see the whole board while you arrange what you bought.
+ */
 export function ShopScreen() {
   const { ctx, run, dispatch } = useGame();
+  const [open, setOpen] = useState(true);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  const close = (): void => {
+    setOpen(false);
+    toggle.current?.focus();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.target instanceof HTMLInputElement) return;
+      const g = useGame.getState();
+      if (g.overlay || g.pendingFuse) return;
+      if (e.key.toLowerCase() === 's') setOpen((o) => !o);
+      // Esc first puts down whatever is picked up (the app's own key handler); only then does it
+      // close the shop. Capture phase, so this sees the selection before that handler clears it.
+      else if (e.key === 'Escape' && !g.selection) setOpen(false);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, []);
+
   if (!run || run.phase.kind !== 'shop') return null;
   const ph = run.phase;
-  return (
-    <div className="screen shop-screen">
-      <div className="screen-head">
-        <h2>Shop</h2>
-        <span className="head-note">Buy units and components. Sell units from your warband below.</span>
-        <div className="spacer" />
-        <button
-          className="btn"
-          disabled={run.gold < ctx.config.shop.rerollCost}
-          onClick={() => dispatch({ type: 'shopReroll' })}
-        >
-          <Icon name="reroll" size={18} /> Reroll <Gold amount={ctx.config.shop.rerollCost} size={16} />
+  const node = run.map.nodes[ph.node];
+  const rerollCost = ctx.config.shop.rerollCost;
+
+  const dialog = open && (
+    <section className="shop-dialog plate" role="dialog" aria-labelledby="shop-dialog-title">
+      <header className="sd-head">
+        <h2 id="shop-dialog-title" className="sd-title">
+          Wares
+        </h2>
+        <span className="sd-note">Units you buy wait on your bench; components go to your items.</span>
+        <button className="sd-close" onClick={close} aria-label="Close the shop" title="Close (S)">
+          <Icon name="close" size={22} />
         </button>
-        <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
-          Leave
-        </button>
-      </div>
+      </header>
       <div className="offers shop-offers" key={ph.offers.map((o) => o.id).join()}>
         {ph.offers.map((o, i) =>
           o.kind === 'unit' ? (
@@ -318,8 +347,50 @@ export function ShopScreen() {
           ),
         )}
       </div>
-      <BoardEditor />
-    </div>
+    </section>
+  );
+
+  return (
+    <BoardEditor
+      variant="full"
+      title={
+        <div className="battle-title">
+          <span className="bt-kind">Shop</span>
+          <span className="bt-floor">Floor {node?.floor}</span>
+        </div>
+      }
+      panel={dialog}
+      action={
+        <>
+          <button
+            ref={toggle}
+            className={`btn sc-toggle ${open ? 'on' : ''}`}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? 'Hide wares' : 'Show wares'} <kbd>S</kbd>
+          </button>
+          <button
+            className="btn"
+            disabled={run.gold < rerollCost}
+            onClick={() => {
+              dispatch({ type: 'shopReroll' });
+              setOpen(true);
+            }}
+          >
+            <Icon name="reroll" size={18} /> Reroll <Gold amount={rerollCost} size={16} />
+          </button>
+          <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
+            Leave
+          </button>
+        </>
+      }
+      keys={
+        <div className="key-row">
+          <kbd>S</kbd> <span>Show or hide the wares</span>
+        </div>
+      }
+    />
   );
 }
 

@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'ghost_blade_dancer',
   name: 'Ghost Blade Dancer',
   faction: 'ninjas',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

@@ -18,7 +18,7 @@ const caster = (id: string, stats: Partial<UnitDef['stats']> = {}): UnitDef => (
   id,
   name: id,
   faction: 't_neutral',
-  role: 'fighter',
+  styles: ['dps'],
   stars: 1,
   rarity: 1,
   cost: 1,
@@ -217,12 +217,13 @@ describe('summons', () => {
     const fight = (seed: number) =>
       run([setup('t_build', 3, 6)], [setup('t_striker', 3, 3), setup('t_striker', 4, 3)], seed);
     // Attackers pick at random among enemies in reach; use a battle where a turret is still standing
-    // when the builder falls.
+    // when the builder falls (nobody killed it).
     const standing = (r: ReturnType<typeof fight>): boolean => {
       const ids = eventsOf(r, 'unitSpawned')
         .filter((s) => s.def === 'sentry_turret')
         .map((s) => s.uid);
-      return ids.some((id) => eventsOf(r, 'battleEnded')[0]?.survivors.includes(id));
+      const killed = eventsOf(r, 'unitDied').filter((d) => d.killer !== null);
+      return ids.some((id) => !killed.some((d) => d.uid === id));
     };
     const seed = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((n) => standing(fight(n)));
     expect(seed).toBeDefined();
@@ -235,9 +236,27 @@ describe('summons', () => {
       expect(eventsOf(r, 'unitMoved').some((m) => m.uid === t.uid)).toBe(false);
     }
     expect(eventsOf(r, 'attack').some((a) => turrets.some((t) => t.uid === a.uid))).toBe(true);
-    // The builder is frail; once it dies the battle ends even though turrets still stand.
+    // The builder is frail; once it dies the battle ends even though turrets still stand. They shut
+    // down with their side: they fall as the battle ends, with no killer, and are not survivors.
     expect(r.winner).toBe('enemy');
     const end = eventsOf(r, 'battleEnded')[0]!;
-    expect(turrets.some((t) => end.survivors.includes(t.uid))).toBe(true);
+    for (const t of turrets) expect(end.survivors).not.toContain(t.uid);
+    const shutDown = eventsOf(r, 'unitDied').filter(
+      (d) => d.tick === end.tick && d.killer === null && turrets.some((t) => t.uid === d.uid),
+    );
+    expect(shutDown.length).toBeGreaterThan(0);
+    for (const d of shutDown) expect(r.stats.find((s) => s.uid === d.uid)?.survived).toBe(false);
+  });
+
+  it("the winning side's turrets stay standing and count as survivors", () => {
+    const r = run([setup('t_build', 3, 6), setup('t_striker', 3, 5)], [setup('t_frail', 3, 1)]);
+    expect(r.winner).toBe('player');
+    const turrets = eventsOf(r, 'unitSpawned').filter((s) => s.def === 'sentry_turret');
+    expect(turrets).toHaveLength(2);
+    const end = eventsOf(r, 'battleEnded')[0]!;
+    for (const t of turrets) {
+      expect(end.survivors).toContain(t.uid);
+      expect(eventsOf(r, 'unitDied').some((d) => d.uid === t.uid)).toBe(false);
+    }
   });
 });

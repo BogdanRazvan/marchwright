@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'foot_archer',
   name: 'Foot Archer',
   faction: 'templars',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 1,

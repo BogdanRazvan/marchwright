@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'adept_archmage',
   name: 'Adept Archmage',
   faction: 'mages',
-  role: 'caster',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 4,

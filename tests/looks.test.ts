@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { look3d } from '../src/art/look3d';
-import { artShape } from '../src/art/role';
 import { contentDb } from '../src/content';
 
 const units = Object.values(contentDb.units);
@@ -13,10 +12,10 @@ const signature = (id: string): string => {
 };
 
 describe('3D looks', () => {
-  it('no two units of the same faction and role look alike', () => {
+  it('no two units of the same faction and pool look alike', () => {
     const groups = new Map<string, string[]>();
     for (const u of units) {
-      const k = `${u.faction}/${artShape(u)}`;
+      const k = `${u.faction}/${u.pool}`;
       groups.set(k, [...(groups.get(k) ?? []), u.id]);
     }
     for (const [group, ids] of groups) {
@@ -25,11 +24,11 @@ describe('3D looks', () => {
     }
   });
 
-  it('commons of the same faction and role use different bodies or weapons', () => {
+  it('commons of the same faction use different bodies or weapons', () => {
     const seen = new Map<string, Set<string>>();
     for (const u of units.filter((x) => x.stars === 1 && x.pool === 'player')) {
       const l = look3d(u);
-      const k = `${u.faction}/${artShape(u)}`;
+      const k = u.faction;
       const kit = `${l.body}|${l.props.slice(0, 2).join('+')}`;
       const set = seen.get(k) ?? new Set<string>();
       expect(set.has(kit), `${u.id} repeats ${kit}`).toBe(false);
@@ -80,9 +79,13 @@ describe('evolution choices', () => {
       const ws = units.filter(pred).map((u) => look3d(u).feel.weight);
       return ws.reduce((a, b) => a + b, 0) / ws.length;
     };
-    expect(avg((u) => u.role === 'tank')).toBeGreaterThan(avg((u) => u.role === 'marksman'));
-    for (const u of units.filter((x) => x.faction === 'ninjas' && x.role === 'fighter'))
-      expect(look3d(u).feel.weight, u.id).toBeLessThan(1);
+    expect(avg((u) => u.styles[0] === 'tank')).toBeGreaterThan(avg((u) => u.styles[0] === 'dps'));
+    // Melee ninjas whose main job is damage (the oni warden line is a heavy melee tank).
+    const ninjaBlades = units.filter(
+      (x) => x.faction === 'ninjas' && x.stats.range === 1 && x.styles[0] === 'dps',
+    );
+    expect(ninjaBlades.length).toBeGreaterThan(0);
+    for (const u of ninjaBlades) expect(look3d(u).feel.weight, u.id).toBeLessThan(1);
     const bosses = units.filter((u) => look3d(u).boss);
     for (const u of bosses) expect(look3d(u).feel.weight).toBe(1.6);
     for (const u of units) expect(look3d(u).feel.impact, u.id).toMatch(/^#[0-9a-f]{6}$/);

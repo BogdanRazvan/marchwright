@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildContentIndex, buildTree, ContentError, intoTree, recipeFor } from '../src/core/content';
+import { BATTLE_STYLES, type BattleStyle } from '../src/core/defs';
 import { describe as describeText } from '../src/core/text';
 import { contentDb, createGameCtx } from '../src/content';
 import { config } from '../src/content/config';
@@ -35,7 +36,7 @@ describe('content', () => {
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('every evolution keeps faction and role and goes up one star; templars upgrade one way to 3 stars', () => {
+  it('every evolution keeps faction and goes up one star; templars upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
       const templar = u.faction === 'templars';
@@ -44,7 +45,7 @@ describe('content', () => {
       else expect(u.evolvesInto, u.id).toHaveLength(0);
       for (const id of u.evolvesInto) {
         const e = contentDb.units[id]!;
-        expect([e.faction, e.role, e.stars]).toEqual([u.faction, u.role, u.stars + 1]);
+        expect([e.faction, e.stars]).toEqual([u.faction, u.stars + 1]);
       }
     }
     // Every evolved ability renders at every level.
@@ -56,18 +57,49 @@ describe('content', () => {
     }
   });
 
-  it('rejects an evolution that changes role', () => {
+  it('rejects an evolution that changes faction', () => {
+    const to = contentDb.units.mage_apprentice!.evolvesInto[0]!;
     const bad = {
       ...contentDb,
       units: {
         ...contentDb.units,
-        ninja_initiate: {
-          ...contentDb.units.ninja_initiate!,
-          evolvesInto: [contentDb.units.mage_apprentice!.evolvesInto[0]!],
-        },
+        ninja_initiate: { ...contentDb.units.ninja_initiate!, evolvesInto: [to] },
       },
     };
-    expect(() => buildContentIndex(bad, config)).toThrow(/keep faction and role/);
+    expect(() => buildContentIndex(bad, config)).toThrow(
+      `unit ninja_initiate: evolution ${to} must keep faction`,
+    );
+  });
+
+  it('lets an evolution have different styles from the unit it evolves from', () => {
+    const from = contentDb.units.ninja_initiate!;
+    const to = contentDb.units[from.evolvesInto[0]!]!;
+    const styles = from.styles.includes('disabler') ? (['support'] as const) : (['disabler', 'dps'] as const);
+    const db = { ...contentDb, units: { ...contentDb.units, [to.id]: { ...to, styles } } };
+    expect(() => buildContentIndex(db, config)).not.toThrow();
+  });
+
+  it('gives every unit one or more known styles, none repeated', () => {
+    for (const u of Object.values(contentDb.units)) {
+      expect(u.styles.length, u.id).toBeGreaterThan(0);
+      for (const s of u.styles) expect(BATTLE_STYLES, u.id).toContain(s);
+      expect(new Set(u.styles).size, u.id).toBe(u.styles.length);
+    }
+  });
+
+  it.each([
+    [[], 'unit ninja_initiate: needs at least one style'],
+    [['dps', 'brawler'], 'unit ninja_initiate: unknown style brawler'],
+    [['tank', 'dps', 'tank'], 'unit ninja_initiate: style tank listed twice'],
+  ])('rejects a unit with styles %j', (styles, message) => {
+    const bad = {
+      ...contentDb,
+      units: {
+        ...contentDb.units,
+        ninja_initiate: { ...contentDb.units.ninja_initiate!, styles: styles as unknown as BattleStyle[] },
+      },
+    };
+    expect(() => buildContentIndex(bad, config)).toThrow(message);
   });
 
   it('has a recipe for every unordered pair of components, and each resolves', () => {

@@ -293,7 +293,7 @@ describe('evolution', () => {
     };
   };
 
-  it('three copies become a choice of two new units that keep faction and role', () => {
+  it('three copies become a choice of two new units that keep faction', () => {
     let s = withRoster(
       [
         unit(
@@ -319,7 +319,7 @@ describe('evolution', () => {
     const m = s.units[0]!;
     expect(m.def).toBe('veiled_shadow_initiate');
     const d = ctx.content.db.units[m.def]!;
-    expect([d.faction, d.role, d.stars]).toEqual(['ninjas', 'fighter', 2]);
+    expect([d.faction, d.styles, d.stars]).toEqual(['ninjas', ['dps'], 2]);
     expect(m.slot).toEqual({ kind: 'board', x: 2, y: 4 }); // stays where the board copy was
     expect(m.items).toEqual(['whetstone', 'iron_plate', 'heartstone']);
     expect(s.inventory).toEqual(['focus_shard']);

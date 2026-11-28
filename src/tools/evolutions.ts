@@ -2,8 +2,8 @@
  * Evolution balance report: npm run evolutions [-- --seeds 30]
  *
  * Every common line offers two evolution paths at each level. This pits path A against path B in
- * mirror matches (same teammates, sides swapped every other battle) and reports, per role and
- * level, the average health margin (A's remaining health share minus B's; -1..1, 0 = even) and
+ * mirror matches (same teammates, sides swapped every other battle) and reports, per first battle
+ * style and level, the average health margin (A's remaining health share minus B's; -1..1, 0 = even) and
  * A's win rate, in a team of four and in a duel. Mirror fights are nearly deterministic, so the
  * margin is the main measure: a fair pair keeps the team margin within ±0.08. A's team wins must
  * stay within 30-70% (a few matchups flipping moves whole blocks of seeds, so wins are coarse).
@@ -84,7 +84,7 @@ for (const c of commons) {
     if (!a || !b) break;
     const da = db.units[a];
     const dbb = db.units[b];
-    const key = `${c.role} L${lvl}`;
+    const key = `${c.styles[0] ?? '?'} L${lvl}`;
     const row = rows.get(key) ?? {
       team: [],
       duel: [],
@@ -102,7 +102,7 @@ const pct = (x: number): string => `${Math.round(x * 100)}%`.padStart(5);
 const sgn = (x: number): string => `${x >= 0 ? '+' : ''}${x.toFixed(2)}`.padStart(6);
 console.log(`Evolution paths, A vs B (${SEEDS} battles each, sides alternating)\n`);
 console.log(
-  `${'role / level'.padEnd(16)}${'A vs B'.padEnd(28)}${'team margin'.padEnd(13)}${'team wins'.padEnd(11)}duel margin`,
+  `${'style / level'.padEnd(16)}${'A vs B'.padEnd(28)}${'team margin'.padEnd(13)}${'team wins'.padEnd(11)}duel margin`,
 );
 let off = 0;
 for (const [key, r] of [...rows].sort()) {

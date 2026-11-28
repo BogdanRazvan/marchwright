@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'titan_mech_mk_iii',
   name: 'Titan Mech Mk III',
   faction: 'robots',
-  role: 'tank',
+  styles: ['tank'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

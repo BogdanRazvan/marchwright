@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'wild_hawkeye',
   name: 'Wild Hawkeye',
   faction: 'rangers',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

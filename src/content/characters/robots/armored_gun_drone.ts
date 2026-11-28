@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'armored_gun_drone',
   name: 'Armored Gun Drone',
   faction: 'robots',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

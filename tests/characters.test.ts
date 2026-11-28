@@ -54,7 +54,7 @@ describe('character files', () => {
 });
 
 describe('upgrades and stars', () => {
-  it('upgrades to one or two characters one star higher, with the same faction, role and rarity', () => {
+  it('upgrades to one or two characters one star higher, with the same faction and rarity', () => {
     for (const c of characters) {
       if (c.pool !== 'player') continue;
       // Below 4 stars a character upgrades, unless it is marked as the top of a shorter line.
@@ -64,12 +64,7 @@ describe('upgrades and stars', () => {
       for (const id of c.upgrade) {
         const to = byId.get(id);
         expect(to, `${c.id} -> ${id}`).toBeDefined();
-        expect([to?.stars, to?.faction, to?.role, to?.rarity]).toEqual([
-          c.stars + 1,
-          c.faction,
-          c.role,
-          c.rarity,
-        ]);
+        expect([to?.stars, to?.faction, to?.rarity]).toEqual([c.stars + 1, c.faction, c.rarity]);
       }
     }
   });

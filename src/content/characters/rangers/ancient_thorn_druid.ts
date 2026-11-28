@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'ancient_thorn_druid',
   name: 'Ancient Thorn Druid',
   faction: 'rangers',
-  role: 'caster',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

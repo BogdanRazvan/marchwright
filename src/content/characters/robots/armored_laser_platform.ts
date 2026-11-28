@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'armored_laser_platform',
   name: 'Armored Laser Platform',
   faction: 'robots',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

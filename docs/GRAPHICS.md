@@ -40,7 +40,7 @@ What was weak, what changed, and why. Presentation only: `src/core` and battle r
    light pillars, ice/thorn/rock spikes, rune circles, smoke clouds, spinning blades, hex shield domes,
    lightning, a target mark. `src/render3d/castFx.ts` turns a spell look into a composed effect.
    Every cast also draws a rune circle in the school's colour under the caster and colours its name label.
-3. **Unit feel** (`feel` in `src/art/look3d.ts`): weight from role and body, and an impact style per
+3. **Unit feel** (`feel` in `src/art/look3d.ts`): weight set in each character file's looks, and an impact style per
    faction (holy gold, arcane, shadow, tech, nature). Heavy hitters get hit-stop, a ground thump and dust;
    light fighters get quick double cuts; impacts and deaths take the attacker's or the unit's faction colour.
 4. **Battle HUD and UX:** team strength bars over the battlefield; damage numbers fan out instead of

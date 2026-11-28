@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'kage_shadow_initiate',
   name: 'Kage Shadow Initiate',
   faction: 'ninjas',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

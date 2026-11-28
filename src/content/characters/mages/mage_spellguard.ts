@@ -4,7 +4,7 @@ export default defineCharacter({
   id: 'mage_spellguard',
   name: 'Spellguard',
   faction: 'mages',
-  role: 'tank',
+  styles: ['tank'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 1,

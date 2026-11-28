@@ -338,3 +338,18 @@ Spec: [0007](specs/0007-farm-horse.md). Presentation only.
   model and gait paces re-measured (a slow walk, a canter from 0.6 cells a second).
 - The model has no hit reactions or idle variants, so those clips are optional in `MountRig`.
 - Three horses cost about 3% frame time at 4x CPU throttle (median of three alternating pairs).
+
+## Change: battle styles replace roles (2026-11-28)
+
+Spec: [0008](specs/0008-battle-styles/index.md). Labels only; battles, offers, enemies, synergies and saves are
+unchanged (a seeded battle log hash matched before and after).
+
+- Every character file lists `styles`, one or more of `dps`, `tank`, `support`, `disabler`, `summoner`,
+  shown as Striker, Guardian, Mender, Binder and Conjurer. The first one is the unit's main job. They replace
+  `role`; the older entries above that mention role are history.
+- First fill from the old role: tanks are Guardians, everyone else Strikers, until the hand pass.
+- The content check rejects a unit with no style, an unknown one or a repeat. An evolution keeps its
+  faction but may change styles.
+- Cards, tooltips, the selected unit panel and the library show the style tags, each with a hint on hover.
+  The library has a Style filter and sorts by main style after faction.
+- The evolution report groups by first style; look tests group by faction and pool.

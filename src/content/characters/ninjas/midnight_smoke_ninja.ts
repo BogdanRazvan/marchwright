@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'midnight_smoke_ninja',
   name: 'Midnight Smoke Ninja',
   faction: 'ninjas',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

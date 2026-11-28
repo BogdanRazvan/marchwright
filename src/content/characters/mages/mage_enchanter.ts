@@ -4,7 +4,7 @@ export default defineCharacter({
   id: 'mage_enchanter',
   name: 'Enchanter',
   faction: 'mages',
-  role: 'caster',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 2,

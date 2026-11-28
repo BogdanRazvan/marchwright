@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'ancient_grove_warden',
   name: 'Ancient Grove Warden',
   faction: 'rangers',
-  role: 'tank',
+  styles: ['tank'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

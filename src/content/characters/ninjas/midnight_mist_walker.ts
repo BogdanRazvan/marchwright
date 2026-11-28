@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'midnight_mist_walker',
   name: 'Midnight Mist Walker',
   faction: 'ninjas',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

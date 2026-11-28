@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'bulwark_bot_omega',
   name: 'Bulwark Bot Omega',
   faction: 'robots',
-  role: 'tank',
+  styles: ['tank'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 36,

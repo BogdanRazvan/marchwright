@@ -7,6 +7,7 @@ import {
   traitLevel,
   type AbilityDef,
   type ActiveTrait,
+  type BattleStyle,
   type IntoTree,
   type ItemId,
   type RecipeTree,
@@ -18,7 +19,7 @@ import { useEffect, useRef } from 'react';
 import { assetUrl } from '../../assets/manifest';
 import { spellLook, type Delivery, type School } from '../../art/spellLook';
 import { unitStage } from '../../render3d/unitStage';
-import { formatMods, roleLabel, statLines, thresholdLabel } from '../format';
+import { formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
 import { gameCtx as ctx } from '../store';
 import { factionColors, rarityColors, tierColors } from '../theme';
 import { Tip } from './Tip';
@@ -122,6 +123,36 @@ export function TraitBadge({ id, size = 22 }: { id: TraitId; size?: number }) {
   );
 }
 
+/**
+ * A unit's battle styles as tags, in the order its file lists them; hover one for what it means.
+ * `tip={false}` inside a floating tooltip: a Tip there would close that tooltip when it unmounts.
+ */
+export function StyleTags({ styles, tip = true }: { styles: readonly BattleStyle[]; tip?: boolean }) {
+  return (
+    <span className="style-tags">
+      {styles.map((s) => {
+        const tag = (
+          <span key={s} className="style-tag">
+            {styleLabel[s]}
+          </span>
+        );
+        if (!tip) return tag;
+        const hint = (
+          <div className="tt">
+            <div className="tt-title">{styleLabel[s]}</div>
+            <div>{styleHint[s]}</div>
+          </div>
+        );
+        return (
+          <Tip key={s} content={hint}>
+            {tag}
+          </Tip>
+        );
+      })}
+    </span>
+  );
+}
+
 /** Star marks on a unit chip: none at 1 star, one star per star from 2 up. */
 export function StarPips({ def }: { def: UnitId }) {
   const d = ctx.content.db.units[def];
@@ -158,11 +189,14 @@ export function UnitTooltip({
   items = [],
   bonus = {},
   traits = [],
+  inline = false,
 }: {
   def: UnitId;
   items?: readonly ItemId[];
   bonus?: StatMods;
   traits?: readonly ActiveTrait[];
+  /** Shown in the page (the library), not in a floating tooltip: its style tags get their hints. */
+  inline?: boolean;
 }) {
   const d = ctx.content.db.units[def];
   if (!d) return <div>Unknown unit</div>;
@@ -181,7 +215,7 @@ export function UnitTooltip({
             {d.stars === 1 && <span className="tt-cost">Cost {d.cost}</span>}
           </div>
           <div className="tt-row">
-            <TraitBadge id={d.faction} /> <span className="role-tag">{roleLabel[d.role]}</span>
+            <TraitBadge id={d.faction} /> <StyleTags styles={d.styles} tip={inline} />
           </div>
         </div>
       </div>
@@ -498,7 +532,7 @@ export function UnitCard({
           <span className="card-name">{d.name}</span>
           <span className="card-traits">
             <TraitBadge id={d.faction} size={20} />
-            <span className="role-tag">{roleLabel[d.role]}</span>
+            <StyleTags styles={d.styles} />
           </span>
           {d.passive && (
             <span className="uc-path">

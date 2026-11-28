@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'knight',
   name: 'Knight',
   faction: 'templars',
-  role: 'fighter',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 4,

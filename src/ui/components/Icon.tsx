@@ -3,7 +3,7 @@
  * they read on leather and on parchment alike. Colour comes from `currentColor`.
  */
 export type IconName =
-  'heart' | 'coin' | 'token' | 'reroll' | 'check' | 'copy' | 'book' | 'banner' | 'swords';
+  'heart' | 'coin' | 'token' | 'reroll' | 'check' | 'copy' | 'book' | 'banner' | 'swords' | 'close';
 
 const INK = '#16140f';
 
@@ -110,6 +110,16 @@ function glyph(name: IconName) {
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      );
+    case 'close':
+      return (
+        <path
+          d="M6.5 6.5l11 11M17.5 6.5l-11 11"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
           strokeLinecap="round"
         />
       );

@@ -1,14 +1,17 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import type { UnitDef, UnitId } from '../../core';
+import { BATTLE_STYLES, type BattleStyle, type UnitDef, type UnitId } from '../../core';
 import { UnitViewer, type ViewerClip } from '../../render3d/UnitViewer';
-import { StarTag, UnitPortrait, UnitTooltip } from '../components/info';
-import { roleLabel } from '../format';
+import { StarTag, StyleTags, UnitPortrait, UnitTooltip } from '../components/info';
+import { styleLabel } from '../format';
 import { useGame } from '../store';
 import { FactionLibrary } from './FactionLibrary';
 import { rarityColors } from '../theme';
 
 type RarityFilter = 'all' | number | 'foes';
 type StarFilter = 'all' | 1 | 2 | 3 | 4;
+type StyleFilter = 'all' | BattleStyle;
+/** Sort key for a unit's main job: its first style's place in BATTLE_STYLES. */
+const mainStyle = (u: UnitDef): number => BATTLE_STYLES.indexOf(u.styles[0] ?? 'dps');
 const CLIPS: readonly { clip: ViewerClip; label: string }[] = [
   { clip: 'idle', label: 'Idle' },
   { clip: 'attack', label: 'Attack 1' },
@@ -69,6 +72,7 @@ export function Library() {
   const [faction, setFaction] = useState<string>('all');
   const [rarity, setRarity] = useState<RarityFilter>('all');
   const [stars, setStars] = useState<StarFilter>('all');
+  const [style, setStyle] = useState<StyleFilter>('all');
   // Rarities some character has (there may be none of the rarest yet).
   const rarities = useMemo(
     () =>
@@ -85,12 +89,14 @@ export function Library() {
     .filter((u) => rarity === 'all' || rarity === 'foes' || u.rarity === rarity)
     .filter((u) => stars === 'all' || u.stars === stars)
     .filter((u) => faction === 'all' || u.faction === faction)
+    .filter((u) => style === 'all' || u.styles.includes(style))
     .sort(
       (a, b) =>
         a.stars - b.stars ||
         a.rarity - b.rarity ||
         a.faction.localeCompare(b.faction) ||
-        a.role.localeCompare(b.role),
+        mainStyle(a) - mainStyle(b) ||
+        a.name.localeCompare(b.name),
     );
 
   const def = ctx.content.db.units[sel];
@@ -137,6 +143,7 @@ export function Library() {
             setRarity('all');
             setStars('all');
             setFaction('all');
+            setStyle('all');
             setTab('units');
           }}
         />
@@ -170,6 +177,13 @@ export function Library() {
                 </button>
               ))}
             </div>
+            <div className="speed-group" role="group" aria-label="Style">
+              {(['all', ...BATTLE_STYLES] as const).map((s) => (
+                <button key={s} className={`seg ${style === s ? 'on' : ''}`} onClick={() => setStyle(s)}>
+                  {s === 'all' ? 'All' : styleLabel[s]}
+                </button>
+              ))}
+            </div>
             <span className="dim">{shown.length} units</span>
           </div>
           <div className="lib-layout">
@@ -183,7 +197,7 @@ export function Library() {
               <div className="lib-detail plate">
                 <Turntable def={def} />
                 <div className="lib-info">
-                  <UnitTooltip def={def.id} />
+                  <UnitTooltip def={def.id} inline />
                   <div className="lib-tree">
                     <div className="panel-title">Evolution</div>
                     {parents.length > 0 && (
@@ -239,8 +253,9 @@ const LibCard = memo(function LibCard({
       <span className="lib-name">
         {u.name} <StarTag stars={u.stars} />
       </span>
-      <span className="lib-sub dim">
-        {ctx.content.db.traits[u.faction]?.name} {roleLabel[u.role]}
+      <span className="lib-sub">
+        <span className="dim">{ctx.content.db.traits[u.faction]?.name}</span>
+        <StyleTags styles={u.styles} />
       </span>
     </button>
   );
@@ -252,7 +267,7 @@ function TreeChip({ u, onPick }: { u: UnitDef; onPick: (id: UnitId) => void }) {
       <UnitPortrait def={u.id} size={40} animate={false} />
       <span style={{ color: rarityColors[u.rarity - 1] }}>{u.name}</span>
       <StarTag stars={u.stars} />
-      <span className="role-tag">{roleLabel[u.role]}</span>
+      <StyleTags styles={u.styles} />
     </button>
   );
 }

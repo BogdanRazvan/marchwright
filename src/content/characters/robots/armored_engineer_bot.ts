@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'armored_engineer_bot',
   name: 'Armored Engineer Bot',
   faction: 'robots',
-  role: 'caster',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,

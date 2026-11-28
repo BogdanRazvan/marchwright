@@ -266,9 +266,8 @@ export function look3d(def: UnitDef): Look3D {
   const known = registry.get(key);
   if (known) return known;
   const own = characters.find((c) => c.id === def.id);
-  // A unit outside the content (tests, tools) borrows a character of its faction and role.
-  const kin =
-    own ?? characters.find((c) => c.faction === def.faction && c.role === def.role) ?? characters[0];
+  // A unit outside the content (tests, tools) borrows a character of its faction.
+  const kin = own ?? characters.find((c) => c.faction === def.faction) ?? characters[0];
   if (!kin) throw new Error('no characters');
   const look = fromLooks(def, kin.looks);
   if (own) registry.set(key, look);

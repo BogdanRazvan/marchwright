@@ -5,7 +5,7 @@ export default defineCharacter({
   id: 'thornbound_hawkeye',
   name: 'Thornbound Hawkeye',
   faction: 'rangers',
-  role: 'marksman',
+  styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 4,
