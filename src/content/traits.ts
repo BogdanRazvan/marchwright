@@ -142,21 +142,21 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'members',
         description: 'Robots repair {0.0.0} every second.',
-        triggers: [repair(5.4)],
+        triggers: [repair(3)],
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
           'Robots repair {0.0.0} every second. When battle starts, the team deploys {1.0.0} Sentry Turret that shoots on its own.',
-        triggers: [repair(5.4), deployTurrets(1)],
+        triggers: [repair(3.5), deployTurrets(1)],
       }),
       tier({
         count: 6,
         appliesTo: 'members',
         description:
           'Robots repair {0.0.0} every second. When battle starts, the team deploys {1.0.0} Sentry Turrets that shoot on their own.',
-        triggers: [repair(5.4), deployTurrets(2)],
+        triggers: [repair(3.5), deployTurrets(2)],
       }),
     ],
   },
