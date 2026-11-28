@@ -194,34 +194,18 @@ import titaniumGunDrone from './robots/titanium_gun_drone';
 import titaniumLaserPlatform from './robots/titanium_laser_platform';
 import titaniumTitanMech from './robots/titanium_titan_mech';
 import ashenMarshal from './templars/ashen_marshal';
-import exaltedArbalist from './templars/exalted_arbalist';
-import exaltedCrusader from './templars/exalted_crusader';
-import exaltedHighTemplar from './templars/exalted_high_templar';
-import exaltedSquire from './templars/exalted_squire';
-import grandArbalist from './templars/grand_arbalist';
-import grandCrusader from './templars/grand_crusader';
-import grandHighTemplar from './templars/grand_high_templar';
-import grandSquire from './templars/grand_squire';
-import hallowedArbalist from './templars/hallowed_arbalist';
-import hallowedCrusader from './templars/hallowed_crusader';
-import hallowedHighTemplar from './templars/hallowed_high_templar';
-import hallowedSquire from './templars/hallowed_squire';
-import oathboundArbalist from './templars/oathbound_arbalist';
-import oathboundCrusader from './templars/oathbound_crusader';
-import oathboundHighTemplar from './templars/oathbound_high_templar';
-import oathboundSquire from './templars/oathbound_squire';
-import saintArbalist from './templars/saint_arbalist';
-import saintCrusader from './templars/saint_crusader';
-import saintHighTemplar from './templars/saint_high_templar';
-import saintSquire from './templars/saint_squire';
-import swornArbalist from './templars/sworn_arbalist';
-import swornCrusader from './templars/sworn_crusader';
-import swornHighTemplar from './templars/sworn_high_templar';
-import swornSquire from './templars/sworn_squire';
-import templarArbalist from './templars/templar_arbalist';
-import templarCrusader from './templars/templar_crusader';
-import templarHigh from './templars/templar_high';
-import templarSquire from './templars/templar_squire';
+import cardinal from './templars/cardinal';
+import crossbowmen from './templars/crossbowmen';
+import crusader from './templars/crusader';
+import footArcher from './templars/foot_archer';
+import knight from './templars/knight';
+import knightBrother from './templars/knight_brother';
+import longbowmen from './templars/longbowmen';
+import marshal from './templars/marshal';
+import monk from './templars/monk';
+import priest from './templars/priest';
+import scout from './templars/scout';
+import squire from './templars/squire';
 
 export const characters: readonly CharacterDef[] = [
   adeptApprentice,
@@ -415,32 +399,16 @@ export const characters: readonly CharacterDef[] = [
   titaniumLaserPlatform,
   titaniumTitanMech,
   ashenMarshal,
-  exaltedArbalist,
-  exaltedCrusader,
-  exaltedHighTemplar,
-  exaltedSquire,
-  grandArbalist,
-  grandCrusader,
-  grandHighTemplar,
-  grandSquire,
-  hallowedArbalist,
-  hallowedCrusader,
-  hallowedHighTemplar,
-  hallowedSquire,
-  oathboundArbalist,
-  oathboundCrusader,
-  oathboundHighTemplar,
-  oathboundSquire,
-  saintArbalist,
-  saintCrusader,
-  saintHighTemplar,
-  saintSquire,
-  swornArbalist,
-  swornCrusader,
-  swornHighTemplar,
-  swornSquire,
-  templarArbalist,
-  templarCrusader,
-  templarHigh,
-  templarSquire,
+  cardinal,
+  crossbowmen,
+  crusader,
+  footArcher,
+  knight,
+  knightBrother,
+  longbowmen,
+  marshal,
+  monk,
+  priest,
+  scout,
+  squire,
 ];

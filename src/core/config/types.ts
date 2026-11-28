@@ -40,6 +40,7 @@ export interface GameConfig {
     readonly defaultStats: Pick<
       Stats,
       | 'turnSpeed'
+      | 'damageTakenFromOthers'
       | 'startingMana'
       | 'abilityPower'
       | 'moveSpeed'

@@ -1,0 +1,127 @@
+import { defineCharacter } from '../define';
+
+/** Templar rework (spec 0004). */
+export default defineCharacter({
+  id: 'squire',
+  name: 'Squire',
+  faction: 'templars',
+  role: 'tank',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 1,
+  unlocked: true,
+  looks: {
+    // Leather armor, shield and short sword.
+    body: 'Rogue',
+    props: ['1H_Sword', 'Round_Shield'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: '1H_Melee_Attack_Chop',
+      attack2: '1H_Melee_Attack_Slice_Horizontal',
+      attack3: '1H_Melee_Attack_Stab',
+      cast: 'Block_Attack',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: null,
+    accentHue: null,
+    tone: 1,
+    gild: false,
+    color: '#d8c98f',
+    height: 1,
+    projectile: null,
+    feel: { weight: 1.3, impact: '#ffe08a', debris: 'holy' },
+  },
+  stats: {
+    maxHp: 760, // health
+    armor: 40, // reduces physical damage (basic attacks, bleed)
+    magicResist: 20, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 480, // degrees per second
+    attackDamage: 46, // per basic attack
+    attackSpeed: 0.6, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 0, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'squire_none',
+      name: 'Shield Wall',
+      description: 'No active ability.',
+      steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
+    },
+    passive: {
+      id: 'shield_wall',
+      name: 'Shield Wall',
+      role: 'Holds the line and shields the allies beside him.',
+      description: 'Allies on the four cells beside him gain 15 armor.',
+      triggers: [
+        {
+          trigger: 'onBattleStart',
+          steps: [
+            {
+              target: {
+                kind: 'area',
+                center: 'self',
+                radius: 1,
+                team: 'allies',
+                includeCenter: false,
+                shape: 'cross',
+              },
+              effects: [
+                {
+                  type: 'buff',
+                  buff: {
+                    id: 'shield_wall',
+                    durationSec: 1,
+                    stacking: 'refresh',
+                    stats: { flat: { armor: 15 } },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onInterval',
+          intervalSec: 0.5,
+          steps: [
+            {
+              target: {
+                kind: 'area',
+                center: 'self',
+                radius: 1,
+                team: 'allies',
+                includeCenter: false,
+                shape: 'cross',
+              },
+              effects: [
+                {
+                  type: 'buff',
+                  buff: {
+                    id: 'shield_wall',
+                    durationSec: 1,
+                    stacking: 'refresh',
+                    stats: { flat: { armor: 15 } },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: ['marshal'],
+  stars: 1,
+  rarity: 'common',
+});

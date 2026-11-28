@@ -1,0 +1,88 @@
+import { defineCharacter } from '../define';
+
+/** Templar rework (spec 0004). */
+export default defineCharacter({
+  id: 'knight_brother',
+  name: 'Knight Brother',
+  faction: 'templars',
+  role: 'fighter',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 12,
+  unlocked: true,
+  looks: {
+    // A tanky rider in heavy armor with a lance (on foot with a staff until horse and lance assets are added).
+    body: 'Knight',
+    props: ['2H_Staff', 'Knight_Helmet', 'Knight_Cape'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: '2H_Melee_Attack_Stab',
+      attack2: '2H_Melee_Attack_Slice',
+      attack3: '2H_Melee_Attack_Chop',
+      cast: '2H_Melee_Attack_Spin',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: null,
+    accentHue: null,
+    tone: 1,
+    gild: true,
+    color: '#d8c98f',
+    height: 1.12,
+    projectile: null,
+    feel: { weight: 1.1, impact: '#ffe08a', debris: 'holy' },
+  },
+  stats: {
+    maxHp: 2700, // health
+    armor: 80, // reduces physical damage (basic attacks, bleed)
+    magicResist: 40, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 2, // cells per second
+    turnSpeed: 264, // degrees per second
+    attackDamage: 210, // per basic attack
+    attackSpeed: 0.8, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 70, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+    damageTakenFromOthers: 0.4, // takes 40% damage from anyone but his target
+  },
+  abilities: {
+    cast: {
+      id: 'brother_heavy_blow',
+      name: 'Heavy Blow',
+      description: 'A heavy blow for {0.0} damage that stuns its target for {0.1}s.',
+      steps: [
+        {
+          target: { kind: 'currentTarget' },
+          effects: [
+            { type: 'damage', damageType: 'physical', amount: { flat: 520, ap: true } },
+            { type: 'stun', durationSec: 1.5 },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'sworn_duel',
+      name: 'Sworn Duel',
+      role: 'Locks one foe in a duel and ignores the rest.',
+      description:
+        'Each hit forces its target to attack him for 2s. He takes only 40% of the damage from attacks and abilities of anyone but his target.',
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'taunt', durationSec: 2 }] }],
+        },
+      ],
+    },
+  },
+  upgrade: [],
+  stars: 3,
+  rarity: 'rare',
+});

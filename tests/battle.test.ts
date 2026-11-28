@@ -197,13 +197,10 @@ describe('battle simulation', () => {
     expect(targets.size).toBe(1);
   });
 
-  it('stuns (Crusader) and taunts (Squire)', () => {
-    const stun = battle([setup('templar_crusader', 2, 3)], [setup('t_striker', 2, 2)]);
+  it('stuns (Knight) and taunts (Scout)', () => {
+    const stun = battle([setup('knight', 2, 3)], [setup('t_dummy', 2, 2)]);
     expect(eventsOf(stun, 'statusApplied').some((s) => s.status === 'stun')).toBe(true);
-    const taunt = battle(
-      [setup('templar_squire', 2, 3)],
-      [setup('t_striker', 2, 2), setup('t_striker', 3, 2)],
-    );
+    const taunt = battle([setup('scout', 2, 3)], [setup('t_striker', 2, 2), setup('t_striker', 3, 2)]);
     expect(
       eventsOf(taunt, 'statusApplied').filter((s) => s.status === 'taunt').length,
     ).toBeGreaterThanOrEqual(1);

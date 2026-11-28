@@ -22,6 +22,8 @@ export interface Amount {
   readonly pct?: { readonly of: AmountSource; readonly value: Scalar };
   /** Multiply by (1 + abilityPower/100). Abilities set this; most item procs don't. */
   readonly ap?: boolean;
+  /** Divide the amount between the step's targets (a heal shared by a row). */
+  readonly split?: boolean;
 }
 
 export type TeamRel = 'enemies' | 'allies';
@@ -45,7 +47,16 @@ export type TargetSelector =
       readonly radius: number; // Chebyshev; 1 = the 8 adjacent cells
       readonly team: TeamRel;
       readonly includeCenter?: boolean;
+      /** 'square' (default): all cells within radius. 'cross': orthogonal only (1 = the 4 side cells). */
+      readonly shape?: 'square' | 'cross';
+      /** At most this many, nearest the center first. */
+      readonly max?: number;
     }
+  /**
+   * A row of the board: the team's units in the row of its most hurt unit (by HP %) within
+   * `maxDistance` of the owner, at most `max` of them, nearest to that unit first.
+   */
+  | { readonly kind: 'row'; readonly team: TeamRel; readonly maxDistance?: number; readonly max: number }
   | { readonly kind: 'random'; readonly team: TeamRel; readonly count: Scalar }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
@@ -70,7 +81,17 @@ export interface BuffSpec {
 export type Effect =
   | { readonly type: 'damage'; readonly amount: Amount; readonly damageType: DamageType }
   | { readonly type: 'heal'; readonly amount: Amount }
-  | { readonly type: 'shield'; readonly amount: Amount; readonly durationSec?: Scalar }
+  /** Heal over time: `hps` per second, in half-second pulses. */
+  | { readonly type: 'hot'; readonly id: StatusId; readonly hps: Amount; readonly durationSec: Scalar }
+  | {
+      readonly type: 'shield';
+      readonly amount: Amount;
+      readonly durationSec?: Scalar;
+      /** Run by the shield's caster when damage breaks this shield (not when it expires). */
+      readonly onBreak?: readonly EffectStep[];
+    }
+  /** The target's next `attacks` basic attacks taken deal nothing (they are blocked). */
+  | { readonly type: 'block'; readonly attacks: Scalar }
   | { readonly type: 'stun'; readonly durationSec: Scalar }
   | { readonly type: 'buff'; readonly buff: BuffSpec }
   | {
@@ -84,6 +105,10 @@ export type Effect =
       readonly stats?: StatMods;
       /** Deal its damage each time the unit moves a cell, instead of every second. */
       readonly onMove?: boolean;
+      /** Each application adds its damage to the running one (else the stronger one is kept). */
+      readonly stacks?: boolean;
+      /** With `stacks`: at most this many applications' worth. */
+      readonly maxStacks?: number;
     }
   | { readonly type: 'taunt'; readonly durationSec: Scalar } // targets must attack the caster
   | { readonly type: 'gainMana'; readonly amount: Amount }
@@ -92,8 +117,11 @@ export type Effect =
   | { readonly type: 'revive'; readonly hpPct: number }
   /** Place `count` copies of a unit on the free cells nearest the owner, on its team. */
   | { readonly type: 'summon'; readonly unit: UnitId; readonly count: Scalar }
-  /** Push the target `cells` cells straight away from the owner, as far as free cells allow. */
-  | { readonly type: 'knockback'; readonly cells: Scalar }
+  /**
+   * Push the target `cells` cells straight away from the owner, as far as free cells allow. With
+   * `stunIfBlocked`, a target that can't be pushed at all is stunned that long instead.
+   */
+  | { readonly type: 'knockback'; readonly cells: Scalar; readonly stunIfBlocked?: Scalar }
   /** Entangle: the target cannot move (it can still attack and cast). */
   | { readonly type: 'root'; readonly durationSec: Scalar }
   /** Enemies cannot pick the target until it expires or the target lands a basic attack. */
@@ -131,6 +159,8 @@ export interface TriggeredEffect {
   readonly hpThreshold?: number;
   /** onDamaged filter. */
   readonly damageFrom?: 'attack' | 'ability' | 'any';
+  /** onDamaged filter: only when the damage comes from a melee unit (range 1). */
+  readonly fromMelee?: boolean;
   /** Consumes one charge of the owning buff each time it fires. */
   readonly consumesCharge?: boolean;
   /** Trait triggers only: registered on the team's first member, so it fires once per team. */

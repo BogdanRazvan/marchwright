@@ -1,0 +1,81 @@
+import { defineCharacter } from '../define';
+
+/** Templar rework (spec 0004). */
+export default defineCharacter({
+  id: 'longbowmen',
+  name: 'Longbowmen',
+  faction: 'templars',
+  role: 'marksman',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 4,
+  unlocked: true,
+  looks: {
+    // Leather armor and a bow (a crossbow stands in until a bow asset is added).
+    body: 'Rogue_Hooded',
+    props: ['2H_Crossbow', 'Rogue_Cape'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: '2H_Ranged_Shoot',
+      attack2: '1H_Ranged_Shoot',
+      attack3: '2H_Ranged_Shooting',
+      cast: '2H_Ranged_Shooting',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: null,
+    accentHue: null,
+    tone: 1,
+    gild: false,
+    color: '#d8c98f',
+    height: 1.05,
+    projectile: 'bolt',
+    feel: { weight: 0.85, impact: '#ffe08a', debris: 'holy' },
+  },
+  stats: {
+    maxHp: 820, // health
+    armor: 12, // reduces physical damage (basic attacks, bleed)
+    magicResist: 5, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 624, // degrees per second
+    attackDamage: 110, // per basic attack
+    attackSpeed: 0.8, // attacks per second
+    range: 10, // 1 = melee, else how many cells away it can attack
+    maxMana: 80, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+    damagePerCell: 6, // +6% damage per cell to the target
+  },
+  abilities: {
+    cast: {
+      id: 'arrow_rain',
+      name: 'Arrow Rain',
+      description: 'Rains arrows on his target and everyone around it for {0.0} damage.',
+      steps: [
+        {
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 200, ap: true } }],
+        },
+      ],
+    },
+    passive: {
+      id: 'long_draw',
+      name: 'Long Draw',
+      role: 'Picks off the back line from across the field.',
+      description:
+        'Deals 6% more damage per cell between him and his target, and shoots the farthest enemy he can reach.',
+    },
+  },
+  upgrade: ['crossbowmen'],
+  stars: 2,
+  rarity: 'common',
+  /** Attack priority. */
+  targeting: 'farthestInReach',
+});

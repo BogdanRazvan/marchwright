@@ -21,6 +21,7 @@ const LABELS: Record<StatKey, string> = {
   abilityPower: 'Ability power',
   moveSpeed: 'Move speed',
   turnSpeed: 'Turn speed',
+  damageTakenFromOthers: 'Damage taken from others',
   damageReductionFlat: 'Damage blocked per hit',
   dodgeChance: 'Dodge chance',
   doubleCastChance: 'Double cast chance',

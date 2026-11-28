@@ -58,7 +58,8 @@ describe('upgrades and stars', () => {
     for (const c of characters) {
       if (c.pool !== 'player') continue;
       if (c.stars === config.units.maxStars) expect(c.upgrade, c.id).toEqual([]);
-      else expect(c.upgrade.length, c.id).toBeGreaterThanOrEqual(1);
+      // A line may end before 4 stars (the templars stop at 3), but every 1 star character evolves.
+      if (c.stars === 1) expect(c.upgrade.length, c.id).toBeGreaterThanOrEqual(1);
       expect(c.upgrade.length, c.id).toBeLessThanOrEqual(2);
       for (const id of c.upgrade) {
         const to = byId.get(id);
@@ -73,19 +74,24 @@ describe('upgrades and stars', () => {
     }
   });
 
-  it('caps stars at 4: 4 star characters do not evolve, everything below does', () => {
+  it('caps stars at 4: 4 star characters do not evolve; lines that stop sooner end in one with no upgrade', () => {
     expect(config.units.maxStars).toBe(4);
-    for (const c of characters.filter((x) => x.pool === 'player'))
-      expect(c.upgrade.length > 0, c.id).toBe(c.stars < config.units.maxStars);
+    for (const c of characters.filter((x) => x.pool === 'player')) {
+      if (c.stars === config.units.maxStars) expect(c.upgrade, c.id).toEqual([]);
+      for (const id of c.upgrade) expect(byId.get(id)?.stars, c.id).toBe(c.stars + 1);
+    }
+    expect(
+      characters.filter((c) => c.faction === 'templars' && c.pool === 'player').every((c) => c.stars <= 3),
+    ).toBe(true);
     // Nine 1 star units make a 3 star one: see "nine 1 star units make one 3 star unit" in run.test.ts.
   });
 
-  it('casts its base character ability at every star', () => {
+  it('an evolution casting its base ability id casts the very same object (or has its own id)', () => {
     const parent = new Map<string, string>();
     for (const c of characters) for (const to of c.upgrade) parent.set(to, c.id);
     for (const c of characters) {
-      const p = parent.get(c.id);
-      if (p) expect(c.abilities.cast, c.id).toBe(byId.get(p)?.abilities.cast);
+      const base = byId.get(parent.get(c.id) ?? '')?.abilities.cast;
+      if (base && base.id === c.abilities.cast.id) expect(c.abilities.cast, c.id).toBe(base);
     }
   });
 });
@@ -120,10 +126,10 @@ describe('rarity', () => {
   });
 
   it('rejects broken stars, rarity and odds', () => {
-    const squire = contentDb.units.sworn_squire!;
+    const squire = contentDb.units.ninja_initiate!;
     const bad = {
       ...contentDb,
-      units: { ...contentDb.units, sworn_squire: { ...squire, stars: 5, rarity: 9 } },
+      units: { ...contentDb.units, ninja_initiate: { ...squire, stars: 5, rarity: 9 } },
     };
     expect(() => buildContentIndex(bad, config)).toThrow(/stars 5 outside 1\.\.4[\s\S]*rarity 9/);
     const shortOdds = { ...config, economy: { ...config.economy, rarityOdds: [[100, 0, 0]] } };
@@ -136,7 +142,7 @@ describe('rarity', () => {
     expect(() => buildContentIndex(rarityJump, config)).toThrow(/must keep its rarity/);
     const frozen = {
       ...contentDb,
-      units: { ...contentDb.units, sworn_squire: { ...squire, stats: { ...squire.stats, turnSpeed: 0 } } },
+      units: { ...contentDb.units, ninja_initiate: { ...squire, stats: { ...squire.stats, turnSpeed: 0 } } },
     };
     expect(() => buildContentIndex(frozen, config)).toThrow(/turnSpeed must be positive/);
     const legend = Object.values(contentDb.units).find((u) => u.pool === 'player' && u.stars === 4)!;

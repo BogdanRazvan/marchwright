@@ -4,7 +4,7 @@
  * `units.ts` turns these into the engine's `UnitDef`s; `art/look3d.ts` reads `looks`.
  */
 import type { Body, Clips, Feel } from '../../art/look3d';
-import type { AbilityDef, PassiveDef, UnitRole } from '../../core/defs';
+import type { AbilityDef, PassiveDef, UnitDef, UnitRole } from '../../core/defs';
 import type { Stats } from '../../core/stats';
 
 /** How likely a character is to be offered; names follow `config.units.rarities`. */
@@ -77,6 +77,11 @@ export interface CharacterDef {
   readonly stars: 1 | 2 | 3 | 4;
   /** How likely it is to be offered (only 1 star characters are offered; evolutions keep their base's). */
   readonly rarity: RarityName;
+  /**
+   * Attack priority; omitted = 'nearest' (a random enemy in reach, else the nearest). See
+   * `UnitDef.targeting` for the others.
+   */
+  readonly targeting?: UnitDef['targeting'];
 }
 
 /** Type-checks a character file. */

@@ -1,0 +1,103 @@
+import { defineCharacter } from '../define';
+
+/** Templar rework (spec 0004). */
+export default defineCharacter({
+  id: 'priest',
+  name: 'Priest',
+  faction: 'templars',
+  role: 'caster',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 4,
+  unlocked: true,
+  looks: {
+    // A short-range healer dressed as a priest (a dark recolour of the mage robe until a priest asset is added).
+    body: 'Mage',
+    props: ['Spellbook_open', '1H_Wand', 'Mage_Cape'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: 'Spellcast_Shoot',
+      attack2: 'Spellcast_Raise',
+      attack3: 'Throw',
+      cast: 'Spellcast_Long',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 230,
+    accentHue: null,
+    tone: 0.5,
+    gild: false,
+    color: '#d8c98f',
+    height: 1.05,
+    projectile: 'orb',
+    feel: { weight: 0.85, impact: '#ffe08a', debris: 'holy' },
+  },
+  stats: {
+    maxHp: 950, // health
+    armor: 12, // reduces physical damage (basic attacks, bleed)
+    magicResist: 20, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 480, // degrees per second
+    attackDamage: 70, // per basic attack
+    attackSpeed: 0.65, // attacks per second
+    range: 5, // 1 = melee, else how many cells away it can attack
+    maxMana: 60, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'holy_medicine',
+      name: 'Medicine',
+      description:
+        'Gives medicine to the most hurt ally within 5 cells: heals {0.0} at once, then {0.1} per second for 4s.',
+      steps: [
+        {
+          target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 5 },
+          effects: [
+            { type: 'heal', amount: { flat: 340, ap: true } },
+            { type: 'hot', id: 'remedy', hps: { flat: 65, ap: true }, durationSec: 4 },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'searing_faith',
+      name: 'Searing Faith',
+      role: 'Burns one foe hotter with every blow.',
+      description:
+        'Each attack sets his target burning for 14 magic damage per second for 3s, stacking up to 5 times on the same unit.',
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          steps: [
+            {
+              target: { kind: 'eventTarget' },
+              effects: [
+                {
+                  type: 'dot',
+                  id: 'burn',
+                  dps: { flat: 14 },
+                  durationSec: 3,
+                  damageType: 'magic',
+                  stacks: true,
+                  maxStacks: 5,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: ['cardinal'],
+  stars: 2,
+  rarity: 'rare',
+});

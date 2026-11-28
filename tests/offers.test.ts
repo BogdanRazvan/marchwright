@@ -64,10 +64,42 @@ describe('saves from before the character files', () => {
   const fixture = (name: string): string =>
     readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
-  it('keeps every unit id the old build had', () => {
+  it('keeps every unit id the old build had, except the templars the rework removed', () => {
     const old = JSON.parse(fixture('unit-ids-before-character-files.json')) as string[];
     expect(old.length).toBe(219);
-    for (const id of old) expect(units[id], id).toBeDefined();
+    // Spec 0004 replaced these; a save holding one falls back to a new run.
+    const removed = new Set([
+      'exalted_arbalist',
+      'exalted_crusader',
+      'exalted_high_templar',
+      'exalted_squire',
+      'grand_arbalist',
+      'grand_crusader',
+      'grand_high_templar',
+      'grand_squire',
+      'hallowed_arbalist',
+      'hallowed_crusader',
+      'hallowed_high_templar',
+      'hallowed_squire',
+      'oathbound_arbalist',
+      'oathbound_crusader',
+      'oathbound_high_templar',
+      'oathbound_squire',
+      'saint_arbalist',
+      'saint_crusader',
+      'saint_high_templar',
+      'saint_squire',
+      'sworn_arbalist',
+      'sworn_crusader',
+      'sworn_high_templar',
+      'sworn_squire',
+      'templar_arbalist',
+      'templar_crusader',
+      'templar_high',
+      'templar_squire',
+    ]);
+    for (const id of old) if (!removed.has(id)) expect(units[id], id).toBeDefined();
+    for (const id of removed) expect(units[id], id).toBeUndefined();
   });
 
   it('loads a save written by the old build, with its evolved units', () => {

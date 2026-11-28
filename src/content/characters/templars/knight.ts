@@ -1,0 +1,86 @@
+import { defineCharacter } from '../define';
+
+/** Templar rework (spec 0004). */
+export default defineCharacter({
+  id: 'knight',
+  name: 'Knight',
+  faction: 'templars',
+  role: 'fighter',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 4,
+  unlocked: true,
+  looks: {
+    // A tanky rider in heavy armor with sword and shield (on foot until a horse asset is added).
+    body: 'Knight',
+    props: ['1H_Sword', 'Badge_Shield', 'Knight_Helmet', 'Rogue_Cape'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: '1H_Melee_Attack_Chop',
+      attack2: '1H_Melee_Attack_Slice_Horizontal',
+      attack3: '1H_Melee_Attack_Stab',
+      cast: 'Block_Attack',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: null,
+    accentHue: null,
+    tone: 1,
+    gild: false,
+    color: '#d8c98f',
+    height: 1.05,
+    projectile: null,
+    feel: { weight: 1.05, impact: '#ffe08a', debris: 'holy' },
+  },
+  stats: {
+    maxHp: 1500, // health
+    armor: 60, // reduces physical damage (basic attacks, bleed)
+    magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 2, // cells per second
+    turnSpeed: 264, // degrees per second
+    attackDamage: 115, // per basic attack
+    attackSpeed: 0.8, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 70, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'knight_heavy_blow',
+      name: 'Heavy Blow',
+      description: 'A heavy blow for {0.0} damage that stuns its target for {0.1}s.',
+      steps: [
+        {
+          target: { kind: 'currentTarget' },
+          effects: [
+            { type: 'damage', damageType: 'physical', amount: { flat: 280, ap: true } },
+            { type: 'stun', durationSec: 1.5 },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'challenge',
+      name: 'Challenge',
+      role: "Draws the enemy's blades onto himself.",
+      description: 'Each hit forces its target to attack him for 2s.',
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'taunt', durationSec: 2 }] }],
+        },
+      ],
+    },
+  },
+  upgrade: ['knight_brother'],
+  stars: 2,
+  rarity: 'rare',
+});

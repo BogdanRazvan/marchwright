@@ -1,0 +1,91 @@
+import { defineCharacter } from '../define';
+
+/** Templar rework (spec 0004). */
+export default defineCharacter({
+  id: 'cardinal',
+  name: 'Cardinal',
+  faction: 'templars',
+  role: 'caster',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 12,
+  unlocked: true,
+  looks: {
+    // A healer dressed as a cardinal, tending the front line (a red recolour of the mage robe until a cardinal asset is added).
+    body: 'Mage',
+    props: ['2H_Staff', 'Knight_Cape'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: 'Spellcast_Shoot',
+      attack2: 'Spellcast_Raise',
+      attack3: 'Throw',
+      cast: 'Spellcast_Long',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 355,
+    accentHue: null,
+    tone: 1,
+    gild: true,
+    color: '#d8c98f',
+    height: 1.12,
+    projectile: 'orb',
+    feel: { weight: 0.9, impact: '#ffe08a', debris: 'holy' },
+  },
+  stats: {
+    maxHp: 1750, // health
+    armor: 25, // reduces physical damage (basic attacks, bleed)
+    magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 336, // degrees per second
+    attackDamage: 120, // per basic attack
+    attackSpeed: 0.65, // attacks per second
+    range: 6, // 1 = melee, else how many cells away it can attack
+    maxMana: 70, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'benediction',
+      name: 'Benediction',
+      description:
+        'A heavy heal of {0.0} shared by up to 3 allies in one row (the row of the most hurt ally in reach), who also gain 15 armor and 5 magic resist for 6s.',
+      steps: [
+        {
+          target: { kind: 'row', team: 'allies', maxDistance: 6, max: 3 },
+          effects: [
+            { type: 'heal', amount: { flat: 900, ap: true, split: true } },
+            {
+              type: 'buff',
+              buff: {
+                id: 'benediction',
+                durationSec: 6,
+                stacking: 'refresh',
+                stats: { flat: { armor: 15, magicResist: 5 } },
+              },
+            },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'shepherd',
+      name: 'Shepherd',
+      role: 'Never strikes: every attack mends the front line.',
+      description: 'His attacks heal an ally instead of hurting enemies, melee allies he can reach first.',
+    },
+  },
+  upgrade: [],
+  stars: 3,
+  rarity: 'rare',
+  /** Attack priority. */
+  targeting: 'allies',
+});

@@ -105,11 +105,9 @@ describe('item effects', () => {
 
   it("Warden's Sigil: much more mana from damage taken", () => {
     const enemies = [setup('t_striker', 2, 2), setup('t_striker', 3, 2), setup('t_striker', 1, 2)];
-    const base = battle([setup('templar_crusader', 2, 3)], enemies);
-    const sig = battle([setup('templar_crusader', 2, 3, { items: ['wardens_sigil'] })], enemies);
-    expect(firstCastTick(sig, uidOf(sig, 'templar_crusader'))).toBeLessThan(
-      firstCastTick(base, uidOf(base, 'templar_crusader')),
-    );
+    const base = battle([setup('knight', 2, 3)], enemies);
+    const sig = battle([setup('knight', 2, 3, { items: ['wardens_sigil'] })], enemies);
+    expect(firstCastTick(sig, uidOf(sig, 'knight'))).toBeLessThan(firstCastTick(base, uidOf(base, 'knight')));
   });
 
   it('Titan Heart: regenerates every second', () => {
@@ -233,9 +231,7 @@ describe('faction bonuses', () => {
   });
 
   it('counts distinct units only', () => {
-    const t = teamTraits(ctx.content, ['templar_squire', 'templar_squire']).find(
-      (x) => x.trait === 'templars',
-    );
+    const t = teamTraits(ctx.content, ['squire', 'squire']).find((x) => x.trait === 'templars');
     expect(t?.count).toBe(1);
   });
 
@@ -256,8 +252,8 @@ describe('faction bonuses', () => {
   });
 
   it('Templars: armor and magic resist', () => {
-    const alone = stats('templar_squire', []);
-    const pair = stats('templar_squire', [], ['templar_squire', 'templar_arbalist']);
+    const alone = stats('squire', []);
+    const pair = stats('squire', [], ['squire', 'foot_archer']);
     const tier = ctx.content.db.traits.templars?.thresholds[0]?.stats?.flat;
     expect(pair.armor).toBe(alone.armor + (tier?.armor ?? NaN));
     expect(pair.magicResist).toBe(alone.magicResist + (tier?.magicResist ?? NaN));
@@ -270,9 +266,7 @@ describe('faction bonuses', () => {
       [setup('t_dummy', 2, 0)],
     );
     expect(stats('mage_apprentice', [], ['mage_apprentice', 'mage_spellguard']).manaRegen).toBe(4);
-    expect(
-      stats('templar_squire', [], ['templar_squire', 'mage_apprentice', 'mage_spellguard']).manaRegen,
-    ).toBe(4);
+    expect(stats('squire', [], ['squire', 'mage_apprentice', 'mage_spellguard']).manaRegen).toBe(4);
     expect(firstCastTick(pair, uidOf(pair, 'mage_apprentice'))).toBeLessThan(
       firstCastTick(solo, uidOf(solo, 'mage_apprentice')),
     );

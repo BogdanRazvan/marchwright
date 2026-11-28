@@ -20,18 +20,27 @@ describe('content', () => {
       4, 6, 9, 6, 6,
     ]);
     for (const cost of [1, 2, 3]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
-    for (const level of [2, 3, 4])
+    // Each common of the other factions has two upgrade choices up to 4 stars; templars one, up to 3.
+    const others = commons.filter((u) => u.faction !== 'templars').length;
+    const templars = per('templars');
+    for (const [level, n] of [
+      [2, 2 * others + templars],
+      [3, 2 * others + templars],
+      [4, 2 * others],
+    ] as const)
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
-      ).toHaveLength(62);
+      ).toHaveLength(n);
     expect(Object.values(contentDb.traits)).toHaveLength(5);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('every evolution keeps faction and role, goes up one star, and offers a choice of two', () => {
+  it('every evolution keeps faction and role and goes up one star; templars upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
-      if (u.stars < 4) expect(u.evolvesInto, u.id).toHaveLength(2);
+      const templar = u.faction === 'templars';
+      const top = templar ? 3 : 4;
+      if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(templar ? 1 : 2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);
       for (const id of u.evolvesInto) {
         const e = contentDb.units[id]!;
@@ -52,7 +61,10 @@ describe('content', () => {
       ...contentDb,
       units: {
         ...contentDb.units,
-        ninja_initiate: { ...contentDb.units.ninja_initiate!, evolvesInto: ['sworn_squire'] },
+        ninja_initiate: {
+          ...contentDb.units.ninja_initiate!,
+          evolvesInto: [contentDb.units.mage_apprentice!.evolvesInto[0]!],
+        },
       },
     };
     expect(() => buildContentIndex(bad, config)).toThrow(/keep faction and role/);

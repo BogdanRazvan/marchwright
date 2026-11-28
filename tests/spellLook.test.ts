@@ -33,12 +33,18 @@ describe('spell looks', () => {
     expect(look('empower').delivery).toBe('rally');
     expect(look('thousand_cuts').delivery).toBe('flurry');
     expect(look('fortify').delivery).toBe('guard');
-    expect(look('judgement').delivery).toBe('smite');
+    expect(look('arrow_rain').delivery).toBe('meteor');
+    expect(look('knight_heavy_blow').delivery).toBe('smite');
   });
 
   it('keeps abilities of one faction apart', () => {
     for (const faction of ['templars', 'mages', 'ninjas', 'robots', 'rangers']) {
-      const ids = Object.keys(contentDb.abilities).filter((id) => casterFaction(id) === faction);
+      // Abilities that are actually cast (units with no mana never cast theirs).
+      const ids = Object.keys(contentDb.abilities).filter(
+        (id) =>
+          casterFaction(id) === faction &&
+          Object.values(contentDb.units).some((u) => u.ability === id && u.stats.maxMana > 0),
+      );
       const kinds = new Set(ids.map((id) => `${look(id).school}/${look(id).delivery}`));
       // Most abilities of a faction look different from each other (a few may share a look).
       expect(kinds.size, faction).toBeGreaterThanOrEqual(Math.ceil(ids.length * 0.7));

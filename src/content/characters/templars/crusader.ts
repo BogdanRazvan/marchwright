@@ -1,0 +1,116 @@
+import { defineCharacter } from '../define';
+
+/** Templar rework (spec 0004). */
+export default defineCharacter({
+  id: 'crusader',
+  name: 'Crusader',
+  faction: 'templars',
+  role: 'tank',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 12,
+  unlocked: true,
+  looks: {
+    // Very heavy plate and a big two-handed sword.
+    body: 'Knight',
+    props: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: '2H_Melee_Attack_Slice',
+      attack2: '2H_Melee_Attack_Stab',
+      attack3: '2H_Melee_Attack_Chop',
+      cast: '2H_Melee_Attack_Spin',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: null,
+    accentHue: null,
+    tone: 1,
+    gild: true,
+    color: '#d8c98f',
+    height: 1.12,
+    projectile: null,
+    feel: { weight: 1.55, impact: '#ffe08a', debris: 'holy' },
+  },
+  stats: {
+    maxHp: 2600, // health
+    armor: 75, // reduces physical damage (basic attacks, bleed)
+    magicResist: 40, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 264, // degrees per second
+    attackDamage: 190, // per basic attack
+    attackSpeed: 0.7, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 90, // casts its ability when mana is full (0: no active ability)
+    startingMana: 20, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'cleaving_arc',
+      name: 'Cleaving Arc',
+      description:
+        'Swings in an arc: {1.0} damage to his target and {0.0} to up to two enemies beside it, all bleeding {1.1} per cell they move for 5s. His target is hurled back up to 3 cells.',
+      steps: [
+        {
+          target: {
+            kind: 'area',
+            center: 'currentTarget',
+            radius: 1,
+            team: 'enemies',
+            includeCenter: false,
+            max: 2,
+          },
+          effects: [
+            { type: 'damage', damageType: 'physical', amount: { flat: 220, ap: true } },
+            {
+              type: 'dot',
+              id: 'bleed',
+              dps: { flat: 90, ap: true },
+              durationSec: 5,
+              damageType: 'physical',
+              onMove: true,
+            },
+          ],
+        },
+        {
+          target: { kind: 'currentTarget' },
+          effects: [
+            { type: 'damage', damageType: 'physical', amount: { flat: 300, ap: true } },
+            {
+              type: 'dot',
+              id: 'bleed',
+              dps: { flat: 90, ap: true },
+              durationSec: 5,
+              damageType: 'physical',
+              onMove: true,
+            },
+            { type: 'knockback', cells: 3 },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'unbroken',
+      name: 'Unbroken',
+      role: 'Shrugs off the opening blows, then cleaves.',
+      description: 'Blocks the first 3 basic attacks of a fight.',
+      triggers: [
+        {
+          trigger: 'onBattleStart',
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'block', attacks: 3 }] }],
+        },
+      ],
+    },
+  },
+  upgrade: [],
+  stars: 3,
+  rarity: 'common',
+});

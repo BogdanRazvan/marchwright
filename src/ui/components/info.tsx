@@ -194,7 +194,7 @@ export function UnitTooltip({
           ))}
         </div>
       )}
-      {ab && (
+      {ab && d.stats.maxMana > 0 && (
         <div className="tt-ability">
           <b className="tt-ability-name">
             {ab.name} <SpellTag ability={ab} faction={d.faction} />

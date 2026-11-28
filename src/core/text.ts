@@ -68,6 +68,10 @@ function effectMain(e: Effect, o: TextOpts): string {
       return formatAmount(e.amount, o);
     case 'dot':
       return formatAmount(e.dps, o);
+    case 'hot':
+      return formatAmount(e.hps, o);
+    case 'block':
+      return round1(atLevel(e.attacks, o.level));
     case 'stun':
     case 'taunt':
     case 'root':

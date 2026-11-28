@@ -55,6 +55,16 @@ interface Dot {
   readonly stats: StatMods | undefined;
   /** Bleed: perPulse is dealt per cell moved instead of every half second. */
   readonly onMove: boolean;
+  /** Heal over time: perPulse heals instead of damaging. */
+  readonly heal: boolean;
+}
+
+interface Shield {
+  amount: number;
+  until: number | null;
+  /** Who cast it, and what runs when damage breaks it. */
+  readonly caster: Unit | null;
+  readonly onBreak: readonly EffectStep[] | undefined;
 }
 
 /** Facing (degrees) from one cell toward another: 0 is +y, 90 is +x. */
@@ -90,7 +100,9 @@ interface Unit {
   dying: boolean;
   hp: number;
   mana: number;
-  shields: { amount: number; until: number | null }[];
+  shields: Shield[];
+  /** Basic attacks still to be blocked outright (block effect). */
+  blocks: number;
   readyAt: number;
   busyUntil: number;
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
@@ -127,6 +139,8 @@ interface ProcCtx {
   readonly eventTarget?: Unit | null;
   readonly eventDamage?: number;
   readonly depth: number;
+  /** Targets in the current step, for `split` amounts. */
+  readonly share?: number;
 }
 
 interface PendingHit {
@@ -280,6 +294,7 @@ class Battle {
       hp: Math.round(stats.maxHp),
       mana: Math.min(stats.maxMana, stats.startingMana),
       shields: [],
+      blocks: 0,
       readyAt: 0,
       busyUntil: 0,
       // Each side starts facing the other.
@@ -426,8 +441,10 @@ class Battle {
           this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: d.id });
           continue;
         }
-        if (!d.onMove && t % pulse === 0 && u.alive)
-          this.damage(d.source, u, d.perPulse, d.damageType, 'dot', 0);
+        if (!d.onMove && t % pulse === 0 && u.alive) {
+          if (d.heal) this.heal(d.source, u, d.perPulse);
+          else this.damage(d.source, u, d.perPulse, d.damageType, 'dot', 0);
+        }
       }
       if (slowed && u.alive) this.recompute(u);
       if (u.alive && u.stats.manaRegen > 0)
@@ -448,6 +465,11 @@ class Battle {
     this.pending = this.pending.filter((h) => h.at > this.tick);
     for (const h of now) {
       if (!h.target.alive || !h.attacker.alive) continue;
+      if (h.target.team === h.attacker.team) {
+        // A healer's attack (targeting 'allies') mends its ally instead of striking.
+        this.heal(h.attacker, h.target, h.attacker.stats.attackDamage / this.ctx.config.battle.attackTempo);
+        continue;
+      }
       const dist = cheb(h.attacker.cell, h.target.cell);
       const amount =
         (h.attacker.stats.attackDamage / (h.extra ? 1 : this.ctx.config.battle.attackTempo)) *
@@ -476,8 +498,14 @@ class Battle {
 
     // Targeting: a taunt overrides. Otherwise a unit sticks to its target while it lives, stays in
     // reach and can be attacked; then it picks again (see pickTarget).
-    if (u.taunt && u.taunt.by.alive) u.target = u.taunt.by;
-    else if (!u.target || !this.canBeAttacked(u.target) || cheb(u.cell, u.target.cell) > u.stats.range)
+    const healer = u.def.targeting === 'allies';
+    if (u.taunt && u.taunt.by.alive && !healer) u.target = u.taunt.by;
+    else if (
+      !u.target ||
+      u.target === u ||
+      !(healer ? u.target.alive && u.target.team === u.team : this.canBeAttacked(u.target)) ||
+      cheb(u.cell, u.target.cell) > u.stats.range
+    )
       u.target = this.pickTarget(u);
     const target = u.target;
     if (!target) return;
@@ -495,7 +523,10 @@ class Battle {
       return;
     }
     if (t < u.rootUntil || u.stats.moveSpeed <= 0) return;
-    this.moveToward(u);
+    // A healer walks until its ally is in reach, a unit hunting ranged enemies walks at its prey;
+    // everyone else walks into range of any enemy (or does, when the way to its pick is blocked).
+    const chase = healer || u.def.targeting === 'rangedFirst';
+    if (!(chase && this.moveToward(u, target, 1, u.stats.range)) && !healer) this.moveToward(u);
   }
 
   /**
@@ -548,13 +579,57 @@ class Battle {
    * walk toward.
    */
   pickTarget(u: Unit): Unit | null {
+    const how = u.def.targeting ?? 'nearest';
+    if (how === 'allies') return this.pickAlly(u);
     const reach: Unit[] = [];
     for (const o of this.units)
       if (o.team !== u.team && this.canBeAttacked(o) && cheb(u.cell, o.cell) <= u.stats.range) reach.push(o);
+    if (how === 'rangedFirst') {
+      // Straight for the nearest enemy that attacks from range, wherever it stands.
+      const ranged = this.nearestOf(
+        u,
+        this.units.filter((o) => o.team !== u.team && this.canBeAttacked(o) && o.stats.range > 1),
+      );
+      if (ranged) return ranged;
+    }
+    if (how === 'farthestInReach' && reach.length > 0) {
+      // The farthest enemy it can hit without moving (ties: a random one of them).
+      const far = Math.max(...reach.map((o) => cheb(u.cell, o.cell)));
+      const best = reach.filter((o) => cheb(u.cell, o.cell) === far);
+      return best.length === 1 ? (best[0] ?? null) : this.rng.pick(best);
+    }
     if (reach.length === 1) return reach[0] ?? null;
     // `this.units` is in uid order, so the draw is stable.
     if (reach.length > 1) return this.rng.pick(reach);
     return this.nearestEnemy(u);
+  }
+
+  /** The unit in `cands` nearest to `u` (ties: the lowest uid), or null. */
+  nearestOf(u: Unit, cands: readonly Unit[]): Unit | null {
+    let best: Unit | null = null;
+    let bestD = Infinity;
+    for (const o of cands) {
+      const d = cheb(u.cell, o.cell);
+      if (d < bestD) {
+        best = o;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * A healer's target: a random melee ally in reach, else a random ally in reach, else the nearest
+   * ally (to walk toward). Never itself.
+   */
+  pickAlly(u: Unit): Unit | null {
+    const allies = this.units.filter((o) => o.alive && o.team === u.team && o !== u);
+    const reach = allies.filter((o) => cheb(u.cell, o.cell) <= u.stats.range);
+    const melee = reach.filter((o) => o.stats.range <= 1);
+    const pool = melee.length > 0 ? melee : reach;
+    if (pool.length === 1) return pool[0] ?? null;
+    if (pool.length > 1) return this.rng.pick(pool);
+    return this.nearestOf(u, allies);
   }
 
   /** A unit moved `cells` cells on its own or by force: bleeds hurt it. */
@@ -621,9 +696,10 @@ class Battle {
     if (!echo && u.alive && this.rng.chance(u.stats.doubleCastChance)) this.cast(u, true);
   }
 
-  moveToward(u: Unit, goal?: Unit, speedMult = 1): void {
-    const step = this.pathStep(u, goal);
-    if (!step) return;
+  /** One step toward `goal` (within `reach` of it), or toward the nearest enemy in range. False if stuck. */
+  moveToward(u: Unit, goal?: Unit, speedMult = 1, reach = 1): boolean {
+    const step = this.pathStep(u, goal, reach);
+    if (!step) return false;
     const from = u.cell;
     this.grid.delete(cellKey(from));
     u.cell = step;
@@ -641,13 +717,14 @@ class Battle {
       arriveTick: this.tick + dur,
     });
     this.moved(u, 1);
+    return true;
   }
 
   /** BFS over free cells to the nearest cell from which any enemy is in range; returns the first step. */
-  pathStep(u: Unit, goal?: Unit): Cell | null {
+  pathStep(u: Unit, goal?: Unit, reach = 1): Cell | null {
     const enemies = goal ? [goal] : this.units.filter((o) => o.alive && o.team !== u.team);
     if (enemies.length === 0) return null;
-    const range = goal ? 1 : u.stats.range;
+    const range = goal ? reach : u.stats.range;
     const isGoal = (x: number, y: number): boolean => enemies.some((e) => cheb({ x, y }, e.cell) <= range);
     const start = cellKey(u.cell);
     const firstStep = new Map<number, number>();
@@ -699,8 +776,9 @@ class Battle {
       const charging = owner.charge;
       const targets = i === 0 && firstTargets ? firstTargets : this.select(owner, step.target, pc, prev);
       let stepDamage = 0;
+      const spc: ProcCtx = { ...pc, share: targets.length };
       for (const target of targets)
-        for (const e of step.effects) stepDamage += this.apply(owner, target, e, pc, prevDamage);
+        for (const e of step.effects) stepDamage += this.apply(owner, target, e, spc, prevDamage);
       prev = targets;
       prevDamage = stepDamage;
       // A dash started a charge: the rest of the ability happens when the unit arrives.
@@ -768,9 +846,29 @@ class Battle {
         const center =
           sel.center === 'self' ? owner : sel.center === 'currentTarget' ? owner.target : (prev[0] ?? null);
         if (!center) return [];
-        return pool(sel.team).filter(
-          (u) => cheb(center.cell, u.cell) <= sel.radius && (sel.includeCenter !== false || u !== center),
+        const dist = (u: Unit): number =>
+          sel.shape === 'cross'
+            ? Math.abs(center.cell.x - u.cell.x) + Math.abs(center.cell.y - u.cell.y)
+            : cheb(center.cell, u.cell);
+        const inArea = pool(sel.team).filter(
+          (u) => dist(u) <= sel.radius && (sel.includeCenter !== false || u !== center),
         );
+        if (sel.max === undefined || inArea.length <= sel.max) return inArea;
+        return inArea.sort((a, b) => dist(a) - dist(b) || a.uid - b.uid).slice(0, sel.max);
+      }
+      case 'row': {
+        // The row of the most hurt unit in reach, up to `max` of the team in it, nearest to it first.
+        const maxD = sel.maxDistance;
+        const cands = pick(sel.team).filter((u) => maxD === undefined || cheb(owner.cell, u.cell) <= maxD);
+        let worst: Unit | null = null;
+        for (const c of cands) if (!worst || c.hp / this.maxHp(c) < worst.hp / this.maxHp(worst)) worst = c;
+        if (!worst) return [];
+        const row = worst.cell.y;
+        const w = worst;
+        return pool(sel.team)
+          .filter((u) => u.cell.y === row)
+          .sort((a, b) => Math.abs(a.cell.x - w.cell.x) - Math.abs(b.cell.x - w.cell.x) || a.uid - b.uid)
+          .slice(0, sel.max);
       }
       case 'random': {
         const n = Math.round(atLevel(sel.count, owner.level));
@@ -821,6 +919,7 @@ class Battle {
       v += (atLevel(a.pct.value, owner.level) / 100) * src;
     }
     if (a.ap) v *= 1 + owner.stats.abilityPower / 100;
+    if (a.split && pc.share !== undefined && pc.share > 1) v /= pc.share;
     return v;
   }
 
@@ -845,12 +944,44 @@ class Battle {
       case 'heal':
         this.heal(owner, target, this.amount(owner, target, e.amount, pc, prevDamage));
         return 0;
+      case 'hot': {
+        if (!target.alive) return 0;
+        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        const perPulse = this.amount(owner, target, e.hps, pc, prevDamage) * 0.5;
+        const existing = target.dots.find((d) => d.id === e.id && d.heal);
+        if (existing) {
+          existing.until = Math.max(existing.until, until);
+          existing.perPulse = Math.max(existing.perPulse, perPulse);
+        } else
+          target.dots.push({
+            id: e.id,
+            source: owner,
+            perPulse,
+            until,
+            damageType: 'true',
+            stats: undefined,
+            onMove: false,
+            heal: true,
+          });
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: e.id,
+          untilTick: until,
+          source: owner.uid,
+        });
+        return 0;
+      }
+      case 'block':
+        if (target.alive) target.blocks += Math.round(atLevel(e.attacks, owner.level));
+        return 0;
       case 'shield': {
         if (!target.alive) return 0;
         const amt = Math.round(this.amount(owner, target, e.amount, pc, prevDamage));
         if (amt <= 0) return 0;
         const until = e.durationSec !== undefined ? t + this.sec(atLevel(e.durationSec, owner.level)) : null;
-        target.shields.push({ amount: amt, until });
+        target.shields.push({ amount: amt, until, caster: owner, onBreak: e.onBreak });
         const total = target.shields.reduce((s, x) => s + x.amount, 0);
         this.emit({ type: 'shield', tick: t, source: owner.uid, target: target.uid, amount: amt, total });
         return 0;
@@ -895,10 +1026,12 @@ class Battle {
         const until = t + this.sec(atLevel(e.durationSec, owner.level));
         const perPulse = dps * 0.5;
         const perHit = e.onMove ? dps : perPulse;
-        const existing = target.dots.find((d) => d.id === e.id);
+        const existing = target.dots.find((d) => d.id === e.id && !d.heal);
         if (existing) {
           existing.until = Math.max(existing.until, until);
-          existing.perPulse = Math.max(existing.perPulse, perHit);
+          existing.perPulse = e.stacks
+            ? Math.min(existing.perPulse + perHit, perHit * (e.maxStacks ?? Infinity))
+            : Math.max(existing.perPulse, perHit);
         } else {
           target.dots.push({
             id: e.id,
@@ -908,6 +1041,7 @@ class Battle {
             damageType: e.damageType,
             stats: e.stats,
             onMove: e.onMove ?? false,
+            heal: false,
           });
           if (e.stats) this.recompute(target);
         }
@@ -937,9 +1071,12 @@ class Battle {
       case 'summon':
         this.summon(owner, e.unit, Math.round(atLevel(e.count, owner.level)));
         return 0;
-      case 'knockback':
-        this.knockback(owner, target, Math.round(atLevel(e.cells, owner.level)));
+      case 'knockback': {
+        const pushed = this.knockback(owner, target, Math.round(atLevel(e.cells, owner.level)));
+        if (!pushed && e.stunIfBlocked !== undefined && target.alive)
+          this.apply(owner, target, { type: 'stun', durationSec: e.stunIfBlocked }, pc, prevDamage);
         return 0;
+      }
       case 'root':
       case 'stealth': {
         if (!target.alive) return 0;
@@ -979,12 +1116,12 @@ class Battle {
     }
   }
 
-  /** Push target straight away from the owner, one free cell at a time. */
-  knockback(owner: Unit, target: Unit, cells: number): void {
-    if (!target.alive || cells <= 0 || target.stats.moveSpeed <= 0) return;
+  /** Push target straight away from the owner, one free cell at a time. True if it moved. */
+  knockback(owner: Unit, target: Unit, cells: number): boolean {
+    if (!target.alive || cells <= 0 || target.stats.moveSpeed <= 0) return false;
     const dx = Math.sign(target.cell.x - owner.cell.x);
     const dy = Math.sign(target.cell.y - owner.cell.y);
-    if (dx === 0 && dy === 0) return;
+    if (dx === 0 && dy === 0) return false;
     const from = target.cell;
     let to = from;
     for (let i = 0; i < cells; i++) {
@@ -993,7 +1130,7 @@ class Battle {
       if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x)) break;
       to = { x, y };
     }
-    if (to === from) return;
+    if (to === from) return false;
     this.grid.delete(cellKey(from));
     target.cell = to;
     this.grid.set(cellKey(to), target);
@@ -1009,6 +1146,7 @@ class Battle {
       forced: true,
     });
     this.moved(target, cheb(from, to));
+    return true;
   }
 
   applyBuff(owner: Unit, target: Unit, spec: BuffSpec): void {
@@ -1097,16 +1235,43 @@ class Battle {
           ? target.stats.magicResist * (1 - (src?.stats.magicPen ?? 0))
           : 0;
     if (resist !== 0) dmg = (dmg * cfg.armorConstant) / (cfg.armorConstant + resist);
+    // Shrugging off everyone but the foe it is fighting (Knight Brother).
+    if (
+      src &&
+      src !== target.target &&
+      (cause === 'attack' || cause === 'ability') &&
+      target.stats.damageTakenFromOthers !== 1
+    )
+      dmg *= Math.max(0, target.stats.damageTakenFromOthers);
     if (cause !== 'dot' && cause !== 'overtime') dmg -= target.stats.damageReductionFlat;
     dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
     if (dmg <= 0) return { dealt: 0, dodged: false };
 
+    if (cause === 'attack' && target.blocks > 0) {
+      // Blocked outright: shown as a blow the guard took whole; no on-hit effects follow.
+      target.blocks--;
+      this.emit({
+        type: 'damage',
+        tick: t,
+        source: src ? src.uid : null,
+        target: target.uid,
+        amount: 0,
+        absorbed: dmg,
+        damageType: type,
+        cause,
+        hp: Math.max(0, target.hp),
+      });
+      return { dealt: 0, dodged: true };
+    }
+
     let absorbed = 0;
+    const broken: Shield[] = [];
     for (const s of target.shields) {
       if (absorbed >= dmg) break;
       const take = Math.min(s.amount, dmg - absorbed);
       s.amount -= take;
       absorbed += take;
+      if (s.amount <= 0 && s.onBreak) broken.push(s);
     }
     target.shields = target.shields.filter((s) => s.amount > 0);
     const hpLoss = dmg - absorbed;
@@ -1143,6 +1308,11 @@ class Battle {
         );
       }
     }
+
+    // A shield that bursts when it breaks (Marshal) does so now, around its caster.
+    for (const s of broken)
+      if (s.caster?.alive && s.onBreak && depth < MAX_DEPTH)
+        this.runSteps(s.caster, s.onBreak, { cause: 'ability', depth: depth + 1 });
 
     if (target.hp > 0) {
       for (const r of target.regs.slice()) {
@@ -1212,6 +1382,7 @@ class Battle {
       if (trigger === 'onDamaged') {
         const want = r.te.damageFrom ?? 'any';
         if (want !== 'any' && want !== damageFrom) continue;
+        if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
       }
       this.fireReg(u, r, { ...pc, cause: this.causeOf(r) });
     }

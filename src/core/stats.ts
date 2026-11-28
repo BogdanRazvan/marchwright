@@ -39,6 +39,11 @@ export interface Stats {
   manaRegen: number;
   /** Percent more basic-attack damage per cell between attacker and target (Rangers). */
   damagePerCell: number;
+  /**
+   * Multiplier on damage from attacks and abilities of anyone but the unit's own target (Knight
+   * Brother: 0.4). 1 = normal.
+   */
+  damageTakenFromOthers: number;
 }
 
 export type StatKey = keyof Stats;

@@ -23,6 +23,7 @@ export const config: GameConfig = {
     defaultStats: {
       // Each character file states its own (degrees per second); 480 turns 180° in 0.375s.
       turnSpeed: 480,
+      damageTakenFromOthers: 1,
       startingMana: 0,
       abilityPower: 0,
       moveSpeed: 1.6,

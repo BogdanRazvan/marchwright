@@ -22,6 +22,7 @@ function toUnit(c: CharacterDef): UnitDef {
     unlocked: c.unlocked,
     pool: c.pool,
     ...(c.abilities.passive ? { passive: c.abilities.passive } : {}),
+    ...(c.targeting ? { targeting: c.targeting } : {}),
   };
 }
 

@@ -28,6 +28,13 @@ export interface UnitDef {
    * evolved units it is their worth for selling and enemy budgets.
    */
   readonly cost: number;
+  /**
+   * How it picks whom to attack (spec 0003 and 0004). 'nearest' (default): a random enemy in reach,
+   * else the nearest. 'farthestInReach': the farthest enemy in reach. 'rangedFirst': the nearest
+   * ranged enemy, else as 'nearest'. 'allies': its attacks heal allies instead (melee allies in
+   * reach first); it never attacks enemies and taunts don't move it.
+   */
+  readonly targeting?: 'nearest' | 'farthestInReach' | 'rangedFirst' | 'allies';
   /** Units this one can evolve into when mergeCount copies combine (one star higher). The player picks one. */
   readonly evolvesInto: readonly UnitId[];
   readonly stats: BaseStats;

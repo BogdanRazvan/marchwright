@@ -1,0 +1,99 @@
+import { defineCharacter } from '../define';
+
+/** Templar rework (spec 0004). */
+export default defineCharacter({
+  id: 'scout',
+  name: 'Scout',
+  faction: 'templars',
+  role: 'fighter',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 2,
+  unlocked: true,
+  looks: {
+    // A fast rider in leather armor with a spear (on foot with a staff until horse and spear assets are added).
+    body: 'Rogue',
+    props: ['2H_Staff'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: '2H_Melee_Attack_Stab',
+      attack2: '2H_Melee_Attack_Slice',
+      attack3: '2H_Melee_Attack_Chop',
+      cast: '2H_Melee_Attack_Spin',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: null,
+    accentHue: null,
+    tone: 1,
+    gild: false,
+    color: '#d8c98f',
+    height: 1,
+    projectile: null,
+    feel: { weight: 1.0, impact: '#ffe08a', debris: 'holy' },
+  },
+  stats: {
+    maxHp: 680, // health
+    armor: 25, // reduces physical damage (basic attacks, bleed)
+    magicResist: 15, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 2.4, // cells per second
+    turnSpeed: 336, // degrees per second
+    attackDamage: 55, // per basic attack
+    attackSpeed: 0.85, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 0, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'scout_none',
+      name: 'Harry',
+      description: 'No active ability.',
+      steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
+    },
+    passive: {
+      id: 'harry',
+      name: 'Harry',
+      role: 'Rides down the archers and ties them up.',
+      description:
+        'Goes straight for the nearest ranged enemy. Each hit forces its target to attack him for 1.5s and chills it with frost.',
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'taunt', durationSec: 1.5 }] }],
+        },
+        {
+          trigger: 'onAttackHit',
+          steps: [
+            {
+              target: { kind: 'eventTarget' },
+              effects: [
+                {
+                  type: 'dot',
+                  id: 'frost',
+                  dps: { flat: 25 },
+                  durationSec: 2,
+                  damageType: 'magic',
+                  stats: { pct: { attackSpeed: -30, moveSpeed: -55 } },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: ['knight'],
+  stars: 1,
+  rarity: 'rare',
+  /** Attack priority. */
+  targeting: 'rangedFirst',
+});

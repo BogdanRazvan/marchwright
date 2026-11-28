@@ -13,8 +13,8 @@ export const act1: ActDef = {
   },
   // Every faction shows up; costs 1-2 for battles, 2-3 for elites.
   enemyPool: [
-    'templar_squire',
-    'templar_arbalist',
+    'squire',
+    'foot_archer',
     'mage_apprentice',
     'mage_spellguard',
     'ninja_initiate',
@@ -24,7 +24,7 @@ export const act1: ActDef = {
     'robot_gunner',
     'ranger_scout',
     'ranger_trapper',
-    'templar_crusader',
+    'scout',
     'mage_pyromancer',
     'mage_frostweaver',
     'ninja_kunoichi',
@@ -34,7 +34,7 @@ export const act1: ActDef = {
     'ranger_longbow',
   ],
   elitePool: [
-    'templar_crusader',
+    'scout',
     'mage_pyromancer',
     'mage_enchanter',
     'mage_frostweaver',
@@ -44,7 +44,7 @@ export const act1: ActDef = {
     'robot_saw',
     'ranger_druid',
     'ranger_longbow',
-    'templar_high',
+    'monk',
     'mage_archmage',
     'ninja_master',
     'ninja_reaper',

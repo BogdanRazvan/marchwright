@@ -80,8 +80,6 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       p.push(`unit ${key}: stars ${u.stars} outside 1..${config.units.maxStars}`);
     if (!Number.isInteger(u.rarity) || u.rarity < 1 || u.rarity > config.units.rarities.length)
       p.push(`unit ${key}: rarity ${u.rarity} is not in config.units.rarities`);
-    if (u.stars < config.units.maxStars && u.pool === 'player' && u.evolvesInto.length === 0)
-      p.push(`unit ${key}: a ${u.stars} star player unit needs an upgrade`);
     if (u.evolvesInto.length > 2) p.push(`unit ${key}: at most two upgrade choices`);
     if (!(u.cost > 0)) p.push(`unit ${key}: cost must be positive`);
     for (const to of u.evolvesInto) {

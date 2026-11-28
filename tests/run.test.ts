@@ -132,7 +132,7 @@ describe('run flow', () => {
   it('enforces team size on the board', () => {
     let s = withRoster([
       unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }),
-      unit('templar_squire', { kind: 'board', x: 1, y: 4 }),
+      unit('squire', { kind: 'board', x: 1, y: 4 }),
       unit('ranger_scout', { kind: 'board', x: 2, y: 4 }),
       unit('mage_apprentice', bench(0)),
     ]);
@@ -145,7 +145,7 @@ describe('run flow', () => {
 
   it('rest: restore a life or boost board units permanently', () => {
     const base = withRoster(
-      [unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }), unit('templar_squire', bench(0))],
+      [unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }), unit('squire', bench(0))],
       {
         lives: 2,
       },
@@ -169,7 +169,7 @@ describe('run flow', () => {
         kind: 'shop',
         node: node.id,
         offers: [
-          { kind: 'unit', id: 'templar_squire', price: 3, sold: false },
+          { kind: 'unit', id: 'squire', price: 3, sold: false },
           { kind: 'item', id: 'whetstone', price: 5, sold: false },
           { kind: 'unit', id: 'mage_archmage', price: 99, sold: false },
         ],
@@ -227,7 +227,7 @@ describe('recruiting', () => {
           points,
           rerolls: 0,
           offers: [
-            { id: 'templar_squire', cost: 1, sold: false },
+            { id: 'squire', cost: 1, sold: false },
             { id: 'mage_pyromancer', cost: 2, sold: false },
             { id: 'mage_archmage', cost: 3, sold: false },
           ],
@@ -239,7 +239,7 @@ describe('recruiting', () => {
   it('spends points on several units in one round', () => {
     let s = ok(rewardState(3), { type: 'recruitBuy', index: 0 });
     s = ok(s, { type: 'recruitBuy', index: 1 });
-    expect(s.units.map((u) => u.def).sort()).toEqual(['mage_pyromancer', 'ninja_initiate', 'templar_squire']);
+    expect(s.units.map((u) => u.def).sort()).toEqual(['mage_pyromancer', 'ninja_initiate', 'squire']);
     if (s.phase.kind !== 'reward') throw new Error('expected reward');
     expect(s.phase.recruit?.points).toBe(0);
     expect(err(s, { type: 'recruitBuy', index: 2 })).toMatch(/Already|points/);
@@ -328,7 +328,7 @@ describe('evolution', () => {
   });
 
   it('nine 1 star units make one 3 star unit, three at a time', () => {
-    const def = 'templar_squire';
+    const def = 'squire';
     const freeBench = (s: RunState): number[] => {
       const used = new Set(s.units.flatMap((u) => (u.slot.kind === 'bench' ? [u.slot.index] : [])));
       return [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => !used.has(i));
@@ -351,32 +351,35 @@ describe('evolution', () => {
       }
       s = ok(shopWith(s, def), { type: 'shopBuy', index: 0 });
       bought++;
-      expect(s.evolution?.from).toBe(def);
-      s = ok(s, { type: 'chooseEvolution', index: 0 }); // three 1 stars -> one 2 star
+      // One upgrade option evolves at once; two wait for the player's pick.
+      while (s.evolution) s = ok(s, { type: 'chooseEvolution', index: 0 });
     }
-    // The third 2 star makes three of a kind: it evolves again.
-    const two = ctx.content.db.units[def]!.evolvesInto[0]!;
-    expect(s.evolution?.from).toBe(two);
-    s = ok(s, { type: 'chooseEvolution', index: 0 });
+    // The third 2 star made three of a kind and evolved again.
     expect(bought).toBe(9);
     expect(s.units).toHaveLength(1);
     expect(ctx.content.db.units[s.units[0]!.def]?.stars).toBe(3);
   });
 
-  it('chains common → rare → unique → legendary, and works with a full bench', () => {
-    const rares = [0, 1].map((i) => unit('sworn_squire', bench(i)));
-    const commons = [2, 3].map((i) => unit('templar_squire', bench(i)));
+  it('chains 1 → 2 → 3 stars (a line that goes on to 4), and works with a full bench', () => {
+    const db = ctx.content.db.units;
+    const one = 'ninja_initiate';
+    const two = db[one]!.evolvesInto[0]!;
+    const three = db[two]!.evolvesInto[1]!;
+    const four = db[three]!.evolvesInto[0]!;
+    const twos = [0, 1].map((i) => unit(two, bench(i)));
+    const ones = [2, 3].map((i) => unit(one, bench(i)));
     const filler = [4, 5, 6, 7].map((i) => unit(i % 2 ? 'ranger_scout' : 'mage_apprentice', bench(i)));
-    let s = withRoster([...rares, ...commons, ...filler], { gold: 10 });
-    s = ok(shopWith(s, 'templar_squire'), { type: 'shopBuy', index: 0 });
-    s = ok(s, { type: 'chooseEvolution', index: 0 }); // squires -> sworn squire (3 now)
-    expect(s.evolution?.from).toBe('sworn_squire');
-    s = ok(s, { type: 'chooseEvolution', index: 1 }); // -> a unique
-    const u = s.units.find((x) => x.def === 'hallowed_squire');
-    expect(ctx.content.db.units[u!.def]?.stars).toBe(3);
-    expect(s.units.filter((x) => ['templar_squire', 'sworn_squire'].includes(x.def))).toHaveLength(0);
-    // Legendaries do not evolve further.
-    expect(ctx.content.db.units.grand_squire?.evolvesInto).toEqual([]);
+    let s = withRoster([...twos, ...ones, ...filler], { gold: 10 });
+    s = ok(shopWith(s, one), { type: 'shopBuy', index: 0 });
+    s = ok(s, { type: 'chooseEvolution', index: 0 }); // three 1 stars -> a 2 star (three of those now)
+    expect(s.evolution?.from).toBe(two);
+    s = ok(s, { type: 'chooseEvolution', index: 1 }); // -> a 3 star
+    const u = s.units.find((x) => x.def === three);
+    expect(db[u!.def]?.stars).toBe(3);
+    expect(s.units.filter((x) => [one, two].includes(x.def))).toHaveLength(0);
+    // 4 star units do not evolve further.
+    expect(db[four]?.stars).toBe(4);
+    expect(db[four]?.evolvesInto).toEqual([]);
   });
 
   it('blocks acquiring with a full bench when nothing evolves', () => {
@@ -391,7 +394,7 @@ describe('evolution', () => {
     const s = ok(
       withRoster([
         unit('silent_shadow_initiate', bench(0), { items: ['whetstone'] }),
-        unit('templar_squire', bench(1)),
+        unit('squire', bench(1)),
       ]),
       { type: 'sellUnit', uid: 1 },
     );
@@ -403,7 +406,7 @@ describe('evolution', () => {
     let s = withRoster(
       [
         unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }),
-        unit('templar_squire', { kind: 'board', x: 1, y: 4 }),
+        unit('squire', { kind: 'board', x: 1, y: 4 }),
         unit('ranger_scout', { kind: 'board', x: 2, y: 4 }),
         unit('mage_apprentice', bench(0)),
       ],
