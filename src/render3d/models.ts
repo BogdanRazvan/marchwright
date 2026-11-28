@@ -319,7 +319,7 @@ export const HORSE_LENGTH = 1.45;
 const HORSE_BUILD = { across: 1.2, up: 0.82, along: 0.92 } as const;
 /** How high a seated rider's hips sit above the saddle's top, in cells per standard height. */
 const HIPS_ABOVE_SEAT = 0.05;
-/** Counts mounts built, to vary their idles (deterministic for a given order of creation). */
+/** Counts mounts built, to vary their idles until a battle reseeds them by unit id. */
 let mounted = 0;
 /** A rider is a little smaller than the same figure on foot, so the pair keeps to its cell. */
 export const RIDER_SCALE = 0.85;
@@ -540,7 +540,7 @@ function seatOnMount(
   root.add(rider);
   const mixer = new AnimationMixer(root);
   const horseClips = new Map(horseGltf.animations.map((c) => [c.name, c]));
-  const rig = new MountRig(mixer, horseClips, root, HORSE_LENGTH * look.scale, ++mounted);
+  const rig = new MountRig(mixer, horseClips, root, HORSE_LENGTH * HORSE_BUILD.along * look.scale, ++mounted);
   const pose = idle ? mixer.clipAction(idle, root) : null;
   pose?.play();
   mixer.update(0);

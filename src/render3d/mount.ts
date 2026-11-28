@@ -142,13 +142,15 @@ export function seated(clip: AnimationClip, seat: readonly KeyframeTrack[]): Ani
 }
 
 /**
- * Ground speed of the walk and gallop cycles at normal speed, in horse lengths per second
- * (measured from the hooves' stance in the clips), so the legs keep pace with the travel speed.
+ * Ground speed of the walk and gallop cycles at normal speed, in horse lengths (nose to tail, as
+ * built) per second, measured from the hooves' stance in the clips, so the legs keep pace with the
+ * travel speed.
  */
-export const WALK_PACE = 0.45;
-export const GALLOP_PACE = 1.58;
-/** Travel speed (cells per second) from which it gallops; below, it walks. */
+export const WALK_PACE = 0.49;
+export const GALLOP_PACE = 1.72;
+/** Travel speed (cells per second) from which it gallops, and below which it walks again. */
 const GALLOP_FROM = 1.2;
+const WALK_FROM = 1.0;
 /** It sets off above this speed and stops below the lower one (no flicker as a turn eases out). */
 const START = 0.15;
 const STOP = 0.05;
@@ -197,15 +199,15 @@ export class MountRig {
   private readonly actions: Record<keyof typeof HORSE_CLIPS, AnimationAction>;
 
   /**
-   * @param length the horse's length in cells (its paces scale with it)
-   * @param seed varies the idle (units created in the same order idle alike on a replay)
+   * @param length the horse's length in cells, as built (its paces scale with it)
+   * @param seed varies the idle; see `reseed`
    */
   constructor(
     private readonly mixer: AnimationMixer,
     clips: ReadonlyMap<string, AnimationClip>,
     private readonly root: Object3D,
     private readonly length = 1,
-    private readonly seed = 0,
+    private seed = 0,
   ) {
     const act = (name: string): AnimationAction => {
       const c = clips.get(name);
@@ -228,9 +230,21 @@ export class MountRig {
     this.actions.death.clampWhenFinished = true;
     this.loop = this.actions.idle;
     this.loop.play();
-    // Start somewhere in the idle, so a row of horses never breathes in step.
-    this.loop.time = hash(seed, 1) * this.loop.getClip().duration;
-    this.idleNext = this.loop.getClip().duration - this.loop.time;
+    this.idleNext = 0;
+    this.reseed(seed);
+  }
+
+  /**
+   * Vary the idle by `seed` (the battle passes the unit's id, so a replayed battle idles the same):
+   * where in its idle it starts, and which idles follow. A row of horses never breathes in step.
+   */
+  reseed(seed: number): void {
+    this.seed = seed;
+    this.idleCount = 0;
+    if (this.gaitNow !== 'idle' || this.dead || this.loop !== this.actions.idle) return;
+    const len = this.loop.getClip().duration;
+    this.loop.time = hash(seed, 1) * len;
+    this.idleNext = this.mixer.time + len - this.loop.time;
   }
 
   /**
@@ -242,37 +256,52 @@ export class MountRig {
   carry(rider: Object3D, seatBone: Object3D): void {
     this.rider = rider;
     this.seatBone = seatBone;
-    const m = this.boneInRoot();
+    const { m, q } = this.boneInRoot();
     this.anchor = rider.position.clone().applyMatrix4(m.clone().invert());
-    m.decompose(tmpP, tmpR, tmpS);
-    this.turn = tmpR.clone().invert().multiply(rider.quaternion);
+    this.turn = q.clone().invert().multiply(rider.quaternion);
   }
 
-  /** The seat bone's transform in the root's frame (from its current local transforms). */
-  private boneInRoot(): Matrix4 {
+  /**
+   * The seat bone's transform in the root's frame (from its current local transforms), and its
+   * turn. The turn leaves out the horse's squash (the node right under the root): a non-uniform
+   * scale would shear it. Below that node every scale is uniform, so the rest decomposes exactly.
+   */
+  private boneInRoot(): { m: Matrix4; q: Quaternion } {
     const m = boneMatrix.identity();
+    const chain = chainMatrix.identity();
+    let top: Object3D | null = null;
     for (let o = this.seatBone; o && o !== this.root; o = o.parent) {
       o.updateMatrix();
       m.premultiply(o.matrix);
+      if (o.parent === this.root) top = o;
+      else chain.premultiply(o.matrix);
     }
-    return m;
+    chain.decompose(tmpP, tmpR, tmpS);
+    if (top) tmpR.premultiply(top.quaternion);
+    return { m, q: tmpR };
   }
 
   /** Put the rider in the saddle, wherever the stride has carried it. */
   private follow(): void {
     const rider = this.rider;
     if (!rider || !this.anchor || !this.turn) return;
-    const m = this.boneInRoot();
+    const { m, q } = this.boneInRoot();
     rider.position.copy(this.anchor).applyMatrix4(m);
-    m.decompose(tmpP, tmpR, tmpS);
-    rider.quaternion.copy(tmpR).multiply(this.turn);
+    rider.quaternion.copy(q).multiply(this.turn);
+  }
+
+  /** Where the standing idle is in its cycle, 0 to 1 (for tests). */
+  idlePhase(): number {
+    const a = this.actions.idle;
+    return a.time / a.getClip().duration;
   }
 
   /** Stand, walk or gallop for a travel speed in cells per second (0 = standing). */
   gait(speed: number): void {
     if (this.dead) return;
     const moving = this.gaitNow !== 'idle';
-    const next: Gait = speed <= (moving ? STOP : START) ? 'idle' : speed < GALLOP_FROM ? 'walk' : 'gallop';
+    const gallopFrom = this.gaitNow === 'gallop' ? WALK_FROM : GALLOP_FROM;
+    const next: Gait = speed <= (moving ? STOP : START) ? 'idle' : speed < gallopFrom ? 'walk' : 'gallop';
     const a = next === 'idle' ? this.actions.idle : this.actions[next];
     if (next !== 'idle') {
       const pace = (next === 'walk' ? WALK_PACE : GALLOP_PACE) * this.length;
@@ -311,6 +340,8 @@ export class MountRig {
       this.flinching = null;
       this.loop.enabled = true;
       this.loop.setEffectiveWeight(1).fadeIn(0.2).play();
+      // A whole idle cycle before the next variant, so its fade never fights this one.
+      this.idleNext = this.mixer.time + this.loop.getClip().duration;
       return;
     }
     if (this.dead || this.gaitNow !== 'idle' || this.mixer.time < this.idleNext) return;
@@ -325,9 +356,10 @@ export class MountRig {
   die(): void {
     if (this.dead) return;
     this.dead = true;
-    this.flinching?.fadeOut(0.1);
     this.flinching = null;
-    this.loop.fadeOut(0.1);
+    // Everything else fades, an idle variant still fading out included.
+    for (const a of Object.values(this.actions))
+      if (a !== this.actions.death && a.isScheduled() && a.enabled) a.fadeOut(0.1);
     this.actions.death.reset().setEffectiveWeight(1).fadeIn(0.1).play();
     const rider = this.rider;
     if (rider) {
@@ -375,6 +407,7 @@ export class MountRig {
 
 const UPRIGHT = new Quaternion();
 const boneMatrix = new Matrix4();
+const chainMatrix = new Matrix4();
 const tmpP = new Vector3();
 const tmpR = new Quaternion();
 const tmpS = new Vector3();

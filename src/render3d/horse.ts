@@ -99,13 +99,22 @@ interface BoneAxis {
   readonly dir: Vector3;
 }
 
-/** Each bone's joint and direction in bind space (toward its first child, or its end node). */
+/**
+ * Each bone's joint and direction in bind space. A bone points along its own +y (the rig's
+ * convention): toward the child that lies most along it (the next bone of the chain, or its end
+ * node).
+ */
 function boneAxes(skeleton: Skeleton): BoneAxis[] {
   return skeleton.bones.map((b: Bone, i) => {
     const world = skeleton.boneInverses[i]!.clone().invert();
     const head = new Vector3().setFromMatrixPosition(world);
-    const child = b.children[0];
-    const tail = child ? child.position.clone().applyMatrix4(world) : head.clone();
+    let along: Vector3 | null = null;
+    for (const c of b.children) {
+      const p = c.position;
+      const len = p.length();
+      if (len > 0 && p.y / len > 0.7 && (!along || p.y > along.y)) along = p;
+    }
+    const tail = (along ?? new Vector3(0, 1, 0)).clone().applyMatrix4(world);
     const dir = tail.sub(head);
     return { head, dir: dir.lengthSq() > 0 ? dir.normalize() : new Vector3(0, 0, 1) };
   });
@@ -129,7 +138,7 @@ const shapes = new Map<string, HorseShape>();
  * colours shares it). `parts` are the model's skinned parts, all on one skeleton.
  */
 export function buildHorse(parts: readonly SkinnedMesh[], mount: Mount): HorseShape | null {
-  const key = `${mount.coat}:${mount.mane}:${mount.cloth}`;
+  const key = `${mount.coat}:${mount.mane}:${mount.cloth}:${mount.trim}`;
   const known = shapes.get(key);
   if (known) return known;
   const first = parts[0];

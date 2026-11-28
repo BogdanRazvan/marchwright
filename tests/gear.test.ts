@@ -253,12 +253,26 @@ describe('horse model', () => {
     expect(n).toBeGreaterThan(32);
     expect(n).toBeLessThan(1000);
     const si = mesh.geometry.getAttribute('skinIndex');
+    const sw = mesh.geometry.getAttribute('skinWeight');
     const saddle = skeleton.bones.findIndex((b) => b.name === nodeName('Torso'));
-    expect(si.getX(n - 1)).toBe(saddle);
-    // The seat is on top of the back, in the saddle bone's frame: above the bone.
-    expect(seat.length()).toBeGreaterThan(0);
-    const world = seat.clone().applyMatrix4(skeleton.boneInverses[saddle]!.clone().invert());
-    expect(world.z).toBeGreaterThan(0.032);
+    // Every tack vertex (all but the 32 welded coat points) hangs wholly on the saddle bone.
+    let tack = 0;
+    for (let v = 0; v < n; v++)
+      if (
+        si.getX(v) === saddle &&
+        sw.getX(v) === 1 &&
+        sw.getY(v) === 0 &&
+        sw.getZ(v) === 0 &&
+        sw.getW(v) === 0
+      )
+        tack++;
+    expect(tack).toBe(n - 32);
+    // The seat, in the saddle bone's frame: between Torso and Torso2 (55% of the way, y 0.0016 in
+    // bind space), on top of the blanket (barrel top 0.032 + 0.0004 clearance + 0.0012 seat), with
+    // the bone at (0, 0.006, 0.03).
+    expect(seat.x).toBeCloseTo(0, 6);
+    expect(seat.y).toBeCloseTo(0.0016 - 0.006, 6);
+    expect(seat.z).toBeCloseTo(0.0336 - 0.03, 6);
   });
 
   it("measures a rider's height by body and headgear, not by a weapon held up", () => {
@@ -294,7 +308,7 @@ describe('MountRig', () => {
     };
     const weight = (name: string): number => {
       const a = mixer.existingAction(clips.get(name)!, root);
-      return a?.enabled ? a.getEffectiveWeight() : 0;
+      return a?.isScheduled() && a.enabled ? a.getEffectiveWeight() : 0;
     };
     const standing = (): boolean =>
       [HORSE_CLIPS.idle, HORSE_CLIPS.idleShift, HORSE_CLIPS.idleLow].some((n) => running(n));
@@ -415,5 +429,62 @@ describe('MountRig', () => {
     rig.revive();
     step(0.05);
     expect(rider.position.y).toBeCloseTo(1.2 + 0.25 * Math.cos(0.1), 3);
+  });
+
+  it("turns the rider with the saddle bone, not with the horse's squash", () => {
+    const { root, rig, step } = make();
+    // A squashed horse node under the root, and the saddle bone under it.
+    const squash = new Group();
+    squash.scale.set(1.2, 0.8, 0.9);
+    root.add(squash);
+    const saddle = new Bone();
+    saddle.position.set(0, 1, 0);
+    squash.add(saddle);
+    const rider = new Group();
+    root.add(rider);
+    rider.position.set(0, 1.2, 0);
+    rig.carry(rider, saddle);
+    saddle.rotation.x = 0.3;
+    step(0.05);
+    expect(rider.quaternion.angleTo(saddle.quaternion)).toBeCloseTo(0, 6);
+    // The seat point still rides the squashed body.
+    const expected = new Vector3(0, 0.5, 0).applyQuaternion(saddle.quaternion).add(new Vector3(0, 1, 0));
+    expected.multiply(squash.scale);
+    expect(rider.position.distanceTo(expected)).toBeLessThan(1e-6);
+  });
+
+  it('gallops on above 1.2 cells a second and walks again only below 1.0', () => {
+    const { rig, running, step } = make();
+    rig.gait(1.3);
+    step(0.4);
+    expect(running(HORSE_CLIPS.gallop)).toBe(true);
+    rig.gait(1.1);
+    step(0.4);
+    expect(running(HORSE_CLIPS.gallop)).toBe(true);
+    rig.gait(0.9);
+    step(0.4);
+    expect(running(HORSE_CLIPS.walk)).toBe(true);
+  });
+
+  it('idles the same for the same seed (a replay), differently for another', () => {
+    const phase = (seed: number): number => {
+      const { rig, step } = make();
+      rig.reseed(seed);
+      step(0.05);
+      return rig.idlePhase();
+    };
+    expect(phase(7)).toBe(phase(7));
+    expect(phase(7)).not.toBe(phase(8));
+  });
+
+  it('falls with only its death playing, an idle variant mid-fade included', () => {
+    const { rig, weight, running, step } = make(3);
+    // Stand until a variant takes over, then die mid-crossfade.
+    for (let i = 0; i < 40 && !(running(HORSE_CLIPS.idleShift) || running(HORSE_CLIPS.idleLow)); i++)
+      step(0.25);
+    rig.die();
+    step(0.3);
+    for (const name of Object.values(HORSE_CLIPS))
+      if (name !== HORSE_CLIPS.death) expect(weight(name), name).toBe(0);
   });
 });

@@ -2175,6 +2175,7 @@ export class BattleView3D {
     // runs its idle a few percent faster or slower (seeded by its id, so replays match).
     this.setBase(u, look.clips.idle);
     if (u.base) u.base.time = vary(e.uid, 3) * u.base.getClip().duration;
+    u.model.mount?.reseed(e.uid);
     this.units.set(e.uid, u);
     this.updateBars(u);
     // A unit called in mid-battle (a summoned construct) lands in a column of light.

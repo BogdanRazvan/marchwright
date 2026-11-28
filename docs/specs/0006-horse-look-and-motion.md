@@ -46,9 +46,10 @@ and reworks its motion. No new asset was added. It is presentation only. Decided
 - **Build.** The head is scaled up (1.75) and the neck shortened (0.82) through bones. The legs can't be
   shortened through bones, because the hooves are skinned to IK bones of their own. So the whole horse is
   squashed: 0.82 tall, 1.2 wide, 0.92 long. The legs, hooves, neck and barrel are thickened around their
-  bones in the mesh. It is 1.45 cells long for a standard rider.
-- **The rider follows the saddle bone** each frame (position and turn, not scale) instead of hanging on it,
-  so the horse can be squashed without squashing its rider. The seat is the top of the generated saddle.
+  bones in the mesh. It is 1.33 cells long for a standard rider (1.45 before the squash).
+- **The rider follows the saddle bone** each frame instead of hanging on it, so the horse can be squashed
+  without squashing its rider. It follows the bone's position on the squashed body and its turn without
+  the squash's shear. The seat is the top of the generated saddle.
 - **Tack** is generated geometry, not an asset: a blanket, a leather seat with skirt, a pommel and a
   cantle. It is weighted to the saddle bone and built into the horse's one skinned mesh, so it adds no draw
   call. The colours are per character (`mount.cloth`, `mount.trim`):
@@ -57,11 +58,11 @@ and reworks its motion. No new asset was added. It is presentation only. Decided
   - Knight Brother: white horse, crimson blanket with gold trim.
 - **Shading.** The coat's flat faces are welded and smooth-shaded. Its grounding shade covers only the
   hooves (the shader's grounding height is now a uniform). The coat is a little glossier (roughness 0.62).
-- **Paces** were measured from the hooves' stance in each clip: walk 0.45 and gallop 1.58 horse lengths a
-  second at normal speed. It gallops from 1.2 cells a second. It sets off above 0.15 and stops below 0.05,
-  so an easing turn never flickers.
+- **Paces** were measured from the hooves' stance in each clip: walk 0.49 and gallop 1.72 horse lengths (as
+  built) a second at normal speed. It gallops from 1.2 cells a second and walks again below 1.0. It sets
+  off above 0.15 and stops below 0.05, so an easing turn never flickers.
 - **Idles.** `Horse.glb` keeps two more clips from the original export, `Idle_2` and `Idle_Headlow`. They
-  play between whole idle cycles, seeded per horse.
+  play between whole idle cycles. In battle they are seeded by the unit's id, so a replay idles alike.
 - **Death.** The rider plays its whole-body death clip (not the seated one), drops to the ground with
   gravity over 0.42 s, lands 0.3 lengths behind and ends upright.
 
