@@ -552,7 +552,8 @@ class Battle {
     for (const o of this.units)
       if (o.team !== u.team && this.canBeAttacked(o) && cheb(u.cell, o.cell) <= u.stats.range) reach.push(o);
     if (reach.length === 1) return reach[0] ?? null;
-    if (reach.length > 1) return this.rng.pick(reach.sort((a, b) => a.uid - b.uid));
+    // `this.units` is in uid order, so the draw is stable.
+    if (reach.length > 1) return this.rng.pick(reach);
     return this.nearestEnemy(u);
   }
 
