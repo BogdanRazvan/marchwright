@@ -528,17 +528,9 @@ class Battle {
     return true;
   }
 
-  /** Degrees per second this unit turns: light units faster, heavy ones slower. */
+  /** Degrees per second this unit turns (its character's turn speed, after modifiers). */
   turnSpeed(u: Unit): number {
-    const b = this.ctx.config.battle;
-    const m = b.turnSpeedMult;
-    const boss = u.def.pool === 'enemy' && u.def.rarity >= 4;
-    return (
-      b.turnSpeedDegPerSec *
-      (m.roles[u.def.role] ?? 1) *
-      (m.factions[u.def.faction] ?? 1) *
-      (boss ? m.boss : 1)
-    );
+    return u.stats.turnSpeed;
   }
 
   /** Stealthed: enemies cannot pick it as a target. */

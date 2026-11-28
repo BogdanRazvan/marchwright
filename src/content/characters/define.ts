@@ -1,0 +1,83 @@
+/**
+ * What one character file holds. Every unit in the game (the ones players recruit, enemies, bosses
+ * and summons) is one file under `src/content/characters/<faction>/<id>.ts`, listed in `index.ts`.
+ * `units.ts` turns these into the engine's `UnitDef`s; `art/look3d.ts` reads `looks`.
+ */
+import type { Body, Clips, Feel } from '../../art/look3d';
+import type { AbilityDef, PassiveDef, UnitRole } from '../../core/defs';
+import type { Stats } from '../../core/stats';
+
+/** How likely a character is to be offered; names follow `config.units.rarities`. */
+export type RarityName = 'common' | 'rare' | 'unique' | 'legendary';
+export const RARITY_NAMES: readonly RarityName[] = ['common', 'rare', 'unique', 'legendary'];
+
+/** Everything the 3D figure uses. Changing how a character looks means editing this. */
+export interface CharacterLooks {
+  /** KayKit body model. */
+  readonly body: Body;
+  /** Gear shown on the body (weapons, shields, hats, capes), by mesh name. */
+  readonly props: readonly string[];
+  /** Animation clips by job: idle, run, three attacks, cast, reactions, victory. */
+  readonly clips: Clips;
+  /** Outfit hue (0..360) the cloth is recoloured to; null keeps the texture's own colours. */
+  readonly hue: number | null;
+  /** Hue for the accent (cool-toned) cloth; null follows `hue`. */
+  readonly accentHue: number | null;
+  /** Lightness multiplier for recoloured cloth. */
+  readonly tone: number;
+  /** Steel fittings turned to gold. */
+  readonly gild: boolean;
+  /** Main colour (hex): name labels, auras, sparkles. */
+  readonly color: string;
+  /** Height in board cells (1 = a standard figure). */
+  readonly height: number;
+  /** What its basic attack shoots, if anything. */
+  readonly projectile: 'bolt' | 'orb' | null;
+  /** How its blows land: weight, impact colour and debris. */
+  readonly feel: Feel;
+}
+
+/** Base stats, all stated. Names are the engine's (the same keys items and traits modify). */
+export type CharacterStats = Pick<
+  Stats,
+  | 'maxHp'
+  | 'armor'
+  | 'magicResist'
+  | 'moveSpeed'
+  | 'turnSpeed'
+  | 'attackDamage'
+  | 'attackSpeed'
+  | 'range'
+  | 'maxMana'
+  | 'startingMana'
+> &
+  Partial<Stats>;
+
+export interface CharacterDef {
+  readonly id: string;
+  readonly name: string;
+  readonly faction: string;
+  readonly role: UnitRole;
+  /** 'player' can be offered; 'enemy' only fights against you; 'summon' is created mid-battle. */
+  readonly pool: 'player' | 'enemy' | 'summon';
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  readonly cost: number;
+  readonly unlocked: boolean;
+  readonly looks: CharacterLooks;
+  readonly stats: CharacterStats;
+  readonly abilities: {
+    /** Cast whenever its mana is full. Numbers given as lists are per star (1 to 4). */
+    readonly cast: AbilityDef;
+    /** An evolved character's innate passive. */
+    readonly passive?: PassiveDef;
+  };
+  /** What three of it evolve into: one character, or two for the player to pick from; none at 4 stars. */
+  readonly upgrade: readonly string[];
+  /** How many times it has evolved, plus one: 1 to 4. */
+  readonly stars: 1 | 2 | 3 | 4;
+  /** How likely it is to be offered (only 1 star characters are offered; evolutions keep their base's). */
+  readonly rarity: RarityName;
+}
+
+/** Type-checks a character file. */
+export const defineCharacter = (c: CharacterDef): CharacterDef => c;

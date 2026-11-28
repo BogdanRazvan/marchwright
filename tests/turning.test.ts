@@ -14,7 +14,7 @@ const firstAttack = (enemyX: number, enemyY: number, def = 't_striker'): { tick:
 
 const ticksFor = (deg: number): number => {
   const b = ctx.config.battle;
-  return Math.ceil(deg / (b.turnSpeedDegPerSec / b.ticksPerSecond));
+  return Math.ceil(deg / (b.defaultStats.turnSpeed / b.ticksPerSecond));
 };
 
 describe('turning takes time', () => {
@@ -74,11 +74,10 @@ describe('turning takes time', () => {
     const behind = (def: string): number => firstAttack(3, 5, def).tick;
     expect(behind(tank)).toBeGreaterThan(behind(fighter));
     expect(behind(ninja)).toBeLessThan(behind(fighter));
-    const m = ctx.config.battle.turnSpeedMult;
-    const speed = ctx.config.battle.turnSpeedDegPerSec;
-    expect(behind(tank)).toBe(
-      Math.ceil(180 / ((speed * (m.roles.tank ?? 1)) / ctx.config.battle.ticksPerSecond)),
-    );
-    expect(m.boss).toBeLessThan(m.roles.tank ?? 1);
+    // Each character turns at its own file's speed.
+    const units = ctx.content.db.units;
+    const speed = units[tank]?.stats.turnSpeed ?? 0;
+    expect(behind(tank)).toBe(Math.ceil(180 / (speed / ctx.config.battle.ticksPerSecond)));
+    expect(units.ashen_marshal?.stats.turnSpeed ?? Infinity).toBeLessThan(speed);
   });
 });

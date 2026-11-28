@@ -16,19 +16,13 @@ export const config: GameConfig = {
     rangedWindupSec: 0.3,
     projectileSecPerCell: 0.07,
     attackRecoverSec: 0.2,
-    // 180° in 0.375s (about a sixth of a common's attack interval); 45° costs two ticks.
-    turnSpeedDegPerSec: 480,
-    // Light units whip around, heavy ones lumber: a tank needs ~0.54s for 180°, a ninja ~0.29s.
-    turnSpeedMult: {
-      roles: { tank: 0.7, fighter: 1, marksman: 1.1, caster: 1, turret: 0.6 },
-      factions: { ninjas: 1.3 },
-      boss: 0.55,
-    },
     chargeSpeedMult: 2.2,
     chargeMaxSec: 3,
     castLockSec: 0.4,
     manaPerFullHpTaken: 70,
     defaultStats: {
+      // Each character file states its own (degrees per second); 480 turns 180° in 0.375s.
+      turnSpeed: 480,
       startingMana: 0,
       abilityPower: 0,
       moveSpeed: 1.6,

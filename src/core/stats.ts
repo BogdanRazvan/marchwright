@@ -20,6 +20,11 @@ export interface Stats {
   abilityPower: number;
   /** Cells per second. */
   moveSpeed: number;
+  /**
+   * Degrees per second the unit turns in place to face its target before an attack or a targeted
+   * cast. The turn delays the strike, so an enemy behind costs attack time.
+   */
+  turnSpeed: number;
   /** Subtracted from every incoming hit after armor. */
   damageReductionFlat: number;
   /** 0..1 */

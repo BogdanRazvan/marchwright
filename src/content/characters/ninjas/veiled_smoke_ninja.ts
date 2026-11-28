@@ -1,0 +1,110 @@
+import { defineCharacter } from '../define';
+import ninjaSmoke from './ninja_smoke';
+
+export default defineCharacter({
+  id: 'veiled_smoke_ninja',
+  name: 'Veiled Smoke Ninja',
+  faction: 'ninjas',
+  role: 'fighter',
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 4,
+  unlocked: true,
+  looks: {
+    body: 'Skeleton_Minion',
+    props: ['2H_Sword', 'Skeleton_Mage_Hat', 'Skeleton_Rogue_Cape'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: '2H_Melee_Attack_Slice',
+      attack2: '2H_Melee_Attack_Stab',
+      attack3: '2H_Melee_Attack_Chop',
+      cast: '2H_Melee_Attack_Spin',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 21,
+    accentHue: 175,
+    tone: 0.82,
+    gild: false,
+    color: '#a8323a',
+    height: 1.05,
+    projectile: null,
+    feel: {
+      weight: 0.8,
+      impact: '#c89bff',
+      debris: 'shadow',
+    },
+  },
+  stats: {
+    maxHp: 1344, // health
+    armor: 28, // reduces physical damage (basic attacks, bleed)
+    magicResist: 0, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 624, // degrees per second
+    attackDamage: 114, // per basic attack
+    attackSpeed: 0.68, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 70, // casts its ability when mana is full
+    startingMana: 0, // mana at the start of a battle
+    dodgeChance: 0.15,
+  },
+  abilities: {
+    cast: ninjaSmoke.abilities.cast,
+    passive: {
+      id: 'juggernaut',
+      name: 'Juggernaut',
+      role: 'Heavy hitter: huge health, a second wind when low.',
+      description:
+        'The first time it drops below {0.hpThreshold%} health it heals {0.0.0} and attacks {0.0.1.buff.stats.pct.attackSpeed}% faster for {0.0.1.buff.durationSec}s.',
+      triggers: [
+        {
+          trigger: 'onLowHealth',
+          hpThreshold: 0.4,
+          oncePerBattle: true,
+          steps: [
+            {
+              target: {
+                kind: 'self',
+              },
+              effects: [
+                {
+                  type: 'heal',
+                  amount: {
+                    pct: {
+                      of: 'selfMaxHp',
+                      value: 30,
+                    },
+                  },
+                },
+                {
+                  type: 'buff',
+                  buff: {
+                    id: 'second_wind',
+                    durationSec: 5,
+                    stats: {
+                      pct: {
+                        attackSpeed: 50,
+                      },
+                    },
+                    stacking: 'refresh',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: ['midnight_smoke_ninja', 'phantom_smoke_ninja'],
+  stars: 2,
+  rarity: 'common',
+});

@@ -1,14 +1,13 @@
 import { buildContentIndex } from '../core/content';
 import type { GameCtx } from '../core/context';
 import type { ContentDb } from '../core/defs';
-import { abilities } from './abilities';
 import { act1 } from './acts/act1';
 import { config } from './config';
 import { events } from './events';
 import { items } from './items';
 import { recipes } from './recipes';
 import { traits } from './traits';
-import { units } from './units';
+import { abilities, units } from './units';
 
 export const contentDb: ContentDb = {
   units,

@@ -27,20 +27,6 @@ export interface GameConfig {
     /** Seconds after a blow lands (or a shot leaves) before the unit can cast or move. */
     readonly attackRecoverSec: number;
     /**
-     * How fast a unit turns in place to face its target before an attack or a targeted cast,
-     * in degrees per second. The turn delays the strike, so an enemy behind costs attack time.
-     */
-    readonly turnSpeedDegPerSec: number;
-    /**
-     * Multipliers on the turn speed: light units turn faster, heavy ones slower. A unit's speed is
-     * base × its role's × its faction's (if listed) × `boss` for act bosses.
-     */
-    readonly turnSpeedMult: {
-      readonly roles: Readonly<Record<string, number>>;
-      readonly factions: Readonly<Record<string, number>>;
-      readonly boss: number;
-    };
-    /**
      * Dashes are charges: the unit sprints along the board at moveSpeed × this (roots stop it,
      * slows slow it) and whatever its ability does after the dash happens when it arrives.
      */
@@ -53,6 +39,7 @@ export interface GameConfig {
     readonly manaPerFullHpTaken: number;
     readonly defaultStats: Pick<
       Stats,
+      | 'turnSpeed'
       | 'startingMana'
       | 'abilityPower'
       | 'moveSpeed'

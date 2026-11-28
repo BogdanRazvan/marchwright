@@ -1,0 +1,92 @@
+import { defineCharacter } from '../define';
+
+export default defineCharacter({
+  id: 'ashen_marshal',
+  name: 'The Ashen Marshal',
+  faction: 'templars',
+  role: 'tank',
+  pool: 'enemy',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 40,
+  unlocked: true,
+  looks: {
+    body: 'Knight',
+    props: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: '2H_Melee_Attack_Chop',
+      attack2: '2H_Melee_Attack_Slice',
+      attack3: '2H_Melee_Attack_Stab',
+      cast: '2H_Melee_Attack_Spin',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: null,
+    accentHue: 61,
+    tone: 0.82,
+    gild: true,
+    color: '#d8c98f',
+    height: 1.86,
+    projectile: null,
+    feel: {
+      weight: 1.6,
+      impact: '#ffe08a',
+      debris: 'holy',
+    },
+  },
+  stats: {
+    maxHp: 7400, // health
+    armor: 40, // reduces physical damage (basic attacks, bleed)
+    magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 184.8, // degrees per second
+    attackDamage: 85, // per basic attack
+    attackSpeed: 0.7, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 100, // casts its ability when mana is full
+    startingMana: 20, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'cinderfall',
+      name: 'Cinderfall',
+      description:
+        'Rains fire on enemies within {0.target.radius} cells of its target for {0.0} damage and stuns them for {0.1}s.',
+      steps: [
+        {
+          target: {
+            kind: 'area',
+            center: 'currentTarget',
+            radius: 2,
+            team: 'enemies',
+          },
+          effects: [
+            {
+              type: 'damage',
+              damageType: 'magic',
+              amount: {
+                flat: 260,
+                ap: true,
+              },
+            },
+            {
+              type: 'stun',
+              durationSec: 1,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: [],
+  stars: 4,
+  rarity: 'legendary',
+});

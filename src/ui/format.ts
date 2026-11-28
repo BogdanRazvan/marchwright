@@ -20,6 +20,7 @@ const LABELS: Record<StatKey, string> = {
   startingMana: 'Starting mana',
   abilityPower: 'Ability power',
   moveSpeed: 'Move speed',
+  turnSpeed: 'Turn speed',
   damageReductionFlat: 'Damage blocked per hit',
   dodgeChance: 'Dodge chance',
   doubleCastChance: 'Double cast chance',
