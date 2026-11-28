@@ -120,3 +120,5 @@ are smaller.
 - [ ] Assumed: shields ×0.75, the 50% limit, the budget changes.
 - [ ] Needs your decision: shields soak damage before armor (so the number shown is what it blocks).
 - [ ] Needs your decision: faction bonuses that scale with team size (fixes floor 1 pairs for good).
+- [ ] When the battle styles work (spec 0008) merges, change `isTank` in `src/tools/compPower.ts` from `role`
+      to `styles.includes('tank')`; `draw` now throws if the tank pool comes up empty, so a miss fails loudly.

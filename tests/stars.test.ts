@@ -38,7 +38,8 @@ describe('star steps', () => {
 
   it('Crossbowmen clearly beat one Longbowmen', () => {
     const link = links.find((l) => l.evolved.id === 'crossbowmen');
-    expect(link?.base.id).toBe('longbowmen');
-    expect(duel(ctx, link!, 1).margin).toBeGreaterThanOrEqual(0.6);
+    if (!link) throw new Error('no link into crossbowmen');
+    expect(link.base.id).toBe('longbowmen');
+    expect(duel(ctx, link, 1).margin).toBeGreaterThanOrEqual(0.6);
   });
 });

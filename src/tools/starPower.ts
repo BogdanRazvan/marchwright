@@ -92,6 +92,14 @@ const FIXED_MATES: Record<number, readonly [string, string]> = {
   4: ['titan_mech_omega', 'ghost_shuriken_adept'],
 };
 
+/** True when a link's battles fall back to rule picked teammates (a fixed mate is under test). */
+export function usesFallbackMates(link: Link): boolean {
+  const ids = [link.base.id, link.evolved.id];
+  return [link.base.stars, link.evolved.stars].some((s) =>
+    (FIXED_MATES[s] ?? []).some((m) => ids.includes(m)),
+  );
+}
+
 /**
  * The two teammates for a star: the fixed pair, unless one is under test or gone. Then the rule: the
  * sturdiest melee unit and the median ranged attacker by damage per second, skipping the units under test.
@@ -191,7 +199,11 @@ export function stepMargin(ctx: GameCtx, link: Link, boost: number, seeds = DEFA
   return sum / stars.length;
 }
 
-/** The boost (%) on the base's health and attack damage that ties it with the evolved unit (-60..400). */
+/**
+ * The boost (%) on the base's health and attack damage that ties it with the evolved unit (-60..400).
+ * The margin is not smooth near zero (fights flip on single events), so the bisection can land a few
+ * points either side of the true tie; read steps as ±5 points, and see `TIE` for the test's allowance.
+ */
 export function step(ctx: GameCtx, link: Link, seeds = DEFAULT_SEEDS): number {
   let lo = -60;
   let hi = 400;

@@ -25,6 +25,8 @@ npm test                         # Vitest only
 npm run sim -- --runs 500        # bot win rate over full act 1 runs
 npm run evolutions               # the two evolution paths of each line, mirror matches
 npm run factions                 # each faction tier as team power, against its budget band
+npm run stars                    # each evolution's step over its base, and same star spread
+npm run comps                    # teams by number of tanks: stacking tanks must not pay
 npm run battle -- --seed 3       # one headless battle
 ```
 
@@ -43,7 +45,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - Tooltip numbers come from tokens like `{0.0}` that resolve against the data; never type a number
   into a description by hand.
 - Balance is checked with numbers, not feel: run the matching tool (`sim`, `evolutions`,
-  `factions`) before and after a tuning change, and record the before and after in `docs/PLAN.md`.
+  `factions`, `stars`, `comps`) before and after a tuning change, and record the before and after
+  in `docs/PLAN.md`.
 - Faction trait work follows `.agents/skills/faction-builder/SKILL.md`.
 - Tests live in `tests/*.test.ts`; `tests/helpers.ts` has battle setup helpers and inert test units.
 - Commit messages read `<Change name>: <what it does>`, and the follow up is

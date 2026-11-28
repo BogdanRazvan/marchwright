@@ -33,6 +33,8 @@ function draw(rng: Rng, from: readonly string[], n: number): string[] {
   const out: string[] = [];
   while (out.length < n && left.length)
     out.push(left.splice(Math.floor(rng.next() * left.length), 1)[0] ?? '');
+  // A short pool would quietly measure a different team (e.g. no tanks at all if `isTank` matched none).
+  if (out.length < n) throw new Error(`team mix: wanted ${n} units, the pool has ${from.length}`);
   return out;
 }
 

@@ -352,7 +352,8 @@ Spec: [0009](specs/0009-star-balance.md). Numbers only.
 - About 90 evolved units retuned (health and attack within ×0.85 to ×1.45, a few hand fixes); Archmage spell
   values and the Priest's heal cut instead, since their strength is the spell.
 - Step medians by star level: +157% / +115% / +116% before, +146% / +124% / +121% after; 67 links under the
-  floor before, none after (support casts aside).
+  floor before, none after (support casts aside). Peer outliers (beyond ±0.30): 12 before, 5 after, all
+  support casts (−0.30 to −0.32).
 - Not held to the floor yet: Engineer and Enchanter lines. A summoned turret keeps its 1★ stats and Empower
   gives a flat bonus at every star, so their strength can't grow with stars by numbers alone (a rules
   decision).
@@ -387,4 +388,5 @@ Spec: [0012](specs/0012-tank-stacking-shields.md). Numbers only.
 - Rangers' 2 and 4 unit bonus 15% to 18% a cell; late floor enemy budgets 14 to 26 down to 13 to 23.
 - **Balance:** bot win rate 28.4% to 31.0% (500 runs, seeds 1+) and 27.3% to 25.5% (400 runs, seeds 2000+).
   `npm run factions`: every tier inside its band (4 out before). `npm run evolutions`: 4 rows off (6
-  before).
+  before). The two seed sets sit near opposite ends of the 25% to 32% band (no headroom either way); the
+  spread is between seed sets, not a drift.

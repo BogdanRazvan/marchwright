@@ -17,21 +17,22 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-| Command                                 | What it does                                                             |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`                           | Vite dev server                                                          |
-| `npm run build`                         | Typecheck (TypeScript 7) and production build to `dist/`                 |
-| `npm test`                              | Vitest: core rules, content, map, battles, items, traits, saves, assets  |
-| `npm run typecheck`                     | `tsc` from TypeScript 7 (see "TypeScript versions" below)                |
-| `npm run lint`                          | ESLint with type-aware rules, plus the core purity rules                 |
-| `npm run format`                        | Prettier                                                                 |
-| `npm run check`                         | typecheck + lint + tests                                                 |
-| `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--json out.json`) |
-| `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                 |
-| `npm run factions [-- --trait ember]`   | Faction power report: each tier as team power %, checked against budget  |
-| `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches               |
-| `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread  |
-| `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)      |
+| Command                                 | What it does                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| `npm run dev`                           | Vite dev server                                                           |
+| `npm run build`                         | Typecheck (TypeScript 7) and production build to `dist/`                  |
+| `npm test`                              | Vitest: core rules, content, map, battles, items, traits, saves, assets   |
+| `npm run typecheck`                     | `tsc` from TypeScript 7 (see "TypeScript versions" below)                 |
+| `npm run lint`                          | ESLint with type-aware rules, plus the core purity rules                  |
+| `npm run format`                        | Prettier                                                                  |
+| `npm run check`                         | typecheck + lint + tests                                                  |
+| `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--json out.json`)  |
+| `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                  |
+| `npm run factions [-- --trait ember]`   | Faction power report: each tier as team power %, checked against budget   |
+| `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches                |
+| `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread   |
+| `npm run comps`                         | Team mix: teams by number of tanks against balanced teams and hard floors |
+| `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)       |
 
 ## Controls
 
@@ -137,7 +138,12 @@ each pair within a ±0.08 health margin by tuning the evolved characters' stats 
 `npm run stars` measures each evolution against its base: the extra health and attack damage the base
 would need to fight as well (the step). Every step must be at least +100% (`tests/stars.test.ts` checks
 it), each star level's median at least +115%, and units of the same stars and cost stay within ±0.30 of
-each other in mirror fights (spec 0009).
+each other in mirror fights (spec 0009). Summoners and ally buffers are reported but not held to these
+yet (their strength can't grow with stars by numbers alone).
+
+`npm run comps` checks team mix: random teams with 0 to 5 tanks against balanced teams (2 tanks) and
+the hard floors. An all tank team must not beat balanced teams or the best mixed team
+(`tests/comps.test.ts`, spec 0012).
 
 ### Characters: one file each
 

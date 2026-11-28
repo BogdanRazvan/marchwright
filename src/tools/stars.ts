@@ -24,6 +24,7 @@ import {
   step,
   supportCast,
   upgradeLinks,
+  usesFallbackMates,
 } from './starPower';
 
 const args = process.argv.slice(2);
@@ -73,7 +74,7 @@ for (const l of links) {
   const low = !support && s < STEP_FLOOR;
   if (low) under++;
   console.log(
-    `${pad(l.base.faction, 10)}${pad(levelOf(l), 7)}${pad(`${l.base.id} > ${l.evolved.id}`, 50)}${pad(pct(s), 8)}${pad(sgn(v1), 7)}${pad(sgn(v3), 7)}${cost.toFixed(2)}${low ? '  <- under floor' : support ? '  (support cast, not held to the floor)' : ''}`,
+    `${pad(l.base.faction, 10)}${pad(levelOf(l), 7)}${pad(`${l.base.id} > ${l.evolved.id}`, 50)}${pad(pct(s), 8)}${pad(sgn(v1), 7)}${pad(sgn(v3), 7)}${cost.toFixed(2)}${low ? '  <- under floor' : support ? '  (support cast, not held to the floor)' : ''}${usesFallbackMates(l) ? '  (fallback teammates: not comparable)' : ''}`,
   );
 }
 
@@ -114,11 +115,14 @@ const targets = Object.values(db.units)
 const peers = peerScores(ctx, SEEDS, targets);
 console.log(`\nPeer scores: average margin against units with the same stars and cost (band ±${PEER_BAND})`);
 let outliers = 0;
-const groups = [...new Set(targets.map((id) => peerGroup(db.units[id]!)))].sort();
+const groupOf = (id: string): string => {
+  const u = db.units[id];
+  return u ? peerGroup(u) : '';
+};
+const scoreOf = (id: string): number => peers.get(id) ?? 0;
+const groups = [...new Set(targets.map(groupOf))].sort();
 for (const g of groups) {
-  const ids = targets
-    .filter((id) => peerGroup(db.units[id]!) === g)
-    .sort((a, b) => peers.get(a)! - peers.get(b)!);
+  const ids = targets.filter((id) => groupOf(id) === g).sort((a, b) => scoreOf(a) - scoreOf(b));
   const xs = ids.map((id) => peers.get(id) ?? 0);
   console.log(`\n${g} (${ids.length} shown): ${sgn(Math.min(...xs))} to ${sgn(Math.max(...xs))}`);
   for (const id of ids) {
