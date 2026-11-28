@@ -160,6 +160,8 @@ export class UnitViewer {
     const look = this.look;
     if (!m || !look) return;
     const name = look.clips[clip];
+    // Any clip but a death puts a fallen horse back on its feet (a death can be cut short).
+    if (clip !== 'death') m.mount?.revive();
     if (clip === 'idle' || clip === 'run') {
       // A rider's run is its seated idle; the horse gallops.
       m.mount?.gait(clip === 'run' ? 2.2 : 0);

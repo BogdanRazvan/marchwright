@@ -14,6 +14,7 @@ import {
   PropertyBinding,
   Quaternion,
   QuaternionKeyframeTrack,
+  SkinnedMesh,
   VectorKeyframeTrack,
   type AnimationAction,
   type AnimationMixer,
@@ -70,8 +71,8 @@ function turnInRoot(root: Object3D, bone: Object3D | undefined, r: Quaternion): 
 }
 
 /**
- * Pose `rider` (an unscaled clone of its body) in the seat and return the seat as one-key tracks
- * for the lower body. The pose stays applied, so the caller can measure where the hips sit.
+ * The seat as one-key tracks for the lower body, worked out on `rider` (a clone of its body). The
+ * rider's bones are put back as they were afterwards.
  */
 export function seatTracks(rider: Object3D, sit: AnimationClip): KeyframeTrack[] {
   const bones = new Map<string, Object3D>();
@@ -79,6 +80,7 @@ export function seatTracks(rider: Object3D, sit: AnimationClip): KeyframeTrack[]
     const b = rider.getObjectByName(name);
     if (b) bones.set(name, b);
   }
+  const was = [...bones.values()].map((b) => [b, b.position.clone(), b.quaternion.clone()] as const);
   for (const t of sit.tracks) {
     const bone = bones.get(trackBone(t.name));
     if (!bone) continue;
@@ -108,7 +110,27 @@ export function seatTracks(rider: Object3D, sit: AnimationClip): KeyframeTrack[]
     tracks.push(new QuaternionKeyframeTrack(`${name}.quaternion`, [0], b.quaternion.toArray()));
     if (name === 'hips') tracks.push(new VectorKeyframeTrack('hips.position', [0], b.position.toArray()));
   }
+  for (const [b, p, q] of was) {
+    b.position.copy(p);
+    b.quaternion.copy(q);
+  }
+  rider.updateMatrixWorld(true);
   return tracks;
+}
+
+/** The horse model's parts (material names) that take the coat colour, and the mane's. */
+export const COAT_PARTS: ReadonlySet<string> = new Set(['Main', 'Main_Light', 'Main_Dark']);
+export const MANE_PARTS: ReadonlySet<string> = new Set(['Hair']);
+
+/**
+ * Whether a mesh counts toward a mounted figure's height: skinned bodies (rider and horse) and
+ * headgear count; weapons, shields and other hand-held gear don't (a spear held upright would
+ * otherwise lift its health bar far above the rider's head).
+ */
+export function figureMesh(o: Object3D): boolean {
+  if (o instanceof SkinnedMesh) return true;
+  for (let p = o.parent; p; p = p.parent) if (p.name === 'head') return true;
+  return false;
 }
 
 /** A rider's version of a clip: its upper body as it is, the seat below the waist. Same length. */

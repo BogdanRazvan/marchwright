@@ -37,7 +37,7 @@ import {
   type Look3D,
   type Mount,
 } from '../art/look3d';
-import { MountRig, nodeName, seated, seatTracks } from './mount';
+import { COAT_PARTS, figureMesh, MANE_PARTS, MountRig, nodeName, seated, seatTracks } from './mount';
 
 const MODEL_URL = (body: Body): string => `${import.meta.env.BASE_URL}models/kaykit/${body}.glb`;
 const PROP_URL = (file: string): string => `${import.meta.env.BASE_URL}models/kaykit-weapons/${file}.glb`;
@@ -478,15 +478,12 @@ const SADDLE_UP = 0.16;
 /** How far behind the saddle bone the rider's hips sit (in horse lengths). */
 const SADDLE_BACK = 0.02;
 
-const MANE = new Set(['Hair']);
-const COAT = new Set(['Main', 'Main_Light', 'Main_Dark']);
-
 /** A swatch's colour in this mount's coat and mane, keeping its lightness relative to the main coat. */
-function horseColour(mat: MeshStandardMaterial, mount: Mount, main: Color): Color {
+export function horseColour(mat: MeshStandardMaterial, mount: Mount, main: Color): Color {
   const own = mat.color.clone();
-  const target = COAT.has(mat.name) ? mount.coat : MANE.has(mat.name) ? mount.mane : null;
+  const target = COAT_PARTS.has(mat.name) ? mount.coat : MANE_PARTS.has(mat.name) ? mount.mane : null;
   if (!target) return own;
-  const base = COAT.has(mat.name) ? main : own;
+  const base = COAT_PARTS.has(mat.name) ? main : own;
   const ratio = (c: Color): number => (c.r + c.g + c.b) / 3;
   return new Color(target).multiplyScalar(ratio(own) / Math.max(1e-4, ratio(base)));
 }
@@ -506,7 +503,7 @@ const horseGeometry = new Map<string, BufferGeometry>();
  * eight outline shells) per horse. Merge them into one mesh whose parts' colours, in this mount's
  * coat and mane, ride along as vertex colours: one draw, one shell.
  */
-function oneMeshHorse(horse: Object3D, mount: Mount): void {
+export function oneMeshHorse(horse: Object3D, mount: Mount): void {
   const parts: SkinnedMesh[] = [];
   horse.traverse((o) => {
     if (o instanceof SkinnedMesh) parts.push(o as SkinnedMesh);
@@ -527,7 +524,13 @@ function oneMeshHorse(horse: Object3D, mount: Mount): void {
       g.setAttribute('color', new BufferAttribute(rgb, 3));
       return g;
     });
-    geo = mergeGeometries(pieces) ?? first.geometry;
+    const merged = mergeGeometries(pieces);
+    if (!merged) {
+      // Parts that can't merge (a re-export changed their attributes): keep them as they are.
+      console.warn('[models] horse parts did not merge; drawing them separately');
+      return;
+    }
+    geo = merged;
     horseGeometry.set(key, geo);
   }
   const mesh = new SkinnedMesh(geo, HORSE_MATERIAL);
@@ -602,7 +605,8 @@ function seatOnMount(
   rider.position.add(saddle.sub(hipsAt));
   root.updateMatrixWorld(true);
   seatBone.attach(rider);
-  const all = skinnedBox(root, true);
+  // Height of the figure: bodies and headgear, not a spear held upright.
+  const all = skinnedBox(root, (o) => figureMesh(o) && shown(o, root));
   // The callers start their own idle (stopping the pose hands the rider back its rest pose).
   pose?.stop();
   return { root, mixer, height: Math.max(0.01, all.max.y), mount: rig };
@@ -620,16 +624,21 @@ function horseObjScale(horse: Object3D, riderScale: number): number {
   return ws.x / Math.max(1e-6, riderScale);
 }
 
-/** Bounds of the posed skinned meshes under `root` (optionally visible ones only), in its parent's frame. */
-function skinnedBox(root: Object3D, visibleOnly = false): Box3 {
+/** Whether `o` and every ancestor up to `root` are visible. */
+function shown(o: Object3D, root: Object3D): boolean {
+  for (let p: Object3D | null = o; p && p !== root.parent; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+
+/**
+ * Bounds, in world space, of the posed meshes under `root` that pass `keep` (all by default).
+ * Skins every vertex, so it is for building a model, not for every frame.
+ */
+function skinnedBox(root: Object3D, keep: (o: Object3D) => boolean = () => true): Box3 {
   root.updateMatrixWorld(true);
   const box = new Box3();
-  const shown = (o: Object3D): boolean => {
-    for (let p: Object3D | null = o; p && p !== root.parent; p = p.parent) if (!p.visible) return false;
-    return true;
-  };
   root.traverse((o) => {
-    if (!(o instanceof Mesh) || (visibleOnly && !shown(o))) return;
+    if (!(o instanceof Mesh) || !keep(o)) return;
     if (o instanceof SkinnedMesh) o.skeleton.update();
     box.expandByObject(o, true);
   });

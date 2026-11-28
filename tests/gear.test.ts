@@ -3,19 +3,42 @@ import {
   AnimationClip,
   AnimationMixer,
   Bone,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
   Group,
+  Mesh,
+  MeshStandardMaterial,
   NumberKeyframeTrack,
   Quaternion,
   QuaternionKeyframeTrack,
+  Skeleton,
+  SkinnedMesh,
+  Vector3,
   VectorKeyframeTrack,
 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BODY_PROPS, EXTRA_PROPS, extraProp, HORSE_CLIPS, look3d, SEAT_CLIP } from '../src/art/look3d';
 import { contentDb } from '../src/content';
-import { LOWER_BODY, MountRig, nodeName, seated, seatTracks, trackBone } from '../src/render3d/mount';
+import { horseColour, oneMeshHorse } from '../src/render3d/models';
+import {
+  COAT_PARTS,
+  figureMesh,
+  LOWER_BODY,
+  MANE_PARTS,
+  MountRig,
+  nodeName,
+  seated,
+  seatTracks,
+  trackBone,
+} from '../src/render3d/mount';
 
 /** A GLB's JSON chunk. */
-function glbJson(path: string): { animations?: { name: string }[]; nodes?: { name?: string }[] } {
+function glbJson(path: string): {
+  animations?: { name: string }[];
+  nodes?: { name?: string }[];
+  materials?: { name?: string }[];
+} {
   const b = readFileSync(new URL(`../public/models/${path}`, import.meta.url));
   const len = b.readUInt32LE(12);
   return JSON.parse(b.subarray(20, 20 + len).toString()) as ReturnType<typeof glbJson>;
@@ -115,10 +138,91 @@ describe('seated clips', () => {
     const tracks = seatTracks(root, chair);
     expect(tracks.every((t) => t.times.length === 1)).toBe(true);
     expect(tracks.find((t) => t.name === 'hips.position')?.values[1]).toBe(0.5);
-    // Both thighs turned, and mirrored: their spreads are opposite.
-    const [l, r] = thighs.map((t) => t.quaternion);
-    expect(l!.angleTo(new Quaternion())).toBeGreaterThan(0.3);
-    expect(l!.angleTo(r!)).toBeGreaterThan(0.3);
+    // The chair's thighs point ahead (+z); seated, each points down and out to its own side
+    // (+x is the figure's left).
+    const thigh = (side: 'l' | 'r'): Vector3 => {
+      const v = tracks.find((t) => t.name === `${nodeName(`upperleg.${side}`)}.quaternion`)!.values;
+      return new Vector3(0, 0, 1).applyQuaternion(new Quaternion().fromArray(v, 0));
+    };
+    expect(thigh('l').y).toBeLessThan(-0.3);
+    expect(thigh('r').y).toBeLessThan(-0.3);
+    expect(thigh('l').x).toBeGreaterThan(0.2);
+    expect(thigh('r').x).toBeLessThan(-0.2);
+    // The rig is handed back as it was.
+    for (const t of thighs) expect(t.quaternion.angleTo(new Quaternion())).toBe(0);
+    expect(hips.position.y).toBe(0);
+  });
+});
+
+describe('horse model', () => {
+  it('has the coat and mane parts the colours are matched by', () => {
+    const parts = new Set((glbJson('quaternius/Horse.glb').materials ?? []).map((m) => m.name));
+    for (const p of [...COAT_PARTS, ...MANE_PARTS]) expect(parts.has(p), p).toBe(true);
+  });
+
+  it('recolours the coat keeping each swatch lighter or darker than the main coat', () => {
+    const main = new MeshStandardMaterial({ name: 'Main', color: '#804020' });
+    const light = new MeshStandardMaterial({ name: 'Main_Light', color: '#c06030' });
+    const hooves = new MeshStandardMaterial({ name: 'Hooves', color: '#202020' });
+    const mount = { animal: 'Horse', coat: '#e0e0e0', mane: null } as const;
+    const lum = (c: Color): number => c.r + c.g + c.b;
+    const m = horseColour(main, mount, main.color);
+    expect(m.getHexString()).toBe('e0e0e0');
+    expect(lum(horseColour(light, mount, main.color))).toBeGreaterThan(lum(m));
+    expect(horseColour(hooves, mount, main.color).equals(hooves.color)).toBe(true);
+    // No coat given: the model's own colour.
+    expect(horseColour(main, { ...mount, coat: null }, main.color).equals(main.color)).toBe(true);
+  });
+
+  it('merges its parts into one vertex-coloured mesh on the same skeleton', () => {
+    const bone = new Bone();
+    bone.name = 'Body';
+    const skeleton = new Skeleton([bone]);
+    const part = (name: string, color: string): SkinnedMesh => {
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
+      g.setAttribute('normal', new BufferAttribute(new Float32Array(9), 3));
+      g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(12), 4));
+      g.setAttribute('skinWeight', new BufferAttribute(new Float32Array(12).fill(0.25), 4));
+      g.setIndex([0, 1, 2]);
+      const m = new SkinnedMesh(g, new MeshStandardMaterial({ name, color }));
+      m.bind(skeleton);
+      return m;
+    };
+    const horse = new Group();
+    const holder = new Group();
+    horse.add(holder);
+    holder.add(bone, part('Main', '#804020'), part('Hair', '#101010'));
+    oneMeshHorse(horse, { animal: 'Horse', coat: '#fefefe', mane: null });
+    const meshes: SkinnedMesh[] = [];
+    horse.traverse((o) => {
+      if (o instanceof SkinnedMesh) meshes.push(o as SkinnedMesh);
+    });
+    expect(meshes).toHaveLength(1);
+    const [mesh] = meshes;
+    expect(mesh!.skeleton).toBe(skeleton);
+    expect((mesh!.material as MeshStandardMaterial).vertexColors).toBe(true);
+    const color = mesh!.geometry.getAttribute('color');
+    expect(color.count).toBe(6);
+    // The coat part took the coat colour, the mane part kept its own.
+    expect(new Color(color.getX(0), color.getY(0), color.getZ(0)).getHexString()).toBe('fefefe');
+    expect(new Color(color.getX(3), color.getY(3), color.getZ(3)).getHexString()).toBe('101010');
+  });
+
+  it("measures a rider's height by body and headgear, not by a weapon held up", () => {
+    const root = new Group();
+    const head = new Bone();
+    head.name = 'head';
+    const hand = new Bone();
+    hand.name = nodeName('handslot.r');
+    root.add(head, hand);
+    const helmet = new Mesh();
+    head.add(helmet);
+    const spear = new Mesh();
+    hand.add(spear);
+    expect(figureMesh(new SkinnedMesh())).toBe(true);
+    expect(figureMesh(helmet)).toBe(true);
+    expect(figureMesh(spear)).toBe(false);
   });
 });
 
@@ -137,13 +241,17 @@ describe('MountRig', () => {
       const a = mixer.existingAction(clips.get(name)!, root);
       return !!a && a.isRunning() && a.getEffectiveWeight() > 0.5;
     };
+    const weight = (name: string): number => {
+      const a = mixer.existingAction(clips.get(name)!, root);
+      return a?.enabled ? a.getEffectiveWeight() : 0;
+    };
     const step = (sec: number): void => {
       for (let t = 0; t < sec; t += 0.05) {
         mixer.update(0.05);
         rig.update();
       }
     };
-    return { rig, running, step };
+    return { rig, running, weight, step };
   };
 
   it('stands, walks or gallops with the travel speed', () => {
@@ -163,7 +271,7 @@ describe('MountRig', () => {
   });
 
   it('flinches and returns to its stance, falls when the rider dies and stands up on a revive', () => {
-    const { rig, running, step } = make();
+    const { rig, running, weight, step } = make();
     rig.flinch(1);
     step(0.2);
     expect(running(HORSE_CLIPS.hitLeft)).toBe(true);
@@ -172,9 +280,33 @@ describe('MountRig', () => {
     rig.die();
     rig.gait(2.4);
     step(0.5);
+    expect(running(HORSE_CLIPS.death)).toBe(true);
     expect(running(HORSE_CLIPS.gallop)).toBe(false);
+    // Dead: blows no longer move it.
+    rig.flinch(1);
+    step(0.1);
+    expect(running(HORSE_CLIPS.hitLeft)).toBe(false);
     rig.revive();
     step(0.5);
     expect(running(HORSE_CLIPS.idle)).toBe(true);
+    expect(weight(HORSE_CLIPS.death)).toBe(0);
+  });
+
+  it('only shies while standing, and a step forward cuts a flinch short', () => {
+    const { rig, running, weight, step } = make();
+    rig.gait(2.4);
+    step(0.3);
+    rig.flinch(-1);
+    step(0.1);
+    expect(running(HORSE_CLIPS.hitRight)).toBe(false);
+    rig.gait(0);
+    step(0.4);
+    rig.flinch(-1);
+    step(0.1);
+    expect(running(HORSE_CLIPS.hitRight)).toBe(true);
+    rig.gait(0.8);
+    step(0.4);
+    expect(weight(HORSE_CLIPS.hitRight)).toBe(0);
+    expect(running(HORSE_CLIPS.walk)).toBe(true);
   });
 });
