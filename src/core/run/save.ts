@@ -164,6 +164,11 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
   }
   if (!isObj(v.phase) || typeof v.phase.kind !== 'string' || !PHASES.has(v.phase.kind)) return 'phase';
   if ('node' in v.phase && !(String(v.phase.node) in nodes)) return 'phase node';
+  if (
+    v.phase.kind === 'actCleared' &&
+    !(v.phase.act === v.act && typeof v.act === 'number' && ctx.content.db.acts[v.act + 1])
+  )
+    return 'phase act';
   if (!isObj(v.stats) || !Array.isArray(v.stats.livesLostByFloor)) return 'stats';
   return null;
 }

@@ -433,6 +433,7 @@ Spec: [0014](specs/0014-second-act.md).
   warband, items, gold and lives. Act 2's floors are numbered 16 to 30 (`MapGraph.firstFloor`, `shiftMap`),
   so team size, offer odds and recruit points carry on; its budgets and stat scaling use its own floors
   (`localFloor`). Its boss is the Iron Shogun.
-- A new phase, `actCleared`; saves stay at version 4 (old saves load unchanged).
-- **Balance:** the bot clears act 1 in 30.4% of runs and wins 18.6% (500 runs, seeds 1+); 27.0% and 13.3%
+- A new phase, `actCleared`; saves stay at version 4 (old saves load unchanged). Offer odds gain rows for
+  floors 16 to 30, where uniques keep growing likelier.
+- **Balance:** the bot clears act 1 in 30.4% of runs and wins 19.2% (500 runs, seeds 1+); 27.0% and 13.0%
   (400 runs, seeds 2000+). About half to three fifths of the runs that reach act 2 win it.

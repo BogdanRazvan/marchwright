@@ -69,7 +69,7 @@ console.log(`Win rate: ${pct(wins, runs)} (${wins}/${runs})`);
 acts.forEach((act, i) => {
   const before = i === 0 ? runs : (cleared[i - 1] ?? 0);
   console.log(
-    `  ${act.name}: cleared by ${pct(cleared[i] ?? 0, runs)} of runs${i > 0 ? `, ${pct(cleared[i] ?? 0, Math.max(1, before))} of those that reached it` : ''}`,
+    `  ${act.name}: cleared by ${pct(cleared[i] ?? 0, runs)} of runs, ${pct(cleared[i] ?? 0, Math.max(1, before))} of those that reached it`,
   );
 });
 console.log('');

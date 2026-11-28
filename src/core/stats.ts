@@ -56,7 +56,7 @@ export interface Stats {
   reflectBlocked: number;
   /** Percent more attack damage at 0 health, scaling with health missing (Thera Monk). */
   damageWhenHurt: number;
-  /** When above 0: each basic attack takes exactly 1 health and nothing else hurts (a statue). */
+  /** When above 0: exactly this many basic attacks break it, and nothing else hurts it (a statue). */
   hitsToBreak: number;
   /** Percent more attack damage on a target 2 or more cells away (Ashigaru). */
   reachBonus: number;

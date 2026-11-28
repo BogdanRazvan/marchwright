@@ -1,7 +1,7 @@
 # 0014. A second act
 
 **Date**: 2026-11-29
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
@@ -60,13 +60,12 @@ carries on. Decided in an unattended (`--auto`) run, so every decision here is *
 ## Follow-up
 
 - [ ] Assumed: the theme, the boss, no reward between acts, act 2 reusing act 1's pools and map shape.
-- [ ] Offer odds past floor 15 reuse floor 15's row; give act 2 its own rows if rarer units should grow
-      likelier still.
+- [x] Offer odds for floors 16 to 30 have their own rows (review finding): uniques from 36% to 45%, rares held at 45%.
 
 ## Build notes
 
 - The first boss (11,000 health, a 3★ escort, +24% stats) stopped every run: 0% of the runs that reached it
   won. The tuned boss above lets 49% to 61% of the runs that clear act 1 win act 2.
-- `npm run sim -- --runs 500`: act 1 cleared by 30.4%, the run won by 18.6% (61.2% of act 1 clears). Seeds
-  2000 to 2399: 27.0% and 13.3% (49.1%).
+- `npm run sim -- --runs 500`: act 1 cleared by 30.4%, the run won by 19.2% (63.2% of act 1 clears). Seeds
+  2000 to 2399: 27.0% and 13.0% (48.1%).
 - `activeFloor` now counts run floors on the map too, so the board keeps its size between acts.

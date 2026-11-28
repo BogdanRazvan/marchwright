@@ -944,9 +944,14 @@ class Battle {
     return this.units.filter((o) => o.alive && o.team === u.team);
   }
 
-  /** How many living enemies are targeting this unit right now. */
+  /** How many living enemies are attacking this unit: targeting it now, or with a blow in flight at it. */
   attackersOf(u: Unit): number {
-    return this.units.filter((o) => o.alive && o.team !== u.team && o.target === u).length;
+    const ids = new Set(
+      this.units.filter((o) => o.alive && o.team !== u.team && o.target === u).map((o) => o.uid),
+    );
+    for (const h of this.pending)
+      if (h.target === u && h.attacker.alive && h.attacker.team !== u.team) ids.add(h.attacker.uid);
+    return ids.size;
   }
 
   select(owner: Unit, sel: TargetSelector, pc: ProcCtx, prev: readonly Unit[]): Unit[] {
@@ -1400,9 +1405,9 @@ class Battle {
       return { dealt: 0, dodged: true };
     }
     if (target.stats.hitsToBreak > 0) {
-      // A statue: each basic attack chips exactly 1 off, nothing else hurts it.
+      // A statue: each basic attack chips off 1/hitsToBreak of it, nothing else hurts it.
       if (cause !== 'attack') return { dealt: 0, dodged: false };
-      raw = 1;
+      raw = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);
     }
     let dmg = raw;
     const resist =
@@ -1423,7 +1428,8 @@ class Battle {
       dmg *= Math.max(0, target.stats.damageTakenFromOthers);
     if (cause !== 'dot' && cause !== 'overtime') dmg -= target.stats.damageReductionFlat;
     dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
-    if (target.stats.hitsToBreak > 0) dmg = 1;
+    // Exactly hitsToBreak attacks break it, whatever its health.
+    if (target.stats.hitsToBreak > 0) dmg = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);
     if (dmg <= 0) return { dealt: 0, dodged: false };
 
     // The first attacks from each enemy are blocked (Bhikkhu, Thera), some sent back (reflectBlocked).
@@ -1514,6 +1520,8 @@ class Battle {
           { cause: 'item', eventSource: src, eventDamage: dmg, depth: depth + 1 },
           from,
         );
+        // Every living ally hears it, summons included, even when the blow was fatal (Gokenin filters
+        // on ranged allies itself).
         if (cause === 'attack' && src)
           for (const ally of this.alliesOf(target))
             if (ally !== target)
@@ -1627,7 +1635,9 @@ class Battle {
     const te = r.te;
     if (te.oncePerBattle && r.fired && !skipOnceCheck) return;
     if (te.cooldownSec !== undefined && this.tick < r.readyAt) return;
-    const other = pc.eventTarget ?? pc.eventSource ?? null;
+    // The other unit: the attacker for onAllyAttacked (the target is the ally hit), else the event target.
+    const other =
+      te.trigger === 'onAllyAttacked' ? (pc.eventSource ?? null) : (pc.eventTarget ?? pc.eventSource ?? null);
     if (te.perUnitLimit !== undefined && other && (r.seen.get(other.uid) ?? 0) >= te.perUnitLimit) return;
     if (te.sameTarget && (pc.eventTarget ?? null) !== r.lastTarget) {
       r.lastTarget = pc.eventTarget ?? null;

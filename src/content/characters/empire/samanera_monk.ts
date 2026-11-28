@@ -110,7 +110,7 @@ export default defineCharacter({
       name: 'Still Mind',
       role: 'Hard to land a blow on one on one.',
       description:
-        'Blocks {stats.flat.dodgeChance%} of attacks, and {stats.flat.duelDodge%} more while only one enemy is attacking him.',
+        'Dodges {stats.flat.dodgeChance%} of attacks, and {stats.flat.duelDodge%} more while only one enemy is attacking him.',
       stats: {
         flat: {
           dodgeChance: 0.1,

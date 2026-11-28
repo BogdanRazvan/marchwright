@@ -79,7 +79,10 @@ export interface AbilityDef {
    */
   readonly description: string;
   readonly steps: readonly EffectStep[];
-  /** Cast for free every Nth basic attack instead of with mana, without changing target (Chūnin). */
+  /**
+   * Cast for free every Nth basic attack instead of with mana, without changing target (Chūnin). Fires
+   * `onCast` triggers like any cast.
+   */
   readonly everyAttacks?: number;
   /** Cast at most this many times a battle. */
   readonly maxCasts?: number;

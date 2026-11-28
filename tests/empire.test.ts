@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
+import { createGameCtx } from '../src/content';
+import { battle, ctx, eventsOf, setup, testDb, uidOf } from './helpers';
 
 /** The Eastern Empire (spec 0013): roster shape and the mechanics its abilities brought in. */
 const units = ctx.content.db.units;
@@ -34,10 +35,49 @@ describe('Eastern Empire roster', () => {
 
 describe('Eastern Empire mechanics', () => {
   it('First Strike: the bonus lands once per enemy', () => {
-    const r = battle([setup('genin', 3, 5, tough)], [setup('t_dummy', 3, 4)]);
+    // Two strikers in turn: the bonus opens on each of them, and never twice on one.
+    const r = battle([setup('genin', 3, 5, tough)], [setup('t_striker', 3, 4), setup('t_striker', 2, 4)]);
     const me = uidOf(r, 'genin');
     const bonus = eventsOf(r, 'damage').filter((d) => d.source === me && d.cause === 'trait');
-    expect(bonus).toHaveLength(1);
+    expect(bonus).toHaveLength(2);
+    expect(new Set(bonus.map((b) => b.target)).size).toBe(2);
+  });
+
+  it('sameTarget: the every-Nth count starts again on a new target', () => {
+    // A test unit that stuns on every 2nd hit in a row on one target. Its first hit kills the frail unit,
+    // so the count restarts on the dummy, and the stun lands on the dummy's 2nd hit, not its 1st.
+    const cx = createGameCtx({
+      ...testDb,
+      units: {
+        ...testDb.units,
+        t_pair: {
+          ...testDb.units.t_striker!,
+          id: 't_pair',
+          passive: {
+            id: 't_pair',
+            name: 'Pair',
+            role: 'Test unit.',
+            description: 'Stuns on every 2nd hit in a row on one target.',
+            triggers: [
+              {
+                trigger: 'onAttackHit',
+                everyN: 2,
+                sameTarget: true,
+                steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'stun', durationSec: 1 }] }],
+              },
+            ],
+          },
+        },
+      },
+    });
+    const r = battle([setup('t_pair', 3, 5, tough)], [setup('t_frail', 3, 4), setup('t_dummy', 2, 4)], 1, cx);
+    const me = uidOf(r, 't_pair');
+    const dummy = uidOf(r, 't_dummy', 'enemy');
+    const onDummy = eventsOf(r, 'damage').filter(
+      (d) => d.source === me && d.target === dummy && d.cause === 'attack',
+    );
+    const stun = eventsOf(r, 'statusApplied').find((s) => s.uid === dummy && s.status === 'stun');
+    expect(stun?.tick).toBe(onDummy[1]?.tick);
   });
 
   it("Vanish: invisible, then a dash to the nearest enemy that isn't melee", () => {
@@ -101,7 +141,7 @@ describe('Eastern Empire mechanics', () => {
     const rate = (enemies: number): number => {
       let dodged = 0;
       let swings = 0;
-      for (let seed = 1; seed <= 8; seed++) {
+      for (let seed = 1; seed <= 16; seed++) {
         const foes = [setup('t_striker', 3, 4), setup('t_striker', 2, 4), setup('t_striker', 4, 4)];
         const r = battle([setup('samanera_monk', 3, 5, tough)], foes.slice(0, enemies), seed);
         const me = uidOf(r, 'samanera_monk');
@@ -110,8 +150,9 @@ describe('Eastern Empire mechanics', () => {
       }
       return dodged / swings;
     };
-    expect(rate(1)).toBeGreaterThan(0.18);
-    expect(rate(3)).toBeLessThan(0.18);
+    // 25% against one attacker, 10% against three.
+    expect(rate(1)).toBeGreaterThan(0.2);
+    expect(rate(3)).toBeLessThan(0.15);
   });
 
   it('Flurry: three fast attacks on one enemy stun it', () => {
@@ -119,7 +160,27 @@ describe('Eastern Empire mechanics', () => {
     const dummy = uidOf(r, 't_dummy', 'enemy');
     expect(eventsOf(r, 'statusApplied').some((s) => s.uid === dummy && s.status === 'stun')).toBe(true);
     const me = uidOf(r, 'samanera_monk');
-    expect(eventsOf(r, 'statusEnded').some((s) => s.uid === me && s.status === 'flurry')).toBe(true);
+    // Exactly three attacks spend the three charges (every hit counts, not only the one that stuns).
+    const on = eventsOf(r, 'statusApplied').find((s) => s.uid === me && s.status === 'flurry');
+    const off = eventsOf(r, 'statusEnded').find((s) => s.uid === me && s.status === 'flurry');
+    expect(off).toBeDefined();
+    const hits = eventsOf(r, 'damage').filter(
+      (d) =>
+        d.source === me && d.cause === 'attack' && d.tick > (on?.tick ?? 0) && d.tick <= (off?.tick ?? 0),
+    );
+    expect(hits).toHaveLength(3);
+  });
+
+  it('a statue takes no spell damage and breaks after exactly 6 attacks, whatever its health', () => {
+    const big = { bonus: { pct: { maxHp: 500 } } };
+    const r = battle(
+      [setup('thera_statue', 3, 5, big), setup('t_dummy', 0, 7)],
+      [setup('t_zapper', 3, 3, { bonus: { flat: { startingMana: 1000 } } }), setup('t_striker', 3, 4)],
+    );
+    const statue = uidOf(r, 'thera_statue');
+    const hits = eventsOf(r, 'damage').filter((d) => d.target === statue && d.amount > 0);
+    expect(hits.every((d) => d.cause === 'attack')).toBe(true);
+    expect(hits).toHaveLength(6);
   });
 
   it('Iron Palms: the first two attacks from each enemy are blocked', () => {
