@@ -1,7 +1,7 @@
 # 0010. Healing can't erase a fight
 
 **Date**: 2026-11-28
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 

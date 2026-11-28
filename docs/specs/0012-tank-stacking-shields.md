@@ -1,7 +1,7 @@
 # 0012. Tank stacking and shields
 
 **Date**: 2026-11-28
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 

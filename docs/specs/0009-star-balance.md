@@ -1,7 +1,7 @@
 # 0009. Star balance: every evolution is a clear upgrade
 
 **Date**: 2026-11-28
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 
