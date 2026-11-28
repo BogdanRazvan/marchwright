@@ -21,6 +21,7 @@
     "factions": "tsx src/tools/factions.ts",
     "evolutions": "tsx src/tools/evolutions.ts",
     "stars": "tsx src/tools/stars.ts",
+    "comps": "tsx src/tools/comps.ts",
     "assets": "tsx src/tools/genAssets.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },

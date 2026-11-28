@@ -64,7 +64,7 @@ export default defineCharacter({
           effects: [
             {
               type: 'shield',
-              amount: { flat: 450, ap: true },
+              amount: { flat: 338, ap: true },
               durationSec: 6,
               onBreak: [
                 {

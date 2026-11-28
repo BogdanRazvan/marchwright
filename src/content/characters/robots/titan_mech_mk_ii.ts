@@ -80,7 +80,7 @@ export default defineCharacter({
                   amount: {
                     pct: {
                       of: 'selfMaxHp',
-                      value: 6,
+                      value: 4.5,
                     },
                   },
                   durationSec: 3,

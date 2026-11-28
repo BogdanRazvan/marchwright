@@ -319,6 +319,6 @@ describe('faction bonuses', () => {
 
   it('Rangers: more attack damage per cell of distance', () => {
     const near = stats('ranger_scout', [], ['ranger_scout', 'ranger_trapper']);
-    expect(near.damagePerCell).toBe(15);
+    expect(near.damagePerCell).toBe(18);
   });
 });

@@ -142,7 +142,7 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'members',
         description: 'Robots repair {0.0.0} every second.',
-        triggers: [repair(3)],
+        triggers: [repair(3.5)],
       }),
       tier({
         count: 4,
@@ -171,14 +171,14 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Rangers deal {stats.flat.damagePerCell}% more attack damage for each cell between them and their target.',
-        stats: { flat: { damagePerCell: 15 } },
+        stats: { flat: { damagePerCell: 18 } },
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description:
           'Rangers deal {stats.flat.damagePerCell}% more attack damage per cell of distance. When struck by an attack, they push adjacent enemies back {0.0.0} cell.',
-        stats: { flat: { damagePerCell: 15 } },
+        stats: { flat: { damagePerCell: 18 } },
         triggers: [pushback(1)],
       }),
       tier({
