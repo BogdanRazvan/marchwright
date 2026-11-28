@@ -18,7 +18,17 @@ import {
   VectorKeyframeTrack,
 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { BODY_PROPS, EXTRA_PROPS, extraProp, HORSE_CLIPS, look3d, SEAT_CLIP } from '../src/art/look3d';
+import {
+  BODY_PROPS,
+  EXTRA_PROPS,
+  extraProp,
+  HORSE_CLIPS,
+  HORSE_STRIDE,
+  look3d,
+  SEAT_CLIP,
+} from '../src/art/look3d';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { contentDb } from '../src/content';
 import { dressHorse, horseColour } from '../src/render3d/horse';
 import {
@@ -160,18 +170,75 @@ describe('horse model', () => {
     for (const p of [...COAT_PARTS, ...MANE_PARTS]) expect(parts.has(p), p).toBe(true);
   });
 
-  it('recolours the coat keeping each swatch lighter or darker than the main coat', () => {
+  it('colours the coat part in the coat, the mane part in the mane, and leaves other parts be', () => {
     const main = new MeshStandardMaterial({ name: 'Main', color: '#804020' });
-    const light = new MeshStandardMaterial({ name: 'Main', color: '#c06030' });
-    const hooves = new MeshStandardMaterial({ name: 'Hooves', color: '#202020' });
-    const mount = { animal: 'Horse', coat: '#e0e0e0', mane: null, cloth: null, trim: null } as const;
-    const lum = (c: Color): number => c.r + c.g + c.b;
-    const m = horseColour(main, mount, main.color);
-    expect(m.getHexString()).toBe('e0e0e0');
-    expect(lum(horseColour(light, mount, main.color))).toBeGreaterThan(lum(m));
-    expect(horseColour(hooves, mount, main.color).equals(hooves.color)).toBe(true);
-    // No coat given: the model's own colour.
-    expect(horseColour(main, { ...mount, coat: null }, main.color).equals(main.color)).toBe(true);
+    const hair = new MeshStandardMaterial({ name: 'Hair', color: '#101010' });
+    const other = new MeshStandardMaterial({ name: 'Saddle', color: '#202020' });
+    const mount = { animal: 'Horse', coat: '#e0e0e0', mane: '#c0b0a0', cloth: null, trim: null } as const;
+    expect(horseColour(main, mount, main.color).getHexString()).toBe('e0e0e0');
+    expect(horseColour(hair, mount, main.color).getHexString()).toBe('c0b0a0');
+    expect(horseColour(other, mount, main.color).equals(other.color)).toBe(true);
+    // No colours given: the model's own.
+    const own = { ...mount, coat: null, mane: null };
+    expect(horseColour(main, own, main.color).equals(main.color)).toBe(true);
+    expect(horseColour(hair, own, main.color).equals(hair.color)).toBe(true);
+  });
+
+  it('dresses the real model: tack on, hooves and nostrils dark, forelock and mane in the mane colour', async () => {
+    const bytes = readFileSync(new URL('../public/models/quaternius/Horse.glb', import.meta.url));
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    const gltf = await new GLTFLoader().parseAsync(buffer, '');
+    const horse = cloneSkinned(gltf.scene);
+    const mount = {
+      animal: 'Horse',
+      coat: '#ffffff',
+      mane: '#ffffff',
+      cloth: '#ff0000',
+      trim: null,
+    } as const;
+    const seat = dressHorse(horse, mount);
+    const meshes: SkinnedMesh[] = [];
+    horse.traverse((o) => {
+      if (o instanceof SkinnedMesh) meshes.push(o as SkinnedMesh);
+    });
+    expect(meshes.map((m) => m.name)).toEqual(['HorseBody']);
+    const mesh = meshes[0]!;
+    const g = mesh.geometry;
+    const pos = g.getAttribute('position');
+    const col = g.getAttribute('color');
+    const bones = mesh.skeleton.bones.map((b) => b.name);
+    const near = (v: number, hex: string): boolean =>
+      `#${new Color(col.getX(v), col.getY(v), col.getZ(v)).getHexString()}` === hex;
+    let hooves = 0;
+    let nostrils = 0;
+    let red = 0;
+    let lightHead = 0;
+    for (let v = 0; v < pos.count; v++) {
+      if (near(v, '#2a221d')) {
+        hooves++;
+        // Only at the bottom of the legs (the model is ~6.9 tall, its knees at ~1.7).
+        expect(pos.getZ(v)).toBeLessThan(1);
+      }
+      if (near(v, '#141110')) {
+        nostrils++;
+        // At the nose, down the face: never up at the poll.
+        expect(pos.getZ(v)).toBeLessThan(6);
+      }
+      if (near(v, '#ff0000')) red++;
+      // The poll (ears, forelock): all in the (white) coat and mane colours, none dark.
+      if (pos.getZ(v) > 6.5) {
+        lightHead++;
+        expect(col.getX(v)).toBeGreaterThan(0.8);
+      }
+    }
+    expect(hooves, 'hooves').toBeGreaterThan(30);
+    expect(nostrils, 'nostrils').toBeGreaterThan(0);
+    expect(red, 'blanket').toBeGreaterThan(20);
+    expect(lightHead, 'forelock').toBeGreaterThan(0);
+    // The seat is on the back, well up the horse (bind space: z up).
+    const torso = bones.indexOf('Torso');
+    const bind = seat!.clone().applyMatrix4(mesh.skeleton.boneInverses[torso]!.clone().invert());
+    expect(bind.z).toBeGreaterThan(0.6 * 6.9);
   });
 
   it("becomes one smooth, vertex-coloured mesh on the same skeleton, coat in the mount's colours", () => {
@@ -329,7 +396,7 @@ describe('MountRig', () => {
         rig.update();
       }
     };
-    return { root, body, rig, running, weight, standing, step };
+    return { root, body, rig, mixer, clips, running, weight, standing, step };
   };
 
   it('stands, walks or gallops with the travel speed', () => {
@@ -464,15 +531,27 @@ describe('MountRig', () => {
     expect(rider.position.distanceTo(expected)).toBeLessThan(1e-6);
   });
 
-  it('gallops from 0.55 cells a second and walks again only below 0.45', () => {
+  it('changes gait in step: the front-left touchdown lines up across walk and gallop', () => {
+    const { rig, mixer, clips, step } = make();
+    rig.gait(0.3);
+    step(0.3);
+    const walk = mixer.existingAction(clips.get(FULL.walk)!, undefined)!;
+    const phase = walk.time / walk.getClip().duration;
+    rig.gait(2);
+    const gallop = mixer.existingAction(clips.get(FULL.gallop)!, undefined)!;
+    const expected = (((phase - HORSE_STRIDE.walk + HORSE_STRIDE.gallop) % 1) + 1) % 1;
+    expect(gallop.time / gallop.getClip().duration).toBeCloseTo(expected, 6);
+  });
+
+  it('gallops from 0.6 cells a second and walks again only below 0.5', () => {
     const { rig, running, step } = make();
-    rig.gait(0.6);
+    rig.gait(0.65);
     step(0.4);
     expect(running(FULL.gallop)).toBe(true);
-    rig.gait(0.5);
+    rig.gait(0.55);
     step(0.4);
     expect(running(FULL.gallop)).toBe(true);
-    rig.gait(0.4);
+    rig.gait(0.45);
     step(0.4);
     expect(running(FULL.walk)).toBe(true);
   });

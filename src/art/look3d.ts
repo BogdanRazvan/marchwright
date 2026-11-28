@@ -150,6 +150,12 @@ export const HORSE_CLIPS = {
   hitRight: null,
 } as const satisfies Record<string, string | null>;
 
+/**
+ * Where in its walk and run (gallop) clips the front-left hoof touches down, as a fraction of the
+ * cycle (measured), so a change of gait carries on in step.
+ */
+export const HORSE_STRIDE = { walk: 0.45, gallop: 0.52 } as const;
+
 /** The rider's clip whose first frame gives the seated lower body (every KayKit body has it). */
 export const SEAT_CLIP = 'Sit_Chair_Pose';
 

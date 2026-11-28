@@ -23,7 +23,7 @@ import {
   type Object3D,
   Vector3,
 } from 'three';
-import { HORSE_CLIPS } from '../art/look3d';
+import { HORSE_CLIPS, HORSE_STRIDE } from '../art/look3d';
 
 /**
  * A glTF node name as three.js loads it: the loader strips the dots, so the rig's "upperleg.l" is
@@ -149,10 +149,10 @@ export function seated(clip: AnimationClip, seat: readonly KeyframeTrack[]): Ani
 export const WALK_PACE = 0.13;
 export const GALLOP_PACE = 1.29;
 /** Travel speed (cells per second) from which it gallops, and below which it walks again. */
-const GALLOP_FROM = 0.55;
-const WALK_FROM = 0.45;
+const GALLOP_FROM = 0.6;
+const WALK_FROM = 0.5;
 /** How far each cycle may be sped up or slowed down to keep pace (the walk is a slow one). */
-const RATE = { walk: [0.6, 2.6], gallop: [0.5, 1.8] } as const;
+const RATE = { walk: [0.6, 3.6], gallop: [0.28, 1.8] } as const;
 /** It sets off above this speed and stops below the lower one (no flicker as a turn eases out). */
 const START = 0.15;
 const STOP = 0.05;
@@ -416,8 +416,14 @@ export class MountRig {
     const from = this.loop;
     const stride = (x: AnimationAction): boolean => x === this.actions.walk || x === this.actions.gallop;
     a.reset().setEffectiveWeight(1).fadeIn(blend).play();
-    // Walk to gallop and back: start the new cycle at the same point of the stride.
-    if (stride(a) && stride(from)) a.time = (from.time / from.getClip().duration) * a.getClip().duration;
+    // Walk to gallop and back: start the new cycle at the same point of the stride (lined up on the
+    // front-left hoof's touchdown, which falls at a different point of each clip).
+    if (stride(a) && stride(from)) {
+      const touch = (x: AnimationAction): number =>
+        x === this.actions.walk ? HORSE_STRIDE.walk : HORSE_STRIDE.gallop;
+      const phase = from.time / from.getClip().duration - touch(from) + touch(a);
+      a.time = (phase - Math.floor(phase)) * a.getClip().duration;
+    }
     from.fadeOut(blend);
     this.loop = a;
   }

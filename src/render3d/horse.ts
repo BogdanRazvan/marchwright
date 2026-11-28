@@ -64,8 +64,8 @@ const SADDLE_AT = 0.28;
 export const SADDLE_BONE = bone('Torso');
 /** The front knee: the coat turns to the points below it. */
 const KNEE = bone('FrontLowLegL');
-/** Mane-part vertices on the head (the eyes) keep this colour; below the knee, the hooves. */
-const EYES = new Color('#141110');
+/** Mane-part vertices at the front of the head (the nostrils) keep this colour; below the knee, the hooves. */
+const MUZZLE = new Color('#141110');
 const HOOVES = new Color('#2a221d');
 
 /** Leather, and the points' (lower legs') share of the mane colour. */
@@ -178,6 +178,15 @@ export function buildHorse(parts: readonly SkinnedMesh[], mount: Mount): HorseSh
   const h = height(parts);
   const knee = at(KNEE)?.head.z ?? h * 0.25;
   const head = skeleton.bones.findIndex((b) => b.name === bone('Head'));
+  const headAxis = at(bone('Head'));
+  const toward = new Vector3();
+  /** Whether vertex `v` lies toward the nose along the head (not at the poll, where the forelock is). */
+  const muzzle = (
+    pos: { getX(i: number): number; getY(i: number): number; getZ(i: number): number },
+    v: number,
+  ): boolean =>
+    !!headAxis &&
+    toward.set(pos.getX(v), pos.getY(v), pos.getZ(v)).sub(headAxis.head).dot(headAxis.dir) > 0.12 * h;
 
   const mats = parts.map((p) => p.material as MeshStandardMaterial);
   const main = mats.find((m) => m.name === 'Main')?.color ?? new Color('#8a4a20');
@@ -234,8 +243,9 @@ export function buildHorse(parts: readonly SkinnedMesh[], mount: Mount): HorseSh
         col.multiplyScalar(0.84 + 0.26 * smooth(0.42 * h, 0.83 * h, z));
         col.lerp(maneColour, POINTS * smooth(knee * 1.1, knee * 0.45, z));
       } else if (mane) {
-        // The model paints mane, tail, eyes and hooves alike: the eyes and hooves stay dark.
-        if (dominant(si, sw, v) === head) col.copy(EYES);
+        // The model paints mane, tail, forelock, nostrils and hooves alike: the nostrils (the
+        // front of the head) and the hooves stay dark; the forelock takes the mane's colour.
+        if (dominant(si, sw, v) === head && muzzle(pos, v)) col.copy(MUZZLE);
         else if (z < knee * 0.55) col.copy(HOOVES);
       }
       rgb.set([col.r, col.g, col.b], v * 3);
@@ -418,7 +428,7 @@ export function dressHorse(horse: Object3D, mount: Mount): Vector3 | null {
     return null;
   }
   const mesh = new SkinnedMesh(shape.geometry, HORSE_MATERIAL);
-  mesh.name = 'Horse';
+  mesh.name = 'HorseBody';
   mesh.position.copy(first.position);
   mesh.quaternion.copy(first.quaternion);
   mesh.scale.copy(first.scale);

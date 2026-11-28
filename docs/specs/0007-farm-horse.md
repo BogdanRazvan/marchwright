@@ -47,11 +47,14 @@ presentation only. Decided in an unattended (`--auto`) run: every decision is **
   - The saddle sits 28% of the way from Torso to Shoulders.
   - Build and size are unchanged from spec 0006.
 - **Colours.** The pack's coat reads orange under the game's light, so the Scout's bay is set to
-  `#6b3a24`. The mane part also holds the eyes and hooves, which keep their own dark colours whatever the
-  mane's colour.
+  `#6b3a24`. The mane part also holds the nostrils and hooves, which stay dark whatever the mane's colour.
+  The forelock at the poll takes the mane's colour.
 - **Paces**, measured from the new clips: the walk is slow, 0.13 horse lengths a second, and the run is
-  1.29. It canters from 0.55 cells a second and walks again below 0.45. A cycle may run between 0.6x and
-  2.6x speed walking and between 0.5x and 1.8x running. Turning on the spot walks, capped at 0.4.
+  1.29. It canters from 0.6 cells a second and walks again below 0.5. A cycle may run between 0.6x and
+  3.6x speed walking and between 0.28x and 1.8x running, so one gait or the other keeps pace at every
+  speed. Turning on the spot walks, capped at 0.4.
+- **Gait changes in step.** The front-left hoof touches down at 45% of the walk and 52% of the run
+  (`HORSE_STRIDE`), and a gait change keeps that point lined up.
 
 ## Build plan
 
