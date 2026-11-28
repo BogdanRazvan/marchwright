@@ -28,7 +28,7 @@ describe('templars', () => {
       units.foot_archer?.stats.range,
       units.longbowmen?.stats.range,
       units.crossbowmen?.stats.range,
-    ]).toEqual([4, 10, 4]);
+    ]).toEqual([4, 10, 6]);
     expect([units.monk?.stats.range, units.priest?.stats.range, units.cardinal?.stats.range]).toEqual([
       4, 5, 6,
     ]);

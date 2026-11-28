@@ -24,8 +24,10 @@ export const STEP_FLOOR = 100;
 export const STEP_MEDIAN = 115;
 /** Peer scores must stay within ± this. */
 export const PEER_BAND = 0.3;
+/** A step's margin at the floor within ± this counts as a tie: the margin curve is not smooth near zero. */
+export const TIE = 0.03;
 /** Battles per setup (half from each side). */
-export const DEFAULT_SEEDS = 8;
+export const DEFAULT_SEEDS = 16;
 
 /** Game context with every faction trait out of reach, so a unit is measured on its own. */
 export function measureCtx(db: ContentDb = contentDb): GameCtx {
@@ -57,14 +59,46 @@ export function upgradeLinks(ctx: GameCtx): Link[] {
   );
 }
 
+/**
+ * A support cast summons units or buffs allies. Its strength doesn't grow with stars by numbers alone (a
+ * summon keeps its own 1★ stats, an ally buff its flat values), so these lines wait on a rules decision
+ * (spec 0009 follow-up) and are reported but not held to the floor.
+ */
+export function supportCast(ctx: GameCtx, u: UnitDef): boolean {
+  const cast = ctx.content.db.abilities[u.ability];
+  return (cast?.steps ?? []).some((st) =>
+    st.effects.some(
+      (e) =>
+        e.type === 'summon' ||
+        (e.type === 'buff' &&
+          st.target.kind !== 'self' &&
+          'team' in st.target &&
+          st.target.team === 'allies'),
+    ),
+  );
+}
+
 const ehp = (u: UnitDef): number => u.stats.maxHp * (1 + u.stats.armor / 100);
 const dps = (u: UnitDef): number => u.stats.attackDamage * u.stats.attackSpeed;
 
 /**
- * The two teammates for a star: the sturdiest melee unit and the median ranged attacker by damage per
- * second, skipping the units under test.
+ * Fixed teammates per star, so tuning one unit never changes who fights beside the others. They are
+ * what the fallback rule below picked on the content of 2026-11-28.
+ */
+const FIXED_MATES: Record<number, readonly [string, string]> = {
+  1: ['robot_titan', 'ninja_shuriken'],
+  2: ['titan_mech_mk_ii', 'silent_shuriken_adept'],
+  3: ['titan_mech_mk_iii', 'phantom_shuriken_adept'],
+  4: ['titan_mech_omega', 'ghost_shuriken_adept'],
+};
+
+/**
+ * The two teammates for a star: the fixed pair, unless one is under test or gone. Then the rule: the
+ * sturdiest melee unit and the median ranged attacker by damage per second, skipping the units under test.
  */
 export function matesAt(ctx: GameCtx, stars: number, skip: readonly string[] = []): string[] {
+  const fixed = FIXED_MATES[stars];
+  if (fixed && fixed.every((id) => ctx.content.db.units[id] && !skip.includes(id))) return [...fixed];
   const pool = players(ctx).filter((u) => u.stars === stars && !skip.includes(u.id));
   const melee = pool
     .filter((u) => u.stats.range <= 1)

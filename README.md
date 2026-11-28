@@ -30,6 +30,7 @@ npm run dev          # http://localhost:5173
 | `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                 |
 | `npm run factions [-- --trait ember]`   | Faction power report: each tier as team power %, checked against budget  |
 | `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches               |
+| `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread  |
 | `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)      |
 
 ## Controls
@@ -132,6 +133,11 @@ Every role evolves along two paths, each with its own stat shape, a signature pa
 
 `npm run evolutions` pits the two paths of every line against each other in mirror team fights; keep
 each pair within a ±0.08 health margin by tuning the evolved characters' stats in their files.
+
+`npm run stars` measures each evolution against its base: the extra health and attack damage the base
+would need to fight as well (the step). Every step must be at least +100% (`tests/stars.test.ts` checks
+it), each star level's median at least +115%, and units of the same stars and cost stay within ±0.30 of
+each other in mirror fights (spec 0009).
 
 ### Characters: one file each
 

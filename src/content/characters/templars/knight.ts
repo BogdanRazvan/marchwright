@@ -43,12 +43,12 @@ export default defineCharacter({
     mount: { animal: 'Horse', coat: '#43362f', mane: '#17120f', cloth: '#2f4a6b', trim: null },
   },
   stats: {
-    maxHp: 1500, // health
+    maxHp: 1690, // health
     armor: 60, // reduces physical damage (basic attacks, bleed)
     magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 2, // cells per second
     turnSpeed: 264, // degrees per second
-    attackDamage: 115, // per basic attack
+    attackDamage: 130, // per basic attack
     attackSpeed: 0.8, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)

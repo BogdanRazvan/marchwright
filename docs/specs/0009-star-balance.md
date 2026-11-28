@@ -62,7 +62,11 @@ bot in `npm run sim` reaches 2★ often but never 3★ (that takes nine copies),
   teammate sets for the step, sides alternating), and it lives in one module that the report and the test
   both use.
 - **AC-3**: Floor. Every upgrade link's step is at least +100%: the base needs at least double health and
-  attack damage to fight as well as what it evolves into.
+  attack damage to fight as well as what it evolves into. In the test, the base boosted by +100% must not
+  beat the evolved unit by more than a tie (margin −0.03), because the margin is not smooth near zero.
+  Exception (Assumed, found during the build): links into a support cast (a summon, or a buff on allies)
+  are reported but not held to the floor; their strength can't grow with stars by numbers alone (see
+  Follow-up).
 - **AC-4**: Median. At every star level (1★ to 2★, 2★ to 3★, 3★ to 4★) the median step is at least +115%,
   and the 2★ to 3★ and 3★ to 4★ medians are higher than before.
 - **AC-5**: Longbowmen to Crossbowmen. Its step is at least +100%, and Crossbowmen beat one Longbowmen in
@@ -164,8 +168,14 @@ slipping when content changes later.
   itself; faction power is the `factions` report's job. No items.
 - A battle pits two mirror teams: the unit under test plus two teammates, the same teammates on both
   sides, placed by `autoPlace`. Sides alternate by seed (even seeds the first team is the player).
-- Teammates for a star: the sturdiest melee unit at that star (highest `maxHp × (1 + armor/100)`) and the
-  median ranged unit by damage per second (`attackDamage × attackSpeed`), skipping either unit under test.
+- Teammates for a star: a fixed pair per star (Titan Mech line and Shuriken line: `robot_titan` +
+  `ninja_shuriken`, `titan_mech_mk_ii` + `silent_shuriken_adept`, `titan_mech_mk_iii` +
+  `phantom_shuriken_adept`, `titan_mech_omega` + `ghost_shuriken_adept`). They are what the rule below
+  picked on the content of 2026-11-28, fixed so that tuning one unit never changes who fights beside the
+  others (found during the build: with the rule alone, every retune moved unrelated links). The rule is
+  the fallback when a fixed mate is under test: the sturdiest melee unit at that star (highest
+  `maxHp × (1 + armor/100)`) and the median ranged unit by damage per second (`attackDamage ×
+attackSpeed`), skipping either unit under test.
 - Margin: the first team's remaining health share minus the second team's (−1 to 1), averaged over seeds.
 - **Step** of a link base B to evolved E: the boost X (%) on B's `maxHp` and `attackDamage` (a `bonus`
   on B's setup) at which B's team ties E's team, found by bisection over −60% to +400% in 9 halvings. The
@@ -174,7 +184,7 @@ slipping when content changes later.
 - **Peer score** of unit U: its average margin against every other player unit with the same stars and the
   same cost, teammates at that star. 1★ units are grouped by cost (1, 2, 3), since cost there is meant to
   buy power.
-- Default 8 seeds a battle setup (so 16 battles for each margin in the step). `--seeds` overrides.
+- Default 16 seeds a battle setup (8 gave steps that moved by ±20 points). `--seeds` overrides.
 
 **Retuning rules** (for `/develop`):
 
@@ -182,7 +192,10 @@ slipping when content changes later.
    seen by its children.
 2. A link under target: raise the evolved unit (scale `maxHp` and `attackDamage` together) until its step
    reaches +110% (headroom over the +100% floor). If the base is a peer score outlier above +0.30, lower
-   the base instead, or first.
+   the base instead, or first. Keep every unit within ×0.85 to ×1.45 of its old health and attack; a unit
+   that needs more gets a hand fix (lower a strong parent, or a small extra raise).
+   Units whose strength is in their spell (Archmages, Priest) are tuned through the spell's numbers, not
+   health and attack: scaling those gave a 7,000 health Enchanter and a 360 health Priest.
 3. Same star outliers (beyond ±0.30): scale the unit toward its peers, then check its links again.
 4. Round health to tens and attack damage to fives. Leave descriptions alone: tooltip numbers come from
    tokens, so they follow the data.
@@ -254,6 +267,12 @@ slipping when content changes later.
 
 ## Follow-up
 
-- [ ] Assumed: floor +100%, median +115%, peer band ±0.30, and the teammate rule. Ratify or change them.
+- [ ] Assumed: floor +100%, median +115%, peer band ±0.30, the fixed teammates and the tie tolerance.
+      Ratify or change them.
+- [ ] Needs your decision (a rules change): support casts don't grow with stars. A summoned Sentry Turret
+      keeps its 1★ stats (160 health, 10 attack) whatever the Engineer's star, and Empower gives allies a
+      flat +30% ability power at every star. Option: summons take a share of their summoner's star bonus,
+      and ally buffs get values per star. Until then the Engineer and Enchanter lines are not held to
+      the floor.
 - [ ] If the step stays weak for support units after tuning, consider a team context measure for them.
 - [ ] If later floors get too hard, retune enemy budgets (`act1.ts` `battleBudget`) in a separate change.

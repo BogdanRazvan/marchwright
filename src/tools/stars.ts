@@ -22,6 +22,7 @@ import {
   peerGroup,
   peerScores,
   step,
+  supportCast,
   upgradeLinks,
 } from './starPower';
 
@@ -68,10 +69,11 @@ for (const l of links) {
   const v1 = duel(ctx, l, 1, SEEDS).margin;
   const v3 = duel(ctx, l, 3, SEEDS).margin;
   const cost = l.evolved.cost / (3 * l.base.cost);
-  const low = s < STEP_FLOOR;
+  const support = supportCast(ctx, l.evolved);
+  const low = !support && s < STEP_FLOOR;
   if (low) under++;
   console.log(
-    `${pad(l.base.faction, 10)}${pad(levelOf(l), 7)}${pad(`${l.base.id} > ${l.evolved.id}`, 50)}${pad(pct(s), 8)}${pad(sgn(v1), 7)}${pad(sgn(v3), 7)}${cost.toFixed(2)}${low ? '  <- under floor' : ''}`,
+    `${pad(l.base.faction, 10)}${pad(levelOf(l), 7)}${pad(`${l.base.id} > ${l.evolved.id}`, 50)}${pad(pct(s), 8)}${pad(sgn(v1), 7)}${pad(sgn(v3), 7)}${cost.toFixed(2)}${low ? '  <- under floor' : support ? '  (support cast, not held to the floor)' : ''}`,
   );
 }
 
@@ -84,17 +86,21 @@ function summary(label: string, xs: number[], checkMedian: boolean): string {
 
 let medianOff = 0;
 if (links.length) {
-  console.log('\nBy star level');
+  console.log('\nBy star level (support casts left out)');
   const levels = [...new Set(links.map(levelOf))].sort();
   for (const lv of levels) {
-    const xs = links.filter((l) => levelOf(l) === lv).map((l) => steps.get(l) ?? 0);
+    const xs = links
+      .filter((l) => levelOf(l) === lv && !supportCast(ctx, l.evolved))
+      .map((l) => steps.get(l) ?? 0);
     if (median(xs) < STEP_MEDIAN) medianOff++;
     console.log(summary(lv, xs, true));
   }
   console.log('\nBy faction and star level');
   const keys = [...new Set(links.map((l) => `${l.base.faction} ${levelOf(l)}`))].sort();
   for (const k of keys) {
-    const xs = links.filter((l) => `${l.base.faction} ${levelOf(l)}` === k).map((l) => steps.get(l) ?? 0);
+    const xs = links
+      .filter((l) => `${l.base.faction} ${levelOf(l)}` === k && !supportCast(ctx, l.evolved))
+      .map((l) => steps.get(l) ?? 0);
     console.log(summary(k, xs, false));
   }
 }
