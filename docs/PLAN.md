@@ -338,3 +338,53 @@ Spec: [0007](specs/0007-farm-horse.md). Presentation only.
   model and gait paces re-measured (a slow walk, a canter from 0.6 cells a second).
 - The model has no hit reactions or idle variants, so those clips are optional in `MountRig`.
 - Three horses cost about 3% frame time at 4x CPU throttle (median of three alternating pairs).
+
+## Change: star balance (2026-11-28)
+
+Spec: [0009](specs/0009-star-balance.md). Numbers only.
+
+- New report `npm run stars`: each evolution's step (the extra health and attack damage its base needs to
+  fight as well, in mirror teams with fixed teammates, faction bonuses off) and each unit's peer score
+  against units of the same stars and cost. `tests/stars.test.ts` holds every step to +100%.
+- Longbowmen to Crossbowmen was the weakest step in the game (+43%): Longbowmen shoot from about 4.7 cells
+  for +6% a cell, so Crossbowmen gained only 1.58 times per shot. Longbowmen go to 90 attack and 760 health,
+  Crossbowmen to range 6, 270 attack, 1,680 health and 0.85 attacks a second: step +114%, duel margin +0.64.
+- About 90 evolved units retuned (health and attack within ×0.85 to ×1.45, a few hand fixes); Archmage spell
+  values and the Priest's heal cut instead, since their strength is the spell.
+- Step medians by star level: +157% / +115% / +116% before, +146% / +124% / +121% after; 67 links under the
+  floor before, none after (support casts aside).
+- Not held to the floor yet: Engineer and Enchanter lines. A summoned turret keeps its 1★ stats and Empower
+  gives a flat bonus at every star, so their strength can't grow with stars by numbers alone (a rules
+  decision).
+
+## Change: healing can't erase a fight (2026-11-28)
+
+Spec: [0010](specs/0010-healing-cap.md). Numbers only.
+
+- A reported fight, rebuilt: the enemy healed back 72% of the damage it took and ended at 82% health.
+- Mystic heal on cast 12% to 8% of max health; mages' mana regeneration 4 / 4.5 / 4.5 to 2.5 / 3.5 / 3.5;
+  Monk's heal 180 + 35/s to 155 + 30/s. The rebuilt fight now ends near 59% enemy health, 46% healed.
+- Fair fights (equal budgets, floors 4 to 14): the 99th percentile of healing as a share of damage taken
+  went from 47% to 32%.
+
+## Change: faction pairs on small teams (2026-11-28)
+
+Spec: [0011](specs/0011-faction-pairs.md). Numbers only.
+
+- On floor 1 a same faction enemy pair used to beat three commons up to 96% of the time.
+- Robots' repair 5.4% to 3.5% a second (all tiers inside their band now), Mistwalker ×0.9, Buzzsaw's 1★
+  spin 170 to 150. The worst pairs now win 48% to 55%, except Buzzsaw + Bulwark Bot (83%, two repairing
+  robots: needs bonuses that scale with team size, a rules decision).
+
+## Change: tank stacking and shields (2026-11-28)
+
+Spec: [0012](specs/0012-tank-stacking-shields.md). Numbers only.
+
+- New report `npm run comps`: random teams by number of tanks against balanced teams and the hard floors.
+  Before, an all tank 3★ team beat balanced teams 66% of the time.
+- Every tank shield ×0.75 (Bastion's 6% of max health to 4.5%). All tank teams now win 42% (2★) and 46%
+  (3★) against balanced teams; 2 or 3 tanks is the best team.
+- Rangers' 2 and 4 unit bonus 15% to 18% a cell; late floor enemy budgets 14 to 26 down to 13 to 23.
+- **Balance:** bot win rate 28.4% to 31.0% (500 runs, seeds 1+) and 27.3% to 25.5% (400 runs, seeds 2000+).
+  `npm run factions`: every tier inside its band (4 out before). `npm run evolutions`: 4 rows off (6
+  before).
