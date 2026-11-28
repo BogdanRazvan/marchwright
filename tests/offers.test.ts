@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { playerUnitPool, rollUnitOffer } from '../src/core/run/offers';
 import { createRng } from '../src/core/rng';
 import { newRun } from '../src/core/run/run';
-import { loadSave, serializeSave } from '../src/core/run/save';
+import { loadSave } from '../src/core/run/save';
 import type { RunState } from '../src/core/run/types';
 import { botStep } from '../src/tools/bot';
 
@@ -60,16 +61,26 @@ describe('offers by rarity', () => {
 });
 
 describe('saves from before the character files', () => {
-  it('load: unit ids did not change', () => {
-    let s: RunState = newRun(ctx, 11);
-    for (let i = 0; i < 60 && s.phase.kind !== 'map'; i++) s = botStep(ctx, s, { picks: [] });
-    expect(s.phase.kind).toBe('map');
-    // Ids every earlier build used: commons and an evolution, across factions.
-    const old = ['sworn_squire', 'ninja_initiate', 'robot_engineer', 'mage_apprentice', 'grand_squire'];
+  const fixture = (name: string): string =>
+    readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+
+  it('keeps every unit id the old build had', () => {
+    const old = JSON.parse(fixture('unit-ids-before-character-files.json')) as string[];
+    expect(old.length).toBe(219);
     for (const id of old) expect(units[id], id).toBeDefined();
-    const run: RunState = { ...s, units: s.units.map((u, i) => ({ ...u, def: old[i % old.length]! })) };
-    const loaded = loadSave(ctx, serializeSave(run, 1));
+  });
+
+  it('loads a save written by the old build, with its evolved units', () => {
+    const json = fixture('save-before-character-files.json');
+    const before = (JSON.parse(json) as { run: RunState }).run;
+    const loaded = loadSave(ctx, json);
     expect(loaded.ok).toBe(true);
-    if (loaded.ok) expect(loaded.run.units.map((u) => u.def)).toEqual(run.units.map((u) => u.def));
+    if (!loaded.ok) return;
+    expect(loaded.run.units.map((u) => u.def)).toEqual(before.units.map((u) => u.def));
+    expect(loaded.run.units.some((u) => (units[u.def]?.stars ?? 1) >= 2)).toBe(true);
+    // And the run carries on.
+    let s = loaded.run;
+    for (let i = 0; i < 20 && s.phase.kind !== 'ended'; i++) s = botStep(ctx, s, { picks: [] });
+    expect(s.phase.kind).not.toBe('draft');
   });
 });

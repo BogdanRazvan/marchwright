@@ -1,6 +1,6 @@
 /**
- * Star aura around a unit, so evolved units read as special at a glance: a soft ground glow
- * for rares, plus orbiting motes for uniques, plus a slow rising halo for legendaries and bosses.
+ * Star aura around a unit, so evolved units read as special at a glance: a soft ground glow at
+ * 2 stars, plus orbiting motes at 3, plus a slow rising halo at 4 stars and for bosses.
  * Lives in world space (the caller moves `group` to the unit's feet), so it can sit in the
  * effects scene and stay out of the ambient-occlusion pass.
  */

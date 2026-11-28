@@ -33,14 +33,21 @@ export const units: Record<string, UnitDef> = Object.fromEntries(characters.map(
  */
 export const abilities: Record<string, AbilityDef> = (() => {
   const out: Record<string, AbilityDef> = {};
+  const by = new Map<string, string>();
   const problems: string[] = [];
   for (const c of characters) {
     const a = c.abilities.cast;
     const seen = out[a.id];
     if (seen && seen !== a)
-      problems.push(`ability ${a.id}: defined differently by ${c.id} and another character`);
-    else out[a.id] = a;
+      problems.push(
+        `ability ${a.id}: ${c.id} defines its own copy; cast ${by.get(a.id) ?? '?'}'s (import it) or use a new id`,
+      );
+    else if (!seen) {
+      out[a.id] = a;
+      by.set(a.id, c.id);
+    }
   }
+  // Passive ids are path names (every Bastion has 'bastion'), so those are shared on purpose.
   if (problems.length) throw new ContentError(problems);
   return out;
 })();

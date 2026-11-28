@@ -112,7 +112,7 @@ export type EventOutcome =
   | { readonly kind: 'lives'; readonly amount: number }
   | { readonly kind: 'item'; readonly item: ItemId }
   | { readonly kind: 'randomItem'; readonly tier: number }
-  | { readonly kind: 'randomUnit'; readonly cost: number } // a random common of this cost
+  | { readonly kind: 'randomUnit'; readonly cost: number } // a random 1 star unit of this cost (price)
   | { readonly kind: 'boardStats'; readonly stats: StatMods } // permanent, units on board
   | { readonly kind: 'loseRandomBenchUnit' }
   | { readonly kind: 'loseRandomItem' }

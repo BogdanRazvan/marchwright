@@ -1,7 +1,7 @@
 # 0002. One file per character, stars and rarity
 
 **Date**: 2026-11-28
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
@@ -142,3 +142,5 @@ Tracer bullet (no approach on record):
 
 - Ratify every **Assumed** decision above.
 - Legendary base characters, if wanted, need new characters and odds.
+- The "rarity follows price" check (common = cost 1, rare = 2, unique = 3) lives only in
+  `tests/characters.test.ts`; drop it if a rarity should ever cost something else.

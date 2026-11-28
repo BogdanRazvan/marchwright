@@ -1,6 +1,7 @@
 import {
   buildTree,
   describe,
+  rarityName as coreRarityName,
   intoTree,
   previewStats,
   traitLevel,
@@ -29,7 +30,7 @@ type CSSVars = React.CSSProperties & Record<`--${string}`, string | number>;
 export const rarityColor = (level: number): string =>
   rarityColors[level - 1] ?? rarityColors[rarityColors.length - 1] ?? '#9c9282';
 
-export const rarityName = (level: number): string => ctx.config.units.rarities[level - 1] ?? `Level ${level}`;
+export const rarityName = (rarity: number): string => coreRarityName(ctx.config, rarity);
 
 /**
  * The character figure alone: the unit's 3D battle model on a transparent background, feet at
@@ -85,7 +86,7 @@ export function UnitPortrait({
     '--rc': rarityColor(d?.rarity ?? 1),
   };
   return (
-    <span className={`portrait r${d?.stars ?? 1}`} style={style}>
+    <span className={`portrait r${d?.rarity ?? 1}`} style={style}>
       <UnitFigure def={def} size={size} animate={animate} />
     </span>
   );

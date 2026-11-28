@@ -327,6 +327,42 @@ describe('evolution', () => {
     expect(s.stats.unitsEvolved).toEqual(['veiled_shadow_initiate']);
   });
 
+  it('nine 1 star units make one 3 star unit, three at a time', () => {
+    const def = 'templar_squire';
+    const freeBench = (s: RunState): number[] => {
+      const used = new Set(s.units.flatMap((u) => (u.slot.kind === 'bench' ? [u.slot.index] : [])));
+      return [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => !used.has(i));
+    };
+    let s = withRoster([unit(def, bench(0)), unit(def, bench(1))], { gold: 60 });
+    let bought = 2;
+    for (let round = 0; round < 3; round++) {
+      if (round > 0) {
+        const [a, b] = freeBench(s);
+        s = {
+          ...s,
+          units: [
+            ...s.units,
+            { ...unit(def, bench(a!)), uid: s.nextUid },
+            { ...unit(def, bench(b!)), uid: s.nextUid + 1 },
+          ],
+          nextUid: s.nextUid + 2,
+        };
+        bought += 2;
+      }
+      s = ok(shopWith(s, def), { type: 'shopBuy', index: 0 });
+      bought++;
+      expect(s.evolution?.from).toBe(def);
+      s = ok(s, { type: 'chooseEvolution', index: 0 }); // three 1 stars -> one 2 star
+    }
+    // The third 2 star makes three of a kind: it evolves again.
+    const two = ctx.content.db.units[def]!.evolvesInto[0]!;
+    expect(s.evolution?.from).toBe(two);
+    s = ok(s, { type: 'chooseEvolution', index: 0 });
+    expect(bought).toBe(9);
+    expect(s.units).toHaveLength(1);
+    expect(ctx.content.db.units[s.units[0]!.def]?.stars).toBe(3);
+  });
+
   it('chains common → rare → unique → legendary, and works with a full bench', () => {
     const rares = [0, 1].map((i) => unit('sworn_squire', bench(i)));
     const commons = [2, 3].map((i) => unit('templar_squire', bench(i)));

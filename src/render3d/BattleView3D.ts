@@ -1170,12 +1170,11 @@ export class BattleView3D {
       });
     }
     if (this.fxSec - this.sparkleAt > 0.22) {
-      // Unique and legendary units shimmer.
+      // 3 and 4 star units (and bosses) shimmer in the stars' gold.
       this.sparkleAt = this.fxSec;
       for (const u of this.units.values()) {
         if (!u.alive || !u.group.visible || (u.look.stars < 3 && !u.look.boss)) continue;
-        const color =
-          u.look.boss || u.look.stars >= 4 ? '#ffd36a' : (rarityColors[u.look.stars - 1] ?? '#ffffff');
+        const color = u.look.boss || u.look.stars >= 4 ? '#ffd36a' : '#f3e2a6';
         this.v.set(
           u.group.position.x,
           u.group.position.y + Math.random() * u.model.height,
@@ -2036,13 +2035,9 @@ export class BattleView3D {
     disc.rotation.x = -Math.PI / 2;
     disc.position.y = 0.065;
     group.add(disc);
-    // A ring in its rarity's colour (rare and up), or a pale one for an evolved common.
-    if (def.rarity >= 2 || look.stars >= 2 || look.boss) {
-      const rc = look.boss
-        ? '#e3a33b'
-        : def.rarity >= 2
-          ? (rarityColors[def.rarity - 1] ?? '#ffffff')
-          : '#d8c8a0';
+    // The ring shows rarity (rare and up) in its colour; stars show in the aura, sparkles and bar.
+    if (def.rarity >= 2 || look.boss) {
+      const rc = look.boss ? '#e3a33b' : (rarityColors[def.rarity - 1] ?? '#ffffff');
       const ring = new Mesh(
         new RingGeometry(0.38 * Math.min(1.4, look.scale), 0.44 * Math.min(1.4, look.scale), 40),
         new MeshBasicMaterial({

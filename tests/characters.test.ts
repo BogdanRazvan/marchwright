@@ -73,10 +73,11 @@ describe('upgrades and stars', () => {
     }
   });
 
-  it('caps stars at 4, three of a kind per evolution (a 3 star unit takes nine 1 star ones)', () => {
+  it('caps stars at 4: 4 star characters do not evolve, everything below does', () => {
     expect(config.units.maxStars).toBe(4);
-    expect(config.units.mergeCount).toBe(3);
-    expect(config.units.mergeCount ** (3 - 1)).toBe(9);
+    for (const c of characters.filter((x) => x.pool === 'player'))
+      expect(c.upgrade.length > 0, c.id).toBe(c.stars < config.units.maxStars);
+    // Nine 1 star units make a 3 star one: see "nine 1 star units make one 3 star unit" in run.test.ts.
   });
 
   it('casts its base character ability at every star', () => {
@@ -133,5 +134,16 @@ describe('rarity', () => {
       units: { ...contentDb.units, [target]: { ...contentDb.units[target]!, rarity: 3 } },
     };
     expect(() => buildContentIndex(rarityJump, config)).toThrow(/must keep its rarity/);
+    const frozen = {
+      ...contentDb,
+      units: { ...contentDb.units, sworn_squire: { ...squire, stats: { ...squire.stats, turnSpeed: 0 } } },
+    };
+    expect(() => buildContentIndex(frozen, config)).toThrow(/turnSpeed must be positive/);
+    const legend = Object.values(contentDb.units).find((u) => u.pool === 'player' && u.stars === 4)!;
+    const beyond = {
+      ...contentDb,
+      units: { ...contentDb.units, [legend.id]: { ...legend, evolvesInto: [squire.id] } },
+    };
+    expect(() => buildContentIndex(beyond, config)).toThrow(/cannot evolve further/);
   });
 });

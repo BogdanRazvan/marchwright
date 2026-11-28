@@ -94,7 +94,13 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
           p.push(`unit ${key}: evolution ${to} must keep faction and role`);
       }
     }
-    if (u.stats.maxHp <= 0 || u.stats.attackSpeed <= 0 || u.stats.range < 1) p.push(`unit ${key}: bad stats`);
+    const st = { ...config.battle.defaultStats, ...u.stats };
+    if (st.maxHp <= 0 || st.attackSpeed <= 0 || st.range < 1) p.push(`unit ${key}: bad stats`);
+    if (!(st.turnSpeed > 0)) p.push(`unit ${key}: turnSpeed must be positive`);
+    if (st.armor < 0 || st.magicResist < 0 || st.maxMana < 0 || st.moveSpeed < 0 || st.startingMana < 0)
+      p.push(`unit ${key}: armor, magicResist, mana and moveSpeed must not be negative`);
+    if (u.stars >= config.units.maxStars && u.evolvesInto.length > 0)
+      p.push(`unit ${key}: a ${u.stars} star unit cannot evolve further`);
     if (u.passive) {
       checkTriggers(`unit ${key} passive`, u.passive.triggers);
       const r = renderTemplate(u.passive.description, u.passive, 'triggers', opts);
