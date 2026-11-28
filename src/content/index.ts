@@ -2,6 +2,7 @@ import { buildContentIndex } from '../core/content';
 import type { GameCtx } from '../core/context';
 import type { ContentDb } from '../core/defs';
 import { act1 } from './acts/act1';
+import { act2 } from './acts/act2';
 import { config } from './config';
 import { events } from './events';
 import { items } from './items';
@@ -16,7 +17,7 @@ export const contentDb: ContentDb = {
   items,
   recipes,
   events,
-  acts: [act1],
+  acts: [act1, act2],
 };
 
 /** Validates all content (throws ContentError with every problem) and builds the game context. */

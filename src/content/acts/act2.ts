@@ -1,0 +1,73 @@
+import type { ActDef } from '../../core/defs';
+
+/** Act 2 (spec 0014): the same roster, bigger budgets, the Iron Shogun at the end. */
+export const act2: ActDef = {
+  id: 'act2',
+  name: 'The Eastern Road',
+  map: {
+    floors: 15,
+    columns: 7,
+    paths: 6,
+    treasureFloor: 8,
+    minEliteRestFloor: 5,
+    weights: { battle: 50, event: 20, shop: 12, elite: 10, rest: 9 },
+  },
+  // Every faction shows up; costs 1-2 for battles, 2-3 for elites.
+  enemyPool: [
+    'squire',
+    'foot_archer',
+    'mage_apprentice',
+    'mage_spellguard',
+    'genin',
+    'robot_bulwark',
+    'robot_gunner',
+    'ranger_scout',
+    'ranger_trapper',
+    'scout',
+    'mage_pyromancer',
+    'mage_frostweaver',
+    'samanera_monk',
+    'ashigaru',
+    'robot_saw',
+    'ranger_warden',
+    'ranger_longbow',
+  ],
+  elitePool: [
+    'scout',
+    'mage_pyromancer',
+    'mage_enchanter',
+    'mage_frostweaver',
+    'samanera_monk',
+    'ashigaru',
+    'robot_engineer',
+    'robot_saw',
+    'ranger_druid',
+    'ranger_longbow',
+    'monk',
+    'mage_archmage',
+    'robot_titan',
+    'ranger_hawkeye',
+  ],
+  boss: {
+    unit: 'iron_shogun',
+    escort: ['bhikkhu_monk', 'gokenin', 'adept_archmage', 'titan_mech_mk_ii'],
+    items: ['titan_heart'],
+  },
+  eventPool: [
+    'wayside_shrine',
+    'mercenary_camp',
+    'old_forge',
+    'training_grounds',
+    'deserter',
+    'cursed_hoard',
+    'healers_hut',
+    'smugglers_cart',
+  ],
+  scaling: {
+    // Team value per floor in unit cost (recruit points); evolved units count at their cost. Floor 15 is the boss.
+    battleBudget: [24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 0],
+    eliteBudgetMult: 1.35,
+    eliteItems: 2,
+    enemyStatMult: [1.24, 1.26, 1.28, 1.3, 1.32, 1.34, 1.36, 1.38, 1.4, 1.42, 1.44, 1.46, 1.48, 1.5, 1],
+  },
+};

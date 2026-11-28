@@ -2,7 +2,8 @@
 
 A single-player roguelike autobattler. Climb a branching map of battles, elites, shops, events, rest
 sites and treasure to the act boss. Position your units before each fight, equip and combine items,
-then watch the battle resolve on its own. Act 1 is playable. After each battle you get recruit points for that round only, to spend on
+then watch the battle resolve on its own. Two acts are playable: beat act 1's boss and the warband
+marches on into act 2, The Eastern Road (floors 16 to 30), ending at the Iron Shogun. After each battle you get recruit points for that round only, to spend on
 several 1 star units from an offer of five. Three identical units evolve into a unit one star higher
 (up to 4 stars, so a 3 star unit takes nine 1 star ones), and you pick one of two options. A unit's
 rarity (common, rare, unique, legendary) is how likely it is to be offered: the run opens on common
@@ -191,8 +192,9 @@ stat curves) and append it to `acts` in `src/content/index.ts`.
 `npm run sim -- --runs 500` plays full runs with a deliberately naive bot. It takes duplicates, then
 the highest tier; fields its strongest units with melee in front; fuses items greedily; and prefers
 treasure, then battle, shop and event nodes (rest when hurt), over elites. The report shows win
-rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. Act 1 is
-tuned so this bot wins roughly 25 to 40% of runs (see `docs/PLAN.md` for the latest numbers).
+rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. Act 1 is tuned so
+this bot clears it in roughly 25 to 32% of runs, and about half of those also win act 2 (see
+`docs/PLAN.md` for the latest numbers).
 
 ## 3D battlefield (prototype)
 

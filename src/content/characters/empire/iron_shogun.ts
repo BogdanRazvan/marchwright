@@ -1,0 +1,86 @@
+import { defineCharacter } from '../define';
+
+/** Act 2's boss (spec 0014): a lord in iron with a great blade. */
+export default defineCharacter({
+  id: 'iron_shogun',
+  name: 'The Iron Shogun',
+  faction: 'empire',
+  styles: ['tank', 'dps'],
+  pool: 'enemy',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 60,
+  unlocked: true,
+  looks: {
+    body: 'Knight',
+    props: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: '2H_Melee_Attack_Chop',
+      attack2: '2H_Melee_Attack_Slice',
+      attack3: '2H_Melee_Attack_Stab',
+      cast: '2H_Melee_Attack_Spin',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 356,
+    accentHue: 45,
+    tone: 0.7,
+    gild: true,
+    color: '#c0392b',
+    height: 1.95,
+    projectile: null,
+    feel: {
+      weight: 1.6,
+      impact: '#ffd27a',
+      debris: 'ember',
+    },
+  },
+  stats: {
+    maxHp: 9000, // health
+    armor: 60, // reduces physical damage (basic attacks, bleed)
+    magicResist: 40, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 240, // degrees per second
+    attackDamage: 130, // per basic attack
+    attackSpeed: 0.7, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 100, // casts its ability when mana is full
+    startingMana: 20, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'shogun_sweep',
+      name: "Shogun's Sweep",
+      description:
+        'Sweeps the great blade around him: enemies within {0.target.radius} cell take {0.0} damage and are taunted for {0.1}s.',
+      steps: [
+        {
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          effects: [
+            { type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } },
+            { type: 'taunt', durationSec: 3 },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'iron_will',
+      name: 'Iron Will',
+      role: 'Turns aside the first blow from each foe and grows deadlier as he bleeds.',
+      description:
+        'The first attack from each enemy is blocked. His attacks deal up to {stats.flat.damageWhenHurt}% more as he loses health.',
+      stats: { flat: { blockFirstAttacks: 1, damageWhenHurt: 60 } },
+    },
+  },
+  upgrade: [],
+  stars: 4,
+  rarity: 'legendary',
+});

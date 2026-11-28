@@ -1,3 +1,4 @@
+import { localFloor } from './acts';
 import type { BattleUnitSetup, Team } from '../battle/types';
 import { recipeFor } from '../content';
 import type { GameCtx } from '../context';
@@ -60,7 +61,9 @@ export function fuseGreedy(ctx: GameCtx, items: readonly ItemId[]): ItemId[] {
 
 export function generateEnemies(ctx: GameCtx, act: ActDef, node: MapNode, rng: Rng): BattleUnitSetup[] {
   const cfg = ctx.config;
-  const bonus = scalingBonus(act, node.floor);
+  // The act's own tables are indexed by its local floor; team size grows with the run floor.
+  const floor = localFloor(ctx, act.id, node.floor);
+  const bonus = scalingBonus(act, floor);
   const withBonus = (s: Omit<BattleUnitSetup, 'bonus'>): BattleUnitSetup => (bonus.pct ? { ...s, bonus } : s);
 
   if (node.type === 'boss') {
@@ -78,7 +81,7 @@ export function generateEnemies(ctx: GameCtx, act: ActDef, node: MapNode, rng: R
 
   const elite = node.type === 'elite';
   const pool = elite ? act.elitePool : act.enemyPool;
-  let budget = (act.scaling.battleBudget[node.floor - 1] ?? 0) * (elite ? act.scaling.eliteBudgetMult : 1);
+  let budget = (act.scaling.battleBudget[floor - 1] ?? 0) * (elite ? act.scaling.eliteBudgetMult : 1);
   const cap = teamSizeAt(ctx, node.floor);
   const team: { def: UnitId }[] = [];
   const valueOf = (id: UnitId): number => {

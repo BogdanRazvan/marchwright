@@ -4,6 +4,7 @@
  */
 import type { CharacterDef } from './define';
 import genin from './empire/genin';
+import ironShogun from './empire/iron_shogun';
 import chunin from './empire/chunin';
 import jonin from './empire/jonin';
 import samaneraMonk from './empire/samanera_monk';
@@ -297,6 +298,7 @@ export const characters: readonly CharacterDef[] = [
   scout,
   squire,
   genin,
+  ironShogun,
   chunin,
   jonin,
   samaneraMonk,

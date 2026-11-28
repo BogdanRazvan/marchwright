@@ -7,17 +7,19 @@ export function TopBar() {
   if (!run) return null;
   const act = currentAct(ctx, run);
   const maxLives = ctx.config.run.lives;
-  const floor = Math.min(activeFloor(run), act.map.floors);
+  // Run floors over every act: act 2's map is floors 16 to 30 (spec 0014).
+  const total = ctx.content.db.acts.reduce((n, a) => n + a.map.floors, 0);
+  const floor = Math.min(activeFloor(run), total);
   return (
     <div className="topbar">
       <div className="brand">Marchwright</div>
       <div className="tb-act">
         <span className="tb-act-name">{act.name}</span>
         <span className="tb-floor">
-          Floor <b>{floor}</b> of {act.map.floors}
+          Floor <b>{floor}</b> of {total}
         </span>
         <span className="tb-track" aria-hidden="true">
-          <span style={{ width: `${(floor / act.map.floors) * 100}%` }} />
+          <span style={{ width: `${(floor / total) * 100}%` }} />
         </span>
       </div>
       <div className="tb-stats">

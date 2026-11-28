@@ -42,6 +42,8 @@ export type ShopOffer =
 export type Phase =
   | { readonly kind: 'draft'; readonly round: number; readonly offer: readonly UnitId[] }
   | { readonly kind: 'map' }
+  /** An act's boss is beaten and another act follows; `leaveNode` marches on (spec 0014). */
+  | { readonly kind: 'actCleared'; readonly act: number }
   | {
       readonly kind: 'prepare';
       readonly node: NodeId;

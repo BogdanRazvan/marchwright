@@ -6,6 +6,7 @@ import { BattleScreen } from './screens/BattleScreen';
 import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
 import {
+  ActClearedScreen,
   DraftScreen,
   EventScreen,
   PrepareScreen,
@@ -41,6 +42,8 @@ function PhaseScreen() {
       return <RestScreen />;
     case 'treasure':
       return <TreasureScreen />;
+    case 'actCleared':
+      return <ActClearedScreen />;
     case 'ended':
       return <SummaryScreen />;
     default:

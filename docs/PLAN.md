@@ -424,3 +424,15 @@ Spec: [0013](specs/0013-eastern-empire.md).
 - **Balance:** Templars and Mages retuned for the new filler teams, late enemy budgets back up; bot win rate
   30.4% (500 runs, seeds 1+) and 27.0% (400 runs, seeds 2000+). Mages' 2 unit tier reads weak (1.9% a
   slot), kept to protect the healing and floor 1 pair fixes.
+
+## Change: a second act (2026-11-29)
+
+Spec: [0014](specs/0014-second-act.md).
+
+- Beating act 1's boss opens an act cleared screen; marching on starts act 2, The Eastern Road, with the same
+  warband, items, gold and lives. Act 2's floors are numbered 16 to 30 (`MapGraph.firstFloor`, `shiftMap`),
+  so team size, offer odds and recruit points carry on; its budgets and stat scaling use its own floors
+  (`localFloor`). Its boss is the Iron Shogun.
+- A new phase, `actCleared`; saves stay at version 4 (old saves load unchanged).
+- **Balance:** the bot clears act 1 in 30.4% of runs and wins 18.6% (500 runs, seeds 1+); 27.0% and 13.3%
+  (400 runs, seeds 2000+). About half to three fifths of the runs that reach act 2 win it.

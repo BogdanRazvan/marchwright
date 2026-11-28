@@ -11,6 +11,8 @@ export interface MapNode {
 
 export interface MapGraph {
   readonly floors: number;
+  /** Run floor of the act's first row (act 2 starts at 16); absent means 1. */
+  readonly firstFloor?: number;
   readonly columns: number;
   readonly nodes: Readonly<Record<NodeId, MapNode>>;
   readonly start: readonly NodeId[]; // floor-1 nodes

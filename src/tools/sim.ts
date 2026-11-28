@@ -19,7 +19,10 @@ const jsonIdx = args.indexOf('--json');
 const jsonPath = jsonIdx >= 0 ? args[jsonIdx + 1] : undefined;
 
 const ctx = createGameCtx();
-const floors = ctx.content.db.acts[0]?.map.floors ?? 15;
+// Run floors over every act (act 2's map is floors 16 to 30, spec 0014).
+const acts = ctx.content.db.acts;
+const floors = acts.reduce((n, a) => n + a.map.floors, 0);
+const cleared = new Array<number>(acts.length).fill(0);
 
 let wins = 0;
 const reached = new Array<number>(floors + 1).fill(0);
@@ -33,6 +36,8 @@ for (let r = 0; r < runs; r++) {
   const { final, log } = playRun(ctx, newRun(ctx, seed0 + r));
   const won = final.phase.kind === 'ended' && final.phase.outcome === 'victory';
   if (won) wins++;
+  // An act is cleared when the run moved past it, or won with it as the last.
+  for (let a = 0; a < acts.length; a++) if (final.act > a || won) cleared[a] = (cleared[a] ?? 0) + 1;
   const floor = final.map.nodes[final.path[final.path.length - 1] ?? '']?.floor ?? 0;
   reached[floor] = (reached[floor] ?? 0) + 1;
   final.stats.livesLostByFloor.forEach((n, f) => (livesLost[f] = (livesLost[f] ?? 0) + n));
@@ -60,7 +65,14 @@ const ms = performance.now() - t0;
 console.log(
   `\nMarchwright balance report: ${runs} runs, seeds ${seed0}..${seed0 + runs - 1} (${(ms / 1000).toFixed(1)}s)\n`,
 );
-console.log(`Win rate: ${pct(wins, runs)} (${wins}/${runs})\n`);
+console.log(`Win rate: ${pct(wins, runs)} (${wins}/${runs})`);
+acts.forEach((act, i) => {
+  const before = i === 0 ? runs : (cleared[i - 1] ?? 0);
+  console.log(
+    `  ${act.name}: cleared by ${pct(cleared[i] ?? 0, runs)} of runs${i > 0 ? `, ${pct(cleared[i] ?? 0, Math.max(1, before))} of those that reached it` : ''}`,
+  );
+});
+console.log('');
 
 console.log('Floor reached (where the run ended)   Lives lost per run, by floor');
 for (let f = 1; f <= floors; f++) {

@@ -117,6 +117,19 @@ function pickType(
 }
 
 /** Nodes the player may move to next. */
+/** The same map with every floor and node id moved up by `offset` (act 2's floors follow act 1's). */
+export function shiftMap(map: MapGraph, offset: number): MapGraph {
+  if (offset === 0) return map;
+  const idOf = (id: NodeId): NodeId => {
+    const n = map.nodes[id];
+    return n ? nodeId(n.floor + offset, n.col) : id;
+  };
+  const nodes: Record<NodeId, MapNode> = {};
+  for (const n of Object.values(map.nodes))
+    nodes[idOf(n.id)] = { ...n, id: idOf(n.id), floor: n.floor + offset, next: n.next.map(idOf) };
+  return { ...map, firstFloor: offset + 1, nodes, start: map.start.map(idOf), boss: idOf(map.boss) };
+}
+
 export function availableNodes(map: MapGraph, path: readonly NodeId[]): readonly NodeId[] {
   const cur = path[path.length - 1];
   if (cur === undefined) return map.start;

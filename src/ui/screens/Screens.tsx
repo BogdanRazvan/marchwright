@@ -447,6 +447,28 @@ export function EventScreen() {
   );
 }
 
+/** An act's boss is down and another act follows (spec 0014). */
+export function ActClearedScreen() {
+  const { ctx, run, dispatch } = useGame();
+  if (!run || run.phase.kind !== 'actCleared') return null;
+  const done = ctx.content.db.acts[run.phase.act];
+  const next = ctx.content.db.acts[run.phase.act + 1];
+  return (
+    <div className="screen center rest-screen act-cleared-screen">
+      <header className="hero-head">
+        <h1>{done?.name ?? 'The act'} conquered</h1>
+        <p className="lede flavor">
+          The road goes on. Your warband, its gear, your gold and your lives march with you into{' '}
+          {next?.name ?? 'the next act'}.
+        </p>
+      </header>
+      <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
+        March on
+      </button>
+    </div>
+  );
+}
+
 export function RestScreen() {
   const { ctx, run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'rest') return null;
@@ -508,7 +530,7 @@ export function SummaryScreen() {
         <div>
           <dt>Floor reached</dt>
           <dd>
-            {floor}/{act.map.floors}
+            {floor}/{ctx.content.db.acts.reduce((n, a) => n + a.map.floors, 0)}
           </dd>
         </div>
         <div>

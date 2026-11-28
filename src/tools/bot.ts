@@ -275,12 +275,14 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       return act(ctx, s, { type: 'restChoose', choice: s.lives < ctx.config.run.lives ? 'life' : 'boost' });
     case 'treasure':
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
+    case 'actCleared':
+      return act(ctx, s, { type: 'leaveNode' });
     case 'ended':
       return s;
   }
 }
 
-export function playRun(ctx: GameCtx, start: RunState, maxSteps = 2000): { final: RunState; log: BotLog } {
+export function playRun(ctx: GameCtx, start: RunState, maxSteps = 5000): { final: RunState; log: BotLog } {
   const log: BotLog = { picks: [] };
   let s = start;
   for (let i = 0; i < maxSteps && s.phase.kind !== 'ended'; i++) s = botStep(ctx, s, log);

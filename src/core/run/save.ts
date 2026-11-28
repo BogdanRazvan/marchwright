@@ -118,6 +118,7 @@ export function loadSave(ctx: GameCtx, json: string | null, migrations = MIGRATI
 const PHASES = new Set([
   'draft',
   'map',
+  'actCleared',
   'prepare',
   'battle',
   'reward',

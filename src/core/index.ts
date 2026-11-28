@@ -23,7 +23,8 @@ export {
 export { simulate, cheb } from './battle/simulate';
 export { statsAt, startingStats } from './battle/inspect';
 export { BOARD_W, BOARD_H, HALF, PLAYER_ROWS, ENEMY_ROWS, COLUMN_ORDER } from './board';
-export { generateMap, availableNodes, nodeId } from './map/generate';
+export { generateMap, availableNodes, nodeId, shiftMap } from './map/generate';
+export { actFloorOffset, localFloor } from './run/acts';
 export { newRun, applyAction, currentAct } from './run/run';
 export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';

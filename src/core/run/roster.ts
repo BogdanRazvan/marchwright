@@ -11,7 +11,9 @@ import type { Slot } from './types';
 export function activeFloor(state: RunState): number {
   const ph = state.phase;
   if ('node' in ph) return state.map.nodes[ph.node]?.floor ?? 1;
-  return Math.min(state.map.floors, state.path.length + 1);
+  // Run floors: act 2's map starts at floor 16 (spec 0014).
+  const first = state.map.firstFloor ?? 1;
+  return first + Math.min(state.map.floors - 1, state.path.length);
 }
 
 export function teamSizeAt(ctx: GameCtx, floor: number): number {

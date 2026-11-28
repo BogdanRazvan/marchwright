@@ -4,7 +4,8 @@ import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef, EventOutcome } from '../defs';
 import type { NodeId } from '../ids';
-import { availableNodes, generateMap } from '../map/generate';
+import { availableNodes, generateMap, shiftMap } from '../map/generate';
+import { actFloorOffset } from './acts';
 import type { MapNode } from '../map/types';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';
@@ -29,6 +30,22 @@ export function currentAct(ctx: GameCtx, s: RunState): ActDef {
   return act;
 }
 
+/**
+ * March on into `act`: its map (from the run's map stream, floors after the acts before it), an empty
+ * path and the map screen. Warband, items, gold and lives carry over.
+ */
+function startAct(ctx: GameCtx, s: Draft, act: number): void {
+  const a = ctx.content.db.acts[act];
+  if (!a) fail('No act follows');
+  const offset = actFloorOffset(ctx, act);
+  const map = stream(s, 'map', (r) => generateMap(a, r));
+  s.act = act;
+  s.map = mut(shiftMap(map, offset));
+  s.path = [];
+  while (s.stats.livesLostByFloor.length < offset + a.map.floors + 1) s.stats.livesLostByFloor.push(0);
+  s.phase = { kind: 'map' };
+}
+
 /** Use one persisted RNG stream inside the draft. */
 function stream<T>(s: Draft, name: RngStream, fn: (rng: Rng) => T): T {
   const rng = createRng(s.rng[name]);
@@ -45,7 +62,8 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     number
   >;
   const mapRng = createRng(rng.map);
-  const map = generateMap(a, mapRng);
+  const offset = actFloorOffset(ctx, act);
+  const map = shiftMap(generateMap(a, mapRng), offset);
   rng.map = mapRng.state();
   const s: Draft = {
     version: RUN_STATE_VERSION,
@@ -66,7 +84,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     stats: {
       battlesWon: 0,
       battlesLost: 0,
-      livesLostByFloor: Array.from({ length: a.map.floors + 1 }, () => 0),
+      livesLostByFloor: Array.from({ length: offset + a.map.floors + 1 }, () => 0),
       unitsPicked: [],
       unitsEvolved: [],
       itemsBuilt: [],
@@ -280,6 +298,10 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     }
 
     case 'leaveNode': {
+      if (ph.kind === 'actCleared') {
+        startAct(ctx, s, ph.act + 1);
+        return;
+      }
       if (ph.kind === 'shop' || ph.kind === 'treasure' || ph.kind === 'reward') {
         s.phase = { kind: 'map' };
         return;
@@ -351,7 +373,11 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     s.stats.battlesWon += 1;
     if (node.type === 'boss') {
       s.gold += econ.bossGold;
-      s.phase = { kind: 'ended', outcome: 'victory' };
+      // Another act follows: the act cleared screen, then its map (spec 0014). The last act wins the run.
+      s.phase =
+        s.act + 1 < ctx.content.db.acts.length
+          ? { kind: 'actCleared', act: s.act }
+          : { kind: 'ended', outcome: 'victory' };
       return;
     }
     const gold = node.type === 'elite' ? econ.eliteGold : econ.battleGold;

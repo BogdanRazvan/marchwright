@@ -27,11 +27,13 @@ export function MapScreen() {
 
   if (!run) return null;
   const map = run.map;
+  // Rows are laid out by the act's own floor; labels show the run floor (act 2 starts at 16).
+  const first = map.firstFloor ?? 1;
   const width = PAD_X * 2 + (map.columns - 1) * COL_W;
   const height = PAD_Y * 2 + (map.floors - 1) * ROW_H;
   const pos = (n: MapNode) => ({
     x: n.type === 'boss' ? width / 2 : PAD_X + n.col * COL_W + (((n.floor * 7 + n.col * 3) % 5) - 2) * 6,
-    y: PAD_Y + (map.floors - n.floor) * ROW_H,
+    y: PAD_Y + (map.floors - (n.floor - first + 1)) * ROW_H,
   });
   const reachable = new Set(availableNodes(map, run.path));
   const visited = new Set(run.path);
@@ -73,7 +75,7 @@ export function MapScreen() {
                 <g key={i} className={`floor-row ${i + 1 === floorNow + 1 ? 'next' : ''}`}>
                   <line x1={70} x2={width - 30} y1={y} y2={y} className="floor-rule" />
                   <text x={44} y={y + 7} className="floor-label" textAnchor="middle">
-                    {i + 1}
+                    {first + i}
                   </text>
                 </g>
               );
@@ -103,7 +105,7 @@ export function MapScreen() {
               const r = n.type === 'boss' ? 50 : 32;
               const canGo = reachable.has(n.id);
               const done = visited.has(n.id);
-              const past = !canGo && !done && n.floor <= floorNow;
+              const past = !canGo && !done && n.floor - first + 1 <= floorNow;
               return (
                 <g
                   key={n.id}
