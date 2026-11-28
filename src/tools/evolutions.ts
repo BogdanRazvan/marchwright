@@ -70,7 +70,7 @@ interface Row {
   names: [string, string];
 }
 const rows = new Map<string, Row>();
-const commons = Object.values(db.units).filter((u) => u.rarity === 1 && u.pool === 'player');
+const commons = Object.values(db.units).filter((u) => u.stars === 1 && u.pool === 'player');
 
 for (const c of commons) {
   // Teammates: the other commons of the same faction (symmetric on both sides).

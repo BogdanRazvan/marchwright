@@ -43,7 +43,7 @@ export const nodeColors: Record<string, string> = {
 
 export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0'];
 
-/** Unit rarity colours by level: common, rare, unique, legendary. */
+/** Rarity colours, index = rarity - 1: common, rare, unique, legendary. */
 export const rarityColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0', '#e3a33b'];
 
 export const fonts = {

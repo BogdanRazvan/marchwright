@@ -102,7 +102,8 @@ export interface Look3D {
   /** Main faction colour, hex string. */
   readonly color: string;
   readonly scale: number;
-  readonly rarity: number;
+  /** Evolution level (1 to 4): rim light, aura, pips. */
+  readonly stars: number;
   readonly boss: boolean;
   /** Ranged projectile, if the basic attack shoots. */
   readonly projectile: 'bolt' | 'orb' | null;
@@ -154,8 +155,8 @@ function fromLooks(def: UnitDef, l: CharacterLooks): Look3D {
     gild: l.gild,
     color: l.color,
     scale: l.height,
-    rarity: def.rarity,
-    boss: def.pool === 'enemy' && def.rarity >= 4,
+    stars: def.stars,
+    boss: def.pool === 'enemy' && def.stars >= 4,
     projectile: l.projectile,
     feel: l.feel,
   };

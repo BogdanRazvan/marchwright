@@ -28,7 +28,7 @@ export type BattleEvent =
       readonly uid: BattleUid;
       readonly team: Team;
       readonly def: UnitId;
-      readonly rarity: number;
+      readonly stars: number;
       readonly cell: Cell;
       readonly maxHp: number;
       readonly maxMana: number;

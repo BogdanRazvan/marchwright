@@ -85,7 +85,7 @@ export function UnitPortrait({
     '--rc': rarityColor(d?.rarity ?? 1),
   };
   return (
-    <span className={`portrait r${d?.rarity ?? 1}`} style={style}>
+    <span className={`portrait r${d?.stars ?? 1}`} style={style}>
       <UnitFigure def={def} size={size} animate={animate} />
     </span>
   );
@@ -121,19 +121,27 @@ export function TraitBadge({ id, size = 22 }: { id: TraitId; size?: number }) {
   );
 }
 
-/** Rarity marks on a unit chip: none for common, one gem per rarity step above it. */
-export function RarityPips({ def }: { def: UnitId }) {
+/** Star marks on a unit chip: none at 1 star, one star per star from 2 up. */
+export function StarPips({ def }: { def: UnitId }) {
   const d = ctx.content.db.units[def];
-  if (!d || d.rarity <= 1) return null;
+  if (!d || d.stars <= 1) return null;
   return (
-    <span className="chip-pips" style={{ '--rc': rarityColor(d.rarity) } as CSSVars}>
-      {Array.from({ length: d.rarity - 1 }, (_, i) => (
-        <i key={i} />
-      ))}
+    <span className="chip-pips" aria-label={`${d.stars} stars`}>
+      {'★'.repeat(d.stars)}
     </span>
   );
 }
 
+/** How many times a unit has evolved, plus one: ★ to ★★★★. */
+export function StarTag({ stars }: { stars: number }) {
+  return (
+    <span className="star-tag" aria-label={`${stars} star${stars === 1 ? '' : 's'}`} title={`${stars} star`}>
+      {'★'.repeat(stars)}
+    </span>
+  );
+}
+
+/** How likely a unit is to be offered: Common, Rare, Unique, Legendary. */
 export function RarityTag({ level }: { level: number }) {
   return (
     <span className={`rarity-tag r${level}`} style={{ '--rc': rarityColor(level) } as CSSVars}>
@@ -168,7 +176,8 @@ export function UnitTooltip({
           <div className="tt-head">
             <span className="tt-title">{d.name}</span>
             <RarityTag level={d.rarity} />
-            {d.rarity === 1 && <span className="tt-cost">Cost {d.cost}</span>}
+            <StarTag stars={d.stars} />
+            {d.stars === 1 && <span className="tt-cost">Cost {d.cost}</span>}
           </div>
           <div className="tt-row">
             <TraitBadge id={d.faction} /> <span className="role-tag">{roleLabel[d.role]}</span>
@@ -190,7 +199,7 @@ export function UnitTooltip({
             {ab.name} <SpellTag ability={ab} faction={d.faction} />
           </b>
           <div>
-            {describe(ab.description, ab, 'ability', { level: d.rarity, abilityPower: s?.abilityPower ?? 0 })}
+            {describe(ab.description, ab, 'ability', { level: d.stars, abilityPower: s?.abilityPower ?? 0 })}
           </div>
         </div>
       )}
@@ -200,7 +209,7 @@ export function UnitTooltip({
             {d.passive.name} <span className="dim small">passive</span>
           </b>
           <div>
-            {describe(d.passive.description, d.passive, 'triggers', { level: d.rarity, abilityPower: 0 })}
+            {describe(d.passive.description, d.passive, 'triggers', { level: d.stars, abilityPower: 0 })}
           </div>
         </div>
       )}
@@ -212,7 +221,8 @@ export function UnitTooltip({
             return (
               <span key={id}>
                 {i > 0 && <span className="dim"> or </span>}
-                <span style={{ color: rarityColors[(e?.rarity ?? 1) - 1] }}>{e?.name ?? id}</span>
+                <span style={{ color: rarityColors[(e?.rarity ?? 1) - 1] }}>{e?.name ?? id}</span>{' '}
+                <StarTag stars={e?.stars ?? 1} />
               </span>
             );
           })}
@@ -481,7 +491,9 @@ export function UnitCard({
         </span>
         {note && evolves && <span className="uc-note evolve">{note}</span>}
         <span className="uc-plate">
-          <span className="uc-rarity">{rarityName(d.rarity)}</span>
+          <span className="uc-rarity">
+            {rarityName(d.rarity)} <StarTag stars={d.stars} />
+          </span>
           <span className="card-name">{d.name}</span>
           <span className="card-traits">
             <TraitBadge id={d.faction} size={20} />

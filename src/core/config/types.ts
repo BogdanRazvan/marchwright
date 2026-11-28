@@ -67,8 +67,6 @@ export interface GameConfig {
     };
     readonly startingGold: number;
     readonly draftRounds: number; // 3
-    /** Cost of the commons offered in the starting draft. */
-    readonly draftCost: number;
     readonly offerSize: number; // pick 1 of 3
     /** Team size at floor f (1-based) = min(max, start + floor((f - 1) / everyFloors)). */
     readonly teamSize: { readonly start: number; readonly everyFloors: number; readonly max: number };
@@ -81,9 +79,14 @@ export interface GameConfig {
     readonly itemSlots: number; // 3
   };
   readonly units: {
-    /** Identical units that combine into one evolution. */
+    /** Identical units that combine into one evolution (one star higher). */
     readonly mergeCount: number; // 3
-    /** Rarity names by level: index 0 = level 1 (common). */
+    /** Highest star count: a unit at this many stars no longer evolves. */
+    readonly maxStars: number; // 4
+    /**
+     * Rarity names, index 0 = rarity 1 (common). Rarity is how likely a character is to be offered;
+     * evolved characters keep their base character's rarity.
+     */
     readonly rarities: readonly string[];
     /** Gold per point of unit cost (shop prices and selling). */
     readonly goldPerCost: number;
@@ -95,10 +98,12 @@ export interface GameConfig {
     readonly eliteGold: number;
     readonly bossGold: number;
     /**
-     * Offer odds per floor index (0-based): weights by common cost, index = cost - 1.
-     * Expensive commons become likelier further up the act.
+     * Offer odds per floor index (0-based): weights by rarity, index = rarity - 1 (one weight per
+     * entry of `units.rarities`). Each offered slot rolls a rarity, then a 1 star character of it;
+     * rarities with no characters are skipped. Higher rarities become likelier further up the act.
+     * The starting draft uses floor 1's odds.
      */
-    readonly costOdds: readonly (readonly number[])[];
+    readonly rarityOdds: readonly (readonly number[])[];
     readonly componentChoices: number; // elite / treasure: 1 of 3
     /**
      * Post-battle recruiting: points for this round only, spent on several units from a larger

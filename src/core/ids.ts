@@ -22,7 +22,7 @@ export interface Cell {
 }
 
 /**
- * A value that may differ by unit level (rarity): [common, rare, unique, legendary, ...].
+ * A value that may differ by unit level (stars): [1 star, 2 stars, 3 stars, 4 stars, ...].
  * Shorter tables are clamped to their last entry, so [100, 150] means 150 from rare upward.
  */
 export type PerLevel = readonly number[];

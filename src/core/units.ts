@@ -8,8 +8,9 @@ export function unitValue(def: UnitDef): number {
   return def.cost;
 }
 
-export function rarityName(config: GameConfig, level: number): string {
-  return config.units.rarities[level - 1] ?? `Level ${level}`;
+/** Name of a rarity (1-based): how likely a unit is to be offered. */
+export function rarityName(config: GameConfig, rarity: number): string {
+  return config.units.rarities[rarity - 1] ?? `Rarity ${rarity}`;
 }
 
 export function baseStats(config: GameConfig, def: UnitDef): Stats {

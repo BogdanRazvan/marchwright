@@ -8,6 +8,13 @@ export function pairKey(a: ItemId, b: ItemId): string {
   return a < b ? `${a}+${b}` : `${b}+${a}`;
 }
 
+/** Whether any unlocked 1 star player unit has this rarity (it can be offered). */
+function playerRarityHas(db: ContentDb, rarity: number): boolean {
+  return Object.values(db.units).some(
+    (u) => u.unlocked && u.pool === 'player' && u.stars === 1 && u.rarity === rarity,
+  );
+}
+
 export class ContentError extends Error {
   constructor(readonly problems: readonly string[]) {
     super(`Invalid content:\n- ${problems.join('\n- ')}`);
@@ -69,15 +76,20 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (!db.abilities[u.ability]) p.push(`unit ${key}: unknown ability ${u.ability}`);
     const f = db.traits[u.faction];
     if (!f || f.kind !== 'faction') p.push(`unit ${key}: unknown faction ${u.faction}`);
+    if (!Number.isInteger(u.stars) || u.stars < 1 || u.stars > config.units.maxStars)
+      p.push(`unit ${key}: stars ${u.stars} outside 1..${config.units.maxStars}`);
     if (!Number.isInteger(u.rarity) || u.rarity < 1 || u.rarity > config.units.rarities.length)
       p.push(`unit ${key}: rarity ${u.rarity} is not in config.units.rarities`);
+    if (u.stars < config.units.maxStars && u.pool === 'player' && u.evolvesInto.length === 0)
+      p.push(`unit ${key}: a ${u.stars} star player unit needs an upgrade`);
+    if (u.evolvesInto.length > 2) p.push(`unit ${key}: at most two upgrade choices`);
     if (!(u.cost > 0)) p.push(`unit ${key}: cost must be positive`);
     for (const to of u.evolvesInto) {
       const t = db.units[to];
       if (!t) p.push(`unit ${key}: evolves into unknown unit ${to}`);
       else {
-        if (t.rarity !== u.rarity + 1)
-          p.push(`unit ${key}: evolution ${to} must be exactly one rarity higher`);
+        if (t.stars !== u.stars + 1) p.push(`unit ${key}: evolution ${to} must be exactly one star higher`);
+        if (t.rarity !== u.rarity) p.push(`unit ${key}: evolution ${to} must keep its rarity`);
         if (t.faction !== u.faction || t.role !== u.role)
           p.push(`unit ${key}: evolution ${to} must keep faction and role`);
       }
@@ -151,7 +163,15 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (m.treasureFloor <= 1 || m.treasureFloor >= m.floors - 1) p.push(`${w}: treasure floor out of range`);
     if (act.scaling.battleBudget.length < m.floors) p.push(`${w}: battleBudget shorter than floors`);
     if (act.scaling.enemyStatMult.length < m.floors) p.push(`${w}: enemyStatMult shorter than floors`);
-    if (config.economy.costOdds.length < m.floors) p.push(`${w}: config costOdds shorter than floors`);
+    const odds = config.economy.rarityOdds;
+    if (odds.length < m.floors) p.push(`${w}: config rarityOdds shorter than floors`);
+    odds.forEach((row, i) => {
+      if (row.length !== config.units.rarities.length)
+        p.push(`config rarityOdds floor ${i + 1}: needs one weight per rarity`);
+      if (row.some((x) => !(x >= 0))) p.push(`config rarityOdds floor ${i + 1}: weights must be >= 0`);
+      const offerable = row.some((x, r) => x > 0 && playerRarityHas(db, r + 1));
+      if (!offerable) p.push(`config rarityOdds floor ${i + 1}: no weight on a rarity that has characters`);
+    });
     if (m.paths < 2 || m.columns < 3) p.push(`${w}: map too small`);
   }
 

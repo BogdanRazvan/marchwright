@@ -1,7 +1,7 @@
 import { ContentError } from '../core/content';
 import type { AbilityDef, UnitDef } from '../core/defs';
 import { characters } from './characters';
-import type { CharacterDef } from './characters/define';
+import { RARITY_NAMES, type CharacterDef } from './characters/define';
 
 /**
  * Units come from the character files (src/content/characters, one file per character). This turns
@@ -13,7 +13,8 @@ function toUnit(c: CharacterDef): UnitDef {
     name: c.name,
     faction: c.faction,
     role: c.role,
-    rarity: c.stars,
+    stars: c.stars,
+    rarity: RARITY_NAMES.indexOf(c.rarity) + 1,
     cost: c.cost,
     evolvesInto: c.upgrade,
     stats: c.stats,

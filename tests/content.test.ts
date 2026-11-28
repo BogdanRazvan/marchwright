@@ -13,7 +13,7 @@ describe('content', () => {
   });
 
   it('has the act 1 roster', () => {
-    const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.rarity === 1);
+    const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
     expect(commons).toHaveLength(31);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
     expect([per('templars'), per('mages'), per('ninjas'), per('robots'), per('rangers')]).toEqual([
@@ -22,26 +22,26 @@ describe('content', () => {
     for (const cost of [1, 2, 3]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     for (const level of [2, 3, 4])
       expect(
-        Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.rarity === level),
+        Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(62);
     expect(Object.values(contentDb.traits)).toHaveLength(5);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('every evolution keeps faction and role, goes up one rarity, and offers a choice of two', () => {
+  it('every evolution keeps faction and role, goes up one star, and offers a choice of two', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
-      if (u.rarity < 4) expect(u.evolvesInto, u.id).toHaveLength(2);
+      if (u.stars < 4) expect(u.evolvesInto, u.id).toHaveLength(2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);
       for (const id of u.evolvesInto) {
         const e = contentDb.units[id]!;
-        expect([e.faction, e.role, e.rarity]).toEqual([u.faction, u.role, u.rarity + 1]);
+        expect([e.faction, e.role, e.stars]).toEqual([u.faction, u.role, u.stars + 1]);
       }
     }
     // Every evolved ability renders at every level.
     for (const u of Object.values(contentDb.units)) {
       const a = contentDb.abilities[u.ability]!;
-      expect(describeText(a.description, a, 'ability', { level: u.rarity, abilityPower: 0 })).not.toMatch(
+      expect(describeText(a.description, a, 'ability', { level: u.stars, abilityPower: 0 })).not.toMatch(
         /[{}]/,
       );
     }

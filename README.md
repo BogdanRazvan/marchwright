@@ -3,9 +3,10 @@
 A single-player roguelike autobattler. Climb a branching map of battles, elites, shops, events, rest
 sites and treasure to the act boss. Position your units before each fight, equip and combine items,
 then watch the battle resolve on its own. Act 1 is playable. After each battle you get recruit points for that round only, to spend on
-several commons from an offer of five. Three identical units evolve into a new unit of the next
-rarity (common → rare → unique → legendary), and you pick one of two options. Extra board slots
-can be bought with gold.
+several 1 star units from an offer of five. Three identical units evolve into a unit one star higher
+(up to 4 stars, so a 3 star unit takes nine 1 star ones), and you pick one of two options. A unit's
+rarity (common, rare, unique, legendary) is how likely it is to be offered: the run opens on common
+and rare, and higher rarities grow likelier floor by floor. Extra board slots can be bought with gold.
 
 ## Run it
 
@@ -119,8 +120,8 @@ that wins as often as the bonus. Power per committed unit must sit in the band f
 
 ### Evolution paths
 
-Every role evolves along two paths (`PATHS` in `src/content/evolutions.ts`), each with its own
-stat shape, a signature passive (`UnitDef.passive`) and its own weapon family in 3D:
+Every role evolves along two paths, each with its own stat shape, a signature passive
+(`abilities.passive` in the character file) and its own weapon family in 3D:
 
 | Role     | Path A                                     | Path B                                         |
 | -------- | ------------------------------------------ | ---------------------------------------------- |
@@ -129,23 +130,30 @@ stat shape, a signature passive (`UnitDef.passive`) and its own weapon family in
 | Marksman | Sharpshooter: range, heavy %max-HP shots   | Skirmisher: rapid fire, shots ricochet         |
 | Caster   | Arcanist: ability power, recovers mana     | Mystic: sturdy, heals the weakest ally on cast |
 
-`npm run evolutions` pits the two paths of every line against each other in mirror team fights;
-`PATH_TUNING` holds the per-level corrections that keep each pair within a ±0.08 health margin.
+`npm run evolutions` pits the two paths of every line against each other in mirror team fights; keep
+each pair within a ±0.08 health margin by tuning the evolved characters' stats in their files.
 
-### Adding a unit
+### Characters: one file each
 
-Units have a rarity (common, rare, unique, legendary), a cost, and `evolvesInto`: the units that 3
-copies can become, chosen by the player. Only commons are offered. Evolutions must keep faction and
-role and be exactly one rarity higher; the validator checks both.
+Every unit (the ones you recruit, enemies, the boss, summons) is one file,
+`src/content/characters/<faction>/<id>.ts`, listed in `src/content/characters/index.ts`. The type
+in `src/content/characters/define.ts` documents every field. A file holds:
 
-1. Add the common to its faction in `src/content/roster.ts`, with its ability. Ability values are
-   per level (`[common, rare, unique, legendary]`, see `lv`/`lvSoft` in `elements.ts`).
-2. `src/content/evolutions.ts` generates its line: two rares, two uniques and two legendaries.
-   Variant A keeps the ability, variant B adds the faction's rider. Then run `npm run assets`.
-   Evolved units are generated in `src/content/evolutions.ts` from a name table, so a new
-   evolution is mostly a row there.
-3. Optionally add a common to an act's `enemyPool`/`elitePool`.
-4. Look: units are drawn from their 3D model; `src/art/look3d.ts` picks the body, gear and colours.
+- **looks**: body, gear (props), animation clips, colours (hue, accent, tone, gilded metal), height,
+  projectile and how its blows feel. `src/art/look3d.ts` reads it.
+- **stats**: health (`maxHp`), `armor` (reduces physical damage: basic attacks and bleed),
+  `magicResist` (magic armor: reduces magic damage, and burn, poison and frost), move speed, turn
+  speed (degrees per second), attack damage, attack speed, range (1 = melee, else cells), mana.
+- **abilities**: `cast`, what it casts when its mana is full (numbers given as lists are per star),
+  and an evolved unit's `passive`. Evolutions cast their base character's ability object.
+- **upgrade**: what three of it evolve into, one character or two for the player to pick.
+- **stars**: 1 to 4, how many times it has evolved plus one.
+- **rarity**: how likely it is to be offered (`config.economy.rarityOdds`, by floor). Only 1 star
+  characters are offered; evolutions keep their base character's rarity.
+
+To add a character, write its file (copy one of the same role) and add it to `index.ts`. Upgrades
+must be one star higher with the same faction, role and rarity; `npm test` checks this and that
+every file is listed. Optionally add it to an act's `enemyPool`/`elitePool`, and run `npm run assets`.
 
 ### Adding an item and recipe
 
@@ -180,12 +188,12 @@ and skinned, animated characters from **KayKit Adventurers and Skeletons by Kay 
 in `public/models/kaykit/` with their licence files. The arena is built from **KayKit Dungeon
 Remastered (CC0)** in `public/models/kaykit-dungeon/`. Rendering adds ink outlines and rim light on
 characters, ambient occlusion, bloom, 4x MSAA and image-based lighting, and renders at the
-canvas's real on-screen resolution. `src/art/look3d.ts` maps every unit to a body,
-visible gear, animation clips, a faction recolour and rarity dressing.
+canvas's real on-screen resolution. Each character's file sets its body, visible gear, animation
+clips, recolour and height (`looks`); `src/art/look3d.ts` reads it.
 
 Characters also get procedural surface detail in their shader (cloth and wear mottling, micro bump,
-varied roughness, grounding shade at the feet) and a rarity aura (`src/render3d/aura.ts`): glow for
-rares, orbiting motes for uniques, a rising halo for legendaries and bosses. Battles layer procedural
+varied roughness, grounding shade at the feet) and a star aura (`src/render3d/aura.ts`): glow at
+2 stars, orbiting motes at 3, a rising halo at 4 stars and for bosses. Battles layer procedural
 motion over the skeletal clips: staggered drop-in, melee lunges, hit knockback and squash, cast
 lift, hit-stop on heavy blows, camera drift and punch-in, and a victory hop.
 

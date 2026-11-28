@@ -27,7 +27,7 @@ describe('3D looks', () => {
 
   it('commons of the same faction and role use different bodies or weapons', () => {
     const seen = new Map<string, Set<string>>();
-    for (const u of units.filter((x) => x.rarity === 1 && x.pool === 'player')) {
+    for (const u of units.filter((x) => x.stars === 1 && x.pool === 'player')) {
       const l = look3d(u);
       const k = `${u.faction}/${artShape(u)}`;
       const kit = `${l.body}|${l.props.slice(0, 2).join('+')}`;
@@ -47,12 +47,12 @@ describe('3D looks', () => {
   it('upgrades are dressed up: a cape from rare, gilded metal from unique', () => {
     for (const u of units.filter((x) => x.pool === 'player')) {
       const l = look3d(u);
-      if (u.rarity >= 2)
+      if (u.stars >= 2)
         expect(
           l.props.some((p) => /Cape/.test(p)),
           u.id,
         ).toBe(true);
-      expect(l.gild, u.id).toBe(u.rarity >= 3);
+      expect(l.gild, u.id).toBe(u.stars >= 3);
     }
   });
 });

@@ -332,11 +332,11 @@ export function createUnitModel(look: Look3D): UnitModel {
           mm.metalness = 1;
           mm.envMapIntensity = 2.2;
         }
-        if (look.rarity >= 4 || look.boss) {
+        if (look.stars >= 4 || look.boss) {
           mm.emissive.set(look.color);
           mm.emissiveIntensity = 0.08;
         }
-        addRimLight(mm, look.rarity >= 3 ? look.color : '#ffe2b0', look.rarity >= 3 ? 0.55 : 0.32, shading);
+        addRimLight(mm, look.stars >= 3 ? look.color : '#ffe2b0', look.stars >= 3 ? 0.55 : 0.32, shading);
         matCache.set(m, mm);
         materials.push(mm);
       }
@@ -345,7 +345,7 @@ export function createUnitModel(look: Look3D): UnitModel {
     o.material = Array.isArray(src) ? src.map(one) : one(src);
   });
 
-  // Normalise to the standard height, then apply the look's scale (rarity / boss).
+  // Normalise to the standard height, then apply the look's height (from the character file).
   const box = new Box3().setFromObject(root);
   const h = Math.max(0.01, box.max.y - box.min.y);
   const s = (BASE_HEIGHT / h) * look.scale;

@@ -75,10 +75,10 @@ const ld = ctx.content.db;
 console.log('\nUnits                 picks/run   in final warband   win rate when held');
 for (const u of Object.values(ld.units)
   .filter((x) => x.pool === 'player')
-  .sort((a, b) => a.rarity - b.rarity || a.cost - b.cost || a.name.localeCompare(b.name))) {
+  .sort((a, b) => a.stars - b.stars || a.cost - b.cost || a.name.localeCompare(b.name))) {
   const e = unitRuns.get(u.id) ?? { runs: 0, wins: 0 };
   console.log(
-    `  ${pad(`${u.name} (${u.rarity === 1 ? `C${u.cost}` : (ctx.config.units.rarities[u.rarity - 1] ?? '').slice(0, 1)})`, 22)}${rpad(((unitPicks.get(u.id) ?? 0) / runs).toFixed(2), 7)}${rpad(pct(e.runs, runs), 16)}${rpad(pct(e.wins, e.runs), 19)}`,
+    `  ${pad(`${u.name} (${(ctx.config.units.rarities[u.rarity - 1] ?? '?').slice(0, 1)}${u.stars}★)`, 22)}${rpad(((unitPicks.get(u.id) ?? 0) / runs).toFixed(2), 7)}${rpad(pct(e.runs, runs), 16)}${rpad(pct(e.wins, e.runs), 19)}`,
   );
 }
 

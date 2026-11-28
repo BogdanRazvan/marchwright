@@ -228,7 +228,7 @@ interface Unit {
   readonly look: Look3D;
   readonly model: UnitModel;
   readonly group: Group;
-  /** Rarity aura (in the effects scene), null for commons. */
+  /** Star aura (in the effects scene), null at 1 star. */
   readonly aura: Aura | null;
   base: AnimationAction | null;
   baseName: string;
@@ -600,7 +600,7 @@ export class BattleView3D {
         uid: l.key,
         team: l.team,
         def: l.def,
-        rarity: def.rarity,
+        stars: def.stars,
         cell: at,
         maxHp: 1,
         maxMana: 0,
@@ -1130,7 +1130,7 @@ export class BattleView3D {
         const base = u.weapon.obj.localToWorld(this.trailBase.copy(u.weapon.base));
         // Only the outer half of the blade leaves a streak.
         base.lerp(tip, 0.5);
-        this.fx.trailPoint(u.uid, tip, base, u.look.rarity >= 3 ? u.look.color : '#fff2d8', this.fxSec);
+        this.fx.trailPoint(u.uid, tip, base, u.look.stars >= 3 ? u.look.color : '#fff2d8', this.fxSec);
       }
     }
     this.fx.update(this.fxSec, this.cursor, (at, kind, color) => {
@@ -1173,16 +1173,16 @@ export class BattleView3D {
       // Unique and legendary units shimmer.
       this.sparkleAt = this.fxSec;
       for (const u of this.units.values()) {
-        if (!u.alive || !u.group.visible || (u.look.rarity < 3 && !u.look.boss)) continue;
+        if (!u.alive || !u.group.visible || (u.look.stars < 3 && !u.look.boss)) continue;
         const color =
-          u.look.boss || u.look.rarity >= 4 ? '#ffd36a' : (rarityColors[u.look.rarity - 1] ?? '#ffffff');
+          u.look.boss || u.look.stars >= 4 ? '#ffd36a' : (rarityColors[u.look.stars - 1] ?? '#ffffff');
         this.v.set(
           u.group.position.x,
           u.group.position.y + Math.random() * u.model.height,
           u.group.position.z,
         );
         this.fx.particlesAt(this.v, color, this.fxSec, {
-          count: u.look.rarity >= 4 || u.look.boss ? 2 : 1,
+          count: u.look.stars >= 4 || u.look.boss ? 2 : 1,
           spread: 0.3,
           speed: 0.05,
           rise: 0.35,
@@ -1358,7 +1358,7 @@ export class BattleView3D {
     // Lasting tints: frost chills, a burn flickers, the rarest units carry their own glow.
     const frozen = u.alive && (u.statuses.has('frost') || u.statuses.has('chill'));
     const burning = u.alive && u.statuses.has('burn');
-    const own = u.look.rarity >= 4 || u.look.boss;
+    const own = u.look.stars >= 4 || u.look.boss;
     const tint = frozen ? '#6fb8ff' : burning ? '#ff6a1f' : own ? u.look.color : null;
     const glow = frozen
       ? 0.22
@@ -2036,8 +2036,13 @@ export class BattleView3D {
     disc.rotation.x = -Math.PI / 2;
     disc.position.y = 0.065;
     group.add(disc);
-    if (look.rarity >= 2 || look.boss) {
-      const rc = look.boss ? '#e3a33b' : (rarityColors[look.rarity - 1] ?? '#ffffff');
+    // A ring in its rarity's colour (rare and up), or a pale one for an evolved common.
+    if (def.rarity >= 2 || look.stars >= 2 || look.boss) {
+      const rc = look.boss
+        ? '#e3a33b'
+        : def.rarity >= 2
+          ? (rarityColors[def.rarity - 1] ?? '#ffffff')
+          : '#d8c8a0';
       const ring = new Mesh(
         new RingGeometry(0.38 * Math.min(1.4, look.scale), 0.44 * Math.min(1.4, look.scale), 40),
         new MeshBasicMaterial({
@@ -2073,11 +2078,12 @@ export class BattleView3D {
     const stEl = document.createElement('div');
     stEl.className = 'st';
     el.append(frame, mn, stEl);
-    if (look.rarity >= 2) {
+    if (look.stars >= 2) {
+      // Stars over the health bar: one per star.
       const pips = document.createElement('div');
       pips.className = 'pips';
-      pips.style.color = rarityColors[look.rarity - 1] ?? '#fff';
-      pips.textContent = '◆'.repeat(look.rarity - 1);
+      pips.style.color = '#ffd36a';
+      pips.textContent = '★'.repeat(look.stars);
       el.appendChild(pips);
     }
     this.overlay.appendChild(el);
@@ -2591,7 +2597,7 @@ export class BattleView3D {
             u.group.position.z - src.group.position.z,
           );
           const at = this.chest(u).addScaledVector(dir.normalize(), -0.22);
-          const tint = src.look.rarity >= 3 ? src.look.color : feel.impact;
+          const tint = src.look.stars >= 3 ? src.look.color : feel.impact;
           this.fx.slash(at, dir, tint, now, 0.3 * feel.weight * (plan.tier === 'graze' ? 0.8 : 1));
           if (feel.weight < 0.85) {
             // Quick fighters cut twice: a second, crossing stroke right behind the first.

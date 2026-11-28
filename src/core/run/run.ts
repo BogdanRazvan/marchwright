@@ -78,7 +78,8 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
 
 function draftOffer(ctx: GameCtx, s: Draft): string[] {
   return stream(s, 'draft', (r) =>
-    rollUnitOffer(ctx, 1, ctx.config.run.offerSize, r, ctx.config.run.draftCost),
+    // The opening draft offers what floor 1 offers: common and rare.
+    rollUnitOffer(ctx, 1, ctx.config.run.offerSize, r),
   );
 }
 
@@ -397,7 +398,7 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   });
 }
 
-/** Recruit offers: distinct commons rolled by floor odds, priced in points at their cost. */
+/** Recruit offers: distinct 1 star units, rarity rolled by floor odds, priced in points at their cost. */
 function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[] {
   const rc = ctx.config.economy.recruit;
   const ids = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, rc.offerSize, r));
@@ -421,7 +422,7 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome): void {
       return;
     }
     case 'randomUnit': {
-      const pool = playerUnitPool(ctx, o.cost);
+      const pool = playerUnitPool(ctx, { cost: o.cost });
       if (!pool.length) return;
       const id = stream(s, 'events', (r) => r.pick(pool));
       if (canAcquire(ctx, s, id)) acquire(ctx, s, id);

@@ -43,7 +43,6 @@ export const config: GameConfig = {
     loss: { livesLost: 1, goldOnLoss: false, recruitOnLoss: true, boss: 'endRun' },
     startingGold: 4,
     draftRounds: 3,
-    draftCost: 1,
     offerSize: 3,
     teamSize: { start: 3, everyFloors: 3, max: 7 },
     // Gold price of each extra board slot, in order. Four can be bought.
@@ -53,6 +52,7 @@ export const config: GameConfig = {
   },
   units: {
     mergeCount: 3,
+    maxStars: 4,
     rarities: ['Common', 'Rare', 'Unique', 'Legendary'],
     goldPerCost: 3,
     sellRefund: 0.7,
@@ -61,23 +61,25 @@ export const config: GameConfig = {
     battleGold: 4,
     eliteGold: 8,
     bossGold: 0,
-    // Offer weights for commons of cost [1, 2, 3] by floor (index 0 = floor 1).
-    costOdds: [
-      [100, 0, 0],
-      [100, 0, 0],
-      [85, 15, 0],
-      [75, 25, 0],
-      [65, 32, 3],
-      [60, 35, 5],
-      [55, 37, 8],
-      [50, 40, 10],
-      [45, 42, 13],
-      [40, 43, 17],
-      [35, 45, 20],
-      [30, 45, 25],
-      [25, 45, 30],
-      [20, 45, 35],
-      [20, 45, 35],
+    // Offer weights by rarity [common, rare, unique, legendary] by floor (index 0 = floor 1). The
+    // run opens on common and rare only; higher rarities grow likelier as the act goes on. There are
+    // no legendary characters to offer yet, so that column stays 0 until there are.
+    rarityOdds: [
+      [88, 12, 0, 0],
+      [85, 15, 0, 0],
+      [82, 18, 0, 0],
+      [75, 25, 0, 0],
+      [65, 32, 3, 0],
+      [60, 35, 5, 0],
+      [55, 37, 8, 0],
+      [50, 40, 10, 0],
+      [45, 42, 13, 0],
+      [40, 43, 17, 0],
+      [35, 45, 20, 0],
+      [30, 45, 25, 0],
+      [25, 45, 30, 0],
+      [20, 45, 35, 0],
+      [20, 45, 35, 0],
     ],
     componentChoices: 3,
     recruit: {

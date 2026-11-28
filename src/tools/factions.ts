@@ -59,12 +59,12 @@ function withoutTrait(trait: string): GameCtx {
 }
 
 const players = Object.values(base.content.db.units).filter((u) => u.pool === 'player');
-/** Faction members, lowest rarity first, so deep thresholds use the weakest units that reach them. */
+/** Faction members, fewest stars first, so deep thresholds use the weakest units that reach them. */
 const membersOf = (f: string): UnitDef[] =>
-  players.filter((u) => u.faction === f).sort((a, b) => a.rarity - b.rarity || a.cost - b.cost);
+  players.filter((u) => u.faction === f).sort((a, b) => a.stars - b.stars || a.cost - b.cost);
 /** Common fillers from other factions, cycling so no single other faction stacks up. */
 function fillers(f: string, n: number): UnitDef[] {
-  const pool = players.filter((u) => u.faction !== f && u.rarity === 1);
+  const pool = players.filter((u) => u.faction !== f && u.stars === 1);
   const out: UnitDef[] = [];
   for (let i = 0; out.length < n && i < pool.length * 3; i++) {
     const u = pool[(i * 7) % pool.length];

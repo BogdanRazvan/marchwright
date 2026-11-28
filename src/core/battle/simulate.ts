@@ -77,7 +77,7 @@ interface Unit {
   readonly def: UnitDef;
   readonly ability: AbilityDef;
   readonly abilityNeedsTarget: boolean;
-  /** Rarity level: indexes per-level ability values. */
+  /** Stars: indexes per-level ability values. */
   readonly level: number;
   readonly items: readonly ItemId[];
   readonly base: Stats;
@@ -268,7 +268,7 @@ class Battle {
       def,
       ability,
       abilityNeedsTarget: stepNeedsTarget(ability.steps[0]),
-      level: def.rarity,
+      level: def.stars,
       items: setup.items,
       base,
       permMods,
@@ -306,7 +306,7 @@ class Battle {
       uid: u.uid,
       team,
       def: def.id,
-      rarity: u.level,
+      stars: u.level,
       cell: { ...u.cell },
       maxHp: u.hp,
       maxMana: stats.maxMana,

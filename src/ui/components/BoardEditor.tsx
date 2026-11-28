@@ -21,8 +21,9 @@ import { Gold, Icon } from './Icon';
 import {
   ItemIcon,
   ItemTooltip,
-  RarityPips,
   RarityTag,
+  StarPips,
+  StarTag,
   TraitBadge,
   TraitChips,
   TraitPanel,
@@ -166,7 +167,7 @@ export function BoardEditor({
           <span className="b3-drag-fig" aria-hidden="true">
             <UnitFigure def={u.def} size={96} animate={false} />
           </span>
-          <RarityPips def={u.def} />
+          <StarPips def={u.def} />
           <span className="chip-items">
             {u.items.map((i, k) => (
               <ItemIcon key={k} id={i} size={24} tip={false} />
@@ -206,7 +207,7 @@ export function BoardEditor({
       handle: (
         <Tip content={<UnitTooltip def={e.def} items={e.items} bonus={e.bonus ?? {}} traits={enemyTraits} />}>
           <div className={`b3-hit enemy ${chipClass(e.def)}`} style={chipStyle(e.def)}>
-            <RarityPips def={e.def} />
+            <StarPips def={e.def} />
             <span className="chip-items">
               {e.items.map((it, k) => (
                 <ItemIcon key={k} id={it} size={24} tip={false} />
@@ -482,7 +483,11 @@ function SelectedPanel({ unit }: { unit: OwnedUnit | undefined }) {
         </span>
         <div className="sel-id">
           <div className="sel-name">{def?.name}</div>
-          {def && <RarityTag level={def.rarity} />}
+          {def && (
+            <span>
+              <RarityTag level={def.rarity} /> <StarTag stars={def.stars} />
+            </span>
+          )}
           {def && (
             <div className="card-traits">
               <TraitBadge id={def.faction} size={18} />

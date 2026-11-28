@@ -13,8 +13,14 @@ export interface UnitDef {
   readonly faction: TraitId;
   readonly role: UnitRole;
   /**
-   * Rarity level, 1-based index into config.units.rarities (common, rare, unique, legendary).
-   * Only level-1 units are ever offered; higher levels come from evolving.
+   * How many times the unit has evolved, plus one: 1 to config.units.maxStars. Only 1 star units are
+   * ever offered; higher stars come from evolving (mergeCount of one unit make one of the next).
+   * Ability numbers given per level are per star.
+   */
+  readonly stars: number;
+  /**
+   * How likely the unit is to be offered: 1-based index into config.units.rarities (common, rare,
+   * unique, legendary). Evolved units keep their base unit's rarity.
    */
   readonly rarity: number;
   /**
@@ -22,7 +28,7 @@ export interface UnitDef {
    * evolved units it is their worth for selling and enemy budgets.
    */
   readonly cost: number;
-  /** Units this one can evolve into when mergeCount copies combine. The player picks one. */
+  /** Units this one can evolve into when mergeCount copies combine (one star higher). The player picks one. */
   readonly evolvesInto: readonly UnitId[];
   readonly stats: BaseStats;
   readonly ability: AbilityId;

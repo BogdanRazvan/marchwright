@@ -148,7 +148,7 @@ export class UnitViewer {
     this.look = look;
     this.aura = createAura(look, 1.25);
     if (this.aura) this.scene.add(this.aura.group);
-    (this.ring.material as MeshBasicMaterial).color.set(new Color(look.rarity > 1 ? look.color : '#d8b26a'));
+    (this.ring.material as MeshBasicMaterial).color.set(new Color(look.stars > 1 ? look.color : '#d8b26a'));
     this.base = this.playLoop(look.clips.idle);
   }
 

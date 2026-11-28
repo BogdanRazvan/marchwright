@@ -1419,13 +1419,21 @@ h3 {
   display: flex;
   gap: 3px;
 }
-.chip-pips i {
-  width: 9px;
-  height: 9px;
-  transform: rotate(45deg);
-  background: var(--rc);
-  border: 1px solid #15120d;
-  box-shadow: 0 0 6px color-mix(in srgb, var(--rc) 70%, transparent);
+.chip-pips {
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--star, #ffd36a);
+  text-shadow:
+    0 1px 0 #15120d,
+    0 0 4px rgba(0, 0, 0, 0.8);
+}
+.star-tag {
+  font-size: 0.95em;
+  letter-spacing: -0.04em;
+  color: var(--star, #ffd36a);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
 }
 .chip-items {
   position: absolute;

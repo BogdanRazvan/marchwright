@@ -42,9 +42,9 @@ function TraitCard({
   const maxBoard = ctx.config.run.teamSize.max + ctx.config.run.extraSlotPrices.length;
   const members = Object.values(ctx.content.db.units)
     .filter((u) => u.pool === 'player' && u.faction === t.id)
-    .sort((a, b) => a.rarity - b.rarity || a.cost - b.cost || a.name.localeCompare(b.name));
-  const commons = members.filter((u) => u.rarity === 1);
-  const evolved = members.filter((u) => u.rarity > 1);
+    .sort((a, b) => a.stars - b.stars || a.cost - b.cost || a.name.localeCompare(b.name));
+  const commons = members.filter((u) => u.stars === 1);
+  const evolved = members.filter((u) => u.stars > 1);
   return (
     <section className="fl-card plate" style={{ '--tc': color } as React.CSSProperties}>
       <header className="fl-head">
@@ -94,7 +94,7 @@ function TraitCard({
       {!compact && (
         <div className="fl-members">
           <div className="dim small">
-            {commons.length} recruitable commons, {evolved.length} evolved units
+            {commons.length} recruitable 1 star units, {evolved.length} evolved units
           </div>
           <div className="fl-units">
             {commons.map((u) => (

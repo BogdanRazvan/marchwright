@@ -1,13 +1,14 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { UnitDef, UnitId } from '../../core';
 import { UnitViewer, type ViewerClip } from '../../render3d/UnitViewer';
-import { UnitPortrait, UnitTooltip } from '../components/info';
+import { StarTag, UnitPortrait, UnitTooltip } from '../components/info';
 import { roleLabel } from '../format';
 import { useGame } from '../store';
 import { FactionLibrary } from './FactionLibrary';
 import { rarityColors } from '../theme';
 
-type RarityFilter = 'all' | 1 | 2 | 3 | 4 | 'foes';
+type RarityFilter = 'all' | number | 'foes';
+type StarFilter = 'all' | 1 | 2 | 3 | 4;
 const CLIPS: readonly { clip: ViewerClip; label: string }[] = [
   { clip: 'idle', label: 'Idle' },
   { clip: 'attack', label: 'Attack 1' },
@@ -67,15 +68,29 @@ export function Library() {
   );
   const [faction, setFaction] = useState<string>('all');
   const [rarity, setRarity] = useState<RarityFilter>('all');
+  const [stars, setStars] = useState<StarFilter>('all');
+  // Rarities some character has (there may be none of the rarest yet).
+  const rarities = useMemo(
+    () =>
+      ctx.config.units.rarities
+        .map((_, i) => i + 1)
+        .filter((r) => all.some((u) => u.pool === 'player' && u.rarity === r)),
+    [ctx, all],
+  );
   const [tab, setTab] = useState<'units' | 'factions'>('units');
   const [sel, setSel] = useState<UnitId>(() => all.find((u) => u.pool === 'player')?.id ?? all[0]!.id);
 
   const shown = all
     .filter((u) => (rarity === 'foes' ? u.pool === 'enemy' : u.pool === 'player'))
     .filter((u) => rarity === 'all' || rarity === 'foes' || u.rarity === rarity)
+    .filter((u) => stars === 'all' || u.stars === stars)
     .filter((u) => faction === 'all' || u.faction === faction)
     .sort(
-      (a, b) => a.rarity - b.rarity || a.faction.localeCompare(b.faction) || a.role.localeCompare(b.role),
+      (a, b) =>
+        a.stars - b.stars ||
+        a.rarity - b.rarity ||
+        a.faction.localeCompare(b.faction) ||
+        a.role.localeCompare(b.role),
     );
 
   const def = ctx.content.db.units[sel];
@@ -106,7 +121,8 @@ export function Library() {
         </div>
         {tab === 'units' && (
           <span className="head-note">
-            Every unit in the Marches. Commons are recruited; three copies evolve into a rarer unit.
+            Every unit in the Marches. 1 star units are recruited (rarer ones more often later in the run);
+            three copies evolve into a unit one star higher.
           </span>
         )}
         <div className="spacer" />
@@ -119,6 +135,7 @@ export function Library() {
           onPickUnit={(id) => {
             setSel(id);
             setRarity('all');
+            setStars('all');
             setFaction('all');
             setTab('units');
           }}
@@ -135,9 +152,21 @@ export function Library() {
               ))}
             </div>
             <div className="speed-group" role="group" aria-label="Rarity">
-              {(['all', 1, 2, 3, 4, 'foes'] as const).map((r) => (
+              {(['all', ...rarities, 'foes'] as const).map((r) => (
                 <button key={r} className={`seg ${rarity === r ? 'on' : ''}`} onClick={() => setRarity(r)}>
                   {r === 'all' ? 'All' : r === 'foes' ? 'Foes' : rarityLabel(r)}
+                </button>
+              ))}
+            </div>
+            <div className="speed-group" role="group" aria-label="Stars">
+              {(['all', 1, 2, 3, 4] as const).map((n) => (
+                <button
+                  key={n}
+                  className={`seg ${stars === n ? 'on' : ''}`}
+                  onClick={() => setStars(n)}
+                  aria-label={n === 'all' ? 'Any stars' : `${n} stars`}
+                >
+                  {n === 'all' ? 'Any ★' : '★'.repeat(n)}
                 </button>
               ))}
             </div>
@@ -207,7 +236,9 @@ const LibCard = memo(function LibCard({
       onClick={() => onPick(u.id)}
     >
       <UnitPortrait def={u.id} size={76} animate={false} />
-      <span className="lib-name">{u.name}</span>
+      <span className="lib-name">
+        {u.name} <StarTag stars={u.stars} />
+      </span>
       <span className="lib-sub dim">
         {ctx.content.db.traits[u.faction]?.name} {roleLabel[u.role]}
       </span>
@@ -220,6 +251,7 @@ function TreeChip({ u, onPick }: { u: UnitDef; onPick: (id: UnitId) => void }) {
     <button className="lib-chip" onClick={() => onPick(u.id)}>
       <UnitPortrait def={u.id} size={40} animate={false} />
       <span style={{ color: rarityColors[u.rarity - 1] }}>{u.name}</span>
+      <StarTag stars={u.stars} />
       <span className="role-tag">{roleLabel[u.role]}</span>
     </button>
   );

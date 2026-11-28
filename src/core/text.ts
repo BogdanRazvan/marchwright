@@ -16,7 +16,7 @@ import { atLevel } from './scalar';
  */
 
 export interface TextOpts {
-  /** Unit level (rarity) for per-level values. */
+  /** Unit level (stars) for per-level values. */
   readonly level: number;
   /** Ability power of the unit, for amounts flagged `ap`. */
   readonly abilityPower: number;

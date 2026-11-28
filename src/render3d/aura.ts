@@ -1,5 +1,5 @@
 /**
- * Rarity aura around a unit, so evolved units read as special at a glance: a soft ground glow
+ * Star aura around a unit, so evolved units read as special at a glance: a soft ground glow
  * for rares, plus orbiting motes for uniques, plus a slow rising halo for legendaries and bosses.
  * Lives in world space (the caller moves `group` to the unit's feet), so it can sit in the
  * effects scene and stay out of the ambient-occlusion pass.
@@ -47,7 +47,7 @@ function glow(): Texture {
 
 /** Build the aura for a look, or null for commons. `height` is the model's world height. */
 export function createAura(look: Look3D, height: number): Aura | null {
-  const tier = look.boss ? 4 : look.rarity;
+  const tier = look.boss ? 4 : look.stars;
   if (tier < 2) return null;
   const color = new Color(look.color).lerp(new Color('#ffffff'), 0.15);
   const group = new Group();

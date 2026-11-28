@@ -6,7 +6,7 @@ import { useGame } from '../store';
 function MarchingColumn() {
   const { ctx } = useGame();
   const units = Object.values(ctx.content.db.units)
-    .filter((u) => u.pool === 'player' && u.rarity === 1)
+    .filter((u) => u.pool === 'player' && u.stars === 1)
     .slice(0, 9);
   return (
     <div className="march" aria-hidden="true">

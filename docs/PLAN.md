@@ -252,3 +252,26 @@ points for that round only**, spent on several units from a larger offer:
   fall back to a new run.
 - **Balance** (500 runs): every faction tier inside its budget band; bot win rate 27-29% after
   lowering `battleBudget` about 15% and the boss to 7,400 HP.
+
+## Change: one file per character, stars and rarity (2026-11-28)
+
+Spec: [0002](specs/0002-character-files.md).
+
+- **Character files:** every unit is one file, `src/content/characters/<faction>/<id>.ts` (219:
+  31 commons, 186 evolved, the boss, the sentry turret), holding its looks, stats, abilities, upgrade,
+  stars and rarity. They were generated once from the old `roster.ts`, `evolutions.ts`,
+  `abilities.ts` and the look dealing code in `look3d.ts`, which are gone. Values carried over exactly:
+  80 battle fingerprints and a 300 run sim matched before the offer change.
+- **Turn speed is per character** (`stats.turnSpeed`, degrees per second), replacing the global
+  role, faction and boss multipliers.
+- **Stars** (1 to 4) are the evolution level: what `rarity` meant before (ability values per level are
+  per star; looks, auras and pips follow stars).
+- **Rarity** is how likely a 1 star character is offered: common, rare, unique (from the old cost 1,
+  2, 3; the boss is legendary). Evolutions keep their base's rarity. `config.economy.rarityOdds`
+  (per floor) replaces `costOdds`: floors 1 to 3 now include rare (12, 15, 18%), floor 4 on are
+  unchanged. The starting draft rolls floor 1's odds (common or rare) instead of a fixed cost.
+  `cost` stays the price. No legendary characters are offered yet.
+- **Saves** are unchanged (unit ids are the same).
+- **Balance:** the bot's win rate fell from about 33% to about 27% (400 runs, seeds 2000+: 33.0% to
+  26.0%; 300 runs, seeds 7+: 32.7% to 28.0%). About half of it comes from rares in the draft (draft
+  limited to commons: 29.3%). Still inside the 25 to 40% target.

@@ -19,6 +19,7 @@ const caster = (id: string, stats: Partial<UnitDef['stats']> = {}): UnitDef => (
   name: id,
   faction: 't_neutral',
   role: 'fighter',
+  stars: 1,
   rarity: 1,
   cost: 1,
   evolvesInto: [],

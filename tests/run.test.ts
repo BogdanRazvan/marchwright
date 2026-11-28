@@ -47,14 +47,17 @@ const unit = (
 });
 
 describe('run flow', () => {
-  it('starts with a 3-round draft of 1-cost commons, then the map', () => {
+  it('starts with a 3-round draft of 1 star common or rare units, then the map', () => {
     let s = newRun(ctx, 1);
     expect(s.phase.kind).toBe('draft');
     expect(s.lives).toBe(3);
     for (let i = 0; i < 3; i++) {
       if (s.phase.kind !== 'draft') throw new Error('expected draft');
       expect(s.phase.offer).toHaveLength(3);
-      for (const id of s.phase.offer) expect(ctx.content.db.units[id]).toMatchObject({ rarity: 1, cost: 1 });
+      for (const id of s.phase.offer) {
+        expect(ctx.content.db.units[id]).toMatchObject({ stars: 1 });
+        expect(ctx.content.db.units[id]?.rarity).toBeLessThanOrEqual(2);
+      }
       s = ok(s, { type: 'draftPick', index: 0 });
     }
     expect(s.phase.kind).toBe('map');
@@ -254,7 +257,7 @@ describe('recruiting', () => {
     expect(s.phase.recruit?.rerolls).toBe(1);
     expect(s.phase.recruit?.offers).toHaveLength(ctx.config.economy.recruit.offerSize);
     for (const o of s.phase.recruit?.offers ?? [])
-      expect(ctx.content.db.units[o.id]).toMatchObject({ rarity: 1, cost: o.cost });
+      expect(ctx.content.db.units[o.id]).toMatchObject({ stars: 1, cost: o.cost });
     const gold = s.gold;
     s = ok(s, { type: 'leaveNode' });
     expect(s.phase.kind).toBe('map');
@@ -316,7 +319,7 @@ describe('evolution', () => {
     const m = s.units[0]!;
     expect(m.def).toBe('veiled_shadow_initiate');
     const d = ctx.content.db.units[m.def]!;
-    expect([d.faction, d.role, d.rarity]).toEqual(['ninjas', 'fighter', 2]);
+    expect([d.faction, d.role, d.stars]).toEqual(['ninjas', 'fighter', 2]);
     expect(m.slot).toEqual({ kind: 'board', x: 2, y: 4 }); // stays where the board copy was
     expect(m.items).toEqual(['whetstone', 'iron_plate', 'heartstone']);
     expect(s.inventory).toEqual(['focus_shard']);
@@ -334,7 +337,7 @@ describe('evolution', () => {
     expect(s.evolution?.from).toBe('sworn_squire');
     s = ok(s, { type: 'chooseEvolution', index: 1 }); // -> a unique
     const u = s.units.find((x) => x.def === 'hallowed_squire');
-    expect(ctx.content.db.units[u!.def]?.rarity).toBe(3);
+    expect(ctx.content.db.units[u!.def]?.stars).toBe(3);
     expect(s.units.filter((x) => ['templar_squire', 'sworn_squire'].includes(x.def))).toHaveLength(0);
     // Legendaries do not evolve further.
     expect(ctx.content.db.units.grand_squire?.evolvesInto).toEqual([]);

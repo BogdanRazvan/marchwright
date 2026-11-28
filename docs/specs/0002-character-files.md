@@ -1,7 +1,7 @@
 # 0002. One file per character, stars and rarity
 
 **Date**: 2026-11-28
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -16,7 +16,7 @@ you to ratify it.
 
 ## Context
 
-Character data is spread over `src/content/roster.ts` (32 commons and their abilities),
+Character data is spread over `src/content/roster.ts` (31 commons and their abilities),
 `src/content/evolutions.ts` (187 evolved units generated from formulas: `ROLE_BASE`, `POWER_BY_LEVEL`,
 `PATH_TUNING`), `src/content/units.ts` (assembly, the sentry turret, the act 1 boss),
 `src/content/abilities.ts` and `src/art/look3d.ts` (looks dealt by formula from faction, role, rarity and a
@@ -92,7 +92,7 @@ Further decisions, each **Assumed**:
 
 - Rarity tiers map from today's base cost: cost 1 → common, cost 2 → rare, cost 3 → unique; no legendary base
   characters exist yet. The boss is legendary, the sentry turret common. `cost` (price) is unchanged.
-- `rarityOdds` keeps today's `costOdds` from floor 3 on; floors 1 and 2 add rare (85/15 and 80/20). The
+- `rarityOdds` keeps today's `costOdds` from floor 4 on; floors 1 to 3 rise steadily with rare (88/12, 85/15, 82/18). The
   legendary column is zero until legendary characters exist. The starting draft rolls floor 1 odds instead of a
   fixed cost (`run.draftCost` is removed).
 - "4 max" means 4 stars (today's four levels, three evolutions).
@@ -106,15 +106,15 @@ Further decisions, each **Assumed**:
 
 **Value sourcing**:
 
-| Value | Source |
-| --- | --- |
-| a file's `looks` | today's `look3d(def)` output, generated once |
-| `turnSpeed` | `480 × role × faction × boss` multipliers today, exact value generated once |
-| other stats | today's `UnitDef.stats` plus `config.battle.defaultStats` for unset `magicResist`, `moveSpeed`, `startingMana` |
-| `stars` | today's `UnitDef.rarity` |
-| `rarity` | base character's `cost` (1, 2, 3 → common, rare, unique); evolutions inherit from their 1 star ancestor |
-| `abilities.cast` | base: today's `AbilityDef`; evolutions: import of the base file's object |
-| offer rarity | `config.economy.rarityOdds[floor]`, rarities with no characters skipped |
+| Value            | Source                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| a file's `looks` | today's `look3d(def)` output, generated once                                                                   |
+| `turnSpeed`      | `480 × role × faction × boss` multipliers today, exact value generated once                                    |
+| other stats      | today's `UnitDef.stats` plus `config.battle.defaultStats` for unset `magicResist`, `moveSpeed`, `startingMana` |
+| `stars`          | today's `UnitDef.rarity`                                                                                       |
+| `rarity`         | base character's `cost` (1, 2, 3 → common, rare, unique); evolutions inherit from their 1 star ancestor        |
+| `abilities.cast` | base: today's `AbilityDef`; evolutions: import of the base file's object                                       |
+| offer rarity     | `config.economy.rarityOdds[floor]`, rarities with no characters skipped                                        |
 
 **Key invariants**: unit ids unchanged (saves need no migration); `src/core` stays pure; the same input gives
 the same battle result.
@@ -123,14 +123,14 @@ the same battle result.
 
 Tracer bullet (no approach on record):
 
-1. [ ] Generator (one-off script) writes the 219 files and `src/content/characters/index.ts` from today's
+1. [x] Generator (one-off script) writes the 219 files and `src/content/characters/index.ts` from today's
        code; `units.ts` builds `UnitDef`s from them; `look3d` reads `looks`; per character `turnSpeed`; old
        sources removed. Fingerprints and sim match, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-8**
-2. [ ] Stars and rarity in the engine: `stars` replaces the old level, `rarity` tier added, `rarityOdds`
+2. [x] Stars and rarity in the engine: `stars` replaces the old level, `rarity` tier added, `rarityOdds`
        offers and draft, satisfies **AC-6**, **AC-7**
-3. [ ] UI for stars and rarity, satisfies **AC-9**
-4. [ ] Validation and tests, satisfies **AC-10**
-5. [ ] Balance check (`npm run sim`, `npm run evolutions`) and docs (README content section)
+3. [x] UI for stars and rarity, satisfies **AC-9**
+4. [x] Validation and tests, satisfies **AC-10**
+5. [x] Balance check (`npm run sim`, `npm run evolutions`) and docs (README content section)
 
 ## Consequences
 

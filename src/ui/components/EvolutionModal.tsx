@@ -1,5 +1,5 @@
 import { useGame } from '../store';
-import { RarityTag, UnitCard, UnitPortrait } from './info';
+import { StarTag, UnitCard, UnitPortrait } from './info';
 import { Modal } from './Modal';
 
 /** Blocking choice shown whenever mergeCount identical units are ready to evolve. */
@@ -20,7 +20,7 @@ export function EvolutionModal() {
           ))}
         </div>
         <p className="evo-text">
-          {ev.uids.length} {from?.name} are ready to become one {to && <RarityTag level={to.rarity} />} unit.
+          {ev.uids.length} {from?.name} are ready to become one {to && <StarTag stars={to.stars} />} unit.
           Choose its path; it keeps their items and bonuses.
         </p>
       </div>
