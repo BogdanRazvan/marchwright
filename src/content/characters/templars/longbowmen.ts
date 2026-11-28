@@ -11,16 +11,17 @@ export default defineCharacter({
   cost: 4,
   unlocked: true,
   looks: {
-    // Leather armor and a bow (a crossbow stands in until a bow asset is added).
+    // Leather armor, a hood and a tall war bow.
     body: 'Rogue_Hooded',
-    props: ['2H_Crossbow', 'Rogue_Cape'],
+    props: ['Longbow', 'Rogue_Cape'],
+    // The one-handed ranged clips hold the bow upright in front; the unarmed idle lets it hang.
     clips: {
-      idle: '2H_Melee_Idle',
+      idle: 'Unarmed_Idle',
       run: 'Running_A',
-      attack: '2H_Ranged_Shoot',
+      attack: '1H_Ranged_Shooting',
       attack2: '1H_Ranged_Shoot',
-      attack3: '2H_Ranged_Shooting',
-      cast: '2H_Ranged_Shooting',
+      attack3: 'Spellcast_Shoot',
+      cast: 'Spellcast_Long',
       hit: 'Hit_A',
       hitHeavy: 'Hit_B',
       guard: 'Block_Hit',

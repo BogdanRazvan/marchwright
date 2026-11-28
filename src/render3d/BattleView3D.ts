@@ -85,7 +85,7 @@ import { BodyRig, restDrive, type RigDrive } from './bodyRig';
 import { cockedFraction, contactFraction } from './clipTiming';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
 
-const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer)/;
+const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer|Spear)/;
 
 /** The first visible melee weapon mesh, with its blade's base and tip in the mesh's own space. */
 function findWeapon(root: Object3D): { obj: Object3D; base: Vector3; tip: Vector3 } | null {
@@ -1122,6 +1122,7 @@ export class BattleView3D {
       const hold = this.fxSec < u.impactUntil ? 0.1 : 1;
       u.rig?.restore();
       u.model.mixer.update(this.paused ? 0 : holding ? dtMs / 1000 : dtBattle * hold);
+      u.model.mount?.update();
       this.settleOneShot(u);
       this.placeUnit(u);
       if (u.weapon && u.alive && this.fxSec >= u.trailFrom && this.fxSec < u.trailUntil) {
@@ -1299,9 +1300,12 @@ export class BattleView3D {
       const speed = moving ? cells / (span / this.tps) : 0;
       // At rest: the unit's own idle rate, slowed while frost or chill grips it.
       const chilled = u.statuses.has('frost') ? 0.45 : u.statuses.has('chill') ? 0.7 : 1;
-      u.base.timeScale = moving
-        ? Math.min(2.6, Math.max(0.7, speed / (1.3 * u.model.height))) * chilled
-        : u.idleRate * chilled;
+      // A rider sits its idle while the horse does the running.
+      u.base.timeScale =
+        moving && !u.model.mount
+          ? Math.min(2.6, Math.max(0.7, speed / (1.3 * u.model.height))) * chilled
+          : u.idleRate * chilled;
+      if (u.alive) u.model.mount?.gait(speed * chilled);
     }
     const dt = this.stepDt;
     let turn: number;
@@ -2549,6 +2553,7 @@ export class BattleView3D {
         // React on the frame of the blow with a clip (a graze is the bone flinch alone, so a flurry
         // never restarts one; a kill falls instead). Busy units keep their action and flinch.
         if (plan.clip && plan.tier !== 'kill') {
+          if (away) u.model.mount?.flinch(bearingOf(-dx, -dz, u.yaw));
           const walking = this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3;
           if (!walking && (!u.oneShot || reacting(u))) {
             const dur = plan.tier === 'heavy' ? 0.55 : plan.tier === 'guard' ? 0.5 : 0.4;
@@ -2801,6 +2806,7 @@ export class BattleView3D {
         }
         this.oneShot(u, u.look.clips[plan.clip], null, true, { timeScale: plan.timeScale, blend: 0.06 });
         if (u.base) u.base.fadeOut(0.1);
+        u.model.mount?.die();
         if (fx) {
           u.deadAt = now;
           // The fallen leave in their faction's colour, over a ring in their team's.
@@ -2847,6 +2853,7 @@ export class BattleView3D {
         u.oneShotHold = false;
         u.baseName = '';
         this.setBase(u, u.look.clips.idle);
+        u.model.mount?.revive();
         this.updateBars(u);
         if (fx) {
           this.fx.ring(u.group.position.clone(), 0.2, 1.1, palette.gold, now, 0.7);

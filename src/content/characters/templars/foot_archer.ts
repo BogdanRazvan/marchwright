@@ -11,16 +11,17 @@ export default defineCharacter({
   cost: 1,
   unlocked: true,
   looks: {
-    // Leather armor and a bow (a crossbow stands in until a bow asset is added).
+    // Leather armor and a short bow.
     body: 'Rogue',
-    props: ['1H_Crossbow'],
+    props: ['Bow'],
+    // The one-handed ranged clips hold the bow upright in front; the unarmed idle lets it hang.
     clips: {
-      idle: 'Idle',
+      idle: 'Unarmed_Idle',
       run: 'Running_A',
       attack: '1H_Ranged_Shoot',
       attack2: '1H_Ranged_Shooting',
-      attack3: '2H_Ranged_Shoot',
-      cast: '1H_Ranged_Shooting',
+      attack3: 'Spellcast_Shoot',
+      cast: '1H_Ranged_Aiming',
       hit: 'Hit_A',
       hitHeavy: 'Hit_B',
       guard: 'Block_Hit',

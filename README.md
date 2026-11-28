@@ -185,7 +185,9 @@ tuned so this bot wins roughly 25 to 40% of runs (see `docs/PLAN.md` for the lat
 
 Battles render in 3D with Three.js (`src/render3d`): a lit 8x8 stone board (size and halves in `src/core/board.ts`; the arena and camera follow it), real-time shadows, braziers,
 and skinned, animated characters from **KayKit Adventurers and Skeletons by Kay Lousberg (CC0)**,
-in `public/models/kaykit/` with their licence files. The arena is built from **KayKit Dungeon
+in `public/models/kaykit/` with their licence files. Bows and the spear come from **KayKit Fantasy
+Weapons Bits (CC0)** in `public/models/kaykit-weapons/`, and riders sit on the **Horse by Quaternius
+(CC0)** in `public/models/quaternius/`. The arena is built from **KayKit Dungeon
 Remastered (CC0)** in `public/models/kaykit-dungeon/`. Rendering adds ink outlines and rim light on
 characters, ambient occlusion, bloom, 4x MSAA and image-based lighting, and renders at the
 canvas's real on-screen resolution. Each character's file sets its body, visible gear, animation

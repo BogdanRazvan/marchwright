@@ -4,7 +4,8 @@
  * character's file holds its looks (`looks` in src/content/characters/<faction>/<id>.ts); this
  * module defines the shapes and reads them. Pure data, no Three.js, so it is unit-testable.
  *
- * Bodies and props come from KayKit Adventurers / Skeletons (CC0, kaylousberg.com).
+ * Bodies and props come from KayKit Adventurers / Skeletons (CC0, kaylousberg.com); extra weapons
+ * from KayKit Fantasy Weapons Bits (CC0); the horse from Quaternius (CC0, quaternius.com).
  */
 import type { UnitDef } from '../core/defs';
 import { characters } from '../content/characters';
@@ -64,6 +65,83 @@ export const BODY_PROPS: Readonly<Record<Body, readonly string[]>> = {
   Skeleton_Minion: ['Skeleton_Minion_Cloak'],
 };
 
+/**
+ * Gear no KayKit body carries, from KayKit Fantasy Weapons Bits (same style and palette): each is
+ * its own file under public/models/kaykit-weapons/, hung on a hand bone of any body. A look names
+ * it in `props` like a body's own gear.
+ */
+export interface ExtraProp {
+  /** File name, without `.glb`. */
+  readonly file: string;
+  /** The bone it hangs on, as the glTF names it (three.js drops the dot when loading). */
+  readonly bone: 'handslot.l' | 'handslot.r';
+  /** Offset, rotation (Euler XYZ, radians) and uniform scale in the bone's frame. */
+  readonly position: readonly [number, number, number];
+  readonly rotation: readonly [number, number, number];
+  readonly scale: number;
+}
+
+export const EXTRA_PROPS = {
+  /**
+   * A short bow, upright in the shooting hand (the ranged clips aim with the right arm): limbs
+   * turned vertical, then pointed where the hand aims, like the rig's crossbows.
+   */
+  Bow: {
+    file: 'bow_A_withString',
+    bone: 'handslot.r',
+    position: [-0.05, 0, 0],
+    rotation: [0, Math.PI / 2, Math.PI / 2],
+    scale: 0.85,
+  },
+  /** A tall war bow, held the same way. */
+  Longbow: {
+    file: 'bow_B_withString',
+    bone: 'handslot.r',
+    position: [-0.05, 0, 0],
+    rotation: [0, Math.PI / 2, Math.PI / 2],
+    scale: 1.05,
+  },
+  /** A spear, held like a staff in the right hand. */
+  Spear: {
+    file: 'spear_A',
+    bone: 'handslot.r',
+    position: [0, 0, 0],
+    rotation: [0, Math.PI, 0],
+    scale: 0.8,
+  },
+} as const satisfies Record<string, ExtraProp>;
+
+export type ExtraPropName = keyof typeof EXTRA_PROPS;
+
+/** The extra prop a name stands for, or null for a body's own gear. */
+export function extraProp(name: string): ExtraProp | null {
+  return (EXTRA_PROPS as Record<string, ExtraProp | undefined>)[name] ?? null;
+}
+
+/**
+ * An animal the figure rides (public/models/quaternius/). The rider keeps its own clips for the
+ * upper body and sits in a riding pose; the animal idles, walks or gallops as the unit moves.
+ */
+export interface Mount {
+  readonly animal: 'Horse';
+  /** Coat and mane colours (hex) over the model's bay brown and black; null keeps the model's own. */
+  readonly coat: string | null;
+  readonly mane: string | null;
+}
+
+/** The horse clips the battle view plays (all present in Horse.glb). */
+export const HORSE_CLIPS = {
+  idle: 'Idle',
+  walk: 'Walk',
+  gallop: 'Gallop',
+  death: 'Death',
+  hitLeft: 'Idle_HitReact_Left',
+  hitRight: 'Idle_HitReact_Right',
+} as const;
+
+/** The rider's clip whose first frame gives the seated lower body (every KayKit body has it). */
+export const SEAT_CLIP = 'Sit_Chair_Pose';
+
 export interface Clips {
   readonly idle: string;
   readonly run: string;
@@ -109,6 +187,8 @@ export interface Look3D {
   readonly projectile: 'bolt' | 'orb' | null;
   /** How its blows land: weight, and the faction's impact style. */
   readonly feel: Feel;
+  /** What it rides, if anything. */
+  readonly mount: Mount | null;
 }
 
 /** How a unit's blows feel: heavy ones thump and stall the fight a beat; light ones cut twice, quick. */
@@ -159,6 +239,7 @@ function fromLooks(def: UnitDef, l: CharacterLooks): Look3D {
     boss: def.pool === 'enemy' && def.stars >= 4,
     projectile: l.projectile,
     feel: l.feel,
+    mount: l.mount ?? null,
   };
 }
 

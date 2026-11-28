@@ -300,7 +300,19 @@ Spec: [0004](specs/0004-templars-rework.md).
   (heal over time), stacking dots, `damageTakenFromOthers`, and per-character `targeting`
   (`farthestInReach`, `rangedFirst`, `allies` for healers whose attacks mend allies).
 - Looks use stand-ins for gear the KayKit models lack (no horses; staff for spear and lance; axe for mace;
-  crossbows for bows; recoloured hood and mage robes for monk, priest and cardinal).
+  crossbows for bows; recoloured hood and mage robes for monk, priest and cardinal). Spec 0005 replaced the
+  horses, bows and spear.
 - Templar trait retuned into its budget band: 74 armor and 47 magic resist at both tiers (2 units 3.1%
   per slot, 4 units 5.4%).
 - **Balance:** bot win rate 30.0% to 27.3% (300 runs, seeds 7+); 27.3% over 400 runs (seeds 2000+).
+
+## Change: horse, bow and spear (2026-11-28)
+
+Spec: [0005](specs/0005-horse-bow-spear.md). Presentation only.
+
+- Scout, Knight and Knight Brother ride the Quaternius horse (bay, black, white); Foot Archer and Longbowmen
+  shoot KayKit bows; the Scout carries a KayKit spear. Mace, lance and robes are still stand-ins.
+- Looks gain `mount` and extra weapons (`EXTRA_PROPS` in `src/art/look3d.ts`); `src/render3d/mount.ts`
+  seats the rider (upper body from its clips, a riding pose below) and drives the horse (stand, walk,
+  gallop, shy, fall).
+- Three horses cost about 2% more frame time (one merged mesh each).

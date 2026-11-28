@@ -40,6 +40,8 @@ export class UnitViewer {
   private readonly turntable = new Group();
   private model: UnitModel | null = null;
   private look: Look3D | null = null;
+  /** The one-shot clip playing, if any. */
+  private shot: AnimationAction | null = null;
   private aura: Aura | null = null;
   private base: AnimationAction | null = null;
   private raf = 0;
@@ -159,9 +161,13 @@ export class UnitViewer {
     if (!m || !look) return;
     const name = look.clips[clip];
     if (clip === 'idle' || clip === 'run') {
+      // A rider's run is its seated idle; the horse gallops.
+      m.mount?.gait(clip === 'run' ? 2.2 : 0);
       this.base = this.playLoop(name);
       return;
     }
+    if (clip === 'death') m.mount?.die();
+    if (clip === 'hit' || clip === 'hitHeavy') m.mount?.flinch(1);
     const c = m.clips.get(name);
     if (!c) return;
     const a = m.mixer.clipAction(c);
@@ -170,17 +176,20 @@ export class UnitViewer {
     a.clampWhenFinished = clip === 'death';
     a.fadeIn(0.15).play();
     this.base?.fadeOut(0.15);
+    this.shot = a;
     m.mixer.addEventListener('finished', this.onFinished);
   }
 
   private readonly onFinished = (e: { action: AnimationAction }): void => {
     const m = this.model;
     const look = this.look;
-    if (!m || !look) return;
+    // The horse's own one-shots (a flinch) finish on the same mixer: not ours.
+    if (!m || !look || e.action !== this.shot) return;
     m.mixer.removeEventListener('finished', this.onFinished);
     if (e.action.getClip().name === look.clips.death) {
       window.setTimeout(() => {
         if (this.model !== m) return;
+        m.mount?.revive();
         e.action.fadeOut(0.3);
         this.base = this.playLoop(look.clips.idle);
       }, 900);
@@ -244,6 +253,7 @@ export class UnitViewer {
     // Auto-turn, pausing for a few seconds after the player drags.
     if (this.dragX === null && now - this.idleSince > 2500) this.turntable.rotation.y += this.spin * dt;
     this.model?.mixer.update(dt);
+    this.model?.mount?.update();
     this.aura?.update(now / 1000);
     (this.ring.material as MeshBasicMaterial).opacity = 0.5 + Math.sin(now / 700) * 0.15;
     this.renderer.render(this.scene, this.camera);

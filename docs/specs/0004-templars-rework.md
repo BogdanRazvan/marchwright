@@ -63,7 +63,7 @@ unattended (`--auto`) run: every decision is **Assumed**.
   in the way. Damage from others is reduced only while the unit has a target.
 - Stand-ins until assets are approved: no horses (Scout, Knight, Knight Brother stand on foot); a staff for
   the spear and lance; a one-handed axe for the mace; crossbows for bows; Mage and hooded Rogue bodies,
-  recoloured, for monk and priest robes.
+  recoloured, for monk and priest robes. (Spec 0005 added the horse, the bows and the spear.)
 
 ## Build plan
 
@@ -76,7 +76,7 @@ unattended (`--auto`) run: every decision is **Assumed**.
 - Templars lose their 4 star units; the faction's power budget is checked with `npm run factions`.
 - The new effects are general: other factions can use them.
 
-## Follow-up: assets to approve (researched, nothing downloaded)
+## Follow-up: assets to approve (horse, bows and spear added by spec 0005)
 
 All CC0 unless noted; check each pack's contents after download.
 

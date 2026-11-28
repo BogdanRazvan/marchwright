@@ -19,6 +19,8 @@ describe('shader patches', () => {
     for (const name of ['mwHitAmt', 'mwHitDir', 'mwDissolve', 'mwEdgeColor', 'rimStrength', 'vMwCav'])
       expect(shader.fragmentShader).toContain(name);
     expect(shader.vertexShader).toContain('attribute float mwCavity');
+    // A mount's mesh units are scaled to its rider's for the noise and the dissolve.
+    expect(shader.vertexShader).toContain('vMwObj = position * mwObjScale');
     // Declared once each, so the program compiles.
     expect(shader.fragmentShader.match(/uniform float mwDissolve;/g)).toHaveLength(1);
     expect(shader.fragmentShader.match(/varying vec3 vMwObj;/g)).toHaveLength(1);
@@ -33,6 +35,7 @@ describe('shader patches', () => {
     patchOutlineShader(shader);
     expect(shaderMisses).toEqual([]);
     expect(shader.vertexShader).toContain('outlineThickness');
+    expect(shader.vertexShader).toContain('vMwObj = position * mwObjScale');
     expect(shader.fragmentShader).toContain('mwDissolveField(vMwObj)');
   });
 

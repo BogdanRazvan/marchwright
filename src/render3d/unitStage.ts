@@ -99,7 +99,8 @@ class UnitStage {
       const a = f.model.mixer.clipAction(c);
       a.reset().setLoop(LoopOnce, 1).fadeIn(0.12).play();
       f.idle?.fadeOut(0.12);
-      const back = (): void => {
+      const back = (ev: { action: AnimationAction }): void => {
+        if (ev.action !== a) return;
         f.model?.mixer.removeEventListener('finished', back);
         a.fadeOut(0.2);
         f.idle?.reset().fadeIn(0.2).play();

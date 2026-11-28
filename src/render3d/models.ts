@@ -1,7 +1,8 @@
 /**
- * Loads the CC0 KayKit character models once, then builds per-unit instances: a skinned clone
- * with only the unit's props visible, its outfit recoloured to the faction hue, normalised to a
- * standard height, plus an AnimationMixer and the clips it needs.
+ * Loads the CC0 KayKit character models once (and the extra weapons and the horse), then builds
+ * per-unit instances: a skinned clone with only the unit's props visible, its outfit recoloured
+ * to the faction hue, normalised to a standard height, seated on its mount if it rides, plus an
+ * AnimationMixer and the clips it needs.
  */
 import {
   AnimationMixer,
@@ -11,6 +12,7 @@ import {
   type BufferGeometry,
   CanvasTexture,
   Color,
+  Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -23,10 +25,25 @@ import {
   type Texture,
 } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { BODIES, BODY_PROPS, type Body, type Look3D } from '../art/look3d';
+import {
+  BODIES,
+  BODY_PROPS,
+  EXTRA_PROPS,
+  extraProp,
+  SEAT_CLIP,
+  type Body,
+  type Look3D,
+  type Mount,
+} from '../art/look3d';
+import { MountRig, nodeName, seated, seatTracks } from './mount';
 
 const MODEL_URL = (body: Body): string => `${import.meta.env.BASE_URL}models/kaykit/${body}.glb`;
+const PROP_URL = (file: string): string => `${import.meta.env.BASE_URL}models/kaykit-weapons/${file}.glb`;
+const MOUNT_URL: Readonly<Record<Mount['animal'], string>> = {
+  Horse: `${import.meta.env.BASE_URL}models/quaternius/Horse.glb`,
+};
 
 const gltfs = new Map<Body, Promise<GLTF>>();
 const loader = new GLTFLoader();
@@ -54,9 +71,30 @@ export function isLoaded(body: Body): boolean {
   return loaded.has(body);
 }
 
-/** Preload the given bodies (all by default). */
+/** Extra prop and mount files, by URL. */
+const extras = new Map<string, Promise<GLTF>>();
+const extrasLoaded = new Map<string, GLTF>();
+
+function loadExtra(url: string): Promise<GLTF> {
+  let p = extras.get(url);
+  if (!p) {
+    p = loader.loadAsync(url).then((g) => {
+      extrasLoaded.set(url, g);
+      return g;
+    });
+    extras.set(url, p);
+  }
+  return p;
+}
+
+const EXTRA_URLS: readonly string[] = [
+  ...new Set(Object.values(EXTRA_PROPS).map((p) => PROP_URL(p.file))),
+  ...Object.values(MOUNT_URL),
+];
+
+/** Preload the given bodies (all by default), plus the extra weapons and the mounts (small). */
 export function preloadBodies(bodies: readonly Body[] = BODIES): Promise<void> {
-  return Promise.all(bodies.map(loadBody)).then(() => undefined);
+  return Promise.all([...bodies.map(loadBody), ...EXTRA_URLS.map(loadExtra)]).then(() => undefined);
 }
 
 // ------------------------------------------------------------------------- recolour
@@ -241,6 +279,8 @@ export interface UnitModel {
   readonly materials: readonly MeshStandardMaterial[];
   /** Shader inputs shared by every material of this instance (hit glow, dissolve). */
   readonly shading: UnitShading;
+  /** The horse's actions, if the unit rides. */
+  readonly mount: MountRig | null;
 }
 
 /**
@@ -270,6 +310,11 @@ function createShading(): UnitShading {
 /** Standard character height in world units (one board cell = 1). */
 export const BASE_HEIGHT = 1.0;
 
+/** A horse's length nose to tail, in board cells, for a rider of standard height. */
+export const HORSE_LENGTH = 1.35;
+/** A rider is a little smaller than the same figure on foot, so the pair keeps to its cell. */
+export const RIDER_SCALE = 0.85;
+
 /**
  * Gear the body doesn't carry itself (every KayKit character shares one rig): copy the prop from
  * whichever loaded body has it and hang it on the same-named bone.
@@ -291,77 +336,304 @@ function borrowProps(root: Object3D, look: Look3D): void {
   }
 }
 
-/** Build a unit instance. Its body (and any body it borrows gear from) must be loaded. */
-export function createUnitModel(look: Look3D): UnitModel {
-  const gltf = loaded.get(look.body);
-  if (!gltf) throw new Error(`model ${look.body} not loaded`);
-  const root = cloneSkinned(gltf.scene);
-  borrowProps(root, look);
-  const show = new Set(look.props);
-  const optional = new Set(BODY_PROPS[look.body]);
-  const materials: MeshStandardMaterial[] = [];
-  const matCache = new Map<Material, MeshStandardMaterial>();
-  const shading = createShading();
+/**
+ * Gear from the extra weapons (see `EXTRA_PROPS`): a copy of the file's mesh, named after the prop
+ * (so the battle view finds a spear as a weapon), hung on its bone.
+ */
+function attachExtraProps(root: Object3D, look: Look3D): void {
+  for (const name of look.props) {
+    const spec = extraProp(name);
+    const g = spec ? extrasLoaded.get(PROP_URL(spec.file)) : undefined;
+    const bone = spec ? root.getObjectByName(nodeName(spec.bone)) : undefined;
+    if (!spec || !g || !bone) continue;
+    const copy = g.scene.clone(true);
+    copy.name = name;
+    copy.traverse((o) => {
+      if (o instanceof Mesh) o.name = name;
+    });
+    copy.position.set(...spec.position);
+    copy.rotation.set(...spec.rotation);
+    copy.scale.setScalar(spec.scale);
+    bone.add(copy);
+  }
+}
 
+/** Per material: a clone with the unit's colours, surfaces, rim light and battle feedback. */
+type Dress = (m: Material) => MeshStandardMaterial;
+
+function dresser(look: Look3D, shading: UnitShading, materials: MeshStandardMaterial[], objScale = 1): Dress {
+  const matCache = new Map<Material, MeshStandardMaterial>();
+  return (m) => {
+    let mm = matCache.get(m);
+    if (mm) return mm;
+    mm = (m as MeshStandardMaterial).clone();
+    const original = mm.map;
+    const recolouring = look.hue !== null || look.accentHue !== null || look.gild;
+    if (mm.map && recolouring && mm.name !== 'Glow')
+      mm.map = recolor(mm.map, {
+        hue: look.hue,
+        accent: look.accentHue,
+        tone: look.tone,
+        gild: look.gild,
+      });
+    if (mm.map && mm.name !== 'Glow') {
+      // Physically based surfaces: metal swatches reflect the arena, cloth stays matte.
+      const pbr = surfaceMap(original ?? mm.map, (original ?? mm.map).uuid);
+      mm.roughnessMap = pbr;
+      mm.metalnessMap = pbr;
+      mm.roughness = 1;
+      mm.metalness = 1;
+      mm.envMapIntensity = 2.2;
+    }
+    if (look.stars >= 4 || look.boss) {
+      mm.emissive.set(look.color);
+      mm.emissiveIntensity = 0.08;
+    }
+    addRimLight(
+      mm,
+      look.stars >= 3 ? look.color : '#ffe2b0',
+      look.stars >= 3 ? 0.55 : 0.32,
+      shading,
+      objScale,
+    );
+    matCache.set(m, mm);
+    materials.push(mm);
+    return mm;
+  };
+}
+
+/** Dress every mesh under `root`: baked creases, shadows, and the unit's materials. */
+function dressMeshes(root: Object3D, dress: Dress): void {
   root.traverse((o) => {
-    if (optional.has(o.name)) o.visible = show.has(o.name);
     if (!(o instanceof Mesh)) return;
     bakeCavity(o.geometry as BufferGeometry);
     o.castShadow = true;
     o.receiveShadow = false;
     const src = o.material as Material | Material[];
-    const one = (m: Material): MeshStandardMaterial => {
-      let mm = matCache.get(m);
-      if (!mm) {
-        mm = (m as MeshStandardMaterial).clone();
-        const original = mm.map;
-        const recolouring = look.hue !== null || look.accentHue !== null || look.gild;
-        if (mm.map && recolouring && mm.name !== 'Glow')
-          mm.map = recolor(mm.map, {
-            hue: look.hue,
-            accent: look.accentHue,
-            tone: look.tone,
-            gild: look.gild,
-          });
-        if (mm.map && mm.name !== 'Glow') {
-          // Physically based surfaces: metal swatches reflect the arena, cloth stays matte.
-          const pbr = surfaceMap(original ?? mm.map, (original ?? mm.map).uuid);
-          mm.roughnessMap = pbr;
-          mm.metalnessMap = pbr;
-          mm.roughness = 1;
-          mm.metalness = 1;
-          mm.envMapIntensity = 2.2;
-        }
-        if (look.stars >= 4 || look.boss) {
-          mm.emissive.set(look.color);
-          mm.emissiveIntensity = 0.08;
-        }
-        addRimLight(mm, look.stars >= 3 ? look.color : '#ffe2b0', look.stars >= 3 ? 0.55 : 0.32, shading);
-        matCache.set(m, mm);
-        materials.push(mm);
-      }
-      return mm;
-    };
-    o.material = Array.isArray(src) ? src.map(one) : one(src);
+    o.material = Array.isArray(src) ? src.map(dress) : dress(src);
   });
+}
 
+/** Build a unit instance. Its body (and any body it borrows gear from) must be loaded. */
+export function createUnitModel(look: Look3D): UnitModel {
+  const gltf = loaded.get(look.body);
+  if (!gltf) throw new Error(`model ${look.body} not loaded`);
+  const rider = cloneSkinned(gltf.scene);
+  borrowProps(rider, look);
+  const show = new Set(look.props);
+  const optional = new Set(BODY_PROPS[look.body]);
+  rider.traverse((o) => {
+    if (optional.has(o.name)) o.visible = show.has(o.name);
+  });
   // Normalise to the standard height, then apply the look's height (from the character file).
-  const box = new Box3().setFromObject(root);
+  // Measured before the extra weapons go on, so a long spear never shrinks its bearer.
+  const box = new Box3().setFromObject(rider);
   const h = Math.max(0.01, box.max.y - box.min.y);
-  const s = (BASE_HEIGHT / h) * look.scale;
-  root.scale.setScalar(s);
-  addOutlines(root, shading);
+  const s = (BASE_HEIGHT / h) * look.scale * (look.mount ? RIDER_SCALE : 1);
+  attachExtraProps(rider, look);
+  const materials: MeshStandardMaterial[] = [];
+  const shading = createShading();
+  dressMeshes(rider, dresser(look, shading, materials));
+  rider.scale.setScalar(s);
 
   const clips = new Map<string, AnimationClip>();
-  for (const c of gltf.animations) clips.set(c.name, c);
-  return {
-    root,
-    mixer: new AnimationMixer(root),
-    clips,
-    height: BASE_HEIGHT * look.scale,
-    materials,
-    shading,
+  if (!look.mount) {
+    addOutlines(rider, shading);
+    for (const c of gltf.animations) clips.set(c.name, c);
+    return {
+      root: rider,
+      mixer: new AnimationMixer(rider),
+      clips,
+      height: BASE_HEIGHT * look.scale,
+      materials,
+      shading,
+      mount: null,
+    };
+  }
+  for (const c of seatedClips(look.body, gltf, rider)) clips.set(c.name, c);
+  const ride = seatOnMount(rider, look, look.mount, s, shading, materials, clips.get(look.clips.idle));
+  addOutlines(ride.root, shading);
+  return { ...ride, clips, materials, shading };
+}
+
+// ------------------------------------------------------------------------- mounts
+
+/** Every clip of a body, re-cut for the saddle (cached per body: the seat is the same for all). */
+const seatedByBody = new Map<Body, readonly AnimationClip[]>();
+
+function seatedClips(body: Body, gltf: GLTF, rider: Object3D): readonly AnimationClip[] {
+  const known = seatedByBody.get(body);
+  if (known) return known;
+  const sit = gltf.animations.find((c) => c.name === SEAT_CLIP);
+  if (!sit) return gltf.animations;
+  const seat = seatTracks(rider, sit);
+  const out = gltf.animations.map((c) => seated(c, seat));
+  seatedByBody.set(body, out);
+  return out;
+}
+
+/** The bone the rider sits on, and how far above it the saddle is (in horse lengths). */
+const SADDLE_BONE = 'Torso';
+const SADDLE_UP = 0.16;
+/** How far behind the saddle bone the rider's hips sit (in horse lengths). */
+const SADDLE_BACK = 0.02;
+
+const MANE = new Set(['Hair']);
+const COAT = new Set(['Main', 'Main_Light', 'Main_Dark']);
+
+/** A swatch's colour in this mount's coat and mane, keeping its lightness relative to the main coat. */
+function horseColour(mat: MeshStandardMaterial, mount: Mount, main: Color): Color {
+  const own = mat.color.clone();
+  const target = COAT.has(mat.name) ? mount.coat : MANE.has(mat.name) ? mount.mane : null;
+  if (!target) return own;
+  const base = COAT.has(mat.name) ? main : own;
+  const ratio = (c: Color): number => (c.r + c.g + c.b) / 3;
+  return new Color(target).multiplyScalar(ratio(own) / Math.max(1e-4, ratio(base)));
+}
+
+/** The horse's one material: its flat swatches become vertex colours (see oneMeshHorse). */
+const HORSE_MATERIAL = new MeshStandardMaterial({
+  name: 'Horse',
+  vertexColors: true,
+  roughness: 0.85,
+  metalness: 0,
+});
+/** Merged horse geometry per coat and mane (shared by every horse of those colours). */
+const horseGeometry = new Map<string, BufferGeometry>();
+
+/**
+ * The model is one mesh in eight flat-coloured parts, which would be eight skinned draws (and
+ * eight outline shells) per horse. Merge them into one mesh whose parts' colours, in this mount's
+ * coat and mane, ride along as vertex colours: one draw, one shell.
+ */
+function oneMeshHorse(horse: Object3D, mount: Mount): void {
+  const parts: SkinnedMesh[] = [];
+  horse.traverse((o) => {
+    if (o instanceof SkinnedMesh) parts.push(o as SkinnedMesh);
+  });
+  const first = parts[0];
+  if (!first?.parent || parts.length < 2) return;
+  const key = `${mount.coat}:${mount.mane}`;
+  let geo = horseGeometry.get(key);
+  if (!geo) {
+    const mats = parts.map((p) => p.material as MeshStandardMaterial);
+    const main = mats.find((m) => m.name === 'Main')?.color ?? new Color('#8a4a20');
+    const pieces = parts.map((p, i) => {
+      const g = p.geometry.clone();
+      const c = horseColour(mats[i]!, mount, main);
+      const n = g.getAttribute('position').count;
+      const rgb = new Float32Array(n * 3);
+      for (let v = 0; v < n; v++) rgb.set([c.r, c.g, c.b], v * 3);
+      g.setAttribute('color', new BufferAttribute(rgb, 3));
+      return g;
+    });
+    geo = mergeGeometries(pieces) ?? first.geometry;
+    horseGeometry.set(key, geo);
+  }
+  const mesh = new SkinnedMesh(geo, HORSE_MATERIAL);
+  mesh.name = 'Horse';
+  mesh.position.copy(first.position);
+  mesh.quaternion.copy(first.quaternion);
+  mesh.scale.copy(first.scale);
+  first.parent.add(mesh);
+  mesh.bind(first.skeleton, first.bindMatrix);
+  mesh.bindMode = first.bindMode;
+  for (const p of parts) p.removeFromParent();
+}
+
+/**
+ * Put the rider (already dressed and scaled) on a horse: the horse scaled to the rider, the rider
+ * seated on its back bone so it rides every stride. Returns the combined root (facing +z, feet at
+ * y = 0), its mixer with the horse standing, and its height.
+ */
+function seatOnMount(
+  rider: Object3D,
+  look: Look3D,
+  mount: Mount,
+  riderScale: number,
+  shading: UnitShading,
+  materials: MeshStandardMaterial[],
+  idle: AnimationClip | undefined,
+): Pick<UnitModel, 'root' | 'mixer' | 'height' | 'mount'> {
+  const horseGltf = extrasLoaded.get(MOUNT_URL[mount.animal]);
+  if (!horseGltf) throw new Error(`mount ${mount.animal} not loaded`);
+  const root = new Group();
+  root.name = 'unit';
+  const horse = cloneSkinned(horseGltf.scene);
+  horse.name = 'mount';
+  oneMeshHorse(horse, mount);
+  root.add(horse);
+
+  // Scale the horse to the rider, and stand it on the ground.
+  root.updateMatrixWorld(true);
+  const raw = skinnedBox(horse);
+  const length = Math.max(1e-4, raw.max.z - raw.min.z);
+  const hs = (HORSE_LENGTH * look.scale) / length;
+  horse.scale.setScalar(hs);
+  horse.position.y = -raw.min.y * hs;
+  // Its colours, through the same shading as the rider (hit glow, dissolve, outline). Its mesh is
+  // in tiny units under a scaled armature, so the painted detail is told the scale.
+  dressMeshes(
+    horse,
+    dresser(
+      { ...look, hue: null, accentHue: null, gild: false },
+      shading,
+      materials,
+      horseObjScale(horse, riderScale),
+    ),
+  );
+
+  // Stand the horse in its idle and the rider in its seated idle, then seat it on the horse's back.
+  root.add(rider);
+  const mixer = new AnimationMixer(root);
+  const horseClips = new Map(horseGltf.animations.map((c) => [c.name, c]));
+  const rig = new MountRig(mixer, horseClips, root);
+  const pose = idle ? mixer.clipAction(idle, root) : null;
+  pose?.play();
+  mixer.update(0);
+  root.updateMatrixWorld(true);
+  const seatBone = horse.getObjectByName(SADDLE_BONE) ?? horse;
+  const saddle = seatBone.getWorldPosition(new Vector3());
+  saddle.y += SADDLE_UP * HORSE_LENGTH * look.scale;
+  saddle.z -= SADDLE_BACK * HORSE_LENGTH * look.scale;
+  // Put the seated rider's hips on the saddle.
+  const hips = rider.getObjectByName('hips');
+  const hipsAt = hips ? hips.getWorldPosition(new Vector3()) : new Vector3();
+  rider.position.add(saddle.sub(hipsAt));
+  root.updateMatrixWorld(true);
+  seatBone.attach(rider);
+  const all = skinnedBox(root, true);
+  // The callers start their own idle (stopping the pose hands the rider back its rest pose).
+  pose?.stop();
+  return { root, mixer, height: Math.max(0.01, all.max.y), mount: rig };
+}
+
+/** How much larger the horse's mesh units are than the rider's, as the shader's noise sees them. */
+function horseObjScale(horse: Object3D, riderScale: number): number {
+  let mesh: SkinnedMesh | null = null;
+  horse.traverse((o) => {
+    if (!mesh && o instanceof SkinnedMesh) mesh = o;
+  });
+  if (!mesh) return 1;
+  const ws = new Vector3();
+  (mesh as SkinnedMesh).getWorldScale(ws);
+  return ws.x / Math.max(1e-6, riderScale);
+}
+
+/** Bounds of the posed skinned meshes under `root` (optionally visible ones only), in its parent's frame. */
+function skinnedBox(root: Object3D, visibleOnly = false): Box3 {
+  root.updateMatrixWorld(true);
+  const box = new Box3();
+  const shown = (o: Object3D): boolean => {
+    for (let p: Object3D | null = o; p && p !== root.parent; p = p.parent) if (!p.visible) return false;
+    return true;
   };
+  root.traverse((o) => {
+    if (!(o instanceof Mesh) || (visibleOnly && !shown(o))) return;
+    if (o instanceof SkinnedMesh) o.skeleton.update();
+    box.expandByObject(o, true);
+  });
+  return box;
 }
 
 // ------------------------------------------------------------------------- stylised shading
@@ -402,9 +674,12 @@ export function patchCharacterShader(shader: { vertexShader: string; fragmentSha
   shader.vertexShader = new Patch(shader.vertexShader)
     .replace(
       'void main() {',
-      'attribute float mwCavity;\nvarying vec3 vMwObj;\nvarying float vMwY;\nvarying float vMwCav;\nvoid main() {',
+      'uniform float mwObjScale;\nattribute float mwCavity;\nvarying vec3 vMwObj;\nvarying float vMwY;\nvarying float vMwCav;\nvoid main() {',
     )
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMwObj = position;\nvMwCav = mwCavity;')
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvMwObj = position * mwObjScale;\nvMwCav = mwCavity;',
+    )
     .replace(
       '#include <project_vertex>',
       '#include <project_vertex>\nvMwY = (modelMatrix * vec4(transformed, 1.0)).y;',
@@ -490,11 +765,20 @@ void main() {`,
 /**
  * Fresnel rim light, painted detail and battle feedback for a character material: lifts
  * silhouettes off the board, shades the baked creases and edges (see bakeCavity), glows on the
- * side a blow lands, and dissolves a fallen body with a glowing edge.
+ * side a blow lands, and dissolves a fallen body with a glowing edge. `objScale` converts the
+ * mesh's own units to the rider's, so a mount's noise and dissolve match its rider's.
  */
-function addRimLight(mat: MeshStandardMaterial, color: string, strength: number, fx: UnitShading): void {
+function addRimLight(
+  mat: MeshStandardMaterial,
+  color: string,
+  strength: number,
+  fx: UnitShading,
+  objScale = 1,
+): void {
   const rimColor = new Color(color);
+  mat.userData.mwObjScale = objScale;
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.mwObjScale = { value: objScale };
     shader.uniforms.rimColor = { value: rimColor };
     shader.uniforms.rimStrength = { value: strength };
     shader.uniforms.mwHitColor = fx.hitColor;
@@ -580,10 +864,13 @@ export function bakeCavity(geo: BufferGeometry): void {
 /** The ink outline shell's edits on a MeshBasicMaterial program: push out along normals, dissolve with the body. */
 export function patchOutlineShader(shader: { vertexShader: string; fragmentShader: string }): void {
   shader.vertexShader = new Patch(shader.vertexShader)
-    .replace('void main() {', 'uniform float outlineThickness;\nvarying vec3 vMwObj;\nvoid main() {')
+    .replace(
+      'void main() {',
+      'uniform float outlineThickness;\nuniform float mwObjScale;\nvarying vec3 vMwObj;\nvoid main() {',
+    )
     .replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvMwObj = position;\ntransformed += normalize(normal) * outlineThickness;',
+      '#include <begin_vertex>\nvMwObj = position * mwObjScale;\ntransformed += normalize(normal) * outlineThickness;',
     ).out;
   shader.fragmentShader = new Patch(shader.fragmentShader)
     .replace('void main() {', `uniform float mwDissolve;\nvarying vec3 vMwObj;\n${NOISE_GLSL}\nvoid main() {`)
@@ -615,8 +902,11 @@ function addOutlines(root: Object3D, fx: UnitShading): void {
     m.getWorldScale(ws);
     const thickness = OUTLINE_WORLD / Math.max(1e-4, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
     const mat = new MeshBasicMaterial({ color: OUTLINE_COLOR, side: BackSide });
+    const src: Material | undefined = Array.isArray(m.material) ? m.material[0] : m.material;
+    const objScale = (src?.userData.mwObjScale as number | undefined) ?? 1;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.outlineThickness = { value: thickness };
+      shader.uniforms.mwObjScale = { value: objScale };
       shader.uniforms.mwDissolve = fx.dissolve;
       patchOutlineShader(shader);
     };

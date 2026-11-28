@@ -11,12 +11,14 @@ export default defineCharacter({
   cost: 12,
   unlocked: true,
   looks: {
-    // A tanky rider in heavy armor with a lance (on foot with a staff until horse and lance assets are added).
+    // A tanky rider in heavy armor with a lance (a staff stands in until a lance asset is added), on
+    // a white horse.
     body: 'Knight',
     props: ['2H_Staff', 'Knight_Helmet', 'Knight_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
-      run: 'Running_A',
+      // Mounted: the rider sits its idle while the horse runs.
+      run: '2H_Melee_Idle',
       attack: '2H_Melee_Attack_Stab',
       attack2: '2H_Melee_Attack_Slice',
       attack3: '2H_Melee_Attack_Chop',
@@ -39,6 +41,7 @@ export default defineCharacter({
     height: 1.12,
     projectile: null,
     feel: { weight: 1.1, impact: '#ffe08a', debris: 'holy' },
+    mount: { animal: 'Horse', coat: '#e4ded2', mane: '#cfc7b8' },
   },
   stats: {
     maxHp: 2700, // health

@@ -3,7 +3,7 @@
  * and summons) is one file under `src/content/characters/<faction>/<id>.ts`, listed in `index.ts`.
  * `units.ts` turns these into the engine's `UnitDef`s; `art/look3d.ts` reads `looks`.
  */
-import type { Body, Clips, Feel } from '../../art/look3d';
+import type { Body, Clips, Feel, Mount } from '../../art/look3d';
 import type { AbilityDef, PassiveDef, UnitDef, UnitRole } from '../../core/defs';
 import type { Stats } from '../../core/stats';
 
@@ -15,7 +15,7 @@ export const RARITY_NAMES: readonly RarityName[] = ['common', 'rare', 'unique', 
 export interface CharacterLooks {
   /** KayKit body model. */
   readonly body: Body;
-  /** Gear shown on the body (weapons, shields, hats, capes), by mesh name. */
+  /** Gear shown (weapons, shields, hats, capes): the body's own mesh names, or `EXTRA_PROPS` names. */
   readonly props: readonly string[];
   /** Animation clips by job: idle, run, three attacks, cast, reactions, victory. */
   readonly clips: Clips;
@@ -35,6 +35,8 @@ export interface CharacterLooks {
   readonly projectile: 'bolt' | 'orb' | null;
   /** How its blows land: weight, impact colour and debris. */
   readonly feel: Feel;
+  /** What it rides (a horse); omitted = on foot. */
+  readonly mount?: Mount;
 }
 
 /** Base stats, all stated. Names are the engine's (the same keys items and traits modify). */

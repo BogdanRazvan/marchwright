@@ -11,12 +11,13 @@ export default defineCharacter({
   cost: 2,
   unlocked: true,
   looks: {
-    // A fast rider in leather armor with a spear (on foot with a staff until horse and spear assets are added).
+    // A fast rider in leather armor with a spear, on a bay horse.
     body: 'Rogue',
-    props: ['2H_Staff'],
+    props: ['Spear'],
     clips: {
       idle: '2H_Melee_Idle',
-      run: 'Running_A',
+      // Mounted: the rider sits its idle while the horse runs.
+      run: '2H_Melee_Idle',
       attack: '2H_Melee_Attack_Stab',
       attack2: '2H_Melee_Attack_Slice',
       attack3: '2H_Melee_Attack_Chop',
@@ -39,6 +40,7 @@ export default defineCharacter({
     height: 1,
     projectile: null,
     feel: { weight: 1.0, impact: '#ffe08a', debris: 'holy' },
+    mount: { animal: 'Horse', coat: null, mane: null },
   },
   stats: {
     maxHp: 680, // health

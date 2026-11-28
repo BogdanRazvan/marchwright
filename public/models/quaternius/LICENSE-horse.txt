@@ -1,0 +1,16 @@
+	Horse, by Quaternius (quaternius.com)
+
+	Source: https://poly.pizza/m/qvTrSG9pZF
+
+			------------------------------
+
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+
+	Free to use in personal, educational and commercial projects; credit is not required.
+
+			------------------------------
+
+	Changes in this repo: only the clips the game plays are kept (Idle, Walk, Gallop, Death,
+	Idle_HitReact_Left, Idle_HitReact_Right); the duplicate "AnimalArmature|" copies and the
+	other clips were dropped to shrink the file.

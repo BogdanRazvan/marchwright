@@ -11,12 +11,13 @@ export default defineCharacter({
   cost: 4,
   unlocked: true,
   looks: {
-    // A tanky rider in heavy armor with sword and shield (on foot until a horse asset is added).
+    // A tanky rider in heavy armor with sword and shield, on a black horse.
     body: 'Knight',
     props: ['1H_Sword', 'Badge_Shield', 'Knight_Helmet', 'Rogue_Cape'],
     clips: {
       idle: 'Idle',
-      run: 'Running_A',
+      // Mounted: the rider sits its idle while the horse runs.
+      run: 'Idle',
       attack: '1H_Melee_Attack_Chop',
       attack2: '1H_Melee_Attack_Slice_Horizontal',
       attack3: '1H_Melee_Attack_Stab',
@@ -39,6 +40,7 @@ export default defineCharacter({
     height: 1.05,
     projectile: null,
     feel: { weight: 1.05, impact: '#ffe08a', debris: 'holy' },
+    mount: { animal: 'Horse', coat: '#3a302b', mane: '#17120f' },
   },
   stats: {
     maxHp: 1500, // health
