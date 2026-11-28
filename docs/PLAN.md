@@ -286,3 +286,21 @@ Spec: [0003](specs/0003-target-selection.md).
   reach it walks toward the nearest enemy, as before. Taunts still force the target.
 - **Balance:** bot win rate 28.0% to 30.0% (300 runs, seeds 7+) and 26.0% to 27.3% (400 runs, seeds
   2000+): damage spreads over the front line instead of focusing the nearest unit.
+
+## Change: templars rework (2026-11-28)
+
+Spec: [0004](specs/0004-templars-rework.md).
+
+- The 28 templar characters are replaced (the act 1 boss stays) by four lines of three, one upgrade each:
+  Squire > Marshal > Crusader and Foot Archer > Longbowmen > Crossbowmen (common), Scout > Knight >
+  Knight Brother and Monk > Priest > Cardinal (rare). Templar lines end at 3 stars; other factions keep
+  two choices up to 4.
+- New general mechanics: orthogonal (`shape: 'cross'`) and capped (`max`) areas, `row` targets, `split`
+  amounts, shields with `onBreak`, `block`, `fromMelee` on `onDamaged`, knockback `stunIfBlocked`, `hot`
+  (heal over time), stacking dots, `damageTakenFromOthers`, and per-character `targeting`
+  (`farthestInReach`, `rangedFirst`, `allies` for healers whose attacks mend allies).
+- Looks use stand-ins for gear the KayKit models lack (no horses; staff for spear and lance; axe for mace;
+  crossbows for bows; recoloured hood and mage robes for monk, priest and cardinal).
+- Templar trait retuned into its budget band: 74 armor and 47 magic resist at both tiers (2 units 3.1%
+  per slot, 4 units 5.4%).
+- **Balance:** bot win rate 30.0% to 27.3% (300 runs, seeds 7+); 27.3% over 400 runs (seeds 2000+).
