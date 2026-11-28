@@ -275,3 +275,14 @@ Spec: [0002](specs/0002-character-files.md).
 - **Balance:** the bot's win rate fell from about 33% to about 27% (400 runs, seeds 2000+: 33.0% to
   26.0%; 300 runs, seeds 7+: 32.7% to 28.0%). About half of it comes from rares in the draft (draft
   limited to commons: 29.3%). Still inside the 25 to 40% target.
+
+## Change: random sticky targets (2026-11-28)
+
+Spec: [0003](specs/0003-target-selection.md).
+
+- A unit with no valid target picks a random enemy in reach (adjacent for melee, within range for
+  ranged) from the battle's seeded RNG, and keeps it until it dies, leaves reach or can't be attacked
+  (stealth today; `canBeAttacked` in `simulate.ts` is where invulnerability would go). With nobody in
+  reach it walks toward the nearest enemy, as before. Taunts still force the target.
+- **Balance:** bot win rate 28.0% to 30.0% (300 runs, seeds 7+) and 26.0% to 27.3% (400 runs, seeds
+  2000+): damage spreads over the front line instead of focusing the nearest unit.

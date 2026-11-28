@@ -117,6 +117,75 @@ describe('battle simulation', () => {
     }
   });
 
+  describe('target choice', () => {
+    /** Targets of a unit's basic attacks, in order. */
+    const attackTargets = (r: ReturnType<typeof battle>, uid: number): number[] =>
+      eventsOf(r, 'attack')
+        .filter((a) => a.uid === uid)
+        .map((a) => a.target);
+
+    it('picks at random among enemies in reach, and sticks with the pick', () => {
+      const firsts = new Set<number>();
+      for (let seed = 1; seed <= 20; seed++) {
+        const r = battle(
+          [setup('t_striker', 3, 5)],
+          [setup('t_dummy', 2, 4), setup('t_dummy', 3, 4), setup('t_dummy', 4, 4)],
+          seed,
+        );
+        const targets = attackTargets(r, uidOf(r, 't_striker'));
+        expect(targets.length).toBeGreaterThan(3);
+        // The dummies never die, leave or hide: one target for the whole fight.
+        expect(new Set(targets).size, `seed ${seed}`).toBe(1);
+        firsts.add(targets[0]!);
+      }
+      expect(firsts.size).toBeGreaterThan(1);
+    });
+
+    it('only picks a melee target that is adjacent', () => {
+      for (let seed = 1; seed <= 10; seed++) {
+        const r = battle([setup('t_striker', 3, 5)], [setup('t_dummy', 3, 4), setup('t_dummy', 3, 1)], seed);
+        const near = eventsOf(r, 'unitSpawned').find((e) => e.team === 'enemy' && e.cell.y === 4)!.uid;
+        expect(attackTargets(r, uidOf(r, 't_striker'))[0], `seed ${seed}`).toBe(near);
+      }
+    });
+
+    it('lets a ranged unit pick any enemy within its range, never one beyond it', () => {
+      const firsts = new Set<number>();
+      for (let seed = 1; seed <= 20; seed++) {
+        const r = battle(
+          [setup('t_archer', 3, 7)],
+          [setup('t_dummy', 3, 3), setup('t_dummy', 5, 3), setup('t_dummy', 0, 0)],
+          seed,
+        );
+        const far = eventsOf(r, 'unitSpawned').find((e) => e.team === 'enemy' && e.cell.y === 0)!.uid;
+        const first = attackTargets(r, uidOf(r, 't_archer'))[0]!;
+        expect(first, `seed ${seed}`).not.toBe(far);
+        firsts.add(first);
+      }
+      expect(firsts.size).toBe(2);
+    });
+
+    it('picks again once its target dies', () => {
+      const r = battle([setup('t_striker', 3, 5)], [setup('t_frail', 2, 4), setup('t_frail', 4, 4)], 3);
+      const me = uidOf(r, 't_striker');
+      const targets = attackTargets(r, me);
+      const first = targets[0]!;
+      const died = eventsOf(r, 'unitDied').find((d) => d.uid === first)!;
+      const next = eventsOf(r, 'attack').find((a) => a.uid === me && a.target !== first)!;
+      expect(next).toBeDefined();
+      expect(next.tick).toBeGreaterThanOrEqual(died.tick);
+    });
+
+    it('replays the same choices for the same seed', () => {
+      const lineup = (): Parameters<typeof battle> => [
+        [setup('t_striker', 3, 5), setup('t_archer', 3, 7)],
+        [setup('t_striker', 2, 3), setup('t_striker', 4, 3), setup('t_dummy', 3, 3)],
+        9,
+      ];
+      expect(JSON.stringify(battle(...lineup()))).toBe(JSON.stringify(battle(...lineup())));
+    });
+  });
+
   it('keeps its target while it stays alive and in range', () => {
     const r = battle([setup('t_striker', 2, 3)], [setup('t_dummy', 2, 2), setup('t_dummy', 3, 2)]);
     const me = uidOf(r, 't_striker');

@@ -474,15 +474,11 @@ class Battle {
     if (t < u.stunUntil || t < u.busyUntil) return;
     if (u.charge && this.chargeStep(u, u.charge)) return;
 
-    // Targeting: taunt overrides; otherwise keep target while alive and in range.
+    // Targeting: a taunt overrides. Otherwise a unit sticks to its target while it lives, stays in
+    // reach and can be attacked; then it picks again (see pickTarget).
     if (u.taunt && u.taunt.by.alive) u.target = u.taunt.by;
-    else if (
-      !u.target ||
-      !u.target.alive ||
-      this.hidden(u.target) ||
-      cheb(u.cell, u.target.cell) > u.stats.range
-    )
-      u.target = this.nearestEnemy(u);
+    else if (!u.target || !this.canBeAttacked(u.target) || cheb(u.cell, u.target.cell) > u.stats.range)
+      u.target = this.pickTarget(u);
     const target = u.target;
     if (!target) return;
     const inRange = cheb(u.cell, target.cell) <= u.stats.range;
@@ -538,6 +534,28 @@ class Battle {
     return this.tick < u.stealthUntil;
   }
 
+  /**
+   * Whether an enemy may target this unit with an attack: alive and not stealthed. Any future
+   * reason a unit can't be attacked (invulnerability, ...) belongs here.
+   */
+  canBeAttacked(u: Unit): boolean {
+    return u.alive && !this.hidden(u);
+  }
+
+  /**
+   * A new target: a random enemy within reach (adjacent for melee, within range for ranged), drawn
+   * from the battle's RNG only when there is a choice; with none in reach, the nearest enemy, to
+   * walk toward.
+   */
+  pickTarget(u: Unit): Unit | null {
+    const reach: Unit[] = [];
+    for (const o of this.units)
+      if (o.team !== u.team && this.canBeAttacked(o) && cheb(u.cell, o.cell) <= u.stats.range) reach.push(o);
+    if (reach.length === 1) return reach[0] ?? null;
+    if (reach.length > 1) return this.rng.pick(reach.sort((a, b) => a.uid - b.uid));
+    return this.nearestEnemy(u);
+  }
+
   /** A unit moved `cells` cells on its own or by force: bleeds hurt it. */
   moved(u: Unit, cells: number): void {
     for (const d of u.dots.slice())
@@ -549,7 +567,7 @@ class Battle {
     let best: Unit | null = null;
     let bestD = Infinity;
     for (const o of this.units) {
-      if (!o.alive || o.team === u.team || this.hidden(o)) continue;
+      if (o.team === u.team || !this.canBeAttacked(o)) continue;
       const d = cheb(u.cell, o.cell);
       if (d < bestD) {
         best = o;
