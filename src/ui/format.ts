@@ -30,6 +30,15 @@ const LABELS: Record<StatKey, string> = {
   manaFromDamageMult: 'Mana from damage taken',
   manaRegen: 'Mana per second',
   damagePerCell: 'Attack damage per cell of distance',
+  rampAttackSpeed: 'Attack speed per attack on the same target',
+  rampCap: 'Most attack speed from attacks in a row',
+  duelDodge: 'Dodge chance against a single attacker',
+  blockFirstAttacks: 'Attacks blocked from each enemy',
+  reflectBlocked: 'Blocked damage sent back',
+  damageWhenHurt: 'Attack damage at low health',
+  hitsToBreak: 'Attacks to break',
+  reachBonus: 'Attack damage at reach',
+  adjacentDamageBonus: 'Attack damage up close',
 };
 
 export const statLabel = (k: StatKey): string => LABELS[k];
@@ -63,11 +72,27 @@ export function formatMods(mods: StatMods): string[] {
   for (const [k, v] of Object.entries(mods.flat ?? {}) as [StatKey, number][]) {
     if (!v) continue;
     const sign = v > 0 ? '+' : '';
-    if (k === 'dodgeChance' || k === 'doubleCastChance' || k === 'armorPen' || k === 'magicPen')
+    if (
+      k === 'dodgeChance' ||
+      k === 'doubleCastChance' ||
+      k === 'armorPen' ||
+      k === 'magicPen' ||
+      k === 'duelDodge'
+    )
       out.push(`${sign}${r1(v * 100)}% ${LABELS[k]}`);
     else if (k === 'manaGainMult' || k === 'manaFromDamageMult')
       out.push(`${sign}${r1(v * 100)}% ${LABELS[k]}`);
-    else if (k === 'abilityPower' || k === 'damagePerCell') out.push(`${sign}${r1(v)}% ${LABELS[k]}`);
+    else if (
+      k === 'abilityPower' ||
+      k === 'damagePerCell' ||
+      k === 'rampAttackSpeed' ||
+      k === 'rampCap' ||
+      k === 'reflectBlocked' ||
+      k === 'damageWhenHurt' ||
+      k === 'reachBonus' ||
+      k === 'adjacentDamageBonus'
+    )
+      out.push(`${sign}${r1(v)}% ${LABELS[k]}`);
     else out.push(`${sign}${r1(v)} ${LABELS[k]}`);
   }
   for (const [k, v] of Object.entries(mods.pct ?? {}) as [StatKey, number][]) {
@@ -98,6 +123,16 @@ export function statLines(s: Stats, tempo = 1): StatLine[] {
     { label: 'Mana', value: `${r1(Math.min(s.startingMana, s.maxMana))}/${r1(s.maxMana)}` },
     ...(s.abilityPower ? [{ label: 'Ability power', value: `${r1(s.abilityPower)}%` }] : []),
     ...(s.dodgeChance ? [{ label: 'Dodge', value: `${r1(s.dodgeChance * 100)}%` }] : []),
+    ...(s.duelDodge ? [{ label: 'Dodge one on one', value: `+${r1(s.duelDodge * 100)}%` }] : []),
+    ...(s.blockFirstAttacks ? [{ label: 'Blocks from each foe', value: r1(s.blockFirstAttacks) }] : []),
+    ...(s.reflectBlocked ? [{ label: 'Sends back', value: `${r1(s.reflectBlocked)}%` }] : []),
+    ...(s.damageWhenHurt ? [{ label: 'Damage when hurt', value: `up to +${r1(s.damageWhenHurt)}%` }] : []),
+    ...(s.rampAttackSpeed
+      ? [{ label: 'Attack speed ramp', value: `+${r1(s.rampAttackSpeed)}% to ${r1(s.rampCap)}%` }]
+      : []),
+    ...(s.reachBonus ? [{ label: 'Damage at reach', value: `+${r1(s.reachBonus)}%` }] : []),
+    ...(s.adjacentDamageBonus ? [{ label: 'Damage up close', value: `+${r1(s.adjacentDamageBonus)}%` }] : []),
+    ...(s.hitsToBreak ? [{ label: 'Breaks after', value: `${r1(s.hitsToBreak)} attacks` }] : []),
     ...(s.damageReductionFlat ? [{ label: 'Blocks per hit', value: r1(s.damageReductionFlat) }] : []),
     ...(s.doubleCastChance ? [{ label: 'Double cast', value: `${r1(s.doubleCastChance * 100)}%` }] : []),
     ...(s.damageTakenFromOthers !== 1

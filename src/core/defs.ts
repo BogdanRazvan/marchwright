@@ -40,7 +40,7 @@ export interface UnitDef {
    * ranged enemy, else as 'nearest'. 'allies': its attacks heal allies instead (melee allies in
    * reach first); it never attacks enemies and taunts don't move it.
    */
-  readonly targeting?: 'nearest' | 'farthestInReach' | 'rangedFirst' | 'allies';
+  readonly targeting?: 'nearest' | 'farthestInReach' | 'rangedFirst' | 'allies' | 'adjacentFirst';
   /** Top of its line below max stars on purpose (the templars stop at 3): no upgrade expected. */
   readonly lineEnds?: boolean;
   /** Units this one can evolve into when mergeCount copies combine (one star higher). The player picks one. */
@@ -79,6 +79,10 @@ export interface AbilityDef {
    */
   readonly description: string;
   readonly steps: readonly EffectStep[];
+  /** Cast for free every Nth basic attack instead of with mana, without changing target (Chūnin). */
+  readonly everyAttacks?: number;
+  /** Cast at most this many times a battle. */
+  readonly maxCasts?: number;
 }
 
 export interface TraitThreshold {

@@ -121,10 +121,10 @@ describe('rarity', () => {
   });
 
   it('rejects broken stars, rarity and odds', () => {
-    const squire = contentDb.units.ninja_initiate!;
+    const squire = contentDb.units.genin!;
     const bad = {
       ...contentDb,
-      units: { ...contentDb.units, ninja_initiate: { ...squire, stars: 5, rarity: 9 } },
+      units: { ...contentDb.units, genin: { ...squire, stars: 5, rarity: 9 } },
     };
     expect(() => buildContentIndex(bad, config)).toThrow(/stars 5 outside 1\.\.4[\s\S]*rarity 9/);
     const shortOdds = { ...config, economy: { ...config.economy, rarityOdds: [[100, 0, 0]] } };
@@ -137,7 +137,7 @@ describe('rarity', () => {
     expect(() => buildContentIndex(rarityJump, config)).toThrow(/must keep its rarity/);
     const frozen = {
       ...contentDb,
-      units: { ...contentDb.units, ninja_initiate: { ...squire, stats: { ...squire.stats, turnSpeed: 0 } } },
+      units: { ...contentDb.units, genin: { ...squire, stats: { ...squire.stats, turnSpeed: 0 } } },
     };
     expect(() => buildContentIndex(frozen, config)).toThrow(/turnSpeed must be positive/);
     const legend = Object.values(contentDb.units).find((u) => u.pool === 'player' && u.stars === 4)!;

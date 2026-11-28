@@ -1,0 +1,112 @@
+import { defineCharacter } from '../define';
+
+/** Eastern Empire (spec 0013). */
+export default defineCharacter({
+  id: 'jonin',
+  name: 'Jonin',
+  faction: 'empire',
+  styles: ['summoner', 'support'],
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 12,
+  unlocked: true,
+  looks: {
+    body: 'Rogue_Hooded',
+    props: ['1H_Sword', 'Rogue_Cape'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: 'Throw',
+      attack2: '1H_Ranged_Shoot',
+      attack3: '1H_Ranged_Shooting',
+      cast: 'Spellcast_Raise',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 232,
+    accentHue: 28,
+    tone: 0.55,
+    gild: true,
+    color: '#c0392b',
+    height: 1.08,
+    projectile: 'bolt',
+    feel: {
+      weight: 0.85,
+      impact: '#ff8a8a',
+      debris: 'shadow',
+    },
+  },
+  stats: {
+    maxHp: 1700, // health
+    armor: 15, // reduces physical damage (basic attacks, bleed)
+    magicResist: 20, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.7, // cells per second
+    turnSpeed: 768, // degrees per second
+    attackDamage: 90, // per basic attack
+    attackSpeed: 0.7, // attacks per second
+    range: 6, // 1 = melee, else how many cells away it can attack
+    maxMana: 100, // casts its ability when mana is full (0: no active ability)
+    startingMana: 40, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'call_the_genin',
+      name: 'Call the Genin',
+      maxCasts: 2,
+      description: 'Summons {0.0} Genin to fight for him, at most {maxCasts} times a battle.',
+      steps: [
+        {
+          target: {
+            kind: 'self',
+          },
+          effects: [
+            {
+              type: 'summon',
+              unit: 'jonin_genin',
+              count: 2,
+            },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'shadow_ward',
+      name: 'Shadow Ward',
+      role: 'Keeps two allies alive past a killing blow.',
+      description:
+        'At the start of battle, wards {0.0.target.count} other allies: the first time each would fall, it stays at 1 health.',
+      triggers: [
+        {
+          trigger: 'onBattleStart',
+          steps: [
+            {
+              target: {
+                kind: 'random',
+                team: 'allies',
+                count: 2,
+                excludeSelf: true,
+              },
+              effects: [
+                {
+                  type: 'deathWard',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: [],
+  /** Eastern Empire lines stop at 3 stars. */
+  lineEnds: true,
+  stars: 3,
+  rarity: 'common',
+});

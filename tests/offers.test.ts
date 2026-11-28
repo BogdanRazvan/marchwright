@@ -64,7 +64,7 @@ describe('saves from before the character files', () => {
   const fixture = (name: string): string =>
     readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
 
-  it('keeps every unit id the old build had, except the templars the rework removed', () => {
+  it('keeps every unit id the old build had, except the templars and ninjas that were replaced', () => {
     const old = JSON.parse(fixture('unit-ids-before-character-files.json')) as string[];
     expect(old.length).toBe(219);
     // Spec 0004 replaced these; a save holding one falls back to a new run.
@@ -97,13 +97,27 @@ describe('saves from before the character files', () => {
       'templar_crusader',
       'templar_high',
       'templar_squire',
+      // Spec 0013 replaced the ninjas with the Eastern Empire.
+      ...old.filter((id) => /^(ninja|silent|veiled|midnight|phantom|ghost|kage)_/.test(id)),
     ]);
+    expect(removed.size).toBe(28 + 63);
     for (const id of old) if (!removed.has(id)) expect(units[id], id).toBeDefined();
     for (const id of removed) expect(units[id], id).toBeUndefined();
   });
 
+  it('drops a save written by the old build that holds a ninja (a new run starts instead)', () => {
+    const loaded = loadSave(ctx, fixture('save-before-character-files.json'));
+    expect(loaded.ok).toBe(false);
+    if (!loaded.ok) expect(loaded.reason).toContain('unit');
+  });
+
   it('loads a save written by the old build, with its evolved units', () => {
-    const json = fixture('save-before-character-files.json');
+    // The same save without its ninjas (spec 0013 removed them).
+    const raw = JSON.parse(fixture('save-before-character-files.json')) as { run: RunState };
+    const json = JSON.stringify({
+      ...raw,
+      run: { ...raw.run, units: raw.run.units.filter((u) => units[u.def] !== undefined) },
+    });
     const before = (JSON.parse(json) as { run: RunState }).run;
     const loaded = loadSave(ctx, json);
     expect(loaded.ok).toBe(true);

@@ -1,0 +1,104 @@
+import { defineCharacter } from '../define';
+
+/** Eastern Empire (spec 0013). */
+export default defineCharacter({
+  id: 'chunin',
+  name: 'Chūnin',
+  faction: 'empire',
+  styles: ['dps'],
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 4,
+  unlocked: true,
+  looks: {
+    body: 'Rogue_Hooded',
+    props: ['Knife', 'Knife_Offhand', 'Rogue_Cape'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: 'Dualwield_Melee_Attack_Slice',
+      attack2: 'Dualwield_Melee_Attack_Stab',
+      attack3: '1H_Melee_Attack_Slice_Diagonal',
+      cast: 'Dualwield_Melee_Attack_Chop',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 210,
+    accentHue: null,
+    tone: 1.7,
+    gild: false,
+    color: '#c0392b',
+    height: 1.02,
+    projectile: null,
+    feel: {
+      weight: 0.75,
+      impact: '#ffffff',
+      debris: 'shadow',
+    },
+  },
+  stats: {
+    maxHp: 1610, // health
+    armor: 25, // reduces physical damage (basic attacks, bleed)
+    magicResist: 10, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.7, // cells per second
+    turnSpeed: 768, // degrees per second
+    attackDamage: 105, // per basic attack
+    attackSpeed: 1.25, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 0, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'shuriken',
+      name: 'Shuriken',
+      everyAttacks: 5,
+      description:
+        'Every {everyAttacks}th attack, throws a shuriken at a random enemy for {0.0}, without changing target.',
+      steps: [
+        {
+          target: {
+            kind: 'random',
+            team: 'enemies',
+            count: 1,
+          },
+          effects: [
+            {
+              type: 'damage',
+              damageType: 'physical',
+              amount: {
+                pct: {
+                  of: 'selfAttackDamage',
+                  value: 150,
+                },
+              },
+            },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'quickening',
+      name: 'Quickening',
+      role: 'Speeds up while he stays on one foe.',
+      description:
+        'Each attack in a row on the same enemy is {stats.flat.rampAttackSpeed}% faster, up to {stats.flat.rampCap}%.',
+      stats: {
+        flat: {
+          rampAttackSpeed: 12,
+          rampCap: 60,
+        },
+      },
+    },
+  },
+  upgrade: ['jonin'],
+  stars: 2,
+  rarity: 'common',
+});

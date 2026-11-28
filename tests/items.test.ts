@@ -227,7 +227,7 @@ describe('faction bonuses', () => {
       Object.keys(ctx.content.db.traits)
         .filter((t) => !t.startsWith('t_'))
         .sort(),
-    ).toEqual(['mages', 'ninjas', 'rangers', 'robots', 'templars']);
+    ).toEqual(['empire', 'mages', 'rangers', 'robots', 'templars']);
   });
 
   it('counts distinct units only', () => {
@@ -245,9 +245,10 @@ describe('faction bonuses', () => {
     expect(level(ofFaction('templars', 1), 'templars')).toBe(-1);
     expect(level(ofFaction('templars', 2), 'templars')).toBe(0);
     expect(level(ofFaction('templars', 4), 'templars')).toBe(1);
-    expect(level(ofFaction('ninjas', 2), 'ninjas')).toBe(-1);
-    expect(level(ofFaction('ninjas', 3), 'ninjas')).toBe(0);
-    expect(level(ofFaction('ninjas', 9), 'ninjas')).toBe(2);
+    // Eastern Empire: exactly 3, so 4 switches it off again.
+    expect(level(ofFaction('empire', 2), 'empire')).toBe(-1);
+    expect(level(ofFaction('empire', 3), 'empire')).toBe(0);
+    expect(level(ofFaction('empire', 4), 'empire')).toBe(-1);
     expect(level(ofFaction('mages', 6), 'mages')).toBe(2);
   });
 
@@ -265,45 +266,23 @@ describe('faction bonuses', () => {
       [setup('mage_apprentice', 2, 7), setup('mage_spellguard', 4, 7)],
       [setup('t_dummy', 2, 0)],
     );
-    expect(stats('mage_apprentice', [], ['mage_apprentice', 'mage_spellguard']).manaRegen).toBe(2.5);
-    expect(stats('squire', [], ['squire', 'mage_apprentice', 'mage_spellguard']).manaRegen).toBe(2.5);
+    const regen = ctx.content.db.traits.mages?.thresholds[0]?.stats?.flat?.manaRegen ?? NaN;
+    expect(stats('mage_apprentice', [], ['mage_apprentice', 'mage_spellguard']).manaRegen).toBe(regen);
+    expect(stats('squire', [], ['squire', 'mage_apprentice', 'mage_spellguard']).manaRegen).toBe(regen);
     expect(firstCastTick(pair, uidOf(pair, 'mage_apprentice'))).toBeLessThan(
       firstCastTick(solo, uidOf(solo, 'mage_apprentice')),
     );
   });
 
-  it('Ninjas: attack speed and dodge at 3', () => {
-    const team = ofFaction('ninjas', 3);
+  it('Eastern Empire: attack speed and dodge with exactly 3', () => {
+    const tier = ctx.content.db.traits.empire?.thresholds[0]?.stats;
+    const team = ofFaction('empire', 3);
     const s = stats(team[0]!, [], team);
     const base = stats(team[0]!, []);
-    expect(s.attackSpeed).toBeCloseTo(base.attackSpeed * 1.3);
-    expect(s.dodgeChance).toBeCloseTo(base.dodgeChance + 0.2);
-  });
-
-  it('Ninjas: at 6 they charge the back row at the start, faster than walking but not instantly', () => {
-    const team = ofFaction('ninjas', 6);
-    const r = battle(
-      team.map((n, i) => setup(n, i, 7)),
-      [setup('t_dummy', 3, 3), setup('t_frail', 0, 0)],
-    );
-    const mine = new Set(
-      eventsOf(r, 'unitSpawned')
-        .filter((s) => s.team === 'player')
-        .map((s) => s.uid),
-    );
-    const b = ctx.config.battle;
-    const walk = Math.round(b.ticksPerSecond / b.defaultStats.moveSpeed);
-    const opening = eventsOf(r, 'unitMoved').filter((m) => m.tick === 0 && mine.has(m.uid));
-    expect(opening).toHaveLength(6);
-    for (const m of opening) {
-      // One cell per step (no teleport), quicker than a walk.
-      expect(Math.max(Math.abs(m.to.x - m.from.x), Math.abs(m.to.y - m.from.y))).toBe(1);
-      expect(m.arriveTick - m.tick).toBeLessThan(walk);
-    }
-    // They do get to the back row, over several steps.
-    const reached = eventsOf(r, 'unitMoved').filter((m) => mine.has(m.uid) && m.to.y <= 1);
-    expect(reached.length).toBeGreaterThan(0);
-    expect(Math.min(...reached.map((m) => m.arriveTick))).toBeGreaterThan(walk);
+    expect(s.attackSpeed).toBeCloseTo(base.attackSpeed * (1 + (tier?.pct?.attackSpeed ?? NaN) / 100));
+    expect(s.dodgeChance).toBeCloseTo(base.dodgeChance + (tier?.flat?.dodgeChance ?? NaN));
+    const four = ofFaction('empire', 4);
+    expect(stats(four[0]!, [], four).attackSpeed).toBeCloseTo(base.attackSpeed);
   });
 
   it('Robots: repair over time, and deploy one turret per team at 4', () => {

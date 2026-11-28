@@ -54,6 +54,15 @@ export interface GameConfig {
       | 'magicPen'
       | 'manaRegen'
       | 'damagePerCell'
+      | 'rampAttackSpeed'
+      | 'rampCap'
+      | 'duelDodge'
+      | 'blockFirstAttacks'
+      | 'reflectBlocked'
+      | 'damageWhenHurt'
+      | 'hitsToBreak'
+      | 'reachBonus'
+      | 'adjacentDamageBonus'
     >;
   };
   readonly run: {

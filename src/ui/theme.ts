@@ -26,7 +26,7 @@ export const palette = {
 export const factionColors: Record<string, string> = {
   templars: '#d8c98f',
   mages: '#8a5cc4',
-  ninjas: '#a8323a',
+  empire: '#c0392b',
   robots: '#4f9a9c',
   rangers: '#4f8a3c',
 };

@@ -74,18 +74,18 @@ describe('evolution choices', () => {
     }
   });
 
-  it('gives blows a weight: tanks heavy, ninja fighters and archers light, bosses heaviest', () => {
+  it('gives blows a weight: tanks heavy, shinobi fighters and archers light, bosses heaviest', () => {
     const avg = (pred: (u: (typeof units)[number]) => boolean): number => {
       const ws = units.filter(pred).map((u) => look3d(u).feel.weight);
       return ws.reduce((a, b) => a + b, 0) / ws.length;
     };
     expect(avg((u) => u.styles[0] === 'tank')).toBeGreaterThan(avg((u) => u.styles[0] === 'dps'));
-    // Melee ninjas whose main job is damage (the oni warden line is a heavy melee tank).
-    const ninjaBlades = units.filter(
-      (x) => x.faction === 'ninjas' && x.stats.range === 1 && x.styles[0] === 'dps',
-    );
-    expect(ninjaBlades.length).toBeGreaterThan(0);
-    for (const u of ninjaBlades) expect(look3d(u).feel.weight, u.id).toBeLessThan(1);
+    // The Eastern Empire's melee shinobi (named, so retagging styles can't quietly empty the check).
+    const shinobi = ['genin', 'chunin'].map((id) => contentDb.units[id]);
+    for (const u of shinobi) {
+      expect(u).toBeDefined();
+      if (u) expect(look3d(u).feel.weight, u.id).toBeLessThan(1);
+    }
     const bosses = units.filter((u) => look3d(u).boss);
     for (const u of bosses) expect(look3d(u).feel.weight).toBe(1.6);
     for (const u of units) expect(look3d(u).feel.impact, u.id).toMatch(/^#[0-9a-f]{6}$/);

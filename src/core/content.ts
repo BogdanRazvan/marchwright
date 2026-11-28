@@ -57,12 +57,23 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         p.push(`${where} trigger ${i}: onLowHealth needs hpThreshold in (0, 1)`);
       if (t.chance !== undefined && (t.chance <= 0 || t.chance > 1))
         p.push(`${where} trigger ${i}: chance out of range`);
+      for (const k of ['everyN', 'perUnitLimit', 'minDistance'] as const)
+        if (t[k] !== undefined && !((t[k] ?? 0) >= 1))
+          p.push(`${where} trigger ${i}: ${k} must be at least 1`);
+      if (t.cooldownSec !== undefined && !(t.cooldownSec > 0))
+        p.push(`${where} trigger ${i}: cooldownSec must be positive`);
+      if ((t.allyRanged || t.fromMelee) && t.trigger !== 'onAllyAttacked' && t.trigger !== 'onDamaged')
+        p.push(`${where} trigger ${i}: fromMelee and allyRanged filter onDamaged or onAllyAttacked only`);
+      if (t.sameTarget && !t.everyN) p.push(`${where} trigger ${i}: sameTarget needs everyN`);
     });
   };
 
   for (const [key, a] of Object.entries(db.abilities)) {
     if (a.id !== key) p.push(`ability ${key}: id mismatch`);
     checkSteps(`ability ${key}`, a.steps);
+    if (a.everyAttacks !== undefined && !(a.everyAttacks >= 1))
+      p.push(`ability ${key}: everyAttacks must be at least 1`);
+    if (a.maxCasts !== undefined && !(a.maxCasts >= 1)) p.push(`ability ${key}: maxCasts must be at least 1`);
     const r = renderTemplate(a.description, a, 'ability', opts);
     if (!r.ok) p.push(`ability ${key}: ${r.error}`);
   }

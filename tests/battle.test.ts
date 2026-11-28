@@ -208,7 +208,7 @@ describe('battle simulation', () => {
 
   it('a unit never casts or moves while its swing is in flight, nor during its recovery', () => {
     const r = battle(
-      [setup('t_zapper', 2, 4), setup('mage_apprentice', 3, 5), setup('ninja_initiate', 4, 4)],
+      [setup('t_zapper', 2, 4), setup('mage_apprentice', 3, 5), setup('genin', 4, 4)],
       [setup('t_striker', 2, 3), setup('t_caster', 3, 3), setup('t_archer', 4, 1)],
     );
     for (const a of eventsOf(r, 'attack')) {
@@ -223,18 +223,18 @@ describe('battle simulation', () => {
   });
 
   it('a dash is a charge: its strike lands on arrival, not on the cast', () => {
-    const dashing = Object.values(ctx.content.db.units).find((u) => u.ability === 'shadow_step');
+    const dashing = Object.values(ctx.content.db.units).find((u) => u.ability === 'leaping_strike');
     if (!dashing) throw new Error('no dashing unit');
     const charge = battle(
       [setup(dashing.id, 0, 7, { bonus: { flat: { startingMana: 1000 } } })],
-      [setup('t_dummy', 7, 0)],
+      [setup('t_dummy', 4, 3)],
     );
     const me = uidOf(charge, dashing.id);
     const cast = eventsOf(charge, 'abilityCast').find((c) => c.uid === me);
     const strike = eventsOf(charge, 'damage').find((d) => d.source === me && d.cause === 'ability');
     expect(cast).toBeDefined();
     expect(strike).toBeDefined();
-    // Seven cells away: the blow lands only after the sprint, not on the cast tick.
+    // Four cells away (Leaping Strike's reach): the blow lands only after the sprint, not on the cast tick.
     expect((strike?.tick ?? 0) - (cast?.tick ?? 0)).toBeGreaterThan(10);
   });
 
@@ -254,14 +254,14 @@ describe('battle simulation', () => {
       for (let seed = 1; seed <= 20; seed++) {
         const r: BattleResult = battle(
           [setup(def, 2, 3)],
-          [setup('ninja_initiate', 2, 2), setup('ninja_initiate', 3, 2)],
+          [setup('genin', 2, 2), setup('genin', 3, 2)],
           seed,
         );
         if (r.winner === 'player') w++;
       }
       return w;
     };
-    expect(wins('silent_shadow_initiate')).toBeGreaterThan(wins('ninja_initiate'));
-    expect(wins('silent_shadow_initiate')).toBeGreaterThanOrEqual(15);
+    expect(wins('chunin')).toBeGreaterThan(wins('genin'));
+    expect(wins('chunin')).toBeGreaterThanOrEqual(15);
   });
 });

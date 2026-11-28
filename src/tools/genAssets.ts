@@ -87,11 +87,10 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     line('M50 50m-38 0a38 38 0 1 0 76 0a38 38 0 1 0 -76 0', lighten(c, 0.2), 2, 0.8) +
     shape('polygon', `points="${starPoints(4, 50, 50, 44, 11)}"`, c, 2) +
     shape('circle', 'cx="50" cy="50" r="8"', lighten(c, 0.5), 1.5),
-  // Four-bladed shuriken.
-  ninjas: (c) =>
-    shape('polygon', `points="${starPoints(4, 50, 50, 46, 13, -Math.PI / 2 + 0.35)}"`, c, 2) +
-    shape('circle', 'cx="50" cy="50" r="8"', INK, 0) +
-    shape('circle', 'cx="50" cy="50" r="4"', lighten(c, 0.4), 1),
+  // Rising sun: a disc with twelve rays.
+  empire: (c) =>
+    shape('polygon', `points="${starPoints(12, 50, 50, 46, 30, -Math.PI / 2)}"`, c, 2) +
+    shape('circle', 'cx="50" cy="50" r="22"', lighten(c, 0.25), 2),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

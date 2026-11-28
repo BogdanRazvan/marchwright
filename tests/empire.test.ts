@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest';
+import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
+
+/** The Eastern Empire (spec 0013): roster shape and the mechanics its abilities brought in. */
+const units = ctx.content.db.units;
+const tempo = ctx.config.battle.attackTempo;
+const mana = { bonus: { flat: { startingMana: 1000 } } };
+const tough = { bonus: { pct: { maxHp: 2000 } } };
+/** A target that stands still, so distances hold. */
+const still = { bonus: { flat: { moveSpeed: -10 } } };
+
+describe('Eastern Empire roster', () => {
+  it('forms three lines of three, one upgrade each, ending at 3 stars', () => {
+    const line = (id: string): string[] => {
+      const out = [id];
+      for (let u = units[id]; u && u.evolvesInto.length; u = units[u.evolvesInto[0]!])
+        out.push(u.evolvesInto[0]!);
+      return out;
+    };
+    expect(line('genin')).toEqual(['genin', 'chunin', 'jonin']);
+    expect(line('samanera_monk')).toEqual(['samanera_monk', 'bhikkhu_monk', 'thera_monk']);
+    expect(line('ashigaru')).toEqual(['ashigaru', 'gokenin', 'daimyo']);
+    expect(['genin', 'samanera_monk', 'ashigaru'].map((id) => units[id]?.rarity)).toEqual([1, 2, 2]);
+    expect(Object.values(units).some((u) => u.faction === 'ninjas')).toBe(false);
+  });
+
+  it('turns very fast (768), fast (624) or slow (336) as described', () => {
+    for (const id of ['genin', 'chunin', 'jonin', 'samanera_monk', 'bhikkhu_monk'])
+      expect(units[id]?.stats.turnSpeed, id).toBe(768);
+    for (const id of ['ashigaru', 'gokenin', 'daimyo']) expect(units[id]?.stats.turnSpeed, id).toBe(624);
+    expect(units.thera_monk?.stats.turnSpeed).toBe(336);
+  });
+});
+
+describe('Eastern Empire mechanics', () => {
+  it('First Strike: the bonus lands once per enemy', () => {
+    const r = battle([setup('genin', 3, 5, tough)], [setup('t_dummy', 3, 4)]);
+    const me = uidOf(r, 'genin');
+    const bonus = eventsOf(r, 'damage').filter((d) => d.source === me && d.cause === 'trait');
+    expect(bonus).toHaveLength(1);
+  });
+
+  it("Vanish: invisible, then a dash to the nearest enemy that isn't melee", () => {
+    const r = battle([setup('genin', 3, 7, mana)], [setup('t_dummy', 3, 5), setup('t_archer', 6, 0)]);
+    const me = uidOf(r, 'genin');
+    expect(eventsOf(r, 'statusApplied').some((s) => s.uid === me && s.status === 'stealth')).toBe(true);
+    const first = eventsOf(r, 'attack').find((a) => a.uid === me);
+    expect(first?.target).toBe(uidOf(r, 't_archer', 'enemy'));
+  });
+
+  it('Quickening: attacks in a row on one enemy speed up, to a cap', () => {
+    const r = battle([setup('chunin', 3, 5, tough)], [setup('t_dummy', 3, 4)]);
+    const me = uidOf(r, 'chunin');
+    const ticks = eventsOf(r, 'attack')
+      .filter((a) => a.uid === me)
+      .map((a) => a.tick);
+    const gaps = ticks.slice(1).map((t, i) => t - (ticks[i] ?? 0));
+    expect(gaps[0]).toBeGreaterThan(gaps[gaps.length - 1] ?? Infinity);
+    // Capped at +60%: the shortest gap is no shorter than the base gap / 1.6 (rounded to ticks).
+    const base = ctx.config.battle.ticksPerSecond / ((units.chunin?.stats.attackSpeed ?? 1) * tempo);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(Math.floor(base / 1.6));
+  });
+
+  it('Shuriken: every 5th attack, without changing target', () => {
+    const r = battle([setup('chunin', 3, 5, tough)], [setup('t_dummy', 3, 4), setup('t_dummy', 6, 0)]);
+    const me = uidOf(r, 'chunin');
+    const attacks = eventsOf(r, 'attack').filter((a) => a.uid === me);
+    const casts = eventsOf(r, 'abilityCast').filter((c) => c.uid === me);
+    expect(casts).toHaveLength(Math.floor(attacks.length / 5));
+    expect(new Set(attacks.map((a) => a.target)).size).toBe(1);
+  });
+
+  it('Shadow Ward: two other allies survive one killing blow at 1 health', () => {
+    const r = battle(
+      [setup('jonin', 0, 7), setup('t_frail', 3, 5), setup('t_frail', 5, 5)],
+      [setup('t_striker', 3, 4)],
+    );
+    const jonin = uidOf(r, 'jonin');
+    const warded = eventsOf(r, 'statusApplied').filter((s) => s.status === 'ward');
+    expect(warded).toHaveLength(2);
+    expect(warded.some((s) => s.uid === jonin)).toBe(false);
+    const firstHit = eventsOf(r, 'damage').find((d) => warded.some((w) => w.uid === d.target));
+    expect(firstHit?.hp).toBe(1);
+  });
+
+  it('Call the Genin: two summons a cast, at most twice a battle', () => {
+    const r = battle(
+      [
+        setup('jonin', 3, 7, {
+          bonus: { flat: { startingMana: 1000, manaRegen: 100 }, pct: { maxHp: 2000 } },
+        }),
+      ],
+      [setup('t_dummy', 3, 2)],
+    );
+    const casts = eventsOf(r, 'abilityCast').filter((c) => c.uid === uidOf(r, 'jonin'));
+    expect(casts).toHaveLength(2);
+    expect(eventsOf(r, 'unitSpawned').filter((s) => s.def === 'jonin_genin')).toHaveLength(4);
+  });
+
+  it('Still Mind: dodges more while only one enemy attacks him', () => {
+    const rate = (enemies: number): number => {
+      let dodged = 0;
+      let swings = 0;
+      for (let seed = 1; seed <= 8; seed++) {
+        const foes = [setup('t_striker', 3, 4), setup('t_striker', 2, 4), setup('t_striker', 4, 4)];
+        const r = battle([setup('samanera_monk', 3, 5, tough)], foes.slice(0, enemies), seed);
+        const me = uidOf(r, 'samanera_monk');
+        dodged += eventsOf(r, 'dodge').filter((d) => d.uid === me).length;
+        swings += eventsOf(r, 'attack').filter((a) => a.target === me).length;
+      }
+      return dodged / swings;
+    };
+    expect(rate(1)).toBeGreaterThan(0.18);
+    expect(rate(3)).toBeLessThan(0.18);
+  });
+
+  it('Flurry: three fast attacks on one enemy stun it', () => {
+    const r = battle([setup('samanera_monk', 3, 5, mana)], [setup('t_dummy', 3, 4)]);
+    const dummy = uidOf(r, 't_dummy', 'enemy');
+    expect(eventsOf(r, 'statusApplied').some((s) => s.uid === dummy && s.status === 'stun')).toBe(true);
+    const me = uidOf(r, 'samanera_monk');
+    expect(eventsOf(r, 'statusEnded').some((s) => s.uid === me && s.status === 'flurry')).toBe(true);
+  });
+
+  it('Iron Palms: the first two attacks from each enemy are blocked', () => {
+    const r = battle(
+      [setup('bhikkhu_monk', 3, 5, tough)],
+      [setup('t_striker', 3, 4), setup('t_striker', 2, 4)],
+    );
+    const me = uidOf(r, 'bhikkhu_monk');
+    const hits = eventsOf(r, 'damage').filter((d) => d.target === me && d.cause === 'attack');
+    for (const src of new Set(hits.map((h) => h.source))) {
+      const mine = hits.filter((h) => h.source === src);
+      expect(mine.slice(0, 2).every((h) => h.blocked)).toBe(true);
+      expect(mine[2]?.blocked).toBeUndefined();
+    }
+  });
+
+  it('Unbroken: blocks and sends back the first attack, hits harder when hurt, leaves a statue', () => {
+    // A tough ally keeps the side in the fight once he falls (a summon alone never does).
+    const r = battle(
+      [setup('thera_monk', 3, 5), setup('t_dummy', 0, 7)],
+      [setup('t_striker', 3, 4, { bonus: { pct: { attackDamage: 600, maxHp: 2000 } } })],
+    );
+    const me = uidOf(r, 'thera_monk');
+    const striker = uidOf(r, 't_striker', 'enemy');
+    expect(
+      eventsOf(r, 'damage').some((d) => d.source === me && d.target === striker && d.cause === 'reflect'),
+    ).toBe(true);
+    const mine = eventsOf(r, 'damage').filter((d) => d.source === me && d.cause === 'attack');
+    expect(Math.max(...mine.map((d) => d.amount))).toBeGreaterThan(mine[0]?.amount ?? Infinity);
+    // He falls, and a statue stands in his place that breaks after exactly 6 attacks.
+    const statue = eventsOf(r, 'unitSpawned').find((s) => s.def === 'thera_statue');
+    expect(statue).toBeDefined();
+    const chips = eventsOf(r, 'damage').filter((d) => d.target === statue?.uid && d.amount > 0);
+    expect(chips.every((d) => d.amount === 1)).toBe(true);
+    expect(chips).toHaveLength(6);
+    expect(eventsOf(r, 'statusApplied').some((s) => s.uid === striker && s.status === 'taunt')).toBe(true);
+  });
+
+  it('Yari Reach: more damage on a target 2 cells away', () => {
+    const hit = (y: number): number => {
+      const r = battle([setup('ashigaru', 3, 5, tough)], [setup('t_dummy', 3, y, still)]);
+      const me = uidOf(r, 'ashigaru');
+      return eventsOf(r, 'damage').find((d) => d.source === me && d.cause === 'attack')?.amount ?? 0;
+    };
+    const ad = units.ashigaru?.stats.attackDamage ?? 0;
+    expect(hit(4)).toBe(Math.round(ad / tempo));
+    expect(hit(3)).toBe(Math.round((ad / tempo) * 1.4));
+  });
+
+  it('Shove: pushes the target back a cell', () => {
+    const r = battle([setup('ashigaru', 3, 6, mana)], [setup('t_dummy', 3, 4)]);
+    expect(eventsOf(r, 'unitMoved').some((m) => m.forced && m.uid === uidOf(r, 't_dummy', 'enemy'))).toBe(
+      true,
+    );
+  });
+
+  it("Retainer's Duty: guards a ranged ally hit in melee, at most once every 5s", () => {
+    const r = battle(
+      [setup('gokenin', 0, 7, tough), setup('t_archer', 3, 5, tough)],
+      [setup('t_striker', 3, 4, tough)],
+    );
+    const striker = uidOf(r, 't_striker', 'enemy');
+    const taunts = eventsOf(r, 'statusApplied').filter((s) => s.uid === striker && s.status === 'taunt');
+    expect(taunts.length).toBeGreaterThan(0);
+    expect(eventsOf(r, 'statusApplied').some((s) => s.uid === striker && s.status === 'bleed')).toBe(true);
+    const gaps = taunts.slice(1).map((t, i) => t.tick - (taunts[i]?.tick ?? 0));
+    for (const g of gaps) expect(g).toBeGreaterThanOrEqual(5 * ctx.config.battle.ticksPerSecond);
+  });
+
+  it('Bow and Blade: two targets with the bow, the katana for an enemy beside him', () => {
+    const far = battle(
+      [setup('daimyo', 3, 7, tough)],
+      [setup('t_dummy', 3, 2, still), setup('t_dummy', 4, 2, still)],
+    );
+    const me = uidOf(far, 'daimyo');
+    const arrows = eventsOf(far, 'damage').filter((d) => d.source === me && d.cause === 'attack');
+    const extra = eventsOf(far, 'damage').filter((d) => d.source === me && d.cause === 'trait');
+    expect(extra.length).toBe(arrows.length);
+    const near = battle(
+      [setup('daimyo', 3, 5, tough)],
+      [setup('t_dummy', 3, 1, still), setup('t_dummy', 3, 4, still)],
+    );
+    const me2 = uidOf(near, 'daimyo');
+    const blade = eventsOf(near, 'damage').find((d) => d.source === me2 && d.cause === 'attack');
+    expect(blade?.target).toBe(
+      eventsOf(near, 'unitSpawned').find((s) => s.team === 'enemy' && s.cell.y === 4)?.uid,
+    );
+    expect(eventsOf(near, 'damage').some((d) => d.source === me2 && d.cause === 'trait')).toBe(false);
+    const ad = units.daimyo?.stats.attackDamage ?? 0;
+    expect(blade?.amount).toBe(Math.round((ad / tempo) * 1.6));
+  });
+});

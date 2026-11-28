@@ -80,7 +80,7 @@ export const SCHOOL_COLORS: Readonly<Record<School, { readonly core: string; rea
 const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   templars: 'holy',
   mages: 'arcane',
-  ninjas: 'shadow',
+  empire: 'shadow',
   robots: 'tech',
   rangers: 'nature',
 };
@@ -95,6 +95,11 @@ const DOT_SCHOOL: Readonly<Record<string, School>> = {
 /** Where the data alone doesn't say enough (a wind arrow, a meteor storm, a lance of light...). */
 const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'delivery'>>>> = {
   gale_arrow: { school: 'wind' },
+  // Eastern Empire (spec 0013): a shinobi vanishes, the monks' strikes shine, a samurai shoves.
+  vanish: { delivery: 'veil' },
+  flurry: { school: 'holy', delivery: 'flurry' },
+  leaping_strike: { school: 'holy' },
+  shove: { delivery: 'smite' },
   cinderfall: { school: 'fire', delivery: 'meteor' },
   arcane_storm: { delivery: 'meteor' },
   overcharge_beam: { delivery: 'beam' },

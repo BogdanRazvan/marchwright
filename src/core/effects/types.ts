@@ -57,7 +57,15 @@ export type TargetSelector =
    * `maxDistance` of the owner, at most `max` of them, nearest to that unit first.
    */
   | { readonly kind: 'row'; readonly team: TeamRel; readonly maxDistance?: number; readonly max: number }
-  | { readonly kind: 'random'; readonly team: TeamRel; readonly count: Scalar }
+  | {
+      readonly kind: 'random';
+      readonly team: TeamRel;
+      readonly count: Scalar;
+      /** Allies only: never pick the owner itself. */
+      readonly excludeSelf?: boolean;
+    }
+  /** The enemy (or ally) nearest the owner; `ranged` keeps only units that aren't melee, when there are any. */
+  | { readonly kind: 'nearest'; readonly team: TeamRel; readonly ranged?: boolean }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
   | { readonly kind: 'all'; readonly team: TeamRel }
@@ -125,7 +133,11 @@ export type Effect =
   /** Entangle: the target cannot move (it can still attack and cast). */
   | { readonly type: 'root'; readonly durationSec: Scalar }
   /** Enemies cannot pick the target until it expires or the target lands a basic attack. */
-  | { readonly type: 'stealth'; readonly durationSec: Scalar };
+  | { readonly type: 'stealth'; readonly durationSec: Scalar }
+  /** The first hit that would kill the target leaves it at 1 health instead (once). */
+  | { readonly type: 'deathWard' }
+  /** The target stops attacking the caster's ally it was fighting (it picks a new target). */
+  | { readonly type: 'dropTarget' };
 
 export interface EffectStep {
   readonly target: TargetSelector;
@@ -143,7 +155,8 @@ export type Trigger =
   | 'onDodge'
   | 'onLowHealth'
   | 'onDeath'
-  | 'onKill';
+  | 'onKill'
+  | 'onAllyAttacked'; // an ally (not the owner) was hit by an enemy's basic attack
 
 export interface TriggeredEffect {
   readonly trigger: Trigger;
@@ -159,9 +172,22 @@ export interface TriggeredEffect {
   readonly hpThreshold?: number;
   /** onDamaged filter. */
   readonly damageFrom?: 'attack' | 'ability' | 'any';
-  /** onDamaged filter: only when the damage comes from a melee unit (range 1). */
+  /** onDamaged / onAllyAttacked filter: only when the damage comes from a melee unit (range 1). */
   readonly fromMelee?: boolean;
-  /** Consumes one charge of the owning buff each time it fires. */
+  /** onAllyAttacked filter: only when the ally hit is a ranged unit (range above 1). */
+  readonly allyRanged?: boolean;
+  /** Fires at most this many times for each other unit (the event target, else the event source). */
+  readonly perUnitLimit?: number;
+  /** With `everyN`: the count restarts whenever the event target changes. */
+  readonly sameTarget?: boolean;
+  /** onAttackHit filter: only when the event target is at least this many cells away. */
+  readonly minDistance?: number;
+  /** Seconds before it can fire again. */
+  readonly cooldownSec?: number;
+  /**
+   * Consumes one charge of the owning buff each time it fires. With `everyN`, every counted occurrence
+   * spends a charge, even the ones that don't fire.
+   */
   readonly consumesCharge?: boolean;
   /** Trait triggers only: registered on the team's first member, so it fires once per team. */
   readonly teamOnce?: boolean;

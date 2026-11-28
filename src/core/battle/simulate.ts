@@ -44,6 +44,12 @@ interface TriggerReg {
   count: number;
   fired: boolean;
   nextTick: number;
+  /** Times fired per other unit (perUnitLimit). */
+  seen: Map<BattleUid, number>;
+  /** Event target of the last counted occurrence (sameTarget). */
+  lastTarget: Unit | null;
+  /** Tick before which it cannot fire again (cooldownSec). */
+  readyAt: number;
 }
 
 interface Dot {
@@ -103,6 +109,16 @@ interface Unit {
   shields: Shield[];
   /** Basic attacks still to be blocked outright (block effect). */
   blocks: number;
+  /** Basic attacks blocked so far from each enemy (blockFirstAttacks). */
+  blockedBy: Map<BattleUid, number>;
+  /** Basic attacks made (for `everyAttacks` abilities) and casts made (for `maxCasts`). */
+  attacks: number;
+  casts: number;
+  /** The target of the current run of attacks, and how many in a row (rampAttackSpeed). */
+  streakTarget: Unit | null;
+  streak: number;
+  /** Death ward: the next lethal hit leaves it at 1 health. */
+  ward: boolean;
   readyAt: number;
   busyUntil: number;
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
@@ -298,6 +314,12 @@ class Battle {
       mana: Math.min(stats.maxMana, stats.startingMana),
       shields: [],
       blocks: 0,
+      blockedBy: new Map(),
+      attacks: 0,
+      casts: 0,
+      streakTarget: null,
+      streak: 0,
+      ward: false,
       readyAt: 0,
       busyUntil: 0,
       // Each side starts facing the other.
@@ -335,7 +357,16 @@ class Battle {
   }
 
   reg(te: TriggeredEffect, origin: Origin): TriggerReg {
-    return { te, origin, count: 0, fired: false, nextTick: te.intervalSec ? this.sec(te.intervalSec) : 0 };
+    return {
+      te,
+      origin,
+      count: 0,
+      fired: false,
+      nextTick: te.intervalSec ? this.sec(te.intervalSec) : 0,
+      seen: new Map(),
+      lastTarget: null,
+      readyAt: 0,
+    };
   }
 
   // ---------- stats ----------
@@ -489,9 +520,14 @@ class Battle {
         continue;
       }
       const dist = cheb(h.attacker.cell, h.target.cell);
+      const a = h.attacker;
+      const hurt = 1 - Math.max(0, a.hp) / this.maxHp(a);
       const amount =
-        (h.attacker.stats.attackDamage / (h.extra ? 1 : this.ctx.config.battle.attackTempo)) *
-        (1 + (h.attacker.stats.damagePerCell / 100) * dist);
+        (a.stats.attackDamage / (h.extra ? 1 : this.ctx.config.battle.attackTempo)) *
+        (1 + (a.stats.damagePerCell / 100) * dist) *
+        (dist >= 2 ? 1 + a.stats.reachBonus / 100 : 1) *
+        (dist <= 1 ? 1 + a.stats.adjacentDamageBonus / 100 : 1) *
+        (1 + (a.stats.damageWhenHurt / 100) * hurt);
       if (this.hidden(h.attacker)) {
         h.attacker.stealthUntil = -1;
         this.emit({ type: 'statusEnded', tick: this.tick, uid: h.attacker.uid, status: 'stealth' });
@@ -526,11 +562,17 @@ class Battle {
       (healer && u.target.hp >= this.maxHp(u.target) && this.hurtAllies(u).length > 0)
     )
       u.target = this.pickTarget(u);
+    else if (u.def.targeting === 'adjacentFirst' && cheb(u.cell, u.target.cell) > 1) {
+      // Bow by default, but an enemy that steps up gets the blade.
+      const close = this.enemiesInReach(u).filter((o) => cheb(u.cell, o.cell) <= 1);
+      if (close.length > 0) u.target = this.pickNearest(u, close);
+    }
     const target = u.target;
     if (!target) return;
     const inRange = cheb(u.cell, target.cell) <= u.stats.range;
 
-    if (u.stats.maxMana > 0 && u.mana >= u.stats.maxMana && (inRange || !u.abilityNeedsTarget)) {
+    const castsLeft = u.ability.maxCasts === undefined || u.casts < u.ability.maxCasts;
+    if (castsLeft && u.stats.maxMana > 0 && u.mana >= u.stats.maxMana && (inRange || !u.abilityNeedsTarget)) {
       // A targeted spell is aimed: face the target first.
       if (u.abilityNeedsTarget && this.turnToward(u, target)) return;
       this.cast(u, false);
@@ -617,6 +659,10 @@ class Battle {
       if (ranged) return ranged;
     }
     const reach = this.enemiesInReach(u);
+    if (how === 'adjacentFirst') {
+      const close = reach.filter((o) => cheb(u.cell, o.cell) <= 1);
+      if (close.length > 0) return this.pickNearest(u, close);
+    }
     if (how === 'farthestInReach' && reach.length > 0) {
       // The farthest enemy it can hit without moving (ties: a random one of them).
       const far = Math.max(...reach.map((o) => cheb(u.cell, o.cell)));
@@ -716,7 +762,14 @@ class Battle {
             Math.round(b.projectileSecPerCell * this.tps * cheb(u.cell, target.cell))
         : this.sec(b.meleeWindupSec),
     );
-    u.readyAt = t + this.tps / (u.stats.attackSpeed * b.attackTempo);
+    // Attacks in a row on the same target speed up (rampAttackSpeed), up to the cap.
+    if (u.streakTarget === target) u.streak++;
+    else {
+      u.streakTarget = target;
+      u.streak = 1;
+    }
+    const ramp = 1 + Math.min(u.stats.rampCap, u.stats.rampAttackSpeed * (u.streak - 1)) / 100;
+    u.readyAt = t + this.tps / (u.stats.attackSpeed * b.attackTempo * ramp);
     // Committed to the swing until it lands (or the shot leaves), then a short recovery: no
     // casting or moving mid-attack, so every swing reads in full.
     const committed = ranged ? this.sec(b.rangedWindupSec) : delay;
@@ -726,11 +779,35 @@ class Battle {
     this.gainMana(u, (b.manaPerAttack / b.attackTempo) * u.stats.manaGainMult);
     // A healer's swing at an ally is a heal, not an attack: no attack procs.
     if (target.team !== u.team) this.fire(u, 'onAttack', { cause: 'item', eventTarget: target, depth: 0 });
+    // An ability cast every Nth attack (Chūnin's shuriken): free, instant, the target stays.
+    u.attacks++;
+    const every = u.ability.everyAttacks;
+    if (every && u.attacks % every === 0 && u.alive) this.castFree(u);
+  }
+
+  /** Cast the ability without mana, cast lock or a change of target. */
+  castFree(u: Unit): void {
+    const pc: ProcCtx = { cause: 'ability', depth: 0 };
+    const first = u.ability.steps[0];
+    const firstTargets = first ? this.select(u, first.target, pc, []) : [];
+    this.emit({
+      type: 'abilityCast',
+      tick: this.tick,
+      uid: u.uid,
+      ability: u.ability.id,
+      targets: firstTargets.map((x) => x.uid),
+      echo: false,
+    });
+    this.runSteps(u, u.ability.steps, pc, firstTargets);
+    if (u.alive) this.fire(u, 'onCast', { cause: 'item', depth: 0 });
   }
 
   cast(u: Unit, echo: boolean): void {
     const t = this.tick;
-    if (!echo) this.setMana(u, 0);
+    if (!echo) {
+      this.setMana(u, 0);
+      u.casts++;
+    }
     u.busyUntil = t + this.sec(this.ctx.config.battle.castLockSec);
     const pc: ProcCtx = { cause: 'ability', depth: 0 };
     const first = u.ability.steps[0];
@@ -867,6 +944,11 @@ class Battle {
     return this.units.filter((o) => o.alive && o.team === u.team);
   }
 
+  /** How many living enemies are targeting this unit right now. */
+  attackersOf(u: Unit): number {
+    return this.units.filter((o) => o.alive && o.team !== u.team && o.target === u).length;
+  }
+
   select(owner: Unit, sel: TargetSelector, pc: ProcCtx, prev: readonly Unit[]): Unit[] {
     const live = (u: Unit | null | undefined): Unit[] => (u && u.alive ? [u] : []);
     const pool = (team: 'enemies' | 'allies'): Unit[] =>
@@ -925,7 +1007,14 @@ class Battle {
       }
       case 'random': {
         const n = Math.round(atLevel(sel.count, owner.level));
-        return this.rng.shuffle(pick(sel.team)).slice(0, n);
+        const cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
+        return this.rng.shuffle(cands).slice(0, n);
+      }
+      case 'nearest': {
+        const cands = pick(sel.team).filter((u) => u !== owner);
+        const ranged = cands.filter((u) => u.stats.range > 1);
+        const best = this.nearestOf(owner, sel.ranged && ranged.length > 0 ? ranged : cands);
+        return best ? [best] : [];
       }
       case 'farthest': {
         let best: Unit | null = null;
@@ -1138,6 +1227,24 @@ class Battle {
       case 'summon':
         this.summon(owner, e.unit, Math.round(atLevel(e.count, owner.level)));
         return 0;
+      case 'deathWard':
+        if (!target.alive || target.ward) return 0;
+        target.ward = true;
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: 'ward',
+          untilTick: null,
+          source: owner.uid,
+        });
+        return 0;
+      case 'dropTarget': {
+        // Lets go of the caster's ally it was fighting, so it picks again (often the caster).
+        const held = target.target;
+        if (held && held !== owner && held.team === owner.team) target.target = null;
+        return 0;
+      }
       case 'knockback': {
         const pushed = this.knockback(owner, target, Math.round(atLevel(e.cells, owner.level)));
         if (!pushed && e.stunIfBlocked !== undefined && target.alive)
@@ -1284,15 +1391,18 @@ class Battle {
     const t = this.tick;
     const cfg = this.ctx.config.battle;
     if (!target.alive || raw <= 0) return { dealt: 0, dodged: false };
-    if (
-      cause === 'attack' &&
-      src &&
-      target.stats.dodgeChance > 0 &&
-      this.rng.chance(target.stats.dodgeChance)
-    ) {
+    const dodge =
+      target.stats.dodgeChance +
+      (target.stats.duelDodge > 0 && this.attackersOf(target) === 1 ? target.stats.duelDodge : 0);
+    if (cause === 'attack' && src && dodge > 0 && this.rng.chance(dodge)) {
       this.emit({ type: 'dodge', tick: t, uid: target.uid, attacker: src.uid });
       this.fire(target, 'onDodge', { cause: 'item', eventSource: src, depth: depth + 1 });
       return { dealt: 0, dodged: true };
+    }
+    if (target.stats.hitsToBreak > 0) {
+      // A statue: each basic attack chips exactly 1 off, nothing else hurts it.
+      if (cause !== 'attack') return { dealt: 0, dodged: false };
+      raw = 1;
     }
     let dmg = raw;
     const resist =
@@ -1313,7 +1423,29 @@ class Battle {
       dmg *= Math.max(0, target.stats.damageTakenFromOthers);
     if (cause !== 'dot' && cause !== 'overtime') dmg -= target.stats.damageReductionFlat;
     dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
+    if (target.stats.hitsToBreak > 0) dmg = 1;
     if (dmg <= 0) return { dealt: 0, dodged: false };
+
+    // The first attacks from each enemy are blocked (Bhikkhu, Thera), some sent back (reflectBlocked).
+    const firstBlocks = target.stats.blockFirstAttacks;
+    if (cause === 'attack' && src && firstBlocks > 0 && (target.blockedBy.get(src.uid) ?? 0) < firstBlocks) {
+      target.blockedBy.set(src.uid, (target.blockedBy.get(src.uid) ?? 0) + 1);
+      this.emit({
+        type: 'damage',
+        tick: t,
+        source: src.uid,
+        target: target.uid,
+        amount: 0,
+        absorbed: 0,
+        blocked: true,
+        damageType: type,
+        cause,
+        hp: Math.max(0, target.hp),
+      });
+      if (target.stats.reflectBlocked > 0 && depth < MAX_DEPTH)
+        this.damage(target, src, (raw * target.stats.reflectBlocked) / 100, type, 'reflect', depth + 1);
+      return { dealt: 0, dodged: true };
+    }
 
     if (cause === 'attack' && target.blocks > 0) {
       // Blocked outright: nothing reaches shield or health, and no on-hit effects follow.
@@ -1344,7 +1476,13 @@ class Battle {
       if (s.amount <= 0 && s.onBreak) broken.push(s);
     }
     target.shields = target.shields.filter((s) => s.amount > 0);
-    const hpLoss = dmg - absorbed;
+    let hpLoss = dmg - absorbed;
+    if (target.ward && hpLoss >= target.hp) {
+      // Death ward (Jonin): this hit leaves it standing at 1.
+      target.ward = false;
+      hpLoss = Math.max(0, target.hp - 1);
+      this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'ward' });
+    }
     target.hp -= hpLoss;
     target.dmgTaken += dmg;
     if (src) src.dmgDealt += dmg;
@@ -1376,6 +1514,16 @@ class Battle {
           { cause: 'item', eventSource: src, eventDamage: dmg, depth: depth + 1 },
           from,
         );
+        if (cause === 'attack' && src)
+          for (const ally of this.alliesOf(target))
+            if (ally !== target)
+              this.fire(ally, 'onAllyAttacked', {
+                cause: 'item',
+                eventSource: src,
+                eventTarget: target,
+                eventDamage: dmg,
+                depth: depth + 1,
+              });
       }
     }
 
@@ -1462,6 +1610,15 @@ class Battle {
         if (want !== 'any' && want !== damageFrom) continue;
         if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
       }
+      if (trigger === 'onAllyAttacked') {
+        if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
+        if (r.te.allyRanged && !(pc.eventTarget && pc.eventTarget.stats.range > 1)) continue;
+      }
+      if (
+        r.te.minDistance !== undefined &&
+        !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) >= r.te.minDistance)
+      )
+        continue;
       this.fireReg(u, r, { ...pc, cause: this.causeOf(r) });
     }
   }
@@ -1469,22 +1626,38 @@ class Battle {
   fireReg(u: Unit, r: TriggerReg, pc: ProcCtx, skipOnceCheck = false): void {
     const te = r.te;
     if (te.oncePerBattle && r.fired && !skipOnceCheck) return;
+    if (te.cooldownSec !== undefined && this.tick < r.readyAt) return;
+    const other = pc.eventTarget ?? pc.eventSource ?? null;
+    if (te.perUnitLimit !== undefined && other && (r.seen.get(other.uid) ?? 0) >= te.perUnitLimit) return;
+    if (te.sameTarget && (pc.eventTarget ?? null) !== r.lastTarget) {
+      r.lastTarget = pc.eventTarget ?? null;
+      r.count = 0;
+    }
     r.count++;
-    if (te.everyN && r.count % te.everyN !== 0) return;
+    if (te.everyN && r.count % te.everyN !== 0) {
+      // A buff that counts its hits (Flurry: 3 charges, a stun on the 3rd) spends a charge on every one.
+      if (te.consumesCharge) this.spendCharge(u, r);
+      return;
+    }
     if (te.chance !== undefined && !this.rng.chance(te.chance)) return;
     r.fired = true;
+    if (te.cooldownSec !== undefined) r.readyAt = this.tick + this.sec(te.cooldownSec);
+    if (te.perUnitLimit !== undefined && other) r.seen.set(other.uid, (r.seen.get(other.uid) ?? 0) + 1);
     if (r.origin.kind === 'item')
       this.emit({ type: 'itemProc', tick: this.tick, uid: u.uid, item: r.origin.item });
     this.runSteps(u, te.steps, pc);
-    if (te.consumesCharge && r.origin.kind === 'status') {
-      const s = r.origin.status;
-      if (s.charges !== null) {
-        s.charges--;
-        if (s.charges <= 0) {
-          this.removeStatus(u, s);
-          this.recompute(u);
-        }
-      }
+    if (te.consumesCharge) this.spendCharge(u, r);
+  }
+
+  /** Spend one charge of the buff a trigger belongs to; the buff ends at 0. */
+  spendCharge(u: Unit, r: TriggerReg): void {
+    if (r.origin.kind !== 'status') return;
+    const s = r.origin.status;
+    if (s.charges === null) return;
+    s.charges--;
+    if (s.charges <= 0) {
+      this.removeStatus(u, s);
+      this.recompute(u);
     }
   }
 }

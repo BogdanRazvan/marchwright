@@ -131,7 +131,7 @@ describe('run flow', () => {
 
   it('enforces team size on the board', () => {
     let s = withRoster([
-      unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }),
+      unit('robot_gunner', { kind: 'board', x: 0, y: 4 }),
       unit('squire', { kind: 'board', x: 1, y: 4 }),
       unit('ranger_scout', { kind: 'board', x: 2, y: 4 }),
       unit('mage_apprentice', bench(0)),
@@ -144,12 +144,9 @@ describe('run flow', () => {
   });
 
   it('rest: restore a life or boost board units permanently', () => {
-    const base = withRoster(
-      [unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }), unit('squire', bench(0))],
-      {
-        lives: 2,
-      },
-    );
+    const base = withRoster([unit('robot_gunner', { kind: 'board', x: 0, y: 4 }), unit('squire', bench(0))], {
+      lives: 2,
+    });
     const node = Object.values(base.map.nodes).find((n) => n.type === 'rest')!;
     const resting: RunState = { ...base, phase: { kind: 'rest', node: node.id } };
     expect(ok(resting, { type: 'restChoose', choice: 'life' }).lives).toBe(3);
@@ -160,7 +157,7 @@ describe('run flow', () => {
   });
 
   it('shop: buy, reroll, and gold checks', () => {
-    let s = withRoster([unit('ninja_initiate', bench(0))], { gold: 20 });
+    let s = withRoster([unit('robot_gunner', bench(0))], { gold: 20 });
     const node = Object.values(s.map.nodes).find((n) => n.type === 'shop')!;
     s = {
       ...s,
@@ -188,7 +185,7 @@ describe('run flow', () => {
   });
 
   it('events apply outcomes and require a choice before leaving', () => {
-    let s = withRoster([unit('ninja_initiate', bench(0))], { gold: 3 });
+    let s = withRoster([unit('robot_gunner', bench(0))], { gold: 3 });
     const node = Object.values(s.map.nodes).find((n) => n.type === 'event')!;
     s = { ...s, phase: { kind: 'event', node: node.id, event: 'cursed_hoard', chosen: null } };
     expect(err(s, { type: 'leaveNode' })).toMatch(/choice/);
@@ -213,7 +210,7 @@ describe('run flow', () => {
 
 describe('recruiting', () => {
   function rewardState(points: number, extra: Partial<RunState> = {}): RunState {
-    const base = withRoster([unit('ninja_initiate', bench(0))], extra);
+    const base = withRoster([unit('robot_gunner', bench(0))], extra);
     const node = base.map.start[0]!;
     return {
       ...base,
@@ -239,7 +236,7 @@ describe('recruiting', () => {
   it('spends points on several units in one round', () => {
     let s = ok(rewardState(3), { type: 'recruitBuy', index: 0 });
     s = ok(s, { type: 'recruitBuy', index: 1 });
-    expect(s.units.map((u) => u.def).sort()).toEqual(['mage_pyromancer', 'ninja_initiate', 'squire']);
+    expect(s.units.map((u) => u.def).sort()).toEqual(['mage_pyromancer', 'robot_gunner', 'squire']);
     if (s.phase.kind !== 'reward') throw new Error('expected reward');
     expect(s.phase.recruit?.points).toBe(0);
     expect(err(s, { type: 'recruitBuy', index: 2 })).toMatch(/Already|points/);
@@ -267,7 +264,7 @@ describe('recruiting', () => {
   it("a win grants the floor's recruit points", () => {
     const rc = ctx.config.economy.recruit;
     let s = withRoster([
-      unit('kage_shadow_initiate', { kind: 'board', x: 2, y: 4 }),
+      unit('gun_drone_omega', { kind: 'board', x: 2, y: 4 }),
       unit('titanium_titan_mech', { kind: 'board', x: 3, y: 4 }),
       unit('apex_hawkeye', { kind: 'board', x: 2, y: 6 }),
     ]);
@@ -297,34 +294,34 @@ describe('evolution', () => {
     let s = withRoster(
       [
         unit(
-          'ninja_initiate',
+          'robot_gunner',
           { kind: 'board', x: 2, y: 4 },
           { items: ['whetstone', 'iron_plate'], bonus: { pct: { maxHp: 8 } } },
         ),
-        unit('ninja_initiate', bench(0), {
+        unit('robot_gunner', bench(0), {
           items: ['heartstone', 'focus_shard'],
           bonus: { pct: { maxHp: 8 } },
         }),
       ],
       { gold: 10 },
     );
-    s = ok(shopWith(s, 'ninja_initiate'), { type: 'shopBuy', index: 0 });
-    expect(s.evolution?.from).toBe('ninja_initiate');
-    expect(s.evolution?.options).toEqual(['silent_shadow_initiate', 'veiled_shadow_initiate']);
+    s = ok(shopWith(s, 'robot_gunner'), { type: 'shopBuy', index: 0 });
+    expect(s.evolution?.from).toBe('robot_gunner');
+    expect(s.evolution?.options).toEqual(['gun_drone_mk_ii', 'reinforced_gun_drone']);
     // Nothing else can happen until the player chooses.
     expect(err(s, { type: 'leaveNode' })).toMatch(/evolution/);
     s = ok(s, { type: 'chooseEvolution', index: 1 });
     expect(s.evolution).toBeNull();
     expect(s.units).toHaveLength(1);
     const m = s.units[0]!;
-    expect(m.def).toBe('veiled_shadow_initiate');
+    expect(m.def).toBe('reinforced_gun_drone');
     const d = ctx.content.db.units[m.def]!;
-    expect([d.faction, d.styles, d.stars]).toEqual(['ninjas', ['dps'], 2]);
+    expect([d.faction, d.styles, d.stars]).toEqual(['robots', ['dps'], 2]);
     expect(m.slot).toEqual({ kind: 'board', x: 2, y: 4 }); // stays where the board copy was
     expect(m.items).toEqual(['whetstone', 'iron_plate', 'heartstone']);
     expect(s.inventory).toEqual(['focus_shard']);
     expect(m.bonus.pct?.maxHp).toBe(16);
-    expect(s.stats.unitsEvolved).toEqual(['veiled_shadow_initiate']);
+    expect(s.stats.unitsEvolved).toEqual(['reinforced_gun_drone']);
   });
 
   it('nine 1 star units make one 3 star unit, three at a time', () => {
@@ -362,7 +359,7 @@ describe('evolution', () => {
 
   it('chains 1 → 2 → 3 stars (a line that goes on to 4), and works with a full bench', () => {
     const db = ctx.content.db.units;
-    const one = 'ninja_initiate';
+    const one = 'robot_gunner';
     const two = db[one]!.evolvesInto[0]!;
     const three = db[two]!.evolvesInto[1]!;
     const four = db[three]!.evolvesInto[0]!;
@@ -384,7 +381,7 @@ describe('evolution', () => {
 
   it('blocks acquiring with a full bench when nothing evolves', () => {
     const full = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
-      unit(i % 2 ? 'ranger_scout' : 'silent_shadow_initiate', bench(i)),
+      unit(i % 2 ? 'ranger_scout' : 'gun_drone_mk_ii', bench(i)),
     );
     const s = withRoster(full, { gold: 10 });
     expect(err(shopWith(s, 'mage_apprentice'), { type: 'shopBuy', index: 0 })).toMatch(/Bench is full/);
@@ -392,10 +389,7 @@ describe('evolution', () => {
 
   it('selling refunds gold by cost and returns items', () => {
     const s = ok(
-      withRoster([
-        unit('silent_shadow_initiate', bench(0), { items: ['whetstone'] }),
-        unit('squire', bench(1)),
-      ]),
+      withRoster([unit('gun_drone_mk_ii', bench(0), { items: ['whetstone'] }), unit('squire', bench(1))]),
       { type: 'sellUnit', uid: 1 },
     );
     expect(s.gold).toBe(4 + Math.floor(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund));
@@ -405,7 +399,7 @@ describe('evolution', () => {
   it('buys extra board slots with gold at rising prices', () => {
     let s = withRoster(
       [
-        unit('ninja_initiate', { kind: 'board', x: 0, y: 4 }),
+        unit('robot_gunner', { kind: 'board', x: 0, y: 4 }),
         unit('squire', { kind: 'board', x: 1, y: 4 }),
         unit('ranger_scout', { kind: 'board', x: 2, y: 4 }),
         unit('mage_apprentice', bench(0)),
@@ -425,7 +419,7 @@ describe('evolution', () => {
 
 describe('items in the run', () => {
   it('equipping a component onto a unit with a fusable item requires fusing', () => {
-    let s = withRoster([unit('ninja_initiate', bench(0), { items: ['whetstone'] })], {
+    let s = withRoster([unit('robot_gunner', bench(0), { items: ['whetstone'] })], {
       inventory: ['heartstone', 'whetstone'],
     });
     const p = previewEquip(ctx, s, 'heartstone', 1);
@@ -442,7 +436,7 @@ describe('items in the run', () => {
 
   it('respects the three item slots and allows unequipping', () => {
     let s = withRoster(
-      [unit('ninja_initiate', bench(0), { items: ['bloodfang', 'giantslayer', 'titan_heart'] })],
+      [unit('robot_gunner', bench(0), { items: ['bloodfang', 'giantslayer', 'titan_heart'] })],
       {
         inventory: ['echo_charm'],
       },
@@ -456,7 +450,7 @@ describe('items in the run', () => {
 
   it('fuses two inventory items directly', () => {
     const s = ok(
-      withRoster([unit('ninja_initiate', bench(0))], {
+      withRoster([unit('robot_gunner', bench(0))], {
         inventory: ['focus_shard', 'whetstone', 'focus_shard'],
       }),
       {
@@ -469,7 +463,7 @@ describe('items in the run', () => {
   });
 
   it('cannot manage the warband during a battle or after the run', () => {
-    const s = withRoster([unit('ninja_initiate', bench(0))], {
+    const s = withRoster([unit('robot_gunner', bench(0))], {
       phase: { kind: 'ended', outcome: 'victory' },
     });
     expect(err(s, { type: 'moveUnit', uid: 1, to: bench(1) })).toMatch(/Cannot manage/);

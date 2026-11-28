@@ -170,14 +170,12 @@ slipping when content changes later.
   itself; faction power is the `factions` report's job. No items.
 - A battle pits two mirror teams: the unit under test plus two teammates, the same teammates on both
   sides, placed by `autoPlace`. Sides alternate by seed (even seeds the first team is the player).
-- Teammates for a star: a fixed pair per star (Titan Mech line and Shuriken line: `robot_titan` +
-  `ninja_shuriken`, `titan_mech_mk_ii` + `silent_shuriken_adept`, `titan_mech_mk_iii` +
-  `phantom_shuriken_adept`, `titan_mech_omega` + `ghost_shuriken_adept`). They are what the rule below
-  picked on the content of 2026-11-28, fixed so that tuning one unit never changes who fights beside the
-  others (found during the build: with the rule alone, every retune moved unrelated links). The rule is
-  the fallback when a fixed mate is under test: the sturdiest melee unit at that star (highest
-  `maxHp × (1 + armor/100)`) and the median ranged unit by damage per second (`attackDamage ×
-attackSpeed`), skipping either unit under test.
+- Teammates for a star: a fixed pair per star, the Titan Mech line in front and a ranged line behind
+  (the Shuriken line until spec 0013 removed the ninjas; the Gun Drone line since). Fixed so that tuning
+  one unit never changes who fights beside the others (found during the build: with the rule alone,
+  every retune moved unrelated links). The rule is the fallback when a fixed mate is under test: the
+  sturdiest melee unit at that star (highest `maxHp × (1 + armor/100)`) and the median ranged unit by
+  damage per second (`attackDamage × attackSpeed`), skipping either unit under test.
 - Margin: the first team's remaining health share minus the second team's (−1 to 1), averaged over seeds.
 - **Step** of a link base B to evolved E: the boost X (%) on B's `maxHp` and `attackDamage` (a `bonus`
   on B's setup) at which B's team ties E's team, found by bisection over −60% to +400% in 9 halvings. The

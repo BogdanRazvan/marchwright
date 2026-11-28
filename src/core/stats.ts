@@ -44,6 +44,24 @@ export interface Stats {
    * Brother: 0.4). 1 = normal.
    */
   damageTakenFromOthers: number;
+  /** Percent faster attacks for each attack in a row on the same target (Chūnin), up to `rampCap`. */
+  rampAttackSpeed: number;
+  /** Cap on the `rampAttackSpeed` bonus, in percent. */
+  rampCap: number;
+  /** Extra dodge chance (0..1) while exactly one enemy is targeting the unit (Samanera Monk). */
+  duelDodge: number;
+  /** The first this many basic attacks from each enemy are blocked (Bhikkhu Monk). */
+  blockFirstAttacks: number;
+  /** Percent of a blocked attack's damage sent back to the attacker (Thera Monk). */
+  reflectBlocked: number;
+  /** Percent more attack damage at 0 health, scaling with health missing (Thera Monk). */
+  damageWhenHurt: number;
+  /** When above 0: each basic attack takes exactly 1 health and nothing else hurts (a statue). */
+  hitsToBreak: number;
+  /** Percent more attack damage on a target 2 or more cells away (Ashigaru). */
+  reachBonus: number;
+  /** Percent more attack damage on an adjacent target (Daimyo's katana). */
+  adjacentDamageBonus: number;
 }
 
 export type StatKey = keyof Stats;

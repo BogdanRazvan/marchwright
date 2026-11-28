@@ -26,19 +26,19 @@ describe('spell looks', () => {
   it('follows the shape of the ability', () => {
     expect(look('frost_nova').delivery).toBe('ground');
     expect(look('seismic_slam').delivery).toBe('nova');
-    expect(look('shadow_step').delivery).toBe('dash');
+    expect(look('leaping_strike').delivery).toBe('dash');
     expect(look('arcane_storm').delivery).toBe('meteor');
     expect(look('build_turret').delivery).toBe('summon');
-    expect(look('smoke_bomb').delivery).toBe('veil');
+    expect(look('vanish').delivery).toBe('veil');
     expect(look('empower').delivery).toBe('rally');
-    expect(look('thousand_cuts').delivery).toBe('flurry');
+    expect(look('flurry').delivery).toBe('flurry');
     expect(look('fortify').delivery).toBe('guard');
     expect(look('arrow_rain').delivery).toBe('meteor');
     expect(look('knight_heavy_blow').delivery).toBe('smite');
   });
 
   it('keeps abilities of one faction apart', () => {
-    for (const faction of ['templars', 'mages', 'ninjas', 'robots', 'rangers']) {
+    for (const faction of ['templars', 'mages', 'empire', 'robots', 'rangers']) {
       // Abilities that are actually cast (units with no mana never cast theirs).
       const ids = Object.keys(contentDb.abilities).filter(
         (id) =>

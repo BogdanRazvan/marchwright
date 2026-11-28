@@ -12,11 +12,11 @@ const commons = Object.values(ctx.content.db.units)
   .filter((u) => u.pool === 'player' && u.stars === 1 && u.cost === 1)
   .map((u) => u.id);
 
-/** 30 fixed trios of distinct commons. */
+/** 60 fixed trios of distinct commons (the sample spec 0011 measured with). */
 const trios: string[][] = (() => {
   const rng = createRng(11);
   const out: string[][] = [];
-  while (out.length < 30) {
+  while (out.length < 60) {
     const t = [0, 1, 2].map(() => commons[Math.floor(rng.next() * commons.length)] ?? '');
     if (new Set(t).size === 3) out.push(t);
   }
@@ -31,7 +31,7 @@ describe('floor 1 pairs', () => {
     ['monk', 'foot_archer'],
     ['robot_engineer', 'robot_bulwark'],
     ['mage_frostweaver', 'mage_spellguard'],
-    ['ninja_mistwalker', 'mage_spellguard'],
+    ['samanera_monk', 'mage_spellguard'],
   ])('%s + %s beats three commons at most 60% of the time', (a, b) => {
     expect(pairWins([a, b])).toBeLessThanOrEqual(0.6);
   });

@@ -101,13 +101,13 @@ Five factions (`src/content/traits.ts`); every unit belongs to exactly one. Ther
 a unit's `role` (tank, fighter, marksman, caster, turret) only sets its base stats and look. A
 threshold is `atLeast` (default) or `exactly`, and the highest threshold met applies:
 
-| Faction  | Units | Rule       | Identity                                                                  |
-| -------- | ----- | ---------- | ------------------------------------------------------------------------- |
-| Templars | 4     | 2+, 4+     | armor and magic resist; crossbows with armor penetration                  |
-| Mages    | 6     | 2+, 4+, 6+ | mana regeneration for all allies; true (arcane) damage, magic penetration |
-| Ninjas   | 9     | 3+, 6+, 9+ | attack speed and dodge; at 6 they leap onto the back row, at 9 unseen too |
-| Robots   | 6     | 2+, 4+, 6+ | repair over time; at 4 and 6 the team deploys Sentry Turrets              |
-| Rangers  | 6     | 2+, 4+, 6+ | more attack damage per cell of distance; at 4 and 6 they push melee back  |
+| Faction        | Units | Rule       | Identity                                                                  |
+| -------------- | ----- | ---------- | ------------------------------------------------------------------------- |
+| Templars       | 4     | 2+, 4+     | armor and magic resist; crossbows with armor penetration                  |
+| Mages          | 6     | 2+, 4+, 6+ | mana regeneration for all allies; true (arcane) damage, magic penetration |
+| Eastern Empire | 3     | exactly 3  | attack speed and dodge; shinobi, monks and samurai, lines up to 3 stars   |
+| Robots         | 6     | 2+, 4+, 6+ | repair over time; at 4 and 6 the team deploys Sentry Turrets              |
+| Rangers        | 6     | 2+, 4+, 6+ | more attack damage per cell of distance; at 4 and 6 they push melee back  |
 
 Damage types: physical (reduced by armor), magic (reduced by magic resist), true (never reduced).
 `armorPen` / `magicPen` ignore a share of the target's resistance. Damage over time comes in four

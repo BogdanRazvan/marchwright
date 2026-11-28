@@ -21,7 +21,7 @@ const waiting = links.filter((l) => supportCast(ctx, l.evolved));
 
 describe('star steps', () => {
   it('cover every upgrade link', () => {
-    expect(links.length).toBeGreaterThan(200);
+    expect(links.length).toBeGreaterThan(150);
   });
 
   it.each(held.map((l) => [`${l.base.id} > ${l.evolved.id}`, l] as const))(

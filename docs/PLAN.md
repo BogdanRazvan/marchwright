@@ -405,3 +405,22 @@ Spec: [0012](specs/0012-tank-stacking-shields.md). Numbers only.
   `npm run factions`: every tier inside its band (4 out before). `npm run evolutions`: 4 rows off (6
   before). The two seed sets sit near opposite ends of the 25% to 32% band (no headroom either way); the
   spread is between seed sets, not a drift.
+
+## Change: Eastern Empire replaces the ninjas (2026-11-28)
+
+Spec: [0013](specs/0013-eastern-empire.md).
+
+- The 63 ninja characters are gone. The Eastern Empire has three lines of three: Genin > Chūnin > Jonin
+  (common), Samanera > Bhikkhu > Thera Monk (rare), Ashigaru > Gokenin > Daimyo (rare), plus two summons (the
+  Jonin's Genin, the Thera Monk's statue). Faction bonus at exactly 3: +40% attack speed, 15% dodge.
+- New general mechanics: trigger options `perUnitLimit`, `sameTarget`, `minDistance`, `cooldownSec`,
+  `allyRanged` and trigger `onAllyAttacked`; targets `nearest` (with `ranged`) and `random` with
+  `excludeSelf`; effects `deathWard` and `dropTarget`; ability fields `everyAttacks` and `maxCasts`; stats
+  `rampAttackSpeed`, `rampCap`, `duelDodge`, `blockFirstAttacks`, `reflectBlocked`, `damageWhenHurt`,
+  `hitsToBreak`, `reachBonus`, `adjacentDamageBonus`; targeting `adjacentFirst`. With `everyN`, a
+  `consumesCharge` trigger spends a charge on every counted occurrence.
+- Looks are KayKit stand-ins (sai, tonfa, club, katana, jingasa, kabuto, jinbaori), listed in the spec.
+- Old saves holding ninja units fall back to a new run.
+- **Balance:** Templars and Mages retuned for the new filler teams, late enemy budgets back up; bot win rate
+  30.4% (500 runs, seeds 1+) and 27.0% (400 runs, seeds 2000+). Mages' 2 unit tier reads weak (1.9% a
+  slot), kept to protect the healing and floor 1 pair fixes.

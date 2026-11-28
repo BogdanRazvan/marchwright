@@ -87,6 +87,8 @@ function effectMain(e: Effect, o: TextOpts): string {
       return `${round1(e.hpPct)}%`;
     case 'dash':
     case 'extraAttack':
+    case 'deathWard':
+    case 'dropTarget':
       return '';
   }
 }

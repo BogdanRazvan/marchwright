@@ -3,6 +3,17 @@
  * here too; a test checks that every file under this folder is listed.
  */
 import type { CharacterDef } from './define';
+import genin from './empire/genin';
+import chunin from './empire/chunin';
+import jonin from './empire/jonin';
+import samaneraMonk from './empire/samanera_monk';
+import bhikkhuMonk from './empire/bhikkhu_monk';
+import theraMonk from './empire/thera_monk';
+import ashigaru from './empire/ashigaru';
+import gokenin from './empire/gokenin';
+import daimyo from './empire/daimyo';
+import joninGenin from './empire/jonin_genin';
+import theraStatue from './empire/thera_statue';
 import adeptApprentice from './mages/adept_apprentice';
 import adeptArchmage from './mages/adept_archmage';
 import adeptEnchanter from './mages/adept_enchanter';
@@ -45,69 +56,6 @@ import wardedEnchanter from './mages/warded_enchanter';
 import wardedFrostweaver from './mages/warded_frostweaver';
 import wardedPyromancer from './mages/warded_pyromancer';
 import wardedSpellguard from './mages/warded_spellguard';
-import ghostBladeDancer from './ninjas/ghost_blade_dancer';
-import ghostKunoichi from './ninjas/ghost_kunoichi';
-import ghostMistWalker from './ninjas/ghost_mist_walker';
-import ghostNightReaper from './ninjas/ghost_night_reaper';
-import ghostOniWarden from './ninjas/ghost_oni_warden';
-import ghostShadowInitiate from './ninjas/ghost_shadow_initiate';
-import ghostShadowMaster from './ninjas/ghost_shadow_master';
-import ghostShurikenAdept from './ninjas/ghost_shuriken_adept';
-import ghostSmokeNinja from './ninjas/ghost_smoke_ninja';
-import kageBladeDancer from './ninjas/kage_blade_dancer';
-import kageKunoichi from './ninjas/kage_kunoichi';
-import kageMistWalker from './ninjas/kage_mist_walker';
-import kageNightReaper from './ninjas/kage_night_reaper';
-import kageOniWarden from './ninjas/kage_oni_warden';
-import kageShadowInitiate from './ninjas/kage_shadow_initiate';
-import kageShadowMaster from './ninjas/kage_shadow_master';
-import kageShurikenAdept from './ninjas/kage_shuriken_adept';
-import kageSmokeNinja from './ninjas/kage_smoke_ninja';
-import midnightBladeDancer from './ninjas/midnight_blade_dancer';
-import midnightKunoichi from './ninjas/midnight_kunoichi';
-import midnightMistWalker from './ninjas/midnight_mist_walker';
-import midnightNightReaper from './ninjas/midnight_night_reaper';
-import midnightOniWarden from './ninjas/midnight_oni_warden';
-import midnightShadowInitiate from './ninjas/midnight_shadow_initiate';
-import midnightShadowMaster from './ninjas/midnight_shadow_master';
-import midnightShurikenAdept from './ninjas/midnight_shuriken_adept';
-import midnightSmokeNinja from './ninjas/midnight_smoke_ninja';
-import ninjaBladedancer from './ninjas/ninja_bladedancer';
-import ninjaInitiate from './ninjas/ninja_initiate';
-import ninjaKunoichi from './ninjas/ninja_kunoichi';
-import ninjaMaster from './ninjas/ninja_master';
-import ninjaMistwalker from './ninjas/ninja_mistwalker';
-import ninjaOni from './ninjas/ninja_oni';
-import ninjaReaper from './ninjas/ninja_reaper';
-import ninjaShuriken from './ninjas/ninja_shuriken';
-import ninjaSmoke from './ninjas/ninja_smoke';
-import phantomBladeDancer from './ninjas/phantom_blade_dancer';
-import phantomKunoichi from './ninjas/phantom_kunoichi';
-import phantomMistWalker from './ninjas/phantom_mist_walker';
-import phantomNightReaper from './ninjas/phantom_night_reaper';
-import phantomOniWarden from './ninjas/phantom_oni_warden';
-import phantomShadowInitiate from './ninjas/phantom_shadow_initiate';
-import phantomShadowMaster from './ninjas/phantom_shadow_master';
-import phantomShurikenAdept from './ninjas/phantom_shuriken_adept';
-import phantomSmokeNinja from './ninjas/phantom_smoke_ninja';
-import silentBladeDancer from './ninjas/silent_blade_dancer';
-import silentKunoichi from './ninjas/silent_kunoichi';
-import silentMistWalker from './ninjas/silent_mist_walker';
-import silentNightReaper from './ninjas/silent_night_reaper';
-import silentOniWarden from './ninjas/silent_oni_warden';
-import silentShadowInitiate from './ninjas/silent_shadow_initiate';
-import silentShadowMaster from './ninjas/silent_shadow_master';
-import silentShurikenAdept from './ninjas/silent_shuriken_adept';
-import silentSmokeNinja from './ninjas/silent_smoke_ninja';
-import veiledBladeDancer from './ninjas/veiled_blade_dancer';
-import veiledKunoichi from './ninjas/veiled_kunoichi';
-import veiledMistWalker from './ninjas/veiled_mist_walker';
-import veiledNightReaper from './ninjas/veiled_night_reaper';
-import veiledOniWarden from './ninjas/veiled_oni_warden';
-import veiledShadowInitiate from './ninjas/veiled_shadow_initiate';
-import veiledShadowMaster from './ninjas/veiled_shadow_master';
-import veiledShurikenAdept from './ninjas/veiled_shuriken_adept';
-import veiledSmokeNinja from './ninjas/veiled_smoke_ninja';
 import ancientGroveWarden from './rangers/ancient_grove_warden';
 import ancientHawkeye from './rangers/ancient_hawkeye';
 import ancientLongbowman from './rangers/ancient_longbowman';
@@ -250,69 +198,6 @@ export const characters: readonly CharacterDef[] = [
   wardedFrostweaver,
   wardedPyromancer,
   wardedSpellguard,
-  ghostBladeDancer,
-  ghostKunoichi,
-  ghostMistWalker,
-  ghostNightReaper,
-  ghostOniWarden,
-  ghostShadowInitiate,
-  ghostShadowMaster,
-  ghostShurikenAdept,
-  ghostSmokeNinja,
-  kageBladeDancer,
-  kageKunoichi,
-  kageMistWalker,
-  kageNightReaper,
-  kageOniWarden,
-  kageShadowInitiate,
-  kageShadowMaster,
-  kageShurikenAdept,
-  kageSmokeNinja,
-  midnightBladeDancer,
-  midnightKunoichi,
-  midnightMistWalker,
-  midnightNightReaper,
-  midnightOniWarden,
-  midnightShadowInitiate,
-  midnightShadowMaster,
-  midnightShurikenAdept,
-  midnightSmokeNinja,
-  ninjaBladedancer,
-  ninjaInitiate,
-  ninjaKunoichi,
-  ninjaMaster,
-  ninjaMistwalker,
-  ninjaOni,
-  ninjaReaper,
-  ninjaShuriken,
-  ninjaSmoke,
-  phantomBladeDancer,
-  phantomKunoichi,
-  phantomMistWalker,
-  phantomNightReaper,
-  phantomOniWarden,
-  phantomShadowInitiate,
-  phantomShadowMaster,
-  phantomShurikenAdept,
-  phantomSmokeNinja,
-  silentBladeDancer,
-  silentKunoichi,
-  silentMistWalker,
-  silentNightReaper,
-  silentOniWarden,
-  silentShadowInitiate,
-  silentShadowMaster,
-  silentShurikenAdept,
-  silentSmokeNinja,
-  veiledBladeDancer,
-  veiledKunoichi,
-  veiledMistWalker,
-  veiledNightReaper,
-  veiledOniWarden,
-  veiledShadowInitiate,
-  veiledShadowMaster,
-  veiledShurikenAdept,
-  veiledSmokeNinja,
   ancientGroveWarden,
   ancientHawkeye,
   ancientLongbowman,
@@ -411,4 +296,15 @@ export const characters: readonly CharacterDef[] = [
   priest,
   scout,
   squire,
+  genin,
+  chunin,
+  jonin,
+  samaneraMonk,
+  bhikkhuMonk,
+  theraMonk,
+  ashigaru,
+  gokenin,
+  daimyo,
+  joninGenin,
+  theraStatue,
 ];

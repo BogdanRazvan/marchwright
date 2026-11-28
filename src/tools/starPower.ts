@@ -82,14 +82,15 @@ const ehp = (u: UnitDef): number => u.stats.maxHp * (1 + u.stats.armor / 100);
 const dps = (u: UnitDef): number => u.stats.attackDamage * u.stats.attackSpeed;
 
 /**
- * Fixed teammates per star, so tuning one unit never changes who fights beside the others. They are
- * what the fallback rule below picked on the content of 2026-11-28.
+ * Fixed teammates per star, so tuning one unit never changes who fights beside the others: the Titan
+ * Mech line in front and the Gun Drone line behind (a straight line of ranged attackers since the
+ * ninjas' shuriken line was removed, spec 0013).
  */
 const FIXED_MATES: Record<number, readonly [string, string]> = {
-  1: ['robot_titan', 'ninja_shuriken'],
-  2: ['titan_mech_mk_ii', 'silent_shuriken_adept'],
-  3: ['titan_mech_mk_iii', 'phantom_shuriken_adept'],
-  4: ['titan_mech_omega', 'ghost_shuriken_adept'],
+  1: ['robot_titan', 'robot_gunner'],
+  2: ['titan_mech_mk_ii', 'gun_drone_mk_ii'],
+  3: ['titan_mech_mk_iii', 'gun_drone_mk_iii'],
+  4: ['titan_mech_omega', 'gun_drone_omega'],
 };
 
 /** True when a link's battles fall back to rule picked teammates (a fixed mate is under test). */

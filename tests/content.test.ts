@@ -15,18 +15,19 @@ describe('content', () => {
 
   it('has the act 1 roster', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
-    expect(commons).toHaveLength(31);
+    expect(commons).toHaveLength(25);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
-    expect([per('templars'), per('mages'), per('ninjas'), per('robots'), per('rangers')]).toEqual([
-      4, 6, 9, 6, 6,
+    expect([per('templars'), per('mages'), per('empire'), per('robots'), per('rangers')]).toEqual([
+      4, 6, 3, 6, 6,
     ]);
     for (const cost of [1, 2, 3]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
-    // Each common of the other factions has two upgrade choices up to 4 stars; templars one, up to 3.
-    const others = commons.filter((u) => u.faction !== 'templars').length;
-    const templars = per('templars');
+    // Each common of the other factions has two upgrade choices up to 4 stars; templars and the Eastern
+    // Empire one, up to 3.
+    const oneWay = per('templars') + per('empire');
+    const others = commons.length - oneWay;
     for (const [level, n] of [
-      [2, 2 * others + templars],
-      [3, 2 * others + templars],
+      [2, 2 * others + oneWay],
+      [3, 2 * others + oneWay],
       [4, 2 * others],
     ] as const)
       expect(
@@ -36,12 +37,12 @@ describe('content', () => {
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('every evolution keeps faction and goes up one star; templars upgrade one way to 3 stars', () => {
+  it('every evolution keeps faction and goes up one star; templars and the Eastern Empire upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
-      const templar = u.faction === 'templars';
-      const top = templar ? 3 : 4;
-      if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(templar ? 1 : 2);
+      const oneWay = u.faction === 'templars' || u.faction === 'empire';
+      const top = oneWay ? 3 : 4;
+      if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);
       for (const id of u.evolvesInto) {
         const e = contentDb.units[id]!;
@@ -63,16 +64,14 @@ describe('content', () => {
       ...contentDb,
       units: {
         ...contentDb.units,
-        ninja_initiate: { ...contentDb.units.ninja_initiate!, evolvesInto: [to] },
+        genin: { ...contentDb.units.genin!, evolvesInto: [to] },
       },
     };
-    expect(() => buildContentIndex(bad, config)).toThrow(
-      `unit ninja_initiate: evolution ${to} must keep faction`,
-    );
+    expect(() => buildContentIndex(bad, config)).toThrow(`unit genin: evolution ${to} must keep faction`);
   });
 
   it('lets an evolution have different styles from the unit it evolves from', () => {
-    const from = contentDb.units.ninja_initiate!;
+    const from = contentDb.units.genin!;
     const to = contentDb.units[from.evolvesInto[0]!]!;
     const styles = from.styles.includes('disabler') ? (['support'] as const) : (['disabler', 'dps'] as const);
     const db = { ...contentDb, units: { ...contentDb.units, [to.id]: { ...to, styles } } };
@@ -88,15 +87,15 @@ describe('content', () => {
   });
 
   it.each([
-    [[], 'unit ninja_initiate: needs at least one style'],
-    [['dps', 'brawler'], 'unit ninja_initiate: unknown style brawler'],
-    [['tank', 'dps', 'tank'], 'unit ninja_initiate: style tank listed twice'],
+    [[], 'unit genin: needs at least one style'],
+    [['dps', 'brawler'], 'unit genin: unknown style brawler'],
+    [['tank', 'dps', 'tank'], 'unit genin: style tank listed twice'],
   ])('rejects a unit with styles %j', (styles, message) => {
     const bad = {
       ...contentDb,
       units: {
         ...contentDb.units,
-        ninja_initiate: { ...contentDb.units.ninja_initiate!, styles: styles as unknown as BattleStyle[] },
+        genin: { ...contentDb.units.genin!, styles: styles as unknown as BattleStyle[] },
       },
     };
     expect(() => buildContentIndex(bad, config)).toThrow(message);
@@ -167,7 +166,7 @@ describe('content', () => {
       ...contentDb,
       units: {
         ...contentDb.units,
-        broken: { ...contentDb.units.ninja_initiate!, id: 'broken', ability: 'nope' },
+        broken: { ...contentDb.units.genin!, id: 'broken', ability: 'nope' },
       },
       recipes: [...contentDb.recipes, { inputs: ['whetstone', 'whetstone'] as const, output: 'bloodfang' }],
     };

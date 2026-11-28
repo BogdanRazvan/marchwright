@@ -23,19 +23,6 @@ const deployTurrets = (count: number): TriggeredEffect => ({
   steps: [{ target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'sentry_turret', count }] }],
 });
 
-const leap: TriggeredEffect = {
-  trigger: 'onBattleStart',
-  steps: [{ target: { kind: 'farthest', team: 'enemies' }, effects: [{ type: 'dash' }] }],
-};
-
-const leapHidden: TriggeredEffect = {
-  trigger: 'onBattleStart',
-  steps: [
-    { target: { kind: 'farthest', team: 'enemies' }, effects: [{ type: 'dash' }] },
-    { target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 3 }] },
-  ],
-};
-
 /** Rangers shove back whoever hits them in melee. */
 const pushback = (cells: number, rootSec?: number): TriggeredEffect => ({
   trigger: 'onDamaged',
@@ -64,13 +51,13 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'members',
         description: 'Templars gain {stats.flat.armor} armor and {stats.flat.magicResist} magic resist.',
-        stats: { flat: { armor: 74, magicResist: 47 } },
+        stats: { flat: { armor: 50, magicResist: 32 } },
       }),
       tier({
         count: 4,
         appliesTo: 'members',
         description: 'Templars gain {stats.flat.armor} armor and {stats.flat.magicResist} magic resist.',
-        stats: { flat: { armor: 74, magicResist: 47 } },
+        stats: { flat: { armor: 55, magicResist: 35 } },
       }),
     ],
   },
@@ -90,45 +77,30 @@ export const traits: Record<string, TraitDef> = {
         count: 4,
         appliesTo: 'allAllies',
         description: 'All allies regenerate {stats.flat.manaRegen} mana per second.',
-        stats: { flat: { manaRegen: 3.5 } },
+        stats: { flat: { manaRegen: 3 } },
       }),
       tier({
         count: 6,
         appliesTo: 'allAllies',
         description:
           'All allies regenerate {stats.flat.manaRegen} mana per second and start with {stats.flat.startingMana} extra mana.',
-        stats: { flat: { manaRegen: 3.5, startingMana: 5 } },
+        stats: { flat: { manaRegen: 3, startingMana: 5 } },
       }),
     ],
   },
-  ninjas: {
-    id: 'ninjas',
+  empire: {
+    id: 'empire',
     kind: 'faction',
-    name: 'Ninjas',
-    blurb: 'Hard to hit, quick to strike, and never where the front line expects.',
+    name: 'Eastern Empire',
+    blurb: 'Shinobi, monk and samurai: three disciplines, one empire.',
     thresholds: [
       tier({
         count: 3,
+        match: 'exactly',
         appliesTo: 'members',
         description:
-          'Ninjas attack {stats.pct.attackSpeed}% faster and dodge {stats.flat.dodgeChance%} of attacks.',
-        stats: { pct: { attackSpeed: 30 }, flat: { dodgeChance: 0.2 } },
-      }),
-      tier({
-        count: 6,
-        appliesTo: 'members',
-        description:
-          'Ninjas attack {stats.pct.attackSpeed}% faster, dodge {stats.flat.dodgeChance%} of attacks, and leap onto the enemy back row when battle starts.',
-        stats: { pct: { attackSpeed: 50 }, flat: { dodgeChance: 0.25 } },
-        triggers: [leap],
-      }),
-      tier({
-        count: 9,
-        appliesTo: 'members',
-        description:
-          'Ninjas attack {stats.pct.attackSpeed}% faster, dodge {stats.flat.dodgeChance%} of attacks, and leap onto the enemy back row when battle starts, unseen for {0.1.0}s.',
-        stats: { pct: { attackSpeed: 150 }, flat: { dodgeChance: 0.5 } },
-        triggers: [leapHidden],
+          'Eastern Empire units attack {stats.pct.attackSpeed}% faster and dodge {stats.flat.dodgeChance%} of attacks.',
+        stats: { pct: { attackSpeed: 40 }, flat: { dodgeChance: 0.15 } },
       }),
     ],
   },

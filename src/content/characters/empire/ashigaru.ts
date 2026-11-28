@@ -1,0 +1,96 @@
+import { defineCharacter } from '../define';
+
+/** Eastern Empire (spec 0013). */
+export default defineCharacter({
+  id: 'ashigaru',
+  name: 'Ashigaru',
+  faction: 'empire',
+  styles: ['dps', 'disabler'],
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 2,
+  unlocked: true,
+  looks: {
+    body: 'Rogue',
+    props: ['2H_Sword', 'Barbarian_Hat'],
+    clips: {
+      idle: '2H_Melee_Idle',
+      run: 'Running_A',
+      attack: '2H_Melee_Attack_Chop',
+      attack2: '2H_Melee_Attack_Slice',
+      attack3: '2H_Melee_Attack_Stab',
+      cast: '2H_Melee_Attack_Spin',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 24,
+    accentHue: null,
+    tone: 0.45,
+    gild: false,
+    color: '#c0392b',
+    height: 1.0,
+    projectile: null,
+    feel: {
+      weight: 0.9,
+      impact: '#ffd27a',
+      debris: 'ember',
+    },
+  },
+  stats: {
+    maxHp: 620, // health
+    armor: 15, // reduces physical damage (basic attacks, bleed)
+    magicResist: 10, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.6, // cells per second
+    turnSpeed: 624, // degrees per second
+    attackDamage: 58, // per basic attack
+    attackSpeed: 0.75, // attacks per second
+    range: 2, // 1 = melee, else how many cells away it can attack
+    maxMana: 70, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'shove',
+      name: 'Shove',
+      description:
+        'Pushes his target back {0.0} cell; if it was fighting another ally, it lets go of that ally.',
+      steps: [
+        {
+          target: {
+            kind: 'currentTarget',
+          },
+          effects: [
+            {
+              type: 'knockback',
+              cells: 1,
+            },
+            {
+              type: 'dropTarget',
+            },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'yari_reach',
+      name: 'Yari Reach',
+      role: 'Strikes from a step away.',
+      description: 'Strikes from 2 cells away, and deals {stats.flat.reachBonus}% more to a target that far.',
+      stats: {
+        flat: {
+          reachBonus: 40,
+        },
+      },
+    },
+  },
+  upgrade: ['gokenin'],
+  stars: 1,
+  rarity: 'rare',
+});

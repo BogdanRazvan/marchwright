@@ -68,9 +68,9 @@ describe('turning takes time', () => {
       if (!u) throw new Error('no unit');
       return u.id;
     };
-    // Turn speed is each character's own (a "very slow" Knight, a normal Squire, a quick ninja).
+    // Turn speed is each character's own (a "very slow" Knight, a normal Squire, a very fast Genin).
     const tank = melee((u) => u.id === 'knight');
-    const ninja = melee((u) => u.faction === 'ninjas');
+    const ninja = melee((u) => u.id === 'genin');
     const fighter = melee((u) => u.id === 'squire');
     const behind = (def: string): number => firstAttack(3, 5, def).tick;
     expect(db[tank]!.stats.turnSpeed ?? 0).toBeLessThan(db[fighter]!.stats.turnSpeed ?? 0);
