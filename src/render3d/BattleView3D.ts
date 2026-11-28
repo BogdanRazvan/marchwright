@@ -2499,8 +2499,9 @@ export class BattleView3D {
         const color =
           e.damageType === 'magic' ? '#c9a8ff' : e.damageType === 'true' ? palette.gold : '#ffffff';
         if (amount > 0) this.text(u, String(amount), color, minor ? 'small' : amount >= 300 ? 'big' : '');
+        else if (e.blocked) this.text(u, 'blocked', '#cfe4f5', 'small');
         else if (e.absorbed > 0) this.text(u, String(Math.round(e.absorbed)), '#cfe4f5', 'small');
-        if (amount <= 0 && e.absorbed <= 0) return;
+        if (amount <= 0 && e.absorbed <= 0 && !e.blocked) return;
         // How this blow lands: its tier (graze, hit, heavy, guard, kill), which way it pushes the
         // body, and the colour it glows in.
         const from = src && src !== u ? src.group.position : null;
@@ -2517,6 +2518,7 @@ export class BattleView3D {
           weight: src?.look.feel.weight ?? 1,
           bearing: away ? bearingOf(-dx, -dz, u.yaw) : null,
           lethal: e.hp <= 0 && e.amount > 0,
+          ...(e.blocked ? { blocked: true } : {}),
           uid: u.uid,
           tick: e.tick,
         });

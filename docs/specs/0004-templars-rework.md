@@ -1,7 +1,7 @@
 # 0004. Templars rework: twelve new characters
 
 **Date**: 2026-11-28
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 
@@ -52,17 +52,38 @@ unattended (`--auto`) run: every decision is **Assumed**.
 - "Taunt" implements "forces the attacked enemy to attack him".
 - The Cardinal's "extra 5% magic resist" is +5 magic resist; his row is the one holding the most hurt ally in
   reach.
+- The top of a line that stops before 4 stars is marked `lineEnds: true`; any other unit below 4 stars
+  without an upgrade is a content error.
+- Each aura has its own buff id, so a Squire and a Marshal beside one ally both count (25 + 15 armor); two
+  of the same aura don't add up.
+- A blocked attack is a `damage` event with `blocked: true` (no absorb), shown as a guard; a `block` status
+  shows while blocks remain.
+- Healers prefer hurt allies (melee first), leave a full-health ally when another in reach is hurt, and
+  their heal swings fire no attack procs. A `rangedFirst` unit that can't reach its prey fights whoever is
+  in the way. Damage from others is reduced only while the unit has a target.
 - Stand-ins until assets are approved: no horses (Scout, Knight, Knight Brother stand on foot); a staff for
   the spear and lance; a one-handed axe for the mace; crossbows for bows; Mage and hooded Rogue bodies,
   recoloured, for monk and priest robes.
 
 ## Build plan
 
-1. [ ] Engine mechanics with tests, satisfies **AC-3**
-2. [ ] Character files, index, act 1, validation for 3 star lines, tests, satisfies **AC-1**, **AC-2**, **AC-4**, **AC-5**
-3. [ ] Balance check and docs, satisfies **AC-6**
+1. [x] Engine mechanics with tests, satisfies **AC-3**
+2. [x] Character files, index, act 1, validation for 3 star lines, tests, satisfies **AC-1**, **AC-2**, **AC-4**, **AC-5**
+3. [x] Balance check and docs, satisfies **AC-6**
 
 ## Consequences
 
 - Templars lose their 4 star units; the faction's power budget is checked with `npm run factions`.
 - The new effects are general: other factions can use them.
+
+## Follow-up: assets to approve (researched, nothing downloaded)
+
+All CC0 unless noted; check each pack's contents after download.
+
+- **Horse** (Scout, Knight, Knight Brother): Quaternius "Horse" / "White Horse", animated, glTF
+  (poly.pizza/m/qvTrSG9pZF, poly.pizza/m/bEdE4rmZy9). No KayKit horse exists. Needs a riding pose.
+- **Bow, spear** (Archer line, Scout): KayKit Fantasy Weapons Bits (kaylousberg.itch.io/fantasy-weapons-bits),
+  same style and atlas, props attach to the hand bones; or the KayKit Adventurers 2.0 Ranger's bow.
+- **Mace, lance**: not confirmed in KayKit; check Fantasy Weapons Bits (hammers listed) or scale a spear.
+- **Monk / priest / cardinal**: KayKit Series 6 "The Cleric" (paid, same rig), or recolour the Adventurers
+  Extra Druid or Mage.

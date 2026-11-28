@@ -73,6 +73,8 @@ export interface CharacterDef {
   };
   /** What three of it evolve into: one character, or two for the player to pick from; none at 4 stars. */
   readonly upgrade: readonly string[];
+  /** Set on the top of a line that stops before 4 stars (no upgrade, on purpose). */
+  readonly lineEnds?: true;
   /** How many times it has evolved, plus one: 1 to 4. */
   readonly stars: 1 | 2 | 3 | 4;
   /** How likely it is to be offered (only 1 star characters are offered; evolutions keep their base's). */

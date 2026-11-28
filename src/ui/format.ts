@@ -90,6 +90,9 @@ export function statLines(s: Stats, tempo = 1): StatLine[] {
     ...(s.dodgeChance ? [{ label: 'Dodge', value: `${r1(s.dodgeChance * 100)}%` }] : []),
     ...(s.damageReductionFlat ? [{ label: 'Blocks per hit', value: r1(s.damageReductionFlat) }] : []),
     ...(s.doubleCastChance ? [{ label: 'Double cast', value: `${r1(s.doubleCastChance * 100)}%` }] : []),
+    ...(s.damageTakenFromOthers !== 1
+      ? [{ label: 'Damage from others', value: `${r1(s.damageTakenFromOthers * 100)}%` }]
+      : []),
     ...(s.manaGainMult !== 1 ? [{ label: 'Mana gain', value: `×${s.manaGainMult.toFixed(2)}` }] : []),
   ];
 }

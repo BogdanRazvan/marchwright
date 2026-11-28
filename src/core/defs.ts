@@ -35,6 +35,8 @@ export interface UnitDef {
    * reach first); it never attacks enemies and taunts don't move it.
    */
   readonly targeting?: 'nearest' | 'farthestInReach' | 'rangedFirst' | 'allies';
+  /** Top of its line below max stars on purpose (the templars stop at 3): no upgrade expected. */
+  readonly lineEnds?: boolean;
   /** Units this one can evolve into when mergeCount copies combine (one star higher). The player picks one. */
   readonly evolvesInto: readonly UnitId[];
   readonly stats: BaseStats;

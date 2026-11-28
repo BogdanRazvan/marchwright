@@ -2,6 +2,7 @@ import type { GameConfig } from './config/types';
 import type { EffectStep, TriggeredEffect } from './effects/types';
 import type { ContentDb, ContentIndex, ItemDef, UnitDef } from './defs';
 import type { ItemId } from './ids';
+import { atLevel } from './scalar';
 import { renderTemplate } from './text';
 
 export function pairKey(a: ItemId, b: ItemId): string {
@@ -31,9 +32,20 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     steps.forEach((s, i) => {
       if (s.effects.length === 0) p.push(`${where}: step ${i} has no effects`);
       if (i === 0 && s.target.kind === 'previous') p.push(`${where}: first step targets 'previous'`);
-      for (const e of s.effects)
+      const t = s.target;
+      if ((t.kind === 'area' || t.kind === 'row') && t.max !== undefined && !(t.max >= 1))
+        p.push(`${where}: step ${i} max must be at least 1`);
+      for (const e of s.effects) {
         if (e.type === 'summon' && db.units[e.unit]?.pool !== 'summon')
           p.push(`${where}: summons ${e.unit}, which is not a unit in the 'summon' pool`);
+        if (e.type === 'dot' && e.maxStacks !== undefined && !(e.maxStacks >= 1))
+          p.push(`${where}: step ${i} maxStacks must be at least 1`);
+        if (e.type === 'block' && !(atLevel(e.attacks, 1) >= 1))
+          p.push(`${where}: step ${i} blocks no attacks`);
+        if (e.type === 'knockback' && e.stunIfBlocked !== undefined && !(atLevel(e.stunIfBlocked, 1) > 0))
+          p.push(`${where}: step ${i} stunIfBlocked must be positive`);
+        if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
+      }
     });
   };
   const checkTriggers = (where: string, ts: readonly TriggeredEffect[] | undefined): void => {
@@ -81,6 +93,12 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (!Number.isInteger(u.rarity) || u.rarity < 1 || u.rarity > config.units.rarities.length)
       p.push(`unit ${key}: rarity ${u.rarity} is not in config.units.rarities`);
     if (u.evolvesInto.length > 2) p.push(`unit ${key}: at most two upgrade choices`);
+    if (u.pool === 'player' && u.stars < config.units.maxStars && u.evolvesInto.length === 0 && !u.lineEnds)
+      p.push(
+        `unit ${key}: a ${u.stars} star player unit needs an upgrade (or lineEnds, if its line stops here)`,
+      );
+    if (u.lineEnds && u.evolvesInto.length > 0) p.push(`unit ${key}: lineEnds but it has an upgrade`);
+    if (u.lineEnds && u.stars < 2) p.push(`unit ${key}: a line must reach at least 2 stars`);
     if (!(u.cost > 0)) p.push(`unit ${key}: cost must be positive`);
     for (const to of u.evolvesInto) {
       const t = db.units[to];

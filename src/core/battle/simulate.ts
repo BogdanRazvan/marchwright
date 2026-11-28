@@ -504,7 +504,8 @@ class Battle {
       !u.target ||
       u.target === u ||
       !(healer ? u.target.alive && u.target.team === u.team : this.canBeAttacked(u.target)) ||
-      cheb(u.cell, u.target.cell) > u.stats.range
+      cheb(u.cell, u.target.cell) > u.stats.range ||
+      (healer && u.target.hp >= this.maxHp(u.target) && this.hurtAllies(u).length > 0)
     )
       u.target = this.pickTarget(u);
     const target = u.target;
@@ -526,7 +527,15 @@ class Battle {
     // A healer walks until its ally is in reach, a unit hunting ranged enemies walks at its prey;
     // everyone else walks into range of any enemy (or does, when the way to its pick is blocked).
     const chase = healer || u.def.targeting === 'rangedFirst';
-    if (!(chase && this.moveToward(u, target, 1, u.stats.range)) && !healer) this.moveToward(u);
+    if (chase && this.moveToward(u, target, 1, u.stats.range)) return;
+    if (healer) return;
+    if (chase) {
+      // The prey can't be reached: take on whoever is in the way (kept until it dies or leaves).
+      const alt = this.pickNearest(u);
+      if (alt) u.target = alt;
+      if (alt && cheb(u.cell, alt.cell) <= u.stats.range) return;
+    }
+    this.moveToward(u);
   }
 
   /**
@@ -581,9 +590,6 @@ class Battle {
   pickTarget(u: Unit): Unit | null {
     const how = u.def.targeting ?? 'nearest';
     if (how === 'allies') return this.pickAlly(u);
-    const reach: Unit[] = [];
-    for (const o of this.units)
-      if (o.team !== u.team && this.canBeAttacked(o) && cheb(u.cell, o.cell) <= u.stats.range) reach.push(o);
     if (how === 'rangedFirst') {
       // Straight for the nearest enemy that attacks from range, wherever it stands.
       const ranged = this.nearestOf(
@@ -592,16 +598,41 @@ class Battle {
       );
       if (ranged) return ranged;
     }
+    const reach = this.enemiesInReach(u);
     if (how === 'farthestInReach' && reach.length > 0) {
       // The farthest enemy it can hit without moving (ties: a random one of them).
       const far = Math.max(...reach.map((o) => cheb(u.cell, o.cell)));
       const best = reach.filter((o) => cheb(u.cell, o.cell) === far);
       return best.length === 1 ? (best[0] ?? null) : this.rng.pick(best);
     }
+    return this.pickNearest(u, reach);
+  }
+
+  /** Enemies this unit can attack from where it stands (uid order). */
+  enemiesInReach(u: Unit): Unit[] {
+    return this.units.filter(
+      (o) => o.team !== u.team && this.canBeAttacked(o) && cheb(u.cell, o.cell) <= u.stats.range,
+    );
+  }
+
+  /** The default pick (spec 0003): a random enemy in reach, else the nearest enemy. */
+  pickNearest(u: Unit, reach: readonly Unit[] = this.enemiesInReach(u)): Unit | null {
     if (reach.length === 1) return reach[0] ?? null;
     // `this.units` is in uid order, so the draw is stable.
     if (reach.length > 1) return this.rng.pick(reach);
     return this.nearestEnemy(u);
+  }
+
+  /** Hurt allies (not itself) within this unit's reach. */
+  hurtAllies(u: Unit): Unit[] {
+    return this.units.filter(
+      (o) =>
+        o.alive &&
+        o.team === u.team &&
+        o !== u &&
+        o.hp < this.maxHp(o) &&
+        cheb(u.cell, o.cell) <= u.stats.range,
+    );
   }
 
   /** The unit in `cands` nearest to `u` (ties: the lowest uid), or null. */
@@ -619,14 +650,17 @@ class Battle {
   }
 
   /**
-   * A healer's target: a random melee ally in reach, else a random ally in reach, else the nearest
-   * ally (to walk toward). Never itself.
+   * A healer's target: among allies in reach, the hurt ones before the unhurt and melee before
+   * ranged (a random one of the best group); with none in reach, the nearest ally, to walk toward.
+   * Never itself.
    */
   pickAlly(u: Unit): Unit | null {
     const allies = this.units.filter((o) => o.alive && o.team === u.team && o !== u);
     const reach = allies.filter((o) => cheb(u.cell, o.cell) <= u.stats.range);
-    const melee = reach.filter((o) => o.stats.range <= 1);
-    const pool = melee.length > 0 ? melee : reach;
+    const hurt = reach.filter((o) => o.hp < this.maxHp(o));
+    const base = hurt.length > 0 ? hurt : reach;
+    const melee = base.filter((o) => o.stats.range <= 1);
+    const pool = melee.length > 0 ? melee : base;
     if (pool.length === 1) return pool[0] ?? null;
     if (pool.length > 1) return this.rng.pick(pool);
     return this.nearestOf(u, allies);
@@ -672,7 +706,8 @@ class Battle {
     this.emit({ type: 'attack', tick: t, uid: u.uid, target: target.uid, ranged, hitTick: t + delay });
     this.pending.push({ at: t + delay, attacker: u, target, extra: false });
     this.gainMana(u, (b.manaPerAttack / b.attackTempo) * u.stats.manaGainMult);
-    this.fire(u, 'onAttack', { cause: 'item', eventTarget: target, depth: 0 });
+    // A healer's swing at an ally is a heal, not an attack: no attack procs.
+    if (target.team !== u.team) this.fire(u, 'onAttack', { cause: 'item', eventTarget: target, depth: 0 });
   }
 
   cast(u: Unit, echo: boolean): void {
@@ -973,9 +1008,20 @@ class Battle {
         });
         return 0;
       }
-      case 'block':
-        if (target.alive) target.blocks += Math.round(atLevel(e.attacks, owner.level));
+      case 'block': {
+        const n = Math.round(atLevel(e.attacks, owner.level));
+        if (!target.alive || n <= 0) return 0;
+        target.blocks += n;
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: 'block',
+          untilTick: null,
+          source: owner.uid,
+        });
         return 0;
+      }
       case 'shield': {
         if (!target.alive) return 0;
         const amt = Math.round(this.amount(owner, target, e.amount, pc, prevDamage));
@@ -1029,9 +1075,12 @@ class Battle {
         const existing = target.dots.find((d) => d.id === e.id && !d.heal);
         if (existing) {
           existing.until = Math.max(existing.until, until);
-          existing.perPulse = e.stacks
-            ? Math.min(existing.perPulse + perHit, perHit * (e.maxStacks ?? Infinity))
-            : Math.max(existing.perPulse, perHit);
+          // Stacking adds up to its cap, but never lowers a stronger dot of the same id from elsewhere.
+          const stacked =
+            e.maxStacks !== undefined
+              ? Math.min(existing.perPulse + perHit, perHit * e.maxStacks)
+              : existing.perPulse + perHit;
+          existing.perPulse = Math.max(existing.perPulse, e.stacks ? stacked : perHit);
         } else {
           target.dots.push({
             id: e.id,
@@ -1238,6 +1287,7 @@ class Battle {
     // Shrugging off everyone but the foe it is fighting (Knight Brother).
     if (
       src &&
+      target.target !== null &&
       src !== target.target &&
       (cause === 'attack' || cause === 'ability') &&
       target.stats.damageTakenFromOthers !== 1
@@ -1248,7 +1298,7 @@ class Battle {
     if (dmg <= 0) return { dealt: 0, dodged: false };
 
     if (cause === 'attack' && target.blocks > 0) {
-      // Blocked outright: shown as a blow the guard took whole; no on-hit effects follow.
+      // Blocked outright: nothing reaches shield or health, and no on-hit effects follow.
       target.blocks--;
       this.emit({
         type: 'damage',
@@ -1256,11 +1306,13 @@ class Battle {
         source: src ? src.uid : null,
         target: target.uid,
         amount: 0,
-        absorbed: dmg,
+        absorbed: 0,
+        blocked: true,
         damageType: type,
         cause,
         hp: Math.max(0, target.hp),
       });
+      if (target.blocks === 0) this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'block' });
       return { dealt: 0, dodged: true };
     }
 

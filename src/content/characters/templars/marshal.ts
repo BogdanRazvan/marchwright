@@ -78,7 +78,7 @@ export default defineCharacter({
       ],
     },
     passive: {
-      id: 'shield_wall',
+      id: 'iron_wall',
       name: 'Shield Wall',
       role: 'Holds the line and shields the allies beside him.',
       description: 'Allies on the four cells beside him gain 25 armor.',
@@ -99,8 +99,8 @@ export default defineCharacter({
                 {
                   type: 'buff',
                   buff: {
-                    id: 'shield_wall',
-                    durationSec: 1,
+                    id: 'marshal_ward',
+                    durationSec: 1.5,
                     stacking: 'refresh',
                     stats: { flat: { armor: 25 } },
                   },
@@ -111,7 +111,7 @@ export default defineCharacter({
         },
         {
           trigger: 'onInterval',
-          intervalSec: 0.5,
+          intervalSec: 1,
           steps: [
             {
               target: {
@@ -126,8 +126,8 @@ export default defineCharacter({
                 {
                   type: 'buff',
                   buff: {
-                    id: 'shield_wall',
-                    durationSec: 1,
+                    id: 'marshal_ward',
+                    durationSec: 1.5,
                     stacking: 'refresh',
                     stats: { flat: { armor: 25 } },
                   },

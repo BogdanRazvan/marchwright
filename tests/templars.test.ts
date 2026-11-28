@@ -40,9 +40,22 @@ describe('templars', () => {
       [setup('t_dummy', 3, 0)],
     );
     const side = spawned(r, 'player', 3, 6);
-    const warded = eventsOf(r, 'statusApplied').filter((s) => s.status === 'shield_wall' && s.tick === 0);
+    const warded = eventsOf(r, 'statusApplied').filter((s) => s.status === 'squire_ward' && s.tick === 0);
     expect(warded.map((s) => s.uid)).toContain(side);
     expect(warded.map((s) => s.uid)).not.toContain(spawned(r, 'player', 4, 6));
+  });
+
+  it('a Squire and a Marshal beside one ally both shield it', () => {
+    const r = battle(
+      [setup('squire', 2, 5), setup('t_dummy', 3, 5), setup('marshal', 4, 5)],
+      [setup('t_dummy', 3, 0)],
+    );
+    const ally = spawned(r, 'player', 3, 5);
+    const at0 = eventsOf(r, 'statusApplied')
+      .filter((s) => s.uid === ally && s.tick === 0)
+      .map((s) => s.status);
+    expect(at0).toContain('squire_ward');
+    expect(at0).toContain('marshal_ward');
   });
 
   it('Crusader blocks the first three attacks of a fight', () => {

@@ -27,6 +27,8 @@ export interface Blow {
   readonly bearing: number | null;
   /** The blow took the unit's last health. */
   readonly lethal: boolean;
+  /** The whole blow was blocked (a block effect): shown as a guard. */
+  readonly blocked?: boolean;
   /** Variety seed: the struck unit's id. */
   readonly uid: number;
   readonly tick: number;
@@ -78,6 +80,7 @@ export function vary(uid: number, tick: number): number {
 
 export function hitTier(b: Blow): HitTier {
   if (b.lethal) return 'kill';
+  if (b.blocked) return 'guard';
   // Ticks from within (a burn, poison, overtime) never raise a guard, even when a shield eats them.
   if (b.cause === 'dot' || b.cause === 'overtime') return 'graze';
   if (b.amount <= 0) return b.absorbed > 0 ? 'guard' : 'graze';

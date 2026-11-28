@@ -73,6 +73,8 @@ export type BattleEvent =
       readonly target: BattleUid;
       readonly amount: number; // to HP
       readonly absorbed: number; // by shield
+      /** The whole hit was blocked (block effect): nothing reached shield or health. */
+      readonly blocked?: boolean;
       readonly damageType: DamageType;
       readonly cause: 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime';
       readonly hp: number; // after

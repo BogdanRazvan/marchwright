@@ -57,9 +57,9 @@ describe('upgrades and stars', () => {
   it('upgrades to one or two characters one star higher, with the same faction, role and rarity', () => {
     for (const c of characters) {
       if (c.pool !== 'player') continue;
-      if (c.stars === config.units.maxStars) expect(c.upgrade, c.id).toEqual([]);
-      // A line may end before 4 stars (the templars stop at 3), but every 1 star character evolves.
-      if (c.stars === 1) expect(c.upgrade.length, c.id).toBeGreaterThanOrEqual(1);
+      // Below 4 stars a character upgrades, unless it is marked as the top of a shorter line.
+      if (c.stars === config.units.maxStars || c.lineEnds) expect(c.upgrade, c.id).toEqual([]);
+      else expect(c.upgrade.length, c.id).toBeGreaterThanOrEqual(1);
       expect(c.upgrade.length, c.id).toBeLessThanOrEqual(2);
       for (const id of c.upgrade) {
         const to = byId.get(id);
@@ -151,5 +151,14 @@ describe('rarity', () => {
       units: { ...contentDb.units, [legend.id]: { ...legend, evolvesInto: [squire.id] } },
     };
     expect(() => buildContentIndex(beyond, config)).toThrow(/cannot evolve further/);
+    // A dead end below 4 stars is an error unless the line is marked as ending there.
+    const two = contentDb.units[squire.evolvesInto[0]!]!;
+    const deadEnd = { ...contentDb, units: { ...contentDb.units, [two.id]: { ...two, evolvesInto: [] } } };
+    expect(() => buildContentIndex(deadEnd, config)).toThrow(/needs an upgrade/);
+    const marked = {
+      ...contentDb,
+      units: { ...contentDb.units, [two.id]: { ...two, evolvesInto: [], lineEnds: true } },
+    };
+    expect(() => buildContentIndex(marked, config)).not.toThrow(/needs an upgrade/);
   });
 });

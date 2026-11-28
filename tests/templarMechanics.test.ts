@@ -62,6 +62,49 @@ const abilities: AbilityDef[] = [
   ab('m_slam', [
     { target: { kind: 'currentTarget' }, effects: [{ type: 'knockback', cells: 3, stunIfBlocked: 1 }] },
   ]),
+  ab('m_cleave', [
+    {
+      target: {
+        kind: 'area',
+        center: 'currentTarget',
+        radius: 2,
+        team: 'enemies',
+        includeCenter: false,
+        max: 1,
+      },
+      effects: [{ type: 'damage', damageType: 'true', amount: { flat: 33 } }],
+    },
+  ]),
+  ab('m_shortrow', [
+    {
+      target: { kind: 'row', team: 'allies', maxDistance: 1, max: 3 },
+      effects: [{ type: 'heal', amount: { flat: 300, split: true } }],
+    },
+  ]),
+  ab('m_fizzle', [
+    {
+      target: { kind: 'self' },
+      effects: [
+        {
+          type: 'shield',
+          amount: { flat: 50 },
+          durationSec: 0.5,
+          onBreak: [
+            {
+              target: { kind: 'area', center: 'self', radius: 3, team: 'enemies' },
+              effects: [{ type: 'damage', damageType: 'true', amount: { flat: 77 } }],
+            },
+          ],
+        },
+      ],
+    },
+  ]),
+  ab('m_taunt', [
+    {
+      target: { kind: 'area', center: 'self', radius: 8, team: 'enemies' },
+      effects: [{ type: 'taunt', durationSec: 5 }],
+    },
+  ]),
   ab('m_mend', [
     {
       target: { kind: 'self' },
@@ -69,6 +112,7 @@ const abilities: AbilityDef[] = [
     },
   ]),
 ];
+const A = (id: string): AbilityDef => abilities.find((a) => a.id === id)!;
 const units: UnitDef[] = [
   // An aura: armor to orthogonal allies every half second.
   unit(
@@ -101,10 +145,10 @@ const units: UnitDef[] = [
       ]),
     },
   ),
-  unit('m_burst', { maxMana: 10, startingMana: 10, attackDamage: 0 }, {}, abilities[1]),
-  unit('m_rowheal', { maxMana: 10, startingMana: 10, attackDamage: 0, range: 8 }, {}, abilities[2]),
-  unit('m_slam', { maxMana: 10, startingMana: 10 }, {}, abilities[3]),
-  unit('m_mend', { maxMana: 10, startingMana: 10, attackDamage: 0 }, {}, abilities[4]),
+  unit('m_burst', { maxMana: 10, startingMana: 10, attackDamage: 0 }, {}, A('m_burst')),
+  unit('m_rowheal', { maxMana: 10, startingMana: 10, attackDamage: 0, range: 8 }, {}, A('m_rowheal')),
+  unit('m_slam', { maxMana: 10, startingMana: 10 }, {}, A('m_slam')),
+  unit('m_mend', { maxMana: 10, startingMana: 10, attackDamage: 0 }, {}, A('m_mend')),
   // Blocks the first 3 basic attacks it takes.
   unit(
     'm_blocker',
@@ -169,6 +213,15 @@ const units: UnitDef[] = [
   unit('m_archer', { range: 4, attackDamage: 0 }),
   // Stands still and never hits back: a sturdy ally to protect or heal.
   unit('m_post', { attackDamage: 0, moveSpeed: 0 }),
+  unit('m_cleave', { maxMana: 10, startingMana: 10, attackDamage: 0 }, {}, A('m_cleave')),
+  unit(
+    'm_shortrow',
+    { maxMana: 10, startingMana: 0, manaRegen: 4, attackDamage: 0, moveSpeed: 0 },
+    {},
+    A('m_shortrow'),
+  ),
+  unit('m_fizzle', { maxMana: 10, startingMana: 10, attackDamage: 0, moveSpeed: 0 }, {}, A('m_fizzle')),
+  unit('m_taunt', { maxMana: 10, startingMana: 10, attackDamage: 0 }, {}, A('m_taunt')),
 ];
 const c = createGameCtx({
   ...testDb,
@@ -210,8 +263,13 @@ describe('templar mechanics', () => {
     const hits = eventsOf(r, 'damage').filter(
       (d) => d.target === uidOf(r, 'm_blocker') && d.cause === 'attack',
     );
-    expect(hits.slice(0, 3).every((d) => d.amount === 0 && d.absorbed > 0)).toBe(true);
+    expect(hits.slice(0, 3).every((d) => d.amount === 0 && d.absorbed === 0 && d.blocked)).toBe(true);
     expect(hits[3]?.amount).toBeGreaterThan(0);
+    // Shown as a status while blocks remain.
+    const me = uidOf(r, 'm_blocker');
+    expect(eventsOf(r, 'statusApplied').some((x) => x.uid === me && x.status === 'block')).toBe(true);
+    const ended = eventsOf(r, 'statusEnded').find((x) => x.uid === me && x.status === 'block');
+    expect(ended?.tick).toBe(hits[2]?.tick);
   });
 
   it('reacts only to melee attackers', () => {
@@ -299,5 +357,115 @@ describe('templar mechanics', () => {
     expect(mine.every((a) => a.target !== enemy)).toBe(true);
     expect(eventsOf(r, 'heal').some((h) => h.source === me)).toBe(true);
     expect(eventsOf(r, 'damage').some((d) => d.source === me)).toBe(false);
+  });
+
+  it('a capped area takes the nearest first', () => {
+    const r = run(
+      [setup('m_cleave', 3, 5)],
+      [setup('m_post', 3, 4), setup('m_post', 3, 3), setup('m_post', 3, 2)],
+    );
+    const near = eventsOf(r, 'unitSpawned').find((x) => x.team === 'enemy' && x.cell.y === 3)!.uid;
+    // Before overtime starts thinning the posts out.
+    const hit = eventsOf(r, 'damage').filter(
+      (d) => d.source === uidOf(r, 'm_cleave') && d.cause === 'ability' && d.tick < 400,
+    );
+    // Its target is the adjacent post; of the others within 2 cells, only the nearest is hit.
+    expect(hit.length).toBeGreaterThan(0);
+    expect(hit.every((d) => d.target === near)).toBe(true);
+  });
+
+  it('a row heal with nobody hurt in reach heals no one', () => {
+    const r = run([setup('m_shortrow', 0, 7), setup('m_post', 4, 5)], [setup('t_striker', 4, 4)]);
+    expect(eventsOf(r, 'heal').some((h) => h.source === uidOf(r, 'm_shortrow') && h.tick < 400)).toBe(false);
+  });
+
+  it('a split amount with one target is whole', () => {
+    const r = battle(
+      [setup('m_rowheal', 0, 7), setup('m_post', 3, 5)],
+      [setup('t_striker', 3, 4)],
+      1,
+      createGameCtx({
+        ...c.content.db,
+        units: {
+          ...c.content.db.units,
+          m_rowheal: {
+            ...c.content.db.units.m_rowheal!,
+            // No attacks (no mana from swinging): it casts once, after the post has lost plenty.
+            stats: {
+              ...c.content.db.units.m_rowheal!.stats,
+              startingMana: 0,
+              manaRegen: 0.5,
+              range: 1,
+              moveSpeed: 0,
+            },
+          },
+        },
+      }),
+    );
+    const heals = eventsOf(r, 'heal').filter((h) => h.source === uidOf(r, 'm_rowheal') && h.tick < 400);
+    // The post took far more than 150 by then: a split would cap the heal at 150.
+    expect(Math.max(...heals.map((h) => h.amount))).toBeGreaterThan(150);
+  });
+
+  it('a shield that simply expires does not burst', () => {
+    const r = run([setup('m_fizzle', 3, 7)], [setup('m_post', 3, 5)]);
+    expect(
+      eventsOf(r, 'damage').some((d) => d.source === uidOf(r, 'm_fizzle') && d.cause === 'ability'),
+    ).toBe(false);
+  });
+
+  it('a ranged hit does not use up a melee-only once-per-battle reaction', () => {
+    // The archer's shot lands first; the striker has to walk in before it hits.
+    const r = run([setup('m_skittish', 3, 6)], [setup('t_archer', 3, 2), setup('t_striker', 0, 3)]);
+    const striker = uidOf(r, 't_striker', 'enemy');
+    const archerHit = eventsOf(r, 'damage').find((d) => d.source === uidOf(r, 't_archer', 'enemy'));
+    const stun = eventsOf(r, 'statusApplied').find((x) => x.status === 'stun');
+    expect(stun?.uid).toBe(striker);
+    expect(archerHit).toBeDefined();
+    expect(archerHit!.tick).toBeLessThan(stun!.tick);
+  });
+
+  it('a knockback that lands does not stun', () => {
+    const r = run([setup('m_slam', 3, 5)], [setup('t_dummy', 3, 4)]);
+    expect(eventsOf(r, 'unitMoved').some((m) => m.forced)).toBe(true);
+    expect(eventsOf(r, 'statusApplied').some((x) => x.status === 'stun')).toBe(false);
+  });
+
+  it('a healer ignores taunts and heals the hurt ally first', () => {
+    const r = run(
+      [setup('m_healer', 3, 7), setup('m_post', 2, 5), setup('m_post', 5, 5)],
+      [setup('m_taunt', 2, 3), setup('t_striker', 2, 4)],
+    );
+    const me = uidOf(r, 'm_healer');
+    expect(eventsOf(r, 'statusApplied').some((x) => x.uid === me && x.status === 'taunt')).toBe(true);
+    expect(eventsOf(r, 'damage').some((d) => d.source === me)).toBe(false);
+    // The striker works on the post next to it; once that one is hurt, the healer turns to it.
+    const hurt = eventsOf(r, 'damage').find((d) => d.source === uidOf(r, 't_striker', 'enemy'))!;
+    const later = eventsOf(r, 'attack').filter(
+      (a) => a.uid === me && a.tick > hurt.tick + 20 && a.tick < 400,
+    );
+    expect(later.length).toBeGreaterThan(0);
+    expect(later.every((a) => a.target === hurt.target)).toBe(true);
+  });
+
+  it('a ranged hunter fights whoever blocks the way when its prey cannot be reached', () => {
+    const wall = [0, 1, 2, 3, 4, 5, 6, 7].map((x) => setup('m_post', x, 2));
+    const r = run([setup('m_hunter', 3, 5)], [setup('m_archer', 3, 0), ...wall]);
+    const me = uidOf(r, 'm_hunter');
+    const archer = uidOf(r, 'm_archer', 'enemy');
+    // While the wall stands (no post has fallen yet).
+    const breach = eventsOf(r, 'unitDied')[0]?.tick ?? Infinity;
+    const mine = eventsOf(r, 'attack').filter((a) => a.uid === me && a.tick < breach);
+    expect(mine.length).toBeGreaterThan(3);
+    expect(mine.every((a) => a.target !== archer)).toBe(true);
+  });
+
+  it('breaks ties for the farthest enemy at random, by seed', () => {
+    const firsts = new Set<number>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = run([setup('m_far', 3, 7)], [setup('m_post', 1, 0), setup('m_post', 5, 0)], seed);
+      firsts.add(eventsOf(r, 'attack').find((a) => a.uid === uidOf(r, 'm_far'))!.target);
+    }
+    expect(firsts.size).toBe(2);
   });
 });

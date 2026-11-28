@@ -111,6 +111,8 @@ export default defineCharacter({
     },
   },
   upgrade: [],
+  /** The templar lines stop at 3 stars. */
+  lineEnds: true,
   stars: 3,
   rarity: 'common',
 });

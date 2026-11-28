@@ -53,6 +53,7 @@ export default defineCharacter({
     startingMana: 0, // mana at the start of a battle
   },
   abilities: {
+    // Passive only: no mana, so this placeholder (every unit names an ability) is never cast.
     cast: {
       id: 'scout_none',
       name: 'Harry',

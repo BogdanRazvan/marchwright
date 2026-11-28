@@ -53,6 +53,7 @@ export default defineCharacter({
     startingMana: 0, // mana at the start of a battle
   },
   abilities: {
+    // Passive only: no mana, so this placeholder (every unit names an ability) is never cast.
     cast: {
       id: 'squire_none',
       name: 'Shield Wall',
@@ -81,8 +82,8 @@ export default defineCharacter({
                 {
                   type: 'buff',
                   buff: {
-                    id: 'shield_wall',
-                    durationSec: 1,
+                    id: 'squire_ward',
+                    durationSec: 1.5,
                     stacking: 'refresh',
                     stats: { flat: { armor: 15 } },
                   },
@@ -93,7 +94,7 @@ export default defineCharacter({
         },
         {
           trigger: 'onInterval',
-          intervalSec: 0.5,
+          intervalSec: 1,
           steps: [
             {
               target: {
@@ -108,8 +109,8 @@ export default defineCharacter({
                 {
                   type: 'buff',
                   buff: {
-                    id: 'shield_wall',
-                    durationSec: 1,
+                    id: 'squire_ward',
+                    durationSec: 1.5,
                     stacking: 'refresh',
                     stats: { flat: { armor: 15 } },
                   },
