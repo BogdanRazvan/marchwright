@@ -20,7 +20,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { BODY_PROPS, EXTRA_PROPS, extraProp, HORSE_CLIPS, look3d, SEAT_CLIP } from '../src/art/look3d';
 import { contentDb } from '../src/content';
-import { horseColour, oneMeshHorse } from '../src/render3d/models';
+import { dressHorse, horseColour } from '../src/render3d/horse';
 import {
   COAT_PARTS,
   figureMesh,
@@ -164,7 +164,7 @@ describe('horse model', () => {
     const main = new MeshStandardMaterial({ name: 'Main', color: '#804020' });
     const light = new MeshStandardMaterial({ name: 'Main_Light', color: '#c06030' });
     const hooves = new MeshStandardMaterial({ name: 'Hooves', color: '#202020' });
-    const mount = { animal: 'Horse', coat: '#e0e0e0', mane: null } as const;
+    const mount = { animal: 'Horse', coat: '#e0e0e0', mane: null, cloth: null, trim: null } as const;
     const lum = (c: Color): number => c.r + c.g + c.b;
     const m = horseColour(main, mount, main.color);
     expect(m.getHexString()).toBe('e0e0e0');
@@ -174,17 +174,19 @@ describe('horse model', () => {
     expect(horseColour(main, { ...mount, coat: null }, main.color).equals(main.color)).toBe(true);
   });
 
-  it('merges its parts into one vertex-coloured mesh on the same skeleton', () => {
+  it("becomes one smooth, vertex-coloured mesh on the same skeleton, coat in the mount's colours", () => {
     const bone = new Bone();
     bone.name = 'Body';
     const skeleton = new Skeleton([bone]);
-    const part = (name: string, color: string): SkinnedMesh => {
+    const part = (name: string, color: string, z: number): SkinnedMesh => {
       const g = new BufferGeometry();
-      g.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
-      g.setAttribute('normal', new BufferAttribute(new Float32Array(9), 3));
-      g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(12), 4));
-      g.setAttribute('skinWeight', new BufferAttribute(new Float32Array(12).fill(0.25), 4));
-      g.setIndex([0, 1, 2]);
+      // A flat-shaded triangle: each corner given twice, as a hard-edged export would.
+      const p = [0, 0, z, 0.001, 0, z, 0, 0.001, z];
+      g.setAttribute('position', new BufferAttribute(new Float32Array([...p, ...p]), 3));
+      g.setAttribute('normal', new BufferAttribute(new Float32Array(18).fill(1), 3));
+      g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(24), 4));
+      g.setAttribute('skinWeight', new BufferAttribute(new Float32Array(24).fill(0.25), 4));
+      g.setIndex([0, 1, 2, 3, 4, 5]);
       const m = new SkinnedMesh(g, new MeshStandardMaterial({ name, color }));
       m.bind(skeleton);
       return m;
@@ -192,8 +194,8 @@ describe('horse model', () => {
     const horse = new Group();
     const holder = new Group();
     horse.add(holder);
-    holder.add(bone, part('Main', '#804020'), part('Hair', '#101010'));
-    oneMeshHorse(horse, { animal: 'Horse', coat: '#fefefe', mane: null });
+    holder.add(bone, part('Main', '#804020', 0.035), part('Hair', '#101010', 0.04));
+    dressHorse(horse, { animal: 'Horse', coat: '#fefefe', mane: null, cloth: null, trim: null });
     const meshes: SkinnedMesh[] = [];
     horse.traverse((o) => {
       if (o instanceof SkinnedMesh) meshes.push(o as SkinnedMesh);
@@ -202,11 +204,61 @@ describe('horse model', () => {
     const [mesh] = meshes;
     expect(mesh!.skeleton).toBe(skeleton);
     expect((mesh!.material as MeshStandardMaterial).vertexColors).toBe(true);
+    // The doubled corners are welded: 3 vertices a part.
     const color = mesh!.geometry.getAttribute('color');
     expect(color.count).toBe(6);
-    // The coat part took the coat colour, the mane part kept its own.
-    expect(new Color(color.getX(0), color.getY(0), color.getZ(0)).getHexString()).toBe('fefefe');
-    expect(new Color(color.getX(3), color.getY(3), color.getZ(3)).getHexString()).toBe('101010');
+    // The coat part took the (white) coat, the mane part kept its own near-black.
+    expect(Math.min(color.getX(0), color.getY(0), color.getZ(0))).toBeGreaterThan(0.7);
+    expect(Math.max(color.getX(3), color.getY(3), color.getZ(3))).toBeLessThan(0.05);
+  });
+
+  it('is dressed in a saddle and blanket on its saddle bone, with the seat on top', () => {
+    const names = ['Body', 'Torso', 'Torso2'].map(nodeName);
+    const bones = names.map((n) => {
+      const b = new Bone();
+      b.name = n;
+      return b;
+    });
+    bones[0]!.add(bones[1]!);
+    bones[1]!.add(bones[2]!);
+    // Spine along -y at z = 0.03, as in the model.
+    bones[1]!.position.set(0, 0.006, 0.03);
+    bones[2]!.position.set(0, -0.008, 0);
+    bones[0]!.updateMatrixWorld(true);
+    const skeleton = new Skeleton(bones);
+    // A coat "barrel": a ring of points around the spine.
+    const pts: number[] = [];
+    for (let a = 0; a < 16; a++)
+      for (const y of [-0.002, 0.002])
+        pts.push(
+          Math.cos((a / 16) * Math.PI * 2) * 0.007,
+          y,
+          0.024 + Math.sin((a / 16) * Math.PI * 2) * 0.008,
+        );
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array(pts), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array(pts.length), 3));
+    g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array((pts.length / 3) * 4), 4));
+    g.setAttribute('skinWeight', new BufferAttribute(new Float32Array((pts.length / 3) * 4).fill(0.25), 4));
+    g.setIndex([...Array(pts.length / 3 - 2).keys()].flatMap((i) => [i, i + 1, i + 2]));
+    const coat = new SkinnedMesh(g, new MeshStandardMaterial({ name: 'Main', color: '#804020' }));
+    coat.bind(skeleton);
+    const horse = new Group();
+    horse.add(bones[0]!, coat);
+    const mount = { animal: 'Horse', coat: null, mane: null, cloth: '#2f4a6b', trim: '#d9a845' } as const;
+    const seat = dressHorse(horse, mount)!;
+    const mesh = horse.children.find((o) => o instanceof SkinnedMesh) as SkinnedMesh;
+    const n = mesh.geometry.getAttribute('position').count;
+    // The tack is added, light (well under a thousand vertices), and weighted to the saddle bone.
+    expect(n).toBeGreaterThan(32);
+    expect(n).toBeLessThan(1000);
+    const si = mesh.geometry.getAttribute('skinIndex');
+    const saddle = skeleton.bones.findIndex((b) => b.name === nodeName('Torso'));
+    expect(si.getX(n - 1)).toBe(saddle);
+    // The seat is on top of the back, in the saddle bone's frame: above the bone.
+    expect(seat.length()).toBeGreaterThan(0);
+    const world = seat.clone().applyMatrix4(skeleton.boneInverses[saddle]!.clone().invert());
+    expect(world.z).toBeGreaterThan(0.032);
   });
 
   it("measures a rider's height by body and headgear, not by a weapon held up", () => {
@@ -225,18 +277,17 @@ describe('horse model', () => {
     expect(figureMesh(spear)).toBe(false);
   });
 });
-
 describe('MountRig', () => {
   const clip = (name: string, len: number): AnimationClip =>
     new AnimationClip(name, len, [new NumberKeyframeTrack('Body.position[x]', [0, len], [0, 1])]);
-  const make = () => {
+  const make = (seed = 0) => {
     const root = new Group();
     const body = new Bone();
     body.name = 'Body';
     root.add(body);
     const mixer = new AnimationMixer(root);
     const clips = new Map<string, AnimationClip>(Object.values(HORSE_CLIPS).map((n) => [n, clip(n, 1)]));
-    const rig = new MountRig(mixer, clips, root);
+    const rig = new MountRig(mixer, clips, root, 1, seed);
     const running = (name: string): boolean => {
       const a = mixer.existingAction(clips.get(name)!, root);
       return !!a && a.isRunning() && a.getEffectiveWeight() > 0.5;
@@ -245,38 +296,66 @@ describe('MountRig', () => {
       const a = mixer.existingAction(clips.get(name)!, root);
       return a?.enabled ? a.getEffectiveWeight() : 0;
     };
+    const standing = (): boolean =>
+      [HORSE_CLIPS.idle, HORSE_CLIPS.idleShift, HORSE_CLIPS.idleLow].some((n) => running(n));
     const step = (sec: number): void => {
       for (let t = 0; t < sec; t += 0.05) {
         mixer.update(0.05);
         rig.update();
       }
     };
-    return { rig, running, weight, step };
+    return { root, body, rig, running, weight, standing, step };
   };
 
   it('stands, walks or gallops with the travel speed', () => {
-    const { rig, running, step } = make();
+    const { rig, running, standing, step } = make();
     step(0.1);
-    expect(running(HORSE_CLIPS.idle)).toBe(true);
+    expect(standing()).toBe(true);
     rig.gait(0.8);
     step(0.4);
     expect(running(HORSE_CLIPS.walk)).toBe(true);
-    expect(running(HORSE_CLIPS.idle)).toBe(false);
+    expect(standing()).toBe(false);
     rig.gait(2.4);
     step(0.4);
     expect(running(HORSE_CLIPS.gallop)).toBe(true);
     rig.gait(0);
     step(0.5);
-    expect(running(HORSE_CLIPS.idle)).toBe(true);
+    expect(standing()).toBe(true);
+  });
+
+  it('sets off above a small speed and stops only near zero, so an easing turn never flickers', () => {
+    const { rig, running, standing, step } = make();
+    rig.gait(0.1);
+    step(0.3);
+    expect(standing()).toBe(true);
+    rig.gait(0.3);
+    step(0.3);
+    expect(running(HORSE_CLIPS.walk)).toBe(true);
+    rig.gait(0.1);
+    step(0.3);
+    expect(running(HORSE_CLIPS.walk)).toBe(true);
+    rig.gait(0.02);
+    step(0.4);
+    expect(standing()).toBe(true);
+  });
+
+  it('shifts its weight or lowers its head now and then while it stands', () => {
+    const { running, step } = make(3);
+    let varied = false;
+    for (let i = 0; i < 40 && !varied; i++) {
+      step(0.5);
+      varied = running(HORSE_CLIPS.idleShift) || running(HORSE_CLIPS.idleLow);
+    }
+    expect(varied).toBe(true);
   });
 
   it('flinches and returns to its stance, falls when the rider dies and stands up on a revive', () => {
-    const { rig, running, weight, step } = make();
+    const { rig, running, weight, standing, step } = make();
     rig.flinch(1);
     step(0.2);
     expect(running(HORSE_CLIPS.hitLeft)).toBe(true);
     step(1.2);
-    expect(running(HORSE_CLIPS.idle)).toBe(true);
+    expect(standing()).toBe(true);
     rig.die();
     rig.gait(2.4);
     step(0.5);
@@ -308,5 +387,33 @@ describe('MountRig', () => {
     step(0.4);
     expect(weight(HORSE_CLIPS.hitRight)).toBe(0);
     expect(running(HORSE_CLIPS.walk)).toBe(true);
+  });
+
+  it('keeps the rider in the saddle as the horse moves, throws it off when it dies, seats it on a revive', () => {
+    const { root, body, rig, step } = make();
+    const rider = new Group();
+    root.add(rider);
+    body.position.set(0, 1, 0);
+    rider.position.set(0, 1.5, 0);
+    rig.carry(rider, body);
+    // The saddle bone rises and pitches: the rider follows, without the bone's scale.
+    body.position.y = 1.2;
+    body.rotation.x = 0.1;
+    body.scale.set(1, 0.5, 1);
+    step(0.05);
+    // The seat point rides the bone (half as far above it, as the bone is squashed); the rider
+    // itself keeps its own scale.
+    expect(rider.position.y).toBeCloseTo(1.2 + 0.25 * Math.cos(0.1), 3);
+    expect(rider.scale.y).toBe(1);
+    expect(rider.quaternion.angleTo(new Quaternion())).toBeCloseTo(0.1, 2);
+    rig.die();
+    step(0.6);
+    // On the ground, a little behind, upright.
+    expect(rider.position.y).toBeCloseTo(0, 5);
+    expect(rider.position.z).toBeLessThan(0);
+    expect(rider.quaternion.angleTo(new Quaternion())).toBeCloseTo(0, 5);
+    rig.revive();
+    step(0.05);
+    expect(rider.position.y).toBeCloseTo(1.2 + 0.25 * Math.cos(0.1), 3);
   });
 });

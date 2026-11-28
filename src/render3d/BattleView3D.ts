@@ -1293,6 +1293,8 @@ export class BattleView3D {
     // Run while travelling a normal step; dashes are too quick to animate.
     const moving = c < u.moveEnd && span > 3;
     if (u.alive) this.setBase(u, moving ? u.look.clips.run : u.look.clips.idle);
+    // A horse's gait follows the travel speed (slowed by frost and chill, as the cycles are).
+    let gaitSpeed = 0;
     if (u.base) {
       // Feet stay planted: the run cycle's stride covers ~1.3 model heights per second at 1x, so
       // its cadence follows the actual travel speed (no ice skating).
@@ -1300,12 +1302,12 @@ export class BattleView3D {
       const speed = moving ? cells / (span / this.tps) : 0;
       // At rest: the unit's own idle rate, slowed while frost or chill grips it.
       const chilled = u.statuses.has('frost') ? 0.45 : u.statuses.has('chill') ? 0.7 : 1;
+      gaitSpeed = speed * chilled;
       // A rider sits its idle while the horse does the running.
       u.base.timeScale =
         moving && !u.model.mount
           ? Math.min(2.6, Math.max(0.7, speed / (1.3 * u.model.height))) * chilled
           : u.idleRate * chilled;
-      if (u.alive) u.model.mount?.gait(speed * chilled);
     }
     const dt = this.stepDt;
     let turn: number;
@@ -1333,6 +1335,9 @@ export class BattleView3D {
     u.model.root.rotation.y = u.yaw;
     // Bank into turns in proportion to the turn rate.
     const rate = dt > 0 ? turn / dt : 0;
+    // A horse steps round when it turns on the spot instead of spinning on planted hooves.
+    if (u.alive && u.model.mount && dt > 0)
+      u.model.mount.gait(Math.max(gaitSpeed, Math.min(0.9, Math.abs(rate) * 0.35)));
     u.bank += (Math.max(-0.12, Math.min(0.12, -rate * 0.025)) - u.bank) * (1 - Math.exp(-10 * dt));
     this.animateBody(u);
     if (u.aura) {

@@ -187,6 +187,7 @@ class UnitStage {
       if (!f.model) this.buildModel(f);
       if (!f.model) continue;
       f.model.mixer.update(dt);
+      f.model.mount?.update();
       if (!f.onScreen || (f.drawn && now - f.lastDraw < FRAME_MS)) continue;
       f.lastDraw = now;
       f.drawn = true;
@@ -203,6 +204,7 @@ class UnitStage {
       if (!f.model || !this.renderer) return;
       // A moment into the idle loop reads as a natural stance rather than the bind pose.
       f.model.mixer.update(0.4);
+      f.model.mount?.update();
       this.render(f.model);
       still = document.createElement('canvas');
       still.width = RES;

@@ -21,6 +21,9 @@ describe('shader patches', () => {
     expect(shader.vertexShader).toContain('attribute float mwCavity');
     // A mount's mesh units are scaled to its rider's for the noise and the dissolve.
     expect(shader.vertexShader).toContain('vMwObj = position * mwObjScale');
+    // The grounding shade's height is per material (a horse's long legs take it only at the hooves).
+    expect(shader.fragmentShader).toContain('smoothstep(0.0, mwGround, vMwY)');
+    expect(shader.fragmentShader.match(/uniform float mwGround;/g)).toHaveLength(1);
     // Declared once each, so the program compiles.
     expect(shader.fragmentShader.match(/uniform float mwDissolve;/g)).toHaveLength(1);
     expect(shader.fragmentShader.match(/varying vec3 vMwObj;/g)).toHaveLength(1);

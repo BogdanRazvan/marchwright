@@ -127,11 +127,18 @@ export interface Mount {
   /** Coat and mane colours (hex) over the model's bay brown and black; null keeps the model's own. */
   readonly coat: string | null;
   readonly mane: string | null;
+  /** Saddle blanket colour (hex); null rides on the bare saddle. */
+  readonly cloth: string | null;
+  /** Trim on the blanket's edge and the saddle's cantle (hex); null is a darker cloth and leather. */
+  readonly trim: string | null;
 }
 
 /** The horse clips the battle view plays (all present in Horse.glb). */
 export const HORSE_CLIPS = {
   idle: 'Idle',
+  /** Idle variants, played now and then while it stands: a weight shift, a lowered head. */
+  idleShift: 'Idle_2',
+  idleLow: 'Idle_Headlow',
   walk: 'Walk',
   gallop: 'Gallop',
   death: 'Death',

@@ -60,6 +60,10 @@ untouched. Decided in an unattended (`--auto`) run: every decision is **Assumed*
 - Frame cost, same battle with three riders, 4x CPU throttle: 31.5 ms on foot, 32.2 ms mounted (before the
   merge into one mesh it was 35 to 36 ms).
 
+Spec 0006 restyled the horse and reworked its motion. It replaces the size, seat and one-mesh
+decisions above: the horse is now 1.45 cells long and squashed to a chibi build, with a generated saddle,
+and the rider follows the saddle instead of hanging on it.
+
 ## Consequences
 
 - Any character can ride (`mount`) or carry an extra weapon. New weapons from the pack (axes, hammers, a

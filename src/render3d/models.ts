@@ -25,7 +25,6 @@ import {
   type Texture,
 } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import {
   BODIES,
@@ -37,7 +36,8 @@ import {
   type Look3D,
   type Mount,
 } from '../art/look3d';
-import { COAT_PARTS, figureMesh, MANE_PARTS, MountRig, nodeName, seated, seatTracks } from './mount';
+import { dressHorse, SADDLE_BONE } from './horse';
+import { figureMesh, MountRig, nodeName, seated, seatTracks } from './mount';
 
 const MODEL_URL = (body: Body): string => `${import.meta.env.BASE_URL}models/kaykit/${body}.glb`;
 const PROP_URL = (file: string): string => `${import.meta.env.BASE_URL}models/kaykit-weapons/${file}.glb`;
@@ -311,7 +311,16 @@ function createShading(): UnitShading {
 export const BASE_HEIGHT = 1.0;
 
 /** A horse's length nose to tail, in board cells, for a rider of standard height. */
-export const HORSE_LENGTH = 1.35;
+export const HORSE_LENGTH = 1.45;
+/**
+ * The horse squashed to a sturdy, chibi build to stand beside the KayKit figures: lower (shorter
+ * legs and neck), broader and a little shorter. Its rider follows the saddle without the squash.
+ */
+const HORSE_BUILD = { across: 1.2, up: 0.82, along: 0.92 } as const;
+/** How high a seated rider's hips sit above the saddle's top, in cells per standard height. */
+const HIPS_ABOVE_SEAT = 0.05;
+/** Counts mounts built, to vary their idles (deterministic for a given order of creation). */
+let mounted = 0;
 /** A rider is a little smaller than the same figure on foot, so the pair keeps to its cell. */
 export const RIDER_SCALE = 0.85;
 
@@ -361,7 +370,18 @@ function attachExtraProps(root: Object3D, look: Look3D): void {
 /** Per material: a clone with the unit's colours, surfaces, rim light and battle feedback. */
 type Dress = (m: Material) => MeshStandardMaterial;
 
-function dresser(look: Look3D, shading: UnitShading, materials: MeshStandardMaterial[], objScale = 1): Dress {
+/** Shader settings for a model that is not a KayKit figure (see addRimLight). */
+interface DressOptions {
+  readonly objScale?: number;
+  readonly ground?: number;
+}
+
+function dresser(
+  look: Look3D,
+  shading: UnitShading,
+  materials: MeshStandardMaterial[],
+  options: DressOptions = {},
+): Dress {
   const matCache = new Map<Material, MeshStandardMaterial>();
   return (m) => {
     let mm = matCache.get(m);
@@ -394,7 +414,7 @@ function dresser(look: Look3D, shading: UnitShading, materials: MeshStandardMate
       look.stars >= 3 ? look.color : '#ffe2b0',
       look.stars >= 3 ? 0.55 : 0.32,
       shading,
-      objScale,
+      options,
     );
     matCache.set(m, mm);
     materials.push(mm);
@@ -451,6 +471,11 @@ export function createUnitModel(look: Look3D): UnitModel {
     };
   }
   for (const c of seatedClips(look.body, gltf, rider)) clips.set(c.name, c);
+  // A dying rider is thrown off (see MountRig.die): its falls are the whole-body clips.
+  for (const name of [look.clips.death, look.clips.deathForward]) {
+    const whole = gltf.animations.find((c) => c.name === name);
+    if (whole) clips.set(name, whole);
+  }
   const ride = seatOnMount(rider, look, look.mount, s, shading, materials, clips.get(look.clips.idle));
   addOutlines(ride.root, shading);
   return { ...ride, clips, materials, shading };
@@ -470,78 +495,6 @@ function seatedClips(body: Body, gltf: GLTF, rider: Object3D): readonly Animatio
   const out = gltf.animations.map((c) => seated(c, seat));
   seatedByBody.set(body, out);
   return out;
-}
-
-/** The bone the rider sits on, and how far above it the saddle is (in horse lengths). */
-const SADDLE_BONE = 'Torso';
-const SADDLE_UP = 0.16;
-/** How far behind the saddle bone the rider's hips sit (in horse lengths). */
-const SADDLE_BACK = 0.02;
-
-/** A swatch's colour in this mount's coat and mane, keeping its lightness relative to the main coat. */
-export function horseColour(mat: MeshStandardMaterial, mount: Mount, main: Color): Color {
-  const own = mat.color.clone();
-  const target = COAT_PARTS.has(mat.name) ? mount.coat : MANE_PARTS.has(mat.name) ? mount.mane : null;
-  if (!target) return own;
-  const base = COAT_PARTS.has(mat.name) ? main : own;
-  const ratio = (c: Color): number => (c.r + c.g + c.b) / 3;
-  return new Color(target).multiplyScalar(ratio(own) / Math.max(1e-4, ratio(base)));
-}
-
-/** The horse's one material: its flat swatches become vertex colours (see oneMeshHorse). */
-const HORSE_MATERIAL = new MeshStandardMaterial({
-  name: 'Horse',
-  vertexColors: true,
-  roughness: 0.85,
-  metalness: 0,
-});
-/** Merged horse geometry per coat and mane (shared by every horse of those colours). */
-const horseGeometry = new Map<string, BufferGeometry>();
-
-/**
- * The model is one mesh in eight flat-coloured parts, which would be eight skinned draws (and
- * eight outline shells) per horse. Merge them into one mesh whose parts' colours, in this mount's
- * coat and mane, ride along as vertex colours: one draw, one shell.
- */
-export function oneMeshHorse(horse: Object3D, mount: Mount): void {
-  const parts: SkinnedMesh[] = [];
-  horse.traverse((o) => {
-    if (o instanceof SkinnedMesh) parts.push(o as SkinnedMesh);
-  });
-  const first = parts[0];
-  if (!first?.parent || parts.length < 2) return;
-  const key = `${mount.coat}:${mount.mane}`;
-  let geo = horseGeometry.get(key);
-  if (!geo) {
-    const mats = parts.map((p) => p.material as MeshStandardMaterial);
-    const main = mats.find((m) => m.name === 'Main')?.color ?? new Color('#8a4a20');
-    const pieces = parts.map((p, i) => {
-      const g = p.geometry.clone();
-      const c = horseColour(mats[i]!, mount, main);
-      const n = g.getAttribute('position').count;
-      const rgb = new Float32Array(n * 3);
-      for (let v = 0; v < n; v++) rgb.set([c.r, c.g, c.b], v * 3);
-      g.setAttribute('color', new BufferAttribute(rgb, 3));
-      return g;
-    });
-    const merged = mergeGeometries(pieces);
-    if (!merged) {
-      // Parts that can't merge (a re-export changed their attributes): keep them as they are.
-      console.warn('[models] horse parts did not merge; drawing them separately');
-      return;
-    }
-    geo = merged;
-    horseGeometry.set(key, geo);
-  }
-  const mesh = new SkinnedMesh(geo, HORSE_MATERIAL);
-  mesh.name = 'Horse';
-  mesh.position.copy(first.position);
-  mesh.quaternion.copy(first.quaternion);
-  mesh.scale.copy(first.scale);
-  first.parent.add(mesh);
-  mesh.bind(first.skeleton, first.bindMatrix);
-  mesh.bindMode = first.bindMode;
-  for (const p of parts) p.removeFromParent();
 }
 
 /**
@@ -564,47 +517,46 @@ function seatOnMount(
   root.name = 'unit';
   const horse = cloneSkinned(horseGltf.scene);
   horse.name = 'mount';
-  oneMeshHorse(horse, mount);
   root.add(horse);
-
-  // Scale the horse to the rider, and stand it on the ground.
-  root.updateMatrixWorld(true);
-  const raw = skinnedBox(horse);
-  const length = Math.max(1e-4, raw.max.z - raw.min.z);
+  // Scale the horse to the rider by the model's own length (before its head grows and its legs
+  // shorten), then stand the reshaped horse on the ground.
+  const length = Math.max(1e-4, skinnedBox(horse).getSize(new Vector3()).z);
+  const seatLocal = dressHorse(horse, mount);
   const hs = (HORSE_LENGTH * look.scale) / length;
-  horse.scale.setScalar(hs);
-  horse.position.y = -raw.min.y * hs;
+  horse.scale.set(hs * HORSE_BUILD.across, hs * HORSE_BUILD.up, hs * HORSE_BUILD.along);
+  horse.position.y = -skinnedBox(horse).min.y;
   // Its colours, through the same shading as the rider (hit glow, dissolve, outline). Its mesh is
-  // in tiny units under a scaled armature, so the painted detail is told the scale.
+  // in tiny units under a scaled armature, so the painted detail is told the scale; its legs are
+  // long, so only the hooves take the grounding shade.
   dressMeshes(
     horse,
-    dresser(
-      { ...look, hue: null, accentHue: null, gild: false },
-      shading,
-      materials,
-      horseObjScale(horse, riderScale),
-    ),
+    dresser({ ...look, hue: null, accentHue: null, gild: false }, shading, materials, {
+      objScale: horseObjScale(horse, riderScale),
+      ground: 0.12,
+    }),
   );
 
   // Stand the horse in its idle and the rider in its seated idle, then seat it on the horse's back.
   root.add(rider);
   const mixer = new AnimationMixer(root);
   const horseClips = new Map(horseGltf.animations.map((c) => [c.name, c]));
-  const rig = new MountRig(mixer, horseClips, root);
+  const rig = new MountRig(mixer, horseClips, root, HORSE_LENGTH * look.scale, ++mounted);
   const pose = idle ? mixer.clipAction(idle, root) : null;
   pose?.play();
   mixer.update(0);
   root.updateMatrixWorld(true);
   const seatBone = horse.getObjectByName(SADDLE_BONE) ?? horse;
-  const saddle = seatBone.getWorldPosition(new Vector3());
-  saddle.y += SADDLE_UP * HORSE_LENGTH * look.scale;
-  saddle.z -= SADDLE_BACK * HORSE_LENGTH * look.scale;
-  // Put the seated rider's hips on the saddle.
+  // The saddle's top (a little above the bone without a dressed horse).
+  const saddle = seatLocal
+    ? seatBone.localToWorld(seatLocal)
+    : seatBone.getWorldPosition(new Vector3()).add(new Vector3(0, 0.16 * HORSE_LENGTH * look.scale, 0));
+  // Put the seated rider's hips on it: the hips sit a little above the seat.
   const hips = rider.getObjectByName('hips');
   const hipsAt = hips ? hips.getWorldPosition(new Vector3()) : new Vector3();
+  saddle.y += HIPS_ABOVE_SEAT * look.scale;
   rider.position.add(saddle.sub(hipsAt));
   root.updateMatrixWorld(true);
-  seatBone.attach(rider);
+  rig.carry(rider, seatBone);
   // Height of the figure: bodies and headgear, not a spear held upright.
   const all = skinnedBox(root, (o) => figureMesh(o) && shown(o, root));
   // The callers start their own idle (stopping the pose hands the rider back its rest pose).
@@ -698,6 +650,7 @@ export function patchCharacterShader(shader: { vertexShader: string; fragmentSha
       'void main() {',
       `uniform vec3 rimColor;
 uniform float rimStrength;
+uniform float mwGround;
 uniform vec3 mwHitColor;
 uniform float mwHitAmt;
 uniform vec3 mwHitDir;
@@ -723,7 +676,7 @@ void main() {`,
       // plus grounding occlusion that darkens toward the feet.
       float mwN = mwNoise(vMwObj * 9.0) * 0.65 + mwNoise(vMwObj * 31.0) * 0.35;
       diffuseColor.rgb *= 0.9 + mwN * 0.2;
-      diffuseColor.rgb *= mix(0.58, 1.0, smoothstep(0.0, 0.42, vMwY));
+      diffuseColor.rgb *= mix(0.58, 1.0, smoothstep(0.0, mwGround, vMwY));
       // Baked creases sit in shadow; worn convex edges catch the light.
       // Low-poly forms read convex almost everywhere, so only the sharpest ridges and the real
       // folds count.
@@ -775,19 +728,21 @@ void main() {`,
  * Fresnel rim light, painted detail and battle feedback for a character material: lifts
  * silhouettes off the board, shades the baked creases and edges (see bakeCavity), glows on the
  * side a blow lands, and dissolves a fallen body with a glowing edge. `objScale` converts the
- * mesh's own units to the rider's, so a mount's noise and dissolve match its rider's.
+ * mesh's own units to the rider's, so a mount's noise and dissolve match its rider's; `ground` is
+ * the height (world units) up to which the feet are shaded darker.
  */
 function addRimLight(
   mat: MeshStandardMaterial,
   color: string,
   strength: number,
   fx: UnitShading,
-  objScale = 1,
+  { objScale = 1, ground = 0.42 }: DressOptions = {},
 ): void {
   const rimColor = new Color(color);
   mat.userData.mwObjScale = objScale;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.mwObjScale = { value: objScale };
+    shader.uniforms.mwGround = { value: ground };
     shader.uniforms.rimColor = { value: rimColor };
     shader.uniforms.rimStrength = { value: strength };
     shader.uniforms.mwHitColor = fx.hitColor;

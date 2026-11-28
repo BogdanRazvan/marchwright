@@ -316,3 +316,15 @@ Spec: [0005](specs/0005-horse-bow-spear.md). Presentation only.
   seats the rider (upper body from its clips, a riding pose below) and drives the horse (stand, walk,
   gallop, shy, fall).
 - Three horses cost about 2% more frame time (one merged mesh each).
+
+## Change: horse look and motion (2026-11-28)
+
+Spec: [0006](specs/0006-horse-look-and-motion.md). Presentation only; same horse model, no new asset.
+
+- The horse is restyled to stand beside the chibi riders: a big head, a short neck, short sturdy legs and
+  hooves, a full barrel. It is smooth-shaded, with a coat lighter along the back and dark points. It wears
+  a generated saddle and blanket in each rider's colours, built into its one mesh.
+- Motion: paces measured from the clips; walk and gallop blend in step; it steps round when turning on
+  the spot and shifts its weight or lowers its head at rest. The rider follows the saddle; on death the
+  rider is thrown off.
+- Three horses cost about 5% frame time at 4x CPU throttle (about 0.4 ms a frame).

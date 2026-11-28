@@ -11,6 +11,7 @@ import {
   Euler,
   LoopOnce,
   LoopRepeat,
+  Matrix4,
   PropertyBinding,
   Quaternion,
   QuaternionKeyframeTrack,
@@ -20,6 +21,7 @@ import {
   type AnimationMixer,
   type KeyframeTrack,
   type Object3D,
+  Vector3,
 } from 'three';
 import { HORSE_CLIPS } from '../art/look3d';
 
@@ -139,26 +141,71 @@ export function seated(clip: AnimationClip, seat: readonly KeyframeTrack[]): Ani
   return new AnimationClip(clip.name, clip.duration, [...keep, ...seat]);
 }
 
-/** Travel speeds (cells per second) the horse's walk and gallop cycles are made for, and the switch. */
-const WALK_PACE = 0.8;
-const GALLOP_PACE = 2.2;
-const GALLOP_FROM = 1.3;
+/**
+ * Ground speed of the walk and gallop cycles at normal speed, in horse lengths per second
+ * (measured from the hooves' stance in the clips), so the legs keep pace with the travel speed.
+ */
+export const WALK_PACE = 0.45;
+export const GALLOP_PACE = 1.58;
+/** Travel speed (cells per second) from which it gallops; below, it walks. */
+const GALLOP_FROM = 1.2;
+/** It sets off above this speed and stops below the lower one (no flicker as a turn eases out). */
+const START = 0.15;
+const STOP = 0.05;
+/** How long a thrown rider takes to hit the ground (seconds), and how far back it lands (lengths). */
+const FALL_SEC = 0.42;
+const FALL_BACK = 0.3;
 
 type Gait = 'idle' | 'walk' | 'gallop';
 
-/** The horse's actions on the unit's mixer. */
+/** A small deterministic hash in [0, 1). */
+function hash(a: number, b: number): number {
+  let h = Math.imul(a ^ 0x2545f491, 0x9e3779b1) ^ Math.imul(b + 0x6d2b79f5, 0x85ebca77);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x2c1b3c6d);
+  h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+interface Fall {
+  t: number;
+  readonly fromY: number;
+  readonly fromZ: number;
+  readonly fromQ: Quaternion;
+}
+
+/**
+ * The horse's actions on the unit's mixer: it stands (shifting its weight or lowering its head now
+ * and then), walks or gallops in step with the travel speed, shies at blows and falls with its
+ * rider, who is thrown off backwards.
+ */
 export class MountRig {
   private loop: AnimationAction;
   private gaitNow: Gait = 'idle';
   private dead = false;
   private flinching: AnimationAction | null = null;
   private flinchEnd = 0;
+  private idleNext: number;
+  private idleCount = 0;
+  private lastTime = 0;
+  private rider: Object3D | null = null;
+  private seatBone: Object3D | null = null;
+  /** The rider's seat in the seat bone's frame, and its turn relative to the bone. */
+  private anchor: Vector3 | null = null;
+  private turn: Quaternion | null = null;
+  private fall: Fall | null = null;
   private readonly actions: Record<keyof typeof HORSE_CLIPS, AnimationAction>;
 
+  /**
+   * @param length the horse's length in cells (its paces scale with it)
+   * @param seed varies the idle (units created in the same order idle alike on a replay)
+   */
   constructor(
     private readonly mixer: AnimationMixer,
     clips: ReadonlyMap<string, AnimationClip>,
-    root: Object3D,
+    private readonly root: Object3D,
+    private readonly length = 1,
+    private readonly seed = 0,
   ) {
     const act = (name: string): AnimationAction => {
       const c = clips.get(name);
@@ -167,33 +214,78 @@ export class MountRig {
     };
     this.actions = {
       idle: act(HORSE_CLIPS.idle),
+      idleShift: act(HORSE_CLIPS.idleShift),
+      idleLow: act(HORSE_CLIPS.idleLow),
       walk: act(HORSE_CLIPS.walk),
       gallop: act(HORSE_CLIPS.gallop),
       death: act(HORSE_CLIPS.death),
       hitLeft: act(HORSE_CLIPS.hitLeft),
       hitRight: act(HORSE_CLIPS.hitRight),
     };
-    for (const k of ['idle', 'walk', 'gallop'] as const) this.actions[k].setLoop(LoopRepeat, Infinity);
+    for (const k of ['idle', 'idleShift', 'idleLow', 'walk', 'gallop'] as const)
+      this.actions[k].setLoop(LoopRepeat, Infinity);
     for (const k of ['death', 'hitLeft', 'hitRight'] as const) this.actions[k].setLoop(LoopOnce, 1);
     this.actions.death.clampWhenFinished = true;
     this.loop = this.actions.idle;
     this.loop.play();
+    // Start somewhere in the idle, so a row of horses never breathes in step.
+    this.loop.time = hash(seed, 1) * this.loop.getClip().duration;
+    this.idleNext = this.loop.getClip().duration - this.loop.time;
+  }
+
+  /**
+   * Carry `rider` (a child of the root, placed in the saddle while the horse stands in its first
+   * idle frame) on `seatBone`. The rider follows the bone's position and turn each `update`, but not
+   * its scale, so the horse can be squashed while its rider keeps its shape. On death the rider is
+   * thrown off; on a revive it is back in the saddle.
+   */
+  carry(rider: Object3D, seatBone: Object3D): void {
+    this.rider = rider;
+    this.seatBone = seatBone;
+    const m = this.boneInRoot();
+    this.anchor = rider.position.clone().applyMatrix4(m.clone().invert());
+    m.decompose(tmpP, tmpR, tmpS);
+    this.turn = tmpR.clone().invert().multiply(rider.quaternion);
+  }
+
+  /** The seat bone's transform in the root's frame (from its current local transforms). */
+  private boneInRoot(): Matrix4 {
+    const m = boneMatrix.identity();
+    for (let o = this.seatBone; o && o !== this.root; o = o.parent) {
+      o.updateMatrix();
+      m.premultiply(o.matrix);
+    }
+    return m;
+  }
+
+  /** Put the rider in the saddle, wherever the stride has carried it. */
+  private follow(): void {
+    const rider = this.rider;
+    if (!rider || !this.anchor || !this.turn) return;
+    const m = this.boneInRoot();
+    rider.position.copy(this.anchor).applyMatrix4(m);
+    m.decompose(tmpP, tmpR, tmpS);
+    rider.quaternion.copy(tmpR).multiply(this.turn);
   }
 
   /** Stand, walk or gallop for a travel speed in cells per second (0 = standing). */
   gait(speed: number): void {
     if (this.dead) return;
-    const next: Gait = speed <= 0.05 ? 'idle' : speed < GALLOP_FROM ? 'walk' : 'gallop';
-    const a = this.actions[next];
-    if (next !== 'idle')
-      a.timeScale = Math.min(1.8, Math.max(0.6, speed / (next === 'walk' ? WALK_PACE : GALLOP_PACE)));
+    const moving = this.gaitNow !== 'idle';
+    const next: Gait = speed <= (moving ? STOP : START) ? 'idle' : speed < GALLOP_FROM ? 'walk' : 'gallop';
+    const a = next === 'idle' ? this.actions.idle : this.actions[next];
+    if (next !== 'idle') {
+      const pace = (next === 'walk' ? WALK_PACE : GALLOP_PACE) * this.length;
+      a.timeScale = Math.min(1.8, Math.max(0.55, speed / pace));
+    }
     if (next === this.gaitNow) return;
     this.gaitNow = next;
     if (this.flinching) {
       this.flinching.fadeOut(0.12);
       this.flinching = null;
     }
-    this.fadeTo(a, next === 'idle' ? 0.25 : 0.15);
+    this.fadeTo(a, next === 'idle' ? 0.3 : moving ? 0.25 : 0.15);
+    if (next === 'idle') this.idleNext = this.mixer.time + a.getClip().duration;
   }
 
   /** Shy away from a blow: from its left (bearing > 0) or right. Not while moving or dead. */
@@ -207,16 +299,29 @@ export class MountRig {
     this.flinchEnd = this.mixer.time + a.getClip().duration / Math.max(0.01, a.timeScale) - 0.2;
   }
 
-  /** Call once a frame after the mixer update: hands a finished flinch back to the gait. */
+  /** Call once a frame after the mixer update: flinches hand back, idles vary, a thrown rider falls. */
   update(): void {
-    if (!this.flinching || this.mixer.time < this.flinchEnd) return;
-    this.flinching.fadeOut(0.2);
-    this.flinching = null;
-    this.loop.enabled = true;
-    this.loop.setEffectiveWeight(1).fadeIn(0.2).play();
+    const dt = Math.max(0, this.mixer.time - this.lastTime);
+    this.lastTime = this.mixer.time;
+    if (this.fall) this.falling(dt);
+    else if (!this.dead) this.follow();
+    if (this.flinching) {
+      if (this.mixer.time < this.flinchEnd) return;
+      this.flinching.fadeOut(0.2);
+      this.flinching = null;
+      this.loop.enabled = true;
+      this.loop.setEffectiveWeight(1).fadeIn(0.2).play();
+      return;
+    }
+    if (this.dead || this.gaitNow !== 'idle' || this.mixer.time < this.idleNext) return;
+    // Now and then, between whole idle cycles: shift its weight or lower its head.
+    const r = hash(this.seed, ++this.idleCount);
+    const next = r < 0.5 ? this.actions.idle : r < 0.78 ? this.actions.idleShift : this.actions.idleLow;
+    if (next !== this.loop) this.fadeTo(next, 0.6);
+    this.idleNext = this.mixer.time + next.getClip().duration;
   }
 
-  /** Fall with the rider. */
+  /** Fall with the rider, who is thrown off backwards. */
   die(): void {
     if (this.dead) return;
     this.dead = true;
@@ -224,22 +329,52 @@ export class MountRig {
     this.flinching = null;
     this.loop.fadeOut(0.1);
     this.actions.death.reset().setEffectiveWeight(1).fadeIn(0.1).play();
+    const rider = this.rider;
+    if (rider) {
+      this.fall = { t: 0, fromY: rider.position.y, fromZ: rider.position.z, fromQ: rider.quaternion.clone() };
+    }
   }
 
-  /** Back on its feet (a revive). */
+  /** Back on its feet with the rider in the saddle (a revive). */
   revive(): void {
     if (!this.dead) return;
     this.dead = false;
+    this.fall = null;
     this.actions.death.fadeOut(0.3);
     this.gaitNow = 'idle';
     this.loop = this.actions.idle;
     this.loop.reset().setEffectiveWeight(1).fadeIn(0.3).play();
+    this.idleNext = this.mixer.time + this.loop.getClip().duration;
+    this.follow();
+  }
+
+  /** The thrown rider drops to the ground (accelerating), lands a little behind and sits upright. */
+  private falling(dt: number): void {
+    const f = this.fall;
+    const rider = this.rider;
+    if (!f || !rider) return;
+    f.t = Math.min(FALL_SEC, f.t + dt);
+    const k = f.t / FALL_SEC;
+    rider.position.y = f.fromY * (1 - k * k);
+    rider.position.z = f.fromZ - FALL_BACK * this.length * (1 - (1 - k) * (1 - k));
+    rider.quaternion.slerpQuaternions(f.fromQ, UPRIGHT, Math.min(1, k * 1.5));
+    if (k >= 1) this.fall = null;
   }
 
   private fadeTo(a: AnimationAction, blend: number): void {
     if (a === this.loop) return;
+    const from = this.loop;
+    const stride = (x: AnimationAction): boolean => x === this.actions.walk || x === this.actions.gallop;
     a.reset().setEffectiveWeight(1).fadeIn(blend).play();
-    this.loop.fadeOut(blend);
+    // Walk to gallop and back: start the new cycle at the same point of the stride.
+    if (stride(a) && stride(from)) a.time = (from.time / from.getClip().duration) * a.getClip().duration;
+    from.fadeOut(blend);
     this.loop = a;
   }
 }
+
+const UPRIGHT = new Quaternion();
+const boneMatrix = new Matrix4();
+const tmpP = new Vector3();
+const tmpR = new Quaternion();
+const tmpS = new Vector3();
