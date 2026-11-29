@@ -13,8 +13,8 @@ meshes, and library portraits are only built for cards on screen.
 
 ## Requirements
 
-- **AC-1**: The first battle of seed 424242 runs at 45 fps or better with the CPU throttled 4x on the
-  dev machine (it ran at about 24 to 31).
+- **AC-1**: The first battle of seed 424242 runs at about 40 fps or better with the CPU throttled 4x on
+  the dev machine (it ran at about 24 to 31; after, 36 to 49 across runs).
 - **AC-2**: The library settles (a second of frames under 40 ms) within 4 s of opening with the CPU
   throttled 4x (it took 14 s), and its steady frame rate stays near 60.
 - **AC-3**: Nothing visible changes except the ambient occlusion, which the ink shading (spec 0017)

@@ -510,7 +510,7 @@ throttled 4x, first battle of seed 424242.
 | | before | after |
 |---|---|---|
 | Battle draw calls (two frames) | 2,622 | 825 |
-| Battle fps (p50 frame) | 23.5 to 31 (33 to 50 ms) | 48.3 to 48.8 (16.7 ms) |
+| Battle fps (p50 frame) | 23.5 to 31 (33 to 50 ms) | 36 to 49 (16.7 to 33 ms) |
 | Library: open until settled | 14.2 s, 135 long frames | 3.3 s, 23 long frames |
 | Library steady fps | 26.5 (p95 117 ms) | 58.5 (p95 16.8 ms) |
 | Title, muster, map | 60 | 60 |
@@ -523,7 +523,9 @@ throttled 4x, first battle of seed 424242.
 - Review fixes: the middle automatic quality step now also halves the shadow map and caps the render
   resolution at 1.5x (bloom alone was nearly free); `mergeArena` keeps what it can't merge (several
   materials, hidden pieces, mismatched attributes) and flips mirrored pieces' triangles; stale AO
-  comments and the README are updated.
+  comments and the README are updated. Later runs of the same battle varied from 36 to 49 fps on both
+  the first performance commit and the fixed one (machine noise; same 820 draw calls), so the table
+  gives the range. Spec 0018's 45 fps target is met at best, not on every run.
 
 ## Decision pending: production art (2026-11-29)
 
