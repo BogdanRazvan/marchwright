@@ -716,11 +716,17 @@ void main() {`,
       }`,
     )
     .replace(
-      '#include <dithering_fragment>',
-      `// Ink (spec 0017): the light flattened into bands, the darker ones hatched on the figure.
-      if (mwInkOn > 0.5)
+      '#include <tonemapping_fragment>',
+      // Ink (spec 0017) on the linear light, before any tone mapping (the battle tone maps later,
+      // in its output pass; the library and portraits here): the light flattened into bands, the
+      // darker ones hatched on the figure.
+      `if (mwInkOn > 0.5)
         gl_FragColor.rgb = mwInk(gl_FragColor.rgb, diffuseColor.rgb, vMwObj * ${INK.figureHatch.toFixed(1)}, ${INK.flatten}, ${INK.hatchStrength}, 1.0);
-      vec3 mwNrm = normalize(normal);
+      #include <tonemapping_fragment>`,
+    )
+    .replace(
+      '#include <dithering_fragment>',
+      `vec3 mwNrm = normalize(normal);
       float rimF = 1.0 - max(dot(mwNrm, normalize(vViewPosition)), 0.0);
       gl_FragColor.rgb += rimColor * pow(rimF, 2.6) * rimStrength;
       if (mwHitAmt > 0.0) {
@@ -749,6 +755,8 @@ function addRimLight(
   fx: UnitShading,
   { objScale = 1, ground = 0.42 }: DressOptions = {},
 ): void {
+  // Glowing pieces (eyes, gems, lamps) stay lit; everything else is inked. Read once, here.
+  const ink = mat.name !== 'Glow';
   const rimColor = new Color(color);
   mat.userData.mwObjScale = objScale;
   mat.onBeforeCompile = (shader) => {
@@ -761,8 +769,7 @@ function addRimLight(
     shader.uniforms.mwHitDir = fx.hitDir;
     shader.uniforms.mwDissolve = fx.dissolve;
     shader.uniforms.mwEdgeColor = fx.edgeColor;
-    // Glowing pieces (eyes, gems) stay lit; everything else is inked.
-    shader.uniforms.mwInkOn = { value: mat.name === 'Glow' ? 0 : 1 };
+    shader.uniforms.mwInkOn = { value: ink ? 1 : 0 };
     patchCharacterShader(shader);
   };
   mat.customProgramCacheKey = () => 'mw-rim5';
@@ -848,7 +855,7 @@ export function patchOutlineShader(shader: { vertexShader: string; fragmentShade
     .replace(
       '#include <begin_vertex>',
       // A brush line: its width swells and thins along the surface (spec 0017).
-      '#include <begin_vertex>\nvMwObj = position * mwObjScale;\ntransformed += normalize(normal) * outlineThickness * (0.8 + 0.4 * mwNoise(vMwObj * 3.5));',
+      '#include <begin_vertex>\nvec3 mwO = position * mwObjScale;\nvMwObj = mwO;\ntransformed += normalize(normal) * outlineThickness * (0.8 + 0.4 * mwNoise(mwO * 3.5));',
     ).out;
   shader.fragmentShader = new Patch(shader.fragmentShader)
     .replace('void main() {', `uniform float mwDissolve;\nvarying vec3 vMwObj;\n${NOISE_GLSL}\nvoid main() {`)

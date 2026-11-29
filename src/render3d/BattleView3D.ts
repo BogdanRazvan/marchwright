@@ -42,7 +42,6 @@ import {
   MeshStandardMaterial,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { InkGradeShader, inkArena } from './ink';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -82,6 +81,7 @@ import {
   type DeathPlan,
 } from '../art/reaction';
 import { BodyRig, restDrive, type RigDrive } from './bodyRig';
+import { InkGradeShader, inkArena } from './ink';
 import { cockedFraction, contactFraction } from './clipTiming';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
 
@@ -1028,7 +1028,7 @@ export class BattleView3D {
     composer.addPass(new OutputPass());
     const grade = new ShaderPass(InkGradeShader);
     this.gradeRes = (grade.uniforms as { uRes: { value: Vector2 } }).uRes.value;
-    this.gradeRes.set(width, height);
+    this.gradeRes.set(width * r.getPixelRatio(), height * r.getPixelRatio());
     composer.addPass(grade);
     this.composer = composer;
   }

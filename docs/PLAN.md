@@ -496,4 +496,8 @@ Spec: [0017](specs/0017-ink-rendering.md). Presentation only: `src/core` and bat
 - **Performance** (first battle of seed 424242, CPU throttled 4x, Chromium on the Radeon RX 9070 through
   ANGLE GL, three runs each): before 34.2 / 28.5 / 30.5 fps (mean 31.1), after 29.2 / 30.5 / 26.7 fps
   (mean 28.8), p50 frame 33.3 ms in both. About 7% slower, within the 10% budget.
+- **Review fixes:** the ink now runs on the linear light before tone mapping, so the library and the
+  portraits band like the battle; bright saturated pixels (spells, hit glows) keep their colour and
+  light through the grade; the arena guard moved to a `WeakSet`; the outline brush no longer reads
+  back its own varying; the grade's grain size starts at the device pixel ratio.
 - **Shots:** `docs/art/ink/` (battle and library, before and after).

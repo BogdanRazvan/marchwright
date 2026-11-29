@@ -13,7 +13,11 @@ export const INK = {
   /** Light ratio below which a surface is in ink shadow, and below which it is mid tone. */
   dark: 0.2,
   mid: 1.6,
-  /** The light ratio each band is flattened to. */
+  /**
+   * The light ratio each band is flattened to. Light ratios are rarely above about 1.6 (three's
+   * lights are not scaled by pi), so the light band is the key light's full side, torches and
+   * highlights; most of a figure sits in the hatched mid band, as in a pen drawing.
+   */
   shadowLevel: 0.16,
   midLevel: 0.72,
   lightLevel: 1.75,
@@ -98,12 +102,15 @@ export function patchWorldInk(shader: { vertexShader: string; fragmentShader: st
       `varying vec3 vMwWorld;\n${INK_GLSL}\nvoid main() {`,
       'world ink fragment',
     ),
-    '#include <dithering_fragment>',
+    '#include <tonemapping_fragment>',
     `gl_FragColor.rgb = mwInk(gl_FragColor.rgb, diffuseColor.rgb, vMwWorld * ${f(INK.worldHatch)}, ${f(INK.worldFlatten)}, ${f(INK.worldHatchStrength)}, 0.0);
-    #include <dithering_fragment>`,
+    #include <tonemapping_fragment>`,
     'world ink fragment',
   );
 }
+
+/** Materials already inked (not a userData flag: `Material.clone` copies userData, not the patch). */
+const inked = new WeakSet<Material>();
 
 /** Ink every standard material under `root` (the arena), once each. */
 export function inkArena(root: Object3D): void {
@@ -113,8 +120,8 @@ export function inkArena(root: Object3D): void {
     for (const m of Array.isArray(o.material) ? (o.material as Material[]) : [o.material as Material]) {
       if (done.has(m) || !(m instanceof MeshStandardMaterial)) continue;
       done.add(m);
-      if ((m.userData as { mwInk?: boolean }).mwInk) continue;
-      (m.userData as { mwInk?: boolean }).mwInk = true;
+      if (inked.has(m)) continue;
+      inked.add(m);
       const before = m.onBeforeCompile.bind(m);
       m.onBeforeCompile = (shader, renderer) => {
         before(shader, renderer);
@@ -154,16 +161,19 @@ void main() {
   vec4 src = texture2D(tDiffuse, vUv);
   vec3 c = src.rgb;
   float l = dot(c, vec3(0.299, 0.587, 0.114));
-  // Blood reds and candle ambers keep their colour; everything else is muted toward grey.
-  float warm = clamp((c.r - max(c.g, c.b)) * 3.0, 0.0, 1.0);
-  c = mix(vec3(l), c, mix(0.5, 0.95, warm));
+  // Blood reds and candle ambers keep their colour, and so do bright, saturated pixels (spells,
+  // hit glows, damage colours); everything else is muted toward grey.
+  float mx = max(c.r, max(c.g, c.b));
+  float vivid = clamp((mx - min(c.r, min(c.g, c.b))) * mx * 2.5, 0.0, 1.0);
+  float keep = max(clamp((c.r - max(c.g, c.b)) * 3.0, 0.0, 1.0), vivid);
+  c = mix(vec3(l), c, mix(0.5, 0.95, keep));
   // Contrast: a gentle S curve, then the range mapped from burnt black to parchment.
   c = mix(c, c * c * (3.0 - 2.0 * c), 0.55);
   c = mix(vec3(0.03, 0.022, 0.018), vec3(1.0, 0.94, 0.82), c);
-  // A heavy oval vignette: the fight sits in a pool of light.
+  // A heavy oval vignette: the fight sits in a pool of light (the board's outer columns stay readable).
   vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   float v = smoothstep(1.0, 0.3, length(q * vec2(0.82, 1.0)));
-  c *= mix(0.12, 1.0, v);
+  c *= mix(0.12, 1.0, max(v, vivid * 0.6));
   // Old paper: fixed grain and faint long fibres (fixed, so the frame never flickers).
   vec2 px = vUv * uRes;
   float grain = h21(floor(px)) - 0.5;

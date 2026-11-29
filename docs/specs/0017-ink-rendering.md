@@ -1,7 +1,7 @@
 # 0017. Ink rendering: a gothic, hand inked look for the whole battle
 
 **Date**: 2026-11-29
-**Status**: Proposed
+**Status**: Accepted (assumed decisions below still to ratify)
 
 ## Summary
 

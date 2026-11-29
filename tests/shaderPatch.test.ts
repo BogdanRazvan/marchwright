@@ -38,7 +38,9 @@ describe('shader patches', () => {
     patchOutlineShader(shader);
     expect(shaderMisses).toEqual([]);
     expect(shader.vertexShader).toContain('outlineThickness');
-    expect(shader.vertexShader).toContain('vMwObj = position * mwObjScale');
+    expect(shader.vertexShader).toContain('vec3 mwO = position * mwObjScale;\nvMwObj = mwO;');
+    // The brush width is sampled from the bind pose, not read back from the varying (GLSL ES 3.00).
+    expect(shader.vertexShader).toContain('mwNoise(mwO * 3.5)');
     expect(shader.fragmentShader).toContain('mwDissolveField(vMwObj)');
   });
 
