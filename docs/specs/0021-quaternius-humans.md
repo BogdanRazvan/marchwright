@@ -39,7 +39,13 @@ animations. The puppet code is removed.
 - Two bodies and two outfits, so silhouettes vary by gear, hair, hood and colour more than by cut.
 - 43 free animations: ranged units shoot with `Pistol_Shoot`, the second and third melee attacks
   are punches.
-- At battle distance the figures read small and dark; lighting or scale may need tuning.
+
+## Lighting (2026-11-29)
+
+The kit's painted textures are dark and the dungeon light is dim, so the figures read black at
+battle distance. Each human material now glows faintly in its own texture colour (`SELF_LIGHT`
+0.85, `ENV_LIGHT` 1.6 in `humans.ts`), and the cloth and skin tints are lifted further toward white
+(0.7). The 4-star and boss glow no longer overwrites this lift.
 
 ## Results
 
@@ -50,4 +56,3 @@ animations. The puppet code is removed.
 ## Follow-up
 
 - The paid Quaternius tiers (more bodies, 12 outfits, 120+ animations) would lift variety; your call.
-- Lighter battle lighting on characters, or a rim light, so faces read at distance.

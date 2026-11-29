@@ -414,7 +414,8 @@ function dresser(
       mm.metalness = 1;
       mm.envMapIntensity = 2.2;
     }
-    if ((look.stars >= 4 || look.boss) && mm.name !== 'Glow') {
+    // A human's painted textures already glow faintly (their own lift, humans.ts): keep it.
+    if ((look.stars >= 4 || look.boss) && mm.name !== 'Glow' && !mm.emissiveMap) {
       mm.emissive.set(look.color);
       mm.emissiveIntensity = 0.08;
     }

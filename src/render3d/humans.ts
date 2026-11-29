@@ -132,16 +132,26 @@ function headOnly(src: SkinnedMesh): BufferGeometry {
 }
 
 /** Clone a material with a multiplied tint. */
-function tinted(m: Material, hex: string): Material {
+/** How much each painted texture glows by itself, so it reads under the dim dungeon lights. */
+const SELF_LIGHT = 0.85;
+/** Environment reflection strength, matching the KayKit figures' lift. */
+const ENV_LIGHT = 1.6;
+
+function tinted(m: Material, hex: string | null): Material {
   const c = (m as MeshStandardMaterial).clone();
-  c.color = new Color(hex);
+  if (hex) c.color = new Color(hex);
+  // Lift the dark painted textures: the texture glows faintly in its own (tinted) colour.
+  c.emissiveMap = c.map;
+  c.emissive = c.color.clone();
+  c.emissiveIntensity = SELF_LIGHT;
+  c.envMapIntensity = ENV_LIGHT;
   return c;
 }
 
 function tintAll(root: Object3D, hl: HumanLook): void {
-  const cloth = tintOf(hl.cloth, 0.5);
-  const skin = tintOf(hl.skin, 0.6);
-  const hair = tintOf(hl.hairColor, 0.25);
+  const cloth = tintOf(hl.cloth, 0.7);
+  const skin = tintOf(hl.skin, 0.7);
+  const hair = tintOf(hl.hairColor, 0.35);
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const pick = (m: Material): Material =>
@@ -151,7 +161,7 @@ function tintAll(root: Object3D, hl: HumanLook): void {
           ? tinted(m, skin)
           : /Hair/.test(m.name)
             ? tinted(m, hair)
-            : m;
+            : tinted(m, null);
     o.material = Array.isArray(o.material)
       ? (o.material as Material[]).map(pick)
       : pick(o.material as Material);
