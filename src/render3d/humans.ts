@@ -217,9 +217,11 @@ function dressAll(root: Object3D, hl: HumanLook): void {
 
 /** Put the figure's build on the rig: head, chest and arm size as bone scales (kept, as no clip scales bones). */
 function shapeRig(rig: Map<string, Bone>, hl: HumanLook): void {
-  const { head, chest, arms } = hl.shape;
-  rig.get('spine_03')?.scale.setScalar(chest);
-  // The neck undoes the chest's scale, so the head is sized by `head` alone.
+  const { head, chest, width, arms } = hl.shape;
+  // The lower spine carries the width (belly, hips and all above it); the chest bone takes it
+  // on to the chest size; the neck undoes both, so the head is sized by `head` alone.
+  rig.get('spine_01')?.scale.setScalar(width);
+  rig.get('spine_03')?.scale.setScalar(chest / width);
   rig.get('neck_01')?.scale.setScalar(1 / chest);
   rig.get('Head')?.scale.setScalar(head);
   for (const side of ['l', 'r']) rig.get(`upperarm_${side}`)?.scale.setScalar(arms);
@@ -311,6 +313,7 @@ function hangGear(
   gear: readonly string[],
   find: (name: string) => Object3D | null,
   height: number,
+  headScale: number,
 ): void {
   root.updateMatrixWorld(true);
   const pos = (n: string): Vector3 => rig.get(n)?.getWorldPosition(new Vector3()) ?? new Vector3();
@@ -361,11 +364,14 @@ function hangGear(
       const size = box.getSize(v3);
       // A helmet wraps the head (centred on it); a hat sits on top, its brim just over the brow.
       const hat = /Mage_Hat/.test(name);
-      const w = height * (hat ? 0.2 : 0.15);
+      // Sized and placed for the figure's own head size (its Head bone is scaled).
+      const w = height * (hat ? 0.2 : 0.15) * headScale;
       prop.scale.setScalar(w / Math.max(size.x, 1e-4));
       const center = box.getCenter(new Vector3()).multiplyScalar(prop.scale.x);
       if (hat) center.y = box.min.y * prop.scale.x;
-      const headTop = pos('Head').add(new Vector3(0, height * (hat ? 0.1 : 0.075), 0.01 * height));
+      const headTop = pos('Head').add(
+        new Vector3(0, height * (hat ? 0.1 : 0.075) * headScale, 0.01 * height * headScale),
+      );
       prop.position.copy(headTop).sub(center);
       prop.name = 'gear';
       root.add(prop);
@@ -472,7 +478,7 @@ export function buildHumanRig(hl: HumanLook, jobs: Clips, find: (name: string) =
     }
   });
   const height = Math.max(0.5, box.max.y - box.min.y);
-  hangGear(root, rig, hl.gear, find, height);
+  hangGear(root, rig, hl.gear, find, height, hl.shape.head);
   action?.stop();
   mixer.uncacheRoot(root);
   return { root, clips, ...hunchOf(root, rig, hl) };

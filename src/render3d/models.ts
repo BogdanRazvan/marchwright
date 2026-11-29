@@ -480,7 +480,8 @@ function createHumanModel(look: Look3D, hl: HumanLook): UnitModel {
   );
   // The figure's own height and width (its build), over the unit's size.
   const k = (BASE_HEIGHT / h) * look.scale;
-  root.scale.set(k * hl.shape.width, k * hl.shape.height, k * hl.shape.width);
+  // Uniform, so limbs and gear never shear as they swing (width lives in the spine bones).
+  root.scale.setScalar(k * hl.shape.height);
   // Adult heads are small: a fine line (the chibi line would swallow the face), none on eyes and brows.
   root.traverse((o) => {
     if (o instanceof Mesh && /Eyes|Eyebrows|Brows/.test(o.name))
@@ -867,12 +868,12 @@ function addRimLight(
     let paint = '';
     if (recolor && mask) {
       shader.uniforms.mwMask = { value: mask.texture };
-      shader.uniforms.mwP = { value: new Color(recolor.p) };
-      shader.uniforms.mwS = { value: new Color(recolor.s) };
+      shader.uniforms.mwClothP = { value: new Color(recolor.p) };
+      shader.uniforms.mwClothS = { value: new Color(recolor.s) };
       shader.uniforms.mwRef = { value: new Vector2(mask.ref[0], mask.ref[1]) };
       shader.fragmentShader = shader.fragmentShader.replace(
         'void main() {',
-        'uniform sampler2D mwMask;\nuniform vec3 mwP;\nuniform vec3 mwS;\nuniform vec2 mwRef;\nvoid main() {',
+        'uniform sampler2D mwMask;\nuniform vec3 mwClothP;\nuniform vec3 mwClothS;\nuniform vec2 mwRef;\nvoid main() {',
       );
       // Cloth regions take the unit's colours, keeping the painted folds (brightness over the
       // region's mean); leather and metal keep their paint, lifted.
@@ -880,8 +881,8 @@ function addRimLight(
         float mwL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
         vec2 mwM = texture2D(mwMask, vMapUv).rg;
         vec3 mwRest = ${lifted};
-        vec3 mwCp = mwP * clamp(mwL / mwRef.x, 0.35, 1.9);
-        vec3 mwCs = mwS * clamp(mwL / mwRef.y, 0.35, 1.9);
+        vec3 mwCp = mwClothP * clamp(mwL / mwRef.x, 0.35, 1.9);
+        vec3 mwCs = mwClothS * clamp(mwL / mwRef.y, 0.35, 1.9);
         diffuseColor.rgb = mwRest * max(0.0, 1.0 - mwM.r - mwM.g) + mwCp * mwM.r + mwCs * mwM.g;
       }`;
     } else if (ud.mwSkin) {

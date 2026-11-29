@@ -33,9 +33,17 @@ read apart by silhouette and colour, while keeping the kit's artist-made quality
   held to a lightness band and saturation of at most 0.55 (dyed cloth, not neon).
 - Skin: the material colour is the unit's tone; the shader divides the texture by its mean colour.
 - Shape (`shapeOf`, `SHAPE_SPAN`): each build number maps from its range in `BUILD_RANGES` onto a
-  span. Bone scales: `spine_03` (chest, with `neck_01` undoing it), `Head`, `upperarm_l/r`. Width
-  and height scale the model root. Hunch leans `spine_02` after each mixer update (the model's
-  `pose`/`unpose`). The kit clips' scale tracks are dropped so the bone scales hold.
+  span. Bone scales: `spine_01` (width: belly, hips and all above), `spine_03` (on to the chest
+  size), `neck_01` (undoes both), `Head`, `upperarm_l/r`. The model root scales uniformly by height
+  only, so swinging limbs and gear never shear. Helmets and hats are sized for the head scale.
+  Hunch leans `spine_02` after each mixer update (the model's `pose`/`unpose`). The kit clips'
+  scale tracks are dropped so the bone scales hold.
+
+## Review (2026-11-29)
+
+A fresh review found: a non-uniform root scale was read back as one number by the battle view
+(wrong height in battle) and sheared animated limbs; helmets ignored the head scale. Fixed by the
+uniform root with width in the spine bones, and head-scaled helmets.
 
 ## Results
 
