@@ -1,7 +1,7 @@
 /**
  * The forge's animations (spec 0024), keyed by hand: for each fighting stance, a pose for every
- * moment of each move. A pose turns bones from rest (radians, x then y then z, in the parent's
- * frame) and can shift the hips (`at`) or the whole figure (`root`, `lift`). Conventions, since
+ * moment of each move. A pose turns bones from rest (radians, as a Three.js 'XYZ' Euler, in the
+ * parent's frame) and can shift the hips (`at`) or the whole figure (`root`, `lift`). Conventions, since
  * every bone rests unturned: a hanging limb swings forward with negative x; the spine leans forward
  * with positive x; a knee bends with positive x on the shin; the left arm lifts out with positive z,
  * the right with negative z; positive y turns toward the figure's left. Pure data.
@@ -327,15 +327,8 @@ export function motionsFor(stance: Stance, shield: boolean): Record<Job, Motion>
       },
       p,
     );
-  const runFlip = (p: Pose): Pose => {
-    const m = mirror(p);
-    // Arms keep their stance pose; only the swing mirrors.
-    return {
-      ...m,
-      upperarm_l: p.upperarm_r ? [-(p.upperarm_r[0] ?? 0), 0, 0] : [0, 0, 0],
-      upperarm_r: p.upperarm_l ? [-(p.upperarm_l[0] ?? 0), 0, 0] : [0, 0, 0],
-    };
-  };
+  // The other stride: legs and the arm swing mirror (stride's arm turns are swing only).
+  const runFlip = (p: Pose): Pose => mirror(p);
   const breathe: Pose = {
     chest: [-0.035, 0, 0],
     at: [0, 0.006, 0],

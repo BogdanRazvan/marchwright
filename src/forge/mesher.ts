@@ -101,9 +101,11 @@ export function meshParts(parts: readonly Clay[], h: number): Mesh {
   const f = new Float32Array(nx * ny * nz).fill(far);
   const at = (i: number, j: number, k: number): number => i + nx * (j + ny * k);
   // Sample: each part over its own box (grown by its blend and a cell).
+  // Each part samples out to the widest blend in the group, so later parts' fillets see it.
+  const reach = parts.reduce((m, p) => Math.max(m, p.k), 0);
   for (const p of parts) {
     const s = p.shape.box;
-    const m = p.k + h;
+    const m = Math.max(p.k, reach) + h;
     const i0 = Math.max(0, Math.floor((s[0] - m - ox) / h));
     const j0 = Math.max(0, Math.floor((s[1] - m - oy) / h));
     const k0 = Math.max(0, Math.floor((s[2] - m - oz) / h));
