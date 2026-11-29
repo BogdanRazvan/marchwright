@@ -908,7 +908,7 @@ export class BattleView3D {
     renderer.setSize(width, height);
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.88;
+    renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
     renderer.domElement.style.display = 'block';
@@ -956,10 +956,10 @@ export class BattleView3D {
     if (this.renderer) {
       const pmrem = new PMREMGenerator(this.renderer);
       s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      s.environmentIntensity = 0.12;
+      s.environmentIntensity = 0.25;
       pmrem.dispose();
     }
-    s.add(new HemisphereLight(0xffe0b5, 0x241a12, 0.32));
+    s.add(new HemisphereLight(0xffe0b5, 0x3a2c20, 0.6));
     const sun = new DirectionalLight(0xffefd6, 2.2);
     this.sun = sun;
     sun.position.set(-3.2, 8.5, 5);

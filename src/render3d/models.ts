@@ -473,7 +473,8 @@ function createHumanModel(look: Look3D, hl: HumanLook): UnitModel {
   root.scale.setScalar((BASE_HEIGHT / h) * look.scale);
   // Adult heads are small: a fine line (the chibi line would swallow the face), none on eyes and brows.
   root.traverse((o) => {
-    if (o instanceof Mesh && /Eyes|Eyebrows|Brows/.test(o.name)) (o.userData as { noInk?: boolean }).noInk = true;
+    if (o instanceof Mesh && /Eyes|Eyebrows|Brows/.test(o.name))
+      (o.userData as { noInk?: boolean }).noInk = true;
   });
   addOutlines(root, shading, 0.3);
   return {
@@ -832,6 +833,8 @@ function addRimLight(
   // Glowing pieces (eyes, gems, lamps) stay out of the ink; the rest is inked. Read once, here.
   const ink = mat.name !== 'Glow' && !(mat.userData as { noInk?: boolean }).noInk;
   const rimColor = new Color(color);
+  // Dark painted textures (the human kit) are lifted by a gamma below 1 (humans.ts sets it).
+  const lift = (mat.userData as { mwLift?: number }).mwLift ?? 1;
   mat.userData.mwObjScale = objScale;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.mwObjScale = { value: objScale };
@@ -845,8 +848,14 @@ function addRimLight(
     shader.uniforms.mwEdgeColor = fx.edgeColor;
     shader.uniforms.mwInkOn = { value: ink ? 1 : 0 };
     patchCharacterShader(shader);
+    if (lift !== 1)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${lift.toFixed(3)}));`,
+      );
   };
-  mat.customProgramCacheKey = () => 'mw-rim5';
+  mat.customProgramCacheKey = () => `mw-rim5-${lift}`;
 }
 
 /**
@@ -959,7 +968,8 @@ function addOutlines(root: Object3D, fx: UnitShading, weight = 1): void {
   const ws = new Vector3();
   for (const m of meshes) {
     m.getWorldScale(ws);
-    const thickness = (OUTLINE_WORLD * weight) / Math.max(1e-4, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
+    const thickness =
+      (OUTLINE_WORLD * weight) / Math.max(1e-4, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
     const mat = new MeshBasicMaterial({ color: OUTLINE_COLOR, side: BackSide });
     const src: Material | undefined = Array.isArray(m.material) ? m.material[0] : m.material;
     const objScale = (src?.userData.mwObjScale as number | undefined) ?? 1;

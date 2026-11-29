@@ -132,15 +132,21 @@ function headOnly(src: SkinnedMesh): BufferGeometry {
 }
 
 /** Clone a material with a multiplied tint. */
-/** How much each painted texture glows by itself, so it reads under the dim dungeon lights. */
-const SELF_LIGHT = 0.85;
+/**
+ * The kit's textures are painted dark (cloth averages about 60 of 255), too dark for the dim arena.
+ * Each is brightened in the shader by a gamma below 1 (`mwLift`, models.ts), which lifts the darks
+ * without washing out the lights; cloth needs the most.
+ */
+const LIFT = { cloth: 0.5, skin: 0.75, hair: 0.8, other: 0.8 } as const;
+/** A faint glow in the texture's own colour, so the shadow side doesn't go black. */
+const SELF_LIGHT = 0.2;
 /** Environment reflection strength, matching the KayKit figures' lift. */
 const ENV_LIGHT = 1.6;
 
-function tinted(m: Material, hex: string | null): Material {
+function tinted(m: Material, hex: string | null, lift: number): Material {
   const c = (m as MeshStandardMaterial).clone();
   if (hex) c.color = new Color(hex);
-  // Lift the dark painted textures: the texture glows faintly in its own (tinted) colour.
+  c.userData = { ...c.userData, mwLift: lift };
   c.emissiveMap = c.map;
   c.emissive = c.color.clone();
   c.emissiveIntensity = SELF_LIGHT;
@@ -149,19 +155,19 @@ function tinted(m: Material, hex: string | null): Material {
 }
 
 function tintAll(root: Object3D, hl: HumanLook): void {
-  const cloth = tintOf(hl.cloth, 0.7);
-  const skin = tintOf(hl.skin, 0.7);
+  const cloth = tintOf(hl.cloth, 0.55);
+  const skin = tintOf(hl.skin, 0.6);
   const hair = tintOf(hl.hairColor, 0.35);
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const pick = (m: Material): Material =>
       /Ranger|Peasant/.test(m.name)
-        ? tinted(m, cloth)
+        ? tinted(m, cloth, LIFT.cloth)
         : /Superhero|Regular/.test(m.name)
-          ? tinted(m, skin)
+          ? tinted(m, skin, LIFT.skin)
           : /Hair/.test(m.name)
-            ? tinted(m, hair)
-            : tinted(m, null);
+            ? tinted(m, hair, LIFT.hair)
+            : tinted(m, null, LIFT.other);
     o.material = Array.isArray(o.material)
       ? (o.material as Material[]).map(pick)
       : pick(o.material as Material);

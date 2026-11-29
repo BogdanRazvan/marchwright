@@ -42,10 +42,12 @@ animations. The puppet code is removed.
 
 ## Lighting (2026-11-29)
 
-The kit's painted textures are dark and the dungeon light is dim, so the figures read black at
-battle distance. Each human material now glows faintly in its own texture colour (`SELF_LIGHT`
-0.85, `ENV_LIGHT` 1.6 in `humans.ts`), and the cloth and skin tints are lifted further toward white
-(0.7). The 4-star and boss glow no longer overwrites this lift.
+The kit's textures are painted dark (cloth averages about 60 of 255) and the arena light was dim,
+so figures read black. Tints and glow only multiply a dark texture, so the fix lifts the texture
+itself: a gamma below 1 in the shader (`mwLift`: cloth 0.5, skin 0.75, hair 0.8; `LIFT` in
+`humans.ts`), plus a faint self glow (0.2). On your report that everything was too dark, the arena
+is brighter too: exposure 0.88 to 1.05, hemisphere light 0.32 to 0.6, environment 0.12 to 0.25
+(`BattleView3D.ts`).
 
 ## Results
 
