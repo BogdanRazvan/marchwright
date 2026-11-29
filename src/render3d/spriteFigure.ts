@@ -1,0 +1,317 @@
+/**
+ * The sprite card (spec 0026): a pilot unit's pixel sprite, drawn 1 to 1 in the pixel look. It is
+ * a flat card facing the camera, a child of the unit's group beside its 3D model; the model keeps
+ * playing its clips (hidden in the pixel look) and the card shows the matching sprite frame.
+ *
+ * The card writes alpha exactly `SPRITE_MASK` with blending off, so the pixel pipeline knows a
+ * sprite pixel and leaves its colour as drawn (no tone mapping, grade, outline or palette snap).
+ */
+import {
+  CircleGeometry,
+  Color,
+  CustomBlending,
+  DataTexture,
+  DoubleSide,
+  Mesh,
+  MeshBasicMaterial,
+  NearestFilter,
+  NoBlending,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  PlaneGeometry,
+  RGBAFormat,
+  ShaderMaterial,
+  SrcAlphaFactor,
+  UnsignedByteType,
+  Vector2,
+  Vector3,
+  ZeroFactor,
+  type AnimationAction,
+  type AnimationMixer,
+  type Camera,
+} from 'three';
+import type { Clips } from '../art/look3d';
+import { composeFrame } from '../art/sprites/compose';
+import { isLoopRole, loopFrame, oneShotFrame, pickPlaying, roleOfClip } from '../art/sprites/pick';
+import type { SpriteTeam } from '../art/sprites/ramps';
+import { SPRITE_ROLES, type SpriteDef, type SpriteRole } from '../art/sprites/types';
+import { contactFraction } from './clipTiming';
+import { PIXEL, SPRITE_MASK } from './pixel';
+
+/** Blob shadow: an ellipse this many cells across and deep, at this opacity (palette ink). */
+const SHADOW = { w: 0.7, d: 0.35, opacity: 0.45, y: 0.072 } as const;
+/** Facing flips only past this much sideways turn (no flicker when a unit faces the camera). */
+const FLIP_DEADBAND = 0.15;
+
+interface Atlas {
+  readonly texture: DataTexture;
+  /** Each role's frames: top left texel of the frame in the atlas. */
+  readonly cells: Readonly<Record<SpriteRole, readonly [number, number][]>>;
+}
+
+const atlases = new Map<string, Atlas>();
+
+/** Every composed frame of one def for one side, in one texture (built once, shared). */
+function atlasFor(def: SpriteDef, team: SpriteTeam): Atlas {
+  const key = `${def.unit}:${team}`;
+  const have = atlases.get(key);
+  if (have) return have;
+  const { w, h } = def.size;
+  const count = SPRITE_ROLES.reduce((n, r) => n + def.anims[r].frames.length, 0);
+  const cols = Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / cols);
+  const aw = cols * w;
+  const ah = rows * h;
+  const data = new Uint8Array(aw * ah * 4);
+  const cells = {} as Record<SpriteRole, [number, number][]>;
+  let n = 0;
+  for (const role of SPRITE_ROLES) {
+    cells[role] = [];
+    def.anims[role].frames.forEach((_, i) => {
+      const ox = (n % cols) * w;
+      const oy = Math.floor(n / cols) * h;
+      n++;
+      cells[role].push([ox, oy]);
+      const f = composeFrame(def, role, i, team);
+      for (let y = 0; y < h; y++) {
+        data.set(f.rgba.subarray(y * w * 4, (y + 1) * w * 4), ((oy + y) * aw + ox) * 4);
+      }
+    });
+  }
+  const texture = new DataTexture(data, aw, ah, RGBAFormat, UnsignedByteType);
+  texture.magFilter = NearestFilter;
+  texture.minFilter = NearestFilter;
+  texture.generateMipmaps = false;
+  texture.flipY = false;
+  texture.needsUpdate = true;
+  const atlas = { texture, cells };
+  atlases.set(key, atlas);
+  return atlas;
+}
+
+const VERT = `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const FRAG = `
+precision highp float;
+uniform sampler2D tAtlas;
+uniform vec2 uCell;
+uniform vec2 uSize;
+uniform float uFlip;
+uniform vec3 uTint;
+uniform vec3 uAdd;
+uniform vec3 uEdge;
+uniform float uDissolve;
+uniform float uStealth;
+uniform float uMask;
+varying vec2 vUv;
+float mwHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec3 mwLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+void main() {
+  ivec2 size = ivec2(uSize);
+  ivec2 t = clamp(ivec2(floor(vUv * uSize)), ivec2(0), size - 1);
+  t.y = size.y - 1 - t.y;
+  if (uFlip > 0.5) t.x = size.x - 1 - t.x;
+  vec4 c = texelFetch(tAtlas, ivec2(uCell) + t, 0);
+  if (c.a < 0.5) discard;
+  // Stealth: every other sprite pixel left out (a checker).
+  if (uStealth > 0.5 && ((t.x + t.y) & 1) == 1) discard;
+  // The death dissolve, in whole sprite pixels, with a glowing edge.
+  float n = mwHash(vec2(t) + 0.5);
+  if (n < uDissolve) discard;
+  vec3 col = mwLinear(c.rgb) * uTint + uAdd;
+  if (uDissolve > 0.0 && n < uDissolve + 0.08) col = uEdge;
+  gl_FragColor = vec4(col, uMask);
+}`;
+
+export interface SpriteShade {
+  /** Light tint per channel (0.85..1.15), the same on every pixel. */
+  readonly tint: Color;
+  /** Hit glow colour times strength, plus status glow (both linear, added). */
+  readonly add: Color;
+  readonly edge: Color;
+  readonly dissolve: number;
+  readonly stealth: boolean;
+}
+
+export class SpriteCard {
+  readonly mesh: Mesh<PlaneGeometry, ShaderMaterial>;
+  readonly shadow: Mesh<CircleGeometry, MeshBasicMaterial>;
+  private readonly atlas: Atlas;
+  private facing = 1;
+  private readonly uni: {
+    uCell: { value: Vector2 };
+    uFlip: { value: number };
+    uTint: { value: Color };
+    uAdd: { value: Color };
+    uEdge: { value: Color };
+    uDissolve: { value: number };
+    uStealth: { value: number };
+  };
+  private readonly at = new Vector3();
+  private readonly dir = new Vector3();
+
+  constructor(
+    readonly def: SpriteDef,
+    team: SpriteTeam,
+  ) {
+    this.atlas = atlasFor(def, team);
+    const material = new ShaderMaterial({
+      uniforms: {
+        tAtlas: { value: this.atlas.texture },
+        uCell: { value: new Vector2() },
+        uSize: { value: new Vector2(def.size.w, def.size.h) },
+        uFlip: { value: 0 },
+        uTint: { value: new Color(1, 1, 1) },
+        uAdd: { value: new Color(0, 0, 0) },
+        uEdge: { value: new Color(1, 1, 1) },
+        uDissolve: { value: 0 },
+        uStealth: { value: 0 },
+        uMask: { value: SPRITE_MASK },
+      },
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      blending: NoBlending,
+      side: DoubleSide,
+      depthWrite: true,
+    });
+    this.uni = material.uniforms as unknown as SpriteCard['uni'];
+    this.mesh = new Mesh(new PlaneGeometry(1, 1), material);
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = false;
+    this.mesh.receiveShadow = false;
+    this.mesh.name = 'spriteCard';
+    const shadowMat = new MeshBasicMaterial({
+      color: PIXEL.palette[0],
+      transparent: true,
+      opacity: SHADOW.opacity,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      // The floor's mask stays 0: colour blends, the scene image's alpha is kept.
+      blending: CustomBlending,
+      blendSrc: SrcAlphaFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+      blendSrcAlpha: ZeroFactor,
+      blendDstAlpha: OneFactor,
+    });
+    this.shadow = new Mesh(new CircleGeometry(0.5, 20), shadowMat);
+    this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.scale.set(SHADOW.w, SHADOW.d, 1);
+    this.shadow.castShadow = false;
+    this.shadow.receiveShadow = false;
+    this.setVisible(false);
+  }
+
+  setVisible(on: boolean): void {
+    this.mesh.visible = on;
+    this.shadow.visible = on;
+  }
+
+  /** The sprite frame the model's playing clip calls for. */
+  pickFrame(mixer: AnimationMixer, clips: Clips): { role: SpriteRole; index: number } {
+    // three keeps a mixer's actions in a private list; the card reads it (never writes). Actions
+    // that were made but never started (or were stopped) are listed too: only scheduled ones play.
+    const actions = (mixer as unknown as { _actions: AnimationAction[] })._actions;
+    const playing = pickPlaying(
+      clips,
+      actions.map((a) => ({
+        action: a,
+        name: a.getClip().name,
+        enabled: a.enabled && a.isScheduled(),
+        weight: a.getEffectiveWeight(),
+        time: a.time,
+      })),
+    );
+    if (!playing) return { role: 'idle', index: 0 };
+    const role = roleOfClip(clips, playing.name);
+    const clip = playing.action.getClip();
+    const index = isLoopRole(role)
+      ? loopFrame(this.def, role, playing.time, clip.duration)
+      : oneShotFrame(this.def, role, playing.time, clip.duration, contactFraction(clip.name));
+    return { role, index };
+  }
+
+  /**
+   * Per frame, right after the camera snap: show `frame`, face left or right by `yaw`, and place the
+   * card so the sprite's feet land on a whole scene pixel at `anchor` (world), facing the camera.
+   * `groupPos` is the parent group's world position (the group is never rotated or scaled).
+   */
+  place(
+    frame: { role: SpriteRole; index: number },
+    anchor: Vector3,
+    groupPos: Vector3,
+    yaw: number,
+    cam: Camera,
+    right: Vector3,
+    up: Vector3,
+  ): void {
+    const cell = this.atlas.cells[frame.role][frame.index] ?? this.atlas.cells.idle[0] ?? [0, 0];
+    this.uni.uCell.value.set(cell[0], cell[1]);
+    const side = this.dir.set(Math.sin(yaw), 0, Math.cos(yaw)).dot(right);
+    if (side > FLIP_DEADBAND) this.facing = 1;
+    else if (side < -FLIP_DEADBAND) this.facing = -1;
+    this.uni.uFlip.value = this.facing < 0 ? 1 : 0;
+    const px = PIXEL.worldPerPixel;
+    const { w, h } = this.def.size;
+    // The anchor onto the pixel grid (the camera is snapped so pixel edges sit on multiples of px).
+    const a = this.at.copy(anchor);
+    const r = a.dot(right);
+    const u = a.dot(up);
+    a.addScaledVector(right, Math.round(r / px) * px - r);
+    a.addScaledVector(up, Math.round(u / px) * px - u);
+    // The frame's feet point sits at the anchor; a flipped frame mirrors around the canvas centre.
+    const ax = this.facing < 0 ? w - this.def.anchor.x : this.def.anchor.x;
+    a.addScaledVector(right, (w / 2 - ax) * px);
+    a.addScaledVector(up, (this.def.anchor.y - h / 2) * px);
+    this.mesh.position.copy(a).sub(groupPos);
+    this.mesh.quaternion.copy(cam.quaternion);
+    this.mesh.scale.set(w * px, h * px, 1);
+    this.shadow.position.set(anchor.x - groupPos.x, SHADOW.y - groupPos.y, anchor.z - groupPos.z);
+  }
+
+  shade(s: SpriteShade): void {
+    this.uni.uTint.value.copy(s.tint);
+    this.uni.uAdd.value.copy(s.add);
+    this.uni.uEdge.value.copy(s.edge);
+    this.uni.uDissolve.value = s.dissolve;
+    this.uni.uStealth.value = s.stealth ? 1 : 0;
+    this.shadow.material.opacity = SHADOW.opacity * (1 - s.dissolve);
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+    this.shadow.geometry.dispose();
+    this.shadow.material.dispose();
+  }
+}
+
+/**
+ * The light tint where a unit stands (spec 0026): ambient plus each torch's falloff, divided per
+ * channel by the board mean, clamped to 0.85..1.15. The sun and rim are left out (their shading is
+ * drawn into the pixels).
+ */
+export function lightAt(
+  pos: Vector3,
+  ambient: Color,
+  torches: readonly { color: Color; intensity: number; distance: number; position: Vector3 }[],
+  out: Color,
+): Color {
+  out.copy(ambient);
+  for (const t of torches) {
+    const d = pos.distanceTo(t.position);
+    const k = t.intensity / (1 + (d / Math.max(0.001, t.distance)) ** 2);
+    out.r += t.color.r * k;
+    out.g += t.color.g * k;
+    out.b += t.color.b * k;
+  }
+  return out;
+}
+
+export function tintFrom(light: Color, mean: Color, out: Color): Color {
+  const c = (v: number, m: number): number => Math.min(1.15, Math.max(0.85, m > 0 ? v / m : 1));
+  return out.setRGB(c(light.r, mean.r), c(light.g, mean.g), c(light.b, mean.b));
+}

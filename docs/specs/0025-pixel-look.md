@@ -69,6 +69,7 @@ all three, and must not touch `src/core` (battles stay deterministic).
   snap to whole scene pixels, and the idle camera drift is off. Zoom moves in 5 fixed steps across
   the current board's zoom range; one wheel notch is one step. Turning the camera still works
   (shimmer while turning is accepted). Switching look keeps the zoom as close as it can.
+  (The zoom clause is replaced by spec 0026 AC-10: zoom changes the pixel size.)
 - **AC-7**: Readability: in pixel mode, at the default zoom on a 1080p window, each unit stays a
   distinct shape with its team colour visible, and every HTML overlay (HP bars, damage numbers,
   labels, the damage meter) stays full resolution and sits on its unit (within one scene pixel).

@@ -52,6 +52,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildArena, type Arena } from './arena';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
+import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
 import type { BattleEvent, BattleResult, UnitDef } from '../core';
 import { BOARD_H, BOARD_W, HALF } from '../core';
 import {
@@ -89,18 +90,22 @@ import { InkGradeShader, createWorldLook, inkArena, maskFloor } from './ink';
 import {
   PIXEL,
   PixelCopyShader,
+  PixelGradeShader,
   PixelOutlineShader,
   PixelPaletteShader,
+  PixelToneShader,
   PixelUpscaleShader,
   WheelSteps,
+  clampLevel,
+  defaultPixelScale,
   lowResSize,
-  nearestStep,
   orthoHalfHeight,
-  pixelScale,
+  pixelLevels,
   snapToPixels,
-  zoomSteps,
+  stepLevel,
 } from './pixel';
 import { cockedFraction, contactFraction } from './clipTiming';
+import { SpriteCard, lightAt, tintFrom } from './spriteFigure';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
 
 const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer|Spear)/;
@@ -141,6 +146,8 @@ function findWeapon(root: Object3D): { obj: Object3D; base: Vector3; tip: Vector
 const TAIL_SEC = 1.2;
 /** Vertical field of view of the battle camera, in degrees. */
 const BASE_FOV = 25;
+/** Torch light at the middle of its flicker. */
+const TORCH_BASE = 2.6;
 /** Narrowest view (width / height) the base lens frames the board for; narrower views widen it. */
 const MIN_ASPECT = 1220 / 900;
 
@@ -343,6 +350,10 @@ interface Unit {
   /** Victory hop start (fx clock), -1 if none. */
   winAt: number;
   spawnFx: boolean;
+  /** The pixel sprite card of a pilot unit (spec 0026), shown in the pixel look instead of the model. */
+  readonly sprite: SpriteCard | null;
+  /** Present on the board: dropped in, or fallen (the intro and death rule both looks share). */
+  shown: boolean;
   readonly el: HTMLDivElement;
   readonly hpEl: HTMLDivElement;
   readonly shEl: HTMLDivElement;
@@ -449,6 +460,19 @@ export class BattleView3D {
   /** Battle seconds advanced this frame (unit motion is frame-rate independent). */
   private stepDt = 0;
   private readonly torches: PointLight[] = [];
+  /** Sprite light tint (spec 0026): the ambient term, and the board's mean light (per channel). */
+  private readonly spriteAmbient = new Color(0, 0, 0);
+  private readonly spriteMean = new Color(1, 1, 1);
+  private readonly spriteLight = new Color();
+  private readonly spriteShade = {
+    tint: new Color(1, 1, 1),
+    add: new Color(),
+    edge: new Color(),
+    dissolve: 0,
+    stealth: false,
+  };
+  private readonly spriteAnchor = new Vector3();
+  private readonly spriteGlow = new Color();
   private readonly flames: Vector3[] = [];
   private composer: EffectComposer | null = null;
   /** The grade's resolution in device pixels, for its grain. */
@@ -523,6 +547,9 @@ export class BattleView3D {
     w: number;
     h: number;
   } | null = null;
+  /** The pixel look's zoom (spec 0026): the scale k (0 = the default), and the default itself. */
+  private pixelK = 0;
+  private pixelDefaultK = 1;
   private readonly wheelSteps = new WheelSteps();
   /** Each unit's ink outline shells, found once when it is built. */
   private readonly shells = new WeakMap<Unit, Object3D[]>();
@@ -545,9 +572,9 @@ export class BattleView3D {
     return this.look === 'pixel' ? this.ortho : this.camera;
   }
 
-  /** The zoom steps of the pixel look, over this view's zoom range. */
-  private pixelZoomSteps(): number[] {
-    return zoomSteps(this.zoomLimits.min, this.zoomLimits.max);
+  /** The pixel look's zoom levels around this view's default scale. */
+  private pixelLevels(): number[] {
+    return pixelLevels(this.pixelDefaultK);
   }
 
   /** Switch between the ink and the pixel look, live (spec 0025). */
@@ -567,11 +594,8 @@ export class BattleView3D {
     this.worldLook.hatch.value = pixel ? 0 : 1;
     this.worldLook.floorMask.value = pixel ? 1 : 0;
     this.scene.background = pixel ? null : this.background;
-    // The pixel look zooms in fixed steps: start on the nearest one.
-    if (pixel) {
-      const steps = this.pixelZoomSteps();
-      this.camGoal.distance = steps[nearestStep(steps, this.camGoal.distance)] ?? this.camGoal.distance;
-    }
+    // The pixel look zooms by pixel size: it starts at the default scale.
+    if (pixel) this.pixelK = 0;
     for (const u of this.units.values()) this.applyLookToUnit(u);
     if (pixel) this.ensurePixel();
   }
@@ -1060,7 +1084,9 @@ export class BattleView3D {
       s.environmentIntensity = 0.25;
       pmrem.dispose();
     }
-    s.add(new HemisphereLight(0xffe0b5, 0x3a2c20, 0.6));
+    const hemi = new HemisphereLight(0xffe0b5, 0x3a2c20, 0.6);
+    s.add(hemi);
+    this.spriteAmbient.copy(hemi.color).multiplyScalar(hemi.intensity);
     const sun = new DirectionalLight(0xffefd6, 2.2);
     this.sun = sun;
     sun.position.set(-3.2, 8.5, 5);
@@ -1104,8 +1130,70 @@ export class BattleView3D {
       this.flames.push(f);
     }
     this.fxScene.add(this.fx.group, this.sfx.group);
+    this.measureSpriteLight();
     // Spikes are solid, lit and cast shadows: they live in the main scene.
     this.scene.add(this.sfx.solid);
+  }
+
+  /** The board's mean sprite light (spec 0026), over the 64 cell centres at the torches' middle flicker. */
+  private measureSpriteLight(): void {
+    const torches = this.torches.map((t) => ({
+      color: t.color,
+      intensity: TORCH_BASE,
+      distance: t.distance,
+      position: t.getWorldPosition(new Vector3()),
+    }));
+    const sum = new Color(0, 0, 0);
+    const p = new Vector3();
+    const c = new Color();
+    for (let y = 0; y < BOARD_H; y++) {
+      for (let x = 0; x < BOARD_W; x++) {
+        lightAt(this.cellToWorld(x, y, p), this.spriteAmbient, torches, c);
+        sum.add(c);
+      }
+    }
+    this.spriteMean.copy(sum).multiplyScalar(1 / (BOARD_W * BOARD_H));
+  }
+
+  /**
+   * Per frame, right after the camera snap (spec 0026): each pilot unit's sprite frame from its
+   * model's playing clip, its placement on whole scene pixels, its light tint and glows.
+   */
+  private placeSprites(): void {
+    const cam = this.ortho;
+    const torches = this.torches.map((t) => ({
+      color: t.color,
+      intensity: t.intensity,
+      distance: t.distance,
+      position: t.position,
+    }));
+    for (const u of this.units.values()) {
+      const card = u.sprite;
+      if (!card?.mesh.visible) continue;
+      u.group.updateMatrixWorld(true);
+      // The model root's offset from the group, translation only: lunges, knockback, hops, the
+      // caster's rise and the spawn drop carry over; squash, lean and turns never stretch the card.
+      const anchor = this.spriteAnchor.copy(u.group.position).add(u.model.root.position);
+      card.place(
+        card.pickFrame(u.model.mixer, u.look.clips),
+        anchor,
+        u.group.position,
+        u.yaw,
+        cam,
+        this.camRight,
+        this.camUp,
+      );
+      const sh = u.model.shading;
+      const out = this.spriteShade;
+      tintFrom(lightAt(anchor, this.spriteAmbient, torches, this.spriteLight), this.spriteMean, out.tint);
+      out.add.copy(sh.hitColor.value).multiplyScalar(sh.hitAmt.value);
+      const mat = u.model.materials[0];
+      if (mat) out.add.add(this.spriteGlow.copy(mat.emissive).multiplyScalar(mat.emissiveIntensity));
+      out.edge.copy(sh.edgeColor.value);
+      out.dissolve = sh.dissolve.value;
+      out.stealth = u.ghosted;
+      card.shade(out);
+    }
   }
 
   private setupComposer(): void {
@@ -1223,18 +1311,30 @@ export class BattleView3D {
     );
     bloom.enabled = this.quality >= 2;
     composer.addPass(bloom);
-    composer.addPass(new OutputPass());
-    const grade = new ShaderPass(InkGradeShader);
-    const gu = grade.uniforms as { uGrain: { value: number }; uVignette: { value: number } };
+    // Tone mapping that leaves sprite pixels as drawn (spec 0026); it reads them before bloom.
+    const tone = new ShaderPass(PixelToneShader);
+    const tu = tone.uniforms as { tScene: { value: unknown }; toneMappingExposure: { value: number } };
+    tu.tScene.value = sceneTarget.texture;
+    tu.toneMappingExposure.value = r.toneMappingExposure;
+    composer.addPass(tone);
+    const grade = new ShaderPass(PixelGradeShader);
+    const gu = grade.uniforms as {
+      uGrain: { value: number };
+      uVignette: { value: number };
+      tMask: { value: unknown };
+    };
     gu.uGrain.value = 0;
     gu.uVignette.value = PIXEL.vignette;
+    gu.tMask.value = sceneTarget.texture;
     composer.addPass(grade);
     const outline = new ShaderPass(PixelOutlineShader);
     const ou = outline.uniforms as { tMask: { value: unknown }; tDepth: { value: unknown } };
     ou.tMask.value = sceneTarget.texture;
     ou.tDepth.value = sceneTarget.depthTexture;
     composer.addPass(outline);
-    composer.addPass(new ShaderPass(PixelPaletteShader));
+    const palettePass = new ShaderPass(PixelPaletteShader);
+    (palettePass.uniforms as { tMask: { value: unknown } }).tMask.value = sceneTarget.texture;
+    composer.addPass(palettePass);
     const upscale = new ShaderPass(PixelUpscaleShader);
     composer.addPass(upscale);
     this.pixel = { composer, sceneTarget, bloom, grade, outline, upscale, k: 0, w: 0, h: 0 };
@@ -1243,14 +1343,21 @@ export class BattleView3D {
     this.fitPixel();
   }
 
-  /** Size the pixel pipeline to the drawing buffer: a whole number scale k, low resolution about 360 tall. */
+  /**
+   * Size the pixel pipeline to the drawing buffer at the current zoom (spec 0026): a whole number
+   * scale k from the zoom levels; the default is the scale whose view best matches the ink look's
+   * framing at the home orbit. A resize picks the default again and clamps the current level.
+   */
   private fitPixel(): void {
     const r = this.renderer;
     const px = this.pixel;
     if (!r || !px) return;
     const bw = r.domElement.width;
     const bh = r.domElement.height;
-    const k = pixelScale(bh);
+    const home = this.lineup ? this.homeOrbit.distance : DEFAULT_ORBIT.distance;
+    this.pixelDefaultK = defaultPixelScale(bh, 2 * orthoHalfHeight(home, this.camera.fov));
+    this.pixelK = this.pixelK > 0 ? clampLevel(this.pixelLevels(), this.pixelK) : this.pixelDefaultK;
+    const k = this.pixelK;
     const { w, h } = lowResSize(bw, bh, k);
     (px.grade.uniforms as { uRes: { value: Vector2 } }).uRes.value.set(w, h);
     const up = px.upscale.uniforms as { uK: { value: number }; uBufferHeight: { value: number } };
@@ -1271,7 +1378,7 @@ export class BattleView3D {
     if (!r || !px) return;
     const cam = this.ortho;
     const ou = px.outline.uniforms as { uCrease: { value: number } };
-    ou.uCrease.value = PIXEL.creaseDepth * ((cam.top - cam.bottom) / px.h);
+    ou.uCrease.value = PIXEL.creaseDepth * PIXEL.worldPerPixel;
     r.setRenderTarget(px.sceneTarget);
     r.clear();
     r.render(this.scene, cam);
@@ -1292,27 +1399,28 @@ export class BattleView3D {
 
   /**
    * The orthographic camera for this frame: the orbit's position (no idle drift), aimed at the look
-   * target, its view box framing the target like the perspective camera, then the shake, then
-   * snapped so the world lands on whole scene pixels.
+   * target, its view box exactly the low resolution image times `worldPerPixel` (square scene
+   * pixels, spec 0026), then the shake, then snapped so the world lands on whole scene pixels.
    */
   private placeOrtho(shake: Vector3): void {
     const o = this.ortho;
-    const half = orthoHalfHeight(this.camOrbit.distance, this.camera.fov);
-    const aspect = this.opts.width / this.opts.height;
-    o.top = half;
-    o.bottom = -half;
-    o.left = -half * aspect;
-    o.right = half * aspect;
+    const px = PIXEL.worldPerPixel;
+    const lowW = this.pixel?.w ?? 1;
+    const lowH = this.pixel?.h ?? 1;
+    o.top = (lowH * px) / 2;
+    o.bottom = -o.top;
+    o.right = (lowW * px) / 2;
+    o.left = -o.right;
     o.updateProjectionMatrix();
     o.position.copy(this.camBase);
     o.lookAt(this.lookTarget);
     o.position.add(shake);
     o.updateMatrixWorld(true);
-    const lowH = this.pixel?.h ?? PIXEL.targetHeight;
     this.camRight.setFromMatrixColumn(o.matrixWorld, 0).normalize();
     this.camUp.setFromMatrixColumn(o.matrixWorld, 1).normalize();
-    snapToPixels(o.position, this.camRight, this.camUp, (2 * half) / lowH);
+    snapToPixels(o.position, this.camRight, this.camUp, px, (lowW % 2) / 2, (lowH % 2) / 2);
     o.updateMatrixWorld(true);
+    this.placeSprites();
   }
 
   // ----------------------------------------------------------------------------- loop
@@ -1450,7 +1558,8 @@ export class BattleView3D {
     }
     for (let i = 0; i < this.torches.length; i++) {
       const t = this.torches[i];
-      if (t) t.intensity = 2.6 + Math.sin(now * 0.011 + i * 1.7) * 0.35 + Math.sin(now * 0.027 + i) * 0.2;
+      if (t)
+        t.intensity = TORCH_BASE + Math.sin(now * 0.011 + i * 1.7) * 0.35 + Math.sin(now * 0.027 + i) * 0.2;
     }
     // Ease the camera toward the player's chosen orbit.
     const ease = 1 - Math.exp(-(dtMs / 1000) * 12);
@@ -1671,7 +1780,7 @@ export class BattleView3D {
     this.animateBody(u);
     if (u.aura) {
       u.aura.group.position.copy(u.group.position);
-      u.aura.group.visible = u.alive && u.model.root.visible && u.group.visible;
+      u.aura.group.visible = u.alive && u.shown && u.group.visible;
       u.aura.update(this.fxSec);
     }
     this.shadeUnit(u);
@@ -1999,13 +2108,11 @@ export class BattleView3D {
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
       if (this.look === 'pixel') {
-        // The pixel look zooms in fixed steps: wheel delta adds up, one step per notch.
+        // The pixel look zooms by pixel size: wheel delta adds up, one level per notch.
         const n = this.wheelSteps.add(e.deltaY);
         if (n === 0) return;
-        const steps = this.pixelZoomSteps();
-        const i = Math.min(steps.length - 1, Math.max(0, nearestStep(steps, g.distance) + n));
-        g.distance = steps[i] ?? g.distance;
-        save();
+        this.pixelK = stepLevel(this.pixelLevels(), this.pixelK || this.pixelDefaultK, n);
+        this.fitPixel();
         return;
       }
       g.distance = Math.min(
@@ -2017,8 +2124,8 @@ export class BattleView3D {
     const reset = (): void => {
       Object.assign(g, this.lineup ? this.homeOrbit : DEFAULT_ORBIT);
       if (this.look === 'pixel') {
-        const steps = this.pixelZoomSteps();
-        g.distance = steps[Math.floor(steps.length / 2)] ?? g.distance;
+        this.pixelK = this.pixelDefaultK;
+        this.fitPixel();
       }
       save();
     };
@@ -2089,7 +2196,10 @@ export class BattleView3D {
     const sec = this.cursor / this.tps;
     // Intro: drop in from above with a little overshoot, staggered per unit.
     const ts = this.fxSec - u.spawnAt;
-    u.model.root.visible = ts >= 0 || !u.alive;
+    u.shown = ts >= 0 || !u.alive;
+    const spriteOn = u.sprite !== null && this.look === 'pixel';
+    u.model.root.visible = u.shown && !spriteOn;
+    u.sprite?.setVisible(u.shown && spriteOn);
     if (ts >= 0 && ts < 0.45) {
       const t = ts / 0.45;
       const fall = 1 - t * t;
@@ -2386,6 +2496,10 @@ export class BattleView3D {
     model.root.rotation.order = 'YXZ';
     const group = new Group();
     group.add(model.root);
+    // Pilot units also carry their pixel sprite (spec 0026); the look decides which one shows.
+    const spriteDef = SPRITE_PILOT.has(def.id) ? SPRITE_DEFS[def.id] : undefined;
+    const sprite = spriteDef ? new SpriteCard(spriteDef, e.team) : null;
+    if (sprite) group.add(sprite.mesh, sprite.shadow);
 
     // Team base disc and rarity ring under the feet.
     const disc = new Mesh(
@@ -2521,6 +2635,8 @@ export class BattleView3D {
       castUntil: -10,
       winAt: -1,
       spawnFx: true,
+      sprite,
+      shown: false,
       el,
       hpEl,
       shEl,

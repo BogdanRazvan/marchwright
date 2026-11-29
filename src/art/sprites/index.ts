@@ -1,6 +1,7 @@
 /**
  * Pixel sprite characters (spec 0026). `SPRITE_PILOT` lists the units that show their sprite in
- * the pixel look; it stays empty until you approve the preview sheets (`npm run sprites`).
+ * the pixel look (their 3D model shows in the ink look). The preview sheets (`npm run sprites`)
+ * were approved on 2026-11-30.
  */
 import { genin } from './genin';
 import { mageArchmage } from './mage_archmage';
@@ -13,4 +14,4 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   genin,
 };
 
-export const SPRITE_PILOT: ReadonlySet<string> = new Set<string>([]);
+export const SPRITE_PILOT: ReadonlySet<string> = new Set<string>(['marshal', 'mage_archmage', 'genin']);

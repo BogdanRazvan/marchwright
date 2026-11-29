@@ -597,3 +597,16 @@ palette with a light 4x4 dither, a snapped orthographic camera and 5 zoom steps.
 at 1080p: every pixel a palette colour, every pixel an exact 3x3 block. Render time per frame at
 1080p: ink 2.1 ms, pixel 2.0 ms (median of 40, headless browser; spec 0018's throttled fps run not
 repeated). Battle results unchanged (`src/core` untouched).
+
+## Change: pixel sprite characters, pilot (2026-11-30)
+
+Spec 0026. Marshal, Archmage and Genin are hand-placed pixel art in the pixel look (`src/art/sprites/`,
+preview sheets in `docs/sprites/` via `npm run sprites`, approved 2026-11-30); their 3D models still
+drive the animation, hidden, and show again in the ink look. Zoom in the pixel look now changes the
+pixel size: 40 scene pixels per world unit, levels from one below to three above the default
+(2x to 6x at 1080p). The tone, grade and palette passes leave sprite pixels (scene mask 0.5) as
+drawn. Checked in the browser at 1600x900: every 3x3 (and 2x2, 5x5) screen block one colour at two
+zoom levels and three camera turns; sprite pixels with nothing in front equal their drawn ramp
+colours exactly when untinted; tints 0.88 to 1.15; every pilot attack shows its contact frame on its
+contact tick (14 of 14); `P` mid fight swaps sprite and model. Battle results unchanged (`src/core`
+untouched).

@@ -1,14 +1,20 @@
 /**
- * The pixel look (spec 0025): the battlefield drawn at about 360 pixels tall, outlined, mapped to a
- * 32 colour palette with a light ordered dither, and scaled up with hard edges. This file holds the
- * tuning, the pure helpers (sizes, zoom steps, camera snapping, palette maths) and the shaders.
+ * The pixel look (spec 0025): the battlefield drawn at low resolution, outlined, mapped to a 32
+ * colour palette with a light ordered dither, and scaled up with hard edges. Zoom changes the pixel
+ * size (spec 0026), so one world unit is always the same number of scene pixels and pixel sprites
+ * are drawn 1 to 1. This file holds the tuning, the pure helpers (sizes, zoom levels, camera
+ * snapping, palette maths) and the shaders.
  */
 import { Vector3 } from 'three';
+import { InkGradeShader } from './ink';
 import { TEAM_COLOR } from './types';
 
 export const PIXEL = {
-  /** Internal height the scene aims for; the real one is the buffer height over a whole number scale. */
-  targetHeight: 360,
+  /** World units per scene pixel across the camera plane (40 scene pixels per world unit). */
+  worldPerPixel: 1 / 40,
+  /** Zoom levels: whole number scales from this many below to this many above the default. */
+  zoomBelow: 1,
+  zoomAbove: 3,
   /**
    * The palette, as sRGB hex. Entry 0 is the outline ink. The two team colours are members, so team
    * tints survive the mapping.
@@ -60,18 +66,12 @@ export const PIXEL = {
   bloomThreshold: 0.92,
   /** How much of the ink grade's vignette is kept (1 = all; a full vignette bands into big steps). */
   vignette: 0.5,
-  zoomSteps: 5,
-  /** Wheel delta that makes one zoom step (adds up, so trackpads don't skip steps). */
+  /** Wheel delta that makes one zoom level (adds up, so trackpads don't skip steps). */
   wheelPerStep: 100,
   /** Orthographic camera near and far planes (the camera sits at most about 50 units out). */
   near: 1,
   far: 60,
 } as const;
-
-/** Whole number scale from the drawing buffer to the low resolution image. */
-export function pixelScale(bufferHeight: number, target: number = PIXEL.targetHeight): number {
-  return Math.max(1, Math.round(bufferHeight / target));
-}
 
 /** The low resolution image for a drawing buffer at scale `k`: the last column and row may be cut short. */
 export function lowResSize(bufferWidth: number, bufferHeight: number, k: number): { w: number; h: number } {
@@ -83,18 +83,49 @@ export function orthoHalfHeight(distance: number, fovDeg: number): number {
   return distance * Math.tan((fovDeg * Math.PI) / 360);
 }
 
-/** The zoom distances, evenly spread from `min` to `max`. */
-export function zoomSteps(min: number, max: number, n: number = PIXEL.zoomSteps): number[] {
-  if (n <= 1) return [(min + max) / 2];
-  return Array.from({ length: n }, (_, i) => min + ((max - min) * i) / (n - 1));
+/**
+ * The default pixel scale for a drawing buffer `bufferHeight` tall: the whole number scale whose view
+ * box height (low resolution rows times `worldPerPixel`) is nearest `viewHeight` (world units, the
+ * ink look's framing at the home orbit).
+ */
+export function defaultPixelScale(
+  bufferHeight: number,
+  viewHeight: number,
+  worldPerPixel: number = PIXEL.worldPerPixel,
+): number {
+  let best = 1;
+  let bestD = Infinity;
+  for (let k = 1; k <= Math.max(1, bufferHeight); k++) {
+    const d = Math.abs(Math.ceil(bufferHeight / k) * worldPerPixel - viewHeight);
+    if (d < bestD) {
+      bestD = d;
+      best = k;
+    }
+    // Past the target the view only shrinks further.
+    if (Math.ceil(bufferHeight / k) * worldPerPixel < viewHeight) break;
+  }
+  return best;
 }
 
-/** Index of the step nearest `d`. */
-export function nearestStep(steps: readonly number[], d: number): number {
-  let best = 0;
-  for (let i = 1; i < steps.length; i++)
-    if (Math.abs((steps[i] ?? 0) - d) < Math.abs((steps[best] ?? 0) - d)) best = i;
-  return best;
+/** The zoom levels around a default scale: one below to three above, never below 1. */
+export function pixelLevels(defaultK: number): number[] {
+  const out: number[] = [];
+  for (let k = Math.max(1, defaultK - PIXEL.zoomBelow); k <= defaultK + PIXEL.zoomAbove; k++) out.push(k);
+  return out;
+}
+
+/** The level `n` wheel steps from `k` (positive = zoom out = a smaller scale), clamped to `levels`. */
+export function stepLevel(levels: readonly number[], k: number, n: number): number {
+  const i = levels.indexOf(k);
+  const at = i < 0 ? 0 : i;
+  return levels[Math.min(levels.length - 1, Math.max(0, at - n))] ?? k;
+}
+
+/** `k` clamped into `levels`. */
+export function clampLevel(levels: readonly number[], k: number): number {
+  const lo = levels[0] ?? k;
+  const hi = levels[levels.length - 1] ?? k;
+  return Math.min(hi, Math.max(lo, k));
 }
 
 /** Adds up wheel delta and gives whole steps out (positive = zoom out). */
@@ -115,14 +146,23 @@ export class WheelSteps {
 
 /**
  * Move `pos` within the plane of `right` and `up` (unit vectors) so it sits on a whole multiple of
- * `px` along each: everything fixed in the world then lands on the same scene pixels every frame.
+ * `px` along each, plus `offR` and `offU` pixels (a half pixel when the view is an odd number of
+ * pixels wide or tall, so pixel edges, not centres, fall on the grid): everything fixed in the world
+ * then lands on the same scene pixels every frame.
  */
-export function snapToPixels(pos: Vector3, right: Vector3, up: Vector3, px: number): Vector3 {
+export function snapToPixels(
+  pos: Vector3,
+  right: Vector3,
+  up: Vector3,
+  px: number,
+  offR = 0,
+  offU = 0,
+): Vector3 {
   if (!(px > 0)) return pos;
   const r = pos.dot(right);
   const u = pos.dot(up);
-  pos.addScaledVector(right, Math.round(r / px) * px - r);
-  pos.addScaledVector(up, Math.round(u / px) * px - u);
+  pos.addScaledVector(right, (Math.round(r / px - offR) + offR) * px - r);
+  pos.addScaledVector(up, (Math.round(u / px - offU) + offU) * px - u);
   return pos;
 }
 
@@ -181,7 +221,8 @@ void main() { gl_FragColor = texelFetch(tSrc, ivec2(gl_FragCoord.xy), 0); }`,
 };
 
 /**
- * Silhouettes from the scene's figure mask (its alpha: figures 1, floor and sky 0), inner creases
+ * Silhouettes from the scene's figure mask (its alpha: 3D figures 1, sprites 0.5, floor and sky 0;
+ * only 3D figures count here, sprites carry their own outline), inner creases
  * from the second difference of view depth inside the mask. Runs on display (sRGB) colours.
  */
 export const PixelOutlineShader = {
@@ -234,11 +275,80 @@ void main() {
 }`,
 };
 
-/** The 4x4 ordered dither, then the nearest palette entry by OKLab distance. */
+/** A sprite pixel's mark in the scene image's alpha (spec 0026): 3D figures 1, everything else 0. */
+export const SPRITE_MASK = 0.5;
+/** GLSL: whether a scene alpha marks a sprite pixel. */
+const IS_SPRITE = `bool mwSprite(float a) { return a > 0.25 && a < 0.75; }`;
+
+/**
+ * Tone mapping for the pixel look, in place of the output pass (spec 0026): ACES and sRGB on the
+ * bloomed image, except on sprite pixels, whose colour is taken from the scene image before bloom
+ * and only encoded to sRGB (sprites are drawn in their final colours).
+ */
+export const PixelToneShader = {
+  name: 'PixelToneShader',
+  uniforms: {
+    tDiffuse: { value: null },
+    tScene: { value: null },
+    toneMappingExposure: { value: 1 },
+  },
+  vertexShader: `void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+precision highp float;
+uniform sampler2D tDiffuse;
+uniform sampler2D tScene;
+uniform float toneMappingExposure;
+${IS_SPRITE}
+vec3 mwRrtOdt(vec3 v) {
+  vec3 a = v * (v + 0.0245786) - 0.000090537;
+  vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+  return a / b;
+}
+// three's ACESFilmicToneMapping, kept identical so the 3D scene looks as it did with the output pass.
+vec3 mwAces(vec3 c) {
+  const mat3 inM = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+  const mat3 outM = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+  c *= toneMappingExposure / 0.6;
+  c = outM * mwRrtOdt(inM * c);
+  return clamp(c, 0.0, 1.0);
+}
+vec3 mwSrgb(vec3 c) {
+  return mix(pow(c, vec3(0.41666)) * 1.055 - vec3(0.055), c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308))));
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 scene = texelFetch(tScene, p, 0);
+  vec3 c = mwSprite(scene.a) ? clamp(scene.rgb, 0.0, 1.0) : mwAces(texelFetch(tDiffuse, p, 0).rgb);
+  gl_FragColor = vec4(mwSrgb(c), 1.0);
+}`,
+};
+
+/** The ink grade for the pixel look: the same grade, skipped on sprite pixels (spec 0026). */
+export const PixelGradeShader = {
+  name: 'PixelGradeShader',
+  uniforms: { ...InkGradeShader.uniforms, tMask: { value: null } },
+  vertexShader: InkGradeShader.vertexShader,
+  fragmentShader: InkGradeShader.fragmentShader
+    .replace(
+      'uniform sampler2D tDiffuse;',
+      `uniform sampler2D tDiffuse;\nuniform sampler2D tMask;\n${IS_SPRITE}`,
+    )
+    .replace(
+      'void main() {',
+      `void main() {
+  if (mwSprite(texelFetch(tMask, ivec2(gl_FragCoord.xy), 0).a)) {
+    gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 1.0);
+    return;
+  }`,
+    ),
+};
+
+/** The 4x4 ordered dither, then the nearest palette entry by OKLab distance; sprite pixels pass as drawn. */
 export const PixelPaletteShader = {
   name: 'PixelPaletteShader',
   uniforms: {
     tDiffuse: { value: null },
+    tMask: { value: null },
     uDither: { value: PIXEL.ditherStrength * PIXEL.paletteStep },
     // Vector3s: three uploads a uniform vec3 array from vectors, not from plain number triples.
     uLab: { value: PIXEL.palette.map((h) => new Vector3(...srgbToOklab(hexToRgb(h)))) },
@@ -248,7 +358,9 @@ export const PixelPaletteShader = {
   fragmentShader: `
 precision highp float;
 uniform sampler2D tDiffuse;
+uniform sampler2D tMask;
 uniform float uDither;
+${IS_SPRITE}
 uniform vec3 uLab[${N}];
 uniform vec3 uRgb[${N}];
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -268,6 +380,10 @@ vec3 mwOklab(vec3 c) {
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec3 c = texelFetch(tDiffuse, p, 0).rgb;
+  if (mwSprite(texelFetch(tMask, p, 0).a)) {
+    gl_FragColor = vec4(c, 1.0);
+    return;
+  }
   float t = (BAYER[(p.y & 3) * 4 + (p.x & 3)] + 0.5) / 16.0 - 0.5;
   vec3 lab = mwOklab(clamp(c + t * uDither, 0.0, 1.0));
   int best = 0;

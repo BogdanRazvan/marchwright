@@ -195,7 +195,8 @@ describe('composeFrame', () => {
 });
 
 describe('sprite pilot', () => {
-  it('stays empty until the preview sheets are approved', () => {
-    expect(SPRITE_PILOT.size).toBe(0);
+  it('is the three approved pilots, each with a sprite', () => {
+    expect([...SPRITE_PILOT].sort()).toEqual(['genin', 'mage_archmage', 'marshal']);
+    for (const id of SPRITE_PILOT) expect(SPRITE_DEFS[id]?.unit).toBe(id);
   });
 });

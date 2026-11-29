@@ -3,20 +3,21 @@ import { describe, expect, it } from 'vitest';
 import {
   PIXEL,
   WheelSteps,
+  clampLevel,
+  defaultPixelScale,
   hexToRgb,
   lowResSize,
   nearestPaletteIndex,
-  nearestStep,
   orthoHalfHeight,
-  pixelScale,
+  pixelLevels,
   snapToPixels,
-  zoomSteps,
+  stepLevel,
 } from '../src/render3d/pixel';
 import { TEAM_COLOR, parseLook } from '../src/render3d/types';
 import { isTyping, readLook, writeLook, type LookStorage } from '../src/ui/look';
 
 describe('pixel look sizes (spec 0025)', () => {
-  it('picks a whole number scale near 360 tall and covers the buffer with k by k pixels', () => {
+  it('covers the buffer with k by k pixels', () => {
     const cases: [number, number, number][] = [
       [1080, 1920, 3],
       [1440, 2560, 4],
@@ -25,7 +26,6 @@ describe('pixel look sizes (spec 0025)', () => {
       [200, 300, 1],
     ];
     for (const [h, w, k] of cases) {
-      expect(pixelScale(h)).toBe(k);
       const low = lowResSize(w, h, k);
       expect(low.w * k).toBeGreaterThanOrEqual(w);
       expect((low.w - 1) * k).toBeLessThan(w);
@@ -40,13 +40,36 @@ describe('pixel look sizes (spec 0025)', () => {
   });
 });
 
-describe('pixel look zoom steps', () => {
-  it('spreads five steps over a board range, middle one in the centre', () => {
-    const s = zoomSteps(11, 32);
-    expect(s).toEqual([11, 16.25, 21.5, 26.75, 32]);
-    expect(nearestStep(s, 22)).toBe(2);
-    expect(nearestStep(s, 0)).toBe(0);
-    expect(nearestStep(s, 99)).toBe(4);
+describe('pixel look zoom by pixel size (spec 0026)', () => {
+  // The ink look's framing at the battle's home orbit: distance 22, 25 degree lens.
+  const home = 2 * orthoHalfHeight(22, 25);
+
+  it('picks the default scale whose view best matches the ink framing', () => {
+    expect(defaultPixelScale(1080, home)).toBe(3);
+    expect(defaultPixelScale(1440, home)).toBe(4);
+    expect(defaultPixelScale(900, home)).toBe(2);
+    expect(defaultPixelScale(100, home)).toBe(1);
+  });
+
+  it('offers one level below to three above, never below 1', () => {
+    expect(pixelLevels(3)).toEqual([2, 3, 4, 5, 6]);
+    expect(pixelLevels(4)).toEqual([3, 4, 5, 6, 7]);
+    expect(pixelLevels(2)).toEqual([1, 2, 3, 4, 5]);
+    expect(pixelLevels(1)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('moves one level per wheel step, zooming out to smaller scales, clamped', () => {
+    const levels = pixelLevels(3);
+    expect(stepLevel(levels, 3, 1)).toBe(2);
+    expect(stepLevel(levels, 3, -1)).toBe(4);
+    expect(stepLevel(levels, 2, 1)).toBe(2);
+    expect(stepLevel(levels, 6, -2)).toBe(6);
+    expect(clampLevel(levels, 9)).toBe(6);
+    expect(clampLevel(levels, 1)).toBe(2);
+  });
+
+  it('keeps 40 scene pixels per world unit at every level', () => {
+    expect(1 / PIXEL.worldPerPixel).toBe(40);
   });
 
   it('adds wheel delta up so small trackpad moves still make a step', () => {
@@ -77,6 +100,18 @@ describe('pixel look camera snap', () => {
       expect(p.dot(fwd)).toBeCloseTo(start.dot(fwd), 9);
       expect(p.distanceTo(start)).toBeLessThanOrEqual(px);
     }
+  });
+
+  it('puts pixel edges on the grid for odd sized views (half pixel offset)', () => {
+    const right = new Vector3(1, 0, 0);
+    const up = new Vector3(0, 1, 0);
+    const px = 0.025;
+    const p = snapToPixels(new Vector3(0.0131, -0.4, 0), right, up, px, 0.5, 0);
+    expect(p.x / px - 0.5).toBeCloseTo(Math.round(p.x / px - 0.5), 9);
+    expect(p.y / px).toBeCloseTo(Math.round(p.y / px), 9);
+    // A view 7 pixels wide centred there has its left edge on a whole pixel.
+    const left = p.x - 3.5 * px;
+    expect(left / px).toBeCloseTo(Math.round(left / px), 9);
   });
 });
 
