@@ -42,12 +42,11 @@ import {
   MeshStandardMaterial,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { InkGradeShader, inkArena } from './ink';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { ColorCorrectionShader } from 'three/addons/shaders/ColorCorrectionShader.js';
-import { VignetteShader } from 'three/addons/shaders/VignetteShader.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildArena, type Arena } from './arena';
@@ -435,6 +434,8 @@ export class BattleView3D {
   private readonly torches: PointLight[] = [];
   private readonly flames: Vector3[] = [];
   private composer: EffectComposer | null = null;
+  /** The grade's resolution in device pixels, for its grain. */
+  private gradeRes: Vector2 | null = null;
   private aoPass: GTAOPass | null = null;
   /**
    * Automatic quality: 2 = full, 1 = no ambient occlusion, 0 = also a lower render resolution.
@@ -953,10 +954,10 @@ export class BattleView3D {
     if (this.renderer) {
       const pmrem = new PMREMGenerator(this.renderer);
       s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      s.environmentIntensity = 0.22;
+      s.environmentIntensity = 0.12;
       pmrem.dispose();
     }
-    s.add(new HemisphereLight(0xffe0b5, 0x241a12, 0.5));
+    s.add(new HemisphereLight(0xffe0b5, 0x241a12, 0.32));
     const sun = new DirectionalLight(0xffefd6, 2.2);
     sun.position.set(-3.2, 8.5, 5);
     sun.castShadow = true;
@@ -969,11 +970,13 @@ export class BattleView3D {
     sun.shadow.normalBias = 0.03;
     sun.shadow.radius = 3;
     s.add(sun);
-    const rim = new DirectionalLight(0x9fc2ff, 1.1);
+    const rim = new DirectionalLight(0x9fc2ff, 0.55);
     rim.position.set(2.5, 4, -7);
     s.add(rim);
 
     s.add(arena.group);
+    // The arena is inked too, its hatching fixed in the world (spec 0017).
+    inkArena(arena.group);
     // A faint glowing seam between the halves.
     const mid = new Mesh(
       new PlaneGeometry(BOARD_W, 0.04),
@@ -990,7 +993,7 @@ export class BattleView3D {
     s.add(mid);
 
     for (const f of arena.flames) {
-      const light = new PointLight(0xff8c3a, 3, 6, 1.8);
+      const light = new PointLight(0xff8c3a, 4.2, 6.5, 1.8);
       light.position.copy(f).add(new Vector3(0, 0.12, 0));
       s.add(light);
       this.torches.push(light);
@@ -1020,23 +1023,13 @@ export class BattleView3D {
     composer.addPass(ao);
     this.aoPass = ao;
     composer.addPass(new UnrealBloomPass(new Vector2(width, height), 0.28, 0.45, 0.92));
-    // Finish: a warm grade and vignette frame the fight (no depth blur: every unit must stay readable).
+    // Finish (spec 0017): the ink grade, muted colour, burnt blacks, a heavy vignette and a fixed
+    // paper grain (no depth blur: every unit must stay readable).
     composer.addPass(new OutputPass());
-    const grade = new ShaderPass(ColorCorrectionShader);
-    const gU = grade.uniforms as {
-      powRGB: { value: Vector3 };
-      mulRGB: { value: Vector3 };
-      addRGB: { value: Vector3 };
-    };
-    gU.powRGB.value.set(1.05, 1.02, 1.08);
-    gU.mulRGB.value.set(1.06, 1.0, 0.92);
-    gU.addRGB.value.set(0.012, 0.004, 0);
+    const grade = new ShaderPass(InkGradeShader);
+    this.gradeRes = (grade.uniforms as { uRes: { value: Vector2 } }).uRes.value;
+    this.gradeRes.set(width, height);
     composer.addPass(grade);
-    const vignette = new ShaderPass(VignetteShader);
-    const viU = vignette.uniforms as { offset: { value: number }; darkness: { value: number } };
-    viU.offset.value = 1.05;
-    viU.darkness.value = 1.25;
-    composer.addPass(vignette);
     this.composer = composer;
   }
 
@@ -1092,6 +1085,7 @@ export class BattleView3D {
     r.domElement.style.height = `${this.opts.height}px`;
     this.composer?.setPixelRatio(pr);
     this.composer?.setSize(this.opts.width, this.opts.height);
+    this.gradeRes?.set(this.opts.width * pr, this.opts.height * pr);
   }
 
   // ----------------------------------------------------------------------------- loop

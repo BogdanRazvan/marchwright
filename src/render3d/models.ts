@@ -39,6 +39,7 @@ import {
   type Mount,
 } from '../art/look3d';
 import { buildFigure, figurePose, standOnGround } from './figure';
+import { INK, INK_GLSL } from './ink';
 import { atlasColour, rgbToHsl, type Palette } from './palette';
 import { dressHorse, SADDLE_BONE } from './horse';
 import { figureMesh, MountRig, nodeName, seated, seatTracks } from './mount';
@@ -402,13 +403,7 @@ function dresser(
       mm.emissive.set(look.color);
       mm.emissiveIntensity = 0.08;
     }
-    addRimLight(
-      mm,
-      look.stars >= 3 ? look.color : '#ffe2b0',
-      look.stars >= 3 ? 0.55 : 0.32,
-      shading,
-      options,
-    );
+    addRimLight(mm, look.stars >= 3 ? look.color : '#ffe2b0', look.stars >= 3 ? 0.45 : 0.1, shading, options);
     matCache.set(m, mm);
     materials.push(mm);
     return mm;
@@ -667,10 +662,12 @@ uniform float mwHitAmt;
 uniform vec3 mwHitDir;
 uniform float mwDissolve;
 uniform vec3 mwEdgeColor;
+uniform float mwInkOn;
 varying vec3 vMwObj;
 varying float vMwY;
 varying float vMwCav;
 ${NOISE_GLSL}
+${INK_GLSL}
 void main() {`,
     )
     .replace(
@@ -720,7 +717,10 @@ void main() {`,
     )
     .replace(
       '#include <dithering_fragment>',
-      `vec3 mwNrm = normalize(normal);
+      `// Ink (spec 0017): the light flattened into bands, the darker ones hatched on the figure.
+      if (mwInkOn > 0.5)
+        gl_FragColor.rgb = mwInk(gl_FragColor.rgb, diffuseColor.rgb, vMwObj * ${INK.figureHatch.toFixed(1)}, ${INK.flatten}, ${INK.hatchStrength}, 1.0);
+      vec3 mwNrm = normalize(normal);
       float rimF = 1.0 - max(dot(mwNrm, normalize(vViewPosition)), 0.0);
       gl_FragColor.rgb += rimColor * pow(rimF, 2.6) * rimStrength;
       if (mwHitAmt > 0.0) {
@@ -761,9 +761,11 @@ function addRimLight(
     shader.uniforms.mwHitDir = fx.hitDir;
     shader.uniforms.mwDissolve = fx.dissolve;
     shader.uniforms.mwEdgeColor = fx.edgeColor;
+    // Glowing pieces (eyes, gems) stay lit; everything else is inked.
+    shader.uniforms.mwInkOn = { value: mat.name === 'Glow' ? 0 : 1 };
     patchCharacterShader(shader);
   };
-  mat.customProgramCacheKey = () => 'mw-rim4';
+  mat.customProgramCacheKey = () => 'mw-rim5';
 }
 
 /**
@@ -841,11 +843,12 @@ export function patchOutlineShader(shader: { vertexShader: string; fragmentShade
   shader.vertexShader = new Patch(shader.vertexShader)
     .replace(
       'void main() {',
-      'uniform float outlineThickness;\nuniform float mwObjScale;\nvarying vec3 vMwObj;\nvoid main() {',
+      `uniform float outlineThickness;\nuniform float mwObjScale;\nvarying vec3 vMwObj;\n${NOISE_GLSL}\nvoid main() {`,
     )
     .replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\nvMwObj = position * mwObjScale;\ntransformed += normalize(normal) * outlineThickness;',
+      // A brush line: its width swells and thins along the surface (spec 0017).
+      '#include <begin_vertex>\nvMwObj = position * mwObjScale;\ntransformed += normalize(normal) * outlineThickness * (0.8 + 0.4 * mwNoise(vMwObj * 3.5));',
     ).out;
   shader.fragmentShader = new Patch(shader.fragmentShader)
     .replace('void main() {', `uniform float mwDissolve;\nvarying vec3 vMwObj;\n${NOISE_GLSL}\nvoid main() {`)
@@ -856,9 +859,9 @@ export function patchOutlineShader(shader: { vertexShader: string; fragmentShade
     ).out;
 }
 
-const OUTLINE_COLOR = new Color('#1a120c');
+const OUTLINE_COLOR = new Color('#0b0806');
 /** Outline thickness in world units. */
-const OUTLINE_WORLD = 0.021;
+const OUTLINE_WORLD = 0.026;
 
 /**
  * Inverted-hull ink outline for every visible mesh (skinned bodies and bone-attached props):
@@ -885,7 +888,7 @@ function addOutlines(root: Object3D, fx: UnitShading): void {
       shader.uniforms.mwDissolve = fx.dissolve;
       patchOutlineShader(shader);
     };
-    mat.customProgramCacheKey = () => 'mw-outline2';
+    mat.customProgramCacheKey = () => 'mw-outline3';
     let hull: Mesh;
     if (m instanceof SkinnedMesh) {
       const sm = new SkinnedMesh(m.geometry, mat);

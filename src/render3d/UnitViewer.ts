@@ -75,9 +75,10 @@ export class UnitViewer {
     const s = this.scene;
     const pmrem = new PMREMGenerator(r);
     s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    s.environmentIntensity = 0.35;
+    // One hard key and little fill, as in battle, so the ink bands read (spec 0017).
+    s.environmentIntensity = 0.14;
     pmrem.dispose();
-    s.add(new HemisphereLight(0xffe6c4, 0x2a1d14, 0.7));
+    s.add(new HemisphereLight(0xffe6c4, 0x2a1d14, 0.35));
     const key = new DirectionalLight(0xfff0dc, 2.6);
     key.position.set(-2, 4, 3);
     key.castShadow = true;
@@ -89,10 +90,10 @@ export class UnitViewer {
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.02;
     s.add(key);
-    const rim = new DirectionalLight(0x9fc2ff, 2.2);
+    const rim = new DirectionalLight(0x9fc2ff, 0.7);
     rim.position.set(2.5, 2.5, -3);
     s.add(rim);
-    const warm = new DirectionalLight(0xff9a55, 0.9);
+    const warm = new DirectionalLight(0xff9a55, 0.35);
     warm.position.set(3, 1, 2);
     s.add(warm);
 

@@ -146,13 +146,14 @@ class UnitStage {
         const s = this.scene;
         const pmrem = new PMREMGenerator(r);
         s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-        s.environmentIntensity = 0.3;
+        // One hard key and little fill, as in battle, so the ink bands read (spec 0017).
+        s.environmentIntensity = 0.14;
         pmrem.dispose();
-        s.add(new HemisphereLight(0xffe6c4, 0x2a1d14, 0.8));
+        s.add(new HemisphereLight(0xffe6c4, 0x2a1d14, 0.4));
         const key = new DirectionalLight(0xfff0dc, 2.4);
         key.position.set(-2, 4, 3);
         s.add(key);
-        const rim = new DirectionalLight(0x9fc2ff, 1.8);
+        const rim = new DirectionalLight(0x9fc2ff, 0.7);
         rim.position.set(2.5, 2.5, -3);
         s.add(rim);
         // Full-body framing for a model normalised to 1 unit tall, seen slightly from above.

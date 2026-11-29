@@ -473,3 +473,27 @@ Spec: [0016](specs/0016-distinct-figures.md). Presentation only: `src/core` and 
   is lifted in the idle pose). The hunch comes off before clips bind (`unpose`), and soft hats wobble again.
 - **Performance:** about 3 to 8 merged meshes per figure. The first battle stays at the 60 fps display cap
   on the dev machine; not measured CPU throttled.
+
+## Change: ink rendering (2026-11-29)
+
+Spec: [0017](specs/0017-ink-rendering.md). Presentation only: `src/core` and battle results are untouched.
+
+- **Why:** after spec 0016 the figures were distinct, but the game still read as smooth, glossy 3D. The
+  target is Darkest Dungeon's drawing (as a style direction only): flat light, ink shadows, hatching,
+  heavy uneven outlines, a dark frame and old paper. New hand painted art or a licensed model pack would
+  get closest; neither was possible in an unattended run, so this pass gets there through rendering.
+- **Ink shading** (`src/render3d/ink.ts`, constants in `INK`): characters and the arena light in three
+  flat bands by their light ratio (lit colour over own colour, so torch tints keep their hue), the
+  darkest band near black, hatched in the mid band and cross hatched toward the shadow. Hatching sits on
+  the figure (or in the world, for the arena), so it never swims, and fades out below a few pixels. The
+  floor keeps its mid tones clean. Glowing pieces stay lit; the soft rim glow is gone except for stars.
+- **Outlines** are near black and a fifth thicker, swelling and thinning along the surface like a brush.
+- **Light:** less ambient and environment light, a weaker blue rim, stronger torches; the library and
+  the portraits move to one hard key light with little fill, so the bands read there too.
+- **Grade** (`InkGradeShader`, replacing the colour correction and vignette passes): colour muted except
+  blood reds and candle ambers, an S curve from burnt black to parchment, a heavy oval vignette and a
+  fixed paper grain (no flicker).
+- **Performance** (first battle of seed 424242, CPU throttled 4x, Chromium on the Radeon RX 9070 through
+  ANGLE GL, three runs each): before 34.2 / 28.5 / 30.5 fps (mean 31.1), after 29.2 / 30.5 / 26.7 fps
+  (mean 28.8), p50 frame 33.3 ms in both. About 7% slower, within the 10% budget.
+- **Shots:** `docs/art/ink/` (battle and library, before and after).
