@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { look3d } from '../src/art/look3d';
-import { humanClipFor } from '../src/art/human';
+import { hslOf, humanClipFor, SHAPE_SPAN } from '../src/art/human';
 import { contentDb } from '../src/content';
 
 const units = Object.values(contentDb.units);
@@ -53,5 +53,56 @@ describe('Quaternius humans (spec 0021)', () => {
     }
     expect(humanClipFor('attack', false, true)).toBe('Spell_Simple_Shoot');
     expect(humanClipFor('attack', true, false)).toBe('Pistol_Shoot');
+  });
+});
+
+describe('character engine (spec 0022)', () => {
+  const humans = units.flatMap((u) => {
+    const h = look3d(u).human;
+    return h ? [{ id: u.id, faction: u.faction, h }] : [];
+  });
+
+  it('every outfit has two colours that differ', () => {
+    for (const { id, h } of humans) {
+      expect(h.cloth2.toLowerCase(), id).not.toBe(h.cloth.toLowerCase());
+      const [, s, l] = hslOf(h.cloth);
+      expect(l, id).toBeGreaterThanOrEqual(0.2);
+      expect(s, id).toBeLessThanOrEqual(0.56);
+    }
+  });
+
+  it('body shapes stay inside their spans and vary within a faction', () => {
+    const byFaction = new Map<string, Set<string>>();
+    for (const { id, faction, h } of humans) {
+      for (const k of Object.keys(SHAPE_SPAN) as (keyof typeof SHAPE_SPAN)[]) {
+        const [lo, hi] = SHAPE_SPAN[k];
+        const v = h.shape[k];
+        expect(v, `${id} ${k}`).toBeGreaterThanOrEqual(lo - 1e-9);
+        expect(v, `${id} ${k}`).toBeLessThanOrEqual(hi + 1e-9);
+      }
+      const set = byFaction.get(faction) ?? new Set<string>();
+      set.add(`${h.shape.chest}|${h.shape.width}|${h.shape.height}`);
+      byFaction.set(faction, set);
+    }
+    for (const [f, set] of byFaction) expect(set.size, f).toBeGreaterThan(3);
+  });
+
+  it('no two humans of a faction share outfit, colours, hair, skin, shape and gear', () => {
+    const seen = new Map<string, string>();
+    for (const { id, faction, h } of humans) {
+      const k = [
+        faction,
+        h.outfit,
+        h.cloth,
+        h.cloth2,
+        h.hair,
+        h.skin,
+        h.shape.chest,
+        h.shape.height,
+        [...h.gear].sort().join('+'),
+      ].join('|');
+      expect(seen.get(k), `${id} repeats ${seen.get(k) ?? ''}`).toBeUndefined();
+      seen.set(k, id);
+    }
   });
 });

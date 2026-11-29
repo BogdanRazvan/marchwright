@@ -19,6 +19,7 @@ import {
   MeshStandardMaterial,
   SkinnedMesh,
   SRGBColorSpace,
+  Vector2,
   Vector3,
   type AnimationClip,
   type Material,
@@ -39,7 +40,14 @@ import {
   type Mount,
 } from '../art/look3d';
 import { buildFigure, figurePose, standOnGround } from './figure';
-import { buildHumanRig, humanClipDuration, preloadHumans } from './humans';
+import {
+  buildHumanRig,
+  humanClipDuration,
+  humanMask,
+  preloadHumans,
+  SKIN_MEAN,
+  type HumanMaterialData,
+} from './humans';
 import type { HumanLook } from '../art/human';
 import { INK, INK_GLSL } from './ink';
 import { atlasColour, rgbToHsl, type Palette } from './palette';
@@ -452,7 +460,7 @@ function findProp(name: string): Object3D | null {
 
 /** A human unit from the CC0 Quaternius kit (spec 0021): shaded, outlined and sized like the rest. */
 function createHumanModel(look: Look3D, hl: HumanLook): UnitModel {
-  const { root, clips } = buildHumanRig(hl, look.clips, findProp);
+  const { root, clips, pose, unpose } = buildHumanRig(hl, look.clips, findProp);
   // Painted, artist-made textures read best lit plainly: no ink bands or hatching on people.
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;
@@ -470,7 +478,9 @@ function createHumanModel(look: Look3D, hl: HumanLook): UnitModel {
       objScale: 1.3,
     }),
   );
-  root.scale.setScalar((BASE_HEIGHT / h) * look.scale);
+  // The figure's own height and width (its build), over the unit's size.
+  const k = (BASE_HEIGHT / h) * look.scale;
+  root.scale.set(k * hl.shape.width, k * hl.shape.height, k * hl.shape.width);
   // Adult heads are small: a fine line (the chibi line would swallow the face), none on eyes and brows.
   root.traverse((o) => {
     if (o instanceof Mesh && /Eyes|Eyebrows|Brows/.test(o.name))
@@ -481,12 +491,12 @@ function createHumanModel(look: Look3D, hl: HumanLook): UnitModel {
     root,
     mixer: new AnimationMixer(root),
     clips,
-    height: BASE_HEIGHT * look.scale,
+    height: BASE_HEIGHT * look.scale * hl.shape.height,
     materials,
     shading,
     mount: null,
-    pose: noPose,
-    unpose: noPose,
+    pose,
+    unpose,
   };
 }
 
@@ -833,8 +843,13 @@ function addRimLight(
   // Glowing pieces (eyes, gems, lamps) stay out of the ink; the rest is inked. Read once, here.
   const ink = mat.name !== 'Glow' && !(mat.userData as { noInk?: boolean }).noInk;
   const rimColor = new Color(color);
-  // Dark painted textures (the human kit) are lifted by a gamma below 1 (humans.ts sets it).
-  const lift = (mat.userData as { mwLift?: number }).mwLift ?? 1;
+  // The human kit's painted textures (humans.ts): lifted by a gamma below 1, glowing faintly,
+  // cloth recoloured through the outfit's mask and skin set to the unit's own tone.
+  const ud = mat.userData as HumanMaterialData;
+  const lift = ud.mwLift ?? 1;
+  const self = ud.mwSelf ?? 0;
+  const recolor = ud.mwRecolor ?? null;
+  const mask = recolor ? humanMask(recolor.outfit) : null;
   mat.userData.mwObjScale = objScale;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.mwObjScale = { value: objScale };
@@ -848,14 +863,45 @@ function addRimLight(
     shader.uniforms.mwEdgeColor = fx.edgeColor;
     shader.uniforms.mwInkOn = { value: ink ? 1 : 0 };
     patchCharacterShader(shader);
-    if (lift !== 1)
+    const lifted = `pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${lift.toFixed(3)}))`;
+    let paint = '';
+    if (recolor && mask) {
+      shader.uniforms.mwMask = { value: mask.texture };
+      shader.uniforms.mwP = { value: new Color(recolor.p) };
+      shader.uniforms.mwS = { value: new Color(recolor.s) };
+      shader.uniforms.mwRef = { value: new Vector2(mask.ref[0], mask.ref[1]) };
+      shader.fragmentShader = shader.fragmentShader.replace(
+        'void main() {',
+        'uniform sampler2D mwMask;\nuniform vec3 mwP;\nuniform vec3 mwS;\nuniform vec2 mwRef;\nvoid main() {',
+      );
+      // Cloth regions take the unit's colours, keeping the painted folds (brightness over the
+      // region's mean); leather and metal keep their paint, lifted.
+      paint = `{
+        float mwL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        vec2 mwM = texture2D(mwMask, vMapUv).rg;
+        vec3 mwRest = ${lifted};
+        vec3 mwCp = mwP * clamp(mwL / mwRef.x, 0.35, 1.9);
+        vec3 mwCs = mwS * clamp(mwL / mwRef.y, 0.35, 1.9);
+        diffuseColor.rgb = mwRest * max(0.0, 1.0 - mwM.r - mwM.g) + mwCp * mwM.r + mwCs * mwM.g;
+      }`;
+    } else if (ud.mwSkin) {
+      // The skin texture over its own mean colour: the unit's tone (the material colour) with the
+      // painted shading kept.
+      paint = `diffuseColor.rgb = diffuseColor.rgb / vec3(${SKIN_MEAN.map((x) => x.toFixed(4)).join(', ')});`;
+    } else if (lift !== 1) paint = `diffuseColor.rgb = ${lifted};`;
+    if (paint)
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
-        `#include <map_fragment>
-        diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${lift.toFixed(3)}));`,
+        `#include <map_fragment>\n${paint}`,
+      );
+    if (self > 0)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ${self.toFixed(3)};`,
       );
   };
-  mat.customProgramCacheKey = () => `mw-rim5-${lift}`;
+  mat.customProgramCacheKey = () =>
+    `mw-rim5-${lift}-${self}-${recolor ? recolor.outfit : ud.mwSkin ? 'skin' : ''}`;
 }
 
 /**

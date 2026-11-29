@@ -13,16 +13,20 @@ import {
   Color,
   Mesh,
   MeshStandardMaterial,
+  NoColorSpace,
+  Quaternion,
   Skeleton,
   SkinnedMesh,
+  TextureLoader,
   Vector3,
+  type Texture,
   type Bone,
   type Material,
   type Object3D,
 } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { humanClipFor, tintOf, type HumanLook } from '../art/human';
+import { humanClipFor, type HumanLook, type HumanOutfit } from '../art/human';
 import type { Clips } from '../art/look3d';
 
 const DIR = `${import.meta.env.BASE_URL}models/quaternius-humans/`;
@@ -43,6 +47,38 @@ const PARTS = [
   'Hair_Brows_Female',
 ] as const;
 
+/**
+ * Cloth masks for each outfit texture (red: main cloth, green: second cloth, the rest leather and
+ * metal), made from the kit's own textures by colour clustering; `ref` is each region's mean linear
+ * brightness, so the recolour keeps the painted folds.
+ */
+const MASKS: Record<HumanOutfit, { file: string; ref: readonly [number, number] }> = {
+  Ranger: { file: 'T_Ranger_Mask.png', ref: [0.0696, 0.0126] },
+  Peasant: { file: 'T_Peasant_Mask.png', ref: [0.2506, 0.0117] },
+};
+const masks = new Map<HumanOutfit, Texture>();
+
+/** The cloth mask of an outfit, once loaded. */
+export function humanMask(outfit: HumanOutfit): { texture: Texture; ref: readonly [number, number] } | null {
+  const t = masks.get(outfit);
+  return t ? { texture: t, ref: MASKS[outfit].ref } : null;
+}
+
+/** The skin textures' mean colour (linear), divided out so the unit's own tone shows. */
+export const SKIN_MEAN = [0.34, 0.16, 0.078] as const;
+
+/** What a human material tells the character shader (models.ts addRimLight). Plain data. */
+export interface HumanMaterialData {
+  /** Gamma below 1 lifting a dark texture. */
+  mwLift?: number;
+  /** Faint glow in the surface's own colour. */
+  mwSelf?: number;
+  /** Cloth recolour through the outfit's mask: main and second colours. */
+  mwRecolor?: { outfit: HumanOutfit; p: string; s: string };
+  /** Skin: the material colour is the tone, the texture only shades it. */
+  mwSkin?: boolean;
+}
+
 const loader = new GLTFLoader();
 const parts = new Map<string, GLTF>();
 let anims: GLTF | null = null;
@@ -53,8 +89,17 @@ export function preloadHumans(): Promise<void> {
   loading ??= Promise.all([
     ...PARTS.map((p) => loader.loadAsync(`${DIR}${p}.gltf`).then((g) => void parts.set(p, g))),
     loader.loadAsync(`${DIR}Animations.glb`).then((g) => {
+      // The clips' scale tracks would undo each figure's own proportions: dropped once, here.
+      for (const a of g.animations) a.tracks = a.tracks.filter((t) => !t.name.endsWith('.scale'));
       anims = g;
     }),
+    ...(Object.entries(MASKS) as [HumanOutfit, (typeof MASKS)[HumanOutfit]][]).map(([o, m]) =>
+      new TextureLoader().loadAsync(`${DIR}${m.file}`).then((t) => {
+        t.flipY = false;
+        t.colorSpace = NoColorSpace;
+        masks.set(o, t);
+      }),
+    ),
   ]).then(() => undefined);
   return loading;
 }
@@ -131,47 +176,89 @@ function headOnly(src: SkinnedMesh): BufferGeometry {
   return out;
 }
 
-/** Clone a material with a multiplied tint. */
 /**
  * The kit's textures are painted dark (cloth averages about 60 of 255), too dark for the dim arena.
- * Each is brightened in the shader by a gamma below 1 (`mwLift`, models.ts), which lifts the darks
- * without washing out the lights; cloth needs the most.
+ * Leather, metal and hair are brightened in the shader by a gamma below 1 (`mwLift`); cloth is
+ * recoloured in the unit's two colours; skin takes the unit's tone. All of them glow faintly in
+ * their own colour (`mwSelf`), so the shadow side doesn't go black.
  */
-const LIFT = { cloth: 0.5, skin: 0.75, hair: 0.8, other: 0.8 } as const;
-/** A faint glow in the texture's own colour, so the shadow side doesn't go black. */
+const LIFT = { cloth: 0.5, hair: 0.8, other: 0.8 } as const;
 const SELF_LIGHT = 0.2;
 /** Environment reflection strength, matching the KayKit figures' lift. */
 const ENV_LIGHT = 1.6;
 
-function tinted(m: Material, hex: string | null, lift: number): Material {
+function dressed(m: Material, color: string | null, data: HumanMaterialData): Material {
   const c = (m as MeshStandardMaterial).clone();
-  if (hex) c.color = new Color(hex);
-  c.userData = { ...c.userData, mwLift: lift };
-  c.emissiveMap = c.map;
-  c.emissive = c.color.clone();
-  c.emissiveIntensity = SELF_LIGHT;
+  if (color) c.color = new Color(color);
+  c.userData = { ...c.userData, mwSelf: SELF_LIGHT, ...data };
   c.envMapIntensity = ENV_LIGHT;
   return c;
 }
 
-function tintAll(root: Object3D, hl: HumanLook): void {
-  const cloth = tintOf(hl.cloth, 0.55);
-  const skin = tintOf(hl.skin, 0.6);
-  const hair = tintOf(hl.hairColor, 0.35);
+function dressAll(root: Object3D, hl: HumanLook): void {
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;
     const pick = (m: Material): Material =>
       /Ranger|Peasant/.test(m.name)
-        ? tinted(m, cloth, LIFT.cloth)
+        ? dressed(m, '#ffffff', {
+            mwLift: LIFT.cloth,
+            mwRecolor: { outfit: hl.outfit, p: hl.cloth, s: hl.cloth2 },
+          })
         : /Superhero|Regular/.test(m.name)
-          ? tinted(m, skin, LIFT.skin)
+          ? dressed(m, hl.skin, { mwSkin: true })
           : /Hair/.test(m.name)
-            ? tinted(m, hair, LIFT.hair)
-            : tinted(m, null, LIFT.other);
+            ? dressed(m, hl.hairColor, { mwLift: LIFT.hair })
+            : dressed(m, null, { mwLift: LIFT.other });
     o.material = Array.isArray(o.material)
       ? (o.material as Material[]).map(pick)
       : pick(o.material as Material);
   });
+}
+
+/** Put the figure's build on the rig: head, chest and arm size as bone scales (kept, as no clip scales bones). */
+function shapeRig(rig: Map<string, Bone>, hl: HumanLook): void {
+  const { head, chest, arms } = hl.shape;
+  rig.get('spine_03')?.scale.setScalar(chest);
+  // The neck undoes the chest's scale, so the head is sized by `head` alone.
+  rig.get('neck_01')?.scale.setScalar(1 / chest);
+  rig.get('Head')?.scale.setScalar(head);
+  for (const side of ['l', 'r']) rig.get(`upperarm_${side}`)?.scale.setScalar(arms);
+}
+
+/**
+ * The figure's hunch as a lean of the upper spine, put on after each mixer update and taken off
+ * before the next (the clips write the spine's rotation every frame).
+ */
+function hunchOf(
+  root: Object3D,
+  rig: Map<string, Bone>,
+  hl: HumanLook,
+): { pose: () => void; unpose: () => void } {
+  const bone = rig.get('spine_02');
+  const angle = hl.shape.hunch;
+  if (!bone || angle <= 0.001) return { pose: () => undefined, unpose: () => undefined };
+  const saved = new Quaternion();
+  const parent = new Quaternion();
+  const lean = new Quaternion();
+  const axis = new Vector3();
+  let on = false;
+  return {
+    pose: () => {
+      if (on) return;
+      saved.copy(bone.quaternion);
+      bone.parent?.getWorldQuaternion(parent);
+      // Forward lean about the figure's own right axis (its root's x), in the bone's parent space.
+      axis.set(1, 0, 0).applyQuaternion(root.getWorldQuaternion(lean));
+      lean.setFromAxisAngle(axis, angle);
+      bone.quaternion.copy(parent.clone().invert().multiply(lean).multiply(parent).multiply(saved));
+      on = true;
+    },
+    unpose: () => {
+      if (!on) return;
+      bone.quaternion.copy(saved);
+      on = false;
+    },
+  };
 }
 
 const v1 = new Vector3();
@@ -320,6 +407,9 @@ export interface HumanRig {
   readonly root: Object3D;
   /** Clips by the unit's own clip names (aliases of the kit's). */
   readonly clips: Map<string, AnimationClip>;
+  /** The figure's hunch, put on after each mixer update and off before the next. */
+  readonly pose: () => void;
+  readonly unpose: () => void;
 }
 
 /**
@@ -352,9 +442,10 @@ export function buildHumanRig(hl: HumanLook, jobs: Clips, find: (name: string) =
     });
   };
   add(body, true);
+  shapeRig(rig, hl);
   if (hl.hair && !hl.hood) add(parts.get(`Hair_${hl.hair}`), false);
   if (hl.beard) add(parts.get('Hair_Beard'), false);
-  tintAll(root, hl);
+  dressAll(root, hl);
   // Clips: each of the unit's clip names points at the kit's animation for that job.
   const ranged = hl.gear.some((g) => /Crossbow|^Bow$|^Longbow$/.test(g));
   const caster = hl.gear.some((g) => /Staff|Wand|Spellbook/.test(g));
@@ -384,7 +475,7 @@ export function buildHumanRig(hl: HumanLook, jobs: Clips, find: (name: string) =
   hangGear(root, rig, hl.gear, find, height);
   action?.stop();
   mixer.uncacheRoot(root);
-  return { root, clips };
+  return { root, clips, ...hunchOf(root, rig, hl) };
 }
 
 /** The kit's clip lengths for a unit's clip names (for the battle's swing timing). */

@@ -566,3 +566,10 @@ Spec 0021, replacing the paper puppets (spec 0020, rejected). People use the fre
 bodies, Ranger and Peasant outfits and animation library; robots, skeleton heads and riders stay on
 KayKit. Looks derive from each unit's figure data. Battle: 60 fps unthrottled, 47 fps at 4x CPU
 throttle (puppets: 58). Battle results unchanged (`src/core` untouched).
+
+## Change: character building engine (2026-11-29)
+
+Spec 0022. Each human is composed from its figure data: two-colour outfits through cloth masks,
+the unit's skin tone, and body shape from its build (head, chest, arms, width, height, hunch).
+No two humans of a faction share outfit, colours, hair, skin, shape and gear (tested). Battle:
+58 fps unthrottled, 52 fps at 4x CPU throttle. Battle results unchanged (`src/core` untouched).

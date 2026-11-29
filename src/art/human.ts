@@ -5,7 +5,7 @@
  * cloth colour, a KayKit helmet or hat, and its weapons and shields, all read from the figure and
  * gear it already has (spec 0016). Robots and skeletal units stay on the KayKit bodies. Pure data.
  */
-import type { Figure, Head } from './figure';
+import { BUILD_RANGES, type Build, type Figure, type Head } from './figure';
 
 export type HumanSex = 'Male' | 'Female';
 export type HumanOutfit = 'Ranger' | 'Peasant';
@@ -26,8 +26,104 @@ export interface HumanLook {
   readonly skin: string;
   readonly hairColor: string;
   readonly cloth: string;
+  /** Second cloth colour (the outfit's trousers, hood or vest), so outfits read in two colours. */
+  readonly cloth2: string;
+  /** Body shape from the figure's build: bone scales and overall width and height. */
+  readonly shape: HumanShape;
   /** KayKit gear hung on the figure: weapons, shields, capes and a helmet or hat. */
   readonly gear: readonly string[];
+}
+
+/** Body shape multipliers (1 is the kit's own body). */
+export interface HumanShape {
+  /** Head size. */
+  readonly head: number;
+  /** Chest and shoulders (the upper spine, arms included). */
+  readonly chest: number;
+  /** Overall width and depth of the whole figure. */
+  readonly width: number;
+  /** Overall height. */
+  readonly height: number;
+  /** Arm length and thickness. */
+  readonly arms: number;
+  /** Forward lean of the upper spine, radians. */
+  readonly hunch: number;
+}
+
+/**
+ * How far each build number moves the kit body, as [at the low end, at the high end] of the build's
+ * range. Kept mild: the kit's adult proportions hold, the silhouettes still differ at a glance.
+ */
+export const SHAPE_SPAN = {
+  head: [0.88, 1.18],
+  chest: [0.84, 1.32],
+  width: [0.84, 1.26],
+  height: [0.88, 1.12],
+  arms: [0.88, 1.16],
+  hunch: [0, 0.35],
+} as const;
+
+const along = (b: Build, k: keyof Build, span: readonly [number, number]): number => {
+  const [lo, hi] = BUILD_RANGES[k];
+  const t = Math.max(0, Math.min(1, (b[k] - lo) / (hi - lo)));
+  return span[0] + (span[1] - span[0]) * t;
+};
+
+/** The kit body's shape for a figure's build. */
+export function shapeOf(b: Build): HumanShape {
+  const r = (x: number): number => Math.round(x * 1000) / 1000;
+  return {
+    head: r(along(b, 'head', SHAPE_SPAN.head)),
+    chest: r(along(b, 'bulk', SHAPE_SPAN.chest)),
+    width: r((along(b, 'bulk', SHAPE_SPAN.width) + along(b, 'hips', SHAPE_SPAN.width)) / 2),
+    height: r((along(b, 'legs', SHAPE_SPAN.height) * 2 + along(b, 'torso', SHAPE_SPAN.height)) / 3),
+    arms: r(along(b, 'arms', SHAPE_SPAN.arms)),
+    hunch: r(along(b, 'hunch', SHAPE_SPAN.hunch)),
+  };
+}
+
+function rgbOf(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+/** Hue (degrees), saturation and lightness of a hex colour. */
+export function hslOf(hex: string): [number, number, number] {
+  const [r, g, b] = rgbOf(hex);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+/** Highest cloth saturation: dyed cloth, not neon. */
+const MAX_SAT = 0.55;
+
+/** A colour with its lightness held inside [lo, hi] and saturation capped, so cloth reads as cloth. */
+export function clampLight(hex: string, lo: number, hi: number): string {
+  const [h, s, l] = hslOf(hex);
+  return hsl(h, Math.min(MAX_SAT, s), Math.max(lo, Math.min(hi, l)));
+}
+
+/** Neutral second colours, picked by the unit's id when its garb has only one colour. */
+const SECOND = ['#3b3532', '#5a4632', '#33404f', '#6e6a60', '#6b2a24', '#cfc4a8', '#2f3d2c', '#4a3550'];
+
+/** The second cloth colour: another garb colour that differs enough, else a neutral by id. */
+function secondColour(primary: string, garb: readonly string[], h: number): string {
+  const [ph, , pl] = hslOf(primary);
+  const differs = (c: string): boolean => {
+    const [hh, , ll] = hslOf(c);
+    const dh = Math.min(Math.abs(hh - ph), 360 - Math.abs(hh - ph));
+    return dh > 35 || Math.abs(ll - pl) > 0.18;
+  };
+  const own = garb.find((c) => c.toLowerCase() !== primary.toLowerCase() && differs(c));
+  if (own) return own;
+  const pool = SECOND.filter(differs);
+  return pool[h % Math.max(1, pool.length)] ?? SECOND[h % SECOND.length] ?? '#3b3532';
 }
 
 export interface HumanSource {
@@ -126,6 +222,16 @@ export function humanFromLooks(src: HumanSource): HumanLook | null {
   );
   const cloth =
     firstCloth?.color ?? (src.hue !== null ? hsl(src.hue, 0.45, 0.4 * src.tone + 0.1) : src.color);
+  const primary = clampLight(cloth, 0.22, 0.62);
+  const cloth2 = clampLight(
+    secondColour(
+      primary,
+      f.garb.map((g) => g.color),
+      h >>> 3,
+    ),
+    0.16,
+    0.7,
+  );
   const helmet = head.headwear ? HELMETS[head.headwear] : undefined;
   const gear = [
     ...src.props.filter((p) => GEAR.test(p)),
@@ -142,7 +248,9 @@ export function humanFromLooks(src: HumanSource): HumanLook | null {
     beard: sex === 'Male' && bearded,
     skin: head.skin,
     hairColor: head.hairColor ?? '#2a2018',
-    cloth,
+    cloth: primary,
+    cloth2,
+    shape: shapeOf(f.build),
     gear,
   };
 }

@@ -48,7 +48,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - People render with the CC0 Quaternius kit (spec 0021, `public/models/quaternius-humans/`):
   `humanFromLooks` (`src/art/human.ts`) picks body, outfit pieces, hair and tints from `looks.figure`,
   and `src/render3d/humans.ts` builds the rig. Robots, skeleton heads and riders stay on KayKit.
-  New figure hair or headwear needs a mapping in `human.ts`.
+  New figure hair or headwear needs a mapping in `human.ts`. The character engine (spec 0022) adds
+  two-colour cloth through `T_*_Mask.png`, skin tone and body shape (`shapeOf`, `SHAPE_SPAN`).
 - The ink look (spec 0017) is tuned in `INK` in `src/render3d/ink.ts`; a new material on characters or
   the arena goes through the ink patch, or it renders smooth and stands out.
 - Tooltip numbers come from tokens like `{0.0}` that resolve against the data; never type a number
