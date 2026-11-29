@@ -534,3 +534,17 @@ far as it can; production quality needs artist-made characters. Recommended: Qua
 Characters with the Modular Character Outfits, Fantasy (free, CC0, adult proportions, animated glTF).
 Alternatives: Synty POLYGON Dark Fantasy ($199.99 single entity), 2D Spine packs, or commissioning an
 artist. Nothing is downloaded until you approve. Shots after the performance pass: `docs/art/perf/`.
+
+## Change: paper puppet characters, pilot (2026-11-29)
+
+Spec: [0020](specs/0020-paper-puppets.md). Presentation only. Picked from the design suggestions page
+(round 2, option M), kept 3D.
+
+- Five units (Marshal, Archmage, Genin, Grove Warden, the Iron Shogun) are cut-out puppets: their
+  drawings (`looks.puppet`, `src/art/puppet.ts`) are extruded into thin cards (painted fronts,
+  cardboard edges), layered by drawing order and hung on the figure's skeleton in its idle stance, so
+  every clip drives them. They cast real shadows and skip the ink shading (cut paper is lit plainly).
+- A puppet stays side-on to the camera and flips over like a card when its unit turns the other way
+  (`puppetFacer`); the battle's own facing is untouched. The library shows puppets side-on with a
+  gentle sway; portraits are side-on.
+- Everyone else is unchanged until the look is approved. Shots: `docs/art/puppets/`.

@@ -4,6 +4,7 @@
  * `units.ts` turns these into the engine's `UnitDef`s; `art/look3d.ts` reads `looks`.
  */
 import type { Figure } from '../../art/figure';
+import type { Puppet } from '../../art/puppet';
 import type { Body, Clips, Feel, Mount } from '../../art/look3d';
 import type { AbilityDef, BattleStyle, PassiveDef, UnitDef } from '../../core/defs';
 import type { Stats } from '../../core/stats';
@@ -40,6 +41,8 @@ export interface CharacterLooks {
   readonly mount?: Mount;
   /** Its own build, head and garb over the body (spec 0016). */
   readonly figure?: Figure;
+  /** Drawn as a paper puppet instead (spec 0020): cut-out pieces on the skeleton. */
+  readonly puppet?: Puppet;
 }
 
 /** Base stats, all stated. Names are the engine's (the same keys items and traits modify). */

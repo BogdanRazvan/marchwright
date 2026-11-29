@@ -146,6 +146,11 @@ export class UnitViewer {
     // Fit the model to the pedestal: bosses and high rarities are larger in battle.
     const fit = 1.25 / m.height;
     m.root.scale.multiplyScalar(fit);
+    // A paper puppet is shown side-on, facing right (spec 0020).
+    if (m.puppet) {
+      m.root.rotation.y = Math.PI / 2;
+      this.turntable.rotation.y = 0;
+    }
     this.turntable.add(m.root);
     this.model = m;
     this.look = look;
@@ -257,7 +262,13 @@ export class UnitViewer {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     // Auto-turn, pausing for a few seconds after the player drags.
-    if (this.dragX === null && now - this.idleSince > 2500) this.turntable.rotation.y += this.spin * dt;
+    if (this.dragX === null && now - this.idleSince > 2500) {
+      // A puppet sways a little instead of spinning edge-on (it is a flat card).
+      if (this.model?.puppet)
+        this.turntable.rotation.y +=
+          (0.35 * Math.sin(now / 1800) - this.turntable.rotation.y) * Math.min(1, dt * 2);
+      else this.turntable.rotation.y += this.spin * dt;
+    }
     this.model?.unpose();
     this.model?.mixer.update(dt);
     this.model?.pose();

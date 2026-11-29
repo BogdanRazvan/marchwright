@@ -11,6 +11,7 @@ import type { UnitDef } from '../core/defs';
 import { characters } from '../content/characters';
 import type { CharacterLooks } from '../content/characters/define';
 import type { Figure } from './figure';
+import type { Puppet } from './puppet';
 
 export type Body =
   | 'Knight'
@@ -227,6 +228,8 @@ export interface Look3D {
   readonly mount: Mount | null;
   /** Its own build, head and garb (spec 0016); null wears the bare KayKit body. */
   readonly figure: Figure | null;
+  /** A paper puppet (spec 0020); null renders the figure. */
+  readonly puppet: Puppet | null;
 }
 
 /** How a unit's blows feel: heavy ones thump and stall the fight a beat; light ones cut twice, quick. */
@@ -279,6 +282,7 @@ function fromLooks(def: UnitDef, l: CharacterLooks): Look3D {
     feel: l.feel,
     mount: l.mount ?? null,
     figure: l.figure ?? null,
+    puppet: l.puppet ?? null,
   };
 }
 

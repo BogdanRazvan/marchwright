@@ -39,6 +39,7 @@ import {
   type Mount,
 } from '../art/look3d';
 import { buildFigure, figurePose, standOnGround } from './figure';
+import { buildPuppet, puppetFacer } from './puppet';
 import { INK, INK_GLSL } from './ink';
 import { atlasColour, rgbToHsl, type Palette } from './palette';
 import { dressHorse, SADDLE_BONE } from './horse';
@@ -257,6 +258,8 @@ export interface UnitModel {
   readonly pose: () => void;
   /** Call before a mixer update or a clip change: takes the posture back off. */
   readonly unpose: () => void;
+  /** A paper puppet's facing (spec 0020): call it instead of setting the root's yaw. Null otherwise. */
+  readonly puppet: ((yaw: number, camRight: Vector3, dt: number) => void) | null;
 }
 
 /**
@@ -442,20 +445,30 @@ export function createUnitModel(look: Look3D): UnitModel {
   rider.traverse((o) => {
     if (optional.has(o.name)) o.visible = show.has(o.name);
   });
+  // A paper puppet (spec 0020) hangs its cards on the figure's adult skeleton; it never rides.
+  const puppet = look.puppet && !look.mount ? look.puppet : null;
   if (look.figure) {
     buildFigure(rider, look.body, look.figure, loaded);
-    standOnGround(
-      rider,
-      gltf.animations.find((c) => c.name === look.clips.idle),
-    );
+    if (!puppet)
+      standOnGround(
+        rider,
+        gltf.animations.find((c) => c.name === look.clips.idle),
+      );
   }
+  const puppetTop = puppet
+    ? buildPuppet(
+        rider,
+        puppet,
+        gltf.animations.find((c) => c.name === look.clips.idle),
+      )
+    : 0;
   // Normalise to the standard height, then apply the look's height (from the character file).
   // Measured before the extra weapons go on, so a long spear never shrinks its bearer. A figure
   // is measured as posed by its bones (its proportions), bodies and headgear only.
   const box = look.figure
     ? skinnedBox(rider, (o) => figureMesh(o) && shown(o, rider))
     : new Box3().setFromObject(rider);
-  const h = Math.max(0.01, box.max.y - box.min.y);
+  const h = puppet ? puppetTop : Math.max(0.01, box.max.y - box.min.y);
   const s = (BASE_HEIGHT / h) * look.scale * (look.mount ? RIDER_SCALE : 1);
   attachExtraProps(rider, look);
   const materials: MeshStandardMaterial[] = [];
@@ -476,6 +489,7 @@ export function createUnitModel(look: Look3D): UnitModel {
       shading,
       mount: null,
       ...poses(rider),
+      puppet: puppet ? puppetFacer(rider) : null,
     };
   }
   for (const c of seatedClips(look.body, gltf, rider)) clips.set(c.name, c);
@@ -486,7 +500,7 @@ export function createUnitModel(look: Look3D): UnitModel {
   }
   const ride = seatOnMount(rider, look, look.mount, s, shading, materials, clips.get(look.clips.idle));
   addOutlines(ride.root, shading);
-  return { ...ride, clips, materials, shading, ...poses(rider) };
+  return { ...ride, clips, materials, shading, ...poses(rider), puppet: null };
 }
 
 const noPose = (): void => undefined;
@@ -764,8 +778,9 @@ function addRimLight(
   fx: UnitShading,
   { objScale = 1, ground = 0.42 }: DressOptions = {},
 ): void {
-  // Glowing pieces (eyes, gems, lamps) stay lit; everything else is inked. Read once, here.
-  const ink = mat.name !== 'Glow';
+  // Glowing pieces (eyes, gems, lamps) and paper puppets (spec 0020) stay out of the ink; the rest
+  // is inked. Read once, here.
+  const ink = mat.name !== 'Glow' && !(mat.userData as { noInk?: boolean }).noInk;
   const rimColor = new Color(color);
   mat.userData.mwObjScale = objScale;
   mat.onBeforeCompile = (shader) => {
