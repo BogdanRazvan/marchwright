@@ -1,0 +1,70 @@
+/**
+ * Pixel sprite data (spec 0026): hand placed pixel parts posed into frames. Pure data types, no
+ * three.js, so the preview tool and the tests read them in node.
+ */
+import type { UnitId } from '../../core/ids';
+
+/** The animations each sprite draws; every clip role the battle view plays maps to one. */
+export type SpriteRole = 'idle' | 'run' | 'attack' | 'cast' | 'hit' | 'guard' | 'death' | 'dodge' | 'victory';
+
+export const SPRITE_ROLES: readonly SpriteRole[] = [
+  'idle',
+  'run',
+  'attack',
+  'cast',
+  'hit',
+  'guard',
+  'death',
+  'dodge',
+  'victory',
+];
+
+/** One pixel part: one character per pixel, `.` transparent, every other a key of the def. */
+export interface SpritePart {
+  readonly id: string;
+  readonly rows: readonly string[];
+}
+
+/** A part placed in a frame: top left corner in frame pixels, optionally mirrored. */
+export interface SpritePlacement {
+  readonly part: string;
+  readonly x: number;
+  readonly y: number;
+  readonly flip?: boolean;
+}
+
+export interface SpriteFrame {
+  /** Drawn in list order, later on top. */
+  readonly parts: readonly SpritePlacement[];
+  /** Frames at 16 fps this frame lasts (default 1). */
+  readonly hold?: number;
+  /** The impact flash: every drawn pixel shows the `white` ramp (the hit's first frame). */
+  readonly flash?: boolean;
+}
+
+export interface SpriteAnim {
+  /** 6 to 10 frames. */
+  readonly frames: readonly SpriteFrame[];
+  readonly loop: boolean;
+  /** Frame index where a blow lands or a spell leaves (attack and cast). */
+  readonly contact?: number;
+}
+
+export interface SpriteKey {
+  readonly ramp: string;
+  readonly tone: number;
+}
+
+export interface SpriteDef {
+  readonly unit: UnitId;
+  readonly keys: Readonly<Record<string, SpriteKey>>;
+  readonly parts: readonly SpritePart[];
+  readonly anims: Readonly<Record<SpriteRole, SpriteAnim>>;
+  /** Frame canvas in pixels. */
+  readonly size: { readonly w: number; readonly h: number };
+  /** The feet point in the frame canvas (the ground line under the feet). */
+  readonly anchor: { readonly x: number; readonly y: number };
+}
+
+/** Sprite frames play at this rate. */
+export const SPRITE_FPS = 16;

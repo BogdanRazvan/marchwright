@@ -1,0 +1,32 @@
+/**
+ * The sprite ramps (spec 0026): every colour a sprite may use, 3 to 4 sRGB tones per material,
+ * light to dark, lit from the top left. `team` is a placeholder recoloured per side.
+ */
+export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
+  outline: ['#1a1420'],
+  steel: ['#eef3f6', '#a9b4be', '#6c7684', '#3e4552'],
+  gold: ['#ffe9a0', '#e0b050', '#a87a2c', '#6a4a1c'],
+  leather: ['#a8724a', '#7a4e30', '#4a2e1e'],
+  wood: ['#b8905a', '#80603a', '#4e3a22'],
+  skinLight: ['#f6d6b4', '#dcab86', '#a8745a'],
+  skinTan: ['#dcaa78', '#b07c52', '#764e34'],
+  hairDark: ['#6a5e50', '#443a32', '#28221e'],
+  hairBrown: ['#8a5e3c', '#5e3e26', '#3a2618'],
+  hairGrey: ['#f4f0e8', '#c8c0b4', '#8a8278'],
+  cloth: ['#ece0c4', '#c0ae8c', '#8a7a5e'],
+  night: ['#4e5270', '#32354c', '#1e2032'],
+  team: ['#d0d0d8', '#9a9aa8', '#646474', '#3a3a48'],
+  trimTemplars: ['#f4e8bc', '#d8c98f', '#a89660'],
+  trimMages: ['#c8a4ee', '#8a5cc4', '#5a3890', '#36205e'],
+  trimEmpire: ['#ec7462', '#c0392b', '#80221c'],
+  magic: ['#f2ecff', '#bca0ff', '#7c5ce4'],
+  white: ['#ffffff'],
+};
+
+/** The `team` ramp's tones per side, built around `TEAM_COLOR` (its base tone, index 1). */
+export const TEAM_RAMPS = {
+  player: ['#a4d0f4', '#5f9fd8', '#3a6aa8', '#203c68'],
+  enemy: ['#f4a08a', '#d0604f', '#983834', '#5a1e22'],
+} as const satisfies Record<string, readonly string[]>;
+
+export type SpriteTeam = keyof typeof TEAM_RAMPS;
