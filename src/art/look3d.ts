@@ -12,6 +12,7 @@ import { characters } from '../content/characters';
 import type { CharacterLooks } from '../content/characters/define';
 import type { Figure } from './figure';
 import type { Puppet } from './puppet';
+import { puppetFromLooks } from './puppetGen';
 
 export type Body =
   | 'Knight'
@@ -282,7 +283,17 @@ function fromLooks(def: UnitDef, l: CharacterLooks): Look3D {
     feel: l.feel,
     mount: l.mount ?? null,
     figure: l.figure ?? null,
-    puppet: l.puppet ?? null,
+    // Every unit is a paper puppet (spec 0020): hand drawn in its file, or drawn from its figure.
+    puppet:
+      l.puppet ??
+      puppetFromLooks({
+        figure: l.figure ?? null,
+        props: l.props,
+        hue: l.hue,
+        tone: l.tone,
+        gild: l.gild,
+        color: l.color,
+      }),
   };
 }
 

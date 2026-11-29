@@ -548,3 +548,14 @@ Spec: [0020](specs/0020-paper-puppets.md). Presentation only. Picked from the de
   (`puppetFacer`); the battle's own facing is untouched. The library shows puppets side-on with a
   gentle sway; portraits are side-on.
 - Everyone else is unchanged until the look is approved. Shots: `docs/art/puppets/`.
+
+## Change: paper puppets for the whole roster (2026-11-29)
+
+Spec: [0020](specs/0020-paper-puppets.md), rollout. Presentation only.
+
+- All 152 units are paper puppets. The five pilots are hand drawn; the rest are drawn by
+  `puppetFromLooks` from their figure, gear and colours, so each keeps its own silhouette and face.
+- Riders are puppets too (the horse stays 3D). Puppets draw their own weapons.
+- Cards on a bone merge into one mesh. First battle of seed 424242, CPU throttled 4x: 772 draw calls
+  over two frames (825 before puppets), 58 fps.
+- Shots: `docs/art/puppets/roster-*.jpg`.

@@ -1,7 +1,7 @@
 # 0020. Paper puppet characters (pilot)
 
 **Date**: 2026-11-29
-**Status**: In Progress (pilot built; roster rollout waits for your review)
+**Status**: Accepted
 
 ## Summary
 
@@ -44,7 +44,21 @@ the Iron Shogun. The rest of the roster follows once you approve the look in bat
 3. Facing in battle, library and portraits. **AC-4**
 4. Tests, gate, screenshots. **AC-6**
 
+## Rollout (2026-11-29)
+
+Approved ("roll it out"). Every unit is now a puppet. The five pilots keep their hand drawings;
+the other 147 are drawn by `puppetFromLooks` (`src/art/puppetGen.ts`) from the data they already
+have: the figure's build (head size, torso length, bulk, hips, hunch), head shape, face, hair, beard,
+mask, headwear and garb with their colours (spec 0016), the weapons, shields and capes in `props`,
+and the outfit colour. Every figure was already unique, so every puppet is too (tested).
+
+- Riders are puppets on the 3D horse; the whole unit stays side-on.
+- A puppet draws its own weapons, so the extra KayKit weapons (bows, spear) are not attached.
+- Cards on the same bone merge into one vertex coloured mesh (glowing pieces apart): a battle went
+  from 1,642 draw calls (two frames) on the first rollout build to 772, fewer than before puppets
+  (825), and ran at 58 fps with the CPU throttled 4x.
+
 ## Follow-up
 
-- Roll the other 147 units onto puppets once the pilot look is approved.
+- The horse is still the 3D model; a puppet horse would match the riders.
 - Jointed knees and elbows (split limbs into two cards) if the rigid limbs look stiff.

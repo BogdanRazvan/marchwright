@@ -445,8 +445,8 @@ export function createUnitModel(look: Look3D): UnitModel {
   rider.traverse((o) => {
     if (optional.has(o.name)) o.visible = show.has(o.name);
   });
-  // A paper puppet (spec 0020) hangs its cards on the figure's adult skeleton; it never rides.
-  const puppet = look.puppet && !look.mount ? look.puppet : null;
+  // A paper puppet (spec 0020) hangs its cards on the figure's adult skeleton.
+  const puppet = look.puppet;
   if (look.figure) {
     buildFigure(rider, look.body, look.figure, loaded);
     if (!puppet)
@@ -470,7 +470,8 @@ export function createUnitModel(look: Look3D): UnitModel {
     : new Box3().setFromObject(rider);
   const h = puppet ? puppetTop : Math.max(0.01, box.max.y - box.min.y);
   const s = (BASE_HEIGHT / h) * look.scale * (look.mount ? RIDER_SCALE : 1);
-  attachExtraProps(rider, look);
+  // A puppet draws its own weapons (spec 0020).
+  if (!puppet) attachExtraProps(rider, look);
   const materials: MeshStandardMaterial[] = [];
   const shading = createShading();
   dressMeshes(rider, dresser(look, shading, materials));
@@ -500,7 +501,14 @@ export function createUnitModel(look: Look3D): UnitModel {
   }
   const ride = seatOnMount(rider, look, look.mount, s, shading, materials, clips.get(look.clips.idle));
   addOutlines(ride.root, shading);
-  return { ...ride, clips, materials, shading, ...poses(rider), puppet: null };
+  return {
+    ...ride,
+    clips,
+    materials,
+    shading,
+    ...poses(rider),
+    puppet: puppet ? puppetFacer(ride.root) : null,
+  };
 }
 
 const noPose = (): void => undefined;

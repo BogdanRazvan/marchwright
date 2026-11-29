@@ -35,15 +35,28 @@ async function load(): Promise<GLTF> {
 }
 
 describe('paper puppets (spec 0020)', () => {
-  it('the five pilot units are puppets, everyone else is not', () => {
-    for (const u of Object.values(contentDb.units))
-      expect(look3d(u).puppet !== null, u.id).toBe(PILOT.includes(u.id));
+  it('every unit is a puppet; the five pilots keep their hand drawings', () => {
+    for (const u of Object.values(contentDb.units)) expect(look3d(u).puppet, u.id).not.toBeNull();
+    for (const id of PILOT) {
+      const def = contentDb.units[id];
+      expect(def ? look3d(def).puppet?.pal.metal : undefined, id).toBeDefined();
+    }
+  });
+
+  it('no two units share a puppet drawing', () => {
+    const seen = new Map<string, string>();
+    for (const u of Object.values(contentDb.units)) {
+      const p = look3d(u).puppet;
+      const sig = JSON.stringify(p?.pieces.map((x) => [x.bone, x.pts, p.pal[x.role]]));
+      expect(seen.get(sig), `${u.id} draws like ${seen.get(sig)}`).toBeUndefined();
+      seen.set(sig, u.id);
+    }
   });
 
   it('every piece has a known bone, a palette colour and a real polygon', () => {
-    for (const id of PILOT) {
-      const def = contentDb.units[id];
-      const p = def ? look3d(def).puppet : null;
+    for (const u of Object.values(contentDb.units)) {
+      const id = u.id;
+      const p = look3d(u).puppet;
       expect(p, id).not.toBeNull();
       for (const piece of p?.pieces ?? []) {
         expect(PUPPET_BONES, id).toContain(piece.bone);
@@ -53,6 +66,7 @@ describe('paper puppets (spec 0020)', () => {
         for (const [x, y] of pts) {
           expect(Number.isFinite(x) && Number.isFinite(y), id).toBe(true);
           expect(y, id).toBeLessThanOrEqual(352);
+          expect(y, id).toBeGreaterThan(-60);
         }
       }
     }
@@ -73,7 +87,9 @@ describe('paper puppets (spec 0020)', () => {
       if (o instanceof Mesh && o.name === 'puppet') cards.push(o);
       else if (o instanceof Mesh && o.visible) ownShown++;
     });
-    expect(cards).toHaveLength(p.pieces.length);
+    // Merged per bone (glowing pieces apart): fewer meshes than pieces, at least one.
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.length).toBeLessThan(p.pieces.length);
     expect(ownShown).toBe(0);
     // Each card hangs under a bone, so clips drive it.
     for (const c of cards) expect((c.parent?.parent as { isBone?: boolean } | null)?.isBone).toBe(true);

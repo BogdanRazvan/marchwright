@@ -130,7 +130,7 @@ export const MANE_PARTS: ReadonlySet<string> = new Set(['Hair']);
  * otherwise lift its health bar far above the rider's head).
  */
 export function figureMesh(o: Object3D): boolean {
-  if (o instanceof SkinnedMesh) return true;
+  if (o instanceof SkinnedMesh || o.name === 'puppet') return true;
   for (let p = o.parent; p; p = p.parent) if (p.name === 'head') return true;
   return false;
 }
