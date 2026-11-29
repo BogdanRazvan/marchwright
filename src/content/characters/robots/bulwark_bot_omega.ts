@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Barbarian',
-    props: ['1H_Sword', 'Spike_Shield', 'Barbarian_Hat', 'Barbarian_Cape'],
+    props: ['1H_Sword', 'Spike_Shield', 'Barbarian_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,25 @@ export default defineCharacter({
       weight: 1.55,
       impact: '#8eeaff',
       debris: 'tech',
+    },
+    figure: {
+      build: { head: 0.46, legs: 1.85, torso: 1.35, arms: 1.1, bulk: 1.45, hips: 1.2, hunch: 0 },
+      parts: { torso: 'Knight', arms: 'Skeleton_Warrior', legs: 'Knight' },
+      head: {
+        shape: 'bot',
+        skin: '#5a5c60',
+        jaw: 'heavy',
+        eyes: 'visor',
+        eyeColor: '#ffd27a',
+        headwear: 'crown',
+        headwearColor: '#9a7a3a',
+      },
+      garb: [
+        { piece: 'plating', color: '#9a7a3a' },
+        { piece: 'pauldrons', color: '#9a7a3a' },
+        { piece: 'gorget', color: '#9a7a3a' },
+        { piece: 'rivets', color: '#8a9098' },
+      ],
     },
   },
   stats: {

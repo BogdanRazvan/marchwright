@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['1H_Crossbow', 'Round_Shield', 'Knight_Helmet', 'Barbarian_Cape'],
+    props: ['1H_Crossbow', 'Round_Shield', 'Barbarian_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,27 @@ export default defineCharacter({
       weight: 0.85,
       impact: '#b8ec8a',
       debris: 'nature',
+    },
+    figure: {
+      build: { head: 0.5, legs: 2, torso: 1.25, arms: 1.2, bulk: 1.2, hips: 1.05, hunch: 0 },
+      parts: { torso: 'Barbarian' },
+      head: {
+        shape: 'broad',
+        skin: '#c48a6c',
+        nose: 'broad',
+        brow: 0.6,
+        jaw: 'strong',
+        eyes: 'dots',
+        hair: 'braid',
+        hairColor: '#7a4a1a',
+        beard: 'braided',
+        headwear: 'none',
+      },
+      garb: [
+        { piece: 'quiver', color: '#4a3624' },
+        { piece: 'bracers', color: '#5a4028' },
+        { piece: 'loincloth', color: '#2e3a22' },
+      ],
     },
   },
   stats: {

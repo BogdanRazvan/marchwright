@@ -42,6 +42,22 @@ export default defineCharacter({
       impact: '#ff8a8a',
       debris: 'shadow',
     },
+    figure: {
+      build: { head: 0.46, legs: 2.3, torso: 1.3, arms: 1.1, bulk: 0.8, hips: 0.8, hunch: 0.2 },
+      head: {
+        shape: 'long',
+        skin: '#b48c64',
+        eyes: 'slits',
+        mask: 'cloth',
+        maskColor: '#1e2236',
+        headwear: 'hood',
+        headwearColor: '#1e2236',
+      },
+      garb: [
+        { piece: 'scarf', color: '#3a1414' },
+        { piece: 'bracers', color: '#2a2a2e' },
+      ],
+    },
   },
   stats: {
     maxHp: 680, // health

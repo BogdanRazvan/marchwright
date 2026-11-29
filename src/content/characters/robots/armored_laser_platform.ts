@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Rogue',
-    props: ['1H_Crossbow', 'Badge_Shield', 'Knight_Helmet', 'Barbarian_Cape'],
+    props: ['1H_Crossbow', 'Badge_Shield', 'Barbarian_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,24 @@ export default defineCharacter({
       weight: 0.9,
       impact: '#8eeaff',
       debris: 'tech',
+    },
+    figure: {
+      build: { head: 0.5, legs: 1.9, torso: 1.25, arms: 1, bulk: 1.15, hips: 1, hunch: 0 },
+      parts: { arms: 'Skeleton_Mage', legs: 'Knight' },
+      head: {
+        shape: 'lamp',
+        skin: '#8a9098',
+        ears: 'pointed',
+        eyes: 'visor',
+        eyeColor: '#c87aff',
+        headwear: 'crest',
+        headwearColor: '#3e4248',
+      },
+      garb: [
+        { piece: 'plating', color: '#3e4248' },
+        { piece: 'tassets', color: '#3e4248' },
+        { piece: 'rivets', color: '#8a9098' },
+      ],
     },
   },
   stats: {

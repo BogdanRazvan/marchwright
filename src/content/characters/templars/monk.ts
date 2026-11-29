@@ -39,6 +39,24 @@ export default defineCharacter({
     height: 1,
     projectile: 'orb',
     feel: { weight: 0.8, impact: '#ffe08a', debris: 'holy' },
+    figure: {
+      build: { head: 0.54, legs: 1.8, torso: 1.15, arms: 0.95, bulk: 0.85, hips: 1.05, hunch: 0.15 },
+      head: {
+        shape: 'round',
+        skin: '#c48a6c',
+        nose: 'broad',
+        brow: 0.3,
+        eyes: 'dots',
+        hair: 'tonsure',
+        hairColor: '#5a4030',
+        beard: 'stubble',
+      },
+      garb: [
+        { piece: 'robe', color: '#4a3a2a' },
+        { piece: 'beads', color: '#2a1a12' },
+        { piece: 'belt', color: '#2a1e14' },
+      ],
+    },
   },
   stats: {
     maxHp: 480, // health

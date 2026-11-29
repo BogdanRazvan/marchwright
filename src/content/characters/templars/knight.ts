@@ -13,7 +13,7 @@ export default defineCharacter({
   looks: {
     // A tanky rider in heavy armor with sword and shield, on a black horse.
     body: 'Knight',
-    props: ['1H_Sword', 'Badge_Shield', 'Knight_Helmet', 'Rogue_Cape'],
+    props: ['1H_Sword', 'Badge_Shield', 'Rogue_Cape'],
     clips: {
       idle: 'Idle',
       // Mounted: the rider sits its idle while the horse runs.
@@ -41,6 +41,27 @@ export default defineCharacter({
     projectile: null,
     feel: { weight: 1.05, impact: '#ffe08a', debris: 'holy' },
     mount: { animal: 'Horse', coat: '#43362f', mane: '#17120f', cloth: '#2f4a6b', trim: null },
+    figure: {
+      build: { head: 0.5, legs: 2, torso: 1.2, arms: 1.05, bulk: 1.15, hips: 1, hunch: 0 },
+      parts: { torso: 'Knight', legs: 'Knight' },
+      head: {
+        shape: 'square',
+        skin: '#cfa98a',
+        nose: 'broad',
+        brow: 0.7,
+        jaw: 'strong',
+        eyes: 'dots',
+        hair: 'short',
+        hairColor: '#8a6a3a',
+        scar: true,
+        headwear: 'greathelm',
+        headwearColor: '#7a7e84',
+      },
+      garb: [
+        { piece: 'tabard', color: '#d8d0bc' },
+        { piece: 'pauldrons', color: '#7a7e84' },
+      ],
+    },
   },
   stats: {
     maxHp: 1830, // health

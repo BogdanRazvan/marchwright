@@ -38,6 +38,7 @@ import {
   type Look3D,
   type Mount,
 } from '../art/look3d';
+import { buildFigure, figurePose, GRIM } from './figure';
 import { dressHorse, SADDLE_BONE } from './horse';
 import { figureMesh, MountRig, nodeName, seated, seatTracks } from './mount';
 
@@ -56,6 +57,9 @@ export function loadBody(body: Body): Promise<GLTF> {
   let p = gltfs.get(body);
   if (!p) {
     p = loader.loadAsync(MODEL_URL(body)).then((g) => {
+      // Scale tracks are all the identity (but for an unused spawn clip): drop them, so the bone
+      // proportions a figure sets (spec 0016) stay put under every clip.
+      for (const c of g.animations) c.tracks = c.tracks.filter((t) => !t.name.endsWith('.scale'));
       loaded.set(body, g);
       return g;
     });
@@ -133,6 +137,10 @@ interface Palette {
   readonly tone: number;
   /** Steel turns to gold. */
   readonly gild: boolean;
+  /** Skin swatches (hands) take this tone; null keeps the model's own. */
+  readonly skin: string | null;
+  /** The grim grade (spec 0016) on every colour but skin. */
+  readonly grim: boolean;
 }
 
 /**
@@ -141,22 +149,40 @@ interface Palette {
  * hue, at the unit's tone; optionally gild the steel. Skin, wood and dark leather keep their tones.
  */
 function recolor(map: Texture, p: Palette): Texture {
-  const key = `${map.uuid}:${p.hue}:${p.accent}:${p.tone}:${p.gild}`;
+  const key = `${map.uuid}:${p.hue}:${p.accent}:${p.tone}:${p.gild}:${p.skin}:${p.grim}`;
   const cached = recolored.get(key);
   if (cached) return cached;
+  const skinTo = p.skin === null ? null : hexHsl(p.skin);
   const tex = mapColours(map, (r, gg, b) => {
     const [h, s, l] = rgbToHsl(r / 255, gg / 255, b / 255);
-    if (p.gild && s < 0.16 && l > 0.32 && l < 0.92) return hslToRgb(42, 0.62, l * 0.82);
     const skin = h >= 12 && h <= 45 && s < 0.62 && l > 0.45;
-    const wood = h >= 18 && h <= 45 && l < 0.45;
-    if (s < 0.22 || skin || wood) return null;
-    const cool = h >= 150 && h < 300;
-    const target = cool && p.accent !== null ? p.accent : p.hue;
-    return target === null ? null : hslToRgb(target, Math.min(1, s * 1.05), Math.min(0.92, l * p.tone));
+    if (skin) return skinTo ? hslToRgb(skinTo[0], skinTo[1], Math.min(0.95, skinTo[2] * (l / SKIN_L))) : null;
+    const out = cloth(h, s, l, p);
+    if (!p.grim) return out;
+    const [hh, ss, ll] = out ? rgbToHsl(...out) : [h, s, l];
+    return hslToRgb(hh, ss * GRIM.sat, ll * GRIM.light);
   });
   tex.colorSpace = SRGBColorSpace;
   recolored.set(key, tex);
   return tex;
+}
+
+/** Lightness of the KayKit skin swatch the hands are painted in (a skin tone maps onto it). */
+const SKIN_L = 0.74;
+
+function hexHsl(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return rgbToHsl(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+}
+
+/** A non-skin colour of the atlas: gilded steel, recoloured cloth, or null to keep it. */
+function cloth(h: number, s: number, l: number, p: Palette): [number, number, number] | null {
+  if (p.gild && s < 0.16 && l > 0.32 && l < 0.92) return hslToRgb(42, 0.62, l * 0.82);
+  const wood = h >= 18 && h <= 45 && l < 0.45;
+  if (s < 0.22 || wood) return null;
+  const cool = h >= 150 && h < 300;
+  const target = cool && p.accent !== null ? p.accent : p.hue;
+  return target === null ? null : hslToRgb(target, Math.min(1, s * 1.05), Math.min(0.92, l * p.tone));
 }
 
 /** Texture atlases are worked on at this size: plenty for flat colour swatches, 4x less work. */
@@ -285,6 +311,8 @@ export interface UnitModel {
   readonly shading: UnitShading;
   /** The horse's actions, if the unit rides. */
   readonly mount: MountRig | null;
+  /** Call right after each mixer update: puts the figure's own posture (its hunch) on the clip pose. */
+  readonly pose: () => void;
 }
 
 /**
@@ -407,13 +435,17 @@ function dresser(
     if (mm) return mm;
     mm = (m as MeshStandardMaterial).clone();
     const original = mm.map;
-    const recolouring = look.hue !== null || look.accentHue !== null || look.gild;
+    const figure = look.figure;
+    const skin = figure && figure.head !== 'own' ? figure.head.skin : null;
+    const recolouring = look.hue !== null || look.accentHue !== null || look.gild || figure !== null;
     if (mm.map && recolouring && mm.name !== 'Glow')
       mm.map = recolor(mm.map, {
         hue: look.hue,
         accent: look.accentHue,
         tone: look.tone,
         gild: look.gild,
+        skin,
+        grim: figure !== null,
       });
     if (mm.map && mm.name !== 'Glow') {
       // Physically based surfaces: metal swatches reflect the arena, cloth stays matte.
@@ -424,7 +456,7 @@ function dresser(
       mm.metalness = 1;
       mm.envMapIntensity = 2.2;
     }
-    if (look.stars >= 4 || look.boss) {
+    if ((look.stars >= 4 || look.boss) && mm.name !== 'Glow') {
       mm.emissive.set(look.color);
       mm.emissiveIntensity = 0.08;
     }
@@ -464,9 +496,13 @@ export function createUnitModel(look: Look3D): UnitModel {
   rider.traverse((o) => {
     if (optional.has(o.name)) o.visible = show.has(o.name);
   });
+  if (look.figure) buildFigure(rider, look.body, look.figure, loaded);
   // Normalise to the standard height, then apply the look's height (from the character file).
-  // Measured before the extra weapons go on, so a long spear never shrinks its bearer.
-  const box = new Box3().setFromObject(rider);
+  // Measured before the extra weapons go on, so a long spear never shrinks its bearer. A figure
+  // is measured as posed by its bones (its proportions), bodies and headgear only.
+  const box = look.figure
+    ? skinnedBox(rider, (o) => figureMesh(o) && shown(o, rider))
+    : new Box3().setFromObject(rider);
   const h = Math.max(0.01, box.max.y - box.min.y);
   const s = (BASE_HEIGHT / h) * look.scale * (look.mount ? RIDER_SCALE : 1);
   attachExtraProps(rider, look);
@@ -487,6 +523,7 @@ export function createUnitModel(look: Look3D): UnitModel {
       materials,
       shading,
       mount: null,
+      pose: figurePose(rider) ?? noPose,
     };
   }
   for (const c of seatedClips(look.body, gltf, rider)) clips.set(c.name, c);
@@ -497,8 +534,10 @@ export function createUnitModel(look: Look3D): UnitModel {
   }
   const ride = seatOnMount(rider, look, look.mount, s, shading, materials, clips.get(look.clips.idle));
   addOutlines(ride.root, shading);
-  return { ...ride, clips, materials, shading };
+  return { ...ride, clips, materials, shading, pose: figurePose(rider) ?? noPose };
 }
+
+const noPose = (): void => undefined;
 
 // ------------------------------------------------------------------------- mounts
 
@@ -866,7 +905,7 @@ export function patchOutlineShader(shader: { vertexShader: string; fragmentShade
 
 const OUTLINE_COLOR = new Color('#1a120c');
 /** Outline thickness in world units. */
-const OUTLINE_WORLD = 0.016;
+const OUTLINE_WORLD = 0.021;
 
 /**
  * Inverted-hull ink outline for every visible mesh (skinned bodies and bone-attached props):
@@ -877,8 +916,8 @@ function addOutlines(root: Object3D, fx: UnitShading): void {
   root.updateMatrixWorld(true);
   const meshes: Mesh[] = [];
   root.traverse((o) => {
-    if (o instanceof Mesh && o.visible && !(o.userData as { outline?: boolean }).outline)
-      meshes.push(o as Mesh);
+    const ud = o.userData as { outline?: boolean; noInk?: boolean };
+    if (o instanceof Mesh && o.visible && !ud.outline && !ud.noInk) meshes.push(o as Mesh);
   });
   const ws = new Vector3();
   for (const m of meshes) {

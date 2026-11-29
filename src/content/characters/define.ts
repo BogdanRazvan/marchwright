@@ -3,6 +3,7 @@
  * and summons) is one file under `src/content/characters/<faction>/<id>.ts`, listed in `index.ts`.
  * `units.ts` turns these into the engine's `UnitDef`s; `art/look3d.ts` reads `looks`.
  */
+import type { Figure } from '../../art/figure';
 import type { Body, Clips, Feel, Mount } from '../../art/look3d';
 import type { AbilityDef, BattleStyle, PassiveDef, UnitDef } from '../../core/defs';
 import type { Stats } from '../../core/stats';
@@ -37,6 +38,8 @@ export interface CharacterLooks {
   readonly feel: Feel;
   /** What it rides (a horse); omitted = on foot. */
   readonly mount?: Mount;
+  /** Its own build, head and garb over the body (spec 0016). */
+  readonly figure?: Figure;
 }
 
 /** Base stats, all stated. Names are the engine's (the same keys items and traits modify). */

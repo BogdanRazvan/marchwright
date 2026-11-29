@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Barbarian',
-    props: ['2H_Staff', 'Knight_Helmet', 'Barbarian_Cape'],
+    props: ['2H_Staff', 'Barbarian_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,29 @@ export default defineCharacter({
       weight: 1.05,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.5, legs: 2.25, torso: 1.35, arms: 0.95, bulk: 0.78, hips: 0.8, hunch: 0 },
+      parts: { torso: 'Mage' },
+      head: {
+        shape: 'long',
+        skin: '#b48c64',
+        nose: 'long',
+        brow: 0.3,
+        eyes: 'slits',
+        hair: 'long',
+        hairColor: '#1a1018',
+        ears: 'pointed',
+        headwear: 'laurel',
+        headwearColor: '#5a7a3a',
+        mask: 'bone',
+        maskColor: '#cfc4b0',
+      },
+      garb: [
+        { piece: 'robe', color: '#cfc4b0' },
+        { piece: 'mantle', color: '#5a1e4a' },
+        { piece: 'beads', color: '#b8964a' },
+      ],
     },
   },
   stats: {

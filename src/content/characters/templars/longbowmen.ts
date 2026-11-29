@@ -40,6 +40,26 @@ export default defineCharacter({
     height: 1.05,
     projectile: 'bolt',
     feel: { weight: 0.85, impact: '#ffe08a', debris: 'holy' },
+    figure: {
+      build: { head: 0.5, legs: 2.15, torso: 1.2, arms: 1.2, bulk: 0.9, hips: 0.85, hunch: 0.05 },
+      head: {
+        shape: 'long',
+        skin: '#c48a6c',
+        nose: 'hook',
+        brow: 0.5,
+        eyes: 'slits',
+        hair: 'braid',
+        hairColor: '#7a3a1a',
+        beard: 'full',
+        headwear: 'hood',
+        headwearColor: '#3a4a2a',
+      },
+      garb: [
+        { piece: 'quiver', color: '#3a2618' },
+        { piece: 'belt', color: '#2a1e14' },
+        { piece: 'bracers', color: '#3a2a1a' },
+      ],
+    },
   },
   stats: {
     maxHp: 760, // health

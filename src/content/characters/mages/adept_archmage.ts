@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Mage',
-    props: ['2H_Staff', 'Knight_Helmet', 'Mage_Cape'],
+    props: ['2H_Staff', 'Mage_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,27 @@ export default defineCharacter({
       weight: 0.85,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.52, legs: 1.9, torso: 1.2, arms: 1, bulk: 0.85, hips: 0.9, hunch: 0.25 },
+      parts: { torso: 'Mage', arms: 'Mage' },
+      head: {
+        shape: 'gaunt',
+        skin: '#d8c0a8',
+        nose: 'hook',
+        brow: 0.9,
+        eyes: 'dots',
+        hair: 'long',
+        hairColor: '#d8d0c4',
+        beard: 'long',
+        headwear: 'widebrim',
+        headwearColor: '#3a2448',
+      },
+      garb: [
+        { piece: 'robe', color: '#3a2448' },
+        { piece: 'tome', color: '#4a1a12' },
+        { piece: 'beads', color: '#b8964a' },
+      ],
     },
   },
   stats: {

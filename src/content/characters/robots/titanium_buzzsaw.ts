@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Skeleton_Minion',
-    props: ['2H_Sword', 'Skeleton_Warrior_Helmet', 'Skeleton_Rogue_Cape'],
+    props: ['2H_Sword', 'Skeleton_Rogue_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,26 @@ export default defineCharacter({
       weight: 1.3,
       impact: '#8eeaff',
       debris: 'tech',
+    },
+    figure: {
+      build: { head: 0.46, legs: 2, torso: 1.2, arms: 1.25, bulk: 1.25, hips: 0.9, hunch: 0.3 },
+      parts: { torso: 'Rogue', arms: 'Skeleton_Warrior', legs: 'Skeleton_Rogue' },
+      head: {
+        shape: 'lamp',
+        skin: '#7a4a30',
+        eyes: 'lens',
+        eyeColor: '#ff3a1a',
+        mask: 'none',
+        maskColor: '#2e2e32',
+        headwear: 'horns',
+        headwearColor: '#8a9098',
+      },
+      garb: [
+        { piece: 'plating', color: '#8a9098' },
+        { piece: 'pipes', color: '#8a9098' },
+        { piece: 'bracers', color: '#8a9098' },
+        { piece: 'greaves', color: '#8a9098' },
+      ],
     },
   },
   stats: {

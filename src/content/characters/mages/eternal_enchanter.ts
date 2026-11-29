@@ -42,6 +42,28 @@ export default defineCharacter({
       impact: '#c7b2ff',
       debris: 'arcane',
     },
+    figure: {
+      build: { head: 0.5, legs: 2.15, torso: 1.25, arms: 0.95, bulk: 0.78, hips: 0.8, hunch: 0.05 },
+      parts: { torso: 'Mage' },
+      head: {
+        shape: 'long',
+        skin: '#b48c64',
+        nose: 'long',
+        brow: 0.3,
+        eyes: 'glow',
+        hair: 'wild',
+        hairColor: '#5a1a4a',
+        ears: 'pointed',
+        eyeColor: '#ff7ad8',
+        headwear: 'horns',
+        headwearColor: '#2a1a24',
+      },
+      garb: [
+        { piece: 'robe', color: '#5a1e4a' },
+        { piece: 'shoulderCape', color: '#1a1c2e' },
+        { piece: 'chains', color: '#b8964a' },
+      ],
+    },
   },
   stats: {
     maxHp: 3381, // health

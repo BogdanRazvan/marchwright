@@ -1137,6 +1137,7 @@ export class BattleView3D {
       const hold = this.fxSec < u.impactUntil ? 0.1 : 1;
       u.rig?.restore();
       u.model.mixer.update(this.paused ? 0 : holding ? dtMs / 1000 : dtBattle * hold);
+      u.model.pose();
       u.model.mount?.update();
       this.settleOneShot(u);
       this.placeUnit(u);

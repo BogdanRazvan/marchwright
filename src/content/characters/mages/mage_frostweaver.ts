@@ -41,6 +41,23 @@ export default defineCharacter({
       impact: '#c7b2ff',
       debris: 'arcane',
     },
+    figure: {
+      build: { head: 0.52, legs: 2, torso: 1.2, arms: 1, bulk: 0.85, hips: 0.85, hunch: 0.05 },
+      parts: { arms: 'Rogue' },
+      head: {
+        shape: 'round',
+        skin: '#a9bccb',
+        nose: 'small',
+        brow: 0.4,
+        eyes: 'dots',
+        hair: 'braid',
+        hairColor: '#e0e8f0',
+      },
+      garb: [
+        { piece: 'skirt', color: '#2a3a4a' },
+        { piece: 'scarf', color: '#9ab0c8' },
+      ],
+    },
   },
   stats: {
     maxHp: 549, // health

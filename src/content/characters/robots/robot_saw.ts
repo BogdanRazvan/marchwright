@@ -41,6 +41,22 @@ export default defineCharacter({
       impact: '#8eeaff',
       debris: 'tech',
     },
+    figure: {
+      build: { head: 0.46, legs: 2, torso: 1.2, arms: 1.25, bulk: 1.05, hips: 0.9, hunch: 0.3 },
+      parts: { torso: 'Rogue', arms: 'Skeleton_Warrior', legs: 'Skeleton_Rogue' },
+      head: {
+        shape: 'bot',
+        skin: '#7a4a30',
+        eyes: 'glow',
+        eyeColor: '#ff3a1a',
+        mask: 'grille',
+        maskColor: '#2e2e32',
+      },
+      garb: [
+        { piece: 'pipes', color: '#7a4a30' },
+        { piece: 'bracers', color: '#7a4a30' },
+      ],
+    },
   },
   stats: {
     maxHp: 683, // health

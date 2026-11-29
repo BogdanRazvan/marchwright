@@ -13,7 +13,7 @@ export default defineCharacter({
   looks: {
     // Heavy plate, shield and mace (an axe stands in until a mace asset is added).
     body: 'Knight',
-    props: ['1H_Axe', 'Rectangle_Shield', 'Knight_Helmet', 'Knight_Cape'],
+    props: ['1H_Axe', 'Rectangle_Shield', 'Knight_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -39,6 +39,27 @@ export default defineCharacter({
     height: 1.05,
     projectile: null,
     feel: { weight: 1.35, impact: '#ffe08a', debris: 'holy' },
+    figure: {
+      build: { head: 0.48, legs: 1.95, torso: 1.25, arms: 1.1, bulk: 1.3, hips: 1.15, hunch: 0 },
+      parts: { torso: 'Knight', arms: 'Barbarian', legs: 'Knight' },
+      head: {
+        shape: 'broad',
+        skin: '#c48a6c',
+        nose: 'broad',
+        brow: 0.9,
+        jaw: 'heavy',
+        eyes: 'slits',
+        hair: 'shaved',
+        hairColor: '#5a5048',
+        beard: 'full',
+        scar: true,
+      },
+      garb: [
+        { piece: 'mantle', color: '#3a2a22' },
+        { piece: 'spikedPauldrons', color: '#7a7e84' },
+        { piece: 'tassets', color: '#7a7e84' },
+      ],
+    },
   },
   stats: {
     maxHp: 1450, // health

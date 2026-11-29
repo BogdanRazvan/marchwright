@@ -41,6 +41,25 @@ export default defineCharacter({
       impact: '#b8ec8a',
       debris: 'nature',
     },
+    figure: {
+      build: { head: 0.48, legs: 2, torso: 1.3, arms: 1.15, bulk: 1.3, hips: 1.15, hunch: 0 },
+      parts: { torso: 'Barbarian', arms: 'Barbarian' },
+      head: {
+        shape: 'broad',
+        skin: '#7e5638',
+        nose: 'broad',
+        brow: 0.9,
+        jaw: 'heavy',
+        eyes: 'slits',
+        hair: 'mane',
+        hairColor: '#3a2a18',
+        beard: 'braided',
+      },
+      garb: [
+        { piece: 'mantle', color: '#6a5a3a' },
+        { piece: 'belt', color: '#5a4028' },
+      ],
+    },
   },
   stats: {
     maxHp: 878, // health

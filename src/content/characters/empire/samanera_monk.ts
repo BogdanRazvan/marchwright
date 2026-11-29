@@ -42,6 +42,24 @@ export default defineCharacter({
       impact: '#ffb347',
       debris: 'holy',
     },
+    figure: {
+      build: { head: 0.55, legs: 1.9, torso: 1.15, arms: 1, bulk: 0.95, hips: 1, hunch: 0 },
+      head: {
+        shape: 'gaunt',
+        skin: '#cfa98a',
+        nose: 'long',
+        brow: 0.6,
+        eyes: 'dots',
+        ears: 'big',
+        hair: 'shaved',
+        hairColor: '#2a2018',
+      },
+      garb: [
+        { piece: 'robe', color: '#b5651d' },
+        { piece: 'beads', color: '#4a2c1a' },
+        { piece: 'sash', color: '#8a3a10' },
+      ],
+    },
   },
   stats: {
     maxHp: 820, // health

@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Rogue',
-    props: ['2H_Staff', 'Mage_Hat', 'Mage_Cape'],
+    props: ['2H_Staff', 'Mage_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,27 @@ export default defineCharacter({
       weight: 0.9,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.5, legs: 2.2, torso: 1.3, arms: 0.95, bulk: 0.78, hips: 0.8, hunch: 0 },
+      parts: { torso: 'Mage' },
+      head: {
+        shape: 'long',
+        skin: '#b48c64',
+        nose: 'long',
+        brow: 0.3,
+        eyes: 'slits',
+        hair: 'bald',
+        hairColor: '#1a1018',
+        ears: 'pointed',
+        headwear: 'turban',
+        headwearColor: '#5a1e4a',
+      },
+      garb: [
+        { piece: 'robe', color: '#5a1e4a' },
+        { piece: 'sash', color: '#b8964a' },
+        { piece: 'vials', color: '#ff7ad8' },
+      ],
     },
   },
   stats: {

@@ -42,6 +42,24 @@ export default defineCharacter({
       impact: '#8eeaff',
       debris: 'tech',
     },
+    figure: {
+      build: { head: 0.48, legs: 2, torso: 1.2, arms: 1.1, bulk: 1.2, hips: 0.9, hunch: 0.05 },
+      parts: { torso: 'Rogue', arms: 'Skeleton_Rogue', legs: 'Skeleton_Rogue' },
+      head: {
+        shape: 'dome',
+        skin: '#3e4248',
+        nose: 'snout',
+        eyes: 'visor',
+        eyeColor: '#ff5a3a',
+        headwear: 'antenna',
+        headwearColor: '#8a9098',
+      },
+      garb: [
+        { piece: 'plating', color: '#8a9098' },
+        { piece: 'spikedPauldrons', color: '#8a9098' },
+        { piece: 'pipes', color: '#8a9098' },
+      ],
+    },
   },
   stats: {
     maxHp: 3570, // health

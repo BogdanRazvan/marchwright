@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Barbarian',
-    props: ['1H_Wand', 'Spellbook_open', 'Mage_Hat', 'Mage_Cape'],
+    props: ['1H_Wand', 'Spellbook_open', 'Mage_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,28 @@ export default defineCharacter({
       weight: 1,
       impact: '#b8ec8a',
       debris: 'nature',
+    },
+    figure: {
+      build: { head: 0.5, legs: 1.95, torso: 1.2, arms: 1, bulk: 0.85, hips: 0.95, hunch: 0.35 },
+      parts: { torso: 'Mage' },
+      head: {
+        shape: 'long',
+        skin: '#a87a52',
+        nose: 'long',
+        brow: 0.6,
+        eyes: 'dots',
+        ears: 'pointed',
+        hair: 'mane',
+        hairColor: '#4a3a24',
+        beard: 'long',
+        mask: 'bone',
+        maskColor: '#d6ccb4',
+      },
+      garb: [
+        { piece: 'robe', color: '#1e2616' },
+        { piece: 'chains', color: '#5a4a3a' },
+        { piece: 'beads', color: '#d6ccb4' },
+      ],
     },
   },
   stats: {

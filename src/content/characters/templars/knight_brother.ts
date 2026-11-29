@@ -14,7 +14,7 @@ export default defineCharacter({
     // A tanky rider in heavy armor with a lance (a staff stands in until a lance asset is added), on
     // a white horse.
     body: 'Knight',
-    props: ['2H_Staff', 'Knight_Helmet', 'Knight_Cape'],
+    props: ['2H_Staff', 'Knight_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       // Mounted: the rider sits its idle while the horse runs.
@@ -42,6 +42,27 @@ export default defineCharacter({
     projectile: null,
     feel: { weight: 1.1, impact: '#ffe08a', debris: 'holy' },
     mount: { animal: 'Horse', coat: '#dcd6cb', mane: '#c4bcad', cloth: '#a3242a', trim: '#d9a845' },
+    figure: {
+      build: { head: 0.5, legs: 1.95, torso: 1.2, arms: 1, bulk: 1.1, hips: 1, hunch: 0.1 },
+      parts: { torso: 'Knight', legs: 'Knight' },
+      head: {
+        shape: 'gaunt',
+        skin: '#a89c94',
+        nose: 'hook',
+        brow: 0.7,
+        eyes: 'hollow',
+        hair: 'tonsure',
+        hairColor: '#8a8070',
+        beard: 'long',
+        headwear: 'coif',
+        headwearColor: '#7a7e84',
+      },
+      garb: [
+        { piece: 'tabard', color: '#1e1a18' },
+        { piece: 'beads', color: '#d8d0bc' },
+        { piece: 'pauldrons', color: '#7a7e84' },
+      ],
+    },
   },
   stats: {
     maxHp: 2700, // health

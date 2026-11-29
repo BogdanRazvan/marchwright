@@ -11,7 +11,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['1H_Wand', 'Spellbook', 'Mage_Hat'],
+    props: ['1H_Wand', 'Spellbook'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -40,6 +40,26 @@ export default defineCharacter({
       weight: 0.8,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.52, legs: 1.9, torso: 1.2, arms: 1, bulk: 0.85, hips: 0.9, hunch: 0.25 },
+      parts: { torso: 'Mage', arms: 'Mage' },
+      head: {
+        shape: 'gaunt',
+        skin: '#d8c0a8',
+        nose: 'hook',
+        brow: 0.9,
+        eyes: 'dots',
+        hair: 'long',
+        hairColor: '#d8d0c4',
+        beard: 'long',
+        headwear: 'pointed',
+        headwearColor: '#1a1c2e',
+      },
+      garb: [
+        { piece: 'robe', color: '#1a1c2e' },
+        { piece: 'belt', color: '#2a1e14' },
+      ],
     },
   },
   stats: {

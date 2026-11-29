@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Skeleton_Rogue',
-    props: ['2H_Crossbow', 'Skeleton_Warrior_Helmet', 'Skeleton_Rogue_Cape'],
+    props: ['2H_Crossbow', 'Skeleton_Rogue_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,27 @@ export default defineCharacter({
       weight: 0.85,
       impact: '#b8ec8a',
       debris: 'nature',
+    },
+    figure: {
+      build: { head: 0.48, legs: 2.2, torso: 1.25, arms: 1.15, bulk: 0.85, hips: 0.8, hunch: 0.05 },
+      parts: { legs: 'Rogue' },
+      head: {
+        shape: 'gaunt',
+        skin: '#cfa98a',
+        nose: 'hook',
+        brow: 0.7,
+        eyes: 'patch',
+        hair: 'short',
+        hairColor: '#3a2a1a',
+        headwear: 'feather',
+        headwearColor: '#4a3624',
+        beard: 'stubble',
+      },
+      garb: [
+        { piece: 'quiver', color: '#5a4028' },
+        { piece: 'bracers', color: '#4a3624' },
+        { piece: 'scarf', color: '#2e3a22' },
+      ],
     },
   },
   stats: {

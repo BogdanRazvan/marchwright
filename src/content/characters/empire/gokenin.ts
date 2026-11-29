@@ -42,6 +42,28 @@ export default defineCharacter({
       impact: '#ffd27a',
       debris: 'ember',
     },
+    figure: {
+      build: { head: 0.5, legs: 1.9, torso: 1.2, arms: 1.1, bulk: 1.2, hips: 1.1, hunch: 0 },
+      parts: { torso: 'Knight', legs: 'Knight' },
+      head: {
+        shape: 'square',
+        skin: '#a87a52',
+        nose: 'broad',
+        brow: 0.8,
+        jaw: 'strong',
+        eyes: 'dots',
+        beard: 'mustache',
+        hairColor: '#120e0c',
+        scar: true,
+        headwear: 'kabuto',
+        headwearColor: '#2a2624',
+      },
+      garb: [
+        { piece: 'pauldrons', color: '#6a1a16' },
+        { piece: 'tassets', color: '#6a1a16' },
+        { piece: 'greaves', color: '#2a2624' },
+      ],
+    },
   },
   stats: {
     maxHp: 1520, // health

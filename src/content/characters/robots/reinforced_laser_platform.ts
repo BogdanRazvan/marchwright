@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Skeleton_Minion',
-    props: ['1H_Crossbow', 'Badge_Shield', 'Skeleton_Warrior_Helmet', 'Skeleton_Rogue_Cape'],
+    props: ['1H_Crossbow', 'Badge_Shield', 'Skeleton_Rogue_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,15 @@ export default defineCharacter({
       weight: 0.85,
       impact: '#8eeaff',
       debris: 'tech',
+    },
+    figure: {
+      build: { head: 0.5, legs: 1.9, torso: 1.25, arms: 1, bulk: 1.05, hips: 1, hunch: 0 },
+      parts: { arms: 'Skeleton_Mage', legs: 'Knight' },
+      head: { shape: 'bot', skin: '#8a9098', ears: 'pointed', eyes: 'lens', eyeColor: '#c87aff' },
+      garb: [
+        { piece: 'gorget', color: '#5a5c60' },
+        { piece: 'plating', color: '#5a5c60' },
+      ],
     },
   },
   stats: {

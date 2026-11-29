@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Skeleton_Mage',
-    props: ['1H_Wand', 'Spellbook_open', 'Skeleton_Mage_Hat', 'Skeleton_Rogue_Cape'],
+    props: ['1H_Wand', 'Spellbook_open', 'Skeleton_Rogue_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,27 @@ export default defineCharacter({
       weight: 0.85,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.52, legs: 2, torso: 1.2, arms: 1, bulk: 0.85, hips: 0.85, hunch: 0.12 },
+      parts: { arms: 'Rogue' },
+      head: {
+        shape: 'round',
+        skin: '#a9bccb',
+        nose: 'small',
+        brow: 0.4,
+        eyes: 'dots',
+        hair: 'braid',
+        hairColor: '#e0e8f0',
+        headwear: 'cowl',
+        headwearColor: '#2a3a4a',
+        mask: 'cloth',
+        maskColor: '#9ab0c8',
+      },
+      garb: [
+        { piece: 'robe', color: '#2a3a4a' },
+        { piece: 'belt', color: '#1e2a36' },
+      ],
     },
   },
   stats: {

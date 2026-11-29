@@ -41,6 +41,15 @@ export default defineCharacter({
       impact: '#8eeaff',
       debris: 'tech',
     },
+    figure: {
+      build: { head: 0.5, legs: 1.9, torso: 1.25, arms: 1, bulk: 0.95, hips: 1, hunch: 0 },
+      parts: { arms: 'Skeleton_Mage', legs: 'Knight' },
+      head: { shape: 'dome', skin: '#8a9098', ears: 'pointed', eyes: 'visor', eyeColor: '#c87aff' },
+      garb: [
+        { piece: 'collar', color: '#8a9098' },
+        { piece: 'rivets', color: '#9a7a3a' },
+      ],
+    },
   },
   stats: {
     maxHp: 636, // health

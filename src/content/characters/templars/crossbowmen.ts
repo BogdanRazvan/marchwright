@@ -13,7 +13,7 @@ export default defineCharacter({
   looks: {
     // Heavy armor and a crossbow.
     body: 'Knight',
-    props: ['2H_Crossbow', 'Knight_Helmet', 'Knight_Cape'],
+    props: ['2H_Crossbow', 'Knight_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -39,6 +39,27 @@ export default defineCharacter({
     height: 1.12,
     projectile: 'bolt',
     feel: { weight: 0.9, impact: '#ffe08a', debris: 'holy' },
+    figure: {
+      build: { head: 0.5, legs: 2, torso: 1.2, arms: 1.05, bulk: 1.05, hips: 0.95, hunch: 0 },
+      parts: { torso: 'Knight', legs: 'Rogue' },
+      head: {
+        shape: 'square',
+        skin: '#b48c64',
+        nose: 'hook',
+        brow: 0.6,
+        jaw: 'strong',
+        eyes: 'slits',
+        beard: 'goatee',
+        hairColor: '#1a1410',
+        headwear: 'kabuto',
+        headwearColor: '#7a7e84',
+      },
+      garb: [
+        { piece: 'gorget', color: '#7a7e84' },
+        { piece: 'bandolier', color: '#3a2618' },
+        { piece: 'tabard', color: '#7a1a16' },
+      ],
+    },
   },
   stats: {
     maxHp: 1680, // health

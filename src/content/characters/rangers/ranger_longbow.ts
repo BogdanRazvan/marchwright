@@ -41,6 +41,25 @@ export default defineCharacter({
       impact: '#b8ec8a',
       debris: 'nature',
     },
+    figure: {
+      build: { head: 0.5, legs: 2, torso: 1.25, arms: 1.2, bulk: 1.15, hips: 1.05, hunch: 0 },
+      parts: { torso: 'Barbarian' },
+      head: {
+        shape: 'broad',
+        skin: '#c48a6c',
+        nose: 'broad',
+        brow: 0.6,
+        jaw: 'strong',
+        eyes: 'dots',
+        hair: 'short',
+        hairColor: '#7a4a1a',
+        beard: 'full',
+      },
+      garb: [
+        { piece: 'quiver', color: '#4a3624' },
+        { piece: 'belt', color: '#5a4028' },
+      ],
+    },
   },
   stats: {
     maxHp: 525, // health

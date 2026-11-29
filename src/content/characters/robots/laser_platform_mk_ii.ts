@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['2H_Crossbow', 'Knight_Helmet', 'Mage_Cape'],
+    props: ['2H_Crossbow', 'Mage_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,24 @@ export default defineCharacter({
       weight: 0.85,
       impact: '#8eeaff',
       debris: 'tech',
+    },
+    figure: {
+      build: { head: 0.5, legs: 1.9, torso: 1.25, arms: 1, bulk: 0.95, hips: 1, hunch: 0 },
+      parts: { arms: 'Skeleton_Mage', legs: 'Knight' },
+      head: {
+        shape: 'dome',
+        skin: '#8a9098',
+        ears: 'pointed',
+        eyes: 'visor',
+        eyeColor: '#c87aff',
+        headwear: 'crest',
+        headwearColor: '#8a9098',
+      },
+      garb: [
+        { piece: 'collar', color: '#8a9098' },
+        { piece: 'rivets', color: '#9a7a3a' },
+        { piece: 'pipes', color: '#8a9098' },
+      ],
     },
   },
   stats: {

@@ -42,6 +42,24 @@ export default defineCharacter({
       impact: '#ffd27a',
       debris: 'ember',
     },
+    figure: {
+      build: { head: 0.5, legs: 2.1, torso: 1.25, arms: 1.05, bulk: 0.9, hips: 0.9, hunch: 0.08 },
+      parts: { legs: 'Knight' },
+      head: {
+        shape: 'gaunt',
+        skin: '#b48c64',
+        nose: 'hook',
+        brow: 0.4,
+        eyes: 'slits',
+        hair: 'topknot',
+        hairColor: '#17120f',
+        beard: 'stubble',
+      },
+      garb: [
+        { piece: 'tassets', color: '#5a2a22' },
+        { piece: 'banner', color: '#6a1a16' },
+      ],
+    },
   },
   stats: {
     maxHp: 620, // health

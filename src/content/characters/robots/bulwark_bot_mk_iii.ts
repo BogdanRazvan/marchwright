@@ -42,6 +42,24 @@ export default defineCharacter({
       impact: '#8eeaff',
       debris: 'tech',
     },
+    figure: {
+      build: { head: 0.46, legs: 1.75, torso: 1.3, arms: 1.1, bulk: 1.4, hips: 1.2, hunch: 0 },
+      parts: { torso: 'Knight', arms: 'Skeleton_Warrior', legs: 'Knight' },
+      head: {
+        shape: 'bot',
+        skin: '#5a5c60',
+        jaw: 'heavy',
+        eyes: 'visor',
+        eyeColor: '#7ad8ff',
+        headwear: 'antenna',
+        headwearColor: '#8a9098',
+      },
+      garb: [
+        { piece: 'plating', color: '#8a9098' },
+        { piece: 'pauldrons', color: '#8a9098' },
+        { piece: 'tassets', color: '#8a9098' },
+      ],
+    },
   },
   stats: {
     maxHp: 2862, // health

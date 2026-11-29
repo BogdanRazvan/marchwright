@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Barbarian',
-    props: ['1H_Wand', 'Spellbook', 'Mage_Hat', 'Rogue_Cape'],
+    props: ['1H_Wand', 'Spellbook', 'Rogue_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,28 @@ export default defineCharacter({
       weight: 1.05,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.52, legs: 2, torso: 1.2, arms: 1, bulk: 1, hips: 0.85, hunch: 0.2 },
+      parts: { arms: 'Rogue' },
+      head: {
+        shape: 'round',
+        skin: '#a9bccb',
+        nose: 'small',
+        brow: 0.4,
+        eyes: 'hollow',
+        hair: 'mane',
+        hairColor: '#e0e8f0',
+        eyeColor: '#a8e8ff',
+        beard: 'braided',
+        headwear: 'horns',
+        headwearColor: '#c8d8e8',
+      },
+      garb: [
+        { piece: 'robe', color: '#1e2a36' },
+        { piece: 'spikedPauldrons', color: '#8a9aa8' },
+        { piece: 'mantle', color: '#d8e0e8' },
+      ],
     },
   },
   stats: {

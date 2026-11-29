@@ -42,6 +42,27 @@ export default defineCharacter({
       impact: '#ffb347',
       debris: 'holy',
     },
+    figure: {
+      build: { head: 0.52, legs: 1.9, torso: 1.2, arms: 1.1, bulk: 1.1, hips: 1, hunch: 0.05 },
+      parts: { arms: 'Barbarian' },
+      head: {
+        shape: 'round',
+        skin: '#a87a52',
+        nose: 'broad',
+        brow: 0.7,
+        jaw: 'strong',
+        eyes: 'slits',
+        ears: 'big',
+        hair: 'bald',
+        scar: true,
+      },
+      garb: [
+        { piece: 'skirt', color: '#b5651d' },
+        { piece: 'beads', color: '#2a1a10' },
+        { piece: 'bracers', color: '#5a3a1a' },
+        { piece: 'sash', color: '#9a4a14' },
+      ],
+    },
   },
   stats: {
     maxHp: 1550, // health

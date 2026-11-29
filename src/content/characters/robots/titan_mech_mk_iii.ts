@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['1H_Sword', 'Round_Shield', 'Barbarian_Hat', 'Mage_Cape'],
+    props: ['1H_Sword', 'Round_Shield', 'Mage_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,26 @@ export default defineCharacter({
       weight: 1.4,
       impact: '#8eeaff',
       debris: 'tech',
+    },
+    figure: {
+      build: { head: 0.42, legs: 1.9, torso: 1.4, arms: 1.25, bulk: 1.45, hips: 1.3, hunch: 0 },
+      parts: { torso: 'Knight', arms: 'Barbarian', legs: 'Knight' },
+      head: {
+        shape: 'bot',
+        skin: '#2e2e32',
+        jaw: 'strong',
+        brow: 1,
+        eyes: 'visor',
+        eyeColor: '#ffb02a',
+        headwear: 'horns',
+        headwearColor: '#2e2e32',
+      },
+      garb: [
+        { piece: 'plating', color: '#2e2e32' },
+        { piece: 'spikedPauldrons', color: '#2e2e32' },
+        { piece: 'pipes', color: '#2e2e32' },
+        { piece: 'chains', color: '#5a5c60' },
+      ],
     },
   },
   stats: {

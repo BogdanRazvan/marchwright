@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['2H_Sword', 'Knight_Helmet', 'Rogue_Cape'],
+    props: ['2H_Sword', 'Rogue_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,24 @@ export default defineCharacter({
       weight: 1.2,
       impact: '#8eeaff',
       debris: 'tech',
+    },
+    figure: {
+      build: { head: 0.46, legs: 2, torso: 1.2, arms: 1.25, bulk: 1.15, hips: 0.9, hunch: 0.3 },
+      parts: { torso: 'Rogue', arms: 'Skeleton_Warrior', legs: 'Skeleton_Rogue' },
+      head: {
+        shape: 'bot',
+        skin: '#7a4a30',
+        eyes: 'glow',
+        eyeColor: '#ff3a1a',
+        mask: 'grille',
+        maskColor: '#2e2e32',
+        headwear: 'horns',
+        headwearColor: '#2e2e32',
+      },
+      garb: [
+        { piece: 'plating', color: '#7a4a30' },
+        { piece: 'spikedPauldrons', color: '#7a4a30' },
+      ],
     },
   },
   stats: {

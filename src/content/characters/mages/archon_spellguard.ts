@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['1H_Axe', 'Badge_Shield', 'Knight_Helmet', 'Mage_Cape'],
+    props: ['1H_Axe', 'Badge_Shield', 'Mage_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,30 @@ export default defineCharacter({
       weight: 1.45,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.5, legs: 2.05, torso: 1.35, arms: 1.1, bulk: 1.35, hips: 1.05, hunch: 0 },
+      parts: { torso: 'Knight', legs: 'Knight' },
+      head: {
+        shape: 'broad',
+        skin: '#a87a52',
+        nose: 'broad',
+        brow: 0.8,
+        jaw: 'heavy',
+        eyes: 'glow',
+        hair: 'short',
+        hairColor: '#2a2018',
+        beard: 'mustache',
+        headwear: 'kabuto',
+        headwearColor: '#3a3448',
+        eyeColor: '#b07aff',
+      },
+      garb: [
+        { piece: 'spikedPauldrons', color: '#3a3448' },
+        { piece: 'tabard', color: '#3a2448' },
+        { piece: 'greaves', color: '#3a3448' },
+        { piece: 'mantle', color: '#1a1c2e' },
+      ],
     },
   },
   stats: {

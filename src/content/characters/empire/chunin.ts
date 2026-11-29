@@ -42,6 +42,28 @@ export default defineCharacter({
       impact: '#ffffff',
       debris: 'shadow',
     },
+    figure: {
+      build: { head: 0.47, legs: 2.2, torso: 1.3, arms: 1.15, bulk: 0.9, hips: 0.85, hunch: 0.15 },
+      parts: { torso: 'Rogue' },
+      head: {
+        shape: 'long',
+        skin: '#a87a52',
+        nose: 'hook',
+        brow: 0.5,
+        eyes: 'slits',
+        hair: 'topknot',
+        hairColor: '#0e0c0a',
+        mask: 'menpo',
+        maskColor: '#161414',
+        headwear: 'bandana',
+        headwearColor: '#1e2236',
+      },
+      garb: [
+        { piece: 'scarf', color: '#6a1a16' },
+        { piece: 'bracers', color: '#2a2a2e' },
+        { piece: 'bandolier', color: '#2a1e18' },
+      ],
+    },
   },
   stats: {
     maxHp: 1610, // health

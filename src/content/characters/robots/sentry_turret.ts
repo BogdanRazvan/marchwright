@@ -41,6 +41,24 @@ export default defineCharacter({
       impact: '#8eeaff',
       debris: 'tech',
     },
+    figure: {
+      build: { head: 0.5, legs: 1.4, torso: 1, arms: 0.9, bulk: 1.2, hips: 1.3, hunch: 0 },
+      parts: { torso: 'Knight', arms: 'Skeleton_Minion', legs: 'Skeleton_Minion' },
+      head: {
+        shape: 'lamp',
+        skin: '#5a5c60',
+        ears: 'big',
+        nose: 'snout',
+        eyes: 'lens',
+        eyeColor: '#ff3a1a',
+        headwear: 'antenna',
+        headwearColor: '#5a5c60',
+      },
+      garb: [
+        { piece: 'plating', color: '#5a5c60' },
+        { piece: 'skirt', color: '#5a5c60' },
+      ],
+    },
   },
   stats: {
     maxHp: 160, // health

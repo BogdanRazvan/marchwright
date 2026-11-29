@@ -39,6 +39,26 @@ export default defineCharacter({
     height: 1.05,
     projectile: 'orb',
     feel: { weight: 0.85, impact: '#ffe08a', debris: 'holy' },
+    figure: {
+      build: { head: 0.52, legs: 1.85, torso: 1.2, arms: 0.95, bulk: 0.8, hips: 1, hunch: 0.2 },
+      parts: { torso: 'Mage' },
+      head: {
+        shape: 'gaunt',
+        skin: '#d8c0a8',
+        nose: 'long',
+        brow: 0.6,
+        eyes: 'hollow',
+        hair: 'bald',
+        ears: 'big',
+        headwear: 'skullcap',
+        headwearColor: '#7a1a16',
+      },
+      garb: [
+        { piece: 'robe', color: '#d8d0bc' },
+        { piece: 'collar', color: '#7a1a16' },
+        { piece: 'tome', color: '#3a2018' },
+      ],
+    },
   },
   stats: {
     maxHp: 950, // health

@@ -42,6 +42,27 @@ export default defineCharacter({
       impact: '#8eeaff',
       debris: 'tech',
     },
+    figure: {
+      build: { head: 0.42, legs: 1.85, torso: 1.45, arms: 1.25, bulk: 1.45, hips: 1.4, hunch: 0 },
+      parts: { torso: 'Knight', arms: 'Barbarian', legs: 'Knight' },
+      head: {
+        shape: 'lamp',
+        skin: '#2e2e32',
+        jaw: 'strong',
+        brow: 1,
+        eyes: 'lens',
+        eyeColor: '#7ad8ff',
+        headwear: 'antenna',
+        headwearColor: '#8a9098',
+      },
+      garb: [
+        { piece: 'plating', color: '#8a9098' },
+        { piece: 'spikedPauldrons', color: '#8a9098' },
+        { piece: 'tassets', color: '#8a9098' },
+        { piece: 'pipes', color: '#8a9098' },
+        { piece: 'greaves', color: '#8a9098' },
+      ],
+    },
   },
   stats: {
     maxHp: 5490, // health

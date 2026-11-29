@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Rogue',
-    props: ['2H_Staff', 'Knight_Helmet', 'Rogue_Cape'],
+    props: ['2H_Staff', 'Rogue_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,30 @@ export default defineCharacter({
       weight: 0.95,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.52, legs: 2.05, torso: 1.25, arms: 1.1, bulk: 1.2, hips: 0.9, hunch: 0.05 },
+      parts: { torso: 'Barbarian' },
+      head: {
+        shape: 'square',
+        skin: '#7e5638',
+        nose: 'broad',
+        brow: 0.6,
+        jaw: 'strong',
+        eyes: 'glow',
+        hair: 'mane',
+        hairColor: '#c84a10',
+        scar: true,
+        eyeColor: '#ffb02a',
+        beard: 'forked',
+        headwear: 'horns',
+        headwearColor: '#2a1a14',
+      },
+      garb: [
+        { piece: 'apron', color: '#3a2418' },
+        { piece: 'spikedPauldrons', color: '#3a2a22' },
+        { piece: 'chains', color: '#5a4a3a' },
+      ],
     },
   },
   stats: {

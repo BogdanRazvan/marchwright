@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Barbarian',
-    props: ['1H_Crossbow', 'Badge_Shield', 'Knight_Helmet', 'Mage_Cape'],
+    props: ['1H_Crossbow', 'Badge_Shield', 'Mage_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,28 @@ export default defineCharacter({
       weight: 1.05,
       impact: '#b8ec8a',
       debris: 'nature',
+    },
+    figure: {
+      build: { head: 0.48, legs: 2.2, torso: 1.25, arms: 1.15, bulk: 0.85, hips: 0.8, hunch: 0.18 },
+      parts: { legs: 'Rogue' },
+      head: {
+        shape: 'gaunt',
+        skin: '#cfa98a',
+        nose: 'hook',
+        brow: 0.7,
+        eyes: 'patch',
+        hair: 'wild',
+        hairColor: '#3a2a1a',
+        headwear: 'none',
+        headwearColor: '#4a3624',
+        mask: 'bone',
+        maskColor: '#d6ccb4',
+      },
+      garb: [
+        { piece: 'quiver', color: '#5a4028' },
+        { piece: 'beads', color: '#d6ccb4' },
+        { piece: 'shoulderCape', color: '#1e2616' },
+      ],
     },
   },
   stats: {

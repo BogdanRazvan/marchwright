@@ -39,6 +39,23 @@ export default defineCharacter({
     height: 1,
     projectile: null,
     feel: { weight: 1.3, impact: '#ffe08a', debris: 'holy' },
+    figure: {
+      build: { head: 0.56, legs: 1.9, torso: 1.1, arms: 1, bulk: 0.9, hips: 0.9, hunch: 0 },
+      parts: { torso: 'Knight' },
+      head: {
+        shape: 'round',
+        skin: '#cfa98a',
+        nose: 'small',
+        brow: 0.2,
+        eyes: 'dots',
+        hair: 'short',
+        hairColor: '#6a4a2a',
+      },
+      garb: [
+        { piece: 'tabard', color: '#d8d0bc' },
+        { piece: 'belt', color: '#4a3020' },
+      ],
+    },
   },
   stats: {
     maxHp: 760, // health

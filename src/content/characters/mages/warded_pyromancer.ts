@@ -42,6 +42,28 @@ export default defineCharacter({
       impact: '#c7b2ff',
       debris: 'arcane',
     },
+    figure: {
+      build: { head: 0.52, legs: 1.95, torso: 1.2, arms: 1.1, bulk: 1.1, hips: 0.9, hunch: 0.05 },
+      parts: { torso: 'Barbarian' },
+      head: {
+        shape: 'square',
+        skin: '#7e5638',
+        nose: 'broad',
+        brow: 0.6,
+        jaw: 'strong',
+        eyes: 'dots',
+        hair: 'wild',
+        hairColor: '#8a2a10',
+        scar: true,
+        mask: 'cloth',
+        maskColor: '#2a1a14',
+      },
+      garb: [
+        { piece: 'apron', color: '#2a1a14' },
+        { piece: 'bracers', color: '#4a3020' },
+        { piece: 'lantern', color: '#ff7a2a' },
+      ],
+    },
   },
   stats: {
     maxHp: 995, // health

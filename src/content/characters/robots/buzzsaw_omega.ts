@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Skeleton_Warrior',
-    props: ['Knife', 'Knife_Offhand', 'Skeleton_Warrior_Helmet', 'Skeleton_Rogue_Cape'],
+    props: ['Knife', 'Knife_Offhand', 'Skeleton_Rogue_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,25 @@ export default defineCharacter({
       weight: 1.15,
       impact: '#8eeaff',
       debris: 'tech',
+    },
+    figure: {
+      build: { head: 0.46, legs: 2.1, torso: 1.2, arms: 1.35, bulk: 1.05, hips: 0.9, hunch: 0.4 },
+      parts: { torso: 'Rogue', arms: 'Skeleton_Warrior', legs: 'Skeleton_Rogue' },
+      head: {
+        shape: 'bot',
+        skin: '#7a4a30',
+        eyes: 'visor',
+        eyeColor: '#ff3a1a',
+        mask: 'grille',
+        maskColor: '#2e2e32',
+        headwear: 'crown',
+        headwearColor: '#9a7a3a',
+      },
+      garb: [
+        { piece: 'pipes', color: '#9a7a3a' },
+        { piece: 'chains', color: '#9a7a3a' },
+        { piece: 'spikedPauldrons', color: '#7a4a30' },
+      ],
     },
   },
   stats: {

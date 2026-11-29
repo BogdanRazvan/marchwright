@@ -42,6 +42,29 @@ export default defineCharacter({
       impact: '#ff8a8a',
       debris: 'shadow',
     },
+    figure: {
+      build: { head: 0.45, legs: 2.25, torso: 1.3, arms: 1.2, bulk: 0.95, hips: 0.85, hunch: 0.2 },
+      parts: { torso: 'Rogue', arms: 'Knight' },
+      head: {
+        shape: 'gaunt',
+        skin: '#a87a52',
+        nose: 'long',
+        brow: 0.8,
+        eyes: 'slits',
+        hair: 'long',
+        hairColor: '#0e0c0a',
+        scar: true,
+        mask: 'oni',
+        maskColor: '#5a1010',
+        headwear: 'hood',
+        headwearColor: '#161414',
+      },
+      garb: [
+        { piece: 'scarf', color: '#2a0a0a' },
+        { piece: 'chains', color: '#3a3a3e' },
+        { piece: 'shoulderCape', color: '#161414' },
+      ],
+    },
   },
   stats: {
     maxHp: 1700, // health

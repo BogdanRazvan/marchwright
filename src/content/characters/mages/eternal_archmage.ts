@@ -42,6 +42,17 @@ export default defineCharacter({
       impact: '#c7b2ff',
       debris: 'arcane',
     },
+    figure: {
+      build: { head: 0.52, legs: 1.9, torso: 1.2, arms: 1, bulk: 0.85, hips: 0.9, hunch: 0.4 },
+      parts: { torso: 'Mage', arms: 'Skeleton_Mage', legs: 'Skeleton_Mage' },
+      head: 'own',
+      garb: [
+        { piece: 'robe', color: '#1a1c2e' },
+        { piece: 'chains', color: '#5a5660' },
+        { piece: 'collar', color: '#5a1e4a' },
+        { piece: 'lantern', color: '#9a7aff' },
+      ],
+    },
   },
   stats: {
     maxHp: 3381, // health

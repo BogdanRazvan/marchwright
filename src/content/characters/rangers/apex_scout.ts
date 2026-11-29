@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Barbarian',
-    props: ['2H_Crossbow', 'Barbarian_Hat', 'Knight_Cape'],
+    props: ['2H_Crossbow', 'Knight_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -41,6 +41,28 @@ export default defineCharacter({
       weight: 1.05,
       impact: '#b8ec8a',
       debris: 'nature',
+    },
+    figure: {
+      build: { head: 0.48, legs: 2.35, torso: 1.3, arms: 1.05, bulk: 0.78, hips: 0.78, hunch: 0.1 },
+      parts: { legs: 'Rogue' },
+      head: {
+        shape: 'long',
+        skin: '#b48c64',
+        nose: 'small',
+        brow: 0.3,
+        eyes: 'glow',
+        ears: 'pointed',
+        hair: 'long',
+        hairColor: '#2a3018',
+        headwear: 'circlet',
+        headwearColor: '#c9a24a',
+        eyeColor: '#a8ff7a',
+      },
+      garb: [
+        { piece: 'shoulderCape', color: '#2e3a22' },
+        { piece: 'scarf', color: '#c9a24a' },
+        { piece: 'satchel', color: '#4a3624' },
+      ],
     },
   },
   stats: {

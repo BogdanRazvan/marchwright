@@ -446,3 +446,26 @@ Spec: [0015](specs/0015-damage-report.md). Presentation only.
   damage, ability damage (abilities, damage over time, procs), damage taken and healing done, live while
   the fight plays and as a battle report once it ends. `battleMeter` in `src/core/battle/meter.ts` adds up
   the battle's events, so the numbers always match the field.
+
+## Change: distinct figures (2026-11-29)
+
+Spec: [0016](specs/0016-distinct-figures.md). Presentation only: `src/core` and battle results are untouched.
+
+- **Why:** all 152 looks were 9 KayKit chibi bodies, recoloured: the same big head, nearly the same face,
+  the same hooded top. The art moves toward a grim, gothic, inked look (Darkest Dungeon as a style
+  direction only, nothing copied).
+- **Figures:** each character file has `looks.figure` (`src/art/figure.ts`): a build (head 0.42 to 0.7 of the
+  KayKit head, legs 1.3 to 2.4 longer, torso, arms, bulk, hips, hunch), body parts borrowed from other
+  KayKit bodies, a head built in code (skull shape, nose, brow, jaw, eyes, ears, hair, beard, scar, mask,
+  headwear) and garb (robes, pauldrons, mantles, tabards, quivers and more). `src/render3d/figure.ts` builds
+  it: bone proportions (the clips' identity scale tracks are dropped at load), part swaps rebound to the
+  rig, the head and garb as rigid pieces merged into a few vertex coloured meshes per figure.
+- **Grim grade:** every colour loses saturation and light (`GRIM`); hands take the head's skin tone (no more
+  blue faces from the cloth recolour); the ink outline is thicker. KayKit hats and helmets come off a
+  built head; the figure wears its own headwear.
+- **Lines:** evolutions keep a family likeness (skin, face) and change build, hair, beard, headwear and garb.
+- **Checks:** `tests/figures.test.ts`: every unit has a figure, no two units share a figure and gear
+  signature, no two units of a faction share a face, builds stay in range, no KayKit headgear on a built
+  head. Before and after lineups of every faction: `docs/art/figures/`.
+- **Performance:** about 3 to 8 merged meshes per figure. The first battle stays at the 60 fps display cap
+  on the dev machine; not measured CPU throttled.

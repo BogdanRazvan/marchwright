@@ -13,7 +13,7 @@ export default defineCharacter({
   looks: {
     // Very heavy plate and a big two-handed sword.
     body: 'Knight',
-    props: ['2H_Sword', 'Knight_Helmet', 'Knight_Cape'],
+    props: ['2H_Sword', 'Knight_Cape'],
     clips: {
       idle: '2H_Melee_Idle',
       run: 'Running_A',
@@ -39,6 +39,28 @@ export default defineCharacter({
     height: 1.12,
     projectile: null,
     feel: { weight: 1.55, impact: '#ffe08a', debris: 'holy' },
+    figure: {
+      build: { head: 0.46, legs: 2.1, torso: 1.3, arms: 1.15, bulk: 1.25, hips: 1.05, hunch: 0 },
+      parts: { torso: 'Knight', arms: 'Knight', legs: 'Knight' },
+      head: {
+        shape: 'long',
+        skin: '#cfa98a',
+        nose: 'long',
+        brow: 0.8,
+        jaw: 'strong',
+        eyes: 'slits',
+        hair: 'short',
+        hairColor: '#c8b890',
+        headwear: 'greathelm',
+        headwearColor: '#c9a24a',
+      },
+      garb: [
+        { piece: 'tabard', color: '#d8d0bc' },
+        { piece: 'chains', color: '#7a7e84' },
+        { piece: 'greaves', color: '#7a7e84' },
+        { piece: 'shoulderCape', color: '#7a1a16' },
+      ],
+    },
   },
   stats: {
     maxHp: 2600, // health

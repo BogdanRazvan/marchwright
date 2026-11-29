@@ -42,6 +42,28 @@ export default defineCharacter({
       impact: '#c7b2ff',
       debris: 'arcane',
     },
+    figure: {
+      build: { head: 0.5, legs: 1.95, torso: 1.25, arms: 1.1, bulk: 1.25, hips: 1.05, hunch: 0.08 },
+      parts: { torso: 'Knight', legs: 'Knight' },
+      head: {
+        shape: 'broad',
+        skin: '#a87a52',
+        nose: 'broad',
+        brow: 0.8,
+        jaw: 'heavy',
+        eyes: 'slits',
+        hair: 'shaved',
+        hairColor: '#2a2018',
+        beard: 'stubble',
+        mask: 'iron',
+        maskColor: '#4a4058',
+      },
+      garb: [
+        { piece: 'spikedPauldrons', color: '#3a3448' },
+        { piece: 'chains', color: '#b8964a' },
+        { piece: 'tassets', color: '#3a3448' },
+      ],
+    },
   },
   stats: {
     maxHp: 2482, // health

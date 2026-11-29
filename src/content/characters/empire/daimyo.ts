@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['Longbow', 'Knight_Helmet', 'Knight_Cape'],
+    props: ['Longbow', 'Knight_Cape'],
     clips: {
       idle: 'Unarmed_Idle',
       run: 'Running_A',
@@ -41,6 +41,30 @@ export default defineCharacter({
       weight: 1.1,
       impact: '#ffd27a',
       debris: 'ember',
+    },
+    figure: {
+      build: { head: 0.47, legs: 2.05, torso: 1.3, arms: 1.1, bulk: 1.25, hips: 1.15, hunch: 0 },
+      parts: { torso: 'Knight', arms: 'Knight', legs: 'Knight' },
+      head: {
+        shape: 'long',
+        skin: '#b48c64',
+        nose: 'long',
+        brow: 0.7,
+        jaw: 'strong',
+        eyes: 'slits',
+        beard: 'forked',
+        hairColor: '#1a1410',
+        mask: 'menpo',
+        maskColor: '#6a1a16',
+        headwear: 'kabuto',
+        headwearColor: '#161414',
+      },
+      garb: [
+        { piece: 'banner', color: '#c9a24a' },
+        { piece: 'spikedPauldrons', color: '#6a1a16' },
+        { piece: 'tassets', color: '#161414' },
+        { piece: 'mantle', color: '#3a1010' },
+      ],
     },
   },
   stats: {

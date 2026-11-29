@@ -12,7 +12,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Barbarian',
-    props: ['1H_Sword', 'Badge_Shield', 'Knight_Helmet', 'Rogue_Cape'],
+    props: ['1H_Sword', 'Badge_Shield', 'Rogue_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',
@@ -41,6 +41,28 @@ export default defineCharacter({
       weight: 1.45,
       impact: '#c7b2ff',
       debris: 'arcane',
+    },
+    figure: {
+      build: { head: 0.5, legs: 1.95, torso: 1.25, arms: 1.1, bulk: 1.2, hips: 1.05, hunch: 0 },
+      parts: { torso: 'Knight', legs: 'Knight' },
+      head: {
+        shape: 'broad',
+        skin: '#a87a52',
+        nose: 'broad',
+        brow: 0.8,
+        jaw: 'heavy',
+        eyes: 'slits',
+        hair: 'short',
+        hairColor: '#2a2018',
+        beard: 'stubble',
+        headwear: 'coif',
+        headwearColor: '#6a6670',
+      },
+      garb: [
+        { piece: 'pauldrons', color: '#4a4058' },
+        { piece: 'tabard', color: '#3a2448' },
+        { piece: 'gorget', color: '#6a6670' },
+      ],
     },
   },
   stats: {

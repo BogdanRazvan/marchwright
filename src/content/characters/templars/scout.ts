@@ -41,6 +41,25 @@ export default defineCharacter({
     projectile: null,
     feel: { weight: 1.0, impact: '#ffe08a', debris: 'holy' },
     mount: { animal: 'Horse', coat: '#6b3a24', mane: null, cloth: '#3f6f4f', trim: null },
+    figure: {
+      build: { head: 0.5, legs: 2.1, torso: 1.2, arms: 1.05, bulk: 0.8, hips: 0.8, hunch: 0.1 },
+      head: {
+        shape: 'gaunt',
+        skin: '#b48c64',
+        nose: 'hook',
+        brow: 0.5,
+        eyes: 'slits',
+        hair: 'short',
+        hairColor: '#2a2018',
+        beard: 'stubble',
+        headwear: 'coif',
+        headwearColor: '#7a7e84',
+      },
+      garb: [
+        { piece: 'scarf', color: '#7a1a16' },
+        { piece: 'satchel', color: '#4a3020' },
+      ],
+    },
   },
   stats: {
     maxHp: 680, // health

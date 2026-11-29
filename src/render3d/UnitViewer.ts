@@ -255,6 +255,7 @@ export class UnitViewer {
     // Auto-turn, pausing for a few seconds after the player drags.
     if (this.dragX === null && now - this.idleSince > 2500) this.turntable.rotation.y += this.spin * dt;
     this.model?.mixer.update(dt);
+    this.model?.pose();
     this.model?.mount?.update();
     this.aura?.update(now / 1000);
     (this.ring.material as MeshBasicMaterial).opacity = 0.5 + Math.sin(now / 700) * 0.15;
