@@ -42,7 +42,6 @@ import {
   MeshStandardMaterial,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -436,9 +435,9 @@ export class BattleView3D {
   private composer: EffectComposer | null = null;
   /** The grade's resolution in device pixels, for its grain. */
   private gradeRes: Vector2 | null = null;
-  private aoPass: GTAOPass | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
   /**
-   * Automatic quality: 2 = full, 1 = no ambient occlusion, 0 = also a lower render resolution.
+   * Automatic quality: 2 = full, 1 = no bloom, 0 = also a lower render resolution.
    * Steps down (never up) when frames stay slow, so a weak machine keeps the fight smooth.
    */
   private quality = 2;
@@ -1017,12 +1016,11 @@ export class BattleView3D {
     const fxPass = new RenderPass(this.fxScene, this.camera);
     fxPass.clear = false;
     composer.addPass(fxPass);
-    const ao = new GTAOPass(this.scene, this.camera, width, height);
-    ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.6, thickness: 1, scale: 1.1 });
-    ao.blendIntensity = 0.85;
-    composer.addPass(ao);
-    this.aoPass = ao;
-    composer.addPass(new UnrealBloomPass(new Vector2(width, height), 0.28, 0.45, 0.92));
+    // No ambient occlusion pass (spec 0018): it drew the whole scene a second time for about 40% of
+    // the frame, and the ink shading and baked creases already give the contact shadows.
+    const bloom = new UnrealBloomPass(new Vector2(width, height), 0.28, 0.45, 0.92);
+    composer.addPass(bloom);
+    this.bloomPass = bloom;
     // Finish (spec 0017): the ink grade, muted colour, burnt blacks, a heavy vignette and a fixed
     // paper grain (no depth blur: every unit must stay readable).
     composer.addPass(new OutputPass());
@@ -1055,7 +1053,7 @@ export class BattleView3D {
     p.since = now;
     if (avg <= 28) return; // ~36 fps or better: keep the current quality
     this.quality--;
-    if (this.quality === 1 && this.aoPass) this.aoPass.enabled = false;
+    if (this.quality === 1 && this.bloomPass) this.bloomPass.enabled = false;
     if (this.quality === 0) {
       this.lastPr = 0;
       this.fitResolution();

@@ -68,7 +68,8 @@ class UnitStage {
       animate: opts.animate ?? true,
       model: null,
       idle: null,
-      onScreen: true,
+      // Until the observer reports (its first callback comes right after layout).
+      onScreen: false,
       lastDraw: 0,
       drawn: false,
       io: new IntersectionObserver((entries) => {
@@ -174,9 +175,10 @@ class UnitStage {
     this.raf = this.figures.size ? requestAnimationFrame(this.tick) : 0;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    // Stills: on-screen figures first, within a time budget (at least one per frame).
-    const pending = [...this.figures].filter((f) => !f.animate && !f.drawn);
-    pending.sort((a, b) => Number(b.onScreen) - Number(a.onScreen));
+    // Stills: on-screen figures only, within a time budget (at least one per frame). An off-screen
+    // card is drawn when it scrolls into view: building a model costs a few milliseconds, and the
+    // library holds about 150 (spec 0018).
+    const pending = [...this.figures].filter((f) => !f.animate && !f.drawn && f.onScreen);
     const until = performance.now() + STILL_BUDGET_MS;
     for (let i = 0; i < pending.length; i++) {
       const f = pending[i];

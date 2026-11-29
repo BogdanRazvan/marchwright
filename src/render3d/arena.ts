@@ -4,8 +4,20 @@
  * and props (barrels, crates, weapon racks). Returns the group plus flame anchor points so the
  * view can add flickering lights and fire particles.
  */
-import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3, type Material, type Object3D } from 'three';
+import {
+  Box3,
+  BufferAttribute,
+  Color,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+  type Object3D,
+} from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_H, BOARD_W } from '../core';
 
 const PIECES = [
@@ -67,15 +79,14 @@ export async function buildArena(): Promise<Arena> {
     o.position.set(x, y, z);
     o.rotation.y = rotY;
     o.scale.setScalar(scale);
+    const floor = p.startsWith('floor_');
     o.traverse((m) => {
       if (!(m instanceof Mesh)) return;
-      m.castShadow = true;
+      // Floors only receive: their shadows fall on nothing.
+      m.castShadow = !floor;
       m.receiveShadow = true;
-      if (tint) {
-        const mat = (m.material as Material).clone() as MeshStandardMaterial;
-        mat.color.multiply(tint);
-        m.material = mat;
-      }
+      // The tint rides in the vertices once the arena is merged (see mergeArena).
+      if (tint) (m.userData as { tint?: Color }).tint = tint;
     });
     group.add(o);
     return o;
@@ -169,10 +180,61 @@ export async function buildArena(): Promise<Arena> {
   place('candle_triple', -(E + 0.4), -0.12, E + 0.9, 0, S);
   place('candle_triple', E + 0.4, -0.12, E + 0.9, 0, S);
 
-  return { group, flames };
+  return { group: mergeArena(group), flames };
 }
 
 function topOf(o: Object3D | undefined): number {
   if (!o) return 0;
   return new Box3().setFromObject(o).max.y;
+}
+
+/**
+ * The arena never moves: merge its few hundred meshes into one per material and shadow role, the
+ * tints written into the vertices. A battle frame drew each tile, wall and prop on its own, which
+ * kept the CPU busy with three.js's per object work (spec 0018).
+ */
+export function mergeArena(src: Group): Group {
+  src.updateMatrixWorld(true);
+  const sets = new Map<string, { mat: Material; cast: boolean; geos: BufferGeometry[] }>();
+  src.traverse((o) => {
+    if (!(o instanceof Mesh) || Array.isArray(o.material)) return;
+    const mat = o.material as Material;
+    const key = `${mat.uuid}:${o.castShadow ? 1 : 0}`;
+    let set = sets.get(key);
+    if (!set) {
+      set = { mat, cast: o.castShadow, geos: [] };
+      sets.set(key, set);
+    }
+    const g = (o.geometry as BufferGeometry).clone();
+    for (const name of Object.keys(g.attributes))
+      if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    const n = g.getAttribute('position').count;
+    if (!g.getAttribute('uv')) g.setAttribute('uv', new BufferAttribute(new Float32Array(n * 2), 2));
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    if (!g.index) g.setIndex([...Array(n).keys()]);
+    g.applyMatrix4(o.matrixWorld);
+    const tint = (o.userData as { tint?: Color }).tint ?? new Color(1, 1, 1);
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      col[i * 3] = tint.r;
+      col[i * 3 + 1] = tint.g;
+      col[i * 3 + 2] = tint.b;
+    }
+    g.setAttribute('color', new BufferAttribute(col, 3));
+    set.geos.push(g);
+  });
+  const out = new Group();
+  out.name = 'arena';
+  for (const set of sets.values()) {
+    const geo = mergeGeometries(set.geos);
+    for (const g of set.geos) g.dispose();
+    if (!geo) continue;
+    const mat = set.mat.clone() as MeshStandardMaterial;
+    mat.vertexColors = true;
+    const mesh = new Mesh(geo, mat);
+    mesh.castShadow = set.cast;
+    mesh.receiveShadow = true;
+    out.add(mesh);
+  }
+  return out;
 }

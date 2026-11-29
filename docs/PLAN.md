@@ -501,3 +501,22 @@ Spec: [0017](specs/0017-ink-rendering.md). Presentation only: `src/core` and bat
   light through the grade; the arena guard moved to a `WeakSet`; the outline brush no longer reads
   back its own varying; the grade's grain size starts at the device pixel ratio.
 - **Shots:** `docs/art/ink/` (battle and library, before and after).
+
+## Change: performance (2026-11-29)
+
+Spec: [0018](specs/0018-performance.md). Measured in Chromium on the Radeon RX 9070 (ANGLE GL), CPU
+throttled 4x, first battle of seed 424242.
+
+| | before | after |
+|---|---|---|
+| Battle draw calls (two frames) | 2,622 | 825 |
+| Battle fps (p50 frame) | 23.5 to 31 (33 to 50 ms) | 48.3 to 48.8 (16.7 ms) |
+| Library: open until settled | 14.2 s, 135 long frames | 3.3 s, 23 long frames |
+| Library steady fps | 26.5 (p95 117 ms) | 58.5 (p95 16.8 ms) |
+| Title, muster, map | 60 | 60 |
+
+- The battle was CPU bound in three.js's per object work: the arena's tiles, walls and props are now
+  merged (`mergeArena`), the GTAO pass (a second draw of the whole scene) is gone, and skinned and
+  rigid meshes no longer share a material (which made three.js pick programs per object per frame).
+- The library built all 147 portraits on open; it now builds those on screen. Atlases recolour at
+  256 px and a figure's finished groups are cached.

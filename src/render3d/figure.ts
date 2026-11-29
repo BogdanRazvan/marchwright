@@ -152,29 +152,36 @@ function piece(
 const finishes = new Map<string, MeshStandardMaterial>();
 
 /**
- * Merged geometry per figure and group, built once: a figure is the same on every unit that wears
- * it, and a battle draws a few merged meshes per figure instead of dozens of small ones.
+ * Each figure's finished groups (head, hat, garb pieces), kept pristine: built and merged once, then
+ * cloned (sharing geometry) for every other model of that figure. The library builds about 150
+ * portraits, and a battle rebuilds units, so this keeps model building cheap.
  */
-const merged = new WeakMap<
-  Figure,
-  Map<string, { geo: BufferGeometry; mat: MeshStandardMaterial; ink: boolean }[]>
->();
+const built = new WeakMap<Figure, Map<string, Group>>();
+
+/** A clone of the figure's group `label`, built by `make` the first time. */
+function once(f: Figure, label: string, make: () => Group): Group {
+  let byFigure = built.get(f);
+  if (!byFigure) {
+    byFigure = new Map();
+    built.set(f, byFigure);
+  }
+  let g = byFigure.get(label);
+  if (!g) {
+    g = make();
+    byFigure.set(label, g);
+  }
+  return g.clone();
+}
 
 /**
  * Merge the pieces of a group into one mesh per finish (metalness, roughness, sides, ink), the
  * colour of each piece written into its vertices. Glowing pieces stay apart (their own emissive).
  */
-function mergePieces(g: Group, f: Figure, label: string): void {
-  let byFigure = merged.get(f);
-  if (!byFigure) {
-    byFigure = new Map();
-    merged.set(f, byFigure);
-  }
+function mergePieces(g: Group): void {
   const pieces = g.children.filter(
     (c): c is Mesh => c instanceof Mesh && c.name === 'figure' && (c.material as Material).name !== 'Glow',
   );
-  let built = byFigure.get(label);
-  if (!built) {
+  {
     const sets = new Map<string, { mat: MeshStandardMaterial; geos: BufferGeometry[]; ink: boolean }>();
     for (const c of pieces) {
       const m = c.material as MeshStandardMaterial;
@@ -210,20 +217,16 @@ function mergePieces(g: Group, f: Figure, label: string): void {
       geo.setAttribute('color', new BufferAttribute(col, 3));
       set.geos.push(geo);
     }
-    built = [];
+    for (const c of pieces) c.removeFromParent();
     for (const set of sets.values()) {
       const geo = mergeGeometries(set.geos);
       for (const part of set.geos) part.dispose();
-      if (geo) built.push({ geo, mat: set.mat, ink: set.ink });
+      if (!geo) continue;
+      const mesh = new Mesh(geo, set.mat);
+      mesh.name = 'figure';
+      if (!set.ink) (mesh.userData as { noInk?: boolean }).noInk = true;
+      g.add(mesh);
     }
-    byFigure.set(label, built);
-  }
-  for (const c of pieces) c.removeFromParent();
-  for (const b of built) {
-    const mesh = new Mesh(b.geo, b.mat);
-    mesh.name = 'figure';
-    if (!b.ink) (mesh.userData as { noInk?: boolean }).noInk = true;
-    g.add(mesh);
   }
 }
 
@@ -372,9 +375,14 @@ const CRANIUM: Readonly<Record<Head['shape'], { r: V3; y: number }>> = {
 
 /** Build a head (in head units) under the head bone. */
 function buildHead(headBone: Object3D, h: Head, f: Figure): void {
+  headBone.add(once(f, 'head', () => makeHead(h)));
+  if (SOFT_HATS.has(h.headwear ?? 'none')) headBone.add(once(f, 'hat', () => makeHat(h)));
+}
+
+/** The head (without a soft hat), in head units: y up, +z the face, the neck at y = 0. */
+function makeHead(h: Head): Group {
   const g = new Group();
   g.name = 'figure-head';
-  headBone.add(g);
   const shape = CRANIUM[h.shape];
   const [rx, ry, rz] = shape.r;
   const cy = shape.y;
@@ -546,21 +554,28 @@ function buildHead(headBone: Object3D, h: Head, f: Figure): void {
   buildHair(g, h, hairM, rx, ry, rz, cy);
   buildBeard(g, h, hairM, rx, rz, cy, fz);
   buildMask(g, h, rx, ry, rz, cy, fz, eyeY);
-  if (SOFT_HATS.has(h.headwear ?? 'none')) {
-    // A soft hat hangs on its own pivot at the crown, named like a KayKit hat so the bone layer
-    // (bodyRig.ts) wobbles it.
-    const base = cy + ry * 0.55;
-    const hat = new Group();
-    hat.name = 'Figure_Hat';
-    hat.position.y = base;
-    const inner = new Group();
-    inner.position.y = -base;
-    hat.add(inner);
-    headBone.add(hat);
-    buildHeadwear(inner, h, rx, ry, rz, cy, fz);
-    mergePieces(inner, f, 'hat');
-  } else buildHeadwear(g, h, rx, ry, rz, cy, fz);
-  mergePieces(g, f, 'head');
+  if (!SOFT_HATS.has(h.headwear ?? 'none')) buildHeadwear(g, h, rx, ry, rz, cy, fz);
+  mergePieces(g);
+  return g;
+}
+
+/**
+ * A soft hat on its own pivot at the crown, named like a KayKit hat so the bone layer (bodyRig.ts)
+ * wobbles it.
+ */
+function makeHat(h: Head): Group {
+  const { r, y: cy } = CRANIUM[h.shape];
+  const [rx, ry, rz] = r;
+  const base = cy + ry * 0.55;
+  const hat = new Group();
+  hat.name = 'Figure_Hat';
+  hat.position.y = base;
+  const inner = new Group();
+  inner.position.y = -base;
+  hat.add(inner);
+  buildHeadwear(inner, h, rx, ry, rz, cy, rz * 0.93);
+  mergePieces(inner);
+  return hat;
 }
 
 function buildHair(
@@ -971,10 +986,13 @@ function worldOf(root: Object3D, name: string): Vector3 {
 function hang(root: Object3D, f: Figure, label: string, on: string, build: (g: Group) => void): void {
   const b = bone(root, on);
   if (!b) return;
-  const g = new Group();
-  g.name = 'figure-garb';
-  build(g);
-  mergePieces(g, f, `${label}@${on}`);
+  const g = once(f, `${label}@${on}`, () => {
+    const made = new Group();
+    made.name = 'figure-garb';
+    build(made);
+    mergePieces(made);
+    return made;
+  });
   root.add(g);
   g.updateMatrixWorld(true);
   b.attach(g);

@@ -126,8 +126,9 @@ function recolor(map: Texture, p: Palette): Texture {
   return tex;
 }
 
-/** Texture atlases are worked on at this size: plenty for flat colour swatches, 4x less work. */
-const WORK_SIZE = 512;
+/** Texture atlases are worked on at this size: plenty for flat colour swatches, and a library of
+ * about 150 portraits recolours one atlas each (spec 0018). */
+const WORK_SIZE = 256;
 
 /** A texture as a palette: its distinct colours, and for every pixel the index of its colour. */
 interface Indexed {
@@ -358,7 +359,12 @@ function attachExtraProps(root: Object3D, look: Look3D): void {
 }
 
 /** Per material: a clone with the unit's colours, surfaces, rim light and battle feedback. */
-type Dress = (m: Material) => MeshStandardMaterial;
+/**
+ * A material is dressed separately for skinned and rigid meshes: KayKit bodies and the props they
+ * hold share one atlas material, and one material drawn both ways makes three.js pick its shader
+ * program again for every object, every frame.
+ */
+type Dress = (m: Material, skinned: boolean) => MeshStandardMaterial;
 
 /** Shader settings for a model that is not a KayKit figure (see addRimLight). */
 interface DressOptions {
@@ -373,8 +379,10 @@ function dresser(
   options: DressOptions = {},
 ): Dress {
   const matCache = new Map<Material, MeshStandardMaterial>();
-  return (m) => {
-    let mm = matCache.get(m);
+  const skinCache = new Map<Material, MeshStandardMaterial>();
+  return (m, skinned) => {
+    const cache = skinned ? skinCache : matCache;
+    let mm = cache.get(m);
     if (mm) return mm;
     mm = (m as MeshStandardMaterial).clone();
     const original = mm.map;
@@ -404,7 +412,7 @@ function dresser(
       mm.emissiveIntensity = 0.08;
     }
     addRimLight(mm, look.stars >= 3 ? look.color : '#ffe2b0', look.stars >= 3 ? 0.45 : 0.1, shading, options);
-    matCache.set(m, mm);
+    cache.set(m, mm);
     materials.push(mm);
     return mm;
   };
@@ -418,7 +426,8 @@ function dressMeshes(root: Object3D, dress: Dress): void {
     o.castShadow = true;
     o.receiveShadow = false;
     const src = o.material as Material | Material[];
-    o.material = Array.isArray(src) ? src.map(dress) : dress(src);
+    const skinned = o instanceof SkinnedMesh;
+    o.material = Array.isArray(src) ? src.map((m) => dress(m, skinned)) : dress(src, skinned);
   });
 }
 
