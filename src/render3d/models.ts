@@ -7,7 +7,6 @@
 import {
   AnimationMixer,
   BackSide,
-  DoubleSide,
   Box3,
   BufferAttribute,
   ConeGeometry,
@@ -17,9 +16,7 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
-  Matrix4,
   MeshStandardMaterial,
-  Skeleton,
   SkinnedMesh,
   SRGBColorSpace,
   Vector2,
@@ -43,13 +40,10 @@ import {
   type Mount,
 } from '../art/look3d';
 import { buildFigure, figurePose, standOnGround } from './figure';
-import { sculptFigure, SCULPT_BONES } from './sculpt';
+import { buildForged, forgedClipDuration } from './forge';
 import {
   buildHumanRig,
   humanClipDuration,
-  humanClips,
-  hunchOf,
-  kitSkeleton,
   humanMask,
   preloadHumans,
   SKIN_MEAN,
@@ -90,6 +84,8 @@ export function loadBody(body: Body): Promise<GLTF> {
 
 /** Length in seconds of a body's clip (0 if the body isn't loaded or has no such clip). */
 export function clipDuration(body: Body, clip: string, look?: Look3D): number {
+  if (sculptOn && look?.sculpt && look.human && !look.mount)
+    return forgedClipDuration(look.props, look.clips, clip);
   if (look?.human && !look.mount) return humanClipDuration(look.human, look.clips, clip);
   return loaded.get(body)?.animations.find((a) => a.name === clip)?.duration ?? 0;
 }
@@ -509,74 +505,29 @@ function createHumanModel(look: Look3D, hl: HumanLook): UnitModel {
   };
 }
 
-/** The sculpted figures' look (spec 0023): self glow and outline weight. */
-const SCULPT_SELF_LIGHT = 0.22;
-const SCULPT_OUTLINE = 0.5;
-/** Sculpted geometry by unit id (spec 0023): built once, shared by every instance. */
-const sculpted = new Map<string, BufferGeometry>();
+/** The forged figures' look (spec 0024): self glow and outline weight. */
+const FORGE_SELF_LIGHT = 0.16;
+const FORGE_OUTLINE = 0.45;
 /** Off draws the pilot units on the Quaternius kit again (for side-by-side comparison shots). */
 let sculptOn = true;
 export function setSculpt(on: boolean): void {
   sculptOn = on;
 }
 
-/** A unit sculpted by Marchwright's own engine (spec 0023), on the kit skeleton and clips. */
-function createSculptModel(look: Look3D, hl: HumanLook, id: string, figure: Figure): UnitModel {
-  const { root, rig } = kitSkeleton(hl.sex);
-  root.updateMatrixWorld(true);
-  const bones = SCULPT_BONES.map((n) => {
-    const b = rig.get(n);
-    if (!b) throw new Error(`sculpt: kit bone ${n} missing`);
-    return b;
+/** A unit forged by Marchwright's own character engine (spec 0024): its own mesh, skeleton and motion. */
+function createForgeModel(look: Look3D, hl: HumanLook, id: string, figure: Figure): UnitModel {
+  const { root, clips, height } = buildForged({
+    id,
+    figure,
+    human: hl,
+    props: look.props,
+    clips: look.clips,
   });
-  const rest = new Map<string, Matrix4>();
-  for (const [n, b] of rig) rest.set(n, b.matrixWorld.clone());
-  const clips = humanClips(hl, look.clips);
-  let geo = sculpted.get(id);
-  if (!geo) {
-    // The idle stance, for gear held in the hands, sampled on a throwaway copy of the skeleton.
-    const idle = new Map<string, Matrix4>();
-    const clip = clips.get(look.clips.idle);
-    if (clip) {
-      const probe = kitSkeleton(hl.sex);
-      const mixer = new AnimationMixer(probe.root);
-      mixer.clipAction(clip).play();
-      mixer.update(0);
-      probe.root.updateMatrixWorld(true);
-      for (const [n, b] of probe.rig) idle.set(n, b.matrixWorld.clone());
-      mixer.stopAllAction();
-      mixer.uncacheRoot(probe.root);
-    }
-    const restOf = (n: string): Matrix4 => rest.get(n) ?? new Matrix4();
-    geo = sculptFigure(
-      { figure, human: hl, props: look.props },
-      { rest: restOf, ...(idle.size > 0 ? { idle: (n: string) => idle.get(n) ?? restOf(n) } : {}) },
-    );
-    sculpted.set(id, geo);
-  }
-  const material = new MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.78,
-    metalness: 0,
-    side: DoubleSide,
-  });
-  material.name = 'Sculpt';
-  // Flat painted colours: no ink hatching (it muddies them), a faint glow so shadows stay coloured.
-  material.userData = { noInk: true, mwSelf: SCULPT_SELF_LIGHT };
-  const mesh = new SkinnedMesh(geo, material);
-  mesh.name = 'sculpt';
-  mesh.frustumCulled = false;
-  root.add(mesh);
-  root.updateMatrixWorld(true);
-  mesh.bind(
-    new Skeleton(
-      bones,
-      bones.map((b) => b.matrixWorld.clone().invert()),
-    ),
-    mesh.matrixWorld.clone(),
-  );
-  const box = geo.boundingBox;
-  const h = Math.max(0.01, (box?.max.y ?? 1.8) - (box?.min.y ?? 0));
+  for (const m of root.children)
+    if (m instanceof SkinnedMesh)
+      for (const mat of m.material as Material[])
+        // Painted vertex colour: no ink hatching (it muddies it), a faint glow so shadows keep their colour.
+        (mat.userData as { noInk?: boolean; mwSelf?: number }) = { noInk: true, mwSelf: FORGE_SELF_LIGHT };
   const materials: MeshStandardMaterial[] = [];
   const shading = createShading();
   dressMeshes(
@@ -585,26 +536,25 @@ function createSculptModel(look: Look3D, hl: HumanLook, id: string, figure: Figu
       plain: true,
     }),
   );
-  root.scale.setScalar((BASE_HEIGHT / h) * look.scale * hl.shape.height);
-  addOutlines(root, shading, SCULPT_OUTLINE);
-  const { pose, unpose } = hunchOf(root, rig, hl);
+  root.scale.setScalar((BASE_HEIGHT / height) * look.scale);
+  addOutlines(root, shading, FORGE_OUTLINE);
   return {
     root,
     mixer: new AnimationMixer(root),
     clips,
-    height: BASE_HEIGHT * look.scale * hl.shape.height,
+    height: BASE_HEIGHT * look.scale,
     materials,
     shading,
     mount: null,
-    pose,
-    unpose,
+    pose: noPose,
+    unpose: noPose,
   };
 }
 
 /** Build a unit instance. Its body (and any body it borrows gear from) must be loaded. */
 export function createUnitModel(look: Look3D): UnitModel {
   if (sculptOn && look.sculpt && look.human && look.figure && !look.mount)
-    return createSculptModel(look, look.human, look.sculpt, look.figure);
+    return createForgeModel(look, look.human, look.sculpt, look.figure);
   if (look.human && !look.mount) return createHumanModel(look, look.human);
   const gltf = loaded.get(look.body);
   if (!gltf) throw new Error(`model ${look.body} not loaded`);

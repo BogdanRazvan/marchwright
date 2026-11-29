@@ -1,7 +1,7 @@
 # 0023. The sculptor: Marchwright's own character engine (pilot)
 
 **Date**: 2026-11-29
-**Status**: Pilot, awaiting your verdict
+**Status**: Superseded by 0024 (you judged the sculpted Genin "really bad")
 
 ## Summary
 

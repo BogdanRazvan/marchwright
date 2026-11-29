@@ -580,3 +580,10 @@ Spec 0023. Characters built entirely in code: clay forms, flat painted colour, o
 to the kit skeleton for its animations. Pilot: Marshal, Archmage, Genin. Battle (seed 11): 58 fps,
 690 draw calls (761 before). Battle results unchanged (`src/core` untouched). Awaiting the
 comparison verdict before rollout.
+
+## Change: the forge, character engine from scratch (2026-11-29)
+
+Spec 0024, replacing the sculptor (0023). Own signed distance modelling, surface nets mesher,
+baked paint and occlusion, an 18 bone skeleton from the build, and hand-keyed animations per
+stance. Pilot: Marshal, Archmage, Genin. Battle (seed 11): 58 fps, 52 fps at 4x CPU throttle.
+Battle results unchanged (`src/core` untouched).
