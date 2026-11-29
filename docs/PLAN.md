@@ -573,3 +573,10 @@ Spec 0022. Each human is composed from its figure data: two-colour outfits throu
 the unit's skin tone, and body shape from its build (head, chest, arms, width, height, hunch).
 No two humans of a faction share outfit, colours, hair, skin, shape and gear (tested). Battle:
 58 fps unthrottled, 52 fps at 4x CPU throttle. Battle results unchanged (`src/core` untouched).
+
+## Change: the sculptor, own character engine pilot (2026-11-29)
+
+Spec 0023. Characters built entirely in code: clay forms, flat painted colour, outlines, skinned
+to the kit skeleton for its animations. Pilot: Marshal, Archmage, Genin. Battle (seed 11): 58 fps,
+690 draw calls (761 before). Battle results unchanged (`src/core` untouched). Awaiting the
+comparison verdict before rollout.

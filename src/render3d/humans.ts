@@ -26,7 +26,7 @@ import {
 } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { humanClipFor, type HumanLook, type HumanOutfit } from '../art/human';
+import { humanClipFor, type HumanLook, type HumanOutfit, type HumanSex } from '../art/human';
 import type { Clips } from '../art/look3d';
 
 const DIR = `${import.meta.env.BASE_URL}models/quaternius-humans/`;
@@ -231,7 +231,7 @@ function shapeRig(rig: Map<string, Bone>, hl: HumanLook): void {
  * The figure's hunch as a lean of the upper spine, put on after each mixer update and taken off
  * before the next (the clips write the spine's rotation every frame).
  */
-function hunchOf(
+export function hunchOf(
   root: Object3D,
   rig: Map<string, Bone>,
   hl: HumanLook,
@@ -452,17 +452,7 @@ export function buildHumanRig(hl: HumanLook, jobs: Clips, find: (name: string) =
   if (hl.hair && !hl.hood) add(parts.get(`Hair_${hl.hair}`), false);
   if (hl.beard) add(parts.get('Hair_Beard'), false);
   dressAll(root, hl);
-  // Clips: each of the unit's clip names points at the kit's animation for that job.
-  const ranged = hl.gear.some((g) => /Crossbow|^Bow$|^Longbow$/.test(g));
-  const caster = hl.gear.some((g) => /Staff|Wand|Spellbook/.test(g));
-  const clips = new Map<string, AnimationClip>();
-  for (const [job, name] of Object.entries(jobs) as [string, string][]) {
-    const src = anims.animations.find((a) => a.name === humanClipFor(job, ranged, caster));
-    if (!src || clips.has(name)) continue;
-    const c = src.clone();
-    c.name = name;
-    clips.set(name, c);
-  }
+  const clips = humanClips(hl, jobs);
   // Gear hangs with the rig in its idle stance (the rest pose is a T-pose).
   const idle = clips.get(jobs.idle);
   const mixer = new AnimationMixer(root);
@@ -482,6 +472,36 @@ export function buildHumanRig(hl: HumanLook, jobs: Clips, find: (name: string) =
   action?.stop();
   mixer.uncacheRoot(root);
   return { root, clips, ...hunchOf(root, rig, hl) };
+}
+
+/** Each of the unit's clip names pointing at the kit's animation for that job. */
+export function humanClips(hl: HumanLook, jobs: Clips): Map<string, AnimationClip> {
+  const clips = new Map<string, AnimationClip>();
+  if (!anims) return clips;
+  const ranged = hl.gear.some((g) => /Crossbow|^Bow$|^Longbow$/.test(g));
+  const caster = hl.gear.some((g) => /Staff|Wand|Spellbook/.test(g));
+  for (const [job, name] of Object.entries(jobs) as [string, string][]) {
+    const src = anims.animations.find((a) => a.name === humanClipFor(job, ranged, caster));
+    if (!src || clips.has(name)) continue;
+    const c = src.clone();
+    c.name = name;
+    clips.set(name, c);
+  }
+  return clips;
+}
+
+/** A bare copy of the kit's skeleton (its meshes removed), in the rest pose, named `human`. */
+export function kitSkeleton(sex: HumanSex): { root: Object3D; rig: Map<string, Bone> } {
+  const outfit = parts.get(`Outfit_${sex}_Ranger`);
+  if (!outfit) throw new Error('human kit not loaded');
+  const root = cloneSkinned(outfit.scene);
+  root.name = 'human';
+  const drop: Object3D[] = [];
+  root.traverse((o) => {
+    if (o instanceof Mesh) drop.push(o);
+  });
+  for (const o of drop) o.removeFromParent();
+  return { root, rig: bones(root) };
 }
 
 /** The kit's clip lengths for a unit's clip names (for the battle's swing timing). */

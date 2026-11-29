@@ -7,6 +7,7 @@
  * Bodies and props come from KayKit Adventurers / Skeletons (CC0, kaylousberg.com); extra weapons
  * from KayKit Fantasy Weapons Bits (CC0); the horse from Quaternius (CC0, quaternius.com).
  */
+import { SCULPT_PILOT } from './sculpt';
 import type { UnitDef } from '../core/defs';
 import { characters } from '../content/characters';
 import type { CharacterLooks } from '../content/characters/define';
@@ -230,6 +231,8 @@ export interface Look3D {
   readonly figure: Figure | null;
   /** An artist-made human from the CC0 Quaternius kit (spec 0021); null keeps the KayKit body. */
   readonly human: HumanLook | null;
+  /** Sculpted by Marchwright's own engine (spec 0023): the unit's id, its cache key; null otherwise. */
+  readonly sculpt: string | null;
 }
 
 /** How a unit's blows feel: heavy ones thump and stall the fight a beat; light ones cut twice, quick. */
@@ -292,6 +295,8 @@ function fromLooks(def: UnitDef, l: CharacterLooks): Look3D {
       tone: l.tone,
       color: l.color,
     }),
+    // Marchwright's own sculpted figures (spec 0023): the pilot units, people only.
+    sculpt: SCULPT_PILOT.has(def.id) && l.figure && l.figure.head !== 'own' ? def.id : null,
   };
 }
 
