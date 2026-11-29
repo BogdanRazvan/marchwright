@@ -64,8 +64,8 @@ describe('figures (spec 0016)', () => {
         expect(b[k], `${u.id} ${k}`).toBeGreaterThanOrEqual(lo);
         expect(b[k], `${u.id} ${k}`).toBeLessThanOrEqual(hi);
       }
-      expect(b.head, u.id).toBeLessThanOrEqual(0.8);
-      expect(b.legs, u.id).toBeGreaterThanOrEqual(1);
+      expect(b.head, u.id).toBeLessThanOrEqual(0.7);
+      expect(b.legs, u.id).toBeGreaterThanOrEqual(1.3);
     }
   });
 

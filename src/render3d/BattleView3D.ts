@@ -571,7 +571,10 @@ export class BattleView3D {
     this.prep = 0;
     this.cueNext = this.cues.length;
     this.overlay.querySelectorAll('.mw3-count').forEach((n) => n.remove());
-    for (const u of this.units.values()) u.rig?.restore();
+    for (const u of this.units.values()) {
+      u.rig?.restore();
+      u.model.unpose();
+    }
     this.applyUpTo(Number.POSITIVE_INFINITY, false);
     this.cursor = r.ticks + TAIL_SEC * this.tps;
     this.fx.clear();
@@ -1115,7 +1118,10 @@ export class BattleView3D {
     this.fxSec += this.fxDt;
     // Take the bone layer off before events start or stop clips: the mixer remembers a bone's
     // pose when a clip first binds it, and that must be the clip pose, not the layered one.
-    for (const u of this.units.values()) u.rig?.restore();
+    for (const u of this.units.values()) {
+      u.rig?.restore();
+      u.model.unpose();
+    }
     if (r && !this.ended) {
       this.cursor = Math.min(r.ticks + TAIL_SEC * this.tps, this.cursor + dtBattle * this.tps);
       if (this.prep > 0) this.applyUpTo(this.cursor, true, true);
@@ -1136,6 +1142,7 @@ export class BattleView3D {
       if (u.drive) this.applyDrive(u, u.drive);
       const hold = this.fxSec < u.impactUntil ? 0.1 : 1;
       u.rig?.restore();
+      u.model.unpose();
       u.model.mixer.update(this.paused ? 0 : holding ? dtMs / 1000 : dtBattle * hold);
       u.model.pose();
       u.model.mount?.update();
@@ -2018,6 +2025,7 @@ export class BattleView3D {
     const clip = u.model.clips.get(name) ?? u.model.clips.get('Idle');
     if (!clip) return;
     u.rig?.restore();
+    u.model.unpose();
     const next = u.model.mixer.clipAction(clip);
     // Note: an action's weight stays 1; fades scale it, and a finished fade-out disables it.
     next.setLoop(LoopRepeat, Infinity);
@@ -2055,6 +2063,7 @@ export class BattleView3D {
     const base = u.model.clips.get(name);
     if (!base) return;
     u.rig?.restore();
+    u.model.unpose();
     u.drive = null;
     let clip = base;
     // The same action can't fade into itself (a fade-in restarts from zero weight), so a clip

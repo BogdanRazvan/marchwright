@@ -9,6 +9,8 @@
  * then attached to its bone, so it follows the bone from there.
  */
 import {
+  AnimationMixer,
+  Box3,
   CylinderGeometry,
   DoubleSide,
   Group,
@@ -23,6 +25,7 @@ import {
   ConeGeometry,
   TorusGeometry,
   Vector3,
+  type AnimationClip,
   type Bone,
   type BufferGeometry,
   type Material,
@@ -33,14 +36,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Figure, Garb, Head } from '../art/figure';
 import type { Body } from '../art/look3d';
 import { nodeName } from './mount';
+import { GRIM } from './palette';
 
 // ------------------------------------------------------------------------- colour grade
-
-/**
- * The grim grade every built colour goes through (and the recolour, in models.ts): colours lose
- * some saturation and light, shadows lean warm, like old oil paint under candlelight.
- */
-export const GRIM = { sat: 0.5, light: 0.78, warm: 0.06 } as const;
 
 /** A hex colour through the grim grade. */
 export function grimHex(hex: string): string {
@@ -99,7 +97,10 @@ interface MatOpts {
   readonly side2?: boolean;
 }
 
-/** Materials by colour and finish (the dresser clones them per unit). */
+/**
+ * Materials by colour and finish, kept for the page's life (a few dozen): the dresser clones them
+ * per unit, and unit materials are not disposed elsewhere either.
+ */
 const mats = new Map<string, MeshStandardMaterial>();
 function mat(color: string, o: MatOpts = {}): MeshStandardMaterial {
   const key = `${color}:${o.metal ?? 0}:${o.rough ?? 0.8}:${o.glow ? 1 : 0}:${o.side2 ? 1 : 0}`;
@@ -353,6 +354,9 @@ function hideOwnHead(root: Object3D): void {
 
 // ------------------------------------------------------------------------- the head
 
+/** Headwear soft enough to wobble on a spring. */
+const SOFT_HATS: ReadonlySet<string> = new Set(['pointed', 'widebrim', 'mitre', 'feather', 'eboshi']);
+
 /** Cranium radii (x, y, z) and centre height per shape, in head units. */
 const CRANIUM: Readonly<Record<Head['shape'], { r: V3; y: number }>> = {
   round: { r: [0.4, 0.44, 0.42], y: 0.5 },
@@ -542,7 +546,20 @@ function buildHead(headBone: Object3D, h: Head, f: Figure): void {
   buildHair(g, h, hairM, rx, ry, rz, cy);
   buildBeard(g, h, hairM, rx, rz, cy, fz);
   buildMask(g, h, rx, ry, rz, cy, fz, eyeY);
-  buildHeadwear(g, h, rx, ry, rz, cy, fz);
+  if (SOFT_HATS.has(h.headwear ?? 'none')) {
+    // A soft hat hangs on its own pivot at the crown, named like a KayKit hat so the bone layer
+    // (bodyRig.ts) wobbles it.
+    const base = cy + ry * 0.55;
+    const hat = new Group();
+    hat.name = 'Figure_Hat';
+    hat.position.y = base;
+    const inner = new Group();
+    inner.position.y = -base;
+    hat.add(inner);
+    headBone.add(hat);
+    buildHeadwear(inner, h, rx, ry, rz, cy, fz);
+    mergePieces(inner, f, 'hat');
+  } else buildHeadwear(g, h, rx, ry, rz, cy, fz);
   mergePieces(g, f, 'head');
 }
 
@@ -1295,29 +1312,66 @@ const qr = new Quaternion();
 const qb = new Quaternion();
 
 /**
+ * A figure's longer legs reach below the floor (the clips pin the hips where the KayKit legs
+ * end). Lift the armature (`Rig`, which no clip moves) so the feet rest on y = 0 in the idle pose.
+ */
+export function standOnGround(root: Object3D, idle: AnimationClip | undefined): void {
+  const rig = root.getObjectByName('Rig');
+  if (!rig) return;
+  const mixer = new AnimationMixer(root);
+  const action = idle ? mixer.clipAction(idle) : null;
+  action?.play();
+  mixer.update(0);
+  root.updateMatrixWorld(true);
+  const box = new Box3();
+  root.traverse((o) => {
+    if (!(o instanceof SkinnedMesh) || !o.visible) return;
+    o.skeleton.update();
+    box.expandByObject(o, true);
+  });
+  action?.stop();
+  mixer.uncacheRoot(root);
+  if (Number.isFinite(box.min.y)) rig.position.y -= box.min.y;
+  root.updateMatrixWorld(true);
+}
+
+/** A figure's own posture over the clips: `apply` after each mixer update, `restore` before. */
+export interface FigurePose {
+  readonly apply: () => void;
+  readonly restore: () => void;
+}
+
+/**
  * The hunch, put on the spine after each mixer update: a forward lean about the model's own x
  * axis, with the head tipped back up to keep the gaze level. Returns null for an upright figure.
- * Safe to call on a frame where no clip wrote the spine: it then takes back last frame's lean first.
+ * `restore` hands the bones back their bare clip pose, so a clip that starts binds that (not the
+ * lean). Safe on a frame where no clip wrote a bone: `apply` then takes back last frame's lean.
  */
-export function figurePose(root: Object3D): (() => void) | null {
+export function figurePose(root: Object3D): FigurePose | null {
   const hunch = (root.userData as { hunch?: number }).hunch ?? 0;
   if (hunch < 1e-3) return null;
   const spine = bone(root, 'spine');
   const head = bone(root, 'head');
   if (!spine || !head) return null;
-  const joints = [
-    { b: spine, angle: hunch, last: new Quaternion(), before: new Quaternion(), set: false },
-    { b: head, angle: -hunch * 0.7, last: new Quaternion(), before: new Quaternion(), set: false },
-  ];
-  return () => {
+  const joint = (b: Bone, angle: number) => {
+    const chain: Object3D[] = [];
+    for (let p = b.parent; p && p !== root; p = p.parent) chain.unshift(p);
+    return { b, angle, chain, last: new Quaternion(), before: new Quaternion(), set: false };
+  };
+  const joints = [joint(spine, hunch), joint(head, -hunch * 0.7)];
+  const restore = (): void => {
     for (const j of joints) {
       if (j.set && j.b.quaternion.equals(j.last)) j.b.quaternion.copy(j.before);
+      j.set = false;
+    }
+  };
+  const apply = (): void => {
+    restore();
+    for (const j of joints) {
       j.before.copy(j.b.quaternion);
       // P⁻¹ · R · P · q, with P the parent's rotation in the model's frame.
       qa.identity();
-      const chain: Object3D[] = [];
-      for (let p = j.b.parent; p && p !== root; p = p.parent) chain.unshift(p);
-      for (const o of chain) qa.multiply(o.quaternion);
+      for (const o of j.chain) qa.multiply(o.quaternion);
       qr.setFromAxisAngle(AXIS_X, j.angle);
       qb.copy(qa).invert().multiply(qr).multiply(qa);
       j.b.quaternion.premultiply(qb);
@@ -1325,6 +1379,7 @@ export function figurePose(root: Object3D): (() => void) | null {
       j.set = true;
     }
   };
+  return { apply, restore };
 }
 
 const AXIS_X = new Vector3(1, 0, 0);

@@ -88,7 +88,7 @@ variable is data, so tuning one character is one edit in its file, like the rest
 
 **Data** (`looks.figure`, see `src/art/figure.ts` for the full vocabulary):
 
-- `build`: `head` (head bone scale, 0.5 to 0.8), `legs` (leg length, 1 to 1.5), `arms` (arm length),
+- `build`: `head` (head bone scale, 0.42 to 0.7), `legs` (leg length, 1.3 to 2.4), `torso` (1 to 1.6), `arms` (arm length),
   `bulk` (chest width), `hips` (hip width), `hunch` (forward lean of the spine, radians).
 - `parts`: optional `torso`, `arms`, `legs`, each a human KayKit body, borrowed onto the figure's rig.
 - `head`: `'own'` (keep the model's head, for skeletons) or a built head: `shape`, `skin`, `nose`,
@@ -105,8 +105,11 @@ variable is data, so tuning one character is one edit in its file, like the rest
 | Hand skin | skin tone | `figure.head.skin` (or the model's own for `'own'`) |
 | Grim palette | muted cloth | a fixed global grade in the recolour, `GRIM` in `src/render3d/models.ts` |
 
-**Key invariants**: figure building never touches `src/core`. A figure is built once per model, and
-nothing per frame is added except the hunch, which the bone layer applies.
+**Key invariants**: figure building never touches `src/core`. A figure is built once per model; the
+only per frame work is the hunch (`pose()` after each mixer update, `unpose()` before it and before
+any clip change). Long legs are lifted onto the ground by raising the armature (`standOnGround`).
+Soft headwear (pointed, widebrim, mitre, feather, eboshi) hangs as a `Figure_Hat` the bone layer
+wobbles, as KayKit hats did.
 
 **Critical test scenarios**:
 - Every unit has a figure, and all signatures are unique: verifies **AC-1**, **AC-2**.
@@ -142,3 +145,7 @@ nothing per frame is added except the hunch, which the bone layer applies.
 ## Follow-up
 
 - Garb that bends (skinned robes) would read better than rigid pieces in big poses.
+- Long thighs are stretched with a non-uniform bone scale, so the shin stretches a little more in
+  deep knee bends (run, kick). It reads as stride today; a per figure clip retarget would remove it.
+- Performance was checked at the 60 fps cap only; measure a full board with the CPU throttled, as
+  in `docs/GRAPHICS.md`.

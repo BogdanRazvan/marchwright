@@ -186,6 +186,7 @@ class UnitStage {
       if (!f.animate) continue;
       if (!f.model) this.buildModel(f);
       if (!f.model) continue;
+      f.model.unpose();
       f.model.mixer.update(dt);
       f.model.pose();
       f.model.mount?.update();

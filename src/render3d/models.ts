@@ -38,7 +38,8 @@ import {
   type Look3D,
   type Mount,
 } from '../art/look3d';
-import { buildFigure, figurePose, GRIM } from './figure';
+import { buildFigure, figurePose, standOnGround } from './figure';
+import { atlasColour, rgbToHsl, type Palette } from './palette';
 import { dressHorse, SADDLE_BONE } from './horse';
 import { figureMesh, MountRig, nodeName, seated, seatTracks } from './mount';
 
@@ -109,40 +110,6 @@ export function preloadBodies(bodies: readonly Body[] = BODIES): Promise<void> {
 
 const recolored = new Map<string, Texture>();
 
-function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h *= 60;
-  return [h, s, l];
-}
-
-function hslToRgb(h: number, s: number, l: number): [number, number, number] {
-  const k = (n: number): number => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n: number): number => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  return [f(0), f(8), f(4)];
-}
-
-interface Palette {
-  /** Main cloth hue; null keeps the texture's own colours (accent may still apply). */
-  readonly hue: number | null;
-  /** Hue for cool-toned (accent) cloth swatches; null follows `hue`. */
-  readonly accent: number | null;
-  /** Lightness multiplier for recoloured cloth. */
-  readonly tone: number;
-  /** Steel turns to gold. */
-  readonly gild: boolean;
-  /** Skin swatches (hands) take this tone; null keeps the model's own. */
-  readonly skin: string | null;
-  /** The grim grade (spec 0016) on every colour but skin. */
-  readonly grim: boolean;
-}
-
 /**
  * KayKit textures are small colour-swatch atlases. Recolour the clothing swatches (saturated,
  * not skin-like): warm cloth to the main hue, cool cloth (blues, purples, teals) to the accent
@@ -152,37 +119,10 @@ function recolor(map: Texture, p: Palette): Texture {
   const key = `${map.uuid}:${p.hue}:${p.accent}:${p.tone}:${p.gild}:${p.skin}:${p.grim}`;
   const cached = recolored.get(key);
   if (cached) return cached;
-  const skinTo = p.skin === null ? null : hexHsl(p.skin);
-  const tex = mapColours(map, (r, gg, b) => {
-    const [h, s, l] = rgbToHsl(r / 255, gg / 255, b / 255);
-    const skin = h >= 12 && h <= 45 && s < 0.62 && l > 0.45;
-    if (skin) return skinTo ? hslToRgb(skinTo[0], skinTo[1], Math.min(0.95, skinTo[2] * (l / SKIN_L))) : null;
-    const out = cloth(h, s, l, p);
-    if (!p.grim) return out;
-    const [hh, ss, ll] = out ? rgbToHsl(...out) : [h, s, l];
-    return hslToRgb(hh, ss * GRIM.sat, ll * GRIM.light);
-  });
+  const tex = mapColours(map, (r, gg, b) => atlasColour(r, gg, b, p));
   tex.colorSpace = SRGBColorSpace;
   recolored.set(key, tex);
   return tex;
-}
-
-/** Lightness of the KayKit skin swatch the hands are painted in (a skin tone maps onto it). */
-const SKIN_L = 0.74;
-
-function hexHsl(hex: string): [number, number, number] {
-  const n = parseInt(hex.replace('#', ''), 16);
-  return rgbToHsl(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
-}
-
-/** A non-skin colour of the atlas: gilded steel, recoloured cloth, or null to keep it. */
-function cloth(h: number, s: number, l: number, p: Palette): [number, number, number] | null {
-  if (p.gild && s < 0.16 && l > 0.32 && l < 0.92) return hslToRgb(42, 0.62, l * 0.82);
-  const wood = h >= 18 && h <= 45 && l < 0.45;
-  if (s < 0.22 || wood) return null;
-  const cool = h >= 150 && h < 300;
-  const target = cool && p.accent !== null ? p.accent : p.hue;
-  return target === null ? null : hslToRgb(target, Math.min(1, s * 1.05), Math.min(0.92, l * p.tone));
 }
 
 /** Texture atlases are worked on at this size: plenty for flat colour swatches, 4x less work. */
@@ -313,6 +253,8 @@ export interface UnitModel {
   readonly mount: MountRig | null;
   /** Call right after each mixer update: puts the figure's own posture (its hunch) on the clip pose. */
   readonly pose: () => void;
+  /** Call before a mixer update or a clip change: takes the posture back off. */
+  readonly unpose: () => void;
 }
 
 /**
@@ -496,7 +438,13 @@ export function createUnitModel(look: Look3D): UnitModel {
   rider.traverse((o) => {
     if (optional.has(o.name)) o.visible = show.has(o.name);
   });
-  if (look.figure) buildFigure(rider, look.body, look.figure, loaded);
+  if (look.figure) {
+    buildFigure(rider, look.body, look.figure, loaded);
+    standOnGround(
+      rider,
+      gltf.animations.find((c) => c.name === look.clips.idle),
+    );
+  }
   // Normalise to the standard height, then apply the look's height (from the character file).
   // Measured before the extra weapons go on, so a long spear never shrinks its bearer. A figure
   // is measured as posed by its bones (its proportions), bodies and headgear only.
@@ -523,7 +471,7 @@ export function createUnitModel(look: Look3D): UnitModel {
       materials,
       shading,
       mount: null,
-      pose: figurePose(rider) ?? noPose,
+      ...poses(rider),
     };
   }
   for (const c of seatedClips(look.body, gltf, rider)) clips.set(c.name, c);
@@ -534,10 +482,15 @@ export function createUnitModel(look: Look3D): UnitModel {
   }
   const ride = seatOnMount(rider, look, look.mount, s, shading, materials, clips.get(look.clips.idle));
   addOutlines(ride.root, shading);
-  return { ...ride, clips, materials, shading, pose: figurePose(rider) ?? noPose };
+  return { ...ride, clips, materials, shading, ...poses(rider) };
 }
 
 const noPose = (): void => undefined;
+
+function poses(rider: Object3D): Pick<UnitModel, 'pose' | 'unpose'> {
+  const p = figurePose(rider);
+  return { pose: p?.apply ?? noPose, unpose: p?.restore ?? noPose };
+}
 
 // ------------------------------------------------------------------------- mounts
 

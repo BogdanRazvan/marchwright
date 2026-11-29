@@ -467,5 +467,9 @@ Spec: [0016](specs/0016-distinct-figures.md). Presentation only: `src/core` and 
 - **Checks:** `tests/figures.test.ts`: every unit has a figure, no two units share a figure and gear
   signature, no two units of a faction share a face, builds stay in range, no KayKit headgear on a built
   head. Before and after lineups of every faction: `docs/art/figures/`.
+- **Review fixes:** the skin rule matched brown leather and warm steel (the real KayKit skin swatches are
+  very saturated peach), so boots took the skin tone and gilding broke; it now matches the measured
+  swatches (`src/render3d/palette.ts`, tested). Long legs no longer sink into the floor (the armature
+  is lifted in the idle pose). The hunch comes off before clips bind (`unpose`), and soft hats wobble again.
 - **Performance:** about 3 to 8 merged meshes per figure. The first battle stays at the 60 fps display cap
   on the dev machine; not measured CPU throttled.

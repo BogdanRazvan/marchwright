@@ -156,6 +156,8 @@ export class UnitViewer {
 
   /** Play one animation, then return to idle. */
   play(clip: ViewerClip): void {
+    // A clip that starts binds the bare clip pose, not the figure's posture.
+    this.model?.unpose();
     const m = this.model;
     const look = this.look;
     if (!m || !look) return;
@@ -204,6 +206,7 @@ export class UnitViewer {
   private playLoop(name: string): AnimationAction | null {
     const m = this.model;
     if (!m) return null;
+    m.unpose();
     const c = m.clips.get(name);
     if (!c) return null;
     const a = m.mixer.clipAction(c);
@@ -254,6 +257,7 @@ export class UnitViewer {
     this.last = now;
     // Auto-turn, pausing for a few seconds after the player drags.
     if (this.dragX === null && now - this.idleSince > 2500) this.turntable.rotation.y += this.spin * dt;
+    this.model?.unpose();
     this.model?.mixer.update(dt);
     this.model?.pose();
     this.model?.mount?.update();
