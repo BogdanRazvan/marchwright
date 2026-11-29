@@ -11,8 +11,7 @@ import type { UnitDef } from '../core/defs';
 import { characters } from '../content/characters';
 import type { CharacterLooks } from '../content/characters/define';
 import type { Figure } from './figure';
-import type { Puppet } from './puppet';
-import { puppetFromLooks } from './puppetGen';
+import { humanFromLooks, type HumanLook } from './human';
 
 export type Body =
   | 'Knight'
@@ -229,8 +228,8 @@ export interface Look3D {
   readonly mount: Mount | null;
   /** Its own build, head and garb (spec 0016); null wears the bare KayKit body. */
   readonly figure: Figure | null;
-  /** A paper puppet (spec 0020); null renders the figure. */
-  readonly puppet: Puppet | null;
+  /** An artist-made human from the CC0 Quaternius kit (spec 0021); null keeps the KayKit body. */
+  readonly human: HumanLook | null;
 }
 
 /** How a unit's blows feel: heavy ones thump and stall the fight a beat; light ones cut twice, quick. */
@@ -283,17 +282,16 @@ function fromLooks(def: UnitDef, l: CharacterLooks): Look3D {
     feel: l.feel,
     mount: l.mount ?? null,
     figure: l.figure ?? null,
-    // Every unit is a paper puppet (spec 0020): hand drawn in its file, or drawn from its figure.
-    puppet:
-      l.puppet ??
-      puppetFromLooks({
-        figure: l.figure ?? null,
-        props: l.props,
-        hue: l.hue,
-        tone: l.tone,
-        gild: l.gild,
-        color: l.color,
-      }),
+    // People wear the CC0 Quaternius kit (spec 0021); robots and skeletons stay on KayKit.
+    human: humanFromLooks({
+      id: def.id,
+      faction: def.faction,
+      figure: l.figure ?? null,
+      props: l.props,
+      hue: l.hue,
+      tone: l.tone,
+      color: l.color,
+    }),
   };
 }
 

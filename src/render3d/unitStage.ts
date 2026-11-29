@@ -229,8 +229,7 @@ class UnitStage {
     const m = createUnitModel(look);
     // Normalise to 1 unit tall so every figure fills its frame the same way; turn three-quarters.
     m.root.scale.multiplyScalar(1 / Math.max(0.01, m.height));
-    // Three-quarters; a paper puppet side-on, facing right (spec 0020).
-    m.root.rotation.y = m.puppet ? Math.PI / 2 - 0.2 : 0.5;
+    m.root.rotation.y = 0.5;
     const clip = m.clips.get(look.clips.idle) ?? m.clips.get('Idle');
     if (clip) {
       const a = m.mixer.clipAction(clip);

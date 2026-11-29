@@ -45,9 +45,10 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - A character's 3D look includes `looks.figure` (spec 0016, `src/art/figure.ts`): its build, built head
   and garb. A new or changed character needs its own silhouette and face; `tests/figures.test.ts`
   fails on a repeat.
-- Every unit renders as a paper puppet (spec 0020): `looks.puppet` when hand drawn, else
-  `puppetFromLooks` (`src/art/puppetGen.ts`) draws it from `looks.figure` and `props`. New figure
-  features need a drawing there too.
+- People render with the CC0 Quaternius kit (spec 0021, `public/models/quaternius-humans/`):
+  `humanFromLooks` (`src/art/human.ts`) picks body, outfit pieces, hair and tints from `looks.figure`,
+  and `src/render3d/humans.ts` builds the rig. Robots, skeleton heads and riders stay on KayKit.
+  New figure hair or headwear needs a mapping in `human.ts`.
 - The ink look (spec 0017) is tuned in `INK` in `src/render3d/ink.ts`; a new material on characters or
   the arena goes through the ink patch, or it renders smooth and stands out.
 - Tooltip numbers come from tokens like `{0.0}` that resolve against the data; never type a number

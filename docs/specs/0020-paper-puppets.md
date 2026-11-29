@@ -1,7 +1,7 @@
 # 0020. Paper puppet characters (pilot)
 
 **Date**: 2026-11-29
-**Status**: Accepted
+**Status**: Superseded by 0021 (you rejected the look: "these just look horrible")
 
 ## Summary
 

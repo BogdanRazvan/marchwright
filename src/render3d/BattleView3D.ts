@@ -436,8 +436,6 @@ export class BattleView3D {
   /** The grade's resolution in device pixels, for its grain. */
   private gradeRes: Vector2 | null = null;
   private bloomPass: UnrealBloomPass | null = null;
-  /** The camera's right, flattened (paper puppets face along it). */
-  private readonly camRight = new Vector3(1, 0, 0);
   /** The key light, whose shadow map shrinks on a slow machine. */
   private sun: DirectionalLight | null = null;
   /**
@@ -1438,11 +1436,7 @@ export class BattleView3D {
       turn = Math.max(-maxTurn, Math.min(maxTurn, d * (1 - Math.exp(-(moving ? 14 : 10) * dt))));
       u.yaw += turn;
     }
-    if (u.model.puppet) {
-      // A paper puppet stays side-on to the camera and faces the way the unit is turned (spec 0020).
-      this.camRight.setFromMatrixColumn(this.camera.matrixWorld, 0).setY(0).normalize();
-      u.model.puppet(u.yaw, this.camRight, dt);
-    } else u.model.root.rotation.y = u.yaw;
+    u.model.root.rotation.y = u.yaw;
     // Bank into turns in proportion to the turn rate.
     const rate = dt > 0 ? turn / dt : 0;
     // A horse steps round when it turns on the spot instead of spinning on planted hooves.
@@ -1637,7 +1631,7 @@ export class BattleView3D {
         // One of the unit's three attacks (seeded by unit and tick); the cue keeps it, so its swing
         // and its contact timing match.
         const clip = e.type === 'attack' ? pickAttack(look.clips, e.uid, e.tick) : look.clips.cast;
-        const dur = clipDuration(look.body, clip);
+        const dur = clipDuration(look.body, clip, look);
         if (!dur) continue;
         const contact = e.type === 'attack' ? (e.ranged ? e.tick + releaseTicks : e.hitTick) : e.tick;
         // Ticks from the clip's first frame to its contact frame at natural speed.

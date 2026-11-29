@@ -39,7 +39,8 @@ import {
   type Mount,
 } from '../art/look3d';
 import { buildFigure, figurePose, standOnGround } from './figure';
-import { buildPuppet, puppetFacer } from './puppet';
+import { buildHumanRig, humanClipDuration, preloadHumans } from './humans';
+import type { HumanLook } from '../art/human';
 import { INK, INK_GLSL } from './ink';
 import { atlasColour, rgbToHsl, type Palette } from './palette';
 import { dressHorse, SADDLE_BONE } from './horse';
@@ -72,7 +73,8 @@ export function loadBody(body: Body): Promise<GLTF> {
 }
 
 /** Length in seconds of a body's clip (0 if the body isn't loaded or has no such clip). */
-export function clipDuration(body: Body, clip: string): number {
+export function clipDuration(body: Body, clip: string, look?: Look3D): number {
+  if (look?.human && !look.mount) return humanClipDuration(look.human, look.clips, clip);
   return loaded.get(body)?.animations.find((a) => a.name === clip)?.duration ?? 0;
 }
 
@@ -105,7 +107,9 @@ const EXTRA_URLS: readonly string[] = [
 
 /** Preload the given bodies (all by default), plus the extra weapons and the mounts (small). */
 export function preloadBodies(bodies: readonly Body[] = BODIES): Promise<void> {
-  return Promise.all([...bodies.map(loadBody), ...EXTRA_URLS.map(loadExtra)]).then(() => undefined);
+  return Promise.all([...bodies.map(loadBody), ...EXTRA_URLS.map(loadExtra), preloadHumans()]).then(
+    () => undefined,
+  );
 }
 
 // ------------------------------------------------------------------------- recolour
@@ -258,8 +262,6 @@ export interface UnitModel {
   readonly pose: () => void;
   /** Call before a mixer update or a clip change: takes the posture back off. */
   readonly unpose: () => void;
-  /** A paper puppet's facing (spec 0020): call it instead of setting the root's yaw. Null otherwise. */
-  readonly puppet: ((yaw: number, camRight: Vector3, dt: number) => void) | null;
 }
 
 /**
@@ -373,6 +375,8 @@ type Dress = (m: Material, skinned: boolean) => MeshStandardMaterial;
 interface DressOptions {
   readonly objScale?: number;
   readonly ground?: number;
+  /** Painted textures (the human kit): no metal and roughness read from the colours. */
+  readonly plain?: boolean;
 }
 
 function dresser(
@@ -401,7 +405,7 @@ function dresser(
         skin,
         grim: figure !== null,
       });
-    if (mm.map && mm.name !== 'Glow') {
+    if (mm.map && mm.name !== 'Glow' && !options.plain) {
       // Physically based surfaces: metal swatches reflect the arena, cloth stays matte.
       const pbr = surfaceMap(original ?? mm.map, (original ?? mm.map).uuid);
       mm.roughnessMap = pbr;
@@ -434,8 +438,59 @@ function dressMeshes(root: Object3D, dress: Dress): void {
   });
 }
 
+/** A KayKit prop by name (a body's own gear, or an extra weapon file), for the human kit's hands. */
+function findProp(name: string): Object3D | null {
+  const extra = extraProp(name);
+  if (extra?.file) return extrasLoaded.get(PROP_URL(extra.file))?.scene ?? null;
+  for (const g of loaded.values()) {
+    const o = g.scene.getObjectByName(name);
+    if (o) return o;
+  }
+  return null;
+}
+
+/** A human unit from the CC0 Quaternius kit (spec 0021): shaded, outlined and sized like the rest. */
+function createHumanModel(look: Look3D, hl: HumanLook): UnitModel {
+  const { root, clips } = buildHumanRig(hl, look.clips, findProp);
+  // Painted, artist-made textures read best lit plainly: no ink bands or hatching on people.
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    for (const m of Array.isArray(o.material) ? (o.material as Material[]) : [o.material as Material])
+      (m.userData as { noInk?: boolean }).noInk = true;
+  });
+  const box = skinnedBox(root, (o) => o instanceof SkinnedMesh && shown(o, root));
+  const h = Math.max(0.01, box.max.y - box.min.y);
+  const materials: MeshStandardMaterial[] = [];
+  const shading = createShading();
+  dressMeshes(
+    root,
+    dresser({ ...look, hue: null, accentHue: null, gild: false, figure: null }, shading, materials, {
+      plain: true,
+      objScale: 1.3,
+    }),
+  );
+  root.scale.setScalar((BASE_HEIGHT / h) * look.scale);
+  // Adult heads are small: a fine line (the chibi line would swallow the face), none on eyes and brows.
+  root.traverse((o) => {
+    if (o instanceof Mesh && /Eyes|Eyebrows|Brows/.test(o.name)) (o.userData as { noInk?: boolean }).noInk = true;
+  });
+  addOutlines(root, shading, 0.3);
+  return {
+    root,
+    mixer: new AnimationMixer(root),
+    clips,
+    height: BASE_HEIGHT * look.scale,
+    materials,
+    shading,
+    mount: null,
+    pose: noPose,
+    unpose: noPose,
+  };
+}
+
 /** Build a unit instance. Its body (and any body it borrows gear from) must be loaded. */
 export function createUnitModel(look: Look3D): UnitModel {
+  if (look.human && !look.mount) return createHumanModel(look, look.human);
   const gltf = loaded.get(look.body);
   if (!gltf) throw new Error(`model ${look.body} not loaded`);
   const rider = cloneSkinned(gltf.scene);
@@ -445,33 +500,22 @@ export function createUnitModel(look: Look3D): UnitModel {
   rider.traverse((o) => {
     if (optional.has(o.name)) o.visible = show.has(o.name);
   });
-  // A paper puppet (spec 0020) hangs its cards on the figure's adult skeleton.
-  const puppet = look.puppet;
   if (look.figure) {
     buildFigure(rider, look.body, look.figure, loaded);
-    if (!puppet)
-      standOnGround(
-        rider,
-        gltf.animations.find((c) => c.name === look.clips.idle),
-      );
+    standOnGround(
+      rider,
+      gltf.animations.find((c) => c.name === look.clips.idle),
+    );
   }
-  const puppetTop = puppet
-    ? buildPuppet(
-        rider,
-        puppet,
-        gltf.animations.find((c) => c.name === look.clips.idle),
-      )
-    : 0;
   // Normalise to the standard height, then apply the look's height (from the character file).
   // Measured before the extra weapons go on, so a long spear never shrinks its bearer. A figure
   // is measured as posed by its bones (its proportions), bodies and headgear only.
   const box = look.figure
     ? skinnedBox(rider, (o) => figureMesh(o) && shown(o, rider))
     : new Box3().setFromObject(rider);
-  const h = puppet ? puppetTop : Math.max(0.01, box.max.y - box.min.y);
+  const h = Math.max(0.01, box.max.y - box.min.y);
   const s = (BASE_HEIGHT / h) * look.scale * (look.mount ? RIDER_SCALE : 1);
-  // A puppet draws its own weapons (spec 0020).
-  if (!puppet) attachExtraProps(rider, look);
+  attachExtraProps(rider, look);
   const materials: MeshStandardMaterial[] = [];
   const shading = createShading();
   dressMeshes(rider, dresser(look, shading, materials));
@@ -490,7 +534,6 @@ export function createUnitModel(look: Look3D): UnitModel {
       shading,
       mount: null,
       ...poses(rider),
-      puppet: puppet ? puppetFacer(rider) : null,
     };
   }
   for (const c of seatedClips(look.body, gltf, rider)) clips.set(c.name, c);
@@ -507,7 +550,6 @@ export function createUnitModel(look: Look3D): UnitModel {
     materials,
     shading,
     ...poses(rider),
-    puppet: puppet ? puppetFacer(ride.root) : null,
   };
 }
 
@@ -786,8 +828,7 @@ function addRimLight(
   fx: UnitShading,
   { objScale = 1, ground = 0.42 }: DressOptions = {},
 ): void {
-  // Glowing pieces (eyes, gems, lamps) and paper puppets (spec 0020) stay out of the ink; the rest
-  // is inked. Read once, here.
+  // Glowing pieces (eyes, gems, lamps) stay out of the ink; the rest is inked. Read once, here.
   const ink = mat.name !== 'Glow' && !(mat.userData as { noInk?: boolean }).noInk;
   const rimColor = new Color(color);
   mat.userData.mwObjScale = objScale;
@@ -907,7 +948,7 @@ const OUTLINE_WORLD = 0.026;
  * a back-face copy pushed out along its normals. Gives the crisp, readable silhouettes of
  * modern stylised games without a post-process pass. It dissolves with the body.
  */
-function addOutlines(root: Object3D, fx: UnitShading): void {
+function addOutlines(root: Object3D, fx: UnitShading, weight = 1): void {
   root.updateMatrixWorld(true);
   const meshes: Mesh[] = [];
   root.traverse((o) => {
@@ -917,7 +958,7 @@ function addOutlines(root: Object3D, fx: UnitShading): void {
   const ws = new Vector3();
   for (const m of meshes) {
     m.getWorldScale(ws);
-    const thickness = OUTLINE_WORLD / Math.max(1e-4, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
+    const thickness = (OUTLINE_WORLD * weight) / Math.max(1e-4, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
     const mat = new MeshBasicMaterial({ color: OUTLINE_COLOR, side: BackSide });
     const src: Material | undefined = Array.isArray(m.material) ? m.material[0] : m.material;
     const objScale = (src?.userData.mwObjScale as number | undefined) ?? 1;

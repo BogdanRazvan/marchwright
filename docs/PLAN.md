@@ -559,3 +559,10 @@ Spec: [0020](specs/0020-paper-puppets.md), rollout. Presentation only.
 - Cards on a bone merge into one mesh. First battle of seed 424242, CPU throttled 4x: 772 draw calls
   over two frames (825 before puppets), 58 fps.
 - Shots: `docs/art/puppets/roster-*.jpg`.
+
+## Change: artist-made humans, Quaternius CC0 (2026-11-29)
+
+Spec 0021, replacing the paper puppets (spec 0020, rejected). People use the free CC0 Quaternius
+bodies, Ranger and Peasant outfits and animation library; robots, skeleton heads and riders stay on
+KayKit. Looks derive from each unit's figure data. Battle: 60 fps unthrottled, 47 fps at 4x CPU
+throttle (puppets: 58). Battle results unchanged (`src/core` untouched).
