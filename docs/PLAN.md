@@ -520,3 +520,11 @@ throttled 4x, first battle of seed 424242.
   rigid meshes no longer share a material (which made three.js pick programs per object per frame).
 - The library built all 147 portraits on open; it now builds those on screen. Atlases recolour at
   256 px and a figure's finished groups are cached.
+
+## Decision pending: production art (2026-11-29)
+
+Spec: [0019](specs/0019-production-art-route.md), status Proposed. Code has taken the KayKit figures as
+far as it can; production quality needs artist-made characters. Recommended: Quaternius Universal Base
+Characters with the Modular Character Outfits, Fantasy (free, CC0, adult proportions, animated glTF).
+Alternatives: Synty POLYGON Dark Fantasy ($199.99 single entity), 2D Spine packs, or commissioning an
+artist. Nothing is downloaded until you approve. Shots after the performance pass: `docs/art/perf/`.
