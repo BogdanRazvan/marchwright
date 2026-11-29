@@ -587,3 +587,13 @@ Spec 0024, replacing the sculptor (0023). Own signed distance modelling, surface
 baked paint and occlusion, an 18 bone skeleton from the build, and hand-keyed animations per
 stance. Pilot: Marshal, Archmage, Genin. Battle (seed 11): 58 fps, 52 fps at 4x CPU throttle.
 Battle results unchanged (`src/core` untouched).
+
+## Change: the pixel look, pilot (2026-11-30)
+
+Spec 0025. A second look beside ink, switched live with P or the Ink/Pixel button in the battle and
+board controls (ink stays the default; the choice is kept in the browser). The scene renders at about
+360 pixels tall (whole number scale, 640x360 at 1080p), outlines from a figure mask, a 32 colour
+palette with a light 4x4 dither, a snapped orthographic camera and 5 zoom steps. A frame read back
+at 1080p: every pixel a palette colour, every pixel an exact 3x3 block. Render time per frame at
+1080p: ink 2.1 ms, pixel 2.0 ms (median of 40, headless browser; spec 0018's throttled fps run not
+repeated). Battle results unchanged (`src/core` untouched).

@@ -80,6 +80,7 @@ export function Board3D({
       width: width ?? el.clientWidth,
       height: height ?? el.clientHeight,
       mode: 'lineup',
+      look: useGame.getState().look,
       focus,
       benchSize,
       ...(frameOpt ? { frame: frameOpt } : {}),
@@ -102,6 +103,9 @@ export function Board3D({
     const el = host.current;
     if (fill && el) view?.resize(el.clientWidth, el.clientHeight);
   }, [scale, fill, view]);
+
+  const look = useGame((s) => s.look);
+  useEffect(() => view?.setLook(look), [view, look]);
 
   // showLineup only diffs (unchanged units stay as they are), so syncing every render is cheap.
   useEffect(() => view?.showLineup(units));

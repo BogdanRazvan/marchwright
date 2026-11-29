@@ -40,6 +40,9 @@ import {
   Raycaster,
   BoxGeometry,
   MeshStandardMaterial,
+  OrthographicCamera,
+  DepthTexture,
+  type Camera,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -53,7 +56,9 @@ import type { BattleEvent, BattleResult, UnitDef } from '../core';
 import { BOARD_H, BOARD_W, HALF } from '../core';
 import {
   PREP_SEC,
+  TEAM_COLOR,
   type BattleSpeed,
+  type Look,
   type BattleViewOptions,
   type LineupSpot,
   type LineupUnit,
@@ -80,7 +85,21 @@ import {
   type DeathPlan,
 } from '../art/reaction';
 import { BodyRig, restDrive, type RigDrive } from './bodyRig';
-import { InkGradeShader, inkArena } from './ink';
+import { InkGradeShader, createWorldLook, inkArena, maskFloor } from './ink';
+import {
+  PIXEL,
+  PixelCopyShader,
+  PixelOutlineShader,
+  PixelPaletteShader,
+  PixelUpscaleShader,
+  WheelSteps,
+  lowResSize,
+  nearestStep,
+  orthoHalfHeight,
+  pixelScale,
+  snapToPixels,
+  zoomSteps,
+} from './pixel';
 import { cockedFraction, contactFraction } from './clipTiming';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
 
@@ -150,7 +169,6 @@ function orbitPosition(
     target.z + Math.cos(az) * flat,
   );
 }
-const TEAM_COLOR = { player: '#5f9fd8', enemy: '#d0604f' } as const;
 
 /**
  * A scheduled attack or ability clip. The battle is precomputed, so the view looks ahead and
@@ -488,6 +506,29 @@ export class BattleView3D {
   private benchGroup: Group | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floor = new Plane(new Vector3(0, 1, 0), -0.06);
+  /** The look (spec 0025): ink, or pixel with its own orthographic camera and pipeline. */
+  private look: Look;
+  private readonly ortho = new OrthographicCamera(-1, 1, 1, -1, PIXEL.near, PIXEL.far);
+  /** This view's switches on the inked arena (hatching, floor mask). */
+  private readonly worldLook = createWorldLook();
+  private readonly background = new Color('#120d09');
+  private pixel: {
+    composer: EffectComposer;
+    sceneTarget: WebGLRenderTarget;
+    bloom: UnrealBloomPass;
+    grade: ShaderPass;
+    outline: ShaderPass;
+    upscale: ShaderPass;
+    k: number;
+    w: number;
+    h: number;
+  } | null = null;
+  private readonly wheelSteps = new WheelSteps();
+  /** Each unit's ink outline shells, found once when it is built. */
+  private readonly shells = new WeakMap<Unit, Object3D[]>();
+  private readonly camRight = new Vector3();
+  private readonly shakeOff = new Vector3();
+  private readonly camUp = new Vector3();
 
   private constructor(opts: BattleViewOptions) {
     this.opts = { ...opts };
@@ -495,7 +536,59 @@ export class BattleView3D {
     this.benchSize = this.lineup ? (opts.benchSize ?? 0) : 0;
     this.tps = opts.ctx.config.battle.ticksPerSecond;
     this.camera = new PerspectiveCamera(BASE_FOV, opts.width / opts.height, 0.1, 100);
+    this.look = opts.look ?? 'ink';
     if (!this.lineup) this.fitLens();
+  }
+
+  /** The camera the scene is drawn, picked and laid out with: the orthographic one in the pixel look. */
+  private get cam(): Camera {
+    return this.look === 'pixel' ? this.ortho : this.camera;
+  }
+
+  /** The zoom steps of the pixel look, over this view's zoom range. */
+  private pixelZoomSteps(): number[] {
+    return zoomSteps(this.zoomLimits.min, this.zoomLimits.max);
+  }
+
+  /** Switch between the ink and the pixel look, live (spec 0025). */
+  setLook(look: Look): void {
+    if (look === this.look || this.destroyed) return;
+    this.look = look;
+    this.wheelSteps.reset();
+    this.applyLook();
+    // The two looks size the canvas differently (the pixel one ignores the quality steps).
+    this.lastPr = 0;
+    this.fitResolution();
+  }
+
+  /** Bring the scene in line with the current look (hatching, floor mask, shells, background). */
+  private applyLook(): void {
+    const pixel = this.look === 'pixel';
+    this.worldLook.hatch.value = pixel ? 0 : 1;
+    this.worldLook.floorMask.value = pixel ? 1 : 0;
+    this.scene.background = pixel ? null : this.background;
+    // The pixel look zooms in fixed steps: start on the nearest one.
+    if (pixel) {
+      const steps = this.pixelZoomSteps();
+      this.camGoal.distance = steps[nearestStep(steps, this.camGoal.distance)] ?? this.camGoal.distance;
+    }
+    for (const u of this.units.values()) this.applyLookToUnit(u);
+    if (pixel) this.ensurePixel();
+  }
+
+  /** A unit's hatching and its ink outline shells, per the look (shells would double the pixel outline). */
+  private applyLookToUnit(u: Unit): void {
+    const pixel = this.look === 'pixel';
+    u.model.shading.hatch.value = pixel ? 0 : 1;
+    let shells = this.shells.get(u);
+    if (!shells) {
+      shells = [];
+      u.group.traverse((o) => {
+        if ((o.userData as { outline?: boolean }).outline) shells?.push(o);
+      });
+      this.shells.set(u, shells);
+    }
+    for (const s of shells) s.visible = !pixel;
   }
 
   /**
@@ -683,7 +776,7 @@ export class BattleView3D {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return null;
     const ndc = new Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-    this.raycaster.setFromCamera(ndc, this.camera);
+    this.raycaster.setFromCamera(ndc, this.cam);
     const hit = this.raycaster.ray.intersectPlane(this.floor, new Vector3());
     if (!hit) return null;
     if (this.benchSize > 0 && Math.abs(hit.z - BENCH_Z) <= 0.5) {
@@ -727,6 +820,7 @@ export class BattleView3D {
       r.position.set(this.v.x, 0.085, this.v.z);
       group.add(r);
     }
+    maskFloor(group, this.worldLook);
     this.scene.add(group);
     this.benchGroup = group;
   }
@@ -892,6 +986,12 @@ export class BattleView3D {
     this.overlay.remove();
     this.resizeObs?.disconnect();
     this.composer?.dispose();
+    if (this.pixel) {
+      this.pixel.composer.dispose();
+      this.pixel.sceneTarget.depthTexture?.dispose();
+      this.pixel.sceneTarget.dispose();
+      this.pixel = null;
+    }
     if (this.renderer) {
       this.renderer.domElement.remove();
       this.renderer.dispose();
@@ -932,6 +1032,7 @@ export class BattleView3D {
       this.fitLineupCamera();
     }
     this.setupComposer();
+    this.applyLook();
     // Render at the canvas's real on-screen size: the stage scales the UI, and a 3D scene drawn
     // at the design size and stretched up looks soft.
     this.resizeObs = new ResizeObserver(() => this.fitResolution());
@@ -948,7 +1049,7 @@ export class BattleView3D {
 
   private buildScene(arena: Arena): void {
     const s = this.scene;
-    const bg = new Color('#120d09');
+    const bg = this.background;
     s.background = bg;
     s.fog = new Fog(bg, 17, 32);
 
@@ -979,7 +1080,7 @@ export class BattleView3D {
 
     s.add(arena.group);
     // The arena is inked too, its hatching fixed in the world (spec 0017).
-    inkArena(arena.group);
+    inkArena(arena.group, this.worldLook);
     // A faint glowing seam between the halves.
     const mid = new Mesh(
       new PlaneGeometry(BOARD_W, 0.04),
@@ -1058,6 +1159,7 @@ export class BattleView3D {
     this.quality--;
     if (this.quality === 1) {
       if (this.bloomPass) this.bloomPass.enabled = false;
+      if (this.pixel) this.pixel.bloom.enabled = false;
       if (this.sun) {
         this.sun.shadow.mapSize.set(2048, 2048);
         this.sun.shadow.map?.dispose();
@@ -1076,11 +1178,16 @@ export class BattleView3D {
     const rect = r.domElement.getBoundingClientRect();
     const onScreen = rect.width > 0 ? rect.width / this.opts.width : 1;
     // Quantise so sub-pixel layout jitter never triggers a resize loop.
+    // The pixel look draws at a fixed low resolution, so the quality steps leave its canvas alone.
+    const pixel = this.look === 'pixel';
     const pr =
       Math.round(
         Math.min(
-          this.quality === 0 ? 1 : this.quality === 1 ? 1.5 : 2.5,
-          Math.max(this.quality === 0 ? 0.75 : 1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75)),
+          pixel ? 2 : this.quality === 0 ? 1 : this.quality === 1 ? 1.5 : 2.5,
+          Math.max(
+            pixel ? 1 : this.quality === 0 ? 0.75 : 1,
+            (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75),
+          ),
         ) * 4,
       ) / 4;
     if (pr === this.lastPr) return;
@@ -1092,6 +1199,120 @@ export class BattleView3D {
     this.composer?.setPixelRatio(pr);
     this.composer?.setSize(this.opts.width, this.opts.height);
     this.gradeRes?.set(this.opts.width * pr, this.opts.height * pr);
+    this.fitPixel();
+  }
+
+  /** Build the pixel pipeline the first time the pixel look is on (spec 0025). */
+  private ensurePixel(): void {
+    const r = this.renderer;
+    if (!r || this.pixel) return;
+    const sceneTarget = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
+    sceneTarget.depthTexture = new DepthTexture(1, 1);
+    const composer = new EffectComposer(r, new WebGLRenderTarget(1, 1, { type: HalfFloatType }));
+    composer.setPixelRatio(1);
+    // The scene image is drawn by hand (see renderPixel); the composer starts from a copy of it, so
+    // the passes below never touch the figure mask or the depth.
+    const copy = new ShaderPass(PixelCopyShader);
+    (copy.uniforms as { tSrc: { value: unknown } }).tSrc.value = sceneTarget.texture;
+    composer.addPass(copy);
+    const bloom = new UnrealBloomPass(
+      new Vector2(1, 1),
+      PIXEL.bloomStrength,
+      PIXEL.bloomRadius,
+      PIXEL.bloomThreshold,
+    );
+    bloom.enabled = this.quality >= 2;
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+    const grade = new ShaderPass(InkGradeShader);
+    const gu = grade.uniforms as { uGrain: { value: number }; uVignette: { value: number } };
+    gu.uGrain.value = 0;
+    gu.uVignette.value = PIXEL.vignette;
+    composer.addPass(grade);
+    const outline = new ShaderPass(PixelOutlineShader);
+    const ou = outline.uniforms as { tMask: { value: unknown }; tDepth: { value: unknown } };
+    ou.tMask.value = sceneTarget.texture;
+    ou.tDepth.value = sceneTarget.depthTexture;
+    composer.addPass(outline);
+    composer.addPass(new ShaderPass(PixelPaletteShader));
+    const upscale = new ShaderPass(PixelUpscaleShader);
+    composer.addPass(upscale);
+    this.pixel = { composer, sceneTarget, bloom, grade, outline, upscale, k: 0, w: 0, h: 0 };
+    // Sky pixels clear to alpha 0: not a figure.
+    r.setClearColor(this.background, 0);
+    this.fitPixel();
+  }
+
+  /** Size the pixel pipeline to the drawing buffer: a whole number scale k, low resolution about 360 tall. */
+  private fitPixel(): void {
+    const r = this.renderer;
+    const px = this.pixel;
+    if (!r || !px) return;
+    const bw = r.domElement.width;
+    const bh = r.domElement.height;
+    const k = pixelScale(bh);
+    const { w, h } = lowResSize(bw, bh, k);
+    (px.grade.uniforms as { uRes: { value: Vector2 } }).uRes.value.set(w, h);
+    const up = px.upscale.uniforms as { uK: { value: number }; uBufferHeight: { value: number } };
+    up.uK.value = k;
+    up.uBufferHeight.value = bh;
+    if (k === px.k && w === px.w && h === px.h) return;
+    px.k = k;
+    px.w = w;
+    px.h = h;
+    px.sceneTarget.setSize(w, h);
+    px.composer.setSize(w, h);
+  }
+
+  /** One frame of the pixel look: the scene and effects into the low resolution image, then the passes. */
+  private renderPixel(): void {
+    const r = this.renderer;
+    const px = this.pixel;
+    if (!r || !px) return;
+    const cam = this.ortho;
+    const ou = px.outline.uniforms as { uCrease: { value: number } };
+    ou.uCrease.value = PIXEL.creaseDepth * ((cam.top - cam.bottom) / px.h);
+    r.setRenderTarget(px.sceneTarget);
+    r.clear();
+    r.render(this.scene, cam);
+    // Effects draw over the scene but never into the figure mask (alpha), so they get no outline.
+    const gl = r.getContext();
+    const color = r.state.buffers.color;
+    const autoClear = r.autoClear;
+    r.autoClear = false;
+    gl.colorMask(true, true, true, false);
+    color.setLocked(true);
+    r.render(this.fxScene, cam);
+    color.setLocked(false);
+    gl.colorMask(true, true, true, true);
+    r.autoClear = autoClear;
+    r.setRenderTarget(null);
+    px.composer.render();
+  }
+
+  /**
+   * The orthographic camera for this frame: the orbit's position (no idle drift), aimed at the look
+   * target, its view box framing the target like the perspective camera, then the shake, then
+   * snapped so the world lands on whole scene pixels.
+   */
+  private placeOrtho(shake: Vector3): void {
+    const o = this.ortho;
+    const half = orthoHalfHeight(this.camOrbit.distance, this.camera.fov);
+    const aspect = this.opts.width / this.opts.height;
+    o.top = half;
+    o.bottom = -half;
+    o.left = -half * aspect;
+    o.right = half * aspect;
+    o.updateProjectionMatrix();
+    o.position.copy(this.camBase);
+    o.lookAt(this.lookTarget);
+    o.position.add(shake);
+    o.updateMatrixWorld(true);
+    const lowH = this.pixel?.h ?? PIXEL.targetHeight;
+    this.camRight.setFromMatrixColumn(o.matrixWorld, 0).normalize();
+    this.camUp.setFromMatrixColumn(o.matrixWorld, 1).normalize();
+    snapToPixels(o.position, this.camRight, this.camUp, (2 * half) / lowH);
+    o.updateMatrixWorld(true);
   }
 
   // ----------------------------------------------------------------------------- loop
@@ -1245,14 +1466,18 @@ export class BattleView3D {
     cam.copy(this.camBase);
     cam.x += Math.sin(this.fxSec * 0.21) * 0.12;
     cam.z += Math.cos(this.fxSec * 0.17) * 0.1;
+    const shake = this.shakeOff.set(0, 0, 0);
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dtMs / 1000);
       const k = this.shake * 0.12;
-      cam.x += (Math.random() - 0.5) * k;
-      cam.y += (Math.random() - 0.5) * k;
+      shake.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, 0);
+      cam.add(shake);
     }
     this.camera.lookAt(this.lookTarget);
-    if (this.composer) this.composer.render();
+    if (this.look === 'pixel' && this.pixel) {
+      this.placeOrtho(shake);
+      this.renderPixel();
+    } else if (this.composer) this.composer.render();
     else this.renderer?.render(this.scene, this.camera);
     this.layoutOverlay();
     if (this.lineup) this.layoutLineup(now);
@@ -1358,7 +1583,7 @@ export class BattleView3D {
     if (!el) return null;
     const rect = el.getBoundingClientRect();
     const toScreen = (v: Vector3): [number, number] => {
-      v.project(this.camera);
+      v.project(this.cam);
       return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height];
     };
     let best: number | null = null;
@@ -1463,9 +1688,7 @@ export class BattleView3D {
       const k = 1 - age / u.hitSec;
       sh.hitAmt.value = u.hitPeak * (pop ? 1 : k * k);
       sh.hitColor.value.copy(pop ? this.white : u.hitColor);
-      sh.hitDir.value.copy(
-        this.hitDirView.copy(u.hitFrom).transformDirection(this.camera.matrixWorldInverse),
-      );
+      sh.hitDir.value.copy(this.hitDirView.copy(u.hitFrom).transformDirection(this.cam.matrixWorldInverse));
     } else sh.hitAmt.value = 0;
     // Lasting tints: frost chills, a burn flickers, the rarest units carry their own glow.
     const frozen = u.alive && (u.statuses.has('frost') || u.statuses.has('chill'));
@@ -1775,6 +1998,16 @@ export class BattleView3D {
     };
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
+      if (this.look === 'pixel') {
+        // The pixel look zooms in fixed steps: wheel delta adds up, one step per notch.
+        const n = this.wheelSteps.add(e.deltaY);
+        if (n === 0) return;
+        const steps = this.pixelZoomSteps();
+        const i = Math.min(steps.length - 1, Math.max(0, nearestStep(steps, g.distance) + n));
+        g.distance = steps[i] ?? g.distance;
+        save();
+        return;
+      }
       g.distance = Math.min(
         this.zoomLimits.max,
         Math.max(this.zoomLimits.min, g.distance * Math.exp(e.deltaY * 0.0012)),
@@ -1783,6 +2016,10 @@ export class BattleView3D {
     };
     const reset = (): void => {
       Object.assign(g, this.lineup ? this.homeOrbit : DEFAULT_ORBIT);
+      if (this.look === 'pixel') {
+        const steps = this.pixelZoomSteps();
+        g.distance = steps[Math.floor(steps.length / 2)] ?? g.distance;
+      }
       save();
     };
     const menu = (e: Event): void => e.preventDefault();
@@ -2296,6 +2533,7 @@ export class BattleView3D {
     if (u.base) u.base.time = vary(e.uid, 3) * u.base.getClip().duration;
     u.model.mount?.reseed(e.uid);
     this.units.set(e.uid, u);
+    this.applyLookToUnit(u);
     this.updateBars(u);
     // A unit called in mid-battle (a summoned construct) lands in a column of light.
     if (e.tick > 0 && !this.lineup) {
@@ -2359,7 +2597,7 @@ export class BattleView3D {
   }
 
   private project(p: Vector3): { x: number; y: number } {
-    this.v.copy(p).project(this.camera);
+    this.v.copy(p).project(this.cam);
     return { x: ((this.v.x + 1) / 2) * this.opts.width, y: ((1 - this.v.y) / 2) * this.opts.height };
   }
 

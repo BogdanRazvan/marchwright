@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { benchUnits, canAcquire, currentAct, sellValue, type ItemId, type UnitId } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
 import { Gold, Icon } from '../components/Icon';
+import { LookButton } from '../components/LookButton';
 import { ItemIcon, ItemTooltip, UnitCard, UnitPortrait } from '../components/info';
 import { Tip } from '../components/Tip';
 import { useGame } from '../store';
@@ -86,14 +87,22 @@ export function PrepareScreen() {
         ) : null
       }
       action={
-        <button className="btn primary pc-fight" onClick={() => dispatch({ type: 'startBattle' })}>
-          <Icon name="swords" size={20} /> Fight <kbd>Enter</kbd>
-        </button>
+        <>
+          <LookButton />
+          <button className="btn primary pc-fight" onClick={() => dispatch({ type: 'startBattle' })}>
+            <Icon name="swords" size={20} /> Fight <kbd>Enter</kbd>
+          </button>
+        </>
       }
       keys={
-        <div className="key-row">
-          <kbd>Enter</kbd> <span>Fight</span>
-        </div>
+        <>
+          <div className="key-row">
+            <kbd>Enter</kbd> <span>Fight</span>
+          </div>
+          <div className="key-row">
+            <kbd>P</kbd> <span>Ink or pixel look</span>
+          </div>
+        </>
       }
     />
   );

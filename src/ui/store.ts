@@ -12,6 +12,8 @@ import {
 } from '../core';
 import { createGameCtx } from '../content';
 import { getPlatform } from '../platform';
+import type { Look } from '../render3d/types';
+import { readLook, writeLook } from './look';
 
 const SAVE_SLOT = 'run';
 
@@ -37,6 +39,9 @@ interface GameStore {
   readonly toast: string | null;
   readonly selection: Selection;
   readonly pendingFuse: PendingFuse | null;
+  /** How the battlefield is drawn (spec 0025). */
+  readonly look: Look;
+  readonly toggleLook: () => void;
   readonly init: () => Promise<void>;
   readonly startNew: (seed?: number) => void;
   readonly continueRun: () => Promise<void>;
@@ -68,6 +73,13 @@ export const useGame = create<GameStore>((set, get) => ({
   toast: null,
   selection: null,
   pendingFuse: null,
+  look: readLook(),
+
+  toggleLook() {
+    const look: Look = get().look === 'pixel' ? 'ink' : 'pixel';
+    writeLook(look);
+    set({ look });
+  },
 
   async init() {
     const raw = await getPlatform().saves.load(SAVE_SLOT);

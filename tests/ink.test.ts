@@ -29,7 +29,7 @@ describe('ink shading', () => {
     expect(inkMisses).toEqual([]);
     expect(shader.vertexShader).toContain('vMwWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     expect(shader.fragmentShader).toMatch(
-      /mwInk\(gl_FragColor\.rgb, diffuseColor\.rgb, vMwWorld \* [\d.]+, [\d.]+, [\d.]+, 0\.0\)/,
+      /mwInk\(gl_FragColor\.rgb, diffuseColor\.rgb, vMwWorld \* [\d.]+, [\d.]+, [\d.]+ \* mwHatchOn, 0\.0\)/,
     );
     expect(shader.fragmentShader.match(/varying vec3 vMwWorld;/g)).toHaveLength(1);
   });

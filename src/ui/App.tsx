@@ -19,6 +19,7 @@ import {
 import { Library } from './screens/Library';
 import { TitleScreen } from './screens/TitleScreen';
 import { Stage } from './Stage';
+import { isTyping } from './look';
 import { useGame } from './store';
 
 function PhaseScreen() {
@@ -54,9 +55,14 @@ function PhaseScreen() {
 function useHotkeys(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.target instanceof HTMLInputElement) return;
+      if (isTyping(e.target)) return;
       const g = useGame.getState();
       const k = e.key.toLowerCase();
+      // P switches between the ink and the pixel look (spec 0025), on any screen.
+      if (k === 'p' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        g.toggleLook();
+        return;
+      }
       if (!g.run) {
         if (e.key === 'Escape' && g.overlay) g.setOverlay(null);
         else if (k === 'l') g.setOverlay(g.overlay === 'library' ? null : 'library');

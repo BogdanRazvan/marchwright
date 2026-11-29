@@ -99,11 +99,14 @@ export function patchWorldInk(shader: { vertexShader: string; fragmentShader: st
     swap(
       shader.fragmentShader,
       'void main() {',
-      `varying vec3 vMwWorld;\n${INK_GLSL}\nvoid main() {`,
+      `varying vec3 vMwWorld;\nuniform float mwHatchOn;\nuniform float mwFloorMask;\n${INK_GLSL}\nvoid main() {`,
       'world ink fragment',
     ),
     '#include <tonemapping_fragment>',
-    `gl_FragColor.rgb = mwInk(gl_FragColor.rgb, diffuseColor.rgb, vMwWorld * ${f(INK.worldHatch)}, ${f(INK.worldFlatten)}, ${f(INK.worldHatchStrength)}, 0.0);
+    // The pixel look (spec 0025) turns the hatching off, and writes alpha 0 so the floor is never
+    // taken for a figure by its outline pass.
+    `gl_FragColor.rgb = mwInk(gl_FragColor.rgb, diffuseColor.rgb, vMwWorld * ${f(INK.worldHatch)}, ${f(INK.worldFlatten)}, ${f(INK.worldHatchStrength)} * mwHatchOn, 0.0);
+    gl_FragColor.a *= 1.0 - mwFloorMask;
     #include <tonemapping_fragment>`,
     'world ink fragment',
   );
@@ -112,8 +115,21 @@ export function patchWorldInk(shader: { vertexShader: string; fragmentShader: st
 /** Materials already inked (not a userData flag: `Material.clone` copies userData, not the patch). */
 const inked = new WeakSet<Material>();
 
+/**
+ * Per view switches on the inked world: hatching on (1) or off (0), and the floor mask (1 = write
+ * alpha 0, for the pixel look's outlines). One object per battle view, so views never share them.
+ */
+export interface WorldLook {
+  readonly hatch: { value: number };
+  readonly floorMask: { value: number };
+}
+
+export function createWorldLook(): WorldLook {
+  return { hatch: { value: 1 }, floorMask: { value: 0 } };
+}
+
 /** Ink every standard material under `root` (the arena), once each. */
-export function inkArena(root: Object3D): void {
+export function inkArena(root: Object3D, look: WorldLook = createWorldLook()): void {
   const done = new Set<Material>();
   root.traverse((o) => {
     if (!(o instanceof Mesh)) return;
@@ -125,10 +141,45 @@ export function inkArena(root: Object3D): void {
       const before = m.onBeforeCompile.bind(m);
       m.onBeforeCompile = (shader, renderer) => {
         before(shader, renderer);
+        shader.uniforms.mwHatchOn = look.hatch;
+        shader.uniforms.mwFloorMask = look.floorMask;
         patchWorldInk(shader);
       };
       const key = m.customProgramCacheKey.bind(m);
       m.customProgramCacheKey = () => `${key()}|mw-ink-world`;
+      m.needsUpdate = true;
+    }
+  });
+}
+
+/**
+ * Floor pieces that are not inked (the lineup bench): only the pixel look's floor mask, so the
+ * outline pass never takes them for figures. Their ink look is unchanged.
+ */
+export function maskFloor(root: Object3D, look: WorldLook): void {
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    for (const m of Array.isArray(o.material) ? (o.material as Material[]) : [o.material as Material]) {
+      if (!(m instanceof MeshStandardMaterial) || inked.has(m)) continue;
+      inked.add(m);
+      const before = m.onBeforeCompile.bind(m);
+      m.onBeforeCompile = (shader, renderer) => {
+        before(shader, renderer);
+        shader.uniforms.mwFloorMask = look.floorMask;
+        shader.fragmentShader = swap(
+          swap(
+            shader.fragmentShader,
+            'void main() {',
+            'uniform float mwFloorMask;\nvoid main() {',
+            'floor mask',
+          ),
+          '#include <tonemapping_fragment>',
+          'gl_FragColor.a *= 1.0 - mwFloorMask;\n#include <tonemapping_fragment>',
+          'floor mask',
+        );
+      };
+      const key = m.customProgramCacheKey.bind(m);
+      m.customProgramCacheKey = () => `${key()}|mw-floor-mask`;
       m.needsUpdate = true;
     }
   });
@@ -144,6 +195,9 @@ export const InkGradeShader = {
   uniforms: {
     tDiffuse: { value: null },
     uRes: { value: new Vector2(1600, 900) },
+    /** Paper grain on (1) or off (0), and how much of the vignette is kept (1 = all). */
+    uGrain: { value: 1 },
+    uVignette: { value: 1 },
   },
   vertexShader: `
 varying vec2 vUv;
@@ -151,6 +205,8 @@ void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(
   fragmentShader: `
 uniform sampler2D tDiffuse;
 uniform vec2 uRes;
+uniform float uGrain;
+uniform float uVignette;
 varying vec2 vUv;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p) {
@@ -173,12 +229,12 @@ void main() {
   // A heavy oval vignette: the fight sits in a pool of light (the board's outer columns stay readable).
   vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   float v = smoothstep(1.0, 0.3, length(q * vec2(0.82, 1.0)));
-  c *= mix(0.12, 1.0, max(v, vivid * 0.6));
+  c *= mix(1.0, mix(0.12, 1.0, max(v, vivid * 0.6)), uVignette);
   // Old paper: fixed grain and faint long fibres (fixed, so the frame never flickers).
   vec2 px = vUv * uRes;
   float grain = h21(floor(px)) - 0.5;
   float fibre = vnoise(px * vec2(0.012, 0.18)) - 0.5;
-  c *= 1.0 + grain * 0.07 + fibre * 0.05;
+  c *= 1.0 + (grain * 0.07 + fibre * 0.05) * uGrain;
   gl_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);
 }`,
 };

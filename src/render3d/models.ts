@@ -288,6 +288,8 @@ export interface UnitShading {
   /** 0 = whole, 1 = gone; the dissolving edge glows in `edgeColor`. */
   readonly dissolve: { value: number };
   readonly edgeColor: { value: Color };
+  /** Ink hatching on (1) or off (0): the pixel look (spec 0025) turns it off per battle view. */
+  readonly hatch: { value: number };
 }
 
 function createShading(): UnitShading {
@@ -297,6 +299,7 @@ function createShading(): UnitShading {
     hitDir: { value: new Vector3(0, 0, 1) },
     dissolve: { value: 0 },
     edgeColor: { value: new Color('#ffd36a') },
+    hatch: { value: 1 },
   };
 }
 
@@ -801,6 +804,7 @@ uniform vec3 mwHitDir;
 uniform float mwDissolve;
 uniform vec3 mwEdgeColor;
 uniform float mwInkOn;
+uniform float mwHatchOn;
 varying vec3 vMwObj;
 varying float vMwY;
 varying float vMwCav;
@@ -859,7 +863,7 @@ void main() {`,
       // in its output pass; the library and portraits here): the light flattened into bands, the
       // darker ones hatched on the figure.
       `if (mwInkOn > 0.5)
-        gl_FragColor.rgb = mwInk(gl_FragColor.rgb, diffuseColor.rgb, vMwObj * ${INK.figureHatch.toFixed(1)}, ${INK.flatten}, ${INK.hatchStrength}, 1.0);
+        gl_FragColor.rgb = mwInk(gl_FragColor.rgb, diffuseColor.rgb, vMwObj * ${INK.figureHatch.toFixed(1)}, ${INK.flatten}, ${INK.hatchStrength} * mwHatchOn, 1.0);
       #include <tonemapping_fragment>`,
     )
     .replace(
@@ -915,6 +919,7 @@ function addRimLight(
     shader.uniforms.mwDissolve = fx.dissolve;
     shader.uniforms.mwEdgeColor = fx.edgeColor;
     shader.uniforms.mwInkOn = { value: ink ? 1 : 0 };
+    shader.uniforms.mwHatchOn = fx.hatch;
     patchCharacterShader(shader);
     const lifted = `pow(max(diffuseColor.rgb, vec3(0.0)), vec3(${lift.toFixed(3)}))`;
     let paint = '';
