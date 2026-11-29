@@ -358,9 +358,9 @@ function attachExtraProps(root: Object3D, look: Look3D): void {
   }
 }
 
-/** Per material: a clone with the unit's colours, surfaces, rim light and battle feedback. */
 /**
- * A material is dressed separately for skinned and rigid meshes: KayKit bodies and the props they
+ * Per material: a clone with the unit's colours, surfaces, rim light and battle feedback. A material
+ * is dressed separately for skinned and rigid meshes: KayKit bodies and the props they
  * hold share one atlas material, and one material drawn both ways makes three.js pick its shader
  * program again for every object, every frame.
  */

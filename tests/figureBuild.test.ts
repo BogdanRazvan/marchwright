@@ -141,3 +141,27 @@ describe('atlas colours', () => {
     expect(h).toBeCloseTo(rgbToHsl(0x7e / 255, 0x56 / 255, 0x38 / 255)[0], 0);
   });
 });
+
+describe('figure group cache', () => {
+  it("a second model of a figure clones the first one's groups, sharing geometry", async () => {
+    const knight = await load('Knight');
+    const bodies = new Map<Body, GLTF>([['Knight', knight]]);
+    const fig: Figure = { ...FIG, parts: {} };
+    const a = cloneSkinned(knight.scene);
+    const b = cloneSkinned(knight.scene);
+    buildFigure(a, 'Knight', fig, bodies);
+    buildFigure(b, 'Knight', fig, bodies);
+    const geos = (root: Object3D): unknown[] => {
+      const out: unknown[] = [];
+      root.getObjectByName('figure-head')?.traverse((o) => {
+        if ((o as { isMesh?: boolean }).isMesh) out.push((o as unknown as { geometry: unknown }).geometry);
+      });
+      return out;
+    };
+    expect(geos(a).length).toBeGreaterThan(0);
+    expect(geos(b)).toEqual(geos(a));
+    // Each model has its own head group and its own springy hat.
+    expect(a.getObjectByName('figure-head')).not.toBe(b.getObjectByName('figure-head'));
+    expect(a.getObjectByName('Figure_Hat')).not.toBe(b.getObjectByName('Figure_Hat'));
+  });
+});

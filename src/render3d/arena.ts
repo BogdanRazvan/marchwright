@@ -195,14 +195,20 @@ function topOf(o: Object3D | undefined): number {
  */
 export function mergeArena(src: Group): Group {
   src.updateMatrixWorld(true);
-  const sets = new Map<string, { mat: Material; cast: boolean; geos: BufferGeometry[] }>();
+  const sets = new Map<string, { mat: Material; cast: boolean; geos: BufferGeometry[]; meshes: Mesh[] }>();
+  // Anything the merge can't take (a mesh with several materials, a hidden one) stays as it is.
+  const keep: Mesh[] = [];
   src.traverse((o) => {
-    if (!(o instanceof Mesh) || Array.isArray(o.material)) return;
+    if (!(o instanceof Mesh)) return;
+    if (Array.isArray(o.material) || !o.visible) {
+      keep.push(o as Mesh);
+      return;
+    }
     const mat = o.material as Material;
     const key = `${mat.uuid}:${o.castShadow ? 1 : 0}`;
     let set = sets.get(key);
     if (!set) {
-      set = { mat, cast: o.castShadow, geos: [] };
+      set = { mat, cast: o.castShadow, geos: [], meshes: [] };
       sets.set(key, set);
     }
     const g = (o.geometry as BufferGeometry).clone();
@@ -213,6 +219,15 @@ export function mergeArena(src: Group): Group {
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     if (!g.index) g.setIndex([...Array(n).keys()]);
     g.applyMatrix4(o.matrixWorld);
+    // A mirrored piece turns its triangles inside out once its transform is baked in: flip them back.
+    if (o.matrixWorld.determinant() < 0 && g.index) {
+      const idx = g.index;
+      for (let i = 0; i < idx.count; i += 3) {
+        const b = idx.getX(i + 1);
+        idx.setX(i + 1, idx.getX(i + 2));
+        idx.setX(i + 2, b);
+      }
+    }
     const tint = (o.userData as { tint?: Color }).tint ?? new Color(1, 1, 1);
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -222,19 +237,28 @@ export function mergeArena(src: Group): Group {
     }
     g.setAttribute('color', new BufferAttribute(col, 3));
     set.geos.push(g);
+    set.meshes.push(o as Mesh);
   });
   const out = new Group();
   out.name = 'arena';
   for (const set of sets.values()) {
     const geo = mergeGeometries(set.geos);
     for (const g of set.geos) g.dispose();
-    if (!geo) continue;
+    if (!geo) {
+      // Pieces whose attributes can't be merged are kept as they were.
+      keep.push(...set.meshes);
+      continue;
+    }
     const mat = set.mat.clone() as MeshStandardMaterial;
     mat.vertexColors = true;
     const mesh = new Mesh(geo, mat);
     mesh.castShadow = set.cast;
     mesh.receiveShadow = true;
     out.add(mesh);
+  }
+  for (const m of keep) {
+    m.updateMatrixWorld(true);
+    out.attach(m);
   }
   return out;
 }

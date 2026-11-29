@@ -181,52 +181,50 @@ function mergePieces(g: Group): void {
   const pieces = g.children.filter(
     (c): c is Mesh => c instanceof Mesh && c.name === 'figure' && (c.material as Material).name !== 'Glow',
   );
-  {
-    const sets = new Map<string, { mat: MeshStandardMaterial; geos: BufferGeometry[]; ink: boolean }>();
-    for (const c of pieces) {
-      const m = c.material as MeshStandardMaterial;
-      const ink = !(c.userData as { noInk?: boolean }).noInk;
-      const key = `${m.metalness}:${m.roughness}:${m.side}:${ink ? 1 : 0}`;
-      let set = sets.get(key);
-      if (!set) {
-        let fm = finishes.get(key);
-        if (!fm) {
-          fm = new MeshStandardMaterial({
-            vertexColors: true,
-            metalness: m.metalness,
-            roughness: m.roughness,
-            side: m.side,
-          });
-          finishes.set(key, fm);
-        }
-        set = { mat: fm, geos: [], ink };
-        sets.set(key, set);
+  const sets = new Map<string, { mat: MeshStandardMaterial; geos: BufferGeometry[]; ink: boolean }>();
+  for (const c of pieces) {
+    const m = c.material as MeshStandardMaterial;
+    const ink = !(c.userData as { noInk?: boolean }).noInk;
+    const key = `${m.metalness}:${m.roughness}:${m.side}:${ink ? 1 : 0}`;
+    let set = sets.get(key);
+    if (!set) {
+      let fm = finishes.get(key);
+      if (!fm) {
+        fm = new MeshStandardMaterial({
+          vertexColors: true,
+          metalness: m.metalness,
+          roughness: m.roughness,
+          side: m.side,
+        });
+        finishes.set(key, fm);
       }
-      c.updateMatrix();
-      const geo = c.geometry.clone();
-      // A shared primitive may already carry baked creases; the merge bakes its own.
-      geo.deleteAttribute('mwCavity');
-      geo.applyMatrix4(c.matrix);
-      const n = geo.getAttribute('position').count;
-      const col = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
-        col[i * 3] = m.color.r;
-        col[i * 3 + 1] = m.color.g;
-        col[i * 3 + 2] = m.color.b;
-      }
-      geo.setAttribute('color', new BufferAttribute(col, 3));
-      set.geos.push(geo);
+      set = { mat: fm, geos: [], ink };
+      sets.set(key, set);
     }
-    for (const c of pieces) c.removeFromParent();
-    for (const set of sets.values()) {
-      const geo = mergeGeometries(set.geos);
-      for (const part of set.geos) part.dispose();
-      if (!geo) continue;
-      const mesh = new Mesh(geo, set.mat);
-      mesh.name = 'figure';
-      if (!set.ink) (mesh.userData as { noInk?: boolean }).noInk = true;
-      g.add(mesh);
+    c.updateMatrix();
+    const geo = c.geometry.clone();
+    // A shared primitive may already carry baked creases; the merge bakes its own.
+    geo.deleteAttribute('mwCavity');
+    geo.applyMatrix4(c.matrix);
+    const n = geo.getAttribute('position').count;
+    const col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      col[i * 3] = m.color.r;
+      col[i * 3 + 1] = m.color.g;
+      col[i * 3 + 2] = m.color.b;
     }
+    geo.setAttribute('color', new BufferAttribute(col, 3));
+    set.geos.push(geo);
+  }
+  for (const c of pieces) c.removeFromParent();
+  for (const set of sets.values()) {
+    const geo = mergeGeometries(set.geos);
+    for (const part of set.geos) part.dispose();
+    if (!geo) continue;
+    const mesh = new Mesh(geo, set.mat);
+    mesh.name = 'figure';
+    if (!set.ink) (mesh.userData as { noInk?: boolean }).noInk = true;
+    g.add(mesh);
   }
 }
 
@@ -357,6 +355,9 @@ function hideOwnHead(root: Object3D): void {
 
 // ------------------------------------------------------------------------- the head
 
+/** Where the face sits, as a share of the cranium's depth. */
+const FACE = 0.93;
+
 /** Headwear soft enough to wobble on a spring. */
 const SOFT_HATS: ReadonlySet<string> = new Set(['pointed', 'widebrim', 'mitre', 'feather', 'eboshi']);
 
@@ -390,7 +391,7 @@ function makeHead(h: Head): Group {
   const skin = mat(h.skin, robot ? { metal: 0.7, rough: 0.45 } : { rough: 0.85 });
   const dark = mat('#120c0a', { rough: 0.9 });
   const hairM = mat(h.hairColor ?? '#2a2018', { rough: 0.95 });
-  const fz = rz * 0.93; // the face's front
+  const fz = rz * FACE; // the face's front
   const eyeY = cy + 0.03;
 
   // Neck and cranium.
@@ -573,7 +574,7 @@ function makeHat(h: Head): Group {
   const inner = new Group();
   inner.position.y = -base;
   hat.add(inner);
-  buildHeadwear(inner, h, rx, ry, rz, cy, rz * 0.93);
+  buildHeadwear(inner, h, rx, ry, rz, cy, rz * FACE);
   mergePieces(inner);
   return hat;
 }

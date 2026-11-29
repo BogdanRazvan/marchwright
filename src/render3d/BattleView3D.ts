@@ -398,7 +398,7 @@ export class BattleView3D {
   private readonly tps: number;
   private renderer: WebGLRenderer | null = null;
   private readonly scene = new Scene();
-  /** Effects render in their own pass after ambient occlusion (AO would turn sprites into dark quads). */
+  /** Effects render in their own pass straight after the scene, depth tested against it. */
   private readonly fxScene = new Scene();
   private readonly camera: PerspectiveCamera;
   private readonly overlay = document.createElement('div');
@@ -436,8 +436,11 @@ export class BattleView3D {
   /** The grade's resolution in device pixels, for its grain. */
   private gradeRes: Vector2 | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  /** The key light, whose shadow map shrinks on a slow machine. */
+  private sun: DirectionalLight | null = null;
   /**
-   * Automatic quality: 2 = full, 1 = no bloom, 0 = also a lower render resolution.
+   * Automatic quality: 2 = full, 1 = no bloom, a 2048 shadow map and at most 1.5x resolution,
+   * 0 = also a render resolution of at most 1x.
    * Steps down (never up) when frames stay slow, so a weak machine keeps the fight smooth.
    */
   private quality = 2;
@@ -958,6 +961,7 @@ export class BattleView3D {
     }
     s.add(new HemisphereLight(0xffe0b5, 0x241a12, 0.32));
     const sun = new DirectionalLight(0xffefd6, 2.2);
+    this.sun = sun;
     sun.position.set(-3.2, 8.5, 5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(4096, 4096);
@@ -1011,8 +1015,7 @@ export class BattleView3D {
     const composer = new EffectComposer(r, target);
     composer.addPass(new RenderPass(this.scene, this.camera));
     // Effects draw straight after the scene, into the same target, so they are depth-tested against
-    // the units and the floor. (Drawn after ambient occlusion they lost the scene's depth and failed
-    // the depth test.) AO is computed from the scene alone, so sprites never become dark quads.
+    // the units and the floor.
     const fxPass = new RenderPass(this.fxScene, this.camera);
     fxPass.clear = false;
     composer.addPass(fxPass);
@@ -1053,11 +1056,16 @@ export class BattleView3D {
     p.since = now;
     if (avg <= 28) return; // ~36 fps or better: keep the current quality
     this.quality--;
-    if (this.quality === 1 && this.bloomPass) this.bloomPass.enabled = false;
-    if (this.quality === 0) {
-      this.lastPr = 0;
-      this.fitResolution();
+    if (this.quality === 1) {
+      if (this.bloomPass) this.bloomPass.enabled = false;
+      if (this.sun) {
+        this.sun.shadow.mapSize.set(2048, 2048);
+        this.sun.shadow.map?.dispose();
+        this.sun.shadow.map = null;
+      }
     }
+    this.lastPr = 0;
+    this.fitResolution();
     if (import.meta.env.DEV)
       console.info(`[battle] frames slow (${avg.toFixed(1)} ms): quality ${this.quality}`);
   }
@@ -1071,7 +1079,7 @@ export class BattleView3D {
     const pr =
       Math.round(
         Math.min(
-          this.quality === 0 ? 1 : 2.5,
+          this.quality === 0 ? 1 : this.quality === 1 ? 1.5 : 2.5,
           Math.max(this.quality === 0 ? 0.75 : 1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75)),
         ) * 4,
       ) / 4;

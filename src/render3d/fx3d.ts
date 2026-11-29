@@ -582,8 +582,7 @@ export class Fx3D {
     trail: Trail,
   ): Shot {
     root.visible = false;
-    // The effects pass runs after ambient occlusion without the scene's depth, so projectiles
-    // draw on top (as in most games) instead of testing against a stale depth buffer.
+    // Projectiles draw on top (as in most games) rather than being hidden by a unit they fly past.
     root.traverse((o) => {
       const m = (o as Mesh | Sprite).material as MeshBasicMaterial | SpriteMaterial | undefined;
       if (m) m.depthTest = false;

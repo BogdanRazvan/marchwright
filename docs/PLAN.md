@@ -520,6 +520,10 @@ throttled 4x, first battle of seed 424242.
   rigid meshes no longer share a material (which made three.js pick programs per object per frame).
 - The library built all 147 portraits on open; it now builds those on screen. Atlases recolour at
   256 px and a figure's finished groups are cached.
+- Review fixes: the middle automatic quality step now also halves the shadow map and caps the render
+  resolution at 1.5x (bloom alone was nearly free); `mergeArena` keeps what it can't merge (several
+  materials, hidden pieces, mismatched attributes) and flips mirrored pieces' triangles; stale AO
+  comments and the README are updated.
 
 ## Decision pending: production art (2026-11-29)
 

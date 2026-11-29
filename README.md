@@ -204,7 +204,7 @@ in `public/models/kaykit/` with their licence files. Bows and the spear come fro
 Weapons Bits (CC0)** in `public/models/kaykit-weapons/`, and riders sit on the horse from **Quaternius's
 LowPoly Animated Animals (CC0)** in `public/models/quaternius/`. The arena is built from **KayKit Dungeon
 Remastered (CC0)** in `public/models/kaykit-dungeon/`. Rendering adds ink outlines and rim light on
-characters, ambient occlusion, bloom, 4x MSAA and image-based lighting, and renders at the
+characters, ink shading and hatching (spec 0017), bloom, 4x MSAA and image-based lighting, and renders at the
 canvas's real on-screen resolution. Each character's file sets its body, visible gear, animation
 clips, recolour and height (`looks`); `src/art/look3d.ts` reads it.
 

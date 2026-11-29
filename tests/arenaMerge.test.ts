@@ -1,4 +1,12 @@
-import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial } from 'three';
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 import { mergeArena } from '../src/render3d/arena';
 
@@ -30,5 +38,30 @@ describe('arena merge', () => {
     floor.geometry.computeBoundingBox();
     expect(floor.geometry.boundingBox?.max.x).toBeCloseTo(3.5);
     expect((floor.material as MeshStandardMaterial).vertexColors).toBe(true);
+  });
+
+  it('takes geometry without an index or uv, keeps what it cannot merge, and fixes mirrored pieces', () => {
+    const mat = new MeshStandardMaterial();
+    const src = new Group();
+    // A bare triangle: no index, no uv.
+    const tri = new BufferGeometry();
+    tri.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+    src.add(new Mesh(tri, mat));
+    // A mirrored copy of the same triangle: its winding must come back the right way round.
+    const mirrored = new Mesh(tri.clone(), mat);
+    mirrored.scale.x = -1;
+    src.add(mirrored);
+    // Several materials: kept as is.
+    const multi = new Mesh(new BoxGeometry(1, 1, 1), [mat, new MeshStandardMaterial()]);
+    src.add(multi);
+    const out = mergeArena(src);
+    expect(out.children).toHaveLength(2);
+    expect(out.children).toContain(multi);
+    const merged = out.children.find((c) => c !== multi) as Mesh;
+    expect(merged.geometry.getAttribute('uv')).toBeDefined();
+    const idx = merged.geometry.index;
+    expect(idx?.count).toBe(6);
+    // Second triangle (mirrored) has its last two corners swapped.
+    expect([idx?.getX(3), idx?.getX(4), idx?.getX(5)]).toEqual([3, 5, 4]);
   });
 });
