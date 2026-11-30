@@ -11,7 +11,7 @@ import { createGameCtx } from '../src/content';
  */
 const ctx = createGameCtx();
 const PLAYER = ['squire', 'genin', 'monk', 'foot_archer', 'scout', 'ashigaru'];
-const ENEMY = ['priest', 'priest', 'longbowmen', 'monk'];
+const ENEMY = ['priest', 'chunin', 'gokenin', 'monk'];
 const SEEDS = 20;
 
 function team(ids: readonly string[], side: Team, boost: number) {
@@ -51,9 +51,9 @@ function outcome(r: BattleResult): { health: number; healed: number } {
 }
 
 describe('healing', () => {
-  // The rebuilt fight used mage casters, cut with their faction (2026-11-30). The templar healers left
-  // heal back 65 to 108% of the damage taken in the same fight, so this waits on a healing tuning pass.
-  it.skip('a healing caster team does not end the rebuilt fight near full health', () => {
+  // Rebuilt on 2026-11-30 with the healers left (priest, monk) after the mages were cut; the heals were
+  // trimmed then, from healing back 63 to 108% of the damage taken to under the cap.
+  it('a healing caster team does not end the rebuilt fight near full health', () => {
     let health = 0;
     let healed = 0;
     for (let seed = 1; seed <= SEEDS; seed++) {

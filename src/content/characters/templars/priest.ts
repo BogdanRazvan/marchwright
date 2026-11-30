@@ -61,7 +61,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 950, // health
+    maxHp: 1000, // health
     armor: 12, // reduces physical damage (basic attacks, bleed)
     magicResist: 20, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -82,8 +82,8 @@ export default defineCharacter({
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 5 },
           effects: [
-            { type: 'heal', amount: { flat: 270, ap: true } },
-            { type: 'hot', id: 'remedy', hps: { flat: 52, ap: true }, durationSec: 4 },
+            { type: 'heal', amount: { flat: 170, ap: true } },
+            { type: 'hot', id: 'remedy', hps: { flat: 32, ap: true }, durationSec: 4 },
           ],
         },
       ],

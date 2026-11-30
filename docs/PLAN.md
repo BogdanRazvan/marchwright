@@ -690,3 +690,29 @@ at the characters' scale (one art pixel per sprite pixel): pale fletching, an as
 head with a lit edge, traced in the sprites' dark outline. It turns to its flight as seen on screen,
 nose up then down along the arc, keeps its own colours (no tint by the shooter) and leaves no white
 streak. Magic orbs are unchanged. Checked in the browser mid flight.
+
+## Change: balance pass on the drawn roster (2026-11-30)
+
+Your call: simulate and balance the 25 units left after the roster cut.
+
+- **Faction tool fix:** `npm run factions` switched a trait off for both sides, and the enemy pools
+  are now drawn from the same two factions, so the bonus cancelled out (Templars 2+ read −4%). The
+  measured team now fields inert twins (`<id>~off`) of its faction's units; enemies keep their bonus.
+- **Factions:** Templars armor/magic resist 50/32 → 60/38 (2+) and 55/35 → 65/42 (4+). Now 3.4% and
+  4.2% per slot (band 3-5.5%); Eastern Empire 4.8% (band 4-7%). All inside their bands.
+- **Units (peer score, band ±0.3):** Longbowmen 760/90 → 800/96 health/damage (−0.31 → −0.28); Foot
+  Archer 500/56 → 540/60; Ashigaru 620/58 → 740/62 (−0.28 → −0.16); Monk 480/30 → 590/34; Priest
+  950 → 1000 health; Samanera Monk 820 → 740 health (+0.27 → +0.19); Chunin 1610/105 → 1500/100;
+  Genin and Scout 680 → 650 health; Jonin 1700 → 1550 health and starts at 0 mana (from 40), its
+  summoned genin 1300 → 1200 health (+0.29 → +0.21).
+- **Star steps:** Crossbowmen 1680/270 → 1800/340, Daimyo 3000 → 3250, Crusader 2600 → 2700, Knight
+  Brother 2700 → 2850 health: no link under the +100% floor, 2★>3★ median +115% → +121%.
+- **Healing (spec 0010):** the Priest heals 170 + 32/s (from 270 + 52/s), the Monk 110 + 21/s (from
+  155 + 30/s). The healing test is back on, rebuilt with a priest, Chunin, Gokenin and monk: the
+  enemy heals back 30% of the damage it takes (cap 55%).
+- **Difficulty:** the act 1 boss was the wall (28% of runs ended there). Ashen Marshal health 7400 →
+  6600: 22% end there now.
+- **Balance:** bot win rate 30.0% (300 runs, before) → 26.4% after the unit pass → 31.8% (500 runs,
+  seeds 1+) and 30.6% (500 runs, seeds 2000+) with the boss change. Act 1 cleared by 37.0%, act 2 by
+  85.9% of the runs that reach it. Evolutions: all paths evenly matched.
+- The team mix test (spec 0012) still skips: two tanks per star level, it needs five.

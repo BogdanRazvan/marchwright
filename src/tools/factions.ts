@@ -16,7 +16,7 @@
 import { simulate } from '../core/battle/simulate';
 import type { BattleResult, BattleUnitSetup } from '../core/battle/types';
 import type { GameCtx } from '../core/context';
-import type { ContentDb, TraitDef, TraitThreshold, UnitDef } from '../core/defs';
+import type { ContentDb, TraitThreshold, UnitDef } from '../core/defs';
 import { createRng } from '../core/rng';
 import { autoPlace, generateEnemies } from '../core/run/enemies';
 import { contentDb, createGameCtx } from '../content';
@@ -42,21 +42,39 @@ const base = createGameCtx();
 const act = base.content.db.acts[0];
 if (!act) throw new Error('no act');
 
-/** Content with one trait's thresholds made unreachable (so the team plays without it). */
-function withoutTrait(trait: string): GameCtx {
-  const t = contentDb.traits[trait] as TraitDef;
+/**
+ * Content where the measured team can play without the trait: every unit gets a twin (`<id>~off`) in
+ * an inert faction, and the OFF team fields the twins. Enemies keep their own bonuses either way, so
+ * only the player's side changes (the enemy pools are drawn from the same factions).
+ */
+const OFF = '~off';
+function withoutTrait(): GameCtx {
+  const twins = Object.fromEntries(
+    Object.values(contentDb.units).map((u) => [
+      `${u.id}${OFF}`,
+      { ...u, id: `${u.id}${OFF}`, faction: OFF, evolvesInto: [], pool: 'enemy' as const },
+    ]),
+  );
   const db: ContentDb = {
     ...contentDb,
+    units: { ...contentDb.units, ...twins },
     traits: {
       ...contentDb.traits,
-      [trait]: {
-        ...t,
+      [OFF]: {
+        id: OFF,
+        kind: 'faction',
+        name: 'Off',
+        blurb: 'Measurement twins.',
         thresholds: [{ count: 11, appliesTo: 'members', description: 'Off.' }],
       },
     },
   };
   return createGameCtx(db);
 }
+/** The faction under measurement: in the OFF content its members field their twins, fillers do not. */
+let measured = '';
+const fielded = (ctx: GameCtx, defs: readonly UnitDef[]): string[] =>
+  defs.map((d) => (ctx !== base && d.faction === measured ? `${d.id}${OFF}` : d.id));
 
 const players = Object.values(base.content.db.units).filter((u) => u.pool === 'player');
 /** Faction members, fewest stars first, so deep thresholds use the weakest units that reach them. */
@@ -74,7 +92,7 @@ function fillers(f: string, n: number): UnitDef[] {
 }
 
 function lineup(ctx: GameCtx, defs: readonly UnitDef[], boost = 0): BattleUnitSetup[] {
-  const ids = defs.map((d) => d.id);
+  const ids = fielded(ctx, defs);
   const cells = autoPlace(ctx, ids, 'player');
   const bonus = boost ? { pct: { maxHp: boost, attackDamage: boost } } : undefined;
   return ids.map((def, i) => ({
@@ -160,9 +178,11 @@ console.log(
   `${pad('trait', 8)}${pad('rule', 7)}${pad('team', 6)}${pad('floor', 7)}${pad('power', 9)}${pad('per slot', 10)}${pad('band', 10)}${pad('shape', 18)}verdict`,
 );
 let off = 0;
+const offBase = withoutTrait();
 for (const t of Object.values(base.content.db.traits)) {
   if (t.kind !== 'faction' || (only && t.id !== only)) continue;
-  const offCtx = withoutTrait(t.id);
+  const offCtx = offBase;
+  measured = t.id;
   for (const th of t.thresholds) {
     const members = membersOf(t.id).slice(0, th.count);
     if (members.length < th.count) {
