@@ -6,6 +6,7 @@ import { applyAction, newRun } from '../src/core/run/run';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
 import { playRun } from '../src/tools/bot';
 import { contentDb, createGameCtx } from '../src/content';
+import { hashSeed } from '../src/core/rng';
 
 const ctx = createGameCtx();
 
@@ -205,6 +206,26 @@ describe('run flow', () => {
   it('team size grows by one every three floors up to seven', async () => {
     const { teamSizeAt } = await import('../src/core/run/roster');
     expect([1, 3, 4, 6, 7, 10, 13, 15].map((f) => teamSizeAt(ctx, f))).toEqual([3, 3, 4, 4, 5, 6, 7, 7]);
+  });
+});
+
+describe('battle seed (spec 0034)', () => {
+  const ready = (): RunState => {
+    const s = withRoster([unit('squire', { kind: 'board', x: 3, y: 6 })]);
+    return ok(s, { type: 'chooseNode', node: s.map.start[0]! });
+  };
+  const seedOf = (s: RunState): number => (s.phase.kind === 'battle' ? s.phase.input.seed : -1);
+
+  it('uses the seed the action carries', () => {
+    expect(seedOf(ok(ready(), { type: 'startBattle', seed: 987654 }))).toBe(987654);
+  });
+
+  it('falls back to the run seed, node and attempt without one', () => {
+    const s = ready();
+    if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
+    expect(seedOf(ok(s, { type: 'startBattle' }))).toBe(
+      hashSeed(s.seed, 'battle', s.phase.node, s.phase.attempt),
+    );
   });
 });
 

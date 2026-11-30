@@ -78,6 +78,8 @@ export type BattleEvent =
       readonly damageType: DamageType;
       readonly cause: 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime';
       readonly hp: number; // after
+      /** A critical hit (spec 0034). */
+      readonly crit?: true;
     }
   | { readonly type: 'dodge'; readonly tick: number; readonly uid: BattleUid; readonly attacker: BattleUid }
   /** `uid`'s basic attack at `target` missed (missChance). */

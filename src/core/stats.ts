@@ -64,6 +64,10 @@ export interface Stats {
   adjacentDamageBonus: number;
   /** 0..1, chance each of its own basic attacks misses (Dao Master's curse). A miss fires onMiss. */
   missChance: number;
+  /** 0..1, chance each attack or ability hit is a critical hit (spec 0034). */
+  critChance: number;
+  /** Damage multiplier on a critical hit (1.5 = 50% more). */
+  critDamage: number;
 }
 
 export type StatKey = keyof Stats;

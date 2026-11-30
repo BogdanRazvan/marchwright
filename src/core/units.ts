@@ -107,6 +107,8 @@ export function applyMods(base: Stats, mods: readonly StatMods[], meleeRangeLock
   out.attackSpeed = Math.max(0.1, out.attackSpeed);
   out.dodgeChance = Math.min(0.75, Math.max(0, out.dodgeChance));
   out.missChance = Math.min(1, Math.max(0, out.missChance));
+  out.critChance = Math.min(1, Math.max(0, out.critChance));
+  out.critDamage = Math.max(1, out.critDamage);
   out.doubleCastChance = Math.min(1, Math.max(0, out.doubleCastChance));
   out.armor = Math.max(-50, out.armor);
   out.magicResist = Math.max(-50, out.magicResist);

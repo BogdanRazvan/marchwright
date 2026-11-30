@@ -7,7 +7,7 @@ import { factionColors } from '../theme';
 const REFRESH_TICKS = 5;
 
 const COLUMNS: readonly {
-  key: keyof Pick<MeterRow, 'attack' | 'ability' | 'taken' | 'healed'>;
+  key: keyof Pick<MeterRow, 'attack' | 'ability' | 'taken' | 'healed' | 'crits'>;
   label: string;
   title: string;
 }[] = [
@@ -19,6 +19,7 @@ const COLUMNS: readonly {
   },
   { key: 'taken', label: 'Taken', title: 'Damage it took' },
   { key: 'healed', label: 'Healed', title: 'Health it restored to its allies or itself' },
+  { key: 'crits', label: 'Crits', title: 'Critical hits it landed' },
 ];
 
 const fmt = (n: number): string => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n)));
@@ -57,7 +58,7 @@ export function DamageMeter({
     [result, ctx, tick, done],
   );
   const max = useMemo(() => {
-    const m = { attack: 1, ability: 1, taken: 1, healed: 1 };
+    const m = { attack: 1, ability: 1, taken: 1, healed: 1, crits: 1 };
     for (const r of rows) for (const c of COLUMNS) m[c.key] = Math.max(m[c.key], r[c.key]);
     return m;
   }, [rows]);

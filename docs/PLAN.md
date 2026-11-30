@@ -985,3 +985,23 @@ iron and frost". Kit sprites now record what they were built from (`SpriteDef.ki
 `tests/factionLooks.test.ts` checks every sprite: no borrowed marks, nothing forbidden, at least one
 own mark. Written from the current art: every unit passes except the Ashen Marshal (ash-grey plate,
 ember trim), listed as pending. No art or numbers changed.
+
+## Change: battle variance (2026-12-01)
+
+Your call: a refought battle must be able to end differently (spec 0034). Each Fight now starts with a
+fresh seed made in the UI (`withFreshSeed` in `src/ui/store.ts`), stored in the battle's input so a saved
+battle still rewatches the same; the bot, `sim` and tests keep the run seed. Attack and ability hits roll
+within 10% either way (`damageSpread`) and crit 5% of the time for 1.5x (`critChance`, `critDamage`, new
+stats). Crits show as a large yellow number with `!`, and the damage report counts them. With the dice
+off the battles match the old ones exactly (Longbowmen step reproduces +101%).
+
+Before → after (same seeds):
+- `npm run sim -- --runs 500`: win rate 30.4% → 31.0%; act 1 cleared 51.0% → 51.0%.
+- `npm run factions`: Blade 2 3.4% → 2.9% per slot, now WEAK (floor 3%, within noise; left for the next
+  balance pass). Vanguard 2 (6.0% → 6.1%) and Mystic 4 (6.3% → 6.4%) still STRONG as before. Others
+  moved at most 0.8 points.
+- `npm run stars`: Foot Archer to Longbowmen +101% → +90% (86 to 93% at 64 to 128 seeds), under the
+  +100% floor; skipped in `tests/stars.test.ts` as known until a balance pass. Other steps moved within
+  about 12 points, none under the floor. The stars check now fights 64 seeds per setup (was 16), so the
+  dice average out.
+- `npm run comps`: fails before and after (`team mix: wanted 4 units, the pool has 3`), unrelated.

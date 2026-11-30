@@ -138,7 +138,8 @@ export type PlayerAction =
   | { readonly type: 'fuseInventory'; readonly a: number; readonly b: number }
   | { readonly type: 'chooseEvolution'; readonly index: number }
   | { readonly type: 'buySlot' }
-  | { readonly type: 'startBattle' }
+  /** `seed` makes the battle's dice; the UI passes a fresh one (spec 0034), without it the run seed decides. */
+  | { readonly type: 'startBattle'; readonly seed?: number }
   | { readonly type: 'finishBattle' } // battle playback done -> reward / ended
   | { readonly type: 'recruitBuy'; readonly index: number }
   | { readonly type: 'recruitReroll' }

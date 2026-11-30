@@ -16,6 +16,8 @@ export interface MeterRow {
   taken: number;
   /** Health its heals restored (a healer's basic attacks included). */
   healed: number;
+  /** Critical hits it landed (spec 0034). */
+  crits: number;
 }
 
 /**
@@ -41,6 +43,7 @@ export function battleMeter(
           ability: 0,
           taken: 0,
           healed: 0,
+          crits: 0,
         });
     } else if (e.type === 'damage') {
       const dealt = e.amount + e.absorbed;
@@ -48,6 +51,7 @@ export function battleMeter(
       if (src) {
         if (e.cause === 'attack') src.attack += dealt;
         else if (e.cause !== 'overtime') src.ability += dealt;
+        if (e.crit) src.crits += 1;
       }
       const tgt = rows.get(e.target);
       if (tgt) tgt.taken += dealt;

@@ -1,8 +1,11 @@
 import { simulate } from '../src/core/battle/simulate';
 import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup } from '../src/core/battle/types';
+import { buildContentIndex } from '../src/core/content';
+import type { GameConfig } from '../src/core/config/types';
 import type { GameCtx } from '../src/core/context';
 import type { AbilityDef, ContentDb, UnitDef } from '../src/core/defs';
-import { contentDb, createGameCtx } from '../src/content';
+import { contentDb } from '../src/content';
+import { config } from '../src/content/config';
 
 /** Real content plus inert test units, so item and trait effects can be isolated. */
 const noop: AbilityDef = {
@@ -74,7 +77,26 @@ export const testDb: ContentDb = {
   },
 };
 
-export const ctx: GameCtx = createGameCtx(testDb);
+type BattleCfg = GameConfig['battle'];
+
+/** A context whose battle config is patched (spec 0034: turn the damage range or crits up or off). */
+export function ctxWithBattle(
+  battle: Partial<Omit<BattleCfg, 'defaultStats'>>,
+  stats: Partial<BattleCfg['defaultStats']> = {},
+  db: ContentDb = testDb,
+): GameCtx {
+  const cfg: GameConfig = {
+    ...config,
+    battle: { ...config.battle, ...battle, defaultStats: { ...config.battle.defaultStats, ...stats } },
+  };
+  return { content: buildContentIndex(db, cfg), config: cfg };
+}
+
+/** No damage range and no crits: every hit is exact, for tests that check exact numbers. */
+export const exactCtx = (db: ContentDb = testDb): GameCtx =>
+  ctxWithBattle({ damageSpread: 0 }, { critChance: 0 }, db);
+
+export const ctx: GameCtx = exactCtx();
 
 export function setup(
   def: string,

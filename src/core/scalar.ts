@@ -41,4 +41,6 @@ export const STAT_KEYS: readonly StatKey[] = [
   'manaFromDamageMult',
   'manaRegen',
   'damagePerCell',
+  'critChance',
+  'critDamage',
 ];

@@ -20,6 +20,8 @@ export const config: GameConfig = {
     chargeMaxSec: 3,
     castLockSec: 0.4,
     manaPerFullHpTaken: 70,
+    // Spec 0034: hits land within 10% either way, and crit 5% of the time for 1.5x.
+    damageSpread: 0.1,
     defaultStats: {
       // Each character file states its own (degrees per second); 480 turns 180° in 0.375s.
       turnSpeed: 480,
@@ -47,6 +49,8 @@ export const config: GameConfig = {
       reachBonus: 0,
       adjacentDamageBonus: 0,
       missChance: 0,
+      critChance: 0.05,
+      critDamage: 1.5,
     },
   },
   run: {

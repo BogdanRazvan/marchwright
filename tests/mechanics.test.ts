@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AbilityDef, UnitDef } from '../src/core/defs';
 import type { Effect, EffectStep } from '../src/core/effects/types';
-import { createGameCtx } from '../src/content';
 import { bleed, frost, poison } from '../src/content/elements';
-import { battle, eventsOf, setup, testDb, uidOf } from './helpers';
+import { battle, eventsOf, exactCtx, setup, testDb, uidOf } from './helpers';
 
 /** Combat mechanics added with the five factions: resistances, penetration, regen, stealth, root,
  * knockback, damage over time, summons and distance damage. Test units only, so no faction leaks in. */
@@ -87,7 +86,7 @@ const units: UnitDef[] = [
     },
   },
 ];
-const c = createGameCtx({
+const c = exactCtx({
   ...testDb,
   units: { ...testDb.units, ...Object.fromEntries(units.map((u) => [u.id, u])) },
   abilities: { ...testDb.abilities, ...Object.fromEntries(abilities.map((a) => [a.id, a])) },

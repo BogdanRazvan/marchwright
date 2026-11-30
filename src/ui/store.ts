@@ -51,6 +51,15 @@ interface GameStore {
 /** Content is validated here, at startup; a broken content change fails loudly in dev. */
 const ctx = createGameCtx();
 
+/**
+ * Every battle start gets fresh dice (spec 0034), so a refought battle can end differently. Core stays
+ * pure: the seed is made here and stored in the battle's input, so a saved battle still rewatches the same.
+ */
+function withFreshSeed(action: PlayerAction): PlayerAction {
+  if (action.type !== 'startBattle' || action.seed !== undefined) return action;
+  return { ...action, seed: crypto.getRandomValues(new Uint32Array(1))[0] ?? 0 };
+}
+
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 function persist(run: RunState): void {
@@ -106,7 +115,7 @@ export const useGame = create<GameStore>((set, get) => ({
   dispatch(action) {
     const run = get().run;
     if (!run) return false;
-    const r = applyAction(ctx, run, action);
+    const r = applyAction(ctx, run, withFreshSeed(action));
     if (!r.ok) {
       get().showToast(r.error);
       return false;

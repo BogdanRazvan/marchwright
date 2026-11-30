@@ -3011,7 +3011,9 @@ export class BattleView3D {
         const minor = e.cause === 'dot' || e.cause === 'overtime';
         const color =
           e.damageType === 'magic' ? '#c9a8ff' : e.damageType === 'true' ? palette.gold : '#ffffff';
-        if (amount > 0) this.text(u, String(amount), color, minor ? 'small' : amount >= 300 ? 'big' : '');
+        // A critical hit (spec 0034): large, yellow, with a '!'.
+        if (amount > 0 && e.crit) this.text(u, `${amount}!`, '#f2c14e', 'big');
+        else if (amount > 0) this.text(u, String(amount), color, minor ? 'small' : amount >= 300 ? 'big' : '');
         else if (e.blocked) this.text(u, 'blocked', '#cfe4f5', 'small');
         else if (e.absorbed > 0) this.text(u, String(Math.round(e.absorbed)), '#cfe4f5', 'small');
         if (amount <= 0 && e.absorbed <= 0 && !e.blocked) return;

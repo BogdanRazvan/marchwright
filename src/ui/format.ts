@@ -34,6 +34,8 @@ const LABELS: Record<StatKey, string> = {
   rampCap: 'Most attack speed from attacks in a row',
   duelDodge: 'Dodge chance against a single attacker',
   missChance: 'Chance its attacks miss',
+  critChance: 'Critical hit chance',
+  critDamage: 'Critical hit damage',
   blockFirstAttacks: 'Attacks blocked from each enemy',
   reflectBlocked: 'Blocked damage sent back',
   damageWhenHurt: 'Attack damage at low health',
@@ -79,7 +81,9 @@ export function formatMods(mods: StatMods): string[] {
       k === 'armorPen' ||
       k === 'magicPen' ||
       k === 'duelDodge' ||
-      k === 'missChance'
+      k === 'missChance' ||
+      k === 'critChance' ||
+      k === 'critDamage'
     )
       out.push(`${sign}${r1(v * 100)}% ${LABELS[k]}`);
     else if (k === 'manaGainMult' || k === 'manaFromDamageMult')

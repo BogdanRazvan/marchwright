@@ -1454,28 +1454,6 @@ class Battle {
       if (cause !== 'attack') return { dealt: 0, dodged: false };
       raw = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);
     }
-    let dmg = raw;
-    const resist =
-      type === 'physical'
-        ? target.stats.armor * (1 - (src?.stats.armorPen ?? 0))
-        : type === 'magic'
-          ? target.stats.magicResist * (1 - (src?.stats.magicPen ?? 0))
-          : 0;
-    if (resist !== 0) dmg = (dmg * cfg.armorConstant) / (cfg.armorConstant + resist);
-    // Shrugging off everyone but the foe it is fighting (Knight Brother).
-    if (
-      src &&
-      target.target !== null &&
-      src !== target.target &&
-      (cause === 'attack' || cause === 'ability') &&
-      target.stats.damageTakenFromOthers !== 1
-    )
-      dmg *= Math.max(0, target.stats.damageTakenFromOthers);
-    if (cause !== 'dot' && cause !== 'overtime') dmg -= target.stats.damageReductionFlat;
-    dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
-    // Exactly hitsToBreak attacks break it, whatever its health.
-    if (target.stats.hitsToBreak > 0) dmg = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);
-    if (dmg <= 0) return { dealt: 0, dodged: false };
 
     // The first attacks from each enemy are blocked (Bhikkhu, Thera), some sent back (reflectBlocked).
     const firstBlocks = target.stats.blockFirstAttacks;
@@ -1517,6 +1495,40 @@ class Battle {
       return { dealt: 0, dodged: true };
     }
 
+    // Spec 0034: attacks and abilities land within damageSpread of their value and may crit. The
+    // dice roll only after every block above, and draw nothing when turned off.
+    let rolled = raw;
+    let crit = false;
+    if ((cause === 'attack' || cause === 'ability') && target.stats.hitsToBreak <= 0) {
+      if (cfg.damageSpread > 0) rolled *= 1 + cfg.damageSpread * (2 * this.rng.next() - 1);
+      if (src && src.stats.critChance > 0 && this.rng.chance(src.stats.critChance)) {
+        rolled *= src.stats.critDamage;
+        crit = true;
+      }
+    }
+    let dmg = rolled;
+    const resist =
+      type === 'physical'
+        ? target.stats.armor * (1 - (src?.stats.armorPen ?? 0))
+        : type === 'magic'
+          ? target.stats.magicResist * (1 - (src?.stats.magicPen ?? 0))
+          : 0;
+    if (resist !== 0) dmg = (dmg * cfg.armorConstant) / (cfg.armorConstant + resist);
+    // Shrugging off everyone but the foe it is fighting (Knight Brother).
+    if (
+      src &&
+      target.target !== null &&
+      src !== target.target &&
+      (cause === 'attack' || cause === 'ability') &&
+      target.stats.damageTakenFromOthers !== 1
+    )
+      dmg *= Math.max(0, target.stats.damageTakenFromOthers);
+    if (cause !== 'dot' && cause !== 'overtime') dmg -= target.stats.damageReductionFlat;
+    dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
+    // Exactly hitsToBreak attacks break it, whatever its health.
+    if (target.stats.hitsToBreak > 0) dmg = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);
+    if (dmg <= 0) return { dealt: 0, dodged: false };
+
     let absorbed = 0;
     const broken: Shield[] = [];
     for (const s of target.shields) {
@@ -1547,6 +1559,7 @@ class Battle {
       damageType: type,
       cause,
       hp: Math.max(0, target.hp),
+      ...(crit ? { crit: true as const } : {}),
     });
 
     if (cause !== 'overtime') {

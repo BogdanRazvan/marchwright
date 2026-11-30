@@ -178,7 +178,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       const board = boardUnits(s);
       if (board.length === 0) fail('Place at least one unit on the board');
       const input: BattleInput = {
-        seed: hashSeed(s.seed, 'battle', ph.node, ph.attempt),
+        seed: a.seed ?? hashSeed(s.seed, 'battle', ph.node, ph.attempt),
         player: board.map((u) => {
           const cell = u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : { x: 0, y: BOARD_H - 1 };
           const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: u.bonus };

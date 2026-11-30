@@ -37,6 +37,8 @@ export interface GameConfig {
     readonly castLockSec: number;
     /** Mana gained when hit = damageTaken / maxHp * this. */
     readonly manaPerFullHpTaken: number;
+    /** Attack and ability hits land within this fraction either way of their value (0.1 = 10%). */
+    readonly damageSpread: number;
     readonly defaultStats: Pick<
       Stats,
       | 'turnSpeed'
@@ -64,6 +66,8 @@ export interface GameConfig {
       | 'reachBonus'
       | 'adjacentDamageBonus'
       | 'missChance'
+      | 'critChance'
+      | 'critDamage'
     >;
   };
   readonly run: {

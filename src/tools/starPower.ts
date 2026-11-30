@@ -27,7 +27,7 @@ export const PEER_BAND = 0.3;
 /** A step's margin at the floor within ± this counts as a tie: the margin curve is not smooth near zero. */
 export const TIE = 0.03;
 /** Battles per setup (half from each side). */
-export const DEFAULT_SEEDS = 16;
+export const DEFAULT_SEEDS = 64;
 
 /** Game context with every faction trait out of reach, so a unit is measured on its own. */
 export function measureCtx(db: ContentDb = contentDb): GameCtx {
