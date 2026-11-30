@@ -943,3 +943,6 @@ stays out. The Samanera Monk's staff now passes his nose.
 Follow up, your call (still too long and thin): the near arm of a two-handed grip is thicker, a 5
 pixel upper arm and a 4 pixel forearm (from 4 and 3), and shorter: it starts 2 pixels further
 forward at the shoulder, with the elbow 11 pixels down and 7 in (from 13 and 5).
+
+Follow up, your call (shorter still): the near arm starts 2 more pixels forward (mid chest), the
+elbow 10 pixels down and 9 in (from 11 and 7).

@@ -357,8 +357,8 @@ function heldFor(k: KitUnit): Held | null {
       const b = BUILD[k.build];
       const a = (h.angle * Math.PI) / 180;
       const dir = [Math.sin(a), -Math.cos(a)] as const;
-      const sh: [number, number] = [b.arm[0] + 3.5, b.arm[1] + 1];
-      const elbow: [number, number] = [b.arm[0] + 7, b.arm[1] + 11];
+      const sh: [number, number] = [b.arm[0] + 5.5, b.arm[1] + 1];
+      const elbow: [number, number] = [b.arm[0] + 9, b.arm[1] + 10];
       const gxs = gx + b.shoulder[0];
       const gys = gy + b.shoulder[1];
       const tNear = (elbow[0] - gxs) * dir[0] + (elbow[1] - gys) * dir[1];
