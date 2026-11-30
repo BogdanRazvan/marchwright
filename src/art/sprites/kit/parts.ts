@@ -617,13 +617,66 @@ const byId = (id: string): SpritePart => {
 
 /** Arms holding nothing, per pose: the hands grip the weapons `kit/weapons.ts` draws. */
 export const ARM_PARTS: SpritePart[] = [
-  strip('arm_rest', byId('sword_rest'), 'stuvGH'),
-  strip('arm_up', byId('sword_up'), 'stuvGH'),
-  strip('arm_fwd', byId('sword_fwd'), 'stuvGH'),
-  strip('arm_strike', byId('sword_strike'), 'stuvGH'),
-  strip('arm_bow_rest', byId('bow_rest'), 'wxyz'),
+  // Straight arms of even thickness (shoulder to fist), one per pose.
+  part(
+    'arm_rest',
+    `
+    CBBB...
+    CBBB...
+    CBBBC..
+    .CBBB..
+    .CBBB..
+    .CBBBC.
+    ..CBBB.
+    ..CBBB.
+    ..CABB.
+    ..CBBA.
+  `,
+  ),
+  part(
+    'arm_up',
+    `
+    ......
+    ......
+    ......
+    ......
+    ......
+    ......
+    ......
+    ....BA
+    ...ABBC
+    ...BBBC
+    ..ABBC.
+    ..BBBC.
+    .ABBC..
+    .BBBC..
+    ABBC...
+    BBBC...
+    BBC....
+  `,
+  ),
+  part(
+    'arm_fwd',
+    `
+    ABBBBBB.
+    BBBBBBBA
+    CCCCCCCB
+  `,
+  ),
+  part(
+    'arm_strike',
+    `
+    CBB......
+    CBBB.....
+    .CBBB....
+    ..CBBB...
+    ...CBBB..
+    ....CBBB.
+    .....CABB
+    ......CBA
+  `,
+  ),
   strip('arm_bow_aim', byId('bow_aim'), 'wxyzstG'),
   strip('arm_bow_loose', byId('bow_loose'), 'wxyz'),
-  strip('arm_xbow_rest', byId('xbow_rest'), 'wxyGHstu'),
   strip('arm_xbow_aim', byId('xbow_aim'), 'wxyGHstu'),
 ];

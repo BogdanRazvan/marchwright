@@ -148,14 +148,14 @@ interface Hold {
   readonly angle: number;
 }
 const ARM: Record<string, Pick<Hold, 'arm' | 'grip'>> = {
-  rest: { arm: 'arm_rest', grip: [6, 9] },
+  rest: { arm: 'arm_rest', grip: [6, 10] },
   up: { arm: 'arm_up', grip: [4, 6] },
-  fwd: { arm: 'arm_fwd', grip: [8, 2] },
-  strike: { arm: 'arm_strike', grip: [9, 7] },
-  bowRest: { arm: 'arm_bow_rest', grip: [5, 9] },
+  fwd: { arm: 'arm_fwd', grip: [8, 1] },
+  strike: { arm: 'arm_strike', grip: [9, 8] },
+  bowRest: { arm: 'arm_rest', grip: [6, 10] },
   bowAim: { arm: 'arm_bow_aim', grip: [19, 8] },
   bowLoose: { arm: 'arm_bow_loose', grip: [19, 8] },
-  xbowRest: { arm: 'arm_xbow_rest', grip: [6, 8] },
+  xbowRest: { arm: 'arm_rest', grip: [6, 10] },
   xbowAim: { arm: 'arm_xbow_aim', grip: [9, 2] },
 };
 const hold = (arm: keyof typeof ARM, x: number, y: number, angle: number): Hold => ({
@@ -165,7 +165,7 @@ const hold = (arm: keyof typeof ARM, x: number, y: number, angle: number): Hold 
 });
 const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
   sword: {
-    rest: hold('rest', 33, 34, 120),
+    rest: hold('rest', 33, 34, 112),
     up: hold('up', 30, 11, -45),
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('strike', 33, 30, 135),
@@ -203,7 +203,7 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     strike: hold('fwd', 34, 31, 90),
   },
   bow: {
-    rest: hold('bowRest', 33, 34, 60),
+    rest: hold('bowRest', 33, 34, 68),
     up: hold('bowAim', 26, 23, 0),
     fwd: hold('bowAim', 26, 23, 0),
     strike: hold('bowLoose', 26, 23, 0),
