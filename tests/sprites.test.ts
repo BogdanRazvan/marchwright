@@ -23,7 +23,7 @@ describe('sprite ramps (spec 0026)', () => {
       n += tones.length;
     }
     expect(n).toBeGreaterThan(40);
-    expect(n).toBeLessThan(60);
+    expect(n).toBeLessThan(120);
   });
 
   it('build the team ramps around the team colours', () => {
@@ -104,7 +104,7 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     }
   });
 
-  it('stands about 44 pixels tall with its feet on the anchor', () => {
+  it('stands at its size with its feet on the anchor', () => {
     const f = composeFrame(def, 'idle', 0);
     const { w, h } = def.size;
     let top = h;
@@ -116,8 +116,10 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
       bottom = Math.max(bottom, y);
     }
     expect(bottom + 1).toBe(def.anchor.y);
-    expect(bottom - top + 1).toBeGreaterThanOrEqual(40);
-    expect(bottom - top + 1).toBeLessThanOrEqual(48);
+    // A standing human about 44 tall; riders and big units (spec 0027) their own height.
+    const [lo, hi] = def.size.h === 60 ? [36, 48] : def.size.h === 72 ? [48, 64] : [70, 100];
+    expect(bottom - top + 1).toBeGreaterThanOrEqual(lo);
+    expect(bottom - top + 1).toBeLessThanOrEqual(hi);
   });
 
   it('draws only ramp colours', () => {

@@ -7,11 +7,35 @@ import { genin } from './genin';
 import { mageArchmage } from './mage_archmage';
 import { marshal } from './marshal';
 import type { SpriteDef } from './types';
+import { knight } from './units/knight';
+import { scout } from './units/scout';
+import { knightBrother } from './units/knight_brother';
+import { ashenMarshal } from './units/ashen_marshal';
+import { squire } from './units/squire';
+import { crusader } from './units/crusader';
+import { footArcher } from './units/foot_archer';
+import { longbowmen } from './units/longbowmen';
+import { crossbowmen } from './units/crossbowmen';
+import { monk } from './units/monk';
+import { priest } from './units/priest';
+import { cardinal } from './units/cardinal';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
   mage_archmage: mageArchmage,
   genin,
+  squire,
+  ashen_marshal: ashenMarshal,
+  knight_brother: knightBrother,
+  scout: scout,
+  knight: knight,
+  crusader: crusader,
+  foot_archer: footArcher,
+  longbowmen: longbowmen,
+  crossbowmen: crossbowmen,
+  monk: monk,
+  priest: priest,
+  cardinal: cardinal,
 };
 
 export const SPRITE_PILOT: ReadonlySet<string> = new Set<string>(['marshal', 'mage_archmage', 'genin']);

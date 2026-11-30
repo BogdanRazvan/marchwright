@@ -1,0 +1,570 @@
+/**
+ * Builds a humanoid sprite from the shared kit (spec 0027): the unit's own head, a torso and legs
+ * for its build, the arm and weapon for its weapon class, an off hand and a back piece, all in the
+ * unit's own ramps. One pose table drives every animation, so units of a kind move alike.
+ */
+import { anim, at, frame, part, scale2x, tones } from '../build';
+import type { SpriteAnim, SpriteDef, SpriteKey, SpritePart, SpritePlacement, SpriteRole } from '../types';
+import { HORSE_PARTS } from './horse';
+import { KIT_PARTS } from './parts';
+
+export type Build = 'plate' | 'light' | 'robe';
+export type Weapon = 'sword' | 'gsword' | 'bow' | 'xbow' | 'staff' | 'spear' | 'wand' | 'none';
+export type Offhand = 'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | null;
+export type Back = 'cape' | 'quiver' | null;
+/** How the unit attacks and casts: a blow, a shot, or a spell. */
+export type Style = 'melee' | 'shoot' | 'spell';
+
+export interface KitUnit {
+  readonly unit: string;
+  readonly build: Build;
+  /** The unit's head: rows in kit letters (skin k l m, hair h i j, headwear e f g n). */
+  readonly head: string;
+  /** Head's top left, relative to the build's default spot. */
+  readonly headAt?: readonly [number, number];
+  readonly weapon: Weapon;
+  readonly offhand?: Offhand;
+  readonly back?: Back;
+  readonly style: Style;
+  /** 2 for a big unit (a boss): every part doubled with Scale2x, placements doubled. */
+  readonly scale?: 2;
+  /** A rider: the horse's coat and mane ramps. */
+  readonly mount?: { readonly coat: string; readonly mane: string };
+  /** Ramps per letter group. */
+  readonly colours: {
+    readonly armour: string;
+    readonly legs: string;
+    readonly feet: string;
+    readonly garb: string;
+    readonly trim: string;
+    readonly skin: string;
+    readonly hair: string;
+    readonly headwear?: string;
+    /** The fallen head in the death heap: the headwear's ramp for helmed units, else the hair's. */
+    readonly heapHead: string;
+  };
+}
+
+/** A ramp's tones for a letter group, clamped to the ramp's length. */
+function group(ramp: string, letters: string, length: number): Record<string, SpriteKey> {
+  return Object.fromEntries(
+    [...letters].map((ch, i) => [ch, { ramp, tone: Math.min(i, length - 1) }] as const),
+  );
+}
+
+/** Tone counts of the ramps (kept here so the builder needs no ramp import cycle). */
+import { SPRITE_RAMPS } from '../ramps';
+const len = (r: string): number => SPRITE_RAMPS[r]?.length ?? 1;
+
+export function kitKeys(c: KitUnit['colours']): Record<string, SpriteKey> {
+  return {
+    o: { ramp: 'outline', tone: 0 },
+    W: { ramp: 'white', tone: 0 },
+    z: { ramp: 'cloth', tone: 0 },
+    ...group(c.armour, 'ABCD', len(c.armour)),
+    ...group(c.legs, '1234', len(c.legs)),
+    ...group(c.feet, '567', len(c.feet)),
+    ...tones('team', 'TUVX'),
+    ...group(c.garb, 'PQRS', len(c.garb)),
+    ...group(c.trim, 'GHI', len(c.trim)),
+    ...tones('leather', 'LMN'),
+    ...group(c.skin, 'klm', len(c.skin)),
+    ...group(c.hair, 'hij', len(c.hair)),
+    ...group(c.headwear ?? c.hair, 'efgn', len(c.headwear ?? c.hair)),
+    ...tones('wood', 'wxy'),
+    ...tones('steel', 'stuv'),
+    ...tones('magic', 'aEF'),
+    ...tones('ember', 'KO'),
+    ...group(c.heapHead, '890', len(c.heapHead)),
+  };
+}
+
+type Pose = 'rest' | 'up' | 'fwd' | 'strike';
+type Legs = 'legs' | 'legs_crouch' | 'legs_stride' | 'legs_pass' | 'legs_kneel';
+
+/** Weapon parts per pose, placed for the plate build (other builds shift by their shoulder). */
+const WEAPONS: Record<Exclude<Weapon, 'none'>, Record<Pose, readonly [string, number, number]>> = {
+  sword: {
+    rest: ['sword_rest', 33, 34],
+    up: ['sword_up', 30, 11],
+    fwd: ['sword_fwd', 33, 30],
+    strike: ['sword_strike', 33, 30],
+  },
+  gsword: {
+    rest: ['gsword_rest', 33, 33],
+    up: ['gsword_up', 28, 10],
+    fwd: ['gsword_fwd', 33, 30],
+    strike: ['gsword_strike', 33, 30],
+  },
+  bow: {
+    rest: ['bow_rest', 33, 34],
+    up: ['bow_aim', 26, 23],
+    fwd: ['bow_aim', 26, 23],
+    strike: ['bow_loose', 26, 23],
+  },
+  xbow: {
+    rest: ['xbow_rest', 33, 34],
+    up: ['xbow_aim', 31, 28],
+    fwd: ['xbow_aim', 31, 28],
+    strike: ['xbow_fire', 30, 28],
+  },
+  staff: {
+    rest: ['staff_rest', 33, 26],
+    up: ['staff_up', 30, 8],
+    fwd: ['staff_fwd', 33, 30],
+    strike: ['staff_fwd', 34, 31],
+  },
+  spear: {
+    rest: ['spear_rest', 33, 21],
+    up: ['spear_up', 28, 9],
+    fwd: ['spear_thrust', 31, 30],
+    strike: ['spear_thrust', 33, 30],
+  },
+  wand: {
+    rest: ['wand_rest', 31, 34],
+    up: ['wand_up', 31, 18],
+    fwd: ['wand_point', 29, 34],
+    strike: ['wand_point', 30, 34],
+  },
+};
+
+/** Weapons whose aim or thrust is drawn over the body (both hands on it). */
+const TWO_HANDS: ReadonlySet<string> = new Set(['bow_aim', 'bow_loose', 'xbow_aim', 'xbow_fire']);
+
+const BUILD = {
+  // `head`: the head's left edge and the row its chin sits on (the neck line).
+  plate: { torso: 'torso_plate', at: [14, 28], head: [21, 29], shoulder: [0, 0], arm: [16, 33], off: [0, 0] },
+  light: {
+    torso: 'torso_light',
+    at: [16, 28],
+    head: [21, 29],
+    shoulder: [-1, 0],
+    arm: [17, 32],
+    off: [2, 0],
+  },
+  robe: {
+    torso: 'torso_robe',
+    at: [17, 28],
+    head: [22, 30],
+    shoulder: [-2, -1],
+    arm: [18, 31],
+    off: [3, -1],
+  },
+} as const;
+
+const LEGS_AT: Record<Legs, readonly [number, number, number]> = {
+  legs: [17, 44, 0],
+  legs_crouch: [16, 46, 2],
+  legs_stride: [16, 46, 1],
+  legs_pass: [19, 46, 1],
+  legs_kneel: [16, 47, 3],
+};
+/** Robes swap the legs for skirts. */
+const SKIRT: Record<Legs, readonly [string, number, number, number]> = {
+  legs: ['skirt', 16, 41, 0],
+  legs_crouch: ['skirt', 16, 42, 1],
+  legs_stride: ['skirt_stride', 15, 42, 0],
+  legs_pass: ['skirt', 16, 40, -1],
+  legs_kneel: ['skirt_kneel', 15, 46, 5],
+};
+
+const OFFHAND_AT: Record<Exclude<Offhand, null>, readonly [number, number]> = {
+  shield_kite: [13, 32],
+  shield_round: [12, 31],
+  shield_badge: [13, 34],
+  book: [15, 34],
+};
+
+interface P {
+  legs?: Legs;
+  flip?: boolean;
+  dx?: number;
+  dy?: number;
+  hx?: number;
+  hy?: number;
+  pose?: Pose;
+  /** Weapon drawn over the body. */
+  front?: boolean;
+  /** Off hand shift (a raised shield or book). */
+  ox?: number;
+  oy?: number;
+  book?: 'book' | 'book_open';
+  flow?: boolean;
+  fx?: SpritePlacement[];
+}
+
+/** Riders (spec 0027): the horse under the rider, its legs per stride, the seat's offset. */
+const RIDER = { dx: 9, dy: 3, body: [21, 32], leg: [29, 47] } as const;
+/** Horse legs per stride: part, x, y (12 rows, hooves on row 67), and how far the body bobs. */
+const HORSE_LEGS: Record<Legs, readonly [string, number, number, number]> = {
+  legs: ['hlegs_stand', 26, 56, 0],
+  legs_crouch: ['hlegs_stand', 26, 56, 0],
+  legs_stride: ['hlegs_reach', 22, 56, 1],
+  legs_pass: ['hlegs_gather', 27, 56, -1],
+  legs_kneel: ['hlegs_kneel', 26, 66, 10],
+};
+
+function poser(k: KitUnit, headRows: number): (p?: P) => SpritePlacement[] {
+  const b = BUILD[k.build];
+  const stand = standPoser(k, headRows, b);
+  if (!k.mount) return stand;
+  return (p: P = {}) => {
+    const legs = p.legs ?? 'legs';
+    const [lid, lx, ly, bob] =
+      legs === 'legs_stride' && p.flip ? (['hlegs_tuck', 24, 56, 0] as const) : HORSE_LEGS[legs];
+    const rider = stand({ ...p, legs: 'legs', flip: false });
+    const legIndex = rider.findIndex((q) => q.part === 'legs');
+    const seated = rider
+      .filter((_, i) => i !== legIndex)
+      .map((q) => ({ ...q, x: q.x + RIDER.dx, y: q.y + RIDER.dy + bob }));
+    const torsoIndex = seated.findIndex((q) => q.part === b.torso);
+    const leg = at('rider_leg', RIDER.leg[0] + (p.dx ?? 0), RIDER.leg[1] + bob + (p.dy ?? 0));
+    seated.splice(torsoIndex + 1, 0, leg);
+    return [at(lid, lx, ly), at('horse_body', RIDER.body[0], RIDER.body[1] + bob), ...seated];
+  };
+}
+
+function standPoser(k: KitUnit, headRows: number, b: (typeof BUILD)[Build]): (p?: P) => SpritePlacement[] {
+  return (p: P = {}) => {
+    const legs = p.legs ?? 'legs';
+    let legPart: SpritePlacement;
+    let sink: number;
+    if (k.build === 'robe') {
+      const [id, x, y, s] = SKIRT[legs];
+      legPart = at(id, x, y, p.flip ?? false);
+      sink = s;
+    } else {
+      const [x, y, s] = LEGS_AT[legs];
+      legPart = at(legs, x, y, p.flip ?? false);
+      sink = s;
+    }
+    const dx = p.dx ?? 0;
+    const dy = (p.dy ?? 0) + sink;
+    const out: SpritePlacement[] = [];
+    const flow = p.flow === true;
+    if (k.back === 'cape') out.push(flow ? at('cape_flow', 10 + dx, 31 + dy) : at('cape', 13 + dx, 31 + dy));
+    if (k.back === 'quiver') out.push(at('quiver', b.at[0] - 3 + dx, b.at[1] + 1 + dy));
+    let weaponAt: SpritePlacement | null = null;
+    let twoHands = false;
+    if (k.weapon !== 'none') {
+      const [id, x, y] = WEAPONS[k.weapon][p.pose ?? 'rest'];
+      weaponAt = at(id, x + b.shoulder[0] + dx, y + b.shoulder[1] + dy);
+      twoHands = TWO_HANDS.has(id);
+    }
+    const front = p.front === true || twoHands;
+    if (weaponAt && !front) out.push(weaponAt);
+    out.push(legPart);
+    out.push(at(b.torso, b.at[0] + dx, b.at[1] + dy));
+    const [hx0, hy0] = k.headAt ?? [0, 0];
+    out.push(
+      at('head', b.head[0] + hx0 + dx + (p.hx ?? 0), b.head[1] - headRows + 1 + hy0 + dy + (p.hy ?? 0)),
+    );
+    const off = k.offhand ?? null;
+    if (off === 'book' || (off === null && k.build === 'robe' && k.weapon === 'wand')) {
+      const [ox, oy] = OFFHAND_AT.book;
+      out.push(at(p.book ?? 'book', ox + b.off[0] + dx + (p.ox ?? 0), oy + b.off[1] + dy + (p.oy ?? 0)));
+    } else if (off) {
+      const [ox, oy] = OFFHAND_AT[off];
+      out.push(at(off, ox + b.off[0] + dx + (p.ox ?? 0), oy + b.off[1] + dy + (p.oy ?? 0)));
+    } else if (!twoHands) {
+      const raised = (p.oy ?? 0) < -2;
+      out.push(
+        at(
+          raised ? 'arm_near_up' : 'arm_near',
+          b.arm[0] + dx + (p.ox ?? 0),
+          b.arm[1] + dy + (raised ? -6 : 0),
+        ),
+      );
+    }
+    if (weaponAt && front) out.push(weaponAt);
+    out.push(...(p.fx ?? []));
+    return out;
+  };
+}
+
+function shift(ps: SpritePlacement[], dx: number, dy: number): SpritePlacement[] {
+  return ps.map((q) => ({ ...q, x: q.x + dx, y: q.y + dy }));
+}
+
+function animsFor(k: KitUnit, headRows: number): Record<SpriteRole, SpriteAnim> {
+  const pose = poser(k, headRows);
+  const rest = pose();
+  const breathe = pose({ dy: 1 });
+  const crouch = pose({ legs: 'legs_crouch' });
+  const shielded = k.offhand?.startsWith('shield') === true;
+  const heapId = k.build === 'robe' ? 'heap_robe' : k.build === 'light' ? 'heap_light' : 'heap_plate';
+  const heap = k.mount
+    ? [at('horse_heap', 20, 58), at(heapId, 8, k.build === 'light' ? 63 : 60)]
+    : [at(heapId, k.build === 'robe' ? 12 : 10, k.build === 'light' ? 51 : k.build === 'robe' ? 50 : 48)];
+  // The tip of the weapon at contact, for the spark or shot.
+  const tip: Record<Style, SpritePlacement[]> = {
+    melee: [at('slash', 44, 30)],
+    shoot: [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
+    spell: [at('bolt', 44, 30)],
+  };
+
+  const attack =
+    k.style === 'melee'
+      ? anim(
+          [
+            frame(rest),
+            frame(pose({ legs: 'legs_crouch', pose: 'fwd', dx: -1, ox: 1 })),
+            frame(pose({ pose: 'up', dx: -2, hx: -1, ox: 2 }), 2),
+            frame(pose({ pose: 'fwd', dx: 1, front: true })),
+            frame(pose({ legs: 'legs_crouch', pose: 'strike', dx: 3, hx: 1, front: true, fx: tip.melee }), 2),
+            frame(pose({ legs: 'legs_crouch', pose: 'strike', dx: 2, hx: 1, front: true }), 2),
+            frame(pose({ legs: 'legs_crouch', dx: 1 })),
+            frame(rest, 2),
+          ],
+          false,
+          4,
+        )
+      : k.style === 'shoot'
+        ? anim(
+            [
+              frame(rest),
+              frame(pose({ legs: 'legs_crouch', pose: 'up' })),
+              frame(pose({ legs: 'legs_crouch', pose: 'fwd', hx: -1 }), 2),
+              frame(pose({ legs: 'legs_crouch', pose: 'fwd', dx: -1, hx: -1 }), 2),
+              frame(pose({ legs: 'legs_crouch', pose: 'strike', dx: -1, fx: tip.shoot }), 2),
+              frame(pose({ legs: 'legs_crouch', pose: 'strike', dx: -1 })),
+              frame(pose({ dx: -1 })),
+              frame(rest, 2),
+            ],
+            false,
+            4,
+          )
+        : anim(
+            [
+              frame(rest),
+              frame(pose({ dx: -1, hx: -1, pose: 'up' })),
+              frame(pose({ dx: -1, pose: 'up', fx: [at('bolt', 33, 9)] }), 2),
+              frame(pose({ dx: 1, pose: 'fwd' })),
+              frame(pose({ dx: 2, hx: 1, pose: 'fwd', fx: tip.spell }), 2),
+              frame(pose({ dx: 2, hx: 1, pose: 'fwd' })),
+              frame(pose({ dx: 1 })),
+              frame(rest, 2),
+            ],
+            false,
+            4,
+          );
+
+  // The spark at the raised wand or staff; a book-only caster's spell rises from the book.
+  const raised = (x: number, y: number): SpritePlacement[] =>
+    k.weapon === 'none' ? [at('bolt', 20, 29)] : [at('bolt', x, y)];
+  const cast =
+    k.style === 'spell' || k.offhand === 'book'
+      ? anim(
+          [
+            frame(rest),
+            frame(pose({ book: 'book_open', oy: -1 })),
+            frame(pose({ book: 'book_open', oy: -2, pose: 'up', dy: -1 })),
+            frame(pose({ book: 'book_open', oy: -2, pose: 'up', dy: -1, fx: raised(33, 9) })),
+            frame(
+              pose({
+                book: 'book_open',
+                oy: -3,
+                pose: 'up',
+                dy: -2,
+                fx: [at('glow', 14, 20), ...raised(33, 8)],
+              }),
+              2,
+            ),
+            frame(pose({ book: 'book_open', oy: -3, pose: 'up', dy: -2, fx: [at('glow', 14, 19)] }), 2),
+            frame(pose({ book: 'book_open', oy: -1, dy: -1, fx: [at('bolt', 18, 30)] })),
+            frame(rest, 2),
+          ],
+          false,
+          4,
+        )
+      : shielded
+        ? anim(
+            [
+              frame(rest),
+              frame(pose({ legs: 'legs_crouch', ox: 2 })),
+              frame(pose({ ox: 4, oy: -4, hx: -1 })),
+              frame(pose({ ox: 4, oy: -5, hx: -1, fx: [at('spark', 23, 28)] })),
+              frame(pose({ ox: 4, oy: -5, hx: -1, fx: [at('ward', 15, 22)] }), 2),
+              frame(pose({ ox: 4, oy: -5, hx: -1, fx: [at('ward', 15, 22)] }), 2),
+              frame(pose({ ox: 3, oy: -3, fx: [at('spark', 19, 24), at('spark', 30, 34)] })),
+              frame(rest, 2),
+            ],
+            false,
+            4,
+          )
+        : anim(
+            [
+              frame(crouch),
+              frame(pose({ legs: 'legs_crouch', pose: 'up', dx: -2, hx: -1, fx: [at('spark', 30, 8)] })),
+              frame(
+                pose({ legs: 'legs_crouch', pose: 'up', dx: -3, dy: -2, hx: -1, fx: [at('glow', 14, 18)] }),
+                2,
+              ),
+              frame(
+                pose({
+                  legs: 'legs_stride',
+                  pose: k.style === 'shoot' ? 'fwd' : 'fwd',
+                  dx: 2,
+                  front: true,
+                  flow: true,
+                }),
+              ),
+              frame(
+                pose({
+                  legs: 'legs_stride',
+                  pose: 'strike',
+                  dx: 3,
+                  hx: 1,
+                  front: true,
+                  flow: true,
+                  fx: [...tip[k.style], at('spark', 46, 24), at('spark', 50, 34)],
+                }),
+                2,
+              ),
+              frame(
+                pose({ legs: 'legs_stride', pose: 'strike', dx: 3, front: true, fx: [at('spark', 48, 28)] }),
+              ),
+              frame(pose({ legs: 'legs_crouch', dx: 1 })),
+              frame(rest, 2),
+            ],
+            false,
+            4,
+          );
+
+  const guard = shielded
+    ? [
+        frame(crouch),
+        frame(pose({ legs: 'legs_crouch', ox: 3, oy: -3 })),
+        frame(pose({ legs: 'legs_crouch', ox: 4, oy: -6, hx: -1 }), 2),
+        frame(pose({ legs: 'legs_crouch', dx: -1, ox: 4, oy: -6, hx: -1 }), 2),
+        frame(pose({ legs: 'legs_crouch', ox: 4, oy: -6, hx: -1 }), 2),
+        frame(pose({ legs: 'legs_crouch', ox: 2, oy: -3 })),
+      ]
+    : [
+        frame(crouch),
+        frame(pose({ legs: 'legs_crouch', pose: 'up', dx: -1 })),
+        frame(pose({ legs: 'legs_crouch', pose: 'up', dx: -2, hx: -1 }), 2),
+        frame(pose({ legs: 'legs_crouch', pose: 'up', dx: -3, hx: -1 }), 2),
+        frame(pose({ legs: 'legs_crouch', pose: 'up', dx: -2, hx: -1 }), 2),
+        frame(crouch),
+      ];
+
+  const cheer: P = k.weapon === 'none' ? { book: 'book_open', oy: -4 } : {};
+  // A unit with no weapon (a book only) attacks with the book too.
+  return {
+    idle: anim(
+      [
+        frame(rest, 3),
+        frame(rest, 2),
+        frame(breathe, 2),
+        frame(breathe, 3),
+        frame(breathe, 2),
+        frame(rest, 2),
+      ],
+      true,
+    ),
+    run: anim(
+      [
+        frame(pose({ legs: 'legs_stride', dx: 1, flow: true })),
+        frame(pose({ legs: 'legs_stride', dx: 1, dy: -1, flow: true })),
+        frame(pose({ legs: 'legs_pass', dx: 1, dy: -2, flow: true })),
+        frame(pose({ legs: 'legs_pass', dx: 1, dy: -1, flow: true })),
+        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, flow: true })),
+        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, dy: -1, flow: true })),
+        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -2, flow: true })),
+        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -1, flow: true })),
+      ],
+      true,
+    ),
+    attack: k.weapon === 'none' ? cast : attack,
+    cast,
+    hit: anim(
+      [
+        frame(pose({ dx: -2, hx: -2, hy: 1 }), 1, true),
+        frame(pose({ dx: -2, hx: -2, hy: 1 })),
+        frame(pose({ legs: 'legs_crouch', dx: -2, hx: -1 }), 2),
+        frame(pose({ legs: 'legs_crouch', dx: -1 })),
+        frame(pose({ dx: -1 })),
+        frame(rest),
+      ],
+      false,
+    ),
+    guard: anim(guard, false),
+    death: anim(
+      [
+        frame(pose({ dx: -2, hx: -2, hy: 1 })),
+        frame(pose({ legs: 'legs_crouch', dx: -3, hx: -2, hy: 1 })),
+        frame(pose({ legs: 'legs_kneel', dx: -2, hx: 1, hy: 2 }), 2),
+        frame(pose({ legs: 'legs_kneel', dx: -1, dy: 1, hx: 2, hy: 3 }), 2),
+        frame(shift(heap, 0, -2)),
+        frame(heap, 6),
+      ],
+      false,
+    ),
+    dodge: anim(
+      [
+        frame(crouch),
+        frame(pose({ legs: 'legs_crouch', dx: -2, hx: -1 })),
+        frame(pose({ legs: 'legs_pass', dx: -3, dy: -2, hx: -1, flow: true })),
+        frame(pose({ legs: 'legs_crouch', dx: -2 })),
+        frame(pose({ legs: 'legs_crouch', dx: -1 })),
+        frame(rest),
+      ],
+      false,
+    ),
+    // Victory raises the weapon; a book-only unit lifts its open book.
+    victory: anim(
+      [
+        frame(rest),
+        frame(crouch),
+        frame(pose({ pose: 'up', dy: -1, ...cheer }), 2),
+        frame(pose({ pose: 'up', dy: -2, hy: -1, ...cheer }), 2),
+        frame(pose({ pose: 'up', dy: -1, ...cheer }), 2),
+        frame(pose({ pose: 'up', dy: -2, hy: -1, ...cheer }), 3),
+      ],
+      false,
+    ),
+  };
+}
+
+/** The unit's sprite from the kit. */
+export function humanoid(k: KitUnit): SpriteDef {
+  const head: SpritePart = part('head', k.head);
+  if (k.scale === 2) return giant(k, head);
+  const m = k.mount;
+  return {
+    unit: k.unit,
+    keys: m
+      ? {
+          ...kitKeys(k.colours),
+          ...group(m.coat, 'cdpq', len(m.coat)),
+          r: { ramp: m.mane, tone: 1 },
+          J: { ramp: m.mane, tone: len(m.mane) - 1 },
+        }
+      : kitKeys(k.colours),
+    parts: m ? [...KIT_PARTS, ...HORSE_PARTS, head] : [...KIT_PARTS, head],
+    size: m ? { w: 96, h: 72 } : { w: 64, h: 60 },
+    anchor: m ? { x: 48, y: 69 } : { x: 26, y: 58 },
+    anims: animsFor(k, head.rows.length),
+  };
+}
+
+/** A big unit: the kit at twice the size, every placement doubled. */
+function giant(k: KitUnit, head: SpritePart): SpriteDef {
+  const anims = animsFor(k, head.rows.length);
+  const double = (a: SpriteAnim): SpriteAnim => ({
+    ...a,
+    frames: a.frames.map((f) => ({ ...f, parts: f.parts.map((q) => ({ ...q, x: q.x * 2, y: q.y * 2 })) })),
+  });
+  return {
+    unit: k.unit,
+    keys: kitKeys(k.colours),
+    parts: [...KIT_PARTS, head].map(scale2x),
+    size: { w: 128, h: 120 },
+    anchor: { x: 52, y: 115 },
+    anims: Object.fromEntries(Object.entries(anims).map(([r, a]) => [r, double(a)])) as Record<
+      SpriteRole,
+      SpriteAnim
+    >,
+  };
+}

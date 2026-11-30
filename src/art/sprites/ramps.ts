@@ -20,6 +20,16 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   trimMages: ['#c8a4ee', '#8a5cc4', '#5a3890', '#36205e'],
   trimEmpire: ['#ec7462', '#c0392b', '#80221c'],
   magic: ['#f2ecff', '#bca0ff', '#7c5ce4'],
+  // Roster (spec 0027).
+  crimson: ['#c4483a', '#8e2420', '#5a1414'],
+  darkSteel: ['#a29c96', '#66605c', '#3e3a38', '#221f1e'],
+  moss: ['#7a8a48', '#4a5a30', '#2c361e'],
+  umber: ['#8a6e50', '#5e4a36', '#3a2c20'],
+  linen: ['#f2ead6', '#d8d0bc', '#a89e86', '#6e6656'],
+  ember: ['#ffd08a', '#ff6a2a', '#b03a10'],
+  horseGrey: ['#f2eee6', '#d4cdc1', '#a39a8c', '#6a6258'],
+  horseDark: ['#6e5c50', '#45372f', '#2a201b'],
+  horseChestnut: ['#a8673d', '#6e3c25', '#431f10'],
   white: ['#ffffff'],
 };
 
