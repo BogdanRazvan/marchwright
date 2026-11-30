@@ -50,7 +50,8 @@ const abilities: AbilityDef[] = [
   ability('t_bleed', on(tgt, bleed(50, 5), { type: 'knockback', cells: 2 })),
   ability('t_poison', on(tgt, poison(10, 5))),
   ability('t_frost', on(tgt, frost(10, 5))),
-  ability('t_build', on({ kind: 'self' }, { type: 'summon', unit: 'sentry_turret', count: 2 })),
+  ability('t_turret_idle', on({ kind: 'self' }, { type: 'gainMana', amount: { flat: 0 } })),
+  ability('t_build', on({ kind: 'self' }, { type: 'summon', unit: 't_turret', count: 2 })),
 ];
 const units: UnitDef[] = [
   caster('t_true'),
@@ -62,6 +63,29 @@ const units: UnitDef[] = [
   caster('t_poison', { range: 4 }),
   caster('t_frost'),
   caster('t_build', { maxHp: 50 }),
+  // A summoned turret: never moves, shoots what is in reach, never casts.
+  {
+    ...caster('t_turret', {
+      maxHp: 160,
+      armor: 15,
+      moveSpeed: 0,
+      attackDamage: 10,
+      attackSpeed: 0.9,
+      range: 4,
+    }),
+    ability: 't_turret_idle',
+    pool: 'summon',
+    stats: {
+      maxHp: 160,
+      attackDamage: 10,
+      attackSpeed: 0.9,
+      range: 4,
+      armor: 15,
+      moveSpeed: 0,
+      maxMana: 0,
+      startingMana: 0,
+    },
+  },
 ];
 const c = createGameCtx({
   ...testDb,
@@ -220,7 +244,7 @@ describe('summons', () => {
     // when the builder falls (nobody killed it).
     const standing = (r: ReturnType<typeof fight>): boolean => {
       const ids = eventsOf(r, 'unitSpawned')
-        .filter((s) => s.def === 'sentry_turret')
+        .filter((s) => s.def === 't_turret')
         .map((s) => s.uid);
       const killed = eventsOf(r, 'unitDied').filter((d) => d.killer !== null);
       return ids.some((id) => !killed.some((d) => d.uid === id));
@@ -228,7 +252,7 @@ describe('summons', () => {
     const seed = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((n) => standing(fight(n)));
     expect(seed).toBeDefined();
     const r = fight(seed ?? 1);
-    const turrets = eventsOf(r, 'unitSpawned').filter((s) => s.def === 'sentry_turret');
+    const turrets = eventsOf(r, 'unitSpawned').filter((s) => s.def === 't_turret');
     expect(turrets).toHaveLength(2);
     for (const t of turrets) {
       expect(t.team).toBe('player');
@@ -251,7 +275,7 @@ describe('summons', () => {
   it("the winning side's turrets stay standing and count as survivors", () => {
     const r = run([setup('t_build', 3, 6), setup('t_striker', 3, 5)], [setup('t_frail', 3, 1)]);
     expect(r.winner).toBe('player');
-    const turrets = eventsOf(r, 'unitSpawned').filter((s) => s.def === 'sentry_turret');
+    const turrets = eventsOf(r, 'unitSpawned').filter((s) => s.def === 't_turret');
     expect(turrets).toHaveLength(2);
     const end = eventsOf(r, 'battleEnded')[0]!;
     for (const t of turrets) {

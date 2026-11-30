@@ -102,8 +102,8 @@ describe('saves', () => {
       version: 3,
       units: [
         { uid: 1, def: 'genin', items: [], bonus: {}, slot: { kind: 'board', x: 0, y: 3 } },
-        { uid: 2, def: 'ranger_scout', items: [], bonus: {}, slot: { kind: 'board', x: 5, y: 5 } },
-        { uid: 3, def: 'mage_apprentice', items: [], bonus: {}, slot: { kind: 'bench', index: 0 } },
+        { uid: 2, def: 'foot_archer', items: [], bonus: {}, slot: { kind: 'board', x: 5, y: 5 } },
+        { uid: 3, def: 'monk', items: [], bonus: {}, slot: { kind: 'bench', index: 0 } },
       ],
       nextUid: 4,
       phase: {

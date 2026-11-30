@@ -208,7 +208,7 @@ describe('battle simulation', () => {
 
   it('a unit never casts or moves while its swing is in flight, nor during its recovery', () => {
     const r = battle(
-      [setup('t_zapper', 2, 4), setup('mage_apprentice', 3, 5), setup('genin', 4, 4)],
+      [setup('t_zapper', 2, 4), setup('monk', 3, 5), setup('genin', 4, 4)],
       [setup('t_striker', 2, 3), setup('t_caster', 3, 3), setup('t_archer', 4, 1)],
     );
     for (const a of eventsOf(r, 'attack')) {
@@ -239,11 +239,11 @@ describe('battle simulation', () => {
   });
 
   it('auto-places melee in front and ranged behind', () => {
-    const cells = autoPlace(ctx, ['ranger_scout', 'templar_squire'], 'enemy');
+    const cells = autoPlace(ctx, ['foot_archer', 'squire'], 'enemy');
     // Ranged on the back rows, melee on the front line (rows 3 and 4 touch in the middle).
     expect(cells[0]?.y).toBe(0);
     expect(cells[1]?.y).toBe(BOARD_H / 2 - 1);
-    const p = autoPlace(ctx, ['ranger_scout', 'templar_squire'], 'player');
+    const p = autoPlace(ctx, ['foot_archer', 'squire'], 'player');
     expect(p[0]?.y).toBe(BOARD_H - 1);
     expect(p[1]?.y).toBe(BOARD_H / 2);
   });

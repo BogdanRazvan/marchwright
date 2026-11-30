@@ -13,27 +13,18 @@ describe('content', () => {
     expect(() => createGameCtx()).not.toThrow();
   });
 
-  it('has the act 1 roster', () => {
+  it('has the act 1 roster: the templars and the Eastern Empire (2026-11-30)', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
-    expect(commons).toHaveLength(25);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
-    expect([per('templars'), per('mages'), per('empire'), per('robots'), per('rangers')]).toEqual([
-      4, 6, 3, 6, 6,
-    ]);
-    for (const cost of [1, 2, 3]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
-    // Each common of the other factions has two upgrade choices up to 4 stars; templars and the Eastern
-    // Empire one, up to 3.
-    const oneWay = per('templars') + per('empire');
-    const others = commons.length - oneWay;
-    for (const [level, n] of [
-      [2, 2 * others + oneWay],
-      [3, 2 * others + oneWay],
-      [4, 2 * others],
-    ] as const)
+    expect([per('templars'), per('empire')]).toEqual([4, 3]);
+    expect(commons).toHaveLength(7);
+    for (const cost of [1, 2]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
+    // Each common upgrades one way, up to 3 stars.
+    for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
-      ).toHaveLength(n);
-    expect(Object.values(contentDb.traits)).toHaveLength(5);
+      ).toHaveLength(commons.length);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(2);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
@@ -59,7 +50,7 @@ describe('content', () => {
   });
 
   it('rejects an evolution that changes faction', () => {
-    const to = contentDb.units.mage_apprentice!.evolvesInto[0]!;
+    const to = contentDb.units.squire!.evolvesInto[0]!;
     const bad = {
       ...contentDb,
       units: {
@@ -189,11 +180,11 @@ describe('content', () => {
     for (const it of Object.values(contentDb.items)) {
       expect(describeText(it.description, it, 'triggers', { level: 1, abilityPower: 0 })).not.toMatch(/[{}]/);
     }
-    expect(
-      describeText(contentDb.abilities.arcane_bolt!.description, contentDb.abilities.arcane_bolt, 'ability', {
-        level: 1,
-        abilityPower: 50,
-      }),
-    ).toContain('255');
+    // Ability power scales the numbers a tooltip shows (the Marshal's Bulwark shield).
+    const bulwark = contentDb.abilities.bulwark!;
+    const at = (abilityPower: number): string =>
+      describeText(bulwark.description, bulwark, 'ability', { level: 1, abilityPower });
+    expect(at(0)).toContain('338');
+    expect(at(50)).not.toBe(at(0));
   });
 });

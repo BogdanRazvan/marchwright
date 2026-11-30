@@ -29,9 +29,9 @@ const pairWins = (pair: readonly string[]): number =>
 describe('floor 1 pairs', () => {
   it.each([
     ['monk', 'foot_archer'],
-    ['robot_engineer', 'robot_bulwark'],
-    ['mage_frostweaver', 'mage_spellguard'],
-    ['samanera_monk', 'mage_spellguard'],
+    ['samanera_monk', 'ashigaru'],
+    ['scout', 'squire'],
+    ['genin', 'ashigaru'],
   ])('%s + %s beats three commons at most 60% of the time', (a, b) => {
     expect(pairWins([a, b])).toBeLessThanOrEqual(0.6);
   });

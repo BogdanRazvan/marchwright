@@ -92,10 +92,11 @@ describe('upgrades and stars', () => {
 });
 
 describe('rarity', () => {
-  it('maps base rarity from price: common, rare and unique characters exist', () => {
+  it('maps base rarity from price: common and rare characters exist', () => {
     const base = characters.filter((c) => c.pool === 'player' && c.stars === 1);
     for (const c of base) expect(c.rarity, c.id).toBe(RARITY_NAMES[c.cost - 1]);
-    for (const r of ['common', 'rare', 'unique'] as const)
+    // No unique characters while only the templars and the Eastern Empire are in (2026-11-30).
+    for (const r of ['common', 'rare'] as const)
       expect(
         base.some((c) => c.rarity === r),
         r,
@@ -140,10 +141,11 @@ describe('rarity', () => {
       units: { ...contentDb.units, genin: { ...squire, stats: { ...squire.stats, turnSpeed: 0 } } },
     };
     expect(() => buildContentIndex(frozen, config)).toThrow(/turnSpeed must be positive/);
-    const legend = Object.values(contentDb.units).find((u) => u.pool === 'player' && u.stars === 4)!;
+    // A 4 star unit that evolves further (none exist now: made from a 3 star one).
+    const top = Object.values(contentDb.units).find((u) => u.pool === 'player' && u.stars === 3)!;
     const beyond = {
       ...contentDb,
-      units: { ...contentDb.units, [legend.id]: { ...legend, evolvesInto: [squire.id] } },
+      units: { ...contentDb.units, [top.id]: { ...top, stars: 4, evolvesInto: [squire.id] } },
     };
     expect(() => buildContentIndex(beyond, config)).toThrow(/cannot evolve further/);
     // A dead end below 4 stars is an error unless the line is marked as ending there.

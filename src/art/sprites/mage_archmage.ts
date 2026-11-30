@@ -1,4 +1,4 @@
-/** Archmage (mages): pointed hat, long grey hair and beard, robe, wand and spellbook. */
+/** The Archmage pilot drawing (spec 0026). The unit is gone (mages removed); the kit derives its robes, book and wand from these parts. */
 import { anim, at, frame, part, tones } from './build';
 import type { SpriteDef, SpritePlacement } from './types';
 

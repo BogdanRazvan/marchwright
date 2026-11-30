@@ -18,11 +18,11 @@ if (!act) throw new Error('no act');
 const input: BattleInput = {
   seed,
   player: [
-    { def: 'sworn_squire', items: ['bulwark_plate'], cell: { x: 2, y: 3 } },
-    { def: 'bark_warden', items: [], cell: { x: 3, y: 3 } },
-    { def: 'silent_shadow_initiate', items: ['bloodfang'], cell: { x: 1, y: 3 } },
-    { def: 'ranger_scout', items: ['stormfeather'], cell: { x: 2, y: 5 } },
-    { def: 'mage_apprentice', items: [], cell: { x: 3, y: 5 } },
+    { def: 'squire', items: ['bulwark_plate'], cell: { x: 2, y: 4 } },
+    { def: 'monk', items: [], cell: { x: 3, y: 4 } },
+    { def: 'genin', items: ['bloodfang'], cell: { x: 1, y: 4 } },
+    { def: 'foot_archer', items: ['stormfeather'], cell: { x: 2, y: 6 } },
+    { def: 'ashigaru', items: [], cell: { x: 3, y: 6 } },
   ],
   enemy: generateEnemies(
     ctx,

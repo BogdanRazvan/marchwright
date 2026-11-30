@@ -222,23 +222,17 @@ describe('faction bonuses', () => {
   const level = (team: readonly string[], trait: string): number | undefined =>
     teamTraits(ctx.content, team).find((t) => t.trait === trait)?.level;
 
-  it('there are exactly the five factions and no classes', () => {
+  it('there are exactly the drawn factions and no classes', () => {
     expect(
       Object.keys(ctx.content.db.traits)
         .filter((t) => !t.startsWith('t_'))
         .sort(),
-    ).toEqual(['empire', 'mages', 'rangers', 'robots', 'templars']);
+    ).toEqual(['empire', 'templars']);
   });
 
   it('counts distinct units only', () => {
     const t = teamTraits(ctx.content, ['squire', 'squire']).find((x) => x.trait === 'templars');
     expect(t?.count).toBe(1);
-  });
-
-  it('turrets never count toward a faction', () => {
-    expect(
-      teamTraits(ctx.content, ['robot_bulwark', 'sentry_turret']).find((x) => x.trait === 'robots')?.count,
-    ).toBe(1);
   });
 
   it('tiers switch on at their counts', () => {
@@ -249,7 +243,6 @@ describe('faction bonuses', () => {
     expect(level(ofFaction('empire', 2), 'empire')).toBe(-1);
     expect(level(ofFaction('empire', 3), 'empire')).toBe(0);
     expect(level(ofFaction('empire', 4), 'empire')).toBe(-1);
-    expect(level(ofFaction('mages', 6), 'mages')).toBe(2);
   });
 
   it('Templars: armor and magic resist', () => {
@@ -258,20 +251,6 @@ describe('faction bonuses', () => {
     const tier = ctx.content.db.traits.templars?.thresholds[0]?.stats?.flat;
     expect(pair.armor).toBe(alone.armor + (tier?.armor ?? NaN));
     expect(pair.magicResist).toBe(alone.magicResist + (tier?.magicResist ?? NaN));
-  });
-
-  it('Mages: all allies regenerate mana, so the first cast comes sooner', () => {
-    const solo = battle([setup('mage_apprentice', 2, 7)], [setup('t_dummy', 2, 0)]);
-    const pair = battle(
-      [setup('mage_apprentice', 2, 7), setup('mage_spellguard', 4, 7)],
-      [setup('t_dummy', 2, 0)],
-    );
-    const regen = ctx.content.db.traits.mages?.thresholds[0]?.stats?.flat?.manaRegen ?? NaN;
-    expect(stats('mage_apprentice', [], ['mage_apprentice', 'mage_spellguard']).manaRegen).toBe(regen);
-    expect(stats('squire', [], ['squire', 'mage_apprentice', 'mage_spellguard']).manaRegen).toBe(regen);
-    expect(firstCastTick(pair, uidOf(pair, 'mage_apprentice'))).toBeLessThan(
-      firstCastTick(solo, uidOf(solo, 'mage_apprentice')),
-    );
   });
 
   it('Eastern Empire: attack speed and dodge with exactly 3', () => {
@@ -283,21 +262,5 @@ describe('faction bonuses', () => {
     expect(s.dodgeChance).toBeCloseTo(base.dodgeChance + (tier?.flat?.dodgeChance ?? NaN));
     const four = ofFaction('empire', 4);
     expect(stats(four[0]!, [], four).attackSpeed).toBeCloseTo(base.attackSpeed);
-  });
-
-  it('Robots: repair over time, and deploy one turret per team at 4', () => {
-    const team = ofFaction('robots', 4);
-    const r = battle(
-      team.map((n, i) => setup(n, i, 7)),
-      [setup('t_striker', 0, 0)],
-    );
-    const turrets = eventsOf(r, 'unitSpawned').filter((s) => s.def === 'sentry_turret');
-    expect(turrets).toHaveLength(1);
-    expect(turrets[0]!.tick).toBe(0);
-  });
-
-  it('Rangers: more attack damage per cell of distance', () => {
-    const near = stats('ranger_scout', [], ['ranger_scout', 'ranger_trapper']);
-    expect(near.damagePerCell).toBe(18);
   });
 });

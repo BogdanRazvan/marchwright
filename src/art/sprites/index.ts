@@ -4,7 +4,6 @@
  * Pilots approved 2026-11-30; templars and the Eastern Empire switched on 2026-11-30 (spec 0027).
  */
 import { genin } from './genin';
-import { mageArchmage } from './mage_archmage';
 import { marshal } from './marshal';
 import type { SpriteDef } from './types';
 import { knight } from './units/knight';
@@ -33,7 +32,6 @@ import { cardinal } from './units/cardinal';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
-  mage_archmage: mageArchmage,
   genin,
   squire,
   iron_shogun: ironShogun,

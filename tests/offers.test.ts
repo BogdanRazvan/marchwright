@@ -40,7 +40,8 @@ describe('offers by rarity', () => {
     const late = rarities(14);
     const share = (c: number[], i: number): number => (c[i] ?? 0) / c.reduce((a, b) => a + b, 0);
     expect(share(late, 1)).toBeGreaterThan(share(early, 1));
-    expect(share(late, 2)).toBeGreaterThan(0.2);
+    // No unique characters while only the templars and the Eastern Empire are in (2026-11-30).
+    expect(share(late, 2)).toBe(0);
     expect(share(early, 2)).toBe(0);
   });
 
@@ -101,7 +102,10 @@ describe('saves from before the character files', () => {
       ...old.filter((id) => /^(ninja|silent|veiled|midnight|phantom|ghost|kage)_/.test(id)),
     ]);
     expect(removed.size).toBe(28 + 63);
-    for (const id of old) if (!removed.has(id)) expect(units[id], id).toBeDefined();
+    // 2026-11-30: the mages, rangers and robots left until their characters are drawn.
+    const cut = new Set(JSON.parse(fixture('unit-ids-removed-2026-11-30.json')) as string[]);
+    for (const id of cut) expect(units[id], id).toBeUndefined();
+    for (const id of old) if (!removed.has(id) && !cut.has(id)) expect(units[id], id).toBeDefined();
     for (const id of removed) expect(units[id], id).toBeUndefined();
   });
 
@@ -112,11 +116,19 @@ describe('saves from before the character files', () => {
   });
 
   it('loads a save written by the old build, with its evolved units', () => {
-    // The same save without its ninjas (spec 0013 removed them).
+    // The same save with its removed units (the ninjas of spec 0013, the factions cut on 2026-11-30)
+    // swapped for kept units of the same stars, so the old format still has a roster to load.
     const raw = JSON.parse(fixture('save-before-character-files.json')) as { run: RunState };
+    const keep: Record<number, string> = { 1: 'squire', 2: 'marshal', 3: 'crusader' };
+    const starsOf: Record<string, number> = { gun_drone_mk_ii: 2 };
     const json = JSON.stringify({
       ...raw,
-      run: { ...raw.run, units: raw.run.units.filter((u) => units[u.def] !== undefined) },
+      run: {
+        ...raw.run,
+        units: raw.run.units.map((u) =>
+          units[u.def] !== undefined ? u : { ...u, def: keep[starsOf[u.def] ?? 1] ?? 'squire' },
+        ),
+      },
     });
     const before = (JSON.parse(json) as { run: RunState }).run;
     const loaded = loadSave(ctx, json);

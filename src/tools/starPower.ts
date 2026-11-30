@@ -82,15 +82,14 @@ const ehp = (u: UnitDef): number => u.stats.maxHp * (1 + u.stats.armor / 100);
 const dps = (u: UnitDef): number => u.stats.attackDamage * u.stats.attackSpeed;
 
 /**
- * Fixed teammates per star, so tuning one unit never changes who fights beside the others: the Titan
- * Mech line in front and the Gun Drone line behind (a straight line of ranged attackers since the
- * ninjas' shuriken line was removed, spec 0013).
+ * Fixed teammates per star, so tuning one unit never changes who fights beside the others: the
+ * Samanera Monk line in front and the Genin line behind (the robot lines left with their faction,
+ * 2026-11-30). Four stars has no pair; it falls back to the rule below.
  */
 const FIXED_MATES: Record<number, readonly [string, string]> = {
-  1: ['robot_titan', 'robot_gunner'],
-  2: ['titan_mech_mk_ii', 'gun_drone_mk_ii'],
-  3: ['titan_mech_mk_iii', 'gun_drone_mk_iii'],
-  4: ['titan_mech_omega', 'gun_drone_omega'],
+  1: ['samanera_monk', 'genin'],
+  2: ['bhikkhu_monk', 'chunin'],
+  3: ['thera_monk', 'jonin'],
 };
 
 /** True when a link's battles fall back to rule picked teammates (a fixed mate is under test). */

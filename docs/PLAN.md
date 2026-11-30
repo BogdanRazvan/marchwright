@@ -653,3 +653,19 @@ art (k by k blocks, colours as drawn) over a smooth board. Bloom, the grade and 
 the not-yet-drawn 3D units stay. Checked in the browser: smooth board, crisp sprites, 3D units smooth.
 `npm run check` green. Specs 0025 and 0026 still describe a pixelated scene; `/architect` should
 update them.
+
+## Change: roster cut to the drawn factions (2026-11-30)
+
+Your call: keep only the templars and the Eastern Empire, the two factions with pixel sprites; the
+mages, rangers and robots (127 units, listed in `tests/fixtures/unit-ids-removed-2026-11-30.json`)
+leave until their characters are drawn. Their faction traits and the trait helpers only they used
+went too. Enemy and elite pools and the boss escorts in acts 1 and 2 now draw from the kept units.
+Recruit offers fall back to any unoffered unit when a rarity pool runs dry, so a round still shows
+five. Saves holding a cut unit are dropped and a new run starts, as with the ninja cut (spec 0013).
+The star tool's fixed teammates moved to the Samanera Monk and Genin lines.
+
+- **Balance:** bot win rate 17.3% to 30.0% (300 runs, seeds 1+). Act 1 cleared by 29.0% to 35.0%.
+- **Tests waiting on content:** the team mix test (spec 0012) needs five tanks per star and skips
+  until the roster has them; the healing test (spec 0010) skips because the kept healers (priest,
+  monk) heal back 65 to 108% of the damage taken in its rebuilt fight, which needs a tuning pass.
+- `npm run check` green.

@@ -44,7 +44,9 @@ export function rollUnitOffer(ctx: GameCtx, floor: number, count: number, rng: R
   for (let i = 0; i < count * 4 && out.length < count; i++) {
     const rarity = rollRarity(ctx, floor, rng);
     const pool = playerUnitPool(ctx, { rarity }).filter((id) => !out.includes(id));
-    if (pool.length) out.push(rng.pick(pool));
+    // A small roster can run a rarity dry: the slot then takes any unit not offered yet.
+    const rest = pool.length ? pool : playerUnitPool(ctx).filter((id) => !out.includes(id));
+    if (rest.length) out.push(rng.pick(rest));
   }
   return out;
 }

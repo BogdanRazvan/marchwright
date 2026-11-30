@@ -17,28 +17,26 @@ describe('spell looks', () => {
   });
 
   it('follows the damage-over-time element', () => {
-    expect(look('fireball').school).toBe('fire');
-    expect(look('frost_nova').school).toBe('frost');
-    expect(look('poison_arrow').school).toBe('poison');
-    expect(look('entangling_roots').school).toBe('poison');
+    expect(look('cinderfall').school).toBe('fire');
+    expect(look('cleaving_arc').school).toBe('blood');
+    expect(look('medicine').school).toBe('nature');
   });
 
   it('follows the shape of the ability', () => {
-    expect(look('frost_nova').delivery).toBe('ground');
-    expect(look('seismic_slam').delivery).toBe('nova');
     expect(look('leaping_strike').delivery).toBe('dash');
-    expect(look('arcane_storm').delivery).toBe('meteor');
-    expect(look('build_turret').delivery).toBe('summon');
+    expect(look('cinderfall').delivery).toBe('meteor');
+    expect(look('call_the_genin').delivery).toBe('summon');
+    expect(look('shuriken').delivery).toBe('volley');
     expect(look('vanish').delivery).toBe('veil');
-    expect(look('empower').delivery).toBe('rally');
+    expect(look('benediction').delivery).toBe('rally');
     expect(look('flurry').delivery).toBe('flurry');
-    expect(look('fortify').delivery).toBe('guard');
+    expect(look('bulwark').delivery).toBe('guard');
     expect(look('arrow_rain').delivery).toBe('meteor');
     expect(look('knight_heavy_blow').delivery).toBe('smite');
   });
 
   it('keeps abilities of one faction apart', () => {
-    for (const faction of ['templars', 'mages', 'empire', 'robots', 'rangers']) {
+    for (const faction of ['templars', 'empire']) {
       // Abilities that are actually cast (units with no mana never cast theirs).
       const ids = Object.keys(contentDb.abilities).filter(
         (id) =>
