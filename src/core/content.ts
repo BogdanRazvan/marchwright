@@ -100,6 +100,9 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (!db.abilities[u.ability]) p.push(`unit ${key}: unknown ability ${u.ability}`);
     const f = db.traits[u.faction];
     if (!f || f.kind !== 'faction') p.push(`unit ${key}: unknown faction ${u.faction}`);
+    if (u.class !== undefined && db.traits[u.class]?.kind !== 'class')
+      p.push(`unit ${key}: unknown class ${u.class}`);
+    if (u.pool === 'player' && u.class === undefined) p.push(`unit ${key}: a player unit needs a class`);
     // Content files are plain data: check styles at runtime, not only through the type.
     const styles: readonly string[] = Array.isArray(u.styles) ? u.styles : [];
     if (styles.length === 0) p.push(`unit ${key}: needs at least one style`);
@@ -126,6 +129,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (t.stars !== u.stars + 1) p.push(`unit ${key}: evolution ${to} must be exactly one star higher`);
         if (t.rarity !== u.rarity) p.push(`unit ${key}: evolution ${to} must keep its rarity`);
         if (t.faction !== u.faction) p.push(`unit ${key}: evolution ${to} must keep faction`);
+        if (t.class !== u.class) p.push(`unit ${key}: evolution ${to} must keep class`);
       }
     }
     const st = { ...config.battle.defaultStats, ...u.stats };

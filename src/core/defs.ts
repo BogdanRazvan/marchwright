@@ -16,6 +16,11 @@ export interface UnitDef {
   readonly id: UnitId;
   readonly name: string;
   readonly faction: TraitId;
+  /**
+   * Its class (spec 0030): a second trait, crossing factions (Vanguard, Blade, Mystic, Marksman). Every
+   * unit a player can field has one, kept through its evolutions; summons and bosses may have none.
+   */
+  readonly class?: TraitId;
   /** One or more, no repeats, in the order the character file lists them; the first is its main job. */
   readonly styles: readonly BattleStyle[];
   /**
@@ -99,12 +104,19 @@ export interface TraitThreshold {
   readonly appliesTo: 'members' | 'allAllies';
   readonly stats?: StatMods;
   readonly triggers?: readonly TriggeredEffect[];
+  /**
+   * Extra for the trait's own units, on top of the above (spec 0030). With `appliesTo: 'allAllies'`
+   * this makes a mixed bonus: something for the whole team, more for the members.
+   */
+  readonly memberStats?: StatMods;
+  readonly memberTriggers?: readonly TriggeredEffect[];
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 
 export interface TraitDef {
   readonly id: TraitId;
-  readonly kind: 'faction';
+  /** A faction (one per unit, its people) or a class (one per unit, its way of fighting; spec 0030). */
+  readonly kind: 'faction' | 'class';
   readonly name: string;
   /** One-line identity shown in the faction library (how the trait wants to be played). */
   readonly blurb?: string;

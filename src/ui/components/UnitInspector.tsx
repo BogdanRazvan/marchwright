@@ -85,7 +85,8 @@ export function UnitInspector({
               <StarTag stars={d.stars} />
             </div>
             <div className="tt-row">
-              <TraitBadge id={d.faction} /> <RarityTag level={d.rarity} />
+              <TraitBadge id={d.faction} /> {d.class && <TraitBadge id={d.class} />}{' '}
+              <RarityTag level={d.rarity} />
               <span className={`ui-side ${now.team}`}>{now.team === 'player' ? 'Yours' : 'Enemy'}</span>
             </div>
           </div>

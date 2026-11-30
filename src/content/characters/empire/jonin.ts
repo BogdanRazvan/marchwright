@@ -5,6 +5,7 @@ export default defineCharacter({
   id: 'jonin',
   name: 'Jonin',
   faction: 'empire',
+  class: 'blade',
   styles: ['summoner', 'support'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

@@ -222,12 +222,21 @@ describe('faction bonuses', () => {
   const level = (team: readonly string[], trait: string): number | undefined =>
     teamTraits(ctx.content, team).find((t) => t.trait === trait)?.level;
 
-  it('there are exactly the drawn factions and no classes', () => {
-    expect(
-      Object.keys(ctx.content.db.traits)
-        .filter((t) => !t.startsWith('t_'))
-        .sort(),
-    ).toEqual(['empire', 'templars']);
+  it('has the two drawn factions and the four classes (spec 0030)', () => {
+    const of = (kind: string): string[] =>
+      Object.values(ctx.content.db.traits)
+        .filter((t) => !t.id.startsWith('t_') && t.kind === kind)
+        .map((t) => t.id)
+        .sort();
+    expect(of('faction')).toEqual(['empire', 'templars']);
+    expect(of('class')).toEqual(['blade', 'marksman', 'mystic', 'vanguard']);
+  });
+
+  it('every player unit counts toward its faction and its class', () => {
+    for (const u of Object.values(ctx.content.db.units).filter((x) => x.pool === 'player')) {
+      const t = teamTraits(ctx.content, [u.id]).map((x) => x.trait);
+      expect(t.sort(), u.id).toEqual([u.faction, u.class ?? ''].sort());
+    }
   });
 
   it('counts distinct units only', () => {
@@ -245,21 +254,28 @@ describe('faction bonuses', () => {
     expect(level(ofFaction('empire', 4), 'empire')).toBe(-1);
   });
 
-  it('Templars: armor and magic resist', () => {
-    const alone = stats('squire', []);
-    const pair = stats('squire', [], ['squire', 'foot_archer']);
+  it('Templars: armor and magic resist for the whole team', () => {
     const tier = ctx.content.db.traits.templars?.thresholds[0]?.stats?.flat;
-    expect(pair.armor).toBe(alone.armor + (tier?.armor ?? NaN));
-    expect(pair.magicResist).toBe(alone.magicResist + (tier?.magicResist ?? NaN));
+    // A non-templar ally gets it too (team-wide bonus, spec 0030).
+    const alone = stats('genin', []);
+    const withPair = stats('genin', [], ['genin', 'squire', 'foot_archer']);
+    expect(withPair.armor).toBe(alone.armor + (tier?.armor ?? NaN));
+    expect(withPair.magicResist).toBe(alone.magicResist + (tier?.magicResist ?? NaN));
   });
 
-  it('Eastern Empire: attack speed and dodge with exactly 3', () => {
-    const tier = ctx.content.db.traits.empire?.thresholds[0]?.stats;
+  it('Eastern Empire, exactly 3: a little attack speed for all, more and dodge for its own units', () => {
+    const th = ctx.content.db.traits.empire?.thresholds[0];
+    const all = th?.stats?.pct?.attackSpeed ?? NaN;
+    const own = th?.memberStats?.pct?.attackSpeed ?? NaN;
     const team = ofFaction('empire', 3);
     const s = stats(team[0]!, [], team);
     const base = stats(team[0]!, []);
-    expect(s.attackSpeed).toBeCloseTo(base.attackSpeed * (1 + (tier?.pct?.attackSpeed ?? NaN) / 100));
-    expect(s.dodgeChance).toBeCloseTo(base.dodgeChance + (tier?.flat?.dodgeChance ?? NaN));
+    expect(s.attackSpeed).toBeCloseTo(base.attackSpeed * (1 + (all + own) / 100));
+    expect(s.dodgeChance).toBeCloseTo(base.dodgeChance + (th?.memberStats?.flat?.dodgeChance ?? NaN));
+    // A templar beside them gets only the team-wide part.
+    const squire = stats('squire', [], [...team, 'squire']);
+    expect(squire.attackSpeed).toBeCloseTo(stats('squire', []).attackSpeed * (1 + all / 100));
+    expect(squire.dodgeChance).toBeCloseTo(stats('squire', []).dodgeChance);
     const four = ofFaction('empire', 4);
     expect(stats(four[0]!, [], four).attackSpeed).toBeCloseTo(base.attackSpeed);
   });

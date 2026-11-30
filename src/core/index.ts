@@ -52,6 +52,7 @@ export {
   thresholdMet,
   traitLevel,
   traitEffectsFor,
+  traitsOf,
   unitValue,
   isRanged,
   rarityName,

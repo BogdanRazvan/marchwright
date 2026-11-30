@@ -5,6 +5,7 @@ export default defineCharacter({
   id: 'samanera_monk',
   name: 'Samanera Monk',
   faction: 'empire',
+  class: 'vanguard',
   styles: ['tank', 'dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

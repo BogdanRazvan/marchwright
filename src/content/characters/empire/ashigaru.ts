@@ -5,6 +5,7 @@ export default defineCharacter({
   id: 'ashigaru',
   name: 'Ashigaru',
   faction: 'empire',
+  class: 'blade',
   styles: ['dps', 'disabler'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

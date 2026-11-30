@@ -1,4 +1,4 @@
-import { describe, traitLevel, type TraitDef, type UnitId } from '../../core';
+import { describe, traitLevel, traitsOf, type TraitDef, type UnitId } from '../../core';
 import { assetUrl } from '../../assets/manifest';
 import { UnitPortrait } from '../components/info';
 import { activationRule, formatMods, thresholdLabel } from '../format';
@@ -41,7 +41,7 @@ function TraitCard({
   const color = factionColors[t.id] ?? palette.gold;
   const maxBoard = ctx.config.run.teamSize.max + ctx.config.run.extraSlotPrices.length;
   const members = Object.values(ctx.content.db.units)
-    .filter((u) => u.pool === 'player' && u.faction === t.id)
+    .filter((u) => u.pool === 'player' && traitsOf(u).includes(t.id))
     .sort((a, b) => a.stars - b.stars || a.cost - b.cost || a.name.localeCompare(b.name));
   const commons = members.filter((u) => u.stars === 1);
   const evolved = members.filter((u) => u.stars > 1);

@@ -823,3 +823,20 @@ ash pale (`hairGrey`) instead of the Iron Shogun's dark iron. `tests/sprites.tes
 pair of idle figures stood on the same feet and fails under 25% different pixels (the Priest and
 Scribe stood at 23.5%); the Jonin's summoned genin is exempt, as it is meant to look like a genin.
 Sprites only: the 3D figures and every number are unchanged.
+
+## Change: classes, a second bonus for every unit (2026-11-30)
+
+Your call: every unit has two bonuses, its faction and its class, as in Autochess (spec 0030,
+`Assumed`). Four classes cross the two factions: Vanguard (shield at battle start), Blade (a chance to
+strike again), Mystic (ability power, more mana for Mystics), Marksman (damage per cell to the target).
+Most bonuses now go to the whole team: the Templars' bonus turned team-wide, and the Empire's became
+mixed (a little attack speed for all, more plus dodge for Empire units), using the new `memberStats`
+and `memberTriggers`. `npm run factions` now measures classes too, and its filler pick no longer
+repeats one unit when the pool holds a multiple of 7 units (a pre-existing bug).
+
+Numbers: `npm run factions`, every trait tier inside its band (Templars 3.5% and 3.7% per slot,
+Empire 5.5%, Vanguard 4.4% and 4.4%, Blade 3.1% and 3.7%, Mystic 3.8% and 5.3%, Marksman 4.1%). First
+tuning pass had Vanguard 2, Blade 2 and 4, Mystic 2 and Marksman 2 under their bands; numbers raised.
+`npm run sim` (1500 runs): win rate 25.8% before, 45.2% with classes, 33.9% after raising both acts'
+`battleBudget` by 7%. `npm run stars`: no link under the floor. `npm run evolutions`: all paths even.
+`npm run comps` fails before and after this change ("wanted 3 units, the pool has 2"): pre-existing.

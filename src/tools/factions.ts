@@ -1,7 +1,7 @@
 /**
- * Faction power report: npm run factions [-- --seeds 80] [--trait ember]
+ * Trait power report: npm run factions [-- --seeds 80] [--trait vanguard]
  *
- * For every faction threshold, measures what the bonus is worth as "team power": the flat
+ * For every faction and class threshold (spec 0030), measures what the bonus is worth as "team power": the flat
  * +X% health and attack damage on every unit of the team that wins as much as the bonus does.
  *
  *   team ON  = `count` distinct faction units + fillers, bonus active
@@ -16,7 +16,8 @@
 import { simulate } from '../core/battle/simulate';
 import type { BattleResult, BattleUnitSetup } from '../core/battle/types';
 import type { GameCtx } from '../core/context';
-import type { ContentDb, TraitThreshold, UnitDef } from '../core/defs';
+import type { ContentDb, TraitDef, TraitThreshold, UnitDef } from '../core/defs';
+import { traitsOf } from '../core/units';
 import { createRng } from '../core/rng';
 import { autoPlace, generateEnemies } from '../core/run/enemies';
 import { contentDb, createGameCtx } from '../content';
@@ -44,15 +45,21 @@ if (!act) throw new Error('no act');
 
 /**
  * Content where the measured team can play without the trait: every unit gets a twin (`<id>~off`) in
- * an inert faction, and the OFF team fields the twins. Enemies keep their own bonuses either way, so
- * only the player's side changes (the enemy pools are drawn from the same factions).
+ * an inert faction or class (whichever kind is measured; the other trait stays), and the OFF team
+ * fields the twins. Enemies keep their own bonuses either way, so only the player's side changes.
  */
 const OFF = '~off';
-function withoutTrait(): GameCtx {
+function withoutTrait(kind: TraitDef['kind']): GameCtx {
   const twins = Object.fromEntries(
     Object.values(contentDb.units).map((u) => [
       `${u.id}${OFF}`,
-      { ...u, id: `${u.id}${OFF}`, faction: OFF, evolvesInto: [], pool: 'enemy' as const },
+      {
+        ...u,
+        id: `${u.id}${OFF}`,
+        ...(kind === 'faction' ? { faction: OFF } : { class: OFF }),
+        evolvesInto: [],
+        pool: 'enemy' as const,
+      },
     ]),
   );
   const db: ContentDb = {
@@ -62,7 +69,7 @@ function withoutTrait(): GameCtx {
       ...contentDb.traits,
       [OFF]: {
         id: OFF,
-        kind: 'faction',
+        kind,
         name: 'Off',
         blurb: 'Measurement twins.',
         thresholds: [{ count: 11, appliesTo: 'members', description: 'Off.' }],
@@ -71,21 +78,25 @@ function withoutTrait(): GameCtx {
   };
   return createGameCtx(db);
 }
-/** The faction under measurement: in the OFF content its members field their twins, fillers do not. */
+/** The trait under measurement: in the OFF content its members field their twins, fillers do not. */
 let measured = '';
 const fielded = (ctx: GameCtx, defs: readonly UnitDef[]): string[] =>
-  defs.map((d) => (ctx !== base && d.faction === measured ? `${d.id}${OFF}` : d.id));
+  defs.map((d) => (ctx !== base && traitsOf(d).includes(measured) ? `${d.id}${OFF}` : d.id));
 
 const players = Object.values(base.content.db.units).filter((u) => u.pool === 'player');
-/** Faction members, fewest stars first, so deep thresholds use the weakest units that reach them. */
+/** Trait members, fewest stars first, so deep thresholds use the weakest units that reach them. */
 const membersOf = (f: string): UnitDef[] =>
-  players.filter((u) => u.faction === f).sort((a, b) => a.stars - b.stars || a.cost - b.cost);
-/** Common fillers from other factions, cycling so no single other faction stacks up. */
+  players.filter((u) => traitsOf(u).includes(f)).sort((a, b) => a.stars - b.stars || a.cost - b.cost);
+/** Common fillers outside the trait, cycling so no single other trait stacks up. */
 function fillers(f: string, n: number): UnitDef[] {
-  const pool = players.filter((u) => u.faction !== f && u.stars === 1);
+  const pool = players.filter((u) => !traitsOf(u).includes(f) && u.stars === 1);
   const out: UnitDef[] = [];
+  // Step through the pool by a stride that shares no factor with its size, so every unit is reached.
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+  let stride = 7;
+  while (pool.length > 1 && gcd(stride, pool.length) !== 1) stride++;
   for (let i = 0; out.length < n && i < pool.length * 3; i++) {
-    const u = pool[(i * 7) % pool.length];
+    const u = pool[(i * stride) % pool.length];
     if (u && !out.includes(u)) out.push(u);
   }
   return out;
@@ -173,15 +184,15 @@ function matchedFloor(ctx: GameCtx, defs: readonly UnitDef[]): number {
 }
 
 const pad = (s: string, n: number): string => s.padEnd(n);
-console.log(`Faction power report (${SEEDS} battles per measurement)\n`);
+console.log(`Trait power report (${SEEDS} battles per measurement)\n`);
 console.log(
   `${pad('trait', 8)}${pad('rule', 7)}${pad('team', 6)}${pad('floor', 7)}${pad('power', 9)}${pad('per slot', 10)}${pad('band', 10)}${pad('shape', 18)}verdict`,
 );
 let off = 0;
-const offBase = withoutTrait();
+const offBy = { faction: withoutTrait('faction'), class: withoutTrait('class') };
 for (const t of Object.values(base.content.db.traits)) {
-  if (t.kind !== 'faction' || (only && t.id !== only)) continue;
-  const offCtx = offBase;
+  if (only && t.id !== only) continue;
+  const offCtx = offBy[t.kind];
   measured = t.id;
   for (const th of t.thresholds) {
     const members = membersOf(t.id).slice(0, th.count);
@@ -206,6 +217,6 @@ for (const t of Object.values(base.content.db.traits)) {
 }
 console.log(
   off === 0
-    ? '\nAll faction thresholds are inside their budget bands.'
+    ? '\nAll trait thresholds are inside their budget bands.'
     : `\n${off} threshold(s) outside budget.`,
 );

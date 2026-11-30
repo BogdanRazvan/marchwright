@@ -55,7 +55,7 @@ export const act1: ActDef = {
   ],
   scaling: {
     // Team value per floor in unit cost (recruit points); evolved units count at their cost. Floor 15 is the boss.
-    battleBudget: [3, 5, 6, 8, 10, 11, 12, 14, 16, 17, 19, 20, 22, 24, 0],
+    battleBudget: [3, 5, 6, 9, 11, 12, 13, 15, 17, 18, 20, 21, 24, 26, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
     enemyStatMult: [1, 1, 1, 1.02, 1.04, 1.06, 1.08, 1.1, 1.12, 1.14, 1.16, 1.18, 1.2, 1.22, 1],

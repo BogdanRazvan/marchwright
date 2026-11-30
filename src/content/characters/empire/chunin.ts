@@ -5,6 +5,7 @@ export default defineCharacter({
   id: 'chunin',
   name: 'Chūnin',
   faction: 'empire',
+  class: 'blade',
   styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

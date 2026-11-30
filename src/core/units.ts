@@ -43,6 +43,11 @@ export function traitLevel(def: TraitDef, count: number): number {
   return level;
 }
 
+/** The traits a unit counts toward: its faction and, when it has one, its class. */
+export function traitsOf(def: UnitDef): TraitId[] {
+  return def.class === undefined ? [def.faction] : [def.faction, def.class];
+}
+
 /** Trait counts for a team. Distinct unit IDs only. Sorted: active first, then by count. */
 export function teamTraits(ix: ContentIndex, defs: readonly UnitId[]): ActiveTrait[] {
   const members = new Map<TraitId, Set<UnitId>>();
@@ -50,9 +55,11 @@ export function teamTraits(ix: ContentIndex, defs: readonly UnitId[]): ActiveTra
     const def = ix.db.units[id];
     if (!def) continue;
     if (def.pool === 'summon') continue;
-    const set = members.get(def.faction) ?? new Set<UnitId>();
-    set.add(id);
-    members.set(def.faction, set);
+    for (const trait of traitsOf(def)) {
+      const set = members.get(trait) ?? new Set<UnitId>();
+      set.add(id);
+      members.set(trait, set);
+    }
   }
   const out: ActiveTrait[] = [];
   for (const [trait, set] of members) {
@@ -68,15 +75,16 @@ export function traitEffectsFor(
   ix: ContentIndex,
   def: UnitDef,
   traits: readonly ActiveTrait[],
-): { trait: TraitId; threshold: TraitThreshold }[] {
-  const out: { trait: TraitId; threshold: TraitThreshold }[] = [];
+): { trait: TraitId; threshold: TraitThreshold; member: boolean }[] {
+  const out: { trait: TraitId; threshold: TraitThreshold; member: boolean }[] = [];
+  const own = traitsOf(def);
   for (const at of traits) {
     if (at.level < 0) continue;
     const t = ix.db.traits[at.trait];
     const th = t?.thresholds[at.level];
     if (!t || !th) continue;
-    const member = def.faction === at.trait;
-    if (th.appliesTo === 'allAllies' || member) out.push({ trait: at.trait, threshold: th });
+    const member = own.includes(at.trait);
+    if (th.appliesTo === 'allAllies' || member) out.push({ trait: at.trait, threshold: th, member });
   }
   return out;
 }
@@ -124,7 +132,9 @@ export function previewStats(
     const it = ix.db.items[id];
     if (it) mods.push(it.stats);
   }
-  for (const { threshold } of traitEffectsFor(ix, def, traits))
+  for (const { threshold, member } of traitEffectsFor(ix, def, traits)) {
     if (threshold.stats) mods.push(threshold.stats);
+    if (member && threshold.memberStats) mods.push(threshold.memberStats);
+  }
   return applyMods(baseStats(config, def), mods, !config.battle.rangeModsAffectMelee && !isRanged(def));
 }

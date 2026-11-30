@@ -5,6 +5,7 @@ export default defineCharacter({
   id: 'monk',
   name: 'Monk',
   faction: 'templars',
+  class: 'mystic',
   styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

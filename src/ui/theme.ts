@@ -29,6 +29,11 @@ export const factionColors: Record<string, string> = {
   empire: '#c0392b',
   robots: '#4f9a9c',
   rangers: '#4f8a3c',
+  // Classes (spec 0030).
+  vanguard: '#8a9bb0',
+  blade: '#c8c8d0',
+  mystic: '#6fc2b4',
+  marksman: '#c98a3a',
 };
 
 export const nodeColors: Record<string, string> = {

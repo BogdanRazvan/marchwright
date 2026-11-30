@@ -6,6 +6,7 @@ export default defineCharacter({
   id: 'grand_onmyoji',
   name: 'Grand Onmyōji',
   faction: 'empire',
+  class: 'mystic',
   styles: ['dps', 'summoner'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

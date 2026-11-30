@@ -6,6 +6,7 @@ export default defineCharacter({
   id: 'ofuda_scribe',
   name: 'Ofuda Scribe',
   faction: 'empire',
+  class: 'mystic',
   styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

@@ -5,6 +5,7 @@ export default defineCharacter({
   id: 'longbowmen',
   name: 'Longbowmen',
   faction: 'templars',
+  class: 'marksman',
   styles: ['dps'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

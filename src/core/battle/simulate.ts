@@ -284,9 +284,11 @@ class Battle {
       if (def.passive.stats) permMods.push(def.passive.stats);
       for (const te of def.passive.triggers ?? []) regs.push(this.reg(te, { kind: 'passive' }));
     }
-    for (const { trait, threshold } of traitEffectsFor(ix, def, this.traits[team])) {
+    for (const { trait, threshold, member } of traitEffectsFor(ix, def, this.traits[team])) {
       if (threshold.stats) permMods.push(threshold.stats);
-      (threshold.triggers ?? []).forEach((te, i) => {
+      if (member && threshold.memberStats) permMods.push(threshold.memberStats);
+      const triggers = [...(threshold.triggers ?? []), ...(member ? (threshold.memberTriggers ?? []) : [])];
+      triggers.forEach((te, i) => {
         if (te.teamOnce) {
           const key = `${team}:${trait}:${i}`;
           if (this.teamOnceTaken.has(key)) return;

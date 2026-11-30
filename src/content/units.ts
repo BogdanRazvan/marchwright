@@ -12,6 +12,7 @@ function toUnit(c: CharacterDef): UnitDef {
     id: c.id,
     name: c.name,
     faction: c.faction,
+    ...(c.class ? { class: c.class } : {}),
     styles: c.styles,
     stars: c.stars,
     rarity: RARITY_NAMES.indexOf(c.rarity) + 1,

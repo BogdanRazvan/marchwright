@@ -560,6 +560,7 @@ function SelectedPanel({ unit }: { unit: OwnedUnit | undefined }) {
           {def && (
             <div className="card-traits">
               <TraitBadge id={def.faction} size={18} />
+              {def.class && <TraitBadge id={def.class} size={18} />}
               <StyleTags styles={def.styles} />
             </div>
           )}

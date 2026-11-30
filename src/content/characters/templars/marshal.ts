@@ -5,6 +5,7 @@ export default defineCharacter({
   id: 'marshal',
   name: 'Marshal',
   faction: 'templars',
+  class: 'vanguard',
   styles: ['tank'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */

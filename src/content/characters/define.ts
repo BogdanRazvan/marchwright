@@ -63,6 +63,11 @@ export interface CharacterDef {
   readonly name: string;
   readonly faction: string;
   /**
+   * Its class (spec 0030), the second trait it counts toward: vanguard, blade, mystic or marksman.
+   * Every character a player can field has one, the same through its whole line.
+   */
+  readonly class?: string;
+  /**
    * What it does for the team, one or more of dps, tank, support, disabler, summoner, set by hand.
    * The first one is its main job (it leads the library sort and the evolution report).
    */

@@ -290,11 +290,21 @@ describe('evolution', () => {
     };
   };
 
-  it('three copies become a choice of two new units that keep faction', () => {
-    // No line forks today, so give the scout a second option for this test.
+  it('three copies become a choice of two new units that keep faction and class', () => {
+    // No line forks today, so give the scout a second option for this test (a priest of its class).
     const two = createGameCtx({
       ...contentDb,
-      units: { ...contentDb.units, scout: { ...contentDb.units.scout!, evolvesInto: ['knight', 'priest'] } },
+      units: {
+        ...contentDb.units,
+        scout: { ...contentDb.units.scout!, evolvesInto: ['knight', 'blade_priest'] },
+        blade_priest: {
+          ...contentDb.units.priest!,
+          id: 'blade_priest',
+          class: 'blade',
+          evolvesInto: [],
+          lineEnds: true,
+        },
+      },
     });
     let s = withRoster(
       [
@@ -312,21 +322,21 @@ describe('evolution', () => {
     );
     s = ok(shopWith(s, 'scout'), { type: 'shopBuy', index: 0 }, two);
     expect(s.evolution?.from).toBe('scout');
-    expect(s.evolution?.options).toEqual(['knight', 'priest']);
+    expect(s.evolution?.options).toEqual(['knight', 'blade_priest']);
     // Nothing else can happen until the player chooses.
     expect(err(s, { type: 'leaveNode' }, two)).toMatch(/evolution/);
     s = ok(s, { type: 'chooseEvolution', index: 1 }, two);
     expect(s.evolution).toBeNull();
     expect(s.units).toHaveLength(1);
     const m = s.units[0]!;
-    expect(m.def).toBe('priest');
-    const d = ctx.content.db.units[m.def]!;
-    expect([d.faction, d.styles, d.stars]).toEqual(['templars', ['dps'], 2]);
+    expect(m.def).toBe('blade_priest');
+    const d = two.content.db.units[m.def]!;
+    expect([d.faction, d.class, d.stars]).toEqual(['templars', 'blade', 2]);
     expect(m.slot).toEqual({ kind: 'board', x: 2, y: 4 }); // stays where the board copy was
     expect(m.items).toEqual(['whetstone', 'iron_plate', 'heartstone']);
     expect(s.inventory).toEqual(['focus_shard']);
     expect(m.bonus.pct?.maxHp).toBe(16);
-    expect(s.stats.unitsEvolved).toEqual(['priest']);
+    expect(s.stats.unitsEvolved).toEqual(['blade_priest']);
   });
 
   it('nine 1 star units make one 3 star unit, three at a time', () => {

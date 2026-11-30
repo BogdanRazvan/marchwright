@@ -5,6 +5,7 @@ import {
   intoTree,
   previewStats,
   traitLevel,
+  traitsOf,
   type AbilityDef,
   type ActiveTrait,
   type BattleStyle,
@@ -221,7 +222,8 @@ export function UnitTooltip({
             {d.stars === 1 && <span className="tt-cost">Cost {d.cost}</span>}
           </div>
           <div className="tt-row">
-            <TraitBadge id={d.faction} /> <StyleTags styles={d.styles} tip={inline} />
+            <TraitBadge id={d.faction} /> {d.class && <TraitBadge id={d.class} />}{' '}
+            <StyleTags styles={d.styles} tip={inline} />
           </div>
         </div>
       </div>
@@ -368,7 +370,9 @@ function IntoList({ nodes, depth }: { nodes: readonly IntoTree[]; depth: number 
 export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number }) {
   const t = ctx.content.db.traits[id];
   if (!t) return <div>Unknown trait</div>;
-  const members = Object.values(ctx.content.db.units).filter((u) => u.pool === 'player' && u.faction === id);
+  const members = Object.values(ctx.content.db.units).filter(
+    (u) => u.pool === 'player' && traitsOf(u).includes(id),
+  );
   return (
     <div className="tt">
       <div className="tt-head">
@@ -386,7 +390,11 @@ export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number })
             {mods.length > 0 && <span className="dim"> {mods.join(', ')}</span>}
             <span className="dim small">
               {' '}
-              {th.appliesTo === 'allAllies' ? '· all allies' : `· ${t.name} units`}
+              {th.appliesTo === 'allAllies'
+                ? th.memberStats || th.memberTriggers
+                  ? `· all allies, more for ${t.name} units`
+                  : '· all allies'
+                : `· ${t.name} units`}
             </span>
           </div>
         );
@@ -553,6 +561,7 @@ export function UnitCard({
           <span className="card-name">{d.name}</span>
           <span className="card-traits">
             <TraitBadge id={d.faction} size={20} />
+            {d.class && <TraitBadge id={d.class} size={20} />}
             <StyleTags styles={d.styles} />
           </span>
           {d.passive && (

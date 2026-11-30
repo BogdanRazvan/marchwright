@@ -102,6 +102,38 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     line('M50 18V88M50 44L34 34M50 44L66 34M50 64L32 52M50 64L68 52', darken(c, 0.35), 1.5) +
     inkedLine('M12 88L82 18', lighten(c, 0.5), 3) +
     shape('polygon', 'points="88,12 72,18 82,28"', lighten(c, 0.5), 1.5),
+  // Classes (spec 0030).
+  // Vanguard: a tower shield with a boss.
+  vanguard: (c) =>
+    shape('path', 'd="M22 10H78V58C78 76 64 88 50 94C36 88 22 76 22 58Z"', c, 2) +
+    line('M50 16V86M28 40H72', darken(c, 0.35), 2) +
+    shape('circle', 'cx="50" cy="40" r="9"', lighten(c, 0.4), 1.5),
+  // Blade: two crossed swords.
+  blade: (c) =>
+    inkedLine('M18 82L76 24', lighten(c, 0.45), 5) +
+    inkedLine('M82 82L24 24', lighten(c, 0.45), 5) +
+    inkedLine('M14 72L28 86M86 72L72 86', c, 5) +
+    shape('polygon', 'points="76,24 88,12 82,30"', lighten(c, 0.6), 1.2) +
+    shape('polygon', 'points="24,24 12,12 18,30"', lighten(c, 0.6), 1.2),
+  // Mystic: a flame over an open hand of light, inside a ring.
+  mystic: (c) =>
+    line('M50 50m-40 0a40 40 0 1 0 80 0a40 40 0 1 0 -80 0', lighten(c, 0.2), 2, 0.8) +
+    shape('path', 'd="M50 14C66 34 70 48 64 62C60 72 40 72 36 62C30 48 38 38 50 14Z"', c, 2) +
+    shape(
+      'path',
+      'd="M50 40C58 50 58 58 54 64C52 67 48 67 46 64C42 58 44 50 50 40Z"',
+      lighten(c, 0.55),
+      1.2,
+    ) +
+    line('M28 80H72', lighten(c, 0.3), 3),
+  // Marksman: an arrow through a target.
+  marksman: (c) =>
+    shape('circle', 'cx="50" cy="50" r="38"', darken(c, 0.2), 2) +
+    shape('circle', 'cx="50" cy="50" r="24"', c, 1.5) +
+    shape('circle', 'cx="50" cy="50" r="10"', lighten(c, 0.5), 1.5) +
+    inkedLine('M14 86L50 50', lighten(c, 0.6), 3) +
+    shape('polygon', 'points="50,50 38,54 46,46"', lighten(c, 0.6), 1.2) +
+    line('M14 86L8 78M14 86L22 92', lighten(c, 0.6), 2.5),
 };
 
 function factionEmblem(factionId: string, color: string): string {
