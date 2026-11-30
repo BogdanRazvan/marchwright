@@ -13,8 +13,8 @@ import {
   snapToPixels,
   stepLevel,
 } from '../src/render3d/pixel';
-import { TEAM_COLOR, parseLook } from '../src/render3d/types';
-import { isTyping, readLook, writeLook, type LookStorage } from '../src/ui/look';
+import { TEAM_COLOR } from '../src/render3d/types';
+import { isTyping } from '../src/ui/typing';
 
 describe('pixel look sizes (spec 0025)', () => {
   it('covers the buffer with k by k pixels', () => {
@@ -131,41 +131,7 @@ describe('pixel look palette', () => {
   });
 });
 
-describe('look setting', () => {
-  const mem = (init: Record<string, string> = {}): LookStorage & { data: Record<string, string> } => ({
-    data: { ...init },
-    getItem(k) {
-      return this.data[k] ?? null;
-    },
-    setItem(k, v) {
-      this.data[k] = v;
-    },
-  });
-  const broken: LookStorage = {
-    getItem() {
-      throw new Error('blocked');
-    },
-    setItem() {
-      throw new Error('blocked');
-    },
-  };
-
-  it('defaults to ink, keeps pixel, and reads anything else as ink', () => {
-    expect(readLook(mem())).toBe('ink');
-    expect(readLook(mem({ 'marchwright.look': 'pixel' }))).toBe('pixel');
-    expect(readLook(mem({ 'marchwright.look': 'PIXEL' }))).toBe('ink');
-    expect(readLook(null)).toBe('ink');
-    expect(readLook(broken)).toBe('ink');
-    expect(parseLook(42)).toBe('ink');
-  });
-
-  it('writes the choice back, and survives a storage that throws', () => {
-    const s = mem();
-    writeLook('pixel', s);
-    expect(readLook(s)).toBe('pixel');
-    expect(() => writeLook('pixel', broken)).not.toThrow();
-  });
-
+describe('hotkeys', () => {
   it('knows when the player is typing', () => {
     expect(isTyping({ tagName: 'INPUT' } as unknown as EventTarget)).toBe(true);
     expect(isTyping({ tagName: 'textarea' } as unknown as EventTarget)).toBe(true);

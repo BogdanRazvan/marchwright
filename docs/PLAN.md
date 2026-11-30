@@ -610,3 +610,14 @@ zoom levels and three camera turns; sprite pixels with nothing in front equal th
 colours exactly when untinted; tints 0.88 to 1.15; every pilot attack shows its contact frame on its
 contact tick (14 of 14); `P` mid fight swaps sprite and model. Battle results unchanged (`src/core`
 untouched).
+
+## Change: pixel look only (2026-11-30)
+
+Your call after the sprite pilot: the battle and the board are always drawn in the pixel look. The
+ink render path in the battle view is gone (its composer, bloom and grade setup, the perspective
+render, the camera drift), and so are the look setting, the Ink/Pixel button and the `P` hotkey
+(`src/ui/look.ts`, `LookButton.tsx`; `isTyping` moved to `src/ui/typing.ts`). The ink shading
+(spec 0017, `src/render3d/ink.ts`) stays: the character library and portraits still use it, and the
+pixel look reuses its shader patch (hatching off, floor mask) and grade. Checked in the browser: the
+board and the battle open in pixel with storage cleared, sprites show for Marshal and Genin, no
+look button. `npm run check` green (590 tests). Battle results unchanged (`src/core` untouched).

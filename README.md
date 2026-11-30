@@ -34,6 +34,7 @@ npm run dev          # http://localhost:5173
 | `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread   |
 | `npm run comps`                         | Team mix: teams by number of tanks against balanced teams and hard floors |
 | `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)       |
+| `npm run sprites`                       | Write the pixel sprite preview sheets to `docs/sprites/`                  |
 
 ## Controls
 
@@ -203,16 +204,19 @@ and skinned, animated characters from **KayKit Adventurers and Skeletons by Kay 
 in `public/models/kaykit/` with their licence files. Bows and the spear come from **KayKit Fantasy
 Weapons Bits (CC0)** in `public/models/kaykit-weapons/`, and riders sit on the horse from **Quaternius's
 LowPoly Animated Animals (CC0)** in `public/models/quaternius/`. The arena is built from **KayKit Dungeon
-Remastered (CC0)** in `public/models/kaykit-dungeon/`. Rendering adds ink outlines and rim light on
-characters, ink shading and hatching (spec 0017), bloom, 4x MSAA and image-based lighting, and renders at the
-canvas's real on-screen resolution. Each character's file sets its body, visible gear, animation
+Remastered (CC0)** in `public/models/kaykit-dungeon/`. The battle and the board are drawn in the pixel
+look (specs 0025, 0026): the scene renders at low resolution through an orthographic camera, outlined,
+mapped to a 32 colour palette with a light dither, and scaled up with hard edges; the mouse wheel changes
+the pixel size. Marshal, Archmage and Genin are hand-made pixel sprites (`src/art/sprites/`, preview
+sheets with `npm run sprites`); every other unit is its 3D model, pixelated. The character library and
+portraits still use the ink look (spec 0017). Each character's file sets its body, visible gear, animation
 clips, recolour and height (`looks`); `src/art/look3d.ts` reads it.
 
 Characters also get procedural surface detail in their shader (cloth and wear mottling, micro bump,
 varied roughness, grounding shade at the feet) and a star aura (`src/render3d/aura.ts`): glow at
 2 stars, orbiting motes at 3, a rising halo at 4 stars and for bosses. Battles layer procedural
 motion over the skeletal clips: staggered drop-in, melee lunges, hit knockback and squash, cast
-lift, hit-stop on heavy blows, camera drift and punch-in, and a victory hop.
+lift, hit-stop on heavy blows, a camera shake, and a victory hop.
 
 Attack and ability clips are scheduled ahead of time (the battle is precomputed): each starts early
 enough that its contact frame, measured per clip in `src/render3d/clipTiming.ts`, lands on the tick

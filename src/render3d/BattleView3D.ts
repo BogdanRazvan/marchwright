@@ -45,8 +45,6 @@ import {
   type Camera,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -59,7 +57,6 @@ import {
   PREP_SEC,
   TEAM_COLOR,
   type BattleSpeed,
-  type Look,
   type BattleViewOptions,
   type LineupSpot,
   type LineupUnit,
@@ -86,7 +83,7 @@ import {
   type DeathPlan,
 } from '../art/reaction';
 import { BodyRig, restDrive, type RigDrive } from './bodyRig';
-import { InkGradeShader, createWorldLook, inkArena, maskFloor } from './ink';
+import { createWorldLook, inkArena, maskFloor } from './ink';
 import {
   PIXEL,
   PixelCopyShader,
@@ -159,7 +156,7 @@ interface Orbit {
 const DEFAULT_ORBIT: Readonly<Orbit> = { azimuthDeg: 18, pitchDeg: 40, distance: 22 };
 /** The view the player last left the camera at; kept between battles. */
 const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
-const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78, distMin: 11, distMax: 32 } as const;
+const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78 } as const;
 /** Lineup bench row: its centre's distance past the board's middle, along the player's side. */
 const BENCH_Z = (BOARD_H - 1) / 2 + 1.75;
 
@@ -474,10 +471,6 @@ export class BattleView3D {
   private readonly spriteAnchor = new Vector3();
   private readonly spriteGlow = new Color();
   private readonly flames: Vector3[] = [];
-  private composer: EffectComposer | null = null;
-  /** The grade's resolution in device pixels, for its grain. */
-  private gradeRes: Vector2 | null = null;
-  private bloomPass: UnrealBloomPass | null = null;
   /** The key light, whose shadow map shrinks on a slow machine. */
   private sun: DirectionalLight | null = null;
   /**
@@ -516,7 +509,6 @@ export class BattleView3D {
   private readonly benchSize: number;
   /** Lineup mode: the fitted view, where double-click returns to. */
   private homeOrbit: Orbit = { ...DEFAULT_ORBIT };
-  private zoomLimits: { min: number; max: number } = { min: ORBIT_LIMITS.distMin, max: ORBIT_LIMITS.distMax };
   private lineupShown = false;
   /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
   private readonly handles = new Map<number, HTMLElement>();
@@ -530,10 +522,13 @@ export class BattleView3D {
   private benchGroup: Group | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floor = new Plane(new Vector3(0, 1, 0), -0.06);
-  /** The look (spec 0025): ink, or pixel with its own orthographic camera and pipeline. */
-  private look: Look;
+  /**
+   * The battlefield is drawn in the pixel look only (spec 0025, ink removed 2026-11-30): an
+   * orthographic camera and a low resolution pipeline. The perspective camera still frames the
+   * views (lens, lineup fit) and sets the zoom's default scale.
+   */
   private readonly ortho = new OrthographicCamera(-1, 1, 1, -1, PIXEL.near, PIXEL.far);
-  /** This view's switches on the inked arena (hatching, floor mask). */
+  /** This view's switches on the arena's shader patch: hatching off, floor mask on. */
   private readonly worldLook = createWorldLook();
   private readonly background = new Color('#120d09');
   private pixel: {
@@ -551,8 +546,6 @@ export class BattleView3D {
   private pixelK = 0;
   private pixelDefaultK = 1;
   private readonly wheelSteps = new WheelSteps();
-  /** Each unit's ink outline shells, found once when it is built. */
-  private readonly shells = new WeakMap<Unit, Object3D[]>();
   private readonly camRight = new Vector3();
   private readonly shakeOff = new Vector3();
   private readonly camUp = new Vector3();
@@ -563,13 +556,12 @@ export class BattleView3D {
     this.benchSize = this.lineup ? (opts.benchSize ?? 0) : 0;
     this.tps = opts.ctx.config.battle.ticksPerSecond;
     this.camera = new PerspectiveCamera(BASE_FOV, opts.width / opts.height, 0.1, 100);
-    this.look = opts.look ?? 'ink';
     if (!this.lineup) this.fitLens();
   }
 
-  /** The camera the scene is drawn, picked and laid out with: the orthographic one in the pixel look. */
+  /** The camera the scene is drawn, picked and laid out with. */
   private get cam(): Camera {
-    return this.look === 'pixel' ? this.ortho : this.camera;
+    return this.ortho;
   }
 
   /** The pixel look's zoom levels around this view's default scale. */
@@ -577,42 +569,20 @@ export class BattleView3D {
     return pixelLevels(this.pixelDefaultK);
   }
 
-  /** Switch between the ink and the pixel look, live (spec 0025). */
-  setLook(look: Look): void {
-    if (look === this.look || this.destroyed) return;
-    this.look = look;
-    this.wheelSteps.reset();
-    this.applyLook();
-    // The two looks size the canvas differently (the pixel one ignores the quality steps).
-    this.lastPr = 0;
-    this.fitResolution();
-  }
-
-  /** Bring the scene in line with the current look (hatching, floor mask, shells, background). */
+  /** The scene for the pixel look: no hatching, the floor masked out, no sky colour (alpha 0). */
   private applyLook(): void {
-    const pixel = this.look === 'pixel';
-    this.worldLook.hatch.value = pixel ? 0 : 1;
-    this.worldLook.floorMask.value = pixel ? 1 : 0;
-    this.scene.background = pixel ? null : this.background;
-    // The pixel look zooms by pixel size: it starts at the default scale.
-    if (pixel) this.pixelK = 0;
-    for (const u of this.units.values()) this.applyLookToUnit(u);
-    if (pixel) this.ensurePixel();
+    this.worldLook.hatch.value = 0;
+    this.worldLook.floorMask.value = 1;
+    this.scene.background = null;
+    this.ensurePixel();
   }
 
-  /** A unit's hatching and its ink outline shells, per the look (shells would double the pixel outline). */
+  /** A unit for the pixel look: no hatching, and its ink outline shells off (they would double the outline). */
   private applyLookToUnit(u: Unit): void {
-    const pixel = this.look === 'pixel';
-    u.model.shading.hatch.value = pixel ? 0 : 1;
-    let shells = this.shells.get(u);
-    if (!shells) {
-      shells = [];
-      u.group.traverse((o) => {
-        if ((o.userData as { outline?: boolean }).outline) shells?.push(o);
-      });
-      this.shells.set(u, shells);
-    }
-    for (const s of shells) s.visible = !pixel;
+    u.model.shading.hatch.value = 0;
+    u.group.traverse((o) => {
+      if ((o.userData as { outline?: boolean }).outline) o.visible = false;
+    });
   }
 
   /**
@@ -911,11 +881,6 @@ export class BattleView3D {
     Object.assign(this.camOrbit, orbit);
     Object.assign(this.camGoal, orbit);
     this.homeOrbit = { ...orbit };
-    // Zoom around the fitted view, at least as far as the battle allows.
-    this.zoomLimits = {
-      min: Math.min(ORBIT_LIMITS.distMin, orbit.distance * 0.55),
-      max: Math.max(ORBIT_LIMITS.distMax, orbit.distance * 1.6),
-    };
     this.camBase.copy(orbitPosition(orbit, this.lookTarget));
   }
 
@@ -1009,7 +974,6 @@ export class BattleView3D {
     this.sfx.dispose();
     this.overlay.remove();
     this.resizeObs?.disconnect();
-    this.composer?.dispose();
     if (this.pixel) {
       this.pixel.composer.dispose();
       this.pixel.sceneTarget.depthTexture?.dispose();
@@ -1055,7 +1019,6 @@ export class BattleView3D {
       this.buildBench();
       this.fitLineupCamera();
     }
-    this.setupComposer();
     this.applyLook();
     // Render at the canvas's real on-screen size: the stage scales the UI, and a 3D scene drawn
     // at the design size and stretched up looks soft.
@@ -1196,33 +1159,6 @@ export class BattleView3D {
     }
   }
 
-  private setupComposer(): void {
-    const r = this.renderer;
-    if (!r) return;
-    const { width, height } = this.opts;
-    const target = new WebGLRenderTarget(width, height, { samples: 4, type: HalfFloatType });
-    const composer = new EffectComposer(r, target);
-    composer.addPass(new RenderPass(this.scene, this.camera));
-    // Effects draw straight after the scene, into the same target, so they are depth-tested against
-    // the units and the floor.
-    const fxPass = new RenderPass(this.fxScene, this.camera);
-    fxPass.clear = false;
-    composer.addPass(fxPass);
-    // No ambient occlusion pass (spec 0018): it drew the whole scene a second time for about 40% of
-    // the frame, and the ink shading and baked creases already give the contact shadows.
-    const bloom = new UnrealBloomPass(new Vector2(width, height), 0.28, 0.45, 0.92);
-    composer.addPass(bloom);
-    this.bloomPass = bloom;
-    // Finish (spec 0017): the ink grade, muted colour, burnt blacks, a heavy vignette and a fixed
-    // paper grain (no depth blur: every unit must stay readable).
-    composer.addPass(new OutputPass());
-    const grade = new ShaderPass(InkGradeShader);
-    this.gradeRes = (grade.uniforms as { uRes: { value: Vector2 } }).uRes.value;
-    this.gradeRes.set(width * r.getPixelRatio(), height * r.getPixelRatio());
-    composer.addPass(grade);
-    this.composer = composer;
-  }
-
   private adaptQuality(now: number, dtMs: number): void {
     const p = this.perf;
     if (this.quality === 0) return;
@@ -1246,7 +1182,6 @@ export class BattleView3D {
     if (avg <= 28) return; // ~36 fps or better: keep the current quality
     this.quality--;
     if (this.quality === 1) {
-      if (this.bloomPass) this.bloomPass.enabled = false;
       if (this.pixel) this.pixel.bloom.enabled = false;
       if (this.sun) {
         this.sun.shadow.mapSize.set(2048, 2048);
@@ -1265,32 +1200,20 @@ export class BattleView3D {
     if (!r) return;
     const rect = r.domElement.getBoundingClientRect();
     const onScreen = rect.width > 0 ? rect.width / this.opts.width : 1;
-    // Quantise so sub-pixel layout jitter never triggers a resize loop.
-    // The pixel look draws at a fixed low resolution, so the quality steps leave its canvas alone.
-    const pixel = this.look === 'pixel';
+    // Quantise so sub-pixel layout jitter never triggers a resize loop. The scene draws at a low
+    // resolution, so the quality steps leave the canvas alone.
     const pr =
-      Math.round(
-        Math.min(
-          pixel ? 2 : this.quality === 0 ? 1 : this.quality === 1 ? 1.5 : 2.5,
-          Math.max(
-            pixel ? 1 : this.quality === 0 ? 0.75 : 1,
-            (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75),
-          ),
-        ) * 4,
-      ) / 4;
+      Math.round(Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75))) * 4) / 4;
     if (pr === this.lastPr) return;
     this.lastPr = pr;
     r.setPixelRatio(pr);
     r.setSize(this.opts.width, this.opts.height, false);
     r.domElement.style.width = `${this.opts.width}px`;
     r.domElement.style.height = `${this.opts.height}px`;
-    this.composer?.setPixelRatio(pr);
-    this.composer?.setSize(this.opts.width, this.opts.height);
-    this.gradeRes?.set(this.opts.width * pr, this.opts.height * pr);
     this.fitPixel();
   }
 
-  /** Build the pixel pipeline the first time the pixel look is on (spec 0025). */
+  /** Build the pixel pipeline (spec 0025), once. */
   private ensurePixel(): void {
     const r = this.renderer;
     if (!r || this.pixel) return;
@@ -1345,7 +1268,7 @@ export class BattleView3D {
 
   /**
    * Size the pixel pipeline to the drawing buffer at the current zoom (spec 0026): a whole number
-   * scale k from the zoom levels; the default is the scale whose view best matches the ink look's
+   * scale k from the zoom levels; the default is the scale whose view best matches the perspective camera's
    * framing at the home orbit. A resize picks the default again and clamps the current level.
    */
   private fitPixel(): void {
@@ -1569,25 +1492,19 @@ export class BattleView3D {
     this.camOrbit.pitchDeg += (this.camGoal.pitchDeg - this.camOrbit.pitchDeg) * ease;
     this.camOrbit.distance += (this.camGoal.distance - this.camOrbit.distance) * ease;
     this.camBase.copy(orbitPosition(this.camOrbit, this.lookTarget));
-    // Gentle drift, and a small shake on heavy blows. (No zoom pulses: the camera's distance only
-    // changes when the player zooms.)
-    const cam = this.camera.position;
-    cam.copy(this.camBase);
-    cam.x += Math.sin(this.fxSec * 0.21) * 0.12;
-    cam.z += Math.cos(this.fxSec * 0.17) * 0.1;
+    // A small shake on heavy blows (the orthographic camera snaps it to whole scene pixels).
+    this.camera.position.copy(this.camBase);
+    this.camera.lookAt(this.lookTarget);
     const shake = this.shakeOff.set(0, 0, 0);
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dtMs / 1000);
       const k = this.shake * 0.12;
       shake.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, 0);
-      cam.add(shake);
     }
-    this.camera.lookAt(this.lookTarget);
-    if (this.look === 'pixel' && this.pixel) {
+    if (this.pixel) {
       this.placeOrtho(shake);
       this.renderPixel();
-    } else if (this.composer) this.composer.render();
-    else this.renderer?.render(this.scene, this.camera);
+    }
     this.layoutOverlay();
     if (this.lineup) this.layoutLineup(now);
     else if (now - this.teamsAt > 120 && this.onTeams) {
@@ -2107,26 +2024,16 @@ export class BattleView3D {
     };
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
-      if (this.look === 'pixel') {
-        // The pixel look zooms by pixel size: wheel delta adds up, one level per notch.
-        const n = this.wheelSteps.add(e.deltaY);
-        if (n === 0) return;
-        this.pixelK = stepLevel(this.pixelLevels(), this.pixelK || this.pixelDefaultK, n);
-        this.fitPixel();
-        return;
-      }
-      g.distance = Math.min(
-        this.zoomLimits.max,
-        Math.max(this.zoomLimits.min, g.distance * Math.exp(e.deltaY * 0.0012)),
-      );
-      save();
+      // Zoom changes the pixel size (spec 0026): wheel delta adds up, one level per notch.
+      const n = this.wheelSteps.add(e.deltaY);
+      if (n === 0) return;
+      this.pixelK = stepLevel(this.pixelLevels(), this.pixelK || this.pixelDefaultK, n);
+      this.fitPixel();
     };
     const reset = (): void => {
       Object.assign(g, this.lineup ? this.homeOrbit : DEFAULT_ORBIT);
-      if (this.look === 'pixel') {
-        this.pixelK = this.pixelDefaultK;
-        this.fitPixel();
-      }
+      this.pixelK = this.pixelDefaultK;
+      this.fitPixel();
       save();
     };
     const menu = (e: Event): void => e.preventDefault();
@@ -2197,7 +2104,7 @@ export class BattleView3D {
     // Intro: drop in from above with a little overshoot, staggered per unit.
     const ts = this.fxSec - u.spawnAt;
     u.shown = ts >= 0 || !u.alive;
-    const spriteOn = u.sprite !== null && this.look === 'pixel';
+    const spriteOn = u.sprite !== null;
     u.model.root.visible = u.shown && !spriteOn;
     u.sprite?.setVisible(u.shown && spriteOn);
     if (ts >= 0 && ts < 0.45) {

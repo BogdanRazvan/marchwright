@@ -60,7 +60,7 @@ export const PIXEL = {
   creaseDepth: 0.9,
   /** Palette entry the inner creases are drawn in. */
   creaseColour: 2,
-  /** Bloom at the low resolution: strength, radius and threshold (the ink look's are 0.28, 0.45, 0.92). */
+  /** Bloom at the low resolution: strength, radius and threshold (the removed ink look used 0.28, 0.45, 0.92). */
   bloomStrength: 0.35,
   bloomRadius: 0.2,
   bloomThreshold: 0.92,
@@ -86,7 +86,7 @@ export function orthoHalfHeight(distance: number, fovDeg: number): number {
 /**
  * The default pixel scale for a drawing buffer `bufferHeight` tall: the whole number scale whose view
  * box height (low resolution rows times `worldPerPixel`) is nearest `viewHeight` (world units, the
- * ink look's framing at the home orbit).
+ * perspective framing at the home orbit).
  */
 export function defaultPixelScale(
   bufferHeight: number,

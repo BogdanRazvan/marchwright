@@ -3,7 +3,6 @@ import { simulate, teamTraits, type BattleResult } from '../../core';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
-import { LookButton } from '../components/LookButton';
 import { TraitChips } from '../components/info';
 import { Tip } from '../components/Tip';
 import { UnitInspector } from '../components/UnitInspector';
@@ -66,7 +65,6 @@ export function BattleScreen() {
       ctx,
       width: el.clientWidth,
       height: el.clientHeight,
-      look: useGame.getState().look,
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;
@@ -93,9 +91,6 @@ export function BattleScreen() {
       view.current = null;
     };
   }, [result, ctx]);
-
-  const look = useGame((s) => s.look);
-  useEffect(() => view.current?.setLook(look), [look]);
 
   // A new stage scale changes the canvas's size on screen, not its layout size: refit the resolution.
   useEffect(() => {
@@ -232,7 +227,6 @@ export function BattleScreen() {
           >
             Damage <kbd>D</kbd>
           </button>
-          <LookButton />
           <Tip content={<ControlsHelp />} className="bc-help-anchor">
             <span className="bc-help" aria-label="Controls">
               ?
@@ -276,9 +270,6 @@ function ControlsHelp() {
       </div>
       <div className="key-row">
         <kbd>S</kbd> <span>Skip to the end</span>
-      </div>
-      <div className="key-row">
-        <kbd>P</kbd> <span>Ink or pixel look</span>
       </div>
       <div className="key-row">
         <kbd>Enter</kbd> <span>Continue when it is over</span>

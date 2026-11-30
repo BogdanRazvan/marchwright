@@ -1,6 +1,6 @@
 /**
  * Pixel sprite characters (spec 0026). `SPRITE_PILOT` lists the units that show their sprite in
- * the pixel look (their 3D model shows in the ink look). The preview sheets (`npm run sprites`)
+ * the battle and on the board (their hidden 3D model drives the animation). The preview sheets (`npm run sprites`)
  * were approved on 2026-11-30.
  */
 import { genin } from './genin';

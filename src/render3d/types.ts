@@ -5,14 +5,6 @@ export type BattleSpeed = 1 | 2 | 4;
 /** Team tint in the scene (rims, rings), and members of the pixel palette (spec 0025). */
 export const TEAM_COLOR = { player: '#5f9fd8', enemy: '#d0604f' } as const;
 
-/** How the battlefield is drawn: the ink look (spec 0017) or the pixel look (spec 0025). */
-export type Look = 'ink' | 'pixel';
-
-/** A stored look: anything but `'pixel'` reads as ink. */
-export function parseLook(v: unknown): Look {
-  return v === 'pixel' ? 'pixel' : 'ink';
-}
-
 /** What the battle view shows of a unit right now, for the inspector panel. */
 export interface UnitInspect {
   readonly uid: number;
@@ -48,8 +40,6 @@ export interface BattleViewOptions {
    * room when a HUD floats over the view's edges. Default 0.97 wide, 0.95 tall.
    */
   frame?: { readonly x: number; readonly y: number };
-  /** The look to start in (default ink); change it later with `setLook`. */
-  look?: Look;
 }
 
 /** Where a unit stands in lineup mode: a board square, or a slot on the bench row. */
