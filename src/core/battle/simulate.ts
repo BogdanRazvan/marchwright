@@ -1267,6 +1267,12 @@ class Battle {
         if (held && held !== owner && held.team === owner.team) target.target = null;
         return 0;
       }
+      case 'stepBack': {
+        const want = Math.round(atLevel(e.to, owner.level));
+        if (owner.alive && target.alive && t >= owner.rootUntil)
+          this.slide(owner, target, want - cheb(owner.cell, target.cell), false);
+        return 0;
+      }
       case 'knockback': {
         const pushed = this.knockback(owner, target, Math.round(atLevel(e.cells, owner.level)));
         if (!pushed && e.stunIfBlocked !== undefined && target.alive)
@@ -1314,9 +1320,18 @@ class Battle {
 
   /** Push target straight away from the owner, one free cell at a time. True if it moved. */
   knockback(owner: Unit, target: Unit, cells: number): boolean {
+    return this.slide(target, owner, cells, true);
+  }
+
+  /**
+   * Moves `mover` up to `cells` cells straight away from `away`, through free cells. `forced`: a
+   * push (a quick shove) rather than the unit's own step. Returns whether it moved.
+   */
+  slide(mover: Unit, away: Unit, cells: number, forced: boolean): boolean {
+    const target = mover;
     if (!target.alive || cells <= 0 || target.stats.moveSpeed <= 0) return false;
-    const dx = Math.sign(target.cell.x - owner.cell.x);
-    const dy = Math.sign(target.cell.y - owner.cell.y);
+    const dx = Math.sign(target.cell.x - away.cell.x);
+    const dy = Math.sign(target.cell.y - away.cell.y);
     if (dx === 0 && dy === 0) return false;
     const from = target.cell;
     let to = from;
@@ -1330,7 +1345,9 @@ class Battle {
     this.grid.delete(cellKey(from));
     target.cell = to;
     this.grid.set(cellKey(to), target);
-    const arrive = this.tick + 3;
+    const arrive = forced
+      ? this.tick + 3
+      : this.tick + Math.max(1, Math.round((this.tps * cheb(from, to)) / target.stats.moveSpeed));
     target.busyUntil = Math.max(target.busyUntil, arrive);
     this.emit({
       type: 'unitMoved',
@@ -1339,7 +1356,7 @@ class Battle {
       from,
       to,
       arriveTick: arrive,
-      forced: true,
+      forced,
     });
     this.moved(target, cheb(from, to));
     return true;

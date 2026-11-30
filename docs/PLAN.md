@@ -769,3 +769,17 @@ warband stays 1 star (three copies are rarely offered), a slot a 3 star would fi
 Initiate to Daoist +132%, Daoist to Master +117%, both over the +100% floor (a 1500 run sim after this
 final tune: still 22.9%, below the 25 to 40% band). Your call: leave it below the band for now, until
 more legendaries exist.
+
+## Change: Ashigaru deals his damage from reach (2026-11-30)
+
+Your call: the Ashigaru's damage was too low for a fighter meant to hit from behind the line. His
+Shove dealt nothing and pushed his target from 2 cells to 3, out of his own reach. Now Shove jabs for
+120 physical damage and he steps back until the target is 2 cells away (a new `stepBack` effect,
+sharing the knockback's straight line move); the target is not pushed and still lets go of the ally
+it fought. Yari Reach rises from +40% to +60% damage at 2 cells. To keep the line's step over the
++100% floor, the Gokenin's attack damage goes from 150 to 160.
+
+Numbers before and after: `npm run stars` peer score (1 star, cost 2) Ashigaru −0.12 to +0.07;
+Ashigaru to Gokenin +134% to +106%, Gokenin to Daimyo +109% to +104%. `npm run sim` (1500 runs):
+win rate 22.9% to 24.7%; Ashigaru held at the end, win rate 21.9% to 25.0%. Side effect: the Monk's
+peer score reads −0.35, outside the ±0.3 band, as its cost 2 peers got stronger (it was −0.26).

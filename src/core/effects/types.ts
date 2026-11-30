@@ -135,6 +135,11 @@ export type Effect =
    * `stunIfBlocked`, a target that can't be pushed at all is stunned that long instead.
    */
   | { readonly type: 'knockback'; readonly cells: Scalar; readonly stunIfBlocked?: Scalar }
+  /**
+   * The owner steps straight away from the target until it is `to` cells away, as far as free cells
+   * allow (Ashigaru's Shove). Not while rooted.
+   */
+  | { readonly type: 'stepBack'; readonly to: Scalar }
   /** Entangle: the target cannot move (it can still attack and cast). */
   | { readonly type: 'root'; readonly durationSec: Scalar }
   /** Enemies cannot pick the target until it expires or the target lands a basic attack. */

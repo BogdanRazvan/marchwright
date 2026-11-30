@@ -81,6 +81,8 @@ function effectMain(e: Effect, o: TextOpts): string {
       return round1(atLevel(e.count, o.level));
     case 'knockback':
       return round1(atLevel(e.cells, o.level));
+    case 'stepBack':
+      return round1(atLevel(e.to, o.level));
     case 'buff':
       return e.buff.durationSec !== undefined ? round1(atLevel(e.buff.durationSec, o.level)) : '';
     case 'revive':

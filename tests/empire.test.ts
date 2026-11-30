@@ -227,14 +227,32 @@ describe('Eastern Empire mechanics', () => {
     };
     const ad = units.ashigaru?.stats.attackDamage ?? 0;
     expect(hit(4)).toBe(Math.round(ad / tempo));
-    expect(hit(3)).toBe(Math.round((ad / tempo) * 1.4));
+    const reach = units.ashigaru?.passive?.stats?.flat?.reachBonus ?? 0;
+    expect(reach).toBe(60);
+    expect(hit(3)).toBe(Math.round((ad / tempo) * (1 + reach / 100)));
   });
 
-  it('Shove: pushes the target back a cell', () => {
-    const r = battle([setup('ashigaru', 3, 6, mana)], [setup('t_dummy', 3, 4)]);
-    expect(eventsOf(r, 'unitMoved').some((m) => m.forced && m.uid === uidOf(r, 't_dummy', 'enemy'))).toBe(
+  it('Shove: jabs an adjacent target and steps back to 2 cells, the target stays put', () => {
+    const r = battle([setup('ashigaru', 3, 6, mana)], [setup('t_dummy', 3, 5, still)]);
+    const me = uidOf(r, 'ashigaru');
+    const dummy = uidOf(r, 't_dummy', 'enemy');
+    const cast = eventsOf(r, 'abilityCast').find((c) => c.uid === me);
+    expect(cast).toBeDefined();
+    expect(eventsOf(r, 'damage').some((d) => d.source === me && d.cause === 'ability' && d.amount > 0)).toBe(
       true,
     );
+    const step = eventsOf(r, 'unitMoved').find((m) => m.uid === me && m.tick === cast?.tick);
+    expect(step?.forced).toBe(false);
+    expect(step?.to).toEqual({ x: 3, y: 7 });
+    expect(eventsOf(r, 'unitMoved').some((m) => m.uid === dummy)).toBe(false);
+  });
+
+  it('Shove: no step back when the target is already 2 cells away', () => {
+    const r = battle([setup('ashigaru', 3, 6, mana)], [setup('t_dummy', 3, 4, still)]);
+    const me = uidOf(r, 'ashigaru');
+    const cast = eventsOf(r, 'abilityCast').find((c) => c.uid === me);
+    expect(cast).toBeDefined();
+    expect(eventsOf(r, 'unitMoved').some((m) => m.uid === me && m.tick === cast?.tick)).toBe(false);
   });
 
   it("Retainer's Duty: guards a ranged ally hit in melee, at most once every 5s", () => {

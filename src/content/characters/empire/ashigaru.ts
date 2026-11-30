@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'shove',
       name: 'Shove',
       description:
-        'Pushes his target back {0.0} cell; if it was fighting another ally, it lets go of that ally.',
+        'Jabs his target for {0.0} physical damage and steps back until it is {0.1} cells away; if it was fighting another ally, it lets go of that ally.',
       steps: [
         {
           target: {
@@ -86,8 +86,13 @@ export default defineCharacter({
           },
           effects: [
             {
-              type: 'knockback',
-              cells: 1,
+              type: 'damage',
+              damageType: 'physical',
+              amount: { flat: 120, ap: true },
+            },
+            {
+              type: 'stepBack',
+              to: 2,
             },
             {
               type: 'dropTarget',
@@ -103,7 +108,7 @@ export default defineCharacter({
       description: 'Strikes from 2 cells away, and deals {stats.flat.reachBonus}% more to a target that far.',
       stats: {
         flat: {
-          reachBonus: 40,
+          reachBonus: 60,
         },
       },
     },
