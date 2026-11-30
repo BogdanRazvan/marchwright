@@ -23,6 +23,7 @@ Range: <cells, 1 = melee>
 Attack priority: ...
 Turn speed: very slow | slow | normal | fast | very fast
 Battle style: dps | tank | support | disabler | summoner (first = main job)
+Class: vanguard | blade | mystic | marksman (one per line, never changes on evolution)
 Overall stats: low/normal/high defense, low/normal/high attack
 Abilities: Passive: ... Active: ...
 Upgrades to: <next name>
@@ -50,6 +51,8 @@ the stat default in `src/content/config.ts` and a test. Record each one in the s
 ## 4. Files to touch
 
 - `src/content/characters/<faction>/<id>.ts` × 3, listed in `characters/index.ts`.
+- `class: '<id>'` next to `faction` in every file of the line; a new class needs a `kind: 'class'` trait
+  (see faction-builder).
 - `looks`: KayKit `body`, `props`, `clips`, hues, and `looks.figure` with its own build, head and
   garb per star (`tests/figures.test.ts` fails on a repeat). New hair or headwear needs a mapping
   in `src/art/human.ts`. Show growth across stars (cape, circlet, crown, longer beard).

@@ -9,6 +9,11 @@ A faction is a `TraitDef` in `src/content/traits.ts`. It counts distinct unit ID
 Each threshold is `match: 'atLeast'` (default) or `'exactly'`; the highest threshold met applies.
 Counts must be 1..(teamSize.max + extraSlotPrices.length), currently 11.
 
+Classes (spec 0030) are traits too (`kind: 'class'`, 2 / 4). Each unit counts toward its faction and
+its class. Default to `appliesTo: 'allAllies'`; at 4 a trait may add `memberStats`/`memberTriggers`
+(more for its own units). Members-only bonuses are for deep traits with about 6+ lines. `npm run
+factions` measures classes with the same bands.
+
 ## 1. Pick a shape no other faction uses
 
 Factions must feel different, so the activation shape comes first:
