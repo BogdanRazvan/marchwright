@@ -682,3 +682,11 @@ Follow up, your call: the fight starts with exactly the camera and zoom of the b
 Fight is pressed. A double click returns to it. A battle resumed from a save, with no lineup before
 it, falls back to the angle above and `BATTLE_FRAMING`. Checked in the browser: the prepare screen
 and the first battle frame line up unit for unit.
+
+## Change: pixel art arrows (2026-11-30)
+
+Your call: arrows should look like arrows. The bow and crossbow shot is now a pixel art arrow drawn
+at the characters' scale (one art pixel per sprite pixel): pale fletching, an ash shaft and an iron
+head with a lit edge, traced in the sprites' dark outline. It turns to its flight as seen on screen,
+nose up then down along the arc, keeps its own colours (no tint by the shooter) and leaves no white
+streak. Magic orbs are unchanged. Checked in the browser mid flight.

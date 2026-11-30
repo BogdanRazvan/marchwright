@@ -4,9 +4,7 @@
  */
 import {
   AdditiveBlending,
-  ConeGeometry,
   CylinderGeometry,
-  PlaneGeometry,
   CanvasTexture,
   Color,
   DoubleSide,
@@ -19,11 +17,64 @@ import {
   SpriteMaterial,
   SRGBColorSpace,
   Vector3,
+  NearestFilter,
+  type Camera,
   type Texture,
   BufferAttribute,
   BufferGeometry,
   ShaderMaterial,
 } from 'three';
+import { PIXEL } from './pixel';
+
+/**
+ * The arrow as pixel art, pointing right: fletching, shaft, steel head, then a dark outline traced
+ * around it like the character sprites, so it reads as one of them in flight.
+ */
+const ARROW_ROWS = [
+  '.ff..................hh.',
+  '..ff.................hHh',
+  '.sssssssssssssssssssshHHH',
+  '..FF.................hHh',
+  '.FF..................hh.',
+];
+const ARROW_COLORS: Record<string, string> = {
+  f: '#efe6d2', // fletching, lit
+  F: '#b9ab92', // fletching, shade
+  s: '#8a5a2e', // ash shaft
+  h: '#9aa3ad', // iron head
+  H: '#e6ecf2', // its bright edge
+};
+const ARROW_OUTLINE = '#1d1612';
+
+function arrowTexture(): { tex: Texture; w: number; h: number } {
+  const rows = ARROW_ROWS.map((r) => r.padEnd(25, '.'));
+  const w = (rows[0]?.length ?? 0) + 2;
+  const h = rows.length + 2;
+  const filled = (x: number, y: number): boolean => (rows[y - 1]?.[x - 1] ?? '.') !== '.';
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d') as CanvasRenderingContext2D;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const ch = rows[y - 1]?.[x - 1] ?? '.';
+      const col =
+        ch !== '.'
+          ? ARROW_COLORS[ch]
+          : filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)
+            ? ARROW_OUTLINE
+            : undefined;
+      if (!col) continue;
+      g.fillStyle = col;
+      g.fillRect(x, y, 1, 1);
+    }
+  const tex = new CanvasTexture(c);
+  tex.magFilter = NearestFilter;
+  tex.minFilter = NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = SRGBColorSpace;
+  return { tex, w, h };
+}
 
 function glowTexture(): Texture {
   const c = document.createElement('canvas');
@@ -107,6 +158,8 @@ interface Shot {
   /** Tinted parts: arrow fletching, or the orb's halo. */
   tint: MeshBasicMaterial | SpriteMaterial;
   halo: Sprite | null;
+  /** The arrow's pixel art card, turned each frame to its flight on screen. */
+  card: Sprite | null;
 }
 
 export interface ParticleOpts {
@@ -209,6 +262,7 @@ class Trail {
 export class Fx3D {
   readonly group = new Group();
   private readonly glow = glowTexture();
+  private arrow: { tex: Texture; w: number; h: number } | null = null;
   private readonly star = starTexture();
   private readonly particles: Particle[] = [];
   private readonly rings: Timed[] = [];
@@ -410,7 +464,9 @@ export class Fx3D {
       if (hsl.s < 0.2) s.color.set('#bcd8ff');
       else s.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.max(0.55, hsl.l));
     }
-    s.tint.color.copy(s.color);
+    // The arrow keeps its drawn colours; the orb's halo takes the caster's.
+    if (s.card) s.tint.color.set(0xffffff);
+    else s.tint.color.copy(s.color);
     if (kind === 'orb') s.tint.color.multiplyScalar(1.5);
     s.trail.setColor(kind === 'bolt' ? new Color('#fff4dc') : s.color);
     s.trail.reset();
@@ -424,6 +480,7 @@ export class Fx3D {
     now: number,
     tick: number,
     onLand?: (at: Vector3, kind: 'bolt' | 'orb', color: Color) => void,
+    camera?: Camera,
   ): void {
     for (const t of this.trails.values()) t.update(now);
     for (const p of this.particles) {
@@ -514,6 +571,17 @@ export class Fx3D {
       this.dir.normalize();
       this.aim.copy(this.tmp).add(this.dir);
       s.root.lookAt(this.aim);
+      if (s.card && camera) {
+        // Turn the pixel arrow to its flight as seen on screen.
+        this.tip.copy(this.tmp).project(camera);
+        this.base.copy(this.aim).project(camera);
+        const aspect = (camera as Camera & { aspect?: number }).aspect ?? 1;
+        (s.card.material).rotation = Math.atan2(
+          this.base.y - this.tip.y,
+          (this.base.x - this.tip.x) * aspect,
+        );
+        continue;
+      }
       // Streak: a thin ribbon lying flat across the flight direction.
       this.side.set(-this.dir.z, 0, this.dir.x).normalize();
       const w = s.kind === 'bolt' ? 0.012 : 0.04;
@@ -571,6 +639,7 @@ export class Fx3D {
       } else if (o instanceof Sprite) o.material.dispose();
     });
     this.glow.dispose();
+    this.arrow?.tex.dispose();
     this.star.dispose();
   }
 
@@ -605,43 +674,21 @@ export class Fx3D {
       emitAt: 0,
       tint,
       halo,
+      card: null,
     };
   }
 
-  /** An arrow: wooden shaft, bright steel head and tinted fletching, with a faint glint. */
+  /** An arrow: a pixel art card in the characters' scale (one art pixel per sprite pixel). */
   private makeArrow(): Shot {
     const root = new Group();
-    const wood = new MeshBasicMaterial({ color: 0xead2a2 });
-    const steel = new MeshBasicMaterial({ color: 0xf4f1ea });
-    const fletch = new MeshBasicMaterial({ color: 0xffffff, side: DoubleSide });
-    const shaft = new Mesh(new CylinderGeometry(0.009, 0.009, 0.34, 6), wood);
-    shaft.rotation.x = Math.PI / 2;
-    const head = new Mesh(new ConeGeometry(0.024, 0.075, 8), steel);
-    head.rotation.x = Math.PI / 2;
-    head.position.z = 0.2;
-    root.add(shaft, head);
-    for (const r of [0, Math.PI / 2]) {
-      const vane = new Mesh(new PlaneGeometry(0.03, 0.07), fletch);
-      vane.position.z = -0.14;
-      vane.rotation.set(Math.PI / 2, r, 0);
-      root.add(vane);
-    }
-    const glint = new Sprite(
-      new SpriteMaterial({
-        map: this.glow,
-        color: 0xffe7b0,
-        transparent: true,
-        opacity: 0.55,
-        blending: AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    glint.scale.setScalar(0.13);
-    glint.position.z = 0.2;
-    root.add(glint);
-    // A touch larger than life so it reads from the high camera.
-    root.scale.setScalar(1.35);
-    return this.newShot('bolt', root, fletch, null, new Trail('#fff4dc', 0.1, 1, 0.6));
+    const { tex, w, h } = this.arrow ?? (this.arrow = arrowTexture());
+    const mat = new SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.5, depthWrite: false });
+    const card = new Sprite(mat);
+    card.scale.set(w * PIXEL.worldPerPixel, h * PIXEL.worldPerPixel, 1);
+    root.add(card);
+    const shot = this.newShot('bolt', root, mat, null, new Trail('#fff4dc', 0.1, 1, 0.6));
+    shot.card = card;
+    return shot;
   }
 
   /** A magic orb: a white-hot core in a softly pulsing tinted halo. */

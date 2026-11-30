@@ -1444,28 +1444,33 @@ export class BattleView3D {
         this.fx.trailPoint(u.uid, tip, base, u.look.stars >= 3 ? u.look.color : '#fff2d8', this.fxSec);
       }
     }
-    this.fx.update(this.fxSec, this.cursor, (at, kind, color) => {
-      // Clean impact: one quick flash, a few sparks; orbs add a small soft burst.
-      const c = kind === 'orb' ? color : '#fff1cf';
-      this.fx.particlesAt(at, c, this.fxSec, {
-        count: 1,
-        spread: 0,
-        speed: 0,
-        rise: 0,
-        life: 0.14,
-        size: 0.36,
-      });
-      this.fx.particlesAt(at, c, this.fxSec, {
-        count: kind === 'orb' ? 7 : 5,
-        speed: 1.1,
-        spread: 0.03,
-        life: 0.28,
-        size: 0.06,
-        rise: 0.25,
-        gravity: kind === 'bolt' ? 2.5 : 0,
-      });
-      if (kind === 'orb') this.fx.bubble(at, 0.05, 0.3, `#${color.getHexString()}`, this.fxSec, 0.22, 0.4);
-    });
+    this.fx.update(
+      this.fxSec,
+      this.cursor,
+      (at, kind, color) => {
+        // Clean impact: one quick flash, a few sparks; orbs add a small soft burst.
+        const c = kind === 'orb' ? color : '#fff1cf';
+        this.fx.particlesAt(at, c, this.fxSec, {
+          count: 1,
+          spread: 0,
+          speed: 0,
+          rise: 0,
+          life: 0.14,
+          size: 0.36,
+        });
+        this.fx.particlesAt(at, c, this.fxSec, {
+          count: kind === 'orb' ? 7 : 5,
+          speed: 1.1,
+          spread: 0.03,
+          life: 0.28,
+          size: 0.06,
+          rise: 0.25,
+          gravity: kind === 'bolt' ? 2.5 : 0,
+        });
+        if (kind === 'orb') this.fx.bubble(at, 0.05, 0.3, `#${color.getHexString()}`, this.fxSec, 0.22, 0.4);
+      },
+      this.camera,
+    );
     this.sfx.update(this.fxSec);
     if (this.fxSec - this.dustAt > 0.12) {
       // Dust motes drifting through the torchlight.
