@@ -197,8 +197,8 @@ interface P {
  * Riders (spec 0027): the horse at a fixed spot (each gait pose carries its own rise and fall), the
  * rider seated on the saddle, following the horse's back.
  */
-const HORSE_AT = [19, 36] as const;
-const RIDER = { dx: 14, dy: 11, leg: [36, 54], cloth: [30, 53] } as const;
+const HORSE_AT = [18, 32] as const;
+const RIDER = { dx: 15, dy: 6, leg: [37, 50], cloth: [31, 49] } as const;
 /** Light torsos are two rows shorter, so they sit two rows lower. */
 const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0 };
 /** Horse pose per stride, and how far its back rises or falls (the rider follows). */
@@ -305,7 +305,7 @@ function animsFor(k: KitUnit, headRows: number): Record<SpriteRole, SpriteAnim> 
   const shielded = k.offhand?.startsWith('shield') === true;
   const heapId = k.build === 'robe' ? 'heap_robe' : k.build === 'light' ? 'heap_light' : 'heap_plate';
   const heap = k.mount
-    ? [at('horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 4, k.build === 'light' ? 80 : 77)]
+    ? [at('horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 2, k.build === 'light' ? 80 : 77)]
     : [at(heapId, k.build === 'robe' ? 12 : 10, k.build === 'light' ? 51 : k.build === 'robe' ? 50 : 48)];
   // The tip of the weapon at contact, for the spark or shot.
   const tip: Record<Style, SpritePlacement[]> = {
