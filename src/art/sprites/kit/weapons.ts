@@ -322,8 +322,8 @@ export function reachArm(
       }
     }
   };
-  limb(from, elbow, [-1.5, -0.5, 0.5, 1.5]);
-  limb(elbow, to, [-1, 0, 1]);
+  limb(from, elbow, [-2, -1, 0, 1, 2]);
+  limb(elbow, to, [-1.5, -0.5, 0.5, 1.5]);
   const hx = Math.round(to[0]);
   const hy = Math.round(to[1]);
   for (const [dx, dy, ch] of [

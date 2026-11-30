@@ -939,3 +939,7 @@ pixels down (a long forearm, the bend hidden in the sleeve) and 8 forward (a str
 Follow up, your call (move the weapon left, even over the face): two-handed weapons and the far arm
 sit closer to the body, 3 pixels at rest and 2 raised or thrust (`TWO_HANDED_PULL`); the swing pose
 stays out. The Samanera Monk's staff now passes his nose.
+
+Follow up, your call (still too long and thin): the near arm of a two-handed grip is thicker, a 5
+pixel upper arm and a 4 pixel forearm (from 4 and 3), and shorter: it starts 2 pixels further
+forward at the shoulder, with the elbow 11 pixels down and 5 forward (from 13 and 3).
