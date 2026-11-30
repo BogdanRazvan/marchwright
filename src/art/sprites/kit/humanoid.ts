@@ -346,25 +346,26 @@ function heldFor(k: KitUnit): Held | null {
       ay: h.at[1],
     };
     if (TWO_HANDED.has(k.weapon)) {
-      // The near hand closes on the grip below the far hand (toward the butt): a hand's width down on a
-      // sword's hilt, further down a long shaft, at the spot nearest the near shoulder, so the arm
-      // stays about an arm's length instead of stretching across the body.
+      // The near arm holds the weapon low, the way two hands hold a staff or a great sword: the upper
+      // arm hangs at the side like the free arm does, the forearm bends forward across the waist, and
+      // the hand closes on the grip below the far hand (a hand's width down a sword's hilt, further
+      // down a long shaft) at the spot nearest the elbow.
       const b = BUILD[k.build];
       const a = (h.angle * Math.PI) / 180;
       const dir = [Math.sin(a), -Math.cos(a)] as const;
-      const sh: [number, number] = [b.arm[0] + 4, b.arm[1] + 1];
+      const sh: [number, number] = [b.arm[0] + 1.5, b.arm[1] + 1];
+      const elbow: [number, number] = [b.arm[0] + 2, b.arm[1] + 7];
       const gxs = gx + b.shoulder[0];
       const gys = gy + b.shoulder[1];
-      const tNear = (sh[0] - gxs) * dir[0] + (sh[1] - gys) * dir[1];
+      const tNear = (elbow[0] - gxs) * dir[0] + (elbow[1] - gys) * dir[1];
       const t = Math.min(-3, Math.max(-GRIP_SPAN[k.weapon as 'gsword'], tNear));
       const hand: [number, number] = [Math.round(gxs + dir[0] * t) - 1, Math.round(gys + dir[1] * t) - 1];
-      const r = reachArm(`reach_${pose}`, sh, hand);
+      // A raised grip (overhead, a high thrust) lifts the elbow with it: the arm bends on its own.
+      const r = reachArm(`reach_${pose}`, sh, hand, hand[1] >= elbow[1] - 3 ? elbow : undefined);
       parts.push(r.part);
       poses[pose].reach = { id: r.part.id, x: r.at[0], y: r.at[1], hx: hand[0], hy: hand[1] };
     }
   }
-  // The near fist, drawn over the body on a two-handed grip.
-  if (TWO_HANDED.has(k.weapon)) parts.push({ id: 'fist', rows: ['kl', 'lm'] });
   return { parts, poses };
 }
 
@@ -556,11 +557,9 @@ function standPoser(
     }
     const front = p.front === true || twoHands;
     if (!front) out.push(...weaponAt);
-    // A two-handed grip: the second arm passes behind the body, so only its forearm and fist show at
-    // the grip (drawn across the chest it read as one long, thin arm).
+    // A two-handed grip: the near arm, over the body, bent to the grip.
     const reach = held?.poses[p.pose ?? 'rest'].reach;
-    const reachBehind = reach && !(k.offhand ?? null);
-    if (reachBehind) out.push(at(reach.id, reach.x + dx, reach.y + dy));
+    const reachFront = reach && !(k.offhand ?? null);
     out.push(legPart);
     out.push(at(b.torso, b.at[0] + dx, b.at[1] + dy));
     const [hx0, hy0] = k.headAt ?? [0, 0];
@@ -579,8 +578,8 @@ function standPoser(
     } else if (off) {
       const [ox, oy] = OFFHAND_AT[off];
       out.push(at(off, ox + b.off[0] + dx + (p.ox ?? 0), oy + b.off[1] + dy + (p.oy ?? 0)));
-    } else if (reachBehind) {
-      out.push(at('fist', reach.hx + dx, reach.hy + dy));
+    } else if (reachFront) {
+      out.push(at(reach.id, reach.x + dx, reach.y + dy));
     } else if (!twoHands) {
       const raised = (p.oy ?? 0) < -2;
       out.push(

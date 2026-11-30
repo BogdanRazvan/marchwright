@@ -280,13 +280,14 @@ export function crossbowPart(
 /**
  * An arm reaching from the shoulder `from` to the hand `to` (both in canvas pixels): an upper arm
  * four pixels thick and a forearm three thick, bent at the elbow (which drops below the line when
- * the hand is nearer than a straight arm), lit on its upper side, ending in a fist. Used for the
- * second hand on a two-handed grip. Returns the part and its top left corner.
+ * the hand is nearer than a straight arm, or at `bend` when given), lit on its upper side, ending in a
+ * fist. Used for the second hand on a two-handed grip. Returns the part and its top left corner.
  */
 export function reachArm(
   id: string,
   from: readonly [number, number],
   to: readonly [number, number],
+  bend?: readonly [number, number],
 ): { part: SpritePart; at: readonly [number, number] } {
   const px: Pixels = { at: new Map() };
   /** A straight arm, shoulder to fist, in pixels. */
@@ -301,7 +302,7 @@ export function reachArm(
     nx = -nx;
     ny = -ny;
   }
-  const elbow = [mid[0] + nx * sag, mid[1] + ny * sag] as const;
+  const elbow = bend ?? ([mid[0] + nx * sag, mid[1] + ny * sag] as const);
   const limb = (
     a: readonly [number, number],
     b: readonly [number, number],

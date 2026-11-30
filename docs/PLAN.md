@@ -924,3 +924,9 @@ Follow up, your call (still looked long): the second arm of a two-handed grip no
 body, the way pixel games draw it, so only its forearm and fist show at the grip; the fist is drawn
 over the body. Tried first and dropped: pulling the weapon 2 to 4 pixels in toward the body, which
 put the Samanera Monk's staff across his face. Checked idle and attack poses in the sheets.
+
+Follow up, your call (with the arm behind the body they looked one handed): the near arm is back
+over the body, holding the weapon low the way two hands hold a staff or a great sword. The upper arm
+hangs at the side like the free arm, the forearm bends forward across the waist, and the hand grips
+below the far hand at the spot nearest the elbow. A raised grip (overhead, a high thrust) lifts the
+elbow and the arm bends on its own. Checked idle and attack poses in the sheets.
