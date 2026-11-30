@@ -201,7 +201,7 @@ interface P {
  */
 const HORSE_AT = [12, 32] as const;
 /** How far the horse's back rises (negative) or falls in each gallop phase. */
-const GALLOP_LIFT = [0, 0, 0, 0, -1, -1, -2, -1] as const;
+const GALLOP_LIFT = [0, 0, -1, -1, -1, -2, -1, 0] as const;
 const RIDER = { dx: 15, dy: 6, leg: [37, 50], cloth: [31, 49] } as const;
 /** Light torsos are two rows shorter, so they sit two rows lower. */
 const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0 };
