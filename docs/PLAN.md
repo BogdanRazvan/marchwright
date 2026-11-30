@@ -935,3 +935,7 @@ Follow up, your call (the forearm looked too long and unbent): the elbow drops t
 below the shoulder and 3 forward, so the near arm hangs down the side and the forearm comes forward
 to the grip in a clear bend, about as long as the upper arm. Tried and dropped: the elbow 7 or 9
 pixels down (a long forearm, the bend hidden in the sleeve) and 8 forward (a straight diagonal).
+
+Follow up, your call (move the weapon left, even over the face): two-handed weapons and the far arm
+sit closer to the body, 3 pixels at rest and 2 raised or thrust (`TWO_HANDED_PULL`); the swing pose
+stays out. The Samanera Monk's staff now passes his nose.

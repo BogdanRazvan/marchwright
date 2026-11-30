@@ -277,6 +277,8 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
 };
 /** Weapons held in both hands: the near arm reaches across to the grip. */
 const TWO_HANDED: ReadonlySet<Weapon> = new Set(['gsword', 'axe2h', 'bo']);
+/** Pixels the far arm and a two-handed weapon come in toward the body, per pose (the swing stays out). */
+const TWO_HANDED_PULL: Partial<Record<'rest' | 'up' | 'fwd' | 'strike', number>> = { rest: 3, up: 2, fwd: 2 };
 /** How far below the far hand (pixels along the shaft) the near hand may grip. */
 const GRIP_SPAN = { gsword: 3, axe2h: 7, bo: 8 } as const;
 
@@ -335,14 +337,16 @@ function heldFor(k: KitUnit): Held | null {
           ? crossbowPart(h.angle, id, pose !== 'strike')
           : weaponPart(k.weapon as WeaponKind, h.angle, id);
     parts.push(made.part);
-    const gx = h.at[0] + h.grip[0];
+    // A two-handed weapon is held in closer to the body: the far arm and the weapon come in.
+    const pull = TWO_HANDED.has(k.weapon) ? (TWO_HANDED_PULL[pose] ?? 0) : 0;
+    const gx = h.at[0] - pull + h.grip[0];
     const gy = h.at[1] + h.grip[1];
     poses[pose] = {
       weapon: id,
       wx: gx - made.grip[0],
       wy: gy - made.grip[1],
       arm: h.arm,
-      ax: h.at[0],
+      ax: h.at[0] - pull,
       ay: h.at[1],
     };
     if (TWO_HANDED.has(k.weapon)) {
