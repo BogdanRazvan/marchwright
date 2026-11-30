@@ -113,14 +113,24 @@ export interface StatLine {
   readonly value: string;
 }
 
-/** Stat rows as the battle uses them: `tempo` is config.battle.attackTempo (fewer, heavier blows). */
-export function statLines(s: Stats, tempo = 1): StatLine[] {
+/** A hit of `v` with the battle's damage range (spec 0034): "122 to 150", or just "136" without one. */
+function hitRange(v: number, spread: number): string {
+  if (spread <= 0) return r1(v);
+  return `${Math.round(v * (1 - spread))} to ${Math.round(v * (1 + spread))}`;
+}
+
+/**
+ * Stat rows as the battle uses them: `tempo` is config.battle.attackTempo (fewer, heavier blows), `spread`
+ * is config.battle.damageSpread (each hit lands within it either way).
+ */
+export function statLines(s: Stats, tempo = 1, spread = 0): StatLine[] {
   return [
     { label: 'Health', value: r1(s.maxHp) },
-    { label: 'Attack', value: r1(s.attackDamage / tempo) },
+    { label: 'Attack', value: hitRange(s.attackDamage / tempo, spread) },
     { label: 'Attack speed', value: `${(s.attackSpeed * tempo).toFixed(2)}/s` },
     { label: 'Range', value: String(s.range) },
     { label: 'Armor', value: r1(s.armor) },
+    ...(s.critChance ? [{ label: 'Crit', value: `${r1(s.critChance * 100)}% ×${r1(s.critDamage)}` }] : []),
     ...(s.magicResist ? [{ label: 'Magic resist', value: r1(s.magicResist) }] : []),
     ...(s.armorPen ? [{ label: 'Armor pen', value: `${r1(s.armorPen * 100)}%` }] : []),
     ...(s.magicPen ? [{ label: 'Magic pen', value: `${r1(s.magicPen * 100)}%` }] : []),

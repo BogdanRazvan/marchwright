@@ -129,7 +129,9 @@ export function UnitInspector({
           </div>
         )}
 
-        {stats && <StatGrid stats={stats} start={start} tempo={tempo} />}
+        {stats && (
+          <StatGrid stats={stats} start={start} tempo={tempo} spread={ctx.config.battle.damageSpread} />
+        )}
 
         {items.length > 0 && (
           <div className="tt-row">
@@ -170,10 +172,20 @@ export function UnitInspector({
 }
 
 /** The unit's stats now; a line a buff or debuff has changed shows it, and what it was. */
-function StatGrid({ stats, start, tempo }: { stats: Stats; start: Stats | null; tempo: number }) {
-  const before = new Map((start ? statLines(start, tempo) : []).map((l) => [l.label, l.value]));
+function StatGrid({
+  stats,
+  start,
+  tempo,
+  spread,
+}: {
+  stats: Stats;
+  start: Stats | null;
+  tempo: number;
+  spread: number;
+}) {
+  const before = new Map((start ? statLines(start, tempo, spread) : []).map((l) => [l.label, l.value]));
   // Mana is shown live in its bar above.
-  const lines = statLines(stats, tempo).filter((l) => l.label !== 'Mana');
+  const lines = statLines(stats, tempo, spread).filter((l) => l.label !== 'Mana');
   return (
     <div className="stat-grid">
       {lines.map((l) => {

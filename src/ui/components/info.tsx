@@ -229,7 +229,7 @@ export function UnitTooltip({
       </div>
       {s && (
         <div className="stat-grid">
-          {statLines(s, ctx.config.battle.attackTempo).map((l) => (
+          {statLines(s, ctx.config.battle.attackTempo, ctx.config.battle.damageSpread).map((l) => (
             <div key={l.label}>
               <span className="dim">{l.label}</span> {l.value}
             </div>
