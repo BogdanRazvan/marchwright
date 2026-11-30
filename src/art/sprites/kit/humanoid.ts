@@ -295,8 +295,8 @@ interface Held {
       arm: string;
       ax: number;
       ay: number;
-      /** Two-handed weapons: the near arm reaching to the grip. */
-      reach?: { id: string; x: number; y: number };
+      /** Two-handed weapons: the near arm reaching to the grip, and where its fist closes. */
+      reach?: { id: string; x: number; y: number; hx: number; hy: number };
     }
   >;
 }
@@ -360,9 +360,11 @@ function heldFor(k: KitUnit): Held | null {
       const hand: [number, number] = [Math.round(gxs + dir[0] * t) - 1, Math.round(gys + dir[1] * t) - 1];
       const r = reachArm(`reach_${pose}`, sh, hand);
       parts.push(r.part);
-      poses[pose].reach = { id: r.part.id, x: r.at[0], y: r.at[1] };
+      poses[pose].reach = { id: r.part.id, x: r.at[0], y: r.at[1], hx: hand[0], hy: hand[1] };
     }
   }
+  // The near fist, drawn over the body on a two-handed grip.
+  if (TWO_HANDED.has(k.weapon)) parts.push({ id: 'fist', rows: ['kl', 'lm'] });
   return { parts, poses };
 }
 
@@ -554,6 +556,11 @@ function standPoser(
     }
     const front = p.front === true || twoHands;
     if (!front) out.push(...weaponAt);
+    // A two-handed grip: the second arm passes behind the body, so only its forearm and fist show at
+    // the grip (drawn across the chest it read as one long, thin arm).
+    const reach = held?.poses[p.pose ?? 'rest'].reach;
+    const reachBehind = reach && !(k.offhand ?? null);
+    if (reachBehind) out.push(at(reach.id, reach.x + dx, reach.y + dy));
     out.push(legPart);
     out.push(at(b.torso, b.at[0] + dx, b.at[1] + dy));
     const [hx0, hy0] = k.headAt ?? [0, 0];
@@ -572,9 +579,8 @@ function standPoser(
     } else if (off) {
       const [ox, oy] = OFFHAND_AT[off];
       out.push(at(off, ox + b.off[0] + dx + (p.ox ?? 0), oy + b.off[1] + dy + (p.oy ?? 0)));
-    } else if (held?.poses[p.pose ?? 'rest'].reach) {
-      const r = held.poses[p.pose ?? 'rest'].reach as { id: string; x: number; y: number };
-      out.push(at(r.id, r.x + dx, r.y + dy));
+    } else if (reachBehind) {
+      out.push(at('fist', reach.hx + dx, reach.hy + dy));
     } else if (!twoHands) {
       const raised = (p.oy ?? 0) < -2;
       out.push(

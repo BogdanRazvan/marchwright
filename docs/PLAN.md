@@ -919,3 +919,8 @@ before that the locked raiders as fillers read Vanguard 2 at 6.0% and Mystic 4 a
 after, every other trait matches its earlier numbers. `npm run stars`: Thrall Raider to Frost Raider
 +143%, Frost Raider to Winter Jarl +124%; peer scores +0.16, +0.04, +0.01. `npm run evolutions`: all
 paths even. `npm run sim` (500 runs): 25.8%, the same as HEAD (the locked line is never offered).
+
+Follow up, your call (still looked long): the second arm of a two-handed grip now passes behind the
+body, the way pixel games draw it, so only its forearm and fist show at the grip; the fist is drawn
+over the body. Tried first and dropped: pulling the weapon 2 to 4 pixels in toward the body, which
+put the Samanera Monk's staff across his face. Checked idle and attack poses in the sheets.
