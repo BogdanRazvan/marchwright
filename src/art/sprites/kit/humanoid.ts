@@ -273,7 +273,7 @@ const BUILD = {
     at: [16, 28],
     head: [21, 29],
     shoulder: [-1, 0],
-    arm: [16, 30],
+    arm: [17, 30],
     off: [2, 0],
   },
   robe: {

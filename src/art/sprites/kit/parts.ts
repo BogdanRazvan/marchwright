@@ -132,20 +132,20 @@ export const KIT_PARTS: SpritePart[] = [
   part(
     'arm_near',
     `
-    .ABB.
-    ABBBC
-    ABBBC
-    ABBCD
-    ABBCD
-    .BBCD
-    .BBCD
-    .BBCD
-    .BCD.
-    .BCD.
-    .BCD.
-    .klm.
-    .klm.
-    ..m..
+    .AB.
+    ABBC
+    ABBC
+    ABBC
+    ABBC
+    ABCD
+    ABCD
+    ABCD
+    ABCD
+    ABCD
+    ABCD
+    .kl.
+    .lm.
+    .mm.
   `,
   ),
   part(
