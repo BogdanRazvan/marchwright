@@ -892,3 +892,13 @@ enemy, and those still hit for 79 against 128 at range.
   floor (+88%, +92%).
 - **Balance:** bot win rate 27.4% → 25.8% (500 runs, seeds 1+), measured on the working tree with
   the new Eastern Dynasty units; held Longbowmen win 30.7% → 28.2% of runs.
+
+## Change: two-handed grip arms (2026-12-01)
+
+Your call: the second arm on every two-handed weapon looked long and narrow. That arm (the kit's
+reach arm) was a 3 pixel stick from the back shoulder to a fixed spot on the shaft, up to about 27
+pixels long. Now the near hand grips just below the far hand (on a great sword's hilt, up to 7 or 8
+pixels down an axe haft or a bo), at the spot nearest the shoulder; the arm starts 2 pixels further
+in and has a 4 pixel upper arm and a 3 pixel forearm, bending at the elbow when the hand is close.
+Applies to every great sword, two-handed axe and bo (Crusader, Ashen Marshal, Iron Shogun, the
+monks, the statue). Checked in the sprite sheets.

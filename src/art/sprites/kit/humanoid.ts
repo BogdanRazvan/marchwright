@@ -269,6 +269,8 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
 };
 /** Weapons held in both hands: the near arm reaches across to the grip. */
 const TWO_HANDED: ReadonlySet<Weapon> = new Set(['gsword', 'axe2h', 'bo']);
+/** How far below the far hand (pixels along the shaft) the near hand may grip. */
+const GRIP_SPAN = { gsword: 3, axe2h: 7, bo: 8 } as const;
 
 /** Arms whose aim is drawn over the body (both hands on the weapon). */
 const OVER_BODY: ReadonlySet<string> = new Set(['arm_bow_aim', 'arm_bow_loose', 'arm_xbow_aim']);
@@ -336,14 +338,19 @@ function heldFor(k: KitUnit): Held | null {
       ay: h.at[1],
     };
     if (TWO_HANDED.has(k.weapon)) {
-      // the near hand closes on the grip a hand's width behind the far one
+      // The near hand closes on the grip below the far hand (toward the butt): a hand's width down on a
+      // sword's hilt, further down a long shaft, at the spot nearest the near shoulder, so the arm
+      // stays about an arm's length instead of stretching across the body.
       const b = BUILD[k.build];
       const a = (h.angle * Math.PI) / 180;
-      const hand: [number, number] = [
-        Math.round(gx + b.shoulder[0] - Math.sin(a) * 3) - 1,
-        Math.round(gy + b.shoulder[1] + Math.cos(a) * 3) - 1,
-      ];
-      const r = reachArm(`reach_${pose}`, [b.arm[0] + 2, b.arm[1] + 1], hand);
+      const dir = [Math.sin(a), -Math.cos(a)] as const;
+      const sh: [number, number] = [b.arm[0] + 4, b.arm[1] + 1];
+      const gxs = gx + b.shoulder[0];
+      const gys = gy + b.shoulder[1];
+      const tNear = (sh[0] - gxs) * dir[0] + (sh[1] - gys) * dir[1];
+      const t = Math.min(-3, Math.max(-GRIP_SPAN[k.weapon as 'gsword'], tNear));
+      const hand: [number, number] = [Math.round(gxs + dir[0] * t) - 1, Math.round(gys + dir[1] * t) - 1];
+      const r = reachArm(`reach_${pose}`, sh, hand);
       parts.push(r.part);
       poses[pose].reach = { id: r.part.id, x: r.at[0], y: r.at[1] };
     }

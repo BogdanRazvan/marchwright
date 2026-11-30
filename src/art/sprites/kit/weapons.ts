@@ -266,9 +266,10 @@ export function crossbowPart(
 }
 
 /**
- * An arm reaching from the shoulder `from` to the hand `to` (both in canvas pixels): a straight limb
- * three pixels thick, lit on its upper side, ending in a fist. Used for the second hand on a
- * two-handed grip. Returns the part and its top left corner.
+ * An arm reaching from the shoulder `from` to the hand `to` (both in canvas pixels): an upper arm
+ * four pixels thick and a forearm three thick, bent at the elbow (which drops below the line when
+ * the hand is nearer than a straight arm), lit on its upper side, ending in a fist. Used for the
+ * second hand on a two-handed grip. Returns the part and its top left corner.
  */
 export function reachArm(
   id: string,
@@ -276,18 +277,40 @@ export function reachArm(
   to: readonly [number, number],
 ): { part: SpritePart; at: readonly [number, number] } {
   const px: Pixels = { at: new Map() };
-  const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
-  const d = [(to[0] - from[0]) / len, (to[1] - from[1]) / len] as const;
-  const n = [-d[1], d[0]] as const;
-  for (let t = 0; t <= len; t += 0.25) {
-    for (const lane of [-1, 0, 1]) {
-      const x = Math.round(from[0] + d[0] * t + n[0] * lane);
-      const y = Math.round(from[1] + d[1] * t + n[1] * lane);
-      // the lane nearer the top of the canvas catches the light
-      const up = n[1] * lane < 0 || (n[1] === 0 && lane < 0);
-      put(px, x, y, lane === 0 ? 'B' : up ? 'A' : 'C');
-    }
+  /** A straight arm, shoulder to fist, in pixels. */
+  const ARM = 13;
+  const dist = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as const;
+  // The elbow bends down and back, away from the weapon.
+  const sag = dist < ARM ? Math.sqrt((ARM / 2) ** 2 - (dist / 2) ** 2) : 0;
+  let nx = -(to[1] - from[1]) / dist;
+  let ny = (to[0] - from[0]) / dist;
+  if (ny < 0) {
+    nx = -nx;
+    ny = -ny;
   }
+  const elbow = [mid[0] + nx * sag, mid[1] + ny * sag] as const;
+  const limb = (
+    a: readonly [number, number],
+    b: readonly [number, number],
+    lanes: readonly number[],
+  ): void => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len] as const;
+    const n = [-d[1], d[0]] as const;
+    for (let t = 0; t <= len; t += 0.25) {
+      for (const lane of lanes) {
+        const x = Math.round(a[0] + d[0] * t + n[0] * lane);
+        const y = Math.round(a[1] + d[1] * t + n[1] * lane);
+        // the lane nearer the top of the canvas catches the light
+        const up = n[1] * lane < 0 || (n[1] === 0 && lane < 0);
+        const edge = lane === lanes[0] || lane === lanes[lanes.length - 1];
+        put(px, x, y, !edge ? 'B' : up ? 'A' : 'C');
+      }
+    }
+  };
+  limb(from, elbow, [-1.5, -0.5, 0.5, 1.5]);
+  limb(elbow, to, [-1, 0, 1]);
   const hx = Math.round(to[0]);
   const hy = Math.round(to[1]);
   for (const [dx, dy, ch] of [
