@@ -10,8 +10,8 @@ import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
 import { bowPart, crossbowPart, reachArm, weaponPart, type WeaponKind } from './weapons';
 
-/** `sumo`: the light build's frame with a bare round belly and a mawashi belt (the Rikishi line). */
-export type Build = 'plate' | 'light' | 'robe' | 'sumo';
+/** `sumo`, `sumo2`, `sumo3`: a bare round belly over a mawashi, fatter at each rank (the sumo line). */
+export type Build = 'plate' | 'light' | 'robe' | 'sumo' | 'sumo2' | 'sumo3';
 /**
  * `hand`: no weapon, the spell cast from the bare hand (priests). `shuriken`: a throwing star held
  * in the hand, gone once it is thrown. `none`: no free hand shown (a book).
@@ -365,14 +365,10 @@ const BUILD = {
     arm: [17, 30],
     off: [2, 0],
   },
-  sumo: {
-    torso: 'torso_sumo',
-    at: [15, 28],
-    head: [21, 29],
-    shoulder: [-1, 0],
-    arm: [17, 30],
-    off: [2, 0],
-  },
+  // The neck sits under the head (x 25) whatever the girth; the near arm hangs at the belly's edge.
+  sumo: { torso: 'torso_sumo', at: [15, 28], head: [21, 29], shoulder: [-1, 0], arm: [16, 30], off: [2, 0] },
+  sumo2: { torso: 'torso_sumo2', at: [14, 28], head: [21, 29], shoulder: [0, 0], arm: [15, 30], off: [1, 0] },
+  sumo3: { torso: 'torso_sumo3', at: [10, 28], head: [21, 29], shoulder: [1, 0], arm: [11, 30], off: [0, 0] },
   robe: {
     torso: 'torso_robe',
     at: [17, 28],
@@ -440,7 +436,7 @@ const HORSE_AT = [12, 33] as const;
 const GALLOP_LIFT = [0, 0, -1, -1, -1, -2, -1, 0] as const;
 const RIDER = { dx: 15, dy: 7, leg: [37, 51], cloth: [31, 50] } as const;
 /** Light torsos are two rows shorter, so they sit two rows lower. */
-const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0, sumo: 2 };
+const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0, sumo: 2, sumo2: 2, sumo3: 2 };
 /** Horse pose per stride, and how far its back rises or falls (the rider follows). */
 const HORSE_POSE: Record<Legs, readonly [string, number]> = {
   legs: ['horse_stand', 0],
@@ -587,7 +583,7 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
   const breathe = pose({ dy: 1 });
   const crouch = pose({ legs: 'legs_crouch' });
   const shielded = k.offhand?.startsWith('shield') === true;
-  const lightish = k.build === 'light' || k.build === 'sumo';
+  const lightish = k.build === 'light' || k.build.startsWith('sumo');
   const heapId = k.build === 'robe' ? 'heap_robe' : lightish ? 'heap_light' : 'heap_plate';
   const heap = k.mount
     ? [at('horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 2, lightish ? 80 : 77)]

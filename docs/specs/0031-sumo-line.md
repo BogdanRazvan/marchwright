@@ -26,7 +26,9 @@ character sheets drafted with the character builder skill)
   +50% armor and magic resist for 3s.
 - **Looks**: KayKit Barbarian with bare hands (the unarmed punch and kick clips; their contact frames
   measured from the rig and added to `clipTiming.ts`), a cape from 2 stars, gilded at 3. Pixel sprites:
-  a new `sumo` build (`torso_sumo`: a bare, round belly and a thick mawashi in the garb colour).
+  three sumo builds, `sumo`, `sumo2` and `sumo3` (`torso_sumo*`), one per rank and each fatter than the
+  last: a round belly, a thick mawashi in the garb colour and heavy thighs, generated from one belly
+  profile so the shading matches. Your call (2026-11-30): much fatter than other units, fatter with rank.
 
 ## Code area
 

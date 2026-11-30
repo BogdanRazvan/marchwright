@@ -854,3 +854,10 @@ Numbers: `npm run stars`, Rikishi to Sekiwake +188%, Sekiwake to Yokozuna +143%;
 +0.01, Sekiwake +0.06, Yokozuna −0.06 (all inside ±0.3). `npm run sim` (1500 runs): win rate 33.9%
 before, 27.4% after, inside the band. `npm run factions`: Vanguard 4.4% and 4.1% per slot, Empire 5.5%,
 all ok. `npm run evolutions`: all paths even.
+
+## Change: fatter sumo wrestlers (2026-11-30)
+
+Your call: the sumo line should be much fatter than other units, and fatter with each rank. The
+sprite kit's one `sumo` build became three (`sumo`, `sumo2`, `sumo3`): belly half-widths of 12, 14.5
+and 17.5 pixels against about 9 for a regular torso, with heavy thighs under the mawashi. Looks only;
+no numbers changed.

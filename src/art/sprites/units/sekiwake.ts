@@ -3,7 +3,7 @@ import { humanoid } from '../kit/humanoid';
 
 export const sekiwake = humanoid({
   unit: 'sekiwake',
-  build: 'sumo',
+  build: 'sumo2',
   weapon: 'hand',
   style: 'melee',
   head: `

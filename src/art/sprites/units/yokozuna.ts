@@ -3,7 +3,7 @@ import { humanoid } from '../kit/humanoid';
 
 export const yokozuna = humanoid({
   unit: 'yokozuna',
-  build: 'sumo',
+  build: 'sumo3',
   weapon: 'hand',
   style: 'melee',
   head: `
