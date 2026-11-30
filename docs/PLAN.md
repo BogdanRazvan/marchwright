@@ -643,3 +643,13 @@ still exactly one scene pixel. At 1080p the default zoom is now 2x (960x540 scen
 Health bars, damage numbers, hit sparks and picking use the sprite's own height when a unit is a
 sprite (it was the 3D model's). Checked in the browser with riders and the Iron Shogun. `npm run
 check` green. Spec 0026's AC-10 still says 40 pixels per unit; `/architect` should update it.
+
+## Change: only the characters are pixel art (2026-11-30)
+
+Your call: the chess board and scenery should not be pixelated. The scene now renders at the full
+screen resolution with no palette snap or dither, and keeps the ink hatching on the board; the zoom
+level k now only sets how many screen pixels one sprite pixel covers, so characters stay exact pixel
+art (k by k blocks, colours as drawn) over a smooth board. Bloom, the grade and the outline pass on
+the not-yet-drawn 3D units stay. Checked in the browser: smooth board, crisp sprites, 3D units smooth.
+`npm run check` green. Specs 0025 and 0026 still describe a pixelated scene; `/architect` should
+update them.

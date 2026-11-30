@@ -89,7 +89,6 @@ import {
   PixelCopyShader,
   PixelGradeShader,
   PixelOutlineShader,
-  PixelPaletteShader,
   PixelToneShader,
   PixelUpscaleShader,
   WheelSteps,
@@ -571,7 +570,8 @@ export class BattleView3D {
 
   /** The scene for the pixel look: no hatching, the floor masked out, no sky colour (alpha 0). */
   private applyLook(): void {
-    this.worldLook.hatch.value = 0;
+    // The board keeps its ink hatching (it is not pixel art); only the characters are.
+    this.worldLook.hatch.value = 1;
     this.worldLook.floorMask.value = 1;
     this.scene.background = null;
     this.ensurePixel();
@@ -579,7 +579,7 @@ export class BattleView3D {
 
   /** A unit for the pixel look: no hatching, and its ink outline shells off (they would double the outline). */
   private applyLookToUnit(u: Unit): void {
-    u.model.shading.hatch.value = 0;
+    u.model.shading.hatch.value = 1;
     u.group.traverse((o) => {
       if ((o.userData as { outline?: boolean }).outline) o.visible = false;
     });
@@ -1255,9 +1255,8 @@ export class BattleView3D {
     ou.tMask.value = sceneTarget.texture;
     ou.tDepth.value = sceneTarget.depthTexture;
     composer.addPass(outline);
-    const palettePass = new ShaderPass(PixelPaletteShader);
-    (palettePass.uniforms as { tMask: { value: unknown } }).tMask.value = sceneTarget.texture;
-    composer.addPass(palettePass);
+    // No palette snap or dither: only the characters are pixel art (their sprites are drawn as
+    // exact k by k blocks); the board and scenery render smooth at the screen's resolution.
     const upscale = new ShaderPass(PixelUpscaleShader);
     composer.addPass(upscale);
     this.pixel = { composer, sceneTarget, bloom, grade, outline, upscale, k: 0, w: 0, h: 0 };
@@ -1281,10 +1280,12 @@ export class BattleView3D {
     this.pixelDefaultK = defaultPixelScale(bh, 2 * orthoHalfHeight(home, this.camera.fov));
     this.pixelK = this.pixelK > 0 ? clampLevel(this.pixelLevels(), this.pixelK) : this.pixelDefaultK;
     const k = this.pixelK;
-    const { w, h } = lowResSize(bw, bh, k);
+    // The scene renders at the full buffer size; k only sets how many screen pixels one sprite pixel
+    // covers (the view box below), so characters are k by k blocks over a smooth board.
+    const { w, h } = lowResSize(bw, bh, 1);
     (px.grade.uniforms as { uRes: { value: Vector2 } }).uRes.value.set(w, h);
     const up = px.upscale.uniforms as { uK: { value: number }; uBufferHeight: { value: number } };
-    up.uK.value = k;
+    up.uK.value = 1;
     up.uBufferHeight.value = bh;
     if (k === px.k && w === px.w && h === px.h) return;
     px.k = k;
@@ -1301,7 +1302,7 @@ export class BattleView3D {
     if (!r || !px) return;
     const cam = this.ortho;
     const ou = px.outline.uniforms as { uCrease: { value: number } };
-    ou.uCrease.value = PIXEL.creaseDepth * PIXEL.worldPerPixel;
+    ou.uCrease.value = (PIXEL.creaseDepth * PIXEL.worldPerPixel) / Math.max(1, px.k);
     r.setRenderTarget(px.sceneTarget);
     r.clear();
     r.render(this.scene, cam);
@@ -1327,7 +1328,8 @@ export class BattleView3D {
    */
   private placeOrtho(shake: Vector3): void {
     const o = this.ortho;
-    const px = PIXEL.worldPerPixel;
+    // One screen pixel in world units: a sprite pixel (worldPerPixel) spans k of them.
+    const px = PIXEL.worldPerPixel / Math.max(1, this.pixel?.k ?? 1);
     const lowW = this.pixel?.w ?? 1;
     const lowH = this.pixel?.h ?? 1;
     o.top = (lowH * px) / 2;
