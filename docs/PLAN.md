@@ -621,3 +621,16 @@ render, the camera drift), and so are the look setting, the Ink/Pixel button and
 pixel look reuses its shader patch (hatching off, floor mask) and grade. Checked in the browser: the
 board and the battle open in pixel with storage cleared, sprites show for Marshal and Genin, no
 look button. `npm run check` green (590 tests). Battle results unchanged (`src/core` untouched).
+
+## Change: pixel sprites for the templars and the Eastern Empire (2026-11-30)
+
+Spec 0027 (assumed, to ratify). A shared humanoid kit (`src/art/sprites/kit/`): armoured, light and
+robed builds recoloured per unit, each unit's own head, weapons at real size built from their parts
+per pose (swords, greatsword, spear, lance, staff, bo, war axe, knives, bows, crossbow), off-hand
+blades, two-handed grips, a run cycle per leg, a horse with an eight phase gallop, and bosses at
+double size (Scale2x). Drawn and reviewed with you, faction by faction: 12 templars and 11 Eastern
+Empire units. All drawn units are switched on in battle and on the board (`SPRITE_PILOT` = every
+sprite def); the other factions still show pixelated 3D models, and the library and portraits keep
+3D until the roster is done. Checked in the browser: a battle with riders, archers, casters, knives,
+both sides and the Iron Shogun shows every unit as its sprite, no console errors. `npm run check`
+green (751 tests). Battle results unchanged (`src/core` untouched).

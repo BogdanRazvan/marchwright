@@ -1,7 +1,7 @@
 /**
  * Pixel sprite characters (spec 0026). `SPRITE_PILOT` lists the units that show their sprite in
- * the battle and on the board (their hidden 3D model drives the animation). The preview sheets (`npm run sprites`)
- * were approved on 2026-11-30.
+ * the battle and on the board (their hidden 3D model drives the animation). Preview sheets: `npm run sprites`.
+ * Pilots approved 2026-11-30; templars and the Eastern Empire switched on 2026-11-30 (spec 0027).
  */
 import { genin } from './genin';
 import { mageArchmage } from './mage_archmage';
@@ -60,4 +60,8 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   cardinal: cardinal,
 };
 
-export const SPRITE_PILOT: ReadonlySet<string> = new Set<string>(['marshal', 'mage_archmage', 'genin']);
+/**
+ * Units shown as sprites in the battle and on the board: every unit with a drawn sprite (the pilots,
+ * then each approved faction of spec 0027). The rest still show their pixelated 3D model.
+ */
+export const SPRITE_PILOT: ReadonlySet<string> = new Set<string>(Object.keys(SPRITE_DEFS));
