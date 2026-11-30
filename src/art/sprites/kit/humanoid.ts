@@ -6,6 +6,7 @@
 import { anim, at, frame, part, scale2x, tones } from '../build';
 import type { SpriteAnim, SpriteDef, SpriteKey, SpritePart, SpritePlacement, SpriteRole } from '../types';
 import { HORSE_PARTS } from './horse';
+import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
 import { bowPart, crossbowPart, reachArm, weaponPart, type WeaponKind } from './weapons';
 
@@ -350,6 +351,8 @@ interface P {
   flow?: boolean;
   /** Riders: the gallop phase (0 to 7) this run frame shows. */
   gait?: number;
+  /** On foot: the run cycle frame (0 to 7); the legs come from `kit/legs.ts`. */
+  run?: number;
   fx?: SpritePlacement[];
 }
 
@@ -387,7 +390,8 @@ function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => Spri
           : HORSE_POSE[legs];
     // In the gallop the rider rides the horse's rise and fall, nothing more.
     if (gait !== undefined) p = { ...p, dy: 0 };
-    const rider = stand({ ...p, legs: 'legs', flip: false });
+    const { run: _run, ...seat } = p;
+    const rider = stand({ ...seat, legs: 'legs', flip: false });
     const legIndex = rider.findIndex((q) => q.part === 'legs');
     const seatY = RIDER.dy + SEAT[k.build] + bob;
     const seated = rider
@@ -425,6 +429,14 @@ function standPoser(
       const [x, y, s] = LEGS_AT[legs];
       legPart = at(legs, x, y + Math.min(0, p.dy ?? 0), p.flip ?? false);
       sink = s;
+    }
+    // The run cycle (armoured and light builds): the planted foot on the ground line, the hips
+    // carrying the torso, the whole figure riding the cycle's bob.
+    if (p.run !== undefined && k.build !== 'robe') {
+      const f = RUN_LEGS[p.run] as (typeof RUN_LEGS)[number];
+      const top = 56 - f.bottom + f.bob;
+      legPart = at(f.part.id, 25 - RUN_HIP[0] + (p.dx ?? 0), top);
+      sink = top + RUN_HIP[1] - 44 - (p.dy ?? 0);
     }
     const dx = p.dx ?? 0;
     const dy = (p.dy ?? 0) + sink;
@@ -672,14 +684,14 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
     ),
     run: anim(
       [
-        frame(pose({ legs: 'legs_stride', dx: 1, flow: true, gait: 0 })),
-        frame(pose({ legs: 'legs_stride', dx: 1, dy: -1, flow: true, gait: 1 })),
-        frame(pose({ legs: 'legs_pass', dx: 1, dy: -2, flow: true, gait: 2 })),
-        frame(pose({ legs: 'legs_pass', dx: 1, dy: -1, flow: true, gait: 3 })),
-        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, flow: true, gait: 4 })),
-        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, dy: -1, flow: true, gait: 5 })),
-        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -2, flow: true, gait: 6 })),
-        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -1, flow: true, gait: 7 })),
+        frame(pose({ legs: 'legs_stride', dx: 1, flow: true, gait: 0, run: 0 })),
+        frame(pose({ legs: 'legs_stride', dx: 1, dy: -1, flow: true, gait: 1, run: 1 })),
+        frame(pose({ legs: 'legs_pass', dx: 1, dy: -2, flow: true, gait: 2, run: 2 })),
+        frame(pose({ legs: 'legs_pass', dx: 1, dy: -1, flow: true, gait: 3, run: 3 })),
+        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, flow: true, gait: 4, run: 4 })),
+        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, dy: -1, flow: true, gait: 5, run: 5 })),
+        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -2, flow: true, gait: 6, run: 6 })),
+        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -1, flow: true, gait: 7, run: 7 })),
       ],
       true,
     ),
@@ -753,7 +765,7 @@ export function humanoid(k: KitUnit): SpriteDef {
   if (k.scale === 2) return giant(k, head, held);
   const m = k.mount;
   const room = m ? HEADROOM.mount : HEADROOM.stand;
-  const extra = held ? [...ARM_PARTS, ...held.parts] : [];
+  const extra = [...(held ? [...ARM_PARTS, ...held.parts] : []), ...RUN_LEGS.map((f) => f.part)];
   return {
     unit: k.unit,
     keys: m
@@ -781,7 +793,12 @@ function giant(k: KitUnit, head: SpritePart, held: Held | null): SpriteDef {
   return {
     unit: k.unit,
     keys: kitKeys(k.colours),
-    parts: [...KIT_PARTS, ...(held ? [...ARM_PARTS, ...held.parts] : []), head].map(scale2x),
+    parts: [
+      ...KIT_PARTS,
+      ...(held ? [...ARM_PARTS, ...held.parts] : []),
+      ...RUN_LEGS.map((f) => f.part),
+      head,
+    ].map(scale2x),
     size: { w: 176, h: 148 },
     anchor: { x: 52, y: 143 },
     anims: Object.fromEntries(Object.entries(anims).map(([r, a]) => [r, double(a)])) as unknown as Record<
