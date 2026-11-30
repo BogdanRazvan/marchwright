@@ -24,6 +24,10 @@ const CONTACT: Readonly<Record<string, number>> = {
   '2H_Ranged_Shooting': 0.31,
   Spellcast_Shoot: 0.1,
   Spellcast_Long: 0.3,
+  // Unarmed (the sumo line, spec 0031): the striking hand or foot.
+  Unarmed_Melee_Attack_Punch_A: 0.29,
+  Unarmed_Melee_Attack_Punch_B: 0.29,
+  Unarmed_Melee_Attack_Kick: 0.34,
 };
 
 /** Clips with measured timing (the rest fall back to an estimate). */
@@ -58,6 +62,9 @@ const COCKED: Readonly<Record<string, number>> = {
   '2H_Ranged_Shooting': 0.09,
   Spellcast_Shoot: 0.02,
   Spellcast_Long: 0.13,
+  Unarmed_Melee_Attack_Punch_A: 0.21,
+  Unarmed_Melee_Attack_Punch_B: 0.2,
+  Unarmed_Melee_Attack_Kick: 0.17,
 };
 
 export function cockedFraction(clip: string): number {

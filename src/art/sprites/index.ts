@@ -36,6 +36,9 @@ import { ofudaScribe } from './units/ofuda_scribe';
 import { onmyoji } from './units/onmyoji';
 import { grandOnmyoji } from './units/grand_onmyoji';
 import { shikigamiFox } from './units/shikigami_fox';
+import { rikishi } from './units/rikishi';
+import { sekiwake } from './units/sekiwake';
+import { yokozuna } from './units/yokozuna';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -70,6 +73,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   onmyoji: onmyoji,
   grand_onmyoji: grandOnmyoji,
   shikigami_fox: shikigamiFox,
+  rikishi,
+  sekiwake,
+  yokozuna,
 };
 
 /**

@@ -173,6 +173,28 @@ export const KIT_PARTS: SpritePart[] = [
     .....UUVV..VXX....
   `,
   ),
+  // The sumo build (the Rikishi line): a bare, round belly over a thick mawashi in the garb colour.
+  part(
+    'torso_sumo',
+    `
+    ......AABBBBBC......
+    ....AABBBklBBBCC....
+    ..AABBTTTTTTUUBBCC..
+    .ABBBTTTTTTTUUUBCCD.
+    .ABBCTTTTTTTUUUUBCD.
+    .BBBCTTTTTTTUUUVBCDD
+    .BCCDTTTTTTTUUUUVBDD
+    ..CDTTTTTTTTUUUUVVX.
+    ..TTTTTTTTTUUUUUVVX.
+    ..TTTTTTTTUUUUUVVVX.
+    ..TTTTTTTTUUUUVVVXX.
+    ..PPPPQQQQQQQRRRRSS.
+    ..PPPQQQQQQQRRRRRSS.
+    ...PPQQQQQQRRRRSS...
+    ....PQQQQRRRRSS.....
+    .....QQRR..RSS......
+  `,
+  ),
   part(
     'arm_near',
     `

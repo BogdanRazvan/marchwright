@@ -22,6 +22,9 @@ import ofudaScribe from './empire/ofuda_scribe';
 import onmyoji from './empire/onmyoji';
 import grandOnmyoji from './empire/grand_onmyoji';
 import shikigamiFox from './empire/shikigami_fox';
+import rikishi from './empire/rikishi';
+import sekiwake from './empire/sekiwake';
+import yokozuna from './empire/yokozuna';
 import ashenMarshal from './templars/ashen_marshal';
 import cardinal from './templars/cardinal';
 import crossbowmen from './templars/crossbowmen';
@@ -69,4 +72,7 @@ export const characters: readonly CharacterDef[] = [
   onmyoji,
   grandOnmyoji,
   shikigamiFox,
+  rikishi,
+  sekiwake,
+  yokozuna,
 ];

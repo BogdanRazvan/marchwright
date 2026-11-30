@@ -840,3 +840,17 @@ tuning pass had Vanguard 2, Blade 2 and 4, Mystic 2 and Marksman 2 under their b
 `npm run sim` (1500 runs): win rate 25.8% before, 45.2% with classes, 33.9% after raising both acts'
 `battleBudget` by 7%. `npm run stars`: no link under the floor. `npm run evolutions`: all paths even.
 `npm run comps` fails before and after this change ("wanted 3 units, the pool has 2"): pre-existing.
+
+## Change: the sumo line (2026-11-30)
+
+Your call: a rare tank for the Eastern Empire (spec 0031, `Assumed`), built with the character builder
+skill. Rikishi (1 star, cost 2) shoves back melee attackers and charges with a stun; Sekiwake (2 stars)
+braces with a shield at half health and pushes and taunts; Yokozuna (3 stars, line ends) stomps the
+enemies around him and taunts everyone within 2 cells while hardening. All three are Vanguards, so the
+empire now has two Vanguard lines. Sprites: a new `sumo` build in the kit. Unarmed clips gained
+measured contact frames.
+
+Numbers: `npm run stars`, Rikishi to Sekiwake +188%, Sekiwake to Yokozuna +143%; peer scores Rikishi
++0.01, Sekiwake +0.06, Yokozuna −0.06 (all inside ±0.3). `npm run sim` (1500 runs): win rate 33.9%
+before, 27.4% after, inside the band. `npm run factions`: Vanguard 4.4% and 4.1% per slot, Empire 5.5%,
+all ok. `npm run evolutions`: all paths even.

@@ -10,7 +10,8 @@ import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
 import { bowPart, crossbowPart, reachArm, weaponPart, type WeaponKind } from './weapons';
 
-export type Build = 'plate' | 'light' | 'robe';
+/** `sumo`: the light build's frame with a bare round belly and a mawashi belt (the Rikishi line). */
+export type Build = 'plate' | 'light' | 'robe' | 'sumo';
 /**
  * `hand`: no weapon, the spell cast from the bare hand (priests). `shuriken`: a throwing star held
  * in the hand, gone once it is thrown. `none`: no free hand shown (a book).
@@ -364,6 +365,14 @@ const BUILD = {
     arm: [17, 30],
     off: [2, 0],
   },
+  sumo: {
+    torso: 'torso_sumo',
+    at: [15, 28],
+    head: [21, 29],
+    shoulder: [-1, 0],
+    arm: [17, 30],
+    off: [2, 0],
+  },
   robe: {
     torso: 'torso_robe',
     at: [17, 28],
@@ -431,7 +440,7 @@ const HORSE_AT = [12, 33] as const;
 const GALLOP_LIFT = [0, 0, -1, -1, -1, -2, -1, 0] as const;
 const RIDER = { dx: 15, dy: 7, leg: [37, 51], cloth: [31, 50] } as const;
 /** Light torsos are two rows shorter, so they sit two rows lower. */
-const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0 };
+const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0, sumo: 2 };
 /** Horse pose per stride, and how far its back rises or falls (the rider follows). */
 const HORSE_POSE: Record<Legs, readonly [string, number]> = {
   legs: ['horse_stand', 0],
@@ -578,10 +587,11 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
   const breathe = pose({ dy: 1 });
   const crouch = pose({ legs: 'legs_crouch' });
   const shielded = k.offhand?.startsWith('shield') === true;
-  const heapId = k.build === 'robe' ? 'heap_robe' : k.build === 'light' ? 'heap_light' : 'heap_plate';
+  const lightish = k.build === 'light' || k.build === 'sumo';
+  const heapId = k.build === 'robe' ? 'heap_robe' : lightish ? 'heap_light' : 'heap_plate';
   const heap = k.mount
-    ? [at('horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 2, k.build === 'light' ? 80 : 77)]
-    : [at(heapId, k.build === 'robe' ? 12 : 10, k.build === 'light' ? 51 : k.build === 'robe' ? 50 : 48)];
+    ? [at('horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 2, lightish ? 80 : 77)]
+    : [at(heapId, k.build === 'robe' ? 12 : 10, lightish ? 51 : k.build === 'robe' ? 50 : 48)];
   // The tip of the weapon at contact, for the spark or shot.
   const tip: Record<Style, SpritePlacement[]> = {
     melee: [at('slash', 44, 30)],
