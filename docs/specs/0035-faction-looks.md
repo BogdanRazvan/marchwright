@@ -1,4 +1,4 @@
-# 0034 · Faction looks
+# 0035 · Faction looks
 
 **Status**: Assumed
 **Date**: 2026-12-01

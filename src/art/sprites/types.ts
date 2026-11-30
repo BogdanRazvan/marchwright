@@ -64,11 +64,11 @@ export interface SpriteDef {
   readonly size: { readonly w: number; readonly h: number };
   /** The feet point in the frame canvas (the ground line under the feet). */
   readonly anchor: { readonly x: number; readonly y: number };
-  /** What a kit-built sprite is made of; the faction looks read it (spec 0034). */
+  /** What a kit-built sprite is made of; the faction looks read it (spec 0035). */
   readonly kit?: SpriteKitLook;
 }
 
-/** The kit pieces and colour ramps a unit was built from (spec 0034). */
+/** The kit pieces and colour ramps a unit was built from (spec 0035). */
 export interface SpriteKitLook {
   readonly build: string;
   readonly weapon: string;

@@ -879,7 +879,7 @@ function lift(anims: Record<SpriteRole, SpriteAnim>, dy: number): Record<SpriteR
   ) as unknown as Record<SpriteRole, SpriteAnim>;
 }
 
-/** The pieces and ramps of a kit unit, for the faction looks (spec 0034). */
+/** The pieces and ramps of a kit unit, for the faction looks (spec 0035). */
 function kitLook(k: KitUnit): SpriteKitLook {
   const c = k.colours;
   return {

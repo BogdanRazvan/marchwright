@@ -978,7 +978,7 @@ capes and plate off every Northmen sprite (spec 0033). Sprites only; no numbers 
 
 ## Change: a visual signature per faction (2026-12-01)
 
-Your call: factions must be visually distinct (spec 0034, `Assumed`). `FACTION_LOOKS`
+Your call: factions must be visually distinct (spec 0035, `Assumed`). `FACTION_LOOKS`
 (`src/art/factionLooks.ts`) gives each faction a signature, its marks (pieces only it uses) and what it
 never wears: Templars "Plate and faith", Eastern Dynasty "Lacquer, silk and the Way", Northmen "Fur,
 iron and frost". Kit sprites now record what they were built from (`SpriteDef.kit`), and

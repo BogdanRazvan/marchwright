@@ -3,7 +3,7 @@ import { FACTION_LOOKS, HAND_DRAWN } from '../src/art/factionLooks';
 import { SPRITE_DEFS } from '../src/art/sprites';
 import { contentDb } from '../src/content';
 
-/** Each faction has its own look (spec 0034). */
+/** Each faction has its own look (spec 0035). */
 const units = Object.values(contentDb.units).filter((u) => FACTION_LOOKS[u.faction] !== undefined);
 const kitOf = (id: string) => SPRITE_DEFS[id]?.kit;
 

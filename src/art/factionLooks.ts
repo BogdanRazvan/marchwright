@@ -1,5 +1,5 @@
 /**
- * Each faction's visual signature (spec 0034): what its people wear and carry, so a unit reads as its
+ * Each faction's visual signature (spec 0035): what its people wear and carry, so a unit reads as its
  * faction at a glance and never as another's. `tests/factionLooks.test.ts` checks every kit sprite:
  *
  *   marks    pieces only this faction uses; every unit shows at least one (summons and `pending` aside)
@@ -55,7 +55,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
       },
     ],
     never: [{ label: 'a fur pelt', test: (k) => k.back === 'pelt' }],
-    // Ash-grey plate with ember trim reads as a dark knight of no faction (spec 0034).
+    // Ash-grey plate with ember trim reads as a dark knight of no faction (spec 0035).
     pending: ['ashen_marshal'],
   },
   empire: {
