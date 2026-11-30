@@ -33,7 +33,7 @@ export interface CharacterLooks {
   /** Height in board cells (1 = a standard figure). */
   readonly height: number;
   /** What its basic attack shoots, if anything. */
-  readonly projectile: 'bolt' | 'orb' | null;
+  readonly projectile: 'bolt' | 'orb' | 'shuriken' | null;
   /** How its blows land: weight, impact colour and debris. */
   readonly feel: Feel;
   /** What it rides (a horse); omitted = on foot. */

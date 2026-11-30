@@ -46,8 +46,39 @@ const ARROW_COLORS: Record<string, string> = {
 };
 const ARROW_OUTLINE = '#1d1612';
 
+/** The Jōnin's throwing star, spun in flight: four long steel points around a bright hub. */
+const SHURIKEN_ROWS = [
+  '....s....',
+  '....s....',
+  '...sHs...',
+  '..shWhs..',
+  'sHhWWWhHs',
+  '..shWhs..',
+  '...sHs...',
+  '....s....',
+  '....s....',
+];
+const SHURIKEN_COLORS: Record<string, string> = {
+  s: '#6c7684', // steel, shade
+  h: '#a9b4be', // steel
+  H: '#d6dde4', // its bright edge
+  W: '#f4f8fb', // the polished hub
+};
+
+/** What a projectile is: an arrow or bolt, a magic orb, or a thrown star. */
+export type ShotKind = 'bolt' | 'orb' | 'shuriken';
+
 function arrowTexture(): { tex: Texture; w: number; h: number } {
-  const rows = ARROW_ROWS.map((r) => r.padEnd(25, '.'));
+  return pixelTexture(ARROW_ROWS, ARROW_COLORS);
+}
+
+/** Pixel art rows to a texture, with a dark outline traced around it like the character sprites. */
+function pixelTexture(
+  art: readonly string[],
+  colors: Record<string, string>,
+): { tex: Texture; w: number; h: number } {
+  const width = Math.max(...art.map((r) => r.length));
+  const rows = art.map((r) => r.padEnd(width, '.'));
   const w = (rows[0]?.length ?? 0) + 2;
   const h = rows.length + 2;
   const filled = (x: number, y: number): boolean => (rows[y - 1]?.[x - 1] ?? '.') !== '.';
@@ -60,7 +91,7 @@ function arrowTexture(): { tex: Texture; w: number; h: number } {
       const ch = rows[y - 1]?.[x - 1] ?? '.';
       const col =
         ch !== '.'
-          ? ARROW_COLORS[ch]
+          ? colors[ch]
           : filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)
             ? ARROW_OUTLINE
             : undefined;
@@ -139,7 +170,7 @@ interface Timed {
 interface Shot {
   /** Arrow model or orb sprites; +z points along the flight. */
   root: Group;
-  kind: 'bolt' | 'orb';
+  kind: ShotKind;
   active: boolean;
   /** Battle tick the projectile leaves the hand (after the draw / cast wind-up). */
   releaseTick: number;
@@ -263,6 +294,7 @@ export class Fx3D {
   readonly group = new Group();
   private readonly glow = glowTexture();
   private arrow: { tex: Texture; w: number; h: number } | null = null;
+  private shurikenArt: { tex: Texture; w: number; h: number } | null = null;
   private readonly star = starTexture();
   private readonly particles: Particle[] = [];
   private readonly rings: Timed[] = [];
@@ -432,7 +464,7 @@ export class Fx3D {
    * `startTick`) and lands exactly at `endTick` (battle ticks).
    */
   shoot(
-    kind: 'bolt' | 'orb',
+    kind: ShotKind,
     from: Vector3,
     to: () => Vector3 | null,
     startTick: number,
@@ -442,7 +474,7 @@ export class Fx3D {
   ): void {
     let s = this.shots.find((q) => !q.active && q.kind === kind);
     if (!s) {
-      s = kind === 'bolt' ? this.makeArrow() : this.makeOrb();
+      s = kind === 'bolt' ? this.makeArrow() : kind === 'shuriken' ? this.makeShuriken() : this.makeOrb();
       this.group.add(s.root, s.trail.mesh);
       this.shots.push(s);
     }
@@ -454,7 +486,7 @@ export class Fx3D {
     s.last.copy(to() ?? from);
     s.to = to;
     const dist = Math.hypot(s.last.x - from.x, s.last.z - from.z);
-    // Arrows loft over the battlefield; magic flies flatter.
+    // Arrows loft over the battlefield; magic and thrown stars fly flatter.
     s.arc = kind === 'bolt' ? Math.min(0.6, 0.12 + dist * 0.07) : Math.min(0.25, dist * 0.03);
     s.color.set(color);
     if (kind === 'orb') {
@@ -468,7 +500,7 @@ export class Fx3D {
     if (s.card) s.tint.color.set(0xffffff);
     else s.tint.color.copy(s.color);
     if (kind === 'orb') s.tint.color.multiplyScalar(1.5);
-    s.trail.setColor(kind === 'bolt' ? new Color('#fff4dc') : s.color);
+    s.trail.setColor(kind === 'orb' ? s.color : new Color('#fff4dc'));
     s.trail.reset();
     s.emitAt = 0;
     s.root.position.copy(from);
@@ -479,7 +511,7 @@ export class Fx3D {
   update(
     now: number,
     tick: number,
-    onLand?: (at: Vector3, kind: 'bolt' | 'orb', color: Color) => void,
+    onLand?: (at: Vector3, kind: ShotKind, color: Color) => void,
     camera?: Camera,
   ): void {
     for (const t of this.trails.values()) t.update(now);
@@ -572,14 +604,16 @@ export class Fx3D {
       this.aim.copy(this.tmp).add(this.dir);
       s.root.lookAt(this.aim);
       if (s.card && camera) {
+        if (s.kind === 'shuriken') {
+          // A thrown star spins: a quarter turn every few frames reads as a whirl in pixel art.
+          s.card.material.rotation = -now * 22;
+          continue;
+        }
         // Turn the pixel arrow to its flight as seen on screen.
         this.tip.copy(this.tmp).project(camera);
         this.base.copy(this.aim).project(camera);
         const aspect = (camera as Camera & { aspect?: number }).aspect ?? 1;
-        (s.card.material).rotation = Math.atan2(
-          this.base.y - this.tip.y,
-          (this.base.x - this.tip.x) * aspect,
-        );
+        s.card.material.rotation = Math.atan2(this.base.y - this.tip.y, (this.base.x - this.tip.x) * aspect);
         continue;
       }
       // Streak: a thin ribbon lying flat across the flight direction.
@@ -640,16 +674,11 @@ export class Fx3D {
     });
     this.glow.dispose();
     this.arrow?.tex.dispose();
+    this.shurikenArt?.tex.dispose();
     this.star.dispose();
   }
 
-  private newShot(
-    kind: 'bolt' | 'orb',
-    root: Group,
-    tint: Shot['tint'],
-    halo: Sprite | null,
-    trail: Trail,
-  ): Shot {
+  private newShot(kind: ShotKind, root: Group, tint: Shot['tint'], halo: Sprite | null, trail: Trail): Shot {
     root.visible = false;
     // Projectiles draw on top (as in most games) rather than being hidden by a unit they fly past.
     root.traverse((o) => {
@@ -687,6 +716,19 @@ export class Fx3D {
     card.scale.set(w * PIXEL.worldPerPixel, h * PIXEL.worldPerPixel, 1);
     root.add(card);
     const shot = this.newShot('bolt', root, mat, null, new Trail('#fff4dc', 0.1, 1, 0.6));
+    shot.card = card;
+    return shot;
+  }
+
+  /** A thrown star: a pixel art card like the arrow's, spun in flight. */
+  private makeShuriken(): Shot {
+    const root = new Group();
+    const { tex, w, h } = this.shurikenArt ?? (this.shurikenArt = pixelTexture(SHURIKEN_ROWS, SHURIKEN_COLORS));
+    const mat = new SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.5, depthWrite: false });
+    const card = new Sprite(mat);
+    card.scale.set(w * PIXEL.worldPerPixel, h * PIXEL.worldPerPixel, 1);
+    root.add(card);
+    const shot = this.newShot('shuriken', root, mat, null, new Trail('#fff4dc', 0.08, 1, 0.5));
     shot.card = card;
     return shot;
   }

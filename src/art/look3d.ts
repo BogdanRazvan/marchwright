@@ -222,7 +222,7 @@ export interface Look3D {
   readonly stars: number;
   readonly boss: boolean;
   /** Ranged projectile, if the basic attack shoots. */
-  readonly projectile: 'bolt' | 'orb' | null;
+  readonly projectile: 'bolt' | 'orb' | 'shuriken' | null;
   /** How its blows land: weight, and the faction's impact style. */
   readonly feel: Feel;
   /** What it rides, if anything. */

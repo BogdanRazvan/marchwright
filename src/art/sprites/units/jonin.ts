@@ -1,10 +1,10 @@
-/** Jōnin (empire): a dark hood, a red oni mask with fangs, dark wraps, a sword, and shuriken thrown from the hand. */
+/** Jōnin (empire): a dark hood, a red oni mask with fangs, dark wraps, a cape, and a shuriken in the hand that he throws. */
 import { humanoid } from '../kit/humanoid';
 
 export const jonin = humanoid({
   unit: 'jonin',
   build: 'light',
-  weapon: 'sword',
+  weapon: 'shuriken',
   back: 'cape',
   style: 'throw',
   head: `

@@ -11,7 +11,7 @@ import type { SpellFx } from './spellFx';
 export interface CastUnit {
   readonly group: Object3D;
   readonly model: { readonly height: number };
-  readonly look: { readonly projectile: 'bolt' | 'orb' | null };
+  readonly look: { readonly projectile: 'bolt' | 'orb' | 'shuriken' | null };
 }
 
 export interface CastHost {

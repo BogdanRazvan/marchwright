@@ -11,7 +11,10 @@ import { ARM_PARTS, KIT_PARTS } from './parts';
 import { bowPart, crossbowPart, reachArm, weaponPart, type WeaponKind } from './weapons';
 
 export type Build = 'plate' | 'light' | 'robe';
-/** `hand`: no weapon, the spell cast from the bare hand (priests). `none`: no free hand shown (a book). */
+/**
+ * `hand`: no weapon, the spell cast from the bare hand (priests). `shuriken`: a throwing star held
+ * in the hand, gone once it is thrown. `none`: no free hand shown (a book).
+ */
 export type Weapon =
   | 'sword'
   | 'gsword'
@@ -25,6 +28,7 @@ export type Weapon =
   | 'bo'
   | 'wand'
   | 'hand'
+  | 'shuriken'
   | 'none';
 /** `dagger` and `sword`: a second blade in the near hand. */
 export type Offhand = 'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | 'dagger' | 'sword' | null;
@@ -111,7 +115,7 @@ type Legs = 'legs' | 'legs_crouch' | 'legs_stride' | 'legs_pass' | 'legs_kneel';
 
 /** Weapon parts per pose, placed for the plate build (other builds shift by their shoulder). */
 const WEAPONS: Record<
-  Exclude<Weapon, 'none' | 'hand' | 'lance' | 'dagger' | 'axe2h' | 'bo'>,
+  Exclude<Weapon, 'none' | 'hand' | 'shuriken' | 'lance' | 'dagger' | 'axe2h' | 'bo'>,
   Record<Pose, readonly [string, number, number]>
 > = {
   sword: {
@@ -236,6 +240,13 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('fwd', 34, 31, 90),
   },
+  // A throwing star in the hand: the bare hand's poses.
+  shuriken: {
+    rest: hold('rest', 33, 34, 0),
+    up: hold('up', 30, 11, 0),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('fwd', 34, 31, 90),
+  },
   staff: {
     rest: hold('rest', 33, 34, 0),
     up: hold('up', 30, 11, 45),
@@ -291,6 +302,19 @@ function heldFor(k: KitUnit): Held | null {
     if (k.weapon === 'hand') {
       // nothing in the hand: the arm alone
       poses[pose] = { weapon: h.arm, wx: h.at[0], wy: h.at[1], arm: h.arm, ax: h.at[0], ay: h.at[1] };
+      continue;
+    }
+    if (k.weapon === 'shuriken') {
+      // the star in the hand while it rests and winds up; the throw ('fwd', 'strike') has let it go
+      const held = pose === 'rest' || pose === 'up';
+      poses[pose] = {
+        weapon: held ? 'shuriken_star' : h.arm,
+        wx: held ? h.at[0] + h.grip[0] - 3 : h.at[0],
+        wy: held ? h.at[1] + h.grip[1] - 3 : h.at[1],
+        arm: h.arm,
+        ax: h.at[0],
+        ay: h.at[1],
+      };
       continue;
     }
     const made =
@@ -563,7 +587,7 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
     melee: [at('slash', 44, 30)],
     shoot: [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
     spell: k.weapon === 'hand' ? [at('bolt', 40, 28)] : [at('bolt', 44, 30)],
-    throw: [at('shuriken', 50, 28)],
+    throw: k.weapon === 'shuriken' ? [at('shuriken_star', 49, 27)] : [at('shuriken', 50, 28)],
   };
 
   const attack =

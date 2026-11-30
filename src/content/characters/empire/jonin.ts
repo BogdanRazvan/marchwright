@@ -36,7 +36,7 @@ export default defineCharacter({
     gild: true,
     color: '#c0392b',
     height: 1.08,
-    projectile: 'bolt',
+    projectile: 'shuriken',
     feel: {
       weight: 0.85,
       impact: '#ff8a8a',

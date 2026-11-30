@@ -605,6 +605,19 @@ export const KIT_PARTS: SpritePart[] = [
     ..s..
   `,
   ),
+  // The Jōnin's throwing star: four long points, larger than the flung `shuriken`.
+  part(
+    'shuriken_star',
+    `
+    ...s...
+    ...s...
+    ..sts..
+    sstWtss
+    ..sts..
+    ...s...
+    ...s...
+  `,
+  ),
   part(
     'shield_round',
     `
