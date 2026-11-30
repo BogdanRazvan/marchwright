@@ -783,3 +783,14 @@ Numbers before and after: `npm run stars` peer score (1 star, cost 2) Ashigaru �
 Ashigaru to Gokenin +134% to +106%, Gokenin to Daimyo +109% to +104%. `npm run sim` (1500 runs):
 win rate 22.9% to 24.7%; Ashigaru held at the end, win rate 21.9% to 25.0%. Side effect: the Monk's
 peer score reads −0.35, outside the ±0.3 band, as its cost 2 peers got stronger (it was −0.26).
+
+## Change: a sturdier Monk (2026-11-30)
+
+Your call, after the Ashigaru change left the Monk's peer score at −0.35 (outside ±0.3). Health
+590 to 720, attack damage 34 to 40, Medicine's heal 110 to 150 and its heal over time 21 to 30 per
+second. Its description now reads the range and duration from the data instead of typed numbers.
+
+Numbers before and after: `npm run stars` peer score −0.35 to −0.22 (it was −0.26 before the
+Ashigaru change); Monk to Priest +228% to +176%, still well over the floor. `npm run sim` (1500
+runs): win rate 24.7% to 25.6%, back inside the 25 to 40% band; Monk held at the end, win rate
+25.5% to 27.7%.

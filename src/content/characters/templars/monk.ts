@@ -59,12 +59,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 590, // health
+    maxHp: 720, // health
     armor: 8, // reduces physical damage (basic attacks, bleed)
     magicResist: 15, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 34, // per basic attack
+    attackDamage: 40, // per basic attack
     attackSpeed: 0.65, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 60, // casts its ability when mana is full (0: no active ability)
@@ -75,13 +75,13 @@ export default defineCharacter({
       id: 'medicine',
       name: 'Medicine',
       description:
-        'Gives medicine to the most hurt ally within 4 cells: heals {0.0} at once, then {0.1} per second for 4s.',
+        'Gives medicine to the most hurt ally within {0.target.maxDistance} cells: heals {0.0} at once, then {0.1} per second for {0.1.durationSec}s.',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 4 },
           effects: [
-            { type: 'heal', amount: { flat: 110, ap: true } },
-            { type: 'hot', id: 'remedy', hps: { flat: 21, ap: true }, durationSec: 4 },
+            { type: 'heal', amount: { flat: 150, ap: true } },
+            { type: 'hot', id: 'remedy', hps: { flat: 30, ap: true }, durationSec: 4 },
           ],
         },
       ],
