@@ -746,3 +746,7 @@ on the shared kit like the rest of the Eastern Empire: the light build, a hood w
 an eye slit, a straight blade, the kit's poses and run cycle. The pilot drawing moved to
 `genin_pilot.ts`, which only supplies the kit's slash arc and death heap. Checked in the sheet
 (`npm run sprites`) and the library.
+
+Follow up, your call: the Genin's outfit is fully black, the team tabard gone. The kit takes an
+optional `tabard` ramp (default: the side's team colour); the Genin sets it to `night`. His side
+in battle still shows in his health bar and ring.

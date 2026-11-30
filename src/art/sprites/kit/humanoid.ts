@@ -62,6 +62,8 @@ export interface KitUnit {
     readonly headwear?: string;
     /** The fallen head in the death heap: the headwear's ramp for helmed units, else the hair's. */
     readonly heapHead: string;
+    /** The tabard (T U V X): the side's team colour unless set (an all black shinobi). */
+    readonly tabard?: string;
     /** Glowing eyes (K O): ember unless set. */
     readonly eyes?: string;
   };
@@ -86,7 +88,7 @@ export function kitKeys(c: KitUnit['colours']): Record<string, SpriteKey> {
     ...group(c.armour, 'ABCD', len(c.armour)),
     ...group(c.legs, '1234', len(c.legs)),
     ...group(c.feet, '567', len(c.feet)),
-    ...tones('team', 'TUVX'),
+    ...(c.tabard ? group(c.tabard, 'TUVX', len(c.tabard)) : tones('team', 'TUVX')),
     ...group(c.garb, 'PQRS', len(c.garb)),
     ...group(c.trim, 'GHI', len(c.trim)),
     ...tones('leather', 'LMN'),
