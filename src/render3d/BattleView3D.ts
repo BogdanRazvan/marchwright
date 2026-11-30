@@ -1138,7 +1138,12 @@ export class BattleView3D {
       // caster's rise and the spawn drop carry over; squash, lean and turns never stretch the card.
       const anchor = this.spriteAnchor.copy(u.group.position).add(u.model.root.position);
       card.place(
-        card.pickFrame(u.model.mixer, u.look.clips),
+        card.pickFrame(
+          u.model.mixer,
+          u.look.clips,
+          u.alive && this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3,
+          this.fxSec,
+        ),
         anchor,
         u.group.position,
         u.yaw,

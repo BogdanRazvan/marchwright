@@ -32,7 +32,15 @@ import {
 } from 'three';
 import type { Clips } from '../art/look3d';
 import { composeFrame } from '../art/sprites/compose';
-import { isLoopRole, loopFrame, oneShotFrame, pickPlaying, roleOfClip } from '../art/sprites/pick';
+import {
+  frameAtTicks,
+  isLoopRole,
+  loopFrame,
+  oneShotFrame,
+  pickPlaying,
+  roleOfClip,
+  totalTicks,
+} from '../art/sprites/pick';
 import type { SpriteTeam } from '../art/sprites/ramps';
 import { SPRITE_ROLES, type SpriteDef, type SpriteRole } from '../art/sprites/types';
 import { contactFraction } from './clipTiming';
@@ -221,8 +229,26 @@ export class SpriteCard {
     this.shadow.visible = on;
   }
 
-  /** The sprite frame the model's playing clip calls for. */
-  pickFrame(mixer: AnimationMixer, clips: Clips): { role: SpriteRole; index: number } {
+  /**
+   * The sprite frame the model's playing clip calls for. `moving`: the unit is travelling; when its
+   * clip still reads as idle (a rider sits its idle while the horse runs), the sprite runs anyway,
+   * its cycle timed by `sec` (battle effects seconds) at 16 frames a second.
+   */
+  pickFrame(
+    mixer: AnimationMixer,
+    clips: Clips,
+    moving = false,
+    sec = 0,
+  ): { role: SpriteRole; index: number } {
+    const picked = this.pickFromClip(mixer, clips);
+    if (moving && picked.role === 'idle') {
+      const n = totalTicks(this.def, 'run');
+      return { role: 'run', index: frameAtTicks(this.def, 'run', Math.floor(sec * 16) % n) };
+    }
+    return picked;
+  }
+
+  private pickFromClip(mixer: AnimationMixer, clips: Clips): { role: SpriteRole; index: number } {
     // three keeps a mixer's actions in a private list; the card reads it (never writes). Actions
     // that were made but never started (or were stopped) are listed too: only scheduled ones play.
     const actions = (mixer as unknown as { _actions: AnimationAction[] })._actions;
