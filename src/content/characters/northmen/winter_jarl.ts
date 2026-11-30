@@ -11,7 +11,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,
-  unlocked: false,
+  unlocked: true,
   looks: {
     // A wolf-pelt mantle, a silver circlet, a long white beard and a greataxe.
     body: 'Barbarian',

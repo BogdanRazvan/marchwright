@@ -949,3 +949,20 @@ elbow 10 pixels down and 9 in (from 11 and 7).
 
 Follow up, your call: the bo rests leaning forward, 18° from upright (was straight up), so the
 Samanera Monk's staff no longer covers his face.
+
+## Change: the raiders join the run pool (2026-12-01)
+
+Your call: "unlock them so I can play them now". The three raider files are now `unlocked: true` (spec
+0033). With a fourth cost 1 common in the shop, `npm run sim` (500 runs) went 25.8% → 43.8%, over the
+25–40% band. Every unit's win rate when held rose, not only the raiders'. Neutralising the Northmen
+chill only brought it to 40.0%, so the rise is mostly from the bigger common pool (a second cheap
+Blade makes Blade 2 easy to reach).
+
+- Raider trim: Thrall Raider attack 64 → 58, health 620 → 600, Rime Axe 110 / 60 → 90 / 45; Frost
+  Raider attack 105 → 98. Win rate 43.8% → 42.8%; Thrall Raider held 53.1% → 50.8% (other cost 1
+  commons about 42%).
+- Both acts' `battleBudget` raised 8% (12% tried: 21.2%, too hard). After: 29.0% (1500 runs); Thrall
+  Raider held 32.9%, Frost Raider 37.8%, Winter Jarl 84.2%.
+- `npm run stars`: Thrall to Frost Raider +154%, Frost Raider to Jarl +132%; peers +0.07, +0.03,
+  +0.01. `npm run factions`: Northmen 2 at 5.6%, ok. With the Thrall Raider now a filler, Vanguard 2
+  (6.0%) and Mystic 4 (6.3%) read STRONG and Blade 2 sits near its floor; not tuned in this change.

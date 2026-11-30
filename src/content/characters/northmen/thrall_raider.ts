@@ -11,8 +11,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 1,
-  // Out of the run pool until the Northmen have enough lines to reach their bonus (spec 0033).
-  unlocked: false,
+  unlocked: true,
   looks: {
     // A fur cloak, a hand axe and a round shield.
     body: 'Barbarian',
@@ -67,12 +66,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 620, // health
+    maxHp: 600, // health
     armor: 20, // reduces physical damage (basic attacks, bleed)
     magicResist: 10, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.7, // cells per second
     turnSpeed: 624, // degrees per second
-    attackDamage: 64, // per basic attack
+    attackDamage: 58, // per basic attack
     attackSpeed: 0.85, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -94,12 +93,12 @@ export default defineCharacter({
             includeCenter: false,
             max: 2,
           },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 60, ap: true } }, frost(20, 3)],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 45, ap: true } }, frost(20, 3)],
         },
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 110, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 90, ap: true } },
             frost(20, 3),
           ],
         },

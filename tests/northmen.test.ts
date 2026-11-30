@@ -43,7 +43,7 @@ describe('Northmen trait', () => {
 });
 
 describe('raider line roster', () => {
-  it('is one common Blade line of the Northmen, ending at 3 stars, out of the run pool for now', () => {
+  it('is one common Blade line of the Northmen, ending at 3 stars, offered in runs', () => {
     expect(units.thrall_raider?.evolvesInto).toEqual(['frost_raider']);
     expect(units.frost_raider?.evolvesInto).toEqual(['winter_jarl']);
     expect(units.winter_jarl?.evolvesInto).toEqual([]);
@@ -54,7 +54,7 @@ describe('raider line roster', () => {
         'blade',
         1,
         'dps',
-        false,
+        true,
       ]);
     }
     expect(units.thrall_raider?.cost).toBe(1);

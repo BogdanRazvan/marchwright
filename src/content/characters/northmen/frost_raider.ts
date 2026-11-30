@@ -11,7 +11,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 4,
-  unlocked: false,
+  unlocked: true,
   looks: {
     // An iron cap, a frost-blue cape and two axes.
     body: 'Barbarian',
@@ -74,7 +74,7 @@ export default defineCharacter({
     magicResist: 15, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.7, // cells per second
     turnSpeed: 624, // degrees per second
-    attackDamage: 105, // per basic attack
+    attackDamage: 98, // per basic attack
     attackSpeed: 0.95, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)

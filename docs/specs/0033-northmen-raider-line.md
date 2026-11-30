@@ -38,10 +38,9 @@ four proposals; "parity is fine for now")
 
 ## Assumption built on
 
-- **Out of the run pool** (`unlocked: false`) until the Northmen have enough lines to reach their
-  bonus; one line can only reach 2 by fielding a Thrall Raider and a Frost Raider together. Follows
-  spec 0032 (mechanics-heavy factions unlock later). Flip `unlocked` on the three files to play them.
-- **Numbers**: Rime Axe 110 / 60 (side) physical and 20 frost a second for 3s at 1 star; 240 / 130
+- **In the run pool** (`unlocked: true`, your call 2026-12-01: "unlock them so I can play them now"),
+  although one line can only reach the bonus by fielding a Thrall Raider and a Frost Raider together.
+- **Numbers**: Rime Axe 90 / 45 (side) physical and 20 frost a second for 3s at 1 star; 240 / 130
   and 35 at 2; 480 / 260 and 60 at 3. The gust is 1 cell, a 1s stun if blocked (1.5s at 3 stars).
   Chill: 25 / 35 / 45 frost a second for 2s, attack speed −15 / −20 / −25%, move speed −30 / −40 / −50%.
 - **The 4 and 6 tiers are unmeasured**: `npm run factions` needs 4 and 6 distinct Northmen. They step
@@ -62,7 +61,7 @@ four proposals; "parity is fine for now")
 
 - AC-1: the Northmen are a faction trait active at exactly 2, 4 or 6 distinct units, whose bonus chills
   on every basic attack of the team.
-- AC-2: the raider line is common, Northmen, Blade, melee, 1 to 3 stars, out of the run pool.
+- AC-2: the raider line is common, Northmen, Blade, melee, 1 to 3 stars, offered in runs.
 - AC-3: each active and passive works in battle (`tests/northmen.test.ts`).
 - AC-4: `npm run factions` puts Northmen 2 inside 4–7% per slot; `npm run stars` has no link under the
   floor and no peer outlier; `npm run evolutions` all even.
