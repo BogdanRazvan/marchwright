@@ -737,3 +737,12 @@ colours, at a whole number scale where it fits (square pixels), with one shared 
 library's big view plays the sprite's own animations (idle, run, attack, ability, hit, guard, dodge,
 cheer, death) in place of the 3D turntable. A unit without a sprite still falls back to its 3D
 model. Checked in the browser: library and draft.
+
+## Change: Genin on the shared kit (2026-11-30)
+
+Your call: the Genin looked off. He was still the hand drawn pilot of spec 0026, with a head wider
+than his torso, a scarf flaring out like a wing and shin pads halfway down the legs. He is now built
+on the shared kit like the rest of the Eastern Empire: the light build, a hood with a cloth mask and
+an eye slit, a straight blade, the kit's poses and run cycle. The pilot drawing moved to
+`genin_pilot.ts`, which only supplies the kit's slash arc and death heap. Checked in the sheet
+(`npm run sprites`) and the library.

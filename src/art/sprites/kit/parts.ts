@@ -8,7 +8,7 @@
  * magic, z string, 8 9 0 the fallen head, W white, o outline ink.
  */
 import { part } from '../build';
-import { genin } from '../genin';
+import { geninPilot } from '../genin_pilot';
 import { mageArchmage } from '../mage_archmage';
 import { marshal } from '../marshal';
 import type { SpriteDef, SpritePart } from '../types';
@@ -124,11 +124,11 @@ export const KIT_PARTS: SpritePart[] = [
   derive('shield_kite', marshal, 'shield', {}),
   derive('spark', marshal, 'spark', {}),
   derive('ward', marshal, 'ward', {}),
-  derive('arc', genin, 'arc', {}),
+  derive('arc', geninPilot, 'arc', {}),
   // Death heaps: the fallen head in its own letters (helm or hair, per unit).
   derive('heap_plate', marshal, 'heap', HEAP_HEAD),
   derive('heap_robe', mageArchmage, 'heap', { ...ROBE, ...HEAP_HEAD }),
-  derive('heap_light', genin, 'heap', { ...HEAP_HEAD, R: 'G', S: 'H', o: '0', u: 't' }),
+  derive('heap_light', geninPilot, 'heap', { ...HEAP_HEAD, R: 'G', S: 'H', o: '0', u: 't' }),
   part(
     'torso_plate',
     `
