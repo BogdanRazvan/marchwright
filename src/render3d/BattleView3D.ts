@@ -152,7 +152,10 @@ interface Orbit {
   pitchDeg: number;
   distance: number;
 }
-const DEFAULT_ORBIT: Readonly<Orbit> = { azimuthDeg: 18, pitchDeg: 40, distance: 22 };
+/** The battle camera's starting angle: the player's own pick (2026-11-30), the board seen corner on. */
+const DEFAULT_ORBIT: Readonly<Orbit> = { azimuthDeg: 58, pitchDeg: 38, distance: 22 };
+/** The starting zoom frames this share of the home view, so the fight fills the screen (k 3 at 1217 px). */
+const BATTLE_FRAMING = 2 / 3;
 /** The view the player last left the camera at; kept between battles. */
 const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
 const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78 } as const;
@@ -1282,7 +1285,8 @@ export class BattleView3D {
     const bw = r.domElement.width;
     const bh = r.domElement.height;
     const home = this.lineup ? this.homeOrbit.distance : DEFAULT_ORBIT.distance;
-    this.pixelDefaultK = defaultPixelScale(bh, 2 * orthoHalfHeight(home, this.camera.fov));
+    const framing = this.lineup ? 1 : BATTLE_FRAMING;
+    this.pixelDefaultK = defaultPixelScale(bh, 2 * framing * orthoHalfHeight(home, this.camera.fov));
     this.pixelK = this.pixelK > 0 ? clampLevel(this.pixelLevels(), this.pixelK) : this.pixelDefaultK;
     const k = this.pixelK;
     // The scene renders at the full buffer size; k only sets how many screen pixels one sprite pixel
