@@ -102,8 +102,9 @@ export function BoardEditor({
   panel?: ReactNode;
   /** Full layout: this screen's own key rows in the controls help, after the shared ones. */
   keys?: ReactNode;
-  /** An offer card (`offer:<index>`) dropped on a slot: buy it and put it there. */
-  onOfferDrop?: (index: number, slot: Slot) => void;
+  /** An offer card (`offer:<index>`) dropped on the board: buy it and put it on `slot`, or on the
+   * bench when the drop missed every spot (`null`). */
+  onOfferDrop?: (index: number, slot: Slot | null) => void;
   /** Full layout: frame the board in the space under the panel, so the panel hides none of it. */
   boardBelowPanel?: boolean;
 }) {
@@ -360,6 +361,10 @@ export function BoardEditor({
     onCellDrop: (s: LineupSpot, e: DragEvent) => {
       const p = readDrag(e);
       if (p) place(p, toSlot(s));
+    },
+    onLooseDrop: (e: DragEvent) => {
+      const p = readDrag(e);
+      if (p?.kind === 'offer') onOfferDrop?.(p.index, null);
     },
   };
 

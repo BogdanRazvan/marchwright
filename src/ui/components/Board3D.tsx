@@ -39,6 +39,7 @@ export function Board3D({
   canTarget,
   onCellClick,
   onCellDrop,
+  onLooseDrop,
 }: {
   units: readonly Board3DUnit[];
   /** Fixed size in stage px; leave both out to fill the container (it follows its size). */
@@ -56,6 +57,8 @@ export function Board3D({
   canTarget: (spot: LineupSpot) => boolean;
   onCellClick: (spot: LineupSpot) => void;
   onCellDrop: (spot: LineupSpot, e: DragEvent) => void;
+  /** A drop that missed every spot (between squares, on the floor around the board). */
+  onLooseDrop?: (e: DragEvent) => void;
 }) {
   const { ctx } = useGame();
   const { scale } = useStage();
@@ -149,6 +152,7 @@ export function Board3D({
         view?.setHover(null);
         const c = spotAt(e);
         if (c) onCellDrop(c, e);
+        else onLooseDrop?.(e);
       }}
     >
       <div ref={host} className="board3d-canvas" style={fill ? undefined : { width, height }} />

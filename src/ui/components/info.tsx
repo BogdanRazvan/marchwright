@@ -528,7 +528,17 @@ export function UnitCard({
         disabled={disabled}
         style={style}
         draggable={drag !== undefined && !disabled}
-        onDragStart={drag === undefined ? undefined : (e) => e.dataTransfer.setData('text/plain', drag)}
+        onDragStart={
+          drag === undefined
+            ? undefined
+            : (e) => {
+                e.dataTransfer.setData('text/plain', drag);
+                // Carry just the figure, held by its feet, not the whole card.
+                const fig = e.currentTarget.querySelector('.uc-stage canvas');
+                if (fig instanceof HTMLCanvasElement)
+                  e.dataTransfer.setDragImage(fig, fig.clientWidth / 2, fig.clientHeight * 0.85);
+              }
+        }
       >
         <span className="uc-gem" />
         <span className="uc-stage">

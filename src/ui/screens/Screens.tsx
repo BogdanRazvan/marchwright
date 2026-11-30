@@ -134,14 +134,15 @@ function SellInline() {
 }
 
 /**
- * Buy an offer and put the new unit on `slot` (an offer card dragged onto the board or bench). The
- * buy puts it on the bench first; when the copy evolved on arrival, the evolved unit is moved.
+ * Buy an offer and put the new unit on `slot` (an offer card dragged onto the board or bench), or
+ * leave it where the buy put it, the bench, for `null`. When the copy evolved on arrival, the
+ * evolved unit is moved.
  */
-function buyAt(action: PlayerAction, slot: Slot): void {
+function buyAt(action: PlayerAction, slot: Slot | null): void {
   const g = useGame.getState();
   if (!g.run) return;
   const before = new Set(g.run.units.map((u) => u.uid));
-  if (!g.dispatch(action)) return;
+  if (!g.dispatch(action) || !slot) return;
   const after = useGame.getState().run;
   if (!after || after.evolution) return;
   const fresh = after.units.find((u) => !before.has(u.uid));
