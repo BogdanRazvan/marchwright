@@ -66,6 +66,13 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       if ((t.allyRanged || t.fromMelee) && t.trigger !== 'onAllyAttacked' && t.trigger !== 'onDamaged')
         p.push(`${where} trigger ${i}: fromMelee and allyRanged filter onDamaged or onAllyAttacked only`);
       if (t.sameTarget && !t.everyN) p.push(`${where} trigger ${i}: sameTarget needs everyN`);
+      if (
+        t.targetHas !== undefined &&
+        t.trigger !== 'onAttack' &&
+        t.trigger !== 'onAttackHit' &&
+        t.trigger !== 'onAbilityHit'
+      )
+        p.push(`${where} trigger ${i}: targetHas filters onAttack, onAttackHit or onAbilityHit only`);
     });
   };
 

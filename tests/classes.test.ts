@@ -13,14 +13,15 @@ describe('classes', () => {
       for (const to of u.evolvesInto) expect(db.units[to]?.class, `${u.id} -> ${to}`).toBe(u.class);
   });
 
-  it('each class has lines from both factions, except Marksman for now', () => {
+  it('each class has lines from the templars and the Eastern Dynasty, except Marksman for now', () => {
     for (const c of ['vanguard', 'blade', 'mystic']) {
       const factions = new Set(
         Object.values(db.units)
           .filter((u) => u.pool === 'player' && u.class === c)
           .map((u) => u.faction),
       );
-      expect([...factions].sort(), c).toEqual(['empire', 'templars']);
+      // The Northmen (spec 0033) have one Blade line so far.
+      expect([...factions].filter((f) => f !== 'northmen').sort(), c).toEqual(['empire', 'templars']);
     }
   });
 

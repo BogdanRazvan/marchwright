@@ -13,6 +13,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   hairDark: ['#6a5e50', '#443a32', '#28221e'],
   hairBrown: ['#8a5e3c', '#5e3e26', '#3a2618'],
   hairGrey: ['#f4f0e8', '#c8c0b4', '#8a8278'],
+  // The Northmen's straw blond (spec 0033).
+  hairBlond: ['#f4dc98', '#c8a060', '#8a6a38'],
   cloth: ['#ece0c4', '#c0ae8c', '#8a7a5e'],
   night: ['#4e5270', '#32354c', '#1e2032'],
   team: ['#d0d0d8', '#9a9aa8', '#646474', '#3a3a48'],

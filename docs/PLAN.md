@@ -902,3 +902,20 @@ pixels down an axe haft or a bo), at the spot nearest the shoulder; the arm star
 in and has a 4 pixel upper arm and a 3 pixel forearm, bending at the elbow when the hand is close.
 Applies to every great sword, two-handed axe and bo (Crusader, Ashen Marshal, Iron Shogun, the
 monks, the statue). Checked in the sprite sheets.
+
+## Change: the Northmen and the raider line (2026-12-01)
+
+Your call: a new faction, the Northmen, built on offense, disables and frost (spec 0033, `Assumed`).
+Parity shape: exactly 2, 4 or 6 distinct Northmen chill on every basic attack of the team. First line,
+common Blades: Thrall Raider (cost 1) cleaves and chills with Rime Axe; Frost Raider adds a gust that
+knocks the target back (stunned if blocked); Winter Jarl hits chilled enemies harder (Bite of Winter,
+via a new `targetHas` trigger filter). The line is locked out of runs until the faction has more lines.
+Sprites: a one-handed axe in the kit (main and off hand) and a blond hair ramp.
+
+Numbers: `npm run factions`, Northmen 2 at 12 / −8% / −20% measured 2.9% per slot (WEAK); raised to
+25 frost a second, −15% attack speed and −30% move speed: 5.3% per slot, ok (band 4–7%). The 4 and 6
+tiers can't be measured with 3 units yet. The tool's fillers and members now prefer unlocked units:
+before that the locked raiders as fillers read Vanguard 2 at 6.0% and Mystic 4 at 6.1% (STRONG);
+after, every other trait matches its earlier numbers. `npm run stars`: Thrall Raider to Frost Raider
++143%, Frost Raider to Winter Jarl +124%; peer scores +0.16, +0.04, +0.01. `npm run evolutions`: all
+paths even. `npm run sim` (500 runs): 25.8%, the same as HEAD (the locked line is never offered).

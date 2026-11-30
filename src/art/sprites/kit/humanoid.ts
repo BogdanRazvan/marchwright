@@ -26,13 +26,15 @@ export type Weapon =
   | 'lance'
   | 'dagger'
   | 'axe2h'
+  | 'axe'
   | 'bo'
   | 'wand'
   | 'hand'
   | 'shuriken'
   | 'none';
-/** `dagger` and `sword`: a second blade in the near hand. */
-export type Offhand = 'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | 'dagger' | 'sword' | null;
+/** `dagger`, `sword` and `axe`: a second weapon in the near hand. */
+export type Offhand =
+  'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | 'dagger' | 'sword' | 'axe' | null;
 export type Back = 'cape' | 'quiver' | null;
 /** How the unit attacks and casts: a blow, a shot, or a spell. */
 /** `throw`: a shuriken flung from the hand (ranged fighters without a bow). */
@@ -116,7 +118,7 @@ type Legs = 'legs' | 'legs_crouch' | 'legs_stride' | 'legs_pass' | 'legs_kneel';
 
 /** Weapon parts per pose, placed for the plate build (other builds shift by their shoulder). */
 const WEAPONS: Record<
-  Exclude<Weapon, 'none' | 'hand' | 'shuriken' | 'lance' | 'dagger' | 'axe2h' | 'bo'>,
+  Exclude<Weapon, 'none' | 'hand' | 'shuriken' | 'lance' | 'dagger' | 'axe2h' | 'axe' | 'bo'>,
   Record<Pose, readonly [string, number, number]>
 > = {
   sword: {
@@ -219,6 +221,12 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
   dagger: {
     rest: hold('rest', 33, 34, 150),
     up: hold('up', 30, 11, -30),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('strike', 33, 30, 135),
+  },
+  axe: {
+    rest: hold('rest', 33, 34, 112),
+    up: hold('up', 30, 11, -45),
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('strike', 33, 30, 135),
   },
@@ -403,9 +411,12 @@ const SKIRT: Record<Legs, readonly [string, number, number, number]> = {
 };
 
 /** Grip offsets inside the off-hand blade parts (filled when the unit is built). */
-const OFF_GRIP: Record<'dagger' | 'sword', [number, number]> = { dagger: [0, 0], sword: [0, 0] };
+type OffWeapon = 'dagger' | 'sword' | 'axe';
+const isOffWeapon = (o: Offhand | undefined): o is OffWeapon =>
+  o === 'dagger' || o === 'sword' || o === 'axe';
+const OFF_GRIP: Record<OffWeapon, [number, number]> = { dagger: [0, 0], sword: [0, 0], axe: [0, 0] };
 
-const OFFHAND_AT: Record<Exclude<Offhand, null | 'dagger' | 'sword'>, readonly [number, number]> = {
+const OFFHAND_AT: Record<Exclude<Offhand, null | OffWeapon>, readonly [number, number]> = {
   shield_kite: [13, 32],
   shield_round: [12, 31],
   shield_badge: [13, 34],
@@ -553,7 +564,7 @@ function standPoser(
     if (off === 'book' || (off === null && k.build === 'robe' && k.weapon === 'wand')) {
       const [ox, oy] = OFFHAND_AT.book;
       out.push(at(p.book ?? 'book', ox + b.off[0] + dx + (p.ox ?? 0), oy + b.off[1] + dy + (p.oy ?? 0)));
-    } else if (off === 'dagger' || off === 'sword') {
+    } else if (isOffWeapon(off)) {
       // a second blade: the weapon, then the near arm over its grip
       const ax = b.arm[0] + dx + (p.ox ?? 0);
       const ay = b.arm[1] + dy;
@@ -847,7 +858,7 @@ function lift(anims: Record<SpriteRole, SpriteAnim>, dy: number): Record<SpriteR
 export function humanoid(k: KitUnit): SpriteDef {
   const head: SpritePart = part('head', k.head);
   const held = heldFor(k);
-  const off = k.offhand === 'dagger' || k.offhand === 'sword' ? k.offhand : null;
+  const off = isOffWeapon(k.offhand) ? k.offhand : null;
   // the off-hand blade points down and forward, the sword flatter so its tip clears the ground
   const offPart = off ? weaponPart(off, off === 'sword' ? 118 : 150, 'off_w') : null;
   if (off && offPart) OFF_GRIP[off] = [offPart.grip[0], offPart.grip[1]];

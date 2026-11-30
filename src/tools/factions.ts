@@ -84,12 +84,20 @@ const fielded = (ctx: GameCtx, defs: readonly UnitDef[]): string[] =>
   defs.map((d) => (ctx !== base && traitsOf(d).includes(measured) ? `${d.id}${OFF}` : d.id));
 
 const players = Object.values(base.content.db.units).filter((u) => u.pool === 'player');
-/** Trait members, fewest stars first, so deep thresholds use the weakest units that reach them. */
+/**
+ * Trait members, fewest stars first, so deep thresholds use the weakest units that reach them; units a
+ * run can offer before locked ones, so a locked line only stands in where the trait has nothing else.
+ */
 const membersOf = (f: string): UnitDef[] =>
-  players.filter((u) => traitsOf(u).includes(f)).sort((a, b) => a.stars - b.stars || a.cost - b.cost);
-/** Common fillers outside the trait, cycling so no single other trait stacks up. */
+  players
+    .filter((u) => traitsOf(u).includes(f))
+    .sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || a.stars - b.stars || a.cost - b.cost);
+/**
+ * Common fillers outside the trait, cycling so no single other trait stacks up. Only units a run can
+ * offer: a locked line (the Northmen's raiders, spec 0033) would change every other trait's sample.
+ */
 function fillers(f: string, n: number): UnitDef[] {
-  const pool = players.filter((u) => !traitsOf(u).includes(f) && u.stars === 1);
+  const pool = players.filter((u) => !traitsOf(u).includes(f) && u.stars === 1 && u.unlocked);
   const out: UnitDef[] = [];
   // Step through the pool by a stride that shares no factor with its size, so every unit is reached.
   const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);

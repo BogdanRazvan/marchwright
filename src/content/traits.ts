@@ -1,13 +1,36 @@
 import type { TraitDef, TraitThreshold } from '../core/defs';
+import type { TriggeredEffect } from '../core/effects/types';
 
 /**
- * The traits (spec 0030): every unit counts toward its faction (templars, the Eastern Dynasty) and its
+ * The traits (spec 0030): every unit counts toward its faction (templars, the Eastern Dynasty, the Northmen) and its
  * class (vanguard, blade, mystic, marksman), and each counts distinct unit IDs on the board. Most bonuses
- * go to the whole team; a deep trait may give its own units more (`memberStats`, `memberTriggers`).
+ * go to the whole team (the Northmen, spec 0033, chill with every attack); a deep trait may give its own units more (`memberStats`, `memberTriggers`).
  * Power per slot is budgeted with `npm run factions` (see .agents/skills/faction-builder).
  */
 
 const tier = (t: TraitThreshold): TraitThreshold => t;
+
+/** The Northmen's chill (spec 0033): each basic attack leaves frost, a weaker cousin of `frost()`. */
+const chill = (dps: number, attackSpeed: number, moveSpeed: number): TriggeredEffect => ({
+  trigger: 'onAttackHit',
+  steps: [
+    {
+      target: { kind: 'eventTarget' },
+      effects: [
+        {
+          type: 'dot',
+          id: 'frost',
+          dps: { flat: dps },
+          durationSec: 2,
+          damageType: 'magic',
+          stats: { pct: { attackSpeed, moveSpeed } },
+        },
+      ],
+    },
+  ],
+});
+const CHILL_TEXT =
+  'Your basic attacks chill for {0.0.0.durationSec}s: {0.0.0} frost damage a second, {0.0.0.stats.pct.attackSpeed}% attack speed and {0.0.0.stats.pct.moveSpeed}% move speed.';
 
 export const traits: Record<string, TraitDef> = {
   templars: {
@@ -44,6 +67,38 @@ export const traits: Record<string, TraitDef> = {
           'Your units attack {stats.pct.attackSpeed}% faster. Eastern Dynasty units attack {memberStats.pct.attackSpeed}% faster still and dodge {memberStats.flat.dodgeChance%} of attacks.',
         stats: { pct: { attackSpeed: 10 } },
         memberStats: { pct: { attackSpeed: 30 }, flat: { dodgeChance: 0.15 } },
+      }),
+    ],
+  },
+  northmen: {
+    id: 'northmen',
+    kind: 'faction',
+    name: 'Northmen',
+    blurb: "The cold doesn't kill you. We do, while you're still shivering.",
+    // Parity (spec 0033): only an even count of Northmen holds the warband together. The 4 and 6 tiers
+    // can't be measured until the faction has 6 lines (`npm run factions`); they step up from the 2.
+    thresholds: [
+      tier({
+        count: 2,
+        match: 'exactly',
+        appliesTo: 'allAllies',
+        description: CHILL_TEXT,
+        triggers: [chill(25, -15, -30)],
+      }),
+      tier({
+        count: 4,
+        match: 'exactly',
+        appliesTo: 'allAllies',
+        description: CHILL_TEXT,
+        triggers: [chill(35, -20, -40)],
+      }),
+      tier({
+        count: 6,
+        match: 'exactly',
+        appliesTo: 'allAllies',
+        description: `${CHILL_TEXT} Northmen deal {memberStats.pct.attackDamage}% more attack damage.`,
+        triggers: [chill(45, -25, -50)],
+        memberStats: { pct: { attackDamage: 15 } },
       }),
     ],
   },

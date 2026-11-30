@@ -38,6 +38,9 @@ import monk from './templars/monk';
 import priest from './templars/priest';
 import scout from './templars/scout';
 import squire from './templars/squire';
+import thrallRaider from './northmen/thrall_raider';
+import frostRaider from './northmen/frost_raider';
+import winterJarl from './northmen/winter_jarl';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -75,4 +78,7 @@ export const characters: readonly CharacterDef[] = [
   rikishi,
   sekiwake,
   yokozuna,
+  thrallRaider,
+  frostRaider,
+  winterJarl,
 ];

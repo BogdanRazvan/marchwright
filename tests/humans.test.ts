@@ -73,7 +73,9 @@ describe('character engine (spec 0022)', () => {
 
   it('body shapes stay inside their spans and vary within a faction', () => {
     const byFaction = new Map<string, Set<string>>();
+    const count = new Map<string, number>();
     for (const { id, faction, h } of humans) {
+      count.set(faction, (count.get(faction) ?? 0) + 1);
       for (const k of Object.keys(SHAPE_SPAN) as (keyof typeof SHAPE_SPAN)[]) {
         const [lo, hi] = SHAPE_SPAN[k];
         const v = h.shape[k];
@@ -84,7 +86,9 @@ describe('character engine (spec 0022)', () => {
       set.add(`${h.shape.chest}|${h.shape.width}|${h.shape.height}`);
       byFaction.set(faction, set);
     }
-    for (const [f, set] of byFaction) expect(set.size, f).toBeGreaterThan(3);
+    // A small faction (the Northmen's one line, spec 0033) needs every body different instead.
+    for (const [f, set] of byFaction)
+      expect(set.size, f).toBeGreaterThanOrEqual(Math.min(4, count.get(f) ?? 0));
   });
 
   it('no two humans of a faction share outfit, colours, hair, skin, shape and gear', () => {

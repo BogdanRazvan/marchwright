@@ -1,7 +1,8 @@
 /**
  * Pixel sprite characters (spec 0026). `SPRITE_PILOT` lists the units that show their sprite in
  * the battle and on the board (their hidden 3D model drives the animation). Preview sheets: `npm run sprites`.
- * Pilots approved 2026-11-30; templars and the Eastern Dynasty switched on 2026-11-30 (spec 0027).
+ * Pilots approved 2026-11-30; templars and the Eastern Dynasty switched on 2026-11-30 (spec 0027);
+ * the Northmen drawn from the start (spec 0033).
  */
 import { genin } from './genin';
 import { marshal } from './marshal';
@@ -39,6 +40,9 @@ import { shikigamiFox } from './units/shikigami_fox';
 import { rikishi } from './units/rikishi';
 import { sekiwake } from './units/sekiwake';
 import { yokozuna } from './units/yokozuna';
+import { thrallRaider } from './units/thrall_raider';
+import { frostRaider } from './units/frost_raider';
+import { winterJarl } from './units/winter_jarl';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -76,6 +80,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   rikishi,
   sekiwake,
   yokozuna,
+  thrall_raider: thrallRaider,
+  frost_raider: frostRaider,
+  winter_jarl: winterJarl,
 };
 
 /**

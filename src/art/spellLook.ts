@@ -81,6 +81,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   templars: 'holy',
   mages: 'arcane',
   empire: 'shadow',
+  northmen: 'frost',
   robots: 'tech',
   rangers: 'nature',
 };

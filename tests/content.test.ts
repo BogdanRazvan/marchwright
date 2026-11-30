@@ -13,25 +13,25 @@ describe('content', () => {
     expect(() => createGameCtx()).not.toThrow();
   });
 
-  it('has the act 1 roster: the templars and the Eastern Dynasty (2026-11-30)', () => {
+  it('has the act 1 roster: the templars, the Eastern Dynasty and the Northmen (2026-12-01)', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
-    expect([per('templars'), per('empire')]).toEqual([4, 6]);
-    expect(commons).toHaveLength(10);
+    expect([per('templars'), per('empire'), per('northmen')]).toEqual([4, 6, 1]);
+    expect(commons).toHaveLength(11);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(commons.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(2);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(3);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('every evolution keeps faction and goes up one star; templars and the Eastern Dynasty upgrade one way to 3 stars', () => {
+  it('every evolution keeps faction and goes up one star; the three factions upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
-      const oneWay = u.faction === 'templars' || u.faction === 'empire';
+      const oneWay = u.faction === 'templars' || u.faction === 'empire' || u.faction === 'northmen';
       const top = oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);
@@ -59,6 +59,19 @@ describe('content', () => {
       },
     };
     expect(() => buildContentIndex(bad, config)).toThrow(`unit genin: evolution ${to} must keep faction`);
+  });
+
+  it('rejects a targetHas filter on a trigger without an attack or ability target (spec 0033)', () => {
+    const jarl = contentDb.units.winter_jarl!;
+    const passive = jarl.passive!;
+    const trigger = { ...passive.triggers![0]!, trigger: 'onDamaged' as const };
+    const bad = {
+      ...contentDb,
+      units: { ...contentDb.units, winter_jarl: { ...jarl, passive: { ...passive, triggers: [trigger] } } },
+    };
+    expect(() => buildContentIndex(bad, config)).toThrow(
+      'targetHas filters onAttack, onAttackHit or onAbilityHit only',
+    );
   });
 
   it('lets an evolution have different styles from the unit it evolves from', () => {

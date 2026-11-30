@@ -91,6 +91,15 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
   empire: (c) =>
     shape('polygon', `points="${starPoints(12, 50, 50, 46, 30, -Math.PI / 2)}"`, c, 2) +
     shape('circle', 'cx="50" cy="50" r="22"', lighten(c, 0.25), 2),
+  // Northmen (spec 0033): a six-armed snowflake over a round shield.
+  northmen: (c) =>
+    shape('circle', 'cx="50" cy="50" r="42"', darken(c, 0.3), 2) +
+    inkedLine(
+      'M50 14V86M19 32L81 68M19 68L81 32M50 24L42 16M50 24L58 16M50 76L42 84M50 76L58 84',
+      lighten(c, 0.55),
+      3,
+    ) +
+    shape('circle', 'cx="50" cy="50" r="7"', lighten(c, 0.3), 1.5),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

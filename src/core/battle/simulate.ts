@@ -181,6 +181,10 @@ const DIRS: readonly (readonly [number, number])[] = [
 ];
 
 export const cheb = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+/** Whether a unit carries a status or a harmful damage over time with this id (`targetHas`). */
+const carries = (u: Unit, id: StatusId): boolean =>
+  u.statuses.some((s) => s.id === id) || u.dots.some((d) => d.id === id && !d.heal);
 const cellKey = (c: Cell): number => c.y * BOARD_W + c.x;
 const inBounds = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < BOARD_W && y < BOARD_H;
 
@@ -1694,6 +1698,8 @@ class Battle {
         r.te.minDistance !== undefined &&
         !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) >= r.te.minDistance)
       )
+        continue;
+      if (r.te.targetHas !== undefined && !(pc.eventTarget && carries(pc.eventTarget, r.te.targetHas)))
         continue;
       this.fireReg(u, r, { ...pc, cause: this.causeOf(r) });
     }

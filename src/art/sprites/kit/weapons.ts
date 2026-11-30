@@ -10,7 +10,7 @@
  */
 import type { SpritePart } from '../types';
 
-export type WeaponKind = 'sword' | 'gsword' | 'spear' | 'staff' | 'lance' | 'dagger' | 'axe2h' | 'bo';
+export type WeaponKind = 'sword' | 'gsword' | 'spear' | 'staff' | 'lance' | 'dagger' | 'axe2h' | 'axe' | 'bo';
 
 interface Piece {
   /** From and to along the axis (px from the grip, + toward the tip). */
@@ -103,6 +103,18 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(19, 25, [6, 6], [6, 6], { lit: 's', body: 's', dark: 's' }),
     piece(25, 26.5, [5, 5], [5, 5], { lit: 's', body: 's', dark: 's' }),
     piece(21, 24, [-1, -1], [-1, -1], { lit: 'u', body: 'u', dark: 'u' }),
+  ],
+  // Hand axe, about 0.6 m (the Northmen's raiders, spec 0033): a short haft and a bearded head facing
+  // forward, a bright cutting edge on its outer curve.
+  axe: [
+    piece(-3, 11, [0, 1], [0, 1], WOOD),
+    piece(11, 12, [0, 1], [0, 1], STEEL),
+    piece(5, 6, [2, 2], [2, 4], { lit: 'u', body: 'u', dark: 'u' }),
+    piece(6, 11, [2, 4], [2, 4], { lit: 't', body: 't', dark: 'u' }),
+    piece(11, 12.5, [2, 4], [2, 3], { lit: 't', body: 't', dark: 'u' }),
+    piece(5, 6, [5, 5], [5, 6], { lit: 's', body: 's', dark: 's' }),
+    piece(6, 12, [5, 5], [5, 5], { lit: 's', body: 's', dark: 's' }),
+    piece(7, 10, [-1, -1], [-1, -1], { lit: 'u', body: 'u', dark: 'u' }),
   ],
   // Bo staff, about 1.8 m: plain wood, iron caps at both ends.
   bo: [
