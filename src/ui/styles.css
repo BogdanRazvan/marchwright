@@ -1517,6 +1517,9 @@ h3 {
  */
 .board3d {
   position: relative;
+  /* Its own stacking layer: the figures' DOM overlay (bars, star pips) stays under the HUD's
+     plates and dialogs instead of competing with them. */
+  isolation: isolate;
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px var(--gilt-faint);
 }

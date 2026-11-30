@@ -123,6 +123,24 @@ export function BoardEditor({
     ro.observe(el);
     return () => ro.disconnect();
   });
+  // A unit (from the board or an offer card) is being dragged: its free bench slots light up.
+  const [draggingUnit, setDraggingUnit] = useState(false);
+  useEffect(() => {
+    // Bubble phase, after the drag source's own handler has set its data.
+    const start = (e: globalThis.DragEvent): void => {
+      const kind = e.dataTransfer?.getData('text/plain').split(':')[0];
+      setDraggingUnit(kind === 'unit' || kind === 'offer');
+    };
+    const end = (): void => setDraggingUnit(false);
+    document.addEventListener('dragstart', start);
+    document.addEventListener('dragend', end);
+    document.addEventListener('drop', end);
+    return () => {
+      document.removeEventListener('dragstart', start);
+      document.removeEventListener('dragend', end);
+      document.removeEventListener('drop', end);
+    };
+  }, []);
   if (!run) return null;
 
   const at = (slot: Slot): OwnedUnit | undefined =>
@@ -350,9 +368,17 @@ export function BoardEditor({
     </>
   );
 
+  const freeBench: LineupSpot[] = draggingUnit
+    ? Array.from({ length: ctx.config.run.benchSize }, (_, index) => ({
+        kind: 'bench' as const,
+        index,
+      })).filter((spot) => !at({ kind: 'bench', index: spot.index }))
+    : [];
+
   const boardProps = {
     units: boardUnits,
     benchSize: ctx.config.run.benchSize,
+    glow: freeBench,
     selected: selection?.kind === 'unit' ? selection.uid : null,
     targets: targets.map((t) => t.uid),
     armed: selection !== null,

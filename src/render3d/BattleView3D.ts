@@ -532,6 +532,8 @@ export class BattleView3D {
   private markSelected: number | null = null;
   private markTargets: readonly number[] = [];
   private hoverTile: Mesh | null = null;
+  /** Lineup mode: the spots lit while something is dragged (where it may go). */
+  private readonly glowTiles: Mesh[] = [];
   private benchGroup: Group | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floor = new Plane(new Vector3(0, 1, 0), -0.06);
@@ -788,6 +790,34 @@ export class BattleView3D {
       this.cellToWorld(cell.x, cell.y, this.v);
       this.hoverTile.position.set(this.v.x, 0.08, this.v.z);
     }
+  }
+
+  /** Lineup mode: softly light these spots (free bench slots while a unit is dragged), or none. */
+  setGlow(spots: readonly LineupSpot[]): void {
+    while (this.glowTiles.length < spots.length) {
+      const tile = new Mesh(
+        new PlaneGeometry(0.86, 0.86),
+        new MeshBasicMaterial({
+          color: 0x7fd0a0,
+          transparent: true,
+          opacity: 0.38,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      tile.rotation.x = -Math.PI / 2;
+      tile.renderOrder = 2;
+      this.scene.add(tile);
+      this.glowTiles.push(tile);
+    }
+    this.glowTiles.forEach((tile, i) => {
+      const spot = spots[i];
+      tile.visible = spot !== undefined;
+      if (!spot) return;
+      const cell = this.spotCell(spot);
+      this.cellToWorld(cell.x, cell.y, this.v);
+      tile.position.set(this.v.x, 0.1, this.v.z);
+    });
   }
 
   /** The board square or bench slot under a screen point (client px), or null. */

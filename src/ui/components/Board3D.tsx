@@ -41,6 +41,7 @@ export function Board3D({
   onCellDrop,
   onLooseDrop,
   insetTop = 0,
+  glow,
 }: {
   units: readonly Board3DUnit[];
   /** Fixed size in stage px; leave both out to fill the container (it follows its size). */
@@ -62,6 +63,8 @@ export function Board3D({
   onLooseDrop?: (e: DragEvent) => void;
   /** Layout pixels covered by a panel at the top: the board is framed below them. */
   insetTop?: number;
+  /** Spots lit while something is dragged: where it may go. */
+  glow?: readonly LineupSpot[];
 }) {
   const { ctx } = useGame();
   const { scale } = useStage();
@@ -110,6 +113,7 @@ export function Board3D({
   }, [scale, fill, view]);
 
   useEffect(() => view?.setInsetTop(insetTop), [view, insetTop]);
+  useEffect(() => view?.setGlow(glow ?? []), [view, glow]);
 
   // showLineup only diffs (unchanged units stay as they are), so syncing every render is cheap.
   useEffect(() => view?.showLineup(units));
