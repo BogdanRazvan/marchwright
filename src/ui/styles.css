@@ -3777,39 +3777,39 @@ h3 {
 .shop-dialog .shop-offers {
   padding: 0;
 }
-/* the battle result: Victory or Defeat, its component and recruit offers over the board, which
-   is framed in the space under them (BoardEditor's boardBelowPanel) */
+/* a compact offers dialog over the board (battle result, shop): the board is framed in the space
+   under it (BoardEditor's boardBelowPanel) */
 .panel-slot {
   display: contents;
 }
-.reward-dialog {
+.compact-dialog {
   top: 64px;
   padding: 4px 14px 10px;
   gap: 4px;
   max-height: calc(100% - 300px);
   overflow-y: auto;
 }
-.reward-dialog .sd-title {
+.compact-dialog .sd-title {
   font-size: 24px;
 }
-.reward-dialog .sd-close {
+.compact-dialog .sd-close {
   width: 34px;
   height: 34px;
 }
-.reward-dialog .recruit-points {
+.compact-dialog .recruit-points {
   font-size: 16px;
 }
-.reward-dialog .recruit-points b {
+.compact-dialog .recruit-points b {
   font-size: 18px;
 }
-.reward-dialog .offers {
+.compact-dialog .offers {
   zoom: 0.56;
   gap: 14px;
 }
-.reward-dialog .reward-section {
+.compact-dialog .reward-section {
   gap: 4px;
 }
-.reward-dialog .sd-title.win {
+.compact-dialog .sd-title.win {
   text-shadow: 0 0 24px rgba(217, 164, 65, 0.35);
 }
 .battle-title.win,

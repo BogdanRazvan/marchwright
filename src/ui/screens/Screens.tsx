@@ -204,7 +204,7 @@ export function RewardScreen() {
   const hasOffers = rc !== null || ph.items.length > 0;
 
   const dialog = offers.open && hasOffers && (
-    <section className="shop-dialog reward-dialog plate" role="dialog" aria-labelledby="reward-dialog-title">
+    <section className="shop-dialog compact-dialog plate" role="dialog" aria-labelledby="reward-dialog-title">
       <header className="sd-head">
         <h2 id="reward-dialog-title" className={`sd-title ${ph.won ? 'win' : 'loss'}`}>
           {ph.won ? 'Victory' : 'Defeat'}
@@ -398,13 +398,13 @@ export function ShopScreen() {
   const rerollCost = ctx.config.shop.rerollCost;
 
   const dialog = wares.open && (
-    <section className="shop-dialog plate" role="dialog" aria-labelledby="shop-dialog-title">
+    <section className="shop-dialog compact-dialog plate" role="dialog" aria-labelledby="shop-dialog-title">
       <header className="sd-head">
         <h2 id="shop-dialog-title" className="sd-title">
           Wares
         </h2>
         <span className="sd-note">
-          Units you buy wait on your bench, or drag one to a spot; components go to your items.
+          Drag a unit to a spot or click it for the bench; components go to your items.
         </span>
         <button className="sd-close" onClick={wares.close} aria-label="Close the shop" title="Close (S)">
           <Icon name="close" size={22} />
@@ -455,6 +455,7 @@ export function ShopScreen() {
         </div>
       }
       panel={dialog}
+      boardBelowPanel
       onOfferDrop={(index, slot) => buyAt({ type: 'shopBuy', index }, slot)}
       action={
         <>
