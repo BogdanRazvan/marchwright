@@ -209,4 +209,8 @@ describe('sprite pilot', () => {
       expect(contentDb.units[id], id).toBeDefined();
     }
   });
+
+  it('draws every unit as a pixel sprite: no unit falls back to its 3D model', () => {
+    for (const id of Object.keys(contentDb.units)) expect(SPRITE_PILOT.has(id), id).toBe(true);
+  });
 });
