@@ -155,7 +155,10 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
         expect(hex(p.rgba, k)).toBe(hex(e.rgba, k));
       }
     }
-    expect(teamPixels).toBeGreaterThan(20);
+    // A unit dressed without team cloth (the all black Genin) shows its side only in its ring and bar.
+    const wearsTeam = Object.values(def.keys).some((k) => k.ramp === 'team');
+    if (wearsTeam) expect(teamPixels).toBeGreaterThan(20);
+    else expect(teamPixels).toBe(0);
   });
 });
 
