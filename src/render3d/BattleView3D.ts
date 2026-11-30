@@ -165,6 +165,11 @@ const BATTLE_FRAMING = 0.85;
  * before it (a battle resumed from a save), the fight falls back to `DEFAULT_ORBIT` and `BATTLE_FRAMING`.
  */
 let lineupHome: { orbit: Orbit; z: number } | null = null;
+/**
+ * Where the player left that lineup's camera (its turn and pixel zoom) when the lineup closed. Fight
+ * carries it over, the player's call (2026-11-30): pressing Fight never resets the view.
+ */
+let lineupLeft: { orbit: Orbit; k: number } | null = null;
 /** The view the player last left the camera at; kept between battles. */
 const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
 const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78 } as const;
@@ -942,7 +947,10 @@ export class BattleView3D {
     Object.assign(this.camGoal, orbit);
     this.homeOrbit = { ...orbit };
     this.camBase.copy(orbitPosition(orbit, this.lookTarget));
-    if (this.opts.focus !== 'player') lineupHome = { orbit: { ...orbit }, z: this.lookTarget.z };
+    if (this.opts.focus !== 'player') {
+      lineupHome = { orbit: { ...orbit }, z: this.lookTarget.z };
+      lineupLeft = null;
+    }
   }
 
   /** Battle mode: start from the lineup's view, when there was one. */
@@ -951,9 +959,12 @@ export class BattleView3D {
     this.fromLineup = true;
     this.homeOrbit = { ...lineupHome.orbit };
     this.lookTarget.set(0, 0, lineupHome.z);
-    Object.assign(this.camOrbit, this.homeOrbit);
-    Object.assign(this.camGoal, this.homeOrbit);
-    this.camBase.copy(orbitPosition(this.homeOrbit, this.lookTarget));
+    // The player's own turn and zoom from the lineup, else its home view.
+    const start = lineupLeft?.orbit ?? this.homeOrbit;
+    if (lineupLeft) this.pixelK = lineupLeft.k;
+    Object.assign(this.camOrbit, start);
+    Object.assign(this.camGoal, start);
+    this.camBase.copy(orbitPosition(start, this.lookTarget));
   }
 
   /** Lineup mode, per frame: move the DOM handles over their figures, and draw the marks. */
@@ -1022,6 +1033,8 @@ export class BattleView3D {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    if (this.lineup && this.opts.focus !== 'player' && this.pixelK > 0)
+      lineupLeft = { orbit: { ...this.camGoal }, k: this.pixelK };
     this.onEnd = null;
     this.onProgress = null;
     this.onTeams = null;
@@ -2627,8 +2640,10 @@ export class BattleView3D {
       trailUntil: -1,
       trailFrom: -1,
       baseScale: model.root.scale.x,
-      // Pre-battle units drop in staggered; mid-battle summons appear at once.
-      spawnAt: e.tick > 0 ? this.fxSec : this.fxSec + this.units.size * 0.07,
+      // Pre-battle units drop in staggered, unless they already stood on the lineup board (Fight keeps
+      // the view: they are simply there); mid-battle summons appear at once.
+      spawnAt:
+        e.tick > 0 ? this.fxSec : this.fromLineup ? this.fxSec - 1 : this.fxSec + this.units.size * 0.07,
       lungeAt: -10,
       lungeDur: 0.3,
       lungeDir: new Vector3(),
