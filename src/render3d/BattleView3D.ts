@@ -584,6 +584,15 @@ export class BattleView3D {
     return this.ortho;
   }
 
+  /**
+   * The zoom a view opens at (and double-click returns to): the default scale, except the new
+   * floor's board, which opens one level closer (the player's call, 2026-11-30).
+   */
+  private startK(): number {
+    const closer = this.lineup && this.opts.focus !== 'player' ? 1 : 0;
+    return stepLevel(this.pixelLevels(), this.pixelDefaultK, -closer);
+  }
+
   /** The pixel look's zoom levels around this view's default scale. */
   private pixelLevels(): number[] {
     return pixelLevels(this.pixelDefaultK);
@@ -1372,7 +1381,7 @@ export class BattleView3D {
     // The lineup fit is for the uncovered part of the view: its buffer height picks the scale.
     const fitH = Math.round((bh * this.visibleHeight()) / this.opts.height);
     this.pixelDefaultK = defaultPixelScale(fitH, 2 * framing * orthoHalfHeight(home, this.camera.fov));
-    this.pixelK = this.pixelK > 0 ? clampLevel(this.pixelLevels(), this.pixelK) : this.pixelDefaultK;
+    this.pixelK = this.pixelK > 0 ? clampLevel(this.pixelLevels(), this.pixelK) : this.startK();
     const k = this.pixelK;
     // The scene renders at the full buffer size; k only sets how many screen pixels one sprite pixel
     // covers (the view box below), so characters are k by k blocks over a smooth board.
@@ -2142,7 +2151,7 @@ export class BattleView3D {
     };
     const reset = (): void => {
       Object.assign(g, this.lineup || this.fromLineup ? this.homeOrbit : DEFAULT_ORBIT);
-      this.pixelK = this.pixelDefaultK;
+      this.pixelK = this.startK();
       this.fitPixel();
       save();
     };
