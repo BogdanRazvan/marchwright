@@ -75,8 +75,52 @@ export const KIT_PARTS: SpritePart[] = [
   derive('bolt', mageArchmage, 'bolt', {}),
   derive('glow', mageArchmage, 'glow', {}),
   // Cape and kite shield (from the Marshal).
-  derive('cape', marshal, 'cape', {}),
-  derive('cape_flow', marshal, 'cape_flow', {}),
+  // A long cape from the shoulders to the calves, folds in the team cloth, an uneven hem.
+  part(
+    'cape',
+    `
+    .....TUUU.
+    ....TUUUU.
+    ...TUUUVU.
+    ...TUUUVU.
+    ..TUUUVUU.
+    ..TUUUVUV.
+    ..TUUVUUV.
+    .TUUUVUUV.
+    .TUUUVUVV.
+    .TUUVUUVV.
+    .TUUVUUVV.
+    TUUUVUUVX.
+    TUUVUUVVX.
+    TUUVUUVVX.
+    TUUVUUVVX.
+    TUUVUVVVX.
+    TUVVUVVXX.
+    TUVVUVVXX.
+    TUVVUVVXX.
+    TVVXVVXXX.
+    .VX.VX.XX.
+  `,
+  ),
+  // The cape streaming back on the run.
+  part(
+    'cape_flow',
+    `
+    .........TUUU.
+    .......TTUUUU.
+    ......TUUUVUU.
+    .....TUUUVUUV.
+    ....TUUUVUUVV.
+    ...TUUUVUUVV..
+    ..TUUUVUUVVX..
+    .TUUUVUUVVX...
+    TUUUVUUVVXX...
+    TUUVUUVVXX....
+    TUVVUVVXX.....
+    .VXVVXXX......
+    ..X..X........
+  `,
+  ),
   derive('shield_kite', marshal, 'shield', {}),
   derive('spark', marshal, 'spark', {}),
   derive('ward', marshal, 'ward', {}),

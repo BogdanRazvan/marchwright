@@ -7,7 +7,7 @@ import { anim, at, frame, part, scale2x, tones } from '../build';
 import type { SpriteAnim, SpriteDef, SpriteKey, SpritePart, SpritePlacement, SpriteRole } from '../types';
 import { HORSE_PARTS } from './horse';
 import { ARM_PARTS, KIT_PARTS } from './parts';
-import { bowPart, crossbowPart, weaponPart, type WeaponKind } from './weapons';
+import { bowPart, crossbowPart, reachArm, weaponPart, type WeaponKind } from './weapons';
 
 export type Build = 'plate' | 'light' | 'robe';
 /** `hand`: no weapon, the spell cast from the bare hand (priests). `none`: no free hand shown (a book). */
@@ -215,6 +215,9 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     strike: hold('xbowAim', 30, 28, 90),
   },
 };
+/** Weapons held in both hands: the near arm reaches across to the grip. */
+const TWO_HANDED: ReadonlySet<Weapon> = new Set(['gsword']);
+
 /** Arms whose aim is drawn over the body (both hands on the weapon). */
 const OVER_BODY: ReadonlySet<string> = new Set(['arm_bow_aim', 'arm_bow_loose', 'arm_xbow_aim']);
 
@@ -223,7 +226,16 @@ interface Held {
   /** Per pose: the weapon part and the arm, each with its spot (before the build's shoulder shift). */
   readonly poses: Record<
     Pose,
-    { weapon: string; wx: number; wy: number; arm: string; ax: number; ay: number }
+    {
+      weapon: string;
+      wx: number;
+      wy: number;
+      arm: string;
+      ax: number;
+      ay: number;
+      /** Two-handed weapons: the near arm reaching to the grip. */
+      reach?: { id: string; x: number; y: number };
+    }
   >;
 }
 
@@ -258,6 +270,18 @@ function heldFor(k: KitUnit): Held | null {
       ax: h.at[0],
       ay: h.at[1],
     };
+    if (TWO_HANDED.has(k.weapon)) {
+      // the near hand closes on the grip a hand's width behind the far one
+      const b = BUILD[k.build];
+      const a = (h.angle * Math.PI) / 180;
+      const hand: [number, number] = [
+        Math.round(gx + b.shoulder[0] - Math.sin(a) * 3) - 1,
+        Math.round(gy + b.shoulder[1] + Math.cos(a) * 3) - 1,
+      ];
+      const r = reachArm(`reach_${pose}`, [b.arm[0] + 2, b.arm[1] + 1], hand);
+      parts.push(r.part);
+      poses[pose].reach = { id: r.part.id, x: r.at[0], y: r.at[1] };
+    }
   }
   return { parts, poses };
 }
@@ -404,7 +428,12 @@ function standPoser(
     const dy = (p.dy ?? 0) + sink;
     const out: SpritePlacement[] = [];
     const flow = p.flow === true;
-    if (k.back === 'cape') out.push(flow ? at('cape_flow', 10 + dx, 31 + dy) : at('cape', 13 + dx, 31 + dy));
+    if (k.back === 'cape')
+      out.push(
+        flow
+          ? at('cape_flow', b.at[0] - 9 + dx, b.at[1] + 2 + dy)
+          : at('cape', b.at[0] - 4 + dx, b.at[1] + 2 + dy),
+      );
     if (k.back === 'quiver') out.push(at('quiver', b.at[0] - 3 + dx, b.at[1] + 1 + dy));
     // The weapon, then the arm over its grip (the hand closes on it).
     let weaponAt: SpritePlacement[] = [];
@@ -435,6 +464,9 @@ function standPoser(
     } else if (off) {
       const [ox, oy] = OFFHAND_AT[off];
       out.push(at(off, ox + b.off[0] + dx + (p.ox ?? 0), oy + b.off[1] + dy + (p.oy ?? 0)));
+    } else if (held?.poses[p.pose ?? 'rest'].reach) {
+      const r = held.poses[p.pose ?? 'rest'].reach as { id: string; x: number; y: number };
+      out.push(at(r.id, r.x + dx, r.y + dy));
     } else if (!twoHands) {
       const raised = (p.oy ?? 0) < -2;
       out.push(

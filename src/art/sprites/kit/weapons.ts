@@ -237,3 +237,42 @@ export function crossbowPart(
   set(nut, 0, 'G');
   return toPart(id, px);
 }
+
+/**
+ * An arm reaching from the shoulder `from` to the hand `to` (both in canvas pixels): a straight limb
+ * three pixels thick, lit on its upper side, ending in a fist. Used for the second hand on a
+ * two-handed grip. Returns the part and its top left corner.
+ */
+export function reachArm(
+  id: string,
+  from: readonly [number, number],
+  to: readonly [number, number],
+): { part: SpritePart; at: readonly [number, number] } {
+  const px: Pixels = { at: new Map() };
+  const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  const d = [(to[0] - from[0]) / len, (to[1] - from[1]) / len] as const;
+  const n = [-d[1], d[0]] as const;
+  for (let t = 0; t <= len; t += 0.25) {
+    for (const lane of [-1, 0, 1]) {
+      const x = Math.round(from[0] + d[0] * t + n[0] * lane);
+      const y = Math.round(from[1] + d[1] * t + n[1] * lane);
+      // the lane nearer the top of the canvas catches the light
+      const up = n[1] * lane < 0 || (n[1] === 0 && lane < 0);
+      put(px, x, y, lane === 0 ? 'B' : up ? 'A' : 'C');
+    }
+  }
+  const hx = Math.round(to[0]);
+  const hy = Math.round(to[1]);
+  for (const [dx, dy, ch] of [
+    [0, 0, 'k'],
+    [1, 0, 'l'],
+    [0, 1, 'l'],
+    [1, 1, 'm'],
+  ] as const)
+    put(px, hx + dx, hy + dy, ch);
+  const pts = [...px.at.keys()].map((k) => k.split(',').map(Number) as [number, number]);
+  const x0 = Math.min(...pts.map((p) => p[0]));
+  const y0 = Math.min(...pts.map((p) => p[1]));
+  const { part } = toPart(id, px);
+  return { part, at: [x0, y0] };
+}
