@@ -1,0 +1,174 @@
+/**
+ * Pixel sprite figures for the screens outside battle (spec 0027): portraits, draft and recruit
+ * picks, the warband, the library. The same frames the battle draws (`composeFrame`), on a plain 2D
+ * canvas, in the player's colours, scaled by whole numbers where they fit so every art pixel stays
+ * square. One shared ticker plays every animated figure at the sprites' 16 fps.
+ */
+import { animLength, composeFrame } from '../art/sprites/compose';
+import { SPRITE_DEFS } from '../art/sprites';
+import { SPRITE_FPS, type SpriteDef, type SpriteRole } from '../art/sprites/types';
+
+export const hasSprite = (unit: string): boolean => unit in SPRITE_DEFS;
+
+const frames = new Map<string, HTMLCanvasElement>();
+
+/** One composed frame as a canvas of its own size (cached). */
+function frameCanvas(def: SpriteDef, role: SpriteRole, index: number): HTMLCanvasElement {
+  const key = `${def.unit}|${role}|${index}`;
+  let c = frames.get(key);
+  if (c) return c;
+  const f = composeFrame(def, role, index, 'player');
+  c = document.createElement('canvas');
+  c.width = f.w;
+  c.height = f.h;
+  const g = c.getContext('2d');
+  if (g) {
+    const img = g.createImageData(f.w, f.h);
+    img.data.set(f.rgba);
+    g.putImageData(img, 0, 0);
+  }
+  frames.set(key, c);
+  return c;
+}
+
+/** Frame index at a 16 fps tick, holds counted; loops, or stops on the last frame. */
+function frameAt(def: SpriteDef, role: SpriteRole, tick: number): { index: number; done: boolean } {
+  const anim = def.anims[role];
+  const len = animLength(def, role);
+  const done = !anim.loop && tick >= len;
+  let t = anim.loop ? tick % len : Math.min(tick, len - 1);
+  for (let i = 0; i < anim.frames.length; i++) {
+    t -= anim.frames[i]?.hold ?? 1;
+    if (t < 0) return { index: i, done };
+  }
+  return { index: anim.frames.length - 1, done };
+}
+
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+const boxes = new Map<string, Box>();
+
+/** The idle loop's drawn area (union of its frames), which sets how a figure is framed. */
+function idleBox(def: SpriteDef): Box {
+  let b = boxes.get(def.unit);
+  if (b) return b;
+  b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  def.anims.idle.frames.forEach((_, i) => {
+    const f = composeFrame(def, 'idle', i, 'player');
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++) {
+        if (!f.rgba[(y * f.w + x) * 4 + 3]) continue;
+        b.x0 = Math.min(b.x0, x);
+        b.y0 = Math.min(b.y0, y);
+        b.x1 = Math.max(b.x1, x + 1);
+        b.y1 = Math.max(b.y1, y + 1);
+      }
+  });
+  boxes.set(def.unit, b);
+  return b;
+}
+
+export interface SpriteFigure {
+  /** Play `role` once (or loop it), then go back to idle. */
+  play(role: SpriteRole): void;
+  dispose(): void;
+}
+
+interface Live {
+  canvas: HTMLCanvasElement;
+  def: SpriteDef;
+  role: SpriteRole;
+  start: number;
+  animate: boolean;
+  /** Share of the canvas height the idle figure fills. */
+  fill: number;
+  drawnKey: string;
+}
+
+const live = new Set<Live>();
+let raf = 0;
+
+function draw(l: Live, now: number): void {
+  const tick = Math.floor(((now - l.start) / 1000) * SPRITE_FPS);
+  const at = frameAt(l.def, l.role, l.animate ? tick : 0);
+  let index = at.index;
+  if (at.done && l.role !== 'death') {
+    l.role = 'idle';
+    l.start = now;
+    index = 0;
+  }
+  const dpr = window.devicePixelRatio || 1;
+  const cw = Math.max(1, Math.round(l.canvas.clientWidth * dpr));
+  const ch = Math.max(1, Math.round(l.canvas.clientHeight * dpr));
+  const key = `${l.role}|${index}|${cw}x${ch}`;
+  if (key === l.drawnKey) return;
+  l.drawnKey = key;
+  if (l.canvas.width !== cw || l.canvas.height !== ch) {
+    l.canvas.width = cw;
+    l.canvas.height = ch;
+  }
+  const g = l.canvas.getContext('2d');
+  if (!g) return;
+  g.clearRect(0, 0, cw, ch);
+  g.imageSmoothingEnabled = false;
+  const box = idleBox(l.def);
+  const bw = box.x1 - box.x0;
+  const bh = box.y1 - box.y0;
+  // Whole number scale when it fits (square pixels); tiny portraits fall back to a fraction.
+  const fit = Math.min((ch * l.fill) / bh, (cw * 0.92) / bw);
+  const s = fit >= 1 ? Math.floor(fit) : fit;
+  const img = frameCanvas(l.def, l.role, index);
+  // The idle figure's middle on the canvas's middle, its feet a little above the bottom.
+  const ox = Math.round(cw / 2 - ((box.x0 + box.x1) / 2) * s);
+  const oy = Math.round(ch * (0.5 + l.fill / 2) - box.y1 * s);
+  g.drawImage(img, ox, oy, img.width * s, img.height * s);
+}
+
+function loop(now: number): void {
+  for (const l of live) if (l.animate || l.drawnKey === '') draw(l, now);
+  raf = live.size ? requestAnimationFrame(loop) : 0;
+}
+
+/** Shows `unit`'s sprite on `canvas`, idling (or a still with `animate: false`). */
+export function attachSprite(
+  canvas: HTMLCanvasElement,
+  unit: string,
+  opts: { animate?: boolean; fill?: number } = {},
+): SpriteFigure {
+  const def = SPRITE_DEFS[unit];
+  if (!def) throw new Error(`no sprite for ${unit}`);
+  const l: Live = {
+    canvas,
+    def,
+    role: 'idle',
+    start: performance.now(),
+    animate: opts.animate ?? true,
+    fill: opts.fill ?? 0.84,
+    drawnKey: '',
+  };
+  live.add(l);
+  const ro = new ResizeObserver(() => {
+    l.drawnKey = '';
+    if (!l.animate) draw(l, performance.now());
+  });
+  ro.observe(canvas);
+  draw(l, performance.now());
+  if (!raf) raf = requestAnimationFrame(loop);
+  return {
+    play(role) {
+      l.role = role;
+      l.start = performance.now();
+      l.animate = true;
+      l.drawnKey = '';
+      if (!raf) raf = requestAnimationFrame(loop);
+    },
+    dispose() {
+      ro.disconnect();
+      live.delete(l);
+    },
+  };
+}

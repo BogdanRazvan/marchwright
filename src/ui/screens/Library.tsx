@@ -1,6 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { BATTLE_STYLES, type BattleStyle, type UnitDef, type UnitId } from '../../core';
 import { UnitViewer, type ViewerClip } from '../../render3d/UnitViewer';
+import type { SpriteRole } from '../../art/sprites/types';
+import { attachSprite, hasSprite, type SpriteFigure } from '../spriteStage';
 import { StarTag, StyleTags, UnitPortrait, UnitTooltip } from '../components/info';
 import { styleLabel } from '../format';
 import { useGame } from '../store';
@@ -24,7 +26,48 @@ const CLIPS: readonly { clip: ViewerClip; label: string }[] = [
   { clip: 'death', label: 'Death' },
 ];
 
-/** The live 3D turntable for the selected unit. */
+const SPRITE_CLIPS: readonly { role: SpriteRole; label: string }[] = [
+  { role: 'idle', label: 'Idle' },
+  { role: 'run', label: 'Run' },
+  { role: 'attack', label: 'Attack' },
+  { role: 'cast', label: 'Ability' },
+  { role: 'hit', label: 'Hit' },
+  { role: 'guard', label: 'Guard' },
+  { role: 'dodge', label: 'Dodge' },
+  { role: 'victory', label: 'Cheer' },
+  { role: 'death', label: 'Death' },
+];
+
+/** The selected unit's pixel sprite, large, with its animations on buttons. */
+function SpriteStage({ def }: { def: UnitDef }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const fig = useRef<SpriteFigure | null>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    const f = attachSprite(ref.current, def.id, { fill: 0.62 });
+    fig.current = f;
+    return () => {
+      f.dispose();
+      fig.current = null;
+    };
+  }, [def]);
+  return (
+    <div className="lib-stage">
+      <div className="lib-canvas">
+        <canvas ref={ref} className="lib-sprite" role="img" aria-label={def.name} />
+      </div>
+      <div className="lib-anims speed-group" role="group" aria-label="Animations">
+        {SPRITE_CLIPS.map((c) => (
+          <button key={c.role} className="seg" onClick={() => fig.current?.play(c.role)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The live 3D turntable for the selected unit (units not drawn as sprites yet). */
 function Turntable({ def }: { def: UnitDef }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<UnitViewer | null>(null);
@@ -195,7 +238,7 @@ export function Library() {
             </div>
             {def && (
               <div className="lib-detail plate">
-                <Turntable def={def} />
+                {hasSprite(def.id) ? <SpriteStage def={def} /> : <Turntable def={def} />}
                 <div className="lib-info">
                   <UnitTooltip def={def.id} inline />
                   <div className="lib-tree">

@@ -3407,6 +3407,11 @@ h3 {
   height: 36px;
   font-size: 15px;
 }
+.lib-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .lib-hint {
   position: absolute;
   top: 10px;

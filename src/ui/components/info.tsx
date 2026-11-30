@@ -19,6 +19,7 @@ import { useEffect, useRef } from 'react';
 import { assetUrl } from '../../assets/manifest';
 import { spellLook, type Delivery, type School } from '../../art/spellLook';
 import { unitStage } from '../../render3d/unitStage';
+import { attachSprite, hasSprite } from '../spriteStage';
 import { formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
 import { gameCtx as ctx } from '../store';
 import { factionColors, rarityColors, tierColors } from '../theme';
@@ -34,8 +35,8 @@ export const rarityColor = (level: number): string =>
 export const rarityName = (rarity: number): string => coreRarityName(ctx.config, rarity);
 
 /**
- * The character figure alone: the unit's 3D battle model on a transparent background, feet at
- * the bottom, idling (or a cached still with `animate={false}`, for long lists).
+ * The character figure alone: the unit's pixel sprite (or, for a unit not drawn yet, its 3D model) on
+ * a transparent background, feet at the bottom, idling (or a still with `animate={false}`).
  */
 export function UnitFigure({
   def,
@@ -53,6 +54,11 @@ export function UnitFigure({
   useEffect(() => {
     const el = ref.current;
     if (!el || !d) return;
+    // Drawn units show their pixel sprite, as in battle; the rest keep the 3D model.
+    if (hasSprite(d.id)) {
+      const fig = attachSprite(el, d.id, { animate });
+      return () => fig.dispose();
+    }
     return unitStage.attach(el, d, { animate });
   }, [d, animate]);
   return (

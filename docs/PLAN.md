@@ -726,3 +726,14 @@ Bhikkhu Monk, and the Shogun goes from 9000/130 to 9500/135 health/damage (it lo
 - **Balance:** act 2 cleared by 85.9% → 74.6% of the runs that reach it (73.4% on seeds 2000+). Bot
   win rate 31.8% → 27.6% (500 runs, seeds 1+) and 30.6% → 25.4% (seeds 2000+), inside 25-40%.
   Tried and rejected: Shogun 12000/170 (21.0%) and 10000/140 (24.6% on seeds 2000+), below the band.
+
+## Change: pixel sprites on every screen (2026-11-30)
+
+Your call: the pixel art seen in combat everywhere. Every drawn unit now shows its battle sprite
+outside the battle too: draft and recruit picks, shop, warband, map line, rest, evolution choice,
+unit inspector, faction library and the character library (spec 0027's library and portrait step).
+`src/ui/spriteStage.ts` draws the same composed frames as the battle on a 2D canvas, in the player's
+colours, at a whole number scale where it fits (square pixels), with one shared 16 fps ticker. The
+library's big view plays the sprite's own animations (idle, run, attack, ability, hit, guard, dodge,
+cheer, death) in place of the 3D turntable. A unit without a sprite still falls back to its 3D
+model. Checked in the browser: library and draft.
