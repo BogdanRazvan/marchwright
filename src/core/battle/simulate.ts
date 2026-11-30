@@ -63,6 +63,8 @@ interface Dot {
   readonly onMove: boolean;
   /** Heal over time: perPulse heals instead of damaging. */
   readonly heal: boolean;
+  /** Spreads: when its bearer dies, it jumps to the bearer's nearest ally for this many ticks (0 = never). */
+  spreadTicks: number;
 }
 
 interface Shield {
@@ -1126,6 +1128,7 @@ class Battle {
             stats: undefined,
             onMove: false,
             heal: true,
+            spreadTicks: 0,
           });
         this.emit({
           type: 'statusApplied',
@@ -1210,6 +1213,7 @@ class Battle {
               ? Math.min(existing.perPulse + perHit, perHit * e.maxStacks)
               : existing.perPulse + perHit;
           existing.perPulse = Math.max(existing.perPulse, e.stacks ? stacked : perHit);
+          if (e.spreads) existing.spreadTicks = Math.max(existing.spreadTicks, until - t);
         } else {
           target.dots.push({
             id: e.id,
@@ -1220,6 +1224,7 @@ class Battle {
             stats: e.stats,
             onMove: e.onMove ?? false,
             heal: false,
+            spreadTicks: e.spreads ? until - t : 0,
           });
           if (e.stats) this.recompute(target);
         }
@@ -1605,7 +1610,34 @@ class Battle {
     u.alive = false;
     this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
+    for (const d of u.dots) if (d.spreadTicks > 0 && !d.heal) this.spreadDot(u, d);
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
+  }
+
+  /** A spreading dot leaves its fallen bearer for the bearer's nearest living ally, at full length. */
+  spreadDot(from: Unit, d: Dot): void {
+    const next = this.alliesOf(from).sort(
+      (a, b) => cheb(from.cell, a.cell) - cheb(from.cell, b.cell) || a.uid - b.uid,
+    )[0];
+    if (!next) return;
+    const until = this.tick + d.spreadTicks;
+    const existing = next.dots.find((x) => x.id === d.id && !x.heal);
+    if (existing) {
+      existing.until = Math.max(existing.until, until);
+      existing.perPulse = Math.max(existing.perPulse, d.perPulse);
+      existing.spreadTicks = Math.max(existing.spreadTicks, d.spreadTicks);
+    } else {
+      next.dots.push({ ...d, until });
+      if (d.stats) this.recompute(next);
+    }
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: next.uid,
+      status: d.id,
+      untilTick: until,
+      source: d.source.uid,
+    });
   }
 
   /** Fall without a killer and without death triggers: the battle is already decided. */

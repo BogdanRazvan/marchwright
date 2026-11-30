@@ -35,6 +35,16 @@ export const fire = (dps: Scalar, durationSec: Scalar = 3): Effect => ({
   damageType: ELEMENTS.fire.damageType,
 });
 
+/** Fire that outlives its target: when the burning unit falls, it jumps to that unit's nearest ally. */
+export const spreadingFire = (dps: Scalar, durationSec: Scalar = 3): Effect => ({
+  type: 'dot',
+  id: 'burn',
+  dps: dmg(dps),
+  durationSec,
+  damageType: ELEMENTS.fire.damageType,
+  spreads: true,
+});
+
 export const poison = (dps: Scalar, durationSec: Scalar = 4): Effect => ({
   type: 'dot',
   id: 'poison',

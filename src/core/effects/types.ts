@@ -122,6 +122,8 @@ export type Effect =
       readonly stacks?: boolean;
       /** With `stacks`: at most this many applications' worth. */
       readonly maxStacks?: number;
+      /** When the unit dies with it, it jumps to that unit's nearest ally, at its full length. */
+      readonly spreads?: boolean;
     }
   | { readonly type: 'taunt'; readonly durationSec: Scalar } // targets must attack the caster
   | { readonly type: 'gainMana'; readonly amount: Amount }

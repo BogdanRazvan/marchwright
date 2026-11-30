@@ -794,3 +794,21 @@ Numbers before and after: `npm run stars` peer score −0.35 to −0.22 (it was 
 Ashigaru change); Monk to Priest +228% to +176%, still well over the floor. `npm run sim` (1500
 runs): win rate 24.7% to 25.6%, back inside the 25 to 40% band; Monk held at the end, win rate
 25.5% to 27.7%.
+
+## Change: the Onmyōji line (2026-11-30)
+
+Your call: another Eastern Empire mage, built with the character builder skill (spec 0029,
+`Assumed`), and the first unique line. Ofuda Scribe (1 star, cost 3) shoots the farthest enemy in
+reach, bursts a talisman for magic damage every third attack, and its cast burns its target and the
+enemy nearest it. Onmyōji (2 stars) casts Fox Fire: three random enemies burn and are stunned, and
+his burns jump to the nearest enemy when a burning one falls. Grand Onmyōji (3 stars, line ends)
+folds a paper fox spirit (`shikigami_fox`, a summon) at battle start, and his Five-Point Seal deals
+heavy magic damage and stuns a 3 by 3 area. The engine gained a dot `spreads` flag
+(`spreadingFire` in `elements.ts`). Sprites: the robe build with a wand and a book, a new `indigo` ramp.
+
+Numbers before and after: `npm run sim` (500 runs): win rate 26.8% to 28.4%, inside the 25 to 40%
+band; Ofuda Scribe 3.4 picks a run, 37.2% win rate when held. `npm run stars`: Scribe to Onmyōji
++143%, Onmyōji to Grand Onmyōji +155%, both over the +100% floor; every other empire link unchanged.
+`npm run evolutions`: all paths evenly matched. Uniques were already weighted in `rarityOdds` (up to
+45% of offers in act 2) with no unique character to offer; now every unique roll is the Scribe, which
+is why it is picked so often. Left as is until more uniques exist.

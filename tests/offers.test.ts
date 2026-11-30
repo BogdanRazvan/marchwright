@@ -40,9 +40,9 @@ describe('offers by rarity', () => {
     const late = rarities(14);
     const share = (c: number[], i: number): number => (c[i] ?? 0) / c.reduce((a, b) => a + b, 0);
     expect(share(late, 1)).toBeGreaterThan(share(early, 1));
-    // No unique characters while only the templars and the Eastern Empire are in (2026-11-30).
-    expect(share(late, 2)).toBe(0);
+    // Uniques (the Ofuda Scribe, spec 0029) only show up later in the act.
     expect(share(early, 2)).toBe(0);
+    expect(share(late, 2)).toBeGreaterThan(0);
   });
 
   it('starts the run with a draft of common and rare characters', () => {

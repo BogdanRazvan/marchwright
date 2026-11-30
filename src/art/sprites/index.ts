@@ -32,6 +32,10 @@ import { cardinal } from './units/cardinal';
 import { daoInitiate } from './units/dao_initiate';
 import { daoist } from './units/daoist';
 import { daoMaster } from './units/dao_master';
+import { ofudaScribe } from './units/ofuda_scribe';
+import { onmyoji } from './units/onmyoji';
+import { grandOnmyoji } from './units/grand_onmyoji';
+import { shikigamiFox } from './units/shikigami_fox';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -62,6 +66,10 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   dao_initiate: daoInitiate,
   daoist: daoist,
   dao_master: daoMaster,
+  ofuda_scribe: ofudaScribe,
+  onmyoji: onmyoji,
+  grand_onmyoji: grandOnmyoji,
+  shikigami_fox: shikigamiFox,
 };
 
 /**

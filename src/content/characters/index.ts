@@ -18,6 +18,10 @@ import theraStatue from './empire/thera_statue';
 import daoInitiate from './empire/dao_initiate';
 import daoist from './empire/daoist';
 import daoMaster from './empire/dao_master';
+import ofudaScribe from './empire/ofuda_scribe';
+import onmyoji from './empire/onmyoji';
+import grandOnmyoji from './empire/grand_onmyoji';
+import shikigamiFox from './empire/shikigami_fox';
 import ashenMarshal from './templars/ashen_marshal';
 import cardinal from './templars/cardinal';
 import crossbowmen from './templars/crossbowmen';
@@ -61,4 +65,8 @@ export const characters: readonly CharacterDef[] = [
   daoInitiate,
   daoist,
   daoMaster,
+  ofudaScribe,
+  onmyoji,
+  grandOnmyoji,
+  shikigamiFox,
 ];

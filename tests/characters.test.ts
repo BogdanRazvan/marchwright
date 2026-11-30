@@ -95,8 +95,8 @@ describe('rarity', () => {
   it('maps base rarity from price: common and rare characters exist', () => {
     const base = characters.filter((c) => c.pool === 'player' && c.stars === 1);
     for (const c of base) expect(c.rarity, c.id).toBe(RARITY_NAMES[c.cost - 1]);
-    // No unique characters yet; the Dao Initiate is the first legendary (spec 0028).
-    for (const r of ['common', 'rare', 'legendary'] as const)
+    // Every rarity has a character: the Ofuda Scribe is the first unique (spec 0029).
+    for (const r of ['common', 'rare', 'unique', 'legendary'] as const)
       expect(
         base.some((c) => c.rarity === r),
         r,
