@@ -975,3 +975,13 @@ plate. New `pelt` back piece in the sprite kit: a short shaggy fur over the shou
 colour, with its own run frame. Frost Raider: bear pelt (umber) instead of the frost-blue cape. Winter
 Jarl: grey wolf pelt (stone), light build in dark mail and leather instead of steel plate. A test keeps
 capes and plate off every Northmen sprite (spec 0033). Sprites only; no numbers changed.
+
+## Change: a visual signature per faction (2026-12-01)
+
+Your call: factions must be visually distinct (spec 0034, `Assumed`). `FACTION_LOOKS`
+(`src/art/factionLooks.ts`) gives each faction a signature, its marks (pieces only it uses) and what it
+never wears: Templars "Plate and faith", Eastern Dynasty "Lacquer, silk and the Way", Northmen "Fur,
+iron and frost". Kit sprites now record what they were built from (`SpriteDef.kit`), and
+`tests/factionLooks.test.ts` checks every sprite: no borrowed marks, nothing forbidden, at least one
+own mark. Written from the current art: every unit passes except the Ashen Marshal (ash-grey plate,
+ember trim), listed as pending. No art or numbers changed.

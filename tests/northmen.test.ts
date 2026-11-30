@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { SPRITE_DEFS } from '../src/art/sprites';
 import { teamTraits } from '../src/core';
 import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
 
@@ -102,23 +101,5 @@ describe('Winter Jarl', () => {
     // Nothing chills the dummy before the first Rime Axe; after it, the bites land.
     expect(bites.every((e) => e.tick >= (firstCast?.tick ?? 0))).toBe(true);
     expect(bites.length).toBeGreaterThan(0);
-  });
-});
-
-describe('Northmen look', () => {
-  it('wear pelts, not the team cape or plate, so they never read as templars', () => {
-    const northmen = Object.values(units).filter((u) => u.faction === 'northmen');
-    expect(northmen.length).toBeGreaterThan(0);
-    for (const u of northmen) {
-      const anims = Object.values(SPRITE_DEFS[u.id]?.anims ?? {});
-      const ids = anims.flatMap((a) => a.frames.flatMap((f) => f.parts.map((p) => p.part)));
-      expect(ids.length, u.id).toBeGreaterThan(0);
-      expect(
-        ids.filter((id) => id === 'cape' || id === 'cape_flow' || id === 'torso_plate'),
-        u.id,
-      ).toEqual([]);
-    }
-    const jarl = Object.values(SPRITE_DEFS.winter_jarl?.anims ?? {});
-    expect(jarl.some((a) => a.frames.some((f) => f.parts.some((p) => p.part === 'pelt')))).toBe(true);
   });
 });

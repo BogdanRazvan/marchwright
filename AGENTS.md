@@ -50,6 +50,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   and `src/render3d/humans.ts` builds the rig. Robots, skeleton heads and riders stay on KayKit.
   New figure hair or headwear needs a mapping in `human.ts`. The character engine (spec 0022) adds
   two-colour cloth through `T_*_Mask.png`, skin tone and body shape (`shapeOf`, `SHAPE_SPAN`).
+- Each faction has a visual signature (spec 0034, `FACTION_LOOKS` in `src/art/factionLooks.ts`): a new
+  character's sprite shows one of its faction's marks and none of another's; a new faction adds its
+  entry. `tests/factionLooks.test.ts` enforces it.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

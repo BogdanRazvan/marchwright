@@ -4,7 +4,15 @@
  * unit's own ramps. One pose table drives every animation, so units of a kind move alike.
  */
 import { anim, at, frame, part, scale2x, tones } from '../build';
-import type { SpriteAnim, SpriteDef, SpriteKey, SpritePart, SpritePlacement, SpriteRole } from '../types';
+import type {
+  SpriteAnim,
+  SpriteDef,
+  SpriteKey,
+  SpriteKitLook,
+  SpritePart,
+  SpritePlacement,
+  SpriteRole,
+} from '../types';
 import { HORSE_PARTS } from './horse';
 import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
@@ -871,6 +879,19 @@ function lift(anims: Record<SpriteRole, SpriteAnim>, dy: number): Record<SpriteR
   ) as unknown as Record<SpriteRole, SpriteAnim>;
 }
 
+/** The pieces and ramps of a kit unit, for the faction looks (spec 0034). */
+function kitLook(k: KitUnit): SpriteKitLook {
+  const c = k.colours;
+  return {
+    build: k.build,
+    weapon: k.weapon,
+    offhand: k.offhand ?? null,
+    back: k.back ?? null,
+    mounted: k.mount !== undefined,
+    ramps: { armour: c.armour, legs: c.legs, garb: c.garb, trim: c.trim, headwear: c.headwear ?? null },
+  };
+}
+
 export function humanoid(k: KitUnit): SpriteDef {
   const head: SpritePart = part('head', k.head);
   const held = heldFor(k);
@@ -888,6 +909,7 @@ export function humanoid(k: KitUnit): SpriteDef {
   ];
   return {
     unit: k.unit,
+    kit: kitLook(k),
     keys: m
       ? {
           ...kitKeys(k.colours),
@@ -912,6 +934,7 @@ function giant(k: KitUnit, head: SpritePart, held: Held | null): SpriteDef {
   });
   return {
     unit: k.unit,
+    kit: kitLook(k),
     keys: kitKeys(k.colours),
     parts: [
       ...KIT_PARTS,

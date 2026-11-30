@@ -64,6 +64,25 @@ export interface SpriteDef {
   readonly size: { readonly w: number; readonly h: number };
   /** The feet point in the frame canvas (the ground line under the feet). */
   readonly anchor: { readonly x: number; readonly y: number };
+  /** What a kit-built sprite is made of; the faction looks read it (spec 0034). */
+  readonly kit?: SpriteKitLook;
+}
+
+/** The kit pieces and colour ramps a unit was built from (spec 0034). */
+export interface SpriteKitLook {
+  readonly build: string;
+  readonly weapon: string;
+  readonly offhand: string | null;
+  readonly back: string | null;
+  readonly mounted: boolean;
+  /** Ramps of the armour, legs, garb, trim and headwear. */
+  readonly ramps: {
+    readonly armour: string;
+    readonly legs: string;
+    readonly garb: string;
+    readonly trim: string;
+    readonly headwear: string | null;
+  };
 }
 
 /** Sprite frames play at this rate. */

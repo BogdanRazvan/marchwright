@@ -1,0 +1,100 @@
+/**
+ * Each faction's visual signature (spec 0034): what its people wear and carry, so a unit reads as its
+ * faction at a glance and never as another's. `tests/factionLooks.test.ts` checks every kit sprite:
+ *
+ *   marks    pieces only this faction uses; every unit shows at least one (summons and `pending` aside)
+ *   never    pieces this faction never wears
+ *
+ * A mark belongs to one faction: if another faction's unit shows it, the test fails. A new faction
+ * adds its entry here; a new character shows one of its faction's marks.
+ */
+import type { SpriteKitLook } from './sprites/types';
+
+export interface LookRule {
+  readonly label: string;
+  readonly test: (k: SpriteKitLook) => boolean;
+}
+
+export interface FactionLook {
+  /** The look in a few words. */
+  readonly signature: string;
+  /** What they wear and carry, and the colours. */
+  readonly wears: string;
+  readonly marks: readonly LookRule[];
+  readonly never: readonly LookRule[];
+  /** Units that show no mark yet, to redraw. */
+  readonly pending: readonly string[];
+}
+
+/** The armour, garb, trim and headwear ramps of a unit: its clothes, not its skin or hair. */
+const cloth = (k: SpriteKitLook): readonly string[] =>
+  [k.ramps.armour, k.ramps.garb, k.ramps.trim, k.ramps.headwear].filter((r): r is string => r !== null);
+const wears =
+  (...ramps: string[]) =>
+  (k: SpriteKitLook) =>
+    cloth(k).some((r) => ramps.includes(r));
+
+export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
+  templars: {
+    signature: 'Plate and faith',
+    wears:
+      'Bright steel plate over white linen and crimson tabards, gold trim, the team cape on the knights. Shields (kite, badge, round), crossbows, longbows with quivers, lances and horses. The clergy wear linen and crimson robes and pray from a book in the bare hand.',
+    marks: [
+      { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
+      {
+        label: 'a kite or badge shield',
+        test: (k) => k.offhand === 'shield_kite' || k.offhand === 'shield_badge',
+      },
+      { label: 'a crossbow or a lance', test: (k) => k.weapon === 'xbow' || k.weapon === 'lance' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+      { label: 'on horseback', test: (k) => k.mounted },
+      { label: 'templar gold trim', test: wears('trimTemplars') },
+      {
+        label: 'a prayer book in the bare hand',
+        test: (k) => k.offhand === 'book' && (k.weapon === 'hand' || k.weapon === 'none'),
+      },
+    ],
+    never: [{ label: 'a fur pelt', test: (k) => k.back === 'pelt' }],
+    // Ash-grey plate with ember trim reads as a dark knight of no faction (spec 0034).
+    pending: ['ashen_marshal'],
+  },
+  empire: {
+    signature: 'Lacquer, silk and the Way',
+    wears:
+      'Dark lacquered plate with crimson cords, red lacquer on the foot soldiers, shinobi in night black, monks in saffron and rust, daoists in jade, onmyoji in indigo, sumo wrestlers in a mawashi. Spears, paired blades, knives, shuriken, the bo, wands and talisman books.',
+    marks: [
+      { label: 'dark lacquered plate', test: (k) => k.build === 'plate' && k.ramps.armour === 'darkSteel' },
+      { label: 'red lacquer armour', test: (k) => k.ramps.armour === 'crimson' && k.build !== 'robe' },
+      { label: 'shinobi black', test: wears('night') },
+      { label: 'monk saffron or rust', test: wears('saffron', 'rust') },
+      { label: 'daoist jade or onmyoji indigo', test: wears('jade', 'jadeDeep', 'indigo') },
+      { label: 'dynasty red trim', test: wears('trimEmpire') },
+      { label: 'a sumo build', test: (k) => k.build.startsWith('sumo') },
+      {
+        label: 'shuriken, bo, wand or knife',
+        test: (k) => ['shuriken', 'bo', 'wand', 'dagger'].includes(k.weapon),
+      },
+      { label: 'a second blade', test: (k) => k.offhand === 'dagger' || k.offhand === 'sword' },
+    ],
+    never: [{ label: 'a fur pelt', test: (k) => k.back === 'pelt' }],
+    pending: [],
+  },
+  northmen: {
+    signature: 'Fur, iron and frost',
+    wears:
+      'Fur pelts over leather and dark mail, braids and beards, hand axes, greataxes and round shields. Frost blue lives in their magic, not their cloth.',
+    marks: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },
+    ],
+    never: [
+      { label: 'plate armour', test: (k) => k.build === 'plate' },
+      { label: 'a cloth cape', test: (k) => k.back === 'cape' },
+      { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
+    ],
+    pending: [],
+  },
+};
+
+/** Sprites drawn by hand before the kit (spec 0026 pilots): no kit look to check. */
+export const HAND_DRAWN: ReadonlySet<string> = new Set(['genin', 'marshal']);
