@@ -930,3 +930,8 @@ over the body, holding the weapon low the way two hands hold a staff or a great 
 hangs at the side like the free arm, the forearm bends forward across the waist, and the hand grips
 below the far hand at the spot nearest the elbow. A raised grip (overhead, a high thrust) lifts the
 elbow and the arm bends on its own. Checked idle and attack poses in the sheets.
+
+Follow up, your call (the forearm looked too long and unbent): the elbow drops to the hip, 13 pixels
+below the shoulder and 3 forward, so the near arm hangs down the side and the forearm comes forward
+to the grip in a clear bend, about as long as the upper arm. Tried and dropped: the elbow 7 or 9
+pixels down (a long forearm, the bend hidden in the sleeve) and 8 forward (a straight diagonal).
