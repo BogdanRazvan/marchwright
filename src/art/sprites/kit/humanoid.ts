@@ -731,7 +731,7 @@ export function humanoid(k: KitUnit): SpriteDef {
         }
       : kitKeys(k.colours),
     parts: m ? [...KIT_PARTS, ...extra, ...HORSE_PARTS, head] : [...KIT_PARTS, ...extra, head],
-    size: m ? { w: 108, h: 90 + room } : { w: 88, h: 60 + room },
+    size: m ? { w: 120, h: 90 + room } : { w: 88, h: 60 + room },
     anchor: m ? { x: 48, y: 86 + room } : { x: 26, y: 58 + room },
     anims: lift(animsFor(k, head.rows.length, held), room),
   };

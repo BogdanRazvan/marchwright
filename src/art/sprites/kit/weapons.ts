@@ -63,17 +63,25 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(33, 36, [0, 1], [0, 1], STEEL),
     piece(36, 40, [0, 0], [0, 0], STEEL),
   ],
-  // Cavalry lance, about 2.4 m: a butt behind the grip, a conical steel guard (vamplate) before the
-  // hand, a shaft tapering from two pixels to one, a steel point, and a pennant in the team colour.
+  // Cavalry lance, about 2.5 m: a butt behind the grip, a conical steel guard (vamplate) before the
+  // hand, a shaft tapering from two pixels to one with a pennant in the team colour, and a winged
+  // head: a socket with a crossbar, then a broad leaf blade drawn out to a point.
   lance: [
     piece(-12, 0, [0, 1], [0, 1], WOOD),
     piece(0, 1, [-1, 2], [-1, 2], STEEL),
     piece(1, 4, [-2, 3], [0, 1], STEEL),
-    piece(4, 20, [0, 1], [0, 1], WOOD),
-    piece(20, 40, [0, 0], [0, 0], WOOD),
-    piece(34, 40, [-4, -1], [-1, -1], TEAM),
-    piece(40, 41, [-1, 1], [-1, 1], STEEL),
-    piece(41, 45, [-1, 1], [0, 0], STEEL),
+    piece(4, 18, [0, 1], [0, 1], WOOD),
+    piece(18, 32, [0, 0], [0, 0], WOOD),
+    piece(25, 31, [-4, -1], [-1, -1], TEAM),
+    // the head: a long steel socket over the shaft with a crossbar (capped ends) at its base,
+    // then a broad leaf blade, widest near its base, tapering to a long point
+    piece(32, 37, [0, 0], [0, 0], STEEL),
+    piece(33, 34, [-3, 3], [-3, 3], { lit: 'u', body: 't', dark: 'u' }),
+    piece(37, 38, [-1, 1], [-1, 1], STEEL),
+    piece(38, 41, [-2, 2], [-2, 2], STEEL),
+    piece(41, 44, [-1, 1], [-1, 1], STEEL),
+    piece(44, 47, [0, 1], [0, 1], STEEL),
+    piece(47, 50, [0, 0], [0, 0], STEEL),
   ],
   // Staff, about 1.7 m: a shaft capped in gold with a gem.
   staff: [
