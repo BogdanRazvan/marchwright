@@ -613,8 +613,10 @@ export class BattleView3D {
     else {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
-      // A new shape needs a new framing for the board and bench (this resets any turn or zoom).
+      // A new shape needs a new framing for the board and bench (this resets any turn or zoom),
+      // and so a new pixel scale: the old one was picked for the old size.
       this.fitLineupCamera();
+      this.pixelK = 0;
     }
     // Force a refit: the on-screen scale may have changed even when the size did not.
     this.lastPr = 0;

@@ -83,10 +83,10 @@ function useHotkeys(): void {
 
 export function App() {
   const hasRun = useGame((s) => s.run !== null);
-  // The fight, the board before it and the shop fill the window: no top bar on those screens.
+  // The fight, the board before it, its result and the shop fill the window: no top bar on those.
   const inBattle = useGame((s) => {
     const kind = s.run?.phase.kind;
-    return kind === 'battle' || kind === 'prepare' || kind === 'shop';
+    return kind === 'battle' || kind === 'prepare' || kind === 'reward' || kind === 'shop';
   });
   const overlay = useGame((s) => s.overlay);
   const toast = useGame((s) => s.toast);

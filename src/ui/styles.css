@@ -2852,11 +2852,6 @@ h3 {
 }
 
 /* ---------- reward ---------- */
-.reward-screen {
-  gap: 22px;
-  justify-content: flex-start;
-  padding-top: 28px;
-}
 .result-banner {
   display: flex;
   flex-direction: column;
@@ -2928,12 +2923,6 @@ h3 {
 .recruit-points b {
   margin-left: 8px;
   font-size: 24px;
-}
-.reward-screen .offers {
-  gap: 20px;
-}
-.btn.continue {
-  margin-top: 4px;
 }
 
 /* ---------- shop ---------- */
@@ -3784,6 +3773,46 @@ h3 {
 }
 .shop-dialog .shop-offers {
   padding: 0;
+}
+/* the battle result: Victory or Defeat, its component and recruit offers over the board, which
+   is framed in the space under them (BoardEditor's boardBelowPanel) */
+.board-area {
+  position: absolute;
+  inset: 0;
+}
+.panel-slot {
+  display: contents;
+}
+.reward-dialog {
+  padding: 8px 18px 14px;
+  gap: 6px;
+  max-height: calc(100% - 300px);
+  overflow-y: auto;
+}
+.reward-dialog .offers {
+  zoom: 0.7;
+}
+.reward-dialog .reward-section {
+  gap: 10px;
+}
+.reward-dialog .recruit-head {
+  gap: 16px;
+}
+.reward-dialog .sd-title.win {
+  text-shadow: 0 0 24px rgba(217, 164, 65, 0.35);
+}
+.battle-title.win,
+.battle-title.loss {
+  color: inherit;
+}
+.battle-title.win .bt-kind {
+  color: var(--gold);
+}
+.battle-title.loss {
+  border-color: color-mix(in srgb, var(--life) 55%, transparent);
+}
+.battle-title.loss .bt-kind {
+  color: color-mix(in srgb, var(--life) 45%, var(--parchment));
 }
 .battle-controls .btn.sc-toggle.on {
   border-color: var(--gold);

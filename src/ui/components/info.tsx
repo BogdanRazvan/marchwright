@@ -497,6 +497,7 @@ export function UnitCard({
   stamp,
   compact,
   index = 0,
+  drag,
 }: {
   def: UnitId;
   onClick?: () => void;
@@ -508,6 +509,8 @@ export function UnitCard({
   compact?: boolean;
   /** Position in its row, for the staggered reveal. */
   index?: number;
+  /** Drag data (`offer:<index>`): the card can be dropped on a board or bench slot to buy it there. */
+  drag?: string;
 }) {
   const d = ctx.content.db.units[def];
   if (!d) return null;
@@ -524,6 +527,8 @@ export function UnitCard({
         onClick={onClick}
         disabled={disabled}
         style={style}
+        draggable={drag !== undefined && !disabled}
+        onDragStart={drag === undefined ? undefined : (e) => e.dataTransfer.setData('text/plain', drag)}
       >
         <span className="uc-gem" />
         <span className="uc-stage">

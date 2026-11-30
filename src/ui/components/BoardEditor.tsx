@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import {
   HALF,
   boardTraits,
@@ -55,7 +55,8 @@ function chipStyle(def: string): CSSProperties {
 const toSlot = (s: LineupSpot): Slot =>
   s.kind === 'board' ? { kind: 'board', x: s.x, y: s.y } : { kind: 'bench', index: s.index };
 
-type DragPayload = { kind: 'unit'; uid: number } | { kind: 'item'; index: number };
+type DragPayload =
+  { kind: 'unit'; uid: number } | { kind: 'item'; index: number } | { kind: 'offer'; index: number };
 
 function readDrag(e: DragEvent): DragPayload | null {
   const raw = e.dataTransfer.getData('text/plain');
@@ -64,12 +65,14 @@ function readDrag(e: DragEvent): DragPayload | null {
   if (!Number.isFinite(n)) return null;
   if (kind === 'unit') return { kind: 'unit', uid: n };
   if (kind === 'item') return { kind: 'item', index: n };
+  if (kind === 'offer') return { kind: 'offer', index: n };
   return null;
 }
 
 /**
  * Board + bench + inventory management. Supports drag-and-drop and click-to-select then
- * click-to-place for both units and items. Used by prepare, warband and shop screens.
+ * click-to-place for both units and items. Used by prepare, warband, shop and
+ * battle result screens.
  */
 export function BoardEditor({
   enemy,
@@ -80,6 +83,8 @@ export function BoardEditor({
   notice,
   panel,
   keys,
+  onOfferDrop,
+  boardBelowPanel = false,
 }: {
   enemy?: readonly BattleUnitSetup[];
   showTraits?: boolean;
@@ -97,10 +102,26 @@ export function BoardEditor({
   panel?: ReactNode;
   /** Full layout: this screen's own key rows in the controls help, after the shared ones. */
   keys?: ReactNode;
+  /** An offer card (`offer:<index>`) dropped on a slot: buy it and put it there. */
+  onOfferDrop?: (index: number, slot: Slot) => void;
+  /** Full layout: frame the board in the space under the panel, so the panel hides none of it. */
+  boardBelowPanel?: boolean;
 }) {
   const { ctx, run, selection, select, dispatch, pendingFuse, setPendingFuse, showToast } = useGame();
   const [invFuse, setInvFuse] = useState<{ a: number; b: number; output: string } | null>(null);
   const windowFrame = useWindowFrame();
+  const panelSlot = useRef<HTMLDivElement>(null);
+  const [panelBottom, setPanelBottom] = useState(0);
+  // The panel's bottom edge, followed as it opens, closes or changes size (every render: the panel
+  // element itself comes and goes).
+  useEffect(() => {
+    if (!boardBelowPanel) return;
+    const el = panelSlot.current?.firstElementChild;
+    if (!(el instanceof HTMLElement)) return setPanelBottom(0);
+    const ro = new ResizeObserver(() => setPanelBottom(el.offsetTop + el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   if (!run) return null;
 
   const at = (slot: Slot): OwnedUnit | undefined =>
@@ -129,7 +150,10 @@ export function BoardEditor({
 
   const place = (payload: DragPayload, slot: Slot): void => {
     const occupant = at(slot);
-    if (payload.kind === 'unit') {
+    if (payload.kind === 'offer') {
+      onOfferDrop?.(payload.index, slot);
+      select(null);
+    } else if (payload.kind === 'unit') {
       if (occupant?.uid === payload.uid) return select(null);
       dispatch({ type: 'moveUnit', uid: payload.uid, to: slot });
       select(null);
@@ -343,7 +367,9 @@ export function BoardEditor({
     return (
       <div className="battle-screen prep-screen" style={windowFrame}>
         {/* Room at the edges for the floating plates: the board stays clear of them. */}
-        <Board3D {...boardProps} focus={enemy ? 'board' : 'player'} frame={{ x: 0.62, y: 0.8 }} />
+        <div className="board-area" style={{ top: panelBottom > 0 ? panelBottom + 6 : 0 }}>
+          <Board3D {...boardProps} focus={enemy ? 'board' : 'player'} frame={{ x: 0.62, y: 0.8 }} />
+        </div>
         <div className="battle-hud">
           {title}
           <div
@@ -385,7 +411,9 @@ export function BoardEditor({
               </span>
             </Tip>
           </div>
-          {panel}
+          <div ref={panelSlot} className="panel-slot">
+            {panel}
+          </div>
         </div>
         {modals}
       </div>

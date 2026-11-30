@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { benchUnits, canAcquire, currentAct, sellValue, type ItemId, type UnitId } from '../../core';
+import {
+  benchUnits,
+  canAcquire,
+  currentAct,
+  sellValue,
+  type ItemId,
+  type PlayerAction,
+  type Slot,
+  type UnitId,
+} from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, ItemTooltip, UnitCard, UnitPortrait } from '../components/info';
@@ -124,27 +133,93 @@ function SellInline() {
   );
 }
 
+/**
+ * Buy an offer and put the new unit on `slot` (an offer card dragged onto the board or bench). The
+ * buy puts it on the bench first; when the copy evolved on arrival, the evolved unit is moved.
+ */
+function buyAt(action: PlayerAction, slot: Slot): void {
+  const g = useGame.getState();
+  if (!g.run) return;
+  const before = new Set(g.run.units.map((u) => u.uid));
+  if (!g.dispatch(action)) return;
+  const after = useGame.getState().run;
+  if (!after || after.evolution) return;
+  const fresh = after.units.find((u) => !before.has(u.uid));
+  if (!fresh) return;
+  const same =
+    slot.kind === 'bench'
+      ? fresh.slot.kind === 'bench' && fresh.slot.index === slot.index
+      : fresh.slot.kind === 'board' && fresh.slot.x === slot.x && fresh.slot.y === slot.y;
+  if (!same) g.dispatch({ type: 'moveUnit', uid: fresh.uid, to: slot });
+}
+
+/**
+ * The offers dialog floating over the board (shop, battle result): open at first, S toggles it and
+ * Esc closes it once nothing is picked up.
+ */
+function useOffersDialog() {
+  const [open, setOpen] = useState(true);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.target instanceof HTMLInputElement) return;
+      const g = useGame.getState();
+      if (g.overlay || g.pendingFuse) return;
+      if (e.key.toLowerCase() === 's') setOpen((o) => !o);
+      // Esc first puts down whatever is picked up (the app's own key handler); only then does it
+      // close the dialog. Capture phase, so this sees the selection before that handler clears it.
+      else if (e.key === 'Escape' && !g.selection) setOpen(false);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, []);
+  const close = (): void => {
+    setOpen(false);
+    toggle.current?.focus();
+  };
+  const button = (shown: string, hidden: string) => (
+    <button
+      ref={toggle}
+      className={`btn sc-toggle ${open ? 'on' : ''}`}
+      aria-expanded={open}
+      onClick={() => setOpen((o) => !o)}
+    >
+      {open ? shown : hidden} <kbd>S</kbd>
+    </button>
+  );
+  return { open, setOpen, close, button };
+}
+
 export function RewardScreen() {
   const { ctx, run, dispatch } = useGame();
+  const offers = useOffersDialog();
   if (!run || run.phase.kind !== 'reward') return null;
   const ph = run.phase;
   const rc = ph.recruit;
+  const node = run.map.nodes[ph.node];
   const rerollCost = ctx.config.economy.recruit.rerollCost;
   const benchBlocked =
     rc !== null && rc.offers.some((o) => !o.sold && o.cost <= rc.points && !canAcquire(ctx, run, o.id));
-  return (
-    <div className={`screen center reward-screen ${ph.won ? 'won' : 'lost'}`}>
-      <header className="result-banner">
-        <h1 className={ph.won ? 'win' : 'loss'}>{ph.won ? 'Victory' : 'Defeat'}</h1>
-        <p className="lede">
+  const hasOffers = rc !== null || ph.items.length > 0;
+
+  const dialog = offers.open && hasOffers && (
+    <section className="shop-dialog reward-dialog plate" role="dialog" aria-labelledby="reward-dialog-title">
+      <header className="sd-head">
+        <h2 id="reward-dialog-title" className={`sd-title ${ph.won ? 'win' : 'loss'}`}>
+          {ph.won ? 'Victory' : 'Defeat'}
+        </h2>
+        <span className="sd-note">
           {ph.won ? (
             <>
-              The field is yours. <Gold amount={`+${ph.gold}`} size={20} />
+              The field is yours. <Gold amount={`+${ph.gold}`} size={18} />
             </>
           ) : (
             `You lost a life (${run.lives} left)${ctx.config.run.loss.goldOnLoss ? '' : ' and earned no gold'}. The march goes on.`
           )}
-        </p>
+        </span>
+        <button className="sd-close" onClick={offers.close} aria-label="Hide the offers" title="Hide (S)">
+          <Icon name="close" size={22} />
+        </button>
       </header>
       {ph.items.length > 0 && (
         <section className="reward-section">
@@ -171,16 +246,12 @@ export function RewardScreen() {
               ))}
               <b>{rc.points}</b> point{rc.points === 1 ? '' : 's'}
             </span>
-            <span className="dim small">Spend them now: unspent points are lost when you continue.</span>
-            <button
-              className="btn"
-              disabled={rc.points < rerollCost}
-              onClick={() => dispatch({ type: 'recruitReroll' })}
-            >
-              <Icon name="reroll" size={18} /> Reroll ({rerollCost} pt)
-            </button>
+            <span className="dim small">
+              Click a unit to send it to your bench, or drag it to a spot. Unspent points are lost when you
+              continue.
+            </span>
           </div>
-          <div className="offers" key={rc.offers.map((o) => o.id).join()}>
+          <div className="offers shop-offers" key={rc.offers.map((o) => o.id).join()}>
             {rc.offers.map((o, i) => (
               <UnitCard
                 key={`${o.id}-${i}`}
@@ -191,6 +262,7 @@ export function RewardScreen() {
                 stamp={o.sold ? 'Recruited' : null}
                 disabled={o.sold || o.cost > rc.points || !canAcquire(ctx, run, o.id)}
                 onClick={() => dispatch({ type: 'recruitBuy', index: i })}
+                drag={`offer:${i}`}
                 footer={
                   <span className={`price ${!o.sold && o.cost > rc.points ? 'short' : ''}`}>
                     <Icon name="token" size={18} /> {o.cost} pt
@@ -202,10 +274,49 @@ export function RewardScreen() {
           {benchBlocked && <SellInline />}
         </section>
       )}
-      <button className="btn primary big continue" onClick={() => dispatch({ type: 'leaveNode' })}>
-        {rc && rc.points > 0 ? `Continue (forfeit ${rc.points} pt)` : 'Continue'}
-      </button>
-    </div>
+    </section>
+  );
+
+  return (
+    <BoardEditor
+      variant="full"
+      title={
+        <div className={`battle-title ${ph.won ? 'win' : 'loss'}`}>
+          <span className="bt-kind">{ph.won ? 'Victory' : 'Defeat'}</span>
+          <span className="bt-floor">Floor {node?.floor}</span>
+        </div>
+      }
+      panel={dialog}
+      boardBelowPanel
+      onOfferDrop={(index, slot) => buyAt({ type: 'recruitBuy', index }, slot)}
+      action={
+        <>
+          {hasOffers && offers.button('Hide offers', 'Show offers')}
+          {rc && (
+            <button
+              className="btn"
+              disabled={rc.points < rerollCost}
+              onClick={() => {
+                dispatch({ type: 'recruitReroll' });
+                offers.setOpen(true);
+              }}
+            >
+              <Icon name="reroll" size={18} /> Reroll ({rerollCost} pt)
+            </button>
+          )}
+          <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
+            {rc && rc.points > 0 ? `Continue (forfeit ${rc.points} pt)` : 'Continue'}
+          </button>
+        </>
+      }
+      keys={
+        hasOffers ? (
+          <div className="key-row">
+            <kbd>S</kbd> <span>Show or hide the offers</span>
+          </div>
+        ) : null
+      }
+    />
   );
 }
 
@@ -280,41 +391,23 @@ export function TreasureScreen() {
  */
 export function ShopScreen() {
   const { ctx, run, dispatch } = useGame();
-  const [open, setOpen] = useState(true);
-  const toggle = useRef<HTMLButtonElement>(null);
-
-  const close = (): void => {
-    setOpen(false);
-    toggle.current?.focus();
-  };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.target instanceof HTMLInputElement) return;
-      const g = useGame.getState();
-      if (g.overlay || g.pendingFuse) return;
-      if (e.key.toLowerCase() === 's') setOpen((o) => !o);
-      // Esc first puts down whatever is picked up (the app's own key handler); only then does it
-      // close the shop. Capture phase, so this sees the selection before that handler clears it.
-      else if (e.key === 'Escape' && !g.selection) setOpen(false);
-    };
-    window.addEventListener('keydown', onKey, { capture: true });
-    return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, []);
+  const wares = useOffersDialog();
 
   if (!run || run.phase.kind !== 'shop') return null;
   const ph = run.phase;
   const node = run.map.nodes[ph.node];
   const rerollCost = ctx.config.shop.rerollCost;
 
-  const dialog = open && (
+  const dialog = wares.open && (
     <section className="shop-dialog plate" role="dialog" aria-labelledby="shop-dialog-title">
       <header className="sd-head">
         <h2 id="shop-dialog-title" className="sd-title">
           Wares
         </h2>
-        <span className="sd-note">Units you buy wait on your bench; components go to your items.</span>
-        <button className="sd-close" onClick={close} aria-label="Close the shop" title="Close (S)">
+        <span className="sd-note">
+          Units you buy wait on your bench, or drag one to a spot; components go to your items.
+        </span>
+        <button className="sd-close" onClick={wares.close} aria-label="Close the shop" title="Close (S)">
           <Icon name="close" size={22} />
         </button>
       </header>
@@ -330,6 +423,7 @@ export function ShopScreen() {
               stamp={o.sold ? 'Sold' : null}
               disabled={o.sold || run.gold < o.price || !canAcquire(ctx, run, o.id)}
               onClick={() => dispatch({ type: 'shopBuy', index: i })}
+              drag={`offer:${i}`}
               footer={
                 <span className={`price ${!o.sold && run.gold < o.price ? 'short' : ''}`}>
                   <Gold amount={o.price} size={18} />
@@ -362,22 +456,16 @@ export function ShopScreen() {
         </div>
       }
       panel={dialog}
+      onOfferDrop={(index, slot) => buyAt({ type: 'shopBuy', index }, slot)}
       action={
         <>
-          <button
-            ref={toggle}
-            className={`btn sc-toggle ${open ? 'on' : ''}`}
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {open ? 'Hide wares' : 'Show wares'} <kbd>S</kbd>
-          </button>
+          {wares.button('Hide wares', 'Show wares')}
           <button
             className="btn"
             disabled={run.gold < rerollCost}
             onClick={() => {
               dispatch({ type: 'shopReroll' });
-              setOpen(true);
+              wares.setOpen(true);
             }}
           >
             <Icon name="reroll" size={18} /> Reroll <Gold amount={rerollCost} size={16} />
