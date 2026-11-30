@@ -214,3 +214,56 @@ describe('sprite pilot', () => {
     for (const id of Object.keys(contentDb.units)) expect(SPRITE_PILOT.has(id), id).toBe(true);
   });
 });
+
+/**
+ * Share of two idle figures that differ, stood on the same feet: pixels only one of them draws, or
+ * drawn in clearly different colours, over the pixels either draws.
+ */
+function lookDistance(a: SpriteDef, b: SpriteDef): number {
+  const fa = composeFrame(a, 'idle', 0, 'player');
+  const fb = composeFrame(b, 'idle', 0, 'player');
+  const at = (def: SpriteDef, f: typeof fa, x: number, y: number): number[] | null => {
+    const fx = x + def.anchor.x;
+    const fy = y + def.anchor.y;
+    if (fx < 0 || fy < 0 || fx >= f.w || fy >= f.h) return null;
+    const i = (fy * f.w + fx) * 4;
+    return f.rgba[i + 3] ? [f.rgba[i] as number, f.rgba[i + 1] as number, f.rgba[i + 2] as number] : null;
+  };
+  const left = -Math.max(a.anchor.x, b.anchor.x);
+  const right = Math.max(a.size.w - a.anchor.x, b.size.w - b.anchor.x);
+  const top = -Math.max(a.anchor.y, b.anchor.y);
+  const bottom = Math.max(a.size.h - a.anchor.y, b.size.h - b.anchor.y);
+  let union = 0;
+  let differ = 0;
+  for (let y = top; y < bottom; y++)
+    for (let x = left; x < right; x++) {
+      const p = at(a, fa, x, y);
+      const q = at(b, fb, x, y);
+      if (!p && !q) continue;
+      union++;
+      if (!p || !q) differ++;
+      else if (Math.abs(p[0]! - q[0]!) + Math.abs(p[1]! - q[1]!) + Math.abs(p[2]! - q[2]!) > 90) differ++;
+    }
+  return differ / union;
+}
+
+describe('sprites tell units apart', () => {
+  /** Pairs meant to look alike: the Jonin's summoned genin is a genin, dressed like its master. */
+  const ALIKE = new Set(['genin|jonin_genin', 'jonin|jonin_genin']);
+  /** The Priest and the Ofuda Scribe stood at 0.235 when they read as one unit. */
+  const MIN = 0.25;
+
+  it('no two units read as the same figure', () => {
+    const close: string[] = [];
+    for (let i = 0; i < defs.length; i++)
+      for (let j = i + 1; j < defs.length; j++) {
+        const a = defs[i] as SpriteDef;
+        const b = defs[j] as SpriteDef;
+        const pair = [a.unit, b.unit].sort().join('|');
+        if (ALIKE.has(pair)) continue;
+        const d = lookDistance(a, b);
+        if (d < MIN) close.push(`${pair} ${d.toFixed(3)}`);
+      }
+    expect(close).toEqual([]);
+  });
+});

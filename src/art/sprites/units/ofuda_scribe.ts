@@ -1,4 +1,8 @@
-/** Ofuda Scribe (empire, spec 0029): short black hair under a white headband, a white robe with red trim, a brush and an open book of talismans. */
+/**
+ * Ofuda Scribe (empire, spec 0029): black hair under a white headband, an apprentice's grey robe
+ * with red trim (the white one comes with the Onmyōji), a brush and a book of talismans. Grey and
+ * the bare black hair keep him apart from the Priest's white robe and red skullcap.
+ */
 import { humanoid } from '../kit/humanoid';
 
 export const ofudaScribe = humanoid({
@@ -8,12 +12,12 @@ export const ofudaScribe = humanoid({
   offhand: 'book',
   style: 'throw',
   head: `
-    ....hhhh....
-    ...hhiiihh..
+    ....ijjj....
+    ...ijjjjji..
     ..eeeeeeeeg.
-    ..hfffffffg.
-    ..hikllllll.
-    .hkllmmmmlll
+    ..jfffffffg.
+    ..jjkllllll.
+    .jkllmmmmlll
     .mkllllolll.
     .mklllllllll
     ..mkllllllm.
@@ -24,7 +28,7 @@ export const ofudaScribe = humanoid({
     armour: 'crimson',
     legs: 'linen',
     feet: 'leather',
-    garb: 'linen',
+    garb: 'stone',
     trim: 'trimEmpire',
     skin: 'skinLight',
     hair: 'hairDark',

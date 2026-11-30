@@ -22,10 +22,10 @@ export const daoist = humanoid({
     .....mmhh...
   `,
   colours: {
-    armour: 'jade',
-    legs: 'jade',
+    armour: 'jadeDeep',
+    legs: 'jadeDeep',
     feet: 'leather',
-    garb: 'jade',
+    garb: 'jadeDeep',
     trim: 'gold',
     skin: 'skinTan',
     hair: 'hairDark',

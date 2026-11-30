@@ -37,6 +37,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   horseChestnut: ['#c07a48', '#8e5030', '#653620', '#40200f'],
   // The Dao line (spec 0028).
   jade: ['#8ad0a8', '#4a9a78', '#2a6a54', '#163e32'],
+  // The Daoist's dark jade robe: a step deeper than the Initiate's, so the two read apart.
+  jadeDeep: ['#3f8a6c', '#245c48', '#123628'],
   // The Onmyōji line (spec 0029).
   indigo: ['#6a78b8', '#3e4a88', '#2a3460', '#181e3c'],
   white: ['#ffffff'],

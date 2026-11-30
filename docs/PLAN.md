@@ -812,3 +812,14 @@ band; Ofuda Scribe 3.4 picks a run, 37.2% win rate when held. `npm run stars`: S
 `npm run evolutions`: all paths evenly matched. Uniques were already weighted in `rarityOdds` (up to
 45% of offers in act 2) with no unique character to offer; now every unique roll is the Scribe, which
 is why it is picked so often. Left as is until more uniques exist.
+
+## Change: every unit reads apart (2026-11-30)
+
+The Priest and the Ofuda Scribe read as one unit: both white robes with a book. The Scribe now wears
+an apprentice's grey robe (`stone`) under bare black hair and a white headband; the white robe is
+the Onmyōji's. A roster pass found two more pairs: the Daoist now wears the dark jade his sheet
+describes (a new `jadeDeep` ramp) instead of the Initiate's jade, and the Ashen Marshal's plate is
+ash pale (`hairGrey`) instead of the Iron Shogun's dark iron. `tests/sprites.test.ts` measures every
+pair of idle figures stood on the same feet and fails under 25% different pixels (the Priest and
+Scribe stood at 23.5%); the Jonin's summoned genin is exempt, as it is meant to look like a genin.
+Sprites only: the 3D figures and every number are unchanged.
