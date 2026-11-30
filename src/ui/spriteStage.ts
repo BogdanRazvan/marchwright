@@ -1,8 +1,8 @@
 /**
  * Pixel sprite figures for the screens outside battle (spec 0027): portraits, draft and recruit
  * picks, the warband, the library. The same frames the battle draws (`composeFrame`), on a plain 2D
- * canvas, in the player's colours, scaled by whole numbers where they fit so every art pixel stays
- * square. One shared ticker plays every animated figure at the sprites' 16 fps.
+ * canvas, in the player's colours, all at one shared pixel size, by whole numbers where they fit so
+ * every art pixel stays square. One shared ticker plays every animated figure at the sprites' 16 fps.
  */
 import { animLength, composeFrame } from '../art/sprites/compose';
 import { SPRITE_DEFS } from '../art/sprites';
@@ -89,6 +89,11 @@ interface Live {
   drawnKey: string;
 }
 
+/** The idle box of a typical standing unit: the size every figure is scaled against. */
+const REFERENCE = { w: 50, h: 44 } as const;
+/** Share of a tall figure's top (a raised spear, a rider's lance) that may leave the canvas. */
+const TOP_CROP = 0.3;
+
 const live = new Set<Live>();
 let raf = 0;
 
@@ -118,9 +123,13 @@ function draw(l: Live, now: number): void {
   const box = idleBox(l.def);
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
-  // Whole number scale when it fits (square pixels); tiny portraits fall back to a fraction.
-  const fit = Math.min((ch * l.fill) / bh, (cw * 0.92) / bw);
-  const s = fit >= 1 ? Math.floor(fit) : fit;
+  // Every unit at one pixel size, the one a standing figure fills the canvas at, so a rider or a
+  // spear does not shrink its unit. A figure too big for that loses some top (a raised weapon) or
+  // drops a step; whole numbers when they fit (square pixels), tiny portraits fall back to a fraction.
+  const whole = (v: number): number => (v >= 1 ? Math.floor(v) : v);
+  const shared = whole(Math.min((ch * l.fill) / REFERENCE.h, (cw * 0.92) / REFERENCE.w));
+  const roomy = whole(Math.min((ch * 0.98) / (bh * (1 - TOP_CROP)), (cw * 0.98) / bw));
+  const s = Math.min(shared, roomy);
   const img = frameCanvas(l.def, l.role, index);
   // The idle figure's middle on the canvas's middle, its feet a little above the bottom.
   const ox = Math.round(cw / 2 - ((box.x0 + box.x1) / 2) * s);
