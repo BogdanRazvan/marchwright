@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** Eastern Empire, the sumo line (spec 0031): a heavy young wrestler in a dark mawashi. */
+/** Eastern Dynasty, the sumo line (spec 0031): a heavy young wrestler in a dark mawashi. */
 export default defineCharacter({
   id: 'rikishi',
   name: 'Rikishi',

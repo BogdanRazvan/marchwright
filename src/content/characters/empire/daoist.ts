@@ -1,7 +1,7 @@
 import { defineCharacter } from '../define';
 import { poison } from '../../elements';
 
-/** Eastern Empire, the Dao line (spec 0028): a Dao spell caster with a staff, quick and venomous. */
+/** Eastern Dynasty, the Dao line (spec 0028): a Dao spell caster with a staff, quick and venomous. */
 export default defineCharacter({
   id: 'daoist',
   name: 'Daoist',

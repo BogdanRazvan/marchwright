@@ -248,7 +248,7 @@ describe('faction bonuses', () => {
     expect(level(ofFaction('templars', 1), 'templars')).toBe(-1);
     expect(level(ofFaction('templars', 2), 'templars')).toBe(0);
     expect(level(ofFaction('templars', 4), 'templars')).toBe(1);
-    // Eastern Empire: exactly 3, so 4 switches it off again.
+    // Eastern Dynasty: exactly 3, so 4 switches it off again.
     expect(level(ofFaction('empire', 2), 'empire')).toBe(-1);
     expect(level(ofFaction('empire', 3), 'empire')).toBe(0);
     expect(level(ofFaction('empire', 4), 'empire')).toBe(-1);
@@ -263,7 +263,7 @@ describe('faction bonuses', () => {
     expect(withPair.magicResist).toBe(alone.magicResist + (tier?.magicResist ?? NaN));
   });
 
-  it('Eastern Empire, exactly 3: a little attack speed for all, more and dodge for its own units', () => {
+  it('Eastern Dynasty, exactly 3: a little attack speed for all, more and dodge for its own units', () => {
     const th = ctx.content.db.traits.empire?.thresholds[0];
     const all = th?.stats?.pct?.attackSpeed ?? NaN;
     const own = th?.memberStats?.pct?.attackSpeed ?? NaN;

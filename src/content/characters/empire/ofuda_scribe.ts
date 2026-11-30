@@ -1,7 +1,7 @@
 import { defineCharacter } from '../define';
 import { fire, hit } from '../../elements';
 
-/** Eastern Empire, the Onmyōji line (spec 0029): a young temple scribe with a fan of paper talismans. */
+/** Eastern Dynasty, the Onmyōji line (spec 0029): a young temple scribe with a fan of paper talismans. */
 export default defineCharacter({
   id: 'ofuda_scribe',
   name: 'Ofuda Scribe',

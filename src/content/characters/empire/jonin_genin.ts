@@ -1,7 +1,7 @@
 import { defineCharacter } from '../define';
 import genin from './genin';
 
-/** Eastern Empire (spec 0013). */
+/** Eastern Dynasty (spec 0013). */
 export default defineCharacter({
   id: 'jonin_genin',
   name: 'Genin',

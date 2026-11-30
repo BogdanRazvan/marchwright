@@ -98,7 +98,7 @@ describe('saves from before the character files', () => {
       'templar_crusader',
       'templar_high',
       'templar_squire',
-      // Spec 0013 replaced the ninjas with the Eastern Empire.
+      // Spec 0013 replaced the ninjas with the Eastern Dynasty.
       ...old.filter((id) => /^(ninja|silent|veiled|midnight|phantom|ghost|kage)_/.test(id)),
     ]);
     expect(removed.size).toBe(28 + 63);

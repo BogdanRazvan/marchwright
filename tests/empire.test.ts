@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { battle, ctx, eventsOf, setup, testDb, uidOf } from './helpers';
 
-/** The Eastern Empire (spec 0013): roster shape and the mechanics its abilities brought in. */
+/** The Eastern Dynasty (spec 0013): roster shape and the mechanics its abilities brought in. */
 const units = ctx.content.db.units;
 const tempo = ctx.config.battle.attackTempo;
 const mana = { bonus: { flat: { startingMana: 1000 } } };
@@ -10,7 +10,7 @@ const tough = { bonus: { pct: { maxHp: 2000 } } };
 /** A target that stands still, so distances hold. */
 const still = { bonus: { flat: { moveSpeed: -10 } } };
 
-describe('Eastern Empire roster', () => {
+describe('Eastern Dynasty roster', () => {
   it('forms three lines of three, one upgrade each, ending at 3 stars', () => {
     const line = (id: string): string[] => {
       const out = [id];
@@ -33,7 +33,7 @@ describe('Eastern Empire roster', () => {
   });
 });
 
-describe('Eastern Empire mechanics', () => {
+describe('Eastern Dynasty mechanics', () => {
   it('First Strike: the bonus lands once per enemy', () => {
     // Two strikers in turn: the bonus opens on each of them, and never twice on one.
     const r = battle([setup('genin', 3, 5, tough)], [setup('t_striker', 3, 4), setup('t_striker', 2, 4)]);

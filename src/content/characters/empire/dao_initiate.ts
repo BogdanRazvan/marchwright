@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** Eastern Empire, the Dao line (spec 0028): a young Dao spell caster with a staff. */
+/** Eastern Dynasty, the Dao line (spec 0028): a young Dao spell caster with a staff. */
 export default defineCharacter({
   id: 'dao_initiate',
   name: 'Dao Initiate',

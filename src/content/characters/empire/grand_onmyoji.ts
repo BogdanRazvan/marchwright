@@ -1,7 +1,7 @@
 import { defineCharacter } from '../define';
 import { hit } from '../../elements';
 
-/** Eastern Empire, the Onmyōji line (spec 0029): the elder sorcerer, a five-point seal on his back. */
+/** Eastern Dynasty, the Onmyōji line (spec 0029): the elder sorcerer, a five-point seal on his back. */
 export default defineCharacter({
   id: 'grand_onmyoji',
   name: 'Grand Onmyōji',

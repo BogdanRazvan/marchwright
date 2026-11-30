@@ -95,7 +95,7 @@ const DOT_SCHOOL: Readonly<Record<string, School>> = {
 /** Where the data alone doesn't say enough (a wind arrow, a meteor storm, a lance of light...). */
 const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'delivery'>>>> = {
   gale_arrow: { school: 'wind' },
-  // Eastern Empire (spec 0013): a shinobi vanishes, the monks' strikes shine, a samurai shoves.
+  // Eastern Dynasty (spec 0013): a shinobi vanishes, the monks' strikes shine, a samurai shoves.
   vanish: { delivery: 'veil' },
   flurry: { school: 'holy', delivery: 'flurry' },
   leaping_strike: { school: 'holy' },

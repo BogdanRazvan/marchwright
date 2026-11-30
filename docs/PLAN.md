@@ -861,3 +861,10 @@ Your call: the sumo line should be much fatter than other units, and fatter with
 sprite kit's one `sumo` build became three (`sumo`, `sumo2`, `sumo3`): belly half-widths of 12, 14.5
 and 17.5 pixels against about 9 for a regular torso, with heavy thighs under the mawashi. Looks only;
 no numbers changed.
+
+## Change: the Eastern Dynasty (2026-11-30)
+
+Your call: the Eastern Empire faction is now called the Eastern Dynasty everywhere a player sees it
+(trait name, bonus text) and in the code's comments and tests. Its id stays `empire`, so saves and
+character folders are unchanged; older specs and log entries keep the old name. The README's trait
+table now lists the current factions and classes (it still described five factions and no classes).

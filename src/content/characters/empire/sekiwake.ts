@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** Eastern Empire, the sumo line (spec 0031): a ranked wrestler, a purple mawashi and a red apron. */
+/** Eastern Dynasty, the sumo line (spec 0031): a ranked wrestler, a purple mawashi and a red apron. */
 export default defineCharacter({
   id: 'sekiwake',
   name: 'Sekiwake',

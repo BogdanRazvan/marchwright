@@ -97,19 +97,20 @@ Tooltip numbers are never typed by hand. Descriptions use tokens that resolve ag
 example `{0.0}` is step 0 / effect 0 of an ability, and `{0.0.0}` is trigger 0 / step 0 / effect 0 of
 an item.
 
-### Factions
+### Factions and classes
 
-Five factions (`src/content/traits.ts`); every unit belongs to exactly one. There are no classes:
-a unit's `role` (tank, fighter, marksman, caster, turret) only sets its base stats and look. A
-threshold is `atLeast` (default) or `exactly`, and the highest threshold met applies:
+Every unit counts toward two traits (`src/content/traits.ts`, spec 0030): its faction and its class.
+Traits count distinct units on the board; a threshold is `atLeast` (default) or `exactly`, and the
+highest one met applies. Most bonuses reach the whole team; some give the trait's own units more.
 
-| Faction        | Units | Rule       | Identity                                                                  |
-| -------------- | ----- | ---------- | ------------------------------------------------------------------------- |
-| Templars       | 4     | 2+, 4+     | armor and magic resist; crossbows with armor penetration                  |
-| Mages          | 6     | 2+, 4+, 6+ | mana regeneration for all allies; true (arcane) damage, magic penetration |
-| Eastern Empire | 3     | exactly 3  | attack speed and dodge; shinobi, monks and samurai, lines up to 3 stars   |
-| Robots         | 6     | 2+, 4+, 6+ | repair over time; at 4 and 6 the team deploys Sentry Turrets              |
-| Rangers        | 6     | 2+, 4+, 6+ | more attack damage per cell of distance; at 4 and 6 they push melee back  |
+| Trait           | Kind    | Rule      | Bonus                                                              |
+| --------------- | ------- | --------- | ------------------------------------------------------------------ |
+| Templars        | faction | 2+, 4+    | armor and magic resist for all your units                          |
+| Eastern Dynasty | faction | exactly 3 | attack speed for all; more, plus dodge, for its own units          |
+| Vanguard        | class   | 2+, 4+    | a shield at battle start for all; Vanguards get more at 4          |
+| Blade           | class   | 2+, 4+    | a chance to strike again for all; Blades roll a second chance at 4 |
+| Mystic          | class   | 2+, 4+    | ability power for all; Mystics start with more mana at 4           |
+| Marksman        | class   | 2+        | more attack damage per cell to the target for all                  |
 
 Damage types: physical (reduced by armor), magic (reduced by magic resist), true (never reduced).
 `armorPen` / `magicPen` ignore a share of the target's resistance. Damage over time comes in four

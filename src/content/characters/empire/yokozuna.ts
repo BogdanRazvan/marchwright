@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** Eastern Empire, the sumo line (spec 0031): the champion, the white rope at his waist, a gilded pin. */
+/** Eastern Dynasty, the sumo line (spec 0031): the champion, the white rope at his waist, a gilded pin. */
 export default defineCharacter({
   id: 'yokozuna',
   name: 'Yokozuna',

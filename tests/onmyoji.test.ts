@@ -9,7 +9,7 @@ const units = ctx.content.db.units;
 const mana = { bonus: { flat: { startingMana: 1000 } } };
 
 describe('Onmyōji line roster', () => {
-  it('is one unique line of three in the Eastern Empire, ending at 3 stars', () => {
+  it('is one unique line of three in the Eastern Dynasty, ending at 3 stars', () => {
     expect(units.ofuda_scribe?.evolvesInto).toEqual(['onmyoji']);
     expect(units.onmyoji?.evolvesInto).toEqual(['grand_onmyoji']);
     expect(units.grand_onmyoji?.evolvesInto).toEqual([]);

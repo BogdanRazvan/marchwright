@@ -9,7 +9,7 @@ const mana = { bonus: { flat: { startingMana: 1000 } } };
 const tough = { bonus: { pct: { maxHp: 2000 } } };
 
 describe('Dao line roster', () => {
-  it('is one legendary line of three in the Eastern Empire, ending at 3 stars', () => {
+  it('is one legendary line of three in the Eastern Dynasty, ending at 3 stars', () => {
     expect(units.dao_initiate?.evolvesInto).toEqual(['daoist']);
     expect(units.daoist?.evolvesInto).toEqual(['dao_master']);
     expect(units.dao_master?.evolvesInto).toEqual([]);

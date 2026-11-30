@@ -12,7 +12,7 @@ export const act2: ActDef = {
     minEliteRestFloor: 5,
     weights: { battle: 50, event: 20, shop: 12, elite: 10, rest: 9 },
   },
-  // Templars and the Eastern Empire (the factions with drawn characters); costs 1-2 for battles,
+  // Templars and the Eastern Dynasty (the factions with drawn characters); costs 1-2 for battles,
   // 2-4 for elites.
   enemyPool: [
     'squire',

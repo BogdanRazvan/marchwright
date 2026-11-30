@@ -1,7 +1,7 @@
 import { defineCharacter } from '../define';
 import { fire, frost, poison } from '../../elements';
 
-/** Eastern Empire, the Dao line (spec 0028): an old master of the Dao, staff in hand. */
+/** Eastern Dynasty, the Dao line (spec 0028): an old master of the Dao, staff in hand. */
 export default defineCharacter({
   id: 'dao_master',
   name: 'Dao Master',
@@ -125,7 +125,7 @@ export default defineCharacter({
     },
   },
   upgrade: [],
-  /** Eastern Empire lines stop at 3 stars. */
+  /** Eastern Dynasty lines stop at 3 stars. */
   lineEnds: true,
   stars: 3,
   rarity: 'legendary',

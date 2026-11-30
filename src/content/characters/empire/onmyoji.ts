@@ -1,7 +1,7 @@
 import { defineCharacter } from '../define';
 import { spreadingFire } from '../../elements';
 
-/** Eastern Empire, the Onmyōji line (spec 0029): a court sorcerer in a tall eboshi, calling fox fire. */
+/** Eastern Dynasty, the Onmyōji line (spec 0029): a court sorcerer in a tall eboshi, calling fox fire. */
 export default defineCharacter({
   id: 'onmyoji',
   name: 'Onmyōji',

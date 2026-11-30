@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** Eastern Empire (spec 0029): the Grand Onmyōji's paper fox spirit, quick claws in white paper. */
+/** Eastern Dynasty (spec 0029): the Grand Onmyōji's paper fox spirit, quick claws in white paper. */
 export default defineCharacter({
   id: 'shikigami_fox',
   name: 'Paper Fox',

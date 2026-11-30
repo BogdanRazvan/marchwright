@@ -1,7 +1,7 @@
 /**
  * Pixel sprite characters (spec 0026). `SPRITE_PILOT` lists the units that show their sprite in
  * the battle and on the board (their hidden 3D model drives the animation). Preview sheets: `npm run sprites`.
- * Pilots approved 2026-11-30; templars and the Eastern Empire switched on 2026-11-30 (spec 0027).
+ * Pilots approved 2026-11-30; templars and the Eastern Dynasty switched on 2026-11-30 (spec 0027).
  */
 import { genin } from './genin';
 import { marshal } from './marshal';

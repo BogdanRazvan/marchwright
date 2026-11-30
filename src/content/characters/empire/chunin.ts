@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** Eastern Empire (spec 0013). */
+/** Eastern Dynasty (spec 0013). */
 export default defineCharacter({
   id: 'chunin',
   name: 'Chūnin',

@@ -80,7 +80,7 @@ describe('evolution choices', () => {
       return ws.reduce((a, b) => a + b, 0) / ws.length;
     };
     expect(avg((u) => u.styles[0] === 'tank')).toBeGreaterThan(avg((u) => u.styles[0] === 'dps'));
-    // The Eastern Empire's melee shinobi (named, so retagging styles can't quietly empty the check).
+    // The Eastern Dynasty's melee shinobi (named, so retagging styles can't quietly empty the check).
     const shinobi = ['genin', 'chunin'].map((id) => contentDb.units[id]);
     for (const u of shinobi) {
       expect(u).toBeDefined();

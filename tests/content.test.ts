@@ -13,7 +13,7 @@ describe('content', () => {
     expect(() => createGameCtx()).not.toThrow();
   });
 
-  it('has the act 1 roster: the templars and the Eastern Empire (2026-11-30)', () => {
+  it('has the act 1 roster: the templars and the Eastern Dynasty (2026-11-30)', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
     expect([per('templars'), per('empire')]).toEqual([4, 6]);
@@ -28,7 +28,7 @@ describe('content', () => {
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('every evolution keeps faction and goes up one star; templars and the Eastern Empire upgrade one way to 3 stars', () => {
+  it('every evolution keeps faction and goes up one star; templars and the Eastern Dynasty upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
       const oneWay = u.faction === 'templars' || u.faction === 'empire';

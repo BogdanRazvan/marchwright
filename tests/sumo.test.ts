@@ -7,7 +7,7 @@ const mana = { bonus: { flat: { startingMana: 1000 } } };
 const tough = { bonus: { pct: { maxHp: 2000 } } };
 
 describe('sumo line roster', () => {
-  it('is one rare Vanguard tank line in the Eastern Empire, ending at 3 stars', () => {
+  it('is one rare Vanguard tank line in the Eastern Dynasty, ending at 3 stars', () => {
     expect(units.rikishi?.evolvesInto).toEqual(['sekiwake']);
     expect(units.sekiwake?.evolvesInto).toEqual(['yokozuna']);
     expect(units.yokozuna?.evolvesInto).toEqual([]);

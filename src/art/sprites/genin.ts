@@ -1,6 +1,6 @@
 /**
  * Genin (empire): hooded and masked, all in black (no team tabard), a straight
- * blade. Rebuilt on the shared kit (spec 0027) like the rest of the Eastern Empire, in place of the
+ * blade. Rebuilt on the shared kit (spec 0027) like the rest of the Eastern Dynasty, in place of the
  * hand drawn pilot of spec 0026, so his head, body and limbs match the others in size and motion.
  */
 import { humanoid } from './kit/humanoid';

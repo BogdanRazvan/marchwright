@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** Eastern Empire (spec 0013). */
+/** Eastern Dynasty (spec 0013). */
 export default defineCharacter({
   id: 'daimyo',
   name: 'Daimyo',
@@ -143,7 +143,7 @@ export default defineCharacter({
     },
   },
   upgrade: [],
-  /** Eastern Empire lines stop at 3 stars. */
+  /** Eastern Dynasty lines stop at 3 stars. */
   lineEnds: true,
   /** Attack priority. */
   targeting: 'adjacentFirst',
