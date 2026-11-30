@@ -716,3 +716,13 @@ Your call: simulate and balance the 25 units left after the roster cut.
   seeds 1+) and 30.6% (500 runs, seeds 2000+) with the boss change. Act 1 cleared by 37.0%, act 2 by
   85.9% of the runs that reach it. Evolutions: all paths evenly matched.
 - The team mix test (spec 0012) still skips: two tanks per star level, it needs five.
+
+## Change: harder act 2 (2026-11-30)
+
+Your call: act 2 was cleared by 86% of the runs that reached it. Its battle budgets rise (24..50 →
+26..56 across floors 16-29), the Iron Shogun's escort takes a 3★ Thera Monk in place of the 2★
+Bhikkhu Monk, and the Shogun goes from 9000/130 to 9500/135 health/damage (it lost almost no fights).
+
+- **Balance:** act 2 cleared by 85.9% → 74.6% of the runs that reach it (73.4% on seeds 2000+). Bot
+  win rate 31.8% → 27.6% (500 runs, seeds 1+) and 30.6% → 25.4% (seeds 2000+), inside 25-40%.
+  Tried and rejected: Shogun 12000/170 (21.0%) and 10000/140 (24.6% on seeds 2000+), below the band.

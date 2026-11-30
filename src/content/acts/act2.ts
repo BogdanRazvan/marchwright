@@ -41,7 +41,7 @@ export const act2: ActDef = {
   ],
   boss: {
     unit: 'iron_shogun',
-    escort: ['bhikkhu_monk', 'gokenin', 'priest', 'knight'],
+    escort: ['thera_monk', 'gokenin', 'priest', 'knight'],
     items: ['titan_heart'],
   },
   eventPool: [
@@ -56,7 +56,7 @@ export const act2: ActDef = {
   ],
   scaling: {
     // Team value per floor in unit cost (recruit points); evolved units count at their cost. Floor 15 is the boss.
-    battleBudget: [24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 0],
+    battleBudget: [26, 28, 30, 33, 35, 37, 40, 42, 44, 47, 49, 51, 54, 56, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
     enemyStatMult: [1.24, 1.26, 1.28, 1.3, 1.32, 1.34, 1.36, 1.38, 1.4, 1.42, 1.44, 1.46, 1.48, 1.5, 1],
