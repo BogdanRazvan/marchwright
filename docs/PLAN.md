@@ -868,3 +868,11 @@ Your call: the Eastern Empire faction is now called the Eastern Dynasty everywhe
 (trait name, bonus text) and in the code's comments and tests. Its id stays `empire`, so saves and
 character folders are unchanged; older specs and log entries keep the old name. The README's trait
 table now lists the current factions and classes (it still described five factions and no classes).
+
+## Design: roster plan, faction unlocks and the per-run pool (2026-12-01)
+
+Recorded, not built (spec 0032, Draft). At least 10 factions of varied size plus 2 special ones; 5
+unlocked at the start, one more on the first clear of each act, the last 2 from achievements. Each
+game draws 4 or 5 unlocked factions, about 4 lines each, with exact rarity counts; when the chosen
+factions can't meet them, another faction is added. Faction bonuses and the special factions are left
+open. Seven open calls with recommendations are listed in the spec.
