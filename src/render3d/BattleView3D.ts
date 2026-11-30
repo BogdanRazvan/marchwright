@@ -154,8 +154,11 @@ interface Orbit {
 }
 /** The battle camera's starting angle: the player's own pick (2026-11-30), the board seen corner on. */
 const DEFAULT_ORBIT: Readonly<Orbit> = { azimuthDeg: 58, pitchDeg: 38, distance: 22 };
-/** The starting zoom frames this share of the home view, so the fight fills the screen (k 3 at 1217 px). */
-const BATTLE_FRAMING = 2 / 3;
+/**
+ * The starting zoom frames this share of the home view's height: about 8.3 world units, measured from
+ * the player's chosen view (2026-11-30). The zoom is a whole number scale, so the nearest one is used.
+ */
+const BATTLE_FRAMING = 0.85;
 /** The view the player last left the camera at; kept between battles. */
 const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
 const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78 } as const;
