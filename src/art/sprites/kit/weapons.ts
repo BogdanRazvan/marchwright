@@ -52,13 +52,13 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(1, 24, [0, 2], [0, 2], STEEL),
     piece(24, 28.5, [0, 2], [1, 1], STEEL),
   ],
-  // Spear, about 1.9 m: a slim ash shaft (one pixel) and a leaf shaped steel head.
+  // Spear, about 1.9 m: a slim ash shaft (one pixel) and a narrow steel head drawn out to a long point.
   spear: [
     piece(-11, 28, [0, 0], [0, 0], WOOD),
     piece(28, 29, [0, 0], [0, 0], GOLD),
-    piece(29, 32, [-1, 2], [-1, 2], STEEL),
-    piece(32, 35.5, [-1, 2], [0, 1], STEEL),
-    piece(35.5, 37, [0, 1], [0, 0], STEEL),
+    piece(29, 31, [0, 1], [0, 1], STEEL),
+    piece(31, 36, [0, 1], [0, 0], STEEL),
+    piece(36, 38, [0, 0], [0, 0], STEEL),
   ],
   // Staff, about 1.7 m: a shaft capped in gold with a gem.
   staff: [

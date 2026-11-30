@@ -256,13 +256,13 @@ const TWO_HANDS: ReadonlySet<string> = new Set(['bow_aim', 'bow_loose', 'xbow_ai
 
 const BUILD = {
   // `head`: the head's left edge and the row its chin sits on (the neck line).
-  plate: { torso: 'torso_plate', at: [14, 28], head: [21, 29], shoulder: [0, 0], arm: [16, 33], off: [0, 0] },
+  plate: { torso: 'torso_plate', at: [14, 28], head: [21, 29], shoulder: [0, 0], arm: [14, 31], off: [0, 0] },
   light: {
     torso: 'torso_light',
     at: [16, 28],
     head: [21, 29],
     shoulder: [-1, 0],
-    arm: [17, 32],
+    arm: [16, 30],
     off: [2, 0],
   },
   robe: {
@@ -270,7 +270,7 @@ const BUILD = {
     at: [17, 28],
     head: [22, 30],
     shoulder: [-2, -1],
-    arm: [18, 31],
+    arm: [17, 30],
     off: [3, -1],
   },
 } as const;

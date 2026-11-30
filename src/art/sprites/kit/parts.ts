@@ -66,8 +66,9 @@ export const KIT_PARTS: SpritePart[] = [
   lengthen(derive('skirt_stride', mageArchmage, 'skirt_stride', ROBE), 4),
   lengthen(derive('skirt_kneel', mageArchmage, 'skirt_kneel', ROBE), 4),
   derive('torso_robe', mageArchmage, 'torso', ROBE),
-  derive('book', mageArchmage, 'book', { P: 'P', Q: 'Q', R: 'R', c: 'z' }),
-  derive('book_open', mageArchmage, 'book_open', { c: 'z', d: 'z', S: 'S' }),
+  // Books in a leather cover with gold, whatever the robe, so they never blend into it.
+  derive('book', mageArchmage, 'book', { P: 'L', Q: 'M', R: 'N', c: 'z' }),
+  derive('book_open', mageArchmage, 'book_open', { c: 'z', d: 'z', P: 'M', R: 'N', S: 'G' }),
   derive('wand_rest', mageArchmage, 'wand_rest', ROBE),
   derive('wand_point', mageArchmage, 'wand_point', ROBE),
   derive('wand_up', mageArchmage, 'wand_up', ROBE),
@@ -135,12 +136,16 @@ export const KIT_PARTS: SpritePart[] = [
     ABBBC
     ABBBC
     ABBCD
-    BBBCD
-    BBBCD
-    BBCCD
+    ABBCD
+    .BBCD
+    .BBCD
+    .BBCD
+    .BCD.
+    .BCD.
     .BCD.
     .klm.
-    .lmm.
+    .klm.
+    ..m..
   `,
   ),
   part(

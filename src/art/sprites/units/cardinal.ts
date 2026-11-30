@@ -1,10 +1,11 @@
-/** Cardinal (templars): a tall crimson mitre trimmed in gold, white hair and a heavy jaw, crimson robe and staff. */
+/** Cardinal (templars): a tall crimson mitre trimmed in gold, white hair and a heavy jaw, crimson robe, staff and book. */
 import { humanoid } from '../kit/humanoid';
 
 export const cardinal = humanoid({
   unit: 'cardinal',
   build: 'robe',
   weapon: 'staff',
+  offhand: 'book',
   style: 'spell',
   head: `
     .....ee.....
