@@ -10,7 +10,8 @@ import { ARM_PARTS, KIT_PARTS } from './parts';
 import { bowPart, crossbowPart, weaponPart, type WeaponKind } from './weapons';
 
 export type Build = 'plate' | 'light' | 'robe';
-export type Weapon = 'sword' | 'gsword' | 'bow' | 'xbow' | 'staff' | 'spear' | 'wand' | 'none';
+/** `hand`: no weapon, the spell cast from the bare hand (priests). `none`: no free hand shown (a book). */
+export type Weapon = 'sword' | 'gsword' | 'bow' | 'xbow' | 'staff' | 'spear' | 'wand' | 'hand' | 'none';
 export type Offhand = 'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | null;
 export type Back = 'cape' | 'quiver' | null;
 /** How the unit attacks and casts: a blow, a shot, or a spell. */
@@ -86,7 +87,7 @@ type Pose = 'rest' | 'up' | 'fwd' | 'strike';
 type Legs = 'legs' | 'legs_crouch' | 'legs_stride' | 'legs_pass' | 'legs_kneel';
 
 /** Weapon parts per pose, placed for the plate build (other builds shift by their shoulder). */
-const WEAPONS: Record<Exclude<Weapon, 'none'>, Record<Pose, readonly [string, number, number]>> = {
+const WEAPONS: Record<Exclude<Weapon, 'none' | 'hand'>, Record<Pose, readonly [string, number, number]>> = {
   sword: {
     rest: ['sword_rest', 33, 34],
     up: ['sword_up', 30, 11],
@@ -177,6 +178,13 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('fwd', 36, 30, 90),
   },
+  // The bare hand: the arm in each pose, nothing in it.
+  hand: {
+    rest: hold('rest', 33, 34, 0),
+    up: hold('up', 30, 11, 0),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('fwd', 34, 31, 90),
+  },
   staff: {
     rest: hold('rest', 33, 34, 0),
     up: hold('up', 30, 11, 45),
@@ -217,6 +225,11 @@ function heldFor(k: KitUnit): Held | null {
   for (const pose of ['rest', 'up', 'fwd', 'strike'] as const) {
     const h = holds[pose];
     const id = `w_${pose}`;
+    if (k.weapon === 'hand') {
+      // nothing in the hand: the arm alone
+      poses[pose] = { weapon: h.arm, wx: h.at[0], wy: h.at[1], arm: h.arm, ax: h.at[0], ay: h.at[1] };
+      continue;
+    }
     const made =
       k.weapon === 'bow'
         ? bowPart(k.bowLength ?? 30, h.angle, id, h.arm === 'arm_bow_aim' ? [-18, -1] : null)
@@ -391,7 +404,7 @@ function standPoser(
       const sy = b.shoulder[1] + dy;
       weaponAt = [at(w.weapon, w.wx + sx, w.wy + sy), at(w.arm, w.ax + sx, w.ay + sy)];
       twoHands = OVER_BODY.has(w.arm);
-    } else if (k.weapon !== 'none') {
+    } else if (k.weapon !== 'none' && k.weapon !== 'hand') {
       const [id, x, y] = WEAPONS[k.weapon][p.pose ?? 'rest'];
       weaponAt = [at(id, x + b.shoulder[0] + dx, y + b.shoulder[1] + dy)];
       twoHands = TWO_HANDS.has(id);
@@ -445,7 +458,7 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
   const tip: Record<Style, SpritePlacement[]> = {
     melee: [at('slash', 44, 30)],
     shoot: [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
-    spell: [at('bolt', 44, 30)],
+    spell: k.weapon === 'hand' ? [at('bolt', 40, 28)] : [at('bolt', 44, 30)],
   };
 
   const attack =
@@ -496,7 +509,11 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
 
   // The spark at the raised wand or staff; a book-only caster's spell rises from the book.
   const raised = (x: number, y: number): SpritePlacement[] =>
-    k.weapon === 'none' ? [at('bolt', 20, 29)] : [at('bolt', x, y)];
+    k.weapon === 'none'
+      ? [at('bolt', 20, 29)]
+      : k.weapon === 'hand'
+        ? [at('bolt', 29, 13)]
+        : [at('bolt', x, y)];
   const cast =
     k.style === 'spell' || k.offhand === 'book'
       ? anim(

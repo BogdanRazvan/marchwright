@@ -1,11 +1,10 @@
-/** Priest (templars): crimson skullcap, bald and gaunt with big ears, a linen robe, wand and open book. */
+/** Priest (templars): crimson skullcap, bald and gaunt with big ears, a linen robe; he casts from his bare hand. */
 import { humanoid } from '../kit/humanoid';
 
 export const priest = humanoid({
   unit: 'priest',
   build: 'robe',
-  weapon: 'wand',
-  offhand: 'book',
+  weapon: 'hand',
   style: 'spell',
   head: `
     ...eeeee....
