@@ -193,15 +193,21 @@ interface P {
   fx?: SpritePlacement[];
 }
 
-/** Riders (spec 0027): the horse under the rider, its legs per stride, the seat's offset. */
-const RIDER = { dx: 9, dy: 3, body: [21, 32], leg: [29, 47] } as const;
-/** Horse legs per stride: part, x, y (12 rows, hooves on row 67), and how far the body bobs. */
-const HORSE_LEGS: Record<Legs, readonly [string, number, number, number]> = {
-  legs: ['hlegs_stand', 26, 56, 0],
-  legs_crouch: ['hlegs_stand', 26, 56, 0],
-  legs_stride: ['hlegs_reach', 22, 56, 1],
-  legs_pass: ['hlegs_gather', 27, 56, -1],
-  legs_kneel: ['hlegs_kneel', 26, 66, 10],
+/**
+ * Riders (spec 0027): the horse at a fixed spot (each gait pose carries its own rise and fall), the
+ * rider seated on the saddle, following the horse's back.
+ */
+const HORSE_AT = [19, 36] as const;
+const RIDER = { dx: 14, dy: 11, leg: [36, 54], cloth: [30, 53] } as const;
+/** Light torsos are two rows shorter, so they sit two rows lower. */
+const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0 };
+/** Horse pose per stride, and how far its back rises or falls (the rider follows). */
+const HORSE_POSE: Record<Legs, readonly [string, number]> = {
+  legs: ['horse_stand', 0],
+  legs_crouch: ['horse_stand', 0],
+  legs_stride: ['horse_reach', 1],
+  legs_pass: ['horse_gather', -1],
+  legs_kneel: ['horse_kneel', 9],
 };
 
 function poser(k: KitUnit, headRows: number): (p?: P) => SpritePlacement[] {
@@ -210,17 +216,22 @@ function poser(k: KitUnit, headRows: number): (p?: P) => SpritePlacement[] {
   if (!k.mount) return stand;
   return (p: P = {}) => {
     const legs = p.legs ?? 'legs';
-    const [lid, lx, ly, bob] =
-      legs === 'legs_stride' && p.flip ? (['hlegs_tuck', 24, 56, 0] as const) : HORSE_LEGS[legs];
+    const [horse, bob] = legs === 'legs_stride' && p.flip ? (['horse_tuck', 0] as const) : HORSE_POSE[legs];
     const rider = stand({ ...p, legs: 'legs', flip: false });
     const legIndex = rider.findIndex((q) => q.part === 'legs');
+    const seatY = RIDER.dy + SEAT[k.build] + bob;
     const seated = rider
       .filter((_, i) => i !== legIndex)
-      .map((q) => ({ ...q, x: q.x + RIDER.dx, y: q.y + RIDER.dy + bob }));
+      .map((q) => ({ ...q, x: q.x + RIDER.dx, y: q.y + seatY }));
     const torsoIndex = seated.findIndex((q) => q.part === b.torso);
     const leg = at('rider_leg', RIDER.leg[0] + (p.dx ?? 0), RIDER.leg[1] + bob + (p.dy ?? 0));
     seated.splice(torsoIndex + 1, 0, leg);
-    return [at(lid, lx, ly), at('horse_body', RIDER.body[0], RIDER.body[1] + bob), ...seated];
+    // A cape is behind the rider but over the horse's back.
+    return [
+      at(horse, HORSE_AT[0], HORSE_AT[1]),
+      at('horse_cloth', RIDER.cloth[0], RIDER.cloth[1] + bob),
+      ...seated,
+    ];
   };
 }
 
@@ -294,7 +305,7 @@ function animsFor(k: KitUnit, headRows: number): Record<SpriteRole, SpriteAnim> 
   const shielded = k.offhand?.startsWith('shield') === true;
   const heapId = k.build === 'robe' ? 'heap_robe' : k.build === 'light' ? 'heap_light' : 'heap_plate';
   const heap = k.mount
-    ? [at('horse_heap', 20, 58), at(heapId, 8, k.build === 'light' ? 63 : 60)]
+    ? [at('horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 4, k.build === 'light' ? 80 : 77)]
     : [at(heapId, k.build === 'robe' ? 12 : 10, k.build === 'light' ? 51 : k.build === 'robe' ? 50 : 48)];
   // The tip of the weapon at contact, for the spark or shot.
   const tip: Record<Style, SpritePlacement[]> = {
@@ -543,8 +554,8 @@ export function humanoid(k: KitUnit): SpriteDef {
         }
       : kitKeys(k.colours),
     parts: m ? [...KIT_PARTS, ...HORSE_PARTS, head] : [...KIT_PARTS, head],
-    size: m ? { w: 96, h: 72 } : { w: 64, h: 60 },
-    anchor: m ? { x: 48, y: 69 } : { x: 26, y: 58 },
+    size: m ? { w: 96, h: 90 } : { w: 64, h: 60 },
+    anchor: m ? { x: 48, y: 86 } : { x: 26, y: 58 },
     anims: animsFor(k, head.rows.length),
   };
 }

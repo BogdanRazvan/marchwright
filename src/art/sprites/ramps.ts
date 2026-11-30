@@ -28,8 +28,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   linen: ['#f2ead6', '#d8d0bc', '#a89e86', '#6e6656'],
   ember: ['#ffd08a', '#ff6a2a', '#b03a10'],
   horseGrey: ['#f2eee6', '#d4cdc1', '#a39a8c', '#6a6258'],
-  horseDark: ['#6e5c50', '#45372f', '#2a201b'],
-  horseChestnut: ['#a8673d', '#6e3c25', '#431f10'],
+  horseDark: ['#8a7262', '#5e4a3e', '#3e2f27', '#261c17'],
+  horseChestnut: ['#c07a48', '#8e5030', '#653620', '#40200f'],
   white: ['#ffffff'],
 };
 

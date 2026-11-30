@@ -117,7 +117,7 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     }
     expect(bottom + 1).toBe(def.anchor.y);
     // A standing human about 44 tall; riders and big units (spec 0027) their own height.
-    const [lo, hi] = def.size.h === 60 ? [36, 48] : def.size.h === 72 ? [48, 64] : [70, 100];
+    const [lo, hi] = def.size.h === 60 ? [36, 48] : def.size.h === 90 ? [50, 72] : [70, 100];
     expect(bottom - top + 1).toBeGreaterThanOrEqual(lo);
     expect(bottom - top + 1).toBeLessThanOrEqual(hi);
   });
