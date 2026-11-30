@@ -966,3 +966,12 @@ Blade makes Blade 2 easy to reach).
 - `npm run stars`: Thrall to Frost Raider +154%, Frost Raider to Jarl +132%; peers +0.07, +0.03,
   +0.01. `npm run factions`: Northmen 2 at 5.6%, ok. With the Thrall Raider now a filler, Vanguard 2
   (6.0%) and Mystic 4 (6.3%) read STRONG and Blade 2 sits near its floor; not tuned in this change.
+
+## Change: the Northmen wear pelts, not capes (2026-12-01)
+
+Your call: the Winter Jarl's cape "looks more like a templar faction unit"; factions must be visually
+distinct. The kit's cape is the long team-colour cape every caped templar wears, and the Jarl stood in
+plate. New `pelt` back piece in the sprite kit: a short shaggy fur over the shoulders in the garb
+colour, with its own run frame. Frost Raider: bear pelt (umber) instead of the frost-blue cape. Winter
+Jarl: grey wolf pelt (stone), light build in dark mail and leather instead of steel plate. A test keeps
+capes and plate off every Northmen sprite (spec 0033). Sprites only; no numbers changed.

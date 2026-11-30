@@ -102,6 +102,39 @@ export const KIT_PARTS: SpritePart[] = [
     .VX.VX.XX.
   `,
   ),
+  // The Northmen's pelt (spec 0033): a short shaggy fur over the shoulders, down to the middle of the
+  // back with a ragged hem, in the garb colour (a cape is the team colour; a pelt is the animal's).
+  part(
+    'pelt',
+    `
+    ....PPPP..
+    ...PPQPPQ.
+    ..PPQPPQQ.
+    ..PQPPQQR.
+    .PPQPQPQR.
+    .PQQPQQQR.
+    .PQRQQRQR.
+    PQQRQRRRS.
+    PQRRQRRSS.
+    QRSRSRRS..
+    .S.RS.RS..
+    ...S...S..
+  `,
+  ),
+  // The pelt blown back on the run.
+  part(
+    'pelt_flow',
+    `
+    ........PPPP.
+    ......PPPQPQ.
+    ....PPQPPQQR.
+    ..PPQPQPQQR..
+    .PQQPQQRRR...
+    PQRQQRRSS....
+    .RS.RSRS.....
+    ..S..S.......
+  `,
+  ),
   // The cape streaming back on the run.
   part(
     'cape_flow',

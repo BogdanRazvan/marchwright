@@ -1,4 +1,4 @@
-/** Frost Raider (northmen): an iron cap, a red mane and braided beard, a frost-blue cape and two hand axes. */
+/** Frost Raider (northmen): an iron cap, a red mane and braided beard, a bear pelt over his shoulders and two hand axes. */
 import { humanoid } from '../kit/humanoid';
 
 export const frostRaider = humanoid({
@@ -6,7 +6,7 @@ export const frostRaider = humanoid({
   build: 'light',
   weapon: 'axe',
   offhand: 'axe',
-  back: 'cape',
+  back: 'pelt',
   style: 'melee',
   head: `
     ....eeeeee...
@@ -28,7 +28,7 @@ export const frostRaider = humanoid({
     armour: 'darkSteel',
     legs: 'leather',
     feet: 'leather',
-    garb: 'frost',
+    garb: 'umber',
     trim: 'steel',
     skin: 'skinLight',
     hair: 'rust',

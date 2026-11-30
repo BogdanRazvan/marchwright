@@ -1,11 +1,11 @@
-/** Winter Jarl (northmen): a silver circlet on long white hair, a long white beard, mail, a frost-blue cape and a greataxe. */
+/** Winter Jarl (northmen): a silver circlet on long white hair, a long white beard, mail under a grey wolf pelt, and a greataxe. */
 import { humanoid } from '../kit/humanoid';
 
 export const winterJarl = humanoid({
   unit: 'winter_jarl',
-  build: 'plate',
+  build: 'light',
   weapon: 'axe2h',
-  back: 'cape',
+  back: 'pelt',
   style: 'melee',
   head: `
     ....hhhhhh...
@@ -25,10 +25,11 @@ export const winterJarl = humanoid({
     ....jjii.....
   `,
   colours: {
-    armour: 'steel',
-    legs: 'darkSteel',
+    armour: 'darkSteel',
+    legs: 'leather',
     feet: 'leather',
-    garb: 'frost',
+    // A grey wolf pelt.
+    garb: 'stone',
     trim: 'gold',
     skin: 'skinLight',
     hair: 'hairGrey',

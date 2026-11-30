@@ -35,7 +35,8 @@ export type Weapon =
 /** `dagger`, `sword` and `axe`: a second weapon in the near hand. */
 export type Offhand =
   'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | 'dagger' | 'sword' | 'axe' | null;
-export type Back = 'cape' | 'quiver' | null;
+/** `pelt`: the Northmen's short fur over the shoulders, in the garb colour (spec 0033). */
+export type Back = 'cape' | 'pelt' | 'quiver' | null;
 /** How the unit attacks and casts: a blow, a shot, or a spell. */
 /** `throw`: a shuriken flung from the hand (ranged fighters without a bow). */
 export type Style = 'melee' | 'shoot' | 'spell' | 'throw';
@@ -543,6 +544,12 @@ function standPoser(
         flow
           ? at('cape_flow', b.at[0] - 9 + dx, b.at[1] + 2 + dy)
           : at('cape', b.at[0] - 4 + dx, b.at[1] + 2 + dy),
+      );
+    if (k.back === 'pelt')
+      out.push(
+        flow
+          ? at('pelt_flow', b.at[0] - 7 + dx, b.at[1] + 2 + dy)
+          : at('pelt', b.at[0] - 4 + dx, b.at[1] + 1 + dy),
       );
     if (k.back === 'quiver') out.push(at('quiver', b.at[0] - 3 + dx, b.at[1] + 1 + dy));
     // The weapon, then the arm over its grip (the hand closes on it).

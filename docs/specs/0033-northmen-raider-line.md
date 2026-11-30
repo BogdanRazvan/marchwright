@@ -47,6 +47,12 @@ four proposals; "parity is fine for now")
   up from the 2 tier and must be measured once the faction has more lines.
 - **Winds and snow barricades**: not in this line. A barricade can be a summon that can't move (like
   the Thera statue); placing it between the lines and a lasting wind need new engine work.
+- **Faction look** (your call 2026-12-01: the Jarl's cape "looks more like a templar faction unit";
+  factions must be visually distinct): Northmen wear furs, leather and mail, never the team-colour cape
+  or plate. The sprite kit's `pelt` back piece (a short shaggy fur over the shoulders, in the garb
+  colour) replaces the cape: a bear pelt on the Frost Raider, a grey wolf pelt on the Winter Jarl, who
+  moved from plate to the light build in dark mail. `tests/northmen.test.ts` keeps capes and plate off
+  every Northmen sprite.
 - **Looks**: KayKit Barbarian bodies; `debris: 'holy'` (white motes) stands in for snow until a frost
   debris exists. The Jarl is gilded, as every 3 star is.
 
