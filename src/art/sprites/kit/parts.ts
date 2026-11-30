@@ -596,6 +596,16 @@ export const KIT_PARTS: SpritePart[] = [
   `,
   ),
   part(
+    'shuriken',
+    `
+    ..s..
+    .sts.
+    stWts
+    .sts.
+    ..s..
+  `,
+  ),
+  part(
     'shield_round',
     `
     ...AAABBB...

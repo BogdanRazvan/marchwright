@@ -11,6 +11,17 @@ import { knight } from './units/knight';
 import { scout } from './units/scout';
 import { knightBrother } from './units/knight_brother';
 import { ashenMarshal } from './units/ashen_marshal';
+import { ashigaru } from './units/ashigaru';
+import { bhikkhuMonk } from './units/bhikkhu_monk';
+import { chunin } from './units/chunin';
+import { daimyo } from './units/daimyo';
+import { gokenin } from './units/gokenin';
+import { jonin } from './units/jonin';
+import { joninGenin } from './units/jonin_genin';
+import { samaneraMonk } from './units/samanera_monk';
+import { theraMonk } from './units/thera_monk';
+import { theraStatue } from './units/thera_statue';
+import { ironShogun } from './units/iron_shogun';
 import { squire } from './units/squire';
 import { crusader } from './units/crusader';
 import { footArcher } from './units/foot_archer';
@@ -25,6 +36,17 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   mage_archmage: mageArchmage,
   genin,
   squire,
+  iron_shogun: ironShogun,
+  thera_statue: theraStatue,
+  thera_monk: theraMonk,
+  samanera_monk: samaneraMonk,
+  jonin_genin: joninGenin,
+  jonin: jonin,
+  gokenin: gokenin,
+  daimyo: daimyo,
+  chunin: chunin,
+  bhikkhu_monk: bhikkhuMonk,
+  ashigaru: ashigaru,
   ashen_marshal: ashenMarshal,
   knight_brother: knightBrother,
   scout: scout,

@@ -13,11 +13,25 @@ import { bowPart, crossbowPart, reachArm, weaponPart, type WeaponKind } from './
 export type Build = 'plate' | 'light' | 'robe';
 /** `hand`: no weapon, the spell cast from the bare hand (priests). `none`: no free hand shown (a book). */
 export type Weapon =
-  'sword' | 'gsword' | 'bow' | 'xbow' | 'staff' | 'spear' | 'lance' | 'wand' | 'hand' | 'none';
-export type Offhand = 'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | null;
+  | 'sword'
+  | 'gsword'
+  | 'bow'
+  | 'xbow'
+  | 'staff'
+  | 'spear'
+  | 'lance'
+  | 'dagger'
+  | 'axe2h'
+  | 'bo'
+  | 'wand'
+  | 'hand'
+  | 'none';
+/** `dagger` and `sword`: a second blade in the near hand. */
+export type Offhand = 'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | 'dagger' | 'sword' | null;
 export type Back = 'cape' | 'quiver' | null;
 /** How the unit attacks and casts: a blow, a shot, or a spell. */
-export type Style = 'melee' | 'shoot' | 'spell';
+/** `throw`: a shuriken flung from the hand (ranged fighters without a bow). */
+export type Style = 'melee' | 'shoot' | 'spell' | 'throw';
 
 export interface KitUnit {
   readonly unit: string;
@@ -48,6 +62,8 @@ export interface KitUnit {
     readonly headwear?: string;
     /** The fallen head in the death heap: the headwear's ramp for helmed units, else the hair's. */
     readonly heapHead: string;
+    /** Glowing eyes (K O): ember unless set. */
+    readonly eyes?: string;
   };
 }
 
@@ -80,7 +96,10 @@ export function kitKeys(c: KitUnit['colours']): Record<string, SpriteKey> {
     ...tones('wood', 'wxy'),
     ...tones('steel', 'stuv'),
     ...tones('magic', 'aEF'),
-    ...tones('ember', 'KO'),
+    ...group(c.eyes ?? 'ember', 'KO', len(c.eyes ?? 'ember')),
+    // gold accents on any unit (helmet crests): Y light, Z dark
+    Y: { ramp: 'gold', tone: 0 },
+    Z: { ramp: 'gold', tone: 2 },
     ...group(c.heapHead, '890', len(c.heapHead)),
   };
 }
@@ -90,7 +109,7 @@ type Legs = 'legs' | 'legs_crouch' | 'legs_stride' | 'legs_pass' | 'legs_kneel';
 
 /** Weapon parts per pose, placed for the plate build (other builds shift by their shoulder). */
 const WEAPONS: Record<
-  Exclude<Weapon, 'none' | 'hand' | 'lance'>,
+  Exclude<Weapon, 'none' | 'hand' | 'lance' | 'dagger' | 'axe2h' | 'bo'>,
   Record<Pose, readonly [string, number, number]>
 > = {
   sword: {
@@ -181,7 +200,7 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     rest: hold('rest', 33, 34, 0),
     up: hold('up', 30, 11, 95),
     fwd: hold('fwd', 33, 30, 90),
-    strike: hold('fwd', 36, 30, 90),
+    strike: hold('fwd', 34, 30, 90),
   },
   // The lance rests upright, is levelled for the charge and driven home on the hit.
   lance: {
@@ -189,6 +208,24 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     up: hold('fwd', 31, 30, 80),
     fwd: hold('fwd', 31, 30, 90),
     strike: hold('fwd', 33, 30, 90),
+  },
+  dagger: {
+    rest: hold('rest', 33, 34, 150),
+    up: hold('up', 30, 11, -30),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('strike', 33, 30, 135),
+  },
+  axe2h: {
+    rest: hold('rest', 33, 34, 15),
+    up: hold('up', 30, 11, -50),
+    fwd: hold('fwd', 33, 30, 75),
+    strike: hold('strike', 33, 30, 105),
+  },
+  bo: {
+    rest: hold('rest', 33, 34, 0),
+    up: hold('up', 30, 11, 60),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('fwd', 34, 31, 100),
   },
   // The bare hand: the arm in each pose, nothing in it.
   hand: {
@@ -217,7 +254,7 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
   },
 };
 /** Weapons held in both hands: the near arm reaches across to the grip. */
-const TWO_HANDED: ReadonlySet<Weapon> = new Set(['gsword']);
+const TWO_HANDED: ReadonlySet<Weapon> = new Set(['gsword', 'axe2h', 'bo']);
 
 /** Arms whose aim is drawn over the body (both hands on the weapon). */
 const OVER_BODY: ReadonlySet<string> = new Set(['arm_bow_aim', 'arm_bow_loose', 'arm_xbow_aim']);
@@ -327,7 +364,10 @@ const SKIRT: Record<Legs, readonly [string, number, number, number]> = {
   legs_kneel: ['skirt_kneel', 15, 46, 5],
 };
 
-const OFFHAND_AT: Record<Exclude<Offhand, null>, readonly [number, number]> = {
+/** Grip offsets inside the off-hand blade parts (filled when the unit is built). */
+const OFF_GRIP: Record<'dagger' | 'sword', [number, number]> = { dagger: [0, 0], sword: [0, 0] };
+
+const OFFHAND_AT: Record<Exclude<Offhand, null | 'dagger' | 'sword'>, readonly [number, number]> = {
   shield_kite: [13, 32],
   shield_round: [12, 31],
   shield_badge: [13, 34],
@@ -458,8 +498,8 @@ function standPoser(
       const sy = b.shoulder[1] + dy;
       weaponAt = [at(w.weapon, w.wx + sx, w.wy + sy), at(w.arm, w.ax + sx, w.ay + sy)];
       twoHands = OVER_BODY.has(w.arm);
-    } else if (k.weapon !== 'none' && k.weapon !== 'hand' && k.weapon !== 'lance') {
-      const [id, x, y] = WEAPONS[k.weapon][p.pose ?? 'rest'];
+    } else if (k.weapon in WEAPONS) {
+      const [id, x, y] = WEAPONS[k.weapon as keyof typeof WEAPONS][p.pose ?? 'rest'];
       weaponAt = [at(id, x + b.shoulder[0] + dx, y + b.shoulder[1] + dy)];
       twoHands = TWO_HANDS.has(id);
     }
@@ -475,6 +515,11 @@ function standPoser(
     if (off === 'book' || (off === null && k.build === 'robe' && k.weapon === 'wand')) {
       const [ox, oy] = OFFHAND_AT.book;
       out.push(at(p.book ?? 'book', ox + b.off[0] + dx + (p.ox ?? 0), oy + b.off[1] + dy + (p.oy ?? 0)));
+    } else if (off === 'dagger' || off === 'sword') {
+      // a second blade: the weapon, then the near arm over its grip
+      const ax = b.arm[0] + dx + (p.ox ?? 0);
+      const ay = b.arm[1] + dy;
+      out.push(at('off_w', ax + 2 - OFF_GRIP[off][0], ay + 12 - OFF_GRIP[off][1]), at('arm_near', ax, ay));
     } else if (off) {
       const [ox, oy] = OFFHAND_AT[off];
       out.push(at(off, ox + b.off[0] + dx + (p.ox ?? 0), oy + b.off[1] + dy + (p.oy ?? 0)));
@@ -516,6 +561,7 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
     melee: [at('slash', 44, 30)],
     shoot: [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
     spell: k.weapon === 'hand' ? [at('bolt', 40, 28)] : [at('bolt', 44, 30)],
+    throw: [at('shuriken', 50, 28)],
   };
 
   const attack =
@@ -553,9 +599,9 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
             [
               frame(rest),
               frame(pose({ dx: -1, hx: -1, pose: 'up' })),
-              frame(pose({ dx: -1, pose: 'up', fx: [at('bolt', 33, 9)] }), 2),
+              frame(pose({ dx: -1, pose: 'up', fx: k.style === 'throw' ? [] : [at('bolt', 33, 9)] }), 2),
               frame(pose({ dx: 1, pose: 'fwd' })),
-              frame(pose({ dx: 2, hx: 1, pose: 'fwd', fx: tip.spell }), 2),
+              frame(pose({ dx: 2, hx: 1, pose: 'fwd', fx: k.style === 'throw' ? tip.throw : tip.spell }), 2),
               frame(pose({ dx: 2, hx: 1, pose: 'fwd' })),
               frame(pose({ dx: 1 })),
               frame(rest, 2),
@@ -762,10 +808,18 @@ function lift(anims: Record<SpriteRole, SpriteAnim>, dy: number): Record<SpriteR
 export function humanoid(k: KitUnit): SpriteDef {
   const head: SpritePart = part('head', k.head);
   const held = heldFor(k);
+  const off = k.offhand === 'dagger' || k.offhand === 'sword' ? k.offhand : null;
+  // the off-hand blade points down and forward, the sword flatter so its tip clears the ground
+  const offPart = off ? weaponPart(off, off === 'sword' ? 118 : 150, 'off_w') : null;
+  if (off && offPart) OFF_GRIP[off] = [offPart.grip[0], offPart.grip[1]];
   if (k.scale === 2) return giant(k, head, held);
   const m = k.mount;
   const room = m ? HEADROOM.mount : HEADROOM.stand;
-  const extra = [...(held ? [...ARM_PARTS, ...held.parts] : []), ...RUN_LEGS.map((f) => f.part)];
+  const extra = [
+    ...(held ? [...ARM_PARTS, ...held.parts] : []),
+    ...RUN_LEGS.map((f) => f.part),
+    ...(offPart ? [offPart.part] : []),
+  ];
   return {
     unit: k.unit,
     keys: m
