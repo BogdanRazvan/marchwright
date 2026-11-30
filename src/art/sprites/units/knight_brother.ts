@@ -1,10 +1,10 @@
-/** Knight Brother (templars): a mail coif, tonsure and long grey beard, plate and a black tabard, staff, on a grey horse. */
+/** Knight Brother (templars): a mail coif, tonsure and long grey beard, plate and a black tabard, a lance with a pennant, on a grey horse. */
 import { humanoid } from '../kit/humanoid';
 
 export const knightBrother = humanoid({
   unit: 'knight_brother',
   build: 'plate',
-  weapon: 'staff',
+  weapon: 'lance',
   style: 'melee',
   mount: { coat: 'horseGrey', mane: 'linen' },
   head: `

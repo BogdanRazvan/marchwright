@@ -10,7 +10,7 @@
  */
 import type { SpritePart } from '../types';
 
-export type WeaponKind = 'sword' | 'gsword' | 'spear' | 'staff';
+export type WeaponKind = 'sword' | 'gsword' | 'spear' | 'staff' | 'lance';
 
 interface Piece {
   /** From and to along the axis (px from the grip, + toward the tip). */
@@ -29,6 +29,7 @@ const STEEL = { lit: 's', body: 't', dark: 'u' };
 const WOOD = { lit: 'w', body: 'x', dark: 'y' };
 const GOLD = { lit: 'G', body: 'G', dark: 'H' };
 const GRIP = { lit: 'L', body: 'M', dark: 'M' };
+const TEAM = { lit: 'T', body: 'U', dark: 'V' };
 
 function piece(t0: number, t1: number, l0: [number, number], l1: [number, number], c: typeof STEEL): Piece {
   return { t0, t1, lanes0: l0, lanes1: l1, ...c };
@@ -61,6 +62,18 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(30, 33, [-1, 1], [-1, 1], STEEL),
     piece(33, 36, [0, 1], [0, 1], STEEL),
     piece(36, 40, [0, 0], [0, 0], STEEL),
+  ],
+  // Cavalry lance, about 2.4 m: a butt behind the grip, a conical steel guard (vamplate) before the
+  // hand, a shaft tapering from two pixels to one, a steel point, and a pennant in the team colour.
+  lance: [
+    piece(-12, 0, [0, 1], [0, 1], WOOD),
+    piece(0, 1, [-1, 2], [-1, 2], STEEL),
+    piece(1, 4, [-2, 3], [0, 1], STEEL),
+    piece(4, 20, [0, 1], [0, 1], WOOD),
+    piece(20, 40, [0, 0], [0, 0], WOOD),
+    piece(34, 40, [-4, -1], [-1, -1], TEAM),
+    piece(40, 41, [-1, 1], [-1, 1], STEEL),
+    piece(41, 45, [-1, 1], [0, 0], STEEL),
   ],
   // Staff, about 1.7 m: a shaft capped in gold with a gem.
   staff: [

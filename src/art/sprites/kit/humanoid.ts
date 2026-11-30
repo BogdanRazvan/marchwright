@@ -11,7 +11,8 @@ import { bowPart, crossbowPart, weaponPart, type WeaponKind } from './weapons';
 
 export type Build = 'plate' | 'light' | 'robe';
 /** `hand`: no weapon, the spell cast from the bare hand (priests). `none`: no free hand shown (a book). */
-export type Weapon = 'sword' | 'gsword' | 'bow' | 'xbow' | 'staff' | 'spear' | 'wand' | 'hand' | 'none';
+export type Weapon =
+  'sword' | 'gsword' | 'bow' | 'xbow' | 'staff' | 'spear' | 'lance' | 'wand' | 'hand' | 'none';
 export type Offhand = 'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | null;
 export type Back = 'cape' | 'quiver' | null;
 /** How the unit attacks and casts: a blow, a shot, or a spell. */
@@ -87,7 +88,10 @@ type Pose = 'rest' | 'up' | 'fwd' | 'strike';
 type Legs = 'legs' | 'legs_crouch' | 'legs_stride' | 'legs_pass' | 'legs_kneel';
 
 /** Weapon parts per pose, placed for the plate build (other builds shift by their shoulder). */
-const WEAPONS: Record<Exclude<Weapon, 'none' | 'hand'>, Record<Pose, readonly [string, number, number]>> = {
+const WEAPONS: Record<
+  Exclude<Weapon, 'none' | 'hand' | 'lance'>,
+  Record<Pose, readonly [string, number, number]>
+> = {
   sword: {
     rest: ['sword_rest', 33, 34],
     up: ['sword_up', 30, 11],
@@ -177,6 +181,13 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     up: hold('up', 30, 11, 95),
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('fwd', 36, 30, 90),
+  },
+  // The lance rests upright, is levelled for the charge and driven home on the hit.
+  lance: {
+    rest: hold('rest', 33, 34, 0),
+    up: hold('fwd', 31, 30, 80),
+    fwd: hold('fwd', 31, 30, 90),
+    strike: hold('fwd', 33, 30, 90),
   },
   // The bare hand: the arm in each pose, nothing in it.
   hand: {
@@ -404,7 +415,7 @@ function standPoser(
       const sy = b.shoulder[1] + dy;
       weaponAt = [at(w.weapon, w.wx + sx, w.wy + sy), at(w.arm, w.ax + sx, w.ay + sy)];
       twoHands = OVER_BODY.has(w.arm);
-    } else if (k.weapon !== 'none' && k.weapon !== 'hand') {
+    } else if (k.weapon !== 'none' && k.weapon !== 'hand' && k.weapon !== 'lance') {
       const [id, x, y] = WEAPONS[k.weapon][p.pose ?? 'rest'];
       weaponAt = [at(id, x + b.shoulder[0] + dx, y + b.shoulder[1] + dy)];
       twoHands = TWO_HANDS.has(id);
