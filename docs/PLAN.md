@@ -676,3 +676,9 @@ Your call, from your screenshot: the battle starts seen corner on (azimuth 58°,
 and 40°) and zoomed to show about 8.3 world units of height, the area in the screenshot (`BATTLE_FRAMING` 0.85).
 The board before the fight uses the same angle so it looks the same; its zoom still fits the bench.
 A double click on the battlefield and a fresh session return here. Checked in the browser against the screenshot.
+
+Follow up, your call: the fight starts with exactly the camera and zoom of the board you set up on
+(the lineup's fitted view, its angle, distance, look point and zoom scale), so nothing moves when
+Fight is pressed. A double click returns to it. A battle resumed from a save, with no lineup before
+it, falls back to the angle above and `BATTLE_FRAMING`. Checked in the browser: the prepare screen
+and the first battle frame line up unit for unit.

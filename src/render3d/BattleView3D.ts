@@ -159,6 +159,12 @@ const DEFAULT_ORBIT: Readonly<Orbit> = { azimuthDeg: 58, pitchDeg: 38, distance:
  * the player's chosen view (2026-11-30). The zoom is a whole number scale, so the nearest one is used.
  */
 const BATTLE_FRAMING = 0.85;
+/**
+ * The lineup's fitted camera (angle, distance, look point). A fight starts from exactly this view, the
+ * player's call (2026-11-30): the board looks the same the moment Fight is pressed. Without a lineup
+ * before it (a battle resumed from a save), the fight falls back to `DEFAULT_ORBIT` and `BATTLE_FRAMING`.
+ */
+let lineupHome: { orbit: Orbit; z: number } | null = null;
 /** The view the player last left the camera at; kept between battles. */
 const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
 const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78 } as const;
@@ -514,6 +520,8 @@ export class BattleView3D {
   private readonly benchSize: number;
   /** Lineup mode: the fitted view, where double-click returns to. */
   private homeOrbit: Orbit = { ...DEFAULT_ORBIT };
+  /** True when this battle started from the lineup's view (see `lineupHome`). */
+  private fromLineup = false;
   private lineupShown = false;
   /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
   private readonly handles = new Map<number, HTMLElement>();
@@ -888,6 +896,18 @@ export class BattleView3D {
     Object.assign(this.camGoal, orbit);
     this.homeOrbit = { ...orbit };
     this.camBase.copy(orbitPosition(orbit, this.lookTarget));
+    if (this.opts.focus !== 'player') lineupHome = { orbit: { ...orbit }, z: this.lookTarget.z };
+  }
+
+  /** Battle mode: start from the lineup's view, when there was one. */
+  private startFromLineup(): void {
+    if (this.lineup || !lineupHome) return;
+    this.fromLineup = true;
+    this.homeOrbit = { ...lineupHome.orbit };
+    this.lookTarget.set(0, 0, lineupHome.z);
+    Object.assign(this.camOrbit, this.homeOrbit);
+    Object.assign(this.camGoal, this.homeOrbit);
+    this.camBase.copy(orbitPosition(this.homeOrbit, this.lookTarget));
   }
 
   /** Lineup mode, per frame: move the DOM handles over their figures, and draw the marks. */
@@ -1024,7 +1044,7 @@ export class BattleView3D {
     if (this.lineup) {
       this.buildBench();
       this.fitLineupCamera();
-    }
+    } else this.startFromLineup();
     this.applyLook();
     // Render at the canvas's real on-screen size: the stage scales the UI, and a 3D scene drawn
     // at the design size and stretched up looks soft.
@@ -1287,8 +1307,9 @@ export class BattleView3D {
     if (!r || !px) return;
     const bw = r.domElement.width;
     const bh = r.domElement.height;
-    const home = this.lineup ? this.homeOrbit.distance : DEFAULT_ORBIT.distance;
-    const framing = this.lineup ? 1 : BATTLE_FRAMING;
+    const sameAsLineup = this.lineup || this.fromLineup;
+    const home = sameAsLineup ? this.homeOrbit.distance : DEFAULT_ORBIT.distance;
+    const framing = sameAsLineup ? 1 : BATTLE_FRAMING;
     this.pixelDefaultK = defaultPixelScale(bh, 2 * framing * orthoHalfHeight(home, this.camera.fov));
     this.pixelK = this.pixelK > 0 ? clampLevel(this.pixelLevels(), this.pixelK) : this.pixelDefaultK;
     const k = this.pixelK;
@@ -2050,7 +2071,7 @@ export class BattleView3D {
       this.fitPixel();
     };
     const reset = (): void => {
-      Object.assign(g, this.lineup ? this.homeOrbit : DEFAULT_ORBIT);
+      Object.assign(g, this.lineup || this.fromLineup ? this.homeOrbit : DEFAULT_ORBIT);
       this.pixelK = this.pixelDefaultK;
       this.fitPixel();
       save();
