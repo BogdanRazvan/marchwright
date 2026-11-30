@@ -895,7 +895,7 @@ export class BattleView3D {
       }
       const feet = this.project(u.group.position);
       const behind = this.v.z > 1;
-      head.set(u.group.position.x, u.group.position.y + u.model.height + 0.1, u.group.position.z);
+      head.set(u.group.position.x, u.group.position.y + this.heightOf(u) + 0.1, u.group.position.z);
       const top = this.project(head);
       const h = Math.max(24, feet.y - top.y);
       // Off the view (rotated or zoomed away): no handle, so nothing outside the board catches the pointer.
@@ -1453,7 +1453,7 @@ export class BattleView3D {
         const color = u.look.boss || u.look.stars >= 4 ? '#ffd36a' : '#f3e2a6';
         this.v.set(
           u.group.position.x,
-          u.group.position.y + Math.random() * u.model.height,
+          u.group.position.y + Math.random() * this.heightOf(u),
           u.group.position.z,
         );
         this.fx.particlesAt(this.v, color, this.fxSec, {
@@ -1552,8 +1552,13 @@ export class BattleView3D {
     return out.set(x - (BOARD_W - 1) / 2, 0.06, y - (BOARD_H - 1) / 2);
   }
 
+  /** How tall the unit stands as shown: its sprite in the pixel look when it has one, else its model. */
+  private heightOf(u: Unit): number {
+    return u.sprite ? u.sprite.height : u.model.height;
+  }
+
   private chest(u: Unit, out = new Vector3()): Vector3 {
-    return out.set(u.group.position.x, u.group.position.y + u.model.height * 0.55, u.group.position.z);
+    return out.set(u.group.position.x, u.group.position.y + this.heightOf(u) * 0.55, u.group.position.z);
   }
 
   /** A unit as it stands now, for the inspector (null if there is no such unit). */
@@ -1619,7 +1624,7 @@ export class BattleView3D {
       if (!u.alive || !u.group.visible) continue;
       const [fx, fy] = toScreen(p.copy(u.group.position));
       const [hx, hy] = toScreen(
-        p.set(u.group.position.x, u.group.position.y + u.model.height, u.group.position.z),
+        p.set(u.group.position.x, u.group.position.y + this.heightOf(u), u.group.position.z),
       );
       // Distance from the segment feet..head, against a reach that follows the figure's size on screen.
       const sx = hx - fx;
@@ -1792,7 +1797,7 @@ export class BattleView3D {
     const p = u.group.position;
     if (u.statuses.has('stun')) {
       const a = now * 7;
-      this.v.set(p.x + Math.cos(a) * 0.22, p.y + u.model.height + 0.12, p.z + Math.sin(a) * 0.22);
+      this.v.set(p.x + Math.cos(a) * 0.22, p.y + this.heightOf(u) + 0.12, p.z + Math.sin(a) * 0.22);
       this.fx.particlesAt(this.v, '#f6d055', now, {
         count: 1,
         spread: 0,
@@ -2629,7 +2634,7 @@ export class BattleView3D {
       if (!u.alive || !u.group.visible) continue;
       const head = new Vector3(
         u.group.position.x,
-        u.group.position.y + u.model.height + 0.3,
+        u.group.position.y + this.heightOf(u) + 0.3,
         u.group.position.z,
       );
       const s = this.project(head);
@@ -2709,7 +2714,7 @@ export class BattleView3D {
   private text(u: Unit, text: string, color: string, size: '' | 'small' | 'big' = ''): void {
     const head = new Vector3(
       u.group.position.x,
-      u.group.position.y + u.model.height * 0.8,
+      u.group.position.y + this.heightOf(u) * 0.8,
       u.group.position.z,
     );
     const s = this.project(head);
@@ -2732,7 +2737,7 @@ export class BattleView3D {
   private label(u: Unit, text: string, color?: string): void {
     const head = new Vector3(
       u.group.position.x,
-      u.group.position.y + u.model.height + 0.4,
+      u.group.position.y + this.heightOf(u) + 0.4,
       u.group.position.z,
     );
     const s = this.project(head);
@@ -2805,7 +2810,7 @@ export class BattleView3D {
           const b = this.cellToWorld(e.to.x, e.to.y, new Vector3());
           for (let i = 0; i <= 6; i++) {
             const p = new Vector3().lerpVectors(a, b, i / 6);
-            p.y += u.model.height * 0.5;
+            p.y += this.heightOf(u) * 0.5;
             this.fx.particlesAt(p, u.look.color, now + i * 0.015, {
               count: 2,
               spread: 0.06,
@@ -3087,7 +3092,7 @@ export class BattleView3D {
         if (!fx || !fresh) return;
         const head = new Vector3(
           u.group.position.x,
-          u.group.position.y + u.model.height + 0.05,
+          u.group.position.y + this.heightOf(u) + 0.05,
           u.group.position.z,
         );
         if (e.status === 'stun')

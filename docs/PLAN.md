@@ -634,3 +634,12 @@ sprite def); the other factions still show pixelated 3D models, and the library 
 3D until the roster is done. Checked in the browser: a battle with riders, archers, casters, knives,
 both sides and the Iron Shogun shows every unit as its sprite, no console errors. `npm run check`
 green (751 tests). Battle results unchanged (`src/core` untouched).
+
+## Change: smaller characters on the board (2026-11-30)
+
+Your call: the sprites crowded their cells. The pixel look now draws 55 scene pixels per world unit
+(was 40, spec 0026 AC-10), so a 44 pixel character stands about 0.8 of a cell; every sprite pixel is
+still exactly one scene pixel. At 1080p the default zoom is now 2x (960x540 scene), levels 1x to 5x.
+Health bars, damage numbers, hit sparks and picking use the sprite's own height when a unit is a
+sprite (it was the 3D model's). Checked in the browser with riders and the Iron Shogun. `npm run
+check` green. Spec 0026's AC-10 still says 40 pixels per unit; `/architect` should update it.

@@ -10,8 +10,11 @@ import { InkGradeShader } from './ink';
 import { TEAM_COLOR } from './types';
 
 export const PIXEL = {
-  /** World units per scene pixel across the camera plane (40 scene pixels per world unit). */
-  worldPerPixel: 1 / 40,
+  /**
+   * World units per scene pixel across the camera plane: 55 scene pixels per world unit (a board cell),
+   * so a 44 pixel sprite stands about 0.8 of a cell tall (40 drew them crowding their cells).
+   */
+  worldPerPixel: 1 / 55,
   /** Zoom levels: whole number scales from this many below to this many above the default. */
   zoomBelow: 1,
   zoomAbove: 3,

@@ -45,8 +45,8 @@ describe('pixel look zoom by pixel size (spec 0026)', () => {
   const home = 2 * orthoHalfHeight(22, 25);
 
   it('picks the default scale whose view best matches the ink framing', () => {
-    expect(defaultPixelScale(1080, home)).toBe(3);
-    expect(defaultPixelScale(1440, home)).toBe(4);
+    expect(defaultPixelScale(1080, home)).toBe(2);
+    expect(defaultPixelScale(1440, home)).toBe(3);
     expect(defaultPixelScale(900, home)).toBe(2);
     expect(defaultPixelScale(100, home)).toBe(1);
   });
@@ -68,8 +68,8 @@ describe('pixel look zoom by pixel size (spec 0026)', () => {
     expect(clampLevel(levels, 1)).toBe(2);
   });
 
-  it('keeps 40 scene pixels per world unit at every level', () => {
-    expect(1 / PIXEL.worldPerPixel).toBe(40);
+  it('keeps 55 scene pixels per world unit at every level', () => {
+    expect(1 / PIXEL.worldPerPixel).toBe(55);
   });
 
   it('adds wheel delta up so small trackpad moves still make a step', () => {

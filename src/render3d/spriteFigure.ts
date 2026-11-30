@@ -139,6 +139,8 @@ export class SpriteCard {
   readonly mesh: Mesh<PlaneGeometry, ShaderMaterial>;
   readonly shadow: Mesh<CircleGeometry, MeshBasicMaterial>;
   private readonly atlas: Atlas;
+  /** The standing figure's height in world units (feet to the top of the idle frame). */
+  readonly height: number;
   private facing = 1;
   private readonly uni: {
     uCell: { value: Vector2 };
@@ -157,6 +159,15 @@ export class SpriteCard {
     team: SpriteTeam,
   ) {
     this.atlas = atlasFor(def, team);
+    const idle = composeFrame(def, 'idle', 0);
+    let top = def.anchor.y;
+    for (let i = 0; i < def.size.w * def.size.h; i++) {
+      if (idle.rgba[i * 4 + 3] === 255) {
+        top = Math.floor(i / def.size.w);
+        break;
+      }
+    }
+    this.height = (def.anchor.y - top) * PIXEL.worldPerPixel;
     const material = new ShaderMaterial({
       uniforms: {
         tAtlas: { value: this.atlas.texture },
