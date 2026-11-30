@@ -417,11 +417,13 @@ function standPoser(
     let sink: number;
     if (k.build === 'robe') {
       const [id, x, y, s] = SKIRT[legs];
-      legPart = at(id, x, y, p.flip ?? false);
+      // a body that rises (a hop, a stride in the air, a spell lifting it) takes its legs along,
+      // so the waist never parts
+      legPart = at(id, x, y + Math.min(0, p.dy ?? 0), p.flip ?? false);
       sink = s;
     } else {
       const [x, y, s] = LEGS_AT[legs];
-      legPart = at(legs, x, y, p.flip ?? false);
+      legPart = at(legs, x, y + Math.min(0, p.dy ?? 0), p.flip ?? false);
       sink = s;
     }
     const dx = p.dx ?? 0;
