@@ -603,6 +603,19 @@ export class BattleView3D {
    * Battle mode: the view's size changed (its container was resized). The scene is redrawn at
    * the new size, and the lens widens on narrow views so the board's width still fits.
    */
+  /** Lineup mode: the view's height left uncovered by a panel over its top (layout pixels). */
+  private visibleHeight(): number {
+    const inset = this.lineup ? Math.max(0, this.opts.insetTop ?? 0) : 0;
+    return Math.max(1, this.opts.height - inset);
+  }
+
+  /** Lineup mode: a panel now covers `px` layout pixels at the top; reframe below it. */
+  setInsetTop(px: number): void {
+    if (!this.lineup || (this.opts.insetTop ?? 0) === px) return;
+    this.opts.insetTop = px;
+    this.resize(this.opts.width, this.opts.height);
+  }
+
   resize(width: number, height: number): void {
     const w = Math.max(1, Math.round(width));
     const h = Math.max(1, Math.round(height));
@@ -611,8 +624,6 @@ export class BattleView3D {
     this.opts.height = h;
     if (!this.lineup) this.fitLens();
     else {
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
       // A new shape needs a new framing for the board and bench (this resets any turn or zoom),
       // and so a new pixel scale: the old one was picked for the old size.
       this.fitLineupCamera();
@@ -840,6 +851,9 @@ export class BattleView3D {
    * framed rows (with standing figures) fit the view.
    */
   private fitLineupCamera(): void {
+    // Framed in the view's uncovered part (below `insetTop`): its shape sets the fit.
+    this.camera.aspect = this.opts.width / this.visibleHeight();
+    this.camera.updateProjectionMatrix();
     const fx = this.opts.frame?.x ?? 0.97;
     const fy = this.opts.frame?.y ?? 0.95;
     const [r0, r1] = this.opts.focus === 'player' ? [HALF, BOARD_H - 1] : [0, BOARD_H - 1];
@@ -1312,7 +1326,9 @@ export class BattleView3D {
     const sameAsLineup = this.lineup || this.fromLineup;
     const home = sameAsLineup ? this.homeOrbit.distance : DEFAULT_ORBIT.distance;
     const framing = sameAsLineup ? 1 : BATTLE_FRAMING;
-    this.pixelDefaultK = defaultPixelScale(bh, 2 * framing * orthoHalfHeight(home, this.camera.fov));
+    // The lineup fit is for the uncovered part of the view: its buffer height picks the scale.
+    const fitH = Math.round((bh * this.visibleHeight()) / this.opts.height);
+    this.pixelDefaultK = defaultPixelScale(fitH, 2 * framing * orthoHalfHeight(home, this.camera.fov));
     this.pixelK = this.pixelK > 0 ? clampLevel(this.pixelLevels(), this.pixelK) : this.pixelDefaultK;
     const k = this.pixelK;
     // The scene renders at the full buffer size; k only sets how many screen pixels one sprite pixel
@@ -1367,8 +1383,12 @@ export class BattleView3D {
     const px = PIXEL.worldPerPixel / Math.max(1, this.pixel?.k ?? 1);
     const lowW = this.pixel?.w ?? 1;
     const lowH = this.pixel?.h ?? 1;
-    o.top = (lowH * px) / 2;
-    o.bottom = -o.top;
+    // A panel over the top: the view box slides up by half the covered height (whole pixels), so
+    // the look target sits in the middle of the uncovered part.
+    const inset = this.lineup ? Math.max(0, this.opts.insetTop ?? 0) : 0;
+    const shift = Math.round(((inset / this.opts.height) * lowH) / 2) * px;
+    o.top = (lowH * px) / 2 + shift;
+    o.bottom = -(lowH * px) / 2 + shift;
     o.right = (lowW * px) / 2;
     o.left = -o.right;
     o.updateProjectionMatrix();

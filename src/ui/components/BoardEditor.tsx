@@ -372,9 +372,12 @@ export function BoardEditor({
     return (
       <div className="battle-screen prep-screen" style={windowFrame}>
         {/* Room at the edges for the floating plates: the board stays clear of them. */}
-        <div className="board-area" style={{ top: panelBottom > 0 ? panelBottom + 6 : 0 }}>
-          <Board3D {...boardProps} focus={enemy ? 'board' : 'player'} frame={{ x: 0.62, y: 0.8 }} />
-        </div>
+        <Board3D
+          {...boardProps}
+          focus={enemy ? 'board' : 'player'}
+          frame={{ x: 0.62, y: 0.8 }}
+          insetTop={panelBottom > 0 ? panelBottom + 6 : 0}
+        />
         <div className="battle-hud">
           {title}
           <div

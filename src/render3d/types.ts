@@ -40,6 +40,11 @@ export interface BattleViewOptions {
    * room when a HUD floats over the view's edges. Default 0.97 wide, 0.95 tall.
    */
   frame?: { readonly x: number; readonly y: number };
+  /**
+   * Lineup only: layout pixels at the top of the view covered by a panel. The board is framed in
+   * the space below them, while the arena still draws behind the panel.
+   */
+  insetTop?: number;
 }
 
 /** Where a unit stands in lineup mode: a board square, or a slot on the bench row. */

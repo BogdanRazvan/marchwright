@@ -3776,10 +3776,6 @@ h3 {
 }
 /* the battle result: Victory or Defeat, its component and recruit offers over the board, which
    is framed in the space under them (BoardEditor's boardBelowPanel) */
-.board-area {
-  position: absolute;
-  inset: 0;
-}
 .panel-slot {
   display: contents;
 }
