@@ -113,10 +113,10 @@ export interface StatLine {
   readonly value: string;
 }
 
-/** A hit of `v` with the battle's damage range (spec 0034): "122 to 150", or just "136" without one. */
+/** A hit of `v` with the battle's damage range (spec 0034): "122-150", or just "136" without one. */
 function hitRange(v: number, spread: number): string {
   if (spread <= 0) return r1(v);
-  return `${Math.round(v * (1 - spread))} to ${Math.round(v * (1 + spread))}`;
+  return `${Math.round(v * (1 - spread))}-${Math.round(v * (1 + spread))}`;
 }
 
 /**
