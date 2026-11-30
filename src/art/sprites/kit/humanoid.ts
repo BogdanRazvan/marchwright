@@ -190,6 +190,8 @@ interface P {
   oy?: number;
   book?: 'book' | 'book_open';
   flow?: boolean;
+  /** Riders: the gallop phase (0 to 7) this run frame shows. */
+  gait?: number;
   fx?: SpritePlacement[];
 }
 
@@ -197,7 +199,9 @@ interface P {
  * Riders (spec 0027): the horse at a fixed spot (each gait pose carries its own rise and fall), the
  * rider seated on the saddle, following the horse's back.
  */
-const HORSE_AT = [18, 32] as const;
+const HORSE_AT = [12, 32] as const;
+/** How far the horse's back rises (negative) or falls in each gallop phase. */
+const GALLOP_LIFT = [0, 0, 0, 0, -1, -1, -2, -1] as const;
 const RIDER = { dx: 15, dy: 6, leg: [37, 50], cloth: [31, 49] } as const;
 /** Light torsos are two rows shorter, so they sit two rows lower. */
 const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0 };
@@ -216,7 +220,15 @@ function poser(k: KitUnit, headRows: number): (p?: P) => SpritePlacement[] {
   if (!k.mount) return stand;
   return (p: P = {}) => {
     const legs = p.legs ?? 'legs';
-    const [horse, bob] = legs === 'legs_stride' && p.flip ? (['horse_tuck', 0] as const) : HORSE_POSE[legs];
+    const gait = p.gait;
+    const [horse, bob] =
+      gait !== undefined
+        ? ([`horse_g${gait + 1}`, GALLOP_LIFT[gait] ?? 0] as const)
+        : legs === 'legs_stride' && p.flip
+          ? (['horse_tuck', 0] as const)
+          : HORSE_POSE[legs];
+    // In the gallop the rider rides the horse's rise and fall, nothing more.
+    if (gait !== undefined) p = { ...p, dy: 0 };
     const rider = stand({ ...p, legs: 'legs', flip: false });
     const legIndex = rider.findIndex((q) => q.part === 'legs');
     const seatY = RIDER.dy + SEAT[k.build] + bob;
@@ -476,14 +488,14 @@ function animsFor(k: KitUnit, headRows: number): Record<SpriteRole, SpriteAnim> 
     ),
     run: anim(
       [
-        frame(pose({ legs: 'legs_stride', dx: 1, flow: true })),
-        frame(pose({ legs: 'legs_stride', dx: 1, dy: -1, flow: true })),
-        frame(pose({ legs: 'legs_pass', dx: 1, dy: -2, flow: true })),
-        frame(pose({ legs: 'legs_pass', dx: 1, dy: -1, flow: true })),
-        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, flow: true })),
-        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, dy: -1, flow: true })),
-        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -2, flow: true })),
-        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -1, flow: true })),
+        frame(pose({ legs: 'legs_stride', dx: 1, flow: true, gait: 0 })),
+        frame(pose({ legs: 'legs_stride', dx: 1, dy: -1, flow: true, gait: 1 })),
+        frame(pose({ legs: 'legs_pass', dx: 1, dy: -2, flow: true, gait: 2 })),
+        frame(pose({ legs: 'legs_pass', dx: 1, dy: -1, flow: true, gait: 3 })),
+        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, flow: true, gait: 4 })),
+        frame(pose({ legs: 'legs_stride', flip: true, dx: 1, dy: -1, flow: true, gait: 5 })),
+        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -2, flow: true, gait: 6 })),
+        frame(pose({ legs: 'legs_pass', flip: true, dx: 1, dy: -1, flow: true, gait: 7 })),
       ],
       true,
     ),
