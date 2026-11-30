@@ -1,0 +1,216 @@
+/**
+ * Weapons at their real size (spec 0027): at 25 scene pixels per metre (a 1.75 m person is 44 px), an
+ * arming sword is about 22 px, a greatsword about 34, a spear about 50, a longbow about 38. Each
+ * weapon is laid out along its own axis from the grip (pommel, grip, crossguard, an edged blade
+ * that tapers to a point; shaft and leaf head; curved limbs and a string) and turned to the angle
+ * of the pose, so every pose shows the same weapon at the same length.
+ *
+ * Angles: 0 points up, 90 right (forward), 180 down. Letters as the kit: s t u steel (light to
+ * dark), w x y wood, L M leather, G H gold, a gem, z string.
+ */
+import type { SpritePart } from '../types';
+
+export type WeaponKind = 'sword' | 'gsword' | 'spear' | 'staff';
+
+interface Piece {
+  /** From and to along the axis (px from the grip, + toward the tip). */
+  readonly t0: number;
+  readonly t1: number;
+  /** Lanes across the axis at the start and the end (inclusive): [low, high]. */
+  readonly lanes0: readonly [number, number];
+  readonly lanes1: readonly [number, number];
+  /** Letters: the lit lane, the body, the shaded lane. */
+  readonly lit: string;
+  readonly body: string;
+  readonly dark: string;
+}
+
+const STEEL = { lit: 's', body: 't', dark: 'u' };
+const WOOD = { lit: 'w', body: 'x', dark: 'y' };
+const GOLD = { lit: 'G', body: 'G', dark: 'H' };
+const GRIP = { lit: 'L', body: 'M', dark: 'M' };
+
+function piece(t0: number, t1: number, l0: [number, number], l1: [number, number], c: typeof STEEL): Piece {
+  return { t0, t1, lanes0: l0, lanes1: l1, ...c };
+}
+
+/** The pieces of each weapon, laid out from the grip. */
+const SHAPES: Record<WeaponKind, readonly Piece[]> = {
+  // Arming sword, about 0.9 m: pommel, a 3 px grip, a crossguard, a 17 px blade to a point.
+  sword: [
+    piece(-4, -3, [0, 1], [0, 1], GOLD),
+    piece(-3, 0, [0, 0], [0, 0], GRIP),
+    piece(0, 1, [-2, 3], [-2, 3], GOLD),
+    piece(1, 16, [0, 1], [0, 1], STEEL),
+    piece(16, 18.5, [0, 1], [0, 0], STEEL),
+  ],
+  // Greatsword, about 1.4 m: a long grip for two hands, a wide guard, a 27 px blade.
+  gsword: [
+    piece(-7, -6, [-1, 1], [-1, 1], GOLD),
+    piece(-6, 0, [0, 0], [0, 0], GRIP),
+    piece(0, 1, [-3, 4], [-3, 4], GOLD),
+    piece(1, 24, [0, 2], [0, 2], STEEL),
+    piece(24, 28.5, [0, 2], [1, 1], STEEL),
+  ],
+  // Spear, about 1.9 m: an ash shaft and a leaf shaped steel head.
+  spear: [
+    piece(-11, 28, [0, 1], [0, 1], WOOD),
+    piece(28, 29, [0, 1], [0, 1], GOLD),
+    piece(29, 32, [-1, 2], [-1, 2], STEEL),
+    piece(32, 35.5, [-1, 2], [0, 1], STEEL),
+    piece(35.5, 37, [0, 1], [0, 0], STEEL),
+  ],
+  // Staff, about 1.7 m: a shaft capped in gold with a gem.
+  staff: [
+    piece(-8, 28, [0, 1], [0, 1], WOOD),
+    piece(28, 29, [-1, 2], [-1, 2], GOLD),
+    piece(29, 33, [-1, 2], [-1, 2], { lit: 'G', body: 'a', dark: 'H' }),
+    piece(33, 34, [0, 1], [0, 1], GOLD),
+  ],
+};
+
+interface Pixels {
+  readonly at: Map<string, string>;
+}
+
+function put(px: Pixels, x: number, y: number, ch: string): void {
+  px.at.set(`${x},${y}`, ch);
+}
+
+/** Pixels to a part, with the grip (0, 0) at the returned offset. */
+function toPart(id: string, px: Pixels): { part: SpritePart; grip: readonly [number, number] } {
+  const pts = [...px.at.keys()].map((k) => k.split(',').map(Number) as [number, number]);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs);
+  const y0 = Math.min(...ys);
+  const w = Math.max(...xs) - x0 + 1;
+  const h = Math.max(...ys) - y0 + 1;
+  const rows = Array.from({ length: h }, () => new Array<string>(w).fill('.'));
+  for (const [k, ch] of px.at) {
+    const [x, y] = k.split(',').map(Number) as [number, number];
+    (rows[y - y0] as string[])[x - x0] = ch;
+  }
+  return { part: { id, rows: rows.map((r) => r.join('')) }, grip: [-x0, -y0] };
+}
+
+/** A melee weapon or staff turned to `angle`, with its grip offset inside the part. */
+export function weaponPart(
+  kind: WeaponKind,
+  angle: number,
+  id: string,
+): { part: SpritePart; grip: readonly [number, number] } {
+  const a = (angle * Math.PI) / 180;
+  const d = [Math.sin(a), -Math.cos(a)] as const;
+  // Lanes step across the axis by whole pixels: sideways for upright weapons, up or down for flat ones.
+  const across: readonly [number, number] = Math.abs(d[1]) >= Math.abs(d[0]) ? [1, 0] : [0, 1];
+  // The lit lane faces the light (top left).
+  const litLow = across[0] * -1 + across[1] * -1 < 0;
+  const px: Pixels = { at: new Map() };
+  for (const p of SHAPES[kind]) {
+    for (let t = p.t0; t < p.t1; t += 0.25) {
+      const k = (t - p.t0) / Math.max(0.001, p.t1 - p.t0);
+      const lo = Math.round(p.lanes0[0] + (p.lanes1[0] - p.lanes0[0]) * k);
+      const hi = Math.round(p.lanes0[1] + (p.lanes1[1] - p.lanes0[1]) * k);
+      const cx = Math.round(d[0] * t);
+      const cy = Math.round(d[1] * t);
+      for (let lane = lo; lane <= hi; lane++) {
+        const lit = litLow ? lane === lo : lane === hi;
+        const dark = litLow ? lane === hi && hi > lo : lane === lo && hi > lo;
+        put(px, cx + across[0] * lane, cy + across[1] * lane, lit ? p.lit : dark ? p.dark : p.body);
+      }
+    }
+  }
+  return toPart(id, px);
+}
+
+/**
+ * A bow `length` px tall at `angle` (its axis; 0 upright), its belly toward the target. `draw`, if
+ * given, is where the string is pulled to (relative to the grip), with an arrow nocked.
+ */
+export function bowPart(
+  length: number,
+  angle: number,
+  id: string,
+  draw: readonly [number, number] | null,
+): { part: SpritePart; grip: readonly [number, number] } {
+  const a = (angle * Math.PI) / 180;
+  const axis = [Math.sin(a), -Math.cos(a)] as const;
+  const belly = [Math.cos(a), Math.sin(a)] as const;
+  const half = length / 2;
+  const bend = Math.max(3, length / 7);
+  const px: Pixels = { at: new Map() };
+  const limb = (u: number): [number, number] => {
+    const b = bend * (1 - (u / half) ** 2);
+    return [axis[0] * u + belly[0] * b, axis[1] * u + belly[1] * b];
+  };
+  // String first, so the limbs draw over its ends.
+  const top = limb(half);
+  const bottom = limb(-half);
+  const line = (p: readonly [number, number], q: readonly [number, number], ch: string): void => {
+    const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) * 2);
+    for (let i = 0; i <= n; i++) {
+      put(px, Math.round(p[0] + ((q[0] - p[0]) * i) / n), Math.round(p[1] + ((q[1] - p[1]) * i) / n), ch);
+    }
+  };
+  if (draw) {
+    line(top, draw, 'z');
+    line(draw, bottom, 'z');
+    // The arrow: from the nock at the draw hand forward past the bow.
+    const tip: [number, number] = [belly[0] * (bend + 5), belly[1] * (bend + 5)];
+    line(draw, tip, 't');
+    put(px, Math.round(tip[0]), Math.round(tip[1]), 's');
+    put(px, Math.round(draw[0]), Math.round(draw[1]) - 1, 'G');
+  } else line(top, bottom, 'z');
+  for (let u = -half; u <= half; u += 0.25) {
+    const [x, y] = limb(u);
+    const tipEnd = Math.abs(u) > half - 1.5;
+    put(px, Math.round(x), Math.round(y), tipEnd ? 'y' : 'w');
+    // Limbs are two pixels thick toward the grip.
+    if (Math.abs(u) < half * 0.6) put(px, Math.round(x + belly[0]), Math.round(y + belly[1]), 'x');
+  }
+  // The grip wrap.
+  for (let u = -1.5; u <= 1.5; u += 0.5) {
+    const [x, y] = limb(u);
+    put(px, Math.round(x), Math.round(y), 'L');
+    put(px, Math.round(x + belly[0]), Math.round(y + belly[1]), 'M');
+  }
+  return toPart(id, px);
+}
+
+/** A crossbow at `angle` (its stock's axis): stock, a steel prod across the front, string and bolt. */
+export function crossbowPart(
+  angle: number,
+  id: string,
+  loaded: boolean,
+): { part: SpritePart; grip: readonly [number, number] } {
+  const a = (angle * Math.PI) / 180;
+  const d = [Math.sin(a), -Math.cos(a)] as const;
+  const n = [Math.cos(a), Math.sin(a)] as const;
+  const px: Pixels = { at: new Map() };
+  const at = (t: number, s: number): [number, number] => [
+    Math.round(d[0] * t + n[0] * s),
+    Math.round(d[1] * t + n[1] * s),
+  ];
+  const set = (t: number, s: number, ch: string): void => {
+    const [x, y] = at(t, s);
+    put(px, x, y, ch);
+  };
+  // string from the prod tips back to the nut (drawn first: the prod and stock sit over it)
+  const nut = loaded ? 3 : 9;
+  for (let s = -7; s <= 7; s += 0.25) set(8.6 - (8.6 - nut) * (1 - Math.abs(s) / 7), s, 'z');
+  // stock: butt behind the grip, forward to the prod
+  for (let t = -7; t <= 12; t += 0.25) {
+    set(t, 0, t < -3 ? 'y' : 'x');
+    set(t, 1, t < -3 ? 'y' : 'w');
+  }
+  // the prod: a bent steel bow across the front, two pixels thick
+  for (let s = -7.5; s <= 7.5; s += 0.25) {
+    const back = (s / 7.5) ** 2 * 2.4;
+    set(11 - back, s, Math.abs(s) > 6 ? 'u' : 's');
+    set(10 - back, s, 'u');
+  }
+  if (loaded) for (let t = nut; t <= 14; t += 0.25) set(t, -1, t > 12.5 ? 's' : 't');
+  set(nut, 0, 'G');
+  return toPart(id, px);
+}

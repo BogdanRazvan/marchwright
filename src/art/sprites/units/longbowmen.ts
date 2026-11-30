@@ -7,6 +7,7 @@ export const longbowmen = humanoid({
   weapon: 'bow',
   back: 'quiver',
   style: 'shoot',
+  bowLength: 38,
   head: `
     ....eeeeee...
     ..eeffffffg..

@@ -21,6 +21,11 @@ function rowsOf(def: SpriteDef, id: string): readonly string[] {
   return p.rows;
 }
 
+/** A kit part with some letters removed: an arm with its old weapon stripped (`kit/weapons.ts` draws it). */
+export function strip(id: string, src: SpritePart, letters: string): SpritePart {
+  return { id, rows: src.rows.map((r) => [...r].map((c) => (letters.includes(c) ? '.' : c)).join('')) };
+}
+
 /** A part `n` rows longer at the top (its first row repeated): robes that fall from a higher belt. */
 function lengthen(p: SpritePart, n: number): SpritePart {
   return { id: p.id, rows: [...new Array<string>(n).fill(p.rows[0] ?? ''), ...p.rows] };
@@ -597,4 +602,23 @@ export const KIT_PARTS: SpritePart[] = [
     Gsst
   `,
   ),
+];
+
+const byId = (id: string): SpritePart => {
+  const p = KIT_PARTS.find((x) => x.id === id);
+  if (!p) throw new Error(`kit: no part ${id}`);
+  return p;
+};
+
+/** Arms holding nothing, per pose: the hands grip the weapons `kit/weapons.ts` draws. */
+export const ARM_PARTS: SpritePart[] = [
+  strip('arm_rest', byId('sword_rest'), 'stuvGH'),
+  strip('arm_up', byId('sword_up'), 'stuvGH'),
+  strip('arm_fwd', byId('sword_fwd'), 'stuvGH'),
+  strip('arm_strike', byId('sword_strike'), 'stuvGH'),
+  strip('arm_bow_rest', byId('bow_rest'), 'wxyz'),
+  strip('arm_bow_aim', byId('bow_aim'), 'wxyzstG'),
+  strip('arm_bow_loose', byId('bow_loose'), 'wxyz'),
+  strip('arm_xbow_rest', byId('xbow_rest'), 'wxyGHstu'),
+  strip('arm_xbow_aim', byId('xbow_aim'), 'wxyGHstu'),
 ];

@@ -6,7 +6,8 @@
 import { anim, at, frame, part, scale2x, tones } from '../build';
 import type { SpriteAnim, SpriteDef, SpriteKey, SpritePart, SpritePlacement, SpriteRole } from '../types';
 import { HORSE_PARTS } from './horse';
-import { KIT_PARTS } from './parts';
+import { ARM_PARTS, KIT_PARTS } from './parts';
+import { bowPart, crossbowPart, weaponPart, type WeaponKind } from './weapons';
 
 export type Build = 'plate' | 'light' | 'robe';
 export type Weapon = 'sword' | 'gsword' | 'bow' | 'xbow' | 'staff' | 'spear' | 'wand' | 'none';
@@ -26,6 +27,8 @@ export interface KitUnit {
   readonly offhand?: Offhand;
   readonly back?: Back;
   readonly style: Style;
+  /** A bow's height in pixels (a longbow is about 38, a hunting bow 30). */
+  readonly bowLength?: number;
   /** 2 for a big unit (a boss): every part doubled with Scale2x, placements doubled. */
   readonly scale?: 2;
   /** A rider: the horse's coat and mane ramps. */
@@ -128,6 +131,113 @@ const WEAPONS: Record<Exclude<Weapon, 'none'>, Record<Pose, readonly [string, nu
   },
 };
 
+/**
+ * Weapons held in the hand at their real size (spec 0027): per pose, the empty arm (its part, where
+ * it goes, where its hand grips) and the weapon's angle there. The weapon is drawn by
+ * `kit/weapons.ts`, its grip in the hand.
+ */
+interface Hold {
+  readonly arm: string;
+  readonly at: readonly [number, number];
+  readonly grip: readonly [number, number];
+  readonly angle: number;
+}
+const ARM: Record<string, Pick<Hold, 'arm' | 'grip'>> = {
+  rest: { arm: 'arm_rest', grip: [6, 9] },
+  up: { arm: 'arm_up', grip: [4, 6] },
+  fwd: { arm: 'arm_fwd', grip: [8, 2] },
+  strike: { arm: 'arm_strike', grip: [9, 7] },
+  bowRest: { arm: 'arm_bow_rest', grip: [5, 9] },
+  bowAim: { arm: 'arm_bow_aim', grip: [19, 8] },
+  bowLoose: { arm: 'arm_bow_loose', grip: [19, 8] },
+  xbowRest: { arm: 'arm_xbow_rest', grip: [6, 8] },
+  xbowAim: { arm: 'arm_xbow_aim', grip: [9, 2] },
+};
+const hold = (arm: keyof typeof ARM, x: number, y: number, angle: number): Hold => ({
+  ...(ARM[arm] as Pick<Hold, 'arm' | 'grip'>),
+  at: [x, y],
+  angle,
+});
+const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
+  sword: {
+    rest: hold('rest', 33, 34, 120),
+    up: hold('up', 30, 11, -45),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('strike', 33, 30, 135),
+  },
+  gsword: {
+    rest: hold('rest', 33, 34, 100),
+    up: hold('up', 30, 11, -40),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('strike', 33, 30, 112),
+  },
+  spear: {
+    rest: hold('rest', 33, 34, 0),
+    up: hold('up', 30, 11, 95),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('fwd', 36, 30, 90),
+  },
+  staff: {
+    rest: hold('rest', 33, 34, 0),
+    up: hold('up', 30, 11, 45),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('fwd', 34, 31, 90),
+  },
+  bow: {
+    rest: hold('bowRest', 33, 34, 60),
+    up: hold('bowAim', 26, 23, 0),
+    fwd: hold('bowAim', 26, 23, 0),
+    strike: hold('bowLoose', 26, 23, 0),
+  },
+  xbow: {
+    rest: hold('xbowRest', 33, 34, 100),
+    up: hold('xbowAim', 31, 28, 90),
+    fwd: hold('xbowAim', 31, 28, 90),
+    strike: hold('xbowAim', 30, 28, 90),
+  },
+};
+/** Arms whose aim is drawn over the body (both hands on the weapon). */
+const OVER_BODY: ReadonlySet<string> = new Set(['arm_bow_aim', 'arm_bow_loose', 'arm_xbow_aim']);
+
+interface Held {
+  readonly parts: SpritePart[];
+  /** Per pose: the weapon part and the arm, each with its spot (before the build's shoulder shift). */
+  readonly poses: Record<
+    Pose,
+    { weapon: string; wx: number; wy: number; arm: string; ax: number; ay: number }
+  >;
+}
+
+/** The unit's weapon drawn at its real size in every pose. */
+function heldFor(k: KitUnit): Held | null {
+  const holds = HOLDS[k.weapon];
+  if (!holds) return null;
+  const parts: SpritePart[] = [];
+  const poses = {} as Held['poses'];
+  for (const pose of ['rest', 'up', 'fwd', 'strike'] as const) {
+    const h = holds[pose];
+    const id = `w_${pose}`;
+    const made =
+      k.weapon === 'bow'
+        ? bowPart(k.bowLength ?? 30, h.angle, id, h.arm === 'arm_bow_aim' ? [-18, -1] : null)
+        : k.weapon === 'xbow'
+          ? crossbowPart(h.angle, id, pose !== 'strike')
+          : weaponPart(k.weapon as WeaponKind, h.angle, id);
+    parts.push(made.part);
+    const gx = h.at[0] + h.grip[0];
+    const gy = h.at[1] + h.grip[1];
+    poses[pose] = {
+      weapon: id,
+      wx: gx - made.grip[0],
+      wy: gy - made.grip[1],
+      arm: h.arm,
+      ax: h.at[0],
+      ay: h.at[1],
+    };
+  }
+  return { parts, poses };
+}
+
 /** Weapons whose aim or thrust is drawn over the body (both hands on it). */
 const TWO_HANDS: ReadonlySet<string> = new Set(['bow_aim', 'bow_loose', 'xbow_aim', 'xbow_fire']);
 
@@ -214,9 +324,9 @@ const HORSE_POSE: Record<Legs, readonly [string, number]> = {
   legs_kneel: ['horse_kneel', 10],
 };
 
-function poser(k: KitUnit, headRows: number): (p?: P) => SpritePlacement[] {
+function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => SpritePlacement[] {
   const b = BUILD[k.build];
-  const stand = standPoser(k, headRows, b);
+  const stand = standPoser(k, headRows, b, held);
   if (!k.mount) return stand;
   return (p: P = {}) => {
     const legs = p.legs ?? 'legs';
@@ -247,7 +357,12 @@ function poser(k: KitUnit, headRows: number): (p?: P) => SpritePlacement[] {
   };
 }
 
-function standPoser(k: KitUnit, headRows: number, b: (typeof BUILD)[Build]): (p?: P) => SpritePlacement[] {
+function standPoser(
+  k: KitUnit,
+  headRows: number,
+  b: (typeof BUILD)[Build],
+  held: Held | null,
+): (p?: P) => SpritePlacement[] {
   return (p: P = {}) => {
     const legs = p.legs ?? 'legs';
     let legPart: SpritePlacement;
@@ -267,15 +382,22 @@ function standPoser(k: KitUnit, headRows: number, b: (typeof BUILD)[Build]): (p?
     const flow = p.flow === true;
     if (k.back === 'cape') out.push(flow ? at('cape_flow', 10 + dx, 31 + dy) : at('cape', 13 + dx, 31 + dy));
     if (k.back === 'quiver') out.push(at('quiver', b.at[0] - 3 + dx, b.at[1] + 1 + dy));
-    let weaponAt: SpritePlacement | null = null;
+    // The weapon, then the arm over its grip (the hand closes on it).
+    let weaponAt: SpritePlacement[] = [];
     let twoHands = false;
-    if (k.weapon !== 'none') {
+    if (held) {
+      const w = held.poses[p.pose ?? 'rest'];
+      const sx = b.shoulder[0] + dx;
+      const sy = b.shoulder[1] + dy;
+      weaponAt = [at(w.weapon, w.wx + sx, w.wy + sy), at(w.arm, w.ax + sx, w.ay + sy)];
+      twoHands = OVER_BODY.has(w.arm);
+    } else if (k.weapon !== 'none') {
       const [id, x, y] = WEAPONS[k.weapon][p.pose ?? 'rest'];
-      weaponAt = at(id, x + b.shoulder[0] + dx, y + b.shoulder[1] + dy);
+      weaponAt = [at(id, x + b.shoulder[0] + dx, y + b.shoulder[1] + dy)];
       twoHands = TWO_HANDS.has(id);
     }
     const front = p.front === true || twoHands;
-    if (weaponAt && !front) out.push(weaponAt);
+    if (!front) out.push(...weaponAt);
     out.push(legPart);
     out.push(at(b.torso, b.at[0] + dx, b.at[1] + dy));
     const [hx0, hy0] = k.headAt ?? [0, 0];
@@ -299,7 +421,7 @@ function standPoser(k: KitUnit, headRows: number, b: (typeof BUILD)[Build]): (p?
         ),
       );
     }
-    if (weaponAt && front) out.push(weaponAt);
+    if (front) out.push(...weaponAt);
     out.push(...(p.fx ?? []));
     return out;
   };
@@ -309,8 +431,8 @@ function shift(ps: SpritePlacement[], dx: number, dy: number): SpritePlacement[]
   return ps.map((q) => ({ ...q, x: q.x + dx, y: q.y + dy }));
 }
 
-function animsFor(k: KitUnit, headRows: number): Record<SpriteRole, SpriteAnim> {
-  const pose = poser(k, headRows);
+function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<SpriteRole, SpriteAnim> {
+  const pose = poser(k, headRows, held);
   const rest = pose();
   const breathe = pose({ dy: 1 });
   const crouch = pose({ legs: 'legs_crouch' });
@@ -551,10 +673,25 @@ function animsFor(k: KitUnit, headRows: number): Record<SpriteRole, SpriteAnim> 
 }
 
 /** The unit's sprite from the kit. */
+/** Rows of headroom above the figure, so a raised spear, staff or greatsword stays on the canvas. */
+const HEADROOM = { stand: 14, mount: 12 } as const;
+
+function lift(anims: Record<SpriteRole, SpriteAnim>, dy: number): Record<SpriteRole, SpriteAnim> {
+  return Object.fromEntries(
+    Object.entries(anims).map(([r, a]) => [
+      r,
+      { ...a, frames: a.frames.map((f) => ({ ...f, parts: f.parts.map((q) => ({ ...q, y: q.y + dy })) })) },
+    ]),
+  ) as unknown as Record<SpriteRole, SpriteAnim>;
+}
+
 export function humanoid(k: KitUnit): SpriteDef {
   const head: SpritePart = part('head', k.head);
-  if (k.scale === 2) return giant(k, head);
+  const held = heldFor(k);
+  if (k.scale === 2) return giant(k, head, held);
   const m = k.mount;
+  const room = m ? HEADROOM.mount : HEADROOM.stand;
+  const extra = held ? [...ARM_PARTS, ...held.parts] : [];
   return {
     unit: k.unit,
     keys: m
@@ -565,16 +702,16 @@ export function humanoid(k: KitUnit): SpriteDef {
           J: { ramp: m.mane, tone: len(m.mane) - 1 },
         }
       : kitKeys(k.colours),
-    parts: m ? [...KIT_PARTS, ...HORSE_PARTS, head] : [...KIT_PARTS, head],
-    size: m ? { w: 96, h: 90 } : { w: 64, h: 60 },
-    anchor: m ? { x: 48, y: 86 } : { x: 26, y: 58 },
-    anims: animsFor(k, head.rows.length),
+    parts: m ? [...KIT_PARTS, ...extra, ...HORSE_PARTS, head] : [...KIT_PARTS, ...extra, head],
+    size: m ? { w: 108, h: 90 + room } : { w: 88, h: 60 + room },
+    anchor: m ? { x: 48, y: 86 + room } : { x: 26, y: 58 + room },
+    anims: lift(animsFor(k, head.rows.length, held), room),
   };
 }
 
 /** A big unit: the kit at twice the size, every placement doubled. */
-function giant(k: KitUnit, head: SpritePart): SpriteDef {
-  const anims = animsFor(k, head.rows.length);
+function giant(k: KitUnit, head: SpritePart, held: Held | null): SpriteDef {
+  const anims = lift(animsFor(k, head.rows.length, held), HEADROOM.stand);
   const double = (a: SpriteAnim): SpriteAnim => ({
     ...a,
     frames: a.frames.map((f) => ({ ...f, parts: f.parts.map((q) => ({ ...q, x: q.x * 2, y: q.y * 2 })) })),
@@ -582,10 +719,10 @@ function giant(k: KitUnit, head: SpritePart): SpriteDef {
   return {
     unit: k.unit,
     keys: kitKeys(k.colours),
-    parts: [...KIT_PARTS, head].map(scale2x),
-    size: { w: 128, h: 120 },
-    anchor: { x: 52, y: 115 },
-    anims: Object.fromEntries(Object.entries(anims).map(([r, a]) => [r, double(a)])) as Record<
+    parts: [...KIT_PARTS, ...(held ? [...ARM_PARTS, ...held.parts] : []), head].map(scale2x),
+    size: { w: 176, h: 148 },
+    anchor: { x: 52, y: 143 },
+    anims: Object.fromEntries(Object.entries(anims).map(([r, a]) => [r, double(a)])) as unknown as Record<
       SpriteRole,
       SpriteAnim
     >,
