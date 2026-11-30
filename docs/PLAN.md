@@ -675,4 +675,4 @@ The star tool's fixed teammates moved to the Samanera Monk and Genin lines.
 Your call, from your screenshot: the battle starts seen corner on (azimuth 58°, pitch 38°, from 18°
 and 40°) and one zoom level closer (k 3 at a 1217 px tall view, from 2), set by `BATTLE_FRAMING`.
 The board before the fight uses the same angle so it looks the same; its zoom still fits the bench.
-The Home key and a fresh session return here. Checked in the browser against the screenshot.
+A double click on the battlefield and a fresh session return here. Checked in the browser against the screenshot.
