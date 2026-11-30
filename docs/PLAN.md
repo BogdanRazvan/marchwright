@@ -946,3 +946,6 @@ forward at the shoulder, with the elbow 11 pixels down and 7 in (from 13 and 5).
 
 Follow up, your call (shorter still): the near arm starts 2 more pixels forward (mid chest), the
 elbow 10 pixels down and 9 in (from 11 and 7).
+
+Follow up, your call: the bo rests leaning forward, 18° from upright (was straight up), so the
+Samanera Monk's staff no longer covers his face.

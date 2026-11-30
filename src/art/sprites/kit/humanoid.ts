@@ -237,7 +237,7 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     strike: hold('strike', 33, 30, 105),
   },
   bo: {
-    rest: hold('rest', 33, 34, 0),
+    rest: hold('rest', 33, 34, 18),
     up: hold('up', 30, 11, 60),
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('fwd', 34, 31, 100),
