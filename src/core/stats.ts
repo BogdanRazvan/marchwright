@@ -62,6 +62,8 @@ export interface Stats {
   reachBonus: number;
   /** Percent more attack damage on an adjacent target (Daimyo's katana). */
   adjacentDamageBonus: number;
+  /** 0..1, chance each of its own basic attacks misses (Dao Master's curse). A miss fires onMiss. */
+  missChance: number;
 }
 
 export type StatKey = keyof Stats;

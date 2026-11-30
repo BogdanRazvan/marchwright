@@ -35,6 +35,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   horseGrey: ['#f2eee6', '#d4cdc1', '#a39a8c', '#6a6258'],
   horseDark: ['#8a7262', '#5e4a3e', '#3e2f27', '#261c17'],
   horseChestnut: ['#c07a48', '#8e5030', '#653620', '#40200f'],
+  // The Dao line (spec 0028).
+  jade: ['#8ad0a8', '#4a9a78', '#2a6a54', '#163e32'],
   white: ['#ffffff'],
 };
 

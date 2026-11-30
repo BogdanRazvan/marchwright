@@ -16,9 +16,9 @@ describe('content', () => {
   it('has the act 1 roster: the templars and the Eastern Empire (2026-11-30)', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
-    expect([per('templars'), per('empire')]).toEqual([4, 3]);
-    expect(commons).toHaveLength(7);
-    for (const cost of [1, 2]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
+    expect([per('templars'), per('empire')]).toEqual([4, 4]);
+    expect(commons).toHaveLength(8);
+    for (const cost of [1, 2, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(

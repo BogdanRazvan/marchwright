@@ -532,6 +532,12 @@ class Battle {
         h.attacker.stealthUntil = -1;
         this.emit({ type: 'statusEnded', tick: this.tick, uid: h.attacker.uid, status: 'stealth' });
       }
+      // A cursed attacker can miss outright: no damage, no on-hit procs, its onMiss fires.
+      if (a.stats.missChance > 0 && this.rng.chance(a.stats.missChance)) {
+        this.emit({ type: 'miss', tick: this.tick, uid: a.uid, target: h.target.uid });
+        this.fire(a, 'onMiss', { cause: 'item', eventTarget: h.target, depth: 0 });
+        continue;
+      }
       const r = this.damage(h.attacker, h.target, amount, 'physical', 'attack', 0);
       if (r.dodged) continue;
       this.fire(h.attacker, 'onAttackHit', {
@@ -907,8 +913,12 @@ class Battle {
       const targets = i === 0 && firstTargets ? firstTargets : this.select(owner, step.target, pc, prev);
       let stepDamage = 0;
       const spc: ProcCtx = { ...pc, share: targets.length };
+      const effects =
+        step.pickOne && step.effects.length > 1 && targets.length > 0
+          ? [step.effects[this.rng.int(0, step.effects.length - 1)] as Effect]
+          : step.effects;
       for (const target of targets)
-        for (const e of step.effects) stepDamage += this.apply(owner, target, e, spc, prevDamage);
+        for (const e of effects) stepDamage += this.apply(owner, target, e, spc, prevDamage);
       prev = targets;
       prevDamage = stepDamage;
       // A dash started a charge: the rest of the ability happens when the unit arrives.
@@ -1020,6 +1030,13 @@ class Battle {
         const ranged = cands.filter((u) => u.stats.range > 1);
         const best = this.nearestOf(owner, sel.ranged && ranged.length > 0 ? ranged : cands);
         return best ? [best] : [];
+      }
+      case 'mostStars': {
+        const cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
+        if (cands.length === 0) return [];
+        const top = Math.max(...cands.map((u) => u.level));
+        const tied = cands.filter((u) => u.level === top);
+        return [tied.length === 1 ? (tied[0] as Unit) : this.rng.pick(tied)];
       }
       case 'farthest': {
         let best: Unit | null = null;

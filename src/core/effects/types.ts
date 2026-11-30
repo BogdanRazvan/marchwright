@@ -66,6 +66,11 @@ export type TargetSelector =
     }
   /** The enemy (or ally) nearest the owner; `ranged` keeps only units that aren't melee, when there are any. */
   | { readonly kind: 'nearest'; readonly team: TeamRel; readonly ranged?: boolean }
+  /**
+   * The unit with the most stars (the most powerful); a random one of them when several tie.
+   * `excludeSelf` (allies only) never picks the owner.
+   */
+  | { readonly kind: 'mostStars'; readonly team: TeamRel; readonly excludeSelf?: boolean }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
   | { readonly kind: 'all'; readonly team: TeamRel }
@@ -142,6 +147,8 @@ export type Effect =
 export interface EffectStep {
   readonly target: TargetSelector;
   readonly effects: readonly Effect[];
+  /** Apply only one of `effects`, rolled once for the whole step (every target gets the same one). */
+  readonly pickOne?: boolean;
 }
 
 export type Trigger =
@@ -153,6 +160,7 @@ export type Trigger =
   | 'onCast'
   | 'onDamaged'
   | 'onDodge'
+  | 'onMiss' // the owner's own basic attack missed (missChance)
   | 'onLowHealth'
   | 'onDeath'
   | 'onKill'

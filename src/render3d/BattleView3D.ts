@@ -3090,6 +3090,12 @@ export class BattleView3D {
         if (fx) this.text(u, 'dodge', palette.dust, 'small');
         return;
       }
+      case 'miss': {
+        // A cursed swing goes wide: the word shows over the unit it missed.
+        const u = this.units.get(e.target);
+        if (u && fx) this.text(u, 'miss', palette.dust, 'small');
+        return;
+      }
       case 'heal': {
         const u = this.units.get(e.target);
         if (!u) return;

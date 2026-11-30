@@ -15,6 +15,9 @@ import gokenin from './empire/gokenin';
 import daimyo from './empire/daimyo';
 import joninGenin from './empire/jonin_genin';
 import theraStatue from './empire/thera_statue';
+import daoInitiate from './empire/dao_initiate';
+import daoist from './empire/daoist';
+import daoMaster from './empire/dao_master';
 import ashenMarshal from './templars/ashen_marshal';
 import cardinal from './templars/cardinal';
 import crossbowmen from './templars/crossbowmen';
@@ -55,4 +58,7 @@ export const characters: readonly CharacterDef[] = [
   daimyo,
   joninGenin,
   theraStatue,
+  daoInitiate,
+  daoist,
+  daoMaster,
 ];

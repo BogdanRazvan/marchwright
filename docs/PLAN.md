@@ -750,3 +750,21 @@ an eye slit, a straight blade, the kit's poses and run cycle. The pilot drawing 
 Follow up, your call: the Genin's outfit is fully black, the team tabard gone. The kit takes an
 optional `tabard` ramp (default: the side's team colour); the Genin sets it to `night`. His side
 in battle still shows in his health bar and ring.
+
+## Change: the Dao line (2026-11-30)
+
+Your call: a fourth Eastern Empire line, the first legendary (spec 0028, `Assumed`). Dao Initiate
+(1 star, cost 4) stuns the enemy with the most stars at battle start, and its cast slows its
+target's attacks and blesses the ally with the most stars. Daoist (2 stars) may entangle on each
+attack and casts a poison cloud on a 3 by 3 area. Dao Master (3 stars, line ends) starts every enemy
+poisoned, frozen or burning (one roll per fight) and curses a target so its attacks miss and a miss
+entangles it. The engine gained a `mostStars` target pick, a `pickOne` step flag, a `missChance`
+stat with an `onMiss` trigger, and a "miss" battle text. Sprites: the kit's robe, staff and spell
+poses in a new `jade` ramp. Legendary offers open at 1% from floor 8, 3% in act 2.
+
+Numbers (`npm run sim`, 1500 runs): win rate 26.5% before, 22.9% after; act 1 clears unchanged
+(36.0% to 35.6%), act 2 clears of runs that reach it 73.5% to 64.4%. With legendary odds at 0 the win
+rate is back at 26.2% (500 runs), so the drop comes from buying the Initiate: one copy in an act 2
+warband stays 1 star (three copies are rarely offered), a slot a 3 star would fill. `npm run stars`:
+Initiate to Daoist +132%, Daoist to Master +117%, both over the +100% floor (a 1500 run sim after this
+final tune: still 22.9%, below the 25 to 40% band; open, see the chat).

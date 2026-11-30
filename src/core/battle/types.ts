@@ -80,6 +80,8 @@ export type BattleEvent =
       readonly hp: number; // after
     }
   | { readonly type: 'dodge'; readonly tick: number; readonly uid: BattleUid; readonly attacker: BattleUid }
+  /** `uid`'s basic attack at `target` missed (missChance). */
+  | { readonly type: 'miss'; readonly tick: number; readonly uid: BattleUid; readonly target: BattleUid }
   /**
    * Turned in place to face its target: from `from` to `facing` (degrees: 0 faces +y, 90 faces +x),
    * done at `untilTick`. Moving units face along their path without a turn event.

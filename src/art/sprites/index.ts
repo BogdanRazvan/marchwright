@@ -29,6 +29,9 @@ import { crossbowmen } from './units/crossbowmen';
 import { monk } from './units/monk';
 import { priest } from './units/priest';
 import { cardinal } from './units/cardinal';
+import { daoInitiate } from './units/dao_initiate';
+import { daoist } from './units/daoist';
+import { daoMaster } from './units/dao_master';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -56,6 +59,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   monk: monk,
   priest: priest,
   cardinal: cardinal,
+  dao_initiate: daoInitiate,
+  daoist: daoist,
+  dao_master: daoMaster,
 };
 
 /**

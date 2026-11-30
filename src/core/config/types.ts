@@ -63,6 +63,7 @@ export interface GameConfig {
       | 'hitsToBreak'
       | 'reachBonus'
       | 'adjacentDamageBonus'
+      | 'missChance'
     >;
   };
   readonly run: {
