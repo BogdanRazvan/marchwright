@@ -73,7 +73,6 @@ export default defineCharacter({
     range: 10, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
-    damagePerCell: 6, // +6% damage per cell to the target
   },
   abilities: {
     cast: {
@@ -83,16 +82,22 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 200, ap: true } }],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 170, ap: true } }],
         },
       ],
     },
     passive: {
       id: 'long_draw',
       name: 'Long Draw',
-      role: 'Picks off the back line from across the field.',
+      role: 'Picks off the back line from across the field; weak up close.',
       description:
-        'Deals 6% more damage per cell between him and his target, and shoots the farthest enemy he can reach.',
+        'Deals {stats.flat.damagePerCell}% more damage per cell between him and his target and shoots the farthest enemy he can reach, but a longbow is clumsy up close: {stats.flat.adjacentDamageBonus}% damage to an adjacent enemy.',
+      stats: {
+        flat: {
+          damagePerCell: 5,
+          adjacentDamageBonus: -50,
+        },
+      },
     },
   },
   upgrade: ['crossbowmen'],

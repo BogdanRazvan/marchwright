@@ -876,3 +876,19 @@ unlocked at the start, one more on the first clear of each act, the last 2 from 
 game draws 4 or 5 unlocked factions, about 4 lines each, with exact rarity counts; when the chosen
 factions can't meet them, another faction is added. Faction bonuses and the special factions are left
 open. Seven open calls with recommendations are listed in the spec.
+
+## Change: Longbowmen weak up close (2026-12-01)
+
+Your call: the Longbowmen felt a little strong and hit hard in melee, when a longbow should be bad
+up close. Measured over 180 team fights on floor 9 (three Templar and Empire line ups): he dealt
+34% of his team's damage (a fair share of five is about 20%), 6% of his shots were at an adjacent
+enemy, and those still hit for 79 against 128 at range.
+
+- His passive, Long Draw, now carries the numbers as tokens: +5% damage per cell (from +6%) and
+  -50% damage to an adjacent enemy (new, via `adjacentDamageBonus`). Arrow Rain 200 → 170.
+- After: up close 38 damage per hit, at range 123; 32% of team damage. Step Foot Archer >
+  Longbowmen +126% → +101% (floor +100%), Longbowmen > Crossbowmen +129%; peer score −0.23.
+- Tried and rejected: attack 86 or 92 with +4% per cell, which put the Foot Archer step under the
+  floor (+88%, +92%).
+- **Balance:** bot win rate 27.4% → 25.8% (500 runs, seeds 1+), measured on the working tree with
+  the new Eastern Dynasty units; held Longbowmen win 30.7% → 28.2% of runs.
