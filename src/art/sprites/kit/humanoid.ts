@@ -199,10 +199,10 @@ interface P {
  * Riders (spec 0027): the horse at a fixed spot (each gait pose carries its own rise and fall), the
  * rider seated on the saddle, following the horse's back.
  */
-const HORSE_AT = [12, 28] as const;
+const HORSE_AT = [12, 33] as const;
 /** How far the horse's back rises (negative) or falls in each gallop phase. */
 const GALLOP_LIFT = [0, 0, -1, -1, -1, -2, -1, 0] as const;
-const RIDER = { dx: 15, dy: 2, leg: [37, 46], cloth: [31, 45] } as const;
+const RIDER = { dx: 15, dy: 7, leg: [37, 51], cloth: [31, 50] } as const;
 /** Light torsos are two rows shorter, so they sit two rows lower. */
 const SEAT: Record<Build, number> = { plate: 0, light: 2, robe: 0 };
 /** Horse pose per stride, and how far its back rises or falls (the rider follows). */
@@ -211,7 +211,7 @@ const HORSE_POSE: Record<Legs, readonly [string, number]> = {
   legs_crouch: ['horse_stand', 0],
   legs_stride: ['horse_reach', 1],
   legs_pass: ['horse_gather', -1],
-  legs_kneel: ['horse_kneel', 9],
+  legs_kneel: ['horse_kneel', 10],
 };
 
 function poser(k: KitUnit, headRows: number): (p?: P) => SpritePlacement[] {
