@@ -217,6 +217,17 @@ export function RewardScreen() {
             `You lost a life (${run.lives} left)${ctx.config.run.loss.goldOnLoss ? '' : ' and earned no gold'}. The march goes on.`
           )}
         </span>
+        {rc && (
+          <span
+            className="recruit-points"
+            title="Recruit points, this round only: click a unit to send it to your bench, or drag it to a spot. Unspent points are lost when you continue."
+          >
+            {Array.from({ length: Math.max(rc.points, 0) }, (_, i) => (
+              <Icon key={i} name="token" size={18} />
+            ))}
+            <b>{rc.points}</b> point{rc.points === 1 ? '' : 's'} to recruit
+          </span>
+        )}
         <button className="sd-close" onClick={offers.close} aria-label="Hide the offers" title="Hide (S)">
           <Icon name="close" size={22} />
         </button>
@@ -238,19 +249,6 @@ export function RewardScreen() {
       )}
       {rc && (
         <section className="reward-section">
-          <div className="recruit-head">
-            <h3 className="section-title">Recruit</h3>
-            <span className="recruit-points" title="Recruit points: this round only">
-              {Array.from({ length: Math.max(rc.points, 0) }, (_, i) => (
-                <Icon key={i} name="token" size={22} />
-              ))}
-              <b>{rc.points}</b> point{rc.points === 1 ? '' : 's'}
-            </span>
-            <span className="dim small">
-              Click a unit to send it to your bench, or drag it to a spot. Unspent points are lost when you
-              continue.
-            </span>
-          </div>
           <div className="offers shop-offers" key={rc.offers.map((o) => o.id).join()}>
             {rc.offers.map((o, i) => (
               <UnitCard
