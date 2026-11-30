@@ -767,4 +767,5 @@ Numbers (`npm run sim`, 1500 runs): win rate 26.5% before, 22.9% after; act 1 cl
 rate is back at 26.2% (500 runs), so the drop comes from buying the Initiate: one copy in an act 2
 warband stays 1 star (three copies are rarely offered), a slot a 3 star would fill. `npm run stars`:
 Initiate to Daoist +132%, Daoist to Master +117%, both over the +100% floor (a 1500 run sim after this
-final tune: still 22.9%, below the 25 to 40% band; open, see the chat).
+final tune: still 22.9%, below the 25 to 40% band). Your call: leave it below the band for now, until
+more legendaries exist.
