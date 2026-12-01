@@ -1168,3 +1168,9 @@ First draft → final:
 - `npm run factions`: Northmen 2 8.5% (STRONG) and 4 4.3% unchanged; 6 2.9% → 3.1% (WEAK). Mystic 2
   4.2%, 4 4.9% (ok).
 - `npm run evolutions`: all even.
+
+## Change: the starting picks over the map (2026-12-01)
+
+Your call: "when I start a new run I should see the initial unit picking screen as the overlay over the
+map". The draft now sits over the act map, which shows dimmed and blurred behind it; after the last
+pick the map takes over. UI only; no numbers changed.

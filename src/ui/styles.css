@@ -1154,6 +1154,12 @@ h3 {
 .draft-screen {
   gap: 40px;
 }
+/* The draft sits over the act map at the start of a run: the map shows dimmed behind it. */
+.draft-overlay {
+  z-index: 20;
+  background: radial-gradient(ellipse 70% 60% at 50% 45%, rgba(19, 17, 13, 0.62), rgba(13, 11, 8, 0.86));
+  backdrop-filter: blur(3px);
+}
 .draft-screen .offers {
   gap: 36px;
 }

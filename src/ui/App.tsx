@@ -25,7 +25,13 @@ function PhaseScreen() {
   const kind = useGame((s) => s.run?.phase.kind);
   switch (kind) {
     case 'draft':
-      return <DraftScreen />;
+      // The act map waits underneath; the starting picks sit over it.
+      return (
+        <>
+          <MapScreen />
+          <DraftScreen />
+        </>
+      );
     case 'map':
       return <MapScreen />;
     case 'prepare':

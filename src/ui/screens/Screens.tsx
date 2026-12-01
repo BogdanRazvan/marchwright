@@ -31,7 +31,7 @@ export function DraftScreen() {
   if (!run || run.phase.kind !== 'draft') return null;
   const ph = run.phase;
   return (
-    <div className="screen center draft-screen">
+    <div className="screen center draft-screen draft-overlay" role="dialog" aria-label="Muster your warband">
       <header className="hero-head">
         <h1>Muster your warband</h1>
         <p className="lede">Pick {ctx.config.run.draftRounds} starting units, one at a time.</p>
