@@ -69,7 +69,7 @@ export default defineCharacter({
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
     attackDamage: 60, // per basic attack
-    attackSpeed: 0.75, // attacks per second
+    attackSpeed: 0.78, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
@@ -118,7 +118,7 @@ export default defineCharacter({
       name: 'Stand Off',
       role: "Keeps blades at arm's length.",
       description:
-        'The first time a melee attacker hurts him, it is stunned for 0.4s and pushed back 1 cell.',
+        'The first time a melee attacker hurts him, it is stunned for {0.0.0}s, pushed back as far as it will go, and its move speed changes by {0.0.2.stats.pct.moveSpeed}% for {0.0.2.durationSec}s.',
       triggers: [
         {
           trigger: 'onDamaged',
@@ -130,7 +130,17 @@ export default defineCharacter({
               target: { kind: 'eventSource' },
               effects: [
                 { type: 'stun', durationSec: 0.4 },
-                { type: 'knockback', cells: 1 },
+                // As far as it will go: the board is 8 cells deep (your call, 2026-12-02).
+                { type: 'knockback', cells: 8 },
+                // Hobbled: half speed for a while, so it takes long to walk back.
+                {
+                  type: 'dot',
+                  id: 'hobbled',
+                  dps: { flat: 0 },
+                  durationSec: 2,
+                  damageType: 'physical',
+                  stats: { pct: { moveSpeed: -50 } },
+                },
               ],
             },
           ],

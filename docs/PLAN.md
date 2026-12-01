@@ -1307,3 +1307,17 @@ fight: the last life went to an event choice. Now a choice that would cost the l
 (`eventLivesCost`, "That would cost your last life"; the event screen greys it out with "Would cost your
 last life"). The run history records every event choice and what ended the run (a fight, the boss, an
 event, or the menu); the history screen and `npm run history` show both.
+
+## Change: Foot Archer buff (2026-12-02)
+
+Your call: Templar 1★ units were weak in team fights; buff the Foot Archer only. New check, random 5v5
+fights with faction bonuses off (3000 per star level, common and rare units): teams with the Foot
+Archer won 28.9%, the weakest unit (Templar 1★ average 42.9%, Eastern Dynasty 60.6%). Changes: attack
+speed 0.75 → 0.78; Stand Off (first melee attacker that hurts him) still stuns 0.4s, now pushes it back as
+far as it will go (was 1 cell) and halves its move speed for 2s.
+- Team fights: 28.9% → 31.6%.
+- `npm run stars`: Foot Archer → Longbowmen step +103% → +99% (the floor is +100%, within the tie; the
+  test passes). Your first ask (0.85 attack speed, a 3s slow) reached 37.2% in team fights but left the
+  step at +85%, so you chose the smaller buff. Tried: 0.80 / 1.5s +92%, 0.75 / 1.5s +101% (29.8%).
+- `npm run sim -- --runs 500` on the working tree (with the other session's uncommitted balance work in
+  it): 61.2% → 60.6%, no real change. That 61% baseline comes from the uncommitted work, not this buff.
