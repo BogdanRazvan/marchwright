@@ -501,7 +501,13 @@ function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => Spri
     const seatY = RIDER.dy + SEAT[k.build] + bob;
     const seated = rider
       .filter((_, i) => i !== legIndex)
-      .map((q) => ({ ...q, x: q.x + RIDER.dx, y: q.y + seatY }));
+      // In the saddle the cape keeps its short cut, over the horse's back (the long one is for standing).
+      .map((q) => ({
+        ...q,
+        part: q.part === 'cape_long' ? 'cape' : q.part === 'pelt_long' ? 'pelt' : q.part,
+        x: q.x + RIDER.dx,
+        y: q.y + seatY,
+      }));
     const torsoIndex = seated.findIndex((q) => q.part === b.torso);
     const leg = at('rider_leg', RIDER.leg[0] + (p.dx ?? 0), RIDER.leg[1] + bob + (p.dy ?? 0));
     seated.splice(torsoIndex + 1, 0, leg);
@@ -547,18 +553,24 @@ function standPoser(
     const dy = (p.dy ?? 0) + sink;
     const out: SpritePlacement[] = [];
     const flow = p.flow === true;
-    if (k.back === 'cape')
+    // To the ankles while it fits the frame; a figure sunk low (a fall, a deep kneel) keeps the short cut.
+    const long = (top: number): boolean => top + LONG_BACK_ROWS <= STAND_FLOOR;
+    if (k.back === 'cape') {
+      const top = b.at[1] + 2 + dy;
       out.push(
         flow
-          ? at('cape_flow', b.at[0] - 9 + dx, b.at[1] + 2 + dy)
-          : at('cape', b.at[0] - 4 + dx, b.at[1] + 2 + dy),
+          ? at('cape_flow', b.at[0] - 9 + dx, top)
+          : at(long(top) ? 'cape_long' : 'cape', b.at[0] - 4 + dx, top),
       );
-    if (k.back === 'pelt')
+    }
+    if (k.back === 'pelt') {
+      const top = b.at[1] + 1 + dy;
       out.push(
         flow
           ? at('pelt_flow', b.at[0] - 7 + dx, b.at[1] + 2 + dy)
-          : at('pelt', b.at[0] - 4 + dx, b.at[1] + 1 + dy),
+          : at(long(top) ? 'pelt_long' : 'pelt', b.at[0] - 4 + dx, top),
       );
+    }
     if (k.back === 'quiver') out.push(at('quiver', b.at[0] - 3 + dx, b.at[1] + 1 + dy));
     // The weapon, then the arm over its grip (the hand closes on it).
     let weaponAt: SpritePlacement[] = [];
@@ -867,6 +879,11 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
 }
 
 /** The unit's sprite from the kit. */
+/** Rows in `cape_long` and `pelt_long` (both fall to the ankles). */
+const LONG_BACK_ROWS = 24;
+/** The lowest row a standing figure's pieces may reach: the frame's bottom row and the outline stay clear. */
+const STAND_FLOOR = 58;
+
 /** Rows of headroom above the figure, so a raised spear, staff or greatsword stays on the canvas. */
 const HEADROOM = { stand: 14, mount: 12 } as const;
 

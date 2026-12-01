@@ -1037,3 +1037,12 @@ Before → after:
 Art is simple shapes for now (tinted water and mud slabs, plank bridges, boulders, brush); the
 Quaternius nature kit the spec names is not in the repo yet. The ground's name sits in the prepare pill;
 hovering it explains each kind of ground there.
+
+## Change: capes to the ankle (2026-12-01)
+
+Your call: "the capes should be all the way down to the ankle". New kit pieces `cape_long` and
+`pelt_long` (24 rows) replace the short cape and the Northmen pelt on every standing kit figure: the
+Knight on foot, Crusader, Daimyo, Gokenin, Jonin, Iron Shogun, Onmyoji, Grand Onmyoji, Daoist, Dao
+Master, Ashen Marshal, Frost Raider and Winter Jarl. Riders keep the short cape over the horse's back,
+and a figure sunk too low for the frame (a robed fall) keeps the short cut. The run's streaming cape
+is unchanged. The Marshal's own sprite keeps its short cape behind the shield. Sprites only.

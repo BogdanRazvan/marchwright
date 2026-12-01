@@ -121,6 +121,66 @@ export const KIT_PARTS: SpritePart[] = [
     ...S...S..
   `,
   ),
+  // On foot the cape falls to the ankles (your call, 2026-12-01): the same cloth, longer folds.
+  part(
+    'cape_long',
+    `
+    .....TUUU.
+    ....TUUUU.
+    ...TUUUVU.
+    ...TUUUVU.
+    ..TUUUVUU.
+    ..TUUUVUV.
+    ..TUUVUUV.
+    .TUUUVUUV.
+    .TUUUVUVV.
+    .TUUVUUVV.
+    .TUUVUUVV.
+    TUUUVUUVX.
+    TUUVUUVVX.
+    TUUVUUVVX.
+    TUUVUUVVX.
+    TUUVUVVVX.
+    TUUVUVVVX.
+    TUVVUVVXX.
+    TUVVUVVXX.
+    TUVVUVVXX.
+    TUVVUVVXX.
+    TUVVUVVXX.
+    TVVXVVXXX.
+    .VX.VX.XX.
+  `,
+  ),
+  // On foot the pelt falls to the ankles too: a long shaggy fur cloak, darker toward a ragged hem.
+  part(
+    'pelt_long',
+    `
+    ....PPPP..
+    ...PPQPPQ.
+    ..PPQPPQQ.
+    ..PQPPQQR.
+    .PPQPQPQR.
+    .PQQPQQQR.
+    .PQRQQRQR.
+    PQQRQRQQR.
+    PQQRQQRQR.
+    PQRQQRQRR.
+    PQRQRQRRS.
+    PQRQRQRRS.
+    QQRQRRQRS.
+    QRRQRRRRS.
+    QRQRRQRRS.
+    QRRRQRRSS.
+    QRRQRRRSS.
+    QRRRRQRSS.
+    RRSRRRRSS.
+    RRSRSRRSS.
+    RSRRSRSSS.
+    RSSRSRSS..
+    .S.RS.RS..
+    ...S...S..
+  `,
+  ),
   // The pelt blown back on the run.
   part(
     'pelt_flow',
