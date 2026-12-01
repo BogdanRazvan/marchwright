@@ -6,11 +6,11 @@ import { CanvasTexture, Group, SRGBColorSpace, Sprite, SpriteMaterial, type Text
 
 const STARS = 3;
 /** Radius of the circle around the head, and how far it tilts (y squash, so it reads as a ring). */
-const RADIUS = 0.24;
+const RADIUS = 0.3;
 const TILT = 0.35;
 /** Turns per second. */
 const SPEED = 0.9;
-const SIZE = 0.12;
+const SIZE = 0.2;
 const COLOR = '#f6d055';
 
 let shared: Texture | null = null;
