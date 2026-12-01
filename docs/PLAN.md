@@ -1290,3 +1290,7 @@ Your call (spec 0043): to find out why a run was lost. The last 12 runs are kept
 fight with its full input, so it replays exactly. Run history on the title and in the Esc menu lists them
 and exports one as a file; `npm run history -- <file>` replays each fight with the damage reports, the
 enemy's top dealer and who fell first.
+
+Follow up, your call: choose which music plays. Settings → Sound → Which music: Both (default), Fights
+only (the map is silent; the victory and defeat stings still play), Calm only (fights are silent). It
+takes effect at once and is remembered with the other sound settings.

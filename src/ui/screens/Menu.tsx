@@ -153,6 +153,27 @@ export function SettingsScreen() {
         <Row label="Effects">
           <Volume label="Effects" value={a.sfx} onChange={(v) => audio.set({ sfx: v })} />
         </Row>
+        <Row label="Which music" hint="Fights only, the calm music outside fights only, or both">
+          <span className="speed-group" role="radiogroup" aria-label="Which music">
+            {(
+              [
+                ['both', 'Both'],
+                ['fight', 'Fights only'],
+                ['calm', 'Calm only'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                className={`seg ${a.musicMode === v ? 'on' : ''}`}
+                role="radio"
+                aria-checked={a.musicMode === v}
+                onClick={() => audio.set({ musicMode: v })}
+              >
+                {label}
+              </button>
+            ))}
+          </span>
+        </Row>
         <Row label="Mute" hint="M mutes and unmutes anywhere">
           <Toggle label="Mute" on={a.muted} onChange={(v) => audio.set({ muted: v })} />
         </Row>

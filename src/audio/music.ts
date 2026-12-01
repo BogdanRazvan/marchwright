@@ -422,6 +422,8 @@ const TICK_MS = 40;
 
 class Music {
   private current: TrackId | null = null;
+  /** The track the screen asks for, before the music setting filters it. */
+  private requested: TrackId | null = null;
   private wanted: TrackId | null = null;
   private bus: GainNode | null = null;
   private timer = 0;
@@ -430,16 +432,24 @@ class Music {
 
   /** Play `track` (looping) from now on; null stops the music. Changing tracks fades across. */
   play(track: TrackId | null): void {
-    this.wanted = track;
+    this.requested = track;
+    this.wanted = allowed(track) ? track : null;
     audio.whenReady(() => this.sync());
+  }
+
+  /** The music setting changed (fights only, calm only, both): follow it at once. */
+  refresh(): void {
+    this.play(this.requested);
   }
 
   /** A one shot over silence: the current track fades out, the sting plays, nothing loops after. */
   sting(id: StingId): void {
     this.wanted = null;
+    this.requested = null;
     audio.whenReady(() => {
       this.stopCurrent();
-      this.start(id, false);
+      // The stings close a fight: they play with the fight music.
+      if (audio.settings.musicMode !== 'calm') this.start(id, false);
     });
   }
 
@@ -564,6 +574,14 @@ class Music {
   }
 }
 
+/** Whether the music setting lets this track play: the calm map music, or the fight tracks. */
+function allowed(track: TrackId | null): boolean {
+  if (!track) return false;
+  const mode = audio.settings.musicMode;
+  return track === 'map' ? mode !== 'fight' : mode !== 'calm';
+}
+
 export const music = new Music();
+audio.subscribe(() => music.refresh());
 
 import.meta.hot?.dispose(() => music.stopAll());

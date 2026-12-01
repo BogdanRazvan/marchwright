@@ -10,10 +10,14 @@ export interface AudioSettings {
   readonly music: number;
   readonly sfx: number;
   readonly muted: boolean;
+  /** Which music plays: all of it, only in fights, or only the calm music outside fights. */
+  readonly musicMode: MusicMode;
 }
 
 const KEY = 'marchwright:audio';
-const DEFAULTS: AudioSettings = { master: 0.8, music: 0.5, sfx: 0.8, muted: false };
+export type MusicMode = 'both' | 'fight' | 'calm';
+
+const DEFAULTS: AudioSettings = { master: 0.8, music: 0.5, sfx: 0.8, muted: false, musicMode: 'both' };
 /** At most this many of one effect sound at once, and never two closer than this (seconds). */
 const MAX_VOICES = 4;
 const MIN_GAP = 0.03;
@@ -30,6 +34,7 @@ function readSettings(): AudioSettings {
       music: num(v.music, DEFAULTS.music),
       sfx: num(v.sfx, DEFAULTS.sfx),
       muted: v.muted === true,
+      musicMode: v.musicMode === 'fight' || v.musicMode === 'calm' ? v.musicMode : 'both',
     };
   } catch {
     return DEFAULTS;
