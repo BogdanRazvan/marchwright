@@ -38,9 +38,10 @@ piece, mount, and the armour, legs, garb, trim and headwear ramps), so the test 
 
 ## Assumption built on
 
-- **Written from the current art**: every unit already shows a mark of its own faction, except the
-  **Ashen Marshal** (ash-grey plate, ember trim, the team cape), who reads as a dark knight of no
-  faction. He is `pending`; redrawing him is your call.
+- **Written from the current art**: every unit already showed a mark of its own faction except the
+  **Ashen Marshal** (ash-grey plate, ember trim), who read as a dark knight of no faction. Your call
+  (2026-12-01): redrawn in bright templar steel with templar gold trim, keeping his skull mask, iron
+  crown, ember eyes, dark iron and greatsword. The pending list is empty.
 - **Shared on purpose**: the team colour (tunic, tabard and cape cloth), gold trim, round shields,
   bows and two-handed axes appear in more than one faction. They are not marks.
 - **Hand-drawn pilots** (Genin, Marshal) have no kit record and are skipped.

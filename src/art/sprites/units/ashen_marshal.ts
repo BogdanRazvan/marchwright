@@ -1,7 +1,8 @@
 /**
  * The Ashen Marshal (templars, legendary): a skull behind an iron mask under a black iron crown,
- * ember eyes, ash-pale spiked plate over dark iron, a greatsword and cape. Twice a human's size. The
- * pale plate keeps him apart from the Iron Shogun's dark iron and crimson.
+ * ember eyes, bright templar steel over dark iron with templar gold trim, a greatsword and cape. Twice
+ * a human's size. The bright plate keeps him a templar (spec 0035) and apart from the Iron Shogun's
+ * dark iron and crimson.
  */
 import { humanoid } from '../kit/humanoid';
 
@@ -28,11 +29,11 @@ export const ashenMarshal = humanoid({
     ...gnnnnnn..
   `,
   colours: {
-    armour: 'hairGrey',
-    legs: 'hairGrey',
+    armour: 'steel',
+    legs: 'steel',
     feet: 'darkSteel',
     garb: 'darkSteel',
-    trim: 'ember',
+    trim: 'trimTemplars',
     skin: 'linen',
     hair: 'darkSteel',
     headwear: 'darkSteel',

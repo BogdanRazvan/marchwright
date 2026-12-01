@@ -55,8 +55,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
       },
     ],
     never: [{ label: 'a fur pelt', test: (k) => k.back === 'pelt' }],
-    // Ash-grey plate with ember trim reads as a dark knight of no faction (spec 0035).
-    pending: ['ashen_marshal'],
+    pending: [],
   },
   empire: {
     signature: 'Lacquer, silk and the Way',

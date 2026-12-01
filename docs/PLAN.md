@@ -1005,3 +1005,10 @@ Before → after (same seeds):
   about 12 points, none under the floor. The stars check now fights 64 seeds per setup (was 16), so the
   dice average out.
 - `npm run comps`: fails before and after (`team mix: wanted 4 units, the pool has 3`), unrelated.
+
+## Change: the Ashen Marshal wears templar steel (2026-12-01)
+
+Your call: redraw the Ashen Marshal, the one unit without a mark of its faction (spec 0035). His sprite
+goes from ash-grey plate and ember trim to bright templar steel and templar gold trim; the skull behind
+the iron mask, the black iron crown, the ember eyes, the dark iron under the plate and the greatsword
+stay. He leaves the pending list. Sprite only; no numbers changed.
