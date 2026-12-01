@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   benchUnits,
   canAcquire,
+  eventChoiceBlocked,
   eventLivesCost,
   currentAct,
   sellValue,
@@ -446,6 +447,11 @@ export function EventScreen() {
                 </button>
               );
             })}
+            {ev.choices.every((c) => eventChoiceBlocked(run, c) !== null) && (
+              <button className="btn" onClick={() => dispatch({ type: 'leaveNode' })}>
+                Walk away
+              </button>
+            )}
           </div>
         )}
       </div>

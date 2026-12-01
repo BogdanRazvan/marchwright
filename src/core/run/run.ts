@@ -35,6 +35,20 @@ import {
   type RunState,
 } from './types';
 
+/**
+ * Why an event choice can't be taken now, or null when it can: its gold, item or bench needs, and never
+ * the last life (your call, 2026-12-02).
+ */
+export function eventChoiceBlocked(s: RunState, choice: EventChoice): string | null {
+  const req = choice.requires;
+  if (req?.gold !== undefined && s.gold < req.gold) return 'Not enough gold';
+  if (req?.items !== undefined && s.inventory.length < req.items) return 'Not enough items';
+  if (req?.benchUnits !== undefined && s.units.filter((u) => u.slot.kind === 'bench').length < req.benchUnits)
+    return 'Not enough units on the bench';
+  if (eventLivesCost(choice) >= s.lives) return 'That would cost your last life';
+  return null;
+}
+
 /** Lives an event choice takes (0 when it takes none). */
 export function eventLivesCost(choice: EventChoice): number {
   return choice.outcomes.reduce((n, o) => (o.kind === 'lives' && o.amount < 0 ? n - o.amount : n), 0);
@@ -298,16 +312,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       const ev = ctx.content.db.events[ph.event];
       const choice = ev?.choices[a.index];
       if (!choice) fail('No such choice');
-      const req = choice.requires;
-      if (req?.gold !== undefined && s.gold < req.gold) fail('Not enough gold');
-      if (req?.items !== undefined && s.inventory.length < req.items) fail('Not enough items');
-      if (
-        req?.benchUnits !== undefined &&
-        s.units.filter((u) => u.slot.kind === 'bench').length < req.benchUnits
-      )
-        fail('Not enough units on the bench');
-      // Never the last life (your call, 2026-12-02): a choice that would end the run is refused.
-      if (eventLivesCost(choice) >= s.lives) fail('That would cost your last life');
+      const why = eventChoiceBlocked(s, choice);
+      if (why) fail(why);
       for (const o of choice.outcomes) applyOutcome(ctx, s, o);
       ph.chosen = a.index;
       if (s.lives <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
@@ -324,7 +330,10 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         return;
       }
       if (ph.kind === 'event') {
-        if (ph.chosen === null) fail('Make a choice first');
+        // Walking away is allowed only when no choice can be taken (no gold, last life...).
+        const ev = ctx.content.db.events[ph.event];
+        if (ph.chosen === null && ev?.choices.some((c) => eventChoiceBlocked(s, c) === null))
+          fail('Make a choice first');
         s.phase = { kind: 'map' };
         return;
       }

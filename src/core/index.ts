@@ -36,7 +36,7 @@ export {
 } from './terrain';
 export { generateMap, availableNodes, nodeId, shiftMap } from './map/generate';
 export { actFloorOffset, localFloor } from './run/acts';
-export { newRun, applyAction, currentAct, eventLivesCost } from './run/run';
+export { newRun, applyAction, currentAct, eventChoiceBlocked, eventLivesCost } from './run/run';
 export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';
 export {

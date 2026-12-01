@@ -268,7 +268,8 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         const costsLife = ev?.choices[i]?.outcomes.some((o) => o.kind === 'lives' && o.amount < 0);
         if (r.ok && !(costsLife && s.lives <= 1)) return r.state;
       }
-      return act(ctx, s, { type: 'eventChoose', index: 1 });
+      // Nothing can be taken (no gold, the last life): walk away.
+      return act(ctx, s, { type: 'leaveNode' });
     }
     case 'rest':
       return act(ctx, s, { type: 'restChoose', choice: s.lives < ctx.config.run.lives ? 'life' : 'boost' });

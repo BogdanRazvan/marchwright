@@ -551,6 +551,20 @@ describe('events never take the last life', () => {
     expect(err(shrine(1), { type: 'eventChoose', index: bloodChoice })).toMatch(/last life/);
   });
 
+  it('lets you walk away only when no choice can be taken', () => {
+    const offering = ctx.content.db.events.wayside_shrine!.choices.findIndex(
+      (c) => c.requires?.gold !== undefined,
+    );
+    expect(offering).toBeGreaterThanOrEqual(0);
+    // Gold for the offering: a choice is open, so leaving without one is refused.
+    expect(err({ ...shrine(1), gold: 50 }, { type: 'leaveNode' })).toMatch(/choice/);
+    // No gold and the last life: nothing can be taken, so the event can be left.
+    const free = ctx.content.db.events.wayside_shrine!.choices.every(
+      (c) => c.requires?.gold !== undefined || c.outcomes.some((o) => o.kind === 'lives' && o.amount < 0),
+    );
+    if (free) expect(ok({ ...shrine(1), gold: 0 }, { type: 'leaveNode' }).phase.kind).toBe('map');
+  });
+
   it('allows it with lives to spare', () => {
     const s = ok(shrine(2), { type: 'eventChoose', index: bloodChoice });
     expect(s.lives).toBe(1);
