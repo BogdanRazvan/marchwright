@@ -1294,3 +1294,8 @@ enemy's top dealer and who fell first.
 Follow up, your call: choose which music plays. Settings → Sound → Which music: Both (default), Fights
 only (the map is silent; the victory and defeat stings still play), Calm only (fights are silent). It
 takes effect at once and is remembered with the other sound settings.
+
+Follow up, your call: sound couldn't be switched on and off during a run. M was ignored while a slider
+or checkbox had the keyboard focus (counted as typing); now only text fields block the game's keys. The
+speaker (bottom right) is a one click mute now, bigger and in gold (red when muted); volumes and which
+music plays are in Settings.
