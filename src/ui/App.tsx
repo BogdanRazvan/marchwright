@@ -7,7 +7,6 @@ import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
 import {
   ActClearedScreen,
-  DraftScreen,
   EventScreen,
   PrepareScreen,
   RestScreen,
@@ -24,14 +23,6 @@ import { useGame } from './store';
 function PhaseScreen() {
   const kind = useGame((s) => s.run?.phase.kind);
   switch (kind) {
-    case 'draft':
-      // The act map waits underneath; the starting picks sit over it.
-      return (
-        <>
-          <MapScreen />
-          <DraftScreen />
-        </>
-      );
     case 'map':
       return <MapScreen />;
     case 'prepare':
@@ -76,7 +67,13 @@ function useHotkeys(): void {
         g.setOverlay(g.overlay === 'library' ? null : 'library');
       else if (k === 'r' && g.run.phase.kind !== 'battle')
         g.setOverlay(g.overlay === 'recipes' ? null : 'recipes');
-      else if (e.key === 'Enter' && g.run.phase.kind === 'prepare' && !g.overlay && !g.pendingFuse)
+      else if (
+        e.key === 'Enter' &&
+        g.run.phase.kind === 'prepare' &&
+        !g.run.phase.draft &&
+        !g.overlay &&
+        !g.pendingFuse
+      )
         g.dispatch({ type: 'startBattle' });
     };
     window.addEventListener('keydown', onKey);

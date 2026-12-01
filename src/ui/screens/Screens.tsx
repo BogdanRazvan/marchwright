@@ -26,10 +26,11 @@ function mergeNote(def: UnitId): string | null {
   return null;
 }
 
-export function DraftScreen() {
+/** The starting picks, over the first fight's board: each pick lands on the board behind it. */
+function DraftOverlay() {
   const { ctx, run, dispatch } = useGame();
-  if (!run || run.phase.kind !== 'draft') return null;
-  const ph = run.phase;
+  if (!run || run.phase.kind !== 'prepare' || !run.phase.draft) return null;
+  const ph = run.phase.draft;
   return (
     <div className="screen center draft-screen draft-overlay" role="dialog" aria-label="Muster your warband">
       <header className="hero-head">
@@ -85,7 +86,8 @@ export function PrepareScreen() {
     row !== null && row.offers.some((o) => !o.sold && o.cost <= run.gold && !canAcquire(ctx, run, o.id));
 
   // The recruit row (spec 0037): units for gold, bought before the fight with the enemy in view.
-  const dialog = offers.open && row && (
+  const drafting = run.phase.draft !== undefined;
+  const dialog = !drafting && offers.open && row && (
     <section
       className="shop-dialog compact-dialog plate"
       role="dialog"
@@ -142,56 +144,59 @@ export function PrepareScreen() {
 
   // Laid out like the fight itself: the board fills the window, everything else floats over it.
   return (
-    <BoardEditor
-      variant="full"
-      enemy={run.phase.enemy}
-      title={
-        <div className={`battle-title ${kind}`}>
-          <span className="bt-kind">{label}</span>
-          <span className="bt-floor">Floor {node?.floor}</span>
-        </div>
-      }
-      panel={dialog}
-      boardBelowPanel
-      onOfferDrop={(index, slot) => buyAt({ type: 'recruitBuy', index }, slot)}
-      notice={
-        node?.type === 'boss' && ctx.config.run.loss.boss === 'endRun' ? (
-          <span className="pc-warn">Losing to the boss ends the run</span>
-        ) : null
-      }
-      action={
-        <>
-          {row && offers.button('Hide recruits', 'Recruit')}
-          {row && (
-            <button
-              className="btn"
-              disabled={run.gold < rerollCost}
-              onClick={() => {
-                dispatch({ type: 'recruitReroll' });
-                offers.setOpen(true);
-              }}
-            >
-              <Icon name="reroll" size={18} /> Reroll <Gold amount={rerollCost} size={16} />
-            </button>
-          )}
-          <button className="btn primary pc-fight" onClick={() => dispatch({ type: 'startBattle' })}>
-            <Icon name="swords" size={20} /> Fight <kbd>Enter</kbd>
-          </button>
-        </>
-      }
-      keys={
-        <>
-          <div className="key-row">
-            <kbd>Enter</kbd> <span>Fight</span>
+    <>
+      <BoardEditor
+        variant="full"
+        enemy={run.phase.enemy}
+        title={
+          <div className={`battle-title ${kind}`}>
+            <span className="bt-kind">{label}</span>
+            <span className="bt-floor">Floor {node?.floor}</span>
           </div>
-          {row && (
+        }
+        panel={dialog}
+        boardBelowPanel
+        onOfferDrop={(index, slot) => buyAt({ type: 'recruitBuy', index }, slot)}
+        notice={
+          node?.type === 'boss' && ctx.config.run.loss.boss === 'endRun' ? (
+            <span className="pc-warn">Losing to the boss ends the run</span>
+          ) : null
+        }
+        action={
+          <>
+            {row && offers.button('Hide recruits', 'Recruit')}
+            {row && (
+              <button
+                className="btn"
+                disabled={run.gold < rerollCost}
+                onClick={() => {
+                  dispatch({ type: 'recruitReroll' });
+                  offers.setOpen(true);
+                }}
+              >
+                <Icon name="reroll" size={18} /> Reroll <Gold amount={rerollCost} size={16} />
+              </button>
+            )}
+            <button className="btn primary pc-fight" onClick={() => dispatch({ type: 'startBattle' })}>
+              <Icon name="swords" size={20} /> Fight <kbd>Enter</kbd>
+            </button>
+          </>
+        }
+        keys={
+          <>
             <div className="key-row">
-              <kbd>S</kbd> <span>Show or hide the recruits</span>
+              <kbd>Enter</kbd> <span>Fight</span>
             </div>
-          )}
-        </>
-      }
-    />
+            {row && (
+              <div className="key-row">
+                <kbd>S</kbd> <span>Show or hide the recruits</span>
+              </div>
+            )}
+          </>
+        }
+      />
+      <DraftOverlay />
+    </>
   );
 }
 

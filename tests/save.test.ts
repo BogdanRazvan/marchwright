@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, newRun } from '../src/core/run/run';
+import { availableNodes } from '../src/core/map/generate';
 import { loadSave, MIGRATIONS, serializeSave } from '../src/core/run/save';
 import { RUN_STATE_VERSION, type RunState } from '../src/core/run/types';
 import { botStep } from '../src/tools/bot';
@@ -14,7 +15,7 @@ describe('saves', () => {
     let checked = 0;
     for (let i = 0; i < 400 && s.phase.kind !== 'ended'; i++) {
       s = botStep(ctx, s, log);
-      if (s.phase.kind === 'map' || s.phase.kind === 'battle') {
+      if (s.phase.kind === 'map' || s.phase.kind === 'prepare' || s.phase.kind === 'battle') {
         const loaded = loadSave(ctx, serializeSave(s, 1000 + i));
         expect(loaded.ok).toBe(true);
         if (loaded.ok) {
@@ -114,6 +115,31 @@ describe('saves', () => {
     if (!loaded.ok) throw new Error(loaded.reason);
     expect(loaded.run.phase).toEqual({ kind: 'map' });
     expect(loaded.run.inventory).toContain('whetstone');
+  });
+
+  it('migrates a v5 save in the old draft screen to the map; the first fight starts the picks over', () => {
+    const run = newRun(ctx, 14);
+    const v5 = {
+      version: 5,
+      savedAt: 1,
+      run: {
+        ...run,
+        version: 5,
+        units: [{ uid: 1, def: 'genin', items: [], bonus: {}, slot: { kind: 'board', x: 3, y: 4 } }],
+        nextUid: 2,
+        phase: { kind: 'draft', round: 1, offer: ['squire', 'genin', 'foot_archer'] },
+      },
+    };
+    const loaded = loadSave(ctx, JSON.stringify(v5));
+    if (!loaded.ok) throw new Error(loaded.reason);
+    expect(loaded.run.phase).toEqual({ kind: 'map' });
+    expect(loaded.run.units).toHaveLength(0);
+    const r = applyAction(ctx, loaded.run, {
+      type: 'chooseNode',
+      node: availableNodes(loaded.run.map, loaded.run.path)[0]!,
+    });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.state.phase.kind === 'prepare' && r.state.phase.draft?.round).toBe(0);
   });
 
   it('moves a v3 (6x6) board onto the 8x8 board and refights a saved battle', () => {

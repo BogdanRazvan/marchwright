@@ -48,27 +48,39 @@ const unit = (
 });
 
 describe('run flow', () => {
-  it('starts with a 3-round draft of 1 star common or rare units, then the map', () => {
+  it('opens on the map; the first fight starts with a 3-round draft over its board', () => {
     let s = newRun(ctx, 1);
-    expect(s.phase.kind).toBe('draft');
+    expect(s.phase.kind).toBe('map');
+    expect(s.units).toHaveLength(0);
     expect(s.lives).toBe(3);
+    s = ok(s, { type: 'chooseNode', node: availableNodes(s.map, s.path)[0]! });
     for (let i = 0; i < 3; i++) {
-      if (s.phase.kind !== 'draft') throw new Error('expected draft');
-      expect(s.phase.offer).toHaveLength(3);
-      for (const id of s.phase.offer) {
+      if (s.phase.kind !== 'prepare' || !s.phase.draft) throw new Error('expected the draft');
+      expect(s.phase.draft.round).toBe(i);
+      expect(s.phase.draft.offer).toHaveLength(3);
+      for (const id of s.phase.draft.offer) {
         expect(ctx.content.db.units[id]).toMatchObject({ stars: 1 });
         expect(ctx.content.db.units[id]?.rarity).toBeLessThanOrEqual(2);
       }
+      expect(err(s, { type: 'startBattle' })).toMatch(/starting units/);
       s = ok(s, { type: 'draftPick', index: 0 });
+      // Each pick lands on the board behind the draft.
+      expect(boardUnits(s).length).toBe(Math.min(i + 1, s.units.length));
     }
-    expect(s.phase.kind).toBe('map');
+    expect(s.phase.kind === 'prepare' && s.phase.draft).toBeFalsy();
     expect(s.units.length).toBeGreaterThanOrEqual(1);
-    expect(boardUnits(s).length).toBe(Math.min(3, s.units.length));
+    expect(err(s, { type: 'draftPick', index: 0 })).toMatch(/Not drafting/);
+  });
+
+  it('a warband that already has units gets no draft', () => {
+    const s = withRoster([unit('squire', { kind: 'board', x: 3, y: 4 })], { path: [] });
+    const r = ok(s, { type: 'chooseNode', node: availableNodes(s.map, s.path)[0]! });
+    expect(r.phase.kind).toBe('prepare');
+    expect(r.phase.kind === 'prepare' && r.phase.draft).toBeFalsy();
   });
 
   it('only allows moving to connected nodes', () => {
     let s = newRun(ctx, 2);
-    for (let i = 0; i < 3; i++) s = ok(s, { type: 'draftPick', index: 0 });
     const far = Object.values(s.map.nodes).find((n) => n.floor === 3)!;
     expect(err(s, { type: 'chooseNode', node: far.id })).toMatch(/not reachable/);
     const first = availableNodes(s.map, s.path)[0]!;

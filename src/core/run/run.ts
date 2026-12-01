@@ -92,7 +92,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
       itemsBuilt: [],
     },
   };
-  s.phase = { kind: 'draft', round: 0, offer: draftOffer(ctx, s) };
+  // The run opens on the map; the starting picks come over the board of the first fight.
   return s;
 }
 
@@ -129,6 +129,8 @@ export function applyAction(ctx: GameCtx, state: RunState, action: PlayerAction)
 function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
   const ph = s.phase;
   if (s.evolution && a.type !== 'chooseEvolution') fail('Choose an evolution first');
+  if (ph.kind === 'prepare' && ph.draft && a.type !== 'draftPick' && a.type !== 'chooseEvolution')
+    fail('Pick your starting units first');
   switch (a.type) {
     case 'chooseEvolution':
       chooseEvolution(ctx, s, a.index);
@@ -153,16 +155,15 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return;
 
     case 'draftPick': {
-      if (ph.kind !== 'draft') fail('Not drafting');
-      const id = ph.offer[a.index];
+      if (ph.kind !== 'prepare' || !ph.draft) fail('Not drafting');
+      const id = ph.draft.offer[a.index];
       if (id === undefined) fail('No such pick');
       acquire(ctx, s, id);
       autoField(ctx, s);
-      const round = ph.round + 1;
-      s.phase =
-        round >= ctx.config.run.draftRounds
-          ? { kind: 'map' }
-          : { kind: 'draft', round, offer: draftOffer(ctx, s) };
+      settleBoard(ctx, s, ph.terrain);
+      const round = ph.draft.round + 1;
+      if (round >= ctx.config.run.draftRounds) delete ph.draft;
+      else ph.draft = { round, offer: draftOffer(ctx, s) };
       return;
     }
 
@@ -342,6 +343,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       const enemy = stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r, ground?.terrain));
       s.phase = mut<Phase>({ kind: 'prepare', node: id, enemy, attempt: 0, ...(ground ?? {}) });
       settleBoard(ctx, s, ground?.terrain);
+      // The starting picks come over the first fight's board.
+      if (s.path.length === 1 && s.units.length === 0 && s.phase.kind === 'prepare')
+        s.phase.draft = { round: 0, offer: draftOffer(ctx, s) };
       // The recruit row (spec 0037): a locked one comes back once, else a fresh one.
       if (s.recruitRow?.locked) s.recruitRow.locked = false;
       else s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, node.floor)), locked: false };

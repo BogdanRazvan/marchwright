@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { playerUnitPool, rollUnitOffer } from '../src/core/run/offers';
 import { createRng } from '../src/core/rng';
-import { newRun } from '../src/core/run/run';
+import { applyAction, newRun } from '../src/core/run/run';
+import { availableNodes } from '../src/core/map/generate';
 import { loadSave } from '../src/core/run/save';
 import type { RunState } from '../src/core/run/types';
 import { botStep } from '../src/tools/bot';
@@ -48,9 +49,12 @@ describe('offers by rarity', () => {
   it('starts the run with a draft of common and rare characters', () => {
     const seen = new Set<number>();
     for (let seed = 1; seed <= 40; seed++) {
-      const s = newRun(ctx, seed);
-      if (s.phase.kind !== 'draft') throw new Error('expected draft');
-      for (const id of s.phase.offer) seen.add(units[id]?.rarity ?? 0);
+      let s = newRun(ctx, seed);
+      const r = applyAction(ctx, s, { type: 'chooseNode', node: availableNodes(s.map, s.path)[0]! });
+      if (!r.ok) throw new Error(r.error);
+      s = r.state;
+      if (s.phase.kind !== 'prepare' || !s.phase.draft) throw new Error('expected the draft');
+      for (const id of s.phase.draft.offer) seen.add(units[id]?.rarity ?? 0);
     }
     expect([...seen].sort()).toEqual([1, 2]);
   });
@@ -139,6 +143,6 @@ describe('saves from before the character files', () => {
     // And the run carries on.
     let s = loaded.run;
     for (let i = 0; i < 20 && s.phase.kind !== 'ended'; i++) s = botStep(ctx, s, { picks: [] });
-    expect(s.phase.kind).not.toBe('draft');
+    expect(s.phase.kind === 'prepare' && s.phase.draft).toBeFalsy();
   });
 });

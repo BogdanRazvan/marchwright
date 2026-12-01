@@ -88,6 +88,14 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     } else if (phase.kind === 'battle') next = { ...phase, reward: { gold: 0, item: null } };
     return { ...run, inventory, phase: next, recruitRow: null, version: 5 };
   },
+  // v5 -> v6: the starting picks moved from their own screen to over the first fight's board. A save in
+  // the old draft goes to the map with its picks undone; the first fight starts them over.
+  5: (old) => {
+    const run = old as Record<string, unknown>;
+    const phase = (run.phase ?? {}) as Record<string, unknown>;
+    if (phase.kind !== 'draft') return { ...run, version: 6 };
+    return { ...run, phase: { kind: 'map' }, units: [], version: 6 };
+  },
 };
 
 export function serializeSave(run: RunState, savedAt: number): string {
@@ -132,7 +140,6 @@ export function loadSave(ctx: GameCtx, json: string | null, migrations = MIGRATI
 }
 
 const PHASES = new Set([
-  'draft',
   'map',
   'actCleared',
   'prepare',

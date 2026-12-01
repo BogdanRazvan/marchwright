@@ -1190,3 +1190,14 @@ power, per slot):
 Every tier now reads ok. `npm run sim -- --runs 500` with the same working tree: 30.6% → 26.8% (act 1
 cleared 49.6% → 47.4%, act 2 won by reachers 61.7% → 56.5%), inside the 25 to 40% the skill allows; the
 bot leaned on the old Northmen 2.
+
+## Change: the starting picks over the first fight (2026-12-01)
+
+Your call: "no, they should appear just before fighting on the board" (replaces the draft over the map
+earlier today). A run now opens on the act map with no units. Choosing the first battle opens its board
+with the three starting picks over it; each pick lands on the board behind the cards, with the enemy in
+view. The recruit row and the Fight button wait until the picks are done. The draft is part of the
+board phase (`prepare.draft`); the run save is version 6, and a save from the old draft screen goes to
+the map with its picks undone, to be made again at the first fight.
+
+- `npm run sim -- --runs 1000`: 28.4% before and after (same bot picks, same fights).
