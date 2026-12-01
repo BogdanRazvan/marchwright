@@ -52,7 +52,11 @@ export type BattleEvent =
       readonly arriveTick: number;
       /** Pushed by an enemy (knockback), not moving on its own. */
       readonly forced?: boolean;
+      /** A leap or a landing after a catch (spec 0044): no walk, an arc. */
+      readonly leap?: boolean;
     }
+  /** `catcher` caught `uid` at 1 health: it is lifted out of reach for a moment (spec 0044). */
+  | { readonly type: 'caught'; readonly tick: number; readonly uid: BattleUid; readonly catcher: BattleUid }
   | {
       readonly type: 'attack';
       readonly tick: number;

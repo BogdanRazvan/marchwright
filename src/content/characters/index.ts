@@ -47,6 +47,9 @@ import seaWolfJarl from './northmen/sea_wolf_jarl';
 import runeCarver from './northmen/rune_carver';
 import runemaster from './northmen/runemaster';
 import galdrElder from './northmen/galdr_elder';
+import shieldmaiden from './northmen/shieldmaiden';
+import valkyrie from './northmen/valkyrie';
+import brynhild from './northmen/brynhild';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -93,4 +96,7 @@ export const characters: readonly CharacterDef[] = [
   runeCarver,
   runemaster,
   galdrElder,
+  shieldmaiden,
+  valkyrie,
+  brynhild,
 ];

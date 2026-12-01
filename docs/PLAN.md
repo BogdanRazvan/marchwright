@@ -1321,3 +1321,27 @@ far as it will go (was 1 cell) and halves its move speed for 2s.
   step at +85%, so you chose the smaller buff. Tried: 0.80 / 1.5s +92%, 0.75 / 1.5s +101% (29.8%).
 - `npm run sim -- --runs 500` on the working tree (with the other session's uncommitted balance work in
   it): 61.2% → 60.6%, no real change. That 61% baseline comes from the uncommitted work, not this buff.
+
+## Change: the Valkyrie line (2026-12-02)
+
+Spec 0044. A legendary Northmen Vanguard line: Shieldmaiden (1★, cost 4) → Valkyrie (2★) → Brynhild (3★).
+Chooser of the Slain catches the first 1 / 2 / 3 allies that would die each fight: kept at 1 health,
+lifted out of reach for 1.5s (time stands still for them), then set down beside her. A ward goes first;
+a caught unit's onDeath effects never run. Shield Bash (1★) taunts and shields; Winged Descent (2★, 3★)
+leaps beside the most hurt ally, shields it and stuns the enemies next to it (Brynhild also chills).
+Brynhild's Einherjar: the ones she sets down get a 30% shield and +40% attack speed for 4s.
+
+Engine: `catches` and `onCatch` on a passive, the `leap` effect, `hurtOnly` / `fallbackSelf` on the
+`lowest` selector, the `caught` event and the `lifted` status. Sprites wear new `wings` (a Northmen mark).
+
+Before → after (the before is the working tree with the other session's uncommitted balance work):
+
+- `npm run stars`: Shieldmaiden → Valkyrie +355%, Valkyrie → Brynhild +108% (floor +100%). Peers:
+  Shieldmaiden +0.27, Valkyrie +0.19, Brynhild +0.05 (band ±0.3). Rarity ladder: no break. First pass
+  had Shieldmaiden at +0.45 (1300 hp, 45 armour, 65 damage); now 1000 hp, 35 armour, 30 MR, 50 damage.
+  A Brynhild at 5400 hp / 225 damage fell under the floor (+80%), so she stays at 6200 / 260.
+  Foot Archer → Longbowmen +99% is unchanged (it was there before).
+- `npm run factions`: northmen=4 +14% (WEAK) → +20% (ok); 2 and 6 unchanged or up.
+- `npm run evolutions`: all paths evenly matched.
+- `npm run sim -- --runs 500`: 60.8% → 64.6%. Shieldmaiden is picked 0.62 times a run, in 30% of final
+  warbands, 78% win rate when held: a strong legendary, as intended; watch it in playtests.

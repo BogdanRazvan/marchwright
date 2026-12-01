@@ -1,6 +1,6 @@
 import type { LayoutDef } from './terrain';
 import type { EffectStep, TriggeredEffect } from './effects/types';
-import type { AbilityId, ActId, EventId, ItemId, TraitId, UnitId } from './ids';
+import type { AbilityId, ActId, EventId, ItemId, Scalar, TraitId, UnitId } from './ids';
 import type { BaseStats, StatMods } from './stats';
 
 /** Content definitions. Data lives in src/content; these types are what the engine consumes. */
@@ -74,6 +74,13 @@ export interface PassiveDef {
   readonly description: string;
   readonly stats?: StatMods;
   readonly triggers?: readonly TriggeredEffect[];
+  /**
+   * Catch the fallen (spec 0044): the first this many allies that would die this fight are held at 1
+   * health, lifted out of reach for a moment and set down beside the unit.
+   */
+  readonly catches?: Scalar;
+  /** Run on an ally when it is set down after a catch (the catcher owns them; the ally is the event target). */
+  readonly onCatch?: readonly EffectStep[];
 }
 
 export interface AbilityDef {

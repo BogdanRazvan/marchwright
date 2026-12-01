@@ -44,7 +44,8 @@ export type Weapon =
 export type Offhand =
   'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | 'dagger' | 'sword' | 'axe' | null;
 /** `pelt`: the Northmen's short fur over the shoulders, in the garb colour (spec 0033). */
-export type Back = 'cape' | 'pelt' | 'quiver' | null;
+/** `wings`: a valkyrie's white feathered wings, folded behind the shoulders (spec 0044). */
+export type Back = 'cape' | 'pelt' | 'quiver' | 'wings' | null;
 /** How the unit attacks and casts: a blow, a shot, or a spell. */
 /** `throw`: a shuriken flung from the hand (ranged fighters without a bow). */
 export type Style = 'melee' | 'shoot' | 'spell' | 'throw';
@@ -578,6 +579,8 @@ function standPoser(
           : at(long(top) ? 'pelt_long' : 'pelt', b.at[0] - 4 + dx, top),
       );
     }
+    // Wings rise above the shoulders, behind everything (spec 0044); the garb colour is the feathers.
+    if (k.back === 'wings') out.push(at('wings', b.at[0] - 7 + dx, b.at[1] - 6 + dy));
     if (k.back === 'quiver') out.push(at('quiver', b.at[0] - 3 + dx, b.at[1] + 1 + dy));
     // The weapon, then the arm over its grip (the hand closes on it).
     let weaponAt: SpritePlacement[] = [];

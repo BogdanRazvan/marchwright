@@ -85,6 +85,8 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     marks: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
       { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },
+      // The valkyrie line (spec 0044): no other faction wears wings.
+      { label: "a valkyrie's wings", test: (k) => k.back === 'wings' },
     ],
     never: [
       { label: 'plate armour', test: (k) => k.build === 'plate' },

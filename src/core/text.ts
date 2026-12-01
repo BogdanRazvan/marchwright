@@ -90,6 +90,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'revive':
       return `${round1(e.hpPct)}%`;
     case 'dash':
+    case 'leap':
     case 'extraAttack':
     case 'deathWard':
     case 'dropTarget':

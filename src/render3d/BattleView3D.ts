@@ -251,6 +251,9 @@ const CONTROL_STATUSES = new Set([
   'chill',
   'bleed',
   'stealth',
+  // Lifted after a catch, and the Foot Archer's hobble (spec 0044): not buffs.
+  'lifted',
+  'hobbled',
 ]);
 
 /** Whether the unit is playing a hit reaction (a new blow may restart one, never an attack or a cast). */
@@ -1939,7 +1942,8 @@ export class BattleView3D {
    */
   private statusVisuals(u: Unit): void {
     const now = this.fxSec;
-    const ghost = u.alive && (u.statuses.has('stealth') || u.covered);
+    // Lifted after a catch (spec 0044) fades like stealth while it is held out of reach.
+    const ghost = u.alive && (u.statuses.has('stealth') || u.covered || u.statuses.has('lifted'));
     if (ghost !== u.ghosted) {
       u.ghosted = ghost;
       // Stealth is near invisible; forest cover (spec 0036) a little less so.
@@ -3472,6 +3476,22 @@ export class BattleView3D {
         el.textContent = 'Overtime';
         this.overlay.appendChild(el);
         window.setTimeout(() => el.remove(), 2300);
+        return;
+      }
+      case 'caught': {
+        // A Valkyrie catches the fallen (spec 0044): a burst of light where it fell, and a word.
+        const u = this.units.get(e.uid);
+        if (!u || !fx) return;
+        this.fx.particlesAt(this.chest(u), '#fff4d0', now, {
+          count: 14,
+          spread: 0.25,
+          speed: 0.6,
+          rise: 0.8,
+          life: 0.8,
+          size: 0.12,
+          star: true,
+        });
+        this.label(u, 'Caught!', '#fff4d0');
         return;
       }
       case 'hidden': {

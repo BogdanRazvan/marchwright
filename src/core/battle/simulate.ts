@@ -122,6 +122,14 @@ interface Unit {
   streak: number;
   /** Death ward: the next lethal hit leaves it at 1 health. */
   ward: boolean;
+  /** Allies it can still catch this fight (spec 0044, the Valkyrie line). */
+  catchesLeft: number;
+  /** Caught once this fight already (never twice). */
+  caught: boolean;
+  /** Lifted out of reach until this tick after a catch: untouchable, idle, its timers paused. */
+  liftedUntil: number;
+  /** Who caught it: it lands beside them. */
+  liftedBy: Unit | null;
   readyAt: number;
   busyUntil: number;
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
@@ -380,6 +388,13 @@ class Battle {
       streakTarget: null,
       streak: 0,
       ward: false,
+      catchesLeft:
+        def.passive?.catches !== undefined
+          ? Math.max(0, Math.round(atLevel(def.passive.catches, def.stars)))
+          : 0,
+      caught: false,
+      liftedUntil: -1,
+      liftedBy: null,
       readyAt: 0,
       busyUntil: 0,
       // Each side starts facing the other.
@@ -523,6 +538,12 @@ class Battle {
     for (const r of this.runes.slice()) if (t >= r.until) this.burstRune(r);
     for (const u of this.units) {
       if (!u.alive) continue;
+      // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
+      if (u.liftedUntil === t) this.land(u);
+      if (this.lifted(u)) {
+        this.pauseOneTick(u);
+        continue;
+      }
       // statuses
       let changed = false;
       for (const s of u.statuses.slice()) {
@@ -578,6 +599,8 @@ class Battle {
     this.pending = this.pending.filter((h) => h.at > this.tick);
     for (const h of now) {
       if (!h.target.alive || !h.attacker.alive) continue;
+      // A blow in flight at a unit lifted after a catch (spec 0044) comes to nothing.
+      if (this.lifted(h.target) || this.lifted(h.attacker)) continue;
       if (h.target.team === h.attacker.team) {
         // A healer's attack (targeting 'allies') mends its ally instead of striking.
         this.heal(h.attacker, h.target, h.attacker.stats.attackDamage / this.ctx.config.battle.attackTempo);
@@ -617,6 +640,7 @@ class Battle {
 
   act(u: Unit): void {
     const t = this.tick;
+    if (this.lifted(u)) return;
     if (t < u.stunUntil || t < u.busyUntil) return;
     if (u.charge && this.chargeStep(u, u.charge)) return;
 
@@ -711,11 +735,104 @@ class Battle {
 
   /** Stealthed, or hidden in forest (spec 0036): enemies cannot pick it as a target from afar. */
   hidden(u: Unit): boolean {
-    return this.tick < u.stealthUntil || u.covered;
+    return this.tick < u.stealthUntil || u.covered || this.lifted(u);
+  }
+
+  /** One tick of a lift: every running timer of `u` moves on by a tick, so none runs out while it is lifted. */
+  pauseOneTick(u: Unit): void {
+    const t = this.tick;
+    const later = (until: number): number => (until > t ? until + 1 : until);
+    u.stunUntil = later(u.stunUntil);
+    u.rootUntil = later(u.rootUntil);
+    u.stealthUntil = later(u.stealthUntil);
+    u.readyAt = later(u.readyAt);
+    u.busyUntil = later(u.busyUntil);
+    if (u.taunt) u.taunt.until = later(u.taunt.until);
+    for (const s of u.statuses) if (s.until !== null) s.until = later(s.until);
+    for (const d of u.dots) d.until = later(d.until);
+    for (const s of u.shields) if (s.until !== null) s.until = later(s.until);
+    for (const r of u.regs) if (r.te.trigger === 'onInterval') r.nextTick = later(r.nextTick);
+  }
+
+  /** Lifted after a catch (spec 0044): out of reach, idle, untouchable. */
+  lifted(u: Unit): boolean {
+    return this.tick < u.liftedUntil;
+  }
+
+  /**
+   * Who catches `target` when it would die (spec 0044): its living ally with catches left, nearest to it
+   * (ties by uid), never itself, never for a summon or a unit caught before.
+   */
+  catcherFor(target: Unit): Unit | null {
+    if (target.summoned || target.caught) return null;
+    let best: Unit | null = null;
+    let bestD = Infinity;
+    for (const o of this.units) {
+      if (!o.alive || o === target || o.team !== target.team || o.catchesLeft <= 0) continue;
+      const d = cheb(o.cell, target.cell);
+      if (d < bestD) {
+        best = o;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /** `catcher` catches `u` (left at 1 health by the caller): lifted for a moment, then set down beside them. */
+  catchUnit(catcher: Unit, u: Unit): void {
+    const t = this.tick;
+    catcher.catchesLeft -= 1;
+    u.caught = true;
+    u.liftedBy = catcher;
+    u.liftedUntil = t + this.sec(1.5);
+    u.target = null;
+    u.charge = null;
+    this.emit({ type: 'caught', tick: t, uid: u.uid, catcher: catcher.uid });
+    this.emit({
+      type: 'statusApplied',
+      tick: t,
+      uid: u.uid,
+      status: 'lifted',
+      untilTick: u.liftedUntil,
+      source: catcher.uid,
+    });
+  }
+
+  /** The lift ends: set down on the free cell nearest the catcher (else where it was), then `onCatch`. */
+  land(u: Unit): void {
+    const t = this.tick;
+    const by = u.liftedBy;
+    u.liftedBy = null;
+    this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'lifted' });
+    if (!u.alive || !by) return;
+    let to: Cell = u.cell;
+    let bestD = cheb(u.cell, by.cell);
+    for (let y = 0; y < BOARD_H; y++)
+      for (let x = 0; x < BOARD_W; x++) {
+        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+        const d = cheb({ x, y }, by.cell);
+        if (d < bestD) {
+          bestD = d;
+          to = { x, y };
+        }
+      }
+    if (to !== u.cell) {
+      const from = u.cell;
+      this.grid.delete(cellKey(from));
+      u.cell = to;
+      this.grid.set(cellKey(to), u);
+      u.facing = facingTo(to, by.cell);
+      this.emit({ type: 'unitMoved', tick: t, uid: u.uid, from, to, arriveTick: t + 1, leap: true });
+      this.updateCover(u);
+    }
+    u.target = null;
+    const steps = by.def.passive?.onCatch;
+    if (steps?.length) this.runSteps(by, steps, { cause: 'trait', depth: 0, eventTarget: u }, [u]);
   }
 
   /** Hidden from `viewer`: a unit hidden in forest can still be picked by an enemy right next to it. */
   hiddenFrom(viewer: Unit, u: Unit): boolean {
+    if (this.lifted(u)) return true;
     if (this.tick < u.stealthUntil) return true;
     return u.covered && cheb(viewer.cell, u.cell) > 1;
   }
@@ -1063,8 +1180,9 @@ class Battle {
 
   select(owner: Unit, sel: TargetSelector, pc: ProcCtx, prev: readonly Unit[]): Unit[] {
     const live = (u: Unit | null | undefined): Unit[] => (u && u.alive ? [u] : []);
+    // A lifted unit (spec 0044) is out of every pick and every area.
     const pool = (team: 'enemies' | 'allies'): Unit[] =>
-      team === 'enemies' ? this.enemiesOf(owner) : this.alliesOf(owner);
+      (team === 'enemies' ? this.enemiesOf(owner) : this.alliesOf(owner)).filter((u) => !this.lifted(u));
     // Picking one enemy out (lowest, random, farthest...) cannot find a stealthed one; areas still hit it.
     const pick = (team: 'enemies' | 'allies'): Unit[] =>
       team === 'enemies' ? pool(team).filter((u) => !this.hiddenFrom(owner, u)) : pool(team);
@@ -1084,9 +1202,11 @@ class Battle {
         if (sel.team === 'allies' && sel.includeSelf === false) cands = cands.filter((u) => u !== owner);
         const maxD = sel.maxDistance;
         if (maxD !== undefined) cands = cands.filter((u) => cheb(owner.cell, u.cell) <= maxD);
+        if (sel.hurtOnly) cands = cands.filter((u) => u.hp < this.maxHp(u));
         const key = (u: Unit): number => (sel.by === 'hp' ? u.hp : u.hp / this.maxHp(u));
         let best: Unit | null = null;
         for (const c of cands) if (!best || key(c) < key(best)) best = c;
+        if (!best && sel.fallbackSelf) return live(owner);
         return best ? [best] : [];
       }
       case 'area': {
@@ -1341,6 +1461,9 @@ class Battle {
       case 'dash':
         this.dash(owner, target, pc);
         return 0;
+      case 'leap':
+        this.leap(owner, target);
+        return 0;
       case 'extraAttack':
         if (target.alive && owner.alive)
           this.pending.push({ at: t + 1, attacker: owner, target, extra: true });
@@ -1411,6 +1534,42 @@ class Battle {
         return 0;
       }
     }
+  }
+
+  /**
+   * Leap (spec 0044): `u` moves at once to the free cell next to `target` nearest to it (ties by board
+   * order), facing it. Roots don't stop it; no free cell, no move.
+   */
+  leap(u: Unit, target: Unit): void {
+    if (!u.alive || !target.alive || target === u) return;
+    let to: Cell | null = null;
+    let bestD = Infinity;
+    for (let y = target.cell.y - 1; y <= target.cell.y + 1; y++)
+      for (let x = target.cell.x - 1; x <= target.cell.x + 1; x++) {
+        if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+        const d = cheb({ x, y }, u.cell);
+        if (d < bestD) {
+          bestD = d;
+          to = { x, y };
+        }
+      }
+    if (!to) return;
+    const from = u.cell;
+    this.grid.delete(cellKey(from));
+    u.cell = to;
+    this.grid.set(cellKey(to), u);
+    u.facing = facingTo(to, target.cell);
+    this.emit({
+      type: 'unitMoved',
+      tick: this.tick,
+      uid: u.uid,
+      from,
+      to,
+      arriveTick: this.tick + this.sec(0.35),
+      leap: true,
+    });
+    u.busyUntil = Math.max(u.busyUntil, this.tick + this.sec(0.35));
+    this.updateCover(u);
   }
 
   /** Place summons on the free cells nearest the owner (closest first, then reading order). */
@@ -1604,6 +1763,8 @@ class Battle {
     depth: number,
   ): { dealt: number; dodged: boolean } {
     const t = this.tick;
+    // Lifted after a catch (spec 0044): nothing touches it.
+    if (this.lifted(target)) return { dealt: 0, dodged: false };
     const cfg = this.ctx.config.battle;
     if (!target.alive || raw <= 0) return { dealt: 0, dodged: false };
     // Forest cover against ranged attacks (spec 0036), within the usual dodge cap.
@@ -1720,6 +1881,12 @@ class Battle {
       hpLoss = Math.max(0, target.hp - 1);
       this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'ward' });
     }
+    // Caught (spec 0044): after the ward, a Valkyrie holds it at 1 health and lifts it out of reach.
+    let caughtBy: Unit | null = null;
+    if (hpLoss >= target.hp) {
+      caughtBy = this.catcherFor(target);
+      if (caughtBy) hpLoss = Math.max(0, target.hp - 1);
+    }
     target.hp -= hpLoss;
     target.dmgTaken += dmg;
     if (src) src.dmgDealt += dmg;
@@ -1735,6 +1902,7 @@ class Battle {
       hp: Math.max(0, target.hp),
       ...(crit ? { crit: true as const } : {}),
     });
+    if (caughtBy) this.catchUnit(caughtBy, target);
 
     if (cause !== 'overtime') {
       this.gainMana(

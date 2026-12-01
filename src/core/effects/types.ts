@@ -40,6 +40,10 @@ export type TargetSelector =
       readonly by: 'hp' | 'hpPct';
       readonly maxDistance?: number; // omitted = anywhere
       readonly includeSelf?: boolean;
+      /** Only units below full health (spec 0044). */
+      readonly hurtOnly?: boolean;
+      /** None found: the owner itself (spec 0044, Winged Descent shields herself). */
+      readonly fallbackSelf?: boolean;
     }
   | {
       readonly kind: 'area';
@@ -128,6 +132,8 @@ export type Effect =
   | { readonly type: 'taunt'; readonly durationSec: Scalar } // targets must attack the caster
   | { readonly type: 'gainMana'; readonly amount: Amount }
   | { readonly type: 'dash' } // caster moves to the nearest free cell adjacent to the target
+  /** Caster moves at once to the free cell next to the target nearest it (spec 0044); allowed while rooted. */
+  | { readonly type: 'leap' }
   | { readonly type: 'extraAttack' } // immediate additional basic attack on the target
   | { readonly type: 'revive'; readonly hpPct: number }
   /** Place `count` copies of a unit on the free cells nearest the owner, on its team. */
