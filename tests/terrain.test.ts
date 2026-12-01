@@ -74,15 +74,22 @@ describe('terrain in the run (AC-4, AC-5)', () => {
   const act = real.content.db.acts[0]!;
   const node = (type: MapNode['type']): MapNode => ({ type }) as MapNode;
 
-  it('about 70% of battles get ground, bosses never, the same node always the same', () => {
+  it('no map gets ground for now (terrain.chance is 0)', () => {
+    expect(real.config.terrain.chance).toBe(0);
+    for (let i = 0; i < 200; i++) expect(rollTerrain(real, act, 42, node('battle'), `n${i}`)).toBeNull();
+  });
+
+  it('at 70%, about 70% of battles get ground, bosses never, the same node always the same', () => {
+    const cfg = { ...real.config, terrain: { ...real.config.terrain, chance: 0.7 } };
+    const seventy = { ...real, config: cfg };
     let hits = 0;
-    for (let i = 0; i < 1000; i++) if (rollTerrain(real, act, 42, node('battle'), `n${i}`)) hits++;
+    for (let i = 0; i < 1000; i++) if (rollTerrain(seventy, act, 42, node('battle'), `n${i}`)) hits++;
     expect(hits).toBeGreaterThan(640);
     expect(hits).toBeLessThan(760);
-    for (let i = 0; i < 50; i++) expect(rollTerrain(real, act, 42, node('boss'), `n${i}`)).toBeNull();
+    for (let i = 0; i < 50; i++) expect(rollTerrain(seventy, act, 42, node('boss'), `n${i}`)).toBeNull();
     for (let i = 0; i < 50; i++)
-      expect(rollTerrain(real, act, 7, node('elite'), `e${i}`)).toEqual(
-        rollTerrain(real, act, 7, node('elite'), `e${i}`),
+      expect(rollTerrain(seventy, act, 7, node('elite'), `e${i}`)).toEqual(
+        rollTerrain(seventy, act, 7, node('elite'), `e${i}`),
       );
   });
 

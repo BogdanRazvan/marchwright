@@ -54,7 +54,8 @@ export const config: GameConfig = {
     },
   },
   terrain: {
-    chance: 0.7,
+    // 0 for now (your call, 2026-12-01): the layouts stay in content, but no map uses them yet.
+    chance: 0,
     minFreePerHalf: 16,
     mudMoveCost: 3,
     mudAttackSpeed: 0.15,

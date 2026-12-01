@@ -1050,3 +1050,9 @@ is unchanged. The Marshal's own sprite keeps its short cape behind the shield. S
 Follow up, your call: the cape shows between the legs too. New kit pieces `cape_inner` and
 `pelt_inner` (the far side, in the shadow tones) hang behind the legs down to the same hem wherever the
 long cape is worn; not on riders, robes or the run.
+
+## Change: terrain off for now (2026-12-01)
+
+Your call: keep the obstacles but put them on no map yet. `config.terrain.chance` 0.7 → 0; the 12
+layouts, the engine rules and `npm run terrain` stay. Battles are back on open ground, so the win rate
+returns to its pre-terrain value (31.0% at 500 runs, spec 0034).
