@@ -1,3 +1,4 @@
+import type { TerrainGrid } from '../../core';
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { LineupSpot, LineupUnit } from '../../render3d/types';
@@ -42,8 +43,11 @@ export function Board3D({
   onLooseDrop,
   insetTop = 0,
   glow,
+  terrain,
 }: {
   units: readonly Board3DUnit[];
+  /** The battlefield's terrain (spec 0036); absent is open ground. */
+  terrain?: TerrainGrid | undefined;
   /** Fixed size in stage px; leave both out to fill the container (it follows its size). */
   width?: number;
   height?: number;
@@ -114,6 +118,7 @@ export function Board3D({
 
   useEffect(() => view?.setInsetTop(insetTop), [view, insetTop]);
   useEffect(() => view?.setGlow(glow ?? []), [view, glow]);
+  useEffect(() => view?.setTerrain(terrain), [view, terrain]);
 
   // showLineup only diffs (unchanged units stay as they are), so syncing every render is cheap.
   useEffect(() => view?.showLineup(units));

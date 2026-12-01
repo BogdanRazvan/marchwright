@@ -1012,3 +1012,28 @@ Your call: redraw the Ashen Marshal, the one unit without a mark of its faction 
 goes from ash-grey plate and ember trim to bright templar steel and templar gold trim; the skull behind
 the iron mask, the black iron crown, the ember eyes, the dark iron under the plate and the greatsword
 stay. He leaves the pending list. Sprite only; no numbers changed.
+
+## Change: battlefield terrain (2026-12-01)
+
+Your call: battles get ground (spec 0036). River and rock block walking and placement, bridges cross
+the river, forest hides a unit until it attacks, casts or taunts (only an adjacent enemy can pick it, 10%
+dodge against ranged), mud slows steps to a third and attacks by 15%. 12 hand made layouts in
+`src/content/terrain/layouts.ts`, 8 mirrored and 4 one sided; 70% of battle and elite nodes get one,
+bosses none. A content check keeps every walkable cell connected, crossings at least 2 wide and 16 free
+cells per half. Hiding reuses the stealth system. With no terrain the battles match the old event log
+exactly (300 battles hashed before and after).
+
+New `npm run terrain`: 1000 mirror matches per layout (the same random 5 unit team on both sides).
+Open ground baseline 47.6% for the player side; mirrored layouts 46.2% to 49.4% (all within 5 points).
+One sided, first draft vs final: The Ford (river on the enemy front row) helped you +13.0, so the river
+moved to your front row: -14.0. Hill Fort (rocks before their back line) did nothing (+1.2), replaced by
+The Dark Wood (their back two rows forest): -8.7. Ambush Wood (forest on your flanks) +0.3, now your two
+front rows forest: +8.8. Sunken Road (mud on their front row) +12.0.
+
+Before → after:
+- `npm run sim -- --runs 500`: win rate 31.0% → 29.6%; act 1 cleared 51.0% → 52.4%.
+- `npm run factions`, `npm run stars`: unchanged (they measure on open ground).
+
+Art is simple shapes for now (tinted water and mud slabs, plank bridges, boulders, brush); the
+Quaternius nature kit the spec names is not in the repo yet. The ground's name sits in the prepare pill;
+hovering it explains each kind of ground there.

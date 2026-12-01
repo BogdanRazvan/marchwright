@@ -1,3 +1,4 @@
+import type { TerrainGrid } from '../terrain';
 import type { DamageType } from '../effects/types';
 
 /** Built-in statuses use the reserved ids 'stun' and 'taunt'; content statuses use their own ids. */
@@ -18,6 +19,8 @@ export interface BattleInput {
   readonly seed: number;
   readonly player: readonly BattleUnitSetup[];
   readonly enemy: readonly BattleUnitSetup[];
+  /** The battlefield (spec 0036), resolved; absent means open ground. */
+  readonly terrain?: TerrainGrid;
 }
 
 /** Every event carries the tick it happened on. The renderer interpolates between ticks. */
@@ -82,6 +85,8 @@ export type BattleEvent =
       readonly crit?: true;
     }
   | { readonly type: 'dodge'; readonly tick: number; readonly uid: BattleUid; readonly attacker: BattleUid }
+  /** Forest started or stopped hiding `uid` (spec 0036). */
+  | { readonly type: 'hidden'; readonly tick: number; readonly uid: BattleUid; readonly hidden: boolean }
   /** `uid`'s basic attack at `target` missed (missChance). */
   | { readonly type: 'miss'; readonly tick: number; readonly uid: BattleUid; readonly target: BattleUid }
   /**

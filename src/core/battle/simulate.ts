@@ -18,6 +18,7 @@ import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffe
 import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup, StatSnapshot, Team } from './types';
 
 import { BOARD_H, BOARD_W } from '../board';
+import { blocksWalk, terrainAt, terrainStepOk, type TerrainGrid, type TerrainKind } from '../terrain';
 export { BOARD_H, BOARD_W };
 
 type DamageCause = 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime';
@@ -134,6 +135,10 @@ interface Unit {
   charge: Charge | null;
   /** Untargetable by enemies until this tick, or until it lands a basic attack. */
   stealthUntil: number;
+  /** Has attacked, cast or taunted this battle: forest no longer hides it (spec 0036). */
+  revealed: boolean;
+  /** Hidden by forest right now (the last state sent as a `hidden` event). */
+  covered: boolean;
   /** Created mid-battle (turrets): does not keep its team in the fight. */
   readonly summoned: boolean;
   statuses: StatusInst[];
@@ -210,12 +215,40 @@ class Battle {
   /** teamOnce trait triggers already registered, keyed by team. */
   readonly teamOnceTaken = new Set<string>();
 
+  /** The battlefield (spec 0036); undefined is open ground. */
+  readonly terrain: TerrainGrid | undefined;
+
   constructor(
     readonly input: BattleInput,
     readonly ctx: GameCtx,
   ) {
+    this.terrain = input.terrain;
     this.rng = createRng(input.seed);
     this.tps = ctx.config.battle.ticksPerSecond;
+  }
+
+  terrainAt(x: number, y: number): TerrainKind {
+    return terrainAt(this.terrain, x, y);
+  }
+
+  /** River or rock: no unit stands there. */
+  blocked(x: number, y: number): boolean {
+    return this.terrain !== undefined && blocksWalk(this.terrainAt(x, y));
+  }
+
+  /** Forest hides a unit until it first attacks, casts or taunts (spec 0036). Sends `hidden` on change. */
+  updateCover(u: Unit): void {
+    const covered = u.alive && !u.revealed && this.terrainAt(u.cell.x, u.cell.y) === 'forest';
+    if (covered === u.covered) return;
+    u.covered = covered;
+    this.emit({ type: 'hidden', tick: this.tick, uid: u.uid, hidden: covered });
+  }
+
+  /** It attacked, cast or taunted: forest hides it no more this battle. */
+  reveal(u: Unit): void {
+    if (u.revealed) return;
+    u.revealed = true;
+    this.updateCover(u);
   }
 
   sec(s: number): number {
@@ -255,7 +288,11 @@ class Battle {
       if (e) order.push({ team: 'enemy', setup: e });
     }
     for (const { team, setup } of order) {
-      if (!inBounds(setup.cell.x, setup.cell.y) || this.grid.has(cellKey(setup.cell)))
+      if (
+        !inBounds(setup.cell.x, setup.cell.y) ||
+        this.grid.has(cellKey(setup.cell)) ||
+        this.blocked(setup.cell.x, setup.cell.y)
+      )
         throw new Error(`battle: bad or duplicate cell for ${setup.def}`);
       this.makeUnit(team, setup, false);
     }
@@ -338,6 +375,8 @@ class Battle {
       rootUntil: -1,
       charge: null,
       stealthUntil: -1,
+      revealed: false,
+      covered: false,
       summoned,
       statuses: [],
       dots: [],
@@ -361,6 +400,7 @@ class Battle {
       maxMana: stats.maxMana,
       mana: u.mana,
     });
+    this.updateCover(u);
     return u;
   }
 
@@ -536,7 +576,7 @@ class Battle {
         (dist >= 2 ? 1 + a.stats.reachBonus / 100 : 1) *
         (dist <= 1 ? 1 + a.stats.adjacentDamageBonus / 100 : 1) *
         (1 + (a.stats.damageWhenHurt / 100) * hurt);
-      if (this.hidden(h.attacker)) {
+      if (this.tick < h.attacker.stealthUntil) {
         h.attacker.stealthUntil = -1;
         this.emit({ type: 'statusEnded', tick: this.tick, uid: h.attacker.uid, status: 'stealth' });
       }
@@ -571,7 +611,7 @@ class Battle {
     else if (
       !u.target ||
       u.target === u ||
-      !(healer ? u.target.alive && u.target.team === u.team : this.canBeAttacked(u.target)) ||
+      !(healer ? u.target.alive && u.target.team === u.team : this.canBeAttacked(u, u.target)) ||
       cheb(u.cell, u.target.cell) > u.stats.range ||
       (healer && u.target.hp >= this.maxHp(u.target) && this.hurtAllies(u).length > 0)
     )
@@ -582,7 +622,17 @@ class Battle {
       if (close.length > 0) u.target = this.pickNearest(u, close);
     }
     const target = u.target;
-    if (!target) return;
+    if (!target) {
+      // Every enemy left is hidden in forest (spec 0036): walk at the nearest one to find it.
+      if (!healer && t >= u.rootUntil && u.stats.moveSpeed > 0) {
+        const lurker = this.nearestOf(
+          u,
+          this.units.filter((o) => o.alive && o.team !== u.team && o.covered),
+        );
+        if (lurker) this.moveToward(u, lurker, 1, 1);
+      }
+      return;
+    }
     const inRange = cheb(u.cell, target.cell) <= u.stats.range;
 
     const castsLeft = u.ability.maxCasts === undefined || u.casts < u.ability.maxCasts;
@@ -643,17 +693,23 @@ class Battle {
     return u.stats.turnSpeed;
   }
 
-  /** Stealthed: enemies cannot pick it as a target. */
+  /** Stealthed, or hidden in forest (spec 0036): enemies cannot pick it as a target from afar. */
   hidden(u: Unit): boolean {
-    return this.tick < u.stealthUntil;
+    return this.tick < u.stealthUntil || u.covered;
+  }
+
+  /** Hidden from `viewer`: a unit hidden in forest can still be picked by an enemy right next to it. */
+  hiddenFrom(viewer: Unit, u: Unit): boolean {
+    if (this.tick < u.stealthUntil) return true;
+    return u.covered && cheb(viewer.cell, u.cell) > 1;
   }
 
   /**
-   * Whether an enemy may target this unit with an attack: alive and not stealthed. Any future
+   * Whether `viewer` may target this unit with an attack: alive and not hidden from it. Any future
    * reason a unit can't be attacked (invulnerability, ...) belongs here.
    */
-  canBeAttacked(u: Unit): boolean {
-    return u.alive && !this.hidden(u);
+  canBeAttacked(viewer: Unit, u: Unit): boolean {
+    return u.alive && !this.hiddenFrom(viewer, u);
   }
 
   /**
@@ -668,7 +724,7 @@ class Battle {
       // Straight for the nearest enemy that attacks from range, wherever it stands.
       const ranged = this.nearestOf(
         u,
-        this.units.filter((o) => o.team !== u.team && this.canBeAttacked(o) && o.stats.range > 1),
+        this.units.filter((o) => o.team !== u.team && this.canBeAttacked(u, o) && o.stats.range > 1),
       );
       if (ranged) return ranged;
     }
@@ -689,7 +745,7 @@ class Battle {
   /** Enemies this unit can attack from where it stands (uid order). */
   enemiesInReach(u: Unit): Unit[] {
     return this.units.filter(
-      (o) => o.team !== u.team && this.canBeAttacked(o) && cheb(u.cell, o.cell) <= u.stats.range,
+      (o) => o.team !== u.team && this.canBeAttacked(u, o) && cheb(u.cell, o.cell) <= u.stats.range,
     );
   }
 
@@ -755,7 +811,7 @@ class Battle {
     let best: Unit | null = null;
     let bestD = Infinity;
     for (const o of this.units) {
-      if (o.team === u.team || !this.canBeAttacked(o)) continue;
+      if (o.team === u.team || !this.canBeAttacked(u, o)) continue;
       const d = cheb(u.cell, o.cell);
       if (d < bestD) {
         best = o;
@@ -783,12 +839,15 @@ class Battle {
       u.streak = 1;
     }
     const ramp = 1 + Math.min(u.stats.rampCap, u.stats.rampAttackSpeed * (u.streak - 1)) / 100;
-    u.readyAt = t + this.tps / (u.stats.attackSpeed * b.attackTempo * ramp);
+    // Bogged down in mud: slower attacks (spec 0036).
+    const bog = this.terrainAt(u.cell.x, u.cell.y) === 'mud' ? 1 - this.ctx.config.terrain.mudAttackSpeed : 1;
+    u.readyAt = t + this.tps / (u.stats.attackSpeed * bog * b.attackTempo * ramp);
     // Committed to the swing until it lands (or the shot leaves), then a short recovery: no
     // casting or moving mid-attack, so every swing reads in full.
     const committed = ranged ? this.sec(b.rangedWindupSec) : delay;
     u.busyUntil = Math.max(u.busyUntil, t + committed + this.sec(b.attackRecoverSec));
     this.emit({ type: 'attack', tick: t, uid: u.uid, target: target.uid, ranged, hitTick: t + delay });
+    this.reveal(u);
     this.pending.push({ at: t + delay, attacker: u, target, extra: false });
     this.gainMana(u, (b.manaPerAttack / b.attackTempo) * u.stats.manaGainMult);
     // A healer's swing at an ally is a heal, not an attack: no attack procs.
@@ -812,6 +871,7 @@ class Battle {
       targets: firstTargets.map((x) => x.uid),
       echo: false,
     });
+    this.reveal(u);
     this.runSteps(u, u.ability.steps, pc, firstTargets);
     if (u.alive) this.fire(u, 'onCast', { cause: 'item', depth: 0 });
   }
@@ -834,6 +894,7 @@ class Battle {
       targets: firstTargets.map((x) => x.uid),
       echo,
     });
+    this.reveal(u);
     this.runSteps(u, u.ability.steps, pc, firstTargets);
     if (!u.alive) return;
     this.fire(u, 'onCast', { cause: 'item', depth: 0 });
@@ -850,7 +911,9 @@ class Battle {
     this.grid.set(cellKey(step), u);
     // Walking turns the body along the way: facing follows the path at no extra cost.
     u.facing = facingTo(from, step);
-    const dur = Math.max(1, Math.round(this.tps / Math.max(0.1, u.stats.moveSpeed * speedMult)));
+    // Stepping into mud takes `mudMoveCost` times as long (spec 0036).
+    const mud = this.terrainAt(step.x, step.y) === 'mud' ? this.ctx.config.terrain.mudMoveCost : 1;
+    const dur = Math.max(1, Math.round((this.tps * mud) / Math.max(0.1, u.stats.moveSpeed * speedMult)));
     u.busyUntil = this.tick + dur;
     this.emit({
       type: 'unitMoved',
@@ -860,6 +923,7 @@ class Battle {
       to: step,
       arriveTick: this.tick + dur,
     });
+    this.updateCover(u);
     this.moved(u, 1);
     return true;
   }
@@ -870,35 +934,43 @@ class Battle {
     if (enemies.length === 0) return null;
     const range = goal ? reach : u.stats.range;
     const isGoal = (x: number, y: number): boolean => enemies.some((e) => cheb({ x, y }, e.cell) <= range);
+    // Cheapest path (spec 0036): a step costs 1, stepping into mud `mudMoveCost`; river and rock are
+    // walls and no diagonal squeezes between two of them. On open ground this visits cells in exactly
+    // the old breadth first order, so battles without terrain play out as before.
+    const mud = this.terrain ? this.ctx.config.terrain.mudMoveCost : 1;
     const start = cellKey(u.cell);
+    const dist = new Map<number, number>([[start, 0]]);
     const firstStep = new Map<number, number>();
-    const queue: number[] = [];
-    const seen = new Set<number>([start]);
-    for (const [dx, dy] of DIRS) {
-      const x = u.cell.x + dx;
-      const y = u.cell.y + dy;
-      if (!inBounds(x, y)) continue;
-      const k = y * BOARD_W + x;
-      if (this.grid.has(k) || seen.has(k)) continue;
-      seen.add(k);
-      firstStep.set(k, k);
-      queue.push(k);
-    }
-    for (let qi = 0; qi < queue.length; qi++) {
-      const k = queue[qi] as number;
+    const buckets: number[][] = [];
+    const expand = (k: number, d: number, fs: number | null): void => {
       const x = k % BOARD_W;
       const y = (k - x) / BOARD_W;
-      const fs = firstStep.get(k) as number;
-      if (isGoal(x, y)) return { x: fs % BOARD_W, y: (fs - (fs % BOARD_W)) / BOARD_W };
       for (const [dx, dy] of DIRS) {
         const nx = x + dx;
         const ny = y + dy;
         if (!inBounds(nx, ny)) continue;
         const nk = ny * BOARD_W + nx;
-        if (this.grid.has(nk) || seen.has(nk)) continue;
-        seen.add(nk);
-        firstStep.set(nk, fs);
-        queue.push(nk);
+        if (this.grid.has(nk) || !terrainStepOk(this.terrain, x, y, dx, dy)) continue;
+        const nd = d + (this.terrainAt(nx, ny) === 'mud' ? mud : 1);
+        const cur = dist.get(nk);
+        if (cur !== undefined && cur <= nd) continue;
+        dist.set(nk, nd);
+        firstStep.set(nk, fs ?? nk);
+        (buckets[nd] ??= []).push(nk);
+      }
+    };
+    expand(start, 0, null);
+    for (let d = 1; d < buckets.length; d++) {
+      const bucket = buckets[d];
+      if (!bucket) continue;
+      for (let i = 0; i < bucket.length; i++) {
+        const k = bucket[i] as number;
+        if (dist.get(k) !== d) continue;
+        const x = k % BOARD_W;
+        const y = (k - x) / BOARD_W;
+        const fs = firstStep.get(k) as number;
+        if (isGoal(x, y)) return { x: fs % BOARD_W, y: (fs - (fs % BOARD_W)) / BOARD_W };
+        expand(k, d, fs);
       }
     }
     return null;
@@ -978,7 +1050,7 @@ class Battle {
       team === 'enemies' ? this.enemiesOf(owner) : this.alliesOf(owner);
     // Picking one enemy out (lowest, random, farthest...) cannot find a stealthed one; areas still hit it.
     const pick = (team: 'enemies' | 'allies'): Unit[] =>
-      team === 'enemies' ? pool(team).filter((u) => !this.hidden(u)) : pool(team);
+      team === 'enemies' ? pool(team).filter((u) => !this.hiddenFrom(owner, u)) : pool(team);
     switch (sel.kind) {
       case 'self':
         return live(owner);
@@ -1191,6 +1263,8 @@ class Battle {
         const until = t + this.sec(atLevel(e.durationSec, owner.level));
         target.taunt = { by: owner, until };
         target.target = owner;
+        // A taunt calls attention to the taunter: forest hides it no more (spec 0036).
+        this.reveal(owner);
         this.emit({
           type: 'statusApplied',
           tick: t,
@@ -1321,7 +1395,8 @@ class Battle {
     if (!owner.alive) return;
     const free: Cell[] = [];
     for (let y = 0; y < BOARD_H; y++)
-      for (let x = 0; x < BOARD_W; x++) if (!this.grid.has(y * BOARD_W + x)) free.push({ x, y });
+      for (let x = 0; x < BOARD_W; x++)
+        if (!this.grid.has(y * BOARD_W + x) && !this.blocked(x, y)) free.push({ x, y });
     free.sort((a, b) => cheb(owner.cell, a) - cheb(owner.cell, b));
     for (const cell of free.slice(0, count)) {
       const s = this.makeUnit(owner.team, { def: unit, items: [], cell }, true);
@@ -1349,7 +1424,7 @@ class Battle {
     for (let i = 0; i < cells; i++) {
       const x = to.x + dx;
       const y = to.y + dy;
-      if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x)) break;
+      if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) break;
       to = { x, y };
     }
     if (to === from) return false;
@@ -1369,6 +1444,7 @@ class Battle {
       arriveTick: arrive,
       forced,
     });
+    this.updateCover(target);
     this.moved(target, cheb(from, to));
     return true;
   }
@@ -1441,9 +1517,18 @@ class Battle {
     const t = this.tick;
     const cfg = this.ctx.config.battle;
     if (!target.alive || raw <= 0) return { dealt: 0, dodged: false };
-    const dodge =
+    // Forest cover against ranged attacks (spec 0036), within the usual dodge cap.
+    const cover =
+      cause === 'attack' &&
+      src &&
+      src.stats.range > 1 &&
+      this.terrainAt(target.cell.x, target.cell.y) === 'forest'
+        ? this.ctx.config.terrain.forestRangedDodge
+        : 0;
+    const dodgeBase =
       target.stats.dodgeChance +
       (target.stats.duelDodge > 0 && this.attackersOf(target) === 1 ? target.stats.duelDodge : 0);
+    const dodge = cover > 0 ? Math.min(0.75, dodgeBase + cover) : dodgeBase;
     if (cause === 'attack' && src && dodge > 0 && this.rng.chance(dodge)) {
       this.emit({ type: 'dodge', tick: t, uid: target.uid, attacker: src.uid });
       this.fire(target, 'onDodge', { cause: 'item', eventSource: src, depth: depth + 1 });

@@ -1,5 +1,5 @@
 import { simulate } from '../battle/simulate';
-import { BOARD_H, COLUMN_ORDER, PLAYER_ROWS } from '../board';
+import { BOARD_W, COLUMN_ORDER, PLAYER_ROWS } from '../board';
 import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef, EventOutcome } from '../defs';
@@ -11,6 +11,7 @@ import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../r
 import { addMods } from '../scalar';
 import { type DeepMutable, type Draft, draftOf, fail, RuleError } from './draft';
 import { generateEnemies } from './enemies';
+import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { equipItem, fuseInventory, unequipItem } from './items';
 import { itemPool, playerUnitPool, rollItemOffer, rollShop, rollUnitOffer } from './offers';
 import { acquire, boardUnits, buySlot, canAcquire, chooseEvolution, moveUnit, sellUnit } from './roster';
@@ -177,14 +178,19 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       if (ph.kind !== 'prepare') fail('No battle to start');
       const board = boardUnits(s);
       if (board.length === 0) fail('Place at least one unit on the board');
+      const used = new Set(
+        board.flatMap((u) => (u.slot.kind === 'board' ? [u.slot.y * BOARD_W + u.slot.x] : [])),
+      );
       const input: BattleInput = {
         seed: a.seed ?? hashSeed(s.seed, 'battle', ph.node, ph.attempt),
         player: board.map((u) => {
-          const cell = u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : { x: 0, y: BOARD_H - 1 };
+          const cell =
+            u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : firstFreePlayerCell(ph.terrain, used);
           const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: u.bonus };
           return setup;
         }),
         enemy: ph.enemy,
+        ...(ph.terrain ? { terrain: ph.terrain } : {}),
       };
       const result = simulate(input, ctx);
       s.phase = mut<Phase>({
@@ -193,6 +199,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         input,
         won: result.winner === 'player',
         attempt: ph.attempt,
+        ...(ph.layout ? { layout: ph.layout } : {}),
       });
       return;
     }
@@ -324,8 +331,11 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'battle':
     case 'elite':
     case 'boss': {
-      const enemy = stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r));
-      s.phase = mut<Phase>({ kind: 'prepare', node: id, enemy, attempt: 0 });
+      // Ground first (spec 0036): enemies are placed around it.
+      const ground = rollTerrain(ctx, act, s.seed, node, id);
+      const enemy = stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r, ground?.terrain));
+      s.phase = mut<Phase>({ kind: 'prepare', node: id, enemy, attempt: 0, ...(ground ?? {}) });
+      settleBoard(ctx, s, ground?.terrain);
       return;
     }
     case 'shop':
@@ -409,6 +419,9 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
       node: nodeId,
       enemy: prev ? prev.input.enemy : [],
       attempt: (prev?.attempt ?? 0) + 1,
+      // The same ground for the retry (no boss has a layout yet; ready for boss layouts).
+      ...(prev?.layout ? { layout: prev.layout } : {}),
+      ...(prev?.input.terrain ? { terrain: prev.input.terrain } : {}),
     });
     return;
   }

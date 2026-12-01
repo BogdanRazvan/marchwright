@@ -1,6 +1,8 @@
 import {
   describe as describeTemplate,
   type BattleStyle,
+  type GameConfig,
+  type TerrainKind,
   type StatKey,
   type StatMods,
   type Stats,
@@ -194,4 +196,27 @@ export function activationRule(t: TraitDef): string {
   if (allExact && ths.length === 1) return `Exactly ${ths[0]?.count}`;
   if (allExact && ths.length > 1 && ths.every((th) => th.count % 2 === 0)) return 'Even counts only';
   return ths.map((th) => (th.match === 'exactly' ? `exactly ${th.count}` : `${th.count}+`)).join(', ');
+}
+
+/** What each kind of ground does (spec 0036), with its numbers from config. */
+export function terrainInfo(
+  t: GameConfig['terrain'],
+): Record<Exclude<TerrainKind, 'open'>, { name: string; text: string }> {
+  return {
+    river: { name: 'River', text: 'Nobody can walk or stand in it. Arrows and spells fly over.' },
+    bridge: { name: 'Bridge', text: 'The way across the river.' },
+    rock: { name: 'Rock', text: 'Blocks walking and standing. Arrows and spells fly over.' },
+    forest: {
+      name: 'Forest',
+      text: `Hides a unit until it attacks or casts; only an enemy right next to it can pick it as a target. ${r1(
+        t.forestRangedDodge * 100,
+      )}% dodge against ranged attacks.`,
+    },
+    mud: {
+      name: 'Mud',
+      text: `Stepping in takes ${r1(t.mudMoveCost)} times as long, and a unit standing in it attacks ${r1(
+        t.mudAttackSpeed * 100,
+      )}% slower.`,
+    },
+  };
 }

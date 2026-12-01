@@ -53,6 +53,13 @@ export const config: GameConfig = {
       critDamage: 1.5,
     },
   },
+  terrain: {
+    chance: 0.7,
+    minFreePerHalf: 16,
+    mudMoveCost: 3,
+    mudAttackSpeed: 0.15,
+    forestRangedDodge: 0.1,
+  },
   run: {
     lives: 3,
     loss: { livesLost: 1, goldOnLoss: false, recruitOnLoss: true, boss: 'endRun' },

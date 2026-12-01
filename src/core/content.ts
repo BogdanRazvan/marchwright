@@ -1,3 +1,4 @@
+import { validateLayout } from './terrain';
 import type { GameConfig } from './config/types';
 import type { EffectStep, TriggeredEffect } from './effects/types';
 import { BATTLE_STYLES, type ContentDb, type ContentIndex, type ItemDef, type UnitDef } from './defs';
@@ -225,6 +226,14 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     });
     if (m.paths < 2 || m.columns < 3) p.push(`${w}: map too small`);
   }
+
+  for (const [key, l] of Object.entries(db.layouts)) {
+    if (l.id !== key) p.push(`layout ${key}: id mismatch (${l.id})`);
+    p.push(...validateLayout(l, config.terrain.minFreePerHalf).map((x) => `layout ${x}`));
+  }
+  for (const act of db.acts)
+    for (const id of act.terrain?.layouts ?? [])
+      if (!db.layouts[id]) p.push(`act ${act.id}: unknown layout ${id}`);
 
   if (p.length) throw new ContentError(p);
   return { db, recipeByPair, buildsFrom, buildsInto };

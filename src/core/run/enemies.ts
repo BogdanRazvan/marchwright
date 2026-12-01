@@ -12,12 +12,13 @@ import { itemPool } from './offers';
 import { teamSizeAt } from './roster';
 
 import { COLUMN_ORDER, ENEMY_ROWS, PLAYER_ROWS } from '../board';
+import { placeable, terrainAt, type TerrainGrid } from '../terrain';
 
 /**
  * Melee in the front row, ranged in the back, centred (see ../board.ts for the halves).
  * Returns one cell per unit, in input order.
  */
-export function autoPlace(ctx: GameCtx, defs: readonly UnitId[], team: Team): Cell[] {
+export function autoPlace(ctx: GameCtx, defs: readonly UnitId[], team: Team, terrain?: TerrainGrid): Cell[] {
   const front = team === 'enemy' ? ENEMY_ROWS : PLAYER_ROWS;
   const rows = { front, back: [...front].reverse() };
   const used = new Set<string>();
@@ -25,7 +26,8 @@ export function autoPlace(ctx: GameCtx, defs: readonly UnitId[], team: Team): Ce
     for (const y of order)
       for (const x of COLUMN_ORDER) {
         const k = `${x},${y}`;
-        if (!used.has(k)) {
+        // Never on river or rock (spec 0036).
+        if (!used.has(k) && placeable(terrainAt(terrain, x, y))) {
           used.add(k);
           return { x, y };
         }
@@ -59,7 +61,13 @@ export function fuseGreedy(ctx: GameCtx, items: readonly ItemId[]): ItemId[] {
   return out;
 }
 
-export function generateEnemies(ctx: GameCtx, act: ActDef, node: MapNode, rng: Rng): BattleUnitSetup[] {
+export function generateEnemies(
+  ctx: GameCtx,
+  act: ActDef,
+  node: MapNode,
+  rng: Rng,
+  terrain?: TerrainGrid,
+): BattleUnitSetup[] {
   const cfg = ctx.config;
   // The act's own tables are indexed by its local floor; team size grows with the run floor.
   const floor = localFloor(ctx, act.id, node.floor);
@@ -75,6 +83,7 @@ export function generateEnemies(ctx: GameCtx, act: ActDef, node: MapNode, rng: R
       ctx,
       list.map((l) => l.def),
       'enemy',
+      terrain,
     );
     return list.map((l, i) => withBonus({ def: l.def, items: l.items, cell: cells[i] as Cell }));
   }
@@ -147,6 +156,7 @@ export function generateEnemies(ctx: GameCtx, act: ActDef, node: MapNode, rng: R
     ctx,
     team.map((u) => u.def),
     'enemy',
+    terrain,
   );
   return team.map((u, i) => withBonus({ def: u.def, items: items[i] ?? [], cell: cells[i] as Cell }));
 }

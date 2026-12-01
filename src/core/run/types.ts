@@ -1,3 +1,4 @@
+import type { TerrainGrid } from '../terrain';
 import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { EventId, ItemId, NodeId, UnitId, UnitUid } from '../ids';
 import type { MapGraph } from '../map/types';
@@ -49,6 +50,9 @@ export type Phase =
       readonly node: NodeId;
       readonly enemy: readonly BattleUnitSetup[];
       readonly attempt: number;
+      /** The layout this node's battlefield uses and its grid (spec 0036); absent means open ground. */
+      readonly layout?: string;
+      readonly terrain?: TerrainGrid;
     }
   /** Battle resolved. The UI re-simulates `input` to get events for playback (deterministic). */
   | {
@@ -57,6 +61,7 @@ export type Phase =
       readonly input: BattleInput;
       readonly won: boolean;
       readonly attempt: number;
+      readonly layout?: string;
     }
   | {
       readonly kind: 'reward';

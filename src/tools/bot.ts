@@ -126,6 +126,7 @@ export function arrangeBoard(ctx: GameCtx, s: RunState): RunState {
     ctx,
     chosen.map((u) => u.def),
     'player',
+    s.phase.kind === 'prepare' ? s.phase.terrain : undefined,
   );
   // Clear the board to the bench, then place.
   let st = s;

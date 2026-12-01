@@ -3645,6 +3645,21 @@ h3 {
   backdrop-filter: blur(3px);
   pointer-events: none;
 }
+.lineup-pill .tb-ground {
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--gilt-faint);
+  color: #9fd08a;
+  font-weight: 700;
+  cursor: help;
+}
+.terrain-help {
+  max-width: 340px;
+}
+.terrain-help .key-row {
+  display: block;
+  margin-top: 6px;
+}
 .lineup-pill b {
   font-size: 20px;
   font-weight: 800;

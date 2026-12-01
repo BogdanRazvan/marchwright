@@ -7,6 +7,7 @@ import { config } from './config';
 import { events } from './events';
 import { items } from './items';
 import { recipes } from './recipes';
+import { layouts } from './terrain/layouts';
 import { traits } from './traits';
 import { abilities, units } from './units';
 
@@ -18,6 +19,7 @@ export const contentDb: ContentDb = {
   recipes,
   events,
   acts: [act1, act2],
+  layouts,
 };
 
 /** Validates all content (throws ContentError with every problem) and builds the game context. */

@@ -70,6 +70,19 @@ export interface GameConfig {
       | 'critDamage'
     >;
   };
+  /** Battlefield terrain (spec 0036). */
+  readonly terrain: {
+    /** Chance a battle or elite node gets a layout (bosses never, for now). */
+    readonly chance: number;
+    /** Placeable cells each half of every layout must keep. */
+    readonly minFreePerHalf: number;
+    /** Stepping into mud takes this many times as long. */
+    readonly mudMoveCost: number;
+    /** Attack speed lost while standing in mud (0.15 = 15%). */
+    readonly mudAttackSpeed: number;
+    /** Extra dodge against ranged attacks while standing in forest. */
+    readonly forestRangedDodge: number;
+  };
   readonly run: {
     readonly lives: number; // 3
     readonly loss: {

@@ -24,6 +24,16 @@ export { simulate, cheb } from './battle/simulate';
 export { statsAt, startingStats } from './battle/inspect';
 export { battleMeter, type MeterRow } from './battle/meter';
 export { BOARD_W, BOARD_H, HALF, PLAYER_ROWS, ENEMY_ROWS, COLUMN_ORDER } from './board';
+export {
+  blocksWalk,
+  placeable,
+  resolveLayout,
+  terrainAt,
+  validateLayout,
+  type LayoutDef,
+  type TerrainGrid,
+  type TerrainKind,
+} from './terrain';
 export { generateMap, availableNodes, nodeId, shiftMap } from './map/generate';
 export { actFloorOffset, localFloor } from './run/acts';
 export { newRun, applyAction, currentAct } from './run/run';

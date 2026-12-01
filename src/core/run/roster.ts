@@ -1,3 +1,4 @@
+import { placeable, terrainAt } from '../terrain';
 import type { GameCtx } from '../context';
 import { isPlayerCell } from '../board';
 import type { ItemId, UnitId, UnitUid } from '../ids';
@@ -185,6 +186,9 @@ export function moveUnit(ctx: GameCtx, s: Draft, uid: UnitUid, to: Slot): void {
   const u = s.units.find((x) => x.uid === uid);
   if (!u) fail('No such unit');
   if (to.kind === 'board' && !isPlayerCell(to.x, to.y)) fail('Not a player cell');
+  // River and rock (spec 0036): only the ground of the battle being prepared counts.
+  if (to.kind === 'board' && s.phase.kind === 'prepare' && !placeable(terrainAt(s.phase.terrain, to.x, to.y)))
+    fail("You can't stand there");
   if (
     to.kind === 'bench' &&
     !(Number.isInteger(to.index) && to.index >= 0 && to.index < ctx.config.run.benchSize)

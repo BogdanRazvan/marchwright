@@ -1,3 +1,4 @@
+import type { LayoutDef } from './terrain';
 import type { EffectStep, TriggeredEffect } from './effects/types';
 import type { AbilityId, ActId, EventId, ItemId, TraitId, UnitId } from './ids';
 import type { BaseStats, StatMods } from './stats';
@@ -190,6 +191,8 @@ export interface ActDef {
     readonly items: readonly ItemId[];
   };
   readonly eventPool: readonly EventId[];
+  /** Battlefield terrain (spec 0036): the layouts its battles may use (default: every layout). */
+  readonly terrain?: { readonly layouts: readonly string[] };
   readonly scaling: {
     /** Enemy team budget per floor index (0-based), in unit cost (recruit point) units. */
     readonly battleBudget: readonly number[];
@@ -208,6 +211,8 @@ export interface ContentDb {
   readonly recipes: readonly RecipeDef[];
   readonly events: Readonly<Record<EventId, EventDef>>;
   readonly acts: readonly ActDef[];
+  /** Battlefield layouts (spec 0036). */
+  readonly layouts: Readonly<Record<string, LayoutDef>>;
 }
 
 /** Built once by validateContent(); lookups the engine and UI share. */

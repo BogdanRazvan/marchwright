@@ -4,12 +4,16 @@ import {
   boardTraits,
   fusionTargets,
   nextSlotPrice,
+  placeable,
+  terrainAt,
   previewEquip,
   recipeFor,
   sellValue,
   teamSize,
   teamTraits,
   type BattleUnitSetup,
+  type LayoutDef,
+  type TerrainGrid,
   type OwnedUnit,
   type Slot,
 } from '../../core';
@@ -35,6 +39,7 @@ import type { LineupSpot } from '../../render3d/types';
 import { Board3D, type Board3DUnit } from './Board3D';
 import { Modal } from './Modal';
 import { Tip } from './Tip';
+import { terrainInfo } from '../format';
 
 const INV_SLOTS = 8;
 /** Keys for enemy units in the 3D lineup (player units use their uid). */
@@ -375,14 +380,20 @@ export function BoardEditor({
       })).filter((spot) => !at({ kind: 'bench', index: spot.index }))
     : [];
 
+  const terrain = run.phase.kind === 'prepare' ? run.phase.terrain : undefined;
+  const layoutId = run.phase.kind === 'prepare' ? run.phase.layout : undefined;
+  const layout = layoutId ? ctx.content.db.layouts[layoutId] : undefined;
   const boardProps = {
     units: boardUnits,
+    terrain,
     benchSize: ctx.config.run.benchSize,
     glow: freeBench,
     selected: selection?.kind === 'unit' ? selection.uid : null,
     targets: targets.map((t) => t.uid),
     armed: selection !== null,
-    canTarget: (s: LineupSpot) => s.kind === 'bench' || s.y >= HALF,
+    // Never onto river or rock (spec 0036).
+    canTarget: (s: LineupSpot) =>
+      s.kind === 'bench' || (s.y >= HALF && placeable(terrainAt(terrain, s.x, s.y))),
     onCellClick: (s: LineupSpot) => clickSlot(toSlot(s)),
     onCellDrop: (s: LineupSpot, e: DragEvent) => {
       const p = readDrag(e);
@@ -420,6 +431,13 @@ export function BoardEditor({
                 <b>{enemy.length}</b>
                 <span className="tb-name enemy">Enemy units</span>
               </>
+            )}
+            {layout && terrain && (
+              <Tip content={<TerrainHelp layout={layout} terrain={terrain} />}>
+                <span className="tb-ground" tabIndex={0}>
+                  {layout.name}
+                </span>
+              </Tip>
             )}
           </div>
           <div className="battle-synergies player">
@@ -641,6 +659,27 @@ function PlacementHelp({ keys }: { keys?: ReactNode }) {
         <kbd>R</kbd> <span>Recipes</span> <kbd>L</kbd> <span>Library</span>
       </div>
       <div className="dim small">The bench is the row of slots in front of your line.</div>
+    </div>
+  );
+}
+
+/** The battlefield's ground (spec 0036): its name, who it favours, and what each kind of ground on it does. */
+function TerrainHelp({ layout, terrain }: { layout: LayoutDef; terrain: TerrainGrid }) {
+  const info = terrainInfo(gameCtx.config.terrain);
+  const kinds = (['river', 'bridge', 'rock', 'forest', 'mud'] as const).filter((k) => terrain.includes(k));
+  return (
+    <div className="tt terrain-help">
+      <div className="tt-head">{layout.name}</div>
+      {layout.favours !== 'none' && (
+        <div className="dim small">
+          {layout.favours === 'player' ? 'This ground favours you.' : 'This ground favours the enemy.'}
+        </div>
+      )}
+      {kinds.map((k) => (
+        <div key={k} className="key-row">
+          <b>{info[k].name}</b> {info[k].text}
+        </div>
+      ))}
     </div>
   );
 }

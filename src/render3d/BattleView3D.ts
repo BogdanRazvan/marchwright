@@ -51,7 +51,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildArena, type Arena } from './arena';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
-import type { BattleEvent, BattleResult, UnitDef } from '../core';
+import type { BattleEvent, BattleResult, TerrainKind, UnitDef } from '../core';
 import { BOARD_H, BOARD_W, HALF } from '../core';
 import {
   PREP_SEC,
@@ -84,6 +84,7 @@ import {
 } from '../art/reaction';
 import { BodyRig, restDrive, type RigDrive } from './bodyRig';
 import { createWorldLook, inkArena, maskFloor } from './ink';
+import { buildTerrain, disposeTerrain } from './terrain';
 import {
   PIXEL,
   PixelCopyShader,
@@ -293,6 +294,8 @@ interface Unit {
   statusFxAt: number;
   /** Materials currently faded for stealth. */
   ghosted: boolean;
+  /** Hidden in forest (spec 0036): drawn faded with a leaf mark until it reveals itself. */
+  covered: boolean;
   /** Second copy of each one-shot clip, so a clip that repeats back to back can crossfade into itself. */
   readonly altClips: Map<string, AnimationClip>;
   yaw: number;
@@ -414,6 +417,8 @@ const STATUS_COLOR: Record<string, string> = {
 
 /** Model opacity while stealthed. */
 const STEALTH_OPACITY = 0.35;
+/** Model opacity while hidden in forest (spec 0036). */
+const FOREST_OPACITY = 0.45;
 
 function disposeMesh(m: Mesh): void {
   m.removeFromParent();
@@ -440,6 +445,10 @@ export class BattleView3D {
   private readonly tps: number;
   private renderer: WebGLRenderer | null = null;
   private readonly scene = new Scene();
+  /** The battlefield's terrain pieces (spec 0036), if any. */
+  private terrainGroup: Group | null = null;
+  /** The grid `terrainGroup` was built from, to skip rebuilding the same ground. */
+  private terrainGrid: readonly string[] | null = null;
   /** Effects render in their own pass straight after the scene, depth tested against it. */
   private readonly fxScene = new Scene();
   private readonly camera: PerspectiveCamera;
@@ -727,6 +736,26 @@ export class BattleView3D {
    * Lineup mode: show these units standing on their cells. Units already shown with the same key
    * and def just move to their new cell; new ones drop in; the rest are removed.
    */
+  /** Lay this battlefield's terrain on the board (spec 0036); undefined clears it to open ground. */
+  setTerrain(grid: readonly TerrainKind[] | undefined): void {
+    if (this.destroyed) return;
+    const same =
+      grid === undefined
+        ? this.terrainGrid === null
+        : this.terrainGrid !== null &&
+          grid.length === this.terrainGrid.length &&
+          grid.every((k, i) => k === this.terrainGrid?.[i]);
+    if (same) return;
+    if (this.terrainGroup) disposeTerrain(this.terrainGroup);
+    this.terrainGroup = null;
+    this.terrainGrid = grid ? [...grid] : null;
+    if (!grid) return;
+    const g = buildTerrain(grid);
+    this.scene.add(g);
+    inkArena(g, this.worldLook);
+    this.terrainGroup = g;
+  }
+
   showLineup(list: readonly LineupUnit[]): void {
     if (!this.lineup || this.destroyed || !this.renderer) return;
     const keep = new Set<number>();
@@ -1888,12 +1917,14 @@ export class BattleView3D {
    */
   private statusVisuals(u: Unit): void {
     const now = this.fxSec;
-    const ghost = u.alive && u.statuses.has('stealth');
+    const ghost = u.alive && (u.statuses.has('stealth') || u.covered);
     if (ghost !== u.ghosted) {
       u.ghosted = ghost;
+      // Stealth is near invisible; forest cover (spec 0036) a little less so.
+      const faded = u.statuses.has('stealth') ? STEALTH_OPACITY : FOREST_OPACITY;
       for (const m of u.model.materials) {
         m.transparent = ghost;
-        m.opacity = ghost ? 0.35 : 1;
+        m.opacity = ghost ? faded : 1;
         m.depthWrite = !ghost;
         m.needsUpdate = true;
       }
@@ -1920,6 +1951,18 @@ export class BattleView3D {
         life: 0.35,
         size: 0.11,
         star: true,
+      });
+    }
+    if (u.covered && Math.floor(now / 0.5) !== Math.floor((now - 0.12) / 0.5)) {
+      // The leaf mark over a unit hidden in forest.
+      this.v.set(p.x, p.y + this.heightOf(u) + 0.2, p.z);
+      this.fx.particlesAt(this.v, '#6fbf5a', now, {
+        count: 1,
+        spread: 0.05,
+        speed: 0,
+        rise: 0.05,
+        life: 0.5,
+        size: 0.13,
       });
     }
     if (u.statuses.has('root')) {
@@ -2610,6 +2653,7 @@ export class BattleView3D {
       buffs: new Set(),
       statusFxAt: 0,
       ghosted: false,
+      covered: false,
       altClips: new Map(),
       yaw: e.team === 'player' ? Math.PI : 0,
       targetYaw: e.team === 'player' ? Math.PI : 0,
@@ -3013,7 +3057,8 @@ export class BattleView3D {
           e.damageType === 'magic' ? '#c9a8ff' : e.damageType === 'true' ? palette.gold : '#ffffff';
         // A critical hit (spec 0034): large, yellow, with a '!'.
         if (amount > 0 && e.crit) this.text(u, `${amount}!`, '#f2c14e', 'big');
-        else if (amount > 0) this.text(u, String(amount), color, minor ? 'small' : amount >= 300 ? 'big' : '');
+        else if (amount > 0)
+          this.text(u, String(amount), color, minor ? 'small' : amount >= 300 ? 'big' : '');
         else if (e.blocked) this.text(u, 'blocked', '#cfe4f5', 'small');
         else if (e.absorbed > 0) this.text(u, String(Math.round(e.absorbed)), '#cfe4f5', 'small');
         if (amount <= 0 && e.absorbed <= 0 && !e.blocked) return;
@@ -3393,6 +3438,11 @@ export class BattleView3D {
         el.textContent = 'Overtime';
         this.overlay.appendChild(el);
         window.setTimeout(() => el.remove(), 2300);
+        return;
+      }
+      case 'hidden': {
+        const u = this.units.get(e.uid);
+        if (u) u.covered = e.hidden;
         return;
       }
       case 'battleEnded': {

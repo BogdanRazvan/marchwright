@@ -52,6 +52,7 @@ export function BattleScreen() {
     () => (phase ? simulate(phase.input, ctx) : null),
     [phase, ctx],
   );
+  const battleTerrain = phase?.input.terrain;
 
   useEffect(() => {
     const el = host.current;
@@ -82,6 +83,7 @@ export function BattleScreen() {
       bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
       bv.onSelect = setPicked;
       setPicked(null);
+      bv.setTerrain(battleTerrain);
       bv.play(result);
     });
     return () => {
@@ -90,7 +92,7 @@ export function BattleScreen() {
       v?.destroy();
       view.current = null;
     };
-  }, [result, ctx]);
+  }, [result, ctx, battleTerrain]);
 
   // A new stage scale changes the canvas's size on screen, not its layout size: refit the resolution.
   useEffect(() => {

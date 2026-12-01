@@ -22,6 +22,7 @@
     "evolutions": "tsx src/tools/evolutions.ts",
     "stars": "tsx src/tools/stars.ts",
     "comps": "tsx src/tools/comps.ts",
+    "terrain": "tsx src/tools/terrain.ts",
     "assets": "tsx src/tools/genAssets.ts",
     "sprites": "tsx src/tools/sprites.ts",
     "check": "npm run typecheck && npm run lint && npm test"
