@@ -283,6 +283,8 @@ export const geninPilot: SpriteDef = {
   size: { w: 64, h: 60 },
   anchor: { x: 26, y: 58 },
   anims: {
+    // A parts source, never shown in battle: the daze is its rest pose.
+    stunned: anim([frame(rest, 4)], true),
     idle: anim(
       [
         frame(rest, 3),

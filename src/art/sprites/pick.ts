@@ -33,9 +33,9 @@ export function roleOfClip(clips: Clips, name: string | null | undefined): Sprit
   return 'idle';
 }
 
-/** Whether a role loops (idle and run); every other role is a one-shot. */
+/** Whether a role loops (idle, run and the stunned daze); every other role is a one-shot. */
 export function isLoopRole(role: SpriteRole): boolean {
-  return role === 'idle' || role === 'run';
+  return role === 'idle' || role === 'run' || role === 'stunned';
 }
 
 /** The frame showing `t` sixteenths into an animation, walking through the holds, clamped to its ends. */

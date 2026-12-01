@@ -1273,6 +1273,7 @@ export class BattleView3D {
           u.look.clips,
           u.alive && this.cursor < u.moveEnd && u.moveEnd - u.moveStart > 3,
           this.fxSec,
+          u.alive && u.statuses.has('stun'),
         ),
         anchor,
         u.group.position,

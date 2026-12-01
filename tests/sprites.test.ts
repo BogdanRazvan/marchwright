@@ -62,7 +62,7 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
       const a = def.anims[role];
       expect(a.frames.length, role).toBeGreaterThanOrEqual(6);
       expect(a.frames.length, role).toBeLessThanOrEqual(10);
-      expect(a.loop, role).toBe(role === 'idle' || role === 'run');
+      expect(a.loop, role).toBe(role === 'idle' || role === 'run' || role === 'stunned');
       if (role === 'attack' || role === 'cast') expect(a.contact, role).toBeDefined();
       if (a.contact !== undefined) {
         expect(a.contact).toBeGreaterThanOrEqual(0);

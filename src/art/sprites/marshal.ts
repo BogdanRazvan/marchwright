@@ -485,6 +485,18 @@ export const marshal: SpriteDef = {
       ],
       false,
     ),
+    // Stunned: slumped on bent knees, swaying, the head lolling (a loop).
+    stunned: anim(
+      [
+        frame(pose({ legs: 'legs_crouch', dy: 1, hx: 1, hy: 1 }), 3),
+        frame(pose({ legs: 'legs_crouch', dx: -1, dy: 1, hy: 2 }), 3),
+        frame(pose({ legs: 'legs_crouch', dx: -1, dy: 1, hx: -1, hy: 1 }), 3),
+        frame(pose({ legs: 'legs_crouch', dy: 1, hy: 2 }), 3),
+        frame(pose({ legs: 'legs_crouch', dx: 1, dy: 1, hx: 1, hy: 1 }), 3),
+        frame(pose({ legs: 'legs_crouch', dx: 1, dy: 1, hy: 2 }), 3),
+      ],
+      true,
+    ),
     victory: anim(
       [
         frame(rest),

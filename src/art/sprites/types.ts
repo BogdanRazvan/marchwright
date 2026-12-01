@@ -5,7 +5,18 @@
 import type { UnitId } from '../../core/ids';
 
 /** The animations each sprite draws; every clip role the battle view plays maps to one. */
-export type SpriteRole = 'idle' | 'run' | 'attack' | 'cast' | 'hit' | 'guard' | 'death' | 'dodge' | 'victory';
+export type SpriteRole =
+  | 'idle'
+  | 'run'
+  | 'attack'
+  | 'cast'
+  | 'hit'
+  | 'guard'
+  | 'death'
+  | 'dodge'
+  | 'victory'
+  /** Dazed while stunned: a slumped, swaying loop (shown by the battle view, not by a clip). */
+  | 'stunned';
 
 export const SPRITE_ROLES: readonly SpriteRole[] = [
   'idle',
@@ -17,6 +28,7 @@ export const SPRITE_ROLES: readonly SpriteRole[] = [
   'death',
   'dodge',
   'victory',
+  'stunned',
 ];
 
 /** One pixel part: one character per pixel, `.` transparent, every other a key of the def. */

@@ -239,8 +239,14 @@ export class SpriteCard {
     clips: Clips,
     moving = false,
     sec = 0,
+    stunned = false,
   ): { role: SpriteRole; index: number } {
     const picked = this.pickFromClip(mixer, clips);
+    // Stunned: the daze loop, unless a one-shot (a hit, a death) is playing over it.
+    if (stunned && (picked.role === 'idle' || picked.role === 'run')) {
+      const n = totalTicks(this.def, 'stunned');
+      return { role: 'stunned', index: frameAtTicks(this.def, 'stunned', Math.floor(sec * 16) % n) };
+    }
     if (moving && picked.role === 'idle') {
       const n = totalTicks(this.def, 'run');
       return { role: 'run', index: frameAtTicks(this.def, 'run', Math.floor(sec * 16) % n) };

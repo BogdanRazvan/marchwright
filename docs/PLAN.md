@@ -1228,3 +1228,11 @@ keeps its several entry nodes, since it is entered from the map. Saves keep the 
 The bot can take any branch again (it was held to the leftmost one), so the 11 starting gold tuned
 under that limit was too much. `npm run sim -- --runs 1000`: 11 gold 36.2%; 10 gold 30.8%, act 1
 cleared 49.1%; 9 gold 26.8%. Starting gold 11 → 10 (28.4% with the old starting picks).
+
+## Change: a stunned animation for every character (2026-12-01)
+
+Your call: all characters need a stunned animation. New sprite role `stunned`, a loop: knees bent,
+slumped, the head lolling as the body sways side to side (6 frames, 3 ticks each). The kit builds it for
+every kit character, riders included; the Marshal's own sprite has its own. The battle view shows it
+while a unit is stunned, unless a one shot (a hit, a death) plays over it; the stun stars still circle
+the head. The 3D look keeps its daze sway. Sprites and view only; no numbers changed.

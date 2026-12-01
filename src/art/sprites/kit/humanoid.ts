@@ -814,8 +814,23 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
       ];
 
   const cheer: P = k.weapon === 'none' ? { book: 'book_open', oy: -4 } : {};
+  // Stunned: knees bent, slumped, the head lolling as the body sways side to side (a loop).
+  const dazed = (dx: number, hx: number, hy: number): SpritePlacement[] =>
+    pose({ legs: 'legs_crouch', dx, dy: 1, hx, hy });
+  const stunned = anim(
+    [
+      frame(dazed(0, 1, 1), 3),
+      frame(dazed(-1, 0, 2), 3),
+      frame(dazed(-1, -1, 1), 3),
+      frame(dazed(0, 0, 2), 3),
+      frame(dazed(1, 1, 1), 3),
+      frame(dazed(1, 0, 2), 3),
+    ],
+    true,
+  );
   // A unit with no weapon (a book only) attacks with the book too.
   return {
+    stunned,
     idle: anim(
       [
         frame(rest, 3),
