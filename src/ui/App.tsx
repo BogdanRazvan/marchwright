@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { audio, music, type TrackId } from '../audio';
 import { SoundControl } from './components/SoundControl';
 import { GameMenu, SettingsScreen } from './screens/Menu';
+import { HistoryScreen } from './screens/History';
 import { EvolutionModal } from './components/EvolutionModal';
 import { TipLayer } from './components/Tip';
 import { TopBar } from './components/TopBar';
@@ -65,10 +66,10 @@ function useHotkeys(): void {
         // Esc puts down what is held, then closes what is open, then opens the game menu (spec 0042).
         if (g.pendingFuse) g.setPendingFuse(null);
         else if (g.selection) g.select(null);
-        else if (g.overlay === 'settings') g.setOverlay('menu');
+        else if (g.overlay === 'settings' || g.overlay === 'history') g.setOverlay('menu');
         else if (g.overlay) g.setOverlay(null);
         else g.setOverlay('menu');
-      } else if (g.overlay === 'menu' || g.overlay === 'settings') {
+      } else if (g.overlay === 'menu' || g.overlay === 'settings' || g.overlay === 'history') {
         // The menu holds the game: no other hotkeys behind it.
       } else if (k === 'w' && g.run.phase.kind === 'map')
         g.setOverlay(g.overlay === 'warband' ? null : 'warband');
@@ -172,6 +173,7 @@ export function App() {
       {/* The menu sits over everything, the full window too (screens that fill it reach past the stage). */}
       {hasRun && overlay === 'menu' && <GameMenu />}
       {overlay === 'settings' && <SettingsScreen />}
+      {overlay === 'history' && <HistoryScreen />}
       {hasRun && <MenuButton />}
       <SoundControl />
       <TipLayer />

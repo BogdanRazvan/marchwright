@@ -98,6 +98,9 @@ export function TitleScreen() {
           <button className="btn title-library" onClick={() => setOverlay('library')}>
             Character library <kbd>L</kbd>
           </button>
+          <button className="btn title-library" onClick={() => setOverlay('history')}>
+            Run history
+          </button>
           <button className="btn title-library" onClick={() => setOverlay('settings')}>
             Settings
           </button>

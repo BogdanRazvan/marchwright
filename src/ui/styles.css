@@ -4194,3 +4194,70 @@ h3 {
     transition: none;
   }
 }
+
+/* Run history (spec 0043). */
+.history {
+  width: min(900px, 94%);
+}
+.hist-runs {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hist-head {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 120px 1fr auto auto;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--gilt-faint);
+  background: #1b1813;
+  color: var(--parchment);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.hist-head.victory b {
+  color: var(--gold);
+}
+.hist-head.defeat b {
+  color: #e08a7a;
+}
+.hist-head:hover,
+.hist-head[aria-expanded='true'] {
+  border-color: var(--gilt-line);
+}
+.hist-body {
+  padding: 8px 6px 4px;
+}
+.hist-battles {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+}
+.hist-battle {
+  display: grid;
+  grid-template-columns: 120px 48px 1fr;
+  gap: 12px;
+  padding: 4px 8px;
+  border-left: 3px solid #6cc070;
+}
+.hist-battle.lost {
+  border-left-color: #c0504a;
+}
+.hist-battle em {
+  color: var(--dust);
+}
+.hist-teams {
+  min-width: 0;
+}

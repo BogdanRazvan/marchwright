@@ -1283,3 +1283,10 @@ fast lute and drums, a slow cymbal swell and a long hall echo. Battle and boss n
 bass and drums, with a short hall (0.5 → 0.2) and no swell.
 
 Follow up, your call: the fight music a bit faster. Battle 126 → 138 bpm, boss 132 → 144 bpm.
+
+## Change: run history (2026-12-01)
+
+Your call (spec 0043): to find out why a run was lost. The last 12 runs are kept in the browser, every
+fight with its full input, so it replays exactly. Run history on the title and in the Esc menu lists them
+and exports one as a file; `npm run history -- <file>` replays each fight with the damage reports, the
+enemy's top dealer and who fell first.

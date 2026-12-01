@@ -32,6 +32,9 @@ export function GameMenu() {
             <button className="btn menu-btn" onClick={() => setOverlay('recipes')}>
               Item recipes
             </button>
+            <button className="btn menu-btn" onClick={() => setOverlay('history')}>
+              Run history
+            </button>
             <button
               className="btn menu-btn"
               onClick={toTitle}

@@ -11,12 +11,13 @@ import {
   type UnitUid,
 } from '../core';
 import { audio } from '../audio';
+import { recordAbandon, recordStep, startRecord } from './history';
 import { createGameCtx } from '../content';
 import { getPlatform } from '../platform';
 
 const SAVE_SLOT = 'run';
 
-export type Overlay = 'warband' | 'recipes' | 'library' | 'menu' | 'settings' | null;
+export type Overlay = 'warband' | 'recipes' | 'library' | 'menu' | 'settings' | 'history' | null;
 
 /** What the player has picked up on the warband board (click-to-select, then click-to-place). */
 export type Selection =
@@ -96,6 +97,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const s = seed ?? Math.floor(Math.random() * 2 ** 31);
     const run = newRun(ctx, s);
     persist(run);
+    startRecord(run, Date.now());
     set({ run, overlay: null, selection: null, pendingFuse: null, hasSave: true, notice: null });
   },
 
@@ -116,6 +118,8 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   async abandonRun() {
+    const run = get().run;
+    if (run) recordAbandon(run, Date.now());
     await getPlatform().saves.remove(SAVE_SLOT);
     set({ run: null, overlay: null, selection: null, pendingFuse: null, hasSave: false });
   },
@@ -132,6 +136,8 @@ export const useGame = create<GameStore>((set, get) => ({
     // Gold spent (spec 0041).
     if (r.state.gold < run.gold) audio.play('coin', { gain: 0.8 });
     persist(r.state);
+    // The run history (spec 0043): a finished fight, or the end of the run.
+    recordStep(run, r.state, Date.now());
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
     set({
       run: r.state,
