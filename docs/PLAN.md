@@ -1299,3 +1299,11 @@ Follow up, your call: sound couldn't be switched on and off during a run. M was 
 or checkbox had the keyboard focus (counted as typing); now only text fields block the game's keys. The
 speaker (bottom right) is a one click mute now, bigger and in gold (red when muted); volumes and which
 music plays are in Settings.
+
+## Change: events never take the last life; the history records events (2026-12-02)
+
+Your call, after run 1229063766 (14 of 16 fights won, act 2 floor 27) ended in defeat with no lost
+fight: the last life went to an event choice. Now a choice that would cost the last life is refused
+(`eventLivesCost`, "That would cost your last life"; the event screen greys it out with "Would cost your
+last life"). The run history records every event choice and what ended the run (a fight, the boss, an
+event, or the menu); the history screen and `npm run history` show both.

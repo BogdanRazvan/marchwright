@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   benchUnits,
   canAcquire,
+  eventLivesCost,
   currentAct,
   sellValue,
   type ItemId,
@@ -429,7 +430,9 @@ export function EventScreen() {
                     ? `Needs ${r.items} loose item`
                     : r?.benchUnits !== undefined && benchCount < r.benchUnits
                       ? 'Needs a unit on the bench'
-                      : null;
+                      : eventLivesCost(c) >= run.lives
+                        ? 'Would cost your last life'
+                        : null;
               return (
                 <button
                   key={i}

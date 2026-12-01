@@ -2,7 +2,7 @@ import { simulate } from '../battle/simulate';
 import { BOARD_W, COLUMN_ORDER, PLAYER_ROWS } from '../board';
 import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
-import type { ActDef, EventOutcome } from '../defs';
+import type { ActDef, EventChoice, EventOutcome } from '../defs';
 import type { NodeId } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
 import { actFloorOffset } from './acts';
@@ -34,6 +34,11 @@ import {
   RUN_STATE_VERSION,
   type RunState,
 } from './types';
+
+/** Lives an event choice takes (0 when it takes none). */
+export function eventLivesCost(choice: EventChoice): number {
+  return choice.outcomes.reduce((n, o) => (o.kind === 'lives' && o.amount < 0 ? n - o.amount : n), 0);
+}
 
 export function currentAct(ctx: GameCtx, s: RunState): ActDef {
   const act = ctx.content.db.acts[s.act];
@@ -301,6 +306,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         s.units.filter((u) => u.slot.kind === 'bench').length < req.benchUnits
       )
         fail('Not enough units on the bench');
+      // Never the last life (your call, 2026-12-02): a choice that would end the run is refused.
+      if (eventLivesCost(choice) >= s.lives) fail('That would cost your last life');
       for (const o of choice.outcomes) applyOutcome(ctx, s, o);
       ph.chosen = a.index;
       if (s.lives <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };

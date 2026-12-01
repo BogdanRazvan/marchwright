@@ -3,7 +3,7 @@
  * afterwards. Each battle keeps its full input (both lineups, the dice, the ground), so it replays
  * exactly; `npm run history -- <file>` reads an exported run. The last `KEEP` runs stay.
  */
-import type { BattleInput, BattleReward, ItemId, NodeType, RunState, UnitId } from '../core';
+import type { BattleInput, BattleReward, GameCtx, ItemId, NodeType, RunState, UnitId } from '../core';
 
 export interface HistoryUnit {
   readonly def: UnitId;
@@ -27,6 +27,25 @@ export interface HistoryBattle {
   readonly warband: readonly HistoryUnit[];
 }
 
+/** An event choice (your call, 2026-12-02: events can cost lives, so they belong in the record). */
+export interface HistoryEvent {
+  readonly act: number;
+  readonly floor: number;
+  readonly event: string;
+  readonly title: string;
+  readonly choice: string;
+  /** Before the choice. */
+  readonly lives: number;
+  readonly gold: number;
+}
+
+/** What ended the run: the fight or event that took the last life, or the menu. */
+export type HistoryEnd =
+  | { readonly kind: 'battle'; readonly floor: number }
+  | { readonly kind: 'event'; readonly floor: number; readonly title: string; readonly choice: string }
+  | { readonly kind: 'boss' }
+  | { readonly kind: 'abandoned' };
+
 export interface HistoryRun {
   readonly id: string;
   readonly seed: number;
@@ -36,6 +55,10 @@ export interface HistoryRun {
   /** Started before the history existed: the fights before it are missing. */
   readonly partial: boolean;
   readonly battles: HistoryBattle[];
+  /** Event choices in order (missing in records made before 2026-12-02). */
+  readonly events?: HistoryEvent[];
+  /** How the run ended (missing in records made before 2026-12-02). */
+  endCause?: HistoryEnd | null;
   /** The warband when the run ended. */
   finalWarband: HistoryUnit[] | null;
   /** The content version the run was played on (the save version), for replays. */
@@ -148,14 +171,42 @@ function current(runs: HistoryRun[], run: RunState, now: number): HistoryRun {
   return rec;
 }
 
-/** After each step of a run: a finished battle is added; the end of the run closes the record. */
-export function recordStep(prev: RunState, next: RunState, now: number): void {
+/**
+ * After each step of a run: a finished battle or an event choice is added; the end of the run closes the
+ * record with what ended it.
+ */
+export function recordStep(ctx: GameCtx, prev: RunState, next: RunState, now: number): void {
   const ph = prev.phase;
   const finished = ph.kind === 'battle' && next.phase.kind !== 'battle';
+  const chose =
+    ph.kind === 'event' &&
+    ph.chosen === null &&
+    (next.phase.kind === 'ended' || (next.phase.kind === 'event' && next.phase.chosen !== null));
   const ended = next.phase.kind === 'ended' && prev.phase.kind !== 'ended';
-  if (!finished && !ended) return;
+  if (!finished && !ended && !chose) return;
   const runs = load();
   const rec = current(runs, prev, now);
+  if (ph.kind === 'event' && chose) {
+    const ev = ctx.content.db.events[ph.event];
+    const index = next.phase.kind === 'event' ? next.phase.chosen : null;
+    // The run ended on the choice: find it as the one whose outcomes took the last lives.
+    const choice =
+      index !== null && index !== undefined
+        ? ev?.choices[index]
+        : ev?.choices.find((c) => c.outcomes.some((o) => o.kind === 'lives' && o.amount < 0));
+    const node = prev.map.nodes[ph.node];
+    const entry: HistoryEvent = {
+      act: prev.act,
+      floor: node?.floor ?? 0,
+      event: ph.event,
+      title: ev?.title ?? ph.event,
+      choice: choice?.label ?? '?',
+      lives: prev.lives,
+      gold: prev.gold,
+    };
+    (rec as { events?: HistoryEvent[] }).events = [...(rec.events ?? []), entry];
+    if (ended) rec.endCause = { kind: 'event', floor: entry.floor, title: entry.title, choice: entry.choice };
+  }
   if (ph.kind === 'battle' && finished) {
     const node = prev.map.nodes[ph.node];
     rec.battles.push({
@@ -172,6 +223,10 @@ export function recordStep(prev: RunState, next: RunState, now: number): void {
     });
   }
   if (ended && next.phase.kind === 'ended') {
+    if (ph.kind === 'battle') {
+      const node = prev.map.nodes[ph.node];
+      rec.endCause = node?.type === 'boss' ? { kind: 'boss' } : { kind: 'battle', floor: node?.floor ?? 0 };
+    }
     rec.outcome = next.phase.outcome;
     rec.endedAt = now;
     rec.finalWarband = warbandOf(next);
@@ -185,6 +240,7 @@ export function recordAbandon(run: RunState, now: number): void {
   const runs = load();
   const rec = current(runs, run, now);
   rec.outcome = 'abandoned';
+  rec.endCause = { kind: 'abandoned' };
   rec.endedAt = now;
   rec.finalWarband = warbandOf(run);
   setActive(null);

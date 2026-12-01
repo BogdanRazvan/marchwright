@@ -536,3 +536,24 @@ describe('items in the run', () => {
     expect(err(s, { type: 'moveUnit', uid: 1, to: bench(1) })).toMatch(/Cannot manage/);
   });
 });
+
+describe('events never take the last life', () => {
+  const shrine = (lives: number): RunState => {
+    const s = withRoster([unit('squire', { kind: 'board', x: 3, y: 6 })], { lives });
+    const node = Object.values(s.map.nodes).find((n) => n.type === 'event')!;
+    return { ...s, phase: { kind: 'event', node: node.id, event: 'wayside_shrine', chosen: null } };
+  };
+  const bloodChoice = ctx.content.db.events.wayside_shrine!.choices.findIndex((c) =>
+    c.outcomes.some((o) => o.kind === 'lives' && o.amount < 0),
+  );
+
+  it('refuses a choice that would cost the last life', () => {
+    expect(err(shrine(1), { type: 'eventChoose', index: bloodChoice })).toMatch(/last life/);
+  });
+
+  it('allows it with lives to spare', () => {
+    const s = ok(shrine(2), { type: 'eventChoose', index: bloodChoice });
+    expect(s.lives).toBe(1);
+    expect(s.phase.kind).toBe('event');
+  });
+});

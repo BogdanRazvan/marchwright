@@ -24,7 +24,7 @@ describe('run history', () => {
     const log: BotLog = { picks: [] };
     for (let i = 0; i < 3000 && s.phase.kind !== 'ended'; i++) {
       const next = botStep(ctx, s, log);
-      recordStep(s, next, 2000 + i);
+      recordStep(ctx, s, next, 2000 + i);
       s = next;
     }
     const [run] = listRuns();
@@ -36,5 +36,23 @@ describe('run history', () => {
       expect(b.warband.length).toBeGreaterThan(0);
     }
     expect(run?.finalWarband?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('run history events', () => {
+  it('records an event choice', () => {
+    const ctx = createGameCtx();
+    let s: RunState = newRun(ctx, 9);
+    startRecord(s, 1);
+    const node = Object.values(s.map.nodes).find((n) => n.type === 'event')!;
+    s = { ...s, phase: { kind: 'event', node: node.id, event: 'wayside_shrine', chosen: null } };
+    const next = {
+      ...s,
+      phase: { kind: 'event' as const, node: node.id, event: 'wayside_shrine', chosen: 0 },
+    };
+    recordStep(ctx, s, next, 2);
+    const ev = listRuns()[0]?.events?.[0];
+    expect(ev?.title).toBe(ctx.content.db.events.wayside_shrine?.title);
+    expect(ev?.choice).toBe(ctx.content.db.events.wayside_shrine?.choices[0]?.label);
   });
 });

@@ -137,7 +137,7 @@ export const useGame = create<GameStore>((set, get) => ({
     if (r.state.gold < run.gold) audio.play('coin', { gain: 0.8 });
     persist(r.state);
     // The run history (spec 0043): a finished fight, or the end of the run.
-    recordStep(run, r.state, Date.now());
+    recordStep(ctx, run, r.state, Date.now());
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
     set({
       run: r.state,

@@ -88,6 +88,14 @@ function report(b: HistoryBattle, i: number): void {
 }
 
 run.battles.forEach(report);
+if (run.events?.length) {
+  console.log('\nEvents:');
+  for (const e of run.events)
+    console.log(
+      `  act ${e.act + 1} floor ${pad(e.floor, 2)}  ${e.title}: "${e.choice}"  (lives ${e.lives}, gold ${e.gold})`,
+    );
+}
+if (run.endCause) console.log(`\nEnded: ${JSON.stringify(run.endCause)}`);
 if (run.finalWarband)
   console.log(
     `\nFinal warband: ${run.finalWarband.map((u) => `${name(u.def)}${u.at === 'bench' ? ' (bench)' : ''}`).join(', ')}`,

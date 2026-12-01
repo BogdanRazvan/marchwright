@@ -3,7 +3,14 @@
  * (every fight replays from it exactly).
  */
 import { useState } from 'react';
-import { clearHistory, exportRun, listRuns, type HistoryBattle, type HistoryRun } from '../history';
+import {
+  clearHistory,
+  exportRun,
+  listRuns,
+  type HistoryBattle,
+  type HistoryEnd,
+  type HistoryRun,
+} from '../history';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
 
@@ -16,6 +23,19 @@ const OUTCOME: Record<NonNullable<HistoryRun['outcome']> | 'open', string> = {
 
 function when(ms: number): string {
   return new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function endText(e: HistoryEnd): string {
+  switch (e.kind) {
+    case 'battle':
+      return `Lost the last life in a fight on floor ${e.floor}.`;
+    case 'boss':
+      return 'Lost to the boss.';
+    case 'event':
+      return `Lost the last life to an event on floor ${e.floor}: ${e.title}, "${e.choice}".`;
+    case 'abandoned':
+      return 'Abandoned from the menu.';
+  }
 }
 
 function Battle({ b }: { b: HistoryBattle }) {
@@ -86,11 +106,25 @@ export function HistoryScreen() {
                         Started before the history existed: earlier fights are missing.
                       </p>
                     )}
+                    {r.endCause && <p className="hist-end">{endText(r.endCause)}</p>}
                     <ol className="hist-battles">
                       {r.battles.map((b, i) => (
                         <Battle key={i} b={b} />
                       ))}
                     </ol>
+                    {(r.events?.length ?? 0) > 0 && (
+                      <>
+                        <h4 className="hist-sub">Events</h4>
+                        <ul className="hist-events">
+                          {r.events?.map((e, i) => (
+                            <li key={i}>
+                              <span className="hist-floor">Floor {e.floor}</span> {e.title}:{' '}
+                              <em>{e.choice}</em>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
                     <button className="btn" onClick={() => exportRun(r, Date.now())}>
                       Export this run
                     </button>
