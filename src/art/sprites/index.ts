@@ -43,6 +43,9 @@ import { yokozuna } from './units/yokozuna';
 import { bearsark } from './units/bearsark';
 import { berserker } from './units/berserker';
 import { ulfhednar } from './units/ulfhednar';
+import { harpooner } from './units/harpooner';
+import { whaler } from './units/whaler';
+import { seaWolfJarl } from './units/sea_wolf_jarl';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -83,6 +86,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   bearsark,
   berserker,
   ulfhednar,
+  harpooner,
+  whaler,
+  sea_wolf_jarl: seaWolfJarl,
 };
 
 /**

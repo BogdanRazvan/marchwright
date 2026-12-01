@@ -41,6 +41,9 @@ import squire from './templars/squire';
 import bearsark from './northmen/bearsark';
 import berserker from './northmen/berserker';
 import ulfhednar from './northmen/ulfhednar';
+import harpooner from './northmen/harpooner';
+import whaler from './northmen/whaler';
+import seaWolfJarl from './northmen/sea_wolf_jarl';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -81,4 +84,7 @@ export const characters: readonly CharacterDef[] = [
   bearsark,
   berserker,
   ulfhednar,
+  harpooner,
+  whaler,
+  seaWolfJarl,
 ];

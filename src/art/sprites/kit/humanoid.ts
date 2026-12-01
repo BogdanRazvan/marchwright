@@ -654,7 +654,13 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
     melee: [at('slash', 44, 30)],
     shoot: [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
     spell: k.weapon === 'hand' ? [at('bolt', 40, 28)] : [at('bolt', 44, 30)],
-    throw: k.weapon === 'shuriken' ? [at('shuriken_star', 49, 27)] : [at('shuriken', 50, 28)],
+    // A spear thrown (the Harpooner, spec 0039) flies like a long shaft.
+    throw:
+      k.weapon === 'shuriken'
+        ? [at('shuriken_star', 49, 27)]
+        : k.weapon === 'spear'
+          ? [at('arrow_fly', 52, 30)]
+          : [at('shuriken', 50, 28)],
   };
 
   const attack =

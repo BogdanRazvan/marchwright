@@ -164,6 +164,7 @@ export function spellLook(ability: AbilityDef | undefined, faction: string): Spe
           flags.root = true;
           break;
         case 'knockback':
+        case 'pull':
           flags.knockback = true;
           break;
         case 'shield':

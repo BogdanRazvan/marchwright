@@ -80,6 +80,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'summon':
       return round1(atLevel(e.count, o.level));
     case 'knockback':
+    case 'pull':
       return round1(atLevel(e.cells, o.level));
     case 'stepBack':
       return round1(atLevel(e.to, o.level));

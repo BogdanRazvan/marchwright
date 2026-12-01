@@ -1128,3 +1128,22 @@ Tried (300 runs): act 1 ×1.15 cleared 69.3%, ×1.3 54.3%; with act 1 ×1.35, ac
 reachers, ×0.75 65.6%.
 `npm run factions` now: Northmen 2 8.5% STRONG and Northmen 6 2.9% WEAK (the new six tier), Mystic 4 6.0%
 STRONG, Marksman 2 2.9% WEAK; not tuned here.
+
+## Change: the harpoon line (2026-12-01)
+
+Your call: "add a rare northern unit line, maybe a harpoon thrower" (spec 0039). Harpooner (rare 1★,
+cost 2), Whaler (2★) and Sea Wolf Jarl (3★): Northmen Marksmen at range 3. Harpoon hits the farthest
+enemy, makes it bleed and drags it 2 / 3 / 3 cells toward him (new `pull` effect), so the dragged unit
+bleeds on the way into the axes. Barbed (2★ and 3★): basic attacks on a bleeding enemy deal 40 / 60%
+extra. The Jarl's harpoon also hits and chills up to 2 enemies beside the one he drags in.
+
+Also: the Ulfhednar's committed sprite sheet was stale (drawn before he took the greataxe); redrawn.
+
+Before → after (the before is HEAD with recruiting before battles, spec 0037):
+- `npm run sim -- --runs 500`: win rate 29.6% → 34.2%; act 1 cleared 49.8% → 52.8%. Whaler held in 40%
+  of final warbands, 66% win rate when held.
+- `npm run stars`: Harpooner > Whaler +140%, Whaler > Sea Wolf Jarl +145%; peers -0.11, -0.12, +0.06.
+  No new link under the floor, no outlier.
+- `npm run factions`: Northmen 2 8.5% (STRONG) unchanged; Northmen 4 now measurable at 4.2% (ok), 6
+  at 2.9% (WEAK). Marksman 2 4.6% → 2.9% (WEAK). Both left for a trait balance pass.
+- `npm run evolutions`: all even.

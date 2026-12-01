@@ -1364,6 +1364,9 @@ class Battle {
           this.apply(owner, target, { type: 'stun', durationSec: e.stunIfBlocked }, pc, prevDamage);
         return 0;
       }
+      case 'pull':
+        this.slide(target, owner, Math.round(atLevel(e.cells, owner.level)), true, true);
+        return 0;
       case 'root':
       case 'stealth': {
         if (!target.alive) return 0;
@@ -1410,18 +1413,23 @@ class Battle {
   }
 
   /**
-   * Moves `mover` up to `cells` cells straight away from `away`, through free cells. `forced`: a
-   * push (a quick shove) rather than the unit's own step. Returns whether it moved.
+   * Moves `mover` up to `cells` cells straight away from `away` (toward it with `toward`, a pull),
+   * through free cells. `forced`: a push (a quick shove) rather than the unit's own step. Returns
+   * whether it moved.
    */
-  slide(mover: Unit, away: Unit, cells: number, forced: boolean): boolean {
+  slide(mover: Unit, away: Unit, cells: number, forced: boolean, toward = false): boolean {
     const target = mover;
     if (!target.alive || cells <= 0 || target.stats.moveSpeed <= 0) return false;
-    const dx = Math.sign(target.cell.x - away.cell.x);
-    const dy = Math.sign(target.cell.y - away.cell.y);
-    if (dx === 0 && dy === 0) return false;
+    if (target.cell.x === away.cell.x && target.cell.y === away.cell.y) return false;
     const from = target.cell;
     let to = from;
     for (let i = 0; i < cells; i++) {
+      // A push keeps its line; a pull re-aims each cell and stops next to the puller.
+      const origin = toward ? to : from;
+      if (toward && cheb(to, away.cell) <= 1) break;
+      const sign = toward ? -1 : 1;
+      const dx = sign * Math.sign(origin.x - away.cell.x);
+      const dy = sign * Math.sign(origin.y - away.cell.y);
       const x = to.x + dx;
       const y = to.y + dy;
       if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) break;

@@ -138,6 +138,11 @@ export type Effect =
    */
   | { readonly type: 'knockback'; readonly cells: Scalar; readonly stunIfBlocked?: Scalar }
   /**
+   * Drag the target up to `cells` cells straight toward the owner, through free cells, stopping at the
+   * first one taken (the Harpooner's harpoon, spec 0039). A bleeding target bleeds for each cell.
+   */
+  | { readonly type: 'pull'; readonly cells: Scalar }
+  /**
    * The owner steps straight away from the target until it is `to` cells away, as far as free cells
    * allow (Ashigaru's Shove). Not while rooted.
    */
