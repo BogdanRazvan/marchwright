@@ -4,7 +4,7 @@ import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef, EventOutcome } from '../defs';
 import type { NodeId } from '../ids';
-import { availableNodes, generateMap, shiftMap } from '../map/generate';
+import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
 import { actFloorOffset } from './acts';
 import type { MapNode } from '../map/types';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
@@ -74,7 +74,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
   >;
   const mapRng = createRng(rng.map);
   const offset = actFloorOffset(ctx, act);
-  const map = shiftMap(generateMap(a, mapRng), offset);
+  const map = singleEntry(shiftMap(generateMap(a, mapRng), offset));
   rng.map = mapRng.state();
   const s: Draft = {
     version: RUN_STATE_VERSION,
@@ -102,9 +102,9 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
       itemsBuilt: [],
     },
   };
-  // No starting picks: the run opens on the board of its first fight (the leftmost floor-1 battle),
-  // where the first units are recruited with the starting gold.
-  const first = [...s.map.start].sort((x, y) => (s.map.nodes[x]?.col ?? 0) - (s.map.nodes[y]?.col ?? 0))[0];
+  // No starting picks: the run opens on the board of its first fight (the act's single floor-1 battle,
+  // see singleEntry), where the first units are recruited with the starting gold.
+  const first = s.map.start[0];
   if (first !== undefined) {
     s.path.push(first);
     enterNode(ctx, s, first);

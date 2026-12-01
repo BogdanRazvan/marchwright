@@ -51,13 +51,16 @@ const unit = (
 });
 
 describe('run flow', () => {
-  it('opens on the board of the leftmost floor-1 battle, with no units and the recruit row', () => {
+  it('opens on the board of the single floor-1 battle, with no units and the recruit row', () => {
     let s = newRun(ctx, 1);
     if (s.phase.kind !== 'prepare') throw new Error('expected the first fight');
     expect(s.units).toHaveLength(0);
     expect(s.lives).toBe(3);
-    const cols = s.map.start.map((id) => s.map.nodes[id]!.col);
-    expect(s.map.nodes[s.phase.node]?.col).toBe(Math.min(...cols));
+    // Floor 1 is one battle; the way forward is picked after it.
+    expect(s.map.start).toEqual([s.phase.node]);
+    expect(Object.values(s.map.nodes).filter((n) => n.floor === 1)).toHaveLength(1);
+    expect(s.map.nodes[s.phase.node]?.type).toBe('battle');
+    expect(s.map.nodes[s.phase.node]!.next.length).toBeGreaterThan(1);
     expect(s.path).toEqual([s.phase.node]);
     expect(err(s, { type: 'startBattle' })).toMatch(/at least one unit/);
     const row = s.recruitRow!;
@@ -300,9 +303,11 @@ describe('recruiting before the battle (spec 0037)', () => {
     s = ok(ok(s, { type: 'recruitBuy', index: 0 }), { type: 'recruitLock' });
     const row = s.recruitRow!.offers;
     // Back on the map, then the next battle node.
-    const next = Object.values(s.map.nodes).find((n) => n.type === 'battle' && n.id !== first)!;
-    s = { ...s, phase: { kind: 'map' }, path: [...s.path] };
-    const again = ok({ ...s, path: s.path.slice(0, -1) }, { type: 'chooseNode', node: next.id });
+    const next = availableNodes(s.map, s.path)
+      .map((id) => s.map.nodes[id]!)
+      .find((n) => n.type === 'battle')!;
+    s = { ...s, phase: { kind: 'map' } };
+    const again = ok(s, { type: 'chooseNode', node: next.id });
     expect(again.recruitRow?.offers).toEqual(row);
     expect(again.recruitRow?.locked).toBe(false);
     expect(again.recruitRow?.offers[0]?.sold).toBe(true);
@@ -455,7 +460,8 @@ describe('evolution', () => {
       { type: 'sellUnit', uid: 1 },
     );
     expect(s.gold).toBe(
-      ctx.config.run.startingGold + Math.max(1, Math.round(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund)),
+      ctx.config.run.startingGold +
+        Math.max(1, Math.round(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund)),
     );
     expect(s.inventory).toEqual(['whetstone']);
   });

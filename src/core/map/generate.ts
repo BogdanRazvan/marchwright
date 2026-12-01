@@ -130,6 +130,25 @@ export function shiftMap(map: MapGraph, offset: number): MapGraph {
   return { ...map, firstFloor: offset + 1, nodes, start: map.start.map(idOf), boss: idOf(map.boss) };
 }
 
+/**
+ * The run's opening act starts on the board of its first fight, not on the map: its floor-1 nodes
+ * merge into one battle, the one nearest the centre, which leads to every floor-2 node they led to.
+ * The way forward is chosen after that first fight.
+ */
+export function singleEntry(map: MapGraph): MapGraph {
+  const starts = map.start.map((id) => map.nodes[id]).filter((n): n is MapNode => n !== undefined);
+  if (starts.length <= 1) return map;
+  const mid = (map.columns - 1) / 2;
+  const keep = [...starts].sort((a, b) => Math.abs(a.col - mid) - Math.abs(b.col - mid) || a.col - b.col)[0]!;
+  const next = [...new Set(starts.flatMap((n) => n.next))].sort(
+    (a, b) => (map.nodes[a]?.col ?? 0) - (map.nodes[b]?.col ?? 0),
+  );
+  const nodes: Record<NodeId, MapNode> = {};
+  for (const n of Object.values(map.nodes)) if (!map.start.includes(n.id)) nodes[n.id] = n;
+  nodes[keep.id] = { ...keep, type: 'battle', next };
+  return { ...map, nodes, start: [keep.id] };
+}
+
 export function availableNodes(map: MapGraph, path: readonly NodeId[]): readonly NodeId[] {
   const cur = path[path.length - 1];
   if (cur === undefined) return map.start;

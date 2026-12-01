@@ -1216,3 +1216,15 @@ existing fallback in `rollUnitOffer`); the three-card draft never did.
 Starting gold 4 → 11, to make up for the three free picks. `npm run sim -- --runs 1000` (with the
 Ofuda nerf in the working tree): 28.4% before; no picks at 4 gold 3.3%; 8 gold 20.6% and 10 gold
 24.6% (500 runs); 12 gold 36.5%; 11 gold 28.0%, act 1 cleared 44.6%.
+
+## Change: one first battle, the way forward after it (2026-12-01)
+
+Your call: "since we don't start on the map the first node is always a battle and after the first
+battle I get to pick the direction". The run's opening map merges its floor-1 nodes into one battle
+(the one nearest the centre, `singleEntry` in `src/core/map/generate.ts`) that leads to every floor-2
+node they led to. The run opens on that battle's board; after it, every branch is open. Act 2's map
+keeps its several entry nodes, since it is entered from the map. Saves keep the map they were made with.
+
+The bot can take any branch again (it was held to the leftmost one), so the 11 starting gold tuned
+under that limit was too much. `npm run sim -- --runs 1000`: 11 gold 36.2%; 10 gold 30.8%, act 1
+cleared 49.1%; 9 gold 26.8%. Starting gold 11 → 10 (28.4% with the old starting picks).

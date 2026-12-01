@@ -65,7 +65,7 @@ export const config: GameConfig = {
     lives: 3,
     loss: { livesLost: 1, goldOnLoss: false, boss: 'endRun' },
     // No starting picks: the first units are recruited with this (4 gold plus three free picks before). Tuned with `npm run sim`.
-    startingGold: 11,
+    startingGold: 10,
     offerSize: 3,
     teamSize: { start: 3, everyFloors: 3, max: 7 },
     // Gold price of each extra board slot, in order. Four can be bought.
