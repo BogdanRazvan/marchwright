@@ -435,6 +435,8 @@ function disposeMesh(m: Mesh): void {
 export class BattleView3D {
   onProgress: ((tick: number, totalTicks: number) => void) | null = null;
   onEnd: (() => void) | null = null;
+  /** Each event as it plays live (not on a skip), with where it happens on screen, -1 left .. 1 right (spec 0041). */
+  onCue: ((e: BattleEvent, pan: number) => void) | null = null;
   /** Each team's remaining strength (health plus shields over total health, 0..1), a few times a second. */
   onTeams: ((player: number, enemy: number) => void) | null = null;
   /**
@@ -1083,6 +1085,7 @@ export class BattleView3D {
     if (this.lineup && this.opts.focus !== 'player' && this.pixelK > 0)
       lineupLeft = { orbit: { ...this.camGoal }, k: this.pixelK };
     this.onEnd = null;
+    this.onCue = null;
     this.onProgress = null;
     this.onTeams = null;
     cancelAnimationFrame(this.raf);
@@ -2801,6 +2804,15 @@ export class BattleView3D {
     });
   }
 
+  /** Where an event happens across the screen, -1 (left edge) to 1 (right edge), for sound panning. */
+  private panOf(e: BattleEvent): number {
+    const uid =
+      e.type === 'damage' || e.type === 'heal' || e.type === 'shield' ? e.target : 'uid' in e ? e.uid : null;
+    const u = uid === null ? undefined : this.units.get(uid);
+    if (!u || this.opts.width <= 0) return 0;
+    return Math.max(-1, Math.min(1, (this.project(u.group.position).x / this.opts.width) * 2 - 1));
+  }
+
   private project(p: Vector3): { x: number; y: number } {
     this.v.copy(p).project(this.cam);
     return { x: ((this.v.x + 1) / 2) * this.opts.width, y: ((1 - this.v.y) / 2) * this.opts.height };
@@ -2933,6 +2945,7 @@ export class BattleView3D {
 
   private apply(e: BattleEvent, fx: boolean): void {
     const now = this.fxSec;
+    if (fx && this.onCue) this.onCue(e, this.panOf(e));
     switch (e.type) {
       case 'unitSpawned':
         this.spawnUnit(e);

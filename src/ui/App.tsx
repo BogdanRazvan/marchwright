@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { audio, music, type TrackId } from '../audio';
+import { SoundControl } from './components/SoundControl';
 import { EvolutionModal } from './components/EvolutionModal';
 import { TipLayer } from './components/Tip';
 import { TopBar } from './components/TopBar';
@@ -75,6 +77,38 @@ function useHotkeys(): void {
   }, []);
 }
 
+/**
+ * Sound (spec 0041): audio starts on the first click or key; the music follows the screen (the march,
+ * a fight, the boss); buttons click; M mutes.
+ */
+function useSound(): void {
+  const track = useGame((s): TrackId => {
+    const ph = s.run?.phase;
+    if (!s.run || !ph) return 'map';
+    const node = 'node' in ph ? s.run.map.nodes[ph.node] : undefined;
+    if (ph.kind === 'battle') return node?.type === 'boss' ? 'boss' : 'battle';
+    return 'map';
+  });
+  useEffect(() => {
+    audio.installUnlock();
+    const onClick = (e: MouseEvent): void => {
+      const b = (e.target as Element | null)?.closest('button');
+      if (b && !b.disabled) audio.play('click', { gain: 0.6 });
+    };
+    const onKey = (e: KeyboardEvent): void => {
+      if (!isTyping(e.target) && e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey)
+        audio.set({ muted: !audio.settings.muted });
+    };
+    window.addEventListener('click', onClick, { capture: true });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('click', onClick, { capture: true });
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+  useEffect(() => music.play(track), [track]);
+}
+
 export function App() {
   const hasRun = useGame((s) => s.run !== null);
   // The fight, the board before it, its result and the shop fill the window: no top bar on those.
@@ -86,6 +120,7 @@ export function App() {
   const toast = useGame((s) => s.toast);
   const init = useGame((s) => s.init);
   useHotkeys();
+  useSound();
   useEffect(() => {
     void init();
   }, [init]);
@@ -110,6 +145,7 @@ export function App() {
         </>
       )}
       {toast && <div className="toast">{toast}</div>}
+      <SoundControl />
       <TipLayer />
     </Stage>
   );

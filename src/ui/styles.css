@@ -3957,3 +3957,65 @@ h3 {
 .battle-controls .bc-meter.on {
   border-color: var(--gilt-faint);
 }
+
+/* Sound (spec 0041): the speaker in the bottom right corner, its volumes popping up above it. */
+.sound-control {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 60;
+}
+.snd-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--gilt-line);
+  background: linear-gradient(180deg, #2d281f, #221e17);
+  color: var(--parchment);
+  cursor: pointer;
+  opacity: 0.8;
+  transition:
+    opacity var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
+}
+.snd-btn:hover,
+.snd-btn[aria-expanded='true'] {
+  opacity: 1;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.snd-btn.muted {
+  color: var(--dust);
+}
+.snd-panel {
+  position: absolute;
+  right: 0;
+  bottom: 48px;
+  width: 250px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.snd-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 30px;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.snd-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--gold);
+}
+.snd-row b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.snd-mute {
+  display: flex;
+  gap: 8px;
+}

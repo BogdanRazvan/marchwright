@@ -9,6 +9,7 @@ import { Tip } from '../components/Tip';
 import { UnitInspector } from '../components/UnitInspector';
 import { useStage, useWindowFrame } from '../Stage';
 import { useGame } from '../store';
+import { music, playBattleEvent } from '../../audio';
 
 /** Seconds the gains stay on screen after the fight before the run moves on (spec 0037). */
 const AUTO_CONTINUE_SEC = 5;
@@ -84,6 +85,7 @@ export function BattleScreen() {
         for (const fn of meterListeners.current) fn(t);
       };
       bv.onEnd = () => setDone(true);
+      bv.onCue = playBattleEvent;
       bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
       bv.onSelect = setPicked;
       setPicked(null);
@@ -157,6 +159,11 @@ export function BattleScreen() {
   useEffect(() => {
     if (done && left <= 0) dispatch({ type: 'finishBattle' });
   }, [done, left, dispatch]);
+  // The fight's sting (spec 0041): the battle music gives way to victory or defeat.
+  const won = phase?.won;
+  useEffect(() => {
+    if (done) music.sting(won ? 'victory' : 'defeat');
+  }, [done, won]);
 
   if (!run || !phase || !result || !traits) return null;
 

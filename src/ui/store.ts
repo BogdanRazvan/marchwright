@@ -10,6 +10,7 @@ import {
   type RunState,
   type UnitUid,
 } from '../core';
+import { audio } from '../audio';
 import { createGameCtx } from '../content';
 import { getPlatform } from '../platform';
 
@@ -117,9 +118,12 @@ export const useGame = create<GameStore>((set, get) => ({
     if (!run) return false;
     const r = applyAction(ctx, run, withFreshSeed(action));
     if (!r.ok) {
+      audio.play('deny');
       get().showToast(r.error);
       return false;
     }
+    // Gold spent (spec 0041).
+    if (r.state.gold < run.gold) audio.play('coin', { gain: 0.8 });
     persist(r.state);
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
     set({

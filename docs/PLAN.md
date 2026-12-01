@@ -1240,3 +1240,15 @@ the head. The 3D look keeps its daze sway. Sprites and view only; no numbers cha
 Follow up, your call: stunned units always have stars circling the head. Three stars (`StunStars`,
 `src/render3d/dizzy.ts`) orbit the head every frame for the whole stun, whatever animation plays, in
 the effects layer of both looks; they replace the short lived star particles that only trailed.
+
+## Change: sound and music (2026-12-01)
+
+Your call (spec 0041): sound, the mix of free packs and sounds made here. `src/audio/`: 16 code made
+effects (Web Audio oscillators and filtered noise: swing, shoot, hit, magic hit, crit, block, dodge, miss,
+cast, heal, shield, stun, death, click, coin, deny) with a little pitch variation and at most 4 of one at
+once; code made chiptune music (map in D minor 88 bpm, battle in A minor 132, boss in E phrygian 140,
+victory and defeat stings). Battle events play their effect panned by where they happen on screen;
+skipped battles stay silent. A speaker button (bottom right) holds volume, music, effects and mute (M).
+Kenney.nl refuses automated downloads, so its CC0 packs come by hand: a file listed in
+`public/audio/sounds.json` replaces the code made sound or track (ids and fitting Kenney files in
+`public/audio/README.md`).
