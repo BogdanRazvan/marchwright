@@ -83,7 +83,7 @@ export const traits: Record<string, TraitDef> = {
         match: 'exactly',
         appliesTo: 'allAllies',
         description: CHILL_TEXT,
-        triggers: [chill(25, -15, -30)],
+        triggers: [chill(15, -10, -20)],
       }),
       tier({
         count: 4,
@@ -97,8 +97,8 @@ export const traits: Record<string, TraitDef> = {
         match: 'exactly',
         appliesTo: 'allAllies',
         description: `${CHILL_TEXT} Northmen deal {memberStats.pct.attackDamage}% more attack damage.`,
-        triggers: [chill(45, -25, -50)],
-        memberStats: { pct: { attackDamage: 15 } },
+        triggers: [chill(55, -30, -60)],
+        memberStats: { pct: { attackDamage: 25 } },
       }),
     ],
   },
@@ -230,7 +230,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'allAllies',
         description:
           'Your units deal {stats.flat.damagePerCell}% more attack damage per cell to their target.',
-        stats: { flat: { damagePerCell: 7 } },
+        stats: { flat: { damagePerCell: 10 } },
       }),
     ],
   },

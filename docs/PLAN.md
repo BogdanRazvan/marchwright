@@ -1174,3 +1174,19 @@ First draft → final:
 Your call: "when I start a new run I should see the initial unit picking screen as the overlay over the
 map". The draft now sits over the act map, which shows dimmed and blurred behind it; after the last
 pick the map takes over. UI only; no numbers changed.
+
+## Change: faction tiers back in their bands (2026-12-01)
+
+Your call: tune the factions. Following the faction builder, `npm run factions` before → after (team
+power, per slot):
+- Northmen 2: chill 25 dps, -15% attack speed, -30% move speed → 15, -10%, -20%. +17% (8.5%, STRONG)
+  → +11% (5.4%, ok).
+- Northmen 4: unchanged, +17% (4.2 to 4.3%, ok).
+- Northmen 6: chill 45, -25%, -50% and Northmen +15% attack damage → 55, -30%, -60% and +25%. +19% (3.1%,
+  WEAK) → +26% (4.3%, ok). The tiers now climb: +11%, +17%, +26%.
+- Marksman 2: 7% damage per cell → 10%. +6% (2.8%, WEAK) → +9% (4.3%, ok).
+- Mystic 4 read 6.0% STRONG on one run and 3.9% ok on the next (120 battles a measurement): noise, not
+  tuned.
+Every tier now reads ok. `npm run sim -- --runs 500` with the same working tree: 30.6% → 26.8% (act 1
+cleared 49.6% → 47.4%, act 2 won by reachers 61.7% → 56.5%), inside the 25 to 40% the skill allows; the
+bot leaned on the old Northmen 2.
