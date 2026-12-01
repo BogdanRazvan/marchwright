@@ -196,3 +196,9 @@ class AudioEngine {
 }
 
 export const audio = new AudioEngine();
+
+// A code reload in development makes a new engine: close the old one, or its music plays on under the
+// new one (two tracks at once).
+import.meta.hot?.dispose(() => {
+  void audio.ctx?.close();
+});

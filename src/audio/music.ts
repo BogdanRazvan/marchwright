@@ -454,13 +454,21 @@ class Music {
     this.current = this.wanted;
   }
 
+  /** Stop everything at once (a code reload). */
+  stopAll(): void {
+    this.wanted = null;
+    this.stopCurrent();
+  }
+
   private stopCurrent(): void {
     const ctx = audio.ctx;
     window.clearInterval(this.timer);
     this.timer = 0;
     if (ctx && this.bus) {
       const b = this.bus;
-      b.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+      // A quick fade: the next track (a fight's) takes over at once, with nothing of the old under it.
+      b.gain.cancelScheduledValues(ctx.currentTime);
+      b.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
       window.setTimeout(() => b.disconnect(), 2500);
     }
     this.sample?.stop(ctx ? ctx.currentTime + 1 : 0);
@@ -561,3 +569,5 @@ class Music {
 }
 
 export const music = new Music();
+
+import.meta.hot?.dispose(() => music.stopAll());
