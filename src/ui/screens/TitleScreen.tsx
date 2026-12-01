@@ -94,9 +94,14 @@ export function TitleScreen() {
           </label>
         </div>
         {hasSave && <p className="dim small">Starting a new run replaces your saved run.</p>}
-        <button className="btn title-library" onClick={() => setOverlay('library')}>
-          Character library <kbd>L</kbd>
-        </button>
+        <div className="title-extra">
+          <button className="btn title-library" onClick={() => setOverlay('library')}>
+            Character library <kbd>L</kbd>
+          </button>
+          <button className="btn title-library" onClick={() => setOverlay('settings')}>
+            Settings
+          </button>
+        </div>
       </div>
     </div>
   );

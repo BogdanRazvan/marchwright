@@ -9,10 +9,8 @@ import { Tip } from '../components/Tip';
 import { UnitInspector } from '../components/UnitInspector';
 import { useStage, useWindowFrame } from '../Stage';
 import { useGame } from '../store';
+import { getSettings, useSettings } from '../settings';
 import { music, playBattleEvent } from '../../audio';
-
-/** Seconds the gains stay on screen after the fight before the run moves on (spec 0037). */
-const AUTO_CONTINUE_SEC = 5;
 
 /**
  * Plays back the battle stored in the run. The outcome is already decided by the core; the
@@ -26,7 +24,8 @@ export function BattleScreen() {
   const frame = useWindowFrame();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<BattleView3D | null>(null);
-  const [speed, setSpeed] = useState<BattleSpeed>(1);
+  const settings = useSettings();
+  const [speed, setSpeed] = useState<BattleSpeed>(() => getSettings().battleSpeed);
   const [paused, setPaused] = useState(false);
   const [done, setDone] = useState(false);
   /** The unit picked on the field, whose stats show in the side panel. */
@@ -43,7 +42,7 @@ export function BattleScreen() {
   const teamBars = useRef<HTMLDivElement>(null);
   // The damage report follows the playback tick through its own listeners (it re-renders a few times
   // a second, not the whole screen every tick).
-  const [showMeter, setShowMeter] = useState(true);
+  const [showMeter, setShowMeter] = useState(() => getSettings().showDamageReport);
   const meterListeners = useRef(new Set<(tick: number) => void>());
   const subscribeTick = useCallback((fn: (tick: number) => void) => {
     meterListeners.current.add(fn);
@@ -86,6 +85,10 @@ export function BattleScreen() {
       };
       bv.onEnd = () => setDone(true);
       bv.onCue = playBattleEvent;
+      const st = getSettings();
+      bv.shakeScale = st.screenShake ? 1 : 0;
+      bv.showNumbers = st.damageNumbers;
+      bv.setSpeed(st.battleSpeed);
       bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
       bv.onSelect = setPicked;
       setPicked(null);
@@ -107,10 +110,22 @@ export function BattleScreen() {
   }, [scale]);
 
   useEffect(() => view.current?.setSpeed(speed), [speed]);
-  useEffect(() => view.current?.setPaused(paused), [paused]);
+  // The game menu pauses the fight (spec 0042).
+  const overlay = useGame((g) => g.overlay);
+  const menuOpen = overlay === 'menu' || overlay === 'settings';
+  useEffect(() => view.current?.setPaused(paused || menuOpen), [paused, menuOpen]);
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    v.shakeScale = settings.screenShake ? 1 : 0;
+    v.showNumbers = settings.damageNumbers;
+  }, [settings]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      // The game menu holds the battle's keys while it is open (spec 0042).
+      const ov = useGame.getState().overlay;
+      if (ov === 'menu' || ov === 'settings') return;
       const k = e.key.toLowerCase();
       if (k === '1') setSpeed(1);
       else if (k === '2') setSpeed(2);
@@ -149,16 +164,16 @@ export function BattleScreen() {
   );
 
   // The fight is over (spec 0037): the gains stay on screen a few seconds, then the run moves on.
-  const [left, setLeft] = useState(AUTO_CONTINUE_SEC);
+  const [left, setLeft] = useState(() => getSettings().autoContinueSec);
   useEffect(() => {
-    if (!done) return;
+    if (!done || !settings.autoContinue || menuOpen) return;
     // The screen unmounts with its battle, so the count starts fresh each time.
     const t = window.setInterval(() => setLeft((n) => n - 1), 1000);
     return () => window.clearInterval(t);
-  }, [done]);
+  }, [done, settings.autoContinue, menuOpen]);
   useEffect(() => {
-    if (done && left <= 0) dispatch({ type: 'finishBattle' });
-  }, [done, left, dispatch]);
+    if (done && settings.autoContinue && left <= 0) dispatch({ type: 'finishBattle' });
+  }, [done, left, dispatch, settings.autoContinue]);
   // The fight's sting (spec 0041): the battle music gives way to victory or defeat.
   const won = phase?.won;
   useEffect(() => {
@@ -254,7 +269,8 @@ export function BattleScreen() {
               className={`btn primary outcome ${phase.won ? 'won' : 'lost'}`}
               onClick={() => dispatch({ type: 'finishBattle' })}
             >
-              {phase.won ? 'Victory: continue' : 'Defeat: continue'} ({Math.max(0, left)}) <kbd>Enter</kbd>
+              {phase.won ? 'Victory: continue' : 'Defeat: continue'}
+              {settings.autoContinue ? ` (${Math.max(0, left)})` : ''} <kbd>Enter</kbd>
             </button>
           )}
           <button

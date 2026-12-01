@@ -435,6 +435,9 @@ function disposeMesh(m: Mesh): void {
 export class BattleView3D {
   onProgress: ((tick: number, totalTicks: number) => void) | null = null;
   onEnd: (() => void) | null = null;
+  /** Settings (spec 0042): camera shake on heavy blows, and the floating damage and heal numbers. */
+  shakeScale = 1;
+  showNumbers = true;
   /** Each event as it plays live (not on a skip), with where it happens on screen, -1 left .. 1 right (spec 0041). */
   onCue: ((e: BattleEvent, pan: number) => void) | null = null;
   /** Each team's remaining strength (health plus shields over total health, 0..1), a few times a second. */
@@ -1655,7 +1658,7 @@ export class BattleView3D {
     const shake = this.shakeOff.set(0, 0, 0);
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dtMs / 1000);
-      const k = this.shake * 0.12;
+      const k = this.shake * 0.12 * this.shakeScale;
       shake.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, 0);
     }
     if (this.pixel) {
@@ -2901,6 +2904,7 @@ export class BattleView3D {
   }
 
   private text(u: Unit, text: string, color: string, size: '' | 'small' | 'big' = ''): void {
+    if (!this.showNumbers) return;
     const head = new Vector3(
       u.group.position.x,
       u.group.position.y + this.heightOf(u) * 0.8,

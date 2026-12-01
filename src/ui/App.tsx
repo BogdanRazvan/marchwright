@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { audio, music, type TrackId } from '../audio';
 import { SoundControl } from './components/SoundControl';
+import { GameMenu, SettingsScreen } from './screens/Menu';
 import { EvolutionModal } from './components/EvolutionModal';
 import { TipLayer } from './components/Tip';
 import { TopBar } from './components/TopBar';
@@ -56,13 +57,19 @@ function useHotkeys(): void {
       const k = e.key.toLowerCase();
       if (!g.run) {
         if (e.key === 'Escape' && g.overlay) g.setOverlay(null);
-        else if (k === 'l') g.setOverlay(g.overlay === 'library' ? null : 'library');
+        else if (k === 'l' && g.overlay !== 'settings')
+          g.setOverlay(g.overlay === 'library' ? null : 'library');
         return;
       }
       if (e.key === 'Escape') {
+        // Esc puts down what is held, then closes what is open, then opens the game menu (spec 0042).
         if (g.pendingFuse) g.setPendingFuse(null);
         else if (g.selection) g.select(null);
+        else if (g.overlay === 'settings') g.setOverlay('menu');
         else if (g.overlay) g.setOverlay(null);
+        else g.setOverlay('menu');
+      } else if (g.overlay === 'menu' || g.overlay === 'settings') {
+        // The menu holds the game: no other hotkeys behind it.
       } else if (k === 'w' && g.run.phase.kind === 'map')
         g.setOverlay(g.overlay === 'warband' ? null : 'warband');
       else if (k === 'l' && g.run.phase.kind !== 'battle')
@@ -109,6 +116,23 @@ function useSound(): void {
   useEffect(() => music.play(track), [track]);
 }
 
+/** The menu button beside the speaker (Esc opens the same menu). */
+function MenuButton() {
+  const setOverlay = useGame((s) => s.setOverlay);
+  return (
+    <button
+      className="menu-open-btn"
+      aria-label="Game menu (Esc)"
+      title="Menu (Esc)"
+      onClick={() => setOverlay('menu')}
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+    </button>
+  );
+}
+
 export function App() {
   const hasRun = useGame((s) => s.run !== null);
   // The fight, the board before it, its result and the shop fill the window: no top bar on those.
@@ -145,6 +169,10 @@ export function App() {
         </>
       )}
       {toast && <div className="toast">{toast}</div>}
+      {/* The menu sits over everything, the full window too (screens that fill it reach past the stage). */}
+      {hasRun && overlay === 'menu' && <GameMenu />}
+      {overlay === 'settings' && <SettingsScreen />}
+      {hasRun && <MenuButton />}
       <SoundControl />
       <TipLayer />
     </Stage>

@@ -16,7 +16,7 @@ import { getPlatform } from '../platform';
 
 const SAVE_SLOT = 'run';
 
-export type Overlay = 'warband' | 'recipes' | 'library' | null;
+export type Overlay = 'warband' | 'recipes' | 'library' | 'menu' | 'settings' | null;
 
 /** What the player has picked up on the warband board (click-to-select, then click-to-place). */
 export type Selection =
@@ -42,6 +42,8 @@ interface GameStore {
   readonly startNew: (seed?: number) => void;
   readonly continueRun: () => Promise<void>;
   readonly toTitle: () => void;
+  /** Delete the saved run and go back to the title (spec 0042). */
+  readonly abandonRun: () => Promise<void>;
   readonly dispatch: (action: PlayerAction) => boolean;
   readonly setOverlay: (o: Overlay) => void;
   readonly select: (s: Selection) => void;
@@ -111,6 +113,11 @@ export const useGame = create<GameStore>((set, get) => ({
   toTitle() {
     set({ run: null, overlay: null, selection: null, pendingFuse: null });
     void get().init();
+  },
+
+  async abandonRun() {
+    await getPlatform().saves.remove(SAVE_SLOT);
+    set({ run: null, overlay: null, selection: null, pendingFuse: null, hasSave: false });
   },
 
   dispatch(action) {

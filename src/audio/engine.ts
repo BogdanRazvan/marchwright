@@ -102,7 +102,7 @@ class AudioEngine {
     if (!this.ctx || !this.master || !this.musicBus || !this.sfxBus) return;
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(s.muted ? 0 : s.master, t, 0.02);
-    this.musicBus.gain.setTargetAtTime(s.music * 0.55, t, 0.02);
+    this.musicBus.gain.setTargetAtTime(s.music * 0.9, t, 0.02);
     this.sfxBus.gain.setTargetAtTime(s.sfx, t, 0.02);
   }
 

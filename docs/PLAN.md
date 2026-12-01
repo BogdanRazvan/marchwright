@@ -1252,3 +1252,14 @@ skipped battles stay silent. A speaker button (bottom right) holds volume, music
 Kenney.nl refuses automated downloads, so its CC0 packs come by hand: a file listed in
 `public/audio/sounds.json` replaces the code made sound or track (ids and fitting Kenney files in
 `public/audio/README.md`).
+
+## Change: game menu, settings and a richer score (2026-12-01)
+
+Your call (spec 0042): a normal game menu, and the music was too mono. Esc (or the menu button by the
+speaker) pauses and opens Resume, Settings, Character library, Item recipes, Main menu (the run stays
+saved) and Abandon run (asks first). The title has Settings too. Settings: volume, music, effects,
+mute; starting battle speed; continue on its own and how long to wait; damage report open; damage
+numbers; screen shake; fullscreen. The music became a small medieval band: lute arpeggios, a wide
+string pad, a flute with vibrato, a drone, bass, frame and war drums, a shaker, brass on the boss and the
+victory, all in a stereo hall reverb. Measured in a browser: peaks 0.15 to 0.27 (no clipping), left and
+right differing by about half the level (was a quarter). Music bus raised 0.55 → 0.9 of the music slider.
