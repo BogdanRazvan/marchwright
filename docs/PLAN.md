@@ -1056,3 +1056,25 @@ long cape is worn; not on riders, robes or the run.
 Your call: keep the obstacles but put them on no map yet. `config.terrain.chance` 0.7 → 0; the 12
 layouts, the engine rules and `npm run terrain` stay. Battles are back on open ground, so the win rate
 returns to its pre-terrain value (31.0% at 500 runs, spec 0034).
+
+## Change: the berserker line (2026-12-01)
+
+Your call: a second Northmen common line, "a berserker that sacrifices defense for extra dps and that
+can also throw axes" (spec 0038). Bearsark (1★, cost 1), Berserker (2★) and Ulfhednar (3★): Blade,
+melee, dps, the lowest armor and magic resist in the faction and the fastest attacks. Berserk: up to
+50 / 75 / 90% more attack damage as health drops. Blood Rage (2★ and 3★): once, below half health,
+40 / 50% faster attacks for half his armor and magic resist. Hurled Axe: one, two or three thrown axes
+at the farthest enemy, then the nearest ranged one, then a random one, each chilling. No engine change.
+
+First draft → final:
+- `npm run stars`: Ulfhednar +0.32 peer outlier → +0.05 (health 2350 → 2150, attack 195 → 150, axes
+  480 → 320). Final links: Bearsark > Berserker +138%, Berserker > Ulfhednar +155%; peers Bearsark
+  -0.06, Berserker -0.18. The one link under the floor is still Foot Archer > Longbowmen, as before.
+- `npm run sim -- --runs 500`: 31.0% before → 48.2% with the first draft (Berserker in 65% of final
+  warbands, 62.5% win rate when held) → 37.6% final (axes 110 / 260 → 80 / 130, mana 60 → 75, Berserker
+  health 1300 → 1150). Act 1 cleared 51.0% → 56.0%. With the line at 50 health the rate fell to 18%,
+  so the line itself carried the jump, not the pool.
+- `npm run factions`: Northmen 2 5.3% (ok) → 7.0% (STRONG, top of the band): two cheap commons now
+  make the pair. Northmen 4 and 6 are measurable for the first time: 2.4% and 2.7% (WEAK). Left for a
+  faction trait pass. Others moved at most 0.2 points.
+- `npm run evolutions`: all even.

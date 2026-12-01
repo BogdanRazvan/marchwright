@@ -41,6 +41,9 @@ import squire from './templars/squire';
 import thrallRaider from './northmen/thrall_raider';
 import frostRaider from './northmen/frost_raider';
 import winterJarl from './northmen/winter_jarl';
+import bearsark from './northmen/bearsark';
+import berserker from './northmen/berserker';
+import ulfhednar from './northmen/ulfhednar';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -81,4 +84,7 @@ export const characters: readonly CharacterDef[] = [
   thrallRaider,
   frostRaider,
   winterJarl,
+  bearsark,
+  berserker,
+  ulfhednar,
 ];
