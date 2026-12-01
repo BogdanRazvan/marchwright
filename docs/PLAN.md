@@ -1276,3 +1276,8 @@ Follow up, your call: you didn't like the epic fight music; back to the band ver
 Follow up, your call: no slow music during fights. The battle and boss tracks keep everything you
 liked (lute, flute, brass, bass, drums) but lose their string pad and drone, the slow layer under them.
 The map keeps its pad and drone.
+
+Follow up, your call: still a slow sound in fights. Checked in a browser during a real fight: only the
+battle track plays. The slow part was in it: the flute's long held notes (and the boss's brass) over the
+fast lute and drums, a slow cymbal swell and a long hall echo. Battle and boss now keep only the lute,
+bass and drums, with a short hall (0.5 → 0.2) and no swell.

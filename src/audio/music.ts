@@ -31,6 +31,8 @@ interface Score {
   readonly drone?: string;
   /** How loud the pad sits (0..1). */
   readonly pad?: number;
+  /** How much hall comes back (default 0.5). */
+  readonly wet?: number;
 }
 
 const SCORES: Readonly<Record<TrackId | StingId, Score>> = {
@@ -52,25 +54,23 @@ const SCORES: Readonly<Record<TrackId | StingId, Score>> = {
   battle: {
     bpm: 126,
     loop: true,
+    // Dry: a short hall, so nothing hangs on behind the beat.
+    wet: 0.2,
     chords: 'Am | Am | F | G | Am | Am | Dm | E',
     lute: '0 0 2 0 1 0 2 3',
     bass: 'r r f r r r f f',
-    flute:
-      'A5 - - - C6 - B5 A5 | E5 - - - - - . . | F5 - A5 - C6 - B5 A5 | G5 - - - B5 - D6 - |' +
-      'E6 - - D6 C6 - B5 A5 | C6 - - B5 A5 - E5 - | F5 - - E5 D5 - F5 A5 | G#5 - - - - - . .',
-    drums: 'K . t . k t t . | K . t K k t t t | K . t . k t t . | K K t K k t c .',
+    drums: 'K . t . k t t . | K . t K k t t t | K . t . k t t . | K K t K k t t .',
   },
-  // The boss: E phrygian, war drums and brass. No pad or drone: nothing slow under a fight.
+  // The boss: E phrygian, lute, bass and war drums, nothing held long.
   boss: {
     bpm: 132,
     loop: true,
+    // Dry: a short hall, so nothing hangs on behind the beat.
+    wet: 0.2,
     chords: 'E5 | F | E5 | Dm | E5 | F | G | F',
     lute: '0 0 1 0 2 0 1 0',
     bass: 'r r r r r r f r',
-    brass:
-      'E4 - - - - - F4 - | E4 - - - - - . . | G4 - - F4 E4 - D4 - | E4 - - - - - . . |' +
-      'B4 - - - C5 - B4 - | A4 - - - G4 - F4 - | G4 - A4 - B4 - D5 - | C5 - - - B4 - - -',
-    drums: 'K . K t K . t t | K . K t K t c . | K . K t K . t t | K K K t K t c c',
+    drums: 'K . K t K . t t | K . K t K t t . | K . K t K . t t | K K K t K t t t',
   },
   victory: {
     bpm: 112,
@@ -497,7 +497,7 @@ class Music {
     const hall = ctx.createConvolver();
     hall.buffer = this.impulse;
     const wet = ctx.createGain();
-    wet.gain.value = 0.5;
+    wet.gain.value = SCORES[id].wet ?? 0.5;
     hall.connect(wet);
     wet.connect(bus);
     const send = ctx.createGain();
