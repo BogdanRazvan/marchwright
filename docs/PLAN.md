@@ -1115,3 +1115,16 @@ unit for it):
 - Chosen +2, +3 from floor 11: 32.4% (500 runs). The curve moved: act 1 cleared 83.4% (was 51.0%), act 2
   won by 38.8% of those who reach it (was 60.8%). Early buying makes act 1 easier; act 2 is now where
   runs end. Worth a look with the act budgets.
+
+## Change: act budgets after recruiting moved before battles (2026-12-01)
+
+Your call: put the act curve back. Act 1 `battleBudget` ×1.35 (rounded), act 2 ×0.8.
+`npm run sim -- --runs 500`, against the old curve (recruit points after battle):
+- Win rate 31.0% → 32.4% (spec 0037, budgets unchanged) → 29.6% now.
+- Act 1 cleared 51.0% → 83.4% → 49.8%.
+- Act 2 won by those who reach it 60.8% → 38.8% → 59.4%; the act 2 boss is again where most runs end
+  (32.0% → 32.8%).
+Tried (300 runs): act 1 ×1.15 cleared 69.3%, ×1.3 54.3%; with act 1 ×1.35, act 2 ×0.85 won 49.7% of
+reachers, ×0.75 65.6%.
+`npm run factions` now: Northmen 2 8.5% STRONG and Northmen 6 2.9% WEAK (the new six tier), Mystic 4 6.0%
+STRONG, Marksman 2 2.9% WEAK; not tuned here.
