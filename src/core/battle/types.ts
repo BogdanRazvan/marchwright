@@ -119,6 +119,23 @@ export type BattleEvent =
       readonly total: number;
     }
   | { readonly type: 'mana'; readonly tick: number; readonly uid: BattleUid; readonly mana: number }
+  /** A rune carved on a cell (spec 0040). */
+  | {
+      readonly type: 'runePlaced';
+      readonly tick: number;
+      readonly id: number;
+      readonly owner: BattleUid;
+      readonly cell: Cell;
+      readonly untilTick: number;
+    }
+  /** A rune gone: stepped on, burst (its time ran out or a chain set it off), or faded with its carver. */
+  | {
+      readonly type: 'runeEnded';
+      readonly tick: number;
+      readonly id: number;
+      readonly cell: Cell;
+      readonly how: 'stepped' | 'burst' | 'faded';
+    }
   | {
       readonly type: 'statusApplied';
       readonly tick: number;

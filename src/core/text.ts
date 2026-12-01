@@ -78,6 +78,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'stealth':
       return round1(atLevel(e.durationSec, o.level));
     case 'summon':
+    case 'rune':
       return round1(atLevel(e.count, o.level));
     case 'knockback':
     case 'pull':

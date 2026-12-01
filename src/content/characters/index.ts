@@ -44,6 +44,9 @@ import ulfhednar from './northmen/ulfhednar';
 import harpooner from './northmen/harpooner';
 import whaler from './northmen/whaler';
 import seaWolfJarl from './northmen/sea_wolf_jarl';
+import runeCarver from './northmen/rune_carver';
+import runemaster from './northmen/runemaster';
+import galdrElder from './northmen/galdr_elder';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -87,4 +90,7 @@ export const characters: readonly CharacterDef[] = [
   harpooner,
   whaler,
   seaWolfJarl,
+  runeCarver,
+  runemaster,
+  galdrElder,
 ];

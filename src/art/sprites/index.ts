@@ -46,6 +46,9 @@ import { ulfhednar } from './units/ulfhednar';
 import { harpooner } from './units/harpooner';
 import { whaler } from './units/whaler';
 import { seaWolfJarl } from './units/sea_wolf_jarl';
+import { runeCarver } from './units/rune_carver';
+import { runemaster } from './units/runemaster';
+import { galdrElder } from './units/galdr_elder';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -89,6 +92,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   harpooner,
   whaler,
   sea_wolf_jarl: seaWolfJarl,
+  rune_carver: runeCarver,
+  runemaster,
+  galdr_elder: galdrElder,
 };
 
 /**

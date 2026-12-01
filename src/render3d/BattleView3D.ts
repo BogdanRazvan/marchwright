@@ -420,6 +420,9 @@ const STEALTH_OPACITY = 0.35;
 /** Model opacity while hidden in forest (spec 0036). */
 const FOREST_OPACITY = 0.45;
 
+/** Runes glow frost blue, the Northmen's magic (spec 0040). */
+const RUNE_COLOR = '#9ad8ff';
+
 function disposeMesh(m: Mesh): void {
   m.removeFromParent();
   m.geometry.dispose();
@@ -540,6 +543,8 @@ export class BattleView3D {
   /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
   private readonly handles = new Map<number, HTMLElement>();
   private readonly marks = new Map<number, Mesh>();
+  /** Runes carved on the ground (spec 0040), by rune id. */
+  private readonly runeMarks = new Map<number, Mesh>();
   /** Floating numbers per unit: how many are up right now, so new ones fan out instead of stacking. */
   private readonly numStack = new Map<number, { n: number; at: number }>();
   private teamsAt = 0;
@@ -682,6 +687,7 @@ export class BattleView3D {
     for (const u of this.units.values()) this.removeUnit(u);
     this.units.clear();
     this.castSchool.clear();
+    this.clearRunes();
     this.fx.clear();
     this.sfx.clear();
     this.overlay.querySelectorAll('.mw3-num,.mw3-label,.mw3-banner,.mw3-count').forEach((n) => n.remove());
@@ -1082,6 +1088,7 @@ export class BattleView3D {
     this.units.clear();
     for (const m of this.marks.values()) disposeMesh(m);
     this.marks.clear();
+    this.clearRunes();
     if (this.hoverTile) disposeMesh(this.hoverTile);
     if (this.benchGroup) {
       const first = this.benchGroup.children[0] as Mesh | undefined;
@@ -1690,6 +1697,11 @@ export class BattleView3D {
   }
 
   // ----------------------------------------------------------------------------- geometry
+
+  private clearRunes(): void {
+    for (const m of this.runeMarks.values()) disposeMesh(m);
+    this.runeMarks.clear();
+  }
 
   private cellToWorld(x: number, y: number, out: Vector3): Vector3 {
     return out.set(x - (BOARD_W - 1) / 2, 0.06, y - (BOARD_H - 1) / 2);
@@ -3443,6 +3455,39 @@ export class BattleView3D {
       case 'hidden': {
         const u = this.units.get(e.uid);
         if (u) u.covered = e.hidden;
+        return;
+      }
+      case 'runePlaced': {
+        // A frost-blue ring with a glyph bar, flat on the cell, until it goes off (spec 0040).
+        const g = new RingGeometry(0.18, 0.34, 6, 1);
+        const m = new Mesh(
+          g,
+          new MeshBasicMaterial({
+            color: RUNE_COLOR,
+            transparent: true,
+            opacity: 0.75,
+            blending: AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        m.rotation.x = -Math.PI / 2;
+        m.renderOrder = 2;
+        const at = this.cellToWorld(e.cell.x, e.cell.y, new Vector3());
+        m.position.set(at.x, 0.09, at.z);
+        this.scene.add(m);
+        this.runeMarks.set(e.id, m);
+        if (fx) this.fx.ring(at, 0.1, 0.5, RUNE_COLOR, now, 0.35);
+        return;
+      }
+      case 'runeEnded': {
+        const m = this.runeMarks.get(e.id);
+        if (m) disposeMesh(m);
+        this.runeMarks.delete(e.id);
+        if (fx && e.how !== 'faded') {
+          const at = this.cellToWorld(e.cell.x, e.cell.y, new Vector3());
+          this.fx.ring(at, 0.2, e.how === 'burst' ? 1.5 : 0.9, RUNE_COLOR, now, 0.45);
+          this.fx.particlesAt(at, RUNE_COLOR, now);
+        }
         return;
       }
       case 'battleEnded': {

@@ -156,6 +156,18 @@ interface Charge {
   readonly pc: ProcCtx;
 }
 
+type RuneEffect = Extract<Effect, { type: 'rune' }>;
+
+/** A rune on the ground (spec 0040). */
+interface Rune {
+  readonly id: number;
+  readonly owner: Unit;
+  readonly cell: Cell;
+  readonly until: number;
+  readonly spec: RuneEffect;
+  readonly depth: number;
+}
+
 interface ProcCtx {
   readonly cause: ProcCause;
   readonly eventSource?: Unit | null;
@@ -214,6 +226,9 @@ class Battle {
   traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
   /** teamOnce trait triggers already registered, keyed by team. */
   readonly teamOnceTaken = new Set<string>();
+  /** Runes on the ground (spec 0040), oldest first. */
+  runes: Rune[] = [];
+  nextRune = 1;
 
   /** The battlefield (spec 0036); undefined is open ground. */
   readonly terrain: TerrainGrid | undefined;
@@ -505,6 +520,7 @@ class Battle {
   upkeep(): void {
     const t = this.tick;
     const pulse = this.sec(0.5);
+    for (const r of this.runes.slice()) if (t >= r.until) this.burstRune(r);
     for (const u of this.units) {
       if (!u.alive) continue;
       // statuses
@@ -925,6 +941,7 @@ class Battle {
     });
     this.updateCover(u);
     this.moved(u, 1);
+    this.entered(u, [step]);
     return true;
   }
 
@@ -1364,6 +1381,9 @@ class Battle {
           this.apply(owner, target, { type: 'stun', durationSec: e.stunIfBlocked }, pc, prevDamage);
         return 0;
       }
+      case 'rune':
+        if (owner.alive) this.carveRunes(owner, target, e, pc);
+        return 0;
       case 'pull':
         this.slide(target, owner, Math.round(atLevel(e.cells, owner.level)), true, true);
         return 0;
@@ -1423,6 +1443,7 @@ class Battle {
     if (target.cell.x === away.cell.x && target.cell.y === away.cell.y) return false;
     const from = target.cell;
     let to = from;
+    const path: Cell[] = [];
     for (let i = 0; i < cells; i++) {
       // A push keeps its line; a pull re-aims each cell and stops next to the puller.
       const origin = toward ? to : from;
@@ -1434,6 +1455,7 @@ class Battle {
       const y = to.y + dy;
       if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) break;
       to = { x, y };
+      path.push(to);
     }
     if (to === from) return false;
     this.grid.delete(cellKey(from));
@@ -1454,7 +1476,66 @@ class Battle {
     });
     this.updateCover(target);
     this.moved(target, cheb(from, to));
+    this.entered(target, path);
     return true;
+  }
+
+  // ---------- runes (spec 0040) ----------
+
+  /** Carve runes on the free cells nearest `near`, the side facing the owner first. */
+  carveRunes(owner: Unit, near: Unit, e: RuneEffect, pc: ProcCtx): void {
+    const count = Math.round(atLevel(e.count, owner.level));
+    const taken = new Set(this.runes.map((r) => cellKey(r.cell)));
+    const free: Cell[] = [];
+    for (let y = 0; y < BOARD_H; y++)
+      for (let x = 0; x < BOARD_W; x++) {
+        const k = y * BOARD_W + x;
+        if (!this.grid.has(k) && !this.blocked(x, y) && !taken.has(k)) free.push({ x, y });
+      }
+    free.sort((a, b) => cheb(near.cell, a) - cheb(near.cell, b) || cheb(owner.cell, a) - cheb(owner.cell, b));
+    const until = this.tick + this.sec(atLevel(e.durationSec, owner.level));
+    for (const cell of free.slice(0, count)) {
+      const r: Rune = { id: this.nextRune++, owner, cell, until, spec: e, depth: pc.depth + 1 };
+      this.runes.push(r);
+      this.emit({ type: 'runePlaced', tick: this.tick, id: r.id, owner: owner.uid, cell, untilTick: until });
+    }
+  }
+
+  /** A unit came onto these cells, in order: the first enemy rune among them goes off under it. */
+  entered(u: Unit, cells: readonly Cell[]): void {
+    for (const c of cells) {
+      if (!u.alive) return;
+      const r = this.runes.find((x) => x.cell.x === c.x && x.cell.y === c.y && x.owner.team !== u.team);
+      if (!r) continue;
+      this.endRune(r, 'stepped');
+      const pc: ProcCtx = { cause: 'ability', eventTarget: u, depth: r.depth };
+      for (const eff of r.spec.step) this.apply(r.owner, u, eff, pc, 0);
+      this.runeMana(r);
+      if (r.spec.chain) for (const o of this.runes.filter((x) => x.owner === r.owner)) this.burstRune(o);
+    }
+  }
+
+  /** The rune bursts: every enemy of its carver on or next to it takes the burst. */
+  burstRune(r: Rune): void {
+    if (!this.runes.includes(r)) return;
+    this.endRune(r, 'burst');
+    const pc: ProcCtx = { cause: 'ability', depth: r.depth };
+    const hit = this.units.filter((o) => o.alive && o.team !== r.owner.team && cheb(o.cell, r.cell) <= 1);
+    for (const o of hit) for (const eff of r.spec.burst) this.apply(r.owner, o, eff, pc, 0);
+    this.runeMana(r);
+  }
+
+  /** The carver's mana for one of his runes going off. */
+  runeMana(r: Rune): void {
+    const m = r.spec.manaOnTrigger === undefined ? 0 : atLevel(r.spec.manaOnTrigger, r.owner.level);
+    if (m > 0 && r.owner.alive) this.gainMana(r.owner, m);
+  }
+
+  endRune(r: Rune, how: 'stepped' | 'burst' | 'faded'): void {
+    const i = this.runes.indexOf(r);
+    if (i < 0) return;
+    this.runes.splice(i, 1);
+    this.emit({ type: 'runeEnded', tick: this.tick, id: r.id, cell: r.cell, how });
   }
 
   applyBuff(owner: Unit, target: Unit, spec: BuffSpec): void {
@@ -1722,6 +1803,7 @@ class Battle {
     u.alive = false;
     this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
+    for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');
     for (const d of u.dots) if (d.spreadTicks > 0 && !d.heal) this.spreadDot(u, d);
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
   }

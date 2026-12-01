@@ -143,6 +143,23 @@ export type Effect =
    */
   | { readonly type: 'pull'; readonly cells: Scalar }
   /**
+   * Carve `count` runes on the free cells nearest the target, the side facing the owner first (the
+   * Rune Carver, spec 0040). An enemy that steps onto one (on foot, pushed or dragged across) takes
+   * `step`; a rune nobody steps on bursts after `durationSec`, giving `burst` to every enemy on or next
+   * to it. Runes fade when their carver dies.
+   */
+  | {
+      readonly type: 'rune';
+      readonly count: Scalar;
+      readonly durationSec: Scalar;
+      readonly step: readonly Effect[];
+      readonly burst: readonly Effect[];
+      /** When one of the owner's runes is stepped on, all his others burst at once. */
+      readonly chain?: boolean;
+      /** Mana the owner gains each time one of his runes goes off, stepped or burst. */
+      readonly manaOnTrigger?: Scalar;
+    }
+  /**
    * The owner steps straight away from the target until it is `to` cells away, as far as free cells
    * allow (Ashigaru's Shove). Not while rooted.
    */

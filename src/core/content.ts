@@ -47,6 +47,10 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (e.type === 'knockback' && e.stunIfBlocked !== undefined && !(atLevel(e.stunIfBlocked, 1) > 0))
           p.push(`${where}: step ${i} stunIfBlocked must be positive`);
         if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
+        if (e.type === 'rune' && (e.step.length === 0 || e.burst.length === 0))
+          p.push(`${where}: step ${i} rune needs step and burst effects`);
+        if (e.type === 'rune' && [...e.step, ...e.burst].some((x) => x.type === 'rune'))
+          p.push(`${where}: step ${i} a rune cannot carve runes`);
       }
     });
   };

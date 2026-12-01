@@ -1147,3 +1147,24 @@ Before → after (the before is HEAD with recruiting before battles, spec 0037):
 - `npm run factions`: Northmen 2 8.5% (STRONG) unchanged; Northmen 4 now measurable at 4.2% (ok), 6
   at 2.9% (WEAK). Marksman 2 4.6% → 2.9% (WEAK). Both left for a trait balance pass.
 - `npm run evolutions`: all even.
+
+## Change: the rune line (2026-12-01)
+
+Your call: "build the rune carver line" (spec 0040). Rune Carver (unique 1★, cost 3), Runemaster (2★)
+and Galdr Elder (3★): Northmen Mystics at range 3 who trap the ground. Carve Runes puts 2 / 3 / 4 runes
+beside the target for 5s. Stepping on one, on foot or pushed or dragged across, roots and hurts; a rune
+nobody touches bursts at the end, hurting and chilling the enemies next to it. The Runemaster gains 20
+mana whenever a rune goes off; the Galdr Elder's runes all burst when one is stepped on. New engine
+effect `rune` with `runePlaced` / `runeEnded` events, drawn as frost-blue rings on the board. The
+Harpooner and Whaler drag enemies across runes, so the two lines combine.
+
+First draft → final:
+- `npm run stars`: Rune Carver -0.41 and Runemaster -0.35 against the Ofuda line (weak outliers) →
+  -0.26 and -0.29 (Carver health 720 → 880, attack 60 → 80, speed 0.75 → 0.8, runes 120 / 80 → 170 /
+  110; Runemaster health 1650 → 1800, attack 150 → 165, runes 260 / 180 → 360 / 240). With the Ofuda
+  Scribe nerf in the working tree the Carver sits at -0.04. Links +141% and +135%.
+- `npm run sim -- --runs 500`: 34.2% (harpoon line) → 31.6%; act 1 cleared 52.8% → 51.6%. With the
+  Scribe nerf too: 30.6%. Runemaster held in 41% of final warbands, 67% win rate when held.
+- `npm run factions`: Northmen 2 8.5% (STRONG) and 4 4.3% unchanged; 6 2.9% → 3.1% (WEAK). Mystic 2
+  4.2%, 4 4.9% (ok).
+- `npm run evolutions`: all even.
