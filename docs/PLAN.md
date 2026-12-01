@@ -1272,3 +1272,7 @@ with crashes, drier hall. Battle 126 → 144 bpm (A minor: Am F C G Am F G E), b
 
 Follow up, your call: you didn't like the epic fight music; back to the band version before it (battle
 126 bpm with the pad and drone, boss 132 bpm). The fix that stops two tracks playing at once stays.
+
+Follow up, your call: no slow music during fights. The battle and boss tracks keep everything you
+liked (lute, flute, brass, bass, drums) but lose their string pad and drone, the slow layer under them.
+The map keeps its pad and drone.

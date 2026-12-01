@@ -48,29 +48,25 @@ const SCORES: Readonly<Record<TrackId | StingId, Score>> = {
       'F5 - - G5 A5 - D6 - | C6 - - A5 F5 - A5 - | B5 - - A5 G5 - E5 - | A5 - - - - - . .',
     drums: 'k . . s t . s . | k . . s t . s s',
   },
-  // A fight: A aeolian, driving lute, war drums and a fierce flute.
+  // A fight: A aeolian, driving lute, war drums and a fierce flute. No pad or drone: nothing slow under a fight.
   battle: {
     bpm: 126,
     loop: true,
     chords: 'Am | Am | F | G | Am | Am | Dm | E',
     lute: '0 0 2 0 1 0 2 3',
     bass: 'r r f r r r f f',
-    drone: 'A1',
-    pad: 0.6,
     flute:
       'A5 - - - C6 - B5 A5 | E5 - - - - - . . | F5 - A5 - C6 - B5 A5 | G5 - - - B5 - D6 - |' +
       'E6 - - D6 C6 - B5 A5 | C6 - - B5 A5 - E5 - | F5 - - E5 D5 - F5 A5 | G#5 - - - - - . .',
     drums: 'K . t . k t t . | K . t K k t t t | K . t . k t t . | K K t K k t c .',
   },
-  // The boss: E phrygian, war drums, brass and a dark drone.
+  // The boss: E phrygian, war drums and brass. No pad or drone: nothing slow under a fight.
   boss: {
     bpm: 132,
     loop: true,
     chords: 'E5 | F | E5 | Dm | E5 | F | G | F',
     lute: '0 0 1 0 2 0 1 0',
     bass: 'r r r r r r f r',
-    drone: 'E1',
-    pad: 0.75,
     brass:
       'E4 - - - - - F4 - | E4 - - - - - . . | G4 - - F4 E4 - D4 - | E4 - - - - - . . |' +
       'B4 - - - C5 - B4 - | A4 - - - G4 - F4 - | G4 - A4 - B4 - D5 - | C5 - - - B4 - - -',
