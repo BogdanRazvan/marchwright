@@ -1201,3 +1201,18 @@ board phase (`prepare.draft`); the run save is version 6, and a save from the ol
 the map with its picks undone, to be made again at the first fight.
 
 - `npm run sim -- --runs 1000`: 28.4% before and after (same bot picks, same fights).
+
+## Change: no starting picks (2026-12-01)
+
+Your call: "don't start with any units, just start with this screen" (the board before a fight, with
+the recruit row; replaces both drafts earlier today). A new run opens on the board of its first fight,
+the leftmost floor-1 battle, with no units and the recruit row open; the first units are bought there
+like any other. The draft is gone (`draftPick`, `config.run.draftRounds`, the draft screen). A
+recruited unit now goes straight into the line while it has room (melee in front, ranged behind),
+else to the bench. Run save version 7: a save in the starting picks keeps the units already picked.
+The floor-1 recruit row has five slots, so it can run the commons dry and show a unique (the
+existing fallback in `rollUnitOffer`); the three-card draft never did.
+
+Starting gold 4 → 11, to make up for the three free picks. `npm run sim -- --runs 1000` (with the
+Ofuda nerf in the working tree): 28.4% before; no picks at 4 gold 3.3%; 8 gold 20.6% and 10 gold
+24.6% (500 runs); 12 gold 36.5%; 11 gold 28.0%, act 1 cleared 44.6%.

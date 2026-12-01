@@ -27,7 +27,10 @@ function withRoster(units: Omit<OwnedUnit, 'uid'>[], patch: Partial<RunState> = 
   const s = newRun(ctx, 123);
   return {
     ...s,
+    // Back on the map before the first node: newRun opens on the first fight.
     phase: { kind: 'map' },
+    path: [],
+    recruitRow: null,
     units: units.map((u, i) => ({ ...u, uid: i + 1 })),
     nextUid: units.length + 1,
     ...patch,
@@ -48,43 +51,47 @@ const unit = (
 });
 
 describe('run flow', () => {
-  it('opens on the map; the first fight starts with a 3-round draft over its board', () => {
+  it('opens on the board of the leftmost floor-1 battle, with no units and the recruit row', () => {
     let s = newRun(ctx, 1);
-    expect(s.phase.kind).toBe('map');
+    if (s.phase.kind !== 'prepare') throw new Error('expected the first fight');
     expect(s.units).toHaveLength(0);
     expect(s.lives).toBe(3);
-    s = ok(s, { type: 'chooseNode', node: availableNodes(s.map, s.path)[0]! });
-    for (let i = 0; i < 3; i++) {
-      if (s.phase.kind !== 'prepare' || !s.phase.draft) throw new Error('expected the draft');
-      expect(s.phase.draft.round).toBe(i);
-      expect(s.phase.draft.offer).toHaveLength(3);
-      for (const id of s.phase.draft.offer) {
-        expect(ctx.content.db.units[id]).toMatchObject({ stars: 1 });
-        expect(ctx.content.db.units[id]?.rarity).toBeLessThanOrEqual(2);
-      }
-      expect(err(s, { type: 'startBattle' })).toMatch(/starting units/);
-      s = ok(s, { type: 'draftPick', index: 0 });
-      // Each pick lands on the board behind the draft.
-      expect(boardUnits(s).length).toBe(Math.min(i + 1, s.units.length));
-    }
-    expect(s.phase.kind === 'prepare' && s.phase.draft).toBeFalsy();
-    expect(s.units.length).toBeGreaterThanOrEqual(1);
-    expect(err(s, { type: 'draftPick', index: 0 })).toMatch(/Not drafting/);
+    const cols = s.map.start.map((id) => s.map.nodes[id]!.col);
+    expect(s.map.nodes[s.phase.node]?.col).toBe(Math.min(...cols));
+    expect(s.path).toEqual([s.phase.node]);
+    expect(err(s, { type: 'startBattle' })).toMatch(/at least one unit/);
+    const row = s.recruitRow!;
+    // Recruits go straight onto the board while it has room.
+    const cheap = row.offers.findIndex((o) => o.cost <= s.gold);
+    s = ok(s, { type: 'recruitBuy', index: cheap });
+    expect(boardUnits(s)).toHaveLength(1);
+    s = ok(s, { type: 'startBattle' });
+    expect(s.phase.kind).toBe('battle');
   });
 
-  it('a warband that already has units gets no draft', () => {
-    const s = withRoster([unit('squire', { kind: 'board', x: 3, y: 4 })], { path: [] });
-    const r = ok(s, { type: 'chooseNode', node: availableNodes(s.map, s.path)[0]! });
-    expect(r.phase.kind).toBe('prepare');
-    expect(r.phase.kind === 'prepare' && r.phase.draft).toBeFalsy();
+  it('a recruit waits on the bench once the board is full', () => {
+    const s = withRoster(
+      [
+        unit('squire', { kind: 'board', x: 2, y: 4 }),
+        unit('genin', { kind: 'board', x: 3, y: 4 }),
+        unit('foot_archer', { kind: 'board', x: 3, y: 7 }),
+      ],
+      { path: [] },
+    );
+    let r = ok(s, { type: 'chooseNode', node: availableNodes(s.map, s.path)[0]! });
+    r = { ...r, gold: 20 };
+    const i = r.recruitRow!.offers.findIndex((o) => !['squire', 'genin', 'foot_archer'].includes(o.id));
+    r = ok(r, { type: 'recruitBuy', index: i });
+    expect(boardUnits(r)).toHaveLength(3);
+    expect(r.units.filter((u) => u.slot.kind === 'bench')).toHaveLength(1);
   });
 
   it('only allows moving to connected nodes', () => {
-    let s = newRun(ctx, 2);
+    let s = { ...newRun(ctx, 2), phase: { kind: 'map' as const }, path: [] };
     const far = Object.values(s.map.nodes).find((n) => n.floor === 3)!;
     expect(err(s, { type: 'chooseNode', node: far.id })).toMatch(/not reachable/);
     const first = availableNodes(s.map, s.path)[0]!;
-    s = ok(s, { type: 'chooseNode', node: first });
+    s = ok(s, { type: 'chooseNode', node: first }) as typeof s;
     expect(s.phase.kind).toBe('prepare'); // floor 1 is always a battle
   });
 
@@ -448,7 +455,7 @@ describe('evolution', () => {
       { type: 'sellUnit', uid: 1 },
     );
     expect(s.gold).toBe(
-      4 + Math.max(1, Math.round(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund)),
+      ctx.config.run.startingGold + Math.max(1, Math.round(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund)),
     );
     expect(s.inventory).toEqual(['whetstone']);
   });

@@ -5,7 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 6;
+export const RUN_STATE_VERSION = 7;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -58,11 +58,6 @@ export type Phase =
       /** The layout this node's battlefield uses and its grid (spec 0036); absent means open ground. */
       readonly layout?: string;
       readonly terrain?: TerrainGrid;
-      /**
-       * The starting picks, shown over the board before the first fight: one of `offer` per round, each
-       * going straight onto the board. Nothing else happens on this screen until it is done.
-       */
-      readonly draft?: { readonly round: number; readonly offer: readonly UnitId[] };
     }
   /** Battle resolved. The UI re-simulates `input` to get events for playback (deterministic). */
   | {
@@ -134,7 +129,6 @@ export interface RunState {
 
 /** Every player decision. applyAction(state, action, ctx) => new state | error. */
 export type PlayerAction =
-  | { readonly type: 'draftPick'; readonly index: number }
   | { readonly type: 'chooseNode'; readonly node: NodeId }
   | { readonly type: 'moveUnit'; readonly uid: UnitUid; readonly to: Slot } // swaps if occupied
   | { readonly type: 'sellUnit'; readonly uid: UnitUid }

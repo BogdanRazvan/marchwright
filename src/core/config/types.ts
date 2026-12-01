@@ -92,7 +92,6 @@ export interface GameConfig {
       readonly boss: 'endRun' | 'retry';
     };
     readonly startingGold: number;
-    readonly draftRounds: number; // 3
     readonly offerSize: number; // pick 1 of 3
     /** Team size at floor f (1-based) = min(max, start + floor((f - 1) / everyFloors)). */
     readonly teamSize: { readonly start: number; readonly everyFloors: number; readonly max: number };

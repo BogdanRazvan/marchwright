@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { playerUnitPool, rollUnitOffer } from '../src/core/run/offers';
 import { createRng } from '../src/core/rng';
-import { applyAction, newRun } from '../src/core/run/run';
-import { availableNodes } from '../src/core/map/generate';
+import { newRun } from '../src/core/run/run';
 import { loadSave } from '../src/core/run/save';
 import type { RunState } from '../src/core/run/types';
 import { botStep } from '../src/tools/bot';
@@ -46,17 +45,14 @@ describe('offers by rarity', () => {
     expect(share(late, 2)).toBeGreaterThan(0);
   });
 
-  it('starts the run with a draft of common and rare characters', () => {
-    const seen = new Set<number>();
-    for (let seed = 1; seed <= 40; seed++) {
-      let s = newRun(ctx, seed);
-      const r = applyAction(ctx, s, { type: 'chooseNode', node: availableNodes(s.map, s.path)[0]! });
-      if (!r.ok) throw new Error(r.error);
-      s = r.state;
-      if (s.phase.kind !== 'prepare' || !s.phase.draft) throw new Error('expected the draft');
-      for (const id of s.phase.draft.offer) seen.add(units[id]?.rarity ?? 0);
-    }
-    expect([...seen].sort()).toEqual([1, 2]);
+  it('starts the run with a recruit row, mostly common and rare characters', () => {
+    // Five slots can run the floor-1 commons dry; a slot then takes any unit (see rollUnitOffer).
+    const seen: number[] = [];
+    for (let seed = 1; seed <= 40; seed++)
+      for (const o of newRun(ctx, seed).recruitRow?.offers ?? []) seen.push(units[o.id]?.rarity ?? 0);
+    expect(seen.length).toBe(200);
+    expect(seen.filter((r) => r <= 2).length / seen.length).toBeGreaterThan(0.95);
+    expect(new Set(seen).has(1) && new Set(seen).has(2)).toBe(true);
   });
 
   it('filters the pool by rarity or by cost', () => {
@@ -143,6 +139,6 @@ describe('saves from before the character files', () => {
     // And the run carries on.
     let s = loaded.run;
     for (let i = 0; i < 20 && s.phase.kind !== 'ended'; i++) s = botStep(ctx, s, { picks: [] });
-    expect(s.phase.kind === 'prepare' && s.phase.draft).toBeFalsy();
+    expect(s.units.length).toBeGreaterThan(0);
   });
 });

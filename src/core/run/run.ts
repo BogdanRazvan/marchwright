@@ -14,7 +14,17 @@ import { generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { equipItem, fuseInventory, unequipItem } from './items';
 import { itemPool, playerUnitPool, rollItemOffer, rollShop, rollUnitOffer } from './offers';
-import { acquire, boardUnits, buySlot, canAcquire, chooseEvolution, moveUnit, sellUnit } from './roster';
+import {
+  acquire,
+  boardUnits,
+  buySlot,
+  canAcquire,
+  chooseEvolution,
+  moveUnit,
+  sellUnit,
+  teamSize,
+} from './roster';
+import { placeable, terrainAt, type TerrainGrid } from '../terrain';
 import {
   type ActionResult,
   type Phase,
@@ -92,15 +102,14 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
       itemsBuilt: [],
     },
   };
-  // The run opens on the map; the starting picks come over the board of the first fight.
+  // No starting picks: the run opens on the board of its first fight (the leftmost floor-1 battle),
+  // where the first units are recruited with the starting gold.
+  const first = [...s.map.start].sort((x, y) => (s.map.nodes[x]?.col ?? 0) - (s.map.nodes[y]?.col ?? 0))[0];
+  if (first !== undefined) {
+    s.path.push(first);
+    enterNode(ctx, s, first);
+  }
   return s;
-}
-
-function draftOffer(ctx: GameCtx, s: Draft): string[] {
-  return stream(s, 'draft', (r) =>
-    // The opening draft offers what floor 1 offers: common and rare.
-    rollUnitOffer(ctx, 1, ctx.config.run.offerSize, r),
-  );
 }
 
 const mut = <T>(v: T): DeepMutable<T> => v as DeepMutable<T>;
@@ -129,8 +138,6 @@ export function applyAction(ctx: GameCtx, state: RunState, action: PlayerAction)
 function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
   const ph = s.phase;
   if (s.evolution && a.type !== 'chooseEvolution') fail('Choose an evolution first');
-  if (ph.kind === 'prepare' && ph.draft && a.type !== 'draftPick' && a.type !== 'chooseEvolution')
-    fail('Pick your starting units first');
   switch (a.type) {
     case 'chooseEvolution':
       chooseEvolution(ctx, s, a.index);
@@ -153,19 +160,6 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       else if (a.type === 'unequipItem') unequipItem(s, a.uid, a.itemIndex);
       else fuseInventory(ctx, s, a.a, a.b);
       return;
-
-    case 'draftPick': {
-      if (ph.kind !== 'prepare' || !ph.draft) fail('Not drafting');
-      const id = ph.draft.offer[a.index];
-      if (id === undefined) fail('No such pick');
-      acquire(ctx, s, id);
-      autoField(ctx, s);
-      settleBoard(ctx, s, ph.terrain);
-      const round = ph.draft.round + 1;
-      if (round >= ctx.config.run.draftRounds) delete ph.draft;
-      else ph.draft = { round, offer: draftOffer(ctx, s) };
-      return;
-    }
 
     case 'chooseNode': {
       if (ph.kind !== 'map') fail('Not on the map');
@@ -221,7 +215,9 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       if (!offer || offer.sold) fail('Already recruited');
       if (s.gold < offer.cost) fail('Not enough gold');
       if (!canAcquire(ctx, s, offer.id)) fail('Bench is full: sell a unit first');
+      const uid = s.nextUid;
       acquire(ctx, s, offer.id);
+      fieldUnit(ctx, s, uid, ph.terrain);
       s.gold -= offer.cost;
       offer.sold = true;
       return;
@@ -343,9 +339,6 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       const enemy = stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r, ground?.terrain));
       s.phase = mut<Phase>({ kind: 'prepare', node: id, enemy, attempt: 0, ...(ground ?? {}) });
       settleBoard(ctx, s, ground?.terrain);
-      // The starting picks come over the first fight's board.
-      if (s.path.length === 1 && s.units.length === 0 && s.phase.kind === 'prepare')
-        s.phase.draft = { round: 0, offer: draftOffer(ctx, s) };
       // The recruit row (spec 0037): a locked one comes back once, else a fresh one.
       if (s.recruitRow?.locked) s.recruitRow.locked = false;
       else s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, node.floor)), locked: false };
@@ -508,27 +501,23 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome): void {
   }
 }
 
-/** During the draft, newly drafted units go straight onto the board while there is room. */
-function autoField(ctx: GameCtx, s: Draft): void {
-  const max = ctx.config.run.teamSize.start;
-  const taken = new Set(s.units.flatMap((u) => (u.slot.kind === 'board' ? [`${u.slot.x},${u.slot.y}`] : [])));
-  for (const u of s.units) {
-    if (u.slot.kind !== 'bench') continue;
-    if (boardUnits(s).length >= max) break;
-    const def = ctx.content.db.units[u.def];
-    const rows = def && def.stats.range > 1 ? [...PLAYER_ROWS].reverse() : PLAYER_ROWS;
-    let placed = false;
-    for (const y of rows) {
-      for (const x of COLUMN_ORDER) {
-        if (taken.has(`${x},${y}`)) continue;
+/**
+ * A recruit goes straight onto the board while it has room (melee in front, ranged behind, centre
+ * out, never on river or rock); otherwise it stays on the bench. A unit that merged on arrival is gone.
+ */
+function fieldUnit(ctx: GameCtx, s: Draft, uid: number, terrain: TerrainGrid | undefined): void {
+  const u = s.units.find((x) => x.uid === uid);
+  if (!u || u.slot.kind !== 'bench' || u.slot.index < 0) return;
+  if (boardUnits(s).length >= teamSize(ctx, s)) return;
+  const taken = new Set(s.units.flatMap((x) => (x.slot.kind === 'board' ? [`${x.slot.x},${x.slot.y}`] : [])));
+  const def = ctx.content.db.units[u.def];
+  const rows = def && def.stats.range > 1 ? [...PLAYER_ROWS].reverse() : PLAYER_ROWS;
+  for (const y of rows)
+    for (const x of COLUMN_ORDER)
+      if (!taken.has(`${x},${y}`) && placeable(terrainAt(terrain, x, y))) {
         u.slot = { kind: 'board', x, y };
-        taken.add(`${x},${y}`);
-        placed = true;
-        break;
+        return;
       }
-      if (placed) break;
-    }
-  }
 }
 
 export { availableNodes };

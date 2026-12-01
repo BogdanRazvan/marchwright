@@ -26,53 +26,6 @@ function mergeNote(def: UnitId): string | null {
   return null;
 }
 
-/** The starting picks, over the first fight's board: each pick lands on the board behind it. */
-function DraftOverlay() {
-  const { ctx, run, dispatch } = useGame();
-  if (!run || run.phase.kind !== 'prepare' || !run.phase.draft) return null;
-  const ph = run.phase.draft;
-  return (
-    <div className="screen center draft-screen draft-overlay" role="dialog" aria-label="Muster your warband">
-      <header className="hero-head">
-        <h1>Muster your warband</h1>
-        <p className="lede">Pick {ctx.config.run.draftRounds} starting units, one at a time.</p>
-        <div className="steps" aria-label={`Round ${ph.round + 1} of ${ctx.config.run.draftRounds}`}>
-          {Array.from({ length: ctx.config.run.draftRounds }, (_, i) => (
-            <i key={i} className={i < ph.round ? 'done' : i === ph.round ? 'cur' : ''} />
-          ))}
-          <span>
-            Round {ph.round + 1} of {ctx.config.run.draftRounds}
-          </span>
-        </div>
-      </header>
-      <div className="offers" key={ph.round}>
-        {ph.offer.map((id, i) => (
-          <UnitCard
-            key={id}
-            def={id}
-            index={i}
-            note={mergeNote(id)}
-            onClick={() => dispatch({ type: 'draftPick', index: i })}
-          />
-        ))}
-      </div>
-      <div className="ledge">
-        <span className="ledge-label">Your warband</span>
-        <div className="ledge-units">
-          {Array.from({ length: ctx.config.run.draftRounds }, (_, i) => {
-            const u = run.units[i];
-            return (
-              <span key={i} className={`ledge-slot ${u ? 'filled' : ''}`}>
-                {u && <UnitPortrait def={u.def} size={84} />}
-              </span>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function PrepareScreen() {
   const { ctx, run, dispatch } = useGame();
   const offers = useOffersDialog();
@@ -86,8 +39,7 @@ export function PrepareScreen() {
     row !== null && row.offers.some((o) => !o.sold && o.cost <= run.gold && !canAcquire(ctx, run, o.id));
 
   // The recruit row (spec 0037): units for gold, bought before the fight with the enemy in view.
-  const drafting = run.phase.draft !== undefined;
-  const dialog = !drafting && offers.open && row && (
+  const dialog = offers.open && row && (
     <section
       className="shop-dialog compact-dialog plate"
       role="dialog"
@@ -98,7 +50,7 @@ export function PrepareScreen() {
           Recruit
         </h2>
         <span className="sd-note">
-          Click a unit to send it to your bench, or drag it to a spot. <Gold amount={run.gold} size={18} />
+          Click a unit to add it to your line (the bench once the line is full), or drag it to a spot. <Gold amount={run.gold} size={18} />
         </span>
         <button
           className={`btn sd-lock ${row.locked ? 'on' : ''}`}
@@ -195,7 +147,6 @@ export function PrepareScreen() {
           </>
         }
       />
-      <DraftOverlay />
     </>
   );
 }

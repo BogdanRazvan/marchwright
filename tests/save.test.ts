@@ -117,7 +117,7 @@ describe('saves', () => {
     expect(loaded.run.inventory).toContain('whetstone');
   });
 
-  it('migrates a v5 save in the old draft screen to the map; the first fight starts the picks over', () => {
+  it('migrates a v5 save in the old draft screen to the map with no units; recruits come at the first fight', () => {
     const run = newRun(ctx, 14);
     const v5 = {
       version: 5,
@@ -125,6 +125,8 @@ describe('saves', () => {
       run: {
         ...run,
         version: 5,
+        path: [],
+        recruitRow: null,
         units: [{ uid: 1, def: 'genin', items: [], bonus: {}, slot: { kind: 'board', x: 3, y: 4 } }],
         nextUid: 2,
         phase: { kind: 'draft', round: 1, offer: ['squire', 'genin', 'foot_archer'] },
@@ -139,7 +141,28 @@ describe('saves', () => {
       node: availableNodes(loaded.run.map, loaded.run.path)[0]!,
     });
     if (!r.ok) throw new Error(r.error);
-    expect(r.state.phase.kind === 'prepare' && r.state.phase.draft?.round).toBe(0);
+    expect(r.state.phase.kind).toBe('prepare');
+    expect(r.state.recruitRow?.offers.length).toBeGreaterThan(0);
+  });
+
+  it('migrates a v6 save in the starting picks: the picks are dropped, the units picked stay', () => {
+    const run = newRun(ctx, 15);
+    if (run.phase.kind !== 'prepare') throw new Error('expected the first fight');
+    const v6 = {
+      version: 6,
+      savedAt: 1,
+      run: {
+        ...run,
+        version: 6,
+        units: [{ uid: 1, def: 'genin', items: [], bonus: {}, slot: { kind: 'board', x: 3, y: 4 } }],
+        nextUid: 2,
+        phase: { ...run.phase, draft: { round: 1, offer: ['squire', 'genin', 'foot_archer'] } },
+      },
+    };
+    const loaded = loadSave(ctx, JSON.stringify(v6));
+    if (!loaded.ok) throw new Error(loaded.reason);
+    expect(loaded.run.phase).toEqual(run.phase);
+    expect(loaded.run.units.map((u) => u.def)).toEqual(['genin']);
   });
 
   it('moves a v3 (6x6) board onto the 8x8 board and refights a saved battle', () => {

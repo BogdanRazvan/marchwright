@@ -202,11 +202,6 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       return act(ctx, s, { type: 'chooseNode', node: ranked[0] as string });
     }
     case 'prepare': {
-      if (ph.draft) {
-        const i = bestOffer(ctx, s, ph.draft.offer) ?? 0;
-        log.picks.push(ph.draft.offer[i] as string);
-        return act(ctx, s, { type: 'draftPick', index: i });
-      }
       // Recruit first (spec 0037): duplicates and higher tiers, while gold lasts; one reroll when
       // nothing on the row is worth it and gold is plentiful.
       let st = s;

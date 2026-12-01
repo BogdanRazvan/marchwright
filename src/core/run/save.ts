@@ -96,6 +96,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     if (phase.kind !== 'draft') return { ...run, version: 6 };
     return { ...run, phase: { kind: 'map' }, units: [], version: 6 };
   },
+  // v6 -> v7: no starting picks at all; units come from the recruit row from the first fight on. A save
+  // in the picks keeps the units already picked and drops the rest of the picks.
+  6: (old) => {
+    const run = old as Record<string, unknown>;
+    const phase = (run.phase ?? {}) as Record<string, unknown>;
+    if (phase.kind !== 'prepare' || !('draft' in phase)) return { ...run, version: 7 };
+    const rest = { ...phase };
+    delete rest.draft;
+    return { ...run, phase: rest, version: 7 };
+  },
 };
 
 export function serializeSave(run: RunState, savedAt: number): string {

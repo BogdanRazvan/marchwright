@@ -67,13 +67,7 @@ function useHotkeys(): void {
         g.setOverlay(g.overlay === 'library' ? null : 'library');
       else if (k === 'r' && g.run.phase.kind !== 'battle')
         g.setOverlay(g.overlay === 'recipes' ? null : 'recipes');
-      else if (
-        e.key === 'Enter' &&
-        g.run.phase.kind === 'prepare' &&
-        !g.run.phase.draft &&
-        !g.overlay &&
-        !g.pendingFuse
-      )
+      else if (e.key === 'Enter' && g.run.phase.kind === 'prepare' && !g.overlay && !g.pendingFuse)
         g.dispatch({ type: 'startBattle' });
     };
     window.addEventListener('keydown', onKey);

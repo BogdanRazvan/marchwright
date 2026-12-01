@@ -1126,42 +1126,6 @@ h3 {
 }
 
 /* ---------- draft, ledges ---------- */
-.steps {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 17px;
-  color: var(--dust);
-}
-.steps i {
-  width: 12px;
-  height: 12px;
-  transform: rotate(45deg);
-  border: 1px solid var(--gilt-line);
-  background: transparent;
-}
-.steps i.done {
-  background: var(--goldDeep);
-}
-.steps i.cur {
-  background: var(--gold);
-  box-shadow: 0 0 10px rgba(217, 164, 65, 0.6);
-}
-.steps span {
-  margin-left: 8px;
-}
-.draft-screen {
-  gap: 40px;
-}
-/* The starting picks sit over the first fight's board: the board and the enemy show behind them. */
-.draft-overlay {
-  z-index: 20;
-  background: radial-gradient(ellipse 60% 55% at 50% 45%, rgba(19, 17, 13, 0.7), rgba(13, 11, 8, 0.3));
-}
-.draft-screen .offers {
-  gap: 36px;
-}
 .ledge {
   display: flex;
   flex-direction: column;
@@ -1191,24 +1155,6 @@ h3 {
   bottom: 2px;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gilt-line) 15%, var(--gilt-line) 85%, transparent);
-}
-.ledge-slot {
-  width: 84px;
-  height: 84px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.ledge-slot:not(.filled)::before {
-  content: '';
-  width: 46px;
-  height: 10px;
-  margin-bottom: 2px;
-  border-radius: 50%;
-  border: 1px dashed var(--gilt-line);
-}
-.ledge-slot.filled {
-  animation: card-in 380ms var(--ease-out) both;
 }
 
 /* ---------- board editor ---------- */
