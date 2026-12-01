@@ -1263,3 +1263,9 @@ numbers; screen shake; fullscreen. The music became a small medieval band: lute 
 string pad, a flute with vibrato, a drone, bass, frame and war drums, a shaker, brass on the boss and the
 victory, all in a stereo hall reverb. Measured in a browser: peaks 0.15 to 0.27 (no clipping), left and
 right differing by about half the level (was a quarter). Music bus raised 0.55 → 0.9 of the music slider.
+
+Follow up, your call: the battle music more epic, and no slow music under fights. The slow layer was the
+battle track's own string pad and drone. Battle and boss now have neither: driving strings in sixteenths
+panned left and right, heroic brass doubled an octave down, orchestral chord hits, heavier war drums
+with crashes, drier hall. Battle 126 → 144 bpm (A minor: Am F C G Am F G E), boss 132 → 150 bpm
+(E phrygian). Peaks 0.33 at most.
