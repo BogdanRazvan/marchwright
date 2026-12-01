@@ -11,7 +11,6 @@ import {
   EventScreen,
   PrepareScreen,
   RestScreen,
-  RewardScreen,
   ShopScreen,
   SummaryScreen,
   TreasureScreen,
@@ -33,8 +32,6 @@ function PhaseScreen() {
       return <PrepareScreen />;
     case 'battle':
       return <BattleScreen />;
-    case 'reward':
-      return <RewardScreen />;
     case 'shop':
       return <ShopScreen />;
     case 'event':
@@ -86,7 +83,7 @@ export function App() {
   // The fight, the board before it, its result and the shop fill the window: no top bar on those.
   const inBattle = useGame((s) => {
     const kind = s.run?.phase.kind;
-    return kind === 'battle' || kind === 'prepare' || kind === 'reward' || kind === 'shop';
+    return kind === 'battle' || kind === 'prepare' || kind === 'shop';
   });
   const overlay = useGame((s) => s.overlay);
   const toast = useGame((s) => s.toast);

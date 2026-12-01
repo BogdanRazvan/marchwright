@@ -84,14 +84,36 @@ describe('saves', () => {
     };
     const loaded = loadSave(ctx, JSON.stringify(v1));
     expect(loaded.ok).toBe(true);
-    if (!loaded.ok || loaded.run.phase.kind !== 'reward') throw new Error('bad');
+    if (!loaded.ok) throw new Error('bad');
     expect(loaded.run.version).toBe(RUN_STATE_VERSION);
-    expect(loaded.run.phase.recruit?.points).toBe(1);
-    expect(loaded.run.phase.recruit?.offers.map((o) => o.id)).toEqual([
-      'ninja_initiate',
-      'templar_squire',
-      'mage_apprentice',
-    ]);
+    // The reward screen is gone since v5 (spec 0037): it lands on the map.
+    expect(loaded.run.phase).toEqual({ kind: 'map' });
+    expect(loaded.run.recruitRow).toBeNull();
+  });
+
+  it('migrates a v4 save on the reward screen: the map, and the unpicked component given', () => {
+    const run = newRun(ctx, 12);
+    const v4 = {
+      version: 4,
+      savedAt: 1,
+      run: {
+        ...run,
+        version: 4,
+        recruitRow: undefined,
+        phase: {
+          kind: 'reward',
+          node: run.map.start[0]!,
+          won: true,
+          gold: 8,
+          recruit: null,
+          items: ['whetstone', 'iron_plate', 'mana_vial'],
+        },
+      },
+    };
+    const loaded = loadSave(ctx, JSON.stringify(v4));
+    if (!loaded.ok) throw new Error(loaded.reason);
+    expect(loaded.run.phase).toEqual({ kind: 'map' });
+    expect(loaded.run.inventory).toContain('whetstone');
   });
 
   it('moves a v3 (6x6) board onto the 8x8 board and refights a saved battle', () => {

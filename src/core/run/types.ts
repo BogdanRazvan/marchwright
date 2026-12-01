@@ -5,7 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 4;
+export const RUN_STATE_VERSION = 5;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -21,18 +21,24 @@ export interface OwnedUnit {
   readonly slot: Slot;
 }
 
-/** A unit offered on the post-battle recruit screen, priced in recruit points. */
+/** A unit offered in the recruit row before a battle (spec 0037), priced in gold. */
 export interface RecruitOffer {
   readonly id: UnitId;
   readonly cost: number;
   readonly sold: boolean;
 }
 
-export interface Recruit {
-  /** Points for this round only; lost when leaving the reward screen. */
-  readonly points: number;
+/** The recruit row: rolled when you enter a battle node, unless it was locked at the last one. */
+export interface RecruitRow {
   readonly offers: readonly RecruitOffer[];
-  readonly rerolls: number;
+  /** Kept for the next battle node (then it unlocks itself). */
+  readonly locked: boolean;
+}
+
+/** What a battle pays, worked out when it starts and credited when it is finished (spec 0037). */
+export interface BattleReward {
+  readonly gold: number;
+  readonly item: ItemId | null;
 }
 
 export type ShopOffer =
@@ -62,14 +68,8 @@ export type Phase =
       readonly won: boolean;
       readonly attempt: number;
       readonly layout?: string;
-    }
-  | {
-      readonly kind: 'reward';
-      readonly node: NodeId;
-      readonly won: boolean;
-      readonly gold: number; // already credited; shown on the screen
-      readonly recruit: Recruit | null;
-      readonly items: readonly ItemId[]; // component choice (elite win), empty once picked
+      /** Shown when the fight ends, credited by finishBattle. */
+      readonly reward: BattleReward;
     }
   | {
       readonly kind: 'shop';
@@ -122,6 +122,8 @@ export interface RunState {
   /** Board slots bought with gold, on top of the natural team size. */
   readonly extraSlots: number;
   readonly evolution: PendingEvolution | null;
+  /** The recruit row of the current or last battle node (spec 0037). */
+  readonly recruitRow: RecruitRow | null;
   readonly phase: Phase;
   readonly stats: RunStats;
 }
@@ -145,9 +147,10 @@ export type PlayerAction =
   | { readonly type: 'buySlot' }
   /** `seed` makes the battle's dice; the UI passes a fresh one (spec 0034), without it the run seed decides. */
   | { readonly type: 'startBattle'; readonly seed?: number }
-  | { readonly type: 'finishBattle' } // battle playback done -> reward / ended
+  | { readonly type: 'finishBattle' } // battle playback done -> map / retry / act cleared / ended
   | { readonly type: 'recruitBuy'; readonly index: number }
   | { readonly type: 'recruitReroll' }
+  | { readonly type: 'recruitLock' }
   | { readonly type: 'pickItem'; readonly index: number }
   | { readonly type: 'shopBuy'; readonly index: number }
   | { readonly type: 'shopReroll' }

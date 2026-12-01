@@ -3,7 +3,18 @@
  * they read on leather and on parchment alike. Colour comes from `currentColor`.
  */
 export type IconName =
-  'heart' | 'coin' | 'token' | 'reroll' | 'check' | 'copy' | 'book' | 'banner' | 'swords' | 'close';
+  | 'heart'
+  | 'coin'
+  | 'token'
+  | 'reroll'
+  | 'check'
+  | 'copy'
+  | 'book'
+  | 'banner'
+  | 'swords'
+  | 'close'
+  | 'lock'
+  | 'unlock';
 
 const INK = '#16140f';
 
@@ -42,6 +53,30 @@ function glyph(name: IconName) {
             strokeLinejoin="round"
           />
           <path d="M12 6.5l3.8 2.2v5L12 17l-3.8-3.3v-5z" fill={INK} fillOpacity="0.28" />
+        </>
+      );
+    case 'lock':
+    case 'unlock':
+      return (
+        <>
+          <path
+            d={name === 'lock' ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.6-1.7'}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <rect
+            x="5.5"
+            y="11"
+            width="13"
+            height="9.5"
+            rx="2"
+            fill="currentColor"
+            stroke={INK}
+            strokeWidth="1.4"
+          />
+          <circle cx="12" cy="15.6" r="1.5" fill={INK} fillOpacity="0.55" />
         </>
       );
     case 'reroll':

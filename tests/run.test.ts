@@ -100,13 +100,9 @@ describe('run flow', () => {
     expect(s.phase.kind === 'battle' && s.phase.won).toBe(false);
     s = ok(s, { type: 'finishBattle' });
     expect(s.lives).toBe(2);
-    expect(s.gold).toBe(gold);
-    expect(s.phase.kind).toBe('reward');
-    if (s.phase.kind === 'reward') {
-      expect(s.phase.recruit?.points).toBe(ctx.config.economy.recruit.pointsLoss);
-      expect(s.phase.recruit?.offers).toHaveLength(ctx.config.economy.recruit.offerSize);
-      expect(s.phase.items).toHaveLength(0);
-    }
+    // No reward screen (spec 0037): the loss gold is paid and the map comes back.
+    expect(s.gold).toBe(gold + ctx.config.economy.recruit.lossGold);
+    expect(s.phase.kind).toBe('map');
     expect(s.stats.livesLostByFloor[1]).toBe(1);
   });
 
@@ -229,60 +225,71 @@ describe('battle seed (spec 0034)', () => {
   });
 });
 
-describe('recruiting', () => {
-  function rewardState(points: number, extra: Partial<RunState> = {}): RunState {
-    const base = withRoster([unit('genin', bench(0))], extra);
+describe('recruiting before the battle (spec 0037)', () => {
+  function prepared(gold: number, extra: Partial<RunState> = {}): RunState {
+    const base = withRoster([unit('genin', bench(0))], { gold, ...extra });
     const node = base.map.start[0]!;
     return {
       ...base,
-      phase: {
-        kind: 'reward',
-        node,
-        won: true,
-        gold: 4,
-        items: [],
-        recruit: {
-          points,
-          rerolls: 0,
-          offers: [
-            { id: 'squire', cost: 1, sold: false },
-            { id: 'scout', cost: 2, sold: false },
-            { id: 'daimyo', cost: 3, sold: false },
-          ],
-        },
+      recruitRow: {
+        locked: false,
+        offers: [
+          { id: 'squire', cost: 1, sold: false },
+          { id: 'scout', cost: 2, sold: false },
+          { id: 'daimyo', cost: 3, sold: false },
+        ],
       },
+      phase: { kind: 'prepare', node, enemy: [], attempt: 0 },
     };
   }
 
-  it('spends points on several units in one round', () => {
-    let s = ok(rewardState(3), { type: 'recruitBuy', index: 0 });
+  it('entering a battle node rolls a row of 1 star units priced at their cost', () => {
+    let s = withRoster([unit('squire', { kind: 'board', x: 3, y: 6 })]);
+    s = ok(s, { type: 'chooseNode', node: s.map.start[0]! });
+    expect(s.recruitRow?.offers).toHaveLength(ctx.config.economy.recruit.offerSize);
+    for (const o of s.recruitRow?.offers ?? [])
+      expect(ctx.content.db.units[o.id]).toMatchObject({ stars: 1, cost: o.cost });
+  });
+
+  it('buys several units with gold', () => {
+    let s = ok(prepared(3), { type: 'recruitBuy', index: 0 });
     s = ok(s, { type: 'recruitBuy', index: 1 });
     expect(s.units.map((u) => u.def).sort()).toEqual(['genin', 'scout', 'squire']);
-    if (s.phase.kind !== 'reward') throw new Error('expected reward');
-    expect(s.phase.recruit?.points).toBe(0);
-    expect(err(s, { type: 'recruitBuy', index: 2 })).toMatch(/Already|points/);
+    expect(s.gold).toBe(0);
+    expect(err(s, { type: 'recruitBuy', index: 2 })).toMatch(/gold/);
     expect(err(s, { type: 'recruitBuy', index: 0 })).toMatch(/Already/);
   });
 
-  it('rejects offers that cost more than the points left', () => {
-    expect(err(rewardState(2), { type: 'recruitBuy', index: 2 })).toMatch(/points/);
+  it('only before a battle', () => {
+    const s = { ...prepared(5), phase: { kind: 'map' as const } };
+    expect(err(s, { type: 'recruitBuy', index: 0 })).toMatch(/Nothing to recruit/);
   });
 
-  it('rerolls for a point and loses unspent points on leaving', () => {
-    let s = ok(rewardState(3), { type: 'recruitReroll' });
-    if (s.phase.kind !== 'reward') throw new Error('expected reward');
-    expect(s.phase.recruit?.points).toBe(2);
-    expect(s.phase.recruit?.rerolls).toBe(1);
-    expect(s.phase.recruit?.offers).toHaveLength(ctx.config.economy.recruit.offerSize);
-    for (const o of s.phase.recruit?.offers ?? [])
-      expect(ctx.content.db.units[o.id]).toMatchObject({ stars: 1, cost: o.cost });
-    const gold = s.gold;
-    s = ok(s, { type: 'leaveNode' });
-    expect(s.phase.kind).toBe('map');
-    expect(s.gold).toBe(gold);
+  it('rerolls for a gold and unlocks', () => {
+    let s = ok(prepared(3), { type: 'recruitLock' });
+    s = ok(s, { type: 'recruitReroll' });
+    expect(s.gold).toBe(2);
+    expect(s.recruitRow?.locked).toBe(false);
+    expect(s.recruitRow?.offers).toHaveLength(ctx.config.economy.recruit.offerSize);
   });
 
-  it("a win grants the floor's recruit points", () => {
+  it('a locked row comes back once at the next battle, then a fresh one', () => {
+    let s = withRoster([unit('squire', { kind: 'board', x: 3, y: 6 })]);
+    const first = s.map.start[0]!;
+    s = ok(s, { type: 'chooseNode', node: first });
+    s = { ...s, gold: 10 };
+    s = ok(ok(s, { type: 'recruitBuy', index: 0 }), { type: 'recruitLock' });
+    const row = s.recruitRow!.offers;
+    // Back on the map, then the next battle node.
+    const next = Object.values(s.map.nodes).find((n) => n.type === 'battle' && n.id !== first)!;
+    s = { ...s, phase: { kind: 'map' }, path: [...s.path] };
+    const again = ok({ ...s, path: s.path.slice(0, -1) }, { type: 'chooseNode', node: next.id });
+    expect(again.recruitRow?.offers).toEqual(row);
+    expect(again.recruitRow?.locked).toBe(false);
+    expect(again.recruitRow?.offers[0]?.sold).toBe(true);
+  });
+
+  it("a win pays the battle gold plus the floor's win gold", () => {
     const rc = ctx.config.economy.recruit;
     let s = withRoster([
       unit('iron_shogun', { kind: 'board', x: 2, y: 4 }),
@@ -290,10 +297,14 @@ describe('recruiting', () => {
       unit('daimyo', { kind: 'board', x: 2, y: 6 }),
     ]);
     s = ok(s, { type: 'chooseNode', node: s.map.start[0]! });
-    s = ok(ok(s, { type: 'startBattle' }), { type: 'finishBattle' });
-    if (s.phase.kind !== 'reward') throw new Error('expected reward');
+    const gold = s.gold;
+    s = ok(s, { type: 'startBattle' });
+    if (s.phase.kind !== 'battle') throw new Error('expected battle');
     expect(s.phase.won).toBe(true);
-    expect(s.phase.recruit?.points).toBe(rc.pointsWin.base);
+    expect(s.phase.reward).toEqual({ gold: ctx.config.economy.battleGold + rc.winGold.base, item: null });
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.phase.kind).toBe('map');
+    expect(s.gold).toBe(gold + ctx.config.economy.battleGold + rc.winGold.base);
   });
 });
 
@@ -424,7 +435,9 @@ describe('evolution', () => {
       withRoster([unit('marshal', bench(0), { items: ['whetstone'] }), unit('squire', bench(1))]),
       { type: 'sellUnit', uid: 1 },
     );
-    expect(s.gold).toBe(4 + Math.floor(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund));
+    expect(s.gold).toBe(
+      4 + Math.max(1, Math.round(4 * ctx.config.units.goldPerCost * ctx.config.units.sellRefund)),
+    );
     expect(s.inventory).toEqual(['whetstone']);
   });
 

@@ -19,7 +19,7 @@ import {
   type ActionResult,
   type Phase,
   type PlayerAction,
-  type Recruit,
+  type BattleReward,
   type RecruitOffer,
   RUN_STATE_VERSION,
   type RunState,
@@ -81,6 +81,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     seenEvents: [],
     extraSlots: 0,
     evolution: null,
+    recruitRow: null,
     phase: { kind: 'map' },
     stats: {
       battlesWon: 0,
@@ -107,7 +108,6 @@ const mut = <T>(v: T): DeepMutable<T> => v as DeepMutable<T>;
 const MANAGE_PHASES: ReadonlySet<Phase['kind']> = new Set([
   'map',
   'prepare',
-  'reward',
   'shop',
   'event',
   'rest',
@@ -193,13 +193,16 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ph.terrain ? { terrain: ph.terrain } : {}),
       };
       const result = simulate(input, ctx);
+      const won = result.winner === 'player';
       s.phase = mut<Phase>({
         kind: 'battle',
         node: ph.node,
         input,
-        won: result.winner === 'player',
+        won,
         attempt: ph.attempt,
         ...(ph.layout ? { layout: ph.layout } : {}),
+        // The outcome is known now, so is the pay: shown when the fight ends (spec 0037).
+        reward: battleReward(ctx, s, ph.node, won),
       });
       return;
     }
@@ -211,38 +214,41 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     }
 
     case 'recruitBuy': {
-      if (ph.kind !== 'reward' || !ph.recruit) fail('Nothing to recruit');
-      const offer = ph.recruit.offers[a.index];
+      const row = s.recruitRow;
+      if (ph.kind !== 'prepare' || !row) fail('Nothing to recruit');
+      const offer = row.offers[a.index];
       if (!offer || offer.sold) fail('Already recruited');
-      if (ph.recruit.points < offer.cost) fail('Not enough recruit points');
+      if (s.gold < offer.cost) fail('Not enough gold');
       if (!canAcquire(ctx, s, offer.id)) fail('Bench is full: sell a unit first');
       acquire(ctx, s, offer.id);
-      ph.recruit.points -= offer.cost;
+      s.gold -= offer.cost;
       offer.sold = true;
       return;
     }
 
     case 'recruitReroll': {
-      if (ph.kind !== 'reward' || !ph.recruit) fail('Nothing to recruit');
+      if (ph.kind !== 'prepare' || !s.recruitRow) fail('Nothing to recruit');
       const cost = ctx.config.economy.recruit.rerollCost;
-      if (ph.recruit.points < cost) fail('Not enough recruit points');
-      ph.recruit.points -= cost;
-      ph.recruit.rerolls += 1;
+      if (s.gold < cost) fail('Not enough gold');
+      s.gold -= cost;
       const floor = s.map.nodes[ph.node]?.floor ?? 1;
-      ph.recruit.offers = mut(rollRecruitOffers(ctx, s, floor));
+      s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, floor)), locked: false };
+      return;
+    }
+
+    case 'recruitLock': {
+      if (ph.kind !== 'prepare' || !s.recruitRow) fail('Nothing to lock');
+      s.recruitRow.locked = !s.recruitRow.locked;
       return;
     }
 
     case 'pickItem': {
-      if (ph.kind === 'reward' || ph.kind === 'treasure') {
-        const id = ph.items[a.index];
-        if (id === undefined) fail('No such item');
-        s.inventory.push(id);
-        ph.items = [];
-        if (ph.kind === 'treasure') s.phase = { kind: 'map' };
-        return;
-      }
-      return fail('No item to pick');
+      if (ph.kind !== 'treasure') fail('No item to pick');
+      const id = ph.items[a.index];
+      if (id === undefined) fail('No such item');
+      s.inventory.push(id);
+      s.phase = { kind: 'map' };
+      return;
     }
 
     case 'shopBuy': {
@@ -309,7 +315,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         startAct(ctx, s, ph.act + 1);
         return;
       }
-      if (ph.kind === 'shop' || ph.kind === 'treasure' || ph.kind === 'reward') {
+      if (ph.kind === 'shop' || ph.kind === 'treasure') {
         s.phase = { kind: 'map' };
         return;
       }
@@ -336,6 +342,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       const enemy = stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r, ground?.terrain));
       s.phase = mut<Phase>({ kind: 'prepare', node: id, enemy, attempt: 0, ...(ground ?? {}) });
       settleBoard(ctx, s, ground?.terrain);
+      // The recruit row (spec 0037): a locked one comes back once, else a fresh one.
+      if (s.recruitRow?.locked) s.recruitRow.locked = false;
+      else s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, node.floor)), locked: false };
       return;
     }
     case 'shop':
@@ -367,22 +376,39 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   }
 }
 
-function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): void {
+/** What a battle pays (spec 0037): battle gold plus the old recruit points as gold on a win, loss gold on a loss. */
+function battleReward(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): BattleReward {
   const node = s.map.nodes[nodeId];
   if (!node) fail('Unknown node');
   const econ = ctx.config.economy;
-  const loss = ctx.config.run.loss;
   const rc = econ.recruit;
-  const recruit = (points: number): Recruit => ({
-    points,
-    offers: rollRecruitOffers(ctx, s, node.floor),
-    rerolls: 0,
-  });
+  const elite = node.type === 'elite';
+  if (!won) {
+    const base = ctx.config.run.loss.goldOnLoss ? (elite ? econ.eliteGold : econ.battleGold) : 0;
+    return { gold: base + rc.lossGold, item: null };
+  }
+  if (node.type === 'boss') return { gold: econ.bossGold, item: null };
+  const bonus =
+    Math.min(rc.winGold.max, rc.winGold.base + Math.floor((node.floor - 1) / rc.winGold.everyFloors)) +
+    (elite ? rc.eliteBonus : 0);
+  // An elite win also gives one component, picked for you.
+  const item = elite ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r))[0] ?? null) : null;
+  return { gold: (elite ? econ.eliteGold : econ.battleGold) + bonus, item };
+}
+
+function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): void {
+  const node = s.map.nodes[nodeId];
+  if (!node) fail('Unknown node');
+  const loss = ctx.config.run.loss;
+  const prev = s.phase.kind === 'battle' ? s.phase : null;
+  if (prev) {
+    s.gold += prev.reward.gold;
+    if (prev.reward.item) s.inventory.push(prev.reward.item);
+  }
 
   if (won) {
     s.stats.battlesWon += 1;
     if (node.type === 'boss') {
-      s.gold += econ.bossGold;
       // Another act follows: the act cleared screen, then its map (spec 0014). The last act wins the run.
       s.phase =
         s.act + 1 < ctx.content.db.acts.length
@@ -390,16 +416,7 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
           : { kind: 'ended', outcome: 'victory' };
       return;
     }
-    const gold = node.type === 'elite' ? econ.eliteGold : econ.battleGold;
-    s.gold += gold;
-    const items =
-      node.type === 'elite' ? stream(s, 'rewards', (r) => rollItemOffer(ctx, econ.componentChoices, r)) : [];
-    const points =
-      Math.min(
-        rc.pointsWin.max,
-        rc.pointsWin.base + Math.floor((node.floor - 1) / rc.pointsWin.everyFloors),
-      ) + (node.type === 'elite' ? rc.eliteBonus : 0);
-    s.phase = mut<Phase>({ kind: 'reward', node: nodeId, won: true, gold, recruit: recruit(points), items });
+    s.phase = { kind: 'map' };
     return;
   }
 
@@ -413,7 +430,6 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   }
   if (node.type === 'boss') {
     // 'retry' mode: refight the same boss with a fresh battle seed.
-    const prev = s.phase.kind === 'battle' ? s.phase : null;
     s.phase = mut<Phase>({
       kind: 'prepare',
       node: nodeId,
@@ -425,19 +441,10 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     });
     return;
   }
-  const gold = loss.goldOnLoss ? (node.type === 'elite' ? econ.eliteGold : econ.battleGold) : 0;
-  s.gold += gold;
-  s.phase = mut<Phase>({
-    kind: 'reward',
-    node: nodeId,
-    won: false,
-    gold,
-    recruit: loss.recruitOnLoss ? recruit(rc.pointsLoss) : null,
-    items: [],
-  });
+  s.phase = { kind: 'map' };
 }
 
-/** Recruit offers: distinct 1 star units, rarity rolled by floor odds, priced in points at their cost. */
+/** Recruit offers: distinct 1 star units, rarity rolled by floor odds, priced in gold at their cost. */
 function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[] {
   const rc = ctx.config.economy.recruit;
   const ids = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, rc.offerSize, r));

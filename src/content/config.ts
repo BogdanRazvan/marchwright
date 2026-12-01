@@ -63,7 +63,7 @@ export const config: GameConfig = {
   },
   run: {
     lives: 3,
-    loss: { livesLost: 1, goldOnLoss: false, recruitOnLoss: true, boss: 'endRun' },
+    loss: { livesLost: 1, goldOnLoss: false, boss: 'endRun' },
     startingGold: 4,
     draftRounds: 3,
     offerSize: 3,
@@ -77,7 +77,8 @@ export const config: GameConfig = {
     mergeCount: 3,
     maxStars: 4,
     rarities: ['Common', 'Rare', 'Unique', 'Legendary'],
-    goldPerCost: 3,
+    // Units cost their cost in gold (spec 0037).
+    goldPerCost: 1,
     sellRefund: 0.7,
   },
   economy: {
@@ -122,9 +123,10 @@ export const config: GameConfig = {
     ],
     componentChoices: 3,
     recruit: {
-      pointsWin: { base: 3, everyFloors: 4, max: 6 },
+      // Extra gold on a win (spec 0037): +2, +3 from floor 11. Tuned with `npm run sim` to hold the win rate.
+      winGold: { base: 2, everyFloors: 10, max: 3 },
       eliteBonus: 1,
-      pointsLoss: 2,
+      lossGold: 2,
       offerSize: 5,
       rerollCost: 1,
     },

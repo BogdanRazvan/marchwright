@@ -3771,6 +3771,49 @@ h3 {
   font-size: 17px;
   color: var(--dust);
 }
+.sd-lock {
+  padding: 6px 12px;
+}
+.sd-lock.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.battle-gains {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 22px;
+  font-size: 20px;
+  animation: gains-in 0.35s ease-out;
+}
+.battle-gains .bg-title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--gold);
+}
+.battle-gains.lost .bg-title {
+  color: var(--dust);
+}
+.battle-gains .bg-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@keyframes gains-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-gains {
+    animation: none;
+  }
+}
 .sd-close {
   display: grid;
   place-items: center;

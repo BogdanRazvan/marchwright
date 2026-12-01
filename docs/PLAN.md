@@ -1094,3 +1094,24 @@ Before (both lines) → after:
 - `npm run factions`: Northmen 2 7.0% (STRONG) → 6.5% (ok); 4 and 6 unmeasurable again.
 - `npm run stars`: Bearsark -0.06 → -0.04, Berserker -0.18 → -0.17, Ulfhednar +0.05 → +0.04; links
   unchanged. `npm run evolutions`: all even.
+
+## Change: recruit before the battle, with gold (2026-12-01)
+
+Your call (spec 0037): units are bought before each battle, in the prepare screen with the enemy in view,
+for gold at their cost (1 to 4); a lock keeps the row for the next battle once; reroll 1 gold. No reward
+screen: the battle screen shows the gold and any item won, counts down 5 seconds and moves on (Enter
+skips the wait). Elite wins give a random component. Shop units follow the same price (`goldPerCost`
+3 → 1); selling refunds max(1, round(value × 0.7)). Save version 5 (a save on the old reward screen lands
+on the map).
+
+Tuning, `npm run sim` (the bot now recruits in prepare, and buys a board slot first when the bench has a
+unit for it):
+- Before (recruit points after battle): 31.0% (500 runs); act 1 cleared 51.0%, act 2 won by 60.8% of
+  those who reach it.
+- The old points paid one to one as gold (win +3 to +6): 71.6%; gold now also buys slots, so the old
+  separate budgets add up to far more power.
+- Win gold +0: 11.7%; +1 to +3: 22.0%; +2 to +4: 53.3%; +2 flat: 27.3%; +1 to +3 every 4 floors: 29.7%
+  (300 runs each).
+- Chosen +2, +3 from floor 11: 32.4% (500 runs). The curve moved: act 1 cleared 83.4% (was 51.0%), act 2
+  won by 38.8% of those who reach it (was 60.8%). Early buying makes act 1 easier; act 2 is now where
+  runs end. Worth a look with the act budgets.

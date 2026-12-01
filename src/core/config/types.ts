@@ -88,8 +88,6 @@ export interface GameConfig {
     readonly loss: {
       readonly livesLost: number;
       readonly goldOnLoss: boolean;
-      /** Recruit after a lost battle (with recruit.pointsLoss points). */
-      readonly recruitOnLoss: boolean;
       /** 'endRun' = losing to the boss ends the run regardless of lives; 'retry' = lose livesLost and refight. */
       readonly boss: 'endRun' | 'retry';
     };
@@ -134,16 +132,19 @@ export interface GameConfig {
     readonly rarityOdds: readonly (readonly number[])[];
     readonly componentChoices: number; // elite / treasure: 1 of 3
     /**
-     * Post-battle recruiting: points for this round only, spent on several units from a larger
-     * offer. Unspent points are lost when the player leaves the reward screen.
+     * Recruiting before each battle (spec 0037): a row of units bought with gold at their cost, and
+     * the battle gold that pays for it.
      */
     readonly recruit: {
-      /** Points on a win at floor f = min(max, base + floor((f - 1) / everyFloors)). */
-      readonly pointsWin: { readonly base: number; readonly everyFloors: number; readonly max: number };
-      readonly eliteBonus: number;
-      readonly pointsLoss: number;
       readonly offerSize: number;
+      /** Gold for a fresh row. */
       readonly rerollCost: number;
+      /** Extra gold on a win at floor f = min(max, base + floor((f - 1) / everyFloors)). */
+      readonly winGold: { readonly base: number; readonly everyFloors: number; readonly max: number };
+      /** More on an elite win. */
+      readonly eliteBonus: number;
+      /** Gold on a loss. */
+      readonly lossGold: number;
     };
   };
   readonly shop: {

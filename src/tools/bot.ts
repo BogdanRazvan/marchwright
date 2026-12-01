@@ -207,40 +207,43 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       return act(ctx, s, { type: 'chooseNode', node: ranked[0] as string });
     }
     case 'prepare': {
+      // Recruit first (spec 0037): duplicates and higher tiers, while gold lasts; one reroll when
+      // nothing on the row is worth it and gold is plentiful.
       let st = s;
+      // Go wider first: a slot when the bench has someone to put in it (units and slots share gold).
       const price = nextSlotPrice(ctx, st);
-      // Go wider when rich: buy a slot if the bench has someone to put in it and gold remains.
-      if (price !== null && st.gold >= price + 4 && benchUnits(st).length > 0)
+      if (price !== null && st.gold >= price && benchUnits(st).length > 0)
         st = act(ctx, st, { type: 'buySlot' });
+      let rerolled = false;
+      for (let guard = 0; guard < 16; guard++) {
+        const row = st.recruitRow;
+        if (!row) break;
+        const open = row.offers.map((o, i) => ({ o, i })).filter(({ o }) => !o.sold && o.cost <= st.gold);
+        const i = bestOffer(
+          ctx,
+          st,
+          open.map(({ o }) => o.id),
+        );
+        const pick = i === null ? undefined : open[i];
+        if (pick) {
+          const room = acquireWithRoom(ctx, st, pick.o.id);
+          if (!canAcquire(ctx, room, pick.o.id)) break;
+          log.picks.push(pick.o.id);
+          st = act(ctx, room, { type: 'recruitBuy', index: pick.i });
+          continue;
+        }
+        if (!rerolled && st.gold > ctx.config.economy.recruit.rerollCost + 4) {
+          rerolled = true;
+          st = act(ctx, st, { type: 'recruitReroll' });
+          continue;
+        }
+        break;
+      }
       st = arrangeBoard(ctx, equipGreedy(ctx, st));
       return act(ctx, st, { type: 'startBattle' });
     }
     case 'battle':
       return act(ctx, s, { type: 'finishBattle' });
-    case 'reward': {
-      if (ph.items.length) return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
-      const rc = ph.recruit;
-      if (rc) {
-        // Spend points greedily: duplicates first, then highest tier, while affordable.
-        const open = rc.offers.map((o, i) => ({ o, i })).filter(({ o }) => !o.sold && o.cost <= rc.points);
-        const i = bestOffer(
-          ctx,
-          s,
-          open.map(({ o }) => o.id),
-        );
-        const pick = i === null ? undefined : open[i];
-        if (pick) {
-          const st = acquireWithRoom(ctx, s, pick.o.id);
-          if (canAcquire(ctx, st, pick.o.id)) {
-            log.picks.push(pick.o.id);
-            return act(ctx, st, { type: 'recruitBuy', index: pick.i });
-          }
-        } else if (rc.points > ctx.config.economy.recruit.rerollCost) {
-          return act(ctx, s, { type: 'recruitReroll' });
-        }
-      }
-      return act(ctx, s, { type: 'leaveNode' });
-    }
     case 'shop': {
       // Buy units (duplicates/highest tier) then components, while affordable.
       const offers = ph.offers

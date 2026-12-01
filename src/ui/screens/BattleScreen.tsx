@@ -3,11 +3,15 @@ import { simulate, teamTraits, type BattleResult } from '../../core';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
-import { TraitChips } from '../components/info';
+import { Gold } from '../components/Icon';
+import { ItemIcon, TraitChips } from '../components/info';
 import { Tip } from '../components/Tip';
 import { UnitInspector } from '../components/UnitInspector';
 import { useStage, useWindowFrame } from '../Stage';
 import { useGame } from '../store';
+
+/** Seconds the gains stay on screen after the fight before the run moves on (spec 0037). */
+const AUTO_CONTINUE_SEC = 5;
 
 /**
  * Plays back the battle stored in the run. The outcome is already decided by the core; the
@@ -142,6 +146,18 @@ export function BattleScreen() {
     [phase, ctx],
   );
 
+  // The fight is over (spec 0037): the gains stay on screen a few seconds, then the run moves on.
+  const [left, setLeft] = useState(AUTO_CONTINUE_SEC);
+  useEffect(() => {
+    if (!done) return;
+    // The screen unmounts with its battle, so the count starts fresh each time.
+    const t = window.setInterval(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearInterval(t);
+  }, [done]);
+  useEffect(() => {
+    if (done && left <= 0) dispatch({ type: 'finishBattle' });
+  }, [done, left, dispatch]);
+
   if (!run || !phase || !result || !traits) return null;
 
   const node = run.map.nodes[phase.node];
@@ -163,6 +179,18 @@ export function BattleScreen() {
         <div className="battle-synergies enemy">
           <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
         </div>
+        {done && (
+          <div className={`battle-gains plate ${phase.won ? 'won' : 'lost'}`} role="status">
+            <span className="bg-title">{phase.won ? 'Victory' : 'Defeat'}</span>
+            <Gold amount={`+${phase.reward.gold}`} size={22} />
+            {phase.reward.item && (
+              <span className="bg-item">
+                <ItemIcon id={phase.reward.item} size={30} />
+                {ctx.content.db.items[phase.reward.item]?.name}
+              </span>
+            )}
+          </div>
+        )}
         {showMeter && (
           <DamageMeter
             key={`${phase.node}:${phase.attempt}`}
@@ -219,7 +247,7 @@ export function BattleScreen() {
               className={`btn primary outcome ${phase.won ? 'won' : 'lost'}`}
               onClick={() => dispatch({ type: 'finishBattle' })}
             >
-              {phase.won ? 'Victory: continue' : 'Defeat: continue'} <kbd>Enter</kbd>
+              {phase.won ? 'Victory: continue' : 'Defeat: continue'} ({Math.max(0, left)}) <kbd>Enter</kbd>
             </button>
           )}
           <button

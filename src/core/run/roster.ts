@@ -155,7 +155,7 @@ function placeVirtual(ctx: GameCtx, s: Draft): void {
 export function sellValue(ctx: GameCtx, def: UnitId): number {
   const d = ctx.content.db.units[def];
   if (!d) return 0;
-  return Math.floor(unitValue(d) * ctx.config.units.goldPerCost * ctx.config.units.sellRefund);
+  return Math.max(1, Math.round(unitValue(d) * ctx.config.units.goldPerCost * ctx.config.units.sellRefund));
 }
 
 /** Price of the next extra board slot, or null when no more can be bought. */

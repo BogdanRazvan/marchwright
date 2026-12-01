@@ -72,6 +72,22 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       version: 4,
     };
   },
+  // v4 -> v5: units are bought before battles with gold (spec 0037). The reward screen is gone: a save on
+  // it goes to the map (an elite component not yet picked is given, the first of the three); a battle
+  // already fought carries its pay, zero here since the old rules credited it on the reward screen; the
+  // run starts with no recruit row (the next battle node rolls one).
+  4: (old) => {
+    const run = old as Record<string, unknown>;
+    const phase = (run.phase ?? {}) as Record<string, unknown>;
+    let next: Record<string, unknown> = phase;
+    const inventory = Array.isArray(run.inventory) ? [...(run.inventory as unknown[])] : [];
+    if (phase.kind === 'reward') {
+      const items = Array.isArray(phase.items) ? (phase.items as unknown[]) : [];
+      if (items[0] !== undefined) inventory.push(items[0]);
+      next = { kind: 'map' };
+    } else if (phase.kind === 'battle') next = { ...phase, reward: { gold: 0, item: null } };
+    return { ...run, inventory, phase: next, recruitRow: null, version: 5 };
+  },
 };
 
 export function serializeSave(run: RunState, savedAt: number): string {
@@ -121,7 +137,6 @@ const PHASES = new Set([
   'actCleared',
   'prepare',
   'battle',
-  'reward',
   'shop',
   'event',
   'rest',
@@ -170,5 +185,12 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
   )
     return 'phase act';
   if (!isObj(v.stats) || !Array.isArray(v.stats.livesLostByFloor)) return 'stats';
+  if (v.recruitRow !== null) {
+    const row = v.recruitRow;
+    if (!isObj(row) || typeof row.locked !== 'boolean' || !Array.isArray(row.offers)) return 'recruit row';
+    if (row.offers.some((o) => !isObj(o) || typeof o.id !== 'string' || !ctx.content.db.units[o.id]))
+      return 'recruit offers';
+  }
+  if (v.phase.kind === 'battle' && !isObj(v.phase.reward)) return 'battle reward';
   return null;
 }
