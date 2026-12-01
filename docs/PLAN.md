@@ -1269,3 +1269,6 @@ battle track's own string pad and drone. Battle and boss now have neither: drivi
 panned left and right, heroic brass doubled an octave down, orchestral chord hits, heavier war drums
 with crashes, drier hall. Battle 126 → 144 bpm (A minor: Am F C G Am F G E), boss 132 → 150 bpm
 (E phrygian). Peaks 0.33 at most.
+
+Follow up, your call: you didn't like the epic fight music; back to the band version before it (battle
+126 bpm with the pad and drone, boss 132 bpm). The fix that stops two tracks playing at once stays.

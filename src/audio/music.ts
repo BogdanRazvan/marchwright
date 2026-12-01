@@ -31,17 +31,6 @@ interface Score {
   readonly drone?: string;
   /** How loud the pad sits (0..1). */
   readonly pad?: number;
-  /**
-   * Fights (spec 0043): short driving strings in sixteenths, chord tone indexes per sixteenth (16 a
-   * bar, `.` rests), panned wide; instead of a slow pad.
-   */
-  readonly ostinato?: string;
-  /** The brass doubled an octave down: a heroic, heavier line. */
-  readonly brassLow?: boolean;
-  /** A big orchestral chord hit on the first beat of these bars (0 based). */
-  readonly hits?: readonly number[];
-  /** How much hall comes back (default 0.5); fights sit drier and punchier. */
-  readonly wet?: number;
 }
 
 const SCORES: Readonly<Record<TrackId | StingId, Score>> = {
@@ -59,40 +48,33 @@ const SCORES: Readonly<Record<TrackId | StingId, Score>> = {
       'F5 - - G5 A5 - D6 - | C6 - - A5 F5 - A5 - | B5 - - A5 G5 - E5 - | A5 - - - - - . .',
     drums: 'k . . s t . s . | k . . s t . s s',
   },
-  // A fight (spec 0043): A minor, fast and driving. No pad or drone (nothing slow under it): pulsing
-  // strings, heroic brass doubled low, war drums, chord hits and crashes.
+  // A fight: A aeolian, driving lute, war drums and a fierce flute.
   battle: {
-    bpm: 144,
+    bpm: 126,
     loop: true,
-    chords: 'Am | F | C | G | Am | F | G | E',
-    ostinato: '0 0 0 0 0 0 0 0 0 0 0 0 1 1 2 2',
-    bass: 'r . r r f . r r',
-    brassLow: true,
-    hits: [0, 4],
-    wet: 0.25,
-    brass:
-      'A4 - - - E5 - - - | F5 - E5 - C5 - - - | G4 - C5 - E5 - G5 - | D5 - - - - - B4 - |' +
-      'A4 - C5 - E5 - A5 - | F5 - - - E5 - C5 - | D5 - - - G5 - F5 - | E5 - - - G#4 - B4 -',
-    drums:
-      'KC . t K K . t t | K . t K K t t . | K . t K K . t t | K K t K KC t t t |' +
-      'KC . t K K . t t | K . t K K t t . | K . t K K . t t | K K K K KC . C .',
+    chords: 'Am | Am | F | G | Am | Am | Dm | E',
+    lute: '0 0 2 0 1 0 2 3',
+    bass: 'r r f r r r f f',
+    drone: 'A1',
+    pad: 0.6,
+    flute:
+      'A5 - - - C6 - B5 A5 | E5 - - - - - . . | F5 - A5 - C6 - B5 A5 | G5 - - - B5 - D6 - |' +
+      'E6 - - D6 C6 - B5 A5 | C6 - - B5 A5 - E5 - | F5 - - E5 D5 - F5 A5 | G#5 - - - - - . .',
+    drums: 'K . t . k t t . | K . t K k t t t | K . t . k t t . | K K t K k t c .',
   },
-  // The boss (spec 0043): E phrygian, faster still, the strings never let up, brass in the low register.
+  // The boss: E phrygian, war drums, brass and a dark drone.
   boss: {
-    bpm: 150,
+    bpm: 132,
     loop: true,
-    chords: 'E5 | F | E5 | G | E5 | F | Dm | E5',
-    ostinato: '0 0 0 1 0 0 0 1 0 0 2 0 0 1 0 0',
+    chords: 'E5 | F | E5 | Dm | E5 | F | G | F',
+    lute: '0 0 1 0 2 0 1 0',
     bass: 'r r r r r r f r',
-    brassLow: true,
-    hits: [0, 2, 4, 6],
-    wet: 0.3,
+    drone: 'E1',
+    pad: 0.75,
     brass:
-      'E4 - - - F4 - E4 - | D4 - - - E4 - - - | G4 - - - F4 - E4 - | F4 - - - - - . . |' +
-      'B4 - - - C5 - B4 - | A4 - - - G4 - F4 - | G4 - A4 - B4 - D5 - | E5 - - - - - - -',
-    drums:
-      'KC . K t K . K t | K t K t K K C . | K . K t K . K t | K K K K KC t C C |' +
-      'KC . K t K . K t | K t K t K K C . | K . K t K . K t | K K K K KC K KC C',
+      'E4 - - - - - F4 - | E4 - - - - - . . | G4 - - F4 E4 - D4 - | E4 - - - - - . . |' +
+      'B4 - - - C5 - B4 - | A4 - - - G4 - F4 - | G4 - A4 - B4 - D5 - | C5 - - - B4 - - -',
+    drums: 'K . K t K . t t | K . K t K t c . | K . K t K . t t | K K K t K t c c',
   },
   victory: {
     bpm: 112,
@@ -337,56 +319,6 @@ function brass(mx: Mix, t: number, dur: number, f: number, peak: number): void {
   out(mx, g, 0.45, 0.4);
 }
 
-/** Fight strings (spec 0043): a short bowed stab, two bright saws and a square an octave down. */
-function spiccato(mx: Mix, t: number, f: number, pan: number, peak: number): void {
-  const { ctx } = mx;
-  const filt = ctx.createBiquadFilter();
-  filt.type = 'lowpass';
-  filt.frequency.value = 2600;
-  filt.Q.value = 1.2;
-  const g = envGain(ctx, t, 0.006, 0.05, 0.11, peak);
-  for (const [type, mult, detune] of [
-    ['sawtooth', 1, -7],
-    ['sawtooth', 1, 7],
-    ['square', 0.5, 0],
-  ] as const) {
-    const o = ctx.createOscillator();
-    o.type = type;
-    o.frequency.value = f * mult;
-    o.detune.value = detune;
-    o.connect(filt);
-    o.start(t);
-    o.stop(t + 0.25);
-  }
-  filt.connect(g);
-  out(mx, g, pan, 0.25);
-}
-
-/** A big chord hit: brass and strings together on every chord note, spread across. */
-function chordHit(mx: Mix, t: number, chord: readonly number[], peak: number): void {
-  const { ctx } = mx;
-  chord.forEach((n, i) => {
-    for (const oct of [0, 12]) {
-      const filt = ctx.createBiquadFilter();
-      filt.type = 'lowpass';
-      filt.frequency.setValueAtTime(hz(n + oct) * 6, t);
-      filt.frequency.exponentialRampToValueAtTime(hz(n + oct) * 1.5, t + 0.7);
-      const g = envGain(ctx, t, 0.008, 0.08, 0.9, peak / 3);
-      for (const d of [-8, 8]) {
-        const o = ctx.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.value = hz(n + oct);
-        o.detune.value = d;
-        o.connect(filt);
-        o.start(t);
-        o.stop(t + 1.1);
-      }
-      filt.connect(g);
-      out(mx, g, (i - 1) * 0.6, 0.45);
-    }
-  });
-}
-
 /** Bass: a round triangle with a sine an octave down. */
 function bass(mx: Mix, t: number, dur: number, f: number, peak: number): void {
   const { ctx } = mx;
@@ -467,21 +399,6 @@ function drum(mx: Mix, t: number, kind: string, peak: number): void {
     out(mx, ng, pan, 0.15);
     n.start(t, Math.random() * 0.5);
     n.stop(t + 0.1);
-    return;
-  }
-  if (kind === 'C') {
-    // A crash (fights): sharp attack, a long bright ring.
-    const n = ctx.createBufferSource();
-    n.buffer = noise(ctx);
-    const nf = ctx.createBiquadFilter();
-    nf.type = 'highpass';
-    nf.frequency.value = 3200;
-    const g = envGain(ctx, t, 0.003, 0.02, 1.3, peak * 0.32);
-    n.connect(nf);
-    nf.connect(g);
-    out(mx, g, 0.45, 0.5);
-    n.start(t, Math.random() * 0.3);
-    n.stop(t + 1.5);
     return;
   }
   // Shaker (s) and cymbal swell (c): filtered noise.
@@ -584,7 +501,7 @@ class Music {
     const hall = ctx.createConvolver();
     hall.buffer = this.impulse;
     const wet = ctx.createGain();
-    wet.gain.value = SCORES[id].wet ?? 0.5;
+    wet.gain.value = 0.5;
     hall.connect(wet);
     wet.connect(bus);
     const send = ctx.createGain();
@@ -603,7 +520,6 @@ class Music {
     const flute_ = parseVoice(sc.flute);
     const brass_ = parseVoice(sc.brass);
     const drumToks = tokens(sc.drums);
-    const osti = tokens(sc.ostinato);
     const droneMidi = sc.drone ? midiOf(sc.drone) : null;
     const eighth = 30 / sc.bpm;
     const t0 = ctx.currentTime + 0.08;
@@ -641,23 +557,9 @@ class Music {
         for (const n of flute_.notes)
           if (n.step === s % Math.max(1, flute_.steps)) flute(mx, t, n.len * eighth, hz(n.midi), 0.09);
         for (const n of brass_.notes)
-          if (n.step === s % Math.max(1, brass_.steps)) {
-            brass(mx, t, n.len * eighth, hz(n.midi), 0.08);
-            if (sc.brassLow) brass(mx, t, n.len * eighth, hz(n.midi - 12), 0.07);
-          }
+          if (n.step === s % Math.max(1, brass_.steps)) brass(mx, t, n.len * eighth, hz(n.midi), 0.08);
         const d = drumToks[s % Math.max(1, drumToks.length)];
-        if (d && d !== '.') for (const k of d) drum(mx, t, k, 0.5);
-        // Fights: the driving strings, two per eighth, alternating left and right.
-        if (osti.length) {
-          for (const half of [0, 1]) {
-            const oi = osti[(inBar * 2 + half) % osti.length];
-            if (oi === undefined || oi === '.') continue;
-            const idx = Number(oi);
-            const n = (chord[idx % 3] ?? chord[0] ?? 50) + 12 * Math.floor(idx / 3);
-            spiccato(mx, t + half * (eighth / 2), hz(n), half ? 0.65 : -0.65, 0.1);
-          }
-        }
-        if (inBar === 0 && sc.hits?.includes(bar)) chordHit(mx, t, chord, 0.14);
+        if (d && d !== '.') drum(mx, t, d, 0.5);
         next += 1;
       }
     };
