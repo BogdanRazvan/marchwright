@@ -3345,10 +3345,16 @@ h3 {
   border: 1px solid var(--gilt-faint);
   touch-action: none;
 }
+/* Ten animations: the buttons wrap onto a second line rather than run past the stage. */
+.lib-anims {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
 .lib-anims .seg {
   padding: 0 11px;
   height: 36px;
   font-size: 15px;
+  border-bottom: 1px solid var(--gilt-faint);
 }
 .lib-sprite {
   display: block;

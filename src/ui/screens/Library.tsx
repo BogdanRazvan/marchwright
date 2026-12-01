@@ -35,6 +35,7 @@ const SPRITE_CLIPS: readonly { role: SpriteRole; label: string }[] = [
   { role: 'guard', label: 'Guard' },
   { role: 'dodge', label: 'Dodge' },
   { role: 'victory', label: 'Cheer' },
+  { role: 'stunned', label: 'Stunned' },
   { role: 'death', label: 'Death' },
 ];
 
