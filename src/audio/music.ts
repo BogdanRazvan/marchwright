@@ -52,7 +52,7 @@ const SCORES: Readonly<Record<TrackId | StingId, Score>> = {
   },
   // A fight: A aeolian, driving lute, war drums and a fierce flute. No pad or drone: nothing slow under a fight.
   battle: {
-    bpm: 126,
+    bpm: 138,
     loop: true,
     // Dry: a short hall, so nothing hangs on behind the beat.
     wet: 0.2,
@@ -63,7 +63,7 @@ const SCORES: Readonly<Record<TrackId | StingId, Score>> = {
   },
   // The boss: E phrygian, lute, bass and war drums, nothing held long.
   boss: {
-    bpm: 132,
+    bpm: 144,
     loop: true,
     // Dry: a short hall, so nothing hangs on behind the beat.
     wet: 0.2,

@@ -1281,3 +1281,5 @@ Follow up, your call: still a slow sound in fights. Checked in a browser during 
 battle track plays. The slow part was in it: the flute's long held notes (and the boss's brass) over the
 fast lute and drums, a slow cymbal swell and a long hall echo. Battle and boss now keep only the lute,
 bass and drums, with a short hall (0.5 → 0.2) and no swell.
+
+Follow up, your call: the fight music a bit faster. Battle 126 → 138 bpm, boss 132 → 144 bpm.
