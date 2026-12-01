@@ -1078,3 +1078,19 @@ First draft → final:
   make the pair. Northmen 4 and 6 are measurable for the first time: 2.4% and 2.7% (WEAK). Left for a
   faction trait pass. Others moved at most 0.2 points.
 - `npm run evolutions`: all even.
+
+## Change: the raider line leaves (2026-12-01)
+
+Your call: "remove the thrall line". The Thrall Raider, Frost Raider and Winter Jarl are gone (content,
+sprites, tests); the berserker line is now the Northmen's only line. The Northmen trait and the
+`targetHas` trigger filter stay (the content check is now tested on a patched Ulfhednar); the terrain
+push test uses the Sekiwake instead of the Frost Raider. The berserker tests compare his armor and
+attack speed with every melee unit of his star instead of the raider.
+
+Before (both lines) → after:
+- `npm run sim -- --runs 500`: win rate 37.6% → 25.4%, at the floor of the 25-40% band; act 1 cleared
+  56.0% → 48.8%. Berserker win rate when held 49.1% → 31.5%: he leaned on the easy Northmen pair. The 8%
+  enemy budget rise from the raider line's arrival is kept.
+- `npm run factions`: Northmen 2 7.0% (STRONG) → 6.5% (ok); 4 and 6 unmeasurable again.
+- `npm run stars`: Bearsark -0.06 → -0.04, Berserker -0.18 → -0.17, Ulfhednar +0.05 → +0.04; links
+  unchanged. `npm run evolutions`: all even.

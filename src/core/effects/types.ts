@@ -199,7 +199,7 @@ export interface TriggeredEffect {
   readonly minDistance?: number;
   /**
    * onAttack / onAttackHit / onAbilityHit filter: only when the event target carries this status or
-   * damage over time (e.g. 'frost'). The Winter Jarl's Bite of Winter (spec 0033).
+   * damage over time (e.g. 'frost'). Spec 0033; no unit uses it since the raider line left.
    */
   readonly targetHas?: StatusId;
   /** Seconds before it can fire again. */

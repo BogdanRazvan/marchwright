@@ -4,7 +4,6 @@ import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
 /** The Northmen berserker line (spec 0038): Bearsark, Berserker, Ulfhednar. */
 const units = ctx.content.db.units;
 const LINE = ['bearsark', 'berserker', 'ulfhednar'] as const;
-const RAIDERS = ['thrall_raider', 'frost_raider', 'winter_jarl'] as const;
 const mana = { bonus: { flat: { startingMana: 1000 } } };
 const tough = { bonus: { pct: { maxHp: 2000 } } };
 
@@ -36,14 +35,16 @@ describe('berserker line roster', () => {
     expect(units.bearsark?.cost).toBe(1);
   });
 
-  it('trades defense for damage: less armor and magic resist, faster attacks than the raider of each star', () => {
-    LINE.forEach((id, i) => {
-      const b = units[id]!.stats;
-      const r = units[RAIDERS[i]!]!.stats;
-      expect(b.armor, id).toBeLessThan(r.armor);
-      expect(b.magicResist ?? 0, id).toBeLessThan(r.magicResist ?? 0);
-      expect(b.attackSpeed, id).toBeGreaterThan(r.attackSpeed);
-    });
+  it('trades defense for damage: the least armor of any melee unit of his star, and faster attacks than most', () => {
+    for (const id of LINE) {
+      const b = units[id]!;
+      const peers = Object.values(units).filter(
+        (u) => u.pool === 'player' && u.stars === b.stars && u.stats.range === 1 && u.id !== id,
+      );
+      for (const p of peers) expect(b.stats.armor, `${id} vs ${p.id}`).toBeLessThan(p.stats.armor);
+      const faster = peers.filter((p) => b.stats.attackSpeed > p.stats.attackSpeed).length;
+      expect(faster, id).toBeGreaterThan(peers.length / 2);
+    }
   });
 });
 

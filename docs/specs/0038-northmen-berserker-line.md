@@ -29,17 +29,15 @@ buff, the axes `farthest`, `nearest` (ranged) and `random` targets with the fact
 
 ## Assumption built on
 
-- **Glass cannon**: armor / magic resist 8/5, 12/8, 18/12 against the raiders' 20/10, 30/15, 40/25;
-  attack speed 0.95 / 1.05 / 1.05 against 0.85 / 0.95 / 0.95. `tests/berserker.test.ts` keeps him
-  below the raider of each star in defense and above in attack speed.
+- **Glass cannon**: armor / magic resist 8/5, 12/8, 18/12; attack speed 0.95 / 1.05 / 1.05.
+  `tests/berserker.test.ts` keeps his armor under every other melee unit of his star and his attack
+  speed above most of them. (Until the raider line left, the yardstick was the raider of each star.)
 - **Numbers** (after the trims below): Hurled Axe 80 / 130 each / 320 each physical, chilled 20 / 35 /
   60 frost a second for 3s. Mana 75 for all three. Health 560 / 1150 / 2150, attack 60 / 92 / 150.
-- **The Ulfhednar holds a greataxe** in his sprite and 3D look: with two hand axes and a pelt he read
-  as the Frost Raider (`tests/sprites.test.ts`, 0.18 under the 0.25 floor), and bare chested as the
-  Bearsark. Every unit of the line still wears the Northmen pelt.
-- **Northmen 2 is now easy to reach**: two cheap commons (Bearsark and Thrall Raider) make the pair.
-  `npm run factions` puts Northmen 2 at 7.0% (STRONG, top of the 4–7% band) and the newly measurable
-  4 and 6 tiers at 2.4% and 2.7% (WEAK). Trait tuning is left for a faction-builder pass.
+- **The Ulfhednar holds a greataxe** in his sprite and 3D look: bare chested with two hand axes he
+  read as the Bearsark (`tests/sprites.test.ts`). Every unit of the line still wears the Northmen pelt.
+- **The only Northmen line** since the raider line left: Northmen 2 needs a Bearsark and a Berserker
+  together (6.5%, ok); the 4 and 6 tiers are unreachable and unmeasured again.
 - **Looks**: KayKit Barbarian bodies, red cloth (hue 12) with frost accents; `debris: 'holy'` stands in
   for snow, as on the raiders.
 
@@ -52,7 +50,7 @@ buff, the axes `farthest`, `nearest` (ranged) and `random` targets with the fact
 ## Requirements
 
 - AC-1: the berserker line is common, Northmen, Blade, melee, dps, 1 to 3 stars, offered in runs.
-- AC-2: each star has less armor and magic resist and more attack speed than the raider of its star.
+- AC-2: each star has less armor than any other melee unit of its star, and faster attacks than most.
 - AC-3: Hurled Axe, Berserk and Blood Rage work in battle (`tests/berserker.test.ts`).
 - AC-4: `npm run stars` has no link of the line under the floor and no peer outlier; `npm run
   evolutions` all even; `npm run sim -- --runs 500` inside 25–40%.

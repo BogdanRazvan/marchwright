@@ -219,8 +219,8 @@ describe('terrain in battle', () => {
   it('a push into rock stops there and stuns, like a wall (AC-9)', () => {
     const rows = open();
     rows[2] = '...#....';
-    const raider = setup('frost_raider', 3, 4, { bonus: { flat: { startingMana: 500 } } });
-    const r = fight([raider], [still('t_dummy', 3, 3)], grid(rows));
+    const pusher = setup('sekiwake', 3, 4, { bonus: { flat: { startingMana: 500 } } });
+    const r = fight([pusher], [still('t_dummy', 3, 3)], grid(rows));
     const dummy = uidOf(r, 't_dummy', 'enemy');
     expect(eventsOf(r, 'abilityCast').length).toBeGreaterThan(0);
     for (const m of moves(r, dummy)) expect(m.to).not.toEqual({ x: 3, y: 2 });

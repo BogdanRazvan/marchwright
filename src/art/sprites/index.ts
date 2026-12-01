@@ -40,9 +40,6 @@ import { shikigamiFox } from './units/shikigami_fox';
 import { rikishi } from './units/rikishi';
 import { sekiwake } from './units/sekiwake';
 import { yokozuna } from './units/yokozuna';
-import { thrallRaider } from './units/thrall_raider';
-import { frostRaider } from './units/frost_raider';
-import { winterJarl } from './units/winter_jarl';
 import { bearsark } from './units/bearsark';
 import { berserker } from './units/berserker';
 import { ulfhednar } from './units/ulfhednar';
@@ -83,9 +80,6 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   rikishi,
   sekiwake,
   yokozuna,
-  thrall_raider: thrallRaider,
-  frost_raider: frostRaider,
-  winter_jarl: winterJarl,
   bearsark,
   berserker,
   ulfhednar,

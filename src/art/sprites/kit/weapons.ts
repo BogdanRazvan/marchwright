@@ -104,7 +104,7 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(25, 26.5, [5, 5], [5, 5], { lit: 's', body: 's', dark: 's' }),
     piece(21, 24, [-1, -1], [-1, -1], { lit: 'u', body: 'u', dark: 'u' }),
   ],
-  // Hand axe, about 0.6 m (the Northmen's raiders, spec 0033): a short haft and a bearded head facing
+  // Hand axe, about 0.6 m (the Northmen, spec 0033): a short haft and a bearded head facing
   // forward, a bright cutting edge on its outer curve.
   axe: [
     piece(-3, 11, [0, 1], [0, 1], WOOD),

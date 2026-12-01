@@ -1,6 +1,7 @@
 # 0033 · The Northmen and their raider line
 
-**Status**: Assumed
+**Status**: Assumed. The raider line was removed on 2026-12-01 (your call: "remove the thrall line"); the
+faction, its trait and the `targetHas` filter stay. Its units are now the berserker line (spec 0038).
 **Date**: 2026-12-01
 **Authorized by**: raz-modex, in chat ("add the faction Northmen. A faction based more on offense and
 disables and frost damage. Maybe also use winds, snow barricades etc."; picked the Raider line from
