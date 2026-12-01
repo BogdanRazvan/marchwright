@@ -181,6 +181,46 @@ export const KIT_PARTS: SpritePart[] = [
     ...S...S..
   `,
   ),
+  // The far side of the long cape, seen between the legs (in its shadow tones).
+  part(
+    'cape_inner',
+    `
+    VVXVVXVV
+    VVXVVXVX
+    VXXVVXVX
+    VXVVXXVX
+    VXVVXVVX
+    XXVVXVXX
+    XVVXXVXX
+    XVVXVVXX
+    XVXXVVXX
+    XVXVVXXX
+    XXXVXXXX
+    XXVXXVXX
+    XXVXXVXX
+    .X.XX.X.
+  `,
+  ),
+  // The far side of the long pelt, seen between the legs.
+  part(
+    'pelt_inner',
+    `
+    RRSRRSRR
+    RQSRRSRS
+    RRSRQSRS
+    RSRRSSRS
+    QSRRSRRS
+    RSRRSRSS
+    SRRSSRSS
+    SRQSRRSS
+    SRSSRRSS
+    SRSRRSSS
+    SSSRSSSS
+    SSRSSRSS
+    SRSSRS.S
+    .S.SS.S.
+  `,
+  ),
   // The pelt blown back on the run.
   part(
     'pelt_flow',

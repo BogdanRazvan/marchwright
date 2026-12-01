@@ -500,7 +500,7 @@ function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => Spri
     const legIndex = rider.findIndex((q) => q.part === 'legs');
     const seatY = RIDER.dy + SEAT[k.build] + bob;
     const seated = rider
-      .filter((_, i) => i !== legIndex)
+      .filter((q, i) => i !== legIndex && q.part !== 'cape_inner' && q.part !== 'pelt_inner')
       // In the saddle the cape keeps its short cut, over the horse's back (the long one is for standing).
       .map((q) => ({
         ...q,
@@ -555,8 +555,14 @@ function standPoser(
     const flow = p.flow === true;
     // To the ankles while it fits the frame; a figure sunk low (a fall, a deep kneel) keeps the short cut.
     const long = (top: number): boolean => top + LONG_BACK_ROWS <= STAND_FLOOR;
+    // A long cape also shows between the legs: its far side hangs behind them, down to the same hem.
+    const inner = (id: string, top: number): void => {
+      if (k.build === 'robe' || p.run !== undefined) return;
+      out.push(at(id, legPart.x + INNER_DX, top + LONG_BACK_ROWS - INNER_ROWS));
+    };
     if (k.back === 'cape') {
       const top = b.at[1] + 2 + dy;
+      if (!flow && long(top)) inner('cape_inner', top);
       out.push(
         flow
           ? at('cape_flow', b.at[0] - 9 + dx, top)
@@ -565,6 +571,7 @@ function standPoser(
     }
     if (k.back === 'pelt') {
       const top = b.at[1] + 1 + dy;
+      if (!flow && long(top)) inner('pelt_inner', top);
       out.push(
         flow
           ? at('pelt_flow', b.at[0] - 7 + dx, b.at[1] + 2 + dy)
@@ -881,6 +888,9 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
 /** The unit's sprite from the kit. */
 /** Rows in `cape_long` and `pelt_long` (both fall to the ankles). */
 const LONG_BACK_ROWS = 24;
+/** Rows in `cape_inner` and `pelt_inner`, and their offset from the legs (to sit behind the gap). */
+const INNER_ROWS = 14;
+const INNER_DX = 5;
 /** The lowest row a standing figure's pieces may reach: the frame's bottom row and the outline stay clear. */
 const STAND_FLOOR = 58;
 

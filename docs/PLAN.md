@@ -1046,3 +1046,7 @@ Knight on foot, Crusader, Daimyo, Gokenin, Jonin, Iron Shogun, Onmyoji, Grand On
 Master, Ashen Marshal, Frost Raider and Winter Jarl. Riders keep the short cape over the horse's back,
 and a figure sunk too low for the frame (a robed fall) keeps the short cut. The run's streaming cape
 is unchanged. The Marshal's own sprite keeps its short cape behind the shield. Sprites only.
+
+Follow up, your call: the cape shows between the legs too. New kit pieces `cape_inner` and
+`pelt_inner` (the far side, in the shadow tones) hang behind the legs down to the same hem wherever the
+long cape is worn; not on riders, robes or the run.
