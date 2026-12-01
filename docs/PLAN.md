@@ -1236,3 +1236,7 @@ slumped, the head lolling as the body sways side to side (6 frames, 3 ticks each
 every kit character, riders included; the Marshal's own sprite has its own. The battle view shows it
 while a unit is stunned, unless a one shot (a hit, a death) plays over it; the stun stars still circle
 the head. The 3D look keeps its daze sway. Sprites and view only; no numbers changed.
+
+Follow up, your call: stunned units always have stars circling the head. Three stars (`StunStars`,
+`src/render3d/dizzy.ts`) orbit the head every frame for the whole stun, whatever animation plays, in
+the effects layer of both looks; they replace the short lived star particles that only trailed.

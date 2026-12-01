@@ -85,6 +85,7 @@ import {
 import { BodyRig, restDrive, type RigDrive } from './bodyRig';
 import { createWorldLook, inkArena, maskFloor } from './ink';
 import { buildTerrain, disposeTerrain } from './terrain';
+import { StunStars } from './dizzy';
 import {
   PIXEL,
   PixelCopyShader,
@@ -296,6 +297,8 @@ interface Unit {
   ghosted: boolean;
   /** Hidden in forest (spec 0036): drawn faded with a leaf mark until it reveals itself. */
   covered: boolean;
+  /** Stars circling the head while stunned (made on the first stun). */
+  stunStars: StunStars | null;
   /** Second copy of each one-shot clip, so a clip that repeats back to back can crossfade into itself. */
   readonly altClips: Map<string, AnimationClip>;
   yaw: number;
@@ -1950,22 +1953,21 @@ export class BattleView3D {
         m.needsUpdate = true;
       });
     }
+    // Stunned: stars circle the head every frame, whatever the body or sprite is playing.
+    const stunned = u.alive && u.statuses.has('stun');
+    if (stunned && !u.stunStars) {
+      u.stunStars = new StunStars();
+      // With the other effects: drawn over the battlefield in both looks, never inked or pixelated.
+      this.fxScene.add(u.stunStars.group);
+    }
+    if (u.stunStars) {
+      const g = u.group.position;
+      const r = u.model.root.position;
+      u.stunStars.update(stunned, g.x + r.x, g.y + r.y + this.heightOf(u) + 0.12, g.z + r.z, now);
+    }
     if (!u.alive || now - u.statusFxAt < 0.12) return;
     u.statusFxAt = now;
     const p = u.group.position;
-    if (u.statuses.has('stun')) {
-      const a = now * 7;
-      this.v.set(p.x + Math.cos(a) * 0.22, p.y + this.heightOf(u) + 0.12, p.z + Math.sin(a) * 0.22);
-      this.fx.particlesAt(this.v, '#f6d055', now, {
-        count: 1,
-        spread: 0,
-        speed: 0,
-        rise: 0,
-        life: 0.35,
-        size: 0.11,
-        star: true,
-      });
-    }
     if (u.covered && Math.floor(now / 0.5) !== Math.floor((now - 0.12) / 0.5)) {
       // The leaf mark over a unit hidden in forest.
       this.v.set(p.x, p.y + this.heightOf(u) + 0.2, p.z);
@@ -2667,6 +2669,7 @@ export class BattleView3D {
       statusFxAt: 0,
       ghosted: false,
       covered: false,
+      stunStars: null,
       altClips: new Map(),
       yaw: e.team === 'player' ? Math.PI : 0,
       targetYaw: e.team === 'player' ? Math.PI : 0,
@@ -2749,6 +2752,7 @@ export class BattleView3D {
     if (this.selectRing?.parent === u.group) this.selectRing.removeFromParent();
     u.model.mixer.stopAllAction();
     u.aura?.dispose();
+    u.stunStars?.dispose();
     this.scene.remove(u.group);
     u.group.traverse((o) => {
       if (o instanceof Mesh && o.parent === u.group) {
