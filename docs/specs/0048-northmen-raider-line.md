@@ -1,7 +1,7 @@
 # 0048. The Northmen raider line
 
 **Date**: 2026-12-02
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
