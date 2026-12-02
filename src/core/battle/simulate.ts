@@ -668,6 +668,9 @@ class Battle {
         }
       }
       if (slowed && u.alive) this.recompute(u);
+      // Decay (the Barrow Host's risen): a share of max health crumbles away every half second.
+      if (u.alive && u.stats.decayPct > 0 && t % pulse === 0)
+        this.damage(null, u, (this.maxHp(u) * u.stats.decayPct) / 200, 'true', 'overtime', 0);
       if (u.alive && u.stats.manaRegen > 0)
         this.gainMana(u, (u.stats.manaRegen / this.tps) * u.stats.manaGainMult);
       // intervals

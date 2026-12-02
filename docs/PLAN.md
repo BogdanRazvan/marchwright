@@ -1517,3 +1517,22 @@ effects are keyword marks (`[kind:words]`), drawn as an icon, a colour and the w
 burn, poison, heal, shield, stun, buff, time. All 131 texts rewritten; numbers still come from tokens. Shown in
 the unit card, tooltips and the library inspector (`SkillText`). Average length 141 → 65 characters; a test
 holds every line under 150 characters and every headline to four words. Faction traits and items unchanged.
+
+## Change: the Barrow Host's risen decay (2026-12-02)
+
+Your call: are the Barrow summons too strong, and if so give them decaying health. Measured with Barrow,
+Northmen and Templar teams of like stars and cost, 40 seeds × 3 floors each:
+- Act 1 floors 3-5 / 8-10: Barrow 13% / 23% (Northmen 32% mid): not too strong early.
+- Act 2 floors 25, 27, 29, late teams: Barrow 33%, Northmen 27%, Templars 9%; summons dealt 41% of the
+  Barrow team's damage and took 45% of the blows. Too strong late.
+
+Now every risen skeleton and minion loses 5% of its max health a second (new stat `decayPct`, true damage
+every half second, on the units' passives). 3% barely moved anything (late 31%).
+
+Decay cut Unrest's own value (`npm run factions`: 3+ 2.3%, 7+ 4.1%), so the skeleton bonus moved: 3+ now
++40% (was none), 7+ +150% (was +130%). Tried +300% at 7+: the trait band passed (6.5%) but late Barrow won
+57%. Chose the real fights over the band.
+
+After: early 15%, mid 27%, late 24% (Northmen 27%). `npm run factions`: barrow ≥3 4.4% (ok), ≥7 4.4%
+(WEAK by its band: the line's own summons, Grave Robber and Grave Mark, carry the late power the trait test
+does not credit). `npm run sim -- --runs 500`: 43.0% → 45.2%. `npm run stars`: no new flags.

@@ -109,3 +109,17 @@ describe('Grave Mark', () => {
     expect([spawned.def, spawned.team]).toEqual(['risen_archer', 'player']);
   });
 });
+
+describe('Decay', () => {
+  it('a risen skeleton crumbles: 5% of its max health a second, with nobody hitting it', () => {
+    const r = battle([setup('risen_guard', 0, 7, still)], [setup('t_dummy', 7, 0, still)]);
+    const me = uidOf(r, 'risen_guard');
+    const max = eventsOf(r, 'unitSpawned').find((e) => e.uid === me)!.maxHp;
+    const ticks = eventsOf(r, 'damage').filter(
+      (e) =>
+        e.target === me && e.source === null && e.tick > 0 && e.tick <= 2 * ctx.config.battle.ticksPerSecond,
+    );
+    const lost = ticks.reduce((n, e) => n + e.amount, 0);
+    expect(lost).toBeCloseTo(max * 0.05 * 2, -1);
+  });
+});

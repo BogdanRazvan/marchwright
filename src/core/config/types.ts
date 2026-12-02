@@ -70,6 +70,7 @@ export interface GameConfig {
       | 'adjacentDamageBonus'
       | 'vsChilledPct'
       | 'lifeSteal'
+      | 'decayPct'
       | 'missChance'
       | 'critChance'
       | 'critDamage'

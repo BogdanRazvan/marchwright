@@ -52,6 +52,7 @@ export const config: GameConfig = {
       reachBonus: 0,
       vsChilledPct: 0,
       lifeSteal: 0,
+      decayPct: 0,
       adjacentDamageBonus: 0,
       missChance: 0,
       critChance: 0.05,

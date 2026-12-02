@@ -71,6 +71,8 @@ export interface Stats {
   vsChilledPct: number;
   /** Percent of its basic attacks' damage healed to it, doubled on a target under half health (spec 0050). */
   lifeSteal: number;
+  /** Percent of its max health it loses every second, as true damage (the Barrow Host's risen crumble). */
+  decayPct: number;
   /** 0..1, chance each of its own basic attacks misses (Dao Master's curse). A miss fires onMiss. */
   missChance: number;
   /** 0..1, chance each attack or ability hit is a critical hit (spec 0034). */
