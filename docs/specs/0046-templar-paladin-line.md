@@ -1,7 +1,7 @@
 # 0046. The Templar paladin line
 
 **Date**: 2026-12-02
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
