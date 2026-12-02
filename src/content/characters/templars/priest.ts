@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'holy_medicine',
       name: 'Medicine',
       description: 'Most hurt ally within 5: [heal:heal {0.0}], then [heal:{0.1}/s] for [time:4s].',
-      headline: 'Holy medicine',
+      headline: 'Heal the wounded',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 5 },
@@ -94,7 +94,7 @@ export default defineCharacter({
       name: 'Searing Faith',
       role: 'Burns one foe hotter with every blow.',
       description: 'Each attack: [burn:burn 14/s] for [time:3s], stacks up to 5.',
-      headline: 'Searing faith',
+      headline: 'Stacking burn',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -80,7 +80,7 @@ export default defineCharacter({
       name: 'Curse of Thorns',
       description:
         "[time:{0.0}s]: target's attacks [stun:miss {0.0.buff.stats.flat.missChance%}]; a miss [stun:roots it {0.0.buff.triggers.0.steps.0.effects.0}s].",
-      headline: 'Curse of thorns',
+      headline: 'Makes them miss',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -110,7 +110,7 @@ export default defineCharacter({
       role: 'Every foe starts the fight poisoned, frozen or burning.',
       description:
         'At the start, every enemy gets one for [time:{0.0.0.durationSec}s]: [poison:poison {0.0.0}/s], [frost:frost {0.0.1}/s] or [burn:burn {0.0.2}/s].',
-      headline: 'Five phases',
+      headline: 'Opening curse',
       triggers: [
         {
           trigger: 'onBattleStart',

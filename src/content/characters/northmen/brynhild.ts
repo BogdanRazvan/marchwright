@@ -79,7 +79,7 @@ export default defineCharacter({
       name: 'Winged Descent',
       description:
         'Leaps to the most hurt ally: [shield:shield {0.1}] [time:{0.1.durationSec}s]; enemies beside it [stun:stun {1.0}s] + [frost:chill {1.1.durationSec}s].',
-      headline: "Queen's descent",
+      headline: 'Leap, shield, freeze',
       steps: [
         {
           // The ally in most danger; nobody hurt: herself (no leap, the shield is hers).

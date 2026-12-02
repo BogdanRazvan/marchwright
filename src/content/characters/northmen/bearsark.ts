@@ -82,7 +82,7 @@ export default defineCharacter({
       id: 'hurled_axe',
       name: 'Hurled Axe',
       description: 'Farthest enemy: [dmg:{0.0} damage], [frost:chill {0.1.durationSec}s] ({0.1}/s).',
-      headline: 'Hurled axe',
+      headline: 'Chilling throw',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
@@ -95,7 +95,7 @@ export default defineCharacter({
       name: 'Berserk',
       role: 'Hits harder the closer he is to death.',
       description: '[dmg:Up to +{stats.flat.damageWhenHurt}% damage] as he loses health.',
-      headline: 'Berserk',
+      headline: 'Stronger when hurt',
       stats: { flat: { damageWhenHurt: 50 } },
     },
   },

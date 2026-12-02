@@ -102,7 +102,7 @@ export default defineCharacter({
       role: 'Breaks frozen foes: hits chilled enemies much harder.',
       description:
         '[dmg:+{stats.flat.vsChilledPct}% damage] to [frost:chilled] enemies; every {0.everyN}th hit on one enemy [frost:chills {0.0.0.durationSec}s].',
-      headline: 'Shatter',
+      headline: 'Bonus vs chilled',
       stats: { flat: { vsChilledPct: 80 } },
       triggers: [
         {

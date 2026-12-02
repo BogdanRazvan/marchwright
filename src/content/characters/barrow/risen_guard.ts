@@ -72,7 +72,7 @@ export default defineCharacter({
       name: 'Risen',
       role: 'A fallen ally, back on its feet as bones.',
       description: 'Rose from a fallen ally; never rises again.',
-      headline: 'Risen',
+      headline: 'Never rises again',
     },
   },
   upgrade: [],

@@ -67,7 +67,7 @@ export default defineCharacter({
       name: 'Chill Touch',
       description:
         '[dmg:{0.0} damage]; target deals [frost:{0.1.buff.stats.pct.attackDamage}% damage] for [time:{0.1.buff.durationSec}s].',
-      headline: 'Chill touch',
+      headline: 'Weakening hit',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -92,7 +92,7 @@ export default defineCharacter({
       role: 'Feeds on the living: heals from every blow.',
       description:
         'Attacks [heal:heal him {stats.flat.lifeSteal}%] of damage dealt; double on enemies under half health.',
-      headline: 'Drain',
+      headline: 'Heals on hit',
       stats: { flat: { lifeSteal: 20 } },
     },
   },

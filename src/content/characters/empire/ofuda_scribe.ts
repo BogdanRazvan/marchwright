@@ -79,7 +79,7 @@ export default defineCharacter({
       name: 'Fire Talisman',
       description:
         '[magic:{0.0} magic damage], then [burn:burn {0.1}/s] for [time:{0.1.durationSec}s]; the nearest enemy catches it too.',
-      headline: 'Fire talisman',
+      headline: 'Spreading burn',
       steps: [
         { target: { kind: 'currentTarget' }, effects: [hit('magic', 160), fire(50, 3)] },
         {
@@ -93,7 +93,7 @@ export default defineCharacter({
       name: 'Paper Seal',
       role: 'Every few blows, a talisman bursts on his target.',
       description: 'Every {0.everyN}rd attack: a talisman that bursts for [magic:{0.0.0} magic damage].',
-      headline: 'Paper seal',
+      headline: 'Periodic burst',
       triggers: [
         {
           trigger: 'onAttackHit',

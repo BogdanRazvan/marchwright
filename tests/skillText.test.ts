@@ -10,6 +10,7 @@ const skills = units.flatMap((u) => {
   const out = [
     {
       who: `${u.id} ${a.id}`,
+      name: a.name,
       head: a.headline,
       line: render(a.description, a, 'ability', lv),
       raw: a.description,
@@ -18,6 +19,7 @@ const skills = units.flatMap((u) => {
   if (u.passive)
     out.push({
       who: `${u.id} ${u.passive.id}`,
+      name: u.passive.name,
       head: u.passive.headline,
       line: render(u.passive.description, u.passive, 'triggers', lv),
       raw: u.passive.description,
@@ -32,6 +34,10 @@ describe('skill text', () => {
       const words = (s.head ?? '').split(/\s+/).length;
       expect(words, s.who).toBeLessThanOrEqual(4);
       expect(s.head, s.who).not.toMatch(/\d/);
+      // The headline says what it does; it never repeats the skill's name (shown just above it).
+      const norm = (x: string): string => x.toLowerCase().replace(/[^a-z]/g, '');
+      const [h, n] = [norm(s.head ?? ''), norm(s.name)];
+      expect(h.includes(n) || n.includes(h), `${s.who}: "${s.head}" repeats "${s.name}"`).toBe(false);
     }
   });
 

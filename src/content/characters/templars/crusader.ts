@@ -126,7 +126,7 @@ export default defineCharacter({
       name: 'Unbroken',
       role: 'Shrugs off the opening blows, then cleaves.',
       description: 'Blocks the [shield:first 3 attacks] of a fight.',
-      headline: 'Unbroken',
+      headline: 'Blocks opening blows',
       triggers: [
         {
           trigger: 'onBattleStart',

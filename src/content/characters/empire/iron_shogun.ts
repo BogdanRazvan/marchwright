@@ -98,7 +98,7 @@ export default defineCharacter({
       role: 'Turns aside the first blow from each foe and grows deadlier as he bleeds.',
       description:
         'Blocks the [shield:first attack] from each enemy; [dmg:up to +{stats.flat.damageWhenHurt}% damage] as he loses health.',
-      headline: 'Iron will',
+      headline: 'Blocks, then rages',
       stats: { flat: { blockFirstAttacks: 1, damageWhenHurt: 60 } },
     },
   },

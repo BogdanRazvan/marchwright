@@ -106,7 +106,7 @@ export default defineCharacter({
       role: 'Guards the archers and casters behind him.',
       description:
         'A ranged ally hit in melee: he dashes in, [stun:taunts {0.1.0}s], [dmg:bleed {0.1.1} per cell]; once every {0.cooldownSec}s.',
-      headline: "Retainer's duty",
+      headline: 'Guards ranged allies',
       triggers: [
         {
           trigger: 'onAllyAttacked',

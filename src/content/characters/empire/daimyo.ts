@@ -108,7 +108,7 @@ export default defineCharacter({
       role: 'Shoots two at a time, and cuts down anyone who closes in.',
       description:
         'Arrows also hit the enemy nearest his target for [dmg:{0.0.0}]; up close, the katana: [dmg:+{stats.flat.adjacentDamageBonus}% damage].',
-      headline: 'Bow and blade',
+      headline: 'Splash shots, katana close',
       stats: {
         flat: {
           adjacentDamageBonus: 60,

@@ -83,7 +83,7 @@ export default defineCharacter({
       name: 'Leaping Strike',
       description:
         'Leaps to the most hurt enemy within {0.target.maxDistance}: [dmg:{1.0} damage], [stun:stun {1.1}s].',
-      headline: 'Leaping strike',
+      headline: 'Leap and stun',
       steps: [
         {
           target: {
@@ -124,7 +124,7 @@ export default defineCharacter({
       name: 'Iron Palms',
       role: 'Turns aside the opening blows.',
       description: 'Blocks the [shield:first {stats.flat.blockFirstAttacks} attacks] from each enemy.',
-      headline: 'Iron palms',
+      headline: 'Blocks first attacks',
       stats: {
         flat: {
           blockFirstAttacks: 2,

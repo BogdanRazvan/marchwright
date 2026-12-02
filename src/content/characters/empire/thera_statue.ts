@@ -103,7 +103,7 @@ export default defineCharacter({
       role: 'A last stand in stone.',
       description:
         '[stun:Taunts] enemies within {0.0.target.radius} for [time:{0.0.0}s]; breaks after {stats.flat.hitsToBreak} attacks.',
-      headline: 'Stone presence',
+      headline: 'Taunting statue',
       stats: {
         flat: {
           hitsToBreak: 6,

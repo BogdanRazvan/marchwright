@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'shove',
       name: 'Shove',
       description: '[dmg:{0.0} damage], steps back to {0.1} cells; the target lets go of the ally it fought.',
-      headline: 'Shove',
+      headline: 'Hit and back off',
       steps: [
         {
           target: {

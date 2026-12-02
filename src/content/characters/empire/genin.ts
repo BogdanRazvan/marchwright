@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'vanish',
       name: 'Vanish',
       description: '[buff:Invisible {0.0}s], dashes to the nearest non-melee enemy and strikes.',
-      headline: 'Vanish and strike',
+      headline: 'Invisible dash',
       steps: [
         {
           target: {
@@ -119,7 +119,7 @@ export default defineCharacter({
       name: 'First Strike',
       role: 'Opens every duel with a heavy blow.',
       description: 'First attack on each enemy: [dmg:+{0.0.0} damage].',
-      headline: 'First strike',
+      headline: 'Opening hit bonus',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'arrow_rain',
       name: 'Arrow Rain',
       description: '[dmg:{0.0} damage] to his target and everyone around it.',
-      headline: 'Arrow rain',
+      headline: 'Area volley',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
@@ -93,7 +93,7 @@ export default defineCharacter({
       role: 'Picks off the back line from across the field; weak up close.',
       description:
         '[dmg:+{stats.flat.damagePerCell}% damage] per cell to the target; shoots the farthest enemy. Up close: [dmg:{stats.flat.adjacentDamageBonus}% damage].',
-      headline: 'Long draw',
+      headline: 'Stronger at range',
       stats: {
         flat: {
           damagePerCell: 5,

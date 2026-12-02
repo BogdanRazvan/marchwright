@@ -53,7 +53,7 @@ export default defineCharacter({
       name: 'Great Stone',
       description:
         'Marks a {0.0.radius} cell area; [time:{0.0}s] later [dmg:{0.0.effects.0} damage] and [stun:stun {0.0.effects.1}s] to enemies still in it.',
-      headline: 'Great stone',
+      headline: 'Delayed big impact',
       steps: [
         {
           target: { kind: 'currentTarget' },

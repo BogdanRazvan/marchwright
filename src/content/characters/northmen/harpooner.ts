@@ -83,7 +83,7 @@ export default defineCharacter({
       name: 'Harpoon',
       description:
         'Farthest enemy: [dmg:{0.0} damage], [dmg:bleed {0.1} per cell] for [time:{0.1.durationSec}s], dragged {0.2} cells closer.',
-      headline: 'Harpoon',
+      headline: 'Pull the farthest',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },

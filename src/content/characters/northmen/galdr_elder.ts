@@ -86,7 +86,7 @@ export default defineCharacter({
       name: 'Carve Runes',
       description:
         '{0.0} runes beside his target for [time:{0.0.durationSec}s]: step on one, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; else [dmg:{0.0.burst.0}] + [frost:chill]. [buff:+{0.0.manaOnTrigger} mana] each. One goes off: all burst.',
-      headline: 'Rune storm',
+      headline: 'Chain rune traps',
       steps: [
         {
           target: { kind: 'currentTarget' },

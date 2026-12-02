@@ -120,7 +120,7 @@ export default defineCharacter({
       role: "Keeps blades at arm's length.",
       description:
         'First melee attacker to hurt him: [stun:stun {0.0.0}s], pushed back as far as it goes, [frost:{0.0.2.stats.pct.moveSpeed}% move speed] for [time:{0.0.2.durationSec}s].',
-      headline: 'Stand off',
+      headline: 'Repels melee attackers',
       triggers: [
         {
           trigger: 'onDamaged',

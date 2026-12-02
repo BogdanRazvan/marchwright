@@ -69,7 +69,7 @@ export default defineCharacter({
       name: 'Minion',
       role: 'Dug up to fight.',
       description: 'Raised by a Gravedigger; never rises again.',
-      headline: 'Minion',
+      headline: 'Never rises again',
     },
   },
   upgrade: [],

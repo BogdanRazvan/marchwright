@@ -83,7 +83,7 @@ export default defineCharacter({
       id: 'brother_heavy_blow',
       name: 'Heavy Blow',
       description: '[dmg:{0.0} damage], [stun:stun {0.1}s].',
-      headline: 'Heavy blow',
+      headline: 'Stunning hit',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -100,7 +100,7 @@ export default defineCharacter({
       role: 'Locks one foe in a duel and ignores the rest.',
       description:
         'Each hit [stun:taunts] for [time:2s]. Takes only [shield:40% damage] from anyone but his target.',
-      headline: 'Sworn duel',
+      headline: 'Duelist\'s focus',
       triggers: [
         {
           trigger: 'onAttackHit',
