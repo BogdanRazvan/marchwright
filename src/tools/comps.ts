@@ -7,7 +7,7 @@
  * better on the hard floors than the best team with 1 to 3 tanks (spec 0012).
  */
 import { createGameCtx } from '../content';
-import { BALANCED_TANKS, HARD_FLOORS, TEAM_SIZE, hardFloors, headToHead } from './compPower';
+import { BALANCED_TANKS, HARD_FLOORS, TEAM_SIZE, hardFloors, headToHead, tankTeamValue } from './compPower';
 
 const ctx = createGameCtx();
 const pct = (x: number): string => `${Math.round(x * 100)}%`.padStart(5);
@@ -25,7 +25,7 @@ for (const stars of [2, 3]) {
   console.log(`  ${stars}★   ${rates.map(pct).join('')}${bad ? '   <- all tanks beats balanced teams' : ''}`);
 }
 
-const floors = ks.map((k) => hardFloors(ctx, k));
+const floors = ks.map((k) => hardFloors(ctx, k, 80, k === TEAM_SIZE ? null : tankTeamValue(ctx, 2)));
 const mixedBest = Math.max(...floors.slice(1, 4));
 const stacked = floors[TEAM_SIZE] ?? 0;
 const bad = stacked > mixedBest;

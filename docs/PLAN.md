@@ -1357,3 +1357,18 @@ Before → after:
   it). Bhikkhu → Thera +170% → +177%.
 - `npm run sim -- --runs 500` (with the uncommitted sooner star caps): 56.6% → 58.6%. Held win rate:
   Samanera 47.4% → 49.5%, Bhikkhu 70.5% → 71.1% (noise; it now shows up in a few more warbands).
+
+## Change: the tank check compares teams of equal value (2026-12-02)
+
+The Paladin made five 2★ tanks, which switched on the tank stacking check (spec 0012). An all tank 2★ team
+won 64% against balanced teams (limit 50%), but it is worth about 28 in cost (both 2★ legendaries) against
+about 22 for a balanced team. Your call: compare at equal value. The balanced and mixed teams are now drawn
+to the all tank team's total cost (within 2, `VALUE_SLACK`), in `src/tools/compPower.ts`.
+
+Even at equal value the all tank team beat the hard floors slightly (64.2% against a 63.0% limit). Turning
+off the Valkyrie's catch or the Paladin's oath both closed it; Valkyrie health 3600 → 3200 closes it too.
+
+Before → after (`npm run comps`, 2★):
+- Head to head, 5 tanks: 64% → 41% (value matched). Hard floors, 5 tanks: 66% → 61%, best mix 61%.
+- `npm run stars`: Shieldmaiden → Valkyrie +356% → +330%, Valkyrie → Brynhild +108% → +124%; Valkyrie peer
+  +0.17 → +0.11.
