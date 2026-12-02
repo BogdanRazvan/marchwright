@@ -240,6 +240,17 @@ export function UnitTooltip({
       {s && attackNote(d.attackShape, s.minRange) && (
         <div className="tt-ability small">{attackNote(d.attackShape, s.minRange)}</div>
       )}
+      {d.passive && (
+        <div className="tt-ability tt-passive">
+          <b className="tt-ability-name">
+            {d.passive.name} <span className="dim small">passive</span>
+          </b>
+          <SkillText
+            headline={d.passive.headline}
+            line={describe(d.passive.description, d.passive, 'triggers', { level: d.stars, abilityPower: 0 })}
+          />
+        </div>
+      )}
       {ab && d.stats.maxMana > 0 && (
         <div className="tt-ability">
           <b className="tt-ability-name">
@@ -251,17 +262,6 @@ export function UnitTooltip({
               level: d.stars,
               abilityPower: s?.abilityPower ?? 0,
             })}
-          />
-        </div>
-      )}
-      {d.passive && (
-        <div className="tt-ability tt-passive">
-          <b className="tt-ability-name">
-            {d.passive.name} <span className="dim small">passive</span>
-          </b>
-          <SkillText
-            headline={d.passive.headline}
-            line={describe(d.passive.description, d.passive, 'triggers', { level: d.stars, abilityPower: 0 })}
           />
         </div>
       )}

@@ -144,20 +144,6 @@ export function UnitInspector({
           </div>
         )}
 
-        {ab && d.stats.maxMana > 0 && (
-          <div className="tt-ability">
-            <b className="tt-ability-name">
-              {ab.name} <SpellTag ability={ab} faction={d.faction} />
-            </b>
-            <SkillText
-              headline={ab.headline}
-              line={describe(ab.description, ab, 'ability', {
-                level: d.stars,
-                abilityPower: stats?.abilityPower ?? 0,
-              })}
-            />
-          </div>
-        )}
         {d.passive && (
           <div className="tt-ability tt-passive">
             <b className="tt-ability-name">
@@ -168,6 +154,20 @@ export function UnitInspector({
               line={describe(d.passive.description, d.passive, 'triggers', {
                 level: d.stars,
                 abilityPower: 0,
+              })}
+            />
+          </div>
+        )}
+        {ab && d.stats.maxMana > 0 && (
+          <div className="tt-ability">
+            <b className="tt-ability-name">
+              {ab.name} <SpellTag ability={ab} faction={d.faction} />
+            </b>
+            <SkillText
+              headline={ab.headline}
+              line={describe(ab.description, ab, 'ability', {
+                level: d.stars,
+                abilityPower: stats?.abilityPower ?? 0,
               })}
             />
           </div>
