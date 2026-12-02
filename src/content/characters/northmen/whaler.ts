@@ -39,7 +39,7 @@ export default defineCharacter({
     gild: false,
     color: '#4a7a9a',
     height: 1.1,
-    projectile: 'bolt',
+    projectile: 'harpoon',
     feel: {
       weight: 1.15,
       impact: '#cdeeff',

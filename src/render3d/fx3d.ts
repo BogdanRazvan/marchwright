@@ -25,6 +25,7 @@ import {
   BufferGeometry,
   ShaderMaterial,
 } from 'three';
+import type { Projectile } from '../art/look3d';
 import type { MachineId } from '../forge/machines/types';
 import { ammoGeometry } from './machines';
 import { PIXEL } from './pixel';
@@ -49,6 +50,38 @@ const ARROW_COLORS: Record<string, string> = {
 };
 const ARROW_OUTLINE = '#1d1612';
 
+/** A crossbow's quarrel, pointing right: short and thick, two small stiff vanes, a heavy square head. */
+const QUARREL_ROWS = ['vv..........hh.', 'VsssssssssshhHh', 'VsssssssssshhHH', 'vv..........hh.'];
+const QUARREL_COLORS: Record<string, string> = {
+  v: '#d9ccb0', // vane, lit
+  V: '#a8987a', // vane, shade
+  s: '#6e4a2a', // dark oak shaft
+  h: '#8a939d', // iron head
+  H: '#e6ecf2', // its bright edge
+};
+
+/** A thrown harpoon, pointing right: a coil of rope behind, a long shaft, a barbed iron head. */
+const HARPOON_ROWS = [
+  '..r.....................b.....',
+  'rr.rsssssssssssssssssssshhhH..',
+  'r.r.sssssssssssssssssssshhhHHH',
+  '.r......................b.....',
+];
+const HARPOON_COLORS: Record<string, string> = {
+  r: '#c9b48a', // rope
+  s: '#7a5230', // ash shaft
+  h: '#7d8590', // iron
+  b: '#5f666e', // the barbs
+  H: '#dfe5ea', // the bright point
+};
+
+/** A paper talisman (ofuda): a pale strip inked in red, fluttering end over end. */
+const OFUDA_ROWS = ['pppp', 'pRRp', 'pppp', 'pRpp', 'pRRp', 'ppRp', 'pRpp', 'pppp'];
+const OFUDA_COLORS: Record<string, string> = {
+  p: '#f3ead2', // paper
+  R: '#b8322a', // cinnabar ink
+};
+
 /** The Jōnin's throwing star, spun in flight: four long steel points around a bright hub. */
 const SHURIKEN_ROWS = [
   '....s....',
@@ -68,8 +101,8 @@ const SHURIKEN_COLORS: Record<string, string> = {
   W: '#f4f8fb', // the polished hub
 };
 
-/** What a projectile is: an arrow or bolt, a magic orb, a thrown star, or a machine's own ammo (spec 0047). */
-export type ShotKind = 'bolt' | 'orb' | 'shuriken' | 'machine';
+/** What a projectile is: the same kinds as a unit's `Projectile` (look3d). */
+export type ShotKind = Projectile;
 
 function arrowTexture(): { tex: Texture; w: number; h: number } {
   return pixelTexture(ARROW_ROWS, ARROW_COLORS);
@@ -300,6 +333,8 @@ export class Fx3D {
   private readonly glow = glowTexture();
   private arrow: { tex: Texture; w: number; h: number } | null = null;
   private shurikenArt: { tex: Texture; w: number; h: number } | null = null;
+  private cardArt: Partial<Record<'quarrel' | 'harpoon' | 'ofuda', { tex: Texture; w: number; h: number }>> =
+    {};
   private readonly star = starTexture();
   private readonly particles: Particle[] = [];
   private readonly rings: Timed[] = [];
@@ -489,7 +524,9 @@ export class Fx3D {
             ? this.makeArrow()
             : kind === 'shuriken'
               ? this.makeShuriken()
-              : this.makeOrb();
+              : kind === 'quarrel' || kind === 'harpoon' || kind === 'ofuda'
+                ? this.makeCard(kind)
+                : this.makeOrb();
       this.group.add(s.root, s.trail.mesh);
       this.shots.push(s);
     }
@@ -510,7 +547,11 @@ export class Fx3D {
           : Math.min(2.4, 0.6 + dist * 0.28)
         : kind === 'bolt'
           ? Math.min(0.6, 0.12 + dist * 0.07)
-          : Math.min(0.25, dist * 0.03);
+          : kind === 'quarrel'
+            ? Math.min(0.25, 0.05 + dist * 0.03) // a crossbow shoots flat
+            : kind === 'harpoon'
+              ? Math.min(0.5, 0.1 + dist * 0.08) // thrown, a short lob
+              : Math.min(0.25, dist * 0.03);
     s.color.set(color);
     if (kind === 'orb') {
       // Magic should glow: greys become a pale arcane blue, every hue is lifted toward white.
@@ -635,6 +676,11 @@ export class Fx3D {
           s.card.material.rotation = -now * 22;
           continue;
         }
+        if (s.kind === 'ofuda') {
+          // Paper flutters end over end.
+          s.card.material.rotation = -now * 7;
+          continue;
+        }
         // Turn the pixel arrow to its flight as seen on screen.
         this.tip.copy(this.tmp).project(camera);
         this.base.copy(this.aim).project(camera);
@@ -644,7 +690,7 @@ export class Fx3D {
       }
       // Streak: a thin ribbon lying flat across the flight direction.
       this.side.set(-this.dir.z, 0, this.dir.x).normalize();
-      const w = s.kind === 'bolt' ? 0.012 : 0.04;
+      const w = s.kind === 'bolt' || s.kind === 'quarrel' || s.kind === 'harpoon' ? 0.012 : 0.04;
       this.tip.copy(this.tmp).addScaledVector(this.side, w);
       this.base.copy(this.tmp).addScaledVector(this.side, -w);
       s.trail.push(this.tip, this.base, now);
@@ -701,6 +747,7 @@ export class Fx3D {
     this.glow.dispose();
     this.arrow?.tex.dispose();
     this.shurikenArt?.tex.dispose();
+    for (const a of Object.values(this.cardArt)) a.tex.dispose();
     this.star.dispose();
   }
 
@@ -761,6 +808,25 @@ export class Fx3D {
     card.scale.set(w * PIXEL.worldPerPixel, h * PIXEL.worldPerPixel, 1);
     root.add(card);
     const shot = this.newShot('bolt', root, mat, null, new Trail('#fff4dc', 0.1, 1, 0.6));
+    shot.card = card;
+    return shot;
+  }
+
+  /** A quarrel, a harpoon or a talisman: a pixel art card like the arrow's (2026-12-02). */
+  private makeCard(kind: 'quarrel' | 'harpoon' | 'ofuda'): Shot {
+    const root = new Group();
+    const art = (this.cardArt[kind] ??=
+      kind === 'quarrel'
+        ? pixelTexture(QUARREL_ROWS, QUARREL_COLORS)
+        : kind === 'harpoon'
+          ? pixelTexture(HARPOON_ROWS, HARPOON_COLORS)
+          : pixelTexture(OFUDA_ROWS, OFUDA_COLORS));
+    const mat = new SpriteMaterial({ map: art.tex, transparent: true, alphaTest: 0.5, depthWrite: false });
+    const card = new Sprite(mat);
+    card.scale.set(art.w * PIXEL.worldPerPixel, art.h * PIXEL.worldPerPixel, 1);
+    root.add(card);
+    const trail = new Trail(kind === 'harpoon' ? '#c9b48a' : '#fff4dc', 0.08, 1, 0.5);
+    const shot = this.newShot(kind, root, mat, null, trail);
     shot.card = card;
     return shot;
   }

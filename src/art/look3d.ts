@@ -240,8 +240,12 @@ export interface Look3D {
 
 export { MACHINE_CLIPS } from './machineClips';
 
-/** What a basic attack shoots: an arrow or bolt, a magic orb, a thrown star, or a machine's own ammo. */
-export type Projectile = 'bolt' | 'orb' | 'shuriken' | 'machine';
+/**
+ * What a basic attack shoots, matching the weapon (2026-12-02): `bolt` a bow's arrow, `quarrel` a
+ * crossbow's short heavy bolt, `harpoon` a thrown barbed harpoon, `ofuda` a paper talisman, `orb` magic,
+ * `shuriken` a thrown star, `machine` a siege machine's own bolt or stone (spec 0047).
+ */
+export type Projectile = 'bolt' | 'quarrel' | 'harpoon' | 'ofuda' | 'orb' | 'shuriken' | 'machine';
 
 /** A unit drawn as a machine (spec 0047): the one rule that exempts it from the human figure checks. */
 export const isMachine = (look: { readonly machine?: MachineId | null | undefined }): boolean =>

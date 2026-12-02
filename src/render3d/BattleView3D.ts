@@ -1581,7 +1581,8 @@ export class BattleView3D {
       this.cursor,
       (at, kind, color) => {
         // Clean impact: one quick flash, a few sparks; orbs add a small soft burst.
-        const c = kind === 'orb' ? color : '#fff1cf';
+        // A talisman bursts in flakes of paper and ink.
+        const c = kind === 'orb' ? color : kind === 'ofuda' ? '#e8d9b0' : '#fff1cf';
         this.fx.particlesAt(at, c, this.fxSec, {
           count: 1,
           spread: 0,
@@ -1597,7 +1598,8 @@ export class BattleView3D {
           life: 0.28,
           size: 0.06,
           rise: 0.25,
-          gravity: kind === 'bolt' ? 2.5 : 0,
+          gravity:
+            kind === 'bolt' || kind === 'quarrel' || kind === 'harpoon' ? 2.5 : kind === 'ofuda' ? 0.6 : 0,
         });
         if (kind === 'orb') this.fx.bubble(at, 0.05, 0.3, `#${color.getHexString()}`, this.fxSec, 0.22, 0.4);
       },

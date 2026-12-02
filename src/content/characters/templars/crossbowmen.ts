@@ -38,7 +38,7 @@ export default defineCharacter({
     gild: true,
     color: '#d8c98f',
     height: 1.12,
-    projectile: 'bolt',
+    projectile: 'quarrel',
     feel: { weight: 0.9, impact: '#ffe08a', debris: 'holy' },
     figure: {
       build: { head: 0.5, legs: 2, torso: 1.2, arms: 1.05, bulk: 1.05, hips: 0.95, hunch: 0 },

@@ -39,7 +39,7 @@ export default defineCharacter({
     gild: false,
     color: '#c0392b',
     height: 0.95,
-    projectile: 'orb',
+    projectile: 'ofuda',
     feel: { weight: 0.75, impact: '#ffb070', debris: 'ember' },
     figure: {
       build: { head: 0.58, legs: 1.75, torso: 1.05, arms: 0.9, bulk: 0.78, hips: 0.85, hunch: 0.1 },
