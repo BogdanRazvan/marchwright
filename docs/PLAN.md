@@ -1345,3 +1345,15 @@ Before → after (the before is the working tree with the other session's uncomm
 - `npm run evolutions`: all paths evenly matched.
 - `npm run sim -- --runs 500`: 60.8% → 64.6%. Shieldmaiden is picked 0.62 times a run, in 30% of final
   warbands, 78% win rate when held: a strong legendary, as intended; watch it in playtests.
+
+## Change: Bhikkhu trim, Samanera buff (2026-12-02)
+
+Your call: the Bhikkhu Monk was the strongest 2★ rare and the Samanera Monk weak; trim one and buff the
+other, just a bit. Bhikkhu attack damage 105 → 95. Samanera health 740 → 780, attack damage 55 → 60.
+
+Before → after:
+- `npm run stars`: Bhikkhu power +74% → +69% (Knight +67%), peer +0.15 → +0.14. Samanera power −45% →
+  −42%, peer +0.02 → +0.06. Samanera → Bhikkhu step +133% → +106% (floor +100%: a bigger trim would break
+  it). Bhikkhu → Thera +170% → +177%.
+- `npm run sim -- --runs 500` (with the uncommitted sooner star caps): 56.6% → 58.6%. Held win rate:
+  Samanera 47.4% → 49.5%, Bhikkhu 70.5% → 71.1% (noise; it now shows up in a few more warbands).
