@@ -47,7 +47,10 @@ files, tests and balance gate; the Rune Carver line (spec 0040) is the closest u
 - **AC-3b**: Mana: the normal mana per attack it fires, plus mana when it is hit, like every unit.
 - **AC-4**: Aim: every shot picks a new random enemy it can hit, from the battle's seeded `Rng` (its
   target is cleared after each shot). A unit hidden from it (stealth) cannot be picked; areas and lines
-  still hit hidden units, as areas do today. It has no facing: it never turns before firing.
+  still hit hidden units, as areas do today.
+- **AC-4b**: Slow turn: it turns toward each new target before firing, with the existing turn rule
+  (`turnToward`, `stats.turnSpeed`), set low and slower with each star (starting near 120, 90 and 60
+  degrees per second, tuned by the tools). Only its top turns; its base stays put (spec 0047).
 - **AC-5**: Attack, slow and heavy (starting pace one shot about every 3s, tuned by the tools):
   - Ballista: a bolt from it through the target to the board's edge; every enemy on that line takes the
     full damage.
@@ -69,12 +72,13 @@ files, tests and balance gate; the Rune Carver line (spec 0040) is the closest u
   - Trebuchet, Great Stone: a marked strike like its attack (2 cells around, 1s warning), stronger, and it
     stuns every enemy it hits for 1.5s.
 - **AC-7**: Fragile: health and armor are low for its worth; the balance tools set the exact numbers.
-- **AC-8**: Looks: each star is its own machine sculpted in the forge (spec 0024) on the new machine
-  rig (a separate spec, built first: rigid parts with hinges and their own motion keys): ballista,
+- **AC-8**: Looks: each star is its own machine sculpted in the forge (spec 0024) on the machine
+  rig (spec 0047, built first: rigid parts with hinges and their own motion keys), and that forged model
+  is what battle shows: ballista,
   catapult, trebuchet, growing in size, with a Templar mark (a white banner with the red cross). Its
   materials go through the ink patch (`INK`). The firing part moves on each shot (bow string, catapult
-  arm, trebuchet arm). A pixel sprite for each, drawn by hand, listed in `HAND_DRAWN`, with the banner as
-  the Templar entry in `FACTION_LOOKS`. Machines are exempt from the human figure and face tests by one
+  arm, trebuchet arm). No hand drawn sprite; the banner is the Templar mark the faction looks check
+  reads. Machines are exempt from the human figure and face tests by one
   narrow rule (units whose look is a machine rig), never by listing ids.
 - **AC-8b**: Battle view and report: ground marks for a pending strike, the boulder arc, a beam for the
   bolt line; `strikeMarked` and `strikeLanded` handled by the view and the battle report; the unit card
@@ -98,8 +102,8 @@ engine and every figure test. **Pros**: least new art; faction and face checks a
 ### Option 2: The machine itself is the unit (chosen)
 The unit is the ballista, catapult or trebuchet, sculpted in the forge. **Pros**: a unique silhouette no
 other faction has; the line reads at a glance. **Cons**: the forge only has a human skeleton today (`src/forge/rig.ts`), so a machine
-rig is a separate spec and build that must land first; the human figure and face tests need a narrow
-exception for machines; hand drawn sprites.
+rig is a separate spec and build that must land first (spec 0047); the human figure and face tests need
+a narrow exception for machines.
 
 ### Option 3: Built in code from plain shapes
 Boxes and cylinders in `src/render3d`. **Pros**: quickest. **Cons**: plainer than the forge; you chose
@@ -179,10 +183,10 @@ enemy would do. One trick per machine keeps each evolution feeling new, as the V
 
 ## Build plan
 
-0. Prerequisite: the forge machine rig spec (`/architect forge machine rig`) is built first,
+0. Prerequisite: the forge machine rig (spec 0047) is built first,
    satisfies **AC-8**.
-1. Engine: `minRange` stat, `canHit`, random aim within range, move speed 0 idle; tests, satisfies
-   **AC-2**, **AC-3**, **AC-4**.
+1. Engine: `minRange` stat, `canHit`, random aim within range, move speed 0 idle, slow turn speed;
+   tests, satisfies **AC-2**, **AC-3**, **AC-4**, **AC-4b**.
 2. Engine: `attackShape` line and splash for basic attacks, `line` target kind; tests, satisfies **AC-5**,
    **AC-6**.
 3. Engine: `strike` effect with delay, its events, and the delayed splash attack; tests, satisfies
@@ -191,8 +195,8 @@ enemy would do. One trick per machine keeps each evolution feeling new, as the V
    tests, satisfies **AC-1**, **AC-6**, **AC-7**, **AC-9**.
 5. Art: forge sculpts and keyed firing motion for the three machines (added to `SCULPT_PILOT`), strike
    marks on the ground and the boulder arc in `BattleView3D`, satisfies **AC-8**, **AC-5**.
-6. Art: hand drawn pixel sprites (listed in `HAND_DRAWN`, with the Templar banner), and an exception for
-   machines in the human figure and face tests, satisfies **AC-8**.
+6. Art: the exception for machines in the human figure and face tests (built in spec 0047), satisfies
+   **AC-8**.
 7. Balance: `stars`, `evolutions`, `factions`, `sim` before and after, tune, record in `docs/PLAN.md`,
    satisfies **AC-10**.
 
@@ -212,8 +216,7 @@ enemy would do. One trick per machine keeps each evolution feeling new, as the V
 
 ## Follow-up
 
-- [ ] `/architect forge machine rig`: rigid parts with hinges and motion keys in `src/forge/` (blocks
-  this line's art).
+- [x] Forge machine rig: spec 0047 (blocks this line's art).
 - [ ] A third Templar trait tier at 6, once Templars have six lines.
 - [ ] Watch enemy siege machines in playtests: shelling from across the board may feel unfair early.
 
