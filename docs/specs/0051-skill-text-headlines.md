@@ -1,7 +1,7 @@
 # 0051. Skill text: headlines and keyword lines
 
 **Date**: 2026-12-02
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 
