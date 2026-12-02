@@ -50,6 +50,9 @@ import galdrElder from './northmen/galdr_elder';
 import shieldmaiden from './northmen/shieldmaiden';
 import valkyrie from './northmen/valkyrie';
 import brynhild from './northmen/brynhild';
+import oathsworn from './templars/oathsworn';
+import paladin from './templars/paladin';
+import holyChampion from './templars/holy_champion';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -99,4 +102,7 @@ export const characters: readonly CharacterDef[] = [
   shieldmaiden,
   valkyrie,
   brynhild,
+  oathsworn,
+  paladin,
+  holyChampion,
 ];

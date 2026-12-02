@@ -20,6 +20,7 @@ export const config: GameConfig = {
     chargeMaxSec: 3,
     castLockSec: 0.4,
     manaPerFullHpTaken: 70,
+    oathAbsorbedCap: 4000,
     // Spec 0034: hits land within 10% either way, and crit 5% of the time for 1.5x.
     damageSpread: 0.1,
     defaultStats: {

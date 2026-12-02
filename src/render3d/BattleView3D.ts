@@ -3361,7 +3361,19 @@ export class BattleView3D {
             size: 0.16,
           });
         else if (e.status === 'taunt') this.fx.ring(u.group.position.clone(), 0.3, 1.2, '#d65a4a', now, 0.5);
-        else if (!CONTROL_STATUSES.has(e.status))
+        else if (e.status === 'untouchable') {
+          // A Paladin's last stand (spec 0046): a ring of light and a slow golden rise for its 2s.
+          this.fx.ring(u.group.position.clone(), 0.4, 1.1, '#ffe7a0', now, 0.6);
+          this.fx.particlesAt(this.chest(u), '#ffd970', now, {
+            count: 24,
+            spread: 0.45,
+            speed: 0.05,
+            rise: 0.6,
+            life: 2,
+            size: 0.12,
+          });
+          this.label(u, 'Last stand', '#ffe7a0');
+        } else if (!CONTROL_STATUSES.has(e.status))
           this.fx.particlesAt(u.group.position.clone().setY(0.15), u.look.color, now, {
             count: 10,
             spread: 0.3,

@@ -1372,3 +1372,18 @@ Before → after (`npm run comps`, 2★):
 - Head to head, 5 tanks: 64% → 41% (value matched). Hard floors, 5 tanks: 66% → 61%, best mix 61%.
 - `npm run stars`: Shieldmaiden → Valkyrie +356% → +330%, Valkyrie → Brynhild +108% → +124%; Valkyrie peer
   +0.17 → +0.11.
+
+## Change: the Paladin line (2026-12-02)
+
+Spec 0046. The Templars' legendary: Oathsworn (1★, cost 4) → Paladin (2★) → Holy Champion (3★), Vanguard.
+Martyr's Oath takes 20 / 30 / 40% of an enemy's blow on an ally beside him, before the ally's armor, through
+his own (cause `shared`). Once a fight, at 30% health or a killing blow (after a ward, before a Valkyrie's
+catch), he is untouchable for 2s, then heals the allies beside him by 30 / 40 / 50% of what he took for
+them. Judgement: 150 / 350 / 700 magic plus 50 / 75 / 100% of that total (capped at 4000,
+`oathAbsorbedCap`). The Valkyrie's lift now uses the same `untouchableUntil` check.
+
+Before → after:
+- `npm run stars`: Oathsworn → Paladin +241%, Paladin → Holy Champion +126% (floor +100%). Peers +0.07,
+  −0.01, −0.03. Rarity ladder: no break (1★ legendary +13%, 2★ +158%, 3★ +391%).
+- `npm run sim -- --runs 500`: 58.6% → 57.8%. Oathsworn picked 0.44 a run, 70% win rate when held.
+- `npm run factions`: templars ≥2 +8% → +7%, ≥4 +14% → +14%. `npm run evolutions`: all paths even.

@@ -81,6 +81,17 @@ export interface PassiveDef {
   readonly catches?: Scalar;
   /** Run on an ally when it is set down after a catch (the catcher owns them; the ally is the event target). */
   readonly onCatch?: readonly EffectStep[];
+  /**
+   * Martyr's Oath (spec 0046): this share (0..1) of the damage an enemy deals to an ally within `radius`
+   * is taken off before the ally's defences and dealt to the unit instead. Once a fight, at `atPct` of
+   * its health or a lethal blow, it is untouchable for `durationSec`, then heals the allies beside it by
+   * `healShare` (0..1) of everything it took for them.
+   */
+  readonly oath?: {
+    readonly share: Scalar;
+    readonly radius: number;
+    readonly lastStand: { readonly atPct: number; readonly durationSec: Scalar; readonly healShare: Scalar };
+  };
 }
 
 export interface AbilityDef {

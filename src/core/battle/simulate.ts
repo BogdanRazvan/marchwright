@@ -21,7 +21,7 @@ import { BOARD_H, BOARD_W } from '../board';
 import { blocksWalk, terrainAt, terrainStepOk, type TerrainGrid, type TerrainKind } from '../terrain';
 export { BOARD_H, BOARD_W };
 
-type DamageCause = 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime';
+type DamageCause = 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared';
 type ProcCause = 'ability' | 'item' | 'trait';
 
 interface StatusInst {
@@ -130,6 +130,17 @@ interface Unit {
   liftedUntil: number;
   /** Who caught it: it lands beside them. */
   liftedBy: Unit | null;
+  /**
+   * No damage and no control effects from enemies until this tick: a lift (spec 0044) or a Paladin's last
+   * stand (spec 0046). One check for both.
+   */
+  untouchableUntil: number;
+  /** Martyr's Oath (spec 0046): health it lost taking blows for allies this fight, capped. */
+  absorbed: number;
+  /** Its last stand was used this fight. */
+  lastStandUsed: boolean;
+  /** The tick its last stand ends and the heal goes out, or -1. */
+  standEndsAt: number;
   readyAt: number;
   busyUntil: number;
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
@@ -194,6 +205,8 @@ interface PendingHit {
 }
 
 const MAX_DEPTH = 3;
+/** Control effects an untouchable unit shrugs off from enemies (spec 0046). */
+const CONTROL: ReadonlySet<Effect['type']> = new Set(['stun', 'root', 'taunt', 'knockback', 'pull']);
 const DIRS: readonly (readonly [number, number])[] = [
   [0, -1],
   [0, 1],
@@ -227,6 +240,12 @@ class Battle {
   readonly statLog: StatSnapshot[] = [];
   private readonly loggedStats = new Map<BattleUid, Stats>();
   readonly units: Unit[] = [];
+  private oathCache: Unit[] | null = null;
+  /** Units with Martyr's Oath (spec 0046), found once: the oath check runs on every blow. */
+  get oathBearers(): Unit[] {
+    this.oathCache ??= this.units.filter((u) => u.def.passive?.oath !== undefined);
+    return this.oathCache;
+  }
   readonly grid = new Map<number, Unit>();
   pending: PendingHit[] = [];
   tick = 0;
@@ -395,6 +414,10 @@ class Battle {
       caught: false,
       liftedUntil: -1,
       liftedBy: null,
+      untouchableUntil: -1,
+      absorbed: 0,
+      lastStandUsed: false,
+      standEndsAt: -1,
       readyAt: 0,
       busyUntil: 0,
       // Each side starts facing the other.
@@ -540,6 +563,7 @@ class Battle {
       if (!u.alive) continue;
       // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
       if (u.liftedUntil === t) this.land(u);
+      if (u.standEndsAt === t) this.endLastStand(u);
       if (this.lifted(u)) {
         this.pauseOneTick(u);
         continue;
@@ -569,6 +593,11 @@ class Battle {
       // damage over time
       let slowed = false;
       for (const d of u.dots.slice()) {
+        // A last stand (spec 0046) holds its damage over time: the clock waits, nothing ticks.
+        if (this.untouchable(u) && d.until > t) {
+          d.until += 1;
+          continue;
+        }
         if (t >= d.until) {
           u.dots.splice(u.dots.indexOf(d), 1);
           if (d.stats) slowed = true;
@@ -759,6 +788,47 @@ class Battle {
     return this.tick < u.liftedUntil;
   }
 
+  /** Takes no damage and no control effects from enemies (a lift, or a last stand, spec 0046). */
+  untouchable(u: Unit): boolean {
+    return this.tick < u.untouchableUntil;
+  }
+
+  /**
+   * The Paladin who takes a share of a blow on `target` (spec 0046): its nearest living ally with an oath
+   * in reach (ties by uid), never itself, never for a summon or another oath bearer, not while lifted or
+   * untouchable.
+   */
+  oathFor(target: Unit): Unit | null {
+    if (target.summoned || target.def.passive?.oath) return null;
+    let best: Unit | null = null;
+    let bestD = Infinity;
+    for (const o of this.oathBearers) {
+      const oath = o.def.passive?.oath;
+      if (!oath || !o.alive || o === target || o.team !== target.team || this.untouchable(o)) continue;
+      const d = cheb(o.cell, target.cell);
+      if (d > oath.radius) continue;
+      if (d < bestD || (d === bestD && best !== null && o.uid < best.uid)) {
+        best = o;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /** The last stand ends (spec 0046): every ally beside it is healed by a share of what it took for them. */
+  endLastStand(u: Unit): void {
+    const t = this.tick;
+    u.standEndsAt = -1;
+    this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'untouchable' });
+    const oath = u.def.passive?.oath;
+    if (!oath || !u.alive || this.lifted(u)) return;
+    const amount = u.absorbed * atLevel(oath.lastStand.healShare, u.level);
+    if (amount <= 0) return;
+    for (const a of this.alliesOf(u))
+      if (a !== u && !a.summoned && !this.lifted(a) && cheb(a.cell, u.cell) <= oath.radius)
+        this.heal(u, a, amount);
+  }
+
   /**
    * Who catches `target` when it would die (spec 0044): its living ally with catches left, nearest to it
    * (ties by uid), never itself, never for a summon or a unit caught before.
@@ -785,6 +855,7 @@ class Battle {
     u.caught = true;
     u.liftedBy = catcher;
     u.liftedUntil = t + this.sec(1.5);
+    u.untouchableUntil = Math.max(u.untouchableUntil, u.liftedUntil);
     u.target = null;
     u.charge = null;
     this.emit({ type: 'caught', tick: t, uid: u.uid, catcher: catcher.uid });
@@ -1296,7 +1367,9 @@ class Battle {
                 ? this.maxHp(target)
                 : a.pct.of === 'eventDamage'
                   ? (pc.eventDamage ?? 0)
-                  : prevDamage;
+                  : a.pct.of === 'absorbed'
+                    ? owner.absorbed
+                    : prevDamage;
       v += (atLevel(a.pct.value, owner.level) / 100) * src;
     }
     if (a.ap) v *= 1 + owner.stats.abilityPower / 100;
@@ -1307,6 +1380,8 @@ class Battle {
   /** Returns damage dealt (for previousStepDamage). */
   apply(owner: Unit, target: Unit, e: Effect, pc: ProcCtx, prevDamage: number): number {
     const t = this.tick;
+    // Untouchable (spec 0046): no control from enemies.
+    if (owner.team !== target.team && this.untouchable(target) && CONTROL.has(e.type)) return 0;
     switch (e.type) {
       case 'damage': {
         if (!target.alive) return 0;
@@ -1763,8 +1838,8 @@ class Battle {
     depth: number,
   ): { dealt: number; dodged: boolean } {
     const t = this.tick;
-    // Lifted after a catch (spec 0044): nothing touches it.
-    if (this.lifted(target)) return { dealt: 0, dodged: false };
+    // Lifted after a catch (spec 0044) or in a last stand (spec 0046): nothing hurts it.
+    if (this.untouchable(target)) return { dealt: 0, dodged: false };
     const cfg = this.ctx.config.battle;
     if (!target.alive || raw <= 0) return { dealt: 0, dodged: false };
     // Forest cover against ranged attacks (spec 0036), within the usual dodge cap.
@@ -1841,6 +1916,23 @@ class Battle {
         crit = true;
       }
     }
+    // Martyr's Oath (spec 0046): a Paladin beside it takes a share of an enemy's blow, before any armor.
+    if (
+      src &&
+      src.team !== target.team &&
+      (cause === 'attack' || cause === 'ability' || cause === 'dot') &&
+      depth < MAX_DEPTH
+    ) {
+      const paladin = this.oathFor(target);
+      const oath = paladin?.def.passive?.oath;
+      if (paladin && oath) {
+        const part = rolled * Math.min(1, Math.max(0, atLevel(oath.share, paladin.level)));
+        if (part > 0) {
+          rolled -= part;
+          this.damage(src, paladin, part, type, 'shared', depth + 1);
+        }
+      }
+    }
     let dmg = rolled;
     const resist =
       type === 'physical'
@@ -1881,6 +1973,23 @@ class Battle {
       hpLoss = Math.max(0, target.hp - 1);
       this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'ward' });
     }
+    // Last stand (spec 0046): once a fight, at its threshold or a lethal blow, untouchable for a moment.
+    const stand = target.def.passive?.oath?.lastStand;
+    if (stand && !target.lastStandUsed && target.hp - hpLoss <= stand.atPct * this.maxHp(target)) {
+      target.lastStandUsed = true;
+      hpLoss = Math.min(hpLoss, Math.max(0, target.hp - 1));
+      const until = t + this.sec(atLevel(stand.durationSec, target.level));
+      target.untouchableUntil = Math.max(target.untouchableUntil, until);
+      target.standEndsAt = until;
+      this.emit({
+        type: 'statusApplied',
+        tick: t,
+        uid: target.uid,
+        status: 'untouchable',
+        untilTick: until,
+        source: target.uid,
+      });
+    }
     // Caught (spec 0044): after the ward, a Valkyrie holds it at 1 health and lifts it out of reach.
     let caughtBy: Unit | null = null;
     if (hpLoss >= target.hp) {
@@ -1888,6 +1997,8 @@ class Battle {
       if (caughtBy) hpLoss = Math.max(0, target.hp - 1);
     }
     target.hp -= hpLoss;
+    if (cause === 'shared')
+      target.absorbed = Math.min(this.ctx.config.battle.oathAbsorbedCap, target.absorbed + hpLoss);
     target.dmgTaken += dmg;
     if (src) src.dmgDealt += dmg;
     this.emit({

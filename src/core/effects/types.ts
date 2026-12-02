@@ -15,7 +15,8 @@ export type AmountSource =
   | 'selfMaxMana'
   | 'targetMaxHp'
   | 'eventDamage' // damage dealt (onAttackHit/onAbilityHit) or taken (onDamaged)
-  | 'previousStepDamage'; // total damage dealt by the previous step
+  | 'previousStepDamage' // total damage dealt by the previous step
+  | 'absorbed'; // what the owner took for allies through Martyr's Oath this fight (spec 0046)
 
 export interface Amount {
   readonly flat?: Scalar;

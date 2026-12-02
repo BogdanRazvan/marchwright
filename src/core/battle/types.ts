@@ -83,7 +83,8 @@ export type BattleEvent =
       /** The whole hit was blocked (block effect): nothing reached shield or health. */
       readonly blocked?: boolean;
       readonly damageType: DamageType;
-      readonly cause: 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime';
+      /** `shared`: the part of a blow on an ally a Paladin took for it (spec 0046). */
+      readonly cause: 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared';
       readonly hp: number; // after
       /** A critical hit (spec 0034). */
       readonly crit?: true;

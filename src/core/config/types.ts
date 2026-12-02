@@ -37,6 +37,8 @@ export interface GameConfig {
     readonly castLockSec: number;
     /** Mana gained when hit = damageTaken / maxHp * this. */
     readonly manaPerFullHpTaken: number;
+    /** Most damage a Paladin's oath total counts (spec 0046), so Judgement cannot grow without limit. */
+    readonly oathAbsorbedCap: number;
     /** Attack and ability hits land within this fraction either way of their value (0.1 = 10%). */
     readonly damageSpread: number;
     readonly defaultStats: Pick<
