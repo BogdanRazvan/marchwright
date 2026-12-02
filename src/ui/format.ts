@@ -47,6 +47,7 @@ const LABELS: Record<StatKey, string> = {
   reachBonus: 'Attack damage at reach',
   adjacentDamageBonus: 'Attack damage up close',
   vsChilledPct: 'Damage to chilled enemies',
+  lifeSteal: 'Life steal',
 };
 
 export const statLabel = (k: StatKey): string => LABELS[k];
@@ -102,7 +103,8 @@ export function formatMods(mods: StatMods): string[] {
       k === 'damageWhenHurt' ||
       k === 'reachBonus' ||
       k === 'adjacentDamageBonus' ||
-      k === 'vsChilledPct'
+      k === 'vsChilledPct' ||
+      k === 'lifeSteal'
     )
       out.push(`${sign}${r1(v)}% ${LABELS[k]}`);
     else out.push(`${sign}${r1(v)} ${LABELS[k]}`);
@@ -156,6 +158,7 @@ export function statLines(s: Stats, tempo = 1, spread = 0): StatLine[] {
     ...(s.reachBonus ? [{ label: 'Damage at reach', value: `+${r1(s.reachBonus)}%` }] : []),
     ...(s.adjacentDamageBonus ? [{ label: 'Damage up close', value: `+${r1(s.adjacentDamageBonus)}%` }] : []),
     ...(s.vsChilledPct ? [{ label: 'Damage to chilled', value: `+${r1(s.vsChilledPct)}%` }] : []),
+    ...(s.lifeSteal ? [{ label: 'Life steal', value: `${r1(s.lifeSteal)}%` }] : []),
     ...(s.hitsToBreak ? [{ label: 'Breaks after', value: `${r1(s.hitsToBreak)} attacks` }] : []),
     ...(s.damageReductionFlat ? [{ label: 'Blocks per hit', value: r1(s.damageReductionFlat) }] : []),
     ...(s.doubleCastChance ? [{ label: 'Double cast', value: `${r1(s.doubleCastChance * 100)}%` }] : []),

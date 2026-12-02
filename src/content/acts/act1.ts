@@ -24,6 +24,10 @@ export const act1: ActDef = {
     'marshal',
     'longbowmen',
     'chunin',
+    // The Barrow Host (spec 0050).
+    'barrow_wight',
+    'gravedigger',
+    'bone_archer',
   ],
   elitePool: [
     'scout',
@@ -37,6 +41,8 @@ export const act1: ActDef = {
     'chunin',
     'gokenin',
     'bhikkhu_monk',
+    'grave_wight',
+    'deadeye',
   ],
   boss: {
     unit: 'ashen_marshal',

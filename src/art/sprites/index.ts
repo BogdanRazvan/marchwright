@@ -58,6 +58,18 @@ import { frostbane } from './units/frostbane';
 import { icePriest } from './units/ice_priest';
 import { winterLord } from './units/winter_lord';
 import { fimbulKing } from './units/fimbul_king';
+import { risenGuard } from './units/risen_guard';
+import { risenArcher } from './units/risen_archer';
+import { risenMinion } from './units/risen_minion';
+import { barrowWight } from './units/barrow_wight';
+import { graveWight } from './units/grave_wight';
+import { wightLord } from './units/wight_lord';
+import { gravedigger } from './units/gravedigger';
+import { boneCollector } from './units/bone_collector';
+import { ossuaryKeeper } from './units/ossuary_keeper';
+import { boneArcher } from './units/bone_archer';
+import { deadeye } from './units/deadeye';
+import { wraithArcher } from './units/wraith_archer';
 import { runeCarver } from './units/rune_carver';
 import { runemaster } from './units/runemaster';
 import { galdrElder } from './units/galdr_elder';
@@ -119,6 +131,18 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   ice_priest: icePriest,
   winter_lord: winterLord,
   fimbul_king: fimbulKing,
+  risen_guard: risenGuard,
+  risen_archer: risenArcher,
+  risen_minion: risenMinion,
+  barrow_wight: barrowWight,
+  grave_wight: graveWight,
+  wight_lord: wightLord,
+  gravedigger,
+  bone_collector: boneCollector,
+  ossuary_keeper: ossuaryKeeper,
+  bone_archer: boneArcher,
+  deadeye,
+  wraith_archer: wraithArcher,
 };
 
 /**

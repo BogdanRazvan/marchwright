@@ -108,6 +108,16 @@ export interface PassiveDef {
    * `healShare` (0..1) of everything it took for them.
    */
   /**
+   * Grave Mark (spec 0050, the Bone Archer): an enemy that dies carrying its `grave_mark` rises as `unit`
+   * on its side, at most `maxRisen` of them alive at once.
+   */
+  readonly graveMark?: { readonly unit: UnitId; readonly maxRisen: Scalar };
+  /**
+   * Grave Robber (spec 0050, the Gravedigger): a non summon death within `radius` raises `unit` beside the
+   * dead, at most `maxMinions` of its own alive at once; its `summon` of that unit obeys the same cap.
+   */
+  readonly graveRobber?: { readonly unit: UnitId; readonly radius: number; readonly maxMinions: Scalar };
+  /**
    * Shatter (spec 0049, the Fimbul King): while it lives, a chilled enemy its team leaves under this
    * percent of its health dies at once. Never bosses or statues.
    */
@@ -154,6 +164,17 @@ export interface TraitThreshold {
    */
   readonly memberStats?: StatMods;
   readonly memberTriggers?: readonly TriggeredEffect[];
+  /**
+   * Unrest (spec 0050): the first `count` units of the team to die each fight rise as `guard` (it had
+   * range 1) or `archer` (range 2+), summons of the team. Its risen and raised skeletons get
+   * `skeletonBonusPct`% health and attack damage.
+   */
+  readonly rise?: {
+    readonly count: number;
+    readonly guard: UnitId;
+    readonly archer: UnitId;
+    readonly skeletonBonusPct?: number;
+  };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 

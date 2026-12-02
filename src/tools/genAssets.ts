@@ -100,6 +100,13 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
       3,
     ) +
     shape('circle', 'cx="50" cy="50" r="7"', lighten(c, 0.3), 1.5),
+  // The Barrow Host (spec 0050): a skull over a grave mound.
+  barrow: (c) =>
+    shape('path', 'd="M10 86C24 62 76 62 90 86Z"', darken(c, 0.35), 2) +
+    shape('circle', 'cx="50" cy="42" r="26"', lighten(c, 0.45), 2) +
+    shape('circle', 'cx="40" cy="40" r="6"', darken(c, 0.6), 1.5) +
+    shape('circle', 'cx="60" cy="40" r="6"', darken(c, 0.6), 1.5) +
+    line('M42 58V66M50 58V66M58 58V66', darken(c, 0.5), 2),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

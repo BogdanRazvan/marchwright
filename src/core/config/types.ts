@@ -69,6 +69,7 @@ export interface GameConfig {
       | 'reachBonus'
       | 'adjacentDamageBonus'
       | 'vsChilledPct'
+      | 'lifeSteal'
       | 'missChance'
       | 'critChance'
       | 'critDamage'

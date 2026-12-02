@@ -1480,3 +1480,31 @@ Before → after:
 - `npm run sim -- --runs 500`: 60.4% → 61.4%. Ice Priest picked 0.23 a run, 77% win rate when held (the
   other 1★ legendaries 73 to 78%).
 - `npm run factions`: northmen=2 +11%, =4 +21%, =6 +37%, all ok. `npm run evolutions`: all paths even.
+
+## Change: the Barrow Host (2026-12-02)
+
+Spec 0050. A fourth faction, the restless dead: death and summons, wide and cheap. Trait Unrest, deep 3+ and
+7+ (a shape no other faction uses): at 3+ the first of your units to die each fight rises as a skeleton (a
+guard if it fought up close, an archer if it shot); at 7+ the first three rise and skeletons get +130% health
+and attack damage. Risen skeletons are summons with fixed stats (your call), feed no trait and never decide
+a fight. Three lines: Barrow Wight (common Blade, life steal, Chill Touch), Gravedigger (common Mystic,
+Grave Robber raises minions from nearby deaths, cap 1 / 2 / 3, and Dig), Bone Archer (rare Marksman, Grave
+Mark: marked enemies that die rise as archers on his side, cap 1 / 2 / 3). New stat `lifeSteal`, a `risen`
+event, a grave green sprite ramp (the Barrow mark), skeleton bodies in 3D. Joins the run pool and the enemy
+pools of both acts.
+
+Before → after:
+- `npm run sim -- --runs 500`: 61.4% → 43.6% (act 1 cleared 63.2%). Not the Barrow units being weak: a fourth
+  faction spreads the shop, so every faction hits its trait less often; every common's win rate when held
+  fell alike (Bearsark 41% → 21%, Genin 42% → 16%; Barrow Wight 24%, Gravedigger 20%, Bone Archer 32%).
+  Without Barrow units in the enemy pools it was 26.6%. The faction builder's band is 25 to 40%.
+- `npm run factions`: barrow ≥3 +11% (3.5% a slot, ok), ≥7 +50% (7.1%, ok). First pass: 2.1% and 3.2% (both
+  weak) with skeletons at 450 / 300 / 250 health, 2 rising at 7+ and +40%; now 800 / 520 / 420, 3 rise, +130%.
+  Mystic ≥2 reads 2.8 to 2.9% (weak) since the Raider line, before this change.
+- `npm run stars`: steps Wight +118%, +109%; Archer +250%, +113%; Gravedigger +214%, +75% (a support cast, not
+  held to the floor). Peers within ±0.3, no rarity break. Line stats rose 25% from the first pass; Gravedigger
+  1★ 700 → 580 health, 50 → 40 damage (it beat the rares); Bone Archer 650 → 500, 60 → 46 (it beat the
+  uniques); Wight Lord 2620 → 2900, 200 → 215; Wraith Archer damage 206 → 225.
+- `npm run comps` (hard floors): the new 2★ units in the mixed teams pushed the all tank team 1 point over
+  again: Paladin 2600 → 2450 health, Valkyrie 2900 → 2750. Oathsworn → Paladin +200%, Shieldmaiden →
+  Valkyrie +294%.

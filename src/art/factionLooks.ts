@@ -95,6 +95,17 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  barrow: {
+    signature: 'Bones and grave green',
+    wears:
+      'Bare bone under rotting grave green shrouds and rusted iron, hoods and helms over empty skulls; claws, spades, bows and old swords.',
+    marks: [{ label: 'a grave green shroud', test: wears('grave') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
+    ],
+    pending: [],
+  },
 };
 
 /** Sprites drawn by hand before the kit (spec 0026 pilots): no kit look to check. */

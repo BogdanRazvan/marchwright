@@ -1,5 +1,5 @@
 import type { GameCtx } from '../context';
-import type { AbilityDef, UnitDef } from '../defs';
+import type { AbilityDef, TraitThreshold, UnitDef } from '../defs';
 import type {
   Amount,
   BuffSpec,
@@ -143,6 +143,10 @@ interface Unit {
   standEndsAt: number;
   /** Fimbulwinter (spec 0049): the board row it chilled last, or null. */
   winterLastRow: number | null;
+  /** Rose from a death (spec 0050): never rises again. */
+  risen: boolean;
+  /** The Bone Archer or Gravedigger that raised it, or null (for their caps). */
+  riser: Unit | null;
   readyAt: number;
   busyUntil: number;
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
@@ -268,6 +272,10 @@ class Battle {
   readonly statLog: StatSnapshot[] = [];
   private readonly loggedStats = new Map<BattleUid, Stats>();
   readonly units: Unit[] = [];
+  /** Unrest per team (spec 0050): the active rule, and rises left this fight. */
+  readonly rise: Record<Team, NonNullable<TraitThreshold['rise']> | null> = { player: null, enemy: null };
+  readonly risesLeft: Record<Team, number> = { player: 0, enemy: 0 };
+
   /** Every act's boss (spec 0049: a boss never shatters). */
   private bossCache: ReadonlySet<string> | null = null;
   get bossIds(): ReadonlySet<string> {
@@ -357,6 +365,15 @@ class Battle {
       ),
     };
     this.traits = traits;
+    // Unrest (spec 0050): how many of each team rise this fight, from the highest tier met.
+    for (const team of ['player', 'enemy'] as const)
+      for (const a of traits[team]) {
+        const rise = a.level >= 0 ? ix.db.traits[a.trait]?.thresholds[a.level]?.rise : undefined;
+        if (rise) {
+          this.rise[team] = rise;
+          this.risesLeft[team] = rise.count;
+        }
+      }
     // Interleave uids so neither side always acts first within a tick.
     const order: { team: Team; setup: BattleUnitSetup }[] = [];
     const n = Math.max(teams.player.length, teams.enemy.length);
@@ -456,6 +473,8 @@ class Battle {
       lastStandUsed: false,
       standEndsAt: -1,
       winterLastRow: null,
+      risen: false,
+      riser: null,
       readyAt: 0,
       busyUntil: 0,
       // Each side starts facing the other.
@@ -1914,6 +1933,18 @@ class Battle {
   /** Place summons on the free cells nearest the owner (closest first, then reading order). */
   summon(owner: Unit, unit: UnitId, count: number): void {
     if (!owner.alive) return;
+    // A Gravedigger's Dig (spec 0050): his own minions, under his Grave Robber cap.
+    const gr = owner.def.passive?.graveRobber;
+    if (gr && gr.unit === unit) {
+      const cap = Math.round(atLevel(gr.maxMinions, owner.level));
+      for (let i = 0; i < count; i++) {
+        if (this.units.filter((o) => o.alive && o.riser === owner).length >= cap) return;
+        const s = this.raise(owner.team, unit, owner.cell, owner);
+        if (!s) return;
+        s.riser = owner;
+      }
+      return;
+    }
     const free: Cell[] = [];
     for (let y = 0; y < BOARD_H; y++)
       for (let x = 0; x < BOARD_W; x++)
@@ -2270,6 +2301,7 @@ class Battle {
       caughtBy = this.catcherFor(target);
       if (caughtBy) hpLoss = Math.max(0, target.hp - 1);
     }
+    const hpBefore = target.hp;
     target.hp -= hpLoss;
     if (cause === 'shared')
       target.absorbed = Math.min(this.ctx.config.battle.oathAbsorbedCap, target.absorbed + hpLoss);
@@ -2288,6 +2320,11 @@ class Battle {
       ...(crit ? { crit: true as const } : {}),
     });
     if (caughtBy) this.catchUnit(caughtBy, target);
+    // Drain (spec 0050): a basic attack heals its attacker, twice as much on a target under half health.
+    if (src && cause === 'attack' && src.stats.lifeSteal > 0 && src.alive && hpLoss > 0) {
+      const twice = hpBefore < this.maxHp(target) / 2 ? 2 : 1;
+      this.heal(src, src, (hpLoss * src.stats.lifeSteal * twice) / 100);
+    }
 
     if (cause !== 'overtime') {
       this.gainMana(
@@ -2385,9 +2422,77 @@ class Battle {
     u.alive = false;
     this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
+    this.riseFrom(u);
     for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');
     for (const d of u.dots) if (d.spreadTicks > 0 && !d.heal) this.spreadDot(u, d);
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
+  }
+
+  /**
+   * The dead feed the Barrow Host (spec 0050): Unrest raises the team's first fallen, a Bone Archer's
+   * marked victim rises on his side, and a Gravedigger near the death raises a minion.
+   */
+  riseFrom(u: Unit): void {
+    if (u.summoned || u.risen) return;
+    const t = this.tick;
+    // Unrest.
+    const rule = this.rise[u.team];
+    if (rule && this.risesLeft[u.team] > 0) {
+      const def = u.stats.range > 1 ? rule.archer : rule.guard;
+      const s = this.raise(u.team, def, u.cell, u);
+      if (s) this.risesLeft[u.team] -= 1;
+    }
+    // Grave Mark: the archer whose mark it carried, while he lives.
+    const mark = u.dots.find((d) => d.id === 'grave_mark' && d.until > t);
+    const archer = mark?.source;
+    const gm = archer?.def.passive?.graveMark;
+    if (archer && gm && archer.alive && archer.team !== u.team && !this.bossIds.has(u.def.id)) {
+      const cap = Math.round(atLevel(gm.maxRisen, archer.level));
+      if (this.units.filter((o) => o.alive && o.riser === archer).length < cap) {
+        const s = this.raise(archer.team, gm.unit, u.cell, u);
+        if (s) s.riser = archer;
+      }
+    }
+    // Grave Robber: every Gravedigger near the death raises a minion beside it.
+    for (const g of this.units.slice()) {
+      const gr = g.def.passive?.graveRobber;
+      if (!gr || !g.alive || cheb(g.cell, u.cell) > gr.radius) continue;
+      const cap = Math.round(atLevel(gr.maxMinions, g.level));
+      if (this.units.filter((o) => o.alive && o.riser === g).length >= cap) continue;
+      const s = this.raise(g.team, gr.unit, u.cell, g);
+      if (s) s.riser = g;
+    }
+  }
+
+  /**
+   * One skeleton for `team` on the free cell nearest `at` (ties by row, then column), with the team's
+   * Unrest skeleton bonus; null on a full board. `from` names the dead (or the raiser) in the event.
+   */
+  raise(team: Team, def: UnitId, at: Cell, from: Unit): Unit | null {
+    let best: Cell | null = null;
+    let bestD = Infinity;
+    for (let y = 0; y < BOARD_H; y++)
+      for (let x = 0; x < BOARD_W; x++) {
+        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+        const d = cheb(at, { x, y });
+        if (d < bestD) {
+          best = { x, y };
+          bestD = d;
+        }
+      }
+    if (!best) return null;
+    const pct = this.rise[team]?.skeletonBonusPct ?? 0;
+    const setup: BattleUnitSetup = {
+      def,
+      items: [],
+      cell: best,
+      ...(pct ? { bonus: { pct: { maxHp: pct, attackDamage: pct } } } : {}),
+    };
+    const s = this.makeUnit(team, setup, true);
+    s.risen = true;
+    this.emit({ type: 'risen', tick: this.tick, uid: s.uid, from: from.uid });
+    this.fire(s, 'onBattleStart', { cause: 'item', depth: 1 });
+    return s;
   }
 
   /** A spreading dot leaves its fallen bearer for the bearer's nearest living ally, at full length. */

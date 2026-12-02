@@ -13,25 +13,25 @@ describe('content', () => {
     expect(() => createGameCtx()).not.toThrow();
   });
 
-  it('has the act 1 roster: the templars, the Eastern Dynasty and the Northmen (2026-12-02, six lines each)', () => {
+  it('has the act 1 roster: six lines each for the first three factions, three for the Barrow Host (spec 0050)', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
-    expect([per('templars'), per('empire'), per('northmen')]).toEqual([6, 6, 6]);
-    expect(commons).toHaveLength(18);
+    expect([per('templars'), per('empire'), per('northmen'), per('barrow')]).toEqual([6, 6, 6, 3]);
+    expect(commons).toHaveLength(21);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(commons.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(3);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(4);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('every evolution keeps faction and goes up one star; the three factions upgrade one way to 3 stars', () => {
+  it('every evolution keeps faction and goes up one star; the four factions upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
-      const oneWay = u.faction === 'templars' || u.faction === 'empire' || u.faction === 'northmen';
+      const oneWay = ['templars', 'empire', 'northmen', 'barrow'].includes(u.faction);
       const top = oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);

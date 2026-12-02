@@ -70,6 +70,29 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Barrow Host (spec 0050): deep, 3+ and 7+. The dead rise.
+  barrow: {
+    id: 'barrow',
+    kind: 'faction',
+    name: 'The Barrow Host',
+    blurb: 'What falls in the barrow fields does not stay down.',
+    thresholds: [
+      tier({
+        count: 3,
+        appliesTo: 'allAllies',
+        description:
+          'Unrest: the first of your units to die each fight rises as a skeleton (a guard if it fought up close, an archer if it shot).',
+        rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer' },
+      }),
+      tier({
+        count: 7,
+        appliesTo: 'allAllies',
+        description:
+          'Unrest: the first {rise.count} of your units to die each fight rise as skeletons, and your skeletons have {rise.skeletonBonusPct}% more health and attack damage.',
+        rise: { count: 3, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 130 },
+      }),
+    ],
+  },
   northmen: {
     id: 'northmen',
     kind: 'faction',

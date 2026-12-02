@@ -222,13 +222,13 @@ describe('faction bonuses', () => {
   const level = (team: readonly string[], trait: string): number | undefined =>
     teamTraits(ctx.content, team).find((t) => t.trait === trait)?.level;
 
-  it('has the three factions (the Northmen: spec 0033) and the four classes (spec 0030)', () => {
+  it('has the four factions (the Barrow Host: spec 0050) and the four classes (spec 0030)', () => {
     const of = (kind: string): string[] =>
       Object.values(ctx.content.db.traits)
         .filter((t) => !t.id.startsWith('t_') && t.kind === kind)
         .map((t) => t.id)
         .sort();
-    expect(of('faction')).toEqual(['empire', 'northmen', 'templars']);
+    expect(of('faction')).toEqual(['barrow', 'empire', 'northmen', 'templars']);
     expect(of('class')).toEqual(['blade', 'marksman', 'mystic', 'vanguard']);
   });
 

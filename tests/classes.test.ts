@@ -20,8 +20,11 @@ describe('classes', () => {
           .filter((u) => u.pool === 'player' && u.class === c)
           .map((u) => u.faction),
       );
-      // The Northmen (spec 0033) have one Blade line so far.
-      expect([...factions].filter((f) => f !== 'northmen').sort(), c).toEqual(['empire', 'templars']);
+      // The Northmen (spec 0033) and the Barrow Host (spec 0050) fill in their classes line by line.
+      expect([...factions].filter((f) => f !== 'northmen' && f !== 'barrow').sort(), c).toEqual([
+        'empire',
+        'templars',
+      ]);
     }
   });
 

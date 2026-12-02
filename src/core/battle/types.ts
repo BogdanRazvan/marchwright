@@ -57,6 +57,8 @@ export type BattleEvent =
     }
   /** `catcher` caught `uid` at 1 health: it is lifted out of reach for a moment (spec 0044). */
   | { readonly type: 'caught'; readonly tick: number; readonly uid: BattleUid; readonly catcher: BattleUid }
+  /** A fallen unit rose as a skeleton (spec 0050): `from` is the dead, or the Gravedigger for a minion. */
+  | { readonly type: 'risen'; readonly tick: number; readonly uid: BattleUid; readonly from: BattleUid }
   /** A chilled enemy under the Fimbul King's threshold shattered and dies (spec 0049). */
   | { readonly type: 'shattered'; readonly tick: number; readonly uid: BattleUid; readonly by: BattleUid }
   | {

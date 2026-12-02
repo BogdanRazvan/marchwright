@@ -62,6 +62,18 @@ import frostbane from './northmen/frostbane';
 import icePriest from './northmen/ice_priest';
 import winterLord from './northmen/winter_lord';
 import fimbulKing from './northmen/fimbul_king';
+import risenGuard from './barrow/risen_guard';
+import risenArcher from './barrow/risen_archer';
+import risenMinion from './barrow/risen_minion';
+import barrowWight from './barrow/barrow_wight';
+import graveWight from './barrow/grave_wight';
+import wightLord from './barrow/wight_lord';
+import gravedigger from './barrow/gravedigger';
+import boneCollector from './barrow/bone_collector';
+import ossuaryKeeper from './barrow/ossuary_keeper';
+import boneArcher from './barrow/bone_archer';
+import deadeye from './barrow/deadeye';
+import wraithArcher from './barrow/wraith_archer';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -120,6 +132,18 @@ export const characters: readonly CharacterDef[] = [
   icePriest,
   winterLord,
   fimbulKing,
+  risenGuard,
+  risenArcher,
+  risenMinion,
+  barrowWight,
+  graveWight,
+  wightLord,
+  gravedigger,
+  boneCollector,
+  ossuaryKeeper,
+  boneArcher,
+  deadeye,
+  wraithArcher,
   ballista,
   catapult,
   trebuchet,

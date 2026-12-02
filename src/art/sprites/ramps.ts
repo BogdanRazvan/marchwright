@@ -26,6 +26,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   crimson: ['#c4483a', '#8e2420', '#5a1414'],
   darkSteel: ['#a29c96', '#66605c', '#3e3a38', '#221f1e'],
   moss: ['#7a8a48', '#4a5a30', '#2c361e'],
+  // The Barrow Host (spec 0050): a pale grave green shroud, theirs alone.
+  grave: ['#b4c49a', '#86a070', '#5a7450', '#384a32'],
   umber: ['#8a6e50', '#5e4a36', '#3a2c20'],
   linen: ['#f2ead6', '#d8d0bc', '#a89e86', '#6e6656'],
   ember: ['#ffd08a', '#ff6a2a', '#b03a10'],

@@ -49,7 +49,7 @@ describe('3D looks', () => {
       const l = look3d(u);
       if (u.stars >= 2)
         expect(
-          l.props.some((p) => /Cape/.test(p)),
+          l.props.some((p) => /Cape|Cloak/.test(p)),
           u.id,
         ).toBe(true);
       expect(l.gild, u.id).toBe(u.stars >= 3);

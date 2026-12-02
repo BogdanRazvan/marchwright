@@ -3547,6 +3547,22 @@ export class BattleView3D {
         window.setTimeout(() => el.remove(), 2300);
         return;
       }
+      case 'risen': {
+        // The Barrow Host (spec 0050): bones pull together out of the ground.
+        const u = this.units.get(e.uid);
+        if (!u || !fx) return;
+        this.fx.particlesAt(u.group.position.clone().setY(0.1), '#b9c7a0', now, {
+          count: 18,
+          spread: 0.35,
+          speed: 0.3,
+          rise: 1.1,
+          life: 0.9,
+          size: 0.1,
+        });
+        this.fx.ring(u.group.position.clone(), 0.2, 0.8, '#7e9a6a', now, 0.5);
+        this.label(u, 'Risen', '#d8e2c4');
+        return;
+      }
       case 'shattered': {
         // The Fimbul King's winter (spec 0049): the chilled enemy breaks like ice.
         const u = this.units.get(e.uid);
