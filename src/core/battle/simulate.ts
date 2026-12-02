@@ -207,6 +207,8 @@ interface Strike {
   readonly owner: Unit;
   /** The enemy it was aimed at (a miss names it). */
   readonly aimed: Unit;
+  /** The cell it was aimed at, fixed when fired: the centre of a splash. */
+  readonly center: Cell;
   readonly cells: ReadonlySet<number>;
   readonly landTick: number;
   /** Marked on the ground (a strikeMarked event went out): its landing is announced too. */
@@ -681,15 +683,21 @@ class Battle {
       return;
     }
     const hurt = 1 - Math.max(0, a.hp) / this.maxHp(a);
+    const shape = a.def.attackShape;
+    // The outer ring of a wide splash takes less (2026-12-02, the Trebuchet).
+    const edge =
+      shape?.kind === 'splash' && shape.edgePct !== undefined && shape.radius >= 2 ? shape.edgePct / 100 : 1;
     for (const v of victims) {
       if (!v.alive) continue;
       const dist = cheb(a.cell, v.cell);
+      const ring = shape?.kind === 'splash' && cheb(s.center, v.cell) >= shape.radius ? edge : 1;
       const amount =
         (a.stats.attackDamage / this.ctx.config.battle.attackTempo) *
         (1 + (a.stats.damagePerCell / 100) * dist) *
         (dist >= 2 ? 1 + a.stats.reachBonus / 100 : 1) *
         (dist <= 1 ? 1 + a.stats.adjacentDamageBonus / 100 : 1) *
-        (1 + (a.stats.damageWhenHurt / 100) * hurt);
+        (1 + (a.stats.damageWhenHurt / 100) * hurt) *
+        ring;
       const r = this.damage(a, v, amount, 'physical', 'attack', 0);
       if (r.dodged || !a.alive) continue;
       this.fire(a, 'onAttackHit', { cause: 'item', eventTarget: v, eventDamage: r.dealt, depth: 0 });
@@ -711,6 +719,7 @@ class Battle {
       id,
       owner,
       aimed,
+      center: { ...aimed.cell },
       cells: new Set(cells.map(cellKey)),
       landTick,
       marked,

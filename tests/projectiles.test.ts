@@ -27,3 +27,23 @@ describe('projectiles match their weapons', () => {
     }
   });
 });
+
+describe('Trebuchet splash (2026-12-02)', () => {
+  it('enemies on the outer ring take edgePct of the shot', async () => {
+    const { battle, eventsOf, setup, uidOf } = await import('./helpers');
+    // Two dummies 2 cells apart, held in place: whichever it aims at, the other is on the outer ring.
+    const still = { bonus: { flat: { moveSpeed: -100 } } };
+    const r = battle(
+      [setup('trebuchet', 3, 7)],
+      [setup('t_dummy', 1, 1, still), setup('t_dummy', 3, 1, still)],
+    );
+    const me = uidOf(r, 'trebuchet');
+    const edgePct = contentDb.units.trebuchet?.attackShape;
+    expect(edgePct?.kind === 'splash' ? edgePct.edgePct : null).toBe(40);
+    const first = eventsOf(r, 'damage').find((e) => e.source === me && e.cause === 'attack')!;
+    const pair = eventsOf(r, 'damage').filter((e) => e.source === me && e.tick === first.tick);
+    expect(pair).toHaveLength(2);
+    const [lo, hi] = pair.map((e) => e.amount + e.absorbed).sort((a, b) => a - b);
+    expect(lo! / hi!).toBeCloseTo(0.4, 1);
+  });
+});

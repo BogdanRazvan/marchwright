@@ -239,6 +239,8 @@ export function attackNote(shape: AttackShape | undefined, minRange: number): st
         ? `Each shot falls on its target and every enemy within ${shape.radius} ${cells}, marked on the ground ${r1(shape.delaySec)}s before it lands.`
         : `Each shot hits its target and every enemy within ${shape.radius} ${cells}.`,
     );
+    if (shape.edgePct !== undefined && shape.radius >= 2)
+      parts.push(`Enemies at the edge, ${shape.radius} cells out, take ${shape.edgePct}% of it.`);
   }
   if (minRange > 1) parts.push(`It cannot aim at an enemy closer than ${minRange} cells.`);
   return parts.length > 0 ? parts.join(' ') : null;

@@ -1413,3 +1413,22 @@ Before → after:
   55% / 82%).
 - `npm run factions`: templars ≥2 +7% → +7%, ≥4 +14% → +14%. `npm run evolutions`: the line has one path,
   not listed.
+
+## Change: a softer Trebuchet (2026-12-02)
+
+Your call, after run 2122069373: the Trebuchet dealt 38% of the team's damage in act 2 and took none. The
+stars report rates it fine (it tests small fights), but its 2 cell splash grows with crowded boards. Measured
+instead with your floor 26 warband against 120 generated act 2 teams (floors 24, 26, 28), swapping the
+Trebuchet for the other 3★ uniques: damage share Trebuchet 37%, Galdr Elder 28%, Grand Onmyōji 24%. (Win
+rate stays near 100% for any machine in that slot, even one doing 1 damage: share is the measure.)
+
+- New `edgePct` on a splash attack: the outer ring (2 cells out) takes 40% of the shot.
+- Trebuchet attack damage 520 → 440; health 2400 → 3400, armor and magic resist 18 → 28 (it is rarely
+  reached; this keeps the star step above the floor).
+
+Before → after:
+- Crowded fight damage share: 37% → 30%. Tried: 300 damage 27% (star step far under the floor), radius 1
+  30% (loses its identity), longer warning or no Great Stone: no change.
+- `npm run stars`: Catapult → Trebuchet +105% → +110%; Trebuchet peer +0.22 → +0.15.
+- `npm run sim -- --runs 500`: 61.0% after (the Trebuchet is in 1.4% of final warbands, so the sim barely
+  sees it). The Catapult is held in 57% of final warbands at an 81% win rate: worth a look next.

@@ -16,7 +16,13 @@ export const BATTLE_STYLES: readonly BattleStyle[] = ['dps', 'tank', 'support', 
 /** The shape of a basic attack (spec 0045). */
 export type AttackShape =
   | { readonly kind: 'line' }
-  | { readonly kind: 'splash'; readonly radius: number; readonly delaySec?: number };
+  | {
+      readonly kind: 'splash';
+      readonly radius: number;
+      readonly delaySec?: number;
+      /** Damage (%) to enemies on the outer ring (distance = radius, radius 2 or more); absent: full. */
+      readonly edgePct?: number;
+    };
 
 export interface UnitDef {
   readonly id: UnitId;
