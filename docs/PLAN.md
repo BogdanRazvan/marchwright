@@ -1432,3 +1432,16 @@ Before → after:
 - `npm run stars`: Catapult → Trebuchet +105% → +110%; Trebuchet peer +0.22 → +0.15.
 - `npm run sim -- --runs 500`: 61.0% after (the Trebuchet is in 1.4% of final warbands, so the sim barely
   sees it). The Catapult is held in 57% of final warbands at an 81% win rate: worth a look next.
+
+## Change: a steadier tank check, and lighter 2★ legendaries (2026-12-02)
+
+The hard floors check (spec 0012) measured 80 teams, about ±3% noise, as big as its 3% margin: it flickered
+pass and fail as units were added. Now 240 teams (`HARD_FLOOR_TEAMS`), with a longer test timeout. At 240
+teams the all tank 2★ team really did beat the floors more than the best mix (62.8% against 56.4%).
+
+- Paladin health 3000 → 2600, Valkyrie 3200 → 2900 (the two 2★ legendaries in the all tank team). Trimming
+  the Bhikkhu and Sekiwake instead did not close it.
+
+Before → after (240 teams): all tanks 62.8% → 55.6%, limit (best mix + 3%) 59.4% → 56.5%.
+- `npm run stars`: Oathsworn → Paladin +241% → +214%, Paladin → Holy Champion +126% → +148%, Shieldmaiden →
+  Valkyrie +330% → +304%, Valkyrie → Brynhild +124% → +135%; peers Paladin −0.06, Valkyrie +0.11.

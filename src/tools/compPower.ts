@@ -21,6 +21,8 @@ export const TEAM_SIZE = 5;
 export const BALANCED_TANKS = 2;
 /** Hard floors for 2★ teams (a 5 unit 3★ team outclasses every floor's budget). */
 export const HARD_FLOORS = [10, 12, 14] as const;
+/** Teams per hard floor measure: 80 left about ±3% noise, as big as the margin (2026-12-02). */
+export const HARD_FLOOR_TEAMS = 240;
 /** How far (in total cost) a drawn team may sit from the value it is matched to. */
 export const VALUE_SLACK = 2;
 /** Draws tried to find a team of matching value before taking the closest. */
@@ -110,7 +112,12 @@ export function headToHead(ctx: GameCtx, stars: number, tanks: number, battles =
  * Win rate (0..1) of 2★ teams with `tanks` tanks against the generated enemies of the hard floors, each
  * team drawn to a total cost near `value` (null: any).
  */
-export function hardFloors(ctx: GameCtx, tanks: number, teams = 80, value: number | null = null): number {
+export function hardFloors(
+  ctx: GameCtx,
+  tanks: number,
+  teams = HARD_FLOOR_TEAMS,
+  value: number | null = null,
+): number {
   const act = ctx.content.db.acts[0];
   if (!act) throw new Error('no act');
   const { tanks: t, others: o } = pools(ctx, 2);
