@@ -166,7 +166,7 @@ const BATTLE_FRAMING = 0.85;
  * player's call (2026-11-30): the board looks the same the moment Fight is pressed. Without a lineup
  * before it (a battle resumed from a save), the fight falls back to `DEFAULT_ORBIT` and `BATTLE_FRAMING`.
  */
-let lineupHome: { orbit: Orbit; z: number } | null = null;
+let lineupHome: { orbit: Orbit; x: number; z: number } | null = null;
 /**
  * Where the player left that lineup's camera (its turn and pixel zoom) when the lineup closed. Fight
  * carries it over, the player's call (2026-11-30): pressing Fight never resets the view.
@@ -1006,13 +1006,36 @@ export class BattleView3D {
     const minD = Math.min(...options.map((o) => o.d));
     const best = options.filter((o) => o.d <= minD + 0.4).sort((a, b) => a.off - b.off)[0];
     orbit.distance = best?.d ?? DEFAULT_ORBIT.distance;
-    this.lookTarget.set(0, 0, best?.z ?? 0);
+    // Centre the board itself across the screen (2026-12-03): the bench runs diagonally down one side
+    // at this angle, and centring the board and bench together pushed the board off to the other side.
+    // Slide the look point sideways until the board's middle sits on the screen's middle, then back
+    // off only as far as it takes for everything to fit again.
+    target.set(0, 0, best?.z ?? 0);
+    const mid = new Vector3(0, 0, (r0 + r1) / 2 - (BOARD_H - 1) / 2);
+    const right = new Vector3();
+    for (let i = 0; i < 24; i++) {
+      fits();
+      p.copy(mid).project(this.camera);
+      if (Math.abs(p.x) < 0.005) break;
+      right.setFromMatrixColumn(this.camera.matrixWorld, 0).setY(0).normalize();
+      target.addScaledVector(right, p.x * orbit.distance * 0.35);
+    }
+    // With a margin: the pixel look's whole number zoom may round in a little.
+    const margin = (): boolean => {
+      if (!fits()) return false;
+      return pts.every((c) => {
+        p.copy(c).project(this.camera);
+        return Math.abs(p.x) <= fx * 0.88 && Math.abs(p.y) <= fy * 0.9;
+      });
+    };
+    for (let extra = 0; extra < 80 && !margin(); extra++) orbit.distance += 0.1;
+    this.lookTarget.copy(target);
     Object.assign(this.camOrbit, orbit);
     Object.assign(this.camGoal, orbit);
     this.homeOrbit = { ...orbit };
     this.camBase.copy(orbitPosition(orbit, this.lookTarget));
     if (this.opts.focus !== 'player') {
-      lineupHome = { orbit: { ...orbit }, z: this.lookTarget.z };
+      lineupHome = { orbit: { ...orbit }, x: this.lookTarget.x, z: this.lookTarget.z };
       lineupLeft = null;
     }
   }
@@ -1022,7 +1045,7 @@ export class BattleView3D {
     if (this.lineup || !lineupHome) return;
     this.fromLineup = true;
     this.homeOrbit = { ...lineupHome.orbit };
-    this.lookTarget.set(0, 0, lineupHome.z);
+    this.lookTarget.set(lineupHome.x, 0, lineupHome.z);
     // The player's own turn and zoom from the lineup, else its home view.
     const start = lineupLeft?.orbit ?? this.homeOrbit;
     if (lineupLeft) this.pixelK = lineupLeft.k;
