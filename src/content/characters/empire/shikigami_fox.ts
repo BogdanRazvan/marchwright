@@ -74,6 +74,7 @@ export default defineCharacter({
       id: 'fox_bite',
       name: 'Fox Bite',
       description: 'A paper spirit: it only fights with its claws.',
+      headline: 'Paper claws',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

@@ -76,7 +76,8 @@ export default defineCharacter({
     cast: {
       id: 'vanish',
       name: 'Vanish',
-      description: "Turns invisible for {0.0}s, dashes to the nearest enemy that isn't melee and strikes it.",
+      description: '[buff:Invisible {0.0}s], dashes to the nearest non-melee enemy and strikes.',
+      headline: 'Vanish and strike',
       steps: [
         {
           target: {
@@ -117,7 +118,8 @@ export default defineCharacter({
       id: 'first_strike',
       name: 'First Strike',
       role: 'Opens every duel with a heavy blow.',
-      description: 'His first attack on each enemy deals {0.0.0} extra.',
+      description: 'First attack on each enemy: [dmg:+{0.0.0} damage].',
+      headline: 'First strike',
       triggers: [
         {
           trigger: 'onAttackHit',

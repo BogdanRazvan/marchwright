@@ -83,7 +83,8 @@ export default defineCharacter({
     cast: {
       id: 'thera_none',
       name: 'Unmoving',
-      description: 'Has no active ability; his strength is in his passives.',
+      description: 'No active ability; his strength is in his passive.',
+      headline: 'No active',
       steps: [
         {
           target: {
@@ -105,7 +106,8 @@ export default defineCharacter({
       name: 'Unbroken',
       role: 'Turns blows back, hits harder when hurt, and holds the line in death.',
       description:
-        'The first attack from each enemy is blocked and {stats.flat.reflectBlocked}% of it is sent back. His attacks deal up to {stats.flat.damageWhenHurt}% more as he loses health. When he dies he becomes a stone statue that taunts nearby enemies and breaks after 6 attacks.',
+        'Blocks the [shield:first attack] from each enemy and returns [dmg:{stats.flat.reflectBlocked}%]; [dmg:up to +{stats.flat.damageWhenHurt}%] as he loses health. Dies into a taunting statue.',
+      headline: 'Unbroken',
       stats: {
         flat: {
           blockFirstAttacks: 1,

@@ -76,7 +76,8 @@ export default defineCharacter({
       id: 'oshidashi',
       name: 'Oshidashi',
       description:
-        'Pushes his target {0.1} cells back for {0.0} physical damage (stunned {0.1.stunIfBlocked}s if it cannot move), then forces every enemy next to him to attack him for {1.0}s.',
+        '[dmg:{0.0} damage], pushes {0.1} cells back ([stun:stun {0.1.stunIfBlocked}s] if blocked); enemies beside him [stun:taunted {1.0}s].',
+      headline: 'Oshidashi',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -96,7 +97,8 @@ export default defineCharacter({
       name: 'Braced',
       role: 'Digs in when the fight turns against him.',
       description:
-        'The first time he drops below {0.hpThreshold%} health, he braces: a shield of {0.0.0} for {0.0.0.durationSec}s.',
+        'First time under {0.hpThreshold%} health: [shield:shield {0.0.0}] for [time:{0.0.0.durationSec}s].',
+      headline: 'Braced',
       triggers: [
         {
           trigger: 'onLowHealth',

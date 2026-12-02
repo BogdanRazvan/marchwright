@@ -52,7 +52,8 @@ export default defineCharacter({
       id: 'great_stone',
       name: 'Great Stone',
       description:
-        'Marks the ground around its target, {0.0.radius} cells every way, and {0.0}s later a great stone falls there: {0.0.effects.0} damage to every enemy still in the marked area, stunned for {0.0.effects.1}s.',
+        'Marks a {0.0.radius} cell area; [time:{0.0}s] later [dmg:{0.0.effects.0} damage] and [stun:stun {0.0.effects.1}s] to enemies still in it.',
+      headline: 'Great stone',
       steps: [
         {
           target: { kind: 'currentTarget' },

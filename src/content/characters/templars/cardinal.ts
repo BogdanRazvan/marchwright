@@ -79,7 +79,8 @@ export default defineCharacter({
       id: 'benediction',
       name: 'Benediction',
       description:
-        'A heavy heal of {0.0} shared by up to 3 allies in one row (the row of the most hurt ally in reach), who also gain 15 armor and 5 magic resist for 6s.',
+        "[heal:Heal {0.0}], shared by up to 3 allies in the most hurt ally's row; they gain [buff:+15 armor, +5 magic resist] for [time:6s].",
+      headline: 'Row blessing',
       steps: [
         {
           target: { kind: 'row', team: 'allies', maxDistance: 6, max: 3 },
@@ -102,7 +103,8 @@ export default defineCharacter({
       id: 'shepherd',
       name: 'Shepherd',
       role: 'Never strikes: every attack mends the front line.',
-      description: 'His attacks heal an ally instead of hurting enemies, melee allies he can reach first.',
+      description: 'His attacks [heal:heal an ally] instead of hitting enemies; melee allies first.',
+      headline: 'Heals, not hurts',
     },
   },
   upgrade: [],

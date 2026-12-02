@@ -78,7 +78,8 @@ export default defineCharacter({
     cast: {
       id: 'steady_aim',
       name: 'Steady Aim',
-      description: 'His next attack deals {0.0.buff.triggers.0.steps.0.effects.0} extra damage.',
+      description: 'Next attack: [dmg:+{0.0.buff.triggers.0.steps.0.effects.0} damage].',
+      headline: 'Aimed shot',
       steps: [
         {
           target: { kind: 'self' },
@@ -118,7 +119,8 @@ export default defineCharacter({
       name: 'Stand Off',
       role: "Keeps blades at arm's length.",
       description:
-        'The first time a melee attacker hurts him, it is stunned for {0.0.0}s, pushed back as far as it will go, and its move speed changes by {0.0.2.stats.pct.moveSpeed}% for {0.0.2.durationSec}s.',
+        'First melee attacker to hurt him: [stun:stun {0.0.0}s], pushed back as far as it goes, [frost:{0.0.2.stats.pct.moveSpeed}% move speed] for [time:{0.0.2.durationSec}s].',
+      headline: 'Stand off',
       triggers: [
         {
           trigger: 'onDamaged',

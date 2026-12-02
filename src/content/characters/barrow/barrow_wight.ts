@@ -65,7 +65,8 @@ export default defineCharacter({
       id: 'chill_touch',
       name: 'Chill Touch',
       description:
-        'A grave cold blow: {0.0} damage, and his target deals {0.1.buff.stats.pct.attackDamage}% attack damage for {0.1.buff.durationSec}s.',
+        '[dmg:{0.0} damage]; target deals [frost:{0.1.buff.stats.pct.attackDamage}% damage] for [time:{0.1.buff.durationSec}s].',
+      headline: 'Chill touch',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -89,7 +90,8 @@ export default defineCharacter({
       name: 'Drain',
       role: 'Feeds on the living: heals from every blow.',
       description:
-        'His basic attacks heal him for {stats.flat.lifeSteal}% of the damage they deal, twice as much on an enemy under half health.',
+        'Attacks [heal:heal him {stats.flat.lifeSteal}%] of damage dealt; double on enemies under half health.',
+      headline: 'Drain',
       stats: { flat: { lifeSteal: 15 } },
     },
   },

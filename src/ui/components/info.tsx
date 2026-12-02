@@ -16,6 +16,7 @@ import {
   type TraitId,
   type UnitId,
 } from '../../core';
+import { SkillText } from './SkillText';
 import { useEffect, useRef } from 'react';
 import { assetUrl } from '../../assets/manifest';
 import { spellLook, type Delivery, type School } from '../../art/spellLook';
@@ -244,9 +245,13 @@ export function UnitTooltip({
           <b className="tt-ability-name">
             {ab.name} <SpellTag ability={ab} faction={d.faction} />
           </b>
-          <div>
-            {describe(ab.description, ab, 'ability', { level: d.stars, abilityPower: s?.abilityPower ?? 0 })}
-          </div>
+          <SkillText
+            headline={ab.headline}
+            line={describe(ab.description, ab, 'ability', {
+              level: d.stars,
+              abilityPower: s?.abilityPower ?? 0,
+            })}
+          />
         </div>
       )}
       {d.passive && (
@@ -254,9 +259,10 @@ export function UnitTooltip({
           <b className="tt-ability-name">
             {d.passive.name} <span className="dim small">passive</span>
           </b>
-          <div>
-            {describe(d.passive.description, d.passive, 'triggers', { level: d.stars, abilityPower: 0 })}
-          </div>
+          <SkillText
+            headline={d.passive.headline}
+            line={describe(d.passive.description, d.passive, 'triggers', { level: d.stars, abilityPower: 0 })}
+          />
         </div>
       )}
       {d.evolvesInto.length > 0 && (

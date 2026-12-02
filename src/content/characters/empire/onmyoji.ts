@@ -79,7 +79,8 @@ export default defineCharacter({
       id: 'fox_fire',
       name: 'Fox Fire',
       description:
-        '{0.target.count} fox flames each strike a random enemy: it burns for {0.0} magic damage per second for {0.0.durationSec}s and is stunned for {0.1}s.',
+        '{0.target.count} flames on random enemies: [burn:burn {0.0}/s] for [time:{0.0.durationSec}s], [stun:stun {0.1}s].',
+      headline: 'Fox fire',
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3 },
@@ -91,8 +92,8 @@ export default defineCharacter({
       id: 'kitsune_flame',
       name: 'Kitsune Flame',
       role: 'His fire jumps from foe to foe as they fall.',
-      description:
-        'His fox fire outlives its target: when a burning enemy falls, the flame jumps to the enemy nearest it and burns at full length.',
+      description: 'A burning enemy falls: the [burn:fire jumps] to the nearest enemy, full length.',
+      headline: 'Kitsune flame',
     },
   },
   upgrade: ['grand_onmyoji'],

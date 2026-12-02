@@ -78,7 +78,8 @@ export default defineCharacter({
       id: 'hew_reaver',
       name: 'Hew',
       description:
-        'A heavy blow on his target: {0.0} damage. On a chilled enemy it breaks the ice: {0.0.breakChill.bonusPct}% more, and its chill ends.',
+        '[dmg:{0.0} damage]; on a [frost:chilled] enemy [dmg:+{0.0.breakChill.bonusPct}%] and the chill ends.',
+      headline: 'Break the ice',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -98,7 +99,8 @@ export default defineCharacter({
       name: 'Shatter',
       role: 'Breaks frozen foes: hits chilled enemies much harder.',
       description:
-        'His attacks and abilities deal {stats.flat.vsChilledPct}% more to chilled enemies. Every {0.everyN}th hit on the same enemy chills it for {0.0.0.durationSec}s (slower attacks and movement).',
+        '[dmg:+{stats.flat.vsChilledPct}% damage] to [frost:chilled] enemies; every {0.everyN}th hit on one enemy [frost:chills {0.0.0.durationSec}s].',
+      headline: 'Shatter',
       stats: { flat: { vsChilledPct: 60 } },
       triggers: [
         {

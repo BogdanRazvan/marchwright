@@ -4,7 +4,7 @@ import type { EffectStep, TriggeredEffect } from './effects/types';
 import { BATTLE_STYLES, type ContentDb, type ContentIndex, type ItemDef, type UnitDef } from './defs';
 import type { ItemId } from './ids';
 import { atLevel } from './scalar';
-import { renderTemplate } from './text';
+import { renderTemplate, unknownMarks } from './text';
 
 export function pairKey(a: ItemId, b: ItemId): string {
   return a < b ? `${a}+${b}` : `${b}+${a}`;
@@ -89,6 +89,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (a.maxCasts !== undefined && !(a.maxCasts >= 1)) p.push(`ability ${key}: maxCasts must be at least 1`);
     const r = renderTemplate(a.description, a, 'ability', opts);
     if (!r.ok) p.push(`ability ${key}: ${r.error}`);
+    for (const k of unknownMarks(a.description)) p.push(`ability ${key}: unknown keyword mark [${k}:]`);
   }
 
   for (const [key, t] of Object.entries(db.traits)) {
@@ -155,6 +156,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       checkTriggers(`unit ${key} passive`, u.passive.triggers);
       const r = renderTemplate(u.passive.description, u.passive, 'triggers', opts);
       if (!r.ok) p.push(`unit ${key} passive: ${r.error}`);
+      for (const k of unknownMarks(u.passive.description))
+        p.push(`unit ${key} passive: unknown keyword mark [${k}:]`);
     }
   };
   for (const [key, u] of Object.entries(db.units)) checkUnit(key, u);

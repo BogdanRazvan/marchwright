@@ -85,7 +85,8 @@ export default defineCharacter({
       id: 'galdr_elder_runes',
       name: 'Carve Runes',
       description:
-        'Carves {0.0} runes on the ground beside his target for {0.0.durationSec}s. An enemy that steps on one, on foot or pushed or dragged across it, is rooted for {0.0.step.0}s and takes {0.0.step.1} damage. A rune nobody steps on bursts when its time runs out: {0.0.burst.0} damage to every enemy on or next to it, chilled for {0.0.burst.1.durationSec}s ({0.0.burst.1} frost damage a second, slowed). He gains {0.0.manaOnTrigger} mana each time one of his runes goes off. When an enemy steps on one, all his other runes burst at once.',
+        '{0.0} runes beside his target for [time:{0.0.durationSec}s]: step on one, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; else [dmg:{0.0.burst.0}] + [frost:chill]. [buff:+{0.0.manaOnTrigger} mana] each. One goes off: all burst.',
+      headline: 'Rune storm',
       steps: [
         {
           target: { kind: 'currentTarget' },

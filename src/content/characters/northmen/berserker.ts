@@ -84,7 +84,8 @@ export default defineCharacter({
       id: 'hurled_axes',
       name: 'Hurled Axe',
       description:
-        'Hurls two axes, one at the farthest enemy and one at the nearest ranged enemy: {0.0} damage each, chilled for {0.1.durationSec}s ({0.1} frost damage a second, slowed).',
+        'Farthest and nearest ranged enemy: [dmg:{0.0} each], [frost:chill {0.1.durationSec}s] ({0.1}/s).',
+      headline: 'Two axes',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
@@ -107,7 +108,8 @@ export default defineCharacter({
       name: 'Blood Rage',
       role: 'Trades his guard for speed when wounded.',
       description:
-        'His attacks deal up to {stats.flat.damageWhenHurt}% more as he loses health. The first time he drops below {0.hpThreshold%} health he flies into a blood rage: {0.0.0.buff.stats.pct.attackSpeed}% faster attacks, but his armor and magic resist change by {0.0.0.buff.stats.pct.armor}% for the rest of the battle.',
+        '[dmg:Up to +{stats.flat.damageWhenHurt}%] as he loses health. Under {0.hpThreshold%} once: [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed], [dmg:{0.0.0.buff.stats.pct.armor}% armor and MR].',
+      headline: 'Blood rage',
       stats: { flat: { damageWhenHurt: 75 } },
       triggers: [
         {

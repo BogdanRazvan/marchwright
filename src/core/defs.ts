@@ -92,6 +92,8 @@ export interface PassiveDef {
   /** One line on how the path plays (shown on the evolution choice). */
   readonly role: string;
   readonly description: string;
+  /** Two to four words on what it does, shown bold above the description (spec 0051). */
+  readonly headline?: string;
   readonly stats?: StatMods;
   readonly triggers?: readonly TriggeredEffect[];
   /**
@@ -137,6 +139,8 @@ export interface AbilityDef {
    * level and AP. Numbers are never hand-typed.
    */
   readonly description: string;
+  /** Two to four words on what it does, shown bold above the description (spec 0051). */
+  readonly headline?: string;
   readonly steps: readonly EffectStep[];
   /**
    * Cast for free every Nth basic attack instead of with mana, without changing target (Chūnin). Fires

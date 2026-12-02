@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SkillText } from './SkillText';
 import {
   describe,
   startingStats,
@@ -148,12 +149,13 @@ export function UnitInspector({
             <b className="tt-ability-name">
               {ab.name} <SpellTag ability={ab} faction={d.faction} />
             </b>
-            <div>
-              {describe(ab.description, ab, 'ability', {
+            <SkillText
+              headline={ab.headline}
+              line={describe(ab.description, ab, 'ability', {
                 level: d.stars,
                 abilityPower: stats?.abilityPower ?? 0,
               })}
-            </div>
+            />
           </div>
         )}
         {d.passive && (
@@ -161,9 +163,13 @@ export function UnitInspector({
             <b className="tt-ability-name">
               {d.passive.name} <span className="dim small">passive</span>
             </b>
-            <div>
-              {describe(d.passive.description, d.passive, 'triggers', { level: d.stars, abilityPower: 0 })}
-            </div>
+            <SkillText
+              headline={d.passive.headline}
+              line={describe(d.passive.description, d.passive, 'triggers', {
+                level: d.stars,
+                abilityPower: 0,
+              })}
+            />
           </div>
         )}
       </div>

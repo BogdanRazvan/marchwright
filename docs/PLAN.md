@@ -1508,3 +1508,12 @@ Before → after:
 - `npm run comps` (hard floors): the new 2★ units in the mixed teams pushed the all tank team 1 point over
   again: Paladin 2600 → 2450 health, Valkyrie 2900 → 2750. Oathsworn → Paladin +200%, Shieldmaiden →
   Valkyrie +294%.
+
+## Change: skill text, headlines and keyword lines (2026-12-02)
+
+Spec 0051. Your call: ability text was too long and unclear. From ten styles on a comparison page you picked
+F + H: every unit ability and passive now has a bold headline (one to four words) and one short line whose
+effects are keyword marks (`[kind:words]`), drawn as an icon, a colour and the word: damage, magic, frost,
+burn, poison, heal, shield, stun, buff, time. All 131 texts rewritten; numbers still come from tokens. Shown in
+the unit card, tooltips and the library inspector (`SkillText`). Average length 141 → 65 characters; a test
+holds every line under 150 characters and every headline to four words. Faction traits and items unchanged.

@@ -84,7 +84,8 @@ export default defineCharacter({
       id: 'call_the_genin',
       name: 'Call the Genin',
       maxCasts: 2,
-      description: 'Summons {0.0} Genin to fight for him, at most {maxCasts} times a battle.',
+      description: 'Summons {0.0} Genin; up to {maxCasts} times a fight.',
+      headline: 'Call the Genin',
       steps: [
         {
           target: {
@@ -105,7 +106,8 @@ export default defineCharacter({
       name: 'Shadow Ward',
       role: 'Keeps two allies alive past a killing blow.',
       description:
-        'At the start of battle, wards {0.0.target.count} other allies: the first time each would fall, it stays at 1 health.',
+        'At the start, [shield:wards] {0.0.target.count} allies: the first fatal hit leaves them at 1 health.',
+      headline: 'Shadow ward',
       triggers: [
         {
           trigger: 'onBattleStart',

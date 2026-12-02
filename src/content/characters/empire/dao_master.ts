@@ -79,7 +79,8 @@ export default defineCharacter({
       id: 'curse_of_thorns',
       name: 'Curse of Thorns',
       description:
-        'Curses his target for {0.0}s: each of its attacks has a {0.0.buff.stats.flat.missChance%} chance to miss, and a miss entangles it for {0.0.buff.triggers.0.steps.0.effects.0}s.',
+        "[time:{0.0}s]: target's attacks [stun:miss {0.0.buff.stats.flat.missChance%}]; a miss [stun:roots it {0.0.buff.triggers.0.steps.0.effects.0}s].",
+      headline: 'Curse of thorns',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -108,7 +109,8 @@ export default defineCharacter({
       name: 'Five Phases',
       role: 'Every foe starts the fight poisoned, frozen or burning.',
       description:
-        'At the start of battle, every enemy is poisoned ({0.0.0} per second), frozen ({0.0.1} per second, much slower) or set burning ({0.0.2} per second) for {0.0.0.durationSec}s: one of the three, rolled each fight.',
+        'At the start, every enemy gets one for [time:{0.0.0.durationSec}s]: [poison:poison {0.0.0}/s], [frost:frost {0.0.1}/s] or [burn:burn {0.0.2}/s].',
+      headline: 'Five phases',
       triggers: [
         {
           trigger: 'onBattleStart',

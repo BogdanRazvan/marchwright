@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { contentDb } from '../src/content';
+import { describe as render, plainSkill, unknownMarks } from '../src/core/text';
+
+/** Skill text (spec 0051): a short headline and one short line of keyword marks, for every unit. */
+const units = Object.values(contentDb.units);
+const skills = units.flatMap((u) => {
+  const a = contentDb.abilities[u.ability]!;
+  const lv = { level: u.stars, abilityPower: 0 };
+  const out = [
+    {
+      who: `${u.id} ${a.id}`,
+      head: a.headline,
+      line: render(a.description, a, 'ability', lv),
+      raw: a.description,
+    },
+  ];
+  if (u.passive)
+    out.push({
+      who: `${u.id} ${u.passive.id}`,
+      head: u.passive.headline,
+      line: render(u.passive.description, u.passive, 'triggers', lv),
+      raw: u.passive.description,
+    });
+  return out;
+});
+
+describe('skill text', () => {
+  it('every ability and passive has a headline of one to four words, no numbers', () => {
+    for (const s of skills) {
+      expect(s.head, s.who).toBeTruthy();
+      const words = (s.head ?? '').split(/\s+/).length;
+      expect(words, s.who).toBeLessThanOrEqual(4);
+      expect(s.head, s.who).not.toMatch(/\d/);
+    }
+  });
+
+  it('every line is short, fully resolved, with known keyword kinds', () => {
+    for (const s of skills) {
+      expect(s.line, s.who).not.toMatch(/[{}]/);
+      expect(unknownMarks(s.raw), s.who).toEqual([]);
+      expect(plainSkill(s.line).length, `${s.who}: ${plainSkill(s.line)}`).toBeLessThanOrEqual(150);
+    }
+  });
+});

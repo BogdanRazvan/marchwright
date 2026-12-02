@@ -51,8 +51,8 @@ export default defineCharacter({
     cast: {
       id: 'scatter_shot',
       name: 'Scatter Shot',
-      description:
-        'Hurls {0.target.count} stones at random enemies it can hit (the same one again when there are fewer): each deals {0.0} damage to its target.',
+      description: '{0.target.count} stones at random enemies: [dmg:{0.0} damage] each.',
+      headline: 'Scatter shot',
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3, reachable: true, fill: true },

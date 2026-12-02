@@ -80,7 +80,8 @@ export default defineCharacter({
     cast: {
       id: 'knight_heavy_blow',
       name: 'Heavy Blow',
-      description: 'A heavy blow for {0.0} damage that stuns its target for {0.1}s.',
+      description: '[dmg:{0.0} damage], [stun:stun {0.1}s].',
+      headline: 'Heavy blow',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -95,7 +96,8 @@ export default defineCharacter({
       id: 'challenge',
       name: 'Challenge',
       role: "Draws the enemy's blades onto himself.",
-      description: 'Each hit forces its target to attack him for 2s.',
+      description: 'Each hit [stun:taunts] its target for [time:2s].',
+      headline: 'Challenge',
       triggers: [
         {
           trigger: 'onAttackHit',

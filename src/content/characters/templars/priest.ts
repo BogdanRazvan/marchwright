@@ -77,8 +77,8 @@ export default defineCharacter({
     cast: {
       id: 'holy_medicine',
       name: 'Medicine',
-      description:
-        'Gives medicine to the most hurt ally within 5 cells: heals {0.0} at once, then {0.1} per second for 4s.',
+      description: 'Most hurt ally within 5: [heal:heal {0.0}], then [heal:{0.1}/s] for [time:4s].',
+      headline: 'Holy medicine',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 5 },
@@ -93,8 +93,8 @@ export default defineCharacter({
       id: 'searing_faith',
       name: 'Searing Faith',
       role: 'Burns one foe hotter with every blow.',
-      description:
-        'Each attack sets his target burning for 14 magic damage per second for 3s, stacking up to 5 times on the same unit.',
+      description: 'Each attack: [burn:burn 14/s] for [time:3s], stacks up to 5.',
+      headline: 'Searing faith',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -84,7 +84,8 @@ export default defineCharacter({
     cast: {
       id: 'daimyo_none',
       name: 'Lord of War',
-      description: 'Has no active ability; he fights with bow and blade.',
+      description: 'No active ability; bow and blade.',
+      headline: 'No active',
       steps: [
         {
           target: {
@@ -106,7 +107,8 @@ export default defineCharacter({
       name: 'Bow and Blade',
       role: 'Shoots two at a time, and cuts down anyone who closes in.',
       description:
-        'Shoots by default, and each arrow also hits the enemy nearest his target for {0.0.0}. An enemy next to him gets the katana instead, for {stats.flat.adjacentDamageBonus}% more damage.',
+        'Arrows also hit the enemy nearest his target for [dmg:{0.0.0}]; up close, the katana: [dmg:+{stats.flat.adjacentDamageBonus}% damage].',
+      headline: 'Bow and blade',
       stats: {
         flat: {
           adjacentDamageBonus: 60,

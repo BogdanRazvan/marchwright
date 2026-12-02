@@ -76,7 +76,8 @@ export default defineCharacter({
       id: 'medicine',
       name: 'Medicine',
       description:
-        'Gives medicine to the most hurt ally within {0.target.maxDistance} cells: heals {0.0} at once, then {0.1} per second for {0.1.durationSec}s.',
+        'Most hurt ally within {0.target.maxDistance}: [heal:heal {0.0}], then [heal:{0.1}/s] for [time:{0.1.durationSec}s].',
+      headline: 'Medicine',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 4 },

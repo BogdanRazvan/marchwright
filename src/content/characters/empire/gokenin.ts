@@ -82,7 +82,8 @@ export default defineCharacter({
     cast: {
       id: 'gokenin_none',
       name: 'Retainer',
-      description: 'Has no active ability; he answers attacks on his ranged allies.',
+      description: 'No active ability; he guards his ranged allies.',
+      headline: 'No active',
       steps: [
         {
           target: {
@@ -104,7 +105,8 @@ export default defineCharacter({
       name: "Retainer's Duty",
       role: 'Guards the archers and casters behind him.',
       description:
-        'When an enemy attacks a ranged ally in melee, he dashes to it, taunts it for {0.1.0}s and makes it bleed {0.1.1} per cell it moves, at most once every {0.cooldownSec}s.',
+        'A ranged ally hit in melee: he dashes in, [stun:taunts {0.1.0}s], [dmg:bleed {0.1.1} per cell]; once every {0.cooldownSec}s.',
+      headline: "Retainer's duty",
       triggers: [
         {
           trigger: 'onAllyAttacked',

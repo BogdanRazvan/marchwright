@@ -76,13 +76,15 @@ export default defineCharacter({
       id: 'squire_none',
       name: 'Shield Wall',
       description: 'No active ability.',
+      headline: 'No active',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
       id: 'shield_wall',
       name: 'Shield Wall',
       role: 'Holds the line and shields the allies beside him.',
-      description: 'Allies on the four cells beside him gain 15 armor.',
+      description: 'Allies on the 4 cells beside him: [buff:+15 armor].',
+      headline: 'Shield wall',
       triggers: [
         {
           trigger: 'onBattleStart',

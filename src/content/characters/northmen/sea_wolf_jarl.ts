@@ -84,7 +84,8 @@ export default defineCharacter({
       id: 'harpoon_jarl',
       name: 'Harpoon',
       description:
-        'Hurls a harpoon at the farthest enemy: {0.0} damage, a bleed of {0.1} for each cell it moves over {0.1.durationSec}s, and drags it {0.2} cells toward him. Up to {1.target.max} enemies beside it where it lands take {1.0} damage and are chilled for {1.1.durationSec}s ({1.1} frost damage a second, slowed).',
+        'Farthest enemy: [dmg:{0.0}], [dmg:bleed {0.1}/cell] [time:{0.1.durationSec}s], dragged {0.2} closer; up to {1.target.max} beside it [dmg:{1.0}] + [frost:chill {1.1.durationSec}s].',
+      headline: "Jarl's harpoon",
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
@@ -114,7 +115,8 @@ export default defineCharacter({
       id: 'barbed',
       name: 'Barbed',
       role: 'Tears open what is already bleeding.',
-      description: 'His basic attacks on a bleeding enemy deal {0.0.0} extra.',
+      description: 'Attacks on a bleeding enemy: [dmg:+{0.0.0} damage].',
+      headline: 'Barbed',
       triggers: [
         {
           trigger: 'onAttackHit',

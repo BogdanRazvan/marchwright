@@ -81,7 +81,8 @@ export default defineCharacter({
       id: 'five_point_seal',
       name: 'Five-Point Seal',
       description:
-        'A star seal opens under his target: every enemy within {0.target.radius} cell of it takes {0.0} magic damage and is stunned for {0.1}s.',
+        'Enemies within {0.target.radius} of his target: [magic:{0.0} magic damage], [stun:stun {0.1}s].',
+      headline: 'Star seal',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
@@ -93,7 +94,8 @@ export default defineCharacter({
       id: 'shikigami',
       name: 'Shikigami',
       role: 'A paper fox spirit fights at his side.',
-      description: 'At the start of battle, folds {0.0.0} paper fox spirit that fights beside him.',
+      description: 'At the start, folds {0.0.0} paper fox to fight beside him.',
+      headline: 'Shikigami',
       triggers: [
         {
           trigger: 'onBattleStart',

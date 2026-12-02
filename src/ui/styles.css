@@ -4242,3 +4242,51 @@ h3 {
   list-style: none;
   font-size: 15px;
 }
+
+/* Skill text (spec 0051): a bold headline and a line of typed keywords (icon + colour + word). */
+.skill-head {
+  font-weight: 800;
+  color: var(--parchment);
+  margin: 1px 0 2px;
+}
+.skill-line {
+  line-height: 1.45;
+}
+.kw {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.kw-i {
+  margin-right: 2px;
+  font-weight: 400;
+}
+.kw-dmg {
+  color: #e8796b;
+}
+.kw-magic {
+  color: #c3a8ec;
+}
+.kw-frost {
+  color: #8fc8ef;
+}
+.kw-burn {
+  color: #f0a050;
+}
+.kw-poison {
+  color: #9ccf6a;
+}
+.kw-heal {
+  color: #8fd48a;
+}
+.kw-shield {
+  color: #c9d3dc;
+}
+.kw-stun {
+  color: #f2d45c;
+}
+.kw-buff {
+  color: #e6b84f;
+}
+.kw-time {
+  color: var(--parchment);
+}

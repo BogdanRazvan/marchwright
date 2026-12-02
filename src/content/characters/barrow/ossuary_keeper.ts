@@ -65,7 +65,8 @@ export default defineCharacter({
     cast: {
       id: 'dig_keeper',
       name: 'Dig',
-      description: 'Digs up a skeleton minion beside him (it counts toward his minions).',
+      description: 'Digs up a skeleton minion beside him (counts toward his cap).',
+      headline: 'Dig',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'risen_minion', count: 1 }] }],
     },
     passive: {
@@ -73,7 +74,8 @@ export default defineCharacter({
       name: 'Grave Robber',
       role: 'Every death near him is another body for the Host.',
       description:
-        'When a unit (either side, not a summon) dies within {graveRobber.radius} cells of him, he raises a skeleton minion beside it, up to {graveRobber.maxMinions} of his minions at once.',
+        'A unit dies within {graveRobber.radius} cells: he raises a skeleton minion there; up to {graveRobber.maxMinions} at once.',
+      headline: 'Grave robber',
       graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 3 },
     },
   },

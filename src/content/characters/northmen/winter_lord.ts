@@ -80,7 +80,8 @@ export default defineCharacter({
       id: 'blizzard_lord',
       name: 'Blizzard',
       description:
-        'Calls a blizzard on the tightest knot of enemies: {0.0} magic damage to each in a 3 by 3 area, and chilled for {0.1.durationSec}s ({0.1} frost damage a second, slower).',
+        '[magic:{0.0} magic damage] to the densest 3×3 enemy group; [frost:chill {0.1.durationSec}s] ({0.1}/s).',
+      headline: 'Freeze a crowd',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 1, team: 'enemies' },
@@ -103,7 +104,8 @@ export default defineCharacter({
       name: 'Fimbulwinter',
       role: 'The great winter: chills the enemy rows one by one, front to back.',
       description:
-        'Every {0.intervalSec}s the winter falls on the next row of enemies, front to back: each is chilled for {0.0.0.chill.durationSec}s ({0.0.0.chill.dps.flat} frost damage a second, slower).',
+        'Every [time:{0.intervalSec}s], the next enemy row (front to back) is [frost:chilled {0.0.0.chill.durationSec}s] ({0.0.0.chill.dps.flat}/s).',
+      headline: 'Creeping winter',
       triggers: [
         {
           trigger: 'onInterval',

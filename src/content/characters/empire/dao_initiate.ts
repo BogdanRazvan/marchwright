@@ -73,7 +73,8 @@ export default defineCharacter({
       id: 'dao_blessing',
       name: 'Blessing of the Way',
       description:
-        "Slows his target's attacks by {0.0.buff.stats.pct.attackSpeed}% for {0.0}s, and blesses the ally with the most stars: {1.0.buff.stats.pct.attackDamage}% more attack damage and {1.0.buff.stats.flat.abilityPower} ability power for {1.0}s.",
+        'Target: [frost:{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0}s]. Top star ally: [buff:+{1.0.buff.stats.pct.attackDamage}% damage, +{1.0.buff.stats.flat.abilityPower} AP] for [time:{1.0}s].',
+      headline: 'Slow and bless',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -109,8 +110,8 @@ export default defineCharacter({
       id: 'stilling_word',
       name: 'Stilling Word',
       role: 'Freezes the most dangerous foe as the fight opens.',
-      description:
-        'At the start of battle, stuns the enemy with the most stars (a random one if several tie) for {0.0.0}s.',
+      description: 'At the start, [stun:stuns {0.0.0}s] the enemy with the most stars.',
+      headline: 'Stilling word',
       triggers: [
         {
           trigger: 'onBattleStart',

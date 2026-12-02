@@ -78,7 +78,8 @@ export default defineCharacter({
       id: 'winged_descent_queen',
       name: 'Winged Descent',
       description:
-        'She leaps beside the ally with the lowest health share and shields it for {0.1} ({0.1.durationSec}s); the enemies next to it are stunned for {1.0}s and chilled for {1.1.durationSec}s ({1.1} frost damage a second, slower). With no ally hurt, the shield is hers.',
+        'Leaps to the most hurt ally: [shield:shield {0.1}] [time:{0.1.durationSec}s]; enemies beside it [stun:stun {1.0}s] + [frost:chill {1.1.durationSec}s].',
+      headline: "Queen's descent",
       steps: [
         {
           // The ally in most danger; nobody hurt: herself (no leap, the shield is hers).
@@ -113,7 +114,8 @@ export default defineCharacter({
       name: 'Chooser of the Slain',
       role: 'Catches the fallen and sets them down beside her.',
       description:
-        'The first {catches} allies that would die this fight are caught at 1 health instead, lifted out of reach for a moment and set down beside her. Einherjar: the ones she sets down get a {onCatch.0.effects.1} shield and {onCatch.0.effects.0.buff.stats.pct.attackSpeed}% attack speed for {onCatch.0.effects.0}s.',
+        'The first {catches} allies to die are [heal:caught at 1 health] and set down with [shield:{onCatch.0.effects.1} shield] and [buff:+{onCatch.0.effects.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{onCatch.0.effects.0}s].',
+      headline: 'Einherjar',
       catches: 3,
       onCatch: [
         {

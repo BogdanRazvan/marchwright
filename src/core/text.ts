@@ -161,3 +161,52 @@ export function describe(template: string, root: unknown, kind: 'ability' | 'tri
   const r = renderTemplate(template, root, kind, o);
   return r.ok ? r.text : template;
 }
+
+/**
+ * Keyword marks in skill text (spec 0051): `[kind:words]` shows the words with the kind's icon and colour.
+ * The words carry the meaning; the icon and colour only help.
+ */
+export const MARK_KINDS = [
+  'dmg',
+  'magic',
+  'frost',
+  'burn',
+  'poison',
+  'heal',
+  'shield',
+  'stun',
+  'buff',
+  'time',
+] as const;
+export type MarkKind = (typeof MARK_KINDS)[number];
+export interface TextPart {
+  readonly text: string;
+  readonly kind: MarkKind | null;
+}
+
+/** Split a rendered line into plain text and marked keywords. Unknown kinds stay as plain words. */
+export function parseMarks(line: string): TextPart[] {
+  const out: TextPart[] = [];
+  let last = 0;
+  for (const m of line.matchAll(/\[([a-z]+):([^\]]*)\]/g)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push({ text: line.slice(last, at), kind: null });
+    const kind = (MARK_KINDS as readonly string[]).includes(m[1] ?? '') ? (m[1] as MarkKind) : null;
+    out.push({ text: m[2] ?? '', kind });
+    last = at + m[0].length;
+  }
+  if (last < line.length) out.push({ text: line.slice(last), kind: null });
+  return out;
+}
+
+/** The marks' words only, for plain text places (tests, tools). */
+export const plainSkill = (line: string): string =>
+  parseMarks(line)
+    .map((p) => p.text)
+    .join('');
+
+/** Marks whose kind is not one of `MARK_KINDS` (a content check). */
+export const unknownMarks = (template: string): string[] =>
+  [...template.matchAll(/\[([a-z]+):[^\]]*\]/g)]
+    .map((m) => m[1] ?? '')
+    .filter((k) => !(MARK_KINDS as readonly string[]).includes(k));

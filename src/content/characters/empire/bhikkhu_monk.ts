@@ -82,7 +82,8 @@ export default defineCharacter({
       id: 'leaping_strike',
       name: 'Leaping Strike',
       description:
-        'Leaps to the most hurt enemy within {0.target.maxDistance} cells, deals {1.0} damage and stuns it for {1.1}s.',
+        'Leaps to the most hurt enemy within {0.target.maxDistance}: [dmg:{1.0} damage], [stun:stun {1.1}s].',
+      headline: 'Leaping strike',
       steps: [
         {
           target: {
@@ -122,7 +123,8 @@ export default defineCharacter({
       id: 'iron_palms',
       name: 'Iron Palms',
       role: 'Turns aside the opening blows.',
-      description: 'The first {stats.flat.blockFirstAttacks} attacks from each enemy are blocked.',
+      description: 'Blocks the [shield:first {stats.flat.blockFirstAttacks} attacks] from each enemy.',
+      headline: 'Iron palms',
       stats: {
         flat: {
           blockFirstAttacks: 2,

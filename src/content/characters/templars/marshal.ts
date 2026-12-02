@@ -79,7 +79,8 @@ export default defineCharacter({
       id: 'bulwark',
       name: 'Bulwark',
       description:
-        'Raises a shield that blocks {0.0} damage for 6s. When it breaks, it bursts for {0.0.onBreak.0.effects.0} damage to enemies around him.',
+        '[shield:Shield {0.0}] for [time:6s]; when it breaks, [dmg:{0.0.onBreak.0.effects.0} damage] around him.',
+      headline: 'Bursting shield',
       steps: [
         {
           target: { kind: 'self' },
@@ -103,7 +104,8 @@ export default defineCharacter({
       id: 'iron_wall',
       name: 'Shield Wall',
       role: 'Holds the line and shields the allies beside him.',
-      description: 'Allies on the four cells beside him gain 25 armor.',
+      description: 'Allies on the 4 cells beside him: [buff:+25 armor].',
+      headline: 'Iron wall',
       triggers: [
         {
           trigger: 'onBattleStart',
