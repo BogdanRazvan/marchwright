@@ -4290,3 +4290,22 @@ h3 {
 .kw-time {
   color: var(--parchment);
 }
+
+/* The library's evolution band (between a unit's name and its stats): set apart from the skills. */
+.lib-lineage {
+  gap: 6px;
+  margin: 2px 0 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--gilt-line);
+  border-radius: 8px;
+  background: var(--gilt-faint);
+}
+.lib-lineage-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+}
+.lib-lineage .lib-tree-row {
+  gap: 6px;
+}

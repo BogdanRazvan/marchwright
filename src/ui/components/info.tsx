@@ -17,7 +17,7 @@ import {
   type UnitId,
 } from '../../core';
 import { SkillText } from './SkillText';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { assetUrl } from '../../assets/manifest';
 import { spellLook, type Delivery, type School } from '../../art/spellLook';
 import { unitStage } from '../../render3d/unitStage';
@@ -198,6 +198,7 @@ export function UnitTooltip({
   bonus = {},
   traits = [],
   inline = false,
+  lineage,
 }: {
   def: UnitId;
   items?: readonly ItemId[];
@@ -205,6 +206,8 @@ export function UnitTooltip({
   traits?: readonly ActiveTrait[];
   /** Shown in the page (the library), not in a floating tooltip: its style tags get their hints. */
   inline?: boolean;
+  /** Where it comes from and goes (the library): a band between the name and the stats. */
+  lineage?: ReactNode;
 }) {
   const d = ctx.content.db.units[def];
   if (!d) return <div>Unknown unit</div>;
@@ -228,6 +231,7 @@ export function UnitTooltip({
           </div>
         </div>
       </div>
+      {lineage}
       {s && (
         <div className="stat-grid">
           {statLines(s, ctx.config.battle.attackTempo, ctx.config.battle.damageSpread).map((l) => (

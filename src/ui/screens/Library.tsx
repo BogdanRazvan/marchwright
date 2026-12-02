@@ -241,31 +241,36 @@ export function Library() {
               <div className="lib-detail plate">
                 {hasSprite(def.id) ? <SpriteStage def={def} /> : <Turntable def={def} />}
                 <div className="lib-info">
-                  <UnitTooltip def={def.id} inline />
-                  <div className="lib-tree">
-                    <div className="panel-title">Evolution</div>
-                    {parents.length > 0 && (
-                      <div className="lib-tree-row">
-                        <span className="dim">Evolves from</span>
-                        {parents.map((p) => (
-                          <TreeChip key={p.id} u={p} onPick={setSel} />
-                        ))}
+                  <UnitTooltip
+                    def={def.id}
+                    inline
+                    lineage={
+                      <div className="lib-tree lib-lineage" aria-label="Evolution">
+                        <div className="lib-lineage-title">Evolution</div>
+                        {parents.length > 0 && (
+                          <div className="lib-tree-row">
+                            <span className="dim">Evolves from</span>
+                            {parents.map((p) => (
+                              <TreeChip key={p.id} u={p} onPick={setSel} />
+                            ))}
+                          </div>
+                        )}
+                        {def.evolvesInto.length > 0 ? (
+                          <div className="lib-tree-row">
+                            <span className="dim">Evolves into</span>
+                            {def.evolvesInto.map((id) => {
+                              const e = ctx.content.db.units[id];
+                              return e ? <TreeChip key={id} u={e} onPick={setSel} /> : null;
+                            })}
+                          </div>
+                        ) : (
+                          <div className="dim small">
+                            {def.pool === 'enemy' ? 'Only met as a foe.' : 'The end of its line.'}
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {def.evolvesInto.length > 0 ? (
-                      <div className="lib-tree-row">
-                        <span className="dim">Evolves into</span>
-                        {def.evolvesInto.map((id) => {
-                          const e = ctx.content.db.units[id];
-                          return e ? <TreeChip key={id} u={e} onPick={setSel} /> : null;
-                        })}
-                      </div>
-                    ) : (
-                      <div className="dim small">
-                        {def.pool === 'enemy' ? 'Only met as a foe.' : 'The end of its line.'}
-                      </div>
-                    )}
-                  </div>
+                    }
+                  />
                 </div>
               </div>
             )}
