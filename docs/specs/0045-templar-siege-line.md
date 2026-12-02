@@ -1,7 +1,7 @@
 # 0045. The Templar siege line
 
 **Date**: 2026-12-02
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
