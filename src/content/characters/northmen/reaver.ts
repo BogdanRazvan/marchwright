@@ -1,0 +1,130 @@
+import { defineCharacter } from '../define';
+import { ELEMENTS } from '../../elements';
+
+/** The Northmen raider line (spec 0048): a reaver, rime on his mail, axe and shield, a white wolf pelt. */
+export default defineCharacter({
+  id: 'reaver',
+  name: 'Reaver',
+  faction: 'northmen',
+  class: 'blade',
+  styles: ['dps'],
+  pool: 'player',
+  /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
+  cost: 4,
+  unlocked: true,
+  looks: {
+    // Rime on his mail, a frosted axe, a white wolf pelt and a cape.
+    body: 'Barbarian',
+    props: ['1H_Axe', 'Barbarian_Round_Shield', 'Barbarian_Cape'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: '1H_Melee_Attack_Chop',
+      attack2: '1H_Melee_Attack_Slice_Diagonal',
+      attack3: '1H_Melee_Attack_Slice_Horizontal',
+      cast: '2H_Melee_Attack_Chop',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 205,
+    accentHue: 195,
+    tone: 0.6,
+    gild: false,
+    color: '#b8d4e6',
+    height: 1.04,
+    projectile: null,
+    feel: { weight: 1.1, impact: '#cfeaff', debris: 'holy' },
+    figure: {
+      build: { head: 0.5, legs: 2, torso: 1.28, arms: 1.15, bulk: 1.05, hips: 1, hunch: 0.05 },
+      head: {
+        shape: 'square',
+        skin: '#e0bc9c',
+        nose: 'broad',
+        brow: 0.6,
+        jaw: 'strong',
+        eyes: 'slits',
+        hair: 'braid',
+        hairColor: '#d8c8a8',
+        beard: 'braided',
+      },
+      garb: [
+        { piece: 'mantle', color: '#dcdcd8' },
+        { piece: 'bracers', color: '#7a8a96' },
+        { piece: 'belt', color: '#4a3a2a' },
+      ],
+    },
+  },
+  stats: {
+    maxHp: 1350, // health
+    armor: 22, // reduces physical damage (basic attacks, bleed)
+    magicResist: 12, // magic armor: reduces magic damage (spells, burn, poison, frost)
+    moveSpeed: 1.7, // cells per second
+    turnSpeed: 624, // degrees per second (fast)
+    attackDamage: 108, // per basic attack
+    attackSpeed: 0.95, // attacks per second
+    range: 1, // 1 = melee, else how many cells away it can attack
+    maxMana: 70, // casts its ability when mana is full (0: no active ability)
+    startingMana: 0, // mana at the start of a battle
+  },
+  abilities: {
+    cast: {
+      id: 'hew_reaver',
+      name: 'Hew',
+      description:
+        'A heavy blow on his target: {0.0} damage. On a chilled enemy it breaks the ice: {0.0.breakChill.bonusPct}% more, and its chill ends.',
+      steps: [
+        {
+          target: { kind: 'currentTarget' },
+          effects: [
+            {
+              type: 'damage',
+              damageType: 'physical',
+              amount: { flat: 180, ap: true },
+              breakChill: { bonusPct: 100 },
+            },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'shatter',
+      name: 'Shatter',
+      role: 'Breaks frozen foes: hits chilled enemies much harder.',
+      description:
+        'His attacks and abilities deal {stats.flat.vsChilledPct}% more to chilled enemies. Every {0.everyN}th hit on the same enemy chills it for {0.0.0.durationSec}s (slower attacks and movement).',
+      stats: { flat: { vsChilledPct: 60 } },
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          everyN: 4,
+          sameTarget: true,
+          steps: [
+            {
+              target: { kind: 'eventTarget' },
+              effects: [
+                {
+                  type: 'dot',
+                  id: 'chill',
+                  dps: { flat: 0 },
+                  durationSec: 2,
+                  damageType: 'magic',
+                  stats: ELEMENTS.frost.slow,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: ['frostbane'],
+  stars: 2,
+  rarity: 'common',
+});

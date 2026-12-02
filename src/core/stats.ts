@@ -67,6 +67,8 @@ export interface Stats {
   reachBonus: number;
   /** Percent more attack damage on an adjacent target (Daimyo's katana). */
   adjacentDamageBonus: number;
+  /** Percent more damage from its attacks and abilities on a chilled enemy (Shatter, spec 0048). */
+  vsChilledPct: number;
   /** 0..1, chance each of its own basic attacks misses (Dao Master's curse). A miss fires onMiss. */
   missChance: number;
   /** 0..1, chance each attack or ability hit is a critical hit (spec 0034). */

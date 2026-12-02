@@ -226,6 +226,9 @@ interface PendingHit {
 }
 
 const MAX_DEPTH = 3;
+/** Damage over time that counts as chilled (spec 0048): the Northmen trait and frost, Frostbite, the winter. */
+const CHILL_DOTS: ReadonlySet<string> = new Set(['frost', 'chill', 'winter']);
+
 /** Control effects an untouchable unit shrugs off from enemies (spec 0046). */
 const CONTROL: ReadonlySet<Effect['type']> = new Set(['stun', 'root', 'taunt', 'knockback', 'pull']);
 const DIRS: readonly (readonly [number, number])[] = [
@@ -905,6 +908,20 @@ class Battle {
     return this.tick < u.liftedUntil;
   }
 
+  /** Chilled (spec 0048): carries a live frost, chill or winter. */
+  chilled(u: Unit): boolean {
+    return u.dots.some((d) => !d.heal && d.until > this.tick && CHILL_DOTS.has(d.id));
+  }
+
+  /** Hew breaks the ice (spec 0048): every chill on `u` ends now, its slows lifted at once. */
+  breakChill(u: Unit): void {
+    const gone = u.dots.filter((d) => !d.heal && CHILL_DOTS.has(d.id));
+    if (gone.length === 0) return;
+    u.dots = u.dots.filter((d) => !gone.includes(d));
+    for (const d of gone) this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: d.id });
+    this.recompute(u);
+  }
+
   /** Takes no damage and no control effects from enemies (a lift, or a last stand, spec 0046). */
   untouchable(u: Unit): boolean {
     return this.tick < u.untouchableUntil;
@@ -1563,9 +1580,14 @@ class Battle {
     switch (e.type) {
       case 'damage': {
         if (!target.alive) return 0;
-        const raw = this.amount(owner, target, e.amount, pc, prevDamage);
+        // Hew (spec 0048): a chilled target takes the bonus, and a blow that lands breaks its ice.
+        const iced = e.breakChill !== undefined && this.chilled(target);
+        const raw =
+          this.amount(owner, target, e.amount, pc, prevDamage) *
+          (iced && e.breakChill ? 1 + atLevel(e.breakChill.bonusPct, owner.level) / 100 : 1);
         const cause: DamageCause = pc.cause;
         const r = this.damage(owner, target, raw, e.damageType, cause, pc.depth);
+        if (iced && r.dealt > 0 && target.alive) this.breakChill(target);
         if (pc.cause === 'ability' && r.dealt > 0 && owner.alive)
           this.fire(owner, 'onAbilityHit', {
             cause: 'item',
@@ -2105,6 +2127,14 @@ class Battle {
         crit = true;
       }
     }
+    // Shatter (spec 0048): attacks and abilities hit a chilled enemy harder.
+    if (
+      src &&
+      src.stats.vsChilledPct !== 0 &&
+      (cause === 'attack' || cause === 'ability') &&
+      this.chilled(target)
+    )
+      rolled *= 1 + src.stats.vsChilledPct / 100;
     // Martyr's Oath (spec 0046): a Paladin beside it takes a share of an enemy's blow, before any armor.
     if (
       src &&

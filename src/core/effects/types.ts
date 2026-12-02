@@ -106,7 +106,16 @@ export interface BuffSpec {
 }
 
 export type Effect =
-  | { readonly type: 'damage'; readonly amount: Amount; readonly damageType: DamageType }
+  | {
+      readonly type: 'damage';
+      readonly amount: Amount;
+      readonly damageType: DamageType;
+      /**
+       * Break the ice (Hew, spec 0048): on a chilled target this blow deals `bonusPct`% more, and if it
+       * deals damage every chill on the target ends.
+       */
+      readonly breakChill?: { readonly bonusPct: Scalar };
+    }
   | { readonly type: 'heal'; readonly amount: Amount }
   /** Heal over time: `hps` per second, in half-second pulses. */
   | { readonly type: 'hot'; readonly id: StatusId; readonly hps: Amount; readonly durationSec: Scalar }

@@ -52,6 +52,9 @@ import { brynhild } from './units/brynhild';
 import { oathsworn } from './units/oathsworn';
 import { paladin } from './units/paladin';
 import { holyChampion } from './units/holy_champion';
+import { raider } from './units/raider';
+import { reaver } from './units/reaver';
+import { frostbane } from './units/frostbane';
 import { runeCarver } from './units/rune_carver';
 import { runemaster } from './units/runemaster';
 import { galdrElder } from './units/galdr_elder';
@@ -107,6 +110,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   oathsworn,
   paladin,
   holy_champion: holyChampion,
+  raider,
+  reaver,
+  frostbane,
 };
 
 /**

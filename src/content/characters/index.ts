@@ -56,6 +56,9 @@ import brynhild from './northmen/brynhild';
 import oathsworn from './templars/oathsworn';
 import paladin from './templars/paladin';
 import holyChampion from './templars/holy_champion';
+import raider from './northmen/raider';
+import reaver from './northmen/reaver';
+import frostbane from './northmen/frostbane';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -108,6 +111,9 @@ export const characters: readonly CharacterDef[] = [
   oathsworn,
   paladin,
   holyChampion,
+  raider,
+  reaver,
+  frostbane,
   ballista,
   catapult,
   trebuchet,

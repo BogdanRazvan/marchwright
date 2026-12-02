@@ -68,6 +68,7 @@ export interface GameConfig {
       | 'hitsToBreak'
       | 'reachBonus'
       | 'adjacentDamageBonus'
+      | 'vsChilledPct'
       | 'missChance'
       | 'critChance'
       | 'critDamage'

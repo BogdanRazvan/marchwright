@@ -1445,3 +1445,20 @@ teams the all tank 2★ team really did beat the floors more than the best mix (
 Before → after (240 teams): all tanks 62.8% → 55.6%, limit (best mix + 3%) 59.4% → 56.5%.
 - `npm run stars`: Oathsworn → Paladin +241% → +214%, Paladin → Holy Champion +126% → +148%, Shieldmaiden →
   Valkyrie +330% → +304%, Valkyrie → Brynhild +124% → +135%; peers Paladin −0.06, Valkyrie +0.11.
+
+## Change: the Raider line (2026-12-02)
+
+Spec 0048. A Northmen common Blade: Raider (cost 1) → Reaver → Frostbane. Shatter: +40 / 60 / 80% damage from
+his attacks and abilities on chilled enemies (new stat `vsChilledPct`; chilled = a live `frost`, `chill` or
+`winter` damage over time, so the Northmen trait's even count chill counts). Frostbite: every 4th hit on the
+same enemy chills it for 2s. Hew: a heavy blow (90 / 180 / 340); on a chilled target +100% and its chill ends
+(new `breakChill` on a damage effect).
+
+Before → after:
+- `npm run stars`: Raider → Reaver +145%, Reaver → Frostbane +105% (floor +100%); peers −0.01, −0.11, −0.13.
+  First pass had Frostbane under the floor (+98%): health 2150 → 2500, damage 150 → 172; Reaver damage 95 →
+  108, health 1250 → 1350. The stars report runs without traits, so it never sees Shatter on the trait chill.
+- `npm run sim -- --runs 500`: 61.0% → 60.4% (with the tank trims above). Raider picked 5.7 a run, 19% of
+  final warbands, 37.5% win rate when held (Bearsark 37%): a weak common in the bot's hands; watch it.
+- `npm run factions`: northmen=2 +11%, =4 +21%, =6 +37% (6 now measurable with 5 lines), all ok.
+  `npm run evolutions`: all paths even.

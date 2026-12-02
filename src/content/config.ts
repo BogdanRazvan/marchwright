@@ -50,6 +50,7 @@ export const config: GameConfig = {
       damageWhenHurt: 0,
       hitsToBreak: 0,
       reachBonus: 0,
+      vsChilledPct: 0,
       adjacentDamageBonus: 0,
       missChance: 0,
       critChance: 0.05,
