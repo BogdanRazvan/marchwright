@@ -1462,3 +1462,21 @@ Before → after:
   final warbands, 37.5% win rate when held (Bearsark 37%): a weak common in the bot's hands; watch it.
 - `npm run factions`: northmen=2 +11%, =4 +21%, =6 +37% (6 now measurable with 5 lines), all ok.
   `npm run evolutions`: all paths even.
+
+## Change: the Fimbul line (2026-12-02)
+
+Spec 0049. The Northmen's second legendary: Ice Priest (cost 4) → Winter Lord → Fimbul King, Mystic, range 3.
+Fimbulwinter: every 3 / 2.5 / 2s the next row of enemies, front to back (wrapping), takes a `winter` chill for
+3s (20 / 35 / 45 frost damage a second). Blizzard: on the enemy with the most enemies beside it, 150 / 350 /
+600 magic to a 3×3 area and a 4s `winter`. Fimbul King: a chilled enemy his team leaves under 15% health
+shatters (dies at once), never a boss or a statue, never one a ward, catch or last stand just saved.
+The Northmen now have 6 lines.
+
+Before → after:
+- `npm run stars`: Ice Priest → Winter Lord +281%, Winter Lord → Fimbul King +137% (floor +100%). Peers
+  +0.21, +0.22, +0.29 (band ±0.3). First pass was too strong (Winter Lord +0.31, Fimbul King +0.37): Ice
+  Priest health 950 → 900, damage 60 → 55; Winter Lord 2900 → 2500, 180 → 155; Fimbul King 5000 → 4000,
+  300 → 255, winter 60 → 45 dps, Blizzard 700 → 600. Rarity ladder: no break.
+- `npm run sim -- --runs 500`: 60.4% → 61.4%. Ice Priest picked 0.23 a run, 77% win rate when held (the
+  other 1★ legendaries 73 to 78%).
+- `npm run factions`: northmen=2 +11%, =4 +21%, =6 +37%, all ok. `npm run evolutions`: all paths even.

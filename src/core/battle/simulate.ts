@@ -141,6 +141,8 @@ interface Unit {
   lastStandUsed: boolean;
   /** The tick its last stand ends and the heal goes out, or -1. */
   standEndsAt: number;
+  /** Fimbulwinter (spec 0049): the board row it chilled last, or null. */
+  winterLastRow: number | null;
   readyAt: number;
   busyUntil: number;
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
@@ -266,6 +268,12 @@ class Battle {
   readonly statLog: StatSnapshot[] = [];
   private readonly loggedStats = new Map<BattleUid, Stats>();
   readonly units: Unit[] = [];
+  /** Every act's boss (spec 0049: a boss never shatters). */
+  private bossCache: ReadonlySet<string> | null = null;
+  get bossIds(): ReadonlySet<string> {
+    this.bossCache ??= new Set(Object.values(this.ctx.content.db.acts).map((a) => a.boss.unit));
+    return this.bossCache;
+  }
   private oathCache: Unit[] | null = null;
   /** Units with Martyr's Oath (spec 0046), found once: the oath check runs on every blow. */
   get oathBearers(): Unit[] {
@@ -447,6 +455,7 @@ class Battle {
       absorbed: 0,
       lastStandUsed: false,
       standEndsAt: -1,
+      winterLastRow: null,
       readyAt: 0,
       busyUntil: 0,
       // Each side starts facing the other.
@@ -906,6 +915,41 @@ class Battle {
   /** Lifted after a catch (spec 0044): out of reach, idle, untouchable. */
   lifted(u: Unit): boolean {
     return this.tick < u.liftedUntil;
+  }
+
+  /**
+   * The enemy with the most enemies within 1 cell of it (spec 0049, Blizzard): ties nearest the owner,
+   * then uid.
+   */
+  densest(owner: Unit): Unit | null {
+    const foes = this.enemiesOf(owner).filter((u) => !this.untouchable(u));
+    let best: Unit | null = null;
+    let bestN = -1;
+    let bestD = Infinity;
+    for (const f of foes) {
+      const n = foes.filter((o) => o !== f && cheb(o.cell, f.cell) <= 1).length;
+      const d = cheb(owner.cell, f.cell);
+      if (n > bestN || (n === bestN && (d < bestD || (d === bestD && best !== null && f.uid < best.uid)))) {
+        best = f;
+        bestN = n;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /** Fimbulwinter (spec 0049): the next row of living enemies, front to back, takes the chill. */
+  winterPulse(owner: Unit, chill: Effect, pc: ProcCtx): void {
+    const foes = this.enemiesOf(owner).filter((u) => !this.untouchable(u));
+    if (foes.length === 0) return;
+    // Front first: the enemy rows nearest the owner's half (the player's half is the high rows).
+    const front = owner.team === 'player' ? -1 : 1;
+    const rows = [...new Set(foes.map((u) => u.cell.y))].sort((a, b) => (a - b) * front);
+    const last = owner.winterLastRow;
+    const next = last === null ? rows[0] : (rows.find((r) => (r - last) * front > 0) ?? rows[0]);
+    if (next === undefined) return;
+    owner.winterLastRow = next;
+    for (const u of foes) if (u.cell.y === next && u.alive) this.apply(owner, u, chill, pc, 0);
   }
 
   /** Chilled (spec 0048): carries a live frost, chill or winter. */
@@ -1464,7 +1508,13 @@ class Battle {
       }
       case 'area': {
         const center =
-          sel.center === 'self' ? owner : sel.center === 'currentTarget' ? owner.target : (prev[0] ?? null);
+          sel.center === 'self'
+            ? owner
+            : sel.center === 'currentTarget'
+              ? owner.target
+              : sel.center === 'densest'
+                ? this.densest(owner)
+                : (prev[0] ?? null);
         if (!center) return [];
         const dist = (u: Unit): number =>
           sel.shape === 'cross'
@@ -1735,6 +1785,9 @@ class Battle {
         return 0;
       case 'dash':
         this.dash(owner, target, pc);
+        return 0;
+      case 'winterPulse':
+        if (owner.alive) this.winterPulse(owner, e.chill, pc);
         return 0;
       case 'leap':
         this.leap(owner, target);
@@ -2186,8 +2239,10 @@ class Battle {
     }
     target.shields = target.shields.filter((s) => s.amount > 0);
     let hpLoss = dmg - absorbed;
+    let saved = false;
     if (target.ward && hpLoss >= target.hp) {
       // Death ward (Jonin): this hit leaves it standing at 1.
+      saved = true;
       target.ward = false;
       hpLoss = Math.max(0, target.hp - 1);
       this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'ward' });
@@ -2286,6 +2341,29 @@ class Battle {
       }
     } else {
       this.die(target, src);
+    }
+    // Shatter (spec 0049): a chilled enemy left under the Fimbul King's threshold dies at once, unless this
+    // very blow was stopped by a ward, a catch or a last stand.
+    if (
+      src &&
+      target.alive &&
+      target.hp > 0 &&
+      !saved &&
+      !this.untouchable(target) &&
+      src.team !== target.team &&
+      (cause === 'attack' || cause === 'ability' || cause === 'dot' || cause === 'shared') &&
+      target.stats.hitsToBreak <= 0 &&
+      !this.bossIds.has(target.def.id) &&
+      this.chilled(target)
+    ) {
+      const king = this.units.find(
+        (k) => k.alive && k.team === src.team && (k.def.passive?.shatterBelowPct ?? 0) > 0,
+      );
+      const pct = king?.def.passive?.shatterBelowPct ?? 0;
+      if (king && target.hp / this.maxHp(target) < pct / 100) {
+        this.emit({ type: 'shattered', tick: t, uid: target.uid, by: src.uid });
+        this.die(target, src);
+      }
     }
     return { dealt: dmg, dodged: false };
   }

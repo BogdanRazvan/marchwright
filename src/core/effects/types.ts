@@ -48,7 +48,8 @@ export type TargetSelector =
     }
   | {
       readonly kind: 'area';
-      readonly center: 'self' | 'currentTarget' | 'previous';
+      /** `densest` (spec 0049): the enemy with the most enemies within 1 cell of it. */
+      readonly center: 'self' | 'currentTarget' | 'previous' | 'densest';
       readonly radius: number; // Chebyshev; 1 = the 8 adjacent cells
       readonly team: TeamRel;
       readonly includeCenter?: boolean;
@@ -153,6 +154,11 @@ export type Effect =
   | { readonly type: 'dash' } // caster moves to the nearest free cell adjacent to the target
   /** Caster moves at once to the free cell next to the target nearest it (spec 0044); allowed while rooted. */
   | { readonly type: 'leap' }
+  /**
+   * Fimbulwinter (spec 0049): chill the next row of living enemies, front to back as they stand, wrapping
+   * to the front after the last; each enemy in it takes `chill`.
+   */
+  | { readonly type: 'winterPulse'; readonly chill: Effect }
   | { readonly type: 'extraAttack' } // immediate additional basic attack on the target
   | { readonly type: 'revive'; readonly hpPct: number }
   /** Place `count` copies of a unit on the free cells nearest the owner, on its team. */

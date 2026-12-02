@@ -107,6 +107,11 @@ export interface PassiveDef {
    * its health or a lethal blow, it is untouchable for `durationSec`, then heals the allies beside it by
    * `healShare` (0..1) of everything it took for them.
    */
+  /**
+   * Shatter (spec 0049, the Fimbul King): while it lives, a chilled enemy its team leaves under this
+   * percent of its health dies at once. Never bosses or statues.
+   */
+  readonly shatterBelowPct?: number;
   readonly oath?: {
     readonly share: Scalar;
     readonly radius: number;

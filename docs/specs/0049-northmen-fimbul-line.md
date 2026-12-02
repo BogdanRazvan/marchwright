@@ -1,7 +1,7 @@
 # 0049. The Northmen Fimbul line
 
 **Date**: 2026-12-02
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

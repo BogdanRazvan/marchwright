@@ -3547,6 +3547,23 @@ export class BattleView3D {
         window.setTimeout(() => el.remove(), 2300);
         return;
       }
+      case 'shattered': {
+        // The Fimbul King's winter (spec 0049): the chilled enemy breaks like ice.
+        const u = this.units.get(e.uid);
+        if (!u || !fx) return;
+        this.fx.particlesAt(this.chest(u), '#d6f0ff', now, {
+          count: 22,
+          spread: 0.3,
+          speed: 1.4,
+          rise: 0.4,
+          gravity: 2.2,
+          life: 0.7,
+          size: 0.1,
+        });
+        this.fx.ring(u.group.position.clone(), 0.2, 1, '#bfe6ff', now, 0.4);
+        this.label(u, 'Shattered!', '#d6f0ff');
+        return;
+      }
       case 'caught': {
         // A Valkyrie catches the fallen (spec 0044): a burst of light where it fell, and a word.
         const u = this.units.get(e.uid);

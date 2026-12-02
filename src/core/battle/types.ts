@@ -57,6 +57,8 @@ export type BattleEvent =
     }
   /** `catcher` caught `uid` at 1 health: it is lifted out of reach for a moment (spec 0044). */
   | { readonly type: 'caught'; readonly tick: number; readonly uid: BattleUid; readonly catcher: BattleUid }
+  /** A chilled enemy under the Fimbul King's threshold shattered and dies (spec 0049). */
+  | { readonly type: 'shattered'; readonly tick: number; readonly uid: BattleUid; readonly by: BattleUid }
   | {
       readonly type: 'attack';
       readonly tick: number;

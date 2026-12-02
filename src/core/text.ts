@@ -94,6 +94,7 @@ function effectMain(e: Effect, o: TextOpts): string {
       return round1(atLevel(e.delaySec, o.level));
     case 'dash':
     case 'leap':
+    case 'winterPulse':
     case 'extraAttack':
     case 'deathWard':
     case 'dropTarget':

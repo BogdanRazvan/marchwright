@@ -55,6 +55,9 @@ import { holyChampion } from './units/holy_champion';
 import { raider } from './units/raider';
 import { reaver } from './units/reaver';
 import { frostbane } from './units/frostbane';
+import { icePriest } from './units/ice_priest';
+import { winterLord } from './units/winter_lord';
+import { fimbulKing } from './units/fimbul_king';
 import { runeCarver } from './units/rune_carver';
 import { runemaster } from './units/runemaster';
 import { galdrElder } from './units/galdr_elder';
@@ -113,6 +116,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   raider,
   reaver,
   frostbane,
+  ice_priest: icePriest,
+  winter_lord: winterLord,
+  fimbul_king: fimbulKing,
 };
 
 /**

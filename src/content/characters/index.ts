@@ -59,6 +59,9 @@ import holyChampion from './templars/holy_champion';
 import raider from './northmen/raider';
 import reaver from './northmen/reaver';
 import frostbane from './northmen/frostbane';
+import icePriest from './northmen/ice_priest';
+import winterLord from './northmen/winter_lord';
+import fimbulKing from './northmen/fimbul_king';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -114,6 +117,9 @@ export const characters: readonly CharacterDef[] = [
   raider,
   reaver,
   frostbane,
+  icePriest,
+  winterLord,
+  fimbulKing,
   ballista,
   catapult,
   trebuchet,
