@@ -228,7 +228,8 @@ class UnitStage {
     const look = look3d(f.def);
     const m = createUnitModel(look);
     // Normalise to 1 unit tall so every figure fills its frame the same way; turn three-quarters.
-    m.root.scale.multiplyScalar(1 / Math.max(0.01, m.height));
+    // A machine fits by the larger of its width and height (spec 0047).
+    m.root.scale.multiplyScalar(1 / Math.max(0.01, m.frame ?? m.height));
     m.root.rotation.y = 0.5;
     const clip = m.clips.get(look.clips.idle) ?? m.clips.get('Idle');
     if (clip) {

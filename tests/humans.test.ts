@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { look3d } from '../src/art/look3d';
+import { isMachine, look3d } from '../src/art/look3d';
 import { hslOf, humanClipFor, SHAPE_SPAN } from '../src/art/human';
 import { contentDb } from '../src/content';
 
-const units = Object.values(contentDb.units);
+// Machines (spec 0047) are not people.
+const units = Object.values(contentDb.units).filter((u) => !isMachine(look3d(u)));
 
 describe('Quaternius humans (spec 0021)', () => {
   it('robots stay on KayKit bodies; most other units are humans', () => {

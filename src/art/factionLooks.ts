@@ -99,3 +99,11 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
 
 /** Sprites drawn by hand before the kit (spec 0026 pilots): no kit look to check. */
 export const HAND_DRAWN: ReadonlySet<string> = new Set(['genin', 'marshal']);
+
+/**
+ * The faction mark machines carry (spec 0047): they wear no kit, so their banner is their sign. The
+ * machine builders paint it; `tests/factionLooks.test.ts` checks the banners against it.
+ */
+export const MACHINE_MARK = {
+  templars: { cloth: '#f2ede0', cross: '#b3262d' },
+} as const;

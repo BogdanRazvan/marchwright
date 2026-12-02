@@ -102,7 +102,7 @@ import {
   snapToPixels,
   stepLevel,
 } from './pixel';
-import { cockedFraction, contactFraction } from './clipTiming';
+import { cockedOf, contactOf } from './clipTiming';
 import { SpriteCard, lightAt, tintFrom } from './spriteFigure';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
 
@@ -1860,7 +1860,9 @@ export class BattleView3D {
       turn = Math.max(-maxTurn, Math.min(maxTurn, d * (1 - Math.exp(-(moving ? 14 : 10) * dt))));
       u.yaw += turn;
     }
-    u.model.root.rotation.y = u.yaw;
+    // A machine turns only its top; its base stays where it stood (spec 0047).
+    if (u.model.aim) u.model.aim(u.yaw);
+    else u.model.root.rotation.y = u.yaw;
     // Bank into turns in proportion to the turn rate.
     const rate = dt > 0 ? turn / dt : 0;
     // A horse steps round when it turns on the spot instead of spinning on planted hooves.
@@ -2059,8 +2061,9 @@ export class BattleView3D {
         // Never start a swing while still running into place.
         freeAt.set(e.uid, Math.max(freeAt.get(e.uid) ?? 0, e.arriveTick));
       } else if (e.type === 'unitTurned') {
-        // ...nor while still turning to face the target.
-        freeAt.set(e.uid, Math.max(freeAt.get(e.uid) ?? 0, e.untilTick));
+        // ...nor while still turning to face the target. A machine winds up while its top turns
+        // (spec 0047), so its long swing plays at its own pace and lets go on its release.
+        if (!looks.get(e.uid)?.machine) freeAt.set(e.uid, Math.max(freeAt.get(e.uid) ?? 0, e.untilTick));
       } else if (e.type === 'attack' || e.type === 'abilityCast') {
         const look = looks.get(e.uid);
         if (!look) continue;
@@ -2073,8 +2076,8 @@ export class BattleView3D {
         // Ticks from the clip's first frame to its contact frame at natural speed.
         // Melee clips open with a slow, barely moving approach to the drawn-back pose; skip its
         // first part so the unit idles until the wind-up reads as one.
-        const skip = e.type === 'attack' && !e.ranged ? cockedFraction(clip) * dur * 0.3 : 0;
-        const lead = (contactFraction(clip) * dur - skip) * tps;
+        const skip = e.type === 'attack' && !e.ranged ? cockedOf(look, clip) * dur * 0.3 : 0;
+        const lead = (contactOf(look, clip) * dur - skip) * tps;
         const earliest = Math.max(0, freeAt.get(e.uid) ?? 0);
         let timeScale = 1;
         let offset = skip;
@@ -2101,7 +2104,7 @@ export class BattleView3D {
         });
         // The next clip may begin shortly after this one connects; the follow-through is
         // fast-forwarded through the crossfade (see oneShot), so nothing is cut short.
-        const follow = ((1 - contactFraction(clip)) * dur * tps) / timeScale;
+        const follow = ((1 - contactOf(look, clip)) * dur * tps) / timeScale;
         const recover = this.opts.ctx.config.battle.attackRecoverSec * tps;
         freeAt.set(e.uid, contact + Math.min(follow, recover));
       }
@@ -2121,11 +2124,13 @@ export class BattleView3D {
       this.oneShot(u, c.clip, null, false, { timeScale: c.timeScale, offset: c.offset, blend: 0.08 });
       const lead = (c.contact - c.at) / this.tps;
       const action = u.oneShot;
-      if (action) {
+      // A machine's clip plays at its own pace: the cue started it so its release lands on contact
+      // (spec 0047). Everyone else's is driven: ready, coil, strike.
+      if (action && !u.model.rigid) {
         const dur = action.getClip().duration;
-        const contactT = contactFraction(c.clip) * dur;
+        const contactT = contactOf(u.look, c.clip) * dur;
         const from = Math.min(contactT, c.offset);
-        const cockT = Math.max(from, Math.min(contactT, cockedFraction(c.clip) * dur));
+        const cockT = Math.max(from, Math.min(contactT, cockedOf(u.look, c.clip) * dur));
         const hold = c.melee ? 0.06 : 0.03;
         // Ready, coil, strike: the strike is a fast snap (a fraction of its natural length),
         // the ready eases into the drawn-back pose and a short coil holds it.
@@ -2307,6 +2312,19 @@ export class BattleView3D {
         u.spawnFx = false;
         this.fx.ring(u.group.position.clone(), 0.15, 0.55, '#d9c3a0', this.fxSec, 0.45, 0.55);
       }
+    }
+    if (u.model.rigid) {
+      // A machine (spec 0047) never lunges, is shoved, rises, hops, leans or squashes: a blow only
+      // shudders it (its clip jolts the top).
+      if (u.shakeAmt > 0.0005) {
+        off.addScaledVector(u.knockDir, Math.sin(this.fxSec * 95) * u.shakeAmt);
+        u.shakeAmt *= Math.exp(-this.fxDt * 14);
+      } else u.shakeAmt = 0;
+      u.model.root.position.copy(off);
+      u.model.root.rotation.x = 0;
+      u.model.root.rotation.z = 0;
+      u.model.root.scale.setScalar(u.baseScale);
+      return;
     }
     // Melee lunge toward the target, peaking as the blow lands.
     const tl = (sec - u.lungeAt) / u.lungeDur;
@@ -3042,6 +3060,7 @@ export class BattleView3D {
             e.hitTick,
             a.look.color,
             e.tick + releaseTicks,
+            a.look.machine,
           );
         }
         return;
@@ -3175,7 +3194,7 @@ export class BattleView3D {
           const dur = src.model.clips.get(clip)?.duration ?? 1;
           this.oneShot(src, clip, null, false, {
             timeScale: 2.2,
-            offset: cockedFraction(clip) * dur,
+            offset: cockedOf(src.look, clip) * dur,
             blend: 0.05,
           });
           if (src.weapon) {
@@ -3412,7 +3431,8 @@ export class BattleView3D {
             : null;
         const plan = planDeath(bearing, u.lastCause);
         u.death = plan;
-        if (plan.turn !== null) {
+        // A machine falls where it stands: no turn away from the killer (spec 0047).
+        if (plan.turn !== null && !u.model.rigid) {
           u.turn = null;
           u.targetYaw = u.yaw + plan.turn;
         }

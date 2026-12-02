@@ -8,6 +8,7 @@
  * from KayKit Fantasy Weapons Bits (CC0); the horse from Quaternius (CC0, quaternius.com).
  */
 import { SCULPT_PILOT } from './sculpt';
+import { machine, type MachineId } from '../forge/machines/index';
 import type { UnitDef } from '../core/defs';
 import { characters } from '../content/characters';
 import type { CharacterLooks } from '../content/characters/define';
@@ -222,7 +223,7 @@ export interface Look3D {
   readonly stars: number;
   readonly boss: boolean;
   /** Ranged projectile, if the basic attack shoots. */
-  readonly projectile: 'bolt' | 'orb' | 'shuriken' | null;
+  readonly projectile: Projectile | null;
   /** How its blows land: weight, and the faction's impact style. */
   readonly feel: Feel;
   /** What it rides, if anything. */
@@ -233,7 +234,38 @@ export interface Look3D {
   readonly human: HumanLook | null;
   /** Sculpted by Marchwright's own engine (spec 0023): the unit's id, its cache key; null otherwise. */
   readonly sculpt: string | null;
+  /** A siege machine on the forge's machine rig (spec 0047); null for everyone else. */
+  readonly machine: MachineId | null;
 }
+
+/** A machine's clips (spec 0047): one fixed name per job, built by the forge's machine rig. */
+export const MACHINE_CLIPS: Clips = {
+  idle: 'Machine_Idle',
+  run: 'Machine_Run',
+  attack: 'Machine_Fire',
+  attack2: 'Machine_Fire_2',
+  attack3: 'Machine_Fire_3',
+  cast: 'Machine_Fire_Big',
+  hit: 'Machine_Hit',
+  hitHeavy: 'Machine_Hit_Heavy',
+  guard: 'Machine_Guard',
+  death: 'Machine_Wreck',
+  deathForward: 'Machine_Wreck_Forward',
+  dodge: 'Machine_Dodge',
+  dodgeRight: 'Machine_Dodge_Right',
+  dodgeBack: 'Machine_Dodge_Back',
+  victory: 'Machine_Victory',
+};
+
+/** What a basic attack shoots: an arrow or bolt, a magic orb, a thrown star, or a machine's own ammo. */
+export type Projectile = 'bolt' | 'orb' | 'shuriken' | 'machine';
+
+/** A unit drawn as a machine (spec 0047): the one rule that exempts it from the human figure checks. */
+export const isMachine = (look: { readonly machine?: MachineId | null | undefined }): boolean =>
+  look.machine !== undefined && look.machine !== null;
+
+/** A machine's look scale: its turning circle's diameter over a standard figure's base disc (0.64). */
+const machineScale = (id: MachineId): number => machine(id).model.rig.footprint / 0.64;
 
 /** How a unit's blows feel: heavy ones thump and stall the fight a beat; light ones cut twice, quick. */
 export interface Feel {
@@ -278,7 +310,7 @@ function fromLooks(def: UnitDef, l: CharacterLooks): Look3D {
     tone: l.tone,
     gild: l.gild,
     color: l.color,
-    scale: l.height,
+    scale: l.machine ? machineScale(l.machine) : l.height,
     stars: def.stars,
     boss: def.pool === 'enemy' && def.stars >= 4,
     projectile: l.projectile,
@@ -297,6 +329,7 @@ function fromLooks(def: UnitDef, l: CharacterLooks): Look3D {
     }),
     // Marchwright's own sculpted figures (spec 0023): the pilot units, people only.
     sculpt: SCULPT_PILOT.has(def.id) && l.figure && l.figure.head !== 'own' ? def.id : null,
+    machine: l.machine ?? null,
   };
 }
 

@@ -11,6 +11,7 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   RingGeometry,
   SphereGeometry,
   Sprite,
@@ -24,6 +25,8 @@ import {
   BufferGeometry,
   ShaderMaterial,
 } from 'three';
+import type { MachineId } from '../forge/machines/types';
+import { ammoGeometry } from './machines';
 import { PIXEL } from './pixel';
 
 /**
@@ -65,8 +68,8 @@ const SHURIKEN_COLORS: Record<string, string> = {
   W: '#f4f8fb', // the polished hub
 };
 
-/** What a projectile is: an arrow or bolt, a magic orb, or a thrown star. */
-export type ShotKind = 'bolt' | 'orb' | 'shuriken';
+/** What a projectile is: an arrow or bolt, a magic orb, a thrown star, or a machine's own ammo (spec 0047). */
+export type ShotKind = 'bolt' | 'orb' | 'shuriken' | 'machine';
 
 function arrowTexture(): { tex: Texture; w: number; h: number } {
   return pixelTexture(ARROW_ROWS, ARROW_COLORS);
@@ -191,6 +194,8 @@ interface Shot {
   halo: Sprite | null;
   /** The arrow's pixel art card, turned each frame to its flight on screen. */
   card: Sprite | null;
+  /** The machine whose bolt or stone this is (shot kind 'machine'). */
+  machine: MachineId | null;
 }
 
 export interface ParticleOpts {
@@ -471,10 +476,20 @@ export class Fx3D {
     endTick: number,
     color: string | number,
     releaseTick = startTick,
+    machine: MachineId | null = null,
   ): void {
-    let s = this.shots.find((q) => !q.active && q.kind === kind);
+    // A machine without its id has nothing to throw: an arrow stands in.
+    if (kind === 'machine' && !machine) kind = 'bolt';
+    let s = this.shots.find((q) => !q.active && q.kind === kind && q.machine === machine);
     if (!s) {
-      s = kind === 'bolt' ? this.makeArrow() : kind === 'shuriken' ? this.makeShuriken() : this.makeOrb();
+      s =
+        kind === 'machine' && machine
+          ? this.makeMachineShot(machine)
+          : kind === 'bolt'
+            ? this.makeArrow()
+            : kind === 'shuriken'
+              ? this.makeShuriken()
+              : this.makeOrb();
       this.group.add(s.root, s.trail.mesh);
       this.shots.push(s);
     }
@@ -486,8 +501,16 @@ export class Fx3D {
     s.last.copy(to() ?? from);
     s.to = to;
     const dist = Math.hypot(s.last.x - from.x, s.last.z - from.z);
-    // Arrows loft over the battlefield; magic and thrown stars fly flatter.
-    s.arc = kind === 'bolt' ? Math.min(0.6, 0.12 + dist * 0.07) : Math.min(0.25, dist * 0.03);
+    // Arrows loft over the battlefield; magic and thrown stars fly flatter; a ballista's bolt flies
+    // near flat, a thrown stone in a high arc.
+    s.arc =
+      kind === 'machine'
+        ? machine === 'ballista'
+          ? Math.min(0.12, dist * 0.015)
+          : Math.min(2.4, 0.6 + dist * 0.28)
+        : kind === 'bolt'
+          ? Math.min(0.6, 0.12 + dist * 0.07)
+          : Math.min(0.25, dist * 0.03);
     s.color.set(color);
     if (kind === 'orb') {
       // Magic should glow: greys become a pale arcane blue, every hue is lifted toward white.
@@ -497,7 +520,7 @@ export class Fx3D {
       else s.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.max(0.55, hsl.l));
     }
     // The arrow keeps its drawn colours; the orb's halo takes the caster's.
-    if (s.card) s.tint.color.set(0xffffff);
+    if (s.card || kind === 'machine') s.tint.color.set(0xffffff);
     else s.tint.color.copy(s.color);
     if (kind === 'orb') s.tint.color.multiplyScalar(1.5);
     s.trail.setColor(kind === 'orb' ? s.color : new Color('#fff4dc'));
@@ -603,6 +626,9 @@ export class Fx3D {
       this.dir.normalize();
       this.aim.copy(this.tmp).add(this.dir);
       s.root.lookAt(this.aim);
+      // A thrown stone tumbles.
+      if (s.kind === 'machine' && s.machine !== 'ballista') s.root.rotateX(now * 9);
+      if (s.kind === 'machine') continue;
       if (s.card && camera) {
         if (s.kind === 'shuriken') {
           // A thrown star spins: a quarter turn every few frames reads as a whirl in pixel art.
@@ -704,7 +730,26 @@ export class Fx3D {
       tint,
       halo,
       card: null,
+      machine: null,
     };
+  }
+
+  /** A machine's own bolt or stone (spec 0047): the forged ammo, painted, its nose along +z. */
+  private makeMachineShot(id: MachineId): Shot {
+    const root = new Group();
+    const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.1 });
+    // A copy: the view disposes its shots' geometry, the forge's ammo is shared.
+    const mesh = new Mesh(ammoGeometry(id).clone(), mat);
+    root.add(mesh);
+    const shot = this.newShot(
+      'machine',
+      root,
+      new MeshBasicMaterial(),
+      null,
+      new Trail('#d8c8a8', 0.08, 1, 0.45),
+    );
+    shot.machine = id;
+    return shot;
   }
 
   /** An arrow: a pixel art card in the characters' scale (one art pixel per sprite pixel). */
@@ -723,7 +768,8 @@ export class Fx3D {
   /** A thrown star: a pixel art card like the arrow's, spun in flight. */
   private makeShuriken(): Shot {
     const root = new Group();
-    const { tex, w, h } = this.shurikenArt ?? (this.shurikenArt = pixelTexture(SHURIKEN_ROWS, SHURIKEN_COLORS));
+    const { tex, w, h } =
+      this.shurikenArt ?? (this.shurikenArt = pixelTexture(SHURIKEN_ROWS, SHURIKEN_COLORS));
     const mat = new SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.5, depthWrite: false });
     const card = new Sprite(mat);
     card.scale.set(w * PIXEL.worldPerPixel, h * PIXEL.worldPerPixel, 1);

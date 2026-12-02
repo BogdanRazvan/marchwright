@@ -41,6 +41,8 @@ import {
 } from '../art/look3d';
 import { buildFigure, figurePose, standOnGround } from './figure';
 import { buildForged, forgedClipDuration } from './forge';
+import type { MachineId } from '../forge/machines/types';
+import { buildMachine, machineClipDuration } from './machines';
 import {
   buildHumanRig,
   humanClipDuration,
@@ -84,6 +86,7 @@ export function loadBody(body: Body): Promise<GLTF> {
 
 /** Length in seconds of a body's clip (0 if the body isn't loaded or has no such clip). */
 export function clipDuration(body: Body, clip: string, look?: Look3D): number {
+  if (look?.machine) return machineClipDuration(look.machine, look.clips, clip);
   if (sculptOn && look?.sculpt && look.human && !look.mount)
     return forgedClipDuration(look.props, look.clips, clip);
   if (look?.human && !look.mount) return humanClipDuration(look.human, look.clips, clip);
@@ -274,6 +277,15 @@ export interface UnitModel {
   readonly pose: () => void;
   /** Call before a mixer update or a clip change: takes the posture back off. */
   readonly unpose: () => void;
+  /**
+   * A machine (spec 0047): its root never turns, banks, bobs or squashes; the battle turns only its
+   * top, through `aim`.
+   */
+  readonly rigid?: boolean;
+  /** Turn a machine's top to this yaw (radians); its base keeps the yaw of the first call. */
+  readonly aim?: (yaw: number) => void;
+  /** The larger of its width and height (world units), for framing a wide machine; else its height. */
+  readonly frame?: number;
 }
 
 /**
@@ -554,8 +566,43 @@ function createForgeModel(look: Look3D, hl: HumanLook, id: string, figure: Figur
   };
 }
 
+/** A machine (spec 0047): the forge's machine rig, dressed like a forged figure. */
+function createMachineModel(look: Look3D, id: MachineId): UnitModel {
+  const { root, clips, height, frame, aim } = buildMachine(id, look.clips);
+  root.traverse((o) => {
+    if (o instanceof Mesh)
+      for (const mat of o.material as Material[])
+        (mat.userData as { noInk?: boolean; mwSelf?: number }) = { noInk: true, mwSelf: FORGE_SELF_LIGHT };
+  });
+  const materials: MeshStandardMaterial[] = [];
+  const shading = createShading();
+  dressMeshes(
+    root,
+    dresser({ ...look, hue: null, accentHue: null, gild: false, figure: null }, shading, materials, {
+      plain: true,
+    }),
+  );
+  addOutlines(root, shading, FORGE_OUTLINE);
+  return {
+    root,
+    mixer: new AnimationMixer(root),
+    clips,
+    height,
+    materials,
+    shading,
+    mount: null,
+    pose: noPose,
+    unpose: noPose,
+    rigid: true,
+    aim,
+    frame,
+  };
+}
+
 /** Build a unit instance. Its body (and any body it borrows gear from) must be loaded. */
 export function createUnitModel(look: Look3D): UnitModel {
+  // Machines have no other body: drawn by the forge whatever the sculpt toggle says.
+  if (look.machine) return createMachineModel(look, look.machine);
   if (sculptOn && look.sculpt && look.human && look.figure && !look.mount)
     return createForgeModel(look, look.human, look.sculpt, look.figure);
   if (look.human && !look.mount) return createHumanModel(look, look.human);

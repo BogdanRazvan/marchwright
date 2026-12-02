@@ -4,7 +4,8 @@
  * `units.ts` turns these into the engine's `UnitDef`s; `art/look3d.ts` reads `looks`.
  */
 import type { Figure } from '../../art/figure';
-import type { Body, Clips, Feel, Mount } from '../../art/look3d';
+import type { Body, Clips, Feel, Mount, Projectile } from '../../art/look3d';
+import type { MachineId } from '../../forge/machines/types';
 import type { AbilityDef, BattleStyle, PassiveDef, UnitDef } from '../../core/defs';
 import type { Stats } from '../../core/stats';
 
@@ -32,14 +33,19 @@ export interface CharacterLooks {
   readonly color: string;
   /** Height in board cells (1 = a standard figure). */
   readonly height: number;
-  /** What its basic attack shoots, if anything. */
-  readonly projectile: 'bolt' | 'orb' | 'shuriken' | null;
+  /** What its basic attack shoots, if anything (a machine throws its own ammo: 'machine'). */
+  readonly projectile: Projectile | null;
   /** How its blows land: weight, impact colour and debris. */
   readonly feel: Feel;
   /** What it rides (a horse); omitted = on foot. */
   readonly mount?: Mount;
   /** Its own build, head and garb over the body (spec 0016). */
   readonly figure?: Figure;
+  /**
+   * A siege machine sculpted in the forge (spec 0047) instead of a person: no figure; `body`, `props`
+   * and `height` are not used for its model.
+   */
+  readonly machine?: MachineId;
 }
 
 /** Base stats, all stated. Names are the engine's (the same keys items and traits modify). */

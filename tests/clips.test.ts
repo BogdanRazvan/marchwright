@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { look3d, type Clips } from '../src/art/look3d';
+import { isMachine, look3d, MACHINE_CLIPS, type Clips } from '../src/art/look3d';
 import { contentDb } from '../src/content';
 
 /** Animation clip names stored in a GLB's JSON chunk. */
@@ -21,6 +21,11 @@ describe('animation clips', () => {
     const cache = new Map<string, Set<string>>();
     for (const def of Object.values(contentDb.units)) {
       const look = look3d(def);
+      // A machine's clips are built by the forge (spec 0047), under fixed names.
+      if (isMachine(look)) {
+        expect(look.clips, def.id).toEqual(MACHINE_CLIPS);
+        continue;
+      }
       let have = cache.get(look.body);
       if (!have) {
         have = glbClips(look.body);

@@ -3,6 +3,10 @@
  * arrow leaves the string or a spell leaves the hand. Measured from the KayKit rigs by sampling
  * the right hand's speed frame by frame (peak speed ≈ the strike), then rounded.
  */
+import type { Clips } from '../art/look3d';
+import type { MachineId } from '../forge/machines/types';
+import { machineRelease } from './machines';
+
 const CONTACT: Readonly<Record<string, number>> = {
   '1H_Melee_Attack_Chop': 0.55,
   '1H_Melee_Attack_Slice_Horizontal': 0.23,
@@ -69,4 +73,20 @@ const COCKED: Readonly<Record<string, number>> = {
 
 export function cockedFraction(clip: string): number {
   return Math.min(contactFraction(clip), COCKED[clip] ?? contactFraction(clip) * 0.7);
+}
+
+/** A unit's contact fraction for a clip: a machine's from its motion's release (spec 0047), else the table. */
+export function contactOf(
+  look: { readonly machine: MachineId | null; readonly clips: Clips },
+  clip: string,
+): number {
+  return look.machine ? machineRelease(look.machine, look.clips, clip) : contactFraction(clip);
+}
+
+/** A unit's cocked fraction: a machine's is 0.7 of its release, else the table. */
+export function cockedOf(
+  look: { readonly machine: MachineId | null; readonly clips: Clips },
+  clip: string,
+): number {
+  return look.machine ? contactOf(look, clip) * 0.7 : cockedFraction(clip);
 }

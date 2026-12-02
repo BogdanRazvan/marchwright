@@ -144,7 +144,7 @@ export class UnitViewer {
     this.clearModel();
     const m = createUnitModel(look);
     // Fit the model to the pedestal: bosses and high rarities are larger in battle.
-    const fit = 1.25 / m.height;
+    const fit = 1.25 / (m.frame ?? m.height);
     m.root.scale.multiplyScalar(fit);
     this.turntable.add(m.root);
     this.model = m;

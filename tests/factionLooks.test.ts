@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FACTION_LOOKS, HAND_DRAWN } from '../src/art/factionLooks';
+import { FACTION_LOOKS, HAND_DRAWN, MACHINE_MARK } from '../src/art/factionLooks';
+import { isMachine, look3d } from '../src/art/look3d';
+import { machine, MACHINE_IDS } from '../src/forge/machines/index';
 import { SPRITE_DEFS } from '../src/art/sprites';
 import { contentDb } from '../src/content';
 
@@ -14,7 +16,26 @@ describe('faction looks', () => {
   });
 
   it('every sprite outside the hand-drawn pilots says what it is made of', () => {
-    for (const u of units) if (!HAND_DRAWN.has(u.id)) expect(kitOf(u.id), u.id).toBeDefined();
+    for (const u of units)
+      if (!HAND_DRAWN.has(u.id) && !isMachine(look3d(u))) expect(kitOf(u.id), u.id).toBeDefined();
+  });
+
+  it('every machine flies its faction banner (spec 0047)', () => {
+    const mark = MACHINE_MARK.templars;
+    for (const id of MACHINE_IDS) {
+      const cloth = machine(id).model.parts.filter(
+        (p) => 'bone' in p.follow && p.follow.bone === 'banner' && p.color === mark.cloth,
+      );
+      expect(cloth.length, id).toBe(1);
+      expect(
+        cloth[0]?.paint?.map((x) => x.color),
+        id,
+      ).toEqual([mark.cross]);
+    }
+    for (const u of units) {
+      const l = look3d(u);
+      if (l.machine) expect(u.faction, u.id).toBe('templars');
+    }
   });
 
   it('no unit wears what its faction never wears', () => {

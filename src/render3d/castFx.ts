@@ -5,13 +5,15 @@
  */
 import { Vector3, type Object3D } from 'three';
 import type { School, SpellLook } from '../art/spellLook';
+import type { Projectile } from '../art/look3d';
+import type { MachineId } from '../forge/machines/types';
 import type { Fx3D } from './fx3d';
 import type { SpellFx } from './spellFx';
 
 export interface CastUnit {
   readonly group: Object3D;
   readonly model: { readonly height: number };
-  readonly look: { readonly projectile: 'bolt' | 'orb' | 'shuriken' | null };
+  readonly look: { readonly projectile: Projectile | null; readonly machine: MachineId | null };
 }
 
 export interface CastHost {
@@ -334,6 +336,8 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           tick + d,
           tick + d + MISSILE_TICKS,
           look.glow,
+          tick + d,
+          caster.look.machine,
         );
         impact(h, look.school, look, h.chest(t), now + (d + MISSILE_TICKS) / tps);
       });

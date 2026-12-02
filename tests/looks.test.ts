@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { look3d } from '../src/art/look3d';
+import { isMachine, look3d } from '../src/art/look3d';
 import { contentDb } from '../src/content';
 
 const units = Object.values(contentDb.units);
@@ -8,7 +8,7 @@ const signature = (id: string): string => {
   const def = contentDb.units[id];
   if (!def) return id;
   const l = look3d(def);
-  return [l.body, [...l.props].sort().join('+'), l.hue, l.accentHue, l.tone, l.gild].join('|');
+  return [l.machine ?? l.body, [...l.props].sort().join('+'), l.hue, l.accentHue, l.tone, l.gild].join('|');
 };
 
 describe('3D looks', () => {
@@ -26,7 +26,7 @@ describe('3D looks', () => {
 
   it('commons of the same faction use different bodies or weapons', () => {
     const seen = new Map<string, Set<string>>();
-    for (const u of units.filter((x) => x.stars === 1 && x.pool === 'player')) {
+    for (const u of units.filter((x) => x.stars === 1 && x.pool === 'player' && !isMachine(look3d(x)))) {
       const l = look3d(u);
       const k = u.faction;
       const kit = `${l.body}|${l.props.slice(0, 2).join('+')}`;
@@ -44,7 +44,8 @@ describe('3D looks', () => {
   });
 
   it('upgrades are dressed up: a cape from rare, gilded metal from unique', () => {
-    for (const u of units.filter((x) => x.pool === 'player')) {
+    // A machine (spec 0047) wears no cape: it grows into a bigger machine instead.
+    for (const u of units.filter((x) => x.pool === 'player' && !isMachine(look3d(x)))) {
       const l = look3d(u);
       if (u.stars >= 2)
         expect(

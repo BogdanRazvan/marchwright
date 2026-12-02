@@ -16,10 +16,11 @@ import {
   type Build,
   type Figure,
 } from '../src/art/figure';
-import { BODIES, look3d } from '../src/art/look3d';
+import { BODIES, isMachine, look3d } from '../src/art/look3d';
 import { contentDb } from '../src/content';
 
-const units = Object.values(contentDb.units);
+// Machines (spec 0047) have no figure: they are the forge's machines, not people.
+const units = Object.values(contentDb.units).filter((u) => !isMachine(look3d(u)));
 const figureOf = (id: string): Figure => {
   const def = contentDb.units[id];
   const f = def ? look3d(def).figure : null;
