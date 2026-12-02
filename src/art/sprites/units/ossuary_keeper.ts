@@ -4,7 +4,7 @@ import { humanoid } from '../kit/humanoid';
 export const ossuaryKeeper = humanoid({
   unit: 'ossuary_keeper',
   build: 'light',
-  weapon: 'axe2h',
+  weapon: 'shovel',
   back: 'cape',
   style: 'spell',
   head: `

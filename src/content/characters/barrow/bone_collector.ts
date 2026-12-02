@@ -13,7 +13,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Skeleton_Minion',
-    props: ['Skeleton_Minion_Cloak'],
+    props: ['Shovel', 'Skeleton_Minion_Cloak'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',

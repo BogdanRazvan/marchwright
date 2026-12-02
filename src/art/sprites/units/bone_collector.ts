@@ -3,9 +3,8 @@ import { humanoid } from '../kit/humanoid';
 
 export const boneCollector = humanoid({
   unit: 'bone_collector',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'book',
+  build: 'plate',
+  weapon: 'shovel',
   style: 'spell',
   head: `
     ...gggggg...

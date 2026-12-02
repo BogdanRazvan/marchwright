@@ -10,7 +10,8 @@
  */
 import type { SpritePart } from '../types';
 
-export type WeaponKind = 'sword' | 'gsword' | 'spear' | 'staff' | 'lance' | 'dagger' | 'axe2h' | 'axe' | 'bo';
+export type WeaponKind =
+  'sword' | 'gsword' | 'spear' | 'staff' | 'lance' | 'dagger' | 'axe2h' | 'axe' | 'bo' | 'shovel';
 
 interface Piece {
   /** From and to along the axis (px from the grip, + toward the tip). */
@@ -115,6 +116,15 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(5, 6, [5, 5], [5, 6], { lit: 's', body: 's', dark: 's' }),
     piece(6, 12, [5, 5], [5, 5], { lit: 's', body: 's', dark: 's' }),
     piece(7, 10, [-1, -1], [-1, -1], { lit: 'u', body: 'u', dark: 'u' }),
+  ],
+  // Shovel, about 1.6 m (the Gravedigger, spec 0050): a T grip, a long wooden haft, a socket and a
+  // broad flat blade with a rounded edge.
+  shovel: [
+    piece(-8, -7, [-2, 2], [-2, 2], WOOD),
+    piece(-7, 24, [0, 0], [0, 0], WOOD),
+    piece(24, 25, [0, 1], [0, 1], STEEL),
+    piece(25, 31, [-2, 3], [-2, 3], STEEL),
+    piece(31, 33, [-2, 3], [-1, 2], STEEL),
   ],
   // Bo staff, about 1.8 m: plain wood, iron caps at both ends.
   bo: [

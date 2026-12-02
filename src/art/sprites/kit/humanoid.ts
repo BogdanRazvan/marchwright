@@ -31,6 +31,8 @@ export type Weapon =
   | 'xbow'
   | 'staff'
   | 'spear'
+  /** A gravedigger's shovel (spec 0050). */
+  | 'shovel'
   | 'lance'
   | 'dagger'
   | 'axe2h'
@@ -128,7 +130,7 @@ type Legs = 'legs' | 'legs_crouch' | 'legs_stride' | 'legs_pass' | 'legs_kneel';
 
 /** Weapon parts per pose, placed for the plate build (other builds shift by their shoulder). */
 const WEAPONS: Record<
-  Exclude<Weapon, 'none' | 'hand' | 'shuriken' | 'lance' | 'dagger' | 'axe2h' | 'axe' | 'bo'>,
+  Exclude<Weapon, 'none' | 'hand' | 'shuriken' | 'lance' | 'dagger' | 'axe2h' | 'axe' | 'bo' | 'shovel'>,
   Record<Pose, readonly [string, number, number]>
 > = {
   sword: {
@@ -265,6 +267,13 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     up: hold('up', 30, 11, 0),
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('fwd', 34, 31, 90),
+  },
+  // The Gravedigger's shovel (spec 0050): upright at rest, swung like a staff, the blade leading.
+  shovel: {
+    rest: hold('rest', 33, 34, 0),
+    up: hold('up', 30, 11, 45),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('fwd', 34, 31, 100),
   },
   staff: {
     rest: hold('rest', 33, 34, 0),

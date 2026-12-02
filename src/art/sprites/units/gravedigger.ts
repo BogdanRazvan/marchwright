@@ -4,7 +4,7 @@ import { humanoid } from '../kit/humanoid';
 export const gravedigger = humanoid({
   unit: 'gravedigger',
   build: 'light',
-  weapon: 'spear',
+  weapon: 'shovel',
   style: 'spell',
   head: `
     ...kkkkkk...

@@ -86,12 +86,15 @@ export interface ExtraProp {
    * Gear built in code where no model exists: `cone` is a wide, shallow cone, its radius and height in
    * `size`, in `color` (an ashigaru's jingasa hat).
    */
-  readonly shape?: {
-    readonly kind: 'cone';
-    readonly radius: number;
-    readonly height: number;
-    readonly color: string;
-  };
+  readonly shape?:
+    | {
+        readonly kind: 'cone';
+        readonly radius: number;
+        readonly height: number;
+        readonly color: string;
+      }
+    /** A gravedigger's shovel (spec 0050): a wooden haft with a T grip and a flat steel blade. */
+    | { readonly kind: 'shovel'; readonly wood: string; readonly steel: string };
   /** The bone it hangs on, as the glTF names it (three.js drops the dot when loading). */
   readonly bone: 'handslot.l' | 'handslot.r' | 'head';
   /** Offset, rotation (Euler XYZ, radians) and uniform scale in the bone's frame. */
@@ -129,6 +132,14 @@ export const EXTRA_PROPS = {
     scale: 1,
   },
   /** A spear, held like a staff in the right hand. */
+  /** A shovel built in code (the Gravedigger line): no model of one exists. */
+  Shovel: {
+    shape: { kind: 'shovel', wood: '#7a5230', steel: '#8a939d' },
+    bone: 'handslot.r',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 0.8,
+  },
   /** The Knight's one-handed sword, for bodies that carry none (the Barrow Host's skeletons). */
   Sword: {
     fromBody: { body: 'Knight', node: '1H_Sword' },

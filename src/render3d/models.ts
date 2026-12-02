@@ -9,7 +9,9 @@ import {
   BackSide,
   Box3,
   BufferAttribute,
+  BoxGeometry,
   ConeGeometry,
+  CylinderGeometry,
   type BufferGeometry,
   CanvasTexture,
   Color,
@@ -365,6 +367,28 @@ function attachExtraProps(root: Object3D, look: Look3D): void {
     if (spec.shape) {
       // Gear built from a shape (a jingasa): one mesh, dressed with the rest of the figure.
       const s = spec.shape;
+      if (s.kind === 'shovel') {
+        // A haft along the hand's up axis, a T grip below the hand, a flat blade at the far end.
+        const wood = new MeshStandardMaterial({ color: s.wood, roughness: 0.8, metalness: 0 });
+        const steel = new MeshStandardMaterial({ color: s.steel, roughness: 0.45, metalness: 0.6 });
+        const shovel = new Group();
+        const haft = new Mesh(new CylinderGeometry(0.045, 0.045, 2.2, 8), wood);
+        haft.position.y = 0.5;
+        const grip = new Mesh(new BoxGeometry(0.3, 0.07, 0.07), wood);
+        grip.position.y = -0.6;
+        const blade = new Mesh(new BoxGeometry(0.42, 0.55, 0.04), steel);
+        blade.position.y = 1.85;
+        shovel.add(haft, grip, blade);
+        shovel.name = name;
+        shovel.traverse((o) => {
+          if (o instanceof Mesh) o.name = name;
+        });
+        shovel.position.set(...spec.position);
+        shovel.rotation.set(...spec.rotation);
+        shovel.scale.setScalar(spec.scale);
+        bone.add(shovel);
+        continue;
+      }
       const hat = new Mesh(
         new ConeGeometry(s.radius, s.height, 20, 1, false),
         new MeshStandardMaterial({ color: s.color, roughness: 0.55, metalness: 0.15 }),
