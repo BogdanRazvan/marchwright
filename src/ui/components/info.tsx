@@ -265,21 +265,6 @@ export function UnitTooltip({
           />
         </div>
       )}
-      {d.evolvesInto.length > 0 && (
-        <div className="small">
-          <span className="dim">{ctx.config.units.mergeCount} copies evolve into </span>
-          {d.evolvesInto.map((id, i) => {
-            const e = ctx.content.db.units[id];
-            return (
-              <span key={id}>
-                {i > 0 && <span className="dim"> or </span>}
-                <span style={{ color: rarityColors[(e?.rarity ?? 1) - 1] }}>{e?.name ?? id}</span>{' '}
-                <StarTag stars={e?.stars ?? 1} />
-              </span>
-            );
-          })}
-        </div>
-      )}
       {items.length > 0 && (
         <div className="tt-row">
           {items.map((i, k) => (

@@ -254,7 +254,7 @@ export function Library() {
                     )}
                     {def.evolvesInto.length > 0 ? (
                       <div className="lib-tree-row">
-                        <span className="dim">{ctx.config.units.mergeCount} copies evolve into one of</span>
+                        <span className="dim">Evolves into</span>
                         {def.evolvesInto.map((id) => {
                           const e = ctx.content.db.units[id];
                           return e ? <TreeChip key={id} u={e} onPick={setSel} /> : null;
