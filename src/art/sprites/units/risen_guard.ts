@@ -1,10 +1,10 @@
-/** Risen Guard (barrow): an old rusted helm on a skull, sword and round shield, a grave green shroud. */
+/** Risen Guard (barrow): an old rusted helm on a skull, spear and round shield, a grave green shroud. */
 import { humanoid } from '../kit/humanoid';
 
 export const risenGuard = humanoid({
   unit: 'risen_guard',
-  build: 'light',
-  weapon: 'sword',
+  build: 'plate',
+  weapon: 'spear',
   offhand: 'shield_round',
   style: 'melee',
   head: `
@@ -19,8 +19,8 @@ export const risenGuard = humanoid({
     ...kkkkkk...
   `,
   colours: {
-    armour: 'darkSteel',
-    legs: 'darkSteel',
+    armour: 'stone',
+    legs: 'stone',
     feet: 'umber',
     garb: 'grave',
     trim: 'grave',

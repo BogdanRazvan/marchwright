@@ -1,10 +1,10 @@
-/** Grave Wight (barrow): a hooded skull, bare claws, a long grave cloak. */
+/** Grave Wight (barrow): a hooded skull, a rusted sword, a long grave cloak. */
 import { humanoid } from '../kit/humanoid';
 
 export const graveWight = humanoid({
   unit: 'grave_wight',
   build: 'robe',
-  weapon: 'hand',
+  weapon: 'sword',
   back: 'cape',
   style: 'melee',
   head: `

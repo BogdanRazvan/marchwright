@@ -1,10 +1,10 @@
-/** Wight Lord (barrow): a gilded crown on a skull, claws, a long grave cloak over old mail. */
+/** Wight Lord (barrow): a gilded crown on a skull, a rusted sword, a long grave cloak over old mail. */
 import { humanoid } from '../kit/humanoid';
 
 export const wightLord = humanoid({
   unit: 'wight_lord',
   build: 'plate',
-  weapon: 'hand',
+  weapon: 'sword',
   back: 'cape',
   style: 'melee',
   head: `

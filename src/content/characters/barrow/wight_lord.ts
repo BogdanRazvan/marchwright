@@ -13,7 +13,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Skeleton_Warrior',
-    props: ['Skeleton_Warrior_Helmet', 'Skeleton_Warrior_Cloak'],
+    props: ['Sword', 'Skeleton_Warrior_Helmet', 'Skeleton_Warrior_Cloak'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',

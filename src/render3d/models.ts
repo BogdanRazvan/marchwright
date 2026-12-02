@@ -376,6 +376,19 @@ function attachExtraProps(root: Object3D, look: Look3D): void {
       bone.add(hat);
       continue;
     }
+    if (spec.fromBody) {
+      // Borrowed from another body's model: its own transform on the shared rig's bone.
+      const src = loaded.get(spec.fromBody.body)?.scene.getObjectByName(spec.fromBody.node);
+      if (!src) continue;
+      const piece = src.clone(true);
+      piece.name = name;
+      piece.traverse((o) => {
+        if (o instanceof Mesh) o.name = name;
+      });
+      piece.visible = true;
+      bone.add(piece);
+      continue;
+    }
     const g = spec.file ? extrasLoaded.get(PROP_URL(spec.file)) : undefined;
     if (!g) continue;
     const copy = g.scene.clone(true);

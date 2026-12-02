@@ -78,6 +78,11 @@ export interface ExtraProp {
   /** File name, without `.glb`; absent for gear built from a shape (`shape`). */
   readonly file?: string;
   /**
+   * Gear borrowed from another KayKit body's model (same rig): a copy of its rigid `node`, kept at its
+   * own place on the bone (the Barrow Wights hold the Knight's sword).
+   */
+  readonly fromBody?: { readonly body: Body; readonly node: string };
+  /**
    * Gear built in code where no model exists: `cone` is a wide, shallow cone, its radius and height in
    * `size`, in `color` (an ashigaru's jingasa hat).
    */
@@ -124,6 +129,14 @@ export const EXTRA_PROPS = {
     scale: 1,
   },
   /** A spear, held like a staff in the right hand. */
+  /** The Knight's one-handed sword, for bodies that carry none (the Barrow Host's skeletons). */
+  Sword: {
+    fromBody: { body: 'Knight', node: '1H_Sword' },
+    bone: 'handslot.r',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
+  },
   Spear: {
     file: 'spear_A',
     bone: 'handslot.r',

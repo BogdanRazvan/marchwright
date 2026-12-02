@@ -84,6 +84,8 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   mages: 'arcane',
   empire: 'shadow',
   northmen: 'frost',
+  // The Barrow Host (spec 0050): the cold of the grave.
+  barrow: 'shadow',
   robots: 'tech',
   rangers: 'nature',
 };
@@ -126,6 +128,17 @@ const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'del
   pinning_bolt: { school: 'earth', delivery: 'beam' },
   scatter_shot: { school: 'earth' },
   great_stone: { school: 'earth', delivery: 'siege' },
+  // Melee blows, not missiles (2026-12-02): the Wights' grave cold touch, the Raider's hew, the
+  // Paladin's judgement from above.
+  chill_touch: { school: 'frost', delivery: 'smite' },
+  chill_touch_grave: { school: 'frost', delivery: 'smite' },
+  chill_touch_lord: { school: 'frost', delivery: 'smite' },
+  hew: { delivery: 'smite' },
+  hew_reaver: { delivery: 'smite' },
+  hew_frostbane: { delivery: 'smite' },
+  judgement: { delivery: 'smite' },
+  judgement_paladin: { delivery: 'smite' },
+  judgement_champion: { delivery: 'smite' },
   mist_veil: { school: 'wind' },
   thorn_wall: { school: 'nature' },
   arcane_barrier: { school: 'arcane' },

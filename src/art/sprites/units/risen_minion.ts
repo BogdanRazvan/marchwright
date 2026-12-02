@@ -1,10 +1,10 @@
-/** Risen Minion (barrow): a small skull and a rusty blade, a rag of grave green. */
+/** Risen Minion (barrow): a small skull and bare claws, a rag of grave green. */
 import { humanoid } from '../kit/humanoid';
 
 export const risenMinion = humanoid({
   unit: 'risen_minion',
   build: 'robe',
-  weapon: 'sword',
+  weapon: 'hand',
   style: 'melee',
   head: `
     ...kkkkkk...
