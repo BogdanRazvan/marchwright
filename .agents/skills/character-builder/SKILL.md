@@ -10,6 +10,17 @@ One request = one line of three files: 1 star `upgrade: ['<2 star id>']`, 2 star
 The Dao line (spec 0028, `src/content/characters/empire/dao_*.ts`, `daoist.ts`, `tests/dao.test.ts`)
 is the worked example; copy its shape.
 
+## 0. Fit the faction
+
+- A faction has 6 lines (exceptions are fine when asked for) and at least 1 common (cost 1), so a
+  run can start on it. Count the faction's lines and commons before proposing a new one.
+- Mix the classes, but lean into the faction's specialty:
+  - Templars: strong physical defence and physical ranged damage.
+  - Eastern Empire: ninjas, stealth and tricks.
+  - Northmen: raw damage and frost.
+- A new line sharpens its faction's shape (rarity mix, trait, fight pattern); it never copies
+  another faction's specialty.
+
 ## 1. Fill the sheet, one per star
 
 If the user gave a short brief, write this sheet for all three yourself, show it, and get a yes
