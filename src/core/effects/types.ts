@@ -68,7 +68,16 @@ export type TargetSelector =
       readonly count: Scalar;
       /** Allies only: never pick the owner itself. */
       readonly excludeSelf?: boolean;
+      /** Enemies only: just those the owner could attack, within its range and minimum range (spec 0045). */
+      readonly reachable?: boolean;
+      /** With fewer candidates than `count`, pick again from them until there are `count` (repeats). */
+      readonly fill?: boolean;
     }
+  /**
+   * A line one cell wide from the owner through its current target to the board's edge (spec 0045):
+   * every enemy on it, nearest the owner first, hidden ones too; `first` keeps only the nearest.
+   */
+  | { readonly kind: 'line'; readonly team: 'enemies'; readonly first?: boolean }
   /** The enemy (or ally) nearest the owner; `ranged` keeps only units that aren't melee, when there are any. */
   | { readonly kind: 'nearest'; readonly team: TeamRel; readonly ranged?: boolean }
   /**
@@ -178,7 +187,19 @@ export type Effect =
   /** The first hit that would kill the target leaves it at 1 health instead (once). */
   | { readonly type: 'deathWard' }
   /** The target stops attacking the caster's ally it was fighting (it picks a new target). */
-  | { readonly type: 'dropTarget' };
+  | { readonly type: 'dropTarget' }
+  /**
+   * A strike from afar (spec 0045): the target's cell and every cell within `radius` are marked now;
+   * `delaySec` later, `effects` hit every enemy of the owner standing in them (the cells stay where
+   * they were marked). It lands even if the owner has died; one still pending when the battle ends
+   * never lands.
+   */
+  | {
+      readonly type: 'strike';
+      readonly radius: number;
+      readonly delaySec: Scalar;
+      readonly effects: readonly Effect[];
+    };
 
 export interface EffectStep {
   readonly target: TargetSelector;

@@ -13,6 +13,11 @@ export type BattleStyle = 'dps' | 'tank' | 'support' | 'disabler' | 'summoner';
 /** Every battle style, in display and sort order. */
 export const BATTLE_STYLES: readonly BattleStyle[] = ['dps', 'tank', 'support', 'disabler', 'summoner'];
 
+/** The shape of a basic attack (spec 0045). */
+export type AttackShape =
+  | { readonly kind: 'line' }
+  | { readonly kind: 'splash'; readonly radius: number; readonly delaySec?: number };
+
 export interface UnitDef {
   readonly id: UnitId;
   readonly name: string;
@@ -44,9 +49,18 @@ export interface UnitDef {
    * How it picks whom to attack (spec 0003 and 0004). 'nearest' (default): a random enemy in reach,
    * else the nearest. 'farthestInReach': the farthest enemy in reach. 'rangedFirst': the nearest
    * ranged enemy, else as 'nearest'. 'allies': its attacks heal allies instead (melee allies in
-   * reach first); it never attacks enemies and taunts don't move it.
+   * reach first); it never attacks enemies and taunts don't move it. 'randomShot' (spec 0045): every
+   * shot at a new random enemy it can hit, never the nearest one out of reach.
    */
-  readonly targeting?: 'nearest' | 'farthestInReach' | 'rangedFirst' | 'allies' | 'adjacentFirst';
+  readonly targeting?:
+    'nearest' | 'farthestInReach' | 'rangedFirst' | 'allies' | 'adjacentFirst' | 'randomShot';
+  /**
+   * The shape of its basic attack (spec 0045); absent = a single hit on its target. 'line': a bolt from
+   * it through the target to the board's edge, hitting every enemy on the way. 'splash': the target's
+   * cell and every cell within `radius`; with `delaySec`, the cells are marked on the ground and the
+   * blow lands that long after the shot.
+   */
+  readonly attackShape?: AttackShape;
   /** Top of its line below max stars on purpose (the templars stop at 3): no upgrade expected. */
   readonly lineEnds?: boolean;
   /** Units this one can evolve into when mergeCount copies combine (one star higher). The player picks one. */

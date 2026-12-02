@@ -26,6 +26,8 @@ export const config: GameConfig = {
     defaultStats: {
       // Each character file states its own (degrees per second); 480 turns 180° in 0.375s.
       turnSpeed: 480,
+      // Spec 0045: the closest a unit can reach; 0 for everyone but the siege machines.
+      minRange: 0,
       damageTakenFromOthers: 1,
       startingMana: 0,
       abilityPower: 0,

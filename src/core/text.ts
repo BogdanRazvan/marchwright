@@ -90,6 +90,8 @@ function effectMain(e: Effect, o: TextOpts): string {
       return e.buff.durationSec !== undefined ? round1(atLevel(e.buff.durationSec, o.level)) : '';
     case 'revive':
       return `${round1(e.hpPct)}%`;
+    case 'strike':
+      return round1(atLevel(e.delaySec, o.level));
     case 'dash':
     case 'leap':
     case 'extraAttack':

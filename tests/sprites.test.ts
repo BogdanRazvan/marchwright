@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../src/art/sprites';
+import { isMachine, look3d } from '../src/art/look3d';
 import { animLength, composeFrame, rampColor } from '../src/art/sprites/compose';
 import { SPRITE_RAMPS, TEAM_RAMPS } from '../src/art/sprites/ramps';
 import { SPRITE_ROLES, type SpriteDef } from '../src/art/sprites/types';
@@ -211,7 +212,9 @@ describe('sprite pilot', () => {
   });
 
   it('draws every unit as a pixel sprite: no unit falls back to its 3D model', () => {
-    for (const id of Object.keys(contentDb.units)) expect(SPRITE_PILOT.has(id), id).toBe(true);
+    // Siege machines (spec 0045) are the one exception: the forged machine is their battle figure.
+    for (const def of Object.values(contentDb.units))
+      if (!isMachine(look3d(def))) expect(SPRITE_PILOT.has(def.id), def.id).toBe(true);
   });
 });
 

@@ -16,3 +16,39 @@ export const COLUMN_ORDER: readonly number[] = Array.from({ length: BOARD_W }, (
 export function isPlayerCell(x: number, y: number): boolean {
   return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < BOARD_W && y >= HALF && y < BOARD_H;
 }
+
+/** Whether a cell is on the board. */
+export const onBoard = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < BOARD_W && y < BOARD_H;
+
+/**
+ * A bolt's path (spec 0045): from the cell after `from`, through `through`, on to the board's edge, one
+ * cell per step along the longer axis (Bresenham order: the cells a straight line from centre to centre
+ * crosses). Never a cell behind `from`. Empty when the two are the same cell.
+ */
+export function lineCells(
+  from: { x: number; y: number },
+  through: { x: number; y: number },
+): { x: number; y: number }[] {
+  const dx = through.x - from.x;
+  const dy = through.y - from.y;
+  const m = Math.max(Math.abs(dx), Math.abs(dy));
+  if (m === 0) return [];
+  const out: { x: number; y: number }[] = [];
+  for (let i = 1; ; i++) {
+    // Halves round away from the start, the same way in both directions, so a line and its mirror match.
+    const step = (d: number): number => Math.sign(d) * Math.floor((Math.abs(d) * i) / m + 0.5);
+    const x = from.x + step(dx);
+    const y = from.y + step(dy);
+    if (!onBoard(x, y)) break;
+    out.push({ x, y });
+  }
+  return out;
+}
+
+/** The cell `center` and every cell within `radius` of it (Chebyshev), on the board, row by row. */
+export function areaCells(center: { x: number; y: number }, radius: number): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  for (let y = center.y - radius; y <= center.y + radius; y++)
+    for (let x = center.x - radius; x <= center.x + radius; x++) if (onBoard(x, y)) out.push({ x, y });
+  return out;
+}

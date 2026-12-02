@@ -17,7 +17,7 @@ import type { StatMods, Stats } from '../stats';
 import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffectsFor } from '../units';
 import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup, StatSnapshot, Team } from './types';
 
-import { BOARD_H, BOARD_W } from '../board';
+import { areaCells, BOARD_H, BOARD_W, lineCells } from '../board';
 import { blocksWalk, terrainAt, terrainStepOk, type TerrainGrid, type TerrainKind } from '../terrain';
 export { BOARD_H, BOARD_W };
 
@@ -197,6 +197,25 @@ interface ProcCtx {
   readonly share?: number;
 }
 
+/**
+ * A blow landing on cells rather than on one unit (spec 0045): a shaped basic attack (a bolt's line, a
+ * stone's splash) or a `strike` effect. The cells are fixed when it is fired; whoever stands in them
+ * when it lands is hit. It lands even if its owner has died (the stone is in the air).
+ */
+interface Strike {
+  readonly id: number;
+  readonly owner: Unit;
+  /** The enemy it was aimed at (a miss names it). */
+  readonly aimed: Unit;
+  readonly cells: ReadonlySet<number>;
+  readonly landTick: number;
+  /** Marked on the ground (a strikeMarked event went out): its landing is announced too. */
+  readonly marked: boolean;
+  /** A basic attack (each enemy hit takes the attack's damage), or an ability's effects. */
+  readonly effects: readonly Effect[] | 'attack';
+  readonly depth: number;
+}
+
 interface PendingHit {
   readonly at: number;
   readonly attacker: Unit;
@@ -229,7 +248,9 @@ const inBounds = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < BOAR
 function stepNeedsTarget(step: EffectStep | undefined): boolean {
   if (!step) return false;
   const t = step.target;
-  return t.kind === 'currentTarget' || (t.kind === 'area' && t.center === 'currentTarget');
+  return (
+    t.kind === 'currentTarget' || t.kind === 'line' || (t.kind === 'area' && t.center === 'currentTarget')
+  );
 }
 
 class Battle {
@@ -248,6 +269,9 @@ class Battle {
   }
   readonly grid = new Map<number, Unit>();
   pending: PendingHit[] = [];
+  /** Strikes in the air (spec 0045): shaped shots and `strike` effects. */
+  strikes: Strike[] = [];
+  nextStrikeId = 1;
   tick = 0;
   nextUid = 1;
   traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
@@ -508,6 +532,7 @@ class Battle {
     while (winner === null) {
       const t = this.tick;
       this.resolvePending();
+      this.resolveStrikes();
       this.upkeep();
       if (t === overtimeAt) this.emit({ type: 'overtimeStarted', tick: t });
       if (t >= overtimeAt && (t - overtimeAt) % this.tps === 0) {
@@ -622,6 +647,87 @@ class Battle {
     }
   }
 
+  /** Land every strike due now (spec 0045), in the order they were fired. */
+  resolveStrikes(): void {
+    const due = this.strikes.filter((s) => s.landTick <= this.tick);
+    if (due.length === 0) return;
+    this.strikes = this.strikes.filter((s) => s.landTick > this.tick);
+    for (const s of due) {
+      if (s.marked) this.emit({ type: 'strikeLanded', tick: this.tick, id: s.id, uid: s.owner.uid });
+      // A lifted unit (spec 0044) is out of reach of a strike too.
+      const victims = this.units.filter(
+        (o) => o.alive && o.team !== s.owner.team && !this.lifted(o) && s.cells.has(cellKey(o.cell)),
+      );
+      if (s.effects === 'attack') this.landShot(s, victims);
+      else {
+        const pc: ProcCtx = { cause: 'ability', depth: s.depth };
+        for (const v of victims) for (const e of s.effects) if (v.alive) this.apply(s.owner, v, e, pc, 0);
+      }
+    }
+  }
+
+  /** A shaped basic attack lands: every enemy hit takes its own roll, crit and dodge (spec 0045). */
+  landShot(s: Strike, victims: readonly Unit[]): void {
+    const a = s.owner;
+    if (this.tick < a.stealthUntil) {
+      a.stealthUntil = -1;
+      this.emit({ type: 'statusEnded', tick: this.tick, uid: a.uid, status: 'stealth' });
+    }
+    if (victims.length === 0) return;
+    // A cursed shot misses outright, once for the whole shot.
+    if (a.stats.missChance > 0 && this.rng.chance(a.stats.missChance)) {
+      this.emit({ type: 'miss', tick: this.tick, uid: a.uid, target: s.aimed.uid });
+      if (a.alive) this.fire(a, 'onMiss', { cause: 'item', eventTarget: s.aimed, depth: 0 });
+      return;
+    }
+    const hurt = 1 - Math.max(0, a.hp) / this.maxHp(a);
+    for (const v of victims) {
+      if (!v.alive) continue;
+      const dist = cheb(a.cell, v.cell);
+      const amount =
+        (a.stats.attackDamage / this.ctx.config.battle.attackTempo) *
+        (1 + (a.stats.damagePerCell / 100) * dist) *
+        (dist >= 2 ? 1 + a.stats.reachBonus / 100 : 1) *
+        (dist <= 1 ? 1 + a.stats.adjacentDamageBonus / 100 : 1) *
+        (1 + (a.stats.damageWhenHurt / 100) * hurt);
+      const r = this.damage(a, v, amount, 'physical', 'attack', 0);
+      if (r.dodged || !a.alive) continue;
+      this.fire(a, 'onAttackHit', { cause: 'item', eventTarget: v, eventDamage: r.dealt, depth: 0 });
+    }
+  }
+
+  /** Put a strike in the air; a marked one is shown on the ground until it lands. */
+  launch(
+    owner: Unit,
+    aimed: Unit,
+    cells: readonly Cell[],
+    landTick: number,
+    marked: boolean,
+    effects: Strike['effects'],
+    depth: number,
+  ): void {
+    const id = this.nextStrikeId++;
+    this.strikes.push({
+      id,
+      owner,
+      aimed,
+      cells: new Set(cells.map(cellKey)),
+      landTick,
+      marked,
+      effects,
+      depth,
+    });
+    if (marked)
+      this.emit({
+        type: 'strikeMarked',
+        tick: this.tick,
+        id,
+        uid: owner.uid,
+        cells: cells.map((c) => ({ ...c })),
+        landTick,
+      });
+  }
+
   resolvePending(): void {
     const now = this.pending.filter((h) => h.at <= this.tick);
     if (now.length === 0) return;
@@ -676,12 +782,14 @@ class Battle {
     // Targeting: a taunt overrides. Otherwise a unit sticks to its target while it lives, stays in
     // reach and can be attacked; then it picks again (see pickTarget).
     const healer = u.def.targeting === 'allies';
-    if (u.taunt && u.taunt.by.alive && !healer) u.target = u.taunt.by;
+    // A taunt from an enemy too close to aim at is ignored (spec 0045: a siege machine's blind spot).
+    const tauntHolds = u.taunt?.by.alive && (u.stats.minRange <= 0 || this.canHit(u, u.taunt.by));
+    if (u.taunt && tauntHolds && !healer) u.target = u.taunt.by;
     else if (
       !u.target ||
       u.target === u ||
       !(healer ? u.target.alive && u.target.team === u.team : this.canBeAttacked(u, u.target)) ||
-      cheb(u.cell, u.target.cell) > u.stats.range ||
+      !this.canHit(u, u.target) ||
       (healer && u.target.hp >= this.maxHp(u.target) && this.hurtAllies(u).length > 0)
     )
       u.target = this.pickTarget(u);
@@ -702,7 +810,7 @@ class Battle {
       }
       return;
     }
-    const inRange = cheb(u.cell, target.cell) <= u.stats.range;
+    const inRange = this.canHit(u, target);
 
     const castsLeft = u.ability.maxCasts === undefined || u.casts < u.ability.maxCasts;
     if (castsLeft && u.stats.maxMana > 0 && u.mana >= u.stats.maxMana && (inRange || !u.abilityNeedsTarget)) {
@@ -901,6 +1009,11 @@ class Battle {
     if (steps?.length) this.runSteps(by, steps, { cause: 'trait', depth: 0, eventTarget: u }, [u]);
   }
 
+  /** A blow from a unit with a minimum range (a siege machine) more than a cell away (spec 0045). */
+  fromAfar(src: Unit | null, target: Unit): boolean {
+    return src !== null && src.stats.minRange > 0 && cheb(src.cell, target.cell) > 1;
+  }
+
   /** Hidden from `viewer`: a unit hidden in forest can still be picked by an enemy right next to it. */
   hiddenFrom(viewer: Unit, u: Unit): boolean {
     if (this.lifted(u)) return true;
@@ -948,16 +1061,27 @@ class Battle {
 
   /** Enemies this unit can attack from where it stands (uid order). */
   enemiesInReach(u: Unit): Unit[] {
-    return this.units.filter(
-      (o) => o.team !== u.team && this.canBeAttacked(u, o) && cheb(u.cell, o.cell) <= u.stats.range,
-    );
+    return this.units.filter((o) => o.team !== u.team && this.canBeAttacked(u, o) && this.canHit(u, o));
   }
 
-  /** The default pick (spec 0003): a random enemy in reach, else the nearest enemy. */
+  /**
+   * Whether `target` is within this unit's reach from where it stands: no farther than its range and no
+   * nearer than its minimum range (spec 0045). The one rule for picking and keeping a target.
+   */
+  canHit(u: Unit, target: Unit): boolean {
+    const d = cheb(u.cell, target.cell);
+    return d <= u.stats.range && d >= u.stats.minRange;
+  }
+
+  /**
+   * The default pick (spec 0003): a random enemy in reach, else the nearest enemy. A unit with a
+   * minimum range (spec 0045) never falls back: with no enemy it can hit, it has no target.
+   */
   pickNearest(u: Unit, reach: readonly Unit[] = this.enemiesInReach(u)): Unit | null {
     if (reach.length === 1) return reach[0] ?? null;
     // `this.units` is in uid order, so the draw is stable.
     if (reach.length > 1) return this.rng.pick(reach);
+    if (u.stats.minRange > 0 || u.def.targeting === 'randomShot') return null;
     return this.nearestEnemy(u);
   }
 
@@ -1050,9 +1174,34 @@ class Battle {
     // casting or moving mid-attack, so every swing reads in full.
     const committed = ranged ? this.sec(b.rangedWindupSec) : delay;
     u.busyUntil = Math.max(u.busyUntil, t + committed + this.sec(b.attackRecoverSec));
-    this.emit({ type: 'attack', tick: t, uid: u.uid, target: target.uid, ranged, hitTick: t + delay });
-    this.reveal(u);
-    this.pending.push({ at: t + delay, attacker: u, target, extra: false });
+    const shape = target.team !== u.team ? u.def.attackShape : undefined;
+    if (shape) {
+      // A shaped shot (spec 0045): the bolt's line or the stone's cells, fixed now. A marked stone lands
+      // after its warning; the rest after the flight, never longer than the windup and half a second.
+      const cells =
+        shape.kind === 'line' ? lineCells(u.cell, target.cell) : areaCells(target.cell, shape.radius);
+      const marked = shape.kind === 'splash' && shape.delaySec !== undefined;
+      const land =
+        shape.kind === 'splash' && shape.delaySec !== undefined
+          ? t + this.sec(shape.delaySec)
+          : t + Math.min(delay, this.sec(b.rangedWindupSec + 0.5));
+      this.emit({
+        type: 'attack',
+        tick: t,
+        uid: u.uid,
+        target: target.uid,
+        ranged,
+        hitTick: land,
+        shape: shape.kind,
+        cells: cells.map((c) => ({ ...c })),
+      });
+      this.launch(u, target, cells, land, marked, 'attack', 0);
+      this.reveal(u);
+    } else {
+      this.emit({ type: 'attack', tick: t, uid: u.uid, target: target.uid, ranged, hitTick: t + delay });
+      this.reveal(u);
+      this.pending.push({ at: t + delay, attacker: u, target, extra: false });
+    }
     this.gainMana(u, (b.manaPerAttack / b.attackTempo) * u.stats.manaGainMult);
     // A healer's swing at an ally is a heal, not an attack: no attack procs.
     if (target.team !== u.team) this.fire(u, 'onAttack', { cause: 'item', eventTarget: target, depth: 0 });
@@ -1060,6 +1209,8 @@ class Battle {
     u.attacks++;
     const every = u.ability.everyAttacks;
     if (every && u.attacks % every === 0 && u.alive) this.castFree(u);
+    // Every shot at a new random enemy (spec 0045): the next act picks again.
+    if (u.def.targeting === 'randomShot') u.target = null;
   }
 
   /** Cast the ability without mana, cast lock or a change of target. */
@@ -1255,8 +1406,13 @@ class Battle {
     const pool = (team: 'enemies' | 'allies'): Unit[] =>
       (team === 'enemies' ? this.enemiesOf(owner) : this.alliesOf(owner)).filter((u) => !this.lifted(u));
     // Picking one enemy out (lowest, random, farthest...) cannot find a stealthed one; areas still hit it.
+    // ...nor one nearer than the owner's minimum range (spec 0045: a siege machine cannot aim that close).
     const pick = (team: 'enemies' | 'allies'): Unit[] =>
-      team === 'enemies' ? pool(team).filter((u) => !this.hiddenFrom(owner, u)) : pool(team);
+      team === 'enemies'
+        ? pool(team).filter(
+            (u) => !this.hiddenFrom(owner, u) && cheb(owner.cell, u.cell) >= owner.stats.minRange,
+          )
+        : pool(team);
     switch (sel.kind) {
       case 'self':
         return live(owner);
@@ -1310,8 +1466,21 @@ class Battle {
       }
       case 'random': {
         const n = Math.round(atLevel(sel.count, owner.level));
-        const cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
-        return this.rng.shuffle(cands).slice(0, n);
+        let cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
+        if (sel.reachable) cands = cands.filter((u) => this.canHit(owner, u));
+        const out = this.rng.shuffle(cands).slice(0, n);
+        // Fewer than asked: draw again from the same few (spec 0045, Scatter Shot).
+        while (sel.fill && cands.length > 0 && out.length < n) out.push(this.rng.pick(cands));
+        return out;
+      }
+      case 'line': {
+        const through = owner.target;
+        if (!through || through === owner) return [];
+        const keys = new Set(lineCells(owner.cell, through.cell).map(cellKey));
+        const on = pool('enemies')
+          .filter((u) => keys.has(cellKey(u.cell)))
+          .sort((a, b) => cheb(owner.cell, a.cell) - cheb(owner.cell, b.cell) || a.uid - b.uid);
+        return sel.first ? on.slice(0, 1) : on;
       }
       case 'nearest': {
         const cands = pick(sel.team).filter((u) => u !== owner);
@@ -1581,6 +1750,17 @@ class Battle {
       }
       case 'rune':
         if (owner.alive) this.carveRunes(owner, target, e, pc);
+        return 0;
+      case 'strike':
+        this.launch(
+          owner,
+          target,
+          areaCells(target.cell, e.radius),
+          t + this.sec(atLevel(e.delaySec, owner.level)),
+          true,
+          e.effects,
+          pc.depth + 1,
+        );
         return 0;
       case 'pull':
         this.slide(target, owner, Math.round(atLevel(e.cells, owner.level)), true, true);
@@ -1881,7 +2061,7 @@ class Battle {
         cause,
         hp: Math.max(0, target.hp),
       });
-      if (target.stats.reflectBlocked > 0 && depth < MAX_DEPTH)
+      if (target.stats.reflectBlocked > 0 && depth < MAX_DEPTH && !this.fromAfar(src, target))
         this.damage(target, src, (raw * target.stats.reflectBlocked) / 100, type, 'reflect', depth + 1);
       return { dealt: 0, dodged: true };
     }
@@ -2025,10 +2205,16 @@ class Battle {
       );
       if (depth < MAX_DEPTH) {
         const from = cause === 'attack' ? 'attack' : cause === 'ability' ? 'ability' : 'other';
+        // A siege machine's blow from afar (spec 0045): nothing the victim sends back can reach it.
         this.fire(
           target,
           'onDamaged',
-          { cause: 'item', eventSource: src, eventDamage: dmg, depth: depth + 1 },
+          {
+            cause: 'item',
+            eventSource: this.fromAfar(src, target) ? null : src,
+            eventDamage: dmg,
+            depth: depth + 1,
+          },
           from,
         );
         // Every living ally hears it, summons included, even when the blow was fatal (Gokenin filters

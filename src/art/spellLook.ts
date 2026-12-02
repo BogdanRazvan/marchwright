@@ -42,7 +42,9 @@ export type Delivery =
   /** Vanishes in smoke or mist. */
   | 'veil'
   /** A curse mark lands on a far target, then the caster strikes it from the shadows. */
-  | 'mark';
+  | 'mark'
+  /** A siege machine's own shot (spec 0045): its stone and the marks on the ground carry it. */
+  | 'siege';
 
 export interface SpellLook {
   readonly school: School;
@@ -119,6 +121,11 @@ const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'del
   blade_dance: { school: 'shadow', delivery: 'spin' },
   shuriken_fan: { school: 'shadow' },
   death_mark: { delivery: 'mark' },
+  // Templar siege line (spec 0045): a pinning bolt flashes along its line; the Great Stone's own stone
+  // and ground marks are the show.
+  pinning_bolt: { school: 'earth', delivery: 'beam' },
+  scatter_shot: { school: 'earth' },
+  great_stone: { school: 'earth', delivery: 'siege' },
   mist_veil: { school: 'wind' },
   thorn_wall: { school: 'nature' },
   arcane_barrier: { school: 'arcane' },

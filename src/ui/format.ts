@@ -1,5 +1,6 @@
 import {
   describe as describeTemplate,
+  type AttackShape,
   type BattleStyle,
   type GameConfig,
   type TerrainKind,
@@ -15,6 +16,7 @@ const LABELS: Record<StatKey, string> = {
   attackDamage: 'Attack damage',
   attackSpeed: 'Attack speed',
   range: 'Range',
+  minRange: 'Minimum range',
   armor: 'Armor',
   magicResist: 'Magic resist',
   armorPen: 'Armor penetration',
@@ -131,6 +133,7 @@ export function statLines(s: Stats, tempo = 1, spread = 0): StatLine[] {
     { label: 'Attack', value: hitRange(s.attackDamage / tempo, spread) },
     { label: 'Attack speed', value: `${(s.attackSpeed * tempo).toFixed(2)}/s` },
     { label: 'Range', value: String(s.range) },
+    ...(s.minRange ? [{ label: 'Minimum range', value: String(s.minRange) }] : []),
     { label: 'Armor', value: r1(s.armor) },
     ...(s.critChance ? [{ label: 'Crit', value: `${r1(s.critChance * 100)}% ×${r1(s.critDamage)}` }] : []),
     ...(s.magicResist ? [{ label: 'Magic resist', value: r1(s.magicResist) }] : []),
@@ -219,4 +222,24 @@ export function terrainInfo(
       )}% slower.`,
     },
   };
+}
+
+/**
+ * How its basic attack lands, for a unit with a shaped attack or a minimum range (spec 0045), built from
+ * its data (no typed numbers); null for an ordinary single hit.
+ */
+export function attackNote(shape: AttackShape | undefined, minRange: number): string | null {
+  const parts: string[] = [];
+  if (shape?.kind === 'line')
+    parts.push("Each shot flies through every enemy in a line, on to the board's edge.");
+  if (shape?.kind === 'splash') {
+    const cells = shape.radius === 1 ? 'cell' : 'cells';
+    parts.push(
+      shape.delaySec !== undefined
+        ? `Each shot falls on its target and every enemy within ${shape.radius} ${cells}, marked on the ground ${r1(shape.delaySec)}s before it lands.`
+        : `Each shot hits its target and every enemy within ${shape.radius} ${cells}.`,
+    );
+  }
+  if (minRange > 1) parts.push(`It cannot aim at an enemy closer than ${minRange} cells.`);
+  return parts.length > 0 ? parts.join(' ') : null;
 }

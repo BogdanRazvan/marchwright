@@ -428,6 +428,8 @@ const FOREST_OPACITY = 0.45;
 
 /** Runes glow frost blue, the Northmen's magic (spec 0040). */
 const RUNE_COLOR = '#9ad8ff';
+/** The ground under a stone about to fall (spec 0045). */
+const STRIKE_COLOR = '#ff5a3c';
 
 function disposeMesh(m: Mesh): void {
   m.removeFromParent();
@@ -556,6 +558,13 @@ export class BattleView3D {
   private readonly marks = new Map<number, Mesh>();
   /** Runes carved on the ground (spec 0040), by rune id. */
   private readonly runeMarks = new Map<number, Mesh>();
+  /** Ground marks of strikes in the air (spec 0045), by strike id. */
+  private readonly strikeMarks = new Map<
+    number,
+    { group: Group; from: number; to: number; cells: readonly { x: number; y: number }[] }
+  >();
+  /** The tick of each unit's latest shaped shot: its strike mark needs no stone of its own. */
+  private readonly lastShotTick = new Map<number, number>();
   /** Floating numbers per unit: how many are up right now, so new ones fan out instead of stacking. */
   private readonly numStack = new Map<number, { n: number; at: number }>();
   private teamsAt = 0;
@@ -1714,6 +1723,12 @@ export class BattleView3D {
   private clearRunes(): void {
     for (const m of this.runeMarks.values()) disposeMesh(m);
     this.runeMarks.clear();
+    for (const mark of this.strikeMarks.values()) {
+      for (const o of mark.group.children) disposeMesh(o as Mesh);
+      this.scene.remove(mark.group);
+    }
+    this.strikeMarks.clear();
+    this.lastShotTick.clear();
   }
 
   private cellToWorld(x: number, y: number, out: Vector3): Vector3 {
@@ -3049,7 +3064,27 @@ export class BattleView3D {
         const releaseTicks = e.ranged
           ? Math.max(1, Math.round(this.opts.ctx.config.battle.rangedWindupSec * this.tps))
           : 0;
-        if (fx && e.ranged && a.look.projectile) {
+        if (e.shape) this.lastShotTick.set(a.uid, e.tick);
+        if (fx && e.ranged && a.look.projectile && e.shape && e.cells) {
+          // A shaped shot (spec 0045) flies at cells fixed when it left: a bolt on to the board's edge
+          // (a flash along its line as it passes), a stone onto the cell the target stood on.
+          const from = this.chest(a);
+          from.y += 0.08;
+          const end = e.shape === 'line' ? e.cells[e.cells.length - 1] : { x: t.toX, y: t.toY };
+          const to = end ? this.cellToWorld(end.x, end.y, new Vector3()).setY(0.3) : this.chest(t);
+          const release = e.tick + releaseTicks;
+          this.fx.shoot(
+            a.look.projectile,
+            from,
+            () => to,
+            e.tick,
+            e.hitTick,
+            a.look.color,
+            release,
+            a.look.machine,
+          );
+          if (e.shape === 'line') this.fx.beam(from, to, '#fff1cf', now + releaseTicks / this.tps, 0.3, 0.04);
+        } else if (fx && e.ranged && a.look.projectile) {
           const from = this.chest(a);
           from.y += 0.08;
           this.fx.shoot(
@@ -3529,6 +3564,73 @@ export class BattleView3D {
       case 'hidden': {
         const u = this.units.get(e.uid);
         if (u) u.covered = e.hidden;
+        return;
+      }
+      case 'strikeMarked': {
+        // The cells a stone will fall on (spec 0045): red on the ground until it lands.
+        const g = new Group();
+        for (const c of e.cells) {
+          const m = new Mesh(
+            new PlaneGeometry(0.92, 0.92),
+            new MeshBasicMaterial({
+              color: STRIKE_COLOR,
+              transparent: true,
+              opacity: 0.32,
+              blending: AdditiveBlending,
+              depthWrite: false,
+            }),
+          );
+          m.rotation.x = -Math.PI / 2;
+          m.renderOrder = 2;
+          const at = this.cellToWorld(c.x, c.y, new Vector3());
+          m.position.set(at.x, 0.085, at.z);
+          g.add(m);
+        }
+        this.scene.add(g);
+        this.strikeMarks.set(e.id, { group: g, from: e.tick, to: e.landTick, cells: e.cells });
+        // A strike from an ability (Great Stone) throws its own stone; a basic attack's is already in the air.
+        const u = this.units.get(e.uid);
+        if (fx && u && this.lastShotTick.get(u.uid) !== e.tick && u.look.projectile) {
+          const mid = e.cells[Math.floor(e.cells.length / 2)];
+          if (mid) {
+            const from = this.chest(u);
+            const to = this.cellToWorld(mid.x, mid.y, new Vector3()).setY(0.3);
+            this.fx.shoot(
+              u.look.projectile,
+              from,
+              () => to,
+              e.tick,
+              e.landTick,
+              u.look.color,
+              e.tick,
+              u.look.machine,
+            );
+          }
+        }
+        return;
+      }
+      case 'strikeLanded': {
+        const mark = this.strikeMarks.get(e.id);
+        this.strikeMarks.delete(e.id);
+        if (!mark) return;
+        for (const o of mark.group.children) disposeMesh(o as Mesh);
+        this.scene.remove(mark.group);
+        if (fx) {
+          const mid = mark.cells[Math.floor(mark.cells.length / 2)];
+          if (mid) {
+            const at = this.cellToWorld(mid.x, mid.y, new Vector3());
+            const r = Math.max(1, Math.sqrt(mark.cells.length)) * 0.5;
+            this.fx.ring(at, 0.2, r + 0.4, '#c8a878', now, 0.5, 0.7);
+            this.fx.particlesAt(at.setY(0.15), '#b49a78', now, {
+              count: 10,
+              spread: r,
+              speed: 0.8,
+              rise: 0.4,
+              life: 0.6,
+              size: 0.14,
+            });
+          }
+        }
         return;
       }
       case 'runePlaced': {

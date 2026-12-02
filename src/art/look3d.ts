@@ -238,24 +238,7 @@ export interface Look3D {
   readonly machine: MachineId | null;
 }
 
-/** A machine's clips (spec 0047): one fixed name per job, built by the forge's machine rig. */
-export const MACHINE_CLIPS: Clips = {
-  idle: 'Machine_Idle',
-  run: 'Machine_Run',
-  attack: 'Machine_Fire',
-  attack2: 'Machine_Fire_2',
-  attack3: 'Machine_Fire_3',
-  cast: 'Machine_Fire_Big',
-  hit: 'Machine_Hit',
-  hitHeavy: 'Machine_Hit_Heavy',
-  guard: 'Machine_Guard',
-  death: 'Machine_Wreck',
-  deathForward: 'Machine_Wreck_Forward',
-  dodge: 'Machine_Dodge',
-  dodgeRight: 'Machine_Dodge_Right',
-  dodgeBack: 'Machine_Dodge_Back',
-  victory: 'Machine_Victory',
-};
+export { MACHINE_CLIPS } from './machineClips';
 
 /** What a basic attack shoots: an arrow or bolt, a magic orb, a thrown star, or a machine's own ammo. */
 export type Projectile = 'bolt' | 'orb' | 'shuriken' | 'machine';

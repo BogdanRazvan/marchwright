@@ -27,6 +27,9 @@ import sekiwake from './empire/sekiwake';
 import yokozuna from './empire/yokozuna';
 import ashenMarshal from './templars/ashen_marshal';
 import cardinal from './templars/cardinal';
+import ballista from './templars/ballista';
+import catapult from './templars/catapult';
+import trebuchet from './templars/trebuchet';
 import crossbowmen from './templars/crossbowmen';
 import crusader from './templars/crusader';
 import footArcher from './templars/foot_archer';
@@ -105,4 +108,7 @@ export const characters: readonly CharacterDef[] = [
   oathsworn,
   paladin,
   holyChampion,
+  ballista,
+  catapult,
+  trebuchet,
 ];

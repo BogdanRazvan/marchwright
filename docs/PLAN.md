@@ -1387,3 +1387,29 @@ Before → after:
   −0.01, −0.03. Rarity ladder: no break (1★ legendary +13%, 2★ +158%, 3★ +391%).
 - `npm run sim -- --runs 500`: 58.6% → 57.8%. Oathsworn picked 0.44 a run, 70% win rate when held.
 - `npm run factions`: templars ≥2 +8% → +7%, ≥4 +14% → +14%. `npm run evolutions`: all paths even.
+
+## Change: the forge machine rig (2026-12-02)
+
+Spec 0047. A second forge pipeline for siege machines (`src/forge/machines/`, `src/render3d/machines.ts`):
+rigid parts as plain meshes on a node tree, skinned strings and slings, a turntable the battle's yaw turns,
+the loaded ammo hidden at each motion's release and thrown as the projectile. Ballista, Catapult and
+Trebuchet bake to 38k, 40k and 59k triangles in 0.25 to 0.35s each (grids 22, 10 and 12 mm; the spec's
+12, 6 and 8 mm gave 110k to 240k).
+
+## Change: the siege line (2026-12-02)
+
+Spec 0045. The Templars' unique: Ballista (1★, cost 3) → Catapult (2★, 6) → Trebuchet (3★, 16), Marksman,
+on the forge machine rig. Immobile, range the board width, minimum range 2 (`minRange`, `canHit`), a new
+random enemy each shot (`randomShot`), a slow top (turn 120 / 90 / 60). Shaped attacks: the bolt's line,
+the stone's splash (radius 1), the Trebuchet's marked splash (radius 2, 1s warning). Abilities: Pinning
+Bolt, Scatter Shot, Great Stone (`strike`). Starting numbers tuned: Catapult health 1100 → 1250, attack
+230 → 250; Trebuchet health 1700 → 2400, attack 380 → 520.
+
+Before → after:
+- `npm run stars`: Ballista → Catapult +105% → +123%, Catapult → Trebuchet +64% → +105% (floor +100%).
+  Rarity ladder: Ballista -35% (unique 1★ band -35 to -31%), Catapult +52% → +66%, Trebuchet +168% → +220%.
+- `npm run sim -- --runs 500`: 57.8% → 61.0%. Ballista 4.02 picks a run, in 30% of final warbands, 64%
+  win rate when held (Ofuda Scribe 31% / 69%, Rune Carver 32% / 66%); Catapult 57% / 81% (Runemaster
+  55% / 82%).
+- `npm run factions`: templars ≥2 +7% → +7%, ≥4 +14% → +14%. `npm run evolutions`: the line has one path,
+  not listed.

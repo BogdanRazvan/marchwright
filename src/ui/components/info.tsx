@@ -21,7 +21,7 @@ import { assetUrl } from '../../assets/manifest';
 import { spellLook, type Delivery, type School } from '../../art/spellLook';
 import { unitStage } from '../../render3d/unitStage';
 import { attachSprite, hasSprite } from '../spriteStage';
-import { formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
+import { attackNote, formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
 import { gameCtx as ctx } from '../store';
 import { factionColors, rarityColors, tierColors } from '../theme';
 import { Tip } from './Tip';
@@ -235,6 +235,9 @@ export function UnitTooltip({
             </div>
           ))}
         </div>
+      )}
+      {s && attackNote(d.attackShape, s.minRange) && (
+        <div className="tt-ability small">{attackNote(d.attackShape, s.minRange)}</div>
       )}
       {ab && d.stats.maxMana > 0 && (
         <div className="tt-ability">
@@ -607,6 +610,7 @@ const DELIVERY_NAME: Readonly<Record<Delivery, string>> = {
   summon: 'summon',
   veil: 'vanish',
   mark: 'mark',
+  siege: 'marked strike',
 };
 
 /**

@@ -421,6 +421,9 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       }
       return;
     }
+    case 'siege':
+      // The stone in the air and the cells marked on the ground show it (spec 0045).
+      return;
     case 'summon': {
       // Calling in a construct: energy arcs up into the sky (the new unit lands in its own pillar).
       const c = h.chest(caster);

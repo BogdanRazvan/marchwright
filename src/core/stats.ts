@@ -6,6 +6,11 @@ export interface Stats {
   attackSpeed: number;
   /** Chebyshev distance in cells; 1 = melee. */
   range: number;
+  /**
+   * The closest it can reach (spec 0045): its attacks and single picks never target an enemy nearer
+   * than this (Chebyshev cells). 0 = no limit. Items never change it.
+   */
+  minRange: number;
   /** Reduces physical damage: damage * K / (K + armor). */
   armor: number;
   /** Reduces magic damage the same way armor reduces physical. True damage ignores both. */

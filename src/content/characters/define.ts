@@ -104,6 +104,8 @@ export interface CharacterDef {
    * `UnitDef.targeting` for the others.
    */
   readonly targeting?: UnitDef['targeting'];
+  /** The shape of its basic attack (spec 0045); omitted = a single hit. See `UnitDef.attackShape`. */
+  readonly attackShape?: UnitDef['attackShape'];
 }
 
 /** Type-checks a character file. */

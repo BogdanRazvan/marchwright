@@ -64,6 +64,9 @@ export type BattleEvent =
       readonly target: BattleUid;
       readonly ranged: boolean;
       readonly hitTick: number;
+      /** A shaped attack (spec 0045): the bolt's line or the stone's cells, fixed when it was fired. */
+      readonly shape?: 'line' | 'splash';
+      readonly cells?: readonly Cell[];
     }
   | {
       readonly type: 'abilityCast';
@@ -124,6 +127,17 @@ export type BattleEvent =
       readonly total: number;
     }
   | { readonly type: 'mana'; readonly tick: number; readonly uid: BattleUid; readonly mana: number }
+  /** A strike marked on the ground (spec 0045): it lands on these cells at `landTick`. */
+  | {
+      readonly type: 'strikeMarked';
+      readonly tick: number;
+      readonly id: number;
+      readonly uid: BattleUid;
+      readonly cells: readonly Cell[];
+      readonly landTick: number;
+    }
+  /** A marked strike landed (spec 0045). */
+  | { readonly type: 'strikeLanded'; readonly tick: number; readonly id: number; readonly uid: BattleUid }
   /** A rune carved on a cell (spec 0040). */
   | {
       readonly type: 'runePlaced';

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { attackClips, look3d, pickAttack, type Body } from '../src/art/look3d';
+import { attackClips, isMachine, look3d, pickAttack, type Body } from '../src/art/look3d';
 import { hasTiming } from '../src/render3d/clipTiming';
 import { contentDb } from '../src/content';
 
@@ -30,6 +30,8 @@ describe('three attack animations', () => {
       const l = look3d(u);
       const attacks = attackClips(l.clips);
       expect(new Set(attacks).size, u.id).toBe(3);
+      // A machine's clips are the forge's own, timed by their release (spec 0047).
+      if (isMachine(l)) continue;
       for (const clip of attacks) {
         expect(clipsOf(l.body).has(clip), `${u.id}: ${clip} on ${l.body}`).toBe(true);
         expect(hasTiming(clip), `${u.id}: ${clip} timing`).toBe(true);

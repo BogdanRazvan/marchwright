@@ -2,6 +2,7 @@ import type { GameConfig } from './config/types';
 import type { ContentIndex, TraitDef, TraitThreshold, UnitDef } from './defs';
 import type { TraitId, UnitId } from './ids';
 import type { StatMods, Stats } from './stats';
+import { BOARD_H, BOARD_W } from './board';
 
 /** A unit's worth in recruit points: its cost. Used for budgets, selling and the bot. */
 export function unitValue(def: UnitDef): number {
@@ -103,7 +104,9 @@ export function applyMods(base: Stats, mods: readonly StatMods[], meleeRangeLock
     out[k] = (base[k] + flat) * (1 + pct / 100);
   }
   if (meleeRangeLocked) out.range = base.range;
-  out.range = Math.max(1, Math.round(out.range));
+  // Range never reaches past the board (spec 0045), and nothing changes the closest it can reach.
+  out.range = Math.min(Math.max(BOARD_W, BOARD_H), Math.max(1, Math.round(out.range)));
+  out.minRange = base.minRange;
   out.attackSpeed = Math.max(0.1, out.attackSpeed);
   out.dodgeChance = Math.min(0.75, Math.max(0, out.dodgeChance));
   out.missChance = Math.min(1, Math.max(0, out.missChance));

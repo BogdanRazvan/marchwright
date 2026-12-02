@@ -24,6 +24,7 @@ function toUnit(c: CharacterDef): UnitDef {
     pool: c.pool,
     ...(c.abilities.passive ? { passive: c.abilities.passive } : {}),
     ...(c.targeting ? { targeting: c.targeting } : {}),
+    ...(c.attackShape ? { attackShape: c.attackShape } : {}),
     ...(c.lineEnds ? { lineEnds: true } : {}),
   };
 }
