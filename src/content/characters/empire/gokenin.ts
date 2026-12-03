@@ -13,7 +13,7 @@ export default defineCharacter({
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['1H_Sword', '1H_Sword_Offhand', 'Knight_Cape'],
+    props: ['Spear', '1H_Sword_Offhand', 'Knight_Cape'],
     clips: {
       idle: 'Idle',
       run: 'Running_A',

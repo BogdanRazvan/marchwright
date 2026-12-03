@@ -210,6 +210,14 @@ export const EXTRA_PROPS = {
     rotation: [0, Math.PI, 0],
     scale: 0.8,
   },
+  // The Daimyo's yari, slung across his back beside the bow: the head over the left shoulder.
+  Spear_Slung: {
+    file: 'spear_A',
+    bone: 'chest',
+    position: [0, 0.1, -0.3],
+    rotation: [0, 0, 0.45],
+    scale: 0.8,
+  },
 } as const satisfies Record<string, ExtraProp>;
 
 export type ExtraPropName = keyof typeof EXTRA_PROPS;

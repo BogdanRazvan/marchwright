@@ -1573,3 +1573,12 @@ Tuning:
 - `npm run sim -- --runs 500`, on the same working tree with the new lines off and then on: 45.2% →
   35.0%. With the new lines in the shop but not in the enemy pools it is 30.6%, so the drop comes from
   the bigger shop pool (fewer copies to merge), not from stronger enemies. Not tuned; it needs your call.
+
+## Change: the Ashigaru line carries spears (2026-12-03)
+
+- The Gokenin fights with a yari and a short sword in the off hand (was two swords). The Daimyo keeps
+  his longbow and carries a yari slung across his back. New kit option `slung: 'spear'` and 3D prop
+  `Spear_Slung`. Looks only: stats, range and skills are unchanged.
+- A reach attack (range 2 with no projectile, the Ashigaru) now plays as melee in the view: a driven
+  blow that lands with the damage and a lunge toward the target, longer when the target is two cells
+  away. Before, it counted as ranged, so it never leaned in and the stab missed visually.

@@ -109,6 +109,10 @@ import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './
 
 const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer|Spear)/;
 
+/** Chebyshev cells between two units' cells (1 when either is unknown). */
+const cellsBetween = (a?: { x: number; y: number }, b?: { x: number; y: number }): number =>
+  a && b ? Math.max(1, Math.abs(a.x - b.x), Math.abs(a.y - b.y)) : 1;
+
 /** The first visible melee weapon mesh, with its blade's base and tip in the mesh's own space. */
 function findWeapon(root: Object3D): { obj: Object3D; base: Vector3; tip: Vector3 } | null {
   const meshes: Mesh[] = [];
@@ -217,6 +221,8 @@ interface Cue {
   /** Clip seconds to start from (skips part of a long wind-up when there is no room). */
   readonly offset: number;
   readonly melee: boolean;
+  /** Cells to the target as the blow lands: a reach weapon (a spear at range 2) steps in farther. */
+  readonly cells: number;
   /** A basic attack (casts don't re-aim the body: the battle turns it first when it must). */
   readonly attack: boolean;
 }
@@ -369,6 +375,8 @@ interface Unit {
   /** Melee lunge, in battle seconds. */
   lungeAt: number;
   lungeDur: number;
+  /** How far the lunge leans in, in cells. */
+  lungeLen: number;
   readonly lungeDir: Vector3;
   /** Hit knockback, on the fx clock: start, length and peak offset along `knockDir`. */
   knockAt: number;
@@ -2112,11 +2120,14 @@ export class BattleView3D {
     const looks = new Map<number, Look3D>();
     const freeAt = new Map<number, number>();
     const out: Cue[] = [];
+    const cellOf = new Map<number, { x: number; y: number }>();
     for (const e of result.events) {
       if (e.type === 'unitSpawned') {
         const def = db.units[e.def];
         if (def) looks.set(e.uid, look3d(def));
+        cellOf.set(e.uid, e.cell);
       } else if (e.type === 'unitMoved') {
+        cellOf.set(e.uid, e.to);
         // Never start a swing while still running into place.
         freeAt.set(e.uid, Math.max(freeAt.get(e.uid) ?? 0, e.arriveTick));
       } else if (e.type === 'unitTurned') {
@@ -2131,11 +2142,14 @@ export class BattleView3D {
         const clip = e.type === 'attack' ? pickAttack(look.clips, e.uid, e.tick) : look.clips.cast;
         const dur = clipDuration(look.body, clip, look);
         if (!dur) continue;
-        const contact = e.type === 'attack' ? (e.ranged ? e.tick + releaseTicks : e.hitTick) : e.tick;
+        // A reach weapon (range 2 with nothing to shoot, the Ashigaru's spear) strikes like melee: a
+        // lunge and a driven blow that lands with the damage.
+        const melee = e.type === 'attack' && (!e.ranged || !look.projectile);
+        const contact = e.type === 'attack' ? (melee ? e.hitTick : e.tick + releaseTicks) : e.tick;
         // Ticks from the clip's first frame to its contact frame at natural speed.
         // Melee clips open with a slow, barely moving approach to the drawn-back pose; skip its
         // first part so the unit idles until the wind-up reads as one.
-        const skip = e.type === 'attack' && !e.ranged ? cockedOf(look, clip) * dur * 0.3 : 0;
+        const skip = melee ? cockedOf(look, clip) * dur * 0.3 : 0;
         const lead = (contactOf(look, clip) * dur - skip) * tps;
         const earliest = Math.max(0, freeAt.get(e.uid) ?? 0);
         let timeScale = 1;
@@ -2158,7 +2172,8 @@ export class BattleView3D {
           clip,
           timeScale,
           offset,
-          melee: e.type === 'attack' && !e.ranged,
+          melee,
+          cells: cellsBetween(cellOf.get(e.uid), e.type === 'attack' ? cellOf.get(e.target) : undefined),
           attack: e.type === 'attack',
         });
         // The next clip may begin shortly after this one connects; the follow-through is
@@ -2220,6 +2235,8 @@ export class BattleView3D {
         // Lean in so the lunge peaks as the blade connects.
         u.lungeAt = c.at / this.tps;
         u.lungeDur = lead / 0.45;
+        // A spear two cells off steps in most of the gap; one cell off, the usual lean.
+        u.lungeLen = 0.13 + 0.4 * Math.max(0, c.cells - 1);
         u.lungeDir
           .set(t.group.position.x - u.group.position.x, 0, t.group.position.z - u.group.position.z)
           .normalize();
@@ -2387,7 +2404,7 @@ export class BattleView3D {
     }
     // Melee lunge toward the target, peaking as the blow lands.
     const tl = (sec - u.lungeAt) / u.lungeDur;
-    if (tl > 0 && tl < 1) off.addScaledVector(u.lungeDir, 0.13 * Math.sin(Math.PI * Math.min(1, tl * 1.1)));
+    if (tl > 0 && tl < 1) off.addScaledVector(u.lungeDir, u.lungeLen * Math.sin(Math.PI * Math.min(1, tl * 1.1)));
     // Knockback: a fast shove along the blow that eases back, with a squash. The body shakes
     // along the blow while the impact holds (heavy blows).
     const tk = (this.fxSec - u.knockAt) / u.knockSec;
@@ -2802,6 +2819,7 @@ export class BattleView3D {
         e.tick > 0 ? this.fxSec : this.fromLineup ? this.fxSec - 1 : this.fxSec + this.units.size * 0.07,
       lungeAt: -10,
       lungeDur: 0.3,
+      lungeLen: 0.13,
       lungeDir: new Vector3(),
       knockAt: -10,
       knockSec: 0.22,
