@@ -1,5 +1,5 @@
 import type { LayoutDef } from './terrain';
-import type { EffectStep, TriggeredEffect } from './effects/types';
+import type { DamageType, EffectStep, TriggeredEffect } from './effects/types';
 import type { AbilityId, ActId, EventId, ItemId, Scalar, TraitId, UnitId } from './ids';
 import type { BaseStats, StatMods } from './stats';
 
@@ -67,6 +67,11 @@ export interface UnitDef {
    * blow lands that long after the shot.
    */
   readonly attackShape?: AttackShape;
+  /**
+   * What its basic attacks deal (spec 0054); absent = physical. Mystics attack with magic (set by the
+   * content from the class), a few units with pure damage that no armor or resist reduces.
+   */
+  readonly attackDamageType?: DamageType;
   /** Top of its line below max stars on purpose (the templars stop at 3): no upgrade expected. */
   readonly lineEnds?: boolean;
   /** Units this one can evolve into when mergeCount copies combine (one star higher). The player picks one. */

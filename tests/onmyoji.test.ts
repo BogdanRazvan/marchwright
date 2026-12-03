@@ -36,7 +36,13 @@ describe('Ofuda Scribe', () => {
     const me = uidOf(r, 'ofuda_scribe');
     const attacks = eventsOf(r, 'attack').filter((e) => e.uid === me);
     const magic = eventsOf(r, 'damage').filter(
-      (d) => d.source === me && d.damageType === 'magic' && d.cause !== 'dot' && d.cause !== 'ability',
+      // Its attacks are magic too (a Mystic, spec 0054): the talisman is the trait-caused hit.
+      (d) =>
+        d.source === me &&
+        d.damageType === 'magic' &&
+        d.cause !== 'dot' &&
+        d.cause !== 'ability' &&
+        d.cause !== 'attack',
     );
     expect(attacks.length).toBeGreaterThanOrEqual(6);
     expect(magic.length).toBe(Math.floor(attacks.length / 3));

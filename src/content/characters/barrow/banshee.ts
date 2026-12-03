@@ -163,6 +163,8 @@ export default defineCharacter({
     },
   },
   upgrade: ['keening_queen'],
+  /** Pure damage: attacks no armor or resist reduces (spec 0054). */
+  attackDamageType: 'true',
   stars: 2,
   rarity: 'unique',
 });

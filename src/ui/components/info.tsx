@@ -241,8 +241,8 @@ export function UnitTooltip({
           ))}
         </div>
       )}
-      {s && attackNote(d.attackShape, s.minRange) && (
-        <div className="tt-ability small">{attackNote(d.attackShape, s.minRange)}</div>
+      {s && attackNote(d.attackShape, s.minRange, d.attackDamageType) && (
+        <div className="tt-ability small">{attackNote(d.attackShape, s.minRange, d.attackDamageType)}</div>
       )}
       {d.passive && (
         <div className="tt-ability tt-passive">

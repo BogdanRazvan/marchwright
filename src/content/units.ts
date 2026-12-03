@@ -25,6 +25,8 @@ function toUnit(c: CharacterDef): UnitDef {
     ...(c.abilities.passive ? { passive: c.abilities.passive } : {}),
     ...(c.targeting ? { targeting: c.targeting } : {}),
     ...(c.attackShape ? { attackShape: c.attackShape } : {}),
+    // Mystics attack with magic unless the file says otherwise (spec 0054).
+    attackDamageType: c.attackDamageType ?? (c.class === 'mystic' ? 'magic' : 'physical'),
     ...(c.lineEnds ? { lineEnds: true } : {}),
   };
 }

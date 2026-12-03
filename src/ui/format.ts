@@ -234,11 +234,20 @@ export function terrainInfo(
 }
 
 /**
- * How its basic attack lands, for a unit with a shaped attack or a minimum range (spec 0045), built from
+ * How its basic attack lands, for a unit with a shaped attack, a minimum range (spec 0045) or a damage
+ * type other than physical (spec 0054), built from
  * its data (no typed numbers); null for an ordinary single hit.
  */
-export function attackNote(shape: AttackShape | undefined, minRange: number): string | null {
+export function attackNote(
+  shape: AttackShape | undefined,
+  minRange: number,
+  damageType: 'physical' | 'magic' | 'true' = 'physical',
+): string | null {
   const parts: string[] = [];
+  // Spec 0054: magic attacks meet magic resist, pure ones nothing at all.
+  if (damageType === 'magic')
+    parts.push('Attacks deal magic damage, reduced by magic resist instead of armor.');
+  if (damageType === 'true') parts.push('Attacks deal pure damage: no armor or magic resist reduces it.');
   if (shape?.kind === 'line')
     parts.push("Each shot flies through every enemy in a line, on to the board's edge.");
   if (shape?.kind === 'splash') {

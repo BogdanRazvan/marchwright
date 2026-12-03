@@ -106,6 +106,11 @@ export interface CharacterDef {
   readonly targeting?: UnitDef['targeting'];
   /** The shape of its basic attack (spec 0045); omitted = a single hit. See `UnitDef.attackShape`. */
   readonly attackShape?: UnitDef['attackShape'];
+  /**
+   * What its basic attacks deal (spec 0054); omitted = magic for a Mystic, physical for the rest. Set
+   * it only to break that rule ('true': pure damage, the Shade line and the Dao Master).
+   */
+  readonly attackDamageType?: UnitDef['attackDamageType'];
 }
 
 /** Type-checks a character file. */

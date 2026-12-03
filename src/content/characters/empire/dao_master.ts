@@ -129,6 +129,8 @@ export default defineCharacter({
   upgrade: [],
   /** Eastern Dynasty lines stop at 3 stars. */
   lineEnds: true,
+  /** Pure damage: attacks no armor or resist reduces (spec 0054). */
+  attackDamageType: 'true',
   stars: 3,
   rarity: 'legendary',
 });

@@ -1612,3 +1612,20 @@ Tuning:
   included) for 35% of the damage dealt (you picked it over Sanctuary and Last Rites).
 - `npm run stars`: at 50% his peer score rose from +0.04 to +0.12, over the +0.10 target, so it is 35%.
   At 35%: peer score +0.04 → +0.09, and the monk > priest step +179% → +165%.
+
+## Change: attack damage types (2026-12-03, spec 0054)
+
+- Basic attacks can be magic or pure (`attackDamageType`). Every Mystic now attacks with magic. The
+  Shade, Banshee, Keening Queen and Dao Master attack with pure damage, which no armor or resist
+  reduces. The unit card says so.
+- Before → after, measured on a copy of the working tree with the change switched off:
+  - `npm run sim -- --runs 300`: bot win rate 31.7% → 32.0%.
+  - `npm run stars`: no step under the floor. Every peer score stays in ±0.3 (Onmyoji +0.29 → +0.30,
+    at the edge). The biggest moves: Dao Master −0.06 → +0.07, Banshee +0.04 → +0.13, Shade
+    +0.08 → +0.13, Keening Queen +0.02 → +0.09, priest > cardinal +174% → +138%, daoist > dao_master
+    +114% → +143%.
+  - `npm run factions`: every threshold inside its band (the Northmen 4 tier at 4.0%, the band floor).
+  - `npm run comps`: stacking tanks still doesn't pay. All-tank 2★ teams 24% → 18%, because armor no
+    longer stops Mystics.
+- Monk: his magic attacks lifted his peer score to +0.13. Laying of Hands 35% → 30% wasn't enough
+  (+0.12). With attack damage 40 → 36 he is at +0.09, and the monk > priest step is +171%.

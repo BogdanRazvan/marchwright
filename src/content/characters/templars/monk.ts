@@ -65,7 +65,7 @@ export default defineCharacter({
     magicResist: 15, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 40, // per basic attack
+    attackDamage: 36, // per basic attack
     attackSpeed: 0.65, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 60, // casts its ability when mana is full (0: no active ability)
@@ -108,7 +108,7 @@ export default defineCharacter({
                 includeSelf: true,
                 hurtOnly: true,
               },
-              effects: [{ type: 'heal', amount: { pct: { of: 'eventDamage', value: 35 } } }],
+              effects: [{ type: 'heal', amount: { pct: { of: 'eventDamage', value: 30 } } }],
             },
           ],
         },

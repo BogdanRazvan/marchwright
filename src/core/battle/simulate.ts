@@ -755,7 +755,7 @@ class Battle {
         (dist <= 1 ? 1 + a.stats.adjacentDamageBonus / 100 : 1) *
         (1 + (a.stats.damageWhenHurt / 100) * hurt) *
         ring;
-      const r = this.damage(a, v, amount, 'physical', 'attack', 0);
+      const r = this.damage(a, v, amount, a.def.attackDamageType ?? 'physical', 'attack', 0);
       if (r.dodged || !a.alive) continue;
       this.fire(a, 'onAttackHit', { cause: 'item', eventTarget: v, eventDamage: r.dealt, depth: 0 });
     }
@@ -826,7 +826,7 @@ class Battle {
         this.fire(a, 'onMiss', { cause: 'item', eventTarget: h.target, depth: 0 });
         continue;
       }
-      const r = this.damage(h.attacker, h.target, amount, 'physical', 'attack', 0);
+      const r = this.damage(h.attacker, h.target, amount, h.attacker.def.attackDamageType ?? 'physical', 'attack', 0);
       if (r.dodged) continue;
       this.fire(h.attacker, 'onAttackHit', {
         cause: 'item',

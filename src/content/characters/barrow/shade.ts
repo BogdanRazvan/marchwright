@@ -159,6 +159,8 @@ export default defineCharacter({
     },
   },
   upgrade: ['banshee'],
+  /** Pure damage: attacks no armor or resist reduces (spec 0054). */
+  attackDamageType: 'true',
   stars: 1,
   rarity: 'unique',
 });

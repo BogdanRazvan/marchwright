@@ -122,7 +122,7 @@ describe('templars', () => {
 });
 
 describe('Laying of Hands', () => {
-  it("the Monk's attacks heal the most hurt ally within 2 cells for 35% of the damage dealt", () => {
+  it("the Monk's attacks heal the most hurt ally within 2 cells for 30% of the damage dealt", () => {
     // He never casts, so every heal of his comes from the passive; a hurt dummy stands beside him.
     const r = battle(
       [
@@ -139,7 +139,7 @@ describe('Laying of Hands', () => {
     for (const h of heals) {
       const hit = hits.find((d) => d.tick === h.tick);
       expect(hit).toBeDefined();
-      expect(h.amount).toBeLessThanOrEqual(Math.round(hit!.amount * 0.35) + 1);
+      expect(h.amount).toBeLessThanOrEqual(Math.round(hit!.amount * 0.3) + 1);
     }
   });
 });
