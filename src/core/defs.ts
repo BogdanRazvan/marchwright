@@ -261,6 +261,8 @@ export interface ActDef {
   readonly eventPool: readonly EventId[];
   /** Battlefield terrain (spec 0036): the layouts its battles may use (default: every layout). */
   readonly terrain?: { readonly layouts: readonly string[] };
+  /** Board themes (2026-12-03): a run shows one of these for the whole act, picked by its seed. */
+  readonly arenas?: readonly string[];
   readonly scaling: {
     /** Enemy team budget per floor index (0-based), in unit cost (recruit point) units. */
     readonly battleBudget: readonly number[];

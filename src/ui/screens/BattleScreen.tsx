@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { simulate, teamTraits, type BattleResult } from '../../core';
+import { actArena, simulate, teamTraits, type BattleResult } from '../../core';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
@@ -66,10 +66,12 @@ export function BattleScreen() {
     // The canvas follows its container (the window): layout size in stage units.
     const fit = (): void => v?.resize(el.clientWidth, el.clientHeight);
     const obs = new ResizeObserver(fit);
+    const arena = run ? actArena(ctx, run.seed, run.act) : null;
     void BattleView3D.create(el, {
       ctx,
       width: el.clientWidth,
       height: el.clientHeight,
+      ...(arena ? { theme: arena } : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;

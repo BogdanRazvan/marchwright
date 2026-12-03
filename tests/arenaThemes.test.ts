@@ -5,7 +5,7 @@ import { ARENA_THEME_IDS, ARENA_THEMES, arenaTheme } from '../src/render3d/arena
 describe('arena themes', () => {
   it('lists the dungeon and two more, each named and described, the dungeon the default', () => {
     expect(ARENA_THEME_IDS[0]).toBe('dungeon');
-    expect(ARENA_THEME_IDS.length).toBeGreaterThanOrEqual(3);
+    expect(ARENA_THEME_IDS.length).toBeGreaterThanOrEqual(9);
     expect(arenaTheme(undefined).id).toBe('dungeon');
     for (const id of ARENA_THEME_IDS) {
       const t = ARENA_THEMES[id];
@@ -16,5 +16,26 @@ describe('arena themes', () => {
     expect(new Set(ARENA_THEME_IDS.map((id) => ARENA_THEMES[id].background)).size).toBe(
       ARENA_THEME_IDS.length,
     );
+  });
+});
+
+describe('arena themes in the acts', () => {
+  it('every act lists three known themes, and a run shows one of them, the same on every call', async () => {
+    const { createGameCtx } = await import('../src/content');
+    const { actArena } = await import('../src/core');
+    const { isArenaTheme } = await import('../src/render3d/arenaThemes');
+    const ctx = createGameCtx();
+    ctx.content.db.acts.forEach((act, i) => {
+      expect(act.arenas, act.id).toHaveLength(3);
+      for (const id of act.arenas ?? []) expect(isArenaTheme(id), id).toBe(true);
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 60; seed++) {
+        const a = actArena(ctx, seed, i);
+        expect(act.arenas).toContain(a);
+        expect(actArena(ctx, seed, i)).toBe(a);
+        if (a) seen.add(a);
+      }
+      expect(seen.size, `${act.id} picks every theme over many runs`).toBe(3);
+    });
   });
 });

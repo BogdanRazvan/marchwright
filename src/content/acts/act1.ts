@@ -44,6 +44,8 @@ export const act1: ActDef = {
     'grave_wight',
     'deadeye',
   ],
+  // Board themes (2026-12-03): one of these for the whole act, picked by the run's seed.
+  arenas: ['dungeon', 'cathedral', 'ember_pit'],
   boss: {
     unit: 'ashen_marshal',
     escort: ['marshal', 'longbowmen', 'priest', 'chunin'],

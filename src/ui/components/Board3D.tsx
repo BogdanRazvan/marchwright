@@ -43,6 +43,7 @@ export function Board3D({
   onLooseDrop,
   insetTop = 0,
   glow,
+  theme,
   terrain,
 }: {
   units: readonly Board3DUnit[];
@@ -69,6 +70,8 @@ export function Board3D({
   insetTop?: number;
   /** Spots lit while something is dragged: where it may go. */
   glow?: readonly LineupSpot[];
+  /** The board theme (the act's, 2026-12-03); default the dungeon. */
+  theme?: string | undefined;
 }) {
   const { ctx } = useGame();
   const { scale } = useStage();
@@ -95,6 +98,7 @@ export function Board3D({
       mode: 'lineup',
       focus,
       benchSize,
+      ...(theme ? { theme } : {}),
       ...(frameOpt ? { frame: frameOpt } : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
@@ -108,7 +112,7 @@ export function Board3D({
       v?.destroy();
       setView(null);
     };
-  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize]);
+  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme]);
 
   // A new stage scale changes the view's size on screen, not its layout size: refit its resolution.
   useEffect(() => {

@@ -4381,3 +4381,14 @@ h3 {
     grid-template-columns: 1fr;
   }
 }
+.arena-act {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dust);
+  margin-left: 4px;
+}
+.arena-list {
+  overflow-y: auto;
+  max-height: calc(100vh - 220px);
+}

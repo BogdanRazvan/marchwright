@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import {
+  actArena,
   HALF,
   boardTraits,
   fusionTargets,
@@ -387,6 +388,7 @@ export function BoardEditor({
     units: boardUnits,
     terrain,
     benchSize: ctx.config.run.benchSize,
+    theme: run ? (actArena(ctx, run.seed, run.act) ?? undefined) : undefined,
     glow: freeBench,
     selected: selection?.kind === 'unit' ? selection.uid : null,
     targets: targets.map((t) => t.uid),

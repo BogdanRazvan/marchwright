@@ -39,7 +39,14 @@ function ArenaView({ theme }: { theme: ArenaThemeId }) {
 }
 
 export function ArenaLibrary() {
+  const { ctx } = useGame();
   const [theme, setTheme] = useState<ArenaThemeId>('dungeon');
+  /** Which acts show a theme (each act picks one of its three per run). */
+  const actsOf = (id: ArenaThemeId): string =>
+    ctx.content.db.acts
+      .map((a, i) => (a.arenas?.includes(id) ? `Act ${i + 1}` : null))
+      .filter((x): x is string => x !== null)
+      .join(', ') || 'Not in an act yet';
   const t = ARENA_THEMES[theme];
   return (
     <div className="arena-lib">
@@ -63,7 +70,9 @@ export function ArenaLibrary() {
                 }}
               />
             </span>
-            <b>{ARENA_THEMES[id].name}</b>
+            <b>
+              {ARENA_THEMES[id].name} <span className="arena-act">{actsOf(id)}</span>
+            </b>
             <span className="dim small">{ARENA_THEMES[id].blurb}</span>
           </button>
         ))}

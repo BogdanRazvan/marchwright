@@ -1,4 +1,3 @@
-import type { ArenaThemeId } from './arenaThemes';
 import type { GameCtx, Team, UnitId } from '../core';
 
 export type BattleSpeed = 1 | 2 | 4;
@@ -48,8 +47,8 @@ export interface BattleViewOptions {
   insetTop?: number;
   /** Lineup only: pixel zoom steps further out than the default the view opens at. */
   zoomOut?: number;
-  /** The board's theme (default the dungeon). */
-  theme?: ArenaThemeId;
+  /** The board's theme, an `ArenaThemeId` (unknown ids fall back to the dungeon). */
+  theme?: string;
 }
 
 /** Where a unit stands in lineup mode: a board square, or a slot on the bench row. */

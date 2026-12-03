@@ -24,7 +24,7 @@ import {
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_H, BOARD_W } from '../core';
-import { arenaTheme, type ArenaThemeId } from './arenaThemes';
+import { arenaTheme } from './arenaThemes';
 
 const PIECES = [
   'floor_tile_small',
@@ -73,7 +73,7 @@ export interface Arena {
 /** KayKit dungeon units: a small floor tile is 2 wide; our board cell is 1. */
 const S = 0.5;
 
-export async function buildArena(themeId?: ArenaThemeId): Promise<Arena> {
+export async function buildArena(themeId?: string): Promise<Arena> {
   const theme = arenaTheme(themeId);
   const gltfs = await preloadArena();
   const group = new Group();
@@ -231,7 +231,7 @@ export async function buildArena(themeId?: ArenaThemeId): Promise<Arena> {
     for (const [x, z, h] of spikes) shape(spike, ice, x, -0.12 + h / 2, z).scale.set(1, h, 1);
     place('crates_stacked', o + 0.5, -0.12, -(E - 2.2), -0.3, S * 0.6, rgb([0.7, 0.76, 0.82]));
     place('rubble_half', -(o + 0.4), -0.12, -0.6, 0.8, S * 0.45, wallTint);
-  } else {
+  } else if (theme.decor === 'forest_glade') {
     // A glade: no walls, a ring of pines, standing stones, lanterns at the corners.
     cornerTorches();
     const bark = new MeshStandardMaterial({ color: '#5a4030', roughness: 0.95, metalness: 0 });
@@ -273,6 +273,234 @@ export async function buildArena(themeId?: ArenaThemeId): Promise<Arena> {
     shape(boulder, stone, o + 0.7, 0.05, 2.4).scale.set(1.2, 0.6, 1);
     place('rubble_half', -(o + 0.3), -0.12, -0.2, 0.8, S * 0.45, rgb([0.55, 0.55, 0.5]));
     place('barrel_large', o + 0.2, -0.12, 0.3, 0.6, S * 0.6);
+  } else if (theme.decor === 'cathedral') {
+    // The nave: pale stone, crimson banners, columns down both sides, candles everywhere.
+    hall(['banner_shield_red', 'banner_shield_red', 'banner_patternA_red', 'banner_patternA_red']);
+    cornerTorches();
+    for (const side of [-1, 1])
+      for (let k = 0; k < 4; k++)
+        place('column', side * (E + 1.3), -0.12, -(E - 0.6) + k * 2.2, 0, S, wallTint);
+    for (const [x, z] of [
+      [-(E + 0.4), -(E + 0.9)],
+      [E + 0.4, -(E + 0.9)],
+      [-(E + 0.4), E + 0.9],
+      [E + 0.4, E + 0.9],
+      [-(o + 0.2), 0.8],
+      [o + 0.2, -0.8],
+    ] as const) {
+      place('candle_triple', x, -0.12, z, 0, S);
+      flames.push(new Vector3(x, 0.35, z));
+    }
+  } else if (theme.decor === 'ember_pit') {
+    // A volcanic cave: no walls, basalt spires, glowing lava pools that light the board.
+    const basalt = new MeshStandardMaterial({ color: '#2a2422', roughness: 0.95, metalness: 0 });
+    const lava = new MeshStandardMaterial({
+      color: '#ff5a1c',
+      emissive: '#ff4a10',
+      emissiveIntensity: 1.6,
+      roughness: 0.6,
+    });
+    const pool = new CylinderGeometry(1, 1, 0.04, 18);
+    for (const [x, z, r] of [
+      [-(o + 0.6), -(E - 1.2), 0.9],
+      [o + 0.7, 0.2, 1.1],
+      [-(o + 0.4), 2.6, 0.7],
+      [0, wallZ + 0.8, 1.3],
+      [o + 0.4, -(E - 0.4), 0.6],
+    ] as const) {
+      shape(pool, lava, x, -0.1, z, false).scale.set(r, 1, r * 0.8);
+      flames.push(new Vector3(x, 0.2, z));
+    }
+    const spire = new ConeGeometry(0.35, 1, 6);
+    for (let i = -span; i <= span; i++) {
+      const h = 1.6 + ((i * 7 + 21) % 5) * 0.4;
+      shape(spire, basalt, i * 2 + 0.3, -0.12 + h / 2, wallZ - 0.2).scale.set(1.2, h, 1.2);
+    }
+    for (const side of [-1, 1])
+      for (let k = 0; k < span; k++) {
+        const h = 1.2 + ((k * 3 + (side > 0 ? 1 : 0)) % 4) * 0.35;
+        shape(spire, basalt, side * (sideX - 0.3), -0.12 + h / 2, wallZ + 1.6 + k * 2.2).scale.set(1, h, 1);
+      }
+    place('rubble_half', -(o + 0.4), -0.12, 0.4, 0.8, S * 0.5, rgb([0.3, 0.26, 0.24]));
+    place('sword_shield', o + 1.2, 0.15, 1.8, -Math.PI / 2, S * 0.7);
+  } else if (theme.decor === 'temple_court') {
+    // A temple courtyard: red lacquer gates, cherry trees in bloom, paper lanterns.
+    const lacquer = new MeshStandardMaterial({ color: '#b02a22', roughness: 0.5, metalness: 0.05 });
+    const black = new MeshStandardMaterial({ color: '#2a1c18', roughness: 0.6, metalness: 0 });
+    const bark = new MeshStandardMaterial({ color: '#4a3028', roughness: 0.9, metalness: 0 });
+    const bloom = new MeshStandardMaterial({ color: '#f2b0c4', roughness: 0.85, metalness: 0 });
+    const paper = new MeshStandardMaterial({
+      color: '#ffcf9a',
+      emissive: '#ff8a40',
+      emissiveIntensity: 0.9,
+      roughness: 0.8,
+    });
+    const post = new CylinderGeometry(0.12, 0.14, 2.4, 10);
+    const beam = new BoxGeometry(1, 0.16, 0.22);
+    const gate = (x: number, z: number, w: number): void => {
+      shape(post, lacquer, x - w / 2, 1.08, z);
+      shape(post, lacquer, x + w / 2, 1.08, z);
+      shape(beam, black, x, 2.3, z).scale.set(w + 0.9, 1, 1);
+      shape(beam, lacquer, x, 1.85, z).scale.set(w + 0.3, 0.8, 0.8);
+    };
+    gate(0, wallZ + 0.4, 3.2);
+    gate(-(sideX - 0.6), -1, 1.4);
+    gate(sideX - 0.6, -1, 1.4);
+    const trunk = new CylinderGeometry(0.1, 0.16, 1, 7);
+    const puff = new SphereGeometry(1, 10, 8);
+    const cherry = (x: number, z: number, h: number): void => {
+      shape(trunk, bark, x, -0.12 + 0.5 * h, z).scale.set(1, h, 1);
+      for (const [dx, dy, dz, r] of [
+        [0, 1.05, 0, 0.6],
+        [0.4, 0.9, 0.2, 0.45],
+        [-0.4, 0.95, -0.15, 0.45],
+        [0.1, 0.85, -0.4, 0.4],
+      ] as const)
+        shape(puff, bloom, x + dx * h, -0.12 + dy * h, z + dz * h, true).scale.setScalar(r * h * 0.8);
+    };
+    cherry(-(o + 0.8), -(E - 0.8), 1.8);
+    cherry(o + 0.9, -(E - 1.4), 2.0);
+    cherry(-(o + 1.0), 2.4, 1.6);
+    cherry(o + 0.8, 2.6, 1.7);
+    const lantern = new SphereGeometry(0.2, 10, 8);
+    for (const [x, z] of [
+      [-c, -(E + 0.6)],
+      [c, -(E + 0.6)],
+      [-c, E + 0.5],
+      [c, E + 0.5],
+    ] as const) {
+      shape(post, black, x, 0.2, z).scale.set(0.4, 0.3, 0.4);
+      shape(lantern, paper, x, 0.68, z).scale.set(1, 1.3, 1);
+      flames.push(new Vector3(x, 0.7, z));
+    }
+  } else if (theme.decor === 'barrow_field') {
+    // A burial ground: no walls, rows of tombstones, dead trees, green grave lights.
+    cornerTorches();
+    const grave = new MeshStandardMaterial({ color: '#7a7e76', roughness: 0.95, metalness: 0 });
+    const dead = new MeshStandardMaterial({ color: '#3a3430', roughness: 0.95, metalness: 0 });
+    const stone = new BoxGeometry(0.4, 0.6, 0.12);
+    const cap = new CylinderGeometry(0.2, 0.2, 0.12, 10, 1, false, 0, Math.PI);
+    const tomb = (x: number, z: number, tilt: number): void => {
+      shape(stone, grave, x, 0.18, z).rotation.z = tilt;
+      const t = shape(cap, grave, x, 0.48, z);
+      t.rotation.set(Math.PI / 2, 0, Math.PI / 2 + tilt);
+    };
+    for (let i = -span; i <= span; i++)
+      tomb(i * 1.6, wallZ + 0.6 + (i % 2) * 0.4, ((i * 5) % 3) * 0.08 - 0.08);
+    for (const side of [-1, 1])
+      for (let k = 0; k < span + 1; k++)
+        tomb(side * (sideX - 0.6 + (k % 2) * 0.5), wallZ + 2 + k * 1.8, side * 0.06);
+    const limb = new CylinderGeometry(0.05, 0.1, 1, 6);
+    const deadTree = (x: number, z: number, h: number): void => {
+      shape(limb, dead, x, -0.12 + h / 2, z).scale.set(1.6, h, 1.6);
+      for (const [ry, rz, y] of [
+        [0, 0.9, 0.7],
+        [2.1, -0.8, 0.8],
+        [4.2, 0.7, 0.55],
+      ] as const) {
+        const b = shape(limb, dead, x, -0.12 + y * h, z);
+        b.scale.set(0.8, h * 0.45, 0.8);
+        b.rotation.set(0, ry, rz);
+      }
+    };
+    deadTree(-(o + 0.9), -(E - 1.0), 2.2);
+    deadTree(o + 1.0, 0.6, 2.0);
+    deadTree(-(o + 0.6), 2.8, 1.7);
+    place('candle_triple', -(E + 0.4), -0.12, E + 0.9, 0, S);
+    place('candle_triple', E + 0.4, -0.12, E + 0.9, 0, S);
+  } else if (theme.decor === 'sunken_ruins') {
+    // A buried city: broken columns half sunk in sand, dunes, crumbled walls.
+    const sand = new MeshStandardMaterial({ color: '#d8b880', roughness: 0.95, metalness: 0 });
+    const dune = new SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    for (const [x, z, r, h] of [
+      [-(o + 0.6), -(E - 0.8), 1.3, 0.4],
+      [o + 0.8, -(E - 2.0), 1.5, 0.45],
+      [-(o + 0.8), 2.0, 1.1, 0.35],
+      [o + 0.6, 2.6, 1.2, 0.35],
+      [-2.5, wallZ + 0.7, 1.8, 0.5],
+      [2.8, wallZ + 0.9, 1.6, 0.45],
+    ] as const)
+      shape(dune, sand, x, -0.12, z).scale.set(r, h, r * 0.8);
+    for (let i = -span; i <= span; i += 2)
+      place(i % 4 === 0 ? 'wall' : 'wall_arched', i * 2, -0.6, wallZ, 0, S, wallTint);
+    for (const [x, z, broken] of [
+      [-(o + 0.2), -(E - 2.2), false],
+      [o + 0.3, -0.4, true],
+      [-(o + 0.4), 0.8, true],
+      [o + 0.2, E - 0.6, false],
+      [-1.2, wallZ + 1.2, true],
+    ] as const)
+      place(
+        broken ? 'rubble_half' : 'column',
+        x,
+        broken ? -0.12 : -0.4,
+        z,
+        0.3,
+        broken ? S * 0.6 : S,
+        wallTint,
+      );
+    place('barrel_large', -(o + 0.6), -0.12, -0.6, 0.4, S * 0.6, rgb([0.9, 0.8, 0.6]));
+    cornerTorches();
+  } else if (theme.decor === 'mire') {
+    // A drowned wood: black pools, reeds, rotten stumps and pale marsh lights.
+    const water = new MeshStandardMaterial({ color: '#16241a', roughness: 0.15, metalness: 0.4 });
+    const reed = new MeshStandardMaterial({ color: '#6a7a3a', roughness: 0.9, metalness: 0 });
+    const rot = new MeshStandardMaterial({ color: '#3e3424', roughness: 0.95, metalness: 0 });
+    const wisp = new MeshStandardMaterial({
+      color: '#d8ffa0',
+      emissive: '#b8ff70',
+      emissiveIntensity: 1.4,
+      roughness: 0.5,
+    });
+    const pool = new CylinderGeometry(1, 1, 0.03, 18);
+    for (const [x, z, r] of [
+      [-(o + 0.7), -(E - 1.2), 1.1],
+      [o + 0.8, -(E - 2.4), 1.3],
+      [-(o + 0.5), 2.2, 0.9],
+      [o + 0.6, 2.4, 1.0],
+      [0, wallZ + 0.9, 1.6],
+    ] as const)
+      shape(pool, water, x, -0.1, z, false).scale.set(r, 1, r * 0.75);
+    const blade = new ConeGeometry(0.03, 1, 4);
+    let k = 0;
+    for (const [x, z] of [
+      [-(o + 1.4), -(E - 0.8)],
+      [o + 1.6, -(E - 2.0)],
+      [-(o + 1.2), 2.6],
+      [o + 1.3, 2.8],
+      [-1.4, wallZ + 1.2],
+      [1.6, wallZ + 1.0],
+    ] as const)
+      for (let j = 0; j < 6; j++, k++) {
+        const h = 0.6 + ((k * 7) % 5) * 0.12;
+        shape(
+          blade,
+          reed,
+          x + ((j * 37) % 9) * 0.06 - 0.24,
+          -0.12 + h / 2,
+          z + ((j * 23) % 7) * 0.06 - 0.18,
+        ).scale.set(1, h, 1);
+      }
+    const stump = new CylinderGeometry(0.18, 0.26, 1, 7);
+    for (let i = -span; i <= span; i++) {
+      const h = 1.2 + ((i * 5 + 15) % 4) * 0.5;
+      shape(stump, rot, i * 2 + 0.4, -0.12 + h / 2, wallZ - 0.3).scale.set(1, h, 1);
+    }
+    for (const side of [-1, 1])
+      for (let j = 0; j < span; j++) {
+        const h = 0.9 + ((j + (side > 0 ? 2 : 0)) % 3) * 0.5;
+        shape(stump, rot, side * (sideX - 0.4), -0.12 + h / 2, wallZ + 1.8 + j * 2.2).scale.set(1, h, 1);
+      }
+    const orb = new SphereGeometry(0.09, 8, 6);
+    for (const [x, z] of [
+      [-c, -(E + 0.6)],
+      [c, -(E + 0.6)],
+      [-c, E + 0.5],
+      [c, E + 0.5],
+    ] as const) {
+      shape(orb, wisp, x, 0.75, z, false);
+      flames.push(new Vector3(x, 0.75, z));
+    }
   }
 
   return { group: mergeArena(group), flames };
