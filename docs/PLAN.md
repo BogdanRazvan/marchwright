@@ -1649,3 +1649,14 @@ Tuning:
 - `npm run sim -- --runs 500`: bot win rate 35.4% → 33.8%. `npm run factions`: unchanged, the
   Northmen 4 tier was already WEAK at 4.0% before. `npm run comps`: stacking tanks still doesn't pay.
 - Galdr Elder (+0.28) is left to the session reworking its Rune Storm.
+
+## Change: unit review, the archer line (2026-12-03)
+
+Unit by unit review with 10,000 battles per unit at 1v1, 3v3, 6v6, 10v10 and 11v11 against units of the
+same stars and rarity (traits off, no items, shared teammates from outside the group).
+
+- Foot Archer: health 540 → 600. He was 7th of 8 in 3v3 (18.5%); at 650 he averaged 50% over all sizes.
+- Longbowmen: range 10 → 6, attack damage → 115. At range 7 or more he hits the enemy back row from
+  his own; at 6 he must step up. 3v3 69% → 62%, 6v6 67% → 62% (1st of 8 before).
+- `npm run stars` steps: foot_archer > longbowmen +100% → +101% (it fell to +81% with the health buff
+  alone), longbowmen > crossbowmen +101% → +196%.

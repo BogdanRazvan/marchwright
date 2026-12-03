@@ -68,9 +68,9 @@ export default defineCharacter({
     magicResist: 5, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 624, // degrees per second
-    attackDamage: 96, // per basic attack
+    attackDamage: 115, // per basic attack
     attackSpeed: 0.8, // attacks per second
-    range: 10, // 1 = melee, else how many cells away it can attack
+    range: 6, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
   },

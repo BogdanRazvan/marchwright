@@ -28,7 +28,7 @@ describe('templars', () => {
       units.foot_archer?.stats.range,
       units.longbowmen?.stats.range,
       units.crossbowmen?.stats.range,
-    ]).toEqual([4, 10, 6]);
+    ]).toEqual([4, 6, 6]);
     expect([units.monk?.stats.range, units.priest?.stats.range, units.cardinal?.stats.range]).toEqual([
       4, 5, 6,
     ]);
@@ -68,9 +68,10 @@ describe('templars', () => {
   });
 
   it('Longbowmen shoot the farthest enemy they can reach', () => {
-    const r = battle([setup('longbowmen', 3, 7)], [setup('t_dummy', 3, 5), setup('t_dummy', 3, 0)]);
+    // Range 6: the far dummy stands 6 cells off, at the edge of his reach.
+    const r = battle([setup('longbowmen', 3, 7)], [setup('t_dummy', 3, 5), setup('t_dummy', 3, 1)]);
     expect(eventsOf(r, 'attack').find((a) => a.uid === uidOf(r, 'longbowmen'))?.target).toBe(
-      spawned(r, 'enemy', 3, 0),
+      spawned(r, 'enemy', 3, 1),
     );
   });
 
