@@ -1629,3 +1629,23 @@ Tuning:
     longer stops Mystics.
 - Monk: his magic attacks lifted his peer score to +0.13. Laying of Hands 35% → 30% wasn't enough
   (+0.12). With attack damage 40 → 36 he is at +0.09, and the monk > priest step is +171%.
+
+## Change: retune after attack damage types (2026-12-03, spec 0054)
+
+- The Mystics and pure damage units furthest from their peers are retuned. Units already within
+  ±0.11 of the median are left alone.
+  - Weaker: Onmyoji (attack 165 → 140, health 1800 → 1650, burn 80 → 65/s), Fimbul King (attack
+    255 → 210, health 4000 → 3500, cast 600 → 520), Winter Lord (attack 155 → 125, health
+    2500 → 2350), Ice Priest (attack 55 → 48, health 900 → 840), Shade (attack 62 → 56), Banshee
+    (attack 120 → 108).
+  - Stronger: Bone Priest (attack 50 → 58, health 700 → 780), Bone Bishop (attack 118 → 150, health
+    1850 → 2150), Charnel Pontiff (attack 215 → 290, health 3400 → 4000), Dao Initiate (attack
+    70 → 80, health 1000 → 1100), Necromancer (attack 55 → 62).
+- `npm run stars` peer scores, before → after: Onmyoji +0.30 → +0.19, Fimbul King +0.26 → +0.20,
+  Winter Lord +0.22 → +0.14, Ice Priest +0.19 → +0.10, Shade +0.13 → +0.10, Banshee +0.13 → +0.07,
+  Bone Priest −0.19 → −0.11, Bone Bishop −0.25 → −0.12, Charnel Pontiff −0.18 → −0.06, Dao
+  Initiate −0.17 → −0.08, Necromancer −0.11 → −0.06. No step under the floor (bone_bishop >
+  charnel_pontiff +102% → +108%).
+- `npm run sim -- --runs 500`: bot win rate 35.4% → 33.8%. `npm run factions`: unchanged, the
+  Northmen 4 tier was already WEAK at 4.0% before. `npm run comps`: stacking tanks still doesn't pay.
+- Galdr Elder (+0.28) is left to the session reworking its Rune Storm.
