@@ -1662,3 +1662,6 @@ same stars and rarity (traits off, no items, shared teammates from outside the g
   alone), longbowmen > crossbowmen +101% → +196%.
 - Monk: max mana 60 → 65. He was 1st of 9 at 3v3 (74.5%) and 2nd on average (58.5%); now 3v3 68.5%,
   average 55.3% (3rd). 70 tested too: 50.8% average, too low for a rare healer.
+- Priest: Medicine heals 230 then 40 a second for 4s (was 170 and 32): 390 in all, 1.45 times the
+  Monk's. He was 6th of 9 (46.3% average); now 51.3% (4th). His ability text uses tokens for every
+  number.
