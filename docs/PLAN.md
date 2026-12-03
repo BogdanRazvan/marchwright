@@ -1599,3 +1599,9 @@ Tuning:
 - Longbowmen health 870 → 920 (you asked during the unit review). The Foot Archer step was the only
   one under the floor. `npm run stars`: foot_archer > longbowmen +99% → +100%, longbowmen > crossbowmen
   +106% (unchanged), peer score −0.11 → −0.10.
+
+## Change: Crossbowmen fire slower, heavier bolts (2026-12-03, unit review)
+
+- Crossbowmen attack speed 0.85 → 0.75 and attack damage 260 → 315 (you picked "same power, heavier
+  bolts"). The first try at 285 dropped the step to +86%, because slower attacks also slow his mana.
+  `npm run stars`: longbowmen > crossbowmen +106% → +101%, peer score +0.05 → +0.05.
