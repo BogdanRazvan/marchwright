@@ -87,7 +87,7 @@ export default defineCharacter({
       id: 'harry',
       name: 'Harry',
       role: 'Rides down the archers and ties them up.',
-      description: 'Goes for the nearest ranged enemy; each hit [stun:taunts 1.5s] and [frost:chills].',
+      description: 'Goes for the nearest ranged enemy; each hit [stun:taunts 1.5s] and adds [frost:frost].',
       headline: 'Hunts archers',
       triggers: [
         {
@@ -99,16 +99,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [
-                {
-                  type: 'dot',
-                  id: 'frost',
-                  dps: { flat: 25 },
-                  durationSec: 2,
-                  damageType: 'magic',
-                  stats: { pct: { attackSpeed: -30, moveSpeed: -55 } },
-                },
-              ],
+              effects: [{ type: 'ailment', element: 'frost', dps: { flat: 25 } }],
             },
           ],
         },

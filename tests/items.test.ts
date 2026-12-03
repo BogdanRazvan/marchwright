@@ -189,7 +189,7 @@ describe('item effects', () => {
     const r = battle([setup('t_zapper', 2, 3, { items: ['frost_sigil'] })], [setup('t_dummy', 2, 2)]);
     expect(
       eventsOf(r, 'statusApplied').some(
-        (s) => s.status === 'chill' && s.uid === uidOf(r, 't_dummy', 'enemy'),
+        (s) => s.status === 'frost' && s.uid === uidOf(r, 't_dummy', 'enemy'),
       ),
     ).toBe(true);
   });

@@ -57,7 +57,7 @@ describe('Ofuda Scribe', () => {
     expect(cast).toBeDefined();
     const burned = new Set(
       eventsOf(r, 'statusApplied')
-        .filter((e) => e.status === 'burn' && e.tick === cast?.tick)
+        .filter((e) => e.status === 'fire' && e.tick === cast?.tick)
         .map((e) => e.uid),
     );
     expect(burned.size).toBe(2);
@@ -72,7 +72,7 @@ describe('Onmyōji', () => {
     );
     const cast = eventsOf(r, 'abilityCast')[0];
     const at = eventsOf(r, 'statusApplied').filter((e) => e.tick === cast?.tick);
-    const burned = new Set(at.filter((e) => e.status === 'burn').map((e) => e.uid));
+    const burned = new Set(at.filter((e) => e.status === 'fire').map((e) => e.uid));
     const stunned = new Set(at.filter((e) => e.status === 'stun').map((e) => e.uid));
     expect(burned.size).toBe(3);
     expect(stunned).toEqual(burned);
@@ -86,7 +86,7 @@ describe('Onmyōji', () => {
     expect(died).toBeDefined();
     // Fox fire may already have lit the dummy; the jump re-lights it on the frail's death tick.
     const jump = eventsOf(r, 'statusApplied').find(
-      (e) => e.status === 'burn' && e.uid === dummy && e.tick === died?.tick,
+      (e) => e.status === 'fire' && e.uid === dummy && e.tick === died?.tick,
     );
     expect(jump).toBeDefined();
   });
@@ -127,7 +127,7 @@ describe('spreading dots', () => {
     const died = eventsOf(r, 'unitDied').find((e) => e.uid === frail);
     expect(died).toBeDefined();
     return eventsOf(r, 'statusApplied').filter(
-      (e) => e.status === 'burn' && e.uid === dummy && e.tick === died?.tick,
+      (e) => e.status === 'fire' && e.uid === dummy && e.tick === died?.tick,
     );
   };
 

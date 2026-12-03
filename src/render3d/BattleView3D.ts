@@ -260,15 +260,13 @@ const CONTROL_STATUSES = new Set([
   'stun',
   'root',
   'taunt',
-  'burn',
+  'fire',
   'poison',
   'frost',
-  'chill',
   'bleed',
   'stealth',
-  // Lifted after a catch, and the Foot Archer's hobble (spec 0044): not buffs.
+  // Lifted after a catch (spec 0044): not a buff.
   'lifted',
-  'hobbled',
 ]);
 
 /** Whether the unit is playing a hit reaction (a new blow may restart one, never an attack or a cast). */
@@ -337,6 +335,8 @@ interface Unit {
   alive: boolean;
   deadAt: number;
   readonly statuses: Set<string>;
+  /** Ailment stack counts by element (spec 0055). */
+  readonly stacks: Map<string, number>;
   /** Procedural spine / chest / head layer (null if the model lacks the bones). */
   readonly rig: BodyRig | null;
   /** What the layer is asked to do this frame (reused). */
@@ -411,7 +411,7 @@ const CSS = `
 .mw3-bar .mn i{display:block;height:100%;background:#5aa0e6}
 .mw3-bar .pips{position:absolute;left:50%;top:-11px;transform:translateX(-50%);font-size:10px;letter-spacing:1px;text-shadow:0 1px 2px #000}
 .mw3-bar .st{position:absolute;left:100%;top:-3px;margin-left:3px;display:flex;gap:2px}
-.mw3-bar .st b{width:11px;height:11px;border-radius:50%;border:1px solid #000;display:block}
+.mw3-bar .st b{width:11px;height:11px;border-radius:50%;border:1px solid #000;display:block;font:700 8px/9px sans-serif;color:#000;text-align:center}
 .mw3-num{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:22px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.8);animation:mw3float .95s ease-out forwards;white-space:nowrap}
 .mw3-num.small{font-size:16px}
 .mw3-num.big{font-size:28px}
@@ -429,10 +429,9 @@ const CSS = `
 const STATUS_COLOR: Record<string, string> = {
   stun: '#f1c94b',
   root: '#7fae4a',
-  burn: '#f0803a',
+  fire: '#f0803a',
   poison: '#8fd14f',
   bleed: '#c2312b',
-  chill: '#9fd6f5',
   frost: '#9fd6f5',
   taunt: '#d65a4a',
   stealth: '#9a8fb0',
@@ -1818,6 +1817,7 @@ export class BattleView3D {
       maxMana: u.maxMana,
       alive: u.alive,
       statuses: [...u.statuses],
+      stacks: Object.fromEntries(u.stacks),
       tick: Math.floor(this.cursor),
     };
   }
@@ -1902,8 +1902,8 @@ export class BattleView3D {
       // its cadence follows the actual travel speed (no ice skating).
       const cells = Math.hypot(u.toX - u.fromX, u.toY - u.fromY);
       const speed = moving ? cells / (span / this.tps) : 0;
-      // At rest: the unit's own idle rate, slowed while frost or chill grips it.
-      const chilled = u.statuses.has('frost') ? 0.45 : u.statuses.has('chill') ? 0.7 : 1;
+      // At rest: the unit's own idle rate, slower with every frost stack (spec 0055).
+      const chilled = 1 - 0.09 * Math.min(6, u.stacks.get('frost') ?? 0);
       gaitSpeed = speed * chilled;
       // A rider sits its idle while the horse does the running.
       u.base.timeScale =
@@ -1966,8 +1966,8 @@ export class BattleView3D {
       sh.hitDir.value.copy(this.hitDirView.copy(u.hitFrom).transformDirection(this.cam.matrixWorldInverse));
     } else sh.hitAmt.value = 0;
     // Lasting tints: frost chills, a burn flickers, the rarest units carry their own glow.
-    const frozen = u.alive && (u.statuses.has('frost') || u.statuses.has('chill'));
-    const burning = u.alive && u.statuses.has('burn');
+    const frozen = u.alive && u.statuses.has('frost');
+    const burning = u.alive && u.statuses.has('fire');
     const own = u.look.stars >= 4 || u.look.boss;
     const tint = frozen ? '#6fb8ff' : burning ? '#ff6a1f' : own ? u.look.color : null;
     const glow = frozen
@@ -2496,7 +2496,7 @@ export class BattleView3D {
       r.lookYaw = this.lookYaw(u);
       r.coil = u.alive ? this.coil(u) : 0;
       r.daze = u.alive && u.statuses.has('stun') ? 1 : 0;
-      r.shiver = !u.alive ? 0 : u.statuses.has('frost') ? 1 : u.statuses.has('chill') ? 0.55 : 0;
+      r.shiver = !u.alive ? 0 : Math.min(1, (u.stacks.get('frost') ?? 0) / 3);
       r.breath = resting ? 1 : 0;
       const span = u.moveEnd - u.moveStart;
       const pace = moving
@@ -2800,6 +2800,7 @@ export class BattleView3D {
       alive: true,
       deadAt: -1,
       statuses: new Set(),
+      stacks: new Map(),
       rig: BodyRig.create(model.root, vary(e.uid, 1) * Math.PI * 2),
       rigIn: restDrive(),
       focus: null,
@@ -2891,7 +2892,9 @@ export class BattleView3D {
         .map((s) => {
           const b = document.createElement('b');
           b.style.background = STATUS_COLOR[s] ?? '#fff';
-          b.title = s;
+          const n = u.stacks.get(s) ?? 0;
+          b.title = n > 1 ? `${s} ×${n}` : s;
+          if (n > 1) b.textContent = String(n);
           return b;
         }),
     );
@@ -3418,6 +3421,7 @@ export class BattleView3D {
         if (!u || !u.alive) return;
         const fresh = !u.statuses.has(e.status);
         u.statuses.add(e.status);
+        if (e.stacks !== undefined) u.stacks.set(e.status, e.stacks);
         if (!CONTROL_STATUSES.has(e.status)) u.buffs.add(e.status);
         this.updateBars(u);
         if (!fx || !fresh) return;
@@ -3436,7 +3440,7 @@ export class BattleView3D {
             size: 0.13,
             star: true,
           });
-        else if (e.status === 'burn')
+        else if (e.status === 'fire')
           this.fx.particlesAt(this.chest(u), '#ff7a30', now, {
             count: 8,
             spread: 0.18,
@@ -3445,7 +3449,7 @@ export class BattleView3D {
             life: 0.6,
             size: 0.13,
           });
-        else if (e.status === 'chill' || e.status === 'frost')
+        else if (e.status === 'frost')
           this.fx.particlesAt(head, '#bfe8ff', now, {
             count: 8,
             spread: 0.3,
@@ -3512,6 +3516,7 @@ export class BattleView3D {
         const u = this.units.get(e.uid);
         if (!u) return;
         u.statuses.delete(e.status);
+        u.stacks.delete(e.status);
         u.buffs.delete(e.status);
         this.updateBars(u);
         return;
@@ -3521,6 +3526,7 @@ export class BattleView3D {
         if (!u) return;
         u.alive = false;
         u.statuses.clear();
+        u.stacks.clear();
         u.shield = 0;
         this.updateBars(u);
         // The killing blow decides the fall: thrown back from the front, crumpling forward from

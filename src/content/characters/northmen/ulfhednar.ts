@@ -86,30 +86,20 @@ export default defineCharacter({
     cast: {
       id: 'hurled_axes_storm',
       name: 'Hurled Axe',
-      description:
-        'Farthest, nearest ranged and a random enemy: [dmg:{0.0} each], [frost:chill {0.1.durationSec}s] ({0.1}/s).',
+      description: 'Farthest, nearest ranged and a random enemy: [dmg:{0.0} each], [frost:frost {0.1}/s].',
       headline: 'Chilling throws',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
-          effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } },
-            frost(60, 3),
-          ],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } }, frost(60)],
         },
         {
           target: { kind: 'nearest', team: 'enemies', ranged: true },
-          effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } },
-            frost(60, 3),
-          ],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } }, frost(60)],
         },
         {
           target: { kind: 'random', team: 'enemies', count: 1 },
-          effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } },
-            frost(60, 3),
-          ],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } }, frost(60)],
         },
       ],
     },

@@ -178,7 +178,7 @@ const units: UnitDef[] = [
       ]),
     },
   ),
-  // Stacking burn on every hit, up to 3 stacks.
+  // A fire stack on every hit (spec 0055: up to the element's cap of 5).
   unit(
     'm_burner',
     { attackDamage: 1 },
@@ -189,17 +189,7 @@ const units: UnitDef[] = [
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [
-                {
-                  type: 'dot',
-                  id: 'burn',
-                  dps: { flat: 10 },
-                  durationSec: 5,
-                  damageType: 'magic',
-                  stacks: true,
-                  maxStacks: 3,
-                },
-              ],
+              effects: [{ type: 'ailment', element: 'fire', dps: { flat: 10 } }],
             },
           ],
         },
@@ -297,8 +287,8 @@ describe('templar mechanics', () => {
     const ticks = eventsOf(r, 'damage').filter((d) => d.cause === 'dot');
     const amounts = ticks.map((d) => d.amount);
     expect(Math.max(...amounts)).toBeGreaterThan(Math.min(...amounts));
-    // Capped at three stacks of 10 per second, in half-second pulses (before magic resist).
-    expect(Math.max(...amounts)).toBeLessThanOrEqual(15);
+    // Capped at five stacks of 10 per second, in half-second pulses (before magic resist).
+    expect(Math.max(...amounts)).toBeLessThanOrEqual(25);
   });
 
   it('splits a row heal between the allies in the most hurt unit’s row', () => {

@@ -372,7 +372,7 @@ export const combinedItems = [
     'frost_sigil',
     'Frost Sigil',
     ['focus_shard', 'mana_vial'],
-    'Ability damage chills targets: {0.0.0.buff.stats.pct.attackSpeed}% attack speed for {0.0.0}s.',
+    'Ability hits add {0.0.0.stacks} [frost:frost] stacks, each slowing attacks {ailment.frost.perStack.attackSpeed}%.',
     {
       triggers: [
         {
@@ -380,17 +380,7 @@ export const combinedItems = [
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [
-                {
-                  type: 'buff',
-                  buff: {
-                    id: 'chill',
-                    durationSec: 3,
-                    stacking: 'refresh',
-                    stats: { pct: { attackSpeed: -30 } },
-                  },
-                },
-              ],
+              effects: [{ type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 2 }],
             },
           ],
         },

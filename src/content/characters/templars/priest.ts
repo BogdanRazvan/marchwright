@@ -95,7 +95,7 @@ export default defineCharacter({
       name: 'Searing Faith',
       role: 'Burns one foe hotter with every blow.',
       description:
-        'Each attack: [burn:burn {0.0.0}/s] for [time:{0.0.0.durationSec}s], stacks up to {0.0.0.maxStacks}.',
+        'Each attack: [burn:fire {0.0.0}/s] for [time:{0.0.0.durationSec}s], up to {0.0.0.cap} stacks.',
       headline: 'Stacking burn',
       triggers: [
         {
@@ -103,17 +103,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [
-                {
-                  type: 'dot',
-                  id: 'burn',
-                  dps: { flat: 14 },
-                  durationSec: 3,
-                  damageType: 'magic',
-                  stacks: true,
-                  maxStacks: 5,
-                },
-              ],
+              effects: [{ type: 'ailment', element: 'fire', dps: { flat: 14 } }],
             },
           ],
         },

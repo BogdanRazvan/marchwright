@@ -74,7 +74,11 @@ function TraitCard({
       <div className="fl-tiers">
         {t.thresholds.map((th) => {
           const mods = formatMods(th.stats ?? {});
-          const text = describe(th.description, th, 'triggers', { level: 1, abilityPower: 0 });
+          const text = describe(th.description, th, 'triggers', {
+            level: 1,
+            abilityPower: 0,
+            ailments: ctx.config.ailments,
+          });
           return (
             <div key={th.count} className="fl-tier">
               <span className={`fl-count ${th.match === 'exactly' ? 'exact' : ''}`}>

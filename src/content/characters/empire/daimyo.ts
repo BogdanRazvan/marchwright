@@ -85,21 +85,14 @@ export default defineCharacter({
       id: 'sweeping_yari',
       name: 'Sweeping Yari',
       description:
-        'Every enemy within {0.target.radius} cells: [dmg:{0.0} damage], [dmg:bleed {0.1} per cell] for [time:{0.1.durationSec}s], hurled back {0.2} cell.',
+        'Every enemy within {0.target.radius} cells: [dmg:{0.0} damage], [dmg:bleed {0.1}/s], hurled back {0.2} cell.',
       headline: 'Spinning sweep',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
           effects: [
             { type: 'damage', damageType: 'physical', amount: { flat: 420, ap: true } },
-            {
-              type: 'dot',
-              id: 'bleed',
-              dps: { flat: 70 },
-              durationSec: 5,
-              damageType: 'physical',
-              onMove: true,
-            },
+            { type: 'ailment', element: 'bleed', dps: { flat: 70 } },
             { type: 'knockback', cells: 1 },
           ],
         },
@@ -110,7 +103,7 @@ export default defineCharacter({
       name: 'Piercing Yari',
       role: 'Each thrust runs through to the foe behind.',
       description:
-        'At 2 cells [dmg:+{stats.flat.reachBonus}% damage]. Hits [dmg:bleed {0.0.0}/cell] [time:{0.0.0.durationSec}s] and run through to the foe behind: [dmg:{0.1.0}], same bleed.',
+        'At 2 cells [dmg:+{stats.flat.reachBonus}% damage]. Hits [dmg:bleed {0.0.0}/s] and run through to the foe behind: [dmg:{0.1.0}], same bleed.',
       headline: 'Thrusts pierce and bleed',
       stats: { flat: { reachBonus: 80 } },
       triggers: [
@@ -119,16 +112,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [
-                {
-                  type: 'dot',
-                  id: 'bleed',
-                  dps: { flat: 40 },
-                  durationSec: 4,
-                  damageType: 'physical',
-                  onMove: true,
-                },
-              ],
+              effects: [{ type: 'ailment', element: 'bleed', dps: { flat: 40 } }],
             },
             {
               target: { kind: 'line', team: 'enemies', beyond: 1, first: true },
@@ -138,14 +122,7 @@ export default defineCharacter({
                   damageType: 'physical',
                   amount: { pct: { of: 'selfAttackDamage', value: 80 } },
                 },
-                {
-                  type: 'dot',
-                  id: 'bleed',
-                  dps: { flat: 40 },
-                  durationSec: 4,
-                  damageType: 'physical',
-                  onMove: true,
-                },
+                { type: 'ailment', element: 'bleed', dps: { flat: 40 } },
               ],
             },
           ],

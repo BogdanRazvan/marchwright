@@ -18,6 +18,8 @@ export interface UnitInspect {
   readonly alive: boolean;
   /** Statuses on it now: crowd control, damage over time and buffs, by id. */
   readonly statuses: readonly string[];
+  /** Ailment stack counts by element (spec 0055), e.g. { frost: 4 }. */
+  readonly stacks: Readonly<Record<string, number>>;
   /** The battle tick being shown (for the stat log). */
   readonly tick: number;
 }

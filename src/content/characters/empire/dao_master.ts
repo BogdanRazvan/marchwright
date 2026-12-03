@@ -109,7 +109,7 @@ export default defineCharacter({
       name: 'Five Phases',
       role: 'Every foe starts the fight poisoned, frozen or burning.',
       description:
-        'At the start, every enemy gets one for [time:{0.0.0.durationSec}s]: [poison:poison {0.0.0}/s], [frost:frost {0.0.1}/s] or [burn:burn {0.0.2}/s].',
+        'At the start, every enemy gets one for [time:{0.0.0.durationSec}s]: [poison:poison {0.0.0}/s], [frost:frost {0.0.1}/s] or [burn:fire {0.0.2}/s].',
       headline: 'Opening curse',
       triggers: [
         {
@@ -119,7 +119,7 @@ export default defineCharacter({
             {
               target: { kind: 'all', team: 'enemies' },
               pickOne: true,
-              effects: [poison(55, 6), frost(35, 6), fire(70, 6)],
+              effects: [poison(55), frost(35), fire(70)],
             },
           ],
         },

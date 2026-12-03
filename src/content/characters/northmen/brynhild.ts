@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'winged_descent_queen',
       name: 'Winged Descent',
       description:
-        'Leaps to the most hurt ally: [shield:shield {0.1}] [time:{0.1.durationSec}s]; enemies beside it [stun:stun {1.0}s] + [frost:chill {1.1.durationSec}s].',
+        'Leaps to the most hurt ally: [shield:shield {0.1}] [time:{0.1.durationSec}s]; enemies beside it [stun:stun {1.0}s] + [frost:frost {1.1}/s].',
       headline: 'Leap, shield, freeze',
       steps: [
         {
@@ -97,14 +97,7 @@ export default defineCharacter({
           target: { kind: 'area', center: 'previous', radius: 1, team: 'enemies' },
           effects: [
             { type: 'stun', durationSec: 1.5 },
-            {
-              type: 'dot',
-              id: 'chill',
-              dps: { flat: 30 },
-              durationSec: 3,
-              damageType: 'magic',
-              stats: { pct: { attackSpeed: -15, moveSpeed: -30 } },
-            },
+            { type: 'ailment', element: 'frost', dps: { flat: 30 } },
           ],
         },
       ],

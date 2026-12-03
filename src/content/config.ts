@@ -59,6 +59,25 @@ export const config: GameConfig = {
       critDamage: 1.5,
     },
   },
+  // Stacking ailments (spec 0055). Each stack deals its applier's damage per second.
+  ailments: {
+    fire: { cap: 5, durationSec: 3, damageType: 'magic', perStack: { attackSpeed: 0, moveSpeed: 0 } },
+    frost: {
+      cap: 6,
+      durationSec: 3,
+      damageType: 'magic',
+      perStack: { attackSpeed: -5, moveSpeed: -8 },
+      chilledAt: 3,
+    },
+    poison: { cap: 12, durationSec: 4, damageType: 'magic', perStack: { attackSpeed: -1, moveSpeed: -3 } },
+    bleed: {
+      cap: 5,
+      durationSec: 4,
+      damageType: 'physical',
+      perStack: { attackSpeed: 0, moveSpeed: 0 },
+      movingMult: 2,
+    },
+  },
   terrain: {
     // 0 for now (your call, 2026-12-01): the layouts stay in content, but no map uses them yet.
     chance: 0,

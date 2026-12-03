@@ -1,5 +1,4 @@
 import { defineCharacter } from '../define';
-import { ELEMENTS } from '../../elements';
 
 /** The Barrow Host (spec 0052): the plague lord, gilded, reading the rot from his book. */
 export default defineCharacter({
@@ -93,7 +92,7 @@ export default defineCharacter({
       name: 'Plague Flask',
       headline: 'Poison a crowd',
       description:
-        'Hits the thickest crowd: [magic:{0.0} magic damage] and [poison:plague {0.1}/s] for [time:{0.1.durationSec}s].',
+        'Hits the thickest crowd: [magic:{0.0} magic damage] and [poison:poison {0.1}/s] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -111,17 +110,7 @@ export default defineCharacter({
                 ap: true,
               },
             },
-            {
-              type: 'dot',
-              id: 'plague',
-              dps: {
-                flat: 45,
-              },
-              durationSec: 5,
-              damageType: 'magic',
-              stats: ELEMENTS.poison.slow,
-              burst: 1,
-            },
+            { type: 'ailment', element: 'poison', dps: { flat: 45 }, burst: 1 },
           ],
         },
       ],
@@ -132,7 +121,7 @@ export default defineCharacter({
       role: 'Every corpse he poisons poisons the next.',
       headline: 'Plague spreads on death',
       description:
-        'Attacks [poison:plague {0.0.0}/s] for [time:{0.0.0.durationSec}s]; a plagued enemy that dies spreads it to enemies within {0.0.0.burst} cell.',
+        'Attacks [poison:poison {0.0.0}/s] for [time:{0.0.0.durationSec}s]; a poisoned enemy that dies passes its stacks to enemies within {0.0.0.burst} cell.',
       triggers: [
         {
           trigger: 'onAttackHit',
@@ -141,19 +130,7 @@ export default defineCharacter({
               target: {
                 kind: 'eventTarget',
               },
-              effects: [
-                {
-                  type: 'dot',
-                  id: 'plague',
-                  dps: {
-                    flat: 45,
-                  },
-                  durationSec: 4,
-                  damageType: 'magic',
-                  stats: ELEMENTS.poison.slow,
-                  burst: 1,
-                },
-              ],
+              effects: [{ type: 'ailment', element: 'poison', dps: { flat: 45 }, burst: 1 }],
             },
           ],
         },

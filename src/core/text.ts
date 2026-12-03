@@ -1,4 +1,5 @@
-import type { Amount, AmountSource, Effect } from './effects/types';
+import type { AilmentRule } from './config/types';
+import type { AilmentElement, Amount, AmountSource, Effect } from './effects/types';
 import type { Scalar } from './ids';
 import { atLevel } from './scalar';
 
@@ -8,6 +9,8 @@ import { atLevel } from './scalar';
  *
  *   {path}     dot path into the definition, e.g. {steps.0.effects.1.durationSec}
  *   {path%}    same, shown as a percentage (0.25 -> 25%)
+ *   {ailment.frost.cap}  an element's rule from config (spec 0055): cap, durationSec,
+ *              perStack.attackSpeed, perStack.moveSpeed (shown without the minus), movingMult, chilledAt
  *
  * Shorthands (leading numbers): on an ability `{s}` = steps.s and `{s.e}` = steps.s.effects.e;
  * on an item or trait threshold `{t}` = triggers.t, `{t.s}` = triggers.t.steps.s and
@@ -20,6 +23,8 @@ export interface TextOpts {
   readonly level: number;
   /** Ability power of the unit, for amounts flagged `ap`. */
   readonly abilityPower: number;
+  /** Element rules from config, for `{ailment.*}` tokens (spec 0055). */
+  readonly ailments: Readonly<Record<AilmentElement, AilmentRule>>;
 }
 
 const SOURCE_LABEL: Record<AmountSource, string> = {
@@ -67,7 +72,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'shield':
     case 'gainMana':
       return formatAmount(e.amount, o);
-    case 'dot':
+    case 'ailment':
       return formatAmount(e.dps, o);
     case 'hot':
       return formatAmount(e.hps, o);
@@ -125,11 +130,26 @@ function expandShorthand(path: string, kind: 'ability' | 'triggers'): string {
   return path;
 }
 
-function resolvePath(root: unknown, path: string): unknown {
+/** Config slows are negative; tooltips say "slows by", so show their size. */
+function absScalar(v: unknown): unknown {
+  return typeof v === 'number' ? Math.abs(v) : v;
+}
+
+function resolvePath(root: unknown, path: string, o?: TextOpts): unknown {
   let cur: unknown = root;
   for (const seg of path.split('.')) {
     if (cur === null || typeof cur !== 'object') return undefined;
-    cur = (cur as Record<string, unknown>)[seg];
+    const rec = cur as Record<string, unknown>;
+    if (seg === 'stacks' && isEffect(cur) && cur.type === 'ailment' && cur.stacks === undefined) {
+      cur = 1;
+      continue;
+    }
+    // An ailment effect also answers with its element's rule (spec 0055): {0.1.durationSec}, {0.1.cap}.
+    if (!(seg in rec) && o && isEffect(cur) && cur.type === 'ailment') {
+      cur = (o.ailments[cur.element] as unknown as Record<string, unknown>)[seg];
+      continue;
+    }
+    cur = rec[seg];
   }
   return cur;
 }
@@ -147,7 +167,9 @@ export function renderTemplate(
   const text = template.replace(/\{([^}]+)\}/g, (_m, raw: string) => {
     const percent = raw.endsWith('%');
     const token = percent ? raw.slice(0, -1) : raw;
-    const v = resolvePath(root, expandShorthand(token, kind));
+    const v = token.startsWith('ailment.')
+      ? absScalar(resolvePath(o.ailments, token.slice('ailment.'.length)))
+      : resolvePath(root, expandShorthand(token, kind), o);
     if (v === undefined) {
       error ??= `unresolved token {${raw}}`;
       return `{${raw}}`;

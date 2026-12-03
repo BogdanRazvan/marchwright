@@ -46,9 +46,9 @@ const abilities: AbilityDef[] = [
   ability('t_hide', on({ kind: 'self' }, { type: 'stealth', durationSec: 3 })),
   ability('t_root', on(tgt, { type: 'root', durationSec: 3 })),
   ability('t_push', on(tgt, { type: 'knockback', cells: 2 })),
-  ability('t_bleed', on(tgt, bleed(50, 5), { type: 'knockback', cells: 2 })),
-  ability('t_poison', on(tgt, poison(10, 5))),
-  ability('t_frost', on(tgt, frost(10, 5))),
+  ability('t_bleed', on(tgt, bleed(50), { type: 'knockback', cells: 2 })),
+  ability('t_poison', on(tgt, poison(10, 12))),
+  ability('t_frost', on(tgt, frost(10, 6))),
   ability('t_turret_idle', on({ kind: 'self' }, { type: 'gainMana', amount: { flat: 0 } })),
   ability('t_build', on({ kind: 'self' }, { type: 'summon', unit: 't_turret', count: 2 })),
 ];
@@ -209,14 +209,16 @@ describe('control', () => {
 });
 
 describe('damage over time', () => {
-  it('bleed hurts per cell moved, not over time', () => {
+  it('bleed hurts over time, double while its target is on the move', () => {
     const r = run([setup('t_bleed', 2, 3)], [setup('t_dummy', 2, 2)]);
     const enemy = uidOf(r, 't_dummy', 'enemy');
     const dots = eventsOf(r, 'damage').filter((d) => d.cause === 'dot' && d.target === enemy);
-    expect(dots[0]?.amount).toBe(100); // pushed 2 cells x 50
+    // 50 a second in half-second pulses, doubled while the pushed dummy walks back in.
+    expect(dots[0]?.amount).toBe(50);
+    expect(dots.some((d) => d.amount === 25)).toBe(true);
   });
 
-  it('poison slows movement and frost slows attacks', () => {
+  it('poison slows movement and frost slows attacks, at full stacks', () => {
     // Poisoned striker walks slower: each step takes longer.
     const clean = run([setup('t_dummy', 2, 7)], [setup('t_striker', 2, 0)]);
     const poisoned = run([setup('t_poison', 2, 7)], [setup('t_striker', 2, 0)]);

@@ -173,8 +173,8 @@ export function spellLook(ability: AbilityDef | undefined, faction: string): Spe
           damage = true;
           if (e.damageType === 'true') damageTrue = true;
           break;
-        case 'dot':
-          if (e.id === 'burn' || e.id === 'frost' || e.id === 'poison' || e.id === 'bleed') dot ??= e.id;
+        case 'ailment':
+          dot ??= e.element === 'fire' ? 'burn' : e.element;
           damage = true;
           break;
         case 'stun':
@@ -218,7 +218,7 @@ export function spellLook(ability: AbilityDef | undefined, faction: string): Spe
       if (
         enemiesArea &&
         area === null &&
-        (e.type === 'damage' || e.type === 'dot' || e.type === 'root' || e.type === 'stun')
+        (e.type === 'damage' || e.type === 'ailment' || e.type === 'root' || e.type === 'stun')
       )
         area = { center: t.center === 'self' ? 'self' : 'target', radius: t.radius };
     }

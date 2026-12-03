@@ -1,14 +1,16 @@
 import type { GameCtx } from '../context';
 import type { AbilityDef, TraitThreshold, UnitDef } from '../defs';
-import type {
-  Amount,
-  BuffSpec,
-  DamageType,
-  Effect,
-  EffectStep,
-  TargetSelector,
-  Trigger,
-  TriggeredEffect,
+import {
+  AILMENT_ELEMENTS,
+  type AilmentElement,
+  type Amount,
+  type BuffSpec,
+  type DamageType,
+  type Effect,
+  type EffectStep,
+  type TargetSelector,
+  type Trigger,
+  type TriggeredEffect,
 } from '../effects/types';
 import type { BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
 import { createRng, type Rng } from '../rng';
@@ -53,22 +55,33 @@ interface TriggerReg {
   readyAt: number;
 }
 
+/** Heal over time (`hot`): heals `perPulse` every half second until `until`. */
 interface Dot {
   readonly id: StatusId;
   readonly source: Unit;
   perPulse: number;
   until: number;
-  readonly damageType: DamageType;
-  readonly stats: StatMods | undefined;
-  /** Bleed: perPulse is dealt per cell moved instead of every half second. */
-  readonly onMove: boolean;
-  /** Heal over time: perPulse heals instead of damaging. */
-  readonly heal: boolean;
-  /** Spreads: when its bearer dies, it jumps to the bearer's nearest ally for this many ticks (0 = never). */
-  spreadTicks: number;
-  /** Corpse Burst (spec 0052): radius it bursts to on its bearer's death (0 = never), and its full length. */
+}
+
+/** One stack of an ailment (spec 0055): its applier and half its damage per second. */
+interface Stack {
+  readonly source: Unit;
+  readonly perPulse: number;
+  /** Copied by a spread or a burst: never spreads or bursts again. */
+  readonly copied: boolean;
+  /** Order it landed, for ties and kill credit. */
+  readonly seq: number;
+}
+
+/** A target's shared pile of one element (spec 0055). */
+interface Pile {
+  stacks: Stack[];
+  until: number;
+  nextPulse: number;
+  /** Any stack asked to spread on death. */
+  spreads: boolean;
+  /** Largest Corpse Burst radius any stack asked for (0 = none). */
   burst: number;
-  burstTicks: number;
 }
 
 interface Shield {
@@ -181,6 +194,10 @@ interface Unit {
   readonly summoned: boolean;
   statuses: StatusInst[];
   dots: Dot[];
+  /** Ailment piles by element (spec 0055); always walked in `AILMENT_ELEMENTS` order. */
+  piles: Partial<Record<AilmentElement, Pile>>;
+  /** Travelling between cells until this tick (bleed hurts double, spec 0055). */
+  travelUntil: number;
   regs: TriggerReg[];
   dmgDealt: number;
   dmgTaken: number;
@@ -245,8 +262,6 @@ interface PendingHit {
 }
 
 const MAX_DEPTH = 3;
-/** Damage over time that counts as chilled (spec 0048): the Northmen trait and frost, Frostbite, the winter. */
-const CHILL_DOTS: ReadonlySet<string> = new Set(['frost', 'chill', 'winter']);
 
 /** Control effects an untouchable unit shrugs off from enemies (spec 0046). */
 const CONTROL: ReadonlySet<Effect['type']> = new Set(['stun', 'root', 'taunt', 'knockback', 'pull']);
@@ -263,9 +278,9 @@ const DIRS: readonly (readonly [number, number])[] = [
 
 export const cheb = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-/** Whether a unit carries a status or a harmful damage over time with this id (`targetHas`). */
+/** Whether a unit carries a status or an ailment pile with this id (`targetHas`). */
 const carries = (u: Unit, id: StatusId): boolean =>
-  u.statuses.some((s) => s.id === id) || u.dots.some((d) => d.id === id && !d.heal);
+  u.statuses.some((s) => s.id === id) || (u.piles[id as AilmentElement]?.stacks.length ?? 0) > 0;
 const cellKey = (c: Cell): number => c.y * BOARD_W + c.x;
 const inBounds = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < BOARD_W && y < BOARD_H;
 
@@ -285,6 +300,8 @@ class Battle {
   readonly statLog: StatSnapshot[] = [];
   private readonly loggedStats = new Map<BattleUid, Stats>();
   readonly units: Unit[] = [];
+  /** Order stacks landed in (spec 0055). */
+  private stackSeq = 0;
   /** Unrest per team (spec 0050): the active rule, and rises left this fight. */
   readonly rise: Record<Team, NonNullable<TraitThreshold['rise']> | null> = { player: null, enemy: null };
   readonly risesLeft: Record<Team, number> = { player: 0, enemy: 0 };
@@ -511,6 +528,8 @@ class Battle {
       summoned,
       statuses: [],
       dots: [],
+      piles: {},
+      travelUntil: -1,
       regs,
       dmgDealt: 0,
       dmgTaken: 0,
@@ -553,7 +572,13 @@ class Battle {
   recompute(u: Unit): void {
     const mods: StatMods[] = [...u.permMods];
     for (const s of u.statuses) if (s.stats) mods.push(s.stats);
-    for (const d of u.dots) if (d.stats) mods.push(d.stats);
+    const rules = this.ctx.config.ailments;
+    for (const el of AILMENT_ELEMENTS) {
+      const n = u.piles[el]?.stacks.length ?? 0;
+      const per = rules[el].perStack;
+      if (n > 0 && (per.attackSpeed !== 0 || per.moveSpeed !== 0))
+        mods.push({ pct: { attackSpeed: per.attackSpeed * n, moveSpeed: per.moveSpeed * n } });
+    }
     u.stats = applyMods(u.base, mods, u.meleeLocked);
     u.hp = Math.min(u.hp, Math.round(u.stats.maxHp));
     this.logStats(u);
@@ -671,26 +696,42 @@ class Battle {
       }
       if (u.rootUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'root' });
       if (u.stealthUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'stealth' });
-      // damage over time
-      let slowed = false;
+      // heal over time
       for (const d of u.dots.slice()) {
-        // A last stand (spec 0046) holds its damage over time: the clock waits, nothing ticks.
+        // A last stand (spec 0046) holds the clock: it waits, nothing ticks.
         if (this.untouchable(u) && d.until > t) {
           d.until += 1;
           continue;
         }
         if (t >= d.until) {
           u.dots.splice(u.dots.indexOf(d), 1);
-          if (d.stats) slowed = true;
           this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: d.id });
           continue;
         }
-        if (!d.onMove && t % pulse === 0 && u.alive) {
-          if (d.heal) this.heal(d.source, u, d.perPulse);
-          else this.damage(d.source, u, d.perPulse, d.damageType, 'dot', 0);
+        if (t % pulse === 0 && u.alive) this.heal(d.source, u, d.perPulse);
+      }
+      // ailments (spec 0055)
+      let thawed = false;
+      for (const el of AILMENT_ELEMENTS) {
+        const pile = u.piles[el];
+        if (!pile) continue;
+        if (this.untouchable(u) && pile.until > t) {
+          pile.until += 1;
+          pile.nextPulse += 1;
+          continue;
+        }
+        if (t >= pile.until) {
+          delete u.piles[el];
+          thawed = true;
+          this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: el });
+          continue;
+        }
+        if (t >= pile.nextPulse && u.alive) {
+          pile.nextPulse += pulse;
+          this.pulsePile(u, el, pile);
         }
       }
-      if (slowed && u.alive) this.recompute(u);
+      if (thawed && u.alive) this.recompute(u);
       // Decay (the Barrow Host's risen): a share of max health crumbles away every half second.
       if (u.alive && u.stats.decayPct > 0 && t % pulse === 0)
         this.damage(null, u, (this.maxHp(u) * u.stats.decayPct) / 200, 'true', 'overtime', 0);
@@ -826,7 +867,14 @@ class Battle {
         this.fire(a, 'onMiss', { cause: 'item', eventTarget: h.target, depth: 0 });
         continue;
       }
-      const r = this.damage(h.attacker, h.target, amount, h.attacker.def.attackDamageType ?? 'physical', 'attack', 0);
+      const r = this.damage(
+        h.attacker,
+        h.target,
+        amount,
+        h.attacker.def.attackDamageType ?? 'physical',
+        'attack',
+        0,
+      );
       if (r.dodged) continue;
       this.fire(h.attacker, 'onAttackHit', {
         cause: 'item',
@@ -953,6 +1001,13 @@ class Battle {
     if (u.taunt) u.taunt.until = later(u.taunt.until);
     for (const s of u.statuses) if (s.until !== null) s.until = later(s.until);
     for (const d of u.dots) d.until = later(d.until);
+    for (const el of AILMENT_ELEMENTS) {
+      const pile = u.piles[el];
+      if (pile && pile.until > t) {
+        pile.until += 1;
+        pile.nextPulse += 1;
+      }
+    }
     for (const s of u.shields) if (s.until !== null) s.until = later(s.until);
     for (const r of u.regs) if (r.te.trigger === 'onInterval') r.nextTick = later(r.nextTick);
   }
@@ -997,18 +1052,106 @@ class Battle {
     for (const u of foes) if (u.cell.y === next && u.alive) this.apply(owner, u, chill, pc, 0);
   }
 
-  /** Chilled (spec 0048): carries a live frost, chill or winter. */
+  /** Chilled (spec 0048, 0055): carries at least config `chilledAt` frost stacks. */
   chilled(u: Unit): boolean {
-    return u.dots.some((d) => !d.heal && d.until > this.tick && CHILL_DOTS.has(d.id));
+    const pile = u.piles.frost;
+    return (
+      !!pile &&
+      pile.until > this.tick &&
+      pile.stacks.length >= (this.ctx.config.ailments.frost.chilledAt ?? 1)
+    );
   }
 
-  /** Hew breaks the ice (spec 0048): every chill on `u` ends now, its slows lifted at once. */
+  /** Hew breaks the ice (spec 0048): the frost on `u` ends now, its slow lifted at once. */
   breakChill(u: Unit): void {
-    const gone = u.dots.filter((d) => !d.heal && CHILL_DOTS.has(d.id));
-    if (gone.length === 0) return;
-    u.dots = u.dots.filter((d) => !gone.includes(d));
-    for (const d of gone) this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: d.id });
+    if (!u.piles.frost) return;
+    delete u.piles.frost;
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'frost' });
     this.recompute(u);
+  }
+
+  /** One pulse of a pile: each applier deals its own stacks, in the order its first stack landed. */
+  pulsePile(u: Unit, el: AilmentElement, pile: Pile): void {
+    const rule = this.ctx.config.ailments[el];
+    const mult = rule.movingMult !== undefined && this.tick < u.travelUntil ? rule.movingMult : 1;
+    const bySource = new Map<Unit, { amount: number; seq: number }>();
+    for (const s of pile.stacks) {
+      const cur = bySource.get(s.source);
+      if (cur) {
+        cur.amount += s.perPulse;
+        cur.seq = Math.min(cur.seq, s.seq);
+      } else bySource.set(s.source, { amount: s.perPulse, seq: s.seq });
+    }
+    const order = [...bySource.entries()].sort((a, b) => a[1].seq - b[1].seq);
+    for (const [src, v] of order) {
+      if (!u.alive) return;
+      this.damage(src, u, v.amount * mult, rule.damageType, 'dot', 0);
+    }
+  }
+
+  /**
+   * Add stacks to `target`'s pile (spec 0055): up to the cap, then each new stack replaces the weakest
+   * (the oldest among equals) when stronger. Every application resets the timer.
+   */
+  addStacks(
+    target: Unit,
+    el: AilmentElement,
+    adds: readonly { readonly source: Unit; readonly perPulse: number }[],
+    opts: { spreads: boolean; burst: number; copied: boolean },
+  ): void {
+    const first = adds[0];
+    if (!first) return;
+    const t = this.tick;
+    const rule = this.ctx.config.ailments[el];
+    const until = t + this.sec(rule.durationSec);
+    let pile = target.piles[el];
+    const before = pile?.stacks.length ?? 0;
+    if (!pile) {
+      pile = { stacks: [], until, nextPulse: t + this.sec(0.5), spreads: false, burst: 0 };
+      target.piles[el] = pile;
+    }
+    pile.until = until;
+    if (!opts.copied) {
+      pile.spreads ||= opts.spreads;
+      pile.burst = Math.max(pile.burst, opts.burst);
+    }
+    for (const { source, perPulse } of adds) {
+      const stack: Stack = { source, perPulse, copied: opts.copied, seq: this.stackSeq++ };
+      if (pile.stacks.length < rule.cap) {
+        pile.stacks.push(stack);
+        continue;
+      }
+      let weak = 0;
+      for (let j = 1; j < pile.stacks.length; j++) {
+        const a = pile.stacks[j];
+        const w = pile.stacks[weak];
+        if (a && w && (a.perPulse < w.perPulse || (a.perPulse === w.perPulse && a.seq < w.seq))) weak = j;
+      }
+      const w = pile.stacks[weak];
+      if (w && perPulse > w.perPulse) pile.stacks[weak] = stack;
+    }
+    this.emit({
+      type: 'statusApplied',
+      tick: t,
+      uid: target.uid,
+      status: el,
+      untilTick: until,
+      source: first.source.uid,
+      stacks: pile.stacks.length,
+    });
+    if (pile.stacks.length !== before) this.recompute(target);
+  }
+
+  /** Drop every ailment on `u` (death, a revive, a collapse), with an end event per pile. */
+  clearPiles(u: Unit): boolean {
+    let any = false;
+    for (const el of AILMENT_ELEMENTS) {
+      if (!u.piles[el]) continue;
+      delete u.piles[el];
+      any = true;
+      this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: el });
+    }
+    return any;
   }
 
   /** Takes no damage and no control effects from enemies (a lift, or a last stand, spec 0046). */
@@ -1117,6 +1260,7 @@ class Battle {
       this.grid.set(cellKey(to), u);
       u.facing = facingTo(to, by.cell);
       this.emit({ type: 'unitMoved', tick: t, uid: u.uid, from, to, arriveTick: t + 1, leap: true });
+      this.moved(u, t + 1);
       this.updateCover(u);
     }
     u.target = null;
@@ -1243,11 +1387,9 @@ class Battle {
     return this.nearestOf(u, allies);
   }
 
-  /** A unit moved `cells` cells on its own or by force: bleeds hurt it. */
-  moved(u: Unit, cells: number): void {
-    for (const d of u.dots.slice())
-      if (d.onMove && u.alive && cells > 0)
-        this.damage(d.source, u, d.perPulse * cells, d.damageType, 'dot', 0);
+  /** A unit set off to a new cell, on its own or by force: it travels until `arrive` (bleed, spec 0055). */
+  moved(u: Unit, arrive: number): void {
+    u.travelUntil = Math.max(u.travelUntil, arrive);
   }
 
   nearestEnemy(u: Unit): Unit | null {
@@ -1394,7 +1536,7 @@ class Battle {
       arriveTick: this.tick + dur,
     });
     this.updateCover(u);
-    this.moved(u, 1);
+    this.moved(u, this.tick + dur);
     this.entered(u, [step]);
     // Walked up beside an enemy that wasn't beside it before (spec 0053, Spear Wall).
     for (const o of this.units)
@@ -1727,7 +1869,7 @@ class Battle {
         if (!target.alive) return 0;
         const until = t + this.sec(atLevel(e.durationSec, owner.level));
         const perPulse = this.amount(owner, target, e.hps, pc, prevDamage) * 0.5;
-        const existing = target.dots.find((d) => d.id === e.id && d.heal);
+        const existing = target.dots.find((d) => d.id === e.id);
         if (existing) {
           existing.until = Math.max(existing.until, until);
           existing.perPulse = Math.max(existing.perPulse, perPulse);
@@ -1737,13 +1879,6 @@ class Battle {
             source: owner,
             perPulse,
             until,
-            damageType: 'true',
-            stats: undefined,
-            onMove: false,
-            heal: true,
-            spreadTicks: 0,
-            burst: 0,
-            burstTicks: 0,
           });
         this.emit({
           type: 'statusApplied',
@@ -1815,49 +1950,15 @@ class Battle {
       case 'buff':
         this.applyBuff(owner, target, e.buff);
         return 0;
-      case 'dot': {
+      case 'ailment': {
         if (!target.alive) return 0;
         const dps = this.amount(owner, target, e.dps, pc, prevDamage);
-        const until = t + this.sec(atLevel(e.durationSec, owner.level));
-        const perPulse = dps * 0.5;
-        const perHit = e.onMove ? dps : perPulse;
-        const existing = target.dots.find((d) => d.id === e.id && !d.heal);
-        if (existing) {
-          existing.until = Math.max(existing.until, until);
-          // Stacking adds up to its cap, but never lowers a stronger dot of the same id from elsewhere.
-          const stacked =
-            e.maxStacks !== undefined
-              ? Math.min(existing.perPulse + perHit, perHit * e.maxStacks)
-              : existing.perPulse + perHit;
-          existing.perPulse = Math.max(existing.perPulse, e.stacks ? stacked : perHit);
-          if (e.spreads) existing.spreadTicks = Math.max(existing.spreadTicks, until - t);
-          if (e.burst !== undefined) {
-            existing.burst = Math.max(existing.burst, e.burst);
-            existing.burstTicks = Math.max(existing.burstTicks, until - t);
-          }
-        } else {
-          target.dots.push({
-            id: e.id,
-            source: owner,
-            perPulse: perHit,
-            until,
-            damageType: e.damageType,
-            stats: e.stats,
-            onMove: e.onMove ?? false,
-            heal: false,
-            spreadTicks: e.spreads ? until - t : 0,
-            burst: e.burst ?? 0,
-            burstTicks: e.burst !== undefined ? until - t : 0,
-          });
-          if (e.stats) this.recompute(target);
-        }
-        this.emit({
-          type: 'statusApplied',
-          tick: t,
-          uid: target.uid,
-          status: e.id,
-          untilTick: until,
-          source: owner.uid,
+        const n = Math.max(1, Math.round(atLevel(e.stacks ?? 1, owner.level)));
+        const adds = Array.from({ length: n }, () => ({ source: owner, perPulse: dps * 0.5 }));
+        this.addStacks(target, e.element, adds, {
+          spreads: e.spreads ?? false,
+          burst: e.burst ?? 0,
+          copied: false,
         });
         return 0;
       }
@@ -2010,6 +2111,7 @@ class Battle {
       arriveTick: this.tick + this.sec(0.35),
       leap: true,
     });
+    this.moved(u, this.tick + this.sec(0.35));
     u.busyUntil = Math.max(u.busyUntil, this.tick + this.sec(0.35));
     this.updateCover(u);
   }
@@ -2088,7 +2190,7 @@ class Battle {
       forced,
     });
     this.updateCover(target);
-    this.moved(target, cheb(from, to));
+    this.moved(target, arrive);
     this.entered(target, path);
     return true;
   }
@@ -2525,6 +2627,7 @@ class Battle {
     if (u.hp > 0) {
       for (const d of u.dots) this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: d.id });
       u.dots = [];
+      if (this.clearPiles(u)) this.recompute(u);
       this.emit({ type: 'unitRevived', tick: this.tick, uid: u.uid, hp: u.hp });
       return;
     }
@@ -2534,8 +2637,13 @@ class Battle {
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.riseFrom(u);
     for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');
-    for (const d of u.dots) if (d.spreadTicks > 0 && !d.heal) this.spreadDot(u, d);
-    for (const d of u.dots) if (d.burst > 0 && !d.heal) this.burstDot(u, d);
+    for (const el of AILMENT_ELEMENTS) {
+      const pile = u.piles[el];
+      if (!pile) continue;
+      const live = pile.stacks.filter((x) => !x.copied);
+      if (live.length > 0 && pile.spreads) this.spreadPile(u, el, live);
+      if (live.length > 0 && pile.burst > 0) this.burstPile(u, el, live, pile.burst);
+    }
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
     // Wail (spec 0052): its living allies hear it.
     for (const a of this.alliesOf(u))
@@ -2561,8 +2669,8 @@ class Battle {
     u.downHits = Math.max(1, Math.round(atLevel(re.hits, u.level)));
     u.hp = 0;
     for (const d of u.dots) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: d.id });
-    const slowed = u.dots.some((d) => d.stats);
     u.dots = [];
+    const slowed = this.clearPiles(u);
     u.shields = [];
     u.stunUntil = -1;
     u.rootUntil = -1;
@@ -2592,33 +2700,18 @@ class Battle {
     this.emit({ type: 'unitRevived', tick: this.tick, uid: u.uid, hp: u.hp });
   }
 
-  /** Corpse Burst (spec 0052): the dead bearer's allies around it catch the dot at full length. */
-  burstDot(from: Unit, d: Dot): void {
+  /** Corpse Burst (spec 0052): the dead bearer's allies around it catch its stacks, at a fresh timer. */
+  burstPile(from: Unit, el: AilmentElement, stacks: readonly Stack[], radius: number): void {
     const near = this.alliesOf(from).filter(
-      (a) => cheb(a.cell, from.cell) <= d.burst && !this.lifted(a) && !this.untouchable(a) && !this.down(a),
+      (a) => cheb(a.cell, from.cell) <= radius && !this.lifted(a) && !this.untouchable(a) && !this.down(a),
     );
     this.emit({ type: 'plagueBurst', tick: this.tick, uid: from.uid });
-    for (const a of near) {
-      const until = this.tick + d.burstTicks;
-      const existing = a.dots.find((x) => x.id === d.id && !x.heal);
-      if (existing) {
-        existing.until = Math.max(existing.until, until);
-        existing.perPulse = Math.max(existing.perPulse, d.perPulse);
-        existing.burst = Math.max(existing.burst, d.burst);
-        existing.burstTicks = Math.max(existing.burstTicks, d.burstTicks);
-      } else {
-        a.dots.push({ ...d, until });
-        if (d.stats) this.recompute(a);
-      }
-      this.emit({
-        type: 'statusApplied',
-        tick: this.tick,
-        uid: a.uid,
-        status: d.id,
-        untilTick: until,
-        source: d.source.uid,
-      });
-    }
+    for (const a of near) this.copyStacks(a, el, stacks);
+  }
+
+  /** Copies of `stacks` onto `to`, each crediting its own applier; copies never spread or burst again. */
+  copyStacks(to: Unit, el: AilmentElement, stacks: readonly Stack[]): void {
+    this.addStacks(to, el, stacks, { spreads: false, burst: 0, copied: true });
   }
 
   /**
@@ -2721,8 +2814,8 @@ class Battle {
       if (s) this.risesLeft[u.team] -= 1;
     }
     // Grave Mark: the archer whose mark it carried, while he lives.
-    const mark = u.dots.find((d) => d.id === 'grave_mark' && d.until > t);
-    const archer = mark?.source;
+    const mark = u.statuses.find((x) => x.id === 'grave_mark' && (x.until === null || x.until > t));
+    const archer = mark ? this.units.find((o) => o.uid === mark.source) : undefined;
     const gm = archer?.def.passive?.graveMark;
     if (archer && gm && archer.alive && archer.team !== u.team && !this.bossIds.has(u.def.id)) {
       const cap = Math.round(atLevel(gm.maxRisen, archer.level));
@@ -2777,30 +2870,12 @@ class Battle {
     return s;
   }
 
-  /** A spreading dot leaves its fallen bearer for the bearer's nearest living ally, at full length. */
-  spreadDot(from: Unit, d: Dot): void {
+  /** A spreading pile leaves its fallen bearer for the bearer's nearest living ally, at a fresh timer. */
+  spreadPile(from: Unit, el: AilmentElement, stacks: readonly Stack[]): void {
     const next = this.alliesOf(from).sort(
       (a, b) => cheb(from.cell, a.cell) - cheb(from.cell, b.cell) || a.uid - b.uid,
     )[0];
-    if (!next) return;
-    const until = this.tick + d.spreadTicks;
-    const existing = next.dots.find((x) => x.id === d.id && !x.heal);
-    if (existing) {
-      existing.until = Math.max(existing.until, until);
-      existing.perPulse = Math.max(existing.perPulse, d.perPulse);
-      existing.spreadTicks = Math.max(existing.spreadTicks, d.spreadTicks);
-    } else {
-      next.dots.push({ ...d, until });
-      if (d.stats) this.recompute(next);
-    }
-    this.emit({
-      type: 'statusApplied',
-      tick: this.tick,
-      uid: next.uid,
-      status: d.id,
-      untilTick: until,
-      source: d.source.uid,
-    });
+    if (next) this.copyStacks(next, el, stacks);
   }
 
   /** Fall without a killer and without death triggers: the battle is already decided. */

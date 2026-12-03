@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { contentDb } from '../src/content';
+import { config } from '../src/content/config';
 import { describe as render, plainSkill, unknownMarks } from '../src/core/text';
 
 /** Skill text (spec 0051): a short headline and one short line of keyword marks, for every unit. */
 const units = Object.values(contentDb.units);
 const skills = units.flatMap((u) => {
   const a = contentDb.abilities[u.ability]!;
-  const lv = { level: u.stars, abilityPower: 0 };
+  const lv = { level: u.stars, abilityPower: 0, ailments: config.ailments };
   const out = [
     {
       who: `${u.id} ${a.id}`,

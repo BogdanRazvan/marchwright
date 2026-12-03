@@ -1,3 +1,4 @@
+import type { AilmentElement, DamageType } from '../effects/types';
 import type { Stats } from '../stats';
 
 /** Every tunable number not owned by a specific content entry. One instance in src/content/config.ts. */
@@ -76,6 +77,8 @@ export interface GameConfig {
       | 'critDamage'
     >;
   };
+  /** Stacking ailments (spec 0055): one shared pile per element on each target. */
+  readonly ailments: Readonly<Record<AilmentElement, AilmentRule>>;
   /** Battlefield terrain (spec 0036). */
   readonly terrain: {
     /** Chance a battle or elite node gets a layout (bosses never, for now). */
@@ -162,4 +165,19 @@ export interface GameConfig {
     readonly lifeRestore: number;
     readonly boardBoostPct: { readonly maxHp: number; readonly attackDamage: number };
   };
+}
+
+/** One element's rules (spec 0055). */
+export interface AilmentRule {
+  /** Most stacks one target can hold. */
+  readonly cap: number;
+  /** Every application resets the pile to this length; when it runs out, every stack drops. */
+  readonly durationSec: number;
+  readonly damageType: DamageType;
+  /** Each stack's slow, in percent (negative). */
+  readonly perStack: { readonly attackSpeed: number; readonly moveSpeed: number };
+  /** Bleed: damage is multiplied by this while the target travels between cells. */
+  readonly movingMult?: number;
+  /** Frost: a target counts as chilled (Hew, Shatter, Fimbulwinter) from this many stacks. */
+  readonly chilledAt?: number;
 }

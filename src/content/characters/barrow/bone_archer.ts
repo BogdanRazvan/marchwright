@@ -64,15 +64,14 @@ export default defineCharacter({
     cast: {
       id: 'volley_of_bones',
       name: 'Volley of Bones',
-      description:
-        '[dmg:{0.0} damage] to the {0.target.max} nearest enemies; marks them [time:{0.1.durationSec}s].',
+      description: '[dmg:{0.0} damage] to the {0.target.max} nearest enemies; marks them [time:{0.1}s].',
       headline: 'Mark three',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },
           effects: [
             { type: 'damage', damageType: 'physical', amount: { flat: 70, ap: true } },
-            { type: 'dot', id: 'grave_mark', dps: { flat: 0 }, durationSec: 4, damageType: 'magic' },
+            { type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } },
           ],
         },
       ],
@@ -82,7 +81,7 @@ export default defineCharacter({
       name: 'Grave Mark',
       role: 'Every enemy he marks is a skeleton waiting to happen.',
       description:
-        'Attacks mark for [time:{0.0.0.durationSec}s]. A marked enemy that dies rises as your skeleton archer; up to {graveMark.maxRisen}.',
+        'Attacks mark for [time:{0.0.0}s]. A marked enemy that dies rises as your skeleton archer; up to {graveMark.maxRisen}.',
       headline: 'Kills become archers',
       graveMark: { unit: 'risen_archer', maxRisen: 1 },
       triggers: [
@@ -91,9 +90,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [
-                { type: 'dot', id: 'grave_mark', dps: { flat: 0 }, durationSec: 4, damageType: 'magic' },
-              ],
+              effects: [{ type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } }],
             },
           ],
         },

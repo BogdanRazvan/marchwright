@@ -100,9 +100,7 @@ describe('Unholy Aura and Offering', () => {
 describe('Death Grip', () => {
   it('drags the farthest enemy to the knight and stuns it', () => {
     const r = battle(
-      [
-        setup('fallen_knight', 3, 6, { bonus: { flat: { maxMana: -85, moveSpeed: -100 } } }),
-      ],
+      [setup('fallen_knight', 3, 6, { bonus: { flat: { maxMana: -85, moveSpeed: -100 } } })],
       [setup('t_dummy', 3, 5, still), setup('t_dummy', 6, 0)],
     );
     const far = eventsOf(r, 'unitSpawned').find((e) => e.cell.x === 6 && e.cell.y === 0)!.uid;
@@ -167,7 +165,7 @@ describe('Corpse Burst', () => {
     const first = bursts[0]!;
     expect(
       eventsOf(r, 'statusApplied').some(
-        (e) => e.status === 'plague' && e.tick === first.tick && e.uid !== first.uid,
+        (e) => e.status === 'poison' && e.tick === first.tick && e.uid !== first.uid,
       ),
     ).toBe(true);
   });

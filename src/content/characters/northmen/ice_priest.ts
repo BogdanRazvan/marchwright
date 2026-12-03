@@ -1,5 +1,4 @@
 import { defineCharacter } from '../define';
-import { ELEMENTS } from '../../elements';
 
 /** The Northmen Fimbul line (spec 0049): an ice priest with a staff of frozen wood, a white fox pelt, frost in his beard. */
 export default defineCharacter({
@@ -77,22 +76,14 @@ export default defineCharacter({
     cast: {
       id: 'blizzard',
       name: 'Blizzard',
-      description:
-        '[magic:{0.0} magic damage] to the densest 3×3 enemy group; [frost:chill {0.1.durationSec}s] ({0.1}/s).',
+      description: '[magic:{0.0} magic damage] to the densest 3×3 enemy group; [frost:frost {0.1}/s].',
       headline: 'Freeze a crowd',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 1, team: 'enemies' },
           effects: [
             { type: 'damage', damageType: 'magic', amount: { flat: 150, ap: true } },
-            {
-              type: 'dot',
-              id: 'winter',
-              dps: { flat: 20 },
-              durationSec: 4,
-              damageType: 'magic',
-              stats: ELEMENTS.frost.slow,
-            },
+            { type: 'ailment', element: 'frost', dps: { flat: 20 } },
           ],
         },
       ],
@@ -102,7 +93,7 @@ export default defineCharacter({
       name: 'Fimbulwinter',
       role: 'The great winter: chills the enemy rows one by one, front to back.',
       description:
-        'Every [time:{0.intervalSec}s], the next enemy row (front to back) is [frost:chilled {0.0.0.chill.durationSec}s] ({0.0.0.chill.dps.flat}/s).',
+        'Every [time:{0.intervalSec}s], the next enemy row (front to back) is given [frost:frost {0.0.0.chill}/s].',
       headline: 'Creeping winter',
       triggers: [
         {
@@ -114,14 +105,7 @@ export default defineCharacter({
               effects: [
                 {
                   type: 'winterPulse',
-                  chill: {
-                    type: 'dot',
-                    id: 'winter',
-                    dps: { flat: 20 },
-                    durationSec: 3,
-                    damageType: 'magic',
-                    stats: ELEMENTS.frost.slow,
-                  },
+                  chill: { type: 'ailment', element: 'frost', dps: { flat: 20 } },
                 },
               ],
             },

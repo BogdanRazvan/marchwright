@@ -29,12 +29,12 @@ describe('Frostbite', () => {
     const hits = eventsOf(r, 'damage').filter(
       (e) => e.source === me && e.target === dummy && e.cause === 'attack',
     );
-    const chills = eventsOf(r, 'statusApplied').filter((e) => e.uid === dummy && e.status === 'chill');
+    const chills = eventsOf(r, 'statusApplied').filter((e) => e.uid === dummy && e.status === 'frost');
     expect(chills.length).toBeGreaterThan(0);
     expect(chills[0]!.tick).toBe(hits[3]!.tick);
     expect(
       eventsOf(r, 'statusApplied').some(
-        (e) => e.uid === dummy && e.status === 'chill' && e.tick < hits[3]!.tick,
+        (e) => e.uid === dummy && e.status === 'frost' && e.tick < hits[3]!.tick,
       ),
     ).toBe(false);
   });
@@ -60,7 +60,7 @@ describe('Hew', () => {
     const casts = eventsOf(r, 'abilityCast').filter((e) => e.uid === me);
     expect(casts.length).toBeGreaterThan(0);
     const chilledCast = casts.find((c) =>
-      eventsOf(r, 'statusEnded').some((e) => e.uid === dummy && e.status === 'chill' && e.tick === c.tick),
+      eventsOf(r, 'statusEnded').some((e) => e.uid === dummy && e.status === 'frost' && e.tick === c.tick),
     );
     expect(chilledCast).toBeDefined();
   });

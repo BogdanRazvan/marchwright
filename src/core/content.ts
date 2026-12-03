@@ -26,7 +26,7 @@ export class ContentError extends Error {
 /** Validate cross references and invariants, then build lookup indexes. Throws ContentError. */
 export function buildContentIndex(db: ContentDb, config: GameConfig): ContentIndex {
   const p: string[] = [];
-  const opts = { level: 1, abilityPower: 0 };
+  const opts = { level: 1, abilityPower: 0, ailments: config.ailments };
 
   const checkSteps = (where: string, steps: readonly EffectStep[]): void => {
     if (steps.length === 0) p.push(`${where}: no steps`);
@@ -40,8 +40,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       for (const e of s.effects) {
         if (e.type === 'summon' && db.units[e.unit]?.pool !== 'summon')
           p.push(`${where}: summons ${e.unit}, which is not a unit in the 'summon' pool`);
-        if (e.type === 'dot' && e.maxStacks !== undefined && !(e.maxStacks >= 1))
-          p.push(`${where}: step ${i} maxStacks must be at least 1`);
+        if (e.type === 'ailment' && e.stacks !== undefined && !(atLevel(e.stacks, 1) >= 1))
+          p.push(`${where}: step ${i} stacks must be at least 1`);
         if (e.type === 'block' && !(atLevel(e.attacks, 1) >= 1))
           p.push(`${where}: step ${i} blocks no attacks`);
         if (e.type === 'knockback' && e.stunIfBlocked !== undefined && !(atLevel(e.stunIfBlocked, 1) > 0))
