@@ -316,20 +316,9 @@ const LibCard = memo(function LibCard({
         <span className="dim">{ctx.content.db.traits[u.faction]?.name}</span>
         <StyleTags styles={u.styles} />
       </span>
-      <DamageTag type={u.attackDamageType ?? 'physical'} />
     </button>
   );
 });
-
-/** What its basic attacks deal (spec 0054), in the damage colour the skill text uses. */
-const DAMAGE_LABEL = { physical: 'Physical', magic: 'Magic', true: 'Pure' } as const;
-function DamageTag({ type }: { type: keyof typeof DAMAGE_LABEL }) {
-  return (
-    <span className={`dmg-tag dmg-${type}`} title={`Attacks deal ${DAMAGE_LABEL[type].toLowerCase()} damage`}>
-      {DAMAGE_LABEL[type]}
-    </span>
-  );
-}
 
 function TreeChip({ u, onPick }: { u: UnitDef; onPick: (id: UnitId) => void }) {
   return (

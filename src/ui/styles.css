@@ -3320,16 +3320,7 @@ h3 {
 .lib-sub .style-tag {
   font-size: 12px;
 }
-/* What a unit's attacks deal (spec 0054): the skill text's damage colours, pure in bright white. */
-.dmg-tag {
-  padding: 1px 7px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
+/* The Attack stat in its damage colour (spec 0054): the skill text's colours, pure in bright white. */
 .dmg-stat {
   font-weight: 800;
 }
