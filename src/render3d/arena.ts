@@ -25,7 +25,7 @@ import {
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_H, BOARD_W } from '../core';
-import { arenaTheme } from './arenaThemes';
+import { arenaTheme, type ArenaThemeId } from './arenaThemes';
 import { buildCells, buildLand, hash } from './arenaGround';
 import { buildLife, type ArenaLife } from './arenaLife';
 
@@ -78,7 +78,67 @@ export interface Arena {
 /** KayKit dungeon units: a small floor tile is 2 wide; our board cell is 1. */
 const S = 0.5;
 
+/** A theme's built, merged arena before it goes into a view: kept and shared between views. */
+interface BuiltArena {
+  readonly group: Group;
+  readonly flames: readonly Vector3[];
+  readonly smoke: readonly Vector3[];
+  readonly perches: readonly Vector3[];
+}
+
+const built = new Map<ArenaThemeId, Promise<BuiltArena>>();
+
+/**
+ * The arena for a theme. The first call builds and merges it (a few hundred ms of KayKit
+ * clones, terrain and merging); later calls clone the finished scene, which shares its geometry
+ * and materials, so a view opens on it at once. Its life is new for each view.
+ */
 export async function buildArena(themeId?: string): Promise<Arena> {
+  const theme = arenaTheme(themeId);
+  const a = await builtArena(theme.id);
+  const E = Math.max(BOARD_W, BOARD_H) / 2;
+  return {
+    group: a.group.clone(),
+    flames: a.flames.map((f) => f.clone()),
+    life: buildLife(theme.id, E, { smoke: a.smoke, perches: a.perches }),
+  };
+}
+
+/**
+ * Builds the arenas of these themes ahead of need, one per idle moment, so even the first visit
+ * opens at once. The KayKit pieces are fetched first.
+ */
+export function prewarmArenas(ids: readonly string[]): void {
+  const idle = (fn: () => void): void => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 2000 });
+    else setTimeout(fn, 50);
+  };
+  const queue = [...new Set(ids)];
+  const next = (): void => {
+    const id = queue.shift();
+    if (id === undefined) return;
+    idle(() => {
+      builtArena(arenaTheme(id).id).then(next, next);
+    });
+  };
+  idle(() => {
+    preloadArena().then(next, () => undefined);
+  });
+}
+
+/** The theme's shared build, made on first ask. */
+function builtArena(id: ArenaThemeId): Promise<BuiltArena> {
+  let job = built.get(id);
+  if (!job) {
+    job = buildArenaOnce(id);
+    built.set(id, job);
+    // A failed build (a model that would not load) is tried again next time.
+    job.catch(() => built.delete(id));
+  }
+  return job;
+}
+
+async function buildArenaOnce(themeId: ArenaThemeId): Promise<BuiltArena> {
   const theme = arenaTheme(themeId);
   const gltfs = await preloadArena();
   const group = new Group();
@@ -707,7 +767,7 @@ export async function buildArena(themeId?: string): Promise<Arena> {
     shape(boulder, rock, -(o + 0.4), -0.02, 0.6).scale.set(0.8, 0.5, 1);
   }
 
-  return { group: mergeArena(group), flames, life: buildLife(theme.id, E, { smoke, perches }) };
+  return { group: mergeArena(group), flames, smoke, perches };
 }
 
 function topOf(o: Object3D | undefined): number {

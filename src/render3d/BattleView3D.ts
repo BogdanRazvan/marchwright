@@ -43,6 +43,7 @@ import {
   OrthographicCamera,
   DepthTexture,
   type Camera,
+  type Texture,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -454,6 +455,47 @@ function disposeMesh(m: Mesh): void {
   (m.material as Material).dispose();
 }
 
+/**
+ * WebGL renderers are pooled (2026-12-03): making one is a new GL context, and with it every
+ * shader compiled again and every mesh uploaded again, the bulk of a map's load. A view borrows
+ * one and hands it back; the next view finds its programs and its environment light ready.
+ */
+interface PooledRenderer {
+  readonly renderer: WebGLRenderer;
+  /** The image-based ambient light, built once per renderer. */
+  readonly env: Texture;
+}
+const RENDERER_POOL: PooledRenderer[] = [];
+/** Point lights in every battle scene: the most flames an arena has (the cathedral's 13). */
+export const ARENA_POINT_LIGHTS = 13;
+/** Two: a library or battle view and the one replacing it can overlap for a moment. */
+const RENDERER_POOL_MAX = 2;
+
+function takeRenderer(): PooledRenderer {
+  const free = RENDERER_POOL.pop();
+  if (free) return free;
+  const renderer = new WebGLRenderer({ antialias: true });
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.domElement.style.display = 'block';
+  const pmrem = new PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  return { renderer, env };
+}
+
+function giveBackRenderer(p: PooledRenderer): void {
+  p.renderer.setRenderTarget(null);
+  if (RENDERER_POOL.length < RENDERER_POOL_MAX) RENDERER_POOL.push(p);
+  else {
+    p.env.dispose();
+    p.renderer.dispose();
+  }
+}
+
 export class BattleView3D {
   onProgress: ((tick: number, totalTicks: number) => void) | null = null;
   onEnd: (() => void) | null = null;
@@ -531,6 +573,8 @@ export class BattleView3D {
   private readonly flames: Vector3[] = [];
   /** The arena's weather and creatures, moved each frame. */
   private life: ArenaLife | null = null;
+  /** The pooled renderer this view borrowed (`takeRenderer`), handed back on destroy. */
+  private pooled: PooledRenderer | null = null;
   /** The key light, whose shadow map shrinks on a slow machine. */
   private sun: DirectionalLight | null = null;
   /**
@@ -720,8 +764,48 @@ export class BattleView3D {
   static async create(parent: HTMLElement, opts: BattleViewOptions): Promise<BattleView3D> {
     const view = new BattleView3D(opts);
     const [, arena] = await Promise.all([preloadBodies(), buildArena(opts.theme)]);
-    if (!view.destroyed) view.init(parent, arena);
+    if (view.destroyed) return view;
+    view.init(parent, arena);
+    // Compile the scene's shaders off the main thread where the browser can (a pooled renderer
+    // already holds most of them), then start drawing: no frozen first frame.
+    const r = view.renderer;
+    if (r) {
+      try {
+        await Promise.all([r.compileAsync(view.scene, view.cam), r.compileAsync(view.fxScene, view.cam)]);
+      } catch {
+        // Compiling ahead is only a head start: the first frame compiles whatever is left.
+      }
+    }
+    if (!view.destroyed) view.start();
     return view;
+  }
+
+  /**
+   * Opens and closes an arena view off screen (in idle time at start up), so the pooled renderer
+   * already holds the arena's, the ink's and the pixel passes' shaders when the first real view opens.
+   */
+  static async warmUp(ctx: BattleViewOptions['ctx'], theme: string): Promise<void> {
+    if (RENDERER_POOL.length > 0) return;
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;width:480px;height:320px;pointer-events:none;';
+    document.body.appendChild(host);
+    try {
+      const view = await BattleView3D.create(host, {
+        ctx,
+        width: 480,
+        height: 320,
+        mode: 'lineup',
+        focus: 'board',
+        benchSize: 0,
+        theme,
+      });
+      // Two frames: the scene and the passes all draw once.
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      view.destroy();
+    } finally {
+      host.remove();
+    }
   }
 
   play(result: BattleResult): void {
@@ -1018,13 +1102,25 @@ export class BattleView3D {
     // The closest camera that frames it all; among look points that allow (about) that distance,
     // the one that centres the board.
     const options: { d: number; z: number; off: number }[] = [];
+    // A camera further back only frames more, so the closest fitting distance on the 0.1 grid
+    // from 6 to 40 is found by halving (9 tries, not up to 340: this ran on every view's open).
+    const STEPS = 340;
+    const at = (k: number): boolean => {
+      orbit.distance = 6 + k * 0.1;
+      return fits();
+    };
     for (let z = zFar; z <= zNear; z += 0.1) {
       target.set(0, 0, z);
-      for (orbit.distance = 6; orbit.distance < 40; orbit.distance += 0.1)
-        if (fits()) {
-          options.push({ d: orbit.distance, z, off: offCentre() });
-          break;
-        }
+      if (!at(STEPS - 1)) continue;
+      let lo = 0;
+      let hi = STEPS - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (at(mid)) hi = mid;
+        else lo = mid + 1;
+      }
+      at(lo);
+      options.push({ d: orbit.distance, z, off: offCentre() });
     }
     const minD = Math.min(...options.map((o) => o.d));
     const best = options.filter((o) => o.d <= minD + 0.4).sort((a, b) => a.off - b.off)[0];
@@ -1179,7 +1275,9 @@ export class BattleView3D {
     }
     if (this.renderer) {
       this.renderer.domElement.remove();
-      this.renderer.dispose();
+      if (this.pooled) giveBackRenderer(this.pooled);
+      else this.renderer.dispose();
+      this.pooled = null;
       this.renderer = null;
     }
   }
@@ -1188,15 +1286,11 @@ export class BattleView3D {
 
   private init(parent: HTMLElement, arena: Arena): void {
     const { width, height } = this.opts;
-    const renderer = new WebGLRenderer({ antialias: true });
+    const pooled = takeRenderer();
+    const renderer = pooled.renderer;
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(width, height);
-    renderer.outputColorSpace = SRGBColorSpace;
-    renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFShadowMap;
-    renderer.domElement.style.display = 'block';
+    this.pooled = pooled;
     this.renderer = renderer;
 
     if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
@@ -1227,6 +1321,10 @@ export class BattleView3D {
     // Lineup mode too: dragging the board or floor turns the camera, while units are dragged by
     // their DOM handles, which sit outside this element.
     this.attachCameraInput(parent);
+  }
+
+  /** Starts drawing, once `create` has the shaders ready. */
+  private start(): void {
     this.lastTime = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -1240,11 +1338,9 @@ export class BattleView3D {
     s.fog = new Fog(bg, th.fog?.[0] ?? 17, th.fog?.[1] ?? 32);
 
     // Image-based ambient light gives the flat-shaded models soft, believable shading.
-    if (this.renderer) {
-      const pmrem = new PMREMGenerator(this.renderer);
-      s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    if (this.pooled) {
+      s.environment = this.pooled.env;
       s.environmentIntensity = 0.25;
-      pmrem.dispose();
     }
     const hemi = new HemisphereLight(th.sky, th.groundLight, th.light?.hemi ?? 0.9);
     s.add(hemi);
@@ -1293,6 +1389,13 @@ export class BattleView3D {
       s.add(light);
       this.torches.push(light);
       this.flames.push(f);
+    }
+    // Every arena carries the same number of point lights, the spare ones dark: three.js builds
+    // its shaders per light count, so one set then serves every arena and none compiles anew.
+    for (let i = arena.flames.length; i < ARENA_POINT_LIGHTS; i++) {
+      const spare = new PointLight(0x000000, 0, 0.01);
+      spare.position.set(0, -50, 0);
+      s.add(spare);
     }
     this.fxScene.add(this.fx.group, this.sfx.group);
     this.measureSpriteLight();

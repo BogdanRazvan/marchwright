@@ -23,6 +23,10 @@ import { TitleScreen } from './screens/TitleScreen';
 import { Stage } from './Stage';
 import { isTyping } from './typing';
 import { useGame } from './store';
+import { actArena } from '../core';
+import { prewarmArenas } from '../render3d/arena';
+import { BattleView3D } from '../render3d/BattleView3D';
+import { ARENA_THEME_IDS } from '../render3d/arenaThemes';
 
 function PhaseScreen() {
   const kind = useGame((s) => s.run?.phase.kind);
@@ -48,6 +52,27 @@ function PhaseScreen() {
     default:
       return null;
   }
+}
+
+/**
+ * Builds the arenas in idle time (2026-12-03): the run's current one first, then its act's, then
+ * the rest, so a battle or the library opens on a board that is already made.
+ */
+function usePrewarmArenas(): void {
+  const ctx = useGame((s) => s.ctx);
+  const seed = useGame((s) => s.run?.seed);
+  const act = useGame((s) => s.run?.act);
+  useEffect(() => {
+    const first = seed !== undefined && act !== undefined ? actArena(ctx, seed, act) : null;
+    const acts = ctx.content.db.acts.flatMap((a) => a.arenas ?? []);
+    prewarmArenas([...(first ? [first] : []), ...acts, ...ARENA_THEME_IDS]);
+    // Warm a renderer's shaders once, off screen, when the browser is idle.
+    const warm = (): void => {
+      void BattleView3D.warmUp(ctx, first ?? 'dungeon').catch(() => undefined);
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 3000 });
+    else setTimeout(warm, 500);
+  }, [ctx, seed, act]);
 }
 
 function useHotkeys(): void {
@@ -145,6 +170,7 @@ export function App() {
   const toast = useGame((s) => s.toast);
   const init = useGame((s) => s.init);
   useHotkeys();
+  usePrewarmArenas();
   useSound();
   useEffect(() => {
     void init();
