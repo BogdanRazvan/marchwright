@@ -1701,3 +1701,10 @@ at or over the +100% floor except Dao Initiate > Daoist, +103% → +97% (Daoist 
 own change). Rune Carver and Daoist stay low from before the change and are left to the unit review.
 The healer guard test (`tests/healing.test.ts`) set the Scout's floor: at frost 15/s the healing team
 ends at 65.1% health, over its 65% cap.
+
+Follow up checks: `npm run factions` put the Northmen trait well over budget once every attack added a
+frost stack (per slot 5.7 / 4.1 / 5.3% → 13.6 / 8.1 / 8.7%, band 4-7%): the slow carries most of its
+power (with no damage at all: 4.8 / 2.2 / 3.5%). Damage per stack 15 / 35 / 55 → 2 / 15 / 25 brings
+it to 5.8 / 4.8 / 6.0%. `npm run sim -- --runs 500`: bot win rate 14.6% before the change, 32.4% with
+the old trait numbers, 19.6% after the trait retune; it was under the 25-40% band before this change,
+and act 1's `battleBudget` is being retuned in another change, so it is left there.
