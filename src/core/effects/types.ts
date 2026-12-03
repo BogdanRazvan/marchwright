@@ -80,7 +80,13 @@ export type TargetSelector =
    * A line one cell wide from the owner through its current target to the board's edge (spec 0045):
    * every enemy on it, nearest the owner first, hidden ones too; `first` keeps only the nearest.
    */
-  | { readonly kind: 'line'; readonly team: 'enemies'; readonly first?: boolean }
+  | {
+      readonly kind: 'line';
+      readonly team: 'enemies';
+      readonly first?: boolean;
+      /** Only enemies past the current target, at most this many cells beyond it (spec 0053, a pierce). */
+      readonly beyond?: number;
+    }
   /** The enemy (or ally) nearest the owner; `ranged` keeps only units that aren't melee, when there are any. */
   | { readonly kind: 'nearest'; readonly team: TeamRel; readonly ranged?: boolean }
   /**
@@ -270,6 +276,7 @@ export type Trigger =
   | 'onDeath'
   | 'onKill'
   | 'onAllyDeath' // an ally (not the owner) died for real (spec 0052)
+  | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
   | 'onAllyAttacked'; // an ally (not the owner) was hit by an enemy's basic attack
 
 export interface TriggeredEffect {

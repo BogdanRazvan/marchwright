@@ -1,11 +1,10 @@
-/** Gokenin (empire): a dark kabuto, a mustache, a scar and a square jaw, lacquered plate, a yari with a short sword in the off hand, and a cape. */
+/** Gokenin (empire): a dark kabuto, a mustache, a scar and a square jaw, red lacquered plate, a yari and a cape. */
 import { humanoid } from '../kit/humanoid';
 
 export const gokenin = humanoid({
   unit: 'gokenin',
   build: 'plate',
   weapon: 'spear',
-  offhand: 'sword',
   back: 'cape',
   style: 'melee',
   head: `
@@ -22,8 +21,8 @@ export const gokenin = humanoid({
     ...mmmmmm...
   `,
   colours: {
-    armour: 'darkSteel',
-    legs: 'darkSteel',
+    armour: 'crimson',
+    legs: 'night',
     feet: 'darkSteel',
     garb: 'crimson',
     trim: 'gold',

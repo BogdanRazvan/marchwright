@@ -255,39 +255,45 @@ describe('Eastern Dynasty mechanics', () => {
     expect(eventsOf(r, 'unitMoved').some((m) => m.uid === me && m.tick === cast?.tick)).toBe(false);
   });
 
-  it("Retainer's Duty: guards a ranged ally hit in melee, at most once every 5s", () => {
+  it('Spear Wall: an enemy that walks up beside the Gokenin is hurled back and rooted, once every 4s', () => {
     const r = battle(
-      [setup('gokenin', 0, 7, tough), setup('t_archer', 3, 5, tough)],
-      [setup('t_striker', 3, 4, tough)],
+      [setup('gokenin', 3, 6, { bonus: { flat: { maxMana: 100000, moveSpeed: -100 }, pct: { maxHp: 2000 } } })],
+      [setup('t_striker', 3, 2, tough)],
     );
+    const me = uidOf(r, 'gokenin');
     const striker = uidOf(r, 't_striker', 'enemy');
-    const taunts = eventsOf(r, 'statusApplied').filter((s) => s.uid === striker && s.status === 'taunt');
-    expect(taunts.length).toBeGreaterThan(0);
-    expect(eventsOf(r, 'statusApplied').some((s) => s.uid === striker && s.status === 'bleed')).toBe(true);
-    const gaps = taunts.slice(1).map((t, i) => t.tick - (taunts[i]?.tick ?? 0));
-    for (const g of gaps) expect(g).toBeGreaterThanOrEqual(5 * ctx.config.battle.ticksPerSecond);
+    const roots = eventsOf(r, 'statusApplied').filter(
+      (s) => s.uid === striker && s.status === 'root' && s.source === me,
+    );
+    expect(roots.length).toBeGreaterThan(0);
+    // Each root comes with a shove away: the striker ends that tick two cells off.
+    const shove = eventsOf(r, 'unitMoved').findLast((m) => m.uid === striker && m.tick === roots[0]!.tick);
+    expect(shove).toBeDefined();
+    expect(Math.max(Math.abs(shove!.to.x - 3), Math.abs(shove!.to.y - 6))).toBe(2);
+    const gaps = roots.slice(1).map((t, i) => t.tick - (roots[i]?.tick ?? 0));
+    for (const g of gaps) expect(g).toBeGreaterThanOrEqual(4 * ctx.config.battle.ticksPerSecond);
   });
 
-  it('Bow and Blade: two targets with the bow, the katana for an enemy beside him', () => {
-    const far = battle(
-      [setup('daimyo', 3, 7, tough)],
-      [setup('t_dummy', 3, 2, still), setup('t_dummy', 4, 2, still)],
+  it('Piercing Yari: each thrust bleeds and runs through to the enemy just behind the target', () => {
+    const r = battle(
+      [setup('daimyo', 3, 6, { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } })],
+      [setup('t_dummy', 3, 4, still), setup('t_dummy', 3, 3, still), setup('t_dummy', 5, 3, still)],
     );
-    const me = uidOf(far, 'daimyo');
-    const arrows = eventsOf(far, 'damage').filter((d) => d.source === me && d.cause === 'attack');
-    const extra = eventsOf(far, 'damage').filter((d) => d.source === me && d.cause === 'trait');
-    expect(extra.length).toBe(arrows.length);
-    const near = battle(
-      [setup('daimyo', 3, 5, tough)],
-      [setup('t_dummy', 3, 1, still), setup('t_dummy', 3, 4, still)],
-    );
-    const me2 = uidOf(near, 'daimyo');
-    const blade = eventsOf(near, 'damage').find((d) => d.source === me2 && d.cause === 'attack');
-    expect(blade?.target).toBe(
-      eventsOf(near, 'unitSpawned').find((s) => s.team === 'enemy' && s.cell.y === 4)?.uid,
-    );
-    expect(eventsOf(near, 'damage').some((d) => d.source === me2 && d.cause === 'trait')).toBe(false);
+    const me = uidOf(r, 'daimyo');
+    const at = (x: number, y: number): number | undefined =>
+      eventsOf(r, 'unitSpawned').find((e) => e.team === 'enemy' && e.cell.x === x && e.cell.y === y)?.uid;
+    const front = at(3, 4);
+    const behind = at(3, 3);
+    const thrusts = eventsOf(r, 'damage').filter((d) => d.source === me && d.cause === 'attack');
+    expect(thrusts.length).toBeGreaterThan(0);
+    expect(thrusts.every((d) => d.target === front)).toBe(true);
+    const pierced = eventsOf(r, 'damage').filter((d) => d.source === me && d.cause === 'trait');
+    expect(pierced.length).toBe(thrusts.length);
+    expect(pierced.every((d) => d.target === behind)).toBe(true);
+    for (const u of [front, behind])
+      expect(eventsOf(r, 'statusApplied').some((s) => s.uid === u && s.status === 'bleed')).toBe(true);
+    // At 2 cells the yari's reach bonus applies.
     const ad = units.daimyo?.stats.attackDamage ?? 0;
-    expect(blade?.amount).toBe(Math.round((ad / tempo) * 1.6));
+    expect(thrusts[0]?.amount).toBe(Math.round((ad / tempo) * 1.8));
   });
 });

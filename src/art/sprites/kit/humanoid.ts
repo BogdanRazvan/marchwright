@@ -62,8 +62,6 @@ export interface KitUnit {
   readonly weapon: Weapon;
   readonly offhand?: Offhand;
   readonly back?: Back;
-  /** A spear slung across the back, behind the cape (the Daimyo carries his yari beside the bow). */
-  readonly slung?: 'spear';
   readonly style: Style;
   /** A bow's height in pixels (a longbow is about 38, a hunting bow 30). */
   readonly bowLength?: number;
@@ -572,8 +570,6 @@ function standPoser(
       if (k.build === 'robe' || p.run !== undefined) return;
       out.push(at(id, legPart.x + INNER_DX, top + LONG_BACK_ROWS - INNER_ROWS));
     };
-    // A slung spear first, behind the cape and the body: the butt at the hip, the head over the far shoulder.
-    if (k.slung) out.push(at('slung_w', b.at[0] + 4 + dx - SLUNG.grip[0], b.at[1] + 11 + dy - SLUNG.grip[1]));
     if (k.back === 'cape') {
       const top = b.at[1] + 2 + dy;
       if (!flow && long(top)) inner('cape_inner', top);
@@ -956,9 +952,6 @@ function kitLook(k: KitUnit): SpriteKitLook {
   };
 }
 
-/** The slung spear, tilted back over the shoulder. */
-const SLUNG = weaponPart('spear', -18, 'slung_w');
-
 export function humanoid(k: KitUnit): SpriteDef {
   const head: SpritePart = part('head', k.head);
   const held = heldFor(k);
@@ -973,7 +966,6 @@ export function humanoid(k: KitUnit): SpriteDef {
     ...(held ? [...ARM_PARTS, ...held.parts] : []),
     ...RUN_LEGS.map((f) => f.part),
     ...(offPart ? [offPart.part] : []),
-    ...(k.slung ? [SLUNG.part] : []),
   ];
   return {
     unit: k.unit,

@@ -1582,3 +1582,14 @@ Tuning:
 - A reach attack (range 2 with no projectile, the Ashigaru) now plays as melee in the view: a driven
   blow that lands with the damage and a lunge toward the target, longer when the target is two cells
   away. Before, it counted as ranged, so it never leaned in and the stab missed visually.
+
+## Change: the Ashigaru line fights with the spear (2026-12-03, spec 0053)
+
+- The Gokenin and the Daimyo now wield the yari at range 2, like the Ashigaru. Gokenin: Spear Wall
+  (an enemy stepping beside him is knocked back and rooted, every 4s) and Yari Drive. Daimyo:
+  Piercing Yari (attacks bleed and run through to the enemy behind) and Sweeping Yari. Retainer's
+  Duty and Bow and Blade are gone. This replaces the earlier slung spear on the Daimyo.
+- Engine: trigger `onEnemyAdjacent`, and `beyond` on the `line` selector.
+- `npm run stars`: ashigaru > gokenin went from +100% to +137%, and gokenin > daimyo from +119% to
+  +157%. Against rare peers, the 2★ Gokenin went from +6% to +45% (mean +34%) and the 3★ Daimyo from
+  +125% to +188% (spread +90% to +222%). The same star spread is +0.10 and +0.21 (limit ±0.3).

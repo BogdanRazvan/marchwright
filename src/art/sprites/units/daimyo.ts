@@ -1,14 +1,12 @@
-/** Daimyo (empire): a black kabuto with a gold crest, a red menpo and forked beard, lacquered plate, a longbow, a yari slung on his back and a cape. */
+/** Daimyo (empire): a black kabuto with a gold crest, a red menpo and forked beard, lacquered plate, a yari and a cape. */
 import { humanoid } from '../kit/humanoid';
 
 export const daimyo = humanoid({
   unit: 'daimyo',
   build: 'plate',
-  weapon: 'bow',
+  weapon: 'spear',
   back: 'cape',
-  slung: 'spear',
-  bowLength: 38,
-  style: 'shoot',
+  style: 'melee',
   head: `
     ..Y.....Y...
     ..YZ...ZY...

@@ -6,21 +6,21 @@ export default defineCharacter({
   name: 'Daimyo',
   faction: 'empire',
   class: 'blade',
-  styles: ['dps', 'tank'],
+  styles: ['dps', 'disabler'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,
   unlocked: true,
   looks: {
     body: 'Knight',
-    props: ['Longbow', 'Spear_Slung', 'Knight_Cape'],
+    props: ['Spear', 'Knight_Cape'],
     clips: {
-      idle: 'Unarmed_Idle',
+      idle: '2H_Melee_Idle',
       run: 'Running_A',
-      attack: '1H_Ranged_Shooting',
-      attack2: '1H_Ranged_Shoot',
-      attack3: 'Spellcast_Shoot',
-      cast: 'Spellcast_Long',
+      attack: '2H_Melee_Attack_Stab',
+      attack2: '2H_Melee_Attack_Chop',
+      attack3: '1H_Melee_Attack_Chop',
+      cast: '2H_Melee_Attack_Spin',
       hit: 'Hit_A',
       hitHeavy: 'Hit_B',
       guard: 'Block_Hit',
@@ -37,7 +37,7 @@ export default defineCharacter({
     gild: true,
     color: '#c0392b',
     height: 1.15,
-    projectile: 'bolt',
+    projectile: null,
     feel: {
       weight: 1.1,
       impact: '#ffd27a',
@@ -69,73 +69,82 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3250, // health
-    armor: 80, // reduces physical damage (basic attacks, bleed)
+    maxHp: 3400, // health
+    armor: 70, // reduces physical damage (basic attacks, bleed)
     magicResist: 40, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 624, // degrees per second
-    attackDamage: 170, // per basic attack
-    attackSpeed: 0.7, // attacks per second
-    range: 6, // 1 = melee, else how many cells away it can attack
-    maxMana: 0, // casts its ability when mana is full (0: no active ability)
+    attackDamage: 190, // per basic attack
+    attackSpeed: 0.8, // attacks per second
+    range: 2, // 1 = melee, else how many cells away it can attack
+    maxMana: 90, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
   },
   abilities: {
     cast: {
-      id: 'daimyo_none',
-      name: 'Lord of War',
-      description: 'No active ability; bow and blade.',
-      headline: 'No active',
+      id: 'sweeping_yari',
+      name: 'Sweeping Yari',
+      description:
+        'Every enemy within {0.target.radius} cells: [dmg:{0.0} damage], [dmg:bleed {0.1} per cell] for [time:{0.1.durationSec}s], hurled back {0.2} cell.',
+      headline: 'Spinning sweep',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
           effects: [
+            { type: 'damage', damageType: 'physical', amount: { flat: 420, ap: true } },
             {
-              type: 'gainMana',
-              amount: {
-                flat: 0,
-              },
+              type: 'dot',
+              id: 'bleed',
+              dps: { flat: 70 },
+              durationSec: 5,
+              damageType: 'physical',
+              onMove: true,
             },
+            { type: 'knockback', cells: 1 },
           ],
         },
       ],
     },
     passive: {
-      id: 'bow_and_blade',
-      name: 'Bow and Blade',
-      role: 'Shoots two at a time, and cuts down anyone who closes in.',
+      id: 'piercing_yari',
+      name: 'Piercing Yari',
+      role: 'Each thrust runs through to the foe behind.',
       description:
-        'Arrows also hit the enemy nearest his target for [dmg:{0.0.0}]; up close, the katana: [dmg:+{stats.flat.adjacentDamageBonus}% damage].',
-      headline: 'Splash shots, katana close',
-      stats: {
-        flat: {
-          adjacentDamageBonus: 60,
-        },
-      },
+        'At 2 cells [dmg:+{stats.flat.reachBonus}% damage]. Hits [dmg:bleed {0.0.0}/cell] [time:{0.0.0.durationSec}s] and run through to the foe behind: [dmg:{0.1.0}], same bleed.',
+      headline: 'Thrusts pierce and bleed',
+      stats: { flat: { reachBonus: 80 } },
       triggers: [
         {
           trigger: 'onAttackHit',
-          minDistance: 2,
           steps: [
             {
-              target: {
-                kind: 'nearestTo',
-                origin: 'eventTarget',
-                team: 'enemies',
-                count: 1,
-              },
+              target: { kind: 'eventTarget' },
+              effects: [
+                {
+                  type: 'dot',
+                  id: 'bleed',
+                  dps: { flat: 40 },
+                  durationSec: 4,
+                  damageType: 'physical',
+                  onMove: true,
+                },
+              ],
+            },
+            {
+              target: { kind: 'line', team: 'enemies', beyond: 1, first: true },
               effects: [
                 {
                   type: 'damage',
                   damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 100,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 80 } },
+                },
+                {
+                  type: 'dot',
+                  id: 'bleed',
+                  dps: { flat: 40 },
+                  durationSec: 4,
+                  damageType: 'physical',
+                  onMove: true,
                 },
               ],
             },
@@ -147,8 +156,6 @@ export default defineCharacter({
   upgrade: [],
   /** Eastern Dynasty lines stop at 3 stars. */
   lineEnds: true,
-  /** Attack priority. */
-  targeting: 'adjacentFirst',
   stars: 3,
   rarity: 'rare',
 });

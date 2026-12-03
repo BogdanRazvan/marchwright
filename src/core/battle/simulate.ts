@@ -1396,6 +1396,10 @@ class Battle {
     this.updateCover(u);
     this.moved(u, 1);
     this.entered(u, [step]);
+    // Walked up beside an enemy that wasn't beside it before (spec 0053, Spear Wall).
+    for (const o of this.units)
+      if (o.alive && o.team !== u.team && cheb(o.cell, step) === 1 && cheb(o.cell, from) > 1 && u.alive)
+        this.fire(o, 'onEnemyAdjacent', { cause: 'item', eventSource: u, eventTarget: u, depth: 0 });
     return true;
   }
 
@@ -1607,8 +1611,14 @@ class Battle {
         const through = owner.target;
         if (!through || through === owner) return [];
         const keys = new Set(lineCells(owner.cell, through.cell).map(cellKey));
+        const near = cheb(owner.cell, through.cell);
         const on = pool('enemies')
           .filter((u) => keys.has(cellKey(u.cell)))
+          .filter((u) => {
+            if (sel.beyond === undefined) return true;
+            const d = cheb(owner.cell, u.cell);
+            return d > near && d <= near + sel.beyond;
+          })
           .sort((a, b) => cheb(owner.cell, a.cell) - cheb(owner.cell, b.cell) || a.uid - b.uid);
         return sel.first ? on.slice(0, 1) : on;
       }
