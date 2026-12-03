@@ -57,6 +57,8 @@ export function BattleScreen() {
     [phase, ctx],
   );
   const battleTerrain = phase?.input.terrain;
+  // The act's board theme (2026-12-03): fixed for the whole act by the run's seed.
+  const arena = run ? actArena(ctx, run.seed, run.act) : null;
 
   useEffect(() => {
     const el = host.current;
@@ -66,7 +68,6 @@ export function BattleScreen() {
     // The canvas follows its container (the window): layout size in stage units.
     const fit = (): void => v?.resize(el.clientWidth, el.clientHeight);
     const obs = new ResizeObserver(fit);
-    const arena = run ? actArena(ctx, run.seed, run.act) : null;
     void BattleView3D.create(el, {
       ctx,
       width: el.clientWidth,
@@ -103,7 +104,7 @@ export function BattleScreen() {
       v?.destroy();
       view.current = null;
     };
-  }, [result, ctx, battleTerrain]);
+  }, [result, ctx, battleTerrain, arena]);
 
   // A new stage scale changes the canvas's size on screen, not its layout size: refit the resolution.
   useEffect(() => {
