@@ -1593,3 +1593,9 @@ Tuning:
 - `npm run stars`: ashigaru > gokenin went from +100% to +137%, and gokenin > daimyo from +119% to
   +157%. Against rare peers, the 2★ Gokenin went from +6% to +45% (mean +34%) and the 3★ Daimyo from
   +125% to +188% (spread +90% to +222%). The same star spread is +0.10 and +0.21 (limit ±0.3).
+
+## Change: Longbowmen health 920 (2026-12-03, unit review)
+
+- Longbowmen health 870 → 920 (you asked during the unit review). The Foot Archer step was the only
+  one under the floor. `npm run stars`: foot_archer > longbowmen +99% → +100%, longbowmen > crossbowmen
+  +106% (unchanged), peer score −0.11 → −0.10.
