@@ -1605,3 +1605,10 @@ Tuning:
 - Crossbowmen attack speed 0.85 → 0.75 and attack damage 260 → 315 (you picked "same power, heavier
   bolts"). The first try at 285 dropped the step to +86%, because slower attacks also slow his mana.
   `npm run stars`: longbowmen > crossbowmen +106% → +101%, peer score +0.05 → +0.05.
+
+## Change: the Monk's passive, Laying of Hands (2026-12-03, unit review)
+
+- The Monk had no passive. Now his basic attacks heal the most hurt ally within 2 cells (himself
+  included) for 35% of the damage dealt (you picked it over Sanctuary and Last Rites).
+- `npm run stars`: at 50% his peer score rose from +0.04 to +0.12, over the +0.10 target, so it is 35%.
+  At 35%: peer score +0.04 → +0.09, and the monk > priest step +179% → +165%.

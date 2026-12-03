@@ -88,6 +88,32 @@ export default defineCharacter({
         },
       ],
     },
+    passive: {
+      id: 'laying_of_hands',
+      name: 'Laying of Hands',
+      role: 'Every blow he lands mends the nearest wound.',
+      description:
+        'His attacks [heal:heal {0.0.0}] to the most hurt ally within {0.0.target.maxDistance} cells.',
+      headline: 'Attacks heal allies',
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          steps: [
+            {
+              target: {
+                kind: 'lowest',
+                team: 'allies',
+                by: 'hpPct',
+                maxDistance: 2,
+                includeSelf: true,
+                hurtOnly: true,
+              },
+              effects: [{ type: 'heal', amount: { pct: { of: 'eventDamage', value: 35 } } }],
+            },
+          ],
+        },
+      ],
+    },
   },
   upgrade: ['priest'],
   stars: 1,
