@@ -66,6 +66,9 @@ interface Dot {
   readonly heal: boolean;
   /** Spreads: when its bearer dies, it jumps to the bearer's nearest ally for this many ticks (0 = never). */
   spreadTicks: number;
+  /** Corpse Burst (spec 0052): radius it bursts to on its bearer's death (0 = never), and its full length. */
+  burst: number;
+  burstTicks: number;
 }
 
 interface Shield {
@@ -147,6 +150,16 @@ interface Unit {
   risen: boolean;
   /** The Bone Archer or Gravedigger that raised it, or null (for their caps). */
   riser: Unit | null;
+  /** Down as a bone pile or phylactery until this tick (spec 0052), or -1; hits left to break it. */
+  downUntil: number;
+  downHits: number;
+  /** Went down once this fight already (the next death is real). */
+  downUsed: boolean;
+  /** Ethereal (spec 0052): hidden from enemies until this tick. */
+  etherealUntil: number;
+  /** A Lich raised it as a champion (its corpse), or it is the Lich's living champion (spec 0052). */
+  raised: boolean;
+  champion: Unit | null;
   readyAt: number;
   busyUntil: number;
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
@@ -301,6 +314,8 @@ class Battle {
   /** Runes on the ground (spec 0040), oldest first. */
   runes: Rune[] = [];
   nextRune = 1;
+  /** The step before the one running killed one of its targets (spec 0052, Devour). */
+  prevKilled = false;
 
   /** The battlefield (spec 0036); undefined is open ground. */
   readonly terrain: TerrainGrid | undefined;
@@ -475,6 +490,12 @@ class Battle {
       winterLastRow: null,
       risen: false,
       riser: null,
+      downUntil: -1,
+      downHits: 0,
+      downUsed: false,
+      etherealUntil: -1,
+      raised: false,
+      champion: null,
       readyAt: 0,
       busyUntil: 0,
       // Each side starts facing the other.
@@ -622,7 +643,9 @@ class Battle {
       // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
       if (u.liftedUntil === t) this.land(u);
       if (u.standEndsAt === t) this.endLastStand(u);
-      if (this.lifted(u)) {
+      if (u.downUntil === t) this.standUp(u);
+      if (u.etherealUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'ethereal' });
+      if (this.lifted(u) || this.down(u)) {
         this.pauseOneTick(u);
         continue;
       }
@@ -818,7 +841,7 @@ class Battle {
 
   act(u: Unit): void {
     const t = this.tick;
-    if (this.lifted(u)) return;
+    if (this.lifted(u) || this.down(u)) return;
     if (t < u.stunUntil || t < u.busyUntil) return;
     if (u.charge && this.chargeStep(u, u.charge)) return;
 
@@ -1109,7 +1132,7 @@ class Battle {
   /** Hidden from `viewer`: a unit hidden in forest can still be picked by an enemy right next to it. */
   hiddenFrom(viewer: Unit, u: Unit): boolean {
     if (this.lifted(u)) return true;
-    if (this.tick < u.stealthUntil) return true;
+    if (this.tick < u.stealthUntil || this.tick < u.etherealUntil) return true;
     return u.covered && cheb(viewer.cell, u.cell) > 1;
   }
 
@@ -1439,6 +1462,7 @@ class Battle {
       const step = steps[i] as EffectStep;
       const charging = owner.charge;
       const targets = i === 0 && firstTargets ? firstTargets : this.select(owner, step.target, pc, prev);
+      this.prevKilled = prev.some((u) => !u.alive);
       let stepDamage = 0;
       const spc: ProcCtx = { ...pc, share: targets.length };
       const effects =
@@ -1495,14 +1519,19 @@ class Battle {
   select(owner: Unit, sel: TargetSelector, pc: ProcCtx, prev: readonly Unit[]): Unit[] {
     const live = (u: Unit | null | undefined): Unit[] => (u && u.alive ? [u] : []);
     // A lifted unit (spec 0044) is out of every pick and every area.
+    // A unit down as a bone pile (spec 0052) is out of its allies' reach and every single pick; enemy
+    // areas still hit it (each one a blow on the pile).
     const pool = (team: 'enemies' | 'allies'): Unit[] =>
-      (team === 'enemies' ? this.enemiesOf(owner) : this.alliesOf(owner)).filter((u) => !this.lifted(u));
+      (team === 'enemies' ? this.enemiesOf(owner) : this.alliesOf(owner)).filter(
+        (u) => !this.lifted(u) && (team === 'enemies' || !this.down(u)),
+      );
     // Picking one enemy out (lowest, random, farthest...) cannot find a stealthed one; areas still hit it.
     // ...nor one nearer than the owner's minimum range (spec 0045: a siege machine cannot aim that close).
     const pick = (team: 'enemies' | 'allies'): Unit[] =>
       team === 'enemies'
         ? pool(team).filter(
-            (u) => !this.hiddenFrom(owner, u) && cheb(owner.cell, u.cell) >= owner.stats.minRange,
+            (u) =>
+              !this.hiddenFrom(owner, u) && !this.down(u) && cheb(owner.cell, u.cell) >= owner.stats.minRange,
           )
         : pool(team);
     switch (sel.kind) {
@@ -1543,7 +1572,10 @@ class Battle {
             ? Math.abs(center.cell.x - u.cell.x) + Math.abs(center.cell.y - u.cell.y)
             : cheb(center.cell, u.cell);
         const inArea = pool(sel.team).filter(
-          (u) => dist(u) <= sel.radius && (sel.includeCenter !== false || u !== center),
+          (u) =>
+            dist(u) <= sel.radius &&
+            (sel.includeCenter !== false || u !== center) &&
+            (!sel.summonsOnly || u.summoned),
         );
         if (sel.max === undefined || inArea.length <= sel.max) return inArea;
         return inArea.sort((a, b) => dist(a) - dist(b) || a.uid - b.uid).slice(0, sel.max);
@@ -1649,14 +1681,18 @@ class Battle {
     const t = this.tick;
     // Untouchable (spec 0046): no control from enemies.
     if (owner.team !== target.team && this.untouchable(target) && CONTROL.has(e.type)) return 0;
+    // Down as a bone pile (spec 0052): only blows reach it.
+    if (this.down(target) && e.type !== 'damage') return 0;
     switch (e.type) {
       case 'damage': {
         if (!target.alive) return 0;
         // Hew (spec 0048): a chilled target takes the bonus, and a blow that lands breaks its ice.
         const iced = e.breakChill !== undefined && this.chilled(target);
+        const low = e.lowHpBonusPct !== undefined && target.hp < this.maxHp(target) / 2;
         const raw =
           this.amount(owner, target, e.amount, pc, prevDamage) *
-          (iced && e.breakChill ? 1 + atLevel(e.breakChill.bonusPct, owner.level) / 100 : 1);
+          (iced && e.breakChill ? 1 + atLevel(e.breakChill.bonusPct, owner.level) / 100 : 1) *
+          (low && e.lowHpBonusPct !== undefined ? 1 + atLevel(e.lowHpBonusPct, owner.level) / 100 : 1);
         const cause: DamageCause = pc.cause;
         const r = this.damage(owner, target, raw, e.damageType, cause, pc.depth);
         if (iced && r.dealt > 0 && target.alive) this.breakChill(target);
@@ -1670,7 +1706,12 @@ class Battle {
         return r.dealt;
       }
       case 'heal':
-        this.heal(owner, target, this.amount(owner, target, e.amount, pc, prevDamage));
+        this.heal(
+          owner,
+          target,
+          this.amount(owner, target, e.amount, pc, prevDamage) *
+            (e.killMult !== undefined && this.prevKilled ? e.killMult : 1),
+        );
         return 0;
       case 'hot': {
         if (!target.alive) return 0;
@@ -1691,6 +1732,8 @@ class Battle {
             onMove: false,
             heal: true,
             spreadTicks: 0,
+            burst: 0,
+            burstTicks: 0,
           });
         this.emit({
           type: 'statusApplied',
@@ -1778,6 +1821,10 @@ class Battle {
               : existing.perPulse + perHit;
           existing.perPulse = Math.max(existing.perPulse, e.stacks ? stacked : perHit);
           if (e.spreads) existing.spreadTicks = Math.max(existing.spreadTicks, until - t);
+          if (e.burst !== undefined) {
+            existing.burst = Math.max(existing.burst, e.burst);
+            existing.burstTicks = Math.max(existing.burstTicks, until - t);
+          }
         } else {
           target.dots.push({
             id: e.id,
@@ -1789,6 +1836,8 @@ class Battle {
             onMove: e.onMove ?? false,
             heal: false,
             spreadTicks: e.spreads ? until - t : 0,
+            burst: e.burst ?? 0,
+            burstTicks: e.burst !== undefined ? until - t : 0,
           });
           if (e.stats) this.recompute(target);
         }
@@ -1813,6 +1862,28 @@ class Battle {
         return 0;
       case 'leap':
         this.leap(owner, target);
+        return 0;
+      case 'untouchable': {
+        if (!target.alive) return 0;
+        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        target.untouchableUntil = Math.max(target.untouchableUntil, until);
+        target.etherealUntil = Math.max(target.etherealUntil, until);
+        for (const o of this.units) if (o.team !== target.team && o.target === target) o.target = null;
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: 'ethereal',
+          untilTick: until,
+          source: owner.uid,
+        });
+        return 0;
+      }
+      case 'offering':
+        if (owner.alive) this.offering(owner, e);
+        return 0;
+      case 'raiseChampion':
+        if (owner.alive) this.raiseChampion(owner, atLevel(e.statPct, owner.level));
         return 0;
       case 'extraAttack':
         if (target.alive && owner.alive)
@@ -2140,6 +2211,31 @@ class Battle {
     if (this.untouchable(target)) return { dealt: 0, dodged: false };
     const cfg = this.ctx.config.battle;
     if (!target.alive || raw <= 0) return { dealt: 0, dodged: false };
+    // Down as a bone pile (spec 0052): each enemy blow knocks one hit off it, nothing else touches it.
+    if (this.down(target)) {
+      // Overtime breaks it at once: a pile never outlasts the fight.
+      if (cause === 'overtime' && src === null) target.downHits = 1;
+      else if (!src || src.team === target.team || (cause !== 'attack' && cause !== 'ability'))
+        return { dealt: 0, dodged: false };
+      target.downHits -= 1;
+      this.emit({
+        type: 'damage',
+        tick: t,
+        source: src ? src.uid : null,
+        target: target.uid,
+        amount: 0,
+        absorbed: 0,
+        damageType: type,
+        cause,
+        hp: 0,
+      });
+      if (target.downHits <= 0) {
+        target.downUntil = -1;
+        this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'down' });
+        this.die(target, src);
+      }
+      return { dealt: 0, dodged: false };
+    }
     // Forest cover against ranged attacks (spec 0036), within the usual dodge cap.
     const cover =
       cause === 'attack' &&
@@ -2422,13 +2518,182 @@ class Battle {
       this.emit({ type: 'unitRevived', tick: this.tick, uid: u.uid, hp: u.hp });
       return;
     }
+    if (this.collapse(u)) return;
     u.alive = false;
     this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.riseFrom(u);
     for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');
     for (const d of u.dots) if (d.spreadTicks > 0 && !d.heal) this.spreadDot(u, d);
+    for (const d of u.dots) if (d.burst > 0 && !d.heal) this.burstDot(u, d);
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
+    // Wail (spec 0052): its living allies hear it.
+    for (const a of this.alliesOf(u))
+      if (a !== u)
+        this.fire(a, 'onAllyDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
+  }
+
+  /** Down as a bone pile or phylactery (spec 0052). */
+  down(u: Unit): boolean {
+    return u.downUntil > this.tick;
+  }
+
+  /**
+   * Reassemble (spec 0052): the first death of a unit with it each fight leaves it down instead, a pile
+   * that `hits` blows break. True when it went down (the death is put off).
+   */
+  collapse(u: Unit): boolean {
+    const re = u.def.passive?.reassemble;
+    if (!re || u.downUsed) return false;
+    const t = this.tick;
+    u.downUsed = true;
+    u.downUntil = t + this.sec(re.sec);
+    u.downHits = Math.max(1, Math.round(atLevel(re.hits, u.level)));
+    u.hp = 0;
+    for (const d of u.dots) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: d.id });
+    const slowed = u.dots.some((d) => d.stats);
+    u.dots = [];
+    u.shields = [];
+    u.stunUntil = -1;
+    u.rootUntil = -1;
+    u.taunt = null;
+    u.charge = null;
+    u.target = null;
+    if (slowed) this.recompute(u);
+    this.emit({
+      type: 'collapsed',
+      tick: t,
+      uid: u.uid,
+      untilTick: u.downUntil,
+      hits: u.downHits,
+      look: re.look,
+    });
+    return true;
+  }
+
+  /** Unbroken in time (spec 0052): it stands up at its share of health. */
+  standUp(u: Unit): void {
+    const re = u.def.passive?.reassemble;
+    u.downUntil = -1;
+    if (!u.alive || !re) return;
+    u.hp = Math.max(1, Math.round((this.maxHp(u) * re.hpPct) / 100));
+    u.readyAt = Math.max(u.readyAt, this.tick + 1);
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'down' });
+    this.emit({ type: 'unitRevived', tick: this.tick, uid: u.uid, hp: u.hp });
+  }
+
+  /** Corpse Burst (spec 0052): the dead bearer's allies around it catch the dot at full length. */
+  burstDot(from: Unit, d: Dot): void {
+    const near = this.alliesOf(from).filter(
+      (a) => cheb(a.cell, from.cell) <= d.burst && !this.lifted(a) && !this.untouchable(a) && !this.down(a),
+    );
+    this.emit({ type: 'plagueBurst', tick: this.tick, uid: from.uid });
+    for (const a of near) {
+      const until = this.tick + d.burstTicks;
+      const existing = a.dots.find((x) => x.id === d.id && !x.heal);
+      if (existing) {
+        existing.until = Math.max(existing.until, until);
+        existing.perPulse = Math.max(existing.perPulse, d.perPulse);
+        existing.burst = Math.max(existing.burst, d.burst);
+        existing.burstTicks = Math.max(existing.burstTicks, d.burstTicks);
+      } else {
+        a.dots.push({ ...d, until });
+        if (d.stats) this.recompute(a);
+      }
+      this.emit({
+        type: 'statusApplied',
+        tick: this.tick,
+        uid: a.uid,
+        status: d.id,
+        untilTick: until,
+        source: d.source.uid,
+      });
+    }
+  }
+
+  /**
+   * Offering (spec 0052): consume the team's weakest summon, else its weakest ally under the threshold,
+   * and shield the most hurt other ally with a share of the consumed unit's max health.
+   */
+  offering(owner: Unit, e: Extract<Effect, { type: 'offering' }>): void {
+    const allies = this.alliesOf(owner).filter((a) => a !== owner && !this.lifted(a) && !this.down(a));
+    const weakest = (list: Unit[]): Unit | null =>
+      list.reduce<Unit | null>(
+        (b, a) => (!b || a.hp < b.hp || (a.hp === b.hp && a.uid < b.uid) ? a : b),
+        null,
+      );
+    const summons = allies.filter((a) => a.summoned);
+    const victim =
+      weakest(summons) ??
+      weakest(
+        allies.filter(
+          (a) =>
+            !this.bossIds.has(a.def.id) && !this.untouchable(a) && a.hp < (this.maxHp(a) * e.belowPct) / 100,
+        ),
+      );
+    if (!victim) return;
+    const amount = (this.maxHp(victim) * atLevel(e.shieldPct, owner.level)) / 100;
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: victim.uid,
+      status: 'offered',
+      untilTick: null,
+      source: owner.uid,
+    });
+    victim.ward = false;
+    victim.hp = 0;
+    // Consumed for good: no catch, no ward, no bone pile.
+    victim.downUsed = true;
+    victim.caught = true;
+    this.die(victim, null);
+    const rest = this.alliesOf(owner).filter((a) => a !== victim && !this.lifted(a) && !this.down(a));
+    let to: Unit = owner;
+    for (const a of rest)
+      if (
+        a.hp / this.maxHp(a) < to.hp / this.maxHp(to) ||
+        (a.hp / this.maxHp(a) === to.hp / this.maxHp(to) && a.uid < to.uid)
+      )
+        to = a;
+    this.apply(
+      owner,
+      to,
+      { type: 'shield', amount: { flat: Math.round(amount) }, durationSec: e.durationSec },
+      { cause: 'ability', depth: 1 },
+      0,
+    );
+  }
+
+  /**
+   * Raise Champion (spec 0052): the strongest fallen unit of either side rises on the owner's team at
+   * `pct`% of its health and attack damage; the owner's living champion crumbles first.
+   */
+  raiseChampion(owner: Unit, pct: number): void {
+    const dead = this.units.filter(
+      (o) =>
+        !o.alive &&
+        !o.summoned &&
+        !o.risen &&
+        !o.raised &&
+        o.stats.hitsToBreak <= 0 &&
+        !this.bossIds.has(o.def.id),
+    );
+    if (dead.length === 0) return;
+    // Most stars, then the highest cost, then the first to die (lowest uid as the stable tiebreak).
+    dead.sort((a, b) => b.level - a.level || b.def.cost - a.def.cost || a.uid - b.uid);
+    const corpse = dead[0] as Unit;
+    const old = owner.champion;
+    if (old && old.alive) {
+      old.hp = 0;
+      old.downUsed = true;
+      this.die(old, null);
+    }
+    const share = pct - 100;
+    const s = this.raiseAt(owner.team, corpse.def.id, corpse.cell, owner, share);
+    if (!s) return;
+    corpse.raised = true;
+    s.riser = owner;
+    owner.champion = s;
   }
 
   /**
@@ -2472,6 +2737,11 @@ class Battle {
    * Unrest skeleton bonus; null on a full board. `from` names the dead (or the raiser) in the event.
    */
   raise(team: Team, def: UnitId, at: Cell, from: Unit): Unit | null {
+    return this.raiseAt(team, def, at, from, this.rise[team]?.skeletonBonusPct ?? 0);
+  }
+
+  /** `raise` with an explicit health and attack damage change in % (spec 0052: a Lich's champion). */
+  raiseAt(team: Team, def: UnitId, at: Cell, from: Unit, pct: number): Unit | null {
     let best: Cell | null = null;
     let bestD = Infinity;
     for (let y = 0; y < BOARD_H; y++)
@@ -2484,7 +2754,6 @@ class Battle {
         }
       }
     if (!best) return null;
-    const pct = this.rise[team]?.skeletonBonusPct ?? 0;
     const setup: BattleUnitSetup = {
       def,
       items: [],

@@ -57,6 +57,8 @@ export type TargetSelector =
       readonly shape?: 'square' | 'cross';
       /** At most this many, nearest the center first. */
       readonly max?: number;
+      /** Summoned units only (spec 0052, the Death Knight's aura). */
+      readonly summonsOnly?: boolean;
     }
   /**
    * A row of the board: the team's units in the row of its most hurt unit (by HP %) within
@@ -116,8 +118,15 @@ export type Effect =
        * deals damage every chill on the target ends.
        */
       readonly breakChill?: { readonly bonusPct: Scalar };
+      /** Soul Rend (spec 0052): this % more on a target under half health. */
+      readonly lowHpBonusPct?: Scalar;
     }
-  | { readonly type: 'heal'; readonly amount: Amount }
+  | {
+      readonly type: 'heal';
+      readonly amount: Amount;
+      /** Devour (spec 0052): times this when the previous step killed one of its targets. */
+      readonly killMult?: number;
+    }
   /** Heal over time: `hps` per second, in half-second pulses. */
   | { readonly type: 'hot'; readonly id: StatusId; readonly hps: Amount; readonly durationSec: Scalar }
   | {
@@ -148,6 +157,11 @@ export type Effect =
       readonly maxStacks?: number;
       /** When the unit dies with it, it jumps to that unit's nearest ally, at its full length. */
       readonly spreads?: boolean;
+      /**
+       * Corpse Burst (spec 0052): when the unit dies with it, every ally of that unit within this many
+       * cells gets it, at its full length.
+       */
+      readonly burst?: number;
     }
   | { readonly type: 'taunt'; readonly durationSec: Scalar } // targets must attack the caster
   | { readonly type: 'gainMana'; readonly amount: Amount }
@@ -159,6 +173,25 @@ export type Effect =
    * to the front after the last; each enemy in it takes `chill`.
    */
   | { readonly type: 'winterPulse'; readonly chill: Effect }
+  /** Ethereal (spec 0052): the target is untouchable and hidden from enemies for a while. */
+  | { readonly type: 'untouchable'; readonly durationSec: Scalar }
+  /**
+   * Offering (spec 0052, the Bone Priest): the owner consumes its team's weakest summon, else its weakest
+   * ally under `belowPct`% health (never itself or a boss). The most hurt other ally (else the owner) gets
+   * a shield of the consumed unit's max health × `shieldPct`% for `durationSec`.
+   */
+  | {
+      readonly type: 'offering';
+      readonly belowPct: number;
+      readonly shieldPct: Scalar;
+      readonly durationSec: Scalar;
+    }
+  /**
+   * Raise Champion (spec 0052, the Lich): the strongest dead unit of either side (never a boss, statue,
+   * summon or risen unit, never one this owner raised before) rises on the owner's team at `statPct`% of
+   * its health and attack damage. A living champion of the owner's crumbles first.
+   */
+  | { readonly type: 'raiseChampion'; readonly statPct: Scalar }
   | { readonly type: 'extraAttack' } // immediate additional basic attack on the target
   | { readonly type: 'revive'; readonly hpPct: number }
   /** Place `count` copies of a unit on the free cells nearest the owner, on its team. */
@@ -236,6 +269,7 @@ export type Trigger =
   | 'onLowHealth'
   | 'onDeath'
   | 'onKill'
+  | 'onAllyDeath' // an ally (not the owner) died for real (spec 0052)
   | 'onAllyAttacked'; // an ally (not the owner) was hit by an enemy's basic attack
 
 export interface TriggeredEffect {

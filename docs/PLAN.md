@@ -1536,3 +1536,40 @@ Decay cut Unrest's own value (`npm run factions`: 3+ 2.3%, 7+ 4.1%), so the skel
 After: early 15%, mid 27%, late 24% (Northmen 27%). `npm run factions`: barrow ≥3 4.4% (ok), ≥7 4.4%
 (WEAK by its band: the line's own summons, Grave Robber and Grave Mark, carry the late power the trait test
 does not credit). `npm run sim -- --runs 500`: 43.0% → 45.2%. `npm run stars`: no new flags.
+
+## Change: the Barrow Host's six new lines (2026-12-03)
+
+Spec 0052. You asked for 9 Barrow Host lines, so the 7+ tier can be reached, and approved each one. The
+new lines are Shambler (common Vanguard: Reassemble, Devour), Fallen Knight (rare Vanguard: Unholy Aura,
+Death Grip), Bone Priest (rare Mystic: Offering, Bone Ward), Shade (unique Blade: Ethereal and Wail, Soul
+Rend), Plague Bearer (unique Marksman: Corpse Burst, Plague Flask) and Necromancer (legendary Mystic:
+Phylactery, Raise Champion). The spread is 3 common, 3 rare, 2 unique and 1 legendary.
+
+Engine pieces:
+- A down state for Reassemble and Phylactery (`collapsed` event). Overtime breaks a pile at once.
+- Area picks of summons only.
+- `offering` and `raiseChampion` effects.
+- The `onAllyDeath` trigger.
+- The `untouchable` effect (Ethereal also hides the unit).
+- Damage that grows on low health targets (`lowHpBonusPct`).
+- A heal that grows on a kill (`killMult`).
+- A dot that bursts on death (`burst`, `plagueBurst` event).
+
+Borrowed props: a staff, a book, a great axe, a greatsword, a flask, and two chest capes. Commons and
+rares joined the act 1 and 2 enemy pools.
+
+Tuning:
+- `npm run stars`: first pass, the Shambler line was the strongest common (1★ −35%, 2★ +43%, 3★ +198%).
+  The Bone Priest line was the weakest rare (−65%, −30%, +31%), which broke the rarity ladder. I trimmed
+  the Shambler line by about 15% and raised the Bone Priest line (Bishop 1850 health, Pontiff 3400 health
+  and a 700 ward). After: no rarity breaks, every new step above +100%, peers within ±0.3. The only link
+  still under the floor is the old Foot Archer step. Later the Ghast was trimmed to 2700 health and 155
+  attack (3★ +154%, the step +119%), because without the other session's uncommitted tuning an all tank
+  3★ team won 50.8% (the limit is 50%).
+- `npm run factions`: Barrow 7+ can be measured now. Before, it read +30% (4.2%, WEAK), because only 3
+  lines existed. At +150% skeletons it read +75% (10.8%, STRONG); at +100% it reads +59% (8.4%, ok). 3+
+  reads +10% (3.2%, ok).
+- `npm run comps`: stacking tanks still doesn't pay. `npm run evolutions`: all even.
+- `npm run sim -- --runs 500`, on the same working tree with the new lines off and then on: 45.2% →
+  35.0%. With the new lines in the shop but not in the enemy pools it is 30.6%, so the drop comes from
+  the bigger shop pool (fewer copies to merge), not from stronger enemies. Not tuned; it needs your call.

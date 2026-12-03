@@ -74,6 +74,25 @@ import ossuaryKeeper from './barrow/ossuary_keeper';
 import boneArcher from './barrow/bone_archer';
 import deadeye from './barrow/deadeye';
 import wraithArcher from './barrow/wraith_archer';
+// The Barrow Host's later lines (spec 0052).
+import shambler from './barrow/shambler';
+import ghoul from './barrow/ghoul';
+import ghast from './barrow/ghast';
+import fallenKnight from './barrow/fallen_knight';
+import deathKnight from './barrow/death_knight';
+import dreadKnight from './barrow/dread_knight';
+import bonePriest from './barrow/bone_priest';
+import boneBishop from './barrow/bone_bishop';
+import charnelPontiff from './barrow/charnel_pontiff';
+import shade from './barrow/shade';
+import banshee from './barrow/banshee';
+import keeningQueen from './barrow/keening_queen';
+import plagueBearer from './barrow/plague_bearer';
+import pestilent from './barrow/pestilent';
+import plagueLord from './barrow/plague_lord';
+import necromancer from './barrow/necromancer';
+import lich from './barrow/lich';
+import archlich from './barrow/archlich';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -144,6 +163,24 @@ export const characters: readonly CharacterDef[] = [
   boneArcher,
   deadeye,
   wraithArcher,
+  shambler,
+  ghoul,
+  ghast,
+  fallenKnight,
+  deathKnight,
+  dreadKnight,
+  bonePriest,
+  boneBishop,
+  charnelPontiff,
+  shade,
+  banshee,
+  keeningQueen,
+  plagueBearer,
+  pestilent,
+  plagueLord,
+  necromancer,
+  lich,
+  archlich,
   ballista,
   catapult,
   trebuchet,

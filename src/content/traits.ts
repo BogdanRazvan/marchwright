@@ -89,7 +89,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'allAllies',
         description:
           'Unrest: the first {rise.count} of your units to die each fight rise as skeletons, with {rise.skeletonBonusPct}% more health and attack damage.',
-        rise: { count: 3, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 150 },
+        rise: { count: 3, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 100 },
       }),
     ],
   },

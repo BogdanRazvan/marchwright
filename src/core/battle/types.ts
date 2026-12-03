@@ -59,6 +59,17 @@ export type BattleEvent =
   | { readonly type: 'caught'; readonly tick: number; readonly uid: BattleUid; readonly catcher: BattleUid }
   /** A fallen unit rose as a skeleton (spec 0050): `from` is the dead, or the Gravedigger for a minion. */
   | { readonly type: 'risen'; readonly tick: number; readonly uid: BattleUid; readonly from: BattleUid }
+  /** It went down instead of dying (spec 0052): a bone pile or phylactery until `untilTick`, `hits` to break. */
+  | {
+      readonly type: 'collapsed';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly untilTick: number;
+      readonly hits: number;
+      readonly look: 'pile' | 'phylactery';
+    }
+  /** A plague corpse burst (spec 0052), spreading its poison to the units around it. */
+  | { readonly type: 'plagueBurst'; readonly tick: number; readonly uid: BattleUid }
   /** A chilled enemy under the Fimbul King's threshold shattered and dies (spec 0049). */
   | { readonly type: 'shattered'; readonly tick: number; readonly uid: BattleUid; readonly by: BattleUid }
   | {

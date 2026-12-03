@@ -70,6 +70,24 @@ import { ossuaryKeeper } from './units/ossuary_keeper';
 import { boneArcher } from './units/bone_archer';
 import { deadeye } from './units/deadeye';
 import { wraithArcher } from './units/wraith_archer';
+import { shambler } from './units/shambler';
+import { ghoul } from './units/ghoul';
+import { ghast } from './units/ghast';
+import { fallenKnight } from './units/fallen_knight';
+import { deathKnight } from './units/death_knight';
+import { dreadKnight } from './units/dread_knight';
+import { bonePriest } from './units/bone_priest';
+import { boneBishop } from './units/bone_bishop';
+import { charnelPontiff } from './units/charnel_pontiff';
+import { shade } from './units/shade';
+import { banshee } from './units/banshee';
+import { keeningQueen } from './units/keening_queen';
+import { plagueBearer } from './units/plague_bearer';
+import { pestilent } from './units/pestilent';
+import { plagueLord } from './units/plague_lord';
+import { necromancer } from './units/necromancer';
+import { lich } from './units/lich';
+import { archlich } from './units/archlich';
 import { runeCarver } from './units/rune_carver';
 import { runemaster } from './units/runemaster';
 import { galdrElder } from './units/galdr_elder';
@@ -143,6 +161,24 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   bone_archer: boneArcher,
   deadeye,
   wraith_archer: wraithArcher,
+  shambler: shambler,
+  ghoul: ghoul,
+  ghast: ghast,
+  fallen_knight: fallenKnight,
+  death_knight: deathKnight,
+  dread_knight: dreadKnight,
+  bone_priest: bonePriest,
+  bone_bishop: boneBishop,
+  charnel_pontiff: charnelPontiff,
+  shade: shade,
+  banshee: banshee,
+  keening_queen: keeningQueen,
+  plague_bearer: plagueBearer,
+  pestilent: pestilent,
+  plague_lord: plagueLord,
+  necromancer: necromancer,
+  lich: lich,
+  archlich: archlich,
 };
 
 /**

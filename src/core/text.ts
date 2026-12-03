@@ -92,6 +92,11 @@ function effectMain(e: Effect, o: TextOpts): string {
       return `${round1(e.hpPct)}%`;
     case 'strike':
       return round1(atLevel(e.delaySec, o.level));
+    case 'untouchable':
+    case 'offering':
+      return round1(atLevel(e.durationSec, o.level));
+    case 'raiseChampion':
+      return `${round1(atLevel(e.statPct, o.level))}%`;
     case 'dash':
     case 'leap':
     case 'winterPulse':

@@ -96,7 +96,7 @@ export interface ExtraProp {
     /** A gravedigger's shovel (spec 0050): a wooden haft with a T grip and a flat steel blade. */
     | { readonly kind: 'shovel'; readonly wood: string; readonly steel: string };
   /** The bone it hangs on, as the glTF names it (three.js drops the dot when loading). */
-  readonly bone: 'handslot.l' | 'handslot.r' | 'head';
+  readonly bone: 'handslot.l' | 'handslot.r' | 'head' | 'chest';
   /** Offset, rotation (Euler XYZ, radians) and uniform scale in the bone's frame. */
   readonly position: readonly [number, number, number];
   readonly rotation: readonly [number, number, number];
@@ -144,6 +144,61 @@ export const EXTRA_PROPS = {
   Sword: {
     fromBody: { body: 'Knight', node: '1H_Sword' },
     bone: 'handslot.r',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
+  },
+  // Gear borrowed from the adventurers' bodies for the Barrow Host's later lines (spec 0052).
+  /** The Barbarian's great axe, a death knight's. */
+  Greataxe: {
+    fromBody: { body: 'Barbarian', node: '2H_Axe' },
+    bone: 'handslot.r',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
+  },
+  /** The Knight's two-handed sword. */
+  Greatsword: {
+    fromBody: { body: 'Knight', node: '2H_Sword' },
+    bone: 'handslot.r',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
+  },
+  /** The Mage's staff and its open spellbook. */
+  Staff: {
+    fromBody: { body: 'Mage', node: '2H_Staff' },
+    bone: 'handslot.r',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
+  },
+  Tome: {
+    fromBody: { body: 'Mage', node: 'Spellbook_open' },
+    bone: 'handslot.l',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
+  },
+  /** The Rogue's throwable flask. */
+  Flask: {
+    fromBody: { body: 'Rogue', node: 'Throwable' },
+    bone: 'handslot.r',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
+  },
+  /** Capes on the chest: the skeleton rogue's tattered one and the mage's long one, for any body. */
+  Grave_Cape: {
+    fromBody: { body: 'Skeleton_Rogue', node: 'Skeleton_Rogue_Cape' },
+    bone: 'chest',
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: 1,
+  },
+  Shroud_Cape: {
+    fromBody: { body: 'Mage', node: 'Mage_Cape' },
+    bone: 'chest',
     position: [0, 0, 0],
     rotation: [0, 0, 0],
     scale: 1,

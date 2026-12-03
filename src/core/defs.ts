@@ -124,6 +124,16 @@ export interface PassiveDef {
    * percent of its health dies at once. Never bosses or statues.
    */
   readonly shatterBelowPct?: number;
+  /**
+   * Reassemble and Phylactery (spec 0052): the first time it would die each fight it goes down instead,
+   * a bone pile (or phylactery) that `hits` hits break; unbroken after `sec` it stands up at `hpPct`% health.
+   */
+  readonly reassemble?: {
+    readonly hits: Scalar;
+    readonly sec: number;
+    readonly hpPct: number;
+    readonly look: 'pile' | 'phylactery';
+  };
   readonly oath?: {
     readonly share: Scalar;
     readonly radius: number;

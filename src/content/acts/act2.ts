@@ -29,6 +29,10 @@ export const act2: ActDef = {
     'barrow_wight',
     'gravedigger',
     'bone_archer',
+    // The Barrow Host's later commons and rares (spec 0052).
+    'shambler',
+    'fallen_knight',
+    'bone_priest',
   ],
   elitePool: [
     'scout',
@@ -44,6 +48,9 @@ export const act2: ActDef = {
     'bhikkhu_monk',
     'grave_wight',
     'deadeye',
+    'ghoul',
+    'death_knight',
+    'bone_bishop',
   ],
   // Board themes (2026-12-03): one of these for the whole act, picked by the run's seed.
   arenas: ['temple_court', 'forest_glade', 'frost_hall'],

@@ -3605,6 +3605,47 @@ export class BattleView3D {
         this.label(u, 'Risen', '#d8e2c4');
         return;
       }
+      case 'collapsed': {
+        // Reassemble or Phylactery (spec 0052): it falls, and lies there until it stands or breaks.
+        const u = this.units.get(e.uid);
+        if (!u) return;
+        u.hp = 0;
+        u.statuses.clear();
+        u.shield = 0;
+        this.updateBars(u);
+        this.oneShot(u, u.look.clips.death, null, true, { blend: 0.06 });
+        if (u.base) u.base.fadeOut(0.1);
+        if (!fx) return;
+        const tint = e.look === 'pile' ? '#d8d0bc' : '#7cf0a8';
+        this.fx.particlesAt(u.group.position.clone().setY(0.15), tint, now, {
+          count: 16,
+          spread: 0.3,
+          speed: 0.4,
+          rise: 0.3,
+          gravity: 0.6,
+          life: 0.9,
+          size: 0.12,
+        });
+        this.fx.ring(u.group.position.clone(), 0.2, 0.9, tint, now, 0.6);
+        this.label(u, e.look === 'pile' ? 'Bone pile' : 'Phylactery', tint);
+        return;
+      }
+      case 'plagueBurst': {
+        // Corpse Burst (spec 0052): a green cloud bursts from the plague corpse.
+        const u = this.units.get(e.uid);
+        if (!u || !fx) return;
+        this.fx.particlesAt(this.chest(u), '#8fd45a', now, {
+          count: 24,
+          spread: 0.5,
+          speed: 1,
+          rise: 0.5,
+          gravity: 0.4,
+          life: 1,
+          size: 0.16,
+        });
+        this.fx.ring(u.group.position.clone(), 0.2, 1.6, '#6fae3c', now, 0.6);
+        return;
+      }
       case 'shattered': {
         // The Fimbul King's winter (spec 0049): the chilled enemy breaks like ice.
         const u = this.units.get(e.uid);
