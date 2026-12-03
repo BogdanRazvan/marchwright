@@ -121,7 +121,7 @@ export default defineCharacter({
       role: 'Every corpse he poisons poisons the next.',
       headline: 'Plague spreads on death',
       description:
-        'Attacks [poison:poison {0.0.0}/s] for [time:{0.0.0.durationSec}s]; a poisoned enemy that dies passes its stacks to enemies within {0.0.0.burst} cell.',
+        'Attacks add {0.0.0.stacks} [poison:poison {0.0.0}/s] stacks for [time:{0.0.0.durationSec}s]; a poisoned enemy that dies passes its stacks to enemies within {0.0.0.burst} cell.',
       triggers: [
         {
           trigger: 'onAttackHit',
@@ -130,7 +130,7 @@ export default defineCharacter({
               target: {
                 kind: 'eventTarget',
               },
-              effects: [{ type: 'ailment', element: 'poison', dps: { flat: 45 }, burst: 1 }],
+              effects: [{ type: 'ailment', element: 'poison', dps: { flat: 45 }, stacks: 2, burst: 1 }],
             },
           ],
         },

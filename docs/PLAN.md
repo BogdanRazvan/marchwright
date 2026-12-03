@@ -1665,3 +1665,39 @@ same stars and rarity (traits off, no items, shared teammates from outside the g
 - Priest: Medicine heals 230 then 40 a second for 4s (was 170 and 32): 390 in all, 1.45 times the
   Monk's. He was 6th of 9 (46.3% average); now 51.3% (4th). His ability text uses tokens for every
   number.
+
+## Change: stacking ailments (2026-12-03, spec 0055)
+
+Fire, frost, poison and bleed are the only ailments. Each builds one shared pile of stacks per target
+(caps 5, 6, 12, 5; timers 3s, 3s, 4s, 4s, in `config.ailments`); every stack deals its applier's damage
+per second. Frost stacks slow attacks 5% and movement 8% each, poison 1% and 3%; bleed deals double
+while its target is moving; a target is chilled from 3 frost stacks. `chill`, `winter`, `plague`, the
+Priest's burn and the Foot Archer's hobble folded in; Grave Mark is a plain status. Frostbite (Raider
+line) adds 3 frost stacks, so its fourth hit still chills on its own.
+
+Measured with the unit review battles (10,000 per unit at 3v3, 6v6, 10v10 and 11v11 against units of
+the same stars and rarity, traits off, no items) on the commit before the change, right after it with
+the numbers carried over, and after the retune. Average win rate, 50% is the middle of a group:
+
+| Unit | Before | Carried over | Retuned | Retune |
+|---|---|---|---|---|
+| Fimbul King | 86.5 | 46.4 | 46.4 | none: was the top outlier |
+| Ice Priest | 77.1 | 53.3 | 53.3 | none |
+| Winter Lord | 84.5 | 66.9 | 66.9 | none |
+| Pestilent | 19.8 | 42.4 | 37.7 | none (its group moved with Onmyoji) |
+| Plague Bearer | 37.4 | 57.6 | 56.9 | none |
+| Plague Lord | 24.0 | 36.0 | 44.3 | attacks add 2 poison stacks |
+| Onmyoji | 58.7 | 39.2 | 43.7 | Fox Fire 2 fire stacks of 40/s (was 65/s) |
+| Rune Carver | 37.4 | 28.8 | 30.1 | rune burst 110 → 145, 2 frost stacks |
+| Runemaster | 44.9 | 38.0 | 44.3 | rune burst 240 → 310, 2 frost stacks |
+| Scout | 52.2 | 64.1 | 57.7 | frost 25 → 18/s |
+| Daimyo | 55.5 | 67.2 | 59.2 | bleed 70 / 40 → 30 / 15/s |
+| Crusader | 56.3 | 64.7 | 60.3 | bleed 90 → 40/s |
+| Brynhild | 51.9 | 69.3 | 69.3 | none: rose because Fimbul King fell; for the unit review |
+| Ofuda Scribe | 81.8 | 76.2 | 76.0 | none (high before too) |
+
+Every other unit that applies an ailment moved by less than 5 points. `npm run stars`: every step stays
+at or over the +100% floor except Dao Initiate > Daoist, +103% → +97% (Daoist is being retuned in its
+own change). Rune Carver and Daoist stay low from before the change and are left to the unit review.
+The healer guard test (`tests/healing.test.ts`) set the Scout's floor: at frost 15/s the healing team
+ends at 65.1% health, over its 65% cap.

@@ -82,7 +82,7 @@ export default defineCharacter({
       id: 'rune_carver_runes',
       name: 'Carve Runes',
       description:
-        '{0.0} runes beside his target for [time:{0.0.durationSec}s]: stepped on, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; unstepped, burst [dmg:{0.0.burst.0}] + [frost:frost {0.0.burst.1}/s].',
+        '{0.0} runes beside his target for [time:{0.0.durationSec}s]: stepped on, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; unstepped, burst [dmg:{0.0.burst.0}] + [frost:{0.0.burst.1.stacks} frost {0.0.burst.1}/s].',
       headline: 'Trap the ground',
       steps: [
         {
@@ -96,7 +96,7 @@ export default defineCharacter({
                 { type: 'root', durationSec: 1.5 },
                 { type: 'damage', damageType: 'magic', amount: { flat: 170, ap: true } },
               ],
-              burst: [{ type: 'damage', damageType: 'magic', amount: { flat: 110, ap: true } }, frost(20)],
+              burst: [{ type: 'damage', damageType: 'magic', amount: { flat: 145, ap: true } }, frost(20, 2)],
             },
           ],
         },

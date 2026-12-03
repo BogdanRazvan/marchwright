@@ -99,7 +99,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [{ type: 'ailment', element: 'frost', dps: { flat: 25 } }],
+              effects: [{ type: 'ailment', element: 'frost', dps: { flat: 18 } }],
             },
           ],
         },

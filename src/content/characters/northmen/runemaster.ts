@@ -85,7 +85,7 @@ export default defineCharacter({
       id: 'runemaster_runes',
       name: 'Carve Runes',
       description:
-        '{0.0} runes beside his target for [time:{0.0.durationSec}s]: step on one, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; else [dmg:{0.0.burst.0}] + [frost:frost]. [buff:+{0.0.manaOnTrigger} mana] each.',
+        '{0.0} runes beside his target for [time:{0.0.durationSec}s]: step on one, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; else [dmg:{0.0.burst.0}] + [frost:{0.0.burst.1.stacks} frost]. [buff:+{0.0.manaOnTrigger} mana] each.',
       headline: 'Gust and rune traps',
       steps: [
         {
@@ -99,7 +99,7 @@ export default defineCharacter({
                 { type: 'root', durationSec: 2 },
                 { type: 'damage', damageType: 'magic', amount: { flat: 360, ap: true } },
               ],
-              burst: [{ type: 'damage', damageType: 'magic', amount: { flat: 240, ap: true } }, frost(35)],
+              burst: [{ type: 'damage', damageType: 'magic', amount: { flat: 310, ap: true } }, frost(35, 2)],
               manaOnTrigger: 20,
             },
           ],

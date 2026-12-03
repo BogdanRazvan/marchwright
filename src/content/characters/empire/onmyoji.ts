@@ -79,12 +79,12 @@ export default defineCharacter({
       id: 'fox_fire',
       name: 'Fox Fire',
       description:
-        '{0.target.count} flames on random enemies: [burn:fire {0.0}/s] for [time:{0.0.durationSec}s], [stun:stun {0.1}s].',
+        '{0.target.count} flames on random enemies: [burn:{0.0.stacks} fire {0.0}/s] for [time:{0.0.durationSec}s], [stun:stun {0.1}s].',
       headline: 'Random burns and stuns',
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3 },
-          effects: [spreadingFire(65), { type: 'stun', durationSec: 0.75 }],
+          effects: [spreadingFire(40, 2), { type: 'stun', durationSec: 0.75 }],
         },
       ],
     },
