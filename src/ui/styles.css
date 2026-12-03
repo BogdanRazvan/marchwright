@@ -3330,6 +3330,9 @@ h3 {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+.dmg-stat {
+  font-weight: 800;
+}
 .dmg-physical {
   color: #e8796b;
 }

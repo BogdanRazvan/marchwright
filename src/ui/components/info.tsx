@@ -236,7 +236,13 @@ export function UnitTooltip({
         <div className="stat-grid">
           {statLines(s, ctx.config.battle.attackTempo, ctx.config.battle.damageSpread).map((l) => (
             <div key={l.label}>
-              <span className="dim">{l.label}</span> {l.value}
+              <span className="dim">{l.label}</span>{' '}
+              {/* The attack in its damage colour (spec 0054): red physical, purple magic, white pure. */}
+              {l.label === 'Attack' ? (
+                <span className={`dmg-stat dmg-${d.attackDamageType ?? 'physical'}`}>{l.value}</span>
+              ) : (
+                l.value
+              )}
             </div>
           ))}
         </div>
