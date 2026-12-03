@@ -3320,7 +3320,7 @@ h3 {
 .lib-sub .style-tag {
   font-size: 12px;
 }
-/* The Attack stat in its damage colour (spec 0054): the skill text's colours, pure in bright white. */
+/* The Attack stat in its damage colour (spec 0054): the skill text's colours, pure in glowing gold. */
 .dmg-stat {
   font-weight: 800;
 }
@@ -3331,8 +3331,8 @@ h3 {
   color: #c3a8ec;
 }
 .dmg-true {
-  color: #f6f1e4;
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
+  color: #ffd24a;
+  text-shadow: 0 0 6px rgba(255, 196, 60, 0.55);
 }
 .lib-detail {
   display: grid;
