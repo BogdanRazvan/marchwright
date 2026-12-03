@@ -17,6 +17,28 @@ describe('arena themes', () => {
       ARENA_THEME_IDS.length,
     );
   });
+
+  it('gives every arena its own ground: only the dungeon lays the dungeon flagstones', () => {
+    const grounds = ARENA_THEME_IDS.map((id) => ARENA_THEMES[id].ground);
+    expect(new Set(grounds).size).toBe(grounds.length);
+    expect(ARENA_THEMES.dungeon.ground).toBe('flagstone');
+  });
+});
+
+describe('arena grounds', () => {
+  it('lays one cell per board square at the board height, and land that keeps its own colours', async () => {
+    const { BOARD_H, BOARD_W } = await import('../src/core');
+    const { buildCells, buildLand } = await import('../src/render3d/arenaGround');
+    const cells = buildCells('grass', () => [0.5, 0.5, 0.5]);
+    expect(cells).toHaveLength(BOARD_W * BOARD_H);
+    for (const c of cells) {
+      c.geometry.computeBoundingBox();
+      expect(c.position.y + (c.geometry.boundingBox?.max.y ?? 0)).toBeCloseTo(0.06);
+    }
+    const land = buildLand('sandstone', Math.max(BOARD_W, BOARD_H) / 2);
+    expect(land.geometry.getAttribute('color')).toBeDefined();
+    expect((land.userData as { keepColors?: boolean }).keepColors).toBe(true);
+  });
 });
 
 describe('arena themes in the acts', () => {

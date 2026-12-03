@@ -1234,7 +1234,7 @@ export class BattleView3D {
     this.background.set(th.background);
     const bg = this.background;
     s.background = bg;
-    s.fog = new Fog(bg, 17, 32);
+    s.fog = new Fog(bg, th.fog?.[0] ?? 17, th.fog?.[1] ?? 32);
 
     // Image-based ambient light gives the flat-shaded models soft, believable shading.
     if (this.renderer) {
@@ -1243,10 +1243,10 @@ export class BattleView3D {
       s.environmentIntensity = 0.25;
       pmrem.dispose();
     }
-    const hemi = new HemisphereLight(th.sky, th.ground, 0.9);
+    const hemi = new HemisphereLight(th.sky, th.groundLight, th.light?.hemi ?? 0.9);
     s.add(hemi);
     this.spriteAmbient.copy(hemi.color).multiplyScalar(hemi.intensity);
-    const sun = new DirectionalLight(th.sun, 2.2);
+    const sun = new DirectionalLight(th.sun, th.light?.sun ?? 2.2);
     this.sun = sun;
     sun.position.set(-3.2, 8.5, 5);
     sun.castShadow = true;

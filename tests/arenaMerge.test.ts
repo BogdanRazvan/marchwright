@@ -64,4 +64,18 @@ describe('arena merge', () => {
     // Second triangle (mirrored) has its last two corners swapped.
     expect([idx?.getX(3), idx?.getX(4), idx?.getX(5)]).toEqual([3, 5, 4]);
   });
+
+  it('keeps a piece’s own vertex colours under its tint when it asks to', () => {
+    const src = new Group();
+    const geo = new BoxGeometry(1, 1, 1);
+    const n = geo.getAttribute('position').count;
+    geo.setAttribute('color', new BufferAttribute(new Float32Array(n * 3).fill(0.5), 3));
+    const m = new Mesh(geo, new MeshStandardMaterial());
+    (m.userData as { keepColors?: boolean; tint?: Color }).keepColors = true;
+    (m.userData as { tint?: Color }).tint = new Color(1, 0.5, 1);
+    src.add(m);
+    const col = (mergeArena(src).children[0] as Mesh).geometry.getAttribute('color');
+    expect(col.getX(0)).toBeCloseTo(0.5);
+    expect(col.getY(0)).toBeCloseTo(0.25);
+  });
 });

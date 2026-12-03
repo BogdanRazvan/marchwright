@@ -25,6 +25,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_H, BOARD_W } from '../core';
 import { arenaTheme } from './arenaThemes';
+import { buildCells, buildLand, hash } from './arenaGround';
 
 const PIECES = [
   'floor_tile_small',
@@ -116,41 +117,49 @@ export async function buildArena(themeId?: string): Promise<Arena> {
     return m;
   };
 
-  // The board: one small tile per cell, alternating shades; the enemy half its own tint.
+  // The board: one cell each, alternating shades, the enemy half its own tint. The dungeon lays
+  // KayKit's flagstones; every other theme its own ground (`arenaGround.ts`).
   const t = theme.tiles;
   const [light, darkT, warm, warmDark] = [rgb(t.light), rgb(t.dark), rgb(t.enemy), rgb(t.enemyDark)];
-  const tileTop = topOf(gltfs.get('floor_tile_small')?.scene) * S;
-  for (let y = 0; y < BOARD_H; y++)
-    for (let x = 0; x < BOARD_W; x++) {
-      const enemy = y < BOARD_H / 2;
-      const alt = (x + y) % 2 === 0;
-      const tint = enemy ? (alt ? warm : warmDark) : alt ? light : darkT;
-      place(
-        'floor_tile_small',
-        x - (BOARD_W - 1) / 2,
-        0.06 - tileTop,
-        y - (BOARD_H - 1) / 2,
-        0,
-        S * 0.985,
-        tint,
-      );
-    }
+  const cellTint = (x: number, y: number): Color => {
+    const enemy = y < BOARD_H / 2;
+    const alt = (x + y) % 2 === 0;
+    return enemy ? (alt ? warm : warmDark) : alt ? light : darkT;
+  };
 
   // Everything around the board is laid out from its half-extent, so the arena follows the
   // board size: E is the distance from the centre to the board's edge.
   const E = Math.max(BOARD_W, BOARD_H) / 2;
-
-  // Surrounding floor, a step below the board.
-  const outer = rgb(theme.outer);
   const span = Math.ceil((E + 3) / 2);
-  for (let gx = -span; gx <= span; gx++)
-    for (let gz = -span + 1; gz <= span - 1; gz++) {
-      const x = gx * 2;
-      const z = gz * 2;
-      const underBoard = Math.abs(x) <= E && Math.abs(z) <= E;
-      const rocky = !underBoard && (gx * 7 + gz * 3) % 5 === 0;
-      place(rocky ? 'floor_tile_large_rocks' : 'floor_tile_large', x, -0.12, z, 0, S, outer);
-    }
+
+  if (theme.ground === 'flagstone') {
+    const tileTop = topOf(gltfs.get('floor_tile_small')?.scene) * S;
+    for (let y = 0; y < BOARD_H; y++)
+      for (let x = 0; x < BOARD_W; x++)
+        place(
+          'floor_tile_small',
+          x - (BOARD_W - 1) / 2,
+          0.06 - tileTop,
+          y - (BOARD_H - 1) / 2,
+          0,
+          S * 0.985,
+          cellTint(x, y),
+        );
+    // Surrounding floor, a step below the board.
+    const outer = rgb(theme.outer);
+    for (let gx = -span; gx <= span; gx++)
+      for (let gz = -span + 1; gz <= span - 1; gz++) {
+        const x = gx * 2;
+        const z = gz * 2;
+        const underBoard = Math.abs(x) <= E && Math.abs(z) <= E;
+        const rocky = !underBoard && (gx * 7 + gz * 3) % 5 === 0;
+        place(rocky ? 'floor_tile_large_rocks' : 'floor_tile_large', x, -0.12, z, 0, S, outer);
+      }
+  } else {
+    for (const m of buildCells(theme.ground, (x, y) => cellTint(x, y).toArray() as [number, number, number]))
+      group.add(m);
+    group.add(buildLand(theme.ground, E));
+  }
 
   const wallTint = rgb(theme.wall);
   const wallZ = -(E + 1.6);
@@ -232,11 +241,14 @@ export async function buildArena(themeId?: string): Promise<Arena> {
     place('crates_stacked', o + 0.5, -0.12, -(E - 2.2), -0.3, S * 0.6, rgb([0.7, 0.76, 0.82]));
     place('rubble_half', -(o + 0.4), -0.12, -0.6, 0.8, S * 0.45, wallTint);
   } else if (theme.decor === 'forest_glade') {
-    // A glade: no walls, a ring of pines, standing stones, lanterns at the corners.
-    cornerTorches();
+    // A glade in daylight: no walls and no fire, a wood of pines around soft grass, ferns, bushes,
+    // mushrooms, wildflowers, a mossy log and standing stones.
     const bark = new MeshStandardMaterial({ color: '#5a4030', roughness: 0.95, metalness: 0 });
     const pine = new MeshStandardMaterial({ color: '#2f5a34', roughness: 0.9, metalness: 0 });
     const pineDark = new MeshStandardMaterial({ color: '#244a2a', roughness: 0.9, metalness: 0 });
+    const leafy = new MeshStandardMaterial({ color: '#4a7a32', roughness: 0.9, metalness: 0 });
+    const fern = new MeshStandardMaterial({ color: '#5c8c3a', roughness: 0.9, metalness: 0 });
+    const moss = new MeshStandardMaterial({ color: '#5a7a3a', roughness: 0.95, metalness: 0 });
     const trunk = new CylinderGeometry(0.12, 0.16, 1, 7);
     const cone = new ConeGeometry(1, 1, 8);
     const tree = (x: number, z: number, h: number, dark: boolean): void => {
@@ -247,32 +259,88 @@ export async function buildArena(themeId?: string): Promise<Arena> {
         shape(cone, leaf, x, -0.12 + (0.7 + k * 0.45) * h, z).scale.set(r, 0.8 * h * 0.55, r);
       }
     };
-    // Trees ring the clearing, thicker at the back; the front stays open for the bench.
-    for (let i = -span; i <= span; i++)
-      tree(
-        i * 2 + ((i * 7) % 3) * 0.3,
-        wallZ + ((i * 5) % 3) * 0.3,
-        2.4 + ((i * 11) % 4) * 0.25,
-        i % 2 === 0,
-      );
-    for (const side of [-1, 1])
-      for (let k = 0; k < span; k++)
+    // Two rows of trees ring the clearing, thicker at the back; the front stays open for the bench.
+    for (let row = 0; row < 2; row++) {
+      for (let i = -span - row; i <= span + row; i++)
         tree(
-          side * (sideX - 0.2 + ((k * 3) % 2) * 0.4),
-          wallZ + 1.8 + k * 2.2,
-          2.0 + ((k * 7) % 3) * 0.3,
-          (k + side) % 2 === 0,
+          i * 2 + row + (hash(i, row, 1) - 0.5) * 0.8,
+          wallZ - row * 1.9 + (hash(i, row, 2) - 0.5) * 0.6,
+          2.4 + row * 0.5 + hash(i, row, 3) * 1.0,
+          (i + row) % 2 === 0,
         );
-    // Standing stones and boulders just outside the board.
+      for (const side of [-1, 1])
+        for (let k = 0; k < span + 1; k++)
+          tree(
+            side * (sideX - 0.2 + row * 1.9 + (hash(k, side, 4 + row) - 0.5) * 0.6),
+            wallZ + 1.8 + k * 2.2 + row * 1.1,
+            2.0 + row * 0.6 + hash(k, side, 6 + row) * 0.9,
+            (k + side + row) % 2 === 0,
+          );
+    }
+    // Bushes and ferns along the tree line.
+    const bush = new SphereGeometry(1, 9, 7);
+    for (const [x, z, r] of [
+      [-(o + 0.9), -(E - 0.4), 0.45],
+      [o + 1.1, -(E - 2.2), 0.5],
+      [-(o + 1.2), 1.0, 0.4],
+      [o + 0.9, 2.2, 0.42],
+      [-2.2, wallZ + 1.1, 0.5],
+      [2.6, wallZ + 1.2, 0.45],
+    ] as const)
+      shape(bush, leafy, x, -0.12 + r * 0.5, z).scale.set(r * 1.3, r, r * 1.1);
+    const frond = new ConeGeometry(0.06, 1, 4);
+    let n = 0;
+    for (const [x, z] of [
+      [-(o + 0.3), -(E - 1.6)],
+      [o + 0.4, -0.6],
+      [-(o + 0.5), 2.8],
+      [o + 0.3, E - 0.4],
+      [-0.6, wallZ + 1.4],
+    ] as const)
+      for (let j = 0; j < 7; j++, n++) {
+        const f = shape(frond, fern, x, 0.08, z);
+        f.scale.set(1, 0.45 + hash(n, 0, 8) * 0.2, 1);
+        f.rotation.set(0.9, (j / 7) * Math.PI * 2, 0, 'YXZ');
+      }
+    // Mushrooms: pale stems, red caps.
+    const stem = new CylinderGeometry(0.03, 0.04, 0.14, 6);
+    const capGeo = new SphereGeometry(0.08, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+    const capMat = new MeshStandardMaterial({ color: '#c0392b', roughness: 0.7, metalness: 0 });
+    const stemMat = new MeshStandardMaterial({ color: '#efe6d2', roughness: 0.8, metalness: 0 });
+    for (const [x, z] of [
+      [-(o + 0.1), 0.4],
+      [-(o + 0.25), 0.6],
+      [o + 0.2, 1.4],
+      [o + 0.05, -(E - 1.0)],
+    ] as const) {
+      shape(stem, stemMat, x, -0.05, z);
+      shape(capGeo, capMat, x, 0.02, z);
+    }
+    // Wildflowers dotted through the grass outside the board.
+    const petal = new SphereGeometry(0.04, 6, 4);
+    const flowers = ['#f4f0e0', '#f2d24a', '#b48ae0'].map(
+      (c) => new MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0 }),
+    );
+    for (let i = 0; i < 70; i++) {
+      const a = hash(i, 0, 11) * Math.PI * 2;
+      const r = E + 0.5 + hash(i, 0, 12) * 3.5;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      if (Math.abs(x) < E + 0.3 && Math.abs(z) < E + 0.3) continue;
+      shape(petal, flowers[i % 3] as MeshStandardMaterial, x, -0.02, z, false);
+    }
+    // A mossy fallen log, standing stones and a boulder.
+    const log = new CylinderGeometry(0.22, 0.26, 2.2, 9);
+    shape(log, bark, -(o + 0.7), 0.1, -1.8).rotation.set(Math.PI / 2, 0, 0.3);
+    const mossy = shape(log, moss, -(o + 0.7), 0.17, -1.8);
+    mossy.rotation.set(Math.PI / 2, 0, 0.3);
+    mossy.scale.set(0.95, 0.9, 0.7);
     const stone = new MeshStandardMaterial({ color: '#8a8a80', roughness: 0.95, metalness: 0 });
     const menhir = new BoxGeometry(0.45, 1.3, 0.35);
-    shape(menhir, stone, -(o + 0.5), 0.53, -(E - 1.0)).rotation.set(0.06, 0.4, -0.05);
     shape(menhir, stone, o + 0.6, 0.45, -(E - 1.6)).rotation.set(-0.05, -0.3, 0.08);
     const boulder = new DodecahedronGeometry(0.45, 0);
-    shape(boulder, stone, -(o + 0.8), 0.1, 1.8).scale.set(1, 0.7, 1.2);
-    shape(boulder, stone, o + 0.7, 0.05, 2.4).scale.set(1.2, 0.6, 1);
-    place('rubble_half', -(o + 0.3), -0.12, -0.2, 0.8, S * 0.45, rgb([0.55, 0.55, 0.5]));
-    place('barrel_large', o + 0.2, -0.12, 0.3, 0.6, S * 0.6);
+    shape(boulder, stone, o + 0.7, 0.05, 3.0).scale.set(1.2, 0.6, 1);
+    shape(boulder, moss, -(o + 0.6), 0.0, 2.2).scale.set(0.8, 0.5, 0.9);
   } else if (theme.decor === 'cathedral') {
     // The nave: pale stone, crimson banners, columns down both sides, candles everywhere.
     hall(['banner_shield_red', 'banner_shield_red', 'banner_patternA_red', 'banner_patternA_red']);
@@ -374,8 +442,8 @@ export async function buildArena(themeId?: string): Promise<Arena> {
       flames.push(new Vector3(x, 0.7, z));
     }
   } else if (theme.decor === 'barrow_field') {
-    // A burial ground: no walls, rows of tombstones, dead trees, green grave lights.
-    cornerTorches();
+    // A burial ground in the open: no walls and no torches, rows of tombstones, bare trees, tufts of
+    // dead grass, and green grave lights hanging over the corners.
     const grave = new MeshStandardMaterial({ color: '#7a7e76', roughness: 0.95, metalness: 0 });
     const dead = new MeshStandardMaterial({ color: '#3a3430', roughness: 0.95, metalness: 0 });
     const stone = new BoxGeometry(0.4, 0.6, 0.12);
@@ -406,8 +474,45 @@ export async function buildArena(themeId?: string): Promise<Arena> {
     deadTree(-(o + 0.9), -(E - 1.0), 2.2);
     deadTree(o + 1.0, 0.6, 2.0);
     deadTree(-(o + 0.6), 2.8, 1.7);
-    place('candle_triple', -(E + 0.4), -0.12, E + 0.9, 0, S);
-    place('candle_triple', E + 0.4, -0.12, E + 0.9, 0, S);
+    deadTree(-3.4, wallZ - 1.2, 2.6);
+    deadTree(4.2, wallZ - 0.8, 2.3);
+    const straw = new MeshStandardMaterial({ color: '#8a8456', roughness: 0.95, metalness: 0 });
+    const blade = new ConeGeometry(0.025, 1, 3);
+    for (let i = 0; i < 26; i++) {
+      const a = hash(i, 0, 21) * Math.PI * 2;
+      const r = E + 0.6 + hash(i, 0, 22) * 3;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      if (Math.abs(x) < E + 0.3 && Math.abs(z) < E + 0.3) continue;
+      for (let j = 0; j < 5; j++) {
+        const h = 0.25 + hash(i, j, 23) * 0.2;
+        const b = shape(
+          blade,
+          straw,
+          x + (hash(i, j, 24) - 0.5) * 0.2,
+          -0.12 + h / 2,
+          z + (hash(i, j, 25) - 0.5) * 0.2,
+        );
+        b.scale.set(1, h, 1);
+        b.rotation.set((hash(i, j, 26) - 0.5) * 0.6, 0, (hash(i, j, 27) - 0.5) * 0.6);
+      }
+    }
+    const ghost = new MeshStandardMaterial({
+      color: '#b8ffc0',
+      emissive: '#6aff7a',
+      emissiveIntensity: 1.5,
+      roughness: 0.5,
+    });
+    const orb = new SphereGeometry(0.1, 8, 6);
+    for (const [x, z, y] of [
+      [-c, -(E + 0.6), 0.9],
+      [c, -(E + 0.6), 0.75],
+      [-c, E + 0.5, 0.7],
+      [c, E + 0.5, 0.85],
+    ] as const) {
+      shape(orb, ghost, x, y, z, false);
+      flames.push(new Vector3(x, y, z));
+    }
   } else if (theme.decor === 'sunken_ruins') {
     // A buried city: broken columns half sunk in sand, dunes, crumbled walls.
     const sand = new MeshStandardMaterial({ color: '#d8b880', roughness: 0.95, metalness: 0 });
@@ -439,8 +544,23 @@ export async function buildArena(themeId?: string): Promise<Arena> {
         broken ? S * 0.6 : S,
         wallTint,
       );
-    place('barrel_large', -(o + 0.6), -0.12, -0.6, 0.4, S * 0.6, rgb([0.9, 0.8, 0.6]));
-    cornerTorches();
+    // Fallen column drums and loose blocks, half in the sand; the midday sun is the only light.
+    const sandstone = new MeshStandardMaterial({ color: '#d8c094', roughness: 0.95, metalness: 0 });
+    const drum = new CylinderGeometry(0.32, 0.32, 0.6, 12);
+    for (const [x, z, ry] of [
+      [-(o + 0.9), -0.4, 0.4],
+      [-(o + 1.4), 0.3, 0.6],
+      [o + 1.0, 1.6, -0.3],
+      [1.8, wallZ + 1.6, 1.2],
+    ] as const)
+      shape(drum, sandstone, x, 0.12, z).rotation.set(Math.PI / 2, ry, 0, 'YXZ');
+    const block = new BoxGeometry(0.6, 0.4, 0.45);
+    for (const [x, z, ry] of [
+      [o + 0.6, -(E - 0.6), 0.3],
+      [-(o + 0.4), E - 0.4, -0.5],
+      [-3.4, wallZ + 1.4, 0.2],
+    ] as const)
+      shape(block, sandstone, x, 0.05, z).rotation.set(0.1, ry, 0.08);
   } else if (theme.decor === 'mire') {
     // A drowned wood: black pools, reeds, rotten stumps and pale marsh lights.
     const water = new MeshStandardMaterial({ color: '#16241a', roughness: 0.15, metalness: 0.4 });
@@ -535,6 +655,8 @@ export function mergeArena(src: Group): Group {
       sets.set(key, set);
     }
     const g = (o.geometry as BufferGeometry).clone();
+    // A piece built with its own vertex colours (the land) keeps them, under its tint.
+    const own = (o.userData as { keepColors?: boolean }).keepColors ? g.getAttribute('color') : undefined;
     for (const name of Object.keys(g.attributes))
       if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
     const n = g.getAttribute('position').count;
@@ -554,9 +676,9 @@ export function mergeArena(src: Group): Group {
     const tint = (o.userData as { tint?: Color }).tint ?? new Color(1, 1, 1);
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      col[i * 3] = tint.r;
-      col[i * 3 + 1] = tint.g;
-      col[i * 3 + 2] = tint.b;
+      col[i * 3] = tint.r * (own ? own.getX(i) : 1);
+      col[i * 3 + 1] = tint.g * (own ? own.getY(i) : 1);
+      col[i * 3 + 2] = tint.b * (own ? own.getZ(i) : 1);
     }
     g.setAttribute('color', new BufferAttribute(col, 3));
     set.geos.push(g);
