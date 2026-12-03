@@ -68,7 +68,7 @@ export default defineCharacter({
     attackDamage: 36, // per basic attack
     attackSpeed: 0.65, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
-    maxMana: 60, // casts its ability when mana is full (0: no active ability)
+    maxMana: 65, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
   },
   abilities: {

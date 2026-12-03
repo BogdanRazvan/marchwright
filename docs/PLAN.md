@@ -1660,3 +1660,5 @@ same stars and rarity (traits off, no items, shared teammates from outside the g
   his own; at 6 he must step up. 3v3 69% → 62%, 6v6 67% → 62% (1st of 8 before).
 - `npm run stars` steps: foot_archer > longbowmen +100% → +101% (it fell to +81% with the health buff
   alone), longbowmen > crossbowmen +101% → +196%.
+- Monk: max mana 60 → 65. He was 1st of 9 at 3v3 (74.5%) and 2nd on average (58.5%); now 3v3 68.5%,
+  average 55.3% (3rd). 70 tested too: 50.8% average, too low for a rare healer.
