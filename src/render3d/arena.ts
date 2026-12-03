@@ -10,6 +10,7 @@ import {
   ConeGeometry,
   CylinderGeometry,
   DodecahedronGeometry,
+  TorusGeometry,
   SphereGeometry,
   BufferAttribute,
   Color,
@@ -26,6 +27,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_H, BOARD_W } from '../core';
 import { arenaTheme } from './arenaThemes';
 import { buildCells, buildLand, hash } from './arenaGround';
+import { buildLife, type ArenaLife } from './arenaLife';
 
 const PIECES = [
   'floor_tile_small',
@@ -69,6 +71,8 @@ export interface Arena {
   readonly group: Group;
   /** World positions of torch flames (for lights and fire particles). */
   readonly flames: readonly Vector3[];
+  /** What moves around the board: weather, air and creatures (`arenaLife.ts`). */
+  readonly life: ArenaLife;
 }
 
 /** KayKit dungeon units: a small floor tile is 2 wide; our board cell is 1. */
@@ -79,6 +83,9 @@ export async function buildArena(themeId?: string): Promise<Arena> {
   const gltfs = await preloadArena();
   const group = new Group();
   const flames: Vector3[] = [];
+  // Spots the arena's life uses: smoke over the lava, crows on the graves.
+  const smoke: Vector3[] = [];
+  const perches: Vector3[] = [];
   const rgb = (c: readonly [number, number, number]): Color => new Color(c[0], c[1], c[2]);
 
   const place = (p: Piece, x: number, y: number, z: number, rotY = 0, scale = S, tint?: Color): Object3D => {
@@ -378,6 +385,7 @@ export async function buildArena(themeId?: string): Promise<Arena> {
     ] as const) {
       shape(pool, lava, x, -0.1, z, false).scale.set(r, 1, r * 0.8);
       flames.push(new Vector3(x, 0.2, z));
+      smoke.push(new Vector3(x, 0.2, z));
     }
     const spire = new ConeGeometry(0.35, 1, 6);
     for (let i = -span; i <= span; i++) {
@@ -452,6 +460,7 @@ export async function buildArena(themeId?: string): Promise<Arena> {
       shape(stone, grave, x, 0.18, z).rotation.z = tilt;
       const t = shape(cap, grave, x, 0.48, z);
       t.rotation.set(Math.PI / 2, 0, Math.PI / 2 + tilt);
+      if (perches.length < 4 && hash(x, z, 30) < 0.35) perches.push(new Vector3(x, 0.56, z));
     };
     for (let i = -span; i <= span; i++)
       tomb(i * 1.6, wallZ + 0.6 + (i % 2) * 0.4, ((i * 5) % 3) * 0.08 - 0.08);
@@ -621,9 +630,84 @@ export async function buildArena(themeId?: string): Promise<Arena> {
       shape(orb, wisp, x, 0.75, z, false);
       flames.push(new Vector3(x, 0.75, z));
     }
+  } else if (theme.decor === 'dune_sea') {
+    // Open desert: red buttes on the skyline, saguaro cacti, the bleached bones of something
+    // big, a palm oasis to one side and sunbaked rocks. No walls and no fire.
+    const rock = new MeshStandardMaterial({ color: '#b0583a', roughness: 0.95, metalness: 0 });
+    const rockPale = new MeshStandardMaterial({ color: '#cf7a4e', roughness: 0.95, metalness: 0 });
+    const butte = new CylinderGeometry(1, 1.25, 1, 7);
+    for (const [x, z, r, h] of [
+      [-10, -15, 2.6, 3.6],
+      [-3, -17, 2.2, 5],
+      [4, -14.5, 2.6, 3.2],
+      [10, -16, 2, 4.4],
+      [-15, -8, 2.2, 2.8],
+    ] as const) {
+      shape(butte, rock, x, h / 2 - 0.2, z).scale.set(r, h, r * 0.85);
+      shape(butte, rockPale, x, h + 0.05 - 0.2, z).scale.set(r * 0.82, 0.5, r * 0.7);
+    }
+    const cactusMat = new MeshStandardMaterial({ color: '#4f7a3a', roughness: 0.8, metalness: 0 });
+    const arm = new CylinderGeometry(0.08, 0.09, 1, 8);
+    const cactus = (x: number, z: number, h: number): void => {
+      shape(arm, cactusMat, x, -0.12 + h / 2, z).scale.set(1.3, h, 1.3);
+      for (const [side, y, up] of [
+        [1, 0.45, 0.4],
+        [-1, 0.6, 0.3],
+      ] as const) {
+        const stub = shape(arm, cactusMat, x + side * 0.16, -0.12 + y * h, z);
+        stub.scale.set(1, 0.3, 1);
+        stub.rotation.z = Math.PI / 2;
+        shape(arm, cactusMat, x + side * 0.28, -0.12 + y * h + (up * h) / 2, z).scale.set(1, up * h, 1);
+      }
+    };
+    cactus(-(o + 0.9), -(E - 1.0), 1.5);
+    cactus(o + 1.2, 1.4, 1.2);
+    cactus(-(o + 1.6), 2.6, 0.9);
+    cactus(3.2, wallZ - 0.4, 1.7);
+    // A great ribcage half in the sand, and its skull.
+    const bone = new MeshStandardMaterial({ color: '#f2e8d4', roughness: 0.7, metalness: 0 });
+    const rib = new TorusGeometry(0.7, 0.05, 5, 12, Math.PI);
+    for (let k = 0; k < 5; k++) {
+      const r = shape(rib, bone, o + 0.9 - k * 0.0, -0.12, -(E - 1.4) + k * 0.32);
+      r.scale.setScalar(1 - Math.abs(k - 2) * 0.12);
+      r.rotation.y = 0.15;
+    }
+    const spine = new CylinderGeometry(0.05, 0.05, 1.7, 5);
+    shape(spine, bone, o + 0.9, 0.55, -(E - 2.05)).rotation.x = Math.PI / 2;
+    const skull = new DodecahedronGeometry(0.22, 0);
+    shape(skull, bone, o + 0.9, 0.02, -(E - 0.9)).scale.set(1, 0.8, 1.4);
+    // An oasis: a pool, reeds of grass and leaning palms.
+    const water = new MeshStandardMaterial({ color: '#2f7a8a', roughness: 0.15, metalness: 0.2 });
+    shape(new CylinderGeometry(1, 1, 0.03, 20), water, -(o + 1.6), -0.1, -(E - 0.2), false).scale.set(
+      1.3,
+      1,
+      1,
+    );
+    const trunkMat = new MeshStandardMaterial({ color: '#8a6440', roughness: 0.9, metalness: 0 });
+    const frondMat = new MeshStandardMaterial({ color: '#3f7a32', roughness: 0.8, metalness: 0 });
+    const trunk = new CylinderGeometry(0.07, 0.11, 1, 6);
+    const frond = new BoxGeometry(0.9, 0.02, 0.22);
+    const palm = (x: number, z: number, h: number, lean: number): void => {
+      const tr = shape(trunk, trunkMat, x + lean * h * 0.25, -0.12 + h / 2, z);
+      tr.scale.set(1, h, 1);
+      tr.rotation.z = -lean * 0.5;
+      const tx = x + lean * h * 0.5;
+      const ty = -0.12 + h;
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const f = shape(frond, frondMat, tx + Math.cos(a) * 0.4, ty - 0.08, z + Math.sin(a) * 0.4);
+        f.rotation.set(0, -a, -0.45, 'YXZ');
+      }
+    };
+    palm(-(o + 2.6), -(E - 0.6), 2.4, 0.4);
+    palm(-(o + 1.1), -(E + 0.9), 2.0, -0.3);
+    palm(-(o + 2.2), -(E - 2.0), 1.7, 0.2);
+    const boulder = new DodecahedronGeometry(0.4, 0);
+    shape(boulder, rockPale, o + 0.5, 0.0, E - 0.6).scale.set(1.1, 0.6, 0.9);
+    shape(boulder, rock, -(o + 0.4), -0.02, 0.6).scale.set(0.8, 0.5, 1);
   }
 
-  return { group: mergeArena(group), flames };
+  return { group: mergeArena(group), flames, life: buildLife(theme.id, E, { smoke, perches }) };
 }
 
 function topOf(o: Object3D | undefined): number {

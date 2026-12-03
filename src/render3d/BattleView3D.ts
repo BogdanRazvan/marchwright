@@ -49,6 +49,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildArena, type Arena } from './arena';
+import type { ArenaLife } from './arenaLife';
 import { arenaTheme } from './arenaThemes';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
@@ -528,6 +529,8 @@ export class BattleView3D {
   private readonly spriteAnchor = new Vector3();
   private readonly spriteGlow = new Color();
   private readonly flames: Vector3[] = [];
+  /** The arena's weather and creatures, moved each frame. */
+  private life: ArenaLife | null = null;
   /** The key light, whose shadow map shrinks on a slow machine. */
   private sun: DirectionalLight | null = null;
   /**
@@ -1264,6 +1267,9 @@ export class BattleView3D {
     s.add(rim);
 
     s.add(arena.group);
+    s.add(arena.life.group);
+    this.fxScene.add(arena.life.air);
+    this.life = arena.life;
     // The arena is inked too, its hatching fixed in the world (spec 0017).
     inkArena(arena.group, this.worldLook);
     // A faint glowing seam between the halves.
@@ -1703,6 +1709,7 @@ export class BattleView3D {
           size: 0.2,
         });
     }
+    this.life?.update(this.fxSec);
     for (let i = 0; i < this.torches.length; i++) {
       const t = this.torches[i];
       if (t)
@@ -2404,7 +2411,8 @@ export class BattleView3D {
     }
     // Melee lunge toward the target, peaking as the blow lands.
     const tl = (sec - u.lungeAt) / u.lungeDur;
-    if (tl > 0 && tl < 1) off.addScaledVector(u.lungeDir, u.lungeLen * Math.sin(Math.PI * Math.min(1, tl * 1.1)));
+    if (tl > 0 && tl < 1)
+      off.addScaledVector(u.lungeDir, u.lungeLen * Math.sin(Math.PI * Math.min(1, tl * 1.1)));
     // Knockback: a fast shove along the blow that eases back, with a squash. The body shakes
     // along the blow while the impact holds (heavy blows).
     const tk = (this.fxSec - u.knockAt) / u.knockSec;

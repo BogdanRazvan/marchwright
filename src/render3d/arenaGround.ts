@@ -15,7 +15,7 @@ import {
 import { BOARD_H, BOARD_W } from '../core';
 
 export type GroundKind =
-  'flagstone' | 'ice' | 'grass' | 'marble' | 'basalt' | 'paving' | 'earth' | 'sandstone' | 'bog';
+  'flagstone' | 'ice' | 'grass' | 'marble' | 'basalt' | 'paving' | 'earth' | 'sandstone' | 'dunes' | 'bog';
 
 type RGB = readonly [number, number, number];
 
@@ -39,9 +39,9 @@ interface GroundLook {
 export const GROUNDS: Readonly<Record<Exclude<GroundKind, 'flagstone'>, GroundLook>> = {
   ice: {
     land: [
-      [0.74, 0.84, 0.95],
-      [0.86, 0.92, 1.0],
-      [0.95, 0.98, 1.0],
+      [0.56, 0.64, 0.78],
+      [0.7, 0.77, 0.88],
+      [0.84, 0.88, 0.95],
     ],
     amp: 0.35,
     scale: 2.2,
@@ -96,9 +96,9 @@ export const GROUNDS: Readonly<Record<Exclude<GroundKind, 'flagstone'>, GroundLo
   },
   paving: {
     land: [
-      [0.7, 0.68, 0.64],
-      [0.8, 0.78, 0.74],
-      [0.88, 0.86, 0.82],
+      [0.5, 0.49, 0.47],
+      [0.58, 0.57, 0.54],
+      [0.66, 0.65, 0.61],
     ],
     amp: 0.04,
     scale: 0.6,
@@ -137,6 +137,21 @@ export const GROUNDS: Readonly<Record<Exclude<GroundKind, 'flagstone'>, GroundLo
     cellRough: 0.9,
     wander: 0.09,
     worn: true,
+  },
+  dunes: {
+    land: [
+      [0.82, 0.5, 0.3],
+      [0.9, 0.62, 0.38],
+      [0.97, 0.76, 0.5],
+    ],
+    amp: 0.5,
+    scale: 3.5,
+    dunes: 1.9,
+    roughness: 1,
+    cell: 1,
+    thick: 0.1,
+    cellRough: 1,
+    wander: 0.05,
   },
   bog: {
     land: [

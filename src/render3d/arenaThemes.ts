@@ -13,6 +13,7 @@ export const ARENA_THEME_IDS = [
   'temple_court',
   'barrow_field',
   'sunken_ruins',
+  'dune_sea',
   'mire',
 ] as const;
 export type ArenaThemeId = (typeof ARENA_THEME_IDS)[number];
@@ -244,6 +245,31 @@ export const ARENA_THEMES: Readonly<Record<ArenaThemeId, ArenaTheme>> = {
     seam: 0xf0c070,
   },
 
+  dune_sea: {
+    id: 'dune_sea',
+    name: 'Dune Sea',
+    blurb:
+      'Open desert under a white sun: red dunes, buttes on the skyline, cacti, old bones, an oasis and circling vultures.',
+    tiles: {
+      light: [0.9, 0.7, 0.48],
+      dark: [0.83, 0.62, 0.41],
+      enemy: [0.92, 0.63, 0.44],
+      enemyDark: [0.85, 0.55, 0.38],
+    },
+    outer: [1, 1, 1],
+    wall: [0.7, 0.4, 0.28],
+    decor: 'dune_sea',
+    ground: 'dunes',
+    light: { hemi: 1.3, sun: 3.3 },
+    fog: [22, 46],
+    background: '#f2c48c',
+    sky: 0xfff0d8,
+    groundLight: 0xa0603a,
+    sun: 0xfff0d0,
+    flame: 0xffa040,
+    sparks: ['#ffd090', '#fff0c8'],
+    seam: 0xf0a060,
+  },
   mire: {
     id: 'mire',
     name: 'The Mire',
