@@ -49,6 +49,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildArena, type Arena } from './arena';
+import { arenaTheme } from './arenaThemes';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
 import type { BattleEvent, BattleResult, TerrainKind, UnitDef } from '../core';
@@ -146,6 +147,13 @@ const TAIL_SEC = 1.2;
 const BASE_FOV = 25;
 /** Torch light at the middle of its flicker. */
 const TORCH_BASE = 2.6;
+/**
+ * Fog starts this far past the look target and is full this much further on, measured from the
+ * camera each frame: the board and its near surroundings stay clear at any orbit distance, only
+ * the far walls and floor fade into the dark (a fixed start fogged half the board when zoomed out).
+ */
+const FOG_CLEAR = 7;
+const FOG_SPAN = 15;
 /** Narrowest view (width / height) the base lens frames the board for; narrower views widen it. */
 const MIN_ASPECT = 1220 / 900;
 
@@ -585,6 +593,10 @@ export class BattleView3D {
   /** This view's switches on the arena's shader patch: hatching off, floor mask on. */
   private readonly worldLook = createWorldLook();
   private readonly background = new Color('#120d09');
+  /** The theme's flame particle colours. */
+  private get sparks(): readonly [string, string] {
+    return arenaTheme(this.opts.theme).sparks;
+  }
   private pixel: {
     composer: EffectComposer;
     sceneTarget: WebGLRenderTarget;
@@ -624,7 +636,7 @@ export class BattleView3D {
    */
   private startK(): number {
     const closer = this.lineup && this.opts.focus !== 'player' ? 1 : 0;
-    return stepLevel(this.pixelLevels(), this.pixelDefaultK, -closer);
+    return stepLevel(this.pixelLevels(), this.pixelDefaultK, -closer + (this.opts.zoomOut ?? 0));
   }
 
   /** The pixel look's zoom levels around this view's default scale. */
@@ -696,7 +708,7 @@ export class BattleView3D {
 
   static async create(parent: HTMLElement, opts: BattleViewOptions): Promise<BattleView3D> {
     const view = new BattleView3D(opts);
-    const [, arena] = await Promise.all([preloadBodies(), buildArena()]);
+    const [, arena] = await Promise.all([preloadBodies(), buildArena(opts.theme)]);
     if (!view.destroyed) view.init(parent, arena);
     return view;
   }
@@ -1210,6 +1222,8 @@ export class BattleView3D {
 
   private buildScene(arena: Arena): void {
     const s = this.scene;
+    const th = arenaTheme(this.opts.theme);
+    this.background.set(th.background);
     const bg = this.background;
     s.background = bg;
     s.fog = new Fog(bg, 17, 32);
@@ -1221,10 +1235,10 @@ export class BattleView3D {
       s.environmentIntensity = 0.25;
       pmrem.dispose();
     }
-    const hemi = new HemisphereLight(0xffe0b5, 0x3a2c20, 0.6);
+    const hemi = new HemisphereLight(th.sky, th.ground, 0.9);
     s.add(hemi);
     this.spriteAmbient.copy(hemi.color).multiplyScalar(hemi.intensity);
-    const sun = new DirectionalLight(0xffefd6, 2.2);
+    const sun = new DirectionalLight(th.sun, 2.2);
     this.sun = sun;
     sun.position.set(-3.2, 8.5, 5);
     sun.castShadow = true;
@@ -1248,7 +1262,7 @@ export class BattleView3D {
     const mid = new Mesh(
       new PlaneGeometry(BOARD_W, 0.04),
       new MeshBasicMaterial({
-        color: 0xe0a848,
+        color: th.seam,
         transparent: true,
         opacity: 0.45,
         blending: AdditiveBlending,
@@ -1260,7 +1274,7 @@ export class BattleView3D {
     s.add(mid);
 
     for (const f of arena.flames) {
-      const light = new PointLight(0xff8c3a, 4.2, 6.5, 1.8);
+      const light = new PointLight(th.flame, 4.2, 6.5, 1.8);
       light.position.copy(f).add(new Vector3(0, 0.12, 0));
       s.add(light);
       this.torches.push(light);
@@ -1527,6 +1541,11 @@ export class BattleView3D {
     o.updateProjectionMatrix();
     o.position.copy(this.camBase);
     o.lookAt(this.lookTarget);
+    if (this.scene.fog instanceof Fog) {
+      const d = this.camBase.distanceTo(this.lookTarget);
+      this.scene.fog.near = d + FOG_CLEAR;
+      this.scene.fog.far = d + FOG_CLEAR + FOG_SPAN;
+    }
     o.position.add(shake);
     o.updateMatrixWorld(true);
     this.camRight.setFromMatrixColumn(o.matrixWorld, 0).normalize();
@@ -1667,7 +1686,7 @@ export class BattleView3D {
     if (this.fxSec - this.flameAt > 0.05) {
       this.flameAt = this.fxSec;
       for (const f of this.flames)
-        this.fx.particlesAt(f, Math.random() < 0.5 ? '#ff9a3c' : '#ffd36a', this.fxSec, {
+        this.fx.particlesAt(f, Math.random() < 0.5 ? this.sparks[0] : this.sparks[1], this.fxSec, {
           count: 1,
           spread: 0.08,
           speed: 0.05,

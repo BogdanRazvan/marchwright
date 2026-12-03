@@ -1,11 +1,16 @@
 /**
- * The battle arena, built from KayKit Dungeon Remastered pieces (CC0, kaylousberg.com): a tiled
+ * The battle arena (themes: `arenaThemes.ts`), built from KayKit Dungeon Remastered pieces (CC0, kaylousberg.com): a tiled
  * stone board, a surrounding floor, an arched back wall with banners and mounted torches, pillars,
  * and props (barrels, crates, weapon racks). Returns the group plus flame anchor points so the
  * view can add flickering lights and fire particles.
  */
 import {
   Box3,
+  BoxGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  DodecahedronGeometry,
+  SphereGeometry,
   BufferAttribute,
   Color,
   Group,
@@ -19,6 +24,7 @@ import {
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_H, BOARD_W } from '../core';
+import { arenaTheme, type ArenaThemeId } from './arenaThemes';
 
 const PIECES = [
   'floor_tile_small',
@@ -67,10 +73,12 @@ export interface Arena {
 /** KayKit dungeon units: a small floor tile is 2 wide; our board cell is 1. */
 const S = 0.5;
 
-export async function buildArena(): Promise<Arena> {
+export async function buildArena(themeId?: ArenaThemeId): Promise<Arena> {
+  const theme = arenaTheme(themeId);
   const gltfs = await preloadArena();
   const group = new Group();
   const flames: Vector3[] = [];
+  const rgb = (c: readonly [number, number, number]): Color => new Color(c[0], c[1], c[2]);
 
   const place = (p: Piece, x: number, y: number, z: number, rotY = 0, scale = S, tint?: Color): Object3D => {
     const g = gltfs.get(p);
@@ -91,12 +99,26 @@ export async function buildArena(): Promise<Arena> {
     group.add(o);
     return o;
   };
+  /** A piece built in code (a tree, a snowdrift, an ice spike), in the theme's own material. */
+  const shape = (
+    geo: BufferGeometry,
+    mat: MeshStandardMaterial,
+    x: number,
+    y: number,
+    z: number,
+    cast = true,
+  ): Mesh => {
+    const m = new Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = cast;
+    m.receiveShadow = true;
+    group.add(m);
+    return m;
+  };
 
-  // The board: one small tile per cell, alternating shades; the enemy half slightly warmer.
-  const light = new Color(0.74, 0.7, 0.64);
-  const darkT = new Color(0.6, 0.56, 0.51);
-  const warm = new Color(0.8, 0.64, 0.56);
-  const warmDark = new Color(0.66, 0.51, 0.45);
+  // The board: one small tile per cell, alternating shades; the enemy half its own tint.
+  const t = theme.tiles;
+  const [light, darkT, warm, warmDark] = [rgb(t.light), rgb(t.dark), rgb(t.enemy), rgb(t.enemyDark)];
   const tileTop = topOf(gltfs.get('floor_tile_small')?.scene) * S;
   for (let y = 0; y < BOARD_H; y++)
     for (let x = 0; x < BOARD_W; x++) {
@@ -119,7 +141,7 @@ export async function buildArena(): Promise<Arena> {
   const E = Math.max(BOARD_W, BOARD_H) / 2;
 
   // Surrounding floor, a step below the board.
-  const outer = new Color(0.4, 0.36, 0.32);
+  const outer = rgb(theme.outer);
   const span = Math.ceil((E + 3) / 2);
   for (let gx = -span; gx <= span; gx++)
     for (let gz = -span + 1; gz <= span - 1; gz++) {
@@ -130,55 +152,128 @@ export async function buildArena(): Promise<Arena> {
       place(rocky ? 'floor_tile_large_rocks' : 'floor_tile_large', x, -0.12, z, 0, S, outer);
     }
 
-  // Back wall with arches, pillars, banners and mounted torches.
+  const wallTint = rgb(theme.wall);
   const wallZ = -(E + 1.6);
-  const wallTint = new Color(0.55, 0.5, 0.46);
-  for (let i = -span; i <= span; i++) {
-    const x = i * 2;
-    place(i % 2 === 0 ? 'wall_arched' : 'wall', x, -0.12, wallZ, 0, S, wallTint);
-  }
-  const torchXs = [-(E + 1), -1, E - 1];
-  for (const x of torchXs) place('wall_pillar', x, -0.12, wallZ + 0.1, 0, S, wallTint);
-  place('banner_shield_red', -3, 0.25, wallZ + 0.42, 0, S * 0.9);
-  place('banner_shield_blue', 3, 0.25, wallZ + 0.42, 0, S * 0.9);
-  place('banner_patternA_red', -1, 0.35, wallZ + 0.4, 0, S * 0.85);
-  place('banner_patternA_blue', 1, 0.35, wallZ + 0.4, 0, S * 0.85);
-  for (const x of torchXs) {
-    const torchTop = 1.38;
-    place('torch_mounted', x, 0.75, wallZ + 0.55, 0, S);
-    flames.push(new Vector3(x, torchTop, wallZ + 0.8));
-  }
-
-  // Side walls framing the arena.
   const sideX = E + 3.2;
-  for (const side of [-1, 1]) {
-    for (let k = 0; k < span + 1; k++)
-      place('wall', side * sideX, -0.12, wallZ + 1 + k * 2, Math.PI / 2, S, wallTint);
-    place('pillar_decorated', side * (sideX - 0.4), -0.12, wallZ + 0.2, 0, S * 0.8, wallTint);
-  }
-
-  // Standing torches at the board corners.
   const c = E + 0.75;
-  for (const [x, z] of [
-    [-c, -(E + 0.6)],
-    [c, -(E + 0.6)],
-    [-c, E + 0.5],
-    [c, E + 0.5],
-  ] as const) {
-    place('torch_lit', x, -0.12, z, 0, S * 1.1);
-    flames.push(new Vector3(x, 0.62, z));
-  }
-
-  // Props, just outside the board.
   const o = E + 1.2;
-  place('barrel_large', -(o + 0.2), -0.12, -(E - 0.7), 0.4, S * 0.7);
-  place('crates_stacked', o + 0.4, -0.12, -(E - 0.9), -0.3, S * 0.7);
-  place('keg_decorated', o + 0.3, -0.12, 0.4, Math.PI / 2, S * 0.6);
-  place('sword_shield', -(o + 1.3), 0.15, -1.2, Math.PI / 2, S * 0.7);
-  place('rubble_half', -(o + 0.6), -0.12, 2.2, 0.8, S * 0.45);
-  place('barrel_large', o, -0.12, E - 1.4, 1.1, S * 0.6);
-  place('candle_triple', -(E + 0.4), -0.12, E + 0.9, 0, S);
-  place('candle_triple', E + 0.4, -0.12, E + 0.9, 0, S);
+  const cornerTorches = (): void => {
+    for (const [x, z] of [
+      [-c, -(E + 0.6)],
+      [c, -(E + 0.6)],
+      [-c, E + 0.5],
+      [c, E + 0.5],
+    ] as const) {
+      place('torch_lit', x, -0.12, z, 0, S * 1.1);
+      flames.push(new Vector3(x, 0.62, z));
+    }
+  };
+  const hall = (banners: readonly Piece[]): void => {
+    // Back wall with arches, pillars, banners and mounted torches; side walls framing the arena.
+    for (let i = -span; i <= span; i++)
+      place(i % 2 === 0 ? 'wall_arched' : 'wall', i * 2, -0.12, wallZ, 0, S, wallTint);
+    const torchXs = [-(E + 1), -1, E - 1];
+    for (const x of torchXs) place('wall_pillar', x, -0.12, wallZ + 0.1, 0, S, wallTint);
+    const [b0, b1, b2, b3] = banners;
+    if (b0) place(b0, -3, 0.25, wallZ + 0.42, 0, S * 0.9);
+    if (b1) place(b1, 3, 0.25, wallZ + 0.42, 0, S * 0.9);
+    if (b2) place(b2, -1, 0.35, wallZ + 0.4, 0, S * 0.85);
+    if (b3) place(b3, 1, 0.35, wallZ + 0.4, 0, S * 0.85);
+    for (const x of torchXs) {
+      place('torch_mounted', x, 0.75, wallZ + 0.55, 0, S);
+      flames.push(new Vector3(x, 1.38, wallZ + 0.8));
+    }
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < span + 1; k++)
+        place('wall', side * sideX, -0.12, wallZ + 1 + k * 2, Math.PI / 2, S, wallTint);
+      place('pillar_decorated', side * (sideX - 0.4), -0.12, wallZ + 0.2, 0, S * 0.8, wallTint);
+    }
+  };
+
+  if (theme.decor === 'dungeon') {
+    hall(['banner_shield_red', 'banner_shield_blue', 'banner_patternA_red', 'banner_patternA_blue']);
+    cornerTorches();
+    // Props, just outside the board.
+    place('barrel_large', -(o + 0.2), -0.12, -(E - 0.7), 0.4, S * 0.7);
+    place('crates_stacked', o + 0.4, -0.12, -(E - 0.9), -0.3, S * 0.7);
+    place('keg_decorated', o + 0.3, -0.12, 0.4, Math.PI / 2, S * 0.6);
+    place('sword_shield', -(o + 1.3), 0.15, -1.2, Math.PI / 2, S * 0.7);
+    place('rubble_half', -(o + 0.6), -0.12, 2.2, 0.8, S * 0.45);
+    place('barrel_large', o, -0.12, E - 1.4, 1.1, S * 0.6);
+    place('candle_triple', -(E + 0.4), -0.12, E + 0.9, 0, S);
+    place('candle_triple', E + 0.4, -0.12, E + 0.9, 0, S);
+  } else if (theme.decor === 'frost_hall') {
+    // A hall gone to ice: blue banners, witchfire, snowdrifts heaped along the walls, ice spikes.
+    hall(['banner_shield_blue', 'banner_shield_blue', 'banner_patternA_blue', 'banner_patternA_blue']);
+    cornerTorches();
+    const snow = new MeshStandardMaterial({ color: '#d6eaff', roughness: 0.9, metalness: 0 });
+    const ice = new MeshStandardMaterial({ color: '#a8dcf4', roughness: 0.25, metalness: 0.1 });
+    const drift = new SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const drifts: readonly (readonly [number, number, number, number])[] = [
+      [-(o + 0.3), -(E - 0.6), 0.9, 0.35],
+      [o + 0.4, -(E - 1.2), 1.1, 0.4],
+      [-(o + 0.6), 1.6, 0.8, 0.3],
+      [o + 0.5, 1.2, 1.0, 0.32],
+      [-(E + 0.6), E + 1.0, 0.7, 0.25],
+      [E + 0.7, E + 1.1, 0.8, 0.28],
+      [0, wallZ + 0.9, 1.6, 0.3],
+    ];
+    for (const [x, z, r, h] of drifts) shape(drift, snow, x, -0.12, z).scale.set(r, h, r * 0.8);
+    const spike = new ConeGeometry(0.16, 1, 6);
+    const spikes: readonly (readonly [number, number, number])[] = [
+      [-(o + 0.9), -(E - 1.4), 0.9],
+      [-(o + 0.6), -(E - 1.8), 0.6],
+      [o + 1.0, -0.4, 1.0],
+      [o + 0.7, -0.9, 0.65],
+      [-(o + 1.0), 3.2, 0.75],
+      [o + 0.9, 3.0, 0.85],
+    ];
+    for (const [x, z, h] of spikes) shape(spike, ice, x, -0.12 + h / 2, z).scale.set(1, h, 1);
+    place('crates_stacked', o + 0.5, -0.12, -(E - 2.2), -0.3, S * 0.6, rgb([0.7, 0.76, 0.82]));
+    place('rubble_half', -(o + 0.4), -0.12, -0.6, 0.8, S * 0.45, wallTint);
+  } else {
+    // A glade: no walls, a ring of pines, standing stones, lanterns at the corners.
+    cornerTorches();
+    const bark = new MeshStandardMaterial({ color: '#5a4030', roughness: 0.95, metalness: 0 });
+    const pine = new MeshStandardMaterial({ color: '#2f5a34', roughness: 0.9, metalness: 0 });
+    const pineDark = new MeshStandardMaterial({ color: '#244a2a', roughness: 0.9, metalness: 0 });
+    const trunk = new CylinderGeometry(0.12, 0.16, 1, 7);
+    const cone = new ConeGeometry(1, 1, 8);
+    const tree = (x: number, z: number, h: number, dark: boolean): void => {
+      shape(trunk, bark, x, -0.12 + 0.35 * h, z).scale.set(1, 0.7 * h, 1);
+      const leaf = dark ? pineDark : pine;
+      for (let k = 0; k < 3; k++) {
+        const r = (0.75 - k * 0.18) * h * 0.55;
+        shape(cone, leaf, x, -0.12 + (0.7 + k * 0.45) * h, z).scale.set(r, 0.8 * h * 0.55, r);
+      }
+    };
+    // Trees ring the clearing, thicker at the back; the front stays open for the bench.
+    for (let i = -span; i <= span; i++)
+      tree(
+        i * 2 + ((i * 7) % 3) * 0.3,
+        wallZ + ((i * 5) % 3) * 0.3,
+        2.4 + ((i * 11) % 4) * 0.25,
+        i % 2 === 0,
+      );
+    for (const side of [-1, 1])
+      for (let k = 0; k < span; k++)
+        tree(
+          side * (sideX - 0.2 + ((k * 3) % 2) * 0.4),
+          wallZ + 1.8 + k * 2.2,
+          2.0 + ((k * 7) % 3) * 0.3,
+          (k + side) % 2 === 0,
+        );
+    // Standing stones and boulders just outside the board.
+    const stone = new MeshStandardMaterial({ color: '#8a8a80', roughness: 0.95, metalness: 0 });
+    const menhir = new BoxGeometry(0.45, 1.3, 0.35);
+    shape(menhir, stone, -(o + 0.5), 0.53, -(E - 1.0)).rotation.set(0.06, 0.4, -0.05);
+    shape(menhir, stone, o + 0.6, 0.45, -(E - 1.6)).rotation.set(-0.05, -0.3, 0.08);
+    const boulder = new DodecahedronGeometry(0.45, 0);
+    shape(boulder, stone, -(o + 0.8), 0.1, 1.8).scale.set(1, 0.7, 1.2);
+    shape(boulder, stone, o + 0.7, 0.05, 2.4).scale.set(1.2, 0.6, 1);
+    place('rubble_half', -(o + 0.3), -0.12, -0.2, 0.8, S * 0.45, rgb([0.55, 0.55, 0.5]));
+    place('barrel_large', o + 0.2, -0.12, 0.3, 0.6, S * 0.6);
+  }
 
   return { group: mergeArena(group), flames };
 }

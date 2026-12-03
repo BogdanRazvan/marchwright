@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { ArenaLibrary } from './ArenaLibrary';
 import { BATTLE_STYLES, type BattleStyle, type UnitDef, type UnitId } from '../../core';
 import { UnitViewer, type ViewerClip } from '../../render3d/UnitViewer';
 import type { SpriteRole } from '../../art/sprites/types';
@@ -125,7 +126,7 @@ export function Library() {
         .filter((r) => all.some((u) => u.pool === 'player' && u.rarity === r)),
     [ctx, all],
   );
-  const [tab, setTab] = useState<'units' | 'factions'>('units');
+  const [tab, setTab] = useState<'units' | 'factions' | 'arenas'>('units');
   const [sel, setSel] = useState<UnitId>(() => all.find((u) => u.pool === 'player')?.id ?? all[0]!.id);
 
   const shown = all
@@ -168,6 +169,14 @@ export function Library() {
           >
             Factions
           </button>
+          <button
+            role="tab"
+            aria-selected={tab === 'arenas'}
+            className={`seg ${tab === 'arenas' ? 'on' : ''}`}
+            onClick={() => setTab('arenas')}
+          >
+            Arenas
+          </button>
         </div>
         {tab === 'units' && (
           <span className="head-note">
@@ -180,6 +189,7 @@ export function Library() {
           Close <kbd>Esc</kbd>
         </button>
       </div>
+      {tab === 'arenas' && <ArenaLibrary />}
       {tab === 'factions' && (
         <FactionLibrary
           onPickUnit={(id) => {
