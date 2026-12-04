@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { availableNodes, type MapNode } from '../../core';
 import { assetUrl } from '../../assets/manifest';
 import { nodeBlurb, nodeLabel } from '../format';
 import { useGame } from '../store';
 
-/** The map's drawing box (the screen below the top bar, less the dock). */
-const W = 1872;
-const H = 800;
+/** The map's drawing box before it is measured (the stage below the top bar, less the dock). */
+const W0 = 1872;
+const H0 = 800;
 const PAD_X = 80;
 const PAD_Y = 92;
 
@@ -17,6 +17,24 @@ const PAD_Y = 92;
 export function MapScreen() {
   const { ctx, run, dispatch, overlay } = useGame();
   const [sel, setSel] = useState<string | null>(null);
+  // The map fills the window (App): draw in the box's own units so nothing letterboxes or stretches.
+  const road = useRef<SVGSVGElement>(null);
+  const [box, setBox] = useState({ w: W0, h: H0 });
+  useLayoutEffect(() => {
+    const el = road.current;
+    if (!el) return;
+    const measure = (): void => {
+      const w = Math.round(el.clientWidth);
+      const h = Math.round(el.clientHeight);
+      if (w > 0 && h > 0) setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const W = box.w;
+  const H = box.h;
   const reachable = run ? availableNodes(run.map, run.path) : [];
   const picked = sel && reachable.includes(sel) ? sel : null;
 
@@ -66,7 +84,7 @@ export function MapScreen() {
 
   return (
     <div className="map-screen">
-      <svg className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
+      <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
         {nodes.flatMap((n) =>
           n.next.map((c) => {
             const child = map.nodes[c];

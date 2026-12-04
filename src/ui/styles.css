@@ -2066,6 +2066,16 @@ h3 {
 }
 
 /* ---------- map (spec 0058: sideways road, pick then march) ---------- */
+/* The map fills the window (App's GameFrame), past the letterboxed stage. */
+.stage:has(> .game .map-screen) {
+  overflow: visible;
+}
+.stage:has(> .game .map-screen)::after {
+  display: none;
+}
+.stage > .game:has(.map-screen) {
+  background: inherit; /* the stage's ground, over the whole window */
+}
 .map-screen {
   position: absolute;
   inset: 0;
@@ -3901,6 +3911,14 @@ h3 {
   border-color: var(--gilt-faint);
 }
 
+.corner-frame {
+  position: absolute;
+  z-index: 60;
+  pointer-events: none;
+}
+.corner-frame > * {
+  pointer-events: auto;
+}
 /* Sound (spec 0041): the speaker in the bottom right corner, a one click mute. */
 .snd-btn {
   position: absolute;

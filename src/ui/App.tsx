@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { audio, music, type TrackId } from '../audio';
 import { SoundControl } from './components/SoundControl';
 import { GameMenu, SettingsScreen } from './screens/Menu';
@@ -20,7 +20,7 @@ import {
 } from './screens/Screens';
 import { Library } from './screens/Library';
 import { TitleScreen } from './screens/TitleScreen';
-import { Stage } from './Stage';
+import { Stage, useWindowFrame } from './Stage';
 import { isTyping } from './typing';
 import { useGame } from './store';
 import { getDevArena, runArena } from './devArena';
@@ -142,6 +142,30 @@ function useSound(): void {
   useEffect(() => music.play(track), [track]);
 }
 
+/**
+ * The menu and sound buttons. Screens that fill the window (map, fight, prep, shop) reach past the
+ * letterboxed stage, so the buttons follow the window's corner there, like those screens' controls.
+ */
+function CornerButtons({ fill, children }: { fill: boolean; children: ReactNode }) {
+  const frame = useWindowFrame();
+  if (!fill) return <>{children}</>;
+  return (
+    <div className="corner-frame" style={frame}>
+      {children}
+    </div>
+  );
+}
+
+/** The run's screens; the map fills the whole window with its top bar (inside the stage, so the frame is scaled). */
+function GameFrame({ fill, children }: { fill: boolean; children: ReactNode }) {
+  const frame = useWindowFrame();
+  return (
+    <div className="game" style={fill ? frame : undefined}>
+      {children}
+    </div>
+  );
+}
+
 /** The menu button beside the speaker (Esc opens the same menu). */
 function MenuButton() {
   const setOverlay = useGame((s) => s.setOverlay);
@@ -166,6 +190,8 @@ export function App() {
     const kind = s.run?.phase.kind;
     return kind === 'battle' || kind === 'prepare' || kind === 'shop';
   });
+  // The map fills the window too, with its top bar (spec 0058).
+  const onMap = useGame((s) => s.run?.phase.kind === 'map');
   const overlay = useGame((s) => s.overlay);
   const toast = useGame((s) => s.toast);
   const init = useGame((s) => s.init);
@@ -179,7 +205,7 @@ export function App() {
   return (
     <Stage>
       {hasRun ? (
-        <div className="game">
+        <GameFrame fill={onMap}>
           {!inBattle && <TopBar />}
           <div className="game-body">
             <PhaseScreen />
@@ -188,7 +214,7 @@ export function App() {
             {overlay === 'library' && <Library />}
             <EvolutionModal />
           </div>
-        </div>
+        </GameFrame>
       ) : (
         <>
           <TitleScreen />
@@ -200,8 +226,10 @@ export function App() {
       {hasRun && overlay === 'menu' && <GameMenu />}
       {overlay === 'settings' && <SettingsScreen />}
       {overlay === 'history' && <HistoryScreen />}
-      {hasRun && <MenuButton />}
-      <SoundControl />
+      <CornerButtons fill={inBattle || onMap}>
+        {hasRun && <MenuButton />}
+        <SoundControl />
+      </CornerButtons>
       <TipLayer />
     </Stage>
   );
