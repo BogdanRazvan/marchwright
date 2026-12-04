@@ -41,6 +41,29 @@ export function TopBar() {
         <div className="gold" title="Gold">
           <Gold amount={run.gold} size={24} />
         </div>
+        {run.caravan && (
+          <span
+            className="tb-cart"
+            role="img"
+            aria-label={`Caravan cart, bound for the shop on floor ${run.map.nodes[run.caravan.shop]?.floor ?? ''}`}
+            title={`Caravan cart: bound for the shop on floor ${run.map.nodes[run.caravan.shop]?.floor ?? ''}`}
+          >
+            <svg width="30" height="22" viewBox="-15 -12 30 22" aria-hidden="true">
+              <rect
+                x={-12}
+                y={-9}
+                width={24}
+                height={11}
+                rx={2}
+                fill="#c9964a"
+                stroke="#2a1d10"
+                strokeWidth={2}
+              />
+              <circle cx={-6} cy={5} r={4} fill="#c9964a" stroke="#2a1d10" strokeWidth={2} />
+              <circle cx={6} cy={5} r={4} fill="#c9964a" stroke="#2a1d10" strokeWidth={2} />
+            </svg>
+          </span>
+        )}
         <div className="tb-team" title="Units allowed on the board">
           <Icon name="banner" size={20} /> Team {teamSize(ctx, run)}
         </div>

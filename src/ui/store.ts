@@ -160,6 +160,23 @@ export const useGame = create<GameStore>((set, get) => ({
       (u) => u.wounded !== undefined && run.units.find((x) => x.uid === u.uid)?.wounded === undefined,
     );
     if (hurt) get().showToast(`${name(hurt.def)} is wounded`);
+    // Spec 0059 step 4: a bounty or a cart lost, a cart delivered.
+    if (run.bounty && !r.state.bounty) {
+      const ph = run.phase;
+      const paid = ph.kind === 'battle' && ph.won && ph.node === run.bounty.target;
+      if (!paid)
+        get().showToast(
+          `The bounty is forfeit: you pay ${ctx.config.places.bounty.forfeit} gold or all you have`,
+        );
+    }
+    if (run.caravan && !r.state.caravan) {
+      const delivered = r.state.phase.kind === 'shop' && r.state.phase.caravan;
+      get().showToast(
+        delivered
+          ? 'The caravan arrives: lower prices and a free combined item'
+          : 'The caravan’s cart is lost',
+      );
+    }
     set({
       run: r.state,
       ...(phaseChanged ? { selection: null, pendingFuse: null } : {}),

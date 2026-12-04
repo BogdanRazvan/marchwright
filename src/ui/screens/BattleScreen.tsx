@@ -188,7 +188,15 @@ export function BattleScreen() {
 
   const node = run.map.nodes[phase.node];
   const kind = node?.type === 'boss' ? 'boss' : node?.type === 'elite' ? 'elite' : 'normal';
-  const label = kind === 'boss' ? 'Boss battle' : kind === 'elite' ? 'Elite battle' : 'Battle';
+  const siege = phase.siege;
+  const label =
+    kind === 'boss'
+      ? 'Boss battle'
+      : kind === 'elite'
+        ? 'Elite battle'
+        : siege
+          ? `Siege: wave ${Math.min(siege.waves.length, siege.wave + (siege.lost ? 1 : 0))} of ${siege.waves.length}`
+          : 'Battle';
 
   return (
     <div className="battle-screen" style={frame}>
@@ -208,7 +216,25 @@ export function BattleScreen() {
         {done && (
           <div className={`battle-gains plate ${phase.won ? 'won' : 'lost'}`} role="status">
             <span className="bg-title">{phase.won ? 'Victory' : 'Defeat'}</span>
-            <Gold amount={`+${phase.reward.gold}`} size={22} />
+            {siege ? (
+              <span className="bg-banked">
+                Banked <Gold amount={siege.banked.gold} size={20} />
+                {siege.banked.item ? ' and a combined item' : ''}
+              </span>
+            ) : (
+              <Gold amount={`+${phase.reward.gold}`} size={22} />
+            )}
+            {phase.reward.bounty && (
+              <span className="bg-bounty">
+                Bounty <Gold amount={`+${phase.reward.bounty.gold}`} size={20} />
+                {phase.reward.bounty.item && (
+                  <>
+                    <ItemIcon id={phase.reward.bounty.item} size={26} />
+                    {ctx.content.db.items[phase.reward.bounty.item]?.name}
+                  </>
+                )}
+              </span>
+            )}
             {phase.loss && phase.loss.total > 0 && (
               <span className="bg-loss">
                 <Icon name="heart" size={20} className="heart" />−{phase.loss.total} health

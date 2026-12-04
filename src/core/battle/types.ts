@@ -13,6 +13,8 @@ export interface BattleUnitSetup {
   readonly cell: Cell; // absolute battlefield coordinates
   /** Permanent run bonuses (rest sites, events) and enemy floor scaling. */
   readonly bonus?: StatMods;
+  /** Health it starts with, in % of its most (spec 0059 step 4: a siege's carried health); absent: 100. */
+  readonly hpPct?: number;
 }
 
 export interface BattleInput {
@@ -34,6 +36,8 @@ export type BattleEvent =
       readonly stars: number;
       readonly cell: Cell;
       readonly maxHp: number;
+      /** Health it starts with when below its most (spec 0059 step 4: a siege's carried health). */
+      readonly hp?: number;
       readonly maxMana: number;
       readonly mana: number;
     }
@@ -227,5 +231,9 @@ export interface BattleResult {
     readonly damageTaken: number;
     readonly healing: number;
     readonly survived: boolean;
+    /** Its health at the end, 0 to 100 (% of its most); 0 when it fell (spec 0059 step 4). */
+    readonly hpEnd: number;
+    /** Its index in its team's setup list; absent for units made mid fight (summons, the risen). */
+    readonly setup?: number;
   }[];
 }

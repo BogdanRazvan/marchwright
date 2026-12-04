@@ -1797,3 +1797,39 @@ Weights on: encounter 4, quest 3, prisoner 3 in both acts. Saves below version 1
 The 6 or so places they take per run were mostly battles before, so there is less battle gold, and the bot
 plays them plainly (it fights bands it can't beat when it can't afford the bribe). Not tuned in this
 step; worth a pass once steps 4 to 6 settle the mix.
+
+## Change: bounties, sieges, caravans and watchtowers (2026-12-04, spec 0059 step 4)
+
+Four places that shape your route. Bounty, caravan and watchtower are place events
+(`src/core/run/places.ts`); the siege has its own phase (`src/core/run/siege.ts`, `SiegeScreen`).
+
+- **Bounty** (a nailed notice): take the contract on the elite its red seal marks. Beat it for 15 gold
+  and a combined item on top of the elite's pay; lose to it or pass its floor and pay 8 gold (or all
+  you have), never health. One open bounty at a time.
+- **Siege** (a tower under fire): 3 waves at 0.8, 1.0 and 1.2 of the floor's budget, on one placement.
+  Health carries from wave to wave (the battle engine gains `hpPct` in and `hpEnd` out), the fallen
+  sit out. Won waves bank 5, 8 and 12 gold, the last a combined item too; leave after any wave. A lost
+  wave pays the banked gold less the last wave's, no item, and never takes your last health.
+- **Caravan** (a cart): take the cart to the shop its mark shows. There every price is halved (rounded
+  up) and one combined item is free. A lost board battle or a missed shop loses it. A cart shows by
+  your gold in the top bar.
+- **Watchtower** (a tower with an eye): rolls now what waits at every place you can reach in the next 4
+  floors (fights from `enemies`, prisoner, encounter and quest offers from `places`). Those places get
+  an eye on the map, the dock shows the line or offer, and arriving gives exactly that.
+
+Choices the spec left open, built this way: a siege rolls a recruit row on arrival like any battle; a
+caravan offers only Leave while you already carry a cart (as a bounty does); a reroll in the caravan's
+shop keeps the halved prices and the unclaimed free item; the bounty's pay shows on the battle result.
+
+Weights on: bounty, caravan, watchtower and siege 2 each, in both acts. Saves below version 11 are
+dropped.
+
+`npm run sim -- --runs 500` (seeds 1 to 500, with the branch's uncommitted unit changes):
+
+| Rule                                         | Win rate | Act 1 cleared |
+| -------------------------------------------- | -------- | ------------- |
+| Before: step 3                               | 30.2%    | 58.4%         |
+| Bounties, sieges, caravans, watchtowers (on) | 27.6%    | 57.2%         |
+
+Another 4 or so places a run were mostly battles before, so a little less battle gold again; the bot
+also loses some bounty forfeits (it never routes toward its target). Not tuned in this step.

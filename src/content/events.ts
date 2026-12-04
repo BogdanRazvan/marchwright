@@ -198,4 +198,29 @@ export const events: Record<string, EventDef> = {
     place: 'encounter',
     roll: { kind: 'band' },
   },
+  // Spec 0059 step 4.
+  place_bounty: {
+    id: 'place_bounty',
+    title: 'A Bounty Notice',
+    text: 'A notice is nailed to a post, sealed in red wax. Someone wants an elite ahead brought down, and pays well for it.',
+    choices: [],
+    place: 'bounty',
+    roll: { kind: 'contracts' },
+  },
+  place_caravan: {
+    id: 'place_caravan',
+    title: 'A Stalled Caravan',
+    text: 'A merchant caravan waits by the road, one cart short of a driver. Take it to their shop ahead and they will make it worth your while.',
+    choices: [],
+    place: 'caravan',
+    roll: { kind: 'cart' },
+  },
+  place_watchtower: {
+    id: 'place_watchtower',
+    title: 'The Watchtower',
+    text: 'An old watchtower stands over the road, its stair still sound. From the top, the land ahead lies open.',
+    choices: [],
+    place: 'watchtower',
+    roll: { kind: 'tower' },
+  },
 };

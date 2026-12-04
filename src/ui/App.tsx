@@ -10,6 +10,7 @@ import { BattleScreen } from './screens/BattleScreen';
 import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
 import { EventScreen } from './screens/EventScreen';
+import { SiegeScreen } from './screens/SiegeScreen';
 import {
   ActClearedScreen,
   PrepareScreen,
@@ -41,6 +42,8 @@ function PhaseScreen() {
       return <ShopScreen />;
     case 'event':
       return <EventScreen />;
+    case 'siege':
+      return <SiegeScreen />;
     case 'rest':
       return <RestScreen />;
     case 'treasure':

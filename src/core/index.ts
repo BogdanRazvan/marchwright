@@ -57,7 +57,9 @@ export {
   pickBlocked,
   prisonerRarity,
   ransomOf,
+  markedBy,
 } from './run/places';
+export { siegeGoesOn } from './run/siege';
 export { teamPower, unitPower } from './run/power';
 export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';

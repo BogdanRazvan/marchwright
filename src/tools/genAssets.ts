@@ -379,6 +379,34 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     inkedLine('M82 92L26 10', darken(palette.goldDeep, 0.2), 6) +
     shape('path', 'd="M70 16L94 22L86 34L94 46L62 40Z"', lighten(c, 0.25), 2) +
     shape('path', 'd="M30 16L6 22L14 34L6 46L38 40Z"', darken(c, 0.1), 2),
+  // A notice nailed to a post, sealed in red wax (spec 0059 step 4).
+  bounty: (c) =>
+    inkedLine('M50 60V94', darken(palette.goldDeep, 0.2), 8) +
+    shape('rect', 'x="18" y="10" width="64" height="56" rx="2"', lighten(palette.parchment, 0.05), 2) +
+    line('M28 24H72', darken(c, 0.6), 3) +
+    line('M28 34H64', darken(c, 0.6), 3) +
+    shape('circle', 'cx="50" cy="12" r="4"', palette.dust, 1.5) +
+    shape('circle', 'cx="60" cy="52" r="10"', c, 2),
+  // A tower under fire: flames from its battlements (spec 0059 step 4).
+  siege: (c) =>
+    shape('path', 'd="M26 92V34H34V24H44V34H56V24H66V34H74V92Z"', lighten(c, 0.2), 2) +
+    shape('rect', 'x="42" y="64" width="16" height="28" rx="2"', darken(c, 0.5), 1.5) +
+    shape('path', 'd="M58 22C58 12 66 10 64 2C74 8 78 18 70 26Z"', palette.life, 1.5) +
+    shape('path', 'd="M30 26C30 18 36 16 34 10C42 14 44 22 38 28Z"', palette.life, 1.5),
+  // A loaded cart on two wheels (spec 0059 step 4).
+  caravan: (c) =>
+    shape('path', 'd="M10 40H90L84 66H16Z"', lighten(c, 0.15), 2) +
+    shape('path', 'd="M22 40C22 22 78 22 78 40Z"', lighten(palette.parchment, 0.1), 2) +
+    shape('circle', 'cx="30" cy="74" r="12"', darken(c, 0.35), 2) +
+    shape('circle', 'cx="70" cy="74" r="12"', darken(c, 0.35), 2) +
+    shape('circle', 'cx="30" cy="74" r="3"', palette.gold, 1) +
+    shape('circle', 'cx="70" cy="74" r="3"', palette.gold, 1),
+  // A tall tower with an eye at its top (spec 0059 step 4).
+  watchtower: (c) =>
+    shape('path', 'd="M36 92L40 40H60L64 92Z"', lighten(c, 0.15), 2) +
+    shape('path', 'd="M28 40H72L66 26H34Z"', darken(c, 0.2), 2) +
+    shape('path', 'd="M30 14Q50 0 70 14Q50 28 30 14Z"', lighten(palette.parchment, 0.1), 2) +
+    shape('circle', 'cx="50" cy="14" r="5"', darken(c, 0.6), 1),
 };
 
 const NODE_TYPES = Object.keys(nodeGlyphArt) as NodeType[];

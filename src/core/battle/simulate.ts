@@ -105,6 +105,8 @@ interface Unit {
   readonly base: Stats;
   readonly permMods: readonly StatMods[];
   readonly meleeLocked: boolean;
+  /** Index in its team's setup list (spec 0059 step 4); absent for units made mid fight. */
+  readonly setup?: number;
   stats: Stats;
   cell: Cell;
   alive: boolean;
@@ -390,22 +392,22 @@ class Battle {
         }
       }
     // Interleave uids so neither side always acts first within a tick.
-    const order: { team: Team; setup: BattleUnitSetup }[] = [];
+    const order: { team: Team; setup: BattleUnitSetup; index: number }[] = [];
     const n = Math.max(teams.player.length, teams.enemy.length);
     for (let i = 0; i < n; i++) {
       const p = teams.player[i];
       const e = teams.enemy[i];
-      if (p) order.push({ team: 'player', setup: p });
-      if (e) order.push({ team: 'enemy', setup: e });
+      if (p) order.push({ team: 'player', setup: p, index: i });
+      if (e) order.push({ team: 'enemy', setup: e, index: i });
     }
-    for (const { team, setup } of order) {
+    for (const { team, setup, index } of order) {
       if (
         !inBounds(setup.cell.x, setup.cell.y) ||
         this.grid.has(cellKey(setup.cell)) ||
         this.blocked(setup.cell.x, setup.cell.y)
       )
         throw new Error(`battle: bad or duplicate cell for ${setup.def}`);
-      this.makeUnit(team, setup, false);
+      this.makeUnit(team, setup, false, index);
     }
     for (const team of ['player', 'enemy'] as const)
       this.emit({
@@ -417,7 +419,7 @@ class Battle {
   }
 
   /** Create a unit on a free cell: at spawn, or mid-battle for a summon. */
-  makeUnit(team: Team, setup: BattleUnitSetup, summoned: boolean): Unit {
+  makeUnit(team: Team, setup: BattleUnitSetup, summoned: boolean, index?: number): Unit {
     const ix = this.ctx.content;
     const def = ix.db.units[setup.def];
     const ability = def ? ix.db.abilities[def.ability] : undefined;
@@ -462,11 +464,15 @@ class Battle {
       base,
       permMods,
       meleeLocked,
+      ...(index !== undefined ? { setup: index } : {}),
       stats,
       cell: { x: setup.cell.x, y: setup.cell.y },
       alive: true,
       dying: false,
-      hp: Math.round(stats.maxHp),
+      hp:
+        setup.hpPct !== undefined && setup.hpPct < 100
+          ? Math.max(1, Math.round((stats.maxHp * Math.max(0, setup.hpPct)) / 100))
+          : Math.round(stats.maxHp),
       mana: Math.min(stats.maxMana, stats.startingMana),
       shields: [],
       blocks: 0,
@@ -527,7 +533,8 @@ class Battle {
       def: def.id,
       stars: u.level,
       cell: { ...u.cell },
-      maxHp: u.hp,
+      maxHp: Math.round(stats.maxHp),
+      ...(u.hp < Math.round(stats.maxHp) ? { hp: u.hp } : {}),
       maxMana: stats.maxMana,
       mana: u.mana,
     });
@@ -618,6 +625,8 @@ class Battle {
         damageTaken: u.dmgTaken,
         healing: u.healing,
         survived: u.alive,
+        hpEnd: u.alive ? Math.max(0, Math.min(100, Math.round((100 * Math.max(0, u.hp)) / this.maxHp(u)))) : 0,
+        ...(u.setup !== undefined ? { setup: u.setup } : {}),
       })),
     };
   }

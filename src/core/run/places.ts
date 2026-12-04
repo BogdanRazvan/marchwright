@@ -1,5 +1,6 @@
 /**
- * Places built on events (spec 0059 step 3): quests, prisoners and encounters. A place rolls its offer on
+ * Places built on events (spec 0059 steps 3 and 4): quests, prisoners, encounters, bounties, caravans and
+ * watchtowers. A place rolls its offer on
  * arrival (kept in the event phase), and its choices are made from that roll, so a reload shows the same
  * place. The fights it offers are started by run.ts; this module rolls, words and settles the rest.
  */
@@ -7,12 +8,14 @@ import type { BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ChoiceNeeds, EventChoice, EventDef, QuestDef, QuestReward } from '../defs';
 import type { NodeId, TraitId, UnitId, UnitUid } from '../ids';
-import type { MapNode } from '../map/types';
+import type { MapNode, MarkKind } from '../map/types';
+import { reachable } from '../map/reach';
 import { addMods } from '../scalar';
 import { unitValue } from '../units';
 import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
 import { generateEnemies } from './enemies';
+import { rollTerrain } from './terrain';
 import { itemPool, playerUnitPool } from './offers';
 import {
   boardUnits,
@@ -24,7 +27,7 @@ import {
   teamSize,
 } from './roster';
 import { mut, stream } from './stream';
-import type { EventPhase, OwnedUnit, PlaceRoll, RunState, Slot } from './types';
+import type { EventPhase, OwnedUnit, PlaceRoll, RunState, Scouted, ShopOffer, Slot } from './types';
 
 type State = RunState | Draft;
 
@@ -52,9 +55,27 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
       return rollPrisoner(ctx, s, node);
     case 'band':
       return rollBand(ctx, s, node);
+    // Spec 0059 step 4: only one bounty and one cart at a time, so with one open the place has none.
+    case 'contracts':
+      return { kind: 'contract', target: s.bounty ? null : markedBy(s, node.id, 'bounty') };
+    case 'cart':
+      return { kind: 'cart', shop: s.caravan ? null : markedBy(s, node.id, 'caravan') };
+    case 'tower':
+      return { kind: 'tower', floors: ctx.config.places.watchtower.floors };
     default:
       return undefined;
   }
+}
+
+/** The place `from` set its promise mark on (spec 0059), or null. */
+export function markedBy(s: State, from: NodeId, kind: MarkKind): NodeId | null {
+  const n = Object.values(s.map.nodes).find((x) => x.mark?.kind === kind && x.mark.from === from);
+  return n?.id ?? null;
+}
+
+/** The place event for a kind of place (spec 0059), or undefined. */
+export function placeEvent(ctx: GameCtx, kind: MapNode['type']): EventDef | undefined {
+  return Object.values(ctx.content.db.events).find((e) => e.place === kind);
 }
 
 /** Quests for this act and floor, never offered before this run (refilled from the offered ones if short). */
@@ -167,7 +188,48 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
   const floor = s.map.nodes[ph.node]?.floor ?? 1;
   if (r.kind === 'quests') return [...r.quests.map((id) => questChoice(ctx, id)), LEAVE];
   if (r.kind === 'prisoner') return prisonerChoices(ctx, r.unit, r.guards);
+  if (r.kind === 'contract') return contractChoices(ctx, s, r.target);
+  if (r.kind === 'cart') return cartChoices(ctx, s, r.shop);
+  if (r.kind === 'tower') return [towerChoice(r.floors)];
   return bandChoices(ctx, s, r, floor);
+}
+
+function contractChoices(ctx: GameCtx, s: State, target: NodeId | null): EventChoice[] {
+  const b = ctx.config.places.bounty;
+  const t = target !== null ? s.map.nodes[target] : undefined;
+  if (!t) return [LEAVE];
+  return [
+    {
+      label: `Take the contract: beat the elite on floor ${t.floor} for ${b.gold} gold and a combined item. Lose to it or pass it by, and you pay ${b.forfeit} gold`,
+      result: 'You put your name to the notice. The red seal on the map marks your quarry.',
+      outcomes: [{ kind: 'markTarget' }],
+    },
+    LEAVE,
+  ];
+}
+
+function cartChoices(ctx: GameCtx, s: State, shop: NodeId | null): EventChoice[] {
+  const c = ctx.config.places.caravan;
+  const t = shop !== null ? s.map.nodes[shop] : undefined;
+  if (!t) return [LEAVE];
+  const pct = Math.round((1 - c.priceMult) * 100);
+  return [
+    {
+      label: `Take the cart to the shop on floor ${t.floor}: ${pct}% off every price there and a combined item free. A lost battle or a missed shop loses it`,
+      result: 'The carter hands you the reins. The cart on the map marks the shop it is bound for.',
+      outcomes: [{ kind: 'takeCart' }],
+    },
+    LEAVE,
+  ];
+}
+
+function towerChoice(floors: number): EventChoice {
+  return {
+    label: `Climb the tower: see what waits on the next ${floors} floors`,
+    result:
+      'From the top you see the road ahead. Pick a place on the map to see the fight or the offer waiting there.',
+    outcomes: [{ kind: 'scout' }],
+  };
 }
 
 function questChoice(ctx: GameCtx, id: string): EventChoice {
@@ -487,4 +549,85 @@ function questRewards(
     }
   }
   return evolving;
+}
+
+// ---------------------------------------------------------------- bounty and caravan (spec 0059 step 4)
+
+/** An open bounty is lost: its forfeit in gold (or all you have if less), never health. Returns what it took. */
+export function forfeitBounty(ctx: GameCtx, s: Draft): number {
+  const paid = Math.min(s.gold, ctx.config.places.bounty.forfeit);
+  s.gold -= paid;
+  s.bounty = null;
+  return paid;
+}
+
+/**
+ * Before a place opens: an open bounty whose target's floor you reach elsewhere is forfeit, and a cart
+ * whose shop's floor you reach elsewhere is lost.
+ */
+export function promisesPassed(ctx: GameCtx, s: Draft, id: NodeId): void {
+  const node = s.map.nodes[id];
+  if (!node) return;
+  const passed = (target: NodeId): boolean => {
+    const t = s.map.nodes[target];
+    return target !== id && (!t || node.floor >= t.floor);
+  };
+  if (s.bounty && passed(s.bounty.target)) forfeitBounty(ctx, s);
+  if (s.caravan && passed(s.caravan.shop)) s.caravan = null;
+}
+
+/** A delivered caravan's shop: every price times `priceMult`, rounded up. */
+export function caravanPrices(ctx: GameCtx, offers: readonly ShopOffer[]): ShopOffer[] {
+  const m = ctx.config.places.caravan.priceMult;
+  return offers.map((o) => ({ ...o, price: Math.ceil(o.price * m) }));
+}
+
+/** The caravan's free item: one of `itemTier`, from the rewards stream. Null when there is none. */
+export function caravanGift(ctx: GameCtx, s: Draft): ShopOffer | null {
+  const pool = itemPool(ctx, ctx.config.places.caravan.itemTier);
+  if (!pool.length) return null;
+  return { kind: 'item', id: stream(s, 'rewards', (r) => r.pick(pool)), price: 0, sold: false };
+}
+
+// ---------------------------------------------------------------- watchtower (spec 0059 step 4)
+
+/** Kinds whose fight a watchtower sees, and kinds whose offer it sees. */
+const SCOUT_FIGHTS = new Set<MapNode['type']>(['battle', 'elite', 'muster']);
+const SCOUT_OFFERS = new Set<MapNode['type']>(['prisoner', 'encounter', 'quest']);
+
+/**
+ * Roll now what waits at every place you can reach in the next `floors` floors (not the boss): a fight's
+ * line up from `enemies` (on the ground the place will have), or a place's offer from `places`. Arriving
+ * uses it.
+ */
+export function scoutAhead(ctx: GameCtx, s: Draft, from: NodeId): void {
+  const here = s.map.nodes[from];
+  if (!here) return;
+  const act = actOf(ctx, s);
+  const map: RunState['map'] = s.map;
+  const ahead = [...reachable(map, here.next, here.floor, ctx.config.places.watchtower.floors)]
+    .map((id) => map.nodes[id])
+    .filter((n): n is MapNode => n !== undefined && n.type !== 'boss' && !(n.id in s.scouted))
+    .sort((a, b) => a.floor - b.floor || a.col - b.col);
+  for (const n of ahead) {
+    let seen: Scouted | null = null;
+    if (SCOUT_FIGHTS.has(n.type)) {
+      const ground = rollTerrain(ctx, act, s.seed, n, n.id);
+      const team = stream(s, 'enemies', (r) => generateEnemies(ctx, act, n, r, ground?.terrain));
+      seen = { kind: 'enemy', team };
+    } else if (SCOUT_OFFERS.has(n.type)) {
+      const ev = placeEvent(ctx, n.type);
+      const rolled = ev ? rollPlace(ctx, s, ev, n) : undefined;
+      if (rolled) seen = { kind: 'offer', rolled };
+    }
+    if (seen) s.scouted[n.id] = mut(seen);
+  }
+}
+
+/** What a watchtower saw at `id`, taken for use; entries for this floor and the ones behind are dropped. */
+export function takeScouted(s: Draft, id: NodeId): Scouted | undefined {
+  const seen = s.scouted[id];
+  const floor = s.map.nodes[id]?.floor ?? 0;
+  for (const k of Object.keys(s.scouted)) if ((s.map.nodes[k]?.floor ?? 0) <= floor) delete s.scouted[k];
+  return seen;
 }

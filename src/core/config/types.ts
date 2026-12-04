@@ -202,5 +202,31 @@ export interface GameConfig {
       /** Floors a wound lasts when its unit fights no battle. */
       readonly woundFloors: number;
     };
+    /** Spec 0059 step 4. */
+    readonly bounty: {
+      /** Beating the target pays this gold and an item of `itemTier`, on top of the elite's own reward. */
+      readonly gold: number;
+      readonly itemTier: number;
+      /** Losing to the target, or passing its floor, costs this gold (or all you have if less). */
+      readonly forfeit: number;
+    };
+    readonly siege: {
+      /** Each wave's budget over the floor's battle budget. */
+      readonly waveBudget: readonly number[];
+      /** Gold each won wave banks. */
+      readonly waveGold: readonly number[];
+      /** The last wave also banks an item of this tier. */
+      readonly itemTier: number;
+    };
+    readonly caravan: {
+      /** Prices at the cart's shop are multiplied by this, rounded up. */
+      readonly priceMult: number;
+      /** The shop also gives one item of this tier free. */
+      readonly itemTier: number;
+    };
+    readonly watchtower: {
+      /** Floors ahead a watchtower shows. */
+      readonly floors: number;
+    };
   };
 }

@@ -5,7 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 10;
+export const RUN_STATE_VERSION = 11;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -39,7 +39,39 @@ export type PlaceRoll =
       readonly members: readonly BattleUnitSetup[];
       readonly champion: number;
       readonly offer: UnitId;
-    };
+    }
+  /** A bounty board (spec 0059 step 4): the elite it names, the place its seal marks. */
+  | { readonly kind: 'contract'; readonly target: NodeId | null }
+  /** A caravan (spec 0059 step 4): the shop its cart is bound for, the place its cart marks. */
+  | { readonly kind: 'cart'; readonly shop: NodeId | null }
+  /** A watchtower (spec 0059 step 4): how many floors ahead it shows. */
+  | { readonly kind: 'tower'; readonly floors: number };
+
+/**
+ * What a watchtower saw at a place ahead (spec 0059 step 4), rolled then and used on arrival: a fight's
+ * line up, or a place's offer.
+ */
+export type Scouted =
+  | { readonly kind: 'enemy'; readonly team: readonly BattleUnitSetup[] }
+  | { readonly kind: 'offer'; readonly rolled: PlaceRoll };
+
+/**
+ * A siege (spec 0059 step 4): 3 waves on one placement. `wave` counts the waves won; health carries from
+ * wave to wave (by uid, in % of the unit's most) and the fallen sit out the rest.
+ */
+export interface SiegeState {
+  readonly node: NodeId;
+  readonly wave: 0 | 1 | 2 | 3;
+  /** The 3 waves, rolled on arrival. */
+  readonly waves: readonly (readonly BattleUnitSetup[])[];
+  readonly banked: { readonly gold: number; readonly item: boolean };
+  readonly health: Readonly<Record<number, number>>;
+  readonly fallen: readonly UnitUid[];
+  /** A wave was lost: the siege is over, and `banked` already holds what it pays. */
+  readonly lost?: boolean;
+  readonly layout?: string;
+  readonly terrain?: TerrainGrid;
+}
 
 /** A unit away on a quest (spec 0059 step 3): off the board and bench until it returns. */
 export interface AwayUnit {
@@ -71,6 +103,8 @@ export interface RecruitRow {
 export interface BattleReward {
   readonly gold: number;
   readonly item: ItemId | null;
+  /** A bounty's pay on top, when this fight was its target (spec 0059 step 4). */
+  readonly bounty?: { readonly gold: number; readonly item: ItemId | null };
 }
 
 /** A lost fight's health cost and how it adds up, for the result screen (spec 0059 step 1). */
@@ -141,6 +175,8 @@ export type Phase =
       /** A fight a place offered as a choice: losing it never takes you below 1 health (spec 0059). */
       readonly chosen?: boolean;
       readonly back?: PlaceReturn;
+      /** A siege's first wave (spec 0059 step 4). */
+      readonly siege?: SiegeState;
     }
   /** Battle resolved. The UI re-simulates `input` to get events for playback (deterministic). */
   | {
@@ -159,12 +195,18 @@ export type Phase =
       readonly back?: PlaceReturn;
       /** Your units that fought it (their wounds close after it). */
       readonly fielded?: readonly UnitUid[];
+      /** A siege wave: the siege as it stands after this wave (spec 0059 step 4). */
+      readonly siege?: SiegeState;
     }
+  /** Between a siege's waves, or after its last (spec 0059 step 4): go on, or leave with what is banked. */
+  | ({ readonly kind: 'siege' } & SiegeState)
   | {
       readonly kind: 'shop';
       readonly node: NodeId;
       readonly offers: readonly ShopOffer[];
       readonly rerolls: number;
+      /** The caravan was delivered here (spec 0059 step 4): prices halved, one combined item free. */
+      readonly caravan?: boolean;
     }
   | EventPhase
   | { readonly kind: 'rest'; readonly node: NodeId }
@@ -212,6 +254,12 @@ export interface RunState {
   readonly seenQuests: readonly string[];
   /** A unit away on a quest, or null. One at a time. */
   readonly away: AwayUnit | null;
+  /** An open bounty: the elite you promised to beat (spec 0059 step 4). One at a time. */
+  readonly bounty: { readonly target: NodeId } | null;
+  /** The caravan's cart you carry, and the shop it is bound for (spec 0059 step 4). */
+  readonly caravan: { readonly shop: NodeId } | null;
+  /** What a watchtower saw on the places ahead, used when you arrive (spec 0059 step 4). */
+  readonly scouted: Readonly<Record<NodeId, Scouted>>;
   /** Board slots bought with gold, on top of the natural team size. */
   readonly boughtSlots: number;
   /** Board slots from muster battles, one each, win or lose (spec 0059). */
@@ -251,6 +299,8 @@ export type PlayerAction =
   | { readonly type: 'restChoose'; readonly choice: 'heal' | 'boost' }
   /** `uid`: the unit a place choice is made with (spec 0059). */
   | { readonly type: 'eventChoose'; readonly index: number; readonly uid?: UnitUid }
+  /** Between a siege's waves (spec 0059 step 4): fight the next wave, or leave with what is banked. */
+  | { readonly type: 'siegeChoose'; readonly choice: 'next' | 'leave' }
   | { readonly type: 'leaveNode' };
 
 export type ActionResult =

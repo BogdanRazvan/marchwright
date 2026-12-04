@@ -12,18 +12,26 @@ import { addMods } from '../scalar';
 import { type Draft, draftOf, fail, RuleError } from './draft';
 import { mut, stream } from './stream';
 import {
+  caravanGift,
+  caravanPrices,
   choiceBlocked,
   eventChoices,
+  forfeitBounty,
   guardPool,
   healthCost,
   healWounds,
   pickBlocked,
+  placeEvent,
+  promisesPassed,
   questReturn,
   rollPlace,
+  scoutAhead,
   sendAway,
+  takeScouted,
   tradeUnit,
   withWound,
 } from './places';
+import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn, siegeSetup } from './siege';
 import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { equipItem, fuseInventory, unequipItem } from './items';
@@ -114,6 +122,7 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   s.act = act;
   s.map = mut(shiftMap(map, offset));
   s.path = [];
+  s.scouted = {};
   while (s.stats.healthLostByFloor.length < offset + a.map.floors + 1) s.stats.healthLostByFloor.push(0);
   s.phase = { kind: 'map' };
 }
@@ -144,6 +153,9 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     seenEvents: [],
     seenQuests: [],
     away: null,
+    bounty: null,
+    caravan: null,
+    scouted: {},
     boughtSlots: 0,
     musterSlots: 0,
     evolution: null,
@@ -231,9 +243,12 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       const used = new Set(
         board.flatMap((u) => (u.slot.kind === 'board' ? [u.slot.y * BOARD_W + u.slot.x] : [])),
       );
+      const siege = ph.siege;
       const input: BattleInput = {
         seed: a.seed ?? hashSeed(s.seed, 'battle', ph.node, ph.attempt),
         player: board.map((u) => {
+          const carried = siege ? siegeSetup(ctx, siege, u) : null;
+          if (carried) return carried;
           const cell =
             u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : firstFreePlayerCell(ph.terrain, used);
           const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: withWound(ctx, u) };
@@ -258,6 +273,45 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ph.chosen ? { chosen: true } : {}),
         ...(ph.back ? { back: ph.back } : {}),
         fielded: board.map((u) => u.uid),
+        ...(siege
+          ? {
+              siege: siegeAfter(
+                ctx,
+                siege,
+                board.map((u) => u.uid),
+                result,
+              ),
+            }
+          : {}),
+      });
+      return;
+    }
+
+    case 'siegeChoose': {
+      if (ph.kind !== 'siege') fail('No siege');
+      const { kind: _k, ...siege } = ph;
+      if (a.choice === 'leave') {
+        payOutSiege(ctx, s, siege);
+        s.phase = { kind: 'map' };
+        return;
+      }
+      if (!siegeGoesOn(siege)) fail('The siege is over');
+      const { input, fielded } = nextWaveInput(ctx, s, siege);
+      const result = simulate(input, ctx);
+      const won = result.winner === 'player';
+      s.phase = mut<Phase>({
+        kind: 'battle',
+        node: siege.node,
+        input,
+        won,
+        attempt: 0,
+        ...(siege.layout ? { layout: siege.layout } : {}),
+        reward: { gold: 0, item: null },
+        loss: won ? null : healthLoss(ctx, s, siege.node, result),
+        context: 'siege',
+        chosen: true,
+        fielded,
+        siege: siegeAfter(ctx, siege, fielded, result),
       });
       return;
     }
@@ -328,7 +382,10 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       if (s.gold < cost) fail('Not enough gold');
       s.gold -= cost;
       const floor = s.map.nodes[ph.node]?.floor ?? 1;
-      ph.offers = stream(s, 'shop', (r) => rollShop(ctx, floor, r));
+      const fresh = stream(s, 'shop', (r) => rollShop(ctx, floor, r));
+      // The caravan's shop (spec 0059 step 4): new offers at its prices; its free item stays until taken.
+      const gift = ph.caravan ? ph.offers.filter((o) => o.price === 0 && !o.sold) : [];
+      ph.offers = ph.caravan ? mut([...caravanPrices(ctx, fresh), ...gift]) : fresh;
       ph.rerolls += 1;
       return;
     }
@@ -462,14 +519,26 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   // Before the place opens (spec 0059 step 3): wounds close with time, and a unit away comes back.
   healWounds(s, node.floor);
   questReturn(ctx, s, id);
+  // Spec 0059 step 4: a bounty or a cart whose place you passed is lost; what a watchtower saw is used.
+  promisesPassed(ctx, s, id);
+  const seen = takeScouted(s, id);
   switch (node.type) {
+    case 'siege':
+      enterSiege(ctx, s, act, node);
+      settleBoard(ctx, s, s.phase.kind === 'prepare' ? s.phase.terrain : undefined);
+      if (s.recruitRow?.locked) s.recruitRow.locked = false;
+      else s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, node.floor)), locked: false };
+      return;
     case 'battle':
     case 'elite':
     case 'muster':
     case 'boss': {
       // Ground first (spec 0036): enemies are placed around it.
       const ground = rollTerrain(ctx, act, s.seed, node, id);
-      const enemy = stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r, ground?.terrain));
+      const enemy =
+        seen?.kind === 'enemy'
+          ? mut([...seen.team])
+          : stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r, ground?.terrain));
       s.phase = mut<Phase>({
         kind: 'prepare',
         node: id,
@@ -484,14 +553,24 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       else s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, node.floor)), locked: false };
       return;
     }
-    case 'shop':
-      s.phase = {
-        kind: 'shop',
-        node: id,
-        offers: stream(s, 'shop', (r) => rollShop(ctx, node.floor, r)),
-        rerolls: 0,
-      };
+    case 'shop': {
+      const offers = stream(s, 'shop', (r) => rollShop(ctx, node.floor, r));
+      // The caravan delivered (spec 0059 step 4): its prices, and one combined item free.
+      if (s.caravan?.shop === id) {
+        s.caravan = null;
+        const gift = caravanGift(ctx, s);
+        s.phase = mut<Phase>({
+          kind: 'shop',
+          node: id,
+          offers: [...caravanPrices(ctx, offers), ...(gift ? [gift] : [])],
+          rerolls: 0,
+          caravan: true,
+        });
+        return;
+      }
+      s.phase = { kind: 'shop', node: id, offers, rerolls: 0 };
       return;
+    }
     case 'treasure':
       s.phase = {
         kind: 'treasure',
@@ -512,11 +591,14 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     }
     case 'quest':
     case 'prisoner':
-    case 'encounter': {
-      // A place built on an event (spec 0059 step 3): it rolls its offer now and keeps it.
-      const ev = Object.values(ctx.content.db.events).find((e) => e.place === node.type);
+    case 'encounter':
+    case 'bounty':
+    case 'caravan':
+    case 'watchtower': {
+      // A place built on an event (spec 0059): it rolls its offer now (or uses what a watchtower saw).
+      const ev = placeEvent(ctx, node.type);
       if (!ev) fail(`No event for ${node.type}`);
-      const rolled = rollPlace(ctx, s, ev, node);
+      const rolled = seen?.kind === 'offer' ? seen.rolled : rollPlace(ctx, s, ev, node);
       s.phase = mut<Phase>({
         kind: 'event',
         node: id,
@@ -547,6 +629,8 @@ function battleReward(
   const econ = ctx.config.economy;
   const rc = econ.recruit;
   const elite = node.type === 'elite';
+  // A siege wave banks its gold in the siege instead (spec 0059 step 4).
+  if (context === 'siege') return { gold: 0, item: null };
   if (context === 'prisoner' || context === 'duel') {
     if (!won || context === 'prisoner') return { gold: 0, item: null };
     const best = [...(input?.enemy[0]?.items ?? [])].sort(
@@ -569,8 +653,18 @@ function battleReward(
   const gold = (elite ? econ.eliteGold : econ.battleGold) + bonus;
   if (context === 'encounter')
     return { gold: Math.round(gold * ctx.config.places.encounter.fightMult), item };
+  // The bounty's target beaten (spec 0059 step 4): its pay on top of the elite's own.
+  if (s.bounty?.target === nodeId && !context) {
+    const b = ctx.config.places.bounty;
+    const pool = itemPool(ctx, b.itemTier);
+    const extra = pool.length ? stream(s, 'rewards', (r) => r.pick(pool)) : null;
+    return { gold, item, bounty: { gold: b.gold, item: extra } };
+  }
   return { gold, item };
 }
+
+/** Fights that put your board on the field: losing one loses the caravan's cart (spec 0059 step 4). */
+const SOLO_FIGHTS: ReadonlySet<BattleContext> = new Set(['duel', 'brawl', 'gauntlet', 'wager', 'puzzle']);
 
 function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): void {
   const node = s.map.nodes[nodeId];
@@ -580,7 +674,17 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   if (prev) {
     s.gold += prev.reward.gold;
     if (prev.reward.item) s.inventory.push(prev.reward.item);
+    if (prev.reward.bounty) {
+      s.gold += prev.reward.bounty.gold;
+      if (prev.reward.bounty.item) s.inventory.push(prev.reward.bounty.item);
+    }
   }
+  // The bounty's target fought (spec 0059 step 4): paid above when won, forfeit when lost.
+  if (s.bounty?.target === nodeId && !prev?.context) {
+    if (won) s.bounty = null;
+    else forfeitBounty(ctx, s);
+  }
+  if (!won && s.caravan && !(prev?.context && SOLO_FIGHTS.has(prev.context))) s.caravan = null;
 
   // A muster battle gives its board slot win or lose (spec 0059).
   if (prev?.context === 'muster') s.musterSlots += 1;
@@ -588,8 +692,13 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   for (const u of s.units) if (prev?.fielded?.includes(u.uid)) delete u.wounded;
   const back = prev?.back;
 
+  const siege = prev?.siege;
   if (won) {
     s.stats.battlesWon += 1;
+    if (siege) {
+      s.phase = mut<Phase>({ kind: 'siege', ...siege });
+      return;
+    }
     if (back) return backToPlace(ctx, s, back, prev?.context, true);
     if (node.type === 'boss') {
       // Another act follows: the act cleared screen, then its map (spec 0014). The last act wins the run.
@@ -611,6 +720,10 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   s.stats.healthLostByFloor[node.floor] = (s.stats.healthLostByFloor[node.floor] ?? 0) + lost;
   if (s.health <= 0) {
     s.phase = { kind: 'ended', outcome: 'defeat' };
+    return;
+  }
+  if (siege) {
+    s.phase = mut<Phase>({ kind: 'siege', ...siege });
     return;
   }
   if (back) return backToPlace(ctx, s, back, prev?.context, false);
@@ -722,6 +835,21 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back: PlaceReturn
       return;
     case 'fight':
       placeFight(ctx, s, o.context, back);
+      return;
+    case 'markTarget': {
+      const r = back.event.rolled;
+      if (r?.kind !== 'contract' || r.target === null) fail('No contract here');
+      s.bounty = { target: r.target };
+      return;
+    }
+    case 'takeCart': {
+      const r = back.event.rolled;
+      if (r?.kind !== 'cart' || r.shop === null) fail('No cart here');
+      s.caravan = { shop: r.shop };
+      return;
+    }
+    case 'scout':
+      scoutAhead(ctx, s, back.event.node);
       return;
   }
 }

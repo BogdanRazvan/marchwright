@@ -1,7 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { availableNodes, givesUp, tollBlocked, tollTo, type MapNode, type Toll } from '../../core';
+import {
+  availableNodes,
+  givesUp,
+  tollBlocked,
+  tollTo,
+  type MapNode,
+  type RunState,
+  type Scouted,
+  type Toll,
+} from '../../core';
+import { ItemIcon, UnitPortrait } from '../components/info';
 import { assetUrl } from '../../assets/manifest';
-import { givesUpLine, nodeBlurb, nodeLabel, tollLabel } from '../format';
+import { givesUpLine, nodeBlurb, nodeLabel, stars, tollLabel } from '../format';
 import { WarbandNotes } from '../components/WarbandNotes';
 import '../places.css';
 import { useGame } from '../store';
@@ -158,6 +168,9 @@ export function MapScreen() {
               {canGo && <circle r={r + 6} className="node-ring" />}
               <image href={assetUrl('node', n.type)} x={-r} y={-r} width={r * 2} height={r * 2} />
               {n.mark?.kind === 'camp' && <CampMark r={r} />}
+              {n.mark?.kind === 'bounty' && <SealMark r={r} held={run.bounty?.target === n.id} />}
+              {n.mark?.kind === 'caravan' && <CartMark r={r} held={run.caravan?.shop === n.id} />}
+              {run.scouted[n.id] && <SeenMark r={r} />}
               {done && <circle r={r + 5} className="node-visited" />}
               {n.id === current && (
                 <g className="here-flag" transform={`translate(${r * 0.35},${-r - 4})`}>
@@ -197,6 +210,9 @@ export function MapScreen() {
                 <span className={`map-dock-toll ${toll.kind}`}>
                   Toll: <b>{tollLabel(toll)}</b>
                 </span>
+              )}
+              {run.scouted[pickedNode.id] && (
+                <ScoutedLine seen={run.scouted[pickedNode.id] as Scouted} run={run} />
               )}
               {loseLine && (
                 <span className="map-dock-lose">
@@ -242,6 +258,93 @@ function CampMark({ r }: { r: number }) {
       <path d="M-3 9L0 1L3 9Z" />
     </g>
   );
+}
+
+/** A bounty's target (spec 0059 step 4): a red wax seal; it glows while the bounty is yours. */
+function SealMark({ r, held }: { r: number; held: boolean }) {
+  return (
+    <g className={`map-mark bounty ${held ? 'held' : ''}`} transform={`translate(${r * 0.75},${-r * 0.8})`}>
+      <title>{held ? 'Your bounty: beat this elite' : 'A bounty notice names this elite'}</title>
+      <circle r={10} />
+      <path d="M-4 -3L0 4L4 -3" />
+    </g>
+  );
+}
+
+/** The caravan's shop (spec 0059 step 4): a small cart; it glows while you carry the cart. */
+function CartMark({ r, held }: { r: number; held: boolean }) {
+  return (
+    <g className={`map-mark caravan ${held ? 'held' : ''}`} transform={`translate(${r * 0.75},${-r * 0.8})`}>
+      <title>{held ? 'Your cart is bound for this shop' : 'A caravan’s cart is bound for this shop'}</title>
+      <rect x={-12} y={-9} width={24} height={11} rx={2} />
+      <circle cx={-6} cy={5} r={4} />
+      <circle cx={6} cy={5} r={4} />
+    </g>
+  );
+}
+
+/** A place a watchtower saw (spec 0059 step 4): a small eye under it. */
+function SeenMark({ r }: { r: number }) {
+  return (
+    <g className="map-mark seen" transform={`translate(0,${r + 2})`}>
+      <title>Seen from a watchtower: pick it to see what waits there</title>
+      <path d="M-11 0Q0 -9 11 0Q0 9 -11 0Z" />
+      <circle r={3} />
+    </g>
+  );
+}
+
+/** What a watchtower saw at the picked place (spec 0059 step 4): the line up, or the offer. */
+function ScoutedLine({ seen, run }: { seen: Scouted; run: RunState }) {
+  const { ctx } = useGame();
+  const db = ctx.content.db;
+  const portrait = (def: string, items: readonly string[], key: number, note?: string) => (
+    <span key={key} className="seen-unit" title={db.units[def]?.name}>
+      <UnitPortrait def={def} size={40} animate={false} />
+      <span>
+        {stars(db.units[def]?.stars ?? 1)}
+        {note ? ` ${note}` : ''}
+      </span>
+      {items.length > 0 && (
+        <span className="seen-items">
+          {items.map((it, i) => (
+            <ItemIcon key={i} id={it} size={16} />
+          ))}
+        </span>
+      )}
+    </span>
+  );
+  if (seen.kind === 'enemy')
+    return (
+      <span className="map-dock-seen">Seen: {seen.team.map((u, i) => portrait(u.def, u.items, i))}</span>
+    );
+  const r = seen.rolled;
+  if (r.kind === 'prisoner')
+    return (
+      <span className="map-dock-seen">
+        Seen: caged {portrait(r.unit, [], 0)} guarded by {db.traits[r.guards]?.name ?? r.guards}
+      </span>
+    );
+  if (r.kind === 'band')
+    return (
+      <span className="map-dock-seen">
+        Seen: {db.bands[r.band]?.name}{' '}
+        {r.members.map((m, i) => portrait(m.def, m.items, i, i === r.champion ? 'Champion' : undefined))}
+        offers {portrait(r.offer, [], r.members.length)}
+      </span>
+    );
+  if (r.kind === 'quests')
+    return (
+      <span className="map-dock-seen">
+        Seen:{' '}
+        {r.quests.length
+          ? r.quests.map((q) => db.quests[q]?.name ?? q).join(', ')
+          : run.away
+            ? 'no errands while your unit is away'
+            : 'no errands posted'}
+      </span>
+    );
+  return null;
 }
 
 /** A toll on a road (spec 0059): a coin with its price, or a heart for a health toll. */

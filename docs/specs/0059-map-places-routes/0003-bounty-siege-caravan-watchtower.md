@@ -99,10 +99,10 @@ picks avoid scouted lines stronger than its board.
 
 ## Build plan
 
-1. `hpPct` and `hpEnd` in the battle engine, battle tests, satisfies **AC-3.2**
-2. Bounty state, seal mark, contract event, payout and forfeit, satisfies **AC-3.1**
-3. Siege phase, wave flow, panel between waves, satisfies **AC-3.2**
-4. Caravan state, cart mark, top bar cart, shop discount, loss rules, satisfies **AC-3.3**
-5. Watchtower `scouted`, dock preview, stored rolls on arrival, satisfies **AC-3.4**
-6. Icons (bounty: a nailed notice; siege: a tower under fire; caravan: a cart; watchtower: a tower
-   with an eye), dock text, weights on, bot, sim, `npm run check`, commit, satisfies **AC-3.5**
+1. [x] `hpPct` and `hpEnd` in the battle engine, battle tests, satisfies **AC-3.2**
+2. [x] Bounty state, seal mark, contract event, payout and forfeit, satisfies **AC-3.1**
+3. [x] Siege phase, wave flow, panel between waves, satisfies **AC-3.2**
+4. [x] Caravan state, cart mark, top bar cart, shop discount, loss rules, satisfies **AC-3.3**
+5. [x] Watchtower `scouted`, dock preview, stored rolls on arrival, satisfies **AC-3.4**
+6. [x] Icons (bounty: a nailed notice; siege: a tower under fire; caravan: a cart; watchtower: a tower
+       with an eye), dock text, weights on, bot, sim, `npm run check`, commit, satisfies **AC-3.5**

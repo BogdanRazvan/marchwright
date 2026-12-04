@@ -244,7 +244,14 @@ export type EventOutcome =
   /** A fight the place offers: the prepare screen (prisoner, encounter) or straight to battle (duel). */
   | { readonly kind: 'fight'; readonly context: 'prisoner' | 'encounter' | 'duel' }
   /** The picked unit leaves and this one takes its place. */
-  | { readonly kind: 'trade'; readonly unit: UnitId };
+  | { readonly kind: 'trade'; readonly unit: UnitId }
+  // Spec 0059 step 4.
+  /** Take the bounty on the elite this place's seal marks. */
+  | { readonly kind: 'markTarget' }
+  /** Take the caravan's cart to the shop it marks. */
+  | { readonly kind: 'takeCart' }
+  /** See what waits on the places ahead (a watchtower). */
+  | { readonly kind: 'scout' };
 
 /** A count of board units of one trait (a faction or a class). */
 export interface TraitCount {
@@ -332,7 +339,9 @@ export type RollSpec =
   | { readonly kind: 'quests' }
   | { readonly kind: 'prisoner' }
   | { readonly kind: 'band' }
-  | { readonly kind: 'contracts' };
+  | { readonly kind: 'contracts' }
+  | { readonly kind: 'cart' }
+  | { readonly kind: 'tower' };
 
 export interface EventDef {
   readonly id: EventId;

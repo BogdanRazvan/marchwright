@@ -49,6 +49,7 @@ const PHASES = new Set([
   'event',
   'rest',
   'treasure',
+  'siege',
   'ended',
 ]);
 
@@ -85,6 +86,28 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     if (!isObj(a) || !isObj(a.unit) || typeof a.unit.def !== 'string' || !ctx.content.db.units[a.unit.def])
       return 'away';
     if (typeof a.quest !== 'string' || !ctx.content.db.quests[a.quest]) return 'away quest';
+  }
+  // Spec 0059 step 4: the open bounty, the cart, what a watchtower saw.
+  if (v.bounty !== null && !(isObj(v.bounty) && String(v.bounty.target) in nodes)) return 'bounty';
+  if (v.caravan !== null && !(isObj(v.caravan) && String(v.caravan.shop) in nodes)) return 'caravan';
+  if (!isObj(v.scouted)) return 'scouted';
+  for (const [id, seen] of Object.entries(v.scouted)) {
+    if (!(id in nodes) || !isObj(seen)) return 'scouted';
+    if (seen.kind === 'enemy') {
+      if (
+        !Array.isArray(seen.team) ||
+        seen.team.some((u) => !isObj(u) || !ctx.content.db.units[String(u.def)])
+      )
+        return 'scouted team';
+    } else if (seen.kind !== 'offer' || !isObj(seen.rolled)) return 'scouted offer';
+  }
+  if (isObj(v.phase) && v.phase.kind === 'siege') {
+    const sg = v.phase;
+    if (typeof sg.wave !== 'number' || sg.wave < 0 || sg.wave > 3) return 'siege wave';
+    if (!Array.isArray(sg.waves) || sg.waves.some((w) => !Array.isArray(w))) return 'siege waves';
+    if (!isObj(sg.banked) || typeof sg.banked.gold !== 'number' || typeof sg.banked.item !== 'boolean')
+      return 'siege banked';
+    if (!isObj(sg.health) || !Array.isArray(sg.fallen)) return 'siege health';
   }
   if (
     isObj(v.phase) &&

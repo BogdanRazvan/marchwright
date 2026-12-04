@@ -82,3 +82,104 @@
 .map-mark.lost {
   opacity: 0.35;
 }
+/* The siege (spec 0059 step 4): waves held, carried health, the fallen. */
+.siege-waves {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.siege-waves li {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid rgba(90, 60, 30, 0.45);
+  color: #3a2a18;
+  font-weight: 700;
+}
+.siege-waves li.held {
+  background: #6f8f4a;
+  border-color: #3f5a26;
+  color: #f4ecd6;
+}
+.siege-waves li.fell {
+  background: var(--surface-inkRed);
+  border-color: #5a1a12;
+  color: #f4ecd6;
+}
+.siege-unit.fallen {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.siege-hp {
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(60, 30, 20, 0.25);
+  overflow: hidden;
+}
+.siege-hp > span {
+  display: block;
+  height: 100%;
+  background: #6f8f4a;
+}
+/* Promise marks of spec 0059 step 4: a bounty's red seal, the caravan's cart. */
+.map-mark.bounty circle {
+  fill: #b0322a;
+  stroke: #2a1d10;
+  stroke-width: 2;
+}
+.map-mark.bounty path {
+  fill: none;
+  stroke: #f2d9b0;
+  stroke-width: 2;
+}
+.map-mark.caravan rect,
+.map-mark.caravan circle {
+  fill: #c9964a;
+  stroke: #2a1d10;
+  stroke-width: 2;
+}
+.map-mark.held {
+  filter: drop-shadow(0 0 4px rgba(255, 220, 140, 0.9));
+}
+/* A place a watchtower saw: a small eye. */
+.map-mark.seen path {
+  fill: #f2e6c4;
+  stroke: #2a1d10;
+  stroke-width: 1.5;
+}
+.map-mark.seen circle {
+  fill: #2a1d10;
+}
+.map-dock-seen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.map-dock-seen .seen-unit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.1;
+}
+.map-dock-seen .seen-items {
+  display: inline-flex;
+  gap: 1px;
+}
+.tb-cart {
+  display: inline-flex;
+  align-items: center;
+}
+.bg-banked,
+.bg-bounty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

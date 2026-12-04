@@ -22,6 +22,8 @@ import {
   teamPower,
   unitPower,
   givesUp,
+  reachable,
+  siegeGoesOn,
   tollBlocked,
   tollTo,
   type NodeType,
@@ -220,6 +222,8 @@ const TOLL_GOLD_LEFT = 6;
 const TOLL_HEALTH = 40;
 /** Under this much health the bot heals at rests, heads for them, and skips event choices that cost health. */
 const LOW_HEALTH = 60;
+/** A siege: the bot fights on while its board's mean carried health is above this (spec 0059 step 4). */
+const SIEGE_GO_ON = 60;
 
 /** One decision. Returns the next state. */
 export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
@@ -242,8 +246,22 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         const c = givesUp(s.map, from, id).counts;
         return (c.shop ?? 0) + (c.rest ?? 0);
       };
+      // Spec 0059 step 4: with the cart, the road to its shop first; a line a watchtower showed as
+      // stronger than its board, last.
+      const board = teamPower(ctx, boardUnits(s));
+      const cart = s.caravan?.shop;
+      const toShop = (id: string): boolean => {
+        const n = s.map.nodes[id];
+        return cart !== undefined && !!n && reachable(s.map, [id], n.floor, s.map.floors).has(cart);
+      };
+      const tooStrong = (id: string): boolean => {
+        const seen = s.scouted[id];
+        return seen?.kind === 'enemy' && teamPower(ctx, seen.team) > board;
+      };
       const pref = (id: string): number => {
         const t = s.map.nodes[id]?.type ?? 'battle';
+        if (toShop(id)) return -2;
+        if (tooStrong(id)) return NODE_PREF.length;
         return t === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(t);
       };
       const ranked = [...(opts.length ? opts : all)].sort(
@@ -334,6 +352,13 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
     case 'actCleared':
       return act(ctx, s, { type: 'leaveNode' });
+    case 'siege': {
+      // Fight on while the board's mean carried health is above SIEGE_GO_ON.
+      const up = boardUnits(s).filter((u) => !ph.fallen.includes(u.uid));
+      const mean = up.length ? up.reduce((n, u) => n + (ph.health[u.uid] ?? 100), 0) / up.length : 0;
+      const choice = siegeGoesOn(ph) && mean > SIEGE_GO_ON ? 'next' : 'leave';
+      return act(ctx, s, { type: 'siegeChoose', choice });
+    }
     case 'ended':
       return s;
   }
@@ -384,6 +409,18 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
     if (open(fight) && teamPower(ctx, boardUnits(s)) > guards) return choose(fight);
     return choose(leave);
   }
+  // Spec 0059 step 4. Bounty: take it when the board outweighs the target's budget. Caravan: always.
+  // Watchtower: climb it.
+  if (r.kind === 'contract') {
+    const target = r.target !== null ? s.map.nodes[r.target] : undefined;
+    if (!target || !open(0)) return choose(leave);
+    const a = currentAct(ctx, s);
+    const floor = localFloor(ctx, a.id, target.floor);
+    const budget = (a.scaling.battleBudget[floor - 1] ?? 0) * a.scaling.eliteBudgetMult;
+    return teamPower(ctx, boardUnits(s)) > budget ? choose(0) : choose(leave);
+  }
+  if (r.kind === 'cart') return open(0) && r.shop !== null ? choose(0) : choose(leave);
+  if (r.kind === 'tower') return choose(0);
   const [duel, bribe, fight] = [0, 1, 2];
   const join = choices.findIndex((c) => c.outcomes.some((o) => o.kind === 'recruit'));
   if (join >= 0 && open(join)) return choose(join);

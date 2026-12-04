@@ -585,7 +585,7 @@ describe('the health a lost fight costs (spec 0059 step 1)', () => {
   const s = newRun(ctx, 1);
   const nodeAt = (type: string): string => Object.values(s.map.nodes).find((n) => n.type === type)!.id;
   const enemy = (def: string, survived: boolean) =>
-    ({ uid: 0, team: 'enemy', def, damageDealt: 0, damageTaken: 0, healing: 0, survived }) as const;
+    ({ uid: 0, team: 'enemy', def, damageDealt: 0, damageTaken: 0, healing: 0, survived, hpEnd: survived ? 100 : 0 }) as const;
   const loss = ctx.config.run.loss;
 
   it('floor 1: base plus perStar for each enemy star still standing', () => {

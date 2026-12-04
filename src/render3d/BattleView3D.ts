@@ -2895,7 +2895,7 @@ export class BattleView3D {
       toY: e.cell.y,
       moveStart: 0,
       moveEnd: 0,
-      hp: e.maxHp,
+      hp: e.hp ?? e.maxHp,
       maxHp: e.maxHp,
       shield: 0,
       mana: e.mana,

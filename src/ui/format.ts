@@ -191,6 +191,10 @@ export const nodeLabel: Record<string, string> = {
   quest: 'Quest',
   prisoner: 'Prisoner',
   encounter: 'Encounter',
+  bounty: 'Bounty',
+  siege: 'Siege',
+  caravan: 'Caravan',
+  watchtower: 'Watchtower',
 };
 
 export const nodeBlurb: Record<string, string> = {
@@ -205,6 +209,10 @@ export const nodeBlurb: Record<string, string> = {
   quest: 'Send one unit on an errand; it comes back changed at the tent ahead.',
   prisoner: 'A caged unit you can’t recruit yet: free it by kinship, ransom or a fight.',
   encounter: 'A band on the road: duel, bribe, fight, or recruit from them.',
+  bounty: 'A contract on the elite its red seal marks: beat it for gold and an item; miss it and pay.',
+  siege: 'Hold one placement through 3 waves; health carries over. Bank gold per wave, leave when you like.',
+  caravan: 'Take a cart to the shop its mark shows: cheaper prices and a free item there.',
+  watchtower: 'See the fights and offers on the floors ahead before you march.',
 };
 
 /** "5 gold" or "10 health": the price of a toll road (spec 0059). */

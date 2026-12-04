@@ -51,6 +51,11 @@ export const nodeColors: Record<string, string> = {
   quest: '#c9a36a', // a scroll of errands
   prisoner: '#8a8f99', // a cell door
   encounter: '#b86a4a', // crossed banners
+  // Spec 0059 step 4.
+  bounty: '#b0322a', // a nailed notice with a red seal
+  siege: '#9a7a5a', // a tower under fire
+  caravan: '#c9964a', // a cart
+  watchtower: '#6f8fa8', // a tower with an eye
 };
 
 export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0'];

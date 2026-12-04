@@ -177,5 +177,9 @@ export const config: GameConfig = {
       woundHpPct: -30,
       woundFloors: 3,
     },
+    bounty: { gold: 15, itemTier: 2, forfeit: 8 },
+    siege: { waveBudget: [0.8, 1.0, 1.2], waveGold: [5, 8, 12], itemTier: 2 },
+    caravan: { priceMult: 0.5, itemTier: 2 },
+    watchtower: { floors: 4 },
   },
 };
