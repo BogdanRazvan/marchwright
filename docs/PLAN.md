@@ -1668,6 +1668,9 @@ same stars and rarity (traits off, no items, shared teammates from outside the g
 - Knight Brother: takes 55% damage from anyone but his target (was 40%). He won 90% of 3v3 and
   65.1% on average (2nd of 9); now 84% at 3v3 and 59.9% average (2nd). A 1.5s taunt was tried first
   and did nothing: he attacks every 1.25s, so the taunt never lapses. The taunt text is a token now.
+- Crusader: Cleaving Arc knocks its target back 1 cell (was 3). He was 1st of 8 at 57.7% (61% at
+  11v11); now 56.5% (57% at 11v11), level with Crossbowmen. Tried first, each moved 11v11 by 2 points
+  or less: side hit 220 to 160, HP 2700 to 2450, armor 75 to 60, block 3 to 1, bleed 90 to 50.
 
 ## Change: enemy star caps (2026-12-01)
 

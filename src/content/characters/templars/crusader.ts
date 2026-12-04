@@ -80,7 +80,7 @@ export default defineCharacter({
       id: 'cleaving_arc',
       name: 'Cleaving Arc',
       description:
-        '[dmg:{1.0}] to his target, [dmg:{0.0}] to up to 2 beside it; all [dmg:bleed {1.1} per cell moved] for [time:5s]. Target hurled back 3.',
+        '[dmg:{1.0}] to his target, [dmg:{0.0}] to up to 2 beside it; all [dmg:bleed {1.1} per cell moved] for [time:5s]. Target knocked back {1.2} cell.',
       headline: 'Cleave and hurl',
       steps: [
         {
@@ -116,7 +116,7 @@ export default defineCharacter({
               damageType: 'physical',
               onMove: true,
             },
-            { type: 'knockback', cells: 3 },
+            { type: 'knockback', cells: 1 },
           ],
         },
       ],
