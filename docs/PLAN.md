@@ -1669,6 +1669,53 @@ same stars and rarity (traits off, no items, shared teammates from outside the g
   65.1% on average (2nd of 9); now 84% at 3v3 and 59.9% average (2nd). A 1.5s taunt was tried first
   and did nothing: he attacks every 1.25s, so the taunt never lapses. The taunt text is a token now.
 
+## Change: enemy star caps (2026-12-01)
+
+Your call: "3rd fight an enemy having 3 2★ units is not realistic to beat". Enemies got 2★ units
+cheaply: three sit in the battle pool at cost 4, and an evolution cost only the price gap (a 2★
+rare line costs 4, three copies of its base 6). Bot runs: fight 2 won 38% against 0.9 enemy 2★ with none
+of its own; elites at fights 3 and 4 fielded 4 2★ and were won 0% and 33%.
+
+- Act 1 `scaling.evolvedCap` (most enemy units at 2★ or above, per floor): 0, 0, 1, 1, 2, 2, 3, 3, 4,
+  4, 5, 5, 6, 6. `threeStarCap`: none before floor 8, 1 on floors 8-10, 2 after. Elites get one more
+  2★ (`eliteEvolvedBonus`). Act 2 has no caps.
+- Budget the caps leave unspent toughens the team: `leftoverToStats` 0.3 of it over the team's value, in
+  % health and attack damage, on top of `enemyStatMult`.
+
+Before → after (bot, 300 runs, `fightstars` tally; win rate from `npm run sim -- --runs 500`):
+- Win rate 28.4% → 32.0% (leftoverToStats swept: 0 41.6%, 0.2 37.6%, 0.3 32.0%, 0.5 25.2%).
+- Fight 2 won 38% → 84%, enemy 2★ 0.9 → 0; lives lost on floor 2 0.59 → 0.13 a run.
+- Elite at fight 3 / 4 won 0% / 33% → 33% / 53%, enemy 2★ 4.0 → 3.0. Fight 6 elite 29% → 44%.
+- The losses moved to floors 9-13 (0.22-0.27 lives a run each).
+
+## Change: an easier act 1 (2026-12-01)
+
+Your call: "the fights are way too hard and it's very hard to advance". The bot sat at 32% inside the
+25-40% band, but it merges copies better than a person and skips elites, so a person meets a much harder
+game than its number says. New bot target: about 60%, until playtests say otherwise.
+
+- `battleBudget` (act 1): 4, 7, 8, 14, 16, 18, 19, 22, 24, 26, 30, 31, 35, 38 → 3, 6, 7, 12, 14, 16, 17,
+  20, 22, 24, 27, 28, 32, 35 (about -10%, the first fight down to 3).
+- `eliteBudgetMult` 1.35 → 1.15: elites hit people hardest, the bot seldom takes them.
+
+Before → after (`npm run sim -- --runs 500`):
+- Win rate 32.0% → 60.2% (elites alone 34.4%, plus budgets -10% 53.2%, plus the first fight 60.2%).
+- Lives lost a run on floor 1 0.25 → 0.02, floor 2 0.13 → 0.04; floors 9-13 0.22-0.27 → 0.13-0.16.
+- Bot elites won at fights 3-6: 33-61% → 64-76%.
+
+## Change: enemy star caps sooner in act 1 (2026-12-02)
+
+Your call, after run 773154145 won all 23 fights with a 3★ Jonin by floor 7: raise the enemy star caps
+sooner in act 1. Floor 2 stays 1★ only (it was the old wall).
+
+- `evolvedCap` 0,0,1,1,2,2,3,3,4,4,5,5,6,6,6 → 0,0,1,2,3,3,4,4,5,5,6,6,7,7,7.
+- `threeStarCap` none before floor 8 → one from floor 5, two from floor 8, three from floor 11.
+
+`npm run sim -- --runs 500`, before → after: win rate 64.6% → 56.6%; act 1 cleared 84.4% → 79.6%.
+Lives lost a run on floors 5-7: 0.04 / 0.05 / 0.07 → 0.09 / 0.09 / 0.10; floor 2 unchanged (0.04).
+Tried: one floor sooner everywhere 60.4%; also a 2★ on floor 2 51.4%, but floor 2 lives lost 0.04 → 0.25
+(the wall again), so not taken. Runs ending with a Jonin won 82% → 68%.
+
 ## Change: health instead of lives (2026-12-04, spec 0059 step 1)
 
 A run has 100 health instead of 3 lives. A lost fight costs the floor's base plus 3 for each enemy

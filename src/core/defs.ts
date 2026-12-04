@@ -286,6 +286,20 @@ export interface ActDef {
     readonly eliteItems: number; // components elites carry, fused greedily
     /** Multiplier on enemy HP and attack damage per floor index. */
     readonly enemyStatMult: readonly number[];
+    /**
+     * Most enemy units at 2★ or above per floor index, in a battle (2026-12-01): a fresh warband can't
+     * have many evolutions yet, so early fights shouldn't either. Absent: no cap.
+     */
+    readonly evolvedCap?: readonly number[];
+    /** Most enemy 3★ units per floor index. Absent: no cap. */
+    readonly threeStarCap?: readonly number[];
+    /** Extra 2★-or-above units an elite may field over `evolvedCap`. */
+    readonly eliteEvolvedBonus?: number;
+    /**
+     * Budget left unspent (by the star caps) becomes health and attack damage: this share of it, over the
+     * team's value, in %. 0.5 with 2 of 8 left: +12.5%. Absent: 0.
+     */
+    readonly leftoverToStats?: number;
   };
 }
 

@@ -98,9 +98,23 @@ export function generateEnemies(
     return d ? unitValue(d) : Infinity;
   };
 
+  // Star caps for the floor (absent: none). Evolved means 2★ or above.
+  const capAt = (table: readonly number[] | undefined): number =>
+    table ? (table[floor - 1] ?? table[table.length - 1] ?? Infinity) : Infinity;
+  const evolvedCap = capAt(act.scaling.evolvedCap) + (elite ? (act.scaling.eliteEvolvedBonus ?? 0) : 0);
+  const threeStarCap = capAt(act.scaling.threeStarCap);
+  const starsOf = (id: UnitId): number => ctx.content.db.units[id]?.stars ?? 1;
+  /** Would the team stay inside the star caps with `add` joining (or replacing `remove`, an evolution)? */
+  const fits = (add: UnitId, remove?: UnitId): boolean => {
+    const at = (min: number, id?: UnitId): number => (id !== undefined && starsOf(id) >= min ? 1 : 0);
+    const count = (min: number): number =>
+      team.reduce((n, u) => n + at(min, u.def), 0) - at(min, remove) + at(min, add);
+    return count(2) <= evolvedCap && count(3) <= threeStarCap;
+  };
+
   for (let guard = 0; guard < 64; guard++) {
     if (team.length < cap) {
-      const affordable = pool.filter((id) => valueOf(id) <= budget);
+      const affordable = pool.filter((id) => valueOf(id) <= budget && fits(id));
       if (affordable.length) {
         const id = rng.pick(affordable);
         team.push({ def: id });
@@ -115,7 +129,7 @@ export function generateEnemies(
         const into = options.length ? rng.pick(options) : null;
         return { i, into, cost: into ? valueOf(into) - valueOf(u.def) : Infinity };
       })
-      .filter((x) => x.into !== null && x.cost <= budget)
+      .filter((x) => x.into !== null && x.cost <= budget && fits(x.into, team[x.i]?.def))
       .sort((a, b) => a.cost - b.cost || a.i - b.i);
     const up = upgrades[0];
     const unit = up ? team[up.i] : undefined;
@@ -158,5 +172,19 @@ export function generateEnemies(
     'enemy',
     terrain,
   );
-  return team.map((u, i) => withBonus({ def: u.def, items: items[i] ?? [], cell: cells[i] as Cell }));
+  // Budget the star caps left unspent toughens the team instead (2026-12-01), so a capped fight keeps
+  // its weight without the 2★ wall.
+  const spent = team.reduce((n, u) => n + valueOf(u.def), 0);
+  const extra = Math.round(
+    (100 * Math.max(0, budget) * (act.scaling.leftoverToStats ?? 0)) / Math.max(1, spent),
+  );
+  const base = bonus.pct?.maxHp ?? 0;
+  const total = base + extra;
+  const final: StatMods = total === 0 ? {} : { pct: { maxHp: total, attackDamage: total } };
+  return team.map((u, i) => ({
+    def: u.def,
+    items: items[i] ?? [],
+    cell: cells[i] as Cell,
+    ...(final.pct ? { bonus: final } : {}),
+  }));
 }
