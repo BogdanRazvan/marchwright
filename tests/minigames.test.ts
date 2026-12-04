@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { MINIGAMES } from '../src/core/minigames';
+import {
+  isSkillGame,
+  PANEL_GAMES,
+  scoreRange,
+  shellCoin,
+  SKILL_GAMES,
+  skillReward,
+} from '../src/core/minigames/panel';
 import { wagerPayout } from '../src/core/minigames/wager';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
-import type { MinigameKind, OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
+import type { MinigameKind, MinigameSetup, OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
 import { botStep } from '../src/tools/bot';
 import { ctx } from './helpers';
 
@@ -231,20 +239,232 @@ describe('the four games (AC-4.2)', () => {
   });
 });
 
-describe('the bot (AC-4.3)', () => {
-  it('plays all four games', () => {
+describe('the bot (AC-4.3, AC-5.4)', () => {
+  it('meets all 11 games and plays every one but the brawl it may pass up', () => {
     const met = new Set<string>();
-    for (let seed = 1; seed <= 30 && met.size < 4; seed++) {
+    const played = new Set<string>();
+    for (let seed = 1; seed <= 80 && met.size < MINIGAMES.length; seed++) {
       let s = newRun(ctx, seed);
       const log = { picks: [] };
       for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
         const before = s.phase;
         s = botStep(ctx, s, log);
-        if (before.kind === 'minigame' && before.state.stage === 'intro' && s.phase.kind !== 'map')
+        if (before.kind === 'minigame' && before.state.stage === 'intro') {
           met.add(before.game);
+          if (s.phase.kind !== 'map') played.add(before.game);
+        }
       }
       expect(s.phase.kind).toBe('ended');
     }
-    expect([...met].sort()).toEqual(['brawl', 'gauntlet', 'puzzle', 'wager']);
-  }, 60_000);
+    expect([...met].sort()).toEqual([...MINIGAMES].sort());
+    expect([...played]).toEqual(expect.arrayContaining(MINIGAMES.filter((g) => g !== 'brawl')));
+  }, 120_000);
+});
+
+/** Spec 0059 step 6: the panel games. */
+
+const play = (game: MinigameKind, extra: Partial<RunState> = {}): RunState =>
+  ok(arrive(game, [strong(1, 3)], extra), { type: 'minigameChoose', choice: 'play' });
+const setupOf = (s: RunState) => {
+  if (s.phase.kind !== 'minigame') throw new Error('not a minigame');
+  return s.phase.setup;
+};
+/** The setup of `game`, typed. */
+function setupFor<G extends MinigameSetup['game']>(
+  s: RunState,
+  game: G,
+): Extract<MinigameSetup, { game: G }> {
+  const setup = setupOf(s);
+  if (setup.game !== game) throw new Error(`expected ${game}`);
+  return setup as Extract<MinigameSetup, { game: G }>;
+}
+
+describe('the panel games (AC-5.1)', () => {
+  it('every panel table stays within the cap', () => {
+    for (const g of SKILL_GAMES) {
+      const { min, max } = scoreRange(ctx, g);
+      for (let v = min; v <= max; v++) expect(skillReward(ctx, g, v).gold).toBeLessThanOrEqual(cfg.maxGold);
+    }
+    for (const g of cfg.shell.gold) expect(g).toBeLessThanOrEqual(cfg.maxGold);
+  });
+
+  it('a skill game pays by its table, its score clamped; Leave is gone while it plays', () => {
+    const s = play('archery');
+    expect(err(s, { type: 'minigameChoose', choice: 'leave' })).toMatch(/Finish/);
+    const two = ok(s, { type: 'minigameFinish', score: 2 });
+    expect(two.gold - s.gold).toBe(cfg.archery.gold[2]);
+    expect(done(two)).toMatchObject({ stage: 'done', outcome: 'won', score: 2 });
+    const over = ok(s, { type: 'minigameFinish', score: 99 });
+    expect(done(over).score).toBe(cfg.archery.shots);
+    expect(over.gold - s.gold).toBe(cfg.archery.gold[cfg.archery.shots]);
+    const none = ok(s, { type: 'minigameFinish', score: -4 });
+    expect(done(none)).toMatchObject({ outcome: 'lost', paid: { gold: 0, item: null } });
+    expect(err(none, { type: 'minigameFinish', score: 3 })).toMatch(/Not playing/);
+    expect(err(s, { type: 'minigameFinish', score: Number.NaN })).toMatch(/score/);
+  });
+
+  it('arrow storm pays 15 less the arrows through; it never costs health', () => {
+    const s = play('arrows');
+    const a = ok(s, { type: 'minigameFinish', score: 4 });
+    expect(a.gold - s.gold).toBe(cfg.arrows.base - 4);
+    expect(a.health).toBe(s.health);
+    expect(ok(s, { type: 'minigameFinish', score: 20 }).gold).toBe(s.gold);
+    expect(setupOf(s)).toMatchObject({ game: 'arrows' });
+    const arrows = setupFor(s, 'arrows').arrows;
+    expect(arrows).toHaveLength(cfg.arrows.count);
+    for (const x of arrows) {
+      expect(x.t).toBeGreaterThan(0);
+      expect(x.t).toBeLessThan(cfg.arrows.seconds);
+    }
+  });
+
+  it('catapult: 3 hits pay 18 gold and a component', () => {
+    const s = play('catapult');
+    const w = setupFor(s, 'catapult').wind;
+    expect(w).toHaveLength(cfg.catapult.shots);
+    for (const v of w) expect(Math.abs(v)).toBeLessThanOrEqual(cfg.catapult.wind);
+    const a = ok(s, { type: 'minigameFinish', score: 3 });
+    expect(a.gold - s.gold).toBe(18);
+    expect(a.inventory.length).toBe(s.inventory.length + 1);
+    expect(ctx.content.db.items[a.inventory[a.inventory.length - 1]!]?.tier).toBe(cfg.catapult.itemTier);
+    expect(ok(s, { type: 'minigameFinish', score: 2 }).inventory.length).toBe(s.inventory.length);
+  });
+
+  it('rope bridge: crossing gives a combined item, falling nothing', () => {
+    const s = play('bridge');
+    const a = ok(s, { type: 'minigameFinish', score: 1 });
+    expect(ctx.content.db.items[a.inventory[a.inventory.length - 1]!]?.tier).toBe(cfg.bridge.itemTier);
+    const b = ok(s, { type: 'minigameFinish', score: 0 });
+    expect(b.inventory).toEqual(s.inventory);
+    expect(b.gold).toBe(s.gold);
+  });
+
+  it('memory: 6 unit pairs; 2 gold a pair; all 6 add a 1 star copy of the prize unit', () => {
+    const s = play('memory');
+    const m = setupFor(s, 'memory');
+    expect(m.cards).toHaveLength(12);
+    for (const c of new Set(m.cards)) expect(m.cards.filter((x) => x === c)).toHaveLength(2);
+    expect(m.cards).toContain(m.prize);
+    const four = ok(s, { type: 'minigameFinish', score: 4 });
+    expect(four.gold - s.gold).toBe(8);
+    expect(four.units).toHaveLength(1);
+    const all = ok(s, { type: 'minigameFinish', score: 6 });
+    expect(all.gold - s.gold).toBe(12);
+    expect(all.units.map((u) => u.def)).toContain(m.prize);
+    expect(done(all).joined).toBe(m.prize);
+  });
+
+  it('bones: each number adds to the pot, stop takes it, a skull loses it, the cap stops it', () => {
+    const s = play('bones');
+    const rolls = setupFor(s, 'bones').rolls;
+    expect(err(s, { type: 'minigameStep', choice: 'stop' })).toMatch(/Roll first/);
+    let st = s;
+    let pot = 0;
+    for (const face of rolls) {
+      st = ok(st, { type: 'minigameStep', choice: 'roll' });
+      if (face === 0) {
+        expect(done(st)).toMatchObject({ stage: 'done', outcome: 'lost', paid: { gold: 0 } });
+        expect(st.gold).toBe(s.gold);
+        return;
+      }
+      pot += face;
+      if (pot >= cfg.maxGold) {
+        expect(st.gold - s.gold).toBe(cfg.maxGold);
+        return;
+      }
+      expect(done(st).pot).toBe(pot);
+      if (pot >= 6) {
+        const stop = ok(st, { type: 'minigameStep', choice: 'stop' });
+        expect(stop.gold - s.gold).toBe(pot);
+        expect(done(stop).outcome).toBe('stopped');
+        return;
+      }
+    }
+  });
+
+  it('bones: a skull loses the pot', () => {
+    let s = play('bones');
+    const p = s.phase as Extract<RunState['phase'], { kind: 'minigame' }>;
+    s = { ...s, phase: { ...p, setup: { game: 'bones', rolls: [4, 3, 0, 5] } } };
+    s = ok(ok(s, { type: 'minigameStep', choice: 'roll' }), { type: 'minigameStep', choice: 'roll' });
+    expect(done(s).pot).toBe(7);
+    const lost = ok(s, { type: 'minigameStep', choice: 'roll' });
+    expect(done(lost)).toMatchObject({ outcome: 'lost', paid: { gold: 0 } });
+    expect(lost.gold).toBe(s.gold);
+  });
+
+  it('shell game: the right cup wins a round; cash out pays 4, 9; the wrong cup loses it all', () => {
+    const s = play('shell');
+    const rounds = setupFor(s, 'shell').rounds;
+    expect(rounds.map((r) => r.swaps.length)).toEqual(cfg.shell.swaps);
+    expect(err(s, { type: 'minigameStep', choice: 'stop' })).toMatch(/round first/);
+    const pick = (r: number) => shellCoin(rounds[r]!) as 0 | 1 | 2;
+    const one = ok(s, { type: 'minigameStep', choice: pick(0) });
+    expect(done(one).round).toBe(1);
+    expect(ok(one, { type: 'minigameStep', choice: 'stop' }).gold - s.gold).toBe(cfg.shell.gold[0]);
+    const two = ok(one, { type: 'minigameStep', choice: pick(1) });
+    expect(ok(two, { type: 'minigameStep', choice: 'stop' }).gold - s.gold).toBe(cfg.shell.gold[1]);
+    const three = ok(two, { type: 'minigameStep', choice: pick(2) });
+    expect(done(three)).toMatchObject({ stage: 'done', outcome: 'won' });
+    expect(three.gold - s.gold).toBe(cfg.shell.gold[2]);
+    const wrong = ok(one, { type: 'minigameStep', choice: ((pick(1) + 1) % 3) as 0 | 1 | 2 });
+    expect(done(wrong)).toMatchObject({ outcome: 'lost', paid: { gold: 0 } });
+    expect(wrong.gold).toBe(s.gold);
+  });
+
+  it('the shell coin follows the swaps', () => {
+    expect(
+      shellCoin({
+        start: 0,
+        swaps: [
+          [0, 1],
+          [1, 2],
+          [0, 2],
+        ],
+      }),
+    ).toBe(0);
+    expect(shellCoin({ start: 1, swaps: [[0, 2]] })).toBe(1);
+  });
+
+  it('a panel game in play saves and loads', () => {
+    for (const g of ['memory', 'bones', 'shell'] as const)
+      expect(loadSave(ctx, serializeSave(play(g), 0)).ok).toBe(true);
+  });
+});
+
+describe('replays (AC-5.2)', () => {
+  it('the same seed gives the same layout, rolls and reward for every panel game', () => {
+    for (const g of PANEL_GAMES) {
+      const a = play(g);
+      const b = play(g);
+      expect(setupOf(a)).toEqual(setupOf(b));
+      const go = (s: RunState): RunState =>
+        isSkillGame(g)
+          ? ok(s, { type: 'minigameFinish', score: 2 })
+          : ok(s, { type: 'minigameStep', choice: g === 'bones' ? 'roll' : 0 });
+      expect(go(a)).toEqual(go(b));
+    }
+  });
+
+  it('another seed gives another layout', () => {
+    const a = setupOf(play('archery'));
+    const s0 = newRun(ctx, 12);
+    const b = setupOf(play('archery', { seed: s0.seed, rng: s0.rng }));
+    expect(a).not.toEqual(b);
+  });
+});
+
+describe('the roll of 11 (AC-5.3)', () => {
+  it('11 visits in one run play each game once before any repeats', () => {
+    let s = arrive('wager', [strong(1, 3)], { seenMinigames: [] });
+    const seen: string[] = [];
+    for (let i = 0; i < MINIGAMES.length; i++) {
+      if (s.phase.kind !== 'minigame') throw new Error('not a minigame');
+      seen.push(s.phase.game);
+      // Walk back before the place and enter it again, keeping what the run has seen and its streams.
+      const node = s.path[s.path.length - 1]!;
+      s = ok({ ...s, phase: { kind: 'map' }, path: s.path.slice(0, -1) }, { type: 'chooseNode', node });
+    }
+    expect(new Set(seen).size).toBe(MINIGAMES.length);
+  });
 });

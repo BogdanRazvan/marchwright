@@ -1,5 +1,5 @@
 /**
- * The minigame place (spec 0059 step 5): one game rolled on arrival, never one played this run while
+ * The minigame place (spec 0059 steps 5 and 6): one game rolled on arrival, never one played this run while
  * unplayed ones remain. Each game's rules live in its own file; this one rolls, dispatches and settles.
  */
 import type { GameCtx } from '../context';
@@ -12,27 +12,30 @@ import type { MinigameKind, MinigamePhase, MinigameSetup, Phase, PlayerAction } 
 import { rollBrawl, playBrawl } from './brawl';
 import { wound } from './common';
 import { gauntletWave, rollGauntlet, stopGauntlet } from './gauntlet';
+import { finishPanel, isPanelGame, PANEL_GAMES, playPanel, rollPanel, stepPanel } from './panel';
 import { playPuzzle, rollPuzzle } from './puzzle';
 import { playWager, rollWager } from './wager';
 
-export const MINIGAMES: readonly MinigameKind[] = ['wager', 'puzzle', 'gauntlet', 'brawl'];
+/** All 11 (spec 0059 steps 5 and 6): the warband games, then the panel games. */
+export const MINIGAMES: readonly MinigameKind[] = ['wager', 'puzzle', 'gauntlet', 'brawl', ...PANEL_GAMES];
 
 export function enterMinigame(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): void {
   const unplayed = MINIGAMES.filter((g) => !s.seenMinigames.includes(g));
   const pool = unplayed.length ? unplayed : MINIGAMES;
   const game = stream(s, 'minigames', (r) => r.pick(pool));
   if (!s.seenMinigames.includes(game)) s.seenMinigames.push(game);
-  const roll: Record<MinigameKind, () => MinigameSetup> = {
-    wager: () => rollWager(ctx, s, act, node),
-    puzzle: () => rollPuzzle(ctx, s, act, node),
-    gauntlet: () => rollGauntlet(ctx, s, act, node),
-    brawl: () => rollBrawl(ctx, s, act, node),
+  const roll = (): MinigameSetup => {
+    if (isPanelGame(game)) return rollPanel(ctx, s, game, node);
+    if (game === 'wager') return rollWager(ctx, s, act, node);
+    if (game === 'puzzle') return rollPuzzle(ctx, s, act, node);
+    if (game === 'gauntlet') return rollGauntlet(ctx, s, act, node);
+    return rollBrawl(ctx, s, act, node);
   };
   s.phase = mut<Phase>({
     kind: 'minigame',
     node: node.id,
     game,
-    setup: roll[game](),
+    setup: roll(),
     state: { stage: 'intro' },
   });
 }
@@ -47,6 +50,7 @@ export function minigameChoose(
   switch (a.choice) {
     case 'leave':
       if (stage === 'between') fail('Stop first');
+      if (stage === 'playing') fail('Finish the game first');
       s.phase = { kind: 'map' };
       return;
     case 'stop':
@@ -58,12 +62,28 @@ export function minigameChoose(
       return;
     case 'play':
       if (stage !== 'intro') fail('Already played');
-      if (ph.game === 'wager') playWager(ctx, s, ph, a.side, a.bet);
+      if (isPanelGame(ph.game)) playPanel(s, ph);
+      else if (ph.game === 'wager') playWager(ctx, s, ph, a.side, a.bet);
       else if (ph.game === 'puzzle') playPuzzle(s, ph);
       else if (ph.game === 'gauntlet') gauntletWave(ctx, s, ph, a.uid);
       else playBrawl(ctx, s, ph);
       return;
   }
+}
+
+/** A skill panel game's score from the UI (spec 0059 step 6). */
+export function minigameFinish(ctx: GameCtx, s: Draft, ph: MinigamePhase, score: number): void {
+  finishPanel(ctx, s, ph, score);
+}
+
+/** Bones or the shell game's next move (spec 0059 step 6). */
+export function minigameStep(
+  ctx: GameCtx,
+  s: Draft,
+  ph: MinigamePhase,
+  choice: 'roll' | 'stop' | 0 | 1 | 2,
+): void {
+  stepPanel(ctx, s, ph, choice);
 }
 
 /**

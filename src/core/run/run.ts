@@ -31,7 +31,7 @@ import {
   tradeUnit,
   withWound,
 } from './places';
-import { enterMinigame, minigameChoose, settleMinigame } from '../minigames';
+import { enterMinigame, minigameChoose, minigameFinish, minigameStep, settleMinigame } from '../minigames';
 import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn, siegeSetup } from './siege';
 import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
@@ -341,6 +341,16 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     case 'minigameChoose': {
       if (ph.kind !== 'minigame') fail('No minigame');
       minigameChoose(ctx, s, ph, a);
+      return;
+    }
+    case 'minigameFinish': {
+      if (ph.kind !== 'minigame') fail('No minigame');
+      minigameFinish(ctx, s, ph, a.score);
+      return;
+    }
+    case 'minigameStep': {
+      if (ph.kind !== 'minigame') fail('No minigame');
+      minigameStep(ctx, s, ph, a.choice);
       return;
     }
 

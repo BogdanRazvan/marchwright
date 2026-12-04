@@ -57,10 +57,10 @@ out after round 2 (picks the right cup with a modelled 80% chance per round).
 
 ## Build plan
 
-1. Panel shell (parchment frame, title, rules line, play area, result and reward),
-   `minigameFinish` and `minigameStep`, satisfies **AC-5.2**
-2. Archery range and arrow storm, satisfies **AC-5.1**
-3. Catapult and rope bridge, satisfies **AC-5.1**
-4. Bones, shell game and memory of the fallen, satisfies **AC-5.1**
-5. Seeded replay tests per game, satisfies **AC-5.2**
-6. All 11 in the roll, bot models, sim, `npm run check`, commit, satisfies **AC-5.3**, **AC-5.4**
+1. [x] Panel shell (parchment frame, title, rules line, play area, result and reward),
+       `minigameFinish` and `minigameStep`, satisfies **AC-5.2**
+2. [x] Archery range and arrow storm, satisfies **AC-5.1**
+3. [x] Catapult and rope bridge, satisfies **AC-5.1**
+4. [x] Bones, shell game and memory of the fallen, satisfies **AC-5.1**
+5. [x] Seeded replay tests per game, satisfies **AC-5.2**
+6. [x] All 11 in the roll, bot models, sim, `npm run check`, commit, satisfies **AC-5.3**, **AC-5.4**

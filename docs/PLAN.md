@@ -1867,3 +1867,40 @@ Weight on: minigame 12, both acts. Saves below version 12 are dropped.
 
 About 3 places a run become minigames, mostly in place of battles; they pay little gold and the bot plays
 them carefully. Not tuned in this step.
+
+## Change: the panel minigames (2026-12-04, spec 0059 step 6)
+
+Seven quick games on a parchment panel join the four warband games, so a minigame place now rolls from
+11 (`PANEL_GAMES` in `src/core/minigames/panel.ts`, the panels in `src/ui/minigames/`). Every random
+part (target paths, dice, cards, cup swaps, arrows, wind, gusts) is rolled from the `minigames` stream on
+arrival and kept in the phase. Skill games send `minigameFinish` with a score the core clamps and pays by
+its table; bones and the shell game send each move as `minigameStep`. None costs health or a unit, and
+no table pays more than 18 gold (a test checks each).
+
+- **Archery range**: 3 shots at a sweeping target, a hit within 6% of the lane of the line. 0, 4, 9, 15 gold.
+- **Bones**: each number adds to the pot, a skull loses it, stop any time; the pot pays up to 18.
+- **Memory of the fallen**: 6 unit pairs, 10 tries. 2 gold a pair; all 6 and a 1★ copy of the prize
+  unit joins.
+- **Shell game**: 3 rounds of 4, 6, 8 swaps, faster each round. Cash out for 4, 9 or 16; a wrong cup loses it.
+- **Arrow storm**: 20 arrows in 15 s; 15 gold less 1 for each that gets through.
+- **Catapult**: 3 shots, wind −3 to +3 each. 0, 5, 11, 18 gold; 3 hits add a component.
+- **Rope bridge**: 12 s of sway and 5 gusts; crossing gives a combined item.
+
+Choices the spec left open, built this way: memory's 6 units are rolled like a shop's units at the
+floor's rarity odds, and the prize is one of them shown before you play (it only joins if there is
+room); a skill game reloaded mid play starts over with the same layout; the bot counts a visit per
+intro for the new sim line, "Minigame visits".
+
+Weight: minigame 12 → 22, both acts (26 put fights under the 60% the map test guards). Saves below
+version 13 are dropped.
+
+`npm run sim -- --runs 500` (seeds 1 to 500), on a clean copy of the last commit so another session's
+uncommitted unit changes don't count:
+
+| Rule                        | Win rate | Act 1 cleared | Minigame visits a run |
+| --------------------------- | -------- | ------------- | --------------------- |
+| Before: step 5              | 31.6%    | 60.0%         | not counted           |
+| Panel games, weight 12      | 32.8%    | 64.4%         | 1.68                  |
+| Panel games, weight 22 (on) | 34.2%    | 64.2%         | 2.92                  |
+
+More minigames means fewer battles and a little more gold, so the bot wins more. Not tuned in this step.

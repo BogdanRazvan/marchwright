@@ -1,13 +1,21 @@
 import type { MinigameConfig } from '../core/config/types';
 import type { PuzzleDef } from '../core/defs';
 
-/** The minigames' numbers (spec 0059 step 5). Every table stays within `maxGold` (a test checks it). */
+/** The minigames' numbers (spec 0059 steps 5 and 6). Every table stays within `maxGold` (a test checks it). */
 export const minigameConfig: MinigameConfig = {
   maxGold: 18,
   wager: { bets: [5, 10, 15], multMin: 1.2, multMax: 3 },
   puzzle: { units: 3, itemTier: 2 },
   gauntlet: { counts: [1, 2, 3], budget: [0.3, 0.5, 0.7], gold: [4, 6, 8] },
   brawl: { gold: 10, attackPct: 5 },
+  // Spec 0059 step 6: the panel games.
+  archery: { shots: 3, window: 0.06, gold: [0, 4, 9, 15] },
+  bones: { faces: 6 },
+  memory: { pairs: 6, tries: 10, goldPerPair: 2 },
+  shell: { cups: 3, swaps: [4, 6, 8], gold: [4, 9, 16] },
+  arrows: { seconds: 15, count: 20, base: 15 },
+  catapult: { shots: 3, wind: 3, gold: [0, 5, 11, 18], itemTier: 1 },
+  bridge: { seconds: 12, gusts: 5, itemTier: 2 },
 };
 
 /**

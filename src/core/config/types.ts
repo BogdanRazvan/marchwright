@@ -263,4 +263,23 @@ export interface MinigameConfig {
     /** Attack the winner keeps, in %. */
     readonly attackPct: number;
   };
+  /** Archery range (spec 0059 step 6): shots, the hit window either side of the line (share of the lane), gold by hits. */
+  readonly archery: { readonly shots: number; readonly window: number; readonly gold: readonly number[] };
+  /** Bones: faces of the die (one is the skull); the pot pays up to `maxGold`. */
+  readonly bones: { readonly faces: number };
+  /** Memory of the fallen: unit pairs, tries of 2 flips, gold a pair; all pairs win a 1 star copy of one. */
+  readonly memory: { readonly pairs: number; readonly tries: number; readonly goldPerPair: number };
+  /** Shell game: cups, swaps each round, and the gold a cash out pays after each round won. */
+  readonly shell: { readonly cups: number; readonly swaps: readonly number[]; readonly gold: readonly number[] };
+  /** Arrow storm: seconds, arrows, and gold = `base` less the arrows that got through. */
+  readonly arrows: { readonly seconds: number; readonly count: number; readonly base: number };
+  /** Catapult: shots, the strongest wind either way, gold by hits, and the item tier 3 hits add. */
+  readonly catapult: {
+    readonly shots: number;
+    readonly wind: number;
+    readonly gold: readonly number[];
+    readonly itemTier: number;
+  };
+  /** Rope bridge: seconds to cross, gusts on the way, and the item tier crossing gives. */
+  readonly bridge: { readonly seconds: number; readonly gusts: number; readonly itemTier: number };
 }

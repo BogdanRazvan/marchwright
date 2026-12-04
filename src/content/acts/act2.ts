@@ -14,7 +14,7 @@ export const act2: ActDef = {
       battle: { weight: 46, minFloor: 2, maxFloor: 20 },
       event: { weight: 14, minFloor: 2, maxFloor: 20 },
       elite: { weight: 9, minFloor: 5, maxFloor: 20 },
-      minigame: { weight: 12, minFloor: 3, maxFloor: 20 },
+      minigame: { weight: 22, minFloor: 3, maxFloor: 20 },
       shop: { weight: 8, minFloor: 2, maxFloor: 20 },
       rest: { weight: 5, minFloor: 5, maxFloor: 19 },
       encounter: { weight: 4, minFloor: 3, maxFloor: 20 },

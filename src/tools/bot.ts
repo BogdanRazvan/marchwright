@@ -24,6 +24,11 @@ import {
   givesUp,
   reachable,
   siegeGoesOn,
+  isSkillGame,
+  scoreRange,
+  shellCoin,
+  createRng,
+  hashSeed,
   tollBlocked,
   tollTo,
   type NodeType,
@@ -40,6 +45,8 @@ import {
 
 export interface BotLog {
   readonly picks: UnitId[];
+  /** Minigame places visited (spec 0059 step 6). */
+  minigames?: number;
 }
 
 function power(ctx: GameCtx, u: OwnedUnit): number {
@@ -355,6 +362,8 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     case 'actCleared':
       return act(ctx, s, { type: 'leaveNode' });
     case 'minigame':
+      // A visit counts once, on its intro (spec 0059 step 6: about 3 to 4 a run).
+      if (ph.state.stage === 'intro') log.minigames = (log.minigames ?? 0) + 1;
       return minigameStep(ctx, s);
     case 'siege': {
       // Fight on while the board's mean carried health is above SIEGE_GO_ON.
@@ -453,14 +462,54 @@ function minigameStep(ctx: GameCtx, s: RunState): RunState {
   const play = (extra: { side?: 0 | 1; bet?: number; uid?: number } = {}): RunState =>
     tryAct(ctx, s, { type: 'minigameChoose', choice: 'play', ...extra });
   const setup = ph.setup;
+  if (isSkillGame(setup.game) || setup.game === 'bones' || setup.game === 'shell') return panelStep(ctx, s);
   let next = s;
   if (setup.game === 'wager') {
     const bet = ctx.config.places.minigame.wager.bets[0] ?? 5;
     if (s.gold >= bet) next = play({ side: (setup.power[0] ?? 0) >= (setup.power[1] ?? 0) ? 0 : 1, bet });
   } else if (setup.game === 'puzzle') next = play();
   else if (setup.game === 'gauntlet') next = best ? play({ uid: best.uid }) : s;
-  else if (best && power(ctx, best) > unitPower(ctx, setup.champion)) next = play();
+  else if (setup.game === 'brawl' && best && power(ctx, best) > unitPower(ctx, setup.champion)) next = play();
   return next === s ? leave() : next;
+}
+
+/** Bones: the bot stops once its pot reaches this (spec 0059 step 6). */
+const BONES_STOP = 10;
+/** Shell game: the bot cashes out after this many rounds, and finds the coin this often per round. */
+const SHELL_CASH = 2;
+const SHELL_EYE = 0.8;
+/** Skill games: the bot scores at this share of the range, give or take `SKILL_SPREAD` of it. */
+const SKILL_AT = 0.7;
+const SKILL_SPREAD = 0.15;
+
+/**
+ * A panel minigame (spec 0059 step 6). Skill games: a modelled score at the 70th percentile plus a seeded
+ * spread. Bones: rolls until a pot of 10. Shell game: right with an 80% chance a round, cashes out after 2.
+ */
+function panelStep(ctx: GameCtx, s: RunState): RunState {
+  const ph = s.phase;
+  if (ph.kind !== 'minigame') return s;
+  const st = ph.state;
+  if (st.stage === 'intro') return act(ctx, s, { type: 'minigameChoose', choice: 'play' });
+  const rng = createRng(hashSeed(s.seed, 'bot', ph.node, st.rolled ?? 0, st.round ?? 0));
+  const setup = ph.setup;
+  if (setup.game === 'bones')
+    return act(ctx, s, { type: 'minigameStep', choice: (st.pot ?? 0) >= BONES_STOP ? 'stop' : 'roll' });
+  if (setup.game === 'shell') {
+    const round = st.round ?? 0;
+    if (round >= SHELL_CASH) return act(ctx, s, { type: 'minigameStep', choice: 'stop' });
+    const r = setup.rounds[round];
+    const coin = r ? shellCoin(r) : 0;
+    const cups = ctx.config.places.minigame.shell.cups;
+    const pick = rng.chance(SHELL_EYE) ? coin : (coin + rng.int(1, cups - 1)) % cups;
+    return act(ctx, s, { type: 'minigameStep', choice: pick as 0 | 1 | 2 });
+  }
+  if (!isSkillGame(setup.game)) return s;
+  const { min, max } = scoreRange(ctx, setup.game);
+  const share = SKILL_AT + (rng.next() * 2 - 1) * SKILL_SPREAD;
+  // Arrow storm counts arrows through: fewer is better.
+  const good = setup.game === 'arrows' ? 1 - share : share;
+  return act(ctx, s, { type: 'minigameFinish', score: Math.round(min + good * (max - min)) });
 }
 
 export function playRun(ctx: GameCtx, start: RunState, maxSteps = 5000): { final: RunState; log: BotLog } {

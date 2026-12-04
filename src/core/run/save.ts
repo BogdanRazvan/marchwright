@@ -54,7 +54,19 @@ const PHASES = new Set([
   'ended',
 ]);
 
-const MINIGAME_KINDS = new Set(['wager', 'puzzle', 'gauntlet', 'brawl']);
+const MINIGAME_KINDS = new Set([
+  'wager',
+  'puzzle',
+  'gauntlet',
+  'brawl',
+  'archery',
+  'bones',
+  'memory',
+  'shell',
+  'arrows',
+  'catapult',
+  'bridge',
+]);
 
 /** Structural and referential checks: enough to guarantee the UI and reducer won't crash on it. */
 function checkRun(ctx: GameCtx, v: unknown): string | null {
@@ -104,14 +116,19 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
         return 'scouted team';
     } else if (seen.kind !== 'offer' || !isObj(seen.rolled)) return 'scouted offer';
   }
-  // Spec 0059 step 5: minigames played, and a minigame in progress.
+  // Spec 0059 steps 5 and 6: minigames played, and a minigame in progress.
   if (!Array.isArray(v.seenMinigames) || v.seenMinigames.some((g) => !MINIGAME_KINDS.has(String(g))))
     return 'seenMinigames';
   if (isObj(v.phase) && v.phase.kind === 'minigame') {
     const mg = v.phase;
     if (!MINIGAME_KINDS.has(String(mg.game))) return 'minigame game';
     if (!isObj(mg.setup) || mg.setup.game !== mg.game) return 'minigame setup';
-    if (!isObj(mg.state) || !['intro', 'between', 'done'].includes(String(mg.state.stage)))
+    if (
+      mg.setup.game === 'memory' &&
+      (!Array.isArray(mg.setup.cards) || mg.setup.cards.some((c) => !ctx.content.db.units[String(c)]))
+    )
+      return 'minigame cards';
+    if (!isObj(mg.state) || !['intro', 'playing', 'between', 'done'].includes(String(mg.state.stage)))
       return 'minigame state';
   }
   if (isObj(v.phase) && v.phase.kind === 'siege') {

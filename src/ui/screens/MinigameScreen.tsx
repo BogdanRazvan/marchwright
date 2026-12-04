@@ -1,13 +1,20 @@
-import { useState, type ReactNode } from 'react';
-import type { BattleUnitSetup, MinigamePhase, OwnedUnit, UnitUid } from '../../core';
-import { unitPower, wagerPayout } from '../../core';
+import { useCallback, useState, type ReactNode } from 'react';
+import type { BattleUnitSetup, GameCtx, MinigamePhase, OwnedUnit, UnitUid } from '../../core';
+import { isSkillGame, unitPower, wagerPayout } from '../../core';
 import { Gold } from '../components/Icon';
 import { ItemIcon, UnitPortrait } from '../components/info';
 import { stars } from '../format';
 import { useGame } from '../store';
+import { Archery } from '../minigames/Archery';
+import { Arrows } from '../minigames/Arrows';
+import { Bones, DieFace } from '../minigames/Bones';
+import { Bridge } from '../minigames/Bridge';
+import { Catapult } from '../minigames/Catapult';
+import { Memory } from '../minigames/Memory';
+import { Shell } from '../minigames/Shell';
 import '../places.css';
 
-/** Each game's name and one line of rules (spec 0059 step 5). */
+/** Each game's name and one line of rules (spec 0059 steps 5 and 6). */
 const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
   wager: {
     title: 'The Wager Pit',
@@ -25,6 +32,34 @@ const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
     title: 'The Tavern Brawl',
     rules: 'Your strongest unit against the house champion, one on one.',
   },
+  archery: {
+    title: 'The Archery Range',
+    rules: 'Three shots. Loose as the moving target crosses the line.',
+  },
+  bones: {
+    title: 'Bones',
+    rules: 'Roll the bone die: each number adds to the pot. Stop any time. A skull loses the pot.',
+  },
+  memory: {
+    title: 'Memory of the Fallen',
+    rules: 'Twelve cards, six pairs of the fallen. Ten tries of two flips to find them.',
+  },
+  shell: {
+    title: 'The Shell Game',
+    rules: 'Mark the coin, watch the cups, pick one. Each round is faster. Cash out between rounds.',
+  },
+  arrows: {
+    title: 'The Arrow Storm',
+    rules: 'Twenty arrows in fifteen seconds. Keep your shield under them.',
+  },
+  catapult: {
+    title: 'The Catapult',
+    rules: 'Three stones at the tower. Set the angle and the power, and mind the wind.',
+  },
+  bridge: {
+    title: 'The Rope Bridge',
+    rules: 'Twelve seconds across. Keep the sway in the middle, through the gusts.',
+  },
 };
 
 /**
@@ -35,6 +70,7 @@ export function MinigameScreen() {
   const { ctx, run, dispatch } = useGame();
   const [side, setSide] = useState<0 | 1 | null>(null);
   const [pick, setPick] = useState<UnitUid | null>(null);
+  const finish = useCallback((score: number) => void dispatch({ type: 'minigameFinish', score }), [dispatch]);
   if (!run || run.phase.kind !== 'minigame') return null;
   const ph = run.phase;
   const db = ctx.content.db;
@@ -82,18 +118,37 @@ export function MinigameScreen() {
     </button>
   );
 
-  if (st.stage === 'done') {
+  if (st.stage === 'playing') {
+    body =
+      setup.game === 'archery' ? (
+        <Archery shots={setup.shots} finish={finish} />
+      ) : setup.game === 'arrows' ? (
+        <Arrows arrows={setup.arrows} finish={finish} />
+      ) : setup.game === 'catapult' ? (
+        <Catapult target={setup.target} wind={setup.wind} finish={finish} />
+      ) : setup.game === 'bridge' ? (
+        <Bridge gusts={setup.gusts} finish={finish} />
+      ) : setup.game === 'memory' ? (
+        <Memory cards={setup.cards} finish={finish} />
+      ) : setup.game === 'bones' ? (
+        <Bones rolls={setup.rolls} rolled={st.rolled ?? 0} pot={st.pot ?? 0} />
+      ) : setup.game === 'shell' ? (
+        <Shell rounds={setup.rounds} round={st.round ?? 0} />
+      ) : null;
+  } else if (st.stage === 'done') {
     const paid = st.paid;
     const verdict =
-      st.outcome === 'refund'
+      panelVerdict(ph, cfg.maxGold) ??
+      (st.outcome === 'refund'
         ? 'Both sides fell together. Your bet comes back.'
         : st.outcome === 'stopped'
           ? 'You call it a day and take what is banked.'
           : st.outcome === 'won'
             ? 'You win.'
-            : 'You lose. It cost you no health.';
+            : 'You lose. It cost you no health.');
     body = (
       <>
+        {ph.game === 'bones' && st.outcome === 'lost' && <DieFace face={0} size={80} />}
         <p className="event-result">{verdict}</p>
         {paid && (paid.gold > 0 || paid.item) ? (
           <p className="place-note">
@@ -112,6 +167,17 @@ export function MinigameScreen() {
         )}
         {(ph.game === 'brawl' || ph.game === 'gauntlet') && st.outcome === 'lost' && (
           <p className="place-note">Your unit is wounded.</p>
+        )}
+        {st.joined && (
+          <div className="place-row">
+            <figure className="place-unit">
+              <UnitPortrait def={st.joined} size={64} animate={false} />
+              <figcaption>
+                <b>{db.units[st.joined]?.name}</b>
+                <span>joins you</span>
+              </figcaption>
+            </figure>
+          </div>
         )}
       </>
     );
@@ -143,6 +209,35 @@ export function MinigameScreen() {
         <button className="btn" onClick={() => choose('stop')}>
           Stop with <Gold amount={st.banked ?? 0} size={16} />
         </button>
+      </>
+    );
+  } else if (
+    st.stage === 'intro' &&
+    (isSkillGame(setup.game) || setup.game === 'bones' || setup.game === 'shell')
+  ) {
+    const prize = setup.game === 'memory' ? setup.prize : null;
+    body = (
+      <>
+        <p className="place-note">{panelReward(ph, cfg)}</p>
+        {prize && (
+          <div className="place-row">
+            <figure className="place-unit">
+              <UnitPortrait def={prize} size={56} animate={false} />
+              <figcaption>
+                <b>{db.units[prize]?.name}</b>
+                <span>for all {cfg.memory.pairs} pairs</span>
+              </figcaption>
+            </figure>
+          </div>
+        )}
+      </>
+    );
+    actions = (
+      <>
+        <button className="btn primary" onClick={() => choose('play')} autoFocus>
+          Play
+        </button>
+        {leaveBtn}
       </>
     );
   } else if (setup.game === 'wager') {
@@ -279,7 +374,7 @@ export function MinigameScreen() {
 
   return (
     <div className="screen center event-screen">
-      <div className="event-card minigame-card">
+      <div className={`event-card minigame-card ${st.stage === 'playing' ? 'panel-game' : ''}`}>
         <h1>{game.title}</h1>
         <div className="event-rule" aria-hidden="true" />
         {st.stage === 'intro' && <p className="event-text">{game.rules}</p>}
@@ -288,4 +383,59 @@ export function MinigameScreen() {
       </div>
     </div>
   );
+}
+
+type Cfg = GameCtx['config']['places']['minigame'];
+
+/** What a panel game pays, in a line for its intro (spec 0059 step 6). */
+function panelReward(ph: MinigamePhase, cfg: Cfg): string {
+  const list = (g: readonly number[]): string => `${g.slice(0, -1).join(', ')} or ${g[g.length - 1]}`;
+  switch (ph.game) {
+    case 'archery':
+      return `Pays ${list(cfg.archery.gold)} gold for 0 to ${cfg.archery.shots} hits.`;
+    case 'bones':
+      return `Pays the pot, up to ${cfg.maxGold} gold.`;
+    case 'memory':
+      return `Pays ${cfg.memory.goldPerPair} gold a pair. Find all ${cfg.memory.pairs} and a copy of one joins you.`;
+    case 'shell':
+      return `Cash out for ${list(cfg.shell.gold)} gold after rounds 1 to ${cfg.shell.gold.length}. A wrong cup loses it all.`;
+    case 'arrows':
+      return `Pays ${cfg.arrows.base} gold, less 1 for every arrow that gets through.`;
+    case 'catapult':
+      return `Pays ${list(cfg.catapult.gold)} gold for 0 to ${cfg.catapult.shots} hits; all ${cfg.catapult.shots} add a component.`;
+    case 'bridge':
+      return 'Cross and take a combined item. Fall and take nothing.';
+    default:
+      return '';
+  }
+}
+
+/** How a panel game ended, in a line; null for the warband games. */
+function panelVerdict(ph: MinigamePhase, cap: number): string | null {
+  const st = ph.state;
+  switch (ph.game) {
+    case 'archery':
+    case 'catapult':
+      return `${st.score ?? 0} hit${st.score === 1 ? '' : 's'}.`;
+    case 'arrows':
+      return `${st.score ?? 0} arrow${st.score === 1 ? '' : 's'} got through.`;
+    case 'memory':
+      return `${st.score ?? 0} pair${st.score === 1 ? '' : 's'} found.`;
+    case 'bridge':
+      return st.score ? 'You reach the far side.' : 'You fall short. It cost you no health.';
+    case 'bones':
+      return st.outcome === 'lost'
+        ? 'A skull. The pot is lost.'
+        : (st.pot ?? 0) >= cap
+          ? 'The pot is full.'
+          : 'You take the pot.';
+    case 'shell':
+      return st.outcome === 'lost'
+        ? 'Wrong cup. The coin was elsewhere.'
+        : st.outcome === 'won'
+          ? 'Every round won.'
+          : 'You cash out.';
+    default:
+      return null;
+  }
 }

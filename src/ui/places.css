@@ -219,3 +219,223 @@
   font-style: italic;
   color: #3a2a18;
 }
+/* The panel minigames (spec 0059 step 6): ink drawings on a parchment field. */
+.event-card.panel-game {
+  width: 900px;
+  padding: 40px 56px 40px;
+  gap: 16px;
+}
+.panel-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.panel-field {
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+}
+.bridge-field {
+  cursor: pointer;
+}
+.field-ground {
+  fill: rgba(255, 248, 230, 0.4);
+  stroke: rgba(90, 60, 30, 0.45);
+  stroke-width: 2;
+}
+.field-band {
+  fill: rgba(150, 40, 30, 0.12);
+}
+.field-line {
+  stroke: var(--surface-inkRed);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+.field-line.faint {
+  stroke: rgba(90, 60, 30, 0.45);
+  stroke-dasharray: none;
+}
+.field-text {
+  fill: #2e2114;
+  font-size: 18px;
+  font-variant: small-caps;
+}
+.target-ring {
+  fill: rgba(255, 248, 230, 0.8);
+  stroke: #2e2114;
+  stroke-width: 3;
+}
+.target-ring.inner {
+  stroke: var(--surface-inkRed);
+}
+.target-eye,
+.stone-mark.hit {
+  fill: var(--surface-inkRed);
+}
+.panel-status {
+  margin: 0;
+  color: #2e2114;
+  font-size: 18px;
+  min-height: 1.4em;
+  text-align: center;
+}
+.panel-tally {
+  display: flex;
+  gap: 8px;
+}
+.tally {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(90, 60, 30, 0.55);
+}
+.tally.hit {
+  background: var(--surface-inkRed);
+}
+.tally.miss {
+  background: rgba(90, 60, 30, 0.25);
+}
+.arrow-shaft,
+.catapult-arm,
+.bridge-rope {
+  stroke: #2e2114;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+}
+.arrow-head,
+.shield-body,
+.catapult-base,
+.target-flag,
+.shell-cup,
+.sway-marker {
+  fill: #2e2114;
+}
+.shield-body {
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+.target-tower {
+  fill: rgba(90, 60, 30, 0.35);
+  stroke: #2e2114;
+  stroke-width: 2;
+}
+.target-flag {
+  fill: var(--surface-inkRed);
+}
+.stone,
+.stone-mark {
+  fill: #5b4a36;
+}
+.bridge-walker {
+  fill: var(--surface-inkRed);
+}
+.catapult-controls {
+  display: flex;
+  gap: 28px;
+  color: #2e2114;
+  font-size: 17px;
+}
+.catapult-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+}
+.catapult-controls input {
+  accent-color: var(--surface-inkRed);
+}
+.bones-table {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+.bones-pot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #2e2114;
+}
+.die-body {
+  fill: #f6ecd2;
+  stroke: #2e2114;
+  stroke-width: 3;
+}
+.die-pip,
+.die-skull path {
+  fill: #2e2114;
+}
+.die-eye {
+  fill: #f6ecd2;
+}
+.die-roll {
+  display: inline-flex;
+}
+.shell-cup-rim {
+  fill: #5b4a36;
+}
+.shell-coin {
+  fill: var(--gold);
+  stroke: #6b4a10;
+  stroke-width: 2;
+}
+.shell-pick {
+  cursor: pointer;
+}
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 84px);
+  gap: 10px;
+}
+.btn.memory-card,
+.memory-card {
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 2px solid rgba(90, 60, 30, 0.55);
+  background: rgba(255, 248, 230, 0.45);
+  cursor: pointer;
+}
+.memory-card:focus-visible {
+  outline: 3px solid var(--surface-inkRed);
+  outline-offset: 2px;
+}
+.memory-card.found {
+  border-color: var(--surface-inkRed);
+  opacity: 0.8;
+}
+.memory-back {
+  width: 56px;
+  height: 56px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(45deg, rgba(90, 60, 30, 0.35) 0 4px, transparent 4px 10px),
+    rgba(150, 40, 30, 0.18);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .die-roll {
+    animation: die-tumble 360ms var(--ease-out);
+  }
+  .memory-card {
+    transition: transform var(--t-fast) var(--ease-out);
+  }
+  .memory-card.open {
+    transform: rotateY(0deg) scale(1.03);
+  }
+}
+@keyframes die-tumble {
+  from {
+    transform: rotate(-200deg) scale(0.7);
+  }
+  to {
+    transform: none;
+  }
+}
