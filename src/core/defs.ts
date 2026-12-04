@@ -244,14 +244,50 @@ export interface EventChoice {
   readonly requires?: { readonly gold?: number; readonly items?: number; readonly benchUnits?: number };
 }
 
+/** What a place event rolls on arrival (spec 0059; each kind is built by the step that adds its place). */
+export type RollSpec =
+  | { readonly kind: 'quests' }
+  | { readonly kind: 'prisoner' }
+  | { readonly kind: 'band' }
+  | { readonly kind: 'contracts' };
+
 export interface EventDef {
   readonly id: EventId;
   readonly title: string;
   readonly text: string;
   readonly choices: readonly EventChoice[];
+  /** The place this event belongs to (spec 0059): only ever met there, never in an act's `eventPool`. */
+  readonly place?: NodeType;
+  /** What to roll on arrival; stored in the event phase so a reload shows the same offer. */
+  readonly roll?: RollSpec;
 }
 
-export type NodeType = 'battle' | 'elite' | 'shop' | 'event' | 'rest' | 'treasure' | 'boss';
+export type NodeType =
+  | 'battle'
+  | 'elite'
+  | 'shop'
+  | 'event'
+  | 'rest'
+  | 'treasure'
+  | 'boss'
+  // Spec 0059: a battle on a fixed floor that gives a board slot, win or lose.
+  | 'muster'
+  // Spec 0059 places, each built by its own step (weight 0 until then).
+  | 'quest'
+  | 'prisoner'
+  | 'encounter'
+  | 'bounty'
+  | 'siege'
+  | 'caravan'
+  | 'watchtower'
+  | 'minigame';
+
+/** A kind the map can roll: its weight and the act floors it may appear on. */
+export interface MapKind {
+  readonly weight: number;
+  readonly minFloor: number;
+  readonly maxFloor: number;
+}
 
 export interface ActDef {
   readonly id: ActId;
@@ -260,10 +296,26 @@ export interface ActDef {
     readonly floors: number; // last floor is the boss
     readonly columns: number;
     readonly paths: number;
-    readonly treasureFloor: number;
-    /** Elites and rests may not appear before this floor. */
-    readonly minEliteRestFloor: number;
-    readonly weights: Readonly<Partial<Record<Exclude<NodeType, 'boss'>, number>>>;
+    /** Kinds rolled on floors without a fixed kind (spec 0059). Shops and rests never follow their own kind. */
+    readonly kinds: Readonly<Partial<Record<Exclude<NodeType, 'boss' | 'treasure' | 'muster'>, MapKind>>>;
+    /** Act floors with a set kind; a muster floor collapses into one place every road passes. */
+    readonly fixedFloors: Readonly<Record<number, NodeType>>;
+    /**
+     * One ravine per act (spec 0059): `length` floors starting between `startFrom` and `startTo`, its two
+     * halves joined only by the bridges from the middle column on the floor before. Absent: none.
+     */
+    readonly ravine?: { readonly length: number; readonly startFrom: number; readonly startTo: number };
+    /**
+     * Toll roads (spec 0059): each road into a tollable place is tolled with chance `share`, gold rising
+     * from `gold[0]` to `gold[1]` over the act; with chance `healthShare` a toll costs `health` instead
+     * (only onto treasure, prisoner or watchtower). Absent: none.
+     */
+    readonly tolls?: {
+      readonly share: number;
+      readonly gold: readonly [number, number];
+      readonly health: number;
+      readonly healthShare: number;
+    };
   };
   /** Commons enemies are bought from; they evolve along the units' own evolution choices. */
   readonly enemyPool: readonly UnitId[];

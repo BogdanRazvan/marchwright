@@ -1734,3 +1734,33 @@ the migrations are gone. The bot heals at rests and avoids health costs under 60
 
 Health smooths early losses, so more runs clear act 1; the win rate stays within a few points.
 `healing.test.ts` already failed on the branch before this change (0.654 against 0.65).
+
+## Change: map foundation, 22 floor acts (2026-12-04, spec 0059 step 2)
+
+Each act has 22 floors (act 2 starts at run floor 23). Fixed floors: 1 battle, 7 muster, 10 treasure,
+17 muster, 21 rest, 22 boss. A muster floor is one place every road passes; its battle gives +1 board
+slot, win or lose. Two slots can be bought (`extraSlotPrices: [6, 10]`), so a board reaches at most 13,
+and enemies may field the muster slots every route has by then. Each act has a ravine (floors 11 to 16 at
+most) crossed by plank bridges from the middle row, and roads into shops and treasure may carry a gold
+toll (act 2 also health tolls onto treasure). Picking a place fades what it gives up in the next 6
+floors, and the dock says "Gives up: 1 shop, 1 rest site". Kinds from later steps sit at weight 0. Old
+saves (below version 9) are dropped.
+
+Tables: `enemyStatMult`, the star caps and `rarityOdds` are stretched from 15 floors to 22 (entry i
+reads position i × 14 / 21 of the old one; two odds rows nudged so each rarity's share never shrinks).
+`winGold.everyFloors` 10 → 14.
+
+`npm run sim -- --runs 500` (seeds 1 to 500, with the branch's uncommitted unit changes). This is the
+new baseline for the later steps:
+
+| Rule                                                    | Win rate | Act 1 cleared |
+| ------------------------------------------------------- | -------- | ------------- |
+| Before: step 1, 15 floor acts                           | 32.4%    | 64.2%         |
+| 22 floors, `battleBudget` stretched like the others     | 92.6%    | 99.4%         |
+| Budget keeps the old per floor curve, then its slope ×1 | 36.4%    | 65.6%         |
+| Same, leaning 5% harder by the end                      | 26.4%    | 55.8%         |
+| Same, leaning 2% harder by the end (kept)               | 32.2%    | 65.0%         |
+
+Stretching the budget broke the game: 22 floors pay about 47% more fights' worth of gold, but the
+stretched budget only reaches its old top on the last floor. So the budget is indexed by fights fought,
+not by share of the act: the old 14 entries, continued at their late slope (act 1 to 54, act 2 to 69).

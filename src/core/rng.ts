@@ -16,8 +16,18 @@ export interface Rng {
 }
 
 /** Independent streams so that, for example, rerolling a shop never changes the map or a battle. */
-export type RngStream = 'map' | 'draft' | 'rewards' | 'shop' | 'events' | 'enemies';
-export const RNG_STREAMS: readonly RngStream[] = ['map', 'draft', 'rewards', 'shop', 'events', 'enemies'];
+/** `places` rolls place offers (prisoners, bands, quests) and `minigames` the games (spec 0059). */
+export type RngStream = 'map' | 'draft' | 'rewards' | 'shop' | 'events' | 'enemies' | 'places' | 'minigames';
+export const RNG_STREAMS: readonly RngStream[] = [
+  'map',
+  'draft',
+  'rewards',
+  'shop',
+  'events',
+  'enemies',
+  'places',
+  'minigames',
+];
 
 export function createRng(seed: number): Rng {
   let s = seed >>> 0;

@@ -5,7 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 8;
+export const RUN_STATE_VERSION = 9;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -58,6 +58,22 @@ export type ShopOffer =
   | { readonly kind: 'unit'; readonly id: UnitId; readonly price: number; readonly sold: boolean }
   | { readonly kind: 'item'; readonly id: ItemId; readonly price: number; readonly sold: boolean };
 
+/**
+ * Why a fight is fought, when a place started it (spec 0059): it decides the fight's reward, its loss
+ * cost and where the run goes after it. Absent: a plain map battle.
+ */
+export type BattleContext =
+  | 'muster'
+  | 'prisoner'
+  | 'encounter'
+  | 'duel'
+  | 'bounty'
+  | 'siege'
+  | 'wager'
+  | 'puzzle'
+  | 'gauntlet'
+  | 'brawl';
+
 /** What the run is waiting on. The UI renders one screen per phase kind. */
 export type Phase =
   | { readonly kind: 'map' }
@@ -71,6 +87,9 @@ export type Phase =
       /** The layout this node's battlefield uses and its grid (spec 0036); absent means open ground. */
       readonly layout?: string;
       readonly terrain?: TerrainGrid;
+      readonly context?: BattleContext;
+      /** A fight a place offered as a choice: losing it never takes you below 1 health (spec 0059). */
+      readonly chosen?: boolean;
     }
   /** Battle resolved. The UI re-simulates `input` to get events for playback (deterministic). */
   | {
@@ -84,6 +103,8 @@ export type Phase =
       readonly reward: BattleReward;
       /** Health a loss costs (null on a win), taken by finishBattle (spec 0059 step 1). */
       readonly loss: HealthLoss | null;
+      readonly context?: BattleContext;
+      readonly chosen?: boolean;
     }
   | {
       readonly kind: 'shop';
@@ -134,7 +155,9 @@ export interface RunState {
   readonly inventory: readonly ItemId[];
   readonly seenEvents: readonly EventId[];
   /** Board slots bought with gold, on top of the natural team size. */
-  readonly extraSlots: number;
+  readonly boughtSlots: number;
+  /** Board slots from muster battles, one each, win or lose (spec 0059). */
+  readonly musterSlots: number;
   readonly evolution: PendingEvolution | null;
   /** The recruit row of the current or last battle node (spec 0037). */
   readonly recruitRow: RecruitRow | null;

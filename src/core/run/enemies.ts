@@ -1,4 +1,4 @@
-import { localFloor } from './acts';
+import { localFloor, musterSlotsBefore } from './acts';
 import type { BattleUnitSetup, Team } from '../battle/types';
 import { recipeFor } from '../content';
 import type { GameCtx } from '../context';
@@ -91,7 +91,8 @@ export function generateEnemies(
   const elite = node.type === 'elite';
   const pool = elite ? act.elitePool : act.enemyPool;
   let budget = (act.scaling.battleBudget[floor - 1] ?? 0) * (elite ? act.scaling.eliteBudgetMult : 1);
-  const cap = teamSizeAt(ctx, node.floor);
+  // Up to your natural size plus the muster slots every route has by now (spec 0059); bought slots stay your edge.
+  const cap = teamSizeAt(ctx, node.floor) + musterSlotsBefore(ctx, node.floor);
   const team: { def: UnitId }[] = [];
   const valueOf = (id: UnitId): number => {
     const d = ctx.content.db.units[id];

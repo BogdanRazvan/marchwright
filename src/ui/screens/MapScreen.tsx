@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { availableNodes, type MapNode } from '../../core';
+import { availableNodes, givesUp, tollBlocked, tollTo, type MapNode, type Toll } from '../../core';
 import { assetUrl } from '../../assets/manifest';
-import { nodeBlurb, nodeLabel } from '../format';
+import { givesUpLine, nodeBlurb, nodeLabel, tollLabel } from '../format';
 import { useGame } from '../store';
 
 /** The map's drawing box before it is measured (the stage below the top bar, less the dock). */
@@ -12,7 +12,8 @@ const PAD_Y = 92;
 
 /**
  * The act map (spec 0058): the act runs left to right and fills the screen. Clicking an open place
- * selects it; the bottom dock says what it holds, and March (or Enter) moves there.
+ * selects it; the bottom dock says what it holds, and March (or Enter) moves there. Spec 0059 adds the
+ * ravine band, plank bridges, toll marks on roads, and the places a pick gives up, faded.
  */
 export function MapScreen() {
   const { ctx, run, dispatch, overlay } = useGame();
@@ -38,7 +39,9 @@ export function MapScreen() {
   const reachable = run ? availableNodes(run.map, run.path) : [];
   const picked = sel && reachable.includes(sel) ? sel : null;
 
+  const blockedWhy = (id: string): string | null => (run ? tollBlocked(run, id) : null);
   const march = (id: string): void => {
+    if (blockedWhy(id)) return;
     setSel(null);
     dispatch({ type: 'chooseNode', node: id });
   };
@@ -81,10 +84,30 @@ export function MapScreen() {
   };
   const pickedNode = picked ? map.nodes[picked] : undefined;
   const nextFloor = Math.min(first + floorNow, first + map.floors - 1);
+  // What the pick gives up within the next 6 floors (spec 0059): faded on the map, listed in the dock.
+  const lost = picked ? givesUp(map, current ?? null, picked) : null;
+  const faded = new Set(lost?.nodes ?? []);
+  const toll = picked ? tollTo(run, picked) : null;
+  const why = picked ? blockedWhy(picked) : null;
+  const loseLine = lost ? givesUpLine(lost) : null;
+  const ravine = map.ravine;
+  const midY = PAD_Y + ((map.columns - 1) / 2) * rowH;
 
   return (
     <div className="map-screen">
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
+        {ravine && (
+          <rect
+            className="map-ravine"
+            x={PAD_X + (ravine.from - first - 0.5) * colW}
+            y={midY - rowH * 0.62}
+            width={(ravine.to - ravine.from + 1) * colW}
+            height={rowH * 1.24}
+            rx={rowH * 0.5}
+          >
+            <title>A ravine: its two sides meet only beyond it</title>
+          </rect>
+        )}
         {nodes.flatMap((n) =>
           n.next.map((c) => {
             const child = map.nodes[c];
@@ -93,6 +116,8 @@ export function MapScreen() {
             const b = pos(child);
             const walked = visited.has(n.id) && visited.has(c);
             const live = n.id === current && open.has(c);
+            const bridge = n.bridges?.includes(c) ?? false;
+            const gone = faded.has(c);
             return (
               <line
                 key={`${n.id}-${c}`}
@@ -100,9 +125,18 @@ export function MapScreen() {
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                className={`map-edge ${walked ? 'walked' : live ? 'open' : ''}`}
+                className={`map-edge ${walked ? 'walked' : live ? 'open' : ''} ${bridge ? 'bridge' : ''} ${gone ? 'lost' : ''}`}
               />
             );
+          }),
+        )}
+        {nodes.flatMap((n) =>
+          Object.entries(n.tolls ?? {}).map(([c, t]) => {
+            const child = map.nodes[c];
+            if (!child) return null;
+            const a = pos(n);
+            const b = pos(child);
+            return <TollMark key={`toll-${n.id}-${c}`} x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} toll={t} />;
           }),
         )}
         {nodes.map((n) => {
@@ -112,11 +146,12 @@ export function MapScreen() {
           const done = visited.has(n.id);
           const past = !canGo && !done && n.floor - first + 1 <= floorNow;
           const isSel = picked === n.id;
+          const gone = faded.has(n.id);
           return (
             <g
               key={n.id}
               transform={`translate(${p.x},${p.y})`}
-              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''}`}
+              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''}`}
             >
               {canGo && <circle r={r + 6} className="node-ring" />}
               <image href={assetUrl('node', n.type)} x={-r} y={-r} width={r * 2} height={r * 2} />
@@ -133,7 +168,9 @@ export function MapScreen() {
                     type="button"
                     className="node-hit"
                     aria-pressed={isSel}
-                    aria-label={`${nodeLabel[n.type]}, floor ${n.floor}: ${blurb(n.type)} Then: ${leadsTo(n)}.`}
+                    aria-label={`${nodeLabel[n.type]}, floor ${n.floor}: ${blurb(n.type)}${
+                      tollTo(run, n.id) ? ` Toll: ${tollLabel(tollTo(run, n.id) as Toll)}.` : ''
+                    } Then: ${leadsTo(n)}.`}
                     onClick={() => (isSel ? march(n.id) : setSel(n.id))}
                   />
                 </foreignObject>
@@ -153,10 +190,27 @@ export function MapScreen() {
               <span className="dim small">
                 Then: <span className="map-dock-then">{leadsTo(pickedNode)}</span>
               </span>
+              {toll && (
+                <span className={`map-dock-toll ${toll.kind}`}>
+                  Toll: <b>{tollLabel(toll)}</b>
+                </span>
+              )}
+              {loseLine && (
+                <span className="map-dock-lose">
+                  Gives up: <span>{loseLine}</span>
+                </span>
+              )}
             </div>
-            <button type="button" className="btn primary" onClick={() => march(pickedNode.id)}>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={why !== null}
+              title={why ?? undefined}
+              onClick={() => march(pickedNode.id)}
+            >
               March <kbd>Enter</kbd>
             </button>
+            {why && <span className="choice-why">{why}</span>}
             <button type="button" className="btn" onClick={() => setSel(null)}>
               Cancel <kbd>Esc</kbd>
             </button>
@@ -172,5 +226,22 @@ export function MapScreen() {
         )}
       </div>
     </div>
+  );
+}
+
+/** A toll on a road (spec 0059): a coin with its price, or a heart for a health toll. */
+function TollMark({ x, y, toll }: { x: number; y: number; toll: Toll }) {
+  return (
+    <g className={`map-toll ${toll.kind}`} transform={`translate(${x},${y})`}>
+      <title>{`Toll: ${tollLabel(toll)}`}</title>
+      {toll.kind === 'gold' ? (
+        <circle r={10} className="toll-coin" />
+      ) : (
+        <path d="M0 9L-9 0A5 5 0 0 1 0 -6A5 5 0 0 1 9 0Z" className="toll-heart" />
+      )}
+      <text y={toll.kind === 'gold' ? 4 : 2} textAnchor="middle" className="toll-num">
+        {toll.amount}
+      </text>
+    </g>
   );
 }

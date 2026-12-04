@@ -1,4 +1,4 @@
-import { describe, traitLevel, traitsOf, type TraitDef, type UnitId } from '../../core';
+import { describe, maxBoard, traitLevel, traitsOf, type TraitDef, type UnitId } from '../../core';
 import { assetUrl } from '../../assets/manifest';
 import { UnitPortrait } from '../components/info';
 import { activationRule, formatMods, thresholdLabel } from '../format';
@@ -39,7 +39,7 @@ function TraitCard({
 }) {
   const { ctx } = useGame();
   const color = factionColors[t.id] ?? palette.gold;
-  const maxBoard = ctx.config.run.teamSize.max + ctx.config.run.extraSlotPrices.length;
+  const most = maxBoard(ctx);
   const members = Object.values(ctx.content.db.units)
     .filter((u) => u.pool === 'player' && traitsOf(u).includes(t.id))
     .sort((a, b) => a.stars - b.stars || a.cost - b.cost || a.name.localeCompare(b.name));
@@ -56,7 +56,7 @@ function TraitCard({
       </header>
       {t.blurb && <p className="fl-blurb">{t.blurb}</p>}
       <div className="fl-ladder" aria-label="Units on the board that switch it on">
-        {Array.from({ length: maxBoard }, (_, i) => {
+        {Array.from({ length: most }, (_, i) => {
           const n = i + 1;
           const lvl = traitLevel(t, n);
           return (

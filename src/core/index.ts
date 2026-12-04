@@ -35,8 +35,19 @@ export {
   type TerrainKind,
 } from './terrain';
 export { generateMap, availableNodes, nodeId, shiftMap } from './map/generate';
-export { actArena, actFloorOffset, localFloor } from './run/acts';
-export { newRun, applyAction, currentAct, eventChoiceBlocked, eventHealthCost, healthLoss } from './run/run';
+export { givesUp, reachable, type GivesUp } from './map/reach';
+export { actArena, actFloorOffset, localFloor, maxBoard, musterFloors, musterSlotsBefore } from './run/acts';
+export {
+  newRun,
+  applyAction,
+  currentAct,
+  eventChoiceBlocked,
+  eventHealthCost,
+  healthLoss,
+  startPlaceBattle,
+  tollBlocked,
+  tollTo,
+} from './run/run';
 export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';
 export {

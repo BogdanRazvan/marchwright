@@ -22,9 +22,9 @@ export function teamSizeAt(ctx: GameCtx, floor: number): number {
   return Math.min(t.max, t.start + Math.floor((floor - 1) / t.everyFloors));
 }
 
-/** Units allowed on the board: the natural size for the floor plus slots bought with gold. */
+/** Units allowed on the board: the natural size for the floor, slots bought with gold, and muster slots. */
 export function teamSize(ctx: GameCtx, state: RunState | Draft): number {
-  return teamSizeAt(ctx, activeFloor(state)) + state.extraSlots;
+  return teamSizeAt(ctx, activeFloor(state)) + state.boughtSlots + state.musterSlots;
 }
 
 export const boardUnits = <S extends RunState | Draft>(s: S): S['units'] =>
@@ -160,7 +160,7 @@ export function sellValue(ctx: GameCtx, def: UnitId): number {
 
 /** Price of the next extra board slot, or null when no more can be bought. */
 export function nextSlotPrice(ctx: GameCtx, s: RunState | Draft): number | null {
-  return ctx.config.run.extraSlotPrices[s.extraSlots] ?? null;
+  return ctx.config.run.extraSlotPrices[s.boughtSlots] ?? null;
 }
 
 export function buySlot(ctx: GameCtx, s: Draft): void {
@@ -168,7 +168,7 @@ export function buySlot(ctx: GameCtx, s: Draft): void {
   if (price === null) fail('No more board slots to buy');
   if (s.gold < price) fail('Not enough gold');
   s.gold -= price;
-  s.extraSlots += 1;
+  s.boughtSlots += 1;
 }
 
 export function sellUnit(ctx: GameCtx, s: Draft, uid: UnitUid): void {

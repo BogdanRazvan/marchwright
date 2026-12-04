@@ -146,6 +146,8 @@ export const useGame = create<GameStore>((set, get) => ({
     // The run history (spec 0043): a finished fight, or the end of the run.
     recordStep(ctx, run, r.state, Date.now());
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
+    // A muster battle's slot (spec 0059), win or lose.
+    if (r.state.musterSlots > run.musterSlots) get().showToast('Muster: +1 board slot');
     set({
       run: r.state,
       ...(phaseChanged ? { selection: null, pendingFuse: null } : {}),

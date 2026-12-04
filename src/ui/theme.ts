@@ -46,6 +46,7 @@ export const nodeColors: Record<string, string> = {
   rest: '#6fb36a',
   treasure: '#e0c25a',
   boss: '#d0643a',
+  muster: '#7f9bb5', // spec 0059: a rally banner
 };
 
 export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0'];

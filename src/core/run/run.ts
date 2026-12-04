@@ -6,7 +6,7 @@ import type { ActDef, EventChoice, EventOutcome } from '../defs';
 import type { NodeId } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
 import { actFloorOffset, localFloor } from './acts';
-import type { MapNode } from '../map/types';
+import type { MapNode, Toll } from '../map/types';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';
 import { type DeepMutable, type Draft, draftOf, fail, RuleError } from './draft';
@@ -29,6 +29,7 @@ import {
   type ActionResult,
   type Phase,
   type PlayerAction,
+  type BattleContext,
   type BattleReward,
   type HealthLoss,
   type RecruitOffer,
@@ -138,7 +139,8 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     units: [],
     inventory: [],
     seenEvents: [],
-    extraSlots: 0,
+    boughtSlots: 0,
+    musterSlots: 0,
     evolution: null,
     recruitRow: null,
     phase: { kind: 'map' },
@@ -213,6 +215,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     case 'chooseNode': {
       if (ph.kind !== 'map') fail('Not on the map');
       if (!availableNodes(s.map, s.path).includes(a.node)) fail('That node is not reachable');
+      payToll(s, a.node);
       s.path.push(a.node);
       enterNode(ctx, s, a.node);
       return;
@@ -248,6 +251,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         // The outcome is known now, so is the pay: shown when the fight ends (spec 0037).
         reward: battleReward(ctx, s, ph.node, won),
         loss: won ? null : healthLoss(ctx, s, ph.node, result),
+        ...(ph.context ? { context: ph.context } : {}),
+        ...(ph.chosen ? { chosen: true } : {}),
       });
       return;
     }
@@ -373,6 +378,66 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
   }
 }
 
+/**
+ * Why the road to `to` can't be taken, or null when it can (spec 0059): a gold toll needs the gold, and a
+ * health toll never takes the last of your health.
+ */
+export function tollBlocked(s: RunState, to: NodeId): string | null {
+  const toll = tollTo(s, to);
+  if (!toll) return null;
+  if (toll.kind === 'gold' && s.gold < toll.amount) return `The toll is ${toll.amount} gold`;
+  if (toll.kind === 'health' && toll.amount >= s.health) return 'The toll would cost the last of your health';
+  return null;
+}
+
+/** The toll on the road from where you stand to `to`, if it has one. */
+export function tollTo(s: Pick<RunState, 'map' | 'path'>, to: NodeId): Toll | null {
+  const from = s.path[s.path.length - 1];
+  return (from !== undefined ? s.map.nodes[from]?.tolls?.[to] : undefined) ?? null;
+}
+
+function payToll(s: Draft, to: NodeId): void {
+  const why = tollBlocked(s, to);
+  if (why) fail(why);
+  const toll = tollTo(s, to);
+  if (toll?.kind === 'gold') s.gold -= toll.amount;
+  if (toll?.kind === 'health') s.health -= toll.amount;
+}
+
+/**
+ * A fight a place starts with no prepare screen (spec 0059): a wager (no player board) or a single unit
+ * (duel, brawl, gauntlet). Fights it on open ground now and moves to the battle phase, as `startBattle`
+ * does; the reward and loss follow the context. Each place step calls it with its own line up.
+ */
+export function startPlaceBattle(
+  ctx: GameCtx,
+  s: Draft,
+  node: NodeId,
+  context: BattleContext,
+  player: readonly BattleUnitSetup[],
+  enemy: readonly BattleUnitSetup[],
+  chosen = false,
+): void {
+  const input: BattleInput = {
+    seed: hashSeed(s.seed, 'place', node, context),
+    player: [...player],
+    enemy: [...enemy],
+  };
+  const result = simulate(input, ctx);
+  const won = result.winner === 'player';
+  s.phase = mut<Phase>({
+    kind: 'battle',
+    node,
+    input,
+    won,
+    attempt: 0,
+    reward: battleReward(ctx, s, node, won),
+    loss: won ? null : healthLoss(ctx, s, node, result),
+    context,
+    ...(chosen ? { chosen: true } : {}),
+  });
+}
+
 function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   const node = s.map.nodes[id] as MapNode | undefined;
   if (!node) fail('Unknown node');
@@ -380,11 +445,19 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   switch (node.type) {
     case 'battle':
     case 'elite':
+    case 'muster':
     case 'boss': {
       // Ground first (spec 0036): enemies are placed around it.
       const ground = rollTerrain(ctx, act, s.seed, node, id);
       const enemy = stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r, ground?.terrain));
-      s.phase = mut<Phase>({ kind: 'prepare', node: id, enemy, attempt: 0, ...(ground ?? {}) });
+      s.phase = mut<Phase>({
+        kind: 'prepare',
+        node: id,
+        enemy,
+        attempt: 0,
+        ...(ground ?? {}),
+        ...(node.type === 'muster' ? { context: 'muster' as const } : {}),
+      });
       settleBoard(ctx, s, ground?.terrain);
       // The recruit row (spec 0037): a locked one comes back once, else a fresh one.
       if (s.recruitRow?.locked) s.recruitRow.locked = false;
@@ -450,6 +523,9 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     if (prev.reward.item) s.inventory.push(prev.reward.item);
   }
 
+  // A muster battle gives its board slot win or lose (spec 0059).
+  if (prev?.context === 'muster') s.musterSlots += 1;
+
   if (won) {
     s.stats.battlesWon += 1;
     if (node.type === 'boss') {
@@ -466,7 +542,8 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
 
   s.stats.battlesLost += 1;
   const cost = prev?.loss?.total ?? (node.type === 'boss' && loss.boss === 'endRun' ? s.health : 0);
-  const lost = Math.min(s.health, cost);
+  // A fight a place offered as a choice never takes you below 1 health (spec 0059).
+  const lost = Math.min(prev?.chosen ? s.health - 1 : s.health, cost);
   s.health -= lost;
   s.stats.healthLostByFloor[node.floor] = (s.stats.healthLostByFloor[node.floor] ?? 0) + lost;
   if (s.health <= 0) {

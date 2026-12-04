@@ -3,6 +3,7 @@ import type { GameConfig } from './config/types';
 import type { EffectStep, TriggeredEffect } from './effects/types';
 import { BATTLE_STYLES, type ContentDb, type ContentIndex, type ItemDef, type UnitDef } from './defs';
 import type { ItemId } from './ids';
+import { maxBoardOf } from './run/acts';
 import { atLevel } from './scalar';
 import { renderTemplate, unknownMarks } from './text';
 
@@ -98,7 +99,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     let last = 0;
     t.thresholds.forEach((th, i) => {
       if (th.count <= last) p.push(`trait ${key}: thresholds must ascend`);
-      const maxBoard = config.run.teamSize.max + config.run.extraSlotPrices.length;
+      const maxBoard = maxBoardOf(config, db.acts);
       if (th.count < 1 || th.count > maxBoard)
         p.push(`trait ${key}: threshold ${th.count} outside 1..${maxBoard}`);
       last = th.count;
@@ -219,11 +220,39 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     for (const id of act.boss.items) if (!db.items[id]) p.push(`${w}: unknown boss item ${id}`);
     for (const id of act.eventPool) if (!db.events[id]) p.push(`${w}: unknown event ${id}`);
     if (act.enemyPool.length === 0 || act.elitePool.length === 0) p.push(`${w}: empty enemy pool`);
-    if (m.treasureFloor <= 1 || m.treasureFloor >= m.floors - 1) p.push(`${w}: treasure floor out of range`);
-    if (act.scaling.battleBudget.length < m.floors) p.push(`${w}: battleBudget shorter than floors`);
-    if (act.scaling.enemyStatMult.length < m.floors) p.push(`${w}: enemyStatMult shorter than floors`);
+    for (const [f, kind] of Object.entries(m.fixedFloors)) {
+      const n = Number(f);
+      if (!(n >= 1 && n < m.floors)) p.push(`${w}: fixed floor ${f} out of range`);
+      if (kind === 'boss') p.push(`${w}: the boss is always the last floor, not a fixed floor`);
+    }
+    for (const [kind, k] of Object.entries(m.kinds))
+      if (k.weight < 0 || k.minFloor < 1 || k.maxFloor >= m.floors || k.minFloor > k.maxFloor)
+        p.push(`${w}: kind ${kind} has a bad weight or floor range`);
+    if (m.ravine) {
+      const { length, startFrom, startTo } = m.ravine;
+      if (m.columns % 2 === 0) p.push(`${w}: a ravine needs a middle column (odd columns)`);
+      if (length < 1 || startFrom < 3 || startTo < startFrom || startTo + length - 1 >= m.floors - 1)
+        p.push(`${w}: ravine out of range`);
+      for (let f = startFrom - 1; f <= startTo + length - 1; f++)
+        if (m.fixedFloors[f] === 'muster') p.push(`${w}: a muster floor inside or before the ravine (${f})`);
+    }
+    if (m.tolls) {
+      const t = m.tolls;
+      if (!(t.share >= 0 && t.share <= 1 && t.healthShare >= 0 && t.healthShare <= 1))
+        p.push(`${w}: toll shares must be 0 to 1`);
+      if (t.gold[0] < 1 || t.gold[1] < t.gold[0] || t.health < 1) p.push(`${w}: bad toll prices`);
+    }
+    // Every floor-indexed act table has one entry per floor (spec 0059).
+    const sc = act.scaling;
+    for (const [name, table] of [
+      ['battleBudget', sc.battleBudget],
+      ['enemyStatMult', sc.enemyStatMult],
+      ['evolvedCap', sc.evolvedCap],
+      ['threeStarCap', sc.threeStarCap],
+    ] as const)
+      if (table && table.length !== m.floors)
+        p.push(`${w}: ${name} needs ${m.floors} entries, has ${table.length}`);
     const odds = config.economy.rarityOdds;
-    if (odds.length < m.floors) p.push(`${w}: config rarityOdds shorter than floors`);
     odds.forEach((row, i) => {
       if (row.length !== config.units.rarities.length)
         p.push(`config rarityOdds floor ${i + 1}: needs one weight per rarity`);
@@ -233,6 +262,11 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     });
     if (m.paths < 2 || m.columns < 3) p.push(`${w}: map too small`);
   }
+  const runFloors = db.acts.reduce((n, a) => n + a.map.floors, 0);
+  if (config.economy.rarityOdds.length !== runFloors)
+    p.push(
+      `config rarityOdds needs one row per run floor (${runFloors}), has ${config.economy.rarityOdds.length}`,
+    );
 
   for (const [key, l] of Object.entries(db.layouts)) {
     if (l.id !== key) p.push(`layout ${key}: id mismatch (${l.id})`);

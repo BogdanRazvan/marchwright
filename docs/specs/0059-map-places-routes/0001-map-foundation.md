@@ -124,18 +124,18 @@ road that gives up the fewest shops and rests.
 
 ## Build plan
 
-1. Kind table, fixed floors, muster collapse, ravine walk, second pass marks, tolls, `reach.ts`;
+1. [x] Kind table, fixed floors, muster collapse, ravine walk, second pass marks, tolls, `reach.ts`;
    map tests (ravine never crossed and always has a bridge, a toll free road from every node,
    muster single and reachable from all, fixed floors, the 60% share, marks unique), satisfies
    **AC-1.1**, **AC-1.3**, **AC-1.8**, **AC-1.9**, **AC-1.11**
-2. Stretch script and the 22 entry tables, rarity odds, content validation, satisfies **AC-1.2**
-3. Slots: `boughtSlots`, `musterSlots`, `maxBoard`, enemy cap, satisfies **AC-1.3** to **AC-1.6**
-4. Tolls in `chooseNode`, satisfies **AC-1.7**
-5. Place event fields, battle context, `startPlaceBattle`, streams (no kind uses them yet),
+2. [x] Stretch script and the 22 entry tables, rarity odds, content validation, satisfies **AC-1.2**
+3. [x] Slots: `boughtSlots`, `musterSlots`, `maxBoard`, enemy cap, satisfies **AC-1.3** to **AC-1.6**
+4. [x] Tolls in `chooseNode`, satisfies **AC-1.7**
+5. [x] Place event fields, battle context, `startPlaceBattle`, streams (no kind uses them yet),
    satisfies **AC-1.11**
-6. Map screen marks, fades, gives up line, toast; amend spec 0058, satisfies **AC-1.7**,
+6. [ ] Map screen marks, fades, gives up line, toast; amend spec 0058, satisfies **AC-1.7**,
    **AC-1.9**, **AC-1.10**, **AC-1.12**
-7. Bot, sim (this becomes the new baseline), `docs/PLAN.md`, `npm run check`, commit, satisfies
+7. [x] Bot, sim (this becomes the new baseline), `docs/PLAN.md`, `npm run check`, commit, satisfies
    **AC-1.2**, **AC-1.5**
 
 ## Critical test scenarios

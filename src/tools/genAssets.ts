@@ -312,7 +312,8 @@ const crossedSword = (rot: number, c: string): string =>
   shape('rect', 'x="46" y="71" width="8" height="16"', darken(c, 0.45), 1.5) +
   `</g>`;
 
-const nodeGlyphArt: Record<NodeType, (c: string) => string> = {
+/** Kinds whose place is built have art; the rest get theirs with their step (spec 0059). */
+const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
   battle: (c) => crossedSword(-40, c) + crossedSword(40, c),
   elite: (c) =>
     shape('path', 'd="M22 30C10 26 6 14 10 6C14 18 22 22 30 24Z"', lighten(c, 0.55), 1.5) +
@@ -350,9 +351,15 @@ const nodeGlyphArt: Record<NodeType, (c: string) => string> = {
     shape('path', 'd="M10 80V28L30 52L50 16L70 52L90 28V80Z"', lighten(c, 0.2), 2) +
     shape('rect', 'x="10" y="72" width="80" height="12"', darken(c, 0.2), 2) +
     shape('circle', 'cx="50" cy="56" r="7"', palette.life, 1.5),
+  // A rally banner on its pole: the warband musters and grows by one (spec 0059).
+  muster: (c) =>
+    inkedLine('M30 10V92', darken(palette.goldDeep, 0.2), 6) +
+    shape('circle', 'cx="30" cy="9" r="5"', palette.gold, 1.5) +
+    shape('path', 'd="M33 16H84L72 34L84 52H33Z"', lighten(c, 0.25), 2) +
+    shape('path', 'd="M46 26L50 34L58 35L52 40L54 48L46 44L38 48L40 40L34 35L42 34Z"', palette.gold, 1.2),
 };
 
-const NODE_TYPES: readonly NodeType[] = ['battle', 'elite', 'shop', 'event', 'rest', 'treasure', 'boss'];
+const NODE_TYPES = Object.keys(nodeGlyphArt) as NodeType[];
 
 function nodeSvg(type: NodeType): string {
   const c = nodeColors[type] ?? palette.dust;
@@ -360,7 +367,7 @@ function nodeSvg(type: NodeType): string {
     `<circle cx="32" cy="32" r="29" fill="${darken(c, 0.62)}" stroke="${c}" stroke-width="2"/>` +
     `<circle cx="32" cy="32" r="25" fill="none" stroke="${INK}" stroke-width="1"/>` +
     `<path d="M14 22A21 21 0 0 1 30 10" fill="none" stroke="${palette.parchment}" stroke-width="1.5" stroke-opacity="0.25" stroke-linecap="round"/>` +
-    place(13, 13, 38, nodeGlyphArt[type](c));
+    place(13, 13, 38, nodeGlyphArt[type]?.(c) ?? '');
   return svg(64, body);
 }
 

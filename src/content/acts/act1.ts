@@ -4,12 +4,29 @@ export const act1: ActDef = {
   id: 'act1',
   name: 'The Ember Marches',
   map: {
-    floors: 15,
+    floors: 22,
     columns: 7,
     paths: 6,
-    treasureFloor: 8,
-    minEliteRestFloor: 5,
-    weights: { battle: 50, event: 20, shop: 12, elite: 10, rest: 9 },
+    // Spec 0059: floors 1 to 22, the boss on 22. Battles, events and elites fill most places; kinds whose
+    // step isn't built yet stay at weight 0.
+    kinds: {
+      battle: { weight: 46, minFloor: 2, maxFloor: 20 },
+      event: { weight: 14, minFloor: 2, maxFloor: 20 },
+      elite: { weight: 9, minFloor: 5, maxFloor: 20 },
+      minigame: { weight: 0, minFloor: 3, maxFloor: 20 },
+      shop: { weight: 8, minFloor: 2, maxFloor: 20 },
+      rest: { weight: 5, minFloor: 5, maxFloor: 19 },
+      encounter: { weight: 0, minFloor: 3, maxFloor: 20 },
+      quest: { weight: 0, minFloor: 3, maxFloor: 17 },
+      prisoner: { weight: 0, minFloor: 4, maxFloor: 20 },
+      bounty: { weight: 0, minFloor: 4, maxFloor: 18 },
+      caravan: { weight: 0, minFloor: 3, maxFloor: 18 },
+      watchtower: { weight: 0, minFloor: 4, maxFloor: 18 },
+      siege: { weight: 0, minFloor: 8, maxFloor: 20 },
+    },
+    fixedFloors: { 1: 'battle', 7: 'muster', 10: 'treasure', 17: 'muster', 21: 'rest' },
+    ravine: { length: 4, startFrom: 11, startTo: 13 },
+    tolls: { share: 0.12, gold: [3, 9], health: 10, healthShare: 0 },
   },
   // Templars and the Eastern Dynasty (the factions with drawn characters); costs 1-2 for battles,
   // 2-4 for elites.
@@ -69,16 +86,23 @@ export const act1: ActDef = {
     'smugglers_cart',
   ],
   scaling: {
-    // Team value per floor in unit cost (recruit points); evolved units count at their cost. Floor 15 is the boss.
-    battleBudget: [3, 6, 7, 12, 14, 16, 17, 20, 22, 24, 27, 28, 32, 35, 0],
+    // Team value per floor in unit cost (recruit points); evolved units count at their cost. Floor 22 is the boss.
+    // 22 floors (spec 0059): the other tables are stretched from 15 (entry i reads position i × 14 / 21 of
+    // the old one, caps rounded down). The budget is not: stretched, it let the bot win 92.6% (more fights,
+    // more gold, the same top budget). It keeps the old curve per floor, carries on at its late slope, and
+    // leans 2% harder by the end. Tuned with `npm run sim` to hold step 1's win rate.
+    battleBudget: [3, 6, 7, 12, 14, 16, 17, 20, 22, 24, 27, 28, 32, 35, 38, 41, 43, 46, 49, 52, 54, 0],
     eliteBudgetMult: 1.15,
     eliteItems: 2,
-    enemyStatMult: [1, 1, 1, 1.02, 1.04, 1.06, 1.08, 1.1, 1.12, 1.14, 1.16, 1.18, 1.2, 1.22, 1],
+    enemyStatMult: [
+      1, 1, 1, 1, 1.01, 1.03, 1.04, 1.05, 1.07, 1.08, 1.09, 1.11, 1.12, 1.13, 1.15, 1.16, 1.17, 1.19, 1.2,
+      1.21, 1.15, 1,
+    ],
     // Star caps (2026-12-01): early enemies fielded more 2★ units than a fresh warband can own (fight 2
     // the wall, early elites near hopeless). Tuned with `npm run sim`. 2026-12-02: raised a floor or two
     // sooner from floor 4 (a run with a 3★ by floor 7 won every fight); floor 2 stays 1★ only.
-    evolvedCap: [0, 0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 7],
-    threeStarCap: [0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3],
+    evolvedCap: [0, 0, 0, 1, 1, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7],
+    threeStarCap: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3],
     eliteEvolvedBonus: 1,
     leftoverToStats: 0.3,
   },

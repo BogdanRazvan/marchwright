@@ -11,6 +11,10 @@ import {
   benchUnits,
   canAcquire,
   eventHealthCost,
+  givesUp,
+  tollBlocked,
+  tollTo,
+  type NodeType,
   nextSlotPrice,
   previewEquip,
   teamSize,
@@ -184,7 +188,28 @@ export function equipGreedy(ctx: GameCtx, s: RunState): RunState {
   return st;
 }
 
-const NODE_PREF = ['treasure', 'battle', 'shop', 'event', 'rest', 'elite', 'boss'] as const;
+/** Kinds the bot heads for first; every kind is listed (spec 0059), those not built yet never appear. */
+const NODE_PREF: readonly NodeType[] = [
+  'treasure',
+  'muster',
+  'battle',
+  'shop',
+  'event',
+  'quest',
+  'caravan',
+  'watchtower',
+  'prisoner',
+  'encounter',
+  'minigame',
+  'rest',
+  'bounty',
+  'siege',
+  'elite',
+  'boss',
+];
+/** The bot pays a gold toll only when this much is left after it, and a health toll only above `TOLL_HEALTH`. */
+const TOLL_GOLD_LEFT = 6;
+const TOLL_HEALTH = 40;
 /** Under this much health the bot heals at rests, heads for them, and skips event choices that cost health. */
 const LOW_HEALTH = 60;
 
@@ -194,14 +219,28 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
   const ph = s.phase;
   switch (ph.kind) {
     case 'map': {
-      const opts = availableNodes(s.map, s.path);
-      const ranked = [...opts].sort((a, b) => {
-        const ta = s.map.nodes[a]?.type ?? 'battle';
-        const tb = s.map.nodes[b]?.type ?? 'battle';
-        const pa = ta === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(ta);
-        const pb = tb === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(tb);
-        return pa - pb || (a < b ? -1 : 1);
-      });
+      const all = availableNodes(s.map, s.path);
+      // Tolls (spec 0059): pay gold only with some left after, health only while healthy.
+      const affordable = (id: string): boolean => {
+        const toll = tollTo(s, id);
+        if (!toll) return true;
+        if (tollBlocked(s, id)) return false;
+        return toll.kind === 'gold' ? s.gold - toll.amount >= TOLL_GOLD_LEFT : s.health >= TOLL_HEALTH;
+      };
+      const opts = all.filter(affordable);
+      const from = s.path[s.path.length - 1] ?? null;
+      // At a fork, the road that gives up the fewest shops and rests.
+      const lost = (id: string): number => {
+        const c = givesUp(s.map, from, id).counts;
+        return (c.shop ?? 0) + (c.rest ?? 0);
+      };
+      const pref = (id: string): number => {
+        const t = s.map.nodes[id]?.type ?? 'battle';
+        return t === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(t);
+      };
+      const ranked = [...(opts.length ? opts : all)].sort(
+        (a, b) => pref(a) - pref(b) || lost(a) - lost(b) || (a < b ? -1 : 1),
+      );
       return act(ctx, s, { type: 'chooseNode', node: ranked[0] as string });
     }
     case 'prepare': {

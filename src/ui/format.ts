@@ -3,6 +3,9 @@ import {
   type AttackShape,
   type BattleStyle,
   type GameConfig,
+  type GivesUp,
+  type MarkKind,
+  type Toll,
   type TerrainKind,
   type StatKey,
   type StatMods,
@@ -184,6 +187,7 @@ export const nodeLabel: Record<string, string> = {
   rest: 'Rest site',
   treasure: 'Treasure',
   boss: 'Boss',
+  muster: 'Muster',
 };
 
 export const nodeBlurb: Record<string, string> = {
@@ -194,7 +198,50 @@ export const nodeBlurb: Record<string, string> = {
   rest: 'Heal your wounds or strengthen your board.',
   treasure: 'Choose one of three components.',
   boss: 'The act boss. Losing ends the run.',
+  muster: 'Muster: a battle; win or lose, +1 board slot.',
 };
+
+/** "5 gold" or "10 health": the price of a toll road (spec 0059). */
+export function tollLabel(t: Toll): string {
+  return `${t.amount} ${t.kind === 'gold' ? 'gold' : 'health'}`;
+}
+
+/** Names of promise marks a pick gives up, said as yours. */
+const MARK_NAMES: Record<MarkKind, string> = {
+  camp: 'your quest camp',
+  bounty: 'your bounty target',
+  caravan: "the caravan's shop",
+};
+
+/** Plural names for the dock's "Gives up:" counts. */
+const KIND_PLURAL: Record<string, string> = {
+  shop: 'shops',
+  rest: 'rest sites',
+  elite: 'elite battles',
+  treasure: 'treasures',
+  quest: 'quests',
+  prisoner: 'prisoners',
+  encounter: 'encounters',
+  bounty: 'bounties',
+  siege: 'sieges',
+  caravan: 'caravans',
+  watchtower: 'watchtowers',
+  minigame: 'games',
+};
+
+/**
+ * The dock's "Gives up:" line (spec 0059): promise marks by name first, then counts by kind; null when
+ * the pick gives up nothing worth listing.
+ */
+export function givesUpLine(g: GivesUp): string | null {
+  const parts = [
+    ...g.marks.map((m) => MARK_NAMES[m.kind]),
+    ...Object.entries(g.counts).map(([kind, n]) =>
+      n === 1 ? `1 ${(nodeLabel[kind] ?? kind).toLowerCase()}` : `${n} ${KIND_PLURAL[kind] ?? kind}`,
+    ),
+  ];
+  return parts.length ? parts.join(', ') : null;
+}
 
 /** "=3" for exact thresholds, "3+" otherwise. */
 export function thresholdLabel(th: TraitThreshold): string {

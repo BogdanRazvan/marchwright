@@ -132,7 +132,7 @@ describe('run flow', () => {
 
   it('losing to the boss ends the run regardless of health', () => {
     let s = withRoster([unit('squire', { kind: 'board', x: 0, y: 6 })]);
-    const pre = Object.values(s.map.nodes).find((n) => n.floor === 14)!;
+    const pre = Object.values(s.map.nodes).find((n) => n.floor === s.map.floors - 1)!;
     s = { ...s, path: [pre.id] };
     s = ok(s, { type: 'chooseNode', node: s.map.boss });
     expect(s.phase.kind).toBe('prepare');
@@ -484,7 +484,7 @@ describe('evolution', () => {
     const [p1, p2] = ctx.config.run.extraSlotPrices;
     s = ok(s, { type: 'buySlot' });
     expect(s.gold).toBe(15 - p1!);
-    expect(s.extraSlots).toBe(1);
+    expect(s.boughtSlots).toBe(1);
     s = ok(s, { type: 'moveUnit', uid: 4, to: { kind: 'board', x: 3, y: 4 } });
     expect(s.units.filter((u) => u.slot.kind === 'board')).toHaveLength(4);
     if (s.gold < p2!) expect(err(s, { type: 'buySlot' })).toMatch(/gold/);

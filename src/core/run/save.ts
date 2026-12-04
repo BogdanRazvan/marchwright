@@ -79,7 +79,8 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
   )
     return 'inventory';
   if (!Array.isArray(v.seenEvents)) return 'seenEvents';
-  if (typeof v.extraSlots !== 'number' || v.extraSlots < 0) return 'extraSlots';
+  if (typeof v.boughtSlots !== 'number' || v.boughtSlots < 0) return 'boughtSlots';
+  if (typeof v.musterSlots !== 'number' || v.musterSlots < 0) return 'musterSlots';
   if (v.evolution !== null) {
     const ev = v.evolution;
     if (!isObj(ev) || !Array.isArray(ev.options) || !Array.isArray(ev.uids)) return 'evolution';

@@ -2135,6 +2135,54 @@ h3 {
   stroke-width: 3.5;
   stroke-dasharray: none;
 }
+/* Spec 0059: the ravine, its plank bridges, toll marks, and what a pick gives up. */
+.map-ravine {
+  fill: rgba(60, 38, 18, 0.26);
+  stroke: rgba(60, 38, 18, 0.45);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+.map-edge.bridge {
+  stroke: #6b4a26;
+  stroke-opacity: 0.85;
+  stroke-width: 7;
+  stroke-dasharray: 3 3;
+  stroke-linecap: butt;
+}
+.map-edge.lost,
+.map-node.lost {
+  opacity: 0.28;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+.map-toll {
+  pointer-events: auto;
+}
+.toll-coin {
+  fill: var(--gold);
+  stroke: #5a3d12;
+  stroke-width: 1.5;
+}
+.toll-heart {
+  fill: var(--life);
+  stroke: #3b120c;
+  stroke-width: 1.2;
+}
+.toll-num {
+  font: 700 11px var(--font-body, sans-serif);
+  fill: #1d1508;
+}
+.map-toll.health .toll-num {
+  fill: #fff4e6;
+}
+.map-dock-toll b {
+  color: var(--gold);
+}
+.map-dock-toll.health b {
+  color: var(--life);
+}
+.map-dock-lose span {
+  color: var(--parchment);
+}
 .map-node image {
   transition: transform var(--t-fast) var(--ease-out);
 }
@@ -2195,7 +2243,8 @@ h3 {
 }
 .map-dock {
   width: min(980px, 100%);
-  min-height: 118px;
+  /* Room for the toll and "Gives up" lines (spec 0059), so picking a place never moves the map. */
+  height: 172px;
   padding: 14px 20px;
   display: flex;
   align-items: center;
