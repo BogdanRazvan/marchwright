@@ -1,0 +1,250 @@
+import { describe, expect, it } from 'vitest';
+import { MINIGAMES } from '../src/core/minigames';
+import { wagerPayout } from '../src/core/minigames/wager';
+import { applyAction, newRun } from '../src/core/run/run';
+import { loadSave, serializeSave } from '../src/core/run/save';
+import type { MinigameKind, OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
+import { botStep } from '../src/tools/bot';
+import { ctx } from './helpers';
+
+/** Spec 0059 step 5: the warband minigames. */
+
+function ok(s: RunState, a: PlayerAction): RunState {
+  const r = applyAction(ctx, s, a);
+  if (!r.ok) throw new Error(`${a.type}: ${r.error}`);
+  return r.state;
+}
+
+function err(s: RunState, a: PlayerAction): string {
+  const r = applyAction(ctx, s, a);
+  if (r.ok) throw new Error(`${a.type} should have failed`);
+  return r.error;
+}
+
+const huge = { pct: { maxHp: 20000, attackDamage: 20000 } };
+const unit = (uid: number, def: string, x: number, strong: boolean, bench = false): OwnedUnit => ({
+  uid,
+  def,
+  items: [],
+  bonus: strong ? huge : {},
+  slot: bench ? { kind: 'bench', index: x } : { kind: 'board', x, y: 6 },
+});
+const strong = (uid: number, x: number) => unit(uid, 't_striker', x, true);
+const frail = (uid: number, x: number) => unit(uid, 't_frail', x, false);
+
+const cfg = ctx.config.places.minigame;
+
+/** Stand before a floor 8 node made a minigame place, with `units`, and march in to play `game`. */
+function arrive(game: MinigameKind, units: OwnedUnit[], extra: Partial<RunState> = {}): RunState {
+  const s0 = newRun(ctx, 11);
+  const nodes = Object.values(s0.map.nodes);
+  const target = nodes.find((n) => n.floor === 8 && nodes.some((p) => p.next.includes(n.id)))!;
+  const parent = nodes.find((p) => p.next.includes(target.id))!;
+  const { tolls: _t, ...free } = parent;
+  const s: RunState = {
+    ...s0,
+    map: {
+      ...s0.map,
+      nodes: { ...s0.map.nodes, [target.id]: { ...target, type: 'minigame' }, [parent.id]: free },
+    },
+    path: [s0.map.start[0]!, parent.id],
+    phase: { kind: 'map' },
+    units,
+    nextUid: Math.max(0, ...units.map((u) => u.uid)) + 1,
+    recruitRow: null,
+    gold: 30,
+    seenMinigames: MINIGAMES.filter((g) => g !== game),
+    ...extra,
+  };
+  return ok(s, { type: 'chooseNode', node: target.id });
+}
+
+const done = (s: RunState) => {
+  if (s.phase.kind !== 'minigame') throw new Error(`expected minigame, got ${s.phase.kind}`);
+  return s.phase.state;
+};
+
+describe('the minigame place (AC-4.1)', () => {
+  it('rolls a game not played yet this run, and any game once all are played', () => {
+    for (const g of MINIGAMES) {
+      const s = arrive(g, [strong(1, 3)]);
+      expect(s.phase.kind === 'minigame' && s.phase.game).toBe(g);
+      expect(s.seenMinigames).toContain(g);
+    }
+    const all = arrive('wager', [strong(1, 3)], { seenMinigames: [...MINIGAMES] });
+    expect(all.phase.kind).toBe('minigame');
+  });
+
+  it('can be left from its intro', () => {
+    const s = ok(arrive('brawl', [strong(1, 3)]), { type: 'minigameChoose', choice: 'leave' });
+    expect(s.phase.kind).toBe('map');
+  });
+
+  it('every reward table stays within the cap', () => {
+    expect(cfg.gauntlet.gold.reduce((n, g) => n + g, 0)).toBeLessThanOrEqual(cfg.maxGold);
+    expect(cfg.brawl.gold).toBeLessThanOrEqual(cfg.maxGold);
+    for (const bet of cfg.wager.bets)
+      for (const power of [
+        [1, 100],
+        [100, 1],
+        [10, 10],
+      ])
+        for (const side of [0, 1] as const)
+          expect(wagerPayout(ctx, power, side, bet) - bet).toBeLessThanOrEqual(cfg.maxGold);
+  });
+});
+
+describe('the four games (AC-4.2)', () => {
+  it('wager: the bet is taken, a win pays by the powers, clamped, and health is never touched', () => {
+    let s = arrive('wager', [strong(1, 3)]);
+    if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'wager') throw new Error('expected wager');
+    // Make the near band sure to win.
+    const setup = s.phase.setup;
+    const sides = [setup.sides[0]!.map((u) => ({ ...u, bonus: huge })), setup.sides[1]!];
+    s = { ...s, phase: { ...s.phase, setup: { ...setup, sides } } };
+    expect(err(s, { type: 'minigameChoose', choice: 'play', side: 0, bet: 7 })).toBe('Pick a bet');
+    const gold = s.gold;
+    const health = s.health;
+    s = ok(s, { type: 'minigameChoose', choice: 'play', side: 0, bet: 10 });
+    expect(s.gold).toBe(gold - 10);
+    if (s.phase.kind !== 'battle') throw new Error('expected battle');
+    expect(s.phase.won).toBe(true);
+    expect(s.phase.loss).toBeNull();
+    const pays = wagerPayout(ctx, setup.power, 0, 10);
+    expect(s.phase.reward.gold).toBe(pays);
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.gold).toBe(gold - 10 + pays);
+    expect(s.health).toBe(health);
+    expect(done(s).outcome).toBe('won');
+    expect(ok(s, { type: 'minigameChoose', choice: 'leave' }).phase.kind).toBe('map');
+  });
+
+  it('wager: backing the stronger side pays less, and a losing bet pays nothing', () => {
+    expect(wagerPayout(ctx, [30, 10], 0, 10)).toBeLessThan(wagerPayout(ctx, [30, 10], 1, 10));
+    expect(wagerPayout(ctx, [10, 10], 0, 5)).toBe(5 + Math.round(5 * 1));
+    let s = arrive('wager', [strong(1, 3)]);
+    if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'wager') throw new Error('expected wager');
+    const setup = s.phase.setup;
+    s = {
+      ...s,
+      phase: {
+        ...s.phase,
+        setup: { ...setup, sides: [setup.sides[0]!, setup.sides[1]!.map((u) => ({ ...u, bonus: huge }))] },
+      },
+    };
+    const gold = s.gold;
+    s = ok(ok(s, { type: 'minigameChoose', choice: 'play', side: 0, bet: 5 }), { type: 'finishBattle' });
+    expect(s.gold).toBe(gold - 5);
+    expect(done(s).outcome).toBe('lost');
+  });
+
+  it('puzzle: only the 3 strongest board units fight, placed on the prepare screen; a win gives an item', () => {
+    const team = [strong(1, 1), strong(2, 2), strong(3, 3), frail(4, 4)];
+    let s = arrive('puzzle', team);
+    if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'puzzle') throw new Error('expected puzzle');
+    expect([...s.phase.setup.units].sort()).toEqual([1, 2, 3]);
+    s = ok(s, { type: 'minigameChoose', choice: 'play' });
+    expect(s.phase.kind).toBe('prepare');
+    expect(err(s, { type: 'recruitReroll' })).toMatch(/puzzle/);
+    s = ok(s, { type: 'startBattle', seed: 1 });
+    if (s.phase.kind !== 'battle') throw new Error('expected battle');
+    expect(s.phase.input.player).toHaveLength(3);
+    expect(s.phase.won).toBe(true);
+    const item = s.phase.reward.item;
+    expect(ctx.content.db.items[item ?? '']?.tier).toBe(cfg.puzzle.itemTier);
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.inventory).toContain(item);
+    expect(done(s).outcome).toBe('won');
+  });
+
+  it('puzzle: a loss gives nothing and costs no health', () => {
+    let s = arrive('puzzle', [frail(1, 1), frail(2, 2)]);
+    const health = s.health;
+    s = ok(ok(ok(s, { type: 'minigameChoose', choice: 'play' }), { type: 'startBattle', seed: 1 }), {
+      type: 'finishBattle',
+    });
+    expect(done(s).outcome).toBe('lost');
+    expect(s.health).toBe(health);
+    expect(s.inventory).toHaveLength(0);
+  });
+
+  it('gauntlet: one unit through 3 waves carrying its health, banking 4, 6, 8', () => {
+    let s = arrive('gauntlet', [strong(1, 3), frail(2, 4)]);
+    expect(err(s, { type: 'minigameChoose', choice: 'play' })).toBe('Pick a unit');
+    const gold = s.gold;
+    s = ok(ok(s, { type: 'minigameChoose', choice: 'play', uid: 1 }), { type: 'finishBattle' });
+    expect(done(s)).toMatchObject({ stage: 'between', wave: 1, banked: 4, unit: 1 });
+    s = ok(s, { type: 'minigameChoose', choice: 'next' });
+    if (s.phase.kind !== 'battle') throw new Error('expected battle');
+    expect(s.phase.input.player).toHaveLength(1);
+    expect(s.phase.input.enemy).toHaveLength(cfg.gauntlet.counts[1]!);
+    s = ok(ok(s, { type: 'finishBattle' }), { type: 'minigameChoose', choice: 'next' });
+    s = ok(s, { type: 'finishBattle' });
+    expect(done(s)).toMatchObject({ stage: 'done', outcome: 'won', banked: 18 });
+    expect(s.gold).toBe(gold + 18);
+  });
+
+  it('gauntlet: stopping takes what is banked; carried health goes into the next wave', () => {
+    let s = arrive('gauntlet', [strong(1, 3)]);
+    s = ok(ok(s, { type: 'minigameChoose', choice: 'play', uid: 1 }), { type: 'finishBattle' });
+    if (s.phase.kind !== 'minigame') throw new Error('expected minigame');
+    const carried = { ...s, phase: { ...s.phase, state: { ...s.phase.state, hp: 30 } } };
+    const next = ok(carried, { type: 'minigameChoose', choice: 'next' });
+    expect(next.phase.kind === 'battle' && next.phase.input.player[0]?.hpPct).toBe(30);
+    const gold = s.gold;
+    s = ok(s, { type: 'minigameChoose', choice: 'stop' });
+    expect(s.gold).toBe(gold + 4);
+    expect(done(s).outcome).toBe('stopped');
+  });
+
+  it('gauntlet: a fallen runner keeps what is banked and is wounded, at no cost in health', () => {
+    let s = arrive('gauntlet', [frail(1, 3)]);
+    const health = s.health;
+    s = ok(ok(s, { type: 'minigameChoose', choice: 'play', uid: 1 }), { type: 'finishBattle' });
+    expect(done(s).outcome).toBe('lost');
+    expect(s.units[0]?.wounded).toBeDefined();
+    expect(s.health).toBe(health);
+  });
+
+  it('brawl: the strongest unit fights the champion; a win pays gold and attack, a loss wounds', () => {
+    // Equal worth (no items): the oldest goes in.
+    let s = arrive('brawl', [strong(1, 3), frail(2, 2)]);
+    if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'brawl') throw new Error('expected brawl');
+    expect(s.phase.setup.unit).toBe(1);
+    const gold = s.gold;
+    s = ok(ok(s, { type: 'minigameChoose', choice: 'play' }), { type: 'finishBattle' });
+    expect(done(s).outcome).toBe('won');
+    expect(s.gold).toBe(gold + cfg.brawl.gold);
+    expect(s.units.find((u) => u.uid === 1)?.bonus.pct?.attackDamage).toBe(20000 + cfg.brawl.attackPct);
+
+    let l = arrive('brawl', [frail(1, 3)]);
+    const health = l.health;
+    l = ok(ok(l, { type: 'minigameChoose', choice: 'play' }), { type: 'finishBattle' });
+    expect(done(l).outcome).toBe('lost');
+    expect(l.units[0]?.wounded).toBeDefined();
+    expect(l.health).toBe(health);
+  });
+
+  it('a minigame in progress saves and loads', () => {
+    const s = arrive('gauntlet', [strong(1, 3)]);
+    expect(loadSave(ctx, serializeSave(s, 0)).ok).toBe(true);
+  });
+});
+
+describe('the bot (AC-4.3)', () => {
+  it('plays all four games', () => {
+    const met = new Set<string>();
+    for (let seed = 1; seed <= 30 && met.size < 4; seed++) {
+      let s = newRun(ctx, seed);
+      const log = { picks: [] };
+      for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
+        const before = s.phase;
+        s = botStep(ctx, s, log);
+        if (before.kind === 'minigame' && before.state.stage === 'intro' && s.phase.kind !== 'map')
+          met.add(before.game);
+      }
+      expect(s.phase.kind).toBe('ended');
+    }
+    expect([...met].sort()).toEqual(['brawl', 'gauntlet', 'puzzle', 'wager']);
+  }, 60_000);
+});

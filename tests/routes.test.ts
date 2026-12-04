@@ -55,7 +55,8 @@ function standBefore(s: RunState, id: NodeId): RunState {
   const parent = nodesOf(s).find((p) => p.next.includes(id))!;
   const { tolls: _t, ...free } = parent;
   return {
-    ...retype(s, { [parent.id]: free }),
+    ...s,
+    map: { ...s.map, nodes: { ...s.map.nodes, [parent.id]: free } },
     path: [...s.path.filter((p) => s.map.nodes[p]!.floor < parent.floor), parent.id],
     phase: { kind: 'map' },
   };

@@ -5,7 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 11;
+export const RUN_STATE_VERSION = 12;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -24,6 +24,54 @@ export interface OwnedUnit {
    * the run reaches this floor.
    */
   readonly wounded?: number;
+}
+
+/** The minigames built so far (spec 0059 step 5). */
+export type MinigameKind = 'wager' | 'puzzle' | 'gauntlet' | 'brawl';
+
+/** What a minigame rolled on arrival (spec 0059 step 5). */
+export type MinigameSetup =
+  /** Two AI sides: `sides[0]` stands on the near half, `sides[1]` on the far half. */
+  | {
+      readonly game: 'wager';
+      readonly sides: readonly (readonly BattleUnitSetup[])[];
+      readonly power: readonly number[];
+    }
+  /** A set enemy line and the units of yours that may fight it. */
+  | {
+      readonly game: 'puzzle';
+      readonly puzzle: string;
+      readonly enemy: readonly BattleUnitSetup[];
+      readonly units: readonly UnitUid[];
+    }
+  /** Waves of 1, 2 and 3 enemies for one unit of yours. */
+  | { readonly game: 'gauntlet'; readonly waves: readonly (readonly BattleUnitSetup[])[] }
+  /** The house champion, and your strongest unit (null with no units). */
+  | { readonly game: 'brawl'; readonly champion: BattleUnitSetup; readonly unit: UnitUid | null };
+
+/** Where a minigame stands (spec 0059 step 5). */
+export interface MinigameState {
+  /** The intro panel, between gauntlet waves, or over. */
+  readonly stage: 'intro' | 'between' | 'done';
+  /** The bet placed: on which side, how much (already taken from your gold). */
+  readonly bet?: { readonly side: 0 | 1; readonly amount: number };
+  /** The unit you play with (gauntlet, brawl). */
+  readonly unit?: UnitUid;
+  /** Gauntlet: waves won, gold banked, the unit's health in %. */
+  readonly wave?: number;
+  readonly banked?: number;
+  readonly hp?: number;
+  /** How it ended, and what it paid (gold counts a won bet's stake back). */
+  readonly outcome?: 'won' | 'lost' | 'refund' | 'stopped';
+  readonly paid?: { readonly gold: number; readonly item: ItemId | null };
+}
+
+export interface MinigamePhase {
+  readonly kind: 'minigame';
+  readonly node: NodeId;
+  readonly game: MinigameKind;
+  readonly setup: MinigameSetup;
+  readonly state: MinigameState;
 }
 
 /** What a place rolled on arrival (spec 0059), kept so a reload shows the same offer. */
@@ -140,6 +188,14 @@ export type BattleContext =
   | 'gauntlet'
   | 'brawl';
 
+/** Minigame fights (spec 0059 step 5): they never cost health. */
+export const MINIGAME_CONTEXTS: ReadonlySet<BattleContext> = new Set([
+  'wager',
+  'puzzle',
+  'gauntlet',
+  'brawl',
+]);
+
 /** An event, or a place built on one (spec 0059): `rolled` holds what the place rolled on arrival. */
 export interface EventPhase {
   readonly kind: 'event';
@@ -177,6 +233,10 @@ export type Phase =
       readonly back?: PlaceReturn;
       /** A siege's first wave (spec 0059 step 4). */
       readonly siege?: SiegeState;
+      /** Only these units may fight (a puzzle board, spec 0059 step 5). */
+      readonly only?: readonly UnitUid[];
+      /** The minigame this fight belongs to (spec 0059 step 5). */
+      readonly minigame?: MinigamePhase;
     }
   /** Battle resolved. The UI re-simulates `input` to get events for playback (deterministic). */
   | {
@@ -197,7 +257,10 @@ export type Phase =
       readonly fielded?: readonly UnitUid[];
       /** A siege wave: the siege as it stands after this wave (spec 0059 step 4). */
       readonly siege?: SiegeState;
+      /** A minigame fight: the minigame as it stands after it (spec 0059 step 5). */
+      readonly minigame?: MinigamePhase;
     }
+  | MinigamePhase
   /** Between a siege's waves, or after its last (spec 0059 step 4): go on, or leave with what is banked. */
   | ({ readonly kind: 'siege' } & SiegeState)
   | {
@@ -260,6 +323,8 @@ export interface RunState {
   readonly caravan: { readonly shop: NodeId } | null;
   /** What a watchtower saw on the places ahead, used when you arrive (spec 0059 step 4). */
   readonly scouted: Readonly<Record<NodeId, Scouted>>;
+  /** Minigames played this run (spec 0059 step 5): a place rolls an unplayed one while any remain. */
+  readonly seenMinigames: readonly MinigameKind[];
   /** Board slots bought with gold, on top of the natural team size. */
   readonly boughtSlots: number;
   /** Board slots from muster battles, one each, win or lose (spec 0059). */
@@ -301,6 +366,17 @@ export type PlayerAction =
   | { readonly type: 'eventChoose'; readonly index: number; readonly uid?: UnitUid }
   /** Between a siege's waves (spec 0059 step 4): fight the next wave, or leave with what is banked. */
   | { readonly type: 'siegeChoose'; readonly choice: 'next' | 'leave' }
+  /**
+   * A minigame (spec 0059 step 5): `play` from the intro (a wager names `side` and `bet`, a gauntlet `uid`),
+   * `next` or `stop` between gauntlet waves, `leave` from the intro or when it is over.
+   */
+  | {
+      readonly type: 'minigameChoose';
+      readonly choice: 'play' | 'next' | 'stop' | 'leave';
+      readonly side?: 0 | 1;
+      readonly bet?: number;
+      readonly uid?: UnitUid;
+    }
   | { readonly type: 'leaveNode' };
 
 export type ActionResult =

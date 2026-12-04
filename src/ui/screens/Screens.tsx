@@ -32,8 +32,11 @@ export function PrepareScreen() {
   if (!run || run.phase.kind !== 'prepare') return null;
   const node = run.map.nodes[run.phase.node];
   const kind = node?.type === 'boss' ? 'boss' : node?.type === 'elite' ? 'elite' : 'normal';
-  const label = kind === 'boss' ? 'Boss battle' : kind === 'elite' ? 'Elite battle' : 'Battle';
-  const row = run.recruitRow;
+  const only = run.phase.only;
+  const label =
+    kind === 'boss' ? 'Boss battle' : kind === 'elite' ? 'Elite battle' : only ? 'The puzzle board' : 'Battle';
+  // A puzzle board (spec 0059 step 5): no recruits, and only its chosen units fight.
+  const row = only ? null : run.recruitRow;
   const rerollCost = ctx.config.economy.recruit.rerollCost;
   const benchBlocked =
     row !== null && row.offers.some((o) => !o.sold && o.cost <= run.gold && !canAcquire(ctx, run, o.id));
@@ -112,6 +115,15 @@ export function PrepareScreen() {
         notice={
           node?.type === 'boss' && ctx.config.run.loss.boss === 'endRun' ? (
             <span className="pc-warn">Losing to the boss ends the run</span>
+          ) : only ? (
+            <span className="pc-warn">
+              Only these fight:{' '}
+              {only
+                .map((uid) => run.units.find((u) => u.uid === uid))
+                .map((u) => (u ? ctx.content.db.units[u.def]?.name : null))
+                .filter(Boolean)
+                .join(', ')}
+            </span>
           ) : null
         }
         action={

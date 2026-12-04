@@ -183,3 +183,39 @@
   align-items: center;
   gap: 6px;
 }
+/* The minigames (spec 0059 step 5). */
+.minigame-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.wager-sides {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.btn.wager-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  color: #2e2114;
+  background: rgba(255, 248, 230, 0.35);
+  border: 2px solid rgba(90, 60, 30, 0.45);
+  box-shadow: none;
+}
+.btn.wager-side.on,
+.btn.place-pick-unit.on {
+  border-color: var(--surface-inkRed);
+  box-shadow: 0 0 0 2px rgba(150, 40, 30, 0.35);
+}
+.brawl-row {
+  align-items: center;
+}
+.brawl-vs {
+  font-style: italic;
+  color: #3a2a18;
+}

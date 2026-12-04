@@ -40,7 +40,7 @@ export function autoPlace(ctx: GameCtx, defs: readonly UnitId[], team: Team, ter
   });
 }
 
-function scalingBonus(act: ActDef, floor: number): StatMods {
+export function scalingBonus(act: ActDef, floor: number): StatMods {
   const m = act.scaling.enemyStatMult[floor - 1] ?? 1;
   const pct = Math.round((m - 1) * 100);
   return pct === 0 ? {} : { pct: { maxHp: pct, attackDamage: pct } };

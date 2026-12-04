@@ -334,6 +334,15 @@ export interface BandDef {
   readonly championItem?: boolean;
 }
 
+/** A puzzle board's set enemy line (spec 0059 step 5): units on fixed cells of the enemy half. */
+export interface PuzzleDef {
+  readonly id: string;
+  readonly name: string;
+  /** One line on how to beat it. */
+  readonly hint: string;
+  readonly line: readonly { readonly def: UnitId; readonly x: number; readonly y: number }[];
+}
+
 /** What a place event rolls on arrival (spec 0059; each kind is built by the step that adds its place). */
 export type RollSpec =
   | { readonly kind: 'quests' }
@@ -458,6 +467,8 @@ export interface ContentDb {
   readonly quests: Readonly<Record<string, QuestDef>>;
   /** Bands an encounter meets (spec 0059 step 3). */
   readonly bands: Readonly<Record<string, BandDef>>;
+  /** Puzzle board lines (spec 0059 step 5). */
+  readonly puzzles: Readonly<Record<string, PuzzleDef>>;
   readonly acts: readonly ActDef[];
   /** Battlefield layouts (spec 0036). */
   readonly layouts: Readonly<Record<string, LayoutDef>>;

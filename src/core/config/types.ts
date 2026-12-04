@@ -228,5 +228,39 @@ export interface GameConfig {
       /** Floors ahead a watchtower shows. */
       readonly floors: number;
     };
+    /** The minigames (spec 0059 step 5); the numbers live in src/content/minigames.ts. */
+    readonly minigame: MinigameConfig;
+  };
+}
+
+/** Minigame numbers (spec 0059 step 5). */
+export interface MinigameConfig {
+  /** No single visit pays more gold than this (a won bet's stake back not counted). */
+  readonly maxGold: number;
+  readonly wager: {
+    /** Bets on offer, at most your gold. */
+    readonly bets: readonly number[];
+    /** A won bet pays bet × (1 + other side's power / your side's power), clamped to these. */
+    readonly multMin: number;
+    readonly multMax: number;
+  };
+  readonly puzzle: {
+    /** Units of yours that fight it: your strongest on the board. */
+    readonly units: number;
+    /** A win gives an item of this tier. */
+    readonly itemTier: number;
+  };
+  readonly gauntlet: {
+    /** Enemies in each wave. */
+    readonly counts: readonly number[];
+    /** Each wave's budget over the floor's battle budget. */
+    readonly budget: readonly number[];
+    /** Gold each won wave banks. */
+    readonly gold: readonly number[];
+  };
+  readonly brawl: {
+    readonly gold: number;
+    /** Attack the winner keeps, in %. */
+    readonly attackPct: number;
   };
 }

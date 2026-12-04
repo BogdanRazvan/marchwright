@@ -31,6 +31,7 @@ import {
   tradeUnit,
   withWound,
 } from './places';
+import { enterMinigame, minigameChoose, settleMinigame } from '../minigames';
 import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn, siegeSetup } from './siege';
 import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
@@ -55,6 +56,7 @@ import {
   type BattleContext,
   type BattleReward,
   type HealthLoss,
+  MINIGAME_CONTEXTS,
   type PlaceReturn,
   type RecruitOffer,
   RUN_STATE_VERSION,
@@ -156,6 +158,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     bounty: null,
     caravan: null,
     scouted: {},
+    seenMinigames: [],
     boughtSlots: 0,
     musterSlots: 0,
     evolution: null,
@@ -238,7 +241,9 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'startBattle': {
       if (ph.kind !== 'prepare') fail('No battle to start');
-      const board = boardUnits(s);
+      // A puzzle board (spec 0059 step 5): only its chosen units fight.
+      const only = ph.only;
+      const board = boardUnits(s).filter((u) => !only || only.includes(u.uid));
       if (board.length === 0) fail('Place at least one unit on the board');
       const used = new Set(
         board.flatMap((u) => (u.slot.kind === 'board' ? [u.slot.y * BOARD_W + u.slot.x] : [])),
@@ -259,6 +264,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       };
       const result = simulate(input, ctx);
       const won = result.winner === 'player';
+      const reward = battleReward(ctx, s, ph.node, won, ph.context, input);
+      const game = ph.minigame;
       s.phase = mut<Phase>({
         kind: 'battle',
         node: ph.node,
@@ -267,8 +274,23 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         attempt: ph.attempt,
         ...(ph.layout ? { layout: ph.layout } : {}),
         // The outcome is known now, so is the pay: shown when the fight ends (spec 0037).
-        reward: battleReward(ctx, s, ph.node, won, ph.context, input),
-        loss: won ? null : healthLoss(ctx, s, ph.node, result),
+        reward,
+        loss:
+          won || (ph.context && MINIGAME_CONTEXTS.has(ph.context))
+            ? null
+            : healthLoss(ctx, s, ph.node, result),
+        ...(game
+          ? {
+              minigame: {
+                ...game,
+                state: {
+                  stage: 'done' as const,
+                  outcome: won ? ('won' as const) : ('lost' as const),
+                  paid: reward,
+                },
+              },
+            }
+          : {}),
         ...(ph.context ? { context: ph.context } : {}),
         ...(ph.chosen ? { chosen: true } : {}),
         ...(ph.back ? { back: ph.back } : {}),
@@ -316,6 +338,12 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return;
     }
 
+    case 'minigameChoose': {
+      if (ph.kind !== 'minigame') fail('No minigame');
+      minigameChoose(ctx, s, ph, a);
+      return;
+    }
+
     case 'finishBattle': {
       if (ph.kind !== 'battle') fail('No battle to finish');
       finishBattle(ctx, s, ph.node, ph.won);
@@ -324,6 +352,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'recruitBuy': {
       const row = s.recruitRow;
+      if (ph.kind === 'prepare' && ph.only) fail('No recruits at a puzzle board');
       if (ph.kind !== 'prepare' || !row) fail('Nothing to recruit');
       const offer = row.offers[a.index];
       if (!offer || offer.sold) fail('Already recruited');
@@ -338,6 +367,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     }
 
     case 'recruitReroll': {
+      if (ph.kind === 'prepare' && ph.only) fail('No recruits at a puzzle board');
       if (ph.kind !== 'prepare' || !s.recruitRow) fail('Nothing to recruit');
       const cost = ctx.config.economy.recruit.rerollCost;
       if (s.gold < cost) fail('Not enough gold');
@@ -348,6 +378,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     }
 
     case 'recruitLock': {
+      if (ph.kind === 'prepare' && ph.only) fail('No recruits at a puzzle board');
       if (ph.kind !== 'prepare' || !s.recruitRow) fail('Nothing to lock');
       s.recruitRow.locked = !s.recruitRow.locked;
       return;
@@ -523,6 +554,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   promisesPassed(ctx, s, id);
   const seen = takeScouted(s, id);
   switch (node.type) {
+    case 'minigame':
+      enterMinigame(ctx, s, act, node);
+      return;
     case 'siege':
       enterSiege(ctx, s, act, node);
       settleBoard(ctx, s, s.phase.kind === 'prepare' ? s.phase.terrain : undefined);
@@ -631,6 +665,11 @@ function battleReward(
   const elite = node.type === 'elite';
   // A siege wave banks its gold in the siege instead (spec 0059 step 4).
   if (context === 'siege') return { gold: 0, item: null };
+  // A puzzle board won gives an item (spec 0059 step 5).
+  if (context === 'puzzle') {
+    const pool = itemPool(ctx, ctx.config.places.minigame.puzzle.itemTier);
+    return { gold: 0, item: won && pool.length ? stream(s, 'rewards', (r) => r.pick(pool)) : null };
+  }
   if (context === 'prisoner' || context === 'duel') {
     if (!won || context === 'prisoner') return { gold: 0, item: null };
     const best = [...(input?.enemy[0]?.items ?? [])].sort(
@@ -679,6 +718,8 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
       if (prev.reward.bounty.item) s.inventory.push(prev.reward.bounty.item);
     }
   }
+  // A minigame's fight (spec 0059 step 5): back to its panel; no health, no battle count.
+  if (prev?.minigame) return settleMinigame(ctx, s, prev.minigame, won);
   // The bounty's target fought (spec 0059 step 4): paid above when won, forfeit when lost.
   if (s.bounty?.target === nodeId && !prev?.context) {
     if (won) s.bounty = null;

@@ -195,6 +195,7 @@ export const nodeLabel: Record<string, string> = {
   siege: 'Siege',
   caravan: 'Caravan',
   watchtower: 'Watchtower',
+  minigame: 'Game',
 };
 
 export const nodeBlurb: Record<string, string> = {
@@ -213,6 +214,7 @@ export const nodeBlurb: Record<string, string> = {
   siege: 'Hold one placement through 3 waves; health carries over. Bank gold per wave, leave when you like.',
   caravan: 'Take a cart to the shop its mark shows: cheaper prices and a free item there.',
   watchtower: 'See the fights and offers on the floors ahead before you march.',
+  minigame: 'A game of skill or nerve: which one shows when you arrive. Never costs health.',
 };
 
 /** "5 gold" or "10 health": the price of a toll road (spec 0059). */

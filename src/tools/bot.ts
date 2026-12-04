@@ -224,6 +224,8 @@ const TOLL_HEALTH = 40;
 const LOW_HEALTH = 60;
 /** A siege: the bot fights on while its board's mean carried health is above this (spec 0059 step 4). */
 const SIEGE_GO_ON = 60;
+/** A gauntlet: the bot stops when its unit is under this much health, in % (spec 0059 step 5). */
+const GAUNTLET_STOP = 50;
 
 /** One decision. Returns the next state. */
 export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
@@ -280,7 +282,7 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       let rerolled = false;
       for (let guard = 0; guard < 16; guard++) {
         const row = st.recruitRow;
-        if (!row) break;
+        if (!row || ph.only) break;
         const open = row.offers.map((o, i) => ({ o, i })).filter(({ o }) => !o.sold && o.cost <= st.gold);
         const i = bestOffer(
           ctx,
@@ -352,6 +354,8 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
     case 'actCleared':
       return act(ctx, s, { type: 'leaveNode' });
+    case 'minigame':
+      return minigameStep(ctx, s);
     case 'siege': {
       // Fight on while the board's mean carried health is above SIEGE_GO_ON.
       const up = boardUnits(s).filter((u) => !ph.fallen.includes(u.uid));
@@ -430,6 +434,33 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   const floor = s.map.nodes[ph.node]?.floor ?? 1;
   if (open(bribe) && s.gold >= bribePrice(ctx, s, floor) + TOLL_GOLD_LEFT) return choose(bribe);
   return choose(fight);
+}
+
+/**
+ * A minigame (spec 0059 step 5). Wager: 5 on the side with more team power. Puzzle: play it (placed like
+ * a normal fight). Gauntlet: its strongest unit, stopping under GAUNTLET_STOP health. Brawl: only when its
+ * strongest unit outpowers the champion.
+ */
+function minigameStep(ctx: GameCtx, s: RunState): RunState {
+  const ph = s.phase;
+  if (ph.kind !== 'minigame') return s;
+  const leave = (): RunState => act(ctx, s, { type: 'minigameChoose', choice: 'leave' });
+  const st = ph.state;
+  if (st.stage === 'done') return leave();
+  if (st.stage === 'between')
+    return act(ctx, s, { type: 'minigameChoose', choice: (st.hp ?? 0) < GAUNTLET_STOP ? 'stop' : 'next' });
+  const best = [...s.units].sort((a, b) => power(ctx, b) - power(ctx, a) || a.uid - b.uid)[0];
+  const play = (extra: { side?: 0 | 1; bet?: number; uid?: number } = {}): RunState =>
+    tryAct(ctx, s, { type: 'minigameChoose', choice: 'play', ...extra });
+  const setup = ph.setup;
+  let next = s;
+  if (setup.game === 'wager') {
+    const bet = ctx.config.places.minigame.wager.bets[0] ?? 5;
+    if (s.gold >= bet) next = play({ side: (setup.power[0] ?? 0) >= (setup.power[1] ?? 0) ? 0 : 1, bet });
+  } else if (setup.game === 'puzzle') next = play();
+  else if (setup.game === 'gauntlet') next = best ? play({ uid: best.uid }) : s;
+  else if (best && power(ctx, best) > unitPower(ctx, setup.champion)) next = play();
+  return next === s ? leave() : next;
 }
 
 export function playRun(ctx: GameCtx, start: RunState, maxSteps = 5000): { final: RunState; log: BotLog } {

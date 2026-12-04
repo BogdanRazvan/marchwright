@@ -61,11 +61,11 @@ the champion, else leaves.
 
 ## Build plan
 
-1. Minigame phase, intro panel, `seenMinigames`, reward cap test, icon (a die and a cup), dock
-   text, satisfies **AC-4.1**
-2. Wager pit (`startPlaceBattle` with two AI sides; bet panel; refund on a wipe), satisfies
-   **AC-4.2**
-3. Puzzle board (prepare limited to 3, placed once), satisfies **AC-4.2**
-4. Gauntlet (waves on `hpPct`, go on or stop panel), satisfies **AC-4.2**
-5. Tavern brawl, satisfies **AC-4.2**
-6. Weight on, bot, sim, `npm run check`, commit, satisfies **AC-4.3**
+1. [x] Minigame phase, intro panel, `seenMinigames`, reward cap test, icon (a die and a cup), dock
+       text, satisfies **AC-4.1**
+2. [x] Wager pit (`startPlaceBattle` with two AI sides; bet panel; refund on a wipe), satisfies
+       **AC-4.2**
+3. [x] Puzzle board (prepare limited to 3, placed once), satisfies **AC-4.2**
+4. [x] Gauntlet (waves on `hpPct`, go on or stop panel), satisfies **AC-4.2**
+5. [x] Tavern brawl, satisfies **AC-4.2**
+6. [x] Weight on, bot, sim, `npm run check`, commit, satisfies **AC-4.3**

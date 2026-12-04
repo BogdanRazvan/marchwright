@@ -1,4 +1,5 @@
 import type { GameConfig } from '../core/config/types';
+import { minigameConfig } from './minigames';
 
 /** Every tunable number that isn't owned by a content entry. */
 export const config: GameConfig = {
@@ -181,5 +182,6 @@ export const config: GameConfig = {
     siege: { waveBudget: [0.8, 1.0, 1.2], waveGold: [5, 8, 12], itemTier: 2 },
     caravan: { priceMult: 0.5, itemTier: 2 },
     watchtower: { floors: 4 },
+    minigame: minigameConfig,
   },
 };

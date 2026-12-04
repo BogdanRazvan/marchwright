@@ -13,6 +13,13 @@ import { useGame } from '../store';
 import { getSettings, useSettings } from '../settings';
 import { music, playBattleEvent } from '../../audio';
 
+/** Battle titles for the minigames' fights (spec 0059 step 5). */
+const MINIGAME_TITLES: Record<string, string> = {
+  wager: 'The wager pit',
+  puzzle: 'The puzzle board',
+  gauntlet: 'The gauntlet',
+  brawl: 'The tavern brawl',
+};
 /**
  * Plays back the battle stored in the run. The outcome is already decided by the core; the
  * events are re-simulated from the stored input (deterministic) and handed to the renderer.
@@ -196,7 +203,9 @@ export function BattleScreen() {
         ? 'Elite battle'
         : siege
           ? `Siege: wave ${Math.min(siege.waves.length, siege.wave + (siege.lost ? 1 : 0))} of ${siege.waves.length}`
-          : 'Battle';
+          : phase.minigame
+            ? MINIGAME_TITLES[phase.minigame.game]
+            : 'Battle';
 
   return (
     <div className="battle-screen" style={frame}>
@@ -216,7 +225,11 @@ export function BattleScreen() {
         {done && (
           <div className={`battle-gains plate ${phase.won ? 'won' : 'lost'}`} role="status">
             <span className="bg-title">{phase.won ? 'Victory' : 'Defeat'}</span>
-            {siege ? (
+            {phase.minigame?.state.stage === 'between' ? (
+              <span className="bg-banked">
+                Banked <Gold amount={phase.minigame.state.banked ?? 0} size={20} />
+              </span>
+            ) : siege ? (
               <span className="bg-banked">
                 Banked <Gold amount={siege.banked.gold} size={20} />
                 {siege.banked.item ? ' and a combined item' : ''}

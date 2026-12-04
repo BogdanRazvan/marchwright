@@ -1833,3 +1833,37 @@ dropped.
 
 Another 4 or so places a run were mostly battles before, so a little less battle gold again; the bot
 also loses some bounty forfeits (it never routes toward its target). Not tuned in this step.
+
+## Change: the warband minigames (2026-12-04, spec 0059 step 5)
+
+The minigame place (a dice cup) gets its first four games, rules in `src/core/minigames/`, numbers in
+`src/content/minigames.ts`. A place rolls a game not played yet this run (`seenMinigames`), any once all
+are played. None costs health, and no visit pays more than 18 gold (a test checks every table).
+
+- **Wager pit**: two AI bands of the floor's budget fight; back one with 5, 10 or 15 gold. A win pays
+  the stake back plus bet × (other power / your side's power), the multiplier clamped to 1.2 to 3. A
+  simultaneous wipe refunds the bet.
+- **Puzzle board**: one of 4 set enemy lines, scaled by floor, against your 3 strongest board units,
+  placed on the prepare screen (no recruits there). A win gives a combined item.
+- **Gauntlet**: one unit against waves of 1, 2 and 3 enemies, carrying its health; each won wave banks
+  4, 6, 8 gold. Go on or stop after each; a fallen runner keeps what is banked and is wounded.
+- **Tavern brawl**: your strongest unit against a champion from the act's elite pool. Win: 10 gold and
+  +5% attack on that unit. Lose: it is wounded.
+
+Choices the spec left open, built this way: the brawl champion is one star above the most stars the
+floor's enemies may field (2★ while no 2★ enemies are allowed, and so on, at most 4★); a wager's winnings
+over the stake are capped at 18 (the stake back is not counted); gauntlet waves take the strongest 1, 2
+or 3 of a team rolled at 0.3, 0.5 and 0.7 of the floor's budget; minigame fights don't count as battles
+won or lost.
+
+Weight on: minigame 12, both acts. Saves below version 12 are dropped.
+
+`npm run sim -- --runs 500` (seeds 1 to 500):
+
+| Rule                   | Win rate | Act 1 cleared |
+| ---------------------- | -------- | ------------- |
+| Before: step 4         | 29.8%    | 59.8%         |
+| Warband minigames (on) | 29.2%    | 56.6%         |
+
+About 3 places a run become minigames, mostly in place of battles; they pay little gold and the bot plays
+them carefully. Not tuned in this step.

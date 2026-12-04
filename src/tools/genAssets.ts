@@ -407,6 +407,14 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('path', 'd="M28 40H72L66 26H34Z"', darken(c, 0.2), 2) +
     shape('path', 'd="M30 14Q50 0 70 14Q50 28 30 14Z"', lighten(palette.parchment, 0.1), 2) +
     shape('circle', 'cx="50" cy="14" r="5"', darken(c, 0.6), 1),
+  // A dice cup tipped over and a die rolled out of it (spec 0059 step 5).
+  minigame: (c) =>
+    shape('path', 'd="M8 30L40 14L58 50L26 66Z"', darken(c, 0.25), 2) +
+    shape('ellipse', 'cx="49" cy="32" rx="9" ry="20" transform="rotate(-27 49 32)"', darken(c, 0.55), 2) +
+    shape('rect', 'x="52" y="54" width="34" height="34" rx="6"', lighten(palette.parchment, 0.1), 2) +
+    shape('circle', 'cx="61" cy="63" r="3.5"', palette.ink, 0) +
+    shape('circle', 'cx="69" cy="71" r="3.5"', palette.ink, 0) +
+    shape('circle', 'cx="77" cy="79" r="3.5"', palette.ink, 0),
 };
 
 const NODE_TYPES = Object.keys(nodeGlyphArt) as NodeType[];

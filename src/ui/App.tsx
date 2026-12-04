@@ -11,6 +11,7 @@ import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
 import { EventScreen } from './screens/EventScreen';
 import { SiegeScreen } from './screens/SiegeScreen';
+import { MinigameScreen } from './screens/MinigameScreen';
 import {
   ActClearedScreen,
   PrepareScreen,
@@ -44,6 +45,8 @@ function PhaseScreen() {
       return <EventScreen />;
     case 'siege':
       return <SiegeScreen />;
+    case 'minigame':
+      return <MinigameScreen />;
     case 'rest':
       return <RestScreen />;
     case 'treasure':
