@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import {
-  actArena,
   HALF,
   boardTraits,
   fusionTargets,
@@ -41,6 +40,7 @@ import { Board3D, type Board3DUnit } from './Board3D';
 import { Modal } from './Modal';
 import { Tip } from './Tip';
 import { terrainInfo } from '../format';
+import { runArena } from '../devArena';
 
 const INV_SLOTS = 8;
 /** Keys for enemy units in the 3D lineup (player units use their uid). */
@@ -388,7 +388,7 @@ export function BoardEditor({
     units: boardUnits,
     terrain,
     benchSize: ctx.config.run.benchSize,
-    theme: run ? (actArena(ctx, run.seed, run.act) ?? undefined) : undefined,
+    theme: run ? (runArena(ctx, run) ?? undefined) : undefined,
     glow: freeBench,
     selected: selection?.kind === 'unit' ? selection.uid : null,
     targets: targets.map((t) => t.uid),

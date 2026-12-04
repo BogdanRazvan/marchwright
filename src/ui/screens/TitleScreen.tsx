@@ -1,6 +1,34 @@
 import { useState } from 'react';
 import { UnitFigure } from '../components/info';
 import { useGame } from '../store';
+import { ARENA_THEMES, ARENA_THEME_IDS, isArenaTheme, type ArenaThemeId } from '../../render3d/arenaThemes';
+import { getDevArena, setDevArena } from '../devArena';
+
+/** Development only: pin the arena the next runs fight on (the act's own pick when left on random). */
+function DevArenaPick() {
+  const [arena, setArena] = useState<ArenaThemeId | null>(getDevArena);
+  return (
+    <label className="seed-input">
+      <span>Arena (dev)</span>
+      <select
+        value={arena ?? ''}
+        onChange={(e) => {
+          const v = e.target.value;
+          const id = isArenaTheme(v) ? v : null;
+          setDevArena(id);
+          setArena(id);
+        }}
+      >
+        <option value="">Act's random arena</option>
+        {ARENA_THEME_IDS.map((id) => (
+          <option key={id} value={id}>
+            {ARENA_THEMES[id].name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 /** A marching column on the horizon: the first commons of each faction, in silhouette. */
 function MarchingColumn() {
@@ -92,6 +120,7 @@ export function TitleScreen() {
               placeholder="random"
             />
           </label>
+          {import.meta.env.DEV && <DevArenaPick />}
         </div>
         {hasSave && <p className="dim small">Starting a new run replaces your saved run.</p>}
         <div className="title-extra">

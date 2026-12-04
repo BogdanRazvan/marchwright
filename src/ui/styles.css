@@ -688,7 +688,8 @@ h3 {
   font-size: 16px;
   color: var(--dust);
 }
-.seed-input input {
+.seed-input input,
+.seed-input select {
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid var(--gilt-line);
   color: var(--parchment);
@@ -703,7 +704,12 @@ h3 {
 .seed-input input::placeholder {
   color: var(--faded);
 }
-.seed-input input:focus {
+.seed-input select {
+  width: 240px;
+  font-size: 18px;
+}
+.seed-input input:focus,
+.seed-input select:focus {
   outline: none;
   border-color: var(--gold);
 }

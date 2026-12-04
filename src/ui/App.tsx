@@ -23,7 +23,7 @@ import { TitleScreen } from './screens/TitleScreen';
 import { Stage } from './Stage';
 import { isTyping } from './typing';
 import { useGame } from './store';
-import { actArena } from '../core';
+import { getDevArena, runArena } from './devArena';
 import { prewarmArenas } from '../render3d/arena';
 import { BattleView3D } from '../render3d/BattleView3D';
 import { ARENA_THEME_IDS } from '../render3d/arenaThemes';
@@ -63,7 +63,7 @@ function usePrewarmArenas(): void {
   const seed = useGame((s) => s.run?.seed);
   const act = useGame((s) => s.run?.act);
   useEffect(() => {
-    const first = seed !== undefined && act !== undefined ? actArena(ctx, seed, act) : null;
+    const first = seed !== undefined && act !== undefined ? runArena(ctx, { seed, act }) : getDevArena();
     const acts = ctx.content.db.acts.flatMap((a) => a.arenas ?? []);
     prewarmArenas([...(first ? [first] : []), ...acts, ...ARENA_THEME_IDS]);
     // Warm a renderer's shaders once, off screen, when the browser is idle.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { actArena, simulate, teamTraits, type BattleResult } from '../../core';
+import { simulate, teamTraits, type BattleResult } from '../../core';
+import { runArena } from '../devArena';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
@@ -58,7 +59,7 @@ export function BattleScreen() {
   );
   const battleTerrain = phase?.input.terrain;
   // The act's board theme (2026-12-03): fixed for the whole act by the run's seed.
-  const arena = run ? actArena(ctx, run.seed, run.act) : null;
+  const arena = run ? runArena(ctx, run) : null;
 
   useEffect(() => {
     const el = host.current;
