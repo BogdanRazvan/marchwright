@@ -76,7 +76,7 @@ export default defineCharacter({
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
-    damageTakenFromOthers: 0.4, // takes 40% damage from anyone but his target
+    damageTakenFromOthers: 0.55, // takes 55% damage from anyone but his target
   },
   abilities: {
     cast: {
@@ -99,7 +99,7 @@ export default defineCharacter({
       name: 'Sworn Duel',
       role: 'Locks one foe in a duel and ignores the rest.',
       description:
-        'Each hit [stun:taunts] for [time:2s]. Takes only [shield:40% damage] from anyone but his target.',
+        'Each hit [stun:taunts] for [time:{0.0.0.durationSec}s]. Takes only [shield:55% damage] from anyone but his target.',
       headline: 'Duelist\'s focus',
       triggers: [
         {

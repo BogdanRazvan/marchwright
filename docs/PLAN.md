@@ -1665,3 +1665,6 @@ same stars and rarity (traits off, no items, shared teammates from outside the g
 - Priest: Medicine heals 230 then 40 a second for 4s (was 170 and 32): 390 in all, 1.45 times the
   Monk's. He was 6th of 9 (46.3% average); now 51.3% (4th). His ability text uses tokens for every
   number.
+- Knight Brother: takes 55% damage from anyone but his target (was 40%). He won 90% of 3v3 and
+  65.1% on average (2nd of 9); now 84% at 3v3 and 59.9% average (2nd). A 1.5s taunt was tried first
+  and did nothing: he attacks every 1.25s, so the taunt never lapses. The taunt text is a token now.
