@@ -1,6 +1,6 @@
 /**
  * Balance simulator: npm run sim -- --runs 500 [--seed 1] [--json report.json]
- * Plays full act-1 runs with the naive bot and prints win rate, floor reached, lives lost per
+ * Plays full act-1 runs with the naive bot and prints win rate, floor reached, health lost per
  * floor, and per-unit / per-item pick and win rates.
  */
 import { newRun } from '../core';
@@ -26,7 +26,7 @@ const cleared = new Array<number>(acts.length).fill(0);
 
 let wins = 0;
 const reached = new Array<number>(floors + 1).fill(0);
-const livesLost = new Array<number>(floors + 1).fill(0);
+const healthLost = new Array<number>(floors + 1).fill(0);
 const unitPicks = new Map<string, number>();
 const unitRuns = new Map<string, { runs: number; wins: number }>();
 const itemRuns = new Map<string, { runs: number; wins: number }>();
@@ -40,7 +40,7 @@ for (let r = 0; r < runs; r++) {
   for (let a = 0; a < acts.length; a++) if (final.act > a || won) cleared[a] = (cleared[a] ?? 0) + 1;
   const floor = final.map.nodes[final.path[final.path.length - 1] ?? '']?.floor ?? 0;
   reached[floor] = (reached[floor] ?? 0) + 1;
-  final.stats.livesLostByFloor.forEach((n, f) => (livesLost[f] = (livesLost[f] ?? 0) + n));
+  final.stats.healthLostByFloor.forEach((n, f) => (healthLost[f] = (healthLost[f] ?? 0) + n));
   for (const id of log.picks) unitPicks.set(id, (unitPicks.get(id) ?? 0) + 1);
   // Final warband composition: what the run ended with.
   for (const id of new Set(final.units.map((u) => u.def))) {
@@ -74,12 +74,12 @@ acts.forEach((act, i) => {
 });
 console.log('');
 
-console.log('Floor reached (where the run ended)   Lives lost per run, by floor');
+console.log('Floor reached (where the run ended)   Health lost per run, by floor');
 for (let f = 1; f <= floors; f++) {
   const n = reached[f] ?? 0;
   const bar = '#'.repeat(Math.round((40 * n) / runs));
   console.log(
-    `  ${rpad(String(f), 2)}  ${rpad(pct(n, runs), 6)} ${pad(bar, 28)}  ${((livesLost[f] ?? 0) / runs).toFixed(3)}`,
+    `  ${rpad(String(f), 2)}  ${rpad(pct(n, runs), 6)} ${pad(bar, 28)}  ${((healthLost[f] ?? 0) / runs).toFixed(2)}`,
   );
 }
 
@@ -111,7 +111,7 @@ if (jsonPath) {
         runs,
         winRate: wins / runs,
         reached,
-        livesLostPerRun: livesLost.map((n) => n / runs),
+        healthLostPerRun: healthLost.map((n) => n / runs),
         units: Object.fromEntries(unitRuns),
         items: Object.fromEntries(itemRuns),
         picks: Object.fromEntries(unitPicks),

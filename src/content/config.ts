@@ -68,8 +68,18 @@ export const config: GameConfig = {
     forestRangedDodge: 0.1,
   },
   run: {
-    lives: 3,
-    loss: { livesLost: 1, goldOnLoss: false, boss: 'endRun' },
+    health: 100,
+    // A loss costs the floor base plus perStar for each enemy star still standing (spec 0059 step 1).
+    // The base rises from 3 to 10 over the 22 floors of an act. Tuned with `npm run sim` (2026-12-04):
+    // the spec's 2 to 8 and 2 per star won 40.8%, up from 29.8% on 3 lives; this wins about the same.
+    loss: {
+      floorBase: [3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10],
+      actAdd: 2,
+      perStar: 3,
+      eliteMult: 1.5,
+      goldOnLoss: false,
+      boss: 'endRun',
+    },
     // No starting picks: the first units are recruited with this (4 gold plus three free picks before). Tuned with `npm run sim`.
     startingGold: 10,
     offerSize: 3,
@@ -138,5 +148,5 @@ export const config: GameConfig = {
     },
   },
   shop: { unitSlots: 4, itemSlots: 2, componentPrice: 5, rerollCost: 1 },
-  rest: { lifeRestore: 1, boardBoostPct: { maxHp: 8, attackDamage: 8 } },
+  rest: { heal: 20, boardBoostPct: { maxHp: 8, attackDamage: 8 } },
 };

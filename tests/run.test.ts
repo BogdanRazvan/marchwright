@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { availableNodes } from '../src/core/map/generate';
 import { previewEquip } from '../src/core/run/items';
 import { boardUnits } from '../src/core/run/roster';
-import { applyAction, newRun } from '../src/core/run/run';
+import { applyAction, eventHealthCost, healthLoss, newRun } from '../src/core/run/run';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
 import { playRun } from '../src/tools/bot';
 import { contentDb, createGameCtx } from '../src/content';
@@ -55,7 +55,7 @@ describe('run flow', () => {
     let s = newRun(ctx, 1);
     if (s.phase.kind !== 'prepare') throw new Error('expected the first fight');
     expect(s.units).toHaveLength(0);
-    expect(s.lives).toBe(3);
+    expect(s.health).toBe(100);
     // Floor 1 is one battle; the way forward is picked after it.
     expect(s.map.start).toEqual([s.phase.node]);
     expect(Object.values(s.map.nodes).filter((n) => n.floor === 1)).toHaveLength(1);
@@ -120,15 +120,17 @@ describe('run flow', () => {
     };
     s = ok(s, { type: 'startBattle' });
     expect(s.phase.kind === 'battle' && s.phase.won).toBe(false);
+    const loss = s.phase.kind === 'battle' ? s.phase.loss : null;
+    expect(loss?.total).toBeGreaterThan(0);
     s = ok(s, { type: 'finishBattle' });
-    expect(s.lives).toBe(2);
+    expect(s.health).toBe(100 - (loss?.total ?? 0));
     // No reward screen (spec 0037): the loss gold is paid and the map comes back.
     expect(s.gold).toBe(gold + ctx.config.economy.recruit.lossGold);
     expect(s.phase.kind).toBe('map');
-    expect(s.stats.livesLostByFloor[1]).toBe(1);
+    expect(s.stats.healthLostByFloor[1]).toBe(loss?.total);
   });
 
-  it('losing to the boss ends the run regardless of lives', () => {
+  it('losing to the boss ends the run regardless of health', () => {
     let s = withRoster([unit('squire', { kind: 'board', x: 0, y: 6 })]);
     const pre = Object.values(s.map.nodes).find((n) => n.floor === 14)!;
     s = { ...s, path: [pre.id] };
@@ -139,8 +141,8 @@ describe('run flow', () => {
     expect(s.phase).toEqual({ kind: 'ended', outcome: 'defeat' });
   });
 
-  it('zero lives ends the run', () => {
-    let s = withRoster([unit('squire', { kind: 'board', x: 0, y: 6 })], { lives: 1 });
+  it('zero health ends the run', () => {
+    let s = withRoster([unit('squire', { kind: 'board', x: 0, y: 6 })], { health: 1 });
     s = ok(s, { type: 'chooseNode', node: s.map.start[0]! });
     if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
     s = { ...s, phase: { ...s.phase, enemy: s.phase.enemy.map((e) => ({ ...e, star: 3 })) } };
@@ -162,17 +164,19 @@ describe('run flow', () => {
     expect(err(s, { type: 'moveUnit', uid: 1, to: { kind: 'board', x: 0, y: 1 } })).toMatch(/player cell/);
   });
 
-  it('rest: restore a life or boost board units permanently', () => {
+  it('rest: heal or boost board units permanently', () => {
     const base = withRoster([unit('genin', { kind: 'board', x: 0, y: 4 }), unit('squire', bench(0))], {
-      lives: 2,
+      health: 50,
     });
     const node = Object.values(base.map.nodes).find((n) => n.type === 'rest')!;
     const resting: RunState = { ...base, phase: { kind: 'rest', node: node.id } };
-    expect(ok(resting, { type: 'restChoose', choice: 'life' }).lives).toBe(3);
+    expect(ok(resting, { type: 'restChoose', choice: 'heal' }).health).toBe(70);
+    // Never above the most.
+    expect(ok({ ...resting, health: 95 }, { type: 'restChoose', choice: 'heal' }).health).toBe(100);
     const boosted = ok(resting, { type: 'restChoose', choice: 'boost' });
     expect(boosted.units[0]?.bonus.pct?.maxHp).toBe(8);
     expect(boosted.units[1]?.bonus).toEqual({});
-    expect(err({ ...resting, lives: 3 }, { type: 'restChoose', choice: 'life' })).toMatch(/full/);
+    expect(err({ ...resting, health: 100 }, { type: 'restChoose', choice: 'heal' })).toMatch(/full health/);
   });
 
   it('shop: buy, reroll, and gold checks', () => {
@@ -210,7 +214,7 @@ describe('run flow', () => {
     expect(err(s, { type: 'leaveNode' })).toMatch(/choice/);
     s = ok(s, { type: 'eventChoose', index: 0 });
     expect(s.gold).toBe(15);
-    expect(s.lives).toBe(2);
+    expect(s.health).toBe(85);
     s = ok(s, { type: 'leaveNode' });
     expect(s.phase.kind).toBe('map');
     const shrine: RunState = {
@@ -537,18 +541,23 @@ describe('items in the run', () => {
   });
 });
 
-describe('events never take the last life', () => {
-  const shrine = (lives: number): RunState => {
-    const s = withRoster([unit('squire', { kind: 'board', x: 3, y: 6 })], { lives });
+describe('events never take the last of your health', () => {
+  const shrine = (health: number): RunState => {
+    const s = withRoster([unit('squire', { kind: 'board', x: 3, y: 6 })], { health });
     const node = Object.values(s.map.nodes).find((n) => n.type === 'event')!;
     return { ...s, phase: { kind: 'event', node: node.id, event: 'wayside_shrine', chosen: null } };
   };
   const bloodChoice = ctx.content.db.events.wayside_shrine!.choices.findIndex((c) =>
-    c.outcomes.some((o) => o.kind === 'lives' && o.amount < 0),
+    c.outcomes.some((o) => o.kind === 'health' && o.amount < 0),
   );
+  const cost = eventHealthCost(ctx.content.db.events.wayside_shrine!.choices[bloodChoice]!);
 
-  it('refuses a choice that would cost the last life', () => {
-    expect(err(shrine(1), { type: 'eventChoose', index: bloodChoice })).toMatch(/last life/);
+  it('costs 15 health', () => {
+    expect(cost).toBe(15);
+  });
+
+  it('refuses a choice that would cost the last of your health', () => {
+    expect(err(shrine(cost), { type: 'eventChoose', index: bloodChoice })).toMatch(/last of your health/);
   });
 
   it('lets you walk away only when no choice can be taken', () => {
@@ -557,17 +566,78 @@ describe('events never take the last life', () => {
     );
     expect(offering).toBeGreaterThanOrEqual(0);
     // Gold for the offering: a choice is open, so leaving without one is refused.
-    expect(err({ ...shrine(1), gold: 50 }, { type: 'leaveNode' })).toMatch(/choice/);
-    // No gold and the last life: nothing can be taken, so the event can be left.
+    expect(err({ ...shrine(cost), gold: 50 }, { type: 'leaveNode' })).toMatch(/choice/);
+    // No gold and too little health: nothing can be taken, so the event can be left.
     const free = ctx.content.db.events.wayside_shrine!.choices.every(
-      (c) => c.requires?.gold !== undefined || c.outcomes.some((o) => o.kind === 'lives' && o.amount < 0),
+      (c) => c.requires?.gold !== undefined || c.outcomes.some((o) => o.kind === 'health' && o.amount < 0),
     );
-    if (free) expect(ok({ ...shrine(1), gold: 0 }, { type: 'leaveNode' }).phase.kind).toBe('map');
+    if (free) expect(ok({ ...shrine(cost), gold: 0 }, { type: 'leaveNode' }).phase.kind).toBe('map');
   });
 
-  it('allows it with lives to spare', () => {
-    const s = ok(shrine(2), { type: 'eventChoose', index: bloodChoice });
-    expect(s.lives).toBe(1);
+  it('allows it with health to spare', () => {
+    const s = ok(shrine(cost + 1), { type: 'eventChoose', index: bloodChoice });
+    expect(s.health).toBe(1);
     expect(s.phase.kind).toBe('event');
+  });
+});
+
+describe('the health a lost fight costs (spec 0059 step 1)', () => {
+  const s = newRun(ctx, 1);
+  const nodeAt = (type: string): string => Object.values(s.map.nodes).find((n) => n.type === type)!.id;
+  const enemy = (def: string, survived: boolean) =>
+    ({ uid: 0, team: 'enemy', def, damageDealt: 0, damageTaken: 0, healing: 0, survived }) as const;
+  const loss = ctx.config.run.loss;
+
+  it('floor 1: base plus perStar for each enemy star still standing', () => {
+    const star = (d: string): number => ctx.content.db.units[d]!.stars;
+    expect([star('squire'), star('marshal')]).toEqual([1, 2]);
+    const stats = [
+      enemy('squire', true),
+      enemy('marshal', true),
+      enemy('squire', true),
+      enemy('marshal', false),
+      { ...enemy('marshal', true), team: 'player' as const },
+    ];
+    const l = healthLoss(ctx, s, s.map.start[0]!, { stats });
+    expect(s.map.nodes[s.map.start[0]!]?.floor).toBe(1);
+    const b = loss.floorBase[0]!;
+    expect(l).toMatchObject({ base: b, stars: 4, total: b + loss.perStar * 4 });
+  });
+
+  it("the spec's example: 1★, 2★, 1★ standing on floor 1 at base 2 and 2 per star costs 10", () => {
+    const c = {
+      ...ctx,
+      config: { ...ctx.config, run: { ...ctx.config.run, loss: { ...loss, floorBase: [2], perStar: 2 } } },
+    };
+    const stats = [enemy('squire', true), enemy('marshal', true), enemy('squire', true)];
+    expect(healthLoss(c, s, s.map.start[0]!, { stats }).total).toBe(10);
+  });
+
+  it('a wipe on both sides costs only the base', () => {
+    expect(healthLoss(ctx, s, s.map.start[0]!, { stats: [enemy('squire', false)] }).total).toBe(
+      loss.floorBase[0],
+    );
+  });
+
+  it('an elite multiplies, rounded up', () => {
+    const node = nodeAt('elite');
+    const floor = s.map.nodes[node]!.floor;
+    const base = loss.floorBase[floor - 1]!;
+    const l = healthLoss(ctx, s, node, { stats: [enemy('squire', true)] });
+    const sum = base + loss.perStar;
+    expect(l.mult).toBe(loss.eliteMult);
+    expect(l.total).toBe(Math.ceil(sum * loss.eliteMult));
+    // An odd sum rounds up, never down (with the 1.5 multiplier).
+    if (loss.eliteMult === 1.5 && sum % 2 === 1) expect(l.total).toBe(sum * 1.5 + 0.5);
+  });
+
+  it('the boss takes all of it', () => {
+    expect(healthLoss(ctx, { ...s, health: 37 }, s.map.boss, { stats: [] }).total).toBe(37);
+  });
+
+  it('act 2 adds to every base', () => {
+    expect(healthLoss(ctx, { ...s, act: 1 }, s.map.start[0]!, { stats: [] }).base).toBe(
+      (loss.floorBase[0] ?? 0) + loss.actAdd,
+    );
   });
 });

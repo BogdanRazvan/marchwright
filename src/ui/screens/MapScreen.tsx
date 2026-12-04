@@ -72,7 +72,7 @@ export function MapScreen() {
   const current = run.path[run.path.length - 1];
   const nodes = Object.values(map.nodes);
   const bossLoss =
-    ctx.config.run.loss.boss === 'endRun' ? 'Losing ends the run.' : 'Losing costs a life; you can retry.';
+    ctx.config.run.loss.boss === 'endRun' ? 'Losing ends the run.' : 'Losing costs health; you can retry.';
   const blurb = (type: string): string =>
     type === 'boss' ? `${nodeBlurb.boss?.split('.')[0]}. ${bossLoss}` : (nodeBlurb[type] ?? '');
   const leadsTo = (n: MapNode): string => {

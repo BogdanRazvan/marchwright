@@ -1,7 +1,7 @@
 # 0059. Map places and routes that cost something
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

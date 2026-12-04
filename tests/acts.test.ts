@@ -63,7 +63,7 @@ describe('acts', () => {
     for (const id of map.start) expect(map.nodes[id]?.floor).toBe(offset + 1);
   });
 
-  it('marches on into act 2 with the same warband, gold and lives', () => {
+  it('marches on into act 2 with the same warband, gold and health', () => {
     const cleared = clearedRun();
     expect(cleared.phase).toEqual({ kind: 'actCleared', act: 0 });
     const s = ok(cleared, { type: 'leaveNode' });
@@ -71,11 +71,11 @@ describe('acts', () => {
     expect(s.phase.kind).toBe('map');
     expect(s.path).toEqual([]);
     expect(s.map.firstFloor).toBe(actFloorOffset(ctx, 1) + 1);
-    expect([s.units, s.inventory, s.gold, s.lives]).toEqual([
+    expect([s.units, s.inventory, s.gold, s.health]).toEqual([
       cleared.units,
       cleared.inventory,
       cleared.gold,
-      cleared.lives,
+      cleared.health,
     ]);
     // Floors carry on: the board keeps the size it had at the end of act 1.
     expect(activeFloor(s)).toBe(actFloorOffset(ctx, 1) + 1);

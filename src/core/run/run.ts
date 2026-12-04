@@ -1,11 +1,11 @@
 import { simulate } from '../battle/simulate';
 import { BOARD_W, COLUMN_ORDER, PLAYER_ROWS } from '../board';
-import type { BattleInput, BattleUnitSetup } from '../battle/types';
+import type { BattleInput, BattleResult, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef, EventChoice, EventOutcome } from '../defs';
 import type { NodeId } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
-import { actFloorOffset } from './acts';
+import { actFloorOffset, localFloor } from './acts';
 import type { MapNode } from '../map/types';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';
@@ -30,6 +30,7 @@ import {
   type Phase,
   type PlayerAction,
   type BattleReward,
+  type HealthLoss,
   type RecruitOffer,
   RUN_STATE_VERSION,
   type RunState,
@@ -37,7 +38,7 @@ import {
 
 /**
  * Why an event choice can't be taken now, or null when it can: its gold, item or bench needs, and never
- * the last life (your call, 2026-12-02).
+ * the last of your health (your call, 2026-12-02; health since spec 0059 step 1).
  */
 export function eventChoiceBlocked(s: RunState, choice: EventChoice): string | null {
   const req = choice.requires;
@@ -45,13 +46,42 @@ export function eventChoiceBlocked(s: RunState, choice: EventChoice): string | n
   if (req?.items !== undefined && s.inventory.length < req.items) return 'Not enough items';
   if (req?.benchUnits !== undefined && s.units.filter((u) => u.slot.kind === 'bench').length < req.benchUnits)
     return 'Not enough units on the bench';
-  if (eventLivesCost(choice) >= s.lives) return 'That would cost your last life';
+  if (eventHealthCost(choice) >= s.health) return 'That would cost the last of your health';
   return null;
 }
 
-/** Lives an event choice takes (0 when it takes none). */
-export function eventLivesCost(choice: EventChoice): number {
-  return choice.outcomes.reduce((n, o) => (o.kind === 'lives' && o.amount < 0 ? n - o.amount : n), 0);
+/** Health an event choice takes (0 when it takes none). */
+export function eventHealthCost(choice: EventChoice): number {
+  return choice.outcomes.reduce((n, o) => (o.kind === 'health' && o.amount < 0 ? n - o.amount : n), 0);
+}
+
+/**
+ * What losing this fight costs (spec 0059 step 1): the floor's base plus `perStar` for each enemy star
+ * still standing, times the elite multiplier, rounded up. A boss loss in 'endRun' mode takes it all.
+ */
+export function healthLoss(
+  ctx: GameCtx,
+  s: Pick<RunState, 'act' | 'health' | 'map'>,
+  nodeId: NodeId,
+  result: Pick<BattleResult, 'stats'>,
+): HealthLoss {
+  const node = s.map.nodes[nodeId];
+  if (!node) fail('Unknown node');
+  const loss = ctx.config.run.loss;
+  const actId = ctx.content.db.acts[s.act]?.id ?? '';
+  const floor = Math.max(1, localFloor(ctx, actId, node.floor));
+  const table = loss.floorBase;
+  const base = (table[floor - 1] ?? table[table.length - 1] ?? 0) + loss.actAdd * s.act;
+  const stars = result.stats.reduce(
+    (n, u) => (u.team === 'enemy' && u.survived ? n + (ctx.content.db.units[u.def]?.stars ?? 1) : n),
+    0,
+  );
+  const mult = node.type === 'elite' ? loss.eliteMult : 1;
+  const total =
+    node.type === 'boss' && loss.boss === 'endRun'
+      ? s.health
+      : Math.ceil((base + loss.perStar * stars) * mult);
+  return { base, stars, perStar: loss.perStar, mult, total };
 }
 
 export function currentAct(ctx: GameCtx, s: RunState): ActDef {
@@ -62,7 +92,7 @@ export function currentAct(ctx: GameCtx, s: RunState): ActDef {
 
 /**
  * March on into `act`: its map (from the run's map stream, floors after the acts before it), an empty
- * path and the map screen. Warband, items, gold and lives carry over.
+ * path and the map screen. Warband, items, gold and health carry over.
  */
 function startAct(ctx: GameCtx, s: Draft, act: number): void {
   const a = ctx.content.db.acts[act];
@@ -72,7 +102,7 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   s.act = act;
   s.map = mut(shiftMap(map, offset));
   s.path = [];
-  while (s.stats.livesLostByFloor.length < offset + a.map.floors + 1) s.stats.livesLostByFloor.push(0);
+  while (s.stats.healthLostByFloor.length < offset + a.map.floors + 1) s.stats.healthLostByFloor.push(0);
   s.phase = { kind: 'map' };
 }
 
@@ -102,7 +132,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     rng,
     map: mut(map),
     path: [],
-    lives: ctx.config.run.lives,
+    health: ctx.config.run.health,
     gold: ctx.config.run.startingGold,
     nextUid: 1,
     units: [],
@@ -115,7 +145,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     stats: {
       battlesWon: 0,
       battlesLost: 0,
-      livesLostByFloor: Array.from({ length: offset + a.map.floors + 1 }, () => 0),
+      healthLostByFloor: Array.from({ length: offset + a.map.floors + 1 }, () => 0),
       unitsPicked: [],
       unitsEvolved: [],
       itemsBuilt: [],
@@ -217,6 +247,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ph.layout ? { layout: ph.layout } : {}),
         // The outcome is known now, so is the pay: shown when the fight ends (spec 0037).
         reward: battleReward(ctx, s, ph.node, won),
+        loss: won ? null : healthLoss(ctx, s, ph.node, result),
       });
       return;
     }
@@ -294,9 +325,9 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'restChoose': {
       if (ph.kind !== 'rest') fail('Not resting');
-      if (a.choice === 'life') {
-        if (s.lives >= ctx.config.run.lives) fail('Already at full lives');
-        s.lives = Math.min(ctx.config.run.lives, s.lives + ctx.config.rest.lifeRestore);
+      if (a.choice === 'heal') {
+        if (s.health >= ctx.config.run.health) fail('Already at full health');
+        s.health = Math.min(ctx.config.run.health, s.health + ctx.config.rest.heal);
       } else {
         const b = ctx.config.rest.boardBoostPct;
         for (const u of boardUnits(s))
@@ -316,7 +347,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       if (why) fail(why);
       for (const o of choice.outcomes) applyOutcome(ctx, s, o);
       ph.chosen = a.index;
-      if (s.lives <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
+      if (s.health <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
       return;
     }
 
@@ -330,7 +361,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         return;
       }
       if (ph.kind === 'event') {
-        // Walking away is allowed only when no choice can be taken (no gold, last life...).
+        // Walking away is allowed only when no choice can be taken (no gold, last of your health...).
         const ev = ctx.content.db.events[ph.event];
         if (ph.chosen === null && ev?.choices.some((c) => eventChoiceBlocked(s, c) === null))
           fail('Make a choice first');
@@ -434,10 +465,11 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   }
 
   s.stats.battlesLost += 1;
-  const lost = node.type === 'boss' && loss.boss === 'endRun' ? s.lives : Math.min(s.lives, loss.livesLost);
-  s.lives -= lost;
-  s.stats.livesLostByFloor[node.floor] = (s.stats.livesLostByFloor[node.floor] ?? 0) + lost;
-  if (s.lives <= 0) {
+  const cost = prev?.loss?.total ?? (node.type === 'boss' && loss.boss === 'endRun' ? s.health : 0);
+  const lost = Math.min(s.health, cost);
+  s.health -= lost;
+  s.stats.healthLostByFloor[node.floor] = (s.stats.healthLostByFloor[node.floor] ?? 0) + lost;
+  if (s.health <= 0) {
     s.phase = { kind: 'ended', outcome: 'defeat' };
     return;
   }
@@ -469,8 +501,8 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome): void {
     case 'gold':
       s.gold = Math.max(0, s.gold + o.amount);
       return;
-    case 'lives':
-      s.lives = Math.min(ctx.config.run.lives, s.lives + o.amount);
+    case 'health':
+      s.health = Math.max(0, Math.min(ctx.config.run.health, s.health + o.amount));
       return;
     case 'item':
       s.inventory.push(o.item);

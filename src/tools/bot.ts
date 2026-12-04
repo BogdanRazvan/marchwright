@@ -10,6 +10,7 @@ import {
   availableNodes,
   benchUnits,
   canAcquire,
+  eventHealthCost,
   nextSlotPrice,
   previewEquip,
   teamSize,
@@ -184,6 +185,8 @@ export function equipGreedy(ctx: GameCtx, s: RunState): RunState {
 }
 
 const NODE_PREF = ['treasure', 'battle', 'shop', 'event', 'rest', 'elite', 'boss'] as const;
+/** Under this much health the bot heals at rests, heads for them, and skips event choices that cost health. */
+const LOW_HEALTH = 60;
 
 /** One decision. Returns the next state. */
 export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
@@ -195,8 +198,8 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       const ranked = [...opts].sort((a, b) => {
         const ta = s.map.nodes[a]?.type ?? 'battle';
         const tb = s.map.nodes[b]?.type ?? 'battle';
-        const pa = ta === 'rest' && s.lives < ctx.config.run.lives ? -1 : NODE_PREF.indexOf(ta);
-        const pb = tb === 'rest' && s.lives < ctx.config.run.lives ? -1 : NODE_PREF.indexOf(tb);
+        const pa = ta === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(ta);
+        const pb = tb === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(tb);
         return pa - pb || (a < b ? -1 : 1);
       });
       return act(ctx, s, { type: 'chooseNode', node: ranked[0] as string });
@@ -262,17 +265,23 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     case 'event': {
       if (ph.chosen !== null) return act(ctx, s, { type: 'leaveNode' });
       const ev = ctx.content.db.events[ph.event];
+      // The first choice that can be taken, but not one whose health cost would leave it low while
+      // another is open.
+      let fallback: RunState | null = null;
       for (let i = 0; i < (ev?.choices.length ?? 0); i++) {
         const r = applyAction(ctx, s, { type: 'eventChoose', index: i });
-        // Avoid choices that cost a life when low.
-        const costsLife = ev?.choices[i]?.outcomes.some((o) => o.kind === 'lives' && o.amount < 0);
-        if (r.ok && !(costsLife && s.lives <= 1)) return r.state;
+        if (!r.ok) continue;
+        const choice = ev?.choices[i];
+        const cost = choice ? eventHealthCost(choice) : 0;
+        if (!(cost > 0 && s.health - cost < LOW_HEALTH)) return r.state;
+        fallback ??= r.state;
       }
-      // Nothing can be taken (no gold, the last life): walk away.
+      if (fallback) return fallback;
+      // Nothing can be taken (no gold, the last of the health): walk away.
       return act(ctx, s, { type: 'leaveNode' });
     }
     case 'rest':
-      return act(ctx, s, { type: 'restChoose', choice: s.lives < ctx.config.run.lives ? 'life' : 'boost' });
+      return act(ctx, s, { type: 'restChoose', choice: s.health < LOW_HEALTH ? 'heal' : 'boost' });
     case 'treasure':
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
     case 'actCleared':

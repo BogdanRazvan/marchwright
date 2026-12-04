@@ -90,11 +90,21 @@ export interface GameConfig {
     readonly forestRangedDodge: number;
   };
   readonly run: {
-    readonly lives: number; // 3
+    /** Health a run starts with, and the most it can hold (spec 0059 step 1). */
+    readonly health: number; // 100
+    /**
+     * Health a lost fight costs: `floorBase[actFloor - 1] + actAdd * act + perStar * surviving enemy
+     * stars`, times `eliteMult` on an elite, rounded up. A simultaneous wipe counts every enemy as fallen.
+     */
     readonly loss: {
-      readonly livesLost: number;
+      /** Per floor of an act (1-based floor - 1); past the end, the last entry. */
+      readonly floorBase: readonly number[];
+      /** Added to every floor base per act after the first. */
+      readonly actAdd: number;
+      readonly perStar: number;
+      readonly eliteMult: number;
       readonly goldOnLoss: boolean;
-      /** 'endRun' = losing to the boss ends the run regardless of lives; 'retry' = lose livesLost and refight. */
+      /** 'endRun' = losing to the boss ends the run regardless of health; 'retry' = take the loss and refight. */
       readonly boss: 'endRun' | 'retry';
     };
     readonly startingGold: number;
@@ -159,7 +169,8 @@ export interface GameConfig {
     readonly rerollCost: number;
   };
   readonly rest: {
-    readonly lifeRestore: number;
+    /** Health a rest heals, up to `run.health`. */
+    readonly heal: number;
     readonly boardBoostPct: { readonly maxHp: number; readonly attackDamage: number };
   };
 }

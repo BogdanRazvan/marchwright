@@ -20,26 +20,30 @@ export interface HistoryBattle {
   readonly input: BattleInput;
   readonly reward: BattleReward | null;
   readonly layout: string | null;
-  /** Before the fight. */
-  readonly lives: number;
+  /** Before the fight (records before spec 0059 step 1 hold `lives` instead). */
+  readonly health?: number;
+  readonly lives?: number;
+  /** Health the fight took (absent on older records). */
+  readonly healthLost?: number;
   readonly gold: number;
   /** The whole warband (board and bench) as it went in. */
   readonly warband: readonly HistoryUnit[];
 }
 
-/** An event choice (your call, 2026-12-02: events can cost lives, so they belong in the record). */
+/** An event choice (your call, 2026-12-02: events can cost health, so they belong in the record). */
 export interface HistoryEvent {
   readonly act: number;
   readonly floor: number;
   readonly event: string;
   readonly title: string;
   readonly choice: string;
-  /** Before the choice. */
-  readonly lives: number;
+  /** Before the choice (records before spec 0059 step 1 hold `lives` instead). */
+  readonly health?: number;
+  readonly lives?: number;
   readonly gold: number;
 }
 
-/** What ended the run: the fight or event that took the last life, or the menu. */
+/** What ended the run: the fight or event that took the last of your health, or the menu. */
 export type HistoryEnd =
   | { readonly kind: 'battle'; readonly floor: number }
   | { readonly kind: 'event'; readonly floor: number; readonly title: string; readonly choice: string }
@@ -189,11 +193,11 @@ export function recordStep(ctx: GameCtx, prev: RunState, next: RunState, now: nu
   if (ph.kind === 'event' && chose) {
     const ev = ctx.content.db.events[ph.event];
     const index = next.phase.kind === 'event' ? next.phase.chosen : null;
-    // The run ended on the choice: find it as the one whose outcomes took the last lives.
+    // The run ended on the choice: find it as the one whose outcomes took the last of your health.
     const choice =
       index !== null && index !== undefined
         ? ev?.choices[index]
-        : ev?.choices.find((c) => c.outcomes.some((o) => o.kind === 'lives' && o.amount < 0));
+        : ev?.choices.find((c) => c.outcomes.some((o) => o.kind === 'health' && o.amount < 0));
     const node = prev.map.nodes[ph.node];
     const entry: HistoryEvent = {
       act: prev.act,
@@ -201,7 +205,7 @@ export function recordStep(ctx: GameCtx, prev: RunState, next: RunState, now: nu
       event: ph.event,
       title: ev?.title ?? ph.event,
       choice: choice?.label ?? '?',
-      lives: prev.lives,
+      health: prev.health,
       gold: prev.gold,
     };
     (rec as { events?: HistoryEvent[] }).events = [...(rec.events ?? []), entry];
@@ -217,7 +221,8 @@ export function recordStep(ctx: GameCtx, prev: RunState, next: RunState, now: nu
       input: ph.input,
       reward: ph.reward,
       layout: ph.layout ?? null,
-      lives: prev.lives,
+      health: prev.health,
+      healthLost: prev.health - next.health,
       gold: prev.gold,
       warband: warbandOf(prev),
     });

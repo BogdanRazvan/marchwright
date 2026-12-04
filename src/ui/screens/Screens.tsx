@@ -3,7 +3,7 @@ import {
   benchUnits,
   canAcquire,
   eventChoiceBlocked,
-  eventLivesCost,
+  eventHealthCost,
   currentAct,
   sellValue,
   type ItemId,
@@ -431,8 +431,8 @@ export function EventScreen() {
                     ? `Needs ${r.items} loose item`
                     : r?.benchUnits !== undefined && benchCount < r.benchUnits
                       ? 'Needs a unit on the bench'
-                      : eventLivesCost(c) >= run.lives
-                        ? 'Would cost your last life'
+                      : eventHealthCost(c) >= run.health
+                        ? 'Would cost the last of your health'
                         : null;
               return (
                 <button
@@ -470,7 +470,7 @@ export function ActClearedScreen() {
       <header className="hero-head">
         <h1>{done?.name ?? 'The act'} conquered</h1>
         <p className="lede flavor">
-          The road goes on. Your warband, its gear, your gold and your lives march with you into{' '}
+          The road goes on. Your warband, its gear, your gold and your health march with you into{' '}
           {next?.name ?? 'the next act'}.
         </p>
       </header>
@@ -484,7 +484,7 @@ export function ActClearedScreen() {
 export function RestScreen() {
   const { ctx, run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'rest') return null;
-  const full = run.lives >= ctx.config.run.lives;
+  const full = run.health >= ctx.config.run.health;
   const b = ctx.config.rest.boardBoostPct;
   const board = run.units.filter((u) => u.slot.kind === 'board');
   return (
@@ -498,12 +498,14 @@ export function RestScreen() {
         <button
           className="rest-choice"
           disabled={full}
-          onClick={() => dispatch({ type: 'restChoose', choice: 'life' })}
+          onClick={() => dispatch({ type: 'restChoose', choice: 'heal' })}
         >
           <Icon name="heart" size={56} className="rest-icon life" />
           <span className="rest-title">Tend wounds</span>
-          <span className="rest-desc">Restore {ctx.config.rest.lifeRestore} life.</span>
-          {full && <span className="choice-why">Already at full lives</span>}
+          <span className="rest-desc">
+            Heal {ctx.config.rest.heal} health, up to {ctx.config.run.health}.
+          </span>
+          {full && <span className="choice-why">Already at full health</span>}
         </button>
         <button className="rest-choice" onClick={() => dispatch({ type: 'restChoose', choice: 'boost' })}>
           <Icon name="swords" size={56} className="rest-icon drill" />
@@ -552,8 +554,8 @@ export function SummaryScreen() {
           </dd>
         </div>
         <div>
-          <dt>Lives left</dt>
-          <dd>{run.lives}</dd>
+          <dt>Health left</dt>
+          <dd>{run.health}</dd>
         </div>
         <div>
           <dt>Gold</dt>

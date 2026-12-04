@@ -191,7 +191,7 @@ export const nodeBlurb: Record<string, string> = {
   elite: 'A tougher fight with items. More gold, a component and a unit.',
   shop: 'Buy units and components, reroll, sell.',
   event: 'A short encounter with a choice.',
-  rest: 'Restore a life or strengthen your board.',
+  rest: 'Heal your wounds or strengthen your board.',
   treasure: 'Choose one of three components.',
   boss: 'The act boss. Losing ends the run.',
 };

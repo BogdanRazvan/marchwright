@@ -6,7 +6,7 @@ export function TopBar() {
   const { ctx, run, setOverlay, overlay } = useGame();
   if (!run) return null;
   const act = currentAct(ctx, run);
-  const maxLives = ctx.config.run.lives;
+  const maxHealth = ctx.config.run.health;
   // Run floors over every act: act 2's map is floors 16 to 30 (spec 0014).
   const total = ctx.content.db.acts.reduce((n, a) => n + a.map.floors, 0);
   const floor = Math.min(activeFloor(run), total);
@@ -23,10 +23,20 @@ export function TopBar() {
         </span>
       </div>
       <div className="tb-stats">
-        <div className="lives" title={`Lives: ${run.lives} of ${maxLives}`}>
-          {Array.from({ length: maxLives }, (_, i) => (
-            <Icon key={i} name="heart" size={24} className={i < run.lives ? 'heart on' : 'heart'} />
-          ))}
+        <div
+          className="health"
+          role="meter"
+          aria-label="Health"
+          aria-valuemin={0}
+          aria-valuemax={maxHealth}
+          aria-valuenow={run.health}
+          title={`Health: ${run.health} of ${maxHealth}`}
+        >
+          <Icon name="heart" size={22} className="heart" />
+          <span className="health-bar" aria-hidden="true">
+            <span style={{ width: `${(run.health / maxHealth) * 100}%` }} />
+          </span>
+          <span className="health-num">{run.health}</span>
         </div>
         <div className="gold" title="Gold">
           <Gold amount={run.gold} size={24} />

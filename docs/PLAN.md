@@ -1668,3 +1668,22 @@ same stars and rarity (traits off, no items, shared teammates from outside the g
 - Knight Brother: takes 55% damage from anyone but his target (was 40%). He won 90% of 3v3 and
   65.1% on average (2nd of 9); now 84% at 3v3 and 59.9% average (2nd). A 1.5s taunt was tried first
   and did nothing: he attacks every 1.25s, so the taunt never lapses. The taunt text is a token now.
+
+## Change: health instead of lives (2026-12-04, spec 0059 step 1)
+
+A run has 100 health instead of 3 lives. A lost fight costs the floor's base plus 3 for each enemy
+star still standing, times 1.5 on an elite, rounded up (`config.run.loss`); the battle result shows
+the sum. A boss loss still ends the run. Rests heal 20, events cost 15 or heal 20, and no event
+choice can take the last of your health. Saves below version 8 are dropped with a title notice;
+the migrations are gone. The bot heals at rests and avoids health costs under 60 health.
+
+`npm run sim -- --runs 500` (seeds 1 to 500, on the branch's uncommitted enemy star caps):
+
+| Rule                                      | Win rate | Act 1 cleared |
+| ----------------------------------------- | -------- | ------------- |
+| Before: 3 lives                           | 29.8%    | 52.8%         |
+| Spec start: base 2 to 8, 2 per star       | 40.8%    | 71.4%         |
+| Tuned: base 3 to 10, 3 per star (kept)    | 32.4%    | 64.2%         |
+
+Health smooths early losses, so more runs clear act 1; the win rate stays within a few points.
+`healing.test.ts` already failed on the branch before this change (0.654 against 0.65).

@@ -58,12 +58,12 @@ Rest's "Full lives" check becomes "already at full health". Run history (`src/ui
 
 ## Build plan
 
-1. `RunState.health`, the loss rule in `finishBattle`, `healthLostByFloor`, satisfies **AC-6.1**,
+1. [x] `RunState.health`, the loss rule in `finishBattle`, `healthLostByFloor`, satisfies **AC-6.1**,
    **AC-6.2**
-2. Rest heal, event `health` outcomes and texts, requirement message, satisfies **AC-6.3**
-3. Version bump, drop old saves, title notice, satisfies **AC-6.4**
-4. Top bar health bar, battle result line, run history, satisfies **AC-6.1**
-5. Bot (rest picks heal under 60 health), sim tuning, `docs/PLAN.md`, `npm run check`, commit,
+2. [x] Rest heal, event `health` outcomes and texts, requirement message, satisfies **AC-6.3**
+3. [x] Version bump, drop old saves, title notice, satisfies **AC-6.4**
+4. [x] Top bar health bar, battle result line, run history, satisfies **AC-6.1**
+5. [x] Bot (rest picks heal under 60 health), sim tuning, `docs/PLAN.md`, `npm run check`, commit,
    satisfies **AC-6.5**
 
 ## Critical test scenarios

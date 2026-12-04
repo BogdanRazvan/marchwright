@@ -227,7 +227,8 @@ export interface RecipeDef {
 
 export type EventOutcome =
   | { readonly kind: 'gold'; readonly amount: number } // negative = cost
-  | { readonly kind: 'lives'; readonly amount: number }
+  /** Health lost (negative) or healed (positive, up to the run's most). */
+  | { readonly kind: 'health'; readonly amount: number }
   | { readonly kind: 'item'; readonly item: ItemId }
   | { readonly kind: 'randomItem'; readonly tier: number }
   | { readonly kind: 'randomUnit'; readonly cost: number } // a random 1 star unit of this cost (price)

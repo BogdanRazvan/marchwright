@@ -3,6 +3,7 @@ import {
   applyAction,
   loadSave,
   newRun,
+  OUTDATED,
   serializeSave,
   type GameCtx,
   type ItemId,
@@ -72,6 +73,12 @@ function persist(run: RunState): void {
   else void platform.saves.save(SAVE_SLOT, serializeSave(run, platform.now()));
 }
 
+/** The title notice for a save that couldn't be loaded; an older version's save gets its own words. */
+function dropNotice(reason: string, then: string): string {
+  if (reason === OUTDATED) return 'Your saved run was from an older version of the game, so it was dropped.';
+  return `Your saved run couldn't be loaded (${reason})${then.startsWith('and') ? ' ' : '. '}${then}`;
+}
+
 export const useGame = create<GameStore>((set, get) => ({
   ctx,
   run: null,
@@ -89,7 +96,7 @@ export const useGame = create<GameStore>((set, get) => ({
     if (r.ok) set({ hasSave: true });
     else {
       await getPlatform().saves.remove(SAVE_SLOT);
-      set({ hasSave: false, notice: `Your saved run couldn't be loaded (${r.reason}) and was discarded.` });
+      set({ hasSave: false, notice: dropNotice(r.reason, 'and was discarded.') });
     }
   },
 
@@ -107,7 +114,7 @@ export const useGame = create<GameStore>((set, get) => ({
     if (r.ok) set({ run: r.run, overlay: null, selection: null, notice: null });
     else {
       await getPlatform().saves.remove(SAVE_SLOT);
-      set({ hasSave: false, notice: `Your saved run couldn't be loaded (${r.reason}). Starting fresh.` });
+      set({ hasSave: false, notice: dropNotice(r.reason, 'Starting fresh.') });
       get().startNew();
     }
   },

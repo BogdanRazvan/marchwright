@@ -28,11 +28,11 @@ function when(ms: number): string {
 function endText(e: HistoryEnd): string {
   switch (e.kind) {
     case 'battle':
-      return `Lost the last life in a fight on floor ${e.floor}.`;
+      return `Lost the last of your health in a fight on floor ${e.floor}.`;
     case 'boss':
       return 'Lost to the boss.';
     case 'event':
-      return `Lost the last life to an event on floor ${e.floor}: ${e.title}, "${e.choice}".`;
+      return `Lost the last of your health to an event on floor ${e.floor}: ${e.title}, "${e.choice}".`;
     case 'abandoned':
       return 'Abandoned from the menu.';
   }
@@ -46,7 +46,10 @@ function Battle({ b }: { b: HistoryBattle }) {
       <span className="hist-floor">
         Floor {b.floor} {b.node !== 'battle' ? <em>{b.node}</em> : null}
       </span>
-      <span className="hist-result">{b.won ? 'Won' : 'Lost'}</span>
+      <span className="hist-result">
+        {b.won ? 'Won' : 'Lost'}
+        {!b.won && b.healthLost ? <span className="dim"> −{b.healthLost} health</span> : null}
+      </span>
       <span className="hist-teams">
         <span>{b.input.player.map((u) => name(u.def)).join(', ')}</span>
         <span className="dim"> vs </span>

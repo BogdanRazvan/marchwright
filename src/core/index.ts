@@ -36,7 +36,7 @@ export {
 } from './terrain';
 export { generateMap, availableNodes, nodeId, shiftMap } from './map/generate';
 export { actArena, actFloorOffset, localFloor } from './run/acts';
-export { newRun, applyAction, currentAct, eventChoiceBlocked, eventLivesCost } from './run/run';
+export { newRun, applyAction, currentAct, eventChoiceBlocked, eventHealthCost, healthLoss } from './run/run';
 export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';
 export {
@@ -52,7 +52,7 @@ export {
   freeBenchIndex,
 } from './run/roster';
 export { autoPlace, generateEnemies } from './run/enemies';
-export { serializeSave, loadSave, MIGRATIONS, type LoadResult } from './run/save';
+export { serializeSave, loadSave, OUTDATED, type LoadResult } from './run/save';
 export { describe, formatAmount, renderTemplate, type TextOpts } from './text';
 export { atLevel, addMods, STAT_KEYS } from './scalar';
 export {

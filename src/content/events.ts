@@ -16,10 +16,10 @@ export const events: Record<string, EventDef> = {
         ],
       },
       {
-        label: 'Offer blood (lose 1 life): gain a random combined item',
+        label: 'Offer blood (lose 15 health): gain a random combined item',
         result: 'You bleed onto the stone. It drinks, and gives back something finer.',
         outcomes: [
-          { kind: 'lives', amount: -1 },
+          { kind: 'health', amount: -15 },
           { kind: 'randomItem', tier: 2 },
         ],
       },
@@ -79,10 +79,10 @@ export const events: Record<string, EventDef> = {
         ],
       },
       {
-        label: 'Spar for real (lose 1 life): board units gain 14% HP and attack damage',
+        label: 'Spar for real (lose 15 health): board units gain 14% HP and attack damage',
         result: 'It hurts. It works.',
         outcomes: [
-          { kind: 'lives', amount: -1 },
+          { kind: 'health', amount: -15 },
           { kind: 'boardStats', stats: { pct: { maxHp: 14, attackDamage: 14 } } },
         ],
       },
@@ -115,11 +115,11 @@ export const events: Record<string, EventDef> = {
     text: 'Gold coins spill from a burial mound. The air above it is too still.',
     choices: [
       {
-        label: 'Fill your pockets: gain 12 gold, lose 1 life',
+        label: 'Fill your pockets: gain 12 gold, lose 15 health',
         result: 'The coins are heavy, and so is the chill that follows you.',
         outcomes: [
           { kind: 'gold', amount: 12 },
-          { kind: 'lives', amount: -1 },
+          { kind: 'health', amount: -15 },
         ],
       },
       {
@@ -135,12 +135,12 @@ export const events: Record<string, EventDef> = {
     text: 'An old herbalist tends a garden of strange blue flowers. They offer remedies, for a price.',
     choices: [
       {
-        label: 'Buy a remedy (9 gold): restore 1 life',
+        label: 'Buy a remedy (9 gold): heal 20 health',
         result: 'The draught is bitter and your wounds close.',
         requires: { gold: 9 },
         outcomes: [
           { kind: 'gold', amount: -9 },
-          { kind: 'lives', amount: 1 },
+          { kind: 'health', amount: 20 },
         ],
       },
       {
@@ -162,10 +162,10 @@ export const events: Record<string, EventDef> = {
         outcomes: [{ kind: 'loseRandomBenchUnit' }, { kind: 'gold', amount: 9 }],
       },
       {
-        label: 'Take two crates on credit: gain two random components, lose 1 life',
+        label: 'Take two crates on credit: gain two random components, lose 15 health',
         result: 'Two crates, no questions. The collectors find you a few days later.',
         outcomes: [
-          { kind: 'lives', amount: -1 },
+          { kind: 'health', amount: -15 },
           { kind: 'randomItem', tier: 1 },
           { kind: 'randomItem', tier: 1 },
         ],

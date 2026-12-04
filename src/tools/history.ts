@@ -26,6 +26,9 @@ const ctx = createGameCtx();
 const db = ctx.content.db;
 const name = (id: string): string => db.units[id]?.name ?? id;
 const pad = (s: string | number, n: number): string => String(s).padStart(n);
+/** Health before a fight or choice (older records hold lives). */
+const life = (r: { health?: number; lives?: number }): string =>
+  r.health !== undefined ? `health ${r.health}` : `lives ${r.lives ?? '?'}`;
 
 const won = run.battles.filter((b) => b.won).length;
 console.log(
@@ -67,7 +70,7 @@ function report(b: HistoryBattle, i: number): void {
   console.log(
     `#${pad(i + 1, 2)} act ${b.act + 1} floor ${pad(b.floor, 2)} ${b.node.padEnd(6)} ${b.won ? 'WON ' : 'LOST'}` +
       `  ${sec}s  dealt ${Math.round(dealt(p))} vs ${Math.round(dealt(e))}` +
-      `  lives ${b.lives} gold ${b.gold}${replayWon !== b.won ? '  (replays differently: content changed)' : ''}`,
+      `  ${life(b)}${b.healthLost ? ` (lost ${b.healthLost})` : ''} gold ${b.gold}${replayWon !== b.won ? '  (replays differently: content changed)' : ''}`,
   );
   console.log(
     `      you:   ${b.input.player.map((u) => name(u.def) + (u.items.length ? `[${u.items.join('+')}]` : '')).join(', ')}`,
@@ -92,7 +95,7 @@ if (run.events?.length) {
   console.log('\nEvents:');
   for (const e of run.events)
     console.log(
-      `  act ${e.act + 1} floor ${pad(e.floor, 2)}  ${e.title}: "${e.choice}"  (lives ${e.lives}, gold ${e.gold})`,
+      `  act ${e.act + 1} floor ${pad(e.floor, 2)}  ${e.title}: "${e.choice}"  (${life(e)}, gold ${e.gold})`,
     );
 }
 if (run.endCause) console.log(`\nEnded: ${JSON.stringify(run.endCause)}`);

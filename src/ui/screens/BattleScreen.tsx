@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { simulate, teamTraits, type BattleResult } from '../../core';
+import { simulate, teamTraits, type BattleResult, type HealthLoss } from '../../core';
 import { runArena } from '../devArena';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
-import { Gold } from '../components/Icon';
+import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, TraitChips } from '../components/info';
 import { Tip } from '../components/Tip';
 import { UnitInspector } from '../components/UnitInspector';
@@ -209,6 +209,16 @@ export function BattleScreen() {
           <div className={`battle-gains plate ${phase.won ? 'won' : 'lost'}`} role="status">
             <span className="bg-title">{phase.won ? 'Victory' : 'Defeat'}</span>
             <Gold amount={`+${phase.reward.gold}`} size={22} />
+            {phase.loss && phase.loss.total > 0 && (
+              <span className="bg-loss">
+                <Icon name="heart" size={20} className="heart" />−{phase.loss.total} health
+                <span className="bg-loss-sum">
+                  {kind === 'boss' && ctx.config.run.loss.boss === 'endRun'
+                    ? 'the boss ends the run'
+                    : lossSum(phase.loss)}
+                </span>
+              </span>
+            )}
             {phase.reward.item && (
               <span className="bg-item">
                 <ItemIcon id={phase.reward.item} size={30} />
@@ -375,4 +385,10 @@ function TeamBars({ ref }: { ref: React.Ref<HTMLDivElement> }) {
       <span className="tb-name enemy">Enemy</span>
     </div>
   );
+}
+
+/** How a loss's health cost adds up: "4 base + 3★ × 2", with the elite multiplier when there is one. */
+function lossSum(l: HealthLoss): string {
+  const sum = l.stars > 0 ? `${l.base} base + ${l.stars}★ × ${l.perStar}` : `${l.base} base`;
+  return l.mult !== 1 ? `(${sum}) × ${l.mult} elite` : sum;
 }

@@ -5,7 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 7;
+export const RUN_STATE_VERSION = 8;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -41,6 +41,19 @@ export interface BattleReward {
   readonly item: ItemId | null;
 }
 
+/** A lost fight's health cost and how it adds up, for the result screen (spec 0059 step 1). */
+export interface HealthLoss {
+  /** The floor's base cost (with the act's addition). */
+  readonly base: number;
+  /** Stars still standing on the enemy side. */
+  readonly stars: number;
+  readonly perStar: number;
+  /** 1, or the elite multiplier. */
+  readonly mult: number;
+  /** What it costs: (base + perStar x stars) x mult rounded up, or all of it on a boss that ends the run. */
+  readonly total: number;
+}
+
 export type ShopOffer =
   | { readonly kind: 'unit'; readonly id: UnitId; readonly price: number; readonly sold: boolean }
   | { readonly kind: 'item'; readonly id: ItemId; readonly price: number; readonly sold: boolean };
@@ -69,6 +82,8 @@ export type Phase =
       readonly layout?: string;
       /** Shown when the fight ends, credited by finishBattle. */
       readonly reward: BattleReward;
+      /** Health a loss costs (null on a win), taken by finishBattle (spec 0059 step 1). */
+      readonly loss: HealthLoss | null;
     }
   | {
       readonly kind: 'shop';
@@ -87,7 +102,7 @@ export interface RunStats {
   readonly battlesWon: number;
   readonly battlesLost: number;
   /** Index = floor (1-based; index 0 unused). */
-  readonly livesLostByFloor: readonly number[];
+  readonly healthLostByFloor: readonly number[];
   readonly unitsPicked: readonly UnitId[];
   readonly unitsEvolved: readonly UnitId[];
   readonly itemsBuilt: readonly ItemId[];
@@ -111,7 +126,7 @@ export interface RunState {
   readonly rng: Readonly<Record<RngStream, number>>;
   readonly map: MapGraph;
   readonly path: readonly NodeId[]; // visited nodes, last = current
-  readonly lives: number;
+  readonly health: number;
   readonly gold: number;
   readonly nextUid: UnitUid;
   /** Ordered by uid, which is acquisition order. */
@@ -152,7 +167,7 @@ export type PlayerAction =
   | { readonly type: 'pickItem'; readonly index: number }
   | { readonly type: 'shopBuy'; readonly index: number }
   | { readonly type: 'shopReroll' }
-  | { readonly type: 'restChoose'; readonly choice: 'life' | 'boost' }
+  | { readonly type: 'restChoose'; readonly choice: 'heal' | 'boost' }
   | { readonly type: 'eventChoose'; readonly index: number }
   | { readonly type: 'leaveNode' };
 
@@ -165,6 +180,3 @@ export interface SaveFile {
   readonly savedAt: number;
   readonly run: RunState;
 }
-
-/** migrations[n] upgrades a save's run from version n to n + 1. */
-export type Migration = (old: unknown) => unknown;
