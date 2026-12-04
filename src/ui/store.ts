@@ -148,6 +148,18 @@ export const useGame = create<GameStore>((set, get) => ({
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
     // A muster battle's slot (spec 0059), win or lose.
     if (r.state.musterSlots > run.musterSlots) get().showToast('Muster: +1 board slot');
+    // A unit back from its quest, or wounded in a duel (spec 0059 step 3).
+    const name = (def: string): string => ctx.content.db.units[def]?.name ?? def;
+    const away = run.away;
+    if (away && !r.state.away) {
+      const atCamp = r.state.path[r.state.path.length - 1] === away.camp;
+      const reward = away.due === 'reward' || (away.due === null && atCamp);
+      get().showToast(`${name(away.unit.def)} is back from the quest${reward ? ', with its reward' : ''}`);
+    }
+    const hurt = r.state.units.find(
+      (u) => u.wounded !== undefined && run.units.find((x) => x.uid === u.uid)?.wounded === undefined,
+    );
+    if (hurt) get().showToast(`${name(hurt.def)} is wounded`);
     set({
       run: r.state,
       ...(phaseChanged ? { selection: null, pendingFuse: null } : {}),

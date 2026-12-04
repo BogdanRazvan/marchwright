@@ -172,4 +172,30 @@ export const events: Record<string, EventDef> = {
       },
     ],
   },
+  // Places built on events (spec 0059 step 3): their choices come from what they roll on arrival
+  // (src/core/run/places.ts), so they list none here and are never in an act's event pool.
+  place_quest: {
+    id: 'place_quest',
+    title: 'A Call for Volunteers',
+    text: 'A notice board by the road, thick with errands. Send one of your own, and they will meet you at the camp ahead.',
+    choices: [],
+    place: 'quest',
+    roll: { kind: 'quests' },
+  },
+  place_prisoner: {
+    id: 'place_prisoner',
+    title: 'The Prisoner',
+    text: 'Guards drowse beside a locked cage. The one inside looks up and asks to be let out.',
+    choices: [],
+    place: 'prisoner',
+    roll: { kind: 'prisoner' },
+  },
+  place_encounter: {
+    id: 'place_encounter',
+    title: 'A Band on the Road',
+    text: 'A band blocks the road and will not stand aside for nothing.',
+    choices: [],
+    place: 'encounter',
+    roll: { kind: 'band' },
+  },
 };

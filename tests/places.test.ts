@@ -1,0 +1,416 @@
+import { describe, expect, it } from 'vitest';
+import type { NodeType } from '../src/core/defs';
+import { eventChoices, pickable, prisonerRarity } from '../src/core/run/places';
+import { applyAction, newRun } from '../src/core/run/run';
+import { loadSave, serializeSave } from '../src/core/run/save';
+import type { OwnedUnit, PlaceRoll, PlayerAction, RunState } from '../src/core/run/types';
+import { botStep, playRun } from '../src/tools/bot';
+import { ctx } from './helpers';
+
+function ok(s: RunState, a: PlayerAction): RunState {
+  const r = applyAction(ctx, s, a);
+  if (!r.ok) throw new Error(`${a.type}: ${r.error}`);
+  return r.state;
+}
+
+function err(s: RunState, a: PlayerAction): string {
+  const r = applyAction(ctx, s, a);
+  if (r.ok) throw new Error(`${a.type} should have failed`);
+  return r.error;
+}
+
+const unit = (uid: number, def: string, slot: OwnedUnit['slot']): OwnedUnit => ({
+  uid,
+  def,
+  items: [],
+  bonus: {},
+  slot,
+});
+const board = (uid: number, def: string, x: number): OwnedUnit => unit(uid, def, { kind: 'board', x, y: 6 });
+const bench = (uid: number, def: string, index: number): OwnedUnit =>
+  unit(uid, def, { kind: 'bench', index });
+
+/**
+ * Act 1 of seed 11, standing on the map just before a node of `floor` turned into `type`, with `units`.
+ * Returns the state and that node's id.
+ */
+function before(floor: number, type: NodeType, units: OwnedUnit[], extra: Partial<RunState> = {}) {
+  const s0 = newRun(ctx, 11);
+  const nodes = Object.values(s0.map.nodes);
+  const target = nodes.find((n) => n.floor === floor && nodes.some((p) => p.next.includes(n.id)))!;
+  const parent = nodes.find((p) => p.next.includes(target.id))!;
+  const s: RunState = {
+    ...s0,
+    map: { ...s0.map, nodes: { ...s0.map.nodes, [target.id]: { ...target, type } } },
+    phase: { kind: 'map' },
+    path: [s0.map.start[0]!, parent.id],
+    units,
+    nextUid: Math.max(0, ...units.map((u) => u.uid)) + 1,
+    recruitRow: null,
+    ...extra,
+  };
+  // Never a toll in the way of these tests.
+  const p = s.map.nodes[parent.id]!;
+  const { tolls: _t, ...free } = p;
+  return { s: { ...s, map: { ...s.map, nodes: { ...s.map.nodes, [parent.id]: free } } }, node: target.id };
+}
+
+/** Swap what the place rolled (to test a given quest, prisoner or band). */
+function withRoll(s: RunState, rolled: PlaceRoll): RunState {
+  if (s.phase.kind !== 'event') throw new Error('not at a place');
+  return { ...s, phase: { ...s.phase, rolled } };
+}
+
+const choiceIndex = (s: RunState, test: (label: string) => boolean): number => {
+  if (s.phase.kind !== 'event') throw new Error('not at a place');
+  const i = eventChoices(ctx, s, s.phase).findIndex((c) => test(c.label));
+  if (i < 0) throw new Error('no such choice');
+  return i;
+};
+
+describe('quests (AC-2.1)', () => {
+  const team = (): OwnedUnit[] => [board(1, 'squire', 3), board(2, 'foot_archer', 4), bench(3, 'genin', 0)];
+
+  it('offers 2 quests on arrival, and sends a unit away off the board and bench', () => {
+    const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
+    let s = ok(s0, { type: 'chooseNode', node });
+    expect(s.phase.kind).toBe('event');
+    if (s.phase.kind !== 'event' || s.phase.rolled?.kind !== 'quests') throw new Error('expected quests');
+    expect(s.phase.rolled.quests).toHaveLength(2);
+    expect(s.seenQuests).toEqual(expect.arrayContaining([...s.phase.rolled.quests]));
+    s = withRoll(s, { kind: 'quests', quests: ['train_masters', 'carry_tribute'] });
+    const train = choiceIndex(s, (l) => l.startsWith('Train'));
+    expect(err(s, { type: 'eventChoose', index: train })).toBe('Pick a unit');
+    s = ok(s, { type: 'eventChoose', index: train, uid: 3 });
+    expect(s.gold).toBe(22);
+    expect(s.units.map((u) => u.uid)).toEqual([1, 2]);
+    expect(s.away?.unit.def).toBe('genin');
+    expect(s.away?.quest).toBe('train_masters');
+  });
+
+  it('never sends your last board unit', () => {
+    const { s: s0, node } = before(8, 'quest', [board(1, 'squire', 3)], { gold: 30 });
+    let s = ok(s0, { type: 'chooseNode', node });
+    s = withRoll(s, { kind: 'quests', quests: ['train_masters', 'carry_tribute'] });
+    const i = choiceIndex(s, (l) => l.startsWith('Train'));
+    expect(err(s, { type: 'eventChoose', index: i, uid: 1 })).toMatch(/^No unit/);
+    const tribute = choiceIndex(s, (l) => l.startsWith('Carry'));
+    expect(err(s, { type: 'eventChoose', index: tribute, uid: 1 })).toBe('No unit you can spare');
+  });
+
+  it('returns the unit at its camp with the reward: the evolution choice, nothing consumed', () => {
+    const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
+    let s = withRoll(ok(s0, { type: 'chooseNode', node }), {
+      kind: 'quests',
+      quests: ['train_masters', 'carry_tribute'],
+    });
+    s = ok(s, { type: 'eventChoose', index: 0, uid: 3 });
+    s = ok(s, { type: 'leaveNode' });
+    // The camp is two floors on: stand before it and march in.
+    const camp = Object.values(s.map.nodes).find((n) => n.floor === 11)!;
+    const parent = Object.values(s.map.nodes).find((p) => p.next.includes(camp.id))!;
+    s = {
+      ...s,
+      away: { ...s.away!, camp: camp.id, due: null },
+      path: [...s.path, parent.id],
+      map: { ...s.map, nodes: { ...s.map.nodes, [parent.id]: { ...parent, tolls: {} } } },
+    };
+    s = ok(s, { type: 'chooseNode', node: camp.id });
+    expect(s.away).toBeNull();
+    expect(s.units.map((u) => u.uid)).toEqual([1, 2, 3]);
+    expect(s.evolution).toEqual({ from: 'genin', uids: [3], options: ['chunin'] });
+    s = ok(s, { type: 'chooseEvolution', index: 0 });
+    expect(s.units.find((u) => u.uid === 3)?.def).toBe('chunin');
+    expect(s.units).toHaveLength(3);
+  });
+
+  it('returns it without reward at the rest floor when the camp was missed', () => {
+    const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
+    let s = withRoll(ok(s0, { type: 'chooseNode', node }), {
+      kind: 'quests',
+      quests: ['train_masters', 'carry_tribute'],
+    });
+    s = ok(s, { type: 'eventChoose', index: 0, uid: 3 });
+    s = ok(s, { type: 'leaveNode' });
+    const camp = Object.values(s.map.nodes).find((n) => n.floor === 11)!;
+    s = { ...s, away: { ...s.away!, camp: camp.id, due: null } };
+    // Somewhere on floor 20, not the camp: still away. Then the rest on floor 21: back, no reward.
+    const f20 = Object.values(s.map.nodes).find((n) => n.floor === 20 && n.id !== s.away?.camp)!;
+    const p20 = Object.values(s.map.nodes).find((p) => p.next.includes(f20.id))!;
+    s = {
+      ...s,
+      path: [...s.path, p20.id],
+      map: { ...s.map, nodes: { ...s.map.nodes, [p20.id]: { ...p20, tolls: {} } } },
+    };
+    s = ok(s, { type: 'chooseNode', node: f20.id });
+    expect(s.away).not.toBeNull();
+    s = { ...s, phase: { kind: 'map' } };
+    const rest = s.map.nodes[f20.next[0]!]!;
+    expect(rest.floor).toBe(21);
+    s = ok(s, { type: 'chooseNode', node: rest.id });
+    expect(s.away).toBeNull();
+    expect(s.evolution).toBeNull();
+    expect(s.units.find((u) => u.uid === 3)?.def).toBe('genin');
+  });
+
+  it('offers only Leave while a unit is away (one quest at a time)', () => {
+    const camp = Object.values(newRun(ctx, 11).map.nodes).find((n) => n.floor === 11)!.id;
+    const away = { unit: bench(9, 'raider', 0), quest: 'raid_coast', camp, from: 'x', due: null };
+    const { s: s0, node } = before(8, 'quest', team(), { away });
+    const s = ok(s0, { type: 'chooseNode', node });
+    if (s.phase.kind !== 'event') throw new Error('expected the quest place');
+    expect(s.phase.rolled).toEqual({ kind: 'quests', quests: [] });
+    expect(eventChoices(ctx, s, s.phase).map((c) => c.label)).toEqual(['Leave']);
+  });
+
+  it('keeps a unit away on a reload', () => {
+    const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
+    let s = withRoll(ok(s0, { type: 'chooseNode', node }), {
+      kind: 'quests',
+      quests: ['train_masters', 'carry_tribute'],
+    });
+    s = ok(s, { type: 'eventChoose', index: 0, uid: 3 });
+    const back = loadSave(ctx, serializeSave(s, 1));
+    expect(back.ok && back.run).toEqual(s);
+  });
+});
+
+describe('quest realism (AC-2.2)', () => {
+  it('asks act 1 for nothing a fresh warband cannot have', () => {
+    for (const q of Object.values(ctx.content.db.quests)) {
+      if (!q.acts.includes('act1')) continue;
+      const n = q.needs ?? {};
+      expect(n.starUnits?.stars ?? 0, q.id).toBeLessThan(3);
+      expect(n.factionOnBoard?.count ?? 0, q.id).toBeLessThanOrEqual(3);
+      expect(n.classOnBoard?.count ?? 0, q.id).toBeLessThanOrEqual(3);
+      if (n.starUnits) {
+        expect(n.starUnits.stars, q.id).toBeLessThanOrEqual(2);
+        expect(n.starUnits.count, q.id).toBeLessThanOrEqual(1);
+        expect(q.minFloor, q.id).toBeGreaterThanOrEqual(8);
+      }
+    }
+  });
+});
+
+describe('prisoners (AC-2.3)', () => {
+  it('cages a unit you cannot recruit on that floor, never a Legendary in act 1', () => {
+    for (let floor = 2; floor <= 22; floor++) {
+      const r = prisonerRarity(ctx, 0, floor);
+      expect(r).toBeLessThan(4);
+      const odds = ctx.config.economy.rarityOdds[floor - 1]!;
+      // Closed on this floor, unless every rarity act 1 allows is already open.
+      if (odds.slice(0, 3).some((w) => w === 0)) expect(odds[r - 1]).toBe(0);
+    }
+  });
+
+  const prisoner = (units: OwnedUnit[], extra: Partial<RunState> = {}) => {
+    const { s, node } = before(5, 'prisoner', units, extra);
+    return withRoll(ok(s, { type: 'chooseNode', node }), {
+      kind: 'prisoner',
+      unit: 'ofuda_scribe',
+      guards: 'templars',
+    });
+  };
+
+  it('frees the prisoner by a faction pass, free', () => {
+    let s = prisoner([board(1, 'squire', 3), board(2, 'foot_archer', 4)], { gold: 0 });
+    s = ok(s, { type: 'eventChoose', index: 0 });
+    expect(s.units.some((u) => u.def === 'ofuda_scribe')).toBe(true);
+  });
+
+  it('frees the prisoner for its ransom by rarity', () => {
+    let s = prisoner([board(1, 'genin', 3)], { gold: 20 });
+    expect(err(s, { type: 'eventChoose', index: 0 })).toMatch(/Needs 2 Templars/);
+    s = ok(s, { type: 'eventChoose', index: 1 });
+    expect(s.gold).toBe(20 - ctx.config.places.prisoner.ransom[2]!);
+    expect(s.units.some((u) => u.def === 'ofuda_scribe')).toBe(true);
+  });
+
+  it('frees the prisoner after a won fight, with no other reward', () => {
+    let s = prisoner([board(1, 'ashen_marshal', 3)], { gold: 0 });
+    s = ok(s, { type: 'eventChoose', index: 2 });
+    if (s.phase.kind !== 'prepare') throw new Error('expected the prepare screen');
+    expect(s.phase.context).toBe('prisoner');
+    expect(s.phase.chosen).toBe(true);
+    s = { ...s, phase: { ...s.phase, enemy: [{ def: 'squire', items: [], cell: { x: 3, y: 1 } }] } };
+    s = ok(s, { type: 'startBattle' });
+    if (s.phase.kind !== 'battle') throw new Error('expected a battle');
+    expect(s.phase.won).toBe(true);
+    expect(s.phase.reward).toEqual({ gold: 0, item: null });
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.phase).toMatchObject({ kind: 'event', chosen: 2, fought: 'won' });
+    expect(s.units.some((u) => u.def === 'ofuda_scribe')).toBe(true);
+    expect(s.gold).toBe(0);
+  });
+
+  it('leaves at least 1 health and the prisoner caged after a lost fight', () => {
+    let s = prisoner([board(1, 'squire', 3)], { gold: 0, health: 2 });
+    s = ok(s, { type: 'eventChoose', index: 2 });
+    if (s.phase.kind !== 'prepare') throw new Error('expected the prepare screen');
+    s = { ...s, phase: { ...s.phase, enemy: [{ def: 'ashen_marshal', items: [], cell: { x: 3, y: 1 } }] } };
+    s = ok(s, { type: 'startBattle' });
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.health).toBe(1);
+    expect(s.phase).toMatchObject({ kind: 'event', fought: 'lost' });
+    expect(s.units.some((u) => u.def === 'ofuda_scribe')).toBe(false);
+    s = ok(s, { type: 'leaveNode' });
+    expect(s.phase.kind).toBe('map');
+  });
+
+  it('disables every freeing choice with no room in the warband', () => {
+    const full = [
+      ...[0, 1, 2, 3].map((x) => board(x + 1, 'squire', x + 1)),
+      ...Array.from({ length: 8 }, (_, i) => bench(10 + i, i % 2 ? 'raider' : 'genin', i)),
+    ];
+    const s = prisoner(full, { gold: 30 });
+    const tries = [0, 1, 2, 3].map((index) => applyAction(ctx, s, { type: 'eventChoose', index }));
+    expect(tries.slice(0, 3).map((r) => (r.ok ? 'ok' : r.error))).toEqual([
+      'No room in your warband',
+      'No room in your warband',
+      'No room in your warband',
+    ]);
+    expect(tries[3]?.ok).toBe(true);
+  });
+});
+
+describe('encounters (AC-2.4)', () => {
+  const meet = (band: string, units: OwnedUnit[], extra: Partial<RunState> = {}, champ = 'squire') => {
+    const { s, node } = before(6, 'encounter', units, extra);
+    return withRoll(ok(s, { type: 'chooseNode', node }), {
+      kind: 'band',
+      band,
+      members: [
+        { def: champ, items: ['whetstone'], cell: { x: 3, y: 2 } },
+        { def: 'raider', items: [], cell: { x: 4, y: 2 } },
+      ],
+      champion: 0,
+      offer: band === 'sellsword_company' ? 'harpooner' : 'raider',
+    });
+  };
+  const labels = (s: RunState): string[] =>
+    s.phase.kind === 'event' ? eventChoices(ctx, s, s.phase).map((c) => c.label) : [];
+
+  it('always offers duel, bribe and fight; join only for join bands; trade only for trade bands', () => {
+    const join = labels(meet('northmen_raiders', [board(1, 'squire', 3)]));
+    expect(join).toHaveLength(4);
+    expect(join[0]).toMatch(/^Duel/);
+    expect(join[1]).toMatch(/^Pay them off/);
+    expect(join[2]).toMatch(/^Fight the band/);
+    expect(join[3]).toMatch(/^Ask one to join/);
+    const trade = labels(meet('sellsword_company', [board(1, 'squire', 3)]));
+    expect(trade[3]).toMatch(/^Trade/);
+    expect(trade.some((l) => l.startsWith('Ask one'))).toBe(false);
+    // No Leave: bribing is the way past.
+    expect([...join, ...trade].includes('Leave')).toBe(false);
+  });
+
+  it('lets one join only with two of your board in its faction', () => {
+    let s = meet('northmen_raiders', [board(1, 'squire', 3)]);
+    expect(err(s, { type: 'eventChoose', index: 3 })).toMatch(/Needs 2 Northmen/);
+    s = meet('northmen_raiders', [board(1, 'raider', 3), board(2, 'bearsark', 4)]);
+    s = ok(s, { type: 'eventChoose', index: 3 });
+    expect(s.units.filter((u) => u.def === 'raider')).toHaveLength(2);
+  });
+
+  it('trades one of yours for their unit', () => {
+    let s = meet('sellsword_company', [board(1, 'squire', 3), bench(2, 'genin', 0)]);
+    expect(err(s, { type: 'eventChoose', index: 3, uid: 1 })).toBe('Not your last unit on the board');
+    s = ok(s, { type: 'eventChoose', index: 3, uid: 2 });
+    expect(s.units.map((u) => u.def)).toEqual(['squire', 'harpooner']);
+    expect(s.units[1]?.slot).toEqual({ kind: 'bench', index: 0 });
+  });
+
+  it('a bribe costs ceil(3 + floor / 2) gold', () => {
+    let s = meet('templar_penitents', [board(1, 'squire', 3)], { gold: 10 });
+    s = ok(s, { type: 'eventChoose', index: 1 });
+    expect(s.gold).toBe(10 - Math.ceil(3 + 6 / 2));
+  });
+
+  it('a won duel takes the champion’s best item; a lost one wounds the unit, which heals after a battle', () => {
+    let won = meet('northmen_raiders', [board(1, 'ashen_marshal', 3)]);
+    won = ok(won, { type: 'eventChoose', index: 0, uid: 1 });
+    if (won.phase.kind !== 'battle') throw new Error('expected the duel');
+    expect(won.phase.input.player).toHaveLength(1);
+    expect(won.phase.input.enemy).toHaveLength(1);
+    expect(won.phase.won).toBe(true);
+    expect(won.phase.reward).toEqual({ gold: 0, item: 'whetstone' });
+    won = ok(won, { type: 'finishBattle' });
+    expect(won.inventory).toEqual(['whetstone']);
+
+    let s = meet('northmen_raiders', [board(1, 'squire', 3)], { health: 50 }, 'ashen_marshal');
+    s = ok(s, { type: 'eventChoose', index: 0, uid: 1 });
+    if (s.phase.kind !== 'battle') throw new Error('expected the duel');
+    expect(s.phase.won).toBe(false);
+    expect(s.phase.loss).toBeNull();
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.health).toBe(50);
+    expect(s.units[0]?.wounded).toBe(6 + ctx.config.places.encounter.woundFloors);
+    expect(s.phase).toMatchObject({ kind: 'event', fought: 'lost' });
+    // The band fight: the wound shows in battle, and closes after it.
+    s = { ...s, phase: { ...s.phase, chosen: null } as RunState['phase'] };
+    s = ok(s, { type: 'eventChoose', index: 2 });
+    s = ok(s, { type: 'startBattle' });
+    if (s.phase.kind !== 'battle') throw new Error('expected the band fight');
+    expect(s.phase.input.player[0]?.bonus?.pct?.maxHp).toBe(ctx.config.places.encounter.woundHpPct);
+    s = ok(s, { type: 'finishBattle' });
+    expect(s.units[0]?.wounded).toBeUndefined();
+  });
+
+  it('a wound closes after 3 floors without a battle', () => {
+    const hurt: OwnedUnit = { ...board(1, 'squire', 3), wounded: 9 };
+    const { s, node } = before(9, 'rest', [hurt]);
+    expect(ok(s, { type: 'chooseNode', node }).units[0]?.wounded).toBeUndefined();
+    const { s: s8, node: n8 } = before(8, 'rest', [hurt]);
+    expect(ok(s8, { type: 'chooseNode', node: n8 }).units[0]?.wounded).toBe(9);
+  });
+
+  it('a duel can be fought by any unit, even the last', () => {
+    const s = meet('northmen_raiders', [board(1, 'squire', 3)]);
+    if (s.phase.kind !== 'event') throw new Error('expected the band');
+    const duel = eventChoices(ctx, s, s.phase)[0]!;
+    expect(pickable(ctx, s, duel).map((u) => u.uid)).toEqual([1]);
+  });
+});
+
+describe('the bot plays every place (AC-2.5)', () => {
+  it('settles a quest, a prisoner and an encounter and marches on', () => {
+    for (const type of ['quest', 'prisoner', 'encounter'] as const) {
+      const team = [board(1, 'squire', 3), board(2, 'foot_archer', 4), bench(3, 'genin', 0)];
+      const { s: s0, node } = before(8, type, team, { gold: 12 });
+      let s = ok(s0, { type: 'chooseNode', node });
+      const log = { picks: [] };
+      for (let i = 0; i < 40 && s.phase.kind !== 'map'; i++) s = botStep(ctx, s, log);
+      expect(s.phase.kind, type).toBe('map');
+    }
+  });
+
+  it('finishes whole runs', () => {
+    for (let seed = 1; seed <= 4; seed++)
+      expect(playRun(ctx, newRun(ctx, seed)).final.phase.kind).toBe('ended');
+  });
+});
+
+describe('a won prisoner fight with the warband filled meanwhile', () => {
+  it('pays the prisoner out in gold instead', () => {
+    const { s: s0, node } = before(5, 'prisoner', [board(1, 'ashen_marshal', 3)], { gold: 0 });
+    let s = withRoll(ok(s0, { type: 'chooseNode', node }), {
+      kind: 'prisoner',
+      unit: 'ofuda_scribe',
+      guards: 'templars',
+    });
+    s = ok(s, { type: 'eventChoose', index: 2 });
+    if (s.phase.kind !== 'prepare') throw new Error('expected the prepare screen');
+    const filler = [
+      ...[0, 1, 2].map((x) => board(10 + x, 'squire', x)),
+      ...Array.from({ length: 8 }, (_, i) => bench(20 + i, i % 2 ? 'raider' : 'genin', i)),
+    ];
+    s = {
+      ...s,
+      units: [...s.units, ...filler],
+      phase: { ...s.phase, enemy: [{ def: 'squire', items: [], cell: { x: 3, y: 1 } }] },
+    };
+    s = ok(ok(s, { type: 'startBattle' }), { type: 'finishBattle' });
+    expect(s.units.some((u) => u.def === 'ofuda_scribe')).toBe(false);
+    expect(s.gold).toBe(ctx.content.db.units.ofuda_scribe!.cost);
+  });
+});

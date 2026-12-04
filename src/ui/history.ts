@@ -3,6 +3,7 @@
  * afterwards. Each battle keeps its full input (both lineups, the dice, the ground), so it replays
  * exactly; `npm run history -- <file>` reads an exported run. The last `KEEP` runs stay.
  */
+import { eventChoices } from '../core';
 import type { BattleInput, BattleReward, GameCtx, ItemId, NodeType, RunState, UnitId } from '../core';
 
 export interface HistoryUnit {
@@ -192,12 +193,13 @@ export function recordStep(ctx: GameCtx, prev: RunState, next: RunState, now: nu
   const rec = current(runs, prev, now);
   if (ph.kind === 'event' && chose) {
     const ev = ctx.content.db.events[ph.event];
+    const choices = eventChoices(ctx, prev, ph);
     const index = next.phase.kind === 'event' ? next.phase.chosen : null;
     // The run ended on the choice: find it as the one whose outcomes took the last of your health.
     const choice =
       index !== null && index !== undefined
-        ? ev?.choices[index]
-        : ev?.choices.find((c) => c.outcomes.some((o) => o.kind === 'health' && o.amount < 0));
+        ? choices[index]
+        : choices.find((c) => c.outcomes.some((o) => o.kind === 'health' && o.amount < 0));
     const node = prev.map.nodes[ph.node];
     const entry: HistoryEvent = {
       act: prev.act,

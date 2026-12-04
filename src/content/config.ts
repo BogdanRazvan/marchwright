@@ -164,4 +164,18 @@ export const config: GameConfig = {
   },
   shop: { unitSlots: 4, itemSlots: 2, componentPrice: 5, rerollCost: 1 },
   rest: { heal: 20, boardBoostPct: { maxHp: 8, attackDamage: 8 } },
+  // Places (spec 0059). Step 3: quests, prisoners and encounters.
+  places: {
+    quest: { offers: 2 },
+    prisoner: { ransom: [6, 9, 14, 20], guardMult: 1.1, passNeed: 2 },
+    encounter: {
+      bribeBase: 3,
+      bribePerFloor: 0.5,
+      duelGold: 8,
+      fightMult: 1.5,
+      joinNeed: 2,
+      woundHpPct: -30,
+      woundFloors: 3,
+    },
+  },
 };

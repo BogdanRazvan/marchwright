@@ -4,8 +4,10 @@ import type { ContentDb } from '../core/defs';
 import { act1 } from './acts/act1';
 import { act2 } from './acts/act2';
 import { config } from './config';
+import { bands } from './encounters';
 import { events } from './events';
 import { items } from './items';
+import { quests } from './quests';
 import { recipes } from './recipes';
 import { layouts } from './terrain/layouts';
 import { traits } from './traits';
@@ -18,6 +20,8 @@ export const contentDb: ContentDb = {
   items,
   recipes,
   events,
+  quests,
+  bands,
   acts: [act1, act2],
   layouts,
 };

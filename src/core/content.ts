@@ -204,11 +204,41 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
 
   for (const [key, ev] of Object.entries(db.events)) {
     if (ev.id !== key) p.push(`event ${key}: id mismatch`);
+    // A place event (spec 0059) makes its choices from what it rolls; it needs a roll instead.
+    if (ev.place !== undefined) {
+      if (!ev.roll) p.push(`event ${key}: a place event needs a roll`);
+      if (db.acts.some((a) => a.eventPool.includes(key)))
+        p.push(`event ${key}: a place event is in an event pool`);
+      continue;
+    }
     if (ev.choices.length < 2) p.push(`event ${key}: needs at least two choices`);
     if (!ev.choices.some((c) => !c.requires)) p.push(`event ${key}: needs a choice without requirements`);
     for (const c of ev.choices)
       for (const o of c.outcomes)
         if (o.kind === 'item' && !db.items[o.item]) p.push(`event ${key}: unknown item ${o.item}`);
+  }
+
+  for (const [key, q] of Object.entries(db.quests)) {
+    if (q.id !== key) p.push(`quest ${key}: id mismatch`);
+    if (q.rewards.length === 0) p.push(`quest ${key}: no reward`);
+    for (const a of q.acts) if (!db.acts.some((x) => x.id === a)) p.push(`quest ${key}: unknown act ${a}`);
+    for (const t of [q.needs?.factionOnBoard?.trait, q.needs?.classOnBoard?.trait])
+      if (t !== undefined && !db.traits[t]) p.push(`quest ${key}: unknown trait ${t}`);
+    for (const r of q.rewards)
+      if (r.kind === 'item' && itemsOfTier(db, r.tier) === 0)
+        p.push(`quest ${key}: no items of tier ${r.tier}`);
+  }
+  for (const [key, b] of Object.entries(db.bands)) {
+    if (b.id !== key) p.push(`band ${key}: id mismatch`);
+    if (b.faction !== null && !db.traits[b.faction]) p.push(`band ${key}: unknown faction ${b.faction}`);
+    if (b.members.length === 0) p.push(`band ${key}: no members`);
+    if (b.deal === 'trade' && !b.trades?.length) p.push(`band ${key}: a trade band needs trades`);
+    if (b.deal === 'join' && b.faction === null) p.push(`band ${key}: a join band needs a faction`);
+    for (const id of [...b.members, ...(b.trades ?? [])]) {
+      const u = db.units[id];
+      if (!u) p.push(`band ${key}: unknown unit ${id}`);
+      else if (u.stars !== 1 || u.pool !== 'player') p.push(`band ${key}: ${id} is not a 1★ player unit`);
+    }
   }
 
   if (db.acts.length === 0) p.push('no acts');
@@ -312,4 +342,8 @@ export function intoTree(ix: ContentIndex, item: ItemId, depth = 0): readonly In
     output: e.output,
     then: intoTree(ix, e.output, depth + 1),
   }));
+}
+
+function itemsOfTier(db: ContentDb, tier: number): number {
+  return Object.values(db.items).filter((i) => i.tier === tier && i.unlocked).length;
 }

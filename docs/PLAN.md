@@ -1764,3 +1764,33 @@ new baseline for the later steps:
 Stretching the budget broke the game: 22 floors pay about 47% more fights' worth of gold, but the
 stretched budget only reaches its old top on the last floor. So the budget is indexed by fights fought,
 not by share of the act: the old 14 entries, continued at their late slope (act 1 to 54, act 2 to 69).
+
+## Change: quests, prisoners and encounters (2026-12-04, spec 0059 step 3)
+
+Three new places, built on events: each rolls its offer on arrival (kept in the event phase, so a reload
+shows the same place) and makes its choices from it (`src/core/run/places.ts`).
+
+- **Quest** (a scroll): 2 of 8 quests (`src/content/quests.ts`). Send one unit (not your last on the
+  board); it is off the board and bench until it comes back at the camp (a tent on the map) with its
+  reward, or at the act's rest floor without it if you miss the camp. One quest at a time.
+- **Prisoner** (a cell door): a 1★ unit of a rarity you can't recruit on that floor (never Legendary in
+  act 1). Free it by kinship (2 of the guards' faction on your board), ransom (6, 9, 14, 20 gold by
+  rarity) or a fight against the guards at 1.1× the floor's budget. A lost fight never takes your last
+  health.
+- **Encounter** (crossed banners): one of 6 bands (`src/content/encounters.ts`). Duel its champion with
+  one unit (win its best item or 8 gold; lose and the unit is wounded, -30% health until it fights again
+  or 3 floors pass), bribe it (`ceil(3 + floor / 2)` gold), fight it (1.5× a battle's pay), or join one
+  (4 bands) or trade (2 bands).
+
+Weights on: encounter 4, quest 3, prisoner 3 in both acts. Saves below version 10 are dropped.
+
+`npm run sim -- --runs 500` (seeds 1 to 500, with the branch's uncommitted unit changes):
+
+| Rule                               | Win rate | Act 1 cleared |
+| ---------------------------------- | -------- | ------------- |
+| Before: step 2                     | 32.2%    | 64.6%         |
+| Quests, prisoners, encounters (on) | 28.6%    | 59.0%         |
+
+The 6 or so places they take per run were mostly battles before, so there is less battle gold, and the bot
+plays them plainly (it fights bands it can't beat when it can't afford the bribe). Not tuned in this
+step; worth a pass once steps 4 to 6 settle the mix.

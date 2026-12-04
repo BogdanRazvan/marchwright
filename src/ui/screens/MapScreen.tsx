@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { availableNodes, givesUp, tollBlocked, tollTo, type MapNode, type Toll } from '../../core';
 import { assetUrl } from '../../assets/manifest';
 import { givesUpLine, nodeBlurb, nodeLabel, tollLabel } from '../format';
+import { WarbandNotes } from '../components/WarbandNotes';
+import '../places.css';
 import { useGame } from '../store';
 
 /** The map's drawing box before it is measured (the stage below the top bar, less the dock). */
@@ -155,6 +157,7 @@ export function MapScreen() {
             >
               {canGo && <circle r={r + 6} className="node-ring" />}
               <image href={assetUrl('node', n.type)} x={-r} y={-r} width={r * 2} height={r * 2} />
+              {n.mark?.kind === 'camp' && <CampMark r={r} />}
               {done && <circle r={r + 5} className="node-visited" />}
               {n.id === current && (
                 <g className="here-flag" transform={`translate(${r * 0.35},${-r - 4})`}>
@@ -224,8 +227,20 @@ export function MapScreen() {
             on floor {nextFloor} to see what it holds.
           </p>
         )}
+        {!pickedNode && <WarbandNotes />}
       </div>
     </div>
+  );
+}
+
+/** A quest camp (spec 0059 step 3): a small tent on the place's shoulder, where the unit away comes back. */
+function CampMark({ r }: { r: number }) {
+  return (
+    <g className="map-mark camp" transform={`translate(${-r * 0.75},${-r * 0.8})`}>
+      <title>Your quest camp: the unit away comes back here</title>
+      <path d="M-13 9L0 -11L13 9Z" />
+      <path d="M-3 9L0 1L3 9Z" />
+    </g>
   );
 }
 

@@ -9,8 +9,18 @@ import {
   autoPlace,
   availableNodes,
   benchUnits,
+  boardUnits,
+  bribePrice,
   canAcquire,
+  currentAct,
+  eventChoiceBlocked,
+  eventChoices,
   eventHealthCost,
+  localFloor,
+  pickable,
+  ransomOf,
+  teamPower,
+  unitPower,
   givesUp,
   tollBlocked,
   tollTo,
@@ -19,7 +29,6 @@ import {
   previewEquip,
   teamSize,
   teamTraits,
-  unitValue,
   type GameCtx,
   type OwnedUnit,
   type PlayerAction,
@@ -32,8 +41,7 @@ export interface BotLog {
 }
 
 function power(ctx: GameCtx, u: OwnedUnit): number {
-  const def = ctx.content.db.units[u.def];
-  return def ? unitValue(def) + u.items.length * 2 : 0;
+  return unitPower(ctx, u);
 }
 
 function act(ctx: GameCtx, s: RunState, a: PlayerAction): RunState {
@@ -303,6 +311,7 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     }
     case 'event': {
       if (ph.chosen !== null) return act(ctx, s, { type: 'leaveNode' });
+      if (ph.rolled) return placeStep(ctx, s);
       const ev = ctx.content.db.events[ph.event];
       // The first choice that can be taken, but not one whose health cost would leave it low while
       // another is open.
@@ -328,6 +337,62 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     case 'ended':
       return s;
   }
+}
+
+/**
+ * A place (spec 0059 step 3). Quest: send the weakest bench unit (or the weakest board unit with no bench)
+ * on a quest whose needs are met, evolve before item before the rest. Prisoner: pass, else pay with 6 gold
+ * left, else fight when its board outweighs the guards, else leave. Encounter: join, else duel with its
+ * strongest unit when it outweighs the champion, else bribe with 6 gold left, else fight.
+ */
+function placeStep(ctx: GameCtx, s: RunState): RunState {
+  const ph = s.phase;
+  if (ph.kind !== 'event' || !ph.rolled) return s;
+  const choices = eventChoices(ctx, s, ph);
+  const open = (i: number): boolean =>
+    i >= 0 && !!choices[i] && eventChoiceBlocked(ctx, s, choices[i]) === null;
+  const choose = (i: number, uid?: number): RunState =>
+    act(ctx, s, { type: 'eventChoose', index: i, ...(uid !== undefined ? { uid } : {}) });
+  const leave = choices.findIndex((c) => c.label === 'Leave');
+  const r = ph.rolled;
+  if (r.kind === 'quests') {
+    const rank = (i: number): number => {
+      const q = ctx.content.db.quests[r.quests[i] ?? ''];
+      const k = q?.rewards[0]?.kind;
+      return k === 'evolve' ? 0 : k === 'item' ? 1 : 2;
+    };
+    const order = r.quests
+      .map((_, i) => i)
+      .filter(open)
+      .sort((a, b) => rank(a) - rank(b) || a - b);
+    for (const i of order) {
+      const c = choices[i];
+      if (!c) continue;
+      const units = pickable(ctx, s, c).sort((a, b) => power(ctx, a) - power(ctx, b) || a.uid - b.uid);
+      const unit = units.find((u) => u.slot.kind === 'bench') ?? units[0];
+      if (unit) return choose(i, unit.uid);
+    }
+    return choose(leave);
+  }
+  if (r.kind === 'prisoner') {
+    const [pass, pay, fight] = [0, 1, 2];
+    if (open(pass)) return choose(pass);
+    if (open(pay) && s.gold - ransomOf(ctx, r.unit) >= TOLL_GOLD_LEFT) return choose(pay);
+    const a = currentAct(ctx, s);
+    const floor = localFloor(ctx, a.id, s.map.nodes[ph.node]?.floor ?? 1);
+    const guards = (a.scaling.battleBudget[floor - 1] ?? 0) * ctx.config.places.prisoner.guardMult;
+    if (open(fight) && teamPower(ctx, boardUnits(s)) > guards) return choose(fight);
+    return choose(leave);
+  }
+  const [duel, bribe, fight] = [0, 1, 2];
+  const join = choices.findIndex((c) => c.outcomes.some((o) => o.kind === 'recruit'));
+  if (join >= 0 && open(join)) return choose(join);
+  const champ = r.members[r.champion];
+  const best = [...s.units].sort((a, b) => power(ctx, b) - power(ctx, a) || a.uid - b.uid)[0];
+  if (open(duel) && best && champ && power(ctx, best) > unitPower(ctx, champ)) return choose(duel, best.uid);
+  const floor = s.map.nodes[ph.node]?.floor ?? 1;
+  if (open(bribe) && s.gold >= bribePrice(ctx, s, floor) + TOLL_GOLD_LEFT) return choose(bribe);
+  return choose(fight);
 }
 
 export function playRun(ctx: GameCtx, start: RunState, maxSteps = 5000): { final: RunState; log: BotLog } {

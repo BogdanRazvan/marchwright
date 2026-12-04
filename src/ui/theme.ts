@@ -47,6 +47,10 @@ export const nodeColors: Record<string, string> = {
   treasure: '#e0c25a',
   boss: '#d0643a',
   muster: '#7f9bb5', // spec 0059: a rally banner
+  // Spec 0059 step 3.
+  quest: '#c9a36a', // a scroll of errands
+  prisoner: '#8a8f99', // a cell door
+  encounter: '#b86a4a', // crossed banners
 };
 
 export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0'];

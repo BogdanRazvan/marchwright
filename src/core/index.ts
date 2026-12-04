@@ -48,6 +48,17 @@ export {
   tollBlocked,
   tollTo,
 } from './run/run';
+export {
+  bribePrice,
+  eventChoices,
+  guardPool,
+  needsText,
+  pickable,
+  pickBlocked,
+  prisonerRarity,
+  ransomOf,
+} from './run/places';
+export { teamPower, unitPower } from './run/power';
 export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';
 export {

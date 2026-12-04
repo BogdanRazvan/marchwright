@@ -357,6 +357,28 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('circle', 'cx="30" cy="9" r="5"', palette.gold, 1.5) +
     shape('path', 'd="M33 16H84L72 34L84 52H33Z"', lighten(c, 0.25), 2) +
     shape('path', 'd="M46 26L50 34L58 35L52 40L54 48L46 44L38 48L40 40L34 35L42 34Z"', palette.gold, 1.2),
+  // A rolled scroll of errands (spec 0059 step 3).
+  quest: (c) =>
+    shape('rect', 'x="22" y="18" width="56" height="64" rx="3"', lighten(c, 0.45), 2) +
+    shape('rect', 'x="14" y="10" width="72" height="12" rx="6"', darken(c, 0.15), 2) +
+    shape('rect', 'x="14" y="78" width="72" height="12" rx="6"', darken(c, 0.15), 2) +
+    line('M32 36H68', darken(c, 0.5), 3) +
+    line('M32 48H68', darken(c, 0.5), 3) +
+    line('M32 60H58', darken(c, 0.5), 3),
+  // A barred cell door with its lock (spec 0059 step 3).
+  prisoner: (c) =>
+    shape('path', 'd="M20 90V30C20 14 80 14 80 30V90Z"', darken(c, 0.45), 2) +
+    inkedLine('M36 22V90', lighten(c, 0.35), 6) +
+    inkedLine('M50 18V90', lighten(c, 0.35), 6) +
+    inkedLine('M64 22V90', lighten(c, 0.35), 6) +
+    inkedLine('M20 52H80', lighten(c, 0.2), 6) +
+    shape('rect', 'x="60" y="56" width="14" height="14" rx="2"', palette.gold, 1.5),
+  // Two banners crossed on their poles: a band met on the road (spec 0059 step 3).
+  encounter: (c) =>
+    inkedLine('M18 92L74 10', darken(palette.goldDeep, 0.2), 6) +
+    inkedLine('M82 92L26 10', darken(palette.goldDeep, 0.2), 6) +
+    shape('path', 'd="M70 16L94 22L86 34L94 46L62 40Z"', lighten(c, 0.25), 2) +
+    shape('path', 'd="M30 16L6 22L14 34L6 46L38 40Z"', darken(c, 0.1), 2),
 };
 
 const NODE_TYPES = Object.keys(nodeGlyphArt) as NodeType[];

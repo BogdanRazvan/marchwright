@@ -9,9 +9,9 @@ import { TopBar } from './components/TopBar';
 import { BattleScreen } from './screens/BattleScreen';
 import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
+import { EventScreen } from './screens/EventScreen';
 import {
   ActClearedScreen,
-  EventScreen,
   PrepareScreen,
   RestScreen,
   ShopScreen,

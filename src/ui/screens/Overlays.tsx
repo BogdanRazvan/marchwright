@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ItemId } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
 import { ItemIcon, ItemTooltip } from '../components/info';
+import { WarbandNotes } from '../components/WarbandNotes';
 import { useGame } from '../store';
 
 export function WarbandOverlay() {
@@ -18,6 +19,7 @@ export function WarbandOverlay() {
           Back to map <kbd>Esc</kbd>
         </button>
       </div>
+      <WarbandNotes />
       <BoardEditor />
     </div>
   );

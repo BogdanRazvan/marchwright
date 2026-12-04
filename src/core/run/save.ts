@@ -79,6 +79,19 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
   )
     return 'inventory';
   if (!Array.isArray(v.seenEvents)) return 'seenEvents';
+  if (!Array.isArray(v.seenQuests)) return 'seenQuests';
+  if (v.away !== null) {
+    const a = v.away;
+    if (!isObj(a) || !isObj(a.unit) || typeof a.unit.def !== 'string' || !ctx.content.db.units[a.unit.def])
+      return 'away';
+    if (typeof a.quest !== 'string' || !ctx.content.db.quests[a.quest]) return 'away quest';
+  }
+  if (
+    isObj(v.phase) &&
+    v.phase.kind === 'event' &&
+    (typeof v.phase.event !== 'string' || !ctx.content.db.events[v.phase.event])
+  )
+    return 'event';
   if (typeof v.boughtSlots !== 'number' || v.boughtSlots < 0) return 'boughtSlots';
   if (typeof v.musterSlots !== 'number' || v.musterSlots < 0) return 'musterSlots';
   if (v.evolution !== null) {

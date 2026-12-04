@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   benchUnits,
   canAcquire,
-  eventChoiceBlocked,
-  eventHealthCost,
   currentAct,
   sellValue,
   type ItemId,
@@ -396,66 +394,6 @@ export function ShopScreen() {
         </div>
       }
     />
-  );
-}
-
-export function EventScreen() {
-  const { ctx, run, dispatch } = useGame();
-  if (!run || run.phase.kind !== 'event') return null;
-  const ph = run.phase;
-  const ev = ctx.content.db.events[ph.event];
-  if (!ev) return null;
-  const chosen = ph.chosen !== null ? ev.choices[ph.chosen] : undefined;
-  const benchCount = benchUnits(run).length;
-  return (
-    <div className="screen center event-screen">
-      <div className="event-card">
-        <h1>{ev.title}</h1>
-        <div className="event-rule" aria-hidden="true" />
-        <p className="event-text">{ev.text}</p>
-        {chosen ? (
-          <>
-            <p className="event-result">{chosen.result}</p>
-            <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
-              Continue
-            </button>
-          </>
-        ) : (
-          <div className="choices">
-            {ev.choices.map((c, i) => {
-              const r = c.requires;
-              const why =
-                r?.gold !== undefined && run.gold < r.gold
-                  ? `Needs ${r.gold} gold`
-                  : r?.items !== undefined && run.inventory.length < r.items
-                    ? `Needs ${r.items} loose item`
-                    : r?.benchUnits !== undefined && benchCount < r.benchUnits
-                      ? 'Needs a unit on the bench'
-                      : eventHealthCost(c) >= run.health
-                        ? 'Would cost the last of your health'
-                        : null;
-              return (
-                <button
-                  key={i}
-                  className="btn choice"
-                  disabled={why !== null}
-                  onClick={() => dispatch({ type: 'eventChoose', index: i })}
-                >
-                  <span className="choice-mark" aria-hidden="true" />
-                  <span className="choice-label">{c.label}</span>
-                  {why && <span className="choice-why">{why}</span>}
-                </button>
-              );
-            })}
-            {ev.choices.every((c) => eventChoiceBlocked(run, c) !== null) && (
-              <button className="btn" onClick={() => dispatch({ type: 'leaveNode' })}>
-                Walk away
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
   );
 }
 

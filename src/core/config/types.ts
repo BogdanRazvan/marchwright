@@ -173,4 +173,34 @@ export interface GameConfig {
     readonly heal: number;
     readonly boardBoostPct: { readonly maxHp: number; readonly attackDamage: number };
   };
+  /** Places on the map (spec 0059). Each step adds its own. */
+  readonly places: {
+    readonly quest: {
+      /** Quests a quest place offers. */
+      readonly offers: number;
+    };
+    readonly prisoner: {
+      /** Ransom in gold by the prisoner's rarity (1-based index into units.rarities, so index 0 = common). */
+      readonly ransom: readonly number[];
+      /** The guards' budget over the floor's battle budget. */
+      readonly guardMult: number;
+      /** Board units of the guards' faction that let you take the prisoner free. */
+      readonly passNeed: number;
+    };
+    readonly encounter: {
+      /** Bribe = ceil(bribeBase + act floor × bribePerFloor) gold. */
+      readonly bribeBase: number;
+      readonly bribePerFloor: number;
+      /** Gold for a won duel when the champion carries no item. */
+      readonly duelGold: number;
+      /** A won band fight pays the floor's battle reward times this. */
+      readonly fightMult: number;
+      /** Board units of the band's faction a Join needs. */
+      readonly joinNeed: number;
+      /** A wound's health change in battle, in % (negative). */
+      readonly woundHpPct: number;
+      /** Floors a wound lasts when its unit fights no battle. */
+      readonly woundFloors: number;
+    };
+  };
 }

@@ -188,6 +188,9 @@ export const nodeLabel: Record<string, string> = {
   treasure: 'Treasure',
   boss: 'Boss',
   muster: 'Muster',
+  quest: 'Quest',
+  prisoner: 'Prisoner',
+  encounter: 'Encounter',
 };
 
 export const nodeBlurb: Record<string, string> = {
@@ -199,6 +202,9 @@ export const nodeBlurb: Record<string, string> = {
   treasure: 'Choose one of three components.',
   boss: 'The act boss. Losing ends the run.',
   muster: 'Muster: a battle; win or lose, +1 board slot.',
+  quest: 'Send one unit on an errand; it comes back changed at the tent ahead.',
+  prisoner: 'A caged unit you can’t recruit yet: free it by kinship, ransom or a fight.',
+  encounter: 'A band on the road: duel, bribe, fight, or recruit from them.',
 };
 
 /** "5 gold" or "10 health": the price of a toll road (spec 0059). */

@@ -1,5 +1,5 @@
 import { simulate } from '../battle/simulate';
-import { BOARD_W, COLUMN_ORDER, PLAYER_ROWS } from '../board';
+import { BOARD_W } from '../board';
 import type { BattleInput, BattleResult, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef, EventChoice, EventOutcome } from '../defs';
@@ -7,10 +7,24 @@ import type { NodeId } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
 import { actFloorOffset, localFloor } from './acts';
 import type { MapNode, Toll } from '../map/types';
-import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
+import { createRng, hashSeed, RNG_STREAMS, type RngStream } from '../rng';
 import { addMods } from '../scalar';
-import { type DeepMutable, type Draft, draftOf, fail, RuleError } from './draft';
-import { generateEnemies } from './enemies';
+import { type Draft, draftOf, fail, RuleError } from './draft';
+import { mut, stream } from './stream';
+import {
+  choiceBlocked,
+  eventChoices,
+  guardPool,
+  healthCost,
+  healWounds,
+  pickBlocked,
+  questReturn,
+  rollPlace,
+  sendAway,
+  tradeUnit,
+  withWound,
+} from './places';
+import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { equipItem, fuseInventory, unequipItem } from './items';
 import { itemPool, playerUnitPool, rollItemOffer, rollShop, rollUnitOffer } from './offers';
@@ -19,12 +33,13 @@ import {
   boardUnits,
   buySlot,
   canAcquire,
+  canJoin,
   chooseEvolution,
+  fieldUnit,
+  joinUnit,
   moveUnit,
   sellUnit,
-  teamSize,
 } from './roster';
-import { placeable, terrainAt, type TerrainGrid } from '../terrain';
 import {
   type ActionResult,
   type Phase,
@@ -32,28 +47,24 @@ import {
   type BattleContext,
   type BattleReward,
   type HealthLoss,
+  type PlaceReturn,
   type RecruitOffer,
   RUN_STATE_VERSION,
   type RunState,
 } from './types';
 
 /**
- * Why an event choice can't be taken now, or null when it can: its gold, item or bench needs, and never
- * the last of your health (your call, 2026-12-02; health since spec 0059 step 1).
+ * Why an event choice can't be taken now, or null when it can: its needs (gold, items, bench, and a place's
+ * board, units and room), the gold it spends, and never the last of your health (your call, 2026-12-02;
+ * health since spec 0059 step 1).
  */
-export function eventChoiceBlocked(s: RunState, choice: EventChoice): string | null {
-  const req = choice.requires;
-  if (req?.gold !== undefined && s.gold < req.gold) return 'Not enough gold';
-  if (req?.items !== undefined && s.inventory.length < req.items) return 'Not enough items';
-  if (req?.benchUnits !== undefined && s.units.filter((u) => u.slot.kind === 'bench').length < req.benchUnits)
-    return 'Not enough units on the bench';
-  if (eventHealthCost(choice) >= s.health) return 'That would cost the last of your health';
-  return null;
+export function eventChoiceBlocked(ctx: GameCtx, s: RunState, choice: EventChoice): string | null {
+  return choiceBlocked(ctx, s, choice);
 }
 
 /** Health an event choice takes (0 when it takes none). */
 export function eventHealthCost(choice: EventChoice): number {
-  return choice.outcomes.reduce((n, o) => (o.kind === 'health' && o.amount < 0 ? n - o.amount : n), 0);
+  return healthCost(choice);
 }
 
 /**
@@ -107,14 +118,6 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   s.phase = { kind: 'map' };
 }
 
-/** Use one persisted RNG stream inside the draft. */
-function stream<T>(s: Draft, name: RngStream, fn: (rng: Rng) => T): T {
-  const rng = createRng(s.rng[name]);
-  const v = fn(rng);
-  s.rng[name] = rng.state();
-  return v;
-}
-
 export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
   const a = ctx.content.db.acts[act];
   if (!a) throw new Error(`no act ${act}`);
@@ -139,6 +142,8 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     units: [],
     inventory: [],
     seenEvents: [],
+    seenQuests: [],
+    away: null,
     boughtSlots: 0,
     musterSlots: 0,
     evolution: null,
@@ -162,8 +167,6 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
   }
   return s;
 }
-
-const mut = <T>(v: T): DeepMutable<T> => v as DeepMutable<T>;
 
 const MANAGE_PHASES: ReadonlySet<Phase['kind']> = new Set([
   'map',
@@ -233,7 +236,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         player: board.map((u) => {
           const cell =
             u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : firstFreePlayerCell(ph.terrain, used);
-          const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: u.bonus };
+          const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: withWound(ctx, u) };
           return setup;
         }),
         enemy: ph.enemy,
@@ -249,10 +252,12 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         attempt: ph.attempt,
         ...(ph.layout ? { layout: ph.layout } : {}),
         // The outcome is known now, so is the pay: shown when the fight ends (spec 0037).
-        reward: battleReward(ctx, s, ph.node, won),
+        reward: battleReward(ctx, s, ph.node, won, ph.context, input),
         loss: won ? null : healthLoss(ctx, s, ph.node, result),
         ...(ph.context ? { context: ph.context } : {}),
         ...(ph.chosen ? { chosen: true } : {}),
+        ...(ph.back ? { back: ph.back } : {}),
+        fielded: board.map((u) => u.uid),
       });
       return;
     }
@@ -345,13 +350,23 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     case 'eventChoose': {
       if (ph.kind !== 'event') fail('No event');
       if (ph.chosen !== null) fail('Already chosen');
-      const ev = ctx.content.db.events[ph.event];
-      const choice = ev?.choices[a.index];
+      const choice = eventChoices(ctx, s, ph)[a.index];
       if (!choice) fail('No such choice');
-      const why = eventChoiceBlocked(s, choice);
+      const why = choiceBlocked(ctx, s, choice);
       if (why) fail(why);
-      for (const o of choice.outcomes) applyOutcome(ctx, s, o);
+      if (choice.pick) {
+        if (a.uid === undefined) fail('Pick a unit');
+        const no = pickBlocked(ctx, s, choice, a.uid);
+        if (no) fail(no);
+      }
+      if (choice.pay !== undefined) s.gold -= choice.pay;
       ph.chosen = a.index;
+      const back: PlaceReturn = {
+        event: structuredClone(ph),
+        choice: a.index,
+        ...(a.uid !== undefined ? { uid: a.uid } : {}),
+      };
+      for (const o of choice.outcomes) applyOutcome(ctx, s, o, back);
       if (s.health <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
       return;
     }
@@ -367,8 +382,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       }
       if (ph.kind === 'event') {
         // Walking away is allowed only when no choice can be taken (no gold, last of your health...).
-        const ev = ctx.content.db.events[ph.event];
-        if (ph.chosen === null && ev?.choices.some((c) => eventChoiceBlocked(s, c) === null))
+        if (ph.chosen === null && eventChoices(ctx, s, ph).some((c) => choiceBlocked(ctx, s, c) === null))
           fail('Make a choice first');
         s.phase = { kind: 'map' };
         return;
@@ -416,7 +430,7 @@ export function startPlaceBattle(
   context: BattleContext,
   player: readonly BattleUnitSetup[],
   enemy: readonly BattleUnitSetup[],
-  chosen = false,
+  opts: { readonly chosen?: boolean; readonly back?: PlaceReturn; readonly fielded?: readonly number[] } = {},
 ): void {
   const input: BattleInput = {
     seed: hashSeed(s.seed, 'place', node, context),
@@ -431,10 +445,13 @@ export function startPlaceBattle(
     input,
     won,
     attempt: 0,
-    reward: battleReward(ctx, s, node, won),
-    loss: won ? null : healthLoss(ctx, s, node, result),
+    reward: battleReward(ctx, s, node, won, context, input),
+    // A lost duel wounds the unit instead of costing health (spec 0059 step 3).
+    loss: won || context === 'duel' ? null : healthLoss(ctx, s, node, result),
     context,
-    ...(chosen ? { chosen: true } : {}),
+    ...(opts.chosen ? { chosen: true } : {}),
+    ...(opts.back ? { back: opts.back } : {}),
+    ...(opts.fielded ? { fielded: [...opts.fielded] } : {}),
   });
 }
 
@@ -442,6 +459,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   const node = s.map.nodes[id] as MapNode | undefined;
   if (!node) fail('Unknown node');
   const act = currentAct(ctx, s);
+  // Before the place opens (spec 0059 step 3): wounds close with time, and a unit away comes back.
+  healWounds(s, node.floor);
+  questReturn(ctx, s, id);
   switch (node.type) {
     case 'battle':
     case 'elite':
@@ -490,16 +510,52 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       s.phase = { kind: 'event', node: id, event, chosen: null };
       return;
     }
+    case 'quest':
+    case 'prisoner':
+    case 'encounter': {
+      // A place built on an event (spec 0059 step 3): it rolls its offer now and keeps it.
+      const ev = Object.values(ctx.content.db.events).find((e) => e.place === node.type);
+      if (!ev) fail(`No event for ${node.type}`);
+      const rolled = rollPlace(ctx, s, ev, node);
+      s.phase = mut<Phase>({
+        kind: 'event',
+        node: id,
+        event: ev.id,
+        chosen: null,
+        ...(rolled ? { rolled } : {}),
+      });
+      return;
+    }
   }
 }
 
-/** What a battle pays (spec 0037): battle gold plus the old recruit points as gold on a win, loss gold on a loss. */
-function battleReward(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): BattleReward {
+/**
+ * What a battle pays (spec 0037): battle gold plus the old recruit points as gold on a win, loss gold on a
+ * loss. A place's fight pays by its context (spec 0059): a freed prisoner is the whole prize, a duel takes
+ * the champion's best item (or gold), a band fight pays a battle's reward times `fightMult`.
+ */
+function battleReward(
+  ctx: GameCtx,
+  s: Draft,
+  nodeId: NodeId,
+  won: boolean,
+  context?: BattleContext,
+  input?: BattleInput,
+): BattleReward {
   const node = s.map.nodes[nodeId];
   if (!node) fail('Unknown node');
   const econ = ctx.config.economy;
   const rc = econ.recruit;
   const elite = node.type === 'elite';
+  if (context === 'prisoner' || context === 'duel') {
+    if (!won || context === 'prisoner') return { gold: 0, item: null };
+    const best = [...(input?.enemy[0]?.items ?? [])].sort(
+      (a, b) => (ctx.content.db.items[b]?.tier ?? 0) - (ctx.content.db.items[a]?.tier ?? 0),
+    )[0];
+    return best !== undefined
+      ? { gold: 0, item: best }
+      : { gold: ctx.config.places.encounter.duelGold, item: null };
+  }
   if (!won) {
     const base = ctx.config.run.loss.goldOnLoss ? (elite ? econ.eliteGold : econ.battleGold) : 0;
     return { gold: base + rc.lossGold, item: null };
@@ -510,7 +566,10 @@ function battleReward(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): Bat
     (elite ? rc.eliteBonus : 0);
   // An elite win also gives one component, picked for you.
   const item = elite ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r))[0] ?? null) : null;
-  return { gold: (elite ? econ.eliteGold : econ.battleGold) + bonus, item };
+  const gold = (elite ? econ.eliteGold : econ.battleGold) + bonus;
+  if (context === 'encounter')
+    return { gold: Math.round(gold * ctx.config.places.encounter.fightMult), item };
+  return { gold, item };
 }
 
 function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): void {
@@ -525,9 +584,13 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
 
   // A muster battle gives its board slot win or lose (spec 0059).
   if (prev?.context === 'muster') s.musterSlots += 1;
+  // The units that fought it: their wounds close (spec 0059 step 3).
+  for (const u of s.units) if (prev?.fielded?.includes(u.uid)) delete u.wounded;
+  const back = prev?.back;
 
   if (won) {
     s.stats.battlesWon += 1;
+    if (back) return backToPlace(ctx, s, back, prev?.context, true);
     if (node.type === 'boss') {
       // Another act follows: the act cleared screen, then its map (spec 0014). The last act wins the run.
       s.phase =
@@ -550,6 +613,7 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     s.phase = { kind: 'ended', outcome: 'defeat' };
     return;
   }
+  if (back) return backToPlace(ctx, s, back, prev?.context, false);
   if (node.type === 'boss') {
     // 'retry' mode: refight the same boss with a fresh battle seed.
     s.phase = mut<Phase>({
@@ -566,6 +630,28 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   s.phase = { kind: 'map' };
 }
 
+/** After a place's fight (spec 0059): settle what it won or cost, then back to the place's result. */
+function backToPlace(
+  ctx: GameCtx,
+  s: Draft,
+  back: PlaceReturn,
+  context: BattleContext | undefined,
+  won: boolean,
+): void {
+  const rolled = back.event.rolled;
+  // The prisoner joins; if the warband filled up on the prepare screen, its worth is paid out instead.
+  if (won && context === 'prisoner' && rolled?.kind === 'prisoner') {
+    if (canJoin(ctx, s, rolled.unit)) joinUnit(ctx, s, rolled.unit);
+    else s.gold += (ctx.content.db.units[rolled.unit]?.cost ?? 1) * ctx.config.units.goldPerCost;
+  }
+  if (!won && context === 'duel' && back.uid !== undefined) {
+    const u = s.units.find((x) => x.uid === back.uid);
+    const node = s.map.nodes[back.event.node];
+    if (u && node) u.wounded = node.floor + ctx.config.places.encounter.woundFloors;
+  }
+  s.phase = mut<Phase>({ ...back.event, chosen: back.choice, fought: won ? 'won' : 'lost' });
+}
+
 /** Recruit offers: distinct 1 star units, rarity rolled by floor odds, priced in gold at their cost. */
 function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[] {
   const rc = ctx.config.economy.recruit;
@@ -573,7 +659,7 @@ function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[
   return ids.map((id) => ({ id, cost: ctx.content.db.units[id]?.cost ?? 1, sold: false }));
 }
 
-function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome): void {
+function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back: PlaceReturn): void {
   switch (o.kind) {
     case 'gold':
       s.gold = Math.max(0, s.gold + o.amount);
@@ -623,26 +709,65 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome): void {
     }
     case 'nothing':
       return;
+    case 'recruit':
+      joinUnit(ctx, s, o.unit);
+      return;
+    case 'sendAway':
+      if (back.uid === undefined) fail('Pick a unit');
+      sendAway(s, o.quest, back.uid, back.event.node);
+      return;
+    case 'trade':
+      if (back.uid === undefined) fail('Pick a unit');
+      tradeUnit(ctx, s, back.uid, o.unit);
+      return;
+    case 'fight':
+      placeFight(ctx, s, o.context, back);
+      return;
   }
 }
 
 /**
- * A recruit goes straight onto the board while it has room (melee in front, ranged behind, centre
- * out, never on river or rock); otherwise it stays on the bench. A unit that merged on arrival is gone.
+ * A fight a place offers (spec 0059 step 3), always a chosen one: the guards or the band on the prepare
+ * screen, or a duel straight to battle (your picked unit against their champion, on open ground).
  */
-function fieldUnit(ctx: GameCtx, s: Draft, uid: number, terrain: TerrainGrid | undefined): void {
-  const u = s.units.find((x) => x.uid === uid);
-  if (!u || u.slot.kind !== 'bench' || u.slot.index < 0) return;
-  if (boardUnits(s).length >= teamSize(ctx, s)) return;
-  const taken = new Set(s.units.flatMap((x) => (x.slot.kind === 'board' ? [`${x.slot.x},${x.slot.y}`] : [])));
-  const def = ctx.content.db.units[u.def];
-  const rows = def && def.stats.range > 1 ? [...PLAYER_ROWS].reverse() : PLAYER_ROWS;
-  for (const y of rows)
-    for (const x of COLUMN_ORDER)
-      if (!taken.has(`${x},${y}`) && placeable(terrainAt(terrain, x, y))) {
-        u.slot = { kind: 'board', x, y };
-        return;
-      }
+function placeFight(
+  ctx: GameCtx,
+  s: Draft,
+  context: 'prisoner' | 'encounter' | 'duel',
+  back: PlaceReturn,
+): void {
+  const nodeId = back.event.node;
+  const node = s.map.nodes[nodeId];
+  const rolled = back.event.rolled;
+  if (!node || !rolled) fail('Nothing to fight');
+  if (context === 'duel') {
+    const u = s.units.find((x) => x.uid === back.uid);
+    const champ = rolled.kind === 'band' ? rolled.members[rolled.champion] : undefined;
+    if (!u || !champ) fail('Nobody to duel');
+    const [mine] = autoPlace(ctx, [u.def], 'player');
+    const [theirs] = autoPlace(ctx, [champ.def], 'enemy');
+    if (!mine || !theirs) fail('No ground to duel on');
+    const player: BattleUnitSetup = { def: u.def, items: u.items, cell: mine, bonus: withWound(ctx, u) };
+    startPlaceBattle(ctx, s, nodeId, 'duel', [player], [{ ...champ, cell: theirs }], {
+      chosen: true,
+      back,
+      fielded: [u.uid],
+    });
+    return;
+  }
+  const act = currentAct(ctx, s);
+  const enemy =
+    context === 'prisoner' && rolled.kind === 'prisoner'
+      ? stream(s, 'enemies', (r) =>
+          generateEnemies(ctx, act, node, r, undefined, {
+            pool: guardPool(ctx, s, rolled.guards),
+            budgetMult: ctx.config.places.prisoner.guardMult,
+          }),
+        )
+      : rolled.kind === 'band'
+        ? rolled.members
+        : fail('Nothing to fight');
+  s.phase = mut<Phase>({ kind: 'prepare', node: nodeId, enemy, attempt: 0, context, chosen: true, back });
 }
 
 export { availableNodes };

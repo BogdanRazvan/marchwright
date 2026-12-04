@@ -1,11 +1,11 @@
 import type { TerrainGrid } from '../terrain';
 import type { BattleInput, BattleUnitSetup } from '../battle/types';
-import type { EventId, ItemId, NodeId, UnitId, UnitUid } from '../ids';
+import type { EventId, ItemId, NodeId, TraitId, UnitId, UnitUid } from '../ids';
 import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 9;
+export const RUN_STATE_VERSION = 10;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -19,6 +19,38 @@ export interface OwnedUnit {
   /** Permanent bonuses from rest sites and events. Summed when units merge. */
   readonly bonus: StatMods;
   readonly slot: Slot;
+  /**
+   * Wounded in a lost duel (spec 0059 step 3): less health in battle until it fights its next battle or
+   * the run reaches this floor.
+   */
+  readonly wounded?: number;
+}
+
+/** What a place rolled on arrival (spec 0059), kept so a reload shows the same offer. */
+export type PlaceRoll =
+  /** Quests on offer; empty when a unit is still away. */
+  | { readonly kind: 'quests'; readonly quests: readonly string[] }
+  /** The caged unit and its guards' faction. */
+  | { readonly kind: 'prisoner'; readonly unit: UnitId; readonly guards: TraitId }
+  /** A band: its members, the champion (an index into them) and the unit it offers to join or trade. */
+  | {
+      readonly kind: 'band';
+      readonly band: string;
+      readonly members: readonly BattleUnitSetup[];
+      readonly champion: number;
+      readonly offer: UnitId;
+    };
+
+/** A unit away on a quest (spec 0059 step 3): off the board and bench until it returns. */
+export interface AwayUnit {
+  readonly unit: OwnedUnit;
+  readonly quest: string;
+  /** The camp place it returns at; null when the quest had none. */
+  readonly camp: NodeId | null;
+  /** The quest place it left from. */
+  readonly from: NodeId;
+  /** Ready to come back: with its reward (the camp was visited) or without (the camp was passed). */
+  readonly due: 'reward' | 'plain' | null;
 }
 
 /** A unit offered in the recruit row before a battle (spec 0037), priced in gold. */
@@ -74,6 +106,24 @@ export type BattleContext =
   | 'gauntlet'
   | 'brawl';
 
+/** An event, or a place built on one (spec 0059): `rolled` holds what the place rolled on arrival. */
+export interface EventPhase {
+  readonly kind: 'event';
+  readonly node: NodeId;
+  readonly event: EventId;
+  readonly chosen: number | null;
+  readonly rolled?: PlaceRoll;
+  /** The chosen choice's fight and how it went (spec 0059). */
+  readonly fought?: 'won' | 'lost';
+}
+
+/** Where a fight a place started goes back to (spec 0059): its event, the choice, the unit it picked. */
+export interface PlaceReturn {
+  readonly event: EventPhase;
+  readonly choice: number;
+  readonly uid?: UnitUid;
+}
+
 /** What the run is waiting on. The UI renders one screen per phase kind. */
 export type Phase =
   | { readonly kind: 'map' }
@@ -90,6 +140,7 @@ export type Phase =
       readonly context?: BattleContext;
       /** A fight a place offered as a choice: losing it never takes you below 1 health (spec 0059). */
       readonly chosen?: boolean;
+      readonly back?: PlaceReturn;
     }
   /** Battle resolved. The UI re-simulates `input` to get events for playback (deterministic). */
   | {
@@ -105,6 +156,9 @@ export type Phase =
       readonly loss: HealthLoss | null;
       readonly context?: BattleContext;
       readonly chosen?: boolean;
+      readonly back?: PlaceReturn;
+      /** Your units that fought it (their wounds close after it). */
+      readonly fielded?: readonly UnitUid[];
     }
   | {
       readonly kind: 'shop';
@@ -112,7 +166,7 @@ export type Phase =
       readonly offers: readonly ShopOffer[];
       readonly rerolls: number;
     }
-  | { readonly kind: 'event'; readonly node: NodeId; readonly event: EventId; readonly chosen: number | null }
+  | EventPhase
   | { readonly kind: 'rest'; readonly node: NodeId }
   | { readonly kind: 'treasure'; readonly node: NodeId; readonly items: readonly ItemId[] }
   | { readonly kind: 'ended'; readonly outcome: 'victory' | 'defeat' };
@@ -154,6 +208,10 @@ export interface RunState {
   readonly units: readonly OwnedUnit[];
   readonly inventory: readonly ItemId[];
   readonly seenEvents: readonly EventId[];
+  /** Quests offered so far: a quest is offered once a run (spec 0059 step 3). */
+  readonly seenQuests: readonly string[];
+  /** A unit away on a quest, or null. One at a time. */
+  readonly away: AwayUnit | null;
   /** Board slots bought with gold, on top of the natural team size. */
   readonly boughtSlots: number;
   /** Board slots from muster battles, one each, win or lose (spec 0059). */
@@ -191,7 +249,8 @@ export type PlayerAction =
   | { readonly type: 'shopBuy'; readonly index: number }
   | { readonly type: 'shopReroll' }
   | { readonly type: 'restChoose'; readonly choice: 'heal' | 'boost' }
-  | { readonly type: 'eventChoose'; readonly index: number }
+  /** `uid`: the unit a place choice is made with (spec 0059). */
+  | { readonly type: 'eventChoose'; readonly index: number; readonly uid?: UnitUid }
   | { readonly type: 'leaveNode' };
 
 export type ActionResult =

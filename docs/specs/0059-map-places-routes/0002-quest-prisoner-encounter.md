@@ -127,11 +127,11 @@ into `src/core` (step 5 needs it too).
 
 ## Build plan
 
-1. `away`, `seenQuests`, `wounded`; outcome kinds `sendAway`, `recruit`, `fight`; single unit
-   evolution, satisfies **AC-2.1**
-2. Quest content, realism test, arrival roll, return at camp and fallback, tent mark, satisfies
-   **AC-2.1**, **AC-2.2**
-3. Prisoner roll, choices, guard fight context and payout, satisfies **AC-2.3**
-4. Bands, duel and band fight contexts, join, trade, wounds, satisfies **AC-2.4**
-5. Icons (quest: a scroll; prisoner: a cell door; encounter: crossed banners), dock text, weights
-   on, `teamPower` in core, bot, sim, `npm run check`, commit, satisfies **AC-2.5**
+1. [x] `away`, `seenQuests`, `wounded`; outcome kinds `sendAway`, `recruit`, `fight`; single unit
+       evolution, satisfies **AC-2.1**
+2. [x] Quest content, realism test, arrival roll, return at camp and fallback, tent mark, satisfies
+       **AC-2.1**, **AC-2.2**
+3. [x] Prisoner roll, choices, guard fight context and payout, satisfies **AC-2.3**
+4. [x] Bands, duel and band fight contexts, join, trade, wounds, satisfies **AC-2.4**
+5. [x] Icons (quest: a scroll; prisoner: a cell door; encounter: crossed banners), dock text, weights
+       on, `teamPower` in core, bot, sim, `npm run check`, commit, satisfies **AC-2.5**

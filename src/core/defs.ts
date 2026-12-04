@@ -235,13 +235,96 @@ export type EventOutcome =
   | { readonly kind: 'boardStats'; readonly stats: StatMods } // permanent, units on board
   | { readonly kind: 'loseRandomBenchUnit' }
   | { readonly kind: 'loseRandomItem' }
-  | { readonly kind: 'nothing' };
+  | { readonly kind: 'nothing' }
+  // Place outcomes (spec 0059 step 3); their choices are made from what the place rolled on arrival.
+  /** The picked unit goes away on this quest (`src/content/quests.ts`) and comes back at the camp. */
+  | { readonly kind: 'sendAway'; readonly quest: string }
+  /** This unit joins the warband (board if room, else bench). */
+  | { readonly kind: 'recruit'; readonly unit: UnitId }
+  /** A fight the place offers: the prepare screen (prisoner, encounter) or straight to battle (duel). */
+  | { readonly kind: 'fight'; readonly context: 'prisoner' | 'encounter' | 'duel' }
+  /** The picked unit leaves and this one takes its place. */
+  | { readonly kind: 'trade'; readonly unit: UnitId };
+
+/** A count of board units of one trait (a faction or a class). */
+export interface TraitCount {
+  readonly trait: TraitId;
+  readonly count: number;
+}
+
+/** What a choice needs (checked, not spent). The place needs are spec 0059 step 3's. */
+export interface ChoiceNeeds {
+  readonly gold?: number;
+  readonly items?: number;
+  readonly benchUnits?: number;
+  readonly factionOnBoard?: TraitCount;
+  readonly classOnBoard?: TraitCount;
+  /** Units owned (board and bench). */
+  readonly units?: number;
+  /** Units of at least `stars` owned. */
+  readonly starUnits?: { readonly stars: number; readonly count: number };
+  /** Room for this unit to join (bench, board, or a merge). */
+  readonly room?: UnitId;
+}
 
 export interface EventChoice {
   readonly label: string;
   readonly result: string; // text shown after choosing
+  /** Shown instead of `result` when the choice's fight was lost (spec 0059). */
+  readonly lostResult?: string;
   readonly outcomes: readonly EventOutcome[];
-  readonly requires?: { readonly gold?: number; readonly items?: number; readonly benchUnits?: number };
+  readonly requires?: ChoiceNeeds;
+  /** Gold the choice spends (needed and taken), apart from its outcomes (spec 0059). */
+  readonly pay?: number;
+  /**
+   * The choice is made with one of your units (spec 0059): `any` unit, `notLast` (never your last board
+   * unit), or `evolvable` (one that can still evolve, and not your last board unit).
+   */
+  readonly pick?: 'any' | 'notLast' | 'evolvable';
+}
+
+/** A quest's reward when its unit comes back at the camp (spec 0059 step 3). */
+export type QuestReward =
+  /** The unit gains one star: the evolution choice, with nothing consumed. */
+  | { readonly kind: 'evolve' }
+  | { readonly kind: 'item'; readonly tier: number }
+  | { readonly kind: 'gold'; readonly amount: number }
+  /** Permanent, on that unit. */
+  | { readonly kind: 'stats'; readonly stats: StatMods }
+  /** A 1★ unit of the sent unit's faction. */
+  | { readonly kind: 'recruit' }
+  /** A random 1★ unit of this cost. */
+  | { readonly kind: 'randomUnit'; readonly cost: number };
+
+export interface QuestDef {
+  readonly id: string;
+  readonly name: string;
+  /** One line on the errand. */
+  readonly text: string;
+  readonly acts: readonly ActId[];
+  /** The act floor it is offered from. */
+  readonly minFloor: number;
+  readonly needs?: ChoiceNeeds;
+  /** Gold spent when the unit is sent. */
+  readonly cost?: number;
+  readonly rewards: readonly QuestReward[];
+}
+
+/** A wandering band met at an encounter (spec 0059 step 3). */
+export interface BandDef {
+  readonly id: string;
+  readonly name: string;
+  readonly text: string;
+  /** Its people: Join needs board units of this faction. Null for mixed bands. */
+  readonly faction: TraitId | null;
+  /** 1★ units its members are drawn from (sized by the floor's budget). */
+  readonly members: readonly UnitId[];
+  /** Join: one member joins free. Trade: swap one of yours for the unit they offer. */
+  readonly deal: 'join' | 'trade';
+  /** What a trade band offers (1★ units); a join band offers one of its members. */
+  readonly trades?: readonly UnitId[];
+  /** Its champion carries a component (a duel win takes it). */
+  readonly championItem?: boolean;
 }
 
 /** What a place event rolls on arrival (spec 0059; each kind is built by the step that adds its place). */
@@ -362,6 +445,10 @@ export interface ContentDb {
   readonly items: Readonly<Record<ItemId, ItemDef>>;
   readonly recipes: readonly RecipeDef[];
   readonly events: Readonly<Record<EventId, EventDef>>;
+  /** Quests a quest place offers (spec 0059 step 3). */
+  readonly quests: Readonly<Record<string, QuestDef>>;
+  /** Bands an encounter meets (spec 0059 step 3). */
+  readonly bands: Readonly<Record<string, BandDef>>;
   readonly acts: readonly ActDef[];
   /** Battlefield layouts (spec 0036). */
   readonly layouts: Readonly<Record<string, LayoutDef>>;

@@ -67,6 +67,8 @@ export function generateEnemies(
   node: MapNode,
   rng: Rng,
   terrain?: TerrainGrid,
+  /** A place's own fight (spec 0059): units drawn from `pool` instead of the act's, budget times `budgetMult`. */
+  opts: { readonly pool?: readonly UnitId[]; readonly budgetMult?: number } = {},
 ): BattleUnitSetup[] {
   const cfg = ctx.config;
   // The act's own tables are indexed by its local floor; team size grows with the run floor.
@@ -89,8 +91,11 @@ export function generateEnemies(
   }
 
   const elite = node.type === 'elite';
-  const pool = elite ? act.elitePool : act.enemyPool;
-  let budget = (act.scaling.battleBudget[floor - 1] ?? 0) * (elite ? act.scaling.eliteBudgetMult : 1);
+  const pool = opts.pool ?? (elite ? act.elitePool : act.enemyPool);
+  let budget =
+    (act.scaling.battleBudget[floor - 1] ?? 0) *
+    (elite ? act.scaling.eliteBudgetMult : 1) *
+    (opts.budgetMult ?? 1);
   // Up to your natural size plus the muster slots every route has by now (spec 0059); bought slots stay your edge.
   const cap = teamSizeAt(ctx, node.floor) + musterSlotsBefore(ctx, node.floor);
   const team: { def: UnitId }[] = [];
