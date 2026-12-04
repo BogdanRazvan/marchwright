@@ -2140,17 +2140,6 @@ h3 {
   stroke-width: 3;
   opacity: 0.85;
 }
-.node-label {
-  font-size: 22px;
-  fill: var(--surface-sepia);
-  paint-order: stroke;
-  stroke: var(--surface-vellum);
-  stroke-width: 6px;
-  stroke-linejoin: round;
-}
-.node-label.on {
-  font-weight: 700;
-}
 .flag-pole {
   stroke: var(--surface-sepia);
   stroke-width: 3;

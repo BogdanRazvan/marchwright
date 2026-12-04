@@ -94,7 +94,6 @@ export function MapScreen() {
           const done = visited.has(n.id);
           const past = !canGo && !done && n.floor - first + 1 <= floorNow;
           const isSel = picked === n.id;
-          const label = canGo || n.type === 'boss' ? nodeLabel[n.type] : null;
           return (
             <g
               key={n.id}
@@ -109,11 +108,6 @@ export function MapScreen() {
                   <path d="M0 0V-38" className="flag-pole" />
                   <path d="M0 -38H24L18 -30L24 -22H0Z" className="flag-cloth" />
                 </g>
-              )}
-              {label && (
-                <text y={r + 30} className={`node-label ${canGo ? 'on' : ''}`} textAnchor="middle">
-                  {label}
-                </text>
               )}
               {canGo && (
                 <foreignObject x={-r - 8} y={-r - 8} width={(r + 8) * 2} height={(r + 8) * 2}>

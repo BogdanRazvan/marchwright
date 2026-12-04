@@ -10,7 +10,8 @@ bottom dock before you march. Mockups: https://claude.ai/artifact/318BD9JbiW1ppN
   fits the screen; no scrolling.
 - **Nothing else on the map:** the key column, the warband plate and the synergy panel go. The top
   bar already shows floor, lives, gold and Warband (W), so the map adds no status pill of its own.
-- **Labels:** only the open places and the boss carry a name under their icon. No floor ruler.
+- **No labels:** the icons say what each place is; its name shows in the dock once picked (your
+  call, 2026-12-04). No floor ruler.
 - **Calm:** no halo pulse and no marching ants. Open places have a steady gold ring and glow; open
   roads are solid; the walked road stays red; the flag marks where you stand.
 - **Pick, then march:** clicking an open place selects it (red ring). The bottom dock shows its icon,
