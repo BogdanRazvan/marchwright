@@ -2230,3 +2230,10 @@ voice saying what you do there and what it pays, and `+`/`−` chips for what it
 marks, tolls and what a watchtower saw follow when there are any. The legend's kinds are buttons: hover
 explains a kind and counts it, a click lights every place of it. The old dark card with its lane lines,
 “Then” and “Gives up” is gone. UI only.
+
+## Change: quest markers (2026-12-05, spec 0065)
+
+Your ask: highlight the quests better, with a glowing “!”. The place your bounty, your caravan's cart or
+your away unit's camp waits at now has a “!” badge in the promise's colour floating above it over a soft
+gold glow (it bobs gently, still under reduced motion), and the place itself is drawn at full strength with
+the golden halo instead of fading with the rest. Drawing only.

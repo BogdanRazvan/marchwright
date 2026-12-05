@@ -227,7 +227,7 @@ export function MapScreen() {
             <g
               key={n.id}
               transform={`translate(${p.x},${p.y})`}
-              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : 'dim') : ''}`}
+              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : 'dim') : ''} ${!done && questOf(n, run) ? 'quest' : ''}`}
               {...(!canGo && !past
                 ? {
                     onPointerEnter: () => setSel(n.id),
@@ -248,6 +248,7 @@ export function MapScreen() {
               {done && n.id !== current && <circle r={r + 5} className="node-visited" />}
               {n.id === current && <HereLoop r={r} />}
               {n.id === current && <HerePennant r={r} />}
+              {!done && questOf(n, run) && <QuestBang r={r} kind={questOf(n, run) as QuestKind} />}
               {canGo && (
                 <foreignObject x={-r - 8} y={-r - 8} width={(r + 8) * 2} height={(r + 8) * 2}>
                   <button
@@ -640,6 +641,36 @@ function TargetRing({ kind, r, held }: { kind: 'bounty' | 'caravan'; r: number; 
       <title>{title}</title>
       <circle r={r + 9} />
       {kind === 'bounty' && <circle r={r + 13} />}
+    </g>
+  );
+}
+
+type QuestKind = 'bounty' | 'caravan' | 'camp';
+/** Which of your promises waits at a place (spec 0065): your bounty's elite, your cart's shop, your camp. */
+function questOf(n: MapNode, run: RunState): QuestKind | null {
+  if (n.mark?.kind === 'bounty' && run.bounty?.target === n.id) return 'bounty';
+  if (n.mark?.kind === 'caravan' && run.caravan?.shop === n.id) return 'caravan';
+  if (n.mark?.kind === 'camp' && run.away) return 'camp';
+  return null;
+}
+
+/** A glowing “!” over a place that holds one of your promises (spec 0065), so it stands out on the map. */
+function QuestBang({ r, kind }: { r: number; kind: QuestKind }) {
+  const title =
+    kind === 'bounty'
+      ? 'Your bounty: beat this elite'
+      : kind === 'caravan'
+        ? 'Your cart is bound for this shop'
+        : 'Your quest camp: the unit away comes back here';
+  return (
+    <g className={`quest-bang ${kind}`} transform={`translate(0,${-r - 28}) scale(1.4)`}>
+      <title>{title}</title>
+      <circle r={19} className="quest-glow" filter="url(#map-paper-glow)" />
+      <g className="quest-bob" filter="url(#map-paper-halo)">
+        <path d="M0 15L-6 8A13 13 0 1 1 6 8Z" className="quest-body" />
+        <path d="M-2.2 -8.5H2.2L1.3 2.5H-1.3Z" className="quest-mark" />
+        <circle cy={6} r={2.1} className="quest-mark" />
+      </g>
     </g>
   );
 }

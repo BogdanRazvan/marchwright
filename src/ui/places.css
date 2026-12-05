@@ -434,3 +434,56 @@
     transform: none;
   }
 }
+/* Spec 0065: a glowing “!” over a place that holds one of your promises. */
+.quest-bang {
+  pointer-events: none;
+}
+.quest-glow {
+  fill: #ffd56a;
+  opacity: 0.85;
+}
+.quest-body {
+  stroke: #2a1f12;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.quest-bang.bounty .quest-body {
+  fill: #b0322a;
+}
+.quest-bang.caravan .quest-body {
+  fill: #c8901e;
+}
+.quest-bang.camp .quest-body {
+  fill: #3f6e34;
+}
+.quest-mark {
+  fill: #fff8e6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quest-glow {
+    animation: quest-glow 1.8s ease-in-out infinite alternate;
+  }
+  .quest-bob {
+    animation: quest-bob 1.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes quest-glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes quest-bob {
+  to {
+    transform: translateY(-3px);
+  }
+}
+/* The place itself: full strength and the golden halo, whatever floor it is on. */
+.map-node.quest:not(.lost):not(.dim) .seal.stamp {
+  opacity: 1;
+}
+.map-node.quest .paper-float {
+  filter: url(#map-paper-halo);
+}
