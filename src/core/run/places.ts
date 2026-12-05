@@ -257,7 +257,7 @@ function contractChoices(ctx: GameCtx, s: State, target: NodeId | null): EventCh
   return [
     {
       label: `Take the contract: beat the elite on floor ${t.floor} for ${b.gold} gold and a combined item. Lose to it or pass it by, and you pay ${b.forfeit} gold`,
-      result: 'You put your name to the notice. The red seal on the map marks your quarry.',
+      result: 'You put your name to the notice. The red rings on the map mark your quarry.',
       outcomes: [{ kind: 'markTarget' }],
     },
     LEAVE,

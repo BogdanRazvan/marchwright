@@ -2586,12 +2586,17 @@ h3 {
 }
 .paper-icon {
   fill: color-mix(in srgb, var(--surface-vellum) 30%, #fff);
+  stroke: #2a1f12;
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  vector-effect: non-scaling-stroke;
 }
 .paper-ahead .paper-face {
   fill: color-mix(in srgb, var(--nc) 48%, color-mix(in srgb, var(--surface-vellum) 50%, #fff));
 }
 .paper-icon-ahead {
-  fill: color-mix(in srgb, var(--nc) 40%, var(--surface-sepia));
+  fill: color-mix(in srgb, var(--nc) 18%, #2a1f12);
 }
 .paper-cast {
   fill: rgba(30, 16, 4, 0.42);
@@ -2850,12 +2855,12 @@ h3 {
   font-family: var(--font-display);
   font-weight: 400;
   font-style: italic;
-  font-size: 19px;
+  font-size: 24px;
 }
 .map-legend ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
+  gap: 4px 20px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2863,15 +2868,15 @@ h3 {
 .map-legend li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 15px;
+  gap: 8px;
+  font-size: 18px;
 }
 /* The pick hint and the warband notes, small along the map's bottom edge. */
 .map-hint {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 64px;
+  bottom: 148px;
   display: grid;
   justify-items: center;
   gap: 4px;

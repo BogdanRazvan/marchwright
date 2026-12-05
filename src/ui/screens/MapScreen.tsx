@@ -28,7 +28,7 @@ const H0 = 1080;
 const PAD_X = 80;
 /** Room above the places for the margin status, and below them for the legend (spec 0062). */
 const PAD_TOP = 112;
-const PAD_BOTTOM = 136;
+const PAD_BOTTOM = 230;
 
 /**
  * The act map (spec 0058): the act runs left to right and fills the whole window under the top bar.
@@ -191,8 +191,13 @@ export function MapScreen() {
             >
               <PaperPlace id={n.id} type={n.type} r={r} raised={canGo || done} />
               {n.mark?.kind === 'camp' && <CampMark r={r} />}
-              {n.mark?.kind === 'bounty' && <SealMark r={r} held={run.bounty?.target === n.id} />}
-              {n.mark?.kind === 'caravan' && <CartMark r={r} held={run.caravan?.shop === n.id} />}
+              {(n.mark?.kind === 'bounty' || n.mark?.kind === 'caravan') && (
+                <TargetRing
+                  kind={n.mark.kind}
+                  r={r}
+                  held={n.mark.kind === 'bounty' ? run.bounty?.target === n.id : run.caravan?.shop === n.id}
+                />
+              )}
               {run.scouted[n.id] && <SeenMark r={r} />}
               {done && n.id !== current && <circle r={r + 5} className="node-visited" />}
               {n.id === current && <HereLoop r={r} />}
@@ -419,7 +424,7 @@ function MapLegend({ kinds }: { kinds: readonly string[] }) {
       <ul>
         {kinds.map((t) => (
           <li key={t}>
-            <svg width={28} height={28} viewBox="-14 -14 28 28" aria-hidden="true">
+            <svg width={40} height={40} viewBox="-14 -14 28 28" aria-hidden="true">
               <PaperPlace id={`legend-${t}`} type={t} r={15} raised={false} still />
             </svg>
             {nodeLabel[t] ?? t}
@@ -517,25 +522,22 @@ function CampMark({ r }: { r: number }) {
   );
 }
 
-/** A bounty's target (spec 0059 step 4): a red wax seal; it glows while the bounty is yours. */
-function SealMark({ r, held }: { r: number; held: boolean }) {
+/** A promise's target (spec 0059 step 4, drawn as rings since spec 0063): a bounty's elite in a red double
+ * ring, the caravan's shop in a dashed gold ring; both thicker while the promise is yours. */
+function TargetRing({ kind, r, held }: { kind: 'bounty' | 'caravan'; r: number; held: boolean }) {
+  const title =
+    kind === 'bounty'
+      ? held
+        ? 'Your bounty: beat this elite'
+        : 'A bounty notice names this elite'
+      : held
+        ? 'Your cart is bound for this shop'
+        : 'A caravan’s cart is bound for this shop';
   return (
-    <g className={`map-mark bounty ${held ? 'held' : ''}`} transform={`translate(${r * 0.75},${-r * 0.8})`}>
-      <title>{held ? 'Your bounty: beat this elite' : 'A bounty notice names this elite'}</title>
-      <circle r={10} />
-      <path d="M-4 -3L0 4L4 -3" />
-    </g>
-  );
-}
-
-/** The caravan's shop (spec 0059 step 4): a small cart; it glows while you carry the cart. */
-function CartMark({ r, held }: { r: number; held: boolean }) {
-  return (
-    <g className={`map-mark caravan ${held ? 'held' : ''}`} transform={`translate(${r * 0.75},${-r * 0.8})`}>
-      <title>{held ? 'Your cart is bound for this shop' : 'A caravan’s cart is bound for this shop'}</title>
-      <rect x={-12} y={-9} width={24} height={11} rx={2} />
-      <circle cx={-6} cy={5} r={4} />
-      <circle cx={6} cy={5} r={4} />
+    <g className={`map-target ${kind} ${held ? 'held' : ''}`}>
+      <title>{title}</title>
+      <circle r={r + 9} />
+      {kind === 'bounty' && <circle r={r + 13} />}
     </g>
   );
 }

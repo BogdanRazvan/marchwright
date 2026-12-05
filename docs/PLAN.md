@@ -2196,3 +2196,11 @@ family (Game-icons.net, CC BY 3.0, credited in README) instead of the placeholde
 tinted paper sheet; a place you can march to, walked or stand on is three stacked paper layers with the icon
 cut out. Every place casts a soft shadow on the map and floats gently, the upper layers drifting further
 (still under reduced motion). The legend shows the same sheets. Drawing only.
+
+## Change: legend, contrast and promise rings (2026-12-05, spec 0063)
+
+Your asks on the paper map: the legend is bigger (40 px marks, 18 px names) with the hint moved above it; icons
+on places ahead are near-black ink (contrast now 5.5 to 7.4:1, was about 3.5:1) and the pale cut-out icons on
+raised places get a dark outline (the pale fill alone was 1.6 to 2.5:1 on light kinds). The badges at a place's
+top right are gone: a bounty's elite now wears a red double ring and the caravan's shop a dashed gold ring, and
+the bounty and caravan texts name them. Drawing and text only.

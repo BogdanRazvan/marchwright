@@ -18,15 +18,20 @@ the wax and drop bodies were flat fills, so the map read as clip art.
 
 - **Icons:** `src/ui/nodeIcons.ts` holds one path per kind of place, on a 512 grid, with the icon's
   game-icons.net name. The credit is in `README.md`. The map card and other screens keep the old tokens.
-- **Places ahead:** one sheet of paper tinted with the kind's colour (48%), the icon in a dark shade of the
-  colour, a crisp shadow under the sheet and a soft one on the map.
+- **Places ahead:** one sheet of paper tinted with the kind's colour (48%), the icon in near-black ink with 18%
+  of the colour (contrast 5.5:1 or more on every kind), a crisp shadow under the sheet and a soft one on the map.
 - **Places you can march to, walked, and where you stand:** three stacked layers (paper, a light tint of the
-  colour, the colour), each with its own crisp shadow, the icon cut out in pale paper, and a soft cast shadow.
+  colour, the colour), each with its own crisp shadow, the icon cut out in pale paper with a dark ink outline (the pale fill alone fell to 1.6:1 on the light
+  kinds), and a soft cast shadow.
   The extra layers are the cue that does not rely on colour.
 - **Motion:** every place floats a little (a sheet ahead 1.5 px, a raised stack 3 px with a slight turn); in a
   stack the upper layers drift further than the base. Each place starts at its own phase. Still under
   `prefers-reduced-motion`. The cast shadow stays put, so the paper reads as lifting off the map.
-- **Legend:** each kind as its paper sheet and icon, still.
+- **Legend:** bigger (40 px marks, 18 px names), each kind as its paper sheet and icon, still. The hint sits
+  above it and the map keeps 230 px clear at the bottom.
+- **Promise targets:** the bounty seal and the caravan cart badges at a place's top right are gone. A bounty's
+  elite is circled by a red double ring, the caravan's shop by a dashed gold ring, thicker while the promise is
+  yours; the place texts name the rings.
 - **Hint:** “Click one of the raised paper places on floor N to march there.”
 
 ## Acceptance

@@ -126,25 +126,21 @@
   height: 100%;
   background: #6f8f4a;
 }
-/* Promise marks of spec 0059 step 4: a bounty's red seal, the caravan's cart. */
-.map-mark.bounty circle {
-  fill: #b0322a;
-  stroke: #2a1d10;
-  stroke-width: 2;
-}
-.map-mark.bounty path {
+/* Promise targets of spec 0059 step 4, as rings (spec 0063): a bounty's red double ring, the caravan's
+   dashed gold ring; thicker while the promise is yours. */
+.map-target circle {
   fill: none;
-  stroke: #f2d9b0;
-  stroke-width: 2;
+  stroke-width: 1.6;
 }
-.map-mark.caravan rect,
-.map-mark.caravan circle {
-  fill: #c9964a;
-  stroke: #2a1d10;
-  stroke-width: 2;
+.map-target.bounty circle {
+  stroke: #b0322a;
 }
-.map-mark.held {
-  filter: drop-shadow(0 0 4px rgba(255, 220, 140, 0.9));
+.map-target.caravan circle {
+  stroke: #a87418;
+  stroke-dasharray: 5 3;
+}
+.map-target.held circle {
+  stroke-width: 2.8;
 }
 /* A place a watchtower saw: a small eye. */
 .map-mark.seen path {
