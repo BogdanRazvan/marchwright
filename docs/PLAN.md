@@ -2182,3 +2182,9 @@ only.
 Your ask: places not reached yet keep their colour. Each ink stamp now sits on a faint wash (38%) of its
 kind's colour, with the sepia glyph and dashed ring kept at full strength so it stays readable; the
 legend uses the same stamps. Places you can march to stay full wax, so they still stand out. Drawing only.
+
+## Change: unpressed wax places ahead (2026-12-05, spec 0062)
+
+Your pick (option A of round 5): a place not reached yet is a matte drop of its kind's wax (60%), in the
+seal's own wobbly outline but smaller, with a pale rim and the sepia glyph; the dashed ring is gone. Marching
+presses it into a shining seal. The legend uses the same drops. Drawing only.

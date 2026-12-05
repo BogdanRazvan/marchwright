@@ -183,7 +183,7 @@ export function MapScreen() {
               transform={`translate(${p.x},${p.y})`}
               className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''}`}
             >
-              {canGo || done ? <WaxSeal id={n.id} type={n.type} r={r} /> : <InkStamp type={n.type} r={r} />}
+              {canGo || done ? <WaxSeal id={n.id} type={n.type} r={r} /> : <InkStamp id={n.id} type={n.type} r={r} />}
               {n.mark?.kind === 'camp' && <CampMark r={r} />}
               {n.mark?.kind === 'bounty' && <SealMark r={r} held={run.bounty?.target === n.id} />}
               {n.mark?.kind === 'caravan' && <CartMark r={r} held={run.caravan?.shop === n.id} />}
@@ -414,7 +414,7 @@ function MapLegend({ kinds }: { kinds: readonly string[] }) {
         {kinds.map((t) => (
           <li key={t}>
             <svg width={26} height={26} viewBox="-13 -13 26 26" aria-hidden="true">
-              <InkStamp type={t} r={12} />
+              <InkStamp id={`legend-${t}`} type={t} r={12} />
             </svg>
             {nodeLabel[t] ?? t}
           </li>
@@ -424,13 +424,17 @@ function MapLegend({ kinds }: { kinds: readonly string[] }) {
   );
 }
 
-/** A place ahead as an ink stamp: its glyph in sepia inside a dashed ring, on a faint wash of its kind's colour (spec 0062). */
-function InkStamp({ type, r }: { type: string; r: number }) {
-  const g = r * 0.78;
+/** A place ahead as unpressed wax: a matte drop of its kind's colour in the seal's own outline, smaller, with a
+ * pale rim and the glyph faintly sunk in; marching presses it into a seal (spec 0062). */
+function InkStamp({ id, type, r }: { id: string; type: string; r: number }) {
+  const g = r * 0.7;
+  const k = r * 0.74;
+  const [a0, a1] = [Math.PI * 1.1, Math.PI * 1.6];
+  const rim = `M${(k * Math.cos(a0)).toFixed(1)} ${(k * Math.sin(a0)).toFixed(1)}A${k.toFixed(1)} ${k.toFixed(1)} 0 0 1 ${(k * Math.cos(a1)).toFixed(1)} ${(k * Math.sin(a1)).toFixed(1)}`;
   return (
     <g className="seal stamp">
-      <circle className="stamp-tint" r={r * 0.92} style={{ fill: nodeColors[type] ?? '#b3a688' }} />
-      <circle className="stamp-ring" r={r * 0.92} />
+      <path className="stamp-drop" d={sealPath(id, r * 0.86)} style={{ fill: nodeColors[type] ?? '#b3a688' }} />
+      <path className="stamp-rim" d={rim} />
       <image className="stamp-glyph" href={nodeGlyphUrl(type)} x={-g} y={-g} width={g * 2} height={g * 2} />
     </g>
   );

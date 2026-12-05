@@ -16,8 +16,9 @@ places you can pick and to draw the paths as roads, paths or bridges.
 ## What changes (map screen only)
 
 - **Places:** a place you can march to, a place you walked, and the place you stand on are wax seals
-  (spec 0061). Every other place is an ink stamp: the kind's glyph in sepia inside a dashed ink ring, on a faint wash
-  (38%) of the kind's colour, so places ahead keep their colour; the legend's stamps match.
+  (spec 0061). Every other place is unpressed wax (round 5, option A, 2026-12-05): a matte drop of the kind's colour
+  (60%) in the seal's own wobbly outline at 0.86× size, a pale rim catching the light, the glyph in sepia; no ring, pin
+  or pressed disc. Marching presses it into a seal. The legend's marks match.
   Places you passed and did not take stay faded.
 - **No gold ring:** the open places carry no ring. They are the only coloured seals ahead of you, and
   they breathe gently (3 s, 6%) unless the player prefers reduced motion. Pointing at one lifts it.
@@ -32,7 +33,7 @@ places you can pick and to draw the paths as roads, paths or bridges.
 - **Margin status:** top left, handwritten on the parchment: act name, floor of the run, a progress
   line, health (still a `meter`), gold, the caravan cart when you carry one, team size. Top right: ink
   tabs for Warband (W), Library (L) and Recipes (R), then the seed.
-- **Legend:** along the bottom edge: “Legend”, then each kind of place on this map as its ink stamp
+- **Legend:** along the bottom edge: “Legend”, then each kind of place on this map as its unpressed wax drop
   and name. It leaves the bottom right corner to the menu and sound buttons.
 - **Where you stand** (round 3, option A, 2026-12-05): no ring around the seal. A swallowtail pennant
   in ink red on a brass pole rises from the seal's own pin, with a gilt knob; its cloth ripples (an
@@ -50,7 +51,7 @@ places you can pick and to draw the paths as roads, paths or bridges.
 
 - On the map screen there is no top bar; health, gold, team, floor and the three panel buttons are in
   the margins and work (the keys still work too).
-- Only open, walked and current places are wax; every other place is an ink stamp; no gold ring.
+- Only open, walked and current places are wax; every other place is a matte, unpressed wax drop; no gold ring.
 - Roads out of where you stand are dirt roads, walked roads carry a red trail, reachable roads are
   dashed paths, the rest dotted; a road between two lanes carries a bridge.
 - Where you stand carries the waving pennant and the red ink loop, not the old ring; walked places a faint thin ring.
