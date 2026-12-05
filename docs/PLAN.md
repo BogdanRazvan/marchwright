@@ -2170,3 +2170,9 @@ Your pick (option A of fifteen, round 3), waving. The red ring and the flat flag
 are gone: a swallowtail pennant on a brass pole now rises from the seal's own pin, and its cloth ripples
 (`src/ui/pennant.ts` draws the outline at four phases; an SVG `animate` morphs between them, off under
 reduced motion). Walked places keep a thin, faint red ring. Drawing only.
+
+## Change: red ink loop where you stand (2026-12-05, spec 0062)
+
+Your pick (option C of round 3, added to A): where you stand is also circled by hand in red ink, a loose
+loop that overshoots its start and draws itself in as you arrive (still under reduced motion). Drawing
+only.

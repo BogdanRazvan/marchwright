@@ -37,7 +37,7 @@ const PAD_BOTTOM = 136;
  * Spec 0061 draws it as a war table: places are wax seals pinned to the map.
  * Spec 0062 inks it: places ahead are stamps, roads are roads with bridges where they cross, a legend
  * names the kinds of place, and the run's status sits in the margins instead of a top bar. Where you
- * stand is a waving pennant on the seal's pin.
+ * stand is a waving pennant on the seal's pin, circled by hand in red ink.
  */
 export function MapScreen() {
   const { ctx, run, dispatch } = useGame();
@@ -189,6 +189,7 @@ export function MapScreen() {
               {n.mark?.kind === 'caravan' && <CartMark r={r} held={run.caravan?.shop === n.id} />}
               {run.scouted[n.id] && <SeenMark r={r} />}
               {done && n.id !== current && <circle r={r + 5} className="node-visited" />}
+              {n.id === current && <HereLoop r={r} />}
               {n.id === current && <HerePennant r={r} />}
               {canGo && (
                 <foreignObject x={-r - 8} y={-r - 8} width={(r + 8) * 2} height={(r + 8) * 2}>
@@ -317,6 +318,17 @@ function MapRoad({ d, className }: { d: string; className: string }) {
       <path className="road-line" d={d} />
     </g>
   );
+}
+
+/**
+ * Where you stand is also circled by hand in red ink (option C of round 3): a loose loop that overshoots
+ * its start, drawn in as you arrive.
+ */
+function HereLoop({ r }: { r: number }) {
+  const k = r + 9;
+  const p = (x: number, y: number): string => `${(x * k).toFixed(1)} ${(y * k).toFixed(1)}`;
+  const d = `M${p(-0.2, -1.02)}C${p(0.9, -1.15)} ${p(1.25, -0.1)} ${p(0.95, 0.55)}C${p(0.6, 1.15)} ${p(-0.7, 1.1)} ${p(-1.05, 0.3)}C${p(-1.25, -0.5)} ${p(-0.5, -1.1)} ${p(0.35, -0.98)}`;
+  return <path className="here-loop" pathLength={1} d={d} />;
 }
 
 /** Whether the player asked for less motion: the pennant then hangs still. */

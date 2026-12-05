@@ -2611,6 +2611,27 @@ h3 {
   stroke-width: 1.5;
   opacity: 0.45;
 }
+/* Where you stand, circled by hand in red ink; it draws itself in as you arrive (spec 0062). */
+.here-loop {
+  fill: none;
+  stroke: var(--surface-inkRed);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .here-loop {
+    stroke-dasharray: 1;
+    animation: here-loop-draw 420ms ease-out both;
+  }
+  @keyframes here-loop-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
 .flag-pole {
   stroke: #5a3d12;
   stroke-width: 2.6;
