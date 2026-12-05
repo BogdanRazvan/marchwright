@@ -1,18 +1,17 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { HOLD, releaseUnit, swingStep, useHold, type Swing } from '../hold';
 import { useStage } from '../Stage';
 import { UnitFigure } from './info';
-import { spriteTop } from '../spriteStage';
+import { spriteSpan } from '../spriteStage';
 
 const reducedMotion = (): boolean =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * The unit being dragged, hanging by a cord from the cursor (spec 0066): it swings with the motion,
+ * The unit being dragged, held by its middle under the cursor (spec 0066): it tilts with the motion,
  * kicks its legs (its own run loop) and settles when the cursor stops. Drawn over everything, on
- * `document.body`, while `useHold` holds a unit. The cursor, where the cord is held, picks the spot
- * (the board lights it); the figure dangles below.
+ * `document.body`, while `useHold` holds a unit. The cursor picks the spot (the board lights it).
  */
 export function HeldUnit() {
   const held = useHold((s) => s.held);
@@ -67,20 +66,18 @@ export function HeldUnit() {
 
   if (!held) return null;
   const size = Math.round(HOLD.size * scale);
-  const cord = Math.round(HOLD.cord * scale);
-  // The figure's head, not its canvas top, hangs just under the cord.
-  const head = spriteTop(held.def, size) ?? size * HOLD.headroom;
+  // The cursor holds the figure by its middle, halfway from its head to its feet (not the canvas's).
+  const span = spriteSpan(held.def, size) ?? { top: size * HOLD.top, bottom: size * HOLD.bottom };
+  const middle = (span.top + span.bottom) / 2;
   return createPortal(
     <div
       ref={grip}
       className="held-unit"
-      style={{ transform: `translate(${held.x}px, ${held.y}px)`, '--hs': scale } as CSSProperties}
+      style={{ transform: `translate(${held.x}px, ${held.y}px)` }}
       aria-hidden="true"
     >
       <div ref={swing} className="held-swing">
-        <span className="held-knot" />
-        <span className="held-cord" style={{ height: cord + size * 0.04 }} />
-        <div className="held-body" style={{ top: cord - head, left: -size / 2 }}>
+        <div className="held-body" style={{ top: -middle, left: -size / 2 }}>
           <UnitFigure def={held.def} size={size} animate={!still} role="run" />
         </div>
       </div>

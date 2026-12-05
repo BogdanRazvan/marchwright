@@ -145,10 +145,11 @@ function pixelSize(box: Box, cw: number, ch: number, fill: number): number {
 }
 
 /**
- * Where the top of `unit`'s idle figure sits on a square canvas of `size` client pixels (default fill),
- * in those pixels, at least 0; null for a unit without a sprite. A carried unit hangs from it (spec 0066).
+ * Where `unit`'s idle figure starts and ends (head top and feet) on a square canvas of `size` client
+ * pixels at the default fill, in those pixels; null for a unit without a sprite. A carried unit is held
+ * by its middle (spec 0066).
  */
-export function spriteTop(unit: string, size: number): number | null {
+export function spriteSpan(unit: string, size: number): { top: number; bottom: number } | null {
   const def = SPRITE_DEFS[unit];
   if (!def) return null;
   const dpr = window.devicePixelRatio || 1;
@@ -156,7 +157,7 @@ export function spriteTop(unit: string, size: number): number | null {
   const box = idleBox(def);
   const s = pixelSize(box, c, c, DEFAULT_FILL);
   const oy = Math.round(c * (0.5 + DEFAULT_FILL / 2) - box.y1 * s);
-  return Math.max(0, (oy + box.y0 * s) / dpr);
+  return { top: Math.max(0, (oy + box.y0 * s) / dpr), bottom: Math.min(c, oy + box.y1 * s) / dpr };
 }
 
 function loop(now: number): void {

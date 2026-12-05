@@ -2259,3 +2259,9 @@ it hangs still. Items keep the old drag image. UI and the board view only, no ba
 Your note: hang the unit closer to the cursor. The cord is 4 px (was 10), and the figure's own head now sits
 under it: each sprite measures where its head is on the canvas (`spriteTop`), so short and tall units both
 hang right below the cursor instead of 30 to 40 px down. UI only.
+
+## Change: held by the middle (2026-12-06, spec 0066)
+
+Your note: keep the cursor in the middle of the figure while dragging. The cord is gone; the cursor now holds
+the unit halfway between its head and feet (measured per sprite, `spriteSpan`), and the figure tilts about
+that point as you move (capped at about 29°, was a 65° swing), feet trailing, then settles upright. UI only.

@@ -42,28 +42,27 @@ export const releaseUnit = (): void => {
 export const HOLD = {
   /** Figure size (stage pixels). */
   size: 150,
-  /** Cord from the cursor to the figure's head (stage pixels). */
-  cord: 4,
-  /** Empty canvas above a 3D model figure's head (share of the size); sprites measure their own. */
-  headroom: 0.08,
+  /** A 3D model figure's head top and feet (shares of the size); sprites measure their own. */
+  top: 0.08,
+  bottom: 0.92,
   /** How fast the grip catches the cursor (per second): smooths `dragover`'s uneven rate. */
   follow: 28,
-  /** Pendulum: gravity over length (rad/s² per rad), the swing's pull back to hanging. */
+  /** The pull back to upright (rad/s² per rad), like a pendulum's gravity over length. */
   pull: 34,
   /** How much of the grip's acceleration swings the figure (rad/s² per px/s²). */
-  push: 0.0042,
+  push: 0.003,
   /** The figure trails its motion a little, as through air (rad per px/s, eased in). */
   trail: 0.00045,
   /** Damping of the swing (per second). */
   damp: 3.2,
-  /** Largest swing either way (rad). */
-  max: 1.15,
+  /** Largest tilt either way (rad): held by its middle, it tilts, it does not swing round. */
+  max: 0.5,
   /** The slow breathing sway when held still: amplitude (rad) and speed (rad/s). */
   sway: 0.045,
   swaySpeed: 2.1,
 } as const;
 
-/** The grip (following the cursor) and the figure's swing under it. `angle` > 0: feet swung right. */
+/** The grip (following the cursor, at the figure's middle) and the figure's tilt about it. `angle` > 0: feet swung right. */
 export interface Swing {
   x: number;
   y: number;
@@ -89,7 +88,7 @@ export function swingStep(s: Swing, tx: number, ty: number, dt: number): void {
   s.angle += s.spin * dt;
   if (Math.abs(s.angle) > HOLD.max) {
     s.angle = Math.sign(s.angle) * HOLD.max;
-    s.spin *= -0.3;
+    s.spin = 0;
   }
   s.trail += (-HOLD.trail * vx - s.trail) * Math.min(1, dt * 6);
 }
