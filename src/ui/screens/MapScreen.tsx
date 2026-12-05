@@ -150,9 +150,8 @@ export function MapScreen() {
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
         <defs>
           <filter id="map-paper-halo" x="-50%" y="-50%" width="200%" height="200%">
-            <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="#ffd56a" floodOpacity="1" />
-            <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="#ffd56a" floodOpacity="1" />
-            <feDropShadow dx="0" dy="0" stdDeviation="14" floodColor="#ffc23a" floodOpacity="0.9" />
+            <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#ffd56a" floodOpacity="0.85" />
+            <feDropShadow dx="0" dy="0" stdDeviation="10" floodColor="#ffc94a" floodOpacity="0.5" />
           </filter>
           <filter id="map-paper-glow" x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="7" />

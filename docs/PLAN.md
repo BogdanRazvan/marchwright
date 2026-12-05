@@ -2216,3 +2216,8 @@ picks stand out even when their colour is as pale as Battle's. Still under reduc
 Your ask: a visible glow. The places you can march to now have a warm golden glow that follows the edge of
 the paper (two drop-shadow layers, 5 px and 14 px), over a wider light pool tinted with their colour.
 Drawing only.
+
+## Change: softer glow (2026-12-05, spec 0063)
+
+Your note: the glow was too strong. The edge glow is now 4 px at 85% and 10 px at 50% (was two 5 px layers at
+full strength and 14 px at 90%), and the light pool beneath pulses between 70% and 40%. Drawing only.

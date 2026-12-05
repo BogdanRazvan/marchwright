@@ -2573,7 +2573,7 @@ h3 {
 .paper-glow {
   display: none;
   fill: color-mix(in srgb, var(--nc) 45%, #ffe9a8);
-  opacity: 1;
+  opacity: 0.7;
   filter: url(#map-paper-glow);
 }
 .map-node.open .paper-glow {
@@ -2657,7 +2657,7 @@ h3 {
   }
   @keyframes paper-glow {
     50% {
-      opacity: 0.6;
+      opacity: 0.4;
     }
   }
   .paper.raised:not(.still) .paper-l2 {

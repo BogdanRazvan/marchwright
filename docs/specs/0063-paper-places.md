@@ -27,8 +27,8 @@ the wax and drop bodies were flat fills, so the map read as clip art.
 - **Motion:** every place floats a little (a sheet ahead 1.5 px, a raised stack 3 px with a slight turn); in a
   stack the upper layers drift further than the base. Each place starts at its own phase. Still under
   `prefers-reduced-motion`. The cast shadow stays put, so the paper reads as lifting off the map.
-- **Places you can pick:** drawn 18% larger (30% on hover or focus), lifted higher (2 to 5 px), wrapped in a warm
-  golden glow that follows the paper's edge, over a wider pool of light tinted with their colour that pulses slowly. No ring (yellow rings were rejected in spec 0062). Every other
+- **Places you can pick:** drawn 18% larger (30% on hover or focus), lifted higher (2 to 5 px), wrapped in a soft
+  golden glow that follows the paper's edge (4 px at 85%, 10 px at 50%), over a wider pool of light tinted with their colour that pulses slowly. No ring (yellow rings were rejected in spec 0062). Every other
   place ahead fades to 62%, so the picks stand out whatever their colour.
 - **Legend:** bigger (40 px marks, 18 px names), each kind as its paper sheet and icon, still. The hint sits
   above it and the map keeps 230 px clear at the bottom.
