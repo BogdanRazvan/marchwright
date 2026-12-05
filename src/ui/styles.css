@@ -2428,23 +2428,40 @@ h3 {
     inset 0 0 60px rgba(90, 55, 20, 0.45),
     0 20px 50px rgba(0, 0, 0, 0.6);
 }
-.map-edge {
+/* Spec 0061: a war table. Faint survey lines; roads are strings between wax seals. */
+.map-grid {
+  fill: none;
   stroke: var(--surface-sepia);
-  stroke-opacity: 0.32;
-  stroke-width: 2.5;
-  stroke-dasharray: 2 8;
+  stroke-opacity: 0.1;
+  stroke-width: 1;
+}
+.map-edge path {
+  fill: none;
   stroke-linecap: round;
 }
-.map-edge.walked {
-  stroke: var(--surface-inkRed);
-  stroke-opacity: 0.9;
-  stroke-width: 5;
-  stroke-dasharray: none;
-}
-.map-edge.open {
-  stroke-opacity: 0.9;
+.map-edge .string-shadow {
+  stroke: rgba(30, 20, 10, 0.16);
   stroke-width: 3.5;
-  stroke-dasharray: none;
+}
+.map-edge .string {
+  stroke: var(--surface-sepiaFaint);
+  stroke-opacity: 0.55;
+  stroke-width: 2;
+}
+.map-edge.ahead .string {
+  stroke: var(--surface-sepia);
+  stroke-opacity: 0.85;
+  stroke-width: 2.5;
+}
+.map-edge.open .string {
+  stroke: var(--goldDeep);
+  stroke-opacity: 1;
+  stroke-width: 4.5;
+}
+.map-edge.walked .string {
+  stroke: var(--surface-inkRed);
+  stroke-opacity: 0.95;
+  stroke-width: 5;
 }
 /* Spec 0059: toll marks and what a pick gives up (the ravine went with spec 0060). */
 .map-edge.lost,
@@ -2485,21 +2502,37 @@ h3 {
 .map-dock-lose span {
   color: var(--parchment);
 }
-.map-node image {
+.map-node .seal {
+  transform-box: fill-box;
+  transform-origin: center;
   transition: transform var(--t-fast) var(--ease-out);
 }
-.map-node:not(.open):not(.done) image {
-  opacity: 0.9;
+.seal-wax {
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 1.5;
 }
-.map-node.past:not(.done) image {
+.seal-press {
+  fill: rgba(0, 0, 0, 0.16);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1;
+}
+.seal-pin {
+  fill: #e0c25a;
+  stroke: #5a3d12;
+  stroke-width: 1.5;
+}
+.map-node:not(.open):not(.done) .seal {
+  opacity: 0.92;
+}
+.map-node.past:not(.done) .seal {
   opacity: 0.32;
   filter: grayscale(0.85);
 }
-.map-node.done image {
+.map-node.done .seal {
   opacity: 0.85;
 }
-.map-node.open:hover image,
-.map-node.sel image {
+.map-node.open:hover .seal,
+.map-node.sel .seal {
   transform: scale(1.1);
 }
 .node-ring {

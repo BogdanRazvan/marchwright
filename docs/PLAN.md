@@ -2142,3 +2142,12 @@ battle weight with no themes (33%), a 3 to 6 floor look ahead in the bot (15 to 
 through elites). Your call: accept the harder game (Slay the Spire 2's published overall win rate is
 about 25%) and judge it by playtesting. The spec's AC-15 limit (5 points) is waived; 24.2% is the new
 baseline.
+
+## Change: wax and string map (2026-12-05, spec 0061)
+
+Your pick (option K of sixteen on the design comparison page): the act map reads as a war table.
+Places are wax seals in their kind's colour with the glyph pressed in and a brass pin on top; roads
+are strings that sag between pins (walked: taut red; out of where you stand: gold; still reachable:
+sepia; closed: pale). Faint survey lines sit under the map. The glyph is cut from the node art
+(`nodeGlyphUrl`), so `src/assets/nodes/` stays the one source. Drawing only: no balance change, no
+save change.

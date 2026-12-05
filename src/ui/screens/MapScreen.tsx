@@ -11,7 +11,8 @@ import {
   type Toll,
 } from '../../core';
 import { ItemIcon, UnitPortrait } from '../components/info';
-import { assetUrl } from '../../assets/manifest';
+import { assetUrl, nodeGlyphUrl } from '../../assets/manifest';
+import { nodeColors } from '../theme';
 import { givesUpLine, nodeBlurb, nodeLabel, prizeLabel, stars, tollLabel } from '../format';
 import { WarbandNotes } from '../components/WarbandNotes';
 import '../places.css';
@@ -28,6 +29,7 @@ const PAD_Y = 92;
  * Pointing at an open place shows a card beside it with what it holds; clicking it (or Enter) marches
  * there at once (2026-12-05). Spec 0059 adds toll marks on roads and the places a pick gives up, faded.
  * Spec 0060 lays the act out as three themed lanes with side branches; the card names both.
+ * Spec 0061 draws it as a war table: places are wax seals pinned to the map, roads are strings.
  */
 export function MapScreen() {
   const { ctx, run, dispatch } = useGame();
@@ -74,6 +76,14 @@ export function MapScreen() {
   const open = new Set(reachable);
   const visited = new Set(run.path);
   const current = run.path[run.path.length - 1];
+  // Every place still reachable from where you stand: its strings are drawn darker (spec 0061).
+  const reach = new Set<string>();
+  for (const stack = [...reachable]; stack.length > 0; ) {
+    const id = stack.pop() as string;
+    if (reach.has(id)) continue;
+    reach.add(id);
+    stack.push(...(map.nodes[id]?.next ?? []));
+  }
   const nodes = Object.values(map.nodes);
   const bossLoss =
     ctx.config.run.loss.boss === 'endRun' ? 'Losing ends the run.' : 'Losing costs health; you can retry.';
@@ -106,6 +116,7 @@ export function MapScreen() {
   return (
     <div className="map-screen">
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
+        <SurveyGrid w={W} h={H} />
         {nodes.flatMap((n) =>
           n.next.map((c) => {
             const child = map.nodes[c];
@@ -115,14 +126,14 @@ export function MapScreen() {
             const walked = visited.has(n.id) && visited.has(c);
             const live = n.id === current && open.has(c);
             const gone = faded.has(c);
+            const ahead = !walked && !live && (n.id === current || reach.has(n.id)) && reach.has(c);
             return (
-              <line
+              <MapString
                 key={`${n.id}-${c}`}
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
-                className={`map-edge ${walked ? 'walked' : live ? 'open' : ''} ${gone ? 'lost' : ''}`}
+                a={a}
+                b={b}
+                className={`map-edge ${walked ? 'walked' : live ? 'open' : ahead ? 'ahead' : ''} ${gone ? 'lost' : ''}`}
+                taut={walked}
               />
             );
           }),
@@ -151,7 +162,7 @@ export function MapScreen() {
               className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''}`}
             >
               {canGo && <circle r={r + 6} className="node-ring" />}
-              <image href={assetUrl('node', n.type)} x={-r} y={-r} width={r * 2} height={r * 2} />
+              <WaxSeal id={n.id} type={n.type} r={r} />
               {n.mark?.kind === 'camp' && <CampMark r={r} />}
               {n.mark?.kind === 'bounty' && <SealMark r={r} held={run.bounty?.target === n.id} />}
               {n.mark?.kind === 'caravan' && <CartMark r={r} held={run.caravan?.shop === n.id} />}
@@ -251,6 +262,66 @@ export function MapScreen() {
         <WarbandNotes />
       </div>
     </div>
+  );
+}
+
+/** Faint survey lines under the map, like a war table's chart (spec 0061). */
+function SurveyGrid({ w, h }: { w: number; h: number }) {
+  const step = 80;
+  const xs = Array.from({ length: Math.floor(w / step) }, (_, i) => step / 2 + i * step);
+  const ys = Array.from({ length: Math.floor(h / step) }, (_, i) => step / 2 + i * step);
+  return (
+    <path
+      className="map-grid"
+      d={[...xs.map((x) => `M${x} 0V${h}`), ...ys.map((y) => `M0 ${y}H${w}`)].join('')}
+    />
+  );
+}
+
+/** A road as a string between two pins: it sags a little, unless walked (pulled taut). */
+function MapString({
+  a,
+  b,
+  className,
+  taut,
+}: {
+  a: { x: number; y: number };
+  b: { x: number; y: number };
+  className: string;
+  taut: boolean;
+}) {
+  const sag = taut ? 2 : 12;
+  const d = (dx: number, dy: number): string =>
+    `M${a.x + dx} ${a.y + dy}Q${(a.x + b.x) / 2 + dx} ${(a.y + b.y) / 2 + sag + dy} ${b.x + dx} ${b.y + dy}`;
+  return (
+    <g className={className}>
+      <path className="string-shadow" d={d(3, 5)} />
+      <path className="string" d={d(0, 0)} />
+    </g>
+  );
+}
+
+/** The seal's rim: a circle with a gentle wobble, the same for a place on every load. */
+function sealPath(id: string, r: number): string {
+  const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7);
+  const pts = Array.from({ length: 25 }, (_, i) => {
+    const t = (i / 24) * Math.PI * 2;
+    const k = r * (1 + 0.07 * Math.sin(t * 5 + seed) + 0.042 * Math.sin(t * 3 - seed * 2));
+    return `${i ? 'L' : 'M'}${(k * Math.cos(t)).toFixed(1)} ${(k * Math.sin(t)).toFixed(1)}`;
+  });
+  return `${pts.join('')}Z`;
+}
+
+/** A place as a wax seal in its kind's colour, the glyph pressed in, a brass pin on top (spec 0061). */
+function WaxSeal({ id, type, r }: { id: string; type: string; r: number }) {
+  const g = r * 0.62;
+  return (
+    <g className="seal">
+      <path className="seal-wax" d={sealPath(id, r)} style={{ fill: nodeColors[type] ?? '#b3a688' }} />
+      <circle className="seal-press" r={r * 0.72} />
+      <image href={nodeGlyphUrl(type)} x={-g} y={-g} width={g * 2} height={g * 2} />
+      <circle className="seal-pin" cy={-r + 4} r={r * 0.15} />
+    </g>
   );
 }
 
