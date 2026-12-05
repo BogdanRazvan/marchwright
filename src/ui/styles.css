@@ -2555,20 +2555,6 @@ h3 {
   transform-origin: center;
   transition: transform var(--t-fast) var(--ease-out);
 }
-.seal-wax {
-  stroke: rgba(0, 0, 0, 0.45);
-  stroke-width: 1.5;
-}
-.seal-press {
-  fill: rgba(0, 0, 0, 0.16);
-  stroke: rgba(0, 0, 0, 0.35);
-  stroke-width: 1;
-}
-.seal-pin {
-  fill: #e0c25a;
-  stroke: #5a3d12;
-  stroke-width: 1.5;
-}
 .map-node.past:not(.done) .seal {
   opacity: 0.32;
   filter: grayscale(0.85);
@@ -2580,33 +2566,85 @@ h3 {
 .map-node.sel .seal {
   transform: scale(1.12);
 }
-/* Spec 0062: a place ahead is an ink stamp; only places you can march to (and walked ones) are wax. */
-/* Unpressed wax: a matte drop of the kind's colour, a pale rim catching the light, no ring or pin. */
-.stamp-drop {
-  fill-opacity: 0.6;
-  stroke: rgba(46, 33, 19, 0.35);
-  stroke-width: 1;
+/* Spec 0063: places are cut paper. Ahead: one tinted sheet. Open, walked, here: paper, a light tint and the
+   colour stacked, the icon cut out. Each layer casts a crisp shadow, the stack a soft one on the map. */
+.paper-face {
+  stroke: rgba(46, 33, 19, 0.28);
+  stroke-width: 0.8;
 }
-.stamp-rim {
-  fill: none;
-  stroke: rgba(255, 250, 235, 0.55);
-  stroke-width: 1.6;
-  stroke-linecap: round;
+.paper-sh {
+  fill: rgba(42, 22, 8, 0.26);
 }
-.stamp-glyph {
-  filter: grayscale(1) sepia(0.7) brightness(0.7) contrast(1.3);
+.paper-l1 .paper-face {
+  fill: color-mix(in srgb, var(--surface-vellum) 50%, #fff);
+}
+.paper-l2 .paper-face {
+  fill: color-mix(in srgb, var(--nc) 62%, #fff);
+}
+.paper-l3 .paper-face {
+  fill: var(--nc);
+}
+.paper-icon {
+  fill: color-mix(in srgb, var(--surface-vellum) 30%, #fff);
+}
+.paper-ahead .paper-face {
+  fill: color-mix(in srgb, var(--nc) 48%, color-mix(in srgb, var(--surface-vellum) 50%, #fff));
+}
+.paper-icon-ahead {
+  fill: color-mix(in srgb, var(--nc) 40%, var(--surface-sepia));
+}
+.paper-cast {
+  fill: rgba(30, 16, 4, 0.42);
+  filter: url(#map-paper-blur);
+}
+.paper.stamp .paper-cast {
+  fill: rgba(30, 16, 4, 0.28);
+}
+.paper-float,
+.paper-layer {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .map-node.lost .stamp,
 .map-node:not(.open):not(.done):not(.past) .stamp {
   opacity: 0.9;
 }
+/* The paper floats: a sheet ahead barely, a raised stack more, its top layers drifting further than the base. */
 @media (prefers-reduced-motion: no-preference) {
-  .map-node.open:not(.sel) .seal {
-    animation: seal-breathe 3s ease-in-out infinite;
+  .paper:not(.still) .paper-float {
+    animation: paper-float 5s ease-in-out infinite;
+    animation-delay: var(--pd);
   }
-  @keyframes seal-breathe {
+  .paper.raised:not(.still) .paper-float {
+    animation-name: paper-rise;
+    animation-duration: 3.8s;
+  }
+  .paper.raised:not(.still) .paper-l2 {
+    animation: paper-drift 3.8s ease-in-out infinite;
+    animation-delay: var(--pd);
+  }
+  .paper.raised:not(.still) .paper-l3 {
+    animation: paper-drift-far 3.8s ease-in-out infinite;
+    animation-delay: var(--pd);
+  }
+  @keyframes paper-float {
     50% {
-      transform: scale(1.06);
+      transform: translateY(-1.5px) rotate(-0.8deg);
+    }
+  }
+  @keyframes paper-rise {
+    50% {
+      transform: translateY(-3px) rotate(1deg);
+    }
+  }
+  @keyframes paper-drift {
+    50% {
+      transform: translate(0.5px, -1px);
+    }
+  }
+  @keyframes paper-drift-far {
+    50% {
+      transform: translate(1px, -2px);
     }
   }
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   availableNodes,
   givesUp,
@@ -11,7 +11,8 @@ import {
   type Toll,
 } from '../../core';
 import { ItemIcon, UnitPortrait } from '../components/info';
-import { assetUrl, nodeGlyphUrl } from '../../assets/manifest';
+import { assetUrl } from '../../assets/manifest';
+import { NODE_ICON_SIZE, nodeIcons } from '../nodeIcons';
 import { nodeColors } from '../theme';
 import { givesUpLine, nodeBlurb, nodeLabel, prizeLabel, stars, tollLabel } from '../format';
 import { WarbandNotes } from '../components/WarbandNotes';
@@ -147,6 +148,11 @@ export function MapScreen() {
   return (
     <div className="map-screen">
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
+        <defs>
+          <filter id="map-paper-blur" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.6" />
+          </filter>
+        </defs>
         <SurveyGrid w={W} h={H} />
         {roads.map((r) => (
           <MapRoad key={r.id} d={roadPath(r.a, r.b)} className={`map-edge ${roadState(r.from, r.to)}`} />
@@ -183,7 +189,7 @@ export function MapScreen() {
               transform={`translate(${p.x},${p.y})`}
               className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''}`}
             >
-              {canGo || done ? <WaxSeal id={n.id} type={n.type} r={r} /> : <InkStamp id={n.id} type={n.type} r={r} />}
+              <PaperPlace id={n.id} type={n.type} r={r} raised={canGo || done} />
               {n.mark?.kind === 'camp' && <CampMark r={r} />}
               {n.mark?.kind === 'bounty' && <SealMark r={r} held={run.bounty?.target === n.id} />}
               {n.mark?.kind === 'caravan' && <CartMark r={r} held={run.caravan?.shop === n.id} />}
@@ -284,7 +290,7 @@ export function MapScreen() {
       <div className="map-hint">
         {!pickedNode && (
           <p className="map-dock-hint">
-            Click one of the <b>coloured wax seals</b> on floor {nextFloor} to march there.
+            Click one of the <b>raised paper places</b> on floor {nextFloor} to march there.
           </p>
         )}
         <WarbandNotes />
@@ -413,30 +419,14 @@ function MapLegend({ kinds }: { kinds: readonly string[] }) {
       <ul>
         {kinds.map((t) => (
           <li key={t}>
-            <svg width={26} height={26} viewBox="-13 -13 26 26" aria-hidden="true">
-              <InkStamp id={`legend-${t}`} type={t} r={12} />
+            <svg width={28} height={28} viewBox="-14 -14 28 28" aria-hidden="true">
+              <PaperPlace id={`legend-${t}`} type={t} r={15} raised={false} still />
             </svg>
             {nodeLabel[t] ?? t}
           </li>
         ))}
       </ul>
     </section>
-  );
-}
-
-/** A place ahead as unpressed wax: a matte drop of its kind's colour in the seal's own outline, smaller, with a
- * pale rim and the glyph faintly sunk in; marching presses it into a seal (spec 0062). */
-function InkStamp({ id, type, r }: { id: string; type: string; r: number }) {
-  const g = r * 0.7;
-  const k = r * 0.74;
-  const [a0, a1] = [Math.PI * 1.1, Math.PI * 1.6];
-  const rim = `M${(k * Math.cos(a0)).toFixed(1)} ${(k * Math.sin(a0)).toFixed(1)}A${k.toFixed(1)} ${k.toFixed(1)} 0 0 1 ${(k * Math.cos(a1)).toFixed(1)} ${(k * Math.sin(a1)).toFixed(1)}`;
-  return (
-    <g className="seal stamp">
-      <path className="stamp-drop" d={sealPath(id, r * 0.86)} style={{ fill: nodeColors[type] ?? '#b3a688' }} />
-      <path className="stamp-rim" d={rim} />
-      <image className="stamp-glyph" href={nodeGlyphUrl(type)} x={-g} y={-g} width={g * 2} height={g * 2} />
-    </g>
   );
 }
 
@@ -451,18 +441,70 @@ function sealPath(id: string, r: number): string {
   return `${pts.join('')}Z`;
 }
 
-/** A place as a wax seal in its kind's colour, the glyph pressed in, a brass pin on top (spec 0061). */
-function WaxSeal({ id, type, r }: { id: string; type: string; r: number }) {
-  const g = r * 0.62;
+/** A place's icon (spec 0063), centred, s px from the middle to each edge. */
+function PlaceIcon({ type, s, className }: { type: string; s: number; className: string }) {
+  const d = nodeIcons[type]?.[1];
+  if (!d) return null;
   return (
-    <g className="seal">
-      <path className="seal-wax" d={sealPath(id, r)} style={{ fill: nodeColors[type] ?? '#b3a688' }} />
-      <circle className="seal-press" r={r * 0.72} />
-      <image href={nodeGlyphUrl(type)} x={-g} y={-g} width={g * 2} height={g * 2} />
-      <circle className="seal-pin" cy={-r + 4} r={r * 0.15} />
+    <path
+      className={className}
+      d={d}
+      transform={`translate(${-s} ${-s}) scale(${(2 * s) / NODE_ICON_SIZE})`}
+    />
+  );
+}
+
+/** Cut paper (spec 0063). A place ahead is one sheet tinted with its kind's colour; a place you can march to,
+ * walked or stand on is three stacked layers (paper, a light tint, the colour) with the icon cut out. Each layer
+ * casts a crisp shadow, the stack a soft one on the map, and the paper floats a little (still under reduced
+ * motion), the raised layers drifting more than the sheet beneath. */
+function PaperPlace({
+  id,
+  type,
+  r,
+  raised,
+  still = false,
+}: {
+  id: string;
+  type: string;
+  r: number;
+  raised: boolean;
+  still?: boolean;
+}) {
+  const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7);
+  const style = { '--nc': nodeColors[type] ?? '#b3a688', '--pd': `${-(seed % 50) / 10}s` } as CSSProperties;
+  const layer = (cls: string, d: string) => (
+    <g className={`paper-layer ${cls}`}>
+      <path className="paper-sh" d={d} transform="translate(1 1.8)" />
+      <path className="paper-face" d={d} />
+    </g>
+  );
+  const cast = sealPath(id, r * (raised ? 0.98 : 0.84));
+  return (
+    <g className={`seal paper ${raised ? 'raised' : 'stamp'} ${still ? 'still' : ''}`} style={style}>
+      <path className="paper-cast" d={cast} transform={`translate(${r * 0.14} ${r * 0.3})`} />
+      <g className="paper-float">
+        {raised ? (
+          <>
+            {layer('paper-l1', sealPath(id, r * 1.02))}
+            {layer('paper-l2', sealPath(`${id}+`, r * 0.84))}
+            {layer('paper-l3', circlePath(r * 0.66))}
+            <g className="paper-layer paper-l3">
+              <PlaceIcon type={type} s={r * 0.44} className="paper-icon" />
+            </g>
+          </>
+        ) : (
+          <>
+            {layer('paper-ahead', sealPath(id, r * 0.84))}
+            <PlaceIcon type={type} s={r * 0.48} className="paper-icon-ahead" />
+          </>
+        )}
+      </g>
     </g>
   );
 }
+
+const circlePath = (r: number): string => `M${-r} 0A${r} ${r} 0 1 0 ${r} 0A${r} ${r} 0 1 0 ${-r} 0Z`;
 
 /** A quest camp (spec 0059 step 3): a small tent on the place's shoulder, where the unit away comes back. */
 function CampMark({ r }: { r: number }) {

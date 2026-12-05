@@ -205,7 +205,9 @@ and skinned, animated characters from **KayKit Adventurers and Skeletons by Kay 
 in `public/models/kaykit/` with their licence files. Bows and the spear come from **KayKit Fantasy
 Weapons Bits (CC0)** in `public/models/kaykit-weapons/`, and riders sit on the horse from **Quaternius's
 LowPoly Animated Animals (CC0)** in `public/models/quaternius/`. The arena is built from **KayKit Dungeon
-Remastered (CC0)** in `public/models/kaykit-dungeon/`. The battle and the board are drawn in the pixel
+Remastered (CC0)** in `public/models/kaykit-dungeon/`. The icons of the places on the act map are from
+**Game-icons.net by Lorc, Delapouite and contributors (CC BY 3.0, https://game-icons.net)**, in
+`src/ui/nodeIcons.ts` (spec 0063). The battle and the board are drawn in the pixel
 look (specs 0025, 0026): the scene renders at low resolution through an orthographic camera, outlined,
 mapped to a 32 colour palette with a light dither, and scaled up with hard edges; the mouse wheel changes
 the pixel size. Marshal, Archmage and Genin are hand-made pixel sprites (`src/art/sprites/`, preview

@@ -2188,3 +2188,11 @@ legend uses the same stamps. Places you can march to stay full wax, so they stil
 Your pick (option A of round 5): a place not reached yet is a matte drop of its kind's wax (60%), in the
 seal's own wobbly outline but smaller, with a pale rim and the sepia glyph; the dashed ring is gone. Marching
 presses it into a shining seal. The legend uses the same drops. Drawing only.
+
+## Change: paper places (2026-12-05, spec 0063)
+
+Your pick (option S of round 6), with a shadow and motion added: the map's places use one professional icon
+family (Game-icons.net, CC BY 3.0, credited in README) instead of the placeholder glyphs. A place ahead is a
+tinted paper sheet; a place you can march to, walked or stand on is three stacked paper layers with the icon
+cut out. Every place casts a soft shadow on the map and floats gently, the upper layers drifting further
+(still under reduced motion). The legend shows the same sheets. Drawing only.
