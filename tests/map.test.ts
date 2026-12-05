@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { generateMap, LANE_ROWS } from '../src/core/map/generate';
-import * as generate from '../src/core/map/generate';
 import { givesUp } from '../src/core/map/reach';
 import type { MapGraph, MapNode } from '../src/core/map/types';
 import { createRng } from '../src/core/rng';
@@ -13,9 +12,7 @@ const weights = ctx.config.places.hoard.prizeWeights;
 let fellBack = 0;
 const maps: MapGraph[] = acts.flatMap((a) =>
   Array.from({ length: SEEDS }, (_, i) => {
-    const m = generateMap(a, createRng(i + 1), weights);
-    if (generate.lastLayoutFellBack) fellBack++;
-    return m;
+    return generateMap(a, createRng(i + 1), weights, () => fellBack++);
   }),
 );
 const act1Maps = maps.slice(0, SEEDS);
@@ -74,8 +71,8 @@ function separation(m: MapGraph, n: MapNode): number {
 
 describe('map generation', () => {
   it('is deterministic per seed', () => {
-    expect(JSON.stringify(generateMap(act, createRng(5)))).toBe(
-      JSON.stringify(generateMap(act, createRng(5))),
+    expect(JSON.stringify(generateMap(act, createRng(5), weights))).toBe(
+      JSON.stringify(generateMap(act, createRng(5), weights)),
     );
   });
 

@@ -96,7 +96,7 @@ describe('map generation', () => {
     let bounties = 0;
     let caravans = 0;
     for (let seed = 1; seed <= 60; seed++) {
-      const map = generateMap(ctx.content.db.acts[0]!, createRng(seed));
+      const map = generateMap(ctx.content.db.acts[0]!, createRng(seed), ctx.config.places.hoard.prizeWeights);
       for (const n of Object.values(map.nodes)) {
         const kind = n.type === 'bounty' ? 'bounty' : n.type === 'caravan' ? 'caravan' : null;
         if (!kind) continue;
@@ -123,7 +123,7 @@ describe('map generation', () => {
   it('sieges and watchtowers appear in their floor windows', () => {
     const seen = new Set<NodeType>();
     for (let seed = 1; seed <= 60; seed++) {
-      const map = generateMap(ctx.content.db.acts[0]!, createRng(seed));
+      const map = generateMap(ctx.content.db.acts[0]!, createRng(seed), ctx.config.places.hoard.prizeWeights);
       for (const n of Object.values(map.nodes)) {
         if (n.type === 'siege') expect(n.floor).toBeGreaterThanOrEqual(8);
         if (n.type === 'watchtower') expect(n.floor).toBeGreaterThanOrEqual(4);

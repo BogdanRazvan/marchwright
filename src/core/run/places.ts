@@ -72,9 +72,11 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
 /** What a hoard holds (spec 0060): its prize was rolled with the map, the amount or pick is rolled now. */
 function rollHoard(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
   const h = ctx.config.places.hoard;
+  // An empty pool (content checks rule it out for items) pays the gold prize instead.
   if (node.prize === 'item') {
     const pool = itemPool(ctx, h.itemTier);
-    return { kind: 'hoard', items: stream(s, 'rewards', (r) => r.shuffle(pool).slice(0, h.itemChoices)) };
+    if (pool.length)
+      return { kind: 'hoard', items: stream(s, 'rewards', (r) => r.shuffle(pool).slice(0, h.itemChoices)) };
   }
   if (node.prize === 'unit') {
     const pool = playerUnitPool(ctx, { rarity: prisonerRarity(ctx, s.act, node.floor) });

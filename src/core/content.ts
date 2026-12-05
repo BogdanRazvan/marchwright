@@ -300,6 +300,10 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       });
       if (!fits) p.push(`${w}: flavour ${fl.id} has no signature kind inside its first floors`);
     }
+    // Every lane theme leaves at least one flavour a branch may take.
+    for (const t of ln.themes)
+      if (!Object.values(ln.flavours).some((fl) => fl.notOn !== t.id))
+        p.push(`${w}: theme ${t.id} rules out every branch flavour`);
     if (m.tolls) {
       const t = m.tolls;
       if (!(t.share >= 0 && t.share <= 1 && t.healthShare >= 0 && t.healthShare <= 1))
@@ -316,6 +320,15 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     ] as const)
       if (table && table.length !== m.floors)
         p.push(`${w}: ${name} needs ${m.floors} entries, has ${table.length}`);
+    // The hoard (spec 0060): a prize can always be rolled, and an item prize has items to offer.
+    const h = config.places.hoard;
+    const weights = [h.prizeWeights.gold, h.prizeWeights.item, h.prizeWeights.unit];
+    if (weights.some((x) => !(x >= 0)) || !weights.some((x) => x > 0))
+      p.push('config hoard prizeWeights must be >= 0 with one above 0');
+    if (!(h.itemChoices >= 1)) p.push('config hoard itemChoices must be at least 1');
+    if (h.prizeWeights.item > 0 && !Object.values(db.items).some((i) => i.unlocked && i.tier === h.itemTier))
+      p.push(`config hoard itemTier ${h.itemTier} has no unlocked items`);
+    if (!(h.gold >= 0 && h.goldPerFloor >= 0)) p.push('config hoard gold must be >= 0');
     const odds = config.economy.rarityOdds;
     odds.forEach((row, i) => {
       if (row.length !== config.units.rarities.length)

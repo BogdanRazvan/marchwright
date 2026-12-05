@@ -1,7 +1,7 @@
 # 0060. Lane map: three themed lanes with side branches
 
 **Date**: 2026-12-05
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
@@ -300,7 +300,27 @@ every route; all draws on the `map` stream.
 
 ## Follow-up
 
-- [ ] Amend spec 0059 (`0001-map-foundation.md`): mark AC-1.9 and the collapse half of AC-1.3 as
+- [x] Amend spec 0059 (`0001-map-foundation.md`): mark AC-1.9 and the collapse half of AC-1.3 as
   superseded by 0060.
-- [ ] Amend spec 0058's acceptance: the ravine band is no longer one of the allowed marks.
+- [x] Amend spec 0058's acceptance: the ravine band is no longer one of the allowed marks.
 - [ ] Playtest one act after the build and log in `docs/PLAN.md` whether forks feel different.
+
+## Changes during the build (2026-12-05)
+
+Your calls while building, recorded so the spec matches the code (numbers in `docs/PLAN.md`):
+
+- **AC-7 boosts:** the starting boosts (Gilded 3, Warpath 2) left the themes at 18% and 15% of their
+  lanes, so they are Gilded 12, Warpath 7, Wilds 1.3; each theme now fills at least 35%.
+- **Spec 0059 AC-2:** battles, elites and events make at least 55% of the places (was 60%); the
+  Gilded Road is mostly shops by design.
+- **AC-15:** the 5 point sim limit is waived. The bot's win rate fell from 39.2% to 24.2% (fewer
+  battles on a lane than on the old open map); you accepted the harder game as the new baseline.
+- **AC-10 items:** a hoard's item prize is a pick of `itemChoices` items of `config.places.hoard.itemTier`
+  (tier 2, combined items), not the floor rarity plus one tier. An empty pool pays the gold prize.
+- **Hoard kind:** `hoard` is left out of the act `kinds` table (as treasure and muster are), rather
+  than listed with weight 0; lane rolls never place it.
+- **AC-16:** a road not taken stops where the pick's roads meet it again, so leaving a lane lists its
+  places until a crossing could lead back.
+- **AC-9 fallback:** when no reroll fits a place's own rules, the clash stays rather than breaking a
+  neighbour ban or a floor window (500 seed tests find none).
+

@@ -271,14 +271,14 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         return seen?.kind === 'enemy' && teamPower(ctx, seen.team) > board;
       };
       // Spec 0060: the first place of a risky branch whose hoard holds gold or items.
+      const prizes = new Map<number, string | undefined>();
+      for (const x of Object.values(s.map.nodes))
+        if (x.type === 'hoard' && x.branch) prizes.set(x.branch.id, x.prize);
       const riskyWorth = (id: string): boolean => {
         const n = s.map.nodes[id];
         if (n?.branch?.flavour !== 'risky' || s.health < RISKY_HEALTH) return false;
-        const branchId = n.branch.id;
-        const hoard = Object.values(s.map.nodes).find(
-          (x) => x.branch?.id === branchId && x.lane === n.lane && x.type === 'hoard',
-        );
-        return hoard?.prize === 'gold' || hoard?.prize === 'item';
+        const prize = prizes.get(n.branch.id);
+        return prize === 'gold' || prize === 'item';
       };
       const pref = (id: string): number => {
         const t = s.map.nodes[id]?.type ?? 'battle';

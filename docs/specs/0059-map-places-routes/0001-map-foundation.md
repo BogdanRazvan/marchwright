@@ -14,7 +14,8 @@ contexts, streams, marks). The scaling tables stretch to 22 floors.
 - **AC-1.2**: Every floor indexed table fits the new length: the act tables (`battleBudget`,
   `enemyStatMult`, `evolvedCap`, `threeStarCap`) have 22 entries; `economy.rarityOdds` has 44
   rows; content validation (`src/core/content.ts`) checks both.
-- **AC-1.3**: A muster floor collapses into one place (every road on the floor before leads to
+- **AC-1.3**: (The collapse into one place is superseded by spec 0060: every lane has its own muster;
+  the muster battle and its slot stay.) A muster floor collapses into one place (every road on the floor before leads to
   it, and it leads to every place on the floor after), the way the first battle does today. It
   is a battle (`context: 'muster'`, a normal battle budget). Win or lose, you gain +1 board slot;
   a toast says so.
@@ -30,7 +31,8 @@ contexts, streams, marks). The scaling tables stretch to 22 floors.
   when you can't pay, or when a health toll would take your last health.
 - **AC-1.8**: From every node at least one toll free road leads on (checked over 500 seeds). Roads
   into a muster place are never tolled.
-- **AC-1.9**: Each act has one ravine (rules below): no road links the two halves inside it, and
+- **AC-1.9**: (Superseded by spec 0060: the lanes keep routes apart, and the ravine and bridges are
+  gone.) Each act has one ravine (rules below): no road links the two halves inside it, and
   the roads into it are drawn as plank bridges. The ravine is a darker band across the parchment.
 - **AC-1.10**: Picking a place fades the places in the next 6 floors that you could reach before
   the pick but not after. The dock adds one "Gives up:" line: promise marks first, by name ("your

@@ -50,7 +50,7 @@ describe('acts', () => {
     if (!act2) throw new Error('no act 2');
     const offset = actFloorOffset(ctx, 1);
     expect(offset).toBe(act1?.map.floors);
-    const map = shiftMap(generateMap(act2, createRng(5)), offset);
+    const map = shiftMap(generateMap(act2, createRng(5), ctx.config.places.hoard.prizeWeights), offset);
     const floors = Object.values(map.nodes).map((n) => n.floor);
     expect(Math.min(...floors)).toBe(offset + 1);
     expect(Math.max(...floors)).toBe(offset + act2.map.floors);

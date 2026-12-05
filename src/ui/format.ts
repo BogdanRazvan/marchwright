@@ -224,7 +224,7 @@ export const nodeBlurb: Record<string, string> = {
 export function prizeLabel(prize: HoardPrize, gold: number): string {
   if (prize === 'gold') return `${gold} gold`;
   if (prize === 'item') return 'a pick of combined items';
-  return 'a unit you can’t recruit yet';
+  return 'a rare unit that joins you';
 }
 
 /** "5 gold" or "10 health": the price of a toll road (spec 0059). */

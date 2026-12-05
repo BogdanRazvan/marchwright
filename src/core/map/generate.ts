@@ -82,24 +82,27 @@ function floorRules(act: ActDef) {
 const pairRow = (pair: number): number => ((LANE_ROWS[pair] ?? 0) + (LANE_ROWS[pair + 1] ?? 0)) / 2;
 const laneOfRow = (row: number): number => LANE_ROWS.indexOf(row as (typeof LANE_ROWS)[number]);
 
-/** Crossings for each neighbour pair: `count` floors at least 2 apart, from the cells still free. */
+/**
+ * Crossings for each neighbour pair, at least 2 floors apart, on cells still free. With `rng` the count,
+ * the floors and the direction are drawn; without it (the fallback) the fewest allowed are laid on the
+ * first legal floors, alternating direction, with no draws.
+ */
 function placeCrossings(
   act: ActDef,
-  rng: Rng,
+  rng: Rng | null,
   claims: Set<string>,
   pairFloors: number[][],
-  fixedCount: number | null,
 ): Crossing[] | null {
   const { crossable, top } = floorRules(act);
   const [lo, hi] = act.map.lanes.crossings;
   const out: Crossing[] = [];
   for (let pair = 0; pair < LANE_ROWS.length - 1; pair++) {
     const row = pairRow(pair);
-    const want = fixedCount ?? rng.int(lo, hi);
+    const want = rng ? rng.int(lo, hi) : lo;
     const legal = Array.from({ length: top }, (_, i) => i + 1).filter(
       (f) => crossable(f) && !claims.has(`${f}:${row}`) && !claims.has(`${f + 1}:${row}`),
     );
-    const order = fixedCount === null ? rng.shuffle(legal) : legal;
+    const order = rng ? rng.shuffle(legal) : legal;
     const taken = pairFloors[pair] as number[];
     for (const f of order) {
       if (taken.length >= want) break;
@@ -107,7 +110,7 @@ function placeCrossings(
       taken.push(f);
       claims.add(`${f}:${row}`);
       claims.add(`${f + 1}:${row}`);
-      const up = fixedCount === null ? rng.chance(0.5) : taken.length % 2 === 0;
+      const up = rng ? rng.chance(0.5) : taken.length % 2 === 0;
       out.push(up ? { floor: f, from: pair + 1, to: pair } : { floor: f, from: pair, to: pair + 1 });
     }
     if (taken.length < lo) return null;
@@ -135,7 +138,7 @@ function tryLayout(act: ActDef, rng: Rng, themes: readonly LaneThemeId[]): Layou
   const claims = new Set<string>();
   for (const row of LANE_ROWS) for (let f = 1; f <= top; f++) claims.add(`${f}:${row}`);
   const pairFloors: number[][] = LANE_ROWS.slice(1).map(() => []);
-  const crossings = placeCrossings(act, rng, claims, pairFloors, null);
+  const crossings = placeCrossings(act, rng, claims, pairFloors);
   if (!crossings) return null;
   const branches: Branch[] = [];
   for (const lane of [1, 0, 2]) {
@@ -196,18 +199,9 @@ function fallbackLayout(act: ActDef): Layout {
   const claims = new Set<string>();
   for (const row of LANE_ROWS) for (let f = 1; f <= top; f++) claims.add(`${f}:${row}`);
   const pairFloors: number[][] = LANE_ROWS.slice(1).map(() => []);
-  const crossings = placeCrossings(
-    act,
-    null as unknown as Rng,
-    claims,
-    pairFloors,
-    act.map.lanes.crossings[0],
-  );
+  const crossings = placeCrossings(act, null, claims, pairFloors);
   return { branches: [], crossings: crossings ?? [] };
 }
-
-/** True when the last fallback ran (tests expect it never does). */
-export let lastLayoutFellBack = false;
 
 /**
  * The act's lane map (spec 0060), in this order: themes, the layout (crossings, then branches), kinds floor
@@ -216,7 +210,9 @@ export let lastLayoutFellBack = false;
 export function generateMap(
   act: ActDef,
   rng: Rng,
-  prizeWeights: Readonly<Record<HoardPrize, number>> = { gold: 1, item: 1, unit: 1 },
+  prizeWeights: Readonly<Record<HoardPrize, number>>,
+  /** Called when every layout pass failed and the fallback (no branches) was used; tests count it. */
+  onFallback?: () => void,
 ): MapGraph {
   const { floors, fixedFloors } = act.map;
   const { top } = floorRules(act);
@@ -226,8 +222,10 @@ export function generateMap(
 
   let layout: Layout | null = null;
   for (let t = 0; t < LAYOUT_TRIES && !layout; t++) layout = tryLayout(act, rng, themes);
-  lastLayoutFellBack = layout === null;
-  layout ??= fallbackLayout(act);
+  if (!layout) {
+    onFallback?.();
+    layout = fallbackLayout(act);
+  }
 
   // Places and roads.
   type Draft = { -readonly [K in keyof MapNode]: MapNode[K] };
@@ -406,8 +404,8 @@ export function generateMap(
           const k = rng.weighted(entries);
           if (!siblings.has(k)) pick = k;
         }
+        // Only kinds the place's own rules allow: a clash left in place beats breaking a ban.
         pick ??= FORK_FALLBACK.find((k) => !banned.has(k) && inWindow(k, target.floor));
-        pick ??= FORK_FALLBACK.find((k) => !siblings.has(k));
         if (pick && pick !== target.type) {
           target.type = pick;
           changed = true;

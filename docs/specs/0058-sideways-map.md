@@ -28,7 +28,8 @@ bottom dock before you march. Mockups: https://claude.ai/artifact/318BD9JbiW1ppN
 
 - The whole act is visible at 1920×1080 with no scrollbar; floor 1 left, boss right.
 - No legend, warband or synergy panel on the map screen. Spec 0059 adds small marks on the map
-  (tolls, bridges, the ravine band, promise marks, faded closures); nothing else.
+  (tolls, promise marks, faded closures; spec 0060 removed the bridges and the ravine band); nothing
+  else.
 - Clicking an open place selects it and fills the dock; March or Enter moves there; Cancel or Esc
   clears the pick (and Esc with no pick still opens the menu).
 - Closed places are not clickable.
