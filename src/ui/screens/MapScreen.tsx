@@ -15,21 +15,27 @@ import { assetUrl, nodeGlyphUrl } from '../../assets/manifest';
 import { nodeColors } from '../theme';
 import { givesUpLine, nodeBlurb, nodeLabel, prizeLabel, stars, tollLabel } from '../format';
 import { WarbandNotes } from '../components/WarbandNotes';
+import { ActFloor, PanelButtons, RunStats } from '../components/TopBar';
+import { midRoad, roadPath, type Pt } from '../mapRoads';
 import '../places.css';
 import { useGame } from '../store';
 
-/** The map's drawing box before it is measured (the window below the top bar). */
+/** The map's drawing box before it is measured (the whole window). */
 const W0 = 1920;
-const H0 = 1020;
+const H0 = 1080;
 const PAD_X = 80;
-const PAD_Y = 92;
+/** Room above the places for the margin status, and below them for the legend (spec 0062). */
+const PAD_TOP = 112;
+const PAD_BOTTOM = 136;
 
 /**
  * The act map (spec 0058): the act runs left to right and fills the whole window under the top bar.
  * Pointing at an open place shows a card beside it with what it holds; clicking it (or Enter) marches
  * there at once (2026-12-05). Spec 0059 adds toll marks on roads and the places a pick gives up, faded.
  * Spec 0060 lays the act out as three themed lanes with side branches; the card names both.
- * Spec 0061 draws it as a war table: places are wax seals pinned to the map, roads are strings.
+ * Spec 0061 draws it as a war table: places are wax seals pinned to the map.
+ * Spec 0062 inks it: places ahead are stamps, roads are roads with bridges where they cross, a legend
+ * names the kinds of place, and the run's status sits in the margins instead of a top bar.
  */
 export function MapScreen() {
   const { ctx, run, dispatch } = useGame();
@@ -53,6 +59,27 @@ export function MapScreen() {
   }, []);
   const W = box.w;
   const H = box.h;
+  const map0 = run?.map;
+  const colW = map0 ? (W - PAD_X * 2) / Math.max(1, map0.floors - 1) : 0;
+  const rowH = map0 ? (H - PAD_TOP - PAD_BOTTOM) / Math.max(1, map0.columns - 1) : 0;
+  const pos = (n: MapNode): Pt => ({
+    x: PAD_X + (n.floor - (map0?.firstFloor ?? 1)) * colW,
+    y:
+      n.type === 'boss'
+        ? (PAD_TOP + H - PAD_BOTTOM) / 2
+        : PAD_TOP + n.col * rowH + (((n.floor * 7 + n.col * 3) % 5) - 2) * 6,
+  });
+  // Every road once; one that crosses from one lane to another does so on a bridge (spec 0062).
+  const roads = map0
+    ? Object.values(map0.nodes).flatMap((n) =>
+        n.next.flatMap((c) => {
+          const child = map0.nodes[c];
+          if (!child) return [];
+          const crosses = n.lane !== undefined && child.lane !== undefined && n.lane !== child.lane;
+          return [{ id: `${n.id}>${c}`, from: n.id, to: c, a: pos(n), b: pos(child), crosses }];
+        }),
+      )
+    : [];
   const reachable = run ? availableNodes(run.map, run.path) : [];
   const picked = sel && reachable.includes(sel) ? sel : null;
 
@@ -67,24 +94,26 @@ export function MapScreen() {
   const map = run.map;
   const first = map.firstFloor ?? 1;
   const floorNow = run.path.length;
-  const colW = (W - PAD_X * 2) / Math.max(1, map.floors - 1);
-  const rowH = (H - PAD_Y * 2) / Math.max(1, map.columns - 1);
-  const pos = (n: MapNode) => ({
-    x: PAD_X + (n.floor - first) * colW,
-    y: n.type === 'boss' ? H / 2 : PAD_Y + n.col * rowH + (((n.floor * 7 + n.col * 3) % 5) - 2) * 6,
-  });
   const open = new Set(reachable);
   const visited = new Set(run.path);
   const current = run.path[run.path.length - 1];
   // Every place still reachable from where you stand: its strings are drawn darker (spec 0061).
   const reach = new Set<string>();
-  for (const stack = [...reachable]; stack.length > 0; ) {
+  for (const stack = [...reachable]; stack.length > 0;) {
     const id = stack.pop() as string;
     if (reach.has(id)) continue;
     reach.add(id);
     stack.push(...(map.nodes[id]?.next ?? []));
   }
   const nodes = Object.values(map.nodes);
+  const roadState = (from: string, to: string): string => {
+    const walked = visited.has(from) && visited.has(to);
+    const live = from === current && open.has(to);
+    const ahead = !walked && !live && (from === current || reach.has(from)) && reach.has(to);
+    return `${walked ? 'walked' : live ? 'open' : ahead ? 'ahead' : ''} ${faded.has(to) ? 'lost' : ''}`;
+  };
+  // The kinds of place on this map, in the legend's order (spec 0062).
+  const kinds = LEGEND_ORDER.filter((t) => nodes.some((n) => n.type === t));
   const bossLoss =
     ctx.config.run.loss.boss === 'endRun' ? 'Losing ends the run.' : 'Losing costs health; you can retry.';
   const blurb = (type: string): string =>
@@ -117,27 +146,18 @@ export function MapScreen() {
     <div className="map-screen">
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
         <SurveyGrid w={W} h={H} />
-        {nodes.flatMap((n) =>
-          n.next.map((c) => {
-            const child = map.nodes[c];
-            if (!child) return null;
-            const a = pos(n);
-            const b = pos(child);
-            const walked = visited.has(n.id) && visited.has(c);
-            const live = n.id === current && open.has(c);
-            const gone = faded.has(c);
-            const ahead = !walked && !live && (n.id === current || reach.has(n.id)) && reach.has(c);
-            return (
-              <MapString
-                key={`${n.id}-${c}`}
-                a={a}
-                b={b}
-                className={`map-edge ${walked ? 'walked' : live ? 'open' : ahead ? 'ahead' : ''} ${gone ? 'lost' : ''}`}
-                taut={walked}
-              />
-            );
-          }),
-        )}
+        {roads.map((r) => (
+          <MapRoad key={r.id} d={roadPath(r.a, r.b)} className={`map-edge ${roadState(r.from, r.to)}`} />
+        ))}
+        {roads
+          .filter((r) => r.crosses)
+          .map((r) => (
+            <PlankBridge
+              key={`br-${r.id}`}
+              at={midRoad(r.a, r.b)}
+              className={`map-edge ${roadState(r.from, r.to)}`}
+            />
+          ))}
         {nodes.flatMap((n) =>
           Object.entries(n.tolls ?? {}).map(([c, t]) => {
             const child = map.nodes[c];
@@ -161,8 +181,7 @@ export function MapScreen() {
               transform={`translate(${p.x},${p.y})`}
               className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''}`}
             >
-              {canGo && <circle r={r + 6} className="node-ring" />}
-              <WaxSeal id={n.id} type={n.type} r={r} />
+              {canGo || done ? <WaxSeal id={n.id} type={n.type} r={r} /> : <InkStamp type={n.type} r={r} />}
               {n.mark?.kind === 'camp' && <CampMark r={r} />}
               {n.mark?.kind === 'bounty' && <SealMark r={r} held={run.bounty?.target === n.id} />}
               {n.mark?.kind === 'caravan' && <CartMark r={r} held={run.caravan?.shop === n.id} />}
@@ -253,10 +272,21 @@ export function MapScreen() {
           </div>
         </div>
       )}
+      <div className="map-margin">
+        <div className="map-margin-run">
+          <ActFloor />
+          <RunStats />
+        </div>
+        <nav className="map-margin-tabs" aria-label="Run">
+          <PanelButtons />
+          <span className="tb-seed">Seed {run.seed}</span>
+        </nav>
+      </div>
+      <MapLegend kinds={kinds} />
       <div className="map-hint">
         {!pickedNode && (
           <p className="map-dock-hint">
-            Click one of the <b>gold-ringed places</b> on floor {nextFloor} to march there.
+            Click one of the <b>coloured wax seals</b> on floor {nextFloor} to march there.
           </p>
         )}
         <WarbandNotes />
@@ -278,25 +308,78 @@ function SurveyGrid({ w, h }: { w: number; h: number }) {
   );
 }
 
-/** A road as a string between two pins: it sags a little, unless walked (pulled taut). */
-function MapString({
-  a,
-  b,
-  className,
-  taut,
-}: {
-  a: { x: number; y: number };
-  b: { x: number; y: number };
-  className: string;
-  taut: boolean;
-}) {
-  const sag = taut ? 2 : 12;
-  const d = (dx: number, dy: number): string =>
-    `M${a.x + dx} ${a.y + dy}Q${(a.x + b.x) / 2 + dx} ${(a.y + b.y) / 2 + sag + dy} ${b.x + dx} ${b.y + dy}`;
+/**
+ * A road (spec 0062), drawn in layers that each state shows or hides: inked edges, the sand bed, and a
+ * line down the middle (a gold centre line, a red trail, or a dashed or dotted footpath).
+ */
+function MapRoad({ d, className }: { d: string; className: string }) {
   return (
     <g className={className}>
-      <path className="string-shadow" d={d(3, 5)} />
-      <path className="string" d={d(0, 0)} />
+      <path className="road-edge" d={d} />
+      <path className="road-bed" d={d} />
+      <path className="road-line" d={d} />
+    </g>
+  );
+}
+
+/** A plank bridge where a road crosses from one lane to another, turned along its road (spec 0062). */
+function PlankBridge({ at, className }: { at: { x: number; y: number; angle: number }; className: string }) {
+  return (
+    <g className={`${className} bridge`} transform={`translate(${at.x},${at.y}) rotate(${at.angle})`}>
+      <rect className="bridge-deck" x={-17} y={-9} width={34} height={18} rx={2} />
+      <path className="bridge-planks" d="M-11 -9V9M-5 -9V9M1 -9V9M7 -9V9M13 -9V9" />
+      <path className="bridge-rail" d="M-20 -10H20M-20 10H20" />
+    </g>
+  );
+}
+
+/** The kinds of place, in the legend's order: fights, gold and goods, mysteries, rest, the boss. */
+const LEGEND_ORDER = [
+  'battle',
+  'elite',
+  'muster',
+  'siege',
+  'bounty',
+  'encounter',
+  'shop',
+  'caravan',
+  'treasure',
+  'hoard',
+  'event',
+  'minigame',
+  'watchtower',
+  'prisoner',
+  'quest',
+  'rest',
+  'boss',
+];
+
+/** The legend along the map's bottom edge (spec 0062): each kind of place on this map, as its stamp. */
+function MapLegend({ kinds }: { kinds: readonly string[] }) {
+  return (
+    <section className="map-legend" aria-label="Legend">
+      <h2 className="map-legend-title">Legend</h2>
+      <ul>
+        {kinds.map((t) => (
+          <li key={t}>
+            <svg width={26} height={26} viewBox="-13 -13 26 26" aria-hidden="true">
+              <InkStamp type={t} r={12} />
+            </svg>
+            {nodeLabel[t] ?? t}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A place ahead as an ink stamp: its glyph in sepia inside a dashed ring (spec 0062). */
+function InkStamp({ type, r }: { type: string; r: number }) {
+  const g = r * 0.78;
+  return (
+    <g className="seal stamp">
+      <circle className="stamp-ring" r={r * 0.92} />
+      <image className="stamp-glyph" href={nodeGlyphUrl(type)} x={-g} y={-g} width={g * 2} height={g * 2} />
     </g>
   );
 }

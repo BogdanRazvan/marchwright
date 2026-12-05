@@ -2151,3 +2151,15 @@ are strings that sag between pins (walked: taut red; out of where you stand: gol
 sepia; closed: pale). Faint survey lines sit under the map. The glyph is cut from the node art
 (`nodeGlyphUrl`), so `src/assets/nodes/` stays the one source. Drawing only: no balance change, no
 save change.
+
+## Change: ink map (2026-12-05, spec 0062)
+
+Your pick (option F of twenty, round 2), without the gold rings and with roads drawn as roads. Places
+ahead are sepia ink stamps; only the places you can march to, the ones you walked and where you stand
+are wax seals, and the open ones breathe (off under reduced motion). Roads: a dirt road with a gold
+centre line out of where you stand, a red trail on walked roads, dashed footpaths ahead, dotted for the
+rest, and a plank bridge on every road that crosses from one lane to another (the generator never makes
+two roads cross, checked over 40 seeds). The top bar is gone from the map: act, floor, health, gold,
+cart and team are written in the top margin, Warband, Library and Recipes are ink tabs top right
+(`ActFloor`, `RunStats` and `PanelButtons` split out of `TopBar.tsx`), and a legend along the bottom
+names each kind of place on the map. Drawing only: no balance change, no save change.

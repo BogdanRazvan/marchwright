@@ -162,7 +162,7 @@ function CornerButtons({ fill, children }: { fill: boolean; children: ReactNode 
   );
 }
 
-/** The run's screens; the map fills the whole window with its top bar (inside the stage, so the frame is scaled). */
+/** The run's screens; the map fills the whole window (inside the stage, so the frame is scaled). */
 function GameFrame({ fill, children }: { fill: boolean; children: ReactNode }) {
   const frame = useWindowFrame();
   return (
@@ -196,7 +196,7 @@ export function App() {
     const kind = s.run?.phase.kind;
     return kind === 'battle' || kind === 'prepare' || kind === 'shop';
   });
-  // The map fills the window too, with its top bar (spec 0058).
+  // The map fills the window too, its status in the margins instead of a top bar (spec 0062).
   const onMap = useGame((s) => s.run?.phase.kind === 'map');
   const overlay = useGame((s) => s.overlay);
   const toast = useGame((s) => s.toast);
@@ -212,7 +212,7 @@ export function App() {
     <Stage>
       {hasRun ? (
         <GameFrame fill={onMap}>
-          {!inBattle && <TopBar />}
+          {!inBattle && !onMap && <TopBar />}
           <div className="game-body">
             <PhaseScreen />
             {overlay === 'warband' && <WarbandOverlay />}

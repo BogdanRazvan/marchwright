@@ -2428,7 +2428,7 @@ h3 {
     inset 0 0 60px rgba(90, 55, 20, 0.45),
     0 20px 50px rgba(0, 0, 0, 0.6);
 }
-/* Spec 0061: a war table. Faint survey lines; roads are strings between wax seals. */
+/* Spec 0061: a war table with faint survey lines. Spec 0062: roads drawn as roads and footpaths. */
 .map-grid {
   fill: none;
   stroke: var(--surface-sepia);
@@ -2439,29 +2439,77 @@ h3 {
   fill: none;
   stroke-linecap: round;
 }
-.map-edge .string-shadow {
-  stroke: rgba(30, 20, 10, 0.16);
-  stroke-width: 3.5;
+/* Every road is three layers; each state shows the ones it needs. Default: a faint dotted footpath. */
+.map-edge .road-edge,
+.map-edge .road-bed {
+  display: none;
 }
-.map-edge .string {
+.map-edge .road-line {
   stroke: var(--surface-sepiaFaint);
-  stroke-opacity: 0.55;
-  stroke-width: 2;
+  stroke-opacity: 0.7;
+  stroke-width: 2.5;
+  stroke-dasharray: 0.5 8;
 }
-.map-edge.ahead .string {
+/* Still reachable: a dashed footpath in sepia. */
+.map-edge.ahead .road-line {
   stroke: var(--surface-sepia);
   stroke-opacity: 0.85;
   stroke-width: 2.5;
+  stroke-dasharray: 8 6;
 }
-.map-edge.open .string {
+/* Out of where you stand, and walked: a dirt road with inked edges. */
+.map-edge.open .road-edge,
+.map-edge.walked .road-edge,
+.map-edge.open .road-bed,
+.map-edge.walked .road-bed {
+  display: inline;
+}
+.map-edge .road-edge {
+  stroke: var(--surface-sepia);
+  stroke-width: 13;
+}
+.map-edge .road-bed {
+  stroke: #e9d6a6;
+  stroke-width: 9.5;
+}
+.map-edge.open .road-line {
   stroke: var(--goldDeep);
   stroke-opacity: 1;
-  stroke-width: 4.5;
+  stroke-width: 2.2;
+  stroke-dasharray: 6 5;
 }
-.map-edge.walked .string {
+.map-edge.walked .road-bed {
+  stroke: #dcc38c;
+}
+.map-edge.walked .road-line {
   stroke: var(--surface-inkRed);
-  stroke-opacity: 0.95;
-  stroke-width: 5;
+  stroke-opacity: 1;
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+/* A plank bridge where one road passes over another. */
+.bridge .bridge-deck {
+  fill: #d8bd86;
+  stroke: var(--surface-sepia);
+  stroke-width: 1.5;
+}
+.bridge .bridge-planks {
+  stroke: var(--surface-sepia);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
+.bridge .bridge-rail {
+  stroke: var(--surface-sepia);
+  stroke-width: 2.2;
+}
+.bridge:not(.open):not(.walked):not(.ahead) {
+  opacity: 0.55;
+}
+.bridge.walked .bridge-rail {
+  stroke: var(--surface-inkRed);
+}
+.bridge.open .bridge-rail {
+  stroke: var(--goldDeep);
 }
 /* Spec 0059: toll marks and what a pick gives up (the ravine went with spec 0060). */
 .map-edge.lost,
@@ -2521,9 +2569,6 @@ h3 {
   stroke: #5a3d12;
   stroke-width: 1.5;
 }
-.map-node:not(.open):not(.done) .seal {
-  opacity: 0.92;
-}
 .map-node.past:not(.done) .seal {
   opacity: 0.32;
   filter: grayscale(0.85);
@@ -2533,17 +2578,31 @@ h3 {
 }
 .map-node.open:hover .seal,
 .map-node.sel .seal {
-  transform: scale(1.1);
+  transform: scale(1.12);
 }
-.node-ring {
-  fill: rgba(255, 200, 90, 0.28);
-  stroke: var(--gold);
-  stroke-width: 4;
+/* Spec 0062: a place ahead is an ink stamp; only places you can march to (and walked ones) are wax. */
+.stamp-ring {
+  fill: rgba(244, 234, 210, 0.35);
+  stroke: var(--surface-sepia);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
 }
-.map-node.sel .node-ring {
-  fill: rgba(142, 46, 28, 0.18);
-  stroke: var(--surface-inkRed);
-  stroke-width: 6;
+.stamp-glyph {
+  filter: grayscale(1) sepia(0.7) brightness(0.7) contrast(1.3);
+}
+.map-node.lost .stamp,
+.map-node:not(.open):not(.done):not(.past) .stamp {
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-node.open:not(.sel) .seal {
+    animation: seal-breathe 3s ease-in-out infinite;
+  }
+  @keyframes seal-breathe {
+    50% {
+      transform: scale(1.06);
+    }
+  }
 }
 .node-visited {
   fill: none;
@@ -2599,12 +2658,143 @@ h3 {
   color: var(--gold);
   font-size: 15px;
 }
+/* Spec 0062: the run's status in the top margin, written on the parchment instead of a top bar. */
+.map-margin {
+  position: absolute;
+  top: 14px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 32px;
+  color: #2e2113;
+  pointer-events: none;
+  z-index: 2;
+}
+.map-margin > * {
+  pointer-events: auto;
+}
+.map-margin-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(74, 53, 33, 0.45);
+}
+.map-margin .tb-act {
+  padding-left: 0;
+  border-left: 0;
+}
+.map-margin .tb-act-name {
+  font-size: 24px;
+}
+.map-margin .tb-floor,
+.map-margin .tb-floor b,
+.map-margin .tb-team,
+.map-margin .health-num,
+.map-margin .gold {
+  color: #2e2113;
+  font-style: italic;
+}
+.map-margin .tb-track {
+  background: rgba(74, 53, 33, 0.22);
+}
+.map-margin .tb-track span {
+  background: var(--surface-inkRed);
+}
+.map-margin .tb-stats {
+  padding-left: 0;
+  border-left: 0;
+}
+.map-margin .health-bar {
+  background: rgba(74, 53, 33, 0.18);
+  border-color: rgba(74, 53, 33, 0.6);
+}
+.map-margin .heart {
+  filter: none;
+}
+.map-margin-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+/* The panel buttons as ink tabs: underlined words, no plate. */
+.map-margin-tabs .btn {
+  min-height: 36px;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid #2e2113;
+  border-radius: 0;
+  box-shadow: none;
+  color: #2e2113;
+  font-size: 17px;
+}
+.map-margin-tabs .btn:hover,
+.map-margin-tabs .btn.active {
+  background: rgba(74, 53, 33, 0.1);
+  border-bottom-color: var(--surface-inkRed);
+  color: #2e2113;
+}
+.map-margin-tabs .btn:focus-visible {
+  outline: 3px solid #1d1508;
+  outline-offset: 2px;
+}
+.map-margin-tabs kbd {
+  color: #4a3521;
+  border-color: rgba(74, 53, 33, 0.6);
+  background: none;
+}
+.map-margin .tb-seed {
+  color: #4a3521;
+  font-size: 14px;
+}
+/* Spec 0062: the legend along the bottom edge, in the same ink; it leaves the corner to the menu. */
+.map-legend {
+  position: absolute;
+  left: 28px;
+  right: 150px;
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(74, 53, 33, 0.45);
+  color: #2e2113;
+  z-index: 1;
+}
+.map-legend-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-style: italic;
+  font-size: 19px;
+}
+.map-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
 /* The pick hint and the warband notes, small along the map's bottom edge. */
 .map-hint {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 10px;
+  bottom: 64px;
   display: grid;
   justify-items: center;
   gap: 4px;
