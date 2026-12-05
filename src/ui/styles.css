@@ -2572,12 +2572,15 @@ h3 {
 }
 .paper-glow {
   display: none;
-  fill: color-mix(in srgb, var(--nc) 70%, #fff);
-  opacity: 0.95;
+  fill: color-mix(in srgb, var(--nc) 45%, #ffe9a8);
+  opacity: 1;
   filter: url(#map-paper-glow);
 }
 .map-node.open .paper-glow {
   display: inline;
+}
+.map-node.open .paper-float {
+  filter: url(#map-paper-halo);
 }
 /* Spec 0063: places are cut paper. Ahead: one tinted sheet. Open, walked, here: paper, a light tint and the
    colour stacked, the icon cut out. Each layer casts a crisp shadow, the stack a soft one on the map. */
