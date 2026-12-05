@@ -2562,9 +2562,22 @@ h3 {
 .map-node.done .seal {
   opacity: 0.85;
 }
+/* Places you can pick (spec 0063): bigger, lifted, with a soft glow of their own colour beneath. */
+.map-node.open .seal {
+  transform: scale(1.18);
+}
 .map-node.open:hover .seal,
 .map-node.sel .seal {
-  transform: scale(1.12);
+  transform: scale(1.3);
+}
+.paper-glow {
+  display: none;
+  fill: color-mix(in srgb, var(--nc) 70%, #fff);
+  opacity: 0.95;
+  filter: url(#map-paper-glow);
+}
+.map-node.open .paper-glow {
+  display: inline;
 }
 /* Spec 0063: places are cut paper. Ahead: one tinted sheet. Open, walked, here: paper, a light tint and the
    colour stacked, the icon cut out. Each layer casts a crisp shadow, the stack a soft one on the map. */
@@ -2612,7 +2625,7 @@ h3 {
 }
 .map-node.lost .stamp,
 .map-node:not(.open):not(.done):not(.past) .stamp {
-  opacity: 0.9;
+  opacity: 0.62;
 }
 /* The paper floats: a sheet ahead barely, a raised stack more, its top layers drifting further than the base. */
 @media (prefers-reduced-motion: no-preference) {
@@ -2623,6 +2636,26 @@ h3 {
   .paper.raised:not(.still) .paper-float {
     animation-name: paper-rise;
     animation-duration: 3.8s;
+  }
+  .map-node.open .paper.raised:not(.still) .paper-float {
+    animation-name: paper-lift;
+  }
+  .map-node.open .paper-glow {
+    animation: paper-glow 2.6s ease-in-out infinite;
+  }
+  @keyframes paper-lift {
+    0%,
+    100% {
+      transform: translateY(-2px);
+    }
+    50% {
+      transform: translateY(-5px) rotate(1deg);
+    }
+  }
+  @keyframes paper-glow {
+    50% {
+      opacity: 0.6;
+    }
   }
   .paper.raised:not(.still) .paper-l2 {
     animation: paper-drift 3.8s ease-in-out infinite;

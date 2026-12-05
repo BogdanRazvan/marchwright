@@ -149,6 +149,9 @@ export function MapScreen() {
     <div className="map-screen">
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
         <defs>
+          <filter id="map-paper-glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="7" />
+          </filter>
           <filter id="map-paper-blur" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="2.6" />
           </filter>
@@ -487,6 +490,7 @@ function PaperPlace({
   const cast = sealPath(id, r * (raised ? 0.98 : 0.84));
   return (
     <g className={`seal paper ${raised ? 'raised' : 'stamp'} ${still ? 'still' : ''}`} style={style}>
+      {raised && !still && <circle className="paper-glow" r={r * 1.25} />}
       <path className="paper-cast" d={cast} transform={`translate(${r * 0.14} ${r * 0.3})`} />
       <g className="paper-float">
         {raised ? (

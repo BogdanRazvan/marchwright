@@ -2204,3 +2204,9 @@ on places ahead are near-black ink (contrast now 5.5 to 7.4:1, was about 3.5:1) 
 raised places get a dark outline (the pale fill alone was 1.6 to 2.5:1 on light kinds). The badges at a place's
 top right are gone: a bounty's elite now wears a red double ring and the caravan's shop a dashed gold ring, and
 the bounty and caravan texts name them. Drawing and text only.
+
+## Change: highlight the places you can pick (2026-12-05, spec 0063)
+
+Your ask: the places you can march to now sit 18% larger and lifted higher, over a soft glow of their own
+colour that pulses slowly (no ring, as you asked earlier), and every other place ahead fades to 62% so the
+picks stand out even when their colour is as pale as Battle's. Still under reduced motion. Drawing only.
