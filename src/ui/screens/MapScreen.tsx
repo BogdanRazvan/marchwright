@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   availableNodes,
   givesUp,
@@ -16,19 +16,21 @@ import { WarbandNotes } from '../components/WarbandNotes';
 import '../places.css';
 import { useGame } from '../store';
 
-/** The map's drawing box before it is measured (the stage below the top bar, less the dock). */
-const W0 = 1872;
-const H0 = 800;
+/** The map's drawing box before it is measured (the window below the top bar). */
+const W0 = 1920;
+const H0 = 1020;
 const PAD_X = 80;
 const PAD_Y = 92;
 
 /**
- * The act map (spec 0058): the act runs left to right and fills the screen. Clicking an open place
- * selects it; the bottom dock says what it holds, and March (or Enter) moves there. Spec 0059 adds the
- * ravine band, plank bridges, toll marks on roads, and the places a pick gives up, faded.
+ * The act map (spec 0058): the act runs left to right and fills the whole window under the top bar.
+ * Pointing at an open place shows a card beside it with what it holds; clicking it (or Enter) marches
+ * there at once (2026-12-05). Spec 0059 adds the ravine band, plank bridges, toll marks on roads, and
+ * the places a pick gives up, faded.
  */
 export function MapScreen() {
-  const { ctx, run, dispatch, overlay } = useGame();
+  const { ctx, run, dispatch } = useGame();
+  // The open place under the pointer (or keyboard focus): its card shows what it holds.
   const [sel, setSel] = useState<string | null>(null);
   // The map fills the window (App): draw in the box's own units so nothing letterboxes or stretches.
   const road = useRef<SVGSVGElement>(null);
@@ -58,20 +60,6 @@ export function MapScreen() {
     dispatch({ type: 'chooseNode', node: id });
   };
 
-  // Esc clears the pick before the game's Esc (menu) sees it; Enter marches to the pick.
-  useEffect(() => {
-    if (!picked || overlay) return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setSel(null);
-      else if (e.key === 'Enter') march(picked);
-      else return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  });
-
   if (!run) return null;
   const map = run.map;
   const first = map.firstFloor ?? 1;
@@ -95,6 +83,7 @@ export function MapScreen() {
     return names.length ? names.join(' or ') : 'The end of the act';
   };
   const pickedNode = picked ? map.nodes[picked] : undefined;
+  const pickedAt = pickedNode ? pos(pickedNode) : null;
   const nextFloor = Math.min(first + floorNow, first + map.floors - 1);
   // What the pick gives up within the next 6 floors (spec 0059): faded on the map, listed in the dock.
   const lost = picked ? givesUp(map, current ?? null, picked) : null;
@@ -183,11 +172,15 @@ export function MapScreen() {
                   <button
                     type="button"
                     className="node-hit"
-                    aria-pressed={isSel}
                     aria-label={`${nodeLabel[n.type]}, floor ${n.floor}: ${blurb(n.type)}${
                       tollTo(run, n.id) ? ` Toll: ${tollLabel(tollTo(run, n.id) as Toll)}.` : ''
                     } Then: ${leadsTo(n)}.`}
-                    onClick={() => (isSel ? march(n.id) : setSel(n.id))}
+                    aria-disabled={blockedWhy(n.id) !== null}
+                    onPointerEnter={() => setSel(n.id)}
+                    onPointerLeave={() => setSel((was) => (was === n.id ? null : was))}
+                    onFocus={() => setSel(n.id)}
+                    onBlur={() => setSel((was) => (was === n.id ? null : was))}
+                    onClick={() => march(n.id)}
                   />
                 </foreignObject>
               )}
@@ -195,55 +188,55 @@ export function MapScreen() {
           );
         })}
       </svg>
-      <div className="plate map-dock" aria-live="polite">
-        {pickedNode ? (
-          <>
-            <img src={assetUrl('node', pickedNode.type)} width={72} height={72} alt="" />
-            <div className="map-dock-text">
+      {pickedNode && pickedAt && (
+        <div
+          className="plate map-card"
+          role="status"
+          style={{
+            top: Math.min(Math.max(pickedAt.y, 150), H - 150),
+            ...(pickedAt.x > W * 0.6 ? { right: W - pickedAt.x + 56 } : { left: pickedAt.x + 56 }),
+          }}
+        >
+          <div className="map-card-head">
+            <img src={assetUrl('node', pickedNode.type)} width={56} height={56} alt="" />
+            <div>
               <span className="dim small">Floor {pickedNode.floor}</span>
               <b className="map-dock-name">{nodeLabel[pickedNode.type]}</b>
-              <span>{blurb(pickedNode.type)}</span>
-              <span className="dim small">
-                Then: <span className="map-dock-then">{leadsTo(pickedNode)}</span>
-              </span>
-              {toll && (
-                <span className={`map-dock-toll ${toll.kind}`}>
-                  Toll: <b>{tollLabel(toll)}</b>
-                </span>
-              )}
-              {run.scouted[pickedNode.id] && (
-                <ScoutedLine seen={run.scouted[pickedNode.id] as Scouted} run={run} />
-              )}
-              {loseLine && (
-                <span className="map-dock-lose">
-                  Gives up: <span>{loseLine}</span>
-                </span>
-              )}
             </div>
-            <button
-              type="button"
-              className="btn primary"
-              disabled={why !== null}
-              title={why ?? undefined}
-              onClick={() => march(pickedNode.id)}
-            >
-              March <kbd>Enter</kbd>
-            </button>
-            {why && <span className="choice-why">{why}</span>}
-            <button type="button" className="btn" onClick={() => setSel(null)}>
-              Cancel <kbd>Esc</kbd>
-            </button>
-          </>
-        ) : (
+          </div>
+          <div className="map-dock-text">
+            <span>{blurb(pickedNode.type)}</span>
+            <span className="dim small">
+              Then: <span className="map-dock-then">{leadsTo(pickedNode)}</span>
+            </span>
+            {toll && (
+              <span className={`map-dock-toll ${toll.kind}`}>
+                Toll: <b>{tollLabel(toll)}</b>
+              </span>
+            )}
+            {run.scouted[pickedNode.id] && (
+              <ScoutedLine seen={run.scouted[pickedNode.id] as Scouted} run={run} />
+            )}
+            {loseLine && (
+              <span className="map-dock-lose">
+                Gives up: <span>{loseLine}</span>
+              </span>
+            )}
+            {why ? (
+              <span className="choice-why">{why}</span>
+            ) : (
+              <span className="map-card-go">Click to march</span>
+            )}
+          </div>
+        </div>
+      )}
+      <div className="map-hint">
+        {!pickedNode && (
           <p className="map-dock-hint">
-            {reachable.length === 1 ? 'Pick the ' : 'Pick one of the '}
-            <b>
-              {reachable.length === 1 ? 'gold-ringed place' : `${reachable.length} gold-ringed places`}
-            </b>{' '}
-            on floor {nextFloor} to see what it holds.
+            Click one of the <b>gold-ringed places</b> on floor {nextFloor} to march there.
           </p>
         )}
-        {!pickedNode && <WarbandNotes />}
+        <WarbandNotes />
       </div>
     </div>
   );

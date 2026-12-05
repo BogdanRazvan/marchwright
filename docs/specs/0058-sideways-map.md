@@ -33,3 +33,10 @@ bottom dock before you march. Mockups: https://claude.ai/artifact/318BD9JbiW1ppN
   clears the pick (and Esc with no pick still opens the menu).
 - Closed places are not clickable.
 - `npm run check` passes (apart from failures already on the branch).
+
+## Follow-up: whole window, one click (2026-12-05)
+
+Your call: the parchment fills the whole window under the top bar, edge to edge, with no dock under
+it. Clicking an open place marches there at once (Enter on a focused place does the same). Pointing
+at it (or focusing it) shows a card beside it with what it holds, its toll, what it gives up and what
+a watchtower saw. The pick hint and the warband notes sit small along the map's bottom edge.

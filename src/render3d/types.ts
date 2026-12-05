@@ -45,6 +45,13 @@ export interface BattleViewOptions {
    * the space below them, while the arena still draws behind the panel.
    */
   insetTop?: number;
+  /** Lineup only: layout pixels at the bottom covered by a dock; the board is framed above them. */
+  insetBottom?: number;
+  /**
+   * Lineup only: the bottom cover the zoom is fitted to, when it is taller than `insetBottom`. A dock
+   * that shrinks then recentres the board without changing the whole number pixel zoom.
+   */
+  fitInsetBottom?: number;
   /** Lineup only: pixel zoom steps further out than the default the view opens at. */
   zoomOut?: number;
   /** The board's theme, an `ArenaThemeId` (unknown ids fall back to the dungeon). */

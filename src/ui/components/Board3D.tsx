@@ -1,5 +1,13 @@
 import type { TerrainGrid } from '../../core';
-import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type HTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { LineupSpot, LineupUnit } from '../../render3d/types';
 import { useStage } from '../Stage';
@@ -42,7 +50,13 @@ export function Board3D({
   onCellDrop,
   onLooseDrop,
   insetTop = 0,
+  insetBottom = 0,
+  fitInsetBottom = 0,
+  zoomOut = 0,
+  rail,
+  railProps,
   glow,
+  lineMarks,
   theme,
   terrain,
 }: {
@@ -68,8 +82,23 @@ export function Board3D({
   onLooseDrop?: (e: DragEvent) => void;
   /** Layout pixels covered by a panel at the top: the board is framed below them. */
   insetTop?: number;
+  /** Layout pixels covered by a dock at the bottom: the board is framed above them. */
+  insetBottom?: number;
+  /** Bottom cover the zoom is fitted to (at least `insetBottom`): a shrinking dock recentres only. */
+  fitInsetBottom?: number;
+  /** Zoom levels further out than the view's opening zoom (room for things beside the board). */
+  zoomOut?: number;
+  /**
+   * Nodes kept in a row along the board edge opposite the bench (spec 0057), from the lowest
+   * corner up; the view moves them every frame. Clicks and drops on them never reach the board.
+   */
+  rail?: readonly ReactNode[];
+  /** Props for the rail's wrapper (its class, drop handlers). */
+  railProps?: HTMLAttributes<HTMLDivElement>;
   /** Spots lit while something is dragged: where it may go. */
   glow?: readonly LineupSpot[];
+  /** Units (keys) ringed in gold: your units of the line under a hovered recruit. */
+  lineMarks?: readonly number[];
   /** The board theme (the act's, 2026-12-03); default the dungeon. */
   theme?: string | undefined;
 }) {
@@ -81,6 +110,7 @@ export function Board3D({
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<BattleView3D | null>(null);
   const press = useRef<{ x: number; y: number } | null>(null);
+  const railEls = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const el = host.current;
@@ -100,6 +130,7 @@ export function Board3D({
       benchSize,
       ...(theme ? { theme } : {}),
       ...(frameOpt ? { frame: frameOpt } : {}),
+      ...(zoomOut ? { zoomOut } : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;
@@ -112,7 +143,7 @@ export function Board3D({
       v?.destroy();
       setView(null);
     };
-  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme]);
+  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme, zoomOut]);
 
   // A new stage scale changes the view's size on screen, not its layout size: refit its resolution.
   useEffect(() => {
@@ -121,7 +152,14 @@ export function Board3D({
   }, [scale, fill, view]);
 
   useEffect(() => view?.setInsetTop(insetTop), [view, insetTop]);
+  useEffect(() => view?.setInsetBottom(insetBottom), [view, insetBottom]);
+  useEffect(() => view?.setFitInsetBottom(fitInsetBottom), [view, fitInsetBottom]);
   useEffect(() => view?.setGlow(glow ?? []), [view, glow]);
+  useEffect(() => view?.setLineMarks(lineMarks ?? []), [view, lineMarks]);
+  const railCount = rail?.length ?? 0;
+  useEffect(() => {
+    view?.setRail(railEls.current.slice(0, railCount).filter((el): el is HTMLDivElement => el !== null));
+  }, [view, railCount]);
   useEffect(() => view?.setTerrain(terrain), [view, terrain]);
 
   // showLineup only diffs (unchanged units stay as they are), so syncing every render is cheap.
@@ -153,6 +191,7 @@ export function Board3D({
         const p = press.current;
         press.current = null;
         if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > CLICK_SLOP) return;
+        if (e.target instanceof Element && e.target.closest('.board3d-rail')) return;
         const c = spotAt(e);
         if (c) onCellClick(c);
       }}
@@ -186,6 +225,32 @@ export function Board3D({
           </div>
         ))}
       </div>
+      {rail && (
+        <div
+          {...railProps}
+          className={`board3d-rail ${railProps?.className ?? ''}`}
+          onDragOver={(e) => {
+            e.stopPropagation();
+            railProps?.onDragOver?.(e);
+          }}
+          onDrop={(e) => {
+            e.stopPropagation();
+            railProps?.onDrop?.(e);
+          }}
+        >
+          {rail.map((node, i) => (
+            <div
+              key={i}
+              className="b3-rail-slot"
+              ref={(el) => {
+                railEls.current[i] = el;
+              }}
+            >
+              {node}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

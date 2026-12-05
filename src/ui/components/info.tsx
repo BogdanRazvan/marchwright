@@ -24,7 +24,9 @@ import { unitStage } from '../../render3d/unitStage';
 import { attachSprite, hasSprite } from '../spriteStage';
 import { attackNote, formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
 import { gameCtx as ctx } from '../store';
+import { parentsOf, useHoverLine } from '../hoverLine';
 import { factionColors, rarityColors, tierColors } from '../theme';
+import { Gold } from './Icon';
 import { Tip } from './Tip';
 
 // ---------- small visual atoms ----------
@@ -231,7 +233,7 @@ export function UnitTooltip({
           </div>
         </div>
       </div>
-      {lineage}
+      {lineage ?? <UnitLine def={def} />}
       {s && (
         <div className="stat-grid">
           {statLines(s, ctx.config.battle.attackTempo, ctx.config.battle.damageSpread).map((l) => (
@@ -285,6 +287,29 @@ export function UnitTooltip({
         </div>
       )}
       {bonusLines.length > 0 && <div className="dim small">Permanent: {bonusLines.join(', ')}</div>}
+    </div>
+  );
+}
+
+/** A unit's downgrade (what it evolves from) and upgrades (what it evolves into), by name. */
+function UnitLine({ def }: { def: UnitId }) {
+  const d = ctx.content.db.units[def];
+  if (!d || d.pool === 'enemy') return null;
+  const name = (id: UnitId): string => ctx.content.db.units[id]?.name ?? id;
+  const from = parentsOf(ctx.content, def);
+  if (from.length === 0 && d.evolvesInto.length === 0) return null;
+  return (
+    <div className="tt-line small">
+      {from.length > 0 && (
+        <div>
+          <span className="dim">Downgrade</span> {from.map(name).join(' or ')}
+        </div>
+      )}
+      {d.evolvesInto.length > 0 && (
+        <div>
+          <span className="dim">Upgrade</span> {d.evolvesInto.map(name).join(' or ')}
+        </div>
+      )}
     </div>
   );
 }
@@ -580,6 +605,127 @@ export function UnitCard({
     </Tip>
   );
 }
+
+/**
+ * A recruit in the prep screen's row (spec 0056): only what the choice needs. Portrait, name,
+ * faction and class, cost and how many copies you already own. Everything else (rarity, styles,
+ * skill) stays in the hover tooltip.
+ */
+/** A recruit's trait progress (spec 0057): distinct units of it on your line, its next threshold. */
+export interface RecruitTrait {
+  readonly id: TraitId;
+  readonly count: number;
+  readonly next: number;
+  /** Buying this recruit adds one (it is not on your line yet). */
+  readonly adds: boolean;
+}
+
+/**
+ * A recruit offer (specs 0056, 0057): portrait on its rarity colour, name, faction and class as
+ * icons with synergy pips, and the price in the top-right corner. Names, rarity and owned copies stay in the tooltip and label.
+ */
+export function RecruitCard({
+  def,
+  cost,
+  owned,
+  evolves,
+  traits,
+  sold,
+  short,
+  disabled,
+  onClick,
+  index = 0,
+  drag,
+}: {
+  def: UnitId;
+  cost: number;
+  /** Copies of this unit you already have, line and bench together. */
+  owned: number;
+  /** Buying it completes a merge: the unit levels up. */
+  evolves: boolean;
+  /** Faction then class, with their counts on your line. */
+  traits: readonly RecruitTrait[];
+  sold: boolean;
+  /** Not enough gold: the cost shows in red. */
+  short: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  index?: number;
+  drag?: string;
+}) {
+  // A card that goes away under the pointer (a reroll, leaving) stops lighting its line.
+  useEffect(
+    () => () => {
+      if (useHoverLine.getState().def === def) useHoverLine.getState().set(null);
+    },
+    [def],
+  );
+  const d = ctx.content.db.units[def];
+  if (!d) return null;
+  const rarity = rarityColors[d.rarity - 1] ?? rarityColors[0] ?? '#9c9282';
+  const style: CSSVars = { '--rc': rarity, '--i': index };
+  const traitText = traits
+    .map((t) => {
+      const name = ctx.content.db.traits[t.id]?.name ?? t.id;
+      return `${name} ${t.count} of ${t.next}${t.adds ? `, makes ${t.count + 1}` : ''}`;
+    })
+    .join('. ');
+  const label = `${d.name}, ${RARITY_NAME[d.rarity - 1] ?? ''}, ${cost} gold, you own ${owned}${evolves ? ', recruiting levels it up' : ''}. ${traitText}${sold ? '. Recruited' : ''}`;
+  return (
+    <Tip content={<UnitTooltip def={def} />}>
+      <button
+        className={`recruit-card ${sold ? 'spent' : ''} ${evolves && !sold ? 'evolves' : ''}`}
+        onClick={onClick}
+        onPointerEnter={() => useHoverLine.getState().set(def)}
+        onPointerLeave={() => useHoverLine.getState().set(null)}
+        onFocus={() => useHoverLine.getState().set(def)}
+        onBlur={() => useHoverLine.getState().set(null)}
+        disabled={disabled}
+        style={style}
+        aria-label={label}
+        draggable={drag !== undefined && !disabled}
+        onDragStart={
+          drag === undefined
+            ? undefined
+            : (e) => {
+                e.dataTransfer.setData('text/plain', drag);
+                const fig = e.currentTarget.querySelector('.rc-stage canvas');
+                if (fig instanceof HTMLCanvasElement)
+                  e.dataTransfer.setDragImage(fig, fig.clientWidth / 2, fig.clientHeight * 0.85);
+              }
+        }
+      >
+        <span className="rc-stage">
+          <UnitFigure def={def} size={120} />
+          {/* The price in the top-right corner (the owned count stays in the label and tooltip). */}
+          <span className={`rc-cost ${short ? 'short' : ''}`}>
+            {sold ? 'Recruited' : <Gold amount={cost} size={15} />}
+          </span>
+          {evolves && !sold && <span className="rc-evolve">★★ Level up</span>}
+        </span>
+        <span className="rc-name">{d.name}</span>
+        <span className="rc-traits" aria-hidden="true">
+          {traits.map((t) => (
+            <span
+              key={t.id}
+              className="rc-trait"
+              style={{ '--tc': factionColors[t.id] ?? '#8f8a80' } as CSSVars}
+            >
+              <img src={assetUrl('trait', t.id)} width={24} height={24} alt="" draggable={false} />
+              <span className="rc-pips">
+                {Array.from({ length: Math.max(t.next, t.count) }, (_, k) => (
+                  <i key={k} className={k < t.count ? 'on' : k === t.count && t.adds ? 'next' : ''} />
+                ))}
+              </span>
+            </span>
+          ))}
+        </span>
+      </button>
+    </Tip>
+  );
+}
+
+const RARITY_NAME = ['Common', 'Rare', 'Unique', 'Legendary'];
 
 const SCHOOL_NAME: Readonly<Record<School, string>> = {
   arcane: 'Arcane',

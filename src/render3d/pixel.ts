@@ -68,7 +68,7 @@ export const PIXEL = {
   bloomRadius: 0.2,
   bloomThreshold: 0.92,
   /** How much of the ink grade's vignette is kept (1 = all; a full vignette bands into big steps). */
-  vignette: 0.5,
+  vignette: 0.15,
   /** Wheel delta that makes one zoom level (adds up, so trackpads don't skip steps). */
   wheelPerStep: 100,
   /** Orthographic camera near and far planes (the camera sits at most about 50 units out). */

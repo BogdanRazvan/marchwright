@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type ReactNode,
+} from 'react';
 import {
   HALF,
   boardTraits,
@@ -41,6 +49,7 @@ import { Modal } from './Modal';
 import { Tip } from './Tip';
 import { terrainInfo } from '../format';
 import { runArena } from '../devArena';
+import { lineOf, useHoverLine } from '../hoverLine';
 
 const INV_SLOTS = 8;
 /** Keys for enemy units in the 3D lineup (player units use their uid). */
@@ -80,6 +89,17 @@ function readDrag(e: DragEvent): DragPayload | null {
  * click-to-place for both units and items. Used by prepare, warband, shop and
  * battle result screens.
  */
+/** Full layout with a recruit rail (spec 0057): layout px kept clear under the board. */
+const RAIL_ROOM = 230;
+/**
+ * Where the full layout puts the recruits: a band at the top centre (round 4 option D, on trial)
+ * or along the board edge opposite the bench (option G, spec 0057).
+ */
+const RECRUITS_AT: 'top' | 'edge' = 'top';
+/** Option D: layout px the top band covers (under the line pill), and the corner controls below. */
+const SHOP_TOP = 258;
+const CORNER_ROOM = 80;
+
 export function BoardEditor({
   enemy,
   showTraits = true,
@@ -88,9 +108,9 @@ export function BoardEditor({
   action,
   notice,
   panel,
+  rail,
   keys,
   onOfferDrop,
-  boardBelowPanel = false,
 }: {
   enemy?: readonly BattleUnitSetup[];
   showTraits?: boolean;
@@ -104,40 +124,67 @@ export function BoardEditor({
   title?: ReactNode;
   action?: ReactNode;
   notice?: ReactNode;
-  /** Full layout: a plate floating over the top of the board (the shop's offers). */
+  /** Full layout: the offers (recruits, the shop's wares), shown in the bottom dock over the controls. */
   panel?: ReactNode;
+  /**
+   * Full layout (spec 0057): nodes placed along the board edge opposite the bench (the recruit row
+   * with Lock and Reroll). With a rail there is no bottom dock: items float by the bench and the
+   * controls sit in the bottom-right corner.
+   */
+  rail?: readonly ReactNode[];
   /** Full layout: this screen's own key rows in the controls help, after the shared ones. */
   keys?: ReactNode;
   /** An offer card (`offer:<index>`) dropped on the board: buy it and put it on `slot`, or on the
    * bench when the drop missed every spot (`null`). */
   onOfferDrop?: (index: number, slot: Slot | null) => void;
-  /** Full layout: frame the board in the space under the panel, so the panel hides none of it. */
-  boardBelowPanel?: boolean;
 }) {
   const { ctx, run, selection, select, dispatch, pendingFuse, setPendingFuse, showToast } = useGame();
   const [invFuse, setInvFuse] = useState<{ a: number; b: number; output: string } | null>(null);
   const windowFrame = useWindowFrame();
-  const panelSlot = useRef<HTMLDivElement>(null);
-  const [panelBottom, setPanelBottom] = useState(0);
-  // The panel's bottom edge, followed as it opens, closes or changes size (every render: the panel
-  // element itself comes and goes).
+  const hoverDef = useHoverLine((h) => h.def);
+  const hoverLine = useMemo(() => (hoverDef ? lineOf(ctx.content, hoverDef) : null), [ctx, hoverDef]);
+  // Full layout: the bottom dock (offers, items or the picked unit, controls). The board is centred
+  // in the space above it, but its zoom is fitted to the dock at its tallest: hiding the offers
+  // recentres the board without the pixel look's whole number zoom jumping a full step (2026-12-04).
+  const dock = useRef<HTMLDivElement>(null);
+  const [dockCover, setDockCover] = useState(0);
+  const [dockFit, setDockFit] = useState(0);
   useEffect(() => {
-    if (!boardBelowPanel) return;
-    const el = panelSlot.current?.firstElementChild;
-    if (!(el instanceof HTMLElement)) return setPanelBottom(0);
-    const ro = new ResizeObserver(() => setPanelBottom(el.offsetTop + el.offsetHeight));
+    const el = dock.current;
+    const host = el?.offsetParent;
+    if (!el || !(host instanceof HTMLElement)) return;
+    const ro = new ResizeObserver(() => {
+      const cover = Math.max(0, host.clientHeight - el.offsetTop);
+      setDockCover(cover);
+      setDockFit((was) => Math.max(was, cover));
+    });
     ro.observe(el);
+    ro.observe(host);
     return () => ro.disconnect();
-  });
-  // A unit (from the board or an offer card) is being dragged: its free bench slots light up.
-  const [draggingUnit, setDraggingUnit] = useState(false);
+  }, [variant]);
+  // What is being dragged: a unit or an offer lights its free bench slots; a unit can be sold on
+  // the dock.
+  const [dragKind, setDragKind] = useState<DragPayload['kind'] | null>(null);
+  const [sellOver, setSellOver] = useState(false);
+  /** A unit dropped on the dock (or the recruit rail) is sold. */
+  const sellDrop = (e: DragEvent): void => {
+    const p = readDrag(e);
+    if (p?.kind !== 'unit') return;
+    e.preventDefault();
+    setSellOver(false);
+    dispatch({ type: 'sellUnit', uid: p.uid });
+    select(null);
+  };
   useEffect(() => {
     // Bubble phase, after the drag source's own handler has set its data.
     const start = (e: globalThis.DragEvent): void => {
       const kind = e.dataTransfer?.getData('text/plain').split(':')[0];
-      setDraggingUnit(kind === 'unit' || kind === 'offer');
+      setDragKind(kind === 'unit' || kind === 'offer' || kind === 'item' ? kind : null);
     };
-    const end = (): void => setDraggingUnit(false);
+    const end = (): void => {
+      setDragKind(null);
+      setSellOver(false);
+    };
     document.addEventListener('dragstart', start);
     document.addEventListener('dragend', end);
     document.addEventListener('drop', end);
@@ -147,6 +194,7 @@ export function BoardEditor({
       document.removeEventListener('drop', end);
     };
   }, []);
+  const draggingUnit = dragKind === 'unit' || dragKind === 'offer';
   if (!run) return null;
 
   const at = (slot: Slot): OwnedUnit | undefined =>
@@ -381,6 +429,9 @@ export function BoardEditor({
       })).filter((spot) => !at({ kind: 'bench', index: spot.index }))
     : [];
 
+  // A hovered recruit or ware: your units of its line, on the line and the bench, marked in gold.
+  const lineMarks = hoverLine ? run.units.filter((u) => hoverLine.has(u.def)).map((u) => u.uid) : [];
+
   const terrain = run.phase.kind === 'prepare' ? run.phase.terrain : undefined;
   const layoutId = run.phase.kind === 'prepare' ? run.phase.layout : undefined;
   const layout = layoutId ? ctx.content.db.layouts[layoutId] : undefined;
@@ -390,6 +441,7 @@ export function BoardEditor({
     benchSize: ctx.config.run.benchSize,
     theme: run ? (runArena(ctx, run) ?? undefined) : undefined,
     glow: freeBench,
+    lineMarks,
     selected: selection?.kind === 'unit' ? selection.uid : null,
     targets: targets.map((t) => t.uid),
     armed: selection !== null,
@@ -407,15 +459,62 @@ export function BoardEditor({
     },
   };
 
-  if (variant === 'full')
+  if (variant === 'full') {
+    const itemStrip = (
+      <div className="item-strip">
+        <span className="is-title">Items</span>
+        <div className="is-grid">
+          {run.inventory.map((id, index) => (
+            <Tip key={`${id}-${index}`} content={<ItemTooltip id={id} />}>
+              <span
+                className={`inv-item ${selection?.kind === 'item' && selection.index === index ? 'selected' : ''}`}
+                draggable
+                onDragStart={(e) => e.dataTransfer.setData('text/plain', `item:${index}`)}
+                onClick={() => clickItem(index)}
+              >
+                <ItemIcon id={id} size={38} tip={false} />
+              </span>
+            </Tip>
+          ))}
+          {Array.from({ length: Math.max(0, INV_SLOTS - run.inventory.length) }, (_, i) => (
+            <span key={`empty${i}`} className="inv-item empty" />
+          ))}
+        </div>
+      </div>
+    );
     return (
       <div className="battle-screen prep-screen" style={windowFrame}>
         {/* Room at the edges for the floating plates: the board stays clear of them. */}
         <Board3D
           {...boardProps}
           focus={enemy ? 'board' : 'player'}
-          frame={{ x: 0.62, y: 0.8 }}
-          insetTop={panelBottom > 0 ? panelBottom + 6 : 0}
+          frame={{ x: 0.62, y: 0.86 }}
+          {...(rail && RECRUITS_AT === 'top'
+            ? { insetTop: SHOP_TOP, insetBottom: CORNER_ROOM, fitInsetBottom: CORNER_ROOM }
+            : rail
+              ? {
+                  rail,
+                  railProps: {
+                    className: `${dragKind === 'unit' ? 'selling' : ''} ${sellOver ? 'over' : ''}`,
+                    onDragOver: (e: DragEvent) => {
+                      if (dragKind === 'unit') e.preventDefault();
+                    },
+                    onDragEnter: () => dragKind === 'unit' && setSellOver(true),
+                    onDragLeave: (e: DragEvent) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSellOver(false);
+                    },
+                    onDrop: sellDrop,
+                  },
+                  // Room under the board for the rail's lower end and the corner controls.
+                  insetBottom: RAIL_ROOM,
+                  fitInsetBottom: RAIL_ROOM,
+                  // The board opens a level further out: the rail and the bench sit beside it.
+                  zoomOut: 1,
+                }
+              : {
+                  insetBottom: dockCover > 0 ? dockCover + 6 : 0,
+                  fitInsetBottom: dockFit > 0 ? dockFit + 6 : 0,
+                })}
         />
         <div className="battle-hud">
           {title}
@@ -445,33 +544,97 @@ export function BoardEditor({
           <div className="battle-synergies player">
             <TraitChips traits={traits} label="Your synergies" side="player" />
           </div>
-          <div className="prep-rail">
-            {enemy && <TraitChips traits={enemyTraits} label="Enemy synergies" side="enemy" />}
-            <div className="prep-dock">
-              <SelectedPanel unit={selectedUnit} />
-              {inventory}
+          {enemy && (
+            <div className="prep-rail">
+              <TraitChips traits={enemyTraits} label="Enemy synergies" side="enemy" />
             </div>
-          </div>
-          <div className="battle-controls prep-controls">
-            <BuySlotButton />
-            <span className="pc-gold" title="Gold">
-              <Gold amount={run.gold} size={18} />
-            </span>
-            {notice}
-            {action}
-            <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
-              <span className="bc-help" aria-label="Controls">
-                ?
-              </span>
-            </Tip>
-          </div>
-          <div ref={panelSlot} className="panel-slot">
-            {panel}
-          </div>
+          )}
+          {rail && RECRUITS_AT === 'top' && (
+            /* Option D: the recruits in one band under the line pill; a unit dropped on it is sold. */
+            <div
+              className={`prep-shop-top ${dragKind === 'unit' ? 'selling' : ''} ${sellOver ? 'over' : ''}`}
+              onDragOver={(e) => {
+                if (dragKind === 'unit') e.preventDefault();
+              }}
+              onDragEnter={() => dragKind === 'unit' && setSellOver(true)}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSellOver(false);
+              }}
+              onDrop={sellDrop}
+            >
+              {rail}
+              {/* Items (or the picked unit) sit in the top band beside Reroll. */}
+              <div className="prep-float in-band">
+                {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
+              </div>
+            </div>
+          )}
+          {rail ? (
+            <>
+              {/* Spec 0057: items (or the picked unit) float by the bench; controls in the corner. */}
+              {RECRUITS_AT === 'edge' && (
+                <div className="prep-float">
+                  {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
+                </div>
+              )}
+              <div className="battle-controls prep-corner">
+                {notice}
+                <BuySlotButton />
+                <span className="pc-gold" title="Gold">
+                  <Gold amount={run.gold} size={22} />
+                </span>
+                {action}
+                <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
+                  <span className="bc-help" aria-label="Controls">
+                    ?
+                  </span>
+                </Tip>
+              </div>
+            </>
+          ) : (
+            /* One dock: the offers, then your items (or the picked unit) beside the controls. A unit
+              dropped anywhere on it is sold. */
+            <div
+              ref={dock}
+              className={`prep-dockbar ${dragKind === 'unit' ? 'selling' : ''} ${sellOver ? 'over' : ''}`}
+              onDragOver={(e) => {
+                if (dragKind === 'unit') e.preventDefault();
+              }}
+              onDragEnter={() => dragKind === 'unit' && setSellOver(true)}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSellOver(false);
+              }}
+              onDrop={sellDrop}
+            >
+              {panel && <div className="pdb-panel">{panel}</div>}
+              <div className="pdb-row">
+                {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
+                <div className="battle-controls prep-controls">
+                  <BuySlotButton />
+                  <span className="pc-gold" title="Gold">
+                    <Gold amount={run.gold} size={18} />
+                  </span>
+                  {notice}
+                  {action}
+                  <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
+                    <span className="bc-help" aria-label="Controls">
+                      ?
+                    </span>
+                  </Tip>
+                </div>
+              </div>
+              {dragKind === 'unit' && (
+                <div className="pdb-sell" aria-hidden="true">
+                  <Icon name="coin" size={22} /> Drop here to sell
+                </div>
+              )}
+            </div>
+          )}
         </div>
         {modals}
       </div>
     );
+  }
 
   return (
     <div className={`board-editor ${enemy ? 'with-enemy' : ''}`}>
@@ -530,6 +693,60 @@ function BuySlotButton() {
     >
       +1 board slot <Gold amount={price} size={16} />
     </button>
+  );
+}
+
+/** The bottom dock's picked unit (full layout): its items (click one to take it off) and a sell
+ * button, in place of the item strip. */
+function UnitStrip({ unit }: { unit: OwnedUnit }) {
+  const { ctx, dispatch, select } = useGame();
+  const [confirmSell, setConfirmSell] = useState(false);
+  const def = ctx.content.db.units[unit.def];
+  const value = sellValue(ctx, unit.def);
+  return (
+    <div className="unit-strip" style={chipStyle(unit.def)}>
+      <span className="us-figure">
+        <UnitFigure def={unit.def} size={64} />
+      </span>
+      <span className="us-name">{def?.name}</span>
+      <span className="us-items">
+        {unit.items.length === 0 && <span className="dim small">No items</span>}
+        {unit.items.map((id, i) => (
+          <button
+            key={i}
+            className="us-item"
+            title={`Take off ${ctx.content.db.items[id]?.name ?? id}`}
+            aria-label={`Take off ${ctx.content.db.items[id]?.name ?? id}`}
+            onClick={() => dispatch({ type: 'unequipItem', uid: unit.uid, itemIndex: i })}
+          >
+            <ItemIcon id={id} size={34} tip={false} />
+            <span className="us-x" aria-hidden="true">
+              ×
+            </span>
+          </button>
+        ))}
+      </span>
+      {confirmSell ? (
+        <>
+          <button
+            className="btn danger tiny"
+            onClick={() => {
+              dispatch({ type: 'sellUnit', uid: unit.uid });
+              select(null);
+            }}
+          >
+            Sell for <Gold amount={value} size={16} />
+          </button>
+          <button className="btn tiny" onClick={() => setConfirmSell(false)}>
+            Keep
+          </button>
+        </>
+      ) : (
+        <button className="btn tiny" onClick={() => setConfirmSell(true)}>
+          Sell <Gold amount={value} size={16} />
+        </button>
+      )}
+    </div>
   );
 }
 

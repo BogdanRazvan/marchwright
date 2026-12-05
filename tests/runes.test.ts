@@ -94,6 +94,22 @@ describe('Carve Runes', () => {
     expect(eventsOf(r, 'mana').some((e) => e.uid === me && e.tick === burst?.tick)).toBe(true);
   });
 
+  it('Runemaster: the gust throws a fighter back, and it steps on a rune walking back to the fight', () => {
+    // Runes beside a fighter standing still were never stepped on (2026-12-01); the gust fixes that.
+    const r = battle(
+      [setup('runemaster', 3, 6, mana), setup('t_dummy', 3, 4, tough)],
+      [setup('t_mover', 3, 3, tough)],
+    );
+    const mover = uidOf(r, 't_mover', 'enemy');
+    const pushed = eventsOf(r, 'unitMoved').find((e) => e.uid === mover && e.forced);
+    expect(pushed).toBeDefined();
+    const placed = eventsOf(r, 'runePlaced').filter((e) => e.tick === pushed?.tick);
+    expect(placed.length).toBe(3);
+    const stepped = eventsOf(r, 'runeEnded').find((e) => e.how === 'stepped');
+    expect(stepped).toBeDefined();
+    expect(placed.some((e) => e.id === stepped?.id)).toBe(true);
+  });
+
   it('Galdr Elder: when one rune is stepped on, all the others burst at once', () => {
     const r = battle([setup('galdr_elder', 3, 6, mana)], [setup('t_mover', 3, 3, tough)]);
     const stepped = eventsOf(r, 'runeEnded').find((e) => e.how === 'stepped');

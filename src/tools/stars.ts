@@ -8,6 +8,8 @@
  * cost. Traits off, no items, mirror teams; see `starPower.ts` and spec 0009.
  *
  * Targets: every step at least +100%, each star level's median at least +115%, peer scores within ±0.30.
+ * Then the rarity ladder: every unit on one power scale, and at each star level a rarity's weakest,
+ * average and strongest unit all below the next rarity's (skipped with --faction or --unit).
  */
 import {
   DEFAULT_SEEDS,
@@ -21,6 +23,11 @@ import {
   median,
   peerGroup,
   peerScores,
+  power,
+  rarityBreaks,
+  rarityGroups,
+  RARITY_NAMES,
+  POWER_REFS,
   step,
   supportCast,
   upgradeLinks,
@@ -133,6 +140,28 @@ for (const g of groups) {
   }
 }
 
+// Rarity ladder: every player unit on one power scale (needs the whole roster, so not with a filter).
+let breaks: string[] = [];
+if (!faction && !unit) {
+  const powers = new Map(
+    Object.values(db.units)
+      .filter((u) => u.pool === 'player')
+      .map((u) => [u.id, power(ctx, u.id, Math.max(16, SEEDS / 2))] as const),
+  );
+  const rarityGroupsList = rarityGroups(powers, ctx);
+  console.log(
+    `\nRarity ladder: power is the boost (%) a 2★ reference (${POWER_REFS.join(', ')}) needs to tie the unit, ±10`,
+  );
+  for (const g of rarityGroupsList) {
+    const ids = [...g.ids].sort((a, b) => (powers.get(a) ?? 0) - (powers.get(b) ?? 0));
+    console.log(
+      `${pad(`${g.stars}★ ${RARITY_NAMES[g.rarity - 1] ?? g.rarity}`, 14)}${pad(`min ${pct(g.min)}`, 11)}${pad(`mean ${pct(g.mean)}`, 12)}${pad(`max ${pct(g.max)}`, 11)}${ids.map((id) => `${id} ${pct(powers.get(id) ?? 0)}`).join(', ')}`,
+    );
+  }
+  breaks = rarityBreaks(rarityGroupsList);
+  for (const b of breaks) console.log(`  <- ${b}`);
+}
+
 console.log(
-  `\n${under} link(s) under the ${pct(STEP_FLOOR)} floor, ${medianOff} star level(s) with a median under ${pct(STEP_MEDIAN)}, ${outliers} peer outlier(s). (${((performance.now() - t0) / 1000).toFixed(0)}s)`,
+  `\n${under} link(s) under the ${pct(STEP_FLOOR)} floor, ${medianOff} star level(s) with a median under ${pct(STEP_MEDIAN)}, ${outliers} peer outlier(s), ${breaks.length} rarity break(s). (${((performance.now() - t0) / 1000).toFixed(0)}s)`,
 );

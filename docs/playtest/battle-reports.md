@@ -39,3 +39,23 @@ Notes: both elites lost (each a life), the second at 1 life. One item equipped a
 carrying elites. Two copies of Berserker on the board count once for Northmen, so no Northmen bonus;
 Rikishi ×2 and a Harpooner sat on the bench. Enemy's top dealer in the last loss: the 3★ Crossbowmen
 with Stormfeather, 3165. Your Chūnin fell first in both elite losses.
+
+## 2 · 2026-12-02 · enemy: Northmen
+
+| Side | Unit | Attack | Ability | Taken | Healed | Crits |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| P | Crossbowmen | 6946 | 659 | 194 | 0 | 0 |
+| E | Runemaster | 1389 | 1598 | 261 | 0 | 1 |
+| E | Berserker | 1174 | 687 | 248 | 0 | 0 |
+| E | Whaler | 827 | 885 | 1194 | 0 | 0 |
+| P | Oathsworn | 545 | 769 | 1464 | 0 | 2 |
+| P | Knight | 1064 | 214 | 602 | 0 | 1 |
+| P | Priest | 461 | 397 | 1423 | 1041 | 0 |
+| P | Marshal | 828 | 0 | 952 | 0 | 1 |
+| P | Marshal | 418 | 0 | 297 | 0 | 0 |
+
+Totals: P dealt 12101, E dealt 6560. Result: not stated (enemy dots are blue in this report).
+Notes: Crossbowmen dealt 7605, 63% of the team's damage and 5x the next player unit, while taking
+194. Its base DPS (340 x 0.85 = 289, plus 40% armor pen) is about 2x the other 3★ templars
+(Knight Brother 160, Crusader 133, Cardinal 101); `npm run stars` puts it top of 3★ commons (+166%)
+but inside the band, because its low health offsets the damage in the power number.

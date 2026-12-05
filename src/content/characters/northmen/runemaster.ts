@@ -83,11 +83,18 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'runemaster_runes',
-      name: 'Carve Runes',
+      name: 'Rune Gale',
+      // Redesign (2026-12-01): runes carved beside a fighter standing still were never stepped on. A gust
+      // now throws the target back first, and the runes land on the way back to the fight, so it must
+      // cross them to re-engage.
       description:
-        '{0.0} runes beside his target for [time:{0.0.durationSec}s]: step on one, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; else [dmg:{0.0.burst.0}] + [frost:chill]. [buff:+{0.0.manaOnTrigger} mana] each.',
+        'Gust: target [stun:{0.0} cells back]. {1.0} runes for [time:{1.0.durationSec}s]: step on one, [stun:root {1.0.step.0}s] + [dmg:{1.0.step.1}]; else [dmg:{1.0.burst.0}] + [frost:chill].',
       headline: 'Gust and rune traps',
       steps: [
+        {
+          target: { kind: 'currentTarget' },
+          effects: [{ type: 'knockback', cells: 2, stunIfBlocked: 1 }],
+        },
         {
           target: { kind: 'currentTarget' },
           effects: [

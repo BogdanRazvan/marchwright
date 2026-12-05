@@ -507,13 +507,13 @@ Spec: [0017](specs/0017-ink-rendering.md). Presentation only: `src/core` and bat
 Spec: [0018](specs/0018-performance.md). Measured in Chromium on the Radeon RX 9070 (ANGLE GL), CPU
 throttled 4x, first battle of seed 424242.
 
-| | before | after |
-|---|---|---|
-| Battle draw calls (two frames) | 2,622 | 825 |
-| Battle fps (p50 frame) | 23.5 to 31 (33 to 50 ms) | 36 to 49 (16.7 to 33 ms) |
-| Library: open until settled | 14.2 s, 135 long frames | 3.3 s, 23 long frames |
-| Library steady fps | 26.5 (p95 117 ms) | 58.5 (p95 16.8 ms) |
-| Title, muster, map | 60 | 60 |
+|                                | before                   | after                    |
+| ------------------------------ | ------------------------ | ------------------------ |
+| Battle draw calls (two frames) | 2,622                    | 825                      |
+| Battle fps (p50 frame)         | 23.5 to 31 (33 to 50 ms) | 36 to 49 (16.7 to 33 ms) |
+| Library: open until settled    | 14.2 s, 135 long frames  | 3.3 s, 23 long frames    |
+| Library steady fps             | 26.5 (p95 117 ms)        | 58.5 (p95 16.8 ms)       |
+| Title, muster, map             | 60                       | 60                       |
 
 - The battle was CPU bound in three.js's per object work: the arena's tiles, walls and props are now
   merged (`mergeArena`), the GTAO pass (a second draw of the whole scene) is gone, and skinned and
@@ -996,6 +996,7 @@ stats). Crits show as a large yellow number with `!`, and the damage report coun
 off the battles match the old ones exactly (Longbowmen step reproduces +101%).
 
 Before → after (same seeds):
+
 - `npm run sim -- --runs 500`: win rate 30.4% → 31.0%; act 1 cleared 51.0% → 51.0%.
 - `npm run factions`: Blade 2 3.4% → 2.9% per slot, now WEAK (floor 3%, within noise; left for the next
   balance pass). Vanguard 2 (6.0% → 6.1%) and Mystic 4 (6.3% → 6.4%) still STRONG as before. Others
@@ -1031,6 +1032,7 @@ The Dark Wood (their back two rows forest): -8.7. Ambush Wood (forest on your fl
 front rows forest: +8.8. Sunken Road (mud on their front row) +12.0.
 
 Before → after:
+
 - `npm run sim -- --runs 500`: win rate 31.0% → 29.6%; act 1 cleared 51.0% → 52.4%.
 - `npm run factions`, `npm run stars`: unchanged (they measure on open ground).
 
@@ -1067,6 +1069,7 @@ melee, dps, the lowest armor and magic resist in the faction and the fastest att
 at the farthest enemy, then the nearest ranged one, then a random one, each chilling. No engine change.
 
 First draft → final:
+
 - `npm run stars`: Ulfhednar +0.32 peer outlier → +0.05 (health 2350 → 2150, attack 195 → 150, axes
   480 → 320). Final links: Bearsark > Berserker +138%, Berserker > Ulfhednar +155%; peers Bearsark
   -0.06, Berserker -0.18. The one link under the floor is still Foot Archer > Longbowmen, as before.
@@ -1088,6 +1091,7 @@ push test uses the Sekiwake instead of the Frost Raider. The berserker tests com
 attack speed with every melee unit of his star instead of the raider.
 
 Before (both lines) → after:
+
 - `npm run sim -- --runs 500`: win rate 37.6% → 25.4%, at the floor of the 25-40% band; act 1 cleared
   56.0% → 48.8%. Berserker win rate when held 49.1% → 31.5%: he leaned on the easy Northmen pair. The 8%
   enemy budget rise from the raider line's arrival is kept.
@@ -1106,6 +1110,7 @@ on the map).
 
 Tuning, `npm run sim` (the bot now recruits in prepare, and buys a board slot first when the bench has a
 unit for it):
+
 - Before (recruit points after battle): 31.0% (500 runs); act 1 cleared 51.0%, act 2 won by 60.8% of
   those who reach it.
 - The old points paid one to one as gold (win +3 to +6): 71.6%; gold now also buys slots, so the old
@@ -1120,14 +1125,15 @@ unit for it):
 
 Your call: put the act curve back. Act 1 `battleBudget` ×1.35 (rounded), act 2 ×0.8.
 `npm run sim -- --runs 500`, against the old curve (recruit points after battle):
+
 - Win rate 31.0% → 32.4% (spec 0037, budgets unchanged) → 29.6% now.
 - Act 1 cleared 51.0% → 83.4% → 49.8%.
 - Act 2 won by those who reach it 60.8% → 38.8% → 59.4%; the act 2 boss is again where most runs end
   (32.0% → 32.8%).
-Tried (300 runs): act 1 ×1.15 cleared 69.3%, ×1.3 54.3%; with act 1 ×1.35, act 2 ×0.85 won 49.7% of
-reachers, ×0.75 65.6%.
-`npm run factions` now: Northmen 2 8.5% STRONG and Northmen 6 2.9% WEAK (the new six tier), Mystic 4 6.0%
-STRONG, Marksman 2 2.9% WEAK; not tuned here.
+  Tried (300 runs): act 1 ×1.15 cleared 69.3%, ×1.3 54.3%; with act 1 ×1.35, act 2 ×0.85 won 49.7% of
+  reachers, ×0.75 65.6%.
+  `npm run factions` now: Northmen 2 8.5% STRONG and Northmen 6 2.9% WEAK (the new six tier), Mystic 4 6.0%
+  STRONG, Marksman 2 2.9% WEAK; not tuned here.
 
 ## Change: the harpoon line (2026-12-01)
 
@@ -1140,6 +1146,7 @@ extra. The Jarl's harpoon also hits and chills up to 2 enemies beside the one he
 Also: the Ulfhednar's committed sprite sheet was stale (drawn before he took the greataxe); redrawn.
 
 Before → after (the before is HEAD with recruiting before battles, spec 0037):
+
 - `npm run sim -- --runs 500`: win rate 29.6% → 34.2%; act 1 cleared 49.8% → 52.8%. Whaler held in 40%
   of final warbands, 66% win rate when held.
 - `npm run stars`: Harpooner > Whaler +140%, Whaler > Sea Wolf Jarl +145%; peers -0.11, -0.12, +0.06.
@@ -1147,6 +1154,21 @@ Before → after (the before is HEAD with recruiting before battles, spec 0037):
 - `npm run factions`: Northmen 2 8.5% (STRONG) unchanged; Northmen 4 now measurable at 4.2% (ok), 6
   at 2.9% (WEAK). Marksman 2 4.6% → 2.9% (WEAK). Both left for a trait balance pass.
 - `npm run evolutions`: all even.
+
+## Change: Ofuda Scribe nerf (2026-12-01)
+
+Your call: the Scribe topped every random tournament of 1★ units (no items, auto placed, win share of
+the teams it was on): 1v1 100%, 3v3 81%, 5v5 71%. HP 850 → 740, attack 85 → 70, mana 70 → 90, Fire
+Talisman 160 → 120 hit and 50 → 35 burn a second (both burns), Paper Seal 90 → 55.
+Tried (5v5 share): HP and attack alone 67%; plus a weaker talisman 63%; range 4 or nearest targeting
+changed nothing; the cast at half rate 56%, the seal off 58%. The cast and the seal carry it.
+
+- Tournament 1v1 / 3v3 / 5v5: 100% / 81% / 71% → 84% / 64% / 60%, now level with the Dao Initiate
+  (92% / 63% / 54%), the other dear 1★.
+- `npm run sim -- --runs 500`: win rate 34.2% → 30.2% (inside 25-40%); Scribe held win rate 42.3% →
+  34.9%, in final warband 35.0% → 37.2%.
+- `npm run stars`: Scribe > Onmyōji step +146% → +215% (Rikishi > Sekiwake is +194%); 1v3 margin
+  -0.41 → -0.03. The Onmyōji is now a much bigger jump; worth a look if it plays too swingy.
 
 ## Change: the rune line (2026-12-01)
 
@@ -1159,6 +1181,7 @@ effect `rune` with `runePlaced` / `runeEnded` events, drawn as frost-blue rings 
 Harpooner and Whaler drag enemies across runes, so the two lines combine.
 
 First draft → final:
+
 - `npm run stars`: Rune Carver -0.41 and Runemaster -0.35 against the Ofuda line (weak outliers) →
   -0.26 and -0.29 (Carver health 720 → 880, attack 60 → 80, speed 0.75 → 0.8, runes 120 / 80 → 170 /
   110; Runemaster health 1650 → 1800, attack 150 → 165, runes 260 / 180 → 360 / 240). With the Ofuda
@@ -1179,6 +1202,7 @@ pick the map takes over. UI only; no numbers changed.
 
 Your call: tune the factions. Following the faction builder, `npm run factions` before → after (team
 power, per slot):
+
 - Northmen 2: chill 25 dps, -15% attack speed, -30% move speed → 15, -10%, -20%. +17% (8.5%, STRONG)
   → +11% (5.4%, ok).
 - Northmen 4: unchanged, +17% (4.2 to 4.3%, ok).
@@ -1187,9 +1211,9 @@ power, per slot):
 - Marksman 2: 7% damage per cell → 10%. +6% (2.8%, WEAK) → +9% (4.3%, ok).
 - Mystic 4 read 6.0% STRONG on one run and 3.9% ok on the next (120 battles a measurement): noise, not
   tuned.
-Every tier now reads ok. `npm run sim -- --runs 500` with the same working tree: 30.6% → 26.8% (act 1
-cleared 49.6% → 47.4%, act 2 won by reachers 61.7% → 56.5%), inside the 25 to 40% the skill allows; the
-bot leaned on the old Northmen 2.
+  Every tier now reads ok. `npm run sim -- --runs 500` with the same working tree: 30.6% → 26.8% (act 1
+  cleared 49.6% → 47.4%, act 2 won by reachers 61.7% → 56.5%), inside the 25 to 40% the skill allows; the
+  bot leaned on the old Northmen 2.
 
 ## Change: the starting picks over the first fight (2026-12-01)
 
@@ -1300,6 +1324,74 @@ or checkbox had the keyboard focus (counted as typing); now only text fields blo
 speaker (bottom right) is a one click mute now, bigger and in gold (red when muted); volumes and which
 music plays are in Settings.
 
+## Change: the rarity ladder and the Rune Gale (2026-12-01)
+
+Your call: "common should be worse than rare, rare than unique, unique than legendary, and 1★ worse than
+2★ worse than 3★", and redesign the Runemaster because nobody stepped on his runes.
+
+- **Rarity ladder** (`npm run stars`, `tests/stars.test.ts`): every player unit on one power scale, the
+  boost (%) a 2★ reference (Berserker, Whaler, same 2★ teammates) needs to tie it. At each star level a
+  rarity's weakest, average and strongest unit must all be below the next rarity's. A single common may
+  still beat a weak rare.
+- **Rune Gale**: the Runemaster's runes landed beside a fighter standing still and nearly always burst
+  unstepped (the same plain traps step about 5% of the time for the Carver and the old Galdr Elder). A
+  gust now throws the target 2 cells back (stunned 1s if blocked) and the runes land on its way back to
+  the fight. Runemaster runes stepped: 30% against mixed teams, 41% against melee ones, about one root
+  per cast. The Galdr Elder (Rune Storm) gets the same gust (stunned 1.5s): 5% → 23% stepped on mixed
+  teams, its chain bursts the rest. The Rune Carver keeps the plain traps.
+- Tuning (health / attack): Daoist 2300/150 → 3200/210, Dao Master 4200/260 → 5600/345, Cardinal
+  1750/120 → 2250/155 and Benediction 900 → 1250, Daimyo 3250/170 → 3600/185, Priest 1000/70 → 1090/76,
+  Longbowmen 800/96 → 870/104, Knight Brother 2850/210 → 2750/200, Marshal 1450/80 → 1360/75, Ulfhednar
+  2150/150 → 2000/140, Galdr Elder 3100/260 → 2800/235.
+
+Before → after (power, %):
+
+- 2★ legendary Daoist +61 → +112, above the best unique (Onmyōji +91). 3★ legendary Dao Master +223 →
+  +324, above the best unique (Galdr Elder +328 with the gust → +308).
+- 3★ rare floor (Cardinal) +79 → +112, above the common floor (Ulfhednar +114 → +102).
+- Rarity breaks 7 → 0 (the first run of the ladder, after the Rune Gale).
+- `npm run stars`: Foot Archer > Longbowmen +86% → +103% (out of `KNOWN_UNDER`), Knight > Knight
+  Brother +112% → +106%, Gokenin > Daimyo +103% → +119%, Daoist > Dao Master +117% → +115%, Runemaster >
+  Galdr Elder +135% → +211%. 0 under the floor, 0 peer outliers.
+- `npm run sim -- --runs 500`: win rate 30.4% → 28.4% (inside 25-40%). `npm run factions`: all in band.
+- `npm run comps` throws "team mix: wanted 4 units, the pool has 3" on HEAD as well; not from this change.
+
+## Change: enemy star caps (2026-12-01)
+
+Your call: "3rd fight an enemy having 3 2★ units is not realistic to beat". Enemies got 2★ units
+cheaply: three sit in the battle pool at cost 4, and an evolution cost only the price gap (a 2★
+rare line costs 4, three copies of its base 6). Bot runs: fight 2 won 38% against 0.9 enemy 2★ with none
+of its own; elites at fights 3 and 4 fielded 4 2★ and were won 0% and 33%.
+
+- Act 1 `scaling.evolvedCap` (most enemy units at 2★ or above, per floor): 0, 0, 1, 1, 2, 2, 3, 3, 4,
+  4, 5, 5, 6, 6. `threeStarCap`: none before floor 8, 1 on floors 8-10, 2 after. Elites get one more
+  2★ (`eliteEvolvedBonus`). Act 2 has no caps.
+- Budget the caps leave unspent toughens the team: `leftoverToStats` 0.3 of it over the team's value, in
+  % health and attack damage, on top of `enemyStatMult`.
+
+Before → after (bot, 300 runs, `fightstars` tally; win rate from `npm run sim -- --runs 500`):
+
+- Win rate 28.4% → 32.0% (leftoverToStats swept: 0 41.6%, 0.2 37.6%, 0.3 32.0%, 0.5 25.2%).
+- Fight 2 won 38% → 84%, enemy 2★ 0.9 → 0; lives lost on floor 2 0.59 → 0.13 a run.
+- Elite at fight 3 / 4 won 0% / 33% → 33% / 53%, enemy 2★ 4.0 → 3.0. Fight 6 elite 29% → 44%.
+- The losses moved to floors 9-13 (0.22-0.27 lives a run each).
+
+## Change: an easier act 1 (2026-12-01)
+
+Your call: "the fights are way too hard and it's very hard to advance". The bot sat at 32% inside the
+25-40% band, but it merges copies better than a person and skips elites, so a person meets a much harder
+game than its number says. New bot target: about 60%, until playtests say otherwise.
+
+- `battleBudget` (act 1): 4, 7, 8, 14, 16, 18, 19, 22, 24, 26, 30, 31, 35, 38 → 3, 6, 7, 12, 14, 16, 17,
+  20, 22, 24, 27, 28, 32, 35 (about -10%, the first fight down to 3).
+- `eliteBudgetMult` 1.35 → 1.15: elites hit people hardest, the bot seldom takes them.
+
+Before → after (`npm run sim -- --runs 500`):
+
+- Win rate 32.0% → 60.2% (elites alone 34.4%, plus budgets -10% 53.2%, plus the first fight 60.2%).
+- Lives lost a run on floor 1 0.25 → 0.02, floor 2 0.13 → 0.04; floors 9-13 0.22-0.27 → 0.13-0.16.
+- Bot elites won at fights 3-6: 33-61% → 64-76%.
+
 ## Change: events never take the last life; the history records events (2026-12-02)
 
 Your call, after run 1229063766 (14 of 16 fights won, act 2 floor 27) ended in defeat with no lost
@@ -1315,6 +1407,7 @@ fights with faction bonuses off (3000 per star level, common and rare units): te
 Archer won 28.9%, the weakest unit (Templar 1★ average 42.9%, Eastern Dynasty 60.6%). Changes: attack
 speed 0.75 → 0.78; Stand Off (first melee attacker that hurts him) still stuns 0.4s, now pushes it back as
 far as it will go (was 1 cell) and halves its move speed for 2s.
+
 - Team fights: 28.9% → 31.6%.
 - `npm run stars`: Foot Archer → Longbowmen step +103% → +99% (the floor is +100%, within the tie; the
   test passes). Your first ask (0.85 attack speed, a 3s slow) reached 37.2% in team fights but left the
@@ -1346,17 +1439,47 @@ Before → after (the before is the working tree with the other session's uncomm
 - `npm run sim -- --runs 500`: 60.8% → 64.6%. Shieldmaiden is picked 0.62 times a run, in 30% of final
   warbands, 78% win rate when held: a strong legendary, as intended; watch it in playtests.
 
+## Change: enemy star caps sooner in act 1 (2026-12-02)
+
+Your call, after run 773154145 won all 23 fights with a 3★ Jonin by floor 7: raise the enemy star caps
+sooner in act 1. Floor 2 stays 1★ only (it was the old wall).
+
+- `evolvedCap` 0,0,1,1,2,2,3,3,4,4,5,5,6,6,6 → 0,0,1,2,3,3,4,4,5,5,6,6,7,7,7.
+- `threeStarCap` none before floor 8 → one from floor 5, two from floor 8, three from floor 11.
+
+`npm run sim -- --runs 500`, before → after: win rate 64.6% → 56.6%; act 1 cleared 84.4% → 79.6%.
+Lives lost a run on floors 5-7: 0.04 / 0.05 / 0.07 → 0.09 / 0.09 / 0.10; floor 2 unchanged (0.04).
+Tried: one floor sooner everywhere 60.4%; also a 2★ on floor 2 51.4%, but floor 2 lives lost 0.04 → 0.25
+(the wall again), so not taken. Runs ending with a Jonin won 82% → 68%.
+
 ## Change: Bhikkhu trim, Samanera buff (2026-12-02)
 
 Your call: the Bhikkhu Monk was the strongest 2★ rare and the Samanera Monk weak; trim one and buff the
 other, just a bit. Bhikkhu attack damage 105 → 95. Samanera health 740 → 780, attack damage 55 → 60.
 
 Before → after:
+
 - `npm run stars`: Bhikkhu power +74% → +69% (Knight +67%), peer +0.15 → +0.14. Samanera power −45% →
   −42%, peer +0.02 → +0.06. Samanera → Bhikkhu step +133% → +106% (floor +100%: a bigger trim would break
   it). Bhikkhu → Thera +170% → +177%.
 - `npm run sim -- --runs 500` (with the uncommitted sooner star caps): 56.6% → 58.6%. Held win rate:
   Samanera 47.4% → 49.5%, Bhikkhu 70.5% → 71.1% (noise; it now shows up in a few more warbands).
+
+## Change: the Paladin line (2026-12-02)
+
+Spec 0046. The Templars' legendary: Oathsworn (1★, cost 4) → Paladin (2★) → Holy Champion (3★), Vanguard.
+Martyr's Oath takes 20 / 30 / 40% of an enemy's blow on an ally beside him, before the ally's armor, through
+his own (cause `shared`). Once a fight, at 30% health or a killing blow (after a ward, before a Valkyrie's
+catch), he is untouchable for 2s, then heals the allies beside him by 30 / 40 / 50% of what he took for
+them. Judgement: 150 / 350 / 700 magic plus 50 / 75 / 100% of that total (capped at 4000,
+`oathAbsorbedCap`). The Valkyrie's lift now uses the same `untouchableUntil` check.
+
+Before → after:
+
+- `npm run stars`: Oathsworn → Paladin +241%, Paladin → Holy Champion +126% (floor +100%). Peers +0.07,
+  −0.01, −0.03. Rarity ladder: no break (1★ legendary +13%, 2★ +158%, 3★ +391%).
+- `npm run sim -- --runs 500`: 58.6% → 57.8%. Oathsworn picked 0.44 a run, 70% win rate when held.
+- `npm run factions`: templars ≥2 +8% → +7%, ≥4 +14% → +14%. `npm run evolutions`: all paths even.
 
 ## Change: the tank check compares teams of equal value (2026-12-02)
 
@@ -1369,24 +1492,10 @@ Even at equal value the all tank team beat the hard floors slightly (64.2% again
 off the Valkyrie's catch or the Paladin's oath both closed it; Valkyrie health 3600 → 3200 closes it too.
 
 Before → after (`npm run comps`, 2★):
+
 - Head to head, 5 tanks: 64% → 41% (value matched). Hard floors, 5 tanks: 66% → 61%, best mix 61%.
 - `npm run stars`: Shieldmaiden → Valkyrie +356% → +330%, Valkyrie → Brynhild +108% → +124%; Valkyrie peer
   +0.17 → +0.11.
-
-## Change: the Paladin line (2026-12-02)
-
-Spec 0046. The Templars' legendary: Oathsworn (1★, cost 4) → Paladin (2★) → Holy Champion (3★), Vanguard.
-Martyr's Oath takes 20 / 30 / 40% of an enemy's blow on an ally beside him, before the ally's armor, through
-his own (cause `shared`). Once a fight, at 30% health or a killing blow (after a ward, before a Valkyrie's
-catch), he is untouchable for 2s, then heals the allies beside him by 30 / 40 / 50% of what he took for
-them. Judgement: 150 / 350 / 700 magic plus 50 / 75 / 100% of that total (capped at 4000,
-`oathAbsorbedCap`). The Valkyrie's lift now uses the same `untouchableUntil` check.
-
-Before → after:
-- `npm run stars`: Oathsworn → Paladin +241%, Paladin → Holy Champion +126% (floor +100%). Peers +0.07,
-  −0.01, −0.03. Rarity ladder: no break (1★ legendary +13%, 2★ +158%, 3★ +391%).
-- `npm run sim -- --runs 500`: 58.6% → 57.8%. Oathsworn picked 0.44 a run, 70% win rate when held.
-- `npm run factions`: templars ≥2 +8% → +7%, ≥4 +14% → +14%. `npm run evolutions`: all paths even.
 
 ## Change: the forge machine rig (2026-12-02)
 
@@ -1406,6 +1515,7 @@ Bolt, Scatter Shot, Great Stone (`strike`). Starting numbers tuned: Catapult hea
 230 → 250; Trebuchet health 1700 → 2400, attack 380 → 520.
 
 Before → after:
+
 - `npm run stars`: Ballista → Catapult +105% → +123%, Catapult → Trebuchet +64% → +105% (floor +100%).
   Rarity ladder: Ballista -35% (unique 1★ band -35 to -31%), Catapult +52% → +66%, Trebuchet +168% → +220%.
 - `npm run sim -- --runs 500`: 57.8% → 61.0%. Ballista 4.02 picks a run, in 30% of final warbands, 64%
@@ -1427,11 +1537,31 @@ rate stays near 100% for any machine in that slot, even one doing 1 damage: shar
   reached; this keeps the star step above the floor).
 
 Before → after:
+
 - Crowded fight damage share: 37% → 30%. Tried: 300 damage 27% (star step far under the floor), radius 1
   30% (loses its identity), longer warning or no Great Stone: no change.
 - `npm run stars`: Catapult → Trebuchet +105% → +110%; Trebuchet peer +0.22 → +0.15.
 - `npm run sim -- --runs 500`: 61.0% after (the Trebuchet is in 1.4% of final warbands, so the sim barely
   sees it). The Catapult is held in 57% of final warbands at an 81% win rate: worth a look next.
+
+## Change: Crossbowmen hit softer (2026-12-02)
+
+Your call, after battle report 2 (`docs/playtest/battle-reports.md`): the Crossbowmen dealt 63% of the
+team's damage, 5x the next unit, and took 194. Its base damage per second (340 x 0.85 = 289, plus 40%
+armor pen) was about 2x the other 3★ Templars (Knight Brother 160, Crusader 133, Cardinal 101); with 6
+range it stands behind the tanks, so its low health never cost it anything.
+
+- Crossbowmen attack damage 340 → 260 (221 per second, still the top Templar dealer); health 1800 → 2300
+  to keep the star step above the floor (260 alone gave +73%, failing `tests/stars.test.ts`).
+
+Before → after:
+
+- `npm run stars`: Longbowmen → Crossbowmen +102% → +106%; Crossbowmen peer +0.07 → +0.06; 3★ common
+  +166% → +145%.
+- `npm run sim -- --runs 500`: 61.0% → 56.0%, and `npm run comps` 3★ 0 tanks 40% → 28%. Not comparable:
+  the Northmen Raider line (Raider, Reaver, Frostbane) landed in the working tree between the two runs.
+  The Crossbowmen is in under 5% of final warbands, so the sim barely sees it; damage share in play is
+  the measure.
 
 ## Change: a steadier tank check, and lighter 2★ legendaries (2026-12-02)
 
@@ -1443,6 +1573,7 @@ teams the all tank 2★ team really did beat the floors more than the best mix (
   the Bhikkhu and Sekiwake instead did not close it.
 
 Before → after (240 teams): all tanks 62.8% → 55.6%, limit (best mix + 3%) 59.4% → 56.5%.
+
 - `npm run stars`: Oathsworn → Paladin +241% → +214%, Paladin → Holy Champion +126% → +148%, Shieldmaiden →
   Valkyrie +330% → +304%, Valkyrie → Brynhild +124% → +135%; peers Paladin −0.06, Valkyrie +0.11.
 
@@ -1455,6 +1586,7 @@ same enemy chills it for 2s. Hew: a heavy blow (90 / 180 / 340); on a chilled ta
 (new `breakChill` on a damage effect).
 
 Before → after:
+
 - `npm run stars`: Raider → Reaver +145%, Reaver → Frostbane +105% (floor +100%); peers −0.01, −0.11, −0.13.
   First pass had Frostbane under the floor (+98%): health 2150 → 2500, damage 150 → 172; Reaver damage 95 →
   108, health 1250 → 1350. The stars report runs without traits, so it never sees Shatter on the trait chill.
@@ -1473,6 +1605,7 @@ shatters (dies at once), never a boss or a statue, never one a ward, catch or la
 The Northmen now have 6 lines.
 
 Before → after:
+
 - `npm run stars`: Ice Priest → Winter Lord +281%, Winter Lord → Fimbul King +137% (floor +100%). Peers
   +0.21, +0.22, +0.29 (band ±0.3). First pass was too strong (Winter Lord +0.31, Fimbul King +0.37): Ice
   Priest health 950 → 900, damage 60 → 55; Winter Lord 2900 → 2500, 180 → 155; Fimbul King 5000 → 4000,
@@ -1494,6 +1627,7 @@ event, a grave green sprite ramp (the Barrow mark), skeleton bodies in 3D. Joins
 pools of both acts.
 
 Before → after:
+
 - `npm run sim -- --runs 500`: 61.4% → 43.6% (act 1 cleared 63.2%). Not the Barrow units being weak: a fourth
   faction spreads the shop, so every faction hits its trait less often; every common's win rate when held
   fell alike (Bearsark 41% → 21%, Genin 42% → 16%; Barrow Wight 24%, Gravedigger 20%, Bone Archer 32%).
@@ -1522,6 +1656,7 @@ holds every line under 150 characters and every headline to four words. Faction 
 
 Your call: are the Barrow summons too strong, and if so give them decaying health. Measured with Barrow,
 Northmen and Templar teams of like stars and cost, 40 seeds × 3 floors each:
+
 - Act 1 floors 3-5 / 8-10: Barrow 13% / 23% (Northmen 32% mid): not too strong early.
 - Act 2 floors 25, 27, 29, late teams: Barrow 33%, Northmen 27%, Templars 9%; summons dealt 41% of the
   Barrow team's damage and took 45% of the blows. Too strong late.
@@ -1546,6 +1681,7 @@ Rend), Plague Bearer (unique Marksman: Corpse Burst, Plague Flask) and Necromanc
 Phylactery, Raise Champion). The spread is 3 common, 3 rare, 2 unique and 1 legendary.
 
 Engine pieces:
+
 - A down state for Reassemble and Phylactery (`collapsed` event). Overtime breaks a pile at once.
 - Area picks of summons only.
 - `offering` and `raiseChampion` effects.
@@ -1559,6 +1695,7 @@ Borrowed props: a staff, a book, a great axe, a greatsword, a flask, and two che
 rares joined the act 1 and 2 enemy pools.
 
 Tuning:
+
 - `npm run stars`: first pass, the Shambler line was the strongest common (1★ −35%, 2★ +43%, 3★ +198%).
   The Bone Priest line was the weakest rare (−65%, −30%, +31%), which broke the rarity ladder. I trimmed
   the Shambler line by about 15% and raised the Bone Priest line (Bishop 1850 health, Pontiff 3400 health
@@ -1672,52 +1809,37 @@ same stars and rarity (traits off, no items, shared teammates from outside the g
   11v11); now 56.5% (57% at 11v11), level with Crossbowmen. Tried first, each moved 11v11 by 2 points
   or less: side hit 220 to 160, HP 2700 to 2450, armor 75 to 60, block 3 to 1, bleed 90 to 50.
 
-## Change: enemy star caps (2026-12-01)
+## Change: recruit card (2026-12-04, spec 0056)
 
-Your call: "3rd fight an enemy having 3 2★ units is not realistic to beat". Enemies got 2★ units
-cheaply: three sit in the battle pool at cost 4, and an evolution cost only the price gap (a 2★
-rare line costs 4, three copies of its base 6). Bot runs: fight 2 won 38% against 0.9 enemy 2★ with none
-of its own; elites at fights 3 and 4 fielded 4 2★ and were won 0% and 33%.
+Your call: recruits show only portrait, name, faction and class, cost and how many you own (design
+suggestions round 2, option J). New `RecruitCard`; the recruit row no longer zooms full cards to 0.56,
+so its text is back at 16px and the panel is shorter. Rarity, styles and the passive stay in the
+hover tooltip. UI only: no balance change.
 
-- Act 1 `scaling.evolvedCap` (most enemy units at 2★ or above, per floor): 0, 0, 1, 1, 2, 2, 3, 3, 4,
-  4, 5, 5, 6, 6. `threeStarCap`: none before floor 8, 1 on floors 8-10, 2 after. Elites get one more
-  2★ (`eliteEvolvedBonus`). Act 2 has no caps.
-- Budget the caps leave unspent toughens the team: `leftoverToStats` 0.3 of it over the team's value, in
-  % health and attack damage, on top of `enemyStatMult`.
+## Change: one bottom dock on the prep screen (2026-12-04, spec 0056 follow-up)
 
-Before → after (bot, 300 runs, `fightstars` tally; win rate from `npm run sim -- --runs 500`):
-- Win rate 28.4% → 32.0% (leftoverToStats swept: 0 41.6%, 0.2 37.6%, 0.3 32.0%, 0.5 25.2%).
-- Fight 2 won 38% → 84%, enemy 2★ 0.9 → 0; lives lost on floor 2 0.59 → 0.13 a run.
-- Elite at fight 3 / 4 won 0% / 33% → 33% / 53%, enemy 2★ 4.0 → 3.0. Fight 6 elite 29% → 44%.
-- The losses moved to floors 9-13 (0.22-0.27 lives a run each).
+Your call: the recruit dialog, the bottom bar and the Items panel merge into one dock at the bottom;
+the Selected panel is removed (the picked unit shows in the dock's row with its items and Sell). The
+board is framed above the dock and does not move when the offers are hidden. UI only: no balance
+change.
 
-## Change: an easier act 1 (2026-12-01)
+Board centring (same day): with the recruits hidden the board sat high, still framed for the open
+dock. It now centres in the free space; only its zoom stays fitted to the open dock.
 
-Your call: "the fights are way too hard and it's very hard to advance". The bot sat at 32% inside the
-25-40% band, but it merges copies better than a person and skips elites, so a person meets a much harder
-game than its number says. New bot target: about 60%, until playtests say otherwise.
+### 2026-12-04: Recruit rail beside the board (spec 0057)
 
-- `battleBudget` (act 1): 4, 7, 8, 14, 16, 18, 19, 22, 24, 26, 30, 31, 35, 38 → 3, 6, 7, 12, 14, 16, 17,
-  20, 22, 24, 27, 28, 32, 35 (about -10%, the first fight down to 3).
-- `eliteBudgetMult` 1.35 → 1.15: elites hit people hardest, the bot seldom takes them.
+Your call (design suggestions round 4, option G): on the prep screen the recruits leave the bottom
+dock and run diagonally along the board's lower-right edge, mirroring the bench, with a big Lock at
+the lower end and a big Reroll at the upper end. Cards show the portrait on its rarity colour, the
+name, faction and class icons with synergy pips (on the line, this recruit, still needed), price
+and owned count; a recruit that levels a unit up glows with a "★★ Level up" badge. No Hide button
+or S key. Items float at the lower left, +1 slot, gold and Fight sit in the lower-right corner, and
+dropping a unit on the rail sells it. The board opens one zoom level further out to make room. The
+item shop keeps the dock. UI only: no balance change.
 
-Before → after (`npm run sim -- --runs 500`):
-- Win rate 32.0% → 60.2% (elites alone 34.4%, plus budgets -10% 53.2%, plus the first fight 60.2%).
-- Lives lost a run on floor 1 0.25 → 0.02, floor 2 0.13 → 0.04; floors 9-13 0.22-0.27 → 0.13-0.16.
-- Bot elites won at fights 3-6: 33-61% → 64-76%.
-
-## Change: enemy star caps sooner in act 1 (2026-12-02)
-
-Your call, after run 773154145 won all 23 fights with a 3★ Jonin by floor 7: raise the enemy star caps
-sooner in act 1. Floor 2 stays 1★ only (it was the old wall).
-
-- `evolvedCap` 0,0,1,1,2,2,3,3,4,4,5,5,6,6,6 → 0,0,1,2,3,3,4,4,5,5,6,6,7,7,7.
-- `threeStarCap` none before floor 8 → one from floor 5, two from floor 8, three from floor 11.
-
-`npm run sim -- --runs 500`, before → after: win rate 64.6% → 56.6%; act 1 cleared 84.4% → 79.6%.
-Lives lost a run on floors 5-7: 0.04 / 0.05 / 0.07 → 0.09 / 0.09 / 0.10; floor 2 unchanged (0.04).
-Tried: one floor sooner everywhere 60.4%; also a 2★ on floor 2 51.4%, but floor 2 lives lost 0.04 → 0.25
-(the wall again), so not taken. Runs ending with a Jonin won 82% → 68%.
+Option D on trial (same day): the recruits move to a band at the top centre under the line pill;
+the board sits below it, items float at the lower right. Option G stays one constant away
+(`RECRUITS_AT` in `BoardEditor.tsx`). UI only.
 
 ## Change: health instead of lives (2026-12-04, spec 0059 step 1)
 
@@ -1729,11 +1851,11 @@ the migrations are gone. The bot heals at rests and avoids health costs under 60
 
 `npm run sim -- --runs 500` (seeds 1 to 500, on the branch's uncommitted enemy star caps):
 
-| Rule                                      | Win rate | Act 1 cleared |
-| ----------------------------------------- | -------- | ------------- |
-| Before: 3 lives                           | 29.8%    | 52.8%         |
-| Spec start: base 2 to 8, 2 per star       | 40.8%    | 71.4%         |
-| Tuned: base 3 to 10, 3 per star (kept)    | 32.4%    | 64.2%         |
+| Rule                                   | Win rate | Act 1 cleared |
+| -------------------------------------- | -------- | ------------- |
+| Before: 3 lives                        | 29.8%    | 52.8%         |
+| Spec start: base 2 to 8, 2 per star    | 40.8%    | 71.4%         |
+| Tuned: base 3 to 10, 3 per star (kept) | 32.4%    | 64.2%         |
 
 Health smooths early losses, so more runs clear act 1; the win rate stays within a few points.
 `healing.test.ts` already failed on the branch before this change (0.654 against 0.65).

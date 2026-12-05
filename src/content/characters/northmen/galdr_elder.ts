@@ -69,12 +69,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3100, // health
+    maxHp: 2800, // health
     armor: 28, // reduces physical damage (basic attacks, bleed)
     magicResist: 35, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 260, // per basic attack
+    attackDamage: 235, // per basic attack
     attackSpeed: 0.8, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -83,11 +83,16 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'galdr_elder_runes',
-      name: 'Carve Runes',
+      name: 'Rune Storm',
+      // The gust (2026-12-01, from the Runemaster): throws the target back so it must cross the runes.
       description:
-        '{0.0} runes beside his target for [time:{0.0.durationSec}s]: step on one, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; else [dmg:{0.0.burst.0}] + [frost:chill]. [buff:+{0.0.manaOnTrigger} mana] each. One goes off: all burst.',
+        'Gust: target [stun:{0.0} cells back]. {1.0} runes for [time:{1.0.durationSec}s]: step on one, [stun:root {1.0.step.0}s] + [dmg:{1.0.step.1}]; else [dmg:{1.0.burst.0}] + [frost:chill]. One goes off: all burst.',
       headline: 'Chain rune traps',
       steps: [
+        {
+          target: { kind: 'currentTarget' },
+          effects: [{ type: 'knockback', cells: 2, stunIfBlocked: 1.5 }],
+        },
         {
           target: { kind: 'currentTarget' },
           effects: [

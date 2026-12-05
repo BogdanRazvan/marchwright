@@ -191,6 +191,8 @@ const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
 const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78 } as const;
 /** Lineup bench row: its centre's distance past the board's middle, along the player's side. */
 const BENCH_Z = (BOARD_H - 1) / 2 + 1.75;
+/** The recruit rail (spec 0057), in layout px: step along the edge, distance out from it, first step. */
+const RAIL = { gap: 128, out: 104, start: 10 };
 
 function orbitPosition(
   o: { azimuthDeg: number; pitchDeg: number; distance: number },
@@ -618,6 +620,7 @@ export class BattleView3D {
   private lineupShown = false;
   /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
   private readonly handles = new Map<number, HTMLElement>();
+  private rail: readonly HTMLElement[] = [];
   private readonly marks = new Map<number, Mesh>();
   /** Runes carved on the ground (spec 0040), by rune id. */
   private readonly runeMarks = new Map<number, Mesh>();
@@ -633,6 +636,7 @@ export class BattleView3D {
   private teamsAt = 0;
   private markSelected: number | null = null;
   private markTargets: readonly number[] = [];
+  private markLine: readonly number[] = [];
   private hoverTile: Mesh | null = null;
   /** Lineup mode: the spots lit while something is dragged (where it may go). */
   private readonly glowTiles: Mesh[] = [];
@@ -720,16 +724,32 @@ export class BattleView3D {
    * Battle mode: the view's size changed (its container was resized). The scene is redrawn at
    * the new size, and the lens widens on narrow views so the board's width still fits.
    */
-  /** Lineup mode: the view's height left uncovered by a panel over its top (layout pixels). */
+  /** Lineup mode: the view's height left uncovered by panels over its top and bottom (layout pixels). */
   private visibleHeight(): number {
-    const inset = this.lineup ? Math.max(0, this.opts.insetTop ?? 0) : 0;
-    return Math.max(1, this.opts.height - inset);
+    if (!this.lineup) return Math.max(1, this.opts.height);
+    const bottom = Math.max(0, this.opts.insetBottom ?? 0, this.opts.fitInsetBottom ?? 0);
+    const covered = Math.max(0, this.opts.insetTop ?? 0) + bottom;
+    return Math.max(1, this.opts.height - covered);
   }
 
   /** Lineup mode: a panel now covers `px` layout pixels at the top; reframe below it. */
   setInsetTop(px: number): void {
     if (!this.lineup || (this.opts.insetTop ?? 0) === px) return;
     this.opts.insetTop = px;
+    this.resize(this.opts.width, this.opts.height);
+  }
+
+  /** Lineup mode: a dock now covers `px` layout pixels at the bottom; reframe above it. */
+  setInsetBottom(px: number): void {
+    if (!this.lineup || (this.opts.insetBottom ?? 0) === px) return;
+    this.opts.insetBottom = px;
+    this.resize(this.opts.width, this.opts.height);
+  }
+
+  /** Lineup mode: the zoom is fitted as if `px` layout pixels were covered at the bottom (at least). */
+  setFitInsetBottom(px: number): void {
+    if (!this.lineup || (this.opts.fitInsetBottom ?? 0) === px) return;
+    this.opts.fitInsetBottom = px;
     this.resize(this.opts.width, this.opts.height);
   }
 
@@ -930,6 +950,14 @@ export class BattleView3D {
     this.lineupShown = true;
   }
 
+  /**
+   * Lineup mode (spec 0057): keep these elements in a row along the board edge that meets the bench
+   * at the board's lowest corner on screen, from that corner up, outside the board. Empty stops it.
+   */
+  setRail(els: readonly HTMLElement[]): void {
+    this.rail = els;
+  }
+
   /** Lineup mode: keep `el` positioned over the unit with this key (null stops tracking). */
   setHandle(key: number, el: HTMLElement | null): void {
     if (el) this.handles.set(key, el);
@@ -940,6 +968,11 @@ export class BattleView3D {
   setMarks(selected: number | null, targets: readonly number[]): void {
     this.markSelected = selected;
     this.markTargets = targets;
+  }
+
+  /** Lineup mode: ring your units of one evolution line (under a hovered recruit), pulsing gold. */
+  setLineMarks(keys: readonly number[]): void {
+    this.markLine = keys;
   }
 
   /** Lineup mode: highlight one spot (where a unit or item would land), or none. */
@@ -1057,7 +1090,7 @@ export class BattleView3D {
    * framed rows (with standing figures) fit the view.
    */
   private fitLineupCamera(): void {
-    // Framed in the view's uncovered part (below `insetTop`): its shape sets the fit.
+    // Framed in the view's uncovered part (between `insetTop` and `insetBottom`): its shape sets the fit.
     this.camera.aspect = this.opts.width / this.visibleHeight();
     this.camera.updateProjectionMatrix();
     const fx = this.opts.frame?.x ?? 0.97;
@@ -1201,7 +1234,9 @@ export class BattleView3D {
       // Nearer units sit on top, as they do in the scene.
       el.style.zIndex = String(Math.round(feet.y));
     }
+    this.layoutRail();
     const want = new Map<number, string>();
+    for (const k of this.markLine) want.set(k, '#ffd36e');
     for (const k of this.markTargets) want.set(k, '#6fb8ff');
     if (this.markSelected !== null) want.set(this.markSelected, '#f0c45a');
     for (const [k, m] of this.marks)
@@ -1647,9 +1682,11 @@ export class BattleView3D {
     const px = PIXEL.worldPerPixel / Math.max(1, this.pixel?.k ?? 1);
     const lowW = this.pixel?.w ?? 1;
     const lowH = this.pixel?.h ?? 1;
-    // A panel over the top: the view box slides up by half the covered height (whole pixels), so
-    // the look target sits in the middle of the uncovered part.
-    const inset = this.lineup ? Math.max(0, this.opts.insetTop ?? 0) : 0;
+    // Panels over the top and bottom: the view box slides by half the difference of the covered
+    // heights (whole pixels), so the look target sits in the middle of the uncovered part.
+    const inset = this.lineup
+      ? Math.max(0, this.opts.insetTop ?? 0) - Math.max(0, this.opts.insetBottom ?? 0)
+      : 0;
     const shift = Math.round(((inset / this.opts.height) * lowH) / 2) * px;
     o.top = (lowH * px) / 2 + shift;
     o.bottom = -(lowH * px) / 2 + shift;
@@ -3024,6 +3061,39 @@ export class BattleView3D {
     const u = uid === null ? undefined : this.units.get(uid);
     if (!u || this.opts.width <= 0) return 0;
     return Math.max(-1, Math.min(1, (this.project(u.group.position).x / this.opts.width) * 2 - 1));
+  }
+
+  /**
+   * Lineup mode: the rail (spec 0057), mirroring the bench. The edge is the board side whose near
+   * corner (on the player's rank) is lowest on screen; the row starts by that corner and climbs the
+   * edge in steps of fixed screen length, so it reads the same at any zoom.
+   */
+  private layoutRail(): void {
+    if (this.rail.length === 0) return;
+    const w = BOARD_W / 2;
+    const h = BOARD_H / 2;
+    const a = this.project(new Vector3(w, 0, h));
+    const b = this.project(new Vector3(-w, 0, h));
+    const sign = a.y >= b.y ? 1 : -1;
+    const p0 = sign === 1 ? a : b;
+    const p1 = this.project(new Vector3(sign * w, 0, -h));
+    const mid = this.project(new Vector3(sign * w, 0, 0));
+    const out = this.project(new Vector3(sign * (w + 1), 0, 0));
+    const len = Math.max(1, Math.hypot(p1.x - p0.x, p1.y - p0.y));
+    const dx = (p1.x - p0.x) / len;
+    const dy = (p1.y - p0.y) / len;
+    const ol = Math.max(1, Math.hypot(out.x - mid.x, out.y - mid.y));
+    const ox = (out.x - mid.x) / ol;
+    const oy = (out.y - mid.y) / ol;
+    const { gap, out: off, start } = RAIL;
+    this.rail.forEach((el, k) => {
+      const along = start + k * gap;
+      const x = p0.x + ox * off + dx * along;
+      const y = p0.y + oy * off + dy * along;
+      el.style.left = `${Math.round(x)}px`;
+      el.style.top = `${Math.round(y)}px`;
+      el.style.zIndex = String(Math.round(y));
+    });
   }
 
   private project(p: Vector3): { x: number; y: number } {

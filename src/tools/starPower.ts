@@ -271,3 +271,88 @@ export function lowerQuartile(xs: readonly number[]): number {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.floor((s.length - 1) / 4)] ?? 0;
 }
+
+// ---------- rarity ladder ----------
+
+/** Rarity names by `UnitDef.rarity` (1..4). */
+export const RARITY_NAMES = ['common', 'rare', 'unique', 'legendary'] as const;
+/**
+ * Reference units for the one power scale: a 2★ melee and a 2★ ranged fighter, neither tuned by the
+ * rarity work, so the scale stays put while other units change.
+ */
+export const POWER_REFS = ['berserker', 'whaler'] as const;
+/** Star of the shared teammates on the power scale, the same for every unit. */
+const POWER_MATES_STAR = 2;
+
+/**
+ * A unit's power on one scale shared by every star and rarity: the boost (%) on a reference unit's
+ * health and attack damage at which it ties the unit, averaged over `POWER_REFS`, with the same 2★
+ * teammates on both sides. 0 means as strong as a plain 2★ common; read it as ±10 points.
+ */
+export function power(ctx: GameCtx, id: string, seeds = 32, iterations = 10): number {
+  const refs = POWER_REFS.filter((r) => r !== id);
+  let sum = 0;
+  for (const ref of refs) {
+    const mates = matesAt(ctx, POWER_MATES_STAR, [id, ref]);
+    let lo = -90;
+    let hi = 1200;
+    for (let i = 0; i < iterations; i++) {
+      const mid = (lo + hi) / 2;
+      if (fight(ctx, [id, ...mates], [ref, ...mates], seeds, mid).margin > 0) lo = mid;
+      else hi = mid;
+    }
+    sum += (lo + hi) / 2;
+  }
+  return sum / refs.length;
+}
+
+/** One rarity's units at one star level, on the power scale. */
+export interface RarityGroup {
+  readonly stars: number;
+  readonly rarity: number;
+  readonly ids: readonly string[];
+  readonly min: number;
+  readonly mean: number;
+  readonly max: number;
+}
+
+/** Power of every player unit, grouped by star level and rarity (rarity ascending). */
+export function rarityGroups(powers: ReadonlyMap<string, number>, ctx: GameCtx): RarityGroup[] {
+  const out: RarityGroup[] = [];
+  const all = players(ctx).filter((u) => powers.has(u.id));
+  for (const stars of [...new Set(all.map((u) => u.stars))].sort((a, b) => a - b))
+    for (const rarity of [...new Set(all.map((u) => u.rarity))].sort((a, b) => a - b)) {
+      const ids = all.filter((u) => u.stars === stars && u.rarity === rarity).map((u) => u.id);
+      const xs = ids.map((id) => powers.get(id) ?? 0);
+      if (!xs.length) continue;
+      out.push({
+        stars,
+        rarity,
+        ids,
+        min: Math.min(...xs),
+        mean: xs.reduce((a, b) => a + b, 0) / xs.length,
+        max: Math.max(...xs),
+      });
+    }
+  return out;
+}
+
+/**
+ * The rarity ladder (2026-12-01): at each star level the weakest, the average and the strongest unit of
+ * a rarity are all below those of the next rarity up, so a higher rarity is better at its floor, its
+ * middle and its ceiling. A single common may still beat a weak rare. Returns one line per break.
+ */
+export function rarityBreaks(groups: readonly RarityGroup[]): string[] {
+  const out: string[] = [];
+  const name = (g: RarityGroup): string => `${g.stars}★ ${RARITY_NAMES[g.rarity - 1] ?? g.rarity}`;
+  for (const lo of groups) {
+    const hi = groups.find((g) => g.stars === lo.stars && g.rarity === lo.rarity + 1);
+    if (!hi) continue;
+    for (const k of ['min', 'mean', 'max'] as const)
+      if (lo[k] >= hi[k])
+        out.push(
+          `${name(lo)} ${k} ${Math.round(lo[k])}% is not below ${name(hi)} ${k} ${Math.round(hi[k])}%`,
+        );
+  }
+  return out;
+}

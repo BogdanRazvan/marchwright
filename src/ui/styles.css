@@ -179,13 +179,14 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  /* clip, not hidden: a focused control near the edge must not scroll the stage out of place */
+  overflow: clip;
 }
 .stage {
   position: relative;
   flex: none;
   transform-origin: center center;
-  overflow: hidden;
+  overflow: clip;
   font-size: 20px;
   line-height: 1.4;
   background:
@@ -1096,6 +1097,314 @@ h3 {
   font-size: 16px;
 }
 
+/* recruit cards (specs 0056, 0057): portrait on its rarity colour, name, trait icons with synergy
+   pips, cost and owned copies */
+.compact-dialog .offers.recruit-offers {
+  zoom: 1;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.recruit-card {
+  position: relative;
+  width: 120px;
+  padding: 0 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  text-align: center;
+  color: var(--parchment);
+  font: inherit;
+  border: 1px solid color-mix(in srgb, var(--rc) 70%, transparent);
+  border-radius: 10px;
+  /* one rarity colour over the whole card */
+  background: color-mix(in srgb, var(--rc) 38%, #131211);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  animation: card-in 420ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
+}
+.recruit-card:hover:not(:disabled) {
+  transform: translateY(-4px);
+  border-color: var(--rc);
+  box-shadow:
+    0 0 0 1px var(--rc),
+    0 10px 22px rgba(0, 0, 0, 0.5);
+}
+.recruit-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.recruit-card:disabled {
+  cursor: not-allowed;
+  filter: saturate(0.45) brightness(0.72);
+}
+.recruit-card.spent {
+  filter: saturate(0.2) brightness(0.55);
+}
+.rc-stage {
+  position: relative;
+  width: 100%;
+  /* the whole figure (its 120px canvas), feet included */
+  height: 120px;
+  display: grid;
+  place-items: center;
+}
+.rc-name {
+  padding: 0 6px;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+}
+.rc-traits {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.rc-trait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.rc-trait img {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--tc);
+  background: color-mix(in srgb, var(--tc) 25%, #16140f);
+}
+.rc-pips {
+  display: flex;
+  gap: 2px;
+}
+/* filled = on your line, ringed = this recruit adds one, hollow = still needed: shape, not colour */
+.rc-pips i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(233, 223, 199, 0.55);
+}
+.rc-pips i.on {
+  background: var(--parchment);
+  border-color: var(--parchment);
+}
+.rc-pips i.next {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--gold);
+}
+/* a component in the shop's band: the item on its tier colour, in place of the figure */
+.recruit-card.shop-item .rc-stage {
+  height: 120px;
+}
+.rc-kind {
+  font-size: 13px;
+  color: rgba(233, 223, 199, 0.7);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  line-height: 31px;
+}
+/* buying it levels the unit up: a gold badge always, a glow and a light sweep when motion is on */
+.recruit-card.evolves {
+  border-color: #f3d48a;
+  box-shadow:
+    0 0 0 1px #f3d48a,
+    0 0 18px rgba(243, 212, 138, 0.45);
+}
+.rc-cost {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: rgba(20, 17, 12, 0.85);
+  font-size: 15px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.rc-cost.short {
+  color: color-mix(in srgb, var(--life) 70%, var(--parchment));
+}
+.recruit-card.spent .rc-cost {
+  font-size: 12px;
+}
+.rc-evolve {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe08a, #e0a93a);
+  color: #1d1508;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recruit-card.evolves {
+    animation:
+      card-in 420ms var(--ease-out) both,
+      rc-glow 1.6s ease-in-out 420ms infinite;
+  }
+  .recruit-card.evolves .rc-stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 236, 170, 0.5) 50%, transparent 70%);
+    background-size: 250% 100%;
+    animation: rc-sweep 2.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+@keyframes rc-glow {
+  50% {
+    box-shadow:
+      0 0 0 2px #f3d48a,
+      0 0 28px rgba(243, 212, 138, 0.75);
+  }
+}
+@keyframes rc-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recruit-card {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* the recruit rail (spec 0057): Lock, the recruits and Reroll along the board's lower-right edge */
+.board3d-rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.b3-rail-slot {
+  position: absolute;
+  left: -999px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.rail-big {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    filter var(--t-fast);
+}
+.rail-big:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+}
+.rail-big:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.rail-big:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.rail-lock {
+  border: 2px solid #86b4d8;
+  background: radial-gradient(circle at 40% 30%, #3f6d9a, #1b2e44);
+  color: #eef5ff;
+}
+.rail-lock[aria-pressed='true'] {
+  border-color: #f3d48a;
+  background: radial-gradient(circle at 40% 30%, #8a6a24, #3b2c10);
+}
+.rail-reroll {
+  position: relative;
+  border: 2px solid #f3d48a;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.22), transparent 45%),
+    radial-gradient(circle at 50% 40%, #c8553a, #7a2a18 62%, #4a170c);
+  color: #fff3ee;
+  box-shadow:
+    inset 0 0 0 3px rgba(40, 10, 4, 0.55),
+    inset 0 -6px 10px rgba(0, 0, 0, 0.35),
+    0 8px 18px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  padding-bottom: 6px;
+}
+.rail-reroll .rr-cost {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid #f3d48a;
+  border-radius: 999px;
+  background: #1d1508;
+  color: #ffe2a0;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail-reroll svg {
+    transition: transform 300ms var(--ease-out);
+  }
+  .rail-reroll:hover:not(:disabled) svg {
+    transform: rotate(180deg);
+  }
+}
+.rail-sold {
+  max-width: 150px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--parchment);
+  text-shadow: 0 1px 3px #000;
+}
+.board3d-rail.selling .b3-rail-slot {
+  outline: 2px dashed var(--life);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.board3d-rail.selling.over .b3-rail-slot {
+  outline-style: solid;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-big {
+    transition: none;
+  }
+}
+
 /* item cards */
 .item-card {
   width: 190px;
@@ -1803,6 +2112,12 @@ h3 {
   font-size: 15px;
   color: var(--dust);
 }
+.tt-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 2px 0 4px;
+}
 .tt-unit-head {
   display: flex;
   gap: 12px;
@@ -2097,16 +2412,12 @@ h3 {
 .map-screen {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  justify-items: center;
-  gap: 16px;
-  padding: 24px 24px 28px;
 }
+/* The parchment fills the whole window under the top bar, edge to edge (2026-12-05). */
 .map-road {
+  display: block;
   width: 100%;
   height: 100%;
-  border-radius: 6px;
   background:
     radial-gradient(ellipse 60% 40% at 30% 20%, rgba(255, 245, 220, 0.35), transparent 70%),
     radial-gradient(ellipse 50% 30% at 75% 70%, rgba(160, 120, 60, 0.18), transparent 70%),
@@ -2241,17 +2552,49 @@ h3 {
   outline: 3px solid #1d1508;
   outline-offset: -2px;
 }
-.map-dock {
-  width: min(980px, 100%);
-  /* Room for the toll and "Gives up" lines (spec 0059), so picking a place never moves the map. */
-  height: 172px;
-  padding: 14px 20px;
+/* What an open place holds, beside it while pointed at (2026-12-05): a click marches there. */
+.map-card {
+  position: absolute;
+  transform: translateY(-50%);
+  width: 420px;
+  padding: 14px 18px;
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+.map-card-head {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 12px;
 }
-.map-dock img {
-  flex: none;
+.map-card-head > div {
+  display: grid;
+}
+.map-card-go {
+  color: var(--gold);
+  font-size: 15px;
+}
+/* The pick hint and the warband notes, small along the map's bottom edge. */
+.map-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+  color: #3a2a18;
+}
+.map-hint .map-dock-hint {
+  font-size: 17px;
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: rgba(255, 248, 230, 0.55);
+}
+.map-hint .map-dock-hint b {
+  color: var(--surface-inkRed);
 }
 .map-dock-text {
   flex: 1;
@@ -3662,30 +4005,164 @@ h3 {
   flex: 1 1 auto;
   min-height: 0;
 }
-.prep-dock {
-  margin-top: auto;
-  width: 100%;
+/* the bottom dock (full layout): the offers, then your items or the picked unit beside the controls;
+   a unit dropped on it is sold */
+.prep-dockbar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  /* a fixed width: picking a unit or hiding the offers must not make the dock jump */
+  width: min(1300px, calc(100% - 44px));
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--gilt-faint);
+  background: rgba(30, 26, 20, 0.9);
+  backdrop-filter: blur(3px);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 10px 28px rgba(0, 0, 0, 0.5);
   pointer-events: auto;
 }
-.prep-dock .plate {
-  background: rgba(30, 26, 20, 0.86);
-  backdrop-filter: blur(3px);
+.pdb-panel .shop-dialog {
+  position: static;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
 }
-.prep-dock .selected-panel {
-  padding: 12px 14px 14px;
-  gap: 10px;
-}
-.prep-dock .inventory {
-  padding: 12px 14px;
-}
-.prep-dock .inv-grid {
-  grid-template-columns: repeat(4, 1fr);
-}
-.prep-dock .inv-hint {
+.pdb-panel .shop-dialog::before,
+.pdb-panel .shop-dialog::after {
   display: none;
+}
+.pdb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gilt-faint);
+}
+.pdb-panel:empty + .pdb-row,
+.prep-dockbar > .pdb-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.prep-dockbar .battle-controls {
+  position: static;
+  transform: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.item-strip,
+.unit-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+}
+.is-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--gold);
+}
+.is-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 44px);
+  gap: 6px;
+}
+.item-strip .inv-item {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+}
+.us-figure {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: radial-gradient(
+    ellipse 70% 70% at 50% 78%,
+    color-mix(in srgb, var(--fc) 35%, transparent),
+    transparent 75%
+  );
+}
+.us-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  white-space: nowrap;
+}
+.us-items {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.us-item {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--gilt-faint);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+.us-item:hover {
+  border-color: var(--life);
+}
+.us-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2a1712;
+  color: var(--parchment);
+  font-size: 13px;
+  line-height: 1;
+}
+.pdb-sell {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: inherit;
+  border: 2px dashed color-mix(in srgb, var(--life) 70%, transparent);
+  background: rgba(40, 18, 12, 0.88);
+  color: var(--parchment);
+  font-family: var(--font-display);
+  font-size: 24px;
+  pointer-events: none;
+}
+.pdb-sell .icon {
+  color: var(--gold);
+}
+.prep-dockbar.over .pdb-sell {
+  border-style: solid;
+  background: rgba(90, 30, 20, 0.92);
 }
 /* the controls bar: slot, gold, a warning when it matters, and the fight */
 .prep-controls {
@@ -3989,6 +4466,7 @@ h3 {
   border-color: var(--gilt-faint);
 }
 
+/* Menu and sound follow the window's corner on screens that fill the window (App CornerButtons). */
 .corner-frame {
   position: absolute;
   z-index: 60;
@@ -4430,4 +4908,116 @@ h3 {
 .arena-list {
   overflow-y: auto;
   max-height: calc(100vh - 220px);
+}
+
+/* the prep screen without a dock (spec 0057): items float by the bench, controls in the corner */
+.prep-corner {
+  left: auto;
+  /* clear of the menu and sound buttons in the corner */
+  right: 130px;
+  transform: none;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0;
+  gap: 12px;
+}
+.prep-corner .pc-gold {
+  font-size: 22px;
+  text-shadow: 0 1px 3px #000;
+}
+.prep-corner .pc-fight {
+  min-height: 52px;
+  padding: 0 22px;
+  font-size: 21px;
+}
+.prep-float {
+  position: absolute;
+  left: 22px;
+  bottom: 18px;
+  pointer-events: auto;
+}
+.prep-float .item-strip {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.prep-float .is-title {
+  text-shadow: 0 1px 3px #000;
+}
+.prep-float .is-grid {
+  grid-template-columns: repeat(4, 50px);
+  gap: 8px;
+}
+.prep-float .item-strip .inv-item {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  box-shadow:
+    0 8px 14px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--gilt-faint);
+  background: radial-gradient(circle at 35% 30%, #4a3f2a, #1c1812 75%);
+}
+.prep-float .item-strip .inv-item.empty {
+  background: rgba(0, 0, 0, 0.18);
+  box-shadow: none;
+  border: 1px dashed rgba(233, 223, 199, 0.28);
+}
+.prep-float .unit-strip {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--gilt-faint);
+  background: rgba(20, 18, 15, 0.82);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+.prep-corner .sell-inline {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 360px;
+}
+
+/* Round 4 option D (on trial): the recruits in one row under the line pill. */
+.prep-shop-top {
+  position: absolute;
+  top: 64px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  /* no panel: Lock, the cards and Reroll stand on the scene */
+  pointer-events: auto;
+}
+.prep-shop-top .rail-big {
+  flex: none;
+}
+.prep-shop-top.selling {
+  outline: 2px dashed rgba(233, 223, 199, 0.5);
+  outline-offset: 3px;
+}
+.prep-shop-top.selling.over {
+  outline-color: var(--danger, #d0533f);
+  background: rgba(70, 22, 16, 0.78);
+}
+/* Items in the top band, beside Reroll: 4 × 2 round slots, the height of a recruit card. */
+.prep-float.in-band {
+  position: static;
+  margin-left: 8px;
+}
+.prep-float.in-band .is-grid {
+  grid-template-columns: repeat(4, 44px);
+  gap: 6px;
+}
+.prep-float.in-band .item-strip .inv-item {
+  width: 44px;
+  height: 44px;
+}
+.prep-float.right .item-strip {
+  align-items: flex-end;
 }

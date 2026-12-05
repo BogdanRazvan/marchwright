@@ -4,6 +4,9 @@ import {
   TIE,
   duel,
   measureCtx,
+  power,
+  rarityBreaks,
+  rarityGroups,
   stepMargin,
   supportCast,
   upgradeLinks,
@@ -20,7 +23,7 @@ const links = upgradeLinks(ctx);
  * Known under the floor since battle variance (spec 0034, see docs/PLAN.md 2026-12-01): skipped until the
  * next balance pass retunes it. Remove the id here once it passes again.
  */
-const KNOWN_UNDER = new Set(['longbowmen']);
+const KNOWN_UNDER = new Set<string>();
 const held = links.filter((l) => !supportCast(ctx, l.evolved) && !KNOWN_UNDER.has(l.evolved.id));
 const known = links.filter((l) => !supportCast(ctx, l.evolved) && KNOWN_UNDER.has(l.evolved.id));
 const waiting = links.filter((l) => supportCast(ctx, l.evolved));
@@ -54,4 +57,19 @@ describe('star steps', () => {
     expect(link.base.id).toBe('longbowmen');
     expect(duel(ctx, link, 1).margin).toBeGreaterThanOrEqual(0.6);
   });
+});
+
+/**
+ * The rarity ladder (2026-12-01): on one power scale, at each star level a rarity's weakest, average and
+ * strongest unit are all below the next rarity's. The full numbers: `npm run stars`.
+ */
+describe('rarity ladder', () => {
+  it('each rarity beats the one below at its floor, middle and ceiling', () => {
+    const powers = new Map(
+      Object.values(ctx.content.db.units)
+        .filter((u) => u.pool === 'player')
+        .map((u) => [u.id, power(ctx, u.id)] as const),
+    );
+    expect(rarityBreaks(rarityGroups(powers, ctx))).toEqual([]);
+  }, 120_000);
 });

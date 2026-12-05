@@ -62,15 +62,15 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 850, // health
+    maxHp: 740, // health
     armor: 15, // reduces physical damage (basic attacks, bleed)
     magicResist: 15, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 85, // per basic attack
+    attackDamage: 70, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 5, // 1 = melee, else how many cells away it can attack
-    maxMana: 70, // casts its ability when mana is full (0: no active ability)
+    maxMana: 90, // casts its ability when mana is full (0: no active ability)
     startingMana: 10, // mana at the start of a battle
   },
   abilities: {
@@ -81,10 +81,10 @@ export default defineCharacter({
         '[magic:{0.0} magic damage], then [burn:burn {0.1}/s] for [time:{0.1.durationSec}s]; the nearest enemy catches it too.',
       headline: 'Spreading burn',
       steps: [
-        { target: { kind: 'currentTarget' }, effects: [hit('magic', 160), fire(50, 3)] },
+        { target: { kind: 'currentTarget' }, effects: [hit('magic', 120), fire(35, 3)] },
         {
           target: { kind: 'nearestTo', origin: 'currentTarget', team: 'enemies', count: 1 },
-          effects: [fire(50, 3)],
+          effects: [fire(35, 3)],
         },
       ],
     },
@@ -98,7 +98,7 @@ export default defineCharacter({
         {
           trigger: 'onAttackHit',
           everyN: 3,
-          steps: [{ target: { kind: 'eventTarget' }, effects: [hit('magic', 90)] }],
+          steps: [{ target: { kind: 'eventTarget' }, effects: [hit('magic', 55)] }],
         },
       ],
     },

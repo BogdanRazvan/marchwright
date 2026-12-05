@@ -66,3 +66,11 @@ carver line" from three proposals)
 ## Ratify
 
 Recorded with the character builder skill. Run `/architect northmen` to ratify it.
+
+## Amendment: the Rune Gale (2026-12-01)
+
+Runes carved beside a target that stands and fights were almost never stepped on. The Runemaster
+(Rune Gale) and the Galdr Elder (Rune Storm) now open with a gust: a knockback of 2 cells on the target
+(stunned 1s / 1.5s if blocked), then the runes, carved beside the target on the side facing the carver,
+so the target crosses them walking back. The Rune Carver keeps the plain traps. Numbers in
+`docs/PLAN.md` ("the rarity ladder and the Rune Gale").
