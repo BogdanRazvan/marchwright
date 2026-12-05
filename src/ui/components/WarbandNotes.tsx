@@ -16,7 +16,7 @@ export function WarbandNotes() {
       {away && (
         <span>
           ⛺ <b>{name(away.unit.def)}</b> is away on a quest
-          {away.due ? ' and waits for room in your warband' : ', back at the tent on the map'}.
+          {away.due ? ' and waits for room in your warband' : ', back at the camp under the green ! on the map'}.
         </span>
       )}
       {wounded.map((u) => (

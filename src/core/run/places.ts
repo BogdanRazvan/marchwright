@@ -294,7 +294,7 @@ function questChoice(ctx: GameCtx, id: string): EventChoice {
   const needs = needsText(ctx, q.needs);
   return {
     label: `${q.name}${q.cost ? ` (${q.cost} gold)` : ''}: ${rewardsText(ctx, q.rewards)}${needs ? `. Needs ${needs}` : ''}`,
-    result: `${q.text} Your unit sets out, and will meet you at the camp ahead (the tent on the map).`,
+    result: `${q.text} Your unit sets out, and will meet you at the camp ahead (the green ! on the map).`,
     outcomes: [{ kind: 'sendAway', quest: id }],
     ...(q.needs ? { requires: q.needs } : {}),
     ...(q.cost ? { pay: q.cost } : {}),

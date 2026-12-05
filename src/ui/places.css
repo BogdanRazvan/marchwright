@@ -71,7 +71,7 @@
 .warband-overlay .warband-notes {
   color: inherit;
 }
-/* A promise mark on a map place: the tent of a quest camp. */
+/* A small mark on a map place: the eye of a place a watchtower saw. */
 .map-mark path {
   fill: #e9d9b0;
   stroke: #2a1d10;

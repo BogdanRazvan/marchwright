@@ -17,6 +17,8 @@ quests to be better highlighted, “maybe also a ! with a glow”.
 - **The marker:** a pin-shaped badge above the place in the promise's colour (bounty red, caravan gold,
   camp green) with an ivory “!”, an ink outline and the golden halo, over a soft gold glow. It bobs and
   the glow breathes (1.8 s) unless the player prefers reduced motion. Its tooltip names the promise.
+- **The tent is gone:** the small tent on a quest camp's top left (spec 0059) is no longer drawn; the
+  camp shows only while a unit is away, by its green “!”. The texts that named the tent now name the “!”.
 - **The place:** never faded like other places ahead, and it carries the golden halo the open places use.
 
 ## Acceptance

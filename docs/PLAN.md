@@ -2237,3 +2237,9 @@ Your ask: highlight the quests better, with a glowing “!”. The place your bo
 your away unit's camp waits at now has a “!” badge in the promise's colour floating above it over a soft
 gold glow (it bobs gently, still under reduced motion), and the place itself is drawn at full strength with
 the golden halo instead of fading with the rest. Drawing only.
+
+## Change: no tent on the quest camp (2026-12-05, spec 0065)
+
+Your note: a place still had an icon at its top left. That was the quest camp's tent from spec 0059, missed
+when the top-right badges went. It is gone; the camp is marked only while a unit is away, by its green “!”,
+and the quest and warband texts now point to the “!”. Drawing and text only.

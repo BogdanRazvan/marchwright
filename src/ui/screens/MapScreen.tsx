@@ -163,7 +163,7 @@ export function MapScreen() {
       ? 'Your bounty names this elite.'
       : n.mark?.kind === 'caravan'
         ? 'Your cart is bound for this shop.'
-        : n.mark?.kind === 'camp'
+        : n.mark?.kind === 'camp' && run.away
           ? 'Your quest camp: the unit away comes back here.'
           : null;
   const count = (t: string): number => nodes.filter((n) => n.type === t).length;
@@ -236,7 +236,6 @@ export function MapScreen() {
                 : {})}
             >
               <PaperPlace id={n.id} type={n.type} r={r} raised={canGo || done} />
-              {n.mark?.kind === 'camp' && <CampMark r={r} />}
               {(n.mark?.kind === 'bounty' || n.mark?.kind === 'caravan') && (
                 <TargetRing
                   kind={n.mark.kind}
@@ -613,17 +612,6 @@ function PaperPlace({
 }
 
 const circlePath = (r: number): string => `M${-r} 0A${r} ${r} 0 1 0 ${r} 0A${r} ${r} 0 1 0 ${-r} 0Z`;
-
-/** A quest camp (spec 0059 step 3): a small tent on the place's shoulder, where the unit away comes back. */
-function CampMark({ r }: { r: number }) {
-  return (
-    <g className="map-mark camp" transform={`translate(${-r * 0.75},${-r * 0.8})`}>
-      <title>Your quest camp: the unit away comes back here</title>
-      <path d="M-13 9L0 -11L13 9Z" />
-      <path d="M-3 9L0 1L3 9Z" />
-    </g>
-  );
-}
 
 /** A promise's target (spec 0059 step 4, drawn as rings since spec 0063): a bounty's elite in a red double
  * ring, the caravan's shop in a dashed gold ring; both thicker while the promise is yours. */
