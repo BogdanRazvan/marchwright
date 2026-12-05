@@ -625,7 +625,8 @@ class Battle {
         damageTaken: u.dmgTaken,
         healing: u.healing,
         survived: u.alive,
-        hpEnd: u.alive ? Math.max(0, Math.min(100, Math.round((100 * Math.max(0, u.hp)) / this.maxHp(u)))) : 0,
+        // A unit still standing keeps at least 1%: 0 means it fell (spec 0059 step 4).
+        hpEnd: u.alive ? Math.max(1, Math.min(100, Math.round((100 * Math.max(0, u.hp)) / this.maxHp(u)))) : 0,
         ...(u.setup !== undefined ? { setup: u.setup } : {}),
       })),
     };

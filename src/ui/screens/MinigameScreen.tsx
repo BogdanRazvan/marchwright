@@ -1,6 +1,6 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { BattleUnitSetup, GameCtx, MinigamePhase, OwnedUnit, UnitUid } from '../../core';
-import { isSkillGame, unitPower, wagerPayout } from '../../core';
+import { isSkillGame, scoreRange, unitPower, wagerPayout } from '../../core';
 import { Gold } from '../components/Icon';
 import { ItemIcon, UnitPortrait } from '../components/info';
 import { stars } from '../format';
@@ -63,6 +63,13 @@ const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
 };
 
 /**
+ * The skill game started in this page (its run seed and place). A skill game's progress lives only in its
+ * panel, so one that loads mid play was left by a reload: it counts as played and lost (review finding),
+ * or a reload would be a free retry with the layout already known.
+ */
+let startedHere: string | null = null;
+
+/**
  * A minigame place (spec 0059 step 5): the intro with its stake and reward, the gauntlet's panel between
  * waves, and how it ended. The fights themselves play on the battle screen.
  */
@@ -71,6 +78,19 @@ export function MinigameScreen() {
   const [side, setSide] = useState<0 | 1 | null>(null);
   const [pick, setPick] = useState<UnitUid | null>(null);
   const finish = useCallback((score: number) => void dispatch({ type: 'minigameFinish', score }), [dispatch]);
+  const here = run?.phase.kind === 'minigame' ? `${run.seed}:${run.phase.node}` : null;
+  const skill = run?.phase.kind === 'minigame' && isSkillGame(run.phase.game) ? run.phase.game : null;
+  const forfeit =
+    skill !== null &&
+    run?.phase.kind === 'minigame' &&
+    run.phase.state.stage === 'playing' &&
+    startedHere !== here;
+  useEffect(() => {
+    if (!forfeit || !skill) return;
+    // The worst score: the bottom of the range, or every arrow through in the arrow storm.
+    const { min, max } = scoreRange(ctx, skill);
+    dispatch({ type: 'minigameFinish', score: skill === 'arrows' ? max : min });
+  }, [forfeit, skill, ctx, dispatch]);
   if (!run || run.phase.kind !== 'minigame') return null;
   const ph = run.phase;
   const db = ctx.content.db;
@@ -78,8 +98,10 @@ export function MinigameScreen() {
   const st = ph.state;
   const setup = ph.setup;
   const game = GAMES[ph.game];
-  const choose = (choice: 'play' | 'next' | 'stop' | 'leave', extra: object = {}) =>
+  const choose = (choice: 'play' | 'next' | 'stop' | 'leave', extra: object = {}): void => {
+    if (choice === 'play') startedHere = `${run.seed}:${ph.node}`;
     dispatch({ type: 'minigameChoose', choice, ...extra });
+  };
   const unitOf = (uid: UnitUid | null | undefined): OwnedUnit | undefined =>
     run.units.find((u) => u.uid === uid);
 
@@ -98,7 +120,7 @@ export function MinigameScreen() {
   );
   const mine = (u: OwnedUnit | undefined, note?: string) =>
     u && (
-      <figure className="place-unit">
+      <figure key={u.uid} className="place-unit">
         <UnitPortrait def={u.def} size={64} animate={false} />
         <figcaption>
           <b>{db.units[u.def]?.name}</b>
@@ -118,7 +140,9 @@ export function MinigameScreen() {
     </button>
   );
 
-  if (st.stage === 'playing') {
+  if (st.stage === 'playing' && forfeit) {
+    body = <p className="event-text">You walked away mid game. It counts as played.</p>;
+  } else if (st.stage === 'playing') {
     body =
       setup.game === 'archery' ? (
         <Archery shots={setup.shots} finish={finish} />
@@ -348,14 +372,14 @@ export function MinigameScreen() {
           Lose: it is wounded.
         </p>
         <div className="place-row brawl-row">
-          {mine(u, `power ${u ? unitPower(ctx, u) : 0}`)}
+          {mine(u, `base power ${u ? unitPower(ctx, u) : 0}`)}
           <span className="brawl-vs">against</span>
           <figure className="place-unit champion">
             <UnitPortrait def={champ.def} size={64} animate={false} />
             <figcaption>
               <b>{db.units[champ.def]?.name}</b>
               <span>
-                {stars(db.units[champ.def]?.stars ?? 1)} power {unitPower(ctx, champ)}
+                {stars(db.units[champ.def]?.stars ?? 1)} base power {unitPower(ctx, champ)}
               </span>
             </figcaption>
           </figure>

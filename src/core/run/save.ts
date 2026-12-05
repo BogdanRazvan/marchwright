@@ -128,6 +128,29 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
       (!Array.isArray(mg.setup.cards) || mg.setup.cards.some((c) => !ctx.content.db.units[String(c)]))
     )
       return 'minigame cards';
+    // Each game's own lists, so a truncated save is dropped instead of breaking its panel.
+    const su = mg.setup;
+    const list = (x: unknown, ok: (e: unknown) => boolean): boolean => Array.isArray(x) && x.every(ok);
+    const num = (e: unknown): boolean => typeof e === 'number' && Number.isFinite(e);
+    const nums =
+      (...keys: string[]) =>
+      (e: unknown): boolean =>
+        isObj(e) && keys.every((k) => num(e[k]));
+    const team = (e: unknown): boolean => list(e, (u) => isObj(u) && !!ctx.content.db.units[String(u.def)]);
+    const fine: Record<string, () => boolean> = {
+      wager: () => list(su.sides, team) && list(su.power, num),
+      puzzle: () => team(su.enemy) && list(su.units, (u) => typeof u === 'string'),
+      gauntlet: () => list(su.waves, team),
+      brawl: () => isObj(su.champion) && !!ctx.content.db.units[String(su.champion.def)],
+      archery: () => list(su.shots, nums('start', 'speed')),
+      bones: () => list(su.rolls, num),
+      memory: () => true,
+      shell: () => list(su.rounds, (r) => isObj(r) && num(r.start) && list(r.swaps, (w) => list(w, num))),
+      arrows: () => list(su.arrows, nums('t', 'x')),
+      catapult: () => num(su.target) && list(su.wind, num),
+      bridge: () => list(su.gusts, nums('t', 'push')),
+    };
+    if (!(fine[String(su.game)]?.() ?? false)) return 'minigame setup';
     if (!isObj(mg.state) || !['intro', 'playing', 'between', 'done'].includes(String(mg.state.stage)))
       return 'minigame state';
   }

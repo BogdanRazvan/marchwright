@@ -214,6 +214,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'buySlot':
       if (!MANAGE_PHASES.has(ph.kind)) fail('Cannot manage the warband right now');
+      // Only the chosen units fight a puzzle board (spec 0059 step 5): a slot there buys nothing.
+      if (ph.kind === 'prepare' && ph.only) fail('No board slots at a puzzle board');
       buySlot(ctx, s);
       return;
 
@@ -642,7 +644,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       // A place built on an event (spec 0059): it rolls its offer now (or uses what a watchtower saw).
       const ev = placeEvent(ctx, node.type);
       if (!ev) fail(`No event for ${node.type}`);
-      const rolled = seen?.kind === 'offer' ? seen.rolled : rollPlace(ctx, s, ev, node);
+      let rolled = seen?.kind === 'offer' ? seen.rolled : rollPlace(ctx, s, ev, node);
+      // Quests a watchtower saw while nobody was away: with a unit away now, none are on offer.
+      if (rolled?.kind === 'quests' && s.away) rolled = { kind: 'quests', quests: [] };
       s.phase = mut<Phase>({
         kind: 'event',
         node: id,
@@ -712,8 +716,11 @@ function battleReward(
   return { gold, item };
 }
 
-/** Fights that put your board on the field: losing one loses the caravan's cart (spec 0059 step 4). */
-const SOLO_FIGHTS: ReadonlySet<BattleContext> = new Set(['duel', 'brawl', 'gauntlet', 'wager', 'puzzle']);
+/**
+ * Fights that don't put your board on the field: losing one keeps the caravan's cart (spec 0059 step 4).
+ * Minigame fights return through `settleMinigame` before the cart is checked, so they keep it too.
+ */
+const SOLO_FIGHTS: ReadonlySet<BattleContext> = new Set(['duel']);
 
 function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): void {
   const node = s.map.nodes[nodeId];

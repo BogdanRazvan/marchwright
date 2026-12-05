@@ -9,7 +9,7 @@ import { autoPlace } from '../run/enemies';
 import { withWound } from '../run/places';
 import { unitPower } from '../run/power';
 import { mut } from '../run/stream';
-import type { BattleContext, BattleReward, MinigamePhase, OwnedUnit, Phase, RunState } from '../run/types';
+import type { BattleContext, BattleReward, MinigamePhase, OwnedUnit, Phase } from '../run/types';
 
 /** Fight two lines on open ground, seeded by the place and `key`. */
 export function fightOut(
@@ -82,5 +82,3 @@ export function wound(ctx: GameCtx, s: Draft, uid: UnitUid): void {
 export function endHealth(result: BattleResult, index: number): number {
   return result.stats.find((x) => x.team === 'player' && x.setup === index)?.hpEnd ?? 0;
 }
-
-export type { RunState };

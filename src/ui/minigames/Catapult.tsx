@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useGame } from '../store';
-import { type GameProps, motionScale, useKeys, useLoop } from './shared';
+import { type GameProps, motionScale, useKeys, useLater, useLoop } from './shared';
 
 const W = 640;
 const H = 260;
@@ -26,6 +26,7 @@ export function Catapult({
   finish,
 }: GameProps & { readonly target: number; readonly wind: readonly number[] }) {
   const { ctx } = useGame();
+  const later = useLater();
   const shots = ctx.config.places.minigame.catapult.shots;
   const [scale] = useState(motionScale);
   const [angle, setAngle] = useState(45);
@@ -39,7 +40,7 @@ export function Catapult({
     const next = [...marks, { x: f.land, hit: Math.abs(f.land - target) <= HIT }];
     setMarks(next);
     setFlight(null);
-    if (next.length >= shots) window.setTimeout(() => finish(next.filter((m) => m.hit).length), 900);
+    if (next.length >= shots) later(() => finish(next.filter((m) => m.hit).length), 900);
     else setShot((n) => n + 1);
   };
   useLoop(flight !== null, (dt) => {

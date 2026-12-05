@@ -160,6 +160,8 @@ export function sellValue(ctx: GameCtx, def: UnitId): number {
 
 /** Price of the next extra board slot, or null when no more can be bought. */
 export function nextSlotPrice(ctx: GameCtx, s: RunState | Draft): number | null {
+  // None on sale at a puzzle board (spec 0059 step 5): only the chosen units fight there.
+  if (s.phase.kind === 'prepare' && s.phase.only) return null;
   return ctx.config.run.extraSlotPrices[s.boughtSlots] ?? null;
 }
 

@@ -8,7 +8,7 @@ import {
   SKILL_GAMES,
   skillReward,
 } from '../src/core/minigames/panel';
-import { wagerPayout } from '../src/core/minigames/wager';
+import { noWinner, wagerPayout } from '../src/core/minigames/wager';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
 import type { MinigameKind, MinigameSetup, OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
@@ -466,5 +466,57 @@ describe('the roll of 11 (AC-5.3)', () => {
       s = ok({ ...s, phase: { kind: 'map' }, path: s.path.slice(0, -1) }, { type: 'chooseNode', node });
     }
     expect(new Set(seen).size).toBe(MINIGAMES.length);
+  });
+});
+
+describe('review fixes (spec 0059 steps 4 to 6)', () => {
+  it('wager: no clear winner (both down, or both standing at the time limit) refunds the bet', () => {
+    const u = (team: 'player' | 'enemy', survived: boolean) => ({ team, setup: 0, survived });
+    expect(noWinner([u('player', true), u('enemy', true)])).toBe(true);
+    expect(noWinner([u('player', false), u('enemy', false)])).toBe(true);
+    expect(noWinner([u('player', true), u('enemy', false)])).toBe(false);
+    // A summon left standing does not count as a band.
+    expect(noWinner([u('player', false), { team: 'enemy', survived: true }])).toBe(true);
+  });
+
+  it('puzzle: no board slots on sale at the puzzle board', () => {
+    const s = ok(arrive('puzzle', [strong(1, 1)]), { type: 'minigameChoose', choice: 'play' });
+    expect(err(s, { type: 'buySlot' })).toMatch(/puzzle/);
+  });
+
+  it('a lost minigame fight keeps the caravan cart', () => {
+    const s0 = arrive('puzzle', [frail(1, 1)]);
+    const shop = Object.keys(s0.map.nodes)[0]!;
+    let s: RunState = { ...s0, caravan: { shop } };
+    s = ok(ok(ok(s, { type: 'minigameChoose', choice: 'play' }), { type: 'startBattle', seed: 1 }), {
+      type: 'finishBattle',
+    });
+    expect(done(s).outcome).toBe('lost');
+    expect(s.caravan).toEqual({ shop });
+  });
+
+  it('memory: with fewer pairs laid out, finding them all still wins the unit', () => {
+    let s = play('memory');
+    const m = setupFor(s, 'memory');
+    const two = m.cards.filter((c) => c === m.cards[0] || c === m.prize);
+    s = { ...s, phase: { ...s.phase, setup: { ...m, cards: two } } } as RunState;
+    const all = ok(s, { type: 'minigameFinish', score: two.length / 2 });
+    expect(done(all).joined).toBe(m.prize);
+  });
+
+  it('a truncated minigame save is refused', () => {
+    for (const [g, key] of [
+      ['archery', 'shots'],
+      ['bones', 'rolls'],
+      ['shell', 'rounds'],
+      ['arrows', 'arrows'],
+      ['catapult', 'wind'],
+      ['bridge', 'gusts'],
+    ] as const) {
+      const s = play(g);
+      const { [key]: _gone, ...rest } = setupOf(s) as unknown as Record<string, unknown>;
+      const broken = { ...s, phase: { ...s.phase, setup: rest } } as unknown as RunState;
+      expect(loadSave(ctx, serializeSave(broken, 0)).ok, g).toBe(false);
+    }
   });
 });

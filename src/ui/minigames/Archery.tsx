@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useGame } from '../store';
-import { type GameProps, motionScale, sweep, useKeys, useLoop } from './shared';
+import { type GameProps, motionScale, sweep, useKeys, useLater, useLoop } from './shared';
 
 const W = 640;
 const H = 150;
@@ -14,6 +14,7 @@ export function Archery({
   finish,
 }: GameProps & { readonly shots: readonly { readonly start: number; readonly speed: number }[] }) {
   const { ctx } = useGame();
+  const later = useLater();
   const cfg = ctx.config.places.minigame.archery;
   const [hits, setHits] = useState<boolean[]>([]);
   /** Set the moment a shot is loosed, so a second press in the same frame can't count twice. */
@@ -36,7 +37,7 @@ export function Archery({
     const next = [...hits, hit];
     setHits(next);
     setPause(true);
-    window.setTimeout(() => {
+    later(() => {
       if (next.length >= shots.length) finish(next.filter(Boolean).length);
       else {
         setT(0);

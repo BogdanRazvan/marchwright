@@ -29,4 +29,12 @@ describe('carried health (AC-3.2)', () => {
     expect(enemy?.survived).toBe(false);
     expect(enemy?.hpEnd).toBe(0);
   });
+
+  it('a living unit ends with at least 1% health, even at a sliver (review)', () => {
+    // A dummy that starts at 1 health of thousands, untouched: its share rounds to 0 without the floor.
+    const r = battle([setup('t_dummy', 3, 6, { hpPct: 0 })], [setup('t_frail', 0, 0)]);
+    const me = r.stats.find((s) => s.team === 'player');
+    if (me?.survived) expect(me.hpEnd).toBeGreaterThanOrEqual(1);
+    for (const s of r.stats) if (s.survived) expect(s.hpEnd).toBeGreaterThanOrEqual(1);
+  });
 });

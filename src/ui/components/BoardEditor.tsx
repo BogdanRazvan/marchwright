@@ -517,7 +517,10 @@ function BuySlotButton() {
   const { ctx, run, dispatch } = useGame();
   if (!run) return null;
   const price = nextSlotPrice(ctx, run);
-  if (price === null) return <span className="dim small">All extra slots bought</span>;
+  if (price === null)
+    return run.phase.kind === 'prepare' && run.phase.only ? null : (
+      <span className="dim small">All extra slots bought</span>
+    );
   return (
     <button
       className="btn tiny"

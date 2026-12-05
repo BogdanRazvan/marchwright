@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useGame } from '../store';
-import { type GameProps, motionScale, useKeys, useLoop } from './shared';
+import { type GameProps, motionScale, useKeys, useLater, useLoop } from './shared';
 
 const W = 640;
 const H = 340;
@@ -27,6 +27,7 @@ export function Arrows({
   finish,
 }: GameProps & { readonly arrows: readonly { readonly t: number; readonly x: number }[] }) {
   const { ctx } = useGame();
+  const later = useLater();
   const cfg = ctx.config.places.minigame.arrows;
   const [scale] = useState(motionScale);
   const fall = FALL / scale;
@@ -65,8 +66,8 @@ export function Arrows({
     sent.current = true;
     setRunning(false);
     // Sent once; not cleared on a redraw, or the score would never reach the core.
-    window.setTimeout(() => finish(st.through), 500);
-  }, [ended, finish, st.through]);
+    later(() => finish(st.through), 500);
+  }, [ended, finish, st.through, later]);
 
   useKeys(
     (k) => {

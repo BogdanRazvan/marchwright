@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../store';
-import { type GameProps, motionScale, useKeys, useLoop } from './shared';
+import { type GameProps, motionScale, useKeys, useLater, useLoop } from './shared';
 
 const W = 640;
 const H = 220;
@@ -29,6 +29,7 @@ export function Bridge({
   finish,
 }: GameProps & { readonly gusts: readonly { readonly t: number; readonly push: number }[] }) {
   const { ctx } = useGame();
+  const later = useLater();
   const seconds = ctx.config.places.minigame.bridge.seconds;
   const [scale] = useState(motionScale);
   const [running, setRunning] = useState(false);
@@ -59,8 +60,8 @@ export function Bridge({
     if (!over || sent.current) return;
     sent.current = true;
     setRunning(false);
-    window.setTimeout(() => finish(st.fell ? 0 : 1), 700);
-  }, [over, st.fell, finish]);
+    later(() => finish(st.fell ? 0 : 1), 700);
+  }, [over, st.fell, finish, later]);
 
   useKeys(
     (k) => {

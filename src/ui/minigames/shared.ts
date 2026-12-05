@@ -10,6 +10,25 @@ export function motionScale(): number {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.7 : 1;
 }
 
+/** `later(fn, ms)`: a timeout that is cleared if the panel unmounts first (a late finish is a no-op anyway). */
+export function useLater(): (fn: () => void, ms: number) => void {
+  const ids = useRef(new Set<number>());
+  useEffect(() => {
+    const live = ids.current;
+    return () => {
+      for (const id of live) window.clearTimeout(id);
+      live.clear();
+    };
+  }, []);
+  return (fn, ms) => {
+    const id = window.setTimeout(() => {
+      ids.current.delete(id);
+      fn();
+    }, ms);
+    ids.current.add(id);
+  };
+}
+
 /** Calls `step(dt)` each frame while `running`, and redraws. `dt` is in seconds, at most 1/20. */
 export function useLoop(running: boolean, step: (dt: number) => void): void {
   const ref = useRef(step);
@@ -51,7 +70,8 @@ export function useKeys(
       // A focused button already answers Space and Enter with a click.
       if (t && t.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
       if (game(e.key)) e.preventDefault();
-      if (e.repeat && e.key === ' ') return;
+      // A held key fires once (a repeat could roll the bones into a skull); held arrows still step a slider.
+      if (e.repeat && !e.key.startsWith('Arrow')) return;
       ref.current.down(e.key, e);
     };
     const onUp = (e: KeyboardEvent): void => ref.current.up?.(e.key, e);

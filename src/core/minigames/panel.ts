@@ -202,7 +202,15 @@ export function finishPanel(ctx: GameCtx, s: Draft, ph: MinigamePhase, raw: numb
   const score = Math.max(min, Math.min(max, Math.round(raw)));
   const pay = skillReward(ctx, ph.game, score);
   let joined: MinigameState['joined'];
-  if (pay.unit && ph.setup.game === 'memory' && ph.setup.prize && canJoin(ctx, s, ph.setup.prize)) {
+  // Memory pays its unit for every pair on the board, even when a small pool laid out fewer than the config.
+  const allPairs =
+    ph.setup.game === 'memory' && ph.setup.cards.length > 0 && score >= ph.setup.cards.length / 2;
+  if (
+    (pay.unit || allPairs) &&
+    ph.setup.game === 'memory' &&
+    ph.setup.prize &&
+    canJoin(ctx, s, ph.setup.prize)
+  ) {
     joinUnit(ctx, s, ph.setup.prize);
     joined = ph.setup.prize;
   }

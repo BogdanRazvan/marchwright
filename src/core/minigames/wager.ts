@@ -1,7 +1,8 @@
 /**
  * The wager pit (spec 0059 step 5): two AI sides of the floor's budget fight; you back one with 5, 10 or 15
  * gold. A win pays bet × (1 + other side's power / your side's power), clamped, so backing the stronger
- * side pays less; the winnings over the stake never pass the cap. A simultaneous wipe refunds the bet.
+ * side pays less; the winnings over the stake never pass the cap. A simultaneous wipe, or both sides still
+ * standing at the time limit, refunds the bet.
  */
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
@@ -36,6 +37,22 @@ export function wagerPayout(ctx: GameCtx, power: readonly number[], side: 0 | 1,
   return bet + Math.min(ctx.config.places.minigame.maxGold, Math.round(bet * (mult - 1)));
 }
 
+/**
+ * No clear winner: both bands down together, or both still standing at the time limit (where the battle
+ * names the far band the winner). Either way the bet comes back.
+ */
+export function noWinner(
+  stats: readonly {
+    readonly team: 'player' | 'enemy';
+    readonly setup?: number;
+    readonly survived: boolean;
+  }[],
+): boolean {
+  const standing = (team: 'player' | 'enemy'): boolean =>
+    stats.some((x) => x.team === team && x.setup !== undefined && x.survived);
+  return standing('player') === standing('enemy');
+}
+
 export function playWager(ctx: GameCtx, s: Draft, ph: MinigamePhase, side?: 0 | 1, bet?: number): void {
   if (ph.setup.game !== 'wager') fail('Not a wager');
   if (side !== 0 && side !== 1) fail('Pick a side');
@@ -44,9 +61,7 @@ export function playWager(ctx: GameCtx, s: Draft, ph: MinigamePhase, side?: 0 | 
   s.gold -= bet;
   const [a = [], b = []] = ph.setup.sides;
   const { input, result } = fightOut(ctx, s, ph.node, 'wager', a, b);
-  const standing = (team: 'player' | 'enemy'): boolean =>
-    result.stats.some((x) => x.team === team && x.setup !== undefined && x.survived);
-  const wipe = !standing('player') && !standing('enemy');
+  const wipe = noWinner(result.stats);
   const winner = result.winner === 'player' ? 0 : 1;
   const won = !wipe && winner === side;
   const gold = wipe ? bet : won ? wagerPayout(ctx, ph.setup.power, side, bet) : 0;

@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import type { UnitId } from '../../core';
 import { UnitPortrait } from '../components/info';
 import { useGame } from '../store';
-import type { GameProps } from './shared';
+import { type GameProps, useLater } from './shared';
 
 /** Columns of the card grid, and how long a wrong pair stays face up (ms). */
 const COLS = 4;
@@ -14,6 +14,7 @@ const SHOW_MS = 900;
  */
 export function Memory({ cards, finish }: GameProps & { readonly cards: readonly UnitId[] }) {
   const { ctx } = useGame();
+  const later = useLater();
   const cfg = ctx.config.places.minigame.memory;
   const db = ctx.content.db;
   const [found, setFound] = useState<number[]>([]);
@@ -21,6 +22,8 @@ export function Memory({ cards, finish }: GameProps & { readonly cards: readonly
   const [tries, setTries] = useState(0);
   const [over, setOver] = useState(false);
   const grid = useRef<(HTMLButtonElement | null)[]>([]);
+  // The pairs actually laid out: a small pool may hold fewer than the configured count.
+  const pairs = cards.length / 2;
 
   const flip = (i: number): void => {
     if (over || up.length >= 2 || up.includes(i) || found.includes(i)) return;
@@ -32,14 +35,14 @@ export function Memory({ cards, finish }: GameProps & { readonly cards: readonly
     setTries(used);
     const match = cards[a] === cards[b];
     const nowFound = match ? [...found, a, b] : found;
-    window.setTimeout(
+    later(
       () => {
         setFound(nowFound);
         setUp([]);
-        const pairs = nowFound.length / 2;
-        if (pairs >= cfg.pairs || used >= cfg.tries) {
+        const got = nowFound.length / 2;
+        if (got >= pairs || used >= cfg.tries) {
           setOver(true);
-          window.setTimeout(() => finish(pairs), 500);
+          later(() => finish(got), 500);
         }
       },
       match ? 300 : SHOW_MS,
@@ -56,7 +59,7 @@ export function Memory({ cards, finish }: GameProps & { readonly cards: readonly
 
   return (
     <div className="panel-play">
-      <div className="memory-grid" role="grid" aria-label="Face down cards">
+      <div className="memory-grid" role="group" aria-label="Face down cards">
         {cards.map((def, i) => {
           const open = up.includes(i) || found.includes(i);
           return (
@@ -82,7 +85,7 @@ export function Memory({ cards, finish }: GameProps & { readonly cards: readonly
         })}
       </div>
       <p className="panel-status" aria-live="polite">
-        Pairs {found.length / 2} of {cfg.pairs} · tries left {cfg.tries - tries}
+        Pairs {found.length / 2} of {pairs} · tries left {cfg.tries - tries}
       </p>
     </div>
   );

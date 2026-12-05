@@ -88,6 +88,38 @@ describe('quests (AC-2.1)', () => {
     expect(s.away?.quest).toBe('train_masters');
   });
 
+  it('with a unit away, a second quest is refused, and quests a watchtower saw earlier are gone (review)', () => {
+    const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
+    let s = withRoll(ok(s0, { type: 'chooseNode', node }), {
+      kind: 'quests',
+      quests: ['train_masters', 'carry_tribute'],
+    });
+    const away = ok(s, { type: 'eventChoose', index: choiceIndex(s, (l) => l.startsWith('Train')), uid: 3 });
+    // Forcing the offer back onto the same place: the second send is refused, the first unit kept.
+    s = withRoll(away, { kind: 'quests', quests: ['train_masters', 'carry_tribute'] });
+    if (s.phase.kind === 'event') s = { ...s, phase: { ...s.phase, chosen: null } };
+    const i = choiceIndex(s, (l) => l.startsWith('Carry'));
+    expect(err(s, { type: 'eventChoose', index: i, uid: 2 })).toBe('A unit is already away on a quest');
+    // A watchtower saw this place's quests before the unit left: arriving now offers none.
+    const scouted: RunState = {
+      ...away,
+      // Its camp is far ahead, so it is still away when the place opens.
+      away: {
+        ...away.away!,
+        due: null,
+        camp: Object.values(away.map.nodes).find((n) => n.floor === 15)!.id,
+      },
+      phase: { kind: 'map' },
+      path: s0.path,
+      scouted: {
+        [node]: { kind: 'offer', rolled: { kind: 'quests', quests: ['train_masters', 'carry_tribute'] } },
+      },
+    };
+    const at = ok(scouted, { type: 'chooseNode', node });
+    expect(at.phase.kind === 'event' && at.phase.rolled).toEqual({ kind: 'quests', quests: [] });
+    expect(at.away?.unit.uid).toBe(3);
+  });
+
   it('never sends your last board unit', () => {
     const { s: s0, node } = before(8, 'quest', [board(1, 'squire', 3)], { gold: 30 });
     let s = ok(s0, { type: 'chooseNode', node });

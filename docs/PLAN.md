@@ -1904,3 +1904,37 @@ uncommitted unit changes don't count:
 | Panel games, weight 22 (on) | 34.2%    | 64.2%         | 2.92                  |
 
 More minigames means fewer battles and a little more gold, so the bot wins more. Not tuned in this step.
+
+### 2026-12-05: Spec 0059 steps 4 to 6, review fixes
+
+From `docs/reviews/2026-12-05-raz-modex-dao-line-0059-steps-4-6.md`:
+
+- A quest a watchtower scouted is gone once a unit is away, and `sendAway` refuses a second quest, so the
+  first unit can no longer be overwritten and lost.
+- Reloading mid play of a skill game (archery, memory, arrow storm, catapult, bridge) now counts as played:
+  the screen sees the game was not started in this page and pays the worst score. No free retries.
+- A wager with no clear winner (both bands down, or both standing at the time limit) refunds the bet.
+- No board slots on sale at the puzzle board (the core, the bot and the button agree).
+- A living unit ends a battle with at least 1% health, so a siege or gauntlet never counts it as fallen.
+- `SOLO_FIGHTS` holds only the duel: minigame fights return before the caravan check and keep the cart.
+- Memory pays its unit for every pair laid out, even if a small pool gave fewer than 6.
+- Saves check each minigame's own lists, so a truncated save is dropped instead of breaking a panel.
+- A held key no longer repeats a roll or a pick (held arrows still step the catapult sliders).
+- Puzzle row keys, "base power" labels on the brawl, `role="group"` on the memory cards, and the panel
+  timers are cleared on unmount.
+
+Known limit: skill scores come from the screen. The core clamps them to each game's range, so the cap of
+18 gold holds, but a hand made `minigameFinish` right after `play` pays the best score. Fine for a single
+player game; the reload rule above closes the easy retry.
+
+Sim baselines: every "before" in steps 4 to 6 ran on a clean copy of the last commit, which is why they
+differ (30.2, 29.8, 31.6): each step's commit changed the game the next step measured from.
+
+`npm run sim -- --runs 500`, clean copy of 3c2bdd5 plus these fixes:
+
+| Rule                  | Win rate | Act 1 cleared | Minigame visits a run |
+| --------------------- | -------- | ------------- | --------------------- |
+| Before: step 6        | 34.2%    | 64.2%         | 2.92                  |
+| After: review fixes   | 33.8%    | 64.2%         | 2.92                  |
+
+The small drop is the bot no longer buying a useless slot at the puzzle board, and wager refunds.

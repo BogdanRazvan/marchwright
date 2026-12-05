@@ -428,6 +428,7 @@ export function pickable(ctx: GameCtx, s: State, choice: EventChoice): OwnedUnit
 
 /** The picked unit goes away on the quest; the camp is the place its quest place marked. */
 export function sendAway(s: Draft, quest: string, uid: UnitUid, from: NodeId): void {
+  if (s.away) fail('A unit is already away on a quest');
   const u = s.units.find((x) => x.uid === uid);
   if (!u) fail('No such unit');
   const camp = Object.values(s.map.nodes).find((n) => n.mark?.kind === 'camp' && n.mark.from === from);
