@@ -17,6 +17,7 @@ import { givesUpLine, nodeBlurb, nodeLabel, prizeLabel, stars, tollLabel } from 
 import { WarbandNotes } from '../components/WarbandNotes';
 import { ActFloor, PanelButtons, RunStats } from '../components/TopBar';
 import { midRoad, roadPath, type Pt } from '../mapRoads';
+import { pennantFold, pennantFrames, pennantPath } from '../pennant';
 import '../places.css';
 import { useGame } from '../store';
 
@@ -35,7 +36,8 @@ const PAD_BOTTOM = 136;
  * Spec 0060 lays the act out as three themed lanes with side branches; the card names both.
  * Spec 0061 draws it as a war table: places are wax seals pinned to the map.
  * Spec 0062 inks it: places ahead are stamps, roads are roads with bridges where they cross, a legend
- * names the kinds of place, and the run's status sits in the margins instead of a top bar.
+ * names the kinds of place, and the run's status sits in the margins instead of a top bar. Where you
+ * stand is a waving pennant on the seal's pin.
  */
 export function MapScreen() {
   const { ctx, run, dispatch } = useGame();
@@ -186,13 +188,8 @@ export function MapScreen() {
               {n.mark?.kind === 'bounty' && <SealMark r={r} held={run.bounty?.target === n.id} />}
               {n.mark?.kind === 'caravan' && <CartMark r={r} held={run.caravan?.shop === n.id} />}
               {run.scouted[n.id] && <SeenMark r={r} />}
-              {done && <circle r={r + 5} className="node-visited" />}
-              {n.id === current && (
-                <g className="here-flag" transform={`translate(${r * 0.35},${-r - 4})`}>
-                  <path d="M0 0V-38" className="flag-pole" />
-                  <path d="M0 -38H24L18 -30L24 -22H0Z" className="flag-cloth" />
-                </g>
-              )}
+              {done && n.id !== current && <circle r={r + 5} className="node-visited" />}
+              {n.id === current && <HerePennant r={r} />}
               {canGo && (
                 <foreignObject x={-r - 8} y={-r - 8} width={(r + 8) * 2} height={(r + 8) * 2}>
                   <button
@@ -318,6 +315,48 @@ function MapRoad({ d, className }: { d: string; className: string }) {
       <path className="road-edge" d={d} />
       <path className="road-bed" d={d} />
       <path className="road-line" d={d} />
+    </g>
+  );
+}
+
+/** Whether the player asked for less motion: the pennant then hangs still. */
+const stillPennant = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+/**
+ * Where you stand (spec 0062, option A of round 3): a swallowtail pennant on a brass pole that rises from
+ * the seal's own pin, its cloth rippling in the wind. No ring around the seal.
+ */
+function HerePennant({ r }: { r: number }) {
+  const still = stillPennant();
+  const base = -r + 4;
+  const top = base - 36;
+  return (
+    <g className="here-flag">
+      <path d={`M0 ${base}V${top - 1}`} className="flag-pole" />
+      <g transform={`translate(0,${top})`}>
+        <path d={pennantPath(0)} className="flag-cloth">
+          {!still && (
+            <animate
+              attributeName="d"
+              dur="1.6s"
+              repeatCount="indefinite"
+              values={pennantFrames(pennantPath)}
+            />
+          )}
+        </path>
+        <path d={pennantFold(0)} className="flag-fold">
+          {!still && (
+            <animate
+              attributeName="d"
+              dur="1.6s"
+              repeatCount="indefinite"
+              values={pennantFrames(pennantFold)}
+            />
+          )}
+        </path>
+      </g>
+      <circle cy={top - 2} r={3} className="flag-knob" />
     </g>
   );
 }

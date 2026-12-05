@@ -2163,3 +2163,10 @@ two roads cross, checked over 40 seeds). The top bar is gone from the map: act, 
 cart and team are written in the top margin, Warband, Library and Recipes are ink tabs top right
 (`ActFloor`, `RunStats` and `PanelButtons` split out of `TopBar.tsx`), and a legend along the bottom
 names each kind of place on the map. Drawing only: no balance change, no save change.
+
+## Change: waving pennant where you stand (2026-12-05, spec 0062)
+
+Your pick (option A of fifteen, round 3), waving. The red ring and the flat flag around where you stand
+are gone: a swallowtail pennant on a brass pole now rises from the seal's own pin, and its cloth ripples
+(`src/ui/pennant.ts` draws the outline at four phases; an SVG `animate` morphs between them, off under
+reduced motion). Walked places keep a thin, faint red ring. Drawing only.

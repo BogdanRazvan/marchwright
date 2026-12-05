@@ -33,6 +33,10 @@ places you can pick and to draw the paths as roads, paths or bridges.
   tabs for Warband (W), Library (L) and Recipes (R), then the seed.
 - **Legend:** along the bottom edge: “Legend”, then each kind of place on this map as its ink stamp
   and name. It leaves the bottom right corner to the menu and sound buttons.
+- **Where you stand** (round 3, option A, 2026-12-05): no ring around the seal. A swallowtail pennant
+  in ink red on a brass pole rises from the seal's own pin, with a gilt knob; its cloth ripples (an
+  SVG morph of the outline, 1.6 s) and hangs still under reduced motion. Walked places keep a thin,
+  faint red ring.
 - The hint reads “Click one of the coloured wax seals on floor N to march there.”
 
 ## Not in this change
@@ -47,5 +51,6 @@ places you can pick and to draw the paths as roads, paths or bridges.
 - Only open, walked and current places are wax; every other place is an ink stamp; no gold ring.
 - Roads out of where you stand are dirt roads, walked roads carry a red trail, reachable roads are
   dashed paths, the rest dotted; a road between two lanes carries a bridge.
+- Where you stand carries the waving pennant and no ring; walked places a faint thin ring.
 - The legend lists exactly the kinds of place on this map.
 - `npm run check` passes.
