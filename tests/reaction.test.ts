@@ -195,8 +195,8 @@ describe('dodges', () => {
 
 describe('damage over time colours', () => {
   it('follows the strongest element on the unit', () => {
-    expect(dotSchool(new Set(['poison', 'burn']))).toBe('fire');
-    expect(dotSchool(new Set(['chill']))).toBe('frost');
+    expect(dotSchool(new Set(['poison', 'fire']))).toBe('fire');
+    expect(dotSchool(new Set(['frost']))).toBe('frost');
     expect(dotSchool(new Set(['stun']))).toBeNull();
   });
 });

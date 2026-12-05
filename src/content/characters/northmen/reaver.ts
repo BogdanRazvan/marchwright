@@ -1,5 +1,4 @@
 import { defineCharacter } from '../define';
-import { ELEMENTS } from '../../elements';
 
 /** The Northmen raider line (spec 0048): a reaver, rime on his mail, axe and shield, a white wolf pelt. */
 export default defineCharacter({
@@ -78,7 +77,7 @@ export default defineCharacter({
       id: 'hew_reaver',
       name: 'Hew',
       description:
-        '[dmg:{0.0} damage]; on a [frost:chilled] enemy [dmg:+{0.0.breakChill.bonusPct}%] and the chill ends.',
+        '[dmg:{0.0} damage]; on a [frost:chilled ({ailment.frost.chilledAt}+ frost)] enemy [dmg:+{0.0.breakChill.bonusPct}%] and its frost ends.',
       headline: 'Break the ice',
       steps: [
         {
@@ -99,7 +98,7 @@ export default defineCharacter({
       name: 'Shatter',
       role: 'Breaks frozen foes: hits chilled enemies much harder.',
       description:
-        '[dmg:+{stats.flat.vsChilledPct}% damage] to [frost:chilled] enemies; every {0.everyN}th hit on one enemy [frost:chills {0.0.0.durationSec}s].',
+        '[dmg:+{stats.flat.vsChilledPct}% damage] to [frost:chilled ({ailment.frost.chilledAt}+ frost)] enemies; every {0.everyN}th hit on one enemy adds {0.0.0.stacks} [frost:frost].',
       headline: 'Bonus vs chilled',
       stats: { flat: { vsChilledPct: 60 } },
       triggers: [
@@ -110,16 +109,7 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [
-                {
-                  type: 'dot',
-                  id: 'chill',
-                  dps: { flat: 0 },
-                  durationSec: 2,
-                  damageType: 'magic',
-                  stats: ELEMENTS.frost.slow,
-                },
-              ],
+              effects: [{ type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 3 }],
             },
           ],
         },

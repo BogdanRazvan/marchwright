@@ -18,11 +18,10 @@ const CONTROL: Readonly<Record<string, { name: string; color: string }>> = {
   stun: { name: 'Stunned', color: '#f1c94b' },
   root: { name: 'Rooted', color: '#7fae4a' },
   taunt: { name: 'Taunted', color: '#d65a4a' },
-  burn: { name: 'Burning', color: '#f0803a' },
+  fire: { name: 'Burning', color: '#f0803a' },
   poison: { name: 'Poisoned', color: '#8fd14f' },
   bleed: { name: 'Bleeding', color: '#c2312b' },
-  chill: { name: 'Chilled', color: '#9fd6f5' },
-  frost: { name: 'Frozen', color: '#9fd6f5' },
+  frost: { name: 'Frost', color: '#9fd6f5' },
   stealth: { name: 'Hidden', color: '#9a8fb0' },
   block: { name: 'Blocking', color: '#cfe4f5' },
 };
@@ -125,6 +124,7 @@ export function UnitInspector({
                 style={CONTROL[s] ? { borderColor: CONTROL[s].color, color: CONTROL[s].color } : undefined}
               >
                 {statusName(s)}
+                {(now.stacks[s] ?? 0) > 1 ? ` ×${now.stacks[s]}` : ''}
               </span>
             ))}
           </div>
@@ -154,6 +154,7 @@ export function UnitInspector({
               line={describe(d.passive.description, d.passive, 'triggers', {
                 level: d.stars,
                 abilityPower: 0,
+                ailments: ctx.config.ailments,
               })}
             />
           </div>
@@ -168,6 +169,7 @@ export function UnitInspector({
               line={describe(ab.description, ab, 'ability', {
                 level: d.stars,
                 abilityPower: stats?.abilityPower ?? 0,
+                ailments: ctx.config.ailments,
               })}
             />
           </div>

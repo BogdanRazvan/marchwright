@@ -215,11 +215,10 @@ export function dodgeClip(
 
 /** Statuses whose damage ticks carry their element's colour, most telling first. */
 const DOT_STATUS: readonly (readonly [string, School])[] = [
-  ['burn', 'fire'],
+  ['fire', 'fire'],
   ['poison', 'poison'],
   ['bleed', 'blood'],
   ['frost', 'frost'],
-  ['chill', 'frost'],
 ];
 
 /** The school a damage-over-time tick shows, from the statuses on the unit (null if none match). */

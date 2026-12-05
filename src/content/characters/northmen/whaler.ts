@@ -84,15 +84,14 @@ export default defineCharacter({
     cast: {
       id: 'harpoon_whaler',
       name: 'Harpoon',
-      description:
-        'Farthest enemy: [dmg:{0.0} damage], [dmg:bleed {0.1} per cell] for [time:{0.1.durationSec}s], dragged {0.2} cells closer.',
+      description: 'Farthest enemy: [dmg:{0.0} damage], [dmg:bleed {0.1}/s], dragged {0.2} cells closer.',
       headline: 'Pull the farthest',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
           effects: [
             { type: 'damage', damageType: 'physical', amount: { flat: 260, ap: true } },
-            bleed(55, 4),
+            bleed(55),
             { type: 'pull', cells: 3 },
           ],
         },

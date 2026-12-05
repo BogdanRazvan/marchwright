@@ -8,6 +8,10 @@ import type { StatMods } from '../stats';
 
 export type DamageType = 'physical' | 'magic' | 'true';
 
+/** The four stacking ailments (spec 0055). */
+export type AilmentElement = 'fire' | 'frost' | 'poison' | 'bleed';
+export const AILMENT_ELEMENTS: readonly AilmentElement[] = ['fire', 'frost', 'poison', 'bleed'];
+
 /** Quantities an Amount can scale from. "event*" refers to the event that fired the trigger. */
 export type AmountSource =
   | 'selfAttackDamage'
@@ -146,26 +150,21 @@ export type Effect =
   | { readonly type: 'block'; readonly attacks: Scalar }
   | { readonly type: 'stun'; readonly durationSec: Scalar }
   | { readonly type: 'buff'; readonly buff: BuffSpec }
+  /**
+   * A stacking ailment (spec 0055): adds `stacks` (default 1) to the target's shared pile of this
+   * element. Each stack deals `dps` (with the applier's ability power) and credits the applier; the
+   * element's cap, length, damage type and slow come from config `ailments`.
+   */
   | {
-      readonly type: 'dot';
-      readonly id: StatusId;
-      /** Damage per second, or per cell moved when `onMove` is set (bleed). */
+      readonly type: 'ailment';
+      readonly element: AilmentElement;
       readonly dps: Amount;
-      readonly durationSec: Scalar;
-      readonly damageType: DamageType;
-      /** Stat mods while it lasts, e.g. poison and frost slow (negative pct). */
-      readonly stats?: StatMods;
-      /** Deal its damage each time the unit moves a cell, instead of every second. */
-      readonly onMove?: boolean;
-      /** Each application adds its damage to the running one (else the stronger one is kept). */
-      readonly stacks?: boolean;
-      /** With `stacks`: at most this many applications' worth. */
-      readonly maxStacks?: number;
-      /** When the unit dies with it, it jumps to that unit's nearest ally, at its full length. */
+      readonly stacks?: Scalar;
+      /** When the unit dies with it, its stacks jump to that unit's nearest ally, at a fresh timer. */
       readonly spreads?: boolean;
       /**
        * Corpse Burst (spec 0052): when the unit dies with it, every ally of that unit within this many
-       * cells gets it, at its full length.
+       * cells gets its stacks, at a fresh timer.
        */
       readonly burst?: number;
     }

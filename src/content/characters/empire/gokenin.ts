@@ -83,21 +83,14 @@ export default defineCharacter({
       id: 'yari_drive',
       name: 'Yari Drive',
       description:
-        '[dmg:{0.0} damage], [dmg:bleed {0.1} per cell] for [time:{0.1.durationSec}s], steps back to {0.2} cells; the target lets go of the ally it fought.',
+        '[dmg:{0.0} damage], [dmg:bleed {0.1}/s], steps back to {0.2} cells; the target lets go of the ally it fought.',
       headline: 'Thrust and withdraw',
       steps: [
         {
           target: { kind: 'currentTarget' },
           effects: [
             { type: 'damage', damageType: 'physical', amount: { flat: 260, ap: true } },
-            {
-              type: 'dot',
-              id: 'bleed',
-              dps: { flat: 45 },
-              durationSec: 4,
-              damageType: 'physical',
-              onMove: true,
-            },
+            { type: 'ailment', element: 'bleed', dps: { flat: 45 } },
             { type: 'stepBack', to: 2 },
             { type: 'dropTarget' },
           ],

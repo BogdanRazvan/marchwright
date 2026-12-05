@@ -78,13 +78,13 @@ export default defineCharacter({
       id: 'fire_talisman',
       name: 'Fire Talisman',
       description:
-        '[magic:{0.0} magic damage], then [burn:burn {0.1}/s] for [time:{0.1.durationSec}s]; the nearest enemy catches it too.',
+        '[magic:{0.0} magic damage], then [burn:fire {0.1}/s] for [time:{0.1.durationSec}s]; the nearest enemy catches it too.',
       headline: 'Spreading burn',
       steps: [
-        { target: { kind: 'currentTarget' }, effects: [hit('magic', 120), fire(35, 3)] },
+        { target: { kind: 'currentTarget' }, effects: [hit('magic', 120), fire(35)] },
         {
           target: { kind: 'nearestTo', origin: 'currentTarget', team: 'enemies', count: 1 },
-          effects: [fire(35, 3)],
+          effects: [fire(35)],
         },
       ],
     },

@@ -43,9 +43,13 @@ describe('content', () => {
     // Every evolved ability renders at every level.
     for (const u of Object.values(contentDb.units)) {
       const a = contentDb.abilities[u.ability]!;
-      expect(describeText(a.description, a, 'ability', { level: u.stars, abilityPower: 0 })).not.toMatch(
-        /[{}]/,
-      );
+      expect(
+        describeText(a.description, a, 'ability', {
+          level: u.stars,
+          abilityPower: 0,
+          ailments: config.ailments,
+        }),
+      ).not.toMatch(/[{}]/);
     }
   });
 
@@ -187,16 +191,30 @@ describe('content', () => {
 
   it('renders every tooltip template with real numbers', () => {
     for (const a of Object.values(contentDb.abilities)) {
-      const text = describeText(a.description, a, 'ability', { level: 1, abilityPower: 0 });
+      const text = describeText(a.description, a, 'ability', {
+        level: 1,
+        abilityPower: 0,
+        ailments: config.ailments,
+      });
       expect(text).not.toMatch(/[{}]/);
     }
     for (const it of Object.values(contentDb.items)) {
-      expect(describeText(it.description, it, 'triggers', { level: 1, abilityPower: 0 })).not.toMatch(/[{}]/);
+      expect(
+        describeText(it.description, it, 'triggers', {
+          level: 1,
+          abilityPower: 0,
+          ailments: config.ailments,
+        }),
+      ).not.toMatch(/[{}]/);
     }
     // Ability power scales the numbers a tooltip shows (the Marshal's Bulwark shield).
     const bulwark = contentDb.abilities.bulwark!;
     const at = (abilityPower: number): string =>
-      describeText(bulwark.description, bulwark, 'ability', { level: 1, abilityPower });
+      describeText(bulwark.description, bulwark, 'ability', {
+        level: 1,
+        abilityPower,
+        ailments: config.ailments,
+      });
     expect(at(0)).toContain('338');
     expect(at(50)).not.toBe(at(0));
   });

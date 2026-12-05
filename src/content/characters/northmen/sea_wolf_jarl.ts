@@ -84,14 +84,14 @@ export default defineCharacter({
       id: 'harpoon_jarl',
       name: 'Harpoon',
       description:
-        'Farthest enemy: [dmg:{0.0}], [dmg:bleed {0.1}/cell] [time:{0.1.durationSec}s], dragged {0.2} closer; up to {1.target.max} beside it [dmg:{1.0}] + [frost:chill {1.1.durationSec}s].',
+        'Farthest enemy: [dmg:{0.0}], [dmg:bleed {0.1}/s], dragged {0.2} closer; up to {1.target.max} beside it [dmg:{1.0}] + [frost:frost {1.1}/s].',
       headline: 'Pull and freeze',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
           effects: [
             { type: 'damage', damageType: 'physical', amount: { flat: 480, ap: true } },
-            bleed(90, 4),
+            bleed(90),
             { type: 'pull', cells: 3 },
           ],
         },
@@ -104,10 +104,7 @@ export default defineCharacter({
             includeCenter: false,
             max: 2,
           },
-          effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 200, ap: true } },
-            frost(50, 3),
-          ],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 200, ap: true } }, frost(50)],
         },
       ],
     },

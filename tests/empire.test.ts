@@ -257,7 +257,11 @@ describe('Eastern Dynasty mechanics', () => {
 
   it('Spear Wall: an enemy that walks up beside the Gokenin is hurled back and rooted, once every 4s', () => {
     const r = battle(
-      [setup('gokenin', 3, 6, { bonus: { flat: { maxMana: 100000, moveSpeed: -100 }, pct: { maxHp: 2000 } } })],
+      [
+        setup('gokenin', 3, 6, {
+          bonus: { flat: { maxMana: 100000, moveSpeed: -100 }, pct: { maxHp: 2000 } },
+        }),
+      ],
       [setup('t_striker', 3, 2, tough)],
     );
     const me = uidOf(r, 'gokenin');

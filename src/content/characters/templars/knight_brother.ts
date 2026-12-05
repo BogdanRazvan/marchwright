@@ -100,7 +100,7 @@ export default defineCharacter({
       role: 'Locks one foe in a duel and ignores the rest.',
       description:
         'Each hit [stun:taunts] for [time:{0.0.0.durationSec}s]. Takes only [shield:55% damage] from anyone but his target.',
-      headline: 'Duelist\'s focus',
+      headline: "Duelist's focus",
       triggers: [
         {
           trigger: 'onAttackHit',

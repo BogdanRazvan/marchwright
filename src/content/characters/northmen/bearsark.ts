@@ -81,12 +81,12 @@ export default defineCharacter({
     cast: {
       id: 'hurled_axe',
       name: 'Hurled Axe',
-      description: 'Farthest enemy: [dmg:{0.0} damage], [frost:chill {0.1.durationSec}s] ({0.1}/s).',
+      description: 'Farthest enemy: [dmg:{0.0} damage], [frost:frost {0.1}/s].',
       headline: 'Chilling throw',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 80, ap: true } }, frost(20, 3)],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 80, ap: true } }, frost(20)],
         },
       ],
     },

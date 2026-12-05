@@ -119,7 +119,7 @@ export default defineCharacter({
       name: 'Stand Off',
       role: "Keeps blades at arm's length.",
       description:
-        'First melee attacker to hurt him: [stun:stun {0.0.0}s], pushed back as far as it goes, [frost:{0.0.2.stats.pct.moveSpeed}% move speed] for [time:{0.0.2.durationSec}s].',
+        'First melee attacker to hurt him: [stun:stun {0.0.0}s], pushed back as far as it goes, [frost:{0.0.2.stacks} frost stacks].',
       headline: 'Repels melee attackers',
       triggers: [
         {
@@ -135,14 +135,7 @@ export default defineCharacter({
                 // As far as it will go: the board is 8 cells deep (your call, 2026-12-02).
                 { type: 'knockback', cells: 8 },
                 // Hobbled: half speed for a while, so it takes long to walk back.
-                {
-                  type: 'dot',
-                  id: 'hobbled',
-                  dps: { flat: 0 },
-                  durationSec: 2,
-                  damageType: 'physical',
-                  stats: { pct: { moveSpeed: -50 } },
-                },
+                { type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 6 },
               ],
             },
           ],

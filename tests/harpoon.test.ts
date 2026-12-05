@@ -27,17 +27,16 @@ describe('harpoon line roster', () => {
 });
 
 describe('Harpoon', () => {
-  it('drags the farthest enemy toward him, and it bleeds for the cells it is dragged', () => {
+  it('drags the farthest enemy toward him, and it bleeds', () => {
     const r = battle([setup('harpooner', 3, 7, mana)], [setup('t_dummy', 3, 0, tough)]);
     const dummy = uidOf(r, 't_dummy', 'enemy');
     const cast = eventsOf(r, 'abilityCast')[0];
     expect(cast).toBeDefined();
     const pull = eventsOf(r, 'unitMoved').find((e) => e.uid === dummy && e.forced);
     expect(pull).toMatchObject({ tick: cast?.tick, from: { x: 3, y: 0 }, to: { x: 3, y: 2 } });
-    const bled = eventsOf(r, 'damage').filter(
-      (e) => e.target === dummy && e.cause === 'dot' && e.tick === cast?.tick,
-    );
-    expect(bled.length).toBeGreaterThan(0);
+    const bleed = eventsOf(r, 'statusApplied').find((e) => e.uid === dummy && e.status === 'bleed');
+    expect(bleed?.tick).toBe(cast?.tick);
+    expect(eventsOf(r, 'damage').some((e) => e.target === dummy && e.cause === 'dot')).toBe(true);
   });
 
   it('stops next to him, never on him', () => {

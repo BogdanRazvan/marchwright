@@ -27,7 +27,7 @@ describe('Fimbulwinter', () => {
     );
     const front = eventsOf(r, 'unitSpawned').find((e) => e.cell.y === 2 && e.team === 'enemy')!.uid;
     const back = eventsOf(r, 'unitSpawned').find((e) => e.cell.y === 0 && e.team === 'enemy')!.uid;
-    const pulses = eventsOf(r, 'statusApplied').filter((e) => e.status === 'winter');
+    const pulses = eventsOf(r, 'statusApplied').filter((e) => e.status === 'frost');
     expect(pulses.slice(0, 3).map((e) => [e.uid, e.tick])).toEqual([
       [front, 3 * tps],
       [back, 6 * tps],
@@ -49,7 +49,7 @@ describe('Blizzard', () => {
     );
     const me = uidOf(r, 'ice_priest');
     const cast = eventsOf(r, 'abilityCast').find((e) => e.uid === me)!;
-    const hit = eventsOf(r, 'statusApplied').filter((e) => e.status === 'winter' && e.tick === cast.tick);
+    const hit = eventsOf(r, 'statusApplied').filter((e) => e.status === 'frost' && e.tick === cast.tick);
     const lone = eventsOf(r, 'unitSpawned').find((e) => e.cell.x === 7)!.uid;
     expect(hit).toHaveLength(3);
     expect(hit.some((e) => e.uid === lone)).toBe(false);

@@ -2060,3 +2060,62 @@ differ (30.2, 29.8, 31.6): each step's commit changed the game the next step mea
 | After: review fixes   | 33.8%    | 64.2%         | 2.92                  |
 
 The small drop is the bot no longer buying a useless slot at the puzzle board, and wager refunds.
+
+
+## Change: stacking ailments (2026-12-03, spec 0055)
+
+Fire, frost, poison and bleed are the only ailments. Each builds one shared pile of stacks per target
+(caps 5, 6, 12, 5; timers 3s, 3s, 4s, 4s, in `config.ailments`); every stack deals its applier's damage
+per second. Frost stacks slow attacks 5% and movement 8% each, poison 1% and 3%; bleed deals double
+while its target is moving; a target is chilled from 3 frost stacks. `chill`, `winter`, `plague`, the
+Priest's burn and the Foot Archer's hobble folded in; Grave Mark is a plain status. Frostbite (Raider
+line) adds 3 frost stacks, so its fourth hit still chills on its own.
+
+Measured with the unit review battles (10,000 per unit at 3v3, 6v6, 10v10 and 11v11 against units of
+the same stars and rarity, traits off, no items) on the commit before the change, right after it with
+the numbers carried over, and after the retune. Average win rate, 50% is the middle of a group:
+
+| Unit | Before | Carried over | Retuned | Retune |
+|---|---|---|---|---|
+| Fimbul King | 86.5 | 46.4 | 46.4 | none: was the top outlier |
+| Ice Priest | 77.1 | 53.3 | 53.3 | none |
+| Winter Lord | 84.5 | 66.9 | 66.9 | none |
+| Pestilent | 19.8 | 42.4 | 37.7 | none (its group moved with Onmyoji) |
+| Plague Bearer | 37.4 | 57.6 | 56.9 | none |
+| Plague Lord | 24.0 | 36.0 | 44.3 | attacks add 2 poison stacks |
+| Onmyoji | 58.7 | 39.2 | 43.7 | Fox Fire 2 fire stacks of 40/s (was 65/s) |
+| Rune Carver | 37.4 | 28.8 | 30.1 | rune burst 110 → 145, 2 frost stacks |
+| Runemaster | 44.9 | 38.0 | 44.3 | rune burst 240 → 310, 2 frost stacks |
+| Scout | 52.2 | 64.1 | 57.7 | frost 25 → 18/s |
+| Daimyo | 55.5 | 67.2 | 59.2 | bleed 70 / 40 → 30 / 15/s |
+| Crusader | 56.3 | 64.7 | 60.3 | bleed 90 → 40/s |
+| Brynhild | 51.9 | 69.3 | 69.3 | none: rose because Fimbul King fell; for the unit review |
+| Ofuda Scribe | 81.8 | 76.2 | 76.0 | none (high before too) |
+
+Every other unit that applies an ailment moved by less than 5 points. `npm run stars`: every step stays
+at or over the +100% floor except Dao Initiate > Daoist, +103% → +97% (Daoist is being retuned in its
+own change). Rune Carver and Daoist stay low from before the change and are left to the unit review.
+The healer guard test (`tests/healing.test.ts`) set the Scout's floor: at frost 15/s the healing team
+ends at 65.1% health, over its 65% cap.
+
+Follow up checks: `npm run factions` put the Northmen trait well over budget once every attack added a
+frost stack (per slot 5.7 / 4.1 / 5.3% → 13.6 / 8.1 / 8.7%, band 4-7%): the slow carries most of its
+power (with no damage at all: 4.8 / 2.2 / 3.5%). Damage per stack 15 / 35 / 55 → 2 / 15 / 25 brings
+it to 5.8 / 4.8 / 6.0%. `npm run sim -- --runs 500`: bot win rate 14.6% before the change, 32.4% with
+the old trait numbers, 19.6% after the trait retune; it was under the 25-40% band before this change,
+and act 1's `battleBudget` is being retuned in another change, so it is left there.
+
+### 2026-12-05: main, every branch in one
+
+`main` is new: raz-modex/dao-line (which already held every other branch) plus
+raz-modex/stacking-ailments (spec 0055). Conflicts were settled with stacking's mechanics and
+dao-line's numbers and wording: Ofuda Scribe `hit 120, fire(35)` (the second argument now means
+stacks, so dao-line's duration 3 is dropped); Galdr Elder and Runemaster keep the Gust text with
+`frost` in place of `chill` (Runemaster keeps stacking's 310 burst, 2 stacks); Crusader bleeds as a
+stacking ailment (40/s) and keeps dao-line's 1 cell knockback; Knight Brother keeps 55% and the
+duration token.
+
+`npm run factions`, dao-line before → main after: templars ≥2 +7% → +8%, ≥4 +16% → +17%;
+northmen =4 +18% → +20%, =6 +31% → +39% (6.5% per slot, inside 4-7%); vanguard ≥2 +11% → +10%;
+mystic ≥2 +5% → +5% (WEAK before and after); mystic ≥4 +17% → +15%; marksman ≥2 +10% → +9%; the
+rest unchanged. Typecheck, lint and all 1378 tests pass.

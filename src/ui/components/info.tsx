@@ -259,7 +259,11 @@ export function UnitTooltip({
           </b>
           <SkillText
             headline={d.passive.headline}
-            line={describe(d.passive.description, d.passive, 'triggers', { level: d.stars, abilityPower: 0 })}
+            line={describe(d.passive.description, d.passive, 'triggers', {
+              level: d.stars,
+              abilityPower: 0,
+              ailments: ctx.config.ailments,
+            })}
           />
         </div>
       )}
@@ -273,6 +277,7 @@ export function UnitTooltip({
             line={describe(ab.description, ab, 'ability', {
               level: d.stars,
               abilityPower: s?.abilityPower ?? 0,
+              ailments: ctx.config.ailments,
             })}
           />
         </div>
@@ -318,7 +323,11 @@ export function ItemTooltip({ id }: { id: ItemId }) {
   const it = ctx.content.db.items[id];
   if (!it) return <div>Unknown item</div>;
   const mods = formatMods(it.stats);
-  const text = describe(it.description, it, 'triggers', { level: 1, abilityPower: 0 });
+  const text = describe(it.description, it, 'triggers', {
+    level: 1,
+    abilityPower: 0,
+    ailments: ctx.config.ailments,
+  });
   return (
     <div className="tt">
       <div className="tt-head">
@@ -415,7 +424,11 @@ export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number })
         return (
           <div key={th.count} className={`threshold ${active ? 'active' : ''}`}>
             <b>({thresholdLabel(th)})</b>{' '}
-            {describe(th.description, th, 'triggers', { level: 1, abilityPower: 0 })}
+            {describe(th.description, th, 'triggers', {
+              level: 1,
+              abilityPower: 0,
+              ailments: ctx.config.ailments,
+            })}
             {mods.length > 0 && <span className="dim"> {mods.join(', ')}</span>}
             <span className="dim small">
               {' '}

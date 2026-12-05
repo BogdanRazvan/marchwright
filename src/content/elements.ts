@@ -1,14 +1,15 @@
-import type { Amount, DamageType, Effect } from '../core/effects/types';
+import type { AilmentElement, Amount, DamageType, Effect } from '../core/effects/types';
 import type { Scalar } from '../core/ids';
 
 /**
- * Shared building blocks for faction content: per-level scaling and the four damage-over-time
- * elements. Tune an element here and every ability that uses it follows.
+ * Shared building blocks for faction content: per-level scaling and the four stacking ailments
+ * (spec 0055). Each helper adds stacks to the target's shared pile of that element; every stack deals
+ * `dps` (with ability power). Caps, lengths, damage types and slows live in config `ailments`.
  *
- *   fire   damage per second, nothing else
- *   poison less damage, slows movement
- *   frost  even less damage, heavy slow on attack speed and movement
- *   bleed  damage each cell the target moves (pushes and dashes included)
+ *   fire   magic damage, 5 stacks
+ *   frost  magic damage, 6 stacks, each slows attack and movement
+ *   poison magic damage, 12 stacks, each slows a little
+ *   bleed  physical damage, 5 stacks, double while the target is on the move
  */
 
 /** Per-level value [common, rare, unique, legendary] from a common's base. */
@@ -20,58 +21,27 @@ export const lvSoft = (base: number): number[] =>
 
 const dmg = (dps: Scalar): Amount => ({ flat: dps, ap: true });
 
-export const ELEMENTS = {
-  fire: { damageType: 'magic' as DamageType, slow: undefined },
-  poison: { damageType: 'magic' as DamageType, slow: { pct: { moveSpeed: -35 } } },
-  frost: { damageType: 'magic' as DamageType, slow: { pct: { attackSpeed: -30, moveSpeed: -55 } } },
-  bleed: { damageType: 'physical' as DamageType, slow: undefined },
-} as const;
+type Ailment = Extract<Effect, { type: 'ailment' }>;
 
-export const fire = (dps: Scalar, durationSec: Scalar = 3): Effect => ({
-  type: 'dot',
-  id: 'burn',
-  dps: dmg(dps),
-  durationSec,
-  damageType: ELEMENTS.fire.damageType,
-});
+const ailment = (element: AilmentElement, dps: Scalar, stacks?: Scalar): Ailment =>
+  stacks === undefined
+    ? { type: 'ailment', element, dps: dmg(dps) }
+    : { type: 'ailment', element, dps: dmg(dps), stacks };
 
-/** Fire that outlives its target: when the burning unit falls, it jumps to that unit's nearest ally. */
-export const spreadingFire = (dps: Scalar, durationSec: Scalar = 3): Effect => ({
-  type: 'dot',
-  id: 'burn',
-  dps: dmg(dps),
-  durationSec,
-  damageType: ELEMENTS.fire.damageType,
+/** `dps` per stack; `stacks` per application (default 1). */
+export const fire = (dps: Scalar, stacks?: Scalar): Effect => ailment('fire', dps, stacks);
+
+/** Fire that outlives its target: when the burning unit falls, its stacks jump to that unit's nearest ally. */
+export const spreadingFire = (dps: Scalar, stacks?: Scalar): Effect => ({
+  ...ailment('fire', dps, stacks),
   spreads: true,
 });
 
-export const poison = (dps: Scalar, durationSec: Scalar = 4): Effect => ({
-  type: 'dot',
-  id: 'poison',
-  dps: dmg(dps),
-  durationSec,
-  damageType: ELEMENTS.poison.damageType,
-  stats: ELEMENTS.poison.slow,
-});
+export const poison = (dps: Scalar, stacks?: Scalar): Effect => ailment('poison', dps, stacks);
 
-export const frost = (dps: Scalar, durationSec: Scalar = 3): Effect => ({
-  type: 'dot',
-  id: 'frost',
-  dps: dmg(dps),
-  durationSec,
-  damageType: ELEMENTS.frost.damageType,
-  stats: ELEMENTS.frost.slow,
-});
+export const frost = (dps: Scalar, stacks?: Scalar): Effect => ailment('frost', dps, stacks);
 
-/** `perCell` damage each cell moved. */
-export const bleed = (perCell: Scalar, durationSec: Scalar = 4): Effect => ({
-  type: 'dot',
-  id: 'bleed',
-  dps: dmg(perCell),
-  durationSec,
-  damageType: ELEMENTS.bleed.damageType,
-  onMove: true,
-});
+export const bleed = (dps: Scalar, stacks?: Scalar): Effect => ailment('bleed', dps, stacks);
 
 export const hit = (type: DamageType, amount: Scalar): Effect => ({
   type: 'damage',

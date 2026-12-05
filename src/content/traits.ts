@@ -10,27 +10,18 @@ import type { TriggeredEffect } from '../core/effects/types';
 
 const tier = (t: TraitThreshold): TraitThreshold => t;
 
-/** The Northmen's chill (spec 0033): each basic attack leaves frost, a weaker cousin of `frost()`. */
-const chill = (dps: number, attackSpeed: number, moveSpeed: number): TriggeredEffect => ({
+/**
+ * The Northmen's chill (spec 0033, 0055): each basic attack adds one frost stack; higher tiers only
+ * raise each stack's damage.
+ */
+const chill = (dps: number): TriggeredEffect => ({
   trigger: 'onAttackHit',
   steps: [
-    {
-      target: { kind: 'eventTarget' },
-      effects: [
-        {
-          type: 'dot',
-          id: 'frost',
-          dps: { flat: dps },
-          durationSec: 2,
-          damageType: 'magic',
-          stats: { pct: { attackSpeed, moveSpeed } },
-        },
-      ],
-    },
+    { target: { kind: 'eventTarget' }, effects: [{ type: 'ailment', element: 'frost', dps: { flat: dps } }] },
   ],
 });
 const CHILL_TEXT =
-  'Your basic attacks chill for {0.0.0.durationSec}s: {0.0.0} frost damage a second, {0.0.0.stats.pct.attackSpeed}% attack speed and {0.0.0.stats.pct.moveSpeed}% move speed.';
+  'Each basic attack adds a [frost:frost] stack: {0.0.0} damage a second each, up to {ailment.frost.cap} for [time:{ailment.frost.durationSec}s]; each slows attacks {ailment.frost.perStack.attackSpeed}% and movement {ailment.frost.perStack.moveSpeed}%.';
 
 export const traits: Record<string, TraitDef> = {
   templars: {
@@ -106,21 +97,21 @@ export const traits: Record<string, TraitDef> = {
         match: 'exactly',
         appliesTo: 'allAllies',
         description: CHILL_TEXT,
-        triggers: [chill(15, -10, -20)],
+        triggers: [chill(2)],
       }),
       tier({
         count: 4,
         match: 'exactly',
         appliesTo: 'allAllies',
         description: CHILL_TEXT,
-        triggers: [chill(35, -20, -40)],
+        triggers: [chill(15)],
       }),
       tier({
         count: 6,
         match: 'exactly',
         appliesTo: 'allAllies',
         description: `${CHILL_TEXT} Northmen deal {memberStats.pct.attackDamage}% more attack damage.`,
-        triggers: [chill(55, -30, -60)],
+        triggers: [chill(25)],
         memberStats: { pct: { attackDamage: 25 } },
       }),
     ],

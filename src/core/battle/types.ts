@@ -181,6 +181,8 @@ export type BattleEvent =
       readonly status: StatusId;
       readonly untilTick: number | null;
       readonly source: BattleUid;
+      /** An ailment's stack count after this application (spec 0055). */
+      readonly stacks?: number;
     }
   | {
       readonly type: 'statusEnded';

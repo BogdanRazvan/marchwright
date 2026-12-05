@@ -94,13 +94,13 @@ describe('Dao Master', () => {
         seed,
       );
       const start = eventsOf(r, 'statusApplied').filter(
-        (e) => e.tick === 0 && ['poison', 'frost', 'burn'].includes(e.status),
+        (e) => e.tick === 0 && ['poison', 'frost', 'fire'].includes(e.status),
       );
       expect(start).toHaveLength(3);
       expect(new Set(start.map((e) => e.status)).size).toBe(1);
       seen.add(start[0]?.status ?? '');
     }
-    expect(seen).toEqual(new Set(['poison', 'frost', 'burn']));
+    expect(seen).toEqual(new Set(['poison', 'frost', 'fire']));
   });
 
   it('curses its target: the target misses often and is entangled when it misses', () => {
