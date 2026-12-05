@@ -16,7 +16,8 @@ places you can pick and to draw the paths as roads, paths or bridges.
 ## What changes (map screen only)
 
 - **Places:** a place you can march to, a place you walked, and the place you stand on are wax seals
-  (spec 0061). Every other place is an ink stamp: the kind's glyph in sepia inside a dashed ink ring.
+  (spec 0061). Every other place is an ink stamp: the kind's glyph in sepia inside a dashed ink ring, on a faint wash
+  (38%) of the kind's colour, so places ahead keep their colour; the legend's stamps match.
   Places you passed and did not take stay faded.
 - **No gold ring:** the open places carry no ring. They are the only coloured seals ahead of you, and
   they breathe gently (3 s, 6%) unless the player prefers reduced motion. Pointing at one lifts it.

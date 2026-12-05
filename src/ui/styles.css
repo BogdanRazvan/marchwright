@@ -2581,8 +2581,12 @@ h3 {
   transform: scale(1.12);
 }
 /* Spec 0062: a place ahead is an ink stamp; only places you can march to (and walked ones) are wax. */
+/* A faint wash of the kind's colour, so places ahead keep their colour without competing with the wax. */
+.stamp-tint {
+  fill-opacity: 0.38;
+}
 .stamp-ring {
-  fill: rgba(244, 234, 210, 0.35);
+  fill: none;
   stroke: var(--surface-sepia);
   stroke-width: 1.6;
   stroke-dasharray: 4 3;

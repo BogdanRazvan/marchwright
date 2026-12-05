@@ -424,11 +424,12 @@ function MapLegend({ kinds }: { kinds: readonly string[] }) {
   );
 }
 
-/** A place ahead as an ink stamp: its glyph in sepia inside a dashed ring (spec 0062). */
+/** A place ahead as an ink stamp: its glyph in sepia inside a dashed ring, on a faint wash of its kind's colour (spec 0062). */
 function InkStamp({ type, r }: { type: string; r: number }) {
   const g = r * 0.78;
   return (
     <g className="seal stamp">
+      <circle className="stamp-tint" r={r * 0.92} style={{ fill: nodeColors[type] ?? '#b3a688' }} />
       <circle className="stamp-ring" r={r * 0.92} />
       <image className="stamp-glyph" href={nodeGlyphUrl(type)} x={-g} y={-g} width={g * 2} height={g * 2} />
     </g>

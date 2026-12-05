@@ -2176,3 +2176,9 @@ reduced motion). Walked places keep a thin, faint red ring. Drawing only.
 Your pick (option C of round 3, added to A): where you stand is also circled by hand in red ink, a loose
 loop that overshoots its start and draws itself in as you arrive (still under reduced motion). Drawing
 only.
+
+## Change: coloured ink stamps (2026-12-05, spec 0062)
+
+Your ask: places not reached yet keep their colour. Each ink stamp now sits on a faint wash (38%) of its
+kind's colour, with the sepia glyph and dashed ring kept at full strength so it stays readable; the
+legend uses the same stamps. Places you can march to stay full wax, so they still stand out. Drawing only.
