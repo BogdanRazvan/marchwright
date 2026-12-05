@@ -5,7 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 13;
+export const RUN_STATE_VERSION = 14;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -132,7 +132,14 @@ export type PlaceRoll =
   /** A caravan (spec 0059 step 4): the shop its cart is bound for, the place its cart marks. */
   | { readonly kind: 'cart'; readonly shop: NodeId | null }
   /** A watchtower (spec 0059 step 4): how many floors ahead it shows. */
-  | { readonly kind: 'tower'; readonly floors: number };
+  | { readonly kind: 'tower'; readonly floors: number }
+  /** A hoard (spec 0060): the gold, the items to pick from, or the unit it holds. */
+  | {
+      readonly kind: 'hoard';
+      readonly gold?: number;
+      readonly items?: readonly ItemId[];
+      readonly unit?: UnitId;
+    };
 
 /**
  * What a watchtower saw at a place ahead (spec 0059 step 4), rolled then and used on arrival: a fight's

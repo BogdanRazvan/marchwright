@@ -56,6 +56,7 @@ export {
   pickable,
   pickBlocked,
   prisonerRarity,
+  hoardGold,
   ransomOf,
   markedBy,
 } from './run/places';

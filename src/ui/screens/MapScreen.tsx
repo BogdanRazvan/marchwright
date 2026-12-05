@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import {
   availableNodes,
   givesUp,
+  hoardGold,
   tollBlocked,
   tollTo,
   type MapNode,
@@ -11,7 +12,7 @@ import {
 } from '../../core';
 import { ItemIcon, UnitPortrait } from '../components/info';
 import { assetUrl } from '../../assets/manifest';
-import { givesUpLine, nodeBlurb, nodeLabel, stars, tollLabel } from '../format';
+import { givesUpLine, nodeBlurb, nodeLabel, prizeLabel, stars, tollLabel } from '../format';
 import { WarbandNotes } from '../components/WarbandNotes';
 import '../places.css';
 import { useGame } from '../store';
@@ -25,8 +26,8 @@ const PAD_Y = 92;
 /**
  * The act map (spec 0058): the act runs left to right and fills the whole window under the top bar.
  * Pointing at an open place shows a card beside it with what it holds; clicking it (or Enter) marches
- * there at once (2026-12-05). Spec 0059 adds the ravine band, plank bridges, toll marks on roads, and
- * the places a pick gives up, faded.
+ * there at once (2026-12-05). Spec 0059 adds toll marks on roads and the places a pick gives up, faded.
+ * Spec 0060 lays the act out as three themed lanes with side branches; the card names both.
  */
 export function MapScreen() {
   const { ctx, run, dispatch } = useGame();
@@ -91,24 +92,20 @@ export function MapScreen() {
   const toll = picked ? tollTo(run, picked) : null;
   const why = picked ? blockedWhy(picked) : null;
   const loseLine = lost ? givesUpLine(lost) : null;
-  const ravine = map.ravine;
-  const midY = PAD_Y + ((map.columns - 1) / 2) * rowH;
+  // Spec 0060: the picked place's lane theme, its branch flavour, and a hoard's prize.
+  const lanesDef = ctx.content.db.acts[run.act]?.map.lanes;
+  const laneTheme =
+    pickedNode?.lane !== undefined
+      ? lanesDef?.themes.find((t) => t.id === map.lanes[pickedNode.lane as number])
+      : undefined;
+  const flavour = pickedNode?.branch ? lanesDef?.flavours[pickedNode.branch.flavour] : undefined;
+  const prize = pickedNode?.prize
+    ? prizeLabel(pickedNode.prize, hoardGold(ctx, run, pickedNode.floor))
+    : null;
 
   return (
     <div className="map-screen">
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
-        {ravine && (
-          <rect
-            className="map-ravine"
-            x={PAD_X + (ravine.from - first - 0.5) * colW}
-            y={midY - rowH * 0.62}
-            width={(ravine.to - ravine.from + 1) * colW}
-            height={rowH * 1.24}
-            rx={rowH * 0.5}
-          >
-            <title>A ravine: its two sides meet only beyond it</title>
-          </rect>
-        )}
         {nodes.flatMap((n) =>
           n.next.map((c) => {
             const child = map.nodes[c];
@@ -117,7 +114,6 @@ export function MapScreen() {
             const b = pos(child);
             const walked = visited.has(n.id) && visited.has(c);
             const live = n.id === current && open.has(c);
-            const bridge = n.bridges?.includes(c) ?? false;
             const gone = faded.has(c);
             return (
               <line
@@ -126,7 +122,7 @@ export function MapScreen() {
                 y1={a.y}
                 x2={b.x}
                 y2={b.y}
-                className={`map-edge ${walked ? 'walked' : live ? 'open' : ''} ${bridge ? 'bridge' : ''} ${gone ? 'lost' : ''}`}
+                className={`map-edge ${walked ? 'walked' : live ? 'open' : ''} ${gone ? 'lost' : ''}`}
               />
             );
           }),
@@ -206,6 +202,22 @@ export function MapScreen() {
           </div>
           <div className="map-dock-text">
             <span>{blurb(pickedNode.type)}</span>
+            {prize && (
+              <span>
+                Prize: <b>{prize}</b>
+              </span>
+            )}
+            {laneTheme && (
+              <span className="map-card-lane dim small">
+                <b>{laneTheme.name}</b>: {laneTheme.blurb}
+                {flavour ? (
+                  <>
+                    {' · '}
+                    <b>{flavour.name}</b>: {flavour.blurb}
+                  </>
+                ) : null}
+              </span>
+            )}
             <span className="dim small">
               Then: <span className="map-dock-then">{leadsTo(pickedNode)}</span>
             </span>

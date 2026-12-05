@@ -201,6 +201,14 @@ export const config: GameConfig = {
     siege: { waveBudget: [0.8, 1.0, 1.2], waveGold: [5, 8, 12], itemTier: 2 },
     caravan: { priceMult: 0.5, itemTier: 2 },
     watchtower: { floors: 4 },
+    // Spec 0060: the prize at the end of a risky branch; gold grows with the act floor.
+    hoard: {
+      gold: 12,
+      goldPerFloor: 1.5,
+      itemTier: 2,
+      itemChoices: 3,
+      prizeWeights: { gold: 4, item: 3, unit: 2 },
+    },
     minigame: minigameConfig,
   },
 };

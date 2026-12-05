@@ -210,6 +210,7 @@ const NODE_PREF: readonly NodeType[] = [
   'treasure',
   'muster',
   'battle',
+  'hoard',
   'shop',
   'event',
   'quest',
@@ -227,6 +228,8 @@ const NODE_PREF: readonly NodeType[] = [
 /** The bot pays a gold toll only when this much is left after it, and a health toll only above `TOLL_HEALTH`. */
 const TOLL_GOLD_LEFT = 6;
 const TOLL_HEALTH = 40;
+/** A risky branch (spec 0060): taken at this much health or more, when its hoard holds gold or items. */
+const RISKY_HEALTH = 50;
 /** Under this much health the bot heals at rests, heads for them, and skips event choices that cost health. */
 const LOW_HEALTH = 60;
 /** A siege: the bot fights on while its board's mean carried health is above this (spec 0059 step 4). */
@@ -267,9 +270,20 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         const seen = s.scouted[id];
         return seen?.kind === 'enemy' && teamPower(ctx, seen.team) > board;
       };
+      // Spec 0060: the first place of a risky branch whose hoard holds gold or items.
+      const riskyWorth = (id: string): boolean => {
+        const n = s.map.nodes[id];
+        if (n?.branch?.flavour !== 'risky' || s.health < RISKY_HEALTH) return false;
+        const branchId = n.branch.id;
+        const hoard = Object.values(s.map.nodes).find(
+          (x) => x.branch?.id === branchId && x.lane === n.lane && x.type === 'hoard',
+        );
+        return hoard?.prize === 'gold' || hoard?.prize === 'item';
+      };
       const pref = (id: string): number => {
         const t = s.map.nodes[id]?.type ?? 'battle';
         if (toShop(id)) return -2;
+        if (riskyWorth(id)) return -1;
         if (tooStrong(id)) return NODE_PREF.length;
         return t === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(t);
       };
@@ -434,6 +448,8 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   }
   if (r.kind === 'cart') return open(0) && r.shop !== null ? choose(0) : choose(leave);
   if (r.kind === 'tower') return choose(0);
+  // A hoard (spec 0060): take its prize (the first item of a pick).
+  if (r.kind === 'hoard') return choose(0);
   const [duel, bribe, fight] = [0, 1, 2];
   const join = choices.findIndex((c) => c.outcomes.some((o) => o.kind === 'recruit'));
   if (join >= 0 && open(join)) return choose(join);

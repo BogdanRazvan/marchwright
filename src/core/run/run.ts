@@ -120,7 +120,7 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   const a = ctx.content.db.acts[act];
   if (!a) fail('No act follows');
   const offset = actFloorOffset(ctx, act);
-  const map = stream(s, 'map', (r) => generateMap(a, r));
+  const map = stream(s, 'map', (r) => generateMap(a, r, ctx.config.places.hoard.prizeWeights));
   s.act = act;
   s.map = mut(shiftMap(map, offset));
   s.path = [];
@@ -138,7 +138,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
   >;
   const mapRng = createRng(rng.map);
   const offset = actFloorOffset(ctx, act);
-  const map = singleEntry(shiftMap(generateMap(a, mapRng), offset));
+  const map = singleEntry(shiftMap(generateMap(a, mapRng, ctx.config.places.hoard.prizeWeights), offset));
   rng.map = mapRng.state();
   const s: Draft = {
     version: RUN_STATE_VERSION,
@@ -640,7 +640,8 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'encounter':
     case 'bounty':
     case 'caravan':
-    case 'watchtower': {
+    case 'watchtower':
+    case 'hoard': {
       // A place built on an event (spec 0059): it rolls its offer now (or uses what a watchtower saw).
       const ev = placeEvent(ctx, node.type);
       if (!ev) fail(`No event for ${node.type}`);

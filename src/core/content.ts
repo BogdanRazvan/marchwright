@@ -280,13 +280,25 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     for (const [kind, k] of Object.entries(m.kinds))
       if (k.weight < 0 || k.minFloor < 1 || k.maxFloor >= m.floors || k.minFloor > k.maxFloor)
         p.push(`${w}: kind ${kind} has a bad weight or floor range`);
-    if (m.ravine) {
-      const { length, startFrom, startTo } = m.ravine;
-      if (m.columns % 2 === 0) p.push(`${w}: a ravine needs a middle column (odd columns)`);
-      if (length < 1 || startFrom < 3 || startTo < startFrom || startTo + length - 1 >= m.floors - 1)
-        p.push(`${w}: ravine out of range`);
-      for (let f = startFrom - 1; f <= startTo + length - 1; f++)
-        if (m.fixedFloors[f] === 'muster') p.push(`${w}: a muster floor inside or before the ravine (${f})`);
+    // The lane map (spec 0060).
+    const ln = m.lanes;
+    if (m.columns !== 7) p.push(`${w}: the lane map needs 7 rows (columns)`);
+    if (!(ln.branches[0] >= 0 && ln.branches[1] >= ln.branches[0] && ln.branches[1] <= 2))
+      p.push(`${w}: lane branches must be a range within 0 to 2`);
+    if (!(ln.crossings[0] >= 1 && ln.crossings[1] >= ln.crossings[0]))
+      p.push(`${w}: lane crossings must be a range from 1`);
+    for (const x of [ln.rejoinNeighbour, ln.branchSplit])
+      if (!(x >= 0 && x <= 1)) p.push(`${w}: lane chances must be 0 to 1`);
+    if (ln.rejoinNeighbour + ln.branchSplit > 1) p.push(`${w}: rejoin and split chances add past 1`);
+    if (ln.themes.length !== 3 || new Set(ln.themes.map((t) => t.id)).size !== 3)
+      p.push(`${w}: the lane map needs 3 distinct themes`);
+    for (const t of ln.themes) if (!(t.boost > 0)) p.push(`${w}: theme ${t.id} needs a boost above 0`);
+    for (const fl of Object.values(ln.flavours)) {
+      const fits = fl.signature.some((k) => {
+        const kind = m.kinds[k as keyof typeof m.kinds];
+        return kind !== undefined && kind.minFloor <= fl.firstTo && kind.maxFloor >= fl.firstFrom;
+      });
+      if (!fits) p.push(`${w}: flavour ${fl.id} has no signature kind inside its first floors`);
     }
     if (m.tolls) {
       const t = m.tolls;
@@ -312,7 +324,6 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       const offerable = row.some((x, r) => x > 0 && playerRarityHas(db, r + 1));
       if (!offerable) p.push(`config rarityOdds floor ${i + 1}: no weight on a rarity that has characters`);
     });
-    if (m.paths < 2 || m.columns < 3) p.push(`${w}: map too small`);
   }
   const runFloors = db.acts.reduce((n, a) => n + a.map.floors, 0);
   if (config.economy.rarityOdds.length !== runFloors)

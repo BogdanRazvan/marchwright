@@ -2119,3 +2119,26 @@ duration token.
 northmen =4 +18% → +20%, =6 +31% → +39% (6.5% per slot, inside 4-7%); vanguard ≥2 +11% → +10%;
 mystic ≥2 +5% → +5% (WEAK before and after); mystic ≥4 +17% → +15%; marksman ≥2 +10% → +9%; the
 rest unchanged. Typecheck, lint and all 1378 tests pass.
+
+## Change: lane map (2026-12-05, spec 0060)
+
+Your playtest (seed 2128190562): forks gave no real choice, every route met at musters 7 and 17, and
+the ravine read as an empty box. The act map is now three lanes (rows 1, 3, 5) from the first fight to
+the boss, each with a theme (Gilded Road: shops and caravans; Warpath: elites, bounties, sieges; Wilds:
+events, games, encounters), 2 or 3 crossings per neighbour pair, and 1 or 2 side branches per lane
+(risky, ending in a new hoard place; mystery; quest, its camp at the branch end; calm). Musters,
+treasure and the rest floor sit on every lane; lanes meet only at the boss. The ravine and bridges are
+gone. A fork never leads to two places of one kind. Save version 13 → 14.
+
+Tuning: theme boosts start at Gilded 3, Warpath 2 and Wilds 1.3; at those numbers the themes filled
+18% / 15% / 45% of their lanes. Gilded 12 and Warpath 7 bring them to 40% / 37% (spec AC-7 asks 35%).
+Spec 0059's AC-2 (battles, elites and events at least 60% of places) drops to 55%: the Gilded Road is
+mostly shops by design (your call). Act map now: Warpath lanes 68% fights, Wilds 61%, Gilded 40%.
+
+`npm run sim -- --runs 500`: bot win rate 39.2% before → 24.2% after (act 1 cleared 63.8% → 49.0%).
+Cause: on the old map the bot nearly always found a battle on some column (14.7 battles a run); a lane
+gives it 8.7 battles and twice the elites, so its warband grows slower. Tried and dropped: double
+battle weight with no themes (33%), a 3 to 6 floor look ahead in the bot (15 to 19%, it chased hoards
+through elites). Your call: accept the harder game (Slay the Spire 2's published overall win rate is
+about 25%) and judge it by playtesting. The spec's AC-15 limit (5 points) is waived; 24.2% is the new
+baseline.

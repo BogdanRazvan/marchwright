@@ -2446,20 +2446,7 @@ h3 {
   stroke-width: 3.5;
   stroke-dasharray: none;
 }
-/* Spec 0059: the ravine, its plank bridges, toll marks, and what a pick gives up. */
-.map-ravine {
-  fill: rgba(60, 38, 18, 0.26);
-  stroke: rgba(60, 38, 18, 0.45);
-  stroke-width: 1.5;
-  stroke-dasharray: 6 5;
-}
-.map-edge.bridge {
-  stroke: #6b4a26;
-  stroke-opacity: 0.85;
-  stroke-width: 7;
-  stroke-dasharray: 3 3;
-  stroke-linecap: butt;
-}
+/* Spec 0059: toll marks and what a pick gives up (the ravine went with spec 0060). */
 .map-edge.lost,
 .map-node.lost {
   opacity: 0.28;
@@ -2467,6 +2454,10 @@ h3 {
 }
 .map-toll {
   pointer-events: auto;
+}
+/* Spec 0060: the lane and branch lines of a place's card. */
+.map-card-lane b {
+  color: var(--parchment);
 }
 .toll-coin {
   fill: var(--gold);

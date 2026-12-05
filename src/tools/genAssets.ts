@@ -357,6 +357,15 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('circle', 'cx="30" cy="9" r="5"', palette.gold, 1.5) +
     shape('path', 'd="M33 16H84L72 34L84 52H33Z"', lighten(c, 0.25), 2) +
     shape('path', 'd="M46 26L50 34L58 35L52 40L54 48L46 44L38 48L40 40L34 35L42 34Z"', palette.gold, 1.2),
+  // An open chest spilling coins with a crown on top: the prize at the end of a risky detour (spec 0060).
+  hoard: (c) =>
+    shape('path', 'd="M10 58C10 40 90 40 90 58Z"', darken(c, 0.25), 2) +
+    shape('rect', 'x="10" y="58" width="80" height="30" rx="3"', darken(c, 0.4), 2) +
+    line('M10 70H90', c, 3) +
+    shape('circle', 'cx="30" cy="50" r="8"', palette.gold, 1.5) +
+    shape('circle', 'cx="50" cy="46" r="8"', palette.gold, 1.5) +
+    shape('circle', 'cx="70" cy="50" r="8"', palette.gold, 1.5) +
+    shape('path', 'd="M30 34V12L40 24L50 8L60 24L70 12V34Z"', lighten(palette.gold, 0.25), 2),
   // A rolled scroll of errands (spec 0059 step 3).
   quest: (c) =>
     shape('rect', 'x="22" y="18" width="56" height="64" rx="3"', lighten(c, 0.45), 2) +

@@ -5,6 +5,7 @@ import {
   type GameConfig,
   type GivesUp,
   type MarkKind,
+  type HoardPrize,
   type Toll,
   type TerrainKind,
   type StatKey,
@@ -196,6 +197,7 @@ export const nodeLabel: Record<string, string> = {
   caravan: 'Caravan',
   watchtower: 'Watchtower',
   minigame: 'Game',
+  hoard: 'Hoard',
 };
 
 export const nodeBlurb: Record<string, string> = {
@@ -215,7 +217,15 @@ export const nodeBlurb: Record<string, string> = {
   caravan: 'Take a cart to the shop its mark shows: cheaper prices and a free item there.',
   watchtower: 'See the fights and offers on the floors ahead before you march.',
   minigame: 'A game of skill or nerve: which one shows when you arrive. Never costs health.',
+  hoard: 'A guarded prize at the end of a risky detour: yours to take.',
 };
+
+/** A hoard's prize as the map card says it (spec 0060). */
+export function prizeLabel(prize: HoardPrize, gold: number): string {
+  if (prize === 'gold') return `${gold} gold`;
+  if (prize === 'item') return 'a pick of combined items';
+  return 'a unit you can’t recruit yet';
+}
 
 /** "5 gold" or "10 health": the price of a toll road (spec 0059). */
 export function tollLabel(t: Toll): string {
@@ -243,6 +253,7 @@ const KIND_PLURAL: Record<string, string> = {
   caravan: 'caravans',
   watchtower: 'watchtowers',
   minigame: 'games',
+  hoard: 'hoards',
 };
 
 /**

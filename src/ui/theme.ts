@@ -57,6 +57,7 @@ export const nodeColors: Record<string, string> = {
   caravan: '#c9964a', // a cart
   watchtower: '#6f8fa8', // a tower with an eye
   minigame: '#5aa08a', // a die and a cup (spec 0059 step 5)
+  hoard: '#d9b043', // a crowned chest of coins (spec 0060)
 };
 
 export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0'];

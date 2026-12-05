@@ -350,7 +350,8 @@ export type RollSpec =
   | { readonly kind: 'band' }
   | { readonly kind: 'contracts' }
   | { readonly kind: 'cart' }
-  | { readonly kind: 'tower' };
+  | { readonly kind: 'tower' }
+  | { readonly kind: 'hoard' };
 
 export interface EventDef {
   readonly id: EventId;
@@ -381,7 +382,54 @@ export type NodeType =
   | 'siege'
   | 'caravan'
   | 'watchtower'
-  | 'minigame';
+  | 'minigame'
+  // Spec 0060: the prize at the end of a risky branch.
+  | 'hoard';
+
+/** The themes a lane may lean toward (spec 0060). */
+export type LaneThemeId = 'gilded' | 'warpath' | 'wilds';
+/** The flavours of a side branch (spec 0060). */
+export type BranchFlavour = 'risky' | 'mystery' | 'quest' | 'calm';
+
+/** A lane theme: its kinds rolled with `boost` times their act weight. */
+export interface LaneTheme {
+  readonly id: LaneThemeId;
+  readonly name: string;
+  readonly blurb: string;
+  readonly kinds: readonly NodeType[];
+  readonly boost: number;
+}
+
+/** A branch flavour: its first place, the places inside it and (risky, quest) its last place. */
+export interface FlavourDef {
+  readonly id: BranchFlavour;
+  readonly name: string;
+  readonly blurb: string;
+  /** The first place's kinds, in order of preference (the first one allowed is used). */
+  readonly signature: readonly NodeType[];
+  /** Weighted kinds for the places between the first and the last. */
+  readonly interior: Readonly<Partial<Record<NodeType, number>>>;
+  /** Weighted kinds for the last place; absent means the interior weights. */
+  readonly last?: Readonly<Partial<Record<NodeType, number>>>;
+  /** The lane theme this flavour never joins (risky: warpath, mystery: wilds, calm: gilded). */
+  readonly notOn?: LaneThemeId;
+  /** Act floors the branch's first place may sit on. */
+  readonly firstFrom: number;
+  readonly firstTo: number;
+}
+
+export interface LanesDef {
+  /** Side branches per lane, inclusive range. */
+  readonly branches: readonly [number, number];
+  /** Chance a branch between two lanes rejoins the neighbour lane instead of its own. */
+  readonly rejoinNeighbour: number;
+  /** Chance a branch between two lanes ends in a fork to both lanes. */
+  readonly branchSplit: number;
+  /** Crossings per neighbour pair, inclusive range. */
+  readonly crossings: readonly [number, number];
+  readonly themes: readonly LaneTheme[];
+  readonly flavours: Readonly<Record<BranchFlavour, FlavourDef>>;
+}
 
 /** A kind the map can roll: its weight and the act floors it may appear on. */
 export interface MapKind {
@@ -395,17 +443,16 @@ export interface ActDef {
   readonly name: string;
   readonly map: {
     readonly floors: number; // last floor is the boss
+    /** Rows of the sideways map (the name predates spec 0058's turn); the lane map (spec 0060) needs 7. */
     readonly columns: number;
-    readonly paths: number;
     /** Kinds rolled on floors without a fixed kind (spec 0059). Shops and rests never follow their own kind. */
-    readonly kinds: Readonly<Partial<Record<Exclude<NodeType, 'boss' | 'treasure' | 'muster'>, MapKind>>>;
-    /** Act floors with a set kind; a muster floor collapses into one place every road passes. */
+    readonly kinds: Readonly<
+      Partial<Record<Exclude<NodeType, 'boss' | 'treasure' | 'muster' | 'hoard'>, MapKind>>
+    >;
+    /** Act floors with a set kind, on every lane (spec 0060). */
     readonly fixedFloors: Readonly<Record<number, NodeType>>;
-    /**
-     * One ravine per act (spec 0059): `length` floors starting between `startFrom` and `startTo`, its two
-     * halves joined only by the bridges from the middle column on the floor before. Absent: none.
-     */
-    readonly ravine?: { readonly length: number; readonly startFrom: number; readonly startTo: number };
+    /** The three lanes, their side branches and the crossings between them (spec 0060). */
+    readonly lanes: LanesDef;
     /**
      * Toll roads (spec 0059): each road into a tollable place is tolled with chance `share`, gold rising
      * from `gold[0]` to `gold[1]` over the act; with chance `healthShare` a toll costs `health` instead

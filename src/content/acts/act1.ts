@@ -1,4 +1,5 @@
 import type { ActDef } from '../../core/defs';
+import { lanes } from '../lanes';
 
 export const act1: ActDef = {
   id: 'act1',
@@ -6,7 +7,6 @@ export const act1: ActDef = {
   map: {
     floors: 22,
     columns: 7,
-    paths: 6,
     // Spec 0059: floors 1 to 22, the boss on 22. Battles, events and elites fill most places; kinds whose
     // step isn't built yet stay at weight 0.
     kinds: {
@@ -17,7 +17,8 @@ export const act1: ActDef = {
       shop: { weight: 8, minFloor: 2, maxFloor: 20 },
       rest: { weight: 5, minFloor: 5, maxFloor: 19 },
       encounter: { weight: 4, minFloor: 3, maxFloor: 20 },
-      quest: { weight: 3, minFloor: 3, maxFloor: 17 },
+      // Spec 0060: quests open quest branches only; the window bounds where a branch may start one.
+      quest: { weight: 0, minFloor: 3, maxFloor: 17 },
       prisoner: { weight: 3, minFloor: 4, maxFloor: 20 },
       bounty: { weight: 2, minFloor: 4, maxFloor: 18 },
       caravan: { weight: 2, minFloor: 3, maxFloor: 18 },
@@ -25,7 +26,7 @@ export const act1: ActDef = {
       siege: { weight: 2, minFloor: 8, maxFloor: 20 },
     },
     fixedFloors: { 1: 'battle', 7: 'muster', 10: 'treasure', 17: 'muster', 21: 'rest' },
-    ravine: { length: 4, startFrom: 11, startTo: 13 },
+    lanes,
     tolls: { share: 0.12, gold: [3, 9], health: 10, healthShare: 0 },
   },
   // Templars and the Eastern Dynasty (the factions with drawn characters); costs 1-2 for battles,

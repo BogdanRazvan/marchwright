@@ -37,17 +37,26 @@ export interface GivesUp {
 }
 
 /**
- * What picking `pick` gives up within the next `horizon` floors: reachable from where you stand (`from`,
- * or every start node when the path is empty) minus reachable from `pick`, minus `pick` itself.
+ * What picking `pick` gives up within the next `horizon` floors (spec 0060): the places on the roads not
+ * taken at this fork that the pick can't reach. A road not taken stops where the pick's roads meet it
+ * again, so skipping a branch lists the branch, and leaving a lane lists it only while no crossing leads
+ * back. `from` null means the act's start (every start node is a road not taken).
  */
 export function givesUp(map: MapGraph, from: NodeId | null, pick: NodeId, horizon = 6): GivesUp {
   const here = from === null ? null : map.nodes[from];
   const roots = here ? here.next : map.start;
   const base = here ? here.floor : (map.firstFloor ?? 1) - 1;
-  const before = reachable(map, roots, base, horizon);
   const after = reachable(map, [pick], base, horizon);
-  const lost = [...before]
-    .filter((id) => !after.has(id))
+  const seen = new Set<NodeId>();
+  const todo = roots.filter((id) => id !== pick && !after.has(id));
+  while (todo.length) {
+    const id = todo.pop() as NodeId;
+    const n = map.nodes[id];
+    if (!n || seen.has(id) || after.has(id) || n.floor > base + horizon) continue;
+    seen.add(id);
+    todo.push(...n.next);
+  }
+  const lost = [...seen]
     .map((id) => map.nodes[id])
     .filter((n) => n !== undefined)
     .sort((a, b) => a.floor - b.floor || a.col - b.col);

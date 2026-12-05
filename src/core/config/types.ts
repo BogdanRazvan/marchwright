@@ -231,6 +231,17 @@ export interface GameConfig {
       /** Floors ahead a watchtower shows. */
       readonly floors: number;
     };
+    /** The hoard at the end of a risky branch (spec 0060). */
+    readonly hoard: {
+      /** Gold prize: `gold + goldPerFloor × act floor`, rounded. */
+      readonly gold: number;
+      readonly goldPerFloor: number;
+      /** Item prize: a pick of `itemChoices` items of this tier. */
+      readonly itemTier: number;
+      readonly itemChoices: number;
+      /** How often each prize is rolled when the map is made. */
+      readonly prizeWeights: { readonly gold: number; readonly item: number; readonly unit: number };
+    };
     /** The minigames (spec 0059 step 5); the numbers live in src/content/minigames.ts. */
     readonly minigame: MinigameConfig;
   };

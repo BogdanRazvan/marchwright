@@ -62,9 +62,62 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
       return { kind: 'cart', shop: s.caravan ? null : markedBy(s, node.id, 'caravan') };
     case 'tower':
       return { kind: 'tower', floors: ctx.config.places.watchtower.floors };
+    case 'hoard':
+      return rollHoard(ctx, s, node);
     default:
       return undefined;
   }
+}
+
+/** What a hoard holds (spec 0060): its prize was rolled with the map, the amount or pick is rolled now. */
+function rollHoard(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
+  const h = ctx.config.places.hoard;
+  if (node.prize === 'item') {
+    const pool = itemPool(ctx, h.itemTier);
+    return { kind: 'hoard', items: stream(s, 'rewards', (r) => r.shuffle(pool).slice(0, h.itemChoices)) };
+  }
+  if (node.prize === 'unit') {
+    const pool = playerUnitPool(ctx, { rarity: prisonerRarity(ctx, s.act, node.floor) });
+    if (pool.length) return { kind: 'hoard', unit: stream(s, 'places', (r) => r.pick(pool)) };
+  }
+  return { kind: 'hoard', gold: hoardGold(ctx, s, node.floor) };
+}
+
+/** A hoard's gold: a base plus a share for each act floor. */
+export function hoardGold(ctx: GameCtx, s: State, runFloor: number): number {
+  const h = ctx.config.places.hoard;
+  return Math.round(h.gold + h.goldPerFloor * actFloor(ctx, s, runFloor));
+}
+
+function hoardChoices(ctx: GameCtx, s: State, r: Extract<PlaceRoll, { kind: 'hoard' }>): EventChoice[] {
+  const take = 'You load up what the guards kept and march on.';
+  if (r.items?.length)
+    return r.items.map((id) => ({
+      label: `Take the ${ctx.content.db.items[id]?.name ?? id}`,
+      result: take,
+      outcomes: [{ kind: 'item', item: id }],
+    }));
+  if (r.unit !== undefined) {
+    const worth = (ctx.content.db.units[r.unit]?.cost ?? 1) * ctx.config.units.goldPerCost;
+    if (canJoin(ctx, s, r.unit))
+      return [
+        {
+          label: `Free ${unitName(ctx, r.unit)}: they join your warband`,
+          result: `${unitName(ctx, r.unit)} steps out of the hoard's cage and falls in with you.`,
+          outcomes: [{ kind: 'recruit', unit: r.unit }],
+        },
+      ];
+    return [
+      {
+        label: `Your warband is full: sell ${unitName(ctx, r.unit)}'s freedom for ${worth} gold`,
+        result: take,
+        outcomes: [{ kind: 'gold', amount: worth }],
+      },
+    ];
+  }
+  return [
+    { label: `Take ${r.gold ?? 0} gold`, result: take, outcomes: [{ kind: 'gold', amount: r.gold ?? 0 }] },
+  ];
 }
 
 /** The place `from` set its promise mark on (spec 0059), or null. */
@@ -191,6 +244,7 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
   if (r.kind === 'contract') return contractChoices(ctx, s, r.target);
   if (r.kind === 'cart') return cartChoices(ctx, s, r.shop);
   if (r.kind === 'tower') return [towerChoice(r.floors)];
+  if (r.kind === 'hoard') return hoardChoices(ctx, s, r);
   return bandChoices(ctx, s, r, floor);
 }
 

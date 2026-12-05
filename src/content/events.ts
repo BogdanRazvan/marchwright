@@ -190,6 +190,14 @@ export const events: Record<string, EventDef> = {
     place: 'prisoner',
     roll: { kind: 'prisoner' },
   },
+  place_hoard: {
+    id: 'place_hoard',
+    title: 'A Hoard',
+    text: 'Behind the last of the guards lies what they kept. It is yours to take.',
+    choices: [],
+    place: 'hoard',
+    roll: { kind: 'hoard' },
+  },
   place_encounter: {
     id: 'place_encounter',
     title: 'A Band on the Road',
