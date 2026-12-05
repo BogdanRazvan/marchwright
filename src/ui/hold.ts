@@ -42,8 +42,10 @@ export const releaseUnit = (): void => {
 export const HOLD = {
   /** Figure size (stage pixels). */
   size: 150,
-  /** Cord from the cursor to the figure's canvas top (stage pixels). */
-  cord: 10,
+  /** Cord from the cursor to the figure's head (stage pixels). */
+  cord: 4,
+  /** Empty canvas above a 3D model figure's head (share of the size); sprites measure their own. */
+  headroom: 0.08,
   /** How fast the grip catches the cursor (per second): smooths `dragover`'s uneven rate. */
   follow: 28,
   /** Pendulum: gravity over length (rad/s² per rad), the swing's pull back to hanging. */

@@ -2253,3 +2253,9 @@ left), kicks its legs with its own run loop, sways a little when held still and 
 leaves its spot (with its disc, rings, pips and item chips) and drops back in with the board's landing
 bounce where you let go, or back home on a cancel. The cursor still picks the spot. Under reduced motion
 it hangs still. Items keep the old drag image. UI and the board view only, no balance change.
+
+## Change: hang closer to the cursor (2026-12-06, spec 0066)
+
+Your note: hang the unit closer to the cursor. The cord is 4 px (was 10), and the figure's own head now sits
+under it: each sprite measures where its head is on the canvas (`spriteTop`), so short and tall units both
+hang right below the cursor instead of 30 to 40 px down. UI only.

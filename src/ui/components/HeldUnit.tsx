@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { HOLD, releaseUnit, swingStep, useHold, type Swing } from '../hold';
 import { useStage } from '../Stage';
 import { UnitFigure } from './info';
+import { spriteTop } from '../spriteStage';
 
 const reducedMotion = (): boolean =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -67,6 +68,8 @@ export function HeldUnit() {
   if (!held) return null;
   const size = Math.round(HOLD.size * scale);
   const cord = Math.round(HOLD.cord * scale);
+  // The figure's head, not its canvas top, hangs just under the cord.
+  const head = spriteTop(held.def, size) ?? size * HOLD.headroom;
   return createPortal(
     <div
       ref={grip}
@@ -76,8 +79,8 @@ export function HeldUnit() {
     >
       <div ref={swing} className="held-swing">
         <span className="held-knot" />
-        <span className="held-cord" style={{ height: cord + size * 0.12 }} />
-        <div className="held-body" style={{ top: cord, left: -size / 2 }}>
+        <span className="held-cord" style={{ height: cord + size * 0.04 }} />
+        <div className="held-body" style={{ top: cord - head, left: -size / 2 }}>
           <UnitFigure def={held.def} size={size} animate={!still} role="run" />
         </div>
       </div>

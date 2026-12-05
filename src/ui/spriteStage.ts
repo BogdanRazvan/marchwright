@@ -93,6 +93,8 @@ interface Live {
 const REFERENCE = { w: 50, h: 44 } as const;
 /** Share of a tall figure's top (a raised spear, a rider's lance) that may leave the canvas. */
 const TOP_CROP = 0.3;
+/** Share of the canvas height a standing figure fills, unless a caller asks for another. */
+const DEFAULT_FILL = 0.84;
 
 const live = new Set<Live>();
 let raf = 0;
@@ -121,20 +123,40 @@ function draw(l: Live, now: number): void {
   g.clearRect(0, 0, cw, ch);
   g.imageSmoothingEnabled = false;
   const box = idleBox(l.def);
+  const s = pixelSize(box, cw, ch, l.fill);
+  const img = frameCanvas(l.def, l.role, index);
+  // The idle figure's middle on the canvas's middle, its feet a little above the bottom.
+  const ox = Math.round(cw / 2 - ((box.x0 + box.x1) / 2) * s);
+  const oy = Math.round(ch * (0.5 + l.fill / 2) - box.y1 * s);
+  g.drawImage(img, ox, oy, img.width * s, img.height * s);
+}
+
+/** The art pixel size a figure is drawn at on a `cw`×`ch` canvas. */
+function pixelSize(box: Box, cw: number, ch: number, fill: number): number {
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
   // Every unit at one pixel size, the one a standing figure fills the canvas at, so a rider or a
   // spear does not shrink its unit. A figure too big for that loses some top (a raised weapon) or
   // drops a step; whole numbers when they fit (square pixels), tiny portraits fall back to a fraction.
   const whole = (v: number): number => (v >= 1 ? Math.floor(v) : v);
-  const shared = whole(Math.min((ch * l.fill) / REFERENCE.h, (cw * 0.92) / REFERENCE.w));
+  const shared = whole(Math.min((ch * fill) / REFERENCE.h, (cw * 0.92) / REFERENCE.w));
   const roomy = whole(Math.min((ch * 0.98) / (bh * (1 - TOP_CROP)), (cw * 0.98) / bw));
-  const s = Math.min(shared, roomy);
-  const img = frameCanvas(l.def, l.role, index);
-  // The idle figure's middle on the canvas's middle, its feet a little above the bottom.
-  const ox = Math.round(cw / 2 - ((box.x0 + box.x1) / 2) * s);
-  const oy = Math.round(ch * (0.5 + l.fill / 2) - box.y1 * s);
-  g.drawImage(img, ox, oy, img.width * s, img.height * s);
+  return Math.min(shared, roomy);
+}
+
+/**
+ * Where the top of `unit`'s idle figure sits on a square canvas of `size` client pixels (default fill),
+ * in those pixels, at least 0; null for a unit without a sprite. A carried unit hangs from it (spec 0066).
+ */
+export function spriteTop(unit: string, size: number): number | null {
+  const def = SPRITE_DEFS[unit];
+  if (!def) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const c = Math.max(1, Math.round(size * dpr));
+  const box = idleBox(def);
+  const s = pixelSize(box, c, c, DEFAULT_FILL);
+  const oy = Math.round(c * (0.5 + DEFAULT_FILL / 2) - box.y1 * s);
+  return Math.max(0, (oy + box.y0 * s) / dpr);
 }
 
 function loop(now: number): void {
@@ -159,7 +181,7 @@ export function attachSprite(
     role: opts.role ?? 'idle',
     start: performance.now(),
     animate: opts.animate ?? true,
-    fill: opts.fill ?? 0.84,
+    fill: opts.fill ?? DEFAULT_FILL,
     drawnKey: '',
   };
   live.add(l);

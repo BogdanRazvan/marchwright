@@ -21,7 +21,8 @@ leaves its spot while carried and drops back in with the board's landing bounce 
   (legs kicking in the air; riders gallop). Units drawn as 3D models (the siege machines) idle.
 - **Physics.** The grip follows the cursor through a fast spring (smooths `dragover`'s uneven rate); the figure is
   a damped pendulum driven by the grip's acceleration, plus a slight trail against the grip's speed and a slow
-  breathing sway. Angle capped at about 65°. Numbers in `HOLD`, the step in `swingStep` (`src/ui/hold.ts`).
+  breathing sway. Angle capped at about 65°. The head hangs 4 px under the cursor: a sprite measures where its
+  head sits (`spriteTop`, `src/ui/spriteStage.ts`), a 3D model uses a fixed headroom. Numbers in `HOLD`, the step in `swingStep` (`src/ui/hold.ts`).
 - **Leaving the spot.** `BattleView3D.setLifted(key)` hides the carried unit; clearing it replays the drop-in
   (`spawnAt`), so the unit lands where it was put, or back home on a cancelled drag. Its star pips and item
   chips hide with it.
