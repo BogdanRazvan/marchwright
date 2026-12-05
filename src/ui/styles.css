@@ -2520,10 +2520,6 @@ h3 {
 .map-toll {
   pointer-events: auto;
 }
-/* Spec 0060: the lane and branch lines of a place's card. */
-.map-card-lane b {
-  color: var(--parchment);
-}
 .toll-coin {
   fill: var(--gold);
   stroke: #5a3d12;
@@ -2546,9 +2542,6 @@ h3 {
 }
 .map-dock-toll.health b {
   color: var(--life);
-}
-.map-dock-lose span {
-  color: var(--parchment);
 }
 .map-node .seal {
   transform-box: fill-box;
@@ -2764,17 +2757,104 @@ h3 {
   pointer-events: none;
   z-index: 2;
 }
-.map-card-head {
+/* Spec 0064: the scout's report, on parchment, for any place and for each legend kind. */
+.map-card.scout-card {
+  width: 400px;
+  padding: 14px 18px;
+  gap: 8px;
+  background: #fbf4e2;
+  color: #2a1f12;
+  border: 1px solid rgba(42, 31, 18, 0.45);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(42, 31, 18, 0.28);
+  font-size: 18px;
+  line-height: 1.35;
+}
+.map-card.legend-tip {
+  transform: none;
+  z-index: 3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-card.scout-card {
+    animation: scout-in var(--t-fast) ease-out;
+  }
+}
+@keyframes scout-in {
+  from {
+    opacity: 0;
+  }
+}
+.scout-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
-.map-card-head > div {
+.scout-head > div {
   display: grid;
 }
-.map-card-go {
-  color: var(--gold);
-  font-size: 15px;
+.scout-head b {
+  font-size: 19px;
+}
+.scout-head span {
+  font-size: 16px;
+  color: #5a4a33;
+}
+.scout-badge circle {
+  fill: #5a3d1e;
+}
+.scout-badge-icon {
+  fill: #f8f0dc;
+}
+.scout-quote {
+  margin: 2px 0;
+  padding-left: 9px;
+  border-left: 3px solid #7a4f16;
+  font-style: italic;
+  font-size: 19px;
+}
+.scout-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.scout-chip {
+  padding: 2px 10px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.scout-chip.gain {
+  background: #e5efd9;
+  color: #2d5424;
+  border-color: #6f9a61;
+}
+.scout-chip.loss {
+  background: #f6ded7;
+  color: #7a2414;
+  border-color: #c27a68;
+}
+.scout-fact {
+  font-size: 16px;
+}
+.scout-card .map-dock-toll.gold b {
+  color: #7a4f16;
+}
+.scout-card .map-dock-toll.health b {
+  color: #8e2e1c;
+}
+.scout-go {
+  margin-top: 2px;
+  color: #8e2e1c;
+  font-weight: 700;
+}
+/* Spec 0064: a legend kind lights its places; the others fade. */
+.map-node.dim {
+  opacity: 0.18;
+  transition: opacity var(--t-fast) ease-out;
+}
+.map-node.hl .seal {
+  filter: drop-shadow(0 0 5px rgba(42, 31, 18, 0.55));
 }
 /* Spec 0062: the run's status in the top margin, written on the parchment instead of a top bar. */
 .map-margin {
@@ -2896,16 +2976,46 @@ h3 {
 .map-legend ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 6px 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.map-legend li {
+.map-legend-sub {
+  margin: 0;
+  font-size: 17px;
+  color: #4a3521;
+}
+.map-legend-it {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 1px 12px 1px 3px;
+  border: 1px solid rgba(42, 31, 18, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 250, 235, 0.55);
+  color: #2e2113;
+  font: inherit;
   font-size: 18px;
+  cursor: pointer;
+  transition:
+    background var(--t-fast) ease-out,
+    border-color var(--t-fast) ease-out;
+}
+.map-legend-it:hover,
+.map-legend-it:focus-visible {
+  background: #fffaf0;
+  border-color: #2a1f12;
+}
+.map-legend-it:focus-visible {
+  outline: 3px solid #8e2e1c;
+  outline-offset: 2px;
+}
+.map-legend-it[aria-pressed='true'] {
+  background: #2a1f12;
+  border-color: #2a1f12;
+  color: #f8f0dc;
 }
 /* The pick hint and the warband notes, small along the map's bottom edge. */
 .map-hint {
@@ -2927,22 +3037,6 @@ h3 {
 }
 .map-hint .map-dock-hint b {
   color: var(--surface-inkRed);
-}
-.map-dock-text {
-  flex: 1;
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.map-dock-name {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 30px;
-  line-height: 1.05;
-  color: var(--gold);
-}
-.map-dock-then {
-  color: var(--parchment);
 }
 .map-dock-hint {
   margin: 0 auto;

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   availableNodes,
   givesUp,
@@ -11,10 +11,9 @@ import {
   type Toll,
 } from '../../core';
 import { ItemIcon, UnitPortrait } from '../components/info';
-import { assetUrl } from '../../assets/manifest';
 import { NODE_ICON_SIZE, nodeIcons } from '../nodeIcons';
 import { nodeColors } from '../theme';
-import { givesUpLine, nodeBlurb, nodeLabel, prizeLabel, stars, tollLabel } from '../format';
+import { nodeLabel, placeGains, placeRisks, prizeLabel, scoutLine, stars, tollLabel } from '../format';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { ActFloor, PanelButtons, RunStats } from '../components/TopBar';
 import { midRoad, roadPath, type Pt } from '../mapRoads';
@@ -39,11 +38,31 @@ const PAD_BOTTOM = 230;
  * Spec 0062 inks it: places ahead are stamps, roads are roads with bridges where they cross, a legend
  * names the kinds of place, and the run's status sits in the margins instead of a top bar. Where you
  * stand is a waving pennant on the seal's pin, circled by hand in red ink.
+ * Spec 0064: pointing at any place shows the scout's report on it, and the legend's kinds explain
+ * themselves on hover and light every place of their kind on click.
  */
 export function MapScreen() {
   const { ctx, run, dispatch } = useGame();
-  // The open place under the pointer (or keyboard focus): its card shows what it holds.
+  // The place under the pointer (or keyboard focus): its card shows the scout's report (spec 0064).
   const [sel, setSel] = useState<string | null>(null);
+  // The legend kind lit on the map, and the legend kind whose tooltip shows (spec 0064).
+  const [hl, setHl] = useState<string | null>(null);
+  const [tip, setTip] = useState<{ kind: string; left: number; bottom: number } | null>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  // Esc first clears a lit kind or an open card; only then does it reach the game menu.
+  const busy = hl !== null || tip !== null || sel !== null;
+  useEffect(() => {
+    if (!busy) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setSel(null);
+      setHl(null);
+      setTip(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [busy]);
   // The map fills the window (App): draw in the box's own units so nothing letterboxes or stretches.
   const road = useRef<SVGSVGElement>(null);
   const [box, setBox] = useState({ w: W0, h: H0 });
@@ -117,36 +136,50 @@ export function MapScreen() {
   };
   // The kinds of place on this map, in the legend's order (spec 0062).
   const kinds = LEGEND_ORDER.filter((t) => nodes.some((n) => n.type === t));
-  const bossLoss =
-    ctx.config.run.loss.boss === 'endRun' ? 'Losing ends the run.' : 'Losing costs health; you can retry.';
-  const blurb = (type: string): string =>
-    type === 'boss' ? `${nodeBlurb.boss?.split('.')[0]}. ${bossLoss}` : (nodeBlurb[type] ?? '');
-  const leadsTo = (n: MapNode): string => {
-    const names = [...new Set(n.next.map((c) => nodeLabel[map.nodes[c]?.type ?? ''] ?? ''))].filter(Boolean);
-    return names.length ? names.join(' or ') : 'The end of the act';
-  };
-  const pickedNode = picked ? map.nodes[picked] : undefined;
-  const pickedAt = pickedNode ? pos(pickedNode) : null;
+  const say = (type: string): string => scoutLine(type, ctx.config);
   const nextFloor = Math.min(first + floorNow, first + map.floors - 1);
-  // What the pick gives up within the next 6 floors (spec 0059): faded on the map, listed in the dock.
+  // What the pick gives up within the next 6 floors (spec 0059): faded on the map.
   const lost = picked ? givesUp(map, current ?? null, picked) : null;
   const faded = new Set(lost?.nodes ?? []);
-  const toll = picked ? tollTo(run, picked) : null;
-  const why = picked ? blockedWhy(picked) : null;
-  const loseLine = lost ? givesUpLine(lost) : null;
-  // Spec 0060: the picked place's lane theme, its branch flavour, and a hoard's prize.
-  const lanesDef = ctx.content.db.acts[run.act]?.map.lanes;
-  const laneTheme =
-    pickedNode?.lane !== undefined
-      ? lanesDef?.themes.find((t) => t.id === map.lanes[pickedNode.lane as number])
-      : undefined;
-  const flavour = pickedNode?.branch ? lanesDef?.flavours[pickedNode.branch.flavour] : undefined;
-  const prize = pickedNode?.prize
-    ? prizeLabel(pickedNode.prize, hoardGold(ctx, run, pickedNode.floor))
-    : null;
+  // The place the scout reports on: any place under the pointer but the ones behind you (spec 0064).
+  const curFloor = (current ? map.nodes[current]?.floor : undefined) ?? first - 1;
+  const isPast = (n: MapNode): boolean =>
+    !open.has(n.id) && !visited.has(n.id) && n.floor - first + 1 <= floorNow;
+  const shownNode = sel && map.nodes[sel] && !isPast(map.nodes[sel]) ? map.nodes[sel] : undefined;
+  const shownAt = shownNode ? pos(shownNode) : null;
+  const statusOf = (n: MapNode): string => {
+    if (n.id === current) return 'You are here';
+    if (open.has(n.id)) return 'You can march here now';
+    if (visited.has(n.id)) return 'You marched through here';
+    if (!reach.has(n.id)) return 'Out of reach from here';
+    const d = n.floor - curFloor;
+    return d === 1 ? 'Next floor' : `${d} floors ahead`;
+  };
+  const toll = shownNode && open.has(shownNode.id) ? tollTo(run, shownNode.id) : null;
+  const why = shownNode && open.has(shownNode.id) ? blockedWhy(shownNode.id) : null;
+  const prize = shownNode?.prize ? prizeLabel(shownNode.prize, hoardGold(ctx, run, shownNode.floor)) : null;
+  const markLine = (n: MapNode): string | null =>
+    n.mark?.kind === 'bounty'
+      ? 'Your bounty names this elite.'
+      : n.mark?.kind === 'caravan'
+        ? 'Your cart is bound for this shop.'
+        : n.mark?.kind === 'camp'
+          ? 'Your quest camp: the unit away comes back here.'
+          : null;
+  const count = (t: string): number => nodes.filter((n) => n.type === t).length;
+  const showTip = (kind: string, el: HTMLElement): void => {
+    const box = screen.current?.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    if (!box) return;
+    setTip({
+      kind,
+      left: Math.max(8, Math.min(b.left - box.left, box.width - 420)),
+      bottom: box.bottom - b.top + 10,
+    });
+  };
 
   return (
-    <div className="map-screen">
+    <div className="map-screen" ref={screen}>
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
         <defs>
           <filter id="map-paper-halo" x="-50%" y="-50%" width="200%" height="200%">
@@ -194,7 +227,13 @@ export function MapScreen() {
             <g
               key={n.id}
               transform={`translate(${p.x},${p.y})`}
-              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''}`}
+              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : 'dim') : ''}`}
+              {...(!canGo && !past
+                ? {
+                    onPointerEnter: () => setSel(n.id),
+                    onPointerLeave: () => setSel((was) => (was === n.id ? null : was)),
+                  }
+                : {})}
             >
               <PaperPlace id={n.id} type={n.type} r={r} raised={canGo || done} />
               {n.mark?.kind === 'camp' && <CampMark r={r} />}
@@ -214,9 +253,9 @@ export function MapScreen() {
                   <button
                     type="button"
                     className="node-hit"
-                    aria-label={`${nodeLabel[n.type]}, floor ${n.floor}: ${blurb(n.type)}${
+                    aria-label={`${nodeLabel[n.type]}, floor ${n.floor}: ${say(n.type)}${
                       tollTo(run, n.id) ? ` Toll: ${tollLabel(tollTo(run, n.id) as Toll)}.` : ''
-                    } Then: ${leadsTo(n)}.`}
+                    }`}
                     aria-disabled={blockedWhy(n.id) !== null}
                     onPointerEnter={() => setSel(n.id)}
                     onPointerLeave={() => setSel((was) => (was === n.id ? null : was))}
@@ -230,62 +269,36 @@ export function MapScreen() {
           );
         })}
       </svg>
-      {pickedNode && pickedAt && (
+      {shownNode && shownAt && (
         <div
-          className="plate map-card"
+          className="map-card scout-card"
           role="status"
           style={{
-            top: Math.min(Math.max(pickedAt.y, 150), H - 150),
-            ...(pickedAt.x > W * 0.6 ? { right: W - pickedAt.x + 56 } : { left: pickedAt.x + 56 }),
+            top: Math.min(Math.max(shownAt.y, 130), H - 130),
+            ...(shownAt.x > W * 0.6 ? { right: W - shownAt.x + 48 } : { left: shownAt.x + 48 }),
           }}
         >
-          <div className="map-card-head">
-            <img src={assetUrl('node', pickedNode.type)} width={56} height={56} alt="" />
-            <div>
-              <span className="dim small">Floor {pickedNode.floor}</span>
-              <b className="map-dock-name">{nodeLabel[pickedNode.type]}</b>
-            </div>
-          </div>
-          <div className="map-dock-text">
-            <span>{blurb(pickedNode.type)}</span>
-            {prize && (
-              <span>
-                Prize: <b>{prize}</b>
-              </span>
-            )}
-            {laneTheme && (
-              <span className="map-card-lane dim small">
-                <b>{laneTheme.name}</b>: {laneTheme.blurb}
-                {flavour ? (
-                  <>
-                    {' · '}
-                    <b>{flavour.name}</b>: {flavour.blurb}
-                  </>
-                ) : null}
-              </span>
-            )}
-            <span className="dim small">
-              Then: <span className="map-dock-then">{leadsTo(pickedNode)}</span>
+          <ScoutHead name={nodeLabel[shownNode.type] ?? shownNode.type} note={statusOf(shownNode)} />
+          <p className="scout-quote">“{say(shownNode.type)}”</p>
+          <PlaceChips type={shownNode.type} />
+          {prize && (
+            <span className="scout-fact">
+              Prize: <b>{prize}</b>
             </span>
-            {toll && (
-              <span className={`map-dock-toll ${toll.kind}`}>
-                Toll: <b>{tollLabel(toll)}</b>
-              </span>
-            )}
-            {run.scouted[pickedNode.id] && (
-              <ScoutedLine seen={run.scouted[pickedNode.id] as Scouted} run={run} />
-            )}
-            {loseLine && (
-              <span className="map-dock-lose">
-                Gives up: <span>{loseLine}</span>
-              </span>
-            )}
-            {why ? (
+          )}
+          {markLine(shownNode) && <span className="scout-fact">{markLine(shownNode)}</span>}
+          {toll && (
+            <span className={`scout-fact map-dock-toll ${toll.kind}`}>
+              Toll: <b>{tollLabel(toll)}</b> to take this road
+            </span>
+          )}
+          {run.scouted[shownNode.id] && <ScoutedLine seen={run.scouted[shownNode.id] as Scouted} run={run} />}
+          {open.has(shownNode.id) &&
+            (why ? (
               <span className="choice-why">{why}</span>
             ) : (
-              <span className="map-card-go">Click to march</span>
-            )}
-          </div>
+              <span className="scout-go">Click to march →</span>
+            ))}
         </div>
       )}
       <div className="map-margin">
@@ -298,9 +311,28 @@ export function MapScreen() {
           <span className="tb-seed">Seed {run.seed}</span>
         </nav>
       </div>
-      <MapLegend kinds={kinds} />
+      <MapLegend
+        kinds={kinds}
+        lit={hl}
+        onLight={(t) => setHl((was) => (was === t ? null : t))}
+        onTip={(t, el) => (t && el ? showTip(t, el) : setTip(null))}
+      />
+      {tip && (
+        <div
+          className="map-card scout-card legend-tip"
+          role="tooltip"
+          style={{ left: tip.left, bottom: tip.bottom }}
+        >
+          <ScoutHead name={nodeLabel[tip.kind] ?? tip.kind} note={`${count(tip.kind)} on this map`} />
+          <p className="scout-quote">“{say(tip.kind)}”</p>
+          <PlaceChips type={tip.kind} />
+          <span className="scout-go">
+            {hl === tip.kind ? 'Click to show every place again' : 'Click to light them up on the map'}
+          </span>
+        </div>
+      )}
       <div className="map-hint">
-        {!pickedNode && (
+        {!shownNode && !tip && (
           <p className="map-dock-hint">
             Click one of the <b>raised paper places</b> on floor {nextFloor} to march there.
           </p>
@@ -423,22 +455,84 @@ const LEGEND_ORDER = [
   'boss',
 ];
 
-/** The legend along the map's bottom edge (spec 0062): each kind of place on this map, as its stamp. */
-function MapLegend({ kinds }: { kinds: readonly string[] }) {
+/**
+ * The legend along the map's bottom edge (spec 0062): each kind of place on this map, as its stamp.
+ * Spec 0064: each kind is a button; pointing at it explains the kind, clicking lights its places.
+ */
+function MapLegend({
+  kinds,
+  lit,
+  onLight,
+  onTip,
+}: {
+  kinds: readonly string[];
+  lit: string | null;
+  onLight: (kind: string) => void;
+  onTip: (kind: string | null, el?: HTMLElement) => void;
+}) {
   return (
     <section className="map-legend" aria-label="Legend">
       <h2 className="map-legend-title">Legend</h2>
+      <p className="map-legend-sub">Point at a kind to read it · click to light it up</p>
       <ul>
         {kinds.map((t) => (
           <li key={t}>
-            <svg width={40} height={40} viewBox="-14 -14 28 28" aria-hidden="true">
-              <PaperPlace id={`legend-${t}`} type={t} r={15} raised={false} still />
-            </svg>
-            {nodeLabel[t] ?? t}
+            <button
+              type="button"
+              className="map-legend-it"
+              aria-pressed={lit === t}
+              onClick={() => onLight(t)}
+              onPointerEnter={(e) => onTip(t, e.currentTarget)}
+              onPointerLeave={() => onTip(null)}
+              onFocus={(e) => onTip(t, e.currentTarget)}
+              onBlur={() => onTip(null)}
+            >
+              <svg width={34} height={34} viewBox="-14 -14 28 28" aria-hidden="true">
+                <PaperPlace id={`legend-${t}`} type={t} r={15} raised={false} still />
+              </svg>
+              {nodeLabel[t] ?? t}
+            </button>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** The scout's badge, the report's title and the kind with where it stands (spec 0064). */
+function ScoutHead({ name, note }: { name: string; note: string }) {
+  return (
+    <div className="scout-head">
+      <svg className="scout-badge" width={40} height={40} viewBox="-17 -17 34 34" aria-hidden="true">
+        <circle r={16} />
+        <PlaceIcon type="watchtower" s={10} className="scout-badge-icon" />
+      </svg>
+      <div>
+        <b>Scout’s report</b>
+        <span>
+          {name} · {note}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** What a kind of place can give (+) and cost (−), as word chips; the sign carries the meaning. */
+function PlaceChips({ type }: { type: string }) {
+  const { ctx } = useGame();
+  return (
+    <span className="scout-chips">
+      {(placeGains[type] ?? []).map((g) => (
+        <span key={`g-${g}`} className="scout-chip gain">
+          + {g}
+        </span>
+      ))}
+      {placeRisks(type, ctx.config).map((g) => (
+        <span key={`r-${g}`} className="scout-chip loss">
+          − {g}
+        </span>
+      ))}
+    </span>
   );
 }
 

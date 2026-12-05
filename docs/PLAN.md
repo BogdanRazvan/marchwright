@@ -2221,3 +2221,12 @@ Drawing only.
 
 Your note: the glow was too strong. The edge glow is now 4 px at 85% and 10 px at 50% (was two 5 px layers at
 full strength and 14 px at 90%), and the light pool beneath pulses between 70% and 40%. Drawing only.
+
+## Change: scout's report tooltips and a clickable legend (2026-12-05, spec 0064)
+
+Picked option J from the map tooltip page, without the “Leads to” and “You skip” lines. Pointing at any
+place now shows a parchment card: the scout's badge, the kind and how far it is, one line in the scout's
+voice saying what you do there and what it pays, and `+`/`−` chips for what it gives and can cost; prize,
+marks, tolls and what a watchtower saw follow when there are any. The legend's kinds are buttons: hover
+explains a kind and counts it, a click lights every place of it. The old dark card with its lane lines,
+“Then” and “Gives up” is gone. UI only.

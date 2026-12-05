@@ -3,8 +3,6 @@ import {
   type AttackShape,
   type BattleStyle,
   type GameConfig,
-  type GivesUp,
-  type MarkKind,
   type HoardPrize,
   type Toll,
   type TerrainKind,
@@ -200,25 +198,76 @@ export const nodeLabel: Record<string, string> = {
   hoard: 'Hoard',
 };
 
-export const nodeBlurb: Record<string, string> = {
-  battle: 'Win gold and pick a new unit.',
-  elite: 'A tougher fight with items. More gold, a component and a unit.',
-  shop: 'Buy units and components, reroll, sell.',
-  event: 'A short encounter with a choice.',
-  rest: 'Heal your wounds or strengthen your board.',
-  treasure: 'Choose one of three components.',
-  boss: 'The act boss. Losing ends the run.',
-  muster: 'Muster: a battle; win or lose, +1 board slot.',
-  quest: 'Send one unit on an errand; it comes back changed at the tent ahead.',
-  prisoner: 'A caged unit you can’t recruit yet: free it by kinship, ransom or a fight.',
-  encounter: 'A band on the road: duel, bribe, fight, or recruit from them.',
-  bounty: 'A contract on the elite its red double ring marks: beat it for gold and an item; miss it and pay.',
-  siege: 'Hold one placement through 3 waves; health carries over. Bank gold per wave, leave when you like.',
-  caravan: 'Take a cart to the shop its dashed gold ring marks: cheaper prices and a free item there.',
-  watchtower: 'See the fights and offers on the floors ahead before you march.',
-  minigame: 'A game of skill or nerve: which one shows when you arrive. Never costs health.',
-  hoard: 'A guarded prize at the end of a risky detour: yours to take.',
+/**
+ * The scout's report on a kind of place (spec 0064): one or two lines in the scout's voice saying what
+ * you do there and what it pays. Counts come from the config, never typed in.
+ */
+export function scoutLine(type: string, config: GameConfig): string {
+  const waves = config.places.siege.waveGold.length;
+  const lines: Record<string, string> = {
+    battle: 'Soldiers on the road. Beat them and we take their gold and a recruit.',
+    elite: 'Veterans, well armed. A hard fight, rich spoils: gold, a component, a recruit.',
+    boss:
+      config.run.loss.boss === 'endRun'
+        ? 'Their warlord. Win and the act is ours; lose and the run ends here.'
+        : 'Their warlord. Win and the act is ours; lose and it costs us health.',
+    shop: 'A trader’s stall. Bring gold: units, components, a reroll.',
+    event: 'Something odd ahead. We’ll have a choice to make.',
+    rest: 'Shelter. We can heal, or train the line.',
+    treasure: `An unguarded chest. We pick one of ${config.economy.componentChoices} components.`,
+    muster: 'Recruits gathering. Fight beside them and the board grows, win or lose.',
+    quest: 'An errand for one of ours. They’ll meet us at the camp ahead, changed.',
+    prisoner: 'A caged fighter. Free them and they march with us.',
+    encounter: 'A band on the road. Duel, bribe, fight, or win one of them over.',
+    bounty: 'A contract on the elite in red rings. Beat it for gold and an item; miss it and we pay.',
+    siege: `A siege: hold one line through ${waves} waves, banking gold after each.`,
+    caravan: 'A cart bound for the shop in gold rings. Get it there: cheaper prices and a free item.',
+    watchtower: 'A tower. From the top we’ll see what waits on the floors ahead.',
+    minigame: 'A game of skill or nerve. It costs no blood.',
+    hoard: 'A guarded prize at the end of this detour.',
+  };
+  return lines[type] ?? '';
+}
+
+/** What a kind of place can give you, as short chips (spec 0064). */
+export const placeGains: Record<string, readonly string[]> = {
+  battle: ['Gold', 'Unit'],
+  elite: ['Gold', 'Component', 'Unit'],
+  boss: ['The act'],
+  shop: ['Units', 'Components'],
+  event: ['A choice'],
+  rest: ['Heal or upgrade'],
+  treasure: ['Component'],
+  muster: ['Board slot'],
+  quest: ['Changed unit'],
+  prisoner: ['Unit'],
+  encounter: ['Unit or gold'],
+  bounty: ['Gold', 'Item'],
+  siege: ['Gold each wave'],
+  caravan: ['Discount', 'Free item'],
+  watchtower: ['Scouting'],
+  minigame: ['Prize'],
+  hoard: ['Prize'],
 };
+
+/** What a kind of place can cost you, as short chips (spec 0064); a kind with none costs nothing. */
+export function placeRisks(type: string, config: GameConfig): readonly string[] {
+  const risks: Record<string, readonly string[]> = {
+    battle: ['Health'],
+    elite: ['More health'],
+    boss: [config.run.loss.boss === 'endRun' ? 'The run' : 'Health'],
+    shop: ['Gold'],
+    event: ['Maybe health or gold'],
+    muster: ['Health'],
+    quest: ['A unit, for a while'],
+    prisoner: ['Gold or a fight'],
+    encounter: ['Maybe health'],
+    bounty: ['Gold if you miss'],
+    siege: ['Health'],
+    hoard: ['A guarded path'],
+  };
+  return risks[type] ?? [];
+}
 
 /** A hoard's prize as the map card says it (spec 0060). */
 export function prizeLabel(prize: HoardPrize, gold: number): string {
@@ -230,44 +279,6 @@ export function prizeLabel(prize: HoardPrize, gold: number): string {
 /** "5 gold" or "10 health": the price of a toll road (spec 0059). */
 export function tollLabel(t: Toll): string {
   return `${t.amount} ${t.kind === 'gold' ? 'gold' : 'health'}`;
-}
-
-/** Names of promise marks a pick gives up, said as yours. */
-const MARK_NAMES: Record<MarkKind, string> = {
-  camp: 'your quest camp',
-  bounty: 'your bounty target',
-  caravan: "the caravan's shop",
-};
-
-/** Plural names for the dock's "Gives up:" counts. */
-const KIND_PLURAL: Record<string, string> = {
-  shop: 'shops',
-  rest: 'rest sites',
-  elite: 'elite battles',
-  treasure: 'treasures',
-  quest: 'quests',
-  prisoner: 'prisoners',
-  encounter: 'encounters',
-  bounty: 'bounties',
-  siege: 'sieges',
-  caravan: 'caravans',
-  watchtower: 'watchtowers',
-  minigame: 'games',
-  hoard: 'hoards',
-};
-
-/**
- * The dock's "Gives up:" line (spec 0059): promise marks by name first, then counts by kind; null when
- * the pick gives up nothing worth listing.
- */
-export function givesUpLine(g: GivesUp): string | null {
-  const parts = [
-    ...g.marks.map((m) => MARK_NAMES[m.kind]),
-    ...Object.entries(g.counts).map(([kind, n]) =>
-      n === 1 ? `1 ${(nodeLabel[kind] ?? kind).toLowerCase()}` : `${n} ${KIND_PLURAL[kind] ?? kind}`,
-    ),
-  ];
-  return parts.length ? parts.join(', ') : null;
 }
 
 /** "=3" for exact thresholds, "3+" otherwise. */
