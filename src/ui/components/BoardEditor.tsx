@@ -50,6 +50,7 @@ import { Tip } from './Tip';
 import { terrainInfo } from '../format';
 import { runArena } from '../devArena';
 import { lineOf, useHoverLine } from '../hoverLine';
+import { holdUnit, useHold } from '../hold';
 
 const INV_SLOTS = 8;
 /** Keys for enemy units in the 3D lineup (player units use their uid). */
@@ -195,6 +196,8 @@ export function BoardEditor({
     };
   }, []);
   const draggingUnit = dragKind === 'unit' || dragKind === 'offer';
+  // The board unit carried in a drag leaves its spot (spec 0066).
+  const lifted = useHold((h) => h.held?.key ?? null);
   if (!run) return null;
 
   const at = (slot: Slot): OwnedUnit | undefined =>
@@ -257,19 +260,14 @@ export function BoardEditor({
     return (
       <Tip content={<UnitTooltip def={u.def} items={u.items} bonus={u.bonus} traits={traits} />}>
         <div
-          className={`b3-hit ${chipClass(u.def)}`}
+          className={`b3-hit ${chipClass(u.def)}${lifted === u.uid ? ' lifted' : ''}`}
           style={chipStyle(u.def)}
           draggable
           onDragStart={(e) => {
             e.dataTransfer.setData('text/plain', `unit:${u.uid}`);
-            const fig = e.currentTarget.querySelector('canvas');
-            if (fig) e.dataTransfer.setDragImage(fig, fig.clientWidth / 2, fig.clientHeight * 0.8);
+            holdUnit(e, u.def, u.uid);
           }}
         >
-          {/* Off-screen figure, used only as the drag image. */}
-          <span className="b3-drag-fig" aria-hidden="true">
-            <UnitFigure def={u.def} size={96} animate={false} />
-          </span>
           <StarPips def={u.def} />
           <span className="chip-items">
             {u.items.map((i, k) => (
@@ -442,6 +440,7 @@ export function BoardEditor({
     theme: run ? (runArena(ctx, run) ?? undefined) : undefined,
     glow: freeBench,
     lineMarks,
+    lifted,
     selected: selection?.kind === 'unit' ? selection.uid : null,
     targets: targets.map((t) => t.uid),
     armed: selection !== null,

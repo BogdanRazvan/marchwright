@@ -142,18 +142,21 @@ function loop(now: number): void {
   raf = live.size ? requestAnimationFrame(loop) : 0;
 }
 
-/** Shows `unit`'s sprite on `canvas`, idling (or a still with `animate: false`). */
+/**
+ * Shows `unit`'s sprite on `canvas`, idling (or a still with `animate: false`); `role` loops another of its
+ * animations instead (a carried unit kicks with its run loop, spec 0066).
+ */
 export function attachSprite(
   canvas: HTMLCanvasElement,
   unit: string,
-  opts: { animate?: boolean; fill?: number } = {},
+  opts: { animate?: boolean; fill?: number; role?: SpriteRole } = {},
 ): SpriteFigure {
   const def = SPRITE_DEFS[unit];
   if (!def) throw new Error(`no sprite for ${unit}`);
   const l: Live = {
     canvas,
     def,
-    role: 'idle',
+    role: opts.role ?? 'idle',
     start: performance.now(),
     animate: opts.animate ?? true,
     fill: opts.fill ?? 0.84,

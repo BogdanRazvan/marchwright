@@ -57,6 +57,7 @@ export function Board3D({
   railProps,
   glow,
   lineMarks,
+  lifted = null,
   theme,
   terrain,
 }: {
@@ -99,6 +100,8 @@ export function Board3D({
   glow?: readonly LineupSpot[];
   /** Units (keys) ringed in gold: your units of the line under a hovered recruit. */
   lineMarks?: readonly number[];
+  /** The unit (key) carried in a drag: gone from its spot until it is let go (spec 0066). */
+  lifted?: number | null;
   /** The board theme (the act's, 2026-12-03); default the dungeon. */
   theme?: string | undefined;
 }) {
@@ -156,6 +159,7 @@ export function Board3D({
   useEffect(() => view?.setFitInsetBottom(fitInsetBottom), [view, fitInsetBottom]);
   useEffect(() => view?.setGlow(glow ?? []), [view, glow]);
   useEffect(() => view?.setLineMarks(lineMarks ?? []), [view, lineMarks]);
+  useEffect(() => view?.setLifted(lifted), [view, lifted]);
   const railCount = rail?.length ?? 0;
   useEffect(() => {
     view?.setRail(railEls.current.slice(0, railCount).filter((el): el is HTMLDivElement => el !== null));

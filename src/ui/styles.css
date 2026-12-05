@@ -1844,13 +1844,6 @@ h3 {
 .b3-hit .fuse-badge {
   top: -6px;
 }
-.b3-drag-fig {
-  position: absolute;
-  left: -10000px;
-  top: 0;
-  pointer-events: none;
-}
-
 .board-hint {
   max-width: 900px;
   text-align: center;

@@ -22,6 +22,8 @@ import { assetUrl } from '../../assets/manifest';
 import { spellLook, type Delivery, type School } from '../../art/spellLook';
 import { unitStage } from '../../render3d/unitStage';
 import { attachSprite, hasSprite } from '../spriteStage';
+import type { SpriteRole } from '../../art/sprites/types';
+import { holdUnit } from '../hold';
 import { attackNote, formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
 import { gameCtx as ctx } from '../store';
 import { parentsOf, useHoverLine } from '../hoverLine';
@@ -47,11 +49,14 @@ export function UnitFigure({
   size = 120,
   className,
   animate = true,
+  role,
 }: {
   def: UnitId;
   size?: number;
   className?: string;
   animate?: boolean;
+  /** A sprite animation looped instead of idle (3D model figures idle). */
+  role?: SpriteRole;
 }) {
   const d = ctx.content.db.units[def];
   const ref = useRef<HTMLCanvasElement>(null);
@@ -60,11 +65,11 @@ export function UnitFigure({
     if (!el || !d) return;
     // Drawn units show their pixel sprite, as in battle; the rest keep the 3D model.
     if (hasSprite(d.id)) {
-      const fig = attachSprite(el, d.id, { animate });
+      const fig = attachSprite(el, d.id, role ? { animate, role } : { animate });
       return () => fig.dispose();
     }
     return unitStage.attach(el, d, { animate });
-  }, [d, animate]);
+  }, [d, animate, role]);
   return (
     <canvas
       ref={ref}
@@ -583,10 +588,8 @@ export function UnitCard({
             ? undefined
             : (e) => {
                 e.dataTransfer.setData('text/plain', drag);
-                // Carry just the figure, held by its feet, not the whole card.
-                const fig = e.currentTarget.querySelector('.uc-stage canvas');
-                if (fig instanceof HTMLCanvasElement)
-                  e.dataTransfer.setDragImage(fig, fig.clientWidth / 2, fig.clientHeight * 0.85);
+                // Carry just the figure, hanging from the cursor (spec 0066), not the whole card.
+                holdUnit(e, def);
               }
         }
       >
@@ -702,9 +705,8 @@ export function RecruitCard({
             ? undefined
             : (e) => {
                 e.dataTransfer.setData('text/plain', drag);
-                const fig = e.currentTarget.querySelector('.rc-stage canvas');
-                if (fig instanceof HTMLCanvasElement)
-                  e.dataTransfer.setDragImage(fig, fig.clientWidth / 2, fig.clientHeight * 0.85);
+                // Carry just the figure, hanging from the cursor (spec 0066), not the whole card.
+                holdUnit(e, def);
               }
         }
       >

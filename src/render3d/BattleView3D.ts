@@ -617,6 +617,8 @@ export class BattleView3D {
   /** True when this battle started from the lineup's view (see `lineupHome`). */
   private fromLineup = false;
   private lineupShown = false;
+  /** Lineup mode: the unit carried in a drag, hidden from its spot (spec 0066). */
+  private liftedKey: number | null = null;
   /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
   private readonly handles = new Map<number, HTMLElement>();
   private rail: readonly HTMLElement[] = [];
@@ -830,6 +832,7 @@ export class BattleView3D {
   play(result: BattleResult): void {
     if (this.destroyed || !this.renderer) return;
     this.select(null);
+    this.liftedKey = null;
     for (const u of this.units.values()) this.removeUnit(u);
     this.units.clear();
     this.castSchool.clear();
@@ -972,6 +975,23 @@ export class BattleView3D {
   /** Lineup mode: ring your units of one evolution line (under a hovered recruit), pulsing gold. */
   setLineMarks(keys: readonly number[]): void {
     this.markLine = keys;
+  }
+
+  /**
+   * Lineup mode: hide the unit carried in a drag (spec 0066), or none. Letting it go replays its drop-in,
+   * so it lands with a bounce where it was put (or back home on a cancelled drag).
+   */
+  setLifted(key: number | null): void {
+    if (key === this.liftedKey) return;
+    const was = this.liftedKey === null ? undefined : this.units.get(this.liftedKey);
+    if (was) {
+      was.group.visible = true;
+      was.spawnAt = this.fxSec;
+    }
+    this.liftedKey = key;
+    // The whole group, so its team disc and rarity ring leave the spot too.
+    const now = key === null ? undefined : this.units.get(key);
+    if (now) now.group.visible = false;
   }
 
   /** Lineup mode: highlight one spot (where a unit or item would land), or none. */
@@ -1238,6 +1258,8 @@ export class BattleView3D {
     for (const k of this.markLine) want.set(k, '#ffd36e');
     for (const k of this.markTargets) want.set(k, '#6fb8ff');
     if (this.markSelected !== null) want.set(this.markSelected, '#f0c45a');
+    // A carried unit's rings leave with it (spec 0066).
+    if (this.liftedKey !== null) want.delete(this.liftedKey);
     for (const [k, m] of this.marks)
       if (!want.has(k) || !this.units.has(k)) {
         disposeMesh(m);

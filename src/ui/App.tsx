@@ -5,6 +5,8 @@ import { GameMenu, SettingsScreen } from './screens/Menu';
 import { HistoryScreen } from './screens/History';
 import { EvolutionModal } from './components/EvolutionModal';
 import { TipLayer } from './components/Tip';
+import { HeldUnit } from './components/HeldUnit';
+import './held.css';
 import { TopBar } from './components/TopBar';
 import { BattleScreen } from './screens/BattleScreen';
 import { MapScreen } from './screens/MapScreen';
@@ -237,6 +239,7 @@ export function App() {
         <SoundControl />
       </CornerButtons>
       <TipLayer />
+      <HeldUnit />
     </Stage>
   );
 }

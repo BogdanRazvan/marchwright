@@ -1,0 +1,45 @@
+/* A unit carried in a drag, hanging by a cord from the cursor (spec 0066, `HeldUnit`). */
+.held-unit {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  pointer-events: none;
+  will-change: transform;
+}
+.held-swing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.held-knot {
+  position: absolute;
+  left: calc(-4px * var(--hs, 1));
+  top: calc(-4px * var(--hs, 1));
+  width: calc(8px * var(--hs, 1));
+  height: calc(8px * var(--hs, 1));
+  border-radius: 50%;
+  background: #e8c98a;
+  box-shadow:
+    0 0 0 1.5px #3a2a18,
+    0 1px 3px rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+.held-cord {
+  position: absolute;
+  left: calc(-1px * var(--hs, 1));
+  top: 0;
+  width: calc(2px * var(--hs, 1));
+  background: linear-gradient(#e8c98a, #b08c55);
+  box-shadow: 0 0 0 0.5px rgba(40, 26, 12, 0.6);
+}
+.held-body {
+  position: absolute;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35));
+}
+/* The carried unit's star pips and item chips leave with it. */
+.b3-hit.lifted {
+  opacity: 0;
+}

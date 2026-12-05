@@ -2243,3 +2243,13 @@ the golden halo instead of fading with the rest. Drawing only.
 Your note: a place still had an icon at its top left. That was the quest camp's tent from spec 0059, missed
 when the top-right badges went. It is gone; the camp is marked only while a unit is away, by its green “!”,
 and the quest and warband texts now point to the “!”. Drawing and text only.
+
+## Change: units hang from the cursor while dragged (2026-12-06, spec 0066)
+
+Your ask: dragging units should look better, each one hanging from the cursor. Dragging a unit from the
+board, the bench, a recruit card or an offer card now carries it on a short cord under the cursor
+instead of the browser's still snapshot: it swings like a pendulum as you move (pulled right, its feet trail
+left), kicks its legs with its own run loop, sways a little when held still and settles. The carried unit
+leaves its spot (with its disc, rings, pips and item chips) and drops back in with the board's landing
+bounce where you let go, or back home on a cancel. The cursor still picks the spot. Under reduced motion
+it hangs still. Items keep the old drag image. UI and the board view only, no balance change.
