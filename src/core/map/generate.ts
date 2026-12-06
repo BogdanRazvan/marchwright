@@ -529,7 +529,10 @@ export function shiftMap(map: MapGraph, offset: number): MapGraph {
   if (offset === 0) return map;
   const idOf = (id: NodeId): NodeId => {
     const n = map.nodes[id];
-    return n ? nodeId(n.floor + offset, n.col) : id;
+    if (!n) return id;
+    // A site place (spec 0071) keeps its depth and row and follows its gate.
+    if (n.site) return `s${idOf(n.site.gate)}.${n.site.depth}.${n.col}`;
+    return nodeId(n.floor + offset, n.col);
   };
   const nodes: Record<NodeId, MapNode> = {};
   for (const n of Object.values(map.nodes)) {
@@ -540,14 +543,23 @@ export function shiftMap(map: MapGraph, offset: number): MapGraph {
         ? { tolls: Object.fromEntries(Object.entries(n.tolls).map(([c, t]) => [idOf(c), t] as const)) }
         : {}),
       ...(n.mark ? { mark: { ...n.mark, from: idOf(n.mark.from) } } : {}),
+      ...(n.site ? { site: { ...n.site, gate: idOf(n.site.gate) } } : {}),
     };
   }
+  const sites = map.sites
+    ? Object.fromEntries(
+        Object.entries(map.sites).map(
+          ([gate, d]) => [idOf(gate), { ...d, first: d.first.map(idOf), last: idOf(d.last) }] as const,
+        ),
+      )
+    : undefined;
   return {
     ...map,
     firstFloor: offset + 1,
     nodes,
     start: map.start.map(idOf),
     boss: idOf(map.boss),
+    ...(sites ? { sites } : {}),
   };
 }
 
@@ -579,9 +591,23 @@ export function singleEntry(map: MapGraph): MapGraph {
   return { ...map, nodes, start: [keep.id] };
 }
 
-/** Nodes the player may move to next. */
-export function availableNodes(map: MapGraph, path: readonly NodeId[]): readonly NodeId[] {
+/**
+ * Nodes the player may move to next. Inside an excursion site (spec 0071) these are the site's depth 1
+ * places from its way in, else the roads out of the last site place; on the act map, gates already taken
+ * are left out.
+ */
+export function availableNodes(
+  map: MapGraph,
+  path: readonly NodeId[],
+  site?: { readonly gate: NodeId; readonly path: readonly NodeId[] } | null,
+  takenGates: readonly NodeId[] = [],
+): readonly NodeId[] {
+  if (site) {
+    const last = site.path[site.path.length - 1];
+    return last === undefined ? (map.sites?.[site.gate]?.first ?? []) : (map.nodes[last]?.next ?? []);
+  }
   const cur = path[path.length - 1];
   if (cur === undefined) return map.start;
-  return map.nodes[cur]?.next ?? [];
+  const next = map.nodes[cur]?.next ?? [];
+  return takenGates.length ? next.filter((id) => !takenGates.includes(id)) : next;
 }

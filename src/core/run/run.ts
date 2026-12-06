@@ -5,9 +5,11 @@ import type { GameCtx } from '../context';
 import type { ActDef, EventChoice, EventOutcome } from '../defs';
 import type { NodeId } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
+import { addSites } from '../map/sites';
+import { choices, enterGate, isLord, leaveSite, lordItem, marchFloor, scoutSite, siteEvents } from './sites';
 import { actFloorOffset, localFloor } from './acts';
 import type { MapNode, Toll } from '../map/types';
-import { createRng, hashSeed, RNG_STREAMS, type RngStream } from '../rng';
+import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';
 import { type Draft, draftOf, fail, RuleError } from './draft';
 import { mut, stream } from './stream';
@@ -116,11 +118,18 @@ export function currentAct(ctx: GameCtx, s: RunState): ActDef {
  * March on into `act`: its map (from the run's map stream, floors after the acts before it), an empty
  * path and the map screen. Warband, items, gold and health carry over.
  */
+/** The rng an act's excursions roll on (spec 0071): from the run seed, so the map stream is untouched. */
+export const siteRng = (seed: number, act: number): Rng => createRng(hashSeed(seed >>> 0, 'sites', act));
+
 function startAct(ctx: GameCtx, s: Draft, act: number): void {
   const a = ctx.content.db.acts[act];
   if (!a) fail('No act follows');
   const offset = actFloorOffset(ctx, act);
-  const map = stream(s, 'map', (r) => generateMap(a, r, ctx.config.places.hoard.prizeWeights));
+  const map = addSites(
+    a,
+    stream(s, 'map', (r) => generateMap(a, r, ctx.config.places.hoard.prizeWeights)),
+    siteRng(s.seed, act),
+  );
   s.act = act;
   s.map = mut(shiftMap(map, offset));
   s.path = [];
@@ -140,7 +149,12 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
   >;
   const mapRng = createRng(rng.map);
   const offset = actFloorOffset(ctx, act);
-  const map = singleEntry(shiftMap(generateMap(a, mapRng, ctx.config.places.hoard.prizeWeights), offset));
+  const map = singleEntry(
+    shiftMap(
+      addSites(a, generateMap(a, mapRng, ctx.config.places.hoard.prizeWeights), siteRng(seed, act)),
+      offset,
+    ),
+  );
   rng.map = mapRng.state();
   const s: Draft = {
     version: RUN_STATE_VERSION,
@@ -238,12 +252,30 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'chooseNode': {
       if (ph.kind !== 'map') fail('Not on the map');
-      if (!availableNodes(s.map, s.path).includes(a.node)) fail('That node is not reachable');
+      if (!choices(s).includes(a.node)) fail('That node is not reachable');
+      // Spec 0071: a gate opens its site without a place of its own; inside, steps go on the site's path.
+      if (s.site) {
+        s.site.path.push(a.node);
+        enterNode(ctx, s, a.node);
+        return;
+      }
+      if (s.map.nodes[a.node]?.type === 'excursion') {
+        enterGate(s, a.node);
+        return;
+      }
       payToll(s, a.node);
       s.path.push(a.node);
       enterNode(ctx, s, a.node);
       return;
     }
+
+    case 'scoutSite':
+      scoutSite(ctx, s);
+      return;
+
+    case 'leaveSite':
+      leaveSite(s);
+      return;
 
     case 'startBattle': {
       if (ph.kind !== 'prepare') fail('No battle to start');
@@ -564,10 +596,12 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   if (!node) fail('Unknown node');
   const act = currentAct(ctx, s);
   // Before the place opens (spec 0059 step 3): wounds close with time, and a unit away comes back.
-  healWounds(s, node.floor);
-  questReturn(ctx, s, id);
+  // Inside a site these clocks read the gate (spec 0071 AC-5), and no promise is passed there.
+  const gate = s.site?.gate;
+  healWounds(s, marchFloor(s, node.floor));
+  questReturn(ctx, s, gate ?? id);
   // Spec 0059 step 4: a bounty or a cart whose place you passed is lost; what a watchtower saw is used.
-  promisesPassed(ctx, s, id);
+  if (!gate) promisesPassed(ctx, s, id);
   const seen = takeScouted(s, id);
   switch (node.type) {
     case 'minigame':
@@ -632,8 +666,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       s.phase = { kind: 'rest', node: id };
       return;
     case 'event': {
-      const unseen = act.eventPool.filter((e) => !s.seenEvents.includes(e));
-      const pool = unseen.length ? unseen : act.eventPool;
+      const all = node.site ? siteEvents(ctx, act.eventPool) : act.eventPool;
+      const unseen = all.filter((e) => !s.seenEvents.includes(e));
+      const pool = unseen.length ? unseen : all;
       const event = stream(s, 'events', (r) => r.pick(pool));
       s.seenEvents.push(event);
       s.phase = { kind: 'event', node: id, event, chosen: null };
@@ -706,8 +741,13 @@ function battleReward(
   const bonus =
     Math.min(rc.winGold.max, rc.winGold.base + Math.floor((node.floor - 1) / rc.winGold.everyFloors)) +
     (elite ? rc.eliteBonus : 0);
-  // An elite win also gives one component, picked for you.
-  const item = elite ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r))[0] ?? null) : null;
+  // An elite win also gives one component, picked for you; a site's lord an item a tier better (spec 0071).
+  const lord = isLord(s, nodeId) ? currentAct(ctx, s).map.sites : undefined;
+  const item = lord
+    ? lordItem(ctx, s, lord.lordTierBonus)
+    : elite
+      ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r))[0] ?? null)
+      : null;
   const gold = (elite ? econ.eliteGold : econ.battleGold) + bonus;
   if (context === 'encounter')
     return { gold: Math.round(gold * ctx.config.places.encounter.fightMult), item };

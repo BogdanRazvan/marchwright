@@ -105,6 +105,28 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
   // Spec 0059 step 4: the open bounty, the cart, what a watchtower saw.
   if (v.bounty !== null && !(isObj(v.bounty) && String(v.bounty.target) in nodes)) return 'bounty';
   if (v.caravan !== null && !(isObj(v.caravan) && String(v.caravan.shop) in nodes)) return 'caravan';
+  // Spec 0071: gates taken, and the site you stand in.
+  const place = (id: unknown): Record<string, unknown> | null => {
+    const n = typeof id === 'string' ? nodes[id] : undefined;
+    return isObj(n) ? n : null;
+  };
+  if (!Array.isArray(v.takenGates) || v.takenGates.some((g) => place(g)?.type !== 'excursion'))
+    return 'takenGates';
+  if (v.site !== null) {
+    const st = v.site;
+    if (!isObj(st) || typeof st.gate !== 'string' || !isObj(v.map.sites) || !(st.gate in v.map.sites))
+      return 'site';
+    if (!v.takenGates.includes(st.gate) || st.from !== v.path[v.path.length - 1]) return 'site from';
+    if (typeof st.scouts !== 'number' || st.scouts < 0) return 'site scouts';
+    if (
+      !Array.isArray(st.path) ||
+      st.path.some((p) => {
+        const n = place(p);
+        return !isObj(n?.site) || n.site.gate !== st.gate;
+      })
+    )
+      return 'site path';
+  }
   if (!isObj(v.scouted)) return 'scouted';
   for (const [id, seen] of Object.entries(v.scouted)) {
     if (!(id in nodes) || !isObj(seen)) return 'scouted';

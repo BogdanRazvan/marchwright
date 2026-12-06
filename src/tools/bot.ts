@@ -7,7 +7,7 @@
 import {
   applyAction,
   autoPlace,
-  availableNodes,
+  choices,
   benchUnits,
   boardUnits,
   bribePrice,
@@ -224,6 +224,7 @@ const NODE_PREF: readonly NodeType[] = [
   'siege',
   'elite',
   'boss',
+  'excursion',
 ];
 /** The bot pays a gold toll only when this much is left after it, and a health toll only above `TOLL_HEALTH`. */
 const TOLL_GOLD_LEFT = 6;
@@ -243,7 +244,16 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
   const ph = s.phase;
   switch (ph.kind) {
     case 'map': {
-      const all = availableNodes(s.map, s.path);
+      // Spec 0071: inside a site, straight on to the lord (no scouts), then back to the march.
+      if (s.site) {
+        const inside = choices(s);
+        if (!inside.length) return act(ctx, s, { type: 'leaveSite' });
+        return act(ctx, s, { type: 'chooseNode', node: inside[0] as string });
+      }
+      const all = choices(s);
+      const gate = all.find((id) => s.map.nodes[id]?.type === 'excursion');
+      if (gate !== undefined && s.health > ctx.config.run.health / 2)
+        return act(ctx, s, { type: 'chooseNode', node: gate });
       // Tolls (spec 0059): pay gold only with some left after, health only while healthy.
       const affordable = (id: string): boolean => {
         const toll = tollTo(s, id);
