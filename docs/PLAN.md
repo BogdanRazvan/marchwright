@@ -2449,6 +2449,8 @@ seasonal crop colours with row texture. It runs under the roads and keeps off pl
 landmarks; one block in five stays meadow for the woods. Only road clear parcels feed the battle land.
 Then the crop colours got stronger (less vellum wash, eight crops a season from pale to dark) and a
 parcel never takes the colour of the one before it in its strip, so neighbours stand apart.
+Then woods became one inked canopy each instead of piles of lollipop trees, and the land gained a named
+mountain range, knots of rolling hills and white clouds drifting over their shadows.
 
 ## Change: gold and the board slot in one pill (2026-12-06, spec 0074)
 

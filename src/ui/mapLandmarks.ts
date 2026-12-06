@@ -26,6 +26,7 @@ export const NAMES = {
     'Fairwick',
   ],
   tower: ['The Spire', 'Starwatch', 'The Hermitage', 'Moonhold'],
+  fells: ['The Greyfells', 'Crag Moor', 'The Teeth', 'Highcairn', 'Ravenscar'],
   wood: ['Hob Wood', 'Wychwood', 'Greenhallow', 'Rook Wood', 'Old Mossy'],
 } as const;
 
@@ -225,3 +226,107 @@ export function border(w: number, h: number): string {
 /** The vellum page's fibres, laid over the ground. */
 export const fibres = (w: number, h: number): string =>
   `<defs><pattern id="ml-fibre" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M5 12l15 3M34 41l12-4M45 8l9 6M12 52l8-3M26 26l6 1" stroke="${INK}" stroke-width=".6" opacity=".22"/><circle cx="29" cy="20" r=".8" fill="${INK}" opacity=".25"/></pattern></defs><rect width="${f1(w)}" height="${f1(h)}" fill="url(#ml-fibre)"/>`;
+
+const ROCK: Record<Season, [string, string]> = {
+  spring: ['#a9a88a', '#6f6e58'],
+  summer: ['#b8a582', '#7c6a4c'],
+  autumn: ['#a88a6a', '#6e553e'],
+  winter: ['#dfe6ec', '#9aa8b4'],
+};
+
+/** One inked peak seen from the south: a jagged ridge, a lit west face, a shaded east face cut by gullies,
+ * and snow on the top when tall (always in winter). */
+function peak(x: number, y: number, s: number, season: Season, r: () => number): string {
+  const [lit, dark] = ROCK[season];
+  const tx = x + (r() - 0.5) * s * 0.3;
+  const ty = y - s;
+  const wl = s * (0.75 + r() * 0.3);
+  const wr = s * (0.75 + r() * 0.3);
+  const ls: [number, number] = [x - wl * 0.5, y - s * (0.45 + r() * 0.15)];
+  const rs: [number, number] = [x + wr * 0.55, y - s * (0.4 + r() * 0.2)];
+  const out: [number, number][] = [
+    [x - wl, y],
+    ls,
+    [tx - s * 0.08, ty + s * 0.08],
+    [tx, ty],
+    [tx + s * 0.1, ty + s * 0.12],
+    rs,
+    [x + wr, y],
+  ];
+  const face = `M${out.map(([a, b]) => `${f1(a)} ${f1(b)}`).join('L')}Z`;
+  const fx = x + s * 0.08;
+  const shade = `M${f1(tx)} ${f1(ty)}L${f1(tx + s * 0.1)} ${f1(ty + s * 0.12)}L${f1(rs[0])} ${f1(rs[1])}L${f1(x + wr)} ${f1(y)}L${f1(fx)} ${f1(y)}L${f1(tx + s * 0.02)} ${f1(ty + s * 0.45)}Z`;
+  const gullies = [0.3, 0.55, 0.78]
+    .map((k) => {
+      const gx = tx + (x + wr - tx) * k * 0.8;
+      const gy = ty + s * (0.25 + k * 0.5);
+      return `<path d="M${f1(gx)} ${f1(gy)}l${f1(s * 0.06)} ${f1(s * 0.22)}" stroke="${INK}" stroke-width=".8" opacity=".55"/>`;
+    })
+    .join('');
+  const litLines = [0.35, 0.6]
+    .map(
+      (k) =>
+        `<path d="M${f1(tx - s * 0.15 * k * 2)} ${f1(ty + s * (0.3 + k * 0.4))}l${f1(-s * 0.05)} ${f1(s * 0.14)}" stroke="${INK}" stroke-width=".6" opacity=".3"/>`,
+    )
+    .join('');
+  const snowy = season === 'winter' || s > 40;
+  const cap = snowy
+    ? `<path d="M${f1(tx)} ${f1(ty)}L${f1(tx - s * 0.08)} ${f1(ty + s * 0.08)}L${f1(tx - s * 0.2)} ${f1(ty + s * 0.3)}l${f1(s * 0.08)} ${f1(-s * 0.04)}l${f1(s * 0.07)} ${f1(s * 0.09)}l${f1(s * 0.08)} ${f1(-s * 0.08)}l${f1(s * 0.09)} ${f1(s * 0.06)}l${f1(s * 0.06)} ${f1(-s * 0.1)}L${f1(tx + s * 0.1)} ${f1(ty + s * 0.12)}Z" fill="#f8fbfd"${ink(0.5)}/>`
+    : '';
+  return `<ellipse cx="${f1(x + s * 0.35)}" cy="${f1(y + 1)}" rx="${f1(s)}" ry="${f1(s * 0.15)}" fill="rgba(30,22,10,.2)"/><path d="${face}" fill="${lit}"/><path d="${shade}" fill="${dark}"/>${litLines}${gullies}${cap}<path d="${face}" fill="none"${ink(1)}/>`;
+}
+
+/** A range of peaks in an ellipse: small far peaks behind, tall near ones in front, foothills at the foot. */
+export function mountains(
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  season: Season,
+  r: () => number,
+): string {
+  const parts: [number, string][] = [];
+  const n = Math.max(3, Math.round(rx / 26));
+  for (let row = 0; row < 2; row++)
+    for (let i = 0; i < n - row; i++) {
+      const px = x - rx * 0.78 + ((i + 0.5 + row * 0.5) / n) * rx * 1.56 + (r() - 0.5) * 14;
+      const mid = 1 - Math.abs(px - x) / rx;
+      const py = y + (row === 0 ? -ry * 0.3 : ry * 0.3) + (r() - 0.5) * 10;
+      const sz = (row === 0 ? 30 : 38) * (0.55 + mid * 0.7) + r() * 12;
+      parts.push([py, peak(px, py, sz, season, r)]);
+    }
+  return `<g class="ml-fells">${parts
+    .sort((a, b) => a[0] - b[0])
+    .map((p) => p[1])
+    .join('')}</g>`;
+}
+
+/** A low rounded hill with hachures on its shaded side. */
+export function hill(x: number, y: number, s: number, season: Season): string {
+  const fill = { spring: '#8fb85a', summer: '#98a84c', autumn: '#a08246', winter: '#f2f6f8' }[season];
+  const d = `M${f1(x - s)} ${f1(y)}C${f1(x - s * 0.7)} ${f1(y - s * 0.7)} ${f1(x + s * 0.5)} ${f1(y - s * 0.75)} ${f1(x + s)} ${f1(y)}Z`;
+  const hatch = [0.35, 0.55, 0.75]
+    .map(
+      (k) =>
+        `<path d="M${f1(x + s * k)} ${f1(y - s * (0.5 - k * 0.45))}l${f1(s * 0.08)} ${f1(s * 0.14)}" stroke="${INK}" stroke-width=".7" opacity=".45"/>`,
+    )
+    .join('');
+  return `<path d="${d}" fill="${fill}"${ink(0.8)}/><path d="M${f1(x + s * 0.15)} ${f1(y - s * 0.55)}C${f1(x + s * 0.55)} ${f1(y - s * 0.5)} ${f1(x + s * 0.85)} ${f1(y - s * 0.2)} ${f1(x + s)} ${f1(y)}L${f1(x + s * 0.3)} ${f1(y)}Z" fill="rgba(40,30,15,.26)"/>${hatch}`;
+}
+
+/** A puffy white cloud with an inked edge and a grey underside, centred on (0, 0) so it can drift. */
+export function cloudPuff(s: number, r: () => number): string {
+  const puffs: [number, number, number][] = [];
+  const n = 4 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const t = (i / (n - 1)) * 2 - 1;
+    puffs.push([
+      t * s * 1.2,
+      -Math.cos(t * 1.3) * s * 0.42 + (r() - 0.5) * s * 0.15,
+      s * (0.42 + Math.cos(t * 1.2) * 0.33),
+    ]);
+  }
+  const circles = (grow: number, dy = 0): string =>
+    puffs.map(([cx, cy, pr]) => `<circle cx="${f1(cx)}" cy="${f1(cy + dy)}" r="${f1(pr + grow)}"/>`).join('');
+  return `<g fill="${INK}" opacity=".5">${circles(1.1)}</g><g fill="#d8d6cf">${circles(0)}</g><g fill="#fffdf6">${circles(-0.5, -s * 0.12)}</g>`;
+}

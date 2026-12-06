@@ -10,13 +10,16 @@ import {
   beast,
   border,
   church,
+  cloudPuff,
   fibres,
   fruitTree,
   haystack,
+  hill,
   INK,
   label,
   labelWidth,
   lake,
+  mountains,
   NAMES,
   orb,
   pasture,
@@ -361,35 +364,51 @@ export function drawScenery(inp: SceneryInput): Scenery {
     return sorted(out);
   };
   const woods: { x: number; y: number; n: number; rad: number }[] = [];
-  const groves = (
-    k: number,
-    n: number,
-    per: number,
-    rad: number,
-    fn: (x: number, y: number, r: () => number) => string,
-  ): string => {
+  /** Woods seen from above: crowns packed into one canopy with a single inked outline round the mass. */
+  const forests = (k: number, n: number): string => {
     const r = rng(S + k);
     const out: [number, string][] = [];
-    for (let g = 0, tries = 0; g < n && tries < n * 30; tries++) {
+    for (let g = 0, tries = 0; g < n && tries < n * 40; tries++) {
       const cx = r() * w;
       const cy = r() * h;
-      if (!isFree(cx, cy, 24)) continue;
+      if (!isFree(cx, cy, 18) || near(cx, cy, rw / 2 + 24)) continue;
+      const rad = 22 + r() * 34;
+      const crowns: [number, number, number, string][] = [];
+      const sp = 9;
+      for (let gy = -rad * 0.7, row = 0; gy <= rad * 0.7; gy += sp * 0.8, row++)
+        for (let gx = -rad + (row % 2) * sp * 0.5; gx <= rad; gx += sp) {
+          const x = cx + gx + (r() - 0.5) * 4;
+          const y = cy + gy + (r() - 0.5) * 3;
+          const d = (gx / rad) ** 2 + (gy / (rad * 0.7)) ** 2;
+          if (d > 1 - r() * 0.3 || !isFree(x, y, 7) || near(x, y, rw / 2 + 12)) continue;
+          const c = L.trees === 'pine' ? '' : (L.trees[Math.floor(r() * L.trees.length)] ?? '#4f7c40');
+          crowns.push([x, y, 6 + r() * 2.6, c]);
+        }
+      if (crowns.length < 4) continue;
       g++;
-      const before = out.length;
-      woods.push({ x: cx, y: cy, n: 0, rad });
-      for (let i = 0; i < per * 3; i++) {
-        const a = r() * Math.PI * 2;
-        const d = Math.sqrt(r()) * rad;
-        const x = cx + Math.cos(a) * d;
-        const y = cy + Math.sin(a) * d * 0.7;
-        if (!isFree(x, y, 9)) continue;
-        const s = fn(x, y, r);
-        if (!s) continue;
+      woods.push({ x: cx, y: cy, n: crowns.length, rad });
+      crowns.sort((a, b) => a[1] - b[1]);
+      for (const [x, y, sz] of crowns) {
         items.push({ x, y, kind: 'tree' });
-        out.push([y, s]);
+        occupy(x, y, sz);
       }
-      const wd = woods[woods.length - 1];
-      if (wd) wd.n = out.length - before;
+      if (L.trees === 'pine') {
+        out.push([cy, crowns.map(([x, y, sz]) => snowPine(x, y, sz * 0.95)).join('')]);
+        continue;
+      }
+      const shadow = crowns
+        .map(([x, y, sz]) => `<circle cx="${f1(x + sz * 0.45)}" cy="${f1(y + sz * 0.6)}" r="${f1(sz)}"/>`)
+        .join('');
+      const edge = crowns
+        .map(([x, y, sz]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(sz + 0.9)}"/>`)
+        .join('');
+      const fill = crowns
+        .map(
+          ([x, y, sz, c]) =>
+            `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(sz)}" fill="${c}"/><path d="M${f1(x + sz * 0.6)} ${f1(y + sz * 0.1)}a${f1(sz * 0.65)} ${f1(sz * 0.65)} 0 0 1 ${f1(-sz * 0.6)} ${f1(sz * 0.55)}" fill="none" stroke="${dk(c, 0.3)}" stroke-width="${f1(sz * 0.3)}" stroke-linecap="round" opacity=".55"/><path d="M${f1(x - sz * 0.5)} ${f1(y - sz * 0.25)}a${f1(sz * 0.55)} ${f1(sz * 0.55)} 0 0 1 ${f1(sz * 0.45)} ${f1(-sz * 0.4)}" fill="none" stroke="${lt(c, 0.38)}" stroke-width="${f1(sz * 0.22)}" stroke-linecap="round"/>`,
+        )
+        .join('');
+      out.push([cy, `<g fill="rgba(30,22,10,.24)">${shadow}</g><g fill="${INK}">${edge}</g>${fill}`]);
     }
     return sorted(out);
   };
@@ -540,6 +559,20 @@ export function drawScenery(inp: SceneryInput): Scenery {
     named(at.x, at.y, rx * 1.12, ry * 1.12, pick(NAMES.lake, 1), 16, true);
     break;
   }
+  // A range of mountains, the largest that fits, named; peaks rise above the ellipse's centre line.
+  const rM = rng(S + 610);
+  for (const [rx, ry] of [
+    [130, 46],
+    [104, 40],
+    [80, 34],
+  ] as const) {
+    const at = spot(rx, ry, 10);
+    if (!at) continue;
+    marks += mountains(at.x, at.y + ry * 0.3, rx, ry, season, rM);
+    take(at.x, at.y, rx, ry);
+    named(at.x, at.y, rx, ry, pick(NAMES.fells, 6), 15, false);
+    break;
+  }
   // Two towns round a church, and up to two hamlets.
   const towns = [pick(NAMES.town, 2), pick(NAMES.town, 3)];
   if (towns[1] === towns[0])
@@ -600,6 +633,20 @@ export function drawScenery(inp: SceneryInput): Scenery {
   }
   settle(26, 3, false, null);
   settle(26, 3, false, null);
+  // Rolling hills: small knots of two or three.
+  for (let i = 0; i < 4; i++) {
+    const at = spot(34, 16, 4, 200);
+    if (!at) continue;
+    const k = 2 + Math.floor(rM() * 2);
+    const parts: [number, string][] = [];
+    for (let j = 0; j < k; j++) {
+      const hx = at.x + (j - (k - 1) / 2) * 20 + (rM() - 0.5) * 6;
+      const hy = at.y + 6 + (j % 2) * 7;
+      parts.push([hy, hill(hx, hy, 16 + rM() * 10, season)]);
+    }
+    marks += sorted(parts);
+    take(at.x, at.y, 34, 16);
+  }
   // Pastures with herds, and orchards.
   const grass = L.ice ? '#eef3f6' : lt(L.base, 0.12);
   for (let i = 0; i < 3; i++) {
@@ -774,10 +821,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
       })
       .join('');
   }
-  const trees = groves(72, Math.round((12 + (S % 5)) * area), 8, 36, (x, y, r) => {
-    const t = tree(x, y, r);
-    return near(x, y, rw / 2 + 12) ? '' : t;
-  });
+  const trees = forests(72, Math.round((7 + (S % 3)) * area));
   const big = [...woods].sort((a, b) => b.n - a.n)[0];
   if (big && big.n >= 5) named(big.x, big.y, big.rad, big.rad * 0.7, pick(NAMES.wood, 5), 13, true);
   const houses = scatter(74, Math.round(14 * area), 14, (x, y, r) => {
@@ -829,9 +873,17 @@ export function drawScenery(inp: SceneryInput): Scenery {
   const cloudOp = L.ice || version === 'light' ? 0.6 : 1;
   const clouds = `<defs><radialGradient id="ml-cloud"><stop offset="0" stop-color="#1e2818" stop-opacity=".2"/><stop offset=".6" stop-color="#1e2818" stop-opacity=".12"/><stop offset="1" stop-color="#1e2818" stop-opacity="0"/></radialGradient></defs><g opacity="${cloudOp}">${Array.from({ length: Math.max(3, Math.round(4 * Math.sqrt(area))) }, (_, i) => `<ellipse class="ml-cloud" cx="0" cy="${f1(h * (0.2 + (i % 2) * 0.45) + (hash(S, i) % 80))}" rx="${f1(220 * Math.sqrt(area / 2) + 120)}" ry="${f1(110 * Math.sqrt(area / 2) + 60)}" fill="url(#ml-cloud)" style="animation-delay:-${i * 25}s"/>`).join('')}</g>`;
   const sky = flow + glint + bridges + clouds;
+  // White clouds high above their shadows, drifting with them (spec 0075).
+  const rC = rng(S + 940);
+  const puffs = Array.from({ length: Math.max(3, Math.round(4 * Math.sqrt(area))) }, (_, i) => {
+    const cy = h * (0.2 + (i % 2) * 0.45) + (hash(S, i) % 80);
+    const sz = 20 + rC() * 12;
+    return `<g class="ml-cloud" style="animation-delay:-${i * 25}s"><g transform="translate(-70 ${f1(cy - 130)})" opacity=".82">${cloudPuff(sz, rC)}</g></g>`;
+  }).join('');
 
   // The air: birds, falling things, the barge and fish rings, the mill wheel.
-  const air = wheel + marksAir + water(season, pts, L.ice) + fall(season, w, S) + birds(season, w, h, S);
+  const air =
+    wheel + marksAir + puffs + water(season, pts, L.ice) + fall(season, w, S) + birds(season, w, h, S);
 
   return {
     season,

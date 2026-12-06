@@ -94,6 +94,17 @@ snow in winter) and a row texture turned with their block. The patchwork runs un
 farmland, and keeps off the places, the river and the landmarks; about one block in five stays open as
 meadow, where the woods grow. Only parcels clear of roads too reach the battle land as `field` items.
 
+## Revision: woods, mountains, hills and clouds (2026-12-06)
+
+You asked to fix the tree clusters and to show elevation and clouds. Woods are now seen from above: crowns
+packed on a loose grid inside a wobbly ellipse, one inked outline round the whole canopy and one shadow
+under it (pines stay single and packed in winter); they grow in the meadow blocks the fields leave open.
+Each map also gets, where there is room, one named mountain range (far small peaks behind tall near ones,
+lit west faces, shaded east faces with gullies, snow on the tallest and on all in winter; names like
+"Crag Moor"), up to four knots of rolling hills with hachures, and white inked clouds drifting in the air
+layer over their shadows, stopping under reduced motion like the shadows. All map only; trees still reach
+the battle land.
+
 ## Consequences
 
 - The map land carries more shapes; the land string grows, built once per act map.

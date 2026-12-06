@@ -88,6 +88,17 @@ describe('illuminated act map', () => {
     expect(towers).toBeGreaterThanOrEqual(10);
   });
 
+  it('draws a mountain range on most maps, clouds in the air and a field patchwork', () => {
+    let fells = 0;
+    for (const { s } of maps) {
+      if (s.land.includes('class="ml-fells"')) fells++;
+      expect(s.air).toContain('class="ml-cloud"');
+      expect(s.items.filter((i) => i.kind === 'field').length).toBeGreaterThan(40);
+      expect(s.items.filter((i) => i.kind === 'tree').length).toBeGreaterThan(20);
+    }
+    expect(fells).toBeGreaterThanOrEqual(8);
+  });
+
   it('keeps names and the lake off the places and clear of the river', () => {
     for (const { inp, s } of maps) {
       for (const m of s.land.matchAll(/<text x="([\d.]+)" y="([\d.]+)"/g)) {
