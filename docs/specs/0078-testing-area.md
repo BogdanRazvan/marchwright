@@ -13,6 +13,9 @@ or its save.
 
 - **Units.** A list of every unit, Recruits (pool `player`) or Foes (pool `enemy`), filtered by stars,
   faction and name. Summons are left out: they are made in a fight, not placed.
+- **Drag and drop.** Drag a unit from the list onto a cell to place it (onto a unit: it replaces it,
+  items kept); drag a placed unit to another cell to move it (onto a unit: the two swap); drag it back
+  onto the list to remove it. The cell under the drag lights up; the list turns red for a removal.
 - **Board.** The 8 × 8 board in 2D: the top four rows are the enemy's, the bottom four yours. Pick a unit,
   click cells to place copies; click a placed unit to pick it, then a cell to move it (onto a unit: the
   two swap). Right-click or Delete removes it. Placing onto a taken cell swaps the unit there for the pick.

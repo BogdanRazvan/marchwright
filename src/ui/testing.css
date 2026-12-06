@@ -111,6 +111,20 @@
 .ta-cell:hover {
   outline: 1px solid var(--gilt-line);
 }
+.ta-cell.drop {
+  outline: 2px dashed var(--gold);
+  background: color-mix(in srgb, var(--gold) 18%, #1d1912);
+}
+.ta-cell[draggable='true'] {
+  cursor: grab;
+}
+.ta-row {
+  cursor: grab;
+}
+.ta-picker.drop-remove {
+  outline: 2px dashed var(--enemy);
+  background: color-mix(in srgb, var(--enemy) 10%, transparent);
+}
 .ta-cell.on {
   outline: 2px solid var(--gold);
   box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 45%, transparent);

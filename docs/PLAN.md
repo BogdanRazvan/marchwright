@@ -2513,3 +2513,8 @@ The head, tabs and legend now keep their height; only the list shrinks and scrol
 The title screen gets a Testing area: place any units (recruits or foes, any stars) on either side,
 give them any items, then watch the fight on any arena or simulate it 50, 200 or 1000 times for a win
 rate and per unit damage, healing and survival. The setup is remembered between visits.
+
+## Change: testing area drag and drop (2026-12-06, spec 0078)
+
+Units drag from the list onto the board, between cells (swapping with a unit there), and back onto the
+list to remove them. Clicking still works as before.

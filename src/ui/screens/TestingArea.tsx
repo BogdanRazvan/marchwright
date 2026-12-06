@@ -55,6 +55,24 @@ type Pick =
 type PoolFilter = 'player' | 'enemy';
 const BATCH_SIZES = [50, 200, 1000] as const;
 
+/**
+ * What is being dragged: a unit from the list, or one already on the board. Kept here because a drag's
+ * data can't be read until the drop.
+ */
+let dragging: Pick = null;
+const DRAG_TYPE = 'application/x-marchwright-test';
+
+function startDrag(e: React.DragEvent, what: NonNullable<Pick>): void {
+  dragging = what;
+  e.dataTransfer.setData(DRAG_TYPE, '1');
+  e.dataTransfer.effectAllowed = 'move';
+  // The portrait as the drag image, held by its middle.
+  const fig = (e.currentTarget as HTMLElement).querySelector('.portrait');
+  if (fig instanceof HTMLElement) e.dataTransfer.setDragImage(fig, fig.offsetWidth / 2, fig.offsetHeight / 2);
+}
+
+const isOurDrag = (e: React.DragEvent): boolean => e.dataTransfer.types.includes(DRAG_TYPE);
+
 const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 
 export function TestingArea() {
@@ -101,6 +119,30 @@ export function TestingArea() {
       return;
     }
     setPick(at >= 0 && !(pick?.kind === 'unit' && pick.index === at) ? { kind: 'unit', index: at } : null);
+  };
+
+  /** A drop on a cell: a unit from the list is placed there, one from the board moves (or swaps). */
+  const onDrop = (x: number, y: number): void => {
+    const what = dragging;
+    dragging = null;
+    if (what?.kind === 'def') {
+      const at = unitAt(setup, x, y);
+      if (at >= 0) edit(update(setup, at, (u) => ({ ...u, def: what.def })));
+      else edit(place(setup, what.def, x, y));
+      setPick(null);
+    } else if (what?.kind === 'unit') {
+      edit(move(setup, what.index, x, y));
+      setPick({ kind: 'unit', index: what.index });
+    }
+  };
+
+  /** A board unit dropped back on the list is taken off. */
+  const onDropOnList = (): void => {
+    const what = dragging;
+    dragging = null;
+    if (what?.kind !== 'unit') return;
+    edit(remove(setup, what.index));
+    setPick(null);
   };
 
   const runBatch = (n: number): void => {
@@ -156,8 +198,8 @@ export function TestingArea() {
       <div className="screen-head">
         <h2>Testing area</h2>
         <span className="head-note">
-          Pick a unit, then click a cell to place it. Click a placed unit to give it items or move it. Top
-          half is the enemy, bottom half is yours.
+          Drag a unit onto a cell (or pick it, then click cells). Drag placed units to move them, back to the
+          list to remove them; click one to give it items. Top half is the enemy, bottom half is yours.
         </span>
         <div className="spacer" />
         <button className="btn primary" onClick={() => setOverlay(null)}>
@@ -168,12 +210,14 @@ export function TestingArea() {
         <UnitPicker
           picked={pick?.kind === 'def' ? pick.def : null}
           onPick={(def) => setPick(def ? { kind: 'def', def } : null)}
+          onDropUnit={onDropOnList}
         />
         <div className="ta-center">
           <TestBoard
             setup={setup}
             pick={pick}
             onCell={onCell}
+            onDrop={onDrop}
             onRemove={(i) => {
               edit(remove(setup, i));
               setPick(null);
@@ -280,7 +324,15 @@ export function TestingArea() {
 }
 
 /** Every unit that can stand on a board: the recruitable lines and the foes. */
-function UnitPicker({ picked, onPick }: { picked: UnitId | null; onPick: (d: UnitId | null) => void }) {
+function UnitPicker({
+  picked,
+  onPick,
+  onDropUnit,
+}: {
+  picked: UnitId | null;
+  onPick: (d: UnitId | null) => void;
+  onDropUnit: () => void;
+}) {
   const { ctx } = useGame();
   const [pool, setPool] = useState<PoolFilter>('player');
   const [stars, setStars] = useState<number | 'all'>(1);
@@ -291,6 +343,7 @@ function UnitPicker({ picked, onPick }: { picked: UnitId | null; onPick: (d: Uni
     () => [...new Set(all.filter((u) => u.pool === pool).map((u) => u.faction))].sort(),
     [all, pool],
   );
+  const [over, setOver] = useState(false);
   const needle = q.trim().toLowerCase();
   const shown = all
     .filter((u) => u.pool === pool)
@@ -305,7 +358,22 @@ function UnitPicker({ picked, onPick }: { picked: UnitId | null; onPick: (d: Uni
         a.name.localeCompare(b.name),
     );
   return (
-    <div className="ta-picker plate">
+    <div
+      className={`ta-picker plate ${over ? 'drop-remove' : ''}`}
+      onDragOver={(e) => {
+        if (!isOurDrag(e) || dragging?.kind !== 'unit') return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        onDropUnit();
+      }}
+    >
       <div className="speed-group" role="group" aria-label="Units">
         {(['player', 'enemy'] as const).map((p) => (
           <button
@@ -362,7 +430,13 @@ function UnitPicker({ picked, onPick }: { picked: UnitId | null; onPick: (d: Uni
 function PickerRow({ u, on, onPick }: { u: UnitDef; on: boolean; onPick: () => void }) {
   const { ctx } = useGame();
   return (
-    <button className={`ta-row ${on ? 'on' : ''}`} onClick={onPick}>
+    <button
+      className={`ta-row ${on ? 'on' : ''}`}
+      onClick={onPick}
+      draggable
+      onDragStart={(e) => startDrag(e, { kind: 'def', def: u.id })}
+      onDragEnd={() => (dragging = null)}
+    >
       <UnitPortrait def={u.id} size={44} animate={false} />
       <span className="ta-row-name">
         {u.name} <StarTag stars={u.stars} />
@@ -376,14 +450,18 @@ function TestBoard({
   setup,
   pick,
   onCell,
+  onDrop,
   onRemove,
 }: {
   setup: TestSetup;
   pick: Pick;
   onCell: (x: number, y: number) => void;
+  onDrop: (x: number, y: number) => void;
   onRemove: (i: number) => void;
 }) {
   const { ctx } = useGame();
+  /** The cell a drag is over, lit as the drop target. */
+  const [over, setOver] = useState<string | null>(null);
   const cells = [];
   for (let y = 0; y < BOARD_H; y++)
     for (let x = 0; x < BOARD_W; x++) {
@@ -393,8 +471,28 @@ function TestBoard({
       cells.push(
         <button
           key={`${x},${y}`}
-          className={`ta-cell ${y < HALF ? 'enemy' : 'player'} ${pick?.kind === 'unit' && pick.index === i ? 'on' : ''} ${y === HALF ? 'front' : ''}`}
+          className={`ta-cell ${y < HALF ? 'enemy' : 'player'} ${pick?.kind === 'unit' && pick.index === i ? 'on' : ''} ${y === HALF ? 'front' : ''} ${over === `${x},${y}` ? 'drop' : ''}`}
           onClick={() => onCell(x, y)}
+          draggable={i >= 0}
+          onDragStart={(e) => {
+            if (i >= 0) startDrag(e, { kind: 'unit', index: i });
+          }}
+          onDragEnd={() => {
+            dragging = null;
+            setOver(null);
+          }}
+          onDragOver={(e) => {
+            if (!isOurDrag(e)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            setOver(`${x},${y}`);
+          }}
+          onDragLeave={() => setOver((o) => (o === `${x},${y}` ? null : o))}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(null);
+            onDrop(x, y);
+          }}
           onContextMenu={(e) => {
             e.preventDefault();
             if (i >= 0) onRemove(i);
