@@ -4815,6 +4815,12 @@ h3 {
   font-size: 16px;
   z-index: 2;
 }
+/* Only the list shrinks and scrolls when the board is short; the head, tabs and legend keep their height. */
+.damage-meter .dm-head,
+.damage-meter .dm-side,
+.damage-meter .dm-legend {
+  flex-shrink: 0;
+}
 .damage-meter .dm-head {
   display: flex;
   align-items: center;

@@ -2502,3 +2502,8 @@ Pointing at a recruit card used to pulse a gold ring on the ground under your un
 units now glow themselves: a pixel sprite wears a breathing gold rim one sprite pixel wide round its
 silhouette (steady under calm motion), a 3D model a gold glow. Pointing at one of your units on the
 board or bench lights its line the same way. A unit carried in a drag does not glow. No balance change.
+
+## Fix: damage board tabs clipped on short screens (2026-12-06, spec 0073)
+
+On a short window the board shrank its Yours/Enemy tabs along with the list, cutting their text in half.
+The head, tabs and legend now keep their height; only the list shrinks and scrolls.
