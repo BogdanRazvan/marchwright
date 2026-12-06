@@ -2265,3 +2265,17 @@ hang right below the cursor instead of 30 to 40 px down. UI only.
 Your note: keep the cursor in the middle of the figure while dragging. The cord is gone; the cursor now holds
 the unit halfway between its head and feet (measured per sprite, `spriteSpan`), and the figure tilts about
 that point as you move (capped at about 29°, was a 65° swing), feet trailing, then settles upright. UI only.
+
+## Change: map seasons (2026-12-06, spec 0067)
+
+Your ask: a beautiful land under the act map instead of the beige war-table, with rivers and birds; from the
+design page you picked all sixteen backgrounds of round 3 and asked for a random season per run with a
+random map from it. The map now sits on a land seen from above: patchwork fields, copses, farmhouses and a
+river with plank bridges where roads cross it, cloud shadows sliding over and birds crossing. Each run has a
+season (spring, summer, autumn or winter, from its seed) and each act one of four versions: highland river,
+willow river in the low lane, mill river, or the season's light (misty morning, golden hour, harvest dusk,
+blue twilight). Spring brings blossom and falling petals, summer a barge and a hawk, autumn falling leaves
+and geese, winter snow, a frozen river and crows. The land is drawn from the seed around the real places
+and roads, so nothing sits under them; the survey grid and the lane-crossing bridges are gone, and the
+margin status, legend and hint sit on parchment plates. All motion stops under reduced motion. Drawing
+only, no balance change.

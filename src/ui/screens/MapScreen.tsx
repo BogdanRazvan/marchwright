@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   availableNodes,
   givesUp,
@@ -16,9 +16,11 @@ import { nodeColors } from '../theme';
 import { nodeLabel, placeGains, placeRisks, prizeLabel, scoutLine, stars, tollLabel } from '../format';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { ActFloor, PanelButtons, RunStats } from '../components/TopBar';
-import { midRoad, roadPath, type Pt } from '../mapRoads';
+import { roadPath, type Pt } from '../mapRoads';
+import { drawScenery } from '../mapScenery';
 import { pennantFold, pennantFrames, pennantPath } from '../pennant';
 import '../places.css';
+import '../scenery.css';
 import { useGame } from '../store';
 
 /** The map's drawing box before it is measured (the whole window). */
@@ -28,6 +30,19 @@ const PAD_X = 80;
 /** Room above the places for the margin status, and below them for the legend (spec 0062). */
 const PAD_TOP = 112;
 const PAD_BOTTOM = 230;
+
+/** Where a place stands in a map box of w × h (spec 0058): floors run left to right, lanes top to bottom. */
+function placeAt(n: MapNode, map: RunState['map'] | undefined, w: number, h: number): Pt {
+  const colW = map ? (w - PAD_X * 2) / Math.max(1, map.floors - 1) : 0;
+  const rowH = map ? (h - PAD_TOP - PAD_BOTTOM) / Math.max(1, map.columns - 1) : 0;
+  return {
+    x: PAD_X + (n.floor - (map?.firstFloor ?? 1)) * colW,
+    y:
+      n.type === 'boss'
+        ? (PAD_TOP + h - PAD_BOTTOM) / 2
+        : PAD_TOP + n.col * rowH + (((n.floor * 7 + n.col * 3) % 5) - 2) * 6,
+  };
+}
 
 /**
  * The act map (spec 0058): the act runs left to right and fills the whole window under the top bar.
@@ -82,27 +97,47 @@ export function MapScreen() {
   const W = box.w;
   const H = box.h;
   const map0 = run?.map;
-  const colW = map0 ? (W - PAD_X * 2) / Math.max(1, map0.floors - 1) : 0;
-  const rowH = map0 ? (H - PAD_TOP - PAD_BOTTOM) / Math.max(1, map0.columns - 1) : 0;
-  const pos = (n: MapNode): Pt => ({
-    x: PAD_X + (n.floor - (map0?.firstFloor ?? 1)) * colW,
-    y:
-      n.type === 'boss'
-        ? (PAD_TOP + H - PAD_BOTTOM) / 2
-        : PAD_TOP + n.col * rowH + (((n.floor * 7 + n.col * 3) % 5) - 2) * 6,
-  });
+  const pos = (n: MapNode): Pt => placeAt(n, map0, W, H);
   // Every road once; one that crosses from one lane to another does so on a bridge (spec 0062).
   const roads = map0
     ? Object.values(map0.nodes).flatMap((n) =>
         n.next.flatMap((c) => {
           const child = map0.nodes[c];
           if (!child) return [];
-          const crosses = n.lane !== undefined && child.lane !== undefined && n.lane !== child.lane;
-          return [{ id: `${n.id}>${c}`, from: n.id, to: c, a: pos(n), b: pos(child), crosses }];
+          return [{ id: `${n.id}>${c}`, from: n.id, to: c, a: pos(n), b: pos(child) }];
         }),
       )
     : [];
   const reachable = run ? availableNodes(run.map, run.path) : [];
+  // The land under the map (spec 0067): the run's season, one of its versions per act, drawn once.
+  const seed = run?.seed;
+  const act = run?.act;
+  const scene = useMemo(() => {
+    if (!map0 || seed === undefined || act === undefined) return null;
+    const at = (n: MapNode): Pt => placeAt(n, map0, W, H);
+    const all = Object.values(map0.nodes);
+    const byRow = new Map<number, number[]>();
+    for (const n of all) {
+      if (n.type === 'boss') continue;
+      const k = n.col;
+      byRow.set(k, [...(byRow.get(k) ?? []), at(n).y]);
+    }
+    const lanes = [...byRow.values()]
+      .map((ys) => ys.reduce((a, b) => a + b, 0) / ys.length)
+      .sort((a, b) => a - b);
+    return drawScenery({
+      w: W,
+      h: H,
+      places: all.map((n) => ({ ...at(n), r: n.type === 'boss' ? 46 : 30 })),
+      roads: all.flatMap((n) =>
+        n.next.flatMap((c) => (map0.nodes[c] ? [{ a: at(n), b: at(map0.nodes[c]) }] : [])),
+      ),
+      lanes,
+      seed,
+      act,
+    });
+  }, [map0, seed, act, W, H]);
+  const landStyle = { '--w': `${W}px`, '--h': `${H}px` } as CSSProperties;
   const picked = sel && reachable.includes(sel) ? sel : null;
 
   const blockedWhy = (id: string): string | null => (run ? tollBlocked(run, id) : null);
@@ -179,7 +214,29 @@ export function MapScreen() {
   };
 
   return (
-    <div className="map-screen" ref={screen}>
+    <div
+      className={`map-screen ${scene ? 'has-land' : ''}`}
+      ref={screen}
+      data-season={scene?.season}
+      data-version={scene?.version}
+    >
+      {scene && (
+        <svg
+          className="map-land"
+          viewBox={`0 0 ${W} ${H}`}
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: scene.land }}
+        />
+      )}
+      {scene && (
+        <svg
+          className="map-land map-sky"
+          viewBox={`0 0 ${W} ${H}`}
+          aria-hidden="true"
+          style={landStyle}
+          dangerouslySetInnerHTML={{ __html: scene.sky }}
+        />
+      )}
       <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
         <defs>
           <filter id="map-paper-halo" x="-50%" y="-50%" width="200%" height="200%">
@@ -193,19 +250,9 @@ export function MapScreen() {
             <feGaussianBlur stdDeviation="2.6" />
           </filter>
         </defs>
-        <SurveyGrid w={W} h={H} />
         {roads.map((r) => (
           <MapRoad key={r.id} d={roadPath(r.a, r.b)} className={`map-edge ${roadState(r.from, r.to)}`} />
         ))}
-        {roads
-          .filter((r) => r.crosses)
-          .map((r) => (
-            <PlankBridge
-              key={`br-${r.id}`}
-              at={midRoad(r.a, r.b)}
-              className={`map-edge ${roadState(r.from, r.to)}`}
-            />
-          ))}
         {nodes.flatMap((n) =>
           Object.entries(n.tolls ?? {}).map(([c, t]) => {
             const child = map.nodes[c];
@@ -269,6 +316,15 @@ export function MapScreen() {
           );
         })}
       </svg>
+      {scene && (
+        <svg
+          className="map-land map-air"
+          viewBox={`0 0 ${W} ${H}`}
+          aria-hidden="true"
+          style={landStyle}
+          dangerouslySetInnerHTML={{ __html: scene.air }}
+        />
+      )}
       {shownNode && shownAt && (
         <div
           className="map-card scout-card"
@@ -343,19 +399,6 @@ export function MapScreen() {
   );
 }
 
-/** Faint survey lines under the map, like a war table's chart (spec 0061). */
-function SurveyGrid({ w, h }: { w: number; h: number }) {
-  const step = 80;
-  const xs = Array.from({ length: Math.floor(w / step) }, (_, i) => step / 2 + i * step);
-  const ys = Array.from({ length: Math.floor(h / step) }, (_, i) => step / 2 + i * step);
-  return (
-    <path
-      className="map-grid"
-      d={[...xs.map((x) => `M${x} 0V${h}`), ...ys.map((y) => `M0 ${y}H${w}`)].join('')}
-    />
-  );
-}
-
 /**
  * A road (spec 0062), drawn in layers that each state shows or hides: inked edges, the sand bed, and a
  * line down the middle (a gold centre line, a red trail, or a dashed or dotted footpath).
@@ -419,17 +462,6 @@ function HerePennant({ r }: { r: number }) {
         </path>
       </g>
       <circle cy={top - 2} r={3} className="flag-knob" />
-    </g>
-  );
-}
-
-/** A plank bridge where a road crosses from one lane to another, turned along its road (spec 0062). */
-function PlankBridge({ at, className }: { at: { x: number; y: number; angle: number }; className: string }) {
-  return (
-    <g className={`${className} bridge`} transform={`translate(${at.x},${at.y}) rotate(${at.angle})`}>
-      <rect className="bridge-deck" x={-17} y={-9} width={34} height={18} rx={2} />
-      <path className="bridge-planks" d="M-11 -9V9M-5 -9V9M1 -9V9M7 -9V9M13 -9V9" />
-      <path className="bridge-rail" d="M-20 -10H20M-20 10H20" />
     </g>
   );
 }

@@ -1,0 +1,190 @@
+/* The land under the act map (spec 0067): three layers behind, under and over the map's own SVG. */
+.map-land {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.map-air {
+  overflow: hidden;
+}
+.ml-hawk {
+  transform-box: view-box;
+}
+.map-screen.has-land .map-road {
+  position: relative;
+  background: transparent;
+}
+/* The margin status and the legend read on any land: they sit on parchment plates. */
+.map-screen.has-land .map-margin-run,
+.map-screen.has-land .map-margin-tabs,
+.map-screen.has-land .map-legend {
+  background: rgba(244, 234, 210, 0.92);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(40, 25, 10, 0.28);
+}
+.map-screen.has-land .map-margin-run,
+.map-screen.has-land .map-margin-tabs {
+  padding: 4px 12px;
+}
+.map-screen.has-land .map-dock-hint {
+  background: rgba(244, 234, 210, 0.92);
+  border-radius: 8px;
+  padding: 2px 10px;
+  width: fit-content;
+}
+
+.ml-bridge rect {
+  fill: #d8bd86;
+  stroke: #4a3521;
+  stroke-width: 1.3;
+}
+.ml-bridge path {
+  fill: none;
+  stroke: #4a3521;
+  stroke-opacity: 0.55;
+  stroke-width: 0.9;
+}
+.ml-bridge .ml-rail {
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+.ml-cloud {
+  transform: translateX(calc(var(--w, 1600px) * 0.4));
+}
+.ml-ring {
+  fill: none;
+  stroke: #e8f2f4;
+  stroke-width: 1.4;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+.ml-barge {
+  offset-rotate: auto;
+  offset-distance: 30%;
+}
+.ml-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ml-bird {
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ml-flock {
+  transform: translate(calc(var(--w, 1600px) * 0.3), var(--fy));
+}
+.ml-fall {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ml-flow {
+    animation: ml-flow 2.6s linear infinite;
+  }
+  .ml-cloud {
+    animation: ml-cloud 110s linear infinite;
+  }
+  .ml-mist {
+    animation: ml-mist 30s ease-in-out infinite alternate;
+  }
+  .ml-ring {
+    animation: ml-ring 4s ease-out infinite;
+  }
+  .ml-barge {
+    animation: ml-barge 110s linear infinite;
+  }
+  .ml-wheel:not(.still) {
+    animation: ml-spin 6s linear infinite;
+  }
+  .ml-flock {
+    animation: ml-fly 48s linear infinite;
+  }
+  .ml-bird {
+    animation: ml-flap 0.55s ease-in-out infinite alternate;
+  }
+  .ml-hawk {
+    animation: ml-spin 16s linear infinite;
+  }
+  .ml-fall {
+    animation-name: ml-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+@keyframes ml-flow {
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+@keyframes ml-cloud {
+  from {
+    transform: translateX(-500px);
+  }
+  to {
+    transform: translateX(calc(var(--w, 1600px) + 500px));
+  }
+}
+@keyframes ml-mist {
+  to {
+    transform: translateX(160px);
+  }
+}
+@keyframes ml-ring {
+  from {
+    transform: scale(0.5);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+@keyframes ml-barge {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes ml-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ml-fly {
+  from {
+    transform: translate(-120px, var(--fy));
+  }
+  to {
+    transform: translate(calc(var(--w, 1600px) + 120px), calc(var(--fy) - 50px));
+  }
+}
+@keyframes ml-flap {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+@keyframes ml-fall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(90px, calc(var(--h, 1000px) + 20px)) rotate(540deg);
+    opacity: 0;
+  }
+}

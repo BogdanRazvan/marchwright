@@ -1,0 +1,537 @@
+/**
+ * The land under the act map (spec 0067): a season per run and one of four versions per act, drawn from
+ * the run's seed around the real places and roads so nothing ever sits under a place or a road.
+ * Pure: numbers in, SVG markup out, in three layers (static land, moving sky shadows and water, and the
+ * air over the map: birds, falling petals, leaves or snow, the barge, the mill wheel).
+ */
+import type { Pt } from './mapRoads';
+
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+export type Version = 'river' | 'willow' | 'mill' | 'light';
+export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
+export const VERSIONS: readonly Version[] = ['river', 'willow', 'mill', 'light'];
+
+export interface SceneryInput {
+  w: number;
+  h: number;
+  places: readonly { x: number; y: number; r: number }[];
+  roads: readonly { a: Pt; b: Pt }[];
+  /** The centre of each row of places, top to bottom: the river runs between two of them. */
+  lanes: readonly number[];
+  seed: number;
+  act: number;
+}
+
+export interface Scenery {
+  season: Season;
+  version: Version;
+  land: string;
+  sky: string;
+  air: string;
+  /** The centre of every field, tree and house: kept off the places and roads. */
+  items: Pt[];
+}
+
+interface Look {
+  base: string;
+  clear: string;
+  water: string;
+  edge: string;
+  fields: readonly (readonly [string, string, number, number])[];
+  trees: readonly string[] | 'pine';
+  tuft: string;
+  roof: string;
+  ice: boolean;
+}
+
+/** Each season's ground, fields (colour, stripe, angle, size), trees and water. */
+const LOOKS: Record<Season, Look> = {
+  spring: {
+    base: '#a9c983',
+    clear: '#f1ecd2',
+    water: '#64a6c6',
+    edge: '#467f9c',
+    fields: [
+      ['#b9d68e', '#a3c676', -18, 8],
+      ['#cfe0a0', '#bdd28c', 20, 10],
+      ['#a7825a', '#8f6c46', 60, 6],
+    ],
+    trees: ['#79ab55', '#68994a', '#f0bfcc', '#f6dde4', '#8cbc62'],
+    tuft: '#5f8f3a',
+    roof: '#a0442c',
+    ice: false,
+  },
+  summer: {
+    base: '#b7c487',
+    clear: '#eee2bd',
+    water: '#6aa2bb',
+    edge: '#4c7f96',
+    fields: [
+      ['#e6c870', '#c9a447', 28, 7],
+      ['#a9c27a', '#8fab62', -18, 8],
+      ['#b58d5a', '#9a7444', 60, 6],
+    ],
+    trees: ['#4f7c40', '#5d8a4a', '#3f6b38'],
+    tuft: '#5f7f3a',
+    roof: '#a0442c',
+    ice: false,
+  },
+  autumn: {
+    base: '#c2ad6c',
+    clear: '#efe0b8',
+    water: '#5d93a8',
+    edge: '#3f6a7c',
+    fields: [
+      ['#dcbc6a', '#c79c4a', 28, 7],
+      ['#b3ab66', '#9c9452', -18, 8],
+      ['#94673c', '#7a522e', 60, 6],
+    ],
+    trees: ['#c8642a', '#d9902e', '#a8402a', '#b8a040', '#8f5a2a'],
+    tuft: '#8a6a2a',
+    roof: '#8a3a24',
+    ice: false,
+  },
+  winter: {
+    base: '#e3e9ec',
+    clear: '#ffffff',
+    water: '#b4cfdc',
+    edge: '#7593a6',
+    fields: [
+      ['#f4f7f9', '#e3eaef', -18, 8],
+      ['#eef2f5', '#cfd8df', 60, 6],
+      ['#ffffff', '#e9eef2', 28, 7],
+    ],
+    trees: 'pine',
+    tuft: '#9aa8b0',
+    roof: '#e8eef2',
+    ice: true,
+  },
+};
+
+/** The light of the "season's light" version: a gradient (colour, opacity) and a glint on the water. */
+const LIGHTS: Record<
+  Season,
+  { stops: readonly (readonly [string, number])[]; glint: string; mist: boolean }
+> = {
+  spring: {
+    stops: [
+      ['#ffffff', 0.5],
+      ['#eaf4f0', 0.18],
+      ['#ffffff', 0],
+    ],
+    glint: '',
+    mist: true,
+  },
+  summer: {
+    stops: [
+      ['#ffcf6a', 0.34],
+      ['#f2a14a', 0.18],
+      ['#b0582e', 0.26],
+    ],
+    glint: '#ffe08a',
+    mist: false,
+  },
+  autumn: {
+    stops: [
+      ['#ff9a4a', 0.3],
+      ['#d0643a', 0.16],
+      ['#6a3a6a', 0.28],
+    ],
+    glint: '#ffc27a',
+    mist: false,
+  },
+  winter: {
+    stops: [
+      ['#9ab4e0', 0.26],
+      ['#6a86c0', 0.2],
+      ['#24345a', 0.34],
+    ],
+    glint: '#ffffff',
+    mist: false,
+  },
+};
+
+/** A small seeded generator (mulberry32). */
+export function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/** Mixes numbers into one well-spread 32-bit hash (every bit of every input reaches the low bits). */
+const hash = (...xs: number[]): number =>
+  xs.reduce((h, x) => {
+    let k = Math.imul(h ^ (x | 0), 0x85ebca6b);
+    k ^= k >>> 13;
+    k = Math.imul(k, 0xc2b2ae35);
+    return (k ^ (k >>> 16)) >>> 0;
+  }, 0x811c9dc5);
+
+/** The run's season and this act's version: both fixed by the run's seed. */
+export function pickScene(seed: number, act: number): { season: Season; version: Version } {
+  return {
+    season: SEASONS[hash(seed, 17) % 4] as Season,
+    version: VERSIONS[hash(seed, act, 91) % 4] as Version,
+  };
+}
+
+const f1 = (v: number): string => (Math.round(v * 10) / 10).toString();
+function mix(a: string, b: string, k: number): string {
+  const p = (c: string): number[] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const A = p(a);
+  const B = p(b);
+  return `#${A.map((v, i) =>
+    Math.round(v + ((B[i] ?? 0) - v) * k)
+      .toString(16)
+      .padStart(2, '0'),
+  ).join('')}`;
+}
+const lt = (c: string, k: number): string => mix(c, '#ffffff', k);
+const dk = (c: string, k: number): string => mix(c, '#1d1508', k);
+
+/** A point along a road, matching `roadPath`'s level-ended curve. */
+function onRoad(a: Pt, b: Pt, t: number): Pt {
+  const dx = (b.x - a.x) * 0.5;
+  const u = 1 - t;
+  return {
+    x: u * u * u * a.x + 3 * u * u * t * (a.x + dx) + 3 * u * t * t * (b.x - dx) + t * t * t * b.x,
+    y: u * u * u * a.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * b.y,
+  };
+}
+const roadD = (a: Pt, b: Pt): string => {
+  const dx = (b.x - a.x) * 0.5;
+  return `M${f1(a.x)} ${f1(a.y)}C${f1(a.x + dx)} ${f1(a.y)} ${f1(b.x - dx)} ${f1(b.y)} ${f1(b.x)} ${f1(b.y)}`;
+};
+function smooth(pts: readonly (readonly [number, number])[]): string {
+  const p = (i: number): readonly [number, number] => pts[i] ?? [0, 0];
+  let d = `M${f1(p(0)[0])} ${f1(p(0)[1])}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    d += `Q${f1(p(i)[0])} ${f1(p(i)[1])} ${f1((p(i)[0] + p(i + 1)[0]) / 2)} ${f1((p(i)[1] + p(i + 1)[1]) / 2)}`;
+  }
+  const z = p(pts.length - 1);
+  return `${d}L${f1(z[0])} ${f1(z[1])}`;
+}
+function yAt(pts: readonly (readonly [number, number])[], x: number): number {
+  for (let i = 1; i < pts.length; i++) {
+    const b = pts[i] as readonly [number, number];
+    if (b[0] >= x) {
+      const a = pts[i - 1] as readonly [number, number];
+      return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+    }
+  }
+  return (pts[pts.length - 1] ?? [0, 0])[1];
+}
+
+/* Scenery pieces. */
+const shade = (x: number, y: number, s: number): string =>
+  `<ellipse cx="${f1(x + s * 0.35)}" cy="${f1(y + s * 0.85)}" rx="${f1(s * 0.95)}" ry="${f1(s * 0.32)}" fill="rgba(30,22,10,.22)"/>`;
+const roundTree = (x: number, y: number, s: number, c: string): string =>
+  `${shade(x, y, s)}<rect x="${f1(x - s * 0.12)}" y="${f1(y)}" width="${f1(s * 0.24)}" height="${f1(s * 0.8)}" fill="#5a3d1e"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(s)}" fill="${c}"/><circle cx="${f1(x + s * 0.28)}" cy="${f1(y + s * 0.25)}" r="${f1(s * 0.62)}" fill="${dk(c, 0.22)}" opacity=".6"/><circle cx="${f1(x - s * 0.32)}" cy="${f1(y - s * 0.32)}" r="${f1(s * 0.42)}" fill="${lt(c, 0.28)}"/>`;
+const snowPine = (x: number, y: number, s: number): string =>
+  `${shade(x, y, s * 0.8)}<path d="M${f1(x)} ${f1(y - s * 1.7)}L${f1(x + s * 0.75)} ${f1(y + s * 0.5)}L${f1(x - s * 0.75)} ${f1(y + s * 0.5)}Z" fill="#3d5a48"/><path d="M${f1(x)} ${f1(y - s * 1.7)}L${f1(x + s * 0.75)} ${f1(y + s * 0.5)}L${f1(x)} ${f1(y + s * 0.5)}Z" fill="#2e4537"/><path d="M${f1(x)} ${f1(y - s * 1.7)}l${f1(s * 0.38)} ${f1(s * 1.1)}h${f1(-s * 0.76)}z" fill="#f6f9fb"/>`;
+const house = (x: number, y: number, s: number, roof: string): string =>
+  `${shade(x, y, s * 0.8)}<rect x="${f1(x - s * 0.7)}" y="${f1(y - s * 0.5)}" width="${f1(s * 1.4)}" height="${f1(s)}" fill="#efe2c2" stroke="#4a3521" stroke-width=".8"/><path d="M${f1(x - s * 0.9)} ${f1(y - s * 0.45)}L${f1(x)} ${f1(y - s * 1.2)}L${f1(x + s * 0.9)} ${f1(y - s * 0.45)}Z" fill="${roof}" stroke="#4a3521" stroke-width=".8"/>`;
+const tuft = (x: number, y: number, s: number, c: string): string =>
+  `<path d="M${f1(x - s)} ${f1(y)}q${f1(s * 0.3)} ${f1(-s)} ${f1(s * 0.5)} 0M${f1(x - s * 0.2)} ${f1(y)}q${f1(s * 0.2)} ${f1(-s * 1.3)} ${f1(s * 0.4)} 0M${f1(x + s * 0.5)} ${f1(y)}q${f1(s * 0.3)} ${f1(-s * 0.9)} ${f1(s * 0.5)} 0" fill="none" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`;
+const field = (x: number, y: number, w: number, h: number, ang: number, pat: string): string =>
+  `<rect x="${f1(x - w / 2)}" y="${f1(y - h / 2)}" width="${f1(w)}" height="${f1(h)}" rx="3" fill="url(#${pat})" transform="rotate(${f1(ang)} ${f1(x)} ${f1(y)})" stroke="rgba(74,53,33,.35)" stroke-width="1"/>`;
+const bridge = (p: Pt, ang: number): string =>
+  `<g class="ml-bridge" transform="translate(${f1(p.x)},${f1(p.y)}) rotate(${f1(ang)})"><rect x="-17" y="-8" width="34" height="16" rx="2"/><path d="M-12 -8V8M-6 -8V8M0 -8V8M6 -8V8M12 -8V8"/><path class="ml-rail" d="M-17 -8H17M-17 8H17"/></g>`;
+
+/** Draw the land for one act map. */
+export function drawScenery(inp: SceneryInput): Scenery {
+  const { w, h, places, roads, seed, act } = inp;
+  const { season, version } = pickScene(seed, act);
+  const L = LOOKS[season];
+  const S = hash(seed, act, 3);
+  const area = (w * h) / (1200 * 600);
+  const items: Pt[] = [];
+
+  // Everything the scenery keeps clear of: places and points along the roads.
+  const O: [number, number, number][] = places.map((p) => [p.x, p.y, p.r + 4]);
+  for (const r of roads)
+    for (let t = 0.04; t < 1; t += 0.04) {
+      const q = onRoad(r.a, r.b, t);
+      O.push([q.x, q.y, 12]);
+    }
+  // A grid of 80 px cells so a check only looks at the obstacles nearby (r + margin stays under 80).
+  const CELL = 80;
+  const grid = new Map<number, [number, number, number][]>();
+  const cellOf = (x: number, y: number): number => Math.floor(x / CELL) * 4096 + Math.floor(y / CELL);
+  for (const o of O) {
+    const k = cellOf(o[0], o[1]);
+    grid.set(k, [...(grid.get(k) ?? []), o]);
+  }
+  const around = (x: number, y: number): [number, number, number][] => {
+    const out: [number, number, number][] = [];
+    const cx = Math.floor(x / CELL);
+    const cy = Math.floor(y / CELL);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) out.push(...(grid.get((cx + i) * 4096 + cy + j) ?? []));
+    return out;
+  };
+  const isFree = (x: number, y: number, m: number): boolean =>
+    around(x, y).every(([px, py, r]) => (px - x) ** 2 + (py - y) ** 2 > (r + m) ** 2);
+  const sorted = (out: [number, string][]): string =>
+    out
+      .sort((a, b) => a[0] - b[0])
+      .map((v) => v[1])
+      .join('');
+  const scatter = (
+    k: number,
+    n: number,
+    m: number,
+    fn: (x: number, y: number, r: () => number) => string,
+  ): string => {
+    const r = rng(S + k);
+    const out: [number, string][] = [];
+    for (let i = 0; i < n * 8 && out.length < n; i++) {
+      const x = r() * w;
+      const y = r() * h;
+      if (!isFree(x, y, m)) continue;
+      const s = fn(x, y, r);
+      if (!s) continue;
+      items.push({ x, y });
+      out.push([y, s]);
+    }
+    return sorted(out);
+  };
+  const groves = (
+    k: number,
+    n: number,
+    per: number,
+    rad: number,
+    fn: (x: number, y: number, r: () => number) => string,
+  ): string => {
+    const r = rng(S + k);
+    const out: [number, string][] = [];
+    for (let g = 0, tries = 0; g < n && tries < n * 30; tries++) {
+      const cx = r() * w;
+      const cy = r() * h;
+      if (!isFree(cx, cy, 24)) continue;
+      g++;
+      for (let i = 0; i < per * 3; i++) {
+        const a = r() * Math.PI * 2;
+        const d = Math.sqrt(r()) * rad;
+        const x = cx + Math.cos(a) * d;
+        const y = cy + Math.sin(a) * d * 0.7;
+        if (!isFree(x, y, 9)) continue;
+        const s = fn(x, y, r);
+        if (!s) continue;
+        items.push({ x, y });
+        out.push([y, s]);
+      }
+    }
+    return sorted(out);
+  };
+  const tree = (x: number, y: number, r: () => number, k = 1): string => {
+    const s = (6 + r() * 3) * k;
+    return L.trees === 'pine'
+      ? snowPine(x, y, s)
+      : roundTree(x, y, s, L.trees[Math.floor(r() * L.trees.length)] ?? '#4f7c40');
+  };
+
+  // The river: between two lanes, winding away from the places.
+  const lanes = inp.lanes.length >= 2 ? inp.lanes : [h * 0.3, h * 0.7];
+  const low = lanes.length - 2;
+  const band = version === 'willow' ? low : Math.floor(rng(S + 7)() * (low + 1));
+  const y0 = (lanes[band] ?? h * 0.3) + 26;
+  const y1 = (lanes[band + 1] ?? h * 0.7) - 26;
+  const rw = version === 'willow' ? 36 : 30;
+  const pts: [number, number][] = [];
+  for (let x = -30; x <= w + 30; x += 20) {
+    let best = (y0 + y1) / 2;
+    let bd = -1e9;
+    for (let y = y0; y <= y1; y += 5) {
+      let d = 999;
+      for (const o of around(x, y))
+        if (Math.abs(o[0] - x) < 70) d = Math.min(d, Math.hypot(o[0] - x, o[1] - y) - o[2]);
+      d -= Math.abs(y - (y0 + y1) / 2) * 0.15;
+      if (d > bd) {
+        bd = d;
+        best = y;
+      }
+    }
+    pts.push([x, best]);
+  }
+  for (let k = 0; k < 4; k++)
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1] as [number, number];
+      const b = pts[i] as [number, number];
+      const c = pts[i + 1] as [number, number];
+      b[1] = (a[1] + b[1] * 2 + c[1]) / 4;
+    }
+  const rd = smooth(pts);
+  const near = (x: number, y: number, d: number): boolean => Math.abs(y - yAt(pts, x)) < d;
+
+  // Bridges where a road crosses the river.
+  let bridges = '';
+  for (const r of roads) {
+    let prev: number | null = null;
+    for (let t = 0; t <= 1.0001; t += 0.02) {
+      const q = onRoad(r.a, r.b, t);
+      const s = Math.sign(q.y - yAt(pts, q.x));
+      if (prev !== null && s !== prev && t > 0.05 && t < 0.95) {
+        const q2 = onRoad(r.a, r.b, t + 0.01);
+        bridges += bridge(q, (Math.atan2(q2.y - q.y, q2.x - q.x) * 180) / Math.PI);
+        break;
+      }
+      prev = s;
+    }
+  }
+
+  // The land.
+  const pats = L.fields.map(
+    ([a, b, rot, sz], i) =>
+      `<pattern id="ml-f${i}" width="${sz}" height="${sz}" patternUnits="userSpaceOnUse" patternTransform="rotate(${rot})"><rect width="${sz}" height="${sz}" fill="${a}"/><rect width="${sz}" height="${f1(sz * 0.3)}" fill="${b}"/>${season === 'spring' && i === 1 ? '<circle cx="3" cy="6" r="1.1" fill="#f6e48a"/><circle cx="8" cy="8" r="1" fill="#f2bfd0"/>' : ''}</pattern>`,
+  );
+  const defs = `<defs>${pats.join('')}<filter id="ml-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter><filter id="ml-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 .25 0 0 0 0 .17 0 0 0 0 .08 0 0 0 -.9 .55"/></filter></defs>`;
+  const fieldPick = [0, 1, 2, 0];
+  const fields = scatter(71, Math.round((80 + (S % 4) * 6) * area), 22, (x, y, r) => {
+    const fw = 46 + r() * 46;
+    const fh = 28 + r() * 28;
+    const a = r() * 36 - 18;
+    const p = fieldPick[Math.floor(r() * 4)] ?? 0;
+    return near(x, y, rw / 2 + fh / 2 + 14) ? '' : field(x, y, fw, fh, a, `ml-f${p}`);
+  });
+  const clearing = `<g opacity=".3" filter="url(#ml-blur)">${roads.map((r) => `<path d="${roadD(r.a, r.b)}" fill="none" stroke="${L.clear}" stroke-width="24" stroke-linecap="round"/>`).join('')}${places.map((p) => `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(p.r + 14)}" fill="${L.clear}"/>`).join('')}</g>`;
+  const river = `<path d="${rd}" fill="none" stroke="${L.edge}" stroke-width="${rw + 5}" stroke-linecap="round"/><path d="${rd}" fill="none" stroke="${L.water}" stroke-width="${rw}" stroke-linecap="round"/><path d="${rd}" fill="none" stroke="${lt(L.water, 0.35)}" stroke-width="${f1(rw * 0.35)}" stroke-linecap="round" opacity=".55"/>`;
+  const reeds = L.ice
+    ? `<path d="${rd}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="2 34" opacity=".8"/>`
+    : pts
+        .filter((_, i) => i % 3 === 0)
+        .map(
+          (p, i) =>
+            `<path d="M${f1(p[0])} ${f1(p[1] - rw / 2 - 4)}q2 -8 4 0M${f1(p[0] + 6)} ${f1(p[1] + rw / 2 + 4)}q2 -7 4 0" stroke="${L.tuft}" stroke-width="1.3" fill="none" opacity="${i % 2 ? 0.8 : 0.5}"/>`,
+        )
+        .join('');
+  let banks = '';
+  if (version === 'willow') {
+    banks = pts
+      .filter((_, i) => i % 4 === 2)
+      .map((p, i) => {
+        const y = p[1] + (i % 2 ? 1 : -1) * (rw / 2 + 14);
+        if (!isFree(p[0], y, 16)) return '';
+        const r = rng(S + 300 + i);
+        items.push({ x: p[0], y });
+        return tree(p[0] - 6, y + 2, r, 1.1) + tree(p[0] + 5, y - 2, r, 1.2);
+      })
+      .join('');
+  }
+  const trees = groves(72, Math.round((12 + (S % 5)) * area), 8, 36, (x, y, r) => {
+    const t = tree(x, y, r);
+    return near(x, y, rw / 2 + 12) ? '' : t;
+  });
+  const houses = scatter(74, Math.round(14 * area), 14, (x, y, r) => {
+    const isHouse = r() < 0.6;
+    if (near(x, y, rw / 2 + 16)) return '';
+    return isHouse ? house(x, y, 8, L.roof) : tuft(x, y, 5, L.tuft);
+  });
+
+  // The mill: on a free stretch of bank, its wheel in the water (drawn in the air layer).
+  let mill = '';
+  let wheel = '';
+  if (version === 'mill') {
+    for (let i = Math.floor(pts.length * 0.3); i < pts.length - 2; i++) {
+      const [x, y] = pts[i] as [number, number];
+      const hy = y - 34;
+      if (isFree(x, hy, 24) && isFree(x + 16, y - 8, 12)) {
+        mill = `${house(x, hy, 16, L.ice ? '#e8eef2' : '#7a4f2a')}<rect x="${f1(x + 4)}" y="${f1(hy - 24)}" width="5" height="10" fill="#6b4a2a"/>`;
+        wheel = `<g transform="translate(${f1(x + 17)},${f1(y - 10)})"><g class="ml-wheel${L.ice ? ' still' : ''}"><circle r="12" fill="none" stroke="#5a3d1e" stroke-width="2.5"/>${[0, 45, 90, 135].map((a) => `<path d="M-12 0H12" stroke="#5a3d1e" stroke-width="2" transform="rotate(${a})"/>`).join('')}<circle r="2.5" fill="#3a2a18"/></g></g>`;
+        items.push({ x, y: hy });
+        break;
+      }
+    }
+  }
+
+  // The season's light (that version only).
+  let light = '';
+  let glint = '';
+  if (version === 'light') {
+    const Lt = LIGHTS[season];
+    light = `<defs><linearGradient id="ml-light" x1="0" y1="0" x2="1" y2="1">${Lt.stops.map(([c, o], i) => `<stop offset="${i / 2}" stop-color="${c}" stop-opacity="${o}"/>`).join('')}</linearGradient><radialGradient id="ml-mist"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#ml-light)"/>`;
+    if (Lt.glint)
+      glint = `<path class="${L.ice ? '' : 'ml-flow'}" d="${rd}" fill="none" stroke="${Lt.glint}" stroke-width="2.4" stroke-dasharray="3 40" opacity=".8"/>`;
+    if (Lt.mist)
+      glint += `<g class="ml-mist">${pts
+        .filter((_, i) => i % 6 === 0)
+        .map((p) => `<ellipse cx="${f1(p[0] - 80)}" cy="${f1(p[1])}" rx="110" ry="34" fill="url(#ml-mist)"/>`)
+        .join('')}</g>`;
+  }
+
+  const land =
+    defs +
+    `<rect width="${w}" height="${h}" fill="${L.base}"/>${fields}<rect width="${w}" height="${h}" filter="url(#ml-grain)" opacity=".35"/>${clearing}${river}${reeds}${banks}${trees}${houses}${mill}${light}`;
+
+  // The sky layer: flowing water, the bridges over it, and cloud shadows sliding by.
+  const flow = L.ice
+    ? ''
+    : `<path class="ml-flow" d="${rd}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 26" opacity=".55"/>`;
+  const cloudOp = L.ice || version === 'light' ? 0.6 : 1;
+  const clouds = `<defs><radialGradient id="ml-cloud"><stop offset="0" stop-color="#1e2818" stop-opacity=".2"/><stop offset=".6" stop-color="#1e2818" stop-opacity=".12"/><stop offset="1" stop-color="#1e2818" stop-opacity="0"/></radialGradient></defs><g opacity="${cloudOp}">${Array.from({ length: Math.max(3, Math.round(4 * Math.sqrt(area))) }, (_, i) => `<ellipse class="ml-cloud" cx="0" cy="${f1(h * (0.2 + (i % 2) * 0.45) + (hash(S, i) % 80))}" rx="${f1(220 * Math.sqrt(area / 2) + 120)}" ry="${f1(110 * Math.sqrt(area / 2) + 60)}" fill="url(#ml-cloud)" style="animation-delay:-${i * 25}s"/>`).join('')}</g>`;
+  const sky = flow + glint + bridges + clouds;
+
+  // The air: birds, falling things, the barge and fish rings, the mill wheel.
+  const air = wheel + water(season, pts, L.ice) + fall(season, w, S) + birds(season, w, h, S);
+
+  return { season, version, land, sky, air, items };
+}
+
+function water(season: Season, pts: readonly (readonly [number, number])[], ice: boolean): string {
+  if (ice || pts.length < 4) return '';
+  const rings = [0.2, 0.45, 0.7]
+    .map((f, i) => {
+      const q = pts[Math.floor(pts.length * f)] as readonly [number, number];
+      return `<circle class="ml-ring" cx="${f1(q[0])}" cy="${f1(q[1])}" r="3" style="animation-delay:-${(i * 1.3).toFixed(1)}s"/>`;
+    })
+    .join('');
+  const barge = `<g class="ml-barge" style="offset-path:path('${smooth(pts)}')"><path d="M-12 -4h24l-4 8h-16z" fill="#7a5a32" stroke="#3a2a18"/><path d="M0 -4v-14l9 10z" fill="#f1e6c8" stroke="#3a2a18" stroke-width=".8"/></g>`;
+  return (season === 'autumn' || season === 'summer' || season === 'spring' ? barge : '') + rings;
+}
+
+function fall(season: Season, w: number, seed: number): string {
+  if (season === 'summer') return '';
+  const r = rng(seed + 900);
+  const n = season === 'winter' ? Math.round(w / 26) : Math.round(w / 70);
+  return Array.from({ length: n }, () => {
+    const x = f1(r() * w);
+    const style = `animation-delay:-${(r() * 14).toFixed(1)}s;animation-duration:${(10 + r() * 7).toFixed(1)}s`;
+    if (season === 'spring')
+      return `<ellipse class="ml-fall" cx="${x}" cy="-10" rx="3" ry="1.8" fill="#f2a9bd" style="${style}"/>`;
+    if (season === 'autumn') {
+      const c = ['#d07a2c', '#c4462a', '#e0a83a'][Math.floor(r() * 3)] ?? '#d07a2c';
+      return `<path class="ml-fall" d="M${x} -10l4 -3l2 4z" fill="${c}" style="${style}"/>`;
+    }
+    return `<circle class="ml-fall" cx="${x}" cy="-10" r="${f1(1.2 + r() * 1.8)}" fill="#fff" stroke="rgba(90,110,130,.35)" stroke-width=".6" style="${style}"/>`;
+  }).join('');
+}
+
+function flock(n: number, y: number, dur: number, delay: number, scale: number, col: string): string {
+  const wings = Array.from({ length: n }, (_, i) => {
+    const dx = -i * 14 * (i % 2 ? 1 : 0.7);
+    const dy = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 9;
+    return `<path class="ml-bird" style="animation-delay:${(i * 0.13).toFixed(2)}s" d="M${f1(dx - 7)} ${dy}Q${f1(dx - 3.5)} ${dy - 5} ${f1(dx)} ${dy}Q${f1(dx + 3.5)} ${dy - 5} ${f1(dx + 7)} ${dy}" stroke="${col}"/>`;
+  }).join('');
+  return `<g class="ml-flock" style="--fy:${f1(y)}px;animation-duration:${dur}s;animation-delay:${delay}s"><g transform="scale(${scale})">${wings}</g></g>`;
+}
+
+function birds(season: Season, w: number, h: number, seed: number): string {
+  const y = (k: number): number => h * (0.12 + (hash(seed, k) % 30) / 100);
+  if (season === 'autumn') return flock(9, y(1), 58, -18, 1.1, '#2a1f12');
+  if (season === 'winter') return flock(4, y(2), 50, -24, 0.9, '#1d1d22');
+  const hx = w * 0.25;
+  const hy = y(4);
+  const hawk =
+    season === 'summer'
+      ? `<g class="ml-hawk" style="transform-origin:${f1(hx)}px ${f1(hy)}px"><path transform="translate(${f1(hx + 50)} ${f1(hy)})" d="M-12 0Q-6 -6 0 0Q6 -6 12 0" fill="none" stroke="#2a1f12" stroke-width="1.8"/></g>`
+      : '';
+  return (
+    flock(6, y(3), 48, -20, 0.9, '#2a1f12') +
+    (season === 'spring' ? flock(4, y(5) + 120, 40, -6, 0.8, '#2a2a3a') : '') +
+    hawk
+  );
+}
