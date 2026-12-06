@@ -94,37 +94,21 @@ export function mapBox(): { w: number; h: number } {
 }
 
 /**
- * Map pixels per board cell, past the edge of the place's clearing (spec 0077). The board stands on a very
- * zoomed in piece of the map, but what stands near the place must stay in the camera's view, so places
- * spread at 8 and a field's size grows further (`FIELD_GROW`).
+ * Map pixels per board cell (spec 0077): one scale for every place and size, so the fields lie against
+ * each other at their map size, as on the act map. A place's clearing on the map (its 30 pixel ring plus
+ * the 6 the patchwork keeps off it) then lands just past the board's edge.
  */
-const PX_PER_CELL = 8;
+const PX_PER_CELL = 6.5;
 /** How far around a place the land reaches the battle, in map pixels: just past what the camera shows. */
-export const LAND_REACH = 140;
-/** The place's clearing in map pixels: it maps onto the board's edge. */
+export const LAND_REACH = 110;
+/** The place's ring in map pixels: a road runs straight in to the board from there. */
 const CLEAR_PX = 30;
-/**
- * A map parcel is a long thin strip of a farm block; at battle scale it grows a little past its place's
- * scale, so neighbouring strips close up into a few big fields (the land fits them round each other).
- */
-export const FIELD_GROW = 2.6;
-/** The largest side a field keeps, in board cells. */
-export const FIELD_MAX = 16;
 /** Roads and the river keep their points out to here (board units), past what the camera shows. */
 export const LAND_EDGE = 26;
 
-/**
- * A map offset from the place in board units: the direction kept, the length remapped so the clearing's
- * edge lands just outside the board. Measured as the largest of |x| and |z|, so the corners stay clear.
- */
+/** A map offset from the place in board units: map right is the board's right, map up is behind it. */
 export function toBoard(dx: number, dy: number): { x: number; z: number } {
-  const E = Math.max(BOARD_W, BOARD_H) / 2;
-  const d = Math.hypot(dx, dy);
-  if (d < 1e-6) return { x: 0, z: E + 0.8 };
-  const cheb = Math.max(Math.abs(dx), Math.abs(dy)) / d;
-  const want = E + 0.8 + Math.max(0, d - CLEAR_PX) / PX_PER_CELL;
-  const k = want / (cheb * d);
-  return { x: dx * k, z: dy * k };
+  return { x: dx / PX_PER_CELL, z: dy / PX_PER_CELL };
 }
 
 /** Whether a board point is within the land the battle lays (`LAND_EDGE`). */
@@ -202,8 +186,7 @@ export function spotFrom(scene: Scenery, input: SceneryInput, at: Pt): LandSpot 
     const b = toBoard(it.x - at.x, it.y - at.y);
     const t: LandThing = { kind: it.kind, x: b.x, z: b.z };
     if (it.kind === 'field' && it.w !== undefined && it.h !== undefined) {
-      const grow = (v: number): number => Math.min(FIELD_MAX, (v / PX_PER_CELL) * FIELD_GROW);
-      things.push({ ...t, w: grow(it.w), d: grow(it.h), ang: it.ang ?? 0 });
+      things.push({ ...t, w: it.w / PX_PER_CELL, d: it.h / PX_PER_CELL, ang: it.ang ?? 0 });
     } else things.push(t);
   }
   const river = lineNear(scene.river.pts, at);

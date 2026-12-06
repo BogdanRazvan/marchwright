@@ -293,15 +293,23 @@ describe('map land arenas', () => {
       expect(farms / withHouses).toBeGreaterThan(0.75);
     }, 60000);
 
-    it('lays big fields, clear of the river meadow', () => {
-      const areas: number[] = [];
+    it('lays the fields at their map size and place, clear of the river meadow', () => {
+      let whole = 0;
+      let all = 0;
       for (const spot of places(3)) {
         const g = new Group();
         layLand(g, spot, 'meadow', E);
         g.traverse((o) => {
           const f = (o.userData as { field?: Rect }).field;
           if (!f) return;
-          areas.push(f.w * f.d);
+          all++;
+          // Untouched by the board, roads, river or farm, a field is exactly the map's parcel.
+          if (
+            spot.things.some(
+              (t) => t.kind === 'field' && Math.hypot(t.x - f.x, t.z - f.z) < 1e-6 && t.w === f.w,
+            )
+          )
+            whole++;
           if (!spot.river) return;
           const c = Math.cos(f.turn);
           const s = Math.sin(f.turn);
@@ -317,9 +325,8 @@ describe('map land arenas', () => {
           }
         });
       }
-      areas.sort((a, b) => a - b);
-      // Half the fields cover 30 cells or more: far bigger than the board's own cells.
-      expect(areas[areas.length >> 1]).toBeGreaterThan(30);
+      expect(all).toBeGreaterThan(20);
+      expect(whole / all).toBeGreaterThan(0.5);
     }, 60000);
 
     it('runs every road out past the camera’s view', () => {

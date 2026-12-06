@@ -320,7 +320,10 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
 
   /** The fields laid so far, and the farm's ground: no two overlap, and no tree stands in one. */
   const laid: Rect[] = [];
-  const inField = (px: number, pz: number, m: number): boolean => laid.some((f) => inRect(px, pz, f, m));
+  /** The farm's ground: fields keep a hedge's width off it. */
+  const lots: Rect[] = [];
+  const inField = (px: number, pz: number, m: number): boolean =>
+    laid.some((f) => inRect(px, pz, f, m)) || lots.some((f) => inRect(px, pz, f, m));
   /** Too close to the board, in front of it, or in the water: no building or tree stands there. */
   const keepOff = (x: number, z: number, m: number): boolean =>
     inFront(x, z, E) || onBoard(x, z, E, m) || wet(x, z);
@@ -434,7 +437,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     ];
     const r = (k: number): number => hash(Math.round(at.x * 10), Math.round(at.z * 10), k);
     const [ox, oz] = to(0, 1.3);
-    laid.push({ x: ox, z: oz, w: 7.2 * FARM_SCALE, d: 6.4 * FARM_SCALE, turn: at.turn });
+    lots.push({ x: ox, z: oz, w: 7.2 * FARM_SCALE, d: 6.4 * FARM_SCALE, turn: at.turn });
     const g = new Group();
     g.position.set(at.x, y(at.x, at.z), at.z);
     g.rotation.y = at.turn;
@@ -582,40 +585,38 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     let w = t.w ?? 3.5;
     let d = t.d ?? 2.4;
     const turn = (-(t.ang ?? 0) * Math.PI) / 180;
-    // Pushed out along its direction until no part of it covers the board (shrunk if that is not enough).
     let x = t.x;
     let z = t.z;
-    const len = Math.hypot(x, z) || 1;
-    for (let k = 0; k < 40 && covers(x, z, w, d, turn, E); k++) {
-      x += (t.x / len) * 0.25;
-      z += (t.z / len) * 0.25;
-      if (k > 20) {
-        w *= 0.95;
-        d *= 0.95;
+    // A field keeps its map place and size (spec 0077), so it lies against its neighbours as on the map.
+    // Where it meets the board, a road, the river meadow, the farm or a field laid before it, only the
+    // edge that meets it is trimmed back: its other edges stay where the map has them.
+    const hits = (px: number, pz: number): boolean =>
+      onBoard(px, pz, E, 0.35) ||
+      nearRoad(px, pz, 0.85) ||
+      byWater(px, pz, MEADOW) ||
+      laid.some((f) => inRect(px, pz, f, 0.02)) ||
+      lots.some((f) => inRect(px, pz, f, 0.45));
+    const c = Math.cos(turn);
+    const sn = Math.sin(turn);
+    for (let k = 0; k < 120; k++) {
+      const hit = firstHit(x, z, w, d, turn, hits);
+      if (!hit) break;
+      const [u, v] = hit;
+      // Trim the side the hit is nearest to, by a quarter cell; the centre moves half that way back.
+      if (Math.abs(u) / Math.max(w, 0.01) >= Math.abs(v) / Math.max(d, 0.01)) {
+        const side = Math.sign(u) || 1;
+        w -= 0.25;
+        x -= side * 0.125 * c;
+        z += side * 0.125 * sn;
+      } else {
+        const side = Math.sign(v) || 1;
+        d -= 0.25;
+        x -= side * 0.125 * sn;
+        z -= side * 0.125 * c;
       }
+      if (Math.min(w, d) < FIELD_MIN) return;
     }
-    // A big field that still covers the board's edge is left out.
-    if (covers(x, z, w, d, turn, E)) return;
-    // Off the roads, the river and the other fields (a hedge's width between them): shrunk until clear,
-    // or left out.
-    const blocked = (): boolean =>
-      fieldHits(
-        x,
-        z,
-        w,
-        d,
-        turn,
-        (px, pz) => nearRoad(px, pz, 0.85) || byWater(px, pz, MEADOW) || inField(px, pz, 0.45),
-      ) ||
-      laid.some((f) =>
-        fieldHits(f.x, f.z, f.w, f.d, f.turn, (px, pz) => inRect(px, pz, { x, z, w, d, turn }, 0.45)),
-      );
-    // Shrunk in small steps, so a big field keeps as much of itself as fits.
-    for (let k = 0; k < 24 && blocked() && Math.min(w, d) >= FIELD_MIN; k++) {
-      w *= 0.92;
-      d *= 0.92;
-    }
-    if (Math.min(w, d) < FIELD_MIN || blocked()) return;
+    if (firstHit(x, z, w, d, turn, hits)) return;
     const rect = { x, z, w, d, turn };
     laid.push(rect);
     const [base, furrow] = L.fields[Math.floor(hash(i, Math.round(t.x), 5) * L.fields.length)] ??
@@ -1166,34 +1167,30 @@ export function inRect(px: number, pz: number, r: Rect, m: number): boolean {
   return Math.abs(u) < r.w / 2 + m && Math.abs(v) < r.d / 2 + m;
 }
 
-/** Whether any of a grid of points over a field (centre, size, turn) meets `hit`. */
-function fieldHits(
+/**
+ * The first point of a fine grid over a field (centre, size, turn) that meets `hit`, in the field's own
+ * frame (along its width, along its depth), or null when none does.
+ */
+function firstHit(
   x: number,
   z: number,
   w: number,
   d: number,
   turn: number,
   hit: (px: number, pz: number) => boolean,
-  step = 1.1,
-): boolean {
+): [number, number] | null {
   const c = Math.cos(turn);
   const s = Math.sin(turn);
-  // A point every cell or so, so a road can't slip between them across a big field.
-  const ni = Math.max(4, Math.ceil(w / step));
-  const nj = Math.max(4, Math.ceil(d / step));
+  const ni = Math.max(4, Math.ceil(w / 0.3));
+  const nj = Math.max(4, Math.ceil(d / 0.3));
   for (let i = 0; i <= ni; i++)
     for (let j = 0; j <= nj; j++) {
       const u = (i / ni - 0.5) * w;
       const v = (j / nj - 0.5) * d;
-      // three.js turns about y: x' = u cos + v sin, z' = -u sin + v cos.
-      if (hit(x + u * c + v * s, z - u * s + v * c)) return true;
+      if (hit(x + u * c + v * s, z - u * s + v * c)) return [u, v];
     }
-  return false;
+  return null;
 }
-
-/** Whether a field covers the board or its edge. */
-const covers = (x: number, z: number, w: number, d: number, turn: number, E: number): boolean =>
-  fieldHits(x, z, w, d, turn, (px, pz) => onBoard(px, pz, E, 0.35), 0.3);
 
 /** A flat strip of width `w` along a line, following the land's height; wound so its face looks up. */
 function ribbon(

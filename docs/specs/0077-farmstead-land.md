@@ -21,12 +21,14 @@ stopping in the grass.
 
 ## What it does
 
-- **Zoom.** The map is read at 8 map pixels a cell (was 14), out to `LAND_REACH` 140 pixels, so what stands
-  near the place comes closer and grows. Places and sizes scale alike.
-- **Fields.** A map parcel is a long thin strip, so its size grows a further `FIELD_GROW` (2.6), up to
-  `FIELD_MAX` (16) cells a side; the biggest are laid first. A field that meets a road, the meadow, the
-  farm or another field shrinks in small steps until it fits (never under 2 cells a side); one that still
-  covers the board's edge is left out. Half the fields now cover 30 cells or more.
+- **One scale.** Map offsets and sizes both turn into board cells at 6.5 map pixels a cell
+  (`PX_PER_CELL`), so every field keeps its map size and place and lies against its neighbours as on the
+  act map. The place's clearing on the map (its 36 pixel ring) lands just past the board's edge, so the
+  board sits in it; nothing is pushed outward any more.
+- **Fields.** A field that meets the board, a road, the river meadow, the farm or a field laid before it
+  has only the edge that meets it trimmed back, a quarter cell at a time; its other edges stay where the
+  map has them. One that would drop under 2 cells a side is left out. More than half the fields are laid
+  whole, exactly as the map's parcel.
 - **Farmstead.** Every house near the place becomes one farmstead (`farmstead` in `arenaLand.ts`): a
   cottage and a barn on a packed yard, a well, two haystacks, a post and rail fence and a small orchard
   behind, at 80% of a cottage's scale. It stands beside a road, facing it, at least `FARM_DRY` (6) cells
@@ -43,8 +45,10 @@ stopping in the grass.
 ## Assumed
 
 - Several houses far apart still merge into one farm (the design card's trade off).
-- Fields keep the map's own parcels (grown), rather than a new fan of fields generated around the farm,
-  so the land still follows the map.
+- Fields keep the map's own parcels at their true size, rather than a new fan of fields generated around
+  the farm, so the land follows the map.
+- First built with fields grown 2.6× past their places' scale; you pointed out the fields no longer
+  matched the map's sizes or lay together, so one scale replaced it.
 - The prepare camera's view is hard coded from its default orbit (azimuth 58°, pitch 38°); a player who
   turns the camera sees the farm from elsewhere.
 - Places with houses but no clear spot in view (about one in seven) show no buildings.

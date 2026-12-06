@@ -2485,3 +2485,8 @@ Option A from the map nodes design round. The illuminated fields (spec 0075) sha
 places, so places melted into them. Each place's outer paper layer now has a 2.4px ink edge (was a faint
 0.8px line), and places ahead keep full ink instead of fading to 62%; places a pick gives up still fade.
 No balance change.
+
+Follow up: fields at their true map size. The first build grew each field 2.6× past the scale of its
+place and pushed the land out from the board, so fields no longer matched the map or lay together. Now
+one scale (6.5 map pixels a cell) maps both place and size, the board sits in the place's map clearing,
+and a field that meets the board, a road, the meadow or another field is trimmed only on that edge.
