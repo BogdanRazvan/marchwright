@@ -1,0 +1,201 @@
+/**
+ * The testing area (spec 0078): any units, on any cells, with any items, fought out on open ground.
+ * The setup, its turn into a battle input, and the totals of many fights of the same setup.
+ */
+import {
+  BOARD_W,
+  HALF,
+  type BattleInput,
+  type BattleResult,
+  type GameCtx,
+  type ItemId,
+  type Team,
+  type UnitId,
+} from '../core';
+
+export interface TestUnit {
+  readonly def: UnitId;
+  readonly items: readonly ItemId[];
+  /** Absolute board cell: rows 0..HALF-1 are the enemy's, HALF.. the player's. */
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface TestSetup {
+  readonly units: readonly TestUnit[];
+}
+
+export const EMPTY_SETUP: TestSetup = { units: [] };
+
+/** Which side a cell's row belongs to. */
+export const sideOf = (y: number): Team => (y >= HALF ? 'player' : 'enemy');
+
+export const unitAt = (s: TestSetup, x: number, y: number): number =>
+  s.units.findIndex((u) => u.x === x && u.y === y);
+
+/** Places `def` on an empty cell (no-op on a taken one). */
+export function place(s: TestSetup, def: UnitId, x: number, y: number): TestSetup {
+  if (unitAt(s, x, y) >= 0) return s;
+  return { units: [...s.units, { def, items: [], x, y }] };
+}
+
+/** Moves unit `i` to a cell; onto a taken cell the two swap places. */
+export function move(s: TestSetup, i: number, x: number, y: number): TestSetup {
+  const from = s.units[i];
+  if (!from) return s;
+  const j = unitAt(s, x, y);
+  return {
+    units: s.units.map((u, k) => (k === i ? { ...u, x, y } : k === j ? { ...u, x: from.x, y: from.y } : u)),
+  };
+}
+
+export const remove = (s: TestSetup, i: number): TestSetup => ({ units: s.units.filter((_, k) => k !== i) });
+
+export function update(s: TestSetup, i: number, f: (u: TestUnit) => TestUnit): TestSetup {
+  return { units: s.units.map((u, k) => (k === i ? f(u) : u)) };
+}
+
+/** The cell seen from the other side: the board turned half a turn. */
+const mirrorCell = (x: number, y: number): { x: number; y: number } => ({
+  x: BOARD_W - 1 - x,
+  y: HALF * 2 - 1 - y,
+});
+
+/** One side copied onto the other, mirrored, replacing what stood there: a mirror match. */
+export function mirror(s: TestSetup, from: Team): TestSetup {
+  const keep = s.units.filter((u) => sideOf(u.y) === from);
+  return { units: [...keep, ...keep.map((u) => ({ ...u, ...mirrorCell(u.x, u.y) }))] };
+}
+
+/** Both sides trade places. */
+export const swapSides = (s: TestSetup): TestSetup => ({
+  units: s.units.map((u) => ({ ...u, ...mirrorCell(u.x, u.y) })),
+});
+
+/** The units of one side, in the order they are handed to the battle. */
+export const teamOf = (s: TestSetup, team: Team): TestUnit[] => s.units.filter((u) => sideOf(u.y) === team);
+
+export function toBattleInput(s: TestSetup, seed: number): BattleInput {
+  const setup = (u: TestUnit): BattleInput['player'][number] => ({
+    def: u.def,
+    items: u.items,
+    cell: { x: u.x, y: u.y },
+  });
+  return { seed, player: teamOf(s, 'player').map(setup), enemy: teamOf(s, 'enemy').map(setup) };
+}
+
+/** Drops what the content no longer has (a saved setup from an older build), and cells off the board. */
+export function sanitize(ctx: GameCtx, raw: unknown): TestSetup {
+  const db = ctx.content.db;
+  const list = (raw as { units?: unknown } | null)?.units;
+  if (!Array.isArray(list)) return EMPTY_SETUP;
+  let s = EMPTY_SETUP;
+  for (const r of list as Partial<TestUnit>[]) {
+    const { def, x, y } = r;
+    if (typeof def !== 'string' || !db.units[def]) continue;
+    if (!Number.isInteger(x) || !Number.isInteger(y)) continue;
+    if ((x as number) < 0 || (x as number) >= BOARD_W || (y as number) < 0 || (y as number) >= HALF * 2)
+      continue;
+    const next = place(s, def, x as number, y as number);
+    if (next === s) continue;
+    const items = (Array.isArray(r.items) ? r.items : [])
+      .filter((it): it is ItemId => typeof it === 'string' && db.items[it] !== undefined)
+      .slice(0, ctx.config.run.itemSlots);
+    s = update(next, next.units.length - 1, (u) => ({ ...u, items }));
+  }
+  return s;
+}
+
+/** A unit's totals over many fights, by its place in its team's setup list. */
+export interface UnitTotals {
+  readonly team: Team;
+  readonly setup: number;
+  readonly def: UnitId;
+  readonly dealt: number;
+  readonly taken: number;
+  readonly healed: number;
+  /** Fraction of the fights it was standing at the end. */
+  readonly survived: number;
+}
+
+export interface BatchSummary {
+  readonly fights: number;
+  readonly playerWins: number;
+  /** Mean length of a fight, in seconds. */
+  readonly seconds: number;
+  /** Per unit means. */
+  readonly units: readonly UnitTotals[];
+}
+
+/** Adds one fight's result into running totals (kept as sums; `finish` turns them into means). */
+export interface BatchTally {
+  fights: number;
+  playerWins: number;
+  ticks: number;
+  units: Map<
+    string,
+    { team: Team; setup: number; def: UnitId; dealt: number; taken: number; healed: number; survived: number }
+  >;
+}
+
+export const newTally = (): BatchTally => ({ fights: 0, playerWins: 0, ticks: 0, units: new Map() });
+
+export function addResult(t: BatchTally, r: BattleResult): void {
+  t.fights++;
+  if (r.winner === 'player') t.playerWins++;
+  t.ticks += r.ticks;
+  for (const s of r.stats) {
+    // Summons and the risen have no setup place: they count toward nobody's line.
+    if (s.setup === undefined) continue;
+    const key = `${s.team}:${s.setup}`;
+    const u = t.units.get(key) ?? {
+      team: s.team,
+      setup: s.setup,
+      def: s.def,
+      dealt: 0,
+      taken: 0,
+      healed: 0,
+      survived: 0,
+    };
+    u.dealt += s.damageDealt;
+    u.taken += s.damageTaken;
+    u.healed += s.healing;
+    if (s.survived) u.survived++;
+    t.units.set(key, u);
+  }
+}
+
+export function finish(t: BatchTally, ticksPerSecond: number): BatchSummary {
+  const n = Math.max(1, t.fights);
+  const units = [...t.units.values()]
+    .map((u) => ({
+      team: u.team,
+      setup: u.setup,
+      def: u.def,
+      dealt: u.dealt / n,
+      taken: u.taken / n,
+      healed: u.healed / n,
+      survived: u.survived / n,
+    }))
+    .sort((a, b) => (a.team === b.team ? b.dealt - a.dealt : a.team === 'player' ? -1 : 1));
+  return { fights: t.fights, playerWins: t.playerWins, seconds: t.ticks / n / ticksPerSecond, units };
+}
+
+const KEY = 'marchwright.testing';
+
+export function loadSetup(ctx: GameCtx): TestSetup {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? sanitize(ctx, JSON.parse(raw)) : EMPTY_SETUP;
+  } catch {
+    return EMPTY_SETUP;
+  }
+}
+
+export function saveSetup(s: TestSetup): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    // Private windows and full storage: the setup just isn't remembered.
+  }
+}

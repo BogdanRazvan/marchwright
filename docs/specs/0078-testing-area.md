@@ -1,0 +1,40 @@
+# 0078. Testing area: a fight simulator from the title screen
+
+**Date**: 2026-12-06
+**Status**: Accepted
+
+## Summary
+
+A "Testing area" button on the title screen opens a sandbox for balance checks: any units against any
+units, with any items, watched as a real fight or run many times for a win rate. It never touches a run
+or its save.
+
+## What it does
+
+- **Units.** A list of every unit, Recruits (pool `player`) or Foes (pool `enemy`), filtered by stars,
+  faction and name. Summons are left out: they are made in a fight, not placed.
+- **Board.** The 8 × 8 board in 2D: the top four rows are the enemy's, the bottom four yours. Pick a unit,
+  click cells to place copies; click a placed unit to pick it, then a cell to move it (onto a unit: the
+  two swap). Right-click or Delete removes it. Placing onto a taken cell swaps the unit there for the pick.
+- **Items.** The picked unit's slots (`config.run.itemSlots`), filled from every item (all, components,
+  combined, search); click a slotted item to take it off.
+- **Tools.** Mirror your side onto the enemy's (or the other way), swap sides, clear.
+- **Watch fight.** The fight plays on the chosen arena with the battle screen's HUD: synergies, the
+  damage board, the unit inspector, 1× / 4×, pause, skip, Again (same units, new dice), Back (Esc).
+  A blank seed is random; a typed seed replays the same fight.
+- **Simulate ×50 / ×200 / ×1000.** Runs the fights with seeds `seed .. seed + n - 1` on the main thread in
+  14 ms slices (a progress bar, Stop), then shows your win rate, the mean fight length and per unit
+  means of damage dealt, taken, healing and how often it was standing. Any edit stops a running batch.
+- **Remembered.** The setup is kept in `localStorage` (`marchwright.testing`); on load, unknown units or
+  items and off-board cells are dropped.
+
+## Code
+
+`src/ui/testing.ts` (setup edits, battle input, batch tally), `src/ui/screens/TestingArea.tsx`,
+`src/ui/testing.css`; overlay `'testing'` in the store, opened from `TitleScreen`. Tests:
+`tests/testing.test.ts`.
+
+## Assumed
+
+- Open ground only (no terrain), no run bonuses or enemy floor scaling.
+- Title screen only, not the pause menu during a run.

@@ -1,0 +1,299 @@
+/* The testing area (spec 0078): unit list | board and run controls | picked unit and batch report. */
+.testing {
+  overflow: hidden;
+}
+.ta-layout {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr) 520px;
+  gap: 22px;
+  flex: 1;
+  min-height: 0;
+}
+.testing .seg.on {
+  background: rgba(240, 201, 106, 0.16);
+  color: var(--parchment);
+}
+.testing input,
+.testing select {
+  font: inherit;
+  font-size: 17px;
+  color: var(--parchment);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--gilt-faint);
+  border-radius: 6px;
+  padding: 6px 10px;
+  min-width: 0;
+}
+.testing select option {
+  background: #1b1712;
+}
+
+/* Unit list */
+.ta-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  min-height: 0;
+}
+.ta-filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.ta-row {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 4px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ta-row .portrait {
+  grid-row: span 2;
+}
+.ta-row:hover {
+  background: rgba(255, 240, 210, 0.05);
+}
+.ta-row.on {
+  border-color: var(--gold);
+  background: rgba(240, 201, 106, 0.12);
+}
+.ta-row-name {
+  font-size: 18px;
+}
+
+/* Board */
+.ta-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+}
+.ta-board {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 720px);
+  aspect-ratio: 1;
+}
+.ta-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  padding: 0;
+}
+.ta-cell.player {
+  background: color-mix(in srgb, var(--player) 14%, #1d1912);
+}
+.ta-cell.enemy {
+  background: color-mix(in srgb, var(--enemy) 14%, #1d1912);
+}
+.ta-cell.front {
+  margin-top: 10px;
+}
+.ta-cell:hover {
+  outline: 1px solid var(--gilt-line);
+}
+.ta-cell.on {
+  outline: 2px solid var(--gold);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+.ta-cell-stars {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 12px;
+  color: var(--gold);
+}
+.ta-cell-items {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  display: flex;
+  gap: 1px;
+}
+.ta-tools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.ta-run {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 12px 18px;
+}
+.ta-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ta-field input {
+  width: 130px;
+}
+.ta-batch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Picked unit */
+.ta-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+.ta-hint {
+  padding: 18px;
+}
+.ta-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.ta-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ta-team.player {
+  color: color-mix(in srgb, var(--player) 55%, var(--parchment));
+}
+.ta-team.enemy {
+  color: color-mix(in srgb, var(--enemy) 60%, var(--parchment));
+}
+.ta-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.ta-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 6px;
+  border: 1px dashed var(--gilt-faint);
+  border-radius: 6px;
+  background: transparent;
+  text-align: center;
+}
+.ta-slot.full {
+  border-style: solid;
+  cursor: pointer;
+}
+.ta-slot.full:hover {
+  border-color: var(--enemy);
+}
+.ta-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px;
+  max-height: 300px;
+  overflow: auto;
+}
+.ta-item {
+  padding: 2px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.ta-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Batch report */
+.ta-report {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.ta-progress,
+.ta-winbar {
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--enemy) 70%, #000);
+}
+.ta-progress {
+  background: rgba(0, 0, 0, 0.4);
+}
+.ta-progress i,
+.ta-winbar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.ta-winbar i {
+  background: var(--player);
+}
+.ta-winline {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.ta-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.ta-table th {
+  text-align: right;
+  color: var(--dust);
+  font-weight: 500;
+  padding: 2px 6px;
+}
+.ta-table td {
+  text-align: right;
+  padding: 3px 6px;
+  border-top: 1px solid var(--gilt-faint);
+}
+.ta-table th:first-child,
+.ta-table td:first-child {
+  text-align: left;
+}
+.ta-table tr.player td:first-child {
+  color: color-mix(in srgb, var(--player) 55%, var(--parchment));
+}
+.ta-table tr.enemy td:first-child {
+  color: color-mix(in srgb, var(--enemy) 60%, var(--parchment));
+}
+
+/* The fight fills the window, past the stage's letterbox. */
+.stage:has(.testing-fight) {
+  overflow: visible;
+}
+.stage:has(.testing-fight)::after {
+  display: none;
+}
+.testing-fight {
+  z-index: 30;
+}

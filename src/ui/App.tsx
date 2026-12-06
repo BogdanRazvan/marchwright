@@ -25,6 +25,7 @@ import {
   TreasureScreen,
 } from './screens/Screens';
 import { Library } from './screens/Library';
+import { TestingArea } from './screens/TestingArea';
 import { TitleScreen } from './screens/TitleScreen';
 import { Stage, useWindowFrame } from './Stage';
 import { isTyping } from './typing';
@@ -96,6 +97,8 @@ function useHotkeys(): void {
       const g = useGame.getState();
       const k = e.key.toLowerCase();
       if (!g.run) {
+        // The testing area handles its own keys (spec 0078).
+        if (g.overlay === 'testing') return;
         if (e.key === 'Escape' && g.overlay) g.setOverlay(null);
         else if (k === 'l' && g.overlay !== 'settings')
           g.setOverlay(g.overlay === 'library' ? null : 'library');
@@ -233,6 +236,7 @@ export function App() {
         <>
           <TitleScreen />
           {overlay === 'library' && <Library />}
+          {overlay === 'testing' && <TestingArea />}
         </>
       )}
       {toast && <div className="toast">{toast}</div>}

@@ -1,0 +1,795 @@
+/**
+ * The testing area (spec 0078): set any units against any units, give them any items, then watch the
+ * fight or run it many times for a win rate. Opened from the title screen; nothing here touches a run.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BOARD_H,
+  BOARD_W,
+  HALF,
+  simulate,
+  teamTraits,
+  type BattleInput,
+  type BattleResult,
+  type ItemId,
+  type Team,
+  type UnitDef,
+  type UnitId,
+} from '../../core';
+import { music, playBattleEvent } from '../../audio';
+import { ARENA_THEME_IDS, arenaTheme, type ArenaThemeId } from '../../render3d/arenaThemes';
+import { BattleView3D } from '../../render3d/BattleView3D';
+import type { BattleSpeed } from '../../render3d/types';
+import { DamageMeter } from '../components/DamageMeter';
+import { ItemIcon, StarTag, TraitChips, UnitPortrait } from '../components/info';
+import { UnitInspector } from '../components/UnitInspector';
+import { getSettings, useSettings } from '../settings';
+import { useSimulation } from '../simulation';
+import { useStage, useWindowFrame } from '../Stage';
+import { useGame } from '../store';
+import '../testing.css';
+import { isTyping } from '../typing';
+import {
+  addResult,
+  EMPTY_SETUP,
+  finish,
+  loadSetup,
+  mirror,
+  move,
+  newTally,
+  place,
+  remove,
+  saveSetup,
+  sideOf,
+  swapSides,
+  teamOf,
+  toBattleInput,
+  unitAt,
+  update,
+  type BatchSummary,
+  type TestSetup,
+} from '../testing';
+
+type Pick =
+  { readonly kind: 'def'; readonly def: UnitId } | { readonly kind: 'unit'; readonly index: number } | null;
+type PoolFilter = 'player' | 'enemy';
+const BATCH_SIZES = [50, 200, 1000] as const;
+
+const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
+
+export function TestingArea() {
+  const { ctx, setOverlay } = useGame();
+  const [setup, setSetup] = useState<TestSetup>(() => loadSetup(ctx));
+  const [pick, setPick] = useState<Pick>(null);
+  const [arena, setArena] = useState<ArenaThemeId>('dungeon');
+  const [seedText, setSeedText] = useState('');
+  const [fight, setFight] = useState<BattleInput | null>(null);
+  const [batch, setBatch] = useState<{ done: number; of: number; summary: BatchSummary | null } | null>(null);
+  const cancel = useRef(false);
+
+  useEffect(() => saveSetup(setup), [setup]);
+  // A running batch stops when the screen closes.
+  useEffect(
+    () => () => {
+      cancel.current = true;
+    },
+    [],
+  );
+
+  const player = teamOf(setup, 'player');
+  const enemy = teamOf(setup, 'enemy');
+  const ready = player.length > 0 && enemy.length > 0;
+  const seed = (): number => (seedText.trim() === '' ? randomSeed() : Number.parseInt(seedText, 10) || 1);
+
+  const edit = (s: TestSetup): void => {
+    // A change stops a running batch: its numbers would be for the old setup.
+    cancel.current = true;
+    setSetup(s);
+    setBatch(null);
+  };
+
+  const onCell = (x: number, y: number): void => {
+    const at = unitAt(setup, x, y);
+    if (pick?.kind === 'def') {
+      if (at >= 0) edit(update(setup, at, (u) => ({ ...u, def: pick.def })));
+      else edit(place(setup, pick.def, x, y));
+      return;
+    }
+    if (pick?.kind === 'unit' && at !== pick.index) {
+      edit(move(setup, pick.index, x, y));
+      setPick({ kind: 'unit', index: pick.index });
+      return;
+    }
+    setPick(at >= 0 && !(pick?.kind === 'unit' && pick.index === at) ? { kind: 'unit', index: at } : null);
+  };
+
+  const runBatch = (n: number): void => {
+    cancel.current = false;
+    const base = seed();
+    const tally = newTally();
+    const tps = ctx.config.battle.ticksPerSecond;
+    setBatch({ done: 0, of: n, summary: null });
+    let i = 0;
+    // A slice of fights per frame, so the screen keeps drawing and the bar moves.
+    const step = (): void => {
+      if (cancel.current) return setBatch(null);
+      const until = performance.now() + 14;
+      while (i < n && performance.now() < until)
+        addResult(tally, simulate(toBattleInput(setup, base + i++), ctx));
+      setBatch({ done: i, of: n, summary: i >= n ? finish(tally, tps) : null });
+      if (i < n) setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+  };
+
+  // Esc: drop what is held, else leave. The fight view handles its own keys.
+  useEffect(() => {
+    if (fight) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (isTyping(e.target)) return;
+      if (e.key === 'Escape') {
+        if (pick) setPick(null);
+        else setOverlay(null);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && pick?.kind === 'unit') {
+        edit(remove(setup, pick.index));
+        setPick(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  if (fight)
+    return (
+      <TestFight
+        input={fight}
+        arena={arena}
+        onBack={() => setFight(null)}
+        onAgain={() => setFight(toBattleInput(setup, randomSeed()))}
+      />
+    );
+
+  const chosen = pick?.kind === 'unit' ? setup.units[pick.index] : undefined;
+
+  return (
+    <div className="overlay testing">
+      <div className="screen-head">
+        <h2>Testing area</h2>
+        <span className="head-note">
+          Pick a unit, then click a cell to place it. Click a placed unit to give it items or move it. Top
+          half is the enemy, bottom half is yours.
+        </span>
+        <div className="spacer" />
+        <button className="btn primary" onClick={() => setOverlay(null)}>
+          Close <kbd>Esc</kbd>
+        </button>
+      </div>
+      <div className="ta-layout">
+        <UnitPicker
+          picked={pick?.kind === 'def' ? pick.def : null}
+          onPick={(def) => setPick(def ? { kind: 'def', def } : null)}
+        />
+        <div className="ta-center">
+          <TestBoard
+            setup={setup}
+            pick={pick}
+            onCell={onCell}
+            onRemove={(i) => {
+              edit(remove(setup, i));
+              setPick(null);
+            }}
+          />
+          <div className="ta-tools">
+            <button
+              className="btn"
+              onClick={() => edit(mirror(setup, 'player'))}
+              disabled={player.length === 0}
+              title="Copy your side onto the enemy's, mirrored"
+            >
+              Mirror yours ↑
+            </button>
+            <button
+              className="btn"
+              onClick={() => edit(mirror(setup, 'enemy'))}
+              disabled={enemy.length === 0}
+              title="Copy the enemy's side onto yours, mirrored"
+            >
+              Mirror enemy ↓
+            </button>
+            <button
+              className="btn"
+              onClick={() => edit(swapSides(setup))}
+              disabled={setup.units.length === 0}
+            >
+              Swap sides
+            </button>
+            <button
+              className="btn danger"
+              onClick={() => {
+                edit(EMPTY_SETUP);
+                setPick(null);
+              }}
+              disabled={setup.units.length === 0}
+            >
+              Clear
+            </button>
+          </div>
+          <div className="ta-run plate">
+            <label className="ta-field">
+              <span>Arena</span>
+              <select value={arena} onChange={(e) => setArena(e.target.value as ArenaThemeId)}>
+                {ARENA_THEME_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {arenaTheme(id).name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ta-field">
+              <span>Seed</span>
+              <input
+                value={seedText}
+                placeholder="random"
+                onChange={(e) => setSeedText(e.target.value.replace(/[^0-9]/g, ''))}
+              />
+            </label>
+            <button
+              className="btn primary big"
+              disabled={!ready}
+              onClick={() => setFight(toBattleInput(setup, seed()))}
+            >
+              Watch fight
+            </button>
+            <div className="ta-batch">
+              <span className="dim">Simulate</span>
+              {BATCH_SIZES.map((n) => (
+                <button
+                  key={n}
+                  className="btn"
+                  disabled={!ready || (batch !== null && batch.summary === null)}
+                  onClick={() => runBatch(n)}
+                >
+                  ×{n}
+                </button>
+              ))}
+            </div>
+            {!ready && <span className="dim small">Both sides need at least one unit.</span>}
+          </div>
+        </div>
+        <div className="ta-side">
+          {chosen && pick?.kind === 'unit' ? (
+            <UnitEditor
+              key={pick.index}
+              def={chosen.def}
+              team={sideOf(chosen.y)}
+              items={chosen.items}
+              onItems={(items) => edit(update(setup, pick.index, (u) => ({ ...u, items })))}
+              onRemove={() => {
+                edit(remove(setup, pick.index));
+                setPick(null);
+              }}
+            />
+          ) : (
+            <div className="ta-hint plate dim">Click a placed unit to give it items.</div>
+          )}
+          {batch && <BatchReport batch={batch} onCancel={() => (cancel.current = true)} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Every unit that can stand on a board: the recruitable lines and the foes. */
+function UnitPicker({ picked, onPick }: { picked: UnitId | null; onPick: (d: UnitId | null) => void }) {
+  const { ctx } = useGame();
+  const [pool, setPool] = useState<PoolFilter>('player');
+  const [stars, setStars] = useState<number | 'all'>(1);
+  const [faction, setFaction] = useState<string>('all');
+  const [q, setQ] = useState('');
+  const all = useMemo(() => Object.values(ctx.content.db.units), [ctx]);
+  const factions = useMemo(
+    () => [...new Set(all.filter((u) => u.pool === pool).map((u) => u.faction))].sort(),
+    [all, pool],
+  );
+  const needle = q.trim().toLowerCase();
+  const shown = all
+    .filter((u) => u.pool === pool)
+    .filter((u) => stars === 'all' || u.stars === stars)
+    .filter((u) => faction === 'all' || u.faction === faction)
+    .filter((u) => needle === '' || u.name.toLowerCase().includes(needle))
+    .sort(
+      (a, b) =>
+        a.faction.localeCompare(b.faction) ||
+        a.rarity - b.rarity ||
+        a.stars - b.stars ||
+        a.name.localeCompare(b.name),
+    );
+  return (
+    <div className="ta-picker plate">
+      <div className="speed-group" role="group" aria-label="Units">
+        {(['player', 'enemy'] as const).map((p) => (
+          <button
+            key={p}
+            className={`seg ${pool === p ? 'on' : ''}`}
+            onClick={() => {
+              setPool(p);
+              setFaction('all');
+              setStars(p === 'player' ? 1 : 'all');
+            }}
+          >
+            {p === 'player' ? 'Recruits' : 'Foes'}
+          </button>
+        ))}
+      </div>
+      <div className="speed-group" role="group" aria-label="Stars">
+        {(['all', 1, 2, 3, 4] as const).map((n) => (
+          <button key={n} className={`seg ${stars === n ? 'on' : ''}`} onClick={() => setStars(n)}>
+            {n === 'all' ? 'Any' : '★'.repeat(n)}
+          </button>
+        ))}
+      </div>
+      <div className="ta-filter-row">
+        <select value={faction} onChange={(e) => setFaction(e.target.value)} aria-label="Faction">
+          <option value="all">All factions</option>
+          {factions.map((f) => (
+            <option key={f} value={f}>
+              {ctx.content.db.traits[f]?.name ?? f}
+            </option>
+          ))}
+        </select>
+        <input
+          value={q}
+          placeholder="Search"
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Search units"
+        />
+      </div>
+      <div className="ta-list">
+        {shown.map((u) => (
+          <PickerRow
+            key={u.id}
+            u={u}
+            on={u.id === picked}
+            onPick={() => onPick(u.id === picked ? null : u.id)}
+          />
+        ))}
+        {shown.length === 0 && <div className="dim">No units match.</div>}
+      </div>
+    </div>
+  );
+}
+
+function PickerRow({ u, on, onPick }: { u: UnitDef; on: boolean; onPick: () => void }) {
+  const { ctx } = useGame();
+  return (
+    <button className={`ta-row ${on ? 'on' : ''}`} onClick={onPick}>
+      <UnitPortrait def={u.id} size={44} animate={false} />
+      <span className="ta-row-name">
+        {u.name} <StarTag stars={u.stars} />
+      </span>
+      <span className="dim small">{ctx.content.db.traits[u.faction]?.name}</span>
+    </button>
+  );
+}
+
+function TestBoard({
+  setup,
+  pick,
+  onCell,
+  onRemove,
+}: {
+  setup: TestSetup;
+  pick: Pick;
+  onCell: (x: number, y: number) => void;
+  onRemove: (i: number) => void;
+}) {
+  const { ctx } = useGame();
+  const cells = [];
+  for (let y = 0; y < BOARD_H; y++)
+    for (let x = 0; x < BOARD_W; x++) {
+      const i = unitAt(setup, x, y);
+      const u = setup.units[i];
+      const def = u ? ctx.content.db.units[u.def] : undefined;
+      cells.push(
+        <button
+          key={`${x},${y}`}
+          className={`ta-cell ${y < HALF ? 'enemy' : 'player'} ${pick?.kind === 'unit' && pick.index === i ? 'on' : ''} ${y === HALF ? 'front' : ''}`}
+          onClick={() => onCell(x, y)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            if (i >= 0) onRemove(i);
+          }}
+          aria-label={def ? `${def.name} at ${x}, ${y}` : `Empty cell ${x}, ${y}`}
+          title={def ? `${def.name}: right-click to remove` : undefined}
+        >
+          {u && (
+            <>
+              <UnitPortrait def={u.def} size={64} animate={false} />
+              {def && def.stars > 1 && <span className="ta-cell-stars">{'★'.repeat(def.stars)}</span>}
+              {u.items.length > 0 && (
+                <span className="ta-cell-items">
+                  {u.items.map((it, k) => (
+                    <ItemIcon key={k} id={it} size={18} tip={false} />
+                  ))}
+                </span>
+              )}
+            </>
+          )}
+        </button>,
+      );
+    }
+  return (
+    <div className="ta-board" style={{ gridTemplateColumns: `repeat(${BOARD_W}, 1fr)` }}>
+      {cells}
+    </div>
+  );
+}
+
+/** The picked unit: its items, added from every item in the game. */
+function UnitEditor({
+  def,
+  team,
+  items,
+  onItems,
+  onRemove,
+}: {
+  def: UnitId;
+  team: Team;
+  items: readonly ItemId[];
+  onItems: (items: readonly ItemId[]) => void;
+  onRemove: () => void;
+}) {
+  const { ctx } = useGame();
+  const d = ctx.content.db.units[def];
+  const slots = ctx.config.run.itemSlots;
+  const [tier, setTier] = useState<'all' | 'component' | 'combined'>('all');
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const all = Object.values(ctx.content.db.items)
+    .filter((it) => tier === 'all' || (tier === 'component' ? it.tier === 1 : it.tier > 1))
+    .filter((it) => needle === '' || it.name.toLowerCase().includes(needle))
+    .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
+  return (
+    <div className="ta-editor plate">
+      <div className="ta-editor-head">
+        <UnitPortrait def={def} size={64} />
+        <div>
+          <div className="ta-row-name">
+            {d?.name} <StarTag stars={d?.stars ?? 1} />
+          </div>
+          <div className={`dim small ta-team ${team}`}>{team === 'player' ? 'Your side' : 'Enemy side'}</div>
+        </div>
+        <div className="spacer" />
+        <button className="btn danger" onClick={onRemove} title="Delete">
+          Remove
+        </button>
+      </div>
+      <div className="ta-slots">
+        {Array.from({ length: slots }, (_, k) => {
+          const it = items[k];
+          return it ? (
+            <button
+              key={k}
+              className="ta-slot full"
+              onClick={() => onItems(items.filter((_, j) => j !== k))}
+              title="Click to take it off"
+            >
+              <ItemIcon id={it} size={40} />
+              <span className="small">{ctx.content.db.items[it]?.name}</span>
+            </button>
+          ) : (
+            <span key={k} className="ta-slot dim small">
+              Empty slot
+            </span>
+          );
+        })}
+      </div>
+      <div className="speed-group" role="group" aria-label="Item kind">
+        {(['all', 'component', 'combined'] as const).map((t) => (
+          <button key={t} className={`seg ${tier === t ? 'on' : ''}`} onClick={() => setTier(t)}>
+            {t === 'all' ? 'All' : t === 'component' ? 'Components' : 'Combined'}
+          </button>
+        ))}
+      </div>
+      <input
+        value={q}
+        placeholder="Search items"
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="Search items"
+      />
+      <div className="ta-items">
+        {all.map((it) => (
+          <button
+            key={it.id}
+            className="ta-item"
+            disabled={items.length >= slots}
+            onClick={() => onItems([...items, it.id])}
+          >
+            <ItemIcon id={it.id} size={40} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BatchReport({
+  batch,
+  onCancel,
+}: {
+  batch: { done: number; of: number; summary: BatchSummary | null };
+  onCancel: () => void;
+}) {
+  const { ctx } = useGame();
+  const s = batch.summary;
+  if (!s)
+    return (
+      <div className="ta-report plate">
+        <div className="ta-progress">
+          <i style={{ width: `${(batch.done / batch.of) * 100}%` }} />
+        </div>
+        <span className="dim small">
+          {batch.done} of {batch.of} fights
+        </span>
+        <button className="btn" onClick={onCancel}>
+          Stop
+        </button>
+      </div>
+    );
+  const pct = (x: number): string => `${Math.round(x * 100)}%`;
+  const win = s.playerWins / Math.max(1, s.fights);
+  return (
+    <div className="ta-report plate">
+      <div className="ta-winbar" role="img" aria-label={`You win ${pct(win)}`}>
+        <i style={{ width: pct(win) }} />
+      </div>
+      <div className="ta-winline">
+        <b className="ta-team player">You {pct(win)}</b>
+        <span className="dim small">
+          {s.fights} fights, {s.seconds.toFixed(1)}s on average
+        </span>
+        <b className="ta-team enemy">Enemy {pct(1 - win)}</b>
+      </div>
+      <table className="ta-table">
+        <thead>
+          <tr>
+            <th>Unit</th>
+            <th title="Damage dealt per fight">Dealt</th>
+            <th title="Damage taken per fight">Taken</th>
+            <th title="Healing per fight">Healed</th>
+            <th title="Standing at the end">Alive</th>
+          </tr>
+        </thead>
+        <tbody>
+          {s.units.map((u) => (
+            <tr key={`${u.team}:${u.setup}`} className={u.team}>
+              <td>{ctx.content.db.units[u.def]?.name ?? u.def}</td>
+              <td>{Math.round(u.dealt)}</td>
+              <td>{Math.round(u.taken)}</td>
+              <td>{Math.round(u.healed)}</td>
+              <td>{pct(u.survived)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** One test fight, played back on the chosen arena, with the damage board and the unit inspector. */
+function TestFight({
+  input,
+  arena,
+  onBack,
+  onAgain,
+}: {
+  input: BattleInput;
+  arena: ArenaThemeId;
+  onBack: () => void;
+  onAgain: () => void;
+}) {
+  const { ctx } = useGame();
+  const { scale } = useStage();
+  const frame = useWindowFrame();
+  const settings = useSettings();
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<BattleView3D | null>(null);
+  const [speed, setSpeed] = useState<BattleSpeed>(() => getSettings().battleSpeed);
+  const [paused, setPaused] = useState(false);
+  const [done, setDone] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [showMeter, setShowMeter] = useState(true);
+  const [viewKey, setViewKey] = useState(0);
+  const result: BattleResult | null = useSimulation(input, ctx);
+  const listeners = useRef(new Set<(tick: number) => void>());
+  const subscribe = useCallback((fn: (tick: number) => void) => {
+    listeners.current.add(fn);
+    return () => {
+      listeners.current.delete(fn);
+    };
+  }, []);
+  const readUnit = useCallback((uid: number) => view.current?.inspect(uid) ?? null, []);
+  const closeInspector = useCallback(() => {
+    view.current?.select(null);
+    setPicked(null);
+  }, []);
+  const inputRef = useRef(input);
+  useEffect(() => {
+    inputRef.current = input;
+  });
+
+  useEffect(() => {
+    music.play('battle');
+    return () => music.play('map');
+  }, []);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    let alive = true;
+    let v: BattleView3D | null = null;
+    const fit = (): void => v?.resize(el.clientWidth, el.clientHeight);
+    const obs = new ResizeObserver(fit);
+    void BattleView3D.create(el, { ctx, width: el.clientWidth, height: el.clientHeight, theme: arena }).then(
+      (bv) => {
+        if (!alive) return bv.destroy();
+        v = bv;
+        view.current = bv;
+        fit();
+        obs.observe(el);
+        bv.onEnd = () => setDone(true);
+        bv.onCue = playBattleEvent;
+        const st = getSettings();
+        bv.shakeScale = st.screenShake ? 1 : 0;
+        bv.showNumbers = st.damageNumbers;
+        bv.setSpeed(st.battleSpeed);
+        bv.onSelect = setPicked;
+        bv.preview(inputRef.current);
+        setViewKey((k) => k + 1);
+      },
+    );
+    return () => {
+      alive = false;
+      obs.disconnect();
+      v?.destroy();
+      view.current = null;
+    };
+  }, [ctx, arena]);
+
+  useEffect(() => {
+    const bv = view.current;
+    if (!bv || !result) return;
+    setDone(false);
+    bv.onProgress = (t) => {
+      for (const fn of listeners.current) fn(t);
+    };
+    bv.play(result);
+  }, [viewKey, result]);
+
+  useEffect(() => {
+    const el = host.current;
+    if (el) view.current?.resize(el.clientWidth, el.clientHeight);
+  }, [scale]);
+  useEffect(() => view.current?.setSpeed(speed), [speed]);
+  useEffect(() => view.current?.setPaused(paused), [paused]);
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    v.shakeScale = settings.screenShake ? 1 : 0;
+    v.showNumbers = settings.damageNumbers;
+  }, [settings]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (isTyping(e.target)) return;
+      const k = e.key.toLowerCase();
+      if (k === '1') setSpeed(1);
+      else if (k === '2' || k === '3' || k === '4') setSpeed(4);
+      else if (k === ' ') {
+        e.preventDefault();
+        setPaused((p) => !p);
+      } else if (k === 'escape') {
+        if (picked !== null) closeInspector();
+        else onBack();
+      } else if (k === 'd') setShowMeter((m) => !m);
+      else if (k === 's' && !done) view.current?.skipToEnd();
+      else if (k === 'r') onAgain();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [done, picked, closeInspector, onBack, onAgain]);
+
+  const traits = useMemo(
+    () => ({
+      player: teamTraits(
+        ctx.content,
+        input.player.map((u) => u.def),
+      ),
+      enemy: teamTraits(
+        ctx.content,
+        input.enemy.map((u) => u.def),
+      ),
+    }),
+    [ctx, input],
+  );
+
+  return (
+    <div
+      className="battle-screen testing-fight"
+      style={{ ...frame, background: arenaTheme(arena).background }}
+    >
+      <div ref={host} className="battle-canvas" />
+      <div className="battle-hud">
+        <div className="battle-title normal">
+          <span className="bt-kind">Test fight</span>
+          <span className="bt-floor">Seed {input.seed}</span>
+        </div>
+        <div className="battle-synergies player">
+          <TraitChips traits={traits.player} label="Your synergies" side="player" />
+        </div>
+        <div className="battle-synergies enemy">
+          <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
+          {!showMeter && result && (
+            <button className="dm-show" onClick={() => setShowMeter(true)} title="Damage report (D)">
+              Damage <kbd>D</kbd>
+            </button>
+          )}
+          {showMeter && result && (
+            <DamageMeter
+              key={input.seed}
+              result={result}
+              subscribe={subscribe}
+              done={done}
+              onClose={() => setShowMeter(false)}
+            />
+          )}
+        </div>
+        {done && result && (
+          <div className={`battle-gains plate ${result.winner === 'player' ? 'won' : 'lost'}`} role="status">
+            <span className="bg-title">
+              {result.winner === 'player' ? 'Your side wins' : 'Enemy side wins'}
+            </span>
+            <span className="dim">{(result.ticks / ctx.config.battle.ticksPerSecond).toFixed(1)}s</span>
+          </div>
+        )}
+        {picked !== null && result && (
+          <UnitInspector
+            uid={picked}
+            read={readUnit}
+            result={result}
+            input={input}
+            onClose={closeInspector}
+          />
+        )}
+        <div className="battle-controls battle-top plate">
+          <div className="speed-group" role="group" aria-label="Speed">
+            {([1, 4] as const).map((s) => (
+              <button
+                key={s}
+                className={`seg ${speed === s ? 'on' : ''}`}
+                aria-pressed={speed === s}
+                onClick={() => setSpeed(s)}
+              >
+                {s}×
+              </button>
+            ))}
+          </div>
+          <button className={`btn ${paused ? 'primary' : ''}`} onClick={() => setPaused((p) => !p)}>
+            {paused ? 'Resume' : 'Pause'} <kbd>Space</kbd>
+          </button>
+          {!done && (
+            <button className="btn bc-skip" onClick={() => view.current?.skipToEnd()}>
+              Skip <kbd>S</kbd>
+            </button>
+          )}
+          <button className="btn" onClick={onAgain} title="Same units, new dice">
+            Again <kbd>R</kbd>
+          </button>
+          <button className="btn primary" onClick={onBack}>
+            Back to setup <kbd>Esc</kbd>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

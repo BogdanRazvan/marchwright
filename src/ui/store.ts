@@ -18,7 +18,16 @@ import { getPlatform } from '../platform';
 
 const SAVE_SLOT = 'run';
 
-export type Overlay = 'warband' | 'recipes' | 'library' | 'menu' | 'settings' | 'history' | null;
+export type Overlay =
+  | 'warband'
+  | 'recipes'
+  | 'library'
+  | 'menu'
+  | 'settings'
+  | 'history'
+  /** The testing area (spec 0078), from the title screen only. */
+  | 'testing'
+  | null;
 
 /** What the player has picked up on the warband board (click-to-select, then click-to-place). */
 export type Selection =

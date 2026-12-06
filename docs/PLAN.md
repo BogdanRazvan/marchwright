@@ -2507,3 +2507,9 @@ board or bench lights its line the same way. A unit carried in a drag does not g
 
 On a short window the board shrank its Yours/Enemy tabs along with the list, cutting their text in half.
 The head, tabs and legend now keep their height; only the list shrinks and scrolls.
+
+## Change: testing area (2026-12-06, spec 0078)
+
+The title screen gets a Testing area: place any units (recruits or foes, any stars) on either side,
+give them any items, then watch the fight on any arena or simulate it 50, 200 or 1000 times for a win
+rate and per unit damage, healing and survival. The setup is remembered between visits.
