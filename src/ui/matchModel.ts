@@ -97,12 +97,13 @@ export function instantEvenMatch(
   model: MatchModel,
   size: number,
   rand: () => number,
+  withItems = true,
   candidates = 300,
 ): { setup: TestSetup; predicted: number } {
-  const player = randomTeam(ctx, 'player', size, rand);
+  const player = randomTeam(ctx, 'player', size, rand, withItems);
   let best: { setup: TestSetup; predicted: number } | null = null;
   for (let i = 0; i < candidates; i++) {
-    const setup: TestSetup = { units: [...player, ...randomTeam(ctx, 'enemy', size, rand)] };
+    const setup: TestSetup = { units: [...player, ...randomTeam(ctx, 'enemy', size, rand, withItems)] };
     const predicted = predict(ctx, model, setup);
     if (!best || Math.abs(predicted - 0.5) < Math.abs(best.predicted - 0.5)) best = { setup, predicted };
   }
@@ -319,9 +320,15 @@ export function fingerprint(ctx: GameCtx): string {
 
 const sizeOf = (m: BankedMatch): number => teamOf(m.setup, 'player').length;
 
-/** The current-balance banked matches of `size` a side. */
-export function bankFor(bank: MatchBank, size: number, balance: string): BankedMatch[] {
-  return bank.matches.filter((m) => m.balance === balance && sizeOf(m) === size);
+/** Whether any unit in the match carries an item. */
+export const hasItems = (s: TestSetup): boolean => s.units.some((u) => u.items.length > 0);
+
+/** The current-balance banked matches of `size` a side; `items` keeps only those with (or without) items. */
+export function bankFor(bank: MatchBank, size: number, balance: string, items?: boolean): BankedMatch[] {
+  return bank.matches.filter(
+    (m) =>
+      m.balance === balance && sizeOf(m) === size && (items === undefined || hasItems(m.setup) === items),
+  );
 }
 
 /** Adds a match proven close (replacing the same line-up). */
@@ -353,8 +360,8 @@ export function parseBank(raw: unknown): MatchBank {
 }
 
 /**
- * The instant even match (spec 0078): a banked match of this size on the current balance when there is
- * one (not `avoid`, the one on the board), else the model's best guess.
+ * The instant even match (spec 0078): a banked match of this size on the current balance, with items or
+ * without as asked, when there is one (not `avoid`, the one on the board), else the model's best guess.
  */
 export function evenMatch(
   ctx: GameCtx,
@@ -362,13 +369,16 @@ export function evenMatch(
   bank: MatchBank,
   size: number,
   rand: () => number,
+  withItems = true,
   avoid?: TestSetup,
 ): { setup: TestSetup; predicted: number; from: 'bank' | 'model' } {
   const avoidKey = avoid ? JSON.stringify(avoid) : '';
-  const pool = bankFor(bank, size, fingerprint(ctx)).filter((m) => JSON.stringify(m.setup) !== avoidKey);
+  const pool = bankFor(bank, size, fingerprint(ctx), withItems).filter(
+    (m) => JSON.stringify(m.setup) !== avoidKey,
+  );
   const pick = pool[Math.floor(rand() * pool.length)];
   if (pick) return { setup: pick.setup, predicted: pick.rate, from: 'bank' };
-  return { ...instantEvenMatch(ctx, model, size, rand), from: 'model' };
+  return { ...instantEvenMatch(ctx, model, size, rand, withItems), from: 'model' };
 }
 
 /** One saved batch as a Markdown entry for docs/playtest/fight-stats.md (spec 0078). */

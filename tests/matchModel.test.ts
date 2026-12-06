@@ -9,6 +9,7 @@ import {
   evenMatch,
   fightStatsMarkdown,
   fingerprint,
+  hasItems,
   learn,
   parseBank,
   parseModel,
@@ -97,5 +98,21 @@ describe('match model (spec 0078)', () => {
     expect(md).toMatch(/you win 60% over 100 fights/);
     expect(md).toMatch(/\*\*Yours:\*\*/);
     expect(md.split('\n').filter((l) => l.startsWith('| P') || l.startsWith('| E'))).toHaveLength(4);
+  });
+
+  it('builds item-less matches when items are off, from the item-less bank or the model', () => {
+    expect(randomTeam(ctx, 'player', 6, seq(2), false).every((u) => u.items.length === 0)).toBe(true);
+    const balance = fingerprint(ctx);
+    const bare = mirror({ units: randomTeam(ctx, 'player', 3, seq(8), false) }, 'player');
+    const armed = mirror({ units: randomTeam(ctx, 'player', 3, seq(11), true) }, 'player');
+    expect(hasItems(armed)).toBe(true);
+    let bank = bankAdd(EMPTY_BANK, { setup: bare, rate: 0.5, fights: 100, balance });
+    bank = bankAdd(bank, { setup: armed, rate: 0.5, fights: 100, balance });
+    expect(bankFor(bank, 3, balance, false)).toHaveLength(1);
+    expect(bankFor(bank, 3, balance, true)).toHaveLength(1);
+    expect(evenMatch(ctx, DEFAULT_MODEL, bank, 3, seq(1), false).setup).toBe(bare);
+    const guess = evenMatch(ctx, DEFAULT_MODEL, EMPTY_BANK, 4, seq(1), false);
+    expect(guess.from).toBe('model');
+    expect(hasItems(guess.setup)).toBe(false);
   });
 });

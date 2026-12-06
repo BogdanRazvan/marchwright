@@ -118,6 +118,8 @@ export function TestingArea() {
   const [batch, setBatch] = useState<{ done: number; of: number; summary: BatchSummary | null } | null>(null);
   const cancel = useRef(false);
   const [teamSize, setTeamSize] = useState(5);
+  /** Random even matches with random items, or none at all. */
+  const [withItems, setWithItems] = useState(true);
   /** What the match model learned so far, and the matches proven close (spec 0078). */
   const model = useRef<MatchModel>(DEFAULT_MODEL);
   const bank = useRef<MatchBank>(EMPTY_BANK);
@@ -134,12 +136,15 @@ export function TestingArea() {
     void loadModel().then((m) => (model.current = m));
     void loadBank().then((b) => {
       bank.current = b;
-      setBankSize(bankFor(b, teamSize, balance).length);
+      setBankSize(bankFor(b, teamSize, balance, withItems).length);
     });
     // Loaded once; the team size's count follows below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => setBankSize(bankFor(bank.current, teamSize, balance).length), [teamSize, balance]);
+  useEffect(
+    () => setBankSize(bankFor(bank.current, teamSize, balance, withItems).length),
+    [teamSize, balance, withItems],
+  );
 
   useEffect(() => saveSetup(setup), [setup]);
   // A running batch stops when the screen closes.
@@ -244,7 +249,7 @@ export function TestingArea() {
         ? bankAdd(before, { setup: on, rate, fights: summary.fights, balance })
         : bankDrop(before, on);
       if (bank.current.matches.length !== before.matches.length || close) saveBank(bank.current);
-      setBankSize(bankFor(bank.current, teamSize, balance).length);
+      setBankSize(bankFor(bank.current, teamSize, balance, withItems).length);
     }
     setSaved(null);
     setLast({ setup: on, summary, seed: base, predicted, from, reason });
@@ -252,7 +257,7 @@ export function TestingArea() {
 
   /** Two close teams right away (spec 0078): a proven match from the bank, else the model's guess. */
   const findEven = (): void => {
-    const m = evenMatch(ctx, model.current, bank.current, teamSize, Math.random, setup);
+    const m = evenMatch(ctx, model.current, bank.current, teamSize, Math.random, withItems, setup);
     edit(m.setup);
     setMade(m);
     setPick(null);
@@ -461,6 +466,10 @@ export function TestingArea() {
                   </option>
                 ))}
               </select>
+              <label className="ta-check" title="Off: the random teams carry no items">
+                <input type="checkbox" checked={withItems} onChange={(e) => setWithItems(e.target.checked)} />
+                Random items
+              </label>
             </div>
             {made && JSON.stringify(made.setup) === JSON.stringify(setup) && (
               <span className="dim small ta-search">
@@ -471,7 +480,7 @@ export function TestingArea() {
             )}
             {!made && (
               <span className="dim small ta-search">
-                {bankSize} proven close matches of {teamSize} a side
+                {bankSize} proven close matches of {teamSize} a side{withItems ? '' : ' without items'}
               </span>
             )}
             {!ready && <span className="dim small">Both sides need at least one unit.</span>}

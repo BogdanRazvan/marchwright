@@ -367,3 +367,16 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+.ta-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.ta-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}

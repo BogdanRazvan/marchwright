@@ -7,7 +7,7 @@
  * predictions were, block by block, and writes docs/playtest/match-model.json, which the testing area
  * loads and keeps learning into.
  *
- * Then, for 1 to 8 a side, it tries the model's even matches until `--bank` of them per size are proven
+ * Then, for 1 to 8 a side, with items and without, it tries the model's even matches until `--bank` of them per size are proven
  * close (40 to 60% over 100 fights) on the current balance, and writes docs/playtest/even-matches.json:
  * the testing area's Random even match draws from it instantly. Matches from an older balance are dropped.
  */
@@ -100,16 +100,19 @@ const winRate = (setup: TestSetup, n: number): number => {
   measure(ctx, setup, n, Math.floor(rand() * 1e9), (res) => addResult(t, res));
   return t.playerWins / n;
 };
-for (let size = 1; size <= 8; size++) {
-  let tries = 0;
-  while (bankFor(bank, size, balance).length < perSize && tries < perSize * 40) {
-    tries++;
-    const { setup } = instantEvenMatch(ctx, model, size, rand);
-    if (Math.abs(winRate(setup, 30) - 0.5) > 0.2) continue;
-    const rate = winRate(setup, 100);
-    if (Math.abs(rate - 0.5) <= CLOSE_POINTS) bank = bankAdd(bank, { setup, rate, fights: 100, balance });
+for (const withItems of [true, false])
+  for (let size = 1; size <= 8; size++) {
+    let tries = 0;
+    while (bankFor(bank, size, balance, withItems).length < perSize && tries < perSize * 40) {
+      tries++;
+      const { setup } = instantEvenMatch(ctx, model, size, rand, withItems);
+      if (Math.abs(winRate(setup, 30) - 0.5) > 0.2) continue;
+      const rate = winRate(setup, 100);
+      if (Math.abs(rate - 0.5) <= CLOSE_POINTS) bank = bankAdd(bank, { setup, rate, fights: 100, balance });
+    }
+    console.log(
+      `${size} a side, ${withItems ? 'with' : 'no'} items: ${bankFor(bank, size, balance, withItems).length} close matches (${tries} tried)`,
+    );
   }
-  console.log(`${size} a side: ${bankFor(bank, size, balance).length} close matches (${tries} tried)`);
-}
 writeFileSync(BANK_FILE, `${JSON.stringify(bank, null, 2)}\n`);
 console.log(`wrote ${BANK_FILE}: ${bank.matches.length} matches on balance ${balance}`);

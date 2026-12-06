@@ -36,6 +36,8 @@ or its save.
 - **Random even match.** Puts two close teams of the chosen size (1 to 8 a side) on the board at once,
   with no fights first. It draws from a bank of matches proven close (40 to 60% over 100 or more
   fights) on the current balance; with none of that size, it uses the match model's guess and says so.
+  The **Random items** checkbox (on by default) gives the random teams 0 to 2 combined items a unit;
+  off, they carry none, and the bank keeps its own item-less matches for that.
 - **Match model** (`src/ui/matchModel.ts`). A unit's strength is √(effective health × damage per second)
   from its stats with items and synergies, times a learned factor for its kind and each item; a side's
   chance is σ(k · ln(S_you / S_enemy)). Measured: random fights are mostly one-sided (85% of random 5 a
@@ -53,7 +55,7 @@ or its save.
 - **Files.** `docs/playtest/match-model.json` (the model and its latest misses) and
   `docs/playtest/even-matches.json` (the bank) are read and written by the testing area through the same
   endpoints, with this browser's storage as the fallback. `npm run match-model` trains the model on
-  random fights and refills the bank (12 per size; about 4 minutes); run it after a balance change, as a
+  random fights and refills the bank (12 per size, with items and without; a few minutes); run it after a balance change, as a
   bank match measured on another balance is not used.
 - **Remembered.** The setup is kept in `localStorage` (`marchwright.testing`); on load, unknown units or
   items and off-board cells are dropped.

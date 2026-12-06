@@ -206,10 +206,16 @@ export function saveSetup(s: TestSetup): void {
 }
 
 /**
- * A random team for one side: `size` recruitable units of 1 or 2 stars, each with 0 to 2 combined items;
- * melee in the front rows, ranged behind, from the middle out.
+ * A random team for one side: `size` recruitable units of 1 or 2 stars, each with 0 to 2 combined items
+ * (none when `withItems` is off); melee in the front rows, ranged behind, from the middle out.
  */
-export function randomTeam(ctx: GameCtx, side: Team, size: number, rand: () => number): TestUnit[] {
+export function randomTeam(
+  ctx: GameCtx,
+  side: Team,
+  size: number,
+  rand: () => number,
+  withItems = true,
+): TestUnit[] {
   const db = ctx.content.db;
   const pool = Object.values(db.units).filter((u) => u.pool === 'player' && u.stars <= 2);
   const items = Object.values(db.items).filter((it) => it.tier > 1);
@@ -232,7 +238,7 @@ export function randomTeam(ctx: GameCtx, side: Team, size: number, rand: () => n
   // Melee first, so they take the front cells.
   const sorted = [...defs].sort((a, b) => a.stats.range - b.stats.range);
   return sorted.map((d) => {
-    const n = Math.floor(rand() * 3);
+    const n = withItems ? Math.floor(rand() * 3) : 0;
     return {
       def: d.id,
       items: Array.from({ length: Math.min(n, ctx.config.run.itemSlots) }, () => pickOf(items).id),

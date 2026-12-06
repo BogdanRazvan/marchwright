@@ -2564,3 +2564,9 @@ Measured: random 5 a side fights are mostly one-sided (66 of 150 above 80% for o
 the stats-only model picks the winner of those 109 of 131 times, but 1000 training rounds left its even
 guesses 30 to 40 points off 50%, so the bank carries the instant matches. Filling it took 132 to 251
 tries per size. A bank match measured 56% over 200 fights in the browser (51% when banked).
+
+## Change: testing area Random items checkbox (2026-12-07, spec 0078)
+
+A Random items checkbox beside Random even match: off, the random teams carry no items. The bank now
+holds 12 item-less close matches per size besides the itemed ones (190 in all); filling the item-less
+ones took 62 to 171 tries per size.
