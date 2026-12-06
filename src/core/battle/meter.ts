@@ -1,4 +1,5 @@
 import type { ContentDb } from '../defs';
+import type { DamageType } from '../effects/types';
 import type { BattleUid, UnitId } from '../ids';
 import type { BattleEvent, Team } from './types';
 
@@ -18,6 +19,8 @@ export interface MeterRow {
   healed: number;
   /** Critical hits it landed (spec 0034). */
   crits: number;
+  /** Its dealt damage (attack plus ability) split by damage type (spec 0073). */
+  byType: Record<DamageType, number>;
 }
 
 /**
@@ -44,6 +47,7 @@ export function battleMeter(
           taken: 0,
           healed: 0,
           crits: 0,
+          byType: { physical: 0, magic: 0, true: 0 },
         });
     } else if (e.type === 'damage') {
       const dealt = e.amount + e.absorbed;
@@ -51,6 +55,7 @@ export function battleMeter(
       if (src) {
         if (e.cause === 'attack') src.attack += dealt;
         else if (e.cause !== 'overtime') src.ability += dealt;
+        if (e.cause !== 'overtime') src.byType[e.damageType] += dealt;
         if (e.crit) src.crits += 1;
       }
       const tgt = rows.get(e.target);

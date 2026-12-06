@@ -253,6 +253,16 @@ export function BattleScreen() {
         </div>
         <div className="battle-synergies enemy">
           <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
+          {/* The damage board (spec 0073) hangs under the enemy synergies, so it never covers a chip. */}
+          {showMeter && result && (
+            <DamageMeter
+              key={`${phase.node}:${phase.attempt}`}
+              result={result}
+              subscribe={subscribeTick}
+              done={done}
+              onClose={() => setShowMeter(false)}
+            />
+          )}
         </div>
         {done && (
           <div className={`battle-gains plate ${phase.won ? 'won' : 'lost'}`} role="status">
@@ -297,15 +307,6 @@ export function BattleScreen() {
               </span>
             )}
           </div>
-        )}
-        {showMeter && result && (
-          <DamageMeter
-            key={`${phase.node}:${phase.attempt}`}
-            result={result}
-            subscribe={subscribeTick}
-            done={done}
-            onClose={() => setShowMeter(false)}
-          />
         )}
         {picked !== null && result && (
           <UnitInspector

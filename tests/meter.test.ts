@@ -61,4 +61,28 @@ describe('damage report', () => {
     ]);
     expect(rows.find((x) => x.def === 'jonin')?.summoned).toBe(false);
   });
+
+  it('splits dealt damage by type, attack plus ability, for either team (spec 0073)', () => {
+    const r = battle(
+      [setup('t_striker', 3, 5, tough), setup('t_zapper', 3, 6, tough)],
+      [setup('t_striker', 3, 4, tough)],
+    );
+    for (const team of ['player', 'enemy'] as const) {
+      const rows = battleMeter(r.events, team, db);
+      for (const row of rows) {
+        const typed = eventsOf(r, 'damage')
+          .filter((d) => d.source === row.uid && d.cause !== 'overtime')
+          .reduce((m, d) => ({ ...m, [d.damageType]: m[d.damageType] + d.amount + d.absorbed }), {
+            physical: 0,
+            magic: 0,
+            true: 0,
+          });
+        expect(row.byType).toEqual(typed);
+        expect(row.byType.physical + row.byType.magic + row.byType.true).toBe(row.attack + row.ability);
+      }
+    }
+    const zapper = battleMeter(r.events, 'player', db).find((x) => x.def === 't_zapper');
+    expect(zapper?.byType.magic).toBeGreaterThan(0);
+    expect(battleMeter(r.events, 'enemy', db)).toHaveLength(1);
+  });
 });

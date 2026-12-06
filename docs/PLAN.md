@@ -2415,3 +2415,11 @@ From your review: the river bends around the board and bench instead of stopping
 verges, ruts, edge stones and bridges and run straight in to the board; houses are timber framed
 cottages; trees are lumpy broadleaves and tiered pines (the pale "white" trees were spring blossom colours
 and heavy snow caps, both fixed). The library shows each land arena on a sample place. No balance change.
+
+## Change: damage board as a right rail (2026-12-06, spec 0073)
+
+Option G of the damage board design round: the board moves under the enemy synergies as a slim rail.
+Each unit shows one damage number with a bar stacked by type (physical, magic, true), plus damage taken
+and healing; crits and the attack and ability split are gone. A switch shows your warband or the enemy;
+summons fold into one line. ×, D or the Damage button hide it. `battleMeter` rows gain `byType`. No
+balance change.
