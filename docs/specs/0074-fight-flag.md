@@ -19,14 +19,14 @@ button go away.
   apart in a V. Click it (or press Enter) and the blades swing in and strike, a spark shows where they
   meet, and the fight starts (spec 0070's handoff). No Enter label on it; the "?" key list still names it.
   Reduced motion (the system setting or the game's own) skips the swing.
-- **Gold and slot.** On the left of the flag: your gold on a paper tag, then a paper "+1 board slot"
+- **Gold and slot.** On the left of the flag: your gold on a paper tag, then a paper "Add a board slot"
   button with a plus, its price and a coin. When you can't pay it stays solid and says "3 more gold" in
   red ink instead of fading. When every extra slot is bought it reads "All board slots bought".
 - **Warnings and help.** On the right: the boss warning, the "Only these fight" list, the full bench
   notice, and the "?" key list.
 - **Other layouts.** The puzzle board (no recruits) keeps its dock, with the same flag. The recruits on
-  the edge layout (`RECRUITS_AT = 'edge'`) keep the corner. The shop screen gets the same row, with Leave
-  in the middle.
+  the edge layout (`RECRUITS_AT = 'edge'`) keep the corner. The shop screen gets the same row, with a
+  Leave flag in the middle: the same flag in sepia ink, a road arrow under it in place of the swords.
 
 ## Data
 
@@ -38,7 +38,7 @@ Nothing new. Gold is `run.gold`; the slot price is `nextSlotPrice` (`config.run.
 
 ## Assumed
 
-- The shop screen's row holds Leave where the flag would be (same place, its own button).
+- The Leave flag is sepia, not red, so it never reads as Fight.
 - The flag needs no wave animation; it stands still.
 
 ## Verify

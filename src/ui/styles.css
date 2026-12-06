@@ -5818,6 +5818,27 @@ h3 {
     transform: scale(1.8) rotate(45deg);
   }
 }
+/* Leave (the shop): the same flag in sepia ink, a road arrow in place of the swords. */
+.leave-flag .ff-banner {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 40%, rgba(0, 0, 0, 0.2)),
+    linear-gradient(90deg, #5a4128, #4a3521 55%, #3b2a1a);
+}
+.ff-road {
+  width: 64px;
+  height: 28px;
+  margin-top: 2px;
+  fill: none;
+  stroke: #4a3521;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgba(250, 244, 228, 0.9));
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.leave-flag:hover .ff-road {
+  transform: translateX(4px);
+}
 .calm-motion :is(.ff-sw, .ff-banner) {
   transition: none;
 }

@@ -12,7 +12,7 @@ import {
   type UnitId,
 } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
-import { FightFlag } from '../components/FightFlag';
+import { FightFlag, LeaveFlag } from '../components/FightFlag';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, ItemTooltip, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
 import { Tip } from '../components/Tip';
@@ -409,11 +409,7 @@ export function ShopScreen() {
       }
       rail={rail}
       onOfferDrop={(index, slot) => buyAt({ type: 'shopBuy', index }, slot)}
-      action={
-        <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
-          Leave
-        </button>
-      }
+      action={<LeaveFlag onLeave={() => dispatch({ type: 'leaveNode' })} />}
       keys={
         <>
           <div className="key-row">
