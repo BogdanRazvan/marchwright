@@ -2532,3 +2532,8 @@ Clear is now two buttons, Clear enemy side and Clear your side.
 
 The trait chips of both sides stand beside the board, yours on the left and the enemy's on the right,
 and update as units are placed. The board's rows keep an even height with units on them.
+
+Follow up: the whole patchwork, an endless river and fish. The map now sends every parcel to the battle
+(before, only the ones clear of roads), so fields lie together as on the map, and roads run over them a
+little raised. The river runs on past the ground at both ends instead of stopping in view, and fish leap
+from open water now and then with a splash ring.

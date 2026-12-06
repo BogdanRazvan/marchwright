@@ -42,6 +42,14 @@ stopping in the grass.
 - **To the edge.** Roads and the river keep their map points out to `LAND_EDGE` (26) board units, and a
   road's far end runs on in its own direction to there, so no road stops in the grass.
 
+- **Every parcel.** The act map sends every parcel of its patchwork to the battle, not only the ones clear
+  of roads, so the fields lie together as on the map; roads stand a little above the land and run over the
+  fields they cross (with a gap in a winter hedge), as the map draws them.
+- **River.** Both ends run on straight, past the ground's edge, so the river never stops in view.
+- **Fish.** While the river is open, up to four fish leap from it now and then (every 7 to 13 seconds
+  each), in a short low arc with a splash ring where they leave and land, each time from another stretch
+  of water away from the board and bridges.
+
 ## Assumed
 
 - Several houses far apart still merge into one farm (the design card's trade off).
@@ -58,4 +66,5 @@ stopping in the grass.
 - A few battle places in a run: the fields are large and few, the farmstead stands by a road away from
   the river, the river has its meadow, reeds and willows, and roads run out of view.
 - `tests/mapLand.test.ts`: nothing on the board, nothing tall in front, no two fields overlap, the farm
-  stands clear of the water, and fields stay clear of the meadow.
+  stands clear of the water, fields stay clear of the meadow and keep their map size, roads and the river
+  run past the view. `tests/landFish.test.ts`: fish leap now and then, low, and never from ice.

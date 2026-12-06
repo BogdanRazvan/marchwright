@@ -329,6 +329,20 @@ describe('map land arenas', () => {
       expect(whole / all).toBeGreaterThan(0.5);
     }, 60000);
 
+    it('runs the river on past the ground at both ends', () => {
+      let seen = 0;
+      for (const spot of places(3)) {
+        if (!spot.river) continue;
+        seen++;
+        for (const [x, z] of [spot.river.pts[0], spot.river.pts[spot.river.pts.length - 1]] as [
+          number,
+          number,
+        ][])
+          expect(Math.max(Math.abs(x), Math.abs(z))).toBeGreaterThan(LAND_EDGE);
+      }
+      expect(seen).toBeGreaterThan(5);
+    });
+
     it('runs every road out past the camera’s view', () => {
       for (const spot of places(3))
         for (const road of spot.roads) {

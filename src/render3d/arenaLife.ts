@@ -443,6 +443,7 @@ function fish(g: Group, spots: readonly Vector3[]): Mover {
       if (m instanceof Mesh) m.castShadow = true;
     });
     root.visible = false;
+    root.name = 'fish';
     g.add(root);
     const rings = [0, 1].map(() => {
       const m = new MeshBasicMaterial({ color: '#eef6f8', transparent: true, opacity: 0, depthWrite: false });
