@@ -614,12 +614,15 @@ export class BattleView3D {
   private readonly spriteShade = {
     tint: new Color(1, 1, 1),
     add: new Color(),
+    rim: new Color(),
     edge: new Color(),
     dissolve: 0,
     stealth: false,
   };
   private readonly spriteAnchor = new Vector3();
   private readonly spriteGlow = new Color();
+  /** The rim of a lit sprite: warm gold, a little over 1 so the bloom catches it. */
+  private readonly rimGold = new Color('#ffd36e').multiplyScalar(1.4);
   private readonly flames: Vector3[] = [];
   /** The arena's weather and creatures, moved each frame. */
   private life: ArenaLife | null = null;
@@ -1115,7 +1118,7 @@ export class BattleView3D {
     this.markTargets = targets;
   }
 
-  /** Lineup mode: ring your units of one evolution line (under a hovered recruit), pulsing gold. */
+  /** Lineup mode: light up your units of one evolution line (under a hovered recruit or unit), glowing gold. */
   setLineMarks(keys: readonly number[]): void {
     this.markLine = keys;
   }
@@ -1401,7 +1404,6 @@ export class BattleView3D {
     }
     this.layoutRail();
     const want = new Map<number, string>();
-    for (const k of this.markLine) want.set(k, '#ffd36e');
     for (const k of this.markTargets) want.set(k, '#6fb8ff');
     if (this.markSelected !== null) want.set(this.markSelected, '#f0c45a');
     // A carried unit's rings leave with it (spec 0066).
@@ -1692,6 +1694,9 @@ export class BattleView3D {
       out.add.copy(sh.hitColor.value).multiplyScalar(sh.hitAmt.value);
       const mat = u.model.materials[0];
       if (mat) out.add.add(this.spriteGlow.copy(mat.emissive).multiplyScalar(mat.emissiveIntensity));
+      if (this.isLit(u))
+        out.rim.copy(this.rimGold).multiplyScalar(calmMotion() ? 1 : 0.8 + 0.2 * Math.sin(this.fxSec * 5));
+      else out.rim.setRGB(0, 0, 0);
       out.edge.copy(sh.edgeColor.value);
       out.dissolve = sh.dissolve.value;
       out.stealth = u.ghosted;
@@ -2466,6 +2471,11 @@ export class BattleView3D {
     this.statusVisuals(u);
   }
 
+  /** Lineup mode: is this unit of the hovered line (and not carried in a drag)? */
+  private isLit(u: Unit): boolean {
+    return this.markLine.includes(u.uid) && this.liftedKey !== u.uid;
+  }
+
   /** Hit glow, status tints and the fallen body's dissolve, written to the unit's shader inputs. */
   private shadeUnit(u: Unit): void {
     const sh = u.model.shading;
@@ -2482,14 +2492,21 @@ export class BattleView3D {
     const frozen = u.alive && u.statuses.has('frost');
     const burning = u.alive && u.statuses.has('fire');
     const own = u.look.stars >= 4 || u.look.boss;
-    const tint = frozen ? '#6fb8ff' : burning ? '#ff6a1f' : own ? u.look.color : null;
-    const glow = frozen
-      ? 0.22
-      : burning
-        ? 0.1 + 0.09 * (0.5 + 0.5 * Math.sin(this.fxSec * 17 + u.uid * 1.7))
-        : own
-          ? 0.08
-          : 0;
+    // A unit of the hovered line (lineup mode) glows gold itself, breathing unless motion is calm.
+    // A pixel sprite wears a gold rim instead (placeSprites): a flat glow would wash its pixels out.
+    const lit = !u.sprite && this.isLit(u);
+    const tint = lit ? '#ffd36e' : frozen ? '#6fb8ff' : burning ? '#ff6a1f' : own ? u.look.color : null;
+    const glow = lit
+      ? calmMotion()
+        ? 0.42
+        : 0.36 + 0.14 * Math.sin(this.fxSec * 5)
+      : frozen
+        ? 0.22
+        : burning
+          ? 0.1 + 0.09 * (0.5 + 0.5 * Math.sin(this.fxSec * 17 + u.uid * 1.7))
+          : own
+            ? 0.08
+            : 0;
     for (const mat of u.model.materials) {
       if (tint) mat.emissive.set(tint);
       mat.emissiveIntensity = glow;

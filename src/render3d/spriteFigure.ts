@@ -109,6 +109,7 @@ uniform vec2 uSize;
 uniform float uFlip;
 uniform vec3 uTint;
 uniform vec3 uAdd;
+uniform vec3 uRim;
 uniform vec3 uEdge;
 uniform float uDissolve;
 uniform float uStealth;
@@ -128,7 +129,20 @@ void main() {
   if (t.x < 0 || t.x >= size.x) discard;
   if (uFlip > 0.5) t.x = size.x - 1 - t.x;
   vec4 c = texelFetch(tAtlas, ivec2(uCell) + t, 0);
-  if (c.a < 0.5) discard;
+  if (c.a < 0.5) {
+    // A lit figure (a hovered line) wears a glowing rim one sprite pixel wide around its silhouette.
+    if (uRim == vec3(0.0)) discard;
+    float near = 0.0;
+    for (int dy = -1; dy <= 1; dy++)
+      for (int dx = -1; dx <= 1; dx++) {
+        ivec2 q = t + ivec2(dx, dy);
+        if (q.x < 0 || q.y < 0 || q.x >= size.x || q.y >= size.y) continue;
+        near = max(near, texelFetch(tAtlas, ivec2(uCell) + q, 0).a);
+      }
+    if (near < 0.5) discard;
+    gl_FragColor = vec4(uRim, uMask);
+    return;
+  }
   // Stealth: every other sprite pixel left out (a checker).
   if (uStealth > 0.5 && ((t.x + t.y) & 1) == 1) discard;
   // The death dissolve, in whole sprite pixels, with a glowing edge.
@@ -144,6 +158,8 @@ export interface SpriteShade {
   readonly tint: Color;
   /** Hit glow colour times strength, plus status glow (both linear, added). */
   readonly add: Color;
+  /** The rim round the silhouette (linear), black for none: a lit figure of a hovered line. */
+  readonly rim: Color;
   readonly edge: Color;
   readonly dissolve: number;
   readonly stealth: boolean;
@@ -161,6 +177,7 @@ export class SpriteCard {
     uFlip: { value: number };
     uTint: { value: Color };
     uAdd: { value: Color };
+    uRim: { value: Color };
     uEdge: { value: Color };
     uDissolve: { value: number };
     uStealth: { value: number };
@@ -192,6 +209,7 @@ export class SpriteCard {
         uFlip: { value: 0 },
         uTint: { value: new Color(1, 1, 1) },
         uAdd: { value: new Color(0, 0, 0) },
+        uRim: { value: new Color(0, 0, 0) },
         uEdge: { value: new Color(1, 1, 1) },
         uDissolve: { value: 0 },
         uStealth: { value: 0 },
@@ -334,6 +352,7 @@ export class SpriteCard {
   shade(s: SpriteShade): void {
     this.uni.uTint.value.copy(s.tint);
     this.uni.uAdd.value.copy(s.add);
+    this.uni.uRim.value.copy(s.rim);
     this.uni.uEdge.value.copy(s.edge);
     this.uni.uDissolve.value = s.dissolve;
     this.uni.uStealth.value = s.stealth ? 1 : 0;

@@ -2495,3 +2495,10 @@ and a field that meets the board, a road, the meadow or another field is trimmed
 
 The "Your bench is full. Sell a unit to make room" panel over the prepare screen is gone. A recruit you
 cannot take stays disabled as before, and units still sell from the board and bench. No balance change.
+
+## Change: hovered line glows on the unit, not a ground ring (2026-12-06)
+
+Pointing at a recruit card used to pulse a gold ring on the ground under your units of its line. Those
+units now glow themselves: a pixel sprite wears a breathing gold rim one sprite pixel wide round its
+silhouette (steady under calm motion), a 3D model a gold glow. Pointing at one of your units on the
+board or bench lights its line the same way. A unit carried in a drag does not glow. No balance change.

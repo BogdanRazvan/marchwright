@@ -263,7 +263,13 @@ export function BoardEditor({
         className={`b3-hit ${chipClass(u.def)}${lifted === u.uid ? ' lifted' : ''}`}
         style={chipStyle(u.def)}
         draggable
+        // Pointing at a unit lights up your units of its line, as a hovered recruit does.
+        onPointerEnter={() => useHoverLine.getState().set(u.def)}
+        onPointerLeave={() => {
+          if (useHoverLine.getState().def === u.def) useHoverLine.getState().set(null);
+        }}
         onDragStart={(e) => {
+          useHoverLine.getState().set(null);
           e.dataTransfer.setData('text/plain', `unit:${u.uid}`);
           holdUnit(e, u.def, u.uid);
         }}
