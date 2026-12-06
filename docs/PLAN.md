@@ -2449,3 +2449,6 @@ Option I of the gold and slot design round: gold and the slot leave their two bo
 pill, "10 gold | + slot 6", where the slot is a dark button in the line pill's black, with one soft shadow, so it
 reads as clickable. Short of gold it goes flat and dashed with "3 more gold"; all bought shows only the
 gold. The Fight swords are shorter. No balance change.
+
+Follow up: the board slot moves into the "Your line" pill, right after the count, as a small "+1 ⊙6"
+chip; the paper pill under the cards keeps only your gold.

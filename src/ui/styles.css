@@ -5600,59 +5600,52 @@ h3 {
   font-weight: 800;
   color: var(--pm-ink);
 }
-.pm-slot {
+/* The board slot, right after the line count (spec 0074): a small chip on the dark pill. */
+.lineup-pill .lp-slot {
+  align-self: center;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 2px 14px 2px 12px;
-  /* the line pill's dark glass; denser, since the cream pill behind it lightens it */
-  border: 1px solid var(--gilt-faint);
+  gap: 5px;
+  min-height: 28px;
+  margin-left: -2px;
+  padding: 1px 10px;
   border-radius: 999px;
-  background: rgba(14, 11, 8, 0.86);
+  border: 1px solid var(--gilt-line);
+  background: rgba(233, 223, 199, 0.12);
   color: var(--parchment);
   font: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
-  /* a filled button with one soft shadow: plainly pressable, nothing else */
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
   transition:
     background var(--t-fast),
-    box-shadow var(--t-fast),
     transform var(--t-fast);
 }
-.pm-slot:hover:not(:disabled) {
-  background: rgba(14, 11, 8, 0.96);
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
+.lineup-pill .lp-slot:hover:not(:disabled) {
+  background: rgba(233, 223, 199, 0.22);
   transform: translateY(-1px);
 }
-.pm-slot:active:not(:disabled) {
-  transform: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-}
-.pm-slot:focus-visible {
-  outline: 3px solid var(--pm-red);
+.lineup-pill .lp-slot:focus-visible {
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
-.pm-slot .gold-amt {
+.lineup-pill .lp-slot .gold-amt {
+  font-size: 14px;
   color: inherit;
 }
-.pm-slot.short {
+.lineup-pill .lp-slot.short {
   cursor: not-allowed;
-  transform: none;
   box-shadow: none;
   background: none;
-  border: 1px dashed var(--pm-edge);
-  color: var(--pm-ink);
-  font-weight: 400;
+  border-style: dashed;
+  color: color-mix(in srgb, var(--parchment) 70%, transparent);
 }
-.pm-short {
-  font-style: normal;
-  font-weight: 700;
-  color: var(--pm-red);
+.lineup-pill .lp-slot.short .gold-amt {
+  color: color-mix(in srgb, var(--life) 60%, var(--parchment));
 }
-.calm-motion .pm-slot {
+.calm-motion .lp-slot {
   transition: none;
 }
 .prep-muster .pc-warn {

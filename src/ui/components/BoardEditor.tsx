@@ -525,6 +525,8 @@ export function BoardEditor({
             <b className={boardCount > max ? 'warn' : ''}>
               {boardCount}/{max}
             </b>
+            {/* Spec 0074: the board slot is bought right beside the number it raises. */}
+            {rail && RECRUITS_AT === 'top' && <BuySlotButton pill />}
             {enemy && (
               <>
                 <span className="tb-vs">vs</span>
@@ -587,13 +589,12 @@ export function BoardEditor({
                   cards, the action under their middle. */}
               <div className="prep-muster">
                 <div className="pm-side left">
-                  {/* Option I of the gold and slot round: one slim pill, gold then the slot button. */}
+                  {/* Your gold on a slim paper pill; the board slot is bought in the line pill. */}
                   <span className="pm-pill">
                     <span className="pm-gold">
                       <Gold amount={run.gold} size={18} />
                       <span>gold</span>
                     </span>
-                    <BuySlotButton paper />
                   </span>
                 </div>
                 <div className="pm-mid">{action}</div>
@@ -717,31 +718,34 @@ export function BoardEditor({
   );
 }
 
-function BuySlotButton({ paper = false }: { paper?: boolean }) {
+function BuySlotButton({ pill = false }: { pill?: boolean }) {
   const { ctx, run, dispatch } = useGame();
   if (!run) return null;
   const price = nextSlotPrice(ctx, run);
-  if (paper) {
-    // Spec 0074 (option I): a raised button inside the gold pill; short of gold it goes flat and dashed
-    // and says how much more. With every slot bought the pill shows only the gold.
+  if (pill) {
+    // Spec 0074: "+1" right after the line count, with its price. Short of gold it goes dashed and the
+    // price turns red; with every slot bought it is gone.
     if (price === null) return null;
     const short = price - run.gold;
     return (
       <button
         type="button"
-        className={`pm-slot ${short > 0 ? 'short' : ''}`}
+        className={`lp-slot ${short > 0 ? 'short' : ''}`}
         disabled={short > 0}
         aria-label={
           short > 0
             ? `Add a board slot for ${price} gold: ${short} more gold needed`
             : `Add a board slot for ${price} gold`
         }
-        title="Permanently allows one more unit on the board"
+        title={
+          short > 0
+            ? `One more board slot for ${price} gold: ${short} more gold needed`
+            : `One more board slot for ${price} gold`
+        }
         onClick={() => dispatch({ type: 'buySlot' })}
       >
-        <span aria-hidden="true">+ slot</span>
-        <Gold amount={price} size={15} />
-        {short > 0 && <em className="pm-short">· {short} more gold</em>}
+        <span aria-hidden="true">+1</span>
+        <Gold amount={price} size={14} />
       </button>
     );
   }

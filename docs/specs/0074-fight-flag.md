@@ -19,10 +19,10 @@ button go away.
   apart in a V. Click it (or press Enter) and the blades swing in and strike, a spark shows where they
   meet, and the fight starts (spec 0070's handoff). No Enter label on it; the "?" key list still names it.
   Reduced motion (the system setting or the game's own) skips the swing.
-- **Gold and slot.** On the left of the flag, one slim paper pill (option I of the gold and slot round):
-  your gold ("10 gold"), then a dark "+ slot · 6" button (the line pill's black glass) with one soft shadow, so
-  it reads as something to press; it lifts a little on hover. Short of gold it goes flat
-  and dashed and says "· 3 more gold" in red ink. With every slot bought the pill shows only the gold.
+- **Gold.** On the left of the flag, your gold on one slim paper pill ("10 gold").
+- **Board slot.** In the "Your line 3/3" pill, right after the count: a small "+1 ⊙6" chip on the pill's
+  dark glass, beside the number it raises. Short of gold it goes dashed with the price in red, and its
+  label and tooltip say how much more gold you need. With every slot bought it is gone.
 - **Warnings and help.** On the right: the boss warning, the "Only these fight" list, the full bench
   notice, and the "?" key list.
 - **Other layouts.** The puzzle board (no recruits) keeps its dock, with the same flag. The recruits on
