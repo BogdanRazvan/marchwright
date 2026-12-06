@@ -481,9 +481,9 @@
   }
 }
 /* The place itself: full strength and the golden halo, whatever floor it is on. */
-.map-node.quest:not(.lost):not(.dim) .seal.stamp {
+.map-node.quest-goal:not(.lost):not(.dim) .seal.stamp {
   opacity: 1;
 }
-.map-node.quest .paper-float {
+.map-node.quest-goal .paper-float {
   filter: url(#map-paper-halo);
 }

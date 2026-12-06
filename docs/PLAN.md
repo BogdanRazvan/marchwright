@@ -2363,3 +2363,9 @@ in about 0.4 s (a short fade under reduced motion). Fight! no longer cuts: the p
 board, the fight opens on the same view with both lineups already standing, and the framing eases from the
 board between its panels to the battle's centre. The director's opening sweep is now a swing out and back,
 so it starts and ends on that view. UI and rendering only.
+
+## Change: quest boards fade like other places (2026-12-06, spec 0065 fix)
+
+Your note: the scroll places (quest boards) stayed at full strength with a halo while other far places
+faded. The quest marker's class was `quest`, the same as the quest board's own type class, so every quest
+board got the marker's full strength and halo. The marker class is now `quest-goal`. UI only.
