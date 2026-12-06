@@ -5691,9 +5691,9 @@ h3 {
 .ff-banner {
   position: relative;
   z-index: 2;
-  padding: 5px 34px 8px;
+  padding: 4px 28px 6px;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 24px;
   line-height: 1;
   letter-spacing: 0.04em;
   color: #fbf3df;
@@ -5701,7 +5701,7 @@ h3 {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 40%, rgba(0, 0, 0, 0.18)),
     linear-gradient(90deg, #a83a26, #8e2e1c 55%, #7a2616);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%, 13px 50%);
   filter: drop-shadow(0 4px 6px rgba(40, 15, 8, 0.35));
   transition: transform var(--t-fast) var(--ease-out);
 }
@@ -5719,25 +5719,25 @@ h3 {
 .ff-swords {
   position: relative;
   display: block;
-  width: 96px;
-  height: 58px;
-  margin-top: -8px;
+  width: 80px;
+  height: 44px;
+  margin-top: 6px;
 }
 .ff-sw {
   position: absolute;
   bottom: 0;
-  width: 15px;
-  height: 56px;
+  width: 12px;
+  height: 42px;
   transform-origin: 50% 88%;
   filter: drop-shadow(2px 3px 0 rgba(60, 40, 20, 0.25));
   transition: transform 0.2s var(--ease-out);
 }
 .ff-sw.l {
-  left: 27px;
+  left: 23px;
   transform: rotate(-24deg);
 }
 .ff-sw.r {
-  right: 27px;
+  right: 23px;
   transform: rotate(24deg);
 }
 .ff-blade {
@@ -5762,10 +5762,10 @@ h3 {
 .ff-spark {
   position: absolute;
   left: 50%;
-  top: 14px;
-  width: 30px;
-  height: 30px;
-  margin-left: -15px;
+  top: 9px;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
   opacity: 0;
   pointer-events: none;
   background: radial-gradient(circle, #fff7d6 0 18%, rgba(240, 180, 60, 0.9) 30%, rgba(240, 150, 40, 0) 62%);
