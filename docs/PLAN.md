@@ -2279,3 +2279,10 @@ and geese, winter snow, a frozen river and crows. The land is drawn from the see
 and roads, so nothing sits under them; the survey grid and the lane-crossing bridges are gone, and the
 margin status, legend and hint sit on parchment plates. All motion stops under reduced motion. Drawing
 only, no balance change.
+
+## Change: river between the main lanes (2026-12-06, spec 0067)
+
+Your note: keep the river between the three main lanes. It used to pick any gap between two rows of places,
+so it could run along the map's top or bottom edge, outside a side branch. It now picks only gaps between
+the top and bottom main lane (the three rows with the most places); the willow river takes the lowest of
+them. Drawing only.

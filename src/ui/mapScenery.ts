@@ -18,6 +18,8 @@ export interface SceneryInput {
   roads: readonly { a: Pt; b: Pt }[];
   /** The centre of each row of places, top to bottom: the river runs between two of them. */
   lanes: readonly number[];
+  /** The three main lanes' rows (the rest are side branches): the river stays between the top and bottom one. */
+  main?: readonly number[];
   seed: number;
   act: number;
 }
@@ -335,10 +337,13 @@ export function drawScenery(inp: SceneryInput): Scenery {
       : roundTree(x, y, s, L.trees[Math.floor(r() * L.trees.length)] ?? '#4f7c40');
   };
 
-  // The river: between two lanes, winding away from the places.
+  // The river: between two neighbouring rows inside the main lanes, winding away from the places.
   const lanes = inp.lanes.length >= 2 ? inp.lanes : [h * 0.3, h * 0.7];
-  const low = lanes.length - 2;
-  const band = version === 'willow' ? low : Math.floor(rng(S + 7)() * (low + 1));
+  const top = Math.min(...(inp.main?.length ? inp.main : lanes)) - 1;
+  const bottom = Math.max(...(inp.main?.length ? inp.main : lanes)) + 1;
+  const gaps = lanes.slice(0, -1).flatMap((y, i) => (y >= top && (lanes[i + 1] ?? h) <= bottom ? [i] : []));
+  const ok = gaps.length ? gaps : [0];
+  const band = (version === 'willow' ? ok[ok.length - 1] : ok[Math.floor(rng(S + 7)() * ok.length)]) ?? 0;
   const y0 = (lanes[band] ?? h * 0.3) + 26;
   const y1 = (lanes[band + 1] ?? h * 0.7) - 26;
   const rw = version === 'willow' ? 36 : 30;

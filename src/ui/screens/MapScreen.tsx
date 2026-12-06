@@ -122,9 +122,16 @@ export function MapScreen() {
       const k = n.col;
       byRow.set(k, [...(byRow.get(k) ?? []), at(n).y]);
     }
-    const lanes = [...byRow.values()]
-      .map((ys) => ys.reduce((a, b) => a + b, 0) / ys.length)
-      .sort((a, b) => a - b);
+    const rows = [...byRow.values()].map((ys) => ({
+      y: ys.reduce((a, b) => a + b, 0) / ys.length,
+      n: ys.length,
+    }));
+    const lanes = rows.map((r) => r.y).sort((a, b) => a - b);
+    // The three main lanes run the whole act, so they hold the most places; the other rows are side branches.
+    const main = [...rows]
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 3)
+      .map((r) => r.y);
     return drawScenery({
       w: W,
       h: H,
@@ -133,6 +140,7 @@ export function MapScreen() {
         n.next.flatMap((c) => (map0.nodes[c] ? [{ a: at(n), b: at(map0.nodes[c]) }] : [])),
       ),
       lanes,
+      main,
       seed,
       act,
     });

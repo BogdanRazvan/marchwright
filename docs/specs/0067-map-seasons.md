@@ -16,8 +16,9 @@ design-suggestions page (round 3) and asked for a random season per run and a ra
 - **Season per run, version per act:** both come from the run's seed (the act index added for the
   version), so reloading a run shows the same land and two runs rarely match. No save change.
 - **The four versions** (same in every season):
-  - Highland river: the river runs between two lanes (which two is random per map).
-  - Willow river, low lane: a wider river between the lower two lanes, trees along both banks.
+  - Highland river: the river runs between two neighbouring rows of places, always inside the three main
+    lanes, never out past a side branch at the top or bottom (which rows is random per map).
+  - Willow river, low lane: a wider river in the lowest gap inside the main lanes, trees along both banks.
   - Mill river: the highland river with a water mill on a free stretch of bank, its wheel turning (still in
     winter, when the river is frozen).
   - The season's light: misty morning (spring), golden hour (summer), harvest dusk (autumn) or blue

@@ -45,6 +45,17 @@ describe('map scenery', () => {
     expect(seasons.size).toBeGreaterThan(2);
   });
 
+  it('keeps the river between the main lanes, never out by a side branch', () => {
+    const rows = [60, 140, 235, 330, 425, 520, 600];
+    for (let seed = 1; seed < 30; seed++) {
+      const s = drawScenery({ ...input(seed, seed), lanes: rows, main: [140, 330, 520] });
+      // The river's path starts at x = -30: its y there is in the band it follows.
+      const ys = [...s.land.matchAll(/d="M-30 ([\d.]+)/g)].map((m) => Number(m[1]));
+      expect(ys.length).toBeGreaterThan(0);
+      for (const y of ys) expect(y > 140 && y < 520).toBe(true);
+    }
+  });
+
   it('draws a different land for a different run', () => {
     expect(drawScenery(input(5)).land).not.toBe(drawScenery(input(6)).land);
   });
