@@ -5604,42 +5604,35 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 2px 14px;
+  min-height: 32px;
+  padding: 2px 14px 2px 12px;
+  border: 0;
   border-radius: 999px;
-  border: 1px solid #2f5a22;
-  background: linear-gradient(180deg, #f2f8ec, #dcebd1);
-  color: #1f3d16;
+  background: #2f5a22;
+  color: #fbf3df;
   font: inherit;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
-  /* raised: a solid lip under it and a soft drop shadow, pressed flat on click */
-  box-shadow:
-    0 3px 0 #2f5a22,
-    0 5px 10px rgba(30, 50, 20, 0.3);
-  transform: translateY(-2px);
+  /* a filled button with one soft shadow: plainly pressable, nothing else */
+  box-shadow: 0 2px 6px rgba(30, 50, 20, 0.35);
   transition:
-    transform var(--t-fast),
+    background var(--t-fast),
     box-shadow var(--t-fast),
-    background var(--t-fast);
+    transform var(--t-fast);
 }
 .pm-slot:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f8fcf4, #e4f1da);
-  transform: translateY(-3px);
-  box-shadow:
-    0 4px 0 #2f5a22,
-    0 7px 14px rgba(30, 50, 20, 0.32);
+  background: #3a6c2b;
+  box-shadow: 0 4px 10px rgba(30, 50, 20, 0.35);
+  transform: translateY(-1px);
 }
 .pm-slot:active:not(:disabled) {
-  transform: translateY(0);
-  box-shadow:
-    0 1px 0 #2f5a22,
-    0 2px 4px rgba(30, 50, 20, 0.3);
+  transform: none;
+  box-shadow: 0 1px 2px rgba(30, 50, 20, 0.35);
 }
 .pm-slot:focus-visible {
   outline: 3px solid var(--pm-red);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .pm-slot .gold-amt {
   color: inherit;
@@ -5649,8 +5642,7 @@ h3 {
   transform: none;
   box-shadow: none;
   background: none;
-  border-style: dashed;
-  border-color: var(--pm-edge);
+  border: 1px dashed var(--pm-edge);
   color: var(--pm-ink);
   font-weight: 400;
 }

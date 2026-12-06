@@ -20,8 +20,8 @@ button go away.
   meet, and the fight starts (spec 0070's handoff). No Enter label on it; the "?" key list still names it.
   Reduced motion (the system setting or the game's own) skips the swing.
 - **Gold and slot.** On the left of the flag, one slim paper pill (option I of the gold and slot round):
-  your gold ("10 gold"), then a raised green "+ slot · 6" button with a solid lip and a drop shadow, so
-  it reads as something to press; it lifts on hover and presses flat on click. Short of gold it goes flat
+  your gold ("10 gold"), then a filled green "+ slot · 6" button with one soft shadow, so
+  it reads as something to press; it lifts a little on hover. Short of gold it goes flat
   and dashed and says "· 3 more gold" in red ink. With every slot bought the pill shows only the gold.
 - **Warnings and help.** On the right: the boss warning, the "Only these fight" list, the full bench
   notice, and the "?" key list.
