@@ -685,7 +685,8 @@ type QuestKind = 'bounty' | 'caravan' | 'camp';
 function questOf(n: MapNode, run: RunState): QuestKind | null {
   if (n.mark?.kind === 'bounty' && run.bounty?.target === n.id) return 'bounty';
   if (n.mark?.kind === 'caravan' && run.caravan?.shop === n.id) return 'caravan';
-  if (n.mark?.kind === 'camp' && run.away) return 'camp';
+  // Only the camp of the quest you took: other quest boards' camps are not yours to reach.
+  if (n.mark?.kind === 'camp' && run.away?.camp === n.id) return 'camp';
   return null;
 }
 

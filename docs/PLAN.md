@@ -2369,3 +2369,10 @@ so it starts and ends on that view. UI and rendering only.
 Your note: the scroll places (quest boards) stayed at full strength with a halo while other far places
 faded. The quest marker's class was `quest`, the same as the quest board's own type class, so every quest
 board got the marker's full strength and halo. The marker class is now `quest-goal`. UI only.
+
+## Change: the quest marker shows only your camp (2026-12-06, spec 0065 fix)
+
+Your note: after taking a quest you could never reach its reward place. The green ! stood over every quest
+camp on the map while a unit was away, not just the camp of the quest you took, so it pointed at camps of
+other quest boards, often on lanes you could not reach. Now only your own camp carries the !: the last place
+of the quest board's own track, always reachable by following it. UI only; the return itself was right.
