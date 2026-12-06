@@ -2583,6 +2583,12 @@ h3 {
 .paper-l2 .paper-face {
   fill: color-mix(in srgb, var(--nc) 62%, #fff);
 }
+.paper-l1 .paper-face,
+.paper-ahead .paper-face {
+  /* Option A of the map nodes round (2026-12-06): a firm ink edge lifts each place off the coloured fields. */
+  stroke: #2a1f12;
+  stroke-width: 2.4;
+}
 .paper-l3 .paper-face {
   fill: var(--nc);
 }
@@ -2612,8 +2618,7 @@ h3 {
   transform-box: fill-box;
   transform-origin: center;
 }
-.map-node.lost .stamp,
-.map-node:not(.open):not(.done):not(.past) .stamp {
+.map-node.lost .stamp {
   opacity: 0.62;
 }
 /* The paper floats: a sheet ahead barely, a raised stack more, its top layers drifting further than the base. */

@@ -2478,3 +2478,10 @@ place gather into one farmstead (cottage, barn, yard, well, haystacks, fence, or
 at least 6 cells from the river and where the prepare camera shows it; the river has a grass meadow with
 reeds and willows, the bridge stands on stone, and roads and the river run out past the view. No balance
 change.
+
+## Change: map places stand out on the fields (2026-12-06)
+
+Option A from the map nodes design round. The illuminated fields (spec 0075) share the hues of the paper
+places, so places melted into them. Each place's outer paper layer now has a 2.4px ink edge (was a faint
+0.8px line), and places ahead keep full ink instead of fading to 62%; places a pick gives up still fade.
+No balance change.
