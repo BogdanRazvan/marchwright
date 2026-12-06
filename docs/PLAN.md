@@ -2381,3 +2381,22 @@ of the quest board's own track, always reachable by following it. UI only; the r
 
 Your note: the recruit cards were a bit narrow. They are now 140 px wide (was 120), so names, trait icons and
 star pips have room. The top band (Lock, five cards, Reroll, items) still fits the stage. UI only.
+
+## Change: map excursions (2026-12-06, spec 0071)
+
+Each act now has 1 or 2 dead end gates (castle, expedition or barrow) on a one road spur beside a lane.
+Marching in opens the site's own small map of 2 to 4 depths with an elite lord at the end. You see one
+depth ahead and can send 2 scouts to see further; you can turn back at any time and come back to the
+place you left, with the gate closed behind you. The lord pays an item one tier better than an elite's.
+Gates and sites roll on their own rng after the act map, so act layouts are unchanged per seed.
+
+Sim, 500 runs, seeds 1..500 (the bot enters a gate above half health, goes straight to the lord, never
+scouts):
+
+| | Win rate | Act 1 cleared | Act 2 cleared |
+|---|---|---|---|
+| Before | 24.0% | 49.0% | 24.0% |
+| After | 20.6% | 44.4% | 20.6% |
+
+The win rate fell 3.4 points, inside the spec's limit of a 5 point rise, so `sites.ts` is untuned. The
+extra fights cost the bot more health than the lord's item gives back.
