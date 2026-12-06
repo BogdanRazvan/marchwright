@@ -86,6 +86,8 @@ interface BuiltArena {
   readonly flames: readonly Vector3[];
   readonly smoke: readonly Vector3[];
   readonly perches: readonly Vector3[];
+  /** Open river water where fish jump (land arenas, spec 0077). */
+  readonly water: readonly Vector3[];
 }
 
 /** Built arenas by theme, and for a land arena by its spot too (spec 0072). */
@@ -103,7 +105,7 @@ export async function buildArena(themeId?: string, land?: LandSpot): Promise<Are
   return {
     group: a.group.clone(),
     flames: a.flames.map((f) => f.clone()),
-    life: buildLife(theme.id, E, { smoke: a.smoke, perches: a.perches }),
+    life: buildLife(theme.id, E, { smoke: a.smoke, perches: a.perches, water: a.water }),
   };
 }
 
@@ -155,6 +157,7 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
   // Spots the arena's life uses: smoke over the lava, crows on the graves.
   const smoke: Vector3[] = [];
   const perches: Vector3[] = [];
+  const water: Vector3[] = [];
   const rgb = (c: readonly [number, number, number]): Color => new Color(c[0], c[1], c[2]);
 
   const place = (p: Piece, x: number, y: number, z: number, rotY = 0, scale = S, tint?: Color): Object3D => {
@@ -701,7 +704,8 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
     }
   } else if (theme.decor === 'land') {
     // The map's own land around the fight's place (spec 0072); just the season's ground when none is given.
-    if (land && theme.ground !== 'flagstone') layLand(group, land, theme.ground, E);
+    if (land && theme.ground !== 'flagstone')
+      for (const [x, wy, z] of layLand(group, land, theme.ground, E).water) water.push(new Vector3(x, wy, z));
   } else if (theme.decor === 'dune_sea') {
     // Open desert: red buttes on the skyline, saguaro cacti, the bleached bones of something
     // big, a palm oasis to one side and sunbaked rocks. No walls and no fire.
@@ -779,7 +783,7 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
     shape(boulder, rock, -(o + 0.4), -0.02, 0.6).scale.set(0.8, 0.5, 1);
   }
 
-  return { group: mergeArena(group), flames, smoke, perches };
+  return { group: mergeArena(group), flames, smoke, perches, water };
 }
 
 function topOf(o: Object3D | undefined): number {

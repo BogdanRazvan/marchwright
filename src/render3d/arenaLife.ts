@@ -21,6 +21,7 @@ import {
   PlaneGeometry,
   RepeatWrapping,
   SphereGeometry,
+  TorusGeometry,
   Vector3,
   type BufferGeometry,
   type Material,
@@ -42,6 +43,8 @@ export interface ArenaLife {
 export interface LifeSpots {
   readonly smoke?: readonly Vector3[];
   readonly perches?: readonly Vector3[];
+  /** Open river water where fish jump (spec 0077). */
+  readonly water?: readonly Vector3[];
 }
 
 type Mover = (t: number) => void;
@@ -412,6 +415,85 @@ function crows(g: Group, spots: readonly Vector3[]): Mover {
   };
 }
 
+/**
+ * Fish in the river (spec 0077): now and then one leaps out of the water in a short arc, flexing, with a
+ * ring of splash where it leaves and where it comes back. Each fish waits its own while between leaps and
+ * picks another stretch of water each time.
+ */
+function fish(g: Group, spots: readonly Vector3[]): Mover {
+  const scales = solid('#9fb0b6', 0.4);
+  const back = solid('#4f6168', 0.5);
+  const fin = solid('#7d8f96', 0.5);
+  const ringGeo = new TorusGeometry(1, 0.06, 4, 18);
+  const JUMP = 0.75;
+  const fishes = Array.from({ length: Math.min(4, spots.length) }, (_, i) => {
+    const root = new Group();
+    const body = new Mesh(new SphereGeometry(1, 8, 6), scales);
+    body.scale.set(0.16, 0.055, 0.05);
+    root.add(body);
+    const top = new Mesh(new SphereGeometry(1, 6, 4), back);
+    top.scale.set(0.13, 0.03, 0.035);
+    top.position.y = 0.025;
+    root.add(top);
+    const tail = new Mesh(new ConeGeometry(0.05, 0.09, 4), fin);
+    tail.rotation.z = Math.PI / 2;
+    tail.position.x = -0.18;
+    root.add(tail);
+    root.traverse((m) => {
+      if (m instanceof Mesh) m.castShadow = true;
+    });
+    root.visible = false;
+    g.add(root);
+    const rings = [0, 1].map(() => {
+      const m = new MeshBasicMaterial({ color: '#eef6f8', transparent: true, opacity: 0, depthWrite: false });
+      const ring = new Mesh(ringGeo, m);
+      ring.rotation.x = Math.PI / 2;
+      ring.visible = false;
+      g.add(ring);
+      return { ring, m };
+    });
+    return { root, tail, rings, period: 7 + hash(i, 5, 71) * 6, seed: hash(i, 9, 73) * 13 };
+  });
+  /** A splash ring at `p`, `age` seconds old: it spreads and fades in half a second. */
+  const splash = (r: { ring: Mesh; m: MeshBasicMaterial }, p: Vector3 | null, age: number): void => {
+    const on = p !== null && age >= 0 && age < 0.5;
+    r.ring.visible = on;
+    if (!on || !p) return;
+    r.ring.position.set(p.x, p.y + 0.01, p.z);
+    r.ring.scale.setScalar(0.08 + age * 0.5);
+    r.m.opacity = 0.7 * (1 - age / 0.5);
+  };
+  const from = new Vector3();
+  const to = new Vector3();
+  return (t) => {
+    for (const [i, f] of fishes.entries()) {
+      const cycle = Math.floor((t + f.seed) / f.period);
+      const local = t + f.seed - cycle * f.period;
+      const spot = spots[Math.floor(hash(cycle, i, 77) * spots.length)] ?? spots[0];
+      if (!spot) continue;
+      const heading = hash(cycle, i, 79) * TAU;
+      const dx = Math.cos(heading) * 0.45;
+      const dz = -Math.sin(heading) * 0.45;
+      from.set(spot.x - dx, spot.y, spot.z - dz);
+      to.set(spot.x + dx, spot.y, spot.z + dz);
+      const s = local / JUMP;
+      f.root.visible = s < 1;
+      if (s < 1) {
+        f.root.position.set(
+          from.x + (to.x - from.x) * s,
+          spot.y + Math.sin(Math.PI * s) * 0.5,
+          from.z + (to.z - from.z) * s,
+        );
+        f.root.rotation.set(0, heading, Math.cos(Math.PI * s) * 0.9);
+        f.tail.rotation.y = Math.sin(local * 30) * 0.5;
+      }
+      const [r0, r1] = f.rings;
+      if (r0) splash(r0, from, local);
+      if (r1) splash(r1, to, local - JUMP);
+    }
+  };
+}
+
 /** Rats along the foot of a wall: a dash, a pause to sniff, a dash back. */
 function rats(g: Group, z: number, from: number, to: number, count: number): Mover {
   const fur = solid('#5a5048');
@@ -617,8 +699,10 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
     case 'land_summer':
     case 'land_autumn':
     case 'land_winter': {
-      // The map land (spec 0072): its birds over the fields (the season's flock), butterflies in the warm months.
+      // The map land (spec 0072): its birds over the fields (the season's flock), butterflies in the warm months,
+      // and fish leaping in the river while it is not frozen (spec 0077).
       const winter = theme === 'land_winter';
+      if (!winter && spots.water?.length) movers.push(fish(g, spots.water));
       movers.push(
         flock(g, {
           count: theme === 'land_autumn' ? 7 : winter ? 3 : 5,

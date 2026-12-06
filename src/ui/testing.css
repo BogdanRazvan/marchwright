@@ -84,14 +84,44 @@
   gap: 14px;
   min-height: 0;
 }
+.ta-board-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 640px) 130px;
+  gap: 10px;
+  justify-content: center;
+  width: 100%;
+}
+.ta-synergies {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.ta-synergies .tc-label {
+  white-space: normal;
+}
+/* Beside its own half: yours at the bottom, the enemy's at the top. */
+.ta-synergies.player {
+  align-items: flex-end;
+}
+.ta-synergies.enemy {
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.ta-synergies .trait-chips {
+  flex-wrap: nowrap;
+  max-height: none;
+}
 .ta-board {
   display: grid;
   gap: 4px;
-  width: min(100%, 720px);
+  width: 100%;
   aspect-ratio: 1;
 }
 .ta-cell {
   position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   display: grid;
   place-items: center;
   border-radius: 6px;

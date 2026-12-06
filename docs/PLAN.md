@@ -2527,3 +2527,8 @@ numbers count its items and its side's synergies.
 ## Change: testing area clears one side at a time (2026-12-06, spec 0078)
 
 Clear is now two buttons, Clear enemy side and Clear your side.
+
+## Change: testing area shows each side's synergies (2026-12-06, spec 0078)
+
+The trait chips of both sides stand beside the board, yours on the left and the enemy's on the right,
+and update as units are placed. The board's rows keep an even height with units on them.

@@ -13,6 +13,8 @@ or its save.
 
 - **Units.** A list of every unit, Recruits (pool `player`) or Foes (pool `enemy`), filtered by stars,
   faction and name. Summons are left out: they are made in a fight, not placed.
+- **Synergies.** Each side's synergies (the battle's trait chips, with their tooltips) stand beside
+  its half of the board: yours on the left by the bottom half, the enemy's on the right by the top half.
 - **Drag and drop.** Drag a unit from the list onto a cell to place it (onto a unit: it replaces it,
   items kept); drag a placed unit to another cell to move it (onto a unit: the two swap); drag it back
   onto the list to remove it. The cell under the drag lights up; the list turns red for a removal.

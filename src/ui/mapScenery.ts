@@ -717,7 +717,8 @@ export function drawScenery(inp: SceneryInput): Scenery {
     return best;
   };
   // The patchwork runs under the roads like farmland seen from the air; it keeps off the places, the
-  // river and the landmarks. Only parcels clear of roads too reach the battle land (spec 0072).
+  // river and the landmarks. Every parcel reaches the battle land, which lays its roads over them as the
+  // map does (spec 0077).
   const marksOnly = taken.slice();
   const clear = (x: number, y: number): boolean =>
     places.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > (p.r + 6) ** 2) &&
@@ -765,11 +766,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
       }
       const [cx, cy] = at((u0 + u1) / 2, (v0 + v1) / 2);
       if (rF() < 0.08) fieldsOut += haystack(cx, cy, season);
-      const free = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), [cx, cy] as const].every(([x, y]) =>
-        isFree(x, y, 2),
-      );
-      if (free)
-        items.push({ x: cx, y: cy, kind: 'field', w: u1 - u0 - gap * 2, h: v1 - v0 - gap * 2, ang: b.a });
+      items.push({ x: cx, y: cy, kind: 'field', w: u1 - u0 - gap * 2, h: v1 - v0 - gap * 2, ang: b.a });
       for (let u = u0 + (v1 - v0) / 2; u < u1; u += v1 - v0) {
         const [x, y] = at(u, (v0 + v1) / 2);
         occupy(x, y, (v1 - v0) / 2 + 2);

@@ -161,6 +161,8 @@ const GABLE = (() => {
 export const MEADOW = 2.5;
 /** The farmstead keeps at least this far from the river's bank. */
 export const FARM_DRY = 6;
+/** How far a road stands above the land, so it lies over the fields it crosses. */
+const ROAD_LIFT = 0.09;
 /** The smallest side a field keeps once it has shrunk to fit. */
 const FIELD_MIN = 2;
 
@@ -191,7 +193,12 @@ const inFront = (x: number, z: number, E: number): boolean => z > E - 1.5 && Mat
  * Lays the spot's land into `group`. `E` is the board's half extent; `ground` the land it stands on, so
  * every piece sits on the land's height.
  */
-export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number): void {
+/** What the land hands the arena's life (spec 0077): open water where fish jump, as x, water level, z. */
+export interface LandLife {
+  readonly water: readonly (readonly [number, number, number])[];
+}
+
+export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number): LandLife {
   const L = LOOKS[spot.season];
   const y = (x: number, z: number): number => landHeight(ground, x, z, E);
   const add = (
@@ -592,7 +599,6 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     // edge that meets it is trimmed back: its other edges stay where the map has them.
     const hits = (px: number, pz: number): boolean =>
       onBoard(px, pz, E, 0.35) ||
-      nearRoad(px, pz, 0.85) ||
       byWater(px, pz, MEADOW) ||
       laid.some((f) => inRect(px, pz, f, 0.02)) ||
       lots.some((f) => inRect(px, pz, f, 0.45));
@@ -644,7 +650,11 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       const edge: P[] = [];
       for (let s = -w / 2; s <= w / 2; s += 0.45) edge.push([s, -d / 2], [s, d / 2]);
       for (let s = -d / 2 + 0.45; s < d / 2; s += 0.45) edge.push([-w / 2, s], [w / 2, s]);
+      const tc = Math.cos(turn);
+      const ts = Math.sin(turn);
       for (const [ex, ez] of edge) {
+        // A road crossing the field goes through a gap in the hedge.
+        if (nearRoad(x + ex * tc + ez * ts, z - ex * ts + ez * tc, 0.9)) continue;
         add(BALL, shrub, ex, 0.12, ez, true, g).scale.set(0.2, 0.16, 0.2);
         add(BALL, snow, ex, 0.25, ez, false, g).scale.set(0.16, 0.08, 0.16);
       }
@@ -882,7 +892,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         const z = end[1] - uz * along + nz * across;
         if (onBoard(x, z, E, 0.12)) continue;
         const k = hash(Math.round(x * 20), Math.round(z * 20), 3);
-        const c = add(STONE, stone, x, y(x, z) + 0.035, z, false);
+        const c = add(STONE, stone, x, y(x, z) + ROAD_LIFT + 0.035, z, false);
         c.scale.set(0.1, 0.035, 0.1);
         c.rotation.y = k * 6;
       }
@@ -891,14 +901,15 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       const z = end[1] - uz * 0.3 + nz * 0.68 * side;
       // A slanted road's kerb could reach the board: then it is left out.
       if (onBoard(x, z, E, 0.2)) continue;
-      const c = add(STONE, kerb, x, y(x, z) + 0.08, z);
+      const c = add(STONE, kerb, x, y(x, z) + ROAD_LIFT + 0.08, z);
       c.scale.set(0.14, 0.12, 0.14);
     }
   }
 
   function roadway(line: P[]): void {
     const [bed, rut, verge] = L.road;
-    const lift = (dy: number) => (x: number, z: number) => y(x, z) + dy;
+    // Roads lie over the fields, as on the map, where the patchwork runs under them (spec 0077).
+    const lift = (dy: number) => (x: number, z: number) => y(x, z) + ROAD_LIFT + dy;
     group.add(ribbon(line, 1.5, lift(0.014), mat(verge, 0.98)));
     group.add(ribbon(line, 1.12, lift(0.024), mat(bed, 0.98)));
     for (const off of [-0.27, 0.27]) group.add(ribbon(offset(line, off), 0.13, lift(0.03), mat(rut, 0.98)));
@@ -921,7 +932,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         const sx = b[0] + (-dz / l) * 0.6 * side;
         const sz = b[1] + (dx / l) * 0.6 * side;
         if (onBoard(sx, sz, E, 0.2)) continue;
-        const st = add(STONE, stone, sx, y(sx, sz) + 0.03, sz, false);
+        const st = add(STONE, stone, sx, y(sx, sz) + ROAD_LIFT + 0.03, sz, false);
         st.scale.set(0.09 + k * 0.05, 0.05, 0.08 + k * 0.04);
         st.rotation.y = k * 6;
       }
@@ -971,6 +982,28 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       b.rotation.set((r(80 + k) - 0.5) * 0.6, 0, (r(90 + k) - 0.5) * 0.6);
     }
   }
+
+  // Open water for the fish: the river's middle every two cells or so, in view, off the board and the
+  // bridges; none when it is frozen.
+  const water: [number, number, number][] = [];
+  if (spot.river && !spot.river.frozen) {
+    let along = 0;
+    for (let k = 1; k < river.length; k++) {
+      const a = river[k - 1] as P;
+      const b = river[k] as P;
+      along += Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (along < 2) continue;
+      along = 0;
+      if (
+        Math.max(Math.abs(b[0]), Math.abs(b[1])) > 18 ||
+        onBoard(b[0], b[1], E, 1.5) ||
+        nearRoad(b[0], b[1], 1.6)
+      )
+        continue;
+      water.push([b[0], y(b[0], b[1]) + 0.03, b[1]]);
+    }
+  }
+  return { water };
 }
 
 /**

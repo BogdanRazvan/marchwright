@@ -213,16 +213,39 @@ export function TestingArea() {
           onDropUnit={onDropOnList}
         />
         <div className="ta-center">
-          <TestBoard
-            setup={setup}
-            pick={pick}
-            onCell={onCell}
-            onDrop={onDrop}
-            onRemove={(i) => {
-              edit(remove(setup, i));
-              setPick(null);
-            }}
-          />
+          {/* Each side's synergies beside its half, as in a fight: yours left, the enemy's right. */}
+          <div className="ta-board-row">
+            <div className="ta-synergies player">
+              <TraitChips
+                traits={teamTraits(
+                  ctx.content,
+                  player.map((u) => u.def),
+                )}
+                label="Your synergies"
+                side="player"
+              />
+            </div>
+            <TestBoard
+              setup={setup}
+              pick={pick}
+              onCell={onCell}
+              onDrop={onDrop}
+              onRemove={(i) => {
+                edit(remove(setup, i));
+                setPick(null);
+              }}
+            />
+            <div className="ta-synergies enemy">
+              <TraitChips
+                traits={teamTraits(
+                  ctx.content,
+                  enemy.map((u) => u.def),
+                )}
+                label="Enemy synergies"
+                side="enemy"
+              />
+            </div>
+          </div>
           <div className="ta-tools">
             <button
               className="btn"
@@ -525,7 +548,7 @@ function TestBoard({
         >
           {u && (
             <>
-              <UnitPortrait def={u.def} size={64} animate={false} />
+              <UnitPortrait def={u.def} size={56} animate={false} />
               {def && def.stars > 1 && <span className="ta-cell-stars">{'★'.repeat(def.stars)}</span>}
               {u.items.length > 0 && (
                 <span className="ta-cell-items">
@@ -540,7 +563,13 @@ function TestBoard({
       );
     }
   return (
-    <div className="ta-board" style={{ gridTemplateColumns: `repeat(${BOARD_W}, 1fr)` }}>
+    <div
+      className="ta-board"
+      style={{
+        gridTemplateColumns: `repeat(${BOARD_W}, minmax(0, 1fr))`,
+        gridTemplateRows: `repeat(${BOARD_H}, minmax(0, 1fr))`,
+      }}
+    >
       {cells}
     </div>
   );

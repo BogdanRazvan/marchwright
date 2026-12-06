@@ -111,6 +111,22 @@ export function toBoard(dx: number, dy: number): { x: number; z: number } {
   return { x: dx / PX_PER_CELL, z: dy / PX_PER_CELL };
 }
 
+/** How far a river runs on past its last map point, in board units: past the ground's edge, out of view. */
+const RUN_ON = 14;
+
+/** A line with both ends carried on straight, the way they were going, by `RUN_ON`: a river never stops. */
+function runOn(pts: [number, number][]): [number, number][] {
+  if (pts.length < 2) return pts;
+  const on = (a: [number, number], b: [number, number]): [number, number] => {
+    const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+    return [a[0] + ((a[0] - b[0]) / l) * RUN_ON, a[1] + ((a[1] - b[1]) / l) * RUN_ON];
+  };
+  const [a, b] = pts as [[number, number], [number, number]];
+  const z = pts[pts.length - 1] as [number, number];
+  const y = pts[pts.length - 2] as [number, number];
+  return [on(a, b), ...pts, on(z, y)];
+}
+
 /** Whether a board point is within the land the battle lays (`LAND_EDGE`). */
 const inLand = (b: { x: number; z: number }): boolean => Math.max(Math.abs(b.x), Math.abs(b.z)) < LAND_EDGE;
 
@@ -189,7 +205,7 @@ export function spotFrom(scene: Scenery, input: SceneryInput, at: Pt): LandSpot 
       things.push({ ...t, w: it.w / PX_PER_CELL, d: it.h / PX_PER_CELL, ang: it.ang ?? 0 });
     } else things.push(t);
   }
-  const river = lineNear(scene.river.pts, at);
+  const river = runOn(lineNear(scene.river.pts, at));
   const touches = (r: { a: Pt; b: Pt }): boolean =>
     Math.hypot(r.a.x - at.x, r.a.y - at.y) < 2 || Math.hypot(r.b.x - at.x, r.b.y - at.y) < 2;
   // A road to the next place reaches past the camera's view at this zoom.
