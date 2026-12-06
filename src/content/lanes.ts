@@ -9,6 +9,8 @@ export const lanes: LanesDef = {
   rejoinNeighbour: 0.3,
   branchSplit: 0.35,
   crossings: [2, 3],
+  maxGap: 3,
+  forkFightBoost: 2,
   themes: [
     {
       id: 'gilded',

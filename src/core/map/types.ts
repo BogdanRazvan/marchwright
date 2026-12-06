@@ -25,6 +25,8 @@ export interface MapNode {
   readonly lane?: number;
   /** The side branch the place is on (spec 0060). */
   readonly branch?: { readonly flavour: BranchFlavour; readonly id: number };
+  /** A lane fork's place (spec 0068): beside its lane for one floor, between two of the lane's places. */
+  readonly twin?: true;
   /** A hoard's prize. */
   readonly prize?: HoardPrize;
 }

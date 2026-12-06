@@ -140,7 +140,8 @@ describe('map generation', () => {
         }
       expect(m.nodes['21:2']).toBeUndefined();
       expect(m.nodes['21:4']).toBeUndefined();
-      for (const n of nodesOf(m)) if (!n.branch && n.type !== 'boss') expect(LANE_ROWS).toContain(n.col);
+      for (const n of nodesOf(m))
+        if (!n.branch && !n.twin && n.type !== 'boss') expect(LANE_ROWS).toContain(n.col);
     }
   });
 
@@ -427,5 +428,52 @@ describe('what a pick gives up (AC-1.10)', () => {
     // Crossing to lane 1 leaves lane 0 behind for good: its places within the horizon are listed.
     expect(givesUp(lanes, '3:1', '4:3').counts).toEqual({ shop: 1, elite: 1 });
     expect(givesUp(lanes, '3:1', '4:1').counts).toEqual({ shop: 1 });
+  });
+
+  // Spec 0068: a lane never runs long without a choice.
+  it('puts a choice within maxGap floors of nearly every lane place (lane forks)', () => {
+    const top = act.map.floors - 1;
+    let within = 0;
+    let all = 0;
+    const gaps: number[] = [];
+    for (const m of maps) {
+      for (const n of nodesOf(m)) {
+        if (n.branch || n.twin || n.lane === undefined || n.floor > top - 3) continue;
+        let cur: MapNode | undefined = n;
+        let d = 0;
+        while (cur && cur.next.length === 1) {
+          cur = m.nodes[cur.next[0]!];
+          d++;
+        }
+        all++;
+        gaps.push(d);
+        if (d <= lanesDef.maxGap) within++;
+      }
+    }
+    gaps.sort((a, b) => a - b);
+    expect(within / all).toBeGreaterThanOrEqual(0.97);
+    expect(gaps[Math.floor(gaps.length / 2)]).toBeLessThanOrEqual(2);
+  });
+
+  it('gives a lane fork one road in from its lane and one road back the floor after', () => {
+    let forks = 0;
+    for (const m of act1Maps) {
+      const parents = parentsOf(m);
+      for (const n of nodesOf(m)) {
+        if (!n.twin) continue;
+        forks++;
+        const from = parents.get(n.id) ?? [];
+        expect(from).toHaveLength(1);
+        const p = m.nodes[from[0]!]!;
+        expect([p.lane, p.floor, p.branch]).toEqual([n.lane, n.floor - 1, undefined]);
+        expect(n.next).toHaveLength(1);
+        const back = m.nodes[n.next[0]!]!;
+        expect([back.lane, back.floor, back.col]).toEqual([n.lane, n.floor + 1, p.col]);
+        // The fork rule: the fork's place is never the same kind as the lane place beside it.
+        const beside = m.nodes[`${n.floor}:${p.col}`]!;
+        if (!['quest', 'hoard', 'bounty', 'caravan'].includes(n.type)) expect(n.type).not.toBe(beside.type);
+      }
+    }
+    expect(forks).toBeGreaterThan(act1Maps.length * 3);
   });
 });

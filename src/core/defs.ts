@@ -427,6 +427,13 @@ export interface LanesDef {
   readonly branchSplit: number;
   /** Crossings per neighbour pair, inclusive range. */
   readonly crossings: readonly [number, number];
+  /**
+   * Most floors a lane place may be from its next choice (spec 0068). A longer stretch gets a lane fork:
+   * one place beside the lane for one floor, which rejoins it on the next.
+   */
+  readonly maxGap: number;
+  /** A lane fork's place weighs battles, elites and events this much more, so fights stay the bulk of the map. */
+  readonly forkFightBoost: number;
   readonly themes: readonly LaneTheme[];
   readonly flavours: Readonly<Record<BranchFlavour, FlavourDef>>;
 }

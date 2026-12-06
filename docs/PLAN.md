@@ -2292,3 +2292,18 @@ them. Drawing only.
 Your note: give winter fields hedgerow edges. White fields on snow read flat, so in winter each field is
 now edged by a hedgerow: a dotted line of dark shrubs with a line of snow along their tops. Other seasons
 keep their thin field edge. Drawing only.
+
+## Change: lane forks (2026-12-06, spec 0068)
+
+Your note: once on a lane there were no choices for 7 to 9 places. Measured over 300 act 1 maps: the next
+choice was a median 3 floors away, 1 place in 10 was 9 or more floors from one, and each map had a stretch of
+about 12 floors (up to 19) without one. Now each lane is walked after its crossings and branches are laid
+out, and wherever its next choice is more than 3 floors ahead (`maxGap`) a lane fork is added: one place
+beside the lane for one floor, between two of the lane's places, so you pick between it and the lane's own
+place. Fork places lean to fights (`forkFightBoost` 2) to keep fights at 55% or more of the map, and the fork
+rule keeps them unlike the place beside them. After: median 2 floors to a choice, 9 in 10 places within 3,
+98% of lane places within 3 (the rest have no free cell beside the lane, or sit just before the boss).
+Side branches still run 3 or 4 places as a committed detour.
+
+Balance (`npm run sim -- --runs 500`): win rate 24.2% before, 24.0% after; act 1 cleared by 49.0% both
+times. No tuning needed.

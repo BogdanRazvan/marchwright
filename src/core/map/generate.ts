@@ -40,6 +40,8 @@ const HEALTH_TOLLABLE = new Set<NodeType>(['treasure', 'prisoner', 'watchtower']
 /** Kinds a fork's reroll never lands on: they make promises or belong to branches. */
 const NO_REROLL = new Set<NodeType>(['quest', 'hoard', 'bounty', 'caravan']);
 /** Kinds tried, in order, when a fork's reroll finds nothing in the act's weights. */
+/** The kinds that count as fights for the map's share of them (spec 0060 AC-2). */
+const FIGHTS = new Set<NodeType>(['battle', 'elite', 'event']);
 const FORK_FALLBACK: readonly NodeType[] = ['battle', 'event', 'minigame', 'shop', 'elite', 'encounter'];
 
 /** A side branch: it leaves lane `lane` on floor `depart` and runs `length` places on `row`. */
@@ -61,9 +63,17 @@ interface Crossing {
   readonly to: number;
 }
 
+/** A lane fork (spec 0068): a place on `row` at `floor`, reached from the lane's place before, rejoining it after. */
+interface Twin {
+  readonly lane: number;
+  readonly floor: number;
+  readonly row: number;
+}
+
 interface Layout {
   readonly branches: readonly Branch[];
   readonly crossings: readonly Crossing[];
+  readonly twins: readonly Twin[];
 }
 
 /** Floor rules of the lane map, from the act's fixed floors. */
@@ -190,7 +200,54 @@ function tryLayout(act: ActDef, rng: Rng, themes: readonly LaneThemeId[]): Layou
       branches.push({ id: branches.length, lane, ...o, end });
     }
   }
-  return { branches, crossings };
+  return { branches, crossings, twins: placeTwins(act, rng, claims, branches, crossings) };
+}
+
+/**
+ * Lane forks (spec 0068): walking each lane, wherever its next choice (a crossing or a branch leaving it)
+ * is more than `maxGap` floors ahead, a fork is added as late as the stretch allows, on a free cell beside
+ * the lane. A lane place near the boss, where nothing can rejoin, may still run longer.
+ */
+function placeTwins(
+  act: ActDef,
+  rng: Rng,
+  claims: Set<string>,
+  branches: readonly Branch[],
+  crossings: readonly Crossing[],
+): Twin[] {
+  const { columns, fixedFloors } = act.map;
+  const { top, free } = floorRules(act);
+  const gap = act.map.lanes.maxGap;
+  const twins: Twin[] = [];
+  // Two forks on one row a floor apart would cross each other's roads.
+  const near = new Set<string>();
+  LANE_ROWS.forEach((ra, lane) => {
+    const choices = new Set<number>([
+      ...crossings.filter((c) => c.from === lane).map((c) => c.floor),
+      ...branches.filter((b) => b.lane === lane).map((b) => b.depart),
+    ]);
+    // A fork's place sits on floor p + 1 and rejoins on p + 2, so its parent p is at most top - 2.
+    for (let g = 1; g <= top - 2; g++) {
+      if ([...choices].some((c) => c >= g && c <= g + gap)) continue;
+      for (let p = Math.min(g + gap, top - 2); p >= g; p--) {
+        const f = p + 1;
+        if (!free(f) || fixedFloors[f] !== undefined) continue;
+        const rows = rng.shuffle(
+          [ra - 1, ra + 1].filter(
+            (r) => r >= 0 && r < columns && !claims.has(`${f}:${r}`) && !near.has(`${f}:${r}`),
+          ),
+        );
+        const row = rows[0];
+        if (row === undefined) continue;
+        claims.add(`${f}:${row}`);
+        for (const d of [-1, 0, 1]) near.add(`${f + d}:${row}`);
+        twins.push({ lane, floor: f, row });
+        choices.add(p);
+        break;
+      }
+    }
+  });
+  return twins;
 }
 
 /** Lanes and crossings only, laid out without draws: the fallback when every pass fails. */
@@ -200,7 +257,7 @@ function fallbackLayout(act: ActDef): Layout {
   for (const row of LANE_ROWS) for (let f = 1; f <= top; f++) claims.add(`${f}:${row}`);
   const pairFloors: number[][] = LANE_ROWS.slice(1).map(() => []);
   const crossings = placeCrossings(act, null, claims, pairFloors);
-  return { branches: [], crossings: crossings ?? [] };
+  return { branches: [], crossings: crossings ?? [], twins: [] };
 }
 
 /**
@@ -265,6 +322,14 @@ export function generateMap(
   }
   for (const c of layout.crossings)
     road(nodeId(c.floor, LANE_ROWS[c.from] as number), nodeId(c.floor + 1, LANE_ROWS[c.to] as number));
+  // Lane forks: typed like lane places, and the fork rule below keeps them unlike the lane's own place.
+  for (const t of layout.twins) {
+    const ra = LANE_ROWS[t.lane] as number;
+    const id = add(t.floor, t.row, t.lane);
+    (nodes[id] as Draft).twin = true;
+    road(nodeId(t.floor - 1, ra), id);
+    road(id, nodeId(t.floor + 1, ra));
+  }
   nodes[boss] = { id: boss, floor: floors, col: centre, type: 'boss', next: [] };
   for (const [id, list] of next) {
     const n = nodes[id];
@@ -298,7 +363,10 @@ export function generateMap(
     const theme: LaneTheme | undefined = n.lane !== undefined ? themeDefs[n.lane] : undefined;
     return (Object.entries(act.map.kinds) as [NodeType, { weight: number }][])
       .filter(([t, k]) => k.weight > 0 && inWindow(t, n.floor) && !banned.has(t))
-      .map(([t, k]) => [t, theme?.kinds.includes(t) ? k.weight * theme.boost : k.weight] as const);
+      .map(([t, k]) => {
+        const w = theme?.kinds.includes(t) ? k.weight * theme.boost : k.weight;
+        return [t, n.twin && FIGHTS.has(t) ? w * act.map.lanes.forkFightBoost : w] as const;
+      });
   };
   const restsIn = new Map<number, number>();
   const typed = new Set<NodeId>();
