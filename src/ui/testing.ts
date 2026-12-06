@@ -5,7 +5,6 @@
 import {
   BOARD_W,
   HALF,
-  simulate,
   type BattleInput,
   type BattleResult,
   type GameCtx,
@@ -240,68 +239,4 @@ export function randomTeam(ctx: GameCtx, side: Team, size: number, rand: () => n
       ...cellFor(d.stats.range > 1),
     };
   });
-}
-
-/** How far a match is from even, and the win rate it was measured at. */
-export interface EvenMatch {
-  readonly setup: TestSetup;
-  /** Your side's win rate over `fights`. */
-  readonly rate: number;
-  readonly fights: number;
-}
-
-/**
- * Looks for a close match (spec 0078): a random team of yours, then enemy teams, each measured over a
- * few fights, keeping the one nearest an even split and changing one of its units at a time. A team
- * that lands inside `tolerance` is measured again over more fights before it counts. `step` runs for
- * about `ms` and says whether the search is over.
- */
-export function evenMatchSearch(
-  ctx: GameCtx,
-  size: number,
-  rand: () => number,
-  opts: { quick?: number; confirm?: number; tolerance?: number; maxTries?: number } = {},
-): { step: (ms: number) => boolean; best: () => EvenMatch | null; tries: () => number } {
-  const quick = opts.quick ?? 24;
-  const confirm = opts.confirm ?? 100;
-  const tolerance = opts.tolerance ?? 0.06;
-  const maxTries = opts.maxTries ?? 80;
-  const player = randomTeam(ctx, 'player', size, rand);
-  let best: EvenMatch | null = null;
-  let tries = 0;
-  let done = false;
-  const seedBase = Math.floor(rand() * 1e9);
-  const measure = (s: TestSetup, n: number): number => {
-    let wins = 0;
-    for (let i = 0; i < n; i++)
-      if (simulate(toBattleInput(s, seedBase + tries * 1000 + i), ctx).winner === 'player') wins++;
-    return wins / n;
-  };
-  /** A new enemy: at first a fresh one, later the best so far with one unit rerolled. */
-  const nextEnemy = (): TestUnit[] => {
-    const fresh = randomTeam(ctx, 'enemy', size, rand);
-    if (!best || rand() < 0.3) return fresh;
-    const enemy = teamOf(best.setup, 'enemy');
-    const k = Math.floor(rand() * enemy.length);
-    const swap = fresh[k] ?? fresh[0];
-    return enemy.map((u, i) => (i === k && swap ? { ...swap, x: u.x, y: u.y } : u));
-  };
-  const step = (ms: number): boolean => {
-    const until = performance.now() + ms;
-    while (!done && performance.now() < until) {
-      tries++;
-      const setup: TestSetup = { units: [...player, ...nextEnemy()] };
-      const rate = measure(setup, quick);
-      if (!best || Math.abs(rate - 0.5) < Math.abs(best.rate - 0.5)) {
-        if (Math.abs(rate - 0.5) <= tolerance) {
-          const sure = measure(setup, confirm);
-          best = { setup, rate: sure, fights: confirm };
-          if (Math.abs(sure - 0.5) <= tolerance) done = true;
-        } else best = { setup, rate, fights: quick };
-      }
-      if (tries >= maxTries) done = true;
-    }
-    return done;
-  };
-  return { step, best: () => best, tries: () => tries };
 }

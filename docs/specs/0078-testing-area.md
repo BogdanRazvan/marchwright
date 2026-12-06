@@ -33,12 +33,28 @@ or its save.
 - **Simulate ×50 / ×200 / ×1000.** Runs the fights with seeds `seed .. seed + n - 1` on the main thread in
   14 ms slices (a progress bar, Stop), then shows your win rate, the mean fight length and per unit
   means of damage dealt, taken, healing and how often it was standing. Any edit stops a running batch.
-- **Random even match.** Builds two random teams of the chosen size (1 to 8 a side; 1 or 2 star
-  recruits, 0 to 2 combined items each, melee in front, ranged behind) and keeps trying enemy teams
-  until your side wins about half the fights. Each try is measured over 24 fights; the best so far gets
-  one unit rerolled (or, 30% of the time, a whole new team). A try within 6 points of 50% is measured
-  again over 100 fights and counts only if it holds. It stops after 80 tries, keeping the closest, and
-  says how many it tried and the win rate it measured. Any edit stops it.
+- **Random even match.** Puts two close teams of the chosen size (1 to 8 a side) on the board at once,
+  with no fights first. It draws from a bank of matches proven close (40 to 60% over 100 or more
+  fights) on the current balance; with none of that size, it uses the match model's guess and says so.
+- **Match model** (`src/ui/matchModel.ts`). A unit's strength is √(effective health × damage per second)
+  from its stats with items and synergies, times a learned factor for its kind and each item; a side's
+  chance is σ(k · ln(S_you / S_enemy)). Measured: random fights are mostly one-sided (85% of random 5 a
+  side matches end above 80% for one side), the stats alone pick the winner of those 83% of the time,
+  but they can't find the rare even ones, hence the bank.
+- **Learning from misses.** After every batch of 50 or more fights the report shows the prediction, the
+  measured rate and, when they differ by more than 10 points, why: the side the model underrated and the
+  units that did far more or less than their share of strength said (work = damage dealt + healing +
+  half the damage taken). The model takes one logistic regression step from it, and the miss is logged
+  in the model file. A batch of 100 or more fights adds the line-up to the bank when it was close and
+  drops it when it wasn't.
+- **Save fight stats.** Appends the last batch (both line-ups with items and cells, seeds, win rate,
+  prediction and reason, the per unit table) to `docs/playtest/fight-stats.md`, through a dev server
+  endpoint (`src/tools/testingSaves.ts`, `npm run dev` only); without it the entry downloads as a file.
+- **Files.** `docs/playtest/match-model.json` (the model and its latest misses) and
+  `docs/playtest/even-matches.json` (the bank) are read and written by the testing area through the same
+  endpoints, with this browser's storage as the fallback. `npm run match-model` trains the model on
+  random fights and refills the bank (12 per size; about 4 minutes); run it after a balance change, as a
+  bank match measured on another balance is not used.
 - **Remembered.** The setup is kept in `localStorage` (`marchwright.testing`); on load, unknown units or
   items and off-board cells are dropped.
 
@@ -51,4 +67,6 @@ or its save.
 ## Assumed
 
 - Open ground only (no terrain), no run bonuses or enemy floor scaling.
+- The model and the bank are committed files, so every session (and the agent) sees what was learned.
+- "Not close" means more than 10 points from the prediction, or from 50% for the bank.
 - Title screen only, not the pause menu during a run.

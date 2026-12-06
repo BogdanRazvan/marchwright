@@ -2550,3 +2550,17 @@ for 3, 5 and 7 a side.
 
 Follow up: plain roads. The two dark wheel ruts and the green grass crown down each road read as stray
 lines from the battle camera; a road is now a packed earth bed on grassy verges with stones at its edges.
+
+## Change: testing area even matches come at once and learn from misses (2026-12-07, spec 0078)
+
+Random even match no longer fights 80 candidates first. It draws from a bank of matches proven close
+(`docs/playtest/even-matches.json`, 12 per size from 1 to 8 a side, built by `npm run match-model`), or
+uses a strength model's guess when a size has none. Each batch then shows predicted against measured,
+and why a miss happened; the model learns from it (`docs/playtest/match-model.json`) and the bank keeps
+or drops the line-up. Save fight stats appends the batch to `docs/playtest/fight-stats.md` for
+rebalancing.
+
+Measured: random 5 a side fights are mostly one-sided (66 of 150 above 80% for one side, 60 below 20%);
+the stats-only model picks the winner of those 109 of 131 times, but 1000 training rounds left its even
+guesses 30 to 40 points off 50%, so the bank carries the instant matches. Filling it took 132 to 251
+tries per size. A bank match measured 56% over 200 fights in the browser (51% when banked).

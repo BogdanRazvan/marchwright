@@ -60,6 +60,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   the arena goes through the ink patch, or it renders smooth and stands out.
 - Tooltip numbers come from tokens like `{0.0}` that resolve against the data; never type a number
   into a description by hand.
+- Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,
+  spec 0078) and the `misses` in `docs/playtest/match-model.json`. After a balance change, run
+  `npm run match-model`: the even-match bank only keeps matches measured on the current balance.
 - Balance is checked with numbers, not feel: run the matching tool (`sim`, `evolutions`,
   `factions`, `stars`, `comps`) before and after a tuning change, and record the before and after
   in `docs/PLAN.md`.

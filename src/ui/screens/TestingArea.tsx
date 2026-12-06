@@ -30,9 +30,25 @@ import { useGame } from '../store';
 import '../testing.css';
 import { isTyping } from '../typing';
 import {
+  bankAdd,
+  bankDrop,
+  bankFor,
+  CLOSE_POINTS,
+  DEFAULT_MODEL,
+  EMPTY_BANK,
+  evenMatch,
+  explain,
+  fightStatsMarkdown,
+  fingerprint,
+  learn,
+  predict,
+  type MatchBank,
+  type MatchModel,
+} from '../matchModel';
+import { loadBank, loadModel, saveBank, saveFightStats, saveModel } from '../testingFiles';
+import {
   addResult,
   clearSide,
-  evenMatchSearch,
   finish,
   loadSetup,
   mirror,
@@ -48,7 +64,6 @@ import {
   unitAt,
   update,
   type BatchSummary,
-  type EvenMatch,
   type TestSetup,
 } from '../testing';
 
@@ -75,6 +90,22 @@ function startDrag(e: React.DragEvent, what: NonNullable<Pick>): void {
 
 const isOurDrag = (e: React.DragEvent): boolean => e.dataTransfer.types.includes(DRAG_TYPE);
 
+interface LastBatch {
+  readonly setup: TestSetup;
+  readonly summary: BatchSummary;
+  readonly seed: number;
+  readonly predicted: number;
+  readonly from: string;
+  readonly reason: string;
+}
+
+/** Now as "2026-12-07 00:24", local time. */
+const localStamp = (): string => {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
 const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 
 export function TestingArea() {
@@ -87,17 +118,34 @@ export function TestingArea() {
   const [batch, setBatch] = useState<{ done: number; of: number; summary: BatchSummary | null } | null>(null);
   const cancel = useRef(false);
   const [teamSize, setTeamSize] = useState(5);
-  const [search, setSearch] = useState<{ running: boolean; tries: number; best: EvenMatch | null } | null>(
+  /** What the match model learned so far, and the matches proven close (spec 0078). */
+  const model = useRef<MatchModel>(DEFAULT_MODEL);
+  const bank = useRef<MatchBank>(EMPTY_BANK);
+  const [bankSize, setBankSize] = useState(0);
+  const balance = useMemo(() => fingerprint(ctx), [ctx]);
+  /** The even match on the board: its predicted win rate and where it came from. */
+  const [made, setMade] = useState<{ setup: TestSetup; predicted: number; from: 'bank' | 'model' } | null>(
     null,
   );
-  const searchCancel = useRef(false);
+  /** The last finished batch, kept for its report and the Save fight stats button. */
+  const [last, setLast] = useState<LastBatch | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    void loadModel().then((m) => (model.current = m));
+    void loadBank().then((b) => {
+      bank.current = b;
+      setBankSize(bankFor(b, teamSize, balance).length);
+    });
+    // Loaded once; the team size's count follows below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => setBankSize(bankFor(bank.current, teamSize, balance).length), [teamSize, balance]);
 
   useEffect(() => saveSetup(setup), [setup]);
   // A running batch stops when the screen closes.
   useEffect(
     () => () => {
       cancel.current = true;
-      searchCancel.current = true;
     },
     [],
   );
@@ -108,8 +156,6 @@ export function TestingArea() {
   const seed = (): number => (seedText.trim() === '' ? randomSeed() : Number.parseInt(seedText, 10) || 1);
 
   const edit = (s: TestSetup): void => {
-    searchCancel.current = true;
-    setSearch(null);
     // A change stops a running batch: its numbers would be for the old setup.
     cancel.current = true;
     setSetup(s);
@@ -168,29 +214,73 @@ export function TestingArea() {
       const until = performance.now() + 14;
       while (i < n && performance.now() < until)
         addResult(tally, simulate(toBattleInput(setup, base + i++), ctx));
-      setBatch({ done: i, of: n, summary: i >= n ? finish(tally, tps) : null });
+      const summary = i >= n ? finish(tally, tps) : null;
+      setBatch({ done: i, of: n, summary });
+      if (summary) learnFrom(setup, summary, base);
       if (i < n) setTimeout(step, 0);
     };
     setTimeout(step, 0);
   };
 
-  /** Builds two random teams close to an even split (spec 0078), a slice per frame. */
+  /**
+   * After a batch (spec 0078): compare with the prediction, say why it missed, learn, and keep the bank
+   * honest: a match proven close over 100+ fights joins it, a banked one that wasn't close leaves it.
+   */
+  const learnFrom = (on: TestSetup, summary: BatchSummary, base: number): void => {
+    const key = JSON.stringify(on);
+    const ours = made && JSON.stringify(made.setup) === key ? made : null;
+    const predicted = ours?.predicted ?? predict(ctx, model.current, on);
+    const from = ours ? (ours.from === 'bank' ? 'proven close earlier' : 'model guess') : 'model';
+    const reason = explain(ctx, model.current, on, summary, predicted);
+    const rate = summary.playerWins / Math.max(1, summary.fights);
+    if (summary.fights >= 50) {
+      model.current = learn(ctx, model.current, on, summary, new Date().toISOString()).model;
+      saveModel(model.current);
+    }
+    if (summary.fights >= 100) {
+      const before = bank.current;
+      const close = Math.abs(rate - 0.5) <= CLOSE_POINTS;
+      bank.current = close
+        ? bankAdd(before, { setup: on, rate, fights: summary.fights, balance })
+        : bankDrop(before, on);
+      if (bank.current.matches.length !== before.matches.length || close) saveBank(bank.current);
+      setBankSize(bankFor(bank.current, teamSize, balance).length);
+    }
+    setSaved(null);
+    setLast({ setup: on, summary, seed: base, predicted, from, reason });
+  };
+
+  /** Two close teams right away (spec 0078): a proven match from the bank, else the model's guess. */
   const findEven = (): void => {
-    cancel.current = true;
-    searchCancel.current = false;
-    const search = evenMatchSearch(ctx, teamSize, Math.random);
-    setSearch({ running: true, tries: 0, best: null });
-    setBatch(null);
+    const m = evenMatch(ctx, model.current, bank.current, teamSize, Math.random, setup);
+    edit(m.setup);
+    setMade(m);
     setPick(null);
-    const step = (): void => {
-      if (searchCancel.current) return setSearch(null);
-      const over = search.step(30);
-      const best = search.best();
-      setSearch({ running: !over, tries: search.tries(), best });
-      if (best) setSetup(best.setup);
-      if (!over) setTimeout(step, 0);
-    };
-    setTimeout(step, 0);
+  };
+
+  const saveStats = async (): Promise<void> => {
+    if (!last) return;
+    const md = fightStatsMarkdown(
+      ctx,
+      localStamp(),
+      last.setup,
+      last.summary,
+      last.seed,
+      last.predicted,
+      last.from,
+      last.reason,
+    );
+    const file = await saveFightStats(md);
+    if (file) setSaved(`Saved to ${file}`);
+    else {
+      // A built game has no dev server: hand the entry over as a file instead.
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }));
+      a.download = 'fight-stats.md';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setSaved('No dev server: downloaded fight-stats.md');
+    }
   };
 
   // Esc: drop what is held, else leave. The fight view handles its own keys.
@@ -355,9 +445,8 @@ export function TestingArea() {
             <div className="ta-batch">
               <button
                 className="btn"
-                disabled={search?.running === true}
                 onClick={findEven}
-                title="Two random teams, rerolled until each side wins about half the fights"
+                title="Two teams that win about half the fights each: proven ones first, else the model's guess"
               >
                 Random even match
               </button>
@@ -372,20 +461,20 @@ export function TestingArea() {
                   </option>
                 ))}
               </select>
-              {search?.running && (
-                <button className="btn" onClick={() => (searchCancel.current = true)}>
-                  Stop
-                </button>
-              )}
             </div>
-            {search && (
+            {made && JSON.stringify(made.setup) === JSON.stringify(setup) && (
               <span className="dim small ta-search">
-                {search.running ? `Trying teams… ${search.tries}` : `${search.tries} teams tried`}
-                {search.best &&
-                  `: you win ${Math.round(search.best.rate * 100)}% over ${search.best.fights} fights`}
+                {made.from === 'bank'
+                  ? `Proven close: you won ${Math.round(made.predicted * 100)}% when it was measured.`
+                  : `No proven match of this size yet: the model's guess, you win ${Math.round(made.predicted * 100)}%. Simulate ×200 to check it.`}
               </span>
             )}
-            {!ready && !search && <span className="dim small">Both sides need at least one unit.</span>}
+            {!made && (
+              <span className="dim small ta-search">
+                {bankSize} proven close matches of {teamSize} a side
+              </span>
+            )}
+            {!ready && <span className="dim small">Both sides need at least one unit.</span>}
           </div>
         </div>
         <div className="ta-side">
@@ -424,7 +513,15 @@ export function TestingArea() {
               </div>
             )
           )}
-          {batch && <BatchReport batch={batch} onCancel={() => (cancel.current = true)} />}
+          {batch && (
+            <BatchReport
+              batch={batch}
+              onCancel={() => (cancel.current = true)}
+              last={batch.summary && last?.summary === batch.summary ? last : null}
+              saved={saved}
+              onSave={() => void saveStats()}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -728,9 +825,15 @@ function UnitEditor({
 function BatchReport({
   batch,
   onCancel,
+  last,
+  saved,
+  onSave,
 }: {
   batch: { done: number; of: number; summary: BatchSummary | null };
   onCancel: () => void;
+  last: LastBatch | null;
+  saved: string | null;
+  onSave: () => void;
 }) {
   const { ctx } = useGame();
   const s = batch.summary;
@@ -784,6 +887,24 @@ function BatchReport({
           ))}
         </tbody>
       </table>
+      {last && (
+        <p
+          className={`ta-reason small ${Math.abs(last.summary.playerWins / last.summary.fights - last.predicted) > 0.1 ? 'miss' : ''}`}
+        >
+          {last.reason}
+        </p>
+      )}
+      <div className="ta-save">
+        <button
+          className="btn"
+          onClick={onSave}
+          disabled={!last}
+          title="Append this batch to docs/playtest/fight-stats.md"
+        >
+          Save fight stats
+        </button>
+        {saved && <span className="dim small">{saved}</span>}
+      </div>
     </div>
   );
 }

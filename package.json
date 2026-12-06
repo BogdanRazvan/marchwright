@@ -22,6 +22,7 @@
     "evolutions": "tsx src/tools/evolutions.ts",
     "stars": "tsx src/tools/stars.ts",
     "comps": "tsx src/tools/comps.ts",
+    "match-model": "tsx src/tools/matchModel.ts",
     "terrain": "tsx src/tools/terrain.ts",
     "history": "tsx src/tools/history.ts",
     "assets": "tsx src/tools/genAssets.ts",

@@ -353,3 +353,17 @@
   box-shadow: none;
   padding: 0;
 }
+.ta-reason {
+  margin: 0;
+  color: var(--dust);
+  line-height: 1.4;
+}
+.ta-reason.miss {
+  color: color-mix(in srgb, var(--enemy) 45%, var(--parchment));
+}
+.ta-save {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}

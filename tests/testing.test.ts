@@ -4,7 +4,6 @@ import { createGameCtx } from '../src/content';
 import {
   addResult,
   clearSide,
-  evenMatchSearch,
   EMPTY_SETUP,
   finish,
   mirror,
@@ -94,17 +93,5 @@ describe('testing area setup (spec 0078)', () => {
       expect(u.y).toBeLessThan(4);
       expect(u.items.length).toBeLessThanOrEqual(ctx.config.run.itemSlots);
     }
-  });
-
-  it('searches for a match close to an even split', () => {
-    let k = 7;
-    const rand = (): number => (k = (k * 9301 + 49297) % 233280) / 233280;
-    const search = evenMatchSearch(ctx, 3, rand, { quick: 8, confirm: 16, tolerance: 0.2, maxTries: 12 });
-    while (!search.step(1000));
-    const best = search.best();
-    expect(best).not.toBeNull();
-    expect(teamOf(best!.setup, 'player')).toHaveLength(3);
-    expect(teamOf(best!.setup, 'enemy')).toHaveLength(3);
-    expect(search.tries()).toBeLessThanOrEqual(12);
   });
 });

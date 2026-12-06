@@ -1,0 +1,1733 @@
+{
+  "version": 1,
+  "matches": [
+    {
+      "setup": {
+        "units": [
+          { "def": "shambler", "items": [], "x": 3, "y": 4 },
+          { "def": "shambler", "items": [], "x": 4, "y": 3 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "deadeye", "items": ["lifebloom_staff", "riposte_buckler"], "x": 3, "y": 7 },
+          { "def": "onmyoji", "items": ["giantslayer"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.42,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "runemaster", "items": ["bulwark_plate"], "x": 3, "y": 7 },
+          { "def": "onmyoji", "items": ["riposte_buckler", "thorn_gauntlet"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.45,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "samanera_monk", "items": [], "x": 3, "y": 4 },
+          { "def": "samanera_monk", "items": [], "x": 4, "y": 3 }
+        ]
+      },
+      "rate": 0.55,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "ofuda_scribe", "items": ["echo_charm", "frost_sigil"], "x": 3, "y": 7 },
+          { "def": "oathsworn", "items": ["battle_hymn"], "x": 4, "y": 3 }
+        ]
+      },
+      "rate": 0.45,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bone_bishop", "items": [], "x": 3, "y": 7 },
+          { "def": "bone_bishop", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.44,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "priest", "items": [], "x": 3, "y": 7 },
+          { "def": "priest", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.42,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bone_priest", "items": [], "x": 3, "y": 7 },
+          { "def": "bone_priest", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.46,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "berserker", "items": [], "x": 3, "y": 4 },
+          { "def": "berserker", "items": [], "x": 4, "y": 3 }
+        ]
+      },
+      "rate": 0.56,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "dao_initiate", "items": [], "x": 3, "y": 7 },
+          { "def": "dao_initiate", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "pestilent", "items": ["giantslayer"], "x": 3, "y": 7 },
+          { "def": "sekiwake", "items": ["echo_charm", "riposte_buckler"], "x": 4, "y": 3 }
+        ]
+      },
+      "rate": 0.59,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "paladin", "items": ["wellspring", "runed_aegis"], "x": 3, "y": 4 },
+          { "def": "bone_bishop", "items": ["spellblade", "wardens_sigil"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.54,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "marshal", "items": ["second_wind"], "x": 3, "y": 4 },
+          { "def": "bhikkhu_monk", "items": ["frost_sigil", "lifebloom_staff"], "x": 4, "y": 4 },
+          { "def": "death_knight", "items": ["riposte_buckler"], "x": 4, "y": 3 },
+          { "def": "bone_bishop", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.5,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "scout", "items": ["echo_charm", "hasty_chalice"], "x": 3, "y": 4 },
+          { "def": "lich", "items": ["thorn_gauntlet"], "x": 3, "y": 7 },
+          { "def": "knight", "items": ["stormfeather"], "x": 4, "y": 3 },
+          { "def": "winter_lord", "items": ["frost_sigil"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.43,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "chunin", "items": [], "x": 3, "y": 4 },
+          { "def": "ghoul", "items": ["wardens_sigil", "spellblade"], "x": 4, "y": 4 },
+          { "def": "knight", "items": [], "x": 4, "y": 3 },
+          { "def": "deadeye", "items": ["bloodfang", "lifebloom_staff"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.42,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "scout", "items": [], "x": 3, "y": 4 },
+          { "def": "samanera_monk", "items": [], "x": 4, "y": 4 },
+          { "def": "barrow_wight", "items": [], "x": 4, "y": 3 },
+          { "def": "ashigaru", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.47,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "banshee", "items": ["runed_aegis"], "x": 3, "y": 4 },
+          { "def": "gravedigger", "items": [], "x": 3, "y": 7 },
+          { "def": "bone_bishop", "items": [], "x": 4, "y": 0 },
+          { "def": "bone_collector", "items": ["thorn_gauntlet"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.42,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bone_collector", "items": ["spellblade"], "x": 3, "y": 7 },
+          { "def": "bone_collector", "items": [], "x": 4, "y": 7 },
+          { "def": "banshee", "items": ["giantslayer"], "x": 4, "y": 3 },
+          { "def": "bearsark", "items": ["bloodfang"], "x": 3, "y": 3 }
+        ]
+      },
+      "rate": 0.55,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "scout", "items": [], "x": 3, "y": 4 },
+          { "def": "daoist", "items": [], "x": 3, "y": 7 },
+          { "def": "knight", "items": ["riposte_buckler", "lifebloom_staff"], "x": 4, "y": 3 },
+          { "def": "foot_archer", "items": ["frost_sigil"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.53,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "grave_wight", "items": [], "x": 3, "y": 4 },
+          { "def": "oathsworn", "items": ["guardians_oath", "twinstrike"], "x": 4, "y": 4 },
+          { "def": "death_knight", "items": ["thorn_gauntlet"], "x": 4, "y": 3 },
+          { "def": "shade", "items": [], "x": 3, "y": 3 }
+        ]
+      },
+      "rate": 0.58,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "squire", "items": ["hasty_chalice"], "x": 3, "y": 4 },
+          { "def": "daoist", "items": [], "x": 3, "y": 7 },
+          { "def": "whaler", "items": ["bloodfang"], "x": 4, "y": 0 },
+          { "def": "dao_initiate", "items": ["titan_heart", "guardians_oath"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.46,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bone_collector", "items": [], "x": 3, "y": 7 },
+          { "def": "bone_priest", "items": [], "x": 4, "y": 7 },
+          { "def": "genin", "items": ["runed_aegis"], "x": 4, "y": 3 },
+          { "def": "necromancer", "items": ["runed_aegis"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.59,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "barrow_wight", "items": ["phoenix_feather", "bulwark_plate"], "x": 3, "y": 4 },
+          { "def": "shambler", "items": [], "x": 4, "y": 4 },
+          { "def": "raider", "items": [], "x": 4, "y": 3 },
+          { "def": "plague_bearer", "items": ["riposte_buckler", "stormfeather"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.42,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "lich", "items": [], "x": 3, "y": 7 },
+          { "def": "dao_initiate", "items": [], "x": 4, "y": 7 },
+          { "def": "deadeye", "items": ["guardians_oath"], "x": 4, "y": 0 },
+          { "def": "priest", "items": ["bulwark_plate"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.56,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "samanera_monk", "items": ["battle_hymn", "hasty_chalice"], "x": 3, "y": 4 },
+          { "def": "ice_priest", "items": ["second_wind", "riposte_buckler"], "x": 3, "y": 7 },
+          { "def": "dao_initiate", "items": ["twinstrike", "hasty_chalice"], "x": 4, "y": 7 },
+          { "def": "plague_bearer", "items": ["hasty_chalice", "bulwark_plate"], "x": 4, "y": 0 },
+          { "def": "longbowmen", "items": ["second_wind", "giantslayer"], "x": 3, "y": 0 },
+          { "def": "ballista", "items": ["bulwark_plate"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.46,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "ghoul", "items": ["thorn_gauntlet"], "x": 3, "y": 4 },
+          { "def": "gravedigger", "items": ["wardens_sigil"], "x": 3, "y": 7 },
+          { "def": "lich", "items": ["titan_heart", "bulwark_plate"], "x": 4, "y": 7 },
+          { "def": "bone_collector", "items": ["wellspring"], "x": 4, "y": 0 },
+          { "def": "onmyoji", "items": ["riposte_buckler", "echo_charm"], "x": 3, "y": 0 },
+          { "def": "dao_initiate", "items": ["guardians_oath", "echo_charm"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.53,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "valkyrie", "items": [], "x": 3, "y": 4 },
+          { "def": "ghoul", "items": ["stormfeather", "hasty_chalice"], "x": 4, "y": 4 },
+          { "def": "bone_collector", "items": ["twinstrike", "stormfeather"], "x": 3, "y": 7 },
+          { "def": "valkyrie", "items": ["titan_heart"], "x": 4, "y": 3 },
+          { "def": "squire", "items": [], "x": 3, "y": 3 },
+          { "def": "longbowmen", "items": ["hasty_chalice"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.45,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "genin", "items": ["hasty_chalice"], "x": 3, "y": 4 },
+          { "def": "chunin", "items": [], "x": 4, "y": 4 },
+          { "def": "winter_lord", "items": ["wellspring", "echo_charm"], "x": 3, "y": 7 },
+          { "def": "valkyrie", "items": [], "x": 4, "y": 3 },
+          { "def": "fallen_knight", "items": ["phoenix_feather"], "x": 3, "y": 3 },
+          { "def": "necromancer", "items": ["titan_heart"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.58,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "sekiwake", "items": ["guardians_oath", "stormfeather"], "x": 3, "y": 4 },
+          { "def": "ice_priest", "items": ["frost_sigil", "spellblade"], "x": 3, "y": 7 },
+          { "def": "whaler", "items": ["spellblade", "wardens_sigil"], "x": 4, "y": 7 },
+          { "def": "scout", "items": ["spellblade", "frost_sigil"], "x": 4, "y": 3 },
+          { "def": "paladin", "items": ["bulwark_plate"], "x": 3, "y": 3 },
+          { "def": "sekiwake", "items": ["phoenix_feather", "second_wind"], "x": 5, "y": 3 }
+        ]
+      },
+      "rate": 0.58,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "grave_wight", "items": [], "x": 3, "y": 4 },
+          { "def": "squire", "items": ["second_wind", "stormfeather"], "x": 4, "y": 4 },
+          { "def": "shambler", "items": ["echo_charm", "thorn_gauntlet"], "x": 2, "y": 4 },
+          { "def": "squire", "items": [], "x": 4, "y": 3 },
+          { "def": "shieldmaiden", "items": [], "x": 3, "y": 3 },
+          { "def": "monk", "items": ["giantslayer", "echo_charm"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.58,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "reaver", "items": ["titan_heart"], "x": 3, "y": 4 },
+          { "def": "bone_bishop", "items": [], "x": 3, "y": 7 },
+          { "def": "bone_priest", "items": ["titan_heart", "thorn_gauntlet"], "x": 4, "y": 7 },
+          { "def": "grave_wight", "items": ["spellblade", "bloodfang"], "x": 4, "y": 3 },
+          { "def": "plague_bearer", "items": ["riposte_buckler"], "x": 4, "y": 0 },
+          { "def": "longbowmen", "items": [], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.49,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "raider", "items": ["lifebloom_staff", "twinstrike"], "x": 3, "y": 4 },
+          { "def": "whaler", "items": [], "x": 3, "y": 7 },
+          { "def": "deadeye", "items": ["wellspring"], "x": 4, "y": 7 },
+          { "def": "rikishi", "items": ["phoenix_feather"], "x": 4, "y": 3 },
+          { "def": "knight", "items": ["second_wind", "frost_sigil"], "x": 3, "y": 3 },
+          { "def": "rune_carver", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.55,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bearsark", "items": [], "x": 3, "y": 4 },
+          { "def": "winter_lord", "items": [], "x": 3, "y": 7 },
+          { "def": "monk", "items": ["hasty_chalice"], "x": 4, "y": 7 },
+          { "def": "berserker", "items": [], "x": 4, "y": 3 },
+          { "def": "monk", "items": ["giantslayer", "wardens_sigil"], "x": 4, "y": 0 },
+          { "def": "longbowmen", "items": ["twinstrike", "echo_charm"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.41,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "runemaster", "items": [], "x": 3, "y": 7 },
+          { "def": "whaler", "items": [], "x": 4, "y": 7 },
+          { "def": "ballista", "items": [], "x": 2, "y": 7 },
+          { "def": "genin", "items": ["bulwark_plate"], "x": 4, "y": 3 },
+          { "def": "reaver", "items": ["archmages_orb", "stormfeather"], "x": 3, "y": 3 },
+          { "def": "runemaster", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.57,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "marshal", "items": ["wardens_sigil"], "x": 3, "y": 4 },
+          { "def": "pestilent", "items": ["thorn_gauntlet"], "x": 3, "y": 7 },
+          { "def": "dao_initiate", "items": [], "x": 4, "y": 7 },
+          { "def": "shieldmaiden", "items": ["hasty_chalice", "hasty_chalice"], "x": 4, "y": 3 },
+          { "def": "bone_collector", "items": ["wardens_sigil", "spellblade"], "x": 4, "y": 0 },
+          { "def": "pestilent", "items": [], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.52,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "shade", "items": ["echo_charm", "wardens_sigil"], "x": 3, "y": 4 },
+          { "def": "pestilent", "items": [], "x": 3, "y": 7 },
+          { "def": "bone_priest", "items": ["bloodfang", "second_wind"], "x": 4, "y": 7 },
+          { "def": "ghoul", "items": ["stormfeather", "wellspring"], "x": 4, "y": 3 },
+          { "def": "ice_priest", "items": ["bloodfang", "giantslayer"], "x": 4, "y": 0 },
+          { "def": "ballista", "items": ["stormfeather", "echo_charm"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.59,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "genin", "items": [], "x": 3, "y": 4 },
+          { "def": "runemaster", "items": ["echo_charm"], "x": 3, "y": 7 },
+          { "def": "foot_archer", "items": ["second_wind"], "x": 4, "y": 7 },
+          { "def": "catapult", "items": ["thorn_gauntlet"], "x": 2, "y": 7 },
+          { "def": "chunin", "items": ["wardens_sigil", "guardians_oath"], "x": 4, "y": 3 },
+          { "def": "squire", "items": ["phoenix_feather"], "x": 3, "y": 3 },
+          { "def": "pestilent", "items": ["echo_charm", "riposte_buckler"], "x": 4, "y": 0 },
+          { "def": "bone_archer", "items": ["wardens_sigil", "battle_hymn"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.46,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "pestilent", "items": [], "x": 3, "y": 7 },
+          { "def": "winter_lord", "items": ["giantslayer", "riposte_buckler"], "x": 4, "y": 7 },
+          { "def": "harpooner", "items": ["archmages_orb"], "x": 2, "y": 7 },
+          { "def": "monk", "items": ["riposte_buckler", "titan_heart"], "x": 5, "y": 7 },
+          { "def": "genin", "items": ["riposte_buckler"], "x": 4, "y": 3 },
+          { "def": "berserker", "items": [], "x": 3, "y": 3 },
+          { "def": "lich", "items": ["phoenix_feather"], "x": 4, "y": 0 },
+          { "def": "longbowmen", "items": ["hasty_chalice"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.41,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "reaver", "items": [], "x": 3, "y": 4 },
+          { "def": "ofuda_scribe", "items": ["thorn_gauntlet"], "x": 3, "y": 7 },
+          { "def": "priest", "items": ["twinstrike", "wellspring"], "x": 4, "y": 7 },
+          { "def": "ofuda_scribe", "items": ["wardens_sigil"], "x": 2, "y": 7 },
+          { "def": "scout", "items": ["giantslayer"], "x": 4, "y": 3 },
+          { "def": "berserker", "items": ["twinstrike", "giantslayer"], "x": 3, "y": 3 },
+          { "def": "chunin", "items": [], "x": 5, "y": 3 },
+          { "def": "rune_carver", "items": ["echo_charm", "battle_hymn"], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.4,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "rikishi", "items": ["archmages_orb"], "x": 3, "y": 4 },
+          { "def": "valkyrie", "items": ["guardians_oath", "guardians_oath"], "x": 4, "y": 4 },
+          { "def": "bone_bishop", "items": ["archmages_orb"], "x": 3, "y": 7 },
+          { "def": "winter_lord", "items": [], "x": 4, "y": 7 },
+          { "def": "valkyrie", "items": ["phoenix_feather"], "x": 4, "y": 3 },
+          { "def": "death_knight", "items": ["wellspring", "guardians_oath"], "x": 3, "y": 3 },
+          { "def": "lich", "items": ["wellspring", "riposte_buckler"], "x": 4, "y": 0 },
+          { "def": "lich", "items": [], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.53,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "berserker", "items": ["giantslayer", "stormfeather"], "x": 3, "y": 4 },
+          { "def": "bone_collector", "items": ["guardians_oath"], "x": 3, "y": 7 },
+          { "def": "ice_priest", "items": ["giantslayer"], "x": 4, "y": 7 },
+          { "def": "lich", "items": ["giantslayer", "riposte_buckler"], "x": 2, "y": 7 },
+          { "def": "raider", "items": ["runed_aegis"], "x": 4, "y": 3 },
+          { "def": "lich", "items": ["frost_sigil", "wardens_sigil"], "x": 4, "y": 0 },
+          { "def": "deadeye", "items": ["twinstrike", "guardians_oath"], "x": 3, "y": 0 },
+          { "def": "foot_archer", "items": [], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.57,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "barrow_wight", "items": [], "x": 3, "y": 4 },
+          { "def": "rune_carver", "items": ["runed_aegis"], "x": 3, "y": 7 },
+          { "def": "bone_archer", "items": ["guardians_oath", "lifebloom_staff"], "x": 4, "y": 7 },
+          { "def": "daoist", "items": ["twinstrike", "hasty_chalice"], "x": 2, "y": 7 },
+          { "def": "gravedigger", "items": ["giantslayer", "runed_aegis"], "x": 4, "y": 0 },
+          { "def": "deadeye", "items": ["twinstrike", "second_wind"], "x": 3, "y": 0 },
+          { "def": "priest", "items": ["wellspring"], "x": 5, "y": 0 },
+          { "def": "ofuda_scribe", "items": ["spellblade"], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.43,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "barrow_wight", "items": ["archmages_orb", "twinstrike"], "x": 3, "y": 4 },
+          { "def": "plague_bearer", "items": ["twinstrike", "archmages_orb"], "x": 3, "y": 7 },
+          { "def": "bone_archer", "items": [], "x": 4, "y": 7 },
+          { "def": "daoist", "items": [], "x": 2, "y": 7 },
+          { "def": "sekiwake", "items": [], "x": 4, "y": 3 },
+          { "def": "chunin", "items": ["battle_hymn", "spellblade"], "x": 3, "y": 3 },
+          { "def": "necromancer", "items": ["giantslayer"], "x": 4, "y": 0 },
+          { "def": "ballista", "items": [], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.56,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "raider", "items": ["bloodfang"], "x": 3, "y": 4 },
+          { "def": "necromancer", "items": ["twinstrike", "spellblade"], "x": 3, "y": 7 },
+          { "def": "onmyoji", "items": ["second_wind", "stormfeather"], "x": 4, "y": 7 },
+          { "def": "longbowmen", "items": ["frost_sigil", "guardians_oath"], "x": 2, "y": 7 },
+          { "def": "banshee", "items": ["wellspring"], "x": 4, "y": 3 },
+          { "def": "barrow_wight", "items": ["spellblade", "bloodfang"], "x": 3, "y": 3 },
+          { "def": "pestilent", "items": ["frost_sigil"], "x": 4, "y": 0 },
+          { "def": "dao_initiate", "items": ["archmages_orb", "frost_sigil"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.52,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "winter_lord", "items": ["wellspring", "hasty_chalice"], "x": 3, "y": 7 },
+          { "def": "bone_archer", "items": ["bloodfang"], "x": 4, "y": 7 },
+          { "def": "onmyoji", "items": ["guardians_oath", "titan_heart"], "x": 2, "y": 7 },
+          { "def": "dao_initiate", "items": ["guardians_oath", "second_wind"], "x": 5, "y": 7 },
+          { "def": "barrow_wight", "items": [], "x": 4, "y": 3 },
+          { "def": "grave_wight", "items": ["phoenix_feather"], "x": 3, "y": 3 },
+          { "def": "necromancer", "items": ["lifebloom_staff", "wardens_sigil"], "x": 4, "y": 0 },
+          { "def": "lich", "items": ["titan_heart", "archmages_orb"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "oathsworn", "items": ["spellblade"], "x": 3, "y": 4 },
+          { "def": "rikishi", "items": [], "x": 4, "y": 4 },
+          { "def": "shieldmaiden", "items": ["bloodfang", "twinstrike"], "x": 2, "y": 4 },
+          { "def": "raider", "items": ["hasty_chalice", "bulwark_plate"], "x": 5, "y": 4 },
+          { "def": "fallen_knight", "items": [], "x": 4, "y": 3 },
+          { "def": "bone_bishop", "items": ["battle_hymn"], "x": 4, "y": 0 },
+          { "def": "monk", "items": ["bulwark_plate"], "x": 3, "y": 0 },
+          { "def": "monk", "items": [], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.58,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "fallen_knight", "items": ["titan_heart", "guardians_oath"], "x": 3, "y": 4 },
+          { "def": "oathsworn", "items": ["wellspring", "second_wind"], "x": 4, "y": 4 },
+          { "def": "harpooner", "items": ["bloodfang", "second_wind"], "x": 3, "y": 7 },
+          { "def": "catapult", "items": [], "x": 4, "y": 7 },
+          { "def": "berserker", "items": ["wellspring", "hasty_chalice"], "x": 4, "y": 3 },
+          { "def": "paladin", "items": ["bloodfang", "thorn_gauntlet"], "x": 3, "y": 3 },
+          { "def": "genin", "items": ["thorn_gauntlet"], "x": 5, "y": 3 },
+          { "def": "ice_priest", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.57,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bone_priest", "items": [], "x": 3, "y": 7 },
+          { "def": "bone_archer", "items": ["twinstrike", "frost_sigil"], "x": 4, "y": 7 },
+          { "def": "dao_initiate", "items": ["titan_heart", "giantslayer"], "x": 2, "y": 7 },
+          { "def": "catapult", "items": ["guardians_oath", "guardians_oath"], "x": 5, "y": 7 },
+          { "def": "shambler", "items": ["bloodfang", "spellblade"], "x": 4, "y": 3 },
+          { "def": "valkyrie", "items": ["hasty_chalice"], "x": 3, "y": 3 },
+          { "def": "oathsworn", "items": ["bulwark_plate"], "x": 5, "y": 3 },
+          { "def": "harpooner", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.47,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "reaver", "items": [], "x": 3, "y": 4 },
+          { "def": "ashigaru", "items": [], "x": 3, "y": 7 },
+          { "def": "harpooner", "items": ["archmages_orb", "thorn_gauntlet"], "x": 4, "y": 7 },
+          { "def": "foot_archer", "items": ["bloodfang"], "x": 2, "y": 7 },
+          { "def": "longbowmen", "items": ["second_wind"], "x": 5, "y": 7 },
+          { "def": "grave_wight", "items": ["wardens_sigil"], "x": 4, "y": 3 },
+          { "def": "shambler", "items": ["riposte_buckler"], "x": 3, "y": 3 },
+          { "def": "ice_priest", "items": [], "x": 4, "y": 0 },
+          { "def": "necromancer", "items": [], "x": 3, "y": 0 },
+          { "def": "bone_archer", "items": ["giantslayer"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.54,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "shambler", "items": [], "x": 3, "y": 4 },
+          { "def": "chunin", "items": ["wellspring", "second_wind"], "x": 4, "y": 4 },
+          { "def": "marshal", "items": ["phoenix_feather", "wardens_sigil"], "x": 2, "y": 4 },
+          { "def": "necromancer", "items": ["battle_hymn"], "x": 3, "y": 7 },
+          { "def": "monk", "items": [], "x": 4, "y": 7 },
+          { "def": "shambler", "items": ["second_wind"], "x": 4, "y": 3 },
+          { "def": "chunin", "items": ["phoenix_feather"], "x": 3, "y": 3 },
+          { "def": "oathsworn", "items": ["hasty_chalice"], "x": 5, "y": 3 },
+          { "def": "gokenin", "items": ["spellblade", "runed_aegis"], "x": 4, "y": 0 },
+          { "def": "monk", "items": ["bulwark_plate"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.55,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "shade", "items": [], "x": 3, "y": 4 },
+          { "def": "fallen_knight", "items": ["titan_heart"], "x": 4, "y": 4 },
+          { "def": "bhikkhu_monk", "items": [], "x": 2, "y": 4 },
+          { "def": "bone_archer", "items": [], "x": 3, "y": 7 },
+          { "def": "daoist", "items": ["wellspring", "runed_aegis"], "x": 4, "y": 7 },
+          { "def": "shade", "items": [], "x": 4, "y": 3 },
+          { "def": "bhikkhu_monk", "items": [], "x": 3, "y": 3 },
+          { "def": "scout", "items": ["second_wind"], "x": 5, "y": 3 },
+          { "def": "gravedigger", "items": ["thorn_gauntlet"], "x": 4, "y": 0 },
+          { "def": "daoist", "items": ["riposte_buckler", "guardians_oath"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.48,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "marshal", "items": [], "x": 3, "y": 4 },
+          { "def": "whaler", "items": [], "x": 3, "y": 7 },
+          { "def": "pestilent", "items": ["wellspring"], "x": 4, "y": 7 },
+          { "def": "pestilent", "items": [], "x": 2, "y": 7 },
+          { "def": "catapult", "items": ["lifebloom_staff", "echo_charm"], "x": 5, "y": 7 },
+          { "def": "scout", "items": ["second_wind"], "x": 4, "y": 3 },
+          { "def": "ghoul", "items": ["wardens_sigil", "archmages_orb"], "x": 3, "y": 3 },
+          { "def": "winter_lord", "items": ["spellblade"], "x": 4, "y": 0 },
+          { "def": "ofuda_scribe", "items": ["hasty_chalice"], "x": 3, "y": 0 },
+          { "def": "catapult", "items": ["spellblade", "frost_sigil"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.43,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "paladin", "items": ["battle_hymn"], "x": 3, "y": 4 },
+          { "def": "knight", "items": ["archmages_orb", "bloodfang"], "x": 4, "y": 4 },
+          { "def": "priest", "items": [], "x": 3, "y": 7 },
+          { "def": "dao_initiate", "items": ["riposte_buckler"], "x": 4, "y": 7 },
+          { "def": "catapult", "items": ["giantslayer"], "x": 2, "y": 7 },
+          { "def": "banshee", "items": ["thorn_gauntlet", "lifebloom_staff"], "x": 4, "y": 3 },
+          { "def": "berserker", "items": ["hasty_chalice"], "x": 3, "y": 3 },
+          { "def": "barrow_wight", "items": [], "x": 5, "y": 3 },
+          { "def": "gokenin", "items": ["second_wind", "phoenix_feather"], "x": 4, "y": 0 },
+          { "def": "deadeye", "items": ["echo_charm", "guardians_oath"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.49,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "valkyrie", "items": [], "x": 3, "y": 4 },
+          { "def": "paladin", "items": [], "x": 4, "y": 4 },
+          { "def": "bone_collector", "items": [], "x": 3, "y": 7 },
+          { "def": "monk", "items": [], "x": 4, "y": 7 },
+          { "def": "catapult", "items": [], "x": 2, "y": 7 },
+          { "def": "paladin", "items": ["guardians_oath"], "x": 4, "y": 3 },
+          { "def": "ashigaru", "items": ["titan_heart"], "x": 4, "y": 0 },
+          { "def": "pestilent", "items": [], "x": 3, "y": 0 },
+          { "def": "runemaster", "items": ["wellspring"], "x": 5, "y": 0 },
+          { "def": "bone_bishop", "items": ["spellblade"], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "berserker", "items": [], "x": 3, "y": 4 },
+          { "def": "berserker", "items": [], "x": 4, "y": 4 },
+          { "def": "pestilent", "items": [], "x": 3, "y": 7 },
+          { "def": "ice_priest", "items": ["phoenix_feather"], "x": 4, "y": 7 },
+          { "def": "lich", "items": ["hasty_chalice", "bloodfang"], "x": 2, "y": 7 },
+          { "def": "genin", "items": ["thorn_gauntlet"], "x": 4, "y": 3 },
+          { "def": "knight", "items": ["runed_aegis", "lifebloom_staff"], "x": 3, "y": 3 },
+          { "def": "sekiwake", "items": ["echo_charm", "phoenix_feather"], "x": 5, "y": 3 },
+          { "def": "bone_bishop", "items": [], "x": 4, "y": 0 },
+          { "def": "longbowmen", "items": ["second_wind"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.53,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "scout", "items": ["lifebloom_staff", "frost_sigil"], "x": 3, "y": 4 },
+          { "def": "barrow_wight", "items": ["runed_aegis"], "x": 4, "y": 4 },
+          { "def": "bone_priest", "items": ["riposte_buckler", "wardens_sigil"], "x": 3, "y": 7 },
+          { "def": "dao_initiate", "items": ["battle_hymn"], "x": 4, "y": 7 },
+          { "def": "ballista", "items": ["phoenix_feather", "phoenix_feather"], "x": 2, "y": 7 },
+          { "def": "scout", "items": [], "x": 4, "y": 3 },
+          { "def": "shieldmaiden", "items": ["riposte_buckler", "runed_aegis"], "x": 3, "y": 3 },
+          { "def": "bhikkhu_monk", "items": [], "x": 5, "y": 3 },
+          { "def": "plague_bearer", "items": ["echo_charm", "spellblade"], "x": 4, "y": 0 },
+          { "def": "monk", "items": ["riposte_buckler"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.45,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "chunin", "items": ["runed_aegis", "titan_heart"], "x": 3, "y": 4 },
+          { "def": "banshee", "items": [], "x": 4, "y": 4 },
+          { "def": "squire", "items": ["guardians_oath", "thorn_gauntlet"], "x": 2, "y": 4 },
+          { "def": "plague_bearer", "items": [], "x": 3, "y": 7 },
+          { "def": "whaler", "items": ["twinstrike"], "x": 4, "y": 7 },
+          { "def": "reaver", "items": [], "x": 4, "y": 3 },
+          { "def": "sekiwake", "items": ["bloodfang"], "x": 3, "y": 3 },
+          { "def": "death_knight", "items": ["titan_heart"], "x": 5, "y": 3 },
+          { "def": "banshee", "items": ["riposte_buckler"], "x": 2, "y": 3 },
+          { "def": "ballista", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.45,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "raider", "items": ["giantslayer", "titan_heart"], "x": 3, "y": 4 },
+          { "def": "grave_wight", "items": ["spellblade", "thorn_gauntlet"], "x": 4, "y": 4 },
+          { "def": "reaver", "items": ["riposte_buckler", "second_wind"], "x": 2, "y": 4 },
+          { "def": "chunin", "items": [], "x": 5, "y": 4 },
+          { "def": "pestilent", "items": ["wellspring"], "x": 3, "y": 7 },
+          { "def": "knight", "items": ["riposte_buckler", "wellspring"], "x": 4, "y": 3 },
+          { "def": "fallen_knight", "items": ["riposte_buckler"], "x": 3, "y": 3 },
+          { "def": "gravedigger", "items": ["twinstrike", "frost_sigil"], "x": 4, "y": 0 },
+          { "def": "lich", "items": [], "x": 3, "y": 0 },
+          { "def": "foot_archer", "items": ["giantslayer", "echo_charm"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.55,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "valkyrie", "items": ["runed_aegis"], "x": 3, "y": 4 },
+          { "def": "pestilent", "items": ["stormfeather"], "x": 3, "y": 7 },
+          { "def": "harpooner", "items": ["titan_heart"], "x": 4, "y": 7 },
+          { "def": "necromancer", "items": ["lifebloom_staff", "thorn_gauntlet"], "x": 2, "y": 7 },
+          { "def": "runemaster", "items": ["bloodfang"], "x": 5, "y": 7 },
+          { "def": "ghoul", "items": ["battle_hymn", "guardians_oath"], "x": 4, "y": 3 },
+          { "def": "valkyrie", "items": ["echo_charm", "second_wind"], "x": 3, "y": 3 },
+          { "def": "bone_collector", "items": ["bulwark_plate"], "x": 4, "y": 0 },
+          { "def": "runemaster", "items": [], "x": 3, "y": 0 },
+          { "def": "bone_archer", "items": ["bulwark_plate", "bulwark_plate"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "pestilent", "items": ["bloodfang"], "x": 3, "y": 7 },
+          { "def": "lich", "items": [], "x": 4, "y": 7 },
+          { "def": "rune_carver", "items": [], "x": 2, "y": 7 },
+          { "def": "longbowmen", "items": ["hasty_chalice"], "x": 5, "y": 7 },
+          { "def": "longbowmen", "items": ["wardens_sigil", "archmages_orb"], "x": 1, "y": 7 },
+          { "def": "bhikkhu_monk", "items": ["thorn_gauntlet", "wardens_sigil"], "x": 4, "y": 3 },
+          { "def": "genin", "items": ["echo_charm"], "x": 3, "y": 3 },
+          { "def": "lich", "items": ["hasty_chalice", "battle_hymn"], "x": 4, "y": 0 },
+          { "def": "bone_collector", "items": ["phoenix_feather"], "x": 3, "y": 0 },
+          { "def": "deadeye", "items": ["wardens_sigil"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "shambler", "items": ["riposte_buckler", "giantslayer"], "x": 3, "y": 4 },
+          { "def": "sekiwake", "items": ["battle_hymn"], "x": 4, "y": 4 },
+          { "def": "sekiwake", "items": [], "x": 2, "y": 4 },
+          { "def": "berserker", "items": ["titan_heart", "thorn_gauntlet"], "x": 5, "y": 4 },
+          { "def": "barrow_wight", "items": [], "x": 1, "y": 4 },
+          { "def": "whaler", "items": ["frost_sigil", "runed_aegis"], "x": 3, "y": 7 },
+          { "def": "bearsark", "items": ["riposte_buckler", "frost_sigil"], "x": 4, "y": 3 },
+          { "def": "knight", "items": ["lifebloom_staff", "second_wind"], "x": 3, "y": 3 },
+          { "def": "grave_wight", "items": ["battle_hymn"], "x": 5, "y": 3 },
+          { "def": "grave_wight", "items": ["bloodfang"], "x": 2, "y": 3 },
+          { "def": "ice_priest", "items": ["wellspring", "wellspring"], "x": 4, "y": 0 },
+          { "def": "whaler", "items": ["bloodfang", "giantslayer"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.4,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "gravedigger", "items": ["hasty_chalice", "wardens_sigil"], "x": 3, "y": 7 },
+          { "def": "bone_collector", "items": [], "x": 4, "y": 7 },
+          { "def": "runemaster", "items": [], "x": 2, "y": 7 },
+          { "def": "dao_initiate", "items": ["titan_heart", "bloodfang"], "x": 5, "y": 7 },
+          { "def": "catapult", "items": ["bloodfang"], "x": 1, "y": 7 },
+          { "def": "catapult", "items": ["stormfeather", "titan_heart"], "x": 6, "y": 7 },
+          { "def": "valkyrie", "items": ["wellspring"], "x": 4, "y": 3 },
+          { "def": "barrow_wight", "items": ["echo_charm"], "x": 3, "y": 3 },
+          { "def": "shambler", "items": ["hasty_chalice"], "x": 5, "y": 3 },
+          { "def": "bone_priest", "items": [], "x": 4, "y": 0 },
+          { "def": "winter_lord", "items": ["riposte_buckler", "giantslayer"], "x": 3, "y": 0 },
+          { "def": "ofuda_scribe", "items": ["stormfeather", "thorn_gauntlet"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.46,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bhikkhu_monk", "items": ["bulwark_plate"], "x": 3, "y": 4 },
+          { "def": "paladin", "items": ["giantslayer"], "x": 4, "y": 4 },
+          { "def": "valkyrie", "items": [], "x": 2, "y": 4 },
+          { "def": "knight", "items": ["bulwark_plate", "second_wind"], "x": 5, "y": 4 },
+          { "def": "grave_wight", "items": ["frost_sigil"], "x": 1, "y": 4 },
+          { "def": "whaler", "items": ["hasty_chalice", "bloodfang"], "x": 3, "y": 7 },
+          { "def": "marshal", "items": ["bulwark_plate"], "x": 4, "y": 3 },
+          { "def": "valkyrie", "items": ["titan_heart"], "x": 3, "y": 3 },
+          { "def": "sekiwake", "items": ["wellspring", "battle_hymn"], "x": 5, "y": 3 },
+          { "def": "whaler", "items": ["stormfeather", "riposte_buckler"], "x": 4, "y": 0 },
+          { "def": "deadeye", "items": ["giantslayer"], "x": 3, "y": 0 },
+          { "def": "foot_archer", "items": [], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.46,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "grave_wight", "items": [], "x": 3, "y": 4 },
+          { "def": "bhikkhu_monk", "items": ["battle_hymn", "runed_aegis"], "x": 4, "y": 4 },
+          { "def": "gokenin", "items": [], "x": 3, "y": 7 },
+          { "def": "monk", "items": [], "x": 4, "y": 7 },
+          { "def": "priest", "items": [], "x": 2, "y": 7 },
+          { "def": "catapult", "items": [], "x": 5, "y": 7 },
+          { "def": "grave_wight", "items": [], "x": 4, "y": 3 },
+          { "def": "squire", "items": [], "x": 3, "y": 3 },
+          { "def": "gokenin", "items": ["riposte_buckler", "hasty_chalice"], "x": 4, "y": 0 },
+          { "def": "lich", "items": ["twinstrike"], "x": 3, "y": 0 },
+          { "def": "ice_priest", "items": ["thorn_gauntlet"], "x": 5, "y": 0 },
+          { "def": "onmyoji", "items": [], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.56,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "barrow_wight", "items": ["archmages_orb", "battle_hymn"], "x": 3, "y": 4 },
+          { "def": "ghoul", "items": ["wellspring", "second_wind"], "x": 4, "y": 4 },
+          { "def": "shade", "items": [], "x": 2, "y": 4 },
+          { "def": "gokenin", "items": ["bulwark_plate"], "x": 3, "y": 7 },
+          { "def": "bone_archer", "items": ["riposte_buckler", "lifebloom_staff"], "x": 4, "y": 7 },
+          { "def": "ballista", "items": [], "x": 2, "y": 7 },
+          { "def": "barrow_wight", "items": ["riposte_buckler", "spellblade"], "x": 4, "y": 3 },
+          { "def": "shade", "items": [], "x": 3, "y": 3 },
+          { "def": "ghoul", "items": [], "x": 5, "y": 3 },
+          { "def": "samanera_monk", "items": ["riposte_buckler", "wellspring"], "x": 2, "y": 3 },
+          { "def": "barrow_wight", "items": ["giantslayer"], "x": 6, "y": 3 },
+          { "def": "pestilent", "items": [], "x": 4, "y": 0 }
+        ]
+      },
+      "rate": 0.42,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "rikishi", "items": [], "x": 3, "y": 4 },
+          { "def": "paladin", "items": ["giantslayer", "second_wind"], "x": 4, "y": 4 },
+          { "def": "runemaster", "items": ["thorn_gauntlet", "titan_heart"], "x": 3, "y": 7 },
+          { "def": "whaler", "items": ["battle_hymn", "bulwark_plate"], "x": 4, "y": 7 },
+          { "def": "bone_priest", "items": ["twinstrike"], "x": 2, "y": 7 },
+          { "def": "bone_archer", "items": [], "x": 5, "y": 7 },
+          { "def": "knight", "items": ["second_wind"], "x": 4, "y": 3 },
+          { "def": "berserker", "items": ["battle_hymn", "battle_hymn"], "x": 3, "y": 3 },
+          { "def": "shambler", "items": [], "x": 5, "y": 3 },
+          { "def": "lich", "items": ["thorn_gauntlet", "spellblade"], "x": 4, "y": 0 },
+          { "def": "longbowmen", "items": ["runed_aegis"], "x": 3, "y": 0 },
+          { "def": "ballista", "items": [], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.55,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "reaver", "items": ["second_wind", "runed_aegis"], "x": 3, "y": 4 },
+          { "def": "valkyrie", "items": ["twinstrike", "spellblade"], "x": 4, "y": 4 },
+          { "def": "lich", "items": ["thorn_gauntlet", "riposte_buckler"], "x": 3, "y": 7 },
+          { "def": "harpooner", "items": ["bulwark_plate"], "x": 4, "y": 7 },
+          { "def": "lich", "items": ["thorn_gauntlet", "battle_hymn"], "x": 2, "y": 7 },
+          { "def": "deadeye", "items": ["phoenix_feather"], "x": 5, "y": 7 },
+          { "def": "knight", "items": ["titan_heart", "twinstrike"], "x": 4, "y": 3 },
+          { "def": "marshal", "items": [], "x": 3, "y": 3 },
+          { "def": "sekiwake", "items": ["echo_charm", "echo_charm"], "x": 5, "y": 3 },
+          { "def": "reaver", "items": [], "x": 2, "y": 3 },
+          { "def": "runemaster", "items": ["stormfeather"], "x": 4, "y": 0 },
+          { "def": "runemaster", "items": ["runed_aegis", "thorn_gauntlet"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.53,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "samanera_monk", "items": ["wardens_sigil"], "x": 3, "y": 4 },
+          { "def": "grave_wight", "items": ["battle_hymn", "giantslayer"], "x": 4, "y": 4 },
+          { "def": "marshal", "items": ["battle_hymn"], "x": 2, "y": 4 },
+          { "def": "genin", "items": ["wardens_sigil", "echo_charm"], "x": 5, "y": 4 },
+          { "def": "lich", "items": ["bulwark_plate", "spellblade"], "x": 3, "y": 7 },
+          { "def": "bone_bishop", "items": [], "x": 4, "y": 7 },
+          { "def": "samanera_monk", "items": ["wardens_sigil", "second_wind"], "x": 4, "y": 3 },
+          { "def": "squire", "items": ["titan_heart", "lifebloom_staff"], "x": 3, "y": 3 },
+          { "def": "runemaster", "items": ["wellspring", "spellblade"], "x": 4, "y": 0 },
+          { "def": "gravedigger", "items": [], "x": 3, "y": 0 },
+          { "def": "whaler", "items": [], "x": 5, "y": 0 },
+          { "def": "dao_initiate", "items": [], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.54,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "paladin", "items": ["lifebloom_staff"], "x": 3, "y": 4 },
+          { "def": "sekiwake", "items": ["lifebloom_staff"], "x": 4, "y": 4 },
+          { "def": "shieldmaiden", "items": ["thorn_gauntlet"], "x": 2, "y": 4 },
+          { "def": "genin", "items": [], "x": 5, "y": 4 },
+          { "def": "bone_bishop", "items": [], "x": 3, "y": 7 },
+          { "def": "harpooner", "items": ["twinstrike", "archmages_orb"], "x": 4, "y": 7 },
+          { "def": "reaver", "items": ["spellblade"], "x": 4, "y": 3 },
+          { "def": "death_knight", "items": ["frost_sigil"], "x": 3, "y": 3 },
+          { "def": "shambler", "items": ["bulwark_plate", "titan_heart"], "x": 5, "y": 3 },
+          { "def": "knight", "items": [], "x": 2, "y": 3 },
+          { "def": "rune_carver", "items": ["phoenix_feather"], "x": 4, "y": 0 },
+          { "def": "ballista", "items": ["hasty_chalice", "echo_charm"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "death_knight", "items": ["titan_heart"], "x": 3, "y": 4 },
+          { "def": "valkyrie", "items": ["twinstrike", "second_wind"], "x": 4, "y": 4 },
+          { "def": "bearsark", "items": ["wardens_sigil", "twinstrike"], "x": 2, "y": 4 },
+          { "def": "scout", "items": ["second_wind"], "x": 5, "y": 4 },
+          { "def": "runemaster", "items": ["guardians_oath", "spellblade"], "x": 3, "y": 7 },
+          { "def": "onmyoji", "items": ["second_wind"], "x": 4, "y": 7 },
+          { "def": "banshee", "items": ["runed_aegis", "battle_hymn"], "x": 4, "y": 3 },
+          { "def": "bearsark", "items": ["archmages_orb", "lifebloom_staff"], "x": 3, "y": 3 },
+          { "def": "valkyrie", "items": ["echo_charm"], "x": 5, "y": 3 },
+          { "def": "deadeye", "items": [], "x": 4, "y": 0 },
+          { "def": "foot_archer", "items": ["archmages_orb"], "x": 3, "y": 0 },
+          { "def": "catapult", "items": ["riposte_buckler", "spellblade"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.57,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "grave_wight", "items": ["hasty_chalice"], "x": 3, "y": 4 },
+          { "def": "scout", "items": ["battle_hymn", "second_wind"], "x": 4, "y": 4 },
+          { "def": "shieldmaiden", "items": ["bulwark_plate"], "x": 2, "y": 4 },
+          { "def": "bone_bishop", "items": [], "x": 3, "y": 7 },
+          { "def": "onmyoji", "items": ["phoenix_feather"], "x": 4, "y": 7 },
+          { "def": "onmyoji", "items": ["wardens_sigil", "wellspring"], "x": 2, "y": 7 },
+          { "def": "valkyrie", "items": [], "x": 4, "y": 3 },
+          { "def": "chunin", "items": ["guardians_oath", "runed_aegis"], "x": 3, "y": 3 },
+          { "def": "oathsworn", "items": [], "x": 5, "y": 3 },
+          { "def": "banshee", "items": [], "x": 2, "y": 3 },
+          { "def": "knight", "items": [], "x": 6, "y": 3 },
+          { "def": "squire", "items": ["wardens_sigil", "runed_aegis"], "x": 1, "y": 3 }
+        ]
+      },
+      "rate": 0.52,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bearsark", "items": [], "x": 3, "y": 4 },
+          { "def": "shieldmaiden", "items": ["wardens_sigil", "twinstrike"], "x": 4, "y": 4 },
+          { "def": "bhikkhu_monk", "items": ["twinstrike", "phoenix_feather"], "x": 2, "y": 4 },
+          { "def": "bearsark", "items": [], "x": 5, "y": 4 },
+          { "def": "monk", "items": [], "x": 3, "y": 7 },
+          { "def": "ofuda_scribe", "items": ["battle_hymn"], "x": 4, "y": 7 },
+          { "def": "rune_carver", "items": ["echo_charm"], "x": 4, "y": 0 },
+          { "def": "rune_carver", "items": ["frost_sigil", "battle_hymn"], "x": 3, "y": 0 },
+          { "def": "gravedigger", "items": ["twinstrike"], "x": 5, "y": 0 },
+          { "def": "gravedigger", "items": ["stormfeather"], "x": 2, "y": 0 },
+          { "def": "bone_archer", "items": ["giantslayer"], "x": 6, "y": 0 },
+          { "def": "catapult", "items": ["stormfeather"], "x": 1, "y": 0 }
+        ]
+      },
+      "rate": 0.41,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "genin", "items": ["thorn_gauntlet", "lifebloom_staff"], "x": 3, "y": 4 },
+          { "def": "bhikkhu_monk", "items": [], "x": 4, "y": 4 },
+          { "def": "scout", "items": [], "x": 2, "y": 4 },
+          { "def": "death_knight", "items": [], "x": 5, "y": 4 },
+          { "def": "ashigaru", "items": [], "x": 3, "y": 7 },
+          { "def": "runemaster", "items": [], "x": 4, "y": 7 },
+          { "def": "deadeye", "items": ["wellspring"], "x": 2, "y": 7 },
+          { "def": "oathsworn", "items": ["echo_charm", "hasty_chalice"], "x": 4, "y": 3 },
+          { "def": "bhikkhu_monk", "items": ["wardens_sigil", "battle_hymn"], "x": 3, "y": 3 },
+          { "def": "marshal", "items": [], "x": 5, "y": 3 },
+          { "def": "gokenin", "items": [], "x": 4, "y": 0 },
+          { "def": "gokenin", "items": [], "x": 3, "y": 0 },
+          { "def": "plague_bearer", "items": ["lifebloom_staff"], "x": 5, "y": 0 },
+          { "def": "bone_bishop", "items": [], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.52,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "ghoul", "items": ["frost_sigil"], "x": 3, "y": 4 },
+          { "def": "berserker", "items": ["lifebloom_staff", "riposte_buckler"], "x": 4, "y": 4 },
+          { "def": "scout", "items": [], "x": 2, "y": 4 },
+          { "def": "bone_bishop", "items": ["wellspring", "echo_charm"], "x": 3, "y": 7 },
+          { "def": "runemaster", "items": ["battle_hymn", "thorn_gauntlet"], "x": 4, "y": 7 },
+          { "def": "necromancer", "items": ["second_wind"], "x": 2, "y": 7 },
+          { "def": "foot_archer", "items": ["bloodfang"], "x": 5, "y": 7 },
+          { "def": "bhikkhu_monk", "items": ["guardians_oath"], "x": 4, "y": 3 },
+          { "def": "knight", "items": [], "x": 3, "y": 3 },
+          { "def": "berserker", "items": ["second_wind", "wellspring"], "x": 5, "y": 3 },
+          { "def": "bone_priest", "items": ["titan_heart"], "x": 4, "y": 0 },
+          { "def": "rune_carver", "items": ["phoenix_feather"], "x": 3, "y": 0 },
+          { "def": "necromancer", "items": ["giantslayer"], "x": 5, "y": 0 },
+          { "def": "daoist", "items": ["phoenix_feather", "guardians_oath"], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.57,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "scout", "items": ["battle_hymn", "guardians_oath"], "x": 3, "y": 4 },
+          { "def": "paladin", "items": ["stormfeather"], "x": 4, "y": 4 },
+          { "def": "valkyrie", "items": [], "x": 2, "y": 4 },
+          { "def": "squire", "items": [], "x": 5, "y": 4 },
+          { "def": "shambler", "items": [], "x": 1, "y": 4 },
+          { "def": "bone_bishop", "items": ["second_wind"], "x": 3, "y": 7 },
+          { "def": "harpooner", "items": [], "x": 4, "y": 7 },
+          { "def": "samanera_monk", "items": ["echo_charm", "echo_charm"], "x": 4, "y": 3 },
+          { "def": "genin", "items": ["twinstrike"], "x": 3, "y": 3 },
+          { "def": "bone_bishop", "items": ["bloodfang"], "x": 4, "y": 0 },
+          { "def": "rune_carver", "items": [], "x": 3, "y": 0 },
+          { "def": "runemaster", "items": [], "x": 5, "y": 0 },
+          { "def": "foot_archer", "items": ["battle_hymn"], "x": 2, "y": 0 },
+          { "def": "longbowmen", "items": [], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.5,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "grave_wight", "items": [], "x": 3, "y": 4 },
+          { "def": "knight", "items": [], "x": 4, "y": 4 },
+          { "def": "knight", "items": [], "x": 2, "y": 4 },
+          { "def": "banshee", "items": ["wellspring", "echo_charm"], "x": 5, "y": 4 },
+          { "def": "bone_collector", "items": ["giantslayer", "echo_charm"], "x": 3, "y": 7 },
+          { "def": "necromancer", "items": [], "x": 4, "y": 7 },
+          { "def": "onmyoji", "items": ["twinstrike"], "x": 2, "y": 7 },
+          { "def": "chunin", "items": ["bloodfang"], "x": 4, "y": 3 },
+          { "def": "knight", "items": [], "x": 3, "y": 3 },
+          { "def": "bone_priest", "items": [], "x": 4, "y": 0 },
+          { "def": "foot_archer", "items": [], "x": 3, "y": 0 },
+          { "def": "bone_archer", "items": [], "x": 5, "y": 0 },
+          { "def": "onmyoji", "items": ["battle_hymn"], "x": 2, "y": 0 },
+          { "def": "daoist", "items": [], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.45,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "scout", "items": ["wellspring", "wardens_sigil"], "x": 3, "y": 4 },
+          { "def": "samanera_monk", "items": [], "x": 4, "y": 4 },
+          { "def": "barrow_wight", "items": ["riposte_buckler"], "x": 2, "y": 4 },
+          { "def": "shade", "items": ["twinstrike"], "x": 5, "y": 4 },
+          { "def": "reaver", "items": ["giantslayer", "archmages_orb"], "x": 1, "y": 4 },
+          { "def": "bone_bishop", "items": [], "x": 3, "y": 7 },
+          { "def": "rune_carver", "items": ["wellspring", "runed_aegis"], "x": 4, "y": 7 },
+          { "def": "scout", "items": ["thorn_gauntlet"], "x": 4, "y": 3 },
+          { "def": "rikishi", "items": [], "x": 3, "y": 3 },
+          { "def": "barrow_wight", "items": ["lifebloom_staff", "hasty_chalice"], "x": 5, "y": 3 },
+          { "def": "fallen_knight", "items": ["lifebloom_staff"], "x": 2, "y": 3 },
+          { "def": "shieldmaiden", "items": [], "x": 6, "y": 3 },
+          { "def": "lich", "items": [], "x": 4, "y": 0 },
+          { "def": "dao_initiate", "items": ["giantslayer", "phoenix_feather"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.4,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "shieldmaiden", "items": [], "x": 3, "y": 4 },
+          { "def": "death_knight", "items": ["phoenix_feather"], "x": 4, "y": 4 },
+          { "def": "scout", "items": ["echo_charm"], "x": 2, "y": 4 },
+          { "def": "bearsark", "items": [], "x": 5, "y": 4 },
+          { "def": "shieldmaiden", "items": ["guardians_oath"], "x": 1, "y": 4 },
+          { "def": "gokenin", "items": ["stormfeather", "lifebloom_staff"], "x": 3, "y": 7 },
+          { "def": "runemaster", "items": ["lifebloom_staff"], "x": 4, "y": 7 },
+          { "def": "scout", "items": [], "x": 4, "y": 3 },
+          { "def": "shieldmaiden", "items": ["lifebloom_staff"], "x": 3, "y": 3 },
+          { "def": "gokenin", "items": ["hasty_chalice", "frost_sigil"], "x": 4, "y": 0 },
+          { "def": "gokenin", "items": [], "x": 3, "y": 0 },
+          { "def": "bone_collector", "items": ["wellspring"], "x": 5, "y": 0 },
+          { "def": "gravedigger", "items": [], "x": 2, "y": 0 },
+          { "def": "deadeye", "items": ["guardians_oath", "riposte_buckler"], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.53,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "death_knight", "items": ["battle_hymn", "second_wind"], "x": 3, "y": 4 },
+          { "def": "grave_wight", "items": ["titan_heart", "archmages_orb"], "x": 4, "y": 4 },
+          { "def": "harpooner", "items": [], "x": 3, "y": 7 },
+          { "def": "deadeye", "items": ["battle_hymn"], "x": 4, "y": 7 },
+          { "def": "ofuda_scribe", "items": [], "x": 2, "y": 7 },
+          { "def": "ballista", "items": [], "x": 5, "y": 7 },
+          { "def": "catapult", "items": ["bloodfang", "thorn_gauntlet"], "x": 1, "y": 7 },
+          { "def": "bhikkhu_monk", "items": ["archmages_orb"], "x": 4, "y": 3 },
+          { "def": "marshal", "items": ["twinstrike"], "x": 3, "y": 3 },
+          { "def": "valkyrie", "items": [], "x": 5, "y": 3 },
+          { "def": "marshal", "items": [], "x": 2, "y": 3 },
+          { "def": "foot_archer", "items": [], "x": 4, "y": 0 },
+          { "def": "priest", "items": [], "x": 3, "y": 0 },
+          { "def": "ballista", "items": [], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.52,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "banshee", "items": ["wardens_sigil"], "x": 3, "y": 4 },
+          { "def": "grave_wight", "items": ["runed_aegis", "thorn_gauntlet"], "x": 4, "y": 4 },
+          { "def": "berserker", "items": [], "x": 2, "y": 4 },
+          { "def": "fallen_knight", "items": ["stormfeather", "archmages_orb"], "x": 5, "y": 4 },
+          { "def": "rune_carver", "items": ["stormfeather"], "x": 3, "y": 7 },
+          { "def": "bone_archer", "items": ["guardians_oath"], "x": 4, "y": 7 },
+          { "def": "dao_initiate", "items": ["frost_sigil", "lifebloom_staff"], "x": 2, "y": 7 },
+          { "def": "scout", "items": [], "x": 4, "y": 3 },
+          { "def": "banshee", "items": ["second_wind", "spellblade"], "x": 3, "y": 3 },
+          { "def": "rune_carver", "items": ["thorn_gauntlet"], "x": 4, "y": 0 },
+          { "def": "whaler", "items": ["spellblade", "stormfeather"], "x": 3, "y": 0 },
+          { "def": "monk", "items": [], "x": 5, "y": 0 },
+          { "def": "foot_archer", "items": ["twinstrike"], "x": 2, "y": 0 },
+          { "def": "longbowmen", "items": ["lifebloom_staff", "bloodfang"], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "paladin", "items": [], "x": 3, "y": 4 },
+          { "def": "shieldmaiden", "items": ["stormfeather", "echo_charm"], "x": 4, "y": 4 },
+          { "def": "valkyrie", "items": [], "x": 2, "y": 4 },
+          { "def": "marshal", "items": ["giantslayer"], "x": 5, "y": 4 },
+          { "def": "ice_priest", "items": ["echo_charm"], "x": 3, "y": 7 },
+          { "def": "ice_priest", "items": ["echo_charm", "runed_aegis"], "x": 4, "y": 7 },
+          { "def": "daoist", "items": ["giantslayer"], "x": 2, "y": 7 },
+          { "def": "scout", "items": ["archmages_orb", "frost_sigil"], "x": 4, "y": 3 },
+          { "def": "genin", "items": [], "x": 3, "y": 3 },
+          { "def": "paladin", "items": ["guardians_oath"], "x": 5, "y": 3 },
+          { "def": "knight", "items": ["riposte_buckler", "guardians_oath"], "x": 2, "y": 3 },
+          { "def": "onmyoji", "items": ["runed_aegis"], "x": 4, "y": 0 },
+          { "def": "longbowmen", "items": ["spellblade", "phoenix_feather"], "x": 3, "y": 0 },
+          { "def": "daoist", "items": ["frost_sigil"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.52,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "banshee", "items": [], "x": 3, "y": 4 },
+          { "def": "squire", "items": ["archmages_orb", "wardens_sigil"], "x": 4, "y": 4 },
+          { "def": "oathsworn", "items": ["phoenix_feather", "echo_charm"], "x": 2, "y": 4 },
+          { "def": "gokenin", "items": [], "x": 3, "y": 7 },
+          { "def": "ice_priest", "items": [], "x": 4, "y": 7 },
+          { "def": "runemaster", "items": [], "x": 2, "y": 7 },
+          { "def": "ballista", "items": ["battle_hymn", "wellspring"], "x": 5, "y": 7 },
+          { "def": "sekiwake", "items": [], "x": 4, "y": 3 },
+          { "def": "squire", "items": ["twinstrike", "twinstrike"], "x": 3, "y": 3 },
+          { "def": "gravedigger", "items": ["titan_heart", "bulwark_plate"], "x": 4, "y": 0 },
+          { "def": "ice_priest", "items": ["bloodfang", "thorn_gauntlet"], "x": 3, "y": 0 },
+          { "def": "runemaster", "items": [], "x": 5, "y": 0 },
+          { "def": "priest", "items": ["stormfeather", "bloodfang"], "x": 2, "y": 0 },
+          { "def": "ballista", "items": ["runed_aegis", "giantslayer"], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.47,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "scout", "items": ["riposte_buckler", "thorn_gauntlet"], "x": 3, "y": 4 },
+          { "def": "chunin", "items": ["giantslayer", "titan_heart"], "x": 4, "y": 4 },
+          { "def": "sekiwake", "items": [], "x": 2, "y": 4 },
+          { "def": "berserker", "items": ["guardians_oath"], "x": 5, "y": 4 },
+          { "def": "monk", "items": ["lifebloom_staff"], "x": 3, "y": 7 },
+          { "def": "monk", "items": [], "x": 4, "y": 7 },
+          { "def": "priest", "items": [], "x": 2, "y": 7 },
+          { "def": "oathsworn", "items": ["battle_hymn"], "x": 4, "y": 3 },
+          { "def": "fallen_knight", "items": ["stormfeather"], "x": 3, "y": 3 },
+          { "def": "scout", "items": [], "x": 5, "y": 3 },
+          { "def": "reaver", "items": ["battle_hymn"], "x": 2, "y": 3 },
+          { "def": "gokenin", "items": ["giantslayer", "echo_charm"], "x": 4, "y": 0 },
+          { "def": "deadeye", "items": [], "x": 3, "y": 0 },
+          { "def": "ofuda_scribe", "items": ["bloodfang"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.41,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bhikkhu_monk", "items": [], "x": 3, "y": 4 },
+          { "def": "bearsark", "items": ["second_wind"], "x": 4, "y": 4 },
+          { "def": "banshee", "items": ["giantslayer", "bloodfang"], "x": 2, "y": 4 },
+          { "def": "ashigaru", "items": ["battle_hymn"], "x": 3, "y": 7 },
+          { "def": "gravedigger", "items": ["second_wind", "hasty_chalice"], "x": 4, "y": 7 },
+          { "def": "gravedigger", "items": ["echo_charm", "phoenix_feather"], "x": 2, "y": 7 },
+          { "def": "onmyoji", "items": [], "x": 5, "y": 7 },
+          { "def": "reaver", "items": [], "x": 4, "y": 3 },
+          { "def": "squire", "items": ["guardians_oath", "archmages_orb"], "x": 3, "y": 3 },
+          { "def": "bone_bishop", "items": ["archmages_orb", "hasty_chalice"], "x": 4, "y": 0 },
+          { "def": "necromancer", "items": [], "x": 3, "y": 0 },
+          { "def": "pestilent", "items": [], "x": 5, "y": 0 },
+          { "def": "bone_collector", "items": ["twinstrike", "stormfeather"], "x": 2, "y": 0 },
+          { "def": "plague_bearer", "items": [], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.41,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "shade", "items": ["bulwark_plate", "wardens_sigil"], "x": 3, "y": 4 },
+          { "def": "squire", "items": ["riposte_buckler"], "x": 4, "y": 4 },
+          { "def": "berserker", "items": [], "x": 2, "y": 4 },
+          { "def": "gokenin", "items": ["lifebloom_staff"], "x": 3, "y": 7 },
+          { "def": "winter_lord", "items": [], "x": 4, "y": 7 },
+          { "def": "winter_lord", "items": ["giantslayer"], "x": 2, "y": 7 },
+          { "def": "pestilent", "items": [], "x": 5, "y": 7 },
+          { "def": "ballista", "items": [], "x": 1, "y": 7 },
+          { "def": "shambler", "items": ["wardens_sigil", "phoenix_feather"], "x": 4, "y": 3 },
+          { "def": "death_knight", "items": ["echo_charm", "bloodfang"], "x": 3, "y": 3 },
+          { "def": "rikishi", "items": [], "x": 5, "y": 3 },
+          { "def": "shieldmaiden", "items": ["frost_sigil", "wardens_sigil"], "x": 2, "y": 3 },
+          { "def": "necromancer", "items": ["wellspring", "stormfeather"], "x": 4, "y": 0 },
+          { "def": "ice_priest", "items": [], "x": 3, "y": 0 },
+          { "def": "runemaster", "items": ["stormfeather"], "x": 5, "y": 0 },
+          { "def": "monk", "items": ["lifebloom_staff"], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.4,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "samanera_monk", "items": ["wellspring", "thorn_gauntlet"], "x": 3, "y": 4 },
+          { "def": "paladin", "items": [], "x": 4, "y": 4 },
+          { "def": "scout", "items": ["spellblade"], "x": 2, "y": 4 },
+          { "def": "ghoul", "items": [], "x": 5, "y": 4 },
+          { "def": "valkyrie", "items": ["archmages_orb"], "x": 1, "y": 4 },
+          { "def": "necromancer", "items": ["frost_sigil"], "x": 3, "y": 7 },
+          { "def": "deadeye", "items": ["lifebloom_staff"], "x": 4, "y": 7 },
+          { "def": "longbowmen", "items": ["thorn_gauntlet"], "x": 2, "y": 7 },
+          { "def": "knight", "items": ["hasty_chalice"], "x": 4, "y": 3 },
+          { "def": "squire", "items": [], "x": 3, "y": 3 },
+          { "def": "bone_bishop", "items": [], "x": 4, "y": 0 },
+          { "def": "winter_lord", "items": [], "x": 3, "y": 0 },
+          { "def": "lich", "items": ["titan_heart"], "x": 5, "y": 0 },
+          { "def": "deadeye", "items": ["phoenix_feather", "riposte_buckler"], "x": 2, "y": 0 },
+          { "def": "monk", "items": ["frost_sigil", "guardians_oath"], "x": 6, "y": 0 },
+          { "def": "ofuda_scribe", "items": ["phoenix_feather", "frost_sigil"], "x": 1, "y": 0 }
+        ]
+      },
+      "rate": 0.45,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "valkyrie", "items": [], "x": 3, "y": 4 },
+          { "def": "oathsworn", "items": ["riposte_buckler"], "x": 4, "y": 4 },
+          { "def": "valkyrie", "items": ["giantslayer"], "x": 2, "y": 4 },
+          { "def": "shambler", "items": ["bloodfang", "giantslayer"], "x": 5, "y": 4 },
+          { "def": "rune_carver", "items": [], "x": 3, "y": 7 },
+          { "def": "pestilent", "items": ["stormfeather"], "x": 4, "y": 7 },
+          { "def": "lich", "items": ["second_wind"], "x": 2, "y": 7 },
+          { "def": "ice_priest", "items": [], "x": 5, "y": 7 },
+          { "def": "genin", "items": [], "x": 4, "y": 3 },
+          { "def": "sekiwake", "items": ["phoenix_feather", "echo_charm"], "x": 3, "y": 3 },
+          { "def": "squire", "items": [], "x": 5, "y": 3 },
+          { "def": "harpooner", "items": ["runed_aegis"], "x": 4, "y": 0 },
+          { "def": "winter_lord", "items": ["spellblade", "riposte_buckler"], "x": 3, "y": 0 },
+          { "def": "rune_carver", "items": [], "x": 5, "y": 0 },
+          { "def": "onmyoji", "items": ["phoenix_feather", "bulwark_plate"], "x": 2, "y": 0 },
+          { "def": "onmyoji", "items": ["thorn_gauntlet"], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.44,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "berserker", "items": ["giantslayer"], "x": 3, "y": 4 },
+          { "def": "ghoul", "items": [], "x": 4, "y": 4 },
+          { "def": "bearsark", "items": ["guardians_oath", "second_wind"], "x": 2, "y": 4 },
+          { "def": "gokenin", "items": [], "x": 3, "y": 7 },
+          { "def": "harpooner", "items": ["twinstrike"], "x": 4, "y": 7 },
+          { "def": "whaler", "items": [], "x": 2, "y": 7 },
+          { "def": "priest", "items": [], "x": 5, "y": 7 },
+          { "def": "longbowmen", "items": ["giantslayer", "echo_charm"], "x": 1, "y": 7 },
+          { "def": "raider", "items": [], "x": 4, "y": 3 },
+          { "def": "shieldmaiden", "items": ["riposte_buckler"], "x": 3, "y": 3 },
+          { "def": "oathsworn", "items": [], "x": 5, "y": 3 },
+          { "def": "shieldmaiden", "items": ["wardens_sigil", "bulwark_plate"], "x": 2, "y": 3 },
+          { "def": "plague_bearer", "items": [], "x": 4, "y": 0 },
+          { "def": "ice_priest", "items": ["phoenix_feather", "second_wind"], "x": 3, "y": 0 },
+          { "def": "gravedigger", "items": ["twinstrike", "lifebloom_staff"], "x": 5, "y": 0 },
+          { "def": "bone_collector", "items": ["riposte_buckler", "titan_heart"], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.56,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "fallen_knight", "items": [], "x": 3, "y": 4 },
+          { "def": "barrow_wight", "items": ["lifebloom_staff", "phoenix_feather"], "x": 4, "y": 4 },
+          { "def": "chunin", "items": ["battle_hymn"], "x": 2, "y": 4 },
+          { "def": "winter_lord", "items": ["second_wind"], "x": 3, "y": 7 },
+          { "def": "rune_carver", "items": [], "x": 4, "y": 7 },
+          { "def": "bone_priest", "items": [], "x": 2, "y": 7 },
+          { "def": "ballista", "items": ["second_wind", "echo_charm"], "x": 5, "y": 7 },
+          { "def": "catapult", "items": ["stormfeather", "bloodfang"], "x": 1, "y": 7 },
+          { "def": "chunin", "items": [], "x": 4, "y": 3 },
+          { "def": "paladin", "items": ["guardians_oath", "thorn_gauntlet"], "x": 3, "y": 3 },
+          { "def": "banshee", "items": [], "x": 5, "y": 3 },
+          { "def": "bhikkhu_monk", "items": ["twinstrike"], "x": 2, "y": 3 },
+          { "def": "rikishi", "items": [], "x": 6, "y": 3 },
+          { "def": "bearsark", "items": ["archmages_orb", "thorn_gauntlet"], "x": 1, "y": 3 },
+          { "def": "bone_bishop", "items": ["runed_aegis"], "x": 4, "y": 0 },
+          { "def": "priest", "items": [], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.45,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "knight", "items": ["frost_sigil"], "x": 3, "y": 4 },
+          { "def": "rikishi", "items": [], "x": 4, "y": 4 },
+          { "def": "reaver", "items": [], "x": 2, "y": 4 },
+          { "def": "reaver", "items": ["spellblade", "twinstrike"], "x": 5, "y": 4 },
+          { "def": "shieldmaiden", "items": ["lifebloom_staff", "wardens_sigil"], "x": 1, "y": 4 },
+          { "def": "runemaster", "items": ["hasty_chalice", "spellblade"], "x": 3, "y": 7 },
+          { "def": "bone_collector", "items": [], "x": 4, "y": 7 },
+          { "def": "bone_archer", "items": ["bloodfang"], "x": 2, "y": 7 },
+          { "def": "shambler", "items": [], "x": 4, "y": 3 },
+          { "def": "scout", "items": ["bulwark_plate"], "x": 3, "y": 3 },
+          { "def": "paladin", "items": [], "x": 5, "y": 3 },
+          { "def": "scout", "items": ["titan_heart"], "x": 2, "y": 3 },
+          { "def": "samanera_monk", "items": [], "x": 6, "y": 3 },
+          { "def": "chunin", "items": ["bloodfang", "thorn_gauntlet"], "x": 1, "y": 3 },
+          { "def": "catapult", "items": ["wellspring"], "x": 4, "y": 0 },
+          { "def": "catapult", "items": ["archmages_orb", "battle_hymn"], "x": 3, "y": 0 }
+        ]
+      },
+      "rate": 0.49,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "berserker", "items": ["titan_heart", "battle_hymn"], "x": 3, "y": 4 },
+          { "def": "shade", "items": ["frost_sigil", "echo_charm"], "x": 4, "y": 4 },
+          { "def": "shambler", "items": [], "x": 2, "y": 4 },
+          { "def": "ghoul", "items": ["wellspring"], "x": 5, "y": 4 },
+          { "def": "death_knight", "items": ["echo_charm", "stormfeather"], "x": 1, "y": 4 },
+          { "def": "priest", "items": ["spellblade", "lifebloom_staff"], "x": 3, "y": 7 },
+          { "def": "ofuda_scribe", "items": ["riposte_buckler"], "x": 4, "y": 7 },
+          { "def": "longbowmen", "items": [], "x": 2, "y": 7 },
+          { "def": "death_knight", "items": [], "x": 4, "y": 3 },
+          { "def": "grave_wight", "items": [], "x": 3, "y": 3 },
+          { "def": "genin", "items": ["wellspring", "archmages_orb"], "x": 5, "y": 3 },
+          { "def": "berserker", "items": ["phoenix_feather"], "x": 2, "y": 3 },
+          { "def": "samanera_monk", "items": ["riposte_buckler", "guardians_oath"], "x": 6, "y": 3 },
+          { "def": "ashigaru", "items": ["stormfeather"], "x": 4, "y": 0 },
+          { "def": "pestilent", "items": ["stormfeather", "titan_heart"], "x": 3, "y": 0 },
+          { "def": "onmyoji", "items": [], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.46,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "fallen_knight", "items": ["second_wind", "wardens_sigil"], "x": 3, "y": 4 },
+          { "def": "ghoul", "items": ["stormfeather", "riposte_buckler"], "x": 4, "y": 4 },
+          { "def": "berserker", "items": [], "x": 2, "y": 4 },
+          { "def": "genin", "items": ["bulwark_plate", "stormfeather"], "x": 5, "y": 4 },
+          { "def": "plague_bearer", "items": ["runed_aegis"], "x": 3, "y": 7 },
+          { "def": "bone_priest", "items": [], "x": 4, "y": 7 },
+          { "def": "plague_bearer", "items": ["bloodfang"], "x": 2, "y": 7 },
+          { "def": "onmyoji", "items": ["runed_aegis", "phoenix_feather"], "x": 5, "y": 7 },
+          { "def": "scout", "items": [], "x": 4, "y": 3 },
+          { "def": "valkyrie", "items": ["twinstrike"], "x": 3, "y": 3 },
+          { "def": "genin", "items": ["twinstrike"], "x": 5, "y": 3 },
+          { "def": "ashigaru", "items": ["thorn_gauntlet"], "x": 4, "y": 0 },
+          { "def": "runemaster", "items": ["lifebloom_staff"], "x": 3, "y": 0 },
+          { "def": "harpooner", "items": [], "x": 5, "y": 0 },
+          { "def": "bone_archer", "items": ["phoenix_feather", "guardians_oath"], "x": 2, "y": 0 },
+          { "def": "dao_initiate", "items": ["bulwark_plate"], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.53,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "valkyrie", "items": [], "x": 3, "y": 4 },
+          { "def": "shambler", "items": [], "x": 4, "y": 4 },
+          { "def": "shade", "items": ["titan_heart"], "x": 2, "y": 4 },
+          { "def": "death_knight", "items": ["spellblade"], "x": 5, "y": 4 },
+          { "def": "bone_collector", "items": ["second_wind", "bloodfang"], "x": 3, "y": 7 },
+          { "def": "foot_archer", "items": ["echo_charm", "thorn_gauntlet"], "x": 4, "y": 7 },
+          { "def": "ofuda_scribe", "items": [], "x": 2, "y": 7 },
+          { "def": "ballista", "items": ["second_wind", "wellspring"], "x": 5, "y": 7 },
+          { "def": "barrow_wight", "items": ["twinstrike", "riposte_buckler"], "x": 4, "y": 3 },
+          { "def": "raider", "items": ["guardians_oath"], "x": 3, "y": 3 },
+          { "def": "shieldmaiden", "items": [], "x": 5, "y": 3 },
+          { "def": "fallen_knight", "items": [], "x": 2, "y": 3 },
+          { "def": "bone_collector", "items": ["echo_charm", "wardens_sigil"], "x": 4, "y": 0 },
+          { "def": "runemaster", "items": [], "x": 3, "y": 0 },
+          { "def": "runemaster", "items": ["lifebloom_staff"], "x": 5, "y": 0 },
+          { "def": "monk", "items": ["second_wind"], "x": 2, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "bearsark", "items": [], "x": 3, "y": 4 },
+          { "def": "death_knight", "items": ["archmages_orb"], "x": 4, "y": 4 },
+          { "def": "marshal", "items": ["titan_heart"], "x": 2, "y": 4 },
+          { "def": "runemaster", "items": ["second_wind"], "x": 3, "y": 7 },
+          { "def": "bone_collector", "items": ["runed_aegis"], "x": 4, "y": 7 },
+          { "def": "whaler", "items": ["second_wind"], "x": 2, "y": 7 },
+          { "def": "ofuda_scribe", "items": ["hasty_chalice"], "x": 5, "y": 7 },
+          { "def": "ballista", "items": ["guardians_oath", "thorn_gauntlet"], "x": 1, "y": 7 },
+          { "def": "death_knight", "items": ["wellspring", "titan_heart"], "x": 4, "y": 3 },
+          { "def": "scout", "items": ["giantslayer"], "x": 3, "y": 3 },
+          { "def": "chunin", "items": ["bulwark_plate"], "x": 5, "y": 3 },
+          { "def": "knight", "items": ["twinstrike", "wardens_sigil"], "x": 2, "y": 3 },
+          { "def": "knight", "items": [], "x": 6, "y": 3 },
+          { "def": "runemaster", "items": ["wellspring"], "x": 4, "y": 0 },
+          { "def": "necromancer", "items": [], "x": 3, "y": 0 },
+          { "def": "monk", "items": ["riposte_buckler", "guardians_oath"], "x": 5, "y": 0 }
+        ]
+      },
+      "rate": 0.43,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "scout", "items": ["archmages_orb"], "x": 3, "y": 4 },
+          { "def": "oathsworn", "items": [], "x": 4, "y": 4 },
+          { "def": "bearsark", "items": ["titan_heart"], "x": 2, "y": 4 },
+          { "def": "scout", "items": ["twinstrike", "giantslayer"], "x": 5, "y": 4 },
+          { "def": "shambler", "items": ["bloodfang"], "x": 1, "y": 4 },
+          { "def": "ashigaru", "items": [], "x": 3, "y": 7 },
+          { "def": "necromancer", "items": [], "x": 4, "y": 7 },
+          { "def": "ice_priest", "items": [], "x": 2, "y": 7 },
+          { "def": "berserker", "items": ["stormfeather", "lifebloom_staff"], "x": 4, "y": 3 },
+          { "def": "squire", "items": [], "x": 3, "y": 3 },
+          { "def": "bearsark", "items": [], "x": 5, "y": 3 },
+          { "def": "gokenin", "items": ["riposte_buckler"], "x": 4, "y": 0 },
+          { "def": "foot_archer", "items": ["riposte_buckler", "twinstrike"], "x": 3, "y": 0 },
+          { "def": "foot_archer", "items": ["lifebloom_staff", "bloodfang"], "x": 5, "y": 0 },
+          { "def": "dao_initiate", "items": ["bulwark_plate"], "x": 2, "y": 0 },
+          { "def": "dao_initiate", "items": ["runed_aegis", "spellblade"], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.51,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          { "def": "banshee", "items": [], "x": 3, "y": 4 },
+          { "def": "knight", "items": ["frost_sigil"], "x": 4, "y": 4 },
+          { "def": "scout", "items": ["archmages_orb", "phoenix_feather"], "x": 2, "y": 4 },
+          { "def": "fallen_knight", "items": ["wardens_sigil", "battle_hymn"], "x": 5, "y": 4 },
+          { "def": "ghoul", "items": ["wellspring", "battle_hymn"], "x": 1, "y": 4 },
+          { "def": "ice_priest", "items": ["bloodfang"], "x": 3, "y": 7 },
+          { "def": "ballista", "items": [], "x": 4, "y": 7 },
+          { "def": "ballista", "items": ["runed_aegis", "guardians_oath"], "x": 2, "y": 7 },
+          { "def": "barrow_wight", "items": ["thorn_gauntlet", "second_wind"], "x": 4, "y": 3 },
+          { "def": "raider", "items": ["wellspring"], "x": 3, "y": 3 },
+          { "def": "genin", "items": [], "x": 5, "y": 3 },
+          { "def": "whaler", "items": ["giantslayer"], "x": 4, "y": 0 },
+          { "def": "bone_priest", "items": [], "x": 3, "y": 0 },
+          { "def": "winter_lord", "items": ["riposte_buckler", "wardens_sigil"], "x": 5, "y": 0 },
+          { "def": "foot_archer", "items": ["lifebloom_staff"], "x": 2, "y": 0 },
+          { "def": "deadeye", "items": ["guardians_oath"], "x": 6, "y": 0 }
+        ]
+      },
+      "rate": 0.44,
+      "fights": 100,
+      "balance": "3e21df1f"
+    }
+  ]
+}
