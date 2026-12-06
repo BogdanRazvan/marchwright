@@ -2523,3 +2523,7 @@ list to remove them. Clicking still works as before.
 
 Picking a unit, in the list or on the board, shows its full stat card on the right. A placed unit's
 numbers count its items and its side's synergies.
+
+## Change: testing area clears one side at a time (2026-12-06, spec 0078)
+
+Clear is now two buttons, Clear enemy side and Clear your side.

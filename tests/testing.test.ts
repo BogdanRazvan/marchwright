@@ -3,6 +3,7 @@ import { simulate } from '../src/core/battle/simulate';
 import { createGameCtx } from '../src/content';
 import {
   addResult,
+  clearSide,
   EMPTY_SETUP,
   finish,
   mirror,
@@ -29,6 +30,12 @@ describe('testing area setup (spec 0078)', () => {
     expect(place(s, b, 2, 6)).toBe(s);
     expect(teamOf(s, 'player').map((u) => u.def)).toEqual([a]);
     expect(teamOf(s, 'enemy').map((u) => u.def)).toEqual([b]);
+  });
+
+  it('clears one side and keeps the other', () => {
+    const s = place(place(EMPTY_SETUP, a, 1, 4), b, 5, 0);
+    expect(clearSide(s, 'enemy').units.map((u) => u.def)).toEqual([a]);
+    expect(clearSide(s, 'player').units.map((u) => u.def)).toEqual([b]);
   });
 
   it('swaps two units when one moves onto the other', () => {

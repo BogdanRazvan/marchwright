@@ -23,7 +23,8 @@ or its save.
   combined, search); click a slotted item to take it off.
 - **Stats.** The picked unit's full card (as in the library) shows under the item slots: a placed
   unit's stats count its items and its side's synergies; a unit picked in the list shows its bare stats.
-- **Tools.** Mirror your side onto the enemy's (or the other way), swap sides, clear.
+- **Tools.** Mirror your side onto the enemy's (or the other way), swap sides, clear your side, clear the
+  enemy side.
 - **Watch fight.** The fight plays on the chosen arena with the battle screen's HUD: synergies, the
   damage board, the unit inspector, 1× / 4×, pause, skip, Again (same units, new dice), Back (Esc).
   A blank seed is random; a typed seed replays the same fight.

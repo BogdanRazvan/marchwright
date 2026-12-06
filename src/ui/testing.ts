@@ -67,6 +67,11 @@ export function mirror(s: TestSetup, from: Team): TestSetup {
   return { units: [...keep, ...keep.map((u) => ({ ...u, ...mirrorCell(u.x, u.y) }))] };
 }
 
+/** Every unit on one side taken off. */
+export const clearSide = (s: TestSetup, side: Team): TestSetup => ({
+  units: s.units.filter((u) => sideOf(u.y) !== side),
+});
+
 /** Both sides trade places. */
 export const swapSides = (s: TestSetup): TestSetup => ({
   units: s.units.map((u) => ({ ...u, ...mirrorCell(u.x, u.y) })),

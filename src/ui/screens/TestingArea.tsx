@@ -31,7 +31,7 @@ import '../testing.css';
 import { isTyping } from '../typing';
 import {
   addResult,
-  EMPTY_SETUP,
+  clearSide,
   finish,
   loadSetup,
   mirror,
@@ -247,16 +247,19 @@ export function TestingArea() {
             >
               Swap sides
             </button>
-            <button
-              className="btn danger"
-              onClick={() => {
-                edit(EMPTY_SETUP);
-                setPick(null);
-              }}
-              disabled={setup.units.length === 0}
-            >
-              Clear
-            </button>
+            {(['enemy', 'player'] as const).map((side) => (
+              <button
+                key={side}
+                className="btn danger"
+                onClick={() => {
+                  edit(clearSide(setup, side));
+                  setPick(null);
+                }}
+                disabled={(side === 'player' ? player : enemy).length === 0}
+              >
+                {side === 'player' ? 'Clear your side' : 'Clear enemy side'}
+              </button>
+            ))}
           </div>
           <div className="ta-run plate">
             <label className="ta-field">
