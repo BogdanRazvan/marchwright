@@ -2423,3 +2423,11 @@ Each unit shows one damage number with a bar stacked by type (physical, magic, t
 and healing; crits and the attack and ability split are gone. A switch shows your warband or the enemy;
 summons fold into one line. ×, D or the Damage button hide it. `battleMeter` rows gain `byType`. No
 balance change.
+
+## Change: the Fight flag under the recruit cards (2026-12-06, spec 0074)
+
+Option S of the prepare corner design round, with smaller swords and the word as a flag. Gold, the board
+slot, Fight and the warnings leave the bottom right corner for a row under the recruit cards, Fight under
+their middle: a red swallowtail flag over two swords that clash (380 ms) before the fight starts, by click
+or Enter. The slot is a paper "Add a board slot" button that says how much gold is missing instead of
+fading. No balance change.

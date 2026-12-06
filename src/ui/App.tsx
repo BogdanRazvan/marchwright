@@ -7,7 +7,7 @@ import { EvolutionModal } from './components/EvolutionModal';
 import { TipLayer } from './components/Tip';
 import { HeldUnit } from './components/HeldUnit';
 import { ScreenWipe } from './components/ScreenWipe';
-import { startFight } from './fightHandoff';
+import { fightWithClash } from './fightHandoff';
 import './held.css';
 import { TopBar } from './components/TopBar';
 import { BattleScreen } from './screens/BattleScreen';
@@ -117,7 +117,7 @@ function useHotkeys(): void {
       else if (k === 'r' && g.run.phase.kind !== 'battle')
         g.setOverlay(g.overlay === 'recipes' ? null : 'recipes');
       else if (e.key === 'Enter' && g.run.phase.kind === 'prepare' && !g.overlay && !g.pendingFuse)
-        startFight();
+        fightWithClash();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

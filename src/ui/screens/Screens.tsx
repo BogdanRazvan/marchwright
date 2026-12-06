@@ -1,5 +1,4 @@
 import { useState, type CSSProperties } from 'react';
-import { startFight } from '../fightHandoff';
 import {
   benchUnits,
   canAcquire,
@@ -13,6 +12,7 @@ import {
   type UnitId,
 } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
+import { FightFlag } from '../components/FightFlag';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, ItemTooltip, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
 import { Tip } from '../components/Tip';
@@ -162,11 +162,7 @@ export function PrepareScreen() {
             )}
           </>
         }
-        action={
-          <button className="btn primary pc-fight" onClick={startFight}>
-            <Icon name="swords" size={20} /> Fight <kbd>Enter</kbd>
-          </button>
-        }
+        action={<FightFlag />}
         keys={
           <>
             <div className="key-row">

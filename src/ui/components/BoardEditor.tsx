@@ -578,10 +578,30 @@ export function BoardEditor({
               }}
               onDrop={sellDrop}
             >
-              {rail}
+              <div className="pst-rail">{rail}</div>
               {/* Items (or the picked unit) sit in the top band beside Reroll. */}
               <div className="prep-float in-band">
                 {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
+              </div>
+              {/* Spec 0074: gold, the board slot, the action and the warnings in one row under the
+                  cards, the action under their middle. */}
+              <div className="prep-muster">
+                <div className="pm-side left">
+                  <span className="pm-gold">
+                    <Gold amount={run.gold} size={22} />
+                    <span>gold</span>
+                  </span>
+                  <BuySlotButton paper />
+                </div>
+                <div className="pm-mid">{action}</div>
+                <div className="pm-side right">
+                  {notice}
+                  <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
+                    <span className="bc-help pm-help" aria-label="Controls">
+                      ?
+                    </span>
+                  </Tip>
+                </div>
               </div>
             </div>
           )}
@@ -593,19 +613,21 @@ export function BoardEditor({
                   {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
                 </div>
               )}
-              <div className="battle-controls prep-corner">
-                {notice}
-                <BuySlotButton />
-                <span className="pc-gold" title="Gold">
-                  <Gold amount={run.gold} size={22} />
-                </span>
-                {action}
-                <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
-                  <span className="bc-help" aria-label="Controls">
-                    ?
+              {RECRUITS_AT === 'edge' && (
+                <div className="battle-controls prep-corner">
+                  {notice}
+                  <BuySlotButton />
+                  <span className="pc-gold" title="Gold">
+                    <Gold amount={run.gold} size={22} />
                   </span>
-                </Tip>
-              </div>
+                  {action}
+                  <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
+                    <span className="bc-help" aria-label="Controls">
+                      ?
+                    </span>
+                  </Tip>
+                </div>
+              )}
             </>
           ) : (
             /* One dock: the offers, then your items (or the picked unit) beside the controls. A unit
@@ -692,10 +714,34 @@ export function BoardEditor({
   );
 }
 
-function BuySlotButton() {
+function BuySlotButton({ paper = false }: { paper?: boolean }) {
   const { ctx, run, dispatch } = useGame();
   if (!run) return null;
   const price = nextSlotPrice(ctx, run);
+  if (paper) {
+    // Spec 0074: a paper button with a plus; short of gold it stays solid and says how much more.
+    if (price === null)
+      return run.phase.kind === 'prepare' && run.phase.only ? null : (
+        <span className="pm-slot done">All board slots bought</span>
+      );
+    const short = price - run.gold;
+    return (
+      <button
+        type="button"
+        className={`pm-slot ${short > 0 ? 'short' : ''}`}
+        disabled={short > 0}
+        title="Permanently allows one more unit on the board"
+        onClick={() => dispatch({ type: 'buySlot' })}
+      >
+        <span className="pm-plus" aria-hidden="true">
+          +
+        </span>
+        <span className="pm-slot-name">Add a board slot</span>
+        <Gold amount={price} size={16} />
+        {short > 0 && <em className="pm-short">{short} more gold</em>}
+      </button>
+    );
+  }
   if (price === null)
     return run.phase.kind === 'prepare' && run.phase.only ? null : (
       <span className="dim small">All extra slots bought</span>
