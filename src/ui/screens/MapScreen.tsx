@@ -139,7 +139,8 @@ export function MapScreen() {
   const nodes = actNodes(map);
   const taken = new Set(run.takenGates);
   const roadState = (from: string, to: string): string => {
-    const walked = visited.has(from) && visited.has(to);
+    // The spur into a gate you took counts as walked (spec 0071).
+    const walked = visited.has(from) && (visited.has(to) || taken.has(to));
     const live = from === current && open.has(to);
     const ahead = !walked && !live && (from === current || reach.has(from)) && reach.has(to);
     return `${walked ? 'walked' : live ? 'open' : ahead ? 'ahead' : ''} ${faded.has(to) ? 'lost' : ''}`;
@@ -428,7 +429,7 @@ const stillPennant = (): boolean =>
  * Where you stand (spec 0062, option A of round 3): a swallowtail pennant on a brass pole that rises from
  * the seal's own pin, its cloth rippling in the wind. No ring around the seal.
  */
-function HerePennant({ r }: { r: number }) {
+export function HerePennant({ r }: { r: number }) {
   const still = stillPennant();
   const base = -r + 4;
   const top = base - 36;

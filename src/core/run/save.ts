@@ -112,20 +112,31 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
   };
   if (!Array.isArray(v.takenGates) || v.takenGates.some((g) => place(g)?.type !== 'excursion'))
     return 'takenGates';
-  if (v.site !== null) {
+  const phaseNode = isObj(v.phase) && typeof v.phase.node === 'string' ? place(v.phase.node) : null;
+  if (v.site === null) {
+    // A place inside a site is open only while you stand in it.
+    if (isObj(phaseNode?.site)) return 'site phase';
+  } else {
     const st = v.site;
-    if (!isObj(st) || typeof st.gate !== 'string' || !isObj(v.map.sites) || !(st.gate in v.map.sites))
-      return 'site';
+    const sites = isObj(v.map.sites) ? v.map.sites : null;
+    const def = isObj(st) && typeof st.gate === 'string' && sites ? sites[st.gate] : undefined;
+    if (!isObj(st) || !isObj(def) || !Array.isArray(def.first)) return 'site';
     if (!v.takenGates.includes(st.gate) || st.from !== v.path[v.path.length - 1]) return 'site from';
-    if (typeof st.scouts !== 'number' || st.scouts < 0) return 'site scouts';
-    if (
-      !Array.isArray(st.path) ||
-      st.path.some((p) => {
-        const n = place(p);
-        return !isObj(n?.site) || n.site.gate !== st.gate;
-      })
-    )
-      return 'site path';
+    const scouts = ctx.content.db.acts[v.act as number]?.map.sites?.scouts ?? 0;
+    if (!Number.isInteger(st.scouts) || (st.scouts as number) < 0 || (st.scouts as number) > scouts)
+      return 'site scouts';
+    // The site path is a walk from a depth 1 place, each step on a road out of the one before.
+    if (!Array.isArray(st.path)) return 'site path';
+    let prev: Record<string, unknown> | null = null;
+    for (const p of st.path) {
+      const n = place(p);
+      if (!isObj(n?.site) || n.site.gate !== st.gate) return 'site path';
+      const ok = prev === null ? def.first.includes(p) : Array.isArray(prev.next) && prev.next.includes(p);
+      if (!ok) return 'site path';
+      prev = n;
+    }
+    if (isObj(phaseNode?.site) && v.phase && isObj(v.phase) && v.phase.node !== st.path[st.path.length - 1])
+      return 'site phase';
   }
   if (!isObj(v.scouted)) return 'scouted';
   for (const [id, seen] of Object.entries(v.scouted)) {

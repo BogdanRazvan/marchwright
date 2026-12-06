@@ -140,6 +140,8 @@ export interface GameConfig {
   readonly economy: {
     readonly battleGold: number;
     readonly eliteGold: number;
+    /** The tier of the item an elite win gives; a site's lord gives `lordTierBonus` more (spec 0071). */
+    readonly eliteItemTier: number;
     readonly bossGold: number;
     /**
      * Offer odds per floor index (0-based): weights by rarity, index = rarity - 1 (one weight per
@@ -284,7 +286,11 @@ export interface MinigameConfig {
   /** Memory of the fallen: unit pairs, tries of 2 flips, gold a pair; all pairs win a 1 star copy of one. */
   readonly memory: { readonly pairs: number; readonly tries: number; readonly goldPerPair: number };
   /** Shell game: cups, swaps each round, and the gold a cash out pays after each round won. */
-  readonly shell: { readonly cups: number; readonly swaps: readonly number[]; readonly gold: readonly number[] };
+  readonly shell: {
+    readonly cups: number;
+    readonly swaps: readonly number[];
+    readonly gold: readonly number[];
+  };
   /** Arrow storm: seconds, arrows, and gold = `base` less the arrows that got through. */
   readonly arrows: { readonly seconds: number; readonly count: number; readonly base: number };
   /** Catapult: shots, the strongest wind either way, gold by hits, and the item tier 3 hits add. */

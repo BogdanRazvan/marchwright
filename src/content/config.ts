@@ -120,6 +120,7 @@ export const config: GameConfig = {
   economy: {
     battleGold: 4,
     eliteGold: 8,
+    eliteItemTier: 1,
     bossGold: 0,
     // Offer weights by rarity [common, rare, unique, legendary] by floor (index 0 = floor 1). The
     // run opens on common and rare only; higher rarities grow likelier as the act goes on. Legendary

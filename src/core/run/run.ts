@@ -746,7 +746,7 @@ function battleReward(
   const item = lord
     ? lordItem(ctx, s, lord.lordTierBonus)
     : elite
-      ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r))[0] ?? null)
+      ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r, econ.eliteItemTier))[0] ?? null)
       : null;
   const gold = (elite ? econ.eliteGold : econ.battleGold) + bonus;
   if (context === 'encounter')
@@ -820,7 +820,9 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   // A fight a place offered as a choice never takes you below 1 health (spec 0059).
   const lost = Math.min(prev?.chosen ? s.health - 1 : s.health, cost);
   s.health -= lost;
-  s.stats.healthLostByFloor[node.floor] = (s.stats.healthLostByFloor[node.floor] ?? 0) + lost;
+  // Booked on the march's floor: inside a site, the gate's (spec 0071).
+  const at = marchFloor(s, node.floor);
+  s.stats.healthLostByFloor[at] = (s.stats.healthLostByFloor[at] ?? 0) + lost;
   if (s.health <= 0) {
     s.phase = { kind: 'ended', outcome: 'defeat' };
     return;
@@ -863,7 +865,7 @@ function backToPlace(
   if (!won && context === 'duel' && back.uid !== undefined) {
     const u = s.units.find((x) => x.uid === back.uid);
     const node = s.map.nodes[back.event.node];
-    if (u && node) u.wounded = node.floor + ctx.config.places.encounter.woundFloors;
+    if (u && node) u.wounded = marchFloor(s, node.floor) + ctx.config.places.encounter.woundFloors;
   }
   s.phase = mut<Phase>({ ...back.event, chosen: back.choice, fought: won ? 'won' : 'lost' });
 }

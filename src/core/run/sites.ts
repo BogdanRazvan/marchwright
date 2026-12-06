@@ -80,9 +80,12 @@ export function siteEvents(ctx: GameCtx, pool: readonly EventId[]): EventId[] {
   });
 }
 
-/** A lord's win (AC-4): one item of the elite's tier plus `lordTierBonus`, capped at the top tier. */
+/**
+ * A lord's win (AC-4): one item of the elite's tier plus `lordTierBonus`, capped at the top tier. It takes
+ * the place of the elite's component; the elite's gold is still paid.
+ */
 export function lordItem(ctx: GameCtx, s: Draft, bonus: number): ItemId | null {
-  let tier = 1 + bonus;
+  let tier = ctx.config.economy.eliteItemTier + bonus;
   while (tier > 1 && !itemPool(ctx, tier).length) tier--;
   const pool = itemPool(ctx, tier);
   return pool.length ? stream(s, 'rewards', (r) => r.pick(pool)) : null;

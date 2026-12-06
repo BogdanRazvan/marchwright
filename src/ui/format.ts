@@ -354,7 +354,7 @@ export function attackNote(
   return parts.length > 0 ? parts.join(' ') : null;
 }
 
-const WORDS = ['no', 'one', 'two', 'three', 'four'];
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 
 /** The lord's prize line on a gate (spec 0071), its tier step from `lordTierBonus`. */
 export function sitePrize(sites: SitesDef | undefined): string {

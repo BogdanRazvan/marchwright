@@ -170,3 +170,67 @@ describe('saves inside a site (spec 0071 AC-14)', () => {
     expect(loadSave(ctx, JSON.stringify(noTaken)).ok).toBe(false);
   });
 });
+
+describe('the march clocks inside a site (spec 0071 AC-5, review fixes)', () => {
+  it('keeps what a watchtower saw on the act map when you enter a site place', () => {
+    const { s, gate } = atGate(5);
+    const inside = ok(s, { type: 'chooseNode', node: gate });
+    const site = inside.map.sites![gate]!;
+    const gateFloor = inside.map.nodes[gate]!.floor;
+    // An act place on the floor of the first site place, seen from a tower.
+    const ahead = actNodes(inside.map).find((n) => n.floor === gateFloor + 1)!;
+    const seen = { ...inside, scouted: { [ahead.id]: { kind: 'enemy' as const, team: [] } } };
+    const r = ok(seen, { type: 'chooseNode', node: site.first[0]! });
+    expect(r.scouted[ahead.id]).toBeDefined();
+  });
+
+  it('books health lost inside a site on the gate floor', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const log: BotLog = { picks: [] };
+      let s = newRun(ctx, seed);
+      for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
+        const next = botStep(ctx, s, log);
+        const ph = s.phase;
+        if (s.site && ph.kind === 'battle' && !ph.won && next.health < s.health) {
+          const gateFloor = s.map.nodes[s.site.gate]!.floor;
+          const placeFloor = s.map.nodes[ph.node]!.floor;
+          const lost = s.health - next.health;
+          expect(next.stats.healthLostByFloor[gateFloor]! - s.stats.healthLostByFloor[gateFloor]!).toBe(lost);
+          expect(next.stats.healthLostByFloor[placeFloor]).toBe(s.stats.healthLostByFloor[placeFloor]);
+          return;
+        }
+        s = next;
+      }
+    }
+    throw new Error('no lost fight inside a site in 30 seeds');
+  }, 60_000);
+});
+
+describe('save checks on a site (spec 0071 AC-14, review fixes)', () => {
+  const inside = (): RunState => {
+    const { s, gate } = atGate(11);
+    return ok(s, { type: 'chooseNode', node: gate });
+  };
+  const load = (run: RunState): boolean => loadSave(ctx, serializeSave(run, 1)).ok;
+
+  it('rejects scouts that are not a whole number within the act’s count', () => {
+    const s = inside();
+    expect(load({ ...s, site: { ...s.site!, scouts: 1.5 } })).toBe(false);
+    expect(load({ ...s, site: { ...s.site!, scouts: 3 } })).toBe(false);
+    expect(load({ ...s, site: { ...s.site!, scouts: 2 } })).toBe(true);
+  });
+
+  it('rejects a site path that is not a walk from depth 1', () => {
+    const s = inside();
+    const site = s.map.sites![s.site!.gate]!;
+    expect(load({ ...s, site: { ...s.site!, path: [site.last] } })).toBe(false);
+    expect(load({ ...s, site: { ...s.site!, path: [site.first[0]!] } })).toBe(true);
+  });
+
+  it('rejects a site place open while not in a site', () => {
+    const s = inside();
+    const r = ok(s, { type: 'chooseNode', node: choices(s)[0]! });
+    expect(load(r)).toBe(true);
+    expect(load({ ...r, site: null })).toBe(false);
+  });
+});

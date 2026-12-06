@@ -116,7 +116,12 @@ function buildSite(
     layers = [];
     for (let d = 1; d < depth; d++) {
       const width = rng.int(def.width[0], Math.min(def.width[1], SITE_ROWS));
-      layers.push(rng.shuffle([0, 1, 2]).slice(0, width).sort());
+      layers.push(
+        rng
+          .shuffle(Array.from({ length: SITE_ROWS }, (_, r) => r))
+          .slice(0, width)
+          .sort((a, b) => a - b),
+      );
     }
     layers.push([mid]);
     const made = linkLayers(layers, def.forkChance, rng);

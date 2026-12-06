@@ -244,7 +244,8 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
   const ph = s.phase;
   switch (ph.kind) {
     case 'map': {
-      // Spec 0071: inside a site, straight on to the lord (no scouts), then back to the march.
+      // Spec 0071: inside a site, straight on to the lord (no scouts), then back to the march. Every road
+      // inside reaches the lord in the same number of steps, so the first (the lowest row) is as good as any.
       if (s.site) {
         const inside = choices(s);
         if (!inside.length) return act(ctx, s, { type: 'leaveSite' });

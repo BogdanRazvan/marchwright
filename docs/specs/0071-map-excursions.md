@@ -42,7 +42,7 @@ chooses places, so it must learn to use sites or the sim stops measuring the rea
 - As a player, I want to leave a site whenever I choose, keeping what I found.
 
 **Acceptance criteria**:
-- **AC-1**: Each act map has 1 or 2 excursion gates (rolled on the `map` stream). A gate is a place of
+- **AC-1**: Each act map has 1 or 2 excursion gates (rolled on their own stream derived from the run seed). A gate is a place of
   the new kind `excursion` at the end of a one road spur from a lane place (or a lane fork's place) on
   floor f to the gate on floor f + 1, on the row beside that lane. No road leaves the gate. The gate's
   cells are claimed on the claim grid; no two roads cross (spec 0060 AC-6 still holds) and every
@@ -64,7 +64,7 @@ chooses places, so it must learn to use sites or the sim stops measuring the rea
   the theme's weights (castle leans to fights, expedition to events and rests, barrow to treasure and
   elites). The lord is an `elite` fight. Its win always gives an item whose tier is the elite item tier
   for that floor plus `lordTierBonus` (1, in `sites.ts`), capped at the top tier, in place of the elite's
-  usual reward. Events inside a site are drawn from the act's event pool minus any event or place that
+  usual component; the elite's gold is still paid (your call, 2026-12-06). Events inside a site are drawn from the act's event pool minus any event or place that
   makes a promise (camp, bounty, caravan, quest); no place inside a site carries a promise mark, and no
   promise mark on the act map ever targets a site place.
 - **AC-5**: A place at depth d inside a site has `floor = gate floor + d`; the enemy, reward and recruit
@@ -173,7 +173,7 @@ Settled here (calls made without asking you):
   maps stay byte identical per seed and the sim before/after compares like with like.
 - **Ids**: site places get `s<gate>.<depth>.<row>` ids so they never collide with `nodeId(floor, col)`.
 - **Site shape generation**: a small layered layout on its own claim grid (3 rows by depth), roads only
-  to the same or a neighbouring row, so nothing crosses; rolled on the `map` stream with the act map.
+  to the same or a neighbouring row, so nothing crosses; rolled on the site stream with the gates.
   Runner up: copying the lane map generator; far more than a 2 to 4 depth map needs.
 - **Site content**: `src/content/sites.ts` (themes, names, kind weights, depth range, gates per act,
   lord item tier bonus); all numbers in data, per `AGENTS.md`.
@@ -222,9 +222,9 @@ Relationships: one gate to one `SiteDef` (1:1); one `SiteDef` to its places (1:N
 
 | Action | Value produced / displayed | Source |
 |---|---|---|
-| gate placement | spur floor, row, lane | claim grid layout on the `map` stream; free floors from `floorRules` |
-| site shape | depths, places per depth, roads | `src/content/sites.ts` ranges, rolled on the `map` stream |
-| site name, theme | name, theme | `sites.ts` lists, rolled on the `map` stream |
+| gate placement | spur floor, row, lane | claim grid layout on the site stream (from the run seed); free floors from `floorRules` |
+| site shape | depths, places per depth, roads | `src/content/sites.ts` ranges, rolled on the site stream (from the run seed) |
+| site name, theme | name, theme | `sites.ts` lists, rolled on the site stream (from the run seed) |
 | place kind | battle, elite, event, rest, treasure | theme weights in `sites.ts`; lord is `elite` |
 | place floor | difficulty, rewards, wounds | `gate.floor + depth` (AC-5) |
 | lord prize | item | the elite item tier at that floor + `lordTierBonus` from `sites.ts`, capped at the top tier |

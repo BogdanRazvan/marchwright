@@ -681,10 +681,18 @@ export function scoutAhead(ctx: GameCtx, s: Draft, from: NodeId): void {
   }
 }
 
-/** What a watchtower saw at `id`, taken for use; entries for this floor and the ones behind are dropped. */
+/**
+ * What a watchtower saw at `id`, taken for use; entries for this floor and the ones behind are dropped.
+ * Inside an excursion site the march doesn't move (spec 0071), so only the place's own entry goes.
+ */
 export function takeScouted(s: Draft, id: NodeId): Scouted | undefined {
   const seen = s.scouted[id];
-  const floor = s.map.nodes[id]?.floor ?? 0;
+  const node = s.map.nodes[id];
+  if (node?.site) {
+    delete s.scouted[id];
+    return seen;
+  }
+  const floor = node?.floor ?? 0;
   for (const k of Object.keys(s.scouted)) if ((s.map.nodes[k]?.floor ?? 0) <= floor) delete s.scouted[k];
   return seen;
 }

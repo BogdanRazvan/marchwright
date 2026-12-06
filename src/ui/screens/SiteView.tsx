@@ -1,13 +1,15 @@
 import type { CSSProperties } from 'react';
-import { choices, scoutBlocked, scoutsLeft, siteDepth, siteFog, type MapNode } from '../../core';
+import { choices, scoutBlocked, scoutsLeft, siteDepth, siteFog, SITE_ROWS, type MapNode } from '../../core';
 import { nodeLabel, scoutLine, sitePrize } from '../format';
 import { roadPath, type Pt } from '../mapRoads';
 import { useGame } from '../store';
-import { MapRoad, PaperPlace, PlaceChips } from './MapScreen';
+import { HerePennant, MapRoad, PaperPlace, PlaceChips } from './MapScreen';
 import '../site.css';
 
 const COL_W = 150;
 const ROW_H = 110;
+/** Room above the top row for the pennant that marks where you stand. */
+const TOP = 88;
 const PAD = 56;
 const R = 28;
 
@@ -35,13 +37,13 @@ export function SiteView() {
   const lord = (n: MapNode): boolean => n.id === def.last;
 
   const w = PAD * 2 + COL_W * def.depth;
-  const h = PAD * 2 + ROW_H * 2;
+  const h = TOP + PAD + ROW_H * (SITE_ROWS - 1);
   const at = (n: MapNode | 'in'): Pt =>
     n === 'in'
-      ? { x: PAD, y: PAD + ROW_H }
+      ? { x: PAD, y: TOP + ROW_H * ((SITE_ROWS - 1) / 2) }
       : {
           x: PAD + COL_W * (n.site?.depth ?? 0),
-          y: PAD + ROW_H * n.col + (((n.col * 5 + (n.site?.depth ?? 0) * 3) % 3) - 1) * 5,
+          y: TOP + ROW_H * n.col + (((n.col * 5 + (n.site?.depth ?? 0) * 3) % 3) - 1) * 5,
         };
   const roads = [
     ...def.first.map((id) => ({ from: 'in', to: id })),
@@ -92,6 +94,7 @@ export function SiteView() {
           <text className="site-tag" y={R + 22}>
             Way in
           </text>
+          {current === undefined && <Here />}
         </g>
         {places.map((n) => {
           const p = at(n);
@@ -118,6 +121,7 @@ export function SiteView() {
                   Lord
                 </text>
               )}
+              {n.id === current && <Here />}
               {canGo && (
                 <foreignObject x={-R - 8} y={-R - 8} width={(R + 8) * 2} height={(R + 8) * 2}>
                   <button
@@ -183,6 +187,16 @@ export function SiteView() {
         {!done && <p className="site-note">Turning back keeps what you found; the gate closes behind you.</p>}
       </aside>
     </section>
+  );
+}
+
+/** Where you stand inside the site: the act map's pennant, named for screen readers. */
+function Here() {
+  return (
+    <g>
+      <title>You are here</title>
+      <HerePennant r={R} />
+    </g>
   );
 }
 
