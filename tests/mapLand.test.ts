@@ -133,4 +133,29 @@ describe('map land arenas', () => {
       expect(n).toBeGreaterThan(0);
     }
   });
+
+  it('bridges a road over the river straight across the water, even where it meets it at a slant', () => {
+    const g = new Group();
+    const river = {
+      pts: Array.from({ length: 30 }, (_, i) => [-14 + i, -8] as [number, number]),
+      width: 2.2,
+      frozen: false,
+    };
+    const road: [number, number][] = [
+      [-13, -13],
+      [-8, -10],
+      [-4, -6.5],
+      [-2, -4.5],
+    ];
+    layLand(g, { season: 'summer', things: [], roads: [road], river }, 'meadow', E);
+    const bridges: Group[] = [];
+    g.traverse((o) => {
+      if ((o.userData as { bridge?: boolean }).bridge) bridges.push(o as Group);
+    });
+    expect(bridges).toHaveLength(1);
+    const b = bridges[0] as Group;
+    // The river runs along x: the bridge runs along z, over the water's middle.
+    expect(Math.abs(Math.sin(b.rotation.y))).toBeLessThan(0.05);
+    expect(Math.abs(b.position.z + 8)).toBeLessThan(0.2);
+  });
 });

@@ -216,36 +216,74 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   /** Within `m` of a road's middle. */
   const nearRoad = (x: number, z: number, m: number): boolean =>
     roadLines.some((l) => l.length > 1 && distTo(l, x, z) < m);
+  /** The river's direction at its point nearest (x, z). */
+  const riverDir = (x: number, z: number): P => {
+    let best = Infinity;
+    let dir: P = [1, 0];
+    for (let k = 1; k < river.length; k++) {
+      const a = river[k - 1] as P;
+      const b = river[k] as P;
+      const d = distTo([a, b], x, z);
+      if (d < best) {
+        best = d;
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        dir = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+      }
+    }
+    return dir;
+  };
+  const dist = (a: P, b: P): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
   for (const line of roadLines) {
-    // Ends at the board's edge; where it meets the water, a bridge carries it over.
-    let runs: P[][] = [];
-    let run: P[] = [];
-    let span: P[] = [];
+    // A road ends at the board (the bench just stands on it). Where it meets the river, a bridge goes
+    // straight across the water at the crossing, and the road bends in to meet both of its ends.
+    const pieces: P[][] = [];
+    let cur: P[] = [];
     const flush = (): void => {
-      if (run.length >= 2) runs.push(run);
-      run = [];
+      if (cur.length >= 2) pieces.push(cur);
+      cur = [];
     };
-    for (const p of line) {
+    let i = 0;
+    while (i < line.length) {
+      const p = line[i] as P;
       if (onBoard(p[0], p[1], E, 0.15)) {
         flush();
-        span = [];
+        i++;
         continue;
       }
-      if (wet(p[0], p[1])) {
-        if (span.length === 0) flush();
-        span.push(p);
+      if (!wet(p[0], p[1])) {
+        cur.push(p);
+        i++;
         continue;
       }
-      if (span.length > 0) {
-        bridge(span);
-        span = [];
+      let j = i;
+      while (j < line.length && wet((line[j] as P)[0], (line[j] as P)[1])) j++;
+      const before = line[i - 1];
+      if (!before || j >= line.length) {
+        // The road starts or ends in the water: it just stops at the bank.
+        flush();
+        i = j;
+        continue;
       }
-      run.push(p);
+      let c = p;
+      for (let k = i; k < j; k++) {
+        const q = line[k] as P;
+        if (distTo(river, q[0], q[1]) < distTo(river, c[0], c[1])) c = q;
+      }
+      const [rx, rz] = riverDir(c[0], c[1]);
+      const h = riverW / 2 + 0.5;
+      let a: P = [c[0] + rz * h, c[1] - rx * h];
+      let b: P = [c[0] - rz * h, c[1] + rx * h];
+      if (dist(a, before) > dist(b, before)) [a, b] = [b, a];
+      while (cur.length > 0 && dist(cur[cur.length - 1] as P, c) < h + 0.3) cur.pop();
+      cur.push(a);
+      flush();
+      if (!onBoard(a[0], a[1], E, 0.3) && !onBoard(b[0], b[1], E, 0.3)) bridge(a, b);
+      cur = [b];
+      i = j;
+      while (i < line.length && dist(line[i] as P, c) < h + 0.3) i++;
     }
     flush();
-    if (span.length > 0) bridge(span);
-    runs = runs.filter((r) => r.length >= 2);
-    for (const r of runs) roadway(r);
+    for (const r of pieces) roadway(densify(r));
   }
 
   spot.things.forEach((t, i) => {
@@ -569,23 +607,17 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     }
   }
 
-  /** A plank bridge over the river, along the road's crossing, a little past both banks. */
-  function bridge(span: P[]): void {
-    const a = span[0];
-    const b = span[span.length - 1];
-    if (!a || !b) return;
+  /** A plank bridge from bank `a` to bank `b`, straight across the water. */
+  function bridge(a: P, b: P): void {
     const dx = b[0] - a[0];
     const dz = b[1] - a[1];
     const l = Math.hypot(dx, dz);
     if (l < 0.05) return;
-    const ux = dx / l;
-    const uz = dz / l;
-    const len = l + 0.8;
-    const cx = (a[0] + b[0]) / 2;
-    const cz = (a[1] + b[1]) / 2;
+    const len = l + 0.4;
     const g = new Group();
-    g.position.set(cx, Math.max(y(a[0], a[1]), y(b[0], b[1])) + 0.1, cz);
-    g.rotation.y = Math.atan2(ux, uz);
+    g.position.set((a[0] + b[0]) / 2, Math.max(y(a[0], a[1]), y(b[0], b[1])) + 0.1, (a[1] + b[1]) / 2);
+    g.rotation.y = Math.atan2(dx / l, dz / l);
+    (g.userData as { bridge?: boolean }).bridge = true;
     group.add(g);
     const wood = mat('#7a5a3a', 0.95);
     const dark = mat('#4a3221', 0.95);
