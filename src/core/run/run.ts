@@ -125,6 +125,8 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   s.map = mut(shiftMap(map, offset));
   s.path = [];
   s.scouted = {};
+  s.site = null;
+  s.takenGates = [];
   while (s.stats.healthLostByFloor.length < offset + a.map.floors + 1) s.stats.healthLostByFloor.push(0);
   s.phase = { kind: 'map' };
 }
@@ -163,6 +165,8 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     musterSlots: 0,
     evolution: null,
     recruitRow: null,
+    site: null,
+    takenGates: [],
     phase: { kind: 'map' },
     stats: {
       battlesWon: 0,

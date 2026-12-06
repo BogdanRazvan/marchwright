@@ -196,6 +196,7 @@ export const nodeLabel: Record<string, string> = {
   watchtower: 'Watchtower',
   minigame: 'Game',
   hoard: 'Hoard',
+  excursion: 'Excursion',
 };
 
 /**
@@ -225,6 +226,7 @@ export function scoutLine(type: string, config: GameConfig): string {
     watchtower: 'A tower. From the top we’ll see what waits on the floors ahead.',
     minigame: 'A game of skill or nerve. It costs no blood.',
     hoard: 'A guarded prize at the end of this detour.',
+    excursion: 'A dead end road to a place of its own. We go in, see what we can, and come back here.',
   };
   return lines[type] ?? '';
 }
@@ -248,6 +250,7 @@ export const placeGains: Record<string, readonly string[]> = {
   watchtower: ['Scouting'],
   minigame: ['Prize'],
   hoard: ['Prize'],
+  excursion: ['Extra places', 'Lord’s item'],
 };
 
 /** What a kind of place can cost you, as short chips (spec 0064); a kind with none costs nothing. */
@@ -265,6 +268,7 @@ export function placeRisks(type: string, config: GameConfig): readonly string[] 
     bounty: ['Gold if you miss'],
     siege: ['Health'],
     hoard: ['A guarded path'],
+    excursion: ['Health in its fights'],
   };
   return risks[type] ?? [];
 }

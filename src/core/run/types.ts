@@ -5,7 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 14;
+export const RUN_STATE_VERSION = 15;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -378,13 +378,30 @@ export interface RunState {
   readonly evolution: PendingEvolution | null;
   /** The recruit row of the current or last battle node (spec 0037). */
   readonly recruitRow: RecruitRow | null;
+  /**
+   * Inside an excursion site (spec 0071): its gate, the act place you came from (still the last `path`
+   * entry), the site places walked and the scouts sent. Null on the act map.
+   */
+  readonly site: SiteState | null;
+  /** Gates entered this act (spec 0071); never offered again. */
+  readonly takenGates: readonly NodeId[];
   readonly phase: Phase;
   readonly stats: RunStats;
+}
+
+export interface SiteState {
+  readonly gate: NodeId;
+  readonly from: NodeId;
+  readonly path: readonly NodeId[];
+  readonly scouts: number;
 }
 
 /** Every player decision. applyAction(state, action, ctx) => new state | error. */
 export type PlayerAction =
   | { readonly type: 'chooseNode'; readonly node: NodeId }
+  /** Inside an excursion site (spec 0071): send a scout one depth further, or go back to the act map. */
+  | { readonly type: 'scoutSite' }
+  | { readonly type: 'leaveSite' }
   | { readonly type: 'moveUnit'; readonly uid: UnitUid; readonly to: Slot } // swaps if occupied
   | { readonly type: 'sellUnit'; readonly uid: UnitUid }
   /** Equip from inventory. `fuseWith` = index of a held item to combine with (after UI confirmation). */

@@ -366,6 +366,11 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('circle', 'cx="50" cy="46" r="8"', palette.gold, 1.5) +
     shape('circle', 'cx="70" cy="50" r="8"', palette.gold, 1.5) +
     shape('path', 'd="M30 34V12L40 24L50 8L60 24L70 12V34Z"', lighten(palette.gold, 0.25), 2),
+  // A castle gate at the end of a dead end spur (spec 0071).
+  excursion: (c) =>
+    shape('path', 'd="M14 90V22H28V32H42V22H58V32H72V22H86V90Z"', lighten(c, 0.25), 2) +
+    shape('path', 'd="M38 90V64A12 12 0 0 1 62 64V90Z"', palette.ink, 0) +
+    line('M14 42H86', darken(c, 0.35), 2.5),
   // A rolled scroll of errands (spec 0059 step 3).
   quest: (c) =>
     shape('rect', 'x="22" y="18" width="56" height="64" rx="3"', lighten(c, 0.45), 2) +

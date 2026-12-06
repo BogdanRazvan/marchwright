@@ -488,6 +488,7 @@ const LEGEND_ORDER = [
   'caravan',
   'treasure',
   'hoard',
+  'excursion',
   'event',
   'minigame',
   'watchtower',

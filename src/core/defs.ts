@@ -384,7 +384,9 @@ export type NodeType =
   | 'watchtower'
   | 'minigame'
   // Spec 0060: the prize at the end of a risky branch.
-  | 'hoard';
+  | 'hoard'
+  // Spec 0071: a dead end gate that opens a site's own small map.
+  | 'excursion';
 
 /** The themes a lane may lean toward (spec 0060). */
 export type LaneThemeId = 'gilded' | 'warpath' | 'wilds';
@@ -438,6 +440,40 @@ export interface LanesDef {
   readonly flavours: Readonly<Record<BranchFlavour, FlavourDef>>;
 }
 
+/** The themes an excursion site may have (spec 0071). */
+export type SiteThemeId = 'castle' | 'expedition' | 'barrow';
+/** The kinds a place inside a site may be. */
+export type SiteKind = 'battle' | 'elite' | 'event' | 'rest' | 'treasure';
+
+export interface SiteTheme {
+  readonly id: SiteThemeId;
+  readonly name: string;
+  readonly blurb: string;
+  /** Site names, one drawn per site. */
+  readonly names: readonly string[];
+  /** Weighted kinds of the places before the lord. */
+  readonly kinds: Readonly<Partial<Record<SiteKind, number>>>;
+}
+
+/** Excursions (spec 0071): dead end gates on the act map, each opening a small fogged map. */
+export interface SitesDef {
+  /** Gates per act, inclusive range (fewer when no free cell fits). */
+  readonly gates: readonly [number, number];
+  /** Depths of a site's small map, the lord's included, inclusive range. */
+  readonly depth: readonly [number, number];
+  /** Places per depth before the lord, inclusive range (at most 3 rows). */
+  readonly width: readonly [number, number];
+  /** Chance a place has a second road one depth in, when a neighbour row has a place. */
+  readonly forkChance: number;
+  /** Scouts you may send per site. */
+  readonly scouts: number;
+  /** Item tiers over the elite's that the lord's win gives, capped at the top tier. */
+  readonly lordTierBonus: number;
+  /** The gate card's prize line, with `{tier}` for `lordTierBonus`. */
+  readonly prizeText: string;
+  readonly themes: readonly SiteTheme[];
+}
+
 /** A kind the map can roll: its weight and the act floors it may appear on. */
 export interface MapKind {
   readonly weight: number;
@@ -454,12 +490,14 @@ export interface ActDef {
     readonly columns: number;
     /** Kinds rolled on floors without a fixed kind (spec 0059). Shops and rests never follow their own kind. */
     readonly kinds: Readonly<
-      Partial<Record<Exclude<NodeType, 'boss' | 'treasure' | 'muster' | 'hoard'>, MapKind>>
+      Partial<Record<Exclude<NodeType, 'boss' | 'treasure' | 'muster' | 'hoard' | 'excursion'>, MapKind>>
     >;
     /** Act floors with a set kind, on every lane (spec 0060). */
     readonly fixedFloors: Readonly<Record<number, NodeType>>;
     /** The three lanes, their side branches and the crossings between them (spec 0060). */
     readonly lanes: LanesDef;
+    /** Excursion gates and the sites behind them (spec 0071). Absent: none. */
+    readonly sites?: SitesDef;
     /**
      * Toll roads (spec 0059): each road into a tollable place is tolled with chance `share`, gold rising
      * from `gold[0]` to `gold[1]` over the act; with chance `healthShare` a toll costs `health` instead

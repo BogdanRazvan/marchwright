@@ -1,4 +1,4 @@
-import type { BranchFlavour, LaneThemeId, NodeType } from '../defs';
+import type { BranchFlavour, LaneThemeId, NodeType, SiteThemeId } from '../defs';
 import type { NodeId } from '../ids';
 
 /** The price of a road (spec 0059). */
@@ -29,6 +29,20 @@ export interface MapNode {
   readonly twin?: true;
   /** A hoard's prize. */
   readonly prize?: HoardPrize;
+  /** A place inside an excursion site (spec 0071): its gate and depth (1 to the lord's). */
+  readonly site?: { readonly gate: NodeId; readonly depth: number };
+}
+
+/** The site behind an excursion gate (spec 0071). */
+export interface SiteDef {
+  readonly theme: SiteThemeId;
+  readonly name: string;
+  /** The depth 1 places. */
+  readonly first: readonly NodeId[];
+  /** The lord, alone on the last depth. */
+  readonly last: NodeId;
+  /** Depths, the lord's included. */
+  readonly depth: number;
 }
 
 export interface MapGraph {
@@ -41,4 +55,6 @@ export interface MapGraph {
   readonly boss: NodeId;
   /** The theme of each lane, by lane index (spec 0060). */
   readonly lanes: readonly LaneThemeId[];
+  /** The site behind each excursion gate, by gate id (spec 0071). Absent: no sites. */
+  readonly sites?: Readonly<Record<NodeId, SiteDef>>;
 }
