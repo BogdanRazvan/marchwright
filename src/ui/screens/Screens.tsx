@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { startFight } from '../fightHandoff';
 import {
   benchUnits,
   canAcquire,
@@ -162,7 +163,7 @@ export function PrepareScreen() {
           </>
         }
         action={
-          <button className="btn primary pc-fight" onClick={() => dispatch({ type: 'startBattle' })}>
+          <button className="btn primary pc-fight" onClick={startFight}>
             <Icon name="swords" size={20} /> Fight <kbd>Enter</kbd>
           </button>
         }

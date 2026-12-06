@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSimulation } from '../simulation';
 import { teamTraits, type BattleResult, type HealthLoss } from '../../core';
 import { runArena } from '../devArena';
+import { arenaTheme } from '../../render3d/arenaThemes';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
@@ -68,6 +69,10 @@ export function BattleScreen() {
   const arena = run ? runArena(ctx, run) : null;
   /** Bumped when the view is made, so the battle starts once both the view and the result are ready. */
   const [viewKey, setViewKey] = useState(0);
+  const inputRef = useRef(phase?.input);
+  useEffect(() => {
+    inputRef.current = phase?.input;
+  });
 
   useEffect(() => {
     const el = host.current;
@@ -96,6 +101,12 @@ export function BattleScreen() {
       bv.setSpeed(st.battleSpeed);
       bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
       bv.onSelect = setPicked;
+      // The lineups stand on the board while the fight is simulated (spec 0070 E).
+      const input = inputRef.current;
+      if (input) {
+        bv.setTerrain(input.terrain);
+        bv.preview(input);
+      }
       setViewKey((k) => k + 1);
     });
     return () => {
@@ -215,7 +226,11 @@ export function BattleScreen() {
             : 'Battle';
 
   return (
-    <div className="battle-screen" style={frame}>
+    // The arena's own colour behind the canvas while it opens: no dark flash between the board and the fight.
+    <div
+      className="battle-screen"
+      style={{ ...frame, background: arenaTheme(arena ?? undefined).background }}
+    >
       <div ref={host} className="battle-canvas" />
       <div className="battle-hud">
         <div className={`battle-title ${kind}`}>

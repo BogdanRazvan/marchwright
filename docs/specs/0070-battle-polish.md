@@ -45,6 +45,21 @@ walk glides between sprite pixels while the art stays in square blocks (`SpriteC
   (`uLean` in the sprite shader). A small hop per cell (`stepBob`).
 - A dust puff and a faint ring when a walk comes to rest.
 
+### D. Ink wipe between screens
+
+`ScreenWipe` (`src/ui/components/ScreenWipe.tsx`): when the run moves to another screen, the new one opens
+through a hole in the ink growing from where you last pressed (the middle for a key) over 420 ms, eased in and
+out, with a soft 70 px edge. Reduced motion: a 150 ms fade. Placement into its fight has no wipe (E).
+
+### E. One continuous scene
+
+- **Fight!** (button or Enter, `startFight` in `src/ui/fightHandoff.ts`): the recruit band, rail, dock and
+  side card slide off the board over 240 ms, then the fight starts.
+- The fight opens on the lineup's camera, turn and zoom (as before), and now also on the lineup's framing
+  between its panels, which eases to the battle's centre (`introInset`).
+- While the fight is simulated, both lineups already stand on the board (`BattleView3D.preview`); the
+  battle's units replace them in place, with no drop-in. The screen behind the canvas is the arena's colour.
+
 ### G. Hits that land
 
 - The camera jolts along the blow and rings down (`kick`): a cosine along the blow's screen direction with a
@@ -59,7 +74,8 @@ walk glides between sprite pixels while the art stays in square blocks (`SpriteC
 
 A layer over the player's own orbit (`src/render3d/director.ts`, `DIRECTOR`):
 
-- **Opening sweep:** each fight starts 26° round and eases home during the countdown.
+- **Opening sweep:** during the countdown the view swings 14° round and back (`sweepAt`), so it starts and
+  ends on the view the board was placed in (E).
 - **Cast nudge:** a cast slides the look point a fifth of the way toward the caster for about 1.3 s, at most
   every 2.5 s.
 - **Final blow** (the fight's last fall, `finalBlow`): battle time eases down to 0.3x over the 0.45 s
@@ -112,6 +128,12 @@ hitstop, halves particles, stops the number arcs and the step hop, and turns scr
 - **Assumed:** the per-arena "LUT" is a lift, gain and saturation grade (the same look a small LUT gives,
   without a texture per arena), and "GTAO" is a light depth-only occlusion pass (full GTAO renders the scene
   again for normals: too costly next to the pixel pipeline).
+- **Assumed:** the wipe opens the new screen from the pressed point rather than first covering the old
+  one: covering first would hold the old screen while the run has already moved on (its screens read the
+  new state), or delay every action.
+- **Assumed:** "without rebuilding the view" is met by continuity, not one shared view: the battle view is
+  a new one on the pooled, warmed renderer, opening on the lineup's exact camera with the lineups in place.
+  Sharing one view across both screens would merge the lineup and battle modes; not worth the risk.
 - Frame cap: a frame is skipped until the cap's interval has passed (2 ms slack, so 30 on a 60 Hz display
   draws every other frame). Auto quality judges frame times against the cap's own pace.
 

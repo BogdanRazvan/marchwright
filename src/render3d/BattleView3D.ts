@@ -55,7 +55,7 @@ import { arenaTheme } from './arenaThemes';
 import { ATMOSPHERE } from './atmosphere';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
-import type { BattleEvent, BattleResult, TerrainKind, UnitDef } from '../core';
+import type { BattleEvent, BattleInput, BattleResult, TerrainKind, UnitDef } from '../core';
 import { BOARD_H, BOARD_W, HALF } from '../core';
 import {
   PREP_SEC,
@@ -109,7 +109,7 @@ import {
 } from './pixel';
 import { cockedOf, contactOf } from './clipTiming';
 import { SpriteCard, lightAt, tintFrom } from './spriteFigure';
-import { DIRECTOR, finalBlow, finalWeight, slowFactor } from './director';
+import { DIRECTOR, finalBlow, finalWeight, slowFactor, sweepAt } from './director';
 import { stepBob, weightedStep } from './motion';
 import { GRAPHICS, calmMotion, capAllows, nextLevel, onGraphics, startLevel } from './graphics';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
@@ -190,7 +190,7 @@ let lineupHome: { orbit: Orbit; x: number; z: number } | null = null;
  * Where the player left that lineup's camera (its turn and pixel zoom) when the lineup closed. Fight
  * carries it over, the player's call (2026-11-30): pressing Fight never resets the view.
  */
-let lineupLeft: { orbit: Orbit; k: number } | null = null;
+let lineupLeft: { orbit: Orbit; k: number; inset: number } | null = null;
 /** The view the player last left the camera at; kept between battles. */
 const savedOrbit: Orbit = { ...DEFAULT_ORBIT };
 const ORBIT_LIMITS = { pitchMin: 16, pitchMax: 78 } as const;
@@ -645,6 +645,8 @@ export class BattleView3D {
   private final: { tick: number; uid: number } | null = null;
   private push = 1;
   private readonly cine: HTMLDivElement[] = [];
+  /** Battle from a lineup: the lineup's inset share, easing to 0 as the fight begins (spec 0070 E). */
+  private introInset = 0;
   /** Counted in `liveViews` (a real view, not a warm-up). */
   private counted = false;
   /** Last frame drawn (for the frame cap). */
@@ -794,6 +796,13 @@ export class BattleView3D {
    * Battle mode: the view's size changed (its container was resized). The scene is redrawn at
    * the new size, and the lens widens on narrow views so the board's width still fits.
    */
+  /** Lineup mode: the panels' cover at the top less the bottom's, as a share of the view's height. */
+  private insetShare(): number {
+    if (!this.lineup) return 0;
+    const inset = Math.max(0, this.opts.insetTop ?? 0) - Math.max(0, this.opts.insetBottom ?? 0);
+    return inset / Math.max(1, this.opts.height);
+  }
+
   /** Lineup mode: the view's height left uncovered by panels over its top and bottom (layout pixels). */
   private visibleHeight(): number {
     if (!this.lineup) return Math.max(1, this.opts.height);
@@ -941,7 +950,7 @@ export class BattleView3D {
     this.final = finalBlow(result.events);
     this.dirLook.set(0, 0, 0);
     this.dirLookGoal.set(0, 0, 0);
-    this.dirAz = this.directing() ? DIRECTOR.sweepDeg : 0;
+    this.dirAz = 0;
     this.result = result;
     this.next = 0;
     this.cursor = 0;
@@ -954,6 +963,38 @@ export class BattleView3D {
     this.lastProgress = -1;
     // Only the lineups appear during the countdown; orders and opening shots wait for "Fight!".
     this.applyUpTo(0, true, true);
+  }
+
+  /**
+   * Before the result arrives (spec 0070 E): stand both lineups where they will start, so the board is
+   * never empty while the fight is simulated. `play` replaces them with the battle's own units.
+   */
+  preview(input: BattleInput): void {
+    if (this.destroyed || !this.renderer || this.result) return;
+    let uid = -1;
+    for (const [team, list] of [
+      ['player', input.player],
+      ['enemy', input.enemy],
+    ] as const)
+      for (const setup of list) {
+        const def = this.opts.ctx.content.db.units[setup.def];
+        if (!def) continue;
+        const id = uid--;
+        this.spawnUnit({
+          type: 'unitSpawned',
+          tick: 0,
+          uid: id,
+          team,
+          def: setup.def,
+          stars: def.stars,
+          cell: setup.cell,
+          maxHp: 1,
+          maxMana: 0,
+          mana: 0,
+        });
+        const u = this.units.get(id);
+        if (u) u.el.style.display = 'none';
+      }
   }
 
   setSpeed(speed: BattleSpeed): void {
@@ -1322,6 +1363,9 @@ export class BattleView3D {
     // The player's own turn and zoom from the lineup, else its home view.
     const start = lineupLeft?.orbit ?? this.homeOrbit;
     if (lineupLeft) this.pixelK = lineupLeft.k;
+    // The board starts exactly where the lineup showed it (framed between its panels) and eases to the
+    // battle's centre once the panels are gone (spec 0070 E).
+    this.introInset = lineupLeft?.inset ?? 0;
     Object.assign(this.camOrbit, start);
     Object.assign(this.camGoal, start);
     this.camBase.copy(orbitPosition(start, this.lookTarget));
@@ -1398,7 +1442,7 @@ export class BattleView3D {
     if (this.destroyed) return;
     this.destroyed = true;
     if (this.lineup && this.opts.focus !== 'player' && this.pixelK > 0)
-      lineupLeft = { orbit: { ...this.camGoal }, k: this.pixelK };
+      lineupLeft = { orbit: { ...this.camGoal }, k: this.pixelK, inset: this.insetShare() };
     this.onEnd = null;
     this.onCue = null;
     this.onProgress = null;
@@ -1881,10 +1925,8 @@ export class BattleView3D {
     const lowH = this.pixel?.h ?? 1;
     // Panels over the top and bottom: the view box slides by half the difference of the covered
     // heights (whole pixels), so the look target sits in the middle of the uncovered part.
-    const inset = this.lineup
-      ? Math.max(0, this.opts.insetTop ?? 0) - Math.max(0, this.opts.insetBottom ?? 0)
-      : 0;
-    const shift = Math.round(((inset / this.opts.height) * lowH) / 2) * px;
+    const share = this.lineup ? this.insetShare() : this.introInset;
+    const shift = Math.round((share * lowH) / 2) * px;
     o.top = (lowH * px) / 2 + shift;
     o.bottom = -(lowH * px) / 2 + shift;
     o.right = (lowW * px) / 2;
@@ -1930,6 +1972,10 @@ export class BattleView3D {
       dtBattle *= 0.12;
     }
     if (!this.lineup) dtBattle *= this.direct(dtMs);
+    if (this.introInset !== 0) {
+      this.introInset *= Math.exp(-(dtMs / 1000) * 3.2);
+      if (Math.abs(this.introInset) < 0.002) this.introInset = 0;
+    }
     this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed);
     this.fx.particleScale = calmMotion() ? 0.5 : 1;
     this.fxSec += this.fxDt;
@@ -2131,7 +2177,10 @@ export class BattleView3D {
   private direct(dtMs: number): number {
     const dt = dtMs / 1000;
     const on = this.directing();
-    this.dirAz *= on ? Math.exp(-DIRECTOR.sweepRate * dt) : Math.exp(-8 * dt);
+    // The opening sweep: a swing out and back over the countdown, so it starts and ends on the view the
+    // board was placed in (spec 0070 E); a hand-back lets it settle at once.
+    if (on && this.prep > 0 && !this.ended) this.dirAz = sweepAt(1 - this.prep / PREP_SEC);
+    else this.dirAz *= Math.exp(-(on ? DIRECTOR.sweepRate : 8) * dt);
     if (!on || this.fxSec > this.dirLookUntil) this.dirLookGoal.set(0, 0, 0);
     this.dirLook.lerp(this.dirLookGoal, 1 - Math.exp(-DIRECTOR.nudgeRate * dt));
     let w = 0;

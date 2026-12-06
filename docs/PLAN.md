@@ -2355,3 +2355,11 @@ vignette. Your note on the fog and the glow: every fog sheet (the arenas' existi
 under half its old strength and capped at 12%, the glow at 6 to 10%, so nothing veils the board or the HUD.
 Weather rides a shared gusting wind: ash in the ember pit, leaves and fireflies in the glade, gusting snow
 in the frost hall. Rendering only.
+
+## Change: ink wipe and the fight from its board (2026-12-06, spec 0070 D, E)
+
+Screens now change through an ink wipe: the new screen opens through a hole growing from where you pressed,
+in about 0.4 s (a short fade under reduced motion). Fight! no longer cuts: the placement panels slide off the
+board, the fight opens on the same view with both lineups already standing, and the framing eases from the
+board between its panels to the battle's centre. The director's opening sweep is now a swing out and back,
+so it starts and ends on that view. UI and rendering only.

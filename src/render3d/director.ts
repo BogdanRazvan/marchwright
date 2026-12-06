@@ -6,8 +6,8 @@
 import type { BattleEvent } from '../core';
 
 export const DIRECTOR = {
-  /** Opening sweep: start this far round (degrees) and ease home at this rate (per second). */
-  sweepDeg: 26,
+  /** Opening sweep: how far round it swings (degrees) during the countdown; the settle rate after it. */
+  sweepDeg: 14,
   sweepRate: 1.5,
   /** Cast nudge: share of the way toward the caster, how long it holds, and the gap between nudges (s). */
   nudge: 0.22,
@@ -22,6 +22,16 @@ export const DIRECTOR = {
   push: 1.09,
   bars: 0.075,
 } as const;
+
+/**
+ * The opening sweep's extra azimuth at countdown progress `p` (0..1): out and back, smooth at both ends,
+ * so the fight starts and settles on the view the board was placed in.
+ */
+export function sweepAt(p: number): number {
+  const t = Math.min(1, Math.max(0, p));
+  const s = Math.sin(Math.PI * t);
+  return DIRECTOR.sweepDeg * s * s;
+}
 
 /** The final blow: the last fall of the fight (the tick, and who fell), or null for a fight without one. */
 export function finalBlow(events: readonly BattleEvent[]): { tick: number; uid: number } | null {

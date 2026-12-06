@@ -22,3 +22,31 @@
 .b3-hit.lifted {
   opacity: 0;
 }
+
+/* The ink wipe between screens (spec 0070 D): over everything, never catching the pointer. */
+.screen-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(60, 40, 24, 0.35), transparent 60%),
+    radial-gradient(ellipse at 75% 80%, rgba(40, 28, 18, 0.4), transparent 55%), #120d09;
+}
+
+/* Fight! (spec 0070 E): the placement panels slide off the board before the fight takes over the view.
+   `translate` composes with each panel's own transform. */
+.prep-screen :is(.prep-shop-top, .prep-rail, .lineup-pill, .prep-unit-card),
+.prep-screen :is(.prep-dockbar, .prep-corner, .prep-float) {
+  transition:
+    translate 0.24s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.24s ease-in;
+}
+.to-battle .prep-screen :is(.prep-shop-top, .prep-rail, .lineup-pill, .prep-unit-card) {
+  translate: 0 -140%;
+  opacity: 0;
+}
+.to-battle .prep-screen :is(.prep-dockbar, .prep-corner, .prep-float) {
+  translate: 0 140%;
+  opacity: 0;
+}
