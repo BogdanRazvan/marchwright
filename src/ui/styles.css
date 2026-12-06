@@ -3440,6 +3440,40 @@ h3 {
     inset 0 0 0 1px rgba(0, 0, 0, 0.4),
     0 10px 28px rgba(0, 0, 0, 0.5);
 }
+/* Spec 0076: in a battle the bar sits along the top right, clear of the team bars. */
+.battle-controls.battle-top {
+  top: 16px;
+  bottom: auto;
+  left: auto;
+  right: 22px;
+  transform: none;
+}
+/* The damage board's toggle while it is hidden, where the board hangs (spec 0076). */
+.dm-show {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 12px 4px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--gilt-faint);
+  background: rgba(14, 11, 8, 0.72);
+  color: var(--parchment);
+  font-family: var(--font-display);
+  font-size: 17px;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transition: background var(--t-fast);
+}
+.dm-show:hover {
+  background: rgba(14, 11, 8, 0.88);
+}
+.dm-show kbd {
+  font-family: var(--font-body);
+  font-size: 16px;
+}
 .battle-controls .seg {
   height: 36px;
   padding: 0 12px;
@@ -3463,24 +3497,6 @@ h3 {
 .bc-pause.on {
   border-color: var(--gold);
   color: var(--gold);
-}
-.bc-progress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 4px;
-}
-.bc-progress .progress {
-  flex: none;
-  width: 260px;
-  height: 6px;
-}
-.battle-time {
-  min-width: 48px;
-  text-align: right;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--dust);
 }
 .battle-controls .btn {
   min-height: 38px;
@@ -4972,9 +4988,6 @@ h3 {
   .damage-meter .dm-bar i {
     transition: none;
   }
-}
-.battle-controls .bc-meter.on {
-  border-color: var(--gilt-faint);
 }
 
 /* Menu and sound follow the window's corner on screens that fill the window (App CornerButtons). */

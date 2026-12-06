@@ -2459,3 +2459,10 @@ gold. The Fight swords are shorter. No balance change.
 
 Follow up: the board slot moves into the "Your line" pill, right after the count, as a small "+1 ⊙6"
 chip; your gold moves up beside it, on a paper pill just left of the line pill. The "?" under the cards is removed.
+
+## Change: battle controls at the top right (2026-12-06, spec 0076)
+
+The battle's playback bar moves from the bottom to the top right and keeps only 1×, 4×, pause and Skip
+(continue once it is over). The 2× speed, the progress line, the time and the "?" help are gone; the
+settings offer 1× and 4× (an old 2× starts at 1×). The Damage toggle shows where the damage board
+hangs while it is hidden. No balance change.

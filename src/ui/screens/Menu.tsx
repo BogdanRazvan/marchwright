@@ -179,9 +179,9 @@ export function SettingsScreen() {
         </Row>
 
         <h3 className="set-section">Battle</h3>
-        <Row label="Starting speed" hint="Change it any time in battle with 1, 2 and 4">
+        <Row label="Starting speed" hint="Change it any time in battle with 1 and 4">
           <span className="speed-group" role="radiogroup" aria-label="Starting speed">
-            {([1, 2, 4] as const).map((v) => (
+            {([1, 4] as const).map((v) => (
               <button
                 key={v}
                 className={`seg ${s.battleSpeed === v ? 'on' : ''}`}

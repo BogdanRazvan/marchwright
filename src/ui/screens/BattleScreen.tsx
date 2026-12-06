@@ -9,7 +9,6 @@ import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, TraitChips } from '../components/info';
-import { Tip } from '../components/Tip';
 import { UnitInspector } from '../components/UnitInspector';
 import { useStage, useWindowFrame } from '../Stage';
 import { useGame } from '../store';
@@ -46,10 +45,8 @@ export function BattleScreen() {
     view.current?.select(null);
     setPicked(null);
   }, []);
-  // Progress and team strength change many times a second: they are written straight to the DOM
-  // through refs, so the screen (and its synergy chips) doesn't re-render on every tick.
-  const progressBar = useRef<HTMLDivElement>(null);
-  const progressTime = useRef<HTMLSpanElement>(null);
+  // Team strength changes many times a second: it is written straight to the DOM through a ref, so
+  // the screen (and its synergy chips) doesn't re-render on every tick.
   const teamBars = useRef<HTMLDivElement>(null);
   // The damage report follows the playback tick through its own listeners (it re-renders a few times
   // a second, not the whole screen every tick).
@@ -130,11 +127,7 @@ export function BattleScreen() {
   useEffect(() => {
     const bv = view.current;
     if (!bv || !result) return;
-    const seconds = result.ticks / ctx.config.battle.ticksPerSecond;
-    bv.onProgress = (t, total) => {
-      const f = total ? t / total : 1;
-      if (progressBar.current) progressBar.current.style.transform = `scaleX(${f})`;
-      if (progressTime.current) progressTime.current.textContent = `${(f * seconds).toFixed(1)}s`;
+    bv.onProgress = (t) => {
       for (const fn of meterListeners.current) fn(t);
     };
     bv.setTerrain(battleTerrain);
@@ -167,8 +160,7 @@ export function BattleScreen() {
       if (ov === 'menu' || ov === 'settings') return;
       const k = e.key.toLowerCase();
       if (k === '1') setSpeed(1);
-      else if (k === '2') setSpeed(2);
-      else if (k === '3' || k === '4') setSpeed(4);
+      else if (k === '2' || k === '3' || k === '4') setSpeed(4);
       else if (k === ' ') {
         e.preventDefault();
         setPaused((p) => !p);
@@ -254,6 +246,11 @@ export function BattleScreen() {
         <div className="battle-synergies enemy">
           <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
           {/* The damage board (spec 0073) hangs under the enemy synergies, so it never covers a chip. */}
+          {!showMeter && result && (
+            <button className="dm-show" onClick={() => setShowMeter(true)} title="Damage report (D)">
+              Damage <kbd>D</kbd>
+            </button>
+          )}
           {showMeter && result && (
             <DamageMeter
               key={`${phase.node}:${phase.attempt}`}
@@ -317,14 +314,17 @@ export function BattleScreen() {
             onClose={closeInspector}
           />
         )}
-        <div className="battle-controls plate">
+        {/* Spec 0076: the playback controls along the top right: 1× or 4×, pause, and Skip (Continue
+            once it is over). */}
+        <div className="battle-controls battle-top plate">
           <div className="speed-group" role="group" aria-label="Speed">
-            {([1, 2, 4] as const).map((s, i) => (
+            {([1, 4] as const).map((s) => (
               <button
                 key={s}
                 className={`seg ${speed === s ? 'on' : ''}`}
+                aria-pressed={speed === s}
                 onClick={() => setSpeed(s)}
-                title={`Speed ${s}× (key ${i + 1})`}
+                title={`Speed ${s}× (key ${s === 1 ? 1 : 4})`}
               >
                 {s}×
               </button>
@@ -338,17 +338,6 @@ export function BattleScreen() {
           >
             <PauseGlyph paused={paused} />
           </button>
-          <div className="bc-progress">
-            <div className="progress" aria-hidden="true">
-              <div
-                ref={progressBar}
-                style={{ width: '100%', transform: 'scaleX(0)', transformOrigin: 'left' }}
-              />
-            </div>
-            <span ref={progressTime} className="battle-time">
-              0.0s
-            </span>
-          </div>
           {!done ? (
             <button className="btn bc-skip" onClick={() => view.current?.skipToEnd()}>
               Skip <kbd>S</kbd>
@@ -362,18 +351,6 @@ export function BattleScreen() {
               {settings.autoContinue ? ` (${Math.max(0, left)})` : ''} <kbd>Enter</kbd>
             </button>
           )}
-          <button
-            className={`btn bc-meter ${showMeter ? 'on' : ''}`}
-            onClick={() => setShowMeter((m) => !m)}
-            title="Damage report (D)"
-          >
-            Damage <kbd>D</kbd>
-          </button>
-          <Tip content={<ControlsHelp />} className="bc-help-anchor">
-            <span className="bc-help" aria-label="Controls">
-              ?
-            </span>
-          </Tip>
         </div>
       </div>
     </div>
@@ -392,46 +369,6 @@ function PauseGlyph({ paused }: { paused: boolean }) {
         </>
       )}
     </svg>
-  );
-}
-
-/** The battle's keys and camera controls, shown on hover of the "?" in the control bar. */
-function ControlsHelp() {
-  return (
-    <div className="tt battle-help">
-      <div className="tt-head">
-        <span className="tt-title">Controls</span>
-      </div>
-      <div className="key-row">
-        <kbd>1</kbd>
-        <kbd>2</kbd>
-        <kbd>3</kbd> <span>Speed</span>
-      </div>
-      <div className="key-row">
-        <kbd>Space</kbd> <span>Pause</span>
-      </div>
-      <div className="key-row">
-        <kbd>S</kbd> <span>Skip to the end</span>
-      </div>
-      <div className="key-row">
-        <kbd>Enter</kbd> <span>Continue when it is over</span>
-      </div>
-      <div className="key-row">
-        <kbd>Click</kbd> <span>A unit's stats (Esc closes them)</span>
-      </div>
-      <div className="key-row">
-        <kbd>D</kbd> <span>Damage report: show or hide</span>
-      </div>
-      <div className="key-row">
-        <kbd>Drag</kbd> <span>Rotate the camera</span>
-      </div>
-      <div className="key-row">
-        <kbd>Wheel</kbd> <span>Zoom</span>
-      </div>
-      <div className="key-row">
-        <kbd>Double-click</kbd> <span>Reset the view</span>
-      </div>
-    </div>
   );
 }
 

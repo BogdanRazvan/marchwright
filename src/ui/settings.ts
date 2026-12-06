@@ -54,7 +54,8 @@ function read(): GameSettings {
     const v = JSON.parse(raw) as Partial<GameSettings>;
     const bool = (x: unknown, d: boolean): boolean => (typeof x === 'boolean' ? x : d);
     return {
-      battleSpeed: v.battleSpeed === 2 || v.battleSpeed === 4 ? v.battleSpeed : 1,
+      // Spec 0076: battles offer 1× and 4×; an old 2× save starts at 1×.
+      battleSpeed: v.battleSpeed === 4 ? 4 : 1,
       autoContinue: bool(v.autoContinue, DEFAULT_SETTINGS.autoContinue),
       autoContinueSec:
         typeof v.autoContinueSec === 'number' && v.autoContinueSec >= 2 && v.autoContinueSec <= 15
