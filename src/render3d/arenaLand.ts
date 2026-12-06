@@ -41,7 +41,7 @@ interface SeasonLook {
   readonly roofs: readonly string[];
   readonly tuft: string;
   readonly water: string;
-  /** Road: bed, ruts, verge. */
+  /** Road: bed, ruts (no longer drawn, spec 0077), verge. */
   readonly road: readonly [string, string, string];
   readonly hedge: boolean;
   /** Snow lies on roofs and pine tiers. */
@@ -889,7 +889,10 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     win(-w / 2 - 0.015, 0, -Math.PI / 2);
   }
 
-  /** A road: grassy verges, a packed bed, two wheel ruts, a grass crown between them, stones at the edges. */
+  /**
+   * A road: grassy verges, a plain packed bed and stones at the edges. The wheel ruts and grass crown are
+   * gone (spec 0077): from the battle camera they read as stray lines down the road.
+   */
   /** Cobbles across the road's end, from the board's edge back along the road, with a kerb stone each side. */
   function apron(end: P, prev: P): void {
     const dx = end[0] - prev[0];
@@ -923,13 +926,11 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   }
 
   function roadway(line: P[]): void {
-    const [bed, rut, verge] = L.road;
+    const [bed, , verge] = L.road;
     // Roads lie over the fields, as on the map, where the patchwork runs under them (spec 0077).
     const lift = (dy: number) => (x: number, z: number) => y(x, z) + ROAD_LIFT + dy;
     group.add(ribbon(line, 1.5, lift(0.014), mat(verge, 0.98)));
     group.add(ribbon(line, 1.12, lift(0.024), mat(bed, 0.98)));
-    for (const off of [-0.27, 0.27]) group.add(ribbon(offset(line, off), 0.13, lift(0.03), mat(rut, 0.98)));
-    if (!L.snow) group.add(ribbon(line, 0.12, lift(0.029), mat(L.tuft, 0.98)));
     // Edge stones every so often, some missing.
     const stone = mat(L.snow ? '#a8acb0' : '#9a948a', 0.95, 0, true);
     let along = 0;
@@ -1173,18 +1174,6 @@ function densify(pts: readonly P[]): P[] {
     for (let k = 1; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   return out;
-}
-
-/** A line moved sideways by `d` (left of its direction is plus). */
-function offset(pts: readonly P[], d: number): P[] {
-  return pts.map((p, i) => {
-    const prev = pts[Math.max(0, i - 1)] as P;
-    const next = pts[Math.min(pts.length - 1, i + 1)] as P;
-    const dx = next[0] - prev[0];
-    const dz = next[1] - prev[1];
-    const l = Math.hypot(dx, dz) || 1;
-    return [p[0] + (-dz / l) * d, p[1] + (dx / l) * d];
-  });
 }
 
 /** The distance from a point to a line. */

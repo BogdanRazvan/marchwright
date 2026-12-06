@@ -2547,3 +2547,6 @@ some camera angles.
 A Random even match button (1 to 8 a side) builds random teams with items and rerolls the enemy until
 your side wins about half of 100 fights. Measured: a match within 4 points of even takes 1 to 4 seconds
 for 3, 5 and 7 a side.
+
+Follow up: plain roads. The two dark wheel ruts and the green grass crown down each road read as stray
+lines from the battle camera; a road is now a packed earth bed on grassy verges with stones at its edges.
