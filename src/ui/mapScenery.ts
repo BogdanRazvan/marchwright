@@ -144,10 +144,10 @@ const LOOKS: Record<Season, Look> = {
 
 /** The crops of the patchwork fields, seen from above (spec 0075): greens, golds, ploughed earth, snow. */
 const CROPS: Record<Season, readonly string[]> = {
-  spring: ['#9cc46a', '#7fae55', '#c8dc94', '#a8825a', '#5f8f45', '#d6e3a2'],
-  summer: ['#e2c25c', '#c9a447', '#8fb35e', '#6f9a48', '#b58d5a', '#d8d07a'],
-  autumn: ['#a87a4a', '#8f6438', '#c9a35a', '#6f8a4a', '#b89a58', '#d1b46a'],
-  winter: ['#f7f9fb', '#e9eef2', '#dbe3e9', '#ffffff', '#c6d0d7', '#eef2f5'],
+  spring: ['#8cc63f', '#4f8f2a', '#c9e27a', '#9a6a3c', '#2f6b2a', '#e4e9a0', '#6aa84f', '#b8864e'],
+  summer: ['#f0c430', '#c9921e', '#7fb043', '#3f7a2c', '#a8743c', '#f4e08a', '#5e9a3a', '#d9a94a'],
+  autumn: ['#b8692e', '#7a4a22', '#e0a83a', '#5f7f2e', '#c98c4a', '#f0cf7a', '#8f5a2c', '#a8b04a'],
+  winter: ['#ffffff', '#e2e9ef', '#c7d3dc', '#f4f7fa', '#aebdc8', '#d6e0e7', '#eef3f7', '#b9c7d1'],
 };
 
 /** A season's look on vellum (spec 0075): the land toned toward the page, the water left as it is. */
@@ -640,7 +640,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
   // Fields as seen from above (spec 0075): blocks of long parcels that share their edges, each block
   // running its own way, laid on free ground (off places, roads, the river and the landmarks).
   const rF = rng(S + 71);
-  const kv = season === 'winter' ? 0.12 : 0.22;
+  const kv = season === 'winter' ? 0.04 : 0.1;
   const crops = CROPS[season].map((c) => mix(c, VELLUM, kv));
   const G = 210;
   const blocks: { x: number; y: number; a: number; sw: number; len: number; skip: boolean; tint: number }[] =
@@ -694,8 +694,13 @@ export function drawScenery(inp: SceneryInput): Scenery {
     };
     const R = G * 0.95;
     let rows = false;
+    let prevCrop = -1;
     const parcel = (u0: number, u1: number, v0: number, v1: number): void => {
-      const crop = crops[(b.tint + Math.floor(rF() * 3) + (rF() < 0.3 ? 3 : 0)) % crops.length] ?? L.base;
+      let ci = rF() < 0.5 ? b.tint + Math.floor(rF() * 3) : Math.floor(rF() * crops.length);
+      ci %= crops.length;
+      if (ci === prevCrop) ci = (ci + 1 + Math.floor(rF() * (crops.length - 1))) % crops.length;
+      prevCrop = ci;
+      const crop = crops[ci] ?? L.base;
       const corners = [
         at(u0 + gap, v0 + gap),
         at(u1 - gap, v0 + gap),

@@ -2447,6 +2447,8 @@ Follow up: fields seen from the air. The scattered, overlapping field rectangles
 seeded farm blocks, each turned its own way, cut into long strips and parcels that share their edges, in
 seasonal crop colours with row texture. It runs under the roads and keeps off places, the river and the
 landmarks; one block in five stays meadow for the woods. Only road clear parcels feed the battle land.
+Then the crop colours got stronger (less vellum wash, eight crops a season from pale to dark) and a
+parcel never takes the colour of the one before it in its strip, so neighbours stand apart.
 
 ## Change: gold and the board slot in one pill (2026-12-06, spec 0074)
 
