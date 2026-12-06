@@ -105,6 +105,10 @@ and the battle reuses it (falling back to the window size).
   tone crowns on branched trunks (one in five spring trees in pink blossom); winter pines keep snow only on
   their tier tops. Fields, cottages and trees keep off roads and the river. The library's land arenas
   show a sample place (`landSample`).
+- Revision 2 (2026-12-06): a bridge goes straight across the water at the crossing and the road bends in
+  to meet its ends. Roads never run under the bench: one that would pass it goes round its nearer end and
+  comes in at the board's side. Each road stops exactly at the board's edge and finishes in a cobbled
+  stretch with a kerb stone each side. The river keeps room for that road between its bank and the bench.
 
 **Which arena**
 

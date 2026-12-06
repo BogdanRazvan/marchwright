@@ -158,4 +158,43 @@ describe('map land arenas', () => {
     expect(Math.abs(Math.sin(b.rotation.y))).toBeLessThan(0.05);
     expect(Math.abs(b.position.z + 8)).toBeLessThan(0.2);
   });
+
+  it('takes a road round the bench to the board and finishes it there, never under the bench', () => {
+    const b = benchZone(E);
+    for (const road of [
+      [
+        [0, 14],
+        [0.5, 8],
+        [0, E],
+      ],
+      [
+        [-12, 9],
+        [-6, E + 1.2],
+        [-2, E],
+      ],
+      [
+        [10, E + 1],
+        [E + 2, E + 0.4],
+        [E, E - 0.2],
+      ],
+    ] as [number, number][][]) {
+      const g = new Group();
+      layLand(g, { season: 'autumn', things: [], roads: [road] }, 'stubble', E);
+      let reach = Infinity;
+      g.updateMatrixWorld(true);
+      g.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        const pos = (o.geometry as BufferGeometry).getAttribute('position');
+        const v = new Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          const under = Math.abs(v.x) < b.side && v.z > b.near && v.z < b.far;
+          expect(under, `road at ${v.x.toFixed(2)}, ${v.z.toFixed(2)}`).toBe(false);
+          reach = Math.min(reach, Math.max(Math.abs(v.x), Math.abs(v.z)) - E);
+        }
+      });
+      // It comes all the way to the board's edge.
+      expect(reach).toBeLessThan(0.2);
+    }
+  });
 });

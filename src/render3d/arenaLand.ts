@@ -195,7 +195,8 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     riverW = w;
     const water = spot.river.frozen ? mat(L.water, 0.3, 0.05) : mat(L.water, 0.12, 0.2);
     // A strip of grass between the bank and the board or bench.
-    river = aroundBoard(densify(round(spot.river.pts)), E, (w + 0.5) / 2 + 0.8);
+    // Room between the bank and the board or bench for a road that goes round the bench.
+    river = aroundBoard(densify(round(spot.river.pts)), E, (w + 0.5) / 2 + 2.4);
     if (river.length >= 2) {
       const bank = ribbon(
         river,
@@ -212,7 +213,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   }
   const wet = (x: number, z: number): boolean => river.length > 1 && distTo(river, x, z) < riverW / 2 + 0.3;
 
-  const roadLines = spot.roads.map((road) => densify(round(road)));
+  const roadLines = spot.roads.map((road) => toBoardEdge(densify(round(road)), E));
   /** Within `m` of a road's middle. */
   const nearRoad = (x: number, z: number, m: number): boolean =>
     roadLines.some((l) => l.length > 1 && distTo(l, x, z) < m);
@@ -245,7 +246,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     let i = 0;
     while (i < line.length) {
       const p = line[i] as P;
-      if (onBoard(p[0], p[1], E, 0.15)) {
+      if (onBoard(p[0], p[1], E, 0)) {
         flush();
         i++;
         continue;
@@ -284,6 +285,10 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     }
     flush();
     for (const r of pieces) roadway(densify(r));
+    // Where the road meets the board: a cobbled stretch up to the edge.
+    const end = line[line.length - 1];
+    const prev = line[line.length - 2];
+    if (end && prev && onBoard(end[0], end[1], E, 0.1)) apron(end, prev);
   }
 
   spot.things.forEach((t, i) => {
@@ -575,6 +580,38 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   }
 
   /** A road: grassy verges, a packed bed, two wheel ruts, a grass crown between them, stones at the edges. */
+  /** Cobbles across the road's end, from the board's edge back along the road, with a kerb stone each side. */
+  function apron(end: P, prev: P): void {
+    const dx = end[0] - prev[0];
+    const dz = end[1] - prev[1];
+    const l = Math.hypot(dx, dz) || 1;
+    const [ux, uz] = [dx / l, dz / l];
+    const [nx, nz] = [-uz, ux];
+    const stone = mat(L.snow ? '#b4b8bc' : '#a49c90', 0.95, 0, true);
+    const kerb = mat(L.snow ? '#9aa0a4' : '#8a8378', 0.95, 0, true);
+    for (let row = 0; row < 4; row++)
+      for (let col = -2; col <= 2; col++) {
+        const along = 0.16 + row * 0.22;
+        const across = col * 0.22 + (row % 2 ? 0.11 : 0);
+        if (Math.abs(across) > 0.5) continue;
+        const x = end[0] - ux * along + nx * across;
+        const z = end[1] - uz * along + nz * across;
+        if (onBoard(x, z, E, 0.12)) continue;
+        const k = hash(Math.round(x * 20), Math.round(z * 20), 3);
+        const c = add(STONE, stone, x, y(x, z) + 0.035, z, false);
+        c.scale.set(0.1, 0.035, 0.1);
+        c.rotation.y = k * 6;
+      }
+    for (const side of [-1, 1]) {
+      const x = end[0] - ux * 0.3 + nx * 0.68 * side;
+      const z = end[1] - uz * 0.3 + nz * 0.68 * side;
+      // A slanted road's kerb could reach the board: then it is left out.
+      if (onBoard(x, z, E, 0.2)) continue;
+      const c = add(STONE, kerb, x, y(x, z) + 0.08, z);
+      c.scale.set(0.14, 0.12, 0.14);
+    }
+  }
+
   function roadway(line: P[]): void {
     const [bed, rut, verge] = L.road;
     const lift = (dy: number) => (x: number, z: number) => y(x, z) + dy;
@@ -713,6 +750,46 @@ export function aroundBoard(pts: readonly P[], E: number, m: number): P[] {
     i = j;
   }
   return out;
+}
+
+/**
+ * A road's last stretch to the board: it stops exactly at the board's edge, and one that would pass the
+ * bench (in front of the board, or the gap between them) goes round the bench's nearer end and comes in
+ * at the board's side instead, so nothing of it runs under the bench.
+ */
+export function toBoardEdge(line: readonly P[], E: number): P[] {
+  const k = line.findIndex((p) => onBoard(p[0], p[1], E, 0.02));
+  if (k <= 0) return [...line];
+  // Exactly to the edge: halve the step that crosses it.
+  let a = line[k - 1] as P;
+  let b = line[k] as P;
+  for (let i = 0; i < 20; i++) {
+    const m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (onBoard(m[0], m[1], E, 0.02)) b = m;
+    else a = m;
+  }
+  let out: P[] = [...line.slice(0, k), a];
+  // Round the bench: clear of it by the road's half width and a little.
+  const bz = benchZone(E);
+  const m = 1.3;
+  const side = bz.side + m;
+  const front = bz.far + m;
+  const inZone = (p: P): boolean => Math.abs(p[0]) < side && p[1] > E - 0.3 && p[1] < front;
+  const j = out.findIndex(inZone);
+  if (j < 0) return out;
+  const o = out[j - 1] ?? out[0];
+  if (!o) return out;
+  const s = Math.sign(o[0] || a[0] || 1);
+  const z = E - 0.6;
+  out = out.slice(0, Math.max(1, j));
+  const last = out[out.length - 1] as P;
+  if (Math.abs(last[0]) < side) out.push([s * side, Math.max(front, last[1])]);
+  out.push([s * side, z], [s * (E + 0.02), z]);
+  // Rounded twice over: the turn round the bench reads as a bend, not a kink.
+  return densify(round(round(out)).map(([x, zz]) => [x, zz] as P)).map(([x, zz], i, all) =>
+    // Rounding pulls the last point back off the edge: put it back.
+    i === all.length - 1 ? ([s * (E + 0.02), z] as P) : ([x, zz] as P),
+  );
 }
 
 /** Two passes of corner cutting: the map's lines bend at each sample. */
