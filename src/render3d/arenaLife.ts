@@ -613,6 +613,63 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
       dust('#fff6c0', 50, 2.2);
       break;
     }
+    case 'land_spring':
+    case 'land_summer':
+    case 'land_autumn':
+    case 'land_winter': {
+      // The map land (spec 0072): its birds over the fields (the season's flock), butterflies in the warm months.
+      const winter = theme === 'land_winter';
+      movers.push(
+        flock(g, {
+          count: theme === 'land_autumn' ? 7 : winter ? 3 : 5,
+          kind: flierKinds.bird(),
+          radius: [6, 7],
+          height: [3.6, 4.2],
+          speed: 2.4,
+          flap: 3.2,
+          together: true,
+          centre: [0, -3],
+        }),
+      );
+      if (theme === 'land_spring' || theme === 'land_summer')
+        for (const [c, cx, cz] of [
+          ['#f4d03a', -(E + 1.4), 1.2],
+          ['#f2f0ea', E + 1.6, -1.4],
+        ] as const)
+          movers.push(
+            flock(g, {
+              count: 1,
+              kind: flierKinds.butterfly(c),
+              radius: [0.5, 0.9],
+              height: [0.35, 0.7],
+              speed: 0.5,
+              flap: 6,
+              erratic: 0.4,
+              centre: [cx, cz],
+            }),
+          );
+      if (winter)
+        movers.push(
+          cloud(air, {
+            count: 220,
+            geo: new IcosahedronGeometry(1, 0),
+            mat: new MeshBasicMaterial({ color: '#ffffff', fog: false }),
+            box: [-wide, wide, 0, 7, -wide, wide],
+            size: [0.03, 0.05],
+            at: (m, t, p) =>
+              p.set(
+                wrap(
+                  m.x + Math.sin(t * 0.7 + m.seed * 20) * 0.25 + windDrift(t) * (0.5 + m.seed * 0.4),
+                  -wide,
+                  wide,
+                ),
+                wrap(m.y - t * (0.3 + m.seed * 0.2), -0.1, 7),
+                m.z + Math.cos(t * 0.5 + m.seed * 13) * 0.25,
+              ),
+          }),
+        );
+      break;
+    }
     case 'cathedral': {
       movers.push(lightShafts(air, wallZ, '#fff0c8'));
       dust('#fff0d0', 90, 3.5);

@@ -2400,3 +2400,11 @@ scouts):
 
 The win rate fell 3.4 points, inside the spec's limit of a 5 point rise, so `sites.ts` is untuned. The
 extra fights cost the bot more health than the lord's item gives back.
+
+## Change: map land arenas (2026-12-06, spec 0072)
+
+A fight now stands on the act map's land around its place: the run's season sets the ground, light and
+weather (four new `land_*` themes, grounds `sward`, `meadow`, `stubble`, `snow`), and the fields, trees,
+houses, mill, grass, river and roads within 170 map pixels stand around the board on the same side as on
+the map (`src/ui/mapLand.ts`, `src/render3d/arenaLand.ts`). Bosses and elites keep the act's seeded arena.
+The development arena picker on the title screen is gone. No balance change.

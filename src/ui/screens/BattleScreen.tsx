@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSimulation } from '../simulation';
 import { teamTraits, type BattleResult, type HealthLoss } from '../../core';
-import { runArena } from '../devArena';
+import { useFightArena } from '../mapLand';
+import { landKey } from '../../render3d/landSpot';
 import { arenaTheme } from '../../render3d/arenaThemes';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
@@ -65,8 +66,16 @@ export function BattleScreen() {
   // Simulated off the render path (spec 0070 A): the arena loads while the battle is computed.
   const result: BattleResult | null = useSimulation(phase?.input ?? null, ctx);
   const battleTerrain = phase?.input.terrain;
-  // The act's board theme (2026-12-03): fixed for the whole act by the run's seed.
-  const arena = run ? runArena(ctx, run) : null;
+  // The fight's arena (spec 0072): the land around its place on the map, or the act's arena for a boss or elite.
+  const fight = useFightArena(ctx, run);
+  const arena = fight?.theme ?? null;
+  const land = fight?.land;
+  const landK = land ? landKey(land) : '';
+  const landRef = useRef(land);
+  // Kept current before the view effect below reads it.
+  useEffect(() => {
+    landRef.current = land;
+  });
   /** Bumped when the view is made, so the battle starts once both the view and the result are ready. */
   const [viewKey, setViewKey] = useState(0);
   const inputRef = useRef(phase?.input);
@@ -87,6 +96,7 @@ export function BattleScreen() {
       width: el.clientWidth,
       height: el.clientHeight,
       ...(arena ? { theme: arena } : {}),
+      ...(landRef.current ? { land: landRef.current } : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;
@@ -115,7 +125,7 @@ export function BattleScreen() {
       v?.destroy();
       view.current = null;
     };
-  }, [ctx, arena]);
+  }, [ctx, arena, landK]);
 
   useEffect(() => {
     const bv = view.current;

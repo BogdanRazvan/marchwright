@@ -1,0 +1,211 @@
+/**
+ * The map's layout and the land around a place (spec 0072). The act map lays its places out in its own
+ * box (it follows the window) and draws the land around them (spec 0067). A fight reads that same land
+ * around its place: the season, and the fields, trees, houses, mill, river and roads near it, turned into
+ * board units on the same side of the board as on the map. Bosses and elites keep the act's arenas.
+ */
+import { useMemo } from 'react';
+import { actArena, actNodes, BOARD_H, BOARD_W, type GameCtx, type MapNode, type RunState } from '../core';
+import type { LandSpot, LandThing } from '../render3d/landSpot';
+import type { Pt } from './mapRoads';
+import { drawScenery, pickScene, type Scenery, type SceneryInput } from './mapScenery';
+
+/** The map's drawing box before it is measured (the whole window). */
+export const W0 = 1920;
+export const H0 = 1080;
+const PAD_X = 80;
+/** Room above the places for the margin status, and below them for the legend (spec 0062). */
+const PAD_TOP = 112;
+const PAD_BOTTOM = 230;
+
+type MapGraph = RunState['map'];
+
+/** Where a place stands in a map box of w × h (spec 0058): floors run left to right, lanes top to bottom. */
+export function placeAt(n: MapNode, map: MapGraph | undefined, w: number, h: number): Pt {
+  const colW = map ? (w - PAD_X * 2) / Math.max(1, map.floors - 1) : 0;
+  const rowH = map ? (h - PAD_TOP - PAD_BOTTOM) / Math.max(1, map.columns - 1) : 0;
+  return {
+    x: PAD_X + (n.floor - (map?.firstFloor ?? 1)) * colW,
+    y:
+      n.type === 'boss'
+        ? (PAD_TOP + h - PAD_BOTTOM) / 2
+        : PAD_TOP + n.col * rowH + (((n.floor * 7 + n.col * 3) % 5) - 2) * 6,
+  };
+}
+
+/** What `drawScenery` needs for an act map drawn in a w × h box. */
+export function sceneryInput(map: MapGraph, seed: number, act: number, w: number, h: number): SceneryInput {
+  const at = (n: MapNode): Pt => placeAt(n, map, w, h);
+  const all = actNodes(map);
+  const byRow = new Map<number, number[]>();
+  for (const n of all) {
+    if (n.type === 'boss') continue;
+    byRow.set(n.col, [...(byRow.get(n.col) ?? []), at(n).y]);
+  }
+  const rows = [...byRow.values()].map((ys) => ({
+    y: ys.reduce((a, b) => a + b, 0) / ys.length,
+    n: ys.length,
+  }));
+  const lanes = rows.map((r) => r.y).sort((a, b) => a - b);
+  // The three main lanes run the whole act, so they hold the most places; the other rows are side branches.
+  const main = [...rows]
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 3)
+    .map((r) => r.y);
+  return {
+    w,
+    h,
+    places: all.map((n) => ({ ...at(n), r: n.type === 'boss' ? 46 : 30 })),
+    roads: all.flatMap((n) =>
+      n.next.flatMap((c) => (map.nodes[c] ? [{ a: at(n), b: at(map.nodes[c]) }] : [])),
+    ),
+    lanes,
+    main,
+    seed,
+    act,
+  };
+}
+
+/* The box the map was last drawn in: the battle draws the same land, so it must use the same size. */
+const BOX_KEY = 'mw.mapBox';
+let lastBox: { w: number; h: number } | null = null;
+
+export function rememberMapBox(w: number, h: number): void {
+  if (lastBox?.w === w && lastBox.h === h) return;
+  lastBox = { w, h };
+  try {
+    sessionStorage.setItem(BOX_KEY, `${w}x${h}`);
+  } catch {
+    // Storage blocked: the box lasts until reload.
+  }
+}
+
+export function mapBox(): { w: number; h: number } {
+  if (lastBox) return lastBox;
+  try {
+    const m = /^(\d+)x(\d+)$/.exec(sessionStorage.getItem(BOX_KEY) ?? '');
+    if (m) return (lastBox = { w: Number(m[1]), h: Number(m[2]) });
+  } catch {
+    // Fall through to the window.
+  }
+  if (typeof window !== 'undefined' && window.innerWidth > 0)
+    return { w: window.innerWidth, h: window.innerHeight };
+  return { w: W0, h: H0 };
+}
+
+/** How far around a place the land reaches the battle, in map pixels. */
+export const LAND_REACH = 170;
+/** Map pixels per board cell, past the edge of the place's clearing. */
+const PX_PER_CELL = 14;
+/** The place's clearing in map pixels: it maps onto the board's edge. */
+const CLEAR_PX = 30;
+
+/**
+ * A map offset from the place in board units: the direction kept, the length remapped so the clearing's
+ * edge lands just outside the board. Measured as the largest of |x| and |z|, so the corners stay clear.
+ */
+export function toBoard(dx: number, dy: number): { x: number; z: number } {
+  const E = Math.max(BOARD_W, BOARD_H) / 2;
+  const d = Math.hypot(dx, dy);
+  if (d < 1e-6) return { x: 0, z: E + 0.8 };
+  const cheb = Math.max(Math.abs(dx), Math.abs(dy)) / d;
+  const want = E + 0.8 + Math.max(0, d - CLEAR_PX) / PX_PER_CELL;
+  const k = want / (cheb * d);
+  return { x: dx * k, z: dy * k };
+}
+
+/** A line of map points near the place, cut to the stretch within reach, in board units. */
+function lineNear(pts: readonly Pt[], at: Pt, reach: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (const p of pts) {
+    if (Math.hypot(p.x - at.x, p.y - at.y) > reach) continue;
+    const b = toBoard(p.x - at.x, p.y - at.y);
+    out.push([b.x, b.z]);
+  }
+  return out;
+}
+
+/** Points along a road, matching the map's level-ended curve (`roadPath`). */
+function roadPoints(a: Pt, b: Pt): Pt[] {
+  const dx = (b.x - a.x) * 0.5;
+  const out: Pt[] = [];
+  for (let t = 0; t <= 1.0001; t += 0.04) {
+    const u = 1 - t;
+    out.push({
+      x: u * u * u * a.x + 3 * u * u * t * (a.x + dx) + 3 * u * t * t * (b.x - dx) + t * t * t * b.x,
+      y: u * u * u * a.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * b.y,
+    });
+  }
+  return out;
+}
+
+/** The land around a place of an already drawn map: what the battle board stands in. */
+export function spotFrom(scene: Scenery, input: SceneryInput, at: Pt): LandSpot {
+  const things: LandThing[] = [];
+  for (const it of scene.items) {
+    if (Math.hypot(it.x - at.x, it.y - at.y) > LAND_REACH) continue;
+    const b = toBoard(it.x - at.x, it.y - at.y);
+    const t: LandThing = { kind: it.kind, x: b.x, z: b.z };
+    if (it.kind === 'field' && it.w !== undefined && it.h !== undefined)
+      things.push({ ...t, w: it.w / PX_PER_CELL, d: it.h / PX_PER_CELL, ang: it.ang ?? 0 });
+    else things.push(t);
+  }
+  const river = lineNear(scene.river.pts, at, LAND_REACH + 40);
+  const roads = input.roads
+    .filter((r) => Math.hypot(r.a.x - at.x, r.a.y - at.y) < 2 || Math.hypot(r.b.x - at.x, r.b.y - at.y) < 2)
+    .map((r) => lineNear(roadPoints(r.a, r.b), at, LAND_REACH + 40))
+    .filter((l) => l.length >= 2);
+  return {
+    season: scene.season,
+    things,
+    ...(river.length >= 2
+      ? { river: { pts: river, width: scene.river.width / PX_PER_CELL, frozen: scene.river.frozen } }
+      : {}),
+    roads,
+  };
+}
+
+/** The land around a run's place, drawn as the map was last drawn; just the season for a place off the map. */
+export function landAround(run: Pick<RunState, 'map' | 'seed' | 'act'>, node: string): LandSpot {
+  const { w, h } = mapBox();
+  const input = sceneryInput(run.map, run.seed, run.act, w, h);
+  const n = run.map.nodes[node];
+  if (!n || n.site) return { season: pickScene(run.seed, run.act).season, things: [], roads: [] };
+  return spotFrom(drawScenery(input), input, placeAt(n, run.map, w, h));
+}
+
+/** Which arena a fight shows: bosses and elites keep the act's arena, every other fight its land. */
+export interface FightArena {
+  readonly theme: string | null;
+  readonly land?: LandSpot;
+}
+
+export function fightArena(
+  ctx: GameCtx,
+  run: Pick<RunState, 'map' | 'seed' | 'act'>,
+  node: string | undefined,
+): FightArena {
+  const type = node ? run.map.nodes[node]?.type : undefined;
+  if (type === 'boss' || type === 'elite') return { theme: actArena(ctx, run.seed, run.act) };
+  const land = node
+    ? landAround(run, node)
+    : { season: pickScene(run.seed, run.act).season, things: [], roads: [] };
+  return { theme: `land_${land.season}`, land };
+}
+
+/** The node a run is at: the fight's place while preparing or fighting, else the last place visited. */
+export function currentNode(run: Pick<RunState, 'phase' | 'path'>): string | undefined {
+  return 'node' in run.phase ? run.phase.node : run.path[run.path.length - 1];
+}
+
+/** `fightArena` for the run's current place, worked out once per place (the land takes a few ms). */
+export function useFightArena(ctx: GameCtx, run: RunState | null | undefined): FightArena | null {
+  const node = run ? currentNode(run) : undefined;
+  const map = run?.map;
+  const seed = run?.seed;
+  const act = run?.act;
+  return useMemo(
+    () => (map && seed !== undefined && act !== undefined ? fightArena(ctx, { map, seed, act }, node) : null),
+    [ctx, map, seed, act, node],
+  );
+}

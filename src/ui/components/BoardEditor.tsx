@@ -48,7 +48,7 @@ import { Board3D, type Board3DUnit } from './Board3D';
 import { Modal } from './Modal';
 import { Tip } from './Tip';
 import { terrainInfo } from '../format';
-import { runArena } from '../devArena';
+import { useFightArena } from '../mapLand';
 import { lineOf, useHoverLine } from '../hoverLine';
 import { holdUnit, useHold } from '../hold';
 
@@ -142,6 +142,7 @@ export function BoardEditor({
   const { ctx, run, selection, select, dispatch, pendingFuse, setPendingFuse, showToast } = useGame();
   const [invFuse, setInvFuse] = useState<{ a: number; b: number; output: string } | null>(null);
   const windowFrame = useWindowFrame();
+  const arena = useFightArena(ctx, run);
   const hoverDef = useHoverLine((h) => h.def);
   const hoverLine = useMemo(() => (hoverDef ? lineOf(ctx.content, hoverDef) : null), [ctx, hoverDef]);
   // Full layout: the bottom dock (offers, items or the picked unit, controls). The board is centred
@@ -435,7 +436,8 @@ export function BoardEditor({
     units: boardUnits,
     terrain,
     benchSize: ctx.config.run.benchSize,
-    theme: run ? (runArena(ctx, run) ?? undefined) : undefined,
+    theme: arena?.theme ?? undefined,
+    land: arena?.land,
     glow: freeBench,
     lineMarks,
     lifted,

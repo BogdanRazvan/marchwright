@@ -27,6 +27,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_H, BOARD_W } from '../core';
 import { arenaTheme, type ArenaThemeId } from './arenaThemes';
 import { buildCells, buildLand, hash } from './arenaGround';
+import { layLand } from './arenaLand';
+import { landKey, type LandSpot } from './landSpot';
 import { buildLife, type ArenaLife } from './arenaLife';
 
 const PIECES = [
@@ -86,16 +88,17 @@ interface BuiltArena {
   readonly perches: readonly Vector3[];
 }
 
-const built = new Map<ArenaThemeId, Promise<BuiltArena>>();
+/** Built arenas by theme, and for a land arena by its spot too (spec 0072). */
+const built = new Map<string, Promise<BuiltArena>>();
 
 /**
  * The arena for a theme. The first call builds and merges it (a few hundred ms of KayKit
  * clones, terrain and merging); later calls clone the finished scene, which shares its geometry
  * and materials, so a view opens on it at once. Its life is new for each view.
  */
-export async function buildArena(themeId?: string): Promise<Arena> {
+export async function buildArena(themeId?: string, land?: LandSpot): Promise<Arena> {
   const theme = arenaTheme(themeId);
-  const a = await builtArena(theme.id);
+  const a = await builtArena(theme.id, theme.decor === 'land' ? land : undefined);
   const E = Math.max(BOARD_W, BOARD_H) / 2;
   return {
     group: a.group.clone(),
@@ -127,18 +130,24 @@ export function prewarmArenas(ids: readonly string[]): void {
 }
 
 /** The theme's shared build, made on first ask. */
-function builtArena(id: ArenaThemeId): Promise<BuiltArena> {
-  let job = built.get(id);
+function builtArena(id: ArenaThemeId, land?: LandSpot): Promise<BuiltArena> {
+  const key = land ? `${id}#${landKey(land)}` : id;
+  let job = built.get(key);
   if (!job) {
-    job = buildArenaOnce(id);
-    built.set(id, job);
+    // Land arenas are one per place: keep only the last few.
+    if (land) {
+      const lands = [...built.keys()].filter((k) => k.includes('#'));
+      for (const k of lands.slice(0, Math.max(0, lands.length - 5))) built.delete(k);
+    }
+    job = buildArenaOnce(id, land);
+    built.set(key, job);
     // A failed build (a model that would not load) is tried again next time.
-    job.catch(() => built.delete(id));
+    job.catch(() => built.delete(key));
   }
   return job;
 }
 
-async function buildArenaOnce(themeId: ArenaThemeId): Promise<BuiltArena> {
+async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<BuiltArena> {
   const theme = arenaTheme(themeId);
   const gltfs = await preloadArena();
   const group = new Group();
@@ -690,6 +699,9 @@ async function buildArenaOnce(themeId: ArenaThemeId): Promise<BuiltArena> {
       shape(orb, wisp, x, 0.75, z, false);
       flames.push(new Vector3(x, 0.75, z));
     }
+  } else if (theme.decor === 'land') {
+    // The map's own land around the fight's place (spec 0072); just the season's ground when none is given.
+    if (land && theme.ground !== 'flagstone') layLand(group, land, theme.ground, E);
   } else if (theme.decor === 'dune_sea') {
     // Open desert: red buttes on the skyline, saguaro cacti, the bleached bones of something
     // big, a palm oasis to one side and sunbaked rocks. No walls and no fire.

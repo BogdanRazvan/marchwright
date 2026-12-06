@@ -15,7 +15,21 @@ import {
 import { BOARD_H, BOARD_W } from '../core';
 
 export type GroundKind =
-  'flagstone' | 'ice' | 'grass' | 'marble' | 'basalt' | 'paving' | 'earth' | 'sandstone' | 'dunes' | 'bog';
+  | 'flagstone'
+  | 'ice'
+  | 'grass'
+  | 'marble'
+  | 'basalt'
+  | 'paving'
+  | 'earth'
+  | 'sandstone'
+  | 'dunes'
+  | 'bog'
+  // The map land's seasons (spec 0072): nearly flat, so the fields and houses sit on it.
+  | 'sward'
+  | 'meadow'
+  | 'stubble'
+  | 'snow';
 
 type RGB = readonly [number, number, number];
 
@@ -167,6 +181,62 @@ export const GROUNDS: Readonly<Record<Exclude<GroundKind, 'flagstone'>, GroundLo
     cellRough: 0.85,
     wander: 0.1,
   },
+  sward: {
+    land: [
+      [0.33, 0.5, 0.2],
+      [0.44, 0.6, 0.27],
+      [0.56, 0.68, 0.34],
+    ],
+    amp: 0.1,
+    scale: 2.4,
+    roughness: 0.95,
+    cell: 1,
+    thick: 0.1,
+    cellRough: 0.95,
+    wander: 0.05,
+  },
+  meadow: {
+    land: [
+      [0.45, 0.5, 0.22],
+      [0.58, 0.6, 0.3],
+      [0.7, 0.66, 0.36],
+    ],
+    amp: 0.1,
+    scale: 2.4,
+    roughness: 0.95,
+    cell: 1,
+    thick: 0.1,
+    cellRough: 0.95,
+    wander: 0.05,
+  },
+  stubble: {
+    land: [
+      [0.5, 0.4, 0.22],
+      [0.64, 0.53, 0.3],
+      [0.74, 0.64, 0.4],
+    ],
+    amp: 0.1,
+    scale: 2.2,
+    roughness: 0.95,
+    cell: 1,
+    thick: 0.1,
+    cellRough: 0.95,
+    wander: 0.07,
+  },
+  snow: {
+    land: [
+      [0.8, 0.84, 0.88],
+      [0.9, 0.93, 0.95],
+      [0.97, 0.98, 0.99],
+    ],
+    amp: 0.1,
+    scale: 2.6,
+    roughness: 0.9,
+    cell: 1,
+    thick: 0.1,
+    cellRough: 0.85,
+    wander: 0.04,
+  },
 };
 
 /** A deterministic hash in [0, 1). */
@@ -202,6 +272,16 @@ const smooth = (a: number, b: number, t: number): number => {
  * The land around the board: one plane, raised into bumps away from the board and coloured from the
  * ground's three shades. `E` is the board's half extent; the land stays flat within a step of it.
  */
+/** The land's height at (x, z): flat near the board, rolling beyond (spec 0072 sets props on it). */
+export function landHeight(kind: Exclude<GroundKind, 'flagstone'>, x: number, z: number, E: number): number {
+  const g = GROUNDS[kind];
+  const out = Math.max(Math.abs(x), Math.abs(z)) - E;
+  const lift = smooth(3, 6, out);
+  const n = fbm(x / g.scale, z / g.scale);
+  const dune = g.dunes ? Math.sin(x * 0.35 + z * 0.18 + noise(x * 0.2, z * 0.2) * 3) * 0.5 + 0.5 : 0;
+  return -0.12 + (n * g.amp + dune * (g.dunes ?? 0)) * lift;
+}
+
 export function buildLand(kind: Exclude<GroundKind, 'flagstone'>, E: number): Mesh {
   const g = GROUNDS[kind];
   const size = 2 * (E + 26);

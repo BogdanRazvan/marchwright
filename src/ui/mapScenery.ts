@@ -30,8 +30,19 @@ export interface Scenery {
   land: string;
   sky: string;
   air: string;
-  /** The centre of every field, tree and house: kept off the places and roads. */
-  items: Pt[];
+  /** The centre of every field, tree and house: kept off the places and roads (spec 0072 adds its kind). */
+  items: Item[];
+  /** The river's centre line and width (spec 0072: the battle lays it beside the board). */
+  river: { pts: Pt[]; width: number; frozen: boolean };
+}
+
+/** What stands at a scenery point (spec 0072); a field also carries its size and turn in degrees. */
+export type ItemKind = 'field' | 'tree' | 'house' | 'tuft' | 'mill';
+export interface Item extends Pt {
+  kind: ItemKind;
+  w?: number;
+  h?: number;
+  ang?: number;
 }
 
 interface Look {
@@ -266,7 +277,9 @@ export function drawScenery(inp: SceneryInput): Scenery {
   const L = LOOKS[season];
   const S = hash(seed, act, 3);
   const area = (w * h) / (1200 * 600);
-  const items: Pt[] = [];
+  const items: Item[] = [];
+  /** Set by a piece's draw function: what the scatter records for the point it just drew. */
+  let tag: Omit<Item, 'x' | 'y'> = { kind: 'tree' };
 
   // Everything the scenery keeps clear of: places and points along the roads.
   const O: [number, number, number][] = places.map((p) => [p.x, p.y, p.r + 4]);
@@ -312,7 +325,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
       if (!isFree(x, y, m)) continue;
       const s = fn(x, y, r);
       if (!s) continue;
-      items.push({ x, y });
+      items.push({ x, y, ...tag });
       out.push([y, s]);
     }
     return sorted(out);
@@ -339,7 +352,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
         if (!isFree(x, y, 9)) continue;
         const s = fn(x, y, r);
         if (!s) continue;
-        items.push({ x, y });
+        items.push({ x, y, kind: 'tree' });
         out.push([y, s]);
       }
     }
@@ -416,6 +429,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
     const fh = 28 + r() * 28;
     const a = r() * 36 - 18;
     const p = fieldPick[Math.floor(r() * 4)] ?? 0;
+    tag = { kind: 'field', w: fw, h: fh, ang: a };
     return near(x, y, rw / 2 + fh / 2 + 14) ? '' : field(x, y, fw, fh, a, `ml-f${p}`, L.ice);
   });
   const clearing = `<g opacity=".3" filter="url(#ml-blur)">${roads.map((r) => `<path d="${roadD(r.a, r.b)}" fill="none" stroke="${L.clear}" stroke-width="24" stroke-linecap="round"/>`).join('')}${places.map((p) => `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(p.r + 14)}" fill="${L.clear}"/>`).join('')}</g>`;
@@ -437,7 +451,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
         const y = p[1] + (i % 2 ? 1 : -1) * (rw / 2 + 14);
         if (!isFree(p[0], y, 16)) return '';
         const r = rng(S + 300 + i);
-        items.push({ x: p[0], y });
+        items.push({ x: p[0] - 6, y: y + 2, kind: 'tree' }, { x: p[0] + 5, y: y - 2, kind: 'tree' });
         return tree(p[0] - 6, y + 2, r, 1.1) + tree(p[0] + 5, y - 2, r, 1.2);
       })
       .join('');
@@ -449,6 +463,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
   const houses = scatter(74, Math.round(14 * area), 14, (x, y, r) => {
     const isHouse = r() < 0.6;
     if (near(x, y, rw / 2 + 16)) return '';
+    tag = { kind: isHouse ? 'house' : 'tuft' };
     return isHouse ? house(x, y, 8, L.roof) : tuft(x, y, 5, L.tuft);
   });
 
@@ -462,7 +477,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
       if (isFree(x, hy, 24) && isFree(x + 16, y - 8, 12)) {
         mill = `${house(x, hy, 16, L.ice ? '#e8eef2' : '#7a4f2a')}<rect x="${f1(x + 4)}" y="${f1(hy - 24)}" width="5" height="10" fill="#6b4a2a"/>`;
         wheel = `<g transform="translate(${f1(x + 17)},${f1(y - 10)})"><g class="ml-wheel${L.ice ? ' still' : ''}"><circle r="12" fill="none" stroke="#5a3d1e" stroke-width="2.5"/>${[0, 45, 90, 135].map((a) => `<path d="M-12 0H12" stroke="#5a3d1e" stroke-width="2" transform="rotate(${a})"/>`).join('')}<circle r="2.5" fill="#3a2a18"/></g></g>`;
-        items.push({ x, y: hy });
+        items.push({ x, y: hy, kind: 'mill' });
         break;
       }
     }
@@ -498,7 +513,15 @@ export function drawScenery(inp: SceneryInput): Scenery {
   // The air: birds, falling things, the barge and fish rings, the mill wheel.
   const air = wheel + water(season, pts, L.ice) + fall(season, w, S) + birds(season, w, h, S);
 
-  return { season, version, land, sky, air, items };
+  return {
+    season,
+    version,
+    land,
+    sky,
+    air,
+    items,
+    river: { pts: pts.map(([x, y]) => ({ x, y })), width: rw, frozen: L.ice },
+  };
 }
 
 function water(season: Season, pts: readonly (readonly [number, number])[], ice: boolean): string {

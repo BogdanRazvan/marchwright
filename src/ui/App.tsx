@@ -29,7 +29,7 @@ import { TitleScreen } from './screens/TitleScreen';
 import { Stage, useWindowFrame } from './Stage';
 import { isTyping } from './typing';
 import { useGame } from './store';
-import { getDevArena, runArena } from './devArena';
+import { pickScene } from './mapScenery';
 import { prewarmArenas } from '../render3d/arena';
 import { BattleView3D } from '../render3d/BattleView3D';
 import { ARENA_THEME_IDS } from '../render3d/arenaThemes';
@@ -65,15 +65,16 @@ function PhaseScreen() {
 }
 
 /**
- * Builds the arenas in idle time (2026-12-03): the run's current one first, then its act's, then
- * the rest, so a battle or the library opens on a board that is already made.
+ * Builds the arenas in idle time (2026-12-03): the run's season land first (spec 0072: its own place's
+ * land is laid when the fight opens), then the act's boss and elite arenas, then the rest, so a battle or
+ * the library opens on a board that is already made.
  */
 function usePrewarmArenas(): void {
   const ctx = useGame((s) => s.ctx);
   const seed = useGame((s) => s.run?.seed);
   const act = useGame((s) => s.run?.act);
   useEffect(() => {
-    const first = seed !== undefined && act !== undefined ? runArena(ctx, { seed, act }) : getDevArena();
+    const first = seed !== undefined && act !== undefined ? `land_${pickScene(seed, act).season}` : null;
     const acts = ctx.content.db.acts.flatMap((a) => a.arenas ?? []);
     prewarmArenas([...(first ? [first] : []), ...acts, ...ARENA_THEME_IDS]);
     // Warm a renderer's shaders once, off screen, when the browser is idle.

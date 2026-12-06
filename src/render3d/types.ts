@@ -1,3 +1,4 @@
+import type { LandSpot } from './landSpot';
 import type { GameCtx, Team, UnitId } from '../core';
 
 export type BattleSpeed = 1 | 2 | 4;
@@ -60,6 +61,8 @@ export interface BattleViewOptions {
   zoomOut?: number;
   /** The board's theme, an `ArenaThemeId` (unknown ids fall back to the dungeon). */
   theme?: string;
+  /** A land theme's place on the act map (spec 0072): what stands around the board. */
+  land?: LandSpot;
 }
 
 /** Where a unit stands in lineup mode: a board square, or a slot on the bench row. */

@@ -1,0 +1,98 @@
+import { Box3, Group, Mesh } from 'three';
+import { describe, expect, it } from 'vitest';
+import { createGameCtx } from '../src/content';
+import { actArena, actNodes, BOARD_H, BOARD_W } from '../src/core';
+import { newRun } from '../src/core/run/run';
+import { layLand } from '../src/render3d/arenaLand';
+import { landKey } from '../src/render3d/landSpot';
+import { fightArena, LAND_REACH, placeAt, sceneryInput, spotFrom, toBoard } from '../src/ui/mapLand';
+import { drawScenery, pickScene } from '../src/ui/mapScenery';
+
+// Spec 0072: a fight stands on the map land around its place; bosses and elites keep the act's arena.
+const ctx = createGameCtx();
+const W = 1600;
+const H = 900;
+const E = Math.max(BOARD_W, BOARD_H) / 2;
+
+function spotsOf(seed: number) {
+  const run = newRun(ctx, seed);
+  const input = sceneryInput(run.map, run.seed, run.act, W, H);
+  const scene = drawScenery(input);
+  return { run, input, scene };
+}
+
+describe('map land arenas', () => {
+  it('keeps the side of the board a map thing stands on, and puts it off the board', () => {
+    for (const [dx, dy] of [
+      [100, 0],
+      [-60, 40],
+      [0, -150],
+      [31, 31],
+    ] as const) {
+      const b = toBoard(dx, dy);
+      expect(Math.sign(b.x)).toBe(Math.sign(dx));
+      expect(Math.sign(b.z)).toBe(Math.sign(dy));
+      expect(Math.max(Math.abs(b.x), Math.abs(b.z))).toBeGreaterThan(E + 0.5);
+    }
+  });
+
+  it('takes exactly the things near the place, in the season of the run', () => {
+    for (let seed = 1; seed < 8; seed++) {
+      const { run, input, scene } = spotsOf(seed);
+      const n = actNodes(run.map).find((x) => x.type === 'battle');
+      if (!n) continue;
+      const at = placeAt(n, run.map, W, H);
+      const spot = spotFrom(scene, input, at);
+      expect(spot.season).toBe(pickScene(seed, run.act).season);
+      const near = scene.items.filter((it) => Math.hypot(it.x - at.x, it.y - at.y) <= LAND_REACH);
+      expect(spot.things.map((t) => t.kind).sort()).toEqual(near.map((t) => t.kind).sort());
+      // A road touches every place.
+      expect(spot.roads.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives two places different land and the same place the same land', () => {
+    const { run, input, scene } = spotsOf(3);
+    const keys = actNodes(run.map)
+      .filter((n) => n.type !== 'boss')
+      .map((n) => landKey(spotFrom(scene, input, placeAt(n, run.map, W, H))));
+    expect(new Set(keys).size).toBeGreaterThan(keys.length * 0.8);
+    const again = spotsOf(3);
+    const n0 = actNodes(run.map)[0];
+    if (!n0) throw new Error('no node');
+    expect(landKey(spotFrom(again.scene, again.input, placeAt(n0, run.map, W, H)))).toBe(keys[0]);
+  });
+
+  it('sends bosses and elites to the act arena, every other fight to its season land', () => {
+    const run = newRun(ctx, 11);
+    const nodes = actNodes(run.map);
+    const boss = nodes.find((n) => n.type === 'boss');
+    const battle = nodes.find((n) => n.type === 'battle');
+    expect(boss && fightArena(ctx, run, boss.id).theme).toBe(actArena(ctx, run.seed, run.act));
+    const elite = nodes.find((n) => n.type === 'elite');
+    if (elite) expect(fightArena(ctx, run, elite.id).land).toBeUndefined();
+    const f = fightArena(ctx, run, battle?.id);
+    expect(f.theme).toBe(`land_${pickScene(run.seed, run.act).season}`);
+    expect(f.land?.season).toBe(pickScene(run.seed, run.act).season);
+  });
+
+  it('lays nothing on the board and nothing tall in front of it', () => {
+    for (let seed = 1; seed < 10; seed++) {
+      const { run, input, scene } = spotsOf(seed);
+      for (const n of actNodes(run.map).filter((x) => x.type !== 'boss')) {
+        const spot = spotFrom(scene, input, placeAt(n, run.map, W, H));
+        const g = new Group();
+        layLand(g, spot, 'snow', E);
+        g.updateMatrixWorld(true);
+        g.traverse((o) => {
+          if (!(o instanceof Mesh)) return;
+          const b = new Box3().setFromObject(o);
+          const overBoard = b.max.x > -E && b.min.x < E && b.max.z > -E && b.min.z < E;
+          if (overBoard) expect(b.max.y, 'something on the board').toBeLessThan(0.0);
+          const c = b.getCenter(o.position.clone());
+          if (c.z > E && Math.abs(c.x) < E + 2.5) expect(b.max.y, 'tall in front').toBeLessThan(0.6);
+        });
+      }
+    }
+  });
+});

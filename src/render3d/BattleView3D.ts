@@ -862,7 +862,7 @@ export class BattleView3D {
 
   static async create(parent: HTMLElement, opts: BattleViewOptions): Promise<BattleView3D> {
     const view = new BattleView3D(opts);
-    const [, arena] = await Promise.all([preloadBodies(), buildArena(opts.theme)]);
+    const [, arena] = await Promise.all([preloadBodies(), buildArena(opts.theme, opts.land)]);
     if (view.destroyed) return view;
     view.init(parent, arena);
     // Compile the scene's shaders off the main thread where the browser can (a pooled renderer

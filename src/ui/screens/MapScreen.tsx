@@ -29,32 +29,12 @@ import { WarbandNotes } from '../components/WarbandNotes';
 import { ActFloor, PanelButtons, RunStats } from '../components/TopBar';
 import { roadPath, type Pt } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
+import { H0, placeAt, rememberMapBox, sceneryInput, W0 } from '../mapLand';
 import { pennantFold, pennantFrames, pennantPath } from '../pennant';
 import '../places.css';
 import '../scenery.css';
 import '../legend.css';
 import { useGame } from '../store';
-
-/** The map's drawing box before it is measured (the whole window). */
-const W0 = 1920;
-const H0 = 1080;
-const PAD_X = 80;
-/** Room above the places for the margin status, and below them for the legend (spec 0062). */
-const PAD_TOP = 112;
-const PAD_BOTTOM = 230;
-
-/** Where a place stands in a map box of w × h (spec 0058): floors run left to right, lanes top to bottom. */
-function placeAt(n: MapNode, map: RunState['map'] | undefined, w: number, h: number): Pt {
-  const colW = map ? (w - PAD_X * 2) / Math.max(1, map.floors - 1) : 0;
-  const rowH = map ? (h - PAD_TOP - PAD_BOTTOM) / Math.max(1, map.columns - 1) : 0;
-  return {
-    x: PAD_X + (n.floor - (map?.firstFloor ?? 1)) * colW,
-    y:
-      n.type === 'boss'
-        ? (PAD_TOP + h - PAD_BOTTOM) / 2
-        : PAD_TOP + n.col * rowH + (((n.floor * 7 + n.col * 3) % 5) - 2) * 6,
-  };
-}
 
 /**
  * The act map (spec 0058): the act runs left to right and fills the whole window under the top bar.
@@ -127,36 +107,9 @@ export function MapScreen() {
   const act = run?.act;
   const scene = useMemo(() => {
     if (!map0 || seed === undefined || act === undefined) return null;
-    const at = (n: MapNode): Pt => placeAt(n, map0, W, H);
-    const all = actNodes(map0);
-    const byRow = new Map<number, number[]>();
-    for (const n of all) {
-      if (n.type === 'boss') continue;
-      const k = n.col;
-      byRow.set(k, [...(byRow.get(k) ?? []), at(n).y]);
-    }
-    const rows = [...byRow.values()].map((ys) => ({
-      y: ys.reduce((a, b) => a + b, 0) / ys.length,
-      n: ys.length,
-    }));
-    const lanes = rows.map((r) => r.y).sort((a, b) => a - b);
-    // The three main lanes run the whole act, so they hold the most places; the other rows are side branches.
-    const main = [...rows]
-      .sort((a, b) => b.n - a.n)
-      .slice(0, 3)
-      .map((r) => r.y);
-    return drawScenery({
-      w: W,
-      h: H,
-      places: all.map((n) => ({ ...at(n), r: n.type === 'boss' ? 46 : 30 })),
-      roads: all.flatMap((n) =>
-        n.next.flatMap((c) => (map0.nodes[c] ? [{ a: at(n), b: at(map0.nodes[c]) }] : [])),
-      ),
-      lanes,
-      main,
-      seed,
-      act,
-    });
+    // The fight reads this same land around its place (spec 0072): it needs the box it was drawn in.
+    rememberMapBox(W, H);
+    return drawScenery(sceneryInput(map0, seed, act, W, H));
   }, [map0, seed, act, W, H]);
   const landStyle = { '--w': `${W}px`, '--h': `${H}px` } as CSSProperties;
   const picked = sel && reachable.includes(sel) ? sel : null;

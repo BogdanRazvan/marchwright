@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { LineupSpot, LineupUnit } from '../../render3d/types';
+import { landKey, type LandSpot } from '../../render3d/landSpot';
 import { useStage } from '../Stage';
 import { useGame } from '../store';
 
@@ -59,6 +60,7 @@ export function Board3D({
   lineMarks,
   lifted = null,
   theme,
+  land,
   terrain,
 }: {
   units: readonly Board3DUnit[];
@@ -104,6 +106,8 @@ export function Board3D({
   lifted?: number | null;
   /** The board theme (the act's, 2026-12-03); default the dungeon. */
   theme?: string | undefined;
+  /** The place's map land, for a land theme (spec 0072). */
+  land?: LandSpot | undefined;
 }) {
   const { ctx } = useGame();
   const { scale } = useStage();
@@ -114,6 +118,13 @@ export function Board3D({
   const [view, setView] = useState<BattleView3D | null>(null);
   const press = useRef<{ x: number; y: number } | null>(null);
   const railEls = useRef<(HTMLDivElement | null)[]>([]);
+  // The view is made again only when the land itself changes, not a new object for the same land.
+  const landK = land ? landKey(land) : '';
+  const landRef = useRef(land);
+  // Kept current before the view effect below reads it.
+  useEffect(() => {
+    landRef.current = land;
+  });
 
   useEffect(() => {
     const el = host.current;
@@ -132,6 +143,7 @@ export function Board3D({
       focus,
       benchSize,
       ...(theme ? { theme } : {}),
+      ...(landRef.current ? { land: landRef.current } : {}),
       ...(frameOpt ? { frame: frameOpt } : {}),
       ...(zoomOut ? { zoomOut } : {}),
     }).then((bv) => {
@@ -146,7 +158,7 @@ export function Board3D({
       v?.destroy();
       setView(null);
     };
-  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme, zoomOut]);
+  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme, landK, zoomOut]);
 
   // A new stage scale changes the view's size on screen, not its layout size: refit its resolution.
   useEffect(() => {

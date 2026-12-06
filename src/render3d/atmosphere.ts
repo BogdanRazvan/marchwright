@@ -106,6 +106,39 @@ export const ATMOSPHERE: Readonly<Record<ArenaThemeId, Atmosphere>> = {
     motes: null,
     weather: ['fireflies'],
   },
+  // The map land (spec 0072): the season's light and weather.
+  land_spring: {
+    grade: { lift: [0.008, 0.012, 0.01], gain: [1.01, 1.03, 1.0], sat: 1.05 },
+    fog: { color: '#eef4ec', opacity: 0.06 },
+    glow: { color: '#fff4e0', opacity: 0.07 },
+    shafts: '#fff8e0',
+    motes: null,
+    weather: ['leaves'],
+  },
+  land_summer: {
+    grade: { lift: [0.008, 0.008, 0.0], gain: [1.02, 1.01, 0.97], sat: 1.0 },
+    fog: null,
+    glow: { color: '#ffe4a0', opacity: 0.09 },
+    shafts: '#fff0c0',
+    motes: '#fff6c0',
+    weather: [],
+  },
+  land_autumn: {
+    grade: { lift: [0.01, 0.006, 0.0], gain: [1.02, 1.0, 0.95], sat: 0.98 },
+    fog: { color: '#e8d8c0', opacity: 0.05 },
+    glow: { color: '#ffb070', opacity: 0.1 },
+    shafts: '#ffd8a0',
+    motes: null,
+    weather: ['leaves'],
+  },
+  land_winter: {
+    grade: { lift: [0.0, 0.008, 0.02], gain: [0.97, 1.0, 1.05], sat: 0.9 },
+    fog: { color: '#e8f0f6', opacity: 0.07 },
+    glow: { color: '#d8ecff', opacity: 0.08 },
+    shafts: null,
+    motes: null,
+    weather: ['snowGusts'],
+  },
 };
 
 /**

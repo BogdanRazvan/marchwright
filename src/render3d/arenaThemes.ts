@@ -15,6 +15,11 @@ export const ARENA_THEME_IDS = [
   'sunken_ruins',
   'dune_sea',
   'mire',
+  // The act map's land (spec 0072): a fight off the boss and elite places stands in its season's land.
+  'land_spring',
+  'land_summer',
+  'land_autumn',
+  'land_winter',
 ] as const;
 export type ArenaThemeId = (typeof ARENA_THEME_IDS)[number];
 
@@ -32,8 +37,8 @@ export interface ArenaTheme {
   /** The floor around the board, and the stone of walls and pillars. */
   readonly outer: RGB;
   readonly wall: RGB;
-  /** What stands around the board. */
-  readonly decor: ArenaThemeId;
+  /** What stands around the board; `land` lays the place's own map land (spec 0072). */
+  readonly decor: ArenaThemeId | 'land';
   /** What the board and the land are made of (`arenaGround.ts`); flagstone is KayKit's dungeon floor. */
   readonly ground: GroundKind;
   /** Light levels, for the open air: the sky light and the sun (defaults 0.9 and 2.2). */
@@ -292,6 +297,102 @@ export const ARENA_THEMES: Readonly<Record<ArenaThemeId, ArenaTheme>> = {
     flame: 0xc8ff8a,
     sparks: ['#d8ffa0', '#f0ffd0'],
     seam: 0xc0e080,
+  },
+  land_spring: {
+    id: 'land_spring',
+    name: 'Spring Fields',
+    blurb: 'The map’s own land in spring: young fields, blossom trees and the farms around the place.',
+    tiles: {
+      light: [0.5, 0.64, 0.33],
+      dark: [0.43, 0.57, 0.28],
+      enemy: [0.6, 0.58, 0.34],
+      enemyDark: [0.52, 0.5, 0.28],
+    },
+    outer: [1, 1, 1],
+    wall: [0.55, 0.52, 0.46],
+    decor: 'land',
+    ground: 'sward',
+    light: { hemi: 1.25, sun: 2.6 },
+    fog: [18, 40],
+    background: '#c4dcd8',
+    sky: 0xeaf4ff,
+    groundLight: 0x4a6a30,
+    sun: 0xfff4dc,
+    flame: 0xffe08a,
+    sparks: ['#fff2c0', '#f6c8d8'],
+    seam: 0xf0f0b0,
+  },
+  land_summer: {
+    id: 'land_summer',
+    name: 'Summer Fields',
+    blurb: 'The map’s own land in summer: wheat and green fields, deep green copses, a golden light.',
+    tiles: {
+      light: [0.58, 0.64, 0.4],
+      dark: [0.5, 0.56, 0.34],
+      enemy: [0.68, 0.6, 0.44],
+      enemyDark: [0.6, 0.52, 0.38],
+    },
+    outer: [1, 1, 1],
+    wall: [0.55, 0.52, 0.46],
+    decor: 'land',
+    ground: 'meadow',
+    light: { hemi: 1.2, sun: 2.9 },
+    fog: [18, 40],
+    background: '#d8d4b0',
+    sky: 0xfff4dc,
+    groundLight: 0x5a5a28,
+    sun: 0xfff2d8,
+    flame: 0xffd070,
+    sparks: ['#ffe8a0', '#fff6d0'],
+    seam: 0xf0d890,
+  },
+  land_autumn: {
+    id: 'land_autumn',
+    name: 'Autumn Fields',
+    blurb: 'The map’s own land in autumn: stubble and ploughed fields, orange copses, a low dusk sun.',
+    tiles: {
+      light: [0.66, 0.6, 0.44],
+      dark: [0.58, 0.52, 0.38],
+      enemy: [0.7, 0.56, 0.44],
+      enemyDark: [0.62, 0.48, 0.38],
+    },
+    outer: [1, 1, 1],
+    wall: [0.55, 0.5, 0.44],
+    decor: 'land',
+    ground: 'stubble',
+    light: { hemi: 1.05, sun: 2.5 },
+    fog: [16, 36],
+    background: '#d8b890',
+    sky: 0xfff0e0,
+    groundLight: 0x5a4028,
+    sun: 0xffe4c8,
+    flame: 0xffa050,
+    sparks: ['#ffb060', '#ffe0a0'],
+    seam: 0xe0a060,
+  },
+  land_winter: {
+    id: 'land_winter',
+    name: 'Winter Fields',
+    blurb: 'The map’s own land in winter: snowy fields edged by hedges, snowy pines and a frozen river.',
+    tiles: {
+      light: [0.86, 0.89, 0.92],
+      dark: [0.76, 0.8, 0.85],
+      enemy: [0.88, 0.82, 0.82],
+      enemyDark: [0.78, 0.72, 0.73],
+    },
+    outer: [1, 1, 1],
+    wall: [0.6, 0.64, 0.68],
+    decor: 'land',
+    ground: 'snow',
+    light: { hemi: 1.1, sun: 2.2 },
+    fog: [16, 36],
+    background: '#c8d6e0',
+    sky: 0xeef6ff,
+    groundLight: 0x8a98a8,
+    sun: 0xf0f6ff,
+    flame: 0x9fd4ff,
+    sparks: ['#e6f6ff', '#ffffff'],
+    seam: 0xa8c8e8,
   },
 };
 
