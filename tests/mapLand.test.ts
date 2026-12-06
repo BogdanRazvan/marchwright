@@ -3,9 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { actArena, actNodes, BOARD_H, BOARD_W } from '../src/core';
 import { newRun } from '../src/core/run/run';
-import { benchZone, inRect, layLand, type Rect } from '../src/render3d/arenaLand';
+import { benchZone, FARM_DRY, inRect, layLand, MEADOW, type Rect } from '../src/render3d/arenaLand';
 import { landKey } from '../src/render3d/landSpot';
-import { fightArena, LAND_REACH, placeAt, sceneryInput, spotFrom, toBoard } from '../src/ui/mapLand';
+import {
+  fightArena,
+  LAND_EDGE,
+  LAND_REACH,
+  placeAt,
+  sceneryInput,
+  spotFrom,
+  toBoard,
+} from '../src/ui/mapLand';
 import { drawScenery, pickScene } from '../src/ui/mapScenery';
 
 // Spec 0072: a fight stands on the map land around its place; bosses and elites keep the act's arena.
@@ -237,4 +245,89 @@ describe('map land arenas', () => {
     }
     expect(seen).toBeGreaterThan(20);
   }, 60000);
+
+  // Spec 0077: the land at battle scale.
+  describe('at battle scale', () => {
+    /** Distance from a point to a polyline. */
+    const distTo = (pts: readonly (readonly [number, number])[], x: number, z: number): number => {
+      let best = Infinity;
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, az] = pts[i - 1] as readonly [number, number];
+        const [bx, bz] = pts[i] as readonly [number, number];
+        const dx = bx - ax;
+        const dz = bz - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        best = Math.min(best, Math.hypot(x - (ax + dx * t), z - (az + dz * t)));
+      }
+      return best;
+    };
+    const places = (seeds: number) =>
+      Array.from({ length: seeds }, (_, i) => spotsOf(i + 1)).flatMap(({ run, input, scene }) =>
+        actNodes(run.map)
+          .filter((x) => x.type !== 'boss')
+          .map((n) => spotFrom(scene, input, placeAt(n, run.map, W, H))),
+      );
+
+    it('gathers the houses into one farmstead, well away from the river', () => {
+      let withHouses = 0;
+      let farms = 0;
+      for (const spot of places(4)) {
+        if (!spot.things.some((t) => t.kind === 'house')) continue;
+        withHouses++;
+        const g = new Group();
+        layLand(g, spot, 'meadow', E);
+        const found: Group[] = [];
+        g.traverse((o) => {
+          if ((o.userData as { farm?: boolean }).farm) found.push(o as Group);
+        });
+        expect(found.length).toBeLessThanOrEqual(1);
+        const f = found[0];
+        if (!f) continue;
+        farms++;
+        if (spot.river)
+          expect(distTo(spot.river.pts, f.position.x, f.position.z)).toBeGreaterThan(
+            spot.river.width / 2 + FARM_DRY - 1,
+          );
+      }
+      expect(withHouses).toBeGreaterThan(10);
+      expect(farms / withHouses).toBeGreaterThan(0.75);
+    }, 60000);
+
+    it('lays big fields, clear of the river meadow', () => {
+      const areas: number[] = [];
+      for (const spot of places(3)) {
+        const g = new Group();
+        layLand(g, spot, 'meadow', E);
+        g.traverse((o) => {
+          const f = (o.userData as { field?: Rect }).field;
+          if (!f) return;
+          areas.push(f.w * f.d);
+          if (!spot.river) return;
+          const c = Math.cos(f.turn);
+          const s = Math.sin(f.turn);
+          for (const [u, v] of [
+            [-0.5, -0.5],
+            [0.5, -0.5],
+            [-0.5, 0.5],
+            [0.5, 0.5],
+          ] as const) {
+            const x = f.x + u * f.w * c + v * f.d * s;
+            const z = f.z - u * f.w * s + v * f.d * c;
+            expect(distTo(spot.river.pts, x, z)).toBeGreaterThan(spot.river.width / 2 + MEADOW - 1);
+          }
+        });
+      }
+      areas.sort((a, b) => a - b);
+      // Half the fields cover 30 cells or more: far bigger than the board's own cells.
+      expect(areas[areas.length >> 1]).toBeGreaterThan(30);
+    }, 60000);
+
+    it('runs every road out past the camera’s view', () => {
+      for (const spot of places(3))
+        for (const road of spot.roads) {
+          const [x, z] = road[0] as readonly [number, number];
+          expect(Math.max(Math.abs(x), Math.abs(z))).toBeGreaterThanOrEqual(LAND_EDGE - 0.01);
+        }
+    });
+  });
 });

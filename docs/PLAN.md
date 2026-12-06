@@ -2468,3 +2468,13 @@ The battle's playback bar moves from the bottom to the top right and keeps only 
 (continue once it is over). The 2× speed, the progress line, the time and the "?" help are gone; the
 settings offer 1× and 4× (an old 2× starts at 1×). The Damage toggle shows where the damage board
 hangs while it is hidden. No balance change.
+
+## Change: land arenas at battle scale (2026-12-06, spec 0077)
+
+Option C (one farmstead) with D's riverbank from the arena land design round. The battle reads the map
+closer in (8 map pixels a cell, was 14) and grows each field further, so the land around the board is a
+few big fields (median about 46 cells, was a handful) instead of scattered patches. The houses near a
+place gather into one farmstead (cottage, barn, yard, well, haystacks, fence, orchard) beside a road,
+at least 6 cells from the river and where the prepare camera shows it; the river has a grass meadow with
+reeds and willows, the bridge stands on stone, and roads and the river run out past the view. No balance
+change.

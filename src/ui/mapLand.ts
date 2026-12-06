@@ -93,12 +93,25 @@ export function mapBox(): { w: number; h: number } {
   return { w: W0, h: H0 };
 }
 
-/** How far around a place the land reaches the battle, in map pixels. */
-export const LAND_REACH = 170;
-/** Map pixels per board cell, past the edge of the place's clearing. */
-const PX_PER_CELL = 14;
+/**
+ * Map pixels per board cell, past the edge of the place's clearing (spec 0077). The board stands on a very
+ * zoomed in piece of the map, but what stands near the place must stay in the camera's view, so places
+ * spread at 8 and a field's size grows further (`FIELD_GROW`).
+ */
+const PX_PER_CELL = 8;
+/** How far around a place the land reaches the battle, in map pixels: just past what the camera shows. */
+export const LAND_REACH = 140;
 /** The place's clearing in map pixels: it maps onto the board's edge. */
 const CLEAR_PX = 30;
+/**
+ * A map parcel is a long thin strip of a farm block; at battle scale it grows a little past its place's
+ * scale, so neighbouring strips close up into a few big fields (the land fits them round each other).
+ */
+export const FIELD_GROW = 2.6;
+/** The largest side a field keeps, in board cells. */
+export const FIELD_MAX = 16;
+/** Roads and the river keep their points out to here (board units), past what the camera shows. */
+export const LAND_EDGE = 26;
 
 /**
  * A map offset from the place in board units: the direction kept, the length remapped so the clearing's
@@ -114,13 +127,15 @@ export function toBoard(dx: number, dy: number): { x: number; z: number } {
   return { x: dx * k, z: dy * k };
 }
 
-/** A line of map points near the place, cut to the stretch within reach, in board units. */
-function lineNear(pts: readonly Pt[], at: Pt, reach: number): [number, number][] {
+/** Whether a board point is within the land the battle lays (`LAND_EDGE`). */
+const inLand = (b: { x: number; z: number }): boolean => Math.max(Math.abs(b.x), Math.abs(b.z)) < LAND_EDGE;
+
+/** A line of map points near the place, cut to the stretch within the battle's land, in board units. */
+function lineNear(pts: readonly Pt[], at: Pt): [number, number][] {
   const out: [number, number][] = [];
   for (const p of pts) {
-    if (Math.hypot(p.x - at.x, p.y - at.y) > reach) continue;
     const b = toBoard(p.x - at.x, p.y - at.y);
-    out.push([b.x, b.z]);
+    if (inLand(b)) out.push([b.x, b.z]);
   }
   return out;
 }
@@ -155,9 +170,20 @@ function roadIn(pts: readonly Pt[], at: Pt): [number, number][] {
   const out: [number, number][] = [];
   for (const p of ordered) {
     const d = Math.hypot(p.x - at.x, p.y - at.y);
-    if (d > LAND_REACH + 40 || d < CLEAR_PX + 10) continue;
+    if (d < CLEAR_PX + 10) continue;
     const b = toBoard(p.x - at.x, p.y - at.y);
-    out.push([b.x, b.z]);
+    if (inLand(b)) out.push([b.x, b.z]);
+  }
+  // The far end runs on, the way it was going, out past the camera's view: a road never stops in the grass.
+  const [far, next] = out;
+  if (far && next) {
+    const dx = far[0] - next[0];
+    const dz = far[1] - next[1];
+    const l = Math.hypot(dx, dz) || 1;
+    let t = 0;
+    const at = (k: number): [number, number] => [far[0] + (dx / l) * k, far[1] + (dz / l) * k];
+    while (t < 60 && Math.max(...at(t).map(Math.abs)) < LAND_EDGE) t += 0.5;
+    if (t > 0) out.unshift(at(t));
   }
   const end = out[out.length - 1];
   if (end) {
@@ -175,13 +201,17 @@ export function spotFrom(scene: Scenery, input: SceneryInput, at: Pt): LandSpot 
     if (Math.hypot(it.x - at.x, it.y - at.y) > LAND_REACH) continue;
     const b = toBoard(it.x - at.x, it.y - at.y);
     const t: LandThing = { kind: it.kind, x: b.x, z: b.z };
-    if (it.kind === 'field' && it.w !== undefined && it.h !== undefined)
-      things.push({ ...t, w: it.w / PX_PER_CELL, d: it.h / PX_PER_CELL, ang: it.ang ?? 0 });
-    else things.push(t);
+    if (it.kind === 'field' && it.w !== undefined && it.h !== undefined) {
+      const grow = (v: number): number => Math.min(FIELD_MAX, (v / PX_PER_CELL) * FIELD_GROW);
+      things.push({ ...t, w: grow(it.w), d: grow(it.h), ang: it.ang ?? 0 });
+    } else things.push(t);
   }
-  const river = lineNear(scene.river.pts, at, LAND_REACH + 40);
+  const river = lineNear(scene.river.pts, at);
+  const touches = (r: { a: Pt; b: Pt }): boolean =>
+    Math.hypot(r.a.x - at.x, r.a.y - at.y) < 2 || Math.hypot(r.b.x - at.x, r.b.y - at.y) < 2;
+  // A road to the next place reaches past the camera's view at this zoom.
   const roads = input.roads
-    .filter((r) => Math.hypot(r.a.x - at.x, r.a.y - at.y) < 2 || Math.hypot(r.b.x - at.x, r.b.y - at.y) < 2)
+    .filter(touches)
     .map((r) => roadIn(roadPoints(r.a, r.b), at))
     .filter((l) => l.length >= 2);
   return {

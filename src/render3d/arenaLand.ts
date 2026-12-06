@@ -157,6 +157,30 @@ const GABLE = (() => {
   return g;
 })();
 
+/** The river meadow (spec 0077): this many cells of grass along each bank, with no fields or buildings. */
+export const MEADOW = 2.5;
+/** The farmstead keeps at least this far from the river's bank. */
+export const FARM_DRY = 6;
+/** The smallest side a field keeps once it has shrunk to fit. */
+const FIELD_MIN = 2;
+
+/**
+ * What the prepare camera shows (spec 0077). It looks from azimuth 58° (BattleView3D's default orbit), so
+ * on screen `across` = 0.53x - 0.85z runs left to right and `near` = 0.85x + 0.53z runs from the top (far)
+ * to the bottom (near the camera). It frames the board tightly: the board's corners sit at about ±5.5 on
+ * both, the screen's edges at about ±9 across, and the recruit cards cover what is farther than about -5.
+ */
+const across = (x: number, z: number): number => 0.53 * x - 0.85 * z;
+const near = (x: number, z: number): number => 0.85 * x + 0.53 * z;
+/** The land on screen, give or take an edge. */
+const inView = (x: number, z: number): boolean =>
+  Math.abs(across(x, z)) < 13.5 && near(x, z) > -7 && near(x, z) < 7;
+/** Where a building's middle stands so most of it shows: beside the board, clear of the cards. */
+const onScreen = (x: number, z: number): boolean =>
+  Math.abs(across(x, z)) > 6.5 && Math.abs(across(x, z)) < 9 && near(x, z) > -4 && near(x, z) < 4;
+/** The farmstead's size against a cottage's: the camera shows little land round the board. */
+const FARM_SCALE = 0.8;
+
 /** True where a point is on the board or within `m` of its edge. */
 const onBoard = (x: number, z: number, E: number, m: number): boolean =>
   Math.abs(x) < E + m && Math.abs(z) < E + m;
@@ -212,6 +236,9 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     }
   }
   const wet = (x: number, z: number): boolean => river.length > 1 && distTo(river, x, z) < riverW / 2 + 0.3;
+  /** Within `m` of the river's bank. */
+  const byWater = (x: number, z: number, m: number): boolean =>
+    river.length > 1 && distTo(river, x, z) < riverW / 2 + m;
 
   const roadLines = spot.roads.map((road) => toBoardEdge(densify(round(road)), E));
   /** Within `m` of a road's middle. */
@@ -291,15 +318,30 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     if (end && prev && onBoard(end[0], end[1], E, 0.1)) apron(end, prev);
   }
 
-  /** The fields laid so far: no two overlap, and no tree stands in one. */
+  /** The fields laid so far, and the farm's ground: no two overlap, and no tree stands in one. */
   const laid: Rect[] = [];
   const inField = (px: number, pz: number, m: number): boolean => laid.some((f) => inRect(px, pz, f, m));
-  spot.things.forEach((t, i) => {
+  /** Too close to the board, in front of it, or in the water: no building or tree stands there. */
+  const keepOff = (x: number, z: number, m: number): boolean =>
+    inFront(x, z, E) || onBoard(x, z, E, m) || wet(x, z);
+
+  // The houses near the place become one farmstead by a road, well away from the water.
+  const farm = farmSite(spot.things.filter((t) => t.kind === 'house'));
+  if (farm) farmstead(farm);
+  if (river.length > 1) riverbank();
+  const kinds = (t: LandThing, i: number): [LandThing, number] => [t, i];
+  const fields = spot.things
+    .map(kinds)
+    .filter(([t]) => t.kind === 'field')
+    // The biggest first, so they keep their size and the small ones fit round them.
+    .sort(([a], [b]) => (b.w ?? 0) * (b.d ?? 0) - (a.w ?? 0) * (a.d ?? 0));
+  for (const [t, i] of fields) field(t, i);
+  spot.things.forEach((t) => {
     const r = (k: number): number => hash(Math.round(t.x * 10), Math.round(t.z * 10), k);
-    if (t.kind === 'field') field(t, i);
-    else if (t.kind === 'tuft') tuft(t.x, t.z, r);
+    if (t.kind === 'field' || t.kind === 'house') return;
+    if (t.kind === 'tuft') tuft(t.x, t.z, r);
     else if (inFront(t.x, t.z, E) || onBoard(t.x, t.z, E, t.kind === 'mill' ? 3 : 2.6)) return;
-    else if (wet(t.x, t.z) || (t.kind === 'house' && nearRoad(t.x, t.z, 1.6))) return;
+    else if (wet(t.x, t.z)) return;
     else if (t.kind === 'tree') {
       // A map tree stands for a few: a small knot of them around its point.
       const n = 2 + Math.floor(r(1) * 2);
@@ -309,12 +351,232 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         const x = t.x + Math.cos(a) * d;
         const z = t.z + Math.sin(a) * d;
         // A crown spreads about a cell: keep its trunk that far off the board.
-        if (inFront(x, z, E) || onBoard(x, z, E, 2) || wet(x, z) || nearRoad(x, z, 0.9) || inField(x, z, 0.2))
-          continue;
+        if (keepOff(x, z, 2) || nearRoad(x, z, 0.9) || inField(x, z, 0.2)) continue;
         tree(x, z, 2 + r(30 + k) * 1.1, r(40 + k), r(50 + k));
       }
-    } else cottage(t.x, t.z, t.kind === 'mill', r);
+    } else if (!nearRoad(t.x, t.z, 1.6)) cottage(t.x, t.z, true, r);
   });
+
+  /**
+   * Where the farmstead stands: beside the road point nearest the houses, set back from it on the side away
+   * from the board, dry, clear of the board and the strip in front, and in view. With no such road spot, at
+   * the first house that is dry and clear. Its turn faces the road. None without houses.
+   */
+  function farmSite(houses: readonly LandThing[]): { x: number; z: number; turn: number } | null {
+    if (!houses.length) return null;
+    const cx = houses.reduce((a, h) => a + h.x, 0) / houses.length;
+    const cz = houses.reduce((a, h) => a + h.z, 0) / houses.length;
+    /** The farm's whole ground (yard, barn, stacks, orchard) is dry, clear and in view. */
+    const fits = (x: number, z: number, turn: number): boolean => {
+      const c = Math.cos(turn);
+      const sn = Math.sin(turn);
+      for (const u of [-3.6, 0, 4.4])
+        for (const v of [-2, 1.3, 4.6]) {
+          const px = x + (u * c - v * sn) * FARM_SCALE;
+          const pz = z - (u * sn + v * c) * FARM_SCALE;
+          if (keepOff(px, pz, 1.2) || byWater(px, pz, FARM_DRY - 2) || !inView(px, pz)) return false;
+        }
+      return onScreen(x, z) && !byWater(x, z, FARM_DRY) && !nearRoad(x, z, 2);
+    };
+    /** A spot near the screen's edge costs more: less of the farm shows. */
+    const edgeCost = (x: number, z: number): number => 4 * Math.max(0, Math.abs(across(x, z)) - 6.5);
+    let best: { x: number; z: number; turn: number } | null = null;
+    let bestD = Infinity;
+    for (const line of roadLines)
+      for (let k = 1; k < line.length - 1; k++) {
+        const a = line[k - 1] as P;
+        const b = line[k + 1] as P;
+        const p = line[k] as P;
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const [ux, uz] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+        for (const side of [-1, 1]) {
+          const nx = -uz * side;
+          const nz = ux * side;
+          const x = p[0] + nx * 3.2 * FARM_SCALE;
+          const z = p[1] + nz * 3.2 * FARM_SCALE;
+          // Its front (local +z) looks back at the road.
+          const turn = Math.atan2(-nx, -nz);
+          if (!fits(x, z, turn)) continue;
+          const d = Math.hypot(x - cx, z - cz) + edgeCost(x, z);
+          if (d < bestD) {
+            bestD = d;
+            best = { x, z, turn };
+          }
+        }
+      }
+    if (best) return best;
+    // No road spot fits: the clear, dry spot in view nearest the houses, facing the board.
+    for (let gx = -16; gx <= 16; gx += 1)
+      for (let gz = -16; gz <= 8; gz += 1) {
+        const turn = Math.atan2(-gx, -gz);
+        if (!fits(gx, gz, turn)) continue;
+        const d = Math.hypot(gx - cx, gz - cz) + edgeCost(gx, gz);
+        if (d < bestD) {
+          bestD = d;
+          best = { x: gx, z: gz, turn };
+        }
+      }
+    return best;
+  }
+
+  /**
+   * A farmstead at `at`, facing the road: a cottage and a barn on a packed yard, a well, two haystacks, a
+   * fence round the yard's back and sides, and a small orchard behind. Its ground counts as a field, so no
+   * field or tree is laid over it.
+   */
+  function farmstead(at: { x: number; z: number; turn: number }): void {
+    const c = Math.cos(at.turn);
+    const sn = Math.sin(at.turn);
+    /** A point of the farm's own frame (u along the road, v away from it) in the land. */
+    const to = (u: number, v: number): P => [
+      at.x + (u * c - v * sn) * FARM_SCALE,
+      at.z - (u * sn + v * c) * FARM_SCALE,
+    ];
+    const r = (k: number): number => hash(Math.round(at.x * 10), Math.round(at.z * 10), k);
+    const [ox, oz] = to(0, 1.3);
+    laid.push({ x: ox, z: oz, w: 7.2 * FARM_SCALE, d: 6.4 * FARM_SCALE, turn: at.turn });
+    const g = new Group();
+    g.position.set(at.x, y(at.x, at.z), at.z);
+    g.rotation.y = at.turn;
+    g.scale.setScalar(FARM_SCALE);
+    (g.userData as { farm?: boolean }).farm = true;
+    group.add(g);
+    // The local frame: +z faces the road, so "away from the road" is -z.
+    const yard = add(BOX, mat(L.snow ? '#d9dcd8' : '#b39d72', 0.98), 0, 0.02, 0, false, g);
+    yard.scale.set(5.2, 0.04, 3.4);
+    const roof = mat(L.roofs[Math.floor(r(3) * L.roofs.length)] ?? '#a0442c', 0.95);
+    const house = new Group();
+    house.position.set(-1.3, 0, -0.6);
+    g.add(house);
+    block(house, 0, 0, 1.9, 1.3, 1.05, roof, false, r);
+    // The barn: long, dark boarded, a big door on the yard.
+    const barn = new Group();
+    barn.position.set(1.5, 0, -0.9);
+    barn.rotation.y = Math.PI / 2;
+    g.add(barn);
+    const boards = mat(L.snow ? '#6a5240' : '#6e4e32', 0.95);
+    add(BOX, mat('#8f8a80', 0.95, 0, true), 0, 0.08, 0, true, barn).scale.set(2.5, 0.16, 1.6);
+    add(BOX, boards, 0, 0.16 + 0.6, 0, true, barn).scale.set(2.4, 1.2, 1.5);
+    add(BOX, mat('#3e2a18', 0.95), 0, 0.6, 0.76, true, barn).scale.set(0.9, 0.9, 0.04);
+    const rise = 0.9;
+    add(GABLE, boards, 0, 1.36, 0, true, barn).scale.set(2.4, rise, 1.5);
+    for (const side of [-1, 1]) {
+      const slab = add(BOX, roof, 0, 1.36 + rise / 2 + 0.05, side * 0.4, true, barn);
+      slab.scale.set(2.7, 0.08, Math.hypot(0.9, rise) + 0.1);
+      slab.rotation.x = side * Math.atan2(rise, 0.75);
+    }
+    // The well: a stone ring with a little roof on two posts.
+    const stone = mat(L.snow ? '#b4b8bc' : '#9a948a', 0.95, 0, true);
+    const wood = mat('#5a3d24');
+    add(WHEEL, stone, 0.1, 0.12, 0.9, true, g).rotation.x = Math.PI / 2;
+    add(BALL, mat(L.water, 0.2), 0.1, 0.06, 0.9, false, g).scale.set(0.45, 0.02, 0.45);
+    for (const s of [-1, 1]) add(BOX, wood, 0.1 + s * 0.5, 0.45, 0.9, true, g).scale.set(0.07, 0.8, 0.07);
+    add(BOX, roof, 0.1, 0.9, 0.9, true, g).scale.set(1.2, 0.06, 0.7);
+    // Haystacks by the barn's end.
+    const hay = mat(L.snow ? '#d8c8a0' : '#d4ae58', 0.98, 0, true);
+    for (const [hx, hz] of [
+      [2.9, 0.4],
+      [3.4, -0.7],
+    ] as const) {
+      add(BALL, hay, hx, 0.35, hz, true, g).scale.set(0.55, 0.6, 0.55);
+      if (L.snow) add(BALL, mat('#f6f9fb', 0.8), hx, 0.62, hz, false, g).scale.set(0.42, 0.25, 0.42);
+    }
+    // A post and rail fence round the back and sides of the yard.
+    const fence: P[] = [];
+    for (let u = -2.8; u <= 2.81; u += 0.7) fence.push([u, -2.1]);
+    for (let v = -1.4; v <= 1.41; v += 0.7) fence.push([-2.8, v], [4.1, v]);
+    for (const [fx, fz] of fence) add(BOX, wood, fx, 0.22, fz, true, g).scale.set(0.07, 0.44, 0.07);
+    add(BOX, wood, 0, 0.34, -2.1, true, g).scale.set(5.6, 0.05, 0.04);
+    for (const fx of [-2.8, 4.1]) add(BOX, wood, fx, 0.34, -0.35, true, g).scale.set(0.04, 0.05, 3.5);
+    // The orchard behind: two rows of small fruit trees.
+    for (let k = 0; k < 6; k++) {
+      const [tx, tz] = to(-2 + (k % 3) * 2, 3.1 + Math.floor(k / 3) * 1.4);
+      if (keepOff(tx, tz, 2) || nearRoad(tx, tz, 0.9)) continue;
+      tree(tx, tz, 1.25 + r(20 + k) * 0.3, L.blossom ? 0.1 : r(30 + k), r(40 + k));
+    }
+  }
+
+  /**
+   * The river meadow: reed clumps along both banks and, but in winter, willows every few cells, kept off
+   * the board, the strip in front, the bench and the roads.
+   */
+  function riverbank(): void {
+    const reed = mat(L.snow ? '#b8b49a' : spot.season === 'autumn' ? '#a08a48' : '#6f8a3a', 0.95);
+    const head = mat(L.snow ? '#e8ecee' : '#6a4a2a', 0.95);
+    let along = 0;
+    let n = 0;
+    for (let k = 1; k < river.length; k++) {
+      const a = river[k - 1] as P;
+      const b = river[k] as P;
+      along += Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (along < 1.3) continue;
+      along = 0;
+      n++;
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const nx = -(b[1] - a[1]) / l;
+      const nz = (b[0] - a[0]) / l;
+      for (const side of [-1, 1]) {
+        const h = hash(Math.round(b[0] * 10), Math.round(b[1] * 10), side + 31);
+        const off = riverW / 2 + 0.35 + h * 0.3;
+        const x = b[0] + nx * off * side;
+        const z = b[1] + nz * off * side;
+        if (!keepOff(x, z, 0.6) && !nearRoad(x, z, 1) && h > 0.25)
+          for (let q = 0; q < 5; q++) {
+            const qx = x + (hash(q, n, side + 40) - 0.5) * 0.5;
+            const qz = z + (hash(q, n, side + 50) - 0.5) * 0.5;
+            const tall = 0.45 + hash(q, n, side + 60) * 0.3;
+            const blade = add(BLADE, reed, qx, y(qx, qz) + tall / 2, qz, false);
+            blade.scale.set(1.3, tall, 1.3);
+            if (q % 2 === 0) add(BALL, head, qx, y(qx, qz) + tall, qz, false).scale.set(0.04, 0.09, 0.04);
+          }
+        // A willow every few cells, on alternate banks.
+        const wx = b[0] + nx * (riverW / 2 + 1.3) * side;
+        const wz = b[1] + nz * (riverW / 2 + 1.3) * side;
+        if (
+          L.trees !== 'pine' &&
+          n % 3 === (side > 0 ? 0 : 1) &&
+          !keepOff(wx, wz, 2) &&
+          !nearRoad(wx, wz, 1.4)
+        )
+          willow(wx, wz, 2.2 + h * 0.8, h);
+      }
+    }
+  }
+
+  /** A willow: a leaning trunk and long drooping curtains of pale leaves. */
+  function willow(x: number, z: number, h: number, pick: number): void {
+    const g = new Group();
+    g.position.set(x, y(x, z), z);
+    g.rotation.y = pick * Math.PI * 2;
+    group.add(g);
+    const [light, shade] =
+      spot.season === 'autumn'
+        ? ['#c9b24a', '#a08a34']
+        : spot.season === 'summer'
+          ? ['#7f9e4a', '#62803a']
+          : ['#9cbb5e', '#7a9a48'];
+    const trunk = add(TRUNK, mat('#5a4a36'), 0, 0.3 * h, 0, true, g);
+    trunk.scale.set(1.6, 0.6 * h, 1.6);
+    trunk.rotation.z = 0.12;
+    add(BLOB, mat(light, 0.9, 0, true), 0.06 * h, 0.72 * h, 0, true, g).scale.set(
+      0.42 * h,
+      0.22 * h,
+      0.42 * h,
+    );
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2;
+      const curtain = add(
+        BLOB,
+        mat(k % 2 ? shade : light, 0.9, 0, true),
+        Math.cos(a) * 0.3 * h,
+        0.5 * h,
+        Math.sin(a) * 0.3 * h,
+        true,
+        g,
+      );
+      curtain.scale.set(0.14 * h, 0.3 * h, 0.14 * h);
+    }
+  }
 
   function field(t: LandThing, i: number): void {
     let w = t.w ?? 3.5;
@@ -332,6 +594,8 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         d *= 0.95;
       }
     }
+    // A big field that still covers the board's edge is left out.
+    if (covers(x, z, w, d, turn, E)) return;
     // Off the roads, the river and the other fields (a hedge's width between them): shrunk until clear,
     // or left out.
     const blocked = (): boolean =>
@@ -341,16 +605,17 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         w,
         d,
         turn,
-        (px, pz) => nearRoad(px, pz, 0.85) || wet(px, pz) || inField(px, pz, 0.45),
+        (px, pz) => nearRoad(px, pz, 0.85) || byWater(px, pz, MEADOW) || inField(px, pz, 0.45),
       ) ||
       laid.some((f) =>
         fieldHits(f.x, f.z, f.w, f.d, f.turn, (px, pz) => inRect(px, pz, { x, z, w, d, turn }, 0.45)),
       );
-    for (let k = 0; k < 8 && blocked(); k++) {
-      w *= 0.85;
-      d *= 0.85;
+    // Shrunk in small steps, so a big field keeps as much of itself as fits.
+    for (let k = 0; k < 24 && blocked() && Math.min(w, d) >= FIELD_MIN; k++) {
+      w *= 0.92;
+      d *= 0.92;
     }
-    if (blocked() || w < 1.2) return;
+    if (Math.min(w, d) < FIELD_MIN || blocked()) return;
     const rect = { x, z, w, d, turn };
     laid.push(rect);
     const [base, furrow] = L.fields[Math.floor(hash(i, Math.round(t.x), 5) * L.fields.length)] ??
@@ -679,6 +944,14 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     // Planks across, two beams under, rails on posts.
     for (let s = -len / 2; s <= len / 2; s += 0.2)
       add(BOX, wood, 0, 0, s, true, g).scale.set(1.2, 0.05, 0.17);
+    // Stone abutments under both ends, on the banks.
+    const rock = mat(L.snow ? '#a8acb0' : '#948d80', 0.95, 0, true);
+    for (const end of [-1, 1]) {
+      const a = add(BOX, rock, 0, -0.16, end * (len / 2 - 0.15), true, g);
+      a.scale.set(1.5, 0.42, 0.7);
+      for (const side of [-1, 1])
+        add(STONE, rock, side * 0.7, 0.02, end * (len / 2 + 0.1), true, g).scale.set(0.2, 0.18, 0.2);
+    }
     for (const side of [-1, 1]) {
       add(BOX, dark, side * 0.45, -0.07, 0, true, g).scale.set(0.1, 0.1, len);
       add(BOX, dark, side * 0.58, 0.32, 0, true, g).scale.set(0.05, 0.05, len);
@@ -901,13 +1174,17 @@ function fieldHits(
   d: number,
   turn: number,
   hit: (px: number, pz: number) => boolean,
+  step = 1.1,
 ): boolean {
   const c = Math.cos(turn);
   const s = Math.sin(turn);
-  for (let i = 0; i <= 4; i++)
-    for (let j = 0; j <= 4; j++) {
-      const u = (i / 4 - 0.5) * w;
-      const v = (j / 4 - 0.5) * d;
+  // A point every cell or so, so a road can't slip between them across a big field.
+  const ni = Math.max(4, Math.ceil(w / step));
+  const nj = Math.max(4, Math.ceil(d / step));
+  for (let i = 0; i <= ni; i++)
+    for (let j = 0; j <= nj; j++) {
+      const u = (i / ni - 0.5) * w;
+      const v = (j / nj - 0.5) * d;
       // three.js turns about y: x' = u cos + v sin, z' = -u sin + v cos.
       if (hit(x + u * c + v * s, z - u * s + v * c)) return true;
     }
@@ -916,7 +1193,7 @@ function fieldHits(
 
 /** Whether a field covers the board or its edge. */
 const covers = (x: number, z: number, w: number, d: number, turn: number, E: number): boolean =>
-  fieldHits(x, z, w, d, turn, (px, pz) => onBoard(px, pz, E, 0.35));
+  fieldHits(x, z, w, d, turn, (px, pz) => onBoard(px, pz, E, 0.35), 0.3);
 
 /** A flat strip of width `w` along a line, following the land's height; wound so its face looks up. */
 function ribbon(
