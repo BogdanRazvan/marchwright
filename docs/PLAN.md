@@ -2307,3 +2307,11 @@ Side branches still run 3 or 4 places as a committed detour.
 
 Balance (`npm run sim -- --runs 500`): win rate 24.2% before, 24.0% after; act 1 cleared by 49.0% both
 times. No tuning needed.
+
+## Change: unit card on the side instead of on hover (2026-12-06)
+
+Your note: hovering the recruit cards did not show the unit card; drop the hover card and show it on the side
+when a unit on the board or bench is picked. The recruit cards and your own units no longer pop a card on
+hover. Picking one of your units (click) opens its full card (stats, items, passive, skill) at the left, under
+your synergies and clear of the recruit band; × or picking nothing closes it. Enemy units keep their hover
+card, since they cannot be picked. UI only.

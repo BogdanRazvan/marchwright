@@ -3215,6 +3215,17 @@ h3 {
 .unit-inspector.player {
   left: 22px;
 }
+/* Placement: the picked unit's full card (the hover card it replaces, 2026-12-06). */
+.unit-inspector.prep-unit-card {
+  /* Below the recruit band and its Lock button; room on the right for the close button. */
+  padding-right: 36px;
+  top: 240px;
+  max-height: calc(100% - 340px);
+  width: 360px;
+  pointer-events: auto;
+  font-size: 17px;
+  line-height: 1.4;
+}
 .unit-inspector.enemy {
   right: 22px;
 }

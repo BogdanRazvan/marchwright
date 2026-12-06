@@ -254,33 +254,31 @@ export function BoardEditor({
     select(selection?.kind === 'item' && selection.index === index ? null : { kind: 'item', index });
   };
 
-  /** The DOM hit target over a unit's 3D figure: drag source, tooltip, items. */
+  /** The DOM hit target over a unit's 3D figure: drag source, items. Its card shows in the side panel when picked. */
   const unitHandle = (u: OwnedUnit) => {
     const target = targets.find((t) => t.uid === u.uid);
     return (
-      <Tip content={<UnitTooltip def={u.def} items={u.items} bonus={u.bonus} traits={traits} />}>
-        <div
-          className={`b3-hit ${chipClass(u.def)}${lifted === u.uid ? ' lifted' : ''}`}
-          style={chipStyle(u.def)}
-          draggable
-          onDragStart={(e) => {
-            e.dataTransfer.setData('text/plain', `unit:${u.uid}`);
-            holdUnit(e, u.def, u.uid);
-          }}
-        >
-          <StarPips def={u.def} />
-          <span className="chip-items">
-            {u.items.map((i, k) => (
-              <ItemIcon key={k} id={i} size={24} tip={false} />
-            ))}
+      <div
+        className={`b3-hit ${chipClass(u.def)}${lifted === u.uid ? ' lifted' : ''}`}
+        style={chipStyle(u.def)}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData('text/plain', `unit:${u.uid}`);
+          holdUnit(e, u.def, u.uid);
+        }}
+      >
+        <StarPips def={u.def} />
+        <span className="chip-items">
+          {u.items.map((i, k) => (
+            <ItemIcon key={k} id={i} size={24} tip={false} />
+          ))}
+        </span>
+        {target && (
+          <span className="fuse-badge" title="Fuses into">
+            <ItemIcon id={target.output} size={26} tip={false} />
           </span>
-          {target && (
-            <span className="fuse-badge" title="Fuses into">
-              <ItemIcon id={target.output} size={26} tip={false} />
-            </span>
-          )}
-        </div>
-      </Tip>
+        )}
+      </div>
     );
   };
 
@@ -543,6 +541,23 @@ export function BoardEditor({
           <div className="battle-synergies player">
             <TraitChips traits={traits} label="Your synergies" side="player" />
           </div>
+          {selectedUnit && (
+            /* The picked unit's full card, over your synergies (replaces the hover card, 2026-12-06). */
+            <aside
+              className="unit-inspector player prep-unit-card"
+              aria-label={`${ctx.content.db.units[selectedUnit.def]?.name ?? selectedUnit.def}: details`}
+            >
+              <button className="ui-close" aria-label="Close" onClick={() => select(null)}>
+                ×
+              </button>
+              <UnitTooltip
+                def={selectedUnit.def}
+                items={selectedUnit.items}
+                bonus={selectedUnit.bonus}
+                traits={traits}
+              />
+            </aside>
+          )}
           {enemy && (
             <div className="prep-rail">
               <TraitChips traits={enemyTraits} label="Enemy synergies" side="enemy" />

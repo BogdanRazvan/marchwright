@@ -687,56 +687,55 @@ export function RecruitCard({
     })
     .join('. ');
   const label = `${d.name}, ${RARITY_NAME[d.rarity - 1] ?? ''}, ${cost} gold, you own ${owned}${evolves ? ', recruiting levels it up' : ''}. ${traitText}${sold ? '. Recruited' : ''}`;
+  // No hover card: a recruit's details show once it is on your side and picked (2026-12-06).
   return (
-    <Tip content={<UnitTooltip def={def} />}>
-      <button
-        className={`recruit-card ${sold ? 'spent' : ''} ${evolves && !sold ? 'evolves' : ''}`}
-        onClick={onClick}
-        onPointerEnter={() => useHoverLine.getState().set(def)}
-        onPointerLeave={() => useHoverLine.getState().set(null)}
-        onFocus={() => useHoverLine.getState().set(def)}
-        onBlur={() => useHoverLine.getState().set(null)}
-        disabled={disabled}
-        style={style}
-        aria-label={label}
-        draggable={drag !== undefined && !disabled}
-        onDragStart={
-          drag === undefined
-            ? undefined
-            : (e) => {
-                e.dataTransfer.setData('text/plain', drag);
-                // Carry just the figure, hanging from the cursor (spec 0066), not the whole card.
-                holdUnit(e, def);
-              }
-        }
-      >
-        <span className="rc-stage">
-          <UnitFigure def={def} size={120} />
-          {/* The price in the top-right corner (the owned count stays in the label and tooltip). */}
-          <span className={`rc-cost ${short ? 'short' : ''}`}>
-            {sold ? 'Recruited' : <Gold amount={cost} size={15} />}
-          </span>
-          {evolves && !sold && <span className="rc-evolve">★★ Level up</span>}
+    <button
+      className={`recruit-card ${sold ? 'spent' : ''} ${evolves && !sold ? 'evolves' : ''}`}
+      onClick={onClick}
+      onPointerEnter={() => useHoverLine.getState().set(def)}
+      onPointerLeave={() => useHoverLine.getState().set(null)}
+      onFocus={() => useHoverLine.getState().set(def)}
+      onBlur={() => useHoverLine.getState().set(null)}
+      disabled={disabled}
+      style={style}
+      aria-label={label}
+      draggable={drag !== undefined && !disabled}
+      onDragStart={
+        drag === undefined
+          ? undefined
+          : (e) => {
+              e.dataTransfer.setData('text/plain', drag);
+              // Carry just the figure, hanging from the cursor (spec 0066), not the whole card.
+              holdUnit(e, def);
+            }
+      }
+    >
+      <span className="rc-stage">
+        <UnitFigure def={def} size={120} />
+        {/* The price in the top-right corner (the owned count stays in the label and tooltip). */}
+        <span className={`rc-cost ${short ? 'short' : ''}`}>
+          {sold ? 'Recruited' : <Gold amount={cost} size={15} />}
         </span>
-        <span className="rc-name">{d.name}</span>
-        <span className="rc-traits" aria-hidden="true">
-          {traits.map((t) => (
-            <span
-              key={t.id}
-              className="rc-trait"
-              style={{ '--tc': factionColors[t.id] ?? '#8f8a80' } as CSSVars}
-            >
-              <img src={assetUrl('trait', t.id)} width={24} height={24} alt="" draggable={false} />
-              <span className="rc-pips">
-                {Array.from({ length: Math.max(t.next, t.count) }, (_, k) => (
-                  <i key={k} className={k < t.count ? 'on' : k === t.count && t.adds ? 'next' : ''} />
-                ))}
-              </span>
+        {evolves && !sold && <span className="rc-evolve">★★ Level up</span>}
+      </span>
+      <span className="rc-name">{d.name}</span>
+      <span className="rc-traits" aria-hidden="true">
+        {traits.map((t) => (
+          <span
+            key={t.id}
+            className="rc-trait"
+            style={{ '--tc': factionColors[t.id] ?? '#8f8a80' } as CSSVars}
+          >
+            <img src={assetUrl('trait', t.id)} width={24} height={24} alt="" draggable={false} />
+            <span className="rc-pips">
+              {Array.from({ length: Math.max(t.next, t.count) }, (_, k) => (
+                <i key={k} className={k < t.count ? 'on' : k === t.count && t.adds ? 'next' : ''} />
+              ))}
             </span>
-          ))}
-        </span>
-      </button>
-    </Tip>
+          </span>
+        ))}
+      </span>
+    </button>
   );
 }
 
