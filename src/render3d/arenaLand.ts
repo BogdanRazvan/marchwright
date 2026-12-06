@@ -291,6 +291,9 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     if (end && prev && onBoard(end[0], end[1], E, 0.1)) apron(end, prev);
   }
 
+  /** The fields laid so far: no two overlap, and no tree stands in one. */
+  const laid: Rect[] = [];
+  const inField = (px: number, pz: number, m: number): boolean => laid.some((f) => inRect(px, pz, f, m));
   spot.things.forEach((t, i) => {
     const r = (k: number): number => hash(Math.round(t.x * 10), Math.round(t.z * 10), k);
     if (t.kind === 'field') field(t, i);
@@ -306,7 +309,8 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         const x = t.x + Math.cos(a) * d;
         const z = t.z + Math.sin(a) * d;
         // A crown spreads about a cell: keep its trunk that far off the board.
-        if (inFront(x, z, E) || onBoard(x, z, E, 2) || wet(x, z) || nearRoad(x, z, 0.9)) continue;
+        if (inFront(x, z, E) || onBoard(x, z, E, 2) || wet(x, z) || nearRoad(x, z, 0.9) || inField(x, z, 0.2))
+          continue;
         tree(x, z, 2 + r(30 + k) * 1.1, r(40 + k), r(50 + k));
       }
     } else cottage(t.x, t.z, t.kind === 'mill', r);
@@ -328,19 +332,33 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         d *= 0.95;
       }
     }
-    // Off the roads and the river too: shrunk until clear, or left out.
+    // Off the roads, the river and the other fields (a hedge's width between them): shrunk until clear,
+    // or left out.
     const blocked = (): boolean =>
-      fieldHits(x, z, w, d, turn, (px, pz) => nearRoad(px, pz, 0.85) || wet(px, pz));
+      fieldHits(
+        x,
+        z,
+        w,
+        d,
+        turn,
+        (px, pz) => nearRoad(px, pz, 0.85) || wet(px, pz) || inField(px, pz, 0.45),
+      ) ||
+      laid.some((f) =>
+        fieldHits(f.x, f.z, f.w, f.d, f.turn, (px, pz) => inRect(px, pz, { x, z, w, d, turn }, 0.45)),
+      );
     for (let k = 0; k < 8 && blocked(); k++) {
       w *= 0.85;
       d *= 0.85;
     }
     if (blocked() || w < 1.2) return;
+    const rect = { x, z, w, d, turn };
+    laid.push(rect);
     const [base, furrow] = L.fields[Math.floor(hash(i, Math.round(t.x), 5) * L.fields.length)] ??
       L.fields[0] ?? ['#aaa', '#999'];
     const g = new Group();
     g.position.set(x, y(x, z) + 0.02 + (i % 5) * 0.004, z);
     g.rotation.y = turn;
+    (g.userData as { field?: Rect }).field = rect;
     const slab = new Mesh(BOX, mat(base, 0.97));
     slab.scale.set(w, 0.05, d);
     slab.receiveShadow = true;
@@ -852,6 +870,27 @@ function distTo(pts: readonly P[], x: number, z: number): number {
     best = Math.min(best, Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)));
   }
   return best;
+}
+
+/** A field's footprint: centre, width (along x before its turn), depth and turn. */
+export interface Rect {
+  readonly x: number;
+  readonly z: number;
+  readonly w: number;
+  readonly d: number;
+  readonly turn: number;
+}
+
+/** Whether a point is inside a field's footprint grown by `m`. */
+export function inRect(px: number, pz: number, r: Rect, m: number): boolean {
+  const c = Math.cos(r.turn);
+  const s = Math.sin(r.turn);
+  const dx = px - r.x;
+  const dz = pz - r.z;
+  // The inverse of three.js's turn about y.
+  const u = dx * c - dz * s;
+  const v = dx * s + dz * c;
+  return Math.abs(u) < r.w / 2 + m && Math.abs(v) < r.d / 2 + m;
 }
 
 /** Whether any of a grid of points over a field (centre, size, turn) meets `hit`. */

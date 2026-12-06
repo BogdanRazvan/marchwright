@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { actArena, actNodes, BOARD_H, BOARD_W } from '../src/core';
 import { newRun } from '../src/core/run/run';
-import { benchZone, layLand } from '../src/render3d/arenaLand';
+import { benchZone, inRect, layLand, type Rect } from '../src/render3d/arenaLand';
 import { landKey } from '../src/render3d/landSpot';
 import { fightArena, LAND_REACH, placeAt, sceneryInput, spotFrom, toBoard } from '../src/ui/mapLand';
 import { drawScenery, pickScene } from '../src/ui/mapScenery';
@@ -197,4 +197,44 @@ describe('map land arenas', () => {
       expect(reach).toBeLessThan(0.2);
     }
   });
+
+  it('never lays one field over another', () => {
+    let seen = 0;
+    for (let seed = 1; seed < 12; seed++) {
+      const { run, input, scene } = spotsOf(seed);
+      for (const n of actNodes(run.map).filter((x) => x.type !== 'boss')) {
+        const g = new Group();
+        layLand(g, spotFrom(scene, input, placeAt(n, run.map, W, H)), 'snow', E);
+        const fields: Rect[] = [];
+        g.traverse((o) => {
+          const f = (o.userData as { field?: Rect }).field;
+          if (f) fields.push(f);
+        });
+        seen += fields.length;
+        fields.forEach((a, i) =>
+          fields.slice(i + 1).forEach((b) => {
+            // No corner or middle of one inside the other.
+            for (const [f, other] of [
+              [a, b],
+              [b, a],
+            ] as const)
+              for (const [u, v] of [
+                [0, 0],
+                [-0.5, -0.5],
+                [0.5, -0.5],
+                [-0.5, 0.5],
+                [0.5, 0.5],
+              ] as const) {
+                const c = Math.cos(f.turn);
+                const s = Math.sin(f.turn);
+                const lx = u * f.w;
+                const lz = v * f.d;
+                expect(inRect(f.x + lx * c + lz * s, f.z - lx * s + lz * c, other, -0.01)).toBe(false);
+              }
+          }),
+        );
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  }, 60000);
 });
