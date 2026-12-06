@@ -1,114 +1,220 @@
-import { useState } from 'react';
-import { UnitFigure } from '../components/info';
+import { useMemo, useState, type ReactNode } from 'react';
+import { actNodes, newRun } from '../../core';
+import { roadPath } from '../mapRoads';
+import { drawScenery } from '../mapScenery';
+import { placeAt, sceneryInput, W0, H0 } from '../mapLand';
+import { MapRoad, PaperPlace } from './MapScreen';
+import '../scenery.css';
 import { useGame } from '../store';
 
-/** A marching column on the horizon: the first commons of each faction, in silhouette. */
-function MarchingColumn() {
+/**
+ * The title screen (spec 0079, option K of the title round): a real act map lies behind under a vellum
+ * wash, and the menu is a road of the map's raised paper places joined by a dashed track.
+ */
+
+/** A spring map with a river (mapScenery's pickScene): the title always shows the same land. */
+const TITLE_SEED = 3;
+
+/** The act map behind the menu: land, roads and places, still and out of reach. */
+function TitleMap() {
   const { ctx } = useGame();
-  const units = Object.values(ctx.content.db.units)
-    .filter((u) => u.pool === 'player' && u.stars === 1)
-    .slice(0, 9);
+  const view = useMemo(() => {
+    const map = newRun(ctx, TITLE_SEED).map;
+    const scene = drawScenery(sceneryInput(map, TITLE_SEED, 0, W0, H0));
+    const nodes = actNodes(map);
+    const roads = nodes.flatMap((n) =>
+      n.next.flatMap((c) => {
+        const child = map.nodes[c];
+        return child
+          ? [{ id: `${n.id}>${c}`, d: roadPath(placeAt(n, map, W0, H0), placeAt(child, map, W0, H0)) }]
+          : [];
+      }),
+    );
+    const places = nodes.map((n) => ({ ...n, at: placeAt(n, map, W0, H0) }));
+    return { scene, roads, places };
+  }, [ctx]);
+  const box = `0 0 ${W0} ${H0}`;
+  const cover = 'xMidYMid slice';
   return (
-    <div className="march" aria-hidden="true">
-      {units.map((u, i) => (
-        <span key={u.id} className="march-unit" style={{ '--i': i } as React.CSSProperties}>
-          <UnitFigure def={u.id} size={150} animate={false} />
-        </span>
-      ))}
+    <div
+      className="map-screen has-land title-map"
+      aria-hidden="true"
+      data-season={view.scene.season}
+      data-version={view.scene.version}
+    >
+      <svg
+        className="map-land"
+        viewBox={box}
+        preserveAspectRatio={cover}
+        dangerouslySetInnerHTML={{ __html: view.scene.land }}
+      />
+      <svg className="map-road act-road" viewBox={box} preserveAspectRatio={cover}>
+        {view.roads.map((r) => (
+          <MapRoad key={r.id} d={r.d} className="map-edge" />
+        ))}
+        {view.places.map((n) => (
+          <g key={n.id} transform={`translate(${n.at.x},${n.at.y})`} className={`map-node ${n.type}`}>
+            <PaperPlace id={n.id} type={n.type} r={n.type === 'boss' ? 46 : 30} raised={false} still />
+          </g>
+        ))}
+      </svg>
+      <div className="title-wash" />
     </div>
   );
 }
 
-/** Embers drifting up from the campfires below the ridge (fixed pattern, so it never re-shuffles). */
-const EMBERS = Array.from({ length: 28 }, (_, i) => {
-  const r = (n: number): number => (((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1) + 1) % 1;
-  return {
-    x: `${4 + r(1) * 92}%`,
-    delay: `${-r(2) * 14}s`,
-    dur: `${9 + r(3) * 8}s`,
-    size: `${2 + r(4) * 3.5}px`,
-    drift: `${(r(5) - 0.5) * 140}px`,
-  };
-});
+/** Line icons for the menu places, on a 24 grid. */
+const GLYPH = {
+  flag: 'M6 21V3M6 4h12l-3 4 3 4H6',
+  dawn: 'M3 18h18M7 18a5 5 0 0 1 10 0M12 8V4M5 11L3 9M19 11l2-2',
+  book: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z',
+  scales: 'M12 3v18M7 21h10M4 7h16M4 7l-3 6h6zM20 7l-3 6h6z',
+  glass: 'M6 3h12M6 21h12M7 3c0 6 10 5 10 9s-10 3-10 9M17 3c0 6-10 5-10 9s10 3 10 9',
+  gear: 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+} as const;
 
-function Embers() {
+/** One menu place: a raised paper place with its own tint and icon, its name on a paper label under it. */
+function MenuPlace({
+  id,
+  name,
+  sub,
+  color,
+  glyph,
+  big = false,
+  here = false,
+  onClick,
+  autoFocus = false,
+}: {
+  id: string;
+  name: ReactNode;
+  sub?: string;
+  color: string;
+  glyph: keyof typeof GLYPH;
+  big?: boolean;
+  here?: boolean;
+  onClick: () => void;
+  autoFocus?: boolean;
+}) {
+  const r = 40;
+  const s = (r * 0.44) / 12;
   return (
-    <div className="embers" aria-hidden="true">
-      {EMBERS.map((e, i) => (
-        <i
-          key={i}
-          style={
-            {
-              left: e.x,
-              animationDelay: e.delay,
-              animationDuration: e.dur,
-              '--s': e.size,
-              '--dx': e.drift,
-            } as React.CSSProperties
-          }
-        />
-      ))}
-    </div>
+    <button
+      type="button"
+      className={`title-place ${big ? 'big' : ''}`}
+      onClick={onClick}
+      autoFocus={autoFocus}
+    >
+      {here && <span className="title-here" aria-hidden="true" />}
+      <svg className="title-seal" viewBox="-56 -56 112 112" aria-hidden="true">
+        <PaperPlace id={id} type="battle" r={r} raised still color={color}>
+          <path className="title-glyph" d={GLYPH[glyph]} transform={`scale(${s}) translate(-12 -12)`} />
+        </PaperPlace>
+      </svg>
+      <span className="title-place-name">{name}</span>
+      {sub && <span className="title-place-sub">{sub}</span>}
+    </button>
   );
 }
 
 export function TitleScreen() {
   const { hasSave, notice, startNew, continueRun, setOverlay } = useGame();
   const [seed, setSeed] = useState('');
+  const [confirm, setConfirm] = useState(false);
   const parsed = seed.trim() === '' ? undefined : Number.parseInt(seed, 10);
   const seedOk = parsed === undefined || (Number.isFinite(parsed) && parsed >= 0);
+  const begin = (): void => {
+    if (seedOk) startNew(parsed);
+  };
   return (
-    <div className="title-screen">
-      <div className="title-sky" aria-hidden="true" />
-      <Embers />
-      <MarchingColumn />
-      <div className="title-card">
+    <div className="title-screen title-k">
+      <TitleMap />
+      <header className="title-plaque">
         <h1 className="title">Marchwright</h1>
-        <div className="title-rule" aria-hidden="true">
-          <i />
-        </div>
-        <p className="title-tagline">
-          Lead a warband up the Ember Marches. Place your units, let the battle play out, grow stronger.
-        </p>
-        {notice && <div className="warn-banner">{notice}</div>}
-        <div className="title-buttons">
-          {hasSave && (
-            <button className="btn primary big" onClick={() => void continueRun()} autoFocus>
-              Continue
+        {notice && <p className="title-notice">{notice}</p>}
+      </header>
+      <nav className="title-road" aria-label="Main menu">
+        <svg className="title-track" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M40 70 C 180 10, 260 120, 400 60 S 640 20, 760 70 S 900 110, 960 60" />
+        </svg>
+        {hasSave && (
+          <MenuPlace
+            id="t-continue"
+            name="Continue"
+            sub="Your saved run"
+            color="#d9a441"
+            glyph="flag"
+            big
+            here
+            autoFocus
+            onClick={() => void continueRun()}
+          />
+        )}
+        <MenuPlace
+          id="t-new"
+          name="New run"
+          {...(parsed !== undefined ? { sub: `Seed ${parsed}` } : {})}
+          color="#d0643a"
+          glyph="dawn"
+          big={!hasSave}
+          autoFocus={!hasSave}
+          onClick={() => (hasSave ? setConfirm(true) : begin())}
+        />
+        <MenuPlace
+          id="t-library"
+          name={
+            <>
+              Character library <kbd>L</kbd>
+            </>
+          }
+          color="#7f9bb5"
+          glyph="book"
+          onClick={() => setOverlay('library')}
+        />
+        <MenuPlace
+          id="t-testing"
+          name="Testing area"
+          color="#6fb36a"
+          glyph="scales"
+          onClick={() => setOverlay('testing')}
+        />
+        <MenuPlace
+          id="t-history"
+          name="Run history"
+          color="#8c7bb8"
+          glyph="glass"
+          onClick={() => setOverlay('history')}
+        />
+        <MenuPlace
+          id="t-settings"
+          name="Settings"
+          color="#b3a688"
+          glyph="gear"
+          onClick={() => setOverlay('settings')}
+        />
+      </nav>
+      {confirm && (
+        <div className="title-confirm" role="alertdialog" aria-label="Replace your saved run?">
+          <p>Start a new run? Your saved run is replaced.</p>
+          <div className="title-confirm-row">
+            <button type="button" className="btn danger" disabled={!seedOk} onClick={begin} autoFocus>
+              Yes, start fresh
             </button>
-          )}
-          <button
-            className={`btn big ${hasSave ? '' : 'primary'}`}
-            disabled={!seedOk}
-            onClick={() => startNew(parsed)}
-          >
-            New run
-          </button>
-          <label className="seed-input">
-            <span>Seed (optional)</span>
-            <input
-              value={seed}
-              onChange={(e) => setSeed(e.target.value.replace(/[^0-9]/g, ''))}
-              placeholder="random"
-            />
-          </label>
+            <button type="button" className="btn" onClick={() => setConfirm(false)}>
+              Keep my run
+            </button>
+          </div>
         </div>
-        {hasSave && <p className="dim small">Starting a new run replaces your saved run.</p>}
-        <div className="title-extra">
-          <button className="btn title-library" onClick={() => setOverlay('library')}>
-            Character library <kbd>L</kbd>
-          </button>
-          <button className="btn title-library" onClick={() => setOverlay('testing')}>
-            Testing area
-          </button>
-          <button className="btn title-library" onClick={() => setOverlay('history')}>
-            Run history
-          </button>
-          <button className="btn title-library" onClick={() => setOverlay('settings')}>
-            Settings
-          </button>
-        </div>
-      </div>
+      )}
+      <label className="title-seed">
+        <span>Seed for a new run</span>
+        <input
+          value={seed}
+          inputMode="numeric"
+          onChange={(e) => setSeed(e.target.value.replace(/[^0-9]/g, ''))}
+          placeholder="random"
+          aria-label="Seed for a new run, optional"
+        />
+      </label>
     </div>
   );
 }

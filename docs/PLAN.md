@@ -2574,3 +2574,9 @@ ones took 62 to 171 tries per size.
 Follow up: no winter hedges. Every winter field was ringed by a chain of snow capped shrub balls, which
 with fields lying edge to edge read as fences everywhere; a winter field is now snow over ploughed land,
 its rows of earth showing through.
+
+## Change: title screen as paper places on the act map (2026-12-07, spec 0079)
+
+- Option K of the title round, with a desaturated map and a vellum wash so the menu reads first.
+- The menu is six raised paper places on a dashed road; New run over a save asks before replacing it.
+- `PaperPlace` accepts its own tint and icon. Old title styles (embers, march, title card) removed.

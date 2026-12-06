@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   actNodes,
   choices,
@@ -605,15 +613,24 @@ export function PaperPlace({
   r,
   raised,
   still = false,
+  color,
+  children,
 }: {
   id: string;
   type: string;
   r: number;
   raised: boolean;
   still?: boolean;
+  /** A tint of its own instead of the kind's (the title menu's places, spec 0079). */
+  color?: string;
+  /** An icon of its own, drawn in the place's units, instead of the kind's. */
+  children?: ReactNode;
 }) {
   const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 7);
-  const style = { '--nc': nodeColors[type] ?? '#b3a688', '--pd': `${-(seed % 50) / 10}s` } as CSSProperties;
+  const style = {
+    '--nc': color ?? nodeColors[type] ?? '#b3a688',
+    '--pd': `${-(seed % 50) / 10}s`,
+  } as CSSProperties;
   const layer = (cls: string, d: string) => (
     <g className={`paper-layer ${cls}`}>
       <path className="paper-sh" d={d} transform="translate(1 1.8)" />
@@ -632,7 +649,7 @@ export function PaperPlace({
             {layer('paper-l2', sealPath(`${id}+`, r * 0.84))}
             {layer('paper-l3', circlePath(r * 0.66))}
             <g className="paper-layer paper-l3">
-              <PlaceIcon type={type} s={r * 0.44} className="paper-icon" />
+              {children ?? <PlaceIcon type={type} s={r * 0.44} className="paper-icon" />}
             </g>
           </>
         ) : (

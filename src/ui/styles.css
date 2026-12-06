@@ -535,204 +535,246 @@ h3 {
   color: var(--faded);
 }
 
-/* ---------- title ---------- */
+/* ---------- title (spec 0079: the menu is a road of paper places on a washed act map) ---------- */
 .title-screen {
+  --pm-paper: rgba(250, 244, 228, 0.96);
+  --pm-ink: #2a1f12;
+  --pm-edge: rgba(74, 53, 33, 0.42);
+  --pm-red: #8e2e1c;
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 34px;
+  padding: 32px 24px 120px;
   overflow: hidden;
+  isolation: isolate;
 }
-.title-sky {
+.title-map {
+  z-index: -1;
+  pointer-events: none;
+}
+.title-map .map-land,
+.title-map .map-road {
+  filter: saturate(0.55) brightness(1.02);
+}
+/* The wash: vellum over the land so the menu reads first and the map stays a backdrop. */
+.title-wash {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 55% 30% at 50% 98%, rgba(232, 120, 60, 0.32), transparent 70%),
-    radial-gradient(ellipse 90% 40% at 50% 100%, rgba(150, 60, 30, 0.22), transparent 75%),
-    radial-gradient(ellipse 60% 45% at 50% 40%, rgba(60, 50, 36, 0.5), transparent 75%);
+    radial-gradient(ellipse 52% 30% at 50% 54%, rgba(246, 237, 214, 0.78), rgba(246, 237, 214, 0) 100%),
+    radial-gradient(ellipse 60% 55% at 50% 48%, rgba(243, 232, 205, 0.55), rgba(243, 232, 205, 0.38) 70%),
+    linear-gradient(rgba(42, 31, 18, 0.12), rgba(42, 31, 18, 0.22));
+  box-shadow: inset 0 0 120px rgba(60, 40, 18, 0.45);
 }
-/* the horizon breathes like firelight */
-.title-sky {
-  animation: horizon-glow 6s ease-in-out infinite alternate;
+.title-plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 48px 18px;
+  background: var(--pm-paper);
+  border: 1.5px solid var(--pm-edge);
+  border-radius: 10px;
+  box-shadow:
+    0 3px 0 rgba(42, 31, 18, 0.35),
+    0 14px 34px rgba(42, 31, 18, 0.3);
+  animation: screen-in 600ms var(--ease-out) both;
 }
-@keyframes horizon-glow {
-  to {
-    filter: brightness(1.18) saturate(1.1);
-  }
+.title-plaque .title {
+  margin: 0;
+  font-size: 96px;
+  line-height: 1.1;
+  color: var(--pm-ink);
+  letter-spacing: 0.02em;
+  text-shadow: none;
 }
-.embers {
+.title-notice {
+  margin: 0;
+  max-width: 560px;
+  padding: 8px 14px;
+  border-left: 4px solid var(--pm-red);
+  background: rgba(142, 46, 28, 0.08);
+  color: var(--pm-ink);
+  font-size: 16px;
+}
+.title-road {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 18px 26px;
+  width: 100%;
+  max-width: 1200px;
+}
+.title-track {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
 }
-.embers i {
+.title-track path {
+  fill: none;
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+  stroke-dasharray: 9 9;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.75;
+}
+.title-place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 150px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--pm-ink);
+  cursor: pointer;
+}
+.title-seal {
+  display: block;
+  width: 112px;
+  height: 112px;
+  overflow: visible;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.title-place.big .title-seal {
+  width: 148px;
+  height: 148px;
+}
+.title-place:hover .title-seal,
+.title-place:focus-visible .title-seal {
+  transform: translateY(-4px) scale(1.06);
+}
+.title-place:focus-visible {
+  outline: none;
+}
+.title-place:focus-visible .title-place-name {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.title-glyph {
+  fill: none;
+  stroke: #2a1f12;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.title-place-name {
+  padding: 3px 12px;
+  border-radius: 5px;
+  background: var(--pm-paper);
+  border: 1px solid var(--pm-edge);
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(42, 31, 18, 0.35);
+  white-space: nowrap;
+}
+.title-place.big .title-place-name {
+  font-size: 24px;
+}
+.title-place-name kbd {
+  margin-left: 6px;
+  font-size: 12px;
+}
+.title-place-sub {
+  padding: 0 7px;
+  border-radius: 4px;
+  background: rgba(250, 244, 228, 0.92);
+  font-size: 14px;
+  color: #4a3521;
+}
+/* Where your saved run stands: the map's red swallowtail flag on a pole. */
+.title-here {
   position: absolute;
-  bottom: 60px;
-  width: var(--s);
-  height: var(--s);
-  border-radius: 50%;
-  background: #ffcf7a;
-  box-shadow:
-    0 0 6px 2px rgba(255, 140, 50, 0.75),
-    0 0 14px 4px rgba(255, 90, 30, 0.3);
-  opacity: 0;
-  animation: ember-rise linear infinite;
+  top: -14px;
+  left: calc(50% + 14px);
+  width: 30px;
+  height: 40px;
+  border-left: 3px solid #3b2a18;
+  z-index: 1;
 }
-@keyframes ember-rise {
-  0% {
-    transform: translate(0, 0) scale(1);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.95;
-  }
-  60% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translate(var(--dx), -760px) scale(0.3);
-    opacity: 0;
-  }
+.title-here::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 18px;
+  background: var(--pm-red);
+  clip-path: polygon(0 0, 100% 0, 75% 50%, 100% 100%, 0 100%);
+}
+.title-seed {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: var(--pm-paper);
+  border: 1px solid var(--pm-edge);
+  border-radius: 8px;
+  color: var(--pm-ink);
+  font-size: 16px;
+}
+.title-seed input {
+  width: 150px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--pm-edge);
+  background: #fffaf0;
+  color: var(--pm-ink);
+  font: inherit;
+}
+.title-seed input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.title-confirm {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: min(460px, calc(100% - 32px));
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: var(--pm-paper);
+  color: var(--pm-ink);
+  border: 1.5px solid var(--pm-edge);
+  box-shadow: 0 14px 40px rgba(42, 31, 18, 0.45);
+  animation: screen-in 200ms var(--ease-out) both;
+}
+.title-confirm p {
+  margin: 0 0 12px;
+}
+.title-confirm-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .embers {
-    display: none;
-  }
-  .title-sky {
+  .title-seal,
+  .title-plaque,
+  .title-confirm {
+    transition: none;
     animation: none;
   }
 }
-.march {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 70px;
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-  pointer-events: none;
-}
-.march::after {
-  /* the ridge they march on */
-  content: '';
-  position: absolute;
-  left: -5%;
-  right: -5%;
-  bottom: -70px;
-  height: 82px;
-  background: #0b0a07;
-  border-radius: 50% 50% 0 0 / 30px 30px 0 0;
-  box-shadow: 0 -1px 0 rgba(232, 140, 80, 0.25);
-}
-.march-unit {
-  display: block;
-  margin-bottom: -4px;
-  animation: march-in 900ms var(--ease-out) both;
-  animation-delay: calc(var(--i) * 70ms + 200ms);
-}
-.march-unit .figure {
-  display: block;
-  filter: brightness(0) drop-shadow(0 -1px 0 rgba(240, 150, 90, 0.55));
-  opacity: 0.92;
-}
-.march-unit:nth-child(odd) {
-  transform: translateY(6px) scale(0.92);
-}
-@keyframes march-in {
-  from {
-    opacity: 0;
-    translate: -40px 0;
-  }
-}
-.title-card {
-  position: relative;
-  width: 900px;
-  margin-top: -170px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  align-items: center;
-  animation: screen-in 600ms var(--ease-out) both;
-}
-.title {
-  font-size: 150px;
-  line-height: 1;
-  color: var(--gold);
-  letter-spacing: 0.02em;
-  text-shadow:
-    0 2px 0 #6b4a14,
-    0 8px 40px rgba(217, 164, 65, 0.25);
-}
-.title-rule {
-  position: relative;
-  width: 520px;
-  height: 14px;
-  background: linear-gradient(90deg, transparent, var(--gilt-line) 20%, var(--gilt-line) 80%, transparent)
-    center / 100% 1px no-repeat;
-}
-.title-rule i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  background: var(--gold);
-  transform: translate(-50%, -50%) rotate(45deg);
-  box-shadow: 0 0 0 4px var(--ink);
-}
-.title-tagline {
-  margin: 0;
-  font-family: var(--font-flavor);
-  font-style: italic;
-  font-size: 28px;
-  color: var(--parchment);
-  opacity: 0.85;
-  max-width: 760px;
-  text-wrap: balance;
-}
-.title-buttons {
-  display: flex;
-  gap: 16px;
-  align-items: flex-end;
-  margin-top: 14px;
-}
-.seed-input {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  text-align: left;
-  font-size: 16px;
-  color: var(--dust);
-}
-.seed-input input,
-.seed-input select {
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--gilt-line);
-  color: var(--parchment);
-  border-radius: 7px;
-  padding: 0 14px;
-  height: 58px;
-  width: 200px;
-  font: inherit;
-  font-size: 22px;
-  caret-color: var(--gold);
-}
-.seed-input input::placeholder {
-  color: var(--faded);
-}
-.seed-input select {
-  width: 240px;
-  font-size: 18px;
-}
-.seed-input input:focus,
-.seed-input select:focus {
-  outline: none;
-  border-color: var(--gold);
-}
-
 /* ---------- portraits & figures ---------- */
 .figure {
   display: block;
@@ -4210,9 +4252,6 @@ h3 {
   border-color: var(--gilt-line);
   background: rgba(255, 240, 210, 0.08);
 }
-.title-library {
-  margin-top: 14px;
-}
 /* Exact-count tiers are round: they switch off again past their count. */
 .trait-steps i.exact {
   border-radius: 50%;
@@ -5167,11 +5206,6 @@ h3 {
   margin-top: 16px;
   display: flex;
   justify-content: flex-end;
-}
-.title-extra {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
 }
 .menu-open-btn {
   position: absolute;
