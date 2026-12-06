@@ -2376,3 +2376,8 @@ Your note: after taking a quest you could never reach its reward place. The gree
 camp on the map while a unit was away, not just the camp of the quest you took, so it pointed at camps of
 other quest boards, often on lanes you could not reach. Now only your own camp carries the !: the last place
 of the quest board's own track, always reachable by following it. UI only; the return itself was right.
+
+## Change: wider recruit cards (2026-12-06)
+
+Your note: the recruit cards were a bit narrow. They are now 140 px wide (was 120), so names, trait icons and
+star pips have room. The top band (Lock, five cards, Reroll, items) still fits the stage. UI only.
