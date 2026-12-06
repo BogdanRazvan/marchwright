@@ -1,7 +1,7 @@
 # 0071. Map excursions: dead end sites with their own fogged small map
 
 **Date**: 2026-12-06
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
