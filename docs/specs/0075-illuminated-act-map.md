@@ -84,6 +84,16 @@ land, keeps the seeded determinism, and leaves the places and roads layer (`MapS
 2. Landmark placement and drawing, names, satisfies **AC-3**, **AC-4**, **AC-5**.
 3. Items for the battle, the windmill sails, tests, satisfies **AC-6**, **AC-7**, **AC-8**.
 
+## Revision: fields seen from the air (2026-12-06)
+
+You asked for fields like farmland from a plane, without the clusters of overlapping rectangles. The
+scattered field rectangles are gone. The land is now split into farm blocks (seeded, about 210 px apart,
+each with its own turn); each block is cut into long strips, and each strip into parcels that share their
+edges, with a thin line between them. Parcels take crop colours per season (greens, golds, ploughed earth;
+snow in winter) and a row texture turned with their block. The patchwork runs under the roads, like real
+farmland, and keeps off the places, the river and the landmarks; about one block in five stays open as
+meadow, where the woods grow. Only parcels clear of roads too reach the battle land as `field` items.
+
 ## Consequences
 
 - The map land carries more shapes; the land string grows, built once per act map.

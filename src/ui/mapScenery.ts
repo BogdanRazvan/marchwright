@@ -142,6 +142,14 @@ const LOOKS: Record<Season, Look> = {
   },
 };
 
+/** The crops of the patchwork fields, seen from above (spec 0075): greens, golds, ploughed earth, snow. */
+const CROPS: Record<Season, readonly string[]> = {
+  spring: ['#9cc46a', '#7fae55', '#c8dc94', '#a8825a', '#5f8f45', '#d6e3a2'],
+  summer: ['#e2c25c', '#c9a447', '#8fb35e', '#6f9a48', '#b58d5a', '#d8d07a'],
+  autumn: ['#a87a4a', '#8f6438', '#c9a35a', '#6f8a4a', '#b89a58', '#d1b46a'],
+  winter: ['#f7f9fb', '#e9eef2', '#dbe3e9', '#ffffff', '#c6d0d7', '#eef2f5'],
+};
+
 /** A season's look on vellum (spec 0075): the land toned toward the page, the water left as it is. */
 function toned(L: Look, season: Season): Look {
   const k = season === 'winter' ? 0.12 : 0.22;
@@ -289,23 +297,6 @@ const house = (x: number, y: number, s: number, roof: string): string =>
   `${shade(x, y, s * 0.8)}<rect x="${f1(x + s * 0.25)}" y="${f1(y - s * 1.15)}" width="${f1(s * 0.22)}" height="${f1(s * 0.45)}" fill="#8f877a"${ink(0.6)}/><rect x="${f1(x - s * 0.7)}" y="${f1(y - s * 0.5)}" width="${f1(s * 1.4)}" height="${f1(s)}" fill="#efe2c2"${ink()}/><path d="M${f1(x - s * 0.9)} ${f1(y - s * 0.45)}L${f1(x)} ${f1(y - s * 1.2)}L${f1(x + s * 0.9)} ${f1(y - s * 0.45)}Z" fill="${roof}"${ink()}/><rect x="${f1(x - s * 0.14)}" y="${f1(y + s * 0.08)}" width="${f1(s * 0.28)}" height="${f1(s * 0.42)}" fill="${INK}"/><rect x="${f1(x - s * 0.52)}" y="${f1(y - s * 0.25)}" width="${f1(s * 0.24)}" height="${f1(s * 0.22)}" fill="#6a5a3a"/>`;
 const tuft = (x: number, y: number, s: number, c: string): string =>
   `<path d="M${f1(x - s)} ${f1(y)}q${f1(s * 0.3)} ${f1(-s)} ${f1(s * 0.5)} 0M${f1(x - s * 0.2)} ${f1(y)}q${f1(s * 0.2)} ${f1(-s * 1.3)} ${f1(s * 0.4)} 0M${f1(x + s * 0.5)} ${f1(y)}q${f1(s * 0.3)} ${f1(-s * 0.9)} ${f1(s * 0.5)} 0" fill="none" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`;
-/** A field; in winter its edge is a hedgerow: a dotted line of dark shrubs with snow on top. */
-const field = (
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  ang: number,
-  pat: string,
-  hedge = false,
-): string => {
-  const box = `x="${f1(x - w / 2)}" y="${f1(y - h / 2)}" width="${f1(w)}" height="${f1(h)}" rx="3"`;
-  const turn = `rotate(${f1(ang)} ${f1(x)} ${f1(y)})`;
-  if (!hedge)
-    return `<rect ${box} transform="${turn}" fill="url(#${pat})" stroke="${INK}" stroke-opacity=".75" stroke-width="1"/>`;
-  const dots = 'stroke-dasharray="2.6 2.2" stroke-linecap="round"';
-  return `<g transform="${turn}"><rect ${box} fill="url(#${pat})" stroke="#4f5e4a" stroke-width="3.4" ${dots}/><rect ${box} fill="none" stroke="#f6f9fb" stroke-width="1.3" ${dots} opacity=".85" transform="translate(0 -1)"/></g>`;
-};
 const bridge = (p: Pt, ang: number): string =>
   `<g class="ml-bridge" transform="translate(${f1(p.x)},${f1(p.y)}) rotate(${f1(ang)})"><rect x="-17" y="-8" width="34" height="16" rx="2"/><path d="M-12 -8V8M-6 -8V8M0 -8V8M6 -8V8M12 -8V8"/><path class="ml-rail" d="M-17 -8H17M-17 8H17"/></g>`;
 
@@ -462,7 +453,9 @@ export function drawScenery(inp: SceneryInput): Scenery {
   }
 
   // Landmarks (spec 0075), placed before the scatter so fields, groves and houses fill round them.
+  const taken: [number, number, number][] = [];
   const occupy = (x: number, y: number, r: number): void => {
+    taken.push([x, y, r]);
     const k = cellOf(x, y);
     grid.set(k, [...(grid.get(k) ?? []), [x, y, r]]);
   };
@@ -644,21 +637,114 @@ export function drawScenery(inp: SceneryInput): Scenery {
   }
 
   // The land.
-  const pats = L.fields.map(
-    ([a, b, rot, sz], i) =>
-      `<pattern id="ml-f${i}" width="${sz}" height="${sz}" patternUnits="userSpaceOnUse" patternTransform="rotate(${rot})"><rect width="${sz}" height="${sz}" fill="${a}"/><rect width="${sz}" height="${f1(sz * 0.3)}" fill="${b}"/>${season === 'spring' && i === 1 ? '<circle cx="3" cy="6" r="1.1" fill="#f6e48a"/><circle cx="8" cy="8" r="1" fill="#f2bfd0"/>' : ''}</pattern>`,
-  );
-  const defs = `<defs>${pats.join('')}<filter id="ml-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter><filter id="ml-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 .25 0 0 0 0 .17 0 0 0 0 .08 0 0 0 -.9 .55"/></filter></defs>`;
-  const fieldPick = [0, 1, 2, 0];
-  const fields = scatter(71, Math.round((80 + (S % 4) * 6) * area), 22, (x, y, r) => {
-    const fw = 46 + r() * 46;
-    const fh = 28 + r() * 28;
-    const a = r() * 36 - 18;
-    const p = fieldPick[Math.floor(r() * 4)] ?? 0;
-    tag = { kind: 'field', w: fw, h: fh, ang: a };
-    if (near(x, y, rw / 2 + fh / 2 + 14)) return '';
-    return field(x, y, fw, fh, a, `ml-f${p}`, L.ice) + (r() < 0.3 ? haystack(x, y, season) : '');
+  // Fields as seen from above (spec 0075): blocks of long parcels that share their edges, each block
+  // running its own way, laid on free ground (off places, roads, the river and the landmarks).
+  const rF = rng(S + 71);
+  const kv = season === 'winter' ? 0.12 : 0.22;
+  const crops = CROPS[season].map((c) => mix(c, VELLUM, kv));
+  const G = 210;
+  const blocks: { x: number; y: number; a: number; sw: number; len: number; skip: boolean; tint: number }[] =
+    [];
+  const turn0 = rF() * 30 - 15;
+  for (let gy = 0; gy * G < h + G / 2; gy++)
+    for (let gx = 0; gx * G < w + G / 2; gx++)
+      blocks.push({
+        x: (gx + 0.2 + rF() * 0.6) * G,
+        y: (gy + 0.2 + rF() * 0.6) * G * 0.8,
+        a: turn0 + (rF() - 0.5) * 50 + (rF() < 0.35 ? 90 : 0),
+        sw: 16 + rF() * 14,
+        len: 50 + rF() * 90,
+        skip: rF() < 0.22,
+        tint: Math.floor(rF() * crops.length),
+      });
+  const owner = (x: number, y: number): number => {
+    let best = 0;
+    let bd = Infinity;
+    blocks.forEach((b, i) => {
+      const d = (b.x - x) ** 2 + ((b.y - y) / 0.8) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    });
+    return best;
+  };
+  // The patchwork runs under the roads like farmland seen from the air; it keeps off the places, the
+  // river and the landmarks. Only parcels clear of roads too reach the battle land (spec 0072).
+  const marksOnly = taken.slice();
+  const clear = (x: number, y: number): boolean =>
+    places.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > (p.r + 6) ** 2) &&
+    marksOnly.every(([px, py, r]) => (px - x) ** 2 + (py - y) ** 2 > (r + 2) ** 2);
+  let fieldsOut = '';
+  let rowDefs = '';
+  const gap = 0.9;
+  blocks.forEach((b, bi) => {
+    if (b.skip) return;
+    const ca = Math.cos((b.a * Math.PI) / 180);
+    const sa = Math.sin((b.a * Math.PI) / 180);
+    const at = (u: number, v: number): [number, number] => [b.x + u * ca - v * sa, b.y + u * sa + v * ca];
+    const ok = (u0: number, u1: number, v0: number, v1: number): boolean => {
+      for (let u = u0; u <= u1 + 0.01; u += Math.min(12, (u1 - u0) / 2))
+        for (const v of [v0, (v0 + v1) / 2, v1]) {
+          const [x, y] = at(u, v);
+          if (x < 16 || x > w - 16 || y < 16 || y > h - 16) return false;
+          if (owner(x, y) !== bi || !clear(x, y) || near(x, y, rw / 2 + 6)) return false;
+        }
+      return true;
+    };
+    const R = G * 0.95;
+    let rows = false;
+    const parcel = (u0: number, u1: number, v0: number, v1: number): void => {
+      const crop = crops[(b.tint + Math.floor(rF() * 3) + (rF() < 0.3 ? 3 : 0)) % crops.length] ?? L.base;
+      const corners = [
+        at(u0 + gap, v0 + gap),
+        at(u1 - gap, v0 + gap),
+        at(u1 - gap, v1 - gap),
+        at(u0 + gap, v1 - gap),
+      ];
+      const d = `M${corners.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}Z`;
+      const edge = L.ice
+        ? 'stroke="#a8b4bc" stroke-width=".8"'
+        : `stroke="${INK}" stroke-opacity=".3" stroke-width=".6"`;
+      fieldsOut += `<path d="${d}" fill="${crop}" ${edge}/>`;
+      if (rF() < 0.75) {
+        fieldsOut += `<path d="${d}" fill="url(#ml-r${bi})"/>`;
+        rows = true;
+      }
+      const [cx, cy] = at((u0 + u1) / 2, (v0 + v1) / 2);
+      if (rF() < 0.08) fieldsOut += haystack(cx, cy, season);
+      const free = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), [cx, cy] as const].every(([x, y]) =>
+        isFree(x, y, 2),
+      );
+      if (free)
+        items.push({ x: cx, y: cy, kind: 'field', w: u1 - u0 - gap * 2, h: v1 - v0 - gap * 2, ang: b.a });
+      for (let u = u0 + (v1 - v0) / 2; u < u1; u += v1 - v0) {
+        const [x, y] = at(u, (v0 + v1) / 2);
+        occupy(x, y, (v1 - v0) / 2 + 2);
+      }
+    };
+    const place = (u0: number, u1: number, v0: number, v1: number, depth: number): void => {
+      if (u1 - u0 < 16) return;
+      if (ok(u0, u1, v0, v1)) return parcel(u0, u1, v0, v1);
+      if (depth >= 3) return;
+      const mid = (u0 + u1) / 2;
+      place(u0, mid, v0, v1, depth + 1);
+      place(mid, u1, v0, v1, depth + 1);
+    };
+    for (let v = -R; v < R;) {
+      const sw = b.sw * (0.7 + rF() * 0.7);
+      for (let u = -R + rF() * 30; u < R;) {
+        const len = b.len * (0.6 + rF() * 0.8);
+        place(u, Math.min(R, u + len), v, v + sw, 0);
+        u += len;
+      }
+      v += sw;
+    }
+    if (rows)
+      rowDefs += `<pattern id="ml-r${bi}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(${f1(b.a)})"><rect width="5" height="1.3" fill="#1d1508" opacity="${L.ice ? 0.05 : 0.12}"/></pattern>`;
   });
+  const fields = fieldsOut;
+  const defs = `<defs>${rowDefs}<filter id="ml-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter><filter id="ml-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 .25 0 0 0 0 .17 0 0 0 0 .08 0 0 0 -.9 .55"/></filter></defs>`;
   const clearing = `<g opacity=".3" filter="url(#ml-blur)">${roads.map((r) => `<path d="${roadD(r.a, r.b)}" fill="none" stroke="${L.clear}" stroke-width="24" stroke-linecap="round"/>`).join('')}${places.map((p) => `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(p.r + 14)}" fill="${L.clear}"/>`).join('')}</g>`;
   const river = `<path d="${rd}" fill="none" stroke="${L.edge}" stroke-width="${rw + 5}" stroke-linecap="round"/><path d="${rd}" fill="none" stroke="${L.water}" stroke-width="${rw}" stroke-linecap="round"/><path d="${rd}" fill="none" stroke="${lt(L.water, 0.35)}" stroke-width="${f1(rw * 0.35)}" stroke-linecap="round" opacity=".55"/>`;
   const reeds = L.ice

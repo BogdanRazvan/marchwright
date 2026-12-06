@@ -2443,6 +2443,11 @@ and sheep, a windmill with turning sails, standing stones, orchards and haystack
 and biggest wood carry seeded names. Landmarks keep clear of the top bar and the legend dock. Town
 houses, pastures and orchard trees reach the battle land as houses, fields and trees. No balance change.
 
+Follow up: fields seen from the air. The scattered, overlapping field rectangles give way to a patchwork:
+seeded farm blocks, each turned its own way, cut into long strips and parcels that share their edges, in
+seasonal crop colours with row texture. It runs under the roads and keeps off places, the river and the
+landmarks; one block in five stays meadow for the woods. Only road clear parcels feed the battle land.
+
 ## Change: gold and the board slot in one pill (2026-12-06, spec 0074)
 
 Option I of the gold and slot design round: gold and the slot leave their two boxes for one slim paper
