@@ -5710,24 +5710,24 @@ h3 {
   position: relative;
   display: block;
   width: 96px;
-  height: 74px;
+  height: 58px;
   margin-top: -8px;
 }
 .ff-sw {
   position: absolute;
   bottom: 0;
-  width: 18px;
-  height: 72px;
+  width: 15px;
+  height: 56px;
   transform-origin: 50% 88%;
   filter: drop-shadow(2px 3px 0 rgba(60, 40, 20, 0.25));
   transition: transform 0.2s var(--ease-out);
 }
 .ff-sw.l {
-  left: 26px;
+  left: 27px;
   transform: rotate(-24deg);
 }
 .ff-sw.r {
-  right: 26px;
+  right: 27px;
   transform: rotate(24deg);
 }
 .ff-blade {
@@ -5752,7 +5752,7 @@ h3 {
 .ff-spark {
   position: absolute;
   left: 50%;
-  top: 30px;
+  top: 14px;
   width: 30px;
   height: 30px;
   margin-left: -15px;
