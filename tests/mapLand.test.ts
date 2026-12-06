@@ -1,9 +1,9 @@
-import { Box3, Group, Mesh } from 'three';
+import { Box3, Group, Mesh, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { actArena, actNodes, BOARD_H, BOARD_W } from '../src/core';
 import { newRun } from '../src/core/run/run';
-import { layLand } from '../src/render3d/arenaLand';
+import { benchZone, layLand } from '../src/render3d/arenaLand';
 import { landKey } from '../src/render3d/landSpot';
 import { fightArena, LAND_REACH, placeAt, sceneryInput, spotFrom, toBoard } from '../src/ui/mapLand';
 import { drawScenery, pickScene } from '../src/ui/mapScenery';
@@ -93,6 +93,38 @@ describe('map land arenas', () => {
           if (c.z > E && Math.abs(c.x) < E + 2.5) expect(b.max.y, 'tall in front').toBeLessThan(0.6);
         });
       }
+    }
+  });
+
+  it('never runs the river under the bench, whichever way it comes', () => {
+    const b = benchZone(E);
+    const rivers: [number, number][][] = [
+      // Along the bench, through it, and down the side past its end.
+      Array.from({ length: 30 }, (_, i) => [-12 + i * 0.8, E + 1.2] as [number, number]),
+      Array.from({ length: 30 }, (_, i) => [-1 + i * 0.05, E + 0.2 + i * 0.4] as [number, number]),
+      Array.from({ length: 30 }, (_, i) => [-(E + 1.2), -6 + i * 0.6] as [number, number]),
+    ];
+    for (const pts of rivers) {
+      const g = new Group();
+      layLand(
+        g,
+        { season: 'spring', things: [], roads: [], river: { pts, width: 2.2, frozen: false } },
+        'sward',
+        E,
+      );
+      let n = 0;
+      g.traverse((o) => {
+        if (!(o instanceof Mesh) || !(o.userData as { river?: boolean }).river) return;
+        const pos = (o.geometry as BufferGeometry).getAttribute('position');
+        for (let i = 0; i < pos.count; i++) {
+          n++;
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          const under = Math.abs(x) < b.side && z > b.near && z < b.far;
+          expect(under, `river at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
+        }
+      });
+      expect(n).toBeGreaterThan(0);
     }
   });
 });

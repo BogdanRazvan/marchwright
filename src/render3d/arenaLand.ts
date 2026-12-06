@@ -146,11 +146,22 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   if (spot.river) {
     const w = Math.max(1.4, spot.river.width);
     const water = spot.river.frozen ? mat(L.water, 0.3, 0.05) : mat(L.water, 0.12, 0.2);
-    for (const run of cut(spot.river.pts, E, w / 2 + 0.5)) {
-      group.add(
-        ribbon(run, w + 0.5, (x, z) => y(x, z) + 0.012, mat(spot.river.frozen ? '#8fa8b8' : '#6b5a3e')),
+    // The bench row stands on dry land: the river steps aside around it.
+    // A strip of grass between the bench and the bank.
+    const clear = (w + 0.5) / 2 + 0.8;
+    const pts = offBench(spot.river.pts, E, clear);
+    for (const run of cut(pts, E, w / 2 + 0.5, (p) => offBench(p, E, clear))) {
+      const bank = ribbon(
+        run,
+        w + 0.5,
+        (x, z) => y(x, z) + 0.012,
+        mat(spot.river.frozen ? '#8fa8b8' : '#6b5a3e'),
       );
-      group.add(ribbon(run, w, (x, z) => y(x, z) + 0.03, water));
+      const flow = ribbon(run, w, (x, z) => y(x, z) + 0.03, water);
+      for (const m of [bank, flow]) {
+        (m.userData as { river?: boolean }).river = true;
+        group.add(m);
+      }
     }
   }
   for (const road of spot.roads)
@@ -307,6 +318,36 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   }
 }
 
+/**
+ * The bench row in front of the board (BattleView3D's `BENCH_Z`, one cell deep, the board's width):
+ * its far edge, and how far it reaches to each side.
+ */
+export const benchZone = (E: number): { near: number; far: number; side: number } => ({
+  near: E + 0.75,
+  far: E + 1.75,
+  side: E + 0.5,
+});
+
+/**
+ * A line kept `m` clear of the bench: each point inside moves out to the nearest free edge (in front of
+ * the bench, or past either end of it), so the line bends around the bench rather than under it.
+ */
+export function offBench(
+  pts: readonly (readonly [number, number])[],
+  E: number,
+  m: number,
+): [number, number][] {
+  const b = benchZone(E);
+  const front = b.far + m;
+  const side = b.side + m;
+  return pts.map(([x, z]) => {
+    if (Math.abs(x) >= side || z <= b.near - m || z >= front) return [x, z];
+    const toFront = front - z;
+    const toSide = side - Math.abs(x);
+    return toFront <= toSide ? [x, front] : [Math.sign(x || 1) * side, z];
+  });
+}
+
 /** Whether a field (centre, size, turn) covers the board or its edge. */
 function covers(x: number, z: number, w: number, d: number, turn: number, E: number): boolean {
   const c = Math.cos(turn);
@@ -322,7 +363,12 @@ function covers(x: number, z: number, w: number, d: number, turn: number, E: num
 }
 
 /** A line cut into the runs that keep `m` clear of the board. */
-function cut(src: readonly (readonly [number, number])[], E: number, m: number): [number, number][][] {
+function cut(
+  src: readonly (readonly [number, number])[],
+  E: number,
+  m: number,
+  keep: (pts: [number, number][]) => [number, number][] = (p) => p,
+): [number, number][][] {
   const out: [number, number][][] = [];
   let run: [number, number][] = [];
   // Points closer together give a cleaner cut at the board's edge.
@@ -352,7 +398,8 @@ function cut(src: readonly (readonly [number, number])[], E: number, m: number):
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4);
     for (let k = 1; k < n; k++) fine.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
-  for (const p of fine) {
+  // After rounding and filling in: a kept-out zone (the bench) is checked on every point, corners too.
+  for (const p of keep(fine)) {
     if (onBoard(p[0], p[1], E, m)) {
       if (run.length >= 2) out.push(run);
       run = [];
