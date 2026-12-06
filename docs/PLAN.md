@@ -2490,3 +2490,8 @@ Follow up: fields at their true map size. The first build grew each field 2.6× 
 place and pushed the land out from the board, so fields no longer matched the map or lay together. Now
 one scale (6.5 map pixels a cell) maps both place and size, the board sits in the place's map clearing,
 and a field that meets the board, a road, the meadow or another field is trimmed only on that edge.
+
+## Change: no bench full panel (2026-12-06)
+
+The "Your bench is full. Sell a unit to make room" panel over the prepare screen is gone. A recruit you
+cannot take stays disabled as before, and units still sell from the board and bench. No balance change.

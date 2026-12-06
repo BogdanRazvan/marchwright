@@ -1964,17 +1964,6 @@ h3 {
 .inv-hint {
   line-height: 1.35;
 }
-.sell-inline {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-  padding: 14px 18px;
-}
-.sell-btn {
-  font-family: var(--font-body);
-  font-size: 18px;
-}
 
 /* ---------- traits ---------- */
 .trait-panel {
@@ -5500,12 +5489,6 @@ h3 {
   backdrop-filter: blur(4px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
-.prep-corner .sell-inline {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 10px);
-  width: 360px;
-}
 
 /* Round 4 option D (on trial): the recruits in one row under the line pill. */
 .prep-shop-top {
@@ -5682,14 +5665,6 @@ h3 {
   color: var(--pm-red);
   white-space: normal;
   max-width: 340px;
-}
-.prep-muster .sell-inline {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  width: 420px;
-  margin: 0 auto;
 }
 
 /* The Fight flag: a red swallowtail over two swords held apart; `html.clashing` swings them in. */

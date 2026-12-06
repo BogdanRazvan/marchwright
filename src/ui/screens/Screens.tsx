@@ -1,11 +1,9 @@
 import { useState, type CSSProperties } from 'react';
 import {
-  benchUnits,
   canAcquire,
   teamTraits,
   traitsOf,
   currentAct,
-  sellValue,
   type ItemId,
   type PlayerAction,
   type Slot,
@@ -72,8 +70,6 @@ export function PrepareScreen() {
   // A puzzle board (spec 0059 step 5): no recruits, and only its chosen units fight.
   const row = only ? null : run.recruitRow;
   const rerollCost = ctx.config.economy.recruit.rerollCost;
-  const benchBlocked =
-    row !== null && row.offers.some((o) => !o.sold && o.cost <= run.gold && !canAcquire(ctx, run, o.id));
 
   // The recruit rail (specs 0037, 0057): Lock, the five recruits and Reroll along the board's edge,
   // mirroring the bench. Always shown while there is a row.
@@ -149,7 +145,6 @@ export function PrepareScreen() {
             {node?.type === 'boss' && ctx.config.run.loss.boss === 'endRun' && (
               <span className="pc-warn">Losing to the boss ends the run</span>
             )}
-            {benchBlocked && <SellInline />}
             {only && (
               <span className="pc-warn">
                 Only these fight:{' '}
@@ -182,29 +177,6 @@ export function PrepareScreen() {
         }
       />
     </>
-  );
-}
-
-function SellInline() {
-  const { ctx, run, dispatch } = useGame();
-  if (!run) return null;
-  const bench = benchUnits(run);
-  return (
-    <div className="sell-inline plate">
-      <div className="warn">Your bench is full. Sell a unit to make room:</div>
-      <div className="row wrap center">
-        {bench.map((u) => (
-          <button
-            key={u.uid}
-            className="btn sell-btn"
-            onClick={() => dispatch({ type: 'sellUnit', uid: u.uid })}
-          >
-            <UnitPortrait def={u.def} size={40} /> {ctx.content.db.units[u.def]?.name}
-            <Gold amount={`+${sellValue(ctx, u.def)}`} size={16} />
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 
