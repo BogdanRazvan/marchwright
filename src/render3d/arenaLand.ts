@@ -221,6 +221,8 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   // The river: rounded, filled in, and taken around the board and bench, never cut.
   let river: P[] = [];
   let riverW = 0;
+  /** The water's level along the river, point by point. */
+  let riverLevel: number[] = [];
   if (spot.river) {
     const w = Math.max(1.4, spot.river.width);
     riverW = w;
@@ -229,13 +231,27 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     // Room between the bank and the board or bench for a road that goes round the bench.
     river = aroundBoard(densify(round(spot.river.pts)), E, (w + 0.5) / 2 + 2.4);
     if (river.length >= 2) {
+      // Water lies level across the river and never tilts with the land (spec 0077): its level at each
+      // point is the highest ground under its width there, the highest over a few points either side, so
+      // no bump of land shows through it and it does not twist into stripes of light and shade.
+      const half = (w + 0.5) / 2;
+      const ground = river.map((p, i) => {
+        const prev = river[Math.max(0, i - 1)] as P;
+        const next = river[Math.min(river.length - 1, i + 1)] as P;
+        const l = Math.hypot(next[0] - prev[0], next[1] - prev[1]) || 1;
+        const nx = (-(next[1] - prev[1]) / l) * half;
+        const nz = ((next[0] - prev[0]) / l) * half;
+        return Math.max(y(p[0], p[1]), y(p[0] + nx, p[1] + nz), y(p[0] - nx, p[1] - nz));
+      });
+      riverLevel = ground.map((_, i) => Math.max(...ground.slice(Math.max(0, i - 3), i + 4)));
       const bank = ribbon(
         river,
         w + 0.5,
-        (x, z) => y(x, z) + 0.012,
+        (_x, _z, i) => (riverLevel[i] ?? 0) + 0.012,
         mat(spot.river.frozen ? '#8fa8b8' : '#6b5a3e'),
+        true,
       );
-      const flow = ribbon(river, w, (x, z) => y(x, z) + 0.03, water);
+      const flow = ribbon(river, w, (_x, _z, i) => (riverLevel[i] ?? 0) + 0.03, water, true);
       for (const m of [bank, flow]) {
         (m.userData as { river?: boolean }).river = true;
         group.add(m);
@@ -947,7 +963,14 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     if (l < 0.05) return;
     const len = l + 0.4;
     const g = new Group();
-    g.position.set((a[0] + b[0]) / 2, Math.max(y(a[0], a[1]), y(b[0], b[1])) + 0.1, (a[1] + b[1]) / 2);
+    const mx = (a[0] + b[0]) / 2;
+    const mz = (a[1] + b[1]) / 2;
+    // Never below the water: the deck clears the river's level where it crosses.
+    let near = 0;
+    for (let k = 1; k < river.length; k++)
+      if (dist(river[k] as P, [mx, mz]) < dist(river[near] as P, [mx, mz])) near = k;
+    const deck = Math.max(y(a[0], a[1]), y(b[0], b[1]), (riverLevel[near] ?? -Infinity) + 0.08) + 0.1;
+    g.position.set(mx, deck, mz);
     g.rotation.y = Math.atan2(dx / l, dz / l);
     (g.userData as { bridge?: boolean }).bridge = true;
     group.add(g);
@@ -1000,7 +1023,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         nearRoad(b[0], b[1], 1.6)
       )
         continue;
-      water.push([b[0], y(b[0], b[1]) + 0.03, b[1]]);
+      water.push([b[0], (riverLevel[k] ?? y(b[0], b[1])) + 0.03, b[1]]);
     }
   }
   return { water };
@@ -1229,8 +1252,10 @@ function firstHit(
 function ribbon(
   pts: readonly (readonly [number, number])[],
   w: number,
-  at: (x: number, z: number) => number,
+  at: (x: number, z: number, i: number) => number,
   m: MeshStandardMaterial,
+  /** Lit as flat and level everywhere (water), whatever its small slopes. */
+  up = false,
 ): Mesh {
   const pos: number[] = [];
   const idx: number[] = [];
@@ -1242,7 +1267,14 @@ function ribbon(
     const l = Math.hypot(dx, dz) || 1;
     const nx = (-dz / l) * (w / 2);
     const nz = (dx / l) * (w / 2);
-    pos.push(p[0] + nx, at(p[0] + nx, p[1] + nz), p[1] + nz, p[0] - nx, at(p[0] - nx, p[1] - nz), p[1] - nz);
+    pos.push(
+      p[0] + nx,
+      at(p[0] + nx, p[1] + nz, i),
+      p[1] + nz,
+      p[0] - nx,
+      at(p[0] - nx, p[1] - nz, i),
+      p[1] - nz,
+    );
     if (i > 0) {
       const a = (i - 1) * 2;
       idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
@@ -1251,7 +1283,15 @@ function ribbon(
   const geo = new BufferGeometry();
   geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
-  geo.computeVertexNormals();
+  if (up)
+    geo.setAttribute(
+      'normal',
+      new Float32BufferAttribute(
+        pos.map((_, k) => (k % 3 === 1 ? 1 : 0)),
+        3,
+      ),
+    );
+  else geo.computeVertexNormals();
   const mesh = new Mesh(geo, m);
   mesh.receiveShadow = true;
   mesh.castShadow = false;

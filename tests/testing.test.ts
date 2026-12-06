@@ -4,12 +4,14 @@ import { createGameCtx } from '../src/content';
 import {
   addResult,
   clearSide,
+  evenMatchSearch,
   EMPTY_SETUP,
   finish,
   mirror,
   move,
   newTally,
   place,
+  randomTeam,
   sanitize,
   swapSides,
   teamOf,
@@ -80,5 +82,29 @@ describe('testing area setup (spec 0078)', () => {
     expect(sum.playerWins).toBeLessThanOrEqual(6);
     expect(sum.units.map((u) => u.team)).toEqual(['player', 'enemy']);
     expect(sum.seconds).toBeGreaterThan(0);
+  });
+
+  it('builds a random team on its own half, melee in front, no shared cells', () => {
+    let k = 0;
+    const rand = (): number => (k = (k * 9301 + 49297) % 233280) / 233280;
+    const team = randomTeam(ctx, 'enemy', 7, rand);
+    expect(team).toHaveLength(7);
+    expect(new Set(team.map((u) => `${u.x},${u.y}`)).size).toBe(7);
+    for (const u of team) {
+      expect(u.y).toBeLessThan(4);
+      expect(u.items.length).toBeLessThanOrEqual(ctx.config.run.itemSlots);
+    }
+  });
+
+  it('searches for a match close to an even split', () => {
+    let k = 7;
+    const rand = (): number => (k = (k * 9301 + 49297) % 233280) / 233280;
+    const search = evenMatchSearch(ctx, 3, rand, { quick: 8, confirm: 16, tolerance: 0.2, maxTries: 12 });
+    while (!search.step(1000));
+    const best = search.best();
+    expect(best).not.toBeNull();
+    expect(teamOf(best!.setup, 'player')).toHaveLength(3);
+    expect(teamOf(best!.setup, 'enemy')).toHaveLength(3);
+    expect(search.tries()).toBeLessThanOrEqual(12);
   });
 });

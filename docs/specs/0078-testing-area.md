@@ -33,6 +33,12 @@ or its save.
 - **Simulate ×50 / ×200 / ×1000.** Runs the fights with seeds `seed .. seed + n - 1` on the main thread in
   14 ms slices (a progress bar, Stop), then shows your win rate, the mean fight length and per unit
   means of damage dealt, taken, healing and how often it was standing. Any edit stops a running batch.
+- **Random even match.** Builds two random teams of the chosen size (1 to 8 a side; 1 or 2 star
+  recruits, 0 to 2 combined items each, melee in front, ranged behind) and keeps trying enemy teams
+  until your side wins about half the fights. Each try is measured over 24 fights; the best so far gets
+  one unit rerolled (or, 30% of the time, a whole new team). A try within 6 points of 50% is measured
+  again over 100 fights and counts only if it holds. It stops after 80 tries, keeping the closest, and
+  says how many it tried and the win rate it measured. Any edit stops it.
 - **Remembered.** The setup is kept in `localStorage` (`marchwright.testing`); on load, unknown units or
   items and off-board cells are dropped.
 

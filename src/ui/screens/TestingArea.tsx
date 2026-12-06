@@ -32,6 +32,7 @@ import { isTyping } from '../typing';
 import {
   addResult,
   clearSide,
+  evenMatchSearch,
   finish,
   loadSetup,
   mirror,
@@ -47,6 +48,7 @@ import {
   unitAt,
   update,
   type BatchSummary,
+  type EvenMatch,
   type TestSetup,
 } from '../testing';
 
@@ -84,12 +86,18 @@ export function TestingArea() {
   const [fight, setFight] = useState<BattleInput | null>(null);
   const [batch, setBatch] = useState<{ done: number; of: number; summary: BatchSummary | null } | null>(null);
   const cancel = useRef(false);
+  const [teamSize, setTeamSize] = useState(5);
+  const [search, setSearch] = useState<{ running: boolean; tries: number; best: EvenMatch | null } | null>(
+    null,
+  );
+  const searchCancel = useRef(false);
 
   useEffect(() => saveSetup(setup), [setup]);
   // A running batch stops when the screen closes.
   useEffect(
     () => () => {
       cancel.current = true;
+      searchCancel.current = true;
     },
     [],
   );
@@ -100,6 +108,8 @@ export function TestingArea() {
   const seed = (): number => (seedText.trim() === '' ? randomSeed() : Number.parseInt(seedText, 10) || 1);
 
   const edit = (s: TestSetup): void => {
+    searchCancel.current = true;
+    setSearch(null);
     // A change stops a running batch: its numbers would be for the old setup.
     cancel.current = true;
     setSetup(s);
@@ -160,6 +170,25 @@ export function TestingArea() {
         addResult(tally, simulate(toBattleInput(setup, base + i++), ctx));
       setBatch({ done: i, of: n, summary: i >= n ? finish(tally, tps) : null });
       if (i < n) setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+  };
+
+  /** Builds two random teams close to an even split (spec 0078), a slice per frame. */
+  const findEven = (): void => {
+    cancel.current = true;
+    searchCancel.current = false;
+    const search = evenMatchSearch(ctx, teamSize, Math.random);
+    setSearch({ running: true, tries: 0, best: null });
+    setBatch(null);
+    setPick(null);
+    const step = (): void => {
+      if (searchCancel.current) return setSearch(null);
+      const over = search.step(30);
+      const best = search.best();
+      setSearch({ running: !over, tries: search.tries(), best });
+      if (best) setSetup(best.setup);
+      if (!over) setTimeout(step, 0);
     };
     setTimeout(step, 0);
   };
@@ -323,7 +352,40 @@ export function TestingArea() {
                 </button>
               ))}
             </div>
-            {!ready && <span className="dim small">Both sides need at least one unit.</span>}
+            <div className="ta-batch">
+              <button
+                className="btn"
+                disabled={search?.running === true}
+                onClick={findEven}
+                title="Two random teams, rerolled until each side wins about half the fights"
+              >
+                Random even match
+              </button>
+              <select
+                value={teamSize}
+                onChange={(e) => setTeamSize(Number(e.target.value))}
+                aria-label="Team size"
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                  <option key={n} value={n}>
+                    {n} a side
+                  </option>
+                ))}
+              </select>
+              {search?.running && (
+                <button className="btn" onClick={() => (searchCancel.current = true)}>
+                  Stop
+                </button>
+              )}
+            </div>
+            {search && (
+              <span className="dim small ta-search">
+                {search.running ? `Trying teams… ${search.tries}` : `${search.tries} teams tried`}
+                {search.best &&
+                  `: you win ${Math.round(search.best.rate * 100)}% over ${search.best.fights} fights`}
+              </span>
+            )}
+            {!ready && !search && <span className="dim small">Both sides need at least one unit.</span>}
           </div>
         </div>
         <div className="ta-side">

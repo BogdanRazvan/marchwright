@@ -50,7 +50,7 @@ describe('fish in the river', () => {
       for (const f of fish)
         if (f.visible) {
           air++;
-          expect(f.position.y).toBeLessThan((water[0]?.y ?? 0) + 0.6);
+          expect(f.position.y).toBeLessThan((water[0]?.y ?? 0) + 1);
         }
     }
     // Some leaps in a minute, but a fish is out of the water only a short while.

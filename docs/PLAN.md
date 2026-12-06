@@ -2537,3 +2537,13 @@ Follow up: the whole patchwork, an endless river and fish. The map now sends eve
 (before, only the ones clear of roads), so fields lie together as on the map, and roads run over them a
 little raised. The river runs on past the ground at both ends instead of stopping in view, and fish leap
 from open water now and then with a splash ring.
+
+Follow up: bigger fish (2.6× life size, a longer, higher leap and a wider splash) and level water: the
+river no longer follows every bump of the land, which twisted it into stripes of light and shade from
+some camera angles.
+
+## Change: testing area builds random even matches (2026-12-07, spec 0078)
+
+A Random even match button (1 to 8 a side) builds random teams with items and rerolls the enemy until
+your side wins about half of 100 fights. Measured: a match within 4 points of even takes 1 to 4 seconds
+for 3, 5 and 7 a side.

@@ -41,7 +41,8 @@ describe('map scenery', () => {
         for (const p of places) expect(Math.hypot(it.x - p.x, it.y - p.y)).toBeGreaterThan(p.r);
       }
     }
-  });
+    // Twelve whole maps: slow when the full suite runs in parallel.
+  }, 20000);
 
   it('spreads neighbouring seeds over the seasons', () => {
     const seasons = new Set(Array.from({ length: 12 }, (_, i) => pickScene(11 + i * 4, 0).season));

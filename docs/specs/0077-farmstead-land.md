@@ -46,8 +46,11 @@ stopping in the grass.
   of roads, so the fields lie together as on the map; roads stand a little above the land and run over the
   fields they cross (with a gap in a winter hedge), as the map draws them.
 - **River.** Both ends run on straight, past the ground's edge, so the river never stops in view.
+- **Level water.** The river lies level across its width at the highest ground under it (the highest over a
+  few points along it), lit as flat water, so it never twists into stripes of light and shade on bumpy
+  land; a bridge deck always clears it.
 - **Fish.** While the river is open, up to four fish leap from it now and then (every 7 to 13 seconds
-  each), in a short low arc with a splash ring where they leave and land, each time from another stretch
+  each), drawn 2.6× life size so a leap reads from the camera, in a short arc with a splash ring where they leave and land, each time from another stretch
   of water away from the board and bridges.
 
 ## Assumed

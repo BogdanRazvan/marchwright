@@ -420,6 +420,9 @@ function crows(g: Group, spots: readonly Vector3[]): Mover {
  * ring of splash where it leaves and where it comes back. Each fish waits its own while between leaps and
  * picks another stretch of water each time.
  */
+/** How much bigger than life the fish are drawn, so a leap reads from the battle camera. */
+const FISH_SIZE = 2.6;
+
 function fish(g: Group, spots: readonly Vector3[]): Mover {
   const scales = solid('#9fb0b6', 0.4);
   const back = solid('#4f6168', 0.5);
@@ -428,6 +431,8 @@ function fish(g: Group, spots: readonly Vector3[]): Mover {
   const JUMP = 0.75;
   const fishes = Array.from({ length: Math.min(4, spots.length) }, (_, i) => {
     const root = new Group();
+    // Big enough to see from the battle camera: about half a cell long, a good salmon.
+    root.scale.setScalar(FISH_SIZE);
     const body = new Mesh(new SphereGeometry(1, 8, 6), scales);
     body.scale.set(0.16, 0.055, 0.05);
     root.add(body);
@@ -461,7 +466,7 @@ function fish(g: Group, spots: readonly Vector3[]): Mover {
     r.ring.visible = on;
     if (!on || !p) return;
     r.ring.position.set(p.x, p.y + 0.01, p.z);
-    r.ring.scale.setScalar(0.08 + age * 0.5);
+    r.ring.scale.setScalar(0.15 + age * 1.1);
     r.m.opacity = 0.7 * (1 - age / 0.5);
   };
   const from = new Vector3();
@@ -473,8 +478,8 @@ function fish(g: Group, spots: readonly Vector3[]): Mover {
       const spot = spots[Math.floor(hash(cycle, i, 77) * spots.length)] ?? spots[0];
       if (!spot) continue;
       const heading = hash(cycle, i, 79) * TAU;
-      const dx = Math.cos(heading) * 0.45;
-      const dz = -Math.sin(heading) * 0.45;
+      const dx = Math.cos(heading) * 0.8;
+      const dz = -Math.sin(heading) * 0.8;
       from.set(spot.x - dx, spot.y, spot.z - dz);
       to.set(spot.x + dx, spot.y, spot.z + dz);
       const s = local / JUMP;
@@ -482,7 +487,7 @@ function fish(g: Group, spots: readonly Vector3[]): Mover {
       if (s < 1) {
         f.root.position.set(
           from.x + (to.x - from.x) * s,
-          spot.y + Math.sin(Math.PI * s) * 0.5,
+          spot.y + Math.sin(Math.PI * s) * 0.75,
           from.z + (to.z - from.z) * s,
         );
         f.root.rotation.set(0, heading, Math.cos(Math.PI * s) * 0.9);
