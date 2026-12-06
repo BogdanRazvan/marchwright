@@ -2431,3 +2431,14 @@ slot, Fight and the warnings leave the bottom right corner for a row under the r
 their middle: a red swallowtail flag over two swords that clash (380 ms) before the fight starts, by click
 or Enter. The slot is a paper "Add a board slot" button that says how much gold is missing instead of
 fading. The shop's Leave becomes the same flag in sepia, with a road arrow. No balance change.
+
+## Change: the illuminated act map (2026-12-06, spec 0075)
+
+Option I of the act map design round, on the background only: the places, roads and river are untouched
+(the river and its bridges compared identical over 15 seeds). The land is toned toward vellum, carries a
+paper grain and sepia ink on fields, lollipop trees, pines and houses, inside a red and gilt border with
+lapis corner roundels. New landmarks in free ground: a lake (skaters, ducks, a boat or leaves by season),
+a wizard's tower with a bobbing orb, two named towns round a church, hamlets, fenced pastures with cows
+and sheep, a windmill with turning sails, standing stones, orchards and haystacks; the lake, towns, tower
+and biggest wood carry seeded names. Landmarks keep clear of the top bar and the legend dock. Town
+houses, pastures and orchard trees reach the battle land as houses, fields and trees. No balance change.

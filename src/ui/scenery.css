@@ -70,6 +70,10 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+.ml-sail {
+  transform-box: fill-box;
+  transform-origin: center;
+}
 .ml-bird {
   fill: none;
   stroke-width: 1.7;
@@ -103,8 +107,19 @@
   .ml-wheel:not(.still) {
     animation: ml-spin 6s linear infinite;
   }
+  /* Spec 0075: the windmill's sails turn (not in winter), the tower's orb bobs. */
+  .ml-sail:not(.still) {
+    animation: ml-spin 9s linear infinite;
+  }
+  .ml-orb {
+    animation: ml-bob 3s ease-in-out infinite alternate;
+  }
   .ml-flock {
     animation: ml-fly 48s linear infinite;
+  }
+  .ml-sail {
+    transform-box: fill-box;
+    transform-origin: center;
   }
   .ml-bird {
     animation: ml-flap 0.55s ease-in-out infinite alternate;
@@ -186,5 +201,10 @@
   100% {
     transform: translate(90px, calc(var(--h, 1000px) + 20px)) rotate(540deg);
     opacity: 0;
+  }
+}
+@keyframes ml-bob {
+  to {
+    transform: translateY(-4px);
   }
 }

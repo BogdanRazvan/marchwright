@@ -1,9 +1,30 @@
 /**
  * The land under the act map (spec 0067): a season per run and one of four versions per act, drawn from
- * the run's seed around the real places and roads so nothing ever sits under a place or a road.
+ * the run's seed around the real places and roads so nothing ever sits under a place or a road. Spec 0075
+ * draws it as an illuminated page (vellum tones, sepia ink, a red and gilt border) with landmarks: a lake,
+ * a wizard's tower, named towns, hamlets, pastures with herds, a windmill, standing stones and orchards.
  * Pure: numbers in, SVG markup out, in three layers (static land, moving sky shadows and water, and the
  * air over the map: birds, falling petals, leaves or snow, the barge, the mill wheel).
  */
+import {
+  beast,
+  border,
+  church,
+  fibres,
+  fruitTree,
+  haystack,
+  INK,
+  label,
+  labelWidth,
+  lake,
+  NAMES,
+  orb,
+  pasture,
+  sails,
+  stones,
+  tower,
+  windmill,
+} from './mapLandmarks';
 import type { Pt } from './mapRoads';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -120,6 +141,21 @@ const LOOKS: Record<Season, Look> = {
     ice: true,
   },
 };
+
+/** A season's look on vellum (spec 0075): the land toned toward the page, the water left as it is. */
+function toned(L: Look, season: Season): Look {
+  const k = season === 'winter' ? 0.12 : 0.22;
+  const v = (c: string, m = 1): string => mix(c, VELLUM, k * m);
+  return {
+    ...L,
+    base: v(L.base),
+    clear: v(L.clear),
+    fields: L.fields.map(([a, b, r, z]) => [v(a), v(b), r, z] as const),
+    trees: L.trees === 'pine' ? 'pine' : L.trees.map((c) => v(c, 0.55)),
+    tuft: v(L.tuft, 0.5),
+    roof: v(L.roof, 0.4),
+  };
+}
 
 /** The light of the "season's light" version: a gradient (colour, opacity) and a glint on the water. */
 const LIGHTS: Record<
@@ -239,15 +275,18 @@ function yAt(pts: readonly (readonly [number, number])[], x: number): number {
   return (pts[pts.length - 1] ?? [0, 0])[1];
 }
 
-/* Scenery pieces. */
+/* Scenery pieces (spec 0075: sepia ink on vellum). */
+const VELLUM = '#efe2c0';
+const ink = (w = 0.8): string => ` stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"`;
 const shade = (x: number, y: number, s: number): string =>
-  `<ellipse cx="${f1(x + s * 0.35)}" cy="${f1(y + s * 0.85)}" rx="${f1(s * 0.95)}" ry="${f1(s * 0.32)}" fill="rgba(30,22,10,.22)"/>`;
+  `<ellipse cx="${f1(x + s * 0.35)}" cy="${f1(y + s * 0.85)}" rx="${f1(s * 0.95)}" ry="${f1(s * 0.32)}" fill="rgba(30,22,10,.2)"/>`;
+/** A lollipop tree: an inked round crown on a straight trunk, a light stroke where the sun catches it. */
 const roundTree = (x: number, y: number, s: number, c: string): string =>
-  `${shade(x, y, s)}<rect x="${f1(x - s * 0.12)}" y="${f1(y)}" width="${f1(s * 0.24)}" height="${f1(s * 0.8)}" fill="#5a3d1e"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(s)}" fill="${c}"/><circle cx="${f1(x + s * 0.28)}" cy="${f1(y + s * 0.25)}" r="${f1(s * 0.62)}" fill="${dk(c, 0.22)}" opacity=".6"/><circle cx="${f1(x - s * 0.32)}" cy="${f1(y - s * 0.32)}" r="${f1(s * 0.42)}" fill="${lt(c, 0.28)}"/>`;
+  `${shade(x, y, s)}<rect x="${f1(x - s * 0.11)}" y="${f1(y)}" width="${f1(s * 0.22)}" height="${f1(s * 0.85)}" fill="#5a3d1e"${ink(0.5)}/><circle cx="${f1(x)}" cy="${f1(y - s * 0.1)}" r="${f1(s)}" fill="${c}"${ink(0.8)}/><path d="M${f1(x + s * 0.55)} ${f1(y - s * 0.05)}a${f1(s * 0.6)} ${f1(s * 0.6)} 0 0 1 ${f1(-s * 0.55)} ${f1(s * 0.6)}" fill="none" stroke="${dk(c, 0.28)}" stroke-width="${f1(s * 0.28)}" stroke-linecap="round" opacity=".55"/><path d="M${f1(x - s * 0.55)} ${f1(y - s * 0.35)}a${f1(s * 0.6)} ${f1(s * 0.6)} 0 0 1 ${f1(s * 0.5)} ${f1(-s * 0.4)}" fill="none" stroke="${lt(c, 0.4)}" stroke-width="${f1(s * 0.2)}" stroke-linecap="round"/>`;
 const snowPine = (x: number, y: number, s: number): string =>
-  `${shade(x, y, s * 0.8)}<path d="M${f1(x)} ${f1(y - s * 1.7)}L${f1(x + s * 0.75)} ${f1(y + s * 0.5)}L${f1(x - s * 0.75)} ${f1(y + s * 0.5)}Z" fill="#3d5a48"/><path d="M${f1(x)} ${f1(y - s * 1.7)}L${f1(x + s * 0.75)} ${f1(y + s * 0.5)}L${f1(x)} ${f1(y + s * 0.5)}Z" fill="#2e4537"/><path d="M${f1(x)} ${f1(y - s * 1.7)}l${f1(s * 0.38)} ${f1(s * 1.1)}h${f1(-s * 0.76)}z" fill="#f6f9fb"/>`;
+  `${shade(x, y, s * 0.8)}<path d="M${f1(x)} ${f1(y - s * 1.7)}L${f1(x + s * 0.75)} ${f1(y + s * 0.5)}L${f1(x - s * 0.75)} ${f1(y + s * 0.5)}Z" fill="#3d5a48"${ink(0.7)}/><path d="M${f1(x)} ${f1(y - s * 1.7)}L${f1(x + s * 0.75)} ${f1(y + s * 0.5)}L${f1(x)} ${f1(y + s * 0.5)}Z" fill="#2e4537"/><path d="M${f1(x)} ${f1(y - s * 1.7)}l${f1(s * 0.38)} ${f1(s * 1.1)}h${f1(-s * 0.76)}z" fill="#f6f9fb"${ink(0.4)}/>`;
 const house = (x: number, y: number, s: number, roof: string): string =>
-  `${shade(x, y, s * 0.8)}<rect x="${f1(x - s * 0.7)}" y="${f1(y - s * 0.5)}" width="${f1(s * 1.4)}" height="${f1(s)}" fill="#efe2c2" stroke="#4a3521" stroke-width=".8"/><path d="M${f1(x - s * 0.9)} ${f1(y - s * 0.45)}L${f1(x)} ${f1(y - s * 1.2)}L${f1(x + s * 0.9)} ${f1(y - s * 0.45)}Z" fill="${roof}" stroke="#4a3521" stroke-width=".8"/>`;
+  `${shade(x, y, s * 0.8)}<rect x="${f1(x + s * 0.25)}" y="${f1(y - s * 1.15)}" width="${f1(s * 0.22)}" height="${f1(s * 0.45)}" fill="#8f877a"${ink(0.6)}/><rect x="${f1(x - s * 0.7)}" y="${f1(y - s * 0.5)}" width="${f1(s * 1.4)}" height="${f1(s)}" fill="#efe2c2"${ink()}/><path d="M${f1(x - s * 0.9)} ${f1(y - s * 0.45)}L${f1(x)} ${f1(y - s * 1.2)}L${f1(x + s * 0.9)} ${f1(y - s * 0.45)}Z" fill="${roof}"${ink()}/><rect x="${f1(x - s * 0.14)}" y="${f1(y + s * 0.08)}" width="${f1(s * 0.28)}" height="${f1(s * 0.42)}" fill="${INK}"/><rect x="${f1(x - s * 0.52)}" y="${f1(y - s * 0.25)}" width="${f1(s * 0.24)}" height="${f1(s * 0.22)}" fill="#6a5a3a"/>`;
 const tuft = (x: number, y: number, s: number, c: string): string =>
   `<path d="M${f1(x - s)} ${f1(y)}q${f1(s * 0.3)} ${f1(-s)} ${f1(s * 0.5)} 0M${f1(x - s * 0.2)} ${f1(y)}q${f1(s * 0.2)} ${f1(-s * 1.3)} ${f1(s * 0.4)} 0M${f1(x + s * 0.5)} ${f1(y)}q${f1(s * 0.3)} ${f1(-s * 0.9)} ${f1(s * 0.5)} 0" fill="none" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`;
 /** A field; in winter its edge is a hedgerow: a dotted line of dark shrubs with snow on top. */
@@ -263,7 +302,7 @@ const field = (
   const box = `x="${f1(x - w / 2)}" y="${f1(y - h / 2)}" width="${f1(w)}" height="${f1(h)}" rx="3"`;
   const turn = `rotate(${f1(ang)} ${f1(x)} ${f1(y)})`;
   if (!hedge)
-    return `<rect ${box} transform="${turn}" fill="url(#${pat})" stroke="rgba(74,53,33,.35)" stroke-width="1"/>`;
+    return `<rect ${box} transform="${turn}" fill="url(#${pat})" stroke="${INK}" stroke-opacity=".75" stroke-width="1"/>`;
   const dots = 'stroke-dasharray="2.6 2.2" stroke-linecap="round"';
   return `<g transform="${turn}"><rect ${box} fill="url(#${pat})" stroke="#4f5e4a" stroke-width="3.4" ${dots}/><rect ${box} fill="none" stroke="#f6f9fb" stroke-width="1.3" ${dots} opacity=".85" transform="translate(0 -1)"/></g>`;
 };
@@ -274,7 +313,7 @@ const bridge = (p: Pt, ang: number): string =>
 export function drawScenery(inp: SceneryInput): Scenery {
   const { w, h, places, roads, seed, act } = inp;
   const { season, version } = pickScene(seed, act);
-  const L = LOOKS[season];
+  const L = toned(LOOKS[season], season);
   const S = hash(seed, act, 3);
   const area = (w * h) / (1200 * 600);
   const items: Item[] = [];
@@ -330,6 +369,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
     }
     return sorted(out);
   };
+  const woods: { x: number; y: number; n: number; rad: number }[] = [];
   const groves = (
     k: number,
     n: number,
@@ -344,6 +384,8 @@ export function drawScenery(inp: SceneryInput): Scenery {
       const cy = r() * h;
       if (!isFree(cx, cy, 24)) continue;
       g++;
+      const before = out.length;
+      woods.push({ x: cx, y: cy, n: 0, rad });
       for (let i = 0; i < per * 3; i++) {
         const a = r() * Math.PI * 2;
         const d = Math.sqrt(r()) * rad;
@@ -355,6 +397,8 @@ export function drawScenery(inp: SceneryInput): Scenery {
         items.push({ x, y, kind: 'tree' });
         out.push([y, s]);
       }
+      const wd = woods[woods.length - 1];
+      if (wd) wd.n = out.length - before;
     }
     return sorted(out);
   };
@@ -417,6 +461,188 @@ export function drawScenery(inp: SceneryInput): Scenery {
     }
   }
 
+  // Landmarks (spec 0075), placed before the scatter so fields, groves and houses fill round them.
+  const occupy = (x: number, y: number, r: number): void => {
+    const k = cellOf(x, y);
+    grid.set(k, [...(grid.get(k) ?? []), [x, y, r]]);
+  };
+  const rL = rng(S + 500);
+  /** An ellipse of free ground: inside the box, off places, roads and the river, at two rings and the centre. */
+  const fits = (x: number, y: number, rx: number, ry: number, m: number): boolean => {
+    // Clear of the border, the top bar (60 px) and the legend dock (the bottom 90 px).
+    if (x < rx + 30 || x > w - rx - 30 || y < ry + 64 || y > h - ry - 96) return false;
+    if (!isFree(x, y, m + 4) || near(x, y, rw / 2 + ry + m + 8)) return false;
+    for (const f of [1, 0.55])
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const px = x + Math.cos(a) * rx * f;
+        const py = y + Math.sin(a) * ry * f;
+        if (!isFree(px, py, m) || near(px, py, rw / 2 + m + 8)) return false;
+      }
+    return true;
+  };
+  const spot = (rx: number, ry: number, m: number, tries = 500): Pt | null => {
+    for (let i = 0; i < tries; i++) {
+      const x = rL() * w;
+      const y = rL() * h;
+      if (fits(x, y, rx, ry, m)) return { x, y };
+    }
+    return null;
+  };
+  /** Takes an ellipse: circles along its long axis, each under the grid's reach. */
+  const take = (x: number, y: number, rx: number, ry: number): void => {
+    const r = Math.min(ry, 44);
+    const n = Math.max(1, Math.ceil((rx - r) / (r * 0.7)));
+    for (let i = -n; i <= n; i++) occupy(x + (i / n) * Math.max(0, rx - r), y, r + 4);
+  };
+  const pick = <T>(list: readonly T[], k: number): T => list[hash(S, k) % list.length] as T;
+  let marks = '';
+  let marksAir = '';
+  const labels: [number, number, string, number, boolean][] = [];
+  /** Names a landmark at the first of its spots (below, above, then beside it) where the name lies on free ground. */
+  const named = (
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    text: string,
+    size: number,
+    italic: boolean,
+  ): void => {
+    const half = labelWidth(text, size) / 2;
+    const spots: [number, number][] = [
+      [cx, cy + ry + size + 6],
+      [cx, cy - ry - 8],
+      [cx + rx + half + 10, cy + size * 0.35],
+      [cx - rx - half - 10, cy + size * 0.35],
+    ];
+    for (const [x, y] of spots) {
+      if (y < 76 || y > h - 96 || x - half < 30 || x + half > w - 30) continue;
+      let ok = true;
+      for (let u = -half; u <= half && ok; u += 8)
+        for (const v of [-size * 0.7, -size * 0.2])
+          if (!isFree(x + u, y + v, 2) || near(x + u, y + v, rw / 2 + 4)) ok = false;
+      if (!ok) continue;
+      labels.push([x, y, text, size, italic]);
+      for (let u = -half; u <= half; u += 24) occupy(x + u, y - size * 0.35, 14);
+      return;
+    }
+  };
+  const roofs = [
+    L.roof,
+    L.ice ? '#e8eef2' : mix(L.roof, '#5d6e86', 0.6),
+    L.ice ? '#f4f7f9' : mix(L.roof, '#7a4a2a', 0.5),
+  ];
+  // The lake: the largest that fits.
+  for (const [rx, ry] of [
+    [118, 46],
+    [98, 40],
+    [80, 34],
+    [62, 28],
+  ] as const) {
+    const at = spot(rx, ry, 14);
+    if (!at) continue;
+    marks += lake(at.x, at.y, rx, ry, S % 7, season, L.water, L.edge, dk(L.base, 0.15), dk(L.tuft, 0.2));
+    take(at.x, at.y, rx * 1.12, ry * 1.12);
+    named(at.x, at.y, rx * 1.12, ry * 1.12, pick(NAMES.lake, 1), 16, true);
+    break;
+  }
+  // Two towns round a church, and up to two hamlets.
+  const towns = [pick(NAMES.town, 2), pick(NAMES.town, 3)];
+  if (towns[1] === towns[0])
+    towns[1] = NAMES.town[(NAMES.town.indexOf(towns[0] as never) + 3) % NAMES.town.length] ?? 'Wenlow';
+  const ring: [number, number][] = [
+    [-26, -6],
+    [24, -10],
+    [-14, 16],
+    [20, 15],
+    [-42, 10],
+    [42, 6],
+    [4, 28],
+  ];
+  const settle = (rad: number, n: number, chapel: boolean, name: string | null): boolean => {
+    const at = spot(rad, rad * 0.7, 8);
+    if (!at) return false;
+    const parts: [number, string][] = [];
+    if (chapel) parts.push([at.y, church(at.x - 4, at.y, 11, roofs[2] ?? L.roof)]);
+    ring.slice(0, n).forEach(([dx, dy], i) => {
+      const x = at.x + dx;
+      const y = at.y + dy;
+      if (!isFree(x, y, 6)) return;
+      items.push({ x, y, kind: 'house' });
+      parts.push([y, house(x, y, 8 + (i % 3), roofs[i % 3] ?? L.roof)]);
+    });
+    marks += sorted(parts);
+    take(at.x, at.y, rad, rad * 0.7);
+    if (name) named(at.x, at.y + 6, rad, rad * 0.7, name, 14, false);
+    return true;
+  };
+  settle(48, 7, true, towns[0] ?? null);
+  settle(44, 5, true, towns[1] ?? null);
+  // The wizard's tower: its foot at the spot, its roof 75 px above.
+  {
+    const at = spot(18, 40, 6);
+    if (at) {
+      const y = at.y + 32;
+      marks += tower(at.x, y, season);
+      marksAir += orb(at.x, y);
+      take(at.x, at.y, 18, 40);
+      named(at.x, at.y - 8, 18, 44, pick(NAMES.tower, 4), 12, false);
+    }
+  }
+  // The windmill and the standing stones.
+  {
+    const at = spot(16, 26, 6);
+    if (at) {
+      const y = at.y + 18;
+      marks += windmill(at.x, y, L.ice ? '#f4f7fa' : mix(L.roof, '#5a3d1e', 0.4));
+      marksAir += sails(at.x, y, L.ice);
+      take(at.x, at.y, 22, 30);
+    }
+    const st = spot(24, 14, 6);
+    if (st) {
+      marks += stones(st.x, st.y, season);
+      take(st.x, st.y, 24, 14);
+    }
+  }
+  settle(26, 3, false, null);
+  settle(26, 3, false, null);
+  // Pastures with herds, and orchards.
+  const grass = L.ice ? '#eef3f6' : lt(L.base, 0.12);
+  for (let i = 0; i < 3; i++) {
+    const pw = 70 + rL() * 34;
+    const ph = 34 + rL() * 12;
+    const at = spot(pw / 2 + 4, ph / 2 + 4, 6, 300);
+    if (!at) continue;
+    const a = rL() * 16 - 8;
+    let herd = '';
+    const n = L.ice ? 2 : pw > 90 ? 5 : 4;
+    for (let j = 0; j < n; j++) {
+      const bx = at.x + (j - (n - 1) / 2) * (pw / (n + 0.6));
+      const by = at.y + (rL() - 0.5) * ph * 0.4;
+      herd += beast(bx, by, j % 3 === 2 ? 'sheep' : 'cow', rL() > 0.7, rL() > 0.5);
+    }
+    marks += pasture(at.x, at.y, pw, ph, a, grass, L.ice) + herd;
+    items.push({ x: at.x, y: at.y, kind: 'field', w: pw, h: ph, ang: a });
+    take(at.x, at.y, pw / 2 + 4, ph / 2 + 4);
+  }
+  const leaf = L.trees === 'pine' ? '#5d9141' : (L.trees[0] ?? '#5d9141');
+  for (let i = 0; i < 2; i++) {
+    const at = spot(26, 16, 6, 300);
+    if (!at) continue;
+    const parts: [number, string][] = [];
+    for (let u = -1; u <= 1; u++)
+      for (const v of [-1, 1]) {
+        const x = at.x + u * 16;
+        const y = at.y + v * 8 + 4;
+        if (!isFree(x, y, 4)) continue;
+        items.push({ x, y, kind: 'tree' });
+        parts.push([y, fruitTree(x, y, season, leaf)]);
+      }
+    marks += sorted(parts);
+    take(at.x, at.y, 26, 16);
+  }
+
   // The land.
   const pats = L.fields.map(
     ([a, b, rot, sz], i) =>
@@ -430,7 +656,8 @@ export function drawScenery(inp: SceneryInput): Scenery {
     const a = r() * 36 - 18;
     const p = fieldPick[Math.floor(r() * 4)] ?? 0;
     tag = { kind: 'field', w: fw, h: fh, ang: a };
-    return near(x, y, rw / 2 + fh / 2 + 14) ? '' : field(x, y, fw, fh, a, `ml-f${p}`, L.ice);
+    if (near(x, y, rw / 2 + fh / 2 + 14)) return '';
+    return field(x, y, fw, fh, a, `ml-f${p}`, L.ice) + (r() < 0.3 ? haystack(x, y, season) : '');
   });
   const clearing = `<g opacity=".3" filter="url(#ml-blur)">${roads.map((r) => `<path d="${roadD(r.a, r.b)}" fill="none" stroke="${L.clear}" stroke-width="24" stroke-linecap="round"/>`).join('')}${places.map((p) => `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(p.r + 14)}" fill="${L.clear}"/>`).join('')}</g>`;
   const river = `<path d="${rd}" fill="none" stroke="${L.edge}" stroke-width="${rw + 5}" stroke-linecap="round"/><path d="${rd}" fill="none" stroke="${L.water}" stroke-width="${rw}" stroke-linecap="round"/><path d="${rd}" fill="none" stroke="${lt(L.water, 0.35)}" stroke-width="${f1(rw * 0.35)}" stroke-linecap="round" opacity=".55"/>`;
@@ -460,6 +687,8 @@ export function drawScenery(inp: SceneryInput): Scenery {
     const t = tree(x, y, r);
     return near(x, y, rw / 2 + 12) ? '' : t;
   });
+  const big = [...woods].sort((a, b) => b.n - a.n)[0];
+  if (big && big.n >= 5) named(big.x, big.y, big.rad, big.rad * 0.7, pick(NAMES.wood, 5), 13, true);
   const houses = scatter(74, Math.round(14 * area), 14, (x, y, r) => {
     const isHouse = r() < 0.6;
     if (near(x, y, rw / 2 + 16)) return '';
@@ -500,7 +729,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
 
   const land =
     defs +
-    `<rect width="${w}" height="${h}" fill="${L.base}"/>${fields}<rect width="${w}" height="${h}" filter="url(#ml-grain)" opacity=".35"/>${clearing}${river}${reeds}${banks}${trees}${houses}${mill}${light}`;
+    `<rect width="${w}" height="${h}" fill="${L.base}"/>${fields}<rect width="${w}" height="${h}" filter="url(#ml-grain)" opacity=".35"/>${fibres(w, h)}${clearing}${river}${reeds}${banks}${marks}${trees}${houses}${mill}${labels.map((l) => label(...l)).join('')}${light}${border(w, h)}`;
 
   // The sky layer: flowing water, the bridges over it, and cloud shadows sliding by.
   const flow = L.ice
@@ -511,7 +740,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
   const sky = flow + glint + bridges + clouds;
 
   // The air: birds, falling things, the barge and fish rings, the mill wheel.
-  const air = wheel + water(season, pts, L.ice) + fall(season, w, S) + birds(season, w, h, S);
+  const air = wheel + marksAir + water(season, pts, L.ice) + fall(season, w, S) + birds(season, w, h, S);
 
   return {
     season,

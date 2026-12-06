@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createGameCtx } from '../src/content';
+import { newRun } from '../src/core/run/run';
+import { sceneryInput } from '../src/ui/mapLand';
 import { drawScenery, pickScene, SEASONS, VERSIONS, type SceneryInput } from '../src/ui/mapScenery';
 
 // Spec 0067: a season per run, a version per act, the land kept off the places and roads.
@@ -58,5 +61,46 @@ describe('map scenery', () => {
 
   it('draws a different land for a different run', () => {
     expect(drawScenery(input(5)).land).not.toBe(drawScenery(input(6)).land);
+  });
+});
+
+// Spec 0075: the land as an illuminated page, with landmarks, on real act maps.
+describe('illuminated act map', () => {
+  const ctx = createGameCtx();
+  const W = 1600;
+  const H = 900;
+  const maps = Array.from({ length: 12 }, (_, i) => {
+    const run = newRun(ctx, i + 1);
+    const inp = sceneryInput(run.map, run.seed, run.act, W, H);
+    return { inp, s: drawScenery(inp) };
+  });
+
+  it('draws a lake, a wizard tower, named towns and the border on nearly every map', () => {
+    let lakes = 0;
+    let towers = 0;
+    for (const { s } of maps) {
+      if (s.land.includes('class="ml-lake"')) lakes++;
+      if (s.land.includes('class="ml-tower"')) towers++;
+      expect([...s.land.matchAll(/<text /g)].length).toBeGreaterThanOrEqual(2);
+      expect(s.land).toContain('stroke="#8e2e1c" stroke-width="6"');
+    }
+    expect(lakes).toBeGreaterThanOrEqual(10);
+    expect(towers).toBeGreaterThanOrEqual(10);
+  });
+
+  it('keeps names and the lake off the places and clear of the river', () => {
+    for (const { inp, s } of maps) {
+      for (const m of s.land.matchAll(/<text x="([\d.]+)" y="([\d.]+)"/g)) {
+        const x = Number(m[1]);
+        const y = Number(m[2]);
+        for (const p of inp.places) expect(Math.hypot(x - p.x, y - p.y)).toBeGreaterThan(p.r);
+      }
+      const lake = /class="ml-lake"><path d="M([\d.]+) ([\d.]+)/.exec(s.land);
+      if (!lake) continue;
+      // The lake's rightmost point is on its middle row: the river never comes within its reach there.
+      const ly = Number(lake[2]);
+      const near = s.river.pts.filter((q) => Math.abs(q.x - Number(lake[1])) < 20);
+      for (const q of near) expect(Math.abs(q.y - ly)).toBeGreaterThan(s.river.width / 2);
+    }
   });
 });
