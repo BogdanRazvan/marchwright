@@ -525,8 +525,19 @@ export function BoardEditor({
             <b className={boardCount > max ? 'warn' : ''}>
               {boardCount}/{max}
             </b>
-            {/* Spec 0074: the board slot is bought right beside the number it raises. */}
-            {rail && RECRUITS_AT === 'top' && <BuySlotButton pill />}
+            {/* Spec 0074: the board slot is bought right beside the number it raises, and your gold
+                hangs just left of the pill. */}
+            {rail && RECRUITS_AT === 'top' && (
+              <>
+                <BuySlotButton pill />
+                <span className="lp-gold pm-pill">
+                  <span className="pm-gold">
+                    <Gold amount={run.gold} size={18} />
+                    <span>gold</span>
+                  </span>
+                </span>
+              </>
+            )}
             {enemy && (
               <>
                 <span className="tb-vs">vs</span>
@@ -588,15 +599,7 @@ export function BoardEditor({
               {/* Spec 0074: gold, the board slot, the action and the warnings in one row under the
                   cards, the action under their middle. */}
               <div className="prep-muster">
-                <div className="pm-side left">
-                  {/* Your gold on a slim paper pill; the board slot is bought in the line pill. */}
-                  <span className="pm-pill">
-                    <span className="pm-gold">
-                      <Gold amount={run.gold} size={18} />
-                      <span>gold</span>
-                    </span>
-                  </span>
-                </div>
+                <div className="pm-side left"></div>
                 <div className="pm-mid">{action}</div>
                 <div className="pm-side right">
                   {notice}

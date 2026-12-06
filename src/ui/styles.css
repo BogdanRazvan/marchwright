@@ -5576,7 +5576,16 @@ h3 {
   border-radius: 8px;
   box-shadow: 0 6px 16px rgba(40, 25, 10, 0.22);
 }
-/* Option I: one slim paper pill, your gold then a raised slot button. */
+/* Your gold (spec 0074): a slim paper pill hung just left of the line pill, centred on it. */
+.lineup-pill .lp-gold {
+  --pm-paper: rgba(250, 244, 228, 0.96);
+  --pm-ink: #2a1f12;
+  --pm-edge: rgba(74, 53, 33, 0.42);
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+}
 .pm-pill {
   display: inline-flex;
   align-items: center;

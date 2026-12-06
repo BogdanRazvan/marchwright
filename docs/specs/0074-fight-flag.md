@@ -19,7 +19,7 @@ button go away.
   apart in a V. Click it (or press Enter) and the blades swing in and strike, a spark shows where they
   meet, and the fight starts (spec 0070's handoff). No Enter label on it; the "?" key list still names it.
   Reduced motion (the system setting or the game's own) skips the swing.
-- **Gold.** On the left of the flag, your gold on one slim paper pill ("10 gold").
+- **Gold.** Your gold on a slim paper pill ("10 gold"), just left of the "Your line" pill at the top.
 - **Board slot.** In the "Your line 3/3" pill, right after the count: a small "+1 ⊙6" chip on the pill's
   dark glass, beside the number it raises. Short of gold it goes dashed with the price in red, and its
   label and tooltip say how much more gold you need. With every slot bought it is gone.

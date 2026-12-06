@@ -2456,4 +2456,4 @@ reads as clickable. Short of gold it goes flat and dashed with "3 more gold"; al
 gold. The Fight swords are shorter. No balance change.
 
 Follow up: the board slot moves into the "Your line" pill, right after the count, as a small "+1 ⊙6"
-chip; the paper pill under the cards keeps only your gold.
+chip; your gold moves up beside it, on a paper pill just left of the line pill.
