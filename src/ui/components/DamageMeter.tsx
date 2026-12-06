@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { battleMeter, type BattleResult, type MeterRow } from '../../core';
 import { useGame } from '../store';
 import { factionColors } from '../theme';
+import { dealtOf, meterLines, type MeterLine } from '../meterLines';
 
 /** Battle ticks between refreshes while the fight plays (a quarter second at 20 ticks a second). */
 const REFRESH_TICKS = 5;
@@ -17,20 +18,6 @@ const TYPES: readonly { key: TypeKey; label: string }[] = [
 ];
 
 const fmt = (n: number): string => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n)));
-const dealt = (r: MeterRow): number => r.byType.physical + r.byType.magic + r.byType.true;
-
-/** One line of the board: a unit, or every summon of a side folded together. */
-interface Line {
-  key: string;
-  name: string;
-  color: string;
-  summon: boolean;
-  /** How many summons this line stands for (folded line only). */
-  count?: number;
-  byType: MeterRow['byType'];
-  taken: number;
-  healed: number;
-}
 
 /**
  * The damage board (spec 0073, option G of the design round): a slim rail under the enemy synergies.
@@ -71,45 +58,21 @@ export function DamageMeter({
     [result, db, side, tick, done],
   );
 
-  const lines = useMemo((): Line[] => {
-    const colorOf = (r: MeterRow): string => {
-      const f = db.units[r.def]?.faction;
-      return (f && factionColors[f]) ?? '#8f8a80';
-    };
-    const line = (r: MeterRow): Line => ({
-      key: String(r.uid),
-      name: db.units[r.def]?.name ?? r.def,
-      color: colorOf(r),
-      summon: r.summoned,
-      byType: r.byType,
-      taken: r.taken,
-      healed: r.healed,
-    });
-    const summons = rows.filter((r) => r.summoned);
-    if (showSummons || summons.length < 2) return rows.map(line);
-    const first = summons[0] as MeterRow;
-    const sum = (f: (r: MeterRow) => number): number => summons.reduce((n, r) => n + f(r), 0);
-    const folded: Line = {
-      key: 'summons',
-      name: `Summons ×${summons.length}`,
-      color: colorOf(first),
-      summon: true,
-      count: summons.length,
-      byType: {
-        physical: sum((r) => r.byType.physical),
-        magic: sum((r) => r.byType.magic),
-        true: sum((r) => r.byType.true),
-      },
-      taken: sum((r) => r.taken),
-      healed: sum((r) => r.healed),
-    };
-    return [...rows.filter((r) => !r.summoned).map(line), folded].sort(
-      (a, b) => dealtOf(b) - dealtOf(a) || (a.summon ? 1 : 0) - (b.summon ? 1 : 0),
-    );
-  }, [rows, db, showSummons]);
+  const lines = useMemo(
+    () =>
+      meterLines(
+        rows,
+        (r) => {
+          const f = db.units[r.def]?.faction;
+          return { name: db.units[r.def]?.name ?? r.def, color: (f && factionColors[f]) ?? '#8f8a80' };
+        },
+        showSummons,
+      ),
+    [rows, db, showSummons],
+  );
 
-  const max = Math.max(1, ...lines.map(dealtOf));
-  const total = rows.reduce((n, r) => n + dealt(r), 0);
+  const max = Math.max(1, ...lines.map((l) => dealtOf(l.byType)));
+  const total = rows.reduce((n, r) => n + dealtOf(r.byType), 0);
   const summonCount = rows.filter((r) => r.summoned).length;
   const title = done ? 'Battle report' : 'Damage';
 
@@ -160,7 +123,7 @@ export function DamageMeter({
                 <i style={{ background: l.color }} aria-hidden="true" />
                 <span>{l.name}</span>
               </span>
-              <b className="dm-dealt">{fmt(dealtOf(l))}</b>
+              <b className="dm-dealt">{fmt(dealtOf(l.byType))}</b>
               <span className="dm-bar" role="img" aria-label={barWords(l)}>
                 {TYPES.map((t) =>
                   l.byType[t.key] > 0 ? (
@@ -189,14 +152,11 @@ export function DamageMeter({
   );
 }
 
-function dealtOf(l: Line): number {
-  return l.byType.physical + l.byType.magic + l.byType.true;
-}
-
-/** The bar in words, for screen readers: "Deadeye: physical 3718, magic 708". */
-function barWords(l: Line): string {
+/** The bar in words, for screen readers: "Damage by type: physical 3718, magic 708" (the row already
+ * reads the name). */
+function barWords(l: MeterLine): string {
   const parts = TYPES.filter((t) => l.byType[t.key] > 0).map(
     (t) => `${t.label.toLowerCase()} ${fmt(l.byType[t.key])}`,
   );
-  return `${l.name}: ${parts.length ? parts.join(', ') : 'no damage'}`;
+  return `Damage by type: ${parts.length ? parts.join(', ') : 'none'}`;
 }

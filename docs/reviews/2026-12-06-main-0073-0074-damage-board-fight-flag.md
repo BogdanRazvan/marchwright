@@ -36,3 +36,10 @@ Spec 0073 adds `byType` to `battleMeter` and rebuilds the damage board as a righ
 
 ## Test coverage
 `battleMeter.byType` is covered for both teams, including the sum invariant. UI logic (folding, side switch, clash timing) has no test; see the Minor finding.
+
+## Resolution (2026-12-06)
+All findings fixed:
+- Text: the damage board body, legend, "took" line and summons link are 16px (the rail widened to 280px); the "+1" chip price is 16px.
+- Clash: `canFight()` (prepare, no overlay, no fuse choice) gates `fightWithClash` on the click and again when the clash ends; a fight no longer starts if a dialog opened meanwhile.
+- Tests: `tests/fightFlag.test.ts` covers the summon folding and sort (`meterLines`, now pure in `src/ui/meterLines.ts`) and the clash (one fight per double press, overlay or fuse cancels, reduced motion skips).
+- Nits: one `dealtOf` over `byType`; the CSS animation reads `--clash-ms` set from `CLASH_MS`; the empty left column div is gone (grid columns); the bar's spoken label no longer repeats the name.

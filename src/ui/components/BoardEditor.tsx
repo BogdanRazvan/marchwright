@@ -599,7 +599,6 @@ export function BoardEditor({
               {/* Spec 0074: gold, the board slot, the action and the warnings in one row under the
                   cards, the action under their middle. */}
               <div className="prep-muster">
-                <div className="pm-side left"></div>
                 <div className="pm-mid">{action}</div>
                 <div className="pm-side right">{notice}</div>
               </div>
@@ -741,7 +740,7 @@ function BuySlotButton({ pill = false }: { pill?: boolean }) {
         onClick={() => dispatch({ type: 'buySlot' })}
       >
         <span aria-hidden="true">+1</span>
-        <Gold amount={price} size={14} />
+        <Gold amount={price} size={16} />
       </button>
     );
   }
