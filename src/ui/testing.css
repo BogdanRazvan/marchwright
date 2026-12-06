@@ -311,3 +311,15 @@
 .testing-fight {
   z-index: 30;
 }
+
+/* The picked unit's stats, as the library shows them (spec 0078). */
+.ta-stats {
+  padding: 14px;
+}
+.ta-stats .tt {
+  max-width: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}

@@ -2518,3 +2518,8 @@ rate and per unit damage, healing and survival. The setup is remembered between 
 
 Units drag from the list onto the board, between cells (swapping with a unit there), and back onto the
 list to remove them. Clicking still works as before.
+
+## Change: testing area shows the picked unit's stats (2026-12-06, spec 0078)
+
+Picking a unit, in the list or on the board, shows its full stat card on the right. A placed unit's
+numbers count its items and its side's synergies.

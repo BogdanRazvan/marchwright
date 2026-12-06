@@ -21,7 +21,7 @@ import { ARENA_THEME_IDS, arenaTheme, type ArenaThemeId } from '../../render3d/a
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
-import { ItemIcon, StarTag, TraitChips, UnitPortrait } from '../components/info';
+import { ItemIcon, StarTag, TraitChips, UnitPortrait, UnitTooltip } from '../components/info';
 import { UnitInspector } from '../components/UnitInspector';
 import { getSettings, useSettings } from '../settings';
 import { useSimulation } from '../simulation';
@@ -315,6 +315,26 @@ export function TestingArea() {
             />
           ) : (
             <div className="ta-hint plate dim">Click a placed unit to give it items.</div>
+          )}
+          {/* Its stats: a placed unit's with its items and its side's synergies, a listed unit's bare. */}
+          {chosen ? (
+            <div className="ta-stats plate">
+              <UnitTooltip
+                def={chosen.def}
+                items={chosen.items}
+                traits={teamTraits(
+                  ctx.content,
+                  teamOf(setup, sideOf(chosen.y)).map((u) => u.def),
+                )}
+                inline
+              />
+            </div>
+          ) : (
+            pick?.kind === 'def' && (
+              <div className="ta-stats plate">
+                <UnitTooltip def={pick.def} inline />
+              </div>
+            )
           )}
           {batch && <BatchReport batch={batch} onCancel={() => (cancel.current = true)} />}
         </div>
