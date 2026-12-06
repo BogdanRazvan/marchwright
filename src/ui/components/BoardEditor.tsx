@@ -601,14 +601,7 @@ export function BoardEditor({
               <div className="prep-muster">
                 <div className="pm-side left"></div>
                 <div className="pm-mid">{action}</div>
-                <div className="pm-side right">
-                  {notice}
-                  <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
-                    <span className="bc-help pm-help" aria-label="Controls">
-                      ?
-                    </span>
-                  </Tip>
-                </div>
+                <div className="pm-side right">{notice}</div>
               </div>
             </div>
           )}

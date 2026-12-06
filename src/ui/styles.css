@@ -5671,11 +5671,6 @@ h3 {
   width: 420px;
   margin: 0 auto;
 }
-.pm-help {
-  background: var(--pm-paper);
-  color: var(--pm-ink);
-  border: 1px solid var(--pm-edge);
-}
 
 /* The Fight flag: a red swallowtail over two swords held apart; `html.clashing` swings them in. */
 .fight-flag {

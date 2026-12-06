@@ -17,14 +17,14 @@ button go away.
   cards and Reroll, so its middle is the middle of the cards. Your items stay beside Reroll.
 - **Fight.** A red swallowtail flag reading "Fight" in the display letters, over two small swords held
   apart in a V. Click it (or press Enter) and the blades swing in and strike, a spark shows where they
-  meet, and the fight starts (spec 0070's handoff). No Enter label on it; the "?" key list still names it.
+  meet, and the fight starts (spec 0070's handoff). No Enter label on it.
   Reduced motion (the system setting or the game's own) skips the swing.
 - **Gold.** Your gold on a slim paper pill ("10 gold"), just left of the "Your line" pill at the top.
 - **Board slot.** In the "Your line 3/3" pill, right after the count: a small "+1 ⊙6" chip on the pill's
   dark glass, beside the number it raises. Short of gold it goes dashed with the price in red, and its
   label and tooltip say how much more gold you need. With every slot bought it is gone.
-- **Warnings and help.** On the right: the boss warning, the "Only these fight" list, the full bench
-  notice, and the "?" key list.
+- **Warnings.** On the right: the boss warning, the "Only these fight" list and the full bench notice.
+  The "?" key list is gone from this row (the edge layout and the puzzle dock keep theirs).
 - **Other layouts.** The puzzle board (no recruits) keeps its dock, with the same flag. The recruits on
   the edge layout (`RECRUITS_AT = 'edge'`) keep the corner. The shop screen gets the same row, with a
   Leave flag in the middle: the same flag in sepia ink, a road arrow under it in place of the swords.
