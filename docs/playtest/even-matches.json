@@ -6191,27 +6191,6 @@
       "setup": {
         "units": [
           {
-            "def": "necromancer",
-            "items": [],
-            "x": 3,
-            "y": 7
-          },
-          {
-            "def": "necromancer",
-            "items": [],
-            "x": 4,
-            "y": 0
-          }
-        ]
-      },
-      "rate": 0.52,
-      "fights": 100,
-      "balance": "3e21df1f"
-    },
-    {
-      "setup": {
-        "units": [
-          {
             "def": "berserker",
             "items": [],
             "x": 3,
@@ -12052,6 +12031,69 @@
         ]
       },
       "rate": 0.48,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          {
+            "def": "necromancer",
+            "items": [],
+            "x": 3,
+            "y": 7
+          },
+          {
+            "def": "necromancer",
+            "items": [],
+            "x": 4,
+            "y": 0
+          }
+        ]
+      },
+      "rate": 0.56,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          {
+            "def": "ghoul",
+            "items": ["riposte_buckler", "twinstrike"],
+            "x": 3,
+            "y": 4
+          },
+          {
+            "def": "ghoul",
+            "items": ["second_wind"],
+            "x": 4,
+            "y": 3
+          }
+        ]
+      },
+      "rate": 0.42,
+      "fights": 100,
+      "balance": "3e21df1f"
+    },
+    {
+      "setup": {
+        "units": [
+          {
+            "def": "harpooner",
+            "items": ["stormfeather"],
+            "x": 3,
+            "y": 7
+          },
+          {
+            "def": "genin",
+            "items": ["wardens_sigil", "lifebloom_staff"],
+            "x": 4,
+            "y": 3
+          }
+        ]
+      },
+      "rate": 0.54,
       "fights": 100,
       "balance": "3e21df1f"
     }

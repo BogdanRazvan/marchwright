@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "k": 2.966,
+  "k": 2.975,
   "units": {
-    "marshal": 1.258,
-    "bone_collector": 0.884,
-    "ballista": 1.16,
-    "genin": 0.526,
-    "ghoul": 1.604,
-    "gokenin": 1.119,
+    "marshal": 1.281,
+    "bone_collector": 0.898,
+    "ballista": 1.17,
+    "genin": 0.523,
+    "ghoul": 1.573,
+    "gokenin": 1.1,
     "banshee": 1.218,
     "samanera_monk": 0.565,
     "squire": 0.687,
@@ -58,11 +58,11 @@
     "barrow_wight": 0.474
   },
   "items": {
-    "riposte_buckler": 1.18,
-    "battle_hymn": 1.364,
-    "stormfeather": 0.909,
-    "spellblade": 1.022,
-    "bulwark_plate": 0.72,
+    "riposte_buckler": 1.191,
+    "battle_hymn": 1.375,
+    "stormfeather": 0.913,
+    "spellblade": 1.019,
+    "bulwark_plate": 0.707,
     "titan_heart": 1.051,
     "lifebloom_staff": 0.92,
     "giantslayer": 0.998,
@@ -80,7 +80,7 @@
     "wardens_sigil": 1.527,
     "thorn_gauntlet": 1.298
   },
-  "learned": 407,
+  "learned": 408,
   "misses": [
     {
       "at": "2026-12-06T22:29:56.505Z",
