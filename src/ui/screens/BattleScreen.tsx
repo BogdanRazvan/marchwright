@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { simulate, teamTraits, type BattleResult, type HealthLoss } from '../../core';
+import { useSimulation } from '../simulation';
+import { teamTraits, type BattleResult, type HealthLoss } from '../../core';
 import { runArena } from '../devArena';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
@@ -60,17 +61,17 @@ export function BattleScreen() {
   }, []);
   const phase = run?.phase.kind === 'battle' ? run.phase : null;
 
-  const result: BattleResult | null = useMemo(
-    () => (phase ? simulate(phase.input, ctx) : null),
-    [phase, ctx],
-  );
+  // Simulated off the render path (spec 0070 A): the arena loads while the battle is computed.
+  const result: BattleResult | null = useSimulation(phase?.input ?? null, ctx);
   const battleTerrain = phase?.input.terrain;
   // The act's board theme (2026-12-03): fixed for the whole act by the run's seed.
   const arena = run ? runArena(ctx, run) : null;
+  /** Bumped when the view is made, so the battle starts once both the view and the result are ready. */
+  const [viewKey, setViewKey] = useState(0);
 
   useEffect(() => {
     const el = host.current;
-    if (!el || !result) return;
+    if (!el) return;
     let alive = true;
     let v: BattleView3D | null = null;
     // The canvas follows its container (the window): layout size in stage units.
@@ -87,13 +88,6 @@ export function BattleScreen() {
       view.current = bv;
       fit();
       obs.observe(el);
-      const seconds = result.ticks / ctx.config.battle.ticksPerSecond;
-      bv.onProgress = (t, total) => {
-        const f = total ? t / total : 1;
-        if (progressBar.current) progressBar.current.style.width = `${Math.round(f * 100)}%`;
-        if (progressTime.current) progressTime.current.textContent = `${(f * seconds).toFixed(1)}s`;
-        for (const fn of meterListeners.current) fn(t);
-      };
       bv.onEnd = () => setDone(true);
       bv.onCue = playBattleEvent;
       const st = getSettings();
@@ -102,9 +96,7 @@ export function BattleScreen() {
       bv.setSpeed(st.battleSpeed);
       bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
       bv.onSelect = setPicked;
-      setPicked(null);
-      bv.setTerrain(battleTerrain);
-      bv.play(result);
+      setViewKey((k) => k + 1);
     });
     return () => {
       alive = false;
@@ -112,7 +104,22 @@ export function BattleScreen() {
       v?.destroy();
       view.current = null;
     };
-  }, [result, ctx, battleTerrain, arena]);
+  }, [ctx, arena]);
+
+  useEffect(() => {
+    const bv = view.current;
+    if (!bv || !result) return;
+    const seconds = result.ticks / ctx.config.battle.ticksPerSecond;
+    bv.onProgress = (t, total) => {
+      const f = total ? t / total : 1;
+      if (progressBar.current) progressBar.current.style.transform = `scaleX(${f})`;
+      if (progressTime.current) progressTime.current.textContent = `${(f * seconds).toFixed(1)}s`;
+      for (const fn of meterListeners.current) fn(t);
+    };
+    bv.setTerrain(battleTerrain);
+    // Playing clears any picked unit (the view reports it through onSelect).
+    bv.play(result);
+  }, [viewKey, result, ctx, battleTerrain]);
 
   // A new stage scale changes the canvas's size on screen, not its layout size: refit the resolution.
   useEffect(() => {
@@ -191,7 +198,7 @@ export function BattleScreen() {
     if (done) music.sting(won ? 'victory' : 'defeat');
   }, [done, won]);
 
-  if (!run || !phase || !result || !traits) return null;
+  if (!run || !phase || !traits) return null;
 
   const node = run.map.nodes[phase.node];
   const kind = node?.type === 'boss' ? 'boss' : node?.type === 'elite' ? 'elite' : 'normal';
@@ -266,7 +273,7 @@ export function BattleScreen() {
             )}
           </div>
         )}
-        {showMeter && (
+        {showMeter && result && (
           <DamageMeter
             key={`${phase.node}:${phase.attempt}`}
             result={result}
@@ -275,7 +282,7 @@ export function BattleScreen() {
             onClose={() => setShowMeter(false)}
           />
         )}
-        {picked !== null && (
+        {picked !== null && result && (
           <UnitInspector
             uid={picked}
             read={readUnit}
@@ -307,7 +314,10 @@ export function BattleScreen() {
           </button>
           <div className="bc-progress">
             <div className="progress" aria-hidden="true">
-              <div ref={progressBar} style={{ width: '0%' }} />
+              <div
+                ref={progressBar}
+                style={{ width: '100%', transform: 'scaleX(0)', transformOrigin: 'left' }}
+              />
             </div>
             <span ref={progressTime} className="battle-time">
               0.0s

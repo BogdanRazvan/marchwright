@@ -107,6 +107,8 @@ import {
 } from './pixel';
 import { cockedOf, contactOf } from './clipTiming';
 import { SpriteCard, lightAt, tintFrom } from './spriteFigure';
+import { stepBob, weightedStep } from './motion';
+import { GRAPHICS, calmMotion, capAllows, nextLevel, onGraphics, startLevel } from './graphics';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
 
 const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer|Spear)/;
@@ -279,6 +281,23 @@ const reacting = (u: Unit): boolean => {
   return name !== undefined && (name === c.hit || name === c.hitHeavy || name === c.guard);
 };
 
+/** A floating damage or heal number (spec 0070 G). */
+interface FloatNum {
+  readonly el: HTMLDivElement;
+  readonly uid: number;
+  /** Effects-clock second it appeared, and how long it stays. */
+  readonly at: number;
+  readonly life: number;
+  /** Fan-out offset and the sideways fall of its arc (px). */
+  readonly lane: number;
+  readonly drift: number;
+  readonly lift: number;
+  readonly big: boolean;
+  /** Its unit's last place on screen (kept when the unit is gone). */
+  x: number;
+  y: number;
+}
+
 interface Unit {
   readonly uid: number;
   readonly team: 'player' | 'enemy';
@@ -324,6 +343,12 @@ interface Unit {
   targetYaw: number;
   /** A turn in place from the battle (unitTurned): yaw sweeps from `from` to `to` over its ticks. */
   turn: { from: number; to: number; start: number; end: number } | null;
+  /** The current step eases in from rest and out to rest (spec 0070 C), and owes a dust puff on arrival. */
+  easeIn: boolean;
+  easeOut: boolean;
+  arrivePuff: boolean;
+  /** Step progress (0..1) this frame, for the sprite's bob. */
+  stepM: number;
   fromX: number;
   fromY: number;
   toX: number;
@@ -398,6 +423,9 @@ interface Unit {
   shown: boolean;
   readonly el: HTMLDivElement;
   readonly hpEl: HTMLDivElement;
+  /** The ghost chunk behind the health (spec 0070 G), and the share it shows. */
+  readonly ghEl: HTMLDivElement;
+  ghostF: number;
   readonly shEl: HTMLDivElement;
   readonly mnEl: HTMLElement;
   readonly stEl: HTMLDivElement;
@@ -406,27 +434,29 @@ interface Unit {
 const STYLE_ID = 'mw-battle3d-style';
 const CSS = `
 .mw3-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-body, sans-serif)}
-.mw3-bar{position:absolute;width:62px;transform:translate(-50%,-100%);}
+.mw3-bar{position:absolute;left:0;top:0;width:62px;will-change:transform}
 .mw3-bar .frame{height:9px;background:rgba(14,11,8,.88);border:1px solid rgba(0,0,0,.9);border-radius:3px;position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.6)}
-.mw3-bar .hp{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .12s linear}
-.mw3-bar .sh{position:absolute;top:0;bottom:0;background:#dfe9f2;opacity:.95}
+.mw3-bar .hp,.mw3-bar .gh,.mw3-bar .sh{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left center}
+.mw3-bar .hp{border-radius:2px;transition:transform .12s linear}
+.mw3-bar .gh{background:#fff1d6;opacity:.85;transition:transform .45s cubic-bezier(.4,0,.6,1) .32s}
+.mw3-bar .sh{background:#dfe9f2;opacity:.95}
 .mw3-bar .mn{height:3px;margin-top:2px;background:rgba(14,11,8,.8);border-radius:2px;overflow:hidden}
-.mw3-bar .mn i{display:block;height:100%;background:#5aa0e6}
+.mw3-bar .mn i{display:block;height:100%;width:100%;background:#5aa0e6;transform-origin:left center}
 .mw3-bar .pips{position:absolute;left:50%;top:-11px;transform:translateX(-50%);font-size:10px;letter-spacing:1px;text-shadow:0 1px 2px #000}
 .mw3-bar .st{position:absolute;left:100%;top:-3px;margin-left:3px;display:flex;gap:2px}
 .mw3-bar .st b{width:11px;height:11px;border-radius:50%;border:1px solid #000;display:block;font:700 8px/9px sans-serif;color:#000;text-align:center}
-.mw3-num{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:22px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.8);animation:mw3float .95s ease-out forwards;white-space:nowrap}
+.mw3-num{position:absolute;left:0;top:0;font-weight:800;font-size:22px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.8);white-space:nowrap;will-change:transform,opacity;opacity:0}
+.mw3-num.crit{color:#ffd65a;-webkit-text-stroke:1px #5a3a00;text-shadow:0 2px 0 #000,0 0 10px rgba(255,190,60,.75)}
 .mw3-num.small{font-size:16px}
 .mw3-num.big{font-size:28px}
 .mw3-label{position:absolute;transform:translate(-50%,-100%);font-family:var(--font-display, serif);font-size:20px;color:#f6e7c4;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.9),0 0 16px var(--glow, transparent),0 0 4px var(--glow, transparent);animation:mw3label 1.2s ease-out forwards;white-space:nowrap;letter-spacing:.04em}
 .mw3-banner{position:absolute;left:0;right:0;top:44%;text-align:center;font-family:var(--font-display, serif);font-size:54px;color:#f0c96a;text-shadow:0 3px 0 #000,0 0 30px rgba(0,0,0,.9);animation:mw3banner 2.2s ease-out forwards;letter-spacing:.08em}
-@keyframes mw3float{0%{opacity:0;margin-top:6px;scale:1.35}12%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0;margin-top:-46px}}
 @keyframes mw3label{0%{opacity:0;margin-top:8px}15%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-14px}}
 @keyframes mw3banner{0%{opacity:0;scale:1.15}15%{opacity:1;scale:1}75%{opacity:1}100%{opacity:0}}
 .mw3-count{position:absolute;left:0;right:0;top:38%;text-align:center;font-family:var(--font-display, serif);font-size:120px;line-height:1;color:#f6e7c4;text-shadow:0 4px 0 #000,0 0 40px rgba(0,0,0,.9);animation:mw3count 1s ease-out forwards;pointer-events:none}
 .mw3-count.go{color:#f0c96a;font-size:96px;letter-spacing:.08em;animation-duration:1.1s}
 @keyframes mw3count{0%{opacity:0;scale:1.6}18%{opacity:1;scale:1}75%{opacity:1}100%{opacity:0;scale:.9}}
-@media (prefers-reduced-motion: reduce){.mw3-num,.mw3-label,.mw3-banner,.mw3-count{animation-duration:.01s}}
+@media (prefers-reduced-motion: reduce){.mw3-label,.mw3-banner,.mw3-count{animation-duration:.01s}}
 `;
 
 const STATUS_COLOR: Record<string, string> = {
@@ -471,6 +501,15 @@ const RENDERER_POOL: PooledRenderer[] = [];
 export const ARENA_POINT_LIGHTS = 13;
 /** Two: a library or battle view and the one replacing it can overlap for a moment. */
 const RENDERER_POOL_MAX = 2;
+
+/** Arenas whose shaders a pooled renderer already compiled (spec 0070 A). */
+const WARMED = new Set<string>();
+/** Real views open now (warm-up views don't count). */
+let liveViews = 0;
+const idle = (fn: () => void): void => {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 5000 });
+  else setTimeout(fn, 300);
+};
 
 function takeRenderer(): PooledRenderer {
   const free = RENDERER_POOL.pop();
@@ -543,7 +582,11 @@ export class BattleView3D {
   private raf = 0;
   private lastTime = 0;
   private destroyed = false;
-  private shake = 0;
+  /** The camera's jolt (spec 0070 G): size, when (effects clock), and its direction on screen. */
+  private shakeAmp = 0;
+  private shakeAt = -1e9;
+  private shakeDx = 1;
+  private shakeDy = 0;
   /**
    * Camera on an orbit around the board: `azimuth` is the angle from straight behind the
    * player's side (0 = centred, positive swings toward the right-hand corner), `pitch` the
@@ -578,13 +621,16 @@ export class BattleView3D {
   private pooled: PooledRenderer | null = null;
   /** The key light, whose shadow map shrinks on a slow machine. */
   private sun: DirectionalLight | null = null;
-  /**
-   * Automatic quality: 2 = full, 1 = no bloom, a 2048 shadow map and at most 1.5x resolution,
-   * 0 = also a render resolution of at most 1x.
-   * Steps down (never up) when frames stay slow, so a weak machine keeps the fight smooth.
-   */
-  private quality = 2;
+  /** Quality level 0 to 2 (see `applyQuality`); auto steps it with the frame rate (spec 0070 A). */
+  private quality = startLevel(GRAPHICS.quality);
   private perf = { frames: 0, ms: 0, since: 0 };
+  /** When auto quality last stepped down: it waits a while before trying a step up. */
+  private droppedAt = -1e9;
+  private offGraphics: (() => void) | null = null;
+  /** Counted in `liveViews` (a real view, not a warm-up). */
+  private counted = false;
+  /** Last frame drawn (for the frame cap). */
+  private drawnAt = 0;
   private resizeObs: ResizeObserver | null = null;
   private lastPr = 0;
   private flameAt = 0;
@@ -675,6 +721,9 @@ export class BattleView3D {
   private readonly camRight = new Vector3();
   private readonly shakeOff = new Vector3();
   private readonly camUp = new Vector3();
+  private readonly headAt = new Vector3();
+  /** Floating numbers in flight (spec 0070 G), moved each frame on the effects clock. */
+  private readonly nums: FloatNum[] = [];
 
   private constructor(opts: BattleViewOptions) {
     this.opts = { ...opts };
@@ -791,11 +840,13 @@ export class BattleView3D {
     // already holds most of them), then start drawing: no frozen first frame.
     const r = view.renderer;
     if (r) {
+      view.fx.prewarm();
       try {
         await Promise.all([r.compileAsync(view.scene, view.cam), r.compileAsync(view.fxScene, view.cam)]);
       } catch {
         // Compiling ahead is only a head start: the first frame compiles whatever is left.
       }
+      view.fx.clear();
     }
     if (!view.destroyed) view.start();
     return view;
@@ -805,8 +856,8 @@ export class BattleView3D {
    * Opens and closes an arena view off screen (in idle time at start up), so the pooled renderer
    * already holds the arena's, the ink's and the pixel passes' shaders when the first real view opens.
    */
-  static async warmUp(ctx: BattleViewOptions['ctx'], theme: string): Promise<void> {
-    if (RENDERER_POOL.length > 0) return;
+  static async warmUp(ctx: BattleViewOptions['ctx'], theme: string, force = false): Promise<void> {
+    if (RENDERER_POOL.length > 0 && !force) return;
     const host = document.createElement('div');
     host.setAttribute('aria-hidden', 'true');
     host.style.cssText = 'position:fixed;left:-10000px;top:0;width:480px;height:320px;pointer-events:none;';
@@ -820,6 +871,7 @@ export class BattleView3D {
         focus: 'board',
         benchSize: 0,
         theme,
+        warm: true,
       });
       // Two frames: the scene and the passes all draw once.
       await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
@@ -829,8 +881,31 @@ export class BattleView3D {
     }
   }
 
+  /**
+   * Warms each arena's shaders once (spec 0070 A), one at a time in idle moments, and only while no
+   * real view is open, so a battle on any arena opens with nothing left to compile.
+   */
+  static warmArenas(ctx: BattleViewOptions['ctx'], themes: readonly string[]): void {
+    const todo = themes.filter((t) => !WARMED.has(t));
+    const step = (): void => {
+      const theme = todo.shift();
+      if (!theme) return;
+      if (liveViews > 0) {
+        todo.unshift(theme);
+        setTimeout(() => idle(step), 4000);
+        return;
+      }
+      WARMED.add(theme);
+      void BattleView3D.warmUp(ctx, theme, true)
+        .catch(() => undefined)
+        .then(() => idle(step));
+    };
+    idle(step);
+  }
+
   play(result: BattleResult): void {
     if (this.destroyed || !this.renderer) return;
+    if (this.selected !== null) this.onSelect?.(null);
     this.select(null);
     this.liftedKey = null;
     for (const u of this.units.values()) this.removeUnit(u);
@@ -840,6 +915,7 @@ export class BattleView3D {
     this.fx.clear();
     this.sfx.clear();
     this.overlay.querySelectorAll('.mw3-num,.mw3-label,.mw3-banner,.mw3-count').forEach((n) => n.remove());
+    this.nums.length = 0;
     this.result = result;
     this.next = 0;
     this.cursor = 0;
@@ -1302,6 +1378,9 @@ export class BattleView3D {
     this.onProgress = null;
     this.onTeams = null;
     cancelAnimationFrame(this.raf);
+    if (this.counted) liveViews--;
+    this.counted = false;
+    this.offGraphics?.();
     this.detachInput?.();
     for (const u of this.units.values()) this.removeUnit(u);
     this.units.clear();
@@ -1344,6 +1423,8 @@ export class BattleView3D {
     const { width, height } = this.opts;
     const pooled = takeRenderer();
     const renderer = pooled.renderer;
+    this.counted = !this.opts.warm;
+    if (this.counted) liveViews++;
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(width, height);
     this.pooled = pooled;
@@ -1377,6 +1458,7 @@ export class BattleView3D {
     // Lineup mode too: dragging the board or floor turns the camera, while units are dragged by
     // their DOM handles, which sit outside this element.
     this.attachCameraInput(parent);
+    this.offGraphics = onGraphics(this.graphicsChanged);
   }
 
   /** Starts drawing, once `create` has the shaders ready. */
@@ -1405,7 +1487,9 @@ export class BattleView3D {
     this.sun = sun;
     sun.position.set(-3.2, 8.5, 5);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(4096, 4096);
+    // 2048 from the start (spec 0070 A); the lowest quality drops it to 1024.
+    const shadow = this.quality >= 1 ? 2048 : 1024;
+    sun.shadow.mapSize.set(shadow, shadow);
     sun.shadow.camera.left = -7;
     sun.shadow.camera.right = 7;
     sun.shadow.camera.top = 7;
@@ -1485,6 +1569,7 @@ export class BattleView3D {
    */
   private placeSprites(): void {
     const cam = this.ortho;
+    const calm = calmMotion();
     const torches = this.torches.map((t) => ({
       color: t.color,
       intensity: t.intensity,
@@ -1512,6 +1597,13 @@ export class BattleView3D {
         cam,
         this.camRight,
         this.camUp,
+        {
+          // Moved on whole screen pixels, so a walk glides between sprite pixels (spec 0070 B).
+          snap: PIXEL.worldPerPixel / Math.max(1, this.pixel?.k ?? 1),
+          // Leaning into a walk and a small hop per cell (spec 0070 C).
+          lean: u.alive ? u.runLean * 0.45 : 0,
+          bob: calm || !u.alive ? 0 : stepBob(u.stepM) * 1.2,
+        },
       );
       const sh = u.model.shading;
       const out = this.spriteShade;
@@ -1526,9 +1618,13 @@ export class BattleView3D {
     }
   }
 
+  /**
+   * Automatic quality (spec 0070 A): measured over 3 second windows once loading settles; steps down
+   * when frames stay slow and back up when they stay fast. A fixed quality from the menu never moves.
+   */
   private adaptQuality(now: number, dtMs: number): void {
     const p = this.perf;
-    if (this.quality === 0) return;
+    if (GRAPHICS.quality !== 'auto') return;
     if (p.since === 0) p.since = now + 2000; // let loading and shader compiles settle first
     // A hidden tab (or a hitch long enough to hit the cap) says nothing about rendering speed:
     // the browser throttles hidden tabs. Start the measurement over.
@@ -1546,21 +1642,38 @@ export class BattleView3D {
     p.frames = 0;
     p.ms = 0;
     p.since = now;
-    if (avg <= 28) return; // ~36 fps or better: keep the current quality
-    this.quality--;
-    if (this.quality === 1) {
-      if (this.pixel) this.pixel.bloom.enabled = false;
-      if (this.sun) {
-        this.sun.shadow.mapSize.set(2048, 2048);
-        this.sun.shadow.map?.dispose();
-        this.sun.shadow.map = null;
-      }
+    // A frame cap makes every frame look slow-ish: judge against the cap's own pace.
+    const capMs = GRAPHICS.frameCap ? 1000 / GRAPHICS.frameCap : 0;
+    const level = nextLevel(this.quality, Math.max(0, avg - Math.max(0, capMs - 16.7)), now - this.droppedAt);
+    if (level === this.quality) return;
+    if (level < this.quality) this.droppedAt = now;
+    this.applyQuality(level);
+    if (import.meta.env.DEV) console.info(`[battle] ${avg.toFixed(1)} ms a frame: quality ${level}`);
+  }
+
+  /**
+   * Quality level: 2 = full; 1 = no bloom and at most 1.5x resolution; 0 = also a 1024 shadow map and
+   * at most 1x resolution.
+   */
+  private applyQuality(level: number): void {
+    this.quality = level;
+    if (this.pixel) this.pixel.bloom.enabled = level >= 2;
+    const size = level >= 1 ? 2048 : 1024;
+    if (this.sun && this.sun.shadow.mapSize.x !== size) {
+      this.sun.shadow.mapSize.set(size, size);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
     }
     this.lastPr = 0;
     this.fitResolution();
-    if (import.meta.env.DEV)
-      console.info(`[battle] frames slow (${avg.toFixed(1)} ms): quality ${this.quality}`);
   }
+
+  /** The menu's graphics settings changed: a fixed quality applies at once, auto starts measuring again. */
+  private readonly graphicsChanged = (): void => {
+    if (this.destroyed) return;
+    this.perf = { frames: 0, ms: 0, since: 0 };
+    this.applyQuality(GRAPHICS.quality === 'auto' ? this.quality : startLevel(GRAPHICS.quality));
+  };
 
   private fitResolution(): void {
     const r = this.renderer;
@@ -1569,8 +1682,10 @@ export class BattleView3D {
     const onScreen = rect.width > 0 ? rect.width / this.opts.width : 1;
     // Quantise so sub-pixel layout jitter never triggers a resize loop. The scene draws at a low
     // resolution, so the quality steps leave the canvas alone.
-    const pr =
-      Math.round(Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75))) * 4) / 4;
+    // The quality level caps it (2, 1.5, 1), and the menu's resolution scale shrinks it.
+    const cap = this.quality >= 2 ? 2 : this.quality === 1 ? 1.5 : 1;
+    const full = Math.min(cap, Math.max(1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75)));
+    const pr = Math.round(Math.max(0.5, full * GRAPHICS.resolutionScale) * 4) / 4;
     if (pr === this.lastPr) return;
     this.lastPr = pr;
     r.setPixelRatio(pr);
@@ -1735,6 +1850,9 @@ export class BattleView3D {
   private readonly frame = (now: number): void => {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(this.frame);
+    // The menu's frame cap (spec 0070 N): skip display frames until the cap's interval has passed.
+    if (!capAllows(now, this.drawnAt, GRAPHICS.frameCap)) return;
+    this.drawnAt = now;
     const dtMs = Math.min(100, now - this.lastTime);
     this.lastTime = now;
     this.adaptQuality(now, dtMs);
@@ -1751,6 +1869,7 @@ export class BattleView3D {
       dtBattle *= 0.12;
     }
     this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed);
+    this.fx.particleScale = calmMotion() ? 0.5 : 1;
     this.fxSec += this.fxDt;
     // Take the bone layer off before events start or stop clips: the mixer remembers a bone's
     // pose when a clip first binds it, and that must be the clip pose, not the layered one.
@@ -1888,10 +2007,16 @@ export class BattleView3D {
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(this.lookTarget);
     const shake = this.shakeOff.set(0, 0, 0);
-    if (this.shake > 0) {
-      this.shake = Math.max(0, this.shake - dtMs / 1000);
-      const k = this.shake * 0.12 * this.shakeScale;
-      shake.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, 0);
+    // Directional shake (spec 0070 G): a jolt along the blow that rings down, a little wobble across it.
+    const st = this.fxSec - this.shakeAt;
+    if (this.shakeAmp > 0 && st < 0.7) {
+      const env = this.shakeAmp * Math.exp(-st * 9) * this.shakeScale;
+      const along = Math.cos(st * 44) * env;
+      const across = Math.sin(st * 61 + 1.3) * 0.25 * env;
+      shake
+        .copy(this.camRight)
+        .multiplyScalar(this.shakeDx * along - this.shakeDy * across)
+        .addScaledVector(this.camUp, this.shakeDy * along + this.shakeDx * across);
     }
     if (this.pixel) {
       this.placeOrtho(shake);
@@ -1920,6 +2045,34 @@ export class BattleView3D {
       if (this.next >= r.events.length && this.cursor >= r.ticks + TAIL_SEC * this.tps) this.finish(r);
     }
   };
+
+  /** Jolt the camera by `k` along `dir` (world, the way the blow travels), unless a bigger jolt is still ringing. */
+  private kick(k: number, dir?: Vector3): void {
+    const amp = k * 0.16 * (calmMotion() ? 0.3 : 1);
+    const left = this.shakeAmp * Math.exp(-(this.fxSec - this.shakeAt) * 9);
+    if (amp < left) return;
+    this.shakeAmp = amp;
+    this.shakeAt = this.fxSec;
+    let dx = dir ? dir.dot(this.camRight) : Math.random() - 0.5;
+    let dy = dir ? dir.dot(this.camUp) : Math.random() - 0.5;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-4) {
+      dx = 1;
+      dy = 0;
+    } else {
+      dx /= len;
+      dy /= len;
+    }
+    // The camera moves against the blow, so the picture jolts with it.
+    this.shakeDx = -dx;
+    this.shakeDy = -dy;
+  }
+
+  /** Hold the fight a beat on a heavy blow (hitstop); none under reduced motion. */
+  private stall(sec: number): void {
+    if (calmMotion()) return;
+    this.hitstop = Math.max(this.hitstop, sec);
+  }
 
   private finish(r: BattleResult): void {
     this.ended = true;
@@ -2050,8 +2203,24 @@ export class BattleView3D {
     const c = this.cursor;
     const span = u.moveEnd - u.moveStart;
     let m = span > 0 ? Math.min(1, Math.max(0, (c - u.moveStart) / span)) : 1;
-    // Dashes and pushes (a few ticks) ease in and out instead of sliding at a constant rate.
-    if (span <= 3) m = m * m * (3 - 2 * m);
+    // Dashes and pushes (a few ticks) ease in and out instead of sliding at a constant rate; walks
+    // ease in from rest and out to rest, and carry their speed through the cells between (spec 0070 C).
+    m = span <= 3 ? weightedStep(m, true, true) : weightedStep(m, u.easeIn, u.easeOut);
+    u.stepM = span > 3 && c < u.moveEnd ? m : 0;
+    if (u.arrivePuff && c >= u.moveEnd && u.alive) {
+      u.arrivePuff = false;
+      // Planting both feet at the end of a walk kicks up a little dust.
+      const at = this.cellToWorld(u.toX, u.toY, this.v).setY(0.08);
+      this.fx.ring(at.clone(), 0.12, 0.4, '#cbb89a', this.fxSec, 0.35, 0.35);
+      this.fx.particlesAt(at, '#bfae92', this.fxSec, {
+        count: calmMotion() ? 2 : 5,
+        spread: 0.16,
+        speed: 0.35,
+        rise: 0.12,
+        life: 0.45,
+        size: 0.1,
+      });
+    }
     this.cellToWorld(u.fromX + (u.toX - u.fromX) * m, u.fromY + (u.toY - u.fromY) * m, this.v);
     u.group.position.set(this.v.x, this.v.y, this.v.z);
     // Run while travelling a normal step; dashes are too quick to animate.
@@ -2902,7 +3071,10 @@ export class BattleView3D {
     hpEl.style.background = e.team === 'player' ? palette.heal : palette.life;
     const shEl = document.createElement('div');
     shEl.className = 'sh';
-    frame.append(hpEl, shEl);
+    // The ghost chunk (spec 0070 G): the health just lost, held a moment, then drained.
+    const ghEl = document.createElement('div');
+    ghEl.className = 'gh';
+    frame.append(ghEl, hpEl, shEl);
     const mn = document.createElement('div');
     mn.className = 'mn';
     const mnEl = document.createElement('i');
@@ -2948,6 +3120,10 @@ export class BattleView3D {
       yaw: e.team === 'player' ? Math.PI : 0,
       targetYaw: e.team === 'player' ? Math.PI : 0,
       turn: null,
+      easeIn: true,
+      easeOut: true,
+      arrivePuff: false,
+      stepM: 0,
       fromX: e.cell.x,
       fromY: e.cell.y,
       toX: e.cell.x,
@@ -3003,6 +3179,8 @@ export class BattleView3D {
       shown: false,
       el,
       hpEl,
+      ghEl,
+      ghostF: 1,
       shEl,
       mnEl,
       stEl,
@@ -3042,10 +3220,16 @@ export class BattleView3D {
 
   private updateBars(u: Unit): void {
     const total = Math.max(u.maxHp, u.hp + u.shield, 1);
-    u.hpEl.style.width = `${(100 * Math.max(0, u.hp)) / total}%`;
-    u.shEl.style.left = `${(100 * Math.max(0, u.hp)) / total}%`;
-    u.shEl.style.width = `${(100 * Math.max(0, u.shield)) / total}%`;
-    u.mnEl.style.width = u.maxMana > 0 ? `${(100 * Math.min(u.mana, u.maxMana)) / u.maxMana}%` : '0%';
+    const hp = Math.max(0, u.hp) / total;
+    u.hpEl.style.transform = `scaleX(${hp})`;
+    u.shEl.style.transform = `translateX(${hp * 100}%) scaleX(${Math.max(0, u.shield) / total})`;
+    u.mnEl.style.transform = `scaleX(${u.maxMana > 0 ? Math.min(u.mana, u.maxMana) / u.maxMana : 0})`;
+    // Lost health stays as a pale chunk that drains after a beat; healing pulls it up at once.
+    if (hp !== u.ghostF) {
+      u.ghEl.style.transition = hp > u.ghostF ? 'none' : '';
+      u.ghEl.style.transform = `scaleX(${hp})`;
+      u.ghostF = hp;
+    }
     u.el.style.display = u.alive ? '' : 'none';
     this.applyStealth(u);
     u.stEl.replaceChildren(
@@ -3127,17 +3311,15 @@ export class BattleView3D {
   }
 
   private layoutOverlay(): void {
+    const head = this.headAt;
     for (const u of this.units.values()) {
       if (!u.alive || !u.group.visible) continue;
-      const head = new Vector3(
-        u.group.position.x,
-        u.group.position.y + this.heightOf(u) + 0.3,
-        u.group.position.z,
-      );
+      head.set(u.group.position.x, u.group.position.y + this.heightOf(u) + 0.3, u.group.position.z);
       const s = this.project(head);
-      u.el.style.left = `${s.x}px`;
-      u.el.style.top = `${s.y}px`;
+      // Moved with a transform (no layout), on whole pixels so the bar's edges stay crisp.
+      u.el.style.transform = `translate3d(${Math.round(s.x)}px,${Math.round(s.y)}px,0) translate(-50%,-100%)`;
     }
+    this.layoutNumbers();
   }
 
   /** Sparks of a blow, in the attacker's faction style. */
@@ -3208,28 +3390,64 @@ export class BattleView3D {
     }
   }
 
-  private text(u: Unit, text: string, color: string, size: '' | 'small' | 'big' = ''): void {
+  private text(u: Unit, text: string, color: string, size: '' | 'small' | 'big' | 'crit' = ''): void {
     if (!this.showNumbers) return;
-    const head = new Vector3(
-      u.group.position.x,
-      u.group.position.y + this.heightOf(u) * 0.8,
-      u.group.position.z,
-    );
-    const s = this.project(head);
     const el = document.createElement('div');
-    el.className = `mw3-num ${size}`;
+    el.className = size === 'crit' ? 'mw3-num big crit' : `mw3-num ${size}`;
     el.textContent = text;
-    el.style.color = color;
+    if (size !== 'crit') el.style.color = color;
     // Numbers that arrive together fan out left, right and up instead of piling on one spot.
-    const t = performance.now();
+    const t = this.fxSec;
     const st = this.numStack.get(u.uid);
-    const n = st && t - st.at < 420 ? st.n + 1 : 0;
+    const n = st && t - st.at < 0.42 ? st.n + 1 : 0;
     this.numStack.set(u.uid, { n, at: t });
     const lane = [0, -1, 1, -0.5, 0.5][n % 5] ?? 0;
-    el.style.left = `${s.x + lane * 30 + (Math.random() - 0.5) * 8}px`;
-    el.style.top = `${s.y - Math.floor(n / 3) * 16}px`;
     this.overlay.appendChild(el);
-    window.setTimeout(() => el.remove(), 1000);
+    this.nums.push({
+      el,
+      uid: u.uid,
+      at: t,
+      life: size === 'crit' ? 1.25 : size === 'big' ? 1.1 : 0.95,
+      lane: lane * 28 + (Math.random() - 0.5) * 8,
+      drift: (lane || (Math.random() < 0.5 ? -0.5 : 0.5)) * 22,
+      lift: Math.floor(n / 3) * 16,
+      big: size === 'crit' || size === 'big',
+      x: Number.NaN,
+      y: Number.NaN,
+    });
+  }
+
+  /**
+   * Floating numbers (spec 0070 G): each follows its unit, rises in an arc that falls off to the side,
+   * pops in and fades out, all on the effects clock, so pause holds them and speed hurries them.
+   */
+  private layoutNumbers(): void {
+    const calm = calmMotion();
+    let w = 0;
+    for (const f of this.nums) {
+      const age = this.fxSec - f.at;
+      if (age >= f.life) {
+        f.el.remove();
+        continue;
+      }
+      this.nums[w++] = f;
+      const u = this.units.get(f.uid);
+      if (u && u.group.visible) {
+        this.headAt.set(u.group.position.x, u.group.position.y + this.heightOf(u) * 0.8, u.group.position.z);
+        const s = this.project(this.headAt);
+        f.x = s.x;
+        f.y = s.y;
+      }
+      if (Number.isNaN(f.x)) continue;
+      const p = age / f.life;
+      const rise = calm ? 0 : (f.big ? 78 : 62) * (2 * p - p * p);
+      const side = calm ? 0 : f.drift * p * p;
+      const pop = calm ? 1 : age < 0.1 ? 1.35 - 3.5 * age : 1;
+      const alpha = age < 0.06 ? age / 0.06 : p > 0.7 ? (1 - p) / 0.3 : 1;
+      f.el.style.opacity = String(Math.max(0, Math.min(1, alpha)));
+      f.el.style.transform = `translate3d(${Math.round(f.x + f.lane + side)}px,${Math.round(f.y - f.lift - rise)}px,0) translate(-50%,-50%) scale(${pop})`;
+    }
+    this.nums.length = w;
   }
 
   private label(u: Unit, text: string, color?: string): void {
@@ -3280,6 +3498,11 @@ export class BattleView3D {
       case 'unitMoved': {
         const u = this.units.get(e.uid);
         if (!u) return;
+        // A walk that carries on from the step before needs no ease in; one that goes on needs no ease out.
+        const walking = e.forced !== true && e.arriveTick - e.tick > 3;
+        u.easeIn = !(walking && u.moveEnd - u.moveStart > 3 && e.tick <= u.moveEnd + 1);
+        u.easeOut = !this.moveAhead.has(e);
+        u.arrivePuff = walking && u.easeOut;
         u.fromX = e.from.x;
         u.fromY = e.from.y;
         u.toX = e.to.x;
@@ -3392,7 +3615,7 @@ export class BattleView3D {
             tps: this.tps,
             chest: (c) => this.chest(c as Unit),
             shake: (k) => {
-              this.shake = Math.max(this.shake, k);
+              this.kick(k);
             },
           },
           look,
@@ -3416,7 +3639,7 @@ export class BattleView3D {
         const color =
           e.damageType === 'magic' ? '#c9a8ff' : e.damageType === 'true' ? palette.gold : '#ffffff';
         // A critical hit (spec 0034): large, yellow, with a '!'.
-        if (amount > 0 && e.crit) this.text(u, `${amount}!`, '#f2c14e', 'big');
+        if (amount > 0 && e.crit) this.text(u, `${amount}!`, '#ffd65a', 'crit');
         else if (amount > 0)
           this.text(u, String(amount), color, minor ? 'small' : amount >= 300 ? 'big' : '');
         else if (e.blocked) this.text(u, 'blocked', '#cfe4f5', 'small');
@@ -3459,8 +3682,13 @@ export class BattleView3D {
         if (src && src !== u && u.alive && !minor) u.focus = src.uid;
         if (plan.tier === 'heavy' || plan.tier === 'kill') {
           // A heavy blow or a kill stalls the fight a beat and nudges the camera.
-          this.hitstop = Math.max(this.hitstop, plan.tier === 'kill' ? 0.085 : 0.06);
-          this.shake = Math.max(this.shake, plan.tier === 'kill' ? 0.14 : 0.1);
+          this.stall(plan.tier === 'kill' ? 0.085 : 0.06);
+          this.kick(plan.tier === 'kill' ? 0.14 : 0.1, u.knockDir);
+          // A shockwave on the ground and a white flash on the struck body (spec 0070 G).
+          const feet = this.v.copy(u.group.position).setY(0.09);
+          this.fx.ring(feet.clone(), 0.2, plan.tier === 'kill' ? 1.1 : 0.8, '#fff6e6', now, 0.32, 0.75);
+          u.hitPop = true;
+          u.hitPeak = Math.max(u.hitPeak, 1.4);
         }
         if (plan.tier === 'guard')
           this.fx.bubble(this.chest(u), 0.4, 0.56, GUARD_COLOR, now, 0.28, 0.5, () =>
@@ -3523,7 +3751,7 @@ export class BattleView3D {
           }
           if (feel.weight >= 1.25) {
             // Heavy blows stall the fight a beat and thump the ground under the target.
-            this.hitstop = Math.max(this.hitstop, 0.04 * feel.weight);
+            this.stall(0.04 * feel.weight);
             const ground = u.group.position.clone().setY(0.08);
             this.fx.ring(ground, 0.15, 0.45 * feel.weight, '#d8c4a0', now, 0.35, 0.55);
             this.fx.particlesAt(ground, '#b5a38a', now, {
@@ -3536,7 +3764,7 @@ export class BattleView3D {
               size: 0.12,
             });
           }
-          this.shake = Math.max(this.shake, 0.04 * feel.weight);
+          this.kick(0.04 * feel.weight, u.knockDir);
         }
         if (e.cause === 'attack' && src) this.debris(src.look.feel, this.chest(u), now);
         else if (e.cause === 'attack')

@@ -3,6 +3,7 @@
  * with the audio engine (`src/audio`); the settings screen shows both.
  */
 import { useEffect, useState } from 'react';
+import { setGraphics, type FrameCap, type QualityMode } from '../render3d/graphics';
 import type { BattleSpeed } from '../render3d/types';
 
 export interface GameSettings {
@@ -18,6 +19,16 @@ export interface GameSettings {
   readonly damageNumbers: boolean;
   /** The damage report starts open in battle. */
   readonly showDamageReport: boolean;
+  /** Graphics quality (spec 0070 N): auto steps down and back up with the frame rate. */
+  readonly quality: QualityMode;
+  /** Share of the full render resolution: 0.5, 0.75 or 1. */
+  readonly resolutionScale: number;
+  /** Most frames per second: 30, 60, or 0 for no cap. */
+  readonly frameCap: FrameCap;
+  /** Calmer motion: less shake, no hitstop, fewer particles, no screen wipes or director moves. */
+  readonly reduceMotion: boolean;
+  /** The battle director camera (spec 0070 H). */
+  readonly directorCamera: boolean;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -27,6 +38,11 @@ export const DEFAULT_SETTINGS: GameSettings = {
   screenShake: true,
   damageNumbers: true,
   showDamageReport: true,
+  quality: 'auto',
+  resolutionScale: 1,
+  frameCap: 0,
+  reduceMotion: false,
+  directorCamera: true,
 };
 
 const KEY = 'marchwright:settings';
@@ -47,6 +63,11 @@ function read(): GameSettings {
       screenShake: bool(v.screenShake, DEFAULT_SETTINGS.screenShake),
       damageNumbers: bool(v.damageNumbers, DEFAULT_SETTINGS.damageNumbers),
       showDamageReport: bool(v.showDamageReport, DEFAULT_SETTINGS.showDamageReport),
+      quality: v.quality === 'low' || v.quality === 'medium' || v.quality === 'high' ? v.quality : 'auto',
+      resolutionScale: v.resolutionScale === 0.5 || v.resolutionScale === 0.75 ? v.resolutionScale : 1,
+      frameCap: v.frameCap === 30 || v.frameCap === 60 ? v.frameCap : 0,
+      reduceMotion: bool(v.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
+      directorCamera: bool(v.directorCamera, DEFAULT_SETTINGS.directorCamera),
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -55,6 +76,20 @@ function read(): GameSettings {
 
 let current = read();
 const listeners = new Set<(s: GameSettings) => void>();
+
+/** The 3D views read graphics options from their own module (no UI import there). */
+function pushGraphics(s: GameSettings): void {
+  setGraphics({
+    quality: s.quality,
+    resolutionScale: s.resolutionScale,
+    frameCap: s.frameCap,
+    reduceMotion: s.reduceMotion,
+    director: s.directorCamera,
+  });
+  if (typeof document !== 'undefined')
+    document.documentElement.classList.toggle('calm-motion', s.reduceMotion);
+}
+pushGraphics(current);
 
 export function getSettings(): GameSettings {
   return current;
@@ -67,6 +102,7 @@ export function setSettings(patch: Partial<GameSettings>): void {
   } catch {
     // Blocked storage: the change holds for this visit only.
   }
+  pushGraphics(current);
   for (const fn of listeners) fn(current);
 }
 

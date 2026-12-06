@@ -247,12 +247,106 @@ export function SettingsScreen() {
           />
         </Row>
 
+        <h3 className="set-section">Graphics</h3>
+        <Row
+          label="Quality"
+          hint="Auto lowers the detail when frames slow down and raises it again when they recover"
+        >
+          <Seg
+            label="Quality"
+            value={s.quality}
+            options={[
+              ['auto', 'Auto'],
+              ['low', 'Low'],
+              ['medium', 'Medium'],
+              ['high', 'High'],
+            ]}
+            onChange={(v) => setSettings({ quality: v })}
+          />
+        </Row>
+        <Row
+          label="Resolution"
+          hint="Lower draws fewer pixels: smoother on a weak machine, softer to look at"
+        >
+          <Seg
+            label="Resolution"
+            value={s.resolutionScale}
+            options={[
+              [0.5, '50%'],
+              [0.75, '75%'],
+              [1, '100%'],
+            ]}
+            onChange={(v) => setSettings({ resolutionScale: v })}
+          />
+        </Row>
+        <Row label="Frame cap" hint="A cap saves battery and keeps a laptop cool">
+          <Seg
+            label="Frame cap"
+            value={s.frameCap}
+            options={[
+              [30, '30'],
+              [60, '60'],
+              [0, 'Off'],
+            ]}
+            onChange={(v) => setSettings({ frameCap: v })}
+          />
+        </Row>
+        <Row
+          label="Director camera"
+          hint="The camera sweeps in, leans toward big spells and slows the final blow; any drag or wheel takes it back"
+        >
+          <Toggle
+            label="Director camera"
+            on={s.directorCamera}
+            onChange={(v) => setSettings({ directorCamera: v })}
+          />
+        </Row>
+        <Row
+          label="Reduce motion"
+          hint="Less shake, no hit pauses, fewer particles, plain fades between screens"
+        >
+          <Toggle
+            label="Reduce motion"
+            on={s.reduceMotion}
+            onChange={(v) => setSettings({ reduceMotion: v })}
+          />
+        </Row>
+
         <footer className="set-foot">
           <button className="btn" onClick={() => setSettings(DEFAULT_SETTINGS)}>
-            Reset battle and display
+            Reset battle, display and graphics
           </button>
         </footer>
       </section>
     </div>
+  );
+}
+
+/** A segmented single choice (a radio group of buttons). */
+function Seg<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <span className="speed-group" role="radiogroup" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button
+          key={String(v)}
+          className={`seg ${value === v ? 'on' : ''}`}
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => onChange(v)}
+        >
+          {text}
+        </button>
+      ))}
+    </span>
   );
 }

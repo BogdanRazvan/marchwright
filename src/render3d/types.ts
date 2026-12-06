@@ -26,6 +26,8 @@ export interface UnitInspect {
 
 export interface BattleViewOptions {
   ctx: GameCtx;
+  /** An off-screen view that only warms shaders (spec 0070 A). */
+  warm?: boolean;
   width: number; // logical px; battle views follow their container through BattleView3D.resize
   height: number; // logical px
   /**

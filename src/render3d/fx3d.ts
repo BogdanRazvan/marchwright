@@ -363,8 +363,12 @@ export class Fx3D {
     t.push(tip, base, now);
   }
 
+  /** Share of particles spawned (spec 0070 N: reduced motion halves them); a single one always shows. */
+  particleScale = 1;
+
   particlesAt(at: Vector3, color: string | number | Color, now: number, o: ParticleOpts = {}): void {
-    const count = o.count ?? 10;
+    const want = o.count ?? 10;
+    const count = want <= 1 ? want : Math.max(1, Math.round(want * this.particleScale));
     for (let i = 0; i < count; i++) {
       const p = this.acquireParticle(o.star ?? false);
       const a = Math.random() * Math.PI * 2;
@@ -708,6 +712,23 @@ export class Fx3D {
           });
         }
       }
+    }
+  }
+
+  /**
+   * Fill the pools ahead of a fight (spec 0070 A) and leave the meshes visible far below the board, so
+   * compiling the scene compiles their shaders too; `clear` hides them again. The first heavy blow then
+   * allocates nothing and compiles nothing.
+   */
+  prewarm(): void {
+    const far = new Vector3(0, -40, 0);
+    for (let i = 0; i < 6; i++) {
+      this.ring(far, 0.1, 0.2, '#ffffff', 0, 0.01);
+      this.slash(far, this.up, '#ffffff', 0);
+    }
+    for (let i = 0; i < 3; i++) {
+      this.bubble(far, 0.1, 0.2, '#ffffff', 0, 0.01);
+      this.beam(far, this.tmp.set(0, -41, 0), '#ffffff', 0);
     }
   }
 

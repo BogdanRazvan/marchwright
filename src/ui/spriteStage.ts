@@ -87,6 +87,11 @@ interface Live {
   /** Share of the canvas height the idle figure fills. */
   fill: number;
   drawnKey: string;
+  /** Client size, kept by a ResizeObserver (reading it every frame would force layout). */
+  w: number;
+  h: number;
+  /** On screen: off-screen figures skip their frames (spec 0070 A). */
+  seen: boolean;
 }
 
 /** The idle box of a typical standing unit: the size every figure is scaled against. */
@@ -109,8 +114,12 @@ function draw(l: Live, now: number): void {
     index = 0;
   }
   const dpr = window.devicePixelRatio || 1;
-  const cw = Math.max(1, Math.round(l.canvas.clientWidth * dpr));
-  const ch = Math.max(1, Math.round(l.canvas.clientHeight * dpr));
+  if (l.w < 0) {
+    l.w = l.canvas.clientWidth;
+    l.h = l.canvas.clientHeight;
+  }
+  const cw = Math.max(1, Math.round(l.w * dpr));
+  const ch = Math.max(1, Math.round(l.h * dpr));
   const key = `${l.role}|${index}|${cw}x${ch}`;
   if (key === l.drawnKey) return;
   l.drawnKey = key;
@@ -161,7 +170,7 @@ export function spriteSpan(unit: string, size: number): { top: number; bottom: n
 }
 
 function loop(now: number): void {
-  for (const l of live) if (l.animate || l.drawnKey === '') draw(l, now);
+  for (const l of live) if (l.seen && (l.animate || l.drawnKey === '')) draw(l, now);
   raf = live.size ? requestAnimationFrame(loop) : 0;
 }
 
@@ -184,13 +193,27 @@ export function attachSprite(
     animate: opts.animate ?? true,
     fill: opts.fill ?? DEFAULT_FILL,
     drawnKey: '',
+    w: -1,
+    h: -1,
+    seen: true,
   };
   live.add(l);
-  const ro = new ResizeObserver(() => {
+  const ro = new ResizeObserver((entries) => {
+    const box = entries[entries.length - 1]?.contentRect;
+    l.w = box ? box.width : -1;
+    l.h = box ? box.height : -1;
     l.drawnKey = '';
     if (!l.animate) draw(l, performance.now());
   });
   ro.observe(canvas);
+  const io =
+    typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver((entries) => {
+          const e = entries[entries.length - 1];
+          if (e) l.seen = e.isIntersecting;
+        })
+      : null;
+  io?.observe(canvas);
   draw(l, performance.now());
   if (!raf) raf = requestAnimationFrame(loop);
   return {
@@ -203,6 +226,7 @@ export function attachSprite(
     },
     dispose() {
       ro.disconnect();
+      io?.disconnect();
       live.delete(l);
     },
   };

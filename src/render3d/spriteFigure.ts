@@ -113,6 +113,8 @@ uniform vec3 uEdge;
 uniform float uDissolve;
 uniform float uStealth;
 uniform float uMask;
+uniform float uLean;
+uniform float uAnchorY;
 varying vec2 vUv;
 float mwHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 mwLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
@@ -120,6 +122,10 @@ void main() {
   ivec2 size = ivec2(uSize);
   ivec2 t = clamp(ivec2(floor(vUv * uSize)), ivec2(0), size - 1);
   t.y = size.y - 1 - t.y;
+  // Lean (spec 0070 C): each row above the feet shifts a whole sprite pixel at a time, the pixel
+  // artist's lean, so pixels stay square.
+  t.x -= int(floor(uLean * max(0.0, uAnchorY - float(t.y)) + 0.5));
+  if (t.x < 0 || t.x >= size.x) discard;
   if (uFlip > 0.5) t.x = size.x - 1 - t.x;
   vec4 c = texelFetch(tAtlas, ivec2(uCell) + t, 0);
   if (c.a < 0.5) discard;
@@ -158,6 +164,8 @@ export class SpriteCard {
     uEdge: { value: Color };
     uDissolve: { value: number };
     uStealth: { value: number };
+    uLean: { value: number };
+    uAnchorY: { value: number };
   };
   private readonly at = new Vector3();
   private readonly dir = new Vector3();
@@ -188,6 +196,8 @@ export class SpriteCard {
         uDissolve: { value: 0 },
         uStealth: { value: 0 },
         uMask: { value: SPRITE_MASK },
+        uLean: { value: 0 },
+        uAnchorY: { value: def.anchor.y },
       },
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -290,6 +300,7 @@ export class SpriteCard {
     cam: Camera,
     right: Vector3,
     up: Vector3,
+    motion: { snap?: number; lean?: number; bob?: number } = {},
   ): void {
     const cell = this.atlas.cells[frame.role][frame.index] ?? this.atlas.cells.idle[0] ?? [0, 0];
     this.uni.uCell.value.set(cell[0], cell[1]);
@@ -297,14 +308,19 @@ export class SpriteCard {
     if (side > FLIP_DEADBAND) this.facing = 1;
     else if (side < -FLIP_DEADBAND) this.facing = -1;
     this.uni.uFlip.value = this.facing < 0 ? 1 : 0;
+    // Positive lean tips the top the way the figure faces (sprite pixels per row).
+    this.uni.uLean.value = (motion.lean ?? 0) * this.facing;
     const px = PIXEL.worldPerPixel;
     const { w, h } = this.def.size;
-    // The anchor onto the pixel grid (the camera is snapped so pixel edges sit on multiples of px).
-    const a = this.at.copy(anchor);
+    // The anchor onto the pixel grid (the camera is snapped so pixel edges sit on multiples of the
+    // screen pixel). Snapping to whole screen pixels rather than whole sprite pixels (spec 0070 B)
+    // moves a figure smoothly while its art stays in square blocks.
+    const snap = motion.snap ?? px;
+    const a = this.at.copy(anchor).addScaledVector(up, (motion.bob ?? 0) * px);
     const r = a.dot(right);
     const u = a.dot(up);
-    a.addScaledVector(right, Math.round(r / px) * px - r);
-    a.addScaledVector(up, Math.round(u / px) * px - u);
+    a.addScaledVector(right, Math.round(r / snap) * snap - r);
+    a.addScaledVector(up, Math.round(u / snap) * snap - u);
     // The frame's feet point sits at the anchor; a flipped frame mirrors around the canvas centre.
     const ax = this.facing < 0 ? w - this.def.anchor.x : this.def.anchor.x;
     a.addScaledVector(right, (w / 2 - ax) * px);

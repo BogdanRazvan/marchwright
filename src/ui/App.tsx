@@ -76,7 +76,10 @@ function usePrewarmArenas(): void {
     prewarmArenas([...(first ? [first] : []), ...acts, ...ARENA_THEME_IDS]);
     // Warm a renderer's shaders once, off screen, when the browser is idle.
     const warm = (): void => {
-      void BattleView3D.warmUp(ctx, first ?? 'dungeon').catch(() => undefined);
+      void BattleView3D.warmUp(ctx, first ?? 'dungeon')
+        .catch(() => undefined)
+        // Then every other arena, one at a time while nothing is on screen (spec 0070 A).
+        .then(() => BattleView3D.warmArenas(ctx, [first ?? 'dungeon', ...acts, ...ARENA_THEME_IDS]));
     };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 3000 });
     else setTimeout(warm, 500);

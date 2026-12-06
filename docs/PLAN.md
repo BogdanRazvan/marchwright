@@ -2327,3 +2327,15 @@ still shows the scout's report and clicking still lights every place of that kin
 
 Your note: a lit legend kind hid the places you can march to now. With a kind lit, the places of other kinds
 still fade, but the ones you can pick this floor stay at full strength. UI only.
+
+## Change: battle polish, part 1 (2026-12-06, spec 0070 A, B, C, G, N)
+
+From the "smoother and better looking" suggestions you picked A to N except F, K and L. This first part: the
+fight is simulated in a worker while the arena loads; health bars, numbers and the progress bar move by
+transform; effects pools and every arena's shaders are warmed ahead; off-screen UI figures stop drawing. The
+shadow map starts at 2048 and auto quality now steps back up as well as down. Figures glide on whole screen
+pixels, ease into and out of walks (full speed between chained cells), lean and hop a little, and puff dust
+when they stop. Hits jolt the camera along the blow, heavy ones ring a shockwave and flash white; numbers
+follow their unit in an arc (gold crits) on the effects clock; health bars keep a draining ghost chunk. The
+settings screen has a Graphics section: quality, resolution, frame cap, director camera, reduce motion.
+No balance change (rendering only).
