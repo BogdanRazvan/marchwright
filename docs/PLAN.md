@@ -2446,6 +2446,6 @@ houses, pastures and orchard trees reach the battle land as houses, fields and t
 ## Change: gold and the board slot in one pill (2026-12-06, spec 0074)
 
 Option I of the gold and slot design round: gold and the slot leave their two boxes for one slim paper
-pill, "10 gold | + slot 6", where the slot is a filled green button with one soft shadow so it
+pill, "10 gold | + slot 6", where the slot is a dark button in the line pill's black, with one soft shadow, so it
 reads as clickable. Short of gold it goes flat and dashed with "3 more gold"; all bought shows only the
 gold. The Fight swords are shorter. No balance change.

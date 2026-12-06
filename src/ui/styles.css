@@ -5606,29 +5606,30 @@ h3 {
   gap: 6px;
   min-height: 32px;
   padding: 2px 14px 2px 12px;
-  border: 0;
+  /* the line pill's dark glass; denser, since the cream pill behind it lightens it */
+  border: 1px solid var(--gilt-faint);
   border-radius: 999px;
-  background: #2f5a22;
-  color: #fbf3df;
+  background: rgba(14, 11, 8, 0.86);
+  color: var(--parchment);
   font: inherit;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   /* a filled button with one soft shadow: plainly pressable, nothing else */
-  box-shadow: 0 2px 6px rgba(30, 50, 20, 0.35);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
   transition:
     background var(--t-fast),
     box-shadow var(--t-fast),
     transform var(--t-fast);
 }
 .pm-slot:hover:not(:disabled) {
-  background: #3a6c2b;
-  box-shadow: 0 4px 10px rgba(30, 50, 20, 0.35);
+  background: rgba(14, 11, 8, 0.96);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
   transform: translateY(-1px);
 }
 .pm-slot:active:not(:disabled) {
   transform: none;
-  box-shadow: 0 1px 2px rgba(30, 50, 20, 0.35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 .pm-slot:focus-visible {
   outline: 3px solid var(--pm-red);
