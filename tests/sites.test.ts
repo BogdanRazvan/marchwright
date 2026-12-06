@@ -74,9 +74,10 @@ describe('excursion gates (spec 0071 AC-1, AC-2)', () => {
       const roads = actNodes(map).flatMap((n) =>
         n.next.map((c) => [n.floor, n.col, map.nodes[c]!.col] as const),
       );
+      let crossed = 0;
       for (const a of roads)
-        for (const b of roads)
-          if (a[0] === b[0]) expect((a[1] - b[1]) * (a[2] - b[2])).toBeGreaterThanOrEqual(0);
+        for (const b of roads) if (a[0] === b[0] && (a[1] - b[1]) * (a[2] - b[2]) < 0) crossed++;
+      expect(crossed).toBe(0);
     }
   });
 });

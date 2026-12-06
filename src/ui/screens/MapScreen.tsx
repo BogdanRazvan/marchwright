@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  availableNodes,
+  actNodes,
+  choices,
   givesUp,
   hoardGold,
   tollBlocked,
@@ -13,7 +14,17 @@ import {
 import { ItemIcon, UnitPortrait } from '../components/info';
 import { NODE_ICON_SIZE, nodeIcons } from '../nodeIcons';
 import { nodeColors } from '../theme';
-import { nodeLabel, placeGains, placeRisks, prizeLabel, scoutLine, stars, tollLabel } from '../format';
+import {
+  nodeLabel,
+  placeGains,
+  placeRisks,
+  prizeLabel,
+  scoutLine,
+  sitePrize,
+  stars,
+  tollLabel,
+} from '../format';
+import { SiteView } from './SiteView';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { ActFloor, PanelButtons, RunStats } from '../components/TopBar';
 import { roadPath, type Pt } from '../mapRoads';
@@ -101,7 +112,7 @@ export function MapScreen() {
   const pos = (n: MapNode): Pt => placeAt(n, map0, W, H);
   // Every road once; one that crosses from one lane to another does so on a bridge (spec 0062).
   const roads = map0
-    ? Object.values(map0.nodes).flatMap((n) =>
+    ? actNodes(map0).flatMap((n) =>
         n.next.flatMap((c) => {
           const child = map0.nodes[c];
           if (!child) return [];
@@ -109,14 +120,15 @@ export function MapScreen() {
         }),
       )
     : [];
-  const reachable = run ? availableNodes(run.map, run.path) : [];
+  // Spec 0071: taken gates are left out; inside a site the site view has its own choices.
+  const reachable = run && !run.site ? choices(run) : [];
   // The land under the map (spec 0067): the run's season, one of its versions per act, drawn once.
   const seed = run?.seed;
   const act = run?.act;
   const scene = useMemo(() => {
     if (!map0 || seed === undefined || act === undefined) return null;
     const at = (n: MapNode): Pt => placeAt(n, map0, W, H);
-    const all = Object.values(map0.nodes);
+    const all = actNodes(map0);
     const byRow = new Map<number, number[]>();
     for (const n of all) {
       if (n.type === 'boss') continue;
@@ -171,7 +183,8 @@ export function MapScreen() {
     reach.add(id);
     stack.push(...(map.nodes[id]?.next ?? []));
   }
-  const nodes = Object.values(map.nodes);
+  const nodes = actNodes(map);
+  const taken = new Set(run.takenGates);
   const roadState = (from: string, to: string): string => {
     const walked = visited.has(from) && visited.has(to);
     const live = from === current && open.has(to);
@@ -193,6 +206,7 @@ export function MapScreen() {
   const shownAt = shownNode ? pos(shownNode) : null;
   const statusOf = (n: MapNode): string => {
     if (n.id === current) return 'You are here';
+    if (taken.has(n.id)) return 'Taken: its gate is closed';
     if (open.has(n.id)) return 'You can march here now';
     if (visited.has(n.id)) return 'You marched through here';
     if (!reach.has(n.id)) return 'Out of reach from here';
@@ -211,6 +225,10 @@ export function MapScreen() {
           ? 'Your quest camp: the unit away comes back here.'
           : null;
   const count = (t: string): number => nodes.filter((n) => n.type === t).length;
+  // The site behind a gate (spec 0071 AC-11): its name, theme, depths and the lord's prize.
+  const sitesDef = ctx.content.db.acts[run.act]?.map.sites;
+  const siteOf = (n: MapNode) => (n.type === 'excursion' ? map.sites?.[n.id] : undefined);
+  const shownSite = shownNode ? siteOf(shownNode) : undefined;
   const showTip = (kind: string, el: HTMLElement): void => {
     const box = screen.current?.getBoundingClientRect();
     const b = el.getBoundingClientRect();
@@ -224,7 +242,7 @@ export function MapScreen() {
 
   return (
     <div
-      className={`map-screen ${scene ? 'has-land' : ''}`}
+      className={`map-screen ${scene ? 'has-land' : ''} ${run.site ? 'in-site' : ''}`}
       ref={screen}
       data-season={scene?.season}
       data-version={scene?.version}
@@ -246,7 +264,14 @@ export function MapScreen() {
           dangerouslySetInnerHTML={{ __html: scene.sky }}
         />
       )}
-      <svg ref={road} className="map-road" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Act map">
+      {run.site && <SiteView />}
+      <svg
+        ref={road}
+        className="map-road act-road"
+        viewBox={`0 0 ${W} ${H}`}
+        role="group"
+        aria-label="Act map"
+      >
         <defs>
           <filter id="map-paper-halo" x="-50%" y="-50%" width="200%" height="200%">
             <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#ffd56a" floodOpacity="0.85" />
@@ -283,7 +308,7 @@ export function MapScreen() {
             <g
               key={n.id}
               transform={`translate(${p.x},${p.y})`}
-              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : canGo ? '' : 'dim') : ''} ${!done && questOf(n, run) ? 'quest-goal' : ''}`}
+              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : canGo ? '' : 'dim') : ''} ${!done && questOf(n, run) ? 'quest-goal' : ''} ${taken.has(n.id) ? 'taken' : ''}`}
               {...(!canGo && !past
                 ? {
                     onPointerEnter: () => setSel(n.id),
@@ -300,6 +325,7 @@ export function MapScreen() {
                 />
               )}
               {run.scouted[n.id] && <SeenMark r={r} />}
+              {taken.has(n.id) && <TakenMark r={r} />}
               {done && n.id !== current && <circle r={r + 5} className="node-visited" />}
               {n.id === current && <HereLoop r={r} />}
               {n.id === current && <HerePennant r={r} />}
@@ -346,6 +372,13 @@ export function MapScreen() {
           <ScoutHead name={nodeLabel[shownNode.type] ?? shownNode.type} note={statusOf(shownNode)} />
           <p className="scout-quote">“{say(shownNode.type)}”</p>
           <PlaceChips type={shownNode.type} />
+          {shownSite && (
+            <span className="scout-fact">
+              <b>{shownSite.name}</b>,{' '}
+              {sitesDef?.themes.find((t) => t.id === shownSite.theme)?.name.toLowerCase()} of{' '}
+              {shownSite.depth} floors. {sitePrize(sitesDef)}.
+            </span>
+          )}
           {prize && (
             <span className="scout-fact">
               Prize: <b>{prize}</b>
@@ -398,7 +431,7 @@ export function MapScreen() {
         </div>
       )}
       <div className="map-hint">
-        {!shownNode && !tip && (
+        {!shownNode && !tip && !run.site && (
           <p className="map-dock-hint">
             Click one of the <b>raised paper places</b> on floor {nextFloor} to march there.
           </p>
@@ -413,7 +446,7 @@ export function MapScreen() {
  * A road (spec 0062), drawn in layers that each state shows or hides: inked edges, the sand bed, and a
  * line down the middle (a gold centre line, a red trail, or a dashed or dotted footpath).
  */
-function MapRoad({ d, className }: { d: string; className: string }) {
+export function MapRoad({ d, className }: { d: string; className: string }) {
   return (
     <g className={className}>
       <path className="road-edge" d={d} />
@@ -566,7 +599,7 @@ function ScoutHead({ name, note }: { name: string; note: string }) {
 }
 
 /** What a kind of place can give (+) and cost (−), as word chips; the sign carries the meaning. */
-function PlaceChips({ type }: { type: string }) {
+export function PlaceChips({ type }: { type: string }) {
   const { ctx } = useGame();
   return (
     <span className="scout-chips">
@@ -612,7 +645,7 @@ function PlaceIcon({ type, s, className }: { type: string; s: number; className:
  * walked or stand on is three stacked layers (paper, a light tint, the colour) with the icon cut out. Each layer
  * casts a crisp shadow, the stack a soft one on the map, and the paper floats a little (still under reduced
  * motion), the raised layers drifting more than the sheet beneath. */
-function PaperPlace({
+export function PaperPlace({
   id,
   type,
   r,
@@ -708,6 +741,19 @@ function QuestBang({ r, kind }: { r: number; kind: QuestKind }) {
         <path d="M-2.2 -8.5H2.2L1.3 2.5H-1.3Z" className="quest-mark" />
         <circle cy={6} r={2.1} className="quest-mark" />
       </g>
+    </g>
+  );
+}
+
+/** A gate you took (spec 0071 AC-10): its site is behind you, marked with a cross and a word. */
+function TakenMark({ r }: { r: number }) {
+  return (
+    <g className="map-mark taken-mark">
+      <title>Taken: this site is behind you</title>
+      <path
+        d={`M${-r * 0.5} ${-r * 0.5}L${r * 0.5} ${r * 0.5}M${r * 0.5} ${-r * 0.5}L${-r * 0.5} ${r * 0.5}`}
+      />
+      <text y={r + 18}>Taken</text>
     </g>
   );
 }

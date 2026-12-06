@@ -4,6 +4,7 @@ import {
   type BattleStyle,
   type GameConfig,
   type HoardPrize,
+  type SitesDef,
   type Toll,
   type TerrainKind,
   type StatKey,
@@ -351,4 +352,13 @@ export function attackNote(
   }
   if (minRange > 1) parts.push(`It cannot aim at an enemy closer than ${minRange} cells.`);
   return parts.length > 0 ? parts.join(' ') : null;
+}
+
+const WORDS = ['no', 'one', 'two', 'three', 'four'];
+
+/** The lord's prize line on a gate (spec 0071), its tier step from `lordTierBonus`. */
+export function sitePrize(sites: SitesDef | undefined): string {
+  if (!sites) return '';
+  const n = sites.lordTierBonus;
+  return sites.prizeText.replace('{tier}', WORDS[n] ?? String(n));
 }

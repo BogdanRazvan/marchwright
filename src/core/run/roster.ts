@@ -11,7 +11,12 @@ import type { Slot } from './types';
 /** Floor whose team size applies right now: the current node's floor, or the next floor on the map. */
 export function activeFloor(state: RunState): number {
   const ph = state.phase;
-  if ('node' in ph) return state.map.nodes[ph.node]?.floor ?? 1;
+  if ('node' in ph) {
+    const n = state.map.nodes[ph.node];
+    // A place inside an excursion site counts as its gate's floor: the march doesn't move there (spec 0071).
+    const at = n?.site ? state.map.nodes[n.site.gate] : n;
+    return at?.floor ?? 1;
+  }
   // Run floors: act 2's map starts at floor 16 (spec 0014).
   const first = state.map.firstFloor ?? 1;
   return first + Math.min(state.map.floors - 1, state.path.length);
