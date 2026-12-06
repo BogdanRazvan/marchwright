@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, type BufferGeometry } from 'three';
+import { Box3, Group, Mesh, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { actArena, actNodes, BOARD_H, BOARD_W } from '../src/core';
@@ -87,14 +87,20 @@ describe('map land arenas', () => {
         g.traverse((o) => {
           if (!(o instanceof Mesh)) return;
           const b = new Box3().setFromObject(o);
-          const overBoard = b.max.x > -E && b.min.x < E && b.max.z > -E && b.min.z < E;
-          if (overBoard) expect(b.max.y, 'something on the board').toBeLessThan(0.0);
+          // On the board: any corner above the board's surface (0.06; a long diagonal rail's box is not enough).
+          const pos = (o.geometry as BufferGeometry).getAttribute('position');
+          const v = new Vector3();
+          for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+            if (Math.abs(v.x) < E && Math.abs(v.z) < E)
+              expect(v.y, 'something on the board').toBeLessThan(0.05);
+          }
           const c = b.getCenter(o.position.clone());
           if (c.z > E && Math.abs(c.x) < E + 2.5) expect(b.max.y, 'tall in front').toBeLessThan(0.6);
         });
       }
     }
-  });
+  }, 60000);
 
   it('never runs the river under the bench, whichever way it comes', () => {
     const b = benchZone(E);

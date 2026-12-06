@@ -2,33 +2,50 @@
  * The map land around the board (spec 0072): the fields, trees, houses, mill, grass, river and roads near
  * a fight's place on the act map, laid around the board on the same side as on the map, in its season.
  * Code shapes only (no models), so a new place builds in a few milliseconds.
+ *
+ * The river never stops at the board: it bends around it (and the bench). Roads are laid as real roads
+ * (verge, bed, wheel ruts, edge stones) and cross the river on plank bridges. Houses are timber framed
+ * cottages; trees are lumpy broadleaves or tiered pines.
  */
 import {
   BoxGeometry,
   BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
+  DodecahedronGeometry,
+  ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
+  IcosahedronGeometry,
   Mesh,
   MeshStandardMaterial,
-  SphereGeometry,
+  Shape,
   TorusGeometry,
+  SphereGeometry,
 } from 'three';
 import { hash, landHeight, type GroundKind } from './arenaGround';
 import type { LandSeason, LandSpot, LandThing } from './landSpot';
 
 type Ground = Exclude<GroundKind, 'flagstone'>;
+type P = [number, number];
 
-/** Each season's colours: fields (base, furrow), trees, roof, grass, water, road. */
+/** Each season's colours. */
 interface SeasonLook {
+  /** Fields: base and furrow. */
   readonly fields: readonly (readonly [string, string])[];
-  readonly trees: readonly string[] | 'pine';
-  readonly roof: string;
+  /** Broadleaf crowns (light, shade), or pines only. */
+  readonly trees: readonly (readonly [string, string])[] | 'pine';
+  /** Blossom crowns, mixed in now and then (spring). */
+  readonly blossom?: readonly [string, string];
+  /** Roofs: tiles and thatch. */
+  readonly roofs: readonly string[];
   readonly tuft: string;
   readonly water: string;
-  readonly road: string;
+  /** Road: bed, ruts, verge. */
+  readonly road: readonly [string, string, string];
   readonly hedge: boolean;
+  /** Snow lies on roofs and pine tiers. */
+  readonly snow: boolean;
 }
 
 /** The map's own colours (`mapScenery.ts` LOOKS), a touch deeper for the 3D light. */
@@ -39,12 +56,18 @@ const LOOKS: Record<LandSeason, SeasonLook> = {
       ['#c4d894', '#afc87c'],
       ['#9a7650', '#83613e'],
     ],
-    trees: ['#6fa04c', '#5f8f42', '#eab4c4', '#f0cdd8', '#82b25a'],
-    roof: '#a0442c',
+    trees: [
+      ['#72a44e', '#55833a'],
+      ['#82b25a', '#628f44'],
+      ['#66974a', '#4a7636'],
+    ],
+    blossom: ['#e79ab3', '#c97890'],
+    roofs: ['#a0442c', '#8e3c28', '#b8955a'],
     tuft: '#5f8f3a',
     water: '#5a9cbc',
-    road: '#b89a70',
+    road: ['#b89a70', '#8f7450', '#8fa864'],
     hedge: false,
+    snow: false,
   },
   summer: {
     fields: [
@@ -52,12 +75,17 @@ const LOOKS: Record<LandSeason, SeasonLook> = {
       ['#9fb86e', '#87a258'],
       ['#ad8452', '#926a3c'],
     ],
-    trees: ['#4a763c', '#578446', '#3c6634'],
-    roof: '#a0442c',
+    trees: [
+      ['#4f7e40', '#3a6230'],
+      ['#5d8a4a', '#456e38'],
+      ['#44703a', '#33572c'],
+    ],
+    roofs: ['#a0442c', '#8e3c28', '#c4a060'],
     tuft: '#5f7f3a',
     water: '#5f98b2',
-    road: '#c4a878',
+    road: ['#c4a878', '#9a7e56', '#a0a860'],
     hedge: false,
+    snow: false,
   },
   autumn: {
     fields: [
@@ -65,12 +93,18 @@ const LOOKS: Record<LandSeason, SeasonLook> = {
       ['#aca25e', '#958c4a'],
       ['#8c6036', '#734c2a'],
     ],
-    trees: ['#c8642a', '#d9902e', '#a8402a', '#b8a040', '#8f5a2a'],
-    roof: '#8a3a24',
+    trees: [
+      ['#cc6a2c', '#a24e22'],
+      ['#d9922e', '#b07222'],
+      ['#b04a2a', '#8a3820'],
+      ['#b8a040', '#94802e'],
+    ],
+    roofs: ['#8a3a24', '#7a3420', '#a88850'],
     tuft: '#8a6a2a',
     water: '#55899e',
-    road: '#a07e56',
+    road: ['#a07e56', '#7a5e3e', '#a08a50'],
     hedge: false,
+    snow: false,
   },
   winter: {
     fields: [
@@ -79,39 +113,49 @@ const LOOKS: Record<LandSeason, SeasonLook> = {
       ['#fbfcfd', '#e4eaf0'],
     ],
     trees: 'pine',
-    roof: '#eef3f6',
+    roofs: ['#7a3a28', '#6a3424', '#8a6a48'],
     tuft: '#9aa8b0',
     water: '#b8d2de',
-    road: '#cfd6dc',
+    road: ['#c4c8c8', '#8a8478', '#dfe6ea'],
     hedge: true,
+    snow: true,
   },
 };
 
 const mats = new Map<string, MeshStandardMaterial>();
 /** One material per colour and finish, shared by every land arena. */
-function mat(color: string, roughness = 0.92, metalness = 0): MeshStandardMaterial {
-  const k = `${color}/${roughness}/${metalness}`;
+function mat(color: string, roughness = 0.92, metalness = 0, flat = false): MeshStandardMaterial {
+  const k = `${color}/${roughness}/${metalness}/${flat}`;
   let m = mats.get(k);
   if (!m) {
-    m = new MeshStandardMaterial({ color, roughness, metalness });
+    m = new MeshStandardMaterial({ color, roughness, metalness, flatShading: flat });
     mats.set(k, m);
   }
   return m;
 }
 
 const BOX = new BoxGeometry(1, 1, 1);
-const CONE = new ConeGeometry(1, 1, 8);
-const TRUNK = new CylinderGeometry(0.1, 0.14, 1, 7);
+const TRUNK = new CylinderGeometry(0.07, 0.12, 1, 7);
+const BRANCH = new CylinderGeometry(0.03, 0.05, 1, 5);
+const BLOB = new IcosahedronGeometry(1, 1);
+const TIER = new ConeGeometry(1, 1, 9);
+const STONE = new DodecahedronGeometry(1, 0);
 const BALL = new SphereGeometry(1, 10, 8);
-const ROOF = (() => {
-  // A prism: a ridge along x over a 1 × 1 base.
-  const g = new CylinderGeometry(0.5, 0.5, 1, 3, 1);
-  g.rotateZ(Math.PI / 2);
-  g.rotateX(Math.PI / 2 + Math.PI / 6);
+const BLADE = new ConeGeometry(0.035, 1, 4);
+const WHEEL = new TorusGeometry(0.55, 0.06, 6, 18);
+/** A gable prism: a triangle (base 1, height 1, apex up) run 1 along x, centred. */
+const GABLE = (() => {
+  const s = new Shape();
+  s.moveTo(-0.5, 0);
+  s.lineTo(0.5, 0);
+  s.lineTo(0, 1);
+  s.closePath();
+  const g = new ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
+  g.translate(0, 0, -0.5);
+  // The triangle lies across z (the house's depth), the run along x.
+  g.rotateY(Math.PI / 2);
   return g;
 })();
-const BLADE = new ConeGeometry(0.035, 1, 4);
-const WHEEL = new TorusGeometry(0.55, 0.07, 6, 16);
 
 /** True where a point is on the board or within `m` of its edge. */
 const onBoard = (x: number, z: number, E: number, m: number): boolean =>
@@ -133,60 +177,96 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     yy: number,
     z: number,
     cast = true,
+    into: Group = group,
   ): Mesh => {
     const mesh = new Mesh(geo, m);
     mesh.position.set(x, yy, z);
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
-    group.add(mesh);
+    into.add(mesh);
     return mesh;
   };
 
-  // Water and roads first: flat ribbons cut where they would reach the board.
+  // The river: rounded, filled in, and taken around the board and bench, never cut.
+  let river: P[] = [];
+  let riverW = 0;
   if (spot.river) {
     const w = Math.max(1.4, spot.river.width);
+    riverW = w;
     const water = spot.river.frozen ? mat(L.water, 0.3, 0.05) : mat(L.water, 0.12, 0.2);
-    // The bench row stands on dry land: the river steps aside around it.
-    // A strip of grass between the bench and the bank.
-    const clear = (w + 0.5) / 2 + 0.8;
-    const pts = offBench(spot.river.pts, E, clear);
-    for (const run of cut(pts, E, w / 2 + 0.5, (p) => offBench(p, E, clear))) {
+    // A strip of grass between the bank and the board or bench.
+    river = aroundBoard(densify(round(spot.river.pts)), E, (w + 0.5) / 2 + 0.8);
+    if (river.length >= 2) {
       const bank = ribbon(
-        run,
+        river,
         w + 0.5,
         (x, z) => y(x, z) + 0.012,
         mat(spot.river.frozen ? '#8fa8b8' : '#6b5a3e'),
       );
-      const flow = ribbon(run, w, (x, z) => y(x, z) + 0.03, water);
+      const flow = ribbon(river, w, (x, z) => y(x, z) + 0.03, water);
       for (const m of [bank, flow]) {
         (m.userData as { river?: boolean }).river = true;
         group.add(m);
       }
     }
   }
-  for (const road of spot.roads)
-    for (const run of cut(road, E, 0.1))
-      group.add(ribbon(run, 0.9, (x, z) => y(x, z) + 0.02, mat(L.road, 0.98)));
+  const wet = (x: number, z: number): boolean => river.length > 1 && distTo(river, x, z) < riverW / 2 + 0.3;
+
+  const roadLines = spot.roads.map((road) => densify(round(road)));
+  /** Within `m` of a road's middle. */
+  const nearRoad = (x: number, z: number, m: number): boolean =>
+    roadLines.some((l) => l.length > 1 && distTo(l, x, z) < m);
+  for (const line of roadLines) {
+    // Ends at the board's edge; where it meets the water, a bridge carries it over.
+    let runs: P[][] = [];
+    let run: P[] = [];
+    let span: P[] = [];
+    const flush = (): void => {
+      if (run.length >= 2) runs.push(run);
+      run = [];
+    };
+    for (const p of line) {
+      if (onBoard(p[0], p[1], E, 0.15)) {
+        flush();
+        span = [];
+        continue;
+      }
+      if (wet(p[0], p[1])) {
+        if (span.length === 0) flush();
+        span.push(p);
+        continue;
+      }
+      if (span.length > 0) {
+        bridge(span);
+        span = [];
+      }
+      run.push(p);
+    }
+    flush();
+    if (span.length > 0) bridge(span);
+    runs = runs.filter((r) => r.length >= 2);
+    for (const r of runs) roadway(r);
+  }
 
   spot.things.forEach((t, i) => {
     const r = (k: number): number => hash(Math.round(t.x * 10), Math.round(t.z * 10), k);
     if (t.kind === 'field') field(t, i);
     else if (t.kind === 'tuft') tuft(t.x, t.z, r);
-    else if (inFront(t.x, t.z, E) || onBoard(t.x, t.z, E, t.kind === 'mill' ? 2.2 : 1.5)) return;
+    else if (inFront(t.x, t.z, E) || onBoard(t.x, t.z, E, t.kind === 'mill' ? 3 : 2.6)) return;
+    else if (wet(t.x, t.z) || (t.kind === 'house' && nearRoad(t.x, t.z, 1.6))) return;
     else if (t.kind === 'tree') {
       // A map tree stands for a few: a small knot of them around its point.
       const n = 2 + Math.floor(r(1) * 2);
       for (let k = 0; k < n; k++) {
         const a = r(10 + k) * Math.PI * 2;
-        const d = k === 0 ? 0 : 0.6 + r(20 + k) * 0.6;
+        const d = k === 0 ? 0 : 0.7 + r(20 + k) * 0.6;
         const x = t.x + Math.cos(a) * d;
         const z = t.z + Math.sin(a) * d;
         // A crown spreads about a cell: keep its trunk that far off the board.
-        if (inFront(x, z, E) || onBoard(x, z, E, 1.4)) continue;
-        tree(x, z, 1.9 + r(30 + k) * 1.1, r(40 + k));
+        if (inFront(x, z, E) || onBoard(x, z, E, 2) || wet(x, z) || nearRoad(x, z, 0.9)) continue;
+        tree(x, z, 2 + r(30 + k) * 1.1, r(40 + k), r(50 + k));
       }
-    } else if (t.kind === 'house') house(t.x, t.z, 1, r(2), false);
-    else house(t.x, t.z, 1.6, r(2), true);
+    } else cottage(t.x, t.z, t.kind === 'mill', r);
   });
 
   function field(t: LandThing, i: number): void {
@@ -205,6 +285,14 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         d *= 0.95;
       }
     }
+    // Off the roads and the river too: shrunk until clear, or left out.
+    const blocked = (): boolean =>
+      fieldHits(x, z, w, d, turn, (px, pz) => nearRoad(px, pz, 0.85) || wet(px, pz));
+    for (let k = 0; k < 8 && blocked(); k++) {
+      w *= 0.85;
+      d *= 0.85;
+    }
+    if (blocked() || w < 1.2) return;
     const [base, furrow] = L.fields[Math.floor(hash(i, Math.round(t.x), 5) * L.fields.length)] ??
       L.fields[0] ?? ['#aaa', '#999'];
     const g = new Group();
@@ -226,88 +314,294 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       // Winter: a hedgerow of dark shrubs with snow on top, as on the map.
       const shrub = mat('#4f5e4a');
       const snow = mat('#f6f9fb', 0.8);
-      const edge: [number, number][] = [];
+      const edge: P[] = [];
       for (let s = -w / 2; s <= w / 2; s += 0.45) edge.push([s, -d / 2], [s, d / 2]);
       for (let s = -d / 2 + 0.45; s < d / 2; s += 0.45) edge.push([-w / 2, s], [w / 2, s]);
       for (const [ex, ez] of edge) {
-        const b = new Mesh(BALL, shrub);
-        b.scale.set(0.2, 0.16, 0.2);
-        b.position.set(ex, 0.12, ez);
-        b.castShadow = true;
-        g.add(b);
-        const c = new Mesh(BALL, snow);
-        c.scale.set(0.16, 0.08, 0.16);
-        c.position.set(ex, 0.25, ez);
-        g.add(c);
+        add(BALL, shrub, ex, 0.12, ez, true, g).scale.set(0.2, 0.16, 0.2);
+        add(BALL, snow, ex, 0.25, ez, false, g).scale.set(0.16, 0.08, 0.16);
       }
     }
     group.add(g);
   }
 
-  function tree(x: number, z: number, h: number, pick: number): void {
-    const base = y(x, z);
-    if (L.trees === 'pine') {
-      add(TRUNK, mat('#4a3626'), x, base + 0.25 * h, z).scale.set(1, 0.5 * h, 1);
-      for (let k = 0; k < 3; k++) {
-        const r = (0.62 - k * 0.15) * h * 0.55;
-        add(CONE, mat(k % 2 ? '#2e4537' : '#3d5a48'), x, base + (0.6 + k * 0.42) * h, z).scale.set(
-          r,
-          0.75 * h * 0.55,
-          r,
-        );
-        add(CONE, mat('#f6f9fb', 0.8), x, base + (0.72 + k * 0.42) * h, z).scale.set(
-          r * 0.55,
-          0.32 * h * 0.55,
-          r * 0.55,
-        );
-      }
-      return;
-    }
-    const colors = L.trees;
-    const c = colors[Math.floor(pick * colors.length)] ?? colors[0] ?? '#4f7c40';
-    add(TRUNK, mat('#5a3d1e'), x, base + 0.3 * h, z).scale.set(1, 0.6 * h, 1);
-    add(BALL, mat(c), x, base + 0.78 * h, z).scale.set(0.42 * h, 0.38 * h, 0.42 * h);
-    add(BALL, mat(c), x + 0.18 * h, base + 0.62 * h, z + 0.1 * h).scale.setScalar(0.26 * h);
-  }
-
-  function house(x: number, z: number, s: number, turn: number, mill: boolean): void {
+  /** A broadleaf (lumpy crown in two tones, a few branches) or, in winter, a tiered pine. */
+  function tree(x: number, z: number, h: number, pick: number, turn: number): void {
     const base = y(x, z);
     const g = new Group();
     g.position.set(x, base, z);
-    // Faces the board, give or take.
-    g.rotation.y = Math.atan2(x, z) + (turn - 0.5) * 0.6;
-    const part = (geo: BufferGeometry, m: MeshStandardMaterial, px: number, py: number, pz: number): Mesh => {
-      const mesh = new Mesh(geo, m);
-      mesh.position.set(px, py, pz);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      g.add(mesh);
+    g.rotation.y = turn * Math.PI * 2;
+    group.add(g);
+    if (L.trees === 'pine') {
+      add(TRUNK, mat('#4a3626'), 0, 0.2 * h, 0, true, g).scale.set(1.2, 0.4 * h, 1.2);
+      const tiers = 4;
+      for (let k = 0; k < tiers; k++) {
+        const r = (0.62 - k * 0.12) * h * 0.5;
+        const ty = (0.32 + k * 0.2) * h;
+        const th = 0.34 * h;
+        add(TIER, mat(k % 2 ? '#2f4a3a' : '#3a5a46', 0.9, 0, true), 0, ty + th / 2, 0, true, g).scale.set(
+          r,
+          th,
+          r,
+        );
+        // Snow lies only on the top of each tier: the tree stays green.
+        if (L.snow)
+          add(TIER, mat('#eef3f6', 0.8, 0, true), 0, ty + th * 0.78, 0, false, g).scale.set(
+            r * 0.42,
+            th * 0.42,
+            r * 0.42,
+          );
+      }
+      return;
+    }
+    const blossom = L.blossom && pick < 0.2 ? L.blossom : null;
+    const [light, shade] = blossom ??
+      L.trees[Math.floor(pick * L.trees.length) % L.trees.length] ?? ['#4f7c40', '#3a6230'];
+    const bark = mat('#5a3d24');
+    add(TRUNK, bark, 0, 0.3 * h, 0, true, g).scale.set(1.3, 0.6 * h, 1.3);
+    for (const [a, tilt] of [
+      [0.4, 0.7],
+      [2.6, 0.6],
+      [4.5, 0.8],
+    ] as const) {
+      const b = add(BRANCH, bark, Math.cos(a) * 0.12 * h, 0.55 * h, Math.sin(a) * 0.12 * h, true, g);
+      b.scale.set(1, 0.32 * h, 1);
+      b.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt);
+    }
+    // The crown: a cluster of lumps, the low ones in shade.
+    const lumps: [number, number, number, number][] = [
+      [0, 0.8, 0, 0.36],
+      [0.22, 0.68, 0.1, 0.27],
+      [-0.2, 0.7, -0.08, 0.28],
+      [0.05, 0.66, -0.24, 0.25],
+      [-0.06, 0.95, 0.06, 0.24],
+    ];
+    for (const [lx, ly, lz, lr] of lumps) {
+      const low = ly < 0.75;
+      add(BLOB, mat(low ? shade : light, 0.9, 0, true), lx * h, ly * h, lz * h, true, g).scale.setScalar(
+        lr * h,
+      );
+    }
+    if (blossom) {
+      // A blossom tree keeps a little green under its flowers.
+      add(BLOB, mat(L.trees[0]?.[1] ?? '#55833a', 0.9, 0, true), 0, 0.58 * h, 0, true, g).scale.setScalar(
+        0.2 * h,
+      );
+    }
+  }
+
+  /**
+   * A timber framed cottage on a stone plinth: plastered walls, dark beams and braces, a steep gabled roof
+   * with overhangs, a chimney, a door and shuttered windows; some have a wing. The mill is a bigger one on
+   * stone, with a water wheel. It faces the board, give or take.
+   */
+  function cottage(x: number, z: number, mill: boolean, r: (k: number) => number): void {
+    const g = new Group();
+    g.position.set(x, y(x, z), z);
+    g.rotation.y = Math.atan2(-x, -z) + (r(2) - 0.5) * 0.7;
+    group.add(g);
+    const roof = mat(L.roofs[Math.floor(r(3) * L.roofs.length)] ?? '#a0442c', 0.95);
+    const s = mill ? 1.55 : 1.15 + r(4) * 0.3;
+    block(g, 0, 0, 1.6 * s, 1.15 * s, (mill ? 1.15 : 0.95) * s, roof, mill, r);
+    if (!mill && r(5) < 0.45) {
+      // A wing at the back, turned across.
+      const wing = new Group();
+      wing.position.set((r(6) < 0.5 ? -1 : 1) * 0.55 * s, 0, -0.75 * s);
+      wing.rotation.y = Math.PI / 2;
+      g.add(wing);
+      block(wing, 0, 0, 1.0 * s, 0.85 * s, 0.75 * s, roof, false, (k) => r(k + 40));
+    }
+    if (mill) {
+      // The wheel on the right gable, on a stub axle, with paddles.
+      const wx = 0.8 * s + 0.2;
+      const wy = 0.62 * s;
+      const wood = mat('#5a3d24');
+      add(WHEEL, wood, wx, wy, 0, true, g).rotation.y = Math.PI / 2;
+      add(WHEEL, wood, wx + 0.16, wy, 0, true, g).rotation.y = Math.PI / 2;
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const p = add(BOX, wood, wx + 0.08, wy + Math.sin(a) * 0.55, Math.cos(a) * 0.55, true, g);
+        p.scale.set(0.24, 0.05, 0.18);
+        p.rotation.x = -a;
+      }
+      add(BOX, wood, wx - 0.05, wy, 0, true, g).scale.set(0.3, 0.08, 0.08);
+    }
+  }
+
+  /** One house body at (bx, bz) in `g`: w along x, d deep, walls wh high. */
+  function block(
+    g: Group,
+    bx: number,
+    bz: number,
+    w: number,
+    d: number,
+    wh: number,
+    roof: MeshStandardMaterial,
+    stone: boolean,
+    r: (k: number) => number,
+  ): void {
+    const plaster = mat(stone ? '#cfc6b4' : '#efe4c8');
+    const beam = mat('#4a3221');
+    const rock = mat('#8f8a80', 0.95, 0, true);
+    const plinth = 0.16;
+    const part = (
+      m: MeshStandardMaterial,
+      px: number,
+      py: number,
+      pz: number,
+      sx: number,
+      sy: number,
+      sz: number,
+    ): Mesh => {
+      const mesh = add(BOX, m, bx + px, py, bz + pz, true, g);
+      mesh.scale.set(sx, sy, sz);
       return mesh;
     };
-    part(BOX, mat(mill ? '#d8c8a4' : '#efe2c2'), 0, 0.45 * s, 0).scale.set(1.5 * s, 0.9 * s, 1.1 * s);
-    part(
-      ROOF,
-      mat(mill && spot.season !== 'winter' ? '#7a4f2a' : L.roof),
-      0,
-      0.9 * s + 0.28 * s,
-      0,
-    ).scale.set(1.65 * s, 0.62 * s, 1.3 * s);
-    part(BOX, mat('#4a3521'), 0, 0.25 * s, 0.56 * s).scale.set(0.3 * s, 0.5 * s, 0.03);
-    part(BOX, mat('#6b4a2a'), 0.45 * s, 1.35 * s, -0.2 * s).scale.set(0.18 * s, 0.5 * s, 0.18 * s);
-    if (mill) {
-      const wheel = part(WHEEL, mat('#5a3d1e'), 0.95 * s, 0.55 * s, 0);
-      wheel.rotation.y = Math.PI / 2;
-      for (let k = 0; k < 4; k++) {
-        const spoke = part(BOX, mat('#5a3d1e'), 0.95 * s, 0.55 * s, 0);
-        spoke.scale.set(0.05, 1.05, 0.06);
-        spoke.rotation.x = (k * Math.PI) / 4;
+    part(rock, 0, plinth / 2, 0, w + 0.1, plinth, d + 0.1);
+    part(plaster, 0, plinth + wh / 2, 0, w, wh, d);
+    // The frame: corner posts, sill, top plate and a mid rail, standing a little proud of the walls.
+    const t = 0.06;
+    const top = plinth + wh;
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        part(beam, (sx * w) / 2, plinth + wh / 2, (sz * d) / 2, t + 0.02, wh, t + 0.02);
+    for (const sz of [-1, 1]) {
+      const fz = (sz * (d + 0.02)) / 2;
+      part(beam, 0, top - t / 2, fz, w + 0.04, t, t);
+      part(beam, 0, plinth + t / 2, fz, w + 0.04, t, t);
+      if (!stone) part(beam, 0, plinth + wh * 0.5, fz, w, t * 0.8, t);
+      // Braces from the corners towards the middle, on the lower half.
+      if (!stone)
+        for (const sx of [-1, 1]) {
+          const len = Math.hypot(w * 0.3, wh * 0.5);
+          const b = part(beam, sx * w * 0.35, plinth + wh * 0.25, fz, len, t * 0.8, t);
+          b.rotation.z = sx * Math.atan2(wh * 0.5, w * 0.3);
+        }
+    }
+    for (const sx of [-1, 1]) {
+      const fx = (sx * (w + 0.02)) / 2;
+      part(beam, fx, top - t / 2, 0, t, t, d + 0.04);
+    }
+    // The gables and the roof: two slabs meeting at the ridge, overhanging every side.
+    const rise = d * 0.62;
+    add(GABLE, plaster, bx, top, bz, true, g).scale.set(w, rise, d);
+    const half = d / 2 + 0.16;
+    const slope = Math.atan2(rise, d / 2);
+    const len = Math.hypot(half, rise * (half / (d / 2)));
+    for (const side of [-1, 1]) {
+      const slab = part(roof, 0, top + rise / 2 + 0.05, (side * d) / 4 + side * 0.04, w + 0.3, 0.09, len);
+      slab.rotation.x = side * slope;
+      if (L.snow) {
+        const snow = part(
+          mat('#f2f6f9', 0.85),
+          0,
+          top + rise / 2 + 0.11,
+          (side * d) / 4 + side * 0.06,
+          w + 0.22,
+          0.05,
+          len * 0.9,
+        );
+        snow.rotation.x = side * slope;
       }
     }
+    part(beam, 0, top + rise + 0.07, 0, w + 0.34, 0.08, 0.08);
+    // A chimney through one slope.
+    const cx = (r(7) < 0.5 ? -1 : 1) * w * 0.3;
+    part(rock, cx, top + rise * 0.75, -d * 0.12, 0.2, rise * 0.9 + 0.2, 0.2);
+    part(mat('#5e5a54'), cx, top + rise * 1.2 + 0.12, -d * 0.12, 0.25, 0.05, 0.25);
+    // The door and windows on the front, a window on each gable end.
+    const front = d / 2 + 0.015;
+    const dx = (r(8) - 0.5) * w * 0.3;
+    part(mat('#5a3a22'), dx, plinth + 0.25, front, 0.26, 0.5, 0.03);
+    part(beam, dx, plinth + 0.52, front + 0.005, 0.34, 0.05, 0.03);
+    const glass = mat(r(9) < 0.5 ? '#3a4a58' : '#e8b860', 0.4);
+    const win = (px: number, pz: number, turn: number): void => {
+      const pane = part(glass, px, plinth + wh * 0.62, pz, 0.2, 0.2, 0.03);
+      pane.rotation.y = turn;
+      const frame = part(beam, px, plinth + wh * 0.62, pz, 0.26, 0.04, 0.035);
+      frame.rotation.y = turn;
+      const shutter = part(
+        mat('#6a4a2c'),
+        px + Math.cos(turn) * 0.17,
+        plinth + wh * 0.62,
+        pz - Math.sin(turn) * 0.17,
+        0.08,
+        0.22,
+        0.03,
+      );
+      shutter.rotation.y = turn;
+    };
+    for (const sx of [-1, 1]) if (Math.abs(sx * w * 0.3 - dx) > 0.3) win(sx * w * 0.3, front, 0);
+    win(w / 2 + 0.015, 0, Math.PI / 2);
+    win(-w / 2 - 0.015, 0, -Math.PI / 2);
+  }
+
+  /** A road: grassy verges, a packed bed, two wheel ruts, a grass crown between them, stones at the edges. */
+  function roadway(line: P[]): void {
+    const [bed, rut, verge] = L.road;
+    const lift = (dy: number) => (x: number, z: number) => y(x, z) + dy;
+    group.add(ribbon(line, 1.5, lift(0.014), mat(verge, 0.98)));
+    group.add(ribbon(line, 1.12, lift(0.024), mat(bed, 0.98)));
+    for (const off of [-0.27, 0.27]) group.add(ribbon(offset(line, off), 0.13, lift(0.03), mat(rut, 0.98)));
+    if (!L.snow) group.add(ribbon(line, 0.12, lift(0.029), mat(L.tuft, 0.98)));
+    // Edge stones every so often, some missing.
+    const stone = mat(L.snow ? '#a8acb0' : '#9a948a', 0.95, 0, true);
+    let along = 0;
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1] as P;
+      const b = line[i] as P;
+      along += Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (along < 0.75) continue;
+      along = 0;
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const l = Math.hypot(dx, dz) || 1;
+      for (const side of [-1, 1]) {
+        const k = hash(Math.round(b[0] * 10), Math.round(b[1] * 10), side + 7);
+        if (k < 0.35) continue;
+        const sx = b[0] + (-dz / l) * 0.6 * side;
+        const sz = b[1] + (dx / l) * 0.6 * side;
+        if (onBoard(sx, sz, E, 0.2)) continue;
+        const st = add(STONE, stone, sx, y(sx, sz) + 0.03, sz, false);
+        st.scale.set(0.09 + k * 0.05, 0.05, 0.08 + k * 0.04);
+        st.rotation.y = k * 6;
+      }
+    }
+  }
+
+  /** A plank bridge over the river, along the road's crossing, a little past both banks. */
+  function bridge(span: P[]): void {
+    const a = span[0];
+    const b = span[span.length - 1];
+    if (!a || !b) return;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const l = Math.hypot(dx, dz);
+    if (l < 0.05) return;
+    const ux = dx / l;
+    const uz = dz / l;
+    const len = l + 0.8;
+    const cx = (a[0] + b[0]) / 2;
+    const cz = (a[1] + b[1]) / 2;
+    const g = new Group();
+    g.position.set(cx, Math.max(y(a[0], a[1]), y(b[0], b[1])) + 0.1, cz);
+    g.rotation.y = Math.atan2(ux, uz);
     group.add(g);
+    const wood = mat('#7a5a3a', 0.95);
+    const dark = mat('#4a3221', 0.95);
+    // Planks across, two beams under, rails on posts.
+    for (let s = -len / 2; s <= len / 2; s += 0.2)
+      add(BOX, wood, 0, 0, s, true, g).scale.set(1.2, 0.05, 0.17);
+    for (const side of [-1, 1]) {
+      add(BOX, dark, side * 0.45, -0.07, 0, true, g).scale.set(0.1, 0.1, len);
+      add(BOX, dark, side * 0.58, 0.32, 0, true, g).scale.set(0.05, 0.05, len);
+      for (let s = -len / 2; s <= len / 2 + 0.01; s += len / 4)
+        add(BOX, dark, side * 0.58, 0.16, s, true, g).scale.set(0.06, 0.34, 0.06);
+    }
   }
 
   function tuft(x: number, z: number, r: (k: number) => number): void {
-    if (onBoard(x, z, E, 0.3)) return;
+    if (onBoard(x, z, E, 0.3) || wet(x, z)) return;
     const base = y(x, z);
     const m = mat(L.tuft);
     for (let k = 0; k < 6; k++) {
@@ -320,7 +614,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
 
 /**
  * The bench row in front of the board (BattleView3D's `BENCH_Z`, one cell deep, the board's width):
- * its far edge, and how far it reaches to each side.
+ * its near and far edge, and how far it reaches to each side.
  */
 export const benchZone = (E: number): { near: number; far: number; side: number } => ({
   near: E + 0.75,
@@ -328,28 +622,138 @@ export const benchZone = (E: number): { near: number; far: number; side: number 
   side: E + 0.5,
 });
 
+/** What a river keeps clear of: the board and the bench in front of it, as one box (x0, x1, z0, z1). */
+const keepBox = (E: number): readonly [number, number, number, number] => [-E, E, -E, benchZone(E).far];
+
+/** Distance from a point to the keep box (0 inside it). */
+function boxDist(x: number, z: number, E: number): number {
+  const [x0, x1, z0, z1] = keepBox(E);
+  const dx = Math.max(x0 - x, 0, x - x1);
+  const dz = Math.max(z0 - z, 0, z - z1);
+  return Math.hypot(dx, dz);
+}
+
 /**
- * A line kept `m` clear of the bench: each point inside moves out to the nearest free edge (in front of
- * the bench, or past either end of it), so the line bends around the bench rather than under it.
+ * A line taken around the board and bench, `m` clear of them: where it would pass through, it follows
+ * the rounded edge from where it meets it to where it leaves, the shorter way round. It never breaks.
  */
-export function offBench(
-  pts: readonly (readonly [number, number])[],
-  E: number,
-  m: number,
-): [number, number][] {
-  const b = benchZone(E);
-  const front = b.far + m;
-  const side = b.side + m;
-  return pts.map(([x, z]) => {
-    if (Math.abs(x) >= side || z <= b.near - m || z >= front) return [x, z];
-    const toFront = front - z;
-    const toSide = side - Math.abs(x);
-    return toFront <= toSide ? [x, front] : [Math.sign(x || 1) * side, z];
+export function aroundBoard(pts: readonly P[], E: number, m: number): P[] {
+  const inside = (p: P): boolean => boxDist(p[0], p[1], E) < m;
+  const [x0, x1, z0, z1] = keepBox(E);
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  /** The rounded edge's point in the direction `a` from the box's centre. */
+  const rim = (a: number): P => {
+    const dx = Math.cos(a);
+    const dz = Math.sin(a);
+    let lo = 0;
+    let hi = 60;
+    for (let k = 0; k < 30; k++) {
+      const t = (lo + hi) / 2;
+      if (boxDist(cx + dx * t, cz + dz * t, E) < m) lo = t;
+      else hi = t;
+    }
+    return [cx + dx * hi, cz + dz * hi];
+  };
+  const out: P[] = [];
+  let i = 0;
+  // A line that starts or ends inside drops that part (the map's river never does).
+  while (i < pts.length && inside(pts[i] as P)) i++;
+  while (i < pts.length) {
+    const p = pts[i] as P;
+    if (!inside(p)) {
+      out.push(p);
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < pts.length && inside(pts[j] as P)) j++;
+    if (j >= pts.length) break;
+    const before = pts[i - 1] as P;
+    const after = pts[j] as P;
+    const a0 = Math.atan2(before[1] - cz, before[0] - cx);
+    let a1 = Math.atan2(after[1] - cz, after[0] - cx);
+    // The shorter way round; a tie goes behind the board (away from the camera).
+    while (a1 - a0 > Math.PI) a1 -= Math.PI * 2;
+    while (a1 - a0 < -Math.PI) a1 += Math.PI * 2;
+    const steps = Math.max(4, Math.ceil((Math.abs(a1 - a0) * (E + m)) / 0.4));
+    for (let k = 1; k < steps; k++) out.push(rim(a0 + ((a1 - a0) * k) / steps));
+    i = j;
+  }
+  return out;
+}
+
+/** Two passes of corner cutting: the map's lines bend at each sample. */
+function round(src: readonly (readonly [number, number])[]): P[] {
+  let line: P[] = src.map(([x, z]) => [x, z]);
+  for (let k = 0; k < 2 && line.length > 2; k++) {
+    const first = line[0] as P;
+    const next: P[] = [[first[0], first[1]]];
+    for (let i = 0; i < line.length - 1; i++) {
+      const p = line[i] as P;
+      const q = line[i + 1] as P;
+      next.push(
+        [p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25],
+        [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75],
+      );
+    }
+    const z = line[line.length - 1] as P;
+    next.push([z[0], z[1]]);
+    line = next;
+  }
+  return line;
+}
+
+/** A point every 0.4 or so along a line. */
+function densify(pts: readonly P[]): P[] {
+  const out: P[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i] as P;
+    const b = pts[i + 1];
+    out.push([a[0], a[1]]);
+    if (!b) break;
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4);
+    for (let k = 1; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  return out;
+}
+
+/** A line moved sideways by `d` (left of its direction is plus). */
+function offset(pts: readonly P[], d: number): P[] {
+  return pts.map((p, i) => {
+    const prev = pts[Math.max(0, i - 1)] as P;
+    const next = pts[Math.min(pts.length - 1, i + 1)] as P;
+    const dx = next[0] - prev[0];
+    const dz = next[1] - prev[1];
+    const l = Math.hypot(dx, dz) || 1;
+    return [p[0] + (-dz / l) * d, p[1] + (dx / l) * d];
   });
 }
 
-/** Whether a field (centre, size, turn) covers the board or its edge. */
-function covers(x: number, z: number, w: number, d: number, turn: number, E: number): boolean {
+/** The distance from a point to a line. */
+function distTo(pts: readonly P[], x: number, z: number): number {
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1] as P;
+    const b = pts[i] as P;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
+    best = Math.min(best, Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)));
+  }
+  return best;
+}
+
+/** Whether any of a grid of points over a field (centre, size, turn) meets `hit`. */
+function fieldHits(
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  turn: number,
+  hit: (px: number, pz: number) => boolean,
+): boolean {
   const c = Math.cos(turn);
   const s = Math.sin(turn);
   for (let i = 0; i <= 4; i++)
@@ -357,59 +761,16 @@ function covers(x: number, z: number, w: number, d: number, turn: number, E: num
       const u = (i / 4 - 0.5) * w;
       const v = (j / 4 - 0.5) * d;
       // three.js turns about y: x' = u cos + v sin, z' = -u sin + v cos.
-      if (onBoard(x + u * c + v * s, z - u * s + v * c, E, 0.35)) return true;
+      if (hit(x + u * c + v * s, z - u * s + v * c)) return true;
     }
   return false;
 }
 
-/** A line cut into the runs that keep `m` clear of the board. */
-function cut(
-  src: readonly (readonly [number, number])[],
-  E: number,
-  m: number,
-  keep: (pts: [number, number][]) => [number, number][] = (p) => p,
-): [number, number][][] {
-  const out: [number, number][][] = [];
-  let run: [number, number][] = [];
-  // Points closer together give a cleaner cut at the board's edge.
-  const fine: [number, number][] = [];
-  // Rounded first (two passes of corner cutting): the map's lines bend at each sample.
-  let line: (readonly [number, number])[] = [...src];
-  for (let k = 0; k < 2 && line.length > 2; k++) {
-    const next: [number, number][] = [[line[0]?.[0] ?? 0, line[0]?.[1] ?? 0]];
-    for (let i = 0; i < line.length - 1; i++) {
-      const p = line[i] as readonly [number, number];
-      const q = line[i + 1] as readonly [number, number];
-      next.push(
-        [p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25],
-        [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75],
-      );
-    }
-    const z = line[line.length - 1] as readonly [number, number];
-    next.push([z[0], z[1]]);
-    line = next;
-  }
-  const pts = line;
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[i] as readonly [number, number];
-    const b = pts[i + 1];
-    fine.push([a[0], a[1]]);
-    if (!b) break;
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4);
-    for (let k = 1; k < n; k++) fine.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
-  }
-  // After rounding and filling in: a kept-out zone (the bench) is checked on every point, corners too.
-  for (const p of keep(fine)) {
-    if (onBoard(p[0], p[1], E, m)) {
-      if (run.length >= 2) out.push(run);
-      run = [];
-    } else run.push(p);
-  }
-  if (run.length >= 2) out.push(run);
-  return out;
-}
+/** Whether a field covers the board or its edge. */
+const covers = (x: number, z: number, w: number, d: number, turn: number, E: number): boolean =>
+  fieldHits(x, z, w, d, turn, (px, pz) => onBoard(px, pz, E, 0.35));
 
-/** A flat strip of width `w` along a line, following the land's height. */
+/** A flat strip of width `w` along a line, following the land's height; wound so its face looks up. */
 function ribbon(
   pts: readonly (readonly [number, number])[],
   w: number,
@@ -436,7 +797,6 @@ function ribbon(
   geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  // Wound so the face looks up.
   const mesh = new Mesh(geo, m);
   mesh.receiveShadow = true;
   mesh.castShadow = false;

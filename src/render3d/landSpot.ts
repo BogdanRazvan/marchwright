@@ -40,3 +40,68 @@ export function landKey(s: LandSpot): string {
   const roads = s.roads.map((l) => l.map(([x, z]) => `${r(x)},${r(z)}`).join(';')).join('|');
   return `${s.season}/${things.join(' ')}/${river}/${roads}`;
 }
+
+/**
+ * A sample place for the library's arenas (spec 0072): fields, copses, two cottages and a mill by a river
+ * that runs behind the board, a road in from the left that crosses it, and one from the right.
+ */
+export function landSample(season: LandSeason): LandSpot {
+  const t = (
+    kind: LandThing['kind'],
+    x: number,
+    z: number,
+    w?: number,
+    d?: number,
+    ang?: number,
+  ): LandThing => (w === undefined ? { kind, x, z } : { kind, x, z, w, d: d ?? w, ang: ang ?? 0 });
+  return {
+    season,
+    things: [
+      t('field', -9, -2, 4.5, 3, 12),
+      t('field', 9.5, 1.5, 5, 3.2, -8),
+      t('field', -8.5, 4.5, 3.6, 2.6, 20),
+      t('field', 3, -12.5, 5, 3, 4),
+      t('tree', -7, -9),
+      t('tree', -10.5, -7.5),
+      t('tree', 8, -9.5),
+      t('tree', 11, -5),
+      t('tree', -6.2, 0.5),
+      t('house', -4.5, -10.5),
+      t('house', 7.5, -3.5),
+      t('mill', 1.5, -10.5),
+      t('tuft', 6, 5.5),
+      t('tuft', -6, 7),
+    ],
+    river: {
+      pts: [
+        [-16, -4],
+        [-10, -6.5],
+        [-4, -7.5],
+        [2, -7.2],
+        [8, -7],
+        [14, -9],
+        [18, -12],
+      ],
+      width: 2.2,
+      frozen: season === 'winter',
+    },
+    roads: [
+      [
+        [-16, 1],
+        [-10, 0.5],
+        [-6, 0],
+        [-4, 0],
+      ],
+      [
+        [0, -4],
+        [0.5, -8],
+        [1.5, -14],
+      ],
+      [
+        [4, 1],
+        [8, 2.5],
+        [16, 3],
+      ],
+    ],
+  };
+}

@@ -2408,3 +2408,10 @@ weather (four new `land_*` themes, grounds `sward`, `meadow`, `stubble`, `snow`)
 houses, mill, grass, river and roads within 170 map pixels stand around the board on the same side as on
 the map (`src/ui/mapLand.ts`, `src/render3d/arenaLand.ts`). Bosses and elites keep the act's seeded arena.
 The development arena picker on the title screen is gone. No balance change.
+
+## Change: map land arenas, second look (2026-12-06, spec 0072)
+
+From your review: the river bends around the board and bench instead of stopping at them; roads get
+verges, ruts, edge stones and bridges and run straight in to the board; houses are timber framed
+cottages; trees are lumpy broadleaves and tiered pines (the pale "white" trees were spring blossom colours
+and heavy snow caps, both fixed). The library shows each land arena on a sample place. No balance change.

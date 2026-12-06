@@ -139,6 +139,35 @@ function roadPoints(a: Pt, b: Pt): Pt[] {
   return out;
 }
 
+/**
+ * A road to the place in board units, ending at the board: the stretch inside the place's clearing is
+ * dropped (it would fold onto the ring around the board), and the road runs straight in from there.
+ */
+function roadIn(pts: readonly Pt[], at: Pt): [number, number][] {
+  const E = Math.max(BOARD_W, BOARD_H) / 2;
+  // Ordered from far to near, so the end at the place comes last.
+  const first = pts[0];
+  const last = pts[pts.length - 1];
+  const ordered =
+    first && last && Math.hypot(first.x - at.x, first.y - at.y) < Math.hypot(last.x - at.x, last.y - at.y)
+      ? [...pts].reverse()
+      : [...pts];
+  const out: [number, number][] = [];
+  for (const p of ordered) {
+    const d = Math.hypot(p.x - at.x, p.y - at.y);
+    if (d > LAND_REACH + 40 || d < CLEAR_PX + 10) continue;
+    const b = toBoard(p.x - at.x, p.y - at.y);
+    out.push([b.x, b.z]);
+  }
+  const end = out[out.length - 1];
+  if (end) {
+    // Straight in to the board's edge, the way it was heading to the place.
+    const k = E / Math.max(Math.abs(end[0]), Math.abs(end[1]));
+    out.push([end[0] * k, end[1] * k]);
+  }
+  return out;
+}
+
 /** The land around a place of an already drawn map: what the battle board stands in. */
 export function spotFrom(scene: Scenery, input: SceneryInput, at: Pt): LandSpot {
   const things: LandThing[] = [];
@@ -153,7 +182,7 @@ export function spotFrom(scene: Scenery, input: SceneryInput, at: Pt): LandSpot 
   const river = lineNear(scene.river.pts, at, LAND_REACH + 40);
   const roads = input.roads
     .filter((r) => Math.hypot(r.a.x - at.x, r.a.y - at.y) < 2 || Math.hypot(r.b.x - at.x, r.b.y - at.y) < 2)
-    .map((r) => lineNear(roadPoints(r.a, r.b), at, LAND_REACH + 40))
+    .map((r) => roadIn(roadPoints(r.a, r.b), at))
     .filter((l) => l.length >= 2);
   return {
     season: scene.season,

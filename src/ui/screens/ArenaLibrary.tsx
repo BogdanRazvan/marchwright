@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import { ARENA_THEMES, ARENA_THEME_IDS, type ArenaThemeId } from '../../render3d/arenaThemes';
+import { landSample, type LandSeason } from '../../render3d/landSpot';
 import { useGame } from '../store';
 
 function ArenaView({ theme }: { theme: ArenaThemeId }) {
@@ -24,6 +25,10 @@ function ArenaView({ theme }: { theme: ArenaThemeId }) {
       benchSize: 0,
       zoomOut: 2,
       theme,
+      // A land arena shows a sample place (spec 0072): in a run, its own map land.
+      ...(ARENA_THEMES[theme].decor === 'land'
+        ? { land: landSample(ARENA_THEMES[theme].id.slice(5) as LandSeason) }
+        : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;

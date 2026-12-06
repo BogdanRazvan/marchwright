@@ -96,6 +96,15 @@ and the battle reuses it (falling back to the window size).
   in winter), houses and the mill with roofs in the season's colour, grass tufts, the river as a flat
   water (or ice) ribbon and roads as trodden strips, all clipped off the board.
 - Tall things in the front strip (z > E and |x| < E + 3) are dropped.
+- Revision (2026-12-06, your review): the river is never cut; where it would cross the board or the bench
+  it follows their rounded edge, the shorter way round, with grass between. Roads are real roads (verges,
+  a packed bed, two wheel ruts, a grass crown, edge stones), run straight in to the board's edge (the part
+  inside the place's clearing is dropped), and cross the river on plank bridges. Houses are timber framed
+  cottages on stone plinths (frame and braces, gabled roofs with overhangs, chimney, door, shuttered
+  windows, some with a wing); the mill is one on stone with a paddle wheel. Broadleaves are lumpy two
+  tone crowns on branched trunks (one in five spring trees in pink blossom); winter pines keep snow only on
+  their tier tops. Fields, cottages and trees keep off roads and the river. The library's land arenas
+  show a sample place (`landSample`).
 
 **Which arena**
 
