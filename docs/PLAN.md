@@ -2442,3 +2442,10 @@ a wizard's tower with a bobbing orb, two named towns round a church, hamlets, fe
 and sheep, a windmill with turning sails, standing stones, orchards and haystacks; the lake, towns, tower
 and biggest wood carry seeded names. Landmarks keep clear of the top bar and the legend dock. Town
 houses, pastures and orchard trees reach the battle land as houses, fields and trees. No balance change.
+
+## Change: gold and the board slot in one pill (2026-12-06, spec 0074)
+
+Option I of the gold and slot design round: gold and the slot leave their two boxes for one slim paper
+pill, "10 gold | + slot 6", where the slot is a raised green button (a solid lip and a drop shadow) so it
+reads as clickable. Short of gold it goes flat and dashed with "3 more gold"; all bought shows only the
+gold. The Fight swords are shorter. No balance change.

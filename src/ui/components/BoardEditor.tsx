@@ -587,11 +587,14 @@ export function BoardEditor({
                   cards, the action under their middle. */}
               <div className="prep-muster">
                 <div className="pm-side left">
-                  <span className="pm-gold">
-                    <Gold amount={run.gold} size={22} />
-                    <span>gold</span>
+                  {/* Option I of the gold and slot round: one slim pill, gold then the slot button. */}
+                  <span className="pm-pill">
+                    <span className="pm-gold">
+                      <Gold amount={run.gold} size={18} />
+                      <span>gold</span>
+                    </span>
+                    <BuySlotButton paper />
                   </span>
-                  <BuySlotButton paper />
                 </div>
                 <div className="pm-mid">{action}</div>
                 <div className="pm-side right">
@@ -719,26 +722,26 @@ function BuySlotButton({ paper = false }: { paper?: boolean }) {
   if (!run) return null;
   const price = nextSlotPrice(ctx, run);
   if (paper) {
-    // Spec 0074: a paper button with a plus; short of gold it stays solid and says how much more.
-    if (price === null)
-      return run.phase.kind === 'prepare' && run.phase.only ? null : (
-        <span className="pm-slot done">All board slots bought</span>
-      );
+    // Spec 0074 (option I): a raised button inside the gold pill; short of gold it goes flat and dashed
+    // and says how much more. With every slot bought the pill shows only the gold.
+    if (price === null) return null;
     const short = price - run.gold;
     return (
       <button
         type="button"
         className={`pm-slot ${short > 0 ? 'short' : ''}`}
         disabled={short > 0}
+        aria-label={
+          short > 0
+            ? `Add a board slot for ${price} gold: ${short} more gold needed`
+            : `Add a board slot for ${price} gold`
+        }
         title="Permanently allows one more unit on the board"
         onClick={() => dispatch({ type: 'buySlot' })}
       >
-        <span className="pm-plus" aria-hidden="true">
-          +
-        </span>
-        <span className="pm-slot-name">Add a board slot</span>
-        <Gold amount={price} size={16} />
-        {short > 0 && <em className="pm-short">{short} more gold</em>}
+        <span aria-hidden="true">+ slot</span>
+        <Gold amount={price} size={15} />
+        {short > 0 && <em className="pm-short">· {short} more gold</em>}
       </button>
     );
   }

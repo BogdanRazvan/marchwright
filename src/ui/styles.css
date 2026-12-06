@@ -5569,8 +5569,6 @@ h3 {
   justify-content: flex-start;
   flex-wrap: wrap;
 }
-.pm-gold,
-.pm-slot,
 .prep-muster .pc-warn {
   background: var(--pm-paper);
   color: var(--pm-ink);
@@ -5578,69 +5576,91 @@ h3 {
   border-radius: 8px;
   box-shadow: 0 6px 16px rgba(40, 25, 10, 0.22);
 }
+/* Option I: one slim paper pill, your gold then a raised slot button. */
+.pm-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--pm-paper);
+  border: 1px solid var(--pm-edge);
+  box-shadow: 0 6px 16px rgba(40, 25, 10, 0.22);
+  color: var(--pm-ink);
+  white-space: nowrap;
+}
 .pm-gold {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
+  padding: 2px 12px 2px 10px;
   font-size: 16px;
 }
 .pm-gold .gold-amt {
-  font-size: 24px;
+  font-size: 21px;
   font-weight: 800;
   color: var(--pm-ink);
 }
 .pm-slot {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 4px 12px 4px 6px;
+  gap: 6px;
+  min-height: 34px;
+  padding: 2px 14px;
+  border-radius: 999px;
+  border: 1px solid #2f5a22;
+  background: linear-gradient(180deg, #f2f8ec, #dcebd1);
+  color: #1f3d16;
   font: inherit;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
+  /* raised: a solid lip under it and a soft drop shadow, pressed flat on click */
+  box-shadow:
+    0 3px 0 #2f5a22,
+    0 5px 10px rgba(30, 50, 20, 0.3);
+  transform: translateY(-2px);
   transition:
-    background var(--t-fast),
-    transform var(--t-fast);
+    transform var(--t-fast),
+    box-shadow var(--t-fast),
+    background var(--t-fast);
 }
 .pm-slot:hover:not(:disabled) {
-  background: #fffaf0;
-  transform: translateY(-1px);
+  background: linear-gradient(180deg, #f8fcf4, #e4f1da);
+  transform: translateY(-3px);
+  box-shadow:
+    0 4px 0 #2f5a22,
+    0 7px 14px rgba(30, 50, 20, 0.32);
+}
+.pm-slot:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow:
+    0 1px 0 #2f5a22,
+    0 2px 4px rgba(30, 50, 20, 0.3);
 }
 .pm-slot:focus-visible {
   outline: 3px solid var(--pm-red);
-  outline-offset: 2px;
-}
-.pm-plus {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background: #2f5a22;
-  color: #fff;
-  font-size: 24px;
-  line-height: 1;
+  outline-offset: 3px;
 }
 .pm-slot .gold-amt {
-  color: var(--pm-ink);
+  color: inherit;
 }
 .pm-slot.short {
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  background: none;
   border-style: dashed;
-}
-.pm-slot.short .pm-plus {
-  background: #8a7a62;
+  border-color: var(--pm-edge);
+  color: var(--pm-ink);
+  font-weight: 400;
 }
 .pm-short {
   font-style: normal;
+  font-weight: 700;
   color: var(--pm-red);
 }
-.pm-slot.done {
-  padding: 8px 12px;
-  font-weight: 400;
-  cursor: default;
+.calm-motion .pm-slot {
+  transition: none;
 }
 .prep-muster .pc-warn {
   padding: 4px 10px;
