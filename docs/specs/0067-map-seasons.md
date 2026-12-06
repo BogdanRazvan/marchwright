@@ -26,7 +26,7 @@ design-suggestions page (round 3) and asked for a random season per run and a ra
 - **The seasons:** spring has young green fields, blossom trees, falling petals and swallows; summer wheat
   and green fields, a barge, fish rings and a hawk; autumn stubble and ploughed fields, orange copses,
   falling leaves and a V of geese; winter snow-covered fields, snowy pines, a frozen river, snowfall and
-  crows.
+  crows; its fields are edged by snowy hedgerows.
 - **The land is generated around the map:** every field, tree, house and the river's course keep clear of
   the places and roads; a soft clearing runs under every road; a road over the river gets a plank bridge.
   The lane-crossing bridges of spec 0062 are no longer drawn (the river's bridges replace them), and the

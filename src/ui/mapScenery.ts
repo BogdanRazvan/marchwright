@@ -239,8 +239,23 @@ const house = (x: number, y: number, s: number, roof: string): string =>
   `${shade(x, y, s * 0.8)}<rect x="${f1(x - s * 0.7)}" y="${f1(y - s * 0.5)}" width="${f1(s * 1.4)}" height="${f1(s)}" fill="#efe2c2" stroke="#4a3521" stroke-width=".8"/><path d="M${f1(x - s * 0.9)} ${f1(y - s * 0.45)}L${f1(x)} ${f1(y - s * 1.2)}L${f1(x + s * 0.9)} ${f1(y - s * 0.45)}Z" fill="${roof}" stroke="#4a3521" stroke-width=".8"/>`;
 const tuft = (x: number, y: number, s: number, c: string): string =>
   `<path d="M${f1(x - s)} ${f1(y)}q${f1(s * 0.3)} ${f1(-s)} ${f1(s * 0.5)} 0M${f1(x - s * 0.2)} ${f1(y)}q${f1(s * 0.2)} ${f1(-s * 1.3)} ${f1(s * 0.4)} 0M${f1(x + s * 0.5)} ${f1(y)}q${f1(s * 0.3)} ${f1(-s * 0.9)} ${f1(s * 0.5)} 0" fill="none" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`;
-const field = (x: number, y: number, w: number, h: number, ang: number, pat: string): string =>
-  `<rect x="${f1(x - w / 2)}" y="${f1(y - h / 2)}" width="${f1(w)}" height="${f1(h)}" rx="3" fill="url(#${pat})" transform="rotate(${f1(ang)} ${f1(x)} ${f1(y)})" stroke="rgba(74,53,33,.35)" stroke-width="1"/>`;
+/** A field; in winter its edge is a hedgerow: a dotted line of dark shrubs with snow on top. */
+const field = (
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  ang: number,
+  pat: string,
+  hedge = false,
+): string => {
+  const box = `x="${f1(x - w / 2)}" y="${f1(y - h / 2)}" width="${f1(w)}" height="${f1(h)}" rx="3"`;
+  const turn = `rotate(${f1(ang)} ${f1(x)} ${f1(y)})`;
+  if (!hedge)
+    return `<rect ${box} transform="${turn}" fill="url(#${pat})" stroke="rgba(74,53,33,.35)" stroke-width="1"/>`;
+  const dots = 'stroke-dasharray="2.6 2.2" stroke-linecap="round"';
+  return `<g transform="${turn}"><rect ${box} fill="url(#${pat})" stroke="#4f5e4a" stroke-width="3.4" ${dots}/><rect ${box} fill="none" stroke="#f6f9fb" stroke-width="1.3" ${dots} opacity=".85" transform="translate(0 -1)"/></g>`;
+};
 const bridge = (p: Pt, ang: number): string =>
   `<g class="ml-bridge" transform="translate(${f1(p.x)},${f1(p.y)}) rotate(${f1(ang)})"><rect x="-17" y="-8" width="34" height="16" rx="2"/><path d="M-12 -8V8M-6 -8V8M0 -8V8M6 -8V8M12 -8V8"/><path class="ml-rail" d="M-17 -8H17M-17 8H17"/></g>`;
 
@@ -401,7 +416,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
     const fh = 28 + r() * 28;
     const a = r() * 36 - 18;
     const p = fieldPick[Math.floor(r() * 4)] ?? 0;
-    return near(x, y, rw / 2 + fh / 2 + 14) ? '' : field(x, y, fw, fh, a, `ml-f${p}`);
+    return near(x, y, rw / 2 + fh / 2 + 14) ? '' : field(x, y, fw, fh, a, `ml-f${p}`, L.ice);
   });
   const clearing = `<g opacity=".3" filter="url(#ml-blur)">${roads.map((r) => `<path d="${roadD(r.a, r.b)}" fill="none" stroke="${L.clear}" stroke-width="24" stroke-linecap="round"/>`).join('')}${places.map((p) => `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(p.r + 14)}" fill="${L.clear}"/>`).join('')}</g>`;
   const river = `<path d="${rd}" fill="none" stroke="${L.edge}" stroke-width="${rw + 5}" stroke-linecap="round"/><path d="${rd}" fill="none" stroke="${L.water}" stroke-width="${rw}" stroke-linecap="round"/><path d="${rd}" fill="none" stroke="${lt(L.water, 0.35)}" stroke-width="${f1(rw * 0.35)}" stroke-linecap="round" opacity=".55"/>`;

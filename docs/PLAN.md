@@ -2286,3 +2286,9 @@ Your note: keep the river between the three main lanes. It used to pick any gap 
 so it could run along the map's top or bottom edge, outside a side branch. It now picks only gaps between
 the top and bottom main lane (the three rows with the most places); the willow river takes the lowest of
 them. Drawing only.
+
+## Change: winter hedgerows (2026-12-06, spec 0067)
+
+Your note: give winter fields hedgerow edges. White fields on snow read flat, so in winter each field is
+now edged by a hedgerow: a dotted line of dark shrubs with a line of snow along their tops. Other seasons
+keep their thin field edge. Drawing only.
