@@ -445,7 +445,7 @@ const CSS = `
 .mw3-bar .hp,.mw3-bar .gh,.mw3-bar .sh{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left center}
 .mw3-bar .hp{border-radius:2px;transition:transform .12s linear}
 .mw3-bar .gh{background:#fff1d6;opacity:.85;transition:transform .45s cubic-bezier(.4,0,.6,1) .32s}
-.mw3-bar .sh{background:#dfe9f2;opacity:.95}
+.mw3-bar .sh{background:#5f86ad;box-shadow:inset 0 0 0 1px #d6e6f5;border-radius:2px}
 .mw3-bar .mn{height:3px;margin-top:2px;background:rgba(14,11,8,.8);border-radius:2px;overflow:hidden}
 .mw3-bar .mn i{display:block;height:100%;width:100%;background:#5aa0e6;transform-origin:left center}
 .mw3-bar .pips{position:absolute;left:50%;top:-11px;transform:translateX(-50%);font-size:10px;letter-spacing:1px;text-shadow:0 1px 2px #000}
