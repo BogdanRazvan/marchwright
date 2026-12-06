@@ -55,6 +55,19 @@ walk glides between sprite pixels while the art stays in square blocks (`SpriteC
 - The health bar keeps a pale ghost chunk of the health just lost, held about 0.3 s, then drained; healing
   pulls it up at once.
 
+### H. Battle director
+
+A layer over the player's own orbit (`src/render3d/director.ts`, `DIRECTOR`):
+
+- **Opening sweep:** each fight starts 26° round and eases home during the countdown.
+- **Cast nudge:** a cast slides the look point a fifth of the way toward the caster for about 1.3 s, at most
+  every 2.5 s.
+- **Final blow** (the fight's last fall, `finalBlow`): battle time eases down to 0.3x over the 0.45 s
+  before it and holds 0.7 s after; letterbox bars slide in under the HUD and stay until the fight ends; the
+  canvas and its overlay push in to 1.09x about the falling unit (a CSS scale, so the pixel grid is untouched).
+- Any drag or wheel hands the camera back for the rest of the fight. The menu's Director camera turns it off;
+  reduced motion turns it off too.
+
 ### N. Graphics settings in the menu
 
 A Graphics section on the settings screen: Quality (Auto, Low, Medium, High), Resolution (50%, 75%, 100%),

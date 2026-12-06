@@ -107,6 +107,7 @@ import {
 } from './pixel';
 import { cockedOf, contactOf } from './clipTiming';
 import { SpriteCard, lightAt, tintFrom } from './spriteFigure';
+import { DIRECTOR, finalBlow, finalWeight, slowFactor } from './director';
 import { stepBob, weightedStep } from './motion';
 import { GRAPHICS, calmMotion, capAllows, nextLevel, onGraphics, startLevel } from './graphics';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
@@ -434,6 +435,9 @@ interface Unit {
 const STYLE_ID = 'mw-battle3d-style';
 const CSS = `
 .mw3-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-body, sans-serif)}
+.mw3-cine{position:absolute;left:0;right:0;background:#050403;pointer-events:none;transform:scaleY(0);transition:transform .4s cubic-bezier(.3,0,.2,1)}
+.mw3-cine.top{top:0;transform-origin:top}
+.mw3-cine.bottom{bottom:0;transform-origin:bottom}
 .mw3-bar{position:absolute;left:0;top:0;width:62px;will-change:transform}
 .mw3-bar .frame{height:9px;background:rgba(14,11,8,.88);border:1px solid rgba(0,0,0,.9);border-radius:3px;position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.6)}
 .mw3-bar .hp,.mw3-bar .gh,.mw3-bar .sh{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left center}
@@ -627,6 +631,18 @@ export class BattleView3D {
   /** When auto quality last stepped down: it waits a while before trying a step up. */
   private droppedAt = -1e9;
   private offGraphics: (() => void) | null = null;
+  /** The battle director (spec 0070 H): handed back to the player for this fight by a drag or wheel. */
+  private directorOff = false;
+  /** Its layer over the orbit: the sweep's extra azimuth, and the look point's nudge (current and wanted). */
+  private dirAz = 0;
+  private readonly dirLook = new Vector3();
+  private readonly dirLookGoal = new Vector3();
+  private dirLookUntil = 0;
+  private dirNudgeAt = -1e9;
+  /** The final blow (battle ticks) and who falls, the push-in scale now, and the letterbox bars. */
+  private final: { tick: number; uid: number } | null = null;
+  private push = 1;
+  private readonly cine: HTMLDivElement[] = [];
   /** Counted in `liveViews` (a real view, not a warm-up). */
   private counted = false;
   /** Last frame drawn (for the frame cap). */
@@ -722,6 +738,7 @@ export class BattleView3D {
   private readonly shakeOff = new Vector3();
   private readonly camUp = new Vector3();
   private readonly headAt = new Vector3();
+  private readonly dirLookAt = new Vector3();
   /** Floating numbers in flight (spec 0070 G), moved each frame on the effects clock. */
   private readonly nums: FloatNum[] = [];
 
@@ -916,6 +933,12 @@ export class BattleView3D {
     this.sfx.clear();
     this.overlay.querySelectorAll('.mw3-num,.mw3-label,.mw3-banner,.mw3-count').forEach((n) => n.remove());
     this.nums.length = 0;
+    // The director starts each fight afresh (spec 0070 H): the opening sweep, the final blow to watch for.
+    this.directorOff = false;
+    this.final = finalBlow(result.events);
+    this.dirLook.set(0, 0, 0);
+    this.dirLookGoal.set(0, 0, 0);
+    this.dirAz = this.directing() ? DIRECTOR.sweepDeg : 0;
     this.result = result;
     this.next = 0;
     this.cursor = 0;
@@ -1401,6 +1424,7 @@ export class BattleView3D {
     this.fx.dispose();
     this.sfx.dispose();
     this.overlay.remove();
+    for (const b of this.cine) b.remove();
     this.resizeObs?.disconnect();
     if (this.pixel) {
       this.pixel.composer.dispose();
@@ -1434,6 +1458,15 @@ export class BattleView3D {
     parent.appendChild(renderer.domElement);
     this.overlay.className = 'mw3-overlay';
     parent.appendChild(this.overlay);
+    if (!this.lineup)
+      for (const side of ['top', 'bottom'] as const) {
+        // Letterbox bars for the final blow (spec 0070 H), under the battle's HUD.
+        const bar = document.createElement('div');
+        bar.className = `mw3-cine ${side}`;
+        bar.style.height = `${DIRECTOR.bars * 100}%`;
+        parent.appendChild(bar);
+        this.cine.push(bar);
+      }
     if (!document.getElementById(STYLE_ID)) {
       const st = document.createElement('style');
       st.id = STYLE_ID;
@@ -1455,6 +1488,7 @@ export class BattleView3D {
     this.fitResolution();
     this.camera.position.copy(this.camBase);
     this.camera.lookAt(this.lookTarget);
+    this.dirLookAt.copy(this.lookTarget);
     // Lineup mode too: dragging the board or floor turns the camera, while units are dragged by
     // their DOM handles, which sit outside this element.
     this.attachCameraInput(parent);
@@ -1830,9 +1864,9 @@ export class BattleView3D {
     o.left = -o.right;
     o.updateProjectionMatrix();
     o.position.copy(this.camBase);
-    o.lookAt(this.lookTarget);
+    o.lookAt(this.dirLookAt);
     if (this.scene.fog instanceof Fog) {
-      const d = this.camBase.distanceTo(this.lookTarget);
+      const d = this.camBase.distanceTo(this.dirLookAt);
       this.scene.fog.near = d + FOG_CLEAR;
       this.scene.fog.far = d + FOG_CLEAR + FOG_SPAN;
     }
@@ -1868,6 +1902,7 @@ export class BattleView3D {
       this.hitstop -= dtMs / 1000;
       dtBattle *= 0.12;
     }
+    if (!this.lineup) dtBattle *= this.direct(dtMs);
     this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed);
     this.fx.particleScale = calmMotion() ? 0.5 : 1;
     this.fxSec += this.fxDt;
@@ -2002,10 +2037,16 @@ export class BattleView3D {
     this.camOrbit.azimuthDeg += dAz * ease;
     this.camOrbit.pitchDeg += (this.camGoal.pitchDeg - this.camOrbit.pitchDeg) * ease;
     this.camOrbit.distance += (this.camGoal.distance - this.camOrbit.distance) * ease;
-    this.camBase.copy(orbitPosition(this.camOrbit, this.lookTarget));
+    // The director's layer (spec 0070 H): the sweep turns the orbit, the nudge slides the look point.
+    const look = this.dirLookAt.copy(this.lookTarget).add(this.dirLook);
+    const orbit =
+      this.dirAz !== 0
+        ? { ...this.camOrbit, azimuthDeg: this.camOrbit.azimuthDeg + this.dirAz }
+        : this.camOrbit;
+    this.camBase.copy(orbitPosition(orbit, look));
     // A small shake on heavy blows (the orthographic camera snaps it to whole scene pixels).
     this.camera.position.copy(this.camBase);
-    this.camera.lookAt(this.lookTarget);
+    this.camera.lookAt(look);
     const shake = this.shakeOff.set(0, 0, 0);
     // Directional shake (spec 0070 G): a jolt along the blow that rings down, a little wobble across it.
     const st = this.fxSec - this.shakeAt;
@@ -2045,6 +2086,71 @@ export class BattleView3D {
       if (this.next >= r.events.length && this.cursor >= r.ticks + TAIL_SEC * this.tps) this.finish(r);
     }
   };
+
+  /** The director is on: the setting, not reduced motion, not handed back, a battle (not the lineup). */
+  private directing(): boolean {
+    return GRAPHICS.director && !this.directorOff && !this.lineup && !calmMotion();
+  }
+
+  /** A drag or wheel takes the camera back from the director for the rest of this fight. */
+  private takeCamera(): void {
+    this.directorOff = true;
+  }
+
+  /**
+   * The director's moves this frame (spec 0070 H): the opening sweep and the cast nudge ease out, the
+   * final blow's push-in and letterbox follow its window. Returns the battle time factor (slow motion).
+   */
+  private direct(dtMs: number): number {
+    const dt = dtMs / 1000;
+    const on = this.directing();
+    this.dirAz *= on ? Math.exp(-DIRECTOR.sweepRate * dt) : Math.exp(-8 * dt);
+    if (!on || this.fxSec > this.dirLookUntil) this.dirLookGoal.set(0, 0, 0);
+    this.dirLook.lerp(this.dirLookGoal, 1 - Math.exp(-DIRECTOR.nudgeRate * dt));
+    let w = 0;
+    if (on && this.final && !this.ended && this.prep <= 0)
+      w = finalWeight(this.cursor / this.tps, this.final.tick / this.tps);
+    // The push-in grows with the slow motion and lets go gently once the blow has passed.
+    const pushGoal = 1 + (DIRECTOR.push - 1) * w;
+    this.push += (pushGoal - this.push) * (1 - Math.exp(-(pushGoal > this.push ? 6 : 2.5) * dt));
+    const bars = on && this.final && (w > 0 || (this.cursor >= this.final.tick && !this.ended));
+    for (const b of this.cine) b.style.transform = `scaleY(${bars ? 1 : 0})`;
+    this.applyPush();
+    return slowFactor(w);
+  }
+
+  /** Scale the canvas and its overlay about the falling unit (CSS, so the pixel grid is untouched). */
+  private applyPush(): void {
+    const canvas = this.renderer?.domElement;
+    if (!canvas) return;
+    if (Math.abs(this.push - 1) < 0.001) {
+      if (canvas.style.transform) {
+        canvas.style.transform = '';
+        this.overlay.style.transform = '';
+      }
+      return;
+    }
+    const u = this.final ? this.units.get(this.final.uid) : undefined;
+    const o = u
+      ? this.project(this.chest(u, this.headAt))
+      : { x: this.opts.width / 2, y: this.opts.height / 2 };
+    const origin = `${Math.round(o.x)}px ${Math.round(o.y)}px`;
+    const t = `scale(${this.push.toFixed(4)})`;
+    canvas.style.transformOrigin = origin;
+    canvas.style.transform = t;
+    this.overlay.style.transformOrigin = origin;
+    this.overlay.style.transform = t;
+  }
+
+  /** Lean the camera a little toward a caster (spec 0070 H), at most every few seconds. */
+  private nudgeToward(u: Unit): void {
+    if (!this.directing() || this.prep > 0 || this.fxSec - this.dirNudgeAt < DIRECTOR.nudgeGap) return;
+    this.dirNudgeAt = this.fxSec;
+    this.dirLookUntil = this.fxSec + DIRECTOR.nudgeHold;
+    this.dirLookGoal
+      .set(u.group.position.x - this.lookTarget.x, 0, u.group.position.z - this.lookTarget.z)
+      .multiplyScalar(DIRECTOR.nudge);
+  }
 
   /** Jolt the camera by `k` along `dir` (world, the way the blow travels), unless a bigger jolt is still ringing. */
   private kick(k: number, dir?: Vector3): void {
@@ -2606,6 +2712,7 @@ export class BattleView3D {
         if (this.onSelect) el.style.cursor = this.unitAt(e.clientX, e.clientY) !== null ? 'pointer' : 'grab';
         return;
       }
+      if (Math.abs(e.clientX - this.drag.x) + Math.abs(e.clientY - this.drag.y) > 0) this.takeCamera();
       // The placement board is smaller on screen, so it turns a little slower per pixel.
       g.azimuthDeg -= (e.clientX - this.drag.x) * (this.lineup ? 0.2 : 0.3);
       g.pitchDeg = Math.min(
@@ -2630,6 +2737,7 @@ export class BattleView3D {
     };
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
+      this.takeCamera();
       // Zoom changes the pixel size (spec 0026): wheel delta adds up, one level per notch.
       const n = this.wheelSteps.add(e.deltaY);
       if (n === 0) return;
@@ -3599,6 +3707,7 @@ export class BattleView3D {
         const watch = e.targets.find((id) => id !== u.uid);
         if (watch !== undefined) u.focus = watch;
         if (!fx) return;
+        this.nudgeToward(u);
         const look = spellLook(ability, u.def.faction);
         this.castSchool.set(u.uid, { school: look.school, at: now });
         this.label(u, ability ? (e.echo ? `${ability.name} ×2` : ability.name) : e.ability, look.glow);

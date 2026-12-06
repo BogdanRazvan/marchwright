@@ -2339,3 +2339,10 @@ when they stop. Hits jolt the camera along the blow, heavy ones ring a shockwave
 follow their unit in an arc (gold crits) on the effects clock; health bars keep a draining ghost chunk. The
 settings screen has a Graphics section: quality, resolution, frame cap, director camera, reduce motion.
 No balance change (rendering only).
+
+## Change: battle director (2026-12-06, spec 0070 H)
+
+The camera now directs a little on its own: each fight opens with a short sweep round to the usual view, a
+cast leans the view toward its caster, and the final blow plays in slow motion with letterbox bars and a
+push-in on the falling unit. Any drag or wheel gives the camera back for the rest of that fight; the
+Graphics settings can turn the director off, and reduced motion does too. Rendering only.
