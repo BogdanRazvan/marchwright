@@ -1,0 +1,82 @@
+/* Spec 0069: the map legend as a centred dock of seals over the land's bottom edge. */
+.map-screen .map-legend.legend-dock {
+  left: 28px;
+  right: 150px;
+  width: fit-content;
+  max-width: calc(100% - 178px);
+  margin: 0 auto;
+  display: block;
+  padding: 6px 8px 4px;
+  border: 1px solid rgba(74, 53, 33, 0.35);
+  border-radius: 18px;
+  background: rgba(250, 244, 228, 0.95);
+  box-shadow: 0 8px 22px rgba(40, 25, 10, 0.3);
+}
+.map-legend.legend-dock ul {
+  justify-content: center;
+  gap: 2px;
+}
+.map-legend.legend-dock li {
+  position: relative;
+}
+.map-legend.legend-dock .map-legend-it {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 76px;
+  min-height: 0;
+  padding: 4px 6px 3px;
+  border-color: transparent;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 15px;
+  line-height: 1.1;
+}
+.map-legend.legend-dock .map-legend-it:hover,
+.map-legend.legend-dock .map-legend-it:focus-visible {
+  background: rgba(74, 53, 33, 0.08);
+  border-color: rgba(42, 31, 18, 0.35);
+}
+.map-legend.legend-dock .map-legend-it[aria-pressed='true'] {
+  background: #2a1f12;
+  border-color: #2a1f12;
+  color: #f8f0dc;
+}
+/* The name is underlined at rest so the seal reads as something to click. */
+.legend-dock .legend-name {
+  border-bottom: 1px dotted rgba(42, 31, 18, 0.5);
+}
+.legend-dock .map-legend-it[aria-pressed='true'] .legend-name {
+  border-bottom-color: #f8f0dc;
+}
+.legend-dock .legend-n {
+  position: absolute;
+  top: 1px;
+  right: 10px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #8e2e1c;
+  color: #fff;
+  font-size: 12.5px;
+  line-height: 18px;
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .legend-dock .legend-seal {
+    transition: transform var(--t-fast) ease-out;
+  }
+  .legend-dock .map-legend-it:hover .legend-seal {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 760px) {
+  .map-screen .map-legend.legend-dock {
+    left: 8px;
+    right: 8px;
+    max-width: none;
+  }
+  .map-legend.legend-dock .map-legend-it {
+    min-width: 64px;
+    font-size: 13px;
+  }
+}

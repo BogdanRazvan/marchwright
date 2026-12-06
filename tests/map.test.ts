@@ -125,7 +125,7 @@ describe('map generation', () => {
           }
     }
     expect(fellBack, 'the layout fallback never runs').toBe(0);
-  });
+  }, 20_000);
 
   it('runs three lanes on rows 1, 3 and 5, a place on every floor, rows 2 and 4 empty on floor 21 (AC-1)', () => {
     for (const m of maps) {

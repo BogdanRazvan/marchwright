@@ -21,6 +21,7 @@ import { drawScenery } from '../mapScenery';
 import { pennantFold, pennantFrames, pennantPath } from '../pennant';
 import '../places.css';
 import '../scenery.css';
+import '../legend.css';
 import { useGame } from '../store';
 
 /** The map's drawing box before it is measured (the whole window). */
@@ -377,6 +378,7 @@ export function MapScreen() {
       </div>
       <MapLegend
         kinds={kinds}
+        count={count}
         lit={hl}
         onLight={(t) => setHl((was) => (was === t ? null : t))}
         onTip={(t, el) => (t && el ? showTip(t, el) : setTip(null))}
@@ -498,22 +500,23 @@ const LEGEND_ORDER = [
 /**
  * The legend along the map's bottom edge (spec 0062): each kind of place on this map, as its stamp.
  * Spec 0064: each kind is a button; pointing at it explains the kind, clicking lights its places.
+ * Spec 0069: a centred dock of seals, the name under each and how many as a badge.
  */
 function MapLegend({
   kinds,
+  count,
   lit,
   onLight,
   onTip,
 }: {
   kinds: readonly string[];
+  count: (kind: string) => number;
   lit: string | null;
   onLight: (kind: string) => void;
   onTip: (kind: string | null, el?: HTMLElement) => void;
 }) {
   return (
-    <section className="map-legend" aria-label="Legend">
-      <h2 className="map-legend-title">Legend</h2>
-      <p className="map-legend-sub">Point at a kind to read it · click to light it up</p>
+    <section className="map-legend legend-dock" aria-label="Legend: click a kind to light it up">
       <ul>
         {kinds.map((t) => (
           <li key={t}>
@@ -521,16 +524,20 @@ function MapLegend({
               type="button"
               className="map-legend-it"
               aria-pressed={lit === t}
+              aria-label={`${nodeLabel[t] ?? t}, ${count(t)} on this map`}
               onClick={() => onLight(t)}
               onPointerEnter={(e) => onTip(t, e.currentTarget)}
               onPointerLeave={() => onTip(null)}
               onFocus={(e) => onTip(t, e.currentTarget)}
               onBlur={() => onTip(null)}
             >
-              <svg width={34} height={34} viewBox="-14 -14 28 28" aria-hidden="true">
+              <svg className="legend-seal" width={40} height={40} viewBox="-15 -15 30 30" aria-hidden="true">
                 <PaperPlace id={`legend-${t}`} type={t} r={15} raised={false} still />
               </svg>
-              {nodeLabel[t] ?? t}
+              <span className="legend-name">{nodeLabel[t] ?? t}</span>
+              <b className="legend-n" aria-hidden="true">
+                {count(t)}
+              </b>
             </button>
           </li>
         ))}

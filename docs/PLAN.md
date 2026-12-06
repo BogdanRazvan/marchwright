@@ -2315,3 +2315,10 @@ when a unit on the board or bench is picked. The recruit cards and your own unit
 hover. Picking one of your units (click) opens its full card (stats, items, passive, skill) at the left, under
 your synergies and clear of the recruit band; × or picking nothing closes it. Enemy units keep their hover
 card, since they cannot be picked. UI only.
+
+## Change: legend dock (2026-12-06, spec 0069)
+
+Your note: the legend felt behind the new scenic map. From the legend round of design suggestions you picked
+H, the icon dock: the legend is now a centred parchment dock of seals over the land's bottom edge, each with
+its name under it and how many on this map as a badge. The title and hint lines are gone; pointing at a seal
+still shows the scout's report and clicking still lights every place of that kind. UI only.
