@@ -2570,3 +2570,7 @@ tries per size. A bank match measured 56% over 200 fights in the browser (51% wh
 A Random items checkbox beside Random even match: off, the random teams carry no items. The bank now
 holds 12 item-less close matches per size besides the itemed ones (190 in all); filling the item-less
 ones took 62 to 171 tries per size.
+
+Follow up: no winter hedges. Every winter field was ringed by a chain of snow capped shrub balls, which
+with fields lying edge to edge read as fences everywhere; a winter field is now snow over ploughed land,
+its rows of earth showing through.

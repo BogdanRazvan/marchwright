@@ -43,7 +43,6 @@ interface SeasonLook {
   readonly water: string;
   /** Road: bed, ruts (no longer drawn, spec 0077), verge. */
   readonly road: readonly [string, string, string];
-  readonly hedge: boolean;
   /** Snow lies on roofs and pine tiers. */
   readonly snow: boolean;
 }
@@ -66,7 +65,6 @@ const LOOKS: Record<LandSeason, SeasonLook> = {
     tuft: '#5f8f3a',
     water: '#5a9cbc',
     road: ['#b89a70', '#8f7450', '#8fa864'],
-    hedge: false,
     snow: false,
   },
   summer: {
@@ -84,7 +82,6 @@ const LOOKS: Record<LandSeason, SeasonLook> = {
     tuft: '#5f7f3a',
     water: '#5f98b2',
     road: ['#c4a878', '#9a7e56', '#a0a860'],
-    hedge: false,
     snow: false,
   },
   autumn: {
@@ -103,21 +100,20 @@ const LOOKS: Record<LandSeason, SeasonLook> = {
     tuft: '#8a6a2a',
     water: '#55899e',
     road: ['#a07e56', '#7a5e3e', '#a08a50'],
-    hedge: false,
     snow: false,
   },
   winter: {
+    // Snow over ploughed land: the dark rows of earth show through (spec 0077), in place of hedges.
     fields: [
-      ['#f2f6f9', '#dde5ec'],
-      ['#ecf1f5', '#cbd5de'],
-      ['#fbfcfd', '#e4eaf0'],
+      ['#f2f6f9', '#bdb7ac'],
+      ['#ecf1f5', '#b3ada2'],
+      ['#fbfcfd', '#c8c3b9'],
     ],
     trees: 'pine',
     roofs: ['#7a3a28', '#6a3424', '#8a6a48'],
     tuft: '#9aa8b0',
     water: '#b8d2de',
     road: ['#c4c8c8', '#8a8478', '#dfe6ea'],
-    hedge: true,
     snow: true,
   },
 };
@@ -658,22 +654,6 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       ridge.position.set(0, 0.035, f);
       ridge.receiveShadow = true;
       g.add(ridge);
-    }
-    if (L.hedge) {
-      // Winter: a hedgerow of dark shrubs with snow on top, as on the map.
-      const shrub = mat('#4f5e4a');
-      const snow = mat('#f6f9fb', 0.8);
-      const edge: P[] = [];
-      for (let s = -w / 2; s <= w / 2; s += 0.45) edge.push([s, -d / 2], [s, d / 2]);
-      for (let s = -d / 2 + 0.45; s < d / 2; s += 0.45) edge.push([-w / 2, s], [w / 2, s]);
-      const tc = Math.cos(turn);
-      const ts = Math.sin(turn);
-      for (const [ex, ez] of edge) {
-        // A road crossing the field goes through a gap in the hedge.
-        if (nearRoad(x + ex * tc + ez * ts, z - ex * ts + ez * tc, 0.9)) continue;
-        add(BALL, shrub, ex, 0.12, ez, true, g).scale.set(0.2, 0.16, 0.2);
-        add(BALL, snow, ex, 0.25, ez, false, g).scale.set(0.16, 0.08, 0.16);
-      }
     }
     group.add(g);
   }
