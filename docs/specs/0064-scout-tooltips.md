@@ -31,7 +31,7 @@ Picked from thirteen options on the design comparison page (map tooltips, round 
   not. Only the places you can march to are buttons (keyboard focus shows their card).
 - **The legend** says “Point at a kind to read it · click to light it up”. Each kind is a pill button
   (pressed state dark); hover or focus shows the report for the kind with “N on this map”, a click lights
-  its places (the rest fade to 18%) and a second click, or Esc, shows them all again.
+  its places (the rest fade to 18%, except the places you can march to now, which never fade) and a second click, or Esc, shows them all again.
 - **Esc** first clears a lit kind or an open card; with nothing open it still opens the game menu.
 
 ## Not in this change

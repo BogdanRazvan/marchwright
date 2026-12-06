@@ -283,7 +283,7 @@ export function MapScreen() {
             <g
               key={n.id}
               transform={`translate(${p.x},${p.y})`}
-              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : 'dim') : ''} ${!done && questOf(n, run) ? 'quest' : ''}`}
+              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : canGo ? '' : 'dim') : ''} ${!done && questOf(n, run) ? 'quest' : ''}`}
               {...(!canGo && !past
                 ? {
                     onPointerEnter: () => setSel(n.id),

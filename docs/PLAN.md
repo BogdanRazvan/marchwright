@@ -2322,3 +2322,8 @@ Your note: the legend felt behind the new scenic map. From the legend round of d
 H, the icon dock: the legend is now a centred parchment dock of seals over the land's bottom edge, each with
 its name under it and how many on this map as a badge. The title and hint lines are gone; pointing at a seal
 still shows the scout's report and clicking still lights every place of that kind. UI only.
+
+## Change: legend filter keeps your next places (2026-12-06, spec 0064)
+
+Your note: a lit legend kind hid the places you can march to now. With a kind lit, the places of other kinds
+still fade, but the ones you can pick this floor stay at full strength. UI only.
