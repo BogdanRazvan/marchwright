@@ -71,7 +71,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 ## Git
 
 - integration: on
-- branch prefix: raz-modex/
+- branch: work directly on `main`, never create branches (solo dev)
 - commit: per task, after verify passes
 
 ## Context files
