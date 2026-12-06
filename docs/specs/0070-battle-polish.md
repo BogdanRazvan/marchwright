@@ -68,6 +68,32 @@ A layer over the player's own orbit (`src/render3d/director.ts`, `DIRECTOR`):
 - Any drag or wheel hands the camera back for the rest of the fight. The menu's Director camera turns it off;
   reduced motion turns it off too.
 
+### I. Air and light
+
+Per arena in `ATMOSPHERE` (`src/render3d/atmosphere.ts`), built by `buildAir` in `arenaLife.ts`:
+
+- **Low fog** hugging the ground around the board (the board stays clear through the existing clearing
+  mask). Your note: the fog and horizon glow were too strong in the suggestions, so every fog sheet, the
+  arenas' own fog banks included, is cut to under half and capped at `AIR_MAX_OPACITY` (12%).
+- **Horizon glow:** a soft additive gradient along the far horizon, in the arena's colour, at 6 to 10%.
+- **Light shafts** where light falls in (dungeon, frost hall, glade, ruins), at 40% of the cathedral's.
+- **Motes** drifting in the light where the arena had none.
+
+### J. Graded arenas
+
+- A colour grade per arena in the pixel grade pass: lift, gain and saturation (`uLift`, `uGain`, `uSat`).
+- Contact shadows from the depth (`PixelAoShader`): eight taps around each pixel; nearer surfaces within a
+  short range darken it, so walls meet the floor and props stand in their own shade. On at medium quality
+  and up; sprites pass as drawn.
+- The vignette is a little stronger (0.15 to 0.24 of the ink grade's) and dithered by one step, so its
+  gradient never bands.
+
+### M. Weather and life
+
+A shared wind (`windDrift`, `windSpeed`): a slow drift with gusts about every 12 s, as a pure function of time.
+Ash flakes tumble down through the ember pit's heat; leaves in two shades sweep across the glade with
+fireflies under them; the frost hall's snow rides the gusts. The mire's marsh lights gain fireflies.
+
 ### N. Graphics settings in the menu
 
 A Graphics section on the settings screen: Quality (Auto, Low, Medium, High), Resolution (50%, 75%, 100%),
@@ -83,6 +109,9 @@ hitstop, halves particles, stops the number arcs and the step hop, and turns scr
 - **Assumed:** sprites lean by shifting rows (a staircase), not by rotating the card, which would smear the
   pixel art. 3D models keep their own lean.
 - **Assumed:** the arrival puff only shows when a walk ends, not at every cell; footsteps already puff.
+- **Assumed:** the per-arena "LUT" is a lift, gain and saturation grade (the same look a small LUT gives,
+  without a texture per arena), and "GTAO" is a light depth-only occlusion pass (full GTAO renders the scene
+  again for normals: too costly next to the pixel pipeline).
 - Frame cap: a frame is skipped until the cap's interval has passed (2 ms slack, so 30 on a 60 Hz display
   draws every other frame). Auto quality judges frame times against the cap's own pace.
 
@@ -91,5 +120,6 @@ hitstop, halves particles, stops the number arcs and the step hop, and turns scr
 1. A battle opens with the arena loading while the fight is simulated; playback is unchanged.
 2. Walking figures glide and lean, stop with a puff; hits jolt the camera along the blow; numbers arc, crits
    gold; health bars leave a draining ghost chunk.
-3. The settings screen's Graphics section changes quality, resolution, frame cap, director and motion live.
-4. `npm run check` passes.
+3. Each arena shows its air, grade and weather; no fog sheet or glow covers the board or the HUD.
+4. The settings screen's Graphics section changes quality, resolution, frame cap, director and motion live.
+5. `npm run check` passes.

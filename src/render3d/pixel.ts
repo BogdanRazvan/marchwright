@@ -5,7 +5,7 @@
  * are drawn 1 to 1. This file holds the tuning, the pure helpers (sizes, zoom levels, camera
  * snapping, palette maths) and the shaders.
  */
-import { Vector3 } from 'three';
+import { Vector2, Vector3 } from 'three';
 import { InkGradeShader } from './ink';
 import { TEAM_COLOR } from './types';
 
@@ -68,7 +68,7 @@ export const PIXEL = {
   bloomRadius: 0.2,
   bloomThreshold: 0.92,
   /** How much of the ink grade's vignette is kept (1 = all; a full vignette bands into big steps). */
-  vignette: 0.15,
+  vignette: 0.24,
   /** Wheel delta that makes one zoom level (adds up, so trackpads don't skip steps). */
   wheelPerStep: 100,
   /** Orthographic camera near and far planes (the camera sits at most about 50 units out). */
@@ -329,12 +329,19 @@ void main() {
 /** The ink grade for the pixel look: the same grade, skipped on sprite pixels (spec 0026). */
 export const PixelGradeShader = {
   name: 'PixelGradeShader',
-  uniforms: { ...InkGradeShader.uniforms, tMask: { value: null } },
+  uniforms: {
+    ...InkGradeShader.uniforms,
+    tMask: { value: null },
+    // The arena's colour grade (spec 0070 J): lift (shadows), gain (highlights), saturation.
+    uLift: { value: new Vector3(0, 0, 0) },
+    uGain: { value: new Vector3(1, 1, 1) },
+    uSat: { value: 1 },
+  },
   vertexShader: InkGradeShader.vertexShader,
   fragmentShader: InkGradeShader.fragmentShader
     .replace(
       'uniform sampler2D tDiffuse;',
-      `uniform sampler2D tDiffuse;\nuniform sampler2D tMask;\n${IS_SPRITE}`,
+      `uniform sampler2D tDiffuse;\nuniform sampler2D tMask;\nuniform vec3 uLift;\nuniform vec3 uGain;\nuniform float uSat;\n${IS_SPRITE}`,
     )
     .replace(
       'void main() {',
@@ -343,7 +350,69 @@ export const PixelGradeShader = {
     gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 1.0);
     return;
   }`,
+    )
+    .replace(
+      '  gl_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);',
+      `  // The arena's grade, then a one-step dither so the vignette's gradient never bands (spec 0070 J).
+  float gl = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(gl), c, uSat);
+  c = c * uGain + uLift * (1.0 - c);
+  c += (h21(floor(vUv * uRes) + 17.0) - 0.5) / 255.0;
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);`,
     ),
+};
+
+/**
+ * Contact shadows (spec 0070 J): a light ambient occlusion from the scene's depth alone. Each pixel
+ * looks at eight spots around it; spots nearer the camera than it (within a short range) darken it,
+ * so walls meet the floor and props stand in their own shade. Orthographic depth is linear, so the
+ * comparison is in world units. Sprites pass as drawn.
+ */
+export const PixelAoShader = {
+  name: 'PixelAoShader',
+  uniforms: {
+    tDiffuse: { value: null },
+    tDepth: { value: null },
+    tMask: { value: null },
+    /** Sample radius in pixels, depth range (near, far) and strength. */
+    uRadius: { value: 6 },
+    uRange: { value: new Vector2(PIXEL.near, PIXEL.far) },
+    uStrength: { value: 0.32 },
+  },
+  vertexShader: `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+precision highp float;
+uniform sampler2D tDiffuse;
+uniform sampler2D tDepth;
+uniform sampler2D tMask;
+uniform float uRadius;
+uniform vec2 uRange;
+uniform float uStrength;
+varying vec2 vUv;
+${IS_SPRITE}
+float mwDepth(ivec2 p) { return uRange.x + texelFetch(tDepth, p, 0).r * (uRange.y - uRange.x); }
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  if (mwSprite(texelFetch(tMask, p, 0).a)) {
+    gl_FragColor = vec4(c, 1.0);
+    return;
+  }
+  ivec2 size = textureSize(tDepth, 0) - 1;
+  float d = mwDepth(p);
+  float occ = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float ang = float(i) * 0.7853981 + 0.39;
+    float r = uRadius * (i % 2 == 0 ? 1.0 : 0.55);
+    ivec2 q = clamp(p + ivec2(vec2(cos(ang), sin(ang)) * r), ivec2(0), size);
+    float dd = d - mwDepth(q);
+    // Nearer by a little: occludes; by a lot (a figure far in front): ignored.
+    occ += smoothstep(0.02, 0.12, dd) * (1.0 - smoothstep(0.35, 0.8, dd));
+  }
+  gl_FragColor = vec4(c * (1.0 - uStrength * occ / 8.0), 1.0);
+}`,
 };
 
 /** The 4x4 ordered dither, then the nearest palette entry by OKLab distance; sprite pixels pass as drawn. */

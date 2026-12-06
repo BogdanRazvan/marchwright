@@ -52,6 +52,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildArena, type Arena } from './arena';
 import type { ArenaLife } from './arenaLife';
 import { arenaTheme } from './arenaThemes';
+import { ATMOSPHERE } from './atmosphere';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
 import type { BattleEvent, BattleResult, TerrainKind, UnitDef } from '../core';
@@ -92,6 +93,7 @@ import { StunStars } from './dizzy';
 import {
   PIXEL,
   PixelCopyShader,
+  PixelAoShader,
   PixelGradeShader,
   PixelOutlineShader,
   PixelToneShader,
@@ -722,6 +724,7 @@ export class BattleView3D {
   private pixel: {
     composer: EffectComposer;
     sceneTarget: WebGLRenderTarget;
+    ao: ShaderPass;
     bloom: UnrealBloomPass;
     grade: ShaderPass;
     outline: ShaderPass;
@@ -1691,7 +1694,10 @@ export class BattleView3D {
    */
   private applyQuality(level: number): void {
     this.quality = level;
-    if (this.pixel) this.pixel.bloom.enabled = level >= 2;
+    if (this.pixel) {
+      this.pixel.bloom.enabled = level >= 2;
+      this.pixel.ao.enabled = level >= 1;
+    }
     const size = level >= 1 ? 2048 : 1024;
     if (this.sun && this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size);
@@ -1742,6 +1748,13 @@ export class BattleView3D {
     const copy = new ShaderPass(PixelCopyShader);
     (copy.uniforms as { tSrc: { value: unknown } }).tSrc.value = sceneTarget.texture;
     composer.addPass(copy);
+    // Contact shadows from the depth (spec 0070 J), at medium quality and up.
+    const ao = new ShaderPass(PixelAoShader);
+    const au = ao.uniforms as { tDepth: { value: unknown }; tMask: { value: unknown } };
+    au.tDepth.value = sceneTarget.depthTexture;
+    au.tMask.value = sceneTarget.texture;
+    ao.enabled = this.quality >= 1;
+    composer.addPass(ao);
     const bloom = new UnrealBloomPass(
       new Vector2(1, 1),
       PIXEL.bloomStrength,
@@ -1765,6 +1778,16 @@ export class BattleView3D {
     gu.uGrain.value = 0;
     gu.uVignette.value = PIXEL.vignette;
     gu.tMask.value = sceneTarget.texture;
+    // The arena's colour grade (spec 0070 J).
+    const air = ATMOSPHERE[arenaTheme(this.opts.theme).id];
+    const gg = grade.uniforms as {
+      uLift: { value: Vector3 };
+      uGain: { value: Vector3 };
+      uSat: { value: number };
+    };
+    gg.uLift.value.set(...air.grade.lift);
+    gg.uGain.value.set(...air.grade.gain);
+    gg.uSat.value = air.grade.sat;
     composer.addPass(grade);
     const outline = new ShaderPass(PixelOutlineShader);
     const ou = outline.uniforms as { tMask: { value: unknown }; tDepth: { value: unknown } };
@@ -1775,7 +1798,7 @@ export class BattleView3D {
     // exact k by k blocks); the board and scenery render smooth at the screen's resolution.
     const upscale = new ShaderPass(PixelUpscaleShader);
     composer.addPass(upscale);
-    this.pixel = { composer, sceneTarget, bloom, grade, outline, upscale, k: 0, w: 0, h: 0 };
+    this.pixel = { composer, sceneTarget, ao, bloom, grade, outline, upscale, k: 0, w: 0, h: 0 };
     // Sky pixels clear to alpha 0: not a figure.
     r.setClearColor(this.background, 0);
     this.fitPixel();
@@ -1804,6 +1827,10 @@ export class BattleView3D {
     // covers (the view box below), so characters are k by k blocks over a smooth board.
     const { w, h } = lowResSize(bw, bh, 1);
     (px.grade.uniforms as { uRes: { value: Vector2 } }).uRes.value.set(w, h);
+    (px.ao.uniforms as { uRadius: { value: number } }).uRadius.value = Math.max(
+      3,
+      Math.round(4 * r.getPixelRatio()),
+    );
     const up = px.upscale.uniforms as { uK: { value: number }; uBufferHeight: { value: number } };
     up.uK.value = 1;
     up.uBufferHeight.value = bh;

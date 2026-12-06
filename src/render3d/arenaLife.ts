@@ -26,6 +26,7 @@ import {
   type Material,
 } from 'three';
 import type { ArenaThemeId } from './arenaThemes';
+import { AIR_MAX_OPACITY, ATMOSPHERE, windDrift, windSpeed } from './atmosphere';
 import { hash } from './arenaGround';
 
 export interface ArenaLife {
@@ -149,7 +150,8 @@ function fogBank(
       map: tex,
       alphaMap: boardClearing(),
       transparent: true,
-      opacity: op,
+      // Kept faint (spec 0070 I): fog must never veil the board or the interface over it.
+      opacity: Math.min(AIR_MAX_OPACITY, op * 0.45),
       depthWrite: false,
       side: DoubleSide,
     });
@@ -454,7 +456,7 @@ function rats(g: Group, z: number, from: number, to: number, count: number): Mov
 }
 
 /** Shafts of daylight slanting down through high windows, faintly breathing. */
-function lightShafts(g: Group, wallZ: number, color: string): Mover {
+function lightShafts(g: Group, wallZ: number, color: string, strength = 1): Mover {
   const mats: MeshBasicMaterial[] = [];
   for (const x of [-2.6, 0.2, 3]) {
     const mat = glow(color, 0.05);
@@ -466,7 +468,7 @@ function lightShafts(g: Group, wallZ: number, color: string): Mover {
     g.add(m);
     mats.push(mat);
   }
-  return (t) => mats.forEach((m, i) => (m.opacity = 0.045 + Math.sin(t * 0.4 + i * 2) * 0.015));
+  return (t) => mats.forEach((m, i) => (m.opacity = (0.045 + Math.sin(t * 0.4 + i * 2) * 0.015) * strength));
 }
 
 /** Paper sky lanterns drifting up from beyond the court. */
@@ -554,9 +556,14 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
           mat: new MeshBasicMaterial({ color: '#ffffff', fog: false }),
           box: [-wide, wide, 0, 7, -wide, wide],
           size: [0.03, 0.055],
+          // Gusts carry the snow sideways (spec 0070 M).
           at: (m, t, p) =>
             p.set(
-              m.x + Math.sin(t * 0.7 + m.seed * 20) * 0.25,
+              wrap(
+                m.x + Math.sin(t * 0.7 + m.seed * 20) * 0.25 + windDrift(t) * (0.5 + m.seed * 0.4),
+                -wide,
+                wide,
+              ),
               wrap(m.y - t * (0.35 + m.seed * 0.25), -0.1, 7),
               m.z + Math.cos(t * 0.5 + m.seed * 13) * 0.25 + t * 0.05,
             ),
@@ -808,6 +815,8 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
     }
   }
 
+  movers.push(...buildAir(theme, E, air, wallZ));
+
   g.traverse((o) => {
     if (o instanceof Mesh) o.receiveShadow = false;
   });
@@ -816,4 +825,158 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
   };
   update(0);
   return { group: g, air, update };
+}
+
+/** A vertical gradient, bright at the bottom and clear at the top: the horizon glow. */
+let glowTex: DataTexture | null = null;
+function horizonTexture(): DataTexture {
+  if (glowTex) return glowTex;
+  const W = 4;
+  const H = 64;
+  const data = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) {
+    const v = y / (H - 1);
+    // Row 0 is the bottom: full glow there, fading on an ease out to nothing at the top.
+    const a = Math.round(255 * (1 - v) * (1 - v));
+    for (let x = 0; x < W; x++) data.set([255, 255, 255, a], (y * W + x) * 4);
+  }
+  glowTex = new DataTexture(data, W, H);
+  glowTex.needsUpdate = true;
+  return glowTex;
+}
+
+/**
+ * The arena's air (spec 0070 I, M): low fog, a horizon glow, light shafts, motes and weather from
+ * `ATMOSPHERE`. Fog and glow stay under `AIR_MAX_OPACITY`, so nothing over the board is veiled.
+ */
+function buildAir(theme: ArenaThemeId, E: number, air: Group, wallZ: number): Mover[] {
+  const a = ATMOSPHERE[theme];
+  const movers: Mover[] = [];
+  const wide = E + 8;
+  if (a.fog) {
+    // fogBank scales by 0.45 and caps the sheets; these are given as the sheets' final opacity.
+    const op = a.fog.opacity / 0.45;
+    movers.push(
+      fogBank(air, a.fog.color, [
+        [0.08, op],
+        [0.2, op * 0.6],
+      ]),
+    );
+  }
+  {
+    const mat = new MeshBasicMaterial({
+      color: a.glow.color,
+      alphaMap: horizonTexture(),
+      transparent: true,
+      opacity: Math.min(AIR_MAX_OPACITY, a.glow.opacity),
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const m = new Mesh(new PlaneGeometry(70, 9), mat);
+    m.position.set(0, 3.2, -(E + 13));
+    m.renderOrder = 1;
+    air.add(m);
+    movers.push(
+      (t) => (mat.opacity = Math.min(AIR_MAX_OPACITY, a.glow.opacity * (0.9 + 0.1 * Math.sin(t * 0.3)))),
+    );
+  }
+  // Fainter than the cathedral's own: they cross the board, and the board must stay clear.
+  if (a.shafts) movers.push(lightShafts(air, wallZ, a.shafts, 0.4));
+  if (a.motes)
+    movers.push(
+      cloud(air, {
+        count: 50,
+        geo: new IcosahedronGeometry(1, 0),
+        mat: glow(a.motes, 0.45),
+        box: [-E - 2, E + 2, 0.3, 2.6, -E - 2, E + 2],
+        size: [0.01, 0.02],
+        at: (m, t, p) =>
+          p.set(
+            m.x + Math.sin(t * 0.17 + m.seed * 9) * 0.6,
+            m.y + Math.sin(t * 0.23 + m.seed * 5) * 0.3,
+            m.z + Math.cos(t * 0.13 + m.seed * 7) * 0.6,
+          ),
+      }),
+    );
+  for (const w of a.weather) {
+    if (w === 'ash')
+      // Grey flakes sinking through the heat, tumbling, pushed along by the gusts.
+      movers.push(
+        cloud(air, {
+          count: 140,
+          geo: new PlaneGeometry(1, 0.7),
+          mat: new MeshBasicMaterial({
+            color: '#8a8580',
+            side: DoubleSide,
+            transparent: true,
+            opacity: 0.8,
+            fog: false,
+          }),
+          box: [-wide, wide, 0, 6, -wide, wide],
+          size: [0.025, 0.05],
+          spin: 1.6,
+          at: (m, t, p) =>
+            p.set(
+              wrap(
+                m.x + windDrift(t) * (0.6 + m.seed * 0.5) + Math.sin(t * 0.9 + m.seed * 30) * 0.3,
+                -wide,
+                wide,
+              ),
+              wrap(m.y - t * (0.12 + m.seed * 0.12) + Math.sin(t * 1.4 + m.seed * 11) * 0.08, -0.1, 6),
+              m.z + Math.cos(t * 0.6 + m.seed * 17) * 0.3,
+            ),
+        }),
+      );
+    if (w === 'leaves')
+      // Leaves in two shades, swept across the glade by the gusts, fluttering as they fall.
+      for (const [color, n, k] of [
+        ['#c8962c', 26, 0],
+        ['#8aa83a', 22, 1],
+      ] as const)
+        movers.push(
+          cloud(air, {
+            count: n,
+            geo: new PlaneGeometry(1, 0.6),
+            mat: new MeshBasicMaterial({ color, side: DoubleSide, fog: false }),
+            box: [-wide, wide, 0, 5, -E - 3, E + 3],
+            size: [0.05, 0.08],
+            spin: 2.2 + k * 0.6,
+            at: (m, t, p) =>
+              p.set(
+                wrap(
+                  m.x + windDrift(t) * (1.4 + m.seed) + Math.sin(t * 1.1 + m.seed * 20) * 0.4,
+                  -wide,
+                  wide,
+                ),
+                wrap(
+                  m.y -
+                    t * (0.18 + m.seed * 0.1) +
+                    Math.sin(t * 2.1 + m.seed * 9) * 0.12 * (1 + windSpeed(t)),
+                  0,
+                  5,
+                ),
+                m.z + Math.cos(t * 0.7 + m.seed * 13) * 0.5,
+              ),
+          }),
+        );
+    if (w === 'fireflies')
+      movers.push(
+        cloud(air, {
+          count: 36,
+          geo: new IcosahedronGeometry(1, 0),
+          mat: glow('#e8ff8a', 0.95),
+          box: [-E - 3, E + 3, 0.2, 1.6, -E - 3, E + 3],
+          size: [0.025, 0.04],
+          at: (m, t, p) =>
+            p.set(
+              m.x + Math.sin(t * 0.4 + m.seed * 31) * 0.9,
+              m.y + Math.sin(t * 0.7 + m.seed * 17) * 0.25,
+              m.z + Math.cos(t * 0.33 + m.seed * 23) * 0.9,
+            ),
+          pulse: (m, t) => Math.max(0, Math.sin(t * 1.3 + m.seed * 60)) ** 2,
+        }),
+      );
+  }
+  return movers;
 }

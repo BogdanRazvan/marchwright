@@ -2346,3 +2346,12 @@ The camera now directs a little on its own: each fight opens with a short sweep 
 cast leans the view toward its caster, and the final blow plays in slow motion with letterbox bars and a
 push-in on the falling unit. Any drag or wheel gives the camera back for the rest of that fight; the
 Graphics settings can turn the director off, and reduced motion does too. Rendering only.
+
+## Change: air, grade and weather per arena (2026-12-06, spec 0070 I, J, M)
+
+Every arena gets a faint low fog round the board, a horizon glow, light shafts where light falls in and
+drifting motes, a colour grade of its own, contact shadows from the depth and a slightly stronger, dithered
+vignette. Your note on the fog and the glow: every fog sheet (the arenas' existing fog banks too) is now
+under half its old strength and capped at 12%, the glow at 6 to 10%, so nothing veils the board or the HUD.
+Weather rides a shared gusting wind: ash in the ember pit, leaves and fireflies in the glade, gusting snow
+in the frost hall. Rendering only.
