@@ -1167,3 +1167,16 @@
   font-size: 14px;
   line-height: 1;
 }
+
+/* A minigame as a dialog over the act map (spec 0090): narrower than an event, the game field keeps its own width. */
+.event-card.event-hand.minigame-card {
+  width: min(820px, 100%);
+}
+.event-card.event-hand.panel-game {
+  width: min(900px, 100%);
+  /* Solid paper while you play: the map's places mustn't show through the game field. */
+  background: rgb(248, 241, 223);
+}
+.event-card.event-hand .minigame-actions {
+  margin-top: 4px;
+}

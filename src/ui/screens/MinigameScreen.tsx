@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BattleUnitSetup, GameCtx, MinigamePhase, OwnedUnit, UnitUid } from '../../core';
 import { isSkillGame, scoreRange, unitPower, wagerPayout } from '../../core';
-import { Gold } from '../components/Icon';
+import { Gold, Icon } from '../components/Icon';
 import { CarriedItems, ItemIcon, UnitPortrait } from '../components/info';
 import { stars } from '../format';
 import { useGame } from '../store';
@@ -242,29 +242,48 @@ export function MinigameScreen() {
     (isSkillGame(setup.game) || setup.game === 'bones' || setup.game === 'shell')
   ) {
     const prize = setup.game === 'memory' ? setup.prize : null;
+    // Play and Leave as a hand of cards, like an event's choices (spec 0090): a click plays at once.
     body = (
-      <>
-        <p className="place-note">{panelReward(ph, cfg)}</p>
-        {prize && (
-          <div className="place-row">
-            <figure className="place-unit">
-              <UnitPortrait def={prize} size={56} animate={false} />
-              <figcaption>
-                <b>{db.units[prize]?.name}</b>
-                <span>for all {cfg.memory.pairs} pairs</span>
-              </figcaption>
-            </figure>
+      <div className="hand-wrap">
+        <div className="hand" role="group" aria-label="Your choices">
+          <div className="hand-slot" style={{ '--r': '-1deg', '--y': '3px' } as CSSProperties}>
+            <button type="button" className="hand-card" onClick={() => choose('play')} autoFocus>
+              <span className="hand-face">
+                <span className="hand-kind">
+                  <Icon name="swords" size={26} />
+                  <span>Play</span>
+                </span>
+                <b className="hand-title">Take your turn</b>
+                <span className="hand-reward">
+                  <span className="hand-reward-k">You get</span>
+                  <span className="hand-reward-v">
+                    <Icon name="coin" size={20} className="hand-coin" />
+                    {panelReward(ph, cfg)}
+                  </span>
+                  {prize && (
+                    <span className="hand-reward-v">
+                      <UnitPortrait def={prize} size={30} animate={false} />
+                      {db.units[prize]?.name} for all {cfg.memory.pairs} pairs
+                    </span>
+                  )}
+                </span>
+              </span>
+            </button>
           </div>
-        )}
-      </>
-    );
-    actions = (
-      <>
-        <button className="btn primary" onClick={() => choose('play')} autoFocus>
-          Play
-        </button>
-        {leaveBtn}
-      </>
+          <div className="hand-slot" style={{ '--r': '1deg', '--y': '3px' } as CSSProperties}>
+            <button type="button" className="hand-card" onClick={() => choose('leave')}>
+              <span className="hand-face">
+                <span className="hand-kind">
+                  <Icon name="close" size={26} />
+                  <span>Leave</span>
+                </span>
+                <b className="hand-title">Walk on</b>
+                <span className="hand-detail">Nothing won, nothing lost.</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
     );
   } else if (setup.game === 'wager') {
     const bets = cfg.wager.bets;
@@ -410,14 +429,22 @@ export function MinigameScreen() {
     );
   }
 
+  const panel = st.stage === 'playing';
+  // The game opens as a dialog over the act map, like an event (spec 0090).
   return (
-    <div className="screen center event-screen">
-      <div className={`event-card minigame-card ${st.stage === 'playing' ? 'panel-game' : ''}`}>
-        <h1>{game.title}</h1>
-        <div className="event-rule" aria-hidden="true" />
-        {st.stage === 'intro' && <p className="event-text">{game.rules}</p>}
+    <div className="screen center event-screen event-overlay">
+      <div
+        className={`event-card event-hand minigame-card ${panel ? 'panel-game' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="minigame-title"
+      >
+        <header className="event-top">
+          <h1 id="minigame-title">{game.title}</h1>
+          {st.stage === 'intro' && <p className="event-text">{game.rules}</p>}
+        </header>
         {body}
-        <div className="minigame-actions">{actions}</div>
+        {actions && <div className="minigame-actions">{actions}</div>}
       </div>
     </div>
   );

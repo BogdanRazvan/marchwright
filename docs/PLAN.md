@@ -2765,3 +2765,11 @@ its rows of earth showing through.
 - In a fight the camera's look point eases from the lineup's framing (shifted for the bench and panels)
   to the board's middle, and the director's lean toward casters is off (`DIRECTOR.nudge` 0), so the board
   stays in the middle of the screen at any zoom or turn.
+
+## Change: minigames open like events (2026-12-07, spec 0090)
+
+- A minigame now opens as a dialog over the dimmed act map, like an event: centred title and rules, see-through paper.
+- The intro of the panel games (Arrow Storm, Archery, Catapult, Bridge, Memory, Bones, Shell) shows Play and Leave
+  as two hand cards; a click plays at once. The Play card names what the game pays, and the Memory prize.
+- While you play, the dialog turns solid paper so the map's places don't show through the game field.
+- Wager, Gauntlet, Puzzle Board and Brawl keep their own pickers and buttons inside the same dialog.

@@ -64,7 +64,15 @@ function PhaseScreen() {
     case 'siege':
       return <SiegeScreen />;
     case 'minigame':
-      return <MinigameScreen />;
+      // A minigame opens as a dialog over the act map too (spec 0090).
+      return (
+        <>
+          <div className="event-behind" inert>
+            <MapScreen />
+          </div>
+          <MinigameScreen />
+        </>
+      );
     case 'rest':
       return <RestScreen />;
     case 'treasure':
