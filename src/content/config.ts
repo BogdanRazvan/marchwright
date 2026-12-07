@@ -193,6 +193,7 @@ export const config: GameConfig = {
       bribeBase: 3,
       bribePerFloor: 0.5,
       duelGold: 8,
+      duelSizes: [2, 3],
       fightMult: 1.5,
       joinNeed: 2,
       woundHpPct: -30,

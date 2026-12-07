@@ -288,6 +288,8 @@ export interface EventChoice {
    * unit), or `evolvable` (one that can still evolve, and not your last board unit).
    */
   readonly pick?: 'any' | 'notLast' | 'evolvable';
+  /** How many units a `pick` choice is made with (default 1): a band's team duel (spec 0087). */
+  readonly count?: number;
 }
 
 /** A quest's reward when its unit comes back at the camp (spec 0059 step 3). */

@@ -126,6 +126,8 @@ export type PlaceRoll =
       readonly members: readonly BattleUnitSetup[];
       readonly champion: number;
       readonly offer: UnitId;
+      /** The duel's size, as many of yours as of theirs (spec 0087); absent on older saves: one on one. */
+      readonly duel?: number;
     }
   /** A bounty board (spec 0059 step 4): the elite it names, the place its seal marks. */
   | { readonly kind: 'contract'; readonly target: NodeId | null }
@@ -258,6 +260,8 @@ export interface PlaceReturn {
   readonly event: EventPhase;
   readonly choice: number;
   readonly uid?: UnitUid;
+  /** Every unit a choice made with several sends (a band's team duel, spec 0087); `uid` is the first. */
+  readonly uids?: readonly UnitUid[];
 }
 
 /** What the run is waiting on. The UI renders one screen per phase kind. */
@@ -425,8 +429,16 @@ export type PlayerAction =
   | { readonly type: 'shopBuy'; readonly index: number }
   | { readonly type: 'shopReroll' }
   | { readonly type: 'restChoose'; readonly choice: 'heal' | 'boost' }
-  /** `uid`: the unit a place choice is made with (spec 0059). */
-  | { readonly type: 'eventChoose'; readonly index: number; readonly uid?: UnitUid }
+  /**
+   * `uid`: the unit a place choice is made with (spec 0059); `uids` when it is made with several (a band's
+   * team duel, spec 0087).
+   */
+  | {
+      readonly type: 'eventChoose';
+      readonly index: number;
+      readonly uid?: UnitUid;
+      readonly uids?: readonly UnitUid[];
+    }
   /** Between a siege's waves (spec 0059 step 4): fight the next wave, or leave with what is banked. */
   | { readonly type: 'siegeChoose'; readonly choice: 'next' | 'leave' }
   /**

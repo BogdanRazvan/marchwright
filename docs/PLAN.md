@@ -2672,3 +2672,9 @@ its rows of earth showing through.
   damage report under them.
 - The end-of-fight card is gone: two seconds after a fight ends the game moves on by itself, with no
   countdown (the Continue key still moves on at once; the wait holds while the menu is open).
+
+## Change: a band's duel is 2v2 or 3v3 (2026-12-07, spec 0087)
+
+- Each band rolls a duel size from `places.encounter.duelSizes` ([2, 3]); its champion and strongest
+  other members fight that many of your picked units. A loss wounds every unit that fought.
+- `npm run sim -- --runs 200`: win rate 26.0% → 25.5%, act 1 cleared 53.0% → 54.0%.

@@ -198,6 +198,8 @@ export interface GameConfig {
       readonly bribePerFloor: number;
       /** Gold for a won duel when the champion carries no item. */
       readonly duelGold: number;
+      /** A band's duel is this many of yours against as many of theirs; each band rolls one (spec 0087). */
+      readonly duelSizes: readonly number[];
       /** A won band fight pays the floor's battle reward times this. */
       readonly fightMult: number;
       /** Board units of the band's faction a Join needs. */

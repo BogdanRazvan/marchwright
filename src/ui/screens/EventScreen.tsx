@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  duelSide,
   eventChoiceBlocked,
   eventChoices,
   pickable,
@@ -50,9 +51,17 @@ export function EventScreen() {
           <UnitPick
             run={run}
             choice={pickFor}
-            onPick={(uid) => {
+            onPick={(uids) => {
               setPicking(null);
-              dispatch({ type: 'eventChoose', index: picking, uid });
+              dispatch(
+                uids.length > 1
+                  ? { type: 'eventChoose', index: picking, uids }
+                  : {
+                      type: 'eventChoose',
+                      index: picking,
+                      ...(uids[0] !== undefined ? { uid: uids[0] } : {}),
+                    },
+              );
             }}
             onCancel={() => setPicking(null)}
           />
@@ -153,16 +162,22 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
     ) : null;
   const band = db.bands[rolled.band];
   const deal = band?.deal === 'trade' ? 'Offers in trade' : 'Would join you';
+  // The band's side of a team duel (spec 0087): the champion and the members who fight beside it.
+  const side = duelSide(ctx, rolled);
+  const seconds = side.length > 1 ? new Set(side.slice(1)) : new Set<number>();
   return (
     <div className="place-row">
       {rolled.members.map((m, i) => (
-        <figure key={i} className={`place-unit ${i === rolled.champion ? 'champion' : ''}`}>
+        <figure
+          key={i}
+          className={`place-unit ${i === rolled.champion ? 'champion' : seconds.has(i) ? 'duelist' : ''}`}
+        >
           <UnitPortrait def={m.def} size={72} animate={false} />
           <figcaption>
             <b>{db.units[m.def]?.name}</b>
             <span>
               {stars(db.units[m.def]?.stars ?? 1)}
-              {i === rolled.champion ? ' Champion' : ''}
+              {i === rolled.champion ? ' Champion' : seconds.has(i) ? ' Duels' : ''}
             </span>
           </figcaption>
         </figure>
@@ -178,7 +193,10 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
   );
 }
 
-/** Pick the unit a choice is made with. Units that can't be picked show why. */
+/**
+ * Pick the unit a choice is made with, or the units for a band's team duel (spec 0087): click to choose
+ * them, then fight. Units that can't be picked show why.
+ */
 function UnitPick({
   run,
   choice,
@@ -187,28 +205,37 @@ function UnitPick({
 }: {
   run: RunState;
   choice: EventChoice;
-  onPick: (uid: UnitUid) => void;
+  onPick: (uids: UnitUid[]) => void;
   onCancel: () => void;
 }) {
   const { ctx } = useGame();
+  const count = choice.count ?? 1;
+  const [chosen, setChosen] = useState<UnitUid[]>([]);
   const ok = new Set(pickable(ctx, run, choice).map((u) => u.uid));
+  const toggle = (uid: UnitUid): void => {
+    if (count === 1) return onPick([uid]);
+    setChosen((c) => (c.includes(uid) ? c.filter((x) => x !== uid) : c.length < count ? [...c, uid] : c));
+  };
   return (
     <div className="choices">
       <p className="place-note">
-        <b>{choice.label}</b>. Which unit?
+        <b>{choice.label}</b>.{' '}
+        {count > 1 ? `Which ${count}? ${chosen.length} of ${count} chosen.` : 'Which unit?'}
       </p>
       <div className="place-pick">
         {run.units.map((u) => {
           const d = ctx.content.db.units[u.def];
           const why = ok.has(u.uid) ? null : pickBlocked(ctx, run, choice, u.uid);
+          const on = chosen.includes(u.uid);
           return (
             <button
               key={u.uid}
               type="button"
-              className="btn place-pick-unit"
-              disabled={why !== null}
+              className={`btn place-pick-unit ${on ? 'on' : ''}`}
+              disabled={why !== null || (count > 1 && !on && chosen.length >= count)}
+              aria-pressed={count > 1 ? on : undefined}
               title={why ?? undefined}
-              onClick={() => onPick(u.uid)}
+              onClick={() => toggle(u.uid)}
             >
               <UnitPortrait def={u.def} size={64} animate={false} />
               <span>
@@ -220,9 +247,16 @@ function UnitPick({
           );
         })}
       </div>
-      <button className="btn" onClick={onCancel}>
-        Back
-      </button>
+      <div className="place-pick-acts">
+        <button className="btn" onClick={onCancel}>
+          Back
+        </button>
+        {count > 1 && (
+          <button className="btn primary" disabled={chosen.length !== count} onClick={() => onPick(chosen)}>
+            Fight the duel
+          </button>
+        )}
+      </div>
     </div>
   );
 }

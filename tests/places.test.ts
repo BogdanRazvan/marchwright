@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeType } from '../src/core/defs';
-import { eventChoices, pickable, prisonerRarity } from '../src/core/run/places';
+import { choiceBlocked, duelSide, eventChoices, pickable, prisonerRarity } from '../src/core/run/places';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
 import type { OwnedUnit, PlaceRoll, PlayerAction, RunState } from '../src/core/run/types';
@@ -394,6 +394,72 @@ describe('encounters (AC-2.4)', () => {
     expect(ok(s, { type: 'chooseNode', node }).units[0]?.wounded).toBeUndefined();
     const { s: s8, node: n8 } = before(8, 'rest', [hurt]);
     expect(ok(s8, { type: 'chooseNode', node: n8 }).units[0]?.wounded).toBe(9);
+  });
+
+  describe('team duels (spec 0087)', () => {
+    const team = (duel: number, units: OwnedUnit[]): RunState => {
+      const { s, node } = before(6, 'encounter', units);
+      return withRoll(ok(s, { type: 'chooseNode', node }), {
+        kind: 'band',
+        band: 'northmen_raiders',
+        members: [
+          { def: 'squire', items: ['whetstone'], cell: { x: 3, y: 2 } },
+          { def: 'raider', items: [], cell: { x: 4, y: 2 } },
+          { def: 'ashen_marshal', items: [], cell: { x: 5, y: 2 } },
+          { def: 'genin', items: [], cell: { x: 6, y: 2 } },
+        ],
+        champion: 0,
+        offer: 'raider',
+        duel,
+      });
+    };
+    const three = [board(1, 'squire', 2), board(2, 'raider', 3), board(3, 'genin', 4)];
+    const duelOf = (s: RunState) => {
+      if (s.phase.kind !== 'event') throw new Error('expected the band');
+      return eventChoices(ctx, s, s.phase)[0]!;
+    };
+
+    it('every band rolls a duel size from the config', () => {
+      const { s, node } = before(6, 'encounter', three);
+      const met = ok(s, { type: 'chooseNode', node });
+      if (met.phase.kind !== 'event' || met.phase.rolled?.kind !== 'band') throw new Error('expected a band');
+      expect(ctx.config.places.encounter.duelSizes).toContain(met.phase.rolled.duel);
+    });
+
+    it('sends the champion and the band’s strongest other members', () => {
+      const s = team(2, three);
+      if (s.phase.kind !== 'event' || s.phase.rolled?.kind !== 'band') throw new Error('expected a band');
+      expect(duelSide(ctx, s.phase.rolled)).toEqual([0, 2]);
+      const c = duelOf(s);
+      expect(c.count).toBe(2);
+      expect(c.label).toBe('Duel their champion, the Squire, with the Ashen Marshal: 2 of yours against 2');
+      // Older saves without a size keep the one on one duel.
+      const { duel: _d, ...old } = s.phase.rolled;
+      expect(duelSide(ctx, old)).toEqual([0]);
+    });
+
+    it('needs as many of your units as the duel’s size, all different', () => {
+      expect(choiceBlocked(ctx, team(3, three.slice(0, 2)), duelOf(team(3, three.slice(0, 2))))).toBe(
+        'Needs 3 units',
+      );
+      const s = team(3, three);
+      expect(err(s, { type: 'eventChoose', index: 0, uid: 1 })).toBe('Pick 3 different units');
+      expect(err(s, { type: 'eventChoose', index: 0, uids: [1, 1, 2] })).toBe('Pick 3 different units');
+      const fought = ok(s, { type: 'eventChoose', index: 0, uids: [1, 2, 3] });
+      if (fought.phase.kind !== 'battle') throw new Error('expected the duel');
+      expect(fought.phase.input.player.map((u) => u.def)).toEqual(['squire', 'raider', 'genin']);
+      expect(fought.phase.input.enemy.map((u) => u.def)).toEqual(['squire', 'ashen_marshal', 'raider']);
+    });
+
+    it('a lost team duel wounds every unit that fought it, and costs no health', () => {
+      let s = ok(team(2, three), { type: 'eventChoose', index: 0, uids: [1, 3] });
+      if (s.phase.kind !== 'battle') throw new Error('expected the duel');
+      s = { ...s, health: 50, phase: { ...s.phase, won: false, loss: null } };
+      s = ok(s, { type: 'finishBattle' });
+      expect(s.health).toBe(50);
+      const w = 6 + ctx.config.places.encounter.woundFloors;
+      expect(s.units.map((u) => u.wounded)).toEqual([w, undefined, w]);
+    });
   });
 
   it('a duel can be fought by any unit, even the last', () => {

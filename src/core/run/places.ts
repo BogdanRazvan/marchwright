@@ -213,7 +213,8 @@ function rollBand(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
       if (comps.length) members[champion] = { ...champ, items: [...champ.items, r.pick(comps)] };
     }
     const offer = r.pick(band.deal === 'trade' && band.trades?.length ? band.trades : band.members);
-    return { kind: 'band' as const, band: band.id, members, champion, offer };
+    const duel = r.pick(ctx.config.places.encounter.duelSizes);
+    return { kind: 'band' as const, band: band.id, members, champion, offer, duel };
   });
 }
 
@@ -332,6 +333,23 @@ function prisonerChoices(ctx: GameCtx, unit: UnitId, guards: TraitId): EventChoi
   ];
 }
 
+/**
+ * The band's side of its duel (spec 0087): its champion, then its strongest other members, as many as the
+ * duel's size (never more than the band). Indexes into `members`.
+ */
+export function duelSide(ctx: GameCtx, r: Extract<PlaceRoll, { kind: 'band' }>): number[] {
+  const value = (i: number): number => {
+    const d = ctx.content.db.units[r.members[i]?.def ?? ''];
+    return d ? unitValue(d) : 0;
+  };
+  const size = Math.max(1, Math.min(r.duel ?? 1, r.members.length));
+  const others = r.members
+    .map((_, i) => i)
+    .filter((i) => i !== r.champion)
+    .sort((a, b) => value(b) - value(a) || a - b);
+  return [r.champion, ...others].slice(0, size);
+}
+
 function bandChoices(
   ctx: GameCtx,
   s: State,
@@ -344,12 +362,31 @@ function bandChoices(
   const champName = champ ? unitName(ctx, champ.def) : 'their champion';
   const bribe = bribePrice(ctx, s, floor);
   const offer = unitName(ctx, r.offer);
+  const side = duelSide(ctx, r);
+  const n = side.length;
+  // "the Ashen Marshal", not "the The Ashen Marshal".
+  const seconds = side
+    .slice(1)
+    .map((i) => `the ${unitName(ctx, r.members[i]?.def ?? '').replace(/^The /, '')}`);
+  const withThem = seconds.length
+    ? `, with ${seconds.length > 1 ? `${seconds.slice(0, -1).join(', ')} and ${seconds[seconds.length - 1]}` : seconds[0]}`
+    : '';
   const out: EventChoice[] = [
     {
-      label: `Duel their champion, the ${champName}: one of yours against it, one on one`,
-      result: 'Your fighter wins the duel and takes the champion’s prize.',
-      lostResult: 'Your fighter is beaten and comes back wounded.',
+      label:
+        n > 1
+          ? `Duel their champion, the ${champName}${withThem}: ${n} of yours against ${n}`
+          : `Duel their champion, the ${champName}: one of yours against it, one on one`,
+      result:
+        n > 1
+          ? 'Your fighters win the duel and take the champion’s prize.'
+          : 'Your fighter wins the duel and takes the champion’s prize.',
+      lostResult:
+        n > 1
+          ? 'Your fighters are beaten and come back wounded.'
+          : 'Your fighter is beaten and comes back wounded.',
       pick: 'any',
+      ...(n > 1 ? { count: n } : {}),
       outcomes: [{ kind: 'fight', context: 'duel' }],
     },
     {
@@ -455,6 +492,8 @@ export function choiceBlocked(ctx: GameCtx, s: State, choice: EventChoice): stri
   if (healthCost(choice) >= s.health) return 'That would cost the last of your health';
   if (choice.pick && pickable(ctx, s, choice).length === 0)
     return choice.pick === 'evolvable' ? 'No unit that can still evolve' : 'No unit you can spare';
+  if (choice.pick && pickable(ctx, s, choice).length < (choice.count ?? 1))
+    return `Needs ${choice.count} units`;
   return null;
 }
 

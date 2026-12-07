@@ -17,6 +17,7 @@ import {
   caravanGift,
   caravanPrices,
   choiceBlocked,
+  duelSide,
   eventChoices,
   forfeitBounty,
   guardPool,
@@ -490,17 +491,25 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       if (!choice) fail('No such choice');
       const why = choiceBlocked(ctx, s, choice);
       if (why) fail(why);
+      // The units it is made with: one, or several for a band's team duel (spec 0087).
+      const picks = a.uids ? [...a.uids] : a.uid !== undefined ? [a.uid] : [];
       if (choice.pick) {
-        if (a.uid === undefined) fail('Pick a unit');
-        const no = pickBlocked(ctx, s, choice, a.uid);
-        if (no) fail(no);
+        const count = choice.count ?? 1;
+        if (picks.length === 0) fail('Pick a unit');
+        if (picks.length !== count || new Set(picks).size !== count) fail(`Pick ${count} different units`);
+        for (const uid of picks) {
+          const no = pickBlocked(ctx, s, choice, uid);
+          if (no) fail(no);
+        }
       }
       if (choice.pay !== undefined) s.gold -= choice.pay;
       ph.chosen = a.index;
+      const first = picks[0];
       const back: PlaceReturn = {
         event: structuredClone(ph),
         choice: a.index,
-        ...(a.uid !== undefined ? { uid: a.uid } : {}),
+        ...(first !== undefined ? { uid: first } : {}),
+        ...(picks.length > 1 ? { uids: picks } : {}),
       };
       for (const o of choice.outcomes) applyOutcome(ctx, s, o, back);
       if (s.health <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
@@ -881,10 +890,13 @@ function backToPlace(
     if (canJoin(ctx, s, rolled.unit)) joinUnit(ctx, s, rolled.unit);
     else s.gold += (ctx.content.db.units[rolled.unit]?.cost ?? 1) * ctx.config.units.goldPerCost;
   }
-  if (!won && context === 'duel' && back.uid !== undefined) {
-    const u = s.units.find((x) => x.uid === back.uid);
+  // A lost duel wounds every unit that fought it (spec 0087).
+  if (!won && context === 'duel') {
     const node = s.map.nodes[back.event.node];
-    if (u && node) u.wounded = marchFloor(s, node.floor) + ctx.config.places.encounter.woundFloors;
+    for (const uid of back.uids ?? (back.uid !== undefined ? [back.uid] : [])) {
+      const u = s.units.find((x) => x.uid === uid);
+      if (u && node) u.wounded = marchFloor(s, node.floor) + ctx.config.places.encounter.woundFloors;
+    }
   }
   s.phase = mut<Phase>({ ...back.event, chosen: back.choice, fought: won ? 'won' : 'lost' });
 }
@@ -993,17 +1005,38 @@ function placeFight(
   const rolled = back.event.rolled;
   if (!node || !rolled) fail('Nothing to fight');
   if (context === 'duel') {
-    const u = s.units.find((x) => x.uid === back.uid);
-    const champ = rolled.kind === 'band' ? rolled.members[rolled.champion] : undefined;
-    if (!u || !champ) fail('Nobody to duel');
-    const [mine] = autoPlace(ctx, [u.def], 'player');
-    const [theirs] = autoPlace(ctx, [champ.def], 'enemy');
-    if (!mine || !theirs) fail('No ground to duel on');
-    const player: BattleUnitSetup = { def: u.def, items: u.items, cell: mine, bonus: withWound(ctx, u) };
-    startPlaceBattle(ctx, s, nodeId, 'duel', [player], [{ ...champ, cell: theirs }], {
+    // Your picked units against the champion and the band's strongest, as many a side (spec 0087).
+    const uids = back.uids ?? (back.uid !== undefined ? [back.uid] : []);
+    const ours = uids.flatMap((uid) => s.units.filter((x) => x.uid === uid));
+    const foes =
+      rolled.kind === 'band'
+        ? duelSide(ctx, rolled).flatMap((i) => {
+            const m = rolled.members[i];
+            return m ? [m] : [];
+          })
+        : [];
+    if (ours.length === 0 || ours.length !== uids.length || foes.length === 0) fail('Nobody to duel');
+    const myCells = autoPlace(
+      ctx,
+      ours.map((u) => u.def),
+      'player',
+    );
+    const theirCells = autoPlace(
+      ctx,
+      foes.map((m) => m.def),
+      'enemy',
+    );
+    const player: BattleUnitSetup[] = ours.map((u, i) => ({
+      def: u.def,
+      items: u.items,
+      cell: myCells[i] ?? fail('No ground to duel on'),
+      bonus: withWound(ctx, u),
+    }));
+    const enemy = foes.map((m, i) => ({ ...m, cell: theirCells[i] ?? fail('No ground to duel on') }));
+    startPlaceBattle(ctx, s, nodeId, 'duel', player, enemy, {
       chosen: true,
       back,
-      fielded: [u.uid],
+      fielded: ours.map((u) => u.uid),
     });
     return;
   }

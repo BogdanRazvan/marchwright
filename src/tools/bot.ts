@@ -11,6 +11,7 @@ import {
   benchUnits,
   boardUnits,
   bribePrice,
+  duelSide,
   canAcquire,
   currentAct,
   eventChoiceBlocked,
@@ -464,9 +465,16 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   const [duel, bribe, fight] = [0, 1, 2];
   const join = choices.findIndex((c) => c.outcomes.some((o) => o.kind === 'recruit'));
   if (join >= 0 && open(join)) return choose(join);
-  const champ = r.members[r.champion];
-  const best = [...s.units].sort((a, b) => power(ctx, b) - power(ctx, a) || a.uid - b.uid)[0];
-  if (open(duel) && best && champ && power(ctx, best) > unitPower(ctx, champ)) return choose(duel, best.uid);
+  // The duel (spec 0087): its strongest units, as many as the band sends, when they outweigh the band's side.
+  const size = choices[duel]?.count ?? 1;
+  const best = [...s.units].sort((a, b) => power(ctx, b) - power(ctx, a) || a.uid - b.uid).slice(0, size);
+  const theirs = duelSide(ctx, r).reduce((n, i) => {
+    const m = r.members[i];
+    return n + (m ? unitPower(ctx, m) : 0);
+  }, 0);
+  const ours = best.reduce((n, u) => n + power(ctx, u), 0);
+  if (open(duel) && best.length === size && ours > theirs)
+    return act(ctx, s, { type: 'eventChoose', index: duel, uids: best.map((u) => u.uid) });
   const floor = s.map.nodes[ph.node]?.floor ?? 1;
   if (open(bribe) && s.gold >= bribePrice(ctx, s, floor) + TOLL_GOLD_LEFT) return choose(bribe);
   return choose(fight);
