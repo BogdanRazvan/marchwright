@@ -30,6 +30,10 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
   "Duel their champion" as the title. No content changed.
 - Clicking a card lifts it out of the fan and shows a Play button under it ("Play: pick 3" for a duel).
   Nothing happens on a misclick. A barred card lifts too, to read it, but has no Play button.
+- A card that wins something shows it in a gold-edged reward row, "If you win" on a fight and "You get"
+  otherwise: the gold with the coin, the item with its icon and name, or the unit with its portrait. A band
+  fills it from `EventChoice.reward`: the duel takes the champion's best item (or `duelGold`), the band
+  fight a battle's gold (`winGold`) times `fightMult`, a join or trade the unit offered.
 - Hovering a card makes it grow and shrink slowly in place (to 105% and back over 2.4 s); it does not
   lift. With reduced motion it only darkens its edge.
 - Left alone for 5 seconds (no pointer over the hand, nothing lifted), the first playable card grows

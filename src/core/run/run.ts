@@ -17,6 +17,7 @@ import {
   caravanGift,
   caravanPrices,
   choiceBlocked,
+  duelPrize,
   duelSide,
   eventChoices,
   forfeitBounty,
@@ -33,6 +34,7 @@ import {
   takeScouted,
   tradeUnit,
   withWound,
+  winGold,
 } from './places';
 import { enterMinigame, minigameChoose, minigameFinish, minigameStep, settleMinigame } from '../minigames';
 import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn, siegeSetup } from './siege';
@@ -735,21 +737,14 @@ function battleReward(
   }
   if (context === 'prisoner' || context === 'duel') {
     if (!won || context === 'prisoner') return { gold: 0, item: null };
-    const best = [...(input?.enemy[0]?.items ?? [])].sort(
-      (a, b) => (ctx.content.db.items[b]?.tier ?? 0) - (ctx.content.db.items[a]?.tier ?? 0),
-    )[0];
-    return best !== undefined
-      ? { gold: 0, item: best }
-      : { gold: ctx.config.places.encounter.duelGold, item: null };
+    const prize = duelPrize(ctx, input?.enemy[0]);
+    return { gold: prize.gold ?? 0, item: prize.item ?? null };
   }
   if (!won) {
     const base = ctx.config.run.loss.goldOnLoss ? (elite ? econ.eliteGold : econ.battleGold) : 0;
     return { gold: base + rc.lossGold, item: null };
   }
   if (node.type === 'boss') return { gold: econ.bossGold, item: null };
-  const bonus =
-    Math.min(rc.winGold.max, rc.winGold.base + Math.floor((node.floor - 1) / rc.winGold.everyFloors)) +
-    (elite ? rc.eliteBonus : 0);
   // An elite win also gives one component, picked for you; a site's lord an item a tier better (spec 0071).
   const lord = isLord(s, nodeId) ? currentAct(ctx, s).map.sites : undefined;
   const item = lord
@@ -757,7 +752,7 @@ function battleReward(
     : elite
       ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r, econ.eliteItemTier))[0] ?? null)
       : null;
-  const gold = (elite ? econ.eliteGold : econ.battleGold) + bonus;
+  const gold = winGold(ctx, node);
   if (context === 'encounter')
     return { gold: Math.round(gold * ctx.config.places.encounter.fightMult), item };
   // The bounty's target beaten (spec 0059 step 4): its pay on top of the elite's own.

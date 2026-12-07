@@ -7,7 +7,7 @@
 import type { BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ChoiceNeeds, EventChoice, EventDef, QuestDef, QuestReward } from '../defs';
-import type { NodeId, TraitId, UnitId, UnitUid } from '../ids';
+import type { ItemId, NodeId, TraitId, UnitId, UnitUid } from '../ids';
 import type { MapNode, MarkKind } from '../map/types';
 import { reachable } from '../map/reach';
 import { addMods } from '../scalar';
@@ -235,6 +235,28 @@ export function ransomOf(ctx: GameCtx, unit: UnitId): number {
 
 const LEAVE: EventChoice = { label: 'Leave', result: 'You march on.', outcomes: [{ kind: 'nothing' }] };
 
+/** A won battle's gold on this node (spec 0037), before a place's multiplier. */
+export function winGold(ctx: GameCtx, node: MapNode): number {
+  const econ = ctx.config.economy;
+  const rc = econ.recruit;
+  const elite = node.type === 'elite';
+  const bonus =
+    Math.min(rc.winGold.max, rc.winGold.base + Math.floor((node.floor - 1) / rc.winGold.everyFloors)) +
+    (elite ? rc.eliteBonus : 0);
+  return (elite ? econ.eliteGold : econ.battleGold) + bonus;
+}
+
+/** The champion's prize for a won duel: its best item, or gold when it carries none (spec 0059). */
+export function duelPrize(
+  ctx: GameCtx,
+  champion: BattleUnitSetup | undefined,
+): { gold?: number; item?: ItemId } {
+  const best = [...(champion?.items ?? [])].sort(
+    (a, b) => (ctx.content.db.items[b]?.tier ?? 0) - (ctx.content.db.items[a]?.tier ?? 0),
+  )[0];
+  return best !== undefined ? { item: best } : { gold: ctx.config.places.encounter.duelGold };
+}
+
 /** The choices an event offers: its own, or for a place, the ones made from what it rolled. */
 export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event' | 'rolled' | 'node'>) {
   const ev = ctx.content.db.events[ph.event];
@@ -248,7 +270,14 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
   if (r.kind === 'cart') return cartChoices(ctx, s, r.shop);
   if (r.kind === 'tower') return [towerChoice(r.floors)];
   if (r.kind === 'hoard') return hoardChoices(ctx, s, r);
-  return bandChoices(ctx, s, r, floor);
+  const node = s.map.nodes[ph.node];
+  return bandChoices(
+    ctx,
+    s,
+    r,
+    floor,
+    node ? Math.round(winGold(ctx, node) * ctx.config.places.encounter.fightMult) : 0,
+  );
 }
 
 function contractChoices(ctx: GameCtx, s: State, target: NodeId | null): EventChoice[] {
@@ -356,6 +385,7 @@ function bandChoices(
   s: State,
   r: Extract<PlaceRoll, { kind: 'band' }>,
   floor: number,
+  fightGold: number,
 ): EventChoice[] {
   const e = ctx.config.places.encounter;
   const band = ctx.content.db.bands[r.band];
@@ -380,6 +410,7 @@ function bandChoices(
       risk: `If you lose: your ${n} are wounded, ${-e.woundHpPct}% less health in their next battle`,
       pick: 'any',
       count: n,
+      reward: duelPrize(ctx, champ),
       outcomes: [{ kind: 'fight', context: 'duel' }],
     },
     {
@@ -392,6 +423,7 @@ function bandChoices(
       label: `Fight the band: ${e.fightMult}× a battle’s pay if you win`,
       result: 'The band scatters and leaves its purse behind.',
       lostResult: 'The band drives you off the road.',
+      reward: { gold: fightGold },
       outcomes: [{ kind: 'fight', context: 'encounter' }],
     },
   ];
@@ -400,6 +432,7 @@ function bandChoices(
       label: `Ask one to join (${e.joinNeed} ${traitName(ctx, band.faction)} on your board): the ${offer} joins free`,
       result: `The ${offer} trades a look with the others, then falls in with you.`,
       requires: { factionOnBoard: { trait: band.faction, count: e.joinNeed }, room: r.offer },
+      reward: { unit: r.offer },
       outcomes: [{ kind: 'recruit', unit: r.offer }],
     });
   if (band?.deal === 'trade')
@@ -407,6 +440,7 @@ function bandChoices(
       label: `Trade one of yours for their ${offer}`,
       result: `Hands are shaken. The ${offer} joins you, and yours goes with them.`,
       pick: 'notLast',
+      reward: { unit: r.offer },
       outcomes: [{ kind: 'trade', unit: r.offer }],
     });
   return out;

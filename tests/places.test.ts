@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeType } from '../src/core/defs';
-import { choiceBlocked, duelSide, eventChoices, pickable, prisonerRarity } from '../src/core/run/places';
+import {
+  choiceBlocked,
+  duelSide,
+  eventChoices,
+  pickable,
+  prisonerRarity,
+  winGold,
+} from '../src/core/run/places';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
 import type { OwnedUnit, PlaceRoll, PlayerAction, RunState } from '../src/core/run/types';
@@ -321,6 +328,20 @@ describe('encounters (AC-2.4)', () => {
   };
   const labels = (s: RunState): string[] =>
     s.phase.kind === 'event' ? eventChoices(ctx, s, s.phase).map((c) => c.label) : [];
+
+  it('each band choice names its reward: the champion’s item, the fight’s gold, the unit that joins', () => {
+    const s = meet('northmen_raiders', [board(1, 'squire', 3)]);
+    if (s.phase.kind !== 'event') throw new Error('expected the band');
+    const [duel, bribe, fight, join] = eventChoices(ctx, s, s.phase);
+    expect(duel?.reward).toEqual({ item: 'whetstone' });
+    expect(bribe?.reward).toBeUndefined();
+    const node = s.map.nodes[s.phase.node]!;
+    expect(fight?.reward).toEqual({
+      gold: Math.round(winGold(ctx, node) * ctx.config.places.encounter.fightMult),
+    });
+    expect(join?.reward).toEqual({ unit: 'raider' });
+    expect(labels(meet('sellsword_company', [board(1, 'squire', 3)]))).toHaveLength(4);
+  });
 
   it('always offers duel, bribe and fight; join only for join bands; trade only for trade bands', () => {
     const join = labels(meet('northmen_raiders', [board(1, 'squire', 3)]));

@@ -4,6 +4,7 @@ import type { EventChoice } from '../../core';
 import { choiceCard } from '../eventCards';
 import { useGame } from '../store';
 import { Icon } from './Icon';
+import { ItemIcon, UnitPortrait } from './info';
 
 /**
  * An event's choices as a fanned hand of cards (spec 0090). Clicking a card lifts it and shows "Play"
@@ -24,6 +25,7 @@ export function ChoiceHand({
   onWalkAway: () => void;
 }) {
   const { ctx } = useGame();
+  const db = ctx.content.db;
   const [lifted, setLifted] = useState<number | null>(null);
   const n = choices.length;
   const why = choices.map(blocked);
@@ -72,6 +74,31 @@ export function ChoiceHand({
                   </span>
                   <b className="hand-title">{card.title}</b>
                   {card.detail && <span className="hand-detail">{card.detail}</span>}
+                  {c.reward && (
+                    <span className="hand-reward">
+                      <span className="hand-reward-k">
+                        {c.outcomes.some((o) => o.kind === 'fight') ? 'If you win' : 'You get'}
+                      </span>
+                      {c.reward.gold !== undefined && (
+                        <span className="hand-reward-v">
+                          <Icon name="coin" size={20} className="hand-coin" />
+                          {c.reward.gold} gold
+                        </span>
+                      )}
+                      {c.reward.item && (
+                        <span className="hand-reward-v">
+                          <ItemIcon id={c.reward.item} size={26} />
+                          {db.items[c.reward.item]?.name ?? c.reward.item}
+                        </span>
+                      )}
+                      {c.reward.unit && (
+                        <span className="hand-reward-v">
+                          <UnitPortrait def={c.reward.unit} size={30} animate={false} />
+                          {db.units[c.reward.unit]?.name ?? c.reward.unit}
+                        </span>
+                      )}
+                    </span>
+                  )}
                   {need && (
                     <span className="hand-need">
                       <span className="hand-need-k">Needs</span>
@@ -100,14 +127,14 @@ export function ChoiceHand({
                   <span className="hand-tags">
                     {card.note && !(need && /on your board/.test(card.note)) && (
                       <span className="hand-tag">
-                        {/gold/.test(card.note) && <Icon name="coin" size={15} />}
+                        {/gold/.test(card.note) && <Icon name="coin" size={15} className="hand-coin" />}
                         {/health/.test(card.note) && <Icon name="heart" size={15} />}
                         {card.note}
                       </span>
                     )}
                     {c.pay !== undefined && !card.note?.includes(`${c.pay} gold`) && (
                       <span className="hand-tag">
-                        <Icon name="coin" size={15} />
+                        <Icon name="coin" size={15} className="hand-coin" />
                         {c.pay} gold
                       </span>
                     )}

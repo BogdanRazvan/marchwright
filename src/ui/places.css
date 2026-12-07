@@ -939,6 +939,37 @@
 }
 
 /* A trait the card needs on your board: a labelled row of its icons (spec 0090). */
+/* What a card wins (spec 0090): the reward in a gold-edged row, icon first. */
+.hand-reward {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 10px;
+  padding: 6px 8px;
+  border: 1.5px solid #8a6424;
+  border-radius: 8px;
+  background: rgba(214, 170, 72, 0.18);
+  color: var(--pm-ink);
+}
+.hand-card .hand-coin {
+  color: var(--gold);
+}
+.hand-reward-k {
+  width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5e4214;
+}
+.hand-reward-v {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15.5px;
+  font-weight: 700;
+}
 .hand-need {
   display: flex;
   align-items: center;

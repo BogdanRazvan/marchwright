@@ -292,6 +292,8 @@ export interface EventChoice {
   readonly count?: number;
   /** What losing costs the picked units, shown under the choice with a red cross (a duel's wound). */
   readonly risk?: string;
+  /** What the choice wins, shown on its card as a reward row (spec 0090): gold, an item or a unit. */
+  readonly reward?: { readonly gold?: number; readonly item?: ItemId; readonly unit?: UnitId };
 }
 
 /** A quest's reward when its unit comes back at the camp (spec 0059 step 3). */
