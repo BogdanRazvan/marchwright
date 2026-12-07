@@ -45,6 +45,7 @@ import {
 } from './info';
 import type { LineupSpot } from '../../render3d/types';
 import { Board3D, type Board3DUnit } from './Board3D';
+import { SellBarrel } from './SellBarrel';
 import { Modal } from './Modal';
 import { Tip } from './Tip';
 import { terrainInfo } from '../format';
@@ -164,28 +165,21 @@ export function BoardEditor({
     ro.observe(host);
     return () => ro.disconnect();
   }, [variant]);
-  // What is being dragged: a unit or an offer lights its free bench slots; a unit can be sold on
-  // the dock.
+  // What is being dragged: a unit or an offer lights its free bench slots; a unit can be sold in
+  // the barrel by the bench (spec 0094).
   const [dragKind, setDragKind] = useState<DragPayload['kind'] | null>(null);
-  const [sellOver, setSellOver] = useState(false);
-  /** A unit dropped on the dock (or the recruit rail) is sold. */
-  const sellDrop = (e: DragEvent): void => {
-    const p = readDrag(e);
-    if (p?.kind !== 'unit') return;
-    e.preventDefault();
-    setSellOver(false);
-    dispatch({ type: 'sellUnit', uid: p.uid });
-    select(null);
-  };
+  const [dragUid, setDragUid] = useState<number | null>(null);
+  const [splash, setSplash] = useState<{ n: number; gold: number } | null>(null);
   useEffect(() => {
     // Bubble phase, after the drag source's own handler has set its data.
     const start = (e: globalThis.DragEvent): void => {
-      const kind = e.dataTransfer?.getData('text/plain').split(':')[0];
+      const [kind, v] = (e.dataTransfer?.getData('text/plain') ?? '').split(':');
       setDragKind(kind === 'unit' || kind === 'offer' || kind === 'item' ? kind : null);
+      setDragUid(kind === 'unit' && v !== undefined && v !== '' ? Number(v) : null);
     };
     const end = (): void => {
       setDragKind(null);
-      setSellOver(false);
+      setDragUid(null);
     };
     document.addEventListener('dragstart', start);
     document.addEventListener('dragend', end);
@@ -214,6 +208,31 @@ export function BoardEditor({
   const targets = selectedItem ? fusionTargets(ctx, run, selectedItem) : [];
   const selectedUnit =
     selection?.kind === 'unit' ? run.units.find((u) => u.uid === selection.uid) : undefined;
+
+  /** The unit the barrel prices: the one carried, else the one picked (spec 0094). */
+  const pricedUnit = run.units.find((u) => u.uid === (dragKind === 'unit' ? dragUid : selectedUnit?.uid));
+  const pricedValue = pricedUnit ? sellValue(ctx, pricedUnit.def) : 0;
+  /** Sell a unit into the barrel: it splashes when the sale goes through (never your last unit). */
+  const sellInBarrel = (uid: number): void => {
+    const u = run.units.find((x) => x.uid === uid);
+    if (!u) return;
+    if (run.units.length > 1) setSplash((s) => ({ n: (s?.n ?? 0) + 1, gold: sellValue(ctx, u.def) }));
+    dispatch({ type: 'sellUnit', uid });
+    select(null);
+  };
+  /** Your gold, and while a unit is carried or picked, what it comes to after selling that unit. */
+  const goldNow = (size: number) => (
+    <>
+      <Gold amount={run.gold} size={size} />
+      {pricedUnit && run.units.length > 1 ? (
+        <span className="gold-after" aria-label={`${run.gold + pricedValue} after selling`}>
+          → <b>{run.gold + pricedValue}</b>
+        </span>
+      ) : (
+        <span>gold</span>
+      )}
+    </>
+  );
 
   const equip = (index: number, uid: number): void => {
     const item = run.inventory[index];
@@ -463,6 +482,23 @@ export function BoardEditor({
       if (p?.kind === 'offer') onOfferDrop?.(p.index, null);
     },
   };
+  // Spec 0094: the sell barrel just past the bench's lower end (the full layout).
+  const barrel = (
+    <SellBarrel
+      name={pricedUnit ? (ctx.content.db.units[pricedUnit.def]?.name ?? pricedUnit.def) : null}
+      value={pricedValue}
+      carrying={dragKind === 'unit'}
+      onSell={() => {
+        if (selectedUnit) sellInBarrel(selectedUnit.uid);
+        else showToast('Drag a unit here to sell it, or pick one and click the barrel.');
+      }}
+      onDropUnit={(e) => {
+        const p = readDrag(e);
+        if (p?.kind === 'unit') sellInBarrel(p.uid);
+      }}
+      splash={splash}
+    />
+  );
 
   if (variant === 'full') {
     const itemStrip = (
@@ -494,22 +530,12 @@ export function BoardEditor({
           {...boardProps}
           focus={enemy ? 'board' : 'player'}
           frame={{ x: 0.62, y: 0.86 }}
+          benchEnd={barrel}
           {...(rail && RECRUITS_AT === 'top'
             ? { insetTop: SHOP_TOP, insetBottom: CORNER_ROOM, fitInsetBottom: CORNER_ROOM }
             : rail
               ? {
                   rail,
-                  railProps: {
-                    className: `${dragKind === 'unit' ? 'selling' : ''} ${sellOver ? 'over' : ''}`,
-                    onDragOver: (e: DragEvent) => {
-                      if (dragKind === 'unit') e.preventDefault();
-                    },
-                    onDragEnter: () => dragKind === 'unit' && setSellOver(true),
-                    onDragLeave: (e: DragEvent) => {
-                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSellOver(false);
-                    },
-                    onDrop: sellDrop,
-                  },
                   // Room under the board for the rail's lower end and the corner controls.
                   insetBottom: RAIL_ROOM,
                   fitInsetBottom: RAIL_ROOM,
@@ -537,10 +563,7 @@ export function BoardEditor({
               <>
                 <BuySlotButton pill />
                 <span className="lp-gold pm-pill">
-                  <span className="pm-gold">
-                    <Gold amount={run.gold} size={18} />
-                    <span>gold</span>
-                  </span>
+                  <span className="pm-gold">{goldNow(18)}</span>
                 </span>
               </>
             )}
@@ -585,18 +608,8 @@ export function BoardEditor({
             </div>
           )}
           {rail && RECRUITS_AT === 'top' && (
-            /* Option D: the recruits in one band under the line pill; a unit dropped on it is sold. */
-            <div
-              className={`prep-shop-top ${dragKind === 'unit' ? 'selling' : ''} ${sellOver ? 'over' : ''}`}
-              onDragOver={(e) => {
-                if (dragKind === 'unit') e.preventDefault();
-              }}
-              onDragEnter={() => dragKind === 'unit' && setSellOver(true)}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSellOver(false);
-              }}
-              onDrop={sellDrop}
-            >
+            /* Option D: the recruits in one band under the line pill. */
+            <div className="prep-shop-top">
               <div className="pst-rail">{rail}</div>
               {/* Items (or the picked unit) sit in the top band beside Reroll. */}
               <div className="prep-float in-band">
@@ -623,7 +636,7 @@ export function BoardEditor({
                   {notice}
                   <BuySlotButton />
                   <span className="pc-gold" title="Gold">
-                    <Gold amount={run.gold} size={22} />
+                    {goldNow(22)}
                   </span>
                   {action}
                   <Tip content={<PlacementHelp keys={keys} />} className="bc-help-anchor">
@@ -635,27 +648,15 @@ export function BoardEditor({
               )}
             </>
           ) : (
-            /* One dock: the offers, then your items (or the picked unit) beside the controls. A unit
-              dropped anywhere on it is sold. */
-            <div
-              ref={dock}
-              className={`prep-dockbar ${dragKind === 'unit' ? 'selling' : ''} ${sellOver ? 'over' : ''}`}
-              onDragOver={(e) => {
-                if (dragKind === 'unit') e.preventDefault();
-              }}
-              onDragEnter={() => dragKind === 'unit' && setSellOver(true)}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSellOver(false);
-              }}
-              onDrop={sellDrop}
-            >
+            /* One dock: the offers, then your items (or the picked unit) beside the controls. */
+            <div ref={dock} className="prep-dockbar">
               {panel && <div className="pdb-panel">{panel}</div>}
               <div className="pdb-row">
                 {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
                 <div className="battle-controls prep-controls">
                   <BuySlotButton />
                   <span className="pc-gold" title="Gold">
-                    <Gold amount={run.gold} size={18} />
+                    {goldNow(18)}
                   </span>
                   {notice}
                   {action}
@@ -666,11 +667,6 @@ export function BoardEditor({
                   </Tip>
                 </div>
               </div>
-              {dragKind === 'unit' && (
-                <div className="pdb-sell" aria-hidden="true">
-                  <Icon name="coin" size={22} /> Drop here to sell
-                </div>
-              )}
             </div>
           )}
         </div>

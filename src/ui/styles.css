@@ -1435,6 +1435,212 @@ h3 {
   inset: 0;
   pointer-events: none;
 }
+/* The sell barrel (spec 0094), kept by the view just past the bench's lower end: its feet on that spot. */
+.board3d-bench-end {
+  position: absolute;
+  left: -999px;
+  transform: translate(-50%, -88%);
+}
+.sell-barrel {
+  position: relative;
+  width: 104px;
+}
+.sb-hit {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 4px 0 6px;
+  border: 2px dashed transparent;
+  border-radius: 16px;
+  background: none;
+  color: var(--pm-ink);
+  cursor: pointer;
+  transition:
+    border-color var(--t-fast),
+    background-color var(--t-fast);
+}
+.sb-hit:hover,
+.sell-barrel.lit .sb-hit {
+  border-color: rgba(42, 31, 18, 0.55);
+  background: rgba(255, 250, 240, 0.28);
+}
+.sell-barrel.over .sb-hit {
+  border-style: solid;
+  border-color: var(--goldDeep);
+  background: rgba(243, 212, 138, 0.5);
+}
+.sb-hit:focus-visible {
+  outline: 3px solid var(--pm-ink);
+  outline-offset: 2px;
+}
+.sb-art {
+  width: 84px;
+  height: 84px;
+  display: block;
+  transition: transform 180ms ease-out;
+}
+.sell-barrel.over .sb-art {
+  transform: scale(1.08);
+}
+.sb-water {
+  fill: #6f9bb0;
+  stroke: #2a1f12;
+  stroke-width: 1.2;
+}
+.sell-barrel.over .sb-water {
+  fill: #f3d48a;
+}
+.sb-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--pm-edge);
+  border-radius: 999px;
+  background: var(--pm-paper);
+  box-shadow: 0 2px 0 rgba(42, 31, 18, 0.2);
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+.sell-barrel.lit .sb-label {
+  background: #f3d48a;
+  border-color: var(--goldDeep);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 15px;
+}
+/* The splash: droplets thrown up from the barrel's mouth, a ripple, and the gold rising. */
+.sb-splash {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.sb-splash i {
+  position: absolute;
+  width: 9px;
+  height: 11px;
+  margin: -5px 0 0 -4px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: #8fc0d4;
+  border: 1.5px solid #2a1f12;
+  opacity: 0;
+}
+.sb-ring {
+  position: absolute;
+  left: -22px;
+  top: -6px;
+  width: 44px;
+  height: 12px;
+  border: 2px solid #8fc0d4;
+  border-radius: 50%;
+  opacity: 0;
+}
+.sb-gain {
+  position: absolute;
+  left: 0;
+  top: -40px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+  border: 1.5px solid var(--goldDeep);
+  border-radius: 999px;
+  background: #f3d48a;
+  color: var(--pm-ink);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+  animation: sb-gain 1100ms ease-out both;
+}
+@keyframes sb-gain {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sb-splash i {
+    animation: sb-drop 620ms cubic-bezier(0.2, 0.7, 0.4, 1) var(--d) both;
+  }
+  .sb-ring {
+    animation: sb-ring 600ms ease-out both;
+  }
+  .sb-gain {
+    animation-name: sb-gain-rise;
+  }
+  .sell-barrel .sb-hit:has(+ .sb-splash) .sb-art {
+    animation: sb-bob 420ms ease-out;
+  }
+}
+@keyframes sb-drop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.3), calc(var(--dy) * 0.4 + 18px)) scale(0.8);
+  }
+}
+@keyframes sb-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@keyframes sb-gain-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+@keyframes sb-bob {
+  30% {
+    transform: scale(1.1, 0.92);
+  }
+  60% {
+    transform: scale(0.96, 1.05);
+  }
+}
+/* Your gold while a unit is carried or picked: what it comes to after selling it (spec 0094). */
+.gold-after {
+  color: #3f6b2a;
+  font-weight: 700;
+}
+.gold-after b {
+  font-size: 19px;
+}
 .b3-rail-slot {
   position: absolute;
   left: -999px;
@@ -1523,14 +1729,6 @@ h3 {
   font-size: 15px;
   color: var(--parchment);
   text-shadow: none;
-}
-.board3d-rail.selling .b3-rail-slot {
-  outline: 2px dashed var(--life);
-  outline-offset: 4px;
-  border-radius: 12px;
-}
-.board3d-rail.selling.over .b3-rail-slot {
-  outline-style: solid;
 }
 @media (prefers-reduced-motion: reduce) {
   .rail-big {
@@ -4793,28 +4991,6 @@ h3 {
   font-size: 13px;
   line-height: 1;
 }
-.pdb-sell {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border-radius: inherit;
-  border: 2px dashed color-mix(in srgb, var(--life) 70%, transparent);
-  background: rgba(40, 18, 12, 0.88);
-  color: var(--parchment);
-  font-family: var(--font-display);
-  font-size: 24px;
-  pointer-events: none;
-}
-.pdb-sell .icon {
-  color: var(--gold);
-}
-.prep-dockbar.over .pdb-sell {
-  border-style: solid;
-  background: rgba(90, 30, 20, 0.92);
-}
 /* the controls bar: slot, gold, a warning when it matters, and the fight */
 .prep-controls {
   gap: 12px;
@@ -5773,14 +5949,6 @@ h3 {
 }
 .prep-shop-top .rail-big {
   flex: none;
-}
-.prep-shop-top.selling {
-  outline: 2px dashed rgba(74, 53, 33, 0.5);
-  outline-offset: 3px;
-}
-.prep-shop-top.selling.over {
-  outline-color: var(--danger, #d0533f);
-  background: rgba(70, 22, 16, 0.78);
 }
 /* Items in the top band, beside Reroll: 4 × 2 round slots, the height of a recruit card. */
 .prep-float.in-band {

@@ -57,6 +57,7 @@ export function Board3D({
   zoomOut = 0,
   rail,
   railProps,
+  benchEnd,
   glow,
   lineMarks,
   lifted = null,
@@ -99,6 +100,11 @@ export function Board3D({
   rail?: readonly ReactNode[];
   /** Props for the rail's wrapper (its class, drop handlers). */
   railProps?: HTMLAttributes<HTMLDivElement>;
+  /**
+   * A node kept just past the bench's lower end on screen (the sell barrel); the view moves it every
+   * frame. Clicks and drops on it never reach the board.
+   */
+  benchEnd?: ReactNode;
   /** Spots lit while something is dragged: where it may go. */
   glow?: readonly LineupSpot[];
   /** Units (keys) ringed in gold: your units of the line under a hovered recruit. */
@@ -213,7 +219,7 @@ export function Board3D({
         const p = press.current;
         press.current = null;
         if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > CLICK_SLOP) return;
-        if (e.target instanceof Element && e.target.closest('.board3d-rail')) return;
+        if (e.target instanceof Element && e.target.closest('.board3d-rail, .board3d-bench-end')) return;
         const c = spotAt(e);
         if (c) onCellClick(c);
       }}
@@ -247,6 +253,16 @@ export function Board3D({
           </div>
         ))}
       </div>
+      {benchEnd && (
+        <div
+          className="board3d-bench-end"
+          ref={(el) => view?.setBenchEnd(el)}
+          onDragOver={(e) => e.stopPropagation()}
+          onDrop={(e) => e.stopPropagation()}
+        >
+          {benchEnd}
+        </div>
+      )}
       {rail && (
         <div
           {...railProps}

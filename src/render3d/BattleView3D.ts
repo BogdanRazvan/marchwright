@@ -703,6 +703,9 @@ export class BattleView3D {
   /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
   private readonly handles = new Map<number, HTMLElement>();
   private rail: readonly HTMLElement[] = [];
+  /** Lineup mode: kept just past the bench's lower end on screen (the sell barrel), or none. */
+  private benchEnd: HTMLElement | null = null;
+  private readonly benchEndAt = new Vector3();
   private readonly marks = new Map<number, Mesh>();
   /** Runes carved on the ground (spec 0040), by rune id. */
   private readonly runeMarks = new Map<number, Mesh>();
@@ -1124,6 +1127,11 @@ export class BattleView3D {
     this.rail = els;
   }
 
+  /** Lineup mode: keep `el` just past the bench's end that sits lowest on screen (the sell barrel); null stops it. */
+  setBenchEnd(el: HTMLElement | null): void {
+    this.benchEnd = el;
+  }
+
   /** Lineup mode: keep `el` positioned over the unit with this key (null stops tracking). */
   setHandle(key: number, el: HTMLElement | null): void {
     if (el) this.handles.set(key, el);
@@ -1411,6 +1419,7 @@ export class BattleView3D {
       el.style.zIndex = String(Math.round(feet.y));
     }
     this.layoutRail();
+    this.layoutBenchEnd();
     const want = new Map<number, string>();
     for (const k of this.markTargets) want.set(k, '#6fb8ff');
     if (this.markSelected !== null) want.set(this.markSelected, '#f0c45a');
@@ -3521,6 +3530,21 @@ export class BattleView3D {
       el.style.top = `${Math.round(y)}px`;
       el.style.zIndex = String(Math.round(y));
     });
+  }
+
+  /** Lineup mode: the bench-end element, a slot's length past whichever bench end is lower on screen. */
+  private layoutBenchEnd(): void {
+    const el = this.benchEnd;
+    if (!el || this.benchSize <= 0) return;
+    const [a, b] = [-1.5, this.benchSize + 0.5].map((index) => {
+      const c = this.spotCell({ kind: 'bench', index });
+      return this.project(this.cellToWorld(c.x, c.y, this.benchEndAt));
+    });
+    if (!a || !b) return;
+    const p = a.y >= b.y ? a : b;
+    el.style.left = `${Math.round(p.x)}px`;
+    el.style.top = `${Math.round(p.y)}px`;
+    el.style.zIndex = String(Math.round(p.y));
   }
 
   private project(p: Vector3): { x: number; y: number } {

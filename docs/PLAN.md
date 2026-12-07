@@ -2851,3 +2851,9 @@ its rows of earth showing through.
   toll styles and the bot's gold toll rule went with it.
 - `npm run sim -- --runs 500`: win rate 32.0% → 30.6% (act 1 cleared 58.8% → 58.8%; act 2 maps draw
   differently now, within noise).
+
+## Change: the sell barrel (2026-12-07, design pick K, spec 0094)
+
+- A barrel by the bench's lower end sells the unit you drop in it (or pick and click it), with a splash
+  and the gold rising. While you carry or pick a unit, the barrel shows its price and your gold shows the
+  total after the sale ("24 → 25"). The recruit band, the rail and the dock no longer sell.
