@@ -7,6 +7,7 @@ import {
   serializeSave,
   type GameCtx,
   type ItemId,
+  type NodeId,
   type PlayerAction,
   type RunState,
   type UnitUid,
@@ -51,10 +52,17 @@ interface GameStore {
   readonly pendingFuse: PendingFuse | null;
   /** A run from the testing area's places tab (spec 0089): never saved, never in the run history. */
   readonly practice: boolean;
+  /**
+   * The place a practice run was started for: once you leave it and stand on the map again, you are back
+   * in the testing area's places tab.
+   */
+  readonly practiceNode: NodeId | null;
+  /** The testing area's tab when it opens: places after a practice run, else fights. */
+  readonly testingTab: 'fights' | 'places';
   readonly init: () => Promise<void>;
   readonly startNew: (seed?: number) => void;
   /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */
-  readonly startPractice: (run: RunState) => void;
+  readonly startPractice: (run: RunState, node?: NodeId) => void;
   readonly continueRun: () => Promise<void>;
   readonly toTitle: () => void;
   /** Delete the saved run and go back to the title (spec 0042). */
@@ -102,6 +110,8 @@ export const useGame = create<GameStore>((set, get) => ({
   selection: null,
   pendingFuse: null,
   practice: false,
+  practiceNode: null,
+  testingTab: 'fights',
 
   async init() {
     const raw = await getPlatform().saves.load(SAVE_SLOT);
@@ -127,17 +137,27 @@ export const useGame = create<GameStore>((set, get) => ({
       hasSave: true,
       notice: null,
       practice: false,
+      practiceNode: null,
     });
   },
 
-  startPractice(run) {
-    set({ run, overlay: null, selection: null, pendingFuse: null, notice: null, practice: true });
+  startPractice(run, node) {
+    set({
+      run,
+      overlay: null,
+      selection: null,
+      pendingFuse: null,
+      notice: null,
+      practice: true,
+      practiceNode: node ?? null,
+    });
   },
 
   async continueRun() {
     const raw = await getPlatform().saves.load(SAVE_SLOT);
     const r = loadSave(ctx, raw);
-    if (r.ok) set({ run: r.run, overlay: null, selection: null, notice: null, practice: false });
+    if (r.ok)
+      set({ run: r.run, overlay: null, selection: null, notice: null, practice: false, practiceNode: null });
     else {
       await getPlatform().saves.remove(SAVE_SLOT);
       set({ hasSave: false, notice: dropNotice(r.reason, 'Starting fresh.') });
@@ -146,7 +166,14 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   toTitle() {
-    set({ run: null, overlay: null, selection: null, pendingFuse: null, practice: false });
+    set({
+      run: null,
+      overlay: null,
+      selection: null,
+      pendingFuse: null,
+      practice: false,
+      practiceNode: null,
+    });
     void get().init();
   },
 
@@ -154,7 +181,14 @@ export const useGame = create<GameStore>((set, get) => ({
     const run = get().run;
     // A practice run (spec 0089) leaves the saved run and the history alone.
     if (get().practice) {
-      set({ run: null, overlay: null, selection: null, pendingFuse: null, practice: false });
+      set({
+        run: null,
+        overlay: null,
+        selection: null,
+        pendingFuse: null,
+        practice: false,
+        practiceNode: null,
+      });
       return;
     }
     if (run) recordAbandon(run, Date.now());
@@ -209,6 +243,28 @@ export const useGame = create<GameStore>((set, get) => ({
           ? 'The caravan arrives: lower prices and a free combined item'
           : 'The caravan’s cart is lost',
       );
+    }
+    // A practice place left (spec 0089): back on the map past it, so back to the testing area's places tab.
+    const pn = get().practiceNode;
+    const s2 = r.state;
+    if (
+      get().practice &&
+      pn !== null &&
+      s2.path.includes(pn) &&
+      s2.phase.kind === 'map' &&
+      !s2.site &&
+      !s2.evolution
+    ) {
+      set({
+        run: null,
+        overlay: 'testing',
+        selection: null,
+        pendingFuse: null,
+        practice: false,
+        practiceNode: null,
+        testingTab: 'places',
+      });
+      return true;
     }
     set({
       run: r.state,

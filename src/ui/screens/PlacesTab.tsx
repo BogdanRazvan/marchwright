@@ -37,7 +37,7 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
       // Straight in: the place is among the next picks; a toll it cannot pay leaves it on the map, lit.
       const node = choices(run).find((id) => run.map.nodes[id]?.type === type);
       const r = node !== undefined ? applyAction(ctx, run, { type: 'chooseNode', node }) : null;
-      startPractice(r?.ok ? r.state : run);
+      startPractice(r?.ok ? r.state : run, node);
     }, 30);
   };
 

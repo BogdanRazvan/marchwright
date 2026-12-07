@@ -41,3 +41,10 @@ The Game tile opens a "Which game?" row instead of marching straight in: Any gam
 (its rules as the tooltip). A named game marks every other game as played on the practice run
 (`onlyGameLeft`, `src/tools/practice.ts`), so the game place rolls that one. `tests/practice.test.ts`
 walks into the gauntlet and the brawl this way.
+
+## Back to the tab (2026-12-07)
+
+A practice run remembers the place it was started for (`practiceNode` in the store). Once you have been
+in it and stand on the map again (no site, no evolution pending), the practice run ends and the testing
+area opens on its Places tab (`testingTab`). A place left unentered (a toll you could not pay) does not
+send you back.

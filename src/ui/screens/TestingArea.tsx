@@ -114,7 +114,7 @@ export function TestingArea() {
   const { ctx, setOverlay } = useGame();
   const [setup, setSetup] = useState<TestSetup>(() => loadSetup(ctx));
   /** Fights (the board) or places (spec 0089: try any kind of place on the map). */
-  const [tab, setTab] = useState<'fights' | 'places'>('fights');
+  const [tab, setTab] = useState<'fights' | 'places'>(() => useGame.getState().testingTab);
   const [pick, setPick] = useState<Pick>(null);
   const [arena, setArena] = useState<ArenaThemeId>('dungeon');
   const [seedText, setSeedText] = useState('');
@@ -337,7 +337,10 @@ export function TestingArea() {
               role="tab"
               aria-selected={tab === id}
               className={`seg ${tab === id ? 'on' : ''}`}
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setTab(id);
+                useGame.setState({ testingTab: id });
+              }}
             >
               {name}
             </button>
