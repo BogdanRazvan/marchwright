@@ -1,4 +1,4 @@
-# 0092. The act's arena on its map
+# 0093. The act's arena on its map
 
 **Date**: 2026-12-07
 **Status**: Accepted

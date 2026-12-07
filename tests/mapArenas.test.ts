@@ -6,7 +6,7 @@ import { arenaMark, MAP_ARENAS } from '../src/ui/mapArenas';
 import { fightArena, sceneryInput } from '../src/ui/mapLand';
 import { drawScenery } from '../src/ui/mapScenery';
 
-// Spec 0092: the act's arena (where its elites and boss fight) stands on the map beside the boss.
+// Spec 0093: the act's arena (where its elites and boss fight) stands on the map beside the boss.
 describe('the act arena on the map', () => {
   const ctx = createGameCtx();
 

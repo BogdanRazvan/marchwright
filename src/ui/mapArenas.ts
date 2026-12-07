@@ -1,5 +1,5 @@
 /**
- * The act's battle arena drawn on its map (spec 0092): the elites and the boss fight in it, so the place
+ * The act's battle arena drawn on its map (spec 0093): the elites and the boss fight in it, so the place
  * stands on the land beside the boss, a temple court with its torii gates, a keep, a cathedral, an
  * ember pit, a glade or a frost hall. Pure SVG strings in the map's ink style; the foot is at (x, y).
  */

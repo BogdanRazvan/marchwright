@@ -60,7 +60,7 @@ export interface SceneryInput {
   main?: readonly number[];
   seed: number;
   act: number;
-  /** The act's battle arena (spec 0092): drawn beside the boss, where the elites and the boss fight. */
+  /** The act's battle arena (spec 0093): drawn beside the boss, where the elites and the boss fight. */
   arena?: string | null;
 }
 
@@ -643,7 +643,7 @@ function drawFresh(inp: SceneryInput): Scenery {
     if (name) named(at.x, at.y + 6, rad, rad * 0.7, name, 14, false);
     return true;
   };
-  // The act's arena beside the boss (spec 0092): first, so it always finds room there.
+  // The act's arena beside the boss (spec 0093): first, so it always finds room there.
   {
     const boss = places.reduce<(typeof places)[number] | null>((b, p) => (!b || p.r > b.r ? p : b), null);
     if (inp.arena && boss && boss.r > 40) {

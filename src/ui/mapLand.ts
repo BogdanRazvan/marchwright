@@ -41,7 +41,7 @@ export function sceneryInput(
   act: number,
   w: number,
   h: number,
-  /** The act's arena (spec 0092), drawn beside the boss; the fight's land reads the same drawing. */
+  /** The act's arena (spec 0093), drawn beside the boss; the fight's land reads the same drawing. */
   arena: string | null = null,
 ): SceneryInput {
   const at = (n: MapNode): Pt => placeAt(n, map, w, h);
