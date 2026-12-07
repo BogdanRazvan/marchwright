@@ -1,6 +1,6 @@
 import { boardUnits, siegeGoesOn } from '../../core';
 import { Gold } from '../components/Icon';
-import { UnitPortrait } from '../components/info';
+import { RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
 import { stars } from '../format';
 import { useGame } from '../store';
 import '../places.css';
@@ -53,7 +53,12 @@ export function SiegeScreen() {
             const hp = fell ? 0 : (sg.health[u.uid] ?? 100);
             const d = db.units[u.def];
             return (
-              <figure key={u.uid} className={`place-unit siege-unit ${fell ? 'fallen' : ''}`}>
+              <figure
+                key={u.uid}
+                className={`place-unit siege-unit ${fell ? 'fallen' : ''}`}
+                style={rarityVars(u.def)}
+              >
+                <RarityRibbon def={u.def} />
                 <UnitPortrait def={u.def} size={64} animate={false} />
                 <figcaption>
                   <b>{d?.name}</b>
@@ -74,7 +79,8 @@ export function SiegeScreen() {
             </p>
             <div className="place-row">
               {next.map((m, i) => (
-                <figure key={i} className="place-unit">
+                <figure key={i} className="place-unit" style={rarityVars(m.def)}>
+                  <RarityRibbon def={m.def} />
                   <UnitPortrait def={m.def} size={56} animate={false} />
                   <figcaption>
                     <b>{db.units[m.def]?.name}</b>

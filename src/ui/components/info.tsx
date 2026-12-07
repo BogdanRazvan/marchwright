@@ -775,6 +775,18 @@ export function RecruitCard({
 
 const RARITY_NAME = ['Common', 'Rare', 'Unique', 'Legendary'];
 
+/** A unit tile's rarity frame colour (shop cards design pick D), for `--rc` on the tile. */
+export function rarityVars(def: UnitId): CSSVars {
+  const r = ctx.content.db.units[def]?.rarity ?? 1;
+  return { '--rc': rarityColors[r - 1] ?? rarityColors[0] ?? '#9c9282' };
+}
+
+/** The rarity named on a ribbon in a unit tile's top-left corner (shop cards design pick D). */
+export function RarityRibbon({ def }: { def: UnitId }) {
+  const r = ctx.content.db.units[def]?.rarity ?? 1;
+  return <span className="rc-rarity">{RARITY_NAME[r - 1]}</span>;
+}
+
 const SCHOOL_NAME: Readonly<Record<School, string>> = {
   arcane: 'Arcane',
   fire: 'Fire',

@@ -2813,3 +2813,6 @@ its rows of earth showing through.
 - A recruit whose evolution line you already field (the same unit, a base or an evolution, on the board or
   the bench) has its figure rimmed in the same soft gold glow that lights that line on the field (`lineOf`); the card itself stays
   plain and the count is in its label.
+- The unit tiles of the siege, minigame and event screens (`.place-unit`) take the same look: a frame in
+  the unit's rarity colour (`rarityVars`) and the rarity ribbon (`RarityRibbon`); a champion or duelist
+  keeps its red ring outside the frame. The compact event hand keeps its own look.

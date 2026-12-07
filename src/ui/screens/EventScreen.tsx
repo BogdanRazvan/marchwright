@@ -15,7 +15,7 @@ import {
 } from '../../core';
 import { ChoiceHand } from '../components/ChoiceHand';
 import { Gold, Icon } from '../components/Icon';
-import { CarriedItems, ItemIcon, UnitPortrait } from '../components/info';
+import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { stars } from '../format';
 import { useGame } from '../store';
@@ -106,7 +106,8 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
     const guards = db.traits[rolled.guards]?.name ?? rolled.guards;
     return (
       <div className="place-row">
-        <figure className="place-unit">
+        <figure className="place-unit" style={rarityVars(rolled.unit)}>
+          <RarityRibbon def={rolled.unit} />
           <UnitPortrait def={rolled.unit} size={88} />
           <figcaption>
             <b>{d?.name}</b>
@@ -143,7 +144,8 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
   if (rolled.kind === 'hoard')
     return rolled.unit ? (
       <div className="place-row">
-        <figure className="place-unit">
+        <figure className="place-unit" style={rarityVars(rolled.unit)}>
+          <RarityRibbon def={rolled.unit} />
           <UnitPortrait def={rolled.unit} size={72} animate={false} />
           <figcaption>
             <b>{db.units[rolled.unit]?.name}</b>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } 
 import type { BattleUnitSetup, GameCtx, MinigamePhase, OwnedUnit, UnitUid } from '../../core';
 import { isSkillGame, scoreRange, unitPower, wagerPayout } from '../../core';
 import { Gold, Icon } from '../components/Icon';
-import { CarriedItems, ItemIcon, UnitPortrait } from '../components/info';
+import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
 import { stars } from '../format';
 import { useGame } from '../store';
 import { Archery } from '../minigames/Archery';
@@ -108,7 +108,8 @@ export function MinigameScreen() {
   const line = (team: readonly BattleUnitSetup[], size = 56) => (
     <div className="place-row">
       {team.map((m, i) => (
-        <figure key={i} className="place-unit">
+        <figure key={i} className="place-unit" style={rarityVars(m.def)}>
+          <RarityRibbon def={m.def} />
           <UnitPortrait def={m.def} size={size} animate={false} />
           <CarriedItems items={m.items} />
           <figcaption>
@@ -121,7 +122,8 @@ export function MinigameScreen() {
   );
   const mine = (u: OwnedUnit | undefined, note?: string) =>
     u && (
-      <figure key={u.uid} className="place-unit">
+      <figure key={u.uid} className="place-unit" style={rarityVars(u.def)}>
+        <RarityRibbon def={u.def} />
         <UnitPortrait def={u.def} size={64} animate={false} />
         <CarriedItems items={u.items} />
         <figcaption>
@@ -196,7 +198,8 @@ export function MinigameScreen() {
         )}
         {st.joined && (
           <div className="place-row">
-            <figure className="place-unit">
+            <figure className="place-unit" style={rarityVars(st.joined)}>
+              <RarityRibbon def={st.joined} />
               <UnitPortrait def={st.joined} size={64} animate={false} />
               <figcaption>
                 <b>{db.units[st.joined]?.name}</b>
@@ -398,7 +401,12 @@ export function MinigameScreen() {
             <span className="brawl-vs">against</span>
             <div className="place-row">
               {setup.house.map((m, i) => (
-                <figure key={i} className={`place-unit ${i === 0 ? 'champion' : ''}`}>
+                <figure
+                  key={i}
+                  className={`place-unit ${i === 0 ? 'champion' : ''}`}
+                  style={rarityVars(m.def)}
+                >
+                  <RarityRibbon def={m.def} />
                   <UnitPortrait def={m.def} size={64} animate={false} />
                   <CarriedItems items={m.items} />
                   <figcaption>
