@@ -13,9 +13,10 @@ suggestions, adding a splash when a unit drops in.
 ## What it does
 
 (Round 2, same day: you asked for a real barrel built with the engine, a light while a unit is carried,
-a splash with sound, and units selling for what they cost.)
+a splash with sound, and units selling for what they cost. Round 3: a bigger barrel (`BARREL_LOOK.scale`
+1.45) with a bigger drop area, and the lineup camera frames it with its label.)
 
-- The engine builds a stave barrel of water a slot and a half past the bench's last place
+- The engine builds a stave barrel of water a slot and three quarters past the bench's last place
   (`buildSellBarrel`, `src/render3d/barrelLook.ts`, tuned in `BARREL_LOOK`): flat-shaded staves, three
   iron hoops, a rim and the water, through the world ink patch like the bench.
 - `SellBarrel` (`src/ui/components/SellBarrel.tsx`) is only its hit area and label: `Board3D` takes it as

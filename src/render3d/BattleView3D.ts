@@ -1151,7 +1151,7 @@ export class BattleView3D {
     // Water thrown up and falling back, then white foam over the rim.
     this.fx.particlesAt(at, '#3f8fc0', now, {
       count: 30,
-      spread: 0.14,
+      spread: 0.2,
       speed: 1.1,
       rise: 2.8,
       gravity: 7,
@@ -1160,7 +1160,7 @@ export class BattleView3D {
     });
     this.fx.particlesAt(at, '#7cc4e8', now, {
       count: 16,
-      spread: 0.1,
+      spread: 0.15,
       speed: 0.7,
       rise: 2,
       gravity: 6,
@@ -1169,7 +1169,7 @@ export class BattleView3D {
     });
     this.fx.particlesAt(at, '#f2fbff', now, {
       count: 10,
-      spread: 0.16,
+      spread: 0.23,
       speed: 0.5,
       rise: 0.8,
       gravity: 2,
@@ -1310,8 +1310,8 @@ export class BattleView3D {
     });
     this.benchSlots = buildBenchSlots(at, this.worldLook);
     this.scene.add(this.benchSlots.group);
-    // Spec 0094: the sell barrel, a slot and a half past the bench's last place.
-    const end = this.spotCell({ kind: 'bench', index: this.benchSize + 0.5 });
+    // Spec 0094: the sell barrel, a slot and three quarters past the bench's last place.
+    const end = this.spotCell({ kind: 'bench', index: this.benchSize + 0.75 });
     this.cellToWorld(end.x, end.y, this.v);
     this.sellBarrel = buildSellBarrel(this.v.x, this.v.z, this.worldLook);
     this.scene.add(this.sellBarrel.group);
@@ -1340,6 +1340,11 @@ export class BattleView3D {
       new Vector3(-halfW + 0.5, 1.1, zFar + 0.5),
       new Vector3(halfW - 0.5, 1.1, zFar + 0.5),
     ];
+    // Spec 0094: the sell barrel by the bench, with room for its label under it.
+    if (this.sellBarrel) {
+      const at = this.sellBarrel.group.position;
+      pts.push(new Vector3(at.x, 0, at.z + 0.6));
+    }
     // Seen from the battle camera's default angle, so the board looks the same before and during the fight.
     const orbit = { azimuthDeg: DEFAULT_ORBIT.azimuthDeg, pitchDeg: DEFAULT_ORBIT.pitchDeg, distance: 8 };
     const p = new Vector3();
@@ -3592,12 +3597,12 @@ export class BattleView3D {
     if (!el || !b) return;
     const pos = b.group.position;
     const foot = this.project(this.benchEndAt.set(pos.x, 0, pos.z));
-    const top = this.project(this.benchEndAt.set(pos.x, BARREL_LOOK.height, pos.z));
-    const h = Math.max(40, foot.y - top.y) * 1.2;
+    const top = this.project(this.benchEndAt.set(pos.x, BARREL_LOOK.height * BARREL_LOOK.scale, pos.z));
+    const h = Math.max(56, foot.y - top.y) * 1.4;
     el.style.left = `${Math.round(foot.x)}px`;
     el.style.top = `${Math.round(foot.y)}px`;
     el.style.height = `${Math.round(h)}px`;
-    el.style.width = `${Math.round(h * 0.95)}px`;
+    el.style.width = `${Math.round(h * 1.15)}px`;
     el.style.zIndex = String(Math.round(foot.y));
   }
 

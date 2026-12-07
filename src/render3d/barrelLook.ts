@@ -21,6 +21,8 @@ import { inkArena, type WorldLook } from './ink';
  * unit is carried (brighter with the unit over it) and splashes when one is dropped in.
  */
 export const BARREL_LOOK = {
+  /** The whole barrel's size against the measures below. */
+  scale: 1.45,
   /** Height, radius at the ends and at the belly, and how many staves (flat faces) round it. */
   height: 0.62,
   rEnd: 0.21,
@@ -70,6 +72,7 @@ export function buildSellBarrel(x: number, z: number, look: WorldLook): SellBarr
   const L = BARREL_LOOK;
   const group = new Group();
   group.position.set(x, 0, z);
+  group.scale.setScalar(L.scale);
   const body = new Group();
   group.add(body);
   const geos: { dispose(): void }[] = [];
@@ -165,7 +168,7 @@ export function buildSellBarrel(x: number, z: number, look: WorldLook): SellBarr
 
   let lit: 0 | 1 | 2 = 0;
   let splashAt = -Infinity;
-  const mouth = new Vector3(x, water.position.y, z);
+  const mouth = new Vector3(x, water.position.y * L.scale, z);
   return {
     group,
     mouth,

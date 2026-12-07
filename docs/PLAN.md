@@ -2863,3 +2863,5 @@ its rows of earth showing through.
 - Units sell for what they cost (`units.sellRefund` 0.7 → 1), to experiment with.
   `npm run sim -- --runs 500`: win rate 30.6% → 38.2% (act 1 cleared 58.8% → 62.4%): selling no longer
   loses gold, so the bot's sell and rebuy costs nothing. Fights are unchanged, so the match model stays.
+- Round 3: the barrel is 1.45 times bigger (`BARREL_LOOK.scale`), its drop area is wider and taller than
+  the barrel, it stands a little further past the bench, and the lineup camera frames it with its label.
