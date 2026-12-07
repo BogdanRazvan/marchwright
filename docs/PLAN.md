@@ -2580,3 +2580,35 @@ its rows of earth showing through.
 - Option K of the title round, with a desaturated map and a vellum wash so the menu reads first.
 - The menu is six raised paper places on a dashed road; New run over a save asks before replacing it.
 - `PaperPlace` accepts its own tint and icon. Old title styles (embers, march, title card) removed.
+
+## Change: rebalance the weak lines and strong outliers (2026-12-07)
+
+- **How it was found:** besides `stars`, a mixed-team sim: random teams of one star level, traits on,
+  no items, about 16,000 fights per star level at 5 a side and at 3 a side. A logistic fit gives each
+  unit a power score, compared with the other units of the same cost. A unit was tuned when two
+  measures agreed.
+- **Weak lines buffed** (health and attack damage, net): Fallen Knight line (Death Knight +18%, Dread
+  Knight +32%), Bone Priest line (+12% / +16% / Charnel Pontiff +26%), Bearsark line (+7% / Berserker
+  +23% / Ulfhednar +16%), Raider line (+5% / Reaver +9% / Frostbane +18%), Wraith Archer +32%, Deadeye
+  +11%, Wight Lord +20%, Grave Wight +6%, Archlich +13%, Fimbul King +14%, Jonin +24%, Longbowmen +18%
+  (Foot Archer > Longbowmen was under the step floor), Dao Initiate +8%, Squire +11%, Rune Carver +9%,
+  Ofuda Scribe +4%, Paladin +4%, Whaler +5% and Cardinal +15% (rarity ladder). Ossuary Keeper +26%, and
+  Dig raises 2 minions (was 1), mana 80 to 65, Grave Robber cap 3 to 4. Bone Collector +16%.
+- **Strong outliers nerfed:** Thera Monk −20% (and Unbroken reflects 60%, was 100%; up to +60% damage
+  when hurt, was 80%), Galdr Elder −19% (rune step 480 to 400, burst 320 to 270), Knight −19%,
+  Bhikkhu Monk −16%, Catapult −15%, Daimyo −14%, Grand Onmyoji −14%, Brynhild −11%, Shieldmaiden
+  −11%, Knight Brother −10%, Runemaster −9%, Valkyrie −9%, Samanera Monk −8% (Samanera > Bhikkhu was
+  under the floor), Trebuchet −8%, Bone Archer −8%, Barrow Wight −8%, Ballista −7% (Ballista >
+  Catapult step), Plague Bearer −6%, Crossbowmen −5%, Shambler −4%, Banshee, Pestilent, Dao Master −3%.
+- **Mixed-team sim, units outside ±0.25 of their cost peers:** 5 a side 32 → 7, 3 a side 44 → 9, and
+  no unit is flagged at both sizes now. Spread at 5 a side −0.60..+0.63 → −0.32..+0.28; at 3 a side
+  −0.92..+0.98 → −0.51..+0.36 (the −0.51 is Ballista, fine at 5 a side).
+- `npm run stars` (64 seeds): before 1 link under the floor (Foot Archer > Longbowmen +94%) and 1 peer
+  outlier (Dread Knight −0.32); after 0 under the floor, 0 outliers, 0 rarity breaks, Dread Knight
+  −0.25 the lowest.
+- `npm run sim -- --runs 500`: bot win rate 20.4% → 26.8%.
+- `npm run comps`: no check rewards stacking tanks, before and after; all tank team 2★ 15% → 13%.
+- `npm run factions`: every threshold within 0.6 points of before, Mystic ≥2 still WEAK (2.6% → 2.3%,
+  untouched here).
+- `npm run evolutions`: all paths evenly matched. `npm run match-model` rerun on the new balance.
+- Chunin's +5% was reverted: it pushed the rebuilt healing fight (`tests/healing.test.ts`) over 65%.

@@ -50,24 +50,24 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2380, // health
+    maxHp: 2990, // health
     armor: 22, // reduces physical damage (basic attacks, bleed)
     magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 150, // per basic attack
+    attackDamage: 190, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
-    maxMana: 80, // casts its ability when mana is full (0: no active ability)
+    maxMana: 65, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
   },
   abilities: {
     cast: {
       id: 'dig_keeper',
       name: 'Dig',
-      description: 'Digs up a skeleton minion beside him (counts toward his cap).',
+      description: 'Digs up {0.0.count} skeleton minions beside him (they count toward his cap).',
       headline: 'Raise a minion',
-      steps: [{ target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'risen_minion', count: 1 }] }],
+      steps: [{ target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'risen_minion', count: 2 }] }],
     },
     passive: {
       id: 'grave_robber',
@@ -76,7 +76,7 @@ export default defineCharacter({
       description:
         'A unit dies within {graveRobber.radius} cells: he raises a skeleton minion there; up to {graveRobber.maxMinions} at once.',
       headline: 'Deaths raise minions',
-      graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 3 },
+      graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 4 },
     },
   },
   upgrade: [],
