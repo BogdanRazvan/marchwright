@@ -1230,15 +1230,15 @@ export class BattleView3D {
       : { x: spot.index + (BOARD_W - this.benchSize) / 2, y: BENCH_Z + (BOARD_H - 1) / 2 };
   }
 
-  /** The bench row: one raised slab per slot, darker than the board so it reads as a shelf. */
+  /** The bench row: one raised paper slab per slot with an ink rim, a shelf on the board's edge (spec 0085). */
   private buildBench(): void {
     if (this.benchSize <= 0) return;
     const group = new Group();
-    const slab = new MeshStandardMaterial({ color: 0x3a2c1e, roughness: 0.85, metalness: 0.05 });
+    const slab = new MeshStandardMaterial({ color: 0xd8c7a0, roughness: 0.9, metalness: 0 });
     const rim = new MeshBasicMaterial({
-      color: 0xc9a24a,
+      color: 0x2a1f12,
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.45,
       depthWrite: false,
     });
     const geo = new BoxGeometry(0.9, 0.08, 0.9);

@@ -2656,3 +2656,10 @@ its rows of earth showing through.
   health line under it and Continue. No timer: the card waits for the click (or the Continue key);
   the Settings toggle "Continue on its own" and its seconds are removed. The top bar keeps only speed
   and pause; the damage board stays usable. The testing area keeps its own result strip.
+
+## Change: the paper look everywhere (2026-12-07, spec 0085)
+
+- The black and gold UI is gone: every screen draws ink on paper like the title. The paper tokens
+  live once on `body` in `src/ui/styles.css` and redefine the shared ones, so components follow;
+  hard-coded dark fills, black shadows and light-on-dark text were converted. The testing area's
+  overrides are folded into its base rules. The 3D bench is a paper slab.

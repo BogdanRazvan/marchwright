@@ -59,6 +59,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.
 - The ink look (spec 0017) is tuned in `INK` in `src/render3d/ink.ts`; a new material on characters or
   the arena goes through the ink patch, or it renders smooth and stands out.
+- The UI is ink on paper (spec 0085): use the `--pm-*` tokens and the shared `.plate` and `.btn`
+  classes in `src/ui/styles.css`; no dark panels, black shadows or gold buttons.
 - Tooltip numbers come from tokens like `{0.0}` that resolve against the data; never type a number
   into a description by hand.
 - Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,

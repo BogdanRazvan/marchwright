@@ -1,4 +1,5 @@
-/* The testing area (spec 0078): unit list | board and run controls | picked unit and batch report. */
+/* The testing area (spec 0078): unit list | board and run controls | picked unit and batch report.
+   On paper like every screen (specs 0083, 0085). */
 .testing {
   overflow: hidden;
 }
@@ -9,23 +10,13 @@
   flex: 1;
   min-height: 0;
 }
-.testing .seg.on {
-  background: rgba(240, 201, 106, 0.16);
-  color: var(--parchment);
-}
 .testing input,
 .testing select {
   font: inherit;
   font-size: 17px;
-  color: var(--parchment);
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--gilt-faint);
   border-radius: 6px;
   padding: 6px 10px;
   min-width: 0;
-}
-.testing select option {
-  background: #1b1712;
 }
 
 /* Unit list */
@@ -66,11 +57,11 @@
   grid-row: span 2;
 }
 .ta-row:hover {
-  background: rgba(255, 240, 210, 0.05);
+  background: rgba(74, 53, 33, 0.07);
 }
 .ta-row.on {
-  border-color: var(--gold);
-  background: rgba(240, 201, 106, 0.12);
+  border-color: var(--pm-ink);
+  background: rgba(74, 53, 33, 0.1);
 }
 .ta-row-name {
   font-size: 18px;
@@ -125,25 +116,26 @@
   display: grid;
   place-items: center;
   border-radius: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(74, 53, 33, 0.3);
   cursor: pointer;
   padding: 0;
+  box-shadow: inset 0 -2px 0 rgba(42, 31, 18, 0.08);
 }
 .ta-cell.player {
-  background: color-mix(in srgb, var(--player) 14%, #1d1912);
+  background: color-mix(in srgb, var(--player) 18%, #efe4c8);
 }
 .ta-cell.enemy {
-  background: color-mix(in srgb, var(--enemy) 14%, #1d1912);
+  background: color-mix(in srgb, var(--enemy) 16%, #efe4c8);
 }
 .ta-cell.front {
   margin-top: 10px;
 }
 .ta-cell:hover {
-  outline: 1px solid var(--gilt-line);
+  outline: 1px solid var(--pm-ink);
 }
 .ta-cell.drop {
-  outline: 2px dashed var(--gold);
-  background: color-mix(in srgb, var(--gold) 18%, #1d1912);
+  outline: 2px dashed var(--pm-ink);
+  background: color-mix(in srgb, var(--gold) 22%, #f6eed8);
 }
 .ta-cell[draggable='true'] {
   cursor: grab;
@@ -152,19 +144,20 @@
   cursor: grab;
 }
 .ta-picker.drop-remove {
-  outline: 2px dashed var(--enemy);
-  background: color-mix(in srgb, var(--enemy) 10%, transparent);
+  outline: 2px dashed var(--pm-red);
+  background: color-mix(in srgb, var(--pm-red) 8%, var(--pm-paper));
 }
 .ta-cell.on {
-  outline: 2px solid var(--gold);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 45%, transparent);
+  outline: 3px solid var(--pm-ink);
+  box-shadow: 0 0 0 5px rgba(250, 244, 228, 0.9);
 }
 .ta-cell-stars {
   position: absolute;
   top: 2px;
   left: 4px;
   font-size: 12px;
-  color: var(--gold);
+  color: #8a5a10;
+  text-shadow: 0 0 2px #fffaf0;
 }
 .ta-cell-items {
   position: absolute;
@@ -224,10 +217,10 @@
   gap: 12px;
 }
 .ta-team.player {
-  color: color-mix(in srgb, var(--player) 55%, var(--parchment));
+  color: color-mix(in srgb, var(--player) 60%, var(--pm-ink));
 }
 .ta-team.enemy {
-  color: color-mix(in srgb, var(--enemy) 60%, var(--parchment));
+  color: color-mix(in srgb, var(--enemy) 65%, var(--pm-ink));
 }
 .ta-slots {
   display: grid;
@@ -252,7 +245,7 @@
   cursor: pointer;
 }
 .ta-slot.full:hover {
-  border-color: var(--enemy);
+  border-color: var(--pm-red);
 }
 .ta-items {
   display: grid;
@@ -284,10 +277,10 @@
   height: 12px;
   border-radius: 6px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--enemy) 70%, #000);
+  background: color-mix(in srgb, var(--enemy) 70%, var(--pm-ink));
 }
 .ta-progress {
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(74, 53, 33, 0.15);
 }
 .ta-progress i,
 .ta-winbar i {
@@ -325,10 +318,10 @@
   text-align: left;
 }
 .ta-table tr.player td:first-child {
-  color: color-mix(in srgb, var(--player) 55%, var(--parchment));
+  color: color-mix(in srgb, var(--player) 60%, var(--pm-ink));
 }
 .ta-table tr.enemy td:first-child {
-  color: color-mix(in srgb, var(--enemy) 60%, var(--parchment));
+  color: color-mix(in srgb, var(--enemy) 65%, var(--pm-ink));
 }
 
 /* The fight fills the window, past the stage's letterbox. */
@@ -359,7 +352,7 @@
   line-height: 1.4;
 }
 .ta-reason.miss {
-  color: color-mix(in srgb, var(--enemy) 45%, var(--parchment));
+  color: var(--pm-red);
 }
 .ta-save {
   display: flex;
@@ -377,258 +370,6 @@
 .ta-check input {
   width: 18px;
   height: 18px;
-  accent-color: var(--gold);
-  cursor: pointer;
-}
-
-/* ---------- the paper look (spec 0083): the title screen's vellum, paper sheets and ink ---------- */
-/* The shared tokens turn to ink inside the testing area, so lists, stats and tables read on paper. */
-.overlay.testing {
-  --pm-paper: rgba(250, 244, 228, 0.96);
-  --pm-ink: #2a1f12;
-  --pm-edge: rgba(74, 53, 33, 0.42);
-  --pm-red: #8e2e1c;
-  --parchment: var(--pm-ink);
-  --dust: #5e4a33;
-  --faded: #8a7659;
-  --gilt-line: var(--pm-edge);
-  --gilt-faint: rgba(74, 53, 33, 0.2);
-  --gold: #a8741c;
-  color: var(--pm-ink);
-  background:
-    radial-gradient(ellipse 60% 55% at 50% 48%, rgba(246, 237, 214, 0.9), rgba(236, 222, 190, 0.9) 75%),
-    #e7d9b6;
-  box-shadow: inset 0 0 140px rgba(60, 40, 18, 0.4);
-}
-.overlay.testing h2 {
-  color: var(--pm-ink);
-  text-shadow: none;
-}
-.testing .head-note {
-  color: #4a3521;
-}
-.testing ::-webkit-scrollbar-thumb {
-  background: rgba(74, 53, 33, 0.35);
-  background-clip: padding-box;
-}
-
-/* Sheets: each panel is a paper plaque. */
-.testing .plate {
-  background: var(--pm-paper);
-  border: 1.5px solid var(--pm-edge);
-  box-shadow:
-    0 3px 0 rgba(42, 31, 18, 0.25),
-    0 10px 26px rgba(42, 31, 18, 0.18);
-}
-
-/* Buttons: paper labels; the main action in ink, the clearing ones with the red rule. */
-.testing .btn {
-  background: var(--pm-paper);
-  border: 1px solid var(--pm-edge);
-  color: var(--pm-ink);
-  text-shadow: none;
-  box-shadow: 0 2px 0 rgba(42, 31, 18, 0.3);
-}
-.testing .btn:hover:not(:disabled) {
-  background: #fffaf0;
-  border-color: var(--pm-ink);
-}
-.testing .btn:active:not(:disabled) {
-  box-shadow: 0 1px 0 rgba(42, 31, 18, 0.3);
-}
-.testing .btn.primary {
-  background: var(--pm-ink);
-  border-color: var(--pm-ink);
-  color: #f6eed8;
-  box-shadow:
-    0 3px 0 rgba(42, 31, 18, 0.45),
-    0 8px 18px rgba(42, 31, 18, 0.25);
-}
-.testing .btn.primary:hover:not(:disabled) {
-  background: #3d2e1b;
-  border-color: #3d2e1b;
-}
-.testing .btn.danger {
-  color: var(--pm-red);
-  border-color: color-mix(in srgb, var(--pm-red) 55%, transparent);
-  border-left: 4px solid var(--pm-red);
-}
-.testing .btn.danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pm-red) 8%, #fffaf0);
-  border-color: var(--pm-red);
-}
-
-/* Fields: the title screen's seed strip. */
-.testing input,
-.testing select {
-  color: var(--pm-ink);
-  background: #fffaf0;
-  border: 1px solid var(--pm-edge);
-}
-.testing select option {
-  background: #fffaf0;
-  color: var(--pm-ink);
-}
-.testing input::placeholder {
-  color: var(--faded);
-}
-.testing input:focus,
-.testing select:focus {
-  outline: 2px solid var(--gold);
-  outline-offset: 1px;
-}
-.testing .ta-check input {
   accent-color: var(--pm-ink);
-}
-
-/* Tabs and star filters: an ink tab on paper. */
-.testing .speed-group {
-  background: #fffaf0;
-}
-.testing .seg {
-  color: #5e4a33;
-}
-.testing .seg:hover {
-  color: var(--pm-ink);
-  background: rgba(74, 53, 33, 0.08);
-}
-.testing .seg.on,
-.testing .speed-group .seg.on {
-  background: var(--pm-ink);
-  color: #f6eed8;
-}
-
-/* Unit list rows. */
-.testing .ta-row:hover {
-  background: rgba(74, 53, 33, 0.07);
-}
-.testing .ta-row.on {
-  border-color: var(--pm-ink);
-  background: rgba(74, 53, 33, 0.1);
-}
-
-/* Board: the two halves as tinted paper, the front line a ruled gap. */
-.testing .ta-cell {
-  border: 1px solid rgba(74, 53, 33, 0.3);
-  box-shadow: inset 0 -2px 0 rgba(42, 31, 18, 0.08);
-}
-.testing .ta-cell.player {
-  background: color-mix(in srgb, var(--player) 18%, #efe4c8);
-}
-.testing .ta-cell.enemy {
-  background: color-mix(in srgb, var(--enemy) 16%, #efe4c8);
-}
-.testing .ta-cell:hover {
-  outline: 1px solid var(--pm-ink);
-}
-.testing .ta-cell.drop {
-  outline: 2px dashed var(--pm-ink);
-  background: color-mix(in srgb, var(--gold) 22%, #f6eed8);
-}
-.testing .ta-cell.on {
-  outline: 3px solid var(--pm-ink);
-  box-shadow: 0 0 0 5px rgba(250, 244, 228, 0.9);
-}
-.testing .ta-picker.drop-remove {
-  outline: 2px dashed var(--pm-red);
-  background: color-mix(in srgb, var(--pm-red) 8%, var(--pm-paper));
-}
-.testing .ta-cell-stars {
-  color: #8a5a10;
-  text-shadow: 0 0 2px #fffaf0;
-}
-
-/* Synergies: paper chips with the trait's tint along the edge. */
-.testing .tc-label,
-.testing .tc-none {
-  text-shadow: none;
-}
-.testing .trait-chips.player .tc-label {
-  color: color-mix(in srgb, var(--player) 55%, var(--pm-ink));
-}
-.testing .trait-chips.enemy .tc-label {
-  color: color-mix(in srgb, var(--enemy) 60%, var(--pm-ink));
-}
-.testing .trait-chip {
-  background: rgba(250, 244, 228, 0.7);
-  border: 1px solid var(--gilt-faint);
-}
-.testing .trait-chip.active {
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--tc, var(--gold)) 22%, transparent), transparent 90%),
-    var(--pm-paper);
-  border-color: color-mix(in srgb, var(--tc, var(--gold)) 75%, var(--pm-ink));
-  box-shadow: 0 2px 0 rgba(42, 31, 18, 0.2);
-}
-.testing .trait-chip:hover {
-  border-color: var(--pm-ink);
-}
-
-/* Item slots and the batch report. */
-.testing .ta-slot.full:hover {
-  border-color: var(--pm-red);
-}
-.testing .ta-progress {
-  background: rgba(74, 53, 33, 0.15);
-}
-.testing .ta-winbar {
-  background: color-mix(in srgb, var(--enemy) 70%, var(--pm-ink));
-}
-.testing .ta-team.player,
-.testing .ta-table tr.player td:first-child {
-  color: color-mix(in srgb, var(--player) 60%, var(--pm-ink));
-}
-.testing .ta-team.enemy,
-.testing .ta-table tr.enemy td:first-child {
-  color: color-mix(in srgb, var(--enemy) 65%, var(--pm-ink));
-}
-.testing .ta-reason.miss {
-  color: var(--pm-red);
-}
-
-/* The picked unit's stats on paper: a ruled box, damage colours deepened to read as ink. */
-.testing .stat-grid {
-  background: rgba(74, 53, 33, 0.08);
-  border: 1px solid var(--gilt-faint);
-}
-.testing .style-tag {
-  background: rgba(74, 53, 33, 0.1);
-}
-.testing .dmg-physical {
-  color: #a8321f;
-}
-.testing .dmg-magic {
-  color: #6a3fb0;
-}
-.testing .dmg-true {
-  color: #8a5a10;
-  text-shadow: none;
-}
-/* Ability keywords: the same hues, dark enough to read on paper. */
-.testing .kw-dmg {
-  color: #a8321f;
-}
-.testing .kw-magic {
-  color: #6a3fb0;
-}
-.testing .kw-frost {
-  color: #1f6a9e;
-}
-.testing .kw-burn {
-  color: #a8540f;
-}
-.testing .kw-poison {
-  color: #4f7a1c;
-}
-.testing .kw-heal {
-  color: #2f7a2a;
-}
-.testing .kw-shield {
-  color: #4a5d70;
-}
-.testing .kw-stun {
-  color: #8a6a00;
-}
-.testing .kw-buff {
-  color: #8a5a10;
+  cursor: pointer;
 }

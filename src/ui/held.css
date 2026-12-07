@@ -31,7 +31,7 @@
   pointer-events: none;
   background:
     radial-gradient(ellipse at 30% 20%, rgba(60, 40, 24, 0.35), transparent 60%),
-    radial-gradient(ellipse at 75% 80%, rgba(40, 28, 18, 0.4), transparent 55%), #120d09;
+    radial-gradient(ellipse at 75% 80%, rgba(40, 28, 18, 0.4), transparent 55%), #2a1f12;
 }
 
 /* Fight! (spec 0070 E): the placement panels slide off the board before the fight takes over the view.
