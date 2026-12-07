@@ -2688,3 +2688,9 @@ its rows of earth showing through.
 - Fight land (the four land arenas): drifting clouds with ground shadows and rain, grazing herds,
   carts on the roads, rabbits, a fox, deer and ducks with ducklings; the arena life now goes through
   the ink pass, which also outlines the existing deer, birds and fish in every theme.
+
+## Change: testing area Places tab (2026-12-07, spec 0089)
+
+- The testing area gets Fights and Places tabs. Places lists every kind of place; a click has the bot
+  play a run up to one (steering at each fork towards it) and walks you in. Practice runs are never
+  saved and stay out of the run history.

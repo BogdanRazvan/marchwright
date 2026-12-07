@@ -373,3 +373,55 @@
   accent-color: var(--pm-ink);
   cursor: pointer;
 }
+
+/* The places tab (spec 0089): every kind of place, one click from being tried. */
+.ta-places {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ta-places-note {
+  margin: 0;
+  max-width: 80ch;
+}
+.ta-places-seed {
+  align-self: flex-start;
+}
+.ta-places-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+.ta-place {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--pm-ink);
+  cursor: pointer;
+  border: 1px solid var(--pm-edge);
+}
+.ta-place:hover:not(:disabled),
+.ta-place:focus-visible {
+  border-color: var(--pm-red);
+}
+.ta-place:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.ta-place svg {
+  flex: none;
+}
+.ta-place-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ta-place-miss {
+  color: var(--pm-red);
+}

@@ -49,8 +49,12 @@ interface GameStore {
   readonly toast: string | null;
   readonly selection: Selection;
   readonly pendingFuse: PendingFuse | null;
+  /** A run from the testing area's places tab (spec 0089): never saved, never in the run history. */
+  readonly practice: boolean;
   readonly init: () => Promise<void>;
   readonly startNew: (seed?: number) => void;
+  /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */
+  readonly startPractice: (run: RunState) => void;
   readonly continueRun: () => Promise<void>;
   readonly toTitle: () => void;
   /** Delete the saved run and go back to the title (spec 0042). */
@@ -97,6 +101,7 @@ export const useGame = create<GameStore>((set, get) => ({
   toast: null,
   selection: null,
   pendingFuse: null,
+  practice: false,
 
   async init() {
     const raw = await getPlatform().saves.load(SAVE_SLOT);
@@ -114,13 +119,25 @@ export const useGame = create<GameStore>((set, get) => ({
     const run = newRun(ctx, s);
     persist(run);
     startRecord(run, Date.now());
-    set({ run, overlay: null, selection: null, pendingFuse: null, hasSave: true, notice: null });
+    set({
+      run,
+      overlay: null,
+      selection: null,
+      pendingFuse: null,
+      hasSave: true,
+      notice: null,
+      practice: false,
+    });
+  },
+
+  startPractice(run) {
+    set({ run, overlay: null, selection: null, pendingFuse: null, notice: null, practice: true });
   },
 
   async continueRun() {
     const raw = await getPlatform().saves.load(SAVE_SLOT);
     const r = loadSave(ctx, raw);
-    if (r.ok) set({ run: r.run, overlay: null, selection: null, notice: null });
+    if (r.ok) set({ run: r.run, overlay: null, selection: null, notice: null, practice: false });
     else {
       await getPlatform().saves.remove(SAVE_SLOT);
       set({ hasSave: false, notice: dropNotice(r.reason, 'Starting fresh.') });
@@ -129,12 +146,17 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   toTitle() {
-    set({ run: null, overlay: null, selection: null, pendingFuse: null });
+    set({ run: null, overlay: null, selection: null, pendingFuse: null, practice: false });
     void get().init();
   },
 
   async abandonRun() {
     const run = get().run;
+    // A practice run (spec 0089) leaves the saved run and the history alone.
+    if (get().practice) {
+      set({ run: null, overlay: null, selection: null, pendingFuse: null, practice: false });
+      return;
+    }
     if (run) recordAbandon(run, Date.now());
     await getPlatform().saves.remove(SAVE_SLOT);
     set({ run: null, overlay: null, selection: null, pendingFuse: null, hasSave: false });
@@ -151,9 +173,11 @@ export const useGame = create<GameStore>((set, get) => ({
     }
     // Gold spent (spec 0041).
     if (r.state.gold < run.gold) audio.play('coin', { gain: 0.8 });
-    persist(r.state);
-    // The run history (spec 0043): a finished fight, or the end of the run.
-    recordStep(ctx, run, r.state, Date.now());
+    // The run history (spec 0043): a finished fight, or the end of the run. Not for a practice run (spec 0089).
+    if (!get().practice) {
+      persist(r.state);
+      recordStep(ctx, run, r.state, Date.now());
+    }
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
     // A muster battle's slot (spec 0059), win or lose.
     if (r.state.musterSlots > run.musterSlots) get().showToast('Muster: +1 board slot');
@@ -189,7 +213,9 @@ export const useGame = create<GameStore>((set, get) => ({
     set({
       run: r.state,
       ...(phaseChanged ? { selection: null, pendingFuse: null } : {}),
-      ...(r.state.phase.kind === 'ended' ? { hasSave: false, overlay: null } : {}),
+      ...(r.state.phase.kind === 'ended'
+        ? { overlay: null, ...(get().practice ? {} : { hasSave: false }) }
+        : {}),
     });
     return true;
   },

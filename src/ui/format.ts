@@ -179,6 +179,28 @@ export const describeAbility = describeTemplate;
 
 export const stars = (n: number): string => '★'.repeat(n);
 
+/** The kinds of place in the legend's order (also the testing area's places tab, spec 0089). */
+export const LEGEND_ORDER = [
+  'battle',
+  'elite',
+  'muster',
+  'siege',
+  'bounty',
+  'encounter',
+  'shop',
+  'caravan',
+  'treasure',
+  'hoard',
+  'excursion',
+  'event',
+  'minigame',
+  'watchtower',
+  'prisoner',
+  'quest',
+  'rest',
+  'boss',
+];
+
 export const nodeLabel: Record<string, string> = {
   battle: 'Battle',
   elite: 'Elite battle',

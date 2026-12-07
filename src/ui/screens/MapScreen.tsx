@@ -30,6 +30,7 @@ import {
   scoutLine,
   sitePrize,
   stars,
+  LEGEND_ORDER,
   tollLabel,
 } from '../format';
 import { SiteView } from './SiteView';
@@ -476,26 +477,6 @@ export function HerePennant({ r }: { r: number }) {
 }
 
 /** The kinds of place, in the legend's order: fights, gold and goods, mysteries, rest, the boss. */
-const LEGEND_ORDER = [
-  'battle',
-  'elite',
-  'muster',
-  'siege',
-  'bounty',
-  'encounter',
-  'shop',
-  'caravan',
-  'treasure',
-  'hoard',
-  'excursion',
-  'event',
-  'minigame',
-  'watchtower',
-  'prisoner',
-  'quest',
-  'rest',
-  'boss',
-];
 
 /**
  * The legend along the map's bottom edge (spec 0062): each kind of place on this map, as its stamp.

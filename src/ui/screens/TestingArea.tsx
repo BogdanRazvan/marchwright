@@ -30,6 +30,7 @@ import { useGame } from '../store';
 import '../testing.css';
 import { isTyping } from '../typing';
 import { pressed } from '../keys';
+import { PlacesTab } from './PlacesTab';
 import {
   bankAdd,
   bankDrop,
@@ -112,6 +113,8 @@ const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?
 export function TestingArea() {
   const { ctx, setOverlay } = useGame();
   const [setup, setSetup] = useState<TestSetup>(() => loadSetup(ctx));
+  /** Fights (the board) or places (spec 0089: try any kind of place on the map). */
+  const [tab, setTab] = useState<'fights' | 'places'>('fights');
   const [pick, setPick] = useState<Pick>(null);
   const [arena, setArena] = useState<ArenaThemeId>('dungeon');
   const [seedText, setSeedText] = useState('');
@@ -295,9 +298,9 @@ export function TestingArea() {
     const onKey = (e: KeyboardEvent): void => {
       if (isTyping(e.target)) return;
       if (e.key === 'Escape') {
-        if (pick) setPick(null);
+        if (pick && tab === 'fights') setPick(null);
         else setOverlay(null);
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && pick?.kind === 'unit') {
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && pick?.kind === 'unit' && tab === 'fights') {
         edit(remove(setup, pick.index));
         setPick(null);
       }
@@ -322,16 +325,37 @@ export function TestingArea() {
     <div className="overlay testing">
       <div className="screen-head">
         <h2>Testing area</h2>
-        <span className="head-note">
-          Drag a unit onto a cell (or pick it, then click cells). Drag placed units to move them, back to the
-          list to remove them; click one to give it items. Top half is the enemy, bottom half is yours.
-        </span>
+        <div className="speed-group lib-tabs" role="tablist" aria-label="Testing area section">
+          {(
+            [
+              ['fights', 'Fights'],
+              ['places', 'Places'],
+            ] as const
+          ).map(([id, name]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              className={`seg ${tab === id ? 'on' : ''}`}
+              onClick={() => setTab(id)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        {tab === 'fights' && (
+          <span className="head-note">
+            Drag a unit onto a cell (or pick it, then click cells). Drag placed units to move them, back to
+            the list to remove them; click one to give it items. Top half is the enemy, bottom half is yours.
+          </span>
+        )}
         <div className="spacer" />
         <button className="btn primary" onClick={() => setOverlay(null)}>
           Close
         </button>
       </div>
-      <div className="ta-layout">
+      {tab === 'places' && <PlacesTab seedText={seedText} onSeed={setSeedText} />}
+      <div className="ta-layout" style={tab === 'fights' ? undefined : { display: 'none' }}>
         <UnitPicker
           picked={pick?.kind === 'def' ? pick.def : null}
           onPick={(def) => setPick(def ? { kind: 'def', def } : null)}
