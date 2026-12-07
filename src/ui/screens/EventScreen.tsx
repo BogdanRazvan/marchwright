@@ -6,8 +6,10 @@ import {
   pickable,
   pickBlocked,
   type EventChoice,
+  type ItemId,
   type PlaceRoll,
   type RunState,
+  type UnitId,
   type UnitUid,
 } from '../../core';
 import { ChoiceHand } from '../components/ChoiceHand';
@@ -149,34 +151,49 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
     ) : null;
   const band = db.bands[rolled.band];
   const deal = band?.deal === 'trade' ? 'Offers in trade' : 'Would join you';
-  // The band's side of a team duel (spec 0087): the champion and the members who fight beside it.
+  // The band in three groups (spec 0090): the side that fights a duel, champion first; the rest; the offer.
   const side = duelSide(ctx, rolled);
-  const seconds = side.length > 1 ? new Set(side.slice(1)) : new Set<number>();
+  const rest = rolled.members.map((_, i) => i).filter((i) => !side.includes(i));
+  const tile = (
+    def: UnitId,
+    items: readonly ItemId[],
+    kind: 'champ' | 'duel' | 'rest' | 'offer',
+    key: number,
+  ) => (
+    <figure key={key} className={`band-tile ${kind}`}>
+      <span className="band-medal">
+        <UnitPortrait def={def} size={50} animate={false} />
+        {kind === 'champ' && <span className="band-role">Champion</span>}
+        <CarriedItems items={items} size={18} />
+      </span>
+      <figcaption>
+        <b>{db.units[def]?.name}</b>
+        <span className="band-stars" aria-label={`${db.units[def]?.stars ?? 1} stars`}>
+          {stars(db.units[def]?.stars ?? 1)}
+        </span>
+      </figcaption>
+    </figure>
+  );
+  const member = (i: number, kind: 'champ' | 'duel' | 'rest') => {
+    const m = rolled.members[i];
+    return m ? tile(m.def, m.items, kind, i) : null;
+  };
   return (
-    <div className="place-row">
-      {rolled.members.map((m, i) => (
-        <figure
-          key={i}
-          className={`place-unit ${i === rolled.champion ? 'champion' : seconds.has(i) ? 'duelist' : ''}`}
-        >
-          <UnitPortrait def={m.def} size={72} animate={false} />
-          <CarriedItems items={m.items} size={20} />
-          <figcaption>
-            <b>{db.units[m.def]?.name}</b>
-            <span>
-              {stars(db.units[m.def]?.stars ?? 1)}
-              {i === rolled.champion ? ' Champion' : seconds.has(i) ? ' Duels' : ''}
-            </span>
-          </figcaption>
-        </figure>
-      ))}
-      <figure className="place-unit offer">
-        <UnitPortrait def={rolled.offer} size={72} animate={false} />
-        <figcaption>
-          <b>{db.units[rolled.offer]?.name}</b>
-          <span>{deal}</span>
-        </figcaption>
-      </figure>
+    <div className="band-roster">
+      <section className="band-group duel" aria-label="Fights the duel">
+        <span className="band-group-k">Fights the duel</span>
+        <div className="band-tiles">{side.map((i, k) => member(i, k === 0 ? 'champ' : 'duel'))}</div>
+      </section>
+      {rest.length > 0 && (
+        <section className="band-group" aria-label="The rest of the band">
+          <span className="band-group-k">The rest of the band</span>
+          <div className="band-tiles">{rest.map((i) => member(i, 'rest'))}</div>
+        </section>
+      )}
+      <section className="band-group offer" aria-label={deal}>
+        <span className="band-group-k">{deal}</span>
+        <div className="band-tiles">{tile(rolled.offer, [], 'offer', -1)}</div>
+      </section>
     </div>
   );
 }

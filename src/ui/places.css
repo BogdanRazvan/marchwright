@@ -689,6 +689,122 @@
   box-shadow: inset 0 0 0 1px var(--pm-edge);
   border-radius: 10px;
 }
+/* A band (spec 0090): equal tiles in three labelled groups, each figure on a round paper medal. */
+.band-roster {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 10px 0;
+  padding: 4px 8px 14px;
+  border-bottom: 1px dashed var(--pm-edge);
+}
+.band-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+}
+.band-group + .band-group {
+  border-left: 1px solid var(--pm-edge);
+}
+.band-group-k {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pm-ink);
+}
+.band-group.duel .band-group-k {
+  color: #6e1f10;
+}
+.band-tiles {
+  display: flex;
+  gap: 4px;
+}
+.band-tile {
+  margin: 0;
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--pm-ink);
+}
+.band-medal {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, var(--pm-paper-hi), #eadcbc);
+  border: 1.5px solid var(--pm-edge);
+  box-shadow: 0 2px 6px rgba(42, 31, 18, 0.14);
+}
+.band-tile.champ .band-medal {
+  border: 2.5px solid var(--pm-red);
+}
+.band-tile.duel .band-medal {
+  border: 1.5px solid var(--pm-red);
+}
+.band-tile.offer .band-medal {
+  border-style: dashed;
+}
+.band-medal .portrait {
+  width: 50px !important;
+  height: 50px !important;
+}
+.band-role {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--pm-red);
+  color: var(--pm-paper-hi);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.band-medal .carried-items {
+  position: absolute;
+  right: -8px;
+  bottom: -4px;
+  margin: 0;
+}
+.band-tile figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  line-height: 1.15;
+}
+.band-tile figcaption b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+.band-stars {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #6a4a1c;
+}
+@media (max-width: 640px) {
+  .band-group + .band-group {
+    border-left: 0;
+  }
+  .band-tiles {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
 .event-hand .place-note {
   font-size: 18px;
   text-align: center;

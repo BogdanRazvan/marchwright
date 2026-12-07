@@ -16,8 +16,10 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
   status, as on the map screen. The dialog is see-through paper (75%, blurred) so the
   map shows behind it; its small red and brown words are a shade deeper to keep their contrast.
 - The dialog centres the title and the text; what the place rolled (the band, the caged unit) stands
-  under them as a row of small figures above the cards: the champion ringed in red, its duelists
-  underlined in red, the one who would join in a thin frame.
+  under them above the cards. A band shows as equal tiles in three labelled groups split by thin rules:
+  "Fights the duel" (the champion first, a red Champion pill on its medal, its duelists ringed in red),
+  "The rest of the band", and "Would join you" or "Offers in trade" (a dashed ring). Each figure stands on
+  a round paper medal with its items as small icons at the medal's foot, its name and stars below.
 - Each choice is a card (`ChoiceHand`, `src/ui/components/ChoiceHand.tsx`): a kind word and icon on top
   (Fight, Pay, Join, Blood, Quest, Bounty, Cart, Scout, Take, Leave), the act as its title, what
   happens below, and tags at its foot: the bracketed cost or need, the gold it spends, and a duel's
