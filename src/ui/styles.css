@@ -2751,33 +2751,12 @@ h3 {
     }
   }
 }
-/* Places you walked: a thin, faint red ring. Where you stand has none; its pennant marks it (spec 0062). */
+/* Places you walked: a thin, faint red ring. Where you stand has none. */
 .node-visited {
   fill: none;
   stroke: var(--surface-inkRed);
   stroke-width: 1.5;
   opacity: 0.45;
-}
-/* Where you stand, circled by hand in red ink; it draws itself in as you arrive (spec 0062). */
-.here-loop {
-  fill: none;
-  stroke: var(--surface-inkRed);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .here-loop {
-    stroke-dasharray: 1;
-    animation: here-loop-draw 420ms ease-out both;
-  }
-  @keyframes here-loop-draw {
-    from {
-      stroke-dashoffset: 1;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
 }
 .flag-pole {
   stroke: #5a3d12;
@@ -3272,6 +3251,135 @@ h3 {
 .battle-synergies.enemy {
   right: 22px;
   align-items: flex-end;
+}
+/* Spec 0086: the battle's command rail, one paper plate across the top with every control in it. */
+.battle-rail {
+  position: absolute;
+  top: 14px;
+  left: 22px;
+  right: 22px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 8px 6px 18px;
+  border-radius: 14px;
+}
+.battle-rail .battle-title,
+.battle-rail .team-bars,
+.battle-rail .battle-controls {
+  position: static;
+  transform: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.battle-rail .team-bars {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+}
+.battle-rail .team-bars .tb-track {
+  flex: 1;
+  width: auto;
+  min-width: 80px;
+  max-width: 340px;
+}
+.br-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 0;
+  background: var(--pm-edge);
+  opacity: 0.5;
+}
+.battle-rail .menu-open-btn,
+.battle-rail .snd-btn {
+  position: static;
+  flex: none;
+  width: 40px;
+  height: 38px;
+  border-radius: 7px;
+  box-shadow: none;
+  opacity: 1;
+}
+.battle-rail .snd-btn {
+  margin-left: -8px;
+}
+/* Your synergies by name (spec 0086): active ones tinted, the ones still building smaller and quieter. */
+.trait-chips.named .trait-chip {
+  width: 230px;
+}
+.tc-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 700;
+}
+.trait-chips.named .trait-chip:not(.active) {
+  height: 36px;
+  color: var(--dust);
+  background: rgba(250, 244, 228, 0.6);
+  border-color: transparent;
+}
+.trait-chips.named .trait-chip:not(.active) img {
+  width: 28px;
+  height: 28px;
+}
+.trait-chips.named .trait-chip:not(.active) .tc-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+.trait-chips.named .trait-chip:not(.active):hover {
+  border-color: var(--pm-edge);
+}
+/* The right column (spec 0086): the enemy's synergies as a strip of icons, the damage board under it. */
+.battle-side {
+  position: absolute;
+  top: 84px;
+  right: 22px;
+  bottom: 22px;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+.battle-side > * {
+  pointer-events: auto;
+}
+.battle-side .battle-synergies.enemy {
+  position: static;
+  padding: 8px 10px 10px;
+}
+.battle-side .trait-chips.enemy {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+}
+.battle-side .trait-chips .tc-label {
+  flex-basis: 100%;
+}
+.battle-side .trait-chips.enemy .trait-chip {
+  flex-direction: row;
+  height: 38px;
+  padding: 0 9px 0 3px;
+}
+.battle-side .trait-chip img {
+  width: 30px;
+  height: 30px;
+}
+.battle-side .damage-meter {
+  width: auto;
+  margin-top: 0;
+}
+.battle-side .dm-show {
+  align-self: flex-end;
+  margin-top: 0;
 }
 /* the unit picked on the field: its live stats, over its own side's synergies */
 .unit-inspector {
@@ -4753,42 +4861,6 @@ h3 {
   border-color: var(--pm-ink);
   color: var(--pm-ink);
 }
-/* The fight is over: a card in the middle over a light scrim; the scrim lets clicks through to the
-   damage board and the units. */
-.battle-hud > .battle-outcome {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(ellipse at center, rgba(60, 40, 18, 0.28), rgba(60, 40, 18, 0.06) 70%);
-  pointer-events: none;
-  animation: fade-in 0.3s ease-out both;
-}
-.bo-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  min-width: 320px;
-  max-width: min(640px, calc(100% - 32px));
-  padding: 26px 40px 28px;
-  pointer-events: auto;
-  animation: outcome-card-in 0.4s var(--ease-out) both;
-}
-.bo-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 64px;
-  font-weight: normal;
-  line-height: 1;
-  color: var(--gold);
-}
-.battle-outcome.lost .bo-title {
-  color: var(--parchment);
-}
-.battle-outcome.over .bo-title {
-  color: var(--pm-red);
-}
 .battle-gains {
   display: flex;
   flex-wrap: wrap;
@@ -4832,23 +4904,6 @@ h3 {
   margin-left: 4px;
   font-size: 15px;
   color: var(--dust);
-}
-.bo-continue {
-  min-width: 200px;
-  min-height: 48px;
-  font-size: 24px;
-}
-@keyframes outcome-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .battle-hud > .battle-outcome,
-  .bo-card {
-    animation: none;
-  }
 }
 .sd-close {
   display: grid;
