@@ -1,17 +1,22 @@
 /**
- * Turns a spell look (src/art/spellLook.ts) into what the player sees when an ability is cast: a rune
- * circle under the caster as the tell, then the spell's own shape (missile, pillar, nova, spikes,
- * smoke...) in its school's colours. Display only: the outcome is already in the battle's events.
+ * Turns a spell look (src/art/spellLook.ts) into what the player sees when an ability is cast (spec
+ * 0091): a team frame (a thin ring under the caster in its team's colour and the ability's own, an ink
+ * tether to its targets, rings under them), the ability's real prop in flight (arrows, a chain and hook,
+ * herbs, talismans...), its ink mark written on the board, and a burst of light only where it lands.
+ * Display only: the outcome is already in the battle's events.
  */
 import { Vector3, type Object3D } from 'three';
-import type { School, SpellLook } from '../art/spellLook';
+import type { Prop, School, SpellLook } from '../art/spellLook';
 import type { Projectile } from '../art/look3d';
 import type { MachineId } from '../forge/machines/types';
 import type { Fx3D } from './fx3d';
+import type { ShotKind } from './fx3d';
 import type { SpellFx } from './spellFx';
+import { TEAM_COLOR } from './types';
 
 export interface CastUnit {
   readonly group: Object3D;
+  readonly team: 'player' | 'enemy';
   readonly model: { readonly height: number };
   readonly look: { readonly projectile: Projectile | null; readonly machine: MachineId | null };
 }
@@ -38,7 +43,7 @@ const followFeet = (u: CastUnit) => (): Vector3 | null => (u.group.visible ? u.g
 function impact(h: CastHost, school: School, look: SpellLook, p: Vector3, at: number, big = false): void {
   const { fx, sfx } = h;
   const k = big ? 1.6 : 1;
-  // Every impact: a bright pop and a burst of the school's glow.
+  // Every impact: a bright pop and a burst of the ability's colour (the only glow of a cast).
   fx.particlesAt(p, look.core, at, { count: 1, spread: 0, speed: 0, rise: 0, life: 0.16, size: 0.5 * k });
   fx.particlesAt(p, look.glow, at, {
     count: Math.round(10 * k),
@@ -142,55 +147,171 @@ function impact(h: CastHost, school: School, look: SpellLook, p: Vector3, at: nu
   }
 }
 
+/** The shot that carries a prop (null: the ability has no flying thing of its own). */
+function shotOf(prop: Prop | null): ShotKind | null {
+  switch (prop) {
+    case null:
+      return null;
+    case 'arrows':
+      return 'bolt';
+    case 'foxfire':
+      return 'orb';
+    default:
+      return prop;
+  }
+}
+
+/** World angle that turns an ink mark's +x from `a` toward `b`. */
+const angleTo = (a: Vector3, b: Vector3): number => Math.atan2(-(b.z - a.z), b.x - a.x);
+
 export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets: readonly CastUnit[]): void {
   const { fx, sfx, now, tick, tps } = h;
   const enemies = targets.filter((t) => t !== caster);
-  const first = enemies[0] ?? targets[0];
+  const foes = enemies.filter((t) => t.team !== caster.team);
+  const friends = enemies.filter((t) => t.team === caster.team);
+  const first = foes[0] ?? enemies[0] ?? targets[0];
   const flight = MISSILE_TICKS / tps;
+  const team = TEAM_COLOR[caster.team];
+  const shot = shotOf(look.prop);
+  const color = look.color;
+  /** The ability's ink mark on the board, if it has one. */
+  const ink = (at: Vector3 | (() => Vector3 | null), when: number, radius: number, angle = 0): void => {
+    if (look.mark)
+      sfx.ink(at, look.mark, color, when, {
+        radius,
+        angle,
+        stamp: look.mark === 'hanko',
+        dur: look.mark === 'hanko' ? 2 : 1.6,
+      });
+  };
 
-  // The tell: a turning rune circle under the caster and motes rising from the hands.
-  sfx.rune(followFeet(caster), look.glow, now, { radius: 0.55, dur: 0.85, spin: 2 });
-  fx.particlesAt(h.chest(caster), look.glow, now, {
-    count: 10,
-    spread: 0.2,
-    speed: 0.3,
-    rise: 1,
-    life: 0.7,
-    size: 0.1,
-  });
+  // The frame (spec 0091 A + F): who cast it, for which side, and at whom. A thin ring of the team's
+  // colour with the ability's colour inside it, an ink line to one or two targets, a ring under each.
+  sfx.halo(followFeet(caster), team, now, { radius: 0.64, dur: 1.1 });
+  sfx.halo(followFeet(caster), color, now, { radius: 0.5, dur: 1.1 });
+  const roped = look.prop === 'hook' || look.prop === 'harpoon';
+  if (!roped && enemies.length > 0 && enemies.length <= 2)
+    for (const t of enemies)
+      sfx.strand(followFeet(caster), followFeet(t), 'ink', team, now, { dur: 0.8, reach: 0.2 });
+  for (const t of enemies) sfx.halo(followFeet(t), team, now + 0.12, { radius: 0.48, dur: 0.9, alpha: 0.8 });
+
+  // A chain and hook, or a harpoon on its rope: it flies, the line pays out behind it and holds what
+  // it caught while the pull drags it in.
+  if (roped) {
+    const kind = look.prop === 'hook' ? 'chain' : 'rope';
+    const line = kind === 'chain' ? '#3a3640' : '#a88a5c';
+    for (const t of foes) {
+      const to = (): Vector3 | null => (t.group.visible ? h.chest(t) : null);
+      const from = (): Vector3 | null => (caster.group.visible ? h.chest(caster) : null);
+      if (shot) fx.shoot(shot, h.chest(caster), to, tick, tick + MISSILE_TICKS, color);
+      sfx.strand(from, to, kind, line, now, { dur: flight + 1, reach: flight });
+      impact(h, look.school, look, h.chest(t), now + flight);
+    }
+    if (look.area && first) ink(feet(first), now + flight, look.area.radius + 0.4);
+    h.shake(0.08);
+    return;
+  }
+
+  // Five talismans fly to the corners of a star around the target, the ink joins them, the seal lands.
+  if (look.prop === 'ofuda' && look.mark === 'hanko') {
+    const center = first ? feet(first) : feet(caster);
+    const r = (look.area?.radius ?? 1) + 0.3;
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+      const p = center.clone().add(new Vector3(Math.cos(a) * r, 0.15, Math.sin(a) * r));
+      fx.shoot('ofuda', h.chest(caster), () => p, tick + i, tick + i + MISSILE_TICKS + 1, color);
+    }
+    const land = now + (MISSILE_TICKS + 5) / tps;
+    sfx.ink(center, 'hanko', color, land, { radius: r + 0.15, write: 0.55, dur: 2.1, stamp: true });
+    for (const t of foes) impact(h, look.school, look, h.chest(t), land + 0.45);
+    h.shake(0.12);
+    return;
+  }
+
+  // Healing someone else: the prop (a herb poultice) is tossed to them and a watercolour bloom opens.
+  if (look.heal && friends.length > 0) {
+    friends.forEach((t, i) => {
+      const d = i * 2;
+      const toss = MISSILE_TICKS + 3;
+      if (shot)
+        fx.shoot(
+          shot,
+          h.chest(caster),
+          () => (t.group.visible ? h.chest(t) : null),
+          tick + d,
+          tick + d + toss,
+          color,
+        );
+      const at = now + (d + (shot ? toss : 0)) / tps;
+      ink(followFeet(t), at, 0.7);
+      fx.particlesAt(feet(t).setY(0.25), color, at, {
+        count: 10,
+        spread: 0.3,
+        speed: 0.1,
+        rise: 1,
+        life: 1,
+        size: 0.09,
+      });
+    });
+    return;
+  }
 
   switch (look.delivery) {
     case 'missile': {
-      for (const t of enemies) {
-        fx.shoot(
-          'orb',
-          h.chest(caster),
-          () => (t.group.visible ? h.chest(t) : null),
-          tick,
-          tick + MISSILE_TICKS,
-          look.glow,
-        );
+      for (const t of foes.length ? foes : enemies) {
+        const to = (): Vector3 | null => (t.group.visible ? h.chest(t) : null);
+        if (!shot && (look.mark === 'wave' || look.mark === 'line')) {
+          // A wail or a thrust: the ink runs from the caster to the target, no flying thing.
+          const a = feet(caster);
+          const b = feet(t);
+          const mid = a.clone().add(b).multiplyScalar(0.5);
+          ink(mid, now, Math.max(0.6, Math.min(2.4, a.distanceTo(b) / 2)), angleTo(a, b));
+          impact(h, look.school, look, h.chest(t), now + 0.12);
+          continue;
+        }
+        if (!shot && look.mark === 'slash') {
+          // A bite or a blow: cuts on the target, the brush slash under it.
+          const at = h.chest(t);
+          fx.slash(at, new Vector3(1, 0, 0.4), color, now + 0.05, 0.45);
+          fx.slash(at, new Vector3(-0.4, 0, 1), color, now + 0.14, 0.45);
+          ink(feet(t), now, 0.6, angleTo(feet(caster), feet(t)));
+          impact(h, look.school, look, at, now + 0.1);
+          continue;
+        }
+        fx.shoot(shot ?? 'orb', h.chest(caster), to, tick, tick + MISSILE_TICKS, color);
+        ink(feet(t), now + flight, 0.6);
         impact(h, look.school, look, h.chest(t), now + flight);
       }
       return;
     }
     case 'beam': {
       for (const t of enemies) {
+        const a = feet(caster);
+        const b = feet(t);
         if (look.school === 'tech') {
           sfx.lightning(h.chest(caster), h.chest(t), look.glow, now, { dur: 0.4 });
           sfx.lightning(h.chest(caster), h.chest(t), look.core, now + 0.05, { dur: 0.3, width: 0.02 });
         }
-        fx.beam(h.chest(caster), h.chest(t), look.glow, now, 0.35, look.school === 'tech' ? 0.03 : 0.07);
-        fx.beam(h.chest(caster), h.chest(t), look.core, now, 0.2, 0.025);
-        impact(h, look.school, look, h.chest(t), now);
+        if (shot)
+          fx.shoot(shot, h.chest(caster), () => (t.group.visible ? h.chest(t) : null), tick, tick + 2, color);
+        // The line it flies along, written straight through the target.
+        const mid = a.clone().add(b).multiplyScalar(0.5);
+        ink(mid, now, Math.max(0.7, a.distanceTo(b) / 2 + 0.4), angleTo(a, b));
+        impact(h, look.school, look, h.chest(t), now + 2 / tps);
       }
       h.shake(0.06);
       return;
     }
     case 'smite': {
       for (const t of enemies) {
-        sfx.pillar(feet(t), look.glow, now, { radius: 0.4, height: 5, dur: 0.75 });
-        fx.ring(feet(t), 0.2, 1, look.glow, now, 0.5);
+        if (look.school === 'holy')
+          sfx.pillar(feet(t), look.glow, now, { radius: 0.4, height: 5, dur: 0.75 });
+        else {
+          const at = h.chest(t);
+          fx.slash(at, new Vector3(1, 0, -0.3), color, now, 0.5);
+          fx.slash(at, new Vector3(0.3, 0, 1), color, now + 0.08, 0.5);
+        }
+        ink(feet(t), now, 0.75, angleTo(feet(caster), feet(t)));
         impact(h, look.school, look, h.chest(t), now + 0.06, true);
       }
       h.shake(0.15);
@@ -199,9 +320,9 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
     case 'meteor': {
       const center = first ? feet(first) : feet(caster);
       const r = (look.area?.radius ?? 1) + 0.4;
-      // Mark the ground where it will fall, then the rain lands.
-      sfx.rune(center, look.glow, now, { radius: r, dur: 0.6 + flight * 2, spin: 0.6, alpha: 0.6 });
-      const drops = look.area ? 7 : Math.max(3, enemies.length);
+      // The rain's ink is written as it falls; real arrows (or fire) come down on it.
+      ink(center, now + flight, r, -Math.PI / 6);
+      const drops = look.area ? (shot === 'bolt' ? 12 : 7) : Math.max(3, enemies.length);
       for (let i = 0; i < drops; i++) {
         const tgt = look.area ? null : (enemies[i % enemies.length] ?? null);
         const land = tgt
@@ -211,17 +332,23 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
               .add(new Vector3((Math.random() - 0.5) * r * 1.4, 0, (Math.random() - 0.5) * r * 1.4));
         land.y = 0.1;
         const from = land.clone().add(new Vector3(-1.2 - Math.random(), 6, 0.6));
-        const delay = Math.round(i * 1.2);
-        fx.shoot('orb', from, () => land, tick + delay, tick + delay + MISSILE_TICKS + 2, look.glow);
-        impact(
-          h,
-          look.school,
-          look,
-          land.clone().setY(0.25),
-          now + (delay + MISSILE_TICKS + 2) / tps,
-          i % 2 === 0,
-        );
+        const delay = Math.round(i * (shot === 'bolt' ? 0.6 : 1.2));
+        fx.shoot(shot ?? 'orb', from, () => land, tick + delay, tick + delay + MISSILE_TICKS + 2, color);
+        const at = now + (delay + MISSILE_TICKS + 2) / tps;
+        if (shot === 'bolt')
+          fx.particlesAt(land.clone().setY(0.1), '#b59a78', at, {
+            count: 4,
+            spread: 0.05,
+            speed: 0.6,
+            rise: 0.3,
+            gravity: 2,
+            life: 0.4,
+            size: 0.07,
+          });
+        else impact(h, look.school, look, land.clone().setY(0.25), at, i % 2 === 0);
       }
+      if (shot === 'bolt')
+        for (const t of enemies) impact(h, look.school, look, h.chest(t), now + flight * 1.5);
       h.shake(0.18);
       return;
     }
@@ -229,49 +356,44 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
     case 'ground': {
       const center = look.delivery === 'nova' || !first ? feet(caster) : feet(first);
       const r = (look.area?.radius ?? 1) + 0.45;
-      sfx.rune(center, look.glow, now, { radius: r, dur: 0.9, spin: 1, alpha: 0.75 });
-      fx.ring(center, 0.3, r + 0.2, look.glow, now, 0.55, 1);
+      // A thrown thing (a flask) lands first; a nova's props fly out to each foe.
+      let at = now;
+      if (shot && look.delivery === 'ground') {
+        const toss = MISSILE_TICKS + 3;
+        fx.shoot(shot, h.chest(caster), () => center.clone().setY(0.2), tick, tick + toss, color);
+        at = now + toss / tps;
+      } else if (shot) {
+        foes.forEach((t, i) =>
+          fx.shoot(
+            shot,
+            h.chest(caster),
+            () => (t.group.visible ? h.chest(t) : null),
+            tick + i,
+            tick + i + MISSILE_TICKS,
+            color,
+          ),
+        );
+      }
+      ink(center, at, r);
       switch (look.school) {
         case 'frost':
-          sfx.spikes(center, 'ice', now + 0.05, { count: 14, radius: r, height: 0.8, dur: 1.3 });
-          sfx.smoke(center, '#dff4ff', now, { radius: r, puffs: 8, dur: 1.2 });
+          sfx.spikes(center, 'ice', at + 0.05, { count: 14, radius: r, height: 0.8, dur: 1.3 });
+          sfx.smoke(center, '#dff4ff', at, { radius: r, puffs: 8, dur: 1.2 });
           break;
         case 'earth':
-          sfx.spikes(center, 'rock', now, { count: 12, radius: r, height: 0.55, dur: 0.9 });
-          fx.particlesAt(center.clone().setY(0.15), '#b59a78', now, {
-            count: 20,
-            spread: r * 0.5,
-            speed: 1,
-            rise: 0.4,
-            gravity: 1,
-            life: 0.8,
-            size: 0.16,
-          });
+          sfx.spikes(center, 'rock', at, { count: 12, radius: r, height: 0.55, dur: 0.9 });
           h.shake(0.25);
           break;
         case 'poison':
         case 'nature':
-          sfx.spikes(center, 'thorn', now + 0.05, { count: 12, radius: r * 0.9, height: 0.6, dur: 1.4 });
-          sfx.smoke(center, look.school === 'poison' ? '#7fbf3f' : '#a8d080', now, {
+          sfx.smoke(center, look.school === 'poison' ? '#7fbf3f' : '#a8d080', at, {
             radius: r,
             puffs: 9,
             dur: 1.5,
           });
           break;
-        case 'holy':
-          sfx.pillar(center, look.glow, now, { radius: 0.7, height: 3, dur: 0.6 });
-          fx.particlesAt(center.clone().setY(0.2), look.core, now, {
-            count: 24,
-            spread: r * 0.6,
-            speed: 0.3,
-            rise: 1.2,
-            life: 1.1,
-            size: 0.1,
-            star: true,
-          });
-          break;
         case 'fire':
-          fx.particlesAt(center.clone().setY(0.2), '#ffb347', now, {
+          fx.particlesAt(center.clone().setY(0.2), '#ffb347', at, {
             count: 30,
             spread: r * 0.6,
             speed: 0.6,
@@ -281,24 +403,22 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           });
           break;
         default:
-          fx.bubble(center.clone().setY(0.4), 0.2, r * 0.8, look.glow, now, 0.45, 0.35);
-          fx.particlesAt(center.clone().setY(0.2), look.glow, now, {
-            count: 24,
-            spread: r * 0.6,
-            speed: 1.3,
-            rise: 1,
-            gravity: 2,
-            life: 0.8,
-            size: 0.13,
-          });
+          break;
       }
-      for (const t of enemies) impact(h, look.school, look, h.chest(t), now + 0.08);
+      for (const t of foes.length ? foes : enemies)
+        impact(
+          h,
+          look.school,
+          look,
+          h.chest(t),
+          (shot && look.delivery === 'nova' ? now + flight : at) + 0.08,
+        );
       h.shake(0.12);
       return;
     }
     case 'dash': {
       // Gone in a puff where it stood; it strikes on arrival (the move and the hit are their own events).
-      sfx.smoke(feet(caster), look.school === 'shadow' ? '#2e2440' : '#5a2020', now, {
+      sfx.smoke(feet(caster), look.school === 'shadow' ? '#2e2440' : '#6a5a48', now, {
         radius: 0.35,
         puffs: 6,
         dur: 0.7,
@@ -306,8 +426,9 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       for (const t of enemies) {
         const at = h.chest(t);
         const d = new Vector3(0, 0, 1);
-        fx.slash(at, d, look.glow, now + 0.12, 0.45);
-        fx.slash(at, d.set(1, 0, 0), look.glow, now + 0.2, 0.45);
+        fx.slash(at, d, color, now + 0.12, 0.45);
+        fx.slash(at, d.set(1, 0, 0), color, now + 0.2, 0.45);
+        ink(followFeet(t), now + 0.14, 0.7);
         impact(h, look.school, look, at, now + 0.14);
       }
       return;
@@ -316,7 +437,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       for (const t of enemies) {
         sfx.mark(
           () => (t.group.visible ? t.group.position.clone().setY(t.model.height + 0.1) : null),
-          look.glow,
+          color,
           now,
           { dur: 0.9 },
         );
@@ -326,7 +447,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       return;
     }
     case 'volley': {
-      const kind = caster.look.projectile ?? 'orb';
+      const kind = shot ?? caster.look.projectile ?? 'orb';
       enemies.forEach((t, i) => {
         const d = Math.round(i * 1.5);
         fx.shoot(
@@ -335,11 +456,13 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           () => (t.group.visible ? h.chest(t) : null),
           tick + d,
           tick + d + MISSILE_TICKS,
-          look.glow,
+          color,
           tick + d,
-          caster.look.machine,
+          shot ? null : caster.look.machine,
         );
-        impact(h, look.school, look, h.chest(t), now + (d + MISSILE_TICKS) / tps);
+        const at = now + (d + MISSILE_TICKS) / tps;
+        ink(feet(t), at, 0.55);
+        impact(h, look.school, look, h.chest(t), at);
       });
       return;
     }
@@ -351,65 +474,75 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           fx.slash(
             at,
             new Vector3(Math.cos(a), 0, Math.sin(a)),
-            i % 2 ? look.core : look.glow,
+            i % 2 ? look.core : color,
             now + i * 0.07,
             0.42,
           );
         }
+        ink(feet(t), now, 0.6, angleTo(feet(caster), feet(t)));
         impact(h, look.school, look, at, now + 0.25);
       }
+      if (enemies.length === 0) ink(followFeet(caster), now, 0.6);
       return;
     }
     case 'spin': {
-      sfx.blades(followFeet(caster), look.glow, now, { radius: (look.area?.radius ?? 1) * 0.85, dur: 0.75 });
-      fx.ring(feet(caster), 0.4, (look.area?.radius ?? 1) + 0.4, look.glow, now, 0.5);
+      const r = (look.area?.radius ?? 1) + 0.4;
+      sfx.blades(followFeet(caster), color, now, { radius: (look.area?.radius ?? 1) * 0.85, dur: 0.75 });
+      ink(feet(caster), now, r);
       for (const t of enemies) impact(h, look.school, look, h.chest(t), now + 0.15);
       h.shake(0.08);
       return;
     }
     case 'guard': {
-      sfx.dome(() => (caster.group.visible ? h.chest(caster) : null), look.glow, now, {
+      sfx.dome(() => (caster.group.visible ? h.chest(caster) : null), color, now, {
         radius: 0.62,
         dur: 1.2,
+        // A shield, not a light: faint enough that the figure and its ink ring show through.
+        alpha: 0.45,
       });
-      if (look.taunt) fx.ring(feet(caster), 1.8, 0.4, '#e2604f', now, 0.5, 0.8); // foes drawn in
-      if (look.root || look.knockback)
-        sfx.spikes(feet(caster), 'thorn', now, { count: 12, radius: 1.2, height: 0.6, dur: 1.3 });
-      if (look.area) {
-        fx.ring(feet(caster), 0.3, look.area.radius + 0.5, look.glow, now, 0.5);
-        for (const t of enemies) impact(h, look.school, look, h.chest(t), now + 0.1);
-      }
+      ink(followFeet(caster), now, look.area ? look.area.radius + 0.5 : 0.85);
+      if (look.taunt) fx.ring(feet(caster), 1.8, 0.4, team, now, 0.5, 0.8); // foes drawn in
+      if (look.area) for (const t of foes) impact(h, look.school, look, h.chest(t), now + 0.1);
       return;
     }
     case 'buff': {
-      fx.particlesAt(feet(caster).setY(0.2), look.glow, now, {
-        count: 16,
+      // On someone else (a curse, a blessing, a rune): the prop flies to them and the mark is theirs.
+      if (enemies.length > 0) {
+        for (const t of enemies) {
+          const to = (): Vector3 | null => (t.group.visible ? h.chest(t) : null);
+          const at = shot ? now + flight : now + 0.1;
+          if (shot) fx.shoot(shot, h.chest(caster), to, tick, tick + MISSILE_TICKS, color);
+          ink(followFeet(t), at, 0.65);
+          if (t.team !== caster.team || look.knockback) impact(h, look.school, look, h.chest(t), at);
+          else
+            fx.particlesAt(feet(t).setY(0.2), color, at, {
+              count: 10,
+              spread: 0.3,
+              speed: 0.1,
+              rise: 1.2,
+              life: 0.9,
+              size: 0.09,
+            });
+        }
+        return;
+      }
+      ink(followFeet(caster), now, 0.7);
+      fx.particlesAt(feet(caster).setY(0.2), color, now + 0.2, {
+        count: 12,
         spread: 0.3,
         speed: 0.1,
-        rise: 1.4,
+        rise: 1.3,
         life: 1,
-        size: 0.1,
-        star: true,
+        size: 0.09,
       });
-      fx.bubble(h.chest(caster), 0.2, 0.55, look.glow, now, 0.5, 0.35, () =>
-        caster.group.visible ? h.chest(caster) : null,
-      );
-      if (look.heal)
-        fx.particlesAt(feet(caster).setY(0.2), '#8fe08a', now, {
-          count: 10,
-          spread: 0.3,
-          speed: 0.1,
-          rise: 1,
-          life: 1,
-          size: 0.1,
-        });
       return;
     }
     case 'rally': {
-      sfx.pillar(feet(caster), look.glow, now, { radius: 0.35, height: 3, dur: 0.6 });
-      for (const t of targets) {
-        sfx.rune(followFeet(t), look.glow, now + 0.1, { radius: 0.45, dur: 0.9 });
-        fx.particlesAt(feet(t).setY(0.2), look.core, now + 0.1, {
+      ink(followFeet(caster), now, 0.8);
+      targets.forEach((t, i) => {
+        const at = now + 0.15 + i * 0.06;
+        ink(followFeet(t), at, 0.6);
+        fx.particlesAt(feet(t).setY(0.2), look.core, at, {
           count: 8,
           spread: 0.25,
           speed: 0.1,
@@ -418,32 +551,35 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           size: 0.09,
           star: true,
         });
-      }
+      });
       return;
     }
     case 'siege':
       // The stone in the air and the cells marked on the ground show it (spec 0045).
       return;
     case 'summon': {
-      // Calling in a construct: energy arcs up into the sky (the new unit lands in its own pillar).
-      const c = h.chest(caster);
-      sfx.lightning(c, c.clone().add(new Vector3(0, 3.5, 0)), look.glow, now, { dur: 0.45 });
-      sfx.rune(feet(caster), look.glow, now, { radius: 0.9, dur: 1.1, spin: 3 });
+      if (look.school === 'tech') {
+        const c = h.chest(caster);
+        sfx.lightning(c, c.clone().add(new Vector3(0, 3.5, 0)), look.glow, now, { dur: 0.45 });
+      }
+      if (look.mark) ink(feet(caster), now, 0.95);
+      else sfx.smoke(feet(caster), '#2e2440', now, { radius: 0.6, puffs: 8, dur: 1 });
+      if (look.mark === 'crack')
+        fx.particlesAt(feet(caster).setY(0.15), '#7a5c3a', now, {
+          count: 16,
+          spread: 0.3,
+          speed: 1,
+          rise: 0.8,
+          gravity: 3,
+          life: 0.7,
+          size: 0.1,
+        });
       return;
     }
     case 'veil': {
       const dark = look.school === 'shadow';
       sfx.smoke(feet(caster), dark ? '#2e2440' : '#dfe9f0', now, { radius: 0.9, puffs: 14, dur: 1.4 });
-      if (look.heal)
-        fx.particlesAt(feet(caster).setY(0.2), '#8fe08a', now, {
-          count: 10,
-          spread: 0.3,
-          speed: 0.1,
-          rise: 1,
-          life: 1,
-          size: 0.1,
-        });
-      for (const t of enemies) impact(h, look.school, look, h.chest(t), now + 0.1);
+      for (const t of foes) impact(h, look.school, look, h.chest(t), now + 0.1);
       return;
     }
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spellLook, SCHOOL_COLORS } from '../src/art/spellLook';
+import { signOf, SIGNS, spellLook, SCHOOL_COLORS } from '../src/art/spellLook';
 import { contentDb } from '../src/content';
 
 const casterFaction = (abilityId: string): string =>
@@ -53,5 +53,41 @@ describe('spell looks', () => {
     const l = spellLook(undefined, 'nobody');
     expect(l.school).toBe('arcane');
     expect(l.delivery).toBe('buff');
+  });
+
+  // Spec 0091: each ability has its own colour, prop and ink mark, not its faction's.
+  const cast = Object.keys(contentDb.abilities).filter((id) =>
+    Object.values(contentDb.units).some((u) => u.ability === id && u.stats.maxMana > 0),
+  );
+
+  it('gives every ability that is cast a sign of its own', () => {
+    for (const id of cast) {
+      expect(signOf(id), id).not.toBeNull();
+      expect(look(id).color, id).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+
+  it('shares a sign only within a line', () => {
+    expect(signOf('hurled_axes_storm')).toBe(SIGNS.hurled_axe);
+    expect(signOf('death_grip_dread_knight')).toBe(SIGNS.death_grip);
+    expect(signOf('volley_wraith')).toBe(SIGNS.volley_);
+    expect(signOf('holy_medicine')).toBe(SIGNS.holy_medicine);
+  });
+
+  it('colours abilities apart, not by faction', () => {
+    for (const faction of ['templars', 'empire', 'northmen', 'barrow']) {
+      const signs = new Set(cast.filter((id) => casterFaction(id) === faction).map((id) => signOf(id)));
+      const looks = new Set([...signs].map((s) => `${s?.color}/${s?.prop}/${s?.mark}`));
+      expect(looks.size, faction).toBe(signs.size);
+      const colors = new Set([...signs].map((s) => s?.color));
+      expect(colors.size, faction).toBeGreaterThan(1);
+    }
+  });
+
+  it('shows the real thing for the abilities the design was picked on', () => {
+    expect(look('arrow_rain')).toMatchObject({ prop: 'arrows', mark: 'dashes' });
+    expect(look('death_grip')).toMatchObject({ prop: 'hook' });
+    expect(look('medicine')).toMatchObject({ prop: 'herbs', mark: 'bloom' });
+    expect(look('five_point_seal')).toMatchObject({ prop: 'ofuda', mark: 'hanko' });
   });
 });

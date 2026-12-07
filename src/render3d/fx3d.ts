@@ -101,8 +101,58 @@ const SHURIKEN_COLORS: Record<string, string> = {
   W: '#f4f8fb', // the polished hub
 };
 
-/** What a projectile is: the same kinds as a unit's `Projectile` (look3d). */
-export type ShotKind = Projectile;
+/**
+ * Ability props (spec 0091 H): real things thrown in a fight, drawn like the arrows. A hurled axe, a
+ * plague flask, a herb poultice, a grave hook on its chain, a bone, a carved rune stone, a feather.
+ */
+const AXE_ROWS = [
+  '....HHH...',
+  '...Hhhhh..',
+  '..Hhhhhhh.',
+  'ssssssshh.',
+  '..Hhhhhhh.',
+  '...Hhhhh..',
+  '....HHH...',
+];
+const AXE_COLORS: Record<string, string> = { s: '#7a5230', h: '#8a939d', H: '#e6ecf2' };
+const FLASK_ROWS = ['..cc..', '..gg..', '.gGGg.', 'gGLGGg', 'gGGGGg', 'gGGGGg', '.gggg.'];
+const FLASK_COLORS: Record<string, string> = { c: '#8a5a2e', g: '#3d5a24', G: '#8fcf3a', L: '#e8ffb0' };
+const HERBS_ROWS = ['.l...l.', 'lLl.lLl', '.lLlLl.', '..lLl..', '..www..', '.wWWWw.', '.wWWWw.', '..www..'];
+const HERBS_COLORS: Record<string, string> = { l: '#3f7f2a', L: '#7fc04a', w: '#b9a77e', W: '#efe3c2' };
+const HOOK_ROWS = ['cc.cc.....hh.', '.cc.cc...h..h', '..........h..', '.......h..h..', '........hh...'];
+const HOOK_COLORS: Record<string, string> = { c: '#5b5560', h: '#9aa3ad' };
+const BONE_ROWS = ['bb......bb', 'bBBBBBBBBb', 'bb......bb'];
+const BONE_COLORS: Record<string, string> = { b: '#d8ccaa', B: '#f1e8cf' };
+const RUNE_ROWS = ['.ssss.', 'ssRsss', 'sRRRss', 'ssRsss', 'ssRsss', '.ssss.'];
+const RUNE_COLORS: Record<string, string> = { s: '#8b8a86', R: '#5fb2ff' };
+const FEATHER_ROWS = ['.....ww', '...wwWw', '..wWWw.', '.wWWw..', 'wWw....', 'q......'];
+const FEATHER_COLORS: Record<string, string> = { w: '#e9e2cf', W: '#ffffff', q: '#8a7a5a' };
+
+/** Ability props that fly like cards, and how they turn in flight. */
+export type PropKind = 'axe' | 'flask' | 'herbs' | 'hook' | 'bone' | 'rune' | 'feather';
+const PROP_ART: Record<PropKind, readonly [readonly string[], Record<string, string>]> = {
+  axe: [AXE_ROWS, AXE_COLORS],
+  flask: [FLASK_ROWS, FLASK_COLORS],
+  herbs: [HERBS_ROWS, HERBS_COLORS],
+  hook: [HOOK_ROWS, HOOK_COLORS],
+  bone: [BONE_ROWS, BONE_COLORS],
+  rune: [RUNE_ROWS, RUNE_COLORS],
+  feather: [FEATHER_ROWS, FEATHER_COLORS],
+};
+/** Turns per second of a tumbling prop (0: it points along its flight, like an arrow). */
+const PROP_SPIN: Record<PropKind, number> = {
+  axe: 18,
+  flask: 9,
+  herbs: 5,
+  hook: 0,
+  bone: 14,
+  rune: 6,
+  feather: 4,
+};
+const isProp = (k: ShotKind): k is PropKind => k in PROP_ART;
+
+/** What a projectile is: the same kinds as a unit's `Projectile` (look3d), and the ability props. */
+export type ShotKind = Projectile | PropKind;
 
 function arrowTexture(): { tex: Texture; w: number; h: number } {
   return pixelTexture(ARROW_ROWS, ARROW_COLORS);
@@ -333,8 +383,9 @@ export class Fx3D {
   private readonly glow = glowTexture();
   private arrow: { tex: Texture; w: number; h: number } | null = null;
   private shurikenArt: { tex: Texture; w: number; h: number } | null = null;
-  private cardArt: Partial<Record<'quarrel' | 'harpoon' | 'ofuda', { tex: Texture; w: number; h: number }>> =
-    {};
+  private cardArt: Partial<
+    Record<'quarrel' | 'harpoon' | 'ofuda' | PropKind, { tex: Texture; w: number; h: number }>
+  > = {};
   private readonly star = starTexture();
   private readonly particles: Particle[] = [];
   private readonly rings: Timed[] = [];
@@ -528,7 +579,7 @@ export class Fx3D {
             ? this.makeArrow()
             : kind === 'shuriken'
               ? this.makeShuriken()
-              : kind === 'quarrel' || kind === 'harpoon' || kind === 'ofuda'
+              : kind === 'quarrel' || kind === 'harpoon' || kind === 'ofuda' || isProp(kind)
                 ? this.makeCard(kind)
                 : this.makeOrb();
       this.group.add(s.root, s.trail.mesh);
@@ -553,9 +604,11 @@ export class Fx3D {
           ? Math.min(0.6, 0.12 + dist * 0.07)
           : kind === 'quarrel'
             ? Math.min(0.25, 0.05 + dist * 0.03) // a crossbow shoots flat
-            : kind === 'harpoon'
+            : kind === 'harpoon' || kind === 'axe' || kind === 'hook' || kind === 'bone'
               ? Math.min(0.5, 0.1 + dist * 0.08) // thrown, a short lob
-              : Math.min(0.25, dist * 0.03);
+              : kind === 'flask' || kind === 'herbs' || kind === 'rune'
+                ? Math.min(1.6, 0.4 + dist * 0.18) // tossed high
+                : Math.min(0.25, dist * 0.03);
     s.color.set(color);
     if (kind === 'orb') {
       // Magic should glow: greys become a pale arcane blue, every hue is lifted toward white.
@@ -678,6 +731,10 @@ export class Fx3D {
         if (s.kind === 'shuriken') {
           // A thrown star spins: a quarter turn every few frames reads as a whirl in pixel art.
           s.card.material.rotation = -now * 22;
+          continue;
+        }
+        if (isProp(s.kind) && PROP_SPIN[s.kind] > 0) {
+          s.card.material.rotation = -now * PROP_SPIN[s.kind];
           continue;
         }
         if (s.kind === 'ofuda') {
@@ -834,17 +891,20 @@ export class Fx3D {
   }
 
   /** A quarrel, a harpoon or a talisman: a pixel art card like the arrow's (2026-12-02). */
-  private makeCard(kind: 'quarrel' | 'harpoon' | 'ofuda'): Shot {
+  private makeCard(kind: 'quarrel' | 'harpoon' | 'ofuda' | PropKind): Shot {
     const root = new Group();
-    const art = (this.cardArt[kind] ??=
-      kind === 'quarrel'
+    const art = (this.cardArt[kind] ??= isProp(kind)
+      ? pixelTexture(PROP_ART[kind][0], PROP_ART[kind][1])
+      : kind === 'quarrel'
         ? pixelTexture(QUARREL_ROWS, QUARREL_COLORS)
         : kind === 'harpoon'
           ? pixelTexture(HARPOON_ROWS, HARPOON_COLORS)
           : pixelTexture(OFUDA_ROWS, OFUDA_COLORS));
     const mat = new SpriteMaterial({ map: art.tex, transparent: true, alphaTest: 0.5, depthWrite: false });
     const card = new Sprite(mat);
-    card.scale.set(art.w * PIXEL.worldPerPixel, art.h * PIXEL.worldPerPixel, 1);
+    // Props are small things drawn at twice the art scale, so a flask or a hook reads at a glance.
+    const k = isProp(kind) ? 2 : 1;
+    card.scale.set(art.w * PIXEL.worldPerPixel * k, art.h * PIXEL.worldPerPixel * k, 1);
     root.add(card);
     const trail = new Trail(kind === 'harpoon' ? '#c9b48a' : '#fff4dc', 0.08, 1, 0.5);
     const shot = this.newShot(kind, root, mat, null, trail);

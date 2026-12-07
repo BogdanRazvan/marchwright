@@ -62,6 +62,128 @@ export interface SpellLook {
   readonly heal: boolean;
   readonly stealth: boolean;
   readonly dot: 'burn' | 'frost' | 'poison' | 'bleed' | null;
+  /** The ability's own colour (spec 0091): one accent per ability, not per faction. */
+  readonly color: string;
+  /** The real thing that flies or appears (spec 0091 H), or nothing. */
+  readonly prop: Prop | null;
+  /** The ink mark it writes on the board (spec 0091 D), or nothing. */
+  readonly mark: InkMark | null;
+}
+
+/** A real object an ability throws or lays down: arrows, a chain and hook, a herb poultice, a talisman... */
+export type Prop =
+  | 'arrows'
+  | 'quarrel'
+  | 'harpoon'
+  | 'hook'
+  | 'axe'
+  | 'flask'
+  | 'herbs'
+  | 'ofuda'
+  | 'shuriken'
+  | 'bone'
+  | 'rune'
+  | 'feather'
+  | 'foxfire';
+
+/**
+ * A brush mark on the board, black ink with the ability's one accent colour: a rain of dashes, a red
+ * seal stamp, a watercolour bloom, an ensō circle, a slash, a splash, frost, a rune, a crack, sound
+ * waves, a straight line, a sun of rays.
+ */
+export type InkMark =
+  | 'dashes'
+  | 'hanko'
+  | 'bloom'
+  | 'enso'
+  | 'slash'
+  | 'splat'
+  | 'frost'
+  | 'rune'
+  | 'crack'
+  | 'wave'
+  | 'line'
+  | 'sun';
+
+/** What makes an ability its own: its colour, its prop and its ink mark. */
+export interface Sign {
+  readonly color: string;
+  readonly prop: Prop | null;
+  readonly mark: InkMark | null;
+}
+
+/** The rune line's three abilities have different ids but one look. */
+const RUNES: Sign = { color: '#2f6fb8', prop: 'rune', mark: 'rune' };
+
+/**
+ * Each ability family's sign (spec 0091). An id takes the entry of the longest key it starts with, so
+ * `hurled_axes_storm` shares `hurled_axe`'s sign and a line's evolutions look alike.
+ */
+export const SIGNS: Readonly<Record<string, Sign>> = {
+  // Templars.
+  arrow_rain: { color: '#2f8a6e', prop: 'arrows', mark: 'dashes' },
+  cinderfall: { color: '#e0561b', prop: null, mark: 'splat' },
+  benediction: { color: '#d9a21a', prop: null, mark: 'bloom' },
+  piercing_bolt: { color: '#4f6f96', prop: 'quarrel', mark: 'line' },
+  cleaving_arc: { color: '#b0242a', prop: null, mark: 'slash' },
+  steady_aim: { color: '#4d8a3a', prop: null, mark: 'enso' },
+  knight_heavy_blow: { color: '#c98a1e', prop: null, mark: 'crack' },
+  brother_heavy_blow: { color: '#8a6234', prop: null, mark: 'crack' },
+  bulwark: { color: '#9a7b2c', prop: null, mark: 'enso' },
+  medicine: { color: '#4fa83a', prop: 'herbs', mark: 'bloom' },
+  holy_medicine: { color: '#d4a82a', prop: 'herbs', mark: 'bloom' },
+  judgement: { color: '#e0a81a', prop: null, mark: 'sun' },
+  pinning_bolt: { color: '#6a5136', prop: 'quarrel', mark: 'line' },
+  scatter_shot: { color: '#7d6a52', prop: null, mark: 'dashes' },
+  great_stone: { color: '#7d6a52', prop: null, mark: null },
+  // Eastern Dynasty.
+  vanish: { color: '#4a3a5e', prop: null, mark: null },
+  shogun_sweep: { color: '#8c1f2a', prop: null, mark: 'enso' },
+  shuriken: { color: '#5d6878', prop: 'shuriken', mark: null },
+  call_the_genin: { color: '#4a3a5e', prop: null, mark: 'hanko' },
+  flurry: { color: '#d8902a', prop: null, mark: 'slash' },
+  leaping_strike: { color: '#c4621c', prop: null, mark: 'crack' },
+  shove: { color: '#7a5a3a', prop: null, mark: 'wave' },
+  yari_drive: { color: '#a3322a', prop: null, mark: 'line' },
+  sweeping_yari: { color: '#a3322a', prop: null, mark: 'enso' },
+  dao_blessing: { color: '#2f8f86', prop: null, mark: 'sun' },
+  poison_cloud: { color: '#7a9a1e', prop: null, mark: 'splat' },
+  curse_of_thorns: { color: '#55761e', prop: null, mark: 'crack' },
+  fire_talisman: { color: '#d2402a', prop: 'ofuda', mark: 'splat' },
+  fox_fire: { color: '#2fa8c8', prop: 'foxfire', mark: null },
+  five_point_seal: { color: '#c8281e', prop: 'ofuda', mark: 'hanko' },
+  tachiai: { color: '#b5652a', prop: null, mark: 'crack' },
+  oshidashi: { color: '#b5652a', prop: null, mark: 'wave' },
+  rope_of_heaven: { color: '#b8963a', prop: null, mark: 'enso' },
+  // Northmen.
+  hurled_axe: { color: '#3f86c0', prop: 'axe', mark: 'frost' },
+  harpoon: { color: '#8a5a32', prop: 'harpoon', mark: null },
+  rune_carver_runes: RUNES,
+  runemaster_runes: RUNES,
+  galdr_elder_runes: RUNES,
+  shield_bash: { color: '#5c7290', prop: null, mark: 'enso' },
+  winged_descent: { color: '#c9a640', prop: 'feather', mark: 'crack' },
+  hew: { color: '#3d6f9a', prop: null, mark: 'slash' },
+  blizzard: { color: '#4aa6dc', prop: null, mark: 'frost' },
+  // Barrow Host.
+  chill_touch: { color: '#5fb0cc', prop: null, mark: 'frost' },
+  dig: { color: '#6b5236', prop: null, mark: 'crack' },
+  volley_: { color: '#8f7f58', prop: 'bone', mark: 'dashes' },
+  devour: { color: '#7a1f24', prop: null, mark: 'slash' },
+  death_grip: { color: '#5a3f8c', prop: 'hook', mark: null },
+  bone_ward: { color: '#8f7f58', prop: null, mark: 'enso' },
+  soul_rend: { color: '#6a4a9a', prop: null, mark: 'wave' },
+  plague_flask: { color: '#6f9a1e', prop: 'flask', mark: 'splat' },
+  raise_champion: { color: '#4a3570', prop: null, mark: 'rune' },
+};
+
+const SIGN_KEYS = Object.keys(SIGNS).sort((a, b) => b.length - a.length);
+
+/** An ability id's sign, or null when it has none (passives and unknown ids). */
+export function signOf(id: string | undefined): Sign | null {
+  if (!id) return null;
+  const key = SIGN_KEYS.find((k) => id.startsWith(k));
+  return key ? (SIGNS[key] ?? null) : null;
 }
 
 export const SCHOOL_COLORS: Readonly<Record<School, { readonly core: string; readonly glow: string }>> = {
@@ -245,6 +367,31 @@ export function spellLook(ability: AbilityDef | undefined, faction: string): Spe
   const o = (ability && OVERRIDES[ability.id]) ?? {};
   school = o.school ?? school;
   delivery = o.delivery ?? delivery;
-  const c = SCHOOL_COLORS[school];
-  return { school, delivery, core: c.core, glow: c.glow, area, dot, ...flags };
+  // The ability's own colour leads (spec 0091); the school's is the fallback for abilities without a sign.
+  const sign = signOf(ability?.id);
+  const c = sign ? { core: lighten(sign.color, 0.55), glow: sign.color } : SCHOOL_COLORS[school];
+  return {
+    school,
+    delivery,
+    core: c.core,
+    glow: c.glow,
+    area,
+    dot,
+    ...flags,
+    color: c.glow,
+    prop: sign?.prop ?? null,
+    mark: sign?.mark ?? null,
+  };
+}
+
+/** A hex colour mixed toward white by `k` (pure, no Three.js). */
+export function lighten(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (sh: number): string => {
+    const v = (n >> sh) & 255;
+    return Math.round(v + (255 - v) * k)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${ch(16)}${ch(8)}${ch(0)}`;
 }

@@ -22,6 +22,7 @@ import {
   RingGeometry,
   SphereGeometry,
   Sprite,
+  TorusGeometry,
   SpriteMaterial,
   SRGBColorSpace,
   Vector3,
@@ -29,7 +30,13 @@ import {
   type Texture,
 } from 'three';
 
+import type { InkMark } from '../art/spellLook';
+import { markMaterial, markTextures } from './inkMarks';
+
 type Follow = () => Vector3 | null;
+
+/** What a strand between two points is: an iron chain, a rope, or a thin line of ink. */
+export type StrandKind = 'chain' | 'rope' | 'ink';
 
 interface Item {
   obj: Object3D;
@@ -172,7 +179,10 @@ export class SpellFx {
     seg: new CylinderGeometry(1, 1, 1, 5, 1, true),
     gem: new OctahedronGeometry(1, 0),
     ring: new RingGeometry(0.86, 1, 40),
+    thinRing: new RingGeometry(0.93, 1, 48),
+    link: new TorusGeometry(0.05, 0.014, 5, 10),
   };
+  private readonly markTex = new Map<string, ReturnType<typeof markTextures>>();
   private readonly spikeMat: Record<SpikeKind, MeshStandardMaterial> = {
     ice: new MeshStandardMaterial({
       color: '#cdefff',
@@ -250,6 +260,11 @@ export class SpellFx {
       });
     for (const g of Object.values(this.geo)) g.dispose();
     for (const t of Object.values(this.tex)) t.dispose();
+    for (const t of this.markTex.values()) {
+      t.map.dispose();
+      t.order.dispose();
+    }
+    this.markTex.clear();
     for (const m of Object.values(this.spikeMat)) m.dispose();
     this.group.clear();
     this.solid.clear();
@@ -422,7 +437,13 @@ export class SpellFx {
   }
 
   /** A honeycomb shield dome around a unit. */
-  dome(follow: Follow, color: string, now: number, o: { radius?: number; dur?: number } = {}): void {
+  dome(
+    follow: Follow,
+    color: string,
+    now: number,
+    o: { radius?: number; dur?: number; alpha?: number } = {},
+  ): void {
+    const alpha = o.alpha ?? 1;
     const mesh = this.take('dome', () => new Mesh(this.geo.sphere, additive(this.tex.hex)));
     const mat = mesh.material;
     mat.color.set(color);
@@ -436,7 +457,7 @@ export class SpellFx {
           : 1.15 - 0.15 * Math.min(1, (t - 0.15) * 4);
       mesh.scale.setScalar(r * pop);
       mesh.rotation.y = age * 0.6;
-      mat.opacity = t < 0.15 ? 0.9 : 0.55 * (1 - (t - 0.15) / 0.85) + 0.05;
+      mat.opacity = alpha * (t < 0.15 ? 0.9 : 0.55 * (1 - (t - 0.15) / 0.85) + 0.05);
     });
   }
 
@@ -521,6 +542,177 @@ export class SpellFx {
       if (ring) ring.scale.setScalar(0.22 * (1 + 0.25 * Math.sin(age * 10)));
       for (const c of root.children)
         ((c as Mesh).material as MeshBasicMaterial).opacity = t < 0.8 ? 1 : (1 - t) / 0.2;
+    });
+  }
+
+  // ------------------------------------------------------------------------- ink and frames (spec 0091)
+
+  /**
+   * A brush mark written on the board at `at`, black ink with the ability's colour: it writes itself on
+   * over `write` seconds, holds, then fades. `angle` turns its +x toward a world direction.
+   */
+  ink(
+    at: Vector3 | Follow,
+    mark: InkMark,
+    color: string,
+    now: number,
+    o: { radius?: number; dur?: number; write?: number; angle?: number; stamp?: boolean } = {},
+  ): void {
+    const key = `${mark}|${color}`;
+    let tex = this.markTex.get(key);
+    if (!tex) this.markTex.set(key, (tex = markTextures(mark, color)));
+    const pool = 'ink';
+    const mesh = this.take(
+      pool,
+      () => {
+        const m = new Mesh(this.geo.plane, markMaterial(tex.map, tex.order));
+        m.rotation.x = -Math.PI / 2;
+        m.renderOrder = 2;
+        return m;
+      },
+      // With the effects, not the scene: the scene's alpha is the figure mask the outline reads.
+    );
+    const mat = mesh.material;
+    const u = mat.uniforms as Record<string, { value: unknown }>;
+    if (u.map) u.map.value = tex.map;
+    if (u.order) u.order.value = tex.order;
+    const r = o.radius ?? 0.7;
+    const dur = o.dur ?? 1.6;
+    const write = Math.min(dur * 0.6, o.write ?? 0.45);
+    mesh.rotation.z = o.angle ?? 0;
+    const follow = typeof at === 'function' ? at : null;
+    const fixed = follow ? null : (at as Vector3).clone();
+    this.run(mesh, pool, now, dur, (t, age) => {
+      const p = follow?.() ?? fixed;
+      if (p) mesh.position.set(p.x, 0.1, p.z);
+      // A seal is pressed down: it lands a little big and settles.
+      const press = o.stamp ? 1 + 0.18 * Math.max(0, 1 - age / 0.12) : 1;
+      mesh.scale.set(r * 2 * press, r * 2 * press, 1);
+      if (u.reveal) u.reveal.value = Math.min(1.06, (age / write) * 1.06);
+      if (u.opacity) u.opacity.value = t < 0.65 ? 1 : (1 - t) / 0.35;
+    });
+  }
+
+  /** A thin flat ring on the ground around a unit, in plain colour, no glow (the caster's frame). */
+  halo(
+    at: Vector3 | Follow,
+    color: string,
+    now: number,
+    o: { radius?: number; dur?: number; alpha?: number } = {},
+  ): void {
+    const mesh = this.take('halo', () => {
+      const m = new Mesh(
+        this.geo.thinRing,
+        new MeshBasicMaterial({ transparent: true, depthWrite: false, side: DoubleSide }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.renderOrder = 3;
+      return m;
+    });
+    const mat = mesh.material;
+    mat.color.set(color);
+    const r = o.radius ?? 0.55;
+    const alpha = o.alpha ?? 0.95;
+    const follow = typeof at === 'function' ? at : null;
+    const fixed = follow ? null : (at as Vector3).clone();
+    this.run(mesh, 'halo', now, o.dur ?? 0.9, (t) => {
+      const p = follow?.() ?? fixed;
+      if (p) mesh.position.set(p.x, 0.11, p.z);
+      // Draws in tight, then holds.
+      const s = r * (1.25 - 0.25 * Math.min(1, t * 6));
+      mesh.scale.set(s, s, 1);
+      mat.opacity = alpha * (t < 0.1 ? t / 0.1 : t > 0.7 ? (1 - t) / 0.3 : 1);
+    });
+  }
+
+  /**
+   * A strand from one point to another: an iron chain or a rope that pays out over `reach` seconds and
+   * then holds whatever it caught, or a thin ink line on the ground (the caster's tether).
+   */
+  strand(
+    from: Follow,
+    to: Follow,
+    kind: StrandKind,
+    color: string,
+    now: number,
+    o: { dur?: number; reach?: number } = {},
+  ): void {
+    const n = kind === 'ink' ? 1 : 16;
+    const pool = `strand-${kind}`;
+    const root = this.take(pool, () => {
+      const g = new Group();
+      for (let i = 0; i < n; i++) {
+        const m =
+          kind === 'chain'
+            ? new Mesh(this.geo.link, new MeshBasicMaterial({ transparent: true }))
+            : new Mesh(
+                this.geo.seg,
+                new MeshBasicMaterial({ transparent: true, depthWrite: kind !== 'ink' }),
+              );
+        g.add(m);
+      }
+      return g;
+    });
+    for (const c of root.children) ((c as Mesh).material as MeshBasicMaterial).color.set(color);
+    const reach = o.reach ?? 0;
+    const a = new Vector3();
+    const b = new Vector3();
+    const p = new Vector3();
+    const q = new Vector3();
+    this.run(root, pool, now, o.dur ?? 0.8, (t, age) => {
+      const f = from();
+      const g = to();
+      if (!f || !g) {
+        root.visible = false;
+        return;
+      }
+      a.copy(f);
+      b.copy(g);
+      if (kind === 'ink') {
+        a.y = b.y = 0.12;
+      }
+      const k = reach > 0 ? Math.min(1, age / reach) : 1;
+      b.lerpVectors(a, b, k);
+      const fade = t > 0.75 ? (1 - t) / 0.25 : 1;
+      const len = a.distanceTo(b);
+      root.children.forEach((c, i) => {
+        const m = c as Mesh;
+        const mat = m.material as MeshBasicMaterial;
+        mat.opacity = (kind === 'ink' ? 0.7 : 1) * fade;
+        if (kind === 'ink') {
+          m.position.copy(a).add(b).multiplyScalar(0.5);
+          m.scale.set(0.018, Math.max(0.001, len), 0.018);
+          m.quaternion.setFromUnitVectors(this.up, this.dir.subVectors(b, a).normalize());
+          return;
+        }
+        // A slight sag while it is slack, pulled straight once it has caught.
+        const s0 = i / n;
+        const s1 = (i + 1) / n;
+        const sag = (s: number): number => 4 * s * (1 - s) * 0.12 * (1 - k);
+        p.lerpVectors(a, b, s0);
+        p.y -= sag(s0);
+        q.lerpVectors(a, b, s1);
+        q.y -= sag(s1);
+        m.position.copy(p).add(q).multiplyScalar(0.5);
+        this.dir.subVectors(q, p);
+        const d = this.dir.length();
+        if (d < 1e-5) {
+          m.visible = false;
+          return;
+        }
+        m.visible = true;
+        this.dir.divideScalar(d);
+        if (kind === 'chain') {
+          // Links alternate their turn along the chain; each is stretched to fill its share.
+          m.quaternion.setFromUnitVectors(this.tmp.set(1, 0, 0), this.dir);
+          m.rotateX(i % 2 ? Math.PI / 2 : 0);
+          m.scale.set(Math.max(0.2, d / 0.09), 1, 1);
+        } else {
+          m.quaternion.setFromUnitVectors(this.up, this.dir);
+          m.scale.set(0.014, d, 0.014);
+        }
+      });
+      if (len < 1e-4) root.visible = false;
     });
   }
 }

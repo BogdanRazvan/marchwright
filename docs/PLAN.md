@@ -2709,3 +2709,13 @@ its rows of earth showing through.
   and tags (cost, need, wound risk). Click to lift a card, then "Play this card". A card you can't play
   is stamped Barred and fades, all but its reason. The event is a dialog over the dimmed act map: the
   title and text centred, the band or caged unit as small figures under them, the cards below.
+
+## Change: ability effects, one sign per ability (2026-12-07, spec 0091)
+
+- Every ability has its own colour, prop and ink mark (`SIGNS` in `spellLook.ts`), in place of the
+  faction's colour and the shared rune circle. Casts get a team frame: a team ring and an ability ring
+  under the caster, an ink tether and rings under the targets.
+- Ink marks are written on the board and fade (dashes, red hanko seal, watercolour bloom, ensō, slash,
+  splat, frost, rune, crack, wave, line, sun). New pixel props: axe, flask, herb poultice, hook on a
+  chain, bone, rune stone, feather. Glow only at impact.
+
