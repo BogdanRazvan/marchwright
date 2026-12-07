@@ -367,70 +367,123 @@ function legs4(
   ];
 }
 
-/** A cow: black and white, brown or fawn. Its head hangs from the neck pivot at the shoulder. */
+/** A rounded part: an icosphere stretched to half sizes `sx`, `sy`, `sz`, as the sheep's fleece is. */
+function blob(mat: Material, sx: number, sy: number, sz: number, detail = 1): Mesh {
+  const m = new Mesh(new IcosahedronGeometry(1, detail), mat);
+  m.scale.set(sx, sy, sz);
+  return m;
+}
+
+/** A dark hoof at the foot of each leg (`len` long). */
+function hooves(legs: readonly Object3D[], len: number, r: number, mat: Material): void {
+  for (const l of legs) {
+    const h = new Mesh(new CylinderGeometry(r * 0.95, r * 1.1, 0.04, 6), mat);
+    h.position.y = -len + 0.02;
+    l.add(h);
+  }
+}
+
+/** Cattle coats: the body, its patches (if any) and the face. */
+type CowCoat = { readonly coat: string; readonly patch?: string; readonly face?: string };
+const HOLSTEIN: CowCoat = { coat: '#ecebe4', patch: '#2a2724' };
+const COW_COATS: readonly CowCoat[] = [
+  HOLSTEIN, // black and white
+  { coat: '#2a2622' }, // black
+  { coat: '#8a4e2c', face: '#ece6da' }, // red with a white face
+  { coat: '#c49a62' }, // fawn
+  { coat: '#7a5a3e' }, // brown
+  { coat: '#ece6da', patch: '#8a4e2c' }, // red and white
+  { coat: '#a8a49a' }, // grey
+];
+
+/** A cow, built round: a barrel body, a long head with a pale muzzle, its coat one of `COW_COATS`. */
 function cow(pick: number): Beast {
-  const coats = [
-    ['#ecebe4', '#2a2724'],
-    ['#8a5634', '#6a3e24'],
-    ['#c49a62', '#a07a48'],
-  ] as const;
-  const [coatC, patchC] = coats[Math.floor(pick * coats.length)] ?? coats[0];
-  const coat = solid(coatC);
-  const patch = solid(patchC);
-  const pink = solid('#d8a49a');
+  const c = COW_COATS[Math.floor(pick * COW_COATS.length)] ?? HOLSTEIN;
+  const coat = solid(c.coat);
+  const patch = c.patch ? solid(c.patch) : null;
+  const face = c.face ? solid(c.face) : coat;
+  const pink = solid(c.coat === '#2a2622' ? '#4a3e38' : '#d8a49a');
   const horn = solid('#e8dcc0');
+  const hoof = solid('#2a2420');
   const root = new Group();
-  const body = new Mesh(new BoxGeometry(0.32, 0.28, 0.62), coat);
-  body.position.y = 0.44;
+  const body = blob(coat, 0.17, 0.15, 0.32);
+  body.position.y = 0.45;
   root.add(body);
-  if (pick < 0.34)
-    for (const [px, pz, s] of [
-      [0.162, 0.08, 0.2],
-      [-0.162, -0.12, 0.24],
-      [0, 0.0, 0.18],
+  const chest = blob(coat, 0.15, 0.15, 0.13);
+  chest.position.set(0, 0.45, 0.19);
+  root.add(chest);
+  const rump = blob(coat, 0.155, 0.145, 0.12);
+  rump.position.set(0, 0.47, -0.2);
+  root.add(rump);
+  if (patch)
+    for (const [px, py, pz, s] of [
+      [0.12, 0.5, 0.08, 0.11],
+      [-0.12, 0.46, -0.12, 0.12],
+      [0.03, 0.59, -0.04, 0.1],
+      [-0.1, 0.53, 0.18, 0.08],
     ] as const) {
-      const p = new Mesh(new BoxGeometry(px === 0 ? 0.2 : 0.01, px === 0 ? 0.01 : 0.16, s), patch);
-      p.position.set(px, px === 0 ? 0.585 : 0.46, pz);
+      const p = blob(patch, s * 0.9, s * 0.75, s * 1.15);
+      p.position.set(px, py, pz);
       root.add(p);
     }
-  const udder = new Mesh(new BoxGeometry(0.12, 0.06, 0.12), pink);
-  udder.position.set(0, 0.28, -0.14);
+  const udder = blob(pink, 0.06, 0.04, 0.06);
+  udder.position.set(0, 0.3, -0.14);
   root.add(udder);
-  const legs = legs4(root, coat, 0.11, 0.23, 0.32, 0.32, 0.042);
+  const legs = legs4(root, coat, 0.1, 0.22, 0.34, 0.32, 0.04);
+  hooves(legs, 0.32, 0.04, hoof);
   const neck = new Group();
-  neck.position.set(0, 0.5, 0.3);
-  const n = new Mesh(new BoxGeometry(0.15, 0.17, 0.18), coat);
-  n.position.set(0, 0, 0.07);
+  neck.position.set(0, 0.5, 0.28);
+  const n = blob(coat, 0.09, 0.1, 0.11);
+  n.position.set(0, 0, 0.05);
   neck.add(n);
-  const head = new Mesh(new BoxGeometry(0.15, 0.17, 0.22), pick < 0.34 ? patch : coat);
-  head.position.set(0, -0.02, 0.22);
+  const head = blob(patch && pick < 0.15 ? patch : face, 0.075, 0.085, 0.13);
+  head.position.set(0, -0.03, 0.19);
+  head.rotation.x = 0.35;
   neck.add(head);
-  const muzzle = new Mesh(new BoxGeometry(0.14, 0.1, 0.07), pink);
-  muzzle.position.set(0, -0.06, 0.35);
+  const muzzle = blob(pink, 0.068, 0.055, 0.06);
+  muzzle.position.set(0, -0.09, 0.28);
   neck.add(muzzle);
   for (const s of [-1, 1]) {
-    const h = new Mesh(new ConeGeometry(0.02, 0.09, 4), horn);
-    h.position.set(s * 0.07, 0.1, 0.18);
-    h.rotation.z = -s * 0.7;
+    const h = new Mesh(new ConeGeometry(0.018, 0.08, 5), horn);
+    h.position.set(s * 0.06, 0.07, 0.14);
+    h.rotation.z = -s * 0.8;
     neck.add(h);
-    const ear = new Mesh(new BoxGeometry(0.08, 0.03, 0.05), coat);
-    ear.position.set(s * 0.11, 0.03, 0.16);
+    const ear = blob(coat, 0.05, 0.016, 0.028);
+    ear.position.set(s * 0.1, 0.02, 0.13);
+    ear.rotation.z = s * 0.3;
     neck.add(ear);
   }
   root.add(neck);
   const tail = new Group();
   tail.position.set(0, 0.55, -0.31);
-  const tm = new Mesh(new BoxGeometry(0.025, 0.3, 0.025), coat);
+  const tm = new Mesh(new CylinderGeometry(0.012, 0.016, 0.3, 5), coat);
   tm.position.y = -0.15;
   tail.add(tm);
+  const tuft = blob(patch ?? hoof, 0.025, 0.05, 0.025, 0);
+  tuft.position.y = -0.31;
+  tail.add(tuft);
   root.add(tail);
   return { root, legs, neck, tail };
 }
 
-/** A sheep: a fleece, a dark face and legs. */
-function sheep(winter: boolean): Beast {
-  const wool = solid(winter ? '#dedad0' : '#ece6d6', 0.95);
-  const dark = solid('#2e2a28');
+/** Fleeces: mostly white or cream, now and then a black sheep, with a dark or a pale face. */
+type Fleece = { readonly wool: string; readonly face: string; readonly share: number };
+const BLACK_SHEEP: Fleece = { wool: '#2c2826', face: '#1c1816', share: 0.14 };
+const WHITE_SHEEP: Fleece = { wool: '#ece6d6', face: '#2e2a28', share: 0.5 };
+const FLEECES: readonly Fleece[] = [
+  BLACK_SHEEP,
+  WHITE_SHEEP,
+  { wool: '#e4dbc4', face: '#d8c6aa', share: 0.2 },
+  { wool: '#d8c8a8', face: '#3a2e26', share: 0.16 },
+];
+
+/** A sheep: a fleece, its face and legs, as `FLEECES` picks by `pick`. */
+function sheep(winter: boolean, pick: number): Beast {
+  let acc = 0;
+  const f = FLEECES.find((x) => (acc += x.share) > pick) ?? WHITE_SHEEP;
+  const black = f === BLACK_SHEEP;
+  const wool = solid(winter && !black ? '#dedad0' : f.wool, 0.95);
+  const dark = solid(f.face);
   const root = new Group();
   const body = new Mesh(new IcosahedronGeometry(1, 1), wool);
   body.scale.set(0.2, 0.17, 0.28);
@@ -439,15 +492,17 @@ function sheep(winter: boolean): Beast {
   const legs = legs4(root, dark, 0.09, 0.15, 0.22, 0.22, 0.028);
   const neck = new Group();
   neck.position.set(0, 0.36, 0.22);
-  const head = new Mesh(new BoxGeometry(0.1, 0.11, 0.17), dark);
+  const head = blob(dark, 0.05, 0.055, 0.085);
   head.position.set(0, 0, 0.1);
+  head.rotation.x = 0.3;
   neck.add(head);
   const cap = new Mesh(new IcosahedronGeometry(0.07, 0), wool);
   cap.position.set(0, 0.06, 0.04);
   neck.add(cap);
   for (const s of [-1, 1]) {
-    const ear = new Mesh(new BoxGeometry(0.07, 0.02, 0.04), dark);
-    ear.position.set(s * 0.08, 0.02, 0.05);
+    const ear = blob(dark, 0.035, 0.012, 0.02);
+    ear.position.set(s * 0.07, 0.02, 0.06);
+    ear.rotation.z = s * 0.4;
     neck.add(ear);
   }
   root.add(neck);
@@ -496,7 +551,7 @@ function herd(
 ): Mover {
   const [hx, hz, hr] = pasture;
   const beasts = Array.from({ length: n }, (_, i) => {
-    const b = kind === 'cow' ? cow(hash(i, seed, 231)) : sheep(winter);
+    const b = kind === 'cow' ? cow(hash(i, seed, 231)) : sheep(winter, hash(i, seed, 237));
     const s = kind === 'cow' ? 1.05 + hash(i, seed, 232) * 0.15 : 1 + hash(i, seed, 232) * 0.2;
     b.root.scale.setScalar(s);
     b.root.name = kind;
@@ -594,44 +649,80 @@ function cartRig(
   const root = new Group();
   root.name = 'cart';
   const ox = pick < 0.3;
-  const coat = solid(ox ? '#cdbb98' : (['#6a4630', '#d6cec0', '#3a2a20'][Math.floor(pick * 3)] ?? '#6a4630'));
-  const dark = solid('#2e2620');
+  // Horses: bay, chestnut, grey, black, dun, palomino (body, mane and lower legs); oxen: fawn to dark.
+  const horses = [
+    ['#6a4630', '#221a16', '#2a201a'],
+    ['#8a4a26', '#6a3418', '#8a4a26'],
+    ['#bcb6ac', '#8a847a', '#8a847a'],
+    ['#2a2420', '#151210', '#2a2420'],
+    ['#b0905e', '#3a2a1e', '#3a2a1e'],
+    ['#c9a466', '#efe6d0', '#c9a466'],
+  ] as const;
+  const oxen = ['#cdbb98', '#8a6a4a', '#5e4c3c', '#e0d6c4'] as const;
+  const k = ox ? pick / 0.3 : (pick - 0.3) / 0.7;
+  const horse = horses[Math.floor(k * horses.length)] ?? horses[0];
+  const coat = solid(ox ? (oxen[Math.floor(k * oxen.length)] ?? oxen[0]) : horse[0]);
+  const dark = solid(ox ? '#2e2620' : horse[1]);
+  const shins = ox ? coat : solid(horse[2]);
   const wood = solid('#8a6440');
   const woodDark = solid('#5e4430');
-  // The beast at the front (+z).
+  // The beast at the front (+z), built round like the sheep.
   const beast = new Group();
   beast.position.z = 0.42;
   root.add(beast);
-  const body = new Mesh(new BoxGeometry(ox ? 0.26 : 0.2, ox ? 0.26 : 0.22, 0.5), coat);
-  body.position.y = 0.44;
+  const body = blob(coat, ox ? 0.14 : 0.105, ox ? 0.14 : 0.12, 0.25);
+  body.position.y = 0.45;
   beast.add(body);
-  const legs = legs4(beast, ox ? coat : dark, 0.07, 0.19, 0.34, 0.34, 0.035);
+  const chest = blob(coat, ox ? 0.13 : 0.1, ox ? 0.13 : 0.11, 0.1);
+  chest.position.set(0, 0.46, 0.15);
+  beast.add(chest);
+  const legs = legs4(beast, shins, 0.065, 0.17, 0.36, 0.34, ox ? 0.035 : 0.028);
+  hooves(legs, 0.34, ox ? 0.035 : 0.028, solid('#221a16'));
   const head = new Group();
-  head.position.set(0, ox ? 0.48 : 0.52, 0.24);
+  head.position.set(0, ox ? 0.48 : 0.52, 0.22);
   beast.add(head);
-  const neck = new Mesh(new BoxGeometry(0.11, ox ? 0.14 : 0.26, 0.14), coat);
-  neck.position.set(0, ox ? 0 : 0.1, 0.04);
-  neck.rotation.x = ox ? 0 : 0.5;
-  head.add(neck);
-  const skull = new Mesh(new BoxGeometry(ox ? 0.15 : 0.1, 0.12, 0.24), coat);
-  skull.position.set(0, ox ? -0.02 : 0.2, 0.17);
-  skull.rotation.x = ox ? 0.3 : 0.5;
-  head.add(skull);
-  if (ox)
+  if (ox) {
+    const neck = blob(coat, 0.09, 0.09, 0.09);
+    neck.position.set(0, 0, 0.02);
+    head.add(neck);
+    const skull = blob(coat, 0.08, 0.075, 0.12);
+    skull.position.set(0, -0.03, 0.12);
+    skull.rotation.x = 0.4;
+    head.add(skull);
+    const muzzle = blob(solid('#4a3e36'), 0.065, 0.05, 0.05);
+    muzzle.position.set(0, -0.08, 0.21);
+    head.add(muzzle);
     for (const s of [-1, 1]) {
-      const h = new Mesh(new ConeGeometry(0.025, 0.14, 4), solid('#e8dcc0'));
-      h.position.set(s * 0.11, 0.08, 0.12);
+      const h = new Mesh(new ConeGeometry(0.022, 0.13, 5), solid('#e8dcc0'));
+      h.position.set(s * 0.1, 0.06, 0.08);
       h.rotation.z = -s * 1.1;
       head.add(h);
     }
-  else {
-    const mane = new Mesh(new BoxGeometry(0.03, 0.22, 0.12), dark);
-    mane.position.set(0, 0.16, 0.0);
-    mane.rotation.x = 0.5;
+  } else {
+    // A long neck rising to the head, a mane along its crest.
+    const neck = new Mesh(new CylinderGeometry(0.045, 0.075, 0.28, 7), coat);
+    neck.position.set(0, 0.1, 0.05);
+    neck.rotation.x = 0.55;
+    head.add(neck);
+    const skull = blob(coat, 0.05, 0.055, 0.12);
+    skull.position.set(0, 0.2, 0.17);
+    skull.rotation.x = 0.85;
+    head.add(skull);
+    const nose = blob(dark, 0.042, 0.04, 0.04);
+    nose.position.set(0, 0.11, 0.25);
+    head.add(nose);
+    const mane = blob(dark, 0.022, 0.15, 0.04);
+    mane.position.set(0, 0.15, -0.0);
+    mane.rotation.x = 0.55;
     head.add(mane);
+    for (const s of [-1, 1]) {
+      const ear = new Mesh(new ConeGeometry(0.016, 0.06, 4), coat);
+      ear.position.set(s * 0.03, 0.29, 0.12);
+      head.add(ear);
+    }
   }
-  const tail = new Mesh(new BoxGeometry(0.04, 0.24, 0.04), ox ? coat : dark);
-  tail.position.set(0, 0.38, -0.27);
+  const tail = blob(ox ? coat : dark, ox ? 0.02 : 0.035, ox ? 0.12 : 0.13, ox ? 0.02 : 0.035);
+  tail.position.set(0, 0.36, -0.28);
   tail.rotation.x = 0.25;
   beast.add(tail);
   // Shafts from the cart to the beast's shoulders.
@@ -752,9 +843,12 @@ function rabbits(
   winter: boolean,
   height: (x: number, z: number) => number,
 ): Mover {
-  const fur = solid(winter ? '#eeeeea' : '#8a7a68');
+  // Wild brown, grey brown, sandy and dark: each rabbit its own.
+  const wild = solid(winter ? '#eeeeea' : '#8a7a68');
+  const furs = winter ? [wild] : [wild, ...['#6e6052', '#a8916e', '#5a4c40'].map((c) => solid(c))];
   const white = solid('#f4f2ec');
   const list = spots.map(([hx, hz], i) => {
+    const fur = furs[Math.floor(hash(i, 7, 253) * furs.length)] ?? wild;
     const root = new Group();
     root.name = 'rabbit';
     const body = new Mesh(new IcosahedronGeometry(1, 1), fur);
@@ -768,7 +862,7 @@ function rabbits(
     for (const s of [-1, 1]) {
       const ear = new Group();
       ear.position.set(s * 0.022, 0.03, -0.01);
-      const em = new Mesh(new BoxGeometry(0.022, 0.1, 0.012), fur);
+      const em = blob(fur, 0.012, 0.05, 0.007);
       em.position.y = 0.05;
       ear.add(em);
       head.add(ear);
@@ -817,16 +911,16 @@ function fox(
   const dark = solid('#2a2220');
   const root = new Group();
   root.name = 'fox';
-  const body = new Mesh(new BoxGeometry(0.13, 0.13, 0.36), red);
+  const body = blob(red, 0.065, 0.065, 0.18);
   body.position.y = 0.24;
   root.add(body);
-  const belly = new Mesh(new BoxGeometry(0.1, 0.03, 0.28), white);
-  belly.position.y = 0.17;
+  const belly = blob(white, 0.05, 0.03, 0.12);
+  belly.position.set(0, 0.2, 0.06);
   root.add(belly);
   const legs = legs4(root, dark, 0.045, 0.13, 0.2, 0.2, 0.02);
   const neck = new Group();
   neck.position.set(0, 0.29, 0.17);
-  const skull = new Mesh(new BoxGeometry(0.12, 0.11, 0.12), red);
+  const skull = blob(red, 0.06, 0.055, 0.065);
   skull.position.set(0, 0.03, 0.06);
   neck.add(skull);
   const snout = new Mesh(new ConeGeometry(0.04, 0.12, 4), white);
@@ -841,13 +935,13 @@ function fox(
   root.add(neck);
   const tail = new Group();
   tail.position.set(0, 0.25, -0.18);
-  const brush = new Mesh(new IcosahedronGeometry(1, 0), red);
+  const brush = new Mesh(new IcosahedronGeometry(1, 1), red);
   brush.scale.set(0.06, 0.06, 0.16);
-  brush.position.set(0, -0.04, -0.14);
+  brush.position.set(0, -0.02, -0.09);
   brush.rotation.x = 0.4;
   tail.add(brush);
   const tip = new Mesh(new IcosahedronGeometry(0.04, 0), white);
-  tip.position.set(0, -0.1, -0.28);
+  tip.position.set(0, 0.035, -0.245);
   tail.add(tip);
   root.add(tail);
   root.scale.setScalar(1.5);

@@ -2736,3 +2736,10 @@ its rows of earth showing through.
 - Line marks (Piercing Bolt, Pinning Bolt, Yari Drive) run the shot's length but stay half a cell wide, other
   marks are capped at about a cell (their area for area casts), and ink is at most 72% dark: a line
   scaled up square read as a black shadow bar across the board.
+
+## Change: rounder beasts in the living land (2026-12-07, spec 0088)
+
+- Cows, cart horses and oxen, the fox and rabbits are built from rounded parts like the sheep, not boxes.
+  Cows take one of seven coats (black and white, black, red with a white face, fawn, brown, red and white,
+  grey), horses six (bay, chestnut, grey, black, dun, palomino), oxen four, rabbits four. About one sheep
+  in seven is black; others are white, cream or tan, some with pale faces.
