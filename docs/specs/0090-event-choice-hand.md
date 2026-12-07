@@ -28,11 +28,11 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
 - `choiceCard` (`src/ui/eventCards.ts`) reads the title, detail and tag from the existing label
   ("Act (cost or need): what happens"); a duel's "Duel their champion, the Frostbane, with ..." keeps
   "Duel their champion" as the title. No content changed.
-- Clicking a card lifts it out of the fan; the bar below names it and offers "Play this card" (or
-  "Play this card: pick your 3" for a duel). Nothing happens on a misclick.
+- Clicking a card lifts it out of the fan and shows a Play button under it ("Play: pick 3" for a duel).
+  Nothing happens on a misclick. A barred card lifts too, to read it, but has no Play button.
 - A card you can't play is stamped Barred in red across its face and fades, all but its reason, which
   stays sharp on a strip at the card's foot. Lifting it shows a Barred button that does nothing.
-- "Walk away" appears in the bar when every card is barred, as before. The duel picker and the result
+- "Walk away" appears under the hand when every card is barred, as before. The duel picker and the result
   with Continue are unchanged.
 
 ## Assumed
