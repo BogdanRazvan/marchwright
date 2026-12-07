@@ -115,7 +115,7 @@ export const config: GameConfig = {
     rarities: ['Common', 'Rare', 'Unique', 'Legendary'],
     // Units cost their cost in gold (spec 0037).
     goldPerCost: 1,
-    sellRefund: 0.7,
+    sellRefund: 1,
   },
   economy: {
     battleGold: 4,

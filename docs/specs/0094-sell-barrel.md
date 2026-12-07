@@ -12,12 +12,21 @@ suggestions, adding a splash when a unit drops in.
 
 ## What it does
 
-- A drawn barrel stands just past the bench's lower end on screen (`SellBarrel`,
-  `src/ui/components/SellBarrel.tsx`). `Board3D` takes it as `benchEnd`, and `BattleView3D.setBenchEnd`
-  keeps it a slot and a half past whichever bench end sits lower on screen, every frame, as it does the
-  rail. Clicks and drops on it never reach the board.
-- Drop a unit in it, or pick a unit and click it, to sell that unit (`sellUnit`). It splashes: droplets
-  thrown up from the water, a ripple, the gold rising. With reduced motion only the gold shows.
+(Round 2, same day: you asked for a real barrel built with the engine, a light while a unit is carried,
+a splash with sound, and units selling for what they cost.)
+
+- The engine builds a stave barrel of water a slot and a half past the bench's last place
+  (`buildSellBarrel`, `src/render3d/barrelLook.ts`, tuned in `BARREL_LOOK`): flat-shaded staves, three
+  iron hoops, a rim and the water, through the world ink patch like the bench.
+- `SellBarrel` (`src/ui/components/SellBarrel.tsx`) is only its hit area and label: `Board3D` takes it as
+  `benchEnd`, and `BattleView3D.setBenchEnd` keeps it over the barrel every frame, as tall as the barrel
+  on screen. Clicks and drops on it never reach the board.
+- While a unit is carried the barrel lights (a pulsing gold ring on the ground, the wood glowing), brighter
+  with the unit over it (`setBarrelLit`).
+- Drop a unit in it, or pick a unit and click it, to sell that unit (`sellUnit`). It splashes
+  (`splashBarrel`): water thrown up and falling back, foam, a ripple on the water and a squash of the
+  barrel, with a `splash` sound (`src/audio/sfx.ts`) and the coin; the gold rises from the barrel.
+- A unit sells for what it cost (`units.sellRefund` 0.7 → 1), to experiment with.
 - While a unit is carried or picked, the barrel reads "Sell for" its price and your gold reads what it
   comes to after the sale ("24 → 25"). Your last unit can't be sold, so it shows no forecast then.
 - The recruit band, the rail and the bottom dock no longer sell.

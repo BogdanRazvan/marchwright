@@ -2857,3 +2857,9 @@ its rows of earth showing through.
 - A barrel by the bench's lower end sells the unit you drop in it (or pick and click it), with a splash
   and the gold rising. While you carry or pick a unit, the barrel shows its price and your gold shows the
   total after the sale ("24 → 25"). The recruit band, the rail and the dock no longer sell.
+- Round 2: the barrel is built by the engine (`src/render3d/barrelLook.ts`: staves, iron hoops, water,
+  inked like the bench), lights while a unit is carried (brighter over it), and a drop splashes (water,
+  foam, ripple, a squash) with a new `splash` sound.
+- Units sell for what they cost (`units.sellRefund` 0.7 → 1), to experiment with.
+  `npm run sim -- --runs 500`: win rate 30.6% → 38.2% (act 1 cleared 58.8% → 62.4%): selling no longer
+  loses gold, so the bot's sell and rebuy costs nothing. Fights are unchanged, so the match model stays.

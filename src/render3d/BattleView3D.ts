@@ -44,6 +44,7 @@ import {
   type Texture,
 } from 'three';
 import { BENCH_LOOK, benchTaken, buildBenchSlots, type BenchSlots } from './benchLook';
+import { BARREL_LOOK, buildSellBarrel, type SellBarrel3D } from './barrelLook';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -726,6 +727,8 @@ export class BattleView3D {
   /** Lineup mode: the spots lit while something is dragged (where it may go). */
   private readonly glowTiles: Mesh[] = [];
   private benchSlots: BenchSlots | null = null;
+  /** The sell barrel past the bench's end (spec 0094). */
+  private sellBarrel: SellBarrel3D | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floor = new Plane(new Vector3(0, 1, 0), -0.06);
   /**
@@ -1127,9 +1130,52 @@ export class BattleView3D {
     this.rail = els;
   }
 
-  /** Lineup mode: keep `el` just past the bench's end that sits lowest on screen (the sell barrel); null stops it. */
+  /** Lineup mode: keep `el` over the sell barrel (its hit area and label); null stops it. */
   setBenchEnd(el: HTMLElement | null): void {
     this.benchEnd = el;
+  }
+
+  /** Lineup mode: light the sell barrel, 1 while a unit is carried, 2 while it is over the barrel (spec 0094). */
+  setBarrelLit(level: 0 | 1 | 2): void {
+    this.sellBarrel?.setLit(level);
+  }
+
+  /** Lineup mode: a unit dropped in the sell barrel: water thrown up, foam, a ripple and a squash. */
+  splashBarrel(): void {
+    const b = this.sellBarrel;
+    if (!b) return;
+    const now = this.fxSec;
+    b.splash(now);
+    const at = b.mouth.clone();
+    at.y += 0.02;
+    // Water thrown up and falling back, then white foam over the rim.
+    this.fx.particlesAt(at, '#3f8fc0', now, {
+      count: 30,
+      spread: 0.14,
+      speed: 1.1,
+      rise: 2.8,
+      gravity: 7,
+      life: 0.85,
+      size: 0.14,
+    });
+    this.fx.particlesAt(at, '#7cc4e8', now, {
+      count: 16,
+      spread: 0.1,
+      speed: 0.7,
+      rise: 2,
+      gravity: 6,
+      life: 0.7,
+      size: 0.11,
+    });
+    this.fx.particlesAt(at, '#f2fbff', now, {
+      count: 10,
+      spread: 0.16,
+      speed: 0.5,
+      rise: 0.8,
+      gravity: 2,
+      life: 0.5,
+      size: 0.1,
+    });
   }
 
   /** Lineup mode: keep `el` positioned over the unit with this key (null stops tracking). */
@@ -1264,6 +1310,11 @@ export class BattleView3D {
     });
     this.benchSlots = buildBenchSlots(at, this.worldLook);
     this.scene.add(this.benchSlots.group);
+    // Spec 0094: the sell barrel, a slot and a half past the bench's last place.
+    const end = this.spotCell({ kind: 'bench', index: this.benchSize + 0.5 });
+    this.cellToWorld(end.x, end.y, this.v);
+    this.sellBarrel = buildSellBarrel(this.v.x, this.v.z, this.worldLook);
+    this.scene.add(this.sellBarrel.group);
   }
 
   /**
@@ -1478,6 +1529,7 @@ export class BattleView3D {
     this.clearRunes();
     if (this.hoverTile) disposeMesh(this.hoverTile);
     this.benchSlots?.dispose();
+    this.sellBarrel?.dispose();
     this.handles.clear();
     this.fx.dispose();
     this.sfx.dispose();
@@ -3532,19 +3584,21 @@ export class BattleView3D {
     });
   }
 
-  /** Lineup mode: the bench-end element, a slot's length past whichever bench end is lower on screen. */
+  /** Lineup mode: the bench-end element over the sell barrel, as tall as the barrel on screen. */
   private layoutBenchEnd(): void {
+    const b = this.sellBarrel;
+    b?.update(this.fxSec);
     const el = this.benchEnd;
-    if (!el || this.benchSize <= 0) return;
-    const [a, b] = [-1.5, this.benchSize + 0.5].map((index) => {
-      const c = this.spotCell({ kind: 'bench', index });
-      return this.project(this.cellToWorld(c.x, c.y, this.benchEndAt));
-    });
-    if (!a || !b) return;
-    const p = a.y >= b.y ? a : b;
-    el.style.left = `${Math.round(p.x)}px`;
-    el.style.top = `${Math.round(p.y)}px`;
-    el.style.zIndex = String(Math.round(p.y));
+    if (!el || !b) return;
+    const pos = b.group.position;
+    const foot = this.project(this.benchEndAt.set(pos.x, 0, pos.z));
+    const top = this.project(this.benchEndAt.set(pos.x, BARREL_LOOK.height, pos.z));
+    const h = Math.max(40, foot.y - top.y) * 1.2;
+    el.style.left = `${Math.round(foot.x)}px`;
+    el.style.top = `${Math.round(foot.y)}px`;
+    el.style.height = `${Math.round(h)}px`;
+    el.style.width = `${Math.round(h * 0.95)}px`;
+    el.style.zIndex = String(Math.round(foot.y));
   }
 
   private project(p: Vector3): { x: number; y: number } {

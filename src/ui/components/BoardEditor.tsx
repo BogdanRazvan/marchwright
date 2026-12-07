@@ -52,6 +52,7 @@ import { terrainInfo } from '../format';
 import { useFightArena } from '../mapLand';
 import { lineOf, useHoverLine } from '../hoverLine';
 import { holdUnit, useHold } from '../hold';
+import { audio } from '../../audio';
 
 const INV_SLOTS = 8;
 /** Keys for enemy units in the 3D lineup (player units use their uid). */
@@ -170,6 +171,7 @@ export function BoardEditor({
   const [dragKind, setDragKind] = useState<DragPayload['kind'] | null>(null);
   const [dragUid, setDragUid] = useState<number | null>(null);
   const [splash, setSplash] = useState<{ n: number; gold: number } | null>(null);
+  const [barrelOver, setBarrelOver] = useState(false);
   useEffect(() => {
     // Bubble phase, after the drag source's own handler has set its data.
     const start = (e: globalThis.DragEvent): void => {
@@ -180,6 +182,7 @@ export function BoardEditor({
     const end = (): void => {
       setDragKind(null);
       setDragUid(null);
+      setBarrelOver(false);
     };
     document.addEventListener('dragstart', start);
     document.addEventListener('dragend', end);
@@ -216,7 +219,11 @@ export function BoardEditor({
   const sellInBarrel = (uid: number): void => {
     const u = run.units.find((x) => x.uid === uid);
     if (!u) return;
-    if (run.units.length > 1) setSplash((s) => ({ n: (s?.n ?? 0) + 1, gold: sellValue(ctx, u.def) }));
+    if (run.units.length > 1) {
+      setSplash((s) => ({ n: (s?.n ?? 0) + 1, gold: sellValue(ctx, u.def) }));
+      audio.play('splash');
+      audio.play('coin', { gain: 0.6 });
+    }
     dispatch({ type: 'sellUnit', uid });
     select(null);
   };
@@ -488,6 +495,7 @@ export function BoardEditor({
       name={pricedUnit ? (ctx.content.db.units[pricedUnit.def]?.name ?? pricedUnit.def) : null}
       value={pricedValue}
       carrying={dragKind === 'unit'}
+      onOver={setBarrelOver}
       onSell={() => {
         if (selectedUnit) sellInBarrel(selectedUnit.uid);
         else showToast('Drag a unit here to sell it, or pick one and click the barrel.');
@@ -496,7 +504,7 @@ export function BoardEditor({
         const p = readDrag(e);
         if (p?.kind === 'unit') sellInBarrel(p.uid);
       }}
-      splash={splash}
+      sold={splash}
     />
   );
 
@@ -531,6 +539,8 @@ export function BoardEditor({
           focus={enemy ? 'board' : 'player'}
           frame={{ x: 0.62, y: 0.86 }}
           benchEnd={barrel}
+          benchEndLit={dragKind === 'unit' ? (barrelOver ? 2 : 1) : 0}
+          benchEndSplash={splash?.n ?? 0}
           {...(rail && RECRUITS_AT === 'top'
             ? { insetTop: SHOP_TOP, insetBottom: CORNER_ROOM, fitInsetBottom: CORNER_ROOM }
             : rail

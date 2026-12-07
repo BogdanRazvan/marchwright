@@ -19,7 +19,8 @@ export type SfxId =
   | 'death'
   | 'click'
   | 'coin'
-  | 'deny';
+  | 'deny'
+  | 'splash';
 
 export const SFX_IDS: readonly SfxId[] = [
   'swing',
@@ -38,6 +39,7 @@ export const SFX_IDS: readonly SfxId[] = [
   'click',
   'coin',
   'deny',
+  'splash',
 ];
 
 type Recipe = (ctx: AudioContext, out: AudioNode, t: number, p: number) => number;
@@ -211,5 +213,15 @@ export const SYNTH: Readonly<Record<SfxId, Recipe>> = {
   deny: (c, o, t, p) => {
     tone(c, o, t, 'square', 196 * p, 150 * p, 0.16, 0.1);
     return 0.2;
+  },
+  // A unit dropped in the sell barrel (spec 0094): the plunge, water thrown up, then bubbles.
+  splash: (c, o, t, p) => {
+    tone(c, o, t, 'sine', 240 * p, 70 * p, 0.12, 0.5);
+    hiss(c, o, t, 'lowpass', 3600 * p, 500, 0.32, 0.45, 0.7, 0.006);
+    hiss(c, o, t + 0.03, 'bandpass', 2400 * p, 900, 0.28, 0.22, 2.5);
+    tone(c, o, t + 0.1, 'sine', 620 * p, 1100 * p, 0.05, 0.12);
+    tone(c, o, t + 0.17, 'sine', 780 * p, 1400 * p, 0.04, 0.09);
+    tone(c, o, t + 0.25, 'sine', 950 * p, 1600 * p, 0.035, 0.06);
+    return 0.5;
   },
 };

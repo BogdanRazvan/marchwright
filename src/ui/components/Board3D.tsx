@@ -58,6 +58,8 @@ export function Board3D({
   rail,
   railProps,
   benchEnd,
+  benchEndLit = 0,
+  benchEndSplash = 0,
   glow,
   lineMarks,
   lifted = null,
@@ -105,6 +107,10 @@ export function Board3D({
    * frame. Clicks and drops on it never reach the board.
    */
   benchEnd?: ReactNode;
+  /** The sell barrel's light: 1 while a unit is carried, 2 while one is over it (spec 0094). */
+  benchEndLit?: 0 | 1 | 2;
+  /** Bumped on each sale into the barrel: plays its splash. */
+  benchEndSplash?: number;
   /** Spots lit while something is dragged: where it may go. */
   glow?: readonly LineupSpot[];
   /** Units (keys) ringed in gold: your units of the line under a hovered recruit. */
@@ -189,6 +195,10 @@ export function Board3D({
     view?.setRail(railEls.current.slice(0, railCount).filter((el): el is HTMLDivElement => el !== null));
   }, [view, railCount]);
   useEffect(() => view?.setTerrain(terrain), [view, terrain]);
+  useEffect(() => view?.setBarrelLit(benchEndLit), [view, benchEndLit]);
+  useEffect(() => {
+    if (benchEndSplash > 0) view?.splashBarrel();
+  }, [view, benchEndSplash]);
 
   // showLineup only diffs (unchanged units stay as they are), so syncing every render is cheap.
   useEffect(() => view?.showLineup(units));

@@ -134,7 +134,7 @@ export interface GameConfig {
     readonly rarities: readonly string[];
     /** Gold per point of unit cost (shop prices and selling). */
     readonly goldPerCost: number;
-    /** Sell refund = cost * goldPerCost * this. */
+    /** Sell refund = cost * goldPerCost * this (1: a unit sells for what it cost, 2026-12-07). */
     readonly sellRefund: number;
   };
   readonly economy: {
