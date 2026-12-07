@@ -5043,6 +5043,9 @@ h3 {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
+  /* Keep the numbers clear of the scroll bar, scrolling or not. */
+  scrollbar-gutter: stable;
+  padding-right: 10px;
 }
 .damage-meter .dm-row {
   display: grid;
