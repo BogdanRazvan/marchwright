@@ -91,11 +91,7 @@ describe('muster battles (AC-1.3)', () => {
 });
 
 describe('toll roads (AC-1.7)', () => {
-  const tolled = (
-    kind: 'gold' | 'health',
-    amount: number,
-    patch: Partial<RunState>,
-  ): { s: RunState; to: string } => {
+  const tolled = (kind: 'health', amount: number, patch: Partial<RunState>): { s: RunState; to: string } => {
     const s0 = newRun(ctx, 7);
     const from = s0.map.start[0]!;
     const to = s0.map.nodes[from]!.next[0]!;
@@ -115,13 +111,5 @@ describe('toll roads (AC-1.7)', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/last of your health/);
     expect(ok({ ...s, health: 11 }, { type: 'chooseNode', node: to }).health).toBe(1);
-  });
-
-  it('charges a gold toll, or refuses without the gold', () => {
-    const { s, to } = tolled('gold', 5, { gold: 4 });
-    const r = applyAction(ctx, s, { type: 'chooseNode', node: to });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error).toMatch(/5 gold/);
-    expect(ok({ ...s, gold: 9 }, { type: 'chooseNode', node: to }).gold).toBeLessThanOrEqual(4);
   });
 });

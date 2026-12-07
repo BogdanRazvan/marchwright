@@ -1,9 +1,11 @@
 import type { BranchFlavour, LaneThemeId, NodeType, SiteThemeId } from '../defs';
 import type { NodeId } from '../ids';
 
-/** The price of a road (spec 0059). */
-export type Toll =
-  { readonly kind: 'gold'; readonly amount: number } | { readonly kind: 'health'; readonly amount: number };
+/** The price of a road (spec 0059): health. Gold tolls went on 2026-12-07. */
+export interface Toll {
+  readonly kind: 'health';
+  readonly amount: number;
+}
 
 /** A promise a place makes about a later one: a quest camp, a bounty target, the caravan's shop. */
 export type MarkKind = 'camp' | 'bounty' | 'caravan';

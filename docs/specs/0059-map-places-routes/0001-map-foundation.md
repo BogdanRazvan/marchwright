@@ -26,9 +26,9 @@ contexts, streams, marks). The scaling tables stretch to 22 floors.
   `src/core/content.ts` and `src/ui/screens/FactionLibrary.tsx`.
 - **AC-1.6**: Enemy teams may field up to `teamSizeAt(floor)` + the muster slots every route has
   by that floor (so up to 9 in act 1 after floor 17, 11 in act 2). Bought slots stay your edge.
-- **AC-1.7**: Some roads carry a toll (rules below), drawn as a small coin (gold) or heart
-  (health) on the road and shown in the dock with its price. March is disabled with the reason
-  when you can't pay, or when a health toll would take your last health.
+- **AC-1.7**: Some roads carry a toll (rules below), drawn as a small heart (health) on the road
+  and shown in the dock with its price. March is disabled with the reason when the toll would
+  take your last health. (Gold tolls were removed on 2026-12-07; a save holding one walks it free.)
 - **AC-1.8**: From every node at least one toll free road leads on (checked over 500 seeds). Roads
   into a muster place are never tolled.
 - **AC-1.9**: (Superseded by spec 0060: the lanes keep routes apart, and the ravine and bridges are
@@ -50,8 +50,7 @@ contexts, streams, marks). The scaling tables stretch to 22 floors.
 
 **Map data** (`src/core/map/types.ts`):
 
-- `MapNode.tolls?: Readonly<Record<NodeId, Toll>>`, `Toll = { kind: 'gold'; amount: number } |
-{ kind: 'health'; amount: number }`: the price of the road to each child.
+- `MapNode.tolls?: Readonly<Record<NodeId, Toll>>`, `Toll = { kind: 'health'; amount: number }`: the price of the road to each child.
 - `MapNode.bridges?: readonly NodeId[]`: the children reached over a bridge.
 - `MapNode.mark?: { kind: 'camp' | 'bounty' | 'caravan'; from: NodeId }`: a promise mark and the
   place that set it (at most one per node).
@@ -62,7 +61,8 @@ contexts, streams, marks). The scaling tables stretch to 22 floors.
 the umbrella table); `treasureFloor` becomes `fixedFloors: { 1: 'battle', 7: 'muster', 10:
 'treasure', 17: 'muster', 21: 'rest' }`; add `ravine: { length: 4, startFrom: 11, startTo: 13 }`
 (so it spans 11 to 16 at most and never touches a fixed floor) and
-`tolls: { share: 0.12, gold: [3, 9], health: 10, healthShare: 0 }` (act 2: `healthShare: 0.3`).
+no tolls in act 1; act 2 `tolls: { share: 0.036, health: 10 }` (since 2026-12-07; was a gold
+toll on 12% of roads, health on 30% of those onto treasure, prisoner or watchtower).
 
 **Generation** (`src/core/map/generate.ts`), in this order:
 
@@ -80,10 +80,8 @@ the umbrella table); `treasureFloor` becomes `fixedFloors: { 1: 'battle', 7: 'mu
    in its window (camp: any node of kind battle, event, shop, rest or encounter 2 to 4 floors
    ahead; bounty: an elite 2 to 6 ahead; caravan: a shop 2 to 5 ahead) without a mark. Found →
    mark it (`map` stream picks among several). Not found → the place becomes a battle.
-6. Tolls: each road into a shop, treasure, prisoner, watchtower, caravan or bounty place becomes a
-   toll with chance `share`, unless it is its parent's last toll free road. Gold price =
-   `round(gold[0] + (gold[1] − gold[0]) × (floor − 1) / (floors − 2))`. With chance
-   `healthShare` the toll is `health` instead, and only onto treasure, prisoner or watchtower.
+6. Tolls: each road into a treasure, prisoner or watchtower place becomes a `health` toll with
+   chance `share`, unless it is its parent's last toll free road.
    Rests and muster places are never behind a toll.
 
 **Scaling tables**: a one time script stretches each 15 entry act table to 22 by linear
@@ -108,8 +106,7 @@ current node, or all start nodes when the path is empty (act 2's start).
 seal, cart, drawn in step 3 and 4) and faded closures; the dock shows tolls and the gives up line.
 `nodeLabel` / `nodeBlurb` get muster: "Muster: a battle; win or lose, +1 board slot."
 
-**Bot** (`src/tools/bot.ts`): `NODE_PREF` gains every new kind (weight 0 until its step); pays a
-gold toll when gold after ≥ 6; never takes a health toll under 40 health; at a fork prefers the
+**Bot** (`src/tools/bot.ts`): `NODE_PREF` gains every new kind (weight 0 until its step); never takes a health toll under 40 health; at a fork prefers the
 road that gives up the fewest shops and rests.
 
 ## Value sourcing
@@ -127,18 +124,18 @@ road that gives up the fewest shops and rests.
 ## Build plan
 
 1. [x] Kind table, fixed floors, muster collapse, ravine walk, second pass marks, tolls, `reach.ts`;
-   map tests (ravine never crossed and always has a bridge, a toll free road from every node,
-   muster single and reachable from all, fixed floors, the 60% share, marks unique), satisfies
-   **AC-1.1**, **AC-1.3**, **AC-1.8**, **AC-1.9**, **AC-1.11**
+       map tests (ravine never crossed and always has a bridge, a toll free road from every node,
+       muster single and reachable from all, fixed floors, the 60% share, marks unique), satisfies
+       **AC-1.1**, **AC-1.3**, **AC-1.8**, **AC-1.9**, **AC-1.11**
 2. [x] Stretch script and the 22 entry tables, rarity odds, content validation, satisfies **AC-1.2**
 3. [x] Slots: `boughtSlots`, `musterSlots`, `maxBoard`, enemy cap, satisfies **AC-1.3** to **AC-1.6**
 4. [x] Tolls in `chooseNode`, satisfies **AC-1.7**
 5. [x] Place event fields, battle context, `startPlaceBattle`, streams (no kind uses them yet),
-   satisfies **AC-1.11**
+       satisfies **AC-1.11**
 6. [ ] Map screen marks, fades, gives up line, toast; amend spec 0058, satisfies **AC-1.7**,
-   **AC-1.9**, **AC-1.10**, **AC-1.12**
+       **AC-1.9**, **AC-1.10**, **AC-1.12**
 7. [x] Bot, sim (this becomes the new baseline), `docs/PLAN.md`, `npm run check`, commit, satisfies
-   **AC-1.2**, **AC-1.5**
+       **AC-1.2**, **AC-1.5**
 
 ## Critical test scenarios
 

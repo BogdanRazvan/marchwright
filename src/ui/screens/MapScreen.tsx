@@ -829,17 +829,13 @@ function ScoutedLine({ seen, run }: { seen: Scouted; run: RunState }) {
   return null;
 }
 
-/** A toll on a road (spec 0059): a coin with its price, or a heart for a health toll. */
+/** A toll on a road (spec 0059): a heart with its price in health. */
 function TollMark({ x, y, toll }: { x: number; y: number; toll: Toll }) {
   return (
     <g className={`map-toll ${toll.kind}`} transform={`translate(${x},${y})`}>
       <title>{`Toll: ${tollLabel(toll)}`}</title>
-      {toll.kind === 'gold' ? (
-        <circle r={10} className="toll-coin" />
-      ) : (
-        <path d="M0 9L-9 0A5 5 0 0 1 0 -6A5 5 0 0 1 9 0Z" className="toll-heart" />
-      )}
-      <text y={toll.kind === 'gold' ? 4 : 2} textAnchor="middle" className="toll-num">
+      <path d="M0 9L-9 0A5 5 0 0 1 0 -6A5 5 0 0 1 9 0Z" className="toll-heart" />
+      <text y={2} textAnchor="middle" className="toll-num">
         {toll.amount}
       </text>
     </g>

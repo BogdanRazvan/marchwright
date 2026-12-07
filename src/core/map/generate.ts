@@ -26,17 +26,8 @@ const PROMISES: Partial<
   caravan: { mark: 'caravan', kinds: ['shop'], min: 2, max: 5 },
 };
 
-/** Places a road into may carry a toll; a health toll only onto the second list. */
-const TOLLABLE = new Set<NodeType>([
-  'shop',
-  'treasure',
-  'prisoner',
-  'watchtower',
-  'caravan',
-  'bounty',
-  'hoard',
-]);
-const HEALTH_TOLLABLE = new Set<NodeType>(['treasure', 'prisoner', 'watchtower']);
+/** Places a road into may carry a (health) toll. */
+const TOLLABLE = new Set<NodeType>(['treasure', 'prisoner', 'watchtower']);
 /** Kinds a fork's reroll never lands on: they make promises or belong to branches. */
 const NO_REROLL = new Set<NodeType>(['quest', 'hoard', 'bounty', 'caravan']);
 /** Kinds tried, in order, when a fork's reroll finds nothing in the act's weights. */
@@ -493,14 +484,7 @@ export function generateMap(
         const child = nodes[c];
         if (!child || !TOLLABLE.has(child.type) || free <= 1 || !rng.chance(tolls.share)) continue;
         free -= 1;
-        const [lo, hi] = tolls.gold;
-        priced[c] =
-          HEALTH_TOLLABLE.has(child.type) && rng.chance(tolls.healthShare)
-            ? { kind: 'health', amount: tolls.health }
-            : {
-                kind: 'gold',
-                amount: Math.round(lo + ((hi - lo) * (child.floor - 1)) / Math.max(1, floors - 2)),
-              };
+        priced[c] = { kind: 'health', amount: tolls.health };
       }
       if (Object.keys(priced).length) n.tolls = priced;
     }

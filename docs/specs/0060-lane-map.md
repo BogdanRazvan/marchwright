@@ -31,11 +31,13 @@ sideways, label free map.
 ## Requirements
 
 **User stories**:
+
 - As a player, I want each fork to offer places of different kinds, so the road I take changes my run.
 - As a player, I want to see what a lane and a side branch lean toward before I commit, so I can plan.
 - As a player, I want a risky branch to pay off with a prize I can see in advance.
 
 **Acceptance criteria**:
+
 - **AC-1**: Each act has exactly 3 lanes, on rows 1, 3 and 5 (of 7). Every lane has a place on every
   floor from 1 to 21. In act 1, floor 1 merges into the single first battle (`singleEntry`), which
   leads to all three lanes. Act 2 opens with three floor 1 battles, one per lane. Nothing is placed on
@@ -102,14 +104,14 @@ sideways, label free map.
   `MapNode`, no band or hatched road on the map, no ravine tests, no ravine checks in
   `src/core/content.ts`. `act.map.paths` is removed. Save version bumps once.
 - **AC-13**: Tolls keep their rules (a toll free road from every place, none into musters or rests).
-  `hoard` joins `TOLLABLE` (gold toll only).
+  `hoard` joins `TOLLABLE` (gold toll only; gold tolls went on 2026-12-07, so no more).
 - **AC-14**: Over 500 seeds per act: every place is reachable from the start and reaches the boss; AC-1
   to AC-9 and AC-13 hold. Separation metric: for each fork, the floors until its roads can first meet
   again. Every branch fork scores at least 4; the test logs the average over all forks, which must be
   at least 3.
 - **AC-15**: The bot (`src/tools/bot.ts`) ranks `hoard` near the top of `NODE_PREF` and takes a risky
   branch when its health is at least 50 and the hoard prize is gold or item. `npm run sim -- --runs
-  500` (full act 1 runs) is recorded before and after in `docs/PLAN.md`; the win rate moves by at most
+500` (full act 1 runs) is recorded before and after in `docs/PLAN.md`; the win rate moves by at most
   5 points, tuned only through `hoard` numbers, theme boosts and branch weights.
 - **AC-16**: The "Gives up" line counts only what the road not taken held: for each sibling road at the
   current fork, the places reachable through it within 6 floors that are not reachable through the
@@ -176,6 +178,7 @@ and 2 pass through row 2, between 2 and 3 through row 4.
 
 **Generation order** (`src/core/map/generate.ts`, every draw from the run's `map` stream, so seeds stay
 stable; the 30 layout tries are part of the contract):
+
 1. Deal themes to lanes (`rng.shuffle(act.map.lanes.themes)`).
 2. Lane spines: a node on each lane row for floors 1 to 21, roads lane place f to f + 1.
 3. Layout pass on the claim grid (AC-6): crossings per pair first (count from `crossings`, floors from
@@ -195,21 +198,22 @@ stable; the 30 layout tries are part of the contract):
 battle has no `lane`.
 
 **Data model sketch** (pure types, saved with the run):
+
 - `NodeType` gains `'hoard'`; act `kinds` lists it with weight 0 (only branches place it).
 - `MapNode`: remove `bridges`; add `lane?: 0 | 1 | 2` (absent on the merged first battle and the boss; a
   branch place keeps its parent lane), `branch?: { flavour: BranchFlavour; id: number }`,
   `prize?: HoardPrize` (hoard only).
 - `MapGraph`: remove `ravine`; add `lanes: readonly LaneThemeId[]` (theme id per lane index).
 - In `src/core` (types only): `LaneThemeId = 'gilded' | 'warpath' | 'wilds'`, `BranchFlavour = 'risky'
-  | 'mystery' | 'quest' | 'calm'`, `HoardPrize = 'gold' | 'item' | 'unit'`, and the `LaneTheme` /
+| 'mystery' | 'quest' | 'calm'`, `HoardPrize = 'gold' | 'item' | 'unit'`, and the `LaneTheme` /
   `FlavourDef` shapes.
 - `ActDef.map`: remove `ravine` and `paths`; add `lanes: { branches: [1, 2], rejoinNeighbour: 0.3,
-  branchSplit: 0.35, crossings: [2, 3], themes: LaneTheme[], flavours: Record<BranchFlavour,
-  FlavourDef> }`. The theme and flavour data (name, blurb, kinds, boost, signature, interior weights,
+branchSplit: 0.35, crossings: [2, 3], themes: LaneTheme[], flavours: Record<BranchFlavour,
+FlavourDef> }`. The theme and flavour data (name, blurb, kinds, boost, signature, interior weights,
   floor limits) is written once in `src/content/lanes.ts` and referenced by both act files, so
   `src/core` never imports content (it receives them through `ActDef`).
 - `config.places.hoard`: `{ gold: 12, goldPerFloor: 1.5, itemChoices: 3, prizeWeights: { gold: 4,
-  item: 3, unit: 2 } }`.
+item: 3, unit: 2 } }`.
 - `src/core/content.ts` validation: drop the ravine checks; check `branches` and `crossings` ranges,
   chances in 0 to 1, boosts above 0, every flavour signature inside its own floor limits.
 - `shiftMap` carries `lane`, `branch`, `prize` (they ride along in the spread); its ravine and bridge
@@ -217,29 +221,31 @@ battle has no `lane`.
 - `RUN_STATE_VERSION` bumps once (old saves are dropped, as spec 0059 set).
 
 **Interface surface**:
-| Function / surface | Inputs | Outputs |
-|---|---|---|
-| `generateMap(act, rng)` | act data, `map` stream | `MapGraph` with lanes, branches, prizes |
-| `chooseNode` on a hoard | node id | gold paid; or a `treasure` style pick of finished items; or the unit joins (its worth paid when full) |
-| `givesUp` (`src/core/map/reach.ts`) | map, from, pick | AC-16 rule; `hoard` is listed by kind |
-| Map card (`MapScreen.tsx`) | hovered node | adds "Lane: <name>, <blurb>" and on a branch "<flavour>: <blurb>"; a hoard shows its prize |
-| `nodeLabel` / `nodeBlurb` (`src/ui/format.ts`) | `hoard` | "Hoard: a guarded prize, <prize>" |
-| Hoard icon | new | a chest with a coin pile, drawn like the other place icons |
+
+| Function / surface                             | Inputs                 | Outputs                                                                                               |
+| ---------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------- |
+| `generateMap(act, rng)`                        | act data, `map` stream | `MapGraph` with lanes, branches, prizes                                                               |
+| `chooseNode` on a hoard                        | node id                | gold paid; or a `treasure` style pick of finished items; or the unit joins (its worth paid when full) |
+| `givesUp` (`src/core/map/reach.ts`)            | map, from, pick        | AC-16 rule; `hoard` is listed by kind                                                                 |
+| Map card (`MapScreen.tsx`)                     | hovered node           | adds "Lane: <name>, <blurb>" and on a branch "<flavour>: <blurb>"; a hoard shows its prize            |
+| `nodeLabel` / `nodeBlurb` (`src/ui/format.ts`) | `hoard`                | "Hoard: a guarded prize, <prize>"                                                                     |
+| Hoard icon                                     | new                    | a chest with a coin pile, drawn like the other place icons                                            |
 
 **Value sourcing**:
-| Action | Value | Source |
-|---|---|---|
-| map gen | lane themes | `act.map.lanes.themes` shuffled on the `map` stream |
-| map gen | branch count, side, length, flavour, rejoin, diverging end | `act.map.lanes` + `map` stream, limits in AC-3 to AC-5 |
-| map gen | crossing count, floors, direction | `act.map.lanes.crossings`, the AC-3 legal set, `map` stream |
-| map gen | lane kinds | `act.map.kinds` × theme `boost`, quest weight 0 |
-| map gen | branch kinds | `act.map.lanes.flavours[f]` signature and interior weights |
-| map gen | hoard prize kind | `config.places.hoard.prizeWeights` + `map` stream |
-| hoard arrival | gold | `hoard.gold + hoard.goldPerFloor × act floor`, rounded |
-| hoard arrival | items | `rollItemOffer` over finished items, floor rarity plus one tier, `itemChoices`, `rewards` stream |
-| hoard arrival | unit | `playerUnitPool` at `prisonerRarity(ctx, act, floor)`, `places` stream |
-| map card | lane and flavour text | theme and flavour name and blurb, by `node.lane` → `map.lanes` and `node.branch.flavour` |
-| dock | gives up line | `givesUp` with the AC-16 rule |
+
+| Action        | Value                                                      | Source                                                                                           |
+| ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| map gen       | lane themes                                                | `act.map.lanes.themes` shuffled on the `map` stream                                              |
+| map gen       | branch count, side, length, flavour, rejoin, diverging end | `act.map.lanes` + `map` stream, limits in AC-3 to AC-5                                           |
+| map gen       | crossing count, floors, direction                          | `act.map.lanes.crossings`, the AC-3 legal set, `map` stream                                      |
+| map gen       | lane kinds                                                 | `act.map.kinds` × theme `boost`, quest weight 0                                                  |
+| map gen       | branch kinds                                               | `act.map.lanes.flavours[f]` signature and interior weights                                       |
+| map gen       | hoard prize kind                                           | `config.places.hoard.prizeWeights` + `map` stream                                                |
+| hoard arrival | gold                                                       | `hoard.gold + hoard.goldPerFloor × act floor`, rounded                                           |
+| hoard arrival | items                                                      | `rollItemOffer` over finished items, floor rarity plus one tier, `itemChoices`, `rewards` stream |
+| hoard arrival | unit                                                       | `playerUnitPool` at `prisonerRarity(ctx, act, floor)`, `places` stream                           |
+| map card      | lane and flavour text                                      | theme and flavour name and blurb, by `node.lane` → `map.lanes` and `node.branch.flavour`         |
+| dock          | gives up line                                              | `givesUp` with the AC-16 rule                                                                    |
 
 **Key invariants**: no cell claimed twice; no two roads cross; every place reachable from the start
 and reaching the boss; children of a fork differ in kind; quests only open quest branches; 2 musters on
@@ -248,6 +254,7 @@ every route; all draws on the `map` stream.
 **Security model**: not applicable (single player, local state).
 
 **Critical test scenarios** (`tests/map.test.ts`, rewritten):
+
 - 500 seeds × 2 acts: lanes, fixed floors per lane, reachability, claim grid, empty rows 2 and 4 on
   floor 21, fallback never fires, verifies **AC-1**, **AC-2**, **AC-6**
 - 500 seeds: crossings per pair in [2, 3], legal floors only, 2 apart, never lanes 1 and 3, verifies
@@ -278,22 +285,25 @@ every route; all draws on the `map` stream.
    flavour and prize lines to the card, satisfies **AC-7**, **AC-8**, **AC-10**, **AC-12**
 7. Tests (map, muster, routes, reach) over 500 seeds, satisfies **AC-14**
 8. Bot (`NODE_PREF`, risky branch rule), sim before and after into `docs/PLAN.md`, tune, `npm run
-   check`, satisfies **AC-15**
+check`, satisfies **AC-15**
 
 ## Consequences
 
 **Positive**:
+
 - Every fork is a designed choice with a name; lanes give a plan from the first fight.
 - The empty ravine box and hatched bridges disappear; the map reads cleaner.
 - No more forced meeting points, as you asked.
 
 **Negative / tradeoffs**:
+
 - Rewrites the map generator and its tests; seeds no longer reproduce old maps.
 - Fewer total places per act than six merging walkers on some seeds, so place counts per kind shift;
   the sim pass covers that.
 - Quest places become rarer (one per quest branch), on purpose.
 
 **Neutral**:
+
 - Old saves are dropped (version bump), as spec 0059 already does.
 - Spec 0059 step 2's ravine parts (AC-1.9) and the muster collapse in AC-1.3 are superseded by this
   spec; the muster battle and its slot stay.
@@ -301,7 +311,7 @@ every route; all draws on the `map` stream.
 ## Follow-up
 
 - [x] Amend spec 0059 (`0001-map-foundation.md`): mark AC-1.9 and the collapse half of AC-1.3 as
-  superseded by 0060.
+      superseded by 0060.
 - [x] Amend spec 0058's acceptance: the ravine band is no longer one of the allowed marks.
 - [ ] Playtest one act after the build and log in `docs/PLAN.md` whether forks feel different.
 
@@ -323,4 +333,3 @@ Your calls while building, recorded so the spec matches the code (numbers in `do
   places until a crossing could lead back.
 - **AC-9 fallback:** when no reroll fits a place's own rules, the clash stays rather than breaking a
   neighbour ban or a floor window (500 seed tests find none).
-

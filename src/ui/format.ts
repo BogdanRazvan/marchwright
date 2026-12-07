@@ -303,9 +303,9 @@ export function prizeLabel(prize: HoardPrize, gold: number): string {
   return 'a rare unit that joins you';
 }
 
-/** "5 gold" or "10 health": the price of a toll road (spec 0059). */
+/** "10 health": the price of a toll road (spec 0059). */
 export function tollLabel(t: Toll): string {
-  return `${t.amount} ${t.kind === 'gold' ? 'gold' : 'health'}`;
+  return `${t.amount} health`;
 }
 
 /** "=3" for exact thresholds, "3+" otherwise. */

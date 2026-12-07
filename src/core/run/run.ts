@@ -529,29 +529,29 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 }
 
 /**
- * Why the road to `to` can't be taken, or null when it can (spec 0059): a gold toll needs the gold, and a
- * health toll never takes the last of your health.
+ * Why the road to `to` can't be taken, or null when it can (spec 0059): a toll never takes the last of
+ * your health.
  */
 export function tollBlocked(s: RunState, to: NodeId): string | null {
   const toll = tollTo(s, to);
   if (!toll) return null;
-  if (toll.kind === 'gold' && s.gold < toll.amount) return `The toll is ${toll.amount} gold`;
-  if (toll.kind === 'health' && toll.amount >= s.health) return 'The toll would cost the last of your health';
+  if (toll.amount >= s.health) return 'The toll would cost the last of your health';
   return null;
 }
 
 /** The toll on the road from where you stand to `to`, if it has one. */
 export function tollTo(s: Pick<RunState, 'map' | 'path'>, to: NodeId): Toll | null {
   const from = s.path[s.path.length - 1];
-  return (from !== undefined ? s.map.nodes[from]?.tolls?.[to] : undefined) ?? null;
+  const toll = from !== undefined ? s.map.nodes[from]?.tolls?.[to] : undefined;
+  // A save from before gold tolls went may still hold one: that road is free now.
+  return toll && (toll.kind as string) === 'health' ? toll : null;
 }
 
 function payToll(s: Draft, to: NodeId): void {
   const why = tollBlocked(s, to);
   if (why) fail(why);
   const toll = tollTo(s, to);
-  if (toll?.kind === 'gold') s.gold -= toll.amount;
-  if (toll?.kind === 'health') s.health -= toll.amount;
+  if (toll) s.health -= toll.amount;
 }
 
 /**

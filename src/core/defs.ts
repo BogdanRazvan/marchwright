@@ -505,15 +505,12 @@ export interface ActDef {
     /** Excursion gates and the sites behind them (spec 0071). Absent: none. */
     readonly sites?: SitesDef;
     /**
-     * Toll roads (spec 0059): each road into a tollable place is tolled with chance `share`, gold rising
-     * from `gold[0]` to `gold[1]` over the act; with chance `healthShare` a toll costs `health` instead
-     * (only onto treasure, prisoner or watchtower). Absent: none.
+     * Toll roads (spec 0059): each road into a treasure, prisoner or watchtower is tolled with chance
+     * `share`, costing `health`. Absent: none. (Gold tolls went on 2026-12-07.)
      */
     readonly tolls?: {
       readonly share: number;
-      readonly gold: readonly [number, number];
       readonly health: number;
-      readonly healthShare: number;
     };
   };
   /** Commons enemies are bought from; they evolve along the units' own evolution choices. */

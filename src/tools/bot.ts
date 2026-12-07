@@ -227,8 +227,8 @@ const NODE_PREF: readonly NodeType[] = [
   'boss',
   'excursion',
 ];
-/** The bot pays a gold toll only when this much is left after it, and a health toll only above `TOLL_HEALTH`. */
-const TOLL_GOLD_LEFT = 6;
+/** The bot pays a ransom or bribe only when this much gold is left after it, and a health toll only above `TOLL_HEALTH`. */
+const GOLD_LEFT = 6;
 const TOLL_HEALTH = 40;
 /** A risky branch (spec 0060): taken at this much health or more, when its hoard holds gold or items. */
 const RISKY_HEALTH = 50;
@@ -254,12 +254,12 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       const gate = all.find((id) => s.map.nodes[id]?.type === 'excursion');
       if (gate !== undefined && s.health > ctx.config.run.health / 2)
         return act(ctx, s, { type: 'chooseNode', node: gate });
-      // Tolls (spec 0059): pay gold only with some left after, health only while healthy.
+      // Tolls (spec 0059): pay health only while healthy.
       const affordable = (id: string): boolean => {
         const toll = tollTo(s, id);
         if (!toll) return true;
         if (tollBlocked(s, id)) return false;
-        return toll.kind === 'gold' ? s.gold - toll.amount >= TOLL_GOLD_LEFT : s.health >= TOLL_HEALTH;
+        return s.health >= TOLL_HEALTH;
       };
       const opts = all.filter(affordable);
       const from = s.path[s.path.length - 1] ?? null;
@@ -439,7 +439,7 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   if (r.kind === 'prisoner') {
     const [pass, pay, fight] = [0, 1, 2];
     if (open(pass)) return choose(pass);
-    if (open(pay) && s.gold - ransomOf(ctx, r.unit) >= TOLL_GOLD_LEFT) return choose(pay);
+    if (open(pay) && s.gold - ransomOf(ctx, r.unit) >= GOLD_LEFT) return choose(pay);
     const a = currentAct(ctx, s);
     const floor = localFloor(ctx, a.id, s.map.nodes[ph.node]?.floor ?? 1);
     const guards = (a.scaling.battleBudget[floor - 1] ?? 0) * ctx.config.places.prisoner.guardMult;
@@ -474,7 +474,7 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   if (open(duel) && best.length === size && ours > theirs)
     return act(ctx, s, { type: 'eventChoose', index: duel, uids: best.map((u) => u.uid) });
   const floor = s.map.nodes[ph.node]?.floor ?? 1;
-  if (open(bribe) && s.gold >= bribePrice(ctx, s, floor) + TOLL_GOLD_LEFT) return choose(bribe);
+  if (open(bribe) && s.gold >= bribePrice(ctx, s, floor) + GOLD_LEFT) return choose(bribe);
   return choose(fight);
 }
 

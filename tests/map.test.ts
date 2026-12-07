@@ -315,7 +315,7 @@ describe('map generation', () => {
     expect(fights / all).toBeGreaterThanOrEqual(0.55);
   });
 
-  it('leaves a toll free road on from every node, never tolls a rest or muster (AC-1.8)', () => {
+  it('leaves a toll free road on from every node, tolls only in health onto a treasure, prisoner or watchtower (AC-1.8)', () => {
     let tolls = 0;
     let health = 0;
     for (const m of maps)
@@ -329,25 +329,14 @@ describe('map generation', () => {
           tolls++;
           const child = m.nodes[c]!;
           expect(n.next).toContain(c);
-          expect(['shop', 'treasure', 'prisoner', 'watchtower', 'caravan', 'bounty', 'hoard']).toContain(
-            child.type,
-          );
-          if (t.kind === 'health') {
-            health++;
-            expect(['treasure', 'prisoner', 'watchtower']).toContain(child.type);
-          } else {
-            expect(t.amount).toBeGreaterThanOrEqual(3);
-            expect(t.amount).toBeLessThanOrEqual(9);
-          }
+          expect(['treasure', 'prisoner', 'watchtower']).toContain(child.type);
+          expect(t.kind).toBe('health');
+          health++;
         }
       }
-    expect(tolls).toBeGreaterThan(0);
-    // Act 1 has no health tolls; act 2 has some.
-    expect(
-      act1Maps.some((m) =>
-        nodesOf(m).some((n) => Object.values(n.tolls ?? {}).some((t) => t.kind === 'health')),
-      ),
-    ).toBe(false);
+    expect(tolls).toBe(health);
+    // Act 1 has no tolls; act 2 has some.
+    expect(act1Maps.some((m) => nodesOf(m).some((n) => Object.keys(n.tolls ?? {}).length > 0))).toBe(false);
     expect(health).toBeGreaterThan(0);
   });
 

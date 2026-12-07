@@ -2627,11 +2627,6 @@ h3 {
 .map-toll {
   pointer-events: auto;
 }
-.toll-coin {
-  fill: var(--gold);
-  stroke: #5a3d12;
-  stroke-width: 1.5;
-}
 .toll-heart {
   fill: var(--life);
   stroke: #3b120c;
@@ -2639,15 +2634,9 @@ h3 {
 }
 .toll-num {
   font: 700 11px var(--font-body, sans-serif);
-  fill: #1d1508;
-}
-.map-toll.health .toll-num {
   fill: #fff4e6;
 }
 .map-dock-toll b {
-  color: var(--gold);
-}
-.map-dock-toll.health b {
   color: var(--life);
 }
 .map-node .seal {
@@ -2920,9 +2909,6 @@ h3 {
 }
 .scout-fact {
   font-size: 16px;
-}
-.scout-card .map-dock-toll.gold b {
-  color: #7a4f16;
 }
 .scout-card .map-dock-toll.health b {
   color: #8e2e1c;

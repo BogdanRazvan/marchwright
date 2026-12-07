@@ -2842,3 +2842,12 @@ its rows of earth showing through.
 - Rarity ribbons read in capitals (COMMON, RARE): `text-transform: uppercase`, 12px, a little letter spacing.
 - Rarity ribbons use the display font of the unit names (its small capitals), 15px, instead of forced capitals.
 - The rarity label moves from a corner tab to a small pill astride the top edge, the cost medallion's twin: paper face, a rim in the rarity colour, ink mixed from it.
+
+## Change: no gold tolls (2026-12-07)
+
+- Map roads no longer cost gold. Act 1 has no tolls; act 2 keeps its health tolls onto treasure,
+  prisoner and watchtower places, as often as before (`share: 0.036`, was 0.12 × `healthShare` 0.3).
+  `Toll` is health only; a save holding a gold toll walks that road free. The coin mark, the gold
+  toll styles and the bot's gold toll rule went with it.
+- `npm run sim -- --runs 500`: win rate 32.0% → 30.6% (act 1 cleared 58.8% → 58.8%; act 2 maps draw
+  differently now, within noise).

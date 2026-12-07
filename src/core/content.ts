@@ -306,9 +306,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         p.push(`${w}: theme ${t.id} rules out every branch flavour`);
     if (m.tolls) {
       const t = m.tolls;
-      if (!(t.share >= 0 && t.share <= 1 && t.healthShare >= 0 && t.healthShare <= 1))
-        p.push(`${w}: toll shares must be 0 to 1`);
-      if (t.gold[0] < 1 || t.gold[1] < t.gold[0] || t.health < 1) p.push(`${w}: bad toll prices`);
+      if (!(t.share >= 0 && t.share <= 1)) p.push(`${w}: toll share must be 0 to 1`);
+      if (t.health < 1) p.push(`${w}: bad toll price`);
     }
     // Every floor-indexed act table has one entry per floor (spec 0059).
     const sc = act.scaling;

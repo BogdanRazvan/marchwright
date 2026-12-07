@@ -29,7 +29,6 @@ export const act1: ActDef = {
     fixedFloors: { 1: 'battle', 7: 'muster', 10: 'treasure', 17: 'muster', 21: 'rest' },
     lanes,
     sites,
-    tolls: { share: 0.12, gold: [3, 9], health: 10, healthShare: 0 },
   },
   // Templars and the Eastern Dynasty (the factions with drawn characters); costs 1-2 for battles,
   // 2-4 for elites.
