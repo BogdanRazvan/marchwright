@@ -314,8 +314,15 @@ export function hill(x: number, y: number, s: number, season: Season): string {
   return `<path d="${d}" fill="${fill}"${ink(0.8)}/><path d="M${f1(x + s * 0.15)} ${f1(y - s * 0.55)}C${f1(x + s * 0.55)} ${f1(y - s * 0.5)} ${f1(x + s * 0.85)} ${f1(y - s * 0.2)} ${f1(x + s)} ${f1(y)}L${f1(x + s * 0.3)} ${f1(y)}Z" fill="rgba(40,30,15,.26)"/>${hatch}`;
 }
 
-/** A puffy white cloud with an inked edge and a grey underside, centred on (0, 0) so it can drift. */
-export function cloudPuff(s: number, r: () => number): string {
+/**
+ * A puffy cloud with an inked edge and a grey underside, centred on (0, 0) so it can drift. A rain or snow
+ * cloud is heavier grey; `shade` is just its outline in one dark tone, for the shadow it casts.
+ */
+export function cloudPuff(
+  s: number,
+  r: () => number,
+  tone: 'fair' | 'rain' | 'snow' | 'shade' = 'fair',
+): string {
   const puffs: [number, number, number][] = [];
   const n = 4 + Math.floor(r() * 3);
   for (let i = 0; i < n; i++) {
@@ -328,5 +335,12 @@ export function cloudPuff(s: number, r: () => number): string {
   }
   const circles = (grow: number, dy = 0): string =>
     puffs.map(([cx, cy, pr]) => `<circle cx="${f1(cx)}" cy="${f1(cy + dy)}" r="${f1(pr + grow)}"/>`).join('');
-  return `<g fill="${INK}" opacity=".5">${circles(1.1)}</g><g fill="#d8d6cf">${circles(0)}</g><g fill="#fffdf6">${circles(-0.5, -s * 0.12)}</g>`;
+  if (tone === 'shade') return `<g fill="#1e2818">${circles(0)}</g>`;
+  const [under, top] =
+    tone === 'rain'
+      ? ['#6f747c', '#a3a8b0']
+      : tone === 'snow'
+        ? ['#a9b0b8', '#d6dbe0']
+        : ['#d8d6cf', '#fffdf6'];
+  return `<g fill="${INK}" opacity=".5">${circles(1.1)}</g><g fill="${under}">${circles(0)}</g><g fill="${top}">${circles(-0.5, -s * 0.12)}</g>`;
 }

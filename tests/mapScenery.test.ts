@@ -91,6 +91,35 @@ describe('illuminated act map', () => {
     expect(towers).toBeGreaterThanOrEqual(10);
   });
 
+  // Spec 0088: the land moves: clouds of many sizes with shadows and some rain, ambling herds and
+  // wildlife, carts on the roads.
+  it('gives every cloud a shadow, varies their sizes and lets some rain', () => {
+    let rainy = 0;
+    for (const { s } of maps) {
+      const clouds = [...s.air.matchAll(/class="ml-cloud"/g)].length;
+      expect(clouds).toBeGreaterThanOrEqual(4);
+      expect([...s.air.matchAll(/class="ml-cloud-shadow"/g)].length).toBe(clouds);
+      if (s.air.includes('class="ml-rain')) rainy++;
+      const sizes = new Set([...s.air.matchAll(/<g class="ml-cloud-shadow"[^>]*>/g)].map((m) => m[0]));
+      expect(sizes.size).toBeGreaterThan(1);
+    }
+    expect(rainy).toBeGreaterThan(maps.length / 2);
+  });
+
+  it('sets herds and wildlife ambling, and carts on the roads clear of the places', () => {
+    for (const { s } of maps) {
+      expect(s.land).not.toContain('ml-wander');
+      expect([...s.sky.matchAll(/class="ml-wander/g)].length).toBeGreaterThan(5);
+      expect(s.sky).toContain('ml-gait-hop');
+      const carts = [...s.air.matchAll(/class="ml-cart" style="[^"]*--a:([\d.]+)%;--b:([\d.]+)%/g)];
+      expect(carts.length).toBeGreaterThan(0);
+      for (const [, a, b] of carts) {
+        expect(Number(a)).toBeGreaterThan(5);
+        expect(Number(b)).toBeLessThan(95);
+      }
+    }
+  });
+
   it('draws a mountain range on most maps, clouds in the air and a field patchwork', () => {
     let fells = 0;
     for (const { s } of maps) {

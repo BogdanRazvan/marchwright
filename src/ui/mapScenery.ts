@@ -7,10 +7,8 @@
  * air over the map: birds, falling petals, leaves or snow, the barge, the mill wheel).
  */
 import {
-  beast,
   border,
   church,
-  cloudPuff,
   fibres,
   fruitTree,
   haystack,
@@ -28,7 +26,21 @@ import {
   tower,
   windmill,
 } from './mapLandmarks';
-import type { Pt } from './mapRoads';
+import {
+  CART_LOAD,
+  cart,
+  cartOnRoad,
+  cloudWithShadow,
+  deer,
+  duck,
+  fox,
+  grazer,
+  LIFE_DEFS,
+  rabbit,
+  roadLength,
+  wander,
+} from './mapLife';
+import { roadPath, type Pt } from './mapRoads';
 import { mixFor, reach, standingTree, WOOD_KINDS, type Species, type WoodKind } from './mapTrees';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -533,6 +545,8 @@ function drawFresh(inp: SceneryInput): Scenery {
   const pick = <T>(list: readonly T[], k: number): T => list[hash(S, k) % list.length] as T;
   let marks = '';
   let marksAir = '';
+  /** Ground life that moves (spec 0088): drawn in the sky layer, under the places, so the land stays still. */
+  let life = '';
   const labels: [number, number, string, number, boolean][] = [];
   /** Names a landmark at the first of its spots (below, above, then beside it) where the name lies on free ground. */
   const named = (
@@ -678,14 +692,18 @@ function drawFresh(inp: SceneryInput): Scenery {
     const at = spot(pw / 2 + 4, ph / 2 + 4, 6, 300);
     if (!at) continue;
     const a = rL() * 16 - 8;
-    let herd = '';
     const n = L.ice ? 2 : pw > 90 ? 5 : 4;
+    const gap = pw / (n + 0.6);
     for (let j = 0; j < n; j++) {
-      const bx = at.x + (j - (n - 1) / 2) * (pw / (n + 0.6));
+      const bx = at.x + (j - (n - 1) / 2) * gap;
       const by = at.y + (rL() - 0.5) * ph * 0.4;
-      herd += beast(bx, by, j % 3 === 2 ? 'sheep' : 'cow', rL() > 0.7, rL() > 0.5);
+      const left = rL() > 0.5;
+      // Spec 0088: each beast ambles a little way along the pasture and back, grazing as it goes.
+      const step = gap * (0.35 + rL() * 0.25) * (left ? -1 : 1);
+      const body = grazer(j % 3 === 2 ? 'sheep' : 'cow', rL() > 0.7, left);
+      life += wander(bx, by, step, 26 + rL() * 20, rL() * 40, body);
     }
-    marks += pasture(at.x, at.y, pw, ph, a, grass, L.ice) + herd;
+    marks += pasture(at.x, at.y, pw, ph, a, grass, L.ice);
     items.push({ x: at.x, y: at.y, kind: 'field', w: pw, h: ph, ang: a });
     take(at.x, at.y, pw / 2 + 4, ph / 2 + 4);
   }
@@ -886,24 +904,110 @@ function drawFresh(inp: SceneryInput): Scenery {
     defs +
     `<rect width="${w}" height="${h}" fill="${L.base}"/>${fields}<rect width="${w}" height="${h}" filter="url(#ml-grain)" opacity=".35"/>${fibres(w, h)}${clearing}${river}${reeds}${banks}${marks}${houses}${mill}${labels.map((l) => label(...l)).join('')}${light}${border(w, h)}`;
 
-  // The sky layer: flowing water, the bridges over it, and cloud shadows sliding by.
+  // Spec 0088: wildlife on the open ground, carts on the roads and ducks on the river.
+  const rW = rng(S + 1210);
+  const free = (m: number): Pt | null => {
+    for (let i = 0; i < 300; i++) {
+      const x = 60 + rW() * (w - 120);
+      const y = 80 + rW() * (h - 190);
+      if (isFree(x, y, m) && !near(x, y, rw / 2 + 14)) return { x, y };
+    }
+    return null;
+  };
+  const sign = (): number => (rW() > 0.5 ? 1 : -1);
+  for (let i = 0, n = Math.round(5 * area) + 3; i < n; i++) {
+    const at = free(14);
+    if (!at) continue;
+    const d = sign();
+    life += wander(
+      at.x,
+      at.y,
+      d * (14 + rW() * 14),
+      9 + rW() * 6,
+      rW() * 15,
+      `<g transform="scale(${d} 1)">${rabbit(L.ice)}</g>`,
+      'hop',
+    );
+  }
+  for (const wd of woods.slice(0, Math.round(2 * area) + 1)) {
+    const d = sign();
+    const x = wd.x + d * (wd.rad + 14);
+    const y = wd.y + wd.rad * 0.4;
+    if (!isFree(x, y, 10) || near(x, y, rw / 2 + 14)) continue;
+    life += wander(
+      x,
+      y,
+      -d * (20 + rW() * 16),
+      30 + rW() * 16,
+      rW() * 40,
+      `<g transform="scale(${-d} 1)">${deer(L.ice)}</g>`,
+    );
+  }
+  {
+    const at = free(30);
+    if (at) {
+      const d = sign();
+      life += wander(
+        at.x,
+        at.y,
+        d * (50 + rW() * 40),
+        22 + rW() * 8,
+        rW() * 30,
+        `<g transform="scale(${d} 1)">${fox()}</g>`,
+        'trot',
+      );
+    }
+  }
+  if (!L.ice && pts.length >= 4) {
+    const path = smooth(pts);
+    for (let i = 0; i < 3; i++)
+      life += `<g class="ml-duck" style="offset-path:path('${path}');animation-delay:-${f1(i * 1.6 + rW() * 60)}s"><g transform="translate(${i * 9} ${(i % 2) * 3 - 3})">${duck()}</g></g>`;
+  }
+  const longRoads = roads
+    .map((r) => ({ ...r, len: roadLength(r.a, r.b) }))
+    .filter((r) => r.len > 150)
+    .sort((p, q) => hash(S, Math.round(p.a.x + p.b.y)) - hash(S, Math.round(q.a.x + q.b.y)));
+  let carts = '';
+  for (const r of longRoads.slice(0, Math.round(3 * area) + 2)) {
+    // A cart always goes right first, so it draws facing its way.
+    const [a, b] = r.a.x <= r.b.x ? [r.a, r.b] : [r.b, r.a];
+    carts += cartOnRoad(
+      roadPath(a, b),
+      r.len,
+      44,
+      36 + rW() * 24,
+      rW() * 60,
+      cart(CART_LOAD[season], rW() > 0.5),
+    );
+  }
+
+  // The sky layer: flowing water, the bridges over it, and the ground life.
   const flow = L.ice
     ? ''
     : `<path class="ml-flow" d="${rd}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 26" opacity=".55"/>`;
-  const cloudOp = L.ice || version === 'light' ? 0.6 : 1;
-  const clouds = `<defs><radialGradient id="ml-cloud"><stop offset="0" stop-color="#1e2818" stop-opacity=".2"/><stop offset=".6" stop-color="#1e2818" stop-opacity=".12"/><stop offset="1" stop-color="#1e2818" stop-opacity="0"/></radialGradient></defs><g opacity="${cloudOp}">${Array.from({ length: Math.max(3, Math.round(4 * Math.sqrt(area))) }, (_, i) => `<ellipse class="ml-cloud" cx="0" cy="${f1(h * (0.2 + (i % 2) * 0.45) + (hash(S, i) % 80))}" rx="${f1(220 * Math.sqrt(area / 2) + 120)}" ry="${f1(110 * Math.sqrt(area / 2) + 60)}" fill="url(#ml-cloud)" style="animation-delay:-${i * 25}s"/>`).join('')}</g>`;
-  const sky = flow + glint + bridges + clouds;
-  // White clouds high above their shadows, drifting with them (spec 0075).
+  const sky = flow + glint + bridges + life;
+  // Spec 0088: clouds of many sizes, each with its shadow on the land below it; about one in three is a
+  // darker rain cloud (snow in winter). Big clouds drift slower.
   const rC = rng(S + 940);
-  const puffs = Array.from({ length: Math.max(3, Math.round(4 * Math.sqrt(area))) }, (_, i) => {
-    const cy = h * (0.2 + (i % 2) * 0.45) + (hash(S, i) % 80);
-    const sz = 20 + rC() * 12;
-    return `<g class="ml-cloud" style="animation-delay:-${i * 25}s"><g transform="translate(-70 ${f1(cy - 130)})" opacity=".82">${cloudPuff(sz, rC)}</g></g>`;
-  }).join('');
+  const puffs =
+    LIFE_DEFS +
+    Array.from({ length: Math.max(4, Math.round(5 * Math.sqrt(area))) }, (_, i) => {
+      const sz = 12 + rC() * 34;
+      const cy = 40 + ((h - 220) * (i + rC() * 0.8)) / Math.max(4, Math.round(5 * Math.sqrt(area)));
+      const rain = rC() < 0.34;
+      const dur = 90 + sz * 2.4 + rC() * 30;
+      return cloudWithShadow(cy, sz, rain, L.ice, dur, rC() * dur, rC);
+    }).join('');
 
   // The air: birds, falling things, the barge and fish rings, the mill wheel.
   const air =
-    wheel + marksAir + puffs + water(season, pts, L.ice) + fall(season, w, S) + birds(season, w, h, S);
+    wheel +
+    marksAir +
+    carts +
+    puffs +
+    water(season, pts, L.ice) +
+    fall(season, w, S) +
+    birds(season, w, h, S);
 
   return {
     season,

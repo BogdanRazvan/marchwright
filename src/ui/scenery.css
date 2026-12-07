@@ -230,3 +230,173 @@
     transform: rotate(2.5deg);
   }
 }
+
+/* Spec 0088: the land's moving life. Herds, deer, rabbits and a fox amble out and back; carts walk the
+   roads; ducks paddle the river; clouds trail their shadows and rain. Still when motion is reduced. */
+.ml-face,
+.ml-graze,
+.ml-trot,
+.ml-wheel-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ml-graze {
+  transform-origin: 50% 100%;
+}
+.ml-cart {
+  offset-rotate: 0deg;
+}
+.ml-duck {
+  offset-rotate: 0deg;
+  offset-distance: 40%;
+}
+.ml-rain {
+  fill: none;
+  stroke: #6f8aa6;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-dasharray: 5 9;
+}
+.ml-rain.snow {
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-dasharray: 0.1 10;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ml-wander {
+    animation: ml-wander 30s ease-in-out infinite;
+  }
+  .ml-wander.ml-gait-hop {
+    animation-name: ml-hop;
+    animation-timing-function: linear;
+  }
+  .ml-face {
+    animation: ml-face 30s step-end infinite;
+  }
+  .ml-graze {
+    animation: ml-graze 7s ease-in-out infinite;
+  }
+  .ml-trot {
+    animation: ml-trot 0.5s ease-in-out infinite alternate;
+  }
+  .ml-wheel-spin {
+    animation: ml-spin 1.6s linear infinite;
+  }
+  .ml-cart {
+    animation: ml-cart 45s ease-in-out infinite;
+  }
+  .ml-duck {
+    animation: ml-barge 160s linear infinite;
+  }
+  .ml-rain {
+    animation: ml-rain 0.7s linear infinite;
+  }
+  .ml-rain.snow {
+    animation-duration: 3s;
+  }
+}
+/* Walk out, stop, walk back, stop. */
+@keyframes ml-wander {
+  0%,
+  8% {
+    transform: translateX(0);
+  }
+  42%,
+  58% {
+    transform: translateX(var(--dx));
+  }
+  92%,
+  100% {
+    transform: translateX(0);
+  }
+}
+/* Turn round at the far end and again at home. */
+@keyframes ml-face {
+  0% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(-1);
+  }
+}
+/* Hop out in four bounds, sit, hop back. */
+@keyframes ml-hop {
+  0%,
+  30% {
+    transform: translate(0, 0);
+  }
+  32.5% {
+    transform: translate(calc(var(--dx) * 0.125), -4px);
+  }
+  35% {
+    transform: translate(calc(var(--dx) * 0.25), 0);
+  }
+  37.5% {
+    transform: translate(calc(var(--dx) * 0.375), -4px);
+  }
+  40% {
+    transform: translate(calc(var(--dx) * 0.5), 0);
+  }
+  42.5% {
+    transform: translate(calc(var(--dx) * 0.625), -4px);
+  }
+  45% {
+    transform: translate(calc(var(--dx) * 0.75), 0);
+  }
+  47.5% {
+    transform: translate(calc(var(--dx) * 0.875), -4px);
+  }
+  50%,
+  80% {
+    transform: translate(var(--dx), 0);
+  }
+  82.5% {
+    transform: translate(calc(var(--dx) * 0.75), -4px);
+  }
+  85% {
+    transform: translate(calc(var(--dx) * 0.5), 0);
+  }
+  87.5% {
+    transform: translate(calc(var(--dx) * 0.25), -4px);
+  }
+  90%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+/* Head down to the grass now and then. */
+@keyframes ml-graze {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  68%,
+  88% {
+    transform: rotate(var(--g, 7deg));
+  }
+}
+@keyframes ml-trot {
+  to {
+    transform: translateY(-0.8px);
+  }
+}
+@keyframes ml-cart {
+  0%,
+  5% {
+    offset-distance: var(--a);
+  }
+  45%,
+  55% {
+    offset-distance: var(--b);
+  }
+  95%,
+  100% {
+    offset-distance: var(--a);
+  }
+}
+@keyframes ml-rain {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
