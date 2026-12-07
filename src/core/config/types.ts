@@ -92,6 +92,18 @@ export interface GameConfig {
     /** Extra dodge against ranged attacks while standing in forest. */
     readonly forestRangedDodge: number;
   };
+  /** Fight events (spec 0095): a traveler or the weather at the start of a fight. */
+  readonly fightEvents: {
+    /** Chance a battle, elite or muster place opens with one. */
+    readonly chance: number;
+    /** A traveler's price on top of his unit's cost, in gold. */
+    readonly travelerFee: number;
+    /** Gold for winning with the traveler on the enemy side. */
+    readonly travelerBounty: number;
+    readonly storm: { readonly everySec: number; readonly hitPct: number };
+    readonly wind: { readonly movePct: number };
+    readonly rain: { readonly rangedPct: number };
+  };
   readonly run: {
     /** Health a run starts with, and the most it can hold (spec 0059 step 1). */
     readonly health: number; // 100

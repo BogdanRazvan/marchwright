@@ -87,6 +87,14 @@ export const config: GameConfig = {
     mudAttackSpeed: 0.15,
     forestRangedDodge: 0.1,
   },
+  fightEvents: {
+    chance: 0.22,
+    travelerFee: 2,
+    travelerBounty: 5,
+    storm: { everySec: 5, hitPct: 12 },
+    wind: { movePct: 40 },
+    rain: { rangedPct: 30 },
+  },
   run: {
     health: 100,
     // A loss costs the floor base plus perStar for each enemy star still standing (spec 0059 step 1).

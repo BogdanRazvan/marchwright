@@ -7,11 +7,44 @@ import {
   HALF,
   type BattleInput,
   type BattleResult,
+  isRanged,
   type GameCtx,
   type ItemId,
   type Team,
   type UnitId,
 } from '../core';
+import { freeCell, travelerEvent } from '../core/run/fightEvents';
+
+/** A fight event to add to a test fight (spec 0095). */
+export type TestEvent = 'none' | 'storm' | 'wind' | 'rain' | 'travelerPlayer' | 'travelerEnemy';
+export const TEST_EVENTS: readonly { readonly id: TestEvent; readonly name: string }[] = [
+  { id: 'none', name: 'No event' },
+  { id: 'storm', name: 'Lightning storm' },
+  { id: 'wind', name: 'Gale' },
+  { id: 'rain', name: 'Heavy rain' },
+  { id: 'travelerPlayer', name: 'Traveler for you' },
+  { id: 'travelerEnemy', name: 'Traveler for the enemy' },
+];
+
+/**
+ * `input` with a fight event: the weather, or a traveler (a unit of the first act's enemy pool, picked by
+ * the seed) on a free cell of his side.
+ */
+export function withTestEvent(ctx: GameCtx, input: BattleInput, ev: TestEvent): BattleInput {
+  if (ev === 'none') return input;
+  if (ev === 'storm' || ev === 'wind' || ev === 'rain') return { ...input, weather: ev };
+  const act = ctx.content.db.acts[0];
+  if (!act || act.enemyPool.length === 0) return input;
+  const t = travelerEvent(ctx, act, (input.seed % 9973) / 9973);
+  if (t.kind !== 'traveler') return input;
+  const team: Team = ev === 'travelerPlayer' ? 'player' : 'enemy';
+  const side = input[team];
+  const def = ctx.content.db.units[t.unit];
+  const used = new Set(side.map((u) => u.cell.y * BOARD_W + u.cell.x));
+  const cell = def ? freeCell(team, isRanged(def), undefined, used) : null;
+  if (!cell) return input;
+  return { ...input, [team]: [...side, { def: t.unit, items: [], cell, traveler: true }] };
+}
 
 export interface TestUnit {
   readonly def: UnitId;

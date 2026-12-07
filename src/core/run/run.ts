@@ -40,6 +40,7 @@ import { enterMinigame, minigameChoose, minigameFinish, minigameStep, settleMini
 import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn } from './siege';
 import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
+import { rollFightEvent, travelerSetup } from './fightEvents';
 import { equipItem, fuseInventory, unequipItem } from './items';
 import { itemPool, playerUnitPool, rollItemOffer, rollShop, rollUnitOffer } from './offers';
 import {
@@ -290,20 +291,38 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         board.flatMap((u) => (u.slot.kind === 'board' ? [u.slot.y * BOARD_W + u.slot.x] : [])),
       );
       const siege = ph.siege;
+      const ev = ph.fightEvent;
+      if (ev?.kind === 'traveler' && ev.side === 'ask') fail('Answer the traveler first');
+      const player = board.map((u) => {
+        const cell =
+          u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : firstFreePlayerCell(ph.terrain, used);
+        const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: withWound(ctx, u) };
+        return setup;
+      });
+      const enemy = [...ph.enemy];
+      // The traveler (spec 0095) joins the side he took, on a free cell and off your board slots.
+      if (ev?.kind === 'traveler' && ev.side !== 'ask') {
+        const side = ev.side === 'player' ? player : enemy;
+        const node = s.map.nodes[ph.node];
+        const t = node
+          ? travelerSetup(ctx, currentAct(ctx, s), node.floor, ev.unit, ev.side, ph.terrain, side)
+          : null;
+        if (t) side.push(t);
+      }
       const input: BattleInput = {
         seed: a.seed ?? hashSeed(s.seed, 'battle', ph.node, ph.attempt),
-        player: board.map((u) => {
-          const cell =
-            u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : firstFreePlayerCell(ph.terrain, used);
-          const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: withWound(ctx, u) };
-          return setup;
-        }),
-        enemy: ph.enemy,
+        player,
+        enemy,
         ...(ph.terrain ? { terrain: ph.terrain } : {}),
+        ...(ev && ev.kind !== 'traveler' ? { weather: ev.kind } : {}),
       };
       const result = simulate(input, ctx);
       const won = result.winner === 'player';
-      const reward = battleReward(ctx, s, ph.node, won, ph.context, input);
+      const paid = battleReward(ctx, s, ph.node, won, ph.context, input);
+      // Beat the traveler you sent off and his purse is yours too.
+      const bounty =
+        won && ev?.kind === 'traveler' && ev.side === 'enemy' ? ctx.config.fightEvents.travelerBounty : 0;
+      const reward = bounty > 0 ? { ...paid, gold: paid.gold + bounty, traveler: bounty } : paid;
       const game = ph.minigame;
       s.phase = mut<Phase>({
         kind: 'battle',
@@ -335,7 +354,18 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ph.back ? { back: ph.back } : {}),
         fielded: board.map((u) => u.uid),
         ...(siege ? { siege: siegeAfter(ctx, siege, result) } : {}),
+        ...(ev ? { fightEvent: ev } : {}),
       });
+      return;
+    }
+
+    case 'travelerChoose': {
+      if (ph.kind !== 'prepare' || ph.fightEvent?.kind !== 'traveler') fail('No traveler here');
+      const ev = ph.fightEvent;
+      if (ev.side !== 'ask') fail('The traveler has made up his mind');
+      if (a.hire && s.gold < ev.price) fail(`Not enough gold (${ev.price} needed)`);
+      if (a.hire) s.gold -= ev.price;
+      s.phase = mut<Phase>({ ...ph, fightEvent: { ...ev, side: a.hire ? 'player' : 'enemy' } });
       return;
     }
 
@@ -619,6 +649,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'boss': {
       // Ground first (spec 0036): enemies are placed around it.
       const ground = rollTerrain(ctx, act, s.seed, node, id);
+      // A traveler or the weather (spec 0095), never the kind met last.
+      const fightEvent = seen ? null : rollFightEvent(ctx, act, s.seed, node, id, s.lastFightEvent);
+      if (fightEvent) s.lastFightEvent = fightEvent.kind;
       const enemy =
         seen?.kind === 'enemy'
           ? mut([...seen.team])
@@ -630,6 +663,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
         attempt: 0,
         ...(ground ?? {}),
         ...(node.type === 'muster' ? { context: 'muster' as const } : {}),
+        ...(fightEvent ? { fightEvent: mut(fightEvent) } : {}),
       });
       settleBoard(ctx, s, ground?.terrain);
       // The recruit row (spec 0037): a locked one comes back once, else a fresh one.

@@ -12,7 +12,8 @@ import { SCHOOL_COLORS, type School } from './spellLook';
 
 export type HitTier = 'graze' | 'hit' | 'heavy' | 'guard' | 'kill';
 
-export type DamageCause = 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared';
+export type DamageCause =
+  'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared' | 'weather';
 
 export interface Blow {
   /** Damage to health. */

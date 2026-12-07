@@ -63,6 +63,9 @@ import {
   swapSides,
   teamOf,
   toBattleInput,
+  withTestEvent,
+  TEST_EVENTS,
+  type TestEvent,
   unitAt,
   update,
   type BatchSummary,
@@ -117,6 +120,9 @@ export function TestingArea() {
   const [tab, setTab] = useState<'fights' | 'places'>(() => useGame.getState().testingTab);
   const [pick, setPick] = useState<Pick>(null);
   const [arena, setArena] = useState<ArenaThemeId>('dungeon');
+  /** A fight event over the test fights (spec 0095). */
+  const [testEvent, setTestEvent] = useState<TestEvent>('none');
+  const inputOf = (s: TestSetup, sd: number) => withTestEvent(ctx, toBattleInput(s, sd), testEvent);
   const [seedText, setSeedText] = useState('');
   const [fight, setFight] = useState<BattleInput | null>(null);
   const [batch, setBatch] = useState<{ done: number; of: number; summary: BatchSummary | null } | null>(null);
@@ -221,11 +227,11 @@ export function TestingArea() {
     const step = (): void => {
       if (cancel.current) return setBatch(null);
       const until = performance.now() + 14;
-      while (i < n && performance.now() < until)
-        addResult(tally, simulate(toBattleInput(setup, base + i++), ctx));
+      while (i < n && performance.now() < until) addResult(tally, simulate(inputOf(setup, base + i++), ctx));
       const summary = i >= n ? finish(tally, tps) : null;
       setBatch({ done: i, of: n, summary });
-      if (summary) learnFrom(setup, summary, base);
+      // A fight event changes the odds: such batches never teach the match model.
+      if (summary && testEvent === 'none') learnFrom(setup, summary, base);
       if (i < n) setTimeout(step, 0);
     };
     setTimeout(step, 0);
@@ -315,7 +321,7 @@ export function TestingArea() {
         input={fight}
         arena={arena}
         onBack={() => setFight(null)}
-        onAgain={() => setFight(toBattleInput(setup, randomSeed()))}
+        onAgain={() => setFight(inputOf(setup, randomSeed()))}
       />
     );
 
@@ -448,6 +454,16 @@ export function TestingArea() {
               </select>
             </label>
             <label className="ta-field">
+              <span>Event</span>
+              <select value={testEvent} onChange={(e) => setTestEvent(e.target.value as TestEvent)}>
+                {TEST_EVENTS.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ta-field">
               <span>Seed</span>
               <input
                 value={seedText}
@@ -458,7 +474,7 @@ export function TestingArea() {
             <button
               className="btn primary big"
               disabled={!ready}
-              onClick={() => setFight(toBattleInput(setup, seed()))}
+              onClick={() => setFight(inputOf(setup, seed()))}
             >
               Watch fight
             </button>
@@ -1088,6 +1104,7 @@ function TestFight({
       style={{ ...frame, background: arenaTheme(arena).background }}
     >
       <div ref={host} className="battle-canvas" />
+      {input.weather && <div className={`weather-layer ${input.weather}`} aria-hidden="true" />}
       <div className="battle-hud">
         <div className="battle-title normal">
           <span className="bt-kind">Test fight</span>

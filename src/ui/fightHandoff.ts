@@ -16,10 +16,13 @@ export const CLASH_MS = 520;
 let leaving = false;
 let clashing = false;
 
-/** A fight may start: the prepare screen, with no overlay or fuse choice open. */
+/** A fight may start: the prepare screen, with no overlay or fuse choice open and no traveler waiting
+ * for an answer (spec 0095). */
 export function canFight(): boolean {
   const g = useGame.getState();
-  return g.run?.phase.kind === 'prepare' && !g.overlay && !g.pendingFuse;
+  const ph = g.run?.phase;
+  if (ph?.kind !== 'prepare' || g.overlay || g.pendingFuse) return false;
+  return !(ph.fightEvent?.kind === 'traveler' && ph.fightEvent.side === 'ask');
 }
 
 /**

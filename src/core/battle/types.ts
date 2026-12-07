@@ -15,7 +15,12 @@ export interface BattleUnitSetup {
   readonly bonus?: StatMods;
   /** Health it starts with, in % of its most (spec 0059 step 4: a siege's carried health); absent: 100. */
   readonly hpPct?: number;
+  /** A hired or hostile traveler (spec 0095): drawn in his own colour, never on a board slot. */
+  readonly traveler?: true;
 }
+
+/** Weather over a fight (spec 0095). */
+export type Weather = 'storm' | 'wind' | 'rain';
 
 export interface BattleInput {
   readonly seed: number;
@@ -23,6 +28,8 @@ export interface BattleInput {
   readonly enemy: readonly BattleUnitSetup[];
   /** The battlefield (spec 0036), resolved; absent means open ground. */
   readonly terrain?: TerrainGrid;
+  /** The fight's weather (spec 0095); absent means a clear day. */
+  readonly weather?: Weather;
 }
 
 /** Every event carries the tick it happened on. The renderer interpolates between ticks. */
@@ -40,6 +47,8 @@ export type BattleEvent =
       readonly hp?: number;
       readonly maxMana: number;
       readonly mana: number;
+      /** A traveler (spec 0095). */
+      readonly traveler?: true;
     }
   | {
       readonly type: 'traitsActive';
@@ -98,7 +107,7 @@ export type BattleEvent =
   | {
       readonly type: 'damage';
       readonly tick: number;
-      readonly source: BattleUid | null; // null = overtime
+      readonly source: BattleUid | null; // null = overtime or weather
       readonly target: BattleUid;
       readonly amount: number; // to HP
       readonly absorbed: number; // by shield
@@ -106,11 +115,14 @@ export type BattleEvent =
       readonly blocked?: boolean;
       readonly damageType: DamageType;
       /** `shared`: the part of a blow on an ally a Paladin took for it (spec 0046). */
-      readonly cause: 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared';
+      readonly cause:
+        'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared' | 'weather';
       readonly hp: number; // after
       /** A critical hit (spec 0034). */
       readonly crit?: true;
     }
+  /** A storm's bolt struck `uid` (spec 0095); the damage follows as a `weather` damage event. */
+  | { readonly type: 'lightning'; readonly tick: number; readonly uid: BattleUid }
   | { readonly type: 'dodge'; readonly tick: number; readonly uid: BattleUid; readonly attacker: BattleUid }
   /** Forest started or stopped hiding `uid` (spec 0036). */
   | { readonly type: 'hidden'; readonly tick: number; readonly uid: BattleUid; readonly hidden: boolean }

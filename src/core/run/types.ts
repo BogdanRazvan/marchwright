@@ -3,6 +3,7 @@ import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { EventId, ItemId, NodeId, TraitId, UnitId, UnitUid } from '../ids';
 import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
+import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 
 export const RUN_STATE_VERSION = 15;
@@ -204,6 +205,8 @@ export interface BattleReward {
   readonly item: ItemId | null;
   /** A bounty's pay on top, when this fight was its target (spec 0059 step 4). */
   readonly bounty?: { readonly gold: number; readonly item: ItemId | null };
+  /** Gold for beating the traveler who joined the enemy (spec 0095), included in `gold`. */
+  readonly traveler?: number;
 }
 
 /** A lost fight's health cost and how it adds up, for the result screen (spec 0059 step 1). */
@@ -292,6 +295,8 @@ export type Phase =
       readonly only?: readonly UnitUid[];
       /** The minigame this fight belongs to (spec 0059 step 5). */
       readonly minigame?: MinigamePhase;
+      /** A traveler or the weather (spec 0095). */
+      readonly fightEvent?: FightEvent;
     }
   /** Battle resolved. The UI re-simulates `input` to get events for playback (deterministic). */
   | {
@@ -314,6 +319,8 @@ export type Phase =
       readonly siege?: SiegeState;
       /** A minigame fight: the minigame as it stands after it (spec 0059 step 5). */
       readonly minigame?: MinigamePhase;
+      /** The fight's event (spec 0095), for the battle's chip. */
+      readonly fightEvent?: FightEvent;
     }
   | MinigamePhase
   /** Between a siege's waves, or after its last (spec 0059 step 4): go on, or leave with what is banked. */
@@ -394,6 +401,8 @@ export interface RunState {
   readonly site: SiteState | null;
   /** Gates entered this act (spec 0071); never offered again. */
   readonly takenGates: readonly NodeId[];
+  /** The last fight event met (spec 0095): the next one is never the same kind. */
+  readonly lastFightEvent?: FightEventKind;
   readonly phase: Phase;
   readonly stats: RunStats;
 }
@@ -424,6 +433,8 @@ export type PlayerAction =
   | { readonly type: 'fuseInventory'; readonly a: number; readonly b: number }
   | { readonly type: 'chooseEvolution'; readonly index: number }
   | { readonly type: 'buySlot' }
+  /** A traveler before a fight (spec 0095): hire him for his price, or send him off to the enemy. */
+  | { readonly type: 'travelerChoose'; readonly hire: boolean }
   /** `seed` makes the battle's dice; the UI passes a fresh one (spec 0034), without it the run seed decides. */
   | { readonly type: 'startBattle'; readonly seed?: number }
   | { readonly type: 'finishBattle' } // battle playback done -> map / retry / act cleared / ended

@@ -5,6 +5,8 @@ export type BattleSpeed = 1 | 2 | 4;
 
 /** Team tint in the scene (rims, rings), and members of the pixel palette (spec 0025). */
 export const TEAM_COLOR = { player: '#5f9fd8', enemy: '#d0604f' } as const;
+/** A traveler's colour (spec 0095): neither side's, so he reads as a hired or hostile stranger. */
+export const TRAVELER_COLOR = '#e0a12c';
 
 /** What the battle view shows of a unit right now, for the inspector panel. */
 export interface UnitInspect {

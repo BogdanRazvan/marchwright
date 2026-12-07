@@ -303,6 +303,10 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       return act(ctx, s, { type: 'chooseNode', node: ranked[0] as string });
     }
     case 'prepare': {
+      // A traveler (spec 0095): hire him when the gold is there, else he joins the enemy.
+      const ev = s.phase.kind === 'prepare' ? s.phase.fightEvent : undefined;
+      if (ev?.kind === 'traveler' && ev.side === 'ask')
+        return act(ctx, s, { type: 'travelerChoose', hire: s.gold >= ev.price });
       // Recruit first (spec 0037): duplicates and higher tiers, while gold lasts; one reroll when
       // nothing on the row is worth it and gold is plentiful.
       let st = s;

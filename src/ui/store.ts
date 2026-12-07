@@ -227,6 +227,9 @@ export const useGame = create<GameStore>((set, get) => ({
       (u) => u.wounded !== undefined && run.units.find((x) => x.uid === u.uid)?.wounded === undefined,
     );
     if (hurt) get().showToast(`${name(hurt.def)} is wounded`);
+    // Spec 0095: the traveler you sent off was beaten, and his purse is yours.
+    if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.traveler)
+      get().showToast(`You beat the traveler: +${run.phase.reward.traveler} gold`);
     // Spec 0059 step 4: a bounty or a cart lost, a cart delivered.
     if (run.bounty && !r.state.bounty) {
       const ph = run.phase;

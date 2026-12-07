@@ -2865,3 +2865,14 @@ its rows of earth showing through.
   loses gold, so the bot's sell and rebuy costs nothing. Fights are unchanged, so the match model stays.
 - Round 3: the barrel is 1.45 times bigger (`BARREL_LOOK.scale`), its drop area is wider and taller than
   the barrel, it stands a little further past the bench, and the lineup camera frames it with its label.
+
+## Change: fight events, a traveler and the weather (2026-12-08, spec 0095)
+
+- A battle, elite or muster place opens with a fight event 22% of the time (`config.fightEvents`): a traveler,
+  a lightning storm, a gale or heavy rain, equally likely, never the same kind twice in a row. Bosses never.
+- A "!" dialog tells the story and the numbers. The traveler is hired for his cost plus 2 gold, or he joins
+  the enemy (beat him for +5 gold); he takes no slot and is drawn in amber.
+- Storm: a bolt every 5 s on a random unit for 12% of its health. Gale: everyone moves 40% slower. Rain:
+  ranged attacks deal 30% less. The testing area's fights tab has an Event picker.
+- Balance (`npm run sim -- --runs 300`): 36.3% win rate with events off, 39.0% with them on. The events
+  are close to neutral; the bot hires the traveler when it has the gold.

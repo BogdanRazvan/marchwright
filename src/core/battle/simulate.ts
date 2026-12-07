@@ -23,7 +23,8 @@ import { areaCells, BOARD_H, BOARD_W, lineCells } from '../board';
 import { blocksWalk, terrainAt, terrainStepOk, type TerrainGrid, type TerrainKind } from '../terrain';
 export { BOARD_H, BOARD_W };
 
-type DamageCause = 'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared';
+type DamageCause =
+  'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared' | 'weather';
 type ProcCause = 'ability' | 'item' | 'trait';
 
 interface StatusInst {
@@ -445,6 +446,9 @@ class Battle {
     const permMods: StatMods[] = [];
     const regs: TriggerReg[] = [];
     if (setup.bonus) permMods.push(setup.bonus);
+    // A gale (spec 0095): everyone walks slower.
+    if (this.input.weather === 'wind')
+      permMods.push({ pct: { moveSpeed: -this.ctx.config.fightEvents.wind.movePct } });
     for (const itemId of setup.items) {
       const item = ix.db.items[itemId];
       if (!item) throw new Error(`battle: unknown item ${itemId}`);
@@ -556,6 +560,7 @@ class Battle {
       ...(u.hp < Math.round(stats.maxHp) ? { hp: u.hp } : {}),
       maxMana: stats.maxMana,
       mana: u.mana,
+      ...(setup.traveler ? { traveler: true as const } : {}),
     });
     this.updateCover(u);
     return u;
@@ -603,6 +608,18 @@ class Battle {
     return Math.round(u.stats.maxHp);
   }
 
+  /** A lightning storm (spec 0095): every few seconds a bolt hits one random standing unit, either side. */
+  storm(t: number): void {
+    const cfg = this.ctx.config.fightEvents.storm;
+    const every = this.sec(cfg.everySec);
+    if (t === 0 || t % every !== 0) return;
+    const standing = this.units.filter((u) => u.alive && !this.untouchable(u));
+    if (standing.length === 0) return;
+    const hit = this.rng.pick(standing);
+    this.emit({ type: 'lightning', tick: t, uid: hit.uid });
+    this.damage(null, hit, (this.maxHp(hit) * cfg.hitPct) / 100, 'true', 'weather', 0);
+  }
+
   // ---------- main loop ----------
 
   run(): BattleResult {
@@ -625,6 +642,7 @@ class Battle {
         for (const u of this.units) if (u.alive) this.damage(null, u, overtimeDamage, 'true', 'overtime', 0);
         overtimeDamage *= cfg.overtimeDamageGrowth;
       }
+      if (this.input.weather === 'storm') this.storm(t);
       for (const u of this.units) if (u.alive) this.act(u);
       winner = this.winner();
       if (winner === null && t >= hardCap) winner = 'enemy';
@@ -2333,6 +2351,9 @@ class Battle {
     if (this.untouchable(target)) return { dealt: 0, dodged: false };
     const cfg = this.ctx.config.battle;
     if (!target.alive || raw <= 0) return { dealt: 0, dodged: false };
+    // Rain (spec 0095): wet strings and arrows, ranged attacks land softer.
+    if (this.input.weather === 'rain' && cause === 'attack' && src && src.stats.range > 1)
+      raw *= 1 - this.ctx.config.fightEvents.rain.rangedPct / 100;
     // Down as a bone pile (spec 0052): each enemy blow knocks one hit off it, nothing else touches it.
     if (this.down(target)) {
       // Overtime breaks it at once: a pile never outlasts the fight.
@@ -2474,7 +2495,8 @@ class Battle {
       target.stats.damageTakenFromOthers !== 1
     )
       dmg *= Math.max(0, target.stats.damageTakenFromOthers);
-    if (cause !== 'dot' && cause !== 'overtime') dmg -= target.stats.damageReductionFlat;
+    if (cause !== 'dot' && cause !== 'overtime' && cause !== 'weather')
+      dmg -= target.stats.damageReductionFlat;
     dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
     // Exactly hitsToBreak attacks break it, whatever its health.
     if (target.stats.hitsToBreak > 0) dmg = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);

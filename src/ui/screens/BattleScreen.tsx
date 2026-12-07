@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FightEventChip } from '../components/FightEventDialog';
 import { useSimulation } from '../simulation';
 import { teamTraits, type BattleResult } from '../../core';
 import { useFightArena } from '../mapLand';
@@ -234,6 +235,7 @@ export function BattleScreen() {
       style={{ ...frame, background: arenaTheme(arena ?? undefined).background }}
     >
       <div ref={host} className="battle-canvas" />
+      {phase.input.weather && <div className={`weather-layer ${phase.input.weather}`} aria-hidden="true" />}
       <div className="battle-hud">
         {/* Spec 0086: one rail along the top: the fight, who is winning, and every control. */}
         <div className="battle-rail plate">
@@ -241,6 +243,7 @@ export function BattleScreen() {
             <span className="bt-kind">{label}</span>
             <span className="bt-floor">Floor {node?.floor}</span>
           </div>
+          {phase.fightEvent && <FightEventChip ev={phase.fightEvent} />}
           <TeamBars ref={teamBars} />
           <div className="battle-controls">
             <div className="speed-group" role="group" aria-label="Speed">

@@ -11,6 +11,7 @@ import {
 } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
 import { FightFlag, LeaveFlag } from '../components/FightFlag';
+import { FightEventChip, FightEventDialog } from '../components/FightEventDialog';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, ItemTooltip, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
 import { Tip } from '../components/Tip';
@@ -154,6 +155,7 @@ export function PrepareScreen() {
         onOfferDrop={(index, slot) => buyAt({ type: 'recruitBuy', index }, slot)}
         notice={
           <>
+            {run.phase.fightEvent && <FightEventChip ev={run.phase.fightEvent} />}
             {node?.type === 'boss' && ctx.config.run.loss.boss === 'endRun' && (
               <span className="pc-warn">Losing to the boss ends the run</span>
             )}
@@ -185,6 +187,7 @@ export function PrepareScreen() {
           </>
         }
       />
+      <FightEventDialog />
     </>
   );
 }

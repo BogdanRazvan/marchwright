@@ -6143,3 +6143,203 @@ h3 {
     transition: none;
   }
 }
+
+/* Fight events (spec 0095): the "!" dialog and the chip naming the event. */
+.fe-backdrop {
+  z-index: 160;
+}
+.fe-dialog {
+  position: relative;
+  min-width: 0;
+  width: min(520px, calc(100vw - 32px));
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding-top: 40px;
+}
+.fe-seal {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--pm-paper-hi);
+  background: radial-gradient(circle at 38% 32%, #d0703c, var(--pm-red) 70%);
+  box-shadow:
+    0 0 0 3px var(--pm-paper-hi),
+    0 0 0 5px var(--pm-red),
+    0 4px 10px var(--pm-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.calm-motion) .fe-seal {
+    animation: fe-seal 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+}
+@keyframes fe-seal {
+  from {
+    transform: translateX(-50%) scale(0.4) rotate(-20deg);
+    opacity: 0;
+  }
+}
+.fe-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pm-red);
+}
+.fe-title {
+  font-size: 32px;
+}
+.fe-story {
+  margin: 0;
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--pm-ink);
+  text-wrap: pretty;
+}
+.fe-traveler {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px 8px 8px;
+  border: 2px solid #b87a12;
+  border-radius: 12px;
+  background: color-mix(in srgb, #e0a12c 14%, var(--pm-paper-hi));
+  text-align: left;
+}
+.fe-portrait {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px #e0a12c;
+}
+.fe-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--pm-ink);
+}
+.fe-who b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+}
+.fe-who span {
+  font-size: 14px;
+  color: var(--pm-ink-hi);
+}
+.fe-effect {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1.5px dashed var(--pm-edge);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--pm-ink);
+}
+.fe-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 4px;
+}
+.fe-actions .btn {
+  font-size: 18px;
+  padding: 8px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.fe-short {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pm-red);
+}
+.fe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--pm-ink);
+  background: var(--pm-paper-hi);
+  border: 2px solid var(--pm-edge);
+  box-shadow: 0 2px 4px var(--pm-shadow);
+  cursor: help;
+}
+.fe-chip.traveler {
+  border-color: #b87a12;
+  background: color-mix(in srgb, #e0a12c 18%, var(--pm-paper-hi));
+}
+.fe-chip.storm svg {
+  color: #b8860b;
+}
+.fe-chip:focus-visible {
+  outline: 2px solid var(--pm-ink);
+  outline-offset: 2px;
+}
+
+/* The weather over a battle (spec 0095): rain and wind streaks across the field, under the HUD. */
+.weather-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+.weather-layer.rain {
+  background-image: repeating-linear-gradient(
+    105deg,
+    transparent 0 46px,
+    rgba(214, 228, 240, 0.32) 46px 47px,
+    transparent 47px 92px
+  );
+  background-size: 200px 200px;
+  background-color: rgba(70, 90, 110, 0.12);
+}
+.weather-layer.wind {
+  background-image: repeating-linear-gradient(
+    178deg,
+    transparent 0 70px,
+    rgba(255, 252, 240, 0.28) 70px 71px,
+    transparent 71px 140px
+  );
+  background-size: 600px 140px;
+}
+.weather-layer.storm {
+  background: radial-gradient(ellipse at 50% 0%, rgba(26, 28, 46, 0.5), rgba(26, 28, 46, 0.22) 75%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.calm-motion) .weather-layer.rain {
+    animation: wx-rain 0.45s linear infinite;
+  }
+  :root:not(.calm-motion) .weather-layer.wind {
+    animation: wx-wind 0.9s linear infinite;
+  }
+}
+@keyframes wx-rain {
+  to {
+    background-position: -54px 200px;
+  }
+}
+@keyframes wx-wind {
+  to {
+    background-position: -600px 10px;
+  }
+}
