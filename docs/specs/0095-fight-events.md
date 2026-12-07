@@ -13,7 +13,9 @@ if you pay him, or for the enemy if you don't; or weather that changes how the f
   stream moves and the same place always rolls the same.
 - **The dialog.** The prepare screen opens with a short dialog: a "!" mark, the event's name, a short
   story (data in `src/content/fightEvents.ts`) and what it does in numbers (from config).
-- **Traveler.** A wandering sellsword (a unit from the act's enemy pool, with the floor's enemy scaling).
+- **Traveler.** A wandering sellsword: any 1 star unit of any faction, also factions this run never meets,
+  with the floor's enemy scaling. He counts toward his side's synergies and gets their bonuses
+  (asked 2026-12-08).
   - "Hire him" pays his price (the unit's cost plus `travelerFee`): he fights on your side.
   - "Send him off" (or too little gold): he joins the enemy. Win anyway and you get `travelerBounty`
     gold on top of the fight's pay.

@@ -49,14 +49,24 @@ export function rollFightEvent(
   if (!(rng.next() < ctx.config.fightEvents.chance)) return null;
   const kind = rng.pick(FIGHT_EVENT_KINDS.filter((k) => k !== last));
   if (kind !== 'traveler') return { kind };
-  return travelerEvent(ctx, act, rng.next());
+  return travelerEvent(ctx, rng.next());
 }
 
-/** A traveler drawn from the act's enemy pool (1 star units first), `roll` in [0, 1) picking him. */
-export function travelerEvent(ctx: GameCtx, act: ActDef, roll: number): FightEvent {
+/**
+ * Who may come down the road (spec 0095): any 1 star unit a player could field, from every faction, also
+ * the ones this run's act never draws from.
+ */
+export function travelerPool(ctx: GameCtx): UnitId[] {
+  return Object.values(ctx.content.db.units)
+    .filter((u) => u.pool === 'player' && u.stars === 1)
+    .map((u) => u.id)
+    .sort();
+}
+
+/** A traveler from `travelerPool`, `roll` in [0, 1) picking him. */
+export function travelerEvent(ctx: GameCtx, roll: number): FightEvent {
   const db = ctx.content.db.units;
-  const ones = act.enemyPool.filter((u) => db[u]?.stars === 1);
-  const pool = ones.length > 0 ? ones : act.enemyPool;
+  const pool = travelerPool(ctx);
   const unit = pool[Math.min(pool.length - 1, Math.floor(roll * pool.length))] as UnitId;
   const price = (db[unit]?.cost ?? 1) + ctx.config.fightEvents.travelerFee;
   return { kind: 'traveler', unit, price, side: 'ask' };

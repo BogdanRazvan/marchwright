@@ -27,15 +27,12 @@ export const TEST_EVENTS: readonly { readonly id: TestEvent; readonly name: stri
 ];
 
 /**
- * `input` with a fight event: the weather, or a traveler (a unit of the first act's enemy pool, picked by
- * the seed) on a free cell of his side.
+ * `input` with a fight event: the weather, or a traveler (any faction's 1 star unit, picked by the seed) on a free cell of his side.
  */
 export function withTestEvent(ctx: GameCtx, input: BattleInput, ev: TestEvent): BattleInput {
   if (ev === 'none') return input;
   if (ev === 'storm' || ev === 'wind' || ev === 'rain') return { ...input, weather: ev };
-  const act = ctx.content.db.acts[0];
-  if (!act || act.enemyPool.length === 0) return input;
-  const t = travelerEvent(ctx, act, (input.seed % 9973) / 9973);
+  const t = travelerEvent(ctx, (input.seed % 9973) / 9973);
   if (t.kind !== 'traveler') return input;
   const team: Team = ev === 'travelerPlayer' ? 'player' : 'enemy';
   const side = input[team];

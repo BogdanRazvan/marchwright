@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { simulate } from '../src/core/battle/simulate';
 import type { BattleInput } from '../src/core/battle/types';
-import { rollFightEvent, FIGHT_EVENT_KINDS, type FightEvent } from '../src/core/run/fightEvents';
+import {
+  rollFightEvent,
+  travelerPool,
+  FIGHT_EVENT_KINDS,
+  type FightEvent,
+} from '../src/core/run/fightEvents';
 import { applyAction, newRun } from '../src/core/run/run';
 import type { RunState } from '../src/core/run/types';
 import { createGameCtx } from '../src/content';
@@ -175,5 +180,49 @@ describe('the traveler in a run (spec 0095)', () => {
       }
       expect(ph.reward.traveler).toBeUndefined();
     }
+  });
+});
+
+describe('who the traveler is (spec 0095)', () => {
+  it('comes from every faction, also ones the act never draws', () => {
+    const db = gameCtx.content.db.units;
+    const factions = new Set(travelerPool(gameCtx).map((u) => db[u]?.faction));
+    const all = new Set(
+      Object.values(db)
+        .filter((u) => u.pool === 'player')
+        .map((u) => u.faction),
+    );
+    expect(factions).toEqual(all);
+    const act = gameCtx.content.db.acts[0];
+    const actFactions = new Set(act?.enemyPool.map((u) => db[u]?.faction));
+    expect([...factions].some((f) => !actFactions.has(f))).toBe(true);
+  });
+
+  it('counts toward the synergies of the side he fights for', () => {
+    const db = gameCtx.content.db.units;
+    const pool = travelerPool(gameCtx);
+    const first = pool[0];
+    const faction = first ? db[first]?.faction : undefined;
+    const mate = pool.find((u) => u !== first && db[u]?.faction === faction);
+    if (!first || !faction || !mate) throw new Error('no two units of one faction');
+    const traits = (withTraveler: boolean) => {
+      const r = simulate(
+        {
+          seed: 1,
+          player: [
+            { def: mate, items: [], cell: { x: 3, y: 6 } },
+            ...(withTraveler
+              ? [{ def: first, items: [], cell: { x: 4, y: 6 }, traveler: true as const }]
+              : []),
+          ],
+          enemy: [{ def: mate, items: [], cell: { x: 3, y: 1 } }],
+        },
+        gameCtx,
+      );
+      return eventsOf(r, 'traitsActive')
+        .find((e) => e.team === 'player')
+        ?.traits.find((t) => t.trait === faction)?.count;
+    };
+    expect(traits(true)).toBe((traits(false) ?? 0) + 1);
   });
 });
