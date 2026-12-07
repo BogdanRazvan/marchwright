@@ -1264,11 +1264,9 @@ h3 {
   border-radius: 6px 0 8px 0;
   background: var(--rc);
   color: #1d1508;
-  font-size: 12px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 15px;
   line-height: 18px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .rc-stage {
   position: relative;

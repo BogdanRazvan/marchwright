@@ -2840,3 +2840,4 @@ its rows of earth showing through.
   from the heal and from the bot leaving a wave it is outweighed by; steeper waves (1.1 / 1.4 / 1.7)
   barely moved it (32.2%).
 - Rarity ribbons read in capitals (COMMON, RARE): `text-transform: uppercase`, 12px, a little letter spacing.
+- Rarity ribbons use the display font of the unit names (its small capitals), 15px, instead of forced capitals.
