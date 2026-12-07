@@ -305,7 +305,6 @@ export function MapScreen() {
               )}
               {run.scouted[n.id] && <SeenMark r={r} />}
               {taken.has(n.id) && <TakenMark r={r} />}
-              {done && n.id !== current && <circle r={r + 5} className="node-visited" />}
               {canGo && <PickSeal id={n.id} r={r} />}
               {!done && questOf(n, run) && <QuestBang r={r} kind={questOf(n, run) as QuestKind} />}
               {canGo && (

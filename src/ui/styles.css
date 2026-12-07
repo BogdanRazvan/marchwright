@@ -2751,13 +2751,6 @@ h3 {
     }
   }
 }
-/* Places you walked: a thin, faint red ring. Where you stand has none. */
-.node-visited {
-  fill: none;
-  stroke: var(--surface-inkRed);
-  stroke-width: 1.5;
-  opacity: 0.45;
-}
 .flag-pole {
   stroke: #5a3d12;
   stroke-width: 2.6;
