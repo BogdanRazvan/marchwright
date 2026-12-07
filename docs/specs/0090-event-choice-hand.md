@@ -1,0 +1,33 @@
+# 0090. Event choices as a hand of cards
+
+**Date**: 2026-12-07
+**Status**: Accepted
+
+## Summary
+
+You picked option J (with the Barred stamp) from the event screen redesigns: an event's choices are a
+fanned hand of cards. It applies to every screen built on events: wayside events, the band on the road,
+the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
+
+## What it does
+
+- The event card loses its heavy vellum frame. The title and text sit on the left; what the place rolled
+  (the band, the caged unit) sits on the right as a compact strip.
+- Each choice is a card (`ChoiceHand`, `src/ui/components/ChoiceHand.tsx`): a kind word and icon on top
+  (Fight, Pay, Join, Blood, Quest, Bounty, Cart, Scout, Take, Leave), the act as its title, what
+  happens below, and tags at its foot: the bracketed cost or need, the gold it spends, and a duel's
+  wound risk.
+- `choiceCard` (`src/ui/eventCards.ts`) reads the title, detail and tag from the existing label
+  ("Act (cost or need): what happens"); a duel's "Duel their champion, the Frostbane, with ..." keeps
+  "Duel their champion" as the title. No content changed.
+- Clicking a card lifts it out of the fan; the bar below names it and offers "Play this card" (or
+  "Play this card: pick your 3" for a duel). Nothing happens on a misclick.
+- A card you can't play is stamped Barred in red across its face and fades, all but its reason, which
+  stays sharp on a strip at the card's foot. Lifting it shows a Barred button that does nothing.
+- "Walk away" appears in the bar when every card is barred, as before. The duel picker and the result
+  with Continue are unchanged.
+
+## Assumed
+
+- Card titles come from the labels; a test keeps every event's title at 32 characters or fewer.
+- The fan tilts each card 2° per step from the middle; reduced motion drops the lift animation.

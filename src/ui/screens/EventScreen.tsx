@@ -10,6 +10,7 @@ import {
   type RunState,
   type UnitUid,
 } from '../../core';
+import { ChoiceHand } from '../components/ChoiceHand';
 import { Icon } from '../components/Icon';
 import { UnitPortrait } from '../components/info';
 import { WarbandNotes } from '../components/WarbandNotes';
@@ -34,11 +35,14 @@ export function EventScreen() {
   const pickFor = picking !== null && ph.chosen === null ? choices[picking] : undefined;
   return (
     <div className="screen center event-screen">
-      <div className="event-card">
-        <h1>{ev.title}</h1>
-        <div className="event-rule" aria-hidden="true" />
-        <p className="event-text">{ph.rolled?.kind === 'band' ? bandText(ph.rolled) : ev.text}</p>
-        {ph.rolled && <PlaceRolled rolled={ph.rolled} run={run} />}
+      <div className="event-card event-hand">
+        <div className={`event-top ${ph.rolled ? 'rolled' : ''}`}>
+          <div className="event-words">
+            <h1>{ev.title}</h1>
+            <p className="event-text">{ph.rolled?.kind === 'band' ? bandText(ph.rolled) : ev.text}</p>
+          </div>
+          {ph.rolled && <PlaceRolled rolled={ph.rolled} run={run} />}
+        </div>
         {chosen ? (
           <>
             <p className="event-result">
@@ -67,36 +71,12 @@ export function EventScreen() {
             onCancel={() => setPicking(null)}
           />
         ) : (
-          <div className="choices">
-            {choices.map((c, i) => {
-              const why = eventChoiceBlocked(ctx, run, c);
-              return (
-                <button
-                  key={i}
-                  className="btn choice"
-                  disabled={why !== null}
-                  onClick={() => (c.pick ? setPicking(i) : dispatch({ type: 'eventChoose', index: i }))}
-                >
-                  <span className="choice-mark" aria-hidden="true" />
-                  <span className="choice-label">
-                    {c.label}
-                    {c.risk && (
-                      <span className="choice-risk">
-                        <Icon name="wound" size={18} />
-                        {c.risk}
-                      </span>
-                    )}
-                  </span>
-                  {why && <span className="choice-why">{why}</span>}
-                </button>
-              );
-            })}
-            {choices.every((c) => eventChoiceBlocked(ctx, run, c) !== null) && (
-              <button className="btn" onClick={() => dispatch({ type: 'leaveNode' })}>
-                Walk away
-              </button>
-            )}
-          </div>
+          <ChoiceHand
+            choices={choices}
+            blocked={(c) => eventChoiceBlocked(ctx, run, c)}
+            onPlay={(i) => (choices[i]?.pick ? setPicking(i) : dispatch({ type: 'eventChoose', index: i }))}
+            onWalkAway={() => dispatch({ type: 'leaveNode' })}
+          />
         )}
         <WarbandNotes />
       </div>

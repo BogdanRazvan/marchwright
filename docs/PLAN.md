@@ -2702,3 +2702,10 @@ its rows of earth showing through.
   `Icon.tsx`).
 - In the duel picker each unit you pick gets a red cross badge, and so does any unit already wounded.
   The warband notes use the same cross in place of the bandage emoji.
+
+## Change: event choices as a hand of cards (2026-12-07, spec 0090)
+
+- Every event and place screen shows its choices as a fanned hand of cards: kind, title, what happens
+  and tags (cost, need, wound risk). Click to lift a card, then "Play this card". A card you can't play
+  is stamped Barred and fades, all but its reason. The heavy vellum event card is gone; the title and
+  text sit left, what the place rolled sits right.
