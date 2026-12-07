@@ -2628,3 +2628,9 @@ its rows of earth showing through.
 - Resolution offers 16:9, 16:10 and 21:9 sizes; a different shape from the window letterboxes the game to
   that shape. The title fills the frame; the menu backdrop drops its blur (Chrome mirrored it in the
   scaled stage).
+
+## Change: Testing area on paper (2026-12-07, spec 0083)
+
+- The Testing area drops the dark panels and gold buttons for the title screen's vellum, paper plaques
+  and ink buttons; the main action is ink, clearing actions carry the red rule. CSS only, in
+  `src/ui/testing.css`; the test fight is unchanged.
