@@ -2811,5 +2811,5 @@ its rows of earth showing through.
   data (`formatMods`, e.g. "+12 Attack damage") in place of the bare word "Component".
 - Picked from 15 options on the shop cards design page.
 - A recruit whose evolution line you already field (the same unit, a base or an evolution, on the board or
-  the bench) has its figure outlined in green and standing in a green glow (`lineOf`); the card itself stays
+  the bench) has its figure rimmed in the same soft gold glow that lights that line on the field (`lineOf`); the card itself stays
   plain and the count is in its label.

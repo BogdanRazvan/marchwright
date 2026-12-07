@@ -1236,20 +1236,20 @@ h3 {
   filter: saturate(0.2);
   opacity: 0.55;
 }
-/* a unit of a line you already field (board or bench): the figure itself is outlined in green and stands
-   in a green glow, the card stays as it is */
+/* a unit of a line you already field (board or bench): the figure gets the same soft gold rim and glow
+   that lights your units of that line on the field (BattleView3D rimGold, #ffd36e); the card stays as it is */
 .recruit-card.in-line .rc-stage::before {
   content: '';
   position: absolute;
-  inset: 10px 18px 4px;
+  inset: 14px 24px 8px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(63, 138, 58, 0.55), rgba(63, 138, 58, 0));
+  background: radial-gradient(closest-side, rgba(255, 211, 110, 0.35), rgba(255, 211, 110, 0));
   pointer-events: none;
 }
 .recruit-card.in-line .rc-stage .figure {
   position: relative;
-  filter: drop-shadow(2px 0 0 #2f6b2a) drop-shadow(-2px 0 0 #2f6b2a) drop-shadow(0 2px 0 #2f6b2a)
-    drop-shadow(0 -2px 0 #2f6b2a) drop-shadow(0 0 8px rgba(63, 138, 58, 0.9));
+  filter: drop-shadow(1px 0 0 #ffd36e) drop-shadow(-1px 0 0 #ffd36e) drop-shadow(0 1px 0 #ffd36e)
+    drop-shadow(0 -1px 0 #ffd36e) drop-shadow(0 0 5px rgba(255, 211, 110, 0.6));
 }
 /* the rarity (or a component's kind) named on a ribbon in the frame's corner */
 .rc-rarity {
