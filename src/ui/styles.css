@@ -5896,7 +5896,7 @@ h3 {
   max-width: 340px;
 }
 
-/* The Fight flag: a red swallowtail over two swords held apart; `html.clashing` swings them in. */
+/* The Fight flag (spec 0074): a red cloth flag on a pole, waving; Leave is a sepia swallowtail. */
 .fight-flag {
   position: relative;
   display: grid;
@@ -5940,118 +5940,75 @@ h3 {
 .fight-flag:hover .ff-banner {
   transform: translateY(-2px) rotate(-1.5deg);
 }
-.ff-swords {
-  position: relative;
+.cloth-flag {
+  padding: 0;
+}
+.cf-art {
   display: block;
-  width: 80px;
-  height: 44px;
-  margin-top: 6px;
+  width: 184px;
+  height: 92px;
+  overflow: visible;
+  transition: transform var(--t-fast) var(--ease-out);
 }
-.ff-sw {
-  position: absolute;
-  bottom: 0;
-  width: 12px;
-  height: 42px;
-  transform-origin: 50% 88%;
-  filter: drop-shadow(2px 3px 0 rgba(60, 40, 20, 0.25));
-  transition: transform 0.2s var(--ease-out);
+.cloth-flag:hover .cf-art {
+  transform: translateY(-2px);
 }
-.ff-sw.l {
-  left: 23px;
-  transform: rotate(-24deg);
+.cloth-flag:active .cf-art {
+  transform: translateY(1px) scale(0.98);
 }
-.ff-sw.r {
-  right: 23px;
-  transform: rotate(24deg);
+.cf-shadow {
+  fill: rgba(40, 15, 8, 0.28);
 }
-.ff-blade {
-  fill: #d5dbe1;
-  stroke: #2f353c;
-  stroke-width: 1.8;
+.cf-pole {
+  stroke: #3a2412;
+  stroke-width: 1;
+}
+.cf-knob {
+  fill: #c89a3e;
+  stroke: #5a3d0c;
+  stroke-width: 1;
+}
+.cf-tie {
+  fill: #c89a3e;
+  stroke: #5a3d0c;
+  stroke-width: 0.8;
+}
+.cf-cloth {
+  stroke: #4a140a;
+  stroke-width: 1.1;
   stroke-linejoin: round;
 }
-.ff-fuller {
-  stroke: #9aa3ab;
-  stroke-width: 1;
+.cf-hem {
+  fill: none;
+  stroke: rgba(251, 243, 223, 0.55);
+  stroke-width: 1.1;
+  stroke-dasharray: 4 3;
 }
-.ff-guard,
-.ff-pom {
-  fill: #c89a3e;
-  stroke: #6d4f1c;
-  stroke-width: 1;
+.cf-word {
+  font-family: var(--font-display);
+  font-size: 27px;
+  letter-spacing: 0.05em;
+  fill: #fbf3df;
+  stroke: rgba(60, 15, 8, 0.55);
+  stroke-width: 2;
+  paint-order: stroke;
 }
-.ff-grip {
-  fill: #6b4226;
+@media (prefers-reduced-motion: no-preference) {
+  /* The gust on a click or Enter: the flag lifts and leans into it while the cloth snaps. */
+  .clashing .cloth-flag .cf-art {
+    animation: cf-gust var(--clash-ms, 0.52s) cubic-bezier(0.3, 0, 0.3, 1) both;
+    transform-origin: 8% 95%;
+  }
 }
-.ff-spark {
-  position: absolute;
-  left: 50%;
-  top: 9px;
-  width: 24px;
-  height: 24px;
-  margin-left: -12px;
-  opacity: 0;
-  pointer-events: none;
-  background: radial-gradient(circle, #fff7d6 0 18%, rgba(240, 180, 60, 0.9) 30%, rgba(240, 150, 40, 0) 62%);
-  clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%);
-}
-.fight-flag:hover .ff-sw.l {
-  transform: rotate(-16deg);
-}
-.fight-flag:hover .ff-sw.r {
-  transform: rotate(16deg);
-}
-.clashing .ff-sw.l {
-  /* --clash-ms is CLASH_MS in src/ui/fightHandoff.ts */
-  animation: ff-clash-l var(--clash-ms, 0.38s) cubic-bezier(0.5, 0, 0.3, 1) both;
-}
-.clashing .ff-sw.r {
-  /* --clash-ms is CLASH_MS in src/ui/fightHandoff.ts */
-  animation: ff-clash-r var(--clash-ms, 0.38s) cubic-bezier(0.5, 0, 0.3, 1) both;
-}
-.clashing .ff-spark {
-  animation: ff-spark 0.3s ease-out 0.15s both;
-}
-@keyframes ff-clash-l {
+@keyframes cf-gust {
   0% {
-    transform: rotate(-24deg);
+    transform: none;
   }
-  50% {
-    transform: rotate(38deg);
-  }
-  70% {
-    transform: rotate(27deg);
+  35% {
+    transform: translateY(-4px) rotate(-3deg) scale(1.06);
   }
   100% {
-    transform: rotate(32deg);
-  }
-}
-@keyframes ff-clash-r {
-  0% {
-    transform: rotate(24deg);
-  }
-  50% {
-    transform: rotate(-38deg);
-  }
-  70% {
-    transform: rotate(-27deg);
-  }
-  100% {
-    transform: rotate(-32deg);
-  }
-}
-@keyframes ff-spark {
-  0% {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-  30% {
-    opacity: 1;
-    transform: scale(1.3) rotate(20deg);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.8) rotate(45deg);
+    transform: translateY(-2px) rotate(-1deg) scale(1.03);
   }
 }
 /* Leave (the shop): the same flag in sepia ink, a road arrow in place of the swords. */
@@ -6075,11 +6032,11 @@ h3 {
 .leave-flag:hover .ff-road {
   transform: translateX(4px);
 }
-.calm-motion :is(.ff-sw, .ff-banner) {
+.calm-motion :is(.cf-art, .ff-banner) {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.ff-sw, .ff-banner) {
+  :is(.cf-art, .ff-banner) {
     transition: none;
   }
 }

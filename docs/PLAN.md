@@ -2792,3 +2792,9 @@ its rows of earth showing through.
 - Units on the bench stand on the seat (`BENCH_LOOK.seat.top`, 0.3); an empty place shows a chalk cross.
 - Picking tests the ray against the seat top first, and the hover and drop glows sit on the seat.
 - The look lives in `BENCH_LOOK` (`src/render3d/benchLook.ts`).
+
+## Change: a waving Fight flag (2026-12-07, spec 0074, design pick P)
+
+- The Fight button is a red cloth flag on a pole, no swords; the cloth waves in a breeze and stirs on hover.
+- A click sends a gust: the cloth snaps, the flag lifts and leans, then the fight starts (`CLASH_MS` 520).
+- The wave lives in `src/ui/flagWave.ts`; reduced motion draws the flag still.

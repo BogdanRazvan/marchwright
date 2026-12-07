@@ -9,9 +9,9 @@ import { useGame } from './store';
 /** How long the panels take to slide away (ms). */
 export const HANDOFF_MS = 240;
 
-/** How long the Fight flag's swords take to swing in and strike before the handoff (ms, spec 0074). The
+/** How long the gust runs through the Fight flag before the handoff (ms, spec 0074). The
  * CSS animation reads it as `--clash-ms`. */
-export const CLASH_MS = 380;
+export const CLASH_MS = 520;
 
 let leaving = false;
 let clashing = false;
@@ -23,8 +23,8 @@ export function canFight(): boolean {
 }
 
 /**
- * Fight with the flag's clash first (spec 0074): the swords swing in and strike, then `startFight`.
- * Reduced motion skips the clash. If an overlay or a fuse choice opened during the clash, the fight
+ * Fight with the flag's gust first (spec 0074): a gust runs through the cloth, then `startFight`.
+ * Reduced motion skips the gust. If an overlay or a fuse choice opened during the gust, the fight
  * does not start.
  */
 export function fightWithClash(): void {

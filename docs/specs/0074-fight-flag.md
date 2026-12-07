@@ -15,10 +15,12 @@ button go away.
 
 - **Place.** A row under the recruit band (`.prep-muster`, inside `.prep-shop-top`), as wide as Lock, the
   cards and Reroll, so its middle is the middle of the cards. Your items stay beside Reroll.
-- **Fight.** A red swallowtail flag reading "Fight" in the display letters, over two small swords held
-  apart in a V. Click it (or press Enter) and the blades swing in and strike, a spark shows where they
-  meet, and the fight starts (spec 0070's handoff). No Enter label on it.
-  Reduced motion (the system setting or the game's own) skips the swing.
+- **Fight.** A red cloth swallowtail on a wooden pole with a brass knob (design pick P, 2026-12-07,
+  https://claude.ai/artifact/LucAZGR3jrvfDuMSg8CaUW), the word "Fight" sewn along its middle. The cloth
+  waves in a soft breeze (`src/ui/flagWave.ts`: a travelling wave that grows toward the tail, folds
+  shaded by its slope), stirs a little more on hover, and on click (or Enter) a gust snaps it and the
+  flag lifts and leans, then the fight starts (spec 0070's handoff). No swords, no Enter label.
+  Reduced motion (the system setting or the game's own) draws it still and skips the gust.
 - **Gold.** Your gold on a slim paper pill ("10 gold"), just left of the "Your line" pill at the top.
 - **Board slot.** In the "Your line 3/3" pill, right after the count: a small "+1 ⊙6" chip on the pill's
   dark glass, beside the number it raises. Short of gold it goes dashed with the price in red, and its
@@ -35,17 +37,16 @@ Nothing new. Gold is `run.gold`; the slot price is `nextSlotPrice` (`config.run.
 
 ## Timing
 
-`CLASH_MS` (380 ms) in `src/ui/fightHandoff.ts`: the swing, then `startFight` and its 240 ms slide.
+`CLASH_MS` (520 ms) in `src/ui/fightHandoff.ts`: the gust, then `startFight` and its 240 ms slide.
 
 ## Assumed
 
 - The Leave flag is sepia, not red, so it never reads as Fight.
-- The flag needs no wave animation; it stands still.
 
 ## Verify
 
 - Prepare screen at 1920×1080 and 1280×720: the flag sits under the middle card, nothing overlaps the
   cards, and the row reads on the pale land arenas.
-- Click the flag and press Enter: the swords clash, then the fight starts. With reduced motion it starts
+- Click the flag and press Enter: the gust snaps the cloth, then the fight starts. With reduced motion it starts
   at once.
 - 3 gold with a 6 gold slot shows "3 more gold"; with 17 gold the slot buys and the line grows.
