@@ -507,14 +507,17 @@ export function TraitChips({
   traits,
   label,
   side,
+  named = false,
 }: {
   traits: readonly ActiveTrait[];
   label: string;
   side: 'player' | 'enemy';
+  /** Each chip shows its synergy's name (the battle's left column, spec 0086). */
+  named?: boolean;
 }) {
   const sorted = [...traits].sort((a, b) => Number(b.level >= 0) - Number(a.level >= 0));
   return (
-    <div className={`trait-chips ${side}`} aria-label={label}>
+    <div className={`trait-chips ${side}${named ? ' named' : ''}`} aria-label={label}>
       <span className="tc-label">{label}</span>
       {sorted.length === 0 && <span className="tc-none">None</span>}
       {sorted.map((t) => {
@@ -530,6 +533,7 @@ export function TraitChips({
               aria-label={`${def.name}: ${t.count}${next ? ` of ${next}` : ''}`}
             >
               <img src={assetUrl('trait', t.trait)} width={34} height={34} alt="" draggable={false} />
+              {named && <span className="tc-name">{def.name}</span>}
               <span className="tc-count">
                 {t.count}
                 {next !== undefined && <small>/{next}</small>}

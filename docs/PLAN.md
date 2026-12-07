@@ -2663,3 +2663,12 @@ its rows of earth showing through.
   live once on `body` in `src/ui/styles.css` and redefine the shared ones, so components follow;
   hard-coded dark fills, black shadows and light-on-dark text were converted. The testing area's
   overrides are folded into its base rules. The 3D bench is a paper slab.
+
+## Change: battle command rail, no end-of-fight card (2026-12-07, spec 0086)
+
+- Option B of the battle screen design round: one paper rail across the top holds the title and
+  floor, the team bars, speed, pause, Skip, menu and sound (the corner buttons hide during a fight).
+  Your synergies are named on the left; the right column holds the enemy synergies as icons and the
+  damage report under them.
+- The end-of-fight card is gone: two seconds after a fight ends the game moves on by itself, with no
+  countdown (the Continue key still moves on at once; the wait holds while the menu is open).

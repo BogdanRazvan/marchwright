@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { audio, music, type TrackId } from '../audio';
 import { SoundControl } from './components/SoundControl';
+import { MenuButton } from './components/MenuButton';
 import { GameMenu, SettingsScreen } from './screens/Menu';
 import { HistoryScreen } from './screens/History';
 import { EvolutionModal } from './components/EvolutionModal';
@@ -190,23 +191,6 @@ function GameFrame({ fill, children }: { fill: boolean; children: ReactNode }) {
   );
 }
 
-/** The menu button beside the speaker (Esc opens the same menu). */
-function MenuButton() {
-  const setOverlay = useGame((s) => s.setOverlay);
-  return (
-    <button
-      className="menu-open-btn"
-      aria-label="Game menu (Esc)"
-      title="Menu (Esc)"
-      onClick={() => setOverlay('menu')}
-    >
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
-    </button>
-  );
-}
-
 export function App() {
   const hasRun = useGame((s) => s.run !== null);
   // The fight, the board before it, its result and the shop fill the window: no top bar on those.
@@ -214,6 +198,8 @@ export function App() {
     const kind = s.run?.phase.kind;
     return kind === 'battle' || kind === 'prepare' || kind === 'shop';
   });
+  // The fight carries menu and sound in its command rail (spec 0086): no corner buttons there.
+  const inFight = useGame((s) => s.run?.phase.kind === 'battle');
   // The map fills the window too, its status in the margins instead of a top bar (spec 0062).
   const onMap = useGame((s) => s.run?.phase.kind === 'map');
   const overlay = useGame((s) => s.overlay);
@@ -251,10 +237,12 @@ export function App() {
       {hasRun && overlay === 'menu' && <GameMenu />}
       {overlay === 'settings' && <SettingsScreen />}
       {overlay === 'history' && <HistoryScreen />}
-      <CornerButtons fill={inBattle || onMap}>
-        {hasRun && <MenuButton />}
-        <SoundControl />
-      </CornerButtons>
+      {!inFight && (
+        <CornerButtons fill={inBattle || onMap}>
+          {hasRun && <MenuButton />}
+          <SoundControl />
+        </CornerButtons>
+      )}
       <TipLayer />
       <HeldUnit />
       <ScreenWipe />

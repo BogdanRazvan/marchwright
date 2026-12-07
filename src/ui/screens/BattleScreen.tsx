@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSimulation } from '../simulation';
-import { battleEndsRun, teamTraits, type BattleResult, type HealthLoss } from '../../core';
+import { teamTraits, type BattleResult } from '../../core';
 import { useFightArena } from '../mapLand';
 import { landKey } from '../../render3d/landSpot';
 import { arenaTheme } from '../../render3d/arenaThemes';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
-import { Gold, Icon } from '../components/Icon';
-import { ItemIcon, TraitChips } from '../components/info';
+import { MenuButton } from '../components/MenuButton';
+import { SoundControl } from '../components/SoundControl';
+import { TraitChips } from '../components/info';
 import { UnitInspector } from '../components/UnitInspector';
 import { useStage, useWindowFrame } from '../Stage';
 import { useGame } from '../store';
 import { getSettings, useSettings } from '../settings';
 import { pressed } from '../keys';
 import { music, playBattleEvent } from '../../audio';
+
+/** How long the finished fight stays on screen before the game moves on (spec 0086). */
+const END_WAIT_MS = 2000;
 
 /** Battle titles for the minigames' fights (spec 0059 step 5). */
 const MINIGAME_TITLES: Record<string, string> = {
@@ -199,6 +203,14 @@ export function BattleScreen() {
     if (done) music.sting(won ? 'victory' : 'defeat');
   }, [done, won]);
 
+  // Spec 0086: no end card. Two seconds after the fight ends the game moves on by itself, with no
+  // countdown; the wait holds while the game menu is open and starts over when it closes.
+  useEffect(() => {
+    if (!done || menuOpen) return;
+    const t = window.setTimeout(() => dispatch({ type: 'finishBattle' }), END_WAIT_MS);
+    return () => window.clearTimeout(t);
+  }, [done, menuOpen, dispatch]);
+
   if (!run || !phase || !traits) return null;
 
   const node = run.map.nodes[phase.node];
@@ -215,10 +227,6 @@ export function BattleScreen() {
             ? MINIGAME_TITLES[phase.minigame.game]
             : 'Battle';
 
-  // Lost with the last health: the run is over, said plainly.
-  const outcome = phase.won ? 'won' : battleEndsRun(ctx, run) ? 'over' : 'lost';
-  const title = outcome === 'won' ? 'Victory' : outcome === 'over' ? 'You lost' : 'Defeat';
-
   return (
     // The arena's own colour behind the canvas while it opens: no dark flash between the board and the fight.
     <div
@@ -227,17 +235,53 @@ export function BattleScreen() {
     >
       <div ref={host} className="battle-canvas" />
       <div className="battle-hud">
-        <div className={`battle-title ${kind}`}>
-          <span className="bt-kind">{label}</span>
-          <span className="bt-floor">Floor {node?.floor}</span>
+        {/* Spec 0086: one rail along the top: the fight, who is winning, and every control. */}
+        <div className="battle-rail plate">
+          <div className={`battle-title ${kind}`}>
+            <span className="bt-kind">{label}</span>
+            <span className="bt-floor">Floor {node?.floor}</span>
+          </div>
+          <TeamBars ref={teamBars} />
+          <div className="battle-controls">
+            <div className="speed-group" role="group" aria-label="Speed">
+              {([1, 4] as const).map((s) => (
+                <button
+                  key={s}
+                  className={`seg ${speed === s ? 'on' : ''}`}
+                  aria-pressed={speed === s}
+                  onClick={() => setSpeed(s)}
+                  title={`Speed ${s}× (key ${s === 1 ? 1 : 4})`}
+                >
+                  {s}×
+                </button>
+              ))}
+            </div>
+            <button
+              className={`bc-pause ${paused ? 'on' : ''}`}
+              onClick={() => setPaused((p) => !p)}
+              title={paused ? 'Resume' : 'Pause'}
+              aria-label={paused ? 'Resume' : 'Pause'}
+            >
+              <PauseGlyph paused={paused} />
+            </button>
+            {!done && (
+              <button className="btn bc-skip" onClick={() => view.current?.skipToEnd()}>
+                Skip
+              </button>
+            )}
+          </div>
+          <span className="br-sep" aria-hidden="true" />
+          <MenuButton />
+          <SoundControl />
         </div>
-        <TeamBars ref={teamBars} />
         <div className="battle-synergies player">
-          <TraitChips traits={traits.player} label="Your synergies" side="player" />
+          <TraitChips traits={traits.player} label="Your synergies" side="player" named />
         </div>
-        <div className="battle-synergies enemy">
-          <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
-          {/* The damage board (spec 0073) hangs under the enemy synergies, so it never covers a chip. */}
+        {/* The right column: the enemy's synergies, then the damage board (spec 0073) to the bottom. */}
+        <div className="battle-side">
+          <div className="battle-synergies enemy plate">
+            <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
+          </div>
           {!showMeter && result && (
             <button className="dm-show" onClick={() => setShowMeter(true)} title="Damage report (D)">
               Damage
@@ -253,62 +297,6 @@ export function BattleScreen() {
             />
           )}
         </div>
-        {/* The fight is over: one card in the middle, the outcome and Continue (the damage board stays usable). */}
-        {done && (
-          <div className={`battle-outcome ${outcome}`}>
-            <div className="bo-card plate" role="dialog" aria-label={title}>
-              <h2 className="bo-title">{title}</h2>
-              <div className="battle-gains">
-                {phase.minigame?.state.stage === 'between' ? (
-                  <span className="bg-banked">
-                    Banked <Gold amount={phase.minigame.state.banked ?? 0} size={20} />
-                  </span>
-                ) : siege ? (
-                  <span className="bg-banked">
-                    Banked <Gold amount={siege.banked.gold} size={20} />
-                    {siege.banked.item ? ' and a combined item' : ''}
-                  </span>
-                ) : (
-                  <Gold amount={`+${phase.reward.gold}`} size={22} />
-                )}
-                {phase.reward.bounty && (
-                  <span className="bg-bounty">
-                    Bounty <Gold amount={`+${phase.reward.bounty.gold}`} size={20} />
-                    {phase.reward.bounty.item && (
-                      <>
-                        <ItemIcon id={phase.reward.bounty.item} size={26} />
-                        {ctx.content.db.items[phase.reward.bounty.item]?.name}
-                      </>
-                    )}
-                  </span>
-                )}
-                {phase.loss && phase.loss.total > 0 && (
-                  <span className="bg-loss">
-                    <Icon name="heart" size={20} className="heart" />−{phase.loss.total} health
-                    <span className="bg-loss-sum">
-                      {kind === 'boss' && ctx.config.run.loss.boss === 'endRun'
-                        ? 'the boss ends the run'
-                        : lossSum(phase.loss)}
-                    </span>
-                  </span>
-                )}
-                {phase.reward.item && (
-                  <span className="bg-item">
-                    <ItemIcon id={phase.reward.item} size={30} />
-                    {ctx.content.db.items[phase.reward.item]?.name}
-                  </span>
-                )}
-              </div>
-              <button
-                className={`btn primary outcome bo-continue ${phase.won ? 'won' : 'lost'}`}
-                onClick={() => dispatch({ type: 'finishBattle' })}
-                autoFocus
-              >
-                Continue
-              </button>
-            </div>
-          </div>
-        )}
         {picked !== null && result && (
           <UnitInspector
             uid={picked}
@@ -318,36 +306,6 @@ export function BattleScreen() {
             onClose={closeInspector}
           />
         )}
-        {/* Spec 0076: the playback controls along the top right: 1× or 4×, pause, and Skip (Continue
-            once it is over). */}
-        <div className="battle-controls battle-top plate">
-          <div className="speed-group" role="group" aria-label="Speed">
-            {([1, 4] as const).map((s) => (
-              <button
-                key={s}
-                className={`seg ${speed === s ? 'on' : ''}`}
-                aria-pressed={speed === s}
-                onClick={() => setSpeed(s)}
-                title={`Speed ${s}× (key ${s === 1 ? 1 : 4})`}
-              >
-                {s}×
-              </button>
-            ))}
-          </div>
-          <button
-            className={`bc-pause ${paused ? 'on' : ''}`}
-            onClick={() => setPaused((p) => !p)}
-            title={paused ? 'Resume' : 'Pause'}
-            aria-label={paused ? 'Resume' : 'Pause'}
-          >
-            <PauseGlyph paused={paused} />
-          </button>
-          {!done && (
-            <button className="btn bc-skip" onClick={() => view.current?.skipToEnd()}>
-              Skip
-            </button>
-          )}
-        </div>
       </div>
     </div>
   );
@@ -393,10 +351,4 @@ function TeamBars({ ref }: { ref: React.Ref<HTMLDivElement> }) {
       <span className="tb-name enemy">Enemy</span>
     </div>
   );
-}
-
-/** How a loss's health cost adds up: "4 base + 3★ × 2", with the elite multiplier when there is one. */
-function lossSum(l: HealthLoss): string {
-  const sum = l.stars > 0 ? `${l.base} base + ${l.stars}★ × ${l.perStar}` : `${l.base} base`;
-  return l.mult !== 1 ? `(${sum}) × ${l.mult} elite` : sum;
 }
