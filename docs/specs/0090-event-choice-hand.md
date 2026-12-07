@@ -24,7 +24,8 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
   wound risk.
 - A trait the choice needs on your board shows as a "Needs" row of that trait's icons (one per unit
   needed) and "on your board", with a check when met; its bracketed words drop from the tags.
-- A duel's wound risk is a "!" strip at the card's foot, not a tag.
+- A duel's wound risk is an "If you lose" row the same shape as the reward row, red-edged, with a "!" mark,
+  right under the reward; not a tag.
 - `choiceCard` (`src/ui/eventCards.ts`) reads the title, detail and tag from the existing label
   ("Act (cost or need): what happens"); a duel's "Duel their champion, the Frostbane, with ..." keeps
   "Duel their champion" as the title. No content changed.

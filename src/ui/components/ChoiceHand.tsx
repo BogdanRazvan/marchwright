@@ -13,6 +13,12 @@ import { ItemIcon, UnitPortrait } from './info';
  */
 const IDLE_MS = 5000;
 
+/** "If you lose: your 2 are wounded, …" as "Your 2 are wounded, …": the row's label says the first part. */
+const loseText = (risk: string): string => {
+  const rest = risk.replace(/^If you lose:\s*/i, '');
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+};
+
 export function ChoiceHand({
   choices,
   blocked,
@@ -99,6 +105,17 @@ export function ChoiceHand({
                       )}
                     </span>
                   )}
+                  {c.risk && (
+                    <span className="hand-risk">
+                      <span className="hand-risk-k">If you lose</span>
+                      <span className="hand-risk-v">
+                        <b className="hand-bang" aria-hidden="true">
+                          !
+                        </b>
+                        <span>{loseText(c.risk)}</span>
+                      </span>
+                    </span>
+                  )}
                   {need && (
                     <span className="hand-need">
                       <span className="hand-need-k">Needs</span>
@@ -139,14 +156,6 @@ export function ChoiceHand({
                       </span>
                     )}
                   </span>
-                  {c.risk && (
-                    <span className="hand-risk">
-                      <b className="hand-bang" aria-hidden="true">
-                        !
-                      </b>
-                      <span>{c.risk}</span>
-                    </span>
-                  )}
                 </span>
                 {bar && (
                   <>
