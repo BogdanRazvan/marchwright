@@ -29,6 +29,7 @@ import {
   windmill,
 } from './mapLandmarks';
 import type { Pt } from './mapRoads';
+import { mixFor, reach, standingTree, WOOD_KINDS, type Species, type WoodKind } from './mapTrees';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export type Version = 'river' | 'willow' | 'mill' | 'light';
@@ -52,6 +53,8 @@ export interface Scenery {
   season: Season;
   version: Version;
   land: string;
+  /** The woods (spec 0084): standing trees in their own layer, so the gust sways them without repainting the land. */
+  woods: string;
   sky: string;
   air: string;
   /** The centre of every field, tree and house: kept off the places and roads (spec 0072 adds its kind). */
@@ -364,51 +367,55 @@ export function drawScenery(inp: SceneryInput): Scenery {
     return sorted(out);
   };
   const woods: { x: number; y: number; n: number; rad: number }[] = [];
-  /** Woods seen from above: crowns packed into one canopy with a single inked outline round the mass. */
+  /**
+   * Woods of standing trees (spec 0084): one kind leads each wood, pines, poplars and birches mix in, and
+   * every tree keeps a little ground of its own so the trees read one by one. Drawn in their own layer.
+   */
   const forests = (k: number, n: number): string => {
     const r = rng(S + k);
     const out: [number, string][] = [];
+    const SP = 24;
+    const ROW = 15;
     for (let g = 0, tries = 0; g < n && tries < n * 40; tries++) {
       const cx = r() * w;
       const cy = r() * h;
       if (!isFree(cx, cy, 18) || near(cx, cy, rw / 2 + 24)) continue;
-      const rad = 22 + r() * 34;
-      const crowns: [number, number, number, string][] = [];
-      const sp = 9;
-      for (let gy = -rad * 0.7, row = 0; gy <= rad * 0.7; gy += sp * 0.8, row++)
-        for (let gx = -rad + (row % 2) * sp * 0.5; gx <= rad; gx += sp) {
-          const x = cx + gx + (r() - 0.5) * 4;
-          const y = cy + gy + (r() - 0.5) * 3;
+      const rad = 34 + r() * 44;
+      const kind: WoodKind =
+        season === 'winter' && r() < 0.5
+          ? 'pine'
+          : (WOOD_KINDS[Math.floor(r() * WOOD_KINDS.length)] ?? 'oak');
+      const trees: [number, number, number, Species][] = [];
+      for (let gy = -rad * 0.7, row = 0; gy <= rad * 0.7; gy += ROW, row++)
+        for (let gx = -rad + (row % 2) * SP * 0.5; gx <= rad; gx += SP) {
+          const x = cx + gx + (r() - 0.5) * 3;
+          const y = cy + gy + (r() - 0.5) * 2;
           const d = (gx / rad) ** 2 + (gy / (rad * 0.7)) ** 2;
-          if (d > 1 - r() * 0.3 || !isFree(x, y, 7) || near(x, y, rw / 2 + 12)) continue;
-          const c = L.trees === 'pine' ? '' : (L.trees[Math.floor(r() * L.trees.length)] ?? '#4f7c40');
-          crowns.push([x, y, 6 + r() * 2.6, c]);
+          const sp = mixFor(kind, r());
+          const s = 8 + r() * 3;
+          const { half, tall } = reach(sp, s);
+          if (x < half + 24 || x > w - half - 24 || y - tall < 24 || y > h - 24) continue;
+          if (
+            d > 1 - r() * 0.3 ||
+            !isFree(x, y, 7) ||
+            !isFree(x, y - tall / 2, half) ||
+            near(x, y, rw / 2 + 12)
+          )
+            continue;
+          trees.push([x, y, s, sp]);
         }
-      if (crowns.length < 4) continue;
+      if (trees.length < 4) continue;
       g++;
-      woods.push({ x: cx, y: cy, n: crowns.length, rad });
-      crowns.sort((a, b) => a[1] - b[1]);
-      for (const [x, y, sz] of crowns) {
+      woods.push({ x: cx, y: cy, n: trees.length, rad });
+      trees.sort((a, b) => a[1] - b[1]);
+      for (const [x, y, s, sp] of trees) {
         items.push({ x, y, kind: 'tree' });
-        occupy(x, y, sz);
+        const { half, tall } = reach(sp, s);
+        occupy(x, y - tall / 2, Math.max(half, tall / 2));
       }
-      if (L.trees === 'pine') {
-        out.push([cy, crowns.map(([x, y, sz]) => snowPine(x, y, sz * 0.95)).join('')]);
-        continue;
-      }
-      const shadow = crowns
-        .map(([x, y, sz]) => `<circle cx="${f1(x + sz * 0.45)}" cy="${f1(y + sz * 0.6)}" r="${f1(sz)}"/>`)
-        .join('');
-      const edge = crowns
-        .map(([x, y, sz]) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(sz + 0.9)}"/>`)
-        .join('');
-      const fill = crowns
-        .map(
-          ([x, y, sz, c]) =>
-            `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(sz)}" fill="${c}"/><path d="M${f1(x + sz * 0.6)} ${f1(y + sz * 0.1)}a${f1(sz * 0.65)} ${f1(sz * 0.65)} 0 0 1 ${f1(-sz * 0.6)} ${f1(sz * 0.55)}" fill="none" stroke="${dk(c, 0.3)}" stroke-width="${f1(sz * 0.3)}" stroke-linecap="round" opacity=".55"/><path d="M${f1(x - sz * 0.5)} ${f1(y - sz * 0.25)}a${f1(sz * 0.55)} ${f1(sz * 0.55)} 0 0 1 ${f1(sz * 0.45)} ${f1(-sz * 0.4)}" fill="none" stroke="${lt(c, 0.38)}" stroke-width="${f1(sz * 0.22)}" stroke-linecap="round"/>`,
-        )
-        .join('');
-      out.push([cy, `<g fill="rgba(30,22,10,.24)">${shadow}</g><g fill="${INK}">${edge}</g>${fill}`]);
+      // The forest floor hugs the trees: one shape under them, faint, so the ground between trees reads.
+      const floor = `<g fill="${dk(L.base, 0.14)}" opacity=".35">${trees.map(([x, y, s]) => `<ellipse cx="${f1(x)}" cy="${f1(y - s * 0.2)}" rx="${f1(SP * 0.62)}" ry="${f1(ROW * 0.75)}"/>`).join('')}</g>`;
+      out.push([cy, floor + trees.map(([x, y, s, sp]) => standingTree(sp, x, y, s, season)).join('')]);
     }
     return sorted(out);
   };
@@ -861,7 +868,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
 
   const land =
     defs +
-    `<rect width="${w}" height="${h}" fill="${L.base}"/>${fields}<rect width="${w}" height="${h}" filter="url(#ml-grain)" opacity=".35"/>${fibres(w, h)}${clearing}${river}${reeds}${banks}${marks}${trees}${houses}${mill}${labels.map((l) => label(...l)).join('')}${light}${border(w, h)}`;
+    `<rect width="${w}" height="${h}" fill="${L.base}"/>${fields}<rect width="${w}" height="${h}" filter="url(#ml-grain)" opacity=".35"/>${fibres(w, h)}${clearing}${river}${reeds}${banks}${marks}${houses}${mill}${labels.map((l) => label(...l)).join('')}${light}${border(w, h)}`;
 
   // The sky layer: flowing water, the bridges over it, and cloud shadows sliding by.
   const flow = L.ice
@@ -886,6 +893,7 @@ export function drawScenery(inp: SceneryInput): Scenery {
     season,
     version,
     land,
+    woods: trees,
     sky,
     air,
     items,

@@ -115,4 +115,38 @@ describe('illuminated act map', () => {
       for (const q of near) expect(Math.abs(q.y - ly)).toBeGreaterThan(s.river.width / 2);
     }
   });
+
+  // Spec 0084: woods of standing trees, spaced, of several kinds, swaying in their own layer.
+  it('draws woods as standing trees in their own layer, each set to sway from its x', () => {
+    for (const { s } of maps) {
+      expect(s.land).not.toContain('ml-tree');
+      const trees = [...s.woods.matchAll(/class="ml-tree" style="--d:([\d.]+)ms"/g)];
+      expect(trees.length).toBeGreaterThan(20);
+    }
+  });
+
+  it('leaves a little ground between the trees of a wood', () => {
+    for (const { s } of maps) {
+      const feet = [
+        ...s.woods.matchAll(
+          /<ellipse cx="([\d.]+)" cy="([\d.]+)" rx="[\d.]+" ry="[\d.]+" fill="rgba\(30,22,10,\.22\)"/g,
+        ),
+      ];
+      expect(feet.length).toBeGreaterThan(20);
+      const pts = feet.map((m) => [Number(m[1]), Number(m[2])] as const);
+      for (let i = 0; i < pts.length; i++)
+        for (let j = i + 1; j < pts.length; j++) {
+          const [ax, ay] = pts[i] ?? [0, 0];
+          const [bx, by] = pts[j] ?? [0, 0];
+          expect(Math.hypot(ax - bx, ay - by)).toBeGreaterThan(14);
+        }
+    }
+  });
+
+  it('mixes tree kinds: pines, birches and broadleaves across the maps', () => {
+    const all = maps.map(({ s }) => s.woods).join('');
+    expect(all).toContain('fill="#f4efe4"'); // a birch's white stem
+    expect(all).toMatch(/<path d="M[\d.]+ [\d.]+L[\d.]+ [\d.]+H[\d.]+Z"/); // a pine's tier
+    expect(all).toMatch(/<circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#4a3521"\/>/); // a broadleaf's inked crown
+  });
 });

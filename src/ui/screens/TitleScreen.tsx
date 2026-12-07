@@ -49,6 +49,12 @@ function TitleMap() {
         preserveAspectRatio={cover}
         dangerouslySetInnerHTML={{ __html: view.scene.land }}
       />
+      <svg
+        className="map-land map-woods"
+        viewBox={box}
+        preserveAspectRatio={cover}
+        dangerouslySetInnerHTML={{ __html: view.scene.woods }}
+      />
       <svg className="map-road act-road" viewBox={box} preserveAspectRatio={cover}>
         {view.roads.map((r) => (
           <MapRoad key={r.id} d={r.d} className="map-edge" />

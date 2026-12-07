@@ -219,6 +219,14 @@ export function MapScreen() {
       )}
       {scene && (
         <svg
+          className="map-land map-woods"
+          viewBox={`0 0 ${W} ${H}`}
+          aria-hidden="true"
+          dangerouslySetInnerHTML={{ __html: scene.woods }}
+        />
+      )}
+      {scene && (
+        <svg
           className="map-land map-sky"
           viewBox={`0 0 ${W} ${H}`}
           aria-hidden="true"

@@ -2634,3 +2634,9 @@ its rows of earth showing through.
 - The Testing area drops the dark panels and gold buttons for the title screen's vellum, paper plaques
   and ink buttons; the main action is ink, clearing actions carry the red rule. CSS only, in
   `src/ui/testing.css`; the test fight is unchanged.
+
+## Change: act map woods of standing trees in the wind (2026-12-07, spec 0084)
+
+- Woods become standing trees of several kinds (oak, beech, birch, cherry, pine, with pines, poplars and
+  birches mixed in), spaced so each tree has a little ground, in their own `map-woods` layer. A gust
+  sways them west to east every 14 s (off with reduced motion). New pieces in `src/ui/mapTrees.ts`.

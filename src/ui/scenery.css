@@ -87,6 +87,11 @@
 .ml-fall {
   opacity: 0;
 }
+/* Spec 0084: each tree sways from its foot; --d (its x) runs the gust west to east. */
+.ml-tree {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .ml-flow {
@@ -126,6 +131,9 @@
   }
   .ml-hawk {
     animation: ml-spin 16s linear infinite;
+  }
+  .ml-tree {
+    animation: ml-gust 14s ease-in-out var(--d, 0ms) infinite;
   }
   .ml-fall {
     animation-name: ml-fall;
@@ -206,5 +214,19 @@
 @keyframes ml-bob {
   to {
     transform: translateY(-4px);
+  }
+}
+/* A gust in the first tenth of each 14 s cycle, then still. */
+@keyframes ml-gust {
+  0%,
+  10%,
+  100% {
+    transform: rotate(0deg);
+  }
+  3% {
+    transform: rotate(-6deg);
+  }
+  6.5% {
+    transform: rotate(2.5deg);
   }
 }
