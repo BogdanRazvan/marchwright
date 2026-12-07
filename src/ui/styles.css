@@ -1256,17 +1256,22 @@ h3 {
 }
 /* the rarity (or a component's kind) named on a ribbon in the frame's corner */
 .rc-rarity {
+  /* A small label astride the top edge, the cost medallion's twin: paper face, rarity rim and ink. */
   position: absolute;
-  top: 0;
-  left: 0;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 1;
-  padding: 1px 10px 2px 8px;
-  border-radius: 6px 0 8px 0;
-  background: var(--rc);
-  color: #1d1508;
+  padding: 0 10px;
+  border: 2px solid var(--rc);
+  border-radius: 999px;
+  background: #fffaf0;
+  color: color-mix(in srgb, var(--rc) 45%, var(--pm-ink));
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 18px;
+  white-space: nowrap;
+  box-shadow: 0 1px 0 rgba(42, 31, 18, 0.2);
 }
 .rc-stage {
   position: relative;

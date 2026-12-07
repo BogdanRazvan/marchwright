@@ -2841,3 +2841,4 @@ its rows of earth showing through.
   barely moved it (32.2%).
 - Rarity ribbons read in capitals (COMMON, RARE): `text-transform: uppercase`, 12px, a little letter spacing.
 - Rarity ribbons use the display font of the unit names (its small capitals), 15px, instead of forced capitals.
+- The rarity label moves from a corner tab to a small pill astride the top edge, the cost medallion's twin: paper face, a rim in the rarity colour, ink mixed from it.

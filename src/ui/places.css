@@ -13,7 +13,7 @@
   align-items: center;
 }
 /* A unit tile, in the recruit card's look (shop cards design pick D): a frame in its rarity colour
-   (--rc, set by rarityVars) with the rarity named on a corner ribbon (.rc-rarity). */
+   (--rc, set by rarityVars) with the rarity named on a label astride the top edge (.rc-rarity). */
 .place-unit {
   position: relative;
   margin: 0;
