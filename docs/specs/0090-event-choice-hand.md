@@ -30,6 +30,8 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
   "Duel their champion" as the title. No content changed.
 - Clicking a card lifts it out of the fan and shows a Play button under it ("Play: pick 3" for a duel).
   Nothing happens on a misclick. A barred card lifts too, to read it, but has no Play button.
+- Hovering a card makes it grow and shrink slowly in place (to 105% and back over 2.4 s); it does not
+  lift. With reduced motion it only darkens its edge.
 - Left alone for 5 seconds (no pointer over the hand, nothing lifted), the first playable card grows
   and shrinks in a slow loop to show where to start. Moving the pointer over the hand stops it and
   restarts the clock. With reduced motion it only gets a dark edge.

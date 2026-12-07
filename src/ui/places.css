@@ -777,7 +777,22 @@
 .hand-card:focus-visible {
   z-index: 2;
   border-color: var(--pm-ink);
-  transform: rotate(var(--r)) translateY(calc(var(--y) - 14px));
+}
+/* A hovered card breathes: it grows and shrinks slowly in place, no lift (spec 0090). */
+@media (prefers-reduced-motion: no-preference) {
+  .hand-slot:not(.up):has(.hand-card:hover),
+  .hand-slot:not(.up):has(.hand-card:focus-visible) {
+    animation: hand-breathe 2.4s ease-in-out infinite;
+  }
+}
+@keyframes hand-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.05;
+  }
 }
 .hand-card[aria-checked='true'] {
   z-index: 3;
