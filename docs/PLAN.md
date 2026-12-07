@@ -2824,3 +2824,6 @@ its rows of earth showing through.
   for its screen shrinks to fit (`useFitScreen`, `src/ui/fit.ts`, the CSS `scale` property and margins that
   give back the space), down to 60% (`FIT_MIN`); past that the screen scrolls. The dialog no longer scrolls
   inside itself.
+- Gold amounts in running text ("Wave 2 (worth 8):", "Banked: 5.") sat high: `.gold-amt` centred its
+  items, so its baseline came from the coin's bottom. The number now sets the baseline and the coin is
+  centred beside it.

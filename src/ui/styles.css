@@ -216,13 +216,16 @@ h3 {
 .spacer {
   flex: 1;
 }
+/* The number gives the amount its baseline, so it sits on the line of the text around it; the coin is
+   centred beside it (2026-12-07: with the coin as baseline the number rode high in a sentence). */
 .gold-amt {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 5px;
   font-weight: 700;
 }
 .gold-amt .icon {
+  align-self: center;
   color: var(--gold);
 }
 
