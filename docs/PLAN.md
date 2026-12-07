@@ -2725,3 +2725,8 @@ its rows of earth showing through.
 - Band duels without a rolled size duel 2 against 2; the tavern brawl is 2v2 or 3v3 with an armed
   champion; gauntlet waves are 2, 3 and 4. Items the fighters carry show under their portraits.
 - `npm run sim -- --runs 300`: win rate 25.3% before, 25.3% after; minigame visits 2.13 and 2.09 a run.
+
+## Change: fights play 10% slower (2026-12-07)
+
+- Fight playback runs at 0.9 of real time at every speed setting (`PLAYBACK_PACE` in `BattleView3D.ts`),
+  effects included, so casts and hits are easier to follow. The battle itself is unchanged.

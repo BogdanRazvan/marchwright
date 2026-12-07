@@ -552,6 +552,9 @@ function giveBackRenderer(p: PooledRenderer): void {
   }
 }
 
+/** Fight playback runs a little under real time (2026-12-07: 10% slower), at every speed setting. */
+const PLAYBACK_PACE = 0.9;
+
 export class BattleView3D {
   onProgress: ((tick: number, totalTicks: number) => void) | null = null;
   onEnd: (() => void) | null = null;
@@ -1981,7 +1984,7 @@ export class BattleView3D {
     this.lastTime = now;
     this.adaptQuality(now, dtMs);
     const r = this.result;
-    let dtBattle = this.paused || !r ? 0 : (dtMs / 1000) * this.speed;
+    let dtBattle = this.paused || !r ? 0 : (dtMs / 1000) * this.speed * PLAYBACK_PACE;
     // Pre-fight pause: the lineups stand ready for a few seconds with a countdown.
     if (r && !this.ended && this.prep > 0) {
       if (!this.paused) this.prep = Math.max(0, this.prep - dtMs / 1000);
@@ -1997,7 +2000,7 @@ export class BattleView3D {
       this.introInset *= Math.exp(-(dtMs / 1000) * 3.2);
       if (Math.abs(this.introInset) < 0.002) this.introInset = 0;
     }
-    this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed);
+    this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed) * PLAYBACK_PACE;
     this.fx.particleScale = calmMotion() ? 0.5 : 1;
     this.fxSec += this.fxDt;
     // Take the bone layer off before events start or stop clips: the mixer remembers a bone's
