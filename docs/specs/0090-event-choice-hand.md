@@ -30,6 +30,9 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
   "Duel their champion" as the title. No content changed.
 - Clicking a card lifts it out of the fan and shows a Play button under it ("Play: pick 3" for a duel).
   Nothing happens on a misclick. A barred card lifts too, to read it, but has no Play button.
+- Left alone for 5 seconds (no pointer over the hand, nothing lifted), the first playable card grows
+  and shrinks in a slow loop to show where to start. Moving the pointer over the hand stops it and
+  restarts the clock. With reduced motion it only gets a dark edge.
 - A card you can't play is stamped Barred in red across its face and fades, all but its reason, which
   stays sharp on a strip at the card's foot. Lifting it shows a Barred button that does nothing.
 - "Walk away" appears under the hand when every card is barred, as before. The duel picker and the result

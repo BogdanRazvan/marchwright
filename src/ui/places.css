@@ -744,6 +744,25 @@
   transform: rotate(var(--r)) translateY(var(--y));
   transform-origin: 50% 120%;
 }
+/* Left alone, the first playable card grows and shrinks to show where to start. */
+.hand-slot.nudge .hand-card {
+  border-color: var(--pm-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hand-slot.nudge {
+    animation: hand-nudge 1.6s ease-in-out infinite;
+  }
+}
+@keyframes hand-nudge {
+  0%,
+  60%,
+  100% {
+    scale: 1;
+  }
+  30% {
+    scale: 1.06;
+  }
+}
 .hand-card:hover,
 .hand-card:focus-visible {
   z-index: 2;

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { assetUrl } from '../../assets/manifest';
 import type { EventChoice } from '../../core';
 import { choiceCard } from '../eventCards';
@@ -7,8 +7,11 @@ import { Icon } from './Icon';
 
 /**
  * An event's choices as a fanned hand of cards (spec 0090). Clicking a card lifts it and shows "Play"
- * under it. A card you can't play is stamped Barred and fades, all but its reason.
+ * under it. A card you can't play is stamped Barred and fades, all but its reason. Left alone for
+ * IDLE_MS with nothing lifted, the first playable card pulses until the pointer moves over the hand.
  */
+const IDLE_MS = 5000;
+
 export function ChoiceHand({
   choices,
   blocked,
@@ -25,9 +28,22 @@ export function ChoiceHand({
   const n = choices.length;
   const why = choices.map(blocked);
   const up = lifted !== null && lifted < n ? lifted : null;
+  const first = why.findIndex((w) => w === null);
+  const [idle, setIdle] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const wake = useCallback(() => {
+    setIdle(false);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setIdle(true), IDLE_MS);
+  }, []);
+  // The pulse only shows with nothing lifted; lifting a card stops the clock.
+  useEffect(() => {
+    if (up === null) timer.current = setTimeout(() => setIdle(true), IDLE_MS);
+    return () => clearTimeout(timer.current);
+  }, [up]);
   return (
     <div className="hand-wrap">
-      <div className="hand" role="radiogroup" aria-label="Your choices">
+      <div className="hand" role="radiogroup" aria-label="Your choices" onPointerMove={wake} onFocus={wake}>
         {choices.map((c, i) => {
           const card = choiceCard(c);
           const bar = why[i] ?? null;
@@ -37,7 +53,11 @@ export function ChoiceHand({
           const mid = i - (n - 1) / 2;
           const style = { '--r': `${mid * 2}deg`, '--y': `${Math.abs(mid) * 7}px` } as CSSProperties;
           return (
-            <div key={i} className={`hand-slot ${up === i ? 'up' : ''}`} style={style}>
+            <div
+              key={i}
+              className={`hand-slot ${up === i ? 'up' : ''} ${idle && up === null && i === first ? 'nudge' : ''}`}
+              style={style}
+            >
               <button
                 type="button"
                 role="radio"
