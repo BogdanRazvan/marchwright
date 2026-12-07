@@ -39,26 +39,72 @@ export interface ForgeInput {
   readonly clips: Clips;
 }
 
-function forge(input: ForgeInput): { rig: Rig; geometry: BufferGeometry } {
-  let f = forged.get(input.id);
-  if (!f) {
-    const model = modelFigure(input);
-    const baked = bake(model);
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(baked.positions, 3));
-    g.setAttribute('normal', new BufferAttribute(baked.normals, 3));
-    g.setAttribute('color', new BufferAttribute(baked.colors, 3));
-    g.setAttribute('skinIndex', new BufferAttribute(baked.skinIndex, 4));
-    g.setAttribute('skinWeight', new BufferAttribute(baked.skinWeight, 4));
-    g.setIndex(new BufferAttribute(baked.indices, 1));
-    g.addGroup(0, baked.matte, 0);
-    g.addGroup(baked.matte, baked.indices.length - baked.matte, 1);
-    g.computeBoundingBox();
-    g.computeBoundingSphere();
-    f = { baked, rig: model.rig, geometry: g };
-    forged.set(input.id, f);
-  }
+function store(id: string, baked: Baked, rig: Rig): { baked: Baked; rig: Rig; geometry: BufferGeometry } {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(baked.positions, 3));
+  g.setAttribute('normal', new BufferAttribute(baked.normals, 3));
+  g.setAttribute('color', new BufferAttribute(baked.colors, 3));
+  g.setAttribute('skinIndex', new BufferAttribute(baked.skinIndex, 4));
+  g.setAttribute('skinWeight', new BufferAttribute(baked.skinWeight, 4));
+  g.setIndex(new BufferAttribute(baked.indices, 1));
+  g.addGroup(0, baked.matte, 0);
+  g.addGroup(baked.matte, baked.indices.length - baked.matte, 1);
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  const f = { baked, rig, geometry: g };
+  forged.set(id, f);
   return f;
+}
+
+function forge(input: ForgeInput): { rig: Rig; geometry: BufferGeometry } {
+  const f = forged.get(input.id);
+  if (f) return f;
+  // Not baked ahead (no worker, or it has not answered yet): bake here.
+  const model = modelFigure(input);
+  return store(input.id, bake(model), model.rig);
+}
+
+let baker: Worker | null | undefined;
+const asked = new Set<string>();
+const inputs = new Map<string, ForgeInput>();
+
+function getBaker(): Worker | null {
+  if (baker !== undefined) return baker;
+  try {
+    baker =
+      typeof Worker === 'function'
+        ? new Worker(new URL('./forge.worker.ts', import.meta.url), { type: 'module' })
+        : null;
+  } catch {
+    baker = null;
+  }
+  if (baker) {
+    baker.onmessage = (e: MessageEvent<{ id: string; baked: Baked }>) => {
+      const input = inputs.get(e.data.id);
+      if (!input || forged.has(e.data.id)) return;
+      store(e.data.id, e.data.baked, modelFigure(input).rig);
+    };
+    // A broken worker: every figure bakes on the main thread when first shown, as before.
+    baker.onerror = () => {
+      baker = null;
+    };
+  }
+  return baker;
+}
+
+/**
+ * Bake these figures in a worker, ahead of the fight that first shows them: the board then builds
+ * them from the baked mesh at once instead of freezing for the bake.
+ */
+export function prebakeForged(list: readonly ForgeInput[]): void {
+  const w = getBaker();
+  if (!w) return;
+  for (const input of list) {
+    if (forged.has(input.id) || asked.has(input.id)) continue;
+    asked.add(input.id);
+    inputs.set(input.id, input);
+    w.postMessage({ id: input.id, input: { figure: input.figure, human: input.human, props: input.props } });
+  }
 }
 
 /** The forge's skeleton as bones, each at rest (unturned) at its joint. */

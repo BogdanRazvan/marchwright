@@ -20,6 +20,8 @@ describe('map scenery', () => {
       const seasons = new Set([0, 1, 2].map((act) => pickScene(seed, act).season));
       expect(seasons.size).toBe(1);
       expect(drawScenery(input(seed)).land).toBe(drawScenery(input(seed)).land);
+      // Drawn once: the fight board reads the map's own land, not a fresh drawing (no stall in the wipe).
+      expect(drawScenery(input(seed))).toBe(drawScenery({ ...input(seed) }));
     }
   });
 

@@ -306,8 +306,24 @@ const tuft = (x: number, y: number, s: number, c: string): string =>
 const bridge = (p: Pt, ang: number): string =>
   `<g class="ml-bridge" transform="translate(${f1(p.x)},${f1(p.y)}) rotate(${f1(ang)})"><rect x="-17" y="-8" width="34" height="16" rx="2"/><path d="M-12 -8V8M-6 -8V8M0 -8V8M6 -8V8M12 -8V8"/><path class="ml-rail" d="M-17 -8H17M-17 8H17"/></g>`;
 
-/** Draw the land for one act map. */
+/**
+ * The last few lands drawn, by their input: the map and the fight board read the same land, and
+ * drawing it again (100 ms and more) stalled the ink wipe from the map into a fight.
+ */
+const drawn = new Map<string, Scenery>();
+
+/** Draw the land for one act map (the same input gives the same land, drawn once). */
 export function drawScenery(inp: SceneryInput): Scenery {
+  const key = JSON.stringify(inp);
+  const hit = drawn.get(key);
+  if (hit) return hit;
+  const scene = drawFresh(inp);
+  if (drawn.size >= 4) drawn.delete(drawn.keys().next().value ?? '');
+  drawn.set(key, scene);
+  return scene;
+}
+
+function drawFresh(inp: SceneryInput): Scenery {
   const { w, h, places, roads, seed, act } = inp;
   const { season, version } = pickScene(seed, act);
   const L = toned(LOOKS[season], season);

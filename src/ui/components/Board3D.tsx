@@ -13,6 +13,7 @@ import type { LineupSpot, LineupUnit } from '../../render3d/types';
 import { landKey, type LandSpot } from '../../render3d/landSpot';
 import { useStage } from '../Stage';
 import { useGame } from '../store';
+import { holdWipe } from './ScreenWipe';
 
 /** A unit on the 3D board plus the DOM hit target (drag, click, tooltip) kept over its figure. */
 export interface Board3DUnit extends LineupUnit {
@@ -131,6 +132,8 @@ export function Board3D({
     if (!el) return;
     let alive = true;
     let v: BattleView3D | null = null;
+    // A screen opening onto this board keeps its ink shut until the board has drawn its units.
+    const release = holdWipe();
     // Filling its container: the view follows the container's layout size (stage units).
     const fit = (): void => v?.resize(el.clientWidth, el.clientHeight);
     const obs = new ResizeObserver(fit);
@@ -151,8 +154,11 @@ export function Board3D({
       v = bv;
       setView(bv);
       if (fill) obs.observe(el);
-    });
+      // The lineup goes up on the next render; two frames later its models and shaders are in.
+      requestAnimationFrame(() => requestAnimationFrame(release));
+    }, release);
     return () => {
+      release();
       alive = false;
       obs.disconnect();
       v?.destroy();

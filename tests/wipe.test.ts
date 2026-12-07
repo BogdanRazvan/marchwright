@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WIPE, wipeRadius, wipes } from '../src/ui/components/ScreenWipe';
+import { holdWipe, WIPE, wipeHeld, wipeRadius, wipes } from '../src/ui/components/ScreenWipe';
 import { DIRECTOR, sweepAt } from '../src/render3d/director';
 
 describe('ink wipe between screens (spec 0070 D)', () => {
@@ -14,6 +14,17 @@ describe('ink wipe between screens (spec 0070 D)', () => {
     expect(wipeRadius(0, 1000)).toBe(0);
     expect(wipeRadius(1, 1000)).toBe(1000 + WIPE.edge);
     expect(wipeRadius(0.25, 1000)).toBeLessThan(wipeRadius(0.5, 1000));
+  });
+  it('stays shut while a screen is building, until every hold is released once', () => {
+    expect(wipeHeld()).toBe(false);
+    const a = holdWipe();
+    const b = holdWipe();
+    a();
+    a();
+    expect(wipeHeld()).toBe(true);
+    b();
+    expect(wipeHeld()).toBe(false);
+    expect(WIPE.holdMs).toBeGreaterThan(WIPE.ms);
   });
 });
 

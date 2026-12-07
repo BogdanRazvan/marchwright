@@ -35,6 +35,9 @@ import { pickScene } from './mapScenery';
 import { prewarmArenas } from '../render3d/arena';
 import { BattleView3D } from '../render3d/BattleView3D';
 import { ARENA_THEME_IDS } from '../render3d/arenaThemes';
+import { prebakeSculpted } from '../render3d/models';
+import { look3d } from '../art/look3d';
+import { SCULPT_PILOT } from '../art/sculpt';
 
 function PhaseScreen() {
   const kind = useGame((s) => s.run?.phase.kind);
@@ -75,6 +78,11 @@ function usePrewarmArenas(): void {
   const ctx = useGame((s) => s.ctx);
   const seed = useGame((s) => s.run?.seed);
   const act = useGame((s) => s.run?.act);
+  // The sculpted figures bake in a worker from the start: their first fight no longer waits on the bake.
+  useEffect(() => {
+    const defs = Object.values(ctx.content.db.units).filter((d) => SCULPT_PILOT.has(d.id));
+    prebakeSculpted(defs.map((d) => look3d(d)));
+  }, [ctx]);
   useEffect(() => {
     const first = seed !== undefined && act !== undefined ? `land_${pickScene(seed, act).season}` : null;
     const acts = ctx.content.db.acts.flatMap((a) => a.arenas ?? []);

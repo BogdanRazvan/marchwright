@@ -42,7 +42,7 @@ import {
   type Mount,
 } from '../art/look3d';
 import { buildFigure, figurePose, standOnGround } from './figure';
-import { buildForged, forgedClipDuration } from './forge';
+import { buildForged, forgedClipDuration, prebakeForged } from './forge';
 import type { MachineId } from '../forge/machines/types';
 import { buildMachine, machineClipDuration } from './machines';
 import {
@@ -634,6 +634,17 @@ function createMachineModel(look: Look3D, id: MachineId): UnitModel {
     aim,
     frame,
   };
+}
+
+/** Bake the sculpted figures among these looks in a worker, ahead of the first fight that shows them. */
+export function prebakeSculpted(looks: readonly Look3D[]): void {
+  prebakeForged(
+    looks.flatMap((l) =>
+      l.sculpt && l.human && l.figure && !l.mount
+        ? [{ id: l.sculpt, figure: l.figure, human: l.human, props: l.props, clips: l.clips }]
+        : [],
+    ),
+  );
 }
 
 /** Build a unit instance. Its body (and any body it borrows gear from) must be loaded. */

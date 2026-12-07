@@ -9,8 +9,28 @@ import { createPortal } from 'react-dom';
 import { calmMotion } from '../../render3d/graphics';
 import { useGame } from '../store';
 
-/** Wipe length and the ink's soft edge (px). */
-export const WIPE = { ms: 420, calmMs: 150, edge: 70 } as const;
+/** Wipe length, the ink's soft edge (px) and the longest the ink waits for a screen still being built. */
+export const WIPE = { ms: 420, calmMs: 150, edge: 70, holdMs: 1500 } as const;
+
+/**
+ * Screens still building something heavy (a 3D board: its models and shaders). The ink stays shut
+ * while any is held, so the opening runs smooth once they are ready instead of freezing halfway.
+ */
+let holds = 0;
+
+/** Whether a screen is still holding the ink shut. */
+export const wipeHeld = (): boolean => holds > 0;
+
+/** Hold the ink shut until the returned release is called (at most `WIPE.holdMs`). */
+export function holdWipe(): () => void {
+  holds++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    holds--;
+  };
+}
 
 /** Screen changes that do not wipe: the board flows straight into its fight. */
 export function wipes(from: string | undefined, to: string | undefined): boolean {
@@ -63,7 +83,8 @@ export function ScreenWipe() {
     if (!wipe) return;
     const node = el.current;
     if (!node) return;
-    const start = performance.now();
+    const begun = performance.now();
+    let start = begun;
     const reach = Math.hypot(
       Math.max(wipe.x, window.innerWidth - wipe.x),
       Math.max(wipe.y, window.innerHeight - wipe.y),
@@ -71,6 +92,12 @@ export function ScreenWipe() {
     const dur = wipe.calm ? WIPE.calmMs : WIPE.ms;
     let raf = 0;
     const step = (now: number): void => {
+      // Shut while the new screen is still being built (at least one frame, so its effects have run).
+      if ((wipeHeld() && now - begun < WIPE.holdMs) || now === begun) {
+        start = now;
+        raf = requestAnimationFrame(step);
+        return;
+      }
       const p = (now - start) / dur;
       if (p >= 1) {
         setWipe((cur) => (cur?.id === wipe.id ? null : cur));

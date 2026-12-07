@@ -2640,3 +2640,11 @@ its rows of earth showing through.
 - Woods become standing trees of several kinds (oak, beech, birch, cherry, pine, with pines, poplars and
   birches mixed in), spaced so each tree has a little ground, in their own `map-woods` layer. A gust
   sways them west to east every 14 s (off with reduced motion). New pieces in `src/ui/mapTrees.ts`.
+
+## Change: smooth ink wipe from the map into a fight (2026-12-07)
+
+- The wipe into a fight's board froze halfway: the board drew the map's land again (130 ms),
+  baked a sculpted figure's mesh on the main thread the first time it showed (about 900 ms in dev)
+  and compiled shaders, all while the wipe's hole was opening. Now `drawScenery` keeps its last
+  lands, the sculpted figures bake in a worker at start up (`src/render3d/forge.worker.ts`), and the
+  ink stays shut while the 3D board builds (`holdWipe`, at most 1.5 s), then opens at full frame rate.
