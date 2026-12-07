@@ -1217,16 +1217,11 @@ h3 {
   box-shadow: 0 8px 18px rgba(42, 31, 18, 0.22);
   animation: card-in 420ms var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 50ms);
-  transition:
-    transform var(--t-fast) var(--ease-out),
-    border-color var(--t-fast),
-    box-shadow var(--t-fast);
+  transition: transform 320ms ease-in-out;
 }
+/* hover grows the card slowly and lets it shrink back the same way; no outline, no lift */
 .recruit-card:hover:not(:disabled) {
-  transform: translateY(-4px);
-  box-shadow:
-    0 0 0 1px var(--pm-ink),
-    0 10px 22px rgba(42, 31, 18, 0.22);
+  transform: scale(1.06);
 }
 .recruit-card:focus-visible {
   outline: 2px solid var(--pm-ink);
