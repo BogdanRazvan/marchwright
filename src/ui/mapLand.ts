@@ -35,7 +35,15 @@ export function placeAt(n: MapNode, map: MapGraph | undefined, w: number, h: num
 }
 
 /** What `drawScenery` needs for an act map drawn in a w × h box. */
-export function sceneryInput(map: MapGraph, seed: number, act: number, w: number, h: number): SceneryInput {
+export function sceneryInput(
+  map: MapGraph,
+  seed: number,
+  act: number,
+  w: number,
+  h: number,
+  /** The act's arena (spec 0092), drawn beside the boss; the fight's land reads the same drawing. */
+  arena: string | null = null,
+): SceneryInput {
   const at = (n: MapNode): Pt => placeAt(n, map, w, h);
   const all = actNodes(map);
   const byRow = new Map<number, number[]>();
@@ -64,6 +72,7 @@ export function sceneryInput(map: MapGraph, seed: number, act: number, w: number
     main,
     seed,
     act,
+    ...(arena ? { arena } : {}),
   };
 }
 
@@ -227,9 +236,13 @@ export function spotFrom(scene: Scenery, input: SceneryInput, at: Pt): LandSpot 
 }
 
 /** The land around a run's place, drawn as the map was last drawn; just the season for a place off the map. */
-export function landAround(run: Pick<RunState, 'map' | 'seed' | 'act'>, node: string): LandSpot {
+export function landAround(
+  run: Pick<RunState, 'map' | 'seed' | 'act'>,
+  node: string,
+  arena: string | null = null,
+): LandSpot {
   const { w, h } = mapBox();
-  const input = sceneryInput(run.map, run.seed, run.act, w, h);
+  const input = sceneryInput(run.map, run.seed, run.act, w, h, arena);
   const n = run.map.nodes[node];
   if (!n || n.site) return { season: pickScene(run.seed, run.act).season, things: [], roads: [] };
   return spotFrom(drawScenery(input), input, placeAt(n, run.map, w, h));
@@ -247,9 +260,10 @@ export function fightArena(
   node: string | undefined,
 ): FightArena {
   const type = node ? run.map.nodes[node]?.type : undefined;
-  if (type === 'boss' || type === 'elite') return { theme: actArena(ctx, run.seed, run.act) };
+  const arena = actArena(ctx, run.seed, run.act);
+  if (type === 'boss' || type === 'elite') return { theme: arena };
   const land = node
-    ? landAround(run, node)
+    ? landAround(run, node, arena)
     : { season: pickScene(run.seed, run.act).season, things: [], roads: [] };
   return { theme: `land_${land.season}`, land };
 }

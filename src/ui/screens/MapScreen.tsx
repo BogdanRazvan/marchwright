@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  actArena,
   actNodes,
   choices,
   givesUp,
@@ -118,8 +119,9 @@ export function MapScreen() {
     if (!map0 || seed === undefined || act === undefined) return null;
     // The fight reads this same land around its place (spec 0072): it needs the box it was drawn in.
     rememberMapBox(W, H);
-    return drawScenery(sceneryInput(map0, seed, act, W, H));
-  }, [map0, seed, act, W, H]);
+    // The act's arena stands beside the boss (spec 0092): the elites and the boss fight there.
+    return drawScenery(sceneryInput(map0, seed, act, W, H, actArena(ctx, seed, act)));
+  }, [map0, seed, act, W, H, ctx]);
   const landStyle = { '--w': `${W}px`, '--h': `${H}px` } as CSSProperties;
   const picked = sel && reachable.includes(sel) ? sel : null;
 

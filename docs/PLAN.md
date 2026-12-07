@@ -2753,3 +2753,9 @@ its rows of earth showing through.
 
 - The Places tab gets a Side paths row: one card per kind of branch (risky, strange, quest, quiet). A
   click plays a run up to the fork where that branch leaves the road and leaves you there to take it.
+
+## Change: the act arena on the map (2026-12-07, spec 0092)
+
+- The act's arena, where its elites and boss fight, stands beside the boss on the act map as a named
+  landmark: Temple Court (torii gates and cherry trees), The Keep, The Cathedral, The Ember Pit, The Old
+  Glade or Frost Hall.

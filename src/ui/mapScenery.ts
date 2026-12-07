@@ -40,6 +40,7 @@ import {
   roadLength,
   wander,
 } from './mapLife';
+import { arenaMark } from './mapArenas';
 import { roadPath, type Pt } from './mapRoads';
 import { mixFor, reach, standingTree, WOOD_KINDS, type Species, type WoodKind } from './mapTrees';
 
@@ -59,6 +60,8 @@ export interface SceneryInput {
   main?: readonly number[];
   seed: number;
   act: number;
+  /** The act's battle arena (spec 0092): drawn beside the boss, where the elites and the boss fight. */
+  arena?: string | null;
 }
 
 export interface Scenery {
@@ -640,6 +643,27 @@ function drawFresh(inp: SceneryInput): Scenery {
     if (name) named(at.x, at.y + 6, rad, rad * 0.7, name, 14, false);
     return true;
   };
+  // The act's arena beside the boss (spec 0092): first, so it always finds room there.
+  {
+    const boss = places.reduce<(typeof places)[number] | null>((b, p) => (!b || p.r > b.r ? p : b), null);
+    if (inp.arena && boss && boss.r > 40) {
+      // Nearest first: above or below the boss, then further back along the road it ends.
+      const offsets: [number, number][] = [];
+      for (const d of [100, 130, 165, 200, 240, 280])
+        for (const a of [-90, 90, -125, 125, -150, 150, 180, -165, 165, -60, 60])
+          offsets.push([Math.cos((a * Math.PI) / 180) * d, Math.sin((a * Math.PI) / 180) * d]);
+      for (const [dx, dy] of offsets) {
+        const x = boss.x + dx;
+        const y = boss.y + dy;
+        const m = arenaMark(inp.arena, x, y, season);
+        if (!m || !fits(x, y - m.ry, m.rx, m.ry, 2)) continue;
+        marks += m.svg;
+        take(x, y - m.ry, m.rx, m.ry);
+        named(x, y - m.ry, m.rx, m.ry + 4, m.name, 12, true);
+        break;
+      }
+    }
+  }
   settle(48, 7, true, towns[0] ?? null);
   settle(44, 5, true, towns[1] ?? null);
   // The wizard's tower: its foot at the spot, its roof 75 px above.
