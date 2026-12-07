@@ -5126,6 +5126,21 @@ h3 {
   border-bottom: 1px solid var(--gilt-faint);
   padding-bottom: 4px;
 }
+.set-select {
+  min-width: 170px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--gilt-line);
+  background: #1b1813;
+  color: var(--parchment);
+  font: inherit;
+  cursor: pointer;
+}
+.set-select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 .set-keys-note {
   margin: 0 0 4px;
 }

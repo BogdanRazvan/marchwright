@@ -3,7 +3,13 @@
  * with the audio engine (`src/audio`); the settings screen shows both.
  */
 import { useEffect, useState } from 'react';
-import { setGraphics, type FrameCap, type QualityMode } from '../render3d/graphics';
+import {
+  RESOLUTIONS,
+  setGraphics,
+  type FrameCap,
+  type QualityMode,
+  type Resolution,
+} from '../render3d/graphics';
 import type { BattleSpeed } from '../render3d/types';
 
 export interface GameSettings {
@@ -23,6 +29,8 @@ export interface GameSettings {
   readonly quality: QualityMode;
   /** Share of the full render resolution: 0.5, 0.75 or 1. */
   readonly resolutionScale: number;
+  /** The resolution the game draws at, by height (spec 0081); 0 = the window's own pixels. */
+  readonly resolution: Resolution;
   /** Most frames per second: 30, 60, or 0 for no cap. */
   readonly frameCap: FrameCap;
   /** Calmer motion: less shake, no hitstop, fewer particles, no screen wipes or director moves. */
@@ -40,6 +48,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showDamageReport: true,
   quality: 'auto',
   resolutionScale: 1,
+  resolution: 0,
   frameCap: 0,
   reduceMotion: false,
   directorCamera: true,
@@ -66,6 +75,7 @@ function read(): GameSettings {
       showDamageReport: bool(v.showDamageReport, DEFAULT_SETTINGS.showDamageReport),
       quality: v.quality === 'low' || v.quality === 'medium' || v.quality === 'high' ? v.quality : 'auto',
       resolutionScale: v.resolutionScale === 0.5 || v.resolutionScale === 0.75 ? v.resolutionScale : 1,
+      resolution: RESOLUTIONS.find(([h]) => h === v.resolution)?.[0] ?? 0,
       frameCap: v.frameCap === 30 || v.frameCap === 60 ? v.frameCap : 0,
       reduceMotion: bool(v.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
       directorCamera: bool(v.directorCamera, DEFAULT_SETTINGS.directorCamera),
@@ -83,6 +93,7 @@ function pushGraphics(s: GameSettings): void {
   setGraphics({
     quality: s.quality,
     resolutionScale: s.resolutionScale,
+    resolution: s.resolution,
     frameCap: s.frameCap,
     reduceMotion: s.reduceMotion,
     director: s.directorCamera,

@@ -2617,3 +2617,8 @@ its rows of earth showing through.
 
 - Key badges removed from every button; keys are actions in `src/ui/keys.ts`, rebindable in Settings →
   Shortcuts, with swaps on clashes and a reset. `tests/keys.test.ts` covers matching, swaps and storage.
+
+## Change: screen resolution setting (2026-12-07, spec 0081)
+
+- Settings → Graphics → Resolution: Window or 720p to 2160p; the 3D view draws that many lines and scales
+  to the window. The old percentage control is now Render scale. Tests in `tests/graphics.test.ts`.

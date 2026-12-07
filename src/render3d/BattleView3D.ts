@@ -111,7 +111,15 @@ import { cockedOf, contactOf } from './clipTiming';
 import { SpriteCard, lightAt, tintFrom } from './spriteFigure';
 import { DIRECTOR, finalBlow, finalWeight, slowFactor, sweepAt } from './director';
 import { stepBob, weightedStep } from './motion';
-import { GRAPHICS, calmMotion, capAllows, nextLevel, onGraphics, startLevel } from './graphics';
+import {
+  GRAPHICS,
+  calmMotion,
+  capAllows,
+  nextLevel,
+  onGraphics,
+  resolutionRatio,
+  startLevel,
+} from './graphics';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
 
 const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer|Spear)/;
@@ -1773,7 +1781,11 @@ export class BattleView3D {
     // resolution, so the quality steps leave the canvas alone.
     // The quality level caps it (2, 1.5, 1), and the menu's resolution scale shrinks it.
     const cap = this.quality >= 2 ? 2 : this.quality === 1 ? 1.5 : 1;
-    const full = Math.min(cap, Math.max(1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75)));
+    const native = Math.min(cap, Math.max(1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75)));
+    // A chosen resolution (spec 0081) sets the pixels outright, within twice the quality cap.
+    const full = GRAPHICS.resolution
+      ? Math.min(cap * 2, resolutionRatio(GRAPHICS.resolution, window.innerHeight, onScreen, native))
+      : native;
     const pr = Math.round(Math.max(0.5, full * GRAPHICS.resolutionScale) * 4) / 4;
     if (pr === this.lastPr) return;
     this.lastPr = pr;

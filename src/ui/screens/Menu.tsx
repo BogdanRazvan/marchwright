@@ -16,6 +16,7 @@ import {
   DEFAULT_KEYS,
   type KeyAction,
 } from '../keys';
+import { RESOLUTIONS, type Resolution } from '../../render3d/graphics';
 import { DEFAULT_SETTINGS, setSettings, useSettings } from '../settings';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
@@ -276,12 +277,26 @@ export function SettingsScreen() {
             onChange={(v) => setSettings({ quality: v })}
           />
         </Row>
+        <Row label="Resolution" hint={resolutionHint(s.resolution)}>
+          <select
+            className="set-select"
+            aria-label="Resolution"
+            value={s.resolution}
+            onChange={(e) => setSettings({ resolution: Number(e.target.value) as Resolution })}
+          >
+            {RESOLUTIONS.map(([h, label]) => (
+              <option key={h} value={h}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Row>
         <Row
-          label="Resolution"
+          label="Render scale"
           hint="Lower draws fewer pixels: smoother on a weak machine, softer to look at"
         >
           <Seg
-            label="Resolution"
+            label="Render scale"
             value={s.resolutionScale}
             options={[
               [0.5, '50%'],
@@ -443,4 +458,15 @@ function Shortcuts() {
       </div>
     </>
   );
+}
+
+/** What the chosen resolution means on this screen (spec 0081). */
+function resolutionHint(h: Resolution): string {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(window.innerWidth * dpr);
+  const wh = Math.round(window.innerHeight * dpr);
+  if (!h) return `The game draws at your window's own pixels (${w} × ${wh} now)`;
+  if (h > wh) return `Drawn at ${h} lines, scaled down to your window (${w} × ${wh}): sharper, heavier`;
+  if (h < wh) return `Drawn at ${h} lines, scaled up to your window (${w} × ${wh}): lighter, softer`;
+  return `Matches your window (${w} × ${wh})`;
 }

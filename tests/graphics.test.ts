@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRAPHICS, capAllows, nextLevel, startLevel } from '../src/render3d/graphics';
+import { GRAPHICS, capAllows, nextLevel, resolutionRatio, startLevel } from '../src/render3d/graphics';
 import { DEFAULT_SETTINGS, setSettings } from '../src/ui/settings';
 
 describe('auto quality (spec 0070 A)', () => {
@@ -55,5 +55,25 @@ describe('graphics settings reach the renderer', () => {
     setSettings(DEFAULT_SETTINGS);
     expect(GRAPHICS.quality).toBe('auto');
     expect(GRAPHICS.director).toBe(true);
+  });
+});
+
+describe('screen resolution (spec 0081)', () => {
+  it('draws the chosen height across the window', () => {
+    // A 1440-line window on a stage shown at full size: 720p halves the pixels, 2160p takes one and a half.
+    expect(resolutionRatio(720, 1440, 1, 2)).toBeCloseTo(0.5);
+    expect(resolutionRatio(2160, 1440, 1, 2)).toBeCloseTo(1.5);
+    // The stage shown at half size draws half as many pixels per stage unit.
+    expect(resolutionRatio(1080, 1080, 0.5, 1)).toBeCloseTo(0.5);
+  });
+  it('keeps the window pixels for Window, and stays in bounds', () => {
+    expect(resolutionRatio(0, 1440, 1, 2)).toBe(2);
+    expect(resolutionRatio(720, 100000, 1, 1)).toBe(0.25);
+  });
+  it('reaches the renderer from the menu', () => {
+    setSettings({ resolution: 1440 });
+    expect(GRAPHICS.resolution).toBe(1440);
+    setSettings(DEFAULT_SETTINGS);
+    expect(GRAPHICS.resolution).toBe(0);
   });
 });

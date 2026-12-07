@@ -6,10 +6,38 @@ export type QualityMode = 'auto' | 'low' | 'medium' | 'high';
 /** Frames per second the views draw at most; 0 = the display's own rate. */
 export type FrameCap = 0 | 30 | 60;
 
+/** Screen resolutions the menu offers (spec 0081): the height the game draws at, or 0 for the window's own. */
+export const RESOLUTIONS = [
+  [0, 'Window'],
+  [720, '1280 × 720'],
+  [900, '1600 × 900'],
+  [1080, '1920 × 1080'],
+  [1440, '2560 × 1440'],
+  [2160, '3840 × 2160'],
+] as const;
+export type Resolution = (typeof RESOLUTIONS)[number][0];
+
+/**
+ * The canvas pixel ratio that draws the game at a chosen resolution (spec 0081): the window shows
+ * `target` pixels top to bottom, whatever the screen has. `onScreen` is the canvas's on-screen size over
+ * its own size (the stage scale); a target of 0 keeps the window's ratio.
+ */
+export function resolutionRatio(
+  target: number,
+  windowHeight: number,
+  onScreen: number,
+  windowRatio: number,
+): number {
+  if (target <= 0 || windowHeight <= 0) return windowRatio;
+  return Math.min(4, Math.max(0.25, (target / windowHeight) * onScreen));
+}
+
 export interface GraphicsOptions {
   quality: QualityMode;
   /** Share of the full render resolution (0.5 to 1). */
   resolutionScale: number;
+  /** The resolution the game draws at, by height; 0 = the window's own pixels. */
+  resolution: Resolution;
   frameCap: FrameCap;
   /** Calmer motion: less shake, no hitstop, fewer particles, no director moves (also on under the OS setting). */
   reduceMotion: boolean;
@@ -20,6 +48,7 @@ export interface GraphicsOptions {
 export const GRAPHICS: GraphicsOptions = {
   quality: 'auto',
   resolutionScale: 1,
+  resolution: 0,
   frameCap: 0,
   reduceMotion: false,
   director: true,
