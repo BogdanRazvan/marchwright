@@ -43,7 +43,7 @@ import {
   type Camera,
   type Texture,
 } from 'three';
-import { benchTaken, buildBenchSlots, type BenchSlots } from './benchLook';
+import { BENCH_LOOK, benchTaken, buildBenchSlots, type BenchSlots } from './benchLook';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -1180,7 +1180,7 @@ export class BattleView3D {
     if (spot) {
       const cell = this.spotCell(spot);
       this.cellToWorld(cell.x, cell.y, this.v);
-      this.hoverTile.position.set(this.v.x, 0.08, this.v.z);
+      this.hoverTile.position.set(this.v.x, this.v.y + 0.02, this.v.z);
     }
   }
 
@@ -1208,7 +1208,7 @@ export class BattleView3D {
       if (!spot) return;
       const cell = this.spotCell(spot);
       this.cellToWorld(cell.x, cell.y, this.v);
-      tile.position.set(this.v.x, 0.1, this.v.z);
+      tile.position.set(this.v.x, this.v.y + 0.04, this.v.z);
     });
   }
 
@@ -1220,12 +1220,20 @@ export class BattleView3D {
     if (r.width === 0 || r.height === 0) return null;
     const ndc = new Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.cam);
+    if (this.benchSize > 0) {
+      // The bench is a raised seat: test the ray against its top first.
+      const seat = this.raycaster.ray.intersectPlane(
+        new Plane(new Vector3(0, 1, 0), -BENCH_LOOK.seat.top),
+        this.v,
+      );
+      if (seat && Math.abs(seat.z - BENCH_Z) <= 0.5) {
+        const index = Math.round(seat.x + (this.benchSize - 1) / 2);
+        if (index >= 0 && index < this.benchSize) return { kind: 'bench', index };
+      }
+    }
     const hit = this.raycaster.ray.intersectPlane(this.floor, new Vector3());
     if (!hit) return null;
-    if (this.benchSize > 0 && Math.abs(hit.z - BENCH_Z) <= 0.5) {
-      const index = Math.round(hit.x + (this.benchSize - 1) / 2);
-      return index >= 0 && index < this.benchSize ? { kind: 'bench', index } : null;
-    }
+    if (this.benchSize > 0 && Math.abs(hit.z - BENCH_Z) <= 0.5) return null;
     const x = Math.round(hit.x + (BOARD_W - 1) / 2);
     const y = Math.round(hit.z + (BOARD_H - 1) / 2);
     return x >= 0 && x < BOARD_W && y >= 0 && y < BOARD_H ? { kind: 'board', x, y } : null;
@@ -1238,7 +1246,7 @@ export class BattleView3D {
       : { x: spot.index + (BOARD_W - this.benchSize) / 2, y: BENCH_Z + (BOARD_H - 1) / 2 };
   }
 
-  /** The bench row: one raised paper slab per slot with an ink rim, a shelf on the board's edge (spec 0085). */
+  /** The bench row: a wooden plank bench on legs along the board's edge, one place per slot (design pick D). */
   private buildBench(): void {
     if (this.benchSize <= 0) return;
     const at = Array.from({ length: this.benchSize }, (_, i) => {
@@ -2298,7 +2306,10 @@ export class BattleView3D {
   }
 
   private cellToWorld(x: number, y: number, out: Vector3): Vector3 {
-    return out.set(x - (BOARD_W - 1) / 2, 0.06, y - (BOARD_H - 1) / 2);
+    const z = y - (BOARD_H - 1) / 2;
+    // Lineup units on the bench stand on its wooden seat (design pick D).
+    const onBench = this.benchSize > 0 && Math.abs(z - BENCH_Z) <= 0.5;
+    return out.set(x - (BOARD_W - 1) / 2, onBench ? BENCH_LOOK.seat.top : 0.06, z);
   }
 
   /** How tall the unit stands as shown: its sprite in the pixel look when it has one, else its model. */

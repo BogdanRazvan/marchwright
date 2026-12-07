@@ -2784,3 +2784,11 @@ its rows of earth showing through.
   outline. A soft contact shadow sits each slab on the ground.
 - The look lives in `BENCH_LOOK` (`src/render3d/benchLook.ts`); `BattleView3D.showLineup` marks which slots are
   taken. Picked from 20 options on the bench design page.
+
+## Change: a wooden bench (2026-12-07, design pick D "Wooden bench")
+
+- The lineup bench becomes one long plank seat on legs (a leg pair every ~2.4 places, at least two), its
+  wood through the world ink patch and a soft contact shadow under it. This replaces pick A's sand slabs.
+- Units on the bench stand on the seat (`BENCH_LOOK.seat.top`, 0.3); an empty place shows a chalk cross.
+- Picking tests the ray against the seat top first, and the hover and drop glows sit on the seat.
+- The look lives in `BENCH_LOOK` (`src/render3d/benchLook.ts`).

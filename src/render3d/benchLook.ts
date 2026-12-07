@@ -1,34 +1,31 @@
 import {
   BoxGeometry,
-  CanvasTexture,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
-  RingGeometry,
-  SRGBColorSpace,
   type Material,
-  type Texture,
 } from 'three';
-import { maskFloor, type WorldLook } from './ink';
+import { inkArena, type WorldLook } from './ink';
 
 /**
- * The lineup bench (2026-12-07, design pick A "Tidy slabs"): slabs in the board's sand tone instead of
- * bright paper, so the units on them read first. A taken slot is a solid slab with an ink square;
- * an empty one is a thin, half-clear slab with a dashed ink outline. A soft contact shadow sits each
- * slab on the ground.
+ * The lineup bench (2026-12-07, design pick D "Wooden bench"): one long plank seat on legs, so the word
+ * bench becomes the thing. Units stand on the seat; an empty place on it carries a chalk cross. The wood
+ * goes through the world ink patch so it reads as part of the drawn land, and a soft contact shadow sits
+ * it on the ground.
  */
 export const BENCH_LOOK = {
-  /** Slab top colour: the board's sand, a step lighter. */
-  color: 0xe6d3ad,
-  taken: { size: 0.88, height: 0.07 },
-  empty: { size: 0.88, height: 0.03, opacity: 0.45 },
-  /** The ink square on a taken slab. */
-  rim: { inner: 0.36, outer: 0.385, opacity: 0.4 },
-  /** The dashed outline on an empty slab: dash and gap as a share of the side. */
-  dash: { dash: 0.09, gap: 0.06, width: 0.018, inset: 0.12, opacity: 0.55 },
-  shadow: { offset: [0.06, 0.08] as const, grow: 0.06, opacity: 0.22 },
+  /** Seat: its top's height (units stand here), thickness, depth across the row and overhang past the end slots. */
+  seat: { top: 0.3, thick: 0.08, depth: 0.76, overhang: 0.05 },
+  /** Legs: square posts, one pair (front and back) every this many slots, at least two pairs. */
+  leg: { size: 0.14, every: 2.4, inset: 0.15, depthInset: 0.1 },
+  wood: { seat: 0x9a6a3c, leg: 0x7a5130 },
+  /** Two ink lines along the seat split it into three planks. */
+  plank: { at: [-0.13, 0.13] as const, width: 0.018, opacity: 0.45 },
+  /** The chalk cross on an empty place: arm length, stroke width and opacity. */
+  chalk: { arm: 0.42, width: 0.045, color: 0xfff6e1, opacity: 0.75 },
+  shadow: { offset: [0.08, 0.12] as const, grow: 0.12, opacity: 0.22 },
 } as const;
 
 /** Which bench slots hold a unit, from the lineup's spots. */
@@ -42,97 +39,123 @@ export function benchTaken(
   return taken;
 }
 
-/** A dashed square outline on a clear canvas (null where there is no DOM, as in tests). */
-function dashTexture(): Texture | null {
-  if (typeof document === 'undefined') return null;
-  const n = 256;
-  const c = document.createElement('canvas');
-  c.width = c.height = n;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  const { dash, gap, width, inset } = BENCH_LOOK.dash;
-  const a = n * inset;
-  const side = n - 2 * a;
-  g.strokeStyle = '#2a1f12';
-  g.lineWidth = n * width;
-  g.setLineDash([side * dash, side * gap]);
-  g.lineDashOffset = -side * gap * 0.5;
-  g.strokeRect(a, a, side, side);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  return t;
+/** Where the leg pairs stand along a seat from x0 to x1 holding `slots` places. */
+export function legXs(x0: number, x1: number, slots: number): number[] {
+  const { every, inset } = BENCH_LOOK.leg;
+  const pairs = Math.max(2, Math.round(slots / every) + 1);
+  const a = x0 + inset;
+  const b = x1 - inset;
+  return Array.from({ length: pairs }, (_, k) => a + ((b - a) * k) / (pairs - 1));
 }
 
 export interface BenchSlots {
   readonly group: Group;
-  /** Shows each slot as taken or empty. */
+  /** Shows each slot as taken (bare wood) or empty (chalk cross). */
   setTaken(taken: readonly boolean[]): void;
   dispose(): void;
 }
 
-/** Builds the bench's slabs at these world positions (x, z on the ground). */
+/** Builds the bench at these world positions (x, z on the ground), one place per position, in a row along x. */
 export function buildBenchSlots(at: readonly { x: number; z: number }[], look: WorldLook): BenchSlots {
   const L = BENCH_LOOK;
   const group = new Group();
-  const solid = new MeshStandardMaterial({ color: L.color, roughness: 0.9, metalness: 0 });
-  const clear = new MeshStandardMaterial({
-    color: L.color,
-    roughness: 0.9,
-    metalness: 0,
-    transparent: true,
-    opacity: L.empty.opacity,
-    depthWrite: false,
-  });
-  const rimMat = new MeshBasicMaterial({
-    color: 0x2a1f12,
-    transparent: true,
-    opacity: L.rim.opacity,
-    depthWrite: false,
-  });
-  const tex = dashTexture();
-  const dashMat = new MeshBasicMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: L.dash.opacity,
-    depthWrite: false,
-    ...(tex ? { map: tex } : { visible: false }),
-  });
-  const shadowMat = new MeshBasicMaterial({
-    color: 0x3c230a,
-    transparent: true,
-    opacity: L.shadow.opacity,
-    depthWrite: false,
-  });
-  const takenGeo = new BoxGeometry(L.taken.size, L.taken.height, L.taken.size);
-  const emptyGeo = new BoxGeometry(L.empty.size, L.empty.height, L.empty.size);
-  const rimGeo = new RingGeometry(L.rim.inner, L.rim.outer, 4, 1, Math.PI / 4);
-  const dashGeo = new PlaneGeometry(L.empty.size, L.empty.size);
-  const shadowGeo = new PlaneGeometry(L.taken.size + L.shadow.grow, L.taken.size + L.shadow.grow);
-  const slots = at.map(({ x, z }) => {
-    const shadow = new Mesh(shadowGeo, shadowMat);
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(x + L.shadow.offset[0], 0.004, z + L.shadow.offset[1]);
+  const geos: { dispose(): void }[] = [];
+  const mats: Material[] = [];
+  const geo = <T extends { dispose(): void }>(g: T): T => (geos.push(g), g);
+  const mat = <T extends Material>(m: T): T => (mats.push(m), m);
+  const crosses: Mesh[][] = [];
+  if (at.length > 0) {
+    const xs = at.map((p) => p.x);
+    const z = at.reduce((s, p) => s + p.z, 0) / at.length;
+    const x0 = Math.min(...xs) - 0.5 + L.seat.overhang;
+    const x1 = Math.max(...xs) + 0.5 - L.seat.overhang;
+    const len = x1 - x0;
+    const cx = (x0 + x1) / 2;
+    const seatMat = mat(new MeshStandardMaterial({ color: L.wood.seat, roughness: 0.85, metalness: 0 }));
+    const legMat = mat(new MeshStandardMaterial({ color: L.wood.leg, roughness: 0.9, metalness: 0 }));
+    const flat = (m: Mesh, y: number): Mesh => {
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = y;
+      return m;
+    };
+
+    const shadow = flat(
+      new Mesh(
+        geo(new PlaneGeometry(len + L.shadow.grow, L.seat.depth + L.shadow.grow)),
+        mat(
+          new MeshBasicMaterial({
+            color: 0x3c230a,
+            transparent: true,
+            opacity: L.shadow.opacity,
+            depthWrite: false,
+          }),
+        ),
+      ),
+      0.004,
+    );
+    shadow.position.x = cx + L.shadow.offset[0];
+    shadow.position.z = z + L.shadow.offset[1];
     shadow.renderOrder = -1;
-    const full = new Mesh(takenGeo, solid);
-    full.position.set(x, L.taken.height / 2, z);
-    full.receiveShadow = true;
-    const rim = new Mesh(rimGeo, rimMat);
-    rim.rotation.x = -Math.PI / 2;
-    rim.position.set(x, L.taken.height + 0.005, z);
-    const empty = new Mesh(emptyGeo, clear);
-    empty.position.set(x, L.empty.height / 2, z);
-    const dash = new Mesh(dashGeo, dashMat);
-    dash.rotation.x = -Math.PI / 2;
-    dash.position.set(x, L.empty.height + 0.005, z);
-    group.add(shadow, full, rim, empty, dash);
-    return { full, rim, empty, dash };
-  });
-  maskFloor(group, look);
+    group.add(shadow);
+
+    const legH = L.seat.top - L.seat.thick;
+    const legGeo = geo(new BoxGeometry(L.leg.size, legH, L.leg.size));
+    const dz = L.seat.depth / 2 - L.leg.depthInset;
+    for (const lx of legXs(x0, x1, at.length))
+      for (const side of [-1, 1]) {
+        const leg = new Mesh(legGeo, legMat);
+        leg.position.set(lx, legH / 2, z + side * dz);
+        leg.castShadow = true;
+        group.add(leg);
+      }
+
+    const seat = new Mesh(geo(new BoxGeometry(len, L.seat.thick, L.seat.depth)), seatMat);
+    seat.position.set(cx, L.seat.top - L.seat.thick / 2, z);
+    seat.castShadow = seat.receiveShadow = true;
+    seat.name = 'bench-seat';
+    group.add(seat);
+
+    const lineMat = mat(
+      new MeshBasicMaterial({
+        color: 0x2a1f12,
+        transparent: true,
+        opacity: L.plank.opacity,
+        depthWrite: false,
+      }),
+    );
+    const lineGeo = geo(new PlaneGeometry(len, L.plank.width));
+    for (const dzLine of L.plank.at) {
+      const line = flat(new Mesh(lineGeo, lineMat), L.seat.top + 0.003);
+      line.position.x = cx;
+      line.position.z = z + dzLine;
+      group.add(line);
+    }
+
+    const chalkMat = mat(
+      new MeshBasicMaterial({
+        color: L.chalk.color,
+        transparent: true,
+        opacity: L.chalk.opacity,
+        depthWrite: false,
+      }),
+    );
+    const armGeo = geo(new PlaneGeometry(L.chalk.arm, L.chalk.width));
+    for (const p of at) {
+      const pair = [Math.PI / 4, -Math.PI / 4].map((turn) => {
+        const arm = new Mesh(armGeo, chalkMat);
+        arm.rotation.set(-Math.PI / 2, 0, turn);
+        arm.position.set(p.x, L.seat.top + 0.006, p.z);
+        arm.renderOrder = 1;
+        group.add(arm);
+        return arm;
+      });
+      crosses.push(pair);
+    }
+  }
+  inkArena(group, look);
   const setTaken = (taken: readonly boolean[]): void => {
-    slots.forEach((s, i) => {
-      const on = taken[i] === true;
-      s.full.visible = s.rim.visible = on;
-      s.empty.visible = s.dash.visible = !on;
+    crosses.forEach((pair, i) => {
+      for (const arm of pair) arm.visible = taken[i] !== true;
     });
   };
   setTaken([]);
@@ -141,9 +164,8 @@ export function buildBenchSlots(at: readonly { x: number; z: number }[], look: W
     setTaken,
     dispose() {
       group.removeFromParent();
-      for (const g of [takenGeo, emptyGeo, rimGeo, dashGeo, shadowGeo]) g.dispose();
-      for (const m of [solid, clear, rimMat, dashMat, shadowMat] as Material[]) m.dispose();
-      tex?.dispose();
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
     },
   };
 }
