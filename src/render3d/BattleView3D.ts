@@ -60,6 +60,7 @@ import { BOARD_H, BOARD_W, HALF } from '../core';
 import {
   PREP_SEC,
   TEAM_COLOR,
+  TRAVELER_COLOR,
   type BattleSpeed,
   type BattleViewOptions,
   type LineupSpot,
@@ -467,6 +468,14 @@ const CSS = `
 .mw3-num.big{font-size:28px}
 .mw3-label{position:absolute;transform:translate(-50%,-100%);font-family:var(--font-display, serif);font-size:20px;color:#f6e7c4;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.9),0 0 16px var(--glow, transparent),0 0 4px var(--glow, transparent);animation:mw3label 1.2s ease-out forwards;white-space:nowrap;letter-spacing:.04em}
 .mw3-banner{position:absolute;left:0;right:0;top:44%;text-align:center;font-family:var(--font-display, serif);font-size:54px;color:#f0c96a;text-shadow:0 3px 0 #000,0 0 30px rgba(0,0,0,.9);animation:mw3banner 2.2s ease-out forwards;letter-spacing:.08em}
+/* A traveler (spec 0095): an amber frame and a name tag over his bar. */
+.mw3-bar.traveler .frame{border-color:#7a4d06;box-shadow:0 0 0 1px #e0a12c,0 1px 3px rgba(0,0,0,.6)}
+.mw3-bar.traveler::before{content:'Traveler';position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:3px;font:700 10px/1 var(--font-body, sans-serif);letter-spacing:.06em;color:#ffd98a;text-shadow:0 1px 0 #000,0 0 4px #000;white-space:nowrap}
+.mw3-bar.traveler:has(.pips)::before{bottom:calc(100% + 11px)}
+/* A storm's bolt (spec 0095): the field whitens for a moment. */
+.mw3-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,rgba(255,250,225,.55),rgba(255,250,225,.12) 60%,transparent);animation:mw3flash .42s ease-out forwards}
+@keyframes mw3flash{0%{opacity:0}12%{opacity:1}30%{opacity:.35}45%{opacity:.8}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.mw3-flash{animation:none;opacity:.25}}
 @keyframes mw3label{0%{opacity:0;margin-top:8px}15%{opacity:1;margin-top:0}75%{opacity:1}100%{opacity:0;margin-top:-14px}}
 @keyframes mw3banner{0%{opacity:0;scale:1.15}15%{opacity:1;scale:1}75%{opacity:1}100%{opacity:0}}
 .mw3-count{position:absolute;left:0;right:0;top:38%;text-align:center;font-family:var(--font-display, serif);font-size:120px;line-height:1;color:#f6e7c4;text-shadow:0 4px 0 #000,0 0 40px rgba(0,0,0,.9);animation:mw3count 1s ease-out forwards;pointer-events:none}
@@ -1310,8 +1319,8 @@ export class BattleView3D {
     });
     this.benchSlots = buildBenchSlots(at, this.worldLook);
     this.scene.add(this.benchSlots.group);
-    // Spec 0094: the sell barrel, a slot and three quarters past the bench's last place.
-    const end = this.spotCell({ kind: 'bench', index: this.benchSize + 0.75 });
+    // Spec 0094: the sell barrel, a slot and a third past the bench's last place.
+    const end = this.spotCell({ kind: 'bench', index: this.benchSize + 0.35 });
     this.cellToWorld(end.x, end.y, this.v);
     this.sellBarrel = buildSellBarrel(this.v.x, this.v.z, this.worldLook);
     this.scene.add(this.sellBarrel.group);
@@ -3312,13 +3321,13 @@ export class BattleView3D {
     const sprite = spriteDef ? new SpriteCard(spriteDef, e.team) : null;
     if (sprite) group.add(sprite.mesh, sprite.shadow);
 
-    // Team base disc and rarity ring under the feet.
+    // Team base disc and rarity ring under the feet; a traveler (spec 0095) stands on amber, whoever he fights for.
     const disc = new Mesh(
       new CircleGeometry(0.32 * Math.min(1.4, look.scale), 32),
       new MeshBasicMaterial({
-        color: TEAM_COLOR[e.team],
+        color: e.traveler ? TRAVELER_COLOR : TEAM_COLOR[e.team],
         transparent: true,
-        opacity: 0.16,
+        opacity: e.traveler ? 0.34 : 0.16,
         depthWrite: false,
       }),
     );
@@ -3326,8 +3335,12 @@ export class BattleView3D {
     disc.position.y = 0.065;
     group.add(disc);
     // The ring shows rarity (rare and up) in its colour; stars show in the aura, sparkles and bar.
-    if (def.rarity >= 2 || look.boss) {
-      const rc = look.boss ? '#e3a33b' : (rarityColors[def.rarity - 1] ?? '#ffffff');
+    if (def.rarity >= 2 || look.boss || e.traveler) {
+      const rc = e.traveler
+        ? TRAVELER_COLOR
+        : look.boss
+          ? '#e3a33b'
+          : (rarityColors[def.rarity - 1] ?? '#ffffff');
       const ring = new Mesh(
         new RingGeometry(0.38 * Math.min(1.4, look.scale), 0.44 * Math.min(1.4, look.scale), 40),
         new MeshBasicMaterial({
@@ -3352,7 +3365,8 @@ export class BattleView3D {
     frame.className = 'frame';
     const hpEl = document.createElement('div');
     hpEl.className = 'hp';
-    hpEl.style.background = e.team === 'player' ? palette.heal : palette.life;
+    hpEl.style.background = e.traveler ? TRAVELER_COLOR : e.team === 'player' ? palette.heal : palette.life;
+    if (e.traveler) el.classList.add('traveler');
     const shEl = document.createElement('div');
     shEl.className = 'sh';
     // The ghost chunk (spec 0070 G): the health just lost, held a moment, then drained.
@@ -4335,6 +4349,22 @@ export class BattleView3D {
           });
           this.text(u, 'revived', palette.gold);
         }
+        return;
+      }
+      case 'lightning': {
+        // A storm's bolt (spec 0095): a white-gold stroke from the sky, a ring where it lands, a flash.
+        const u = this.units.get(e.uid);
+        if (!u || !fx) return;
+        const at = u.group.position.clone();
+        const sky = at.clone().add(new Vector3(0.6, 9, -0.4));
+        this.fx.beam(sky, at, '#fff3b8', now, 0.32, 0.14);
+        this.fx.beam(sky, at, '#ffffff', now, 0.18, 0.05);
+        this.fx.ring(at.clone(), 0.15, 1.1, '#ffe27a', now, 0.5, 0.8);
+        this.fx.particlesAt(at, '#fff3b8', now);
+        const flash = document.createElement('div');
+        flash.className = 'mw3-flash';
+        this.overlay.appendChild(flash);
+        window.setTimeout(() => flash.remove(), 420);
         return;
       }
       case 'overtimeStarted': {
