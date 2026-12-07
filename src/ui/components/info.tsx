@@ -664,6 +664,7 @@ export function RecruitCard({
   def,
   cost,
   owned,
+  inLine = 0,
   evolves,
   traits,
   sold,
@@ -678,6 +679,8 @@ export function RecruitCard({
   cost: number;
   /** Copies of this unit you already have, line and bench together. */
   owned: number;
+  /** Your units of its evolution line (itself, its bases or evolutions), on the line and the bench. */
+  inLine?: number;
   /** Buying it completes a merge: the unit levels up. */
   evolves: boolean;
   /** Faction then class, with their counts on your line. */
@@ -709,11 +712,11 @@ export function RecruitCard({
       return `${name} ${t.count} of ${t.next}${t.adds ? `, makes ${t.count + 1}` : ''}`;
     })
     .join('. ');
-  const label = `${d.name}, ${RARITY_NAME[d.rarity - 1] ?? ''}, ${cost} gold, you own ${owned}${evolves ? ', recruiting levels it up' : ''}. ${traitText}${sold ? '. Recruited' : short && need > 0 ? `. Need ${need} more gold` : ''}`;
+  const label = `${d.name}, ${RARITY_NAME[d.rarity - 1] ?? ''}, ${cost} gold, you own ${owned}${inLine > 0 ? `, ${inLine} of its line on your side` : ''}${evolves ? ', recruiting levels it up' : ''}. ${traitText}${sold ? '. Recruited' : short && need > 0 ? `. Need ${need} more gold` : ''}`;
   // No hover card: a recruit's details show once it is on your side and picked (2026-12-06).
   return (
     <button
-      className={`recruit-card ${sold ? 'spent' : ''} ${evolves && !sold ? 'evolves' : ''}`}
+      className={`recruit-card ${sold ? 'spent' : ''} ${evolves && !sold ? 'evolves' : ''} ${inLine > 0 && !sold ? 'in-line' : ''}`}
       onClick={onClick}
       onPointerEnter={() => useHoverLine.getState().set(def)}
       onPointerLeave={() => useHoverLine.getState().set(null)}
@@ -734,6 +737,11 @@ export function RecruitCard({
       }
     >
       <span className="rc-rarity">{RARITY_NAME[d.rarity - 1]}</span>
+      {inLine > 0 && !sold && (
+        <span className="rc-owned" aria-hidden="true">
+          ✓ {inLine} owned
+        </span>
+      )}
       <span className="rc-stage">
         <UnitFigure def={def} size={120} />
         {evolves && !sold && <span className="rc-evolve">★★ Level up</span>}

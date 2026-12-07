@@ -17,6 +17,7 @@ import { Tip } from '../components/Tip';
 import { formatMods } from '../format';
 import { tierColors } from '../theme';
 import { useGame } from '../store';
+import { lineOf } from '../hoverLine';
 
 /** Hint shown on offers that would evolve. */
 function mergeNote(def: UnitId): string | null {
@@ -33,6 +34,14 @@ function mergeNote(def: UnitId): string | null {
 function ownedCopies(def: UnitId): number {
   const run = useGame.getState().run;
   return run ? run.units.filter((u) => u.def === def).length : 0;
+}
+
+/** Your units (line and bench) of the same evolution line as `def`, itself included. */
+function lineCopies(def: UnitId): number {
+  const { run, ctx } = useGame.getState();
+  if (!run) return 0;
+  const line = lineOf(ctx.content, def);
+  return run.units.filter((u) => line.has(u.def)).length;
 }
 
 /**
@@ -102,6 +111,7 @@ export function PrepareScreen() {
             index={i}
             cost={o.cost}
             owned={ownedCopies(o.id)}
+            inLine={lineCopies(o.id)}
             evolves={mergeNote(o.id)?.startsWith('Evolves') ?? false}
             traits={recruitTraits(o.id)}
             sold={o.sold}
@@ -343,6 +353,7 @@ export function ShopScreen() {
           index={i}
           cost={o.price}
           owned={ownedCopies(o.id)}
+          inLine={lineCopies(o.id)}
           evolves={mergeNote(o.id)?.startsWith('Evolves') ?? false}
           traits={recruitTraits(o.id)}
           sold={o.sold}
