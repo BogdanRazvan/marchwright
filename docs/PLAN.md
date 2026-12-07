@@ -2894,3 +2894,9 @@ its rows of earth showing through.
 
 - In the shop layout the Fight flag moves from under the recruit cards to the bottom right corner, above
   the menu and sound buttons (`.prep-action-corner`). The warnings stay under the cards.
+
+## Change: the top bar in two (2026-12-08)
+
+- The line pill above the shop is split in two bars side by side (`.lineup-bars`): your line with the
+  board slot (gold still hangs to its left) on the left, the enemy count and the ground on the right.
+  The "vs" is gone.

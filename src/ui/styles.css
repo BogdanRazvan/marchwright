@@ -4703,11 +4703,17 @@ h3 {
   border-radius: 0;
 }
 /* the lineups facing off, where the fight shows its strength bars */
-.lineup-pill {
+.lineup-bars {
   position: absolute;
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  pointer-events: none;
+}
+.lineup-pill {
+  position: relative;
   display: flex;
   align-items: baseline;
   gap: 10px;

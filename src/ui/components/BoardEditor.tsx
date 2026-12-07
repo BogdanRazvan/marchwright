@@ -559,37 +559,41 @@ export function BoardEditor({
         />
         <div className="battle-hud">
           {title}
-          <div
-            className="lineup-pill"
-            aria-label={`Your line ${boardCount} of ${max}${enemy ? `, enemy ${enemy.length} units` : ''}`}
-          >
-            <span className="tb-name player">Your line</span>
-            <b className={boardCount > max ? 'warn' : ''}>
-              {boardCount}/{max}
-            </b>
-            {/* Spec 0074: the board slot is bought right beside the number it raises, and your gold
-                hangs just left of the pill. */}
-            {rail && RECRUITS_AT === 'top' && (
-              <>
-                <BuySlotButton pill />
-                <span className="lp-gold pm-pill">
-                  <span className="pm-gold">{goldNow(18)}</span>
-                </span>
-              </>
-            )}
-            {enemy && (
-              <>
-                <span className="tb-vs">vs</span>
-                <b>{enemy.length}</b>
-                <span className="tb-name enemy">Enemy units</span>
-              </>
-            )}
-            {layout && terrain && (
-              <Tip content={<TerrainHelp layout={layout} terrain={terrain} />}>
-                <span className="tb-ground" tabIndex={0}>
-                  {layout.name}
-                </span>
-              </Tip>
+          {/* Two bars: your line (with the gold and the board slot) on the left, the enemy and the
+              ground on the right. */}
+          <div className="lineup-bars">
+            <div className="lineup-pill" aria-label={`Your line ${boardCount} of ${max}`}>
+              <span className="tb-name player">Your line</span>
+              <b className={boardCount > max ? 'warn' : ''}>
+                {boardCount}/{max}
+              </b>
+              {/* Spec 0074: the board slot is bought right beside the number it raises, and your gold
+                  hangs just left of the pill. */}
+              {rail && RECRUITS_AT === 'top' && (
+                <>
+                  <BuySlotButton pill />
+                  <span className="lp-gold pm-pill">
+                    <span className="pm-gold">{goldNow(18)}</span>
+                  </span>
+                </>
+              )}
+            </div>
+            {(enemy || (layout && terrain)) && (
+              <div className="lineup-pill" aria-label={enemy ? `Enemy: ${enemy.length} units` : undefined}>
+                {enemy && (
+                  <>
+                    <b>{enemy.length}</b>
+                    <span className="tb-name enemy">Enemy units</span>
+                  </>
+                )}
+                {layout && terrain && (
+                  <Tip content={<TerrainHelp layout={layout} terrain={terrain} />}>
+                    <span className="tb-ground" tabIndex={0}>
+                      {layout.name}
+                    </span>
+                  </Tip>
+                )}
+              </div>
             )}
           </div>
           <div className="battle-synergies player">
