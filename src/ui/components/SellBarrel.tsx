@@ -3,7 +3,7 @@ import { Gold } from './Icon';
 
 /**
  * The sell barrel's hit area and label (spec 0094), kept by the view over the barrel the engine draws
- * past the bench's end. Drop a unit on it, or pick a unit and click it, to sell that unit. While a unit
+ * past the bench's end. Drop a unit on it, or pick a unit and click the barrel or its label, to sell that unit. While a unit
  * is carried or picked the label shows what it sells for; after a sale the gold rises from the barrel.
  */
 export function SellBarrel({
@@ -45,22 +45,26 @@ export function SellBarrel({
           if (carrying) e.preventDefault();
         }}
         onDragEnter={() => carrying && onOver(true)}
-        onDragLeave={() => onOver(false)}
+        onDragLeave={(e) => {
+          // Moving onto the label (inside the button) is not leaving.
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onOver(false);
+        }}
         onDrop={(e) => {
           e.preventDefault();
           onOver(false);
           onDropUnit(e);
         }}
-      />
-      <span className="sb-label" aria-hidden="true">
-        {lit ? (
-          <>
-            <span>Sell for</span> <Gold amount={value} size={16} />
-          </>
-        ) : (
-          'Sell'
-        )}
-      </span>
+      >
+        <span className="sb-label" aria-hidden="true">
+          {lit ? (
+            <>
+              <span>Sell for</span> <Gold amount={value} size={16} />
+            </>
+          ) : (
+            'Sell'
+          )}
+        </span>
+      </button>
       {sold && <Gain key={sold.n} gold={sold.gold} />}
     </div>
   );

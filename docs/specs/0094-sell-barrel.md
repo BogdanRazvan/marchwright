@@ -14,7 +14,8 @@ suggestions, adding a splash when a unit drops in.
 
 (Round 2, same day: you asked for a real barrel built with the engine, a light while a unit is carried,
 a splash with sound, and units selling for what they cost. Round 3: a bigger barrel (`BARREL_LOOK.scale`
-1.45) with a bigger drop area, and the lineup camera frames it with its label.)
+1.45) with a bigger drop area, and the lineup camera frames it with its label. Round 4: the picked unit's card with its Sell button is
+gone; clicking the barrel or its label sells the picked unit.)
 
 - The engine builds a stave barrel of water a slot and a third past the bench's last place
   (`buildSellBarrel`, `src/render3d/barrelLook.ts`, tuned in `BARREL_LOOK`): flat-shaded staves, three

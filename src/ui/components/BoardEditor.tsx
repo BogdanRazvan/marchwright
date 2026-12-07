@@ -621,10 +621,8 @@ export function BoardEditor({
             /* Option D: the recruits in one band under the line pill. */
             <div className="prep-shop-top">
               <div className="pst-rail">{rail}</div>
-              {/* Items (or the picked unit) sit in the top band beside Reroll. */}
-              <div className="prep-float in-band">
-                {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
-              </div>
+              {/* Items sit in the top band beside Reroll; the barrel sells the picked unit. */}
+              <div className="prep-float in-band">{itemStrip}</div>
               {/* Spec 0074: gold, the board slot, the action and the warnings in one row under the
                   cards, the action under their middle. */}
               <div className="prep-muster">
@@ -635,12 +633,8 @@ export function BoardEditor({
           )}
           {rail ? (
             <>
-              {/* Spec 0057: items (or the picked unit) float by the bench; controls in the corner. */}
-              {RECRUITS_AT === 'edge' && (
-                <div className="prep-float">
-                  {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
-                </div>
-              )}
+              {/* Spec 0057: items float by the bench; controls in the corner. */}
+              {RECRUITS_AT === 'edge' && <div className="prep-float">{itemStrip}</div>}
               {RECRUITS_AT === 'edge' && (
                 <div className="battle-controls prep-corner">
                   {notice}
@@ -658,11 +652,11 @@ export function BoardEditor({
               )}
             </>
           ) : (
-            /* One dock: the offers, then your items (or the picked unit) beside the controls. */
+            /* One dock: the offers, then your items beside the controls. */
             <div ref={dock} className="prep-dockbar">
               {panel && <div className="pdb-panel">{panel}</div>}
               <div className="pdb-row">
-                {selectedUnit ? <UnitStrip key={selectedUnit.uid} unit={selectedUnit} /> : itemStrip}
+                {itemStrip}
                 <div className="battle-controls prep-controls">
                   <BuySlotButton />
                   <span className="pc-gold" title="Gold">
@@ -769,60 +763,6 @@ function BuySlotButton({ pill = false }: { pill?: boolean }) {
     >
       +1 board slot <Gold amount={price} size={16} />
     </button>
-  );
-}
-
-/** The bottom dock's picked unit (full layout): its items (click one to take it off) and a sell
- * button, in place of the item strip. */
-function UnitStrip({ unit }: { unit: OwnedUnit }) {
-  const { ctx, dispatch, select } = useGame();
-  const [confirmSell, setConfirmSell] = useState(false);
-  const def = ctx.content.db.units[unit.def];
-  const value = sellValue(ctx, unit.def);
-  return (
-    <div className="unit-strip" style={chipStyle(unit.def)}>
-      <span className="us-figure">
-        <UnitFigure def={unit.def} size={64} />
-      </span>
-      <span className="us-name">{def?.name}</span>
-      <span className="us-items">
-        {unit.items.length === 0 && <span className="dim small">No items</span>}
-        {unit.items.map((id, i) => (
-          <button
-            key={i}
-            className="us-item"
-            title={`Take off ${ctx.content.db.items[id]?.name ?? id}`}
-            aria-label={`Take off ${ctx.content.db.items[id]?.name ?? id}`}
-            onClick={() => dispatch({ type: 'unequipItem', uid: unit.uid, itemIndex: i })}
-          >
-            <ItemIcon id={id} size={34} tip={false} />
-            <span className="us-x" aria-hidden="true">
-              ×
-            </span>
-          </button>
-        ))}
-      </span>
-      {confirmSell ? (
-        <>
-          <button
-            className="btn danger tiny"
-            onClick={() => {
-              dispatch({ type: 'sellUnit', uid: unit.uid });
-              select(null);
-            }}
-          >
-            Sell for <Gold amount={value} size={16} />
-          </button>
-          <button className="btn tiny" onClick={() => setConfirmSell(false)}>
-            Keep
-          </button>
-        </>
-      ) : (
-        <button className="btn tiny" onClick={() => setConfirmSell(true)}>
-          Sell <Gold amount={value} size={16} />
-        </button>
-      )}
-    </div>
   );
 }
 

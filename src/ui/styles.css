@@ -1477,7 +1477,6 @@ h3 {
   font-size: 17px;
   line-height: 24px;
   white-space: nowrap;
-  pointer-events: none;
 }
 .sell-barrel.lit .sb-label {
   background: #f3d48a;
@@ -4821,8 +4820,7 @@ h3 {
   box-shadow: none;
   backdrop-filter: none;
 }
-.item-strip,
-.unit-strip {
+.item-strip {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4842,60 +4840,6 @@ h3 {
   width: 44px;
   height: 44px;
   border-radius: 7px;
-}
-.us-figure {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 8px;
-  background: radial-gradient(
-    ellipse 70% 70% at 50% 78%,
-    color-mix(in srgb, var(--fc) 35%, transparent),
-    transparent 75%
-  );
-}
-.us-name {
-  font-family: var(--font-display);
-  font-size: 20px;
-  white-space: nowrap;
-}
-.us-items {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-.us-item {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--gilt-faint);
-  border-radius: 7px;
-  background: rgba(74, 53, 33, 0.14);
-  cursor: pointer;
-}
-.us-item:hover {
-  border-color: var(--life);
-}
-.us-x {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--pm-paper-hi);
-  color: var(--parchment);
-  font-size: 13px;
-  line-height: 1;
 }
 /* the controls bar: slot, gold, a warning when it matters, and the fight */
 .prep-controls {
@@ -5828,15 +5772,6 @@ h3 {
   box-shadow: none;
   border: 1px dashed rgba(74, 53, 33, 0.28);
 }
-.prep-float .unit-strip {
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid var(--gilt-faint);
-  background: var(--pm-paper);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 10px 24px rgba(42, 31, 18, 0.22);
-}
-
 /* Round 4 option D (on trial): the recruits in one row under the line pill. */
 .prep-shop-top {
   position: absolute;

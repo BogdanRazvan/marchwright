@@ -2865,6 +2865,8 @@ its rows of earth showing through.
   loses gold, so the bot's sell and rebuy costs nothing. Fights are unchanged, so the match model stays.
 - Round 3: the barrel is 1.45 times bigger (`BARREL_LOOK.scale`), its drop area is wider and taller than
   the barrel, it stands a little further past the bench, and the lineup camera frames it with its label.
+- Round 4: the picked unit's card in the item spot (its name, items and a Sell button) is gone; the item
+  strip stays. Clicking the barrel or its "Sell for" label sells the picked unit.
 
 ## Change: fight events, a traveler and the weather (2026-12-08, spec 0095)
 
