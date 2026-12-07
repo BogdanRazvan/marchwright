@@ -2678,3 +2678,13 @@ its rows of earth showing through.
 - Each band rolls a duel size from `places.encounter.duelSizes` ([2, 3]); its champion and strongest
   other members fight that many of your picked units. A loss wounds every unit that fought.
 - `npm run sim -- --runs 200`: win rate 26.0% → 25.5%, act 1 cleared 53.0% → 54.0%.
+
+## Change: living land (2026-12-07, spec 0088)
+
+- Act map: clouds of many sizes, each trailing a soft shadow of its own outline; about one in three is
+  a darker rain cloud (snow in winter). Herds amble and graze, rabbits hop, deer wander at the woods'
+  edge, a fox trots, ducks paddle the river, and horse or ox carts walk the longer roads and back.
+  Herd motion has its own random draws, so the fields placed after the pastures keep their spots.
+- Fight land (the four land arenas): drifting clouds with ground shadows and rain, grazing herds,
+  carts on the roads, rabbits, a fox, deer and ducks with ducklings; the arena life now goes through
+  the ink pass, which also outlines the existing deer, birds and fish in every theme.

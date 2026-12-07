@@ -693,15 +693,18 @@ function drawFresh(inp: SceneryInput): Scenery {
     if (!at) continue;
     const a = rL() * 16 - 8;
     const n = L.ice ? 2 : pw > 90 ? 5 : 4;
+    const rH = rng(S + 1300 + i);
     const gap = pw / (n + 0.6);
     for (let j = 0; j < n; j++) {
       const bx = at.x + (j - (n - 1) / 2) * gap;
       const by = at.y + (rL() - 0.5) * ph * 0.4;
+      // The land's own draws stay as they were (brown, then facing), so the fields placed after keep their spots.
+      const brown = rL() > 0.7;
       const left = rL() > 0.5;
+      const body = grazer(j % 3 === 2 ? 'sheep' : 'cow', brown, left);
       // Spec 0088: each beast ambles a little way along the pasture and back, grazing as it goes.
-      const step = gap * (0.35 + rL() * 0.25) * (left ? -1 : 1);
-      const body = grazer(j % 3 === 2 ? 'sheep' : 'cow', rL() > 0.7, left);
-      life += wander(bx, by, step, 26 + rL() * 20, rL() * 40, body);
+      const step = gap * (0.35 + rH() * 0.25) * (left ? -1 : 1);
+      life += wander(bx, by, step, 26 + rH() * 20, rH() * 40, body);
     }
     marks += pasture(at.x, at.y, pw, ph, a, grass, L.ice);
     items.push({ x: at.x, y: at.y, kind: 'field', w: pw, h: ph, ang: a });
