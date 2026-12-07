@@ -2707,5 +2707,5 @@ its rows of earth showing through.
 
 - Every event and place screen shows its choices as a fanned hand of cards: kind, title, what happens
   and tags (cost, need, wound risk). Click to lift a card, then "Play this card". A card you can't play
-  is stamped Barred and fades, all but its reason. The heavy vellum event card is gone; the title and
-  text sit left, what the place rolled sits right.
+  is stamped Barred and fades, all but its reason. The event is a dialog over the dimmed act map: the
+  title and text centred, the band or caged unit as small figures under them, the cards below.

@@ -34,15 +34,13 @@ export function EventScreen() {
   const chosen = ph.chosen !== null ? choices[ph.chosen] : undefined;
   const pickFor = picking !== null && ph.chosen === null ? choices[picking] : undefined;
   return (
-    <div className="screen center event-screen">
-      <div className="event-card event-hand">
-        <div className={`event-top ${ph.rolled ? 'rolled' : ''}`}>
-          <div className="event-words">
-            <h1>{ev.title}</h1>
-            <p className="event-text">{ph.rolled?.kind === 'band' ? bandText(ph.rolled) : ev.text}</p>
-          </div>
-          {ph.rolled && <PlaceRolled rolled={ph.rolled} run={run} />}
-        </div>
+    <div className="screen center event-screen event-overlay">
+      <div className="event-card event-hand" role="dialog" aria-modal="true" aria-labelledby="event-title">
+        <header className="event-top">
+          <h1 id="event-title">{ev.title}</h1>
+          <p className="event-text">{ph.rolled?.kind === 'band' ? bandText(ph.rolled) : ev.text}</p>
+        </header>
+        {ph.rolled && <PlaceRolled rolled={ph.rolled} run={run} />}
         {chosen ? (
           <>
             <p className="event-result">

@@ -52,7 +52,15 @@ function PhaseScreen() {
     case 'shop':
       return <ShopScreen />;
     case 'event':
-      return <EventScreen />;
+      // The event opens as a dialog over the act map (spec 0090); the map behind can't be used.
+      return (
+        <>
+          <div className="event-behind" inert>
+            <MapScreen />
+          </div>
+          <EventScreen />
+        </>
+      );
     case 'siege':
       return <SiegeScreen />;
     case 'minigame':
@@ -201,7 +209,8 @@ export function App() {
   // The fight carries menu and sound in its command rail (spec 0086): no corner buttons there.
   const inFight = useGame((s) => s.run?.phase.kind === 'battle');
   // The map fills the window too, its status in the margins instead of a top bar (spec 0062).
-  const onMap = useGame((s) => s.run?.phase.kind === 'map');
+  // An event is a dialog over the map (spec 0090): the map fills the window behind it.
+  const onMap = useGame((s) => s.run?.phase.kind === 'map' || s.run?.phase.kind === 'event');
   const overlay = useGame((s) => s.overlay);
   const toast = useGame((s) => s.toast);
   const init = useGame((s) => s.init);

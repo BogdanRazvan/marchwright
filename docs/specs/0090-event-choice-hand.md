@@ -11,8 +11,12 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
 
 ## What it does
 
-- The event card loses its heavy vellum frame. The title and text sit on the left; what the place rolled
-  (the band, the caged unit) sits on the right as a compact strip.
+- The event opens as a dialog over the act map: the map fills the window behind it, dimmed and
+  blurred by an overlay and closed to clicks (`inert`); the game's top bar gives way to the map's own
+  status, as on the map screen.
+- The dialog centres the title and the text; what the place rolled (the band, the caged unit) stands
+  under them as a row of small figures above the cards: the champion ringed in red, its duelists
+  underlined in red, the one who would join in a thin frame.
 - Each choice is a card (`ChoiceHand`, `src/ui/components/ChoiceHand.tsx`): a kind word and icon on top
   (Fight, Pay, Join, Blood, Quest, Bounty, Cart, Scout, Take, Leave), the act as its title, what
   happens below, and tags at its foot: the bracketed cost or need, the gold it spends, and a duel's
