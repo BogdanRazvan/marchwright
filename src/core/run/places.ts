@@ -385,6 +385,10 @@ function bandChoices(
         n > 1
           ? 'Your fighters are beaten and come back wounded.'
           : 'Your fighter is beaten and comes back wounded.',
+      risk:
+        n > 1
+          ? `If you lose: your ${n} are wounded, ${-e.woundHpPct}% less health in their next battle`
+          : `If you lose: your fighter is wounded, ${-e.woundHpPct}% less health in its next battle`,
       pick: 'any',
       ...(n > 1 ? { count: n } : {}),
       outcomes: [{ kind: 'fight', context: 'duel' }],

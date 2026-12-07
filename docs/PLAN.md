@@ -2694,3 +2694,11 @@ its rows of earth showing through.
 - The testing area gets Fights and Places tabs. Places lists every kind of place; a click has the bot
   play a run up to one (steering at each fork towards it) and walks you in. Practice runs are never
   saved and stay out of the run history.
+
+## Change: the wound mark on a band duel (2026-12-07)
+
+- A band's duel choice says what losing costs, built from the config: "If you lose: your 3 are wounded,
+  30% less health in their next battle" (`EventChoice.risk`), with a red cross icon (`wound` in
+  `Icon.tsx`).
+- In the duel picker each unit you pick gets a red cross badge, and so does any unit already wounded.
+  The warband notes use the same cross in place of the bandage emoji.

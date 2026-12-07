@@ -1,4 +1,5 @@
 import { useGame } from '../store';
+import { Icon } from './Icon';
 
 /**
  * A unit away on a quest and the wounded (spec 0059 step 3), in one quiet line. Nothing when neither.
@@ -24,7 +25,8 @@ export function WarbandNotes() {
       )}
       {wounded.map((u) => (
         <span key={u.uid}>
-          🩹 <b>{name(u.def)}</b> is wounded: {hp}% less health until it fights again or floor {u.wounded}.
+          <Icon name="wound" size={16} /> <b>{name(u.def)}</b> is wounded: {hp}% less health until it fights
+          again or floor {u.wounded}.
         </span>
       ))}
     </p>

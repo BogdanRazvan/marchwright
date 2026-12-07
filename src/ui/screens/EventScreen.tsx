@@ -10,6 +10,7 @@ import {
   type RunState,
   type UnitUid,
 } from '../../core';
+import { Icon } from '../components/Icon';
 import { UnitPortrait } from '../components/info';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { stars } from '../format';
@@ -77,7 +78,15 @@ export function EventScreen() {
                   onClick={() => (c.pick ? setPicking(i) : dispatch({ type: 'eventChoose', index: i }))}
                 >
                   <span className="choice-mark" aria-hidden="true" />
-                  <span className="choice-label">{c.label}</span>
+                  <span className="choice-label">
+                    {c.label}
+                    {c.risk && (
+                      <span className="choice-risk">
+                        <Icon name="wound" size={18} />
+                        {c.risk}
+                      </span>
+                    )}
+                  </span>
                   {why && <span className="choice-why">{why}</span>}
                 </button>
               );
@@ -222,6 +231,12 @@ function UnitPick({
         <b>{choice.label}</b>.{' '}
         {count > 1 ? `Which ${count}? ${chosen.length} of ${count} chosen.` : 'Which unit?'}
       </p>
+      {choice.risk && (
+        <p className="place-note choice-risk">
+          <Icon name="wound" size={18} />
+          {choice.risk}
+        </p>
+      )}
       <div className="place-pick">
         {run.units.map((u) => {
           const d = ctx.content.db.units[u.def];
@@ -237,7 +252,18 @@ function UnitPick({
               title={why ?? undefined}
               onClick={() => toggle(u.uid)}
             >
-              <UnitPortrait def={u.def} size={64} animate={false} />
+              <span className="pick-portrait">
+                <UnitPortrait def={u.def} size={64} animate={false} />
+                {/* A red cross: this unit is wounded, or would be if the duel is lost. */}
+                {(u.wounded !== undefined || (on && choice.risk)) && (
+                  <span
+                    className="wound-badge"
+                    title={u.wounded !== undefined ? 'Wounded' : (choice.risk ?? '')}
+                  >
+                    <Icon name="wound" size={16} />
+                  </span>
+                )}
+              </span>
               <span>
                 {d?.name} {stars(d?.stars ?? 1)}
                 {u.wounded !== undefined ? ' (wounded)' : ''}

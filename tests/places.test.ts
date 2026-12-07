@@ -419,6 +419,16 @@ describe('encounters (AC-2.4)', () => {
       return eventChoices(ctx, s, s.phase)[0]!;
     };
 
+    it('says what a lost duel costs, from the config', () => {
+      const hp = -ctx.config.places.encounter.woundHpPct;
+      expect(duelOf(team(2, three)).risk).toBe(
+        `If you lose: your 2 are wounded, ${hp}% less health in their next battle`,
+      );
+      expect(duelOf(team(1, three)).risk).toBe(
+        `If you lose: your fighter is wounded, ${hp}% less health in its next battle`,
+      );
+    });
+
     it('every band rolls a duel size from the config', () => {
       const { s, node } = before(6, 'encounter', three);
       const met = ok(s, { type: 'chooseNode', node });

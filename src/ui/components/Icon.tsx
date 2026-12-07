@@ -14,7 +14,8 @@ export type IconName =
   | 'swords'
   | 'close'
   | 'lock'
-  | 'unlock';
+  | 'unlock'
+  | 'wound';
 
 const INK = '#16140f';
 
@@ -146,6 +147,17 @@ function glyph(name: IconName) {
           stroke="currentColor"
           strokeWidth="1.8"
           strokeLinecap="round"
+        />
+      );
+    case 'wound':
+      // A red cross: a wound, or the risk of one (a lost duel).
+      return (
+        <path
+          d="M9 3.5h6v5.5h5.5v6H15v5.5H9V15H3.5V9H9z"
+          fill="#b3261e"
+          stroke={INK}
+          strokeWidth="1.3"
+          strokeLinejoin="round"
         />
       );
     case 'close':

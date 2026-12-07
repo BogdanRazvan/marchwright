@@ -559,3 +559,36 @@
     transform: scale(1.07) rotate(-4deg);
   }
 }
+
+/* The wound mark: a red cross on a unit that is wounded, or would be if its duel is lost. */
+.pick-portrait {
+  position: relative;
+  display: block;
+}
+.wound-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pm-paper-hi);
+  box-shadow: 0 0 0 1.5px #b3261e;
+}
+.choice-risk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #7a2a18;
+}
+.choice-risk .icon {
+  flex: none;
+}
+.place-note.choice-risk {
+  justify-content: center;
+}

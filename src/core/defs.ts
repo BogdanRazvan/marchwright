@@ -290,6 +290,8 @@ export interface EventChoice {
   readonly pick?: 'any' | 'notLast' | 'evolvable';
   /** How many units a `pick` choice is made with (default 1): a band's team duel (spec 0087). */
   readonly count?: number;
+  /** What losing costs the picked units, shown under the choice with a red cross (a duel's wound). */
+  readonly risk?: string;
 }
 
 /** A quest's reward when its unit comes back at the camp (spec 0059 step 3). */
