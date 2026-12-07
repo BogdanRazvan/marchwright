@@ -2839,3 +2839,4 @@ its rows of earth showing through.
 - `npm run sim -- --runs 500`, win rate 27.4% → 32.0% (act 1 cleared 55.6% → 58.8%). The rise comes
   from the heal and from the bot leaving a wave it is outweighed by; steeper waves (1.1 / 1.4 / 1.7)
   barely moved it (32.2%).
+- Rarity ribbons read in capitals (COMMON, RARE): `text-transform: uppercase`, 12px, a little letter spacing.
