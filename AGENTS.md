@@ -27,6 +27,7 @@ npm run evolutions               # the two evolution paths of each line, mirror 
 npm run factions                 # each faction tier as team power, against its budget band
 npm run stars                    # each evolution's step over its base, and same star spread
 npm run comps                    # teams by number of tanks: stacking tanks must not pay
+npm run power                    # each unit's power in mixed teams against its cost peers
 npm run battle -- --seed 3       # one headless battle
 ```
 

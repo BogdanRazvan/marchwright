@@ -33,6 +33,7 @@ npm run dev          # http://localhost:5173
 | `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches                |
 | `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread   |
 | `npm run comps`                         | Team mix: teams by number of tanks against balanced teams and hard floors |
+| `npm run power [-- --stars 2 --size 3]` | Unit power: each unit in random mixed teams against its cost peers        |
 | `npm run assets [-- --force]`           | Regenerate placeholder SVGs (skips existing files unless `--force`)       |
 | `npm run sprites`                       | Write the pixel sprite preview sheets to `docs/sprites/`                  |
 
@@ -148,6 +149,11 @@ yet (their strength can't grow with stars by numbers alone).
 `npm run comps` checks team mix: random teams with 0 to 5 tanks against balanced teams (2 tanks) and
 the hard floors. An all tank team must not beat balanced teams or the best mixed team
 (`tests/comps.test.ts`, spec 0012).
+
+`npm run power` finds units too strong or too weak for their cost: random teams of one star level
+(traits on, no items) fight each other, and a logistic fit scores each unit. It flags units beyond
+±0.25 of the units with the same cost. Run it at `--size 5` and `--size 3`: a unit flagged at both is a
+clear case.
 
 ### Characters: one file each
 
