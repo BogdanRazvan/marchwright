@@ -5,6 +5,7 @@ import { drawScenery } from '../mapScenery';
 import { placeAt, sceneryInput, W0, H0 } from '../mapLand';
 import { MapRoad, PaperPlace } from './MapScreen';
 import '../scenery.css';
+import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
 
 /**
@@ -120,13 +121,15 @@ export function TitleScreen() {
   const { hasSave, notice, startNew, continueRun, setOverlay } = useGame();
   const [seed, setSeed] = useState('');
   const [confirm, setConfirm] = useState(false);
+  // The map fills the whole game frame, past the 16:9 stage (spec 0082).
+  const frame = useWindowFrame();
   const parsed = seed.trim() === '' ? undefined : Number.parseInt(seed, 10);
   const seedOk = parsed === undefined || (Number.isFinite(parsed) && parsed >= 0);
   const begin = (): void => {
     if (seedOk) startNew(parsed);
   };
   return (
-    <div className="title-screen title-k">
+    <div className="title-screen title-k" style={frame}>
       <TitleMap />
       <header className="title-plaque">
         <h1 className="title">Marchwright</h1>

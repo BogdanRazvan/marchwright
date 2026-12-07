@@ -16,7 +16,7 @@ import {
   DEFAULT_KEYS,
   type KeyAction,
 } from '../keys';
-import { RESOLUTIONS, type Resolution } from '../../render3d/graphics';
+import { ASPECTS, frameIn, resolutionSize, type Resolution } from '../../render3d/graphics';
 import { DEFAULT_SETTINGS, setSettings, useSettings } from '../settings';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
@@ -282,12 +282,17 @@ export function SettingsScreen() {
             className="set-select"
             aria-label="Resolution"
             value={s.resolution}
-            onChange={(e) => setSettings({ resolution: Number(e.target.value) as Resolution })}
+            onChange={(e) => setSettings({ resolution: e.target.value })}
           >
-            {RESOLUTIONS.map(([h, label]) => (
-              <option key={h} value={h}>
-                {label}
-              </option>
+            <option value="window">Window</option>
+            {ASPECTS.map((a) => (
+              <optgroup key={a.name} label={a.name}>
+                {a.sizes.map(([w, h]) => (
+                  <option key={`${w}x${h}`} value={`${w}x${h}`}>
+                    {w} × {h} ({a.name})
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </Row>
@@ -460,13 +465,22 @@ function Shortcuts() {
   );
 }
 
-/** What the chosen resolution means on this screen (spec 0081). */
-function resolutionHint(h: Resolution): string {
+/** What the chosen resolution means on this screen (specs 0081, 0082). */
+function resolutionHint(id: Resolution): string {
   const dpr = window.devicePixelRatio || 1;
   const w = Math.round(window.innerWidth * dpr);
   const wh = Math.round(window.innerHeight * dpr);
-  if (!h) return `The game draws at your window's own pixels (${w} × ${wh} now)`;
-  if (h > wh) return `Drawn at ${h} lines, scaled down to your window (${w} × ${wh}): sharper, heavier`;
-  if (h < wh) return `Drawn at ${h} lines, scaled up to your window (${w} × ${wh}): lighter, softer`;
-  return `Matches your window (${w} × ${wh})`;
+  const r = resolutionSize(id);
+  if (!r) return `The game draws at your window's own pixels (${w} × ${wh} now)`;
+  const f = frameIn(window.innerWidth, window.innerHeight, id);
+  const bars =
+    f.h < window.innerHeight - 1
+      ? ', with bars above and below'
+      : f.w < window.innerWidth - 1
+        ? ', with bars at the sides'
+        : '';
+  const fh = Math.round(f.h * dpr);
+  const how =
+    r.h > fh ? 'scaled down: sharper, heavier' : r.h < fh ? 'scaled up: lighter, softer' : 'pixel for pixel';
+  return `Your window is ${w} × ${wh}: drawn at ${r.w} × ${r.h}, ${how}${bars}`;
 }

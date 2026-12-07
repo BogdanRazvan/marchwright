@@ -117,7 +117,9 @@ import {
   capAllows,
   nextLevel,
   onGraphics,
+  frameIn,
   resolutionRatio,
+  resolutionSize,
   startLevel,
 } from './graphics';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
@@ -1783,9 +1785,9 @@ export class BattleView3D {
     const cap = this.quality >= 2 ? 2 : this.quality === 1 ? 1.5 : 1;
     const native = Math.min(cap, Math.max(1, (window.devicePixelRatio || 1) * Math.max(onScreen, 0.75)));
     // A chosen resolution (spec 0081) sets the pixels outright, within twice the quality cap.
-    const full = GRAPHICS.resolution
-      ? Math.min(cap * 2, resolutionRatio(GRAPHICS.resolution, window.innerHeight, onScreen, native))
-      : native;
+    const size = resolutionSize(GRAPHICS.resolution);
+    const frameH = frameIn(window.innerWidth, window.innerHeight, GRAPHICS.resolution).h;
+    const full = size ? Math.min(cap * 2, resolutionRatio(size.h, frameH, onScreen, native)) : native;
     const pr = Math.round(Math.max(0.5, full * GRAPHICS.resolutionScale) * 4) / 4;
     if (pr === this.lastPr) return;
     this.lastPr = pr;

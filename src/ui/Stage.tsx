@@ -1,12 +1,7 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+
+import { frameIn } from '../render3d/graphics';
+import { getSettings, useSettings } from './settings';
 
 export const STAGE_W = 1920;
 export const STAGE_H = 1080;
@@ -27,28 +22,34 @@ export const useStage = (): StageInfo => useContext(StageContext);
  */
 export function useWindowFrame(): React.CSSProperties {
   const { scale } = useStage();
-  const [win, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  useEffect(() => {
-    const onResize = (): void => setWin({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+  const win = useGameFrame();
   const width = win.w / scale;
   const height = win.h / scale;
   return { left: (STAGE_W - width) / 2, top: (STAGE_H - height) / 2, width, height };
 }
 
-/** Fixed 1920×1080 design surface scaled uniformly to the window (letterboxed). */
+/** The game's frame in the window now (spec 0082): the whole window, or the chosen resolution's shape. */
+export function gameFrame(): { left: number; top: number; w: number; h: number } {
+  return frameIn(window.innerWidth, window.innerHeight, getSettings().resolution);
+}
+
+/** The game's frame, following window resizes and the resolution setting. */
+export function useGameFrame(): { left: number; top: number; w: number; h: number } {
+  const { resolution } = useSettings();
+  const [win, setWin] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  useLayoutEffect(() => {
+    const onResize = (): void => setWin({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return frameIn(win.w, win.h, resolution);
+}
+
+/** Fixed 1920×1080 design surface scaled uniformly into the game's frame (letterboxed). */
 export function Stage({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-
-  useLayoutEffect(() => {
-    const fit = (): void => setScale(Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H));
-    fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, []);
+  const frame = useGameFrame();
+  const scale = Math.min(frame.w / STAGE_W, frame.h / STAGE_H);
 
   const info: StageInfo = {
     scale,
@@ -60,7 +61,17 @@ export function Stage({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="viewport">
+    <div
+      className="viewport"
+      style={{
+        left: frame.left,
+        top: frame.top,
+        width: frame.w,
+        height: frame.h,
+        right: 'auto',
+        bottom: 'auto',
+      }}
+    >
       <div
         ref={ref}
         className="stage"

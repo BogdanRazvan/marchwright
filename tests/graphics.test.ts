@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { GRAPHICS, capAllows, nextLevel, resolutionRatio, startLevel } from '../src/render3d/graphics';
+import {
+  GRAPHICS,
+  RESOLUTION_IDS,
+  capAllows,
+  frameIn,
+  nextLevel,
+  resolutionRatio,
+  resolutionSize,
+  startLevel,
+} from '../src/render3d/graphics';
 import { DEFAULT_SETTINGS, setSettings } from '../src/ui/settings';
 
 describe('auto quality (spec 0070 A)', () => {
@@ -71,9 +80,24 @@ describe('screen resolution (spec 0081)', () => {
     expect(resolutionRatio(720, 100000, 1, 1)).toBe(0.25);
   });
   it('reaches the renderer from the menu', () => {
-    setSettings({ resolution: 1440 });
-    expect(GRAPHICS.resolution).toBe(1440);
+    setSettings({ resolution: '3440x1440' });
+    expect(GRAPHICS.resolution).toBe('3440x1440');
     setSettings(DEFAULT_SETTINGS);
-    expect(GRAPHICS.resolution).toBe(0);
+    expect(GRAPHICS.resolution).toBe('window');
+  });
+});
+
+describe('resolution shapes (spec 0082)', () => {
+  it('offers 16:9, 16:10 and 21:9 sizes', () => {
+    expect(RESOLUTION_IDS).toContain('1920x1200');
+    expect(RESOLUTION_IDS).toContain('3440x1440');
+    expect(resolutionSize('2560x1080')).toEqual({ w: 2560, h: 1080 });
+    expect(resolutionSize('window')).toBeNull();
+  });
+  it('letterboxes a 21:9 frame in a 16:9 window and pillarboxes 16:10', () => {
+    expect(frameIn(1920, 1080, '2560x1080')).toEqual({ left: 0, top: 135, w: 1920, h: 810 });
+    expect(frameIn(1920, 1080, '1920x1200')).toEqual({ left: 96, top: 0, w: 1728, h: 1080 });
+    expect(frameIn(1920, 1080, 'window')).toEqual({ left: 0, top: 0, w: 1920, h: 1080 });
+    expect(frameIn(1920, 1080, '1280x720')).toEqual({ left: 0, top: 0, w: 1920, h: 1080 });
   });
 });

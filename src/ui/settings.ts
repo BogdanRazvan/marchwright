@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  RESOLUTIONS,
+  RESOLUTION_IDS,
   setGraphics,
   type FrameCap,
   type QualityMode,
@@ -29,7 +29,7 @@ export interface GameSettings {
   readonly quality: QualityMode;
   /** Share of the full render resolution: 0.5, 0.75 or 1. */
   readonly resolutionScale: number;
-  /** The resolution the game draws at, by height (spec 0081); 0 = the window's own pixels. */
+  /** The resolution the game draws at, "WxH" (specs 0081, 0082), or "window" for the window's own pixels. */
   readonly resolution: Resolution;
   /** Most frames per second: 30, 60, or 0 for no cap. */
   readonly frameCap: FrameCap;
@@ -48,13 +48,22 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showDamageReport: true,
   quality: 'auto',
   resolutionScale: 1,
-  resolution: 0,
+  resolution: 'window',
   frameCap: 0,
   reduceMotion: false,
   directorCamera: true,
 };
 
 const KEY = 'marchwright:settings';
+
+/** A stored resolution; spec 0081 stored a 16:9 height (720), read as its 16:9 size. */
+function readResolution(v: unknown): string {
+  if (typeof v === 'number') {
+    const id = `${Math.round((v * 16) / 9)}x${v}`;
+    return RESOLUTION_IDS.includes(id) ? id : 'window';
+  }
+  return typeof v === 'string' && RESOLUTION_IDS.includes(v) ? v : 'window';
+}
 
 function read(): GameSettings {
   try {
@@ -75,7 +84,7 @@ function read(): GameSettings {
       showDamageReport: bool(v.showDamageReport, DEFAULT_SETTINGS.showDamageReport),
       quality: v.quality === 'low' || v.quality === 'medium' || v.quality === 'high' ? v.quality : 'auto',
       resolutionScale: v.resolutionScale === 0.5 || v.resolutionScale === 0.75 ? v.resolutionScale : 1,
-      resolution: RESOLUTIONS.find(([h]) => h === v.resolution)?.[0] ?? 0,
+      resolution: readResolution(v.resolution),
       frameCap: v.frameCap === 30 || v.frameCap === 60 ? v.frameCap : 0,
       reduceMotion: bool(v.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
       directorCamera: bool(v.directorCamera, DEFAULT_SETTINGS.directorCamera),

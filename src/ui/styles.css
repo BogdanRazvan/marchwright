@@ -552,6 +552,13 @@ h3 {
   overflow: hidden;
   isolation: isolate;
 }
+/* The title fills the whole game frame (spec 0082), past the letterboxed stage, like the map. */
+.stage:has(.title-screen) {
+  overflow: visible;
+}
+.stage:has(.title-screen)::after {
+  display: none;
+}
 .title-map {
   z-index: -1;
   pointer-events: none;
@@ -5068,8 +5075,8 @@ h3 {
   z-index: 80;
   display: grid;
   place-items: center;
-  background: rgba(8, 6, 4, 0.66);
-  backdrop-filter: blur(2px);
+  /* No backdrop blur: inside the scaled stage Chrome mirrors the blurred image past the scaled edge. */
+  background: rgba(8, 6, 4, 0.72);
 }
 .game-menu {
   width: 340px;

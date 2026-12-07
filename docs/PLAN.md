@@ -2622,3 +2622,9 @@ its rows of earth showing through.
 
 - Settings → Graphics → Resolution: Window or 720p to 2160p; the 3D view draws that many lines and scales
   to the window. The old percentage control is now Render scale. Tests in `tests/graphics.test.ts`.
+
+## Change: 16:10 and 21:9 resolutions (2026-12-07, spec 0082)
+
+- Resolution offers 16:9, 16:10 and 21:9 sizes; a different shape from the window letterboxes the game to
+  that shape. The title fills the frame; the menu backdrop drops its blur (Chrome mirrored it in the
+  scaled stage).

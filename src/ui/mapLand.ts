@@ -5,6 +5,7 @@
  * board units on the same side of the board as on the map. Bosses and elites keep the act's arenas.
  */
 import { useMemo } from 'react';
+import { gameFrame } from './Stage';
 import { actArena, actNodes, BOARD_H, BOARD_W, type GameCtx, type MapNode, type RunState } from '../core';
 import type { LandSpot, LandThing } from '../render3d/landSpot';
 import type { Pt } from './mapRoads';
@@ -88,8 +89,10 @@ export function mapBox(): { w: number; h: number } {
   } catch {
     // Fall through to the window.
   }
-  if (typeof window !== 'undefined' && window.innerWidth > 0)
-    return { w: window.innerWidth, h: window.innerHeight };
+  if (typeof window !== 'undefined' && window.innerWidth > 0) {
+    const f = gameFrame();
+    return { w: f.w, h: f.h };
+  }
   return { w: W0, h: H0 };
 }
 
