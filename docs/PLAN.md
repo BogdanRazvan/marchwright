@@ -2719,3 +2719,9 @@ its rows of earth showing through.
   splat, frost, rune, crack, wave, line, sun). New pixel props: axe, flask, herb poultice, hook on a
   chain, bone, rune stone, feather. Glow only at impact.
 
+
+## Change: no fight is one on one (2026-12-07, spec 0092)
+
+- Band duels without a rolled size duel 2 against 2; the tavern brawl is 2v2 or 3v3 with an armed
+  champion; gauntlet waves are 2, 3 and 4. Items the fighters carry show under their portraits.
+- `npm run sim -- --runs 300`: win rate 25.3% before, 25.3% after; minigame visits 2.13 and 2.09 a run.

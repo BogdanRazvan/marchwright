@@ -335,14 +335,15 @@ function prisonerChoices(ctx: GameCtx, unit: UnitId, guards: TraitId): EventChoi
 
 /**
  * The band's side of its duel (spec 0087): its champion, then its strongest other members, as many as the
- * duel's size (never more than the band). Indexes into `members`.
+ * duel's size (never more than the band, never one on one: older saves without a size duel 2 against 2).
+ * Indexes into `members`.
  */
 export function duelSide(ctx: GameCtx, r: Extract<PlaceRoll, { kind: 'band' }>): number[] {
   const value = (i: number): number => {
     const d = ctx.content.db.units[r.members[i]?.def ?? ''];
     return d ? unitValue(d) : 0;
   };
-  const size = Math.max(1, Math.min(r.duel ?? 1, r.members.length));
+  const size = Math.max(2, Math.min(r.duel ?? 2, r.members.length));
   const others = r.members
     .map((_, i) => i)
     .filter((i) => i !== r.champion)
@@ -373,24 +374,12 @@ function bandChoices(
     : '';
   const out: EventChoice[] = [
     {
-      label:
-        n > 1
-          ? `Duel their champion, the ${champName}${withThem}: ${n} of yours against ${n}`
-          : `Duel their champion, the ${champName}: one of yours against it, one on one`,
-      result:
-        n > 1
-          ? 'Your fighters win the duel and take the champion’s prize.'
-          : 'Your fighter wins the duel and takes the champion’s prize.',
-      lostResult:
-        n > 1
-          ? 'Your fighters are beaten and come back wounded.'
-          : 'Your fighter is beaten and comes back wounded.',
-      risk:
-        n > 1
-          ? `If you lose: your ${n} are wounded, ${-e.woundHpPct}% less health in their next battle`
-          : `If you lose: your fighter is wounded, ${-e.woundHpPct}% less health in its next battle`,
+      label: `Duel their champion, the ${champName}${withThem}: ${n} of yours against ${n}`,
+      result: 'Your fighters win the duel and take the champion’s prize.',
+      lostResult: 'Your fighters are beaten and come back wounded.',
+      risk: `If you lose: your ${n} are wounded, ${-e.woundHpPct}% less health in their next battle`,
       pick: 'any',
-      ...(n > 1 ? { count: n } : {}),
+      count: n,
       outcomes: [{ kind: 'fight', context: 'duel' }],
     },
     {

@@ -12,7 +12,7 @@ import {
 } from '../../core';
 import { ChoiceHand } from '../components/ChoiceHand';
 import { Icon } from '../components/Icon';
-import { UnitPortrait } from '../components/info';
+import { CarriedItems, UnitPortrait } from '../components/info';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { stars } from '../format';
 import { useGame } from '../store';
@@ -160,6 +160,7 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
           className={`place-unit ${i === rolled.champion ? 'champion' : seconds.has(i) ? 'duelist' : ''}`}
         >
           <UnitPortrait def={m.def} size={72} animate={false} />
+          <CarriedItems items={m.items} size={20} />
           <figcaption>
             <b>{db.units[m.def]?.name}</b>
             <span>

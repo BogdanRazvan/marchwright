@@ -42,6 +42,13 @@
 .place-unit.offer {
   border-style: dashed;
 }
+/* The items a figure carries, under its portrait (spec 0092). */
+.carried-items {
+  display: flex;
+  gap: 3px;
+  justify-content: center;
+  margin-top: -2px;
+}
 .place-pick-acts {
   display: flex;
   justify-content: center;
@@ -217,7 +224,10 @@
   box-shadow: 0 0 0 2px rgba(150, 40, 30, 0.35);
 }
 .brawl-row {
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 6px;
 }
 .brawl-vs {
   font-style: italic;

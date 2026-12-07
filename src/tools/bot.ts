@@ -504,7 +504,11 @@ function minigameStep(ctx: GameCtx, s: RunState): RunState {
     if (s.gold >= bet) next = play({ side: (setup.power[0] ?? 0) >= (setup.power[1] ?? 0) ? 0 : 1, bet });
   } else if (setup.game === 'puzzle') next = play();
   else if (setup.game === 'gauntlet') next = best ? play({ uid: best.uid }) : s;
-  else if (setup.game === 'brawl' && best && power(ctx, best) > unitPower(ctx, setup.champion)) next = play();
+  else if (setup.game === 'brawl') {
+    const ours = s.units.filter((u) => setup.units.includes(u.uid)).reduce((t, u) => t + power(ctx, u), 0);
+    const theirs = setup.house.reduce((t, m) => t + unitPower(ctx, m), 0);
+    if (setup.units.length && ours > theirs) next = play();
+  }
   return next === s ? leave() : next;
 }
 

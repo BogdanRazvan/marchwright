@@ -124,6 +124,21 @@ export function ItemIcon({ id, size = 40, tip = true }: { id: ItemId; size?: num
   return tip ? <Tip content={<ItemTooltip id={id} />}>{img}</Tip> : img;
 }
 
+/** The items a unit carries, as a small row of icons with tooltips (spec 0092); nothing when it has none. */
+export function CarriedItems({ items, size = 22 }: { items: readonly ItemId[]; size?: number }) {
+  if (items.length === 0) return null;
+  return (
+    <span
+      className="carried-items"
+      aria-label={`Carries ${items.map((i) => ctx.content.db.items[i]?.name ?? i).join(', ')}`}
+    >
+      {items.map((it, k) => (
+        <ItemIcon key={k} id={it} size={size} />
+      ))}
+    </span>
+  );
+}
+
 export function TraitBadge({ id, size = 22 }: { id: TraitId; size?: number }) {
   const t = ctx.content.db.traits[id];
   const color = factionColors[id];

@@ -174,7 +174,7 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
       wager: () => list(su.sides, team) && list(su.power, num),
       puzzle: () => team(su.enemy) && list(su.units, (u) => typeof u === 'string'),
       gauntlet: () => list(su.waves, team),
-      brawl: () => isObj(su.champion) && !!ctx.content.db.units[String(su.champion.def)],
+      brawl: () => team(su.house) && list(su.units, num),
       archery: () => list(su.shots, nums('start', 'speed')),
       bones: () => list(su.rolls, num),
       memory: () => true,

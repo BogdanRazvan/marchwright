@@ -1,5 +1,5 @@
 /**
- * The gauntlet (spec 0059 step 5): one unit of yours against waves of 1, 2 and 3 enemies, carrying its
+ * The gauntlet (spec 0059 step 5): one unit of yours against waves of 2, 3 and 4 enemies (spec 0092), carrying its
  * health from wave to wave. Each won wave banks gold; after each you go on or stop with it. If the unit
  * falls you keep what is banked, and it is wounded.
  */
@@ -22,6 +22,10 @@ export function rollGauntlet(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode)
         .sort((a, b) => unitPower(ctx, b.u) - unitPower(ctx, a.u) || a.k - b.k)
         .slice(0, n)
         .map((x) => x.u);
+      // A small budget may field fewer than the wave's count: its weakest steps in again, so a wave is never
+      // one on one (spec 0092).
+      const weakest = team[team.length - 1];
+      while (weakest && team.length < n) team.push(weakest);
       const cells = autoPlace(
         ctx,
         team.map((u) => u.def),

@@ -214,23 +214,47 @@ describe('the four games (AC-4.2)', () => {
     expect(s.health).toBe(health);
   });
 
-  it('brawl: the strongest unit fights the champion; a win pays gold and attack, a loss wounds', () => {
-    // Equal worth (no items): the oldest goes in.
-    let s = arrive('brawl', [strong(1, 3), frail(2, 2)]);
+  it('brawl: 2 or 3 of your strongest against the house, never one on one; a win pays each, a loss wounds each', () => {
+    const team = [strong(1, 2), strong(2, 3), strong(3, 4), frail(4, 5)];
+    let s = arrive('brawl', team);
     if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'brawl') throw new Error('expected brawl');
-    expect(s.phase.setup.unit).toBe(1);
+    const { house, units } = s.phase.setup;
+    expect(cfg.brawl.sizes).toContain(house.length);
+    expect(house.length).toBeGreaterThanOrEqual(2);
+    expect(units).toHaveLength(house.length);
+    expect(units).not.toContain(4);
+    // The champion carries an item; the house is shown with it.
+    expect(house[0]?.items.length).toBe(1);
     const gold = s.gold;
     s = ok(ok(s, { type: 'minigameChoose', choice: 'play' }), { type: 'finishBattle' });
     expect(done(s).outcome).toBe('won');
     expect(s.gold).toBe(gold + cfg.brawl.gold);
-    expect(s.units.find((u) => u.uid === 1)?.bonus.pct?.attackDamage).toBe(20000 + cfg.brawl.attackPct);
+    for (const uid of units)
+      expect(s.units.find((u) => u.uid === uid)?.bonus.pct?.attackDamage).toBe(20000 + cfg.brawl.attackPct);
 
-    let l = arrive('brawl', [frail(1, 3)]);
+    let l = arrive('brawl', [frail(1, 2), frail(2, 3), frail(3, 4)]);
     const health = l.health;
     l = ok(ok(l, { type: 'minigameChoose', choice: 'play' }), { type: 'finishBattle' });
     expect(done(l).outcome).toBe('lost');
-    expect(l.units[0]?.wounded).toBeDefined();
+    expect(done(l).units?.length).toBeGreaterThanOrEqual(2);
+    for (const uid of done(l).units ?? []) expect(l.units.find((u) => u.uid === uid)?.wounded).toBeDefined();
     expect(l.health).toBe(health);
+
+    // One unit alone cannot brawl.
+    const alone = arrive('brawl', [strong(1, 3)]);
+    if (alone.phase.kind !== 'minigame' || alone.phase.setup.game !== 'brawl')
+      throw new Error('expected brawl');
+    expect(alone.phase.setup.units).toEqual([]);
+    expect(err(alone, { type: 'minigameChoose', choice: 'play' })).toMatch(/Not enough units/);
+  });
+
+  it('the gauntlet never fields a wave of one', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const s = arrive('gauntlet', [strong(1, 3)], { seed });
+      if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'gauntlet')
+        throw new Error('expected gauntlet');
+      for (const w of s.phase.setup.waves) expect(w.length).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('a minigame in progress saves and loads', () => {

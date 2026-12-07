@@ -6,8 +6,8 @@ export const minigameConfig: MinigameConfig = {
   maxGold: 18,
   wager: { bets: [5, 10, 15], multMin: 1.2, multMax: 3 },
   puzzle: { units: 3, itemTier: 2 },
-  gauntlet: { counts: [1, 2, 3], budget: [0.3, 0.5, 0.7], gold: [4, 6, 8] },
-  brawl: { gold: 10, attackPct: 5 },
+  gauntlet: { counts: [2, 3, 4], budget: [0.3, 0.5, 0.7], gold: [4, 6, 8] },
+  brawl: { sizes: [2, 3], gold: 10, attackPct: 5 },
   // Spec 0059 step 6: the panel games.
   archery: { shots: 3, window: 0.06, gold: [0, 4, 9, 15] },
   bones: { faces: 6 },

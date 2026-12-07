@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { BattleUnitSetup, GameCtx, MinigamePhase, OwnedUnit, UnitUid } from '../../core';
 import { isSkillGame, scoreRange, unitPower, wagerPayout } from '../../core';
 import { Gold } from '../components/Icon';
-import { ItemIcon, UnitPortrait } from '../components/info';
+import { CarriedItems, ItemIcon, UnitPortrait } from '../components/info';
 import { stars } from '../format';
 import { useGame } from '../store';
 import { Archery } from '../minigames/Archery';
@@ -26,11 +26,11 @@ const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
   },
   gauntlet: {
     title: 'The Gauntlet',
-    rules: 'One of your units against waves of 1, 2 and 3. Its wounds carry over; stop when you like.',
+    rules: 'One of your units against waves of 2, 3 and 4. Its wounds carry over; stop when you like.',
   },
   brawl: {
     title: 'The Tavern Brawl',
-    rules: 'Your strongest unit against the house champion, one on one.',
+    rules: 'Your strongest units against the house champion and its crew, 2 against 2 or 3 against 3.',
   },
   archery: {
     title: 'The Archery Range',
@@ -110,6 +110,7 @@ export function MinigameScreen() {
       {team.map((m, i) => (
         <figure key={i} className="place-unit">
           <UnitPortrait def={m.def} size={size} animate={false} />
+          <CarriedItems items={m.items} />
           <figcaption>
             <b>{db.units[m.def]?.name}</b>
             <span>{stars(db.units[m.def]?.stars ?? 1)}</span>
@@ -122,6 +123,7 @@ export function MinigameScreen() {
     u && (
       <figure key={u.uid} className="place-unit">
         <UnitPortrait def={u.def} size={64} animate={false} />
+        <CarriedItems items={u.items} />
         <figcaption>
           <b>{db.units[u.def]?.name}</b>
           <span>
@@ -363,32 +365,44 @@ export function MinigameScreen() {
       </>
     );
   } else if (setup.game === 'brawl') {
-    const u = unitOf(setup.unit);
-    const champ = setup.champion;
+    const ours = setup.units.map((uid) => unitOf(uid)).filter((u) => u !== undefined);
+    const n = setup.house.length;
     body = (
       <>
         <p className="place-note">
-          Win: <Gold amount={cfg.brawl.gold} size={16} /> and +{cfg.brawl.attackPct}% attack on your brawler.
-          Lose: it is wounded.
+          {n} against {n}. Win: <Gold amount={cfg.brawl.gold} size={16} /> and +{cfg.brawl.attackPct}% attack
+          on each of your brawlers. Lose: they are wounded.
         </p>
-        <div className="place-row brawl-row">
-          {mine(u, `base power ${u ? unitPower(ctx, u) : 0}`)}
-          <span className="brawl-vs">against</span>
-          <figure className="place-unit champion">
-            <UnitPortrait def={champ.def} size={64} animate={false} />
-            <figcaption>
-              <b>{db.units[champ.def]?.name}</b>
-              <span>
-                {stars(db.units[champ.def]?.stars ?? 1)} base power {unitPower(ctx, champ)}
-              </span>
-            </figcaption>
-          </figure>
-        </div>
+        {ours.length === n ? (
+          <div className="brawl-row">
+            <div className="place-row">{ours.map((u) => mine(u, `base power ${unitPower(ctx, u)}`))}</div>
+            <span className="brawl-vs">against</span>
+            <div className="place-row">
+              {setup.house.map((m, i) => (
+                <figure key={i} className={`place-unit ${i === 0 ? 'champion' : ''}`}>
+                  <UnitPortrait def={m.def} size={64} animate={false} />
+                  <CarriedItems items={m.items} />
+                  <figcaption>
+                    <b>{db.units[m.def]?.name}</b>
+                    <span>
+                      {stars(db.units[m.def]?.stars ?? 1)} {i === 0 ? 'Champion, ' : ''}base power{' '}
+                      {unitPower(ctx, m)}
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="place-note">
+            The house fields {n}. You need {n} units to step in: nobody brawls one on one.
+          </p>
+        )}
       </>
     );
     actions = (
       <>
-        <button className="btn primary" disabled={!u} onClick={() => choose('play')}>
+        <button className="btn primary" disabled={ours.length !== n} onClick={() => choose('play')}>
           Step into the ring
         </button>
         {leaveBtn}

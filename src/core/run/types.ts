@@ -50,10 +50,13 @@ export type MinigameSetup =
       readonly enemy: readonly BattleUnitSetup[];
       readonly units: readonly UnitUid[];
     }
-  /** Waves of 1, 2 and 3 enemies for one unit of yours. */
+  /** Waves of 2, 3 and 4 enemies for one unit of yours: never one on one (spec 0092). */
   | { readonly game: 'gauntlet'; readonly waves: readonly (readonly BattleUnitSetup[])[] }
-  /** The house champion, and your strongest unit (null with no units). */
-  | { readonly game: 'brawl'; readonly champion: BattleUnitSetup; readonly unit: UnitUid | null }
+  /**
+   * The house team, champion first, 2 or 3 strong (spec 0092), and your strongest units as many (none when
+   * you have too few: never one on one).
+   */
+  | { readonly game: 'brawl'; readonly house: readonly BattleUnitSetup[]; readonly units: readonly UnitUid[] }
   /** Archery (spec 0059 step 6): each shot's target, its start in the lane (0 to 1) and lane crossings a second. */
   | {
       readonly game: 'archery';
@@ -84,8 +87,10 @@ export interface MinigameState {
   readonly stage: 'intro' | 'playing' | 'between' | 'done';
   /** The bet placed: on which side, how much (already taken from your gold). */
   readonly bet?: { readonly side: 0 | 1; readonly amount: number };
-  /** The unit you play with (gauntlet, brawl). */
+  /** The unit you play with (gauntlet). */
   readonly unit?: UnitUid;
+  /** The units you brawl with (spec 0092). */
+  readonly units?: readonly UnitUid[];
   /** Gauntlet: waves won, gold banked, the unit's health in %. */
   readonly wave?: number;
   readonly banked?: number;
@@ -126,7 +131,7 @@ export type PlaceRoll =
       readonly members: readonly BattleUnitSetup[];
       readonly champion: number;
       readonly offer: UnitId;
-      /** The duel's size, as many of yours as of theirs (spec 0087); absent on older saves: one on one. */
+      /** The duel's size, as many of yours as of theirs (spec 0087); absent on older saves: 2 against 2. */
       readonly duel?: number;
     }
   /** A bounty board (spec 0059 step 4): the elite it names, the place its seal marks. */

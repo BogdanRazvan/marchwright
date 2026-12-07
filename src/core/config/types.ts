@@ -277,6 +277,8 @@ export interface MinigameConfig {
     readonly gold: readonly number[];
   };
   readonly brawl: {
+    /** The team sizes a brawl may roll, as many of yours as of the house: 2 or more, never one on one. */
+    readonly sizes: readonly number[];
     readonly gold: number;
     /** Attack the winner keeps, in %. */
     readonly attackPct: number;

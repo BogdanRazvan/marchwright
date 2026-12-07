@@ -359,18 +359,24 @@ describe('encounters (AC-2.4)', () => {
   });
 
   it('a won duel takes the champion’s best item; a lost one wounds the unit, which heals after a battle', () => {
-    let won = meet('northmen_raiders', [board(1, 'ashen_marshal', 3)]);
-    won = ok(won, { type: 'eventChoose', index: 0, uid: 1 });
+    // No size on the roll (an older save): 2 against 2, never one on one.
+    let won = meet('northmen_raiders', [board(1, 'ashen_marshal', 3), board(2, 'ashen_marshal', 4)]);
+    won = ok(won, { type: 'eventChoose', index: 0, uids: [1, 2] });
     if (won.phase.kind !== 'battle') throw new Error('expected the duel');
-    expect(won.phase.input.player).toHaveLength(1);
-    expect(won.phase.input.enemy).toHaveLength(1);
+    expect(won.phase.input.player).toHaveLength(2);
+    expect(won.phase.input.enemy).toHaveLength(2);
     expect(won.phase.won).toBe(true);
     expect(won.phase.reward).toEqual({ gold: 0, item: 'whetstone' });
     won = ok(won, { type: 'finishBattle' });
     expect(won.inventory).toEqual(['whetstone']);
 
-    let s = meet('northmen_raiders', [board(1, 'squire', 3)], { health: 50 }, 'ashen_marshal');
-    s = ok(s, { type: 'eventChoose', index: 0, uid: 1 });
+    let s = meet(
+      'northmen_raiders',
+      [board(1, 'squire', 3), board(2, 'squire', 4)],
+      { health: 50 },
+      'ashen_marshal',
+    );
+    s = ok(s, { type: 'eventChoose', index: 0, uids: [1, 2] });
     if (s.phase.kind !== 'battle') throw new Error('expected the duel');
     expect(s.phase.won).toBe(false);
     expect(s.phase.loss).toBeNull();
@@ -424,8 +430,9 @@ describe('encounters (AC-2.4)', () => {
       expect(duelOf(team(2, three)).risk).toBe(
         `If you lose: your 2 are wounded, ${hp}% less health in their next battle`,
       );
+      // A size of 1 (never rolled) still duels 2 against 2.
       expect(duelOf(team(1, three)).risk).toBe(
-        `If you lose: your fighter is wounded, ${hp}% less health in its next battle`,
+        `If you lose: your 2 are wounded, ${hp}% less health in their next battle`,
       );
     });
 
@@ -443,9 +450,9 @@ describe('encounters (AC-2.4)', () => {
       const c = duelOf(s);
       expect(c.count).toBe(2);
       expect(c.label).toBe('Duel their champion, the Squire, with the Ashen Marshal: 2 of yours against 2');
-      // Older saves without a size keep the one on one duel.
+      // Older saves without a size duel 2 against 2: never one on one.
       const { duel: _d, ...old } = s.phase.rolled;
-      expect(duelSide(ctx, old)).toEqual([0]);
+      expect(duelSide(ctx, old)).toEqual([0, 2]);
     });
 
     it('needs as many of your units as the duel’s size, all different', () => {

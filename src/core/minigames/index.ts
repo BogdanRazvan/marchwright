@@ -87,17 +87,20 @@ export function minigameStep(
 }
 
 /**
- * After a minigame's fight (its reward is already credited): a brawl's winner keeps its attack, a beaten
- * brawler or fallen gauntlet runner is wounded; then back to the minigame's panel. Never costs health.
+ * After a minigame's fight (its reward is already credited): each winning brawler keeps its attack, beaten
+ * brawlers or fallen gauntlet runner is wounded; then back to the minigame's panel. Never costs health.
  */
 export function settleMinigame(ctx: GameCtx, s: Draft, after: MinigamePhase, won: boolean): void {
   const uid = after.state.unit;
-  if (after.game === 'brawl' && uid !== undefined) {
-    const u = s.units.find((x) => x.uid === uid);
-    if (won && u)
-      u.bonus = mut(addMods(u.bonus, { pct: { attackDamage: ctx.config.places.minigame.brawl.attackPct } }));
-    if (!won) wound(ctx, s, uid);
-  }
+  if (after.game === 'brawl')
+    for (const b of after.state.units ?? []) {
+      const u = s.units.find((x) => x.uid === b);
+      if (won && u)
+        u.bonus = mut(
+          addMods(u.bonus, { pct: { attackDamage: ctx.config.places.minigame.brawl.attackPct } }),
+        );
+      if (!won) wound(ctx, s, b);
+    }
   if (after.game === 'gauntlet' && !won && uid !== undefined) wound(ctx, s, uid);
   s.phase = mut<Phase>(after);
 }
