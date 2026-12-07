@@ -29,6 +29,8 @@ import {
 import type { ArenaThemeId } from './arenaThemes';
 import { AIR_MAX_OPACITY, ATMOSPHERE, windDrift, windSpeed } from './atmosphere';
 import { hash } from './arenaGround';
+import type { LandLife } from './arenaLand';
+import { landLife } from './arenaLandLife';
 
 export interface ArenaLife {
   /** Creatures: lit and outlined like the rest of the scene. */
@@ -45,6 +47,8 @@ export interface LifeSpots {
   readonly perches?: readonly Vector3[];
   /** Open river water where fish jump (spec 0077). */
   readonly water?: readonly Vector3[];
+  /** The land around a land arena (spec 0088): its pastures, grass, trees, roads, river and height. */
+  readonly land?: LandLife;
 }
 
 type Mover = (t: number) => void;
@@ -308,7 +312,7 @@ function flock(
 }
 
 /** A deer at the tree line, grazing: head down, now and then up to look about. */
-function deer(g: Group, x: number, z: number, yaw: number, scale: number): Mover {
+function deer(g: Group, x: number, z: number, yaw: number, scale: number, y = -0.12): Mover {
   const coat = solid('#8a5a34');
   const pale = solid('#d8c0a0');
   const dark = solid('#3a2618');
@@ -350,7 +354,7 @@ function deer(g: Group, x: number, z: number, yaw: number, scale: number): Mover
     neck.add(e);
   }
   root.add(neck);
-  root.position.set(x, -0.12, z);
+  root.position.set(x, y, z);
   root.rotation.y = yaw;
   root.scale.setScalar(scale);
   root.traverse((m) => {
@@ -706,8 +710,10 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
     case 'land_autumn':
     case 'land_winter': {
       // The map land (spec 0072): its birds over the fields (the season's flock), butterflies in the warm months,
-      // and fish leaping in the river while it is not frozen (spec 0077).
+      // and fish leaping in the river while it is not frozen (spec 0077). Living land (spec 0088): clouds and
+      // their shadows and rain, herds, carts on the roads, rabbits, a fox, deer and ducks.
       const winter = theme === 'land_winter';
+      if (spots.land) movers.push(...landLife(theme.slice(5) as 'spring', E, spots.land, g, air, deer));
       if (!winter && spots.water?.length) movers.push(fish(g, spots.water));
       movers.push(
         flock(g, {

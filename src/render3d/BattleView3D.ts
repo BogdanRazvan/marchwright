@@ -1601,6 +1601,8 @@ export class BattleView3D {
     this.life = arena.life;
     // The arena is inked too, its hatching fixed in the world (spec 0017).
     inkArena(arena.group, this.worldLook);
+    // Its creatures too (spec 0088), but never floor masked: they keep their outlines like figures.
+    inkArena(arena.life.group, { hatch: this.worldLook.hatch, floorMask: { value: 0 } });
     // A faint glowing seam between the halves.
     const mid = new Mesh(
       new PlaneGeometry(BOARD_W, 0.04),

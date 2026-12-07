@@ -27,7 +27,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_H, BOARD_W } from '../core';
 import { arenaTheme, type ArenaThemeId } from './arenaThemes';
 import { buildCells, buildLand, hash } from './arenaGround';
-import { layLand } from './arenaLand';
+import { bareLand, layLand, type LandLife } from './arenaLand';
 import { landKey, type LandSpot } from './landSpot';
 import { buildLife, type ArenaLife } from './arenaLife';
 
@@ -88,6 +88,8 @@ interface BuiltArena {
   readonly perches: readonly Vector3[];
   /** Open river water where fish jump (land arenas, spec 0077). */
   readonly water: readonly Vector3[];
+  /** The land's spots for its life (land arenas): pastures, grass, roads, river, its height. */
+  readonly land?: LandLife;
 }
 
 /** Built arenas by theme, and for a land arena by its spot too (spec 0072). */
@@ -105,7 +107,12 @@ export async function buildArena(themeId?: string, land?: LandSpot): Promise<Are
   return {
     group: a.group.clone(),
     flames: a.flames.map((f) => f.clone()),
-    life: buildLife(theme.id, E, { smoke: a.smoke, perches: a.perches, water: a.water }),
+    life: buildLife(theme.id, E, {
+      smoke: a.smoke,
+      perches: a.perches,
+      water: a.water,
+      ...(a.land ? { land: a.land } : {}),
+    }),
   };
 }
 
@@ -158,6 +165,7 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
   const smoke: Vector3[] = [];
   const perches: Vector3[] = [];
   const water: Vector3[] = [];
+  let landLife: LandLife | undefined;
   const rgb = (c: readonly [number, number, number]): Color => new Color(c[0], c[1], c[2]);
 
   const place = (p: Piece, x: number, y: number, z: number, rotY = 0, scale = S, tint?: Color): Object3D => {
@@ -704,8 +712,10 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
     }
   } else if (theme.decor === 'land') {
     // The map's own land around the fight's place (spec 0072); just the season's ground when none is given.
-    if (land && theme.ground !== 'flagstone')
-      for (const [x, wy, z] of layLand(group, land, theme.ground, E).water) water.push(new Vector3(x, wy, z));
+    if (theme.ground !== 'flagstone') {
+      landLife = land ? layLand(group, land, theme.ground, E) : bareLand(theme.ground, E);
+      for (const [x, wy, z] of landLife.water) water.push(new Vector3(x, wy, z));
+    }
   } else if (theme.decor === 'dune_sea') {
     // Open desert: red buttes on the skyline, saguaro cacti, the bleached bones of something
     // big, a palm oasis to one side and sunbaked rocks. No walls and no fire.
@@ -783,7 +793,7 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
     shape(boulder, rock, -(o + 0.4), -0.02, 0.6).scale.set(0.8, 0.5, 1);
   }
 
-  return { group: mergeArena(group), flames, smoke, perches, water };
+  return { group: mergeArena(group), flames, smoke, perches, water, ...(landLife ? { land: landLife } : {}) };
 }
 
 function topOf(o: Object3D | undefined): number {

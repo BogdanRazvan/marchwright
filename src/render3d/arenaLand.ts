@@ -189,9 +189,47 @@ const inFront = (x: number, z: number, E: number): boolean => z > E - 1.5 && Mat
  * Lays the spot's land into `group`. `E` is the board's half extent; `ground` the land it stands on, so
  * every piece sits on the land's height.
  */
-/** What the land hands the arena's life (spec 0077): open water where fish jump, as x, water level, z. */
+/** A point of the land as x, height, z. */
+export type LandPoint = readonly [number, number, number];
+
+/**
+ * What the land hands the arena's life (spec 0077, living land spec 0088): open water where fish jump and ducks
+ * paddle, grass where animals graze and hop, the roads carts travel, and the land's height.
+ */
 export interface LandLife {
-  readonly water: readonly (readonly [number, number, number])[];
+  /** Open water where fish jump: x, water level, z. */
+  readonly water: readonly LandPoint[];
+  /** The land's height at a point (the board's top on the board). */
+  readonly height: (x: number, z: number) => number;
+  /** Open river runs (centre line, water level) clear of the board and bridges, for ducks; none frozen. */
+  readonly river: readonly (readonly LandPoint[])[];
+  /** Grass pastures by the fields, as centre x, z and radius: the whole disc is clear grass in view. */
+  readonly pastures: readonly (readonly [number, number, number])[];
+  /** Single spots of clear grass in view, for small things (rabbits, a fox). */
+  readonly grass: readonly (readonly [number, number])[];
+  /** Tree trunks in view, for deer at the tree line. */
+  readonly trees: readonly (readonly [number, number])[];
+  /** Road stretches (centre line on the road's top) well off the board and bench, for carts. */
+  readonly roads: readonly (readonly LandPoint[])[];
+}
+
+/** The land's height, with the board's top over the board (`buildCells` lays it at 0.06). */
+export const landHeightAt =
+  (ground: Ground, E: number) =>
+  (x: number, z: number): number =>
+    Math.abs(x) <= E && Math.abs(z) <= E ? 0.06 : landHeight(ground, x, z, E);
+
+/** A land arena with no place given: just its ground, nothing for the life to keep to. */
+export function bareLand(ground: Ground, E: number): LandLife {
+  return {
+    water: [],
+    height: landHeightAt(ground, E),
+    river: [],
+    pastures: [],
+    grass: [],
+    trees: [],
+    roads: [],
+  };
 }
 
 export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number): LandLife {
@@ -260,6 +298,10 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     river.length > 1 && distTo(river, x, z) < riverW / 2 + m;
 
   const roadLines = spot.roads.map((road) => toBoardEdge(densify(round(road)), E));
+  /** Trunks and walls (x, z, radius): animals keep off them. */
+  const solids: [number, number, number][] = [];
+  /** The road stretches laid, for the carts. */
+  const roadPieces: P[][] = [];
   /** Within `m` of a road's middle. */
   const nearRoad = (x: number, z: number, m: number): boolean =>
     roadLines.some((l) => l.length > 1 && distTo(l, x, z) < m);
@@ -330,7 +372,11 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       while (i < line.length && dist(line[i] as P, c) < h + 0.3) i++;
     }
     flush();
-    for (const r of pieces) roadway(densify(r));
+    for (const r of pieces) {
+      const d = densify(r);
+      roadway(d);
+      roadPieces.push(d);
+    }
     // Where the road meets the board: a cobbled stretch up to the edge.
     const end = line[line.length - 1];
     const prev = line[line.length - 2];
@@ -567,6 +613,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
 
   /** A willow: a leaning trunk and long drooping curtains of pale leaves. */
   function willow(x: number, z: number, h: number, pick: number): void {
+    solids.push([x, z, 0.9]);
     const g = new Group();
     g.position.set(x, y(x, z), z);
     g.rotation.y = pick * Math.PI * 2;
@@ -660,6 +707,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
 
   /** A broadleaf (lumpy crown in two tones, a few branches) or, in winter, a tiered pine. */
   function tree(x: number, z: number, h: number, pick: number, turn: number): void {
+    solids.push([x, z, 0.6]);
     const base = y(x, z);
     const g = new Group();
     g.position.set(x, base, z);
@@ -729,6 +777,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
    * stone, with a water wheel. It faces the board, give or take.
    */
   function cottage(x: number, z: number, mill: boolean, r: (k: number) => number): void {
+    solids.push([x, z, mill ? 2.2 : 1.5]);
     const g = new Group();
     g.position.set(x, y(x, z), z);
     g.rotation.y = Math.atan2(-x, -z) + (r(2) - 0.5) * 0.7;
@@ -1007,7 +1056,102 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       water.push([b[0], (riverLevel[k] ?? y(b[0], b[1])) + 0.03, b[1]]);
     }
   }
-  return { water };
+  return { water, height: landHeightAt(ground, E), ...lifeSpots() };
+
+  /** Where the life may go (living land, spec 0088): open river runs, pastures, grass, trees and roads. */
+  function lifeSpots(): Omit<LandLife, 'water' | 'height'> {
+    // Ducks: runs of the river's middle clear of the board and the bridges, in view.
+    const runs: LandPoint[][] = [];
+    if (spot.river && !spot.river.frozen) {
+      let cur: LandPoint[] = [];
+      river.forEach((p, k) => {
+        const ok = !onBoard(p[0], p[1], E, 1.8) && !nearRoad(p[0], p[1], 1.8) && inView(p[0], p[1]);
+        if (ok) cur.push([p[0], (riverLevel[k] ?? y(p[0], p[1])) + 0.03, p[1]]);
+        if ((!ok || k === river.length - 1) && cur.length) {
+          if (cur.length >= 6) runs.push(cur);
+          cur = [];
+        }
+      });
+    }
+    /** Open grass: off the board and the strip in front, the roads, the water, the fields and the walls. */
+    const clear = (x: number, z: number, m: number): boolean =>
+      inView(x, z) &&
+      !inFront(x, z, E) &&
+      boxDist(x, z, E) > 1.2 + m &&
+      !nearRoad(x, z, 0.95 + m) &&
+      !byWater(x, z, 0.45 + m) &&
+      !inField(x, z, 0.15 + m) &&
+      solids.every(([sx, sz, r]) => Math.hypot(x - sx, z - sz) > r + m);
+    /** A disc that is clear grass all over. */
+    const clearDisc = (x: number, z: number, r: number): boolean =>
+      clear(x, z, r * 0.5) &&
+      [0, 1, 2, 3, 4, 5].every((k) => {
+        const a = (k / 6) * Math.PI * 2;
+        return clear(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.15);
+      });
+    const pastures: [number, number, number][] = [];
+    for (const f of laid) {
+      const c = Math.cos(f.turn);
+      const sn = Math.sin(f.turn);
+      // Round the field, just outside its edges: its sides' middles and its corners.
+      for (const [u, v] of [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+        [-1, -1],
+      ] as const) {
+        const r = 1.1;
+        const pu = u * (f.w / 2 + r + 0.35);
+        const pv = v * (f.d / 2 + r + 0.35);
+        const x = f.x + pu * c + pv * sn;
+        const z = f.z - pu * sn + pv * c;
+        if (!clearDisc(x, z, r)) continue;
+        if (pastures.some(([px, pz]) => Math.hypot(px - x, pz - z) < 2.6)) continue;
+        pastures.push([x, z, r]);
+      }
+    }
+    // Few fields with room beside them: open grass elsewhere in view makes pastures too.
+    for (let gx = -13; gx <= 13 && pastures.length < 4; gx += 1.3)
+      for (let gz = -11; gz <= 9 && pastures.length < 4; gz += 1.3) {
+        if (boxDist(gx, gz, E) < 2.5 || !clearDisc(gx, gz, 0.9)) continue;
+        if (pastures.some(([px, pz]) => Math.hypot(px - gx, pz - gz) < 3.5)) continue;
+        pastures.push([gx, gz, 0.9]);
+      }
+    const grass: [number, number][] = [];
+    for (let gx = -14; gx <= 14; gx += 1.5)
+      for (let gz = -12; gz <= 10; gz += 1.5) {
+        const x = gx + (hash(gx * 3, gz * 3, 91) - 0.5) * 0.8;
+        const z = gz + (hash(gx * 3, gz * 3, 92) - 0.5) * 0.8;
+        if (boxDist(x, z, E) < 2 || !clear(x, z, 0.4)) continue;
+        grass.push([x, z]);
+      }
+    const trees = solids
+      .filter(([x, z, r]) => r < 1 && inView(x, z) && boxDist(x, z, E) > 2.5)
+      .map(([x, z]) => [x, z] as [number, number]);
+    // Carts: each road stretch's longest run well off the board and bench, at the road's top.
+    const roads: LandPoint[][] = [];
+    for (const piece of roadPieces) {
+      let best: P[] = [];
+      let cur: P[] = [];
+      for (const p of piece) {
+        if (boxDist(p[0], p[1], E) > 1.6 && Math.max(Math.abs(p[0]), Math.abs(p[1])) < E + 20) cur.push(p);
+        else cur = [];
+        if (cur.length > best.length) best = [...cur];
+      }
+      let len = 0;
+      for (let k = 1; k < best.length; k++)
+        len += Math.hypot(
+          (best[k] as P)[0] - (best[k - 1] as P)[0],
+          (best[k] as P)[1] - (best[k - 1] as P)[1],
+        );
+      if (len >= 4) roads.push(best.map(([x, z]) => [x, y(x, z) + ROAD_LIFT + 0.024, z] as LandPoint));
+    }
+    return { river: runs, pastures, grass, trees, roads };
+  }
 }
 
 /**
