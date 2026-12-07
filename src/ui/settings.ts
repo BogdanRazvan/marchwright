@@ -15,10 +15,6 @@ import type { BattleSpeed } from '../render3d/types';
 export interface GameSettings {
   /** The speed a battle starts at (1, 2 or 4). */
   readonly battleSpeed: BattleSpeed;
-  /** Leave the battle screen on its own a few seconds after the fight ends. */
-  readonly autoContinue: boolean;
-  /** Seconds the gains stay on screen before it moves on. */
-  readonly autoContinueSec: number;
   /** The camera shakes on heavy blows. */
   readonly screenShake: boolean;
   /** Damage and heal numbers float over the units. */
@@ -41,8 +37,6 @@ export interface GameSettings {
 
 export const DEFAULT_SETTINGS: GameSettings = {
   battleSpeed: 1,
-  autoContinue: true,
-  autoContinueSec: 5,
   screenShake: true,
   damageNumbers: true,
   showDamageReport: true,
@@ -74,11 +68,6 @@ function read(): GameSettings {
     return {
       // Spec 0076: battles offer 1× and 4×; an old 2× save starts at 1×.
       battleSpeed: v.battleSpeed === 4 ? 4 : 1,
-      autoContinue: bool(v.autoContinue, DEFAULT_SETTINGS.autoContinue),
-      autoContinueSec:
-        typeof v.autoContinueSec === 'number' && v.autoContinueSec >= 2 && v.autoContinueSec <= 15
-          ? Math.round(v.autoContinueSec)
-          : DEFAULT_SETTINGS.autoContinueSec,
       screenShake: bool(v.screenShake, DEFAULT_SETTINGS.screenShake),
       damageNumbers: bool(v.damageNumbers, DEFAULT_SETTINGS.damageNumbers),
       showDamageReport: bool(v.showDamageReport, DEFAULT_SETTINGS.showDamageReport),

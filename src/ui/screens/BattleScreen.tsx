@@ -193,17 +193,6 @@ export function BattleScreen() {
     [phase, ctx],
   );
 
-  // The fight is over (spec 0037): the gains stay on screen a few seconds, then the run moves on.
-  const [left, setLeft] = useState(() => getSettings().autoContinueSec);
-  useEffect(() => {
-    if (!done || !settings.autoContinue || menuOpen) return;
-    // The screen unmounts with its battle, so the count starts fresh each time.
-    const t = window.setInterval(() => setLeft((n) => n - 1), 1000);
-    return () => window.clearInterval(t);
-  }, [done, settings.autoContinue, menuOpen]);
-  useEffect(() => {
-    if (done && settings.autoContinue && left <= 0) dispatch({ type: 'finishBattle' });
-  }, [done, left, dispatch, settings.autoContinue]);
   // The fight's sting (spec 0041): the battle music gives way to victory or defeat.
   const won = phase?.won;
   useEffect(() => {
@@ -316,7 +305,6 @@ export function BattleScreen() {
                 autoFocus
               >
                 Continue
-                {settings.autoContinue ? ` (${Math.max(0, left)})` : ''}
               </button>
             </div>
           </div>

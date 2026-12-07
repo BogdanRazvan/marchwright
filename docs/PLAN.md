@@ -2653,5 +2653,6 @@ its rows of earth showing through.
 
 - When a fight ends, one card opens in the middle of the battlefield: Victory, Defeat, or You lost
   when the loss takes the last health (`battleEndsRun` in `src/core/run/run.ts`), with the gold and
-  health line under it and Continue (keeping the auto-continue count). The top bar keeps only speed
+  health line under it and Continue. No timer: the card waits for the click (or the Continue key);
+  the Settings toggle "Continue on its own" and its seconds are removed. The top bar keeps only speed
   and pause; the damage board stays usable. The testing area keeps its own result strip.

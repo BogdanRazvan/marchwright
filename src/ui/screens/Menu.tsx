@@ -207,29 +207,6 @@ export function SettingsScreen() {
             ))}
           </span>
         </Row>
-        <Row label="Continue on its own" hint={`After a fight, move on after ${s.autoContinueSec} seconds`}>
-          <Toggle
-            label="Continue on its own"
-            on={s.autoContinue}
-            onChange={(v) => setSettings({ autoContinue: v })}
-          />
-        </Row>
-        {s.autoContinue && (
-          <Row label="Wait before moving on">
-            <span className="set-volume">
-              <input
-                type="range"
-                min={2}
-                max={15}
-                step={1}
-                value={s.autoContinueSec}
-                aria-label="Seconds before moving on"
-                onChange={(e) => setSettings({ autoContinueSec: Number(e.target.value) })}
-              />
-              <b>{s.autoContinueSec}s</b>
-            </span>
-          </Row>
-        )}
         <Row label="Damage report open" hint="Show or hide it any time in battle">
           <Toggle
             label="Damage report open"
