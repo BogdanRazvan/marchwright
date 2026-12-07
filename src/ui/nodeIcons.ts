@@ -81,4 +81,9 @@ export const nodeIcons: Record<string, readonly [string, string]> = {
     'castle-gate',
     'M64 480V96H128V144H192V96H320V144H384V96H448V480ZM200 480H312V336A56 56 0 0 0 200 336ZM120 288H152V208A16 16 0 0 0 120 208ZM360 288H392V208A16 16 0 0 0 360 208ZM240 256H272V200A16 16 0 0 0 240 200Z',
   ],
+  // Drawn for Marchwright (spec 0096), not from game-icons.net: a sign post with a "?" cut in its board.
+  detour: [
+    'question-signpost',
+    'M226 256H286V496H226ZM32 32H400L484 144L400 256H32ZM160 56H280V168H240V204H196V136H236V100H204V128H160ZM196 214H240V244H196Z',
+  ],
 };

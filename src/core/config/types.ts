@@ -92,6 +92,15 @@ export interface GameConfig {
     /** Extra dodge against ranged attacks while standing in forest. */
     readonly forestRangedDodge: number;
   };
+  /** Detours off the lanes (spec 0096). */
+  readonly detours: {
+    /** How many an act map gets, at least and at most. */
+    readonly perAct: readonly [number, number];
+    /** Health the rough road into a detour costs. */
+    readonly roughHealth: number;
+    /** The bot takes a detour only with more health than this. */
+    readonly botMinHealth: number;
+  };
   /** Fight events (spec 0095): a traveler or the weather at the start of a fight. */
   readonly fightEvents: {
     /** Chance a battle, elite or muster place opens with one. */

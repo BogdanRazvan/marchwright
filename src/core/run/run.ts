@@ -3,12 +3,13 @@ import { BOARD_W } from '../board';
 import type { BattleInput, BattleResult, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef, EventChoice, EventOutcome } from '../defs';
-import type { NodeId } from '../ids';
+import type { ItemId, NodeId } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
 import { addSites } from '../map/sites';
+import { addDetours } from '../map/detours';
 import { choices, enterGate, isLord, leaveSite, lordItem, marchFloor, scoutSite, siteEvents } from './sites';
 import { actFloorOffset, localFloor } from './acts';
-import type { MapNode, Toll } from '../map/types';
+import type { MapGraph, MapNode, Toll } from '../map/types';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';
 import { type Draft, draftOf, fail, RuleError } from './draft';
@@ -61,6 +62,7 @@ import {
   type PlayerAction,
   type BattleContext,
   type BattleReward,
+  type DetourResult,
   type HealthLoss,
   MINIGAME_CONTEXTS,
   type PlaceReturn,
@@ -124,16 +126,20 @@ export function currentAct(ctx: GameCtx, s: RunState): ActDef {
  */
 /** The rng an act's excursions roll on (spec 0071): from the run seed, so the map stream is untouched. */
 export const siteRng = (seed: number, act: number): Rng => createRng(hashSeed(seed >>> 0, 'sites', act));
+/** The rng an act's detours roll on (spec 0096): from the run seed, so the map stream is untouched. */
+export const detourRng = (seed: number, act: number): Rng => createRng(hashSeed(seed >>> 0, 'detours', act));
+
+/** The act's map: lanes from the map stream, then its sites and detours on their own rngs. */
+function buildActMap(ctx: GameCtx, a: ActDef, act: number, seed: number, mapRng: Rng): MapGraph {
+  const lanes = generateMap(a, mapRng, ctx.config.places.hoard.prizeWeights);
+  return addDetours(a, addSites(a, lanes, siteRng(seed, act)), detourRng(seed, act), ctx.config.detours);
+}
 
 function startAct(ctx: GameCtx, s: Draft, act: number): void {
   const a = ctx.content.db.acts[act];
   if (!a) fail('No act follows');
   const offset = actFloorOffset(ctx, act);
-  const map = addSites(
-    a,
-    stream(s, 'map', (r) => generateMap(a, r, ctx.config.places.hoard.prizeWeights)),
-    siteRng(s.seed, act),
-  );
+  const map = stream(s, 'map', (r) => buildActMap(ctx, a, act, s.seed, r));
   s.act = act;
   s.map = mut(shiftMap(map, offset));
   s.path = [];
@@ -153,12 +159,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
   >;
   const mapRng = createRng(rng.map);
   const offset = actFloorOffset(ctx, act);
-  const map = singleEntry(
-    shiftMap(
-      addSites(a, generateMap(a, mapRng, ctx.config.places.hoard.prizeWeights), siteRng(seed, act)),
-      offset,
-    ),
-  );
+  const map = singleEntry(shiftMap(buildActMap(ctx, a, act, seed, mapRng), offset));
   rng.map = mapRng.state();
   const s: Draft = {
     version: RUN_STATE_VERSION,
@@ -542,7 +543,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         startAct(ctx, s, ph.act + 1);
         return;
       }
-      if (ph.kind === 'shop' || ph.kind === 'treasure') {
+      if (ph.kind === 'shop' || ph.kind === 'treasure' || ph.kind === 'detour') {
         s.phase = { kind: 'map' };
         return;
       }
@@ -698,6 +699,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       return;
     case 'rest':
       s.phase = { kind: 'rest', node: id };
+      return;
+    case 'detour':
+      enterDetour(ctx, s, id);
       return;
     case 'event': {
       const all = node.site ? siteEvents(ctx, act.eventPool) : act.eventPool;
@@ -938,7 +942,67 @@ function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[
   return ids.map((id) => ({ id, cost: ctx.content.db.units[id]?.cost ?? 1, sold: false }));
 }
 
-function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back: PlaceReturn): void {
+/**
+ * A detour (spec 0096): its event, rolled from the run seed and the place, applies at once. Health lost
+ * here never takes you below 1; what changed is kept for the dialog.
+ */
+function enterDetour(ctx: GameCtx, s: Draft, id: NodeId): void {
+  const all = Object.keys(ctx.content.db.detours).sort();
+  if (!all.length) {
+    s.phase = { kind: 'map' };
+    return;
+  }
+  const detour = all[createRng(hashSeed(s.seed, 'detour', id)).int(0, all.length - 1)] as string;
+  const def = ctx.content.db.detours[detour];
+  const before = {
+    gold: s.gold,
+    health: s.health,
+    items: allItems(s),
+    units: s.units.map((u) => u.uid),
+    defs: new Map(s.units.map((u) => [u.uid, u.def] as const)),
+  };
+  let stats: DetourResult['stats'];
+  for (const o of def?.outcomes ?? []) {
+    applyOutcome(ctx, s, o);
+    if (o.kind === 'boardStats' && boardUnits(s).length > 0) stats = addMods(stats ?? {}, o.stats);
+  }
+  s.health = Math.max(1, s.health);
+  const after = allItems(s);
+  const result: DetourResult = {
+    gold: s.gold - before.gold,
+    health: s.health - before.health,
+    items: minus(after, before.items),
+    lostItems: minus(before.items, after),
+    units: s.units.filter((u) => !before.units.includes(u.uid)).map((u) => u.def),
+    lostUnits: before.units
+      .filter((uid) => !s.units.some((u) => u.uid === uid))
+      .map((uid) => before.defs.get(uid) as string),
+    ...(stats ? { stats } : {}),
+  };
+  s.phase = mut<Phase>({ kind: 'detour', node: id, detour, result });
+}
+
+/** Every item the run holds: the inventory and what the units carry. */
+const allItems = (s: Draft): ItemId[] => [...s.inventory, ...s.units.flatMap((u) => u.items)];
+
+/** `a` without one copy of each item in `b`. */
+function minus(a: readonly ItemId[], b: readonly ItemId[]): ItemId[] {
+  const left = [...b];
+  return a.filter((x) => {
+    const i = left.indexOf(x);
+    if (i < 0) return true;
+    left.splice(i, 1);
+    return false;
+  });
+}
+
+/** The place a choice was made at: only outcomes made at a place need it (a detour's never do). */
+function need(back: PlaceReturn | undefined): PlaceReturn {
+  if (!back) fail('Not at a place');
+  return back;
+}
+
+function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceReturn): void {
   switch (o.kind) {
     case 'gold':
       s.gold = Math.max(0, s.gold + o.amount);
@@ -991,31 +1055,35 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back: PlaceReturn
     case 'recruit':
       joinUnit(ctx, s, o.unit);
       return;
-    case 'sendAway':
-      if (back.uid === undefined) fail('Pick a unit');
-      sendAway(s, o.quest, back.uid, back.event.node);
+    case 'sendAway': {
+      const at = need(back);
+      if (at.uid === undefined) fail('Pick a unit');
+      sendAway(s, o.quest, at.uid, at.event.node);
       return;
-    case 'trade':
-      if (back.uid === undefined) fail('Pick a unit');
-      tradeUnit(ctx, s, back.uid, o.unit);
+    }
+    case 'trade': {
+      const at = need(back);
+      if (at.uid === undefined) fail('Pick a unit');
+      tradeUnit(ctx, s, at.uid, o.unit);
       return;
+    }
     case 'fight':
-      placeFight(ctx, s, o.context, back);
+      placeFight(ctx, s, o.context, need(back));
       return;
     case 'markTarget': {
-      const r = back.event.rolled;
+      const r = need(back).event.rolled;
       if (r?.kind !== 'contract' || r.target === null) fail('No contract here');
       s.bounty = { target: r.target };
       return;
     }
     case 'takeCart': {
-      const r = back.event.rolled;
+      const r = need(back).event.rolled;
       if (r?.kind !== 'cart' || r.shop === null) fail('No cart here');
       s.caravan = { shop: r.shop };
       return;
     }
     case 'scout':
-      scoutAhead(ctx, s, back.event.node);
+      scoutAhead(ctx, s, need(back).event.node);
       return;
   }
 }

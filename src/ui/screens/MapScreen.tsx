@@ -13,6 +13,7 @@ import {
   choices,
   givesUp,
   hoardGold,
+  floorsWalked,
   tollBlocked,
   tollTo,
   type MapNode,
@@ -135,7 +136,7 @@ export function MapScreen() {
   if (!run) return null;
   const map = run.map;
   const first = map.firstFloor ?? 1;
-  const floorNow = run.path.length;
+  const floorNow = floorsWalked(run);
   const open = new Set(reachable);
   const visited = new Set(run.path);
   const current = run.path[run.path.length - 1];
@@ -267,7 +268,12 @@ export function MapScreen() {
           </filter>
         </defs>
         {roads.map((r) => (
-          <MapRoad key={r.id} d={roadPath(r.a, r.b)} className={`map-edge ${roadState(r.from, r.to)}`} />
+          <MapRoad
+            key={r.id}
+            d={roadPath(r.a, r.b)}
+            // The road into a detour is rough (spec 0096): broken edges and a stony line.
+            className={`map-edge ${roadState(r.from, r.to)} ${map.nodes[r.to]?.type === 'detour' ? 'rough' : ''}`}
+          />
         ))}
         {nodes.flatMap((n) =>
           Object.entries(n.tolls ?? {}).map(([c, t]) => {
@@ -280,7 +286,8 @@ export function MapScreen() {
         )}
         {nodes.map((n) => {
           const p = pos(n);
-          const r = n.type === 'boss' ? 46 : 30;
+          // A detour (spec 0096) is a small extra stop.
+          const r = n.type === 'boss' ? 46 : n.type === 'detour' ? 23 : 30;
           const canGo = open.has(n.id);
           const done = visited.has(n.id);
           const past = !canGo && !done && n.floor - first + 1 <= floorNow;
@@ -585,6 +592,8 @@ function PlaceIcon({ type, s, className }: { type: string; s: number; className:
     <path
       className={className}
       d={d}
+      // The detour's sign post (spec 0096) has its "?" cut out of the board.
+      {...(type === 'detour' ? { fillRule: 'evenodd' as const } : {})}
       transform={`translate(${-s} ${-s}) scale(${(2 * s) / NODE_ICON_SIZE})`}
     />
   );

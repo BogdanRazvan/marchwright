@@ -219,6 +219,15 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (o.kind === 'item' && !db.items[o.item]) p.push(`event ${key}: unknown item ${o.item}`);
   }
 
+  // Detours (spec 0096): each says what happens, and a random item needs items of its tier.
+  for (const [key, d] of Object.entries(db.detours)) {
+    if (d.id !== key) p.push(`detour ${key}: id mismatch`);
+    if (d.outcomes.length === 0) p.push(`detour ${key}: no outcome`);
+    for (const o of d.outcomes)
+      if (o.kind === 'randomItem' && itemsOfTier(db, o.tier) === 0)
+        p.push(`detour ${key}: no items of tier ${o.tier}`);
+  }
+
   for (const [key, q] of Object.entries(db.quests)) {
     if (q.id !== key) p.push(`quest ${key}: id mismatch`);
     if (q.rewards.length === 0) p.push(`quest ${key}: no reward`);

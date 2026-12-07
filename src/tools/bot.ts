@@ -295,6 +295,8 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         if (toShop(id)) return -2;
         if (riskyWorth(id)) return -1;
         if (tooStrong(id)) return NODE_PREF.length;
+        // Spec 0096: a detour only while healthy (its rough road and a bad turn both cost health).
+        if (t === 'detour') return s.health > ctx.config.detours.botMinHealth ? -1 : NODE_PREF.length + 1;
         return t === 'rest' && s.health < LOW_HEALTH ? -1 : NODE_PREF.indexOf(t);
       };
       const ranked = [...(opts.length ? opts : all)].sort(
@@ -388,6 +390,7 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     case 'treasure':
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
     case 'actCleared':
+    case 'detour':
       return act(ctx, s, { type: 'leaveNode' });
     case 'minigame':
       // A visit counts once, on its intro (spec 0059 step 6: about 3 to 4 a run).

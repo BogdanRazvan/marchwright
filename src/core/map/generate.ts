@@ -516,6 +516,8 @@ export function shiftMap(map: MapGraph, offset: number): MapGraph {
     if (!n) return id;
     // A site place (spec 0071) keeps its depth and row and follows its gate.
     if (n.site) return `s${idOf(n.site.gate)}.${n.site.depth}.${n.col}`;
+    // A detour (spec 0096) keeps its own id form.
+    if (n.type === 'detour') return `d${n.floor + offset}:${n.col}`;
     return nodeId(n.floor + offset, n.col);
   };
   const nodes: Record<NodeId, MapNode> = {};

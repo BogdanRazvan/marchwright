@@ -1217,3 +1217,32 @@
 .siege-card .hand-card {
   min-height: 0;
 }
+
+/* Spec 0096: the rough road into a detour. Broken edges and a stony, uneven line, whatever its state. */
+.map-edge.rough .road-edge {
+  stroke-dasharray: 5 3 2 3;
+}
+.map-edge.rough .road-bed {
+  stroke-dasharray: 9 2 4 2;
+}
+.map-edge.rough .road-line {
+  stroke-dasharray: 2 4 7 4;
+}
+.map-edge.rough.walked .road-line {
+  stroke-dasharray: 10 3 3 3;
+}
+
+/* Spec 0096: a detour's dialog. Good news wears a green seal, bad news the red one. */
+.detour-dialog.good .fe-seal {
+  background: radial-gradient(circle at 38% 32%, #7fa55a, #4d7a35 70%);
+  box-shadow:
+    0 0 0 3px var(--pm-paper-hi),
+    0 0 0 5px #4d7a35,
+    0 4px 10px var(--pm-shadow);
+}
+.detour-dialog.good .fe-kind {
+  color: #3f6a2b;
+}
+.detour-dialog .event-outcome {
+  width: 100%;
+}

@@ -4,6 +4,7 @@ import type { ContentDb } from '../core/defs';
 import { act1 } from './acts/act1';
 import { act2 } from './acts/act2';
 import { config } from './config';
+import { detours } from './detours';
 import { bands } from './encounters';
 import { events } from './events';
 import { items } from './items';
@@ -26,6 +27,7 @@ export const contentDb: ContentDb = {
   puzzles,
   acts: [act1, act2],
   layouts,
+  detours,
 };
 
 /** Validates all content (throws ContentError with every problem) and builds the game context. */

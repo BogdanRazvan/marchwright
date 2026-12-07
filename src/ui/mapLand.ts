@@ -26,7 +26,8 @@ export function placeAt(n: MapNode, map: MapGraph | undefined, w: number, h: num
   const colW = map ? (w - PAD_X * 2) / Math.max(1, map.floors - 1) : 0;
   const rowH = map ? (h - PAD_TOP - PAD_BOTTOM) / Math.max(1, map.columns - 1) : 0;
   return {
-    x: PAD_X + (n.floor - (map?.firstFloor ?? 1)) * colW,
+    // A detour (spec 0096) stands half a floor ahead of the place it leaves from.
+    x: PAD_X + (n.floor - (map?.firstFloor ?? 1) + (n.type === 'detour' ? 0.5 : 0)) * colW,
     y:
       n.type === 'boss'
         ? (PAD_TOP + h - PAD_BOTTOM) / 2

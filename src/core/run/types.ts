@@ -263,6 +263,18 @@ export interface EventPhase {
   readonly spoils?: { readonly gold: number; readonly item: ItemId | null; readonly health: number };
 }
 
+/** What a detour changed (spec 0096), worked out from the run before and after. */
+export interface DetourResult {
+  readonly gold: number;
+  readonly health: number;
+  readonly items: readonly ItemId[];
+  readonly lostItems: readonly ItemId[];
+  readonly units: readonly UnitId[];
+  readonly lostUnits: readonly UnitId[];
+  /** A board blessing, given to the units on the board. */
+  readonly stats?: StatMods;
+}
+
 /** Where a fight a place started goes back to (spec 0059): its event, the choice, the unit it picked. */
 export interface PlaceReturn {
   readonly event: EventPhase;
@@ -335,6 +347,13 @@ export type Phase =
     }
   | EventPhase
   | { readonly kind: 'rest'; readonly node: NodeId }
+  /** A detour's event (spec 0096): already applied, shown until you go on. */
+  | {
+      readonly kind: 'detour';
+      readonly node: NodeId;
+      readonly detour: string;
+      readonly result: DetourResult;
+    }
   | { readonly kind: 'treasure'; readonly node: NodeId; readonly items: readonly ItemId[] }
   | { readonly kind: 'ended'; readonly outcome: 'victory' | 'defeat' };
 

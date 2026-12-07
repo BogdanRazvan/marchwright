@@ -73,6 +73,7 @@ export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';
 export {
   activeFloor,
+  floorsWalked,
   teamSize,
   teamSizeAt,
   boardUnits,

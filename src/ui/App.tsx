@@ -16,6 +16,7 @@ import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
 import { EventScreen } from './screens/EventScreen';
 import { SiegeScreen } from './screens/SiegeScreen';
+import { DetourDialog } from './components/DetourDialog';
 import { MinigameScreen } from './screens/MinigameScreen';
 import {
   ActClearedScreen,
@@ -59,6 +60,16 @@ function PhaseScreen() {
             <MapScreen />
           </div>
           <EventScreen />
+        </>
+      );
+    case 'detour':
+      // A detour's event shows over the act map like an event (spec 0096).
+      return (
+        <>
+          <div className="event-behind" inert>
+            <MapScreen />
+          </div>
+          <DetourDialog />
         </>
       );
     case 'siege':
@@ -226,7 +237,9 @@ export function App() {
   const inFight = useGame((s) => s.run?.phase.kind === 'battle');
   // The map fills the window too, its status in the margins instead of a top bar (spec 0062).
   // An event is a dialog over the map (spec 0090): the map fills the window behind it.
-  const onMap = useGame((s) => s.run?.phase.kind === 'map' || s.run?.phase.kind === 'event');
+  const onMap = useGame(
+    (s) => s.run?.phase.kind === 'map' || s.run?.phase.kind === 'event' || s.run?.phase.kind === 'detour',
+  );
   const overlay = useGame((s) => s.overlay);
   const toast = useGame((s) => s.toast);
   const init = useGame((s) => s.init);

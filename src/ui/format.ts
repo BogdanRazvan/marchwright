@@ -192,6 +192,7 @@ export const LEGEND_ORDER = [
   'treasure',
   'hoard',
   'excursion',
+  'detour',
   'event',
   'minigame',
   'watchtower',
@@ -220,6 +221,7 @@ export const nodeLabel: Record<string, string> = {
   minigame: 'Game',
   hoard: 'Hoard',
   excursion: 'Excursion',
+  detour: 'Detour',
 };
 
 /**
@@ -250,6 +252,7 @@ export function scoutLine(type: string, config: GameConfig): string {
     minigame: 'A game of skill or nerve. It costs no blood.',
     hoard: 'A guarded prize at the end of this detour.',
     excursion: 'A dead end road to a place of its own. We go in, see what we can, and come back here.',
+    detour: `A rough road off the lane, ${config.detours.roughHealth} health to walk. Nobody knows what waits at the end: luck or trouble. It costs no floor.`,
   };
   return lines[type] ?? '';
 }
@@ -274,6 +277,7 @@ export const placeGains: Record<string, readonly string[]> = {
   minigame: ['Prize'],
   hoard: ['Prize'],
   excursion: ['Extra places', 'Lord’s item'],
+  detour: ['Maybe gold, an item or a unit'],
 };
 
 /** What a kind of place can cost you, as short chips (spec 0064); a kind with none costs nothing. */
@@ -292,6 +296,7 @@ export function placeRisks(type: string, config: GameConfig): readonly string[] 
     siege: ['Health'],
     hoard: ['A guarded path'],
     excursion: ['Health in its fights'],
+    detour: ['The rough road', 'Maybe gold, health or an item'],
   };
   return risks[type] ?? [];
 }

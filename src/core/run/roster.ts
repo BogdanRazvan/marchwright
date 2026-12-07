@@ -19,7 +19,12 @@ export function activeFloor(state: RunState): number {
   }
   // Run floors: act 2's map starts at floor 16 (spec 0014).
   const first = state.map.firstFloor ?? 1;
-  return first + Math.min(state.map.floors - 1, state.path.length);
+  return first + Math.min(state.map.floors - 1, floorsWalked(state));
+}
+
+/** Floors marched on this act's map: the places walked, a detour not counted (spec 0096). */
+export function floorsWalked(state: Pick<RunState, 'map' | 'path'>): number {
+  return state.path.filter((id) => state.map.nodes[id]?.type !== 'detour').length;
 }
 
 export function teamSizeAt(ctx: GameCtx, floor: number): number {

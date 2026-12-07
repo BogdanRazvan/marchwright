@@ -87,6 +87,11 @@ export const config: GameConfig = {
     mudAttackSpeed: 0.15,
     forestRangedDodge: 0.1,
   },
+  detours: {
+    perAct: [2, 3],
+    roughHealth: 6,
+    botMinHealth: 60,
+  },
   fightEvents: {
     chance: 0.22,
     travelerFee: 2,

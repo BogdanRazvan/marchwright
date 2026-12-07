@@ -59,6 +59,7 @@ export const nodeColors: Record<string, string> = {
   minigame: '#5aa08a', // a die and a cup (spec 0059 step 5)
   hoard: '#d9b043', // a crowned chest of coins (spec 0060)
   excursion: '#a08bc0', // a castle gate on a dead end spur (spec 0071)
+  detour: '#8a9a6a', // a sign post down a rough road (spec 0096)
 };
 
 export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0'];

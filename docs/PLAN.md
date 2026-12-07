@@ -2878,3 +2878,14 @@ its rows of earth showing through.
   ranged attacks deal 30% less. The testing area's fights tab has an Event picker.
 - Balance (`npm run sim -- --runs 300`): 36.3% win rate with events off, 39.0% with them on. The events
   are close to neutral; the bot hires the traveler when it has the gold.
+
+## Change: detours (2026-12-08, spec 0096, design pick G "detours only")
+
+- Each act map gets 2 or 3 detours (`config.detours`): a rough road off a lane place to one extra stop that
+  leads on where the lane does. The road costs 6 health (a health toll); the detour costs no floor.
+- Arriving rolls one of 12 detour events (`src/content/detours.ts`, half good, half bad): gold, health, an
+  item, a unit or a board blessing, or a loss of gold, health or an item. It applies at once and shows in a
+  "!" dialog over the map with what you got and what it cost. A detour never takes your last health.
+- The map draws a detour as a small "?" sign post half a floor ahead, its road broken and stony.
+- Balance (`npm run sim -- --runs 300`): 39.0% win rate with detours off, 38.3% with them on. The bot takes
+  a detour only above 60 health.

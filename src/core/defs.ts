@@ -392,7 +392,9 @@ export type NodeType =
   // Spec 0060: the prize at the end of a risky branch.
   | 'hoard'
   // Spec 0071: a dead end gate that opens a site's own small map.
-  | 'excursion';
+  | 'excursion'
+  // Spec 0096: an extra stop off a lane, down a rough road; something good or bad waits there.
+  | 'detour';
 
 /** The themes a lane may lean toward (spec 0060). */
 export type LaneThemeId = 'gilded' | 'warpath' | 'wilds';
@@ -567,6 +569,34 @@ export interface ContentDb {
   readonly acts: readonly ActDef[];
   /** Battlefield layouts (spec 0036). */
   readonly layouts: Readonly<Record<string, LayoutDef>>;
+  /** What waits at the end of a detour (spec 0096). */
+  readonly detours: Readonly<Record<string, DetourDef>>;
+}
+
+/** The outcomes a detour may have: no choice, no fight, nothing that needs a picked unit. */
+export type DetourOutcome = Extract<
+  EventOutcome,
+  {
+    readonly kind:
+      | 'gold'
+      | 'health'
+      | 'randomItem'
+      | 'randomUnit'
+      | 'boardStats'
+      | 'loseRandomItem'
+      | 'loseRandomBenchUnit'
+      | 'nothing';
+  }
+>;
+
+/** One thing a detour may lead to (spec 0096). */
+export interface DetourDef {
+  readonly id: string;
+  readonly title: string;
+  readonly story: string;
+  /** Good news or bad, for the dialog's tone. */
+  readonly good: boolean;
+  readonly outcomes: readonly DetourOutcome[];
 }
 
 /** Built once by validateContent(); lookups the engine and UI share. */

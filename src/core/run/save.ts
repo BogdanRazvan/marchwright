@@ -49,6 +49,7 @@ const PHASES = new Set([
   'event',
   'rest',
   'treasure',
+  'detour',
   'siege',
   'minigame',
   'ended',
@@ -200,6 +201,12 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     (typeof v.phase.event !== 'string' || !ctx.content.db.events[v.phase.event])
   )
     return 'event';
+  if (
+    isObj(v.phase) &&
+    v.phase.kind === 'detour' &&
+    (typeof v.phase.detour !== 'string' || !ctx.content.db.detours[v.phase.detour] || !isObj(v.phase.result))
+  )
+    return 'detour';
   if (typeof v.boughtSlots !== 'number' || v.boughtSlots < 0) return 'boughtSlots';
   if (typeof v.musterSlots !== 'number' || v.musterSlots < 0) return 'musterSlots';
   if (v.evolution !== null) {
