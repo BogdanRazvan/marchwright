@@ -2612,3 +2612,8 @@ its rows of earth showing through.
   untouched here).
 - `npm run evolutions`: all paths evenly matched. `npm run match-model` rerun on the new balance.
 - Chunin's +5% was reverted: it pushed the rebuilt healing fight (`tests/healing.test.ts`) over 65%.
+
+## Change: rebindable shortcuts, no key badges (2026-12-07, spec 0080)
+
+- Key badges removed from every button; keys are actions in `src/ui/keys.ts`, rebindable in Settings →
+  Shortcuts, with swaps on clashes and a reset. `tests/keys.test.ts` covers matching, swaps and storage.

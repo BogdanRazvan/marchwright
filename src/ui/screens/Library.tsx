@@ -186,7 +186,7 @@ export function Library() {
         )}
         <div className="spacer" />
         <button className="btn primary" onClick={() => setOverlay(null)}>
-          Close <kbd>Esc</kbd>
+          Close
         </button>
       </div>
       {tab === 'arenas' && <ArenaLibrary />}

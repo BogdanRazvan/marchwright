@@ -160,9 +160,6 @@ export function PrepareScreen() {
         action={<FightFlag />}
         keys={
           <>
-            <div className="key-row">
-              <kbd>Enter</kbd> <span>Fight</span>
-            </div>
             {row && (
               <div className="key-row">
                 <kbd>Click</kbd> <span>A recruit joins your line (the bench once it is full)</span>

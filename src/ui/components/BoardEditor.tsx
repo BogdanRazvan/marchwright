@@ -943,13 +943,7 @@ function PlacementHelp({ keys }: { keys?: ReactNode }) {
       <div className="key-row">
         <kbd>Double-click</kbd> <span>Reset the view</span>
       </div>
-      <div className="key-row">
-        <kbd>Esc</kbd> <span>Put down what you picked up</span>
-      </div>
       {keys}
-      <div className="key-row">
-        <kbd>R</kbd> <span>Recipes</span> <kbd>L</kbd> <span>Library</span>
-      </div>
       <div className="dim small">The bench is the row of slots in front of your line.</div>
     </div>
   );

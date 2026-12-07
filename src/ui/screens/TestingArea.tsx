@@ -29,6 +29,7 @@ import { useStage, useWindowFrame } from '../Stage';
 import { useGame } from '../store';
 import '../testing.css';
 import { isTyping } from '../typing';
+import { pressed } from '../keys';
 import {
   bankAdd,
   bankDrop,
@@ -327,7 +328,7 @@ export function TestingArea() {
         </span>
         <div className="spacer" />
         <button className="btn primary" onClick={() => setOverlay(null)}>
-          Close <kbd>Esc</kbd>
+          Close
         </button>
       </div>
       <div className="ta-layout">
@@ -1024,18 +1025,17 @@ function TestFight({
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (isTyping(e.target)) return;
-      const k = e.key.toLowerCase();
-      if (k === '1') setSpeed(1);
-      else if (k === '2' || k === '3' || k === '4') setSpeed(4);
-      else if (k === ' ') {
-        e.preventDefault();
-        setPaused((p) => !p);
-      } else if (k === 'escape') {
+      if (e.key === 'Escape') {
         if (picked !== null) closeInspector();
         else onBack();
-      } else if (k === 'd') setShowMeter((m) => !m);
-      else if (k === 's' && !done) view.current?.skipToEnd();
-      else if (k === 'r') onAgain();
+      } else if (pressed(e, 'speedNormal')) setSpeed(1);
+      else if (pressed(e, 'speedFast')) setSpeed(4);
+      else if (pressed(e, 'pause')) {
+        e.preventDefault();
+        setPaused((p) => !p);
+      } else if (pressed(e, 'damage')) setShowMeter((m) => !m);
+      else if (pressed(e, 'skip') && !done) view.current?.skipToEnd();
+      else if (pressed(e, 'again')) onAgain();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1073,7 +1073,7 @@ function TestFight({
           <TraitChips traits={traits.enemy} label="Enemy synergies" side="enemy" />
           {!showMeter && result && (
             <button className="dm-show" onClick={() => setShowMeter(true)} title="Damage report (D)">
-              Damage <kbd>D</kbd>
+              Damage
             </button>
           )}
           {showMeter && result && (
@@ -1117,18 +1117,18 @@ function TestFight({
             ))}
           </div>
           <button className={`btn ${paused ? 'primary' : ''}`} onClick={() => setPaused((p) => !p)}>
-            {paused ? 'Resume' : 'Pause'} <kbd>Space</kbd>
+            {paused ? 'Resume' : 'Pause'}
           </button>
           {!done && (
             <button className="btn bc-skip" onClick={() => view.current?.skipToEnd()}>
-              Skip <kbd>S</kbd>
+              Skip
             </button>
           )}
           <button className="btn" onClick={onAgain} title="Same units, new dice">
-            Again <kbd>R</kbd>
+            Again
           </button>
           <button className="btn primary" onClick={onBack}>
-            Back to setup <kbd>Esc</kbd>
+            Back to setup
           </button>
         </div>
       </div>

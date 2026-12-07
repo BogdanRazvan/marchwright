@@ -16,7 +16,7 @@ export function WarbandOverlay() {
         </span>
         <div className="spacer" />
         <button className="btn primary" onClick={() => setOverlay(null)}>
-          Back to map <kbd>Esc</kbd>
+          Back to map
         </button>
       </div>
       <WarbandNotes />
@@ -46,7 +46,7 @@ export function RecipeBook() {
         </span>
         <div className="spacer" />
         <button className="btn primary" onClick={() => setOverlay(null)}>
-          Close <kbd>Esc</kbd>
+          Close
         </button>
       </div>
       <div className="recipe-layout">

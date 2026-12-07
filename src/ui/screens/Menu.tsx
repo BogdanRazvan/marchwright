@@ -4,6 +4,18 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { audio, type AudioSettings } from '../../audio';
+import {
+  bindKey,
+  clashes,
+  KEY_ACTIONS,
+  KEY_GROUPS,
+  keyLabel,
+  keyOf,
+  resetKeys,
+  useKeys,
+  DEFAULT_KEYS,
+  type KeyAction,
+} from '../keys';
 import { DEFAULT_SETTINGS, setSettings, useSettings } from '../settings';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
@@ -21,7 +33,7 @@ export function GameMenu() {
         {!confirm ? (
           <>
             <button className="btn primary menu-btn" autoFocus onClick={() => setOverlay(null)}>
-              Resume <kbd>Esc</kbd>
+              Resume
             </button>
             <button className="btn menu-btn" onClick={() => setOverlay('settings')}>
               Settings
@@ -139,7 +151,7 @@ export function SettingsScreen() {
             Settings
           </h2>
           <button className="btn" onClick={back}>
-            Back <kbd>Esc</kbd>
+            Back
           </button>
         </header>
 
@@ -174,12 +186,12 @@ export function SettingsScreen() {
             ))}
           </span>
         </Row>
-        <Row label="Mute" hint="M mutes and unmutes anywhere">
+        <Row label="Mute">
           <Toggle label="Mute" on={a.muted} onChange={(v) => audio.set({ muted: v })} />
         </Row>
 
         <h3 className="set-section">Battle</h3>
-        <Row label="Starting speed" hint="Change it any time in battle with 1 and 4">
+        <Row label="Starting speed" hint="Change it any time in battle">
           <span className="speed-group" role="radiogroup" aria-label="Starting speed">
             {([1, 4] as const).map((v) => (
               <button
@@ -217,7 +229,7 @@ export function SettingsScreen() {
             </span>
           </Row>
         )}
-        <Row label="Damage report open" hint="D shows and hides it in battle">
+        <Row label="Damage report open" hint="Show or hide it any time in battle">
           <Toggle
             label="Damage report open"
             on={s.showDamageReport}
@@ -312,6 +324,8 @@ export function SettingsScreen() {
           />
         </Row>
 
+        <Shortcuts />
+
         <footer className="set-foot">
           <button className="btn" onClick={() => setSettings(DEFAULT_SETTINGS)}>
             Reset battle, display and graphics
@@ -348,5 +362,85 @@ function Seg<T extends string | number>({
         </button>
       ))}
     </span>
+  );
+}
+
+/**
+ * Shortcuts (spec 0080): every game key, rebindable. Click a key, then press the new one; Esc cancels.
+ * A key another action in the same place already uses swaps with it, so no two ever clash.
+ */
+function Shortcuts() {
+  const keys = useKeys();
+  const [listen, setListen] = useState<KeyAction | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!listen) return;
+    const onKey = (e: KeyboardEvent): void => {
+      // Take the press before the game's own keys (and Esc closing the settings) see it.
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') {
+        setListen(null);
+        return;
+      }
+      const k = keyOf(e);
+      if (!k) {
+        setNote(`${e.key} can't be a shortcut.`);
+        return;
+      }
+      const label = KEY_ACTIONS.find((a) => a.id === listen)?.label ?? listen;
+      const was = keys[listen];
+      const clash = clashes(listen, k, keys)[0];
+      const other = KEY_ACTIONS.find((a) => a.id === clash);
+      bindKey(listen, k);
+      setNote(
+        other && was !== k
+          ? `${label} is now ${keyLabel(k)}; ${other.label} moved to ${keyLabel(was)}.`
+          : `${label} is now ${keyLabel(k)}.`,
+      );
+      setListen(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [listen, keys]);
+  const changed = KEY_ACTIONS.some((a) => keys[a.id] !== DEFAULT_KEYS[a.id]);
+  return (
+    <>
+      <h3 className="set-section">Shortcuts</h3>
+      <p className="dim small set-keys-note" role="status">
+        {note ?? 'Click a key, then press the new one. Esc always goes back.'}
+      </p>
+      {KEY_GROUPS.map((g) => (
+        <div key={g} className="set-keys">
+          <h4 className="set-keys-group">{g}</h4>
+          {KEY_ACTIONS.filter((a) => a.group === g).map((a) => (
+            <Row key={a.id} label={a.label}>
+              <button
+                className={`set-key ${listen === a.id ? 'listening' : ''}`}
+                aria-label={`${a.label}: ${keyLabel(keys[a.id])}. Change`}
+                onClick={() => {
+                  setNote(null);
+                  setListen(listen === a.id ? null : a.id);
+                }}
+              >
+                {listen === a.id ? 'Press a key…' : keyLabel(keys[a.id])}
+              </button>
+            </Row>
+          ))}
+        </div>
+      ))}
+      <div className="set-keys-reset">
+        <button
+          className="btn"
+          disabled={!changed}
+          onClick={() => {
+            resetKeys();
+            setNote('Shortcuts are back to their defaults.');
+          }}
+        >
+          Reset shortcuts
+        </button>
+      </div>
+    </>
   );
 }

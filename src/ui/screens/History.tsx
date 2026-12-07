@@ -78,7 +78,7 @@ export function HistoryScreen() {
             Run history
           </h2>
           <button className="btn" onClick={back}>
-            Back <kbd>Esc</kbd>
+            Back
           </button>
         </header>
         {runs.length === 0 && (

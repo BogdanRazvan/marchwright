@@ -29,6 +29,7 @@ import { TestingArea } from './screens/TestingArea';
 import { TitleScreen } from './screens/TitleScreen';
 import { Stage, useWindowFrame } from './Stage';
 import { isTyping } from './typing';
+import { pressed } from './keys';
 import { useGame } from './store';
 import { pickScene } from './mapScenery';
 import { prewarmArenas } from '../render3d/arena';
@@ -95,12 +96,11 @@ function useHotkeys(): void {
     const onKey = (e: KeyboardEvent): void => {
       if (isTyping(e.target)) return;
       const g = useGame.getState();
-      const k = e.key.toLowerCase();
       if (!g.run) {
         // The testing area handles its own keys (spec 0078).
         if (g.overlay === 'testing') return;
         if (e.key === 'Escape' && g.overlay) g.setOverlay(null);
-        else if (k === 'l' && g.overlay !== 'settings')
+        else if (pressed(e, 'library') && g.overlay !== 'settings')
           g.setOverlay(g.overlay === 'library' ? null : 'library');
         return;
       }
@@ -113,13 +113,13 @@ function useHotkeys(): void {
         else g.setOverlay('menu');
       } else if (g.overlay === 'menu' || g.overlay === 'settings' || g.overlay === 'history') {
         // The menu holds the game: no other hotkeys behind it.
-      } else if (k === 'w' && g.run.phase.kind === 'map')
+      } else if (pressed(e, 'warband') && g.run.phase.kind === 'map')
         g.setOverlay(g.overlay === 'warband' ? null : 'warband');
-      else if (k === 'l' && g.run.phase.kind !== 'battle')
+      else if (pressed(e, 'library') && g.run.phase.kind !== 'battle')
         g.setOverlay(g.overlay === 'library' ? null : 'library');
-      else if (k === 'r' && g.run.phase.kind !== 'battle')
+      else if (pressed(e, 'recipes') && g.run.phase.kind !== 'battle')
         g.setOverlay(g.overlay === 'recipes' ? null : 'recipes');
-      else if (e.key === 'Enter' && g.run.phase.kind === 'prepare' && !g.overlay && !g.pendingFuse)
+      else if (pressed(e, 'fight') && g.run.phase.kind === 'prepare' && !g.overlay && !g.pendingFuse)
         fightWithClash();
     };
     window.addEventListener('keydown', onKey);
@@ -146,8 +146,7 @@ function useSound(): void {
       if (b && !b.disabled) audio.play('click', { gain: 0.6 });
     };
     const onKey = (e: KeyboardEvent): void => {
-      if (!isTyping(e.target) && e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey)
-        audio.set({ muted: !audio.settings.muted });
+      if (!isTyping(e.target) && pressed(e, 'mute')) audio.set({ muted: !audio.settings.muted });
     };
     window.addEventListener('click', onClick, { capture: true });
     window.addEventListener('keydown', onKey);

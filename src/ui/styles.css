@@ -684,10 +684,6 @@ h3 {
 .title-place.big .title-place-name {
   font-size: 24px;
 }
-.title-place-name kbd {
-  margin-left: 6px;
-  font-size: 12px;
-}
 .title-place-sub {
   padding: 0 7px;
   border-radius: 4px;
@@ -5129,6 +5125,40 @@ h3 {
   color: var(--gold);
   border-bottom: 1px solid var(--gilt-faint);
   padding-bottom: 4px;
+}
+.set-keys-note {
+  margin: 0 0 4px;
+}
+.set-keys-group {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dust);
+}
+.set-key {
+  min-width: 120px;
+  min-height: 34px;
+  padding: 4px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--gilt-line);
+  background: #1b1813;
+  color: var(--parchment);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.set-key:hover {
+  border-color: var(--gold);
+}
+.set-key.listening {
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.35);
+}
+.set-keys-reset {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 .set-row {
   display: flex;

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { actNodes, newRun } from '../../core';
 import { roadPath } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
@@ -86,7 +86,7 @@ function MenuPlace({
   autoFocus = false,
 }: {
   id: string;
-  name: ReactNode;
+  name: string;
   sub?: string;
   color: string;
   glyph: keyof typeof GLYPH;
@@ -161,11 +161,7 @@ export function TitleScreen() {
         />
         <MenuPlace
           id="t-library"
-          name={
-            <>
-              Character library <kbd>L</kbd>
-            </>
-          }
+          name="Character library"
           color="#7f9bb5"
           glyph="book"
           onClick={() => setOverlay('library')}

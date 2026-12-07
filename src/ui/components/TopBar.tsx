@@ -108,7 +108,7 @@ export function PanelButtons() {
           className={`btn ${overlay === 'warband' ? 'active' : ''}`}
           onClick={() => setOverlay(overlay === 'warband' ? null : 'warband')}
         >
-          <Icon name="banner" size={18} /> Warband <kbd>W</kbd>
+          <Icon name="banner" size={18} /> Warband
         </button>
       )}
       {run.phase.kind !== 'battle' && (
@@ -116,14 +116,14 @@ export function PanelButtons() {
           className={`btn ${overlay === 'library' ? 'active' : ''}`}
           onClick={() => setOverlay(overlay === 'library' ? null : 'library')}
         >
-          <Icon name="swords" size={18} /> Library <kbd>L</kbd>
+          <Icon name="swords" size={18} /> Library
         </button>
       )}
       <button
         className={`btn ${overlay === 'recipes' ? 'active' : ''}`}
         onClick={() => setOverlay(overlay === 'recipes' ? null : 'recipes')}
       >
-        <Icon name="book" size={18} /> Recipes <kbd>R</kbd>
+        <Icon name="book" size={18} /> Recipes
       </button>
     </>
   );
