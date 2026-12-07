@@ -561,20 +561,62 @@ function herd(
     g.add(b.root);
     return { b, k: i, off: hash(i, seed, 233) * 40, period: 13 + hash(i, seed, 234) * 8 };
   });
+  // Each beast keeps to its own part of the pasture (a slice of the disc round its middle), so a herd
+  // stands spread out, not in a heap.
+  const slice = TAU / n;
+  const turn0 = hash(seed, 3, 238) * TAU;
   const spot =
     (k: number) =>
     (c: number): readonly [number, number] => {
-      const a = hash(c, k + seed * 7, 235) * TAU;
-      const r = Math.sqrt(hash(c, k + seed * 7, 236)) * hr;
+      const home = turn0 + k * slice;
+      const a = home + (hash(c, k + seed * 7, 235) - 0.5) * slice * 0.7;
+      const r = (0.35 + 0.65 * Math.sqrt(hash(c, k + seed * 7, 236))) * hr;
       return [hx + Math.cos(a) * r, hz + Math.sin(a) * r];
     };
   const speed = kind === 'cow' ? 0.22 : 0.28;
   const graze = kind === 'cow' ? 1.15 : 1.0;
+  // The closest two beasts may stand, centre to centre (a body's length and a little).
+  const room = kind === 'cow' ? 0.8 : 0.6;
+  const at = beasts.map(() => ({ x: 0, z: 0 }));
   return (t) => {
-    for (const { b, k, off, period } of beasts) {
+    const walks = beasts.map(({ k, off, period }) => wanderAt(t + off, period, speed, spot(k)));
+    walks.forEach((w, i) => {
+      const p = at[i] as { x: number; z: number };
+      p.x = w.x;
+      p.z = w.z;
+    });
+    // Any two still too close step apart, kept inside the pasture.
+    for (let pass = 0; pass < 3; pass++)
+      for (let i = 0; i < at.length; i++)
+        for (let j = i + 1; j < at.length; j++) {
+          const p = at[i] as { x: number; z: number };
+          const q = at[j] as { x: number; z: number };
+          const dx = q.x - p.x;
+          const dz = q.z - p.z;
+          const d = Math.hypot(dx, dz);
+          if (d >= room) continue;
+          const ux = d > 1e-6 ? dx / d : Math.cos(i + j);
+          const uz = d > 1e-6 ? dz / d : Math.sin(i + j);
+          const push = (room - d) / 2;
+          p.x -= ux * push;
+          p.z -= uz * push;
+          q.x += ux * push;
+          q.z += uz * push;
+        }
+    for (const p of at) {
+      const ox = p.x - hx;
+      const oz = p.z - hz;
+      const d = Math.hypot(ox, oz);
+      if (d > hr) {
+        p.x = hx + (ox / d) * hr;
+        p.z = hz + (oz / d) * hr;
+      }
+    }
+    beasts.forEach(({ b, k, off }, i) => {
       const tt = t + off;
-      const w = wanderAt(tt, period, speed, spot(k));
-      b.root.position.set(w.x, height(w.x, w.z) - 0.02, w.z);
+      const w = walks[i] as ReturnType<typeof wanderAt>;
+      const p = at[i] as { x: number; z: number };
+      b.root.position.set(p.x, height(p.x, p.z) - 0.02, p.z);
       b.root.rotation.y = w.heading;
       const stride = w.moving ? Math.sin(tt * 5.5) * 0.45 : 0;
       b.legs.forEach((l, j) => (l.rotation.x = j === 0 || j === 3 ? stride : -stride));
@@ -583,7 +625,7 @@ function herd(
       b.neck.rotation.x = -0.15 + (graze + Math.sin(tt * 2.4) * 0.06 + 0.15) * down;
       b.neck.rotation.y = (1 - down) * Math.sin(tt * 0.7 + k) * 0.35;
       if (b.tail) b.tail.rotation.z = Math.sin(tt * 2.2 + k) * 0.35;
-    }
+    });
   };
 }
 

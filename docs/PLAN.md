@@ -2773,3 +2773,6 @@ its rows of earth showing through.
   as two hand cards; a click plays at once. The Play card names what the game pays, and the Memory prize.
 - While you play, the dialog turns solid paper so the map's places don't show through the game field.
 - Wager, Gauntlet, Puzzle Board and Brawl keep their own pickers and buttons inside the same dialog.
+- Herds spread out: each beast wanders its own slice of the pasture, and any two closer than a body's
+  length (0.8 for cows, 0.6 for sheep) step apart, kept inside the pasture. `tests/landLife.test.ts`
+  checks no two stand closer than 0.55 over five minutes in each season.

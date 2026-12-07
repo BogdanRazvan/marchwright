@@ -82,6 +82,24 @@ describe('living land', () => {
     }
   });
 
+  it('keeps a herd spread out: no two beasts stand on top of each other', () => {
+    for (const season of ['spring', 'summer', 'autumn'] as const) {
+      const lv = life(season);
+      const beasts = ['cow', 'sheep'].flatMap((n) => named(lv.group, n));
+      const p = new Vector3();
+      const q = new Vector3();
+      for (let t = 0; t < 300; t += 2.3) {
+        lv.update(t);
+        for (let i = 0; i < beasts.length; i++)
+          for (let j = i + 1; j < beasts.length; j++) {
+            beasts[i]!.getWorldPosition(p);
+            beasts[j]!.getWorldPosition(q);
+            expect(Math.hypot(p.x - q.x, p.z - q.z), `${season} at ${t}`).toBeGreaterThan(0.55);
+          }
+      }
+    }
+  });
+
   it('has few beasts in winter and no ducks on the ice', () => {
     const w = life('winter');
     expect(named(w.group, 'cow')).toHaveLength(0);
