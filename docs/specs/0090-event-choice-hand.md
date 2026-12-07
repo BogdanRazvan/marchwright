@@ -13,7 +13,8 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
 
 - The event opens as a dialog over the act map: the map fills the window behind it, dimmed and
   blurred by an overlay and closed to clicks (`inert`); the game's top bar gives way to the map's own
-  status, as on the map screen.
+  status, as on the map screen. The dialog itself is see-through paper (80%, blurred) so the map shows
+  faintly behind it.
 - The dialog centres the title and the text; what the place rolled (the band, the caged unit) stands
   under them as a row of small figures above the cards: the champion ringed in red, its duelists
   underlined in red, the one who would join in a thin frame.
