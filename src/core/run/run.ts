@@ -827,7 +827,7 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
       s.phase = mut<Phase>({ kind: 'siege', ...siege });
       return;
     }
-    if (back) return backToPlace(ctx, s, back, prev?.context, true);
+    if (back) return backToPlace(ctx, s, back, prev?.context, true, prev?.reward, 0);
     if (node.type === 'boss') {
       // Another act follows: the act cleared screen, then its map (spec 0014). The last act wins the run.
       s.phase =
@@ -854,7 +854,7 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     s.phase = mut<Phase>({ kind: 'siege', ...siege });
     return;
   }
-  if (back) return backToPlace(ctx, s, back, prev?.context, false);
+  if (back) return backToPlace(ctx, s, back, prev?.context, false, prev?.reward, lost);
   if (node.type === 'boss') {
     // 'retry' mode: refight the same boss with a fresh battle seed.
     s.phase = mut<Phase>({
@@ -878,12 +878,19 @@ function backToPlace(
   back: PlaceReturn,
   context: BattleContext | undefined,
   won: boolean,
+  reward: BattleReward | undefined,
+  health: number,
 ): void {
   const rolled = back.event.rolled;
+  let gold = reward?.gold ?? 0;
   // The prisoner joins; if the warband filled up on the prepare screen, its worth is paid out instead.
   if (won && context === 'prisoner' && rolled?.kind === 'prisoner') {
     if (canJoin(ctx, s, rolled.unit)) joinUnit(ctx, s, rolled.unit);
-    else s.gold += (ctx.content.db.units[rolled.unit]?.cost ?? 1) * ctx.config.units.goldPerCost;
+    else {
+      const worth = (ctx.content.db.units[rolled.unit]?.cost ?? 1) * ctx.config.units.goldPerCost;
+      s.gold += worth;
+      gold += worth;
+    }
   }
   // A lost duel wounds every unit that fought it (spec 0087).
   if (!won && context === 'duel') {
@@ -893,7 +900,12 @@ function backToPlace(
       if (u && node) u.wounded = marchFloor(s, node.floor) + ctx.config.places.encounter.woundFloors;
     }
   }
-  s.phase = mut<Phase>({ ...back.event, chosen: back.choice, fought: won ? 'won' : 'lost' });
+  s.phase = mut<Phase>({
+    ...back.event,
+    chosen: back.choice,
+    fought: won ? 'won' : 'lost',
+    spoils: { gold, item: reward?.item ?? null, health },
+  });
 }
 
 /** Recruit offers: distinct 1 star units, rarity rolled by floor odds, priced in gold at their cost. */

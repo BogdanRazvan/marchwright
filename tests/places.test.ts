@@ -390,6 +390,12 @@ describe('encounters (AC-2.4)', () => {
     expect(won.phase.reward).toEqual({ gold: 0, item: 'whetstone' });
     won = ok(won, { type: 'finishBattle' });
     expect(won.inventory).toEqual(['whetstone']);
+    // The result shows what the fight paid (spec 0090).
+    expect(won.phase).toMatchObject({
+      kind: 'event',
+      fought: 'won',
+      spoils: { gold: 0, item: 'whetstone', health: 0 },
+    });
 
     let s = meet(
       'northmen_raiders',

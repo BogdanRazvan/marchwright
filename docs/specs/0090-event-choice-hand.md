@@ -37,6 +37,9 @@ the prisoner, quests, bounties, the caravan, the watchtower and the hoard.
   otherwise: the gold with the coin, the item with its icon and name, or the unit with its portrait. A band
   fills it from `EventChoice.reward`: the duel takes the champion's best item (or `duelGold`), the band
   fight a battle's gold (`winGold`) times `fightMult`, a join or trade the unit offered.
+- After a choice, its result line is followed by what it came to, in the same rows: "You got" (the fight's
+  gold and item from `EventPhase.spoils`, the unit that joined) and "You paid" or "It cost you" (gold paid,
+  health lost, a duel's wounds). A prisoner's choices carry the freed unit as their reward too.
 - Hovering a card makes it grow and shrink slowly in place (to 105% and back over 2.4 s); it does not
   lift. With reduced motion it only darkens its edge.
 - Left alone for 5 seconds (no pointer over the hand, nothing lifted), the first playable card grows

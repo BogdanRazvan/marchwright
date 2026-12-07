@@ -342,6 +342,7 @@ function prisonerChoices(ctx: GameCtx, unit: UnitId, guards: TraitId): EventChoi
       label: `Walk in as kin (${p.passNeed} ${traitName(ctx, guards)} on your board): free the ${name}`,
       result: `The guards wave their kin through. The ${name} joins you.`,
       requires: { factionOnBoard: { trait: guards, count: p.passNeed }, ...room },
+      reward: { unit },
       outcomes: [{ kind: 'recruit', unit }],
     },
     {
@@ -349,6 +350,7 @@ function prisonerChoices(ctx: GameCtx, unit: UnitId, guards: TraitId): EventChoi
       result: `The guards count the coins twice. The ${name} joins you.`,
       requires: room,
       pay: ransom,
+      reward: { unit },
       outcomes: [{ kind: 'recruit', unit }],
     },
     {
@@ -356,6 +358,7 @@ function prisonerChoices(ctx: GameCtx, unit: UnitId, guards: TraitId): EventChoi
       result: `The guards fall. The ${name} joins you.`,
       lostResult: 'The guards hold. The cage stays shut.',
       requires: room,
+      reward: { unit },
       outcomes: [{ kind: 'fight', context: 'prisoner' }],
     },
     LEAVE,

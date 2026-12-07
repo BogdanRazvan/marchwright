@@ -258,6 +258,8 @@ export interface EventPhase {
   readonly rolled?: PlaceRoll;
   /** The chosen choice's fight and how it went (spec 0059). */
   readonly fought?: 'won' | 'lost';
+  /** What that fight paid and cost, shown on the result (spec 0090): gold, an item, health lost. */
+  readonly spoils?: { readonly gold: number; readonly item: ItemId | null; readonly health: number };
 }
 
 /** Where a fight a place started goes back to (spec 0059): its event, the choice, the unit it picked. */

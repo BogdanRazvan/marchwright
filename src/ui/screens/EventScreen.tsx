@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   duelSide,
   eventChoiceBlocked,
@@ -6,6 +6,7 @@ import {
   pickable,
   pickBlocked,
   type EventChoice,
+  type EventPhase,
   type ItemId,
   type PlaceRoll,
   type RunState,
@@ -13,8 +14,8 @@ import {
   type UnitUid,
 } from '../../core';
 import { ChoiceHand } from '../components/ChoiceHand';
-import { Icon } from '../components/Icon';
-import { CarriedItems, UnitPortrait } from '../components/info';
+import { Gold, Icon } from '../components/Icon';
+import { CarriedItems, ItemIcon, UnitPortrait } from '../components/info';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { stars } from '../format';
 import { useGame } from '../store';
@@ -48,6 +49,7 @@ export function EventScreen() {
             <p className="event-result">
               {ph.fought === 'lost' ? (chosen.lostResult ?? chosen.result) : chosen.result}
             </p>
+            <Outcome choice={chosen} fought={ph.fought} spoils={ph.spoils} />
             <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
               Continue
             </button>
@@ -194,6 +196,77 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
         <span className="band-group-k">{deal}</span>
         <div className="band-tiles">{tile(rolled.offer, [], 'offer', -1)}</div>
       </section>
+    </div>
+  );
+}
+
+/**
+ * What a choice came to (spec 0090), under its result in the reward card's rows: what you got (the fight's
+ * gold and item, the unit that joined) and what it cost (gold paid, health lost, a duel's wounds).
+ */
+function Outcome({
+  choice,
+  fought,
+  spoils,
+}: {
+  choice: EventChoice;
+  fought: EventPhase['fought'];
+  spoils: EventPhase['spoils'];
+}) {
+  const { ctx } = useGame();
+  const db = ctx.content.db;
+  const lost = fought === 'lost';
+  const gold = spoils?.gold ?? 0;
+  const item = lost ? null : (spoils?.item ?? null);
+  const unit = lost ? undefined : choice.reward?.unit;
+  const got = gold > 0 || item !== null || unit !== undefined;
+  const cost: ReactNode[] = [];
+  if (choice.pay) cost.push(<Gold key="pay" amount={`${choice.pay} gold paid`} size={18} />);
+  if (lost && spoils?.health)
+    cost.push(
+      <span key="hp" className="hand-reward-v">
+        <Icon name="heart" size={18} /> {spoils.health} health
+      </span>,
+    );
+  if (lost && choice.risk)
+    cost.push(
+      <span key="wound" className="hand-reward-v">
+        <Icon name="wound" size={18} />{' '}
+        {choice.risk.replace(/^If you lose:\s*/i, '').replace(/^./, (c) => c.toUpperCase())}
+      </span>,
+    );
+  if (!got && cost.length === 0) return null;
+  return (
+    <div className="event-outcome">
+      {got && (
+        <div className="hand-reward">
+          <span className="hand-reward-k">You got</span>
+          {gold > 0 && (
+            <span className="hand-reward-v">
+              <Icon name="coin" size={20} className="hand-coin" />
+              {gold} gold
+            </span>
+          )}
+          {item && (
+            <span className="hand-reward-v">
+              <ItemIcon id={item} size={26} />
+              {db.items[item]?.name ?? item}
+            </span>
+          )}
+          {unit && (
+            <span className="hand-reward-v">
+              <UnitPortrait def={unit} size={30} animate={false} />
+              {db.units[unit]?.name ?? unit} joins you
+            </span>
+          )}
+        </div>
+      )}
+      {cost.length > 0 && (
+        <div className="hand-risk">
+          <span className="hand-risk-k">{lost ? 'It cost you' : 'You paid'}</span>
+          {cost}
+        </div>
+      )}
     </div>
   );
 }

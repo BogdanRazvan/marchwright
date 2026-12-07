@@ -689,6 +689,22 @@
   box-shadow: inset 0 0 0 1px var(--pm-edge);
   border-radius: 10px;
 }
+/* What a choice came to, under its result (spec 0090): the reward card's rows, side by side. */
+.event-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 4px;
+}
+.event-outcome > * {
+  min-width: 220px;
+  margin-top: 0;
+  text-align: left;
+}
+.event-outcome .hand-coin {
+  color: var(--gold);
+}
 /* A band (spec 0090): equal tiles in three labelled groups, each figure on a round paper medal. */
 .band-roster {
   display: flex;
