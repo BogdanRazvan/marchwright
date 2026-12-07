@@ -48,3 +48,10 @@ A practice run remembers the place it was started for (`practiceNode` in the sto
 in it and stand on the map again (no site, no evolution pending), the practice run ends and the testing
 area opens on its Places tab (`testingTab`). A place left unentered (a toll you could not pay) does not
 send you back.
+
+## Side paths (2026-12-07)
+
+- Under the places, a Side paths row has one card per kind of side path (spec 0060): a risky detour, a
+  strange path, a quest and a quiet track. A click has the bot march to the fork where one leaves the
+  road (`runToFork` in `src/tools/practice.ts`) and stops there, so you choose to take it and play it
+  through to its end.

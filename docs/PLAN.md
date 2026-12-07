@@ -2748,3 +2748,8 @@ its rows of earth showing through.
 
 - Clicking a playable card in an event's hand plays it at once; the lift and the Play button under it are
   gone. A barred card does nothing on click and keeps its reason.
+
+## Change: testing area side paths (2026-12-07, spec 0089)
+
+- The Places tab gets a Side paths row: one card per kind of branch (risky, strange, quest, quiet). A
+  click plays a run up to the fork where that branch leaves the road and leaves you there to take it.

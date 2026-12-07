@@ -4,15 +4,37 @@
  * suit its depth. The bot plays as usual, but at each fork it takes a road that still leads to a place
  * of that kind.
  */
-import { applyAction, choices, newRun, type GameCtx, type NodeType, type RunState } from '../core';
+import {
+  applyAction,
+  choices,
+  newRun,
+  type BranchFlavour,
+  type GameCtx,
+  type NodeType,
+  type RunState,
+} from '../core';
 import { MINIGAMES } from '../core/minigames';
 import type { MinigameKind } from '../core/run/types';
 import { botStep, type BotLog } from './bot';
 
 type MapGraph = RunState['map'];
+type MapPlace = MapGraph['nodes'][string];
+/** Which places the run is marching to: a kind of place, or the first place of a kind of side path. */
+type Goal = (n: MapPlace) => boolean;
 
-/** Whether a place of `type` lies on some road onwards from `from` (itself included). */
-function leadsTo(map: MapGraph, from: string, type: NodeType): boolean {
+const ofType =
+  (type: NodeType): Goal =>
+  (n) =>
+    n.type === type;
+
+/** The first place of a side path of `flavour` (spec 0060): standing before it, you are at its fork. */
+const branchStart =
+  (flavour: BranchFlavour): Goal =>
+  (n) =>
+    n.branch?.flavour === flavour;
+
+/** Whether a place matching `goal` lies on some road onwards from `from` (itself included). */
+function leadsTo(map: MapGraph, from: string, goal: Goal): boolean {
   const seen = new Set<string>();
   for (const stack = [from]; stack.length > 0;) {
     const id = stack.pop() as string;
@@ -20,36 +42,58 @@ function leadsTo(map: MapGraph, from: string, type: NodeType): boolean {
     seen.add(id);
     const n = map.nodes[id];
     if (!n) continue;
-    if (n.type === type) return true;
+    if (goal(n)) return true;
     stack.push(...n.next);
   }
   return false;
 }
 
-/** On the act map with a place of `type` among the next picks. */
-export function placeIsNext(s: RunState, type: NodeType): boolean {
+/** On the act map with a place matching `goal` among the next picks. */
+function goalIsNext(s: RunState, goal: Goal): boolean {
   return (
     s.phase.kind === 'map' &&
     !s.site &&
     !s.evolution &&
-    choices(s).some((id) => s.map.nodes[id]?.type === type)
+    choices(s).some((id) => {
+      const n = s.map.nodes[id];
+      return n !== undefined && goal(n);
+    })
   );
 }
+
+/** On the act map with a place of `type` among the next picks. */
+export const placeIsNext = (s: RunState, type: NodeType): boolean => goalIsNext(s, ofType(type));
+
+/** On the act map at the fork where a side path of `flavour` leaves the road (its first place is a pick). */
+export const branchIsNext = (s: RunState, flavour: BranchFlavour): boolean =>
+  goalIsNext(s, branchStart(flavour));
 
 /**
  * A run on the map with a place of `type` as one of its next picks, or null when no run from `seed`
  * onwards (up to `tries` seeds) reaches one.
  */
 export function runBefore(ctx: GameCtx, type: NodeType, seed: number, tries = 12): RunState | null {
+  return runToward(ctx, ofType(type), seed, tries);
+}
+
+/**
+ * A run standing at the fork of a side path of `flavour` (its first place one of the next picks), or
+ * null when no run from `seed` onwards (up to `tries` seeds) reaches one.
+ */
+export function runToFork(ctx: GameCtx, flavour: BranchFlavour, seed: number, tries = 12): RunState | null {
+  return runToward(ctx, branchStart(flavour), seed, tries);
+}
+
+function runToward(ctx: GameCtx, goal: Goal, seed: number, tries: number): RunState | null {
   for (let k = 0; k < tries; k++) {
     let s = newRun(ctx, seed + k);
     const log: BotLog = { picks: [] };
     try {
       for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
-        if (placeIsNext(s, type)) return s;
+        if (goalIsNext(s, goal)) return s;
         if (s.phase.kind === 'map' && !s.site && !s.evolution) {
           const toward = choices(s).find(
-            (id) => s.map.nodes[id]?.type !== 'excursion' && leadsTo(s.map, id, type),
+            (id) => s.map.nodes[id]?.type !== 'excursion' && leadsTo(s.map, id, goal),
           );
           if (toward !== undefined) {
             const r = applyAction(ctx, s, { type: 'chooseNode', node: toward });

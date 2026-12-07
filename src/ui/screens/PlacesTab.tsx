@@ -4,10 +4,10 @@
  * there, and the run walks straight in. A practice run is never saved and never enters the run history.
  */
 import { useState } from 'react';
-import { applyAction, choices, type NodeType } from '../../core';
+import { applyAction, choices, type BranchFlavour, type NodeType } from '../../core';
 import { MINIGAMES } from '../../core/minigames';
 import type { MinigameKind } from '../../core/run/types';
-import { onlyGameLeft, runBefore } from '../../tools/practice';
+import { onlyGameLeft, runBefore, runToFork } from '../../tools/practice';
 import { LEGEND_ORDER, nodeLabel, scoutLine } from '../format';
 import { useGame } from '../store';
 import { PaperPlace } from './MapScreen';
@@ -38,6 +38,26 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
       const node = choices(run).find((id) => run.map.nodes[id]?.type === type);
       const r = node !== undefined ? applyAction(ctx, run, { type: 'chooseNode', node }) : null;
       startPractice(r?.ok ? r.state : run, node);
+    }, 30);
+  };
+
+  // Side paths (spec 0060): the bot marches to the fork where one leaves the road and stops there, so
+  // you choose to take it and play it through.
+  const flavours = Object.values(ctx.content.db.acts[0]?.map.lanes.flavours ?? {});
+  const tryBranch = (flavour: BranchFlavour): void => {
+    const key = `branch-${flavour}`;
+    setPicking(false);
+    setBusy(key);
+    setMissing(null);
+    setTimeout(() => {
+      const seed = seedText.trim() === '' ? Math.floor(Math.random() * 2 ** 31) : Number(seedText) || 1;
+      const run = runToFork(ctx, flavour, seed);
+      setBusy(null);
+      if (!run) {
+        setMissing(key);
+        return;
+      }
+      startPractice(run);
     }, 30);
   };
 
@@ -93,6 +113,36 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
           </div>
         </div>
       )}
+      <h3 className="ta-places-head">Side paths</h3>
+      <p className="dim small ta-places-note">
+        Each one leaves you at the fork where it splits from the road. Take it and play it to its end.
+      </p>
+      <div className="ta-places-grid">
+        {flavours.map((f) => {
+          const key = `branch-${f.id}`;
+          const icon = f.id === 'risky' ? 'hoard' : (f.signature[0] ?? 'event');
+          return (
+            <button
+              key={key}
+              className="ta-place plate"
+              disabled={busy !== null}
+              onClick={() => tryBranch(f.id)}
+            >
+              <svg width={64} height={64} viewBox="-34 -34 68 68" aria-hidden="true">
+                <PaperPlace id={`ta-${key}`} type={icon} r={28} raised still />
+              </svg>
+              <span className="ta-place-text">
+                <b>{f.name}</b>
+                <span className="dim small">A side path: {f.blurb}.</span>
+                {busy === key && <span className="small">Marching to the fork…</span>}
+                {missing === key && (
+                  <span className="small ta-place-miss">No run reached one. Try another seed.</span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

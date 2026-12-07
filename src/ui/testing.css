@@ -387,6 +387,11 @@
   margin: 0;
   max-width: 80ch;
 }
+.ta-places-head {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
 .ta-places-seed {
   align-self: flex-start;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { applyAction, choices, type NodeType } from '../src/core';
 import { LEGEND_ORDER } from '../src/ui/format';
-import { onlyGameLeft, placeIsNext, runBefore } from '../src/tools/practice';
+import { branchIsNext, onlyGameLeft, placeIsNext, runBefore, runToFork } from '../src/tools/practice';
 
 // Spec 0089: the testing area's places tab can reach every kind of place on the map.
 describe('practice runs', () => {
@@ -31,6 +31,19 @@ describe('practice runs', () => {
     for (const game of ['gauntlet', 'brawl'] as const) {
       const r = applyAction(ctx, onlyGameLeft(run, game), { type: 'chooseNode', node });
       expect(r.ok && r.state.phase.kind === 'minigame' && r.state.phase.game).toBe(game);
+    }
+  });
+
+  it('stops at the fork of each kind of side path, with the road on as well', { timeout: 60_000 }, () => {
+    for (const flavour of ['risky', 'mystery', 'quest', 'calm'] as const) {
+      const s = runToFork(ctx, flavour, 7);
+      expect(s, flavour).not.toBeNull();
+      if (!s) continue;
+      expect(branchIsNext(s, flavour)).toBe(true);
+      const picks = choices(s).map((id) => s.map.nodes[id]);
+      // A fork: the side path's first place and at least one other road.
+      expect(picks.some((n) => n?.branch?.flavour === flavour)).toBe(true);
+      expect(picks.length).toBeGreaterThan(1);
     }
   });
 });
