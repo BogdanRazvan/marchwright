@@ -7,9 +7,9 @@ import { Icon } from './Icon';
 import { ItemIcon, UnitPortrait } from './info';
 
 /**
- * An event's choices as a fanned hand of cards (spec 0090). Clicking a card lifts it and shows "Play"
- * under it. A card you can't play is stamped Barred and fades, all but its reason. Left alone for
- * IDLE_MS with nothing lifted, the first playable card pulses until the pointer moves over the hand.
+ * An event's choices as a fanned hand of cards (spec 0090). Clicking a card plays it at once (2026-12-07:
+ * no lift and Play button step). A card you can't play is stamped Barred and fades, all but its reason.
+ * Left alone for IDLE_MS, the first playable card pulses until the pointer moves over the hand.
  */
 const IDLE_MS = 5000;
 
@@ -32,10 +32,8 @@ export function ChoiceHand({
 }) {
   const { ctx } = useGame();
   const db = ctx.content.db;
-  const [lifted, setLifted] = useState<number | null>(null);
   const n = choices.length;
   const why = choices.map(blocked);
-  const up = lifted !== null && lifted < n ? lifted : null;
   const first = why.findIndex((w) => w === null);
   const [idle, setIdle] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -44,14 +42,13 @@ export function ChoiceHand({
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setIdle(true), IDLE_MS);
   }, []);
-  // The pulse only shows with nothing lifted; lifting a card stops the clock.
   useEffect(() => {
-    if (up === null) timer.current = setTimeout(() => setIdle(true), IDLE_MS);
+    timer.current = setTimeout(() => setIdle(true), IDLE_MS);
     return () => clearTimeout(timer.current);
-  }, [up]);
+  }, []);
   return (
     <div className="hand-wrap">
-      <div className="hand" role="radiogroup" aria-label="Your choices" onPointerMove={wake} onFocus={wake}>
+      <div className="hand" role="group" aria-label="Your choices" onPointerMove={wake} onFocus={wake}>
         {choices.map((c, i) => {
           const card = choiceCard(c);
           const bar = why[i] ?? null;
@@ -61,17 +58,14 @@ export function ChoiceHand({
           const mid = i - (n - 1) / 2;
           const style = { '--r': `${mid * 2}deg`, '--y': `${Math.abs(mid) * 7}px` } as CSSProperties;
           return (
-            <div
-              key={i}
-              className={`hand-slot ${up === i ? 'up' : ''} ${idle && up === null && i === first ? 'nudge' : ''}`}
-              style={style}
-            >
+            <div key={i} className={`hand-slot ${idle && i === first ? 'nudge' : ''}`} style={style}>
               <button
                 type="button"
-                role="radio"
-                aria-checked={up === i}
                 className={`hand-card ${bar ? 'barred' : ''}`}
-                onClick={() => setLifted(i)}
+                aria-disabled={bar ? true : undefined}
+                onClick={() => {
+                  if (!bar) onPlay(i);
+                }}
               >
                 <span className="hand-face">
                   <span className="hand-kind">
@@ -169,12 +163,6 @@ export function ChoiceHand({
                   </>
                 )}
               </button>
-              {up === i && !bar && (
-                <button type="button" className="btn primary hand-play" onClick={() => onPlay(i)}>
-                  Play
-                  {c.pick ? ((c.count ?? 1) > 1 ? `: pick ${c.count}` : ': pick a unit') : ''}
-                </button>
-              )}
             </div>
           );
         })}

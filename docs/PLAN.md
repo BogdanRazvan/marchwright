@@ -2743,3 +2743,8 @@ its rows of earth showing through.
   Cows take one of seven coats (black and white, black, red with a white face, fawn, brown, red and white,
   grey), horses six (bay, chestnut, grey, black, dun, palomino), oxen four, rabbits four. About one sheep
   in seven is black; others are white, cream or tan, some with pale faces.
+
+## Change: an event card plays on click (2026-12-07, spec 0090)
+
+- Clicking a playable card in an event's hand plays it at once; the lift and the Play button under it are
+  gone. A barred card does nothing on click and keeps its reason.
