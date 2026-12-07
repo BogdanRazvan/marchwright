@@ -5,24 +5,31 @@
  */
 import { useState } from 'react';
 import { applyAction, choices, type NodeType } from '../../core';
-import { runBefore } from '../../tools/practice';
+import { MINIGAMES } from '../../core/minigames';
+import type { MinigameKind } from '../../core/run/types';
+import { onlyGameLeft, runBefore } from '../../tools/practice';
 import { LEGEND_ORDER, nodeLabel, scoutLine } from '../format';
 import { useGame } from '../store';
 import { PaperPlace } from './MapScreen';
+import { GAMES } from './MinigameScreen';
 
 export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: string) => void }) {
   const { ctx, startPractice } = useGame();
   const [busy, setBusy] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
+  // The game place opens a picker first: one of the 11 games, or any.
+  const [picking, setPicking] = useState(false);
 
-  const tryPlace = (type: NodeType): void => {
+  const tryPlace = (type: NodeType, game?: MinigameKind): void => {
+    setPicking(false);
     setBusy(type);
     setMissing(null);
     // Let the button show it is working before the bot plays (a few hundred ms at most).
     setTimeout(() => {
       const seed = seedText.trim() === '' ? Math.floor(Math.random() * 2 ** 31) : Number(seedText) || 1;
-      const run = runBefore(ctx, type, seed);
+      const found = runBefore(ctx, type, seed);
       setBusy(null);
+      const run = found && game ? onlyGameLeft(found, game) : found;
       if (!run) {
         setMissing(type);
         return;
@@ -54,7 +61,8 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
             key={type}
             className="ta-place plate"
             disabled={busy !== null}
-            onClick={() => tryPlace(type as NodeType)}
+            aria-expanded={type === 'minigame' ? picking : undefined}
+            onClick={() => (type === 'minigame' ? setPicking(!picking) : tryPlace(type as NodeType))}
           >
             <svg width={64} height={64} viewBox="-34 -34 68 68" aria-hidden="true">
               <PaperPlace id={`ta-${type}`} type={type} r={28} raised still />
@@ -70,6 +78,21 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
           </button>
         ))}
       </div>
+      {picking && (
+        <div className="ta-games plate" role="group" aria-label="Pick a game">
+          <b>Which game?</b>
+          <div className="ta-games-list">
+            <button className="btn" onClick={() => tryPlace('minigame')}>
+              Any game
+            </button>
+            {MINIGAMES.map((g) => (
+              <button key={g} className="btn" title={GAMES[g].rules} onClick={() => tryPlace('minigame', g)}>
+                {GAMES[g].title.replace(/^The /, '')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

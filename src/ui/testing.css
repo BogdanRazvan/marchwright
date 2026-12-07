@@ -422,6 +422,18 @@
   flex-direction: column;
   gap: 3px;
 }
+.ta-games {
+  margin-top: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ta-games-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .ta-place-miss {
   color: var(--pm-red);
 }

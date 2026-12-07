@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
-import { choices, type NodeType } from '../src/core';
+import { applyAction, choices, type NodeType } from '../src/core';
 import { LEGEND_ORDER } from '../src/ui/format';
-import { placeIsNext, runBefore } from '../src/tools/practice';
+import { onlyGameLeft, placeIsNext, runBefore } from '../src/tools/practice';
 
 // Spec 0089: the testing area's places tab can reach every kind of place on the map.
 describe('practice runs', () => {
@@ -23,5 +23,14 @@ describe('practice runs', () => {
     const a = runBefore(ctx, 'shop', 11);
     const b = runBefore(ctx, 'shop', 11);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+  it('the game picker walks into the game it names', () => {
+    const run = runBefore(ctx, 'minigame', 7);
+    if (!run) throw new Error('no game place reached');
+    const node = choices(run).find((id) => run.map.nodes[id]?.type === 'minigame')!;
+    for (const game of ['gauntlet', 'brawl'] as const) {
+      const r = applyAction(ctx, onlyGameLeft(run, game), { type: 'chooseNode', node });
+      expect(r.ok && r.state.phase.kind === 'minigame' && r.state.phase.game).toBe(game);
+    }
   });
 });

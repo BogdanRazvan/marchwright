@@ -15,7 +15,7 @@ import { Shell } from '../minigames/Shell';
 import '../places.css';
 
 /** Each game's name and one line of rules (spec 0059 steps 5 and 6). */
-const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
+export const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
   wager: {
     title: 'The Wager Pit',
     rules: 'Two bands fight it out. Back one: the weaker side pays more if it wins.',

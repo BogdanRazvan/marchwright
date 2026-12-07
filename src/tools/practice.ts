@@ -5,6 +5,8 @@
  * of that kind.
  */
 import { applyAction, choices, newRun, type GameCtx, type NodeType, type RunState } from '../core';
+import { MINIGAMES } from '../core/minigames';
+import type { MinigameKind } from '../core/run/types';
 import { botStep, type BotLog } from './bot';
 
 type MapGraph = RunState['map'];
@@ -64,4 +66,12 @@ export function runBefore(ctx: GameCtx, type: NodeType, seed: number, tries = 12
     }
   }
   return null;
+}
+
+/**
+ * The run with every minigame but `game` marked as played, so the next game place rolls `game`: the
+ * testing area's game picker (spec 0089).
+ */
+export function onlyGameLeft(s: RunState, game: MinigameKind): RunState {
+  return { ...s, seenMinigames: MINIGAMES.filter((g) => g !== game) };
 }

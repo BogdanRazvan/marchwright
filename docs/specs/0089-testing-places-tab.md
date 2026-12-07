@@ -34,3 +34,10 @@ You asked for a tab in the testing area where every type of place on the map can
 - `src/ui/format.ts`: `LEGEND_ORDER` moved here from `MapScreen.tsx`.
 - `src/ui/testing.css`: the tab's grid.
 - `tests/practice.test.ts`: every kind is reachable; the same seed gives the same run.
+
+## Game picker (2026-12-07)
+
+The Game tile opens a "Which game?" row instead of marching straight in: Any game, or one of the 11 by name
+(its rules as the tooltip). A named game marks every other game as played on the practice run
+(`onlyGameLeft`, `src/tools/practice.ts`), so the game place rolls that one. `tests/practice.test.ts`
+walks into the gauntlet and the brawl this way.
