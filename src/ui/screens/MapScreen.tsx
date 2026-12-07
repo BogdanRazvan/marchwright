@@ -250,6 +250,15 @@ export function MapScreen() {
           <filter id="map-paper-glow" x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="7" />
           </filter>
+          <radialGradient id="wax-pour" cx="38%" cy="32%" r="75%">
+            <stop offset="0" stopColor="#d4553f" />
+            <stop offset="0.55" stopColor="#a8301f" />
+            <stop offset="1" stopColor="#6a170d" />
+          </radialGradient>
+          <radialGradient id="wax-well" cx="58%" cy="62%" r="70%">
+            <stop offset="0" stopColor="#b23a27" />
+            <stop offset="1" stopColor="#7f2113" />
+          </radialGradient>
           <filter id="map-paper-blur" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="2.6" />
           </filter>
@@ -299,7 +308,7 @@ export function MapScreen() {
               {done && n.id !== current && <circle r={r + 5} className="node-visited" />}
               {n.id === current && <HereLoop r={r} />}
               {n.id === current && <HerePennant r={r} />}
-              {canGo && <PickSeal r={r} />}
+              {canGo && <PickSeal id={n.id} r={r} />}
               {!done && questOf(n, run) && <QuestBang r={r} kind={questOf(n, run) as QuestKind} />}
               {canGo && (
                 <foreignObject x={-r - 8} y={-r - 8} width={(r + 8) * 2} height={(r + 8) * 2}>
@@ -726,20 +735,86 @@ function QuestBang({ r, kind }: { r: number; kind: QuestKind }) {
 }
 
 /** A place you can march to now: a red wax seal pressed on its top right corner, so the next picks
- * stand out from the rest of the map at a glance. */
-function PickSeal({ r }: { r: number }) {
-  const blob = Array.from({ length: 12 }, (_, i) => {
-    const a = (i / 12) * Math.PI * 2;
-    const k = i % 2 === 0 ? 11 : 9.6;
-    return `${(Math.cos(a) * k).toFixed(2)} ${(Math.sin(a) * k).toFixed(2)}`;
+ * stand out from the rest of the map at a glance. Poured wax with a lit lip, a pressed well and an
+ * embossed rose in a laurel; each place gets its own pour from its id. */
+function PickSeal({ id, r }: { id: string; r: number }) {
+  const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 11);
+  // The pour: a soft, uneven round, drawn through the midpoints so it has no corners.
+  const pts = Array.from({ length: 14 }, (_, i) => {
+    const t = (i / 14) * Math.PI * 2;
+    const k = 13 * (1 + 0.06 * Math.sin(t * 3 + seed) + 0.04 * Math.sin(t * 5 - seed * 1.7));
+    return [Math.cos(t) * k, Math.sin(t) * k] as const;
   });
+  const mid = (i: number): string => {
+    const p = pts[i % 14] as readonly [number, number];
+    const q = pts[(i + 1) % 14] as readonly [number, number];
+    return `${((p[0] + q[0]) / 2).toFixed(2)} ${((p[1] + q[1]) / 2).toFixed(2)}`;
+  };
+  const pour =
+    `M${mid(0)}` +
+    pts
+      .map((_, i) => {
+        const q = pts[(i + 1) % 14] as readonly [number, number];
+        return `Q${q[0].toFixed(2)} ${q[1].toFixed(2)} ${mid(i + 1)}`;
+      })
+      .join('') +
+    'Z';
   return (
-    <g className="pick-seal" transform={`translate(${r * 0.78},${-r * 0.78}) scale(1.45)`} aria-hidden="true">
+    <g className="pick-seal" transform={`translate(${r * 0.8},${-r * 0.8}) scale(1.3)`} aria-hidden="true">
       <g className="pick-seal-bob">
-        <path className="pick-seal-wax" d={`M${blob.join('L')}Z`} />
-        <circle className="pick-seal-ring" r={6.6} />
-        <path className="pick-seal-tick" d="M-3.4 0.2L-0.9 2.8L3.6 -2.6" />
+        <path className="wax-cast" d={pour} transform="translate(0.9 1.6)" />
+        <path className="wax-pour" d={pour} />
+        <path className="wax-sheen" d={pour} transform="scale(0.9)" />
+        <circle className="wax-well" r={9} />
+        <path className="wax-well-lip" d="M7.4 5.1A9 9 0 0 1 -5.1 7.4" />
+        <path className="wax-well-shade" d="M-7.4 -5.1A9 9 0 0 1 5.1 -7.4" />
+        <SealRose cls="wax-emboss-lo" dx={0.35} dy={0.45} />
+        <SealRose cls="wax-emboss-hi" dx={-0.3} dy={-0.35} />
+        <SealRose cls="wax-emboss" dx={0} dy={0} />
+        <ellipse
+          className="wax-gloss"
+          cx={-5.6}
+          cy={-7.6}
+          rx={3.2}
+          ry={1.3}
+          transform="rotate(-32 -5.6 -7.6)"
+        />
       </g>
+    </g>
+  );
+}
+
+/** The seal's press: a rose on a short stem inside two laurel sprigs, drawn once per emboss layer. */
+function SealRose({ cls, dx, dy }: { cls: string; dx: number; dy: number }) {
+  // Each sprig climbs the well's edge from the bottom to the upper side, leaves along the arc.
+  const leaves = (side: 1 | -1) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const deg = 105 + i * 22;
+      const t = (deg * Math.PI) / 180;
+      const x = side * Math.cos(t) * 6.7;
+      const y = Math.sin(t) * 6.7;
+      const turn = side * (deg + 90 + 28);
+      return (
+        <ellipse
+          key={`${side}-${i}`}
+          cx={x}
+          cy={y}
+          rx={1.3}
+          ry={0.6}
+          transform={`rotate(${turn} ${x} ${y})`}
+        />
+      );
+    });
+  return (
+    <g className={cls} transform={`translate(${dx} ${dy})`}>
+      {leaves(1)}
+      {leaves(-1)}
+      <path className="rose-stem" d="M0 1.9Q0.4 3.6 0 5.2M0 3.4Q-1.4 2.6 -2.2 3.3M0.2 4.2Q1.5 3.4 2.2 4" />
+      {Array.from({ length: 5 }, (_, i) => {
+        const t = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        return <circle key={i} cx={Math.cos(t) * 1.55} cy={Math.sin(t) * 1.55 - 0.6} r={1.45} />;
+      })}
+      <path className="rose-heart" d="M0.1 -1.9A1.3 1.3 0 1 1 -1.2 -0.2A0.8 0.8 0 1 1 0.4 -0.9" />
     </g>
   );
 }
