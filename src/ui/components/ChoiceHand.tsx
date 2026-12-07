@@ -1,6 +1,8 @@
 import { useState, type CSSProperties } from 'react';
+import { assetUrl } from '../../assets/manifest';
 import type { EventChoice } from '../../core';
 import { choiceCard } from '../eventCards';
+import { useGame } from '../store';
 import { Icon } from './Icon';
 
 /**
@@ -18,6 +20,7 @@ export function ChoiceHand({
   onPlay: (index: number) => void;
   onWalkAway: () => void;
 }) {
+  const { ctx } = useGame();
   const [lifted, setLifted] = useState<number | null>(null);
   const n = choices.length;
   const why = choices.map(blocked);
@@ -29,6 +32,9 @@ export function ChoiceHand({
         {choices.map((c, i) => {
           const card = choiceCard(c);
           const bar = why[i] ?? null;
+          // A trait the choice needs on your board: shown as that many trait icons, not the word.
+          const need = c.requires?.factionOnBoard ?? c.requires?.classOnBoard;
+          const needName = need ? (ctx.content.db.traits[need.trait]?.name ?? need.trait) : '';
           const mid = i - (n - 1) / 2;
           const style = { '--r': `${mid * 2}deg`, '--y': `${Math.abs(mid) * 7}px` } as CSSProperties;
           return (
@@ -48,8 +54,33 @@ export function ChoiceHand({
                 </span>
                 <b className="hand-title">{card.title}</b>
                 {card.detail && <span className="hand-detail">{card.detail}</span>}
+                {need && (
+                  <span className="hand-need">
+                    <span className="hand-need-k">Needs</span>
+                    <span
+                      className="hand-need-icons"
+                      role="img"
+                      title={needName}
+                      aria-label={`${need.count} ${needName}`}
+                    >
+                      {need.count > 4 && <b>{need.count}×</b>}
+                      {Array.from({ length: need.count > 4 ? 1 : need.count }, (_, k) => (
+                        <img
+                          key={k}
+                          src={assetUrl('trait', need.trait)}
+                          width={24}
+                          height={24}
+                          alt=""
+                          draggable={false}
+                        />
+                      ))}
+                    </span>
+                    <span>on your board</span>
+                    {!bar && <Icon name="check" size={16} className="hand-need-ok" />}
+                  </span>
+                )}
                 <span className="hand-tags">
-                  {card.note && (
+                  {card.note && !(need && /on your board/.test(card.note)) && (
                     <span className="hand-tag">
                       {/gold/.test(card.note) && <Icon name="coin" size={15} />}
                       {/health/.test(card.note) && <Icon name="heart" size={15} />}
@@ -62,13 +93,15 @@ export function ChoiceHand({
                       {c.pay} gold
                     </span>
                   )}
-                  {c.risk && (
-                    <span className="hand-tag risk">
-                      <Icon name="wound" size={15} />
-                      {c.risk}
-                    </span>
-                  )}
                 </span>
+                {c.risk && (
+                  <span className="hand-risk">
+                    <b className="hand-bang" aria-hidden="true">
+                      !
+                    </b>
+                    <span>{c.risk}</span>
+                  </span>
+                )}
               </span>
               {bar && (
                 <>
