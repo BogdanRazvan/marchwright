@@ -2730,3 +2730,9 @@ its rows of earth showing through.
 
 - Fight playback runs at 0.9 of real time at every speed setting (`PLAYBACK_PACE` in `BattleView3D.ts`),
   effects included, so casts and hits are easier to follow. The battle itself is unchanged.
+
+## Change: ability ink marks never read as shadow bars (2026-12-07, spec 0091)
+
+- Line marks (Piercing Bolt, Pinning Bolt, Yari Drive) run the shot's length but stay half a cell wide, other
+  marks are capped at about a cell (their area for area casts), and ink is at most 72% dark: a line
+  scaled up square read as a black shadow bar across the board.

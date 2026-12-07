@@ -35,6 +35,9 @@ import { markMaterial, markTextures } from './inkMarks';
 
 type Follow = () => Vector3 | null;
 
+/** How dark an ink mark gets at its strongest. */
+const INK_ALPHA = 0.72;
+
 /** What a strand between two points is: an iron chain, a rope, or a thin line of ink. */
 export type StrandKind = 'chain' | 'rope' | 'ink';
 
@@ -556,7 +559,15 @@ export class SpellFx {
     mark: InkMark,
     color: string,
     now: number,
-    o: { radius?: number; dur?: number; write?: number; angle?: number; stamp?: boolean } = {},
+    o: {
+      radius?: number;
+      dur?: number;
+      write?: number;
+      angle?: number;
+      stamp?: boolean;
+      /** World width across the mark, for a long narrow one (a line); square when left out. */
+      width?: number;
+    } = {},
   ): void {
     const key = `${mark}|${color}`;
     let tex = this.markTex.get(key);
@@ -587,9 +598,10 @@ export class SpellFx {
       if (p) mesh.position.set(p.x, 0.1, p.z);
       // A seal is pressed down: it lands a little big and settles.
       const press = o.stamp ? 1 + 0.18 * Math.max(0, 1 - age / 0.12) : 1;
-      mesh.scale.set(r * 2 * press, r * 2 * press, 1);
+      mesh.scale.set(r * 2 * press, (o.width ?? r * 2) * press, 1);
       if (u.reveal) u.reveal.value = Math.min(1.06, (age / write) * 1.06);
-      if (u.opacity) u.opacity.value = t < 0.65 ? 1 : (1 - t) / 0.35;
+      // Ink stays a little see-through, so a mark never reads as a hole or a cast shadow.
+      if (u.opacity) u.opacity.value = INK_ALPHA * (t < 0.65 ? 1 : (1 - t) / 0.35);
     });
   }
 

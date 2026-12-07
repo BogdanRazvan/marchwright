@@ -371,13 +371,15 @@ export function paintMark(b: Brush, mark: InkMark, accent: string): void {
       return;
     }
     case 'line': {
-      // One straight thrust along +x, a coloured shadow under it.
+      // One straight thrust along +x, a coloured line beside it. Drawn for a long, narrow plane (the
+      // plane is stretched along x to the shot's length and kept about half a cell wide), so the
+      // strokes are wide here and come out thin on the board.
       b.stroke(
         [
-          [-0.92, 0.05],
-          [0.92, 0.05],
+          [-0.9, 0.2],
+          [0.9, 0.2],
         ],
-        0.07,
+        0.16,
         accent,
         0.05,
         0.75,
@@ -385,10 +387,10 @@ export function paintMark(b: Brush, mark: InkMark, accent: string): void {
       );
       b.stroke(
         [
-          [-0.95, 0],
-          [0.95, 0],
+          [-0.95, -0.05],
+          [0.95, -0.05],
         ],
-        0.08,
+        0.2,
         INK,
         0,
         0.7,
@@ -396,11 +398,11 @@ export function paintMark(b: Brush, mark: InkMark, accent: string): void {
       );
       b.stroke(
         [
-          [0.7, 0.14],
-          [0.95, 0],
-          [0.7, -0.14],
+          [0.82, 0.55],
+          [0.96, -0.05],
+          [0.82, -0.65],
         ],
-        0.06,
+        0.14,
         INK,
         0.7,
         0.85,

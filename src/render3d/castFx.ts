@@ -178,7 +178,10 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
   const ink = (at: Vector3 | (() => Vector3 | null), when: number, radius: number, angle = 0): void => {
     if (look.mark)
       sfx.ink(at, look.mark, color, when, {
-        radius,
+        // A line runs the shot's whole length but stays narrow; every other mark keeps to about a cell
+        // or its area, so none spreads into a dark bar across the board.
+        radius: look.mark === 'line' ? radius : Math.min(radius, look.area ? 2.4 : 1.2),
+        ...(look.mark === 'line' ? { width: 0.5 } : {}),
         angle,
         stamp: look.mark === 'hanko',
         dur: look.mark === 'hanko' ? 2 : 1.6,
@@ -265,7 +268,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           const a = feet(caster);
           const b = feet(t);
           const mid = a.clone().add(b).multiplyScalar(0.5);
-          ink(mid, now, Math.max(0.6, Math.min(2.4, a.distanceTo(b) / 2)), angleTo(a, b));
+          ink(mid, now, Math.max(0.6, a.distanceTo(b) / 2), angleTo(a, b));
           impact(h, look.school, look, h.chest(t), now + 0.12);
           continue;
         }
@@ -296,7 +299,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           fx.shoot(shot, h.chest(caster), () => (t.group.visible ? h.chest(t) : null), tick, tick + 2, color);
         // The line it flies along, written straight through the target.
         const mid = a.clone().add(b).multiplyScalar(0.5);
-        ink(mid, now, Math.max(0.7, a.distanceTo(b) / 2 + 0.4), angleTo(a, b));
+        ink(mid, now, Math.max(0.7, a.distanceTo(b) / 2 + 0.2), angleTo(a, b));
         impact(h, look.school, look, h.chest(t), now + 2 / tps);
       }
       h.shake(0.06);
