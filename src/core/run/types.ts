@@ -157,8 +157,8 @@ export type Scouted =
   | { readonly kind: 'offer'; readonly rolled: PlaceRoll };
 
 /**
- * A siege (spec 0059 step 4): 3 waves on one placement. `wave` counts the waves won; health carries from
- * wave to wave (by uid, in % of the unit's most) and the fallen sit out the rest.
+ * A siege (spec 0059 step 4): 3 waves on one placement. `wave` counts the waves won; the board heals fully
+ * between waves, and each wave is stronger than the last.
  */
 export interface SiegeState {
   readonly node: NodeId;
@@ -166,8 +166,6 @@ export interface SiegeState {
   /** The 3 waves, rolled on arrival. */
   readonly waves: readonly (readonly BattleUnitSetup[])[];
   readonly banked: { readonly gold: number; readonly item: boolean };
-  readonly health: Readonly<Record<number, number>>;
-  readonly fallen: readonly UnitUid[];
   /** A wave was lost: the siege is over, and `banked` already holds what it pays. */
   readonly lost?: boolean;
   readonly layout?: string;

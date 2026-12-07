@@ -22,18 +22,16 @@ and closes the bounty.
 
 ## Siege
 
-**Phase** `siege: { node, wave: 0 | 1 | 2 | 3, banked: { gold: number; item: boolean },
-health: Record<UnitUid, number>, fallen: UnitUid[] }`, validated in `checkRun`.
+**Phase** `siege: { node, wave: 0 | 1 | 2 | 3, banked: { gold: number; item: boolean } }`,
+validated in `checkRun`.
 
-**On arrival**: the 3 waves are rolled (`enemies` stream; budgets × 0.8, 1.0, 1.2 of the floor's).
+**On arrival**: the 3 waves are rolled (`enemies` stream; budgets × 1.0, 1.3, 1.6 of the floor's, `config.places.siege.waveBudget`).
 You place your board once in the prepare screen; after Ready it can't be moved until the siege
 ends.
 
-**Waves** (chosen fights, `context: 'siege'`): survivors carry their remaining health into the
-next wave, and fallen units sit out the rest of the siege. This needs:
-
-- `BattleUnitSetup.hpPct` (default 100) read at spawn by the battle engine;
-- `BattleResult.stats[].hpEnd` (0 to 100, the unit's health at the end) written by the engine.
+**Waves** (chosen fights, `context: 'siege'`): the whole board heals fully between waves and every
+unit fights each one; each wave is stronger than the last. (Changed 2026-12-07: survivors used to
+carry their health and the fallen sat out; `hpPct` and `hpEnd` stay in the battle engine.)
 
 **Rewards**: each won wave banks gold: 5, then 8, then 12 (`config.places.siege.waveGold`); wave 3
 also banks a combined item. Between waves: **next wave** or **leave** (you get all banked).
@@ -74,22 +72,21 @@ Arriving uses the stored roll; terrain stays seeded by node as today. `checkRun`
 | bounty     | target                      | the seal mark (`MapNode.mark`)                               |
 | bounty     | reward, forfeit             | `config.places.bounty` + `rewards` stream                    |
 | siege      | wave teams                  | `generateEnemies` × the budget multipliers, `enemies` stream |
-| siege      | carried health              | `BattleResult.stats[].hpEnd` → `siege.health`                |
 | siege      | rewards                     | `config.places.siege`                                        |
 | caravan    | destination, discount, item | the cart mark, `config.places.caravan`, `rewards` stream     |
 | watchtower | stored lines and offers     | `enemies` and `places` streams at tower time                 |
 
 ## Bot
 
-Bounty: accept if its team power beats the target's budget. Siege: go on while its board's mean
-carried health is above 60%. Caravan: always take it, and route to the shop. Watchtower: route
+Bounty: accept if its team power beats the target's budget. Siege: go on while its board's team
+power beats the next wave's. Caravan: always take it, and route to the shop. Watchtower: route
 picks avoid scouted lines stronger than its board.
 
 ## Requirements
 
 - **AC-3.1**: A bounty marks its target; beating it pays; losing to it or passing its floor
   forfeits gold, never health.
-- **AC-3.2**: A siege runs up to 3 waves on one placement, health carries over, you may leave
+- **AC-3.2**: A siege runs up to 3 waves on one placement, the board heals between waves, each wave is stronger, you may leave
   after any won wave, and a lost wave pays the banked gold minus the last wave's.
 - **AC-3.3**: A delivered caravan halves that shop's prices (rounded up) and gives a free
   combined item; a lost board battle or a missed shop loses it.

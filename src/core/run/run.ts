@@ -37,7 +37,7 @@ import {
   winGold,
 } from './places';
 import { enterMinigame, minigameChoose, minigameFinish, minigameStep, settleMinigame } from '../minigames';
-import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn, siegeSetup } from './siege';
+import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn } from './siege';
 import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { equipItem, fuseInventory, unequipItem } from './items';
@@ -293,8 +293,6 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       const input: BattleInput = {
         seed: a.seed ?? hashSeed(s.seed, 'battle', ph.node, ph.attempt),
         player: board.map((u) => {
-          const carried = siege ? siegeSetup(ctx, siege, u) : null;
-          if (carried) return carried;
           const cell =
             u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : firstFreePlayerCell(ph.terrain, used);
           const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: withWound(ctx, u) };
@@ -336,16 +334,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ph.chosen ? { chosen: true } : {}),
         ...(ph.back ? { back: ph.back } : {}),
         fielded: board.map((u) => u.uid),
-        ...(siege
-          ? {
-              siege: siegeAfter(
-                ctx,
-                siege,
-                board.map((u) => u.uid),
-                result,
-              ),
-            }
-          : {}),
+        ...(siege ? { siege: siegeAfter(ctx, siege, result) } : {}),
       });
       return;
     }
@@ -374,7 +363,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         context: 'siege',
         chosen: true,
         fielded,
-        siege: siegeAfter(ctx, siege, fielded, result),
+        siege: siegeAfter(ctx, siege, result),
       });
       return;
     }

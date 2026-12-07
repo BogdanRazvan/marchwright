@@ -234,8 +234,6 @@ const TOLL_HEALTH = 40;
 const RISKY_HEALTH = 50;
 /** Under this much health the bot heals at rests, heads for them, and skips event choices that cost health. */
 const LOW_HEALTH = 60;
-/** A siege: the bot fights on while its board's mean carried health is above this (spec 0059 step 4). */
-const SIEGE_GO_ON = 60;
 /** A gauntlet: the bot stops when its unit is under this much health, in % (spec 0059 step 5). */
 const GAUNTLET_STOP = 50;
 
@@ -392,10 +390,10 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       if (ph.state.stage === 'intro') log.minigames = (log.minigames ?? 0) + 1;
       return minigameStep(ctx, s);
     case 'siege': {
-      // Fight on while the board's mean carried health is above SIEGE_GO_ON.
-      const up = boardUnits(s).filter((u) => !ph.fallen.includes(u.uid));
-      const mean = up.length ? up.reduce((n, u) => n + (ph.health[u.uid] ?? 100), 0) / up.length : 0;
-      const choice = siegeGoesOn(ph) && mean > SIEGE_GO_ON ? 'next' : 'leave';
+      // Fight on while the board, healed between waves, outweighs the next wave.
+      const next = ph.waves[ph.wave] ?? [];
+      const choice =
+        siegeGoesOn(ph) && teamPower(ctx, boardUnits(s)) > teamPower(ctx, next) ? 'next' : 'leave';
       return act(ctx, s, { type: 'siegeChoose', choice });
     }
     case 'ended':

@@ -2827,3 +2827,15 @@ its rows of earth showing through.
 - Gold amounts in running text ("Wave 2 (worth 8):", "Banked: 5.") sat high: `.gold-amt` centred its
   items, so its baseline came from the coin's bottom. The number now sets the baseline and the coin is
   centred beside it.
+
+## Change: siege heals between waves (2026-12-07)
+
+- The board heals fully between a siege's waves and every unit fights each one; nobody sits out as
+  fallen. `SiegeState` drops `health` and `fallen` (old saves with them still load).
+- Each wave is stronger than the last: `waveBudget` 0.8 / 1.0 / 1.2 → 1.0 / 1.3 / 1.6 (Assumed, to
+  ratify). The siege dialog shows the board with stars instead of health bars, and says the next wave
+  is stronger.
+- Bot: goes on while its board's team power beats the next wave's (was: mean carried health above 60%).
+- `npm run sim -- --runs 500`, win rate 27.4% → 32.0% (act 1 cleared 55.6% → 58.8%). The rise comes
+  from the heal and from the bot leaving a wave it is outweighed by; steeper waves (1.1 / 1.4 / 1.7)
+  barely moved it (32.2%).

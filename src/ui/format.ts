@@ -244,7 +244,7 @@ export function scoutLine(type: string, config: GameConfig): string {
     prisoner: 'A caged fighter. Free them and they march with us.',
     encounter: 'A band on the road. Duel, bribe, fight, or win one of them over.',
     bounty: 'A contract on the elite in red rings. Beat it for gold and an item; miss it and we pay.',
-    siege: `A siege: hold one line through ${waves} waves, banking gold after each.`,
+    siege: `A siege: hold one line through ${waves} waves, each stronger. We heal between them and bank gold after each.`,
     caravan: 'A cart bound for the shop in gold rings. Get it there: cheaper prices and a free item.',
     watchtower: 'A tower. From the top we’ll see what waits on the floors ahead.',
     minigame: 'A game of skill or nerve. It costs no blood.',

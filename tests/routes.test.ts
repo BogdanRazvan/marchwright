@@ -253,15 +253,17 @@ describe('siege (AC-3.2)', () => {
     expect(s.inventory).toHaveLength(items + 1);
   });
 
-  it('carries health into the next wave, and the fallen sit out', () => {
-    let s = fight(arrive([strong(1, 3), strong(2, 4)]));
-    if (s.phase.kind !== 'siege') throw new Error('expected siege');
-    s = { ...s, phase: { ...s.phase, health: { 1: 40 }, fallen: [2] } };
-    s = ok(s, { type: 'siegeChoose', choice: 'next' });
+  it('heals the whole board between waves: every unit fights the next one at full health', () => {
+    const s = ok(fight(arrive([strong(1, 3), strong(2, 4)])), { type: 'siegeChoose', choice: 'next' });
     if (s.phase.kind !== 'battle') throw new Error('expected battle');
-    expect(s.phase.input.player).toHaveLength(1);
-    expect(s.phase.input.player[0]?.hpPct).toBe(40);
-    expect(s.phase.fielded).toEqual([1]);
+    expect(s.phase.input.player).toHaveLength(2);
+    expect(s.phase.input.player.every((p) => p.hpPct === undefined)).toBe(true);
+    expect(s.phase.fielded).toEqual([1, 2]);
+  });
+
+  it('each wave is stronger than the last', () => {
+    const b = ctx.config.places.siege.waveBudget;
+    expect(b.every((m, i) => i === 0 || m > (b[i - 1] ?? 0))).toBe(true);
   });
 
   it('a lost wave pays the banked gold minus the last wave’s, no item, never below 1 health', () => {

@@ -107,7 +107,7 @@
 .map-mark.lost {
   opacity: 0.35;
 }
-/* The siege (spec 0059 step 4): waves held, carried health, the fallen. */
+/* The siege (spec 0059 step 4): the waves held and lost. */
 .siege-waves {
   display: flex;
   gap: 10px;
@@ -135,22 +135,6 @@
   background: var(--surface-inkRed);
   border-color: #5a1a12;
   color: #f4ecd6;
-}
-.siege-unit.fallen {
-  opacity: 0.45;
-  filter: grayscale(1);
-}
-.siege-hp {
-  width: 64px;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(60, 30, 20, 0.25);
-  overflow: hidden;
-}
-.siege-hp > span {
-  display: block;
-  height: 100%;
-  background: #6f8f4a;
 }
 /* Promise targets of spec 0059 step 4, as rings (spec 0063): a bounty's red double ring, the caravan's
    dashed gold ring; thicker while the promise is yours. */

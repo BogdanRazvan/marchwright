@@ -9,7 +9,7 @@ import '../places.css';
 
 /**
  * Between a siege's waves, or after its last (spec 0059 step 4): the waves held, what is banked, your
- * board's carried health and the next wave. Go on, or leave with what is banked. It opens as a dialog
+ * board (healed fully between waves) and the next, stronger wave. Go on, or leave with what is banked. It opens as a dialog
  * over the act map with its choices as a hand of cards, like an event (spec 0090).
  */
 export function SiegeScreen() {
@@ -27,7 +27,7 @@ export function SiegeScreen() {
     ? 'The walls are breached.'
     : sg.wave >= total
       ? 'The siege is broken. Every wave fell before your walls.'
-      : `Wave ${sg.wave} of ${total} is beaten back. The next is already forming.`;
+      : `Wave ${sg.wave} of ${total} is beaten back. Your line is healed, but the next wave is stronger.`;
   return (
     <div className="screen center event-screen event-overlay">
       <div
@@ -59,28 +59,16 @@ export function SiegeScreen() {
           {sg.lost ? ' (the last wave’s gold is lost)' : ''}.
         </p>
         <div className="place-row">
-          {units.map((u) => {
-            const fell = sg.fallen.includes(u.uid);
-            const hp = fell ? 0 : (sg.health[u.uid] ?? 100);
-            const d = db.units[u.def];
-            return (
-              <figure
-                key={u.uid}
-                className={`place-unit siege-unit ${fell ? 'fallen' : ''}`}
-                style={rarityVars(u.def)}
-              >
-                <RarityRibbon def={u.def} />
-                <UnitPortrait def={u.def} size={64} animate={false} />
-                <figcaption>
-                  <b>{d?.name}</b>
-                  <span>{fell ? 'Fallen' : `${hp}% health`}</span>
-                </figcaption>
-                <span className="siege-hp" aria-hidden="true">
-                  <span style={{ width: `${hp}%` }} />
-                </span>
-              </figure>
-            );
-          })}
+          {units.map((u) => (
+            <figure key={u.uid} className="place-unit" style={rarityVars(u.def)}>
+              <RarityRibbon def={u.def} />
+              <UnitPortrait def={u.def} size={64} animate={false} />
+              <figcaption>
+                <b>{db.units[u.def]?.name}</b>
+                <span>{stars(db.units[u.def]?.stars ?? 1)}</span>
+              </figcaption>
+            </figure>
+          ))}
         </div>
         {goesOn && (
           <>

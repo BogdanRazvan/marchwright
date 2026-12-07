@@ -193,7 +193,6 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     if (!Array.isArray(sg.waves) || sg.waves.some((w) => !Array.isArray(w))) return 'siege waves';
     if (!isObj(sg.banked) || typeof sg.banked.gold !== 'number' || typeof sg.banked.item !== 'boolean')
       return 'siege banked';
-    if (!isObj(sg.health) || !Array.isArray(sg.fallen)) return 'siege health';
   }
   if (
     isObj(v.phase) &&
