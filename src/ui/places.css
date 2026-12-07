@@ -487,3 +487,42 @@
 .map-node.quest-goal .paper-float {
   filter: url(#map-paper-halo);
 }
+
+/* A place you can march to now: a red wax seal on its top right corner. */
+.pick-seal {
+  pointer-events: none;
+}
+.pick-seal-wax {
+  fill: var(--pm-red);
+  stroke: #5e1b0f;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  filter: drop-shadow(1px 1.6px 0 rgba(42, 31, 18, 0.35));
+}
+.pick-seal-ring {
+  fill: none;
+  stroke: rgba(255, 226, 205, 0.45);
+  stroke-width: 1;
+}
+.pick-seal-tick {
+  fill: none;
+  stroke: #fff3e2;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.map-node.dim .pick-seal {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pick-seal-bob {
+    animation: pick-seal-bob 1.4s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+@keyframes pick-seal-bob {
+  to {
+    transform: scale(1.12);
+  }
+}

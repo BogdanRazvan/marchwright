@@ -299,6 +299,7 @@ export function MapScreen() {
               {done && n.id !== current && <circle r={r + 5} className="node-visited" />}
               {n.id === current && <HereLoop r={r} />}
               {n.id === current && <HerePennant r={r} />}
+              {canGo && <PickSeal r={r} />}
               {!done && questOf(n, run) && <QuestBang r={r} kind={questOf(n, run) as QuestKind} />}
               {canGo && (
                 <foreignObject x={-r - 8} y={-r - 8} width={(r + 8) * 2} height={(r + 8) * 2}>
@@ -719,6 +720,25 @@ function QuestBang({ r, kind }: { r: number; kind: QuestKind }) {
         <path d="M0 15L-6 8A13 13 0 1 1 6 8Z" className="quest-body" />
         <path d="M-2.2 -8.5H2.2L1.3 2.5H-1.3Z" className="quest-mark" />
         <circle cy={6} r={2.1} className="quest-mark" />
+      </g>
+    </g>
+  );
+}
+
+/** A place you can march to now: a red wax seal pressed on its top right corner, so the next picks
+ * stand out from the rest of the map at a glance. */
+function PickSeal({ r }: { r: number }) {
+  const blob = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    const k = i % 2 === 0 ? 11 : 9.6;
+    return `${(Math.cos(a) * k).toFixed(2)} ${(Math.sin(a) * k).toFixed(2)}`;
+  });
+  return (
+    <g className="pick-seal" transform={`translate(${r * 0.78},${-r * 0.78}) scale(1.45)`} aria-hidden="true">
+      <g className="pick-seal-bob">
+        <path className="pick-seal-wax" d={`M${blob.join('L')}Z`} />
+        <circle className="pick-seal-ring" r={6.6} />
+        <path className="pick-seal-tick" d="M-3.4 0.2L-0.9 2.8L3.6 -2.6" />
       </g>
     </g>
   );
