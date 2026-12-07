@@ -2798,3 +2798,15 @@ its rows of earth showing through.
 - The Fight button is a red cloth flag on a pole, no swords; the cloth waves in a breeze and stirs on hover.
 - A click sends a gust: the cloth snaps, the flag lifts and leans, then the fight starts (`CLASH_MS` 520).
 - The wave lives in `src/ui/flagWave.ts`; reduced motion draws the flag still.
+
+## Change: shop cards with a rarity frame (2026-12-07, design pick D "Rarity frame")
+
+- Recruit cards (battle prep rail and shop) drop the rarity tint over the whole card: the frame is a 3px
+  border in the rarity colour, and the rarity is written on a ribbon in its top-left corner (Common, Rare,
+  Unique, Legendary), so it no longer rests on colour alone.
+- The price moves from the top-right pill to a coin medallion across the bottom edge. Short of gold, the
+  medallion turns red and says "need N"; the label says it too. Disabled and bought cards fade instead of
+  going dark.
+- Shop components get the same frame in their tier colour, "Component" on the ribbon and their stat from the
+  data (`formatMods`, e.g. "+12 Attack damage") in place of the bare word "Component".
+- Picked from 15 options on the shop cards design page.

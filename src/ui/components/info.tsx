@@ -656,8 +656,9 @@ export interface RecruitTrait {
 }
 
 /**
- * A recruit offer (specs 0056, 0057): portrait on its rarity colour, name, faction and class as
- * icons with synergy pips, and the price in the top-right corner. Names, rarity and owned copies stay in the tooltip and label.
+ * A recruit offer (specs 0056, 0057; shop cards design pick D): a frame in its rarity colour with the
+ * rarity named on a corner ribbon, the figure, name, faction and class as icons with synergy pips,
+ * and the price on a coin medallion across the bottom edge. Owned copies stay in the label.
  */
 export function RecruitCard({
   def,
@@ -667,6 +668,7 @@ export function RecruitCard({
   traits,
   sold,
   short,
+  need = 0,
   disabled,
   onClick,
   index = 0,
@@ -681,8 +683,10 @@ export function RecruitCard({
   /** Faction then class, with their counts on your line. */
   traits: readonly RecruitTrait[];
   sold: boolean;
-  /** Not enough gold: the cost shows in red. */
+  /** Not enough gold: the medallion turns red and says how much is missing. */
   short: boolean;
+  /** Gold still missing when `short`. */
+  need?: number;
   disabled: boolean;
   onClick: () => void;
   index?: number;
@@ -705,7 +709,7 @@ export function RecruitCard({
       return `${name} ${t.count} of ${t.next}${t.adds ? `, makes ${t.count + 1}` : ''}`;
     })
     .join('. ');
-  const label = `${d.name}, ${RARITY_NAME[d.rarity - 1] ?? ''}, ${cost} gold, you own ${owned}${evolves ? ', recruiting levels it up' : ''}. ${traitText}${sold ? '. Recruited' : ''}`;
+  const label = `${d.name}, ${RARITY_NAME[d.rarity - 1] ?? ''}, ${cost} gold, you own ${owned}${evolves ? ', recruiting levels it up' : ''}. ${traitText}${sold ? '. Recruited' : short && need > 0 ? `. Need ${need} more gold` : ''}`;
   // No hover card: a recruit's details show once it is on your side and picked (2026-12-06).
   return (
     <button
@@ -729,12 +733,9 @@ export function RecruitCard({
             }
       }
     >
+      <span className="rc-rarity">{RARITY_NAME[d.rarity - 1]}</span>
       <span className="rc-stage">
         <UnitFigure def={def} size={120} />
-        {/* The price in the top-right corner (the owned count stays in the label and tooltip). */}
-        <span className={`rc-cost ${short ? 'short' : ''}`}>
-          {sold ? 'Recruited' : <Gold amount={cost} size={15} />}
-        </span>
         {evolves && !sold && <span className="rc-evolve">★★ Level up</span>}
       </span>
       <span className="rc-name">{d.name}</span>
@@ -753,6 +754,17 @@ export function RecruitCard({
             </span>
           </span>
         ))}
+      </span>
+      {/* The price on a coin medallion across the bottom edge (shop cards design pick D). */}
+      <span className={`rc-cost ${short ? 'short' : ''}`}>
+        {sold ? (
+          'Recruited'
+        ) : (
+          <>
+            <Gold amount={cost} size={16} />
+            {short && need > 0 && <span className="rc-need">need {need}</span>}
+          </>
+        )}
       </span>
     </button>
   );

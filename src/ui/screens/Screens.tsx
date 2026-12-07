@@ -14,6 +14,7 @@ import { FightFlag, LeaveFlag } from '../components/FightFlag';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, ItemTooltip, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
 import { Tip } from '../components/Tip';
+import { formatMods } from '../format';
 import { tierColors } from '../theme';
 import { useGame } from '../store';
 
@@ -105,6 +106,7 @@ export function PrepareScreen() {
             traits={recruitTraits(o.id)}
             sold={o.sold}
             short={!o.sold && o.cost > run.gold}
+            need={o.cost - run.gold}
             disabled={o.sold || o.cost > run.gold || !canAcquire(ctx, run, o.id)}
             onClick={() => dispatch({ type: 'recruitBuy', index: i })}
             drag={`offer:${i}`}
@@ -263,14 +265,15 @@ export function TreasureScreen() {
 }
 
 /**
- * A component on sale in the shop's recruit band: shaped like a recruit card (spec 0056), with the
- * item on its tier colour, its name and price.
+ * A component on sale in the shop's recruit band: shaped like a recruit card (spec 0056, shop cards
+ * design pick D), framed in its tier colour with its kind on the ribbon, its stat, and the price medallion.
  */
 function ShopItemCard({
   id,
   price,
   sold,
   short,
+  need,
   disabled,
   onClick,
   index,
@@ -279,6 +282,7 @@ function ShopItemCard({
   price: number;
   sold: boolean;
   short: boolean;
+  need: number;
   disabled: boolean;
   onClick: () => void;
   index: number;
@@ -294,16 +298,24 @@ function ShopItemCard({
         onClick={onClick}
         disabled={disabled}
         style={{ '--rc': tierColors[tier - 1] ?? tierColors[0] ?? '#9c9282', '--i': index } as CSSProperties}
-        aria-label={`${it?.name ?? id}, ${kind}, ${price} gold${sold ? '. Bought' : ''}`}
+        aria-label={`${it?.name ?? id}, ${kind}, ${it ? formatMods(it.stats).join(', ') : ''}, ${price} gold${sold ? '. Bought' : short ? `. Need ${need} more gold` : ''}`}
       >
+        <span className="rc-rarity">{kind}</span>
         <span className="rc-stage">
           <ItemIcon id={id} size={72} tip={false} />
-          <span className={`rc-cost ${short ? 'short' : ''}`}>
-            {sold ? 'Bought' : <Gold amount={price} size={15} />}
-          </span>
         </span>
         <span className="rc-name">{it?.name}</span>
-        <span className="rc-kind">{kind}</span>
+        <span className="rc-stat">{it ? formatMods(it.stats).join(', ') : ''}</span>
+        <span className={`rc-cost ${short ? 'short' : ''}`}>
+          {sold ? (
+            'Bought'
+          ) : (
+            <>
+              <Gold amount={price} size={16} />
+              {short && need > 0 && <span className="rc-need">need {need}</span>}
+            </>
+          )}
+        </span>
       </button>
     </Tip>
   );
@@ -335,6 +347,7 @@ export function ShopScreen() {
           traits={recruitTraits(o.id)}
           sold={o.sold}
           short={!o.sold && o.price > run.gold}
+          need={o.price - run.gold}
           disabled={o.sold || run.gold < o.price || !canAcquire(ctx, run, o.id)}
           onClick={() => dispatch({ type: 'shopBuy', index: i })}
           drag={`offer:${i}`}
@@ -347,6 +360,7 @@ export function ShopScreen() {
           price={o.price}
           sold={o.sold}
           short={!o.sold && o.price > run.gold}
+          need={o.price - run.gold}
           disabled={o.sold || run.gold < o.price}
           onClick={() => dispatch({ type: 'shopBuy', index: i })}
         />

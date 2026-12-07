@@ -1208,12 +1208,13 @@ h3 {
   text-align: center;
   color: var(--parchment);
   font: inherit;
-  border: 1px solid color-mix(in srgb, var(--rc) 70%, transparent);
+  /* design pick D: the frame carries the rarity colour, the price medallion straddles the bottom edge */
+  padding-bottom: 24px;
+  margin-bottom: 16px;
+  border: 3px solid var(--rc);
   border-radius: 10px;
-  /* one rarity colour over the whole card */
-  background: color-mix(in srgb, var(--rc) 22%, #fffaf0);
+  background: #fffaf0;
   box-shadow: 0 8px 18px rgba(42, 31, 18, 0.22);
-  overflow: hidden;
   animation: card-in 420ms var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 50ms);
   transition:
@@ -1223,9 +1224,8 @@ h3 {
 }
 .recruit-card:hover:not(:disabled) {
   transform: translateY(-4px);
-  border-color: var(--rc);
   box-shadow:
-    0 0 0 1px var(--rc),
+    0 0 0 1px var(--pm-ink),
     0 10px 22px rgba(42, 31, 18, 0.22);
 }
 .recruit-card:focus-visible {
@@ -1234,10 +1234,26 @@ h3 {
 }
 .recruit-card:disabled {
   cursor: not-allowed;
-  filter: saturate(0.45) brightness(0.72);
+  filter: saturate(0.6);
+  opacity: 0.8;
 }
 .recruit-card.spent {
-  filter: saturate(0.2) brightness(0.55);
+  filter: saturate(0.2);
+  opacity: 0.55;
+}
+/* the rarity (or a component's kind) named on a ribbon in the frame's corner */
+.rc-rarity {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 1px 10px 2px 8px;
+  border-radius: 6px 0 8px 0;
+  background: var(--rc);
+  color: #1d1508;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
 }
 .rc-stage {
   position: relative;
@@ -1298,40 +1314,49 @@ h3 {
 .recruit-card.shop-item .rc-stage {
   height: 120px;
 }
-.rc-kind {
-  font-size: 13px;
-  color: rgba(74, 53, 33, 0.7);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.rc-stat {
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 31px;
 }
 /* buying it levels the unit up: a gold badge always, a glow and a light sweep when motion is on */
 .recruit-card.evolves {
-  border-color: #f3d48a;
   box-shadow:
     0 0 0 1px #f3d48a,
     0 0 18px rgba(243, 212, 138, 0.45);
 }
 .rc-cost {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  bottom: -16px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  padding: 0 7px;
-  border: 1px solid var(--edge);
+  gap: 4px;
+  padding: 2px 12px;
+  border: 2px solid var(--goldDeep);
   border-radius: 999px;
-  background: var(--pm-paper);
-  font-size: 15px;
+  background: #f3d48a;
+  color: var(--pm-ink);
+  font-size: 16px;
   line-height: 22px;
   white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(42, 31, 18, 0.3);
 }
 .rc-cost.short {
-  color: color-mix(in srgb, var(--life) 70%, var(--parchment));
+  border-color: var(--pm-red);
+  background: #efe4c8;
+  color: var(--pm-red);
+}
+.rc-need {
+  font-size: 13px;
+  font-weight: 700;
 }
 .recruit-card.spent .rc-cost {
-  font-size: 12px;
+  background: var(--pm-paper-hi);
+  font-size: 13px;
 }
 .rc-evolve {
   position: absolute;
