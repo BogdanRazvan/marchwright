@@ -1236,26 +1236,20 @@ h3 {
   filter: saturate(0.2);
   opacity: 0.55;
 }
-/* a unit of a line you already field (board or bench): a green wash and an "owned" tag, never colour alone */
-.recruit-card.in-line {
-  background: #eaf3df;
-  box-shadow:
-    0 0 0 3px #2f6b2a,
-    0 8px 18px rgba(42, 31, 18, 0.22);
-}
-.rc-owned {
+/* a unit of a line you already field (board or bench): the figure itself is outlined in green and stands
+   in a green glow, the card stays as it is */
+.recruit-card.in-line .rc-stage::before {
+  content: '';
   position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1;
-  padding: 1px 8px 2px 10px;
-  border-radius: 0 6px 0 8px;
-  background: #2f6b2a;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 18px;
-  white-space: nowrap;
+  inset: 10px 18px 4px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(63, 138, 58, 0.55), rgba(63, 138, 58, 0));
+  pointer-events: none;
+}
+.recruit-card.in-line .rc-stage .figure {
+  position: relative;
+  filter: drop-shadow(2px 0 0 #2f6b2a) drop-shadow(-2px 0 0 #2f6b2a) drop-shadow(0 2px 0 #2f6b2a)
+    drop-shadow(0 -2px 0 #2f6b2a) drop-shadow(0 0 8px rgba(63, 138, 58, 0.9));
 }
 /* the rarity (or a component's kind) named on a ribbon in the frame's corner */
 .rc-rarity {

@@ -2811,4 +2811,5 @@ its rows of earth showing through.
   data (`formatMods`, e.g. "+12 Attack damage") in place of the bare word "Component".
 - Picked from 15 options on the shop cards design page.
 - A recruit whose evolution line you already field (the same unit, a base or an evolution, on the board or
-  the bench) gets a green wash, a green ring and a "✓ N owned" tag in its top-right corner (`lineOf`).
+  the bench) has its figure outlined in green and standing in a green glow (`lineOf`); the card itself stays
+  plain and the count is in its label.

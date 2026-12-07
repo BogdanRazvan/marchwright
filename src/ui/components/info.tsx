@@ -737,11 +737,6 @@ export function RecruitCard({
       }
     >
       <span className="rc-rarity">{RARITY_NAME[d.rarity - 1]}</span>
-      {inLine > 0 && !sold && (
-        <span className="rc-owned" aria-hidden="true">
-          ✓ {inLine} owned
-        </span>
-      )}
       <span className="rc-stage">
         <UnitFigure def={def} size={120} />
         {evolves && !sold && <span className="rc-evolve">★★ Level up</span>}
