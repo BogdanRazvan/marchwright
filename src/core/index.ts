@@ -42,6 +42,7 @@ export { actArena, actFloorOffset, localFloor, maxBoard, musterFloors, musterSlo
 export {
   newRun,
   applyAction,
+  battleEndsRun,
   currentAct,
   eventChoiceBlocked,
   eventHealthCost,

@@ -2648,3 +2648,10 @@ its rows of earth showing through.
   and compiled shaders, all while the wipe's hole was opening. Now `drawScenery` keeps its last
   lands, the sculpted figures bake in a worker at start up (`src/render3d/forge.worker.ts`), and the
   ink stays shut while the 3D board builds (`holdWipe`, at most 1.5 s), then opens at full frame rate.
+
+## Change: end-of-fight card (2026-12-07)
+
+- When a fight ends, one card opens in the middle of the battlefield: Victory, Defeat, or You lost
+  when the loss takes the last health (`battleEndsRun` in `src/core/run/run.ts`), with the gold and
+  health line under it and Continue (keeping the auto-continue count). The top bar keeps only speed
+  and pause; the damage board stays usable. The testing area keeps its own result strip.

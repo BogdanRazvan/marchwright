@@ -767,10 +767,31 @@ function battleReward(
  */
 const SOLO_FIGHTS: ReadonlySet<BattleContext> = new Set(['duel']);
 
+/** The health a lost fight takes: its loss, or all of it at a boss that ends the run. */
+function healthLostBy(
+  ctx: GameCtx,
+  s: Pick<RunState, 'health'>,
+  ph: {
+    readonly loss?: { readonly total: number } | null | undefined;
+    readonly chosen?: boolean | undefined;
+  } | null,
+  type: string | undefined,
+): number {
+  const cost = ph?.loss?.total ?? (type === 'boss' && ctx.config.run.loss.boss === 'endRun' ? s.health : 0);
+  // A fight a place offered as a choice never takes you below 1 health (spec 0059).
+  return Math.min(ph?.chosen ? s.health - 1 : s.health, cost);
+}
+
+/** Whether the fight on screen, once finished, ends the run: lost, and it takes the last health. */
+export function battleEndsRun(ctx: GameCtx, s: RunState): boolean {
+  const ph = s.phase;
+  if (ph.kind !== 'battle' || ph.won || ph.minigame) return false;
+  return s.health - healthLostBy(ctx, s, ph, s.map.nodes[ph.node]?.type) <= 0;
+}
+
 function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): void {
   const node = s.map.nodes[nodeId];
   if (!node) fail('Unknown node');
-  const loss = ctx.config.run.loss;
   const prev = s.phase.kind === 'battle' ? s.phase : null;
   if (prev) {
     s.gold += prev.reward.gold;
@@ -816,9 +837,7 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   }
 
   s.stats.battlesLost += 1;
-  const cost = prev?.loss?.total ?? (node.type === 'boss' && loss.boss === 'endRun' ? s.health : 0);
-  // A fight a place offered as a choice never takes you below 1 health (spec 0059).
-  const lost = Math.min(prev?.chosen ? s.health - 1 : s.health, cost);
+  const lost = healthLostBy(ctx, s, prev, node.type);
   s.health -= lost;
   // Booked on the march's floor: inside a site, the gate's (spec 0071).
   const at = marchFloor(s, node.floor);

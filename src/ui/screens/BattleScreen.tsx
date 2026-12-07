@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSimulation } from '../simulation';
-import { teamTraits, type BattleResult, type HealthLoss } from '../../core';
+import { battleEndsRun, teamTraits, type BattleResult, type HealthLoss } from '../../core';
 import { useFightArena } from '../mapLand';
 import { landKey } from '../../render3d/landSpot';
 import { arenaTheme } from '../../render3d/arenaThemes';
@@ -226,6 +226,10 @@ export function BattleScreen() {
             ? MINIGAME_TITLES[phase.minigame.game]
             : 'Battle';
 
+  // Lost with the last health: the run is over, said plainly.
+  const outcome = phase.won ? 'won' : battleEndsRun(ctx, run) ? 'over' : 'lost';
+  const title = outcome === 'won' ? 'Victory' : outcome === 'over' ? 'You lost' : 'Defeat';
+
   return (
     // The arena's own colour behind the canvas while it opens: no dark flash between the board and the fight.
     <div
@@ -260,48 +264,61 @@ export function BattleScreen() {
             />
           )}
         </div>
+        {/* The fight is over: one card in the middle, the outcome and Continue (the damage board stays usable). */}
         {done && (
-          <div className={`battle-gains plate ${phase.won ? 'won' : 'lost'}`} role="status">
-            <span className="bg-title">{phase.won ? 'Victory' : 'Defeat'}</span>
-            {phase.minigame?.state.stage === 'between' ? (
-              <span className="bg-banked">
-                Banked <Gold amount={phase.minigame.state.banked ?? 0} size={20} />
-              </span>
-            ) : siege ? (
-              <span className="bg-banked">
-                Banked <Gold amount={siege.banked.gold} size={20} />
-                {siege.banked.item ? ' and a combined item' : ''}
-              </span>
-            ) : (
-              <Gold amount={`+${phase.reward.gold}`} size={22} />
-            )}
-            {phase.reward.bounty && (
-              <span className="bg-bounty">
-                Bounty <Gold amount={`+${phase.reward.bounty.gold}`} size={20} />
-                {phase.reward.bounty.item && (
-                  <>
-                    <ItemIcon id={phase.reward.bounty.item} size={26} />
-                    {ctx.content.db.items[phase.reward.bounty.item]?.name}
-                  </>
+          <div className={`battle-outcome ${outcome}`}>
+            <div className="bo-card plate" role="dialog" aria-label={title}>
+              <h2 className="bo-title">{title}</h2>
+              <div className="battle-gains">
+                {phase.minigame?.state.stage === 'between' ? (
+                  <span className="bg-banked">
+                    Banked <Gold amount={phase.minigame.state.banked ?? 0} size={20} />
+                  </span>
+                ) : siege ? (
+                  <span className="bg-banked">
+                    Banked <Gold amount={siege.banked.gold} size={20} />
+                    {siege.banked.item ? ' and a combined item' : ''}
+                  </span>
+                ) : (
+                  <Gold amount={`+${phase.reward.gold}`} size={22} />
                 )}
-              </span>
-            )}
-            {phase.loss && phase.loss.total > 0 && (
-              <span className="bg-loss">
-                <Icon name="heart" size={20} className="heart" />−{phase.loss.total} health
-                <span className="bg-loss-sum">
-                  {kind === 'boss' && ctx.config.run.loss.boss === 'endRun'
-                    ? 'the boss ends the run'
-                    : lossSum(phase.loss)}
-                </span>
-              </span>
-            )}
-            {phase.reward.item && (
-              <span className="bg-item">
-                <ItemIcon id={phase.reward.item} size={30} />
-                {ctx.content.db.items[phase.reward.item]?.name}
-              </span>
-            )}
+                {phase.reward.bounty && (
+                  <span className="bg-bounty">
+                    Bounty <Gold amount={`+${phase.reward.bounty.gold}`} size={20} />
+                    {phase.reward.bounty.item && (
+                      <>
+                        <ItemIcon id={phase.reward.bounty.item} size={26} />
+                        {ctx.content.db.items[phase.reward.bounty.item]?.name}
+                      </>
+                    )}
+                  </span>
+                )}
+                {phase.loss && phase.loss.total > 0 && (
+                  <span className="bg-loss">
+                    <Icon name="heart" size={20} className="heart" />−{phase.loss.total} health
+                    <span className="bg-loss-sum">
+                      {kind === 'boss' && ctx.config.run.loss.boss === 'endRun'
+                        ? 'the boss ends the run'
+                        : lossSum(phase.loss)}
+                    </span>
+                  </span>
+                )}
+                {phase.reward.item && (
+                  <span className="bg-item">
+                    <ItemIcon id={phase.reward.item} size={30} />
+                    {ctx.content.db.items[phase.reward.item]?.name}
+                  </span>
+                )}
+              </div>
+              <button
+                className={`btn primary outcome bo-continue ${phase.won ? 'won' : 'lost'}`}
+                onClick={() => dispatch({ type: 'finishBattle' })}
+                autoFocus
+              >
+                Continue
+                {settings.autoContinue ? ` (${Math.max(0, left)})` : ''}
+              </button>
+            </div>
           </div>
         )}
         {picked !== null && result && (
@@ -337,17 +354,9 @@ export function BattleScreen() {
           >
             <PauseGlyph paused={paused} />
           </button>
-          {!done ? (
+          {!done && (
             <button className="btn bc-skip" onClick={() => view.current?.skipToEnd()}>
               Skip
-            </button>
-          ) : (
-            <button
-              className={`btn primary outcome ${phase.won ? 'won' : 'lost'}`}
-              onClick={() => dispatch({ type: 'finishBattle' })}
-            >
-              {phase.won ? 'Victory: continue' : 'Defeat: continue'}
-              {settings.autoContinue ? ` (${Math.max(0, left)})` : ''}
             </button>
           )}
         </div>

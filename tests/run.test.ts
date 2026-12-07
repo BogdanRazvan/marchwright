@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { availableNodes } from '../src/core/map/generate';
 import { previewEquip } from '../src/core/run/items';
 import { boardUnits } from '../src/core/run/roster';
-import { applyAction, eventHealthCost, healthLoss, newRun } from '../src/core/run/run';
+import { applyAction, battleEndsRun, eventHealthCost, healthLoss, newRun } from '../src/core/run/run';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
 import { playRun } from '../src/tools/bot';
 import { contentDb, createGameCtx } from '../src/content';
@@ -122,6 +122,8 @@ describe('run flow', () => {
     expect(s.phase.kind === 'battle' && s.phase.won).toBe(false);
     const loss = s.phase.kind === 'battle' ? s.phase.loss : null;
     expect(loss?.total).toBeGreaterThan(0);
+    // Health to spare: the end card says Defeat, not You lost.
+    expect(battleEndsRun(ctx, s)).toBe(false);
     s = ok(s, { type: 'finishBattle' });
     expect(s.health).toBe(100 - (loss?.total ?? 0));
     // No reward screen (spec 0037): the loss gold is paid and the map comes back.
@@ -137,6 +139,7 @@ describe('run flow', () => {
     s = ok(s, { type: 'chooseNode', node: s.map.boss });
     expect(s.phase.kind).toBe('prepare');
     s = ok(s, { type: 'startBattle' });
+    expect(battleEndsRun(ctx, s)).toBe(true);
     s = ok(s, { type: 'finishBattle' });
     expect(s.phase).toEqual({ kind: 'ended', outcome: 'defeat' });
   });
@@ -146,7 +149,9 @@ describe('run flow', () => {
     s = ok(s, { type: 'chooseNode', node: s.map.start[0]! });
     if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
     s = { ...s, phase: { ...s.phase, enemy: s.phase.enemy.map((e) => ({ ...e, star: 3 })) } };
-    s = ok(ok(s, { type: 'startBattle' }), { type: 'finishBattle' });
+    s = ok(s, { type: 'startBattle' });
+    expect(battleEndsRun(ctx, s)).toBe(true);
+    s = ok(s, { type: 'finishBattle' });
     expect(s.phase).toEqual({ kind: 'ended', outcome: 'defeat' });
   });
 
