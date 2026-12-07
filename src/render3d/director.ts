@@ -9,8 +9,11 @@ export const DIRECTOR = {
   /** Opening sweep: how far round it swings (degrees) during the countdown; the settle rate after it. */
   sweepDeg: 14,
   sweepRate: 1.5,
-  /** Cast nudge: share of the way toward the caster, how long it holds, and the gap between nudges (s). */
-  nudge: 0.22,
+  /**
+   * Cast nudge: share of the way toward the caster, how long it holds, and the gap between nudges (s).
+   * Off: the board always sits in the middle of the screen.
+   */
+  nudge: 0,
   nudgeHold: 1.3,
   nudgeGap: 2.5,
   nudgeRate: 3,

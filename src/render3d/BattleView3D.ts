@@ -2000,6 +2000,14 @@ export class BattleView3D {
       this.introInset *= Math.exp(-(dtMs / 1000) * 3.2);
       if (Math.abs(this.introInset) < 0.002) this.introInset = 0;
     }
+    // A fight looks at the board's middle: from where the lineup framed it (with the bench, under its
+    // panels), the look point eases there with the panels' inset, so the board sits mid screen.
+    if (!this.lineup && (this.lookTarget.x !== 0 || this.lookTarget.z !== 0)) {
+      const k = Math.exp(-(dtMs / 1000) * 3.2);
+      this.lookTarget.x *= k;
+      this.lookTarget.z *= k;
+      if (Math.hypot(this.lookTarget.x, this.lookTarget.z) < 0.002) this.lookTarget.set(0, 0, 0);
+    }
     this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed) * PLAYBACK_PACE;
     this.fx.particleScale = calmMotion() ? 0.5 : 1;
     this.fxSec += this.fxDt;

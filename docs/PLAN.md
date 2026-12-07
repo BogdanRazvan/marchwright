@@ -2759,3 +2759,9 @@ its rows of earth showing through.
 - The act's arena, where its elites and boss fight, stands beside the boss on the act map as a named
   landmark: Temple Court (torii gates and cherry trees), The Keep, The Cathedral, The Ember Pit, The Old
   Glade or Frost Hall.
+
+## Change: the board sits mid screen in a fight (2026-12-07, spec 0070)
+
+- In a fight the camera's look point eases from the lineup's framing (shifted for the bench and panels)
+  to the board's middle, and the director's lean toward casters is off (`DIRECTOR.nudge` 0), so the board
+  stays in the middle of the screen at any zoom or turn.
