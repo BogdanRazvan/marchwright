@@ -2903,5 +2903,5 @@ its rows of earth showing through.
 
 ## Change: faded places ahead on the map (2026-12-08)
 
-- On the explorer map, places further ahead (not open to pick, not walked) draw at 0.7 opacity, so the
-  next picks stand out.
+- On the explorer map, places further ahead (not open to pick, not walked) draw in paler solid colours,
+  so the next picks stand out. A first try at 0.7 opacity let the roads show through the places.

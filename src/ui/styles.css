@@ -2755,8 +2755,13 @@ h3 {
   opacity: 0.85;
 }
 /* Places further ahead (not yet open to pick): a little faded, so the next picks stand out. */
-.map-node:not(.open):not(.done):not(.past):not(.lost) .seal {
-  opacity: 0.7;
+/* Paler solid colours, not opacity, so the roads never show through a place. */
+.map-node:not(.open):not(.done):not(.past):not(.lost) .paper-ahead .paper-face {
+  fill: color-mix(in srgb, var(--nc) 30%, color-mix(in srgb, var(--surface-vellum) 40%, #fff));
+  stroke: color-mix(in srgb, #2a1f12 68%, var(--surface-vellum));
+}
+.map-node:not(.open):not(.done):not(.past):not(.lost) .paper-icon-ahead {
+  fill: color-mix(in srgb, color-mix(in srgb, var(--nc) 18%, #2a1f12) 68%, var(--surface-vellum));
 }
 /* Places you can pick (spec 0063): bigger, lifted, with a soft glow of their own colour beneath. */
 .map-node.open .seal {
