@@ -623,14 +623,14 @@ export function BoardEditor({
               <div className="pst-rail">{rail}</div>
               {/* Items sit in the top band beside Reroll; the barrel sells the picked unit. */}
               <div className="prep-float in-band">{itemStrip}</div>
-              {/* Spec 0074: gold, the board slot, the action and the warnings in one row under the
-                  cards, the action under their middle. */}
+              {/* Spec 0074: the warnings in a row under the cards. */}
               <div className="prep-muster">
-                <div className="pm-mid">{action}</div>
                 <div className="pm-side right">{notice}</div>
               </div>
             </div>
           )}
+          {/* The action (the Fight flag) in the bottom right corner, above the menu and sound. */}
+          {rail && RECRUITS_AT === 'top' && <div className="prep-action-corner">{action}</div>}
           {rail ? (
             <>
               {/* Spec 0057: items float by the bench; controls in the corner. */}

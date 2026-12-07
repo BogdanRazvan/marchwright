@@ -2889,3 +2889,8 @@ its rows of earth showing through.
 - The map draws a detour as a small "?" sign post half a floor ahead, its road broken and stony.
 - Balance (`npm run sim -- --runs 300`): 39.0% win rate with detours off, 38.3% with them on. The bot takes
   a detour only above 60 health.
+
+## Change: the Fight flag in the bottom right (2026-12-08)
+
+- In the shop layout the Fight flag moves from under the recruit cards to the bottom right corner, above
+  the menu and sound buttons (`.prep-action-corner`). The warnings stay under the cards.

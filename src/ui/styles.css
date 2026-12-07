@@ -5834,8 +5834,10 @@ h3 {
   min-width: 0;
 }
 /* the middle column centres on the cards; the first column stays empty to balance the warnings */
-.pm-mid {
-  grid-column: 2;
+.prep-action-corner {
+  position: absolute;
+  right: 18px;
+  bottom: 78px;
 }
 .pm-side.right {
   grid-column: 3;
