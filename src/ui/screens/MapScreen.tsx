@@ -251,13 +251,13 @@ export function MapScreen() {
             <feGaussianBlur stdDeviation="7" />
           </filter>
           <radialGradient id="wax-pour" cx="38%" cy="32%" r="75%">
-            <stop offset="0" stopColor="#d4553f" />
-            <stop offset="0.55" stopColor="#a8301f" />
-            <stop offset="1" stopColor="#6a170d" />
+            <stop offset="0" stopColor="#c42b36" />
+            <stop offset="0.55" stopColor="#951420" />
+            <stop offset="1" stopColor="#5c0a12" />
           </radialGradient>
           <radialGradient id="wax-well" cx="58%" cy="62%" r="70%">
-            <stop offset="0" stopColor="#b23a27" />
-            <stop offset="1" stopColor="#7f2113" />
+            <stop offset="0" stopColor="#a51a26" />
+            <stop offset="1" stopColor="#7c0f19" />
           </radialGradient>
           <filter id="map-paper-blur" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="2.6" />
@@ -735,8 +735,8 @@ function QuestBang({ r, kind }: { r: number; kind: QuestKind }) {
 }
 
 /** A place you can march to now: a red wax seal pressed on its top right corner, so the next picks
- * stand out from the rest of the map at a glance. Poured wax with a lit lip, a pressed well and an
- * embossed rose in a laurel; each place gets its own pour from its id. */
+ * stand out from the rest of the map at a glance. Plain poured wax with a lit lip, a pressed well
+ * and a thin ring; each place gets its own pour from its id. */
 function PickSeal({ id, r }: { id: string; r: number }) {
   const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 11);
   // The pour: a soft, uneven round, drawn through the midpoints so it has no corners.
@@ -768,9 +768,8 @@ function PickSeal({ id, r }: { id: string; r: number }) {
         <circle className="wax-well" r={9} />
         <path className="wax-well-lip" d="M7.4 5.1A9 9 0 0 1 -5.1 7.4" />
         <path className="wax-well-shade" d="M-7.4 -5.1A9 9 0 0 1 5.1 -7.4" />
-        <SealRose cls="wax-emboss-lo" dx={0.35} dy={0.45} />
-        <SealRose cls="wax-emboss-hi" dx={-0.3} dy={-0.35} />
-        <SealRose cls="wax-emboss" dx={0} dy={0} />
+        <circle className="wax-ring" r={7.4} />
+        <circle className="wax-ring-hi" r={7.4} transform="translate(0.3 0.4)" />
         <ellipse
           className="wax-gloss"
           cx={-5.6}
@@ -780,41 +779,6 @@ function PickSeal({ id, r }: { id: string; r: number }) {
           transform="rotate(-32 -5.6 -7.6)"
         />
       </g>
-    </g>
-  );
-}
-
-/** The seal's press: a rose on a short stem inside two laurel sprigs, drawn once per emboss layer. */
-function SealRose({ cls, dx, dy }: { cls: string; dx: number; dy: number }) {
-  // Each sprig climbs the well's edge from the bottom to the upper side, leaves along the arc.
-  const leaves = (side: 1 | -1) =>
-    Array.from({ length: 6 }, (_, i) => {
-      const deg = 105 + i * 22;
-      const t = (deg * Math.PI) / 180;
-      const x = side * Math.cos(t) * 6.7;
-      const y = Math.sin(t) * 6.7;
-      const turn = side * (deg + 90 + 28);
-      return (
-        <ellipse
-          key={`${side}-${i}`}
-          cx={x}
-          cy={y}
-          rx={1.3}
-          ry={0.6}
-          transform={`rotate(${turn} ${x} ${y})`}
-        />
-      );
-    });
-  return (
-    <g className={cls} transform={`translate(${dx} ${dy})`}>
-      {leaves(1)}
-      {leaves(-1)}
-      <path className="rose-stem" d="M0 1.9Q0.4 3.6 0 5.2M0 3.4Q-1.4 2.6 -2.2 3.3M0.2 4.2Q1.5 3.4 2.2 4" />
-      {Array.from({ length: 5 }, (_, i) => {
-        const t = (i / 5) * Math.PI * 2 - Math.PI / 2;
-        return <circle key={i} cx={Math.cos(t) * 1.55} cy={Math.sin(t) * 1.55 - 0.6} r={1.45} />;
-      })}
-      <path className="rose-heart" d="M0.1 -1.9A1.3 1.3 0 1 1 -1.2 -0.2A0.8 0.8 0 1 1 0.4 -0.9" />
     </g>
   );
 }

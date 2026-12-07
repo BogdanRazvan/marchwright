@@ -497,7 +497,7 @@
 }
 .wax-pour {
   fill: url(#wax-pour);
-  stroke: #5a130a;
+  stroke: #4a0710;
   stroke-width: 0.5;
 }
 .wax-sheen {
@@ -507,7 +507,7 @@
 }
 .wax-well {
   fill: url(#wax-well);
-  stroke: #641a0e;
+  stroke: #560a13;
   stroke-width: 0.7;
 }
 .wax-well-lip {
@@ -522,32 +522,15 @@
   stroke-width: 1.3;
   stroke-linecap: round;
 }
-.wax-emboss-lo > *,
-.wax-emboss-hi > *,
-.wax-emboss > * {
-  stroke-width: 0.5;
-}
-.wax-emboss-lo > * {
-  fill: #5c150b;
-  stroke: #5c150b;
-}
-.wax-emboss-hi > * {
-  fill: #e48a72;
-  stroke: #e48a72;
-}
-.wax-emboss > * {
-  fill: #b03824;
-  stroke: #7a1f12;
-}
-.wax-emboss-lo .rose-stem,
-.wax-emboss-hi .rose-stem,
-.wax-emboss .rose-stem,
-.wax-emboss-lo .rose-heart,
-.wax-emboss-hi .rose-heart,
-.wax-emboss .rose-heart {
+.wax-ring {
   fill: none;
+  stroke: rgba(50, 4, 8, 0.55);
   stroke-width: 0.6;
-  stroke-linecap: round;
+}
+.wax-ring-hi {
+  fill: none;
+  stroke: rgba(255, 170, 170, 0.35);
+  stroke-width: 0.5;
 }
 .wax-gloss {
   fill: rgba(255, 236, 226, 0.45);
