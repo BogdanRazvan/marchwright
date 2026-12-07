@@ -21,8 +21,10 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  min-width: 92px;
-  padding: 24px 10px 10px;
+  /* one width for every tile in a row, whatever the name (2026-12-07) */
+  width: 124px;
+  padding: 24px 8px 10px;
+  text-align: center;
   border: 3px solid var(--rc, rgba(90, 60, 30, 0.35));
   border-radius: 10px;
   background: #fffaf0;
@@ -683,6 +685,10 @@
   width: 46px !important;
   height: 46px !important;
 }
+/* the compact tiles of an event's dialog carry no rarity ribbon (it would cover the portrait) */
+.event-hand .place-unit .rc-rarity {
+  display: none;
+}
 .event-hand .place-unit.champion {
   background: rgba(142, 46, 28, 0.08);
   box-shadow: inset 0 0 0 1.5px var(--pm-red);
@@ -1189,4 +1195,41 @@
 }
 .event-card.event-hand .minigame-actions {
   margin-top: 4px;
+}
+
+/* The siege as a dialog over the act map (spec 0090): the width of its widest row of unit tiles. Its
+   tiles keep the full rarity frame and ribbon, all one width, instead of the event's compact ones. */
+.event-card.event-hand.siege-card {
+  width: min(960px, 100%);
+  align-items: center;
+}
+.event-hand.siege-card .place-unit {
+  width: 124px;
+  padding: 24px 8px 10px;
+  border: 3px solid var(--rc, rgba(90, 60, 30, 0.35));
+  border-radius: 10px;
+  background: #fffaf0;
+  box-shadow: 0 3px 0 rgba(42, 31, 18, 0.15);
+  font-size: 15px;
+  line-height: 1.2;
+}
+.event-hand.siege-card .place-unit .portrait {
+  width: 64px !important;
+  height: 64px !important;
+}
+.event-hand.siege-card .place-unit .rc-rarity {
+  display: block;
+}
+/* The siege's dialog fits one screen: its hand sits closer and its cards size to their words. */
+.event-card.event-hand.siege-card {
+  gap: 12px;
+}
+.siege-card .place-row {
+  gap: 10px;
+}
+.siege-card .hand {
+  padding: 12px 10px 10px;
+}
+.siege-card .hand-card {
+  min-height: 0;
 }

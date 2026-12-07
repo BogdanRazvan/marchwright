@@ -62,7 +62,15 @@ function PhaseScreen() {
         </>
       );
     case 'siege':
-      return <SiegeScreen />;
+      // The siege opens as a dialog over the act map too, like an event (spec 0090).
+      return (
+        <>
+          <div className="event-behind" inert>
+            <MapScreen />
+          </div>
+          <SiegeScreen />
+        </>
+      );
     case 'minigame':
       // A minigame opens as a dialog over the act map too (spec 0090).
       return (

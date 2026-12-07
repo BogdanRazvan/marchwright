@@ -1,5 +1,6 @@
 import { boardUnits, siegeGoesOn } from '../../core';
-import { Gold } from '../components/Icon';
+import type { CSSProperties } from 'react';
+import { Gold, Icon } from '../components/Icon';
 import { RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
 import { stars } from '../format';
 import { useGame } from '../store';
@@ -7,7 +8,8 @@ import '../places.css';
 
 /**
  * Between a siege's waves, or after its last (spec 0059 step 4): the waves held, what is banked, your
- * board's carried health and the next wave. Go on, or leave with what is banked.
+ * board's carried health and the next wave. Go on, or leave with what is banked. It opens as a dialog
+ * over the act map with its choices as a hand of cards, like an event (spec 0090).
  */
 export function SiegeScreen() {
   const { ctx, run, dispatch } = useGame();
@@ -25,11 +27,17 @@ export function SiegeScreen() {
       ? 'The siege is broken. Every wave fell before your walls.'
       : `Wave ${sg.wave} of ${total} is beaten back. The next is already forming.`;
   return (
-    <div className="screen center event-screen">
-      <div className="event-card siege-card">
-        <h1>The Siege</h1>
-        <div className="event-rule" aria-hidden="true" />
-        <p className="event-text">{head}</p>
+    <div className="screen center event-screen event-overlay">
+      <div
+        className="event-card event-hand siege-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="siege-title"
+      >
+        <header className="event-top">
+          <h1 id="siege-title">The Siege</h1>
+          <p className="event-text">{head}</p>
+        </header>
         <ol className="siege-waves" aria-label="Waves">
           {sg.waves.map((_, i) => (
             <li
@@ -91,24 +99,71 @@ export function SiegeScreen() {
             </div>
           </>
         )}
-        <div className="choices">
-          {goesOn && (
-            <button className="btn choice" onClick={() => dispatch({ type: 'siegeChoose', choice: 'next' })}>
-              <span className="choice-mark" aria-hidden="true" />
-              <span className="choice-label">
-                Hold the walls: fight wave {sg.wave + 1}. Lose it, and wave {sg.wave}’s gold is lost too.
-              </span>
-            </button>
-          )}
-          <button
-            className={`btn ${goesOn ? 'choice' : 'primary'}`}
-            onClick={() => dispatch({ type: 'siegeChoose', choice: 'leave' })}
-          >
-            {goesOn && <span className="choice-mark" aria-hidden="true" />}
-            <span className="choice-label">
-              {goesOn ? 'Leave with what is banked' : 'Collect and march on'}
-            </span>
-          </button>
+        {/* The choices as a hand of cards, like an event's (spec 0090): a click plays at once. */}
+        <div className="hand-wrap">
+          <div className="hand" role="group" aria-label="Your choices">
+            {goesOn && (
+              <div className="hand-slot" style={{ '--r': '-1deg', '--y': '3px' } as CSSProperties}>
+                <button
+                  type="button"
+                  className="hand-card"
+                  onClick={() => dispatch({ type: 'siegeChoose', choice: 'next' })}
+                >
+                  <span className="hand-face">
+                    <span className="hand-kind">
+                      <Icon name="swords" size={26} />
+                      <span>Fight</span>
+                    </span>
+                    <b className="hand-title">Hold the walls</b>
+                    <span className="hand-detail">Fight wave {sg.wave + 1}.</span>
+                    <span className="hand-reward">
+                      <span className="hand-reward-k">If you win</span>
+                      <span className="hand-reward-v">
+                        <Icon name="coin" size={20} className="hand-coin" />
+                        {nextGold} gold{sg.wave + 1 === total ? ' and a combined item' : ''}
+                      </span>
+                    </span>
+                    <span className="hand-risk">
+                      <span className="hand-risk-k">If you lose</span>
+                      <span className="hand-risk-v">
+                        <b className="hand-bang" aria-hidden="true">
+                          !
+                        </b>
+                        <span>Wave {sg.wave}’s gold is lost too.</span>
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              </div>
+            )}
+            <div
+              className="hand-slot"
+              style={{ '--r': goesOn ? '1deg' : '0deg', '--y': '3px' } as CSSProperties}
+            >
+              <button
+                type="button"
+                className="hand-card"
+                onClick={() => dispatch({ type: 'siegeChoose', choice: 'leave' })}
+              >
+                <span className="hand-face">
+                  <span className="hand-kind">
+                    <Icon name={goesOn ? 'close' : 'check'} size={26} />
+                    <span>{goesOn ? 'Leave' : 'Collect'}</span>
+                  </span>
+                  <b className="hand-title">
+                    {goesOn ? 'Leave with what is banked' : 'Collect and march on'}
+                  </b>
+                  <span className="hand-reward">
+                    <span className="hand-reward-k">You get</span>
+                    <span className="hand-reward-v">
+                      <Icon name="coin" size={20} className="hand-coin" />
+                      {sg.banked.gold} gold{sg.banked.item ? ' and a combined item' : ''}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

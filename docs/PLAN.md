@@ -2816,3 +2816,7 @@ its rows of earth showing through.
 - The unit tiles of the siege, minigame and event screens (`.place-unit`) take the same look: a frame in
   the unit's rarity colour (`rarityVars`) and the rarity ribbon (`RarityRibbon`); a champion or duelist
   keeps its red ring outside the frame. The compact event hand keeps its own look.
+- The siege screen opens as a dialog over the act map like an event (spec 0090): see-through paper, the
+  title and line on top, and its choices as a hand of cards (Hold the walls with If you win and If you lose
+  rows; Leave with what is banked, or Collect and march on after the last wave). Its unit tiles keep the
+  rarity frame, all one width (124px); every `.place-unit` is one width now.
