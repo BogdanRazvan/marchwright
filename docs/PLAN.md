@@ -2900,3 +2900,8 @@ its rows of earth showing through.
 - The line pill above the shop is split in two bars side by side (`.lineup-bars`): your line with the
   board slot (gold still hangs to its left) on the left, the enemy count and the ground on the right.
   The "vs" is gone.
+
+## Change: faded places ahead on the map (2026-12-08)
+
+- On the explorer map, places further ahead (not open to pick, not walked) draw at 0.7 opacity, so the
+  next picks stand out.
