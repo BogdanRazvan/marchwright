@@ -2776,3 +2776,11 @@ its rows of earth showing through.
 - Herds spread out: each beast wanders its own slice of the pasture, and any two closer than a body's
   length (0.8 for cows, 0.6 for sheep) step apart, kept inside the pasture. `tests/landLife.test.ts`
   checks no two stand closer than 0.55 over five minutes in each season.
+
+## Change: a tidier bench (2026-12-07, design pick A "Tidy slabs")
+
+- The 3D bench's 8 slabs drop from bright paper to the board's sand tone, so the units on them read first.
+- A taken slot is a solid slab with an ink square; an empty slot is a thin, half-clear slab with a dashed ink
+  outline. A soft contact shadow sits each slab on the ground.
+- The look lives in `BENCH_LOOK` (`src/render3d/benchLook.ts`); `BattleView3D.showLineup` marks which slots are
+  taken. Picked from 20 options on the bench design page.

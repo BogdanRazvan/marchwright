@@ -38,13 +38,12 @@ import {
   HalfFloatType,
   Plane,
   Raycaster,
-  BoxGeometry,
-  MeshStandardMaterial,
   OrthographicCamera,
   DepthTexture,
   type Camera,
   type Texture,
 } from 'three';
+import { benchTaken, buildBenchSlots, type BenchSlots } from './benchLook';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -87,7 +86,7 @@ import {
   type DeathPlan,
 } from '../art/reaction';
 import { BodyRig, restDrive, type RigDrive } from './bodyRig';
-import { createWorldLook, inkArena, maskFloor } from './ink';
+import { createWorldLook, inkArena } from './ink';
 import { buildTerrain, disposeTerrain } from './terrain';
 import { StunStars } from './dizzy';
 import {
@@ -723,7 +722,7 @@ export class BattleView3D {
   private hoverTile: Mesh | null = null;
   /** Lineup mode: the spots lit while something is dragged (where it may go). */
   private readonly glowTiles: Mesh[] = [];
-  private benchGroup: Group | null = null;
+  private benchSlots: BenchSlots | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floor = new Plane(new Vector3(0, 1, 0), -0.06);
   /**
@@ -1108,6 +1107,12 @@ export class BattleView3D {
         this.removeUnit(u);
         this.units.delete(k);
       }
+    this.benchSlots?.setTaken(
+      benchTaken(
+        this.benchSize,
+        list.map((l) => l.spot),
+      ),
+    );
     this.lineupShown = true;
   }
 
@@ -1236,31 +1241,13 @@ export class BattleView3D {
   /** The bench row: one raised paper slab per slot with an ink rim, a shelf on the board's edge (spec 0085). */
   private buildBench(): void {
     if (this.benchSize <= 0) return;
-    const group = new Group();
-    const slab = new MeshStandardMaterial({ color: 0xd8c7a0, roughness: 0.9, metalness: 0 });
-    const rim = new MeshBasicMaterial({
-      color: 0x2a1f12,
-      transparent: true,
-      opacity: 0.45,
-      depthWrite: false,
-    });
-    const geo = new BoxGeometry(0.9, 0.08, 0.9);
-    const rimGeo = new RingGeometry(0.4, 0.43, 4, 1, Math.PI / 4);
-    for (let i = 0; i < this.benchSize; i++) {
+    const at = Array.from({ length: this.benchSize }, (_, i) => {
       const c = this.spotCell({ kind: 'bench', index: i });
       this.cellToWorld(c.x, c.y, this.v);
-      const m = new Mesh(geo, slab);
-      m.position.set(this.v.x, 0.04, this.v.z);
-      m.receiveShadow = true;
-      group.add(m);
-      const r = new Mesh(rimGeo, rim);
-      r.rotation.x = -Math.PI / 2;
-      r.position.set(this.v.x, 0.085, this.v.z);
-      group.add(r);
-    }
-    maskFloor(group, this.worldLook);
-    this.scene.add(group);
-    this.benchGroup = group;
+      return { x: this.v.x, z: this.v.z };
+    });
+    this.benchSlots = buildBenchSlots(at, this.worldLook);
+    this.scene.add(this.benchSlots.group);
   }
 
   /**
@@ -1473,15 +1460,7 @@ export class BattleView3D {
     this.marks.clear();
     this.clearRunes();
     if (this.hoverTile) disposeMesh(this.hoverTile);
-    if (this.benchGroup) {
-      const first = this.benchGroup.children[0] as Mesh | undefined;
-      const last = this.benchGroup.children[1] as Mesh | undefined;
-      for (const m of [first, last]) {
-        m?.geometry.dispose();
-        (m?.material as Material | undefined)?.dispose();
-      }
-      this.benchGroup.removeFromParent();
-    }
+    this.benchSlots?.dispose();
     this.handles.clear();
     this.fx.dispose();
     this.sfx.dispose();
