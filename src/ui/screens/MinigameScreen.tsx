@@ -5,6 +5,7 @@ import { Gold, Icon } from '../components/Icon';
 import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
 import { stars } from '../format';
 import { useGame } from '../store';
+import { useFitScreen } from '../fit';
 import { Archery } from '../minigames/Archery';
 import { Arrows } from '../minigames/Arrows';
 import { Bones, DieFace } from '../minigames/Bones';
@@ -77,6 +78,7 @@ export function MinigameScreen() {
   const { ctx, run, dispatch } = useGame();
   const [side, setSide] = useState<0 | 1 | null>(null);
   const [pick, setPick] = useState<UnitUid | null>(null);
+  const fitRef = useFitScreen<HTMLDivElement>();
   const finish = useCallback((score: number) => void dispatch({ type: 'minigameFinish', score }), [dispatch]);
   const here = run?.phase.kind === 'minigame' ? `${run.seed}:${run.phase.node}` : null;
   const skill = run?.phase.kind === 'minigame' && isSkillGame(run.phase.game) ? run.phase.game : null;
@@ -442,6 +444,7 @@ export function MinigameScreen() {
   return (
     <div className="screen center event-screen event-overlay">
       <div
+        ref={fitRef}
         className={`event-card event-hand minigame-card ${panel ? 'panel-game' : ''}`}
         role="dialog"
         aria-modal="true"

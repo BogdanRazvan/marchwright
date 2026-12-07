@@ -4,6 +4,7 @@ import { Gold, Icon } from '../components/Icon';
 import { RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
 import { stars } from '../format';
 import { useGame } from '../store';
+import { useFitScreen } from '../fit';
 import '../places.css';
 
 /**
@@ -13,6 +14,7 @@ import '../places.css';
  */
 export function SiegeScreen() {
   const { ctx, run, dispatch } = useGame();
+  const fitRef = useFitScreen<HTMLDivElement>();
   if (!run || run.phase.kind !== 'siege') return null;
   const sg = run.phase;
   const db = ctx.content.db;
@@ -29,6 +31,7 @@ export function SiegeScreen() {
   return (
     <div className="screen center event-screen event-overlay">
       <div
+        ref={fitRef}
         className="event-card event-hand siege-card"
         role="dialog"
         aria-modal="true"

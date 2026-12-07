@@ -2820,3 +2820,7 @@ its rows of earth showing through.
   title and line on top, and its choices as a hand of cards (Hold the walls with If you win and If you lose
   rows; Leave with what is banked, or Collect and march on after the last wave). Its unit tiles keep the
   rarity frame, all one width (124px); every `.place-unit` is one width now.
+- Every event-style dialog (event, minigame, siege) fits one screen, so players never scroll: one too tall
+  for its screen shrinks to fit (`useFitScreen`, `src/ui/fit.ts`, the CSS `scale` property and margins that
+  give back the space), down to 60% (`FIT_MIN`); past that the screen scrolls. The dialog no longer scrolls
+  inside itself.

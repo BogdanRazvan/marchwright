@@ -19,6 +19,7 @@ import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '
 import { WarbandNotes } from '../components/WarbandNotes';
 import { stars } from '../format';
 import { useGame } from '../store';
+import { useFitScreen } from '../fit';
 import '../places.css';
 
 /**
@@ -29,6 +30,7 @@ import '../places.css';
 export function EventScreen() {
   const { ctx, run, dispatch } = useGame();
   const [picking, setPicking] = useState<number | null>(null);
+  const fitRef = useFitScreen<HTMLDivElement>();
   if (!run || run.phase.kind !== 'event') return null;
   const ph = run.phase;
   const ev = ctx.content.db.events[ph.event];
@@ -38,7 +40,13 @@ export function EventScreen() {
   const pickFor = picking !== null && ph.chosen === null ? choices[picking] : undefined;
   return (
     <div className="screen center event-screen event-overlay">
-      <div className="event-card event-hand" role="dialog" aria-modal="true" aria-labelledby="event-title">
+      <div
+        ref={fitRef}
+        className="event-card event-hand"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-title"
+      >
         <header className="event-top">
           <h1 id="event-title">{ev.title}</h1>
           <p className="event-text">{ph.rolled?.kind === 'band' ? bandText(ph.rolled) : ev.text}</p>
