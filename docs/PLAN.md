@@ -2933,3 +2933,12 @@ its rows of earth showing through.
   No terrain changed nothing: the bot's siege waves never drew any. The climb costs at most 1.8 points a
   wave, inside the 3 point limit, so `waveBudget` stays [1.0, 1.3, 1.6]. `match-model` was not rerun: the
   climb only applies to siege waves, and the even-match bank holds plain fights.
+
+## Change: loss streak gold (2026-12-08, spec 0098)
+
+- A second loss in a row on battle, elite and boss nodes pays `recruit.lossStreakGold` (1) more than
+  `lossGold` (2), and so does every loss after it; a win clears the streak. Place fights do not count. A
+  toast says "Loss streak: +1 gold".
+- Balance (`npm run sim -- --runs 500`, seeds 1 to 500): win rate 36.4% before, 36.8% after (act 1
+  cleared 60.8% → 60.4%). Inside noise, so nothing else was retuned. `match-model` was not rerun: battle
+  balance is unchanged.

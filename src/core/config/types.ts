@@ -186,6 +186,8 @@ export interface GameConfig {
       readonly eliteBonus: number;
       /** Gold on a loss. */
       readonly lossGold: number;
+      /** More on a loss that follows another loss (spec 0098): the second in a row and after. */
+      readonly lossStreakGold: number;
     };
   };
   readonly shop: {

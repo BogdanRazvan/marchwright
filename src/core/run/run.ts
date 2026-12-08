@@ -771,7 +771,9 @@ function battleReward(
   }
   if (!won) {
     const base = ctx.config.run.loss.goldOnLoss ? (elite ? econ.eliteGold : econ.battleGold) : 0;
-    return { gold: base + rc.lossGold, item: null };
+    // Spec 0098: a loss right after a loss on the march pays a little more.
+    const streak = !context && (s.lossStreak ?? 0) > 0 ? rc.lossStreakGold : 0;
+    return { gold: base + rc.lossGold + streak, item: null, ...(streak > 0 ? { lossStreak: streak } : {}) };
   }
   if (node.type === 'boss') return { gold: econ.bossGold, item: null };
   // An elite win also gives one component, picked for you; a site's lord an item a tier better (spec 0071).
@@ -836,6 +838,11 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   }
   // A minigame's fight (spec 0059 step 5): back to its panel; no health, no battle count.
   if (prev?.minigame) return settleMinigame(ctx, s, prev.minigame, won);
+  // The loss streak (spec 0098) counts the march's own fights only: battle, elite and boss nodes.
+  if (!prev?.context) {
+    if (won) delete s.lossStreak;
+    else s.lossStreak = (s.lossStreak ?? 0) + 1;
+  }
   // The bounty's target fought (spec 0059 step 4): paid above when won, forfeit when lost.
   if (s.bounty?.target === nodeId && !prev?.context) {
     if (won) s.bounty = null;

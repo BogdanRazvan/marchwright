@@ -192,6 +192,8 @@ export const config: GameConfig = {
       winGold: { base: 2, everyFloors: 14, max: 3 },
       eliteBonus: 1,
       lossGold: 2,
+      // Spec 0098: a second loss in a row (and every one after) pays this much more.
+      lossStreakGold: 1,
       offerSize: 5,
       rerollCost: 1,
     },

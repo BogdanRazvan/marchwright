@@ -129,7 +129,39 @@ describe('run flow', () => {
     // No reward screen (spec 0037): the loss gold is paid and the map comes back.
     expect(s.gold).toBe(gold + ctx.config.economy.recruit.lossGold);
     expect(s.phase.kind).toBe('map');
+    // The first loss starts a streak but pays no streak gold (spec 0098).
+    expect(s.lossStreak).toBe(1);
     expect(s.stats.healthLostByFloor[1]).toBe(loss?.total);
+  });
+
+  // Spec 0098: a loss right after a loss pays lossStreakGold more; a win clears the streak.
+  function fightFirstNode(streak: number, win: boolean): { before: RunState; after: RunState } {
+    let s = withRoster([unit('squire', { kind: 'board', x: 0, y: 6 })], { lossStreak: streak });
+    s = ok(s, { type: 'chooseNode', node: s.map.start[0]! });
+    if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
+    const enemy = win
+      ? []
+      : s.phase.enemy.map((e) => ({ ...e, star: 3, items: ['titan_heart', 'giantslayer'] }));
+    s = { ...s, phase: { ...s.phase, enemy } };
+    const before = ok(s, { type: 'startBattle' });
+    expect(before.phase.kind === 'battle' && before.phase.won).toBe(win);
+    return { before, after: ok(before, { type: 'finishBattle' }) };
+  }
+
+  it('a second loss in a row pays the loss streak gold, and a third too', () => {
+    const rc = ctx.config.economy.recruit;
+    for (const streak of [1, 2]) {
+      const { before, after } = fightFirstNode(streak, false);
+      const reward = before.phase.kind === 'battle' ? before.phase.reward : null;
+      expect(reward?.lossStreak).toBe(rc.lossStreakGold);
+      expect(after.gold).toBe(before.gold + rc.lossGold + rc.lossStreakGold);
+      expect(after.lossStreak).toBe(streak + 1);
+    }
+  });
+
+  it('a win clears the loss streak', () => {
+    const { after } = fightFirstNode(2, true);
+    expect(after.lossStreak).toBeUndefined();
   });
 
   it('losing to the boss ends the run regardless of health', () => {

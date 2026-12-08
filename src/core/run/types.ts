@@ -207,6 +207,8 @@ export interface BattleReward {
   readonly bounty?: { readonly gold: number; readonly item: ItemId | null };
   /** Gold for beating the traveler who joined the enemy (spec 0095), included in `gold`. */
   readonly traveler?: number;
+  /** Gold for losing again right after a loss (spec 0098), included in `gold`. */
+  readonly lossStreak?: number;
 }
 
 /** A lost fight's health cost and how it adds up, for the result screen (spec 0059 step 1). */
@@ -422,6 +424,8 @@ export interface RunState {
   readonly takenGates: readonly NodeId[];
   /** The last fight event met (spec 0095): the next one is never the same kind. */
   readonly lastFightEvent?: FightEventKind;
+  /** Losses in a row on the march's own fights (spec 0098); a win clears it. Absent means none. */
+  readonly lossStreak?: number;
   readonly phase: Phase;
   readonly stats: RunStats;
 }
