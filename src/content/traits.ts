@@ -220,16 +220,16 @@ export const traits: Record<string, TraitDef> = {
       tier({
         count: 2,
         appliesTo: 'allAllies',
-        description: 'Your units gain {stats.flat.abilityPower} ability power.',
-        stats: { flat: { abilityPower: 35 } },
+        description: 'Your units have a {stats.flat.doubleCastChance%} chance to cast their skill twice.',
+        stats: { flat: { doubleCastChance: 0.4 } },
       }),
       tier({
         count: 4,
         appliesTo: 'allAllies',
         description:
-          'Your units gain {stats.flat.abilityPower} ability power; Mystics also start with {memberStats.flat.startingMana} more mana.',
-        stats: { flat: { abilityPower: 45 } },
-        memberStats: { flat: { startingMana: 20 } },
+          'Your units have a {stats.flat.doubleCastChance%} chance to cast their skill twice; Mystics {memberStats.flat.doubleCastChance%} more, and start with {memberStats.flat.startingMana} more mana.',
+        stats: { flat: { doubleCastChance: 0.4 } },
+        memberStats: { flat: { doubleCastChance: 0.3, startingMana: 20 } },
       }),
     ],
   },

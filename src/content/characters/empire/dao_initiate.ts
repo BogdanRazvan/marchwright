@@ -73,7 +73,7 @@ export default defineCharacter({
       id: 'dao_blessing',
       name: 'Blessing of the Way',
       description:
-        'Target: [frost:{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0}s]. Top star ally: [buff:+{1.0.buff.stats.pct.attackDamage}% damage, +{1.0.buff.stats.flat.abilityPower} AP] for [time:{1.0}s].',
+        'Target: [frost:{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0}s]. Top star ally: [buff:+{1.0.buff.stats.pct.attackDamage}% damage, +{1.0.buff.stats.pct.manaGainMult}% mana gain] for [time:{1.0}s].',
       headline: 'Slow and bless',
       steps: [
         {
@@ -99,7 +99,7 @@ export default defineCharacter({
                 id: 'dao_blessing',
                 durationSec: 5,
                 stacking: 'refresh',
-                stats: { pct: { attackDamage: 30 }, flat: { abilityPower: 30 } },
+                stats: { pct: { attackDamage: 30, manaGainMult: 30 } },
               },
             },
           ],

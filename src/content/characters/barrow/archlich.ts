@@ -104,7 +104,6 @@ export default defineCharacter({
               damageType: 'magic',
               amount: {
                 flat: 380,
-                ap: true,
               },
             },
           ],

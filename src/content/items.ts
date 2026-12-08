@@ -17,7 +17,8 @@ export const components = {
   iron_plate: component('iron_plate', 'Iron Plate', { flat: { armor: 20 } }, 'A plain component.'),
   heartstone: component('heartstone', 'Heartstone', { flat: { maxHp: 150 } }, 'A plain component.'),
   quickfeather: component('quickfeather', 'Quickfeather', { pct: { attackSpeed: 12 } }, 'A plain component.'),
-  focus_shard: component('focus_shard', 'Focus Shard', { flat: { abilityPower: 15 } }, 'A plain component.'),
+  // Spec 0103: no ability power. Mana gain brings every skill round sooner, whatever it does.
+  focus_shard: component('focus_shard', 'Focus Shard', { pct: { manaGainMult: 15 } }, 'A plain component.'),
   mana_vial: component('mana_vial', 'Mana Vial', { flat: { startingMana: 15 } }, 'A plain component.'),
 } satisfies Record<string, ItemDef>;
 
@@ -365,9 +366,13 @@ export const combinedItems = [
       },
     ],
   }),
-  combined('archmages_orb', "Archmage's Orb", ['focus_shard', 'focus_shard'], 'Large extra ability power.', {
-    stats: { flat: { abilityPower: 40 } },
-  }),
+  combined(
+    'archmages_orb',
+    "Archmage's Orb",
+    ['focus_shard', 'focus_shard'],
+    'Much more mana from every source: its skill comes round far sooner.',
+    { stats: { pct: { manaGainMult: 20 } } },
+  ),
   combined(
     'frost_sigil',
     'Frost Sigil',

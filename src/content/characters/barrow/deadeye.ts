@@ -71,7 +71,7 @@ export default defineCharacter({
         {
           target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 140, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 140 } },
             { type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } },
           ],
         },

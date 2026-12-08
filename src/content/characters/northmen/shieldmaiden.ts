@@ -85,7 +85,7 @@ export default defineCharacter({
         },
         {
           target: { kind: 'self' },
-          effects: [{ type: 'shield', amount: { flat: 350, ap: true }, durationSec: 4 }],
+          effects: [{ type: 'shield', amount: { flat: 350 }, durationSec: 4 }],
         },
       ],
     },

@@ -106,7 +106,6 @@ export default defineCharacter({
               type: 'shield',
               amount: {
                 flat: 550,
-                ap: true,
               },
               durationSec: 4,
             },

@@ -104,9 +104,9 @@ export default defineCharacter({
               durationSec: 5,
               step: [
                 { type: 'root', durationSec: 2 },
-                { type: 'damage', damageType: 'magic', amount: { flat: 360, ap: true } },
+                { type: 'damage', damageType: 'magic', amount: { flat: 360 } },
               ],
-              burst: [{ type: 'damage', damageType: 'magic', amount: { flat: 310, ap: true } }, frost(35, 2)],
+              burst: [{ type: 'damage', damageType: 'magic', amount: { flat: 310 } }, frost(35, 2)],
               manaOnTrigger: 20,
             },
           ],

@@ -280,7 +280,6 @@ export function UnitTooltip({
             headline={d.passive.headline}
             line={describe(d.passive.description, d.passive, 'triggers', {
               level: d.stars,
-              abilityPower: 0,
               ailments: ctx.config.ailments,
             })}
           />
@@ -295,7 +294,6 @@ export function UnitTooltip({
             headline={ab.headline}
             line={describe(ab.description, ab, 'ability', {
               level: d.stars,
-              abilityPower: s?.abilityPower ?? 0,
               ailments: ctx.config.ailments,
             })}
           />
@@ -344,7 +342,6 @@ export function ItemTooltip({ id }: { id: ItemId }) {
   const mods = formatMods(it.stats);
   const text = describe(it.description, it, 'triggers', {
     level: 1,
-    abilityPower: 0,
     ailments: ctx.config.ailments,
   });
   return (
@@ -447,7 +444,6 @@ export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number })
             <b>({thresholdLabel(th)})</b>{' '}
             {describe(th.description, th, 'triggers', {
               level: 1,
-              abilityPower: 0,
               ailments: ctx.config.ailments,
             })}
             {mods.length > 0 && <span className="dim"> {mods.join(', ')}</span>}

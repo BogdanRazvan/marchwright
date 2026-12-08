@@ -32,7 +32,6 @@ export const STAT_KEYS: readonly StatKey[] = [
   'magicPen',
   'maxMana',
   'startingMana',
-  'abilityPower',
   'moveSpeed',
   'damageReductionFlat',
   'dodgeChance',

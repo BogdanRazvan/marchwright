@@ -110,7 +110,7 @@ highest one met applies. Most bonuses reach the whole team; some give the trait'
 | Eastern Dynasty | faction | exactly 3 | attack speed for all; more, plus dodge, for its own units          |
 | Vanguard        | class   | 2+, 4+    | a shield at battle start for all; Vanguards get more at 4          |
 | Blade           | class   | 2+, 4+    | a chance to strike again for all; Blades roll a second chance at 4 |
-| Mystic          | class   | 2+, 4+    | ability power for all; Mystics start with more mana at 4           |
+| Mystic          | class   | 2+, 4+    | skills may cast twice for all; at 4 Mystics more, and more mana    |
 | Marksman        | class   | 2+        | more attack damage per cell to the target for all                  |
 
 Damage types: physical (reduced by armor), magic (reduced by magic resist), true (never reduced).

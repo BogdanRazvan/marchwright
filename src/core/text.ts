@@ -21,8 +21,6 @@ import { atLevel } from './scalar';
 export interface TextOpts {
   /** Unit level (stars) for per-level values. */
   readonly level: number;
-  /** Ability power of the unit, for amounts flagged `ap`. */
-  readonly abilityPower: number;
   /** Element rules from config, for `{ailment.*}` tokens (spec 0055). */
   readonly ailments: Readonly<Record<AilmentElement, AilmentRule>>;
 }
@@ -55,11 +53,10 @@ function isEffect(v: unknown): v is Effect {
 }
 
 export function formatAmount(a: Amount, o: TextOpts): string {
-  const mult = a.ap ? 1 + o.abilityPower / 100 : 1;
   const parts: string[] = [];
-  if (a.flat !== undefined) parts.push(round1(atLevel(a.flat, o.level) * mult));
+  if (a.flat !== undefined) parts.push(round1(atLevel(a.flat, o.level)));
   if (a.pct) {
-    const pct = `${round1(atLevel(a.pct.value, o.level) * mult)}% of ${SOURCE_LABEL[a.pct.of]}`;
+    const pct = `${round1(atLevel(a.pct.value, o.level))}% of ${SOURCE_LABEL[a.pct.of]}`;
     parts.push(parts.length ? `(+${pct})` : pct);
   }
   return parts.join(' ');

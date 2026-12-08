@@ -101,7 +101,7 @@ export default defineCharacter({
                           {
                             type: 'damage',
                             damageType: 'physical',
-                            amount: { pct: { of: 'selfAttackDamage', value: 150 }, ap: true },
+                            amount: { pct: { of: 'selfAttackDamage', value: 150 } },
                           },
                         ],
                       },

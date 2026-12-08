@@ -260,7 +260,8 @@
   border: 0;
   cursor: pointer;
 }
-.ta-item:disabled {
+.ta-item:disabled,
+.ta-item[aria-disabled='true'] {
   opacity: 0.35;
   cursor: default;
 }

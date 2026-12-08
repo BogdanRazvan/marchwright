@@ -87,12 +87,12 @@ export default defineCharacter({
           effects: [
             {
               type: 'shield',
-              amount: { flat: 338, ap: true },
+              amount: { flat: 338 },
               durationSec: 6,
               onBreak: [
                 {
                   target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
-                  effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 140, ap: true } }],
+                  effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 140 } }],
                 },
               ],
             },

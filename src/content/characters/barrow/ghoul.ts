@@ -100,7 +100,6 @@ export default defineCharacter({
               damageType: 'physical',
               amount: {
                 flat: 240,
-                ap: true,
               },
             },
           ],

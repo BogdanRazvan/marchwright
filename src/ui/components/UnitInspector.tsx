@@ -153,7 +153,6 @@ export function UnitInspector({
               headline={d.passive.headline}
               line={describe(d.passive.description, d.passive, 'triggers', {
                 level: d.stars,
-                abilityPower: 0,
                 ailments: ctx.config.ailments,
               })}
             />
@@ -168,7 +167,6 @@ export function UnitInspector({
               headline={ab.headline}
               line={describe(ab.description, ab, 'ability', {
                 level: d.stars,
-                abilityPower: stats?.abilityPower ?? 0,
                 ailments: ctx.config.ailments,
               })}
             />

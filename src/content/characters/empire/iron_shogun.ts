@@ -86,7 +86,7 @@ export default defineCharacter({
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 320 } },
             { type: 'taunt', durationSec: 3 },
           ],
         },

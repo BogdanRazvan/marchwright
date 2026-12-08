@@ -70,7 +70,7 @@ export function unitPower(ctx: GameCtx, model: MatchModel, u: TestUnit, side: re
   if (!s) return 0;
   const K = ctx.config.battle.armorConstant;
   const ehp = s.maxHp * (1 + (s.armor + s.magicResist) / (2 * K));
-  const dps = s.attackDamage * s.attackSpeed * (1 + s.abilityPower / 100);
+  const dps = s.attackDamage * s.attackSpeed;
   let f = model.units[u.def] ?? 1;
   for (const it of u.items) f *= model.items[it] ?? 1;
   return Math.sqrt(Math.max(0, ehp) * Math.max(0, dps)) * f;

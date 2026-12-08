@@ -83,7 +83,7 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 170, ap: true } }],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 170 } }],
         },
       ],
     },

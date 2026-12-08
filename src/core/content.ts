@@ -33,7 +33,7 @@ export class ContentError extends Error {
 /** Validate cross references and invariants, then build lookup indexes. Throws ContentError. */
 export function buildContentIndex(db: ContentDb, config: GameConfig): ContentIndex {
   const p: string[] = [];
-  const opts = { level: 1, abilityPower: 0, ailments: config.ailments };
+  const opts = { level: 1, ailments: config.ailments };
 
   const checkSteps = (where: string, steps: readonly EffectStep[]): void => {
     if (steps.length === 0) p.push(`${where}: no steps`);

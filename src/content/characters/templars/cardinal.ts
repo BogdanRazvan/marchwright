@@ -85,7 +85,7 @@ export default defineCharacter({
         {
           target: { kind: 'row', team: 'allies', maxDistance: 6, max: 3 },
           effects: [
-            { type: 'heal', amount: { flat: 1250, ap: true, split: true } },
+            { type: 'heal', amount: { flat: 1250, split: true } },
             {
               type: 'buff',
               buff: {

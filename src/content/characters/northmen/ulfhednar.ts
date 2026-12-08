@@ -91,15 +91,15 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } }, frost(60)],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320 } }, frost(60)],
         },
         {
           target: { kind: 'nearest', team: 'enemies', ranged: true },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } }, frost(60)],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320 } }, frost(60)],
         },
         {
           target: { kind: 'random', team: 'enemies', count: 1 },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320, ap: true } }, frost(60)],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 320 } }, frost(60)],
         },
       ],
     },

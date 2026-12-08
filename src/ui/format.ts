@@ -26,7 +26,6 @@ const LABELS: Record<StatKey, string> = {
   magicPen: 'Magic penetration',
   maxMana: 'Max mana',
   startingMana: 'Starting mana',
-  abilityPower: 'Ability power',
   moveSpeed: 'Move speed',
   turnSpeed: 'Turn speed',
   damageTakenFromOthers: 'Damage taken from others',
@@ -99,7 +98,6 @@ export function formatMods(mods: StatMods): string[] {
     else if (k === 'manaGainMult' || k === 'manaFromDamageMult')
       out.push(`${sign}${r1(v * 100)}% ${LABELS[k]}`);
     else if (
-      k === 'abilityPower' ||
       k === 'damagePerCell' ||
       k === 'rampAttackSpeed' ||
       k === 'rampCap' ||
@@ -151,7 +149,6 @@ export function statLines(s: Stats, tempo = 1, spread = 0): StatLine[] {
     ...(s.manaRegen ? [{ label: 'Mana regen', value: `${r1(s.manaRegen)}/s` }] : []),
     ...(s.damagePerCell ? [{ label: 'Damage per cell', value: `+${r1(s.damagePerCell)}%` }] : []),
     { label: 'Mana', value: `${r1(Math.min(s.startingMana, s.maxMana))}/${r1(s.maxMana)}` },
-    ...(s.abilityPower ? [{ label: 'Ability power', value: `${r1(s.abilityPower)}%` }] : []),
     ...(s.dodgeChance ? [{ label: 'Dodge', value: `${r1(s.dodgeChance * 100)}%` }] : []),
     ...(s.duelDodge ? [{ label: 'Dodge one on one', value: `+${r1(s.duelDodge * 100)}%` }] : []),
     ...(s.blockFirstAttacks ? [{ label: 'Blocks from each foe', value: r1(s.blockFirstAttacks) }] : []),

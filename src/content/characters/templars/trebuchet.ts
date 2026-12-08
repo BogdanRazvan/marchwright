@@ -63,7 +63,7 @@ export default defineCharacter({
               radius: 2,
               delaySec: 1,
               effects: [
-                { type: 'damage', damageType: 'physical', amount: { flat: 520, ap: true } },
+                { type: 'damage', damageType: 'physical', amount: { flat: 520 } },
                 { type: 'stun', durationSec: 1.5 },
               ],
             },

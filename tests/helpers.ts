@@ -23,7 +23,7 @@ const zap: AbilityDef = {
   steps: [
     {
       target: { kind: 'currentTarget' },
-      effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 220, ap: true } }],
+      effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 220 } }],
     },
   ],
 };

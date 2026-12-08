@@ -25,8 +25,6 @@ export type AmountSource =
 export interface Amount {
   readonly flat?: Scalar;
   readonly pct?: { readonly of: AmountSource; readonly value: Scalar };
-  /** Multiply by (1 + abilityPower/100). Abilities set this; most item procs don't. */
-  readonly ap?: boolean;
   /** Divide the amount between the step's targets (a heal shared by a row). */
   readonly split?: boolean;
 }
@@ -152,7 +150,7 @@ export type Effect =
   | { readonly type: 'buff'; readonly buff: BuffSpec }
   /**
    * A stacking ailment (spec 0055): adds `stacks` (default 1) to the target's shared pile of this
-   * element. Each stack deals `dps` (with the applier's ability power) and credits the applier; the
+   * element. Each stack deals `dps` and credits the applier; the
    * element's cap, length, damage type and slow come from config `ailments`.
    */
   | {

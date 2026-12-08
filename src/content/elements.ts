@@ -4,7 +4,7 @@ import type { Scalar } from '../core/ids';
 /**
  * Shared building blocks for faction content: per-level scaling and the four stacking ailments
  * (spec 0055). Each helper adds stacks to the target's shared pile of that element; every stack deals
- * `dps` (with ability power). Caps, lengths, damage types and slows live in config `ailments`.
+ * `dps`. Caps, lengths, damage types and slows live in config `ailments`.
  *
  *   fire   magic damage, 5 stacks
  *   frost  magic damage, 6 stacks, each slows attack and movement
@@ -19,7 +19,7 @@ export const lv = (base: number): number[] => [1, 1.7, 3.15, 5.85].map((k) => Ma
 export const lvSoft = (base: number): number[] =>
   [1, 1.1, 1.25, 1.5].map((k) => Math.round(base * k * 10) / 10);
 
-const dmg = (dps: Scalar): Amount => ({ flat: dps, ap: true });
+const dmg = (dps: Scalar): Amount => ({ flat: dps });
 
 type Ailment = Extract<Effect, { type: 'ailment' }>;
 
@@ -46,5 +46,5 @@ export const bleed = (dps: Scalar, stacks?: Scalar): Effect => ailment('bleed', 
 export const hit = (type: DamageType, amount: Scalar): Effect => ({
   type: 'damage',
   damageType: type,
-  amount: { flat: amount, ap: true },
+  amount: { flat: amount },
 });

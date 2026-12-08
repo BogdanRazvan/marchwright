@@ -179,10 +179,15 @@ describe('item effects', () => {
     expect(firstCastTick(r, uidOf(r, 't_caster'))).toBe(0);
   });
 
-  it("Archmage's Orb: large ability power", () => {
-    expect(stats('t_caster', ['archmages_orb']).abilityPower).toBe(70);
-    const r = battle([setup('t_zapper', 2, 3, { items: ['archmages_orb'] })], [setup('t_dummy', 2, 2)]);
-    expect(eventsOf(r, 'damage').find((d) => d.cause === 'ability')?.amount).toBe(374); // 220 * 1.7
+  it("Archmage's Orb: much more mana, so the skill comes sooner (spec 0103)", () => {
+    expect(stats('t_caster', ['archmages_orb']).manaGainMult).toBeCloseTo(1.5);
+    const plain = battle([setup('t_zapper', 2, 3)], [setup('t_dummy', 2, 2)]);
+    const orb = battle([setup('t_zapper', 2, 3, { items: ['archmages_orb'] })], [setup('t_dummy', 2, 2)]);
+    expect(firstCastTick(orb, uidOf(orb, 't_zapper'))).toBeLessThan(
+      firstCastTick(plain, uidOf(plain, 't_zapper')),
+    );
+    // No ability power: the skill hits for its own number.
+    expect(eventsOf(orb, 'damage').find((d) => d.cause === 'ability')?.amount).toBe(220);
   });
 
   it('Frost Sigil: ability damage chills', () => {
@@ -208,7 +213,7 @@ describe('item effects', () => {
     expect(stats('t_striker', ['iron_plate']).armor).toBe(base.armor + 20);
     expect(stats('t_striker', ['heartstone']).maxHp).toBe(base.maxHp + 150);
     expect(stats('t_striker', ['quickfeather']).attackSpeed).toBeCloseTo(base.attackSpeed * 1.12);
-    expect(stats('t_striker', ['focus_shard']).abilityPower).toBe(15);
+    expect(stats('t_striker', ['focus_shard']).manaGainMult).toBeCloseTo(1.15);
     expect(stats('t_striker', ['mana_vial']).startingMana).toBe(15);
   });
 });

@@ -82,7 +82,7 @@ export default defineCharacter({
         {
           target: { kind: 'area', center: 'densest', radius: 1, team: 'enemies' },
           effects: [
-            { type: 'damage', damageType: 'magic', amount: { flat: 150, ap: true } },
+            { type: 'damage', damageType: 'magic', amount: { flat: 150 } },
             { type: 'ailment', element: 'frost', dps: { flat: 20 } },
           ],
         },

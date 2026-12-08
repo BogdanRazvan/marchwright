@@ -90,7 +90,7 @@ export default defineCharacter({
         {
           target: { kind: 'farthest', team: 'enemies' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 480, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 480 } },
             bleed(90),
             { type: 'pull', cells: 3 },
           ],
@@ -104,7 +104,7 @@ export default defineCharacter({
             includeCenter: false,
             max: 2,
           },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 200, ap: true } }, frost(50)],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 200 } }, frost(50)],
         },
       ],
     },

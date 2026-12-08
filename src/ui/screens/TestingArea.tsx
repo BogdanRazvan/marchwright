@@ -7,6 +7,7 @@ import {
   BOARD_H,
   BOARD_W,
   HALF,
+  recipeFor,
   simulate,
   teamTraits,
   type BattleInput,
@@ -86,15 +87,17 @@ const BATCH_SIZES = [50, 200, 1000] as const;
  * What is being dragged: a unit from the list, or one already on the board. Kept here because a drag's
  * data can't be read until the drop.
  */
-let dragging: Pick = null;
+/** Or an item from the right-hand lists (spec 0101): `bench` is its index when it comes off the item bench. */
+type Dragged = Pick | { readonly kind: 'item'; readonly item: ItemId; readonly bench?: number };
+let dragging: Dragged = null;
 const DRAG_TYPE = 'application/x-marchwright-test';
 
-function startDrag(e: React.DragEvent, what: NonNullable<Pick>): void {
+function startDrag(e: React.DragEvent, what: NonNullable<Dragged>): void {
   dragging = what;
   e.dataTransfer.setData(DRAG_TYPE, '1');
-  e.dataTransfer.effectAllowed = 'move';
-  // The portrait as the drag image, held by its middle.
-  const fig = (e.currentTarget as HTMLElement).querySelector('.portrait');
+  e.dataTransfer.effectAllowed = what.kind === 'item' ? 'copyMove' : 'move';
+  // The portrait (or the item's icon) as the drag image, held by its middle.
+  const fig = (e.currentTarget as HTMLElement).querySelector('.portrait, .item-icon');
   if (fig instanceof HTMLElement) e.dataTransfer.setDragImage(fig, fig.offsetWidth / 2, fig.offsetHeight / 2);
 }
 
@@ -234,6 +237,25 @@ export function TestingArea() {
     } else if (what?.kind === 'unit') {
       edit(move(setup, what.index, x, y));
       setPick({ kind: 'unit', index: what.index });
+    } else if (what?.kind === 'item') {
+      // Spec 0101: an item dropped on a unit. It fuses with a held item it makes something with, as in a
+      // run; else it takes a free slot. From the item bench, it leaves the bench.
+      const at = unitAt(setup, x, y);
+      const u = setup.units[at];
+      if (!u) return;
+      const held = u.items.findIndex((h) => recipeFor(ctx.content, h, what.item) !== undefined);
+      const out = held >= 0 ? recipeFor(ctx.content, u.items[held] ?? '', what.item) : undefined;
+      if (out === undefined && u.items.length >= ctx.config.run.itemSlots) return;
+      const items =
+        out !== undefined ? u.items.map((h, k) => (k === held ? out : h)) : [...u.items, what.item];
+      let next = update(setup, at, (v) => ({ ...v, items }));
+      if (what.bench !== undefined)
+        next = withBench(
+          next,
+          benchOf(next).filter((_, k) => k !== what.bench),
+        );
+      edit(next);
+      setPick({ kind: 'unit', index: at });
     }
   };
 
@@ -905,8 +927,14 @@ function UnitEditor({
           <button
             key={it.id}
             className="ta-item"
-            disabled={items.length >= slots}
-            onClick={() => onItems([...items, it.id])}
+            // Still draggable when this unit is full: it can go to another unit (spec 0101).
+            aria-disabled={items.length >= slots}
+            draggable
+            onDragStart={(e) => startDrag(e, { kind: 'item', item: it.id })}
+            onDragEnd={() => (dragging = null)}
+            onClick={() => {
+              if (items.length < slots) onItems([...items, it.id]);
+            }}
           >
             <ItemIcon id={it.id} size={40} />
           </button>
@@ -945,6 +973,9 @@ function BenchEditor({
           <button
             key={k}
             className="ta-item"
+            draggable
+            onDragStart={(e) => startDrag(e, { kind: 'item', item: it, bench: k })}
+            onDragEnd={() => (dragging = null)}
             onClick={() => onBench(bench.filter((_, j) => j !== k))}
             title={`${ctx.content.db.items[it]?.name ?? it}: click to take it off`}
           >
@@ -960,7 +991,17 @@ function BenchEditor({
       />
       <div className="ta-items ta-bench-list">
         {all.map((it) => (
-          <button key={it.id} className="ta-item" disabled={full} onClick={() => onBench([...bench, it.id])}>
+          <button
+            key={it.id}
+            className="ta-item"
+            aria-disabled={full}
+            draggable
+            onDragStart={(e) => startDrag(e, { kind: 'item', item: it.id })}
+            onDragEnd={() => (dragging = null)}
+            onClick={() => {
+              if (!full) onBench([...bench, it.id]);
+            }}
+          >
             <ItemIcon id={it.id} size={40} />
           </button>
         ))}

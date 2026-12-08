@@ -76,7 +76,6 @@ function TraitCard({
           const mods = formatMods(th.stats ?? {});
           const text = describe(th.description, th, 'triggers', {
             level: 1,
-            abilityPower: 0,
             ailments: ctx.config.ailments,
           });
           return (

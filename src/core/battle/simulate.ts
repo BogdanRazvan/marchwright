@@ -1854,7 +1854,6 @@ class Battle {
                     : prevDamage;
       v += (atLevel(a.pct.value, owner.level) / 100) * src;
     }
-    if (a.ap) v *= 1 + owner.stats.abilityPower / 100;
     if (a.split && pc.share !== undefined && pc.share > 1) v /= pc.share;
     return v;
   }

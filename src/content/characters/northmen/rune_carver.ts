@@ -94,9 +94,9 @@ export default defineCharacter({
               durationSec: 5,
               step: [
                 { type: 'root', durationSec: 1.5 },
-                { type: 'damage', damageType: 'magic', amount: { flat: 170, ap: true } },
+                { type: 'damage', damageType: 'magic', amount: { flat: 170 } },
               ],
-              burst: [{ type: 'damage', damageType: 'magic', amount: { flat: 145, ap: true } }, frost(20, 2)],
+              burst: [{ type: 'damage', damageType: 'magic', amount: { flat: 145 } }, frost(20, 2)],
             },
           ],
         },

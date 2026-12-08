@@ -31,7 +31,6 @@ export const config: GameConfig = {
       minRange: 0,
       damageTakenFromOthers: 1,
       startingMana: 0,
-      abilityPower: 0,
       moveSpeed: 1.6,
       damageReductionFlat: 0,
       dodgeChance: 0,

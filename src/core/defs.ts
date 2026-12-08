@@ -151,7 +151,7 @@ export interface AbilityDef {
   readonly name: string;
   /**
    * Tooltip template. `{s.e}` inserts step s / effect e's main number at the unit's
-   * level and AP. Numbers are never hand-typed.
+   * level. Numbers are never hand-typed.
    */
   readonly description: string;
   /** Two to four words on what it does, shown bold above the description (spec 0051). */

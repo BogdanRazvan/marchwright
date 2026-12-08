@@ -48,7 +48,6 @@ export interface GameConfig {
       | 'minRange'
       | 'damageTakenFromOthers'
       | 'startingMana'
-      | 'abilityPower'
       | 'moveSpeed'
       | 'damageReductionFlat'
       | 'dodgeChance'

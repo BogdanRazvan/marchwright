@@ -56,7 +56,7 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3, reachable: true, fill: true },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 300, ap: true } }],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 300 } }],
         },
       ],
     },

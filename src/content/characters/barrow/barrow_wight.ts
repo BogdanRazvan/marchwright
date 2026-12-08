@@ -71,7 +71,7 @@ export default defineCharacter({
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 90, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 90 } },
             {
               type: 'buff',
               buff: {

@@ -99,7 +99,6 @@ export default defineCharacter({
               damageType: 'magic',
               amount: {
                 flat: 320,
-                ap: true,
               },
               lowHpBonusPct: 100,
             },

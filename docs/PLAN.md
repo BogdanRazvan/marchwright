@@ -3011,3 +3011,31 @@ The Combine modal is gone. No balance change.
   - The three-part items and the tier 4 items were not built in 500 bot runs.
 - **Match model:** `npm run match-model` was not run. The playtest files it rewrites have your
   uncommitted edits.
+
+## Change: no ability power (2026-12-08, spec 0103)
+
+- **What went:** the `abilityPower` stat and the `ap` flag on skill amounts. A skill's numbers are now
+  just its own.
+- **What replaces it:**
+  - Focus Shard: +15% mana gain.
+  - Archmage's Orb: +50% mana gain.
+  - Dao Initiate's blessing: +30% mana gain in place of +30 AP.
+  - Mystic 2: 40% double cast for all your units.
+  - Mystic 4: the same, plus Mystics get +30% more double cast and +20 starting mana.
+- **Why Mystic uses double cast, not mana gain:** any Mystic mana gain of 10% or more broke the healing
+  guard (spec 0010). Faster heal cycles cost the healers less overheal than bigger heals did.
+- **Testing area:** items now drag from its item lists and item bench onto units on its board.
+- **Before and after:**
+  - **sim (500 runs):**
+    - Win rate 35.6% before, 34.8% after.
+    - Act 1 cleared by 47.4% before, 45.4% after.
+    - A first pass with Mystic double cast for Mystics only gave 32.2%.
+  - **factions:**
+    - Mystic 2 is at 1.9% per slot. It was 2.3% before, and already weak, against a 3–5.5% band.
+    - Mystic 4 is at 4.0% (3.7% before).
+    - Everything else is unchanged and in band.
+  - **power:**
+    - Close to before.
+    - Cardinal goes from +0.26 to +0.35 over its cost peers.
+    - New outliers: Galdr Elder strong (+0.28) and Keening Queen weak (−0.25).
+- **Match model:** `npm run match-model` was not run. Its files hold your uncommitted edits.

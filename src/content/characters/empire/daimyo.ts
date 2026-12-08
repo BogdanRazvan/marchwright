@@ -91,7 +91,7 @@ export default defineCharacter({
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 420, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 420 } },
             { type: 'ailment', element: 'bleed', dps: { flat: 30 } },
             { type: 'knockback', cells: 1 },
           ],

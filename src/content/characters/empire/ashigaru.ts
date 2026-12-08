@@ -89,7 +89,7 @@ export default defineCharacter({
             {
               type: 'damage',
               damageType: 'physical',
-              amount: { flat: 120, ap: true },
+              amount: { flat: 120 },
             },
             {
               type: 'stepBack',

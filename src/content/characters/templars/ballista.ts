@@ -57,7 +57,7 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'line', team: 'enemies' },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 240, ap: true } }],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 240 } }],
         },
         {
           target: { kind: 'line', team: 'enemies', first: true },

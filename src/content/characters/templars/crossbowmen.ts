@@ -86,7 +86,7 @@ export default defineCharacter({
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'true', amount: { flat: 520, ap: true } },
+            { type: 'damage', damageType: 'true', amount: { flat: 520 } },
             { type: 'knockback', cells: 1, stunIfBlocked: 1 },
           ],
         },

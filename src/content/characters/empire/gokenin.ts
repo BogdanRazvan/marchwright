@@ -89,7 +89,7 @@ export default defineCharacter({
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 260, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 260 } },
             { type: 'ailment', element: 'bleed', dps: { flat: 45 } },
             { type: 'stepBack', to: 2 },
             { type: 'dropTarget' },

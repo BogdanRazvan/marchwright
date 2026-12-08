@@ -107,7 +107,6 @@ export default defineCharacter({
               damageType: 'magic',
               amount: {
                 flat: 300,
-                ap: true,
               },
             },
             { type: 'ailment', element: 'poison', dps: { flat: 45 }, burst: 1 },

@@ -91,7 +91,7 @@ export default defineCharacter({
             hurtOnly: true,
             fallbackSelf: true,
           },
-          effects: [{ type: 'leap' }, { type: 'shield', amount: { flat: 1000, ap: true }, durationSec: 4 }],
+          effects: [{ type: 'leap' }, { type: 'shield', amount: { flat: 1000 }, durationSec: 4 }],
         },
         {
           target: { kind: 'area', center: 'previous', radius: 1, team: 'enemies' },

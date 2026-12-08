@@ -93,15 +93,15 @@ export default defineCharacter({
             max: 2,
           },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 220, ap: true } },
-            { type: 'ailment', element: 'bleed', dps: { flat: 40, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 220 } },
+            { type: 'ailment', element: 'bleed', dps: { flat: 40 } },
           ],
         },
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 300, ap: true } },
-            { type: 'ailment', element: 'bleed', dps: { flat: 40, ap: true } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 300 } },
+            { type: 'ailment', element: 'bleed', dps: { flat: 40 } },
             { type: 'knockback', cells: 1 },
           ],
         },

@@ -21,8 +21,6 @@ export interface Stats {
   magicPen: number;
   maxMana: number;
   startingMana: number;
-  /** Percent. Ability amounts flagged `ap` are multiplied by (1 + abilityPower / 100). */
-  abilityPower: number;
   /** Cells per second. */
   moveSpeed: number;
   /**

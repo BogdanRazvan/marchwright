@@ -85,7 +85,7 @@ export default defineCharacter({
             {
               type: 'damage',
               damageType: 'physical',
-              amount: { flat: 90, ap: true },
+              amount: { flat: 90 },
               breakChill: { bonusPct: 100 },
             },
           ],

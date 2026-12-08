@@ -86,7 +86,7 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 80, ap: true } }, frost(20)],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 80 } }, frost(20)],
         },
       ],
     },

@@ -53,7 +53,6 @@ describe('content', () => {
       expect(
         describeText(a.description, a, 'ability', {
           level: u.stars,
-          abilityPower: 0,
           ailments: config.ailments,
         }),
       ).not.toMatch(/[{}]/);
@@ -228,7 +227,6 @@ describe('content', () => {
     for (const a of Object.values(contentDb.abilities)) {
       const text = describeText(a.description, a, 'ability', {
         level: 1,
-        abilityPower: 0,
         ailments: config.ailments,
       });
       expect(text).not.toMatch(/[{}]/);
@@ -237,20 +235,9 @@ describe('content', () => {
       expect(
         describeText(it.description, it, 'triggers', {
           level: 1,
-          abilityPower: 0,
           ailments: config.ailments,
         }),
       ).not.toMatch(/[{}]/);
     }
-    // Ability power scales the numbers a tooltip shows (the Marshal's Bulwark shield).
-    const bulwark = contentDb.abilities.bulwark!;
-    const at = (abilityPower: number): string =>
-      describeText(bulwark.description, bulwark, 'ability', {
-        level: 1,
-        abilityPower,
-        ailments: config.ailments,
-      });
-    expect(at(0)).toContain('338');
-    expect(at(50)).not.toBe(at(0));
   });
 });

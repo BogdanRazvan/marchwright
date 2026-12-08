@@ -7,7 +7,7 @@ import { describe as render, plainSkill, unknownMarks } from '../src/core/text';
 const units = Object.values(contentDb.units);
 const skills = units.flatMap((u) => {
   const a = contentDb.abilities[u.ability]!;
-  const lv = { level: u.stars, abilityPower: 0, ailments: config.ailments };
+  const lv = { level: u.stars, ailments: config.ailments };
   const out = [
     {
       who: `${u.id} ${a.id}`,
