@@ -1,162 +1,172 @@
-import { boardUnits, siegeGoesOn } from '../../core';
 import type { CSSProperties } from 'react';
-import { Gold, Icon } from '../components/Icon';
-import { RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
-import { stars } from '../format';
+import { boardUnits, siegeGoesOn } from '../../core';
+import { Icon } from '../components/Icon';
+import {
+  ItemIcon,
+  ItemTooltip,
+  RarityRibbon,
+  UnitPortrait,
+  UnitTooltip,
+  rarityVars,
+} from '../components/info';
+import { MapDialog } from '../components/MapDialog';
+import { Tip } from '../components/Tip';
+import { SIEGE_FIGHTS, stars } from '../format';
 import { useGame } from '../store';
-import { useFitScreen } from '../fit';
 import '../places.css';
 
+/** The three fights as a row of marks: taken, the next, to come (spec 0104). */
+function SiegeTrack({ fight }: { fight: number }) {
+  return (
+    <ol className="siege-waves siege-fights" aria-label="The siege's fights">
+      {(['wall', 'courtyard', 'keep'] as const).map((stage, i) => {
+        const state = i < fight ? 'taken' : i === fight ? 'next' : 'to come';
+        return (
+          <li
+            key={stage}
+            className={i < fight ? 'held' : i === fight ? 'next' : ''}
+            aria-label={`${SIEGE_FIGHTS[stage].name}: ${state}`}
+          >
+            <b>{i + 1}</b> {SIEGE_FIGHTS[stage].name}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /**
- * Between a siege's waves, or after its last (spec 0059 step 4): the waves held, what is banked, your
- * board (healed fully between waves) and the next, stronger wave. Go on, or leave with what is banked. It opens as a dialog
- * over the act map with its choices as a hand of cards, like an event (spec 0090).
+ * Between a siege's fights (spec 0104): what was taken, your board (healed fully), the next fight's
+ * enemies, and one card to go on. There is no leaving: the siege is all or nothing.
  */
 export function SiegeScreen() {
   const { ctx, run, dispatch } = useGame();
-  const fitRef = useFitScreen<HTMLDivElement>();
   if (!run || run.phase.kind !== 'siege') return null;
   const sg = run.phase;
   const db = ctx.content.db;
-  const total = sg.waves.length;
-  const goesOn = siegeGoesOn(sg);
-  const next = goesOn ? (sg.waves[sg.wave] ?? []) : [];
-  const nextGold = ctx.config.places.siege.waveGold[sg.wave] ?? 0;
+  const next = sg.fights[sg.fight];
+  if (!siegeGoesOn(sg) || !next) return null;
   const units = boardUnits(run);
-  const head = sg.lost
-    ? 'Repelled from the walls.'
-    : sg.wave >= total
-      ? 'The castle is taken. Every wave of its defenders fell.'
-      : `Wave ${sg.wave} of ${total} is taken. Your line is healed, but the next wave is stronger.`;
+  const taken = sg.fights[sg.fight - 1];
+  const head = taken ? `${SIEGE_FIGHTS[taken.stage].name} is taken. Your line is healed.` : 'The siege.';
+  const go = next.stage === 'keep' ? 'Storm the keep' : 'Into the courtyard';
   return (
-    <div className="screen center event-screen event-overlay">
-      <div
-        ref={fitRef}
-        className="event-card event-hand siege-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="siege-title"
-      >
-        <header className="event-top">
-          <h1 id="siege-title">The Siege</h1>
-          <p className="event-text">{head}</p>
-        </header>
-        <ol className="siege-waves" aria-label="Waves">
-          {sg.waves.map((_, i) => (
-            <li
-              key={i}
-              className={i < sg.wave ? 'held' : sg.lost && i === sg.wave ? 'fell' : ''}
-              aria-label={`Wave ${i + 1}: ${i < sg.wave ? 'held' : sg.lost && i === sg.wave ? 'lost' : 'to come'}`}
-            >
-              {i + 1}
-            </li>
-          ))}
-        </ol>
-        <p className="place-note">
-          {sg.lost ? 'You leave with ' : 'Banked: '}
-          <Gold amount={sg.banked.gold} size={20} />
-          {sg.banked.item ? ' and a combined item' : ''}
-          {sg.lost ? ' (the last wave’s gold is lost)' : ''}.
-        </p>
-        <div className="place-row">
-          {units.map((u) => (
-            <figure key={u.uid} className="place-unit" style={rarityVars(u.def)}>
-              <RarityRibbon def={u.def} />
-              <UnitPortrait def={u.def} size={64} animate={false} />
-              <figcaption>
-                <b>{db.units[u.def]?.name}</b>
-                <span>{stars(db.units[u.def]?.stars ?? 1)}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-        {goesOn && (
-          <>
-            <p className="place-note">
-              Wave {sg.wave + 1} (worth <Gold amount={nextGold} size={18} />
-              {sg.wave + 1 === total ? ' and a combined item' : ''}):
-            </p>
-            <div className="place-row">
-              {next.map((m, i) => (
-                <figure key={i} className="place-unit" style={rarityVars(m.def)}>
-                  <RarityRibbon def={m.def} />
-                  <UnitPortrait def={m.def} size={56} animate={false} />
-                  <figcaption>
-                    <b>{db.units[m.def]?.name}</b>
-                    <span>{stars(db.units[m.def]?.stars ?? 1)}</span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </>
-        )}
-        {/* The choices as a hand of cards, like an event's (spec 0090): a click plays at once. */}
-        <div className="hand-wrap">
-          <div className="hand" role="group" aria-label="Your choices">
-            {goesOn && (
-              <div className="hand-slot" style={{ '--r': '-1deg', '--y': '3px' } as CSSProperties}>
-                <button
-                  type="button"
-                  className="hand-card"
-                  onClick={() => dispatch({ type: 'siegeChoose', choice: 'next' })}
-                >
-                  <span className="hand-face">
-                    <span className="hand-kind">
-                      <Icon name="swords" size={26} />
-                      <span>Fight</span>
-                    </span>
-                    <b className="hand-title">Storm the walls</b>
-                    <span className="hand-detail">Fight wave {sg.wave + 1}.</span>
-                    <span className="hand-reward">
-                      <span className="hand-reward-k">If you win</span>
-                      <span className="hand-reward-v">
-                        <Icon name="coin" size={20} className="hand-coin" />
-                        {nextGold} gold{sg.wave + 1 === total ? ' and a combined item' : ''}
-                      </span>
-                    </span>
-                    <span className="hand-risk">
-                      <span className="hand-risk-k">If you lose</span>
-                      <span className="hand-risk-v">
-                        <b className="hand-bang" aria-hidden="true">
-                          !
-                        </b>
-                        <span>Wave {sg.wave}’s gold is lost too.</span>
-                      </span>
-                    </span>
-                  </span>
-                </button>
-              </div>
-            )}
-            <div
-              className="hand-slot"
-              style={{ '--r': goesOn ? '1deg' : '0deg', '--y': '3px' } as CSSProperties}
-            >
-              <button
-                type="button"
-                className="hand-card"
-                onClick={() => dispatch({ type: 'siegeChoose', choice: 'leave' })}
-              >
-                <span className="hand-face">
-                  <span className="hand-kind">
-                    <Icon name={goesOn ? 'close' : 'check'} size={26} />
-                    <span>{goesOn ? 'Leave' : 'Collect'}</span>
-                  </span>
-                  <b className="hand-title">
-                    {goesOn ? 'Leave with what is banked' : 'Collect and march on'}
-                  </b>
-                  <span className="hand-reward">
-                    <span className="hand-reward-k">You get</span>
-                    <span className="hand-reward-v">
-                      <Icon name="coin" size={20} className="hand-coin" />
-                      {sg.banked.gold} gold{sg.banked.item ? ' and a combined item' : ''}
-                    </span>
+    <MapDialog title="The Siege" lede={head} className="siege-card">
+      <SiegeTrack fight={sg.fight} />
+      <div className="place-row">
+        {units.map((u) => (
+          <figure key={u.uid} className="place-unit" style={rarityVars(u.def)}>
+            <RarityRibbon def={u.def} />
+            <UnitPortrait def={u.def} size={64} animate={false} />
+            <figcaption>
+              <b>{db.units[u.def]?.name}</b>
+              <span>{stars(db.units[u.def]?.stars ?? 1)}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <p className="place-note">
+        {SIEGE_FIGHTS[next.stage].name}: {SIEGE_FIGHTS[next.stage].line}
+      </p>
+      <div className="place-row">
+        {next.enemy.map((m, i) => (
+          <figure key={i} className={`place-unit${m.lord ? ' lord' : ''}`} style={rarityVars(m.def)}>
+            <RarityRibbon def={m.def} />
+            <UnitPortrait def={m.def} size={56} animate={false} />
+            <figcaption>
+              <b>
+                {m.lord ? 'Lord ' : ''}
+                {db.units[m.def]?.name}
+              </b>
+              <span>{stars(db.units[m.def]?.stars ?? 1)}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <div className="hand-wrap">
+        <div className="hand" role="group" aria-label="Your choice">
+          <div className="hand-slot" style={{ '--r': '0deg', '--y': '3px' } as CSSProperties}>
+            <button type="button" className="hand-card" onClick={() => dispatch({ type: 'siegeNext' })}>
+              <span className="hand-face">
+                <span className="hand-kind">
+                  <Icon name="swords" size={26} />
+                  <span>Fight</span>
+                </span>
+                <b className="hand-title">{go}</b>
+                <span className="hand-detail">
+                  Fight {sg.fight + 1} of {sg.fights.length}.
+                </span>
+                <span className="hand-reward">
+                  <span className="hand-reward-k">Win all three</span>
+                  <span className="hand-reward-v">
+                    <Icon name="coin" size={20} className="hand-coin" />
+                    {ctx.config.places.siege.prizeGold} gold and a prize
                   </span>
                 </span>
-              </button>
-            </div>
+                <span className="hand-risk">
+                  <span className="hand-risk-k">If you lose</span>
+                  <span className="hand-risk-v">
+                    <b className="hand-bang" aria-hidden="true">
+                      !
+                    </b>
+                    <span>Health, and the siege gives nothing.</span>
+                  </span>
+                </span>
+              </span>
+            </button>
           </div>
         </div>
       </div>
-    </div>
+    </MapDialog>
+  );
+}
+
+/** The castle is taken (spec 0104): the gold is paid; pick a strong item or a unit for your team. */
+export function SiegePrizeScreen() {
+  const { ctx, run, dispatch } = useGame();
+  if (!run || run.phase.kind !== 'siegePrize') return null;
+  const ph = run.phase;
+  const db = ctx.content.db;
+  return (
+    <MapDialog
+      title="The castle is taken"
+      lede={`Its lord has fallen. You take ${ph.gold} gold from the treasury, and one more thing.`}
+      className="siege-prize"
+    >
+      <div className="offers treasure-offers">
+        {ph.cards.map((c, i) =>
+          c.kind === 'item' ? (
+            <Tip key={`i${c.id}${i}`} content={<ItemTooltip id={c.id} />}>
+              <button
+                className={`item-card t${db.items[c.id]?.tier ?? 1}`}
+                style={{ '--i': i } as CSSProperties}
+                onClick={() => dispatch({ type: 'siegePrize', index: i })}
+              >
+                <span className="ic-setting">
+                  <ItemIcon id={c.id} size={84} tip={false} />
+                </span>
+                <span className="card-name">{db.items[c.id]?.name}</span>
+                <span className="ic-kind">Tier {db.items[c.id]?.tier}</span>
+              </button>
+            </Tip>
+          ) : (
+            <Tip key={`u${c.id}`} content={<UnitTooltip def={c.id} />}>
+              <button
+                className="item-card prize-unit"
+                style={{ '--i': i, ...rarityVars(c.id) } as CSSProperties}
+                onClick={() => dispatch({ type: 'siegePrize', index: i })}
+              >
+                <RarityRibbon def={c.id} />
+                <span className="ic-setting">
+                  <UnitPortrait def={c.id} size={84} animate={false} />
+                </span>
+                <span className="card-name">{db.units[c.id]?.name}</span>
+                <span className="ic-kind">Joins your warband</span>
+              </button>
+            </Tip>
+          ),
+        )}
+      </div>
+    </MapDialog>
   );
 }

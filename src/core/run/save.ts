@@ -1,5 +1,6 @@
 import type { GameCtx } from '../context';
 import { RNG_STREAMS } from '../rng';
+import { upgradeSiege } from './siege';
 import { RUN_STATE_VERSION, type RunState, type SaveFile } from './types';
 
 export function serializeSave(run: RunState, savedAt: number): string {
@@ -35,9 +36,32 @@ export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
   const version = isObj(run) && typeof run.version === 'number' ? run.version : -1;
   if (version > RUN_STATE_VERSION) return { ok: false, reason: `save is from a newer version (${version})` };
   if (version < RUN_STATE_VERSION) return { ok: false, reason: OUTDATED };
+  upgradeOldSiege(ctx, run);
   const problem = checkRun(ctx, run);
   if (problem) return { ok: false, reason: `invalid save: ${problem}` };
   return { ok: true, run: run as RunState, savedAt: raw.savedAt };
+}
+
+/**
+ * A save made during an old style siege (three waves, spec 0059) carries on as the three fights (spec 0104,
+ * AC-19): the fight matching the waves won, its fights rolled again, the gold it banked paid out.
+ */
+function upgradeOldSiege(ctx: GameCtx, run: unknown): void {
+  if (!isObj(run) || !isObj(run.phase) || !isObj(run.map) || typeof run.seed !== 'number') return;
+  const ph = run.phase;
+  const holder: Record<string, unknown> | null = ph.kind === 'siege' ? ph : isObj(ph.siege) ? ph.siege : null;
+  if (!holder || !Array.isArray(holder.waves) || typeof holder.node !== 'string') return;
+  const banked = isObj(holder.banked) && typeof holder.banked.gold === 'number' ? holder.banked.gold : 0;
+  const up = upgradeSiege(ctx, run as unknown as RunState, {
+    node: holder.node,
+    wave: typeof holder.wave === 'number' ? holder.wave : 0,
+    lost: holder.lost === true,
+    banked: { gold: banked },
+  });
+  if (!up) return;
+  if (typeof run.gold === 'number') run.gold += up.gold;
+  if (ph.kind === 'siege') run.phase = { kind: 'siege', ...up.siege };
+  else ph.siege = up.siege;
 }
 
 const PHASES = new Set([
@@ -52,6 +76,7 @@ const PHASES = new Set([
   'treasure',
   'detour',
   'siege',
+  'siegePrize',
   'minigame',
   'ended',
 ]);
@@ -191,10 +216,18 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
   }
   if (isObj(v.phase) && v.phase.kind === 'siege') {
     const sg = v.phase;
-    if (typeof sg.wave !== 'number' || sg.wave < 0 || sg.wave > 3) return 'siege wave';
-    if (!Array.isArray(sg.waves) || sg.waves.some((w) => !Array.isArray(w))) return 'siege waves';
-    if (!isObj(sg.banked) || typeof sg.banked.gold !== 'number' || typeof sg.banked.item !== 'boolean')
-      return 'siege banked';
+    if (typeof sg.fight !== 'number' || sg.fight < 0 || sg.fight > 3) return 'siege fight';
+    if (!Array.isArray(sg.fights) || sg.fights.some((f) => !isObj(f) || !Array.isArray(f.enemy)))
+      return 'siege fights';
+  }
+  if (isObj(v.phase) && v.phase.kind === 'siegePrize') {
+    const cards = v.phase.cards;
+    if (typeof v.phase.gold !== 'number' || !Array.isArray(cards)) return 'siege prize';
+    const known = (c: unknown): boolean =>
+      isObj(c) &&
+      ((c.kind === 'item' && typeof c.id === 'string' && !!ctx.content.db.items[c.id]) ||
+        (c.kind === 'unit' && typeof c.id === 'string' && !!ctx.content.db.units[c.id]));
+    if (!cards.every(known)) return 'siege prize cards';
   }
   if (
     isObj(v.phase) &&

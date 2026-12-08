@@ -6,7 +6,16 @@
  */
 import { useMemo } from 'react';
 import { gameFrame } from './Stage';
-import { actArena, actNodes, BOARD_H, BOARD_W, type GameCtx, type MapNode, type RunState } from '../core';
+import {
+  actArena,
+  actNodes,
+  BOARD_H,
+  BOARD_W,
+  type GameCtx,
+  type MapNode,
+  type RunState,
+  type SiegeStage,
+} from '../core';
 import type { LandSpot, LandThing } from '../render3d/landSpot';
 import type { Pt } from './mapRoads';
 import { drawScenery, pickScene, type Scenery, type SceneryInput } from './mapScenery';
@@ -253,14 +262,22 @@ export function landAround(
 export interface FightArena {
   readonly theme: string | null;
   readonly land?: LandSpot;
-  /** A siege's wave, 1 to 3 (spec 0097): the castle's ladders and fire. */
-  readonly siegeWave?: 1 | 2 | 3;
+  /** A siege wall's ladder columns (spec 0104): the castle draws one at each. */
+  readonly ladders?: readonly number[];
 }
+
+/** Each siege fight's arena (spec 0104): the wall, the courtyard inside it, the keep's great hall. */
+export const SIEGE_ARENAS: Record<SiegeStage, string> = {
+  wall: 'siege_rampart',
+  courtyard: 'siege_courtyard',
+  keep: 'siege_keep',
+};
 
 export function fightArena(
   ctx: GameCtx,
   run: Pick<RunState, 'map' | 'seed' | 'act'>,
   node: string | undefined,
+  stage: SiegeStage = 'wall',
 ): FightArena {
   const type = node ? run.map.nodes[node]?.type : undefined;
   const arena = actArena(ctx, run.seed, run.act);
@@ -268,8 +285,8 @@ export function fightArena(
   const land = node
     ? landAround(run, node, arena)
     : { season: pickScene(run.seed, run.act).season, things: [], roads: [] };
-  // A siege storms a castle: its own arena, in the season's land (spec 0097).
-  if (type === 'siege') return { theme: 'siege_rampart', land };
+  // A siege storms a castle: each of its fights has its own arena, in the season's land (spec 0104).
+  if (type === 'siege') return { theme: SIEGE_ARENAS[stage], land };
   return { theme: `land_${land.season}`, land };
 }
 
@@ -279,13 +296,21 @@ export function currentNode(run: Pick<RunState, 'phase' | 'path'>): string | und
 }
 
 /**
- * The siege wave the castle shows (spec 0097): a battle carries it in its input; while preparing it is the one
- * after the waves already won. Undefined outside a siege.
+ * The siege fight on show (spec 0104): a battle carries it in its input (an old replay's `siegeWave` is the
+ * wall); while preparing it is the next fight. Undefined outside a siege.
  */
-export function siegeWaveOf(phase: RunState['phase']): 1 | 2 | 3 | undefined {
-  if (phase.kind === 'battle') return phase.input.siegeWave;
-  if (phase.kind === 'prepare' && phase.siege) return Math.min(3, phase.siege.wave + 1) as 1 | 2 | 3;
+export function siegeStageOf(phase: RunState['phase']): SiegeStage | undefined {
+  if (phase.kind === 'battle')
+    return phase.input.siege?.stage ?? (phase.input.siegeWave ? 'wall' : undefined);
+  if (phase.kind === 'prepare' && phase.siege) return phase.siege.fights[phase.siege.fight]?.stage ?? 'wall';
   return undefined;
+}
+
+/** The ladders a siege wall shows: the battle's own, else the config's (spec 0104). */
+function laddersOf(ctx: GameCtx, phase: RunState['phase']): readonly number[] {
+  return (
+    (phase.kind === 'battle' ? phase.input.siege?.ladders : undefined) ?? ctx.config.places.siege.ladders
+  );
 }
 
 /** `fightArena` for the run's current place, worked out once per place (the land takes a few ms). */
@@ -294,10 +319,13 @@ export function useFightArena(ctx: GameCtx, run: RunState | null | undefined): F
   const map = run?.map;
   const seed = run?.seed;
   const act = run?.act;
-  const wave = run ? siegeWaveOf(run.phase) : undefined;
+  const stage = run ? siegeStageOf(run.phase) : undefined;
+  const ladderKey = run && stage === 'wall' ? laddersOf(ctx, run.phase).join(',') : '';
   return useMemo(() => {
     if (!map || seed === undefined || act === undefined) return null;
-    const a = fightArena(ctx, { map, seed, act }, node);
-    return wave && a.theme === 'siege_rampart' ? { ...a, siegeWave: wave } : a;
-  }, [ctx, map, seed, act, node, wave]);
+    const a = fightArena(ctx, { map, seed, act }, node, stage);
+    return ladderKey && a.theme === SIEGE_ARENAS.wall
+      ? { ...a, ladders: ladderKey.split(',').map(Number) }
+      : a;
+  }, [ctx, map, seed, act, node, stage, ladderKey]);
 }

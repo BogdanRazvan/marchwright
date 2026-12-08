@@ -13,10 +13,10 @@ describe('scout tooltips (spec 0064)', () => {
     const more = {
       ...gameConfig,
       economy: { ...gameConfig.economy, componentChoices: 7 },
-      places: { ...gameConfig.places, siege: { ...gameConfig.places.siege, waveGold: [1, 2, 3, 4, 5] } },
+      places: { ...gameConfig.places, siege: { ...gameConfig.places.siege, prizeGold: 77 } },
     };
     expect(scoutLine('treasure', more)).toContain('7');
-    expect(scoutLine('siege', more)).toContain('5 waves');
+    expect(scoutLine('siege', more)).toContain('77 gold');
   });
   it('says what losing the boss costs as the config sets it', () => {
     const retry = {

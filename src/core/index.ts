@@ -65,7 +65,8 @@ export {
   ransomOf,
   markedBy,
 } from './run/places';
-export { siegeGoesOn } from './run/siege';
+export { SIEGE_STAGES, siegeGoesOn, siegeRules, siegeTestInput } from './run/siege';
+export { formation, ringPlace } from './run/siegeLayout';
 export { wagerPayout } from './minigames/wager';
 export { championStars } from './minigames/brawl';
 export { isSkillGame, scoreRange, shellCoin, skillReward } from './minigames/panel';

@@ -253,14 +253,24 @@ export interface GameConfig {
       readonly forfeit: number;
     };
     readonly siege: {
-      /** Each wave's budget over the floor's battle budget. */
-      readonly waveBudget: readonly number[];
-      /** Gold each won wave banks. */
-      readonly waveGold: readonly number[];
-      /** The last wave also banks an item of this tier. */
+      /** Each fight's budget (the wall, the courtyard, the keep) over the floor's battle budget (spec 0104). */
+      readonly fightBudget: readonly [number, number, number];
+      /** Gold for winning all three fights. */
+      readonly prizeGold: number;
+      /** The prize's item card is of this tier. */
       readonly itemTier: number;
-      /** A step up onto the castle's wall walk takes this many times as long (spec 0097). */
+      /** A climb up a ladder takes this many times as long as a step (spec 0097, 0104). */
       readonly climbMoveCost: number;
+      /** The wall's ladder columns (spec 0104). */
+      readonly ladders: readonly number[];
+      /** Pathing cost added to a climb onto a busy ladder, so waiters spread out. */
+      readonly busyLadderCost: number;
+      /** The castle's two arrow towers: whose attack they shoot, and how much of its damage. */
+      readonly tower: { readonly unit: string; readonly damagePct: number };
+      /** Your catapult behind the lines. */
+      readonly catapult: { readonly unit: string; readonly damagePct: number };
+      /** The lord's extra health and attack damage in %, on top of the floor's scaling. */
+      readonly lordBonusPct: number;
     };
     readonly caravan: {
       /** Prices at the cart's shop are multiplied by this, rounded up. */

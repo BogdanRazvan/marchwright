@@ -766,6 +766,8 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
         );
       break;
     }
+    // The keep's great hall (spec 0104) breathes like the nave: light, dust, a pair of doves.
+    case 'siege_keep':
     case 'cathedral': {
       movers.push(lightShafts(air, wallZ, '#fff0c8'));
       dust('#fff0d0', 90, 3.5);
@@ -878,6 +880,23 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
             },
           }),
         );
+      break;
+    }
+    case 'siege_courtyard': {
+      // Inside the castle (spec 0104): crows on the walls, birds over the keep beyond them.
+      movers.push(
+        flock(g, {
+          count: 5,
+          kind: flierKinds.bird(),
+          radius: [2.5, 4],
+          height: [6, 7],
+          speed: 2,
+          flap: 3,
+          together: true,
+          centre: [0, -(E + 3.5)],
+        }),
+      );
+      movers.push(crows(g, spots.perches ?? []));
       break;
     }
     case 'temple_court': {

@@ -17,6 +17,34 @@ export interface BattleUnitSetup {
   readonly hpPct?: number;
   /** A hired or hostile traveler (spec 0095): drawn in his own colour, never on a board slot. */
   readonly traveler?: true;
+  /** The lord of a besieged castle (spec 0104): wears a crown; his stat bonus is in `bonus`. */
+  readonly lord?: true;
+}
+
+/** The three fights of a siege (spec 0104). */
+export type SiegeStage = 'wall' | 'courtyard' | 'keep';
+
+/** Where an off-board shooter stands (spec 0104): two castle towers and your catapult. */
+export type BatterySpot = 'leftTower' | 'rightTower' | 'catapult';
+
+/**
+ * An off-board shooter (spec 0104): not a unit, never targeted, it fires `unit`'s basic attack at 1 star
+ * (plus `bonus`) on that unit's attack rate, dealing `damagePct` of the damage, at a random opposing unit.
+ */
+export interface Battery {
+  readonly team: Team;
+  readonly unit: UnitId;
+  readonly bonus?: StatMods;
+  readonly damagePct: number;
+  readonly spot: BatterySpot;
+}
+
+/** A siege fight's rules (spec 0104). The wall: ladder columns and batteries. */
+export interface SiegeRules {
+  readonly stage: SiegeStage;
+  /** The columns where a ladder climbs the wall, from row HALF up to row HALF - 1. */
+  readonly ladders?: readonly number[];
+  readonly batteries?: readonly Battery[];
 }
 
 /** Weather over a fight (spec 0095). */
@@ -31,10 +59,13 @@ export interface BattleInput {
   /** The fight's weather (spec 0095); absent means a clear day. */
   readonly weather?: Weather;
   /**
-   * The siege wave this battle is (spec 0097): the enemy half is the castle's wall walk, and a step up onto
-   * it takes `places.siege.climbMoveCost` times as long. Absent means flat ground.
+   * An old siege wave (spec 0097), kept so replays saved before spec 0104 play the same: the enemy half is
+   * the wall walk, and a step up onto it takes `places.siege.climbMoveCost` times as long. New sieges set
+   * `siege` instead.
    */
   readonly siegeWave?: 1 | 2 | 3;
+  /** A siege fight (spec 0104): its stage and, on the wall, its ladders and batteries. */
+  readonly siege?: SiegeRules;
 }
 
 /** Every event carries the tick it happened on. The renderer interpolates between ticks. */
@@ -54,6 +85,8 @@ export type BattleEvent =
       readonly mana: number;
       /** A traveler (spec 0095). */
       readonly traveler?: true;
+      /** The lord of a besieged castle (spec 0104): wears a crown. */
+      readonly lord?: true;
     }
   | {
       readonly type: 'traitsActive';
@@ -121,10 +154,32 @@ export type BattleEvent =
       readonly damageType: DamageType;
       /** `shared`: the part of a blow on an ally a Paladin took for it (spec 0046). */
       readonly cause:
-        'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared' | 'weather';
+        | 'attack'
+        | 'ability'
+        | 'item'
+        | 'trait'
+        | 'dot'
+        | 'reflect'
+        | 'overtime'
+        | 'shared'
+        | 'weather'
+        | 'battery';
       readonly hp: number; // after
       /** A critical hit (spec 0034). */
       readonly crit?: true;
+    }
+  /**
+   * A siege battery fired (spec 0104): an arrow at `target` from a tower, or the catapult's stone marked
+   * on `cells` around `cell`. It lands at `impactTick`; the damage follows as `battery` damage events.
+   */
+  | {
+      readonly type: 'batteryShot';
+      readonly tick: number;
+      readonly spot: BatterySpot;
+      readonly target: BattleUid;
+      readonly impactTick: number;
+      readonly cell?: Cell;
+      readonly cells?: readonly Cell[];
     }
   /** A storm's bolt struck `uid` (spec 0095); the damage follows as a `weather` damage event. */
   | { readonly type: 'lightning'; readonly tick: number; readonly uid: BattleUid }

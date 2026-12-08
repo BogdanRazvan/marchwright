@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FightEventChip } from '../components/FightEventDialog';
 import { useSimulation } from '../simulation';
-import { teamTraits, type BattleResult } from '../../core';
+import { teamTraits, type BattleResult, type SiegeStage } from '../../core';
+import { SIEGE_FIGHTS } from '../format';
 import { useFightArena } from '../mapLand';
 import { landKey } from '../../render3d/landSpot';
 import { arenaTheme } from '../../render3d/arenaThemes';
@@ -34,6 +35,13 @@ const MINIGAME_TITLES: Record<string, string> = {
  * The fight fills the window; the title, strength bars, synergies and controls float over its
  * edges, clear of the board.
  */
+/** The battle bar on a siege fight (spec 0104): "Siege: the wall (1 of 3)". */
+export function siegeLabel(stage: SiegeStage | undefined, total: number): string {
+  if (!stage) return 'Siege';
+  const n = (['wall', 'courtyard', 'keep'] as const).indexOf(stage) + 1;
+  return `Siege: ${SIEGE_FIGHTS[stage].name.toLowerCase()} (${n} of ${total})`;
+}
+
 export function BattleScreen() {
   const { ctx, run, dispatch } = useGame();
   const { scale } = useStage();
@@ -73,7 +81,7 @@ export function BattleScreen() {
   const fight = useFightArena(ctx, run);
   const arena = fight?.theme ?? null;
   const land = fight?.land;
-  const siegeWave = fight?.siegeWave;
+  const ladderKey = fight?.ladders?.join(',') ?? '';
   const landK = land ? landKey(land) : '';
   const landRef = useRef(land);
   // Kept current before the view effect below reads it.
@@ -101,7 +109,7 @@ export function BattleScreen() {
       height: el.clientHeight,
       ...(arena ? { theme: arena } : {}),
       ...(landRef.current ? { land: landRef.current } : {}),
-      ...(siegeWave ? { siegeWave } : {}),
+      ...(ladderKey ? { ladders: ladderKey.split(',').map(Number) } : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;
@@ -130,7 +138,7 @@ export function BattleScreen() {
       v?.destroy();
       view.current = null;
     };
-  }, [ctx, arena, landK, siegeWave]);
+  }, [ctx, arena, landK, ladderKey]);
 
   useEffect(() => {
     const bv = view.current;
@@ -225,7 +233,7 @@ export function BattleScreen() {
       : kind === 'elite'
         ? 'Elite battle'
         : siege
-          ? `Siege: storming wave ${Math.min(siege.waves.length, siege.wave + (siege.lost ? 1 : 0))} of ${siege.waves.length}`
+          ? siegeLabel(phase.input.siege?.stage, siege.fights.length)
           : phase.minigame
             ? MINIGAME_TITLES[phase.minigame.game]
             : 'Battle';

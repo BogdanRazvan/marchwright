@@ -65,7 +65,7 @@ export function Board3D({
   lifted = null,
   theme,
   land,
-  siegeWave,
+  ladders,
   terrain,
 }: {
   units: readonly Board3DUnit[];
@@ -122,8 +122,8 @@ export function Board3D({
   theme?: string | undefined;
   /** The place's map land, for a land theme (spec 0072). */
   land?: LandSpot | undefined;
-  /** A siege's wave (spec 0097): the castle's ladders and fire. */
-  siegeWave?: 1 | 2 | 3 | undefined;
+  /** A siege wall's ladder columns (spec 0104). */
+  ladders?: readonly number[] | undefined;
 }) {
   const { ctx } = useGame();
   const { scale } = useStage();
@@ -136,6 +136,8 @@ export function Board3D({
   const railEls = useRef<(HTMLDivElement | null)[]>([]);
   // The view is made again only when the land itself changes, not a new object for the same land.
   const landK = land ? landKey(land) : '';
+  // The ladders by value, so a new array for the same columns makes no new view.
+  const ladderKey = ladders?.join(',') ?? '';
   const landRef = useRef(land);
   // Kept current before the view effect below reads it.
   useEffect(() => {
@@ -162,7 +164,7 @@ export function Board3D({
       benchSize,
       ...(theme ? { theme } : {}),
       ...(landRef.current ? { land: landRef.current } : {}),
-      ...(siegeWave ? { siegeWave } : {}),
+      ...(ladderKey ? { ladders: ladderKey.split(',').map(Number) } : {}),
       ...(frameOpt ? { frame: frameOpt } : {}),
       ...(zoomOut ? { zoomOut } : {}),
     }).then((bv) => {
@@ -180,7 +182,7 @@ export function Board3D({
       v?.destroy();
       setView(null);
     };
-  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme, landK, siegeWave, zoomOut]);
+  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme, landK, ladderKey, zoomOut]);
 
   // A new stage scale changes the view's size on screen, not its layout size: refit its resolution.
   useEffect(() => {

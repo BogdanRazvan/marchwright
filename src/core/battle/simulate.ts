@@ -17,14 +17,22 @@ import { createRng, type Rng } from '../rng';
 import { atLevel } from '../scalar';
 import type { StatMods, Stats } from '../stats';
 import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffectsFor } from '../units';
-import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup, StatSnapshot, Team } from './types';
+import type {
+  Battery,
+  BattleEvent,
+  BattleInput,
+  BattleResult,
+  BattleUnitSetup,
+  StatSnapshot,
+  Team,
+} from './types';
 
 import { areaCells, BOARD_H, BOARD_W, HALF, lineCells } from '../board';
 import { blocksWalk, terrainAt, terrainStepOk, type TerrainGrid, type TerrainKind } from '../terrain';
 export { BOARD_H, BOARD_W };
 
 type DamageCause =
-  'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared' | 'weather';
+  'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared' | 'weather' | 'battery';
 type ProcCause = 'ability' | 'item' | 'trait';
 
 interface StatusInst {
@@ -257,6 +265,30 @@ interface Strike {
   readonly depth: number;
 }
 
+/** An off-board shooter's timer (spec 0104): its unit's 1 star stats plus its bonus. */
+interface BatteryGun {
+  readonly b: Battery;
+  readonly def: UnitDef;
+  readonly stats: Stats;
+  /** Ticks between shots: one over the unit's attack rate. */
+  readonly interval: number;
+  readyAt: number;
+}
+
+/** A battery's arrow or stone in the air (spec 0104): an arrow names its target, a stone its cells. */
+interface BatteryShot {
+  readonly gun: BatteryGun;
+  readonly target: Unit;
+  readonly landTick: number;
+  readonly amount: number;
+  readonly splash?: {
+    readonly center: Cell;
+    readonly cells: ReadonlySet<number>;
+    readonly edge: number;
+    readonly radius: number;
+  };
+}
+
 interface PendingHit {
   readonly at: number;
   readonly attacker: Unit;
@@ -340,13 +372,35 @@ class Battle {
   /** The battlefield (spec 0036); undefined is open ground. */
   readonly terrain: TerrainGrid | undefined;
 
+  /** A siege's wall fight (spec 0104): the seam between rows HALF - 1 and HALF is a wall, open at ladders. */
+  readonly wall: boolean;
+  readonly ladders: ReadonlySet<number>;
+  /** Who is on each ladder, and the tick they reach the top: one climber at a time. */
+  readonly onLadder = new Map<number, { readonly uid: BattleUid; readonly until: number }>();
+  /** The wall's towers and catapult (spec 0104), and their shots in the air. */
+  readonly guns: BatteryGun[] = [];
+  batteryShots: BatteryShot[] = [];
+
   constructor(
     readonly input: BattleInput,
     readonly ctx: GameCtx,
   ) {
+    this.wall = input.siege?.stage === 'wall';
+    this.ladders = new Set(this.wall ? (input.siege?.ladders ?? []) : []);
     this.terrain = input.terrain;
     this.rng = createRng(input.seed);
     this.tps = ctx.config.battle.ticksPerSecond;
+    for (const b of this.wall ? (input.siege?.batteries ?? []) : []) {
+      const def = ctx.content.db.units[b.unit];
+      if (!def) throw new Error(`Unknown battery unit: ${b.unit}`);
+      const stats = applyMods(baseStats(ctx.config, def), b.bonus ? [b.bonus] : [], false);
+      if (stats.attackSpeed <= 0) continue;
+      const interval = Math.max(
+        1,
+        Math.round(this.tps / (stats.attackSpeed * ctx.config.battle.attackTempo)),
+      );
+      this.guns.push({ b, def, stats, interval, readyAt: interval });
+    }
   }
 
   terrainAt(x: number, y: number): TerrainKind {
@@ -356,6 +410,71 @@ class Battle {
   /** River or rock: no unit stands there. */
   blocked(x: number, y: number): boolean {
     return this.terrain !== undefined && blocksWalk(this.terrainAt(x, y));
+  }
+
+  /** Whether the line from `a` to `b` crosses the siege wall (spec 0104): one on the wall walk, one below. */
+  crossesWall(a: Cell, b: Cell): boolean {
+    return this.wall && a.y < HALF !== b.y < HALF;
+  }
+
+  /**
+   * Whether `b` is within `range` of `a` (spec 0104): Chebyshev distance, except that a reach of 1 never
+   * reaches over the siege wall. The one reach rule for pathing, attacks, targets and charges.
+   */
+  within(a: Cell, b: Cell, range: number): boolean {
+    return cheb(a, b) <= range && !(range < 2 && this.crossesWall(a, b));
+  }
+
+  /** The ladder at column `x` is taken: a living climber has not reached the top yet. */
+  ladderBusy(x: number): boolean {
+    const c = this.onLadder.get(x);
+    if (!c || this.tick >= c.until) return false;
+    return this.units.some((o) => o.uid === c.uid && o.alive);
+  }
+
+  /** A climb up the wall (spec 0104): a player unit's straight step up at a ladder column. */
+  isClimb(u: Unit, from: Cell, to: Cell): boolean {
+    return (
+      this.wall &&
+      u.team === 'player' &&
+      from.y === HALF &&
+      to.y === HALF - 1 &&
+      from.x === to.x &&
+      this.ladders.has(from.x)
+    );
+  }
+
+  /**
+   * Where a climber lands (spec 0104, AC-8): the ladder's top, else the nearest free cell of the wall walk
+   * (nearest first, then the lower row, then the lower column). Null when the wall walk is full.
+   */
+  landingFor(top: Cell): Cell | null {
+    if (!this.grid.has(cellKey(top))) return top;
+    let best: Cell | null = null;
+    let bestD = Infinity;
+    for (let y = HALF - 1; y >= 0; y--)
+      for (let x = 0; x < BOARD_W; x++) {
+        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+        const d = cheb(top, { x, y });
+        if (d < bestD || (d === bestD && best && (y < best.y || (y === best.y && x < best.x)))) {
+          best = { x, y };
+          bestD = d;
+        }
+      }
+    return best;
+  }
+
+  /** A free cell somewhere on the wall walk (spec 0104): a climber has somewhere to land. */
+  wallWalkHasRoom(): boolean {
+    for (let y = 0; y < HALF; y++)
+      for (let x = 0; x < BOARD_W; x++)
+        if (!this.grid.has(y * BOARD_W + x) && !this.blocked(x, y)) return true;
+    return false;
+  }
+
+  /** A cell a summon or a risen unit may appear on: on the wall fight, the same side as `near`. */
+  sameSide(near: Cell, x: number, y: number): boolean {
+    return !this.crossesWall(near, { x, y });
   }
 
   /** Forest hides a unit until it first attacks, casts or taunts (spec 0036). Sends `hidden` on change. */
@@ -561,6 +680,7 @@ class Battle {
       maxMana: stats.maxMana,
       mana: u.mana,
       ...(setup.traveler ? { traveler: true as const } : {}),
+      ...(setup.lord ? { lord: true as const } : {}),
     });
     this.updateCover(u);
     return u;
@@ -620,6 +740,106 @@ class Battle {
     this.damage(null, hit, (this.maxHp(hit) * cfg.hitPct) / 100, 'true', 'weather', 0);
   }
 
+  // ---------- siege batteries (spec 0104) ----------
+
+  /** Where a battery stands, in board cells: towers past the enemy edge, the catapult past yours. */
+  batteryCell(spot: Battery['spot']): Cell {
+    if (spot === 'leftTower') return { x: 0, y: -2 };
+    if (spot === 'rightTower') return { x: BOARD_W - 1, y: -2 };
+    return { x: -1, y: BOARD_H };
+  }
+
+  /** A unit a battery may shoot: alive, on the other side, and not stealthed, covered, lifted or down. */
+  batteryMark(team: Team, u: Unit): boolean {
+    if (!u.alive || u.team === team || this.lifted(u) || this.down(u) || u.covered) return false;
+    return this.tick >= u.stealthUntil && this.tick >= u.etherealUntil;
+  }
+
+  /**
+   * Land the battery shots due, then fire every battery whose timer is up: after the units act, before
+   * the next tick's statuses (AC-12). Nothing stuns or targets a battery; it fires until the fight ends.
+   */
+  batteries(): void {
+    if (this.guns.length === 0) return;
+    const t = this.tick;
+    const due = this.batteryShots.filter((s) => s.landTick <= t);
+    if (due.length > 0) {
+      this.batteryShots = this.batteryShots.filter((s) => s.landTick > t);
+      for (const s of due) this.landBattery(s);
+    }
+    const b = this.ctx.config.battle;
+    for (const gun of this.guns) {
+      if (t < gun.readyAt) continue;
+      gun.readyAt = t + gun.interval;
+      const marks = this.units.filter((u) => this.batteryMark(gun.b.team, u));
+      if (marks.length === 0) continue;
+      const target = this.rng.pick(marks);
+      const amount = (gun.stats.attackDamage / b.attackTempo) * (gun.b.damagePct / 100);
+      const shape = gun.def.attackShape;
+      if (shape?.kind === 'splash') {
+        const cells = areaCells(target.cell, shape.radius);
+        const landTick = t + Math.max(1, this.sec(shape.delaySec ?? b.rangedWindupSec));
+        const edge = shape.edgePct !== undefined && shape.radius >= 2 ? shape.edgePct / 100 : 1;
+        this.emit({
+          type: 'batteryShot',
+          tick: t,
+          spot: gun.b.spot,
+          target: target.uid,
+          impactTick: landTick,
+          cell: { ...target.cell },
+          cells: cells.map((c) => ({ ...c })),
+        });
+        this.batteryShots.push({
+          gun,
+          target,
+          landTick,
+          amount,
+          splash: {
+            center: { ...target.cell },
+            cells: new Set(cells.map(cellKey)),
+            edge,
+            radius: shape.radius,
+          },
+        });
+      } else {
+        const from = this.batteryCell(gun.b.spot);
+        const landTick =
+          t +
+          Math.max(
+            1,
+            this.sec(b.rangedWindupSec) +
+              Math.round(b.projectileSecPerCell * this.tps * cheb(from, target.cell)),
+          );
+        this.emit({
+          type: 'batteryShot',
+          tick: t,
+          spot: gun.b.spot,
+          target: target.uid,
+          impactTick: landTick,
+        });
+        this.batteryShots.push({ gun, target, landTick, amount });
+      }
+    }
+  }
+
+  /** A battery's arrow hits its target, or its stone hits everyone of the other side in the marked cells. */
+  landBattery(s: BatteryShot): void {
+    const type = s.gun.def.attackDamageType ?? 'physical';
+    const sp = s.splash;
+    if (!sp) {
+      if (this.batteryMark(s.gun.b.team, s.target)) this.damage(null, s.target, s.amount, type, 'battery', 0);
+      return;
+    }
+    const victims = this.units.filter(
+      (o) => o.alive && o.team !== s.gun.b.team && !this.lifted(o) && sp.cells.has(cellKey(o.cell)),
+    );
+    for (const v of victims) {
+      if (!v.alive) continue;
+      const ring = cheb(sp.center, v.cell) >= sp.radius ? sp.edge : 1;
+      this.damage(null, v, s.amount * ring, type, 'battery', 0);
+    }
+  }
+
   // ---------- main loop ----------
 
   run(): BattleResult {
@@ -644,6 +864,7 @@ class Battle {
       }
       if (this.input.weather === 'storm') this.storm(t);
       for (const u of this.units) if (u.alive) this.act(u);
+      this.batteries();
       winner = this.winner();
       if (winner === null && t >= hardCap) winner = 'enemy';
       if (winner === null) this.tick++;
@@ -669,7 +890,9 @@ class Battle {
         healing: u.healing,
         survived: u.alive,
         // A unit still standing keeps at least 1%: 0 means it fell (spec 0059 step 4).
-        hpEnd: u.alive ? Math.max(1, Math.min(100, Math.round((100 * Math.max(0, u.hp)) / this.maxHp(u)))) : 0,
+        hpEnd: u.alive
+          ? Math.max(1, Math.min(100, Math.round((100 * Math.max(0, u.hp)) / this.maxHp(u))))
+          : 0,
         ...(u.setup !== undefined ? { setup: u.setup } : {}),
       })),
     };
@@ -976,7 +1199,7 @@ class Battle {
       // The prey can't be reached: take on whoever is in the way (kept until it dies or leaves).
       const alt = this.pickNearest(u);
       if (alt) u.target = alt;
-      if (alt && cheb(u.cell, alt.cell) <= u.stats.range) return;
+      if (alt && this.within(u.cell, alt.cell, u.stats.range)) return;
     }
     this.moveToward(u);
   }
@@ -1274,7 +1497,7 @@ class Battle {
     let bestD = cheb(u.cell, by.cell);
     for (let y = 0; y < BOARD_H; y++)
       for (let x = 0; x < BOARD_W; x++) {
-        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y) || !this.sameSide(u.cell, x, y)) continue;
         const d = cheb({ x, y }, by.cell);
         if (d < bestD) {
           bestD = d;
@@ -1357,7 +1580,7 @@ class Battle {
    */
   canHit(u: Unit, target: Unit): boolean {
     const d = cheb(u.cell, target.cell);
-    return d <= u.stats.range && d >= u.stats.minRange;
+    return this.within(u.cell, target.cell, u.stats.range) && d >= u.stats.minRange;
   }
 
   /**
@@ -1380,7 +1603,7 @@ class Battle {
         o.team === u.team &&
         o !== u &&
         o.hp < this.maxHp(o) &&
-        cheb(u.cell, o.cell) <= u.stats.range,
+        this.within(u.cell, o.cell, u.stats.range),
     );
   }
 
@@ -1543,9 +1766,17 @@ class Battle {
 
   /** One step toward `goal` (within `reach` of it), or toward the nearest enemy in range. False if stuck. */
   moveToward(u: Unit, goal?: Unit, speedMult = 1, reach = 1): boolean {
-    const step = this.pathStep(u, goal, reach);
+    let step = this.pathStep(u, goal, reach);
     if (!step) return false;
     const from = u.cell;
+    // Up a ladder (spec 0104): one climber at a time, landing beside the top when it is taken.
+    const climbing = this.isClimb(u, from, step);
+    if (climbing) {
+      if (this.ladderBusy(from.x)) return false;
+      const land = this.landingFor(step);
+      if (!land) return false;
+      step = land;
+    }
     this.grid.delete(cellKey(from));
     u.cell = step;
     this.grid.set(cellKey(step), u);
@@ -1554,10 +1785,15 @@ class Battle {
     // Stepping into mud takes `mudMoveCost` times as long (spec 0036).
     const mud = this.terrainAt(step.x, step.y) === 'mud' ? this.ctx.config.terrain.mudMoveCost : 1;
     // Climbing onto a siege's wall walk (the enemy rows) takes `climbMoveCost` times as long (spec 0097).
-    const climb =
-      this.input.siegeWave && from.y >= HALF && step.y < HALF ? this.ctx.config.places.siege.climbMoveCost : 1;
-    const dur = Math.max(1, Math.round((this.tps * mud * climb) / Math.max(0.1, u.stats.moveSpeed * speedMult)));
+    // An old replay's climb (spec 0097): any step up onto the wall walk is slower. A ladder climb (spec 0104).
+    const oldClimb = !this.input.siege && this.input.siegeWave && from.y >= HALF && step.y < HALF;
+    const climb = climbing || oldClimb ? this.ctx.config.places.siege.climbMoveCost : 1;
+    const dur = Math.max(
+      1,
+      Math.round((this.tps * mud * climb) / Math.max(0.1, u.stats.moveSpeed * speedMult)),
+    );
     u.busyUntil = this.tick + dur;
+    if (climbing) this.onLadder.set(from.x, { uid: u.uid, until: this.tick + dur });
     this.emit({
       type: 'unitMoved',
       tick: this.tick,
@@ -1581,7 +1817,12 @@ class Battle {
     const enemies = goal ? [goal] : this.units.filter((o) => o.alive && o.team !== u.team);
     if (enemies.length === 0) return null;
     const range = goal ? reach : u.stats.range;
-    const isGoal = (x: number, y: number): boolean => enemies.some((e) => cheb({ x, y }, e.cell) <= range);
+    const isGoal = (x: number, y: number): boolean =>
+      enemies.some((e) => this.within({ x, y }, e.cell, range));
+    // The siege wall (spec 0104): crossed only by a climb, which costs its climb time, more on a busy
+    // ladder so waiters spread out; a climb may aim at a taken top while the wall walk has room.
+    const siege = this.ctx.config.places.siege;
+    const roomUp = this.wall && this.wallWalkHasRoom();
     // Cheapest path (spec 0036): a step costs 1, stepping into mud `mudMoveCost`; river and rock are
     // walls and no diagonal squeezes between two of them. On open ground this visits cells in exactly
     // the old breadth first order, so battles without terrain play out as before.
@@ -1598,8 +1839,16 @@ class Battle {
         const ny = y + dy;
         if (!inBounds(nx, ny)) continue;
         const nk = ny * BOARD_W + nx;
-        if (this.grid.has(nk) || !terrainStepOk(this.terrain, x, y, dx, dy)) continue;
-        const nd = d + (this.terrainAt(nx, ny) === 'mud' ? mud : 1);
+        const climb = this.wall && this.isClimb(u, { x, y }, { x: nx, y: ny });
+        if (this.crossesWall({ x, y }, { x: nx, y: ny }) && !(climb && roomUp)) continue;
+        if ((this.grid.has(nk) && !climb) || !terrainStepOk(this.terrain, x, y, dx, dy)) continue;
+        const nd =
+          d +
+          (climb
+            ? siege.climbMoveCost + (this.ladderBusy(nx) ? siege.busyLadderCost : 0)
+            : this.terrainAt(nx, ny) === 'mud'
+              ? mud
+              : 1);
         const cur = dist.get(nk);
         if (cur !== undefined && cur <= nd) continue;
         dist.set(nk, nd);
@@ -1664,7 +1913,7 @@ class Battle {
       u.charge = null;
       return false;
     }
-    if (cheb(u.cell, c.target.cell) <= 1) {
+    if (this.within(u.cell, c.target.cell, 1)) {
       u.charge = null;
       u.target = c.target;
       if (c.steps.length) this.runSteps(u, c.steps, c.pc, undefined, [c.target]);
@@ -2164,7 +2413,8 @@ class Battle {
     const free: Cell[] = [];
     for (let y = 0; y < BOARD_H; y++)
       for (let x = 0; x < BOARD_W; x++)
-        if (!this.grid.has(y * BOARD_W + x) && !this.blocked(x, y)) free.push({ x, y });
+        if (!this.grid.has(y * BOARD_W + x) && !this.blocked(x, y) && this.sameSide(owner.cell, x, y))
+          free.push({ x, y });
     free.sort((a, b) => cheb(owner.cell, a) - cheb(owner.cell, b));
     for (const cell of free.slice(0, count)) {
       const s = this.makeUnit(owner.team, { def: unit, items: [], cell }, true);
@@ -2199,6 +2449,8 @@ class Battle {
       const x = to.x + dx;
       const y = to.y + dy;
       if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) break;
+      // Nothing is pushed or pulled over the siege wall (spec 0104).
+      if (this.crossesWall(to, { x, y })) break;
       to = { x, y };
       path.push(to);
     }
@@ -2328,7 +2580,7 @@ class Battle {
   dash(owner: Unit, target: Unit, pc: ProcCtx = { cause: 'ability', depth: 0 }): void {
     if (!target.alive || !owner.alive || owner.stats.moveSpeed <= 0) return;
     owner.target = target;
-    if (cheb(owner.cell, target.cell) <= 1) return;
+    if (this.within(owner.cell, target.cell, 1)) return;
     // A charge, not a teleport: sprint there along the board (see chargeStep).
     owner.charge = {
       target,
@@ -2497,7 +2749,7 @@ class Battle {
       target.stats.damageTakenFromOthers !== 1
     )
       dmg *= Math.max(0, target.stats.damageTakenFromOthers);
-    if (cause !== 'dot' && cause !== 'overtime' && cause !== 'weather')
+    if (cause !== 'dot' && cause !== 'overtime' && cause !== 'weather' && cause !== 'battery')
       dmg -= target.stats.damageReductionFlat;
     dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
     // Exactly hitsToBreak attacks break it, whatever its health.
@@ -2883,7 +3135,7 @@ class Battle {
     let bestD = Infinity;
     for (let y = 0; y < BOARD_H; y++)
       for (let x = 0; x < BOARD_W; x++) {
-        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y) || !this.sameSide(at, x, y)) continue;
         const d = cheb(at, { x, y });
         if (d < bestD) {
           best = { x, y };

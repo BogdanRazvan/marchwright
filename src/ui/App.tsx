@@ -16,7 +16,7 @@ import { BattleScreen } from './screens/BattleScreen';
 import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
 import { EventScreen } from './screens/EventScreen';
-import { SiegeScreen } from './screens/SiegeScreen';
+import { SiegePrizeScreen, SiegeScreen } from './screens/SiegeScreen';
 import { DetourDialog } from './components/DetourDialog';
 import { MinigameScreen } from './screens/MinigameScreen';
 import {
@@ -86,15 +86,10 @@ function PhaseScreen() {
         </>
       );
     case 'siege':
-      // The siege opens as a dialog over the act map too, like an event (spec 0090).
-      return (
-        <>
-          <div className="event-behind" inert>
-            <MapScreen />
-          </div>
-          <SiegeScreen />
-        </>
-      );
+      // Between a siege's fights, and its prize (spec 0104): dialogs over the act map.
+      return overMap(<SiegeScreen />);
+    case 'siegePrize':
+      return overMap(<SiegePrizeScreen />);
     case 'minigame':
       // A minigame opens as a dialog over the act map too (spec 0090).
       return (

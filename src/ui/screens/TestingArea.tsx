@@ -8,11 +8,14 @@ import {
   BOARD_W,
   HALF,
   recipeFor,
+  SIEGE_STAGES,
+  siegeTestInput,
   simulate,
   teamTraits,
   type BattleInput,
   type BattleResult,
   type ItemId,
+  type SiegeStage,
   type Team,
   type UnitDef,
   type UnitId,
@@ -32,6 +35,8 @@ import '../testing.css';
 import { isTyping } from '../typing';
 import { pressed } from '../keys';
 import { PlacesTab } from './PlacesTab';
+import { SIEGE_FIGHTS } from '../format';
+import { SIEGE_ARENAS } from '../mapLand';
 import { practiceFight } from '../../tools/practice';
 import {
   bankAdd,
@@ -130,10 +135,13 @@ export function TestingArea() {
   const [arena, setArena] = useState<ArenaThemeId>('dungeon');
   /** A fight event over the test fights (spec 0095). */
   const [testEvent, setTestEvent] = useState<TestEvent>('none');
-  // On the castle rampart the fight follows the climb rule of the wave the view draws (2), so the picture
-  // and the rule agree (spec 0097).
+  /** One of the siege's three fights (spec 0104, AC-21): its layout, ladders and batteries. */
+  const [siegeFight, setSiegeFight] = useState<SiegeStage | 'none'>('none');
+  // On the castle rampart without a siege fight picked, the old climb rule (spec 0097) keeps the picture
+  // and the rule in step.
   const inputOf = (s: TestSetup, sd: number) => {
     const input = withTestEvent(ctx, toBattleInput(s, sd), testEvent);
+    if (siegeFight !== 'none') return siegeTestInput(ctx, input, siegeFight);
     return arenaTheme(arena).raise ? { ...input, siegeWave: 2 as const } : input;
   };
   const [seedText, setSeedText] = useState('');
@@ -509,6 +517,24 @@ export function TestingArea() {
                 {ARENA_THEME_IDS.map((id) => (
                   <option key={id} value={id}>
                     {arenaTheme(id).name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ta-field">
+              <span>Siege fight</span>
+              <select
+                value={siegeFight}
+                onChange={(e) => {
+                  const v = e.target.value as SiegeStage | 'none';
+                  setSiegeFight(v);
+                  if (v !== 'none') setArena(SIEGE_ARENAS[v] as ArenaThemeId);
+                }}
+              >
+                <option value="none">None</option>
+                {SIEGE_STAGES.map((st) => (
+                  <option key={st} value={st}>
+                    {SIEGE_FIGHTS[st].name}
                   </option>
                 ))}
               </select>
@@ -1086,6 +1112,8 @@ function TestFight({
   const settings = useSettings();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<BattleView3D | null>(null);
+  /** The wall's ladders (spec 0104), as a key so the view is rebuilt only when they change. */
+  const ladderKey = input.siege?.ladders?.join(',') ?? '';
   const [speed, setSpeed] = useState<BattleSpeed>(() => getSettings().battleSpeed);
   const [paused, setPaused] = useState(false);
   const [done, setDone] = useState(false);
@@ -1122,31 +1150,36 @@ function TestFight({
     let v: BattleView3D | null = null;
     const fit = (): void => v?.resize(el.clientWidth, el.clientHeight);
     const obs = new ResizeObserver(fit);
-    void BattleView3D.create(el, { ctx, width: el.clientWidth, height: el.clientHeight, theme: arena }).then(
-      (bv) => {
-        if (!alive) return bv.destroy();
-        v = bv;
-        view.current = bv;
-        fit();
-        obs.observe(el);
-        bv.onEnd = () => setDone(true);
-        bv.onCue = playBattleEvent;
-        const st = getSettings();
-        bv.shakeScale = st.screenShake ? 1 : 0;
-        bv.showNumbers = st.damageNumbers;
-        bv.setSpeed(st.battleSpeed);
-        bv.onSelect = setPicked;
-        bv.preview(inputRef.current);
-        setViewKey((k) => k + 1);
-      },
-    );
+    const ladders = ladderKey ? ladderKey.split(',').map(Number) : undefined;
+    void BattleView3D.create(el, {
+      ctx,
+      width: el.clientWidth,
+      height: el.clientHeight,
+      theme: arena,
+      ...(ladders ? { ladders } : {}),
+    }).then((bv) => {
+      if (!alive) return bv.destroy();
+      v = bv;
+      view.current = bv;
+      fit();
+      obs.observe(el);
+      bv.onEnd = () => setDone(true);
+      bv.onCue = playBattleEvent;
+      const st = getSettings();
+      bv.shakeScale = st.screenShake ? 1 : 0;
+      bv.showNumbers = st.damageNumbers;
+      bv.setSpeed(st.battleSpeed);
+      bv.onSelect = setPicked;
+      bv.preview(inputRef.current);
+      setViewKey((k) => k + 1);
+    });
     return () => {
       alive = false;
       obs.disconnect();
       v?.destroy();
       view.current = null;
     };
-  }, [ctx, arena]);
+  }, [ctx, arena, ladderKey]);
 
   useEffect(() => {
     const bv = view.current;

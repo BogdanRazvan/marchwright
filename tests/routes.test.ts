@@ -7,6 +7,7 @@ import type { MapNode } from '../src/core/map/types';
 import { eventChoices } from '../src/core/run/places';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
+import { teamSize } from '../src/core/run/roster';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
 import { botStep, playRun } from '../src/tools/bot';
 import { ctx } from './helpers';
@@ -209,7 +210,7 @@ describe('bounty (AC-3.1)', () => {
   });
 });
 
-describe('siege (AC-3.2)', () => {
+describe('siege: three fights (spec 0104)', () => {
   function arrive(units: OwnedUnit[], extra: Partial<RunState> = {}) {
     const s0 = base(units, extra);
     const n = nodesOf(s0).find((x) => x.floor === 12)!;
@@ -219,59 +220,102 @@ describe('siege (AC-3.2)', () => {
     });
   }
 
-  it('rolls 3 waves on arrival, each budget larger, and opens the prepare screen', () => {
+  /** Fight the next siege fight from the dialog between fights, to its end. */
+  const next = (s: RunState): RunState => ok(ok(s, { type: 'siegeNext' }), { type: 'finishBattle' });
+
+  it('rolls the wall, the courtyard and the keep on arrival, and opens the prepare screen for the wall', () => {
     const s = arrive([strong(1, 3)]);
     if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
     expect(s.phase.context).toBe('siege');
-    expect(s.phase.siege?.waves).toHaveLength(3);
-    const value = (w: readonly { def: string }[]) =>
-      w.reduce((n, u) => n + (ctx.content.db.units[u.def]?.cost ?? 0), 0);
-    const [a, b, c] = s.phase.siege!.waves.map(value);
-    expect(a!).toBeLessThanOrEqual(b!);
-    expect(b!).toBeLessThanOrEqual(c!);
+    expect(s.phase.siege?.fights.map((f) => f.stage)).toEqual(['wall', 'courtyard', 'keep']);
+    expect(s.phase.enemy).toEqual(s.phase.siege?.fights[0]?.enemy);
+    expect(s.phase.terrain).toBeUndefined();
+    expect(s.phase.fightEvent).toBeUndefined();
   });
 
-  it('banks 5, 8, 12 and an item over 3 won waves on one placement, and pays it all on leaving', () => {
+  it('three won fights pay the gold pile and offer an item or a unit; the pick ends the siege (AC-1, AC-4)', () => {
     let s = fight(arrive([strong(1, 3), strong(2, 4)]));
-    expect(s.phase.kind).toBe('siege');
-    if (s.phase.kind !== 'siege') return;
-    expect(s.phase.wave).toBe(1);
-    expect(s.phase.banked).toEqual({ gold: 5, item: false });
-    // The board holds until the siege ends.
-    expect(err(s, { type: 'moveUnit', uid: 1, to: { kind: 'bench', index: 0 } })).toMatch(/Cannot manage/);
-    s = ok(ok(s, { type: 'siegeChoose', choice: 'next' }), { type: 'finishBattle' });
-    s = ok(ok(s, { type: 'siegeChoose', choice: 'next' }), { type: 'finishBattle' });
     if (s.phase.kind !== 'siege') throw new Error('expected siege');
-    expect(s.phase.wave).toBe(3);
-    expect(s.phase.banked).toEqual({ gold: 25, item: true });
-    expect(err(s, { type: 'siegeChoose', choice: 'next' })).toBe('The siege is over');
+    expect(s.phase.fight).toBe(1);
+    // No leaving, and the board holds until the siege ends.
+    expect(err(s, { type: 'moveUnit', uid: 1, to: { kind: 'bench', index: 0 } })).toMatch(/Cannot manage/);
+    s = next(s);
+    if (s.phase.kind !== 'siege') throw new Error('expected siege');
+    expect(s.phase.fight).toBe(2);
     const gold = s.gold;
+    s = next(s);
+    if (s.phase.kind !== 'siegePrize') throw new Error('expected the prize');
+    expect(s.gold).toBe(gold + ctx.config.places.siege.prizeGold);
+    expect(s.phase.cards).toHaveLength(2);
+    expect(s.phase.cards[0]?.kind).toBe('item');
+    expect(ctx.content.db.items[s.phase.cards[0]!.id]?.tier).toBe(ctx.config.places.siege.itemTier);
+    expect(s.phase.cards[1]?.kind).toBe('unit');
+    const unit = s.phase.cards[1]!.id;
     const items = s.inventory.length;
-    s = ok(s, { type: 'siegeChoose', choice: 'leave' });
-    expect(s.phase.kind).toBe('map');
-    expect(s.gold).toBe(gold + 25);
-    expect(s.inventory).toHaveLength(items + 1);
+    const took = ok(s, { type: 'siegePrize', index: 0 });
+    expect(took.phase.kind).toBe('map');
+    expect(took.inventory).toHaveLength(items + 1);
+    const joined = ok(s, { type: 'siegePrize', index: 1 });
+    expect(joined.units.some((u) => u.def === unit)).toBe(true);
   });
 
-  it('fights on the castle (spec 0097): no terrain, no fight event, and each wave input names its wave', () => {
-    const s0 = arrive([strong(1, 3), strong(2, 4)]);
-    if (s0.phase.kind !== 'prepare') throw new Error('expected prepare');
-    expect(s0.phase.terrain).toBeUndefined();
-    expect(s0.phase.fightEvent).toBeUndefined();
-    expect(s0.phase.siege?.terrain).toBeUndefined();
-    const waves: (number | undefined)[] = [];
-    let s = ok(s0, { type: 'startBattle', seed: 1 });
+  it('the prize unit is of the faction you field most (AC-17)', () => {
+    let s = fight(arrive([strong(1, 3), strong(2, 4)]));
+    s = next(next(s));
+    if (s.phase.kind !== 'siegePrize') throw new Error('expected the prize');
+    const card = s.phase.cards.find((c) => c.kind === 'unit');
+    const mine = ctx.content.db.units.t_striker?.faction;
+    const pool = Object.values(ctx.content.db.units).filter((u) => u.pool === 'player' && u.faction === mine);
+    if (card && pool.length) expect(ctx.content.db.units[card.id]?.faction).toBe(mine);
+  });
+
+  it('with no room for a unit, the prize offers a second item (AC-17)', () => {
+    let s = fight(arrive([strong(1, 3), strong(2, 4)]));
+    s = next(s);
+    // Fill the bench and the board (distinct units, so nothing merges) before the last fight.
+    const defs = Object.values(ctx.content.db.units)
+      .filter((u) => u.pool === 'player' && u.stars === 1)
+      .map((u) => u.id);
+    const room = teamSize(ctx, s) - 2;
+    const fill: OwnedUnit[] = defs.slice(0, ctx.config.run.benchSize + room).map((def, i) => ({
+      uid: 100 + i,
+      def,
+      items: [],
+      bonus: huge,
+      slot:
+        i < ctx.config.run.benchSize
+          ? { kind: 'bench', index: i }
+          : { kind: 'board', x: i - ctx.config.run.benchSize, y: 7 },
+    }));
+    s = { ...s, units: [...s.units, ...fill] };
+    s = next(s);
+    if (s.phase.kind !== 'siegePrize') throw new Error('expected the prize');
+    expect(s.phase.cards.every((c) => c.kind === 'item')).toBe(true);
+  });
+
+  it('every fight carries its stage; the wall also its ladders and batteries (AC-5, AC-10, AC-11)', () => {
+    let s = ok(arrive([strong(1, 3), strong(2, 4)]), { type: 'startBattle', seed: 1 });
+    const stages: (string | undefined)[] = [];
     for (let i = 0; i < 3; i++) {
       if (s.phase.kind !== 'battle') throw new Error('expected battle');
       expect(s.phase.input.terrain).toBeUndefined();
-      waves.push(s.phase.input.siegeWave);
+      expect(s.phase.input.siegeWave).toBeUndefined();
+      stages.push(s.phase.input.siege?.stage);
+      if (i === 0) {
+        expect(s.phase.input.siege?.ladders).toEqual(ctx.config.places.siege.ladders);
+        expect(s.phase.input.siege?.batteries?.map((b) => b.spot)).toEqual([
+          'leftTower',
+          'rightTower',
+          'catapult',
+        ]);
+      } else expect(s.phase.input.siege?.batteries).toBeUndefined();
       s = ok(s, { type: 'finishBattle' });
-      if (i < 2) s = ok(s, { type: 'siegeChoose', choice: 'next' });
+      if (i < 2) s = ok(s, { type: 'siegeNext' });
     }
-    expect(waves).toEqual([1, 2, 3]);
+    expect(stages).toEqual(['wall', 'courtyard', 'keep']);
   });
 
-  it('a plain battle has no siege wave', () => {
+  it('a plain battle has no siege rules', () => {
     const s0 = base([strong(1, 3)]);
     const n = nodesOf(s0).find((x) => x.floor === 12)!;
     let s = ok(standBefore(retype(s0, { [n.id]: { type: 'battle' } }), n.id), {
@@ -282,44 +326,75 @@ describe('siege (AC-3.2)', () => {
       s = ok(s, { type: 'travelerChoose', hire: false });
     s = ok(s, { type: 'startBattle', seed: 1 });
     if (s.phase.kind !== 'battle') throw new Error('expected battle');
+    expect(s.phase.input.siege).toBeUndefined();
     expect(s.phase.input.siegeWave).toBeUndefined();
   });
 
-  it('heals the whole board between waves: every unit fights the next one at full health', () => {
-    const s = ok(fight(arrive([strong(1, 3), strong(2, 4)])), { type: 'siegeChoose', choice: 'next' });
+  it('heals the whole board before each fight: every unit fights it at full health (AC-2)', () => {
+    const s = ok(fight(arrive([strong(1, 3), strong(2, 4)])), { type: 'siegeNext' });
     if (s.phase.kind !== 'battle') throw new Error('expected battle');
     expect(s.phase.input.player).toHaveLength(2);
     expect(s.phase.input.player.every((p) => p.hpPct === undefined)).toBe(true);
     expect(s.phase.fielded).toEqual([1, 2]);
   });
 
-  it('each wave is stronger than the last', () => {
-    const b = ctx.config.places.siege.waveBudget;
-    expect(b.every((m, i) => i === 0 || m > (b[i - 1] ?? 0))).toBe(true);
+  it('the keep has one lord, with his bonus, at the back in the middle (AC-16)', () => {
+    const s = arrive([strong(1, 3)]);
+    if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
+    const keep = s.phase.siege!.fights[2]!.enemy;
+    const lords = keep.filter((u) => u.lord);
+    expect(lords).toHaveLength(1);
+    expect(lords[0]!.cell).toEqual({ x: 3, y: 0 });
+    expect(lords[0]!.bonus?.pct?.maxHp ?? 0).toBeGreaterThanOrEqual(ctx.config.places.siege.lordBonusPct);
+    const cells = new Set(keep.map((u) => `${u.cell.x},${u.cell.y}`));
+    expect(cells.size).toBe(keep.length);
   });
 
-  it('a lost wave pays the banked gold minus the last wave’s, no item, never below 1 health', () => {
+  it('the courtyard puts the enemy on the outer ring, more than one side (AC-13)', () => {
+    const s = arrive([strong(1, 3)]);
+    if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
+    const yard = s.phase.siege!.fights[1]!.enemy;
+    expect(yard.every((u) => u.cell.x === 0 || u.cell.x === 7 || u.cell.y === 0 || u.cell.y === 7)).toBe(
+      true,
+    );
+    if (yard.length > 1) expect(new Set(yard.map((u) => u.cell.y)).size).toBeGreaterThan(1);
+  });
+
+  it('a lost fight ends the siege: health lost, no gold, back to the map, never below 1 health (AC-3)', () => {
     let s = fight(arrive([strong(1, 3)]));
-    s = ok(ok(s, { type: 'siegeChoose', choice: 'next' }), { type: 'finishBattle' });
-    if (s.phase.kind !== 'siege') throw new Error('expected siege');
-    expect(s.phase.banked.gold).toBe(13);
-    // Wave 3 against a board that can't win it, at 2 health.
     const weak = s.units.map((u) => ({ ...u, def: 't_frail', bonus: {} }));
     s = { ...s, units: weak, health: 2 };
-    s = ok(ok(s, { type: 'siegeChoose', choice: 'next' }), { type: 'finishBattle' });
-    if (s.phase.kind !== 'siege') throw new Error('expected siege');
-    expect(s.phase.lost).toBe(true);
-    expect(s.phase.banked).toEqual({ gold: 5, item: false });
-    expect(s.health).toBe(1);
     const gold = s.gold;
-    s = ok(s, { type: 'siegeChoose', choice: 'leave' });
-    expect(s.gold).toBe(gold + 5);
+    s = ok(ok(s, { type: 'siegeNext' }), { type: 'finishBattle' });
+    expect(s.phase.kind).toBe('map');
+    expect(s.gold).toBe(gold);
+    expect(s.health).toBe(1);
   });
 
-  it('a siege mid wave saves and loads', () => {
+  it('a siege between fights saves and loads, and so does its prize', () => {
     const s = fight(arrive([strong(1, 3)]));
-    const r = loadSave(ctx, serializeSave(s, 0));
-    expect(r.ok).toBe(true);
+    expect(loadSave(ctx, serializeSave(s, 0)).ok).toBe(true);
+    const p = next(next(s));
+    expect(p.phase.kind).toBe('siegePrize');
+    expect(loadSave(ctx, serializeSave(p, 0)).ok).toBe(true);
+  });
+
+  it('an old style siege save (three waves) loads as the matching fight, its banked gold paid (AC-19)', () => {
+    const s = fight(arrive([strong(1, 3)]));
+    if (s.phase.kind !== 'siege') throw new Error('expected siege');
+    const old = {
+      kind: 'siege',
+      node: s.phase.node,
+      wave: 1,
+      waves: [[], [], []],
+      banked: { gold: 5, item: false },
+    };
+    const r = loadSave(ctx, serializeSave({ ...s, phase: old } as unknown as RunState, 0));
+    if (!r.ok) throw new Error(r.reason);
+    if (r.run.phase.kind !== 'siege') throw new Error('expected siege');
+    expect(r.run.phase.fight).toBe(1);
+    expect(r.run.phase.fights.map((f) => f.stage)).toEqual(['wall', 'courtyard', 'keep']);
+    expect(r.run.gold).toBe(s.gold + 5);
   });
 });
 

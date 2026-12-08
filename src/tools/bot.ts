@@ -24,7 +24,6 @@ import {
   unitPower,
   givesUp,
   reachable,
-  siegeGoesOn,
   isSkillGame,
   scoreRange,
   shellCoin,
@@ -49,8 +48,8 @@ export interface BotLog {
   readonly picks: UnitId[];
   /** Minigame places visited (spec 0059 step 6). */
   minigames?: number;
-  /** Siege waves fought and won, by wave (spec 0097). */
-  siegeWaves?: { tries: number; wins: number }[];
+  /** Siege fights fought and won, by fight (spec 0104): the wall, the courtyard, the keep. */
+  siegeFights?: { tries: number; wins: number }[];
 }
 
 function power(ctx: GameCtx, u: OwnedUnit): number {
@@ -355,10 +354,10 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     }
     case 'battle':
       if (ph.context === 'siege' && ph.siege) {
-        // The wave just fought: the siege after it moved on one if it was won (spec 0097).
-        const w = ph.won ? ph.siege.wave - 1 : ph.siege.wave;
-        const waves = (log.siegeWaves ??= []);
-        const e = (waves[w] ??= { tries: 0, wins: 0 });
+        // The fight just fought: the siege after it moved on one if it was won (spec 0104).
+        const w = ph.won ? ph.siege.fight - 1 : ph.siege.fight;
+        const fights = (log.siegeFights ??= []);
+        const e = (fights[w] ??= { tries: 0, wins: 0 });
         e.tries++;
         if (ph.won) e.wins++;
       }
@@ -436,12 +435,25 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       // A visit counts once, on its intro (spec 0059 step 6: about 3 to 4 a run).
       if (ph.state.stage === 'intro') log.minigames = (log.minigames ?? 0) + 1;
       return minigameStep(ctx, s);
-    case 'siege': {
-      // Fight on while the board, healed between waves, outweighs the next wave.
-      const next = ph.waves[ph.wave] ?? [];
-      const choice =
-        siegeGoesOn(ph) && teamPower(ctx, boardUnits(s)) > teamPower(ctx, next) ? 'next' : 'leave';
-      return act(ctx, s, { type: 'siegeChoose', choice });
+    case 'siege':
+      // All or nothing (spec 0104): on to the next fight.
+      return act(ctx, s, { type: 'siegeNext' });
+    case 'siegePrize': {
+      // The unit when it would beat the weakest unit on the board, else the item.
+      const at = ph.cards.findIndex((c) => c.kind === 'unit');
+      const card = ph.cards[at];
+      const weakest = Math.min(...boardUnits(s).map((u) => power(ctx, u)));
+      const fresh = card
+        ? power(ctx, { uid: -1, def: card.id, items: [], bonus: {}, slot: { kind: 'bench', index: 0 } })
+        : 0;
+      const pick =
+        card && fresh > weakest
+          ? at
+          : Math.max(
+              0,
+              ph.cards.findIndex((c) => c.kind === 'item'),
+            );
+      return act(ctx, s, { type: 'siegePrize', index: pick });
     }
     case 'ended':
       return s;

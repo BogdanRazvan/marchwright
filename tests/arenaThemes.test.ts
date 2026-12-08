@@ -85,28 +85,49 @@ describe('the siege rampart (spec 0097)', () => {
     }
   });
 
-  it('builds the castle with ladders by wave and a burning turret on wave 3', async () => {
-    const { siegeCastle, siegeDressing, LADDER_COLUMNS } = await import('../src/render3d/siegeCastle');
-    expect(LADDER_COLUMNS[1]).toEqual([2, 5]);
-    expect([...LADDER_COLUMNS[2]].sort()).toEqual([0, 2, 5, 7]);
-    expect([...LADDER_COLUMNS[3]].sort()).toEqual([0, 2, 5, 7]);
+  // covers: spec 0104 AC-5, AC-10, AC-11 (the wall's ladders, its arrow towers and your catapult).
+  it('builds the castle with a ladder at each climbing column, a burning turret and the catapult', async () => {
+    const { siegeCastle, siegeDressing, batterySpot } = await import('../src/render3d/siegeCastle');
     expect(siegeCastle(4, 0.5).perches.length).toBeGreaterThan(0);
-    const w1 = siegeDressing(4, 0.5, 1);
-    const w2 = siegeDressing(4, 0.5, 2);
-    const w3 = siegeDressing(4, 0.5, 3);
-    // One ladder per column, each standing short of the middle of row 4 (z 0.5), clear of a unit there.
-    expect(w1.group.children).toHaveLength(2);
-    expect(w2.group.children).toHaveLength(4);
-    for (const l of w3.group.children) expect(l.position.z).toBeLessThan(0.4);
-    expect(w1.flames).toHaveLength(0);
-    expect(w3.flames.length).toBeGreaterThan(0);
+    const d = siegeDressing(4, 0.5, [1, 4, 6]);
+    // One ladder per column (each short of the middle of row 4, z 0.5, clear of a unit there), and the catapult.
+    expect(d.group.children).toHaveLength(4);
+    for (const l of d.group.children.slice(0, 3)) expect(l.position.z).toBeLessThan(0.4);
+    expect(d.group.children[0]!.position.x).toBeCloseTo(1 - 3.5);
     // The fire sits on the near front turret (+x, by the seam), which both cameras frame.
-    for (const f of w3.flames) {
+    expect(d.flames.length).toBeGreaterThan(0);
+    for (const f of d.flames) {
       expect(f.x).toBeGreaterThan(4);
       expect(f.z).toBeGreaterThan(-1);
     }
-    expect(w3.smoke.length).toBeGreaterThan(0);
-    expect(w2.flames).toHaveLength(0);
+    expect(d.smoke.length).toBeGreaterThan(0);
+    // The towers shoot from above the wall walk, off the board; the catapult stands behind your side.
+    for (const spot of ['leftTower', 'rightTower'] as const) {
+      const p = batterySpot(4, 0.5, spot);
+      expect(Math.abs(p.x)).toBeGreaterThan(4);
+      expect(p.y).toBeGreaterThan(0.56);
+    }
+    expect(batterySpot(4, 0.5, 'catapult').x).toBeLessThan(-4);
+  });
+
+  // covers: spec 0104 AC-13, AC-15 (the courtyard closed in on every side, the keep's throne).
+  it('closes the courtyard in with walls on four sides and puts a throne in the keep', async () => {
+    const { courtyardWalls, keepThrone } = await import('../src/render3d/siegeCastle');
+    const yard = courtyardWalls(4);
+    expect(yard.perches.length).toBeGreaterThan(0);
+    yard.group.updateMatrixWorld(true);
+    const xs = yard.group.children.map((c) => c.position.x);
+    const zs = yard.group.children.map((c) => c.position.z);
+    expect(Math.min(...xs)).toBeLessThan(-4);
+    expect(Math.max(...xs)).toBeGreaterThan(4);
+    expect(Math.min(...zs)).toBeLessThan(-4);
+    expect(Math.max(...zs)).toBeGreaterThan(4);
+    // Nothing of the walls stands on the board.
+    for (const c of yard.group.children) {
+      const onBoard = Math.abs(c.position.x) < 4 && Math.abs(c.position.z) < 4;
+      expect(onBoard).toBe(false);
+    }
+    expect(keepThrone(4).children.length).toBeGreaterThan(0);
   });
 
   it('keeps every fixed ground height in the battle view on the ground helper', async () => {

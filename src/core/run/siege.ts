@@ -1,43 +1,91 @@
 /**
- * The siege (spec 0059 step 4): 3 waves on one placement. You place your board once on the prepare screen;
- * after Ready it holds until the siege ends. Your whole board heals fully between waves and every unit fights
- * each one, while each wave is stronger than the last (`waveBudget`). Each won wave banks gold (the last an
- * item too); between waves you go on or leave with it.
- * A lost wave ends the siege with the banked gold less the last wave's, and no item.
+ * The siege (spec 0104): three fights in a row on one placement. The wall (climb the ladders under the
+ * castle's arrows, your catapult behind you), the courtyard (the enemy on every side) and the keep (its
+ * lord and his guards). Your whole board heals fully before each fight. All or nothing: a lost fight ends
+ * the siege with the normal loss and no gold; winning all three pays a gold pile and a pick of a strong
+ * item or a unit for your team.
  */
-import type { BattleInput, BattleResult, BattleUnitSetup } from '../battle/types';
+import type { Battery, BattleInput, BattleUnitSetup, SiegeRules, SiegeStage } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
+import type { UnitId } from '../ids';
 import type { MapNode } from '../map/types';
-import { hashSeed } from '../rng';
+import { createRng, hashSeed, type Rng } from '../rng';
+import type { StatMods } from '../stats';
+import { unitValue } from '../units';
+import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
-import { generateEnemies } from './enemies';
-import { itemPool } from './offers';
-import { withWound } from './places';
-import { boardUnits } from './roster';
+import { generateEnemies, scalingBonus } from './enemies';
+import { itemPool, playerUnitPool } from './offers';
+import { prisonerRarity, withWound } from './places';
+import { boardUnits, canJoin } from './roster';
+import { formation, LORD_CELL, ringPlace } from './siegeLayout';
 import { mut, stream } from './stream';
-import type { OwnedUnit, Phase, SiegeState } from './types';
+import type { Phase, RunState, SiegeFight, SiegePrizeCard, SiegeState } from './types';
 
-/**
- * Arrive at a siege: its 3 waves (from `enemies`) and the prepare screen for the first. A siege is fought on
- * the castle's stone, so it rolls no terrain (spec 0097).
- */
-export function enterSiege(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): void {
-  const waves = stream(s, 'enemies', (r) =>
-    ctx.config.places.siege.waveBudget.map((m) =>
-      generateEnemies(ctx, act, node, r, undefined, { budgetMult: m }),
-    ),
-  );
-  const siege: SiegeState = {
-    node: node.id,
-    wave: 0,
-    waves,
-    banked: { gold: 0, item: false },
+/** The three fights, in order. */
+export const SIEGE_STAGES: readonly SiegeStage[] = ['wall', 'courtyard', 'keep'];
+
+/** The keep's enemies: a rolled team whose most valuable unit is the lord, at the back with his bonus. */
+function rollKeep(ctx: GameCtx, act: ActDef, node: MapNode, r: Rng, budgetMult: number): BattleUnitSetup[] {
+  const team = generateEnemies(ctx, act, node, r, undefined, { budgetMult });
+  const value = (u: BattleUnitSetup): number => {
+    const d = ctx.content.db.units[u.def];
+    return d ? unitValue(d) : 0;
   };
+  const top = Math.max(...team.map(value));
+  const lords = team.map((u, i) => ({ u, i })).filter((x) => value(x.u) === top);
+  const lordAt = r.pick(lords).i;
+  const extra = ctx.config.places.siege.lordBonusPct;
+  return team.map((u, i) => {
+    if (i !== lordAt) return u;
+    const pct = (u.bonus?.pct?.maxHp ?? 0) + extra;
+    return {
+      ...u,
+      cell: LORD_CELL,
+      lord: true as const,
+      bonus: { ...u.bonus, pct: { ...u.bonus?.pct, maxHp: pct, attackDamage: pct } },
+    };
+  });
+}
+
+/** Moves a guard that `generateEnemies` put on the lord's cell to a free enemy cell. */
+function clearLordCell(team: readonly BattleUnitSetup[]): BattleUnitSetup[] {
+  const key = (x: number, y: number): string => `${x},${y}`;
+  const used = new Set(team.map((u) => key(u.cell.x, u.cell.y)));
+  return team.map((u) => {
+    if (u.lord || u.cell.x !== LORD_CELL.x || u.cell.y !== LORD_CELL.y) return u;
+    for (let y = 0; y < 4; y++)
+      for (let x = 0; x < 8; x++)
+        if (!used.has(key(x, y))) {
+          used.add(key(x, y));
+          return { ...u, cell: { x, y } };
+        }
+    return u;
+  });
+}
+
+/** Roll a siege's three fights (spec 0104, AC-1), each with its enemies on their cells. */
+export function rollSiegeFights(ctx: GameCtx, act: ActDef, node: MapNode, r: Rng): SiegeFight[] {
+  const b = ctx.config.places.siege.fightBudget;
+  return [
+    { stage: 'wall', enemy: generateEnemies(ctx, act, node, r, undefined, { budgetMult: b[0] }) },
+    {
+      stage: 'courtyard',
+      enemy: ringPlace(generateEnemies(ctx, act, node, r, undefined, { budgetMult: b[1] })),
+    },
+    { stage: 'keep', enemy: clearLordCell(rollKeep(ctx, act, node, r, b[2])) },
+  ];
+}
+
+/** Arrive at a siege: its three fights and the prepare screen for the wall. No terrain (spec 0097). */
+export function enterSiege(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): void {
+  const fights = stream(s, 'enemies', (r) => rollSiegeFights(ctx, act, node, r));
+  const siege: SiegeState = { node: node.id, fight: 0, fights };
   s.phase = mut<Phase>({
     kind: 'prepare',
     node: node.id,
-    enemy: waves[0] ?? [],
+    enemy: fights[0]?.enemy ?? [],
     attempt: 0,
     context: 'siege',
     chosen: true,
@@ -45,67 +93,153 @@ export function enterSiege(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): 
   });
 }
 
-/** A board unit's setup for a siege wave: its cell, items and wound, at full health. */
-function siegeSetup(ctx: GameCtx, u: OwnedUnit): BattleUnitSetup | null {
-  if (u.slot.kind !== 'board') return null;
-  return { def: u.def, items: u.items, cell: { x: u.slot.x, y: u.slot.y }, bonus: withWound(ctx, u) };
-}
-
-/** The siege after a wave: what it banks (or pays, when lost). */
-export function siegeAfter(
+/** The wall's ladders and batteries (spec 0104, AC-5 to AC-12); the other fights only name their stage. */
+export function siegeRules(
   ctx: GameCtx,
-  siege: SiegeState,
-  result: Pick<BattleResult, 'winner'>,
-): SiegeState {
-  const cfg = ctx.config.places.siege;
-  const w = siege.wave;
-  if (result.winner === 'player') {
-    const last = w + 1 >= siege.waves.length;
-    return {
-      ...siege,
-      wave: Math.min(3, w + 1) as SiegeState['wave'],
-      banked: { gold: siege.banked.gold + (cfg.waveGold[w] ?? 0), item: siege.banked.item || last },
-    };
-  }
-  // Lost: the banked gold less the last won wave's, and no item.
-  const lastGold = w > 0 ? (cfg.waveGold[w - 1] ?? 0) : 0;
-  return { ...siege, lost: true, banked: { gold: Math.max(0, siege.banked.gold - lastGold), item: false } };
+  s: Pick<RunState, 'act' | 'map'>,
+  node: string,
+  stage: SiegeStage,
+): SiegeRules {
+  if (stage !== 'wall') return { stage };
+  const act = ctx.content.db.acts[s.act];
+  const n = s.map.nodes[node];
+  return wallRules(ctx, act && n ? scalingBonus(act, localFloor(ctx, act.id, n.floor)) : {});
 }
 
-/** The next wave's battle input: the whole board as placed, at full health. */
-export function nextWaveInput(
+/** The wall's ladders, its two towers with the floor's enemy `bonus`, and your catapult (spec 0104). */
+export function wallRules(ctx: GameCtx, bonus: StatMods): SiegeRules {
+  const cfg = ctx.config.places.siege;
+  const tower = (spot: Battery['spot']): Battery => ({
+    team: 'enemy',
+    unit: cfg.tower.unit,
+    damagePct: cfg.tower.damagePct,
+    spot,
+    ...(bonus.pct ? { bonus } : {}),
+  });
+  return {
+    stage: 'wall',
+    ladders: cfg.ladders,
+    batteries: [
+      tower('leftTower'),
+      tower('rightTower'),
+      { team: 'player', unit: cfg.catapult.unit, damagePct: cfg.catapult.damagePct, spot: 'catapult' },
+    ],
+  };
+}
+
+/**
+ * A test fight as one of the siege's fights (spec 0104, AC-21): your side moved by the stage's
+ * formation, the courtyard's enemies on the ring, and the wall's ladders and batteries at base stats.
+ */
+export function siegeTestInput(ctx: GameCtx, input: BattleInput, stage: SiegeStage): BattleInput {
+  const cells = formation(ctx, stage, input.player);
+  const player = input.player.map((u, i) => ({ ...u, cell: cells[i] ?? u.cell }));
+  const enemy = stage === 'courtyard' ? ringPlace(input.enemy) : input.enemy;
+  return { ...input, player, enemy, siege: stage === 'wall' ? wallRules(ctx, {}) : { stage } };
+}
+
+/** The siege after a fight: one more won, or lost. */
+export function siegeAfter(siege: SiegeState, won: boolean): SiegeState {
+  if (!won) return { ...siege, lost: true };
+  return { ...siege, fight: Math.min(3, siege.fight + 1) as SiegeState['fight'] };
+}
+
+/**
+ * The battle input for the siege's next fight (spec 0104): the whole board at full health, moved into the
+ * fight's formation, with the fight's rules.
+ */
+export function siegeInput(
   ctx: GameCtx,
   s: Draft,
   siege: SiegeState,
 ): { readonly input: BattleInput; readonly fielded: number[] } {
-  const units = boardUnits(s);
-  const fielded: number[] = [];
-  const player: BattleUnitSetup[] = [];
-  for (const u of units) {
-    const setup = siegeSetup(ctx, u);
-    if (!setup) continue;
-    player.push(setup);
-    fielded.push(u.uid);
-  }
-  if (!player.length) fail('Nobody left to storm the walls');
+  const fight = siege.fights[siege.fight];
+  if (!fight) fail('The siege is over');
+  const units = boardUnits(s).filter((u) => u.slot.kind === 'board');
+  if (!units.length) fail('Nobody left to storm the castle');
+  const placed = units.map((u) => ({
+    def: u.def,
+    cell: u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : { x: 0, y: 0 },
+  }));
+  const cells = formation(ctx, fight.stage, placed);
+  const player: BattleUnitSetup[] = units.map((u, i) => ({
+    def: u.def,
+    items: u.items,
+    cell: cells[i] ?? { x: 0, y: 0 },
+    bonus: withWound(ctx, u),
+  }));
   const input: BattleInput = {
-    seed: hashSeed(s.seed, 'siege', siege.node, siege.wave),
+    seed: hashSeed(s.seed, 'siege', siege.node, siege.fight),
     player,
-    enemy: siege.waves[siege.wave] ?? [],
-    ...(siege.terrain ? { terrain: siege.terrain } : {}),
-    siegeWave: (siege.wave + 1) as 1 | 2 | 3,
+    enemy: fight.enemy,
+    siege: siegeRules(ctx, s, siege.node, fight.stage),
   };
-  return { input, fielded };
+  return { input, fielded: units.map((u) => u.uid) };
 }
 
-/** Leave the siege with what it banked: the gold, and the item when the last wave was won. */
-export function payOutSiege(ctx: GameCtx, s: Draft, siege: SiegeState): void {
-  s.gold += siege.banked.gold;
-  if (siege.banked.item) {
-    const pool = itemPool(ctx, ctx.config.places.siege.itemTier);
-    if (pool.length) s.inventory.push(stream(s, 'rewards', (r) => r.pick(pool)));
+/** True while the siege goes on: not lost, and a fight left. */
+export const siegeGoesOn = (siege: SiegeState): boolean => !siege.lost && siege.fight < siege.fights.length;
+
+/** The faction you field most; ties go to the faction of your costliest unit (spec 0104, AC-17). */
+function mainFaction(ctx: GameCtx, s: RunState | Draft): string | null {
+  const count = new Map<string, number>();
+  let best: { faction: string; cost: number } | null = null;
+  for (const u of boardUnits(s)) {
+    const d = ctx.content.db.units[u.def];
+    if (!d) continue;
+    count.set(d.faction, (count.get(d.faction) ?? 0) + 1);
+    if (!best || d.cost > best.cost) best = { faction: d.faction, cost: d.cost };
   }
+  const most = Math.max(0, ...count.values());
+  const tied = [...count.entries()].filter(([, n]) => n === most).map(([f]) => f);
+  if (!tied.length) return null;
+  return best && tied.includes(best.faction) ? best.faction : (tied.sort()[0] ?? null);
 }
 
-/** True while the siege can go on: not lost, and a wave left. */
-export const siegeGoesOn = (siege: SiegeState): boolean => !siege.lost && siege.wave < siege.waves.length;
+/**
+ * The prize's two cards (spec 0104, AC-4 and AC-17): a tier 3 item, and a unit of your main faction one
+ * rarity above a prisoner's (the nearest rarity that has one). No room for a unit: a second item instead.
+ */
+export function rollSiegePrize(ctx: GameCtx, s: Draft, node: MapNode): SiegePrizeCard[] {
+  const cfg = ctx.config.places.siege;
+  const items = itemPool(ctx, cfg.itemTier);
+  const picked = items.length ? stream(s, 'rewards', (r) => r.shuffle(items).slice(0, 2)) : [];
+  const cards: SiegePrizeCard[] = picked.slice(0, 1).map((id) => ({ kind: 'item' as const, id }));
+  const top = ctx.config.units.rarities.length;
+  const want = Math.min(top, prisonerRarity(ctx, s.act, node.floor) + 1);
+  const faction = mainFaction(ctx, s);
+  const poolAt = (rarity: number): UnitId[] => {
+    const all = playerUnitPool(ctx, { rarity });
+    const mine = all.filter((id) => ctx.content.db.units[id]?.faction === faction);
+    return faction && mine.length ? mine : all;
+  };
+  // The wanted rarity, else the nearest one that has a unit (lower first on a tie).
+  let pool: UnitId[] = [];
+  for (let d = 0; d <= top && !pool.length; d++)
+    for (const r of [want - d, want + d]) if (r >= 1 && r <= top && !pool.length) pool = poolAt(r);
+  const unit = pool.length ? stream(s, 'places', (r) => r.pick(pool)) : null;
+  if (unit && canJoin(ctx, s, unit)) cards.push({ kind: 'unit', id: unit });
+  else if (picked[1]) cards.push({ kind: 'item', id: picked[1] });
+  return cards;
+}
+
+/** Bring an old style siege (three waves, spec 0059) into the three fights (spec 0104, AC-19). */
+export function upgradeSiege(
+  ctx: GameCtx,
+  run: Pick<RunState, 'seed' | 'act' | 'map'>,
+  old: {
+    readonly node: string;
+    readonly wave?: number;
+    readonly lost?: boolean;
+    readonly banked?: { readonly gold?: number };
+  },
+): { readonly siege: SiegeState; readonly gold: number } | null {
+  const act = ctx.content.db.acts[run.act];
+  const node = run.map.nodes[old.node];
+  if (!act || !node) return null;
+  const won = Math.max(0, Math.min(3, Math.floor(old.wave ?? 0))) as SiegeState['fight'];
+  const fights = rollSiegeFights(ctx, act, node, createRng(hashSeed(run.seed, 'siege', old.node)));
+  // Gold banked under the old rules is paid out, not lost.
+  const gold = Math.max(0, Math.floor(old.banked?.gold ?? 0));
+  return { siege: { node: node.id, fight: won, fights, ...(old.lost ? { lost: true as const } : {}) }, gold };
+}

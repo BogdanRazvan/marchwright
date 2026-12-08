@@ -1,5 +1,5 @@
 import type { TerrainGrid } from '../terrain';
-import type { BattleInput, BattleUnitSetup } from '../battle/types';
+import type { BattleInput, BattleUnitSetup, SiegeStage } from '../battle/types';
 import type { EventId, ItemId, NodeId, TraitId, UnitId, UnitUid } from '../ids';
 import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
@@ -157,21 +157,27 @@ export type Scouted =
   | { readonly kind: 'enemy'; readonly team: readonly BattleUnitSetup[] }
   | { readonly kind: 'offer'; readonly rolled: PlaceRoll };
 
+/** One fight of a siege (spec 0104), rolled on arrival with its enemies already on their cells. */
+export interface SiegeFight {
+  readonly stage: SiegeStage;
+  readonly enemy: readonly BattleUnitSetup[];
+}
+
 /**
- * A siege (spec 0059 step 4): 3 waves on one placement. `wave` counts the waves won; the board heals fully
- * between waves, and each wave is stronger than the last.
+ * A siege (spec 0104): three fights in a row, the wall, the courtyard and the keep, on one placement.
+ * `fight` counts the fights won; the board heals fully before each. All or nothing: a lost fight ends it.
  */
 export interface SiegeState {
   readonly node: NodeId;
-  readonly wave: 0 | 1 | 2 | 3;
-  /** The 3 waves, rolled on arrival. */
-  readonly waves: readonly (readonly BattleUnitSetup[])[];
-  readonly banked: { readonly gold: number; readonly item: boolean };
-  /** A wave was lost: the siege is over, and `banked` already holds what it pays. */
-  readonly lost?: boolean;
-  readonly layout?: string;
-  readonly terrain?: TerrainGrid;
+  readonly fight: 0 | 1 | 2 | 3;
+  readonly fights: readonly SiegeFight[];
+  /** A fight was lost: the siege is over. */
+  readonly lost?: true;
 }
+
+/** A card on the siege's prize (spec 0104): a tier 3 item or a unit for your team. */
+export type SiegePrizeCard =
+  { readonly kind: 'item'; readonly id: ItemId } | { readonly kind: 'unit'; readonly id: UnitId };
 
 /** A unit away on a quest (spec 0059 step 3): off the board and bench until it returns. */
 export interface AwayUnit {
@@ -294,7 +300,7 @@ export type Phase =
       /** A fight a place offered as a choice: losing it never takes you below 1 health (spec 0059). */
       readonly chosen?: boolean;
       readonly back?: PlaceReturn;
-      /** A siege's first wave (spec 0059 step 4). */
+      /** A siege's first fight, the wall (spec 0104). */
       readonly siege?: SiegeState;
       /** Only these units may fight (a puzzle board, spec 0059 step 5). */
       readonly only?: readonly UnitUid[];
@@ -320,7 +326,7 @@ export type Phase =
       readonly back?: PlaceReturn;
       /** Your units that fought it (their wounds close after it). */
       readonly fielded?: readonly UnitUid[];
-      /** A siege wave: the siege as it stands after this wave (spec 0059 step 4). */
+      /** A siege fight: the siege as it stands after this fight (spec 0104). */
       readonly siege?: SiegeState;
       /** A minigame fight: the minigame as it stands after it (spec 0059 step 5). */
       readonly minigame?: MinigamePhase;
@@ -328,8 +334,15 @@ export type Phase =
       readonly fightEvent?: FightEvent;
     }
   | MinigamePhase
-  /** Between a siege's waves, or after its last (spec 0059 step 4): go on, or leave with what is banked. */
+  /** Between a siege's fights (spec 0104): on to the next. */
   | ({ readonly kind: 'siege' } & SiegeState)
+  /** All three siege fights won (spec 0104): the gold is paid; pick one card. */
+  | {
+      readonly kind: 'siegePrize';
+      readonly node: NodeId;
+      readonly gold: number;
+      readonly cards: readonly SiegePrizeCard[];
+    }
   | {
       readonly kind: 'shop';
       readonly node: NodeId;
@@ -487,8 +500,10 @@ export type PlayerAction =
       readonly uid?: UnitUid;
       readonly uids?: readonly UnitUid[];
     }
-  /** Between a siege's waves (spec 0059 step 4): fight the next wave, or leave with what is banked. */
-  | { readonly type: 'siegeChoose'; readonly choice: 'next' | 'leave' }
+  /** Between a siege's fights (spec 0104): fight the next one. */
+  | { readonly type: 'siegeNext' }
+  /** The siege's prize (spec 0104): take one of its cards. */
+  | { readonly type: 'siegePrize'; readonly index: number }
   /**
    * A minigame (spec 0059 step 5): `play` from the intro (a wager names `side` and `bet`, a gauntlet `uid`),
    * `next` or `stop` between gauntlet waves, `leave` from the intro or when it is over.

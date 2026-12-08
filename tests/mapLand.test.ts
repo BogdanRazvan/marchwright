@@ -11,7 +11,7 @@ import {
   LAND_REACH,
   placeAt,
   sceneryInput,
-  siegeWaveOf,
+  siegeStageOf,
   spotFrom,
   toBoard,
 } from '../src/ui/mapLand';
@@ -85,23 +85,25 @@ describe('map land arenas', () => {
     expect(f.land?.season).toBe(pickScene(run.seed, run.act).season);
   });
 
-  // covers: spec 0097 AC-7 (the castle shows the wave being fought).
-  it('shows the battle input wave in a fight, the next wave while preparing, and none outside a siege', () => {
-    type Phase = Parameters<typeof siegeWaveOf>[0];
-    const battle = (siegeWave?: 1 | 2 | 3) =>
+  // covers: spec 0104 AC-5, AC-13, AC-15 (each siege fight shows its own arena).
+  it('shows the battle input stage in a fight, the next fight while preparing, and none outside a siege', () => {
+    type Phase = Parameters<typeof siegeStageOf>[0];
+    const battle = (extra: object) =>
+      ({ kind: 'battle', input: { seed: 1, player: [], enemy: [], ...extra } }) as unknown as Phase;
+    const prepare = (fight?: number) =>
       ({
-        kind: 'battle',
-        input: { seed: 1, player: [], enemy: [], ...(siegeWave ? { siegeWave } : {}) },
+        kind: 'prepare',
+        ...(fight === undefined
+          ? {}
+          : { siege: { fight, fights: [{ stage: 'wall' }, { stage: 'courtyard' }, { stage: 'keep' }] } }),
       }) as unknown as Phase;
-    const prepare = (wave?: number) =>
-      ({ kind: 'prepare', ...(wave === undefined ? {} : { siege: { wave } }) }) as unknown as Phase;
-    expect(siegeWaveOf(battle(3))).toBe(3);
-    expect(siegeWaveOf(battle())).toBeUndefined();
-    expect(siegeWaveOf(prepare(0))).toBe(1);
-    expect(siegeWaveOf(prepare(2))).toBe(3);
-    expect(siegeWaveOf(prepare(3))).toBe(3);
-    expect(siegeWaveOf(prepare())).toBeUndefined();
-    expect(siegeWaveOf({ kind: 'map' } as unknown as Phase)).toBeUndefined();
+    expect(siegeStageOf(battle({ siege: { stage: 'keep' } }))).toBe('keep');
+    // An old replay's wave is the wall.
+    expect(siegeStageOf(battle({ siegeWave: 3 }))).toBe('wall');
+    expect(siegeStageOf(battle({}))).toBeUndefined();
+    expect(siegeStageOf(prepare(0))).toBe('wall');
+    expect(siegeStageOf(prepare())).toBeUndefined();
+    expect(siegeStageOf({ kind: 'map' } as unknown as Phase)).toBeUndefined();
   });
 
   // covers: spec 0097 AC-1 (a siege node storms the castle, in its season's land).
@@ -112,6 +114,8 @@ describe('map land arenas', () => {
       if (!siege) continue;
       const f = fightArena(ctx, run, siege.id);
       expect(f.theme).toBe('siege_rampart');
+      expect(fightArena(ctx, run, siege.id, 'courtyard').theme).toBe('siege_courtyard');
+      expect(fightArena(ctx, run, siege.id, 'keep').theme).toBe('siege_keep');
       expect(f.land?.season).toBe(pickScene(run.seed, run.act).season);
       return;
     }

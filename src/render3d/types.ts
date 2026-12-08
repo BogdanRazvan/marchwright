@@ -65,8 +65,8 @@ export interface BattleViewOptions {
   theme?: string;
   /** A land theme's place on the act map (spec 0072): what stands around the board. */
   land?: LandSpot;
-  /** A siege's wave (spec 0097): how many ladders stand on the castle, and whether a tower burns. */
-  siegeWave?: 1 | 2 | 3;
+  /** A siege wall's ladder columns (spec 0104): the castle draws a ladder at each. */
+  ladders?: readonly number[];
 }
 
 /** Where a unit stands in lineup mode: a board square, or a slot on the bench row. */

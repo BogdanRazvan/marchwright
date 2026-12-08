@@ -22,6 +22,9 @@ export const ARENA_THEME_IDS = [
   'land_winter',
   // A siege (spec 0097): the enemy half is a castle's raised wall walk.
   'siege_rampart',
+  // Inside the castle (spec 0104): the courtyard behind the wall, and the keep's great hall.
+  'siege_courtyard',
+  'siege_keep',
 ] as const;
 export type ArenaThemeId = (typeof ARENA_THEME_IDS)[number];
 
@@ -423,6 +426,53 @@ export const ARENA_THEMES: Readonly<Record<ArenaThemeId, ArenaTheme>> = {
     sparks: ['#ffa050', '#ffe0a0'],
     seam: 0xd8cfc0,
     raise: 0.5,
+  },
+  siege_courtyard: {
+    id: 'siege_courtyard',
+    name: 'Castle Courtyard',
+    blurb:
+      'Inside the walls: a cobbled bailey closed in on every side, the defenders pouring in from all of them.',
+    tiles: {
+      light: [0.66, 0.61, 0.52],
+      dark: [0.56, 0.51, 0.43],
+      enemy: [0.66, 0.61, 0.52],
+      enemyDark: [0.56, 0.51, 0.43],
+    },
+    outer: [1, 1, 1],
+    wall: [0.66, 0.63, 0.58],
+    decor: 'siege_courtyard',
+    ground: 'bailey',
+    light: { hemi: 1.0, sun: 2.3 },
+    fog: [18, 40],
+    background: '#bfb39c',
+    sky: 0xf2eadc,
+    groundLight: 0x4e4234,
+    sun: 0xffeccc,
+    flame: 0xff9040,
+    sparks: ['#ffa050', '#ffe0a0'],
+    seam: 0xc8bea8,
+  },
+  siege_keep: {
+    id: 'siege_keep',
+    name: 'The Keep',
+    blurb: 'The lord’s great hall: dark flags, blue banners, a long carpet to the throne where he waits.',
+    tiles: {
+      light: [0.72, 0.68, 0.62],
+      dark: [0.6, 0.56, 0.5],
+      enemy: [0.74, 0.62, 0.58],
+      enemyDark: [0.6, 0.48, 0.45],
+    },
+    outer: [1, 1, 1],
+    wall: [0.7, 0.66, 0.6],
+    decor: 'siege_keep',
+    ground: 'hall',
+    background: '#17120d',
+    sky: 0xffe8c8,
+    groundLight: 0x342a20,
+    sun: 0xffe6c4,
+    flame: 0xffb050,
+    sparks: ['#ffc070', '#fff0c0'],
+    seam: 0xe0b060,
   },
 };
 

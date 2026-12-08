@@ -1,7 +1,7 @@
 # 0104. Siege as three fights: the wall, the courtyard, the keep
 
 **Date**: 2026-12-08
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

@@ -4,6 +4,7 @@ import {
   type BattleStyle,
   type GameConfig,
   type HoardPrize,
+  type SiegeStage,
   type SitesDef,
   type Toll,
   type TerrainKind,
@@ -221,12 +222,29 @@ export const nodeLabel: Record<string, string> = {
   detour: 'Detour',
 };
 
+/** The three fights of a siege (spec 0104): their names and one line each. */
+export const SIEGE_FIGHTS: Record<SiegeStage, { readonly name: string; readonly line: string }> = {
+  wall: {
+    name: 'The wall',
+    line: 'Climb the three ladders one at a time under the towers’ arrows. Your catapult covers you.',
+  },
+  courtyard: {
+    name: 'The courtyard',
+    line: 'Inside the walls they come from every side. Melee holds the ring, ranged stand in the middle.',
+  },
+  keep: {
+    name: 'The keep',
+    line: 'The lord of the castle and his guards. Melee in front, ranged behind.',
+  },
+};
+
 /**
  * The scout's report on a kind of place (spec 0064): one or two lines in the scout's voice saying what
  * you do there and what it pays. Counts come from the config, never typed in.
  */
 export function scoutLine(type: string, config: GameConfig): string {
-  const waves = config.places.siege.waveGold.length;
+  const prize = config.places.siege.prizeGold;
+  const tier = config.places.siege.itemTier;
   const lines: Record<string, string> = {
     battle: 'Soldiers on the road. Beat them for their gold; recruits are for hire before the fight.',
     elite:
@@ -244,7 +262,7 @@ export function scoutLine(type: string, config: GameConfig): string {
     prisoner: 'A caged fighter. Free them and they march with us.',
     encounter: 'A band on the road. Duel, bribe, fight, or win one of them over.',
     bounty: 'A contract on the elite in red rings. Beat it for gold and an item; miss it and we pay.',
-    siege: `A siege: hold one line through ${waves} waves, each stronger. We heal between them and bank gold after each.`,
+    siege: `A castle to storm: up its wall, through its courtyard, into the keep. Take all three for ${prize} gold and a tier ${tier} item or a unit; lose one and we get nothing.`,
     caravan: 'A cart bound for the shop in gold rings. Get it there: cheaper prices and a free item.',
     watchtower: 'A tower. From the top we’ll see what waits on the floors ahead.',
     minigame: 'A game of skill or nerve. It costs no blood.',
@@ -269,7 +287,7 @@ export const placeGains: Record<string, readonly string[]> = {
   prisoner: ['Unit'],
   encounter: ['Unit or gold'],
   bounty: ['Gold', 'Item'],
-  siege: ['Gold each wave'],
+  siege: ['Gold', 'Item or unit'],
   caravan: ['Discount', 'Free item'],
   watchtower: ['Scouting'],
   minigame: ['Prize'],

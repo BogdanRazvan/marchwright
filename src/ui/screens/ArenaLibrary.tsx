@@ -26,7 +26,7 @@ function ArenaView({ theme }: { theme: ArenaThemeId }) {
       zoomOut: 2,
       theme,
       // A land arena shows a sample place (spec 0072): in a run, its own map land.
-      // The siege's castle stands in summer land, on its second wave (spec 0097).
+      // The siege's castle stands in summer land, with its ladders (spec 0104).
       ...(ARENA_THEMES[theme].decor === 'land'
         ? {
             land: landSample(
@@ -34,7 +34,7 @@ function ArenaView({ theme }: { theme: ArenaThemeId }) {
             ),
           }
         : {}),
-      ...(ARENA_THEMES[theme].raise ? { siegeWave: 2 as const } : {}),
+      ...(ARENA_THEMES[theme].raise ? { ladders: ctx.config.places.siege.ladders } : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;

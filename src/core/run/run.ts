@@ -38,7 +38,7 @@ import {
   winGold,
 } from './places';
 import { enterMinigame, minigameChoose, minigameFinish, minigameStep, settleMinigame } from '../minigames';
-import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn } from './siege';
+import { enterSiege, rollSiegePrize, siegeAfter, siegeGoesOn, siegeInput, siegeRules } from './siege';
 import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { rollFightEvent, travelerSetup } from './fightEvents';
@@ -319,8 +319,10 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         enemy,
         ...(ph.terrain ? { terrain: ph.terrain } : {}),
         ...(ev && ev.kind !== 'traveler' ? { weather: ev.kind } : {}),
-        // A siege's first wave, fought from its prepare screen (spec 0097).
-        ...(ph.context === 'siege' && ph.siege ? { siegeWave: (ph.siege.wave + 1) as 1 | 2 | 3 } : {}),
+        // A siege's first fight, the wall, fought from its prepare screen (spec 0104).
+        ...(ph.context === 'siege' && ph.siege
+          ? { siege: siegeRules(ctx, s, ph.node, ph.siege.fights[ph.siege.fight]?.stage ?? 'wall') }
+          : {}),
       };
       const result = simulate(input, ctx);
       const won = result.winner === 'player';
@@ -359,7 +361,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ph.chosen ? { chosen: true } : {}),
         ...(ph.back ? { back: ph.back } : {}),
         fielded: board.map((u) => u.uid),
-        ...(siege ? { siege: siegeAfter(ctx, siege, result) } : {}),
+        ...(siege ? { siege: siegeAfter(siege, won) } : {}),
         ...(ev ? { fightEvent: ev } : {}),
       });
       return;
@@ -375,16 +377,11 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return;
     }
 
-    case 'siegeChoose': {
+    case 'siegeNext': {
       if (ph.kind !== 'siege') fail('No siege');
       const { kind: _k, ...siege } = ph;
-      if (a.choice === 'leave') {
-        payOutSiege(ctx, s, siege);
-        s.phase = { kind: 'map' };
-        return;
-      }
       if (!siegeGoesOn(siege)) fail('The siege is over');
-      const { input, fielded } = nextWaveInput(ctx, s, siege);
+      const { input, fielded } = siegeInput(ctx, s, siege);
       const result = simulate(input, ctx);
       const won = result.winner === 'player';
       s.phase = mut<Phase>({
@@ -393,14 +390,24 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         input,
         won,
         attempt: 0,
-        ...(siege.layout ? { layout: siege.layout } : {}),
         reward: { gold: 0, item: null },
         loss: won ? null : healthLoss(ctx, s, siege.node, result),
         context: 'siege',
         chosen: true,
         fielded,
-        siege: siegeAfter(ctx, siege, result),
+        siege: siegeAfter(siege, won),
       });
+      return;
+    }
+
+    case 'siegePrize': {
+      if (ph.kind !== 'siegePrize') fail('No siege prize');
+      const card = ph.cards[a.index];
+      if (!card) fail('No such card');
+      if (card.kind === 'item') s.inventory.push(card.id);
+      else if (canJoin(ctx, s, card.id)) joinUnit(ctx, s, card.id);
+      else fail('No room in your warband');
+      s.phase = { kind: 'map' };
       return;
     }
 
@@ -906,7 +913,18 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   if (won) {
     s.stats.battlesWon += 1;
     if (siege) {
-      s.phase = mut<Phase>({ kind: 'siege', ...siege });
+      if (siegeGoesOn(siege)) {
+        s.phase = mut<Phase>({ kind: 'siege', ...siege });
+        return;
+      }
+      // All three fights won (spec 0104): the gold pile, then a pick of the prize.
+      const at = s.map.nodes[siege.node];
+      const gold = ctx.config.places.siege.prizeGold;
+      s.gold += gold;
+      const cards = at ? rollSiegePrize(ctx, s, at) : [];
+      s.phase = cards.length
+        ? mut<Phase>({ kind: 'siegePrize', node: siege.node, gold, cards })
+        : { kind: 'map' };
       return;
     }
     if (back) return backToPlace(ctx, s, back, prev?.context, true, prev?.reward, 0);
@@ -932,8 +950,9 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     s.phase = { kind: 'ended', outcome: 'defeat' };
     return;
   }
+  // A lost siege fight ends the siege (spec 0104): the loss is taken above, no gold.
   if (siege) {
-    s.phase = mut<Phase>({ kind: 'siege', ...siege });
+    s.phase = { kind: 'map' };
     return;
   }
   if (back) return backToPlace(ctx, s, back, prev?.context, false, prev?.reward, lost);

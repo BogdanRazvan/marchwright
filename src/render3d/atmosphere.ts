@@ -139,6 +139,22 @@ export const ATMOSPHERE: Readonly<Record<ArenaThemeId, Atmosphere>> = {
     motes: null,
     weather: ['snowGusts'],
   },
+  siege_courtyard: {
+    grade: { lift: [0.01, 0.005, 0.0], gain: [1.02, 1.0, 0.96], sat: 0.94 },
+    fog: { color: '#d8ccb8', opacity: 0.06 },
+    glow: { color: '#ffb070', opacity: 0.07 },
+    shafts: '#ffe0b0',
+    motes: null,
+    weather: [],
+  },
+  siege_keep: {
+    grade: { lift: [0.016, 0.008, 0.0], gain: [1.05, 1.0, 0.9], sat: 0.96 },
+    fog: { color: '#6a5840', opacity: 0.05 },
+    glow: { color: '#ffc880', opacity: 0.08 },
+    shafts: null,
+    motes: null,
+    weather: [],
+  },
   siege_rampart: {
     grade: { lift: [0.01, 0.005, 0.0], gain: [1.02, 1.0, 0.96], sat: 0.95 },
     fog: { color: '#e0d4c0', opacity: 0.06 },

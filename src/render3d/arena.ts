@@ -29,7 +29,14 @@ import { arenaTheme, type ArenaThemeId } from './arenaThemes';
 import { buildCells, buildLand, hash } from './arenaGround';
 import { bareLand, layLand, type LandLife } from './arenaLand';
 import { landKey, type LandSpot } from './landSpot';
-import { CASTLE_DEPTH, siegeCastle, siegeDressing, type SiegeDressing } from './siegeCastle';
+import {
+  CASTLE_DEPTH,
+  courtyardWalls,
+  keepThrone,
+  siegeCastle,
+  siegeDressing,
+  type SiegeDressing,
+} from './siegeCastle';
 import { buildLife, type ArenaLife } from './arenaLife';
 
 const PIECES = [
@@ -101,16 +108,20 @@ const built = new Map<string, Promise<BuiltArena>>();
  * clones, terrain and merging); later calls clone the finished scene, which shares its geometry
  * and materials, so a view opens on it at once. Its life is new for each view.
  */
-export async function buildArena(themeId?: string, land?: LandSpot, siegeWave?: 1 | 2 | 3): Promise<Arena> {
+export async function buildArena(
+  themeId?: string,
+  land?: LandSpot,
+  ladders?: readonly number[],
+): Promise<Arena> {
   const theme = arenaTheme(themeId);
   const a = await builtArena(theme.id, theme.decor === 'land' ? land : undefined);
   const E = Math.max(BOARD_W, BOARD_H) / 2;
   const group = a.group.clone();
   const flames = a.flames.map((f) => f.clone());
   let smoke = a.smoke;
-  // A siege's wave dresses the castle (ladders, the burning turret) on the clone: one build serves every wave.
+  // A siege wall's ladders and burning turret dress the castle on the clone: one build serves every siege.
   if (theme.raise) {
-    const d = dressingFor(E, theme.raise, siegeWave ?? 2);
+    const d = dressingFor(E, theme.raise, ladders ?? []);
     group.add(d.group.clone());
     flames.push(...d.flames.map((f) => f.clone()));
     smoke = [...smoke, ...d.smoke];
@@ -149,13 +160,13 @@ export function prewarmArenas(ids: readonly string[]): void {
   });
 }
 
-/** Each wave's castle dressing, built once and cloned onto every arena that shows it. */
+/** Each ladder set's castle dressing, built once and cloned onto every arena that shows it. */
 const dressings = new Map<string, SiegeDressing>();
-function dressingFor(E: number, raise: number, wave: 1 | 2 | 3): SiegeDressing {
-  const key = `${E}/${raise}/${wave}`;
+function dressingFor(E: number, raise: number, ladders: readonly number[]): SiegeDressing {
+  const key = `${E}/${raise}/${ladders.join(',')}`;
   let d = dressings.get(key);
   if (!d) {
-    d = siegeDressing(E, raise, wave);
+    d = siegeDressing(E, raise, ladders);
     dressings.set(key, d);
   }
   return d;
@@ -475,6 +486,29 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
       place('candle_triple', x, -0.12, z, 0, S);
       flames.push(new Vector3(x, 0.35, z));
     }
+  } else if (theme.decor === 'siege_keep') {
+    // The keep's great hall (spec 0104): blue banners, columns, candles, and the lord's throne at the back.
+    hall(['banner_shield_blue', 'banner_shield_blue', 'banner_patternA_blue', 'banner_patternA_blue']);
+    cornerTorches();
+    for (const side of [-1, 1])
+      for (let k = 0; k < 4; k++)
+        place('column', side * (E + 1.3), -0.12, -(E - 0.6) + k * 2.2, 0, S, wallTint);
+    for (const [x, z] of [
+      [-1.3, -(E + 0.7)],
+      [1.3, -(E + 0.7)],
+      [-(o + 0.2), 1.4],
+      [o + 0.2, -1.4],
+    ] as const) {
+      place('candle_triple', x, -0.12, z, 0, S);
+      flames.push(new Vector3(x, 0.35, z));
+    }
+    group.add(keepThrone(E));
+  } else if (theme.decor === 'siege_courtyard') {
+    // Inside the castle (spec 0104): the bailey's walls close the board in on every side.
+    landLife = bareLand('bailey', E);
+    const yard = courtyardWalls(E);
+    group.add(yard.group);
+    perches.push(...yard.perches);
   } else if (theme.decor === 'ember_pit') {
     // A volcanic cave: no walls, basalt spires, glowing lava pools that light the board.
     const basalt = new MeshStandardMaterial({ color: '#2a2422', roughness: 0.95, metalness: 0 });

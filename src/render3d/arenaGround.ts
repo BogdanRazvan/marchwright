@@ -31,7 +31,10 @@ export type GroundKind =
   | 'stubble'
   | 'snow'
   // A siege's castle (spec 0097): trampled earth before the walls, worn stone on the wall walk.
-  | 'rampart';
+  | 'rampart'
+  // Inside it (spec 0104): the courtyard's packed cobbles, the keep's great hall flags.
+  | 'bailey'
+  | 'hall';
 
 type RGB = readonly [number, number, number];
 
@@ -253,6 +256,35 @@ export const GROUNDS: Readonly<Record<Exclude<GroundKind, 'flagstone'>, GroundLo
     cellRough: 0.9,
     wander: 0.06,
     worn: true,
+  },
+  bailey: {
+    land: [
+      [0.42, 0.38, 0.32],
+      [0.52, 0.48, 0.4],
+      [0.6, 0.56, 0.47],
+    ],
+    amp: 0.03,
+    scale: 0.8,
+    roughness: 0.95,
+    cell: 0.95,
+    thick: 0.11,
+    cellRough: 0.9,
+    wander: 0.08,
+    worn: true,
+  },
+  hall: {
+    land: [
+      [0.34, 0.3, 0.27],
+      [0.4, 0.36, 0.32],
+      [0.45, 0.41, 0.36],
+    ],
+    amp: 0,
+    scale: 2,
+    roughness: 0.7,
+    cell: 0.96,
+    thick: 0.12,
+    cellRough: 0.55,
+    wander: 0.04,
   },
 };
 

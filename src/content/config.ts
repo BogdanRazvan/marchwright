@@ -216,7 +216,18 @@ export const config: GameConfig = {
     // Spec 0099: the inn. Tuned with `npm run sim`.
     inn: { meal: { heal: 10, price: 3 }, units: 2, components: 2, items: 1, itemPrice: 12, slotPrice: 7 },
     bounty: { gold: 15, itemTier: 2, forfeit: 8 },
-    siege: { waveBudget: [1.0, 1.3, 1.6], waveGold: [5, 8, 12], itemTier: 2, climbMoveCost: 2 },
+    // Spec 0104: the wall, the courtyard and the keep. Tuned with `npm run sim`.
+    siege: {
+      fightBudget: [1.0, 1.48, 1.25],
+      prizeGold: 30,
+      itemTier: 3,
+      climbMoveCost: 2,
+      ladders: [1, 4, 6],
+      busyLadderCost: 4,
+      tower: { unit: 'foot_archer', damagePct: 170 },
+      catapult: { unit: 'trebuchet', damagePct: 60 },
+      lordBonusPct: 80,
+    },
     caravan: { priceMult: 0.5, itemTier: 2 },
     watchtower: { floors: 4 },
     // Spec 0060: the prize at the end of a risky branch; gold grows with the act floor.

@@ -22,6 +22,8 @@ import {
   PointLight,
   RingGeometry,
   CircleGeometry,
+  ConeGeometry,
+  CylinderGeometry,
   AdditiveBlending,
   Scene,
   SRGBColorSpace,
@@ -124,6 +126,7 @@ import {
   startLevel,
 } from './graphics';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
+import { batterySpot } from './siegeCastle';
 
 const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer|Spear)/;
 
@@ -508,6 +511,26 @@ const RUNE_COLOR = '#9ad8ff';
 /** The ground under a stone about to fall (spec 0045). */
 const STRIKE_COLOR = '#ff5a3c';
 
+const CROWN_POINT_Y = 0.09;
+
+/** A small gold crown floating over a unit `height` tall: a band and five points (spec 0104). */
+function lordCrown(height: number): Group {
+  const gold = new MeshBasicMaterial({ color: '#f2c64a' });
+  const crown = new Group();
+  const band = new Mesh(new CylinderGeometry(0.17, 0.15, 0.09, 20, 1, true), gold);
+  band.material.side = 2;
+  crown.add(band);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const point = new Mesh(new ConeGeometry(0.035, 0.1, 6), gold);
+    // Heights here are the crown's own, over its band: it floats over the head, not the ground.
+    point.position.set(Math.cos(a) * 0.16, CROWN_POINT_Y, Math.sin(a) * 0.16);
+    crown.add(point);
+  }
+  crown.position.y = height + 0.18;
+  return crown;
+}
+
 function disposeMesh(m: Mesh): void {
   m.removeFromParent();
   m.geometry.dispose();
@@ -727,6 +750,8 @@ export class BattleView3D {
     number,
     { group: Group; from: number; to: number; cells: readonly { x: number; y: number }[] }
   >();
+  /** The catapult's marked cells (spec 0104), shown until its stone lands. */
+  private batteryMarks: { group: Group; to: number; cells: readonly { x: number; y: number }[] }[] = [];
   /** The tick of each unit's latest shaped shot: its strike mark needs no stone of its own. */
   private readonly lastShotTick = new Map<number, number>();
   /** Floating numbers per unit: how many are up right now, so new ones fan out instead of stacking. */
@@ -903,7 +928,7 @@ export class BattleView3D {
 
   static async create(parent: HTMLElement, opts: BattleViewOptions): Promise<BattleView3D> {
     const view = new BattleView3D(opts);
-    const [, arena] = await Promise.all([preloadBodies(), buildArena(opts.theme, opts.land, opts.siegeWave)]);
+    const [, arena] = await Promise.all([preloadBodies(), buildArena(opts.theme, opts.land, opts.ladders)]);
     if (view.destroyed) return view;
     view.init(parent, arena);
     // Compile the scene's shaders off the main thread where the browser can (a pooled renderer
@@ -2384,6 +2409,60 @@ export class BattleView3D {
       this.next++;
       this.apply(e, withFx);
     }
+    this.landBatteryStones(cursor, withFx);
+  }
+
+  private dropMark(g: Group): void {
+    for (const o of g.children) disposeMesh(o as Mesh);
+    this.scene.remove(g);
+  }
+
+  /** Clear the catapult's marks whose stone has landed by `tick`, with a puff of dust (spec 0104). */
+  private landBatteryStones(tick: number, withFx: boolean): void {
+    if (this.batteryMarks.length === 0) return;
+    const now = this.fxSec;
+    this.batteryMarks = this.batteryMarks.filter((mark) => {
+      if (mark.to > tick) return true;
+      this.dropMark(mark.group);
+      const mid = mark.cells[Math.floor(mark.cells.length / 2)];
+      if (withFx && mid) {
+        const at = this.cellToWorld(mid.x, mid.y, new Vector3());
+        this.fx.ring(at, 0.2, 2.2, '#c8a878', now, 0.5, 0.7);
+        this.fx.particlesAt(this.atGround(at, 0.15), '#b49a78', now, {
+          count: 12,
+          spread: 1.6,
+          speed: 0.8,
+          rise: 0.5,
+          life: 0.6,
+          size: 0.14,
+        });
+      }
+      return false;
+    });
+  }
+
+  /** The cells a battery's stone will fall on, red on the ground like a Trebuchet's (spec 0104). */
+  private markCells(cells: readonly { x: number; y: number }[]): Group {
+    const g = new Group();
+    for (const c of cells) {
+      const m = new Mesh(
+        new PlaneGeometry(0.92, 0.92),
+        new MeshBasicMaterial({
+          color: STRIKE_COLOR,
+          transparent: true,
+          opacity: 0.32,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.renderOrder = 2;
+      const at = this.cellToWorld(c.x, c.y, new Vector3());
+      m.position.set(at.x, this.groundY(at.z) + 0.025, at.z);
+      g.add(m);
+    }
+    this.scene.add(g);
+    return g;
   }
 
   // ----------------------------------------------------------------------------- geometry
@@ -2396,6 +2475,8 @@ export class BattleView3D {
       this.scene.remove(mark.group);
     }
     this.strikeMarks.clear();
+    for (const mark of this.batteryMarks) this.dropMark(mark.group);
+    this.batteryMarks = [];
     this.lastShotTick.clear();
   }
 
@@ -2533,7 +2614,32 @@ export class BattleView3D {
     // A move across the castle's edge (spec 0097) hops: up or down from one height to the other on an arc,
     // walks, leaps and knockbacks alike.
     const half = BOARD_H / 2;
-    if (this.raise > 0 && m > 0 && m < 1 && u.fromY < half !== u.toY < half) {
+    const climb =
+      this.raise > 0 &&
+      u.fromX === u.toX &&
+      u.fromY === half &&
+      u.toY === half - 1 &&
+      (this.opts.ladders?.includes(u.fromX) ?? false);
+    if (climb && m > 0 && m < 1) {
+      // Up a siege ladder (spec 0104): to its foot, up the rungs against the face, then over onto the walk.
+      const y0 = this.groundY(u.fromY - (BOARD_H - 1) / 2);
+      const y1 = this.groundY(u.toY - (BOARD_H - 1) / 2);
+      const z0 = u.fromY - (BOARD_H - 1) / 2;
+      const z1 = u.toY - (BOARD_H - 1) / 2;
+      const foot = 0.34;
+      const top = 0.04;
+      if (m < 0.12) {
+        this.v.z = z0 + (foot - z0) * (m / 0.12);
+        this.v.y = y0;
+      } else if (m < 0.88) {
+        const k = (m - 0.12) / 0.76;
+        this.v.z = foot + (top - foot) * k;
+        this.v.y = y0 + (y1 - y0) * k;
+      } else {
+        this.v.z = top + (z1 - top) * ((m - 0.88) / 0.12);
+        this.v.y = y1;
+      }
+    } else if (this.raise > 0 && m > 0 && m < 1 && u.fromY < half !== u.toY < half) {
       const y0 = this.groundY(u.fromY - (BOARD_H - 1) / 2);
       const y1 = this.groundY(u.toY - (BOARD_H - 1) / 2);
       this.v.y = y0 + (y1 - y0) * m + 4 * m * (1 - m) * (this.raise * 0.6 + 0.1);
@@ -3392,6 +3498,8 @@ export class BattleView3D {
       ring.position.y = 0.07;
       group.add(ring);
     }
+    // The castle's lord (spec 0104) wears a gold crown over his head.
+    if (e.lord) group.add(lordCrown(model.height * Math.min(1.4, look.scale)));
     this.scene.add(group);
     const aura = createAura(look, model.height);
     if (aura) this.fxScene.add(aura.group);
@@ -4607,6 +4715,25 @@ export class BattleView3D {
           this.fx.ring(at, 0.2, e.how === 'burst' ? 1.5 : 0.9, RUNE_COLOR, now, 0.45);
           this.fx.particlesAt(at, RUNE_COLOR, now);
         }
+        return;
+      }
+      case 'batteryShot': {
+        // A siege tower's arrow or your catapult's stone (spec 0104), from its spot off the board.
+        const siege = this.opts.ctx.config.places.siege;
+        const unit = e.spot === 'catapult' ? siege.catapult.unit : siege.tower.unit;
+        const def = this.opts.ctx.content.db.units[unit];
+        const look = def ? look3d(def) : null;
+        const E = Math.max(BOARD_W, BOARD_H) / 2;
+        const from = batterySpot(E, this.raise, e.spot);
+        if (e.cells)
+          this.batteryMarks.push({ group: this.markCells(e.cells), to: e.impactTick, cells: e.cells });
+        if (!fx || !look?.projectile) return;
+        const t = this.units.get(e.target);
+        const cell = e.cell;
+        const to = cell
+          ? () => this.atGround(this.cellToWorld(cell.x, cell.y, new Vector3()), 0.3)
+          : () => (t?.group.visible ? this.chest(t) : null);
+        this.fx.shoot(look.projectile, from, to, e.tick, e.impactTick, look.color, e.tick, look.machine);
         return;
       }
       case 'battleEnded': {

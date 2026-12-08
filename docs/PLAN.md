@@ -3075,3 +3075,31 @@ within 6 points or 640 fights (about a second). Checked over 200 fresh fights, 1
 
 A unit's tooltip now ends with its faction and class traits: what each count
 does, the one your board reaches lit. The badges alone named the traits but not what they do.
+
+## Change: siege in three fights (2026-12-08, spec 0104)
+
+The siege is now three fights in a row, all or nothing: the wall, the courtyard, the keep.
+
+- **The wall:** three fixed ladders. Units climb one at a time, at twice the move time. A taken top
+  lands the climber on the nearest free cell. Two enemy towers shoot like Foot Archers, and your
+  catapult throws Trebuchet stones. Neither can be targeted.
+- **The courtyard:** your team in the middle 4×4 by reach, ringed by enemies on all four sides.
+- **The keep:** a lord (the keep team's most valuable unit, with a crown and `lordBonusPct`) plus guards.
+- **Rewards:** full heal before each fight. Win all three for `prizeGold` plus a pick: a tier 3 item or a
+  unit one rarity above a prisoner. Lose any fight for no gold and the usual health loss.
+- **Testing area:** a siege fight picker (Instant replay plays it with the stage's layout, ladders and
+  batteries at base stats).
+- **Tuning** (`fightBudget` [1.0, 1.3, 1.1] → [1.0, 1.48, 1.25]; tower damage 100% → 170%;
+  `lordBonusPct` 50 → 80; catapult stays at 60%).
+- **Before and after** (`npm run sim`, seeds from 1; the baseline had the bot always take the next wave):
+
+| | Before (3000 runs, old waves) | After (5600 runs) |
+|---|---|---|
+| Fight 1 (wave 1 / the wall) | 80.3% of 951 | 81.2% of 1710 |
+| Fight 2 (wave 2 / the courtyard) | 76.0% of 764 | 75.6% of 1388 |
+| Fight 3 (wave 3 / the keep) | 76.9% of 581 | 74.8% of 1050 |
+| Run win rate | 34.5% | 33.9% |
+| Sieges fully taken | | 45.9% |
+
+- **Match model:** `npm run match-model` was not run. Its files hold your uncommitted edits, and the
+  siege numbers don't touch the unit matches it measures.
