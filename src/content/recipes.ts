@@ -1,5 +1,5 @@
 import type { RecipeDef } from '../core/defs';
-import { combinedItems } from './items';
+import { combinedItems, forgedItems } from './items';
 
 /**
  * Recipes are { inputs, output } between items of any tier. Combined items declare their inputs
@@ -8,4 +8,5 @@ import { combinedItems } from './items';
  */
 export const recipes: readonly RecipeDef[] = [
   ...combinedItems.map((it) => ({ inputs: it.inputs, output: it.id })),
+  ...forgedItems.map((it) => ({ inputs: it.inputs, output: it.id })),
 ];

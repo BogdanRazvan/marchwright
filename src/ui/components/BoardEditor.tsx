@@ -288,13 +288,13 @@ export function BoardEditor({
     if (occupant) select({ kind: 'unit', uid: occupant.uid });
   };
 
-  /** Combine two loose items straight away (spec 0100: no modal). */
-  /** Make an item from any two you own (spec 0101). */
-  const craft = (a: ItemRef, b: ItemRef): void => {
-    if (dispatch({ type: 'craftItem', a, b })) audio.play('coin', { gain: 0.5 });
+  /** Make an item from two or three you own (spec 0101, 0102). */
+  const craft = (parts: readonly ItemRef[]): void => {
+    if (dispatch({ type: 'craftItem', parts })) audio.play('coin', { gain: 0.5 });
     select(null);
   };
 
+  /** Combine two loose items straight away (spec 0100: no modal). */
   const combine = (a: number, b: number): void => {
     dispatch({ type: 'fuseInventory', a, b });
     select(null);
@@ -558,8 +558,7 @@ export function BoardEditor({
                     holder: holder ? (ctx.content.db.units[holder.def]?.name ?? holder.def) : null,
                   };
                 };
-                const a = part(c.a);
-                const b = part(c.b);
+                const parts = c.parts.map(part);
                 const said = (p: { id: string; holder: string | null }): string =>
                   `${itemName(p.id)}${p.holder ? ` (${p.holder})` : ''}`;
                 return (
@@ -567,13 +566,13 @@ export function BoardEditor({
                     <button
                       type="button"
                       className="is-up"
-                      aria-label={`Make ${itemName(c.output)} from ${said(a)} and ${said(b)}`}
-                      onClick={() => craft(c.a, c.b)}
+                      aria-label={`Make ${itemName(c.output)} from ${parts.map(said).join(', ')}`}
+                      onClick={() => craft(c.parts)}
                     >
                       <span className="isu-parts" aria-hidden="true">
-                        {[a, b].map((p, k) => (
+                        {parts.map((p, k) => (
                           <span key={k} className={`isu-part${p.holder ? ' carried' : ''}`}>
-                            <ItemIcon id={p.id} size={15} tip={false} />
+                            <ItemIcon id={p.id} size={parts.length > 2 ? 11 : 15} tip={false} />
                           </span>
                         ))}
                       </span>
@@ -646,16 +645,20 @@ export function BoardEditor({
             )}
             {pickedInto.map((n) => (
               <div
-                key={`${n.other}-${n.output}`}
+                key={`${n.others.join('+')}-${n.output}`}
                 className="isc-row"
-                aria-label={`With ${itemName(n.other)}${owned.has(n.other) ? ' (you have it)' : ''}: ${itemName(n.output)}`}
+                aria-label={`With ${n.others
+                  .map((o) => `${itemName(o)}${owned.has(o) ? ' (you have it)' : ''}`)
+                  .join(' and ')}: ${itemName(n.output)}`}
               >
                 <span className="op" aria-hidden="true">
                   +
                 </span>
-                <span className={owned.has(n.other) ? 'isc-have' : 'isc-lack'}>
-                  <ItemIcon id={n.other} size={24} />
-                </span>
+                {n.others.map((o, k) => (
+                  <span key={k} className={owned.has(o) ? 'isc-have' : 'isc-lack'}>
+                    <ItemIcon id={o} size={24} />
+                  </span>
+                ))}
                 <span className="op" aria-hidden="true">
                   ▸
                 </span>

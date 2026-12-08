@@ -62,7 +62,9 @@ export const nodeColors: Record<string, string> = {
   detour: '#8a9a6a', // a sign post down a rough road (spec 0096)
 };
 
-export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0'];
+export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0', '#e3a33b'];
+/** Item tiers by name, as the unit rarities (spec 0102). */
+export const tierNames: readonly string[] = ['Common', 'Rare', 'Unique', 'Legendary'];
 
 /** Rarity colours, index = rarity - 1: common, rare, unique, legendary. */
 export const rarityColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0', '#e3a33b'];

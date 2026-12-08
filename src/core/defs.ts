@@ -221,7 +221,8 @@ export interface ItemDef {
 
 /** Unordered pair: [a, b] and [b, a] are the same recipe. Inputs may be any tier. */
 export interface RecipeDef {
-  readonly inputs: readonly [ItemId, ItemId];
+  /** Two or three items (spec 0102: Dota-like paths, e.g. a combined item plus two components). */
+  readonly inputs: readonly ItemId[];
   readonly output: ItemId;
 }
 
@@ -602,8 +603,14 @@ export interface DetourDef {
 /** Built once by validateContent(); lookups the engine and UI share. */
 export interface ContentIndex {
   readonly db: ContentDb;
-  /** Key: inputs sorted and joined with '+'. */
+  /** Two-part recipes only (equip fusing, item on item). Key: inputs sorted and joined with '+'. */
   readonly recipeByPair: ReadonlyMap<string, ItemId>;
-  readonly buildsFrom: ReadonlyMap<ItemId, readonly [ItemId, ItemId]>;
-  readonly buildsInto: ReadonlyMap<ItemId, readonly { readonly other: ItemId; readonly output: ItemId }[]>;
+  /** Every recipe, by its sorted inputs joined with '+' (spec 0102). */
+  readonly recipeByKey: ReadonlyMap<string, ItemId>;
+  readonly buildsFrom: ReadonlyMap<ItemId, readonly ItemId[]>;
+  /** What an item builds into, and the other parts that recipe needs. */
+  readonly buildsInto: ReadonlyMap<
+    ItemId,
+    readonly { readonly others: readonly ItemId[]; readonly output: ItemId }[]
+  >;
 }

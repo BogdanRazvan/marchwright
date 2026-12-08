@@ -2994,3 +2994,20 @@ The Combine modal is gone. No balance change.
 - **Balance:** item stats and effects are unchanged, so there is no balance change.
 - **Later:** the round 3 set's tier 3 and 4 items need recipes with three parts, new effects and a `sim`
   pass.
+
+## Change: tier 3 and 4 items (2026-12-08, spec 0102)
+
+- **The items:** eight Unique and Legendary items from the round 3 design, on recipes of two or three
+  parts. The core recipe index now takes 2 or 3 inputs.
+- **Making them:**
+  - The make list above the item bench crafts any of them (`craftItem` takes `parts`).
+  - Two-part ones also fuse on equip.
+  - The bot crafts three-part ones.
+- **Not changed:** no drop gives tier 3 or 4, and there is no new battle code.
+- **`npm run sim -- --runs 500`:**
+  - Win rate 35.4% before, 35.6% after.
+  - Act 1 is cleared by 47.4% of runs, both before and after.
+  - Bot runs built Stormcaller Pike 8.4%, Rimelight Lantern 7.0% and Ember Heart 5.2% of the time.
+  - The three-part items and the tier 4 items were not built in 500 bot runs.
+- **Match model:** `npm run match-model` was not run. The playtest files it rewrites have your
+  uncommitted edits.

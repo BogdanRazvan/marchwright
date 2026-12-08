@@ -153,7 +153,7 @@ describe('a site walked by the bot (spec 0071 AC-4, AC-5, AC-7, AC-13)', () => {
 
   it('caps the lord’s item at the top tier', () => {
     const s = draftOf(newRun(ctx, 1));
-    expect(ctx.content.db.items[lordItem(ctx, s, 9)!]!.tier).toBe(2);
+    expect(ctx.content.db.items[lordItem(ctx, s, 9)!]!.tier).toBe(4);
   });
 });
 

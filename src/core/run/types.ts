@@ -458,7 +458,7 @@ export type PlayerAction =
   | { readonly type: 'unequipItem'; readonly uid: UnitUid; readonly itemIndex: number }
   | { readonly type: 'fuseInventory'; readonly a: number; readonly b: number }
   /** Combine any two items you own, loose or carried (spec 0101). */
-  | { readonly type: 'craftItem'; readonly a: ItemRef; readonly b: ItemRef }
+  | { readonly type: 'craftItem'; readonly parts: readonly ItemRef[] }
   | { readonly type: 'chooseEvolution'; readonly index: number }
   | { readonly type: 'buySlot' }
   /** A traveler before a fight (spec 0095): hire him for his price, or send him off to the enemy. */

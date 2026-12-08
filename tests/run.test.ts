@@ -579,40 +579,72 @@ describe('items in the run', () => {
       { inventory: ['focus_shard', 'focus_shard', 'heartstone'] },
     );
     // Bench + bench: the result goes on the bench.
-    let s = ok(start, { type: 'craftItem', a: { kind: 'bench', index: 0 }, b: { kind: 'bench', index: 1 } });
+    let s = ok(start, {
+      type: 'craftItem',
+      parts: [
+        { kind: 'bench', index: 0 },
+        { kind: 'bench', index: 1 },
+      ],
+    });
     expect(s.inventory).toEqual(['archmages_orb', 'heartstone']);
     // Bench + carried: the result takes the carried part's slot, the loose part is used up.
     s = ok(start, {
       type: 'craftItem',
-      a: { kind: 'bench', index: 2 },
-      b: { kind: 'unit', uid: 1, index: 0 },
+      parts: [
+        { kind: 'bench', index: 2 },
+        { kind: 'unit', uid: 1, index: 0 },
+      ],
     });
     expect(s.units[0]?.items).toEqual(['bloodfang', 'iron_plate']);
     expect(s.inventory).toEqual(['focus_shard', 'focus_shard']);
     // Carried by two units: the first unit keeps the result, the second loses its part.
     s = ok(start, {
       type: 'craftItem',
-      a: { kind: 'unit', uid: 1, index: 1 },
-      b: { kind: 'unit', uid: 2, index: 0 },
+      parts: [
+        { kind: 'unit', uid: 1, index: 1 },
+        { kind: 'unit', uid: 2, index: 0 },
+      ],
     });
     expect(s.units[0]?.items).toEqual(['whetstone', 'guardians_oath']);
     expect(s.units[1]?.items).toEqual([]);
     expect(
-      err(start, { type: 'craftItem', a: { kind: 'bench', index: 0 }, b: { kind: 'bench', index: 0 } }),
-    ).toMatch(/different/);
+      err(start, {
+        type: 'craftItem',
+        parts: [
+          { kind: 'bench', index: 0 },
+          { kind: 'bench', index: 0 },
+        ],
+      }),
+    ).toMatch(/different items/);
     s = ok(start, {
       type: 'craftItem',
-      a: { kind: 'bench', index: 0 },
-      b: { kind: 'unit', uid: 2, index: 0 },
+      parts: [
+        { kind: 'bench', index: 0 },
+        { kind: 'unit', uid: 2, index: 0 },
+      ],
     });
     expect(s.units[1]?.items).toEqual(['lifebloom_staff']);
     expect(
       err(start, {
         type: 'craftItem',
-        a: { kind: 'bench', index: 9 },
-        b: { kind: 'unit', uid: 1, index: 1 },
+        parts: [
+          { kind: 'bench', index: 9 },
+          { kind: 'unit', uid: 1, index: 1 },
+        ],
       }),
     ).toMatch(/No such item/);
+  });
+
+  it('crafts a three-part item from the bench and a unit (spec 0102)', () => {
+    const start = withRoster([unit('genin', bench(0), { items: ['heartstone', 'thorn_gauntlet'] })], {
+      inventory: ['whetstone', 'iron_plate'],
+    });
+    const opt = craftOptions(ctx, start).find((o) => o.output === 'briar_bastion');
+    expect(opt?.parts).toHaveLength(3);
+    const s = ok(start, { type: 'craftItem', parts: opt?.parts ?? [] });
+    // The first carried part's slot takes the result; the other carried part and the plate are used up.
+    expect(s.units[0]?.items).toEqual(['briar_bastion']);
+    expect(s.inventory).toEqual(['whetstone']);
   });
 
   it('lists each item you can make once, from bench and carried items (spec 0101)', () => {
@@ -624,8 +656,10 @@ describe('items in the run', () => {
       .sort();
     expect(outs).toEqual(['bloodfang', 'titan_heart']);
     expect(craftOptions(ctx, s).find((o) => o.output === 'bloodfang')).toEqual({
-      a: { kind: 'bench', index: 0 },
-      b: { kind: 'unit', uid: 1, index: 0 },
+      parts: [
+        { kind: 'unit', uid: 1, index: 0 },
+        { kind: 'bench', index: 0 },
+      ],
       output: 'bloodfang',
     });
   });

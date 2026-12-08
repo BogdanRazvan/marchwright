@@ -234,7 +234,8 @@ function itemColor(id: string, depth = 0): string {
   const art = componentArt[id];
   if (art) return art.color;
   const inputs = recipeInputs.get(id);
-  if (inputs && depth < 4) return mix(itemColor(inputs[0], depth + 1), itemColor(inputs[1], depth + 1), 0.5);
+  const [i0, i1] = inputs ?? [];
+  if (i0 && i1 && depth < 4) return mix(itemColor(i0, depth + 1), itemColor(i1, depth + 1), 0.5);
   const swatches = Object.values(factionColors);
   return swatches[hashId(id) % swatches.length] ?? palette.dust;
 }
@@ -244,8 +245,8 @@ function itemGlyph(id: string, depth = 0): string {
   const art = componentArt[id];
   if (art) return art.draw(art.color);
   const inputs = recipeInputs.get(id);
-  if (inputs && depth < 4) {
-    const [a, b] = inputs;
+  const [a, b] = inputs ?? [];
+  if (a && b && depth < 4) {
     const ca = darken(itemColor(a), 0.55);
     const cb = darken(itemColor(b), 0.55);
     return (

@@ -35,6 +35,7 @@ import {
   type NodeType,
   nextSlotPrice,
   previewEquip,
+  craftOptions,
   teamSize,
   teamTraits,
   type GameCtx,
@@ -204,6 +205,12 @@ export function equipGreedy(ctx: GameCtx, s: RunState): RunState {
         }
       }
     if (!done) break;
+  }
+  // Spec 0102: three-part recipes are only made by crafting; make any the warband now holds.
+  for (let guard = 0; guard < 8; guard++) {
+    const opt = craftOptions(ctx, st).find((o) => o.parts.length > 2);
+    if (!opt) break;
+    st = act(ctx, st, { type: 'craftItem', parts: opt.parts });
   }
   return st;
 }

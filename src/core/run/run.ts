@@ -254,7 +254,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       else if (a.type === 'sellUnit') sellUnit(ctx, s, a.uid);
       else if (a.type === 'equipItem') equipItem(ctx, s, a.inventoryIndex, a.uid, a.fuseWith);
       else if (a.type === 'unequipItem') unequipItem(s, a.uid, a.itemIndex);
-      else if (a.type === 'craftItem') craftItem(ctx, s, a.a, a.b);
+      else if (a.type === 'craftItem') craftItem(ctx, s, a.parts);
       else fuseInventory(ctx, s, a.a, a.b);
       return;
 

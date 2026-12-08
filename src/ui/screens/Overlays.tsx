@@ -95,9 +95,12 @@ export function RecipeBook() {
               <div className="panel-title">Advanced recipes</div>
               {higher.map((r) => (
                 <div key={r.output} className="adv-line">
-                  <ItemIcon id={r.inputs[0]} size={30} /> <span className="op">+</span>{' '}
-                  <ItemIcon id={r.inputs[1]} size={30} /> <span className="op">=</span>{' '}
-                  <ItemIcon id={r.output} size={36} />
+                  {r.inputs.map((id, k) => (
+                    <span key={k}>
+                      {k > 0 && <span className="op">+</span>} <ItemIcon id={id} size={30} />{' '}
+                    </span>
+                  ))}
+                  <span className="op">=</span> <ItemIcon id={r.output} size={36} />
                   <span>{ctx.content.db.items[r.output]?.name}</span>
                 </div>
               ))}

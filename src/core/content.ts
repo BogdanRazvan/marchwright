@@ -12,6 +12,11 @@ export function pairKey(a: ItemId, b: ItemId): string {
   return a < b ? `${a}+${b}` : `${b}+${a}`;
 }
 
+/** A recipe's inputs as a key: sorted, joined with '+' (spec 0102). Same as pairKey for two. */
+export function recipeKey(inputs: readonly ItemId[]): string {
+  return [...inputs].sort().join('+');
+}
+
 /** Whether any unlocked 1 star player unit has this rarity (it can be offered). */
 function playerRarityHas(db: ContentDb, rarity: number): boolean {
   return Object.values(db.units).some(
@@ -174,31 +179,33 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
   for (const [key, it] of Object.entries(db.items)) checkItem(key, it);
 
   const recipeByPair = new Map<string, ItemId>();
-  const buildsFrom = new Map<ItemId, readonly [ItemId, ItemId]>();
-  const buildsInto = new Map<ItemId, { other: ItemId; output: ItemId }[]>();
+  const recipeByKey = new Map<string, ItemId>();
+  const buildsFrom = new Map<ItemId, readonly ItemId[]>();
+  const buildsInto = new Map<ItemId, { others: ItemId[]; output: ItemId }[]>();
   for (const r of db.recipes) {
-    const [a, b] = r.inputs;
-    const ia = db.items[a];
-    const ib = db.items[b];
+    const k = recipeKey(r.inputs);
+    const ins = r.inputs.map((id) => db.items[id]);
     const out = db.items[r.output];
-    if (!ia || !ib || !out) {
-      p.push(`recipe ${a}+${b}->${r.output}: unknown item`);
+    if (r.inputs.length < 2 || r.inputs.length > 3) p.push(`recipe ${k}: needs 2 or 3 inputs`);
+    if (ins.some((i) => !i) || !out) {
+      p.push(`recipe ${k}->${r.output}: unknown item`);
       continue;
     }
-    if (out.tier !== Math.max(ia.tier, ib.tier) + 1)
-      p.push(`recipe ${a}+${b}->${r.output}: output tier must be max(input tiers) + 1`);
-    const k = pairKey(a, b);
-    if (recipeByPair.has(k)) p.push(`recipe ${k}: duplicate pair`);
+    if (out.tier !== Math.max(...ins.map((i) => i?.tier ?? 0)) + 1)
+      p.push(`recipe ${k}->${r.output}: output tier must be max(input tiers) + 1`);
+    if (recipeByKey.has(k)) p.push(`recipe ${k}: duplicate inputs`);
     if (buildsFrom.has(r.output)) p.push(`recipe ${k}: ${r.output} already has a recipe`);
-    recipeByPair.set(k, r.output);
-    buildsFrom.set(r.output, [a, b]);
-    const push = (from: ItemId, other: ItemId): void => {
+    recipeByKey.set(k, r.output);
+    if (r.inputs.length === 2) recipeByPair.set(k, r.output);
+    buildsFrom.set(r.output, r.inputs);
+    // Each distinct input lists the recipe once, with the rest of the inputs as its other parts.
+    for (const from of new Set(r.inputs)) {
+      const others = [...r.inputs];
+      others.splice(others.indexOf(from), 1);
       const list = buildsInto.get(from) ?? [];
-      list.push({ other, output: r.output });
+      list.push({ others, output: r.output });
       buildsInto.set(from, list);
-    };
-    push(a, b);
-    if (a !== b) push(b, a);
+    }
   }
   for (const it of Object.values(db.items))
     if (it.tier > 1 && !buildsFrom.has(it.id)) p.push(`item ${it.id}: tier ${it.tier} item has no recipe`);
@@ -361,7 +368,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       if (!db.layouts[id]) p.push(`act ${act.id}: unknown layout ${id}`);
 
   if (p.length) throw new ContentError(p);
-  return { db, recipeByPair, buildsFrom, buildsInto };
+  return { db, recipeByPair, recipeByKey, buildsFrom, buildsInto };
 }
 
 export function recipeFor(ix: ContentIndex, a: ItemId, b: ItemId): ItemId | undefined {
@@ -371,20 +378,18 @@ export function recipeFor(ix: ContentIndex, a: ItemId, b: ItemId): ItemId | unde
 /** Full ancestry of an item as a tree (what it is built from), any depth. */
 export interface RecipeTree {
   readonly item: ItemId;
-  readonly from: readonly [RecipeTree, RecipeTree] | null;
+  readonly from: readonly RecipeTree[] | null;
 }
 
 export function buildTree(ix: ContentIndex, item: ItemId, depth = 0): RecipeTree {
   const from = depth < 16 ? ix.buildsFrom.get(item) : undefined;
-  return {
-    item,
-    from: from ? [buildTree(ix, from[0], depth + 1), buildTree(ix, from[1], depth + 1)] : null,
-  };
+  return { item, from: from ? from.map((f) => buildTree(ix, f, depth + 1)) : null };
 }
 
-/** Everything an item can become, recursively: each node is {with, output, then}. */
+/** Everything an item can become, recursively: each node is {others, output, then}. */
 export interface IntoTree {
-  readonly other: ItemId;
+  /** The other parts the recipe needs besides this item. */
+  readonly others: readonly ItemId[];
   readonly output: ItemId;
   readonly then: readonly IntoTree[];
 }
@@ -392,7 +397,7 @@ export interface IntoTree {
 export function intoTree(ix: ContentIndex, item: ItemId, depth = 0): readonly IntoTree[] {
   if (depth >= 16) return [];
   return (ix.buildsInto.get(item) ?? []).map((e) => ({
-    other: e.other,
+    others: e.others,
     output: e.output,
     then: intoTree(ix, e.output, depth + 1),
   }));

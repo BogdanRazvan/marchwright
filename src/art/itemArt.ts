@@ -212,6 +212,66 @@ export const ITEM_LOOKS: Readonly<Record<string, Look>> = {
     motif:
       '<path class="m" d="M13 13H51Q51 34 32 38Q13 34 13 13Z"/><rect class="m" x="29" y="38" width="6" height="10"/><path class="m" d="M19 56Q32 46 45 56Z"/><path class="a" d="M15 15Q23 11 32 15Q41 19 49 15V20Q32 26 15 20Z"/><path class="a" d="M48 18Q57 25 54 38Q52 31 47 28Z"/><circle class="g nl" cx="22" cy="17" r="1.6"/>',
   },
+
+  // ---------------------------------------------------------------- tier 3 and 4 (spec 0102)
+  stormcaller_pike: {
+    a: '#e0b72a',
+    b: '#4d6bb0',
+    motif:
+      '<path class="k" d="M12 60L42 17L45.5 19.5L15.5 62Z"/><path class="m" d="M42 17L57 3L52 23Z"/><path class="b" d="M40 21Q28 18 24 28Q32 24 38 27Z"/><path class="a" d="M33 22L23 36H29L19 52L37 32H30L39 22Z"/>',
+    stars: [[52, 8, 0.9]],
+  },
+  briar_bastion: {
+    a: '#4f7a3a',
+    b: '#c8b98e',
+    motif:
+      '<path class="m" d="M13 7H51V35Q51 52 32 60Q13 52 13 35Z"/><path class="b" d="M18 12H46V35Q46 48 32 55Q18 48 18 35Z"/><path class="vn" d="M21 52Q31 40 23 30Q17 20 30 13M43 50Q33 38 41 28Q47 18 35 12"/><path class="a" d="M23 34l-6-2 3 6zM41 25l6-2-3 6zM27 18l-2-6 5 3zM38 44l5 3-6 1z"/><path class="hs" d="M32 41L26 35Q24 31 28 30Q31 30 32 33Q33 30 36 30Q40 31 38 35Z"/>',
+  },
+  rimelight_lantern: {
+    a: '#5fb3dc',
+    b: '#2f6a9a',
+    motif:
+      '<path class="o" d="M25 8Q32 -1 39 8"/><path class="m" d="M23 7H41L44 13H20Z"/><rect class="g" x="18" y="13" width="28" height="36" rx="4"/><path class="a" d="M32 18L40 31L35 44H29L24 31Z"/><path class="b nl" d="M32 18L40 31L32 33Z"/><path class="m" d="M18 46H46V51H18Z"/><path class="m" d="M20 51H44L40 58H24Z"/><path class="o" d="M18 22H46"/>',
+    stars: [[30, 22, 0.9]],
+  },
+  ember_heart: {
+    a: '#b8322a',
+    b: '#f2a13a',
+    motif:
+      '<path class="b" d="M32 3Q43 13 37 22Q41 18 43 24Q37 31 32 27Q22 29 24 18Q28 20 28 16Q26 9 32 3Z"/><path class="a" d="M32 59L10 36Q5 22 17 19Q26 17 32 26Q38 17 47 19Q59 22 54 36Z"/><path class="cr" d="M19 28L25 34L21 41M45 28L38 36L42 43M32 31V50"/>',
+    stars: [[19, 26, 1]],
+  },
+  sanguine_scythe: {
+    a: '#9e1f2a',
+    b: '#cfd3d6',
+    motif:
+      '<path class="k" d="M14 61L39 8L42.5 9.6L17.5 62.6Z"/><path class="m" d="M39 8Q60 9 61 34Q53 18 37 15Z"/><path class="a" d="M40 9Q57 11 60 30Q53 17 39 14Z"/><circle class="b" cx="30" cy="28" r="3.2"/><path class="a nl" d="M58 38q2.4 4.6 0 6.4q-2.4-1.8 0-6.4z"/><path class="g" d="M24 40Q16 36 15 28Q22 32 25 37Z"/>',
+  },
+  phoenix_plume: {
+    a: '#e0572a',
+    b: '#f7c948',
+    motif:
+      '<path class="a" d="M51 4Q15 14 11 58Q47 48 51 4Z"/><path class="b nl" d="M51 4Q31 22 20 50Q44 40 51 4Z"/><path class="o" d="M53 2L9 62"/><path class="b" d="M14 44Q3 39 5 28Q10 37 16 36ZM21 29Q12 21 16 10Q19 21 25 23ZM35 15Q29 7 34 1Q36 9 40 11Z"/><circle class="m" cx="15" cy="56" r="3"/>',
+    stars: [[40, 14, 1]],
+  },
+  tempest_crown: {
+    a: '#e0b72a',
+    b: '#7cc6ea',
+    m: '#d9b24a',
+    motif:
+      '<path class="m" d="M8 46L10 17L22 31L32 9L42 31L54 17L56 46Z"/><rect class="m" x="7" y="45" width="50" height="9" rx="2"/><path class="a" d="M34 15L27 29H32L28 41L39 25H34L37 15Z"/><circle class="b" cx="20" cy="49.5" r="3"/><circle class="b" cx="44" cy="49.5" r="3"/><circle class="g" cx="32" cy="49.5" r="3"/><circle class="b" cx="10" cy="16" r="3"/><circle class="b" cx="54" cy="16" r="3"/>',
+    stars: [
+      [24, 20, 0.9],
+      [44, 46, 0.7],
+    ],
+  },
+  worldroot_aegis: {
+    a: '#4f8a3a',
+    b: '#8a6a44',
+    motif:
+      '<path class="m" d="M11 7H53V34Q53 52 32 61Q11 52 11 34Z"/><path class="b" d="M16 12H48V34Q48 48 32 56Q16 48 16 34Z"/><path class="a" d="M32 17Q20 15 20 25Q13 29 21 34Q23 40 32 36Q41 40 43 34Q51 29 44 25Q44 15 32 17Z"/><path class="k" d="M30 34h4v10h-4z"/><path class="o" d="M32 44Q26 48 22 53M32 44Q38 48 42 53M32 44V55"/>',
+    stars: [[24, 14, 0.8]],
+  },
 };
 
 /** The tier's backdrop: light centre, mid, deep edge, and the inner ring colour. */

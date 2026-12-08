@@ -17,6 +17,7 @@ export {
   buildTree,
   intoTree,
   pairKey,
+  recipeKey,
   type RecipeTree,
   type IntoTree,
 } from './content';

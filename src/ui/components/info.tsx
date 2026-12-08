@@ -27,7 +27,7 @@ import { holdUnit } from '../hold';
 import { attackNote, formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
 import { gameCtx as ctx } from '../store';
 import { parentsOf, useHoverLine } from '../hoverLine';
-import { factionColors, rarityColors, tierColors } from '../theme';
+import { factionColors, rarityColors, tierColors, tierNames } from '../theme';
 import { Gold } from './Icon';
 import { Tip } from './Tip';
 
@@ -352,7 +352,7 @@ export function ItemTooltip({ id }: { id: ItemId }) {
       <div className="tt-head">
         <span className="tt-title">{it.name}</span>
         <span className="tier" style={{ color: tierColors[it.tier - 1] }}>
-          {it.tier === 1 ? 'Component' : `Tier ${it.tier}`}
+          {it.tier === 1 ? 'Component' : (tierNames[it.tier - 1] ?? `Tier ${it.tier}`)}
         </span>
       </div>
       {mods.length > 0 && (
@@ -409,10 +409,12 @@ function IntoList({ nodes, depth }: { nodes: readonly IntoTree[]; depth: number 
   return (
     <div className="into-list">
       {nodes.map((n) => (
-        <div key={`${n.other}-${n.output}`} className="into-node">
+        <div key={`${n.others.join('+')}-${n.output}`} className="into-node">
           <span className="into-line">
             <span className="dim">+</span>
-            <ItemIcon id={n.other} size={20} tip={false} />
+            {n.others.map((o, k) => (
+              <ItemIcon key={k} id={o} size={20} tip={false} />
+            ))}
             <span className="dim">→</span>
             <ItemIcon id={n.output} size={22} tip={false} />
             <span>{ctx.content.db.items[n.output]?.name}</span>

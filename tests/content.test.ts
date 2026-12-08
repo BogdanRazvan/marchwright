@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildContentIndex, buildTree, ContentError, intoTree, recipeFor } from '../src/core/content';
+import {
+  buildContentIndex,
+  buildTree,
+  ContentError,
+  intoTree,
+  recipeFor,
+  recipeKey,
+} from '../src/core/content';
 import { BATTLE_STYLES, type BattleStyle } from '../src/core/defs';
 import { describe as describeText } from '../src/core/text';
 import { contentDb, createGameCtx } from '../src/content';
@@ -124,7 +131,35 @@ describe('content', () => {
         pairs++;
       }
     expect(pairs).toBe(21);
-    expect(contentDb.recipes).toHaveLength(21);
+    // Plus the 8 higher tier recipes of spec 0102.
+    expect(contentDb.recipes).toHaveLength(29);
+  });
+
+  it('has tier 3 and 4 items on Dota-like paths of two or three parts (spec 0102)', () => {
+    const tierOf = (id: string): number => ctx.content.db.items[id]?.tier ?? 0;
+    const higher = contentDb.recipes.filter((r) => tierOf(r.output) > 2);
+    expect(higher.map((r) => r.output).sort()).toEqual([
+      'briar_bastion',
+      'ember_heart',
+      'phoenix_plume',
+      'rimelight_lantern',
+      'sanguine_scythe',
+      'stormcaller_pike',
+      'tempest_crown',
+      'worldroot_aegis',
+    ]);
+    expect(higher.filter((r) => tierOf(r.output) === 4)).toHaveLength(3);
+    expect(higher.filter((r) => r.inputs.length === 3)).toHaveLength(3);
+    // A three-part recipe is found whatever the order of its parts, and never as a pair.
+    expect(ctx.content.recipeByKey.get(recipeKey(['heartstone', 'iron_plate', 'thorn_gauntlet']))).toBe(
+      'briar_bastion',
+    );
+    expect(recipeFor(ctx.content, 'thorn_gauntlet', 'iron_plate')).toBeUndefined();
+    expect(intoTree(ctx.content, 'thorn_gauntlet')).toContainEqual({
+      others: ['iron_plate', 'heartstone'],
+      output: 'briar_bastion',
+      then: [{ others: ['runed_aegis', 'heartstone'], output: 'worldroot_aegis', then: [] }],
+    });
   });
 
   it('combined items keep both components stats', () => {
@@ -144,7 +179,7 @@ describe('content', () => {
     const tree = buildTree(ctx.content, 'giantslayer');
     expect(tree.from?.map((t) => t.item)).toEqual(['whetstone', 'whetstone']);
     const into = intoTree(ctx.content, 'whetstone');
-    expect(into.map((x) => x.output).sort()).toHaveLength(6);
+    expect(into.map((x) => x.output).sort()).toHaveLength(7);
 
     // A hypothetical tier 3 recipe works through the same machinery.
     const t3db = {
@@ -163,7 +198,7 @@ describe('content', () => {
       recipes: [...contentDb.recipes, { inputs: ['giantslayer', 'bloodfang'] as const, output: 'godslayer' }],
     };
     const ix = buildContentIndex(t3db, config);
-    expect(buildTree(ix, 'godslayer').from?.[0].from?.[0].item).toBe('whetstone');
+    expect(buildTree(ix, 'godslayer').from?.[0]?.from?.[0]?.item).toBe('whetstone');
     expect(intoTree(ix, 'whetstone').find((x) => x.output === 'giantslayer')?.then[0]?.output).toBe(
       'godslayer',
     );
@@ -185,7 +220,7 @@ describe('content', () => {
       expect(e).toBeInstanceOf(ContentError);
       const problems = (e as ContentError).problems.join('\n');
       expect(problems).toContain('unknown ability nope');
-      expect(problems).toContain('duplicate pair');
+      expect(problems).toContain('duplicate inputs');
     }
   });
 

@@ -402,8 +402,261 @@ export const combinedItems = [
   }),
 ];
 
+/** Every item so far by id, for the higher tiers' inputs. */
+const built: Record<string, ItemDef> = Object.fromEntries(
+  [...Object.values(components), ...combinedItems].map((it) => [it.id, it]),
+);
+
+/**
+ * A tier 3 or 4 item (spec 0102): two or three inputs of any tier, Dota-like. Its stats are all its
+ * inputs' stats plus `extra.stats`; its tier is one above its highest input. Its effect is its own.
+ */
+function forged(
+  id: string,
+  name: string,
+  inputs: readonly string[],
+  description: string,
+  extra: { stats?: StatMods; triggers: readonly TriggeredEffect[] },
+): ItemDef & { readonly inputs: readonly string[] } {
+  const parts = inputs.map((i) => {
+    const it = built[i];
+    if (!it) throw new Error(`forged ${id}: unknown input ${i}`);
+    return it;
+  });
+  const stats = parts.reduce<StatMods>((acc, it) => addMods(acc, it.stats), extra.stats ?? {});
+  const it = {
+    id,
+    name,
+    tier: Math.max(...parts.map((x) => x.tier)) + 1,
+    stats,
+    description,
+    unlocked: true,
+    inputs,
+    triggers: extra.triggers,
+  };
+  built[id] = it;
+  return it;
+}
+
+const magic = (flat: number) => ({ type: 'damage', damageType: 'magic', amount: { flat } }) as const;
+
+export const forgedItems = [
+  // ---------------------------------------------------------------- tier 3, Unique
+  forged(
+    'stormcaller_pike',
+    'Stormcaller Pike',
+    ['twinstrike', 'mana_vial'],
+    'Attacks arc lightning to the {0.0.target.count} enemies nearest the target: {0.0.0} magic damage each.',
+    {
+      stats: { flat: { attackDamage: 8 }, pct: { attackSpeed: 6 } },
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          steps: [
+            {
+              target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 2 },
+              effects: [magic(40)],
+            },
+          ],
+        },
+      ],
+    },
+  ),
+  forged(
+    'briar_bastion',
+    'Briar Bastion',
+    ['thorn_gauntlet', 'iron_plate', 'heartstone'],
+    'At the start of battle, taunts up to {0.0.target.max} enemies within {0.0.target.radius} cells for {0.0.0.durationSec}s. Reflects {1.0.0} back at attackers.',
+    {
+      stats: { flat: { armor: 5, maxHp: 100 } },
+      triggers: [
+        {
+          trigger: 'onBattleStart',
+          steps: [
+            {
+              target: { kind: 'area', center: 'self', radius: 3, team: 'enemies', max: 3 },
+              effects: [{ type: 'taunt', durationSec: 2 }],
+            },
+          ],
+        },
+        {
+          trigger: 'onDamaged',
+          damageFrom: 'attack',
+          steps: [
+            {
+              target: { kind: 'eventSource' },
+              effects: [
+                { type: 'damage', damageType: 'true', amount: { pct: { of: 'eventDamage', value: 40 } } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ),
+  forged(
+    'rimelight_lantern',
+    'Rimelight Lantern',
+    ['frost_sigil', 'focus_shard'],
+    'Every {0.intervalSec}s, freezes the nearest enemy for {0.0.0.durationSec}s and gives it {0.0.1.stacks} frost.',
+    {
+      triggers: [
+        {
+          trigger: 'onInterval',
+          intervalSec: 4,
+          steps: [
+            {
+              target: { kind: 'nearest', team: 'enemies' },
+              effects: [
+                { type: 'stun', durationSec: 1 },
+                { type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 2 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ),
+  forged(
+    'ember_heart',
+    'Ember Heart',
+    ['titan_heart', 'focus_shard'],
+    'Every second, burns adjacent enemies for {0.0.0} magic damage.',
+    {
+      stats: { flat: { maxHp: 20 } },
+      triggers: [
+        {
+          trigger: 'onInterval',
+          intervalSec: 1,
+          steps: [
+            {
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+              effects: [
+                { type: 'damage', damageType: 'magic', amount: { pct: { of: 'targetMaxHp', value: 2 } } },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ),
+  forged(
+    'sanguine_scythe',
+    'Sanguine Scythe',
+    ['bloodfang', 'whetstone', 'quickfeather'],
+    'Attacks also sweep the enemies next to the target for {0.0.0}, and heal for {0.1.0}.',
+    {
+      stats: { flat: { attackDamage: 6 } },
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          steps: [
+            {
+              target: {
+                kind: 'area',
+                center: 'currentTarget',
+                radius: 1,
+                team: 'enemies',
+                includeCenter: false,
+              },
+              effects: [
+                {
+                  type: 'damage',
+                  damageType: 'physical',
+                  amount: { pct: { of: 'eventDamage', value: 50 } },
+                },
+              ],
+            },
+            {
+              target: { kind: 'self' },
+              effects: [{ type: 'heal', amount: { pct: { of: 'previousStepDamage', value: 25 } } }],
+            },
+          ],
+        },
+      ],
+    },
+  ),
+
+  // ---------------------------------------------------------------- tier 4, Legendary
+  forged(
+    'phoenix_plume',
+    'Phoenix Plume',
+    ['ember_heart', 'second_wind'],
+    'Revives once per battle at {0.0.0} health in a burst of flame: {0.1.0} magic damage to adjacent enemies.',
+    {
+      stats: { pct: { attackSpeed: 8 } },
+      triggers: [
+        {
+          trigger: 'onDeath',
+          oncePerBattle: true,
+          steps: [
+            { target: { kind: 'self' }, effects: [{ type: 'revive', hpPct: 60 }] },
+            { target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' }, effects: [magic(150)] },
+          ],
+        },
+      ],
+    },
+  ),
+  forged(
+    'tempest_crown',
+    'Tempest Crown',
+    ['stormcaller_pike', 'rimelight_lantern'],
+    'Every {0.everyN}rd cast calls a storm: {0.0.0} magic damage to every enemy, then freezes them for {0.0.1.durationSec}s.',
+    {
+      triggers: [
+        {
+          trigger: 'onCast',
+          everyN: 3,
+          steps: [
+            {
+              target: { kind: 'all', team: 'enemies' },
+              effects: [magic(80), { type: 'stun', durationSec: 1.5 }],
+            },
+          ],
+        },
+      ],
+    },
+  ),
+  forged(
+    'worldroot_aegis',
+    'Worldroot Aegis',
+    ['briar_bastion', 'runed_aegis', 'heartstone'],
+    'Adjacent allies gain {0.0.0.buff.stats.flat.armor} armour for the battle. The first time below {1.hpThreshold%} HP, roots grow a {1.0.0} shield.',
+    {
+      stats: { flat: { armor: 15, maxHp: 100 } },
+      triggers: [
+        {
+          trigger: 'onBattleStart',
+          steps: [
+            {
+              target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: false },
+              effects: [
+                {
+                  type: 'buff',
+                  buff: { id: 'worldroot', stacking: 'refresh', stats: { flat: { armor: 30 } } },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onLowHealth',
+          hpThreshold: 0.5,
+          oncePerBattle: true,
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [{ type: 'shield', amount: { flat: 600 }, durationSec: 8 }],
+            },
+          ],
+        },
+      ],
+    },
+  ),
+];
+
 export const items: Record<string, ItemDef> = Object.fromEntries(
-  [...Object.values(components), ...combinedItems].map((it) => {
+  [...Object.values(components), ...combinedItems, ...forgedItems].map((it) => {
     const { inputs: _inputs, ...def } = it as ItemDef & { inputs?: unknown };
     return [it.id, def];
   }),
