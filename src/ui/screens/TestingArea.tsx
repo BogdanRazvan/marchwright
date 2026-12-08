@@ -850,7 +850,7 @@ function TestBoard({
   );
 }
 
-/** The picked unit: its items, added from every item in the game. */
+/** The picked unit and its items; items come from the item bench's list by drag (spec 0101). */
 function UnitEditor({
   def,
   team,
@@ -867,13 +867,6 @@ function UnitEditor({
   const { ctx } = useGame();
   const d = ctx.content.db.units[def];
   const slots = ctx.config.run.itemSlots;
-  const [tier, setTier] = useState<'all' | 'component' | 'combined'>('all');
-  const [q, setQ] = useState('');
-  const needle = q.trim().toLowerCase();
-  const all = Object.values(ctx.content.db.items)
-    .filter((it) => tier === 'all' || (tier === 'component' ? it.tier === 1 : it.tier > 1))
-    .filter((it) => needle === '' || it.name.toLowerCase().includes(needle))
-    .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
   return (
     <div className="ta-editor plate">
       <div className="ta-editor-head">
@@ -908,37 +901,6 @@ function UnitEditor({
             </span>
           );
         })}
-      </div>
-      <div className="speed-group" role="group" aria-label="Item kind">
-        {(['all', 'component', 'combined'] as const).map((t) => (
-          <button key={t} className={`seg ${tier === t ? 'on' : ''}`} onClick={() => setTier(t)}>
-            {t === 'all' ? 'All' : t === 'component' ? 'Components' : 'Combined'}
-          </button>
-        ))}
-      </div>
-      <input
-        value={q}
-        placeholder="Search items"
-        onChange={(e) => setQ(e.target.value)}
-        aria-label="Search items"
-      />
-      <div className="ta-items">
-        {all.map((it) => (
-          <button
-            key={it.id}
-            className="ta-item"
-            // Still draggable when this unit is full: it can go to another unit (spec 0101).
-            aria-disabled={items.length >= slots}
-            draggable
-            onDragStart={(e) => startDrag(e, { kind: 'item', item: it.id })}
-            onDragEnd={() => (dragging = null)}
-            onClick={() => {
-              if (items.length < slots) onItems([...items, it.id]);
-            }}
-          >
-            <ItemIcon id={it.id} size={40} />
-          </button>
-        ))}
       </div>
     </div>
   );
