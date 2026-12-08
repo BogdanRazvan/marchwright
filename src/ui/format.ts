@@ -231,8 +231,8 @@ export const nodeLabel: Record<string, string> = {
 export function scoutLine(type: string, config: GameConfig): string {
   const waves = config.places.siege.waveGold.length;
   const lines: Record<string, string> = {
-    battle: 'Soldiers on the road. Beat them and we take their gold and a recruit.',
-    elite: 'Veterans, well armed. A hard fight, rich spoils: gold, a component, a recruit.',
+    battle: 'Soldiers on the road. Beat them for their gold; recruits are for hire before the fight.',
+    elite: 'Veterans, well armed. A hard fight, rich spoils: gold and a component. Recruits for hire before it.',
     boss:
       config.run.loss.boss === 'endRun'
         ? 'Their warlord. Win and the act is ours; lose and the run ends here.'
