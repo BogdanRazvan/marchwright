@@ -3054,3 +3054,19 @@ Priest and Monk heal sooner and broke the healing guard (0.689 against 0.65); tr
 | factions, Mystic 4 per slot | 4.0% | 5.1% |
 | sim, 500 runs: win rate | 34.8% | 34.8% |
 | sim: act 1 cleared | 45.4% | 46.4% |
+
+## Change: Even match measured by fighting (2026-12-08, spec 0078 follow-up)
+
+Random even match built lopsided fights once the bank was empty for the current balance. The model
+rates units by their stats alone, so it misses skills, item effects (mana gain, double cast, passives)
+and synergies; checked over 200 fights, its picks landed 38 to 47 points off 50% on average, with or
+without items. Now, with no proven match, the button measures one: the enemy carries exactly your
+side's items, dealt to its own units, and from the model's best guess one unit on either side is swapped
+for a stronger or weaker one, keeping a swap when 32 fresh fights land no further from 50%, until
+within 6 points or 640 fights (about a second). Checked over 200 fresh fights, 12 matches a size:
+
+| Size | Before (points off 50%) | After |
+|---|---|---|
+| 3 a side | not measured | 9 |
+| 5 a side | 39 | 8 |
+| 8 a side | 47 | 9 |

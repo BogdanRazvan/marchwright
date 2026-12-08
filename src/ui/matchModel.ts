@@ -20,6 +20,7 @@ import {
 import {
   teamOf,
   toBattleInput,
+  placeTeam,
   randomTeam,
   type BatchSummary,
   type TestSetup,
@@ -108,6 +109,88 @@ export function instantEvenMatch(
     if (!best || Math.abs(predicted - 0.5) < Math.abs(best.predicted - 0.5)) best = { setup, predicted };
   }
   return best ?? { setup: { units: player }, predicted: 1 };
+}
+
+/** Your side's win rate over `fights` fights of a setup, seeds from `seed`. */
+function winRate(ctx: GameCtx, setup: TestSetup, fights: number, seed = 1): number {
+  let wins = 0;
+  for (let i = 0; i < fights; i++)
+    if (simulate(toBattleInput(setup, seed + i), ctx).winner === 'player') wins++;
+  return wins / fights;
+}
+
+/**
+ * Two random teams proven close by fighting (2026-12-08): the model rates units by their stats alone, so
+ * skills, item effects (mana gain, double cast, passives) and synergies throw its guesses far off. The
+ * enemy carries exactly your side's items, dealt to its own units, so items can't tip the match. The
+ * model's best guess is the start; then one unit at a time, on either side, is swapped for a stronger or
+ * weaker one, keeping a swap when the measured rate lands no further from 50%, until it is within `close` or `budget` fights are spent.
+ */
+export function measuredEvenMatch(
+  ctx: GameCtx,
+  model: MatchModel,
+  size: number,
+  rand: () => number,
+  withItems = true,
+  { fights = 32, budget = 640, close = 0.06 } = {},
+): { setup: TestSetup; predicted: number } {
+  const slots = ctx.config.run.itemSlots;
+  const pool = Object.values(ctx.content.db.units).filter((u) => u.pool === 'player' && u.stars <= 2);
+  const pickOf = <T>(list: readonly T[]): T => list[Math.floor(rand() * list.length)] as T;
+  const start = randomTeam(ctx, 'player', size, rand, withItems);
+  // Each side's item sets by slot: yours as rolled, the enemy's the same items dealt round its slots.
+  const mine = start.map((u) => u.items);
+  const theirs: ItemId[][] = start.map(() => []);
+  for (const it of mine.flat()) {
+    const open = theirs.filter((h) => h.length < slots);
+    pickOf(open.length ? open : theirs).push(it);
+  }
+  /** A unit's strength on its own, bare: only to steer which way a swap goes. */
+  const alone = (def: UnitId): number => unitPower(ctx, model, { def, items: [], x: 0, y: 0 }, []);
+  /** Both line-ups (unit ids by slot) as a setup, each slot keeping its items. */
+  const setupOf = (p: readonly UnitId[], e: readonly UnitId[]): TestSetup => ({
+    units: [
+      ...placeTeam(
+        ctx,
+        'player',
+        p.map((def, i) => ({ def, items: mine[i] ?? [] })),
+      ),
+      ...placeTeam(
+        ctx,
+        'enemy',
+        e.map((def, i) => ({ def, items: theirs[i] ?? [] })),
+      ),
+    ],
+  });
+  let yours: UnitId[] = start.map((u) => u.def);
+  // The start: the model's nearest guess among random enemy line-ups (instant, no fights).
+  let foes: UnitId[] = [];
+  let guess = Infinity;
+  for (let i = 0; i < 120; i++) {
+    const d = Array.from({ length: size }, () => pickOf(pool).id);
+    const off = Math.abs(predict(ctx, model, setupOf(yours, d)) - 0.5);
+    if (off < guess) [foes, guess] = [d, off];
+  }
+  let best = setupOf(yours, foes);
+  let rate = winRate(ctx, best, fights);
+  // Every reading has its own seeds, so no line-up is kept for doing well on one lucky set.
+  for (let spent = fights; spent + fights <= budget && Math.abs(rate - 0.5) > close; spent += fights) {
+    // Steer the swap: when you win too often, a weaker unit of yours or a stronger enemy, and the
+    // other way round when you lose. Either side may change, so no one unit can lock the match.
+    const onYours = rand() < 0.5;
+    const d = [...(onYours ? yours : foes)];
+    const at = Math.floor(rand() * d.length);
+    const now = alone(d[at] as UnitId);
+    const stronger = rate > 0.5 !== onYours;
+    const side = pool.filter((u) => (stronger ? alone(u.id) > now : alone(u.id) < now));
+    d[at] = pickOf(side.length ? side : pool).id;
+    const [p, e] = onYours ? [d, foes] : [yours, d];
+    const setup = setupOf(p, e);
+    const r = winRate(ctx, setup, fights, 1 + spent);
+    // Ties are kept too, so the search walks on across a flat stretch (a side winning every fight).
+    if (Math.abs(r - 0.5) <= Math.abs(rate - 0.5)) [yours, foes, best, rate] = [p, e, setup, r];
+  }
+  return { setup: best, predicted: rate };
 }
 
 const nameOf = (ctx: GameCtx, def: UnitId): string => ctx.content.db.units[def]?.name ?? def;
@@ -361,7 +444,7 @@ export function parseBank(raw: unknown): MatchBank {
 
 /**
  * The instant even match (spec 0078): a banked match of this size on the current balance, with items or
- * without as asked, when there is one (not `avoid`, the one on the board), else the model's best guess.
+ * without as asked, when there is one (not `avoid`, the one on the board), else a match measured close now.
  */
 export function evenMatch(
   ctx: GameCtx,
@@ -371,14 +454,14 @@ export function evenMatch(
   rand: () => number,
   withItems = true,
   avoid?: TestSetup,
-): { setup: TestSetup; predicted: number; from: 'bank' | 'model' } {
+): { setup: TestSetup; predicted: number; from: 'bank' | 'measured' } {
   const avoidKey = avoid ? JSON.stringify(avoid) : '';
   const pool = bankFor(bank, size, fingerprint(ctx), withItems).filter(
     (m) => JSON.stringify(m.setup) !== avoidKey,
   );
   const pick = pool[Math.floor(rand() * pool.length)];
   if (pick) return { setup: pick.setup, predicted: pick.rate, from: 'bank' };
-  return { ...instantEvenMatch(ctx, model, size, rand, withItems), from: 'model' };
+  return { ...measuredEvenMatch(ctx, model, size, rand, withItems), from: 'measured' };
 }
 
 /** One saved batch as a Markdown entry for docs/playtest/fight-stats.md (spec 0078). */

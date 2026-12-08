@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
+import { simulate } from '../src/core';
 import {
   bankAdd,
   bankDrop,
@@ -11,11 +12,20 @@ import {
   fingerprint,
   hasItems,
   learn,
+  measuredEvenMatch,
   parseBank,
   parseModel,
   predict,
 } from '../src/ui/matchModel';
-import { EMPTY_SETUP, mirror, place, randomTeam, teamOf, type TestSetup } from '../src/ui/testing';
+import {
+  EMPTY_SETUP,
+  mirror,
+  place,
+  randomTeam,
+  teamOf,
+  toBattleInput,
+  type TestSetup,
+} from '../src/ui/testing';
 import type { BatchSummary } from '../src/ui/testing';
 
 const ctx = createGameCtx();
@@ -73,7 +83,7 @@ describe('match model (spec 0078)', () => {
     expect(fromBank.from).toBe('bank');
     expect(fromBank.predicted).toBe(0.52);
     const fromModel = evenMatch(ctx, DEFAULT_MODEL, bankDrop(bank, setup), 2, seq(1));
-    expect(fromModel.from).toBe('model');
+    expect(fromModel.from).toBe('measured');
     expect(teamOf(fromModel.setup, 'enemy')).toHaveLength(2);
   });
 
@@ -112,7 +122,22 @@ describe('match model (spec 0078)', () => {
     expect(bankFor(bank, 3, balance, true)).toHaveLength(1);
     expect(evenMatch(ctx, DEFAULT_MODEL, bank, 3, seq(1), false).setup).toBe(bare);
     const guess = evenMatch(ctx, DEFAULT_MODEL, EMPTY_BANK, 4, seq(1), false);
-    expect(guess.from).toBe('model');
+    expect(guess.from).toBe('measured');
     expect(hasItems(guess.setup)).toBe(false);
   });
+
+  it('measures a close match with the same items on both sides, close on seeds it never saw', () => {
+    const { setup, predicted } = measuredEvenMatch(ctx, DEFAULT_MODEL, 4, seq(3), true);
+    const items = (team: 'player' | 'enemy') =>
+      teamOf(setup, team)
+        .flatMap((u) => u.items)
+        .sort();
+    expect(items('player').length).toBeGreaterThan(0);
+    expect(items('enemy')).toEqual(items('player'));
+    expect(Math.abs(predicted - 0.5)).toBeLessThanOrEqual(0.2);
+    let wins = 0;
+    for (let i = 0; i < 100; i++)
+      if (simulate(toBattleInput(setup, 50_000 + i), ctx).winner === 'player') wins++;
+    expect(Math.abs(wins / 100 - 0.5)).toBeLessThanOrEqual(0.25);
+  }, 30_000);
 });

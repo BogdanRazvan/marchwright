@@ -282,7 +282,25 @@ export function randomTeam(
   const pool = Object.values(db.units).filter((u) => u.pool === 'player' && u.stars <= 2);
   const items = Object.values(db.items).filter((it) => it.tier > 1);
   const pickOf = <T>(list: readonly T[]): T => list[Math.floor(rand() * list.length)] as T;
-  const defs = Array.from({ length: size }, () => pickOf(pool));
+  return placeTeam(
+    ctx,
+    side,
+    Array.from({ length: size }, () => {
+      const n = withItems ? Math.floor(rand() * 3) : 0;
+      return {
+        def: pickOf(pool).id,
+        items: Array.from({ length: Math.min(n, ctx.config.run.itemSlots) }, () => pickOf(items).id),
+      };
+    }),
+  );
+}
+
+/** Puts units with their items on one side's half: melee in the front rows, ranged behind, from the middle out. */
+export function placeTeam(
+  ctx: GameCtx,
+  side: Team,
+  picks: readonly { def: UnitId; items: readonly ItemId[] }[],
+): TestUnit[] {
   // Rows from the front line back, for the player's half; the enemy's is the board turned.
   const rows = Array.from({ length: HALF }, (_, i) => HALF + i);
   const cols = [3, 4, 2, 5, 1, 6, 0, 7];
@@ -297,14 +315,8 @@ export function randomTeam(
       }
     return { x: 0, y: 0 };
   };
+  const range = (def: UnitId): number => ctx.content.db.units[def]?.stats.range ?? 1;
   // Melee first, so they take the front cells.
-  const sorted = [...defs].sort((a, b) => a.stats.range - b.stats.range);
-  return sorted.map((d) => {
-    const n = withItems ? Math.floor(rand() * 3) : 0;
-    return {
-      def: d.id,
-      items: Array.from({ length: Math.min(n, ctx.config.run.itemSlots) }, () => pickOf(items).id),
-      ...cellFor(d.stats.range > 1),
-    };
-  });
+  const sorted = [...picks].sort((a, b) => range(a.def) - range(b.def));
+  return sorted.map((p) => ({ def: p.def, items: [...p.items], ...cellFor(range(p.def) > 1) }));
 }

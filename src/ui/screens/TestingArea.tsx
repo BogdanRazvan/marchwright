@@ -149,7 +149,7 @@ export function TestingArea() {
   const [bankSize, setBankSize] = useState(0);
   const balance = useMemo(() => fingerprint(ctx), [ctx]);
   /** The even match on the board: its predicted win rate and where it came from. */
-  const [made, setMade] = useState<{ setup: TestSetup; predicted: number; from: 'bank' | 'model' } | null>(
+  const [made, setMade] = useState<{ setup: TestSetup; predicted: number; from: 'bank' | 'measured' } | null>(
     null,
   );
   /** The last finished batch, kept for its report and the Save fight stats button. */
@@ -297,7 +297,7 @@ export function TestingArea() {
     const key = JSON.stringify(on);
     const ours = made && JSON.stringify(made.setup) === key ? made : null;
     const predicted = ours?.predicted ?? predict(ctx, model.current, on);
-    const from = ours ? (ours.from === 'bank' ? 'proven close earlier' : 'model guess') : 'model';
+    const from = ours ? (ours.from === 'bank' ? 'proven close earlier' : 'measured close') : 'model';
     const reason = explain(ctx, model.current, on, summary, predicted);
     const rate = summary.playerWins / Math.max(1, summary.fights);
     if (summary.fights >= 50) {
@@ -317,12 +317,20 @@ export function TestingArea() {
     setLast({ setup: on, summary, seed: base, predicted, from, reason });
   };
 
-  /** Two close teams right away (spec 0078): a proven match from the bank, else the model's guess. */
+  /**
+   * Two close teams (spec 0078): a proven match from the bank, else one measured close by fighting,
+   * about a second's work, so the button says so first.
+   */
+  const [finding, setFinding] = useState(false);
   const findEven = (): void => {
-    const m = evenMatch(ctx, model.current, bank.current, teamSize, Math.random, withItems, lineup(setup));
-    edit(withBench(m.setup, benchOf(setup)));
-    setMade(m);
-    setPick(null);
+    setFinding(true);
+    setTimeout(() => {
+      const m = evenMatch(ctx, model.current, bank.current, teamSize, Math.random, withItems, lineup(setup));
+      edit(withBench(m.setup, benchOf(setup)));
+      setMade(m);
+      setPick(null);
+      setFinding(false);
+    }, 30);
   };
 
   const saveStats = async (): Promise<void> => {
@@ -557,9 +565,10 @@ export function TestingArea() {
               <button
                 className="btn"
                 onClick={findEven}
-                title="Two teams that win about half the fights each: proven ones first, else the model's guess"
+                disabled={finding}
+                title="Two teams that win about half the fights each, with the same items: proven ones first, else measured now by fighting"
               >
-                Random even match
+                {finding ? 'Finding…' : 'Random even match'}
               </button>
               <select
                 value={teamSize}
@@ -581,7 +590,7 @@ export function TestingArea() {
               <span className="dim small ta-search">
                 {made.from === 'bank'
                   ? `Proven close: you won ${Math.round(made.predicted * 100)}% when it was measured.`
-                  : `No proven match of this size yet: the model's guess, you win ${Math.round(made.predicted * 100)}%. Simulate ×200 to check it.`}
+                  : `Measured over a few fights: you win ${Math.round(made.predicted * 100)}%. Simulate ×200 to prove it.`}
               </span>
             )}
             {!made && (
