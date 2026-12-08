@@ -659,7 +659,7 @@ export function PaperPlace({
   );
 }
 
-/** A place you can march to (design round of 2026-12-09, option B): rose wax poured round, the icon pressed into it,
+/** A place you can march to (design round of 2026-12-09, option B): rose wax poured round, the kind's colour and icon set in its middle,
  * two drips, and two ribbon tails in the kind's colour so a battle and a shop still read apart at a glance. */
 function WaxSeal({ id, type, r }: { id: string; type: string; r: number }) {
   const tail = (sx: number) =>
@@ -673,7 +673,8 @@ function WaxSeal({ id, type, r }: { id: string; type: string; r: number }) {
       <circle className="seal-drip" cx={r * 0.7} cy={r * 0.8} r={r * 0.085} />
       <circle className="seal-press" r={r * 0.72} />
       <circle className="seal-press-hi" r={r * 0.72} transform="translate(0.9 0.9)" />
-      <PlaceIcon type={type} s={r * 0.44} className="seal-icon" />
+      <circle className="seal-core" r={r * 0.66} />
+      <PlaceIcon type={type} s={r * 0.44} className="paper-icon" />
     </>
   );
 }
