@@ -69,7 +69,7 @@ export { wagerPayout } from './minigames/wager';
 export { championStars } from './minigames/brawl';
 export { isSkillGame, scoreRange, shellCoin, skillReward } from './minigames/panel';
 export { teamPower, unitPower } from './run/power';
-export { previewEquip, fusionTargets, type EquipPreview } from './run/items';
+export { previewEquip, fusionTargets, inventoryUpgrades, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';
 export {
   activeFloor,

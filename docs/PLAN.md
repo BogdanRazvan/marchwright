@@ -2968,3 +2968,12 @@ its rows of earth showing through.
   slot and no battle gold on floor 7), act 2 easier (enemies no longer grow with the four slots).
   Left for a follow up: whether to even the acts back out. `match-model` was not rerun: unit and
   battle balance are unchanged.
+
+## Change: item bench (2026-12-08, spec 0100)
+
+The item bench before a fight does the item work in icons. Under the grid, an upgrades row shows each
+combine your loose items allow (`[a][b] ▸ [C]`, one click). Picking an item opens a small card with
+what it is built from and each `+ [partner] ▸ [result]`, partners you hold lit. Dragging an item lights
+the units it fuses with; dropping it on a unit equips it, or fuses at once when that unit holds one
+partner (the Fuse modal only asks with several). Dropping an item on another loose item combines them.
+The Combine modal is gone. No balance change.

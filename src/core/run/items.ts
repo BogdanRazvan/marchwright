@@ -86,3 +86,22 @@ export function fusionTargets(
     }),
   );
 }
+
+/** Loose item pairs that combine (spec 0100): one entry per distinct pair of ids, by first indices. */
+export function inventoryUpgrades(ctx: GameCtx, s: RunState): { a: number; b: number; output: ItemId }[] {
+  const seen = new Set<string>();
+  const out: { a: number; b: number; output: ItemId }[] = [];
+  s.inventory.forEach((ia, a) => {
+    for (let b = a + 1; b < s.inventory.length; b++) {
+      const ib = s.inventory[b];
+      if (ib === undefined) continue;
+      const key = ia < ib ? `${ia}|${ib}` : `${ib}|${ia}`;
+      if (seen.has(key)) continue;
+      const output = recipeFor(ctx.content, ia, ib);
+      if (!output) continue;
+      seen.add(key);
+      out.push({ a, b, output });
+    }
+  });
+  return out;
+}

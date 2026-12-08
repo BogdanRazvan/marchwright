@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { availableNodes } from '../src/core/map/generate';
-import { previewEquip } from '../src/core/run/items';
+import { inventoryUpgrades, previewEquip } from '../src/core/run/items';
 import { boardUnits } from '../src/core/run/roster';
 import { applyAction, battleEndsRun, eventHealthCost, healthLoss, newRun } from '../src/core/run/run';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
@@ -568,6 +568,21 @@ describe('items in the run', () => {
       },
     );
     expect(s.inventory).toEqual(['archmages_orb', 'whetstone']);
+  });
+
+  it('lists each loose pair that combines once (spec 0100)', () => {
+    const s = withRoster([unit('genin', bench(0))], {
+      inventory: ['focus_shard', 'whetstone', 'focus_shard', 'heartstone', 'focus_shard'],
+    });
+    const ups = inventoryUpgrades(ctx, s);
+    expect(ups).toContainEqual({ a: 0, b: 2, output: 'archmages_orb' });
+    expect(ups).toContainEqual({ a: 1, b: 3, output: 'bloodfang' });
+    // Three focus shards still give one archmage's orb chip, and every chip's pair really combines.
+    expect(ups.filter((u) => u.output === 'archmages_orb')).toHaveLength(1);
+    expect(new Set(ups.map((u) => `${s.inventory[u.a]}|${s.inventory[u.b]}`)).size).toBe(ups.length);
+    expect(
+      inventoryUpgrades(ctx, withRoster([unit('genin', bench(0))], { inventory: ['whetstone'] })),
+    ).toEqual([]);
   });
 
   it('cannot manage the warband during a battle or after the run', () => {

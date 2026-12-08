@@ -11,6 +11,9 @@ import {
   HALF,
   boardTraits,
   fusionTargets,
+  intoTree,
+  inventoryUpgrades,
+  buildTree,
   nextSlotPrice,
   placeable,
   terrainAt,
@@ -142,7 +145,6 @@ export function BoardEditor({
   onOfferDrop?: (index: number, slot: Slot | null) => void;
 }) {
   const { ctx, run, selection, select, dispatch, pendingFuse, setPendingFuse, showToast } = useGame();
-  const [invFuse, setInvFuse] = useState<{ a: number; b: number; output: string } | null>(null);
   const windowFrame = useWindowFrame();
   const arena = useFightArena(ctx, run);
   const hoverDef = useHoverLine((h) => h.def);
@@ -170,6 +172,8 @@ export function BoardEditor({
   // the barrel by the bench (spec 0094).
   const [dragKind, setDragKind] = useState<DragPayload['kind'] | null>(null);
   const [dragUid, setDragUid] = useState<number | null>(null);
+  /** The loose item carried in a drag: its units light up as for a picked item (spec 0100). */
+  const [dragItem, setDragItem] = useState<number | null>(null);
   const [splash, setSplash] = useState<{ n: number; gold: number } | null>(null);
   const [barrelOver, setBarrelOver] = useState(false);
   useEffect(() => {
@@ -178,10 +182,12 @@ export function BoardEditor({
       const [kind, v] = (e.dataTransfer?.getData('text/plain') ?? '').split(':');
       setDragKind(kind === 'unit' || kind === 'offer' || kind === 'item' ? kind : null);
       setDragUid(kind === 'unit' && v !== undefined && v !== '' ? Number(v) : null);
+      setDragItem(kind === 'item' && v !== undefined && v !== '' ? Number(v) : null);
     };
     const end = (): void => {
       setDragKind(null);
       setDragUid(null);
+      setDragItem(null);
       setBarrelOver(false);
     };
     document.addEventListener('dragstart', start);
@@ -208,7 +214,10 @@ export function BoardEditor({
   const boardCount = run.units.filter((u) => u.slot.kind === 'board').length;
   const max = teamSize(ctx, run);
   const selectedItem = selection?.kind === 'item' ? run.inventory[selection.index] : undefined;
-  const targets = selectedItem ? fusionTargets(ctx, run, selectedItem) : [];
+  const carriedItem = dragItem !== null ? run.inventory[dragItem] : undefined;
+  const activeItem = carriedItem ?? selectedItem;
+  const targets = activeItem ? fusionTargets(ctx, run, activeItem) : [];
+  const upgrades = inventoryUpgrades(ctx, run);
   const selectedUnit =
     selection?.kind === 'unit' ? run.units.find((u) => u.uid === selection.uid) : undefined;
 
@@ -246,6 +255,9 @@ export function BoardEditor({
     if (item === undefined) return;
     const p = previewEquip(ctx, run, item, uid);
     if (p.kind === 'blocked') showToast(p.reason);
+    // Spec 0100: one partner fuses at once; the modal only asks which when there are several.
+    else if (p.kind === 'fuse' && p.options.length === 1)
+      dispatch({ type: 'equipItem', inventoryIndex: index, uid, fuseWith: p.options[0]?.heldIndex ?? 0 });
     else if (p.kind === 'fuse') setPendingFuse({ inventoryIndex: index, uid, item, options: p.options });
     else dispatch({ type: 'equipItem', inventoryIndex: index, uid, fuseWith: null });
     select(null);
@@ -271,12 +283,31 @@ export function BoardEditor({
     if (occupant) select({ kind: 'unit', uid: occupant.uid });
   };
 
+  /** Combine two loose items straight away (spec 0100: no modal). */
+  const combine = (a: number, b: number): void => {
+    dispatch({ type: 'fuseInventory', a, b });
+    select(null);
+    audio.play('coin', { gain: 0.5 });
+  };
+
+  /** An item dropped on another loose item: combine when they make something. */
+  const dropOnItem = (e: DragEvent, index: number): void => {
+    const p = readDrag(e);
+    if (p?.kind !== 'item' || p.index === index) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const a = run.inventory[p.index];
+    const b = run.inventory[index];
+    if (a && b && recipeFor(ctx.content, a, b)) combine(p.index, index);
+    else showToast('These items do not combine');
+  };
+
   const clickItem = (index: number): void => {
     if (selection?.kind === 'item' && selection.index !== index) {
       const a = run.inventory[selection.index];
       const b = run.inventory[index];
       const output = a && b ? recipeFor(ctx.content, a, b) : undefined;
-      if (output) return setInvFuse({ a: selection.index, b: index, output });
+      if (output) return combine(selection.index, index);
     }
     select(selection?.kind === 'item' && selection.index === index ? null : { kind: 'item', index });
   };
@@ -420,34 +451,6 @@ export function BoardEditor({
           </button>
         </Modal>
       )}
-
-      {invFuse && (
-        <Modal title="Combine items?" onClose={() => setInvFuse(null)}>
-          <div className="fuse-row">
-            <ItemIcon id={run.inventory[invFuse.a] ?? ''} size={48} /> <span className="op">+</span>
-            <ItemIcon id={run.inventory[invFuse.b] ?? ''} size={48} /> <span className="op">=</span>
-            <ItemIcon id={invFuse.output} size={64} />
-            <div className="fuse-desc">
-              <ItemTooltip id={invFuse.output} />
-            </div>
-          </div>
-          <div className="row">
-            <button
-              className="btn primary"
-              onClick={() => {
-                dispatch({ type: 'fuseInventory', a: invFuse.a, b: invFuse.b });
-                setInvFuse(null);
-                select(null);
-              }}
-            >
-              Combine
-            </button>
-            <button className="btn" onClick={() => setInvFuse(null)}>
-              Cancel
-            </button>
-          </div>
-        </Modal>
-      )}
     </>
   );
 
@@ -510,6 +513,25 @@ export function BoardEditor({
   );
 
   if (variant === 'full') {
+    const itemName = (id: string): string => ctx.content.db.items[id]?.name ?? id;
+    // What the picked item can still meet: your other loose items and everything your units carry.
+    const owned = new Set<string>([
+      ...run.inventory.filter((_, k) => selection?.kind !== 'item' || k !== selection.index),
+      ...run.units.flatMap((u) => u.items),
+    ]);
+    /** Loose items the active item combines with glow (spec 0100). */
+    const combosWith = (index: number): boolean => {
+      const other = run.inventory[index];
+      const self = dragItem ?? (selection?.kind === 'item' ? selection.index : null);
+      return (
+        activeItem !== undefined &&
+        other !== undefined &&
+        self !== index &&
+        recipeFor(ctx.content, activeItem, other) !== undefined
+      );
+    };
+    const pickedFrom = selectedItem ? buildTree(ctx.content, selectedItem).from : null;
+    const pickedInto = selectedItem ? intoTree(ctx.content, selectedItem) : [];
     const itemStrip = (
       <div className="item-strip">
         <span className="is-title">Items</span>
@@ -517,10 +539,23 @@ export function BoardEditor({
           {run.inventory.map((id, index) => (
             <Tip key={`${id}-${index}`} content={<ItemTooltip id={id} />}>
               <span
-                className={`inv-item ${selection?.kind === 'item' && selection.index === index ? 'selected' : ''}`}
+                className={`inv-item ${selection?.kind === 'item' && selection.index === index ? 'selected' : ''}${combosWith(index) ? ' combo' : ''}`}
                 draggable
+                role="button"
+                tabIndex={0}
+                aria-label={itemName(id)}
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', `item:${index}`)}
+                onDragOver={(e) => {
+                  if (dragKind === 'item') e.preventDefault();
+                }}
+                onDrop={(e) => dropOnItem(e, index)}
                 onClick={() => clickItem(index)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    clickItem(index);
+                  }
+                }}
               >
                 <ItemIcon id={id} size={38} tip={false} />
               </span>
@@ -530,6 +565,66 @@ export function BoardEditor({
             <span key={`empty${i}`} className="inv-item empty" />
           ))}
         </div>
+        {upgrades.length > 0 && (
+          /* Spec 0100: every combine your loose items allow, one click each. */
+          <div className="is-ups" aria-label="Upgrades">
+            {upgrades.map((u) => {
+              const a = run.inventory[u.a] ?? '';
+              const b = run.inventory[u.b] ?? '';
+              return (
+                <Tip key={`${a}|${b}`} content={<ItemTooltip id={u.output} />}>
+                  <button
+                    type="button"
+                    className="is-up"
+                    aria-label={`Combine ${itemName(a)} and ${itemName(b)} into ${itemName(u.output)}`}
+                    onClick={() => combine(u.a, u.b)}
+                  >
+                    <ItemIcon id={a} size={22} tip={false} />
+                    <ItemIcon id={b} size={22} tip={false} />
+                    <span className="op" aria-hidden="true">
+                      ▸
+                    </span>
+                    <ItemIcon id={u.output} size={34} tip={false} />
+                  </button>
+                </Tip>
+              );
+            })}
+          </div>
+        )}
+        {selectedItem && (pickedFrom || pickedInto.length > 0) && (
+          /* Spec 0100: the picked item's recipe both ways, in icons. Partners you hold are lit. */
+          <div className="is-card" aria-label={`${itemName(selectedItem)}: recipes`}>
+            {pickedFrom && (
+              <div className="isc-row" aria-label="Built from">
+                {pickedFrom.map((c, k) => (
+                  <ItemIcon key={k} id={c.item} size={24} />
+                ))}
+                <span className="op" aria-hidden="true">
+                  ▸
+                </span>
+                <ItemIcon id={selectedItem} size={28} />
+              </div>
+            )}
+            {pickedInto.map((n) => (
+              <div
+                key={`${n.other}-${n.output}`}
+                className="isc-row"
+                aria-label={`With ${itemName(n.other)}${owned.has(n.other) ? ' (you have it)' : ''}: ${itemName(n.output)}`}
+              >
+                <span className="op" aria-hidden="true">
+                  +
+                </span>
+                <span className={owned.has(n.other) ? 'isc-have' : 'isc-lack'}>
+                  <ItemIcon id={n.other} size={24} />
+                </span>
+                <span className="op" aria-hidden="true">
+                  ▸
+                </span>
+                <ItemIcon id={n.output} size={28} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
     return (
