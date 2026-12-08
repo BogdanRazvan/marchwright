@@ -3,6 +3,7 @@ import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, rarityName, UnitPortrait, UnitTooltip } from '../components/info';
 import { Tip } from '../components/Tip';
 import { formatMods } from '../format';
+import { lineOf } from '../hoverLine';
 import { useGame } from '../store';
 
 /**
@@ -41,6 +42,8 @@ export function InnScreen() {
     const unit = o.kind === 'unit' ? ctx.content.db.units[o.id] : undefined;
     const item = o.kind === 'item' ? ctx.content.db.items[o.id] : undefined;
     const name = unit?.name ?? item?.name ?? o.id;
+    // Your units of this hire's line (board and bench): the portrait glows like a recruit card's.
+    const owned = unit ? run.units.filter((u) => lineOf(ctx.content, o.id).has(u.def)).length : 0;
     const sub = unit
       ? `${rarityName(unit.rarity)} · ${unit.cost} gold to hire`
       : item
@@ -49,8 +52,19 @@ export function InnScreen() {
     return (
       <li key={`${o.id}-${i}`} className={`inn-row ${o.sold ? 'done' : ''}`}>
         {o.kind === 'unit' ? (
-          <Tip content={<UnitTooltip def={o.id} />}>
-            <span className="inn-art">
+          <Tip
+            content={
+              <>
+                {owned > 0 && (
+                  <div className="inn-tip-line">
+                    You have {owned} {owned === 1 ? 'unit' : 'units'} of this line
+                  </div>
+                )}
+                <UnitTooltip def={o.id} />
+              </>
+            }
+          >
+            <span className={`inn-art ${owned > 0 ? 'in-line' : ''}`}>
               <UnitPortrait def={o.id} size={64} />
             </span>
           </Tip>

@@ -4355,6 +4355,28 @@ h3 {
   width: 64px;
   height: 64px;
 }
+/* a hire of a line you already field: the recruit card's soft gold rim and glow (spec 0099) */
+.inn-art.in-line {
+  position: relative;
+}
+.inn-art.in-line::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 211, 110, 0.35), rgba(255, 211, 110, 0));
+  pointer-events: none;
+}
+.inn-art.in-line .portrait {
+  position: relative;
+  filter: drop-shadow(1px 0 0 #ffd36e) drop-shadow(-1px 0 0 #ffd36e) drop-shadow(0 1px 0 #ffd36e)
+    drop-shadow(0 -1px 0 #ffd36e) drop-shadow(0 0 5px rgba(255, 211, 110, 0.6));
+}
+.inn-tip-line {
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--pm-ink);
+}
 .inn-slot {
   color: var(--gold);
 }
