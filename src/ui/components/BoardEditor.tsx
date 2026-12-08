@@ -751,7 +751,25 @@ export function BoardEditor({
                 items={selectedUnit.items}
                 bonus={selectedUnit.bonus}
                 traits={traits}
+                listItems={false}
               />
+              {selectedUnit.items.length > 0 && (
+                /* Its items, each with Unequip back to the inventory (the side panel's list). */
+                <div className="sel-items inspector-items">
+                  {selectedUnit.items.map((id, i) => (
+                    <div key={i} className="sel-item">
+                      <ItemIcon id={id} size={30} />
+                      <span>{ctx.content.db.items[id]?.name}</span>
+                      <button
+                        className="btn tiny"
+                        onClick={() => dispatch({ type: 'unequipItem', uid: selectedUnit.uid, itemIndex: i })}
+                      >
+                        Unequip
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </aside>
           )}
           {enemy && (

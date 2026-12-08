@@ -220,6 +220,7 @@ export function UnitTooltip({
   traits = [],
   inline = false,
   lineage,
+  listItems = true,
 }: {
   def: UnitId;
   items?: readonly ItemId[];
@@ -229,6 +230,8 @@ export function UnitTooltip({
   inline?: boolean;
   /** Where it comes from and goes (the library): a band between the name and the stats. */
   lineage?: ReactNode;
+  /** False when the caller lists the items itself (the prep card, with Unequip buttons). */
+  listItems?: boolean;
 }) {
   const d = ctx.content.db.units[def];
   if (!d) return <div>Unknown unit</div>;
@@ -302,7 +305,7 @@ export function UnitTooltip({
       {[d.faction, d.class].map(
         (id) => id && <TraitNote key={id} id={id} count={traits.find((t) => t.trait === id)?.count ?? 0} />,
       )}
-      {items.length > 0 && (
+      {listItems && items.length > 0 && (
         <div className="tt-row">
           {items.map((i, k) => (
             <span key={k} className="tt-item">

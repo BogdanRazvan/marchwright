@@ -6589,3 +6589,9 @@ h3 {
   font-family: var(--font-display);
   font-size: 15px;
 }
+/* The prep card's item list with Unequip, under the unit's card. */
+.unit-inspector .inspector-items {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--gilt-faint);
+}

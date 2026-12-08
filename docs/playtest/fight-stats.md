@@ -25,3 +25,24 @@ Predicted 50% (model guess). Predicted you win 50%, measured 90%. The model unde
 | E | Priest ★★ | 610 | 1453 | 658 | 1% |
 | E | Raider ★ | 475 | 795 | 0 | 2% |
 | E | Bone Archer ★ | 390 | 745 | 0 | 0% |
+
+## 2026-12-07 01:07 · you win 60% over 200 fights
+
+Seeds 2901322283 to 2901322482, mean fight 17.8s, balance 3e21df1f.
+Predicted 54% (proven close earlier). Predicted you win 54%, measured 60%. Close enough.
+
+- **Yours:** Shade ★ @3,4; Bone Priest ★ @3,7; Bone Bishop ★★ @4,7; Bone Archer ★ @2,7; Ballista ★ @5,7
+- **Enemy:** Berserker ★★ @4,3; Reaver ★★ @3,3; Chūnin ★★ @5,3; Shambler ★ @2,3; Ballista ★ @4,0
+
+| Side | Unit | Dealt | Taken | Healed | Alive |
+| --- | --- | ---: | ---: | ---: | ---: |
+| P | Ballista ★ | 2114 | 569 | 0 | 46% |
+| P | Bone Bishop ★★ | 1403 | 2692 | 0 | 49% |
+| P | Bone Archer ★ | 960 | 566 | 0 | 48% |
+| P | Shade ★ | 498 | 717 | 0 | 0% |
+| P | Bone Priest ★ | 329 | 1439 | 0 | 6% |
+| E | Berserker ★★ | 2059 | 1111 | 0 | 31% |
+| E | Reaver ★★ | 1869 | 1350 | 0 | 19% |
+| E | Chūnin ★★ | 1046 | 1536 | 0 | 12% |
+| E | Ballista ★ | 988 | 636 | 0 | 14% |
+| E | Shambler ★ | 386 | 946 | 61 | 18% |
