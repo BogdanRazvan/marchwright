@@ -220,10 +220,9 @@ function rollBand(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
 
 // ---------------------------------------------------------------- choices
 
-/** The bribe an encounter asks on this run floor. */
-export function bribePrice(ctx: GameCtx, s: State, runFloor: number): number {
-  const e = ctx.config.places.encounter;
-  return Math.ceil(e.bribeBase + actFloor(ctx, s, runFloor) * e.bribePerFloor);
+/** The bribe a band on `node` asks: a share of that floor's battle pay. */
+export function bribePrice(ctx: GameCtx, node: MapNode): number {
+  return Math.max(1, Math.round(winGold(ctx, node) * ctx.config.places.encounter.bribeMult));
 }
 
 /** The ransom for a prisoner of this unit's rarity. */
@@ -263,7 +262,6 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
   if (!ev) return [];
   if (!ev.roll || !ph.rolled) return ev.choices;
   const r = ph.rolled;
-  const floor = s.map.nodes[ph.node]?.floor ?? 1;
   if (r.kind === 'quests') return [...r.quests.map((id) => questChoice(ctx, id)), LEAVE];
   if (r.kind === 'prisoner') return prisonerChoices(ctx, r.unit, r.guards);
   if (r.kind === 'contract') return contractChoices(ctx, s, r.target);
@@ -275,7 +273,7 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
     ctx,
     s,
     r,
-    floor,
+    node ? bribePrice(ctx, node) : 1,
     node ? Math.round(winGold(ctx, node) * ctx.config.places.encounter.fightMult) : 0,
   );
 }
@@ -387,14 +385,13 @@ function bandChoices(
   ctx: GameCtx,
   s: State,
   r: Extract<PlaceRoll, { kind: 'band' }>,
-  floor: number,
+  bribe: number,
   fightGold: number,
 ): EventChoice[] {
   const e = ctx.config.places.encounter;
   const band = ctx.content.db.bands[r.band];
   const champ = r.members[r.champion];
   const champName = champ ? unitName(ctx, champ.def) : 'their champion';
-  const bribe = bribePrice(ctx, s, floor);
   const offer = unitName(ctx, r.offer);
   const side = duelSide(ctx, r);
   const n = side.length;

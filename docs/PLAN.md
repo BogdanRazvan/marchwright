@@ -3123,3 +3123,14 @@ about 5 points easier.
 
 - **Match model:** not run, as before. Its files hold your uncommitted edits, and siege numbers don't touch
   the unit matches it measures.
+
+## Change: a cheaper band bribe (2026-12-09)
+
+Paying a band off cost `ceil(3 + act floor × 0.5)` gold: 11 gold by mid act, as much as winning the
+band fight pays (1.5× a battle's pay). It only buys safety, so it now costs 0.6× the floor's battle
+pay (`bribeMult`), rounded: 4 gold where a battle pays 7, and it keeps that share as battle pay grows.
+
+- **Before and after** (bot runs, seeds 1 to 5600): run win rate 34.7% before, 34.5% after (noise).
+  Siege fights unchanged (86.3%, 80.1%, 79.6%).
+- **Match model:** not run. It measures unit matches, which the bribe does not touch, and its files
+  hold your uncommitted edits.

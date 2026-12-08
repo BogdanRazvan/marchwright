@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeType } from '../src/core/defs';
 import {
+  bribePrice,
   choiceBlocked,
   duelSide,
   eventChoices,
@@ -373,10 +374,15 @@ describe('encounters (AC-2.4)', () => {
     expect(s.units[1]?.slot).toEqual({ kind: 'bench', index: 0 });
   });
 
-  it('a bribe costs ceil(3 + floor / 2) gold', () => {
+  it('a bribe costs 0.6 of the floor’s battle pay, less than a won fight pays', () => {
     let s = meet('templar_penitents', [board(1, 'squire', 3)], { gold: 10 });
+    if (s.phase.kind !== 'event') throw new Error('expected the band');
+    const node = s.map.nodes[s.phase.node]!;
+    const pay = winGold(ctx, node);
+    expect(bribePrice(ctx, node)).toBe(Math.round(pay * ctx.config.places.encounter.bribeMult));
+    expect(bribePrice(ctx, node)).toBeLessThan(pay);
     s = ok(s, { type: 'eventChoose', index: 1 });
-    expect(s.gold).toBe(10 - Math.ceil(3 + 6 / 2));
+    expect(s.gold).toBe(10 - Math.round(pay * 0.6));
   });
 
   it('a won duel takes the champion’s best item; a lost one wounds the unit, which heals after a battle', () => {

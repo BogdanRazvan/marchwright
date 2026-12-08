@@ -532,8 +532,8 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   const ours = best.reduce((n, u) => n + power(ctx, u), 0);
   if (open(duel) && best.length === size && ours > theirs)
     return act(ctx, s, { type: 'eventChoose', index: duel, uids: best.map((u) => u.uid) });
-  const floor = s.map.nodes[ph.node]?.floor ?? 1;
-  if (open(bribe) && s.gold >= bribePrice(ctx, s, floor) + GOLD_LEFT) return choose(bribe);
+  const at = s.map.nodes[ph.node];
+  if (open(bribe) && at && s.gold >= bribePrice(ctx, at) + GOLD_LEFT) return choose(bribe);
   return choose(fight);
 }
 

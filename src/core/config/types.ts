@@ -215,9 +215,8 @@ export interface GameConfig {
       readonly passNeed: number;
     };
     readonly encounter: {
-      /** Bribe = ceil(bribeBase + act floor × bribePerFloor) gold. */
-      readonly bribeBase: number;
-      readonly bribePerFloor: number;
+      /** Bribe = the floor's battle pay (`winGold`) times this, rounded (at least 1 gold). */
+      readonly bribeMult: number;
       /** Gold for a won duel when the champion carries no item. */
       readonly duelGold: number;
       /** A band's duel is this many of yours against as many of theirs; each band rolls one (spec 0087). */

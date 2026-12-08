@@ -204,8 +204,8 @@ export const config: GameConfig = {
     quest: { offers: 2 },
     prisoner: { ransom: [6, 9, 14, 20], guardMult: 1.1, passNeed: 2 },
     encounter: {
-      bribeBase: 3,
-      bribePerFloor: 0.5,
+      // Paying a band off costs 0.6 of a battle's pay (2026-12-09): less than a win, since it only buys safety.
+      bribeMult: 0.6,
       duelGold: 8,
       duelSizes: [2, 3],
       fightMult: 1.5,
