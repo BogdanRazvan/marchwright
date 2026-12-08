@@ -34,16 +34,19 @@ plus your pick of a good item or a unit that fits your team.
 - **AC-2**: Every unit on your board fights each fight at full health (wounds still apply as today,
   `withWound`). Fallen units come back for the next fight.
 - **AC-3**: Losing any fight ends the siege like a lost battle: the normal health loss (`healthLoss`
-  for the siege node) and no gold or item from the siege. The run goes back to the map, or ends if
-  health is gone.
+  for the siege node) and no gold or item from the siege. The run goes back to the map. Like any
+  fight a place offers as a choice (spec 0059), a lost siege fight never takes you below 1 health, so
+  it never ends the run.
 - **AC-4**: Winning all three pays `config.places.siege.prizeGold` gold. A dialog then offers two
   cards, and you pick one: an item of `config.places.siege.itemTier` (3), or a unit picked for your team
-  (AC-17). Picking one ends the siege.
+  (AC-17). Picking one ends the siege. With no tier 3 item and no unit to offer, the siege goes straight
+  back to the map.
 
 *Fight 1: the wall*
-- **AC-5**: The wall fight uses your board exactly as placed. Its arena is the option L look (spec
-  0097's raised rampart with a giant siege tower beside it): the enemy half is the wall walk, raised as
-  today, with ladders drawn at columns `config.places.siege.ladders` (1, 4 and 6).
+- **AC-5**: The wall fight uses your board exactly as placed. Its arena is the option L look, "tower
+  over the fight": spec 0097's raised rampart grown to a castle at real scale (a tall wall, two arrow
+  turrets at the seam's ends, a keep behind). The enemy half is the wall walk, raised as today, with
+  ladders drawn at columns `config.places.siege.ladders` (1, 4 and 6).
 - **AC-6**: The wall between row 4 (yours) and row 3 (theirs) can only be crossed by climbing a ladder:
   a straight step from row 4 to row 3 at a ladder column. No other step, diagonal step, knockback,
   pull, slide, swap or catch crosses it, in either direction. Pathfinding knows this, so units walk to a
@@ -66,10 +69,10 @@ plus your pick of a good item or a unit that fits your team.
 - **AC-10**: Two arrow towers (the enemy's) fire for the whole fight from fixed spots beyond the enemy
   edge. Each tower shoots like a 1-star Foot Archer with the floor's enemy scaling: same damage type,
   armour math, attack rate and arrow look, at a random living unit of yours (seeded). It deals
-  `towerDamagePct` of that damage.
+  `tower.damagePct` of that damage.
 - **AC-11**: Your catapult fires for the whole fight from a fixed spot behind your edge. It throws a
   stone like the Trebuchet's basic attack (marked area, delay, splash with the edge falloff) at a random
-  living defender. It deals `catapultDamagePct` of that damage and uses your floor scaling (none for
+  living defender. It deals `catapult.damagePct` of that damage and uses your floor scaling (none for
   the player, so base stats).
 - **AC-12**: Towers and the catapult are not units. They cannot be targeted, hit, stunned or counted.
   They have no mana, items or traits, they trigger no "on attack" effects from the units they hit,
@@ -87,10 +90,11 @@ plus your pick of a good item or a unit that fits your team.
 - **AC-14**: Your units go into the 4×4 by reach. Reach 1 fills the outer 12 cells of the 4×4; reach 2
   or more fills the inner 2×2. A group too big for its cells spills into the other group's cells. Within
   a group, units keep the order they were placed in (front row first, then left to right), filling
-  cells in a fixed order (the ring clockwise from the top left corner; the inner 2×2 in reading order).
-  Placed order sorts by row (lowest first), then column. Reach is the `range` stat with items, so a
-  unit with a minimum range (a Trebuchet) counts by its `range` and goes in the middle. In the courtyard
-  and the keep, every unit faces the board's centre at the start.
+  cells in a fixed order (the ring one side at a time like AC-14b, each side from its centre outwards,
+  corners last; the inner 2×2 the same way). Placed order sorts by row (lowest first), then column.
+  Reach is the unit's own `range` stat, without items (`isRanged`: range over 1), so a unit with a
+  minimum range (a Trebuchet) counts by its `range` and goes in the middle. In the courtyard and the
+  keep, every unit faces the board's centre at the start.
 - **AC-14b**: Enemies on the ring go side by side in turn (top, right, bottom, left), each side from
   its centre outwards. The corners are filled last.
 
@@ -99,11 +103,12 @@ plus your pick of a good item or a unit that fits your team.
   Your units go by reach: reach 1 to rows 4 and 5, reach 2 or more to rows 6 and 7, keeping their
   placed columns where they can (the nearest free column otherwise, ties to the left). Units are
   handled in placed order. A group too big for its rows spills into the other group's rows.
-- **AC-16**: The lord is a random unit from the act's enemy pool, picked among the highest star level
-  the floor allows. He gets a lord bonus of `lordBonusPct` extra health and attack damage, wears a crown
-  mark in battle (`lord: true` on his setup), and stands in the back row, in the centre. The bonus is
-  added to the floor's `scalingBonus` percent (additive). Guards fill the rest of the keep's budget,
-  less the lord's base cost. `lordBonusPct` and `fightBudget` are tuned with the sim (AC-20).
+- **AC-16**: The keep's team is rolled like any enemy team, with the keep's budget. Its most valuable
+  unit (`unitValue`; a seeded pick among ties) becomes the lord, and the rest are his guards. He gets a
+  lord bonus of `lordBonusPct` extra health and attack damage, wears a gold crown in battle
+  (`lord: true` on his setup), and stands in the back row, in the centre (a guard rolled onto that
+  cell moves to a free one). The bonus is added to the floor's `scalingBonus` percent (additive).
+  `lordBonusPct` and `fightBudget` are tuned with the sim (AC-20).
 
 *The prize unit*
 - **AC-17**: The unit card offers a unit from the player pool whose faction is the one you field most
@@ -116,23 +121,33 @@ plus your pick of a good item or a unit that fits your team.
 *Look, words and tools*
 - **AC-18**: Each fight's battle bar reads "Siege: the wall (1 of 3)", "Siege: the courtyard (2 of
   3)", "Siege: the keep (3 of 3)". Towers and the catapult show their shots (an arrow from the tower,
-  a stone arcing from the catapult). Neither shows a health bar or can be hovered as a unit.
+  a stone arcing from the catapult). Neither shows a health bar or can be hovered as a unit. The
+  catapult is a torsion catapult turned to face the castle: on each shot its arm whips forward against
+  the stop bar and is winched back. The stone in its cup and the stone in the air are the same mesh.
+  The catapult's target cells are marked red until the stone lands, like a Trebuchet's. The dialog
+  between fights shows the three fights as numbered steps, each name under its number.
 - **AC-19**: Old saves and replays still load. A replay with the old `siegeWave` and no `siege` still
-  draws the rampart and keeps the old double-time climb rule, so it plays exactly as before. An old
-  action log's `siegeChoose` still parses (`next` acts as `siegeNext`; `leave` ends the siege as a
-  win with no prize). The save validator accepts both siege shapes, and it converts the `siege`,
+  draws the rampart and keeps the old double-time climb rule, so it plays exactly as before. Action
+  logs are not saved, so the old `siegeChoose` action is simply gone. The save validator accepts both siege shapes, and it converts the `siege`,
   `prepare` and `battle` phase shapes alike. A run saved partway through an old style siege turns into the new series on load, at the
   fight matching the waves already won (0 won: the wall; 1: the courtyard; 2: the keep). Its fights are
   rolled again from `hashSeed(seed, 'siege', node)`. Gold banked under the old rules is paid out on
   load. Old `terrain` and `layout` are dropped. No siege fight rolls terrain.
 - **AC-20**: Balance is measured with the same run seeds every time. `npm run sim` reports each fight's
   win rate (won over tried, at least 1000 tries per fight) and the share of sieges fully won. The
-  baseline (today's three waves) and the result are recorded in `docs/PLAN.md`. Each fight's win rate
-  ends within 3 points of the matching wave's baseline rate, reached by tuning `fightBudget`,
-  `towerDamagePct`, `catapultDamagePct` and `lordBonusPct`. `npm run match-model` is run after.
-- **AC-21**: The testing area can fight any of the three fights (a siege fight picker next to the
-  arena). It uses the teams you set up there, moved by the stage's layout, with the configured ladders
-  and batteries scaled to the testing floor, and the arena library lists the two new themes. `npm run check` passes.
+  baseline (the old three waves) and the result are recorded in `docs/PLAN.md`. Each fight's win rate
+  ends about 5 points above the matching wave's baseline rate (wall about 86%, courtyard about 80%,
+  keep about 79%), so about half of sieges are fully taken. (First tuned to within 3 points of the
+  baseline; on 2026-12-09 eased by about 5 points because finishing all three was too hard.) It is
+  reached by tuning `fightBudget`, `tower.damagePct`, `catapult.damagePct` and `lordBonusPct`.
+  `npm run match-model` is run after, unless its files hold uncommitted edits.
+- **AC-21**: The testing area can fight any of the three fights (a "Siege fight" picker next to the
+  arena, used by Instant replay; Watch fight still plays a plain practice battle). It uses the teams you
+  set up there, moved by the stage's layout, with the configured ladders and batteries at base stats
+  (the testing area has no floor), and picking a fight switches the arena to its theme. The arena
+  library lists the two new themes. The Places tab's siege asks which fight to start at (the wall, the
+  courtyard or the keep): a later fight starts at the dialog before it, as if the ones before were won.
+  `npm run check` passes.
 
 ## Decision
 
@@ -159,8 +174,9 @@ See [rationale.md](rationale.md).
 - `SiegeFight`:
   - `stage: 'wall' | 'courtyard' | 'keep'`
   - `enemy: readonly BattleUnitSetup[]` (cells already set for the stage's layout)
-- New phase `{ kind: 'siegePrize', node, gold, item: ItemId, unit: UnitId }`, entered after the third
-  win (gold already paid). New action `{ type: 'siegePrize', pick: 'item' | 'unit' }`.
+- New phase `{ kind: 'siegePrize', node, gold, cards: readonly SiegePrizeCard[] }`, entered after
+  the third win (gold already paid). `SiegePrizeCard` is `{ kind: 'item', id: ItemId }` or
+  `{ kind: 'unit', id: UnitId }`. New action `{ type: 'siegePrize', index }`.
 - Action `siegeChoose` becomes `{ type: 'siegeNext' }`. The old `choice: 'leave'` is gone.
 - `BattleInput.siege?: SiegeRules` (`src/core/battle/types.ts`):
   - `stage: 'wall' | 'courtyard' | 'keep'`
@@ -170,22 +186,23 @@ See [rationale.md](rationale.md).
 - `Battery`: `{ team: Team; unit: UnitId; bonus?: StatMods; damagePct: number; spot: 'leftTower' |
   'rightTower' | 'catapult' }`. The shot's stats, damage type, shape and rate come from `unit`'s def at
   1 star plus `bonus`.
-- `BattleUnitSetup.lord?: true`: crown mark, nothing else (the stat bonus is in `bonus`).
+- `BattleUnitSetup.lord?: true`: crown mark, nothing else (the stat bonus is in `bonus`). The
+  `unitSpawned` event carries it too, so the view can draw the crown.
 - Between fights nothing carries over but wounds: mana, cooldowns, casts, item charges and statuses
   start fresh, as in any battle.
 - `config.places.siege` (`src/content/config.ts`, type in `src/core/config/types.ts`):
-  - `fightBudget: [1.0, 1.3, 1.1]` (start, tuned)
+  - `fightBudget: [0.95, 1.3, 1.15]` (tuned, AC-20)
   - `prizeGold: 30`
   - `itemTier: 3`
   - `climbMoveCost: 2`
   - `busyLadderCost: 4`
   - `ladders: [1, 4, 6]`
-  - `tower: { unit: 'foot_archer', damagePct: 100 }`
+  - `tower: { unit: 'foot_archer', damagePct: 150 }`
   - `catapult: { unit: 'trebuchet', damagePct: 60 }`
-  - `lordBonusPct: 50`
+  - `lordBonusPct: 70`
   - Removed: `waveBudget`, `waveGold`.
-- New `ArenaThemeId`s: `siege_courtyard` and `siege_keep`. `siege_rampart` gains the giant siege
-  tower (option L) and moves its ladders to the configured columns.
+- New `ArenaThemeId`s: `siege_courtyard` and `siege_keep`. `siege_rampart` grows to the option L
+  castle and moves its ladders to the configured columns.
 
 **State transitions**:
 - Map, then siege node, then `prepare` (fight 1, `context: 'siege'`), then `battle`.
@@ -193,8 +210,7 @@ See [rationale.md](rationale.md).
   fight, built from the board as placed.
 - A win on fight 3 pays `prizeGold`, then goes to `siegePrize`. `siegePrize` adds the item or unit,
   then goes back to the map.
-- A loss on any fight applies the health loss (no gold), then goes to the map, or to `ended` when
-  health is gone.
+- A loss on any fight applies the health loss (no gold, never below 1 health), then goes to the map.
 
 **Interface surface** (functions, not endpoints):
 
@@ -209,22 +225,25 @@ See [rationale.md](rationale.md).
 | `siegeAfter` | win: `fight + 1`. Loss: `lost` | siege, result | siege |
 | battle end (`run.ts` around 362 and 905) | win 1 or 2 goes to `siege` phase. Win 3: `gold += prizeGold`, roll the prize, `siegePrize`. Loss: the normal loss path with `healthLoss` | | phase |
 | `siegePrize` action (new) | `item`: push to inventory. `unit`: add like a freed prisoner | pick | map phase |
-| `prizeUnit` (new, `siege.ts`) | AC-17 | run, rng | `UnitId` |
+| `rollSiegePrize` (new, `siege.ts`) | the two prize cards: a tier 3 item, and the AC-17 unit (or a second item when the unit can't join) | run, node | cards |
 | `Sim.crossesWall(from, to)` (new, `simulate.ts`) | true when the wall stage is on and the pair straddles rows 3 and 4 | cells | bool |
 | `Sim.pathStep` | when the wall is on, an edge between rows 3 and 4 exists only from `(c, 4)` up to `(c, 3)` for a ladder column `c`. It is never added for enemy units | unit, goal | step |
 | `Sim.moveToward` | the ladder rule: a climb step reserves the ladder until `arriveTick`. A busy ladder makes the step fail (the unit waits). The landing cell follows AC-8. The move lasts `climbMoveCost` times longer and is emitted with `climb: true` | unit | bool |
 | knockback, pull (`simulate.ts`) | stop at the wall when `crossesWall` | | |
 | target picking and reach checks | a reach 1 unit never picks or hits across the wall (AC-9) | | |
-| `Sim.batteries` (new) | each battery fires on its own timer: the first shot one interval after the start, the interval being 1 over its unit's `attackSpeed`. Arrows hit a random living opposing unit through the normal damage path, with the source marked `battery`. A stone marks the trebuchet's splash area and lands after its delay | input | events |
-| `BattleEvent` | new `batteryShot { tick, spot, target, impactTick, cell? }`, handled by every switch over events (view, battle log). A climb is worked out from the move (row 4 to row 3 at a ladder column, with `input.siege`), not stored, so old events still render | | |
+| `Sim.batteries` (new, run after unit actions each tick) | each battery fires on its own timer: the first shot one interval after the start, the interval being 1 over its unit's `attackSpeed`. Arrows hit a random living opposing unit through the normal damage path, with the source marked `battery`. A stone marks the trebuchet's splash area and lands after its delay | input | events |
+| `BattleEvent` | new `batteryShot { tick, spot, target, impactTick, cell?, cells? }` (a stone names its centre and marked cells), handled by every switch over events (view, battle log). A climb is worked out from the move (row 4 to row 3 at a ladder column, with `input.siege`), not stored, so old events still render | | |
 | `siegeFightOf(phase or input)` (replaces `siegeWaveOf`, `mapLand.ts`) | the stage to draw (prepare: the wall; testing area: the picker) | | stage |
 | `fightArena` (`mapLand.ts`) | siege node: theme by stage (`siege_rampart`, `siege_courtyard`, `siege_keep`) | node, stage | theme |
-| `siegeCastle` (`siegeCastle.ts`) | option L's giant tower, ladders at the configured columns, two arrow towers, a catapult behind the player edge | | group |
-| `BattleView3D` | climb animation (up the ladder over the move), tower and catapult shots, crown on a `lord` unit | events | |
+| `siegeCastle` (`siegeCastle.ts`) | option L's castle, ladders at the configured columns, two arrow turrets, a torsion catapult off the player's left flank facing the castle, its arm named so the view can swing it | | group |
+| `boulderMesh` (new, `boulder.ts`) | the catapult's stone, light baked into its faces so it looks the same in the lit arena (the cup) and the unlit effects scene (the shot) | | mesh |
+| `BattleView3D` | climb animation (to the ladder's foot, up the rungs, over the top), tower arrows, the catapult's swing and stone, the stone's red target cells, crown on a `lord` unit | events | |
 | `SiegeScreen.tsx` | the between-fights dialog (one button) and a new `SiegePrizeScreen` (two cards). Both are `MapDialog`s over the map | | |
 | `save.ts` | converts the old siege shape (AC-19) | old save | new save |
-| `sim.ts`, bot | per-fight win rates, the share of full wins. The bot always goes on. It takes the unit card when it can join and the unit's `alone` power (`src/ui/matchModel.ts`) beats its weakest board unit's, else the item | | |
-| `TestingArea.tsx` | siege fight picker: builds the matching `siege` rules and layout | | |
+| `sim.ts`, bot | per-fight win rates, the share of full wins. The bot always goes on. It takes the unit card when the unit's power (`unitPower`) beats its weakest board unit's, else the item | | |
+| `siegeTestInput`, `wallRules` (new, `siege.ts`) | a test fight as a siege fight: the stage's formation, the courtyard ring, the wall's ladders and batteries at base stats | input, stage | input |
+| `TestingArea.tsx` | the "Siege fight" picker: `siegeTestInput` for Instant replay, and the stage's arena | | |
+| `atSiegeFight` (new, `src/tools/practice.ts`), `PlacesTab.tsx` | the Places tab's siege picker: a practice siege started at the wall, the courtyard or the keep | run, fight | run |
 
 **Value sourcing**:
 
@@ -241,9 +260,9 @@ See [rationale.md](rationale.md).
 | Catapult shots | damage share | `catapult.damagePct` |
 | Shot targets | which unit | the battle's seeded `Rng`, uniform over living opposing units (the catapult: over defenders) |
 | Shooter spots | world position | fixed in `siegeCastle.ts` (left and right towers beyond the enemy corners, catapult behind the player edge centre) |
-| Courtyard layout | cells | `ringPlace` and `formation('courtyard')`, from placed cells and the unit's `range` stat (with items) |
+| Courtyard layout | cells | `ringPlace` and `formation('courtyard')`, from placed cells and the unit's own `range` stat (`isRanged`) |
 | Keep layout | cells | `formation('keep')`; the lord at `(3, 0)`, or the nearest free back-row cell |
-| Lord | which unit | the act's `enemyPool`, filtered to the highest star level `generateEnemies` allows on this floor; seeded pick |
+| Lord | which unit | the keep team's most valuable unit (`unitValue`), a seeded pick among ties |
 | Lord | bonus | the floor's `scalingBonus` plus `lordBonusPct` on `maxHp` and `attackDamage` |
 | Prize gold | amount | `config.places.siege.prizeGold` |
 | Prize item | which | `itemPool(ctx, itemTier)`, seeded `rewards` stream |
@@ -296,7 +315,7 @@ No build approach is recorded, so this assumes end to end slices: each one is pl
    **AC-20**.
 2. The series in the run: the new `SiegeState`, three rolled fights (the wall and the keep laid out as
    normal two-sided fights for now; the courtyard enemies on the ring), all or nothing, `prizeGold`,
-   the `siegePrize` phase and action, `prizeUnit`, `siegeNext`, the save conversion. Tests. Satisfies
+   the `siegePrize` phase and action, `rollSiegePrize`, `siegeNext`, the save conversion. Tests. Satisfies
    **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-17**, **AC-19**.
 3. The engine's wall: `input.siege`, `crossesWall`, ladder-only pathing, the ladder queue, the
    landing rule, no stepping down, the reach 1 rule, and forced moves stopping at the wall. Tests.
@@ -315,9 +334,9 @@ No build approach is recorded, so this assumes end to end slices: each one is pl
    prepare screen naming the three fights. Satisfies **AC-1**, **AC-4**, **AC-18**.
 9. Tools: the testing area's siege fight picker, the arena library entries, the sim's per-fight rates,
    the bot's prize pick. Satisfies **AC-20**, **AC-21**.
-10. Balance: run the sim with the same seeds, tune `fightBudget`, `towerDamagePct`,
-    `catapultDamagePct` and `lordBonusPct` until each fight is within 3 points of its baseline wave,
-    record before and after in `docs/PLAN.md`, then run `npm run match-model`. Satisfies **AC-20**.
+10. Balance: run the sim with the same seeds, tune `fightBudget`, `tower.damagePct`,
+    `catapult.damagePct` and `lordBonusPct` until each fight sits at its AC-20 target, record before
+    and after in `docs/PLAN.md`, then run `npm run match-model`. Satisfies **AC-20**.
 11. Gate: `npm run check`, then play a siege in the browser through all three fights and the prize.
     Satisfies **AC-21**.
 
@@ -344,8 +363,8 @@ saved with.
   enemy is up, we are down" in mind (front and back row picks, knockback direction, facing at spawn)
   may act oddly there. The browser check and the tests on a few row-based abilities are the guard. Any
   ability that breaks is fixed for the courtyard (`facing` from the nearest enemy, not the half).
-- All or nothing makes a siege riskier. The bigger prize pays for it, and the sim keeps each fight
-  near today's odds.
+- All or nothing makes a siege riskier. The bigger prize pays for it, and each fight is a little
+  easier than the old wave it replaces, so about half of sieges are fully taken.
 - Formation by reach takes placement control away in fights 2 and 3. It is predictable, though, and
   the prepare screen says how it works.
 - A siege loses its leave option and its per-wave gold, so `waveGold` and the "banked" display go.
@@ -353,10 +372,29 @@ saved with.
 **Neutral**:
 - The even match bank is rebuilt after balancing (`npm run match-model`).
 - Spec 0097's climb rule (any column, double time) is replaced by the ladder rule. Its look stays and
-  grows option L's tower.
+  grows into option L's castle.
+
+## Changes during the build
+
+Recorded on 2026-12-09, after the build, so this spec matches the code:
+
+- **Option L:** built as "tower over the fight" (the castle at real scale), not a giant siege tower
+  beside the wall (AC-5).
+- **Losing:** a lost siege fight never takes you below 1 health, like other chosen fights (AC-3).
+- **The lord:** the keep team's most valuable unit, not a fresh pick from the enemy pool (AC-16).
+- **Courtyard order:** the ring fills one side at a time from each side's centre, corners last, not
+  clockwise from the top left (AC-14). Reach counts the unit's own range, without items.
+- **Old actions:** `siegeChoose` is gone, not parsed, since action logs are never saved (AC-19).
+- **The prize:** a list of cards and an index pick, and the bot judges the unit by `unitPower`.
+- **The catapult and stone:** a full torsion catapult with a swinging arm, and one shared stone mesh
+  (AC-18).
+- **Testing:** the siege fight picker works with Instant replay only, at base stats; the Places tab can
+  start a siege at any of its fights (AC-21).
+- **Balance:** eased about 5 points a fight on 2026-12-09 (AC-20).
 
 ## Follow-up
 
+- [ ] Let the testing area's Watch fight play a siege fight too (today only Instant replay does).
 - [ ] If the sim shows the bot losing more sieges than players would, teach `bot.ts` to skip sieges
   when its team's power is low.
 - [ ] Decide later whether a fully won siege leaves the castle on the map flying your banner (carried
