@@ -136,6 +136,67 @@
   border-color: #5a1a12;
   color: #f4ecd6;
 }
+/* The siege's three fights (spec 0104): numbered steps on a line, each name under its number. */
+.siege-fights {
+  gap: 0;
+  align-items: flex-start;
+}
+.siege-fights li {
+  width: 110px;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  position: relative;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--pm-ink);
+}
+.siege-fights li.held,
+.siege-fights li.next {
+  background: none;
+  color: var(--pm-ink-hi);
+}
+/* The line joining each step to the one before it, behind the numbers. */
+.siege-fights li + li::before {
+  content: '';
+  position: absolute;
+  top: 17px;
+  right: calc(50% + 18px);
+  width: calc(100% - 36px);
+  height: 2px;
+  background: rgba(90, 60, 30, 0.35);
+}
+.siege-fights li b {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid rgba(90, 60, 30, 0.45);
+  background: var(--pm-paper-solid);
+  flex: none;
+}
+.siege-fights li.held b {
+  background: #6f8f4a;
+  border-color: #3f5a26;
+  color: #f4ecd6;
+}
+.siege-fights li.next b {
+  border-color: var(--pm-ink-hi);
+  border-width: 3px;
+}
+.siege-fights li.next {
+  font-weight: 700;
+}
+.siege-fights li:not(.held):not(.next) {
+  opacity: 0.7;
+}
 /* Promise targets of spec 0059 step 4, as rings (spec 0063): a bounty's red double ring, the caravan's
    dashed gold ring; thicker while the promise is yours. */
 .map-target circle {

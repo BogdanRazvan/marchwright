@@ -27,7 +27,8 @@ function SiegeTrack({ fight }: { fight: number }) {
             className={i < fight ? 'held' : i === fight ? 'next' : ''}
             aria-label={`${SIEGE_FIGHTS[stage].name}: ${state}`}
           >
-            <b>{i + 1}</b> {SIEGE_FIGHTS[stage].name}
+            <b>{i + 1}</b>
+            <span>{SIEGE_FIGHTS[stage].name}</span>
           </li>
         );
       })}
