@@ -95,7 +95,11 @@ describe('the siege rampart (spec 0097)', () => {
     expect(w1.flames).toHaveLength(0);
     expect(w3.flames.length).toBeGreaterThan(0);
     // The fire is on the left tower, beyond column 0.
-    for (const f of w3.flames) expect(f.x).toBeLessThan(-4);
+    // The fire sits on the near front turret (+x, by the seam), which both cameras frame.
+    for (const f of w3.flames) {
+      expect(f.x).toBeGreaterThan(4);
+      expect(f.z).toBeGreaterThan(-1);
+    }
     expect(w3.smoke.length).toBeGreaterThan(0);
     expect(w1.perches.length).toBeGreaterThan(0);
   });

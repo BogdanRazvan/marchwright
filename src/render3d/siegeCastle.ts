@@ -2,7 +2,7 @@
  * The siege's castle (spec 0097): the enemy half raised as a wall walk, its masonry face along the seam with
  * merlons on the cell borders, a curtain wall, two roofed towers and a keep beyond the enemy edge, and the
  * ladders your line throws up the face. Built in code from boxes, cylinders and cones; the arena inks it like
- * every other piece. The wave sets the ladders (columns 2 and 5, then 0 and 7) and, on wave 3, a burning tower.
+ * every other piece. The wave sets the ladders (columns 2 and 5, then 0 and 7) and, on wave 3, a burning front turret (the one in view).
  */
 import {
   BoxGeometry,
@@ -100,6 +100,16 @@ export function siegeCastle(E: number, raise: number, wave: 1 | 2 | 3): SiegeCas
       const a = (i / 6) * Math.PI * 2;
       put(box, light, x + Math.cos(a) * 0.38, top + 0.98, -0.25 + Math.sin(a) * 0.38, 0.14, 0.18, 0.14);
     }
+    // Wave 3: the turret nearest the camera (the +x corner; the camera orbits from +x, +z) burns.
+    if (wave === 3 && side > 0) {
+      const y = top + 0.95;
+      flames.push(
+        new Vector3(x, y, -0.25),
+        new Vector3(x + 0.18, y - 0.05, -0.1),
+        new Vector3(x - 0.15, y - 0.05, -0.4),
+      );
+      smoke.push(new Vector3(x, y + 0.3, -0.25));
+    }
   }
 
   // The curtain wall behind the wall walk, and its merlons where crows perch.
@@ -123,21 +133,9 @@ export function siegeCastle(E: number, raise: number, wave: 1 | 2 | 3): SiegeCas
       put(box, light, x + Math.cos(a) * 0.72, ground + towerH + 0.12, z + Math.sin(a) * 0.72, 0.2, 0.24, 0.2);
     }
     put(box, gate, x, ground + towerH * 0.62, z + 0.78, 0.14, 0.34, 0.04, false);
-    const burning = wave === 3 && side < 0;
-    if (!burning) {
-      put(cone, roof, x, ground + towerH + 0.7, z, 0.95, 1.4, 0.95);
-      put(cyl, wood, x, ground + towerH + 1.65, z, 0.025, 0.6, 0.025);
-      put(box, cloth, x + 0.18, ground + towerH + 1.8, z, 0.34, 0.22, 0.01, false);
-    } else {
-      // Wave 3: the roof is burnt off and the tower burns.
-      const f = new Vector3(x, ground + towerH + 0.35, z);
-      flames.push(
-        f,
-        new Vector3(x + 0.3, ground + towerH + 0.3, z + 0.2),
-        new Vector3(x - 0.25, ground + towerH + 0.3, z - 0.2),
-      );
-      smoke.push(new Vector3(x, ground + towerH + 0.6, z));
-    }
+    put(cone, roof, x, ground + towerH + 0.7, z, 0.95, 1.4, 0.95);
+    put(cyl, wood, x, ground + towerH + 1.65, z, 0.025, 0.6, 0.025);
+    put(box, cloth, x + 0.18, ground + towerH + 1.8, z, 0.34, 0.22, 0.01, false);
   }
 
   // The keep beyond the curtain wall: the tallest thing in the scene, with a banner over it.
