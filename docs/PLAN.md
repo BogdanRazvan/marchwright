@@ -3039,3 +3039,18 @@ The Combine modal is gone. No balance change.
     - Cardinal goes from +0.26 to +0.35 over its cost peers.
     - New outliers: Galdr Elder strong (+0.28) and Keening Queen weak (−0.25).
 - **Match model:** `npm run match-model` was not run. Its files hold your uncommitted edits.
+
+## Change: Mystic 2 buff (2026-12-08, spec 0103 follow-up)
+
+Mystic 2 sat under its band after ability power went away. Double cast for all your units goes from
+40% to 60% at both tiers; the Mystic 4 extras (+30% for Mystics, +20 starting mana) are unchanged.
+Starting mana for all allies was tried first (50% + 15 mana: Mystic 2 at 4.0%), but it lets the
+Priest and Monk heal sooner and broke the healing guard (0.689 against 0.65); trimming their heals
+13% only got it to 0.666. 70% double cast lands on the cap (0.6501).
+
+| Tool | Before | After |
+|---|---|---|
+| factions, Mystic 2 per slot | 1.9% (WEAK) | 3.4% (ok) |
+| factions, Mystic 4 per slot | 4.0% | 5.1% |
+| sim, 500 runs: win rate | 34.8% | 34.8% |
+| sim: act 1 cleared | 45.4% | 46.4% |

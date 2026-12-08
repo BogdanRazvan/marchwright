@@ -19,8 +19,8 @@ they come round sooner (mana) or fire twice (double cast).
   |---|---|---|
   | Focus Shard | +15 ability power | +15% mana gain |
   | Archmage's Orb | +40 more ability power (+70 total) | +20% more mana gain (+50% total) |
-  | Mystic 2 | +35 ability power for all your units | all your units: 40% chance to cast twice |
-  | Mystic 4 | +45 for all; Mystics +20 starting mana | all: 40% double cast; Mystics +30% more and +20 starting mana |
+  | Mystic 2 | +35 ability power for all your units | all your units: 60% chance to cast twice (40% at first; raised by the Mystic 2 buff) |
+  | Mystic 4 | +45 for all; Mystics +20 starting mana | all: 60% double cast; Mystics +30% more and +20 starting mana |
   | Dao Initiate's blessing | +30% damage, +30 ability power | +30% damage, +30% mana gain |
 
 - **AC-3**: The healing guard (`tests/healing.test.ts`, spec 0010) still holds.
