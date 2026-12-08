@@ -718,7 +718,7 @@ export function caravanGift(ctx: GameCtx, s: Draft): ShopOffer | null {
 // ---------------------------------------------------------------- watchtower (spec 0059 step 4)
 
 /** Kinds whose fight a watchtower sees, and kinds whose offer it sees. */
-const SCOUT_FIGHTS = new Set<MapNode['type']>(['battle', 'elite', 'muster']);
+const SCOUT_FIGHTS = new Set<MapNode['type']>(['battle', 'elite']);
 const SCOUT_OFFERS = new Set<MapNode['type']>(['prisoner', 'encounter', 'quest']);
 
 /**

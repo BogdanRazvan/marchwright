@@ -117,7 +117,7 @@ export const config: GameConfig = {
     startingGold: 10,
     offerSize: 3,
     teamSize: { start: 3, everyFloors: 3, max: 7 },
-    // Gold price of each extra board slot, in order. Two can be bought; muster battles give the rest (spec 0059).
+    // Gold price of each extra board slot, in order. Two can be bought here; each inn sells one more (spec 0099).
     extraSlotPrices: [6, 10],
     benchSize: 8,
     itemSlots: 3,
@@ -214,6 +214,8 @@ export const config: GameConfig = {
       woundHpPct: -30,
       woundFloors: 3,
     },
+    // Spec 0099: the inn. Tuned with `npm run sim`.
+    inn: { meal: { heal: 10, price: 3 }, units: 2, components: 2, items: 1, itemPrice: 12, slotPrice: 7 },
     bounty: { gold: 15, itemTier: 2, forfeit: 8 },
     siege: { waveBudget: [1.0, 1.3, 1.6], waveGold: [5, 8, 12], itemTier: 2, climbMoveCost: 2 },
     caravan: { priceMult: 0.5, itemTier: 2 },

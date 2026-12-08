@@ -213,8 +213,8 @@ export const useGame = create<GameStore>((set, get) => ({
       recordStep(ctx, run, r.state, Date.now());
     }
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
-    // A muster battle's slot (spec 0059), win or lose.
-    if (r.state.musterSlots > run.musterSlots) get().showToast('Muster: +1 board slot');
+    // An inn's board slot (spec 0099).
+    if (r.state.innSlots > run.innSlots) get().showToast('+1 board slot for the rest of the run');
     // A unit back from its quest, or wounded in a duel (spec 0059 step 3).
     const name = (def: string): string => ctx.content.db.units[def]?.name ?? def;
     const away = run.away;

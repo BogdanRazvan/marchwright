@@ -43,7 +43,7 @@ import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { rollFightEvent, travelerSetup } from './fightEvents';
 import { equipItem, fuseInventory, unequipItem } from './items';
-import { itemPool, playerUnitPool, rollItemOffer, rollShop, rollUnitOffer } from './offers';
+import { itemPool, playerUnitPool, rollInn, rollItemOffer, rollShop, rollUnitOffer } from './offers';
 import {
   acquire,
   boardUnits,
@@ -181,7 +181,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     scouted: {},
     seenMinigames: [],
     boughtSlots: 0,
-    musterSlots: 0,
+    innSlots: 0,
     evolution: null,
     recruitRow: null,
     site: null,
@@ -212,6 +212,7 @@ const MANAGE_PHASES: ReadonlySet<Phase['kind']> = new Set([
   'shop',
   'event',
   'rest',
+  'inn',
   'treasure',
 ]);
 
@@ -480,6 +481,45 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return;
     }
 
+    // The inn (spec 0099): meals heal up to full health, any number of them; one offer; its one slot.
+    case 'innEat': {
+      if (ph.kind !== 'inn') fail('Not at an inn');
+      const meal = ctx.config.places.inn.meal;
+      const max = ctx.config.run.health;
+      if (!Number.isInteger(a.meals) || a.meals < 1) fail('No meals');
+      if (s.health >= max) fail('Already at full health');
+      if (s.health + (a.meals - 1) * meal.heal >= max) fail('More meals than you need');
+      const cost = a.meals * meal.price;
+      if (s.gold < cost) fail('Not enough gold');
+      s.gold -= cost;
+      s.health = Math.min(max, s.health + a.meals * meal.heal);
+      return;
+    }
+
+    case 'innBuy': {
+      if (ph.kind !== 'inn') fail('Not at an inn');
+      const offer = ph.offers[a.index];
+      if (!offer || offer.sold) fail('Not for sale');
+      if (s.gold < offer.price) fail('Not enough gold');
+      if (offer.kind === 'unit') {
+        if (!canAcquire(ctx, s, offer.id)) fail('Bench is full: sell a unit first');
+        acquire(ctx, s, offer.id);
+      } else s.inventory.push(offer.id);
+      s.gold -= offer.price;
+      offer.sold = true;
+      return;
+    }
+
+    case 'innSlot': {
+      if (ph.kind !== 'inn') fail('Not at an inn');
+      if (ph.slot.sold) fail('Already bought');
+      if (s.gold < ph.slot.price) fail('Not enough gold');
+      s.gold -= ph.slot.price;
+      s.innSlots += 1;
+      ph.slot.sold = true;
+      return;
+    }
+
     case 'shopReroll': {
       if (ph.kind !== 'shop') fail('Not in a shop');
       const cost = ctx.config.shop.rerollCost;
@@ -545,7 +585,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         startAct(ctx, s, ph.act + 1);
         return;
       }
-      if (ph.kind === 'shop' || ph.kind === 'treasure' || ph.kind === 'detour') {
+      if (ph.kind === 'shop' || ph.kind === 'inn' || ph.kind === 'treasure' || ph.kind === 'detour') {
         s.phase = { kind: 'map' };
         return;
       }
@@ -648,7 +688,6 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       return;
     case 'battle':
     case 'elite':
-    case 'muster':
     case 'boss': {
       // Ground first (spec 0036): enemies are placed around it.
       const ground = rollTerrain(ctx, act, s.seed, node, id);
@@ -665,7 +704,6 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
         enemy,
         attempt: 0,
         ...(ground ?? {}),
-        ...(node.type === 'muster' ? { context: 'muster' as const } : {}),
         ...(fightEvent ? { fightEvent: mut(fightEvent) } : {}),
       });
       settleBoard(ctx, s, ground?.terrain);
@@ -701,6 +739,14 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       return;
     case 'rest':
       s.phase = { kind: 'rest', node: id };
+      return;
+    case 'inn':
+      s.phase = mut<Phase>({
+        kind: 'inn',
+        node: id,
+        offers: stream(s, 'shop', (r) => rollInn(ctx, node.floor, r)),
+        slot: { price: ctx.config.places.inn.slotPrice, sold: false },
+      });
       return;
     case 'detour':
       enterDetour(ctx, s, id);
@@ -850,8 +896,6 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   }
   if (!won && s.caravan && !(prev?.context && SOLO_FIGHTS.has(prev.context))) s.caravan = null;
 
-  // A muster battle gives its board slot win or lose (spec 0059).
-  if (prev?.context === 'muster') s.musterSlots += 1;
   // The units that fought it: their wounds close (spec 0059 step 3).
   for (const u of s.units) if (prev?.fielded?.includes(u.uid)) delete u.wounded;
   const back = prev?.back;

@@ -26,7 +26,7 @@ export const act1: ActDef = {
       watchtower: { weight: 2, minFloor: 4, maxFloor: 18 },
       siege: { weight: 2, minFloor: 8, maxFloor: 20 },
     },
-    fixedFloors: { 1: 'battle', 7: 'muster', 10: 'treasure', 17: 'muster', 21: 'rest' },
+    fixedFloors: { 1: 'battle', 7: 'inn', 10: 'treasure', 17: 'inn', 21: 'rest' },
     lanes,
     sites,
   },

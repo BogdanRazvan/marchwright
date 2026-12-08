@@ -211,7 +211,7 @@ export function equipGreedy(ctx: GameCtx, s: RunState): RunState {
 /** Kinds the bot heads for first; every kind is listed (spec 0059), those not built yet never appear. */
 const NODE_PREF: readonly NodeType[] = [
   'treasure',
-  'muster',
+  'inn',
   'battle',
   'hoard',
   'shop',
@@ -397,6 +397,29 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     }
     case 'rest':
       return act(ctx, s, { type: 'restChoose', choice: s.health < LOW_HEALTH ? 'heal' : 'boost' });
+    case 'inn': {
+      // Spec 0099: the board slot first, then meals while hurt, then the offers as in a shop.
+      if (!ph.slot.sold && s.gold >= ph.slot.price) return act(ctx, s, { type: 'innSlot' });
+      if (s.health < LOW_HEALTH && s.gold >= ctx.config.places.inn.meal.price)
+        return act(ctx, s, { type: 'innEat', meals: 1 });
+      const offers = ph.offers
+        .map((o, i) => ({ o, i }))
+        .filter(({ o }) => !o.sold && o.price <= s.gold)
+        .sort((a, b) => {
+          const sa = a.o.kind === 'unit' ? offerScore(ctx, s, a.o.id) : 1;
+          const sb = b.o.kind === 'unit' ? offerScore(ctx, s, b.o.id) : 1;
+          return sb - sa || a.i - b.i;
+        });
+      const pick = offers[0];
+      if (!pick) return act(ctx, equipGreedy(ctx, s), { type: 'leaveNode' });
+      let st = s;
+      if (pick.o.kind === 'unit') {
+        st = acquireWithRoom(ctx, st, pick.o.id);
+        if (!canAcquire(ctx, st, pick.o.id)) return act(ctx, st, { type: 'leaveNode' });
+        log.picks.push(pick.o.id);
+      }
+      return act(ctx, st, { type: 'innBuy', index: pick.i });
+    }
     case 'treasure':
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));
     case 'actCleared':

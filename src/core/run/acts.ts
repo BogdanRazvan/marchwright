@@ -3,29 +3,24 @@ import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
 import { createRng, hashSeed } from '../rng';
 
-/** Run floors (every act, in order) whose fixed kind is a muster battle (spec 0059). */
-export function musterFloors(acts: readonly ActDef[]): number[] {
+/** Run floors (every act, in order) whose fixed kind is an inn (spec 0099). */
+export function innFloors(acts: readonly ActDef[]): number[] {
   const out: number[] = [];
   let offset = 0;
   for (const a of acts) {
     for (const [f, kind] of Object.entries(a.map.fixedFloors))
-      if (kind === 'muster') out.push(offset + Number(f));
+      if (kind === 'inn') out.push(offset + Number(f));
     offset += a.map.floors;
   }
   return out.sort((x, y) => x - y);
 }
 
-/** Muster battles every route has fought before reaching this run floor. */
-export function musterSlotsBefore(ctx: GameCtx, runFloor: number): number {
-  return musterFloors(ctx.content.db.acts).filter((f) => f < runFloor).length;
-}
-
 /**
  * The most units a board can hold (spec 0059): the floor growth's top, every slot that can be bought,
- * and one per muster battle in the run.
+ * and the one slot each inn of the run sells (spec 0099).
  */
 export function maxBoardOf(config: GameConfig, acts: readonly ActDef[]): number {
-  return config.run.teamSize.max + config.run.extraSlotPrices.length + musterFloors(acts).length;
+  return config.run.teamSize.max + config.run.extraSlotPrices.length + innFloors(acts).length;
 }
 
 export function maxBoard(ctx: GameCtx): number {

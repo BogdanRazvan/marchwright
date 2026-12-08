@@ -183,7 +183,7 @@ export const stars = (n: number): string => '★'.repeat(n);
 export const LEGEND_ORDER = [
   'battle',
   'elite',
-  'muster',
+  'inn',
   'siege',
   'bounty',
   'encounter',
@@ -210,7 +210,7 @@ export const nodeLabel: Record<string, string> = {
   rest: 'Rest site',
   treasure: 'Treasure',
   boss: 'Boss',
-  muster: 'Muster',
+  inn: 'Inn',
   quest: 'Quest',
   prisoner: 'Prisoner',
   encounter: 'Encounter',
@@ -232,7 +232,8 @@ export function scoutLine(type: string, config: GameConfig): string {
   const waves = config.places.siege.waveGold.length;
   const lines: Record<string, string> = {
     battle: 'Soldiers on the road. Beat them for their gold; recruits are for hire before the fight.',
-    elite: 'Veterans, well armed. A hard fight, rich spoils: gold and a component. Recruits for hire before it.',
+    elite:
+      'Veterans, well armed. A hard fight, rich spoils: gold and a component. Recruits for hire before it.',
     boss:
       config.run.loss.boss === 'endRun'
         ? 'Their warlord. Win and the act is ours; lose and the run ends here.'
@@ -241,7 +242,7 @@ export function scoutLine(type: string, config: GameConfig): string {
     event: 'Something odd ahead. We’ll have a choice to make.',
     rest: 'Shelter. We can heal, or train the line.',
     treasure: `An unguarded chest. We pick one of ${config.economy.componentChoices} components.`,
-    muster: 'Recruits gathering. Fight beside them and the board grows, win or lose.',
+    inn: `An inn. Hot meals for ${config.places.inn.meal.price} gold, as many as we like; two hands for hire, a peddler, and room for one more on the field.`,
     quest: 'An errand for one of ours. They’ll meet us at the camp ahead, changed.',
     prisoner: 'A caged fighter. Free them and they march with us.',
     encounter: 'A band on the road. Duel, bribe, fight, or win one of them over.',
@@ -266,7 +267,7 @@ export const placeGains: Record<string, readonly string[]> = {
   event: ['A choice'],
   rest: ['Heal or upgrade'],
   treasure: ['Component'],
-  muster: ['Board slot'],
+  inn: ['Health', 'Units', 'Items', 'Board slot'],
   quest: ['Changed unit'],
   prisoner: ['Unit'],
   encounter: ['Unit or gold'],
@@ -288,7 +289,7 @@ export function placeRisks(type: string, config: GameConfig): readonly string[] 
     boss: [config.run.loss.boss === 'endRun' ? 'The run' : 'Health'],
     shop: ['Gold'],
     event: ['Maybe health or gold'],
-    muster: ['Health'],
+    inn: ['Gold'],
     quest: ['A unit, for a while'],
     prisoner: ['Gold or a fight'],
     encounter: ['Maybe health'],

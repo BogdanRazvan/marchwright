@@ -145,7 +145,7 @@ describe('map generation', () => {
     }
   });
 
-  it('has no meeting place: a muster, treasure and rest on every lane (AC-2)', () => {
+  it('has no meeting place: an inn, treasure and rest on every lane (AC-2)', () => {
     for (const m of act1Maps)
       for (const [f, kind] of Object.entries(fixed)) {
         const row = nodesOf(m).filter((n) => n.floor === Number(f));
@@ -155,7 +155,7 @@ describe('map generation', () => {
   });
 
   it('links neighbour lanes 2 or 3 times on legal floors, at least 2 apart, never lanes 1 and 3 (AC-3)', () => {
-    const legal = (f: number) => f >= 2 && f + 1 <= 20 && fixed[f + 1] === undefined && fixed[f] !== 'muster';
+    const legal = (f: number) => f >= 2 && f + 1 <= 20 && fixed[f + 1] === undefined && fixed[f] !== 'inn';
     for (const m of maps) {
       const all = crossingsOf(m);
       for (const c of all) {
@@ -271,7 +271,7 @@ describe('map generation', () => {
       for (const n of nodesOf(m)) {
         const fixed = act.map.fixedFloors[n.floor];
         if (fixed) expect(n.type, n.id).toBe(fixed);
-        else if (n.floor < 22) expect(['treasure', 'muster', 'boss']).not.toContain(n.type);
+        else if (n.floor < 22) expect(['treasure', 'inn', 'boss']).not.toContain(n.type);
       }
   });
 

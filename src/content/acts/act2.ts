@@ -27,7 +27,7 @@ export const act2: ActDef = {
       watchtower: { weight: 2, minFloor: 4, maxFloor: 18 },
       siege: { weight: 2, minFloor: 8, maxFloor: 20 },
     },
-    fixedFloors: { 1: 'battle', 7: 'muster', 10: 'treasure', 17: 'muster', 21: 'rest' },
+    fixedFloors: { 1: 'battle', 7: 'inn', 10: 'treasure', 17: 'inn', 21: 'rest' },
     lanes,
     sites,
     // As often as before gold tolls went (0.12 x 0.3 of these roads).

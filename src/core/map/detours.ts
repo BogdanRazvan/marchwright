@@ -24,7 +24,7 @@ export interface DetourRules {
 /** The act map with its detours added (on the act's own floors, before `shiftMap`). */
 export function addDetours(act: ActDef, map: MapGraph, rng: Rng, rules: DetourRules): MapGraph {
   const { floors, fixedFloors, columns } = act.map;
-  /** A floor a detour may leave from: free, and so is the next (no muster, rest row or boss). */
+  /** A floor a detour may leave from: free, and so is the next (no inn, rest row or boss). */
   const free = (f: number): boolean =>
     f >= 2 && f + 1 <= floors - 2 && fixedFloors[f] === undefined && fixedFloors[f + 1] === undefined;
   const nodes: Record<NodeId, Draft> = {};

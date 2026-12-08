@@ -351,12 +351,18 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('path', 'd="M10 80V28L30 52L50 16L70 52L90 28V80Z"', lighten(c, 0.2), 2) +
     shape('rect', 'x="10" y="72" width="80" height="12"', darken(c, 0.2), 2) +
     shape('circle', 'cx="50" cy="56" r="7"', palette.life, 1.5),
-  // A rally banner on its pole: the warband musters and grows by one (spec 0059).
-  muster: (c) =>
-    inkedLine('M30 10V92', darken(palette.goldDeep, 0.2), 6) +
-    shape('circle', 'cx="30" cy="9" r="5"', palette.gold, 1.5) +
-    shape('path', 'd="M33 16H84L72 34L84 52H33Z"', lighten(c, 0.25), 2) +
-    shape('path', 'd="M46 26L50 34L58 35L52 40L54 48L46 44L38 48L40 40L34 35L42 34Z"', palette.gold, 1.2),
+  // A tankard of ale under its foam: the inn, a warm stop on the road (spec 0099).
+  inn: (c) =>
+    shape('path', 'd="M24 36H66V82Q66 88 60 88H30Q24 88 24 82Z"', lighten(c, 0.15), 2) +
+    shape(
+      'path',
+      'd="M66 44H76Q84 44 84 52V66Q84 74 76 74H66V67H75Q77 67 77 65V53Q77 51 75 51H66Z"',
+      darken(c, 0.2),
+      2,
+    ) +
+    shape('path', 'd="M20 38Q16 26 28 24Q32 14 44 18Q54 10 62 20Q72 20 70 38Z"', palette.parchment, 2) +
+    line('M36 46V80', darken(c, 0.35), 3) +
+    line('M54 46V80', darken(c, 0.35), 3),
   // An open chest spilling coins with a crown on top: the prize at the end of a risky detour (spec 0060).
   hoard: (c) =>
     shape('path', 'd="M10 58C10 40 90 40 90 58Z"', darken(c, 0.25), 2) +

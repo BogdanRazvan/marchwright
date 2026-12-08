@@ -46,7 +46,7 @@ export const nodeColors: Record<string, string> = {
   rest: '#6fb36a',
   treasure: '#e0c25a',
   boss: '#d0643a',
-  muster: '#7f9bb5', // spec 0059: a rally banner
+  inn: '#b5894f', // spec 0099: a tankard by the hearth
   // Spec 0059 step 3.
   quest: '#c9a36a', // a scroll of errands
   prisoner: '#8a8f99', // a cell door

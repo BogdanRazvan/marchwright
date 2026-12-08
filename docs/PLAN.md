@@ -2942,3 +2942,29 @@ its rows of earth showing through.
 - Balance (`npm run sim -- --runs 500`, seeds 1 to 500): win rate 36.4% before, 36.8% after (act 1
   cleared 60.8% → 60.4%). Inside noise, so nothing else was retuned. `match-model` was not rerun: battle
   balance is unchanged.
+
+## Change: the Inn replaces the Muster (2026-12-08, spec 0099, design pick G "Hearth first")
+
+- The `muster` kind is now `inn`, on the same fixed floors (7 and 17 of each act), with no fight.
+  It sells hot meals (+10 health for 3 gold, as many as you like, several at once), two one star
+  units with no reroll, two components and one tier 2 item (12 gold), and one board slot.
+- Board slots: the Muster gave one free per visit and enemies grew with it. Now each inn sells one
+  slot (`places.inn.slotPrice`) and enemies field only the natural team size, so inn slots are your
+  edge like bought ones. The most a board holds stays 13 (7 + 2 bought + 4 inns).
+- The screen is option G: a large health block with One meal, Two meals and Fill up, and a side
+  column with the hires, the peddler's items and the slot. The bot buys the slot, eats below 60
+  health, then buys like in a shop.
+- Balance (`npm run sim -- --runs 500`, seeds 1 to 500):
+
+  | Step | Win rate | Act 1 cleared | Act 2 cleared of those reaching it |
+  |---|---|---|---|
+  | Before (Muster) | 36.8% | 60.4% | 60.9% |
+  | Inn, slot 8 gold | 31.6% | 44.6% | 70.9% |
+  | Inn, slot 6 gold | 39.6% | 50.4% | |
+  | Inn, slot 7 gold (kept) | 35.4% | 47.4% | 74.7% |
+
+  The bot reaches the first inn with about 7 gold, so it buys the slot there only about 40% of the time
+  at 8 gold. 7 holds the run win rate closest, but the difficulty moved: act 1 is harder (no free
+  slot and no battle gold on floor 7), act 2 easier (enemies no longer grow with the four slots).
+  Left for a follow up: whether to even the acts back out. `match-model` was not rerun: unit and
+  battle balance are unchanged.

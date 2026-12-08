@@ -75,7 +75,7 @@ function floorRules(act: ActDef) {
   const free = (f: number): boolean => f >= 2 && f <= floors - 2 && fixedFloors[f] === undefined;
   /** A crossing road may run from `f` to `f + 1`. */
   const crossable = (f: number): boolean =>
-    f >= 2 && f + 1 <= floors - 2 && fixedFloors[f + 1] === undefined && fixedFloors[f] !== 'muster';
+    f >= 2 && f + 1 <= floors - 2 && fixedFloors[f + 1] === undefined && fixedFloors[f] !== 'inn';
   return { top, free, crossable };
 }
 

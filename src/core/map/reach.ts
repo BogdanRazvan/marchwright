@@ -3,7 +3,7 @@ import type { NodeId } from '../ids';
 import type { MapGraph, MarkKind } from './types';
 
 /** Kinds a pick never "gives up" in the dock: there are always more of them (spec 0059). */
-const NOT_LISTED = new Set<NodeType>(['battle', 'event', 'boss', 'muster']);
+const NOT_LISTED = new Set<NodeType>(['battle', 'event', 'boss', 'inn']);
 
 /**
  * Nodes reachable from `from` (the nodes themselves included) up to `horizon` floors past `base`.

@@ -1,3 +1,4 @@
+import { InnScreen } from './screens/InnScreen';
 import { useEffect, type ReactNode } from 'react';
 import { audio, music, type TrackId } from '../audio';
 import { SoundControl } from './components/SoundControl';
@@ -94,6 +95,8 @@ function PhaseScreen() {
       );
     case 'rest':
       return <RestScreen />;
+    case 'inn':
+      return <InnScreen />;
     case 'treasure':
       return <TreasureScreen />;
     case 'actCleared':

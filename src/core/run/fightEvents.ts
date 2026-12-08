@@ -30,7 +30,7 @@ export type FightEvent =
     };
 
 /** The places a fight event may open on: plain fights, not the boss. */
-const EVENTFUL = new Set<MapNode['type']>(['battle', 'elite', 'muster']);
+const EVENTFUL = new Set<MapNode['type']>(['battle', 'elite']);
 
 /**
  * The fight event a place opens with, or null: chance `fightEvents.chance`, one of the kinds other than

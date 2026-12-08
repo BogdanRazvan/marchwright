@@ -395,7 +395,7 @@ describe('watchtower (AC-3.4)', () => {
     }
     const fights = nodesOf(s).filter(
       (n) =>
-        ['battle', 'elite', 'muster'].includes(n.type) &&
+        ['battle', 'elite'].includes(n.type) &&
         n.floor > tower.floor &&
         n.floor <= tower.floor + 4 &&
         seen.includes(n.id),

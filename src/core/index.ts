@@ -38,7 +38,7 @@ export { generateMap, availableNodes, nodeId, shiftMap } from './map/generate';
 export { actNodes, siteNodeId, SITE_ROWS } from './map/sites';
 export { choices, siteDepth, siteFog, scoutsLeft, scoutBlocked, isLord } from './run/sites';
 export { givesUp, reachable, type GivesUp } from './map/reach';
-export { actArena, actFloorOffset, localFloor, maxBoard, musterFloors, musterSlotsBefore } from './run/acts';
+export { actArena, actFloorOffset, innFloors, localFloor, maxBoard } from './run/acts';
 export {
   newRun,
   applyAction,

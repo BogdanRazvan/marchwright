@@ -56,6 +56,30 @@ export function rollItemOffer(ctx: GameCtx, count: number, rng: Rng, tier = 1): 
   return rng.shuffle(itemPool(ctx, tier)).slice(0, count);
 }
 
+/** An inn's offer (spec 0099): its units at their cost, components, and tier 2 items. */
+export function rollInn(ctx: GameCtx, floor: number, rng: Rng): ShopOffer[] {
+  const { inn } = ctx.config.places;
+  const units: ShopOffer[] = rollUnitOffer(ctx, floor, inn.units, rng).map((id) => ({
+    kind: 'unit',
+    id,
+    price: (ctx.content.db.units[id]?.cost ?? 1) * ctx.config.units.goldPerCost,
+    sold: false,
+  }));
+  const parts: ShopOffer[] = rollItemOffer(ctx, inn.components, rng).map((id) => ({
+    kind: 'item',
+    id,
+    price: ctx.config.shop.componentPrice,
+    sold: false,
+  }));
+  const items: ShopOffer[] = rollItemOffer(ctx, inn.items, rng, 2).map((id) => ({
+    kind: 'item',
+    id,
+    price: inn.itemPrice,
+    sold: false,
+  }));
+  return [...units, ...parts, ...items];
+}
+
 export function rollShop(ctx: GameCtx, floor: number, rng: Rng): ShopOffer[] {
   const { shop, units } = ctx.config;
   const unitOffers: ShopOffer[] = rollUnitOffer(ctx, floor, shop.unitSlots, rng).map((id) => ({

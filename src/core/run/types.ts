@@ -6,7 +6,7 @@ import type { RngStream } from '../rng';
 import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 15;
+export const RUN_STATE_VERSION = 16;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -233,16 +233,7 @@ export type ShopOffer =
  * cost and where the run goes after it. Absent: a plain map battle.
  */
 export type BattleContext =
-  | 'muster'
-  | 'prisoner'
-  | 'encounter'
-  | 'duel'
-  | 'bounty'
-  | 'siege'
-  | 'wager'
-  | 'puzzle'
-  | 'gauntlet'
-  | 'brawl';
+  'prisoner' | 'encounter' | 'duel' | 'bounty' | 'siege' | 'wager' | 'puzzle' | 'gauntlet' | 'brawl';
 
 /** Minigame fights (spec 0059 step 5): they never cost health. */
 export const MINIGAME_CONTEXTS: ReadonlySet<BattleContext> = new Set([
@@ -349,6 +340,13 @@ export type Phase =
     }
   | EventPhase
   | { readonly kind: 'rest'; readonly node: NodeId }
+  /** An inn (spec 0099): meals, two hires, the peddler's items and one board slot. No reroll. */
+  | {
+      readonly kind: 'inn';
+      readonly node: NodeId;
+      readonly offers: readonly ShopOffer[];
+      readonly slot: { readonly price: number; readonly sold: boolean };
+    }
   /** A detour's event (spec 0096): already applied, shown until you go on. */
   | {
       readonly kind: 'detour';
@@ -410,8 +408,8 @@ export interface RunState {
   readonly seenMinigames: readonly MinigameKind[];
   /** Board slots bought with gold, on top of the natural team size. */
   readonly boughtSlots: number;
-  /** Board slots from muster battles, one each, win or lose (spec 0059). */
-  readonly musterSlots: number;
+  /** Board slots bought at inns, one an inn (spec 0099). */
+  readonly innSlots: number;
   readonly evolution: PendingEvolution | null;
   /** The recruit row of the current or last battle node (spec 0037). */
   readonly recruitRow: RecruitRow | null;
@@ -468,6 +466,10 @@ export type PlayerAction =
   | { readonly type: 'shopBuy'; readonly index: number }
   | { readonly type: 'shopReroll' }
   | { readonly type: 'restChoose'; readonly choice: 'heal' | 'boost' }
+  /** Spec 0099: buy this many hot meals, one inn offer, or the inn's board slot. */
+  | { readonly type: 'innEat'; readonly meals: number }
+  | { readonly type: 'innBuy'; readonly index: number }
+  | { readonly type: 'innSlot' }
   /**
    * `uid`: the unit a place choice is made with (spec 0059); `uids` when it is made with several (a band's
    * team duel, spec 0087).

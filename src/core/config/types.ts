@@ -103,7 +103,7 @@ export interface GameConfig {
   };
   /** Fight events (spec 0095): a traveler or the weather at the start of a fight. */
   readonly fightEvents: {
-    /** Chance a battle, elite or muster place opens with one. */
+    /** Chance a battle or elite place opens with one. */
     readonly chance: number;
     /** A traveler's price on top of his unit's cost, in gold. */
     readonly travelerFee: number;
@@ -231,6 +231,19 @@ export interface GameConfig {
       readonly woundHpPct: number;
       /** Floors a wound lasts when its unit fights no battle. */
       readonly woundFloors: number;
+    };
+    /** Spec 0099: the inn on the fixed floors the muster had. */
+    readonly inn: {
+      /** A hot meal: health it heals and its gold price. It can be bought any number of times. */
+      readonly meal: { readonly heal: number; readonly price: number };
+      /** One star units on offer (at their cost), components (at `shop.componentPrice`), tier 2 items. */
+      readonly units: number;
+      readonly components: number;
+      readonly items: number;
+      /** Gold price of each tier 2 item. */
+      readonly itemPrice: number;
+      /** Gold price of the one board slot each inn sells. */
+      readonly slotPrice: number;
     };
     /** Spec 0059 step 4. */
     readonly bounty: {

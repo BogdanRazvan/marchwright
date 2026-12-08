@@ -32,9 +32,9 @@ export function teamSizeAt(ctx: GameCtx, floor: number): number {
   return Math.min(t.max, t.start + Math.floor((floor - 1) / t.everyFloors));
 }
 
-/** Units allowed on the board: the natural size for the floor, slots bought with gold, and muster slots. */
+/** Units allowed on the board: the natural size for the floor, slots bought with gold, and inn slots. */
 export function teamSize(ctx: GameCtx, state: RunState | Draft): number {
-  return teamSizeAt(ctx, activeFloor(state)) + state.boughtSlots + state.musterSlots;
+  return teamSizeAt(ctx, activeFloor(state)) + state.boughtSlots + state.innSlots;
 }
 
 export const boardUnits = <S extends RunState | Draft>(s: S): S['units'] =>

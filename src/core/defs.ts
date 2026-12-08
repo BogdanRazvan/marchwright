@@ -378,8 +378,8 @@ export type NodeType =
   | 'rest'
   | 'treasure'
   | 'boss'
-  // Spec 0059: a battle on a fixed floor that gives a board slot, win or lose.
-  | 'muster'
+  // Spec 0099: an inn on a fixed floor: meals, two hires, items and a board slot for sale. No fight.
+  | 'inn'
   // Spec 0059 places, each built by its own step (weight 0 until then).
   | 'quest'
   | 'prisoner'
@@ -498,7 +498,7 @@ export interface ActDef {
     readonly columns: number;
     /** Kinds rolled on floors without a fixed kind (spec 0059). Shops and rests never follow their own kind. */
     readonly kinds: Readonly<
-      Partial<Record<Exclude<NodeType, 'boss' | 'treasure' | 'muster' | 'hoard' | 'excursion'>, MapKind>>
+      Partial<Record<Exclude<NodeType, 'boss' | 'treasure' | 'inn' | 'hoard' | 'excursion'>, MapKind>>
     >;
     /** Act floors with a set kind, on every lane (spec 0060). */
     readonly fixedFloors: Readonly<Record<number, NodeType>>;
