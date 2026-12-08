@@ -3103,3 +3103,23 @@ The siege is now three fights in a row, all or nothing: the wall, the courtyard,
 
 - **Match model:** `npm run match-model` was not run. Its files hold your uncommitted edits, and the
   siege numbers don't touch the unit matches it measures.
+
+## Change: an easier siege (2026-12-09, spec 0104 follow-up)
+
+The siege was too hard to finish: three wins in a row took it only 46% of the time. Each fight is now
+about 5 points easier.
+
+- **Tuning:** `fightBudget` [1.0, 1.48, 1.25] → [0.95, 1.3, 1.15]; tower damage 170% → 150%;
+  `lordBonusPct` 80 → 70.
+- **Before and after** (bot runs, seeds 1 to 5600):
+
+| | Before | After |
+|---|---|---|
+| The wall | 81.2% of 1710 | 86.5% of 1713 |
+| The courtyard | 75.6% of 1388 | 80.1% of 1481 |
+| The keep | 74.8% of 1050 | 79.4% of 1187 |
+| Sieges fully taken | 45.9% | about 55% (the three rates multiplied) |
+| Run win rate | 33.9% | 34.7% |
+
+- **Match model:** not run, as before. Its files hold your uncommitted edits, and siege numbers don't touch
+  the unit matches it measures.

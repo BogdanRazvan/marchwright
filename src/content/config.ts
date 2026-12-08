@@ -218,15 +218,15 @@ export const config: GameConfig = {
     bounty: { gold: 15, itemTier: 2, forfeit: 8 },
     // Spec 0104: the wall, the courtyard and the keep. Tuned with `npm run sim`.
     siege: {
-      fightBudget: [1.0, 1.48, 1.25],
+      fightBudget: [0.95, 1.3, 1.15],
       prizeGold: 30,
       itemTier: 3,
       climbMoveCost: 2,
       ladders: [1, 4, 6],
       busyLadderCost: 4,
-      tower: { unit: 'foot_archer', damagePct: 170 },
+      tower: { unit: 'foot_archer', damagePct: 150 },
       catapult: { unit: 'trebuchet', damagePct: 60 },
-      lordBonusPct: 80,
+      lordBonusPct: 70,
     },
     caravan: { priceMult: 0.5, itemTier: 2 },
     watchtower: { floors: 4 },
