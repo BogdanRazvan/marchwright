@@ -55,7 +55,7 @@ import { useGame } from '../store';
  * Spec 0061 draws it as a war table: places are wax seals pinned to the map.
  * Spec 0062 inks it: places ahead are stamps, roads are roads with bridges where they cross, a legend
  * names the kinds of place, and the run's status sits in the margins instead of a top bar. Where you
- * stand has no mark of its own: the places you can march to are red wax instead.
+ * stand has no mark of its own: the places you can march to are rose wax seals instead.
  * Spec 0064: pointing at any place shows the scout's report on it, and the legend's kinds explain
  * themselves on hover and light every place of their kind on click.
  */
@@ -259,10 +259,6 @@ export function MapScreen() {
             <stop offset="0.55" stopColor="#b8304d" />
             <stop offset="1" stopColor="#7a1631" />
           </radialGradient>
-          <radialGradient id="wax-well" cx="58%" cy="62%" r="70%">
-            <stop offset="0" stopColor="#c63a57" />
-            <stop offset="1" stopColor="#9a2442" />
-          </radialGradient>
           <filter id="map-paper-blur" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="2.6" />
           </filter>
@@ -305,7 +301,7 @@ export function MapScreen() {
                   }
                 : {})}
             >
-              <PaperPlace id={n.id} type={n.type} r={r} raised={canGo || done} />
+              <PaperPlace id={n.id} type={n.type} r={r} raised={canGo || done} sealed={canGo} />
               {(n.mark?.kind === 'bounty' || n.mark?.kind === 'caravan') && (
                 <TargetRing
                   kind={n.mark.kind}
@@ -607,6 +603,7 @@ export function PaperPlace({
   type,
   r,
   raised,
+  sealed = false,
   still = false,
   color,
   children,
@@ -615,6 +612,8 @@ export function PaperPlace({
   type: string;
   r: number;
   raised: boolean;
+  /** A place you can march to now: a rose wax seal with the icon pressed in and two ribbon tails in its kind's colour. */
+  sealed?: boolean;
   still?: boolean;
   /** A tint of its own instead of the kind's (the title menu's places, spec 0079). */
   color?: string;
@@ -638,7 +637,9 @@ export function PaperPlace({
       {raised && !still && <circle className="paper-glow" r={r * 1.55} />}
       <path className="paper-cast" d={cast} transform={`translate(${r * 0.14} ${r * 0.3})`} />
       <g className="paper-float">
-        {raised ? (
+        {raised && sealed ? (
+          <WaxSeal id={id} type={type} r={r} />
+        ) : raised ? (
           <>
             {layer('paper-l1', sealPath(id, r * 1.02))}
             {layer('paper-l2', sealPath(`${id}+`, r * 0.84))}
@@ -655,6 +656,25 @@ export function PaperPlace({
         )}
       </g>
     </g>
+  );
+}
+
+/** A place you can march to (design round of 2026-12-09, option B): rose wax poured round, the icon pressed into it,
+ * two drips, and two ribbon tails in the kind's colour so a battle and a shop still read apart at a glance. */
+function WaxSeal({ id, type, r }: { id: string; type: string; r: number }) {
+  const tail = (sx: number) =>
+    `M${sx * 3} 0L${sx * r * 0.75} ${r * 1.5}L${sx * r * 0.5} ${r * 1.3}L${sx * r * 0.28} ${r * 1.55}L${sx * -4} 0Z`;
+  return (
+    <>
+      <path className="seal-tail" d={tail(-1)} />
+      <path className="seal-tail" d={tail(1)} />
+      <path className="seal-wax" d={sealPath(id, r * 1.02)} />
+      <circle className="seal-drip" cx={-r * 0.55} cy={r * 0.95} r={r * 0.11} />
+      <circle className="seal-drip" cx={r * 0.7} cy={r * 0.8} r={r * 0.085} />
+      <circle className="seal-press" r={r * 0.72} />
+      <circle className="seal-press-hi" r={r * 0.72} transform="translate(0.9 0.9)" />
+      <PlaceIcon type={type} s={r * 0.44} className="seal-icon" />
+    </>
   );
 }
 

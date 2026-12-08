@@ -562,17 +562,38 @@
   filter: url(#map-paper-halo);
 }
 
-/* A place you can march to now: the whole place is red wax, so the next picks stand out at a glance. */
-.map-node.open .paper-l1 .paper-face {
+/* A place you can march to now: a pressed rose wax seal with ribbon tails in its kind's colour. */
+.seal-tail {
+  fill: var(--nc);
+  stroke: #2a1f12;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.seal-wax {
   fill: url(#wax-pour);
   stroke: #5a0f24;
+  stroke-width: 2;
 }
-.map-node.open .paper-l2 .paper-face {
-  fill: #cc4561;
-  stroke: rgba(90, 15, 36, 0.5);
+.seal-drip {
+  fill: #9a2442;
 }
-.map-node.open .paper-l3 .paper-face {
-  fill: url(#wax-well);
+.seal-press {
+  fill: none;
+  stroke: #7a1631;
+  stroke-width: 2.2;
+}
+.seal-press-hi {
+  fill: none;
+  stroke: rgba(255, 210, 218, 0.55);
+  stroke-width: 1;
+}
+.seal-icon {
+  fill: #9a2442;
+  stroke: #f2b3c0;
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  vector-effect: non-scaling-stroke;
 }
 .map-node.open .paper-glow {
   fill: #e86a85;
