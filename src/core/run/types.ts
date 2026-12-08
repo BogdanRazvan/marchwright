@@ -435,6 +435,11 @@ export interface SiteState {
   readonly scouts: number;
 }
 
+/** An item you own: on the item bench, or carried by a unit (spec 0101). */
+export type ItemRef =
+  | { readonly kind: 'bench'; readonly index: number }
+  | { readonly kind: 'unit'; readonly uid: UnitUid; readonly index: number };
+
 /** Every player decision. applyAction(state, action, ctx) => new state | error. */
 export type PlayerAction =
   | { readonly type: 'chooseNode'; readonly node: NodeId }
@@ -452,6 +457,8 @@ export type PlayerAction =
     }
   | { readonly type: 'unequipItem'; readonly uid: UnitUid; readonly itemIndex: number }
   | { readonly type: 'fuseInventory'; readonly a: number; readonly b: number }
+  /** Combine any two items you own, loose or carried (spec 0101). */
+  | { readonly type: 'craftItem'; readonly a: ItemRef; readonly b: ItemRef }
   | { readonly type: 'chooseEvolution'; readonly index: number }
   | { readonly type: 'buySlot' }
   /** A traveler before a fight (spec 0095): hire him for his price, or send him off to the enemy. */

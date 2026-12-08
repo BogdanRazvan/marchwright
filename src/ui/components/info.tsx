@@ -118,7 +118,6 @@ export function ItemIcon({ id, size = 40, tip = true }: { id: ItemId; size?: num
       height={size}
       alt={it?.name ?? id}
       draggable={false}
-      style={{ borderColor: tierColors[(it?.tier ?? 1) - 1] ?? tierColors[tierColors.length - 1] }}
     />
   );
   return tip ? <Tip content={<ItemTooltip id={id} />}>{img}</Tip> : img;

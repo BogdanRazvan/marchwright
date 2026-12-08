@@ -31,6 +31,7 @@ import '../testing.css';
 import { isTyping } from '../typing';
 import { pressed } from '../keys';
 import { PlacesTab } from './PlacesTab';
+import { practiceFight } from '../../tools/practice';
 import {
   bankAdd,
   bankDrop,
@@ -50,7 +51,11 @@ import {
 import { loadBank, loadModel, saveBank, saveFightStats, saveModel } from '../testingFiles';
 import {
   addResult,
+  benchOf,
   clearSide,
+  lineup,
+  TEST_BENCH_SIZE,
+  withBench,
   finish,
   loadSetup,
   mirror,
@@ -114,7 +119,7 @@ const localStamp = (): string => {
 const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
 
 export function TestingArea() {
-  const { ctx, setOverlay } = useGame();
+  const { ctx, setOverlay, startPractice } = useGame();
   const [setup, setSetup] = useState<TestSetup>(() => loadSetup(ctx));
   /** Fights (the board) or places (spec 0089: try any kind of place on the map). */
   const [tab, setTab] = useState<'fights' | 'places'>(() => useGame.getState().testingTab);
@@ -172,6 +177,26 @@ export function TestingArea() {
 
   const player = teamOf(setup, 'player');
   const enemy = teamOf(setup, 'enemy');
+  const [marching, setMarching] = useState(false);
+  const [noRun, setNoRun] = useState(false);
+  /**
+   * Watch fight (spec 0101): a practice run on the prepare screen of a battle with these teams and the
+   * item bench. Closing the fight's result brings you back here (the store's `practiceFight`).
+   */
+  const watchFight = (): void => {
+    setMarching(true);
+    setNoRun(false);
+    // Let the button say it is working before the bot plays its run up to a battle.
+    setTimeout(() => {
+      const weather =
+        testEvent === 'storm' || testEvent === 'wind' || testEvent === 'rain' ? testEvent : undefined;
+      const found = practiceFight(ctx, setup, seed(), weather);
+      setMarching(false);
+      if (!found) return setNoRun(true);
+      useGame.setState({ testingTab: 'fights' });
+      startPractice(found.run, found.node, true);
+    }, 30);
+  };
   const ready = player.length > 0 && enemy.length > 0;
   const seed = (): number => (seedText.trim() === '' ? randomSeed() : Number.parseInt(seedText, 10) || 1);
 
@@ -236,7 +261,7 @@ export function TestingArea() {
       const summary = i >= n ? finish(tally, tps) : null;
       setBatch({ done: i, of: n, summary });
       // A fight event changes the odds: such batches never teach the match model.
-      if (summary && testEvent === 'none') learnFrom(setup, summary, base);
+      if (summary && testEvent === 'none') learnFrom(lineup(setup), summary, base);
       if (i < n) setTimeout(step, 0);
     };
     setTimeout(step, 0);
@@ -272,8 +297,8 @@ export function TestingArea() {
 
   /** Two close teams right away (spec 0078): a proven match from the bank, else the model's guess. */
   const findEven = (): void => {
-    const m = evenMatch(ctx, model.current, bank.current, teamSize, Math.random, withItems, setup);
-    edit(m.setup);
+    const m = evenMatch(ctx, model.current, bank.current, teamSize, Math.random, withItems, lineup(setup));
+    edit(withBench(m.setup, benchOf(setup)));
     setMade(m);
     setPick(null);
   };
@@ -478,11 +503,21 @@ export function TestingArea() {
             </label>
             <button
               className="btn primary big"
+              disabled={!ready || marching}
+              onClick={watchFight}
+              title="Open the screen before a battle with these teams and the item bench, then press Fight"
+            >
+              {marching ? 'Setting up…' : 'Watch fight'}
+            </button>
+            <button
+              className="btn"
               disabled={!ready}
               onClick={() => setFight(inputOf(setup, seed()))}
+              title="Play the fight right here, in the chosen arena, without the prepare screen"
             >
-              Watch fight
+              Instant replay
             </button>
+            {noRun && <span className="dim small">No practice run reached a battle. Try another seed.</span>}
             <div className="ta-batch">
               <span className="dim">Simulate</span>
               {BATCH_SIZES.map((n) => (
@@ -520,7 +555,7 @@ export function TestingArea() {
                 Random items
               </label>
             </div>
-            {made && JSON.stringify(made.setup) === JSON.stringify(setup) && (
+            {made && JSON.stringify(made.setup) === JSON.stringify(lineup(setup)) && (
               <span className="dim small ta-search">
                 {made.from === 'bank'
                   ? `Proven close: you won ${Math.round(made.predicted * 100)}% when it was measured.`
@@ -551,6 +586,7 @@ export function TestingArea() {
           ) : (
             <div className="ta-hint plate dim">Click a placed unit to give it items.</div>
           )}
+          <BenchEditor bench={benchOf(setup)} onBench={(b) => edit(withBench(setup, b))} />
           {/* Its stats: a placed unit's with its items and its side's synergies, a listed unit's bare. */}
           {chosen ? (
             <div className="ta-stats plate">
@@ -872,6 +908,59 @@ function UnitEditor({
             disabled={items.length >= slots}
             onClick={() => onItems([...items, it.id])}
           >
+            <ItemIcon id={it.id} size={40} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The item bench of a practice fight (spec 0101): click one to take it off, pick from the list to add one. */
+function BenchEditor({
+  bench,
+  onBench,
+}: {
+  bench: readonly ItemId[];
+  onBench: (bench: readonly ItemId[]) => void;
+}) {
+  const { ctx } = useGame();
+  const [q, setQ] = useState('');
+  const needle = q.trim().toLowerCase();
+  const all = Object.values(ctx.content.db.items)
+    .filter((it) => needle === '' || it.name.toLowerCase().includes(needle))
+    .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
+  const full = bench.length >= TEST_BENCH_SIZE;
+  return (
+    <div className="ta-bench plate">
+      <div className="ta-bench-head">
+        <b>Item bench</b>
+        <span className="dim small">
+          {bench.length}/{TEST_BENCH_SIZE}, loose items for Watch fight
+        </span>
+      </div>
+      <div className="ta-bench-items" aria-label="Items on the bench">
+        {bench.length === 0 && <span className="dim small">Empty. Add items from the list below.</span>}
+        {bench.map((it, k) => (
+          <button
+            key={k}
+            className="ta-item"
+            onClick={() => onBench(bench.filter((_, j) => j !== k))}
+            title={`${ctx.content.db.items[it]?.name ?? it}: click to take it off`}
+          >
+            <ItemIcon id={it} size={40} tip={false} />
+          </button>
+        ))}
+      </div>
+      <input
+        value={q}
+        placeholder="Search items"
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="Search items for the bench"
+      />
+      <div className="ta-items ta-bench-list">
+        {all.map((it) => (
+          <button key={it.id} className="ta-item" disabled={full} onClick={() => onBench([...bench, it.id])}>
             <ItemIcon id={it.id} size={40} />
           </button>
         ))}

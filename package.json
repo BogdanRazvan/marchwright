@@ -27,6 +27,7 @@
     "terrain": "tsx src/tools/terrain.ts",
     "history": "tsx src/tools/history.ts",
     "assets": "tsx src/tools/genAssets.ts",
+    "item-art": "tsx src/tools/genAssets.ts --only items --force",
     "sprites": "tsx src/tools/sprites.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },

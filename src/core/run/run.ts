@@ -42,7 +42,7 @@ import { enterSiege, nextWaveInput, payOutSiege, siegeAfter, siegeGoesOn } from 
 import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { rollFightEvent, travelerSetup } from './fightEvents';
-import { equipItem, fuseInventory, unequipItem } from './items';
+import { craftItem, equipItem, fuseInventory, unequipItem } from './items';
 import { itemPool, playerUnitPool, rollInn, rollItemOffer, rollShop, rollUnitOffer } from './offers';
 import {
   acquire,
@@ -248,11 +248,13 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     case 'equipItem':
     case 'unequipItem':
     case 'fuseInventory':
+    case 'craftItem':
       if (!MANAGE_PHASES.has(ph.kind)) fail('Cannot manage the warband right now');
       if (a.type === 'moveUnit') moveUnit(ctx, s, a.uid, a.to);
       else if (a.type === 'sellUnit') sellUnit(ctx, s, a.uid);
       else if (a.type === 'equipItem') equipItem(ctx, s, a.inventoryIndex, a.uid, a.fuseWith);
       else if (a.type === 'unequipItem') unequipItem(s, a.uid, a.itemIndex);
+      else if (a.type === 'craftItem') craftItem(ctx, s, a.a, a.b);
       else fuseInventory(ctx, s, a.a, a.b);
       return;
 

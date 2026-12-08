@@ -53,7 +53,26 @@ export interface TestUnit {
 
 export interface TestSetup {
   readonly units: readonly TestUnit[];
+  /**
+   * Loose items for the item bench of a practice fight (spec 0101). Absent means none: the match model's
+   * banked line-ups carry no bench, and a bench never changes an instant fight.
+   */
+  readonly bench?: readonly ItemId[];
 }
+
+/** The item bench's size in the game (the warband screen's item grid). */
+export const TEST_BENCH_SIZE = 8;
+
+export const benchOf = (s: TestSetup): readonly ItemId[] => s.bench ?? [];
+
+/** The setup with this item bench (dropped when empty, so a line-up without one stays the same). */
+export function withBench(s: TestSetup, bench: readonly ItemId[]): TestSetup {
+  const units = s.units;
+  return bench.length > 0 ? { units, bench: bench.slice(0, TEST_BENCH_SIZE) } : { units };
+}
+
+/** Only the units: what the match model and its bank key a match by. */
+export const lineup = (s: TestSetup): TestSetup => ({ units: s.units });
 
 export const EMPTY_SETUP: TestSetup = { units: [] };
 
@@ -66,7 +85,7 @@ export const unitAt = (s: TestSetup, x: number, y: number): number =>
 /** Places `def` on an empty cell (no-op on a taken one). */
 export function place(s: TestSetup, def: UnitId, x: number, y: number): TestSetup {
   if (unitAt(s, x, y) >= 0) return s;
-  return { units: [...s.units, { def, items: [], x, y }] };
+  return { ...s, units: [...s.units, { def, items: [], x, y }] };
 }
 
 /** Moves unit `i` to a cell; onto a taken cell the two swap places. */
@@ -75,14 +94,18 @@ export function move(s: TestSetup, i: number, x: number, y: number): TestSetup {
   if (!from) return s;
   const j = unitAt(s, x, y);
   return {
+    ...s,
     units: s.units.map((u, k) => (k === i ? { ...u, x, y } : k === j ? { ...u, x: from.x, y: from.y } : u)),
   };
 }
 
-export const remove = (s: TestSetup, i: number): TestSetup => ({ units: s.units.filter((_, k) => k !== i) });
+export const remove = (s: TestSetup, i: number): TestSetup => ({
+  ...s,
+  units: s.units.filter((_, k) => k !== i),
+});
 
 export function update(s: TestSetup, i: number, f: (u: TestUnit) => TestUnit): TestSetup {
-  return { units: s.units.map((u, k) => (k === i ? f(u) : u)) };
+  return { ...s, units: s.units.map((u, k) => (k === i ? f(u) : u)) };
 }
 
 /** The cell seen from the other side: the board turned half a turn. */
@@ -94,16 +117,18 @@ const mirrorCell = (x: number, y: number): { x: number; y: number } => ({
 /** One side copied onto the other, mirrored, replacing what stood there: a mirror match. */
 export function mirror(s: TestSetup, from: Team): TestSetup {
   const keep = s.units.filter((u) => sideOf(u.y) === from);
-  return { units: [...keep, ...keep.map((u) => ({ ...u, ...mirrorCell(u.x, u.y) }))] };
+  return { ...s, units: [...keep, ...keep.map((u) => ({ ...u, ...mirrorCell(u.x, u.y) }))] };
 }
 
 /** Every unit on one side taken off. */
 export const clearSide = (s: TestSetup, side: Team): TestSetup => ({
+  ...s,
   units: s.units.filter((u) => sideOf(u.y) !== side),
 });
 
 /** Both sides trade places. */
 export const swapSides = (s: TestSetup): TestSetup => ({
+  ...s,
   units: s.units.map((u) => ({ ...u, ...mirrorCell(u.x, u.y) })),
 });
 
@@ -119,11 +144,18 @@ export function toBattleInput(s: TestSetup, seed: number): BattleInput {
   return { seed, player: teamOf(s, 'player').map(setup), enemy: teamOf(s, 'enemy').map(setup) };
 }
 
-/** Drops what the content no longer has (a saved setup from an older build), and cells off the board. */
+/**
+ * Drops what the content no longer has (a saved setup from an older build), and cells off the board.
+ * A save from before the item bench (spec 0101) has none.
+ */
 export function sanitize(ctx: GameCtx, raw: unknown): TestSetup {
   const db = ctx.content.db;
   const list = (raw as { units?: unknown } | null)?.units;
   if (!Array.isArray(list)) return EMPTY_SETUP;
+  const rawBench = (raw as { bench?: unknown }).bench;
+  const bench = (Array.isArray(rawBench) ? rawBench : []).filter(
+    (it): it is ItemId => typeof it === 'string' && db.items[it] !== undefined,
+  );
   let s = EMPTY_SETUP;
   for (const r of list as Partial<TestUnit>[]) {
     const { def, x, y } = r;
@@ -138,7 +170,7 @@ export function sanitize(ctx: GameCtx, raw: unknown): TestSetup {
       .slice(0, ctx.config.run.itemSlots);
     s = update(next, next.units.length - 1, (u) => ({ ...u, items }));
   }
-  return s;
+  return withBench(s, bench);
 }
 
 /** A unit's totals over many fights, by its place in its team's setup list. */

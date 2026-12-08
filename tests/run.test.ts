@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { availableNodes } from '../src/core/map/generate';
-import { inventoryUpgrades, previewEquip } from '../src/core/run/items';
+import { craftOptions, previewEquip } from '../src/core/run/items';
 import { boardUnits } from '../src/core/run/roster';
 import { applyAction, battleEndsRun, eventHealthCost, healthLoss, newRun } from '../src/core/run/run';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
@@ -570,19 +570,64 @@ describe('items in the run', () => {
     expect(s.inventory).toEqual(['archmages_orb', 'whetstone']);
   });
 
-  it('lists each loose pair that combines once (spec 0100)', () => {
-    const s = withRoster([unit('genin', bench(0))], {
-      inventory: ['focus_shard', 'whetstone', 'focus_shard', 'heartstone', 'focus_shard'],
+  it('crafts from the bench and from what units carry (spec 0101)', () => {
+    const start = withRoster(
+      [
+        unit('genin', bench(0), { items: ['whetstone', 'iron_plate'] }),
+        unit('genin', bench(1), { items: ['heartstone'] }),
+      ],
+      { inventory: ['focus_shard', 'focus_shard', 'heartstone'] },
+    );
+    // Bench + bench: the result goes on the bench.
+    let s = ok(start, { type: 'craftItem', a: { kind: 'bench', index: 0 }, b: { kind: 'bench', index: 1 } });
+    expect(s.inventory).toEqual(['archmages_orb', 'heartstone']);
+    // Bench + carried: the result takes the carried part's slot, the loose part is used up.
+    s = ok(start, {
+      type: 'craftItem',
+      a: { kind: 'bench', index: 2 },
+      b: { kind: 'unit', uid: 1, index: 0 },
     });
-    const ups = inventoryUpgrades(ctx, s);
-    expect(ups).toContainEqual({ a: 0, b: 2, output: 'archmages_orb' });
-    expect(ups).toContainEqual({ a: 1, b: 3, output: 'bloodfang' });
-    // Three focus shards still give one archmage's orb chip, and every chip's pair really combines.
-    expect(ups.filter((u) => u.output === 'archmages_orb')).toHaveLength(1);
-    expect(new Set(ups.map((u) => `${s.inventory[u.a]}|${s.inventory[u.b]}`)).size).toBe(ups.length);
+    expect(s.units[0]?.items).toEqual(['bloodfang', 'iron_plate']);
+    expect(s.inventory).toEqual(['focus_shard', 'focus_shard']);
+    // Carried by two units: the first unit keeps the result, the second loses its part.
+    s = ok(start, {
+      type: 'craftItem',
+      a: { kind: 'unit', uid: 1, index: 1 },
+      b: { kind: 'unit', uid: 2, index: 0 },
+    });
+    expect(s.units[0]?.items).toEqual(['whetstone', 'guardians_oath']);
+    expect(s.units[1]?.items).toEqual([]);
     expect(
-      inventoryUpgrades(ctx, withRoster([unit('genin', bench(0))], { inventory: ['whetstone'] })),
-    ).toEqual([]);
+      err(start, { type: 'craftItem', a: { kind: 'bench', index: 0 }, b: { kind: 'bench', index: 0 } }),
+    ).toMatch(/different/);
+    s = ok(start, {
+      type: 'craftItem',
+      a: { kind: 'bench', index: 0 },
+      b: { kind: 'unit', uid: 2, index: 0 },
+    });
+    expect(s.units[1]?.items).toEqual(['lifebloom_staff']);
+    expect(
+      err(start, {
+        type: 'craftItem',
+        a: { kind: 'bench', index: 9 },
+        b: { kind: 'unit', uid: 1, index: 1 },
+      }),
+    ).toMatch(/No such item/);
+  });
+
+  it('lists each item you can make once, from bench and carried items (spec 0101)', () => {
+    const s = withRoster([unit('genin', bench(0), { items: ['whetstone'] })], {
+      inventory: ['heartstone', 'heartstone'],
+    });
+    const outs = craftOptions(ctx, s)
+      .map((o) => o.output)
+      .sort();
+    expect(outs).toEqual(['bloodfang', 'titan_heart']);
+    expect(craftOptions(ctx, s).find((o) => o.output === 'bloodfang')).toEqual({
+      a: { kind: 'bench', index: 0 },
+      b: { kind: 'unit', uid: 1, index: 0 },
+      output: 'bloodfang',
+    });
   });
 
   it('cannot manage the warband during a battle or after the run', () => {

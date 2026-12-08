@@ -12,7 +12,9 @@ import {
   boardTraits,
   fusionTargets,
   intoTree,
-  inventoryUpgrades,
+  craftOptions,
+  itemAt,
+  type ItemRef,
   buildTree,
   nextSlotPrice,
   placeable,
@@ -58,6 +60,8 @@ import { holdUnit, useHold } from '../hold';
 import { audio } from '../../audio';
 
 const INV_SLOTS = 8;
+/** The make list above the item bench shows two rows; more open with "+N" (spec 0101). */
+const CRAFT_CHIPS = 10;
 /** Keys for enemy units in the 3D lineup (player units use their uid). */
 const ENEMY_KEY = 1_000_000;
 /** Size of the 3D view: both halves when the enemy lineup is shown, else just the player's (both with the bench). */
@@ -174,6 +178,7 @@ export function BoardEditor({
   const [dragUid, setDragUid] = useState<number | null>(null);
   /** The loose item carried in a drag: its units light up as for a picked item (spec 0100). */
   const [dragItem, setDragItem] = useState<number | null>(null);
+  const [showAllCrafts, setShowAllCrafts] = useState(false);
   const [splash, setSplash] = useState<{ n: number; gold: number } | null>(null);
   const [barrelOver, setBarrelOver] = useState(false);
   useEffect(() => {
@@ -217,7 +222,7 @@ export function BoardEditor({
   const carriedItem = dragItem !== null ? run.inventory[dragItem] : undefined;
   const activeItem = carriedItem ?? selectedItem;
   const targets = activeItem ? fusionTargets(ctx, run, activeItem) : [];
-  const upgrades = inventoryUpgrades(ctx, run);
+  const crafts = craftOptions(ctx, run);
   const selectedUnit =
     selection?.kind === 'unit' ? run.units.find((u) => u.uid === selection.uid) : undefined;
 
@@ -284,6 +289,12 @@ export function BoardEditor({
   };
 
   /** Combine two loose items straight away (spec 0100: no modal). */
+  /** Make an item from any two you own (spec 0101). */
+  const craft = (a: ItemRef, b: ItemRef): void => {
+    if (dispatch({ type: 'craftItem', a, b })) audio.play('coin', { gain: 0.5 });
+    select(null);
+  };
+
   const combine = (a: number, b: number): void => {
     dispatch({ type: 'fuseInventory', a, b });
     select(null);
@@ -534,6 +545,60 @@ export function BoardEditor({
     const pickedInto = selectedItem ? intoTree(ctx.content, selectedItem) : [];
     const itemStrip = (
       <div className="item-strip">
+        {crafts.length > 0 && (
+          /* Spec 0101: everything you can make from the bench and what your units carry, one click each. */
+          <div className="is-ups" aria-label="Items you can make">
+            {(showAllCrafts || crafts.length <= CRAFT_CHIPS ? crafts : crafts.slice(0, CRAFT_CHIPS - 1)).map(
+              (c) => {
+                const part = (ref: ItemRef) => {
+                  const id = itemAt(run, ref) ?? '';
+                  const holder = ref.kind === 'unit' ? run.units.find((u) => u.uid === ref.uid) : undefined;
+                  return {
+                    id,
+                    holder: holder ? (ctx.content.db.units[holder.def]?.name ?? holder.def) : null,
+                  };
+                };
+                const a = part(c.a);
+                const b = part(c.b);
+                const said = (p: { id: string; holder: string | null }): string =>
+                  `${itemName(p.id)}${p.holder ? ` (${p.holder})` : ''}`;
+                return (
+                  <Tip key={c.output} content={<ItemTooltip id={c.output} />}>
+                    <button
+                      type="button"
+                      className="is-up"
+                      aria-label={`Make ${itemName(c.output)} from ${said(a)} and ${said(b)}`}
+                      onClick={() => craft(c.a, c.b)}
+                    >
+                      <span className="isu-parts" aria-hidden="true">
+                        {[a, b].map((p, k) => (
+                          <span key={k} className={`isu-part${p.holder ? ' carried' : ''}`}>
+                            <ItemIcon id={p.id} size={15} tip={false} />
+                          </span>
+                        ))}
+                      </span>
+                      <span className="op" aria-hidden="true">
+                        ▸
+                      </span>
+                      <ItemIcon id={c.output} size={32} tip={false} />
+                    </button>
+                  </Tip>
+                );
+              },
+            )}
+            {crafts.length > CRAFT_CHIPS && (
+              <button
+                type="button"
+                className="is-up is-more"
+                aria-expanded={showAllCrafts}
+                aria-label={showAllCrafts ? 'Show fewer' : `Show ${crafts.length - CRAFT_CHIPS + 1} more`}
+                onClick={() => setShowAllCrafts((v) => !v)}
+              >
+                {showAllCrafts ? '−' : `+${crafts.length - CRAFT_CHIPS + 1}`}
+              </button>
+            )}
+          </div>
+        )}
         <span className="is-title">Items</span>
         <div className="is-grid">
           {run.inventory.map((id, index) => (
@@ -565,32 +630,6 @@ export function BoardEditor({
             <span key={`empty${i}`} className="inv-item empty" />
           ))}
         </div>
-        {upgrades.length > 0 && (
-          /* Spec 0100: every combine your loose items allow, one click each. */
-          <div className="is-ups" aria-label="Upgrades">
-            {upgrades.map((u) => {
-              const a = run.inventory[u.a] ?? '';
-              const b = run.inventory[u.b] ?? '';
-              return (
-                <Tip key={`${a}|${b}`} content={<ItemTooltip id={u.output} />}>
-                  <button
-                    type="button"
-                    className="is-up"
-                    aria-label={`Combine ${itemName(a)} and ${itemName(b)} into ${itemName(u.output)}`}
-                    onClick={() => combine(u.a, u.b)}
-                  >
-                    <ItemIcon id={a} size={22} tip={false} />
-                    <ItemIcon id={b} size={22} tip={false} />
-                    <span className="op" aria-hidden="true">
-                      ▸
-                    </span>
-                    <ItemIcon id={u.output} size={34} tip={false} />
-                  </button>
-                </Tip>
-              );
-            })}
-          </div>
-        )}
         {selectedItem && (pickedFrom || pickedInto.length > 0) && (
           /* Spec 0100: the picked item's recipe both ways, in icons. Partners you hold are lit. */
           <div className="is-card" aria-label={`${itemName(selectedItem)}: recipes`}>

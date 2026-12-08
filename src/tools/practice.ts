@@ -8,13 +8,19 @@ import {
   applyAction,
   choices,
   newRun,
+  teamSize,
+  type BattleUnitSetup,
   type BranchFlavour,
   type GameCtx,
+  type NodeId,
   type NodeType,
+  type OwnedUnit,
   type RunState,
+  type Weather,
 } from '../core';
 import { MINIGAMES } from '../core/minigames';
 import type { MinigameKind } from '../core/run/types';
+import { benchOf, teamOf, type TestSetup } from '../ui/testing';
 import { botStep, type BotLog } from './bot';
 
 type MapGraph = RunState['map'];
@@ -118,4 +124,62 @@ function runToward(ctx: GameCtx, goal: Goal, seed: number, tries: number): RunSt
  */
 export function onlyGameLeft(s: RunState, game: MinigameKind): RunState {
   return { ...s, seenMinigames: MINIGAMES.filter((g) => g !== game) };
+}
+
+/**
+ * The testing area's Watch fight (spec 0101): a practice run standing on the prepare screen of a battle,
+ * with the test's teams. Your warband is the test's player units on their cells with their items, the item
+ * bench is the test's bench, the enemy is the test's enemy units, the ground is open (so every test cell is
+ * free) and there are board slots for every unit. Health is full, so a lost fight never ends the run.
+ * Null when no bot run reaches a battle.
+ */
+export function practiceFight(
+  ctx: GameCtx,
+  setup: TestSetup,
+  seed: number,
+  weather?: Weather,
+): { run: RunState; node: NodeId } | null {
+  const before = runBefore(ctx, 'battle', seed);
+  if (!before) return null;
+  const node = choices(before).find((id) => before.map.nodes[id]?.type === 'battle');
+  if (node === undefined) return null;
+  const r = applyAction(ctx, before, { type: 'chooseNode', node });
+  if (!r.ok) return null;
+  const s = r.state;
+  const prep = s.phase;
+  if (prep.kind !== 'prepare') return null;
+  const player = teamOf(setup, 'player');
+  const units: OwnedUnit[] = player.map((u, i) => ({
+    uid: s.nextUid + i,
+    def: u.def,
+    items: [...u.items],
+    bonus: {},
+    slot: { kind: 'board', x: u.x, y: u.y },
+  }));
+  const enemy: BattleUnitSetup[] = teamOf(setup, 'enemy').map((u) => ({
+    def: u.def,
+    items: [...u.items],
+    cell: { x: u.x, y: u.y },
+  }));
+  const base: RunState = {
+    ...s,
+    units,
+    nextUid: s.nextUid + units.length,
+    inventory: [...benchOf(setup)],
+    health: ctx.config.run.health,
+    away: null,
+    bounty: null,
+    caravan: null,
+    evolution: null,
+    phase: {
+      kind: 'prepare',
+      node,
+      enemy,
+      attempt: prep.attempt,
+      ...(weather ? { fightEvent: { kind: weather } } : {}),
+    },
+  };
+  // Enough board slots for every test unit (the inn's slots, spec 0099, cost nothing to grant).
+  const short = Math.max(0, units.length - teamSize(ctx, base));
+  return { run: { ...base, innSlots: base.innSlots + short }, node };
 }

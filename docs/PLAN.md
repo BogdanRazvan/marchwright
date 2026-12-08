@@ -2977,3 +2977,20 @@ what it is built from and each `+ [partner] ▸ [result]`, partners you hold lit
 the units it fuses with; dropping it on a unit equips it, or fuses at once when that unit holds one
 partner (the Fuse modal only asks with several). Dropping an item on another loose item combines them.
 The Combine modal is gone. No balance change.
+
+## Change: item forge (2026-12-08, spec 0101)
+
+- **Item art:** every item is redrawn in the round 3 style (`src/art/itemArt.ts`, written by
+  `npm run item-art`). Each has an ink outline, shade, sheen, rune glow and glints, inside a bronze relic
+  frame whose backdrop shows the tier.
+- **Items you can make:** a list above the item bench shows everything you can make from loose items and
+  the items your units carry. It uses the new core action `craftItem`: a result made with a carried part
+  stays on that unit.
+- **Testing area:**
+  - It gets an item bench.
+  - Watch fight now opens the real prepare screen as a practice run. After the fight you are back in the
+    fights tab.
+  - The old replay stays as "Instant replay".
+- **Balance:** item stats and effects are unchanged, so there is no balance change.
+- **Later:** the round 3 set's tier 3 and 4 items need recipes with three parts, new effects and a `sim`
+  pass.

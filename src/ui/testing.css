@@ -265,6 +265,30 @@
   cursor: default;
 }
 
+/* The item bench of a practice fight (spec 0101) */
+.ta-bench {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+.ta-bench-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ta-bench-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 48px;
+  align-items: center;
+}
+.ta-bench-list {
+  max-height: 180px;
+}
+
 /* Batch report */
 .ta-report {
   display: flex;

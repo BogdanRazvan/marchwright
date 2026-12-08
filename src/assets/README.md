@@ -16,6 +16,9 @@ content renders without art.
 **Replace art:** drop a file with the same name into the folder (e.g. `items/<itemId>.svg`). No
 code changes. Keep the size above; any format other than `.svg` is not picked up.
 
+**Item art (spec 0101):** items are drawn in `src/art/itemArt.ts` (`ITEM_LOOKS`: a motif and colours per
+item). `npm run item-art` rewrites every `items/<id>.svg` from it; an item without a look gets a placeholder.
+
 **Regenerate placeholders:** `npm run assets` writes any missing files and skips existing ones,
 so hand-made art is never overwritten. `npm run assets -- --force` overwrites everything. The
 generator (`src/tools/genAssets.ts`) takes its colours from `src/ui/theme.ts`.

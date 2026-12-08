@@ -57,12 +57,17 @@ interface GameStore {
    * in the testing area's places tab.
    */
   readonly practiceNode: NodeId | null;
+  /**
+   * A practice run from the testing area's Watch fight (spec 0101): once its fight's result is closed,
+   * won or lost, you are back in the testing area's fights tab.
+   */
+  readonly practiceFight: boolean;
   /** The testing area's tab when it opens: places after a practice run, else fights. */
   readonly testingTab: 'fights' | 'places';
   readonly init: () => Promise<void>;
   readonly startNew: (seed?: number) => void;
   /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */
-  readonly startPractice: (run: RunState, node?: NodeId) => void;
+  readonly startPractice: (run: RunState, node?: NodeId, fight?: boolean) => void;
   readonly continueRun: () => Promise<void>;
   readonly toTitle: () => void;
   /** Delete the saved run and go back to the title (spec 0042). */
@@ -111,6 +116,7 @@ export const useGame = create<GameStore>((set, get) => ({
   pendingFuse: null,
   practice: false,
   practiceNode: null,
+  practiceFight: false,
   testingTab: 'fights',
 
   async init() {
@@ -138,10 +144,11 @@ export const useGame = create<GameStore>((set, get) => ({
       notice: null,
       practice: false,
       practiceNode: null,
+      practiceFight: false,
     });
   },
 
-  startPractice(run, node) {
+  startPractice(run, node, fight = false) {
     set({
       run,
       overlay: null,
@@ -150,6 +157,7 @@ export const useGame = create<GameStore>((set, get) => ({
       notice: null,
       practice: true,
       practiceNode: node ?? null,
+      practiceFight: fight,
     });
   },
 
@@ -157,7 +165,15 @@ export const useGame = create<GameStore>((set, get) => ({
     const raw = await getPlatform().saves.load(SAVE_SLOT);
     const r = loadSave(ctx, raw);
     if (r.ok)
-      set({ run: r.run, overlay: null, selection: null, notice: null, practice: false, practiceNode: null });
+      set({
+        run: r.run,
+        overlay: null,
+        selection: null,
+        notice: null,
+        practice: false,
+        practiceNode: null,
+        practiceFight: false,
+      });
     else {
       await getPlatform().saves.remove(SAVE_SLOT);
       set({ hasSave: false, notice: dropNotice(r.reason, 'Starting fresh.') });
@@ -173,6 +189,7 @@ export const useGame = create<GameStore>((set, get) => ({
       pendingFuse: null,
       practice: false,
       practiceNode: null,
+      practiceFight: false,
     });
     void get().init();
   },
@@ -188,6 +205,7 @@ export const useGame = create<GameStore>((set, get) => ({
         pendingFuse: null,
         practice: false,
         practiceNode: null,
+        practiceFight: false,
       });
       return;
     }
@@ -251,15 +269,15 @@ export const useGame = create<GameStore>((set, get) => ({
       );
     }
     // A practice place left (spec 0089): back on the map past it, so back to the testing area's places tab.
+    // A practice fight (spec 0101): its result closed, won or lost (even a run it ended), so back to the
+    // fights tab.
     const pn = get().practiceNode;
     const s2 = r.state;
+    const fightDone = get().practiceFight && run.phase.kind === 'battle' && s2.phase.kind !== 'battle';
     if (
       get().practice &&
-      pn !== null &&
-      s2.path.includes(pn) &&
-      s2.phase.kind === 'map' &&
-      !s2.site &&
-      !s2.evolution
+      (fightDone ||
+        (pn !== null && s2.path.includes(pn) && s2.phase.kind === 'map' && !s2.site && !s2.evolution))
     ) {
       set({
         run: null,
@@ -268,7 +286,8 @@ export const useGame = create<GameStore>((set, get) => ({
         pendingFuse: null,
         practice: false,
         practiceNode: null,
-        testingTab: 'places',
+        practiceFight: false,
+        testingTab: get().practiceFight ? 'fights' : 'places',
       });
       return true;
     }

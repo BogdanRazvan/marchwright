@@ -4,6 +4,7 @@
  * only theme colours. Existing files are skipped unless --force is passed, so hand-made art is
  * never clobbered.
  */
+import { itemArtSvg } from '../art/itemArt';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -482,7 +483,10 @@ function emit(folder: string, id: string, content: string): void {
 const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : undefined;
 const want = (folder: string): boolean => only === undefined || only === folder;
 
-if (want('items')) for (const it of Object.values(contentDb.items)) emit('items', it.id, itemSvg(it));
+// Spec 0101: items with a hand-drawn look use it; any other item gets the generated icon.
+if (want('items'))
+  for (const it of Object.values(contentDb.items))
+    emit('items', it.id, itemArtSvg(it.id, it.tier) ?? itemSvg(it));
 if (want('nodes')) for (const type of NODE_TYPES) emit('nodes', type, nodeSvg(type));
 if (want('traits')) for (const t of Object.values(contentDb.traits)) emit('traits', t.id, traitSvg(t));
 

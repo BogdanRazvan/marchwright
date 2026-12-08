@@ -2,7 +2,7 @@ import { recipeFor } from '../content';
 import type { GameCtx } from '../context';
 import type { ItemId, UnitUid } from '../ids';
 import { type Draft, fail } from './draft';
-import type { RunState } from './types';
+import type { ItemRef, RunState } from './types';
 
 export type EquipPreview =
   | { readonly kind: 'equip' }
@@ -87,21 +87,65 @@ export function fusionTargets(
   );
 }
 
-/** Loose item pairs that combine (spec 0100): one entry per distinct pair of ids, by first indices. */
-export function inventoryUpgrades(ctx: GameCtx, s: RunState): { a: number; b: number; output: ItemId }[] {
-  const seen = new Set<string>();
-  const out: { a: number; b: number; output: ItemId }[] = [];
-  s.inventory.forEach((ia, a) => {
-    for (let b = a + 1; b < s.inventory.length; b++) {
-      const ib = s.inventory[b];
-      if (ib === undefined) continue;
-      const key = ia < ib ? `${ia}|${ib}` : `${ib}|${ia}`;
-      if (seen.has(key)) continue;
-      const output = recipeFor(ctx.content, ia, ib);
-      if (!output) continue;
-      seen.add(key);
-      out.push({ a, b, output });
+/** The item a ref points at, or undefined. */
+export function itemAt(s: RunState | Draft, ref: ItemRef): ItemId | undefined {
+  if (ref.kind === 'bench') return s.inventory[ref.index];
+  return s.units.find((u) => u.uid === ref.uid)?.items[ref.index];
+}
+
+const sameRef = (a: ItemRef, b: ItemRef): boolean =>
+  a.kind === b.kind && a.index === b.index && (a.kind === 'bench' || (b.kind === 'unit' && a.uid === b.uid));
+
+/**
+ * Combine two items you own (spec 0101). The result takes the slot of a part a unit carried (the first
+ * such part), and the other part is removed; with both parts on the bench it goes on the bench.
+ */
+export function craftItem(ctx: GameCtx, s: Draft, a: ItemRef, b: ItemRef): void {
+  if (sameRef(a, b)) fail('Pick two different items');
+  const ia = itemAt(s, a);
+  const ib = itemAt(s, b);
+  if (ia === undefined || ib === undefined) fail('No such item');
+  const out = recipeFor(ctx.content, ia, ib);
+  if (!out) fail('These items do not combine');
+  const [keep, drop] = a.kind === 'unit' ? [a, b] : [b, a];
+  if (keep.kind === 'unit') {
+    const u = s.units.find((x) => x.uid === keep.uid);
+    if (!u) fail('No such unit');
+    u.items[keep.index] = out;
+    if (drop.kind === 'bench') s.inventory.splice(drop.index, 1);
+    else {
+      const v = s.units.find((x) => x.uid === drop.uid);
+      if (!v) fail('No such unit');
+      v.items.splice(drop.index, 1);
     }
-  });
-  return out;
+  } else {
+    const hi = Math.max(a.index, b.index);
+    const lo = Math.min(a.index, b.index);
+    s.inventory.splice(hi, 1);
+    s.inventory.splice(lo, 1, out);
+  }
+  s.stats.itemsBuilt.push(out);
+}
+
+/**
+ * Everything you can make from the items you own (spec 0101): one entry per result, from the first pair
+ * found, looking at the bench first and then at what each unit carries.
+ */
+export function craftOptions(ctx: GameCtx, s: RunState): { a: ItemRef; b: ItemRef; output: ItemId }[] {
+  const pool: { ref: ItemRef; id: ItemId }[] = [
+    ...s.inventory.map((id, index) => ({ ref: { kind: 'bench' as const, index }, id })),
+    ...s.units.flatMap((u) =>
+      u.items.map((id, index) => ({ ref: { kind: 'unit' as const, uid: u.uid, index }, id })),
+    ),
+  ];
+  const out = new Map<ItemId, { a: ItemRef; b: ItemRef; output: ItemId }>();
+  for (let i = 0; i < pool.length; i++)
+    for (let j = i + 1; j < pool.length; j++) {
+      const p = pool[i];
+      const q = pool[j];
+      if (!p || !q) continue;
+      const output = recipeFor(ctx.content, p.id, q.id);
+      if (output && !out.has(output)) out.set(output, { a: p.ref, b: q.ref, output });
+    }
+  return [...out.values()];
 }
