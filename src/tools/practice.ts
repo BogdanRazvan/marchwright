@@ -127,6 +127,18 @@ export function onlyGameLeft(s: RunState, game: MinigameKind): RunState {
 }
 
 /**
+ * A practice siege started at its fight `fight` (0 the wall, 1 the courtyard, 2 the keep): the run just
+ * walked into the siege is moved to the dialog before that fight, as if the ones before it were won. The
+ * testing area's siege picker (spec 0104), so the courtyard and the keep can be tried without winning
+ * the way there. Unchanged when the run is not at a siege's first fight.
+ */
+export function atSiegeFight(s: RunState, fight: 0 | 1 | 2): RunState {
+  const ph = s.phase;
+  if (fight === 0 || ph.kind !== 'prepare' || !ph.siege) return s;
+  return { ...s, phase: { kind: 'siege', ...ph.siege, fight } };
+}
+
+/**
  * The testing area's Watch fight (spec 0101): a practice run standing on the prepare screen of a battle,
  * with the test's teams. Your warband is the test's player units on their cells with their items, the item
  * bench is the test's bench, the enemy is the test's enemy units, the ground is open (so every test cell is

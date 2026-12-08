@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { createGameCtx } from '../src/content';
 import { applyAction, choices, type NodeType } from '../src/core';
 import { LEGEND_ORDER } from '../src/ui/format';
-import { branchIsNext, onlyGameLeft, placeIsNext, runBefore, runToFork } from '../src/tools/practice';
+import {
+  atSiegeFight,
+  branchIsNext,
+  onlyGameLeft,
+  placeIsNext,
+  runBefore,
+  runToFork,
+} from '../src/tools/practice';
 
 // Spec 0089: the testing area's places tab can reach every kind of place on the map.
 describe('practice runs', () => {
@@ -44,6 +51,35 @@ describe('practice runs', () => {
       // A fork: the side path's first place and at least one other road.
       expect(picks.some((n) => n?.branch?.flavour === flavour)).toBe(true);
       expect(picks.length).toBeGreaterThan(1);
+    }
+  });
+});
+
+describe('practice siege picker (spec 0104)', () => {
+  const ctx = createGameCtx();
+  const intoSiege = () => {
+    const run = runBefore(ctx, 'siege', 1);
+    expect(run).not.toBeNull();
+    const node = choices(run!).find((id) => run!.map.nodes[id]?.type === 'siege')!;
+    const r = applyAction(ctx, run!, { type: 'chooseNode', node });
+    if (!r.ok) throw new Error(r.error);
+    return r.state;
+  };
+
+  it('starts the siege at the courtyard or the keep, the dialog before that fight', () => {
+    const s = intoSiege();
+    expect(atSiegeFight(s, 0)).toBe(s);
+    for (const fight of [1, 2] as const) {
+      const at = atSiegeFight(s, fight);
+      expect(at.phase.kind).toBe('siege');
+      if (at.phase.kind !== 'siege') continue;
+      expect(at.phase.fight).toBe(fight);
+      // Going on from there fights that very fight.
+      const r = applyAction(ctx, at, { type: 'siegeNext' });
+      if (!r.ok) throw new Error(r.error);
+      const ph = r.state.phase;
+      expect(ph.kind === 'prepare' || ph.kind === 'battle').toBe(true);
+      if (ph.kind === 'prepare' || ph.kind === 'battle') expect(ph.siege?.fight).toBe(fight);
     }
   });
 });

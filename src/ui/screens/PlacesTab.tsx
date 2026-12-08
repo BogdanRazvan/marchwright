@@ -7,8 +7,9 @@ import { useState } from 'react';
 import { applyAction, choices, type BranchFlavour, type NodeType } from '../../core';
 import { MINIGAMES } from '../../core/minigames';
 import type { MinigameKind } from '../../core/run/types';
-import { onlyGameLeft, runBefore, runToFork } from '../../tools/practice';
-import { LEGEND_ORDER, nodeLabel, scoutLine } from '../format';
+import { atSiegeFight, onlyGameLeft, runBefore, runToFork } from '../../tools/practice';
+import { SIEGE_STAGES } from '../../core';
+import { LEGEND_ORDER, nodeLabel, scoutLine, SIEGE_FIGHTS } from '../format';
 import { useGame } from '../store';
 import { PaperPlace } from './MapScreen';
 import { GAMES } from './MinigameScreen';
@@ -19,9 +20,12 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
   const [missing, setMissing] = useState<string | null>(null);
   // The game place opens a picker first: one of the 11 games, or any.
   const [picking, setPicking] = useState(false);
+  // The siege opens a picker too (spec 0104): start at the wall, the courtyard or the keep.
+  const [pickingSiege, setPickingSiege] = useState(false);
 
-  const tryPlace = (type: NodeType, game?: MinigameKind): void => {
+  const tryPlace = (type: NodeType, game?: MinigameKind, siegeFight: 0 | 1 | 2 = 0): void => {
     setPicking(false);
+    setPickingSiege(false);
     setBusy(type);
     setMissing(null);
     // Let the button show it is working before the bot plays (a few hundred ms at most).
@@ -37,7 +41,7 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
       // Straight in: the place is among the next picks; a toll it cannot pay leaves it on the map, lit.
       const node = choices(run).find((id) => run.map.nodes[id]?.type === type);
       const r = node !== undefined ? applyAction(ctx, run, { type: 'chooseNode', node }) : null;
-      startPractice(r?.ok ? r.state : run, node);
+      startPractice(r?.ok ? atSiegeFight(r.state, siegeFight) : run, node);
     }, 30);
   };
 
@@ -81,8 +85,14 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
             key={type}
             className="ta-place plate"
             disabled={busy !== null}
-            aria-expanded={type === 'minigame' ? picking : undefined}
-            onClick={() => (type === 'minigame' ? setPicking(!picking) : tryPlace(type as NodeType))}
+            aria-expanded={type === 'minigame' ? picking : type === 'siege' ? pickingSiege : undefined}
+            onClick={() =>
+              type === 'minigame'
+                ? (setPicking(!picking), setPickingSiege(false))
+                : type === 'siege'
+                  ? (setPickingSiege(!pickingSiege), setPicking(false))
+                  : tryPlace(type as NodeType)
+            }
           >
             <svg width={64} height={64} viewBox="-34 -34 68 68" aria-hidden="true">
               <PaperPlace id={`ta-${type}`} type={type} r={28} raised still />
@@ -108,6 +118,23 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
             {MINIGAMES.map((g) => (
               <button key={g} className="btn" title={GAMES[g].rules} onClick={() => tryPlace('minigame', g)}>
                 {GAMES[g].title.replace(/^The /, '')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {pickingSiege && (
+        <div className="ta-games plate" role="group" aria-label="Pick a siege fight">
+          <b>Start at which fight?</b>
+          <div className="ta-games-list">
+            {SIEGE_STAGES.map((stage, i) => (
+              <button
+                key={stage}
+                className="btn"
+                title={SIEGE_FIGHTS[stage].line}
+                onClick={() => tryPlace('siege', undefined, i as 0 | 1 | 2)}
+              >
+                {SIEGE_FIGHTS[stage].name.replace(/^The /, '')}
               </button>
             ))}
           </div>
