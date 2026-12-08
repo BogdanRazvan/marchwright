@@ -29,6 +29,7 @@ npm run stars                    # each evolution's step over its base, and same
 npm run comps                    # teams by number of tanks: stacking tanks must not pay
 npm run power                    # each unit's power in mixed teams against its cost peers
 npm run battle -- --seed 3       # one headless battle
+npm run pit -- --runs 500        # Fighting Pit: greedy drafter against the opponent, 45 to 55%
 ```
 
 ## Specs

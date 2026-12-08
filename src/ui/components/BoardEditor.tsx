@@ -96,7 +96,7 @@ function readDrag(e: DragEvent): DragPayload | null {
 
 /**
  * Board + bench + inventory management. Supports drag-and-drop and click-to-select then
- * click-to-place for both units and items. Used by prepare, warband, shop and
+ * click-to-place for both units and items. Used by prepare, warband and
  * battle result screens.
  */
 /** Full layout with a recruit rail (spec 0057): layout px kept clear under the board. */
@@ -107,7 +107,7 @@ const RAIL_ROOM = 230;
  */
 const RECRUITS_AT: 'top' | 'edge' = 'top';
 /** Option D: layout px the top band covers (under the line pill), and the corner controls below. */
-const SHOP_TOP = 258;
+const OFFERS_TOP = 258;
 const CORNER_ROOM = 80;
 
 export function BoardEditor({
@@ -126,7 +126,7 @@ export function BoardEditor({
   showTraits?: boolean;
   /**
    * 'panel' (warband): the board in a framed panel between side columns.
-   * 'full' (before a fight, shop): laid out like the battle screen, the board filling the window
+   * 'full' (before a fight): laid out like the battle screen, the board filling the window
    * with the title, synergies, selected unit, items and controls floating over its edges.
    */
   variant?: 'panel' | 'full';
@@ -134,7 +134,7 @@ export function BoardEditor({
   title?: ReactNode;
   action?: ReactNode;
   notice?: ReactNode;
-  /** Full layout: the offers (recruits, the shop's wares), shown in the bottom dock over the controls. */
+  /** Full layout: the offers (recruits), shown in the bottom dock over the controls. */
   panel?: ReactNode;
   /**
    * Full layout (spec 0057): nodes placed along the board edge opposite the bench (the recruit row
@@ -419,7 +419,7 @@ export function BoardEditor({
             ? 'Glowing units hold an item this fuses with.'
             : 'Click a unit to equip, or another item to combine.'
           : run.inventory.length === 0
-            ? 'No loose items. Components come from battles, shops and treasure.'
+            ? 'No loose items. Components come from battles, the inn and treasure.'
             : 'Drag an item onto a unit, or click it, then a unit.'}
       </div>
     </div>
@@ -680,7 +680,7 @@ export function BoardEditor({
           benchEndLit={dragKind === 'unit' ? (barrelOver ? 2 : 1) : 0}
           benchEndSplash={splash?.n ?? 0}
           {...(rail && RECRUITS_AT === 'top'
-            ? { insetTop: SHOP_TOP, insetBottom: CORNER_ROOM, fitInsetBottom: CORNER_ROOM }
+            ? { insetTop: OFFERS_TOP, insetBottom: CORNER_ROOM, fitInsetBottom: CORNER_ROOM }
             : rail
               ? {
                   rail,
@@ -779,7 +779,7 @@ export function BoardEditor({
           )}
           {rail && RECRUITS_AT === 'top' && (
             /* Option D: the recruits in one band under the line pill. */
-            <div className="prep-shop-top">
+            <div className="prep-offers-top">
               <div className="pst-rail">{rail}</div>
               {/* Items sit in the top band beside Reroll; the barrel sells the picked unit. */}
               <div className="prep-float in-band">{itemStrip}</div>

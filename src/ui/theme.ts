@@ -41,7 +41,7 @@ export const factionColors: Record<string, string> = {
 export const nodeColors: Record<string, string> = {
   battle: '#b3a688',
   elite: '#c4473a',
-  shop: '#d9a441',
+  pit: '#c2703d', // spec 0105: a raised fist over the sand
   event: '#8c7bb8',
   rest: '#6fb36a',
   treasure: '#e0c25a',
@@ -54,7 +54,6 @@ export const nodeColors: Record<string, string> = {
   // Spec 0059 step 4.
   bounty: '#b0322a', // a nailed notice with a red seal
   siege: '#9a7a5a', // a tower under fire
-  caravan: '#c9964a', // a cart
   watchtower: '#6f8fa8', // a tower with an eye
   minigame: '#5aa08a', // a die and a cup (spec 0059 step 5)
   hoard: '#d9b043', // a crowned chest of coins (spec 0060)

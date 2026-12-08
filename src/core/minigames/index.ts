@@ -4,6 +4,7 @@
  */
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
+import type { NodeId } from '../ids';
 import type { MapNode } from '../map/types';
 import { addMods } from '../scalar';
 import { fail, type Draft } from '../run/draft';
@@ -14,10 +15,25 @@ import { wound } from './common';
 import { gauntletWave, rollGauntlet, stopGauntlet } from './gauntlet';
 import { finishPanel, isPanelGame, PANEL_GAMES, playPanel, rollPanel, stepPanel } from './panel';
 import { playPuzzle, rollPuzzle } from './puzzle';
+import { pitCanLeave, pitPhase, rollPit } from './pit';
 import { playWager, rollWager } from './wager';
 
-/** All 11 (spec 0059 steps 5 and 6): the warband games, then the panel games. */
-export const MINIGAMES: readonly MinigameKind[] = ['wager', 'puzzle', 'gauntlet', 'brawl', ...PANEL_GAMES];
+/**
+ * The games a minigame place rolls (spec 0059 steps 5 and 6): the warband games, then the panel games. The
+ * wager game lives at the Fighting Pit now (spec 0105), so the place never rolls it.
+ */
+export const MINIGAMES: readonly MinigameKind[] = ['puzzle', 'gauntlet', 'brawl', ...PANEL_GAMES];
+
+/** A Fighting Pit's choice (spec 0105): join the draft, or the wager game on two AI teams. */
+export function enterPitMode(ctx: GameCtx, s: Draft, act: ActDef, nodeId: NodeId, mode: 'join' | 'wager'): void {
+  const node = s.map.nodes[nodeId];
+  if (!node) fail('Unknown node');
+  if (mode === 'join') {
+    s.phase = mut<Phase>(pitPhase(nodeId, rollPit(ctx, s, act, node)));
+    return;
+  }
+  s.phase = mut<Phase>({ kind: 'minigame', node: nodeId, game: 'wager', setup: rollWager(ctx, s, act, node), state: { stage: 'intro' } });
+}
 
 export function enterMinigame(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): void {
   const unplayed = MINIGAMES.filter((g) => !s.seenMinigames.includes(g));
@@ -26,7 +42,6 @@ export function enterMinigame(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode
   if (!s.seenMinigames.includes(game)) s.seenMinigames.push(game);
   const roll = (): MinigameSetup => {
     if (isPanelGame(game)) return rollPanel(ctx, s, game, node);
-    if (game === 'wager') return rollWager(ctx, s, act, node);
     if (game === 'puzzle') return rollPuzzle(ctx, s, act, node);
     if (game === 'gauntlet') return rollGauntlet(ctx, s, act, node);
     return rollBrawl(ctx, s, act, node);
@@ -49,8 +64,9 @@ export function minigameChoose(
   const stage = ph.state.stage;
   switch (a.choice) {
     case 'leave':
+      if (ph.game === 'pit' && stage !== 'done' && !pitCanLeave(ph)) fail('Your bet is placed: fight it out');
       if (stage === 'between') fail('Stop first');
-      if (stage === 'playing') fail('Finish the game first');
+      if (stage === 'playing' && ph.game !== 'pit') fail('Finish the game first');
       s.phase = { kind: 'map' };
       return;
     case 'stop':
@@ -62,6 +78,7 @@ export function minigameChoose(
       return;
     case 'play':
       if (stage !== 'intro') fail('Already played');
+      if (ph.game === 'pit') fail('Draft your side, then fight');
       if (isPanelGame(ph.game)) playPanel(s, ph);
       else if (ph.game === 'wager') playWager(ctx, s, ph, a.side, a.bet);
       else if (ph.game === 'puzzle') playPuzzle(s, ph);

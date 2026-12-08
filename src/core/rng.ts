@@ -15,18 +15,20 @@ export interface Rng {
   state(): number;
 }
 
-/** Independent streams so that, for example, rerolling a shop never changes the map or a battle. */
-/** `places` rolls place offers (prisoners, bands, quests) and `minigames` the games (spec 0059). */
-export type RngStream = 'map' | 'draft' | 'rewards' | 'shop' | 'events' | 'enemies' | 'places' | 'minigames';
+/** Independent streams so that, for example, rolling an inn never changes the map or a battle. */
+/** `pit` rolls the Fighting Pit's table and coin (spec 0105). `places` rolls place offers (prisoners, bands, quests) and `minigames` the games (spec 0059). */
+export type RngStream =
+  'map' | 'draft' | 'rewards' | 'offers' | 'events' | 'enemies' | 'places' | 'minigames' | 'pit';
 export const RNG_STREAMS: readonly RngStream[] = [
   'map',
   'draft',
   'rewards',
-  'shop',
+  'offers',
   'events',
   'enemies',
   'places',
   'minigames',
+  'pit',
 ];
 
 export function createRng(seed: number): Rng {

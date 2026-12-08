@@ -1,12 +1,12 @@
 import type { TerrainGrid } from '../terrain';
 import type { BattleInput, BattleUnitSetup, SiegeStage } from '../battle/types';
-import type { EventId, ItemId, NodeId, TraitId, UnitId, UnitUid } from '../ids';
+import type { Cell, EventId, ItemId, NodeId, TraitId, UnitId, UnitUid } from '../ids';
 import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 
-export const RUN_STATE_VERSION = 16;
+export const RUN_STATE_VERSION = 17;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -28,7 +28,8 @@ export interface OwnedUnit {
 }
 
 /** The warband minigames (spec 0059 step 5), fought out on the battle screen. */
-export type WarbandGame = 'wager' | 'puzzle' | 'gauntlet' | 'brawl';
+/** `pit` (spec 0105): the Fighting Pit's draft, played at a pit node, never rolled by a minigame place. */
+export type WarbandGame = 'wager' | 'puzzle' | 'gauntlet' | 'brawl' | 'pit';
 /** The panel minigames (spec 0059 step 6): quick games of skill or luck on a parchment panel. */
 export type PanelGame = 'archery' | 'bones' | 'memory' | 'shell' | 'arrows' | 'catapult' | 'bridge';
 /** Every minigame (spec 0059 steps 5 and 6). */
@@ -58,6 +59,16 @@ export type MinigameSetup =
    * you have too few: never one on one).
    */
   | { readonly game: 'brawl'; readonly house: readonly BattleUnitSetup[]; readonly units: readonly UnitUid[] }
+  /**
+   * The Fighting Pit (spec 0105): one table of fighters and items both sides draft from, and who picks
+   * first (a seeded coin flip).
+   */
+  | {
+      readonly game: 'pit';
+      readonly fighters: readonly UnitId[];
+      readonly items: readonly ItemId[];
+      readonly first: PitSide;
+    }
   /** Archery (spec 0059 step 6): each shot's target, its start in the lane (0 to 1) and lane crossings a second. */
   | {
       readonly game: 'archery';
@@ -88,6 +99,8 @@ export interface MinigameState {
   readonly stage: 'intro' | 'playing' | 'between' | 'done';
   /** The bet placed: on which side, how much (already taken from your gold). */
   readonly bet?: { readonly side: 0 | 1; readonly amount: number };
+  /** The Fighting Pit's draft (spec 0105): table indexes each side took, and whose turn it is. */
+  readonly draft?: PitDraft;
   /** The unit you play with (gauntlet). */
   readonly unit?: UnitUid;
   /** The units you brawl with (spec 0092). */
@@ -109,6 +122,19 @@ export interface MinigameState {
   /** How it ended, and what it paid (gold counts a won bet's stake back). */
   readonly outcome?: 'won' | 'lost' | 'refund' | 'stopped';
   readonly paid?: { readonly gold: number; readonly item: ItemId | null };
+}
+
+/** A side in the Fighting Pit (spec 0105). */
+export type PitSide = 'you' | 'them';
+/** What one side drafted: indexes into the pit's `fighters` and `items`. */
+export interface PitPicks {
+  readonly fighters: readonly number[];
+  readonly items: readonly number[];
+}
+export interface PitDraft {
+  readonly you: PitPicks;
+  readonly them: PitPicks;
+  readonly turn: PitSide;
 }
 
 export interface MinigamePhase {
@@ -137,8 +163,6 @@ export type PlaceRoll =
     }
   /** A bounty board (spec 0059 step 4): the elite it names, the place its seal marks. */
   | { readonly kind: 'contract'; readonly target: NodeId | null }
-  /** A caravan (spec 0059 step 4): the shop its cart is bound for, the place its cart marks. */
-  | { readonly kind: 'cart'; readonly shop: NodeId | null }
   /** A watchtower (spec 0059 step 4): how many floors ahead it shows. */
   | { readonly kind: 'tower'; readonly floors: number }
   /** A hoard (spec 0060): the gold, the items to pick from, or the unit it holds. */
@@ -230,7 +254,7 @@ export interface HealthLoss {
   readonly total: number;
 }
 
-export type ShopOffer =
+export type Offer =
   | { readonly kind: 'unit'; readonly id: UnitId; readonly price: number; readonly sold: boolean }
   | { readonly kind: 'item'; readonly id: ItemId; readonly price: number; readonly sold: boolean };
 
@@ -239,7 +263,7 @@ export type ShopOffer =
  * cost and where the run goes after it. Absent: a plain map battle.
  */
 export type BattleContext =
-  'prisoner' | 'encounter' | 'duel' | 'bounty' | 'siege' | 'wager' | 'puzzle' | 'gauntlet' | 'brawl';
+  'prisoner' | 'encounter' | 'duel' | 'bounty' | 'siege' | 'wager' | 'puzzle' | 'gauntlet' | 'brawl' | 'pit';
 
 /** Minigame fights (spec 0059 step 5): they never cost health. */
 export const MINIGAME_CONTEXTS: ReadonlySet<BattleContext> = new Set([
@@ -247,6 +271,7 @@ export const MINIGAME_CONTEXTS: ReadonlySet<BattleContext> = new Set([
   'puzzle',
   'gauntlet',
   'brawl',
+  'pit',
 ]);
 
 /** An event, or a place built on one (spec 0059): `rolled` holds what the place rolled on arrival. */
@@ -343,21 +368,15 @@ export type Phase =
       readonly gold: number;
       readonly cards: readonly SiegePrizeCard[];
     }
-  | {
-      readonly kind: 'shop';
-      readonly node: NodeId;
-      readonly offers: readonly ShopOffer[];
-      readonly rerolls: number;
-      /** The caravan was delivered here (spec 0059 step 4): prices halved, one combined item free. */
-      readonly caravan?: boolean;
-    }
+  /** A Fighting Pit (spec 0105) before you choose: join the draft, or wager on two AI teams. */
+  | { readonly kind: 'pit'; readonly node: NodeId }
   | EventPhase
   | { readonly kind: 'rest'; readonly node: NodeId }
   /** An inn (spec 0099): meals, two hires, the peddler's items and one board slot. No reroll. */
   | {
       readonly kind: 'inn';
       readonly node: NodeId;
-      readonly offers: readonly ShopOffer[];
+      readonly offers: readonly Offer[];
       readonly slot: { readonly price: number; readonly sold: boolean };
     }
   /** A detour's event (spec 0096): already applied, shown until you go on. */
@@ -413,8 +432,6 @@ export interface RunState {
   readonly away: AwayUnit | null;
   /** An open bounty: the elite you promised to beat (spec 0059 step 4). One at a time. */
   readonly bounty: { readonly target: NodeId } | null;
-  /** The caravan's cart you carry, and the shop it is bound for (spec 0059 step 4). */
-  readonly caravan: { readonly shop: NodeId } | null;
   /** What a watchtower saw on the places ahead, used when you arrive (spec 0059 step 4). */
   readonly scouted: Readonly<Record<NodeId, Scouted>>;
   /** Minigames played this run (spec 0059 step 5): a place rolls an unplayed one while any remain. */
@@ -483,8 +500,17 @@ export type PlayerAction =
   | { readonly type: 'recruitReroll' }
   | { readonly type: 'recruitLock' }
   | { readonly type: 'pickItem'; readonly index: number }
-  | { readonly type: 'shopBuy'; readonly index: number }
-  | { readonly type: 'shopReroll' }
+  /** The Fighting Pit (spec 0105): join the draft or wager; the bet (0 watches); a pick; the fight. */
+  | { readonly type: 'pitMode'; readonly mode: 'join' | 'wager' }
+  | { readonly type: 'pitBet'; readonly bet: number }
+  | { readonly type: 'pitPick'; readonly kind: 'fighter' | 'item'; readonly index: number }
+  | {
+      readonly type: 'pitFight';
+      /** One cell on your half per drafted fighter, in draft order. */
+      readonly cells: readonly Cell[];
+      /** Per drafted fighter, indexes into your drafted items (at most `run.itemSlots` each). */
+      readonly items: readonly (readonly number[])[];
+    }
   | { readonly type: 'restChoose'; readonly choice: 'heal' | 'boost' }
   /** Spec 0099: buy this many hot meals, one inn offer, or the inn's board slot. */
   | { readonly type: 'innEat'; readonly meals: number }

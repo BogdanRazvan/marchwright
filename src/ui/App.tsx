@@ -1,4 +1,5 @@
 import { InnScreen } from './screens/InnScreen';
+import { PitChooseScreen } from './screens/PitScreen';
 import { useEffect, type ReactNode } from 'react';
 import { audio, music, type TrackId } from '../audio';
 import { SoundControl } from './components/SoundControl';
@@ -23,7 +24,6 @@ import {
   ActClearedScreen,
   PrepareScreen,
   RestScreen,
-  ShopScreen,
   SummaryScreen,
   TreasureScreen,
 } from './screens/Screens';
@@ -63,8 +63,8 @@ function PhaseScreen() {
       return <PrepareScreen />;
     case 'battle':
       return <BattleScreen />;
-    case 'shop':
-      return <ShopScreen />;
+    case 'pit':
+      return overMap(<PitChooseScreen />);
     case 'event':
       // The event opens as a dialog over the act map (spec 0090); the map behind can't be used.
       return (
@@ -213,7 +213,7 @@ function useSound(): void {
 }
 
 /**
- * The menu and sound buttons. Screens that fill the window (map, fight, prep, shop) reach past the
+ * The menu and sound buttons. Screens that fill the window (map, fight, prep) reach past the
  * letterboxed stage, so the buttons follow the window's corner there, like those screens' controls.
  */
 function CornerButtons({ fill, children }: { fill: boolean; children: ReactNode }) {
@@ -238,10 +238,10 @@ function GameFrame({ fill, children }: { fill: boolean; children: ReactNode }) {
 
 export function App() {
   const hasRun = useGame((s) => s.run !== null);
-  // The fight, the board before it, its result and the shop fill the window: no top bar on those.
+  // The fight, the board before it, its result fill the window: no top bar on those.
   const inBattle = useGame((s) => {
     const kind = s.run?.phase.kind;
-    return kind === 'battle' || kind === 'prepare' || kind === 'shop';
+    return kind === 'battle' || kind === 'prepare';
   });
   // The fight carries menu and sound in its command rail (spec 0086): no corner buttons there.
   const inFight = useGame((s) => s.run?.phase.kind === 'battle');

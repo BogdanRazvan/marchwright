@@ -36,13 +36,13 @@
 
 /* Fight! (spec 0070 E): the placement panels slide off the board before the fight takes over the view.
    `translate` composes with each panel's own transform. */
-.prep-screen :is(.prep-shop-top, .prep-rail, .lineup-pill, .prep-unit-card),
+.prep-screen :is(.prep-offers-top, .prep-rail, .lineup-pill, .prep-unit-card),
 .prep-screen :is(.prep-dockbar, .prep-corner, .prep-float) {
   transition:
     translate 0.24s cubic-bezier(0.5, 0, 0.75, 0),
     opacity 0.24s ease-in;
 }
-.to-battle .prep-screen :is(.prep-shop-top, .prep-rail, .lineup-pill, .prep-unit-card) {
+.to-battle .prep-screen :is(.prep-offers-top, .prep-rail, .lineup-pill, .prep-unit-card) {
   translate: 0 -140%;
   opacity: 0;
 }

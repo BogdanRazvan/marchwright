@@ -3134,3 +3134,32 @@ pay (`bribeMult`), rounded: 4 gold where a battle pays 7, and it keeps that shar
   Siege fights unchanged (86.3%, 80.1%, 79.6%).
 - **Match model:** not run. It measures unit matches, which the bribe does not touch, and its files
   hold your uncommitted edits.
+
+## Change: the Fighting Pit replaces the shop (2026-12-09, spec 0105)
+
+The shop sold units and items much like the inn. It is gone, and so is the caravan that promised a
+cheaper one. In its place, with the shop's weight (8) and floors (2 to 20), stands the Fighting Pit:
+join a draft against the pit's own picker (6 to 16 fighters and 2 to 8 items, even counts, one star
+level and cost band by floor) and bet 0, 3, 6 or 9 gold on your side, or play the old wager game there.
+The wager game no longer rolls at the minigame place. The Gilded Road is lined with pits now; the calm
+side path opens with a rest alone. Old saves are dropped (version 17).
+
+- **The opponent** (`npm run pit`, 500 pits, a greedy drafter with no counter picks): one setting when
+  it picks first (counter 0, noise 0.15) and one when it picks second (counter 2, noise 0), as the
+  first pick is worth about 10 points. Greedy drafter wins 51.0% overall, 50.2% going first, 51.7% going
+  second, 46.0% on 1 star tables and 54.3% on 2 star tables (target 45 to 55% each).
+- **Before and after** (`npm run sim -- --runs 500`, seeds 1 to 500):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 34.4% | 40.0% |
+| Act 1 cleared | 44.8% | 49.8% |
+| Act 2 cleared, of those who reached it | 76.8% | 80.3% |
+
+  Act 1 sits right at the 5 point edge of AC-11b, upward: the bot spent shop gold on extra copies, and
+  without the shop that gold goes to the inn. Not tuned down; it needs your call.
+- **Map:** the Gilded Road's boost stays 12; it still fills 35% of its lane with pits, and fights still
+  fill 55% of open floors. A bounty no longer marks an elite that sits at a fork beside a side path's
+  elite (neither could be rerolled).
+- **Match model:** not run. It measures unit matches, which this change does not touch, and its files
+  hold your uncommitted edits.

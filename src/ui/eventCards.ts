@@ -22,7 +22,6 @@ export function choiceKind(c: EventChoice): { kind: string; icon: IconName } {
   if (has('fight')) return { kind: 'Fight', icon: 'swords' };
   if (has('sendAway')) return { kind: 'Quest', icon: 'banner' };
   if (has('markTarget')) return { kind: 'Bounty', icon: 'banner' };
-  if (has('takeCart')) return { kind: 'Cart', icon: 'coin' };
   if (has('scout')) return { kind: 'Scout', icon: 'book' };
   if (has('recruit') || has('trade')) return { kind: 'Join', icon: 'banner' };
   if (c.outcomes.some((o) => o.kind === 'health' && o.amount < 0)) return { kind: 'Blood', icon: 'heart' };

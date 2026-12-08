@@ -27,8 +27,8 @@ describe('practice runs', () => {
   });
 
   it('gives the same run for the same seed', () => {
-    const a = runBefore(ctx, 'shop', 11);
-    const b = runBefore(ctx, 'shop', 11);
+    const a = runBefore(ctx, 'pit', 11);
+    const b = runBefore(ctx, 'pit', 11);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
   it('the game picker walks into the game it names', () => {

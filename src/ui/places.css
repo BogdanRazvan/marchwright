@@ -12,7 +12,7 @@
   justify-content: center;
   align-items: center;
 }
-/* A unit tile, in the recruit card's look (shop cards design pick D): a frame in its rarity colour
+/* A unit tile, in the recruit card's look (recruit cards design pick D): a frame in its rarity colour
    (--rc, set by rarityVars) with the rarity named on a label astride the top edge (.rc-rarity). */
 .place-unit {
   position: relative;
@@ -197,18 +197,14 @@
 .siege-fights li:not(.held):not(.next) {
   opacity: 0.7;
 }
-/* Promise targets of spec 0059 step 4, as rings (spec 0063): a bounty's red double ring, the caravan's
-   dashed gold ring; thicker while the promise is yours. */
+/* Promise targets of spec 0059 step 4, as rings (spec 0063): a bounty's red double ring; thicker while
+   the promise is yours. */
 .map-target circle {
   fill: none;
   stroke-width: 1.6;
 }
 .map-target.bounty circle {
   stroke: #b0322a;
-}
-.map-target.caravan circle {
-  stroke: #a87418;
-  stroke-dasharray: 5 3;
 }
 .map-target.held circle {
   stroke-width: 2.8;
@@ -238,10 +234,6 @@
 .map-dock-seen .seen-items {
   display: inline-flex;
   gap: 1px;
-}
-.tb-cart {
-  display: inline-flex;
-  align-items: center;
 }
 .bg-banked,
 .bg-bounty {
@@ -523,9 +515,6 @@
 }
 .quest-bang.bounty .quest-body {
   fill: #b0322a;
-}
-.quest-bang.caravan .quest-body {
-  fill: #c8901e;
 }
 .quest-bang.camp .quest-body {
   fill: #3f6e34;

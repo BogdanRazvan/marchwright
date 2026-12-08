@@ -215,14 +215,6 @@ export const events: Record<string, EventDef> = {
     place: 'bounty',
     roll: { kind: 'contracts' },
   },
-  place_caravan: {
-    id: 'place_caravan',
-    title: 'A Stalled Caravan',
-    text: 'A merchant caravan waits by the road, one cart short of a driver. Take it to their shop ahead and they will make it worth your while.',
-    choices: [],
-    place: 'caravan',
-    roll: { kind: 'cart' },
-  },
   place_watchtower: {
     id: 'place_watchtower',
     title: 'The Watchtower',

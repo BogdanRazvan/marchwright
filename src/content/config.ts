@@ -197,7 +197,6 @@ export const config: GameConfig = {
       rerollCost: 1,
     },
   },
-  shop: { unitSlots: 4, itemSlots: 2, componentPrice: 5, rerollCost: 1 },
   rest: { heal: 20, boardBoostPct: { maxHp: 8, attackDamage: 8 } },
   // Places (spec 0059). Step 3: quests, prisoners and encounters.
   places: {
@@ -214,7 +213,15 @@ export const config: GameConfig = {
       woundFloors: 3,
     },
     // Spec 0099: the inn. Tuned with `npm run sim`.
-    inn: { meal: { heal: 10, price: 3 }, units: 2, components: 2, items: 1, itemPrice: 12, slotPrice: 7 },
+    inn: {
+      meal: { heal: 10, price: 3 },
+      units: 2,
+      components: 2,
+      componentPrice: 5,
+      items: 1,
+      itemPrice: 12,
+      slotPrice: 7,
+    },
     bounty: { gold: 15, itemTier: 2, forfeit: 8 },
     // Spec 0104: the wall, the courtyard and the keep. Tuned with `npm run sim`.
     siege: {
@@ -228,7 +235,27 @@ export const config: GameConfig = {
       catapult: { unit: 'trebuchet', damagePct: 60 },
       lordBonusPct: 70,
     },
-    caravan: { priceMult: 0.5, itemTier: 2 },
+    // Spec 0105: the Fighting Pit. The opponent is tuned with `npm run pit`.
+    pit: {
+      fighters: [6, 8, 10, 12, 14, 16],
+      items: [2, 4, 6, 8],
+      bets: [3, 6, 9],
+      payMult: 2,
+      stars: [
+        { from: 1, stars: 1 },
+        { from: 10, stars: 2 },
+      ],
+      costBands: [
+        { from: 1, cost: [1, 2] },
+        { from: 6, cost: [2, 3] },
+        { from: 11, cost: [3, 4] },
+      ],
+      itemTier: [
+        { from: 1, tier: 1 },
+        { from: 8, tier: 2 },
+      ],
+      ai: { first: { counterWeight: 0, noise: 0.15 }, second: { counterWeight: 2, noise: 0 } },
+    },
     watchtower: { floors: 4 },
     // Spec 0060: the prize at the end of a risky branch; gold grows with the act floor.
     hoard: {

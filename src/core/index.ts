@@ -68,6 +68,19 @@ export {
 export { SIEGE_STAGES, siegeGoesOn, siegeRules, siegeTestInput } from './run/siege';
 export { formation, ringPlace } from './run/siegeLayout';
 export { wagerPayout } from './minigames/wager';
+export {
+  autoPitPlacement,
+  bestPick,
+  draftDone,
+  pickBlocked as pitPickBlocked,
+  pitBets,
+  pitCanLeave,
+  pitHalf,
+  placementBlocked,
+  rollPit,
+  opponentPick,
+} from './minigames/pit';
+export { MINIGAMES } from './minigames';
 export { championStars } from './minigames/brawl';
 export { isSkillGame, scoreRange, shellCoin, skillReward } from './minigames/panel';
 export { teamPower, unitPower } from './run/power';

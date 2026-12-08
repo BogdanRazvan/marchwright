@@ -7,8 +7,8 @@ export interface Toll {
   readonly amount: number;
 }
 
-/** A promise a place makes about a later one: a quest camp, a bounty target, the caravan's shop. */
-export type MarkKind = 'camp' | 'bounty' | 'caravan';
+/** A promise a place makes about a later one: a quest camp, a bounty target. */
+export type MarkKind = 'camp' | 'bounty';
 
 /** What a hoard holds (spec 0060), rolled with the map; the amount resolves on arrival. */
 export type HoardPrize = 'gold' | 'item' | 'unit';

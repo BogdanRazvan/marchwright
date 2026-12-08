@@ -1,5 +1,5 @@
 /**
- * Places built on events (spec 0059 steps 3 and 4): quests, prisoners, encounters, bounties, caravans and
+ * Places built on events (spec 0059 steps 3 and 4): quests, prisoners, encounters, bounties and
  * watchtowers. A place rolls its offer on
  * arrival (kept in the event phase), and its choices are made from that roll, so a reload shows the same
  * place. The fights it offers are started by run.ts; this module rolls, words and settles the rest.
@@ -27,7 +27,7 @@ import {
   teamSize,
 } from './roster';
 import { mut, stream } from './stream';
-import type { EventPhase, OwnedUnit, PlaceRoll, RunState, Scouted, ShopOffer, Slot } from './types';
+import type { EventPhase, OwnedUnit, PlaceRoll, RunState, Scouted, Slot } from './types';
 
 type State = RunState | Draft;
 
@@ -55,11 +55,9 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
       return rollPrisoner(ctx, s, node);
     case 'band':
       return rollBand(ctx, s, node);
-    // Spec 0059 step 4: only one bounty and one cart at a time, so with one open the place has none.
+    // Spec 0059 step 4: only one bounty at a time, so with one open the place has none.
     case 'contracts':
       return { kind: 'contract', target: s.bounty ? null : markedBy(s, node.id, 'bounty') };
-    case 'cart':
-      return { kind: 'cart', shop: s.caravan ? null : markedBy(s, node.id, 'caravan') };
     case 'tower':
       return { kind: 'tower', floors: ctx.config.places.watchtower.floors };
     case 'hoard':
@@ -265,7 +263,6 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
   if (r.kind === 'quests') return [...r.quests.map((id) => questChoice(ctx, id)), LEAVE];
   if (r.kind === 'prisoner') return prisonerChoices(ctx, r.unit, r.guards);
   if (r.kind === 'contract') return contractChoices(ctx, s, r.target);
-  if (r.kind === 'cart') return cartChoices(ctx, s, r.shop);
   if (r.kind === 'tower') return [towerChoice(r.floors)];
   if (r.kind === 'hoard') return hoardChoices(ctx, s, r);
   const node = s.map.nodes[ph.node];
@@ -287,21 +284,6 @@ function contractChoices(ctx: GameCtx, s: State, target: NodeId | null): EventCh
       label: `Take the contract: beat the elite on floor ${t.floor} for ${b.gold} gold and a combined item. Lose to it or pass it by, and you pay ${b.forfeit} gold`,
       result: 'You put your name to the notice. The red rings on the map mark your quarry.',
       outcomes: [{ kind: 'markTarget' }],
-    },
-    LEAVE,
-  ];
-}
-
-function cartChoices(ctx: GameCtx, s: State, shop: NodeId | null): EventChoice[] {
-  const c = ctx.config.places.caravan;
-  const t = shop !== null ? s.map.nodes[shop] : undefined;
-  if (!t) return [LEAVE];
-  const pct = Math.round((1 - c.priceMult) * 100);
-  return [
-    {
-      label: `Take the cart to the shop on floor ${t.floor}: ${pct}% off every price there and a combined item free. A lost battle or a missed shop loses it`,
-      result: 'The carter hands you the reins. The cart on the map marks the shop it is bound for.',
-      outcomes: [{ kind: 'takeCart' }],
     },
     LEAVE,
   ];
@@ -674,7 +656,7 @@ function questRewards(
   return evolving;
 }
 
-// ---------------------------------------------------------------- bounty and caravan (spec 0059 step 4)
+// ---------------------------------------------------------------- bounty (spec 0059 step 4)
 
 /** An open bounty is lost: its forfeit in gold (or all you have if less), never health. Returns what it took. */
 export function forfeitBounty(ctx: GameCtx, s: Draft): number {
@@ -685,8 +667,7 @@ export function forfeitBounty(ctx: GameCtx, s: Draft): number {
 }
 
 /**
- * Before a place opens: an open bounty whose target's floor you reach elsewhere is forfeit, and a cart
- * whose shop's floor you reach elsewhere is lost.
+ * Before a place opens: an open bounty whose target's floor you reach elsewhere is forfeit.
  */
 export function promisesPassed(ctx: GameCtx, s: Draft, id: NodeId): void {
   const node = s.map.nodes[id];
@@ -696,20 +677,6 @@ export function promisesPassed(ctx: GameCtx, s: Draft, id: NodeId): void {
     return target !== id && (!t || node.floor >= t.floor);
   };
   if (s.bounty && passed(s.bounty.target)) forfeitBounty(ctx, s);
-  if (s.caravan && passed(s.caravan.shop)) s.caravan = null;
-}
-
-/** A delivered caravan's shop: every price times `priceMult`, rounded up. */
-export function caravanPrices(ctx: GameCtx, offers: readonly ShopOffer[]): ShopOffer[] {
-  const m = ctx.config.places.caravan.priceMult;
-  return offers.map((o) => ({ ...o, price: Math.ceil(o.price * m) }));
-}
-
-/** The caravan's free item: one of `itemTier`, from the rewards stream. Null when there is none. */
-export function caravanGift(ctx: GameCtx, s: Draft): ShopOffer | null {
-  const pool = itemPool(ctx, ctx.config.places.caravan.itemTier);
-  if (!pool.length) return null;
-  return { kind: 'item', id: stream(s, 'rewards', (r) => r.pick(pool)), price: 0, sold: false };
 }
 
 // ---------------------------------------------------------------- watchtower (spec 0059 step 4)

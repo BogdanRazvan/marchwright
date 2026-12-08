@@ -1,6 +1,6 @@
 # Marchwright
 
-A single-player roguelike autobattler. Climb a branching map of battles, elites, shops, events, rest
+A single-player roguelike autobattler. Climb a branching map of battles, elites, fighting pits, events, rest
 sites and treasure to the act boss. Position your units before each fight, equip and combine items,
 then watch the battle resolve on its own. Two acts are playable: beat act 1's boss and the warband
 marches on into act 2, The Eastern Road (floors 16 to 30), ending at the Iron Shogun. After each battle you get recruit points for that round only, to spend on
@@ -29,6 +29,7 @@ npm run dev          # http://localhost:5173
 | `npm run check`                         | typecheck + lint + tests                                                  |
 | `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--json out.json`)  |
 | `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                  |
+| `npm run pit -- --runs 500`             | Fighting Pit: a greedy drafter's win rate against the pit's opponent      |
 | `npm run factions [-- --trait ember]`   | Faction power report: each tier as team power %, checked against budget   |
 | `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches                |
 | `npm run stars [-- --faction templars]` | Star balance: each evolution's step over its base, and same star spread   |
@@ -63,8 +64,8 @@ tests/
   any browser API, and it never calls `Math.random`, `Date` or `Math.pow/exp/sin`. ESLint enforces
   this on `src/core/**`, and `tests/purity.test.ts` checks it as well.
 - **Determinism.** All randomness goes through a seeded mulberry32 RNG. A run keeps one RNG state per
-  stream (`map`, `draft`, `rewards`, `shop`, `events`, `enemies`), so rerolling a shop can't change
-  the map. Battle seeds are `hash(runSeed, nodeId, attempt)`. The same seed and the same decisions
+  stream (`map`, `draft`, `rewards`, `offers`, `events`, `enemies`, `pit` and more), so rolling an inn's
+  offers can't change the map. Battle seeds are `hash(runSeed, nodeId, attempt)`. The same seed and the same decisions
   give the same run, byte for byte.
 - **Fixed-timestep battles.** `simulate(input, ctx)` runs at 20 ticks per second and returns a typed
   event stream (`unitMoved`, `attack`, `abilityCast`, `damage`, `heal`, `shield`, `statusApplied`,
@@ -199,7 +200,7 @@ stat curves) and append it to `acts` in `src/content/index.ts`.
 
 `npm run sim -- --runs 500` plays full runs with a deliberately naive bot. It takes duplicates, then
 the highest tier; fields its strongest units with melee in front; fuses items greedily; and prefers
-treasure, then battle, shop and event nodes (rest when hurt), over elites. The report shows win
+treasure, then battle, event and pit nodes (rest when hurt), over elites. The report shows win
 rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. Act 1 is tuned so
 this bot clears it in roughly 25 to 32% of runs, and about half of those also win act 2 (see
 `docs/PLAN.md` for the latest numbers).

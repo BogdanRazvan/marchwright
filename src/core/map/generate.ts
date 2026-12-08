@@ -23,17 +23,16 @@ const PROMISES: Partial<
   >
 > = {
   bounty: { mark: 'bounty', kinds: ['elite'], min: 2, max: 6 },
-  caravan: { mark: 'caravan', kinds: ['shop'], min: 2, max: 5 },
 };
 
 /** Places a road into may carry a (health) toll. */
 const TOLLABLE = new Set<NodeType>(['treasure', 'prisoner', 'watchtower']);
 /** Kinds a fork's reroll never lands on: they make promises or belong to branches. */
-const NO_REROLL = new Set<NodeType>(['quest', 'hoard', 'bounty', 'caravan']);
+const NO_REROLL = new Set<NodeType>(['quest', 'hoard', 'bounty']);
 /** Kinds tried, in order, when a fork's reroll finds nothing in the act's weights. */
 /** The kinds that count as fights for the map's share of them (spec 0060 AC-2). */
 const FIGHTS = new Set<NodeType>(['battle', 'elite', 'event']);
-const FORK_FALLBACK: readonly NodeType[] = ['battle', 'event', 'minigame', 'shop', 'elite', 'encounter'];
+const FORK_FALLBACK: readonly NodeType[] = ['battle', 'event', 'minigame', 'pit', 'elite', 'encounter'];
 
 /** A side branch: it leaves lane `lane` on floor `depart` and runs `length` places on `row`. */
 interface Branch {
@@ -341,12 +340,12 @@ export function generateMap(
     if (fixedFloors[n.floor + 1] === 'rest') banned.add('rest'); // the next floor is all rests
     for (const p of parents.get(n.id) ?? []) {
       const t = nodes[p]?.type;
-      if (t === 'shop' || t === 'rest') banned.add(t);
+      if (t === 'rest') banned.add(t);
     }
     // Children count once typed (all start as battles, so untyped ones never ban anything).
     for (const c of n.next) {
       const t = nodes[c]?.type;
-      if (t === 'shop' || t === 'rest') banned.add(t);
+      if (t === 'rest') banned.add(t);
     }
     return banned;
   };
@@ -401,12 +400,11 @@ export function generateMap(
       // A quest's camp is the branch's last place.
       if (fl.id === 'quest' && i === ids.length - 1 && ids[0]) n.mark = { kind: 'camp', from: ids[0] };
     } else {
-      // A calm branch leaving here opens with a shop or a rest, so the lane place takes neither.
+      // A calm branch leaving here opens with a rest, so the lane place takes none (spec 0105: a pit is not calm).
       for (const c of n.next) {
         const kid = nodes[c];
         if (kid?.branch && branchPlaces.get(kid.branch.id)?.[0] === c)
-          for (const k of flavours[kid.branch.flavour].signature)
-            if (k === 'shop' || k === 'rest') banned.add(k);
+          for (const k of flavours[kid.branch.flavour].signature) if (k === 'rest') banned.add(k);
       }
       const allowed = laneEntries(n, banned);
       const apart = allowed.filter(([t]) => !siblings.has(t));
@@ -416,14 +414,24 @@ export function generateMap(
     typed.add(n.id);
   }
 
-  // Promise marks: each bounty or caravan marks a place it can reach in its window, or becomes a battle.
+  // Promise marks: each bounty marks a place it can reach in its window, or becomes a battle.
   for (const n of ordered) {
     const promise = PROMISES[n.type];
     if (!promise) continue;
+    // A marked place can't be rerolled, so it must not sit at a fork beside a branch place of its kind:
+    // neither could move and the fork would lead to two of one kind (spec 0060 AC-9).
+    const besideFixedTwin = (t: Draft): boolean =>
+      (parents.get(t.id) ?? []).some((p) =>
+        (nodes[p]?.next ?? []).some((c) => c !== t.id && nodes[c]?.type === t.type && !!nodes[c]?.branch),
+      );
     const targets = [...reachWithin(nodes, n.id, promise.max)]
       .map((id) => nodes[id] as Draft)
       .filter(
-        (t) => t.floor - n.floor >= promise.min && promise.kinds.includes(t.type) && t.mark === undefined,
+        (t) =>
+          t.floor - n.floor >= promise.min &&
+          promise.kinds.includes(t.type) &&
+          t.mark === undefined &&
+          !besideFixedTwin(t),
       )
       .sort((a, b) => a.floor - b.floor || a.col - b.col);
     if (targets.length) rng.pick(targets).mark = { kind: promise.mark, from: n.id };

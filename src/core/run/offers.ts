@@ -1,7 +1,7 @@
 import type { GameCtx } from '../context';
 import type { ItemId, UnitId } from '../ids';
 import type { Rng } from '../rng';
-import type { ShopOffer } from './types';
+import type { Offer } from './types';
 
 /** Units that can be offered: unlocked 1 star player units, optionally of one rarity or one cost. */
 export function playerUnitPool(ctx: GameCtx, only: { rarity?: number; cost?: number } = {}): UnitId[] {
@@ -57,42 +57,25 @@ export function rollItemOffer(ctx: GameCtx, count: number, rng: Rng, tier = 1): 
 }
 
 /** An inn's offer (spec 0099): its units at their cost, components, and tier 2 items. */
-export function rollInn(ctx: GameCtx, floor: number, rng: Rng): ShopOffer[] {
+export function rollInn(ctx: GameCtx, floor: number, rng: Rng): Offer[] {
   const { inn } = ctx.config.places;
-  const units: ShopOffer[] = rollUnitOffer(ctx, floor, inn.units, rng).map((id) => ({
+  const units: Offer[] = rollUnitOffer(ctx, floor, inn.units, rng).map((id) => ({
     kind: 'unit',
     id,
     price: (ctx.content.db.units[id]?.cost ?? 1) * ctx.config.units.goldPerCost,
     sold: false,
   }));
-  const parts: ShopOffer[] = rollItemOffer(ctx, inn.components, rng).map((id) => ({
+  const parts: Offer[] = rollItemOffer(ctx, inn.components, rng).map((id) => ({
     kind: 'item',
     id,
-    price: ctx.config.shop.componentPrice,
+    price: inn.componentPrice,
     sold: false,
   }));
-  const items: ShopOffer[] = rollItemOffer(ctx, inn.items, rng, 2).map((id) => ({
+  const items: Offer[] = rollItemOffer(ctx, inn.items, rng, 2).map((id) => ({
     kind: 'item',
     id,
     price: inn.itemPrice,
     sold: false,
   }));
   return [...units, ...parts, ...items];
-}
-
-export function rollShop(ctx: GameCtx, floor: number, rng: Rng): ShopOffer[] {
-  const { shop, units } = ctx.config;
-  const unitOffers: ShopOffer[] = rollUnitOffer(ctx, floor, shop.unitSlots, rng).map((id) => ({
-    kind: 'unit',
-    id,
-    price: (ctx.content.db.units[id]?.cost ?? 1) * units.goldPerCost,
-    sold: false,
-  }));
-  const itemOffers: ShopOffer[] = rollItemOffer(ctx, shop.itemSlots, rng).map((id) => ({
-    kind: 'item',
-    id,
-    price: shop.componentPrice,
-    sold: false,
-  }));
-  return [...unitOffers, ...itemOffers];
 }

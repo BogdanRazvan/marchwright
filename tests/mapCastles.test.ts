@@ -52,8 +52,11 @@ describe('siege castles on the map', () => {
       for (const town of NAMES.town) expect(scene.land).not.toContain(`${town} Castle`);
       for (const c of found) {
         const cy = c.foot - CASTLE_RY;
-        // Beside a siege node: one is close by.
-        expect(siegePlaces.some((p) => Math.hypot(p.x - c.x, p.y - cy) < 280)).toBe(true);
+        // Beside a siege node: within the placement search's outer ring (330 on a crowded map).
+        expect(
+          Math.min(...siegePlaces.map((p) => Math.hypot(p.x - c.x, p.y - cy))),
+          `seed ${i + 1} ${W}x${H}`,
+        ).toBeLessThanOrEqual(331);
         // Off every place.
         for (const p of input.places)
           expect(Math.hypot(p.x - c.x, p.y - cy)).toBeGreaterThan(p.r + CASTLE_RY);

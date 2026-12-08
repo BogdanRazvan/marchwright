@@ -251,7 +251,7 @@ export const useGame = create<GameStore>((set, get) => ({
     // Spec 0098: a second loss in a row pays a little more.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.lossStreak)
       get().showToast(`Loss streak: +${run.phase.reward.lossStreak} gold`);
-    // Spec 0059 step 4: a bounty or a cart lost, a cart delivered.
+    // Spec 0059 step 4: a bounty lost.
     if (run.bounty && !r.state.bounty) {
       const ph = run.phase;
       const paid = ph.kind === 'battle' && ph.won && ph.node === run.bounty.target;
@@ -259,14 +259,6 @@ export const useGame = create<GameStore>((set, get) => ({
         get().showToast(
           `The bounty is forfeit: you pay ${ctx.config.places.bounty.forfeit} gold or all you have`,
         );
-    }
-    if (run.caravan && !r.state.caravan) {
-      const delivered = r.state.phase.kind === 'shop' && r.state.phase.caravan;
-      get().showToast(
-        delivered
-          ? 'The caravan arrives: lower prices and a free combined item'
-          : 'The caravan’s cart is lost',
-      );
     }
     // A practice place left (spec 0089): back on the map past it, so back to the testing area's places tab.
     // A practice fight (spec 0101): its result closed, won or lost (even a run it ended), so back to the

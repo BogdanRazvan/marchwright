@@ -73,7 +73,7 @@ export function marchFloor(s: Pick<RunState, 'map' | 'site'>, floor: number): nu
 
 /** Events a site may hold (AC-4): the act's, minus any that make a promise. */
 export function siteEvents(ctx: GameCtx, pool: readonly EventId[]): EventId[] {
-  const promise = new Set(['markTarget', 'takeCart', 'sendAway']);
+  const promise = new Set(['markTarget', 'sendAway']);
   return pool.filter((id) => {
     const e = ctx.content.db.events[id];
     return e !== undefined && !e.place && !e.choices.some((c) => c.outcomes.some((o) => promise.has(o.kind)));

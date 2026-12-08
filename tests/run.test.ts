@@ -216,34 +216,6 @@ describe('run flow', () => {
     expect(err({ ...resting, health: 100 }, { type: 'restChoose', choice: 'heal' })).toMatch(/full health/);
   });
 
-  it('shop: buy, reroll, and gold checks', () => {
-    let s = withRoster([unit('genin', bench(0))], { gold: 20 });
-    const node = Object.values(s.map.nodes).find((n) => n.type === 'shop')!;
-    s = {
-      ...s,
-      path: [],
-      phase: {
-        kind: 'shop',
-        node: node.id,
-        offers: [
-          { kind: 'unit', id: 'squire', price: 3, sold: false },
-          { kind: 'item', id: 'whetstone', price: 5, sold: false },
-          { kind: 'unit', id: 'daimyo', price: 99, sold: false },
-        ],
-        rerolls: 0,
-      },
-    };
-    s = ok(s, { type: 'shopBuy', index: 0 });
-    s = ok(s, { type: 'shopBuy', index: 1 });
-    expect(s.gold).toBe(12);
-    expect(s.inventory).toEqual(['whetstone']);
-    expect(err(s, { type: 'shopBuy', index: 0 })).toMatch(/Not for sale/);
-    expect(err(s, { type: 'shopBuy', index: 2 })).toMatch(/gold/);
-    s = ok(s, { type: 'shopReroll' });
-    expect(s.gold).toBe(11);
-    if (s.phase.kind === 'shop') expect(s.phase.rerolls).toBe(1);
-  });
-
   it('events apply outcomes and require a choice before leaving', () => {
     let s = withRoster([unit('genin', bench(0))], { gold: 3 });
     const node = Object.values(s.map.nodes).find((n) => n.type === 'event')!;
@@ -374,15 +346,15 @@ describe('recruiting before the battle (spec 0037)', () => {
 });
 
 describe('evolution', () => {
-  const shopWith = (s: RunState, id: string): RunState => {
-    const node = Object.values(s.map.nodes).find((n) => n.type === 'shop')!;
+  const innWith = (s: RunState, id: string): RunState => {
+    const node = Object.values(s.map.nodes).find((n) => n.type === 'inn')!;
     return {
       ...s,
       phase: {
-        kind: 'shop',
+        kind: 'inn',
         node: node.id,
         offers: [{ kind: 'unit', id, price: 3, sold: false }],
-        rerolls: 0,
+        slot: { price: 99, sold: true },
       },
     };
   };
@@ -417,7 +389,7 @@ describe('evolution', () => {
       ],
       { gold: 10 },
     );
-    s = ok(shopWith(s, 'scout'), { type: 'shopBuy', index: 0 }, two);
+    s = ok(innWith(s, 'scout'), { type: 'innBuy', index: 0 }, two);
     expect(s.evolution?.from).toBe('scout');
     expect(s.evolution?.options).toEqual(['knight', 'blade_priest']);
     // Nothing else can happen until the player chooses.
@@ -458,7 +430,7 @@ describe('evolution', () => {
         };
         bought += 2;
       }
-      s = ok(shopWith(s, def), { type: 'shopBuy', index: 0 });
+      s = ok(innWith(s, def), { type: 'innBuy', index: 0 });
       bought++;
       // One upgrade option evolves at once; two wait for the player's pick.
       while (s.evolution) s = ok(s, { type: 'chooseEvolution', index: 0 });
@@ -478,7 +450,7 @@ describe('evolution', () => {
     const ones = [2, 3].map((i) => unit(one, bench(i)));
     const filler = [4, 5, 6, 7].map((i) => unit(i % 2 ? 'foot_archer' : 'monk', bench(i)));
     let s = withRoster([...twos, ...ones, ...filler], { gold: 10 });
-    s = ok(shopWith(s, one), { type: 'shopBuy', index: 0 });
+    s = ok(innWith(s, one), { type: 'innBuy', index: 0 });
     // Single option lines evolve at once: three 1 stars -> a 2 star (three of those now) -> a 3 star.
     expect(s.evolution).toBeNull();
     const u = s.units.find((x) => x.def === three);
@@ -492,7 +464,7 @@ describe('evolution', () => {
   it('blocks acquiring with a full bench when nothing evolves', () => {
     const full = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => unit(i % 2 ? 'foot_archer' : 'knight', bench(i)));
     const s = withRoster(full, { gold: 10 });
-    expect(err(shopWith(s, 'monk'), { type: 'shopBuy', index: 0 })).toMatch(/Bench is full/);
+    expect(err(innWith(s, 'monk'), { type: 'innBuy', index: 0 })).toMatch(/Bench is full/);
   });
 
   it('selling refunds gold by cost and returns items', () => {

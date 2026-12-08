@@ -10,14 +10,12 @@ import {
   type UnitId,
 } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
-import { FightFlag, LeaveFlag } from '../components/FightFlag';
+import { FightFlag } from '../components/FightFlag';
 import { FightEventChip, FightEventDialog } from '../components/FightEventDialog';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, ItemTooltip, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
 import { MapDialog } from '../components/MapDialog';
 import { Tip } from '../components/Tip';
-import { formatMods } from '../format';
-import { tierColors } from '../theme';
 import { useGame } from '../store';
 import { lineOf } from '../hoverLine';
 
@@ -275,151 +273,6 @@ export function TreasureScreen() {
         Leave it
       </button>
     </MapDialog>
-  );
-}
-
-/**
- * A component on sale in the shop's recruit band: shaped like a recruit card (spec 0056, shop cards
- * design pick D), framed in its tier colour with its kind on the ribbon, its stat, and the price medallion.
- */
-function ShopItemCard({
-  id,
-  price,
-  sold,
-  short,
-  need,
-  disabled,
-  onClick,
-  index,
-}: {
-  id: ItemId;
-  price: number;
-  sold: boolean;
-  short: boolean;
-  need: number;
-  disabled: boolean;
-  onClick: () => void;
-  index: number;
-}) {
-  const { ctx } = useGame();
-  const it = ctx.content.db.items[id];
-  const tier = it?.tier ?? 1;
-  const kind = tier === 1 ? 'Component' : `Tier ${tier}`;
-  return (
-    <Tip content={<ItemTooltip id={id} />}>
-      <button
-        className={`recruit-card shop-item ${sold ? 'spent' : ''}`}
-        onClick={onClick}
-        disabled={disabled}
-        style={{ '--rc': tierColors[tier - 1] ?? tierColors[0] ?? '#9c9282', '--i': index } as CSSProperties}
-        aria-label={`${it?.name ?? id}, ${kind}, ${it ? formatMods(it.stats).join(', ') : ''}, ${price} gold${sold ? '. Bought' : short ? `. Need ${need} more gold` : ''}`}
-      >
-        <span className="rc-rarity">{kind}</span>
-        <span className="rc-stage">
-          <ItemIcon id={id} size={72} tip={false} />
-        </span>
-        <span className="rc-name">{it?.name}</span>
-        <span className="rc-stat">{it ? formatMods(it.stats).join(', ') : ''}</span>
-        <span className={`rc-cost ${short ? 'short' : ''}`}>
-          {sold ? (
-            'Bought'
-          ) : (
-            <>
-              <Gold amount={price} size={16} />
-              {short && need > 0 && <span className="rc-need">need {need}</span>}
-            </>
-          )}
-        </span>
-      </button>
-    </Tip>
-  );
-}
-
-/**
- * The shop: laid out like the battle prep screen (spec 0057, option D). The wares sit in the same
- * band at the top centre as the recruits, units as recruit cards and components beside them, with
- * Reroll at the end; Leave sits in the corner.
- */
-export function ShopScreen() {
-  const { ctx, run, dispatch } = useGame();
-
-  if (!run || run.phase.kind !== 'shop') return null;
-  const ph = run.phase;
-  const node = run.map.nodes[ph.node];
-  const rerollCost = ctx.config.shop.rerollCost;
-
-  const rail = [
-    ...ph.offers.map((o, i) =>
-      o.kind === 'unit' ? (
-        <RecruitCard
-          key={`${o.id}-${i}`}
-          def={o.id}
-          index={i}
-          cost={o.price}
-          owned={ownedCopies(o.id)}
-          inLine={lineCopies(o.id)}
-          evolves={mergeNote(o.id)?.startsWith('Evolves') ?? false}
-          traits={recruitTraits(o.id)}
-          sold={o.sold}
-          short={!o.sold && o.price > run.gold}
-          need={o.price - run.gold}
-          disabled={o.sold || run.gold < o.price || !canAcquire(ctx, run, o.id)}
-          onClick={() => dispatch({ type: 'shopBuy', index: i })}
-          drag={`offer:${i}`}
-        />
-      ) : (
-        <ShopItemCard
-          key={`${o.id}-${i}`}
-          id={o.id}
-          index={i}
-          price={o.price}
-          sold={o.sold}
-          short={!o.sold && o.price > run.gold}
-          need={o.price - run.gold}
-          disabled={o.sold || run.gold < o.price}
-          onClick={() => dispatch({ type: 'shopBuy', index: i })}
-        />
-      ),
-    ),
-    <button
-      key="reroll"
-      className="rail-big rail-reroll"
-      disabled={run.gold < rerollCost}
-      aria-label={`Reroll for ${rerollCost} gold`}
-      onClick={() => dispatch({ type: 'shopReroll' })}
-    >
-      <Icon name="reroll" size={28} />
-      <span>Reroll</span>
-      <span className="rr-cost">
-        <Gold amount={rerollCost} size={14} />
-      </span>
-    </button>,
-  ];
-
-  return (
-    <BoardEditor
-      variant="full"
-      title={
-        <div className="battle-title">
-          <span className="bt-kind">Shop</span>
-          <span className="bt-floor">Floor {node?.floor}</span>
-        </div>
-      }
-      rail={rail}
-      onOfferDrop={(index, slot) => buyAt({ type: 'shopBuy', index }, slot)}
-      action={<LeaveFlag onLeave={() => dispatch({ type: 'leaveNode' })} />}
-      keys={
-        <>
-          <div className="key-row">
-            <kbd>Click</kbd>{' '}
-            <span>A unit joins your line (the bench once it is full); a component goes to your items</span>
-          </div>
-          <div className="key-row">
-            <kbd>Drag</kbd> <span>A unit straight to a spot</span>
-          </div>
-        </>
-      }
-    />
   );
 }
 

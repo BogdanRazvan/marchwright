@@ -584,7 +584,7 @@ export function TraitChips({
   );
 }
 
-/** Offer card used by draft, rewards, the shop and evolution. */
+/** Offer card used by draft, rewards, the inn and evolution. */
 export function UnitCard({
   def,
   onClick,
@@ -679,7 +679,7 @@ export interface RecruitTrait {
 }
 
 /**
- * A recruit offer (specs 0056, 0057; shop cards design pick D): a frame in its rarity colour with the
+ * A recruit offer (specs 0056, 0057; recruit cards design pick D): a frame in its rarity colour with the
  * rarity named on a corner ribbon, the figure, name, faction and class as icons with synergy pips,
  * and the price on a coin medallion across the bottom edge. Owned copies stay in the label.
  */
@@ -781,7 +781,7 @@ export function RecruitCard({
           </span>
         ))}
       </span>
-      {/* The price on a coin medallion across the bottom edge (shop cards design pick D). */}
+      {/* The price on a coin medallion across the bottom edge (recruit cards design pick D). */}
       <span className={`rc-cost ${short ? 'short' : ''}`}>
         {sold ? (
           'Recruited'
@@ -798,13 +798,13 @@ export function RecruitCard({
 
 const RARITY_NAME = ['Common', 'Rare', 'Unique', 'Legendary'];
 
-/** A unit tile's rarity frame colour (shop cards design pick D), for `--rc` on the tile. */
+/** A unit tile's rarity frame colour (recruit cards design pick D), for `--rc` on the tile. */
 export function rarityVars(def: UnitId): CSSVars {
   const r = ctx.content.db.units[def]?.rarity ?? 1;
   return { '--rc': rarityColors[r - 1] ?? rarityColors[0] ?? '#9c9282' };
 }
 
-/** The rarity named on a ribbon in a unit tile's top-left corner (shop cards design pick D). */
+/** The rarity named on a ribbon in a unit tile's top-left corner (recruit cards design pick D). */
 export function RarityRibbon({ def }: { def: UnitId }) {
   const r = ctx.content.db.units[def]?.rarity ?? 1;
   return <span className="rc-rarity">{RARITY_NAME[r - 1]}</span>;

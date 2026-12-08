@@ -152,7 +152,7 @@ export interface GameConfig {
      * evolved characters keep their base character's rarity.
      */
     readonly rarities: readonly string[];
-    /** Gold per point of unit cost (shop prices and selling). */
+    /** Gold per point of unit cost (inn prices and selling). */
     readonly goldPerCost: number;
     /** Sell refund = cost * goldPerCost * this (1: a unit sells for what it cost, 2026-12-07). */
     readonly sellRefund: number;
@@ -188,12 +188,6 @@ export interface GameConfig {
       /** More on a loss that follows another loss (spec 0098): the second in a row and after. */
       readonly lossStreakGold: number;
     };
-  };
-  readonly shop: {
-    readonly unitSlots: number;
-    readonly itemSlots: number;
-    readonly componentPrice: number;
-    readonly rerollCost: number;
   };
   readonly rest: {
     /** Health a rest heals, up to `run.health`. */
@@ -234,9 +228,10 @@ export interface GameConfig {
     readonly inn: {
       /** A hot meal: health it heals and its gold price. It can be bought any number of times. */
       readonly meal: { readonly heal: number; readonly price: number };
-      /** One star units on offer (at their cost), components (at `shop.componentPrice`), tier 2 items. */
+      /** One star units on offer (at their cost), components (at `componentPrice`), tier 2 items. */
       readonly units: number;
       readonly components: number;
+      readonly componentPrice: number;
       readonly items: number;
       /** Gold price of each tier 2 item. */
       readonly itemPrice: number;
@@ -271,11 +266,22 @@ export interface GameConfig {
       /** The lord's extra health and attack damage in %, on top of the floor's scaling. */
       readonly lordBonusPct: number;
     };
-    readonly caravan: {
-      /** Prices at the cart's shop are multiplied by this, rounded up. */
-      readonly priceMult: number;
-      /** The shop also gives one item of this tier free. */
-      readonly itemTier: number;
+    /** The Fighting Pit (spec 0105). Rows apply from act floor `from` on, the last one that fits. */
+    readonly pit: {
+      /** Table sizes, one picked per visit: fighters and items (even counts, half to each side). */
+      readonly fighters: readonly number[];
+      readonly items: readonly number[];
+      /** Bets you may place; 0 (watching) is always allowed. A win pays `bet × payMult`. */
+      readonly bets: readonly number[];
+      readonly payMult: number;
+      readonly stars: readonly { readonly from: number; readonly stars: number }[];
+      readonly costBands: readonly { readonly from: number; readonly cost: readonly [number, number] }[];
+      readonly itemTier: readonly { readonly from: number; readonly tier: number }[];
+      /**
+       * The opponent: weight of what a pick denies you, and the noise on each pick's score (0 to 1). One
+       * setting when it picks first and one when it picks second, as the first pick is worth about 10 points.
+       */
+      readonly ai: { readonly first: PitAi; readonly second: PitAi };
     };
     readonly watchtower: {
       /** Floors ahead a watchtower shows. */
@@ -367,4 +373,10 @@ export interface AilmentRule {
   readonly movingMult?: number;
   /** Frost: a target counts as chilled (Hew, Shatter, Fimbulwinter) from this many stacks. */
   readonly chilledAt?: number;
+}
+
+/** How the Fighting Pit's opponent drafts (spec 0105). */
+export interface PitAi {
+  readonly counterWeight: number;
+  readonly noise: number;
 }

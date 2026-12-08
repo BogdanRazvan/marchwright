@@ -8,7 +8,16 @@ import type { NodeType } from '../src/core/defs';
 const assetsDir = fileURLToPath(new URL('../src/assets/', import.meta.url));
 const has = (folder: string, id: string): boolean => existsSync(`${assetsDir}${folder}/${id}.svg`);
 
-const nodeTypes: readonly NodeType[] = ['battle', 'elite', 'shop', 'event', 'rest', 'treasure', 'boss', 'excursion'];
+const nodeTypes: readonly NodeType[] = [
+  'battle',
+  'elite',
+  'pit',
+  'event',
+  'rest',
+  'treasure',
+  'boss',
+  'excursion',
+];
 
 describe('asset files', () => {
   it.each(Object.keys(contentDb.items))('item %s has art', (id) => expect(has('items', id)).toBe(true));

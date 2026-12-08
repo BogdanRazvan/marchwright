@@ -1,4 +1,4 @@
-import { canAcquire, teamSize, type ShopOffer } from '../../core';
+import { canAcquire, teamSize, type Offer } from '../../core';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, rarityName, UnitPortrait, UnitTooltip } from '../components/info';
 import { MapDialog } from '../components/MapDialog';
@@ -31,14 +31,14 @@ export function InnScreen() {
     return run.gold < cost ? `Need ${cost - run.gold} more gold` : null;
   };
   /** Why an offer can't be bought now, or null. */
-  const offerWhy = (o: ShopOffer): string | null => {
+  const offerWhy = (o: Offer): string | null => {
     if (o.sold) return o.kind === 'unit' ? 'Hired' : 'Bought';
     if (run.gold < o.price) return `Need ${o.price - run.gold} more gold`;
     if (o.kind === 'unit' && !canAcquire(ctx, run, o.id)) return 'Bench is full';
     return null;
   };
   const rows = ph.offers.map((o, i) => ({ o, i }));
-  const offerRow = ({ o, i }: { o: ShopOffer; i: number }) => {
+  const offerRow = ({ o, i }: { o: Offer; i: number }) => {
     const why = offerWhy(o);
     const unit = o.kind === 'unit' ? ctx.content.db.units[o.id] : undefined;
     const item = o.kind === 'item' ? ctx.content.db.items[o.id] : undefined;

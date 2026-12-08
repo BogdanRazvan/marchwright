@@ -674,13 +674,15 @@ function drawFresh(inp: SceneryInput): Scenery {
       const angles = [
         -90, 90, -70, -110, 70, 110, -50, -130, 50, 130, -30, -150, 30, 150, -10, -170, 10, 170,
       ];
+      // The crowded round also tries the angles between, every 10 degrees.
+      const fineAngles = [...angles, ...angles.map((a) => a + 10), 0, 180];
       // From 80 out, so the footpath to it shows; on a crowded map, a second round with a tighter margin
       // reaching further out.
       for (const margin of [2, 0])
         for (const d of margin
           ? [80, 92, 106, 122, 140, 165, 190, 220, 250]
           : [80, 100, 125, 150, 180, 210, 250, 290, 330])
-          for (const a of angles) {
+          for (const a of margin ? angles : fineAngles) {
             const rad = (a * Math.PI) / 180;
             const x = p.x + Math.cos(rad) * d;
             const foot = p.y + Math.sin(rad) * d + CASTLE_RY;

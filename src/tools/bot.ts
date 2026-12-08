@@ -23,7 +23,6 @@ import {
   teamPower,
   unitPower,
   givesUp,
-  reachable,
   isSkillGame,
   scoreRange,
   shellCoin,
@@ -37,7 +36,12 @@ import {
   craftOptions,
   teamSize,
   teamTraits,
+  autoPitPlacement,
+  bestPick,
+  draftDone,
   type GameCtx,
+  type MinigameSetup,
+  type MinigameState,
   type OwnedUnit,
   type PlayerAction,
   type RunState,
@@ -220,10 +224,9 @@ const NODE_PREF: readonly NodeType[] = [
   'inn',
   'battle',
   'hoard',
-  'shop',
   'event',
   'quest',
-  'caravan',
+  'pit',
   'watchtower',
   'prisoner',
   'encounter',
@@ -271,19 +274,13 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       };
       const opts = all.filter(affordable);
       const from = s.path[s.path.length - 1] ?? null;
-      // At a fork, the road that gives up the fewest shops and rests.
+      // At a fork, the road that gives up the fewest rests.
       const lost = (id: string): number => {
         const c = givesUp(s.map, from, id).counts;
-        return (c.shop ?? 0) + (c.rest ?? 0);
+        return c.rest ?? 0;
       };
-      // Spec 0059 step 4: with the cart, the road to its shop first; a line a watchtower showed as
-      // stronger than its board, last.
+      // Spec 0059 step 4: a line a watchtower showed as stronger than its board, last.
       const board = teamPower(ctx, boardUnits(s));
-      const cart = s.caravan?.shop;
-      const toShop = (id: string): boolean => {
-        const n = s.map.nodes[id];
-        return cart !== undefined && !!n && reachable(s.map, [id], n.floor, s.map.floors).has(cart);
-      };
       const tooStrong = (id: string): boolean => {
         const seen = s.scouted[id];
         return seen?.kind === 'enemy' && teamPower(ctx, seen.team) > board;
@@ -300,7 +297,6 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       };
       const pref = (id: string): number => {
         const t = s.map.nodes[id]?.type ?? 'battle';
-        if (toShop(id)) return -2;
         if (riskyWorth(id)) return -1;
         if (tooStrong(id)) return NODE_PREF.length;
         // Spec 0096: a detour only while healthy (its rough road and a bad turn both cost health).
@@ -362,26 +358,9 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         if (ph.won) e.wins++;
       }
       return act(ctx, s, { type: 'finishBattle' });
-    case 'shop': {
-      // Buy units (duplicates/highest tier) then components, while affordable.
-      const offers = ph.offers
-        .map((o, i) => ({ o, i }))
-        .filter(({ o }) => !o.sold && o.price <= s.gold)
-        .sort((a, b) => {
-          const sa = a.o.kind === 'unit' ? offerScore(ctx, s, a.o.id) : 1;
-          const sb = b.o.kind === 'unit' ? offerScore(ctx, s, b.o.id) : 1;
-          return sb - sa || a.i - b.i;
-        });
-      const pick = offers[0];
-      if (!pick) return act(ctx, equipGreedy(ctx, s), { type: 'leaveNode' });
-      let st = s;
-      if (pick.o.kind === 'unit') {
-        st = acquireWithRoom(ctx, st, pick.o.id);
-        if (!canAcquire(ctx, st, pick.o.id)) return act(ctx, st, { type: 'leaveNode' });
-        log.picks.push(pick.o.id);
-      }
-      return act(ctx, st, { type: 'shopBuy', index: pick.i });
-    }
+    // The Fighting Pit (spec 0105): always join the draft.
+    case 'pit':
+      return act(ctx, s, { type: 'pitMode', mode: 'join' });
     case 'event': {
       if (ph.chosen !== null) return act(ctx, s, { type: 'leaveNode' });
       if (ph.rolled) return placeStep(ctx, s);
@@ -404,7 +383,7 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
     case 'rest':
       return act(ctx, s, { type: 'restChoose', choice: s.health < LOW_HEALTH ? 'heal' : 'boost' });
     case 'inn': {
-      // Spec 0099: the board slot first, then meals while hurt, then the offers as in a shop.
+      // Spec 0099: the board slot first, then meals while hurt, then the offers, best first.
       if (!ph.slot.sold && s.gold >= ph.slot.price) return act(ctx, s, { type: 'innSlot' });
       if (s.health < LOW_HEALTH && s.gold >= ctx.config.places.inn.meal.price)
         return act(ctx, s, { type: 'innEat', meals: 1 });
@@ -505,7 +484,7 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
     if (open(fight) && teamPower(ctx, boardUnits(s)) > guards) return choose(fight);
     return choose(leave);
   }
-  // Spec 0059 step 4. Bounty: take it when the board outweighs the target's budget. Caravan: always.
+  // Spec 0059 step 4. Bounty: take it when the board outweighs the target's budget.
   // Watchtower: climb it.
   if (r.kind === 'contract') {
     const target = r.target !== null ? s.map.nodes[r.target] : undefined;
@@ -515,7 +494,6 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
     const budget = (a.scaling.battleBudget[floor - 1] ?? 0) * a.scaling.eliteBudgetMult;
     return teamPower(ctx, boardUnits(s)) > budget ? choose(0) : choose(leave);
   }
-  if (r.kind === 'cart') return open(0) && r.shop !== null ? choose(0) : choose(leave);
   if (r.kind === 'tower') return choose(0);
   // A hoard (spec 0060): take its prize (the first item of a pick).
   if (r.kind === 'hoard') return choose(0);
@@ -555,6 +533,7 @@ function minigameStep(ctx: GameCtx, s: RunState): RunState {
     tryAct(ctx, s, { type: 'minigameChoose', choice: 'play', ...extra });
   const setup = ph.setup;
   if (isSkillGame(setup.game) || setup.game === 'bones' || setup.game === 'shell') return panelStep(ctx, s);
+  if (setup.game === 'pit') return pitStep(ctx, s, setup, st);
   let next = s;
   if (setup.game === 'wager') {
     const bet = ctx.config.places.minigame.wager.bets[0] ?? 5;
@@ -567,6 +546,26 @@ function minigameStep(ctx: GameCtx, s: RunState): RunState {
     if (setup.units.length && ours > theirs) next = play();
   }
   return next === s ? leave() : next;
+}
+
+/**
+ * The Fighting Pit (spec 0105): bet `PIT_BET` when it has the gold, else watch; draft greedily (no noise,
+ * no counter); place and hand out items automatically.
+ */
+const PIT_BET = 6;
+function pitStep(
+  ctx: GameCtx,
+  s: RunState,
+  setup: Extract<MinigameSetup, { game: 'pit' }>,
+  st: MinigameState,
+): RunState {
+  const d = st.draft;
+  if (!st.bet || !d) return act(ctx, s, { type: 'pitBet', bet: s.gold >= PIT_BET ? PIT_BET : 0 });
+  if (!draftDone(setup, d)) {
+    const pick = bestPick(ctx, setup, d, 'you', { counterWeight: 0, noise: 0 }, createRng(0));
+    return act(ctx, s, { type: 'pitPick', kind: pick.kind, index: pick.index });
+  }
+  return act(ctx, s, { type: 'pitFight', ...autoPitPlacement(ctx, setup, d) });
 }
 
 /** Bones: the bot stops once its pot reaches this (spec 0059 step 6). */

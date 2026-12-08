@@ -12,7 +12,7 @@ import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
 import { botStep, playRun } from '../src/tools/bot';
 import { ctx } from './helpers';
 
-/** Spec 0059 step 4: bounty, siege, caravan and watchtower. */
+/** Spec 0059 step 4: bounty, siege and watchtower. */
 
 function ok(s: RunState, a: PlayerAction): RunState {
   const r = applyAction(ctx, s, a);
@@ -93,32 +93,23 @@ const fight = (s: RunState): RunState =>
   ok(ok(s, { type: 'startBattle', seed: 1 }), { type: 'finishBattle' });
 
 describe('map generation', () => {
-  it('every bounty marks an elite 2 to 6 floors ahead and every caravan a shop 2 to 5 ahead', () => {
+  it('every bounty marks an elite 2 to 6 floors ahead', () => {
     let bounties = 0;
-    let caravans = 0;
     for (let seed = 1; seed <= 60; seed++) {
       const map = generateMap(ctx.content.db.acts[0]!, createRng(seed), ctx.config.places.hoard.prizeWeights);
       for (const n of Object.values(map.nodes)) {
-        const kind = n.type === 'bounty' ? 'bounty' : n.type === 'caravan' ? 'caravan' : null;
+        const kind = n.type === 'bounty' ? 'bounty' : null;
         if (!kind) continue;
         const t = Object.values(map.nodes).filter((x) => x.mark?.kind === kind && x.mark.from === n.id);
         expect(t).toHaveLength(1);
         const gap = t[0]!.floor - n.floor;
-        if (kind === 'bounty') {
-          bounties++;
-          expect(t[0]!.type).toBe('elite');
-          expect(gap).toBeGreaterThanOrEqual(2);
-          expect(gap).toBeLessThanOrEqual(6);
-        } else {
-          caravans++;
-          expect(t[0]!.type).toBe('shop');
-          expect(gap).toBeGreaterThanOrEqual(2);
-          expect(gap).toBeLessThanOrEqual(5);
-        }
+        bounties++;
+        expect(t[0]!.type).toBe('elite');
+        expect(gap).toBeGreaterThanOrEqual(2);
+        expect(gap).toBeLessThanOrEqual(6);
       }
     }
     expect(bounties).toBeGreaterThan(0);
-    expect(caravans).toBeGreaterThan(0);
   });
 
   it('sieges and watchtowers appear in their floor windows', () => {
@@ -131,7 +122,7 @@ describe('map generation', () => {
         seen.add(n.type);
       }
     }
-    expect([...seen]).toEqual(expect.arrayContaining(['siege', 'watchtower', 'bounty', 'caravan']));
+    expect([...seen]).toEqual(expect.arrayContaining(['siege', 'watchtower', 'bounty']));
   });
 });
 
@@ -398,59 +389,6 @@ describe('siege: three fights (spec 0104)', () => {
   });
 });
 
-describe('caravan (AC-3.3)', () => {
-  function take(units: OwnedUnit[]) {
-    const s0 = base(units);
-    const [c, shop] = pairFrom(s0, 6, 2);
-    let s = retype(s0, {
-      [c.id]: { type: 'caravan' },
-      [shop.id]: { type: 'shop', mark: { kind: 'caravan', from: c.id } },
-    });
-    s = ok(standBefore(s, c.id), { type: 'chooseNode', node: c.id });
-    s = ok(ok(s, { type: 'eventChoose', index: 0 }), { type: 'leaveNode' });
-    return { s, shop: shop.id };
-  }
-
-  it('the marked shop halves its prices (rounded up) and gives a combined item free', () => {
-    const { s: s1, shop } = take([strong(1, 3)]);
-    expect(s1.caravan).toEqual({ shop });
-    // The same shop without the cart, for its full prices.
-    const plain = ok(standBefore({ ...s1, caravan: null }, shop), { type: 'chooseNode', node: shop });
-    const s = ok(standBefore(s1, shop), { type: 'chooseNode', node: shop });
-    if (s.phase.kind !== 'shop' || plain.phase.kind !== 'shop') throw new Error('expected shop');
-    expect(s.caravan).toBeNull();
-    expect(s.phase.caravan).toBe(true);
-    const full = plain.phase.offers.map((o) => o.price);
-    expect(s.phase.offers.slice(0, full.length).map((o) => o.price)).toEqual(
-      full.map((p) => Math.ceil(p * ctx.config.places.caravan.priceMult)),
-    );
-    const gift = s.phase.offers[full.length];
-    expect(gift?.price).toBe(0);
-    expect(gift?.kind).toBe('item');
-    expect(ctx.content.db.items[gift?.id ?? '']?.tier).toBe(ctx.config.places.caravan.itemTier);
-  });
-
-  it('a lost board battle loses the cart', () => {
-    const { s: s1 } = take([frail(1, 3)]);
-    const here = s1.map.nodes[s1.path.at(-1)!]!;
-    const next = here.next[0]!;
-    let s = ok(retype(s1, { [next]: { type: 'battle' } }), { type: 'chooseNode', node: next });
-    s = fight(s);
-    expect(s.caravan).toBeNull();
-  });
-
-  it('passing the shop’s floor loses the cart', () => {
-    const { s: s1, shop } = take([strong(1, 3)]);
-    const t = s1.map.nodes[shop]!;
-    const other = nodesOf(s1).find((n) => n.floor === t.floor && n.id !== shop)!;
-    const s = ok(standBefore(retype(s1, { [other.id]: { type: 'treasure' } }), other.id), {
-      type: 'chooseNode',
-      node: other.id,
-    });
-    expect(s.caravan).toBeNull();
-  });
-});
-
 describe('watchtower (AC-3.4)', () => {
   it('shows every reachable fight and offer in the next 4 floors, and arriving gives exactly that', () => {
     const s0 = base([strong(1, 3)]);
@@ -497,20 +435,20 @@ describe('watchtower (AC-3.4)', () => {
 });
 
 describe('the bot (AC-3.5)', () => {
-  it('plays runs through all four places', () => {
+  it('plays runs through all three places', () => {
     const met = new Set<string>();
-    for (let seed = 1; seed <= 40 && met.size < 4; seed++) {
+    for (let seed = 1; seed <= 40 && met.size < 3; seed++) {
       let s = newRun(ctx, seed);
       const log = { picks: [] };
       for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
         s = botStep(ctx, s, log);
         if (s.phase.kind === 'siege') met.add('siege');
         const here = s.map.nodes[s.path.at(-1) ?? '']?.type;
-        if (here === 'bounty' || here === 'caravan' || here === 'watchtower') met.add(here);
+        if (here === 'bounty' || here === 'watchtower') met.add(here);
       }
       expect(s.phase.kind).toBe('ended');
     }
-    expect([...met].sort()).toEqual(['bounty', 'caravan', 'siege', 'watchtower']);
+    expect([...met].sort()).toEqual(['bounty', 'siege', 'watchtower']);
   }, 60_000);
 
   it('finishes whole runs', () => {

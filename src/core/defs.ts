@@ -249,8 +249,6 @@ export type EventOutcome =
   // Spec 0059 step 4.
   /** Take the bounty on the elite this place's seal marks. */
   | { readonly kind: 'markTarget' }
-  /** Take the caravan's cart to the shop it marks. */
-  | { readonly kind: 'takeCart' }
   /** See what waits on the places ahead (a watchtower). */
   | { readonly kind: 'scout' };
 
@@ -356,7 +354,6 @@ export type RollSpec =
   | { readonly kind: 'prisoner' }
   | { readonly kind: 'band' }
   | { readonly kind: 'contracts' }
-  | { readonly kind: 'cart' }
   | { readonly kind: 'tower' }
   | { readonly kind: 'hoard' };
 
@@ -374,7 +371,8 @@ export interface EventDef {
 export type NodeType =
   | 'battle'
   | 'elite'
-  | 'shop'
+  // Spec 0105: the Fighting Pit: draft and bet, or the wager game.
+  | 'pit'
   | 'event'
   | 'rest'
   | 'treasure'
@@ -387,7 +385,6 @@ export type NodeType =
   | 'encounter'
   | 'bounty'
   | 'siege'
-  | 'caravan'
   | 'watchtower'
   | 'minigame'
   // Spec 0060: the prize at the end of a risky branch.
@@ -497,7 +494,7 @@ export interface ActDef {
     readonly floors: number; // last floor is the boss
     /** Rows of the sideways map (the name predates spec 0058's turn); the lane map (spec 0060) needs 7. */
     readonly columns: number;
-    /** Kinds rolled on floors without a fixed kind (spec 0059). Shops and rests never follow their own kind. */
+    /** Kinds rolled on floors without a fixed kind (spec 0059). Rests never follow a rest. */
     readonly kinds: Readonly<
       Partial<Record<Exclude<NodeType, 'boss' | 'treasure' | 'inn' | 'hoard' | 'excursion'>, MapKind>>
     >;

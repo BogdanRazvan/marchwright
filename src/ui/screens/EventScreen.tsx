@@ -24,7 +24,7 @@ import '../places.css';
 
 /**
  * An event, or a place built on one (spec 0059 steps 3 and 4): a quest board, a prisoner, a band on the
- * road, a bounty notice, a caravan or a watchtower.
+ * road, a bounty notice or a watchtower.
  * A place shows what it rolled; a choice made with one of your units asks which one first.
  */
 export function EventScreen() {
@@ -130,19 +130,13 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
       </div>
     );
   }
-  if (rolled.kind === 'contract' || rolled.kind === 'cart') {
-    if (rolled.kind === 'contract' && rolled.target === null)
+  if (rolled.kind === 'contract') {
+    if (rolled.target === null)
       return (
         <p className="place-note">
           {run.bounty
             ? 'You already hold a bounty. Only one at a time.'
             : 'The notice is torn and unreadable.'}
-        </p>
-      );
-    if (rolled.kind === 'cart' && rolled.shop === null)
-      return (
-        <p className="place-note">
-          {run.caravan ? 'You already drive a cart. Only one at a time.' : 'The carters have moved on.'}
         </p>
       );
     return null;

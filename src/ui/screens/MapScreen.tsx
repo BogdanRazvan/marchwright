@@ -185,9 +185,7 @@ export function MapScreen() {
   const markLine = (n: MapNode): string | null =>
     n.mark?.kind === 'bounty'
       ? 'Your bounty names this elite.'
-      : n.mark?.kind === 'caravan'
-        ? 'Your cart is bound for this shop.'
-        : n.mark?.kind === 'camp' && run.away
+      : n.mark?.kind === 'camp' && run.away
           ? 'Your quest camp: the unit away comes back here.'
           : null;
   const count = (t: string): number => nodes.filter((n) => n.type === t).length;
@@ -302,13 +300,7 @@ export function MapScreen() {
                 : {})}
             >
               <PaperPlace id={n.id} type={n.type} r={r} raised={canGo || done} sealed={canGo} />
-              {(n.mark?.kind === 'bounty' || n.mark?.kind === 'caravan') && (
-                <TargetRing
-                  kind={n.mark.kind}
-                  r={r}
-                  held={n.mark.kind === 'bounty' ? run.bounty?.target === n.id : run.caravan?.shop === n.id}
-                />
-              )}
+              {n.mark?.kind === 'bounty' && <TargetRing r={r} held={run.bounty?.target === n.id} />}
               {run.scouted[n.id] && <SeenMark r={r} />}
               {taken.has(n.id) && <TakenMark r={r} />}
               {!done && questOf(n, run) && <QuestBang r={r} kind={questOf(n, run) as QuestKind} />}
@@ -660,7 +652,7 @@ export function PaperPlace({
 }
 
 /** A place you can march to (design round of 2026-12-09, option B): rose wax poured round, the kind's colour and icon set in its middle,
- * two drips, and two ribbon tails in the kind's colour so a battle and a shop still read apart at a glance. */
+ * two drips, and two ribbon tails in the kind's colour so a battle and a pit still read apart at a glance. */
 function WaxSeal({ id, type, r }: { id: string; type: string; r: number }) {
   const tail = (sx: number) =>
     `M${sx * 3} 0L${sx * r * 0.75} ${r * 1.5}L${sx * r * 0.5} ${r * 1.3}L${sx * r * 0.28} ${r * 1.55}L${sx * -4} 0Z`;
@@ -682,30 +674,22 @@ function WaxSeal({ id, type, r }: { id: string; type: string; r: number }) {
 const circlePath = (r: number): string => `M${-r} 0A${r} ${r} 0 1 0 ${r} 0A${r} ${r} 0 1 0 ${-r} 0Z`;
 
 /** A promise's target (spec 0059 step 4, drawn as rings since spec 0063): a bounty's elite in a red double
- * ring, the caravan's shop in a dashed gold ring; both thicker while the promise is yours. */
-function TargetRing({ kind, r, held }: { kind: 'bounty' | 'caravan'; r: number; held: boolean }) {
-  const title =
-    kind === 'bounty'
-      ? held
-        ? 'Your bounty: beat this elite'
-        : 'A bounty notice names this elite'
-      : held
-        ? 'Your cart is bound for this shop'
-        : 'A caravan’s cart is bound for this shop';
+ * ring, thicker while the bounty is yours. */
+function TargetRing({ r, held }: { r: number; held: boolean }) {
+  const title = held ? 'Your bounty: beat this elite' : 'A bounty notice names this elite';
   return (
-    <g className={`map-target ${kind} ${held ? 'held' : ''}`}>
+    <g className={`map-target bounty ${held ? 'held' : ''}`}>
       <title>{title}</title>
       <circle r={r + 9} />
-      {kind === 'bounty' && <circle r={r + 13} />}
+      <circle r={r + 13} />
     </g>
   );
 }
 
-type QuestKind = 'bounty' | 'caravan' | 'camp';
-/** Which of your promises waits at a place (spec 0065): your bounty's elite, your cart's shop, your camp. */
+type QuestKind = 'bounty' | 'camp';
+/** Which of your promises waits at a place (spec 0065): your bounty's elite, your camp. */
 function questOf(n: MapNode, run: RunState): QuestKind | null {
   if (n.mark?.kind === 'bounty' && run.bounty?.target === n.id) return 'bounty';
-  if (n.mark?.kind === 'caravan' && run.caravan?.shop === n.id) return 'caravan';
   // Only the camp of the quest you took: other quest boards' camps are not yours to reach.
   if (n.mark?.kind === 'camp' && run.away?.camp === n.id) return 'camp';
   return null;
@@ -716,9 +700,7 @@ function QuestBang({ r, kind }: { r: number; kind: QuestKind }) {
   const title =
     kind === 'bounty'
       ? 'Your bounty: beat this elite'
-      : kind === 'caravan'
-        ? 'Your cart is bound for this shop'
-        : 'Your quest camp: the unit away comes back here';
+      : 'Your quest camp: the unit away comes back here';
   return (
     <g className={`quest-bang ${kind}`} transform={`translate(0,${-r - 28}) scale(1.4)`}>
       <title>{title}</title>

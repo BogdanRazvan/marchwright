@@ -69,7 +69,7 @@ const PHASES = new Set([
   'actCleared',
   'prepare',
   'battle',
-  'shop',
+  'pit',
   'event',
   'rest',
   'inn',
@@ -83,6 +83,7 @@ const PHASES = new Set([
 
 const MINIGAME_KINDS = new Set([
   'wager',
+  'pit',
   'puzzle',
   'gauntlet',
   'brawl',
@@ -129,9 +130,8 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
       return 'away';
     if (typeof a.quest !== 'string' || !ctx.content.db.quests[a.quest]) return 'away quest';
   }
-  // Spec 0059 step 4: the open bounty, the cart, what a watchtower saw.
+  // Spec 0059 step 4: the open bounty, what a watchtower saw.
   if (v.bounty !== null && !(isObj(v.bounty) && String(v.bounty.target) in nodes)) return 'bounty';
-  if (v.caravan !== null && !(isObj(v.caravan) && String(v.caravan.shop) in nodes)) return 'caravan';
   // Spec 0071: gates taken, and the site you stand in.
   const place = (id: unknown): Record<string, unknown> | null => {
     const n = typeof id === 'string' ? nodes[id] : undefined;
@@ -199,6 +199,10 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     const team = (e: unknown): boolean => list(e, (u) => isObj(u) && !!ctx.content.db.units[String(u.def)]);
     const fine: Record<string, () => boolean> = {
       wager: () => list(su.sides, team) && list(su.power, num),
+      pit: () =>
+        list(su.fighters, (u) => !!ctx.content.db.units[String(u)]) &&
+        list(su.items, (i) => !!ctx.content.db.items[String(i)]) &&
+        (su.first === 'you' || su.first === 'them'),
       puzzle: () => team(su.enemy) && list(su.units, (u) => typeof u === 'string'),
       gauntlet: () => list(su.waves, team),
       brawl: () => team(su.house) && list(su.units, num),
@@ -213,6 +217,18 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     if (!(fine[String(su.game)]?.() ?? false)) return 'minigame setup';
     if (!isObj(mg.state) || !['intro', 'playing', 'between', 'done'].includes(String(mg.state.stage)))
       return 'minigame state';
+    // Spec 0105: a pit draft in progress must name picks inside the table.
+    if (mg.game === 'pit' && isObj(mg.state) && mg.state.draft !== undefined) {
+      const d = mg.state.draft;
+      const fighters = Array.isArray(su.fighters) ? su.fighters.length : 0;
+      const items = Array.isArray(su.items) ? su.items.length : 0;
+      const picks = (p: unknown): boolean =>
+        isObj(p) &&
+        list(p.fighters, (i) => num(i) && (i as number) >= 0 && (i as number) < fighters) &&
+        list(p.items, (i) => num(i) && (i as number) >= 0 && (i as number) < items);
+      if (!isObj(d) || !picks(d.you) || !picks(d.them) || (d.turn !== 'you' && d.turn !== 'them'))
+        return 'pit draft';
+    }
   }
   if (isObj(v.phase) && v.phase.kind === 'siege') {
     const sg = v.phase;

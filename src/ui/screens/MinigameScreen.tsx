@@ -13,10 +13,15 @@ import { Bridge } from '../minigames/Bridge';
 import { Catapult } from '../minigames/Catapult';
 import { Memory } from '../minigames/Memory';
 import { Shell } from '../minigames/Shell';
+import { PitDraft } from './PitScreen';
 import '../places.css';
 
 /** Each game's name and one line of rules (spec 0059 steps 5 and 6). */
 export const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
+  pit: {
+    title: 'Fighting Pit',
+    rules: 'Take turns drafting fighters and items with the pit, then your side fights theirs.',
+  },
   wager: {
     title: 'The Wager Pit',
     rules: 'Two bands fight it out. Back one: the weaker side pays more if it wins.',
@@ -146,7 +151,9 @@ export function MinigameScreen() {
     </button>
   );
 
-  if (st.stage === 'playing' && forfeit) {
+  if (setup.game === 'pit') {
+    body = <PitDraft ph={ph} />;
+  } else if (st.stage === 'playing' && forfeit) {
     body = <p className="event-text">You walked away mid game. It counts as played.</p>;
   } else if (st.stage === 'playing') {
     body =

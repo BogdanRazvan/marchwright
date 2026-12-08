@@ -185,8 +185,7 @@ export const LEGEND_ORDER = [
   'siege',
   'bounty',
   'encounter',
-  'shop',
-  'caravan',
+  'pit',
   'treasure',
   'hoard',
   'excursion',
@@ -203,7 +202,7 @@ export const LEGEND_ORDER = [
 export const nodeLabel: Record<string, string> = {
   battle: 'Battle',
   elite: 'Elite battle',
-  shop: 'Shop',
+  pit: 'Fighting Pit',
   event: 'Event',
   rest: 'Rest site',
   treasure: 'Treasure',
@@ -214,7 +213,6 @@ export const nodeLabel: Record<string, string> = {
   encounter: 'Encounter',
   bounty: 'Bounty',
   siege: 'Siege',
-  caravan: 'Caravan',
   watchtower: 'Watchtower',
   minigame: 'Game',
   hoard: 'Hoard',
@@ -238,6 +236,12 @@ export const SIEGE_FIGHTS: Record<SiegeStage, { readonly name: string; readonly 
   },
 };
 
+/** `[3, 6, 9]` as "3, 6 or 9". */
+export function listOr(xs: readonly (number | string)[]): string {
+  if (xs.length <= 1) return xs.join('');
+  return `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`;
+}
+
 /**
  * The scout's report on a kind of place (spec 0064): one or two lines in the scout's voice saying what
  * you do there and what it pays. Counts come from the config, never typed in.
@@ -253,7 +257,7 @@ export function scoutLine(type: string, config: GameConfig): string {
       config.run.loss.boss === 'endRun'
         ? 'Their warlord. Win and the act is ours; lose and the run ends here.'
         : 'Their warlord. Win and the act is ours; lose and it costs us health.',
-    shop: 'A trader’s stall. Bring gold: units, components, a reroll.',
+    pit: `A fighting pit. Draft a side against the house and bet ${listOr(config.places.pit.bets)} gold on it, double or nothing; or wager on two teams of strangers.`,
     event: 'Something odd ahead. We’ll have a choice to make.',
     rest: 'Shelter. We can heal, or train the line.',
     treasure: `An unguarded chest. We pick one of ${config.economy.componentChoices} components.`,
@@ -263,7 +267,6 @@ export function scoutLine(type: string, config: GameConfig): string {
     encounter: 'A band on the road. Duel, bribe, fight, or win one of them over.',
     bounty: 'A contract on the elite in red rings. Beat it for gold and an item; miss it and we pay.',
     siege: `A castle to storm: up its wall, through its courtyard, into the keep. Take all three for ${prize} gold and a tier ${tier} item or a unit; lose one and we get nothing.`,
-    caravan: 'A cart bound for the shop in gold rings. Get it there: cheaper prices and a free item.',
     watchtower: 'A tower. From the top we’ll see what waits on the floors ahead.',
     minigame: 'A game of skill or nerve. It costs no blood.',
     hoard: 'A guarded prize at the end of this detour.',
@@ -278,7 +281,7 @@ export const placeGains: Record<string, readonly string[]> = {
   battle: ['Gold', 'Unit'],
   elite: ['Gold', 'Component', 'Unit'],
   boss: ['The act'],
-  shop: ['Units', 'Components'],
+  pit: ['Gold'],
   event: ['A choice'],
   rest: ['Heal or upgrade'],
   treasure: ['Component'],
@@ -288,7 +291,6 @@ export const placeGains: Record<string, readonly string[]> = {
   encounter: ['Unit or gold'],
   bounty: ['Gold', 'Item'],
   siege: ['Gold', 'Item or unit'],
-  caravan: ['Discount', 'Free item'],
   watchtower: ['Scouting'],
   minigame: ['Prize'],
   hoard: ['Prize'],
@@ -302,7 +304,7 @@ export function placeRisks(type: string, config: GameConfig): readonly string[] 
     battle: ['Health'],
     elite: ['More health'],
     boss: [config.run.loss.boss === 'endRun' ? 'The run' : 'Health'],
-    shop: ['Gold'],
+    pit: ['Your bet'],
     event: ['Maybe health or gold'],
     inn: ['Gold'],
     quest: ['A unit, for a while'],

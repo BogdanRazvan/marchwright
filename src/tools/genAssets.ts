@@ -322,11 +322,14 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('path', 'd="M78 30C90 26 94 14 90 6C86 18 78 22 70 24Z"', lighten(c, 0.55), 1.5) +
     shape('path', 'd="M20 60C20 30 80 30 80 60V86H20Z"', lighten(c, 0.3), 2) +
     shape('path', 'd="M28 56H72V64H56V84H44V64H28Z"', palette.ink, 0),
-  shop: (c) =>
-    shape('path', 'd="M36 28L42 16H58L64 28C84 42 86 86 50 90C14 86 16 42 36 28Z"', lighten(c, 0.15), 2) +
-    line('M36 28H64', INK, 2.5) +
-    shape('circle', 'cx="50" cy="62" r="14"', lighten(c, 0.5), 1.5) +
-    line('M50 54V70', darken(c, 0.4), 2),
+  // The Fighting Pit (spec 0105): a sunken ring with two blades crossed over it.
+  pit: (c) =>
+    shape('ellipse', 'cx="50" cy="66" rx="40" ry="22"', darken(c, 0.25), 2) +
+    shape('ellipse', 'cx="50" cy="64" rx="28" ry="13"', lighten(c, 0.35), 1.5) +
+    `<g transform="translate(25 6) scale(0.5)">` +
+    crossedSword(-40, c) +
+    crossedSword(40, c) +
+    `</g>`,
   event: (c) =>
     `<text x="50" y="52" dy="0.35em" text-anchor="middle" font-family="${SERIF}" font-weight="bold" font-size="78" fill="${lighten(c, 0.45)}" stroke="${INK}" stroke-width="4" paint-order="stroke">?</text>`,
   rest: () =>
@@ -415,14 +418,6 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('rect', 'x="42" y="64" width="16" height="28" rx="2"', darken(c, 0.5), 1.5) +
     shape('path', 'd="M58 22C58 12 66 10 64 2C74 8 78 18 70 26Z"', palette.life, 1.5) +
     shape('path', 'd="M30 26C30 18 36 16 34 10C42 14 44 22 38 28Z"', palette.life, 1.5),
-  // A loaded cart on two wheels (spec 0059 step 4).
-  caravan: (c) =>
-    shape('path', 'd="M10 40H90L84 66H16Z"', lighten(c, 0.15), 2) +
-    shape('path', 'd="M22 40C22 22 78 22 78 40Z"', lighten(palette.parchment, 0.1), 2) +
-    shape('circle', 'cx="30" cy="74" r="12"', darken(c, 0.35), 2) +
-    shape('circle', 'cx="70" cy="74" r="12"', darken(c, 0.35), 2) +
-    shape('circle', 'cx="30" cy="74" r="3"', palette.gold, 1) +
-    shape('circle', 'cx="70" cy="74" r="3"', palette.gold, 1),
   // A tall tower with an eye at its top (spec 0059 step 4).
   watchtower: (c) =>
     shape('path', 'd="M36 92L40 40H60L64 92Z"', lighten(c, 0.15), 2) +

@@ -181,7 +181,6 @@ export function practiceFight(
     health: ctx.config.run.health,
     away: null,
     bounty: null,
-    caravan: null,
     evolution: null,
     phase: {
       kind: 'prepare',

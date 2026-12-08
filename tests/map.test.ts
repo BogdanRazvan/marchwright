@@ -277,7 +277,7 @@ describe('map generation', () => {
 
   it('respects the floor ranges and the neighbour rules', () => {
     let elites = 0;
-    let shops = 0;
+    let pits = 0;
     for (const m of act1Maps) {
       const parents = parentsOf(m);
       for (const n of nodesOf(m)) {
@@ -291,18 +291,17 @@ describe('map generation', () => {
         if (n.type === 'rest') expect(fixed[n.floor + 1]).not.toBe('rest');
         for (const p of parents.get(n.id) ?? []) {
           const pt = m.nodes[p]!.type;
-          if (n.type === 'shop') expect(pt).not.toBe('shop');
           if (n.type === 'rest') expect(pt).not.toBe('rest');
         }
         if (n.type === 'elite') elites++;
-        if (n.type === 'shop') shops++;
+        if (n.type === 'pit') pits++;
       }
     }
     expect(elites).toBeGreaterThan(0);
-    expect(shops).toBeGreaterThan(0);
+    expect(pits).toBeGreaterThan(0);
   });
 
-  // Spec 0059 AC-2 said 60%; spec 0060's Gilded Road is mostly shops by design, so 55% (your call, 2026-12-05).
+  // Spec 0059 AC-2 said 60%; spec 0060's Gilded Road is mostly pits by design, so 55% (your call, 2026-12-05).
   it('fills at least 55% of the floors without a fixed kind with battles, elites and events (AC-2)', () => {
     let fights = 0;
     let all = 0;
@@ -348,7 +347,7 @@ describe('map generation', () => {
 describe('what a pick gives up (AC-1.10)', () => {
   const node = (id: string, floor: number, col: number, type: MapNode['type'], next: string[], extra = {}) =>
     ({ id, floor, col, type, next, ...extra }) as MapNode;
-  // A fork: left leads to a shop and a marked camp, right to a rest; both meet again at the boss.
+  // A fork: left leads to a pit and a marked camp, right to a rest; both meet again at the boss.
   const map: MapGraph = {
     floors: 5,
     columns: 3,
@@ -358,7 +357,7 @@ describe('what a pick gives up (AC-1.10)', () => {
     nodes: {
       '1:1': node('1:1', 1, 1, 'battle', ['2:0', '2:2']),
       '2:0': node('2:0', 2, 0, 'battle', ['3:0']),
-      '3:0': node('3:0', 3, 0, 'shop', ['4:0']),
+      '3:0': node('3:0', 3, 0, 'pit', ['4:0']),
       '4:0': node('4:0', 4, 0, 'battle', ['5:1'], { mark: { kind: 'camp', from: '2:0' } }),
       '2:2': node('2:2', 2, 2, 'event', ['3:2']),
       '3:2': node('3:2', 3, 2, 'rest', ['4:2']),
@@ -370,7 +369,7 @@ describe('what a pick gives up (AC-1.10)', () => {
   it('lists the marks and counts on the branch not taken, never battles, events or the pick', () => {
     const g = givesUp(map, '1:1', '2:2');
     expect(g.marks).toEqual([{ kind: 'camp', node: '4:0' }]);
-    expect(g.counts).toEqual({ shop: 1 });
+    expect(g.counts).toEqual({ pit: 1 });
     expect(g.nodes).toEqual(['2:0', '3:0', '4:0']);
     expect(givesUp(map, '1:1', '2:0').counts).toEqual({ rest: 1, elite: 1 });
   });
@@ -390,17 +389,17 @@ describe('what a pick gives up (AC-1.10)', () => {
     boss: '7:3',
     nodes: {
       '1:1': node('1:1', 1, 1, 'battle', ['2:0', '2:1'], { lane: 0 }),
-      '2:0': node('2:0', 2, 0, 'shop', ['3:0'], { lane: 0, branch: { flavour: 'calm', id: 0 } }),
+      '2:0': node('2:0', 2, 0, 'pit', ['3:0'], { lane: 0, branch: { flavour: 'calm', id: 0 } }),
       '3:0': node('3:0', 3, 0, 'rest', ['4:1'], { lane: 0, branch: { flavour: 'calm', id: 0 } }),
       '2:1': node('2:1', 2, 1, 'battle', ['3:1'], { lane: 0 }),
       '3:1': node('3:1', 3, 1, 'event', ['4:1', '4:3'], { lane: 0 }),
-      '4:1': node('4:1', 4, 1, 'shop', ['5:1'], { lane: 0 }),
+      '4:1': node('4:1', 4, 1, 'pit', ['5:1'], { lane: 0 }),
       '5:1': node('5:1', 5, 1, 'elite', ['6:1'], { lane: 0 }),
       '6:1': node('6:1', 6, 1, 'battle', ['7:3'], { lane: 0 }),
       '1:3': node('1:3', 1, 3, 'battle', ['2:3'], { lane: 1 }),
       '2:3': node('2:3', 2, 3, 'event', ['3:3'], { lane: 1 }),
       '3:3': node('3:3', 3, 3, 'elite', ['4:3'], { lane: 1 }),
-      '4:3': node('4:3', 4, 3, 'shop', ['5:3'], { lane: 1 }),
+      '4:3': node('4:3', 4, 3, 'pit', ['5:3'], { lane: 1 }),
       '5:3': node('5:3', 5, 3, 'battle', ['6:3'], { lane: 1 }),
       '6:3': node('6:3', 6, 3, 'battle', ['7:3'], { lane: 1 }),
       '7:3': node('7:3', 7, 3, 'boss', []),
@@ -410,13 +409,13 @@ describe('what a pick gives up (AC-1.10)', () => {
   it('counts only the road not taken, up to where the pick meets it again (AC-16)', () => {
     // Skipping the branch: the branch's places only, not the lane past its rejoin.
     expect(givesUp(lanes, '1:1', '2:1').nodes).toEqual(['2:0', '3:0']);
-    expect(givesUp(lanes, '1:1', '2:1').counts).toEqual({ shop: 1, rest: 1 });
+    expect(givesUp(lanes, '1:1', '2:1').counts).toEqual({ pit: 1, rest: 1 });
     // Taking the branch gives up the lane stretch beside it and the crossing it held, not the lane after
     // the rejoin.
     expect(givesUp(lanes, '1:1', '2:0').nodes).toEqual(['2:1', '3:1', '4:3', '5:3', '6:3']);
     // Crossing to lane 1 leaves lane 0 behind for good: its places within the horizon are listed.
-    expect(givesUp(lanes, '3:1', '4:3').counts).toEqual({ shop: 1, elite: 1 });
-    expect(givesUp(lanes, '3:1', '4:1').counts).toEqual({ shop: 1 });
+    expect(givesUp(lanes, '3:1', '4:3').counts).toEqual({ pit: 1, elite: 1 });
+    expect(givesUp(lanes, '3:1', '4:1').counts).toEqual({ pit: 1 });
   });
 
   // Spec 0068: a lane never runs long without a choice.
@@ -460,7 +459,7 @@ describe('what a pick gives up (AC-1.10)', () => {
         expect([back.lane, back.floor, back.col]).toEqual([n.lane, n.floor + 1, p.col]);
         // The fork rule: the fork's place is never the same kind as the lane place beside it.
         const beside = m.nodes[`${n.floor}:${p.col}`]!;
-        if (!['quest', 'hoard', 'bounty', 'caravan'].includes(n.type)) expect(n.type).not.toBe(beside.type);
+        if (!['quest', 'hoard', 'bounty'].includes(n.type)) expect(n.type).not.toBe(beside.type);
       }
     }
     expect(forks).toBeGreaterThan(act1Maps.length * 3);

@@ -15,8 +15,6 @@ import { addMods } from '../scalar';
 import { type Draft, draftOf, fail, RuleError } from './draft';
 import { mut, stream } from './stream';
 import {
-  caravanGift,
-  caravanPrices,
   choiceBlocked,
   duelPrize,
   duelSide,
@@ -37,13 +35,21 @@ import {
   withWound,
   winGold,
 } from './places';
-import { enterMinigame, minigameChoose, minigameFinish, minigameStep, settleMinigame } from '../minigames';
+import {
+  enterMinigame,
+  enterPitMode,
+  minigameChoose,
+  minigameFinish,
+  minigameStep,
+  settleMinigame,
+} from '../minigames';
+import { pitBet, pitFight, pitPick } from '../minigames/pit';
 import { enterSiege, rollSiegePrize, siegeAfter, siegeGoesOn, siegeInput, siegeRules } from './siege';
 import { autoPlace, generateEnemies } from './enemies';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { rollFightEvent, travelerSetup } from './fightEvents';
 import { craftItem, equipItem, fuseInventory, unequipItem } from './items';
-import { itemPool, playerUnitPool, rollInn, rollItemOffer, rollShop, rollUnitOffer } from './offers';
+import { itemPool, playerUnitPool, rollInn, rollItemOffer, rollUnitOffer } from './offers';
 import {
   acquire,
   boardUnits,
@@ -177,7 +183,6 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     seenQuests: [],
     away: null,
     bounty: null,
-    caravan: null,
     scouted: {},
     seenMinigames: [],
     boughtSlots: 0,
@@ -209,7 +214,6 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
 const MANAGE_PHASES: ReadonlySet<Phase['kind']> = new Set([
   'map',
   'prepare',
-  'shop',
   'event',
   'rest',
   'inn',
@@ -476,17 +480,25 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return;
     }
 
-    case 'shopBuy': {
-      if (ph.kind !== 'shop') fail('Not in a shop');
-      const offer = ph.offers[a.index];
-      if (!offer || offer.sold) fail('Not for sale');
-      if (s.gold < offer.price) fail('Not enough gold');
-      if (offer.kind === 'unit') {
-        if (!canAcquire(ctx, s, offer.id)) fail('Bench is full: sell a unit first');
-        acquire(ctx, s, offer.id);
-      } else s.inventory.push(offer.id);
-      s.gold -= offer.price;
-      offer.sold = true;
+    // The Fighting Pit (spec 0105).
+    case 'pitMode': {
+      if (ph.kind !== 'pit') fail('Not at a pit');
+      enterPitMode(ctx, s, currentAct(ctx, s), ph.node, a.mode);
+      return;
+    }
+    case 'pitBet': {
+      if (ph.kind !== 'minigame') fail('Not at a pit');
+      pitBet(ctx, s, ph, a.bet);
+      return;
+    }
+    case 'pitPick': {
+      if (ph.kind !== 'minigame') fail('Not at a pit');
+      pitPick(ctx, s, ph, a.kind, a.index);
+      return;
+    }
+    case 'pitFight': {
+      if (ph.kind !== 'minigame') fail('Not at a pit');
+      pitFight(ctx, s, ph, a.cells, a.items);
       return;
     }
 
@@ -526,20 +538,6 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       s.gold -= ph.slot.price;
       s.innSlots += 1;
       ph.slot.sold = true;
-      return;
-    }
-
-    case 'shopReroll': {
-      if (ph.kind !== 'shop') fail('Not in a shop');
-      const cost = ctx.config.shop.rerollCost;
-      if (s.gold < cost) fail('Not enough gold');
-      s.gold -= cost;
-      const floor = s.map.nodes[ph.node]?.floor ?? 1;
-      const fresh = stream(s, 'shop', (r) => rollShop(ctx, floor, r));
-      // The caravan's shop (spec 0059 step 4): new offers at its prices; its free item stays until taken.
-      const gift = ph.caravan ? ph.offers.filter((o) => o.price === 0 && !o.sold) : [];
-      ph.offers = ph.caravan ? mut([...caravanPrices(ctx, fresh), ...gift]) : fresh;
-      ph.rerolls += 1;
       return;
     }
 
@@ -594,7 +592,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         startAct(ctx, s, ph.act + 1);
         return;
       }
-      if (ph.kind === 'shop' || ph.kind === 'inn' || ph.kind === 'treasure' || ph.kind === 'detour') {
+      if (ph.kind === 'pit' || ph.kind === 'inn' || ph.kind === 'treasure' || ph.kind === 'detour') {
         s.phase = { kind: 'map' };
         return;
       }
@@ -721,24 +719,9 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       else s.recruitRow = { offers: mut(rollRecruitOffers(ctx, s, node.floor)), locked: false };
       return;
     }
-    case 'shop': {
-      const offers = stream(s, 'shop', (r) => rollShop(ctx, node.floor, r));
-      // The caravan delivered (spec 0059 step 4): its prices, and one combined item free.
-      if (s.caravan?.shop === id) {
-        s.caravan = null;
-        const gift = caravanGift(ctx, s);
-        s.phase = mut<Phase>({
-          kind: 'shop',
-          node: id,
-          offers: [...caravanPrices(ctx, offers), ...(gift ? [gift] : [])],
-          rerolls: 0,
-          caravan: true,
-        });
-        return;
-      }
-      s.phase = { kind: 'shop', node: id, offers, rerolls: 0 };
+    case 'pit':
+      s.phase = { kind: 'pit', node: id };
       return;
-    }
     case 'treasure':
       s.phase = {
         kind: 'treasure',
@@ -753,7 +736,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       s.phase = mut<Phase>({
         kind: 'inn',
         node: id,
-        offers: stream(s, 'shop', (r) => rollInn(ctx, node.floor, r)),
+        offers: stream(s, 'offers', (r) => rollInn(ctx, node.floor, r)),
         slot: { price: ctx.config.places.inn.slotPrice, sold: false },
       });
       return;
@@ -773,7 +756,6 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'prisoner':
     case 'encounter':
     case 'bounty':
-    case 'caravan':
     case 'watchtower':
     case 'hoard': {
       // A place built on an event (spec 0059): it rolls its offer now (or uses what a watchtower saw).
@@ -851,12 +833,6 @@ function battleReward(
   return { gold, item };
 }
 
-/**
- * Fights that don't put your board on the field: losing one keeps the caravan's cart (spec 0059 step 4).
- * Minigame fights return through `settleMinigame` before the cart is checked, so they keep it too.
- */
-const SOLO_FIGHTS: ReadonlySet<BattleContext> = new Set(['duel']);
-
 /** The health a lost fight takes: its loss, or all of it at a boss that ends the run. */
 function healthLostBy(
   ctx: GameCtx,
@@ -903,7 +879,6 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     if (won) s.bounty = null;
     else forfeitBounty(ctx, s);
   }
-  if (!won && s.caravan && !(prev?.context && SOLO_FIGHTS.has(prev.context))) s.caravan = null;
 
   // The units that fought it: their wounds close (spec 0059 step 3).
   for (const u of s.units) if (prev?.fielded?.includes(u.uid)) delete u.wounded;
@@ -1148,12 +1123,6 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       const r = need(back).event.rolled;
       if (r?.kind !== 'contract' || r.target === null) fail('No contract here');
       s.bounty = { target: r.target };
-      return;
-    }
-    case 'takeCart': {
-      const r = need(back).event.rolled;
-      if (r?.kind !== 'cart' || r.shop === null) fail('No cart here');
-      s.caravan = { shop: r.shop };
       return;
     }
     case 'scout':

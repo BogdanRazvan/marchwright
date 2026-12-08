@@ -62,14 +62,8 @@ describe('the inn (spec 0099)', () => {
     for (const o of units)
       expect(o.price).toBe(ctx.content.db.units[o.id]!.cost * ctx.config.units.goldPerCost);
     expect(items.map((o) => ctx.content.db.items[o.id]!.tier)).toEqual([1, 1, 2]);
-    expect(items.map((o) => o.price)).toEqual([
-      ctx.config.shop.componentPrice,
-      ctx.config.shop.componentPrice,
-      inn.itemPrice,
-    ]);
+    expect(items.map((o) => o.price)).toEqual([inn.componentPrice, inn.componentPrice, inn.itemPrice]);
     expect(s.phase.slot).toEqual({ price: inn.slotPrice, sold: false });
-    // No reroll.
-    expect(applyAction(ctx, s, { type: 'shopReroll' }).ok).toBe(false);
   });
 
   it('sells hot meals again and again, several at once, up to full health and no further (AC-3)', () => {

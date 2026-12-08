@@ -18,7 +18,7 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
   const { ctx, startPractice } = useGame();
   const [busy, setBusy] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
-  // The game place opens a picker first: one of the 11 games, or any.
+  // The game place opens a picker first: one of its games, or any.
   const [picking, setPicking] = useState(false);
   // The siege opens a picker too (spec 0104): start at the wall, the courtyard or the keep.
   const [pickingSiege, setPickingSiege] = useState(false);

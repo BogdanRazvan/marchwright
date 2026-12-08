@@ -42,8 +42,12 @@ const frail = (uid: number, x: number) => unit(uid, 't_frail', x, false);
 
 const cfg = ctx.config.places.minigame;
 
-/** Stand before a floor 8 node made a minigame place, with `units`, and march in to play `game`. */
+/**
+ * Stand before a floor 8 node made a minigame place, with `units`, and march in to play `game`. The wager
+ * game lives at the Fighting Pit (spec 0105): its node is a pit and the wager is chosen there.
+ */
 function arrive(game: MinigameKind, units: OwnedUnit[], extra: Partial<RunState> = {}): RunState {
+  const wager = game === 'wager';
   const s0 = newRun(ctx, 11);
   const nodes = Object.values(s0.map.nodes);
   const target = nodes.find((n) => n.floor === 8 && nodes.some((p) => p.next.includes(n.id)))!;
@@ -53,7 +57,11 @@ function arrive(game: MinigameKind, units: OwnedUnit[], extra: Partial<RunState>
     ...s0,
     map: {
       ...s0.map,
-      nodes: { ...s0.map.nodes, [target.id]: { ...target, type: 'minigame' }, [parent.id]: free },
+      nodes: {
+        ...s0.map.nodes,
+        [target.id]: { ...target, type: wager ? 'pit' : 'minigame' },
+        [parent.id]: free,
+      },
     },
     path: [s0.map.start[0]!, parent.id],
     phase: { kind: 'map' },
@@ -64,7 +72,8 @@ function arrive(game: MinigameKind, units: OwnedUnit[], extra: Partial<RunState>
     seenMinigames: MINIGAMES.filter((g) => g !== game),
     ...extra,
   };
-  return ok(s, { type: 'chooseNode', node: target.id });
+  const at = ok(s, { type: 'chooseNode', node: target.id });
+  return wager ? ok(at, { type: 'pitMode', mode: 'wager' }) : at;
 }
 
 const done = (s: RunState) => {
@@ -79,7 +88,8 @@ describe('the minigame place (AC-4.1)', () => {
       expect(s.phase.kind === 'minigame' && s.phase.game).toBe(g);
       expect(s.seenMinigames).toContain(g);
     }
-    const all = arrive('wager', [strong(1, 3)], { seenMinigames: [...MINIGAMES] });
+    expect(MINIGAMES).not.toContain('wager');
+    const all = arrive('brawl', [strong(1, 3)], { seenMinigames: [...MINIGAMES] });
     expect(all.phase.kind).toBe('minigame');
   });
 
@@ -264,7 +274,7 @@ describe('the four games (AC-4.2)', () => {
 });
 
 describe('the bot (AC-4.3, AC-5.4)', () => {
-  it('meets all 11 games and plays every one but the brawl it may pass up', () => {
+  it('meets all 10 place games and plays every one but the brawl it may pass up', () => {
     const met = new Set<string>();
     const played = new Set<string>();
     for (let seed = 1; seed <= 80 && met.size < MINIGAMES.length; seed++) {
@@ -273,7 +283,8 @@ describe('the bot (AC-4.3, AC-5.4)', () => {
       for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
         const before = s.phase;
         s = botStep(ctx, s, log);
-        if (before.kind === 'minigame' && before.state.stage === 'intro') {
+        // The pit's draft is a minigame phase too, but it lives at its own place (spec 0105).
+        if (before.kind === 'minigame' && before.game !== 'pit' && before.state.stage === 'intro') {
           met.add(before.game);
           if (s.phase.kind !== 'map') played.add(before.game);
         }
@@ -478,9 +489,9 @@ describe('replays (AC-5.2)', () => {
   });
 });
 
-describe('the roll of 11 (AC-5.3)', () => {
-  it('11 visits in one run play each game once before any repeats', () => {
-    let s = arrive('wager', [strong(1, 3)], { seenMinigames: [] });
+describe('the roll of 10 (AC-5.3)', () => {
+  it('10 visits in one run play each game once before any repeats', () => {
+    let s = arrive('puzzle', [strong(1, 3)], { seenMinigames: [] });
     const seen: string[] = [];
     for (let i = 0; i < MINIGAMES.length; i++) {
       if (s.phase.kind !== 'minigame') throw new Error('not a minigame');
@@ -506,17 +517,6 @@ describe('review fixes (spec 0059 steps 4 to 6)', () => {
   it('puzzle: no board slots on sale at the puzzle board', () => {
     const s = ok(arrive('puzzle', [strong(1, 1)]), { type: 'minigameChoose', choice: 'play' });
     expect(err(s, { type: 'buySlot' })).toMatch(/puzzle/);
-  });
-
-  it('a lost minigame fight keeps the caravan cart', () => {
-    const s0 = arrive('puzzle', [frail(1, 1)]);
-    const shop = Object.keys(s0.map.nodes)[0]!;
-    let s: RunState = { ...s0, caravan: { shop } };
-    s = ok(ok(ok(s, { type: 'minigameChoose', choice: 'play' }), { type: 'startBattle', seed: 1 }), {
-      type: 'finishBattle',
-    });
-    expect(done(s).outcome).toBe('lost');
-    expect(s.caravan).toEqual({ shop });
   });
 
   it('memory: with fewer pairs laid out, finding them all still wins the unit', () => {

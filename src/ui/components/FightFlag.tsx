@@ -127,19 +127,3 @@ export function FightFlag() {
     </button>
   );
 }
-
-/**
- * Leave the shop (spec 0074): the same flag as Fight, in sepia ink, with a road arrow under it in
- * place of the swords.
- */
-export function LeaveFlag({ onLeave }: { onLeave: () => void }) {
-  return (
-    <button type="button" className="fight-flag leave-flag" onClick={onLeave}>
-      <span className="ff-banner">Leave</span>
-      <svg className="ff-road" viewBox="0 0 64 28" aria-hidden="true">
-        <path d="M6 20 C20 8 34 26 52 12" />
-        <path d="M44 8 L53 11.5 L48 20" />
-      </svg>
-    </button>
-  );
-}
