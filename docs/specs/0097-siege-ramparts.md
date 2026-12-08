@@ -66,8 +66,9 @@ today. A balance change must be measured with numbers before and after (`AGENTS.
   A siege saved before this change keeps its terrain in the engine, but the view draws no terrain on
   `siege_rampart`.
 - **AC-7**: The castle shows the wave being fought, at fixed (not seeded) spots: wave 1 has ladders on
-  the seam at board columns 2 and 5, wave 2 adds columns 0 and 7, wave 3 keeps all four and the left
-  tower (beyond column 0) burns. A replay shows the wave it replays; the arena library and the testing
+  the seam at board columns 2 and 5, wave 2 adds columns 0 and 7, wave 3 keeps all four and the front
+  turret nearest the camera (the corner beyond column 7, by the seam) burns, in view in both the prepare
+  and battle cameras. A replay shows the wave it replays; the arena library and the testing
   area show wave 2.
 - **AC-8**: On the act map, every siege node has a castle on a crag beside it (the small landmark
   size), linked to the node by a short road, with a seeded castle name. It never overlaps a place,
@@ -182,7 +183,7 @@ but needs the node kind, which scenery does not get today, so `places` gains an 
 | Climb cost | 2 | `config.places.siege.climbMoveCost` |
 | Which side is raised | enemy rows 0 to 3 | `HALF` in `src/core/board.ts` |
 | Ladders and fire | wave being fought, 1 to 3 | `siegeWaveOf`: `input.siegeWave` in battle and replay, `phase.siege.wave + 1` in prepare, 2 in the library and testing area |
-| Ladder and fire spots | columns 2 and 5, then 0 and 7; the left tower | fixed in `siegeCastle.ts` (AC-7) |
+| Ladder and fire spots | columns 2 and 5, then 0 and 7; the front turret beyond column 7 | fixed in `siegeCastle.ts` (AC-7) |
 | Map castle spot | a free spot near each siege node | `places[].kind === 'siege'`, placement like the boss arena (`mapScenery.ts:646`) |
 | Map castle name | seeded from `NAMES.town` plus "Castle" | `rng(seed)` already used by scenery |
 | Copy | the four strings in AC-9 | `SiegeScreen.tsx`, `BattleScreen.tsx:225` |
@@ -239,7 +240,7 @@ No build approach is recorded in `AGENTS.md` or a scope; ordered as end to end s
 7. Hop: in `placeUnit`, add an arc over the move when the rows cross the seam, eased over the move.
    Satisfies **AC-3**.
 8. Castle: `src/render3d/siegeCastle.ts` builds the masonry face along the seam, merlons on cell
-   borders, two towers with roofs and banners, the keep beyond the far edge, ladders and a tower fire,
+   borders, two towers with roofs and banners, the keep beyond the far edge, ladders and a turret fire,
    all through the ink patch; `arena.ts` adds it for the theme and rebuilds ladders and fire for the
    wave from `siegeWaveOf`, passed to `Board3D` and `BattleView3D` as an optional prop. Satisfies **AC-1**, **AC-7**.
 9. Map: `places[].kind`, `castleMark` in a new `src/ui/mapCastles.ts` (class `ml-castle`, not
@@ -266,6 +267,9 @@ No build approach is recorded in `AGENTS.md` or a scope; ordered as end to end s
 **Neutral**:
 - Old saves mid siege still load: the new input flag and the terrain fields are optional.
 - The even match bank must be rebuilt after the balance change (`npm run match-model`).
+- Updated 2026-12-08: the wave 3 fire moved from the left back tower to the near front turret. The
+  camera orbits from the +x, +z side, so the back tower beyond column 0 was never in frame (found by
+  `/check verify`, fixed in `cf57f3f`).
 
 ## Follow-up
 

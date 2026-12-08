@@ -2911,7 +2911,7 @@ its rows of earth showing through.
 - A siege now fights on its own arena, `siege_rampart`: the enemy rows stand 0.5 higher as a castle wall
   walk, with a masonry face and merlons along the seam, turrets, a curtain wall, two roofed towers and a
   keep behind, in the season's land (`src/render3d/siegeCastle.ts`). Ladders stand at columns 2 and 5 on
-  wave 1, plus 0 and 7 from wave 2; on wave 3 the left tower burns. The library shows wave 2.
+  wave 1, plus 0 and 7 from wave 2; on wave 3 the front turret by the seam burns (moved from the left back tower, which the camera never framed). The library shows wave 2.
 - Units, rings, dust, spells and picking follow the raised half (`groundTop` in `arenaThemes.ts`); a move
   across the seam hops up or down. A test fails on any new fixed ground height in the battle view.
 - Engine: a step from a player row onto an enemy row costs `places.siege.climbMoveCost` (2) times as long in
