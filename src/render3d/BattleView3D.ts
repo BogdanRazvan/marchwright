@@ -126,7 +126,7 @@ import {
   startLevel,
 } from './graphics';
 import { clipDuration, createUnitModel, preloadBodies, type UnitModel } from './models';
-import { batterySpot } from './siegeCastle';
+import { batterySpot, CATAPULT_ARM, CATAPULT_COCKED, CATAPULT_STONE, CATAPULT_THROWN } from './siegeCastle';
 
 const WEAPON_NAMES = /(Sword|Axe|Knife|Dagger|Mace|Hammer|Spear)/;
 
@@ -513,6 +513,11 @@ const STRIKE_COLOR = '#ff5a3c';
 
 const CROWN_POINT_Y = 0.09;
 
+/** The catapult's throw (spec 0104), in seconds: the whip, when it rests at the stop, the winch back. */
+const CAT_WHIP = 0.18;
+const CAT_REST = 0.75;
+const CAT_WINCH = 1.3;
+
 /** A small gold crown floating over a unit `height` tall: a band and five points (spec 0104). */
 function lordCrown(height: number): Group {
   const gold = new MeshBasicMaterial({ color: '#f2c64a' });
@@ -751,6 +756,10 @@ export class BattleView3D {
     { group: Group; from: number; to: number; cells: readonly { x: number; y: number }[] }
   >();
   /** The catapult's marked cells (spec 0104), shown until its stone lands. */
+  /** The siege catapult's arm and the stone in its cup (spec 0104), and when it last threw. */
+  private catArm: Object3D | null = null;
+  private catStone: Object3D | null = null;
+  private catThrownAt = -Infinity;
   private batteryMarks: { group: Group; to: number; cells: readonly { x: number; y: number }[] }[] = [];
   /** The tick of each unit's latest shaped shot: its strike mark needs no stone of its own. */
   private readonly lastShotTick = new Map<number, number>();
@@ -1704,6 +1713,8 @@ export class BattleView3D {
     s.add(rim);
 
     s.add(arena.group);
+    this.catArm = arena.group.getObjectByName(CATAPULT_ARM) ?? null;
+    this.catStone = arena.group.getObjectByName(CATAPULT_STONE) ?? null;
     s.add(arena.life.group);
     this.fxScene.add(arena.life.air);
     this.life = arena.life;
@@ -2117,6 +2128,7 @@ export class BattleView3D {
     this.fxDt = this.paused ? 0 : (dtMs / 1000) * Math.sqrt(this.speed) * PLAYBACK_PACE;
     this.fx.particleScale = calmMotion() ? 0.5 : 1;
     this.fxSec += this.fxDt;
+    this.swingCatapult();
     // Take the bone layer off before events start or stop clips: the mixer remembers a bone's
     // pose when a clip first binds it, and that must be the clip pose, not the layered one.
     for (const u of this.units.values()) {
@@ -2412,6 +2424,30 @@ export class BattleView3D {
     this.landBatteryStones(cursor, withFx);
   }
 
+  /**
+   * The catapult's throw (spec 0104): the arm whips forward against the stop, the stone leaves the cup,
+   * the arm bounces, rests, then is winched back down with a fresh stone in the cup.
+   */
+  private swingCatapult(): void {
+    const arm = this.catArm;
+    if (!arm) return;
+    const t = this.fxSec - this.catThrownAt;
+    let a = CATAPULT_COCKED;
+    if (t >= 0 && t < CAT_WHIP) {
+      const k = t / CAT_WHIP;
+      a = CATAPULT_COCKED + (CATAPULT_THROWN - CATAPULT_COCKED) * k * k;
+    } else if (t >= CAT_WHIP && t < CAT_WHIP + 0.24) {
+      a = CATAPULT_THROWN + 0.09 * Math.sin((Math.PI * (t - CAT_WHIP)) / 0.24);
+    } else if (t >= CAT_WHIP + 0.24 && t < CAT_REST) {
+      a = CATAPULT_THROWN;
+    } else if (t >= CAT_REST && t < CAT_REST + CAT_WINCH) {
+      const k = (t - CAT_REST) / CAT_WINCH;
+      a = CATAPULT_THROWN + (CATAPULT_COCKED - CATAPULT_THROWN) * (k * k * (3 - 2 * k));
+    }
+    arm.rotation.x = a;
+    if (this.catStone) this.catStone.visible = !(t >= CAT_WHIP * 0.8 && t < CAT_REST + CAT_WINCH);
+  }
+
   private dropMark(g: Group): void {
     for (const o of g.children) disposeMesh(o as Mesh);
     this.scene.remove(g);
@@ -2475,6 +2511,7 @@ export class BattleView3D {
       this.scene.remove(mark.group);
     }
     this.strikeMarks.clear();
+    this.catThrownAt = -Infinity;
     for (const mark of this.batteryMarks) this.dropMark(mark.group);
     this.batteryMarks = [];
     this.lastShotTick.clear();
@@ -4728,12 +4765,24 @@ export class BattleView3D {
         if (e.cells)
           this.batteryMarks.push({ group: this.markCells(e.cells), to: e.impactTick, cells: e.cells });
         if (!fx || !look?.projectile) return;
+        // The catapult's arm swings now; its stone leaves the cup at the top of the whip.
+        const release = e.spot === 'catapult' ? Math.round(CAT_WHIP * 0.8 * this.tps) : 0;
+        if (e.spot === 'catapult') this.catThrownAt = now;
         const t = this.units.get(e.target);
         const cell = e.cell;
         const to = cell
           ? () => this.atGround(this.cellToWorld(cell.x, cell.y, new Vector3()), 0.3)
           : () => (t?.group.visible ? this.chest(t) : null);
-        this.fx.shoot(look.projectile, from, to, e.tick, e.impactTick, look.color, e.tick, look.machine);
+        this.fx.shoot(
+          look.projectile,
+          from,
+          to,
+          e.tick,
+          e.impactTick,
+          look.color,
+          e.tick + release,
+          look.machine,
+        );
         return;
       }
       case 'battleEnded': {

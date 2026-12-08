@@ -9,6 +9,7 @@ import {
   BoxGeometry,
   ConeGeometry,
   CylinderGeometry,
+  DodecahedronGeometry,
   Group,
   Mesh,
   MeshStandardMaterial,
@@ -41,6 +42,139 @@ const TURRET_TOP = (raise: number): number => 0.06 + raise + 2.4;
 /** Your catapult behind the lines (spec 0104): off the player's left flank, behind the front row. */
 const CATAPULT = (E: number): { x: number; z: number } => ({ x: -(E + 1.4), z: E - 1 });
 
+/** The catapult's arm (spec 0104): the view finds it by this name to swing it on each shot. */
+export const CATAPULT_ARM = 'siegeCatapultArm';
+/** The stone resting in the arm's cup: hidden from the throw until the arm is winched back. */
+export const CATAPULT_STONE = 'siegeCatapultStone';
+/** The arm's angle about its axle: cocked back over the rear, and thrown forward against the stop. */
+export const CATAPULT_COCKED = 1.3;
+export const CATAPULT_THROWN = -0.2;
+const ARM_LEN = 1.15;
+const AXLE = { y: 0.46, z: 0.2 };
+
+/** Which way the catapult faces: its front (local -z) turned toward the castle's middle. */
+const catapultYaw = (E: number): number => {
+  const c = CATAPULT(E);
+  return Math.atan2(-(0 - c.x), -(-E / 2 - c.z));
+};
+
+/** A point in the catapult's own frame (front is -z), in world units. */
+const catapultPoint = (E: number, x: number, y: number, z: number): Vector3 => {
+  const c = CATAPULT(E);
+  const yaw = catapultYaw(E);
+  return new Vector3(
+    c.x + x * Math.cos(yaw) + z * Math.sin(yaw),
+    y - 0.12,
+    c.z - x * Math.sin(yaw) + z * Math.cos(yaw),
+  );
+};
+
+/**
+ * Your catapult (spec 0104): a wheeled base, a twisted rope bundle between two uprights as the spring, a
+ * padded stop bar in front, and the throwing arm (named `CATAPULT_ARM`) with a cup and its stone. Its front
+ * faces the castle; the arm rests cocked back and the view swings it forward on each shot.
+ */
+function catapult(E: number, wood: MeshStandardMaterial): Group {
+  const c = CATAPULT(E);
+  const cat = new Group();
+  const dark = new MeshStandardMaterial({ color: '#6a4224', roughness: 0.9, metalness: 0 });
+  const rope = new MeshStandardMaterial({ color: '#c9b083', roughness: 0.95, metalness: 0 });
+  const leather = new MeshStandardMaterial({ color: '#5a3a2a', roughness: 0.8, metalness: 0 });
+  const iron = new MeshStandardMaterial({ color: '#55524c', roughness: 0.6, metalness: 0.3 });
+  const rock = new MeshStandardMaterial({ color: '#8e8a80', roughness: 0.95, metalness: 0 });
+  const box = new BoxGeometry(1, 1, 1);
+  const put = (
+    into: Group,
+    mat: MeshStandardMaterial,
+    sx: number,
+    sy: number,
+    sz: number,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+  ): Mesh => {
+    const m = new Mesh(box, mat);
+    m.position.set(x, y, z);
+    m.scale.set(sx, sy, sz);
+    m.rotation.x = rx;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    into.add(m);
+    return m;
+  };
+  // The base: two long side beams on three cross beams, riding on four spoked wheels.
+  for (const dx of [-0.36, 0.36]) put(cat, wood, 0.1, 0.1, 2.0, dx, 0.24, 0);
+  for (const dz of [-0.92, 0.2, 0.92]) put(cat, wood, 0.82, 0.09, 0.09, 0, 0.24, dz);
+  const rim = new CylinderGeometry(0.24, 0.24, 0.07, 16);
+  const hub = new CylinderGeometry(0.06, 0.06, 0.12, 8);
+  for (const dx of [-0.46, 0.46])
+    for (const dz of [-0.66, 0.66]) {
+      const w = new Mesh(rim, dark);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(dx, 0.24, dz);
+      w.castShadow = true;
+      cat.add(w);
+      const h = new Mesh(hub, iron);
+      h.rotation.z = Math.PI / 2;
+      h.position.set(dx + Math.sign(dx) * 0.03, 0.24, dz);
+      cat.add(h);
+      for (let k = 0; k < 3; k++) {
+        const spoke = put(cat, dark, 0.03, 0.42, 0.03, dx, 0.24, dz);
+        spoke.rotation.x = (k * Math.PI) / 3;
+      }
+    }
+  // The uprights holding the axle, braced fore and aft, and the rope bundle twisted between them.
+  for (const dx of [-0.3, 0.3]) {
+    put(cat, wood, 0.09, 0.42, 0.09, dx, AXLE.y, AXLE.z);
+    put(cat, wood, 0.06, 0.4, 0.06, dx, 0.42, AXLE.z + 0.2, -0.6);
+    put(cat, wood, 0.06, 0.4, 0.06, dx, 0.42, AXLE.z - 0.2, 0.6);
+  }
+  const bundle = new Mesh(new CylinderGeometry(0.1, 0.1, 0.52, 12), rope);
+  bundle.rotation.z = Math.PI / 2;
+  bundle.position.set(0, AXLE.y, AXLE.z);
+  bundle.castShadow = true;
+  cat.add(bundle);
+  for (const dx of [-0.36, 0.36]) {
+    const cap = new Mesh(new CylinderGeometry(0.12, 0.12, 0.05, 12), iron);
+    cap.rotation.z = Math.PI / 2;
+    cap.position.set(dx, AXLE.y, AXLE.z);
+    cat.add(cap);
+  }
+  // The stop: two posts in front with a padded bar that the arm slams into.
+  const stopZ = AXLE.z - 0.27;
+  for (const dx of [-0.32, 0.32]) put(cat, wood, 0.09, 0.9, 0.09, dx, 0.7, stopZ);
+  put(cat, wood, 0.74, 0.1, 0.1, 0, 1.1, stopZ);
+  put(cat, leather, 0.26, 0.16, 0.1, 0, 1.1, stopZ + 0.07);
+  // The winch at the back that hauls the arm down again.
+  const drum = new Mesh(new CylinderGeometry(0.07, 0.07, 0.6, 10), rope);
+  drum.rotation.z = Math.PI / 2;
+  drum.position.set(0, 0.36, 0.84);
+  cat.add(drum);
+
+  // The arm turns about the axle: along its own +y, cocked back toward the rear (+z).
+  const arm = new Group();
+  arm.name = CATAPULT_ARM;
+  arm.position.set(0, AXLE.y, AXLE.z);
+  put(arm, wood, 0.1, ARM_LEN, 0.1, 0, ARM_LEN / 2, 0);
+  const cup = new Mesh(new CylinderGeometry(0.17, 0.1, 0.1, 12, 1, true), leather);
+  cup.material.side = 2;
+  cup.position.set(0, ARM_LEN, 0);
+  cup.rotation.x = -Math.PI / 2;
+  arm.add(cup);
+  const stone = new Mesh(new DodecahedronGeometry(0.12, 0), rock);
+  stone.name = CATAPULT_STONE;
+  stone.position.set(0, ARM_LEN + 0.02, -0.08);
+  stone.castShadow = true;
+  arm.add(stone);
+  arm.rotation.x = CATAPULT_COCKED;
+  cat.add(arm);
+
+  cat.position.set(c.x, -0.12, c.z);
+  cat.rotation.y = catapultYaw(E);
+  return cat;
+}
+
 /**
  * Where a siege wall's off-board shooters stand (spec 0104), in world units: the two arrow towers' tops and
  * the catapult's arm. The battle view launches their shots from here.
@@ -50,10 +184,14 @@ export function batterySpot(
   raise: number,
   spot: 'leftTower' | 'rightTower' | 'catapult',
 ): Vector3 {
-  if (spot === 'catapult') {
-    const c = CATAPULT(E);
-    return new Vector3(c.x, 1.3, c.z);
-  }
+  if (spot === 'catapult')
+    // The cup at the top of the throw, where the stone leaves the arm.
+    return catapultPoint(
+      E,
+      0,
+      AXLE.y + ARM_LEN * Math.cos(CATAPULT_THROWN),
+      AXLE.z + ARM_LEN * Math.sin(CATAPULT_THROWN),
+    );
   return new Vector3(turretX(E, spot === 'leftTower' ? -1 : 1), TURRET_TOP(raise) + 0.2, TURRET_Z);
 }
 
@@ -224,39 +362,8 @@ export function siegeDressing(E: number, raise: number, ladders: readonly number
     group.add(ladder);
   }
 
-  // Your catapult (spec 0104): a frame on wheels with its throwing arm cocked back.
-  {
-    const c = CATAPULT(E);
-    const cat = new Group();
-    const part = (sx: number, sy: number, sz: number, x: number, y: number, z: number, rx = 0): void => {
-      const m = new Mesh(box, wood);
-      m.position.set(x, y, z);
-      m.scale.set(sx, sy, sz);
-      m.rotation.x = rx;
-      m.castShadow = true;
-      m.receiveShadow = true;
-      cat.add(m);
-    };
-    for (const dx of [-0.32, 0.32]) part(0.08, 0.08, 1.3, dx, 0.12, 0);
-    for (const dz of [-0.5, 0.5]) part(0.72, 0.08, 0.08, 0, 0.12, dz);
-    for (const dx of [-0.32, 0.32]) part(0.07, 0.62, 0.07, dx, 0.42, -0.1, 0.25);
-    part(0.72, 0.07, 0.07, 0, 0.72, -0.18);
-    part(0.08, 0.08, 1.2, 0, 0.62, 0.25, -0.75);
-    part(0.26, 0.08, 0.26, 0, 1.05, 0.62);
-    const wheel = new CylinderGeometry(0.17, 0.17, 0.06, 12);
-    for (const dx of [-0.38, 0.38])
-      for (const dz of [-0.42, 0.42]) {
-        const w = new Mesh(wheel, wood);
-        w.rotation.z = Math.PI / 2;
-        w.position.set(dx, 0.05, dz);
-        w.castShadow = true;
-        cat.add(w);
-      }
-    cat.position.set(c.x, -0.12, c.z);
-    // Its arm points at the castle.
-    cat.rotation.y = Math.PI;
-    group.add(cat);
-  }
+  // Your catapult (spec 0104): a torsion catapult on wheels, turned to face the castle, its arm cocked.
+  group.add(catapult(E, wood));
 
   {
     const x = turretX(E, 1);
