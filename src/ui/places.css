@@ -592,8 +592,20 @@
   stroke: #5a0f24;
   stroke-width: 1.6;
 }
+/* A soft rose glow under the seal, breathing gently. */
 .map-node.open .paper-glow {
-  fill: #e86a85;
+  fill: #f29bb0;
+  opacity: 0.4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-node.open .paper-glow {
+    animation-name: seal-glow;
+  }
+  @keyframes seal-glow {
+    50% {
+      opacity: 0.22;
+    }
+  }
 }
 
 /* The wound mark: a red cross on a unit that is wounded, or would be if its duel is lost. */
