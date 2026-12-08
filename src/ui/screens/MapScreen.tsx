@@ -255,13 +255,13 @@ export function MapScreen() {
             <feGaussianBlur stdDeviation="7" />
           </filter>
           <radialGradient id="wax-pour" cx="38%" cy="32%" r="75%">
-            <stop offset="0" stopColor="#c42b36" />
-            <stop offset="0.55" stopColor="#951420" />
-            <stop offset="1" stopColor="#5c0a12" />
+            <stop offset="0" stopColor="#e0566f" />
+            <stop offset="0.55" stopColor="#b8304d" />
+            <stop offset="1" stopColor="#7a1631" />
           </radialGradient>
           <radialGradient id="wax-well" cx="58%" cy="62%" r="70%">
-            <stop offset="0" stopColor="#a51a26" />
-            <stop offset="1" stopColor="#7c0f19" />
+            <stop offset="0" stopColor="#c63a57" />
+            <stop offset="1" stopColor="#9a2442" />
           </radialGradient>
           <filter id="map-paper-blur" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="2.6" />

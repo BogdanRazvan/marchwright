@@ -565,17 +565,17 @@
 /* A place you can march to now: the whole place is red wax, so the next picks stand out at a glance. */
 .map-node.open .paper-l1 .paper-face {
   fill: url(#wax-pour);
-  stroke: #4a0710;
+  stroke: #5a0f24;
 }
 .map-node.open .paper-l2 .paper-face {
-  fill: #b3222d;
-  stroke: rgba(74, 7, 16, 0.5);
+  fill: #cc4561;
+  stroke: rgba(90, 15, 36, 0.5);
 }
 .map-node.open .paper-l3 .paper-face {
   fill: url(#wax-well);
 }
 .map-node.open .paper-glow {
-  fill: #d0404a;
+  fill: #e86a85;
 }
 
 /* The wound mark: a red cross on a unit that is wounded, or would be if its duel is lost. */
