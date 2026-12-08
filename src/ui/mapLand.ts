@@ -278,20 +278,23 @@ export function currentNode(run: Pick<RunState, 'phase' | 'path'>): string | und
   return 'node' in run.phase ? run.phase.node : run.path[run.path.length - 1];
 }
 
+/**
+ * The siege wave the castle shows (spec 0097): a battle carries it in its input; while preparing it is the one
+ * after the waves already won. Undefined outside a siege.
+ */
+export function siegeWaveOf(phase: RunState['phase']): 1 | 2 | 3 | undefined {
+  if (phase.kind === 'battle') return phase.input.siegeWave;
+  if (phase.kind === 'prepare' && phase.siege) return Math.min(3, phase.siege.wave + 1) as 1 | 2 | 3;
+  return undefined;
+}
+
 /** `fightArena` for the run's current place, worked out once per place (the land takes a few ms). */
 export function useFightArena(ctx: GameCtx, run: RunState | null | undefined): FightArena | null {
   const node = run ? currentNode(run) : undefined;
   const map = run?.map;
   const seed = run?.seed;
   const act = run?.act;
-  const phase = run?.phase;
-  // The wave being fought: a battle carries it; while preparing it is the one after the waves won.
-  const wave =
-    phase?.kind === 'battle'
-      ? phase.input.siegeWave
-      : phase?.kind === 'prepare' && phase.siege
-        ? (Math.min(3, phase.siege.wave + 1) as 1 | 2 | 3)
-        : undefined;
+  const wave = run ? siegeWaveOf(run.phase) : undefined;
   return useMemo(() => {
     if (!map || seed === undefined || act === undefined) return null;
     const a = fightArena(ctx, { map, seed, act }, node);

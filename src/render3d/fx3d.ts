@@ -31,10 +31,11 @@ import { ammoGeometry } from './machines';
 import { PIXEL } from './pixel';
 
 /**
- * How far the floor under a ground effect's point stands above the flat board (spec 0097): a siege raises the
- * enemy half, and an effect laid there at a unit's feet (y 0.06 on flat ground) rises with it.
+ * How far the floor at world depth `z` stands above the flat board (spec 0097): a siege raises the enemy half,
+ * and a ground effect laid there rises with it. The view sets it from its arena; flat everywhere by default.
  */
-export const floorLift = (v: { readonly y: number }): number => Math.max(0, v.y - 0.06);
+export type FloorLift = (z: number) => number;
+export const flatFloor: FloorLift = () => 0;
 
 /**
  * The arrow as pixel art, pointing right: fletching, shaft, steel head, then a dark outline traced
@@ -385,6 +386,8 @@ class Trail {
 }
 
 export class Fx3D {
+  /** The floor's lift under a point, set by the view (spec 0097). */
+  floor: FloorLift = flatFloor;
   readonly group = new Group();
   private readonly glow = glowTexture();
   private arrow: { tex: Texture; w: number; h: number } | null = null;
@@ -473,7 +476,7 @@ export class Fx3D {
       this.rings.push(t);
     }
     this.startTimed(t, at, r0, r1, color, now, dur, alpha, null);
-    t.mesh.position.y = 0.08 + floorLift(at);
+    t.mesh.position.y = 0.08 + this.floor(at.z);
   }
 
   /** A bolt of light from caster to target that flashes and fades (instant single-target spells). */

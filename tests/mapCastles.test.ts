@@ -28,8 +28,15 @@ describe('siege castles on the map', () => {
   it('puts one castle by each siege node, clear of every place and road, and leaves the arena alone', async () => {
     let sieges = 0;
     let drawn = 0;
-    for (let i = 0; i < 12; i++) {
-      const [W, H] = i % 2 ? [1600, 900] : [1700, 760];
+    // 30 maps over three sizes, the smallest crowded: every siege still finds room for its castle.
+    for (let i = 0; i < 30; i++) {
+      const [W, H] = (
+        [
+          [1600, 900],
+          [1700, 760],
+          [1280, 720],
+        ] as const
+      )[i % 3] ?? [1600, 900];
       const run = newRun(ctx, i + 1);
       const arena = actArena(ctx, run.seed, run.act);
       const input = sceneryInput(run.map, run.seed, run.act, W, H, arena);

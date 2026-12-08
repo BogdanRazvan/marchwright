@@ -122,7 +122,12 @@ export function TestingArea() {
   const [arena, setArena] = useState<ArenaThemeId>('dungeon');
   /** A fight event over the test fights (spec 0095). */
   const [testEvent, setTestEvent] = useState<TestEvent>('none');
-  const inputOf = (s: TestSetup, sd: number) => withTestEvent(ctx, toBattleInput(s, sd), testEvent);
+  // On the castle rampart the fight follows the climb rule of the wave the view draws (2), so the picture
+  // and the rule agree (spec 0097).
+  const inputOf = (s: TestSetup, sd: number) => {
+    const input = withTestEvent(ctx, toBattleInput(s, sd), testEvent);
+    return arenaTheme(arena).raise ? { ...input, siegeWave: 2 as const } : input;
+  };
   const [seedText, setSeedText] = useState('');
   const [fight, setFight] = useState<BattleInput | null>(null);
   const [batch, setBatch] = useState<{ done: number; of: number; summary: BatchSummary | null } | null>(null);

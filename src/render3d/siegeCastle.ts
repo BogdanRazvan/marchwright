@@ -2,7 +2,8 @@
  * The siege's castle (spec 0097): the enemy half raised as a wall walk, its masonry face along the seam with
  * merlons on the cell borders, a curtain wall, two roofed towers and a keep beyond the enemy edge, and the
  * ladders your line throws up the face. Built in code from boxes, cylinders and cones; the arena inks it like
- * every other piece. The wave sets the ladders (columns 2 and 5, then 0 and 7) and, on wave 3, a burning front turret (the one in view).
+ * every other piece. The castle is built once per land; the wave's dressing (`siegeDressing`) adds the ladders
+ * (columns 2 and 5, then 0 and 7) and, on wave 3, a fire on the front turret the camera sees.
  */
 import {
   BoxGeometry,
@@ -18,13 +19,22 @@ import { BOARD_W } from '../core';
 const stone = (c: string): MeshStandardMaterial =>
   new MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0 });
 
-/** What the castle hands the arena: its pieces and the spots its life and fire use. */
+/** What the castle hands the arena: its pieces and where crows perch. */
 export interface SiegeCastle {
+  readonly group: Group;
+  readonly perches: Vector3[];
+}
+
+/** One wave's dressing on the castle: its ladders, and the fire and smoke spots of a burning turret. */
+export interface SiegeDressing {
   readonly group: Group;
   readonly flames: Vector3[];
   readonly smoke: Vector3[];
-  readonly perches: Vector3[];
 }
+
+/** The front turrets' centres, just off the board at the seam's two ends. */
+const turretX = (E: number, side: -1 | 1): number => side * (E + 0.45);
+const TURRET_Z = -0.25;
 
 /** How far the castle reaches behind the enemy edge: the land keeps this clear. */
 export const CASTLE_DEPTH = 4.2;
@@ -40,10 +50,8 @@ export const LADDER_COLUMNS: Readonly<Record<1 | 2 | 3, readonly number[]>> = {
  * The castle for a board of half extent `E` whose enemy half (z < 0) stands `raise` above the player's.
  * The board's top is at y 0.06; the land at -0.12.
  */
-export function siegeCastle(E: number, raise: number, wave: 1 | 2 | 3): SiegeCastle {
+export function siegeCastle(E: number, raise: number): SiegeCastle {
   const group = new Group();
-  const flames: Vector3[] = [];
-  const smoke: Vector3[] = [];
   const perches: Vector3[] = [];
   const wall = stone('#aaa494');
   const dark = stone('#8a8476');
@@ -93,22 +101,12 @@ export function siegeCastle(E: number, raise: number, wave: 1 | 2 | 3): SiegeCas
   for (const side of [-1, 1])
     for (let j = 1; j <= E; j++) put(box, light, side * (E - 0.08), top + 0.1, -j, 0.16, 0.22, 0.2);
   // Turrets at the face's corners, just off the board.
-  for (const side of [-1, 1]) {
-    const x = side * (E + 0.45);
-    put(cyl, wall, x, ground + (top + 0.9 - ground) / 2, -0.25, 0.45, top + 0.9 - ground, 0.45);
+  for (const side of [-1, 1] as const) {
+    const x = turretX(E, side);
+    put(cyl, wall, x, ground + (top + 0.9 - ground) / 2, TURRET_Z, 0.45, top + 0.9 - ground, 0.45);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      put(box, light, x + Math.cos(a) * 0.38, top + 0.98, -0.25 + Math.sin(a) * 0.38, 0.14, 0.18, 0.14);
-    }
-    // Wave 3: the turret nearest the camera (the +x corner; the camera orbits from +x, +z) burns.
-    if (wave === 3 && side > 0) {
-      const y = top + 0.95;
-      flames.push(
-        new Vector3(x, y, -0.25),
-        new Vector3(x + 0.18, y - 0.05, -0.1),
-        new Vector3(x - 0.15, y - 0.05, -0.4),
-      );
-      smoke.push(new Vector3(x, y + 0.3, -0.25));
+      put(box, light, x + Math.cos(a) * 0.38, top + 0.98, TURRET_Z + Math.sin(a) * 0.38, 0.14, 0.18, 0.14);
     }
   }
 
@@ -149,9 +147,26 @@ export function siegeCastle(E: number, raise: number, wave: 1 | 2 | 3): SiegeCas
   put(cyl, wood, 0, ground + keepH + 0.75, keepZ, 0.03, 1.2, 0.03);
   put(box, cloth, 0.3, ground + keepH + 1.15, keepZ, 0.56, 0.36, 0.01, false);
 
-  // The ladders: two rails and rungs, from the low ground up the face to the merlons.
+  return { group, perches };
+}
+
+/**
+ * The wave's dressing for the castle of `siegeCastle(E, raise)`: ladders at `LADDER_COLUMNS[wave]`, and on wave 3
+ * a fire on the +x front turret, the one nearest the camera (it orbits from +x, +z), so both the prepare and the
+ * battle views show it. A handful of meshes, added to each arena clone, so a new wave needs no rebuild.
+ */
+export function siegeDressing(E: number, raise: number, wave: 1 | 2 | 3): SiegeDressing {
+  const group = new Group();
+  const flames: Vector3[] = [];
+  const smoke: Vector3[] = [];
+  const top = 0.06 + raise;
+  const wood = new MeshStandardMaterial({ color: '#8a5a32', roughness: 0.85, metalness: 0 });
+  const box = new BoxGeometry(1, 1, 1);
+
+  // The ladders: two rails and rungs, from the low ground up the face to the merlons. The foot stands
+  // 0.3 out from the face, short of the middle of row 4, so a unit there is not in the rails.
   const rise = top + 0.22 - 0.06;
-  const run = 0.55;
+  const run = 0.3;
   const len = Math.hypot(rise, run);
   const tilt = Math.atan2(run, rise);
   for (const col of LADDER_COLUMNS[wave]) {
@@ -180,5 +195,15 @@ export function siegeCastle(E: number, raise: number, wave: 1 | 2 | 3): SiegeCas
     group.add(ladder);
   }
 
-  return { group, flames, smoke, perches };
+  if (wave === 3) {
+    const x = turretX(E, 1);
+    const y = top + 0.95;
+    flames.push(
+      new Vector3(x, y, TURRET_Z),
+      new Vector3(x + 0.18, y - 0.05, TURRET_Z + 0.15),
+      new Vector3(x - 0.15, y - 0.05, TURRET_Z - 0.15),
+    );
+    smoke.push(new Vector3(x, y + 0.3, TURRET_Z));
+  }
+  return { group, flames, smoke };
 }

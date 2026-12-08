@@ -86,12 +86,18 @@ describe('the siege rampart (spec 0097)', () => {
   });
 
   it('builds the castle with ladders by wave and a burning turret on wave 3', async () => {
-    const { siegeCastle, LADDER_COLUMNS } = await import('../src/render3d/siegeCastle');
+    const { siegeCastle, siegeDressing, LADDER_COLUMNS } = await import('../src/render3d/siegeCastle');
     expect(LADDER_COLUMNS[1]).toEqual([2, 5]);
     expect([...LADDER_COLUMNS[2]].sort()).toEqual([0, 2, 5, 7]);
     expect([...LADDER_COLUMNS[3]].sort()).toEqual([0, 2, 5, 7]);
-    const w1 = siegeCastle(4, 0.5, 1);
-    const w3 = siegeCastle(4, 0.5, 3);
+    expect(siegeCastle(4, 0.5).perches.length).toBeGreaterThan(0);
+    const w1 = siegeDressing(4, 0.5, 1);
+    const w2 = siegeDressing(4, 0.5, 2);
+    const w3 = siegeDressing(4, 0.5, 3);
+    // One ladder per column, each standing short of the middle of row 4 (z 0.5), clear of a unit there.
+    expect(w1.group.children).toHaveLength(2);
+    expect(w2.group.children).toHaveLength(4);
+    for (const l of w3.group.children) expect(l.position.z).toBeLessThan(0.4);
     expect(w1.flames).toHaveLength(0);
     expect(w3.flames.length).toBeGreaterThan(0);
     // The fire sits on the near front turret (+x, by the seam), which both cameras frame.
@@ -100,7 +106,7 @@ describe('the siege rampart (spec 0097)', () => {
       expect(f.z).toBeGreaterThan(-1);
     }
     expect(w3.smoke.length).toBeGreaterThan(0);
-    expect(w1.perches.length).toBeGreaterThan(0);
+    expect(w2.flames).toHaveLength(0);
   });
 
   it('keeps every fixed ground height in the battle view on the ground helper', async () => {
@@ -110,7 +116,7 @@ describe('the siege rampart (spec 0097)', () => {
     const bad =
       /\.setY\(0(\.\d+)?\)(?!\.normalize)|\b[a-z]\.y = ([a-z]\.y = )?0\.\d+;|position\.set\([^,]+, 0\.0\d+, [^)]+\)|\bv\.set\([^,]+, 0\.\d+, [^)]+\)/;
     for (const f of ['BattleView3D.ts', 'castFx.ts', 'spellFx.ts', 'fx3d.ts']) {
-      const lines = readFileSync(`src/render3d/${f}`, 'utf8').split('\n');
+      const lines = readFileSync(new URL(`../src/render3d/${f}`, import.meta.url), 'utf8').split('\n');
       const hits = lines.map((l, i) => [i + 1, l] as const).filter(([, l]) => bad.test(l));
       expect(hits.map(([n, l]) => `${f}:${n} ${l.trim()}`)).toEqual([]);
     }

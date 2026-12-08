@@ -210,6 +210,9 @@ const BENCH_Z = (BOARD_H - 1) / 2 + 1.75;
 /** The recruit rail (spec 0057), in layout px: step along the edge, distance out from it, first step. */
 const RAIL = { gap: 128, out: 104, start: 10 };
 
+/** World z at the middle of the wall walk's front row, the row a click on the castle's face picks (spec 0097). */
+const WALL_FRONT_Z = HALF - 1 - (BOARD_H - 1) / 2;
+
 function orbitPosition(
   o: { azimuthDeg: number; pitchDeg: number; distance: number },
   target: Vector3,
@@ -785,6 +788,8 @@ export class BattleView3D {
     this.opts = { ...opts };
     this.raise = arenaTheme(opts.theme).raise ?? 0;
     this.rampart = new Plane(new Vector3(0, 1, 0), -(0.06 + this.raise));
+    // Ground effects stand on the floor under them: the wall walk on a siege, the board elsewhere.
+    this.fx.floor = this.sfx.floor = (z) => this.groundY(z) - 0.06;
     this.lineup = opts.mode === 'lineup';
     this.benchSize = this.lineup ? (opts.benchSize ?? 0) : 0;
     this.tps = opts.ctx.config.battle.ticksPerSecond;
@@ -1306,7 +1311,7 @@ export class BattleView3D {
     const high = this.raise > 0 ? this.raycaster.ray.intersectPlane(this.rampart, new Vector3()) : null;
     let hit = high && high.z < 0 ? high : this.raycaster.ray.intersectPlane(this.floor, new Vector3());
     if (!hit) return null;
-    if (this.raise > 0 && hit.z < 0 && hit !== high) hit = hit.setZ(-0.5);
+    if (this.raise > 0 && hit.z < 0 && hit !== high) hit = hit.setZ(WALL_FRONT_Z);
     if (this.benchSize > 0 && Math.abs(hit.z - BENCH_Z) <= 0.5) return null;
     const x = Math.round(hit.x + (BOARD_W - 1) / 2);
     const y = Math.round(hit.z + (BOARD_H - 1) / 2);

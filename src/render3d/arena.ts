@@ -29,7 +29,7 @@ import { arenaTheme, type ArenaThemeId } from './arenaThemes';
 import { buildCells, buildLand, hash } from './arenaGround';
 import { bareLand, layLand, type LandLife } from './arenaLand';
 import { landKey, type LandSpot } from './landSpot';
-import { CASTLE_DEPTH, siegeCastle } from './siegeCastle';
+import { CASTLE_DEPTH, siegeCastle, siegeDressing, type SiegeDressing } from './siegeCastle';
 import { buildLife, type ArenaLife } from './arenaLife';
 
 const PIECES = [
@@ -103,17 +103,23 @@ const built = new Map<string, Promise<BuiltArena>>();
  */
 export async function buildArena(themeId?: string, land?: LandSpot, siegeWave?: 1 | 2 | 3): Promise<Arena> {
   const theme = arenaTheme(themeId);
-  const a = await builtArena(
-    theme.id,
-    theme.decor === 'land' ? land : undefined,
-    theme.raise ? (siegeWave ?? 2) : undefined,
-  );
+  const a = await builtArena(theme.id, theme.decor === 'land' ? land : undefined);
   const E = Math.max(BOARD_W, BOARD_H) / 2;
+  const group = a.group.clone();
+  const flames = a.flames.map((f) => f.clone());
+  let smoke = a.smoke;
+  // A siege's wave dresses the castle (ladders, the burning turret) on the clone: one build serves every wave.
+  if (theme.raise) {
+    const d = dressingFor(E, theme.raise, siegeWave ?? 2);
+    group.add(d.group.clone());
+    flames.push(...d.flames.map((f) => f.clone()));
+    smoke = [...smoke, ...d.smoke];
+  }
   return {
-    group: a.group.clone(),
-    flames: a.flames.map((f) => f.clone()),
+    group,
+    flames,
     life: buildLife(theme.id, E, {
-      smoke: a.smoke,
+      smoke,
       perches: a.perches,
       water: a.water,
       ...(a.land ? { land: a.land } : {}),
@@ -143,9 +149,21 @@ export function prewarmArenas(ids: readonly string[]): void {
   });
 }
 
+/** Each wave's castle dressing, built once and cloned onto every arena that shows it. */
+const dressings = new Map<string, SiegeDressing>();
+function dressingFor(E: number, raise: number, wave: 1 | 2 | 3): SiegeDressing {
+  const key = `${E}/${raise}/${wave}`;
+  let d = dressings.get(key);
+  if (!d) {
+    d = siegeDressing(E, raise, wave);
+    dressings.set(key, d);
+  }
+  return d;
+}
+
 /** The theme's shared build, made on first ask. */
-function builtArena(id: ArenaThemeId, land?: LandSpot, wave?: 1 | 2 | 3): Promise<BuiltArena> {
-  const key = (land ? `${id}#${landKey(land)}` : id) + (wave ? `@${wave}` : '');
+function builtArena(id: ArenaThemeId, land?: LandSpot): Promise<BuiltArena> {
+  const key = land ? `${id}#${landKey(land)}` : id;
   let job = built.get(key);
   if (!job) {
     // Land arenas are one per place: keep only the last few.
@@ -153,7 +171,7 @@ function builtArena(id: ArenaThemeId, land?: LandSpot, wave?: 1 | 2 | 3): Promis
       const lands = [...built.keys()].filter((k) => k.includes('#'));
       for (const k of lands.slice(0, Math.max(0, lands.length - 5))) built.delete(k);
     }
-    job = buildArenaOnce(id, land, wave);
+    job = buildArenaOnce(id, land);
     built.set(key, job);
     // A failed build (a model that would not load) is tried again next time.
     job.catch(() => built.delete(key));
@@ -161,11 +179,7 @@ function builtArena(id: ArenaThemeId, land?: LandSpot, wave?: 1 | 2 | 3): Promis
   return job;
 }
 
-async function buildArenaOnce(
-  themeId: ArenaThemeId,
-  land?: LandSpot,
-  wave: 1 | 2 | 3 = 2,
-): Promise<BuiltArena> {
+async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<BuiltArena> {
   const theme = arenaTheme(themeId);
   const gltfs = await preloadArena();
   const group = new Group();
@@ -734,10 +748,8 @@ async function buildArenaOnce(
       for (const [x, wy, z] of landLife.water) water.push(new Vector3(x, wy, z));
     }
     if (theme.raise) {
-      const castle = siegeCastle(E, theme.raise, wave);
+      const castle = siegeCastle(E, theme.raise);
       group.add(castle.group);
-      flames.push(...castle.flames);
-      smoke.push(...castle.smoke);
       perches.push(...castle.perches);
     }
   } else if (theme.decor === 'dune_sea') {
