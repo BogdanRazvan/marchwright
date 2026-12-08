@@ -55,7 +55,7 @@ import { useGame } from '../store';
  * Spec 0061 draws it as a war table: places are wax seals pinned to the map.
  * Spec 0062 inks it: places ahead are stamps, roads are roads with bridges where they cross, a legend
  * names the kinds of place, and the run's status sits in the margins instead of a top bar. Where you
- * stand has no mark of its own: the places you can march to carry a red wax seal instead.
+ * stand has no mark of its own: the places you can march to are red wax instead.
  * Spec 0064: pointing at any place shows the scout's report on it, and the legend's kinds explain
  * themselves on hover and light every place of their kind on click.
  */
@@ -315,7 +315,6 @@ export function MapScreen() {
               )}
               {run.scouted[n.id] && <SeenMark r={r} />}
               {taken.has(n.id) && <TakenMark r={r} />}
-              {canGo && <PickSeal id={n.id} r={r} />}
               {!done && questOf(n, run) && <QuestBang r={r} kind={questOf(n, run) as QuestKind} />}
               {canGo && (
                 <foreignObject x={-r - 8} y={-r - 8} width={(r + 8) * 2} height={(r + 8) * 2}>
@@ -707,55 +706,6 @@ function QuestBang({ r, kind }: { r: number; kind: QuestKind }) {
         <path d="M0 15L-6 8A13 13 0 1 1 6 8Z" className="quest-body" />
         <path d="M-2.2 -8.5H2.2L1.3 2.5H-1.3Z" className="quest-mark" />
         <circle cy={6} r={2.1} className="quest-mark" />
-      </g>
-    </g>
-  );
-}
-
-/** A place you can march to now: a red wax seal pressed on its top right corner, so the next picks
- * stand out from the rest of the map at a glance. Plain poured wax with a lit lip, a pressed well
- * and a thin ring; each place gets its own pour from its id. */
-function PickSeal({ id, r }: { id: string; r: number }) {
-  const seed = [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 997, 11);
-  // The pour: a soft, uneven round, drawn through the midpoints so it has no corners.
-  const pts = Array.from({ length: 14 }, (_, i) => {
-    const t = (i / 14) * Math.PI * 2;
-    const k = 13 * (1 + 0.06 * Math.sin(t * 3 + seed) + 0.04 * Math.sin(t * 5 - seed * 1.7));
-    return [Math.cos(t) * k, Math.sin(t) * k] as const;
-  });
-  const mid = (i: number): string => {
-    const p = pts[i % 14] as readonly [number, number];
-    const q = pts[(i + 1) % 14] as readonly [number, number];
-    return `${((p[0] + q[0]) / 2).toFixed(2)} ${((p[1] + q[1]) / 2).toFixed(2)}`;
-  };
-  const pour =
-    `M${mid(0)}` +
-    pts
-      .map((_, i) => {
-        const q = pts[(i + 1) % 14] as readonly [number, number];
-        return `Q${q[0].toFixed(2)} ${q[1].toFixed(2)} ${mid(i + 1)}`;
-      })
-      .join('') +
-    'Z';
-  return (
-    <g className="pick-seal" transform={`translate(${r * 0.8},${-r * 0.8}) scale(1.3)`} aria-hidden="true">
-      <g className="pick-seal-bob">
-        <path className="wax-cast" d={pour} transform="translate(0.9 1.6)" />
-        <path className="wax-pour" d={pour} />
-        <path className="wax-sheen" d={pour} transform="scale(0.9)" />
-        <circle className="wax-well" r={9} />
-        <path className="wax-well-lip" d="M7.4 5.1A9 9 0 0 1 -5.1 7.4" />
-        <path className="wax-well-shade" d="M-7.4 -5.1A9 9 0 0 1 5.1 -7.4" />
-        <circle className="wax-ring" r={7.4} />
-        <circle className="wax-ring-hi" r={7.4} transform="translate(0.3 0.4)" />
-        <ellipse
-          className="wax-gloss"
-          cx={-5.6}
-          cy={-7.6}
-          rx={3.2}
-          ry={1.3}
-          transform="rotate(-32 -5.6 -7.6)"
-        />
       </g>
     </g>
   );
