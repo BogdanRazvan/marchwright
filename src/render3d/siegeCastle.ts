@@ -9,13 +9,13 @@ import {
   BoxGeometry,
   ConeGeometry,
   CylinderGeometry,
-  DodecahedronGeometry,
   Group,
   Mesh,
   MeshStandardMaterial,
   Vector3,
 } from 'three';
 import { BOARD_W } from '../core';
+import { boulderMesh } from './boulder';
 
 const stone = (c: string): MeshStandardMaterial =>
   new MeshStandardMaterial({ color: c, roughness: 0.92, metalness: 0 });
@@ -81,7 +81,6 @@ function catapult(E: number, wood: MeshStandardMaterial): Group {
   const rope = new MeshStandardMaterial({ color: '#c9b083', roughness: 0.95, metalness: 0 });
   const leather = new MeshStandardMaterial({ color: '#5a3a2a', roughness: 0.8, metalness: 0 });
   const iron = new MeshStandardMaterial({ color: '#55524c', roughness: 0.6, metalness: 0.3 });
-  const rock = new MeshStandardMaterial({ color: '#8e8a80', roughness: 0.95, metalness: 0 });
   const box = new BoxGeometry(1, 1, 1);
   const put = (
     into: Group,
@@ -162,10 +161,10 @@ function catapult(E: number, wood: MeshStandardMaterial): Group {
   cup.position.set(0, ARM_LEN, 0);
   cup.rotation.x = -Math.PI / 2;
   arm.add(cup);
-  const stone = new Mesh(new DodecahedronGeometry(0.12, 0), rock);
+  // The same stone the shot throws (`boulderMesh`), so the one in the cup is the one that flies.
+  const stone = boulderMesh();
   stone.name = CATAPULT_STONE;
-  stone.position.set(0, ARM_LEN + 0.02, -0.08);
-  stone.castShadow = true;
+  stone.position.set(0, ARM_LEN + 0.02, -0.1);
   arm.add(stone);
   arm.rotation.x = CATAPULT_COCKED;
   cat.add(arm);

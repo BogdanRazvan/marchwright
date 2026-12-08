@@ -4774,7 +4774,7 @@ export class BattleView3D {
           ? () => this.atGround(this.cellToWorld(cell.x, cell.y, new Vector3()), 0.3)
           : () => (t?.group.visible ? this.chest(t) : null);
         this.fx.shoot(
-          look.projectile,
+          e.spot === 'catapult' ? 'boulder' : look.projectile,
           from,
           to,
           e.tick,

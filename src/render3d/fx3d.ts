@@ -28,6 +28,7 @@ import {
 import type { Projectile } from '../art/look3d';
 import type { MachineId } from '../forge/machines/types';
 import { ammoGeometry } from './machines';
+import { boulderMesh } from './boulder';
 import { PIXEL } from './pixel';
 
 /**
@@ -159,7 +160,8 @@ const PROP_SPIN: Record<PropKind, number> = {
 const isProp = (k: ShotKind): k is PropKind => k in PROP_ART;
 
 /** What a projectile is: the same kinds as a unit's `Projectile` (look3d), and the ability props. */
-export type ShotKind = Projectile | PropKind;
+/** `boulder`: the siege catapult's stone (spec 0104), the same mesh as the one in its cup. */
+export type ShotKind = Projectile | PropKind | 'boulder';
 
 function arrowTexture(): { tex: Texture; w: number; h: number } {
   return pixelTexture(ARROW_ROWS, ARROW_COLORS);
@@ -582,15 +584,17 @@ export class Fx3D {
     let s = this.shots.find((q) => !q.active && q.kind === kind && q.machine === machine);
     if (!s) {
       s =
-        kind === 'machine' && machine
-          ? this.makeMachineShot(machine)
-          : kind === 'bolt'
-            ? this.makeArrow()
-            : kind === 'shuriken'
-              ? this.makeShuriken()
-              : kind === 'quarrel' || kind === 'harpoon' || kind === 'ofuda' || isProp(kind)
-                ? this.makeCard(kind)
-                : this.makeOrb();
+        kind === 'boulder'
+          ? this.makeBoulder()
+          : kind === 'machine' && machine
+            ? this.makeMachineShot(machine)
+            : kind === 'bolt'
+              ? this.makeArrow()
+              : kind === 'shuriken'
+                ? this.makeShuriken()
+                : kind === 'quarrel' || kind === 'harpoon' || kind === 'ofuda' || isProp(kind)
+                  ? this.makeCard(kind)
+                  : this.makeOrb();
       this.group.add(s.root, s.trail.mesh);
       this.shots.push(s);
     }
@@ -605,19 +609,21 @@ export class Fx3D {
     // Arrows loft over the battlefield; magic and thrown stars fly flatter; a ballista's bolt flies
     // near flat, a thrown stone in a high arc.
     s.arc =
-      kind === 'machine'
-        ? machine === 'ballista'
-          ? Math.min(0.12, dist * 0.015)
-          : Math.min(2.4, 0.6 + dist * 0.28)
-        : kind === 'bolt'
-          ? Math.min(0.6, 0.12 + dist * 0.07)
-          : kind === 'quarrel'
-            ? Math.min(0.25, 0.05 + dist * 0.03) // a crossbow shoots flat
-            : kind === 'harpoon' || kind === 'axe' || kind === 'hook' || kind === 'bone'
-              ? Math.min(0.5, 0.1 + dist * 0.08) // thrown, a short lob
-              : kind === 'flask' || kind === 'herbs' || kind === 'rune'
-                ? Math.min(1.6, 0.4 + dist * 0.18) // tossed high
-                : Math.min(0.25, dist * 0.03);
+      kind === 'boulder'
+        ? Math.min(2.4, 0.6 + dist * 0.28)
+        : kind === 'machine'
+          ? machine === 'ballista'
+            ? Math.min(0.12, dist * 0.015)
+            : Math.min(2.4, 0.6 + dist * 0.28)
+          : kind === 'bolt'
+            ? Math.min(0.6, 0.12 + dist * 0.07)
+            : kind === 'quarrel'
+              ? Math.min(0.25, 0.05 + dist * 0.03) // a crossbow shoots flat
+              : kind === 'harpoon' || kind === 'axe' || kind === 'hook' || kind === 'bone'
+                ? Math.min(0.5, 0.1 + dist * 0.08) // thrown, a short lob
+                : kind === 'flask' || kind === 'herbs' || kind === 'rune'
+                  ? Math.min(1.6, 0.4 + dist * 0.18) // tossed high
+                  : Math.min(0.25, dist * 0.03);
     s.color.set(color);
     if (kind === 'orb') {
       // Magic should glow: greys become a pale arcane blue, every hue is lifted toward white.
@@ -627,7 +633,7 @@ export class Fx3D {
       else s.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.1), Math.max(0.55, hsl.l));
     }
     // The arrow keeps its drawn colours; the orb's halo takes the caster's.
-    if (s.card || kind === 'machine') s.tint.color.set(0xffffff);
+    if (s.card || kind === 'machine' || kind === 'boulder') s.tint.color.set(0xffffff);
     else s.tint.color.copy(s.color);
     if (kind === 'orb') s.tint.color.multiplyScalar(1.5);
     s.trail.setColor(kind === 'orb' ? s.color : new Color('#fff4dc'));
@@ -734,8 +740,8 @@ export class Fx3D {
       this.aim.copy(this.tmp).add(this.dir);
       s.root.lookAt(this.aim);
       // A thrown stone tumbles.
-      if (s.kind === 'machine' && s.machine !== 'ballista') s.root.rotateX(now * 9);
-      if (s.kind === 'machine') continue;
+      if ((s.kind === 'machine' && s.machine !== 'ballista') || s.kind === 'boulder') s.root.rotateX(now * 9);
+      if (s.kind === 'machine' || s.kind === 'boulder') continue;
       if (s.card && camera) {
         if (s.kind === 'shuriken') {
           // A thrown star spins: a quarter turn every few frames reads as a whirl in pixel art.
@@ -884,6 +890,13 @@ export class Fx3D {
     );
     shot.machine = id;
     return shot;
+  }
+
+  /** The siege catapult's stone (spec 0104): the very mesh its cup holds. */
+  private makeBoulder(): Shot {
+    const root = new Group();
+    root.add(boulderMesh());
+    return this.newShot('boulder', root, new MeshBasicMaterial(), null, new Trail('#d8c8a8', 0.08, 1, 0.45));
   }
 
   /** An arrow: a pixel art card in the characters' scale (one art pixel per sprite pixel). */
