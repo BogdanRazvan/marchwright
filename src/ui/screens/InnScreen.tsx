@@ -1,6 +1,7 @@
 import { canAcquire, teamSize, type ShopOffer } from '../../core';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, rarityName, UnitPortrait, UnitTooltip } from '../components/info';
+import { MapDialog } from '../components/MapDialog';
 import { Tip } from '../components/Tip';
 import { formatMods } from '../format';
 import { lineOf } from '../hoverLine';
@@ -104,12 +105,7 @@ export function InnScreen() {
       : null;
 
   return (
-    <div className="screen inn-screen">
-      <div className="campfire" aria-hidden="true" />
-      <header className="inn-head">
-        <h1>Inn</h1>
-        <p className="lede flavor">A warm room and hot food. Mend before the road.</p>
-      </header>
+    <MapDialog title="Inn" lede="A warm room and hot food. Mend before the road." className="inn-dialog">
       <div className="inn-layout">
         <section className="plate inn-hearth" aria-label="Your health">
           <span className="inn-k">Your health</span>
@@ -191,6 +187,6 @@ export function InnScreen() {
           </button>
         </aside>
       </div>
-    </div>
+    </MapDialog>
   );
 }

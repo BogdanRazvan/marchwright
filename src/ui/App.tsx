@@ -42,6 +42,18 @@ import { prebakeSculpted } from '../render3d/models';
 import { look3d } from '../art/look3d';
 import { SCULPT_PILOT } from '../art/sculpt';
 
+/** A place's dialog over the act map, like an event (spec 0090): the map behind can't be used. */
+function overMap(dialog: ReactNode) {
+  return (
+    <>
+      <div className="event-behind" inert>
+        <MapScreen />
+      </div>
+      {dialog}
+    </>
+  );
+}
+
 function PhaseScreen() {
   const kind = useGame((s) => s.run?.phase.kind);
   switch (kind) {
@@ -94,13 +106,13 @@ function PhaseScreen() {
         </>
       );
     case 'rest':
-      return <RestScreen />;
+      return overMap(<RestScreen />);
     case 'inn':
-      return <InnScreen />;
+      return overMap(<InnScreen />);
     case 'treasure':
-      return <TreasureScreen />;
+      return overMap(<TreasureScreen />);
     case 'actCleared':
-      return <ActClearedScreen />;
+      return overMap(<ActClearedScreen />);
     case 'ended':
       return <SummaryScreen />;
     default:

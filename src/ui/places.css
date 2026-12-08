@@ -1246,3 +1246,26 @@
 .detour-dialog .event-outcome {
   width: 100%;
 }
+
+/* A place's dialog over the act map (2026-12-08): the event's card for the inn, rest, treasure and an
+   act's end. Its parts centre in the card; the inn's two columns get a wider one. */
+.event-card.map-dialog {
+  align-items: center;
+}
+.map-dialog.inn-dialog {
+  width: min(1400px, 100%);
+}
+.map-dialog .inn-layout {
+  width: 100%;
+}
+/* the plates inside sit on the card's paper as lighter panels, not as a second dialog */
+.map-dialog .plate {
+  background: rgba(253, 249, 238, 0.7);
+  box-shadow: inset 0 0 0 1px var(--pm-edge);
+}
+.map-dialog.inn-dialog .inn-leave {
+  justify-self: end;
+}
+.map-dialog .inn-layout {
+  text-align: left;
+}

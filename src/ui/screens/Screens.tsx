@@ -14,6 +14,7 @@ import { FightFlag, LeaveFlag } from '../components/FightFlag';
 import { FightEventChip, FightEventDialog } from '../components/FightEventDialog';
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, ItemTooltip, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
+import { MapDialog } from '../components/MapDialog';
 import { Tip } from '../components/Tip';
 import { formatMods } from '../format';
 import { tierColors } from '../theme';
@@ -260,11 +261,11 @@ export function TreasureScreen() {
   const { run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'treasure') return null;
   return (
-    <div className="screen center treasure-screen">
-      <header className="hero-head">
-        <h1>Treasure</h1>
-        <p className="lede flavor">A cache left by an earlier warband. Take one.</p>
-      </header>
+    <MapDialog
+      title="Treasure"
+      lede="A cache left by an earlier warband. Take one."
+      className="treasure-dialog"
+    >
       <div className="offers treasure-offers">
         {run.phase.items.map((id, i) => (
           <ItemOffer key={id} id={id} index={i} onClick={() => dispatch({ type: 'pickItem', index: i })} />
@@ -273,7 +274,7 @@ export function TreasureScreen() {
       <button className="btn" onClick={() => dispatch({ type: 'leaveNode' })}>
         Leave it
       </button>
-    </div>
+    </MapDialog>
   );
 }
 
@@ -429,18 +430,15 @@ export function ActClearedScreen() {
   const done = ctx.content.db.acts[run.phase.act];
   const next = ctx.content.db.acts[run.phase.act + 1];
   return (
-    <div className="screen center rest-screen act-cleared-screen">
-      <header className="hero-head">
-        <h1>{done?.name ?? 'The act'} conquered</h1>
-        <p className="lede flavor">
-          The road goes on. Your warband, its gear, your gold and your health march with you into{' '}
-          {next?.name ?? 'the next act'}.
-        </p>
-      </header>
+    <MapDialog
+      title={`${done?.name ?? 'The act'} conquered`}
+      lede={`The road goes on. Your warband, its gear, your gold and your health march with you into ${next?.name ?? 'the next act'}.`}
+      className="act-cleared-dialog"
+    >
       <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
         March on
       </button>
-    </div>
+    </MapDialog>
   );
 }
 
@@ -451,12 +449,11 @@ export function RestScreen() {
   const b = ctx.config.rest.boardBoostPct;
   const board = run.units.filter((u) => u.slot.kind === 'board');
   return (
-    <div className="screen center rest-screen">
-      <div className="campfire" aria-hidden="true" />
-      <header className="hero-head">
-        <h1>Rest site</h1>
-        <p className="lede flavor">The fire is warm. Choose how to spend the night.</p>
-      </header>
+    <MapDialog
+      title="Rest site"
+      lede="The fire is warm. Choose how to spend the night."
+      className="rest-dialog"
+    >
       <div className="rest-choices">
         <button
           className="rest-choice"
@@ -487,7 +484,7 @@ export function RestScreen() {
         </div>
       </div>
       <p className="dim small">Rearrange who is on the board from the Warband button after resting.</p>
-    </div>
+    </MapDialog>
   );
 }
 
