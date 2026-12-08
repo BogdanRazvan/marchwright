@@ -85,7 +85,7 @@ describe('the siege rampart (spec 0097)', () => {
     }
   });
 
-  it('builds the castle with ladders by wave and a burning tower on wave 3', async () => {
+  it('builds the castle with ladders by wave and a burning turret on wave 3', async () => {
     const { siegeCastle, LADDER_COLUMNS } = await import('../src/render3d/siegeCastle');
     expect(LADDER_COLUMNS[1]).toEqual([2, 5]);
     expect([...LADDER_COLUMNS[2]].sort()).toEqual([0, 2, 5, 7]);
@@ -94,7 +94,6 @@ describe('the siege rampart (spec 0097)', () => {
     const w3 = siegeCastle(4, 0.5, 3);
     expect(w1.flames).toHaveLength(0);
     expect(w3.flames.length).toBeGreaterThan(0);
-    // The fire is on the left tower, beyond column 0.
     // The fire sits on the near front turret (+x, by the seam), which both cameras frame.
     for (const f of w3.flames) {
       expect(f.x).toBeGreaterThan(4);
@@ -106,10 +105,10 @@ describe('the siege rampart (spec 0097)', () => {
 
   it('keeps every fixed ground height in the battle view on the ground helper', async () => {
     const { readFileSync } = await import('node:fs');
-    // A literal height over the floor (`.setY(0.1)`, `.y = 0.12`, `position.set(x, 0.085, z)`) would leave an
+    // A literal height over the floor (`.setY(0.1)`, `.y = 0.12`, `position.set(x, 0.085, z)`, `this.v.set(x, 0.15, z)`) would leave an
     // effect under the raised half: heights go through `groundY`/`atGround`/`onGround` instead.
     const bad =
-      /\.setY\(0(\.\d+)?\)(?!\.normalize)|\b[a-z]\.y = ([a-z]\.y = )?0\.\d+;|position\.set\([^,]+, 0\.0\d+, [^)]+\)/;
+      /\.setY\(0(\.\d+)?\)(?!\.normalize)|\b[a-z]\.y = ([a-z]\.y = )?0\.\d+;|position\.set\([^,]+, 0\.0\d+, [^)]+\)|\bv\.set\([^,]+, 0\.\d+, [^)]+\)/;
     for (const f of ['BattleView3D.ts', 'castFx.ts', 'spellFx.ts', 'fx3d.ts']) {
       const lines = readFileSync(`src/render3d/${f}`, 'utf8').split('\n');
       const hits = lines.map((l, i) => [i + 1, l] as const).filter(([, l]) => bad.test(l));

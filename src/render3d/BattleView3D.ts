@@ -2653,7 +2653,7 @@ export class BattleView3D {
     }
     if (this.fxSec - u.statusFxAt > 0.07 && u.group.visible) {
       u.statusFxAt = this.fxSec;
-      this.v.set(u.group.position.x, 0.15, u.group.position.z);
+      this.atGround(this.v.set(u.group.position.x, 0, u.group.position.z), 0.15);
       this.fx.particlesAt(this.v, u.look.feel.impact, this.fxSec, {
         count: 2,
         spread: 0.28,
@@ -2721,7 +2721,7 @@ export class BattleView3D {
       });
     }
     if (u.statuses.has('root')) {
-      this.v.set(p.x, 0.12, p.z);
+      this.atGround(this.v.set(p.x, 0, p.z), 0.12);
       this.fx.particlesAt(this.v, '#7fae4a', now, {
         count: 2,
         spread: 0.3,
@@ -2734,7 +2734,7 @@ export class BattleView3D {
         this.fx.ring(p.clone(), 0.42, 0.32, '#7fae4a', now, 0.55, 0.7);
     }
     if (u.buffs.size > 0) {
-      this.v.set(p.x, 0.15, p.z);
+      this.atGround(this.v.set(p.x, 0, p.z), 0.15);
       this.fx.particlesAt(this.v, u.look.color, now, {
         count: 1,
         spread: 0.3,
