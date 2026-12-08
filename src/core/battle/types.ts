@@ -30,6 +30,11 @@ export interface BattleInput {
   readonly terrain?: TerrainGrid;
   /** The fight's weather (spec 0095); absent means a clear day. */
   readonly weather?: Weather;
+  /**
+   * The siege wave this battle is (spec 0097): the enemy half is the castle's wall walk, and a step up onto
+   * it takes `places.siege.climbMoveCost` times as long. Absent means flat ground.
+   */
+  readonly siegeWave?: 1 | 2 | 3;
 }
 
 /** Every event carries the tick it happened on. The renderer interpolates between ticks. */

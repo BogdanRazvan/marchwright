@@ -65,6 +65,7 @@ export function Board3D({
   lifted = null,
   theme,
   land,
+  siegeWave,
   terrain,
 }: {
   units: readonly Board3DUnit[];
@@ -121,6 +122,8 @@ export function Board3D({
   theme?: string | undefined;
   /** The place's map land, for a land theme (spec 0072). */
   land?: LandSpot | undefined;
+  /** A siege's wave (spec 0097): the castle's ladders and fire. */
+  siegeWave?: 1 | 2 | 3 | undefined;
 }) {
   const { ctx } = useGame();
   const { scale } = useStage();
@@ -159,6 +162,7 @@ export function Board3D({
       benchSize,
       ...(theme ? { theme } : {}),
       ...(landRef.current ? { land: landRef.current } : {}),
+      ...(siegeWave ? { siegeWave } : {}),
       ...(frameOpt ? { frame: frameOpt } : {}),
       ...(zoomOut ? { zoomOut } : {}),
     }).then((bv) => {
@@ -176,7 +180,7 @@ export function Board3D({
       v?.destroy();
       setView(null);
     };
-  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme, landK, zoomOut]);
+  }, [ctx, width, height, fill, frameX, frameY, focus, benchSize, theme, landK, siegeWave, zoomOut]);
 
   // A new stage scale changes the view's size on screen, not its layout size: refit its resolution.
   useEffect(() => {

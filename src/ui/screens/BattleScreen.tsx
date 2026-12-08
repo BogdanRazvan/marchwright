@@ -73,6 +73,7 @@ export function BattleScreen() {
   const fight = useFightArena(ctx, run);
   const arena = fight?.theme ?? null;
   const land = fight?.land;
+  const siegeWave = fight?.siegeWave;
   const landK = land ? landKey(land) : '';
   const landRef = useRef(land);
   // Kept current before the view effect below reads it.
@@ -100,6 +101,7 @@ export function BattleScreen() {
       height: el.clientHeight,
       ...(arena ? { theme: arena } : {}),
       ...(landRef.current ? { land: landRef.current } : {}),
+      ...(siegeWave ? { siegeWave } : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;
@@ -128,7 +130,7 @@ export function BattleScreen() {
       v?.destroy();
       view.current = null;
     };
-  }, [ctx, arena, landK]);
+  }, [ctx, arena, landK, siegeWave]);
 
   useEffect(() => {
     const bv = view.current;
@@ -223,7 +225,7 @@ export function BattleScreen() {
       : kind === 'elite'
         ? 'Elite battle'
         : siege
-          ? `Siege: wave ${Math.min(siege.waves.length, siege.wave + (siege.lost ? 1 : 0))} of ${siege.waves.length}`
+          ? `Siege: storming wave ${Math.min(siege.waves.length, siege.wave + (siege.lost ? 1 : 0))} of ${siege.waves.length}`
           : phase.minigame
             ? MINIGAME_TITLES[phase.minigame.game]
             : 'Battle';

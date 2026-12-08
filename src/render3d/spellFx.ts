@@ -32,6 +32,7 @@ import {
 
 import type { InkMark } from '../art/spellLook';
 import { markMaterial, markTextures } from './inkMarks';
+import { floorLift } from './fx3d';
 
 type Follow = () => Vector3 | null;
 
@@ -287,7 +288,8 @@ export class SpellFx {
     const mesh = this.take('pillar', () => new Mesh(this.geo.pillar, additive(this.tex.pillar)));
     const mat = mesh.material;
     mat.color.set(color).multiplyScalar(1.4);
-    mesh.position.set(at.x, h / 2, at.z);
+    const base = floorLift(at);
+    mesh.position.set(at.x, base + h / 2, at.z);
     this.run(mesh, 'pillar', now, o.dur ?? 0.7, (t) => {
       // Slams down thin and bright, widens, then thins out as it fades.
       const grow = Math.min(1, t * 6);
@@ -296,7 +298,7 @@ export class SpellFx {
         h * grow,
         r * (0.4 + 0.6 * grow) * (1 - 0.5 * t),
       );
-      mesh.position.y = h - (h * grow) / 2;
+      mesh.position.y = base + h - (h * grow) / 2;
       mat.opacity = t < 0.15 ? 1 : (1 - t) / 0.85;
     });
   }
@@ -328,7 +330,7 @@ export class SpellFx {
         const sink = t > 0.75 ? (t - 0.75) / 0.25 : 0;
         const s = hh * rise * over;
         mesh.scale.set(1 + 0.4 * (hh / height), s, 1 + 0.4 * (hh / height));
-        mesh.position.set(x, s / 2 - sink * s, z);
+        mesh.position.set(x, floorLift(at) + s / 2 - sink * s, z);
       });
     }
   }
@@ -352,10 +354,10 @@ export class SpellFx {
     const spin = o.spin ?? 1.4;
     const alpha = o.alpha ?? 0.9;
     const follow = typeof at === 'function' ? at : null;
-    if (!follow) mesh.position.set((at as Vector3).x, 0.09, (at as Vector3).z);
+    if (!follow) mesh.position.set((at as Vector3).x, 0.09 + floorLift(at as Vector3), (at as Vector3).z);
     this.run(mesh, 'rune', now, o.dur ?? 0.9, (t, age) => {
       const p = follow?.();
-      if (p) mesh.position.set(p.x, 0.09, p.z);
+      if (p) mesh.position.set(p.x, 0.09 + floorLift(p), p.z);
       const open = Math.min(1, t * 5);
       const s = r * 2 * (0.6 + 0.4 * open);
       mesh.scale.set(s, s, 1);
@@ -430,7 +432,7 @@ export class SpellFx {
     });
     this.run(root, 'blades', now, o.dur ?? 0.7, (t, age) => {
       const p = follow();
-      if (p) root.position.set(p.x, 0.45, p.z);
+      if (p) root.position.set(p.x, 0.45 + floorLift(p), p.z);
       root.rotation.y = -age * 16;
       const s = radius * (0.5 + 0.5 * Math.min(1, t * 4));
       root.scale.set(s, 1, s);
@@ -595,7 +597,7 @@ export class SpellFx {
     const fixed = follow ? null : (at as Vector3).clone();
     this.run(mesh, pool, now, dur, (t, age) => {
       const p = follow?.() ?? fixed;
-      if (p) mesh.position.set(p.x, 0.1, p.z);
+      if (p) mesh.position.set(p.x, 0.1 + floorLift(p), p.z);
       // A seal is pressed down: it lands a little big and settles.
       const press = o.stamp ? 1 + 0.18 * Math.max(0, 1 - age / 0.12) : 1;
       mesh.scale.set(r * 2 * press, (o.width ?? r * 2) * press, 1);
@@ -629,7 +631,7 @@ export class SpellFx {
     const fixed = follow ? null : (at as Vector3).clone();
     this.run(mesh, 'halo', now, o.dur ?? 0.9, (t) => {
       const p = follow?.() ?? fixed;
-      if (p) mesh.position.set(p.x, 0.11, p.z);
+      if (p) mesh.position.set(p.x, 0.11 + floorLift(p), p.z);
       // Draws in tight, then holds.
       const s = r * (1.25 - 0.25 * Math.min(1, t * 6));
       mesh.scale.set(s, s, 1);
@@ -681,7 +683,9 @@ export class SpellFx {
       a.copy(f);
       b.copy(g);
       if (kind === 'ink') {
-        a.y = b.y = 0.12;
+        // Along the ground just over the feet (0.06 over the floor), raised half included (spec 0097).
+        a.y += 0.06;
+        b.y += 0.06;
       }
       const k = reach > 0 ? Math.min(1, age / reach) : 1;
       b.lerpVectors(a, b, k);

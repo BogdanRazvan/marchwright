@@ -31,6 +31,12 @@ import { ammoGeometry } from './machines';
 import { PIXEL } from './pixel';
 
 /**
+ * How far the floor under a ground effect's point stands above the flat board (spec 0097): a siege raises the
+ * enemy half, and an effect laid there at a unit's feet (y 0.06 on flat ground) rises with it.
+ */
+export const floorLift = (v: { readonly y: number }): number => Math.max(0, v.y - 0.06);
+
+/**
  * The arrow as pixel art, pointing right: fletching, shaft, steel head, then a dark outline traced
  * around it like the character sprites, so it reads as one of them in flight.
  */
@@ -467,7 +473,7 @@ export class Fx3D {
       this.rings.push(t);
     }
     this.startTimed(t, at, r0, r1, color, now, dur, alpha, null);
-    t.mesh.position.y = 0.08;
+    t.mesh.position.y = 0.08 + floorLift(at);
   }
 
   /** A bolt of light from caster to target that flashes and fades (instant single-target spells). */

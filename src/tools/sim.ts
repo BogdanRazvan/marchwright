@@ -26,6 +26,7 @@ const cleared = new Array<number>(acts.length).fill(0);
 
 let wins = 0;
 let minigames = 0;
+const siegeWaves: { tries: number; wins: number }[] = [];
 const reached = new Array<number>(floors + 1).fill(0);
 const healthLost = new Array<number>(floors + 1).fill(0);
 const unitPicks = new Map<string, number>();
@@ -43,6 +44,11 @@ for (let r = 0; r < runs; r++) {
   reached[floor] = (reached[floor] ?? 0) + 1;
   final.stats.healthLostByFloor.forEach((n, f) => (healthLost[f] = (healthLost[f] ?? 0) + n));
   minigames += log.minigames ?? 0;
+  (log.siegeWaves ?? []).forEach((e, w) => {
+    const t = (siegeWaves[w] ??= { tries: 0, wins: 0 });
+    t.tries += e?.tries ?? 0;
+    t.wins += e?.wins ?? 0;
+  });
   for (const id of log.picks) unitPicks.set(id, (unitPicks.get(id) ?? 0) + 1);
   // Final warband composition: what the run ended with.
   for (const id of new Set(final.units.map((u) => u.def))) {
@@ -75,6 +81,10 @@ acts.forEach((act, i) => {
   );
 });
 console.log(`  Minigame visits: ${(minigames / runs).toFixed(2)} a run`);
+// Siege waves won over waves fought (spec 0097).
+console.log(
+  `  Siege waves won: ${siegeWaves.map((e, w) => `wave ${w + 1} ${pct(e.wins, e.tries)} of ${e.tries}`).join(', ') || 'none fought'}`,
+);
 console.log('');
 
 console.log('Floor reached (where the run ended)   Health lost per run, by floor');

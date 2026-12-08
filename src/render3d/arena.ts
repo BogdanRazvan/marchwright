@@ -29,6 +29,7 @@ import { arenaTheme, type ArenaThemeId } from './arenaThemes';
 import { buildCells, buildLand, hash } from './arenaGround';
 import { bareLand, layLand, type LandLife } from './arenaLand';
 import { landKey, type LandSpot } from './landSpot';
+import { CASTLE_DEPTH, siegeCastle } from './siegeCastle';
 import { buildLife, type ArenaLife } from './arenaLife';
 
 const PIECES = [
@@ -100,9 +101,13 @@ const built = new Map<string, Promise<BuiltArena>>();
  * clones, terrain and merging); later calls clone the finished scene, which shares its geometry
  * and materials, so a view opens on it at once. Its life is new for each view.
  */
-export async function buildArena(themeId?: string, land?: LandSpot): Promise<Arena> {
+export async function buildArena(themeId?: string, land?: LandSpot, siegeWave?: 1 | 2 | 3): Promise<Arena> {
   const theme = arenaTheme(themeId);
-  const a = await builtArena(theme.id, theme.decor === 'land' ? land : undefined);
+  const a = await builtArena(
+    theme.id,
+    theme.decor === 'land' ? land : undefined,
+    theme.raise ? (siegeWave ?? 2) : undefined,
+  );
   const E = Math.max(BOARD_W, BOARD_H) / 2;
   return {
     group: a.group.clone(),
@@ -139,8 +144,8 @@ export function prewarmArenas(ids: readonly string[]): void {
 }
 
 /** The theme's shared build, made on first ask. */
-function builtArena(id: ArenaThemeId, land?: LandSpot): Promise<BuiltArena> {
-  const key = land ? `${id}#${landKey(land)}` : id;
+function builtArena(id: ArenaThemeId, land?: LandSpot, wave?: 1 | 2 | 3): Promise<BuiltArena> {
+  const key = (land ? `${id}#${landKey(land)}` : id) + (wave ? `@${wave}` : '');
   let job = built.get(key);
   if (!job) {
     // Land arenas are one per place: keep only the last few.
@@ -148,7 +153,7 @@ function builtArena(id: ArenaThemeId, land?: LandSpot): Promise<BuiltArena> {
       const lands = [...built.keys()].filter((k) => k.includes('#'));
       for (const k of lands.slice(0, Math.max(0, lands.length - 5))) built.delete(k);
     }
-    job = buildArenaOnce(id, land);
+    job = buildArenaOnce(id, land, wave);
     built.set(key, job);
     // A failed build (a model that would not load) is tried again next time.
     job.catch(() => built.delete(key));
@@ -156,7 +161,11 @@ function builtArena(id: ArenaThemeId, land?: LandSpot): Promise<BuiltArena> {
   return job;
 }
 
-async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<BuiltArena> {
+async function buildArenaOnce(
+  themeId: ArenaThemeId,
+  land?: LandSpot,
+  wave: 1 | 2 | 3 = 2,
+): Promise<BuiltArena> {
   const theme = arenaTheme(themeId);
   const gltfs = await preloadArena();
   const group = new Group();
@@ -243,7 +252,13 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
         place(rocky ? 'floor_tile_large_rocks' : 'floor_tile_large', x, -0.12, z, 0, S, outer);
       }
   } else {
-    for (const m of buildCells(theme.ground, (x, y) => cellTint(x, y).toArray() as [number, number, number]))
+    // A siege raises the enemy half as the castle's wall walk (spec 0097).
+    const raise = theme.raise ?? 0;
+    for (const m of buildCells(
+      theme.ground,
+      (x, y) => cellTint(x, y).toArray() as [number, number, number],
+      (_x, y) => (y < BOARD_H / 2 ? raise : 0),
+    ))
       group.add(m);
     group.add(buildLand(theme.ground, E));
   }
@@ -713,8 +728,17 @@ async function buildArenaOnce(themeId: ArenaThemeId, land?: LandSpot): Promise<B
   } else if (theme.decor === 'land') {
     // The map's own land around the fight's place (spec 0072); just the season's ground when none is given.
     if (theme.ground !== 'flagstone') {
-      landLife = land ? layLand(group, land, theme.ground, E) : bareLand(theme.ground, E);
+      // A siege's castle stands behind the enemy edge: the land keeps clear of it.
+      const back = theme.raise ? CASTLE_DEPTH : 0;
+      landLife = land ? layLand(group, land, theme.ground, E, back) : bareLand(theme.ground, E);
       for (const [x, wy, z] of landLife.water) water.push(new Vector3(x, wy, z));
+    }
+    if (theme.raise) {
+      const castle = siegeCastle(E, theme.raise, wave);
+      group.add(castle.group);
+      flames.push(...castle.flames);
+      smoke.push(...castle.smoke);
+      perches.push(...castle.perches);
     }
   } else if (theme.decor === 'dune_sea') {
     // Open desert: red buttes on the skyline, saguaro cacti, the bleached bones of something

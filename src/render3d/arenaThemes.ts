@@ -20,6 +20,8 @@ export const ARENA_THEME_IDS = [
   'land_summer',
   'land_autumn',
   'land_winter',
+  // A siege (spec 0097): the enemy half is a castle's raised wall walk.
+  'siege_rampart',
 ] as const;
 export type ArenaThemeId = (typeof ARENA_THEME_IDS)[number];
 
@@ -55,6 +57,8 @@ export interface ArenaTheme {
   readonly sparks: readonly [string, string];
   /** The faint seam between the halves. */
   readonly seam: number;
+  /** How far the enemy half stands above the player's (spec 0097); absent means a flat board. */
+  readonly raise?: number;
 }
 
 export const ARENA_THEMES: Readonly<Record<ArenaThemeId, ArenaTheme>> = {
@@ -394,6 +398,32 @@ export const ARENA_THEMES: Readonly<Record<ArenaThemeId, ArenaTheme>> = {
     sparks: ['#e6f6ff', '#ffffff'],
     seam: 0xa8c8e8,
   },
+  siege_rampart: {
+    id: 'siege_rampart',
+    name: 'Castle Rampart',
+    blurb:
+      'A siege: trampled earth below a castle wall, the defenders on its raised wall walk, ladders up the face.',
+    tiles: {
+      light: [0.62, 0.55, 0.42],
+      dark: [0.54, 0.47, 0.36],
+      enemy: [0.72, 0.69, 0.63],
+      enemyDark: [0.62, 0.59, 0.54],
+    },
+    outer: [1, 1, 1],
+    wall: [0.66, 0.63, 0.58],
+    decor: 'land',
+    ground: 'rampart',
+    light: { hemi: 1.0, sun: 2.4 },
+    fog: [18, 40],
+    background: '#cbbfa6',
+    sky: 0xf6efe2,
+    groundLight: 0x56483a,
+    sun: 0xfff0d8,
+    flame: 0xff9040,
+    sparks: ['#ffa050', '#ffe0a0'],
+    seam: 0xd8cfc0,
+    raise: 0.5,
+  },
 };
 
 export const isArenaTheme = (id: string): id is ArenaThemeId =>
@@ -402,3 +432,8 @@ export const isArenaTheme = (id: string): id is ArenaThemeId =>
 /** A theme by id; unknown or missing ids fall back to the dungeon. */
 export const arenaTheme = (id: string | undefined): ArenaTheme =>
   id !== undefined && isArenaTheme(id) ? ARENA_THEMES[id] : ARENA_THEMES.dungeon;
+
+/** The board's top at world depth `z` (spec 0097): 0.06, and the theme's raise higher over the enemy half (z < 0). */
+export function groundTop(themeId: string | undefined, z: number): number {
+  return z < 0 ? 0.06 + (arenaTheme(themeId).raise ?? 0) : 0.06;
+}

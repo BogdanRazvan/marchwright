@@ -26,9 +26,15 @@ function ArenaView({ theme }: { theme: ArenaThemeId }) {
       zoomOut: 2,
       theme,
       // A land arena shows a sample place (spec 0072): in a run, its own map land.
+      // The siege's castle stands in summer land, on its second wave (spec 0097).
       ...(ARENA_THEMES[theme].decor === 'land'
-        ? { land: landSample(ARENA_THEMES[theme].id.slice(5) as LandSeason) }
+        ? {
+            land: landSample(
+              ARENA_THEMES[theme].raise ? 'summer' : (ARENA_THEMES[theme].id.slice(5) as LandSeason),
+            ),
+          }
         : {}),
+      ...(ARENA_THEMES[theme].raise ? { siegeWave: 2 as const } : {}),
     }).then((bv) => {
       if (!alive) return bv.destroy();
       v = bv;

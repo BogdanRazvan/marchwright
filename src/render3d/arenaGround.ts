@@ -29,7 +29,9 @@ export type GroundKind =
   | 'sward'
   | 'meadow'
   | 'stubble'
-  | 'snow';
+  | 'snow'
+  // A siege's castle (spec 0097): trampled earth before the walls, worn stone on the wall walk.
+  | 'rampart';
 
 type RGB = readonly [number, number, number];
 
@@ -237,6 +239,21 @@ export const GROUNDS: Readonly<Record<Exclude<GroundKind, 'flagstone'>, GroundLo
     cellRough: 0.85,
     wander: 0.04,
   },
+  rampart: {
+    land: [
+      [0.4, 0.33, 0.24],
+      [0.5, 0.42, 0.3],
+      [0.6, 0.53, 0.38],
+    ],
+    amp: 0.12,
+    scale: 2.4,
+    roughness: 0.95,
+    cell: 0.97,
+    thick: 0.12,
+    cellRough: 0.9,
+    wander: 0.06,
+    worn: true,
+  },
 };
 
 /** A deterministic hash in [0, 1). */
@@ -333,6 +350,8 @@ export function buildLand(kind: Exclude<GroundKind, 'flagstone'>, E: number): Me
 export function buildCells(
   kind: Exclude<GroundKind, 'flagstone'>,
   tint: (x: number, y: number) => readonly [number, number, number],
+  /** How far each cell stands above the board (a siege's raised wall walk, spec 0097). */
+  raise: (x: number, y: number) => number = () => 0,
 ): Mesh[] {
   const g = GROUNDS[kind];
   const geo = new BoxGeometry(g.cell, g.thick, g.cell);
@@ -344,7 +363,7 @@ export function buildCells(
       const w = 1 + (hash(x, y, 1) - 0.5) * 2 * g.wander;
       const [r, gg, b] = tint(x, y);
       const sink = g.worn ? hash(x, y, 2) * 0.025 : 0;
-      m.position.set(x - (BOARD_W - 1) / 2, 0.06 - g.thick / 2 - sink, y - (BOARD_H - 1) / 2);
+      m.position.set(x - (BOARD_W - 1) / 2, 0.06 + raise(x, y) - g.thick / 2 - sink, y - (BOARD_H - 1) / 2);
       if (g.worn)
         m.rotation.set(
           (hash(x, y, 4) - 0.5) * 0.03,

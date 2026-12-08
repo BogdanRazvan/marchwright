@@ -35,6 +35,17 @@ describe('arena grounds', () => {
       c.geometry.computeBoundingBox();
       expect(c.position.y + (c.geometry.boundingBox?.max.y ?? 0)).toBeCloseTo(0.06);
     }
+    // A siege raises the enemy rows (spec 0097).
+    const raised = buildCells(
+      'rampart',
+      () => [0.5, 0.5, 0.5],
+      (_x, y) => (y < BOARD_H / 2 ? 0.5 : 0),
+    );
+    raised.forEach((c) => {
+      c.geometry.computeBoundingBox();
+      const top = c.position.y + (c.geometry.boundingBox?.max.y ?? 0);
+      expect(top).toBeCloseTo(c.position.z < 0 ? 0.56 : 0.06, 1);
+    });
     const land = buildLand('sandstone', Math.max(BOARD_W, BOARD_H) / 2);
     expect(land.geometry.getAttribute('color')).toBeDefined();
     expect((land.userData as { keepColors?: boolean }).keepColors).toBe(true);
@@ -59,5 +70,46 @@ describe('arena themes in the acts', () => {
       }
       expect(seen.size, `${act.id} picks every theme over many runs`).toBe(3);
     });
+  });
+});
+
+describe('the siege rampart (spec 0097)', () => {
+  it('raises the enemy half by half a cell, only on the siege theme', async () => {
+    const { groundTop } = await import('../src/render3d/arenaThemes');
+    expect(groundTop('siege_rampart', -0.5)).toBeCloseTo(0.56);
+    expect(groundTop('siege_rampart', -3.5)).toBeCloseTo(0.56);
+    expect(groundTop('siege_rampart', 0.5)).toBeCloseTo(0.06);
+    for (const id of ARENA_THEME_IDS.filter((t) => t !== 'siege_rampart')) {
+      expect(groundTop(id, -0.5), id).toBeCloseTo(0.06);
+      expect(ARENA_THEMES[id].raise ?? 0, id).toBe(0);
+    }
+  });
+
+  it('builds the castle with ladders by wave and a burning tower on wave 3', async () => {
+    const { siegeCastle, LADDER_COLUMNS } = await import('../src/render3d/siegeCastle');
+    expect(LADDER_COLUMNS[1]).toEqual([2, 5]);
+    expect([...LADDER_COLUMNS[2]].sort()).toEqual([0, 2, 5, 7]);
+    expect([...LADDER_COLUMNS[3]].sort()).toEqual([0, 2, 5, 7]);
+    const w1 = siegeCastle(4, 0.5, 1);
+    const w3 = siegeCastle(4, 0.5, 3);
+    expect(w1.flames).toHaveLength(0);
+    expect(w3.flames.length).toBeGreaterThan(0);
+    // The fire is on the left tower, beyond column 0.
+    for (const f of w3.flames) expect(f.x).toBeLessThan(-4);
+    expect(w3.smoke.length).toBeGreaterThan(0);
+    expect(w1.perches.length).toBeGreaterThan(0);
+  });
+
+  it('keeps every fixed ground height in the battle view on the ground helper', async () => {
+    const { readFileSync } = await import('node:fs');
+    // A literal height over the floor (`.setY(0.1)`, `.y = 0.12`, `position.set(x, 0.085, z)`) would leave an
+    // effect under the raised half: heights go through `groundY`/`atGround`/`onGround` instead.
+    const bad =
+      /\.setY\(0(\.\d+)?\)(?!\.normalize)|\b[a-z]\.y = ([a-z]\.y = )?0\.\d+;|position\.set\([^,]+, 0\.0\d+, [^)]+\)/;
+    for (const f of ['BattleView3D.ts', 'castFx.ts', 'spellFx.ts', 'fx3d.ts']) {
+      const lines = readFileSync(`src/render3d/${f}`, 'utf8').split('\n');
+      const hits = lines.map((l, i) => [i + 1, l] as const).filter(([, l]) => bad.test(l));
+      expect(hits.map(([n, l]) => `${f}:${n} ${l.trim()}`)).toEqual([]);
+    }
   });
 });

@@ -10,7 +10,7 @@ const VELLUM = '#efe2c0';
 const f1 = (v: number): string => (Math.round(v * 10) / 10).toString();
 const ink = (w = 0.8): string => ` stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"`;
 
-/** Seeded names: a lake, towns, a tower and a wood. */
+/** Seeded names: a lake, towns, castles, a tower and a wood. */
 export const NAMES = {
   lake: ['Hollin Mere', 'Greywater', 'Swan Mere', 'Coldwater', 'Mirrormere', 'Black Tarn', 'Reedmere'],
   town: [
@@ -24,6 +24,19 @@ export const NAMES = {
     'Millbury',
     'Stonehithe',
     'Fairwick',
+  ],
+  /** A siege's castle (spec 0097): never a town's name, so a castle is not taken for the town beside it. */
+  castle: [
+    'Ravenhold',
+    'Greystone Keep',
+    'Castle Dunmore',
+    'Highwall',
+    'Thornkeep',
+    'Blackmoor Castle',
+    'Eagle Crag',
+    'Stonegarth',
+    'Redmantle Keep',
+    'Coldharbour Castle',
   ],
   tower: ['The Spire', 'Starwatch', 'The Hermitage', 'Moonhold'],
   fells: ['The Greyfells', 'Crag Moor', 'The Teeth', 'Highcairn', 'Ravenscar'],

@@ -213,7 +213,7 @@ export const config: GameConfig = {
       woundFloors: 3,
     },
     bounty: { gold: 15, itemTier: 2, forfeit: 8 },
-    siege: { waveBudget: [1.0, 1.3, 1.6], waveGold: [5, 8, 12], itemTier: 2 },
+    siege: { waveBudget: [1.0, 1.3, 1.6], waveGold: [5, 8, 12], itemTier: 2, climbMoveCost: 2 },
     caravan: { priceMult: 0.5, itemTier: 2 },
     watchtower: { floors: 4 },
     // Spec 0060: the prize at the end of a risky branch; gold grows with the act floor.

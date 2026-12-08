@@ -253,6 +253,38 @@ describe('siege (AC-3.2)', () => {
     expect(s.inventory).toHaveLength(items + 1);
   });
 
+  it('fights on the castle (spec 0097): no terrain, no fight event, and each wave input names its wave', () => {
+    const s0 = arrive([strong(1, 3), strong(2, 4)]);
+    if (s0.phase.kind !== 'prepare') throw new Error('expected prepare');
+    expect(s0.phase.terrain).toBeUndefined();
+    expect(s0.phase.fightEvent).toBeUndefined();
+    expect(s0.phase.siege?.terrain).toBeUndefined();
+    const waves: (number | undefined)[] = [];
+    let s = ok(s0, { type: 'startBattle', seed: 1 });
+    for (let i = 0; i < 3; i++) {
+      if (s.phase.kind !== 'battle') throw new Error('expected battle');
+      expect(s.phase.input.terrain).toBeUndefined();
+      waves.push(s.phase.input.siegeWave);
+      s = ok(s, { type: 'finishBattle' });
+      if (i < 2) s = ok(s, { type: 'siegeChoose', choice: 'next' });
+    }
+    expect(waves).toEqual([1, 2, 3]);
+  });
+
+  it('a plain battle has no siege wave', () => {
+    const s0 = base([strong(1, 3)]);
+    const n = nodesOf(s0).find((x) => x.floor === 12)!;
+    let s = ok(standBefore(retype(s0, { [n.id]: { type: 'battle' } }), n.id), {
+      type: 'chooseNode',
+      node: n.id,
+    });
+    if (s.phase.kind === 'prepare' && s.phase.fightEvent?.kind === 'traveler')
+      s = ok(s, { type: 'travelerChoose', hire: false });
+    s = ok(s, { type: 'startBattle', seed: 1 });
+    if (s.phase.kind !== 'battle') throw new Error('expected battle');
+    expect(s.phase.input.siegeWave).toBeUndefined();
+  });
+
   it('heals the whole board between waves: every unit fights the next one at full health', () => {
     const s = ok(fight(arrive([strong(1, 3), strong(2, 4)])), { type: 'siegeChoose', choice: 'next' });
     if (s.phase.kind !== 'battle') throw new Error('expected battle');

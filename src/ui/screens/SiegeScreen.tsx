@@ -24,10 +24,10 @@ export function SiegeScreen() {
   const nextGold = ctx.config.places.siege.waveGold[sg.wave] ?? 0;
   const units = boardUnits(run);
   const head = sg.lost
-    ? 'The walls are breached.'
+    ? 'Repelled from the walls.'
     : sg.wave >= total
-      ? 'The siege is broken. Every wave fell before your walls.'
-      : `Wave ${sg.wave} of ${total} is beaten back. Your line is healed, but the next wave is stronger.`;
+      ? 'The castle is taken. Every wave of its defenders fell.'
+      : `Wave ${sg.wave} of ${total} is taken. Your line is healed, but the next wave is stronger.`;
   return (
     <div className="screen center event-screen event-overlay">
       <div
@@ -105,7 +105,7 @@ export function SiegeScreen() {
                       <Icon name="swords" size={26} />
                       <span>Fight</span>
                     </span>
-                    <b className="hand-title">Hold the walls</b>
+                    <b className="hand-title">Storm the walls</b>
                     <span className="hand-detail">Fight wave {sg.wave + 1}.</span>
                     <span className="hand-reward">
                       <span className="hand-reward-k">If you win</span>

@@ -19,7 +19,7 @@ import type { StatMods, Stats } from '../stats';
 import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffectsFor } from '../units';
 import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup, StatSnapshot, Team } from './types';
 
-import { areaCells, BOARD_H, BOARD_W, lineCells } from '../board';
+import { areaCells, BOARD_H, BOARD_W, HALF, lineCells } from '../board';
 import { blocksWalk, terrainAt, terrainStepOk, type TerrainGrid, type TerrainKind } from '../terrain';
 export { BOARD_H, BOARD_W };
 
@@ -1553,7 +1553,10 @@ class Battle {
     u.facing = facingTo(from, step);
     // Stepping into mud takes `mudMoveCost` times as long (spec 0036).
     const mud = this.terrainAt(step.x, step.y) === 'mud' ? this.ctx.config.terrain.mudMoveCost : 1;
-    const dur = Math.max(1, Math.round((this.tps * mud) / Math.max(0.1, u.stats.moveSpeed * speedMult)));
+    // Climbing onto a siege's wall walk (the enemy rows) takes `climbMoveCost` times as long (spec 0097).
+    const climb =
+      this.input.siegeWave && from.y >= HALF && step.y < HALF ? this.ctx.config.places.siege.climbMoveCost : 1;
+    const dur = Math.max(1, Math.round((this.tps * mud * climb) / Math.max(0.1, u.stats.moveSpeed * speedMult)));
     u.busyUntil = this.tick + dur;
     this.emit({
       type: 'unitMoved',

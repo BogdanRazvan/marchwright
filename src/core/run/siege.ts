@@ -16,15 +16,16 @@ import { itemPool } from './offers';
 import { withWound } from './places';
 import { boardUnits } from './roster';
 import { mut, stream } from './stream';
-import { rollTerrain } from './terrain';
 import type { OwnedUnit, Phase, SiegeState } from './types';
 
-/** Arrive at a siege: its ground, its 3 waves (from `enemies`), and the prepare screen for the first. */
+/**
+ * Arrive at a siege: its 3 waves (from `enemies`) and the prepare screen for the first. A siege is fought on
+ * the castle's stone, so it rolls no terrain (spec 0097).
+ */
 export function enterSiege(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): void {
-  const ground = rollTerrain(ctx, act, s.seed, node, node.id);
   const waves = stream(s, 'enemies', (r) =>
     ctx.config.places.siege.waveBudget.map((m) =>
-      generateEnemies(ctx, act, node, r, ground?.terrain, { budgetMult: m }),
+      generateEnemies(ctx, act, node, r, undefined, { budgetMult: m }),
     ),
   );
   const siege: SiegeState = {
@@ -32,14 +33,12 @@ export function enterSiege(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): 
     wave: 0,
     waves,
     banked: { gold: 0, item: false },
-    ...(ground ?? {}),
   };
   s.phase = mut<Phase>({
     kind: 'prepare',
     node: node.id,
     enemy: waves[0] ?? [],
     attempt: 0,
-    ...(ground ?? {}),
     context: 'siege',
     chosen: true,
     siege,
@@ -88,12 +87,13 @@ export function nextWaveInput(
     player.push(setup);
     fielded.push(u.uid);
   }
-  if (!player.length) fail('Nobody left to hold the walls');
+  if (!player.length) fail('Nobody left to storm the walls');
   const input: BattleInput = {
     seed: hashSeed(s.seed, 'siege', siege.node, siege.wave),
     player,
     enemy: siege.waves[siege.wave] ?? [],
     ...(siege.terrain ? { terrain: siege.terrain } : {}),
+    siegeWave: (siege.wave + 1) as 1 | 2 | 3,
   };
   return { input, fielded };
 }

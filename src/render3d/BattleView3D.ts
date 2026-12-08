@@ -51,7 +51,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildArena, type Arena } from './arena';
 import type { ArenaLife } from './arenaLife';
-import { arenaTheme } from './arenaThemes';
+import { arenaTheme, groundTop } from './arenaThemes';
 import { ATMOSPHERE } from './atmosphere';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
@@ -740,6 +740,10 @@ export class BattleView3D {
   private sellBarrel: SellBarrel3D | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floor = new Plane(new Vector3(0, 1, 0), -0.06);
+  /** The raised enemy half's top, as a picking plane (spec 0097); the floor's own when nothing is raised. */
+  private readonly rampart: Plane;
+  /** How much higher the enemy half stands on a siege (spec 0097); 0 elsewhere. */
+  private readonly raise: number;
   /**
    * The battlefield is drawn in the pixel look only (spec 0025, ink removed 2026-11-30): an
    * orthographic camera and a low resolution pipeline. The perspective camera still frames the
@@ -779,6 +783,8 @@ export class BattleView3D {
 
   private constructor(opts: BattleViewOptions) {
     this.opts = { ...opts };
+    this.raise = arenaTheme(opts.theme).raise ?? 0;
+    this.rampart = new Plane(new Vector3(0, 1, 0), -(0.06 + this.raise));
     this.lineup = opts.mode === 'lineup';
     this.benchSize = this.lineup ? (opts.benchSize ?? 0) : 0;
     this.tps = opts.ctx.config.battle.ticksPerSecond;
@@ -892,7 +898,7 @@ export class BattleView3D {
 
   static async create(parent: HTMLElement, opts: BattleViewOptions): Promise<BattleView3D> {
     const view = new BattleView3D(opts);
-    const [, arena] = await Promise.all([preloadBodies(), buildArena(opts.theme, opts.land)]);
+    const [, arena] = await Promise.all([preloadBodies(), buildArena(opts.theme, opts.land, opts.siegeWave)]);
     if (view.destroyed) return view;
     view.init(parent, arena);
     // Compile the scene's shaders off the main thread where the browser can (a pooled renderer
@@ -1077,7 +1083,8 @@ export class BattleView3D {
     if (this.terrainGroup) disposeTerrain(this.terrainGroup);
     this.terrainGroup = null;
     this.terrainGrid = grid ? [...grid] : null;
-    if (!grid) return;
+    // A siege fights on the castle's stone: no terrain is laid there (spec 0097).
+    if (!grid || this.raise > 0) return;
     const g = buildTerrain(grid);
     this.scene.add(g);
     inkArena(g, this.worldLook);
@@ -1294,8 +1301,12 @@ export class BattleView3D {
         if (index >= 0 && index < this.benchSize) return { kind: 'bench', index };
       }
     }
-    const hit = this.raycaster.ray.intersectPlane(this.floor, new Vector3());
+    // A raised enemy half (spec 0097): its top where the ray meets it there, else the low floor; a ray that
+    // meets neither on its own half strikes the wall's face, so it picks the wall walk's front row.
+    const high = this.raise > 0 ? this.raycaster.ray.intersectPlane(this.rampart, new Vector3()) : null;
+    let hit = high && high.z < 0 ? high : this.raycaster.ray.intersectPlane(this.floor, new Vector3());
     if (!hit) return null;
+    if (this.raise > 0 && hit.z < 0 && hit !== high) hit = hit.setZ(-0.5);
     if (this.benchSize > 0 && Math.abs(hit.z - BENCH_Z) <= 0.5) return null;
     const x = Math.round(hit.x + (BOARD_W - 1) / 2);
     const y = Math.round(hit.z + (BOARD_H - 1) / 2);
@@ -1339,15 +1350,17 @@ export class BattleView3D {
     const [r0, r1] = this.opts.focus === 'player' ? [HALF, BOARD_H - 1] : [0, BOARD_H - 1];
     const zNear = this.benchSize > 0 ? BENCH_Z + 0.5 : r1 - (BOARD_H - 1) / 2 + 0.5;
     const zFar = r0 - (BOARD_H - 1) / 2 - 0.5;
+    // A siege's raised far rows stand higher (spec 0097).
+    const up = this.groundY(zFar + 0.5) - 0.06;
     const halfW = Math.max(BOARD_W, this.benchSize) / 2;
     // The board's corners, plus the head height of a figure on the far row.
     const pts = [
       new Vector3(-halfW, 0, zNear),
       new Vector3(halfW, 0, zNear),
-      new Vector3(-halfW, 0, zFar),
-      new Vector3(halfW, 0, zFar),
-      new Vector3(-halfW + 0.5, 1.1, zFar + 0.5),
-      new Vector3(halfW - 0.5, 1.1, zFar + 0.5),
+      new Vector3(-halfW, up, zFar),
+      new Vector3(halfW, up, zFar),
+      new Vector3(-halfW + 0.5, 1.1 + up, zFar + 0.5),
+      new Vector3(halfW - 0.5, 1.1 + up, zFar + 0.5),
     ];
     // Spec 0094: the sell barrel by the bench, with room for its label under it.
     if (this.sellBarrel) {
@@ -1516,7 +1529,7 @@ export class BattleView3D {
         this.scene.add(m);
         this.marks.set(k, m);
       }
-      m.position.set(u.group.position.x, 0.085, u.group.position.z);
+      m.position.set(u.group.position.x, this.groundY(u.group.position.z) + 0.025, u.group.position.z);
       const pulse = k === this.markSelected ? 0.9 : 0.55 + 0.35 * Math.sin(now * 0.008);
       (m.material as MeshBasicMaterial).opacity = pulse;
     }
@@ -1680,7 +1693,8 @@ export class BattleView3D {
       }),
     );
     mid.rotation.x = -Math.PI / 2;
-    mid.position.set(0, 0.075, 0);
+    // On a siege it runs along the wall walk's front edge (spec 0097).
+    mid.position.set(0, 0.075 + this.raise, this.raise > 0 ? -0.04 : 0);
     s.add(mid);
 
     for (const f of arena.flames) {
@@ -2384,7 +2398,17 @@ export class BattleView3D {
     const z = y - (BOARD_H - 1) / 2;
     // Lineup units on the bench stand on its wooden seat (design pick D).
     const onBench = this.benchSize > 0 && Math.abs(z - BENCH_Z) <= 0.5;
-    return out.set(x - (BOARD_W - 1) / 2, onBench ? BENCH_LOOK.seat.top : 0.06, z);
+    return out.set(x - (BOARD_W - 1) / 2, onBench ? BENCH_LOOK.seat.top : this.groundY(z), z);
+  }
+
+  /** `v` at height `y` over the ground under it (`y` as on the flat floor, whose top is 0.06). */
+  private atGround(v: Vector3, y: number): Vector3 {
+    return v.setY(this.groundY(v.z) + y - 0.06);
+  }
+
+  /** The ground's top at world depth `z`: on a siege the enemy half (z < 0) stands raised (spec 0097). */
+  private groundY(z: number): number {
+    return groundTop(this.opts.theme, z);
   }
 
   /** How tall the unit stands as shown: its sprite in the pixel look when it has one, else its model. */
@@ -2489,7 +2513,7 @@ export class BattleView3D {
     if (u.arrivePuff && c >= u.moveEnd && u.alive) {
       u.arrivePuff = false;
       // Planting both feet at the end of a walk kicks up a little dust.
-      const at = this.cellToWorld(u.toX, u.toY, this.v).setY(0.08);
+      const at = this.atGround(this.cellToWorld(u.toX, u.toY, this.v), 0.08);
       this.fx.ring(at.clone(), 0.12, 0.4, '#cbb89a', this.fxSec, 0.35, 0.35);
       this.fx.particlesAt(at, '#bfae92', this.fxSec, {
         count: calmMotion() ? 2 : 5,
@@ -2501,6 +2525,14 @@ export class BattleView3D {
       });
     }
     this.cellToWorld(u.fromX + (u.toX - u.fromX) * m, u.fromY + (u.toY - u.fromY) * m, this.v);
+    // A move across the castle's edge (spec 0097) hops: up or down from one height to the other on an arc,
+    // walks, leaps and knockbacks alike.
+    const half = BOARD_H / 2;
+    if (this.raise > 0 && m > 0 && m < 1 && u.fromY < half !== u.toY < half) {
+      const y0 = this.groundY(u.fromY - (BOARD_H - 1) / 2);
+      const y1 = this.groundY(u.toY - (BOARD_H - 1) / 2);
+      this.v.y = y0 + (y1 - y0) * m + 4 * m * (1 - m) * (this.raise * 0.6 + 0.1);
+    }
     u.group.position.set(this.v.x, this.v.y, this.v.z);
     // Run while travelling a normal step; dashes are too quick to animate.
     const moving = c < u.moveEnd && span > 3;
@@ -3085,7 +3117,7 @@ export class BattleView3D {
         if (!d.puffed) {
           d.puffed = true;
           // The planted foot scuffs the floor as the blow lands.
-          this.fx.particlesAt(this.v.copy(u.group.position).setY(0.1), '#c2ae90', this.fxSec, {
+          this.fx.particlesAt(this.atGround(this.v.copy(u.group.position), 0.1), '#c2ae90', this.fxSec, {
             count: 4,
             spread: 0.12,
             speed: 0.45,
@@ -3102,7 +3134,7 @@ export class BattleView3D {
     // Footstep puffs while running.
     if (moving && sec - u.stepAt > 0.26) {
       u.stepAt = sec;
-      this.fx.particlesAt(this.v.copy(u.group.position).setY(0.1), '#b9a78c', this.fxSec, {
+      this.fx.particlesAt(this.atGround(this.v.copy(u.group.position), 0.1), '#b9a78c', this.fxSec, {
         count: 2,
         spread: 0.08,
         speed: 0.25,
@@ -3877,7 +3909,7 @@ export class BattleView3D {
           const from = this.chest(a);
           from.y += 0.08;
           const end = e.shape === 'line' ? e.cells[e.cells.length - 1] : { x: t.toX, y: t.toY };
-          const to = end ? this.cellToWorld(end.x, end.y, new Vector3()).setY(0.3) : this.chest(t);
+          const to = end ? this.atGround(this.cellToWorld(end.x, end.y, new Vector3()), 0.3) : this.chest(t);
           const release = e.tick + releaseTicks;
           this.fx.shoot(
             a.look.projectile,
@@ -3930,6 +3962,7 @@ export class BattleView3D {
             tick: e.tick,
             tps: this.tps,
             chest: (c) => this.chest(c as Unit),
+            groundY: (z) => this.groundY(z),
             shake: (k) => {
               this.kick(k);
             },
@@ -4001,7 +4034,7 @@ export class BattleView3D {
           this.stall(plan.tier === 'kill' ? 0.085 : 0.06);
           this.kick(plan.tier === 'kill' ? 0.14 : 0.1, u.knockDir);
           // A shockwave on the ground and a white flash on the struck body (spec 0070 G).
-          const feet = this.v.copy(u.group.position).setY(0.09);
+          const feet = this.atGround(this.v.copy(u.group.position), 0.09);
           this.fx.ring(feet.clone(), 0.2, plan.tier === 'kill' ? 1.1 : 0.8, '#fff6e6', now, 0.32, 0.75);
           u.hitPop = true;
           u.hitPeak = Math.max(u.hitPeak, 1.4);
@@ -4068,7 +4101,7 @@ export class BattleView3D {
           if (feel.weight >= 1.25) {
             // Heavy blows stall the fight a beat and thump the ground under the target.
             this.stall(0.04 * feel.weight);
-            const ground = u.group.position.clone().setY(0.08);
+            const ground = this.atGround(u.group.position.clone(), 0.08);
             this.fx.ring(ground, 0.15, 0.45 * feel.weight, '#d8c4a0', now, 0.35, 0.55);
             this.fx.particlesAt(ground, '#b5a38a', now, {
               count: 6,
@@ -4131,7 +4164,7 @@ export class BattleView3D {
         const amount = Math.round(e.amount);
         if (fx && amount > 0) {
           this.text(u, `+${amount}`, '#8fe08a', 'small');
-          this.fx.particlesAt(u.group.position.clone().setY(0.2), '#7ee07a', now, {
+          this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.2), '#7ee07a', now, {
             count: amount > 60 ? 8 : 3,
             spread: 0.25,
             speed: 0.1,
@@ -4241,7 +4274,7 @@ export class BattleView3D {
           });
           this.label(u, 'Last stand', '#ffe7a0');
         } else if (!CONTROL_STATUSES.has(e.status))
-          this.fx.particlesAt(u.group.position.clone().setY(0.15), u.look.color, now, {
+          this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.15), u.look.color, now, {
             count: 10,
             spread: 0.3,
             speed: 0.1,
@@ -4302,7 +4335,7 @@ export class BattleView3D {
             size: 0.12,
             star: true,
           });
-          this.fx.particlesAt(u.group.position.clone().setY(0.15), '#b5a890', now, {
+          this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.15), '#b5a890', now, {
             count: 14,
             spread: 0.3,
             speed: 0.4,
@@ -4380,7 +4413,7 @@ export class BattleView3D {
         // The Barrow Host (spec 0050): bones pull together out of the ground.
         const u = this.units.get(e.uid);
         if (!u || !fx) return;
-        this.fx.particlesAt(u.group.position.clone().setY(0.1), '#b9c7a0', now, {
+        this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.1), '#b9c7a0', now, {
           count: 18,
           spread: 0.35,
           speed: 0.3,
@@ -4404,7 +4437,7 @@ export class BattleView3D {
         if (u.base) u.base.fadeOut(0.1);
         if (!fx) return;
         const tint = e.look === 'pile' ? '#d8d0bc' : '#7cf0a8';
-        this.fx.particlesAt(u.group.position.clone().setY(0.15), tint, now, {
+        this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.15), tint, now, {
           count: 16,
           spread: 0.3,
           speed: 0.4,
@@ -4488,7 +4521,7 @@ export class BattleView3D {
           m.rotation.x = -Math.PI / 2;
           m.renderOrder = 2;
           const at = this.cellToWorld(c.x, c.y, new Vector3());
-          m.position.set(at.x, 0.085, at.z);
+          m.position.set(at.x, this.groundY(at.z) + 0.025, at.z);
           g.add(m);
         }
         this.scene.add(g);
@@ -4499,7 +4532,7 @@ export class BattleView3D {
           const mid = e.cells[Math.floor(e.cells.length / 2)];
           if (mid) {
             const from = this.chest(u);
-            const to = this.cellToWorld(mid.x, mid.y, new Vector3()).setY(0.3);
+            const to = this.atGround(this.cellToWorld(mid.x, mid.y, new Vector3()), 0.3);
             this.fx.shoot(
               u.look.projectile,
               from,
@@ -4526,7 +4559,7 @@ export class BattleView3D {
             const at = this.cellToWorld(mid.x, mid.y, new Vector3());
             const r = Math.max(1, Math.sqrt(mark.cells.length)) * 0.5;
             this.fx.ring(at, 0.2, r + 0.4, '#c8a878', now, 0.5, 0.7);
-            this.fx.particlesAt(at.setY(0.15), '#b49a78', now, {
+            this.fx.particlesAt(this.atGround(at, 0.15), '#b49a78', now, {
               count: 10,
               spread: r,
               speed: 0.8,
@@ -4554,7 +4587,7 @@ export class BattleView3D {
         m.rotation.x = -Math.PI / 2;
         m.renderOrder = 2;
         const at = this.cellToWorld(e.cell.x, e.cell.y, new Vector3());
-        m.position.set(at.x, 0.09, at.z);
+        m.position.set(at.x, this.groundY(at.z) + 0.03, at.z);
         this.scene.add(m);
         this.runeMarks.set(e.id, m);
         if (fx) this.fx.ring(at, 0.1, 0.5, RUNE_COLOR, now, 0.35);

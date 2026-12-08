@@ -180,8 +180,8 @@ const onScreen = (x: number, z: number): boolean =>
 const FARM_SCALE = 0.8;
 
 /** True where a point is on the board or within `m` of its edge. */
-const onBoard = (x: number, z: number, E: number, m: number): boolean =>
-  Math.abs(x) < E + m && Math.abs(z) < E + m;
+const onBoard = (x: number, z: number, E: number, m: number, back = 0): boolean =>
+  Math.abs(x) < E + m && z < E + m && z > -(E + back + m);
 /** The strip in front of the board the camera looks across: nothing tall stands there. */
 const inFront = (x: number, z: number, E: number): boolean => z > E - 1.5 && Math.abs(x) < E + 4;
 
@@ -232,7 +232,7 @@ export function bareLand(ground: Ground, E: number): LandLife {
   };
 }
 
-export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number): LandLife {
+export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number, back = 0): LandLife {
   const L = LOOKS[spot.season];
   const y = (x: number, z: number): number => landHeight(ground, x, z, E);
   const add = (
@@ -263,7 +263,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     const water = spot.river.frozen ? mat(L.water, 0.3, 0.05) : mat(L.water, 0.12, 0.2);
     // A strip of grass between the bank and the board or bench.
     // Room between the bank and the board or bench for a road that goes round the bench.
-    river = aroundBoard(densify(round(spot.river.pts)), E, (w + 0.5) / 2 + 2.4);
+    river = aroundBoard(densify(round(spot.river.pts)), E, (w + 0.5) / 2 + 2.4, back);
     if (river.length >= 2) {
       // Water lies level across the river and never tilts with the land (spec 0077): its level at each
       // point is the highest ground under its width there, the highest over a few points either side, so
@@ -297,7 +297,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   const byWater = (x: number, z: number, m: number): boolean =>
     river.length > 1 && distTo(river, x, z) < riverW / 2 + m;
 
-  const roadLines = spot.roads.map((road) => toBoardEdge(densify(round(road)), E));
+  const roadLines = spot.roads.map((road) => toBoardEdge(densify(round(road)), E, back));
   /** Trunks and walls (x, z, radius): animals keep off them. */
   const solids: [number, number, number][] = [];
   /** The road stretches laid, for the carts. */
@@ -334,7 +334,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     let i = 0;
     while (i < line.length) {
       const p = line[i] as P;
-      if (onBoard(p[0], p[1], E, 0)) {
+      if (onBoard(p[0], p[1], E, 0, back)) {
         flush();
         i++;
         continue;
@@ -366,7 +366,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       while (cur.length > 0 && dist(cur[cur.length - 1] as P, c) < h + 0.3) cur.pop();
       cur.push(a);
       flush();
-      if (!onBoard(a[0], a[1], E, 0.3) && !onBoard(b[0], b[1], E, 0.3)) bridge(a, b);
+      if (!onBoard(a[0], a[1], E, 0.3, back) && !onBoard(b[0], b[1], E, 0.3, back)) bridge(a, b);
       cur = [b];
       i = j;
       while (i < line.length && dist(line[i] as P, c) < h + 0.3) i++;
@@ -380,7 +380,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     // Where the road meets the board: a cobbled stretch up to the edge.
     const end = line[line.length - 1];
     const prev = line[line.length - 2];
-    if (end && prev && onBoard(end[0], end[1], E, 0.1)) apron(end, prev);
+    if (end && prev && onBoard(end[0], end[1], E, 0.1, back)) apron(end, prev);
   }
 
   /** The fields laid so far, and the farm's ground: no two overlap, and no tree stands in one. */
@@ -391,7 +391,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     laid.some((f) => inRect(px, pz, f, m)) || lots.some((f) => inRect(px, pz, f, m));
   /** Too close to the board, in front of it, or in the water: no building or tree stands there. */
   const keepOff = (x: number, z: number, m: number): boolean =>
-    inFront(x, z, E) || onBoard(x, z, E, m) || wet(x, z);
+    inFront(x, z, E) || onBoard(x, z, E, m, back) || wet(x, z);
 
   // The houses near the place become one farmstead by a road, well away from the water.
   const farm = farmSite(spot.things.filter((t) => t.kind === 'house'));
@@ -408,7 +408,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     const r = (k: number): number => hash(Math.round(t.x * 10), Math.round(t.z * 10), k);
     if (t.kind === 'field' || t.kind === 'house') return;
     if (t.kind === 'tuft') tuft(t.x, t.z, r);
-    else if (inFront(t.x, t.z, E) || onBoard(t.x, t.z, E, t.kind === 'mill' ? 3 : 2.6)) return;
+    else if (inFront(t.x, t.z, E) || onBoard(t.x, t.z, E, t.kind === 'mill' ? 3 : 2.6, back)) return;
     else if (wet(t.x, t.z)) return;
     else if (t.kind === 'tree') {
       // A map tree stands for a few: a small knot of them around its point.
@@ -657,7 +657,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     // Where it meets the board, a road, the river meadow, the farm or a field laid before it, only the
     // edge that meets it is trimmed back: its other edges stay where the map has them.
     const hits = (px: number, pz: number): boolean =>
-      onBoard(px, pz, E, 0.35) ||
+      onBoard(px, pz, E, 0.35, back) ||
       byWater(px, pz, MEADOW) ||
       laid.some((f) => inRect(px, pz, f, 0.02)) ||
       lots.some((f) => inRect(px, pz, f, 0.45));
@@ -938,7 +938,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         if (Math.abs(across) > 0.5) continue;
         const x = end[0] - ux * along + nx * across;
         const z = end[1] - uz * along + nz * across;
-        if (onBoard(x, z, E, 0.12)) continue;
+        if (onBoard(x, z, E, 0.12, back)) continue;
         const k = hash(Math.round(x * 20), Math.round(z * 20), 3);
         const c = add(STONE, stone, x, y(x, z) + ROAD_LIFT + 0.035, z, false);
         c.scale.set(0.1, 0.035, 0.1);
@@ -948,7 +948,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       const x = end[0] - ux * 0.3 + nx * 0.68 * side;
       const z = end[1] - uz * 0.3 + nz * 0.68 * side;
       // A slanted road's kerb could reach the board: then it is left out.
-      if (onBoard(x, z, E, 0.2)) continue;
+      if (onBoard(x, z, E, 0.2, back)) continue;
       const c = add(STONE, kerb, x, y(x, z) + ROAD_LIFT + 0.08, z);
       c.scale.set(0.14, 0.12, 0.14);
     }
@@ -977,7 +977,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
         if (k < 0.35) continue;
         const sx = b[0] + (-dz / l) * 0.6 * side;
         const sz = b[1] + (dx / l) * 0.6 * side;
-        if (onBoard(sx, sz, E, 0.2)) continue;
+        if (onBoard(sx, sz, E, 0.2, back)) continue;
         const st = add(STONE, stone, sx, y(sx, sz) + ROAD_LIFT + 0.03, sz, false);
         st.scale.set(0.09 + k * 0.05, 0.05, 0.08 + k * 0.04);
         st.rotation.y = k * 6;
@@ -1026,7 +1026,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
   }
 
   function tuft(x: number, z: number, r: (k: number) => number): void {
-    if (onBoard(x, z, E, 0.3) || wet(x, z)) return;
+    if (onBoard(x, z, E, 0.3, back) || wet(x, z)) return;
     const base = y(x, z);
     const m = mat(L.tuft);
     for (let k = 0; k < 6; k++) {
@@ -1049,7 +1049,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       along = 0;
       if (
         Math.max(Math.abs(b[0]), Math.abs(b[1])) > 18 ||
-        onBoard(b[0], b[1], E, 1.5) ||
+        onBoard(b[0], b[1], E, 1.5, back) ||
         nearRoad(b[0], b[1], 1.6)
       )
         continue;
@@ -1065,7 +1065,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     if (spot.river && !spot.river.frozen) {
       let cur: LandPoint[] = [];
       river.forEach((p, k) => {
-        const ok = !onBoard(p[0], p[1], E, 1.8) && !nearRoad(p[0], p[1], 1.8) && inView(p[0], p[1]);
+        const ok = !onBoard(p[0], p[1], E, 1.8, back) && !nearRoad(p[0], p[1], 1.8) && inView(p[0], p[1]);
         if (ok) cur.push([p[0], (riverLevel[k] ?? y(p[0], p[1])) + 0.03, p[1]]);
         if ((!ok || k === river.length - 1) && cur.length) {
           if (cur.length >= 6) runs.push(cur);
@@ -1077,7 +1077,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     const clear = (x: number, z: number, m: number): boolean =>
       inView(x, z) &&
       !inFront(x, z, E) &&
-      boxDist(x, z, E) > 1.2 + m &&
+      boxDist(x, z, E, back) > 1.2 + m &&
       !nearRoad(x, z, 0.95 + m) &&
       !byWater(x, z, 0.45 + m) &&
       !inField(x, z, 0.15 + m) &&
@@ -1117,7 +1117,7 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
     // Few fields with room beside them: open grass elsewhere in view makes pastures too.
     for (let gx = -13; gx <= 13 && pastures.length < 4; gx += 1.3)
       for (let gz = -11; gz <= 9 && pastures.length < 4; gz += 1.3) {
-        if (boxDist(gx, gz, E) < 2.5 || !clearDisc(gx, gz, 0.9)) continue;
+        if (boxDist(gx, gz, E, back) < 2.5 || !clearDisc(gx, gz, 0.9)) continue;
         if (pastures.some(([px, pz]) => Math.hypot(px - gx, pz - gz) < 3.5)) continue;
         pastures.push([gx, gz, 0.9]);
       }
@@ -1126,11 +1126,11 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       for (let gz = -12; gz <= 10; gz += 1.5) {
         const x = gx + (hash(gx * 3, gz * 3, 91) - 0.5) * 0.8;
         const z = gz + (hash(gx * 3, gz * 3, 92) - 0.5) * 0.8;
-        if (boxDist(x, z, E) < 2 || !clear(x, z, 0.4)) continue;
+        if (boxDist(x, z, E, back) < 2 || !clear(x, z, 0.4)) continue;
         grass.push([x, z]);
       }
     const trees = solids
-      .filter(([x, z, r]) => r < 1 && inView(x, z) && boxDist(x, z, E) > 2.5)
+      .filter(([x, z, r]) => r < 1 && inView(x, z) && boxDist(x, z, E, back) > 2.5)
       .map(([x, z]) => [x, z] as [number, number]);
     // Carts: each road stretch's longest run well off the board and bench, at the road's top.
     const roads: LandPoint[][] = [];
@@ -1138,7 +1138,8 @@ export function layLand(group: Group, spot: LandSpot, ground: Ground, E: number)
       let best: P[] = [];
       let cur: P[] = [];
       for (const p of piece) {
-        if (boxDist(p[0], p[1], E) > 1.6 && Math.max(Math.abs(p[0]), Math.abs(p[1])) < E + 20) cur.push(p);
+        if (boxDist(p[0], p[1], E, back) > 1.6 && Math.max(Math.abs(p[0]), Math.abs(p[1])) < E + 20)
+          cur.push(p);
         else cur = [];
         if (cur.length > best.length) best = [...cur];
       }
@@ -1165,11 +1166,16 @@ export const benchZone = (E: number): { near: number; far: number; side: number 
 });
 
 /** What a river keeps clear of: the board and the bench in front of it, as one box (x0, x1, z0, z1). */
-const keepBox = (E: number): readonly [number, number, number, number] => [-E, E, -E, benchZone(E).far];
+const keepBox = (E: number, back = 0): readonly [number, number, number, number] => [
+  -E,
+  E,
+  -E - back,
+  benchZone(E).far,
+];
 
 /** Distance from a point to the keep box (0 inside it). */
-function boxDist(x: number, z: number, E: number): number {
-  const [x0, x1, z0, z1] = keepBox(E);
+function boxDist(x: number, z: number, E: number, back = 0): number {
+  const [x0, x1, z0, z1] = keepBox(E, back);
   const dx = Math.max(x0 - x, 0, x - x1);
   const dz = Math.max(z0 - z, 0, z - z1);
   return Math.hypot(dx, dz);
@@ -1179,9 +1185,9 @@ function boxDist(x: number, z: number, E: number): number {
  * A line taken around the board and bench, `m` clear of them: where it would pass through, it follows
  * the rounded edge from where it meets it to where it leaves, the shorter way round. It never breaks.
  */
-export function aroundBoard(pts: readonly P[], E: number, m: number): P[] {
-  const inside = (p: P): boolean => boxDist(p[0], p[1], E) < m;
-  const [x0, x1, z0, z1] = keepBox(E);
+export function aroundBoard(pts: readonly P[], E: number, m: number, back = 0): P[] {
+  const inside = (p: P): boolean => boxDist(p[0], p[1], E, back) < m;
+  const [x0, x1, z0, z1] = keepBox(E, back);
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
   /** The rounded edge's point in the direction `a` from the box's centre. */
@@ -1192,7 +1198,7 @@ export function aroundBoard(pts: readonly P[], E: number, m: number): P[] {
     let hi = 60;
     for (let k = 0; k < 30; k++) {
       const t = (lo + hi) / 2;
-      if (boxDist(cx + dx * t, cz + dz * t, E) < m) lo = t;
+      if (boxDist(cx + dx * t, cz + dz * t, E, back) < m) lo = t;
       else hi = t;
     }
     return [cx + dx * hi, cz + dz * hi];
@@ -1230,15 +1236,15 @@ export function aroundBoard(pts: readonly P[], E: number, m: number): P[] {
  * bench (in front of the board, or the gap between them) goes round the bench's nearer end and comes in
  * at the board's side instead, so nothing of it runs under the bench.
  */
-export function toBoardEdge(line: readonly P[], E: number): P[] {
-  const k = line.findIndex((p) => onBoard(p[0], p[1], E, 0.02));
+export function toBoardEdge(line: readonly P[], E: number, back = 0): P[] {
+  const k = line.findIndex((p) => onBoard(p[0], p[1], E, 0.02, back));
   if (k <= 0) return [...line];
   // Exactly to the edge: halve the step that crosses it.
   let a = line[k - 1] as P;
   let b = line[k] as P;
   for (let i = 0; i < 20; i++) {
     const m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    if (onBoard(m[0], m[1], E, 0.02)) b = m;
+    if (onBoard(m[0], m[1], E, 0.02, back)) b = m;
     else a = m;
   }
   let out: P[] = [...line.slice(0, k), a];

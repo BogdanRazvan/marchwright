@@ -470,6 +470,7 @@ export function BoardEditor({
     benchSize: ctx.config.run.benchSize,
     theme: arena?.theme ?? undefined,
     land: arena?.land,
+    siegeWave: arena?.siegeWave,
     glow: freeBench,
     lineMarks,
     lifted,

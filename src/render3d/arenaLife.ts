@@ -834,6 +834,52 @@ export function buildLife(theme: ArenaThemeId, E: number, spots: LifeSpots = {})
       }
       break;
     }
+    case 'siege_rampart': {
+      // A siege (spec 0097): birds wheeling over the keep, crows on the towers, and smoke off a burning tower.
+      movers.push(
+        flock(g, {
+          count: 6,
+          kind: flierKinds.bird(),
+          radius: [3, 5],
+          height: [4.6, 5.4],
+          speed: 2.2,
+          flap: 3,
+          together: true,
+          centre: [0, -(E + 3)],
+        }),
+      );
+      movers.push(crows(g, spots.perches ?? []));
+      const fires = spots.smoke ?? [];
+      if (fires.length > 0)
+        movers.push(
+          cloud(air, {
+            count: fires.length * 10,
+            geo: new IcosahedronGeometry(1, 1),
+            mat: new MeshBasicMaterial({
+              color: '#5e544c',
+              transparent: true,
+              opacity: 0.45,
+              depthWrite: false,
+            }),
+            box: [0, 0, 0, 0, 0, 0],
+            size: [0.35, 0.6],
+            at: (m, t, p) => {
+              const src = fires[Math.floor(m.seed * 1e6) % fires.length] ?? new Vector3();
+              const age = wrap(t * 0.2 + m.seed * 7, 0, 1);
+              p.set(
+                src.x + Math.sin(age * 3 + m.seed * 9) * 0.3 + age * 0.8,
+                src.y + age * 4,
+                src.z - age * 0.5,
+              );
+            },
+            pulse: (m, t) => {
+              const age = wrap(t * 0.2 + m.seed * 7, 0, 1);
+              return Math.sin(age * Math.PI) * (0.6 + age);
+            },
+          }),
+        );
+      break;
+    }
     case 'temple_court': {
       movers.push(
         cloud(air, {

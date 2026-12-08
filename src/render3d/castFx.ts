@@ -31,12 +31,16 @@ export interface CastHost {
   readonly tps: number;
   chest(u: CastUnit): Vector3;
   shake(amount: number): void;
+  /** The ground's top at world depth `z` (a siege raises the enemy half, spec 0097). */
+  groundY(z: number): number;
 }
 
 /** Flight time of a spell missile, in ticks (its damage is already resolved; keep it quick). */
 const MISSILE_TICKS = 4;
 
 const feet = (u: CastUnit): Vector3 => u.group.position.clone();
+/** `v` at height `y` over the ground under it (`y` as on the flat floor, whose top is 0.06). */
+const onGround = (h: CastHost, v: Vector3, y: number): Vector3 => v.setY(h.groundY(v.z) + y - 0.06);
 const followFeet = (u: CastUnit) => (): Vector3 | null => (u.group.visible ? u.group.position : null);
 
 /** The school's own impact, at a point, starting at `at` fx seconds. */
@@ -53,7 +57,7 @@ function impact(h: CastHost, school: School, look: SpellLook, p: Vector3, at: nu
     life: 0.45,
     size: 0.1,
   });
-  const ground = p.clone().setY(0);
+  const ground = onGround(h, p.clone(), 0.06);
   switch (school) {
     case 'fire':
       fx.particlesAt(p, '#ffb347', at, {
@@ -127,7 +131,7 @@ function impact(h: CastHost, school: School, look: SpellLook, p: Vector3, at: nu
       });
       break;
     case 'wind':
-      fx.ring(p.clone().setY(0), 0.2, 1.1 * k, look.glow, at, 0.4);
+      fx.ring(onGround(h, p.clone(), 0.06), 0.2, 1.1 * k, look.glow, at, 0.4);
       break;
     case 'earth':
       sfx.spikes(ground, 'rock', at, { count: 5, radius: 0.4, height: 0.35, inner: true, dur: 0.8 });
@@ -247,7 +251,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
         );
       const at = now + (d + (shot ? toss : 0)) / tps;
       ink(followFeet(t), at, 0.7);
-      fx.particlesAt(feet(t).setY(0.25), color, at, {
+      fx.particlesAt(onGround(h, feet(t), 0.25), color, at, {
         count: 10,
         spread: 0.3,
         speed: 0.1,
@@ -333,13 +337,13 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           : center
               .clone()
               .add(new Vector3((Math.random() - 0.5) * r * 1.4, 0, (Math.random() - 0.5) * r * 1.4));
-        land.y = 0.1;
+        onGround(h, land, 0.1);
         const from = land.clone().add(new Vector3(-1.2 - Math.random(), 6, 0.6));
         const delay = Math.round(i * (shot === 'bolt' ? 0.6 : 1.2));
         fx.shoot(shot ?? 'orb', from, () => land, tick + delay, tick + delay + MISSILE_TICKS + 2, color);
         const at = now + (delay + MISSILE_TICKS + 2) / tps;
         if (shot === 'bolt')
-          fx.particlesAt(land.clone().setY(0.1), '#b59a78', at, {
+          fx.particlesAt(onGround(h, land.clone(), 0.1), '#b59a78', at, {
             count: 4,
             spread: 0.05,
             speed: 0.6,
@@ -348,7 +352,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
             life: 0.4,
             size: 0.07,
           });
-        else impact(h, look.school, look, land.clone().setY(0.25), at, i % 2 === 0);
+        else impact(h, look.school, look, onGround(h, land.clone(), 0.25), at, i % 2 === 0);
       }
       if (shot === 'bolt')
         for (const t of enemies) impact(h, look.school, look, h.chest(t), now + flight * 1.5);
@@ -363,7 +367,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       let at = now;
       if (shot && look.delivery === 'ground') {
         const toss = MISSILE_TICKS + 3;
-        fx.shoot(shot, h.chest(caster), () => center.clone().setY(0.2), tick, tick + toss, color);
+        fx.shoot(shot, h.chest(caster), () => onGround(h, center.clone(), 0.2), tick, tick + toss, color);
         at = now + toss / tps;
       } else if (shot) {
         foes.forEach((t, i) =>
@@ -396,7 +400,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           });
           break;
         case 'fire':
-          fx.particlesAt(center.clone().setY(0.2), '#ffb347', at, {
+          fx.particlesAt(onGround(h, center.clone(), 0.2), '#ffb347', at, {
             count: 30,
             spread: r * 0.6,
             speed: 0.6,
@@ -439,7 +443,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
     case 'mark': {
       for (const t of enemies) {
         sfx.mark(
-          () => (t.group.visible ? t.group.position.clone().setY(t.model.height + 0.1) : null),
+          () => (t.group.visible ? onGround(h, t.group.position.clone(), t.model.height + 0.1) : null),
           color,
           now,
           { dur: 0.9 },
@@ -518,7 +522,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
           ink(followFeet(t), at, 0.65);
           if (t.team !== caster.team || look.knockback) impact(h, look.school, look, h.chest(t), at);
           else
-            fx.particlesAt(feet(t).setY(0.2), color, at, {
+            fx.particlesAt(onGround(h, feet(t), 0.2), color, at, {
               count: 10,
               spread: 0.3,
               speed: 0.1,
@@ -530,7 +534,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
         return;
       }
       ink(followFeet(caster), now, 0.7);
-      fx.particlesAt(feet(caster).setY(0.2), color, now + 0.2, {
+      fx.particlesAt(onGround(h, feet(caster), 0.2), color, now + 0.2, {
         count: 12,
         spread: 0.3,
         speed: 0.1,
@@ -545,7 +549,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       targets.forEach((t, i) => {
         const at = now + 0.15 + i * 0.06;
         ink(followFeet(t), at, 0.6);
-        fx.particlesAt(feet(t).setY(0.2), look.core, at, {
+        fx.particlesAt(onGround(h, feet(t), 0.2), look.core, at, {
           count: 8,
           spread: 0.25,
           speed: 0.1,
@@ -568,7 +572,7 @@ export function playCast(h: CastHost, look: SpellLook, caster: CastUnit, targets
       if (look.mark) ink(feet(caster), now, 0.95);
       else sfx.smoke(feet(caster), '#2e2440', now, { radius: 0.6, puffs: 8, dur: 1 });
       if (look.mark === 'crack')
-        fx.particlesAt(feet(caster).setY(0.15), '#7a5c3a', now, {
+        fx.particlesAt(onGround(h, feet(caster), 0.15), '#7a5c3a', now, {
           count: 16,
           spread: 0.3,
           speed: 1,

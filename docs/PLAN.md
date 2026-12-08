@@ -2905,3 +2905,31 @@ its rows of earth showing through.
 
 - On the explorer map, places further ahead (not open to pick, not walked) draw in paler solid colours,
   so the next picks stand out. A first try at 0.7 opacity let the roads show through the places.
+
+## Change: siege ramparts (2026-12-08, spec 0097, design pick E "up the ramparts")
+
+- A siege now fights on its own arena, `siege_rampart`: the enemy rows stand 0.5 higher as a castle wall
+  walk, with a masonry face and merlons along the seam, turrets, a curtain wall, two roofed towers and a
+  keep behind, in the season's land (`src/render3d/siegeCastle.ts`). Ladders stand at columns 2 and 5 on
+  wave 1, plus 0 and 7 from wave 2; on wave 3 the left tower burns. The library shows wave 2.
+- Units, rings, dust, spells and picking follow the raised half (`groundTop` in `arenaThemes.ts`); a move
+  across the seam hops up or down. A test fails on any new fixed ground height in the battle view.
+- Engine: a step from a player row onto an enemy row costs `places.siege.climbMoveCost` (2) times as long in
+  a siege wave (`BattleInput.siegeWave`). Down, leaps, knockbacks and pulls stay free. Sieges roll no
+  terrain and no fight event.
+- The act map draws a named castle on a crag beside every siege node, with a dotted footpath to it
+  (`src/ui/mapCastles.ts`). Castle names come from their own list (`NAMES.castle`), not town names plus
+  "Castle" as the spec said: the town names already stand on the map, so "Ashford Castle" sat next to Ashford.
+- The siege's words say you attack: "Storm the walls", "Repelled from the walls", "Wave N of 3 is taken",
+  "Siege: storming wave N of 3".
+- Balance (`npm run sim -- --runs 3200`, seeds 1 to 3200, waves won over waves attempted):
+
+  | Step | Wave 1 | Wave 2 | Wave 3 | Run win rate |
+  |---|---|---|---|---|
+  | Baseline (before) | 87.4% of 1141 | 87.2% of 571 | 88.5% of 323 | 36.9% |
+  | No terrain | 87.4% of 1141 | 87.2% of 571 | 88.5% of 323 | 36.9% |
+  | Climb cost 2 | 86.6% of 1146 | 86.6% of 575 | 86.7% of 324 | 36.8% |
+
+  No terrain changed nothing: the bot's siege waves never drew any. The climb costs at most 1.8 points a
+  wave, inside the 3 point limit, so `waveBudget` stays [1.0, 1.3, 1.6]. `match-model` was not rerun: the
+  climb only applies to siege waves, and the even-match bank holds plain fights.

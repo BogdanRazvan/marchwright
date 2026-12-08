@@ -65,7 +65,7 @@ export function sceneryInput(
   return {
     w,
     h,
-    places: all.map((n) => ({ ...at(n), r: n.type === 'boss' ? 46 : 30 })),
+    places: all.map((n) => ({ ...at(n), r: n.type === 'boss' ? 46 : 30, kind: n.type })),
     roads: all.flatMap((n) =>
       n.next.flatMap((c) => (map.nodes[c] ? [{ a: at(n), b: at(map.nodes[c]) }] : [])),
     ),
@@ -253,6 +253,8 @@ export function landAround(
 export interface FightArena {
   readonly theme: string | null;
   readonly land?: LandSpot;
+  /** A siege's wave, 1 to 3 (spec 0097): the castle's ladders and fire. */
+  readonly siegeWave?: 1 | 2 | 3;
 }
 
 export function fightArena(
@@ -266,6 +268,8 @@ export function fightArena(
   const land = node
     ? landAround(run, node, arena)
     : { season: pickScene(run.seed, run.act).season, things: [], roads: [] };
+  // A siege storms a castle: its own arena, in the season's land (spec 0097).
+  if (type === 'siege') return { theme: 'siege_rampart', land };
   return { theme: `land_${land.season}`, land };
 }
 
@@ -280,8 +284,17 @@ export function useFightArena(ctx: GameCtx, run: RunState | null | undefined): F
   const map = run?.map;
   const seed = run?.seed;
   const act = run?.act;
-  return useMemo(
-    () => (map && seed !== undefined && act !== undefined ? fightArena(ctx, { map, seed, act }, node) : null),
-    [ctx, map, seed, act, node],
-  );
+  const phase = run?.phase;
+  // The wave being fought: a battle carries it; while preparing it is the one after the waves won.
+  const wave =
+    phase?.kind === 'battle'
+      ? phase.input.siegeWave
+      : phase?.kind === 'prepare' && phase.siege
+        ? (Math.min(3, phase.siege.wave + 1) as 1 | 2 | 3)
+        : undefined;
+  return useMemo(() => {
+    if (!map || seed === undefined || act === undefined) return null;
+    const a = fightArena(ctx, { map, seed, act }, node);
+    return wave && a.theme === 'siege_rampart' ? { ...a, siegeWave: wave } : a;
+  }, [ctx, map, seed, act, node, wave]);
 }

@@ -245,6 +245,8 @@ export interface GameConfig {
       readonly waveGold: readonly number[];
       /** The last wave also banks an item of this tier. */
       readonly itemTier: number;
+      /** A step up onto the castle's wall walk takes this many times as long (spec 0097). */
+      readonly climbMoveCost: number;
     };
     readonly caravan: {
       /** Prices at the cart's shop are multiplied by this, rounded up. */

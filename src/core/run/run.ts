@@ -316,6 +316,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         enemy,
         ...(ph.terrain ? { terrain: ph.terrain } : {}),
         ...(ev && ev.kind !== 'traveler' ? { weather: ev.kind } : {}),
+        // A siege's first wave, fought from its prepare screen (spec 0097).
+        ...(ph.context === 'siege' && ph.siege ? { siegeWave: (ph.siege.wave + 1) as 1 | 2 | 3 } : {}),
       };
       const result = simulate(input, ctx);
       const won = result.winner === 'player';

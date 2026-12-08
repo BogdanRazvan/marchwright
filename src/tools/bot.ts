@@ -48,6 +48,8 @@ export interface BotLog {
   readonly picks: UnitId[];
   /** Minigame places visited (spec 0059 step 6). */
   minigames?: number;
+  /** Siege waves fought and won, by wave (spec 0097). */
+  siegeWaves?: { tries: number; wins: number }[];
 }
 
 function power(ctx: GameCtx, u: OwnedUnit): number {
@@ -345,6 +347,14 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       return act(ctx, st, { type: 'startBattle' });
     }
     case 'battle':
+      if (ph.context === 'siege' && ph.siege) {
+        // The wave just fought: the siege after it moved on one if it was won (spec 0097).
+        const w = ph.won ? ph.siege.wave - 1 : ph.siege.wave;
+        const waves = (log.siegeWaves ??= []);
+        const e = (waves[w] ??= { tries: 0, wins: 0 });
+        e.tries++;
+        if (ph.won) e.wins++;
+      }
       return act(ctx, s, { type: 'finishBattle' });
     case 'shop': {
       // Buy units (duplicates/highest tier) then components, while affordable.

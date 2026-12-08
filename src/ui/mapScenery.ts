@@ -42,6 +42,7 @@ import {
 } from './mapLife';
 import { arenaMark } from './mapArenas';
 import { roadPath, type Pt } from './mapRoads';
+import { castleMark, castleSpur, CASTLE_RX, CASTLE_RY } from './mapCastles';
 import { mixFor, reach, standingTree, WOOD_KINDS, type Species, type WoodKind } from './mapTrees';
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -52,7 +53,8 @@ export const VERSIONS: readonly Version[] = ['river', 'willow', 'mill', 'light']
 export interface SceneryInput {
   w: number;
   h: number;
-  places: readonly { x: number; y: number; r: number }[];
+  /** `kind` is the node's type: a siege gets its castle beside it (spec 0097). */
+  places: readonly { x: number; y: number; r: number; kind?: string }[];
   roads: readonly { a: Pt; b: Pt }[];
   /** The centre of each row of places, top to bottom: the river runs between two of them. */
   lanes: readonly number[];
@@ -664,6 +666,64 @@ function drawFresh(inp: SceneryInput): Scenery {
       }
     }
   }
+  // A castle on a crag beside every siege node (spec 0097), after the arena, with a footpath to it.
+  places
+    .filter((p) => p.kind === 'siege')
+    .forEach((p, i) => {
+      // Nearest first, above or below before beside; round the whole node at each distance.
+      const angles = [
+        -90, 90, -70, -110, 70, 110, -50, -130, 50, 130, -30, -150, 30, 150, -10, -170, 10, 170,
+      ];
+      // From 80 out, so the footpath to it shows.
+      for (const d of [80, 92, 106, 122, 140, 165, 190, 220, 250])
+        for (const a of angles) {
+          const rad = (a * Math.PI) / 180;
+          const x = p.x + Math.cos(rad) * d;
+          const foot = p.y + Math.sin(rad) * d + CASTLE_RY;
+          const cy = foot - CASTLE_RY;
+          if (!fits(x, cy, CASTLE_RX, CASTLE_RY, 2)) continue;
+          // The path runs from the node's edge to the crag's near side, bending round any place on the way;
+          // it may cross a road (a junction), never a place.
+          const ux = (x - p.x) / Math.hypot(x - p.x, cy - p.y);
+          const uy = (cy - p.y) / Math.hypot(x - p.x, cy - p.y);
+          const ax = p.x + ux * (p.r + 3);
+          const ay = p.y + uy * (p.r + 3);
+          const bx = x - ux * CASTLE_RX * 0.8;
+          const by = cy - uy * CASTLE_RY * 0.8;
+          const path: [number, number][] = [];
+          for (let k = 0; k <= 16; k++) {
+            let px = ax + ((bx - ax) * k) / 16;
+            let py = ay + ((by - ay) * k) / 16;
+            for (const q of places) {
+              if (q === p) continue;
+              const dq = Math.hypot(px - q.x, py - q.y);
+              if (dq < q.r + 10) {
+                const f = (q.r + 10) / Math.max(1, dq);
+                px = q.x + (px - q.x) * f;
+                py = q.y + (py - q.y) * f;
+              }
+            }
+            path.push([px, py]);
+          }
+          const clear = path.every(([px, py]) =>
+            places.every((q) =>
+              q === p ? Math.hypot(px - q.x, py - q.y) > q.r : Math.hypot(px - q.x, py - q.y) > q.r + 6,
+            ),
+          );
+          if (!clear) continue;
+          const m = castleMark(
+            x,
+            foot,
+            season,
+            NAMES.castle[(hash(S, 40) + i) % NAMES.castle.length] ?? 'Ravenhold',
+          );
+          marks += castleSpur(smooth(path)) + m.svg;
+          take(x, cy, m.rx, m.ry);
+          for (let k = 3; k < path.length - 2; k += 3) occupy(path[k]?.[0] ?? ax, path[k]?.[1] ?? ay, 6);
+          named(x, cy, m.rx, m.ry + 4, m.name, 12, true);
+          return;
+        }
+    });
   settle(48, 7, true, towns[0] ?? null);
   settle(44, 5, true, towns[1] ?? null);
   // The wizard's tower: its foot at the spot, its roof 75 px above.

@@ -139,6 +139,14 @@ export const ATMOSPHERE: Readonly<Record<ArenaThemeId, Atmosphere>> = {
     motes: null,
     weather: ['snowGusts'],
   },
+  siege_rampart: {
+    grade: { lift: [0.01, 0.005, 0.0], gain: [1.02, 1.0, 0.96], sat: 0.95 },
+    fog: { color: '#e0d4c0', opacity: 0.06 },
+    glow: { color: '#ffb070', opacity: 0.08 },
+    shafts: '#ffe0b0',
+    motes: null,
+    weather: [],
+  },
 };
 
 /**
