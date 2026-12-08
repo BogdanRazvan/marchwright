@@ -84,6 +84,20 @@ describe('map land arenas', () => {
     expect(f.land?.season).toBe(pickScene(run.seed, run.act).season);
   });
 
+  // covers: spec 0097 AC-1 (a siege node storms the castle, in its season's land).
+  it('sends a siege node to the castle rampart, in the land around it', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const run = newRun(ctx, seed);
+      const siege = actNodes(run.map).find((n) => n.type === 'siege');
+      if (!siege) continue;
+      const f = fightArena(ctx, run, siege.id);
+      expect(f.theme).toBe('siege_rampart');
+      expect(f.land?.season).toBe(pickScene(run.seed, run.act).season);
+      return;
+    }
+    throw new Error('no siege node in 30 seeds');
+  });
+
   it('lays nothing on the board and nothing tall in front of it', () => {
     for (let seed = 1; seed < 10; seed++) {
       const { run, input, scene } = spotsOf(seed);
