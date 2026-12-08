@@ -3070,3 +3070,8 @@ within 6 points or 640 fights (about a second). Checked over 200 fresh fights, 1
 | 3 a side | not measured | 9 |
 | 5 a side | 39 | 8 |
 | 8 a side | 47 | 9 |
+
+## Change: class trait in the unit tooltip (2026-12-08)
+
+A unit's tooltip now ends with its class trait (Mystic, Vanguard, Blade, Marksman): what each count
+does, the one your board reaches lit. The badge alone named the class but not what it does.

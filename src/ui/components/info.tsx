@@ -299,6 +299,7 @@ export function UnitTooltip({
           />
         </div>
       )}
+      {d.class && <ClassTraitNote id={d.class} count={traits.find((t) => t.trait === d.class)?.count ?? 0} />}
       {items.length > 0 && (
         <div className="tt-row">
           {items.map((i, k) => (
@@ -309,6 +310,26 @@ export function UnitTooltip({
         </div>
       )}
       {bonusLines.length > 0 && <div className="dim small">Permanent: {bonusLines.join(', ')}</div>}
+    </div>
+  );
+}
+
+/** A unit's class trait in its tooltip: what each count of it does, the reached one lit. */
+function ClassTraitNote({ id, count }: { id: TraitId; count: number }) {
+  const t = ctx.content.db.traits[id];
+  if (!t) return null;
+  const level = traitLevel(t, count);
+  return (
+    <div className="tt-ability tt-trait">
+      <b className="tt-ability-name">
+        {t.name} <span className="dim small">class</span>
+      </b>
+      {t.thresholds.map((th, i) => (
+        <div key={th.count} className={`threshold small ${level === i ? 'active' : ''}`}>
+          <b>({thresholdLabel(th)})</b>{' '}
+          {describe(th.description, th, 'triggers', { level: 1, ailments: ctx.config.ailments })}
+        </div>
+      ))}
     </div>
   );
 }
