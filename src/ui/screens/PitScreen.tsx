@@ -534,7 +534,7 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
           const why = blocked('item', i);
           const it = db.items[id];
           return (
-            <Tip key={`i${i}`} content={<ItemTooltip id={id} />}>
+            <Tip key={`i${i}`} content={<ItemTooltip id={id} recipes={false} />}>
               <button
                 type="button"
                 className="recruit-card pit-item-card"

@@ -362,7 +362,14 @@ function UnitLine({ def }: { def: UnitId }) {
   );
 }
 
-export function ItemTooltip({ id }: { id: ItemId }) {
+export function ItemTooltip({
+  id,
+  recipes = true,
+}: {
+  id: ItemId;
+  /** Show what it builds from and into; off where items never combine (the Fighting Pit). */
+  recipes?: boolean;
+}) {
   const it = ctx.content.db.items[id];
   if (!it) return <div>Unknown item</div>;
   const mods = formatMods(it.stats);
@@ -386,7 +393,7 @@ export function ItemTooltip({ id }: { id: ItemId }) {
         </ul>
       )}
       {it.tier > 1 && <div className="tt-effect">{text}</div>}
-      <RecipeChain id={id} />
+      {recipes && <RecipeChain id={id} />}
     </div>
   );
 }
