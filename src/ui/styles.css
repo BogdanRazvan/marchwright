@@ -3770,7 +3770,13 @@ h3 {
 }
 .tc-cluster {
   display: flex;
+  align-items: center;
   gap: 2px;
+}
+/* a thin rule between tiers */
+.tc-cluster + .tc-cluster {
+  padding-left: 5px;
+  border-left: 1.5px solid rgba(74, 53, 33, 0.45);
 }
 .tc-cluster i {
   width: 7px;
