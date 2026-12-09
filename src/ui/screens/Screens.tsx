@@ -222,8 +222,8 @@ export function TreasureScreen() {
   if (!run || run.phase.kind !== 'treasure') return null;
   const { rarity, items, gold } = run.phase;
   const name = tierNames[rarity - 1] ?? 'Common';
-  // Design pick L (2026-12-09): the chest's items and gold as event choice cards, under a band that names
-  // its rarity.
+  // Design pick L (2026-12-09): the chest's items and gold as event choice cards, under a band whose
+  // dots show its rarity.
   const choices: EventChoice[] = [
     // No title (2026-12-09): the card's "You get" box names the item in full, so a title only repeats it.
     ...items.map((id) => ({
@@ -243,13 +243,10 @@ export function TreasureScreen() {
     <MapDialog
       banner={
         <div className={`chest-band chest-t${rarity}`}>
-          <span className="chest-pips" role="img" aria-label={`Rarity ${rarity} of 4`}>
+          <span className="chest-pips" role="img" aria-label={`${name}: rarity ${rarity} of 4`}>
             {[1, 2, 3, 4].map((k) => (
               <i key={k} className={k <= rarity ? 'on' : ''} />
             ))}
-          </span>
-          <span>
-            <b>{name}</b>
           </span>
         </div>
       }
