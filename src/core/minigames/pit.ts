@@ -6,7 +6,6 @@
  */
 import { isPlayerCell } from '../board';
 import type { BattleUnitSetup } from '../battle/types';
-import { recipeFor } from '../content';
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
 import type { Cell, ItemId, NodeId, UnitId } from '../ids';
@@ -14,7 +13,7 @@ import type { MapNode } from '../map/types';
 import { createRng, hashSeed, type Rng } from '../rng';
 import { localFloor } from '../run/acts';
 import { fail, type Draft } from '../run/draft';
-import { autoPlace, fuseGreedy } from '../run/enemies';
+import { autoPlace } from '../run/enemies';
 import { itemPool, playerUnitPool } from '../run/offers';
 import { mut, stream } from '../run/stream';
 import type { MinigamePhase, MinigameSetup, Phase, PitDraft, PitPicks, PitSide } from '../run/types';
@@ -228,10 +227,9 @@ function fighterWorth(ctx: GameCtx, id: UnitId, side: readonly UnitId[]): number
   return w;
 }
 
-/** An item's worth to a side: twice its tier, plus 1 when it fuses with one the side holds already. */
-function itemWorth(ctx: GameCtx, id: ItemId, held: readonly ItemId[]): number {
-  const tier = ctx.content.db.items[id]?.tier ?? 1;
-  return tier * 2 + (held.some((h) => recipeFor(ctx.content, h, id) !== undefined) ? 1 : 0);
+/** An item's worth to a side: twice its tier. Items never combine in the pit, so what it holds adds nothing. */
+function itemWorth(ctx: GameCtx, id: ItemId): number {
+  return (ctx.content.db.items[id]?.tier ?? 1) * 2;
 }
 
 /**
@@ -263,7 +261,6 @@ export function bestPick(
   const { counterWeight, noise } = ai;
   const other: PitSide = me === 'you' ? 'them' : 'you';
   const units = (side: PitPicks): UnitId[] => side.fighters.map((i) => setup.fighters[i] as UnitId);
-  const items = (side: PitPicks): ItemId[] => side.items.map((i) => setup.items[i] as ItemId);
   const opts: { kind: 'fighter' | 'item'; index: number; score: number }[] = [];
   const shake = (): number => 1 + noise * (2 * r.next() - 1);
   setup.fighters.forEach((id, index) => {
@@ -274,7 +271,7 @@ export function bestPick(
   });
   setup.items.forEach((id, index) => {
     if (pickBlocked(setup, d, me, 'item', index)) return;
-    const score = itemWorth(ctx, id, items(d[me])) + counterWeight * itemWorth(ctx, id, items(d[other]));
+    const score = itemWorth(ctx, id) * (1 + counterWeight);
     opts.push({ kind: 'item', index, score: score * shake() });
   });
   const best = opts.reduce<(typeof opts)[number] | undefined>(
@@ -340,7 +337,8 @@ function sideSetups(
   return picks.fighters.map((fi, i) => {
     const def = setup.fighters[fi] as UnitId;
     const held = (items[i] ?? []).map((k) => setup.items[picks.items[k] ?? -1] as ItemId).filter(Boolean);
-    return { def, items: fuseGreedy(ctx, held), cell: cells[i] as Cell };
+    // Items stay as drafted: no combining in the pit.
+    return { def, items: held, cell: cells[i] as Cell };
   });
 }
 

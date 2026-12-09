@@ -217,6 +217,26 @@ describe('the draft (AC-7)', () => {
   });
 });
 
+describe('items in the pit', () => {
+  it('never combine: two parts of a recipe on one fighter fight as two items', () => {
+    const recipe = ctx.content.db.recipes.find((r) => r.inputs.length === 2)!;
+    const [a, b] = recipe.inputs;
+    let s = draftOut(ok(join(6), { type: 'pitBet', bet: 0 }));
+    const ph = pit(s);
+    const d = ph.state.draft!;
+    expect(d.you.items.length).toBeGreaterThanOrEqual(2);
+    const items = [...ph.setup.items];
+    items[d.you.items[0]!] = a!;
+    items[d.you.items[1]!] = b!;
+    s = { ...s, phase: { ...ph, setup: { ...ph.setup, items } } };
+    const auto = autoPitPlacement(ctx, ph.setup, d);
+    const give = auto.cells.map((_, i) => (i === 0 ? [0, 1] : []));
+    s = ok(s, { type: 'pitFight', cells: auto.cells, items: give });
+    if (s.phase.kind !== 'battle') throw new Error('expected battle');
+    expect(s.phase.input.player[0]!.items).toEqual([a, b]);
+  });
+});
+
 describe('the payout (AC-10)', () => {
   it('a win pays double the bet, a loss keeps it, a draw hands it back; the run is untouched', () => {
     const seen = new Set<string>();
