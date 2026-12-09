@@ -1,4 +1,4 @@
-/* The Catapult (spec 0059 step 6, spec 0110): the arm swings, the stone trails, a hit shakes the tower. */
+/* The Cannon (spec 0059 step 6, spec 0110): the barrel kicks back and smokes, the ball trails, a hit shakes the tower. */
 .cat-play {
   --cat-gain: #2f6a2a;
 }
@@ -10,19 +10,40 @@
   color: var(--pm-red);
   font-weight: 700;
 }
-.cat-base {
+.can-iron {
   fill: var(--pm-ink);
 }
-.cat-arm {
-  stroke: var(--pm-ink);
-  stroke-width: 4;
-  stroke-linecap: round;
+.can-band {
+  stroke: var(--pm-ink-hi);
+  stroke-width: 1.5;
 }
-.cat-arm-g {
-  transform-origin: 0 -8px;
+.can-trail {
+  fill: color-mix(in srgb, var(--pm-edge) 70%, var(--pm-paper-hi));
+  stroke: var(--pm-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.can-wheel circle,
+.can-wheel path {
+  fill: var(--pm-paper-hi);
+  stroke: var(--pm-ink);
+  stroke-width: 2;
+}
+.can-wheel path {
+  fill: none;
+  stroke-width: 1.5;
+}
+.can-wheel .can-hub {
+  fill: var(--pm-ink);
+}
+.can-smoke {
+  fill: color-mix(in srgb, var(--pm-edge) 45%, var(--pm-paper-hi));
+  stroke: var(--pm-edge);
+  stroke-width: 1;
+  opacity: 0;
 }
 .cat-stone {
-  fill: #5b4a36;
+  fill: var(--pm-ink);
   stroke: var(--pm-ink);
   stroke-width: 1.5;
 }
@@ -119,11 +140,16 @@
   font-weight: 700;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cat-arm-g.throw {
-    animation: cat-throw 240ms var(--ease-out);
+  .can-barrel.fire {
+    animation: can-recoil 320ms var(--ease-out);
   }
-  .cat-stone.loaded {
-    animation: cat-load 220ms var(--ease-out);
+  .can-smoke {
+    animation: can-smoke 700ms ease-out;
+  }
+  .can-smoke circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cat-grow 700ms ease-out;
   }
   .cat-puff circle {
     transform-box: fill-box;
@@ -145,15 +171,23 @@
     animation: cat-rise 360ms var(--ease-out);
   }
 }
-@keyframes cat-throw {
+@keyframes can-recoil {
   0% {
-    transform: rotate(-120deg);
+    transform: none;
   }
-  65% {
-    transform: rotate(12deg);
+  15% {
+    transform: translateX(-9px);
   }
   100% {
     transform: none;
+  }
+}
+@keyframes can-smoke {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
   }
 }
 @keyframes cat-flag {
@@ -162,14 +196,6 @@
   }
   to {
     transform: rotate(-70deg) translateY(4px);
-  }
-}
-@keyframes cat-load {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 @keyframes cat-puff {

@@ -1,23 +1,23 @@
 import { useState } from 'react';
 import { useGame } from '../store';
 import { type GameProps, motionScale, useKeys, useLater, useLoop } from './shared';
-import './catapult.css';
+import './cannon.css';
 
 const W = 640;
 const H = 260;
-/** How far the wind carries a stone per point, as a share of the range; how close a hit lands. */
+/** How far the wind carries a ball per point, as a share of the range; how close a hit lands. */
 const WIND_CARRY = 0.04;
 const HIT = 0.04;
-/** Seconds a stone flies, at full motion. */
+/** Seconds a ball flies, at full motion. */
 const FLIGHT = 1.2;
 
-/** Where a stone lands, as a share of the range: power squared times sin 2θ, carried by the wind. */
+/** Where a ball lands, as a share of the range: power squared times sin 2θ, carried by the wind. */
 export function landing(angle: number, power: number, wind: number): number {
   const rad = (angle * Math.PI) / 180;
   return (power / 100) ** 2 * Math.sin(2 * rad) + wind * WIND_CARRY;
 }
 
-/** A stone's flight: from the arm's tip to where it lands, rising to `apex` (a share of the field height). */
+/** A ball's flight: from the muzzle to where it lands, rising to `apex` (a share of the field height). */
 interface Flight {
   readonly u: number;
   readonly land: number;
@@ -25,7 +25,7 @@ interface Flight {
   readonly angle: number;
 }
 
-/** A stone that landed: where, whether it struck the tower, and its arc (drawn faint to aim the next one). */
+/** A ball that landed: where, whether it struck the tower, and its arc (drawn faint to aim the next one). */
 interface Mark {
   readonly x: number;
   readonly hit: boolean;
@@ -34,11 +34,12 @@ interface Mark {
 }
 
 /**
- * Catapult (spec 0059 step 6, spec 0110): 3 shots at a target; set angle and power, mind each shot's wind
- * (from the phase). The first hit wins and ends the game: the score is 1, or 0 after three misses. The arm
- * swings on release, the stone leaves a dotted trail, a landing puffs dust and a hit shakes the tower.
+ * The Cannon (spec 0059 step 6, spec 0110; the game id stays `catapult`): 3 shots at a target; set angle and
+ * power, mind each shot's wind (from the phase). The first hit wins and ends the game: the score is 1, or 0
+ * after three misses. The barrel kicks back with a puff of smoke, the ball leaves a dotted trail, a landing
+ * puffs dust and a hit shakes the tower.
  */
-export function Catapult({
+export function Cannon({
   target,
   wind,
   finish,
@@ -92,12 +93,14 @@ export function Catapult({
   const span = W - 100;
   const ground = H - 40;
   const fx = (v: number): number => x0 + v * span;
-  const ARM = 40;
+  /** The barrel turns on its trunnion, `PIVOT` above the ground; the ball leaves the muzzle, `BARREL` out. */
+  const PIVOT = 16;
+  const BARREL = 40;
   const tip = (deg: number): { x: number; y: number } => {
     const r = (deg * Math.PI) / 180;
-    return { x: x0 + Math.cos(r) * ARM, y: ground - 8 - Math.sin(r) * ARM };
+    return { x: x0 + Math.cos(r) * BARREL, y: ground - PIVOT - Math.sin(r) * BARREL };
   };
-  /** The stone at `u` of a flight: straight from the tip to the landing, lifted by a parabola. */
+  /** The ball at `u` of a flight: straight from the muzzle to the landing, lifted by a parabola. */
   const at = (f: { land: number; apex: number; angle: number }, u: number): { x: number; y: number } => {
     const t = tip(f.angle);
     return {
@@ -113,19 +116,19 @@ export function Catapult({
     }).join(' ');
   };
   const last = marks[marks.length - 1];
-  const loaded = tip(angle);
+  const muzzle = tip(angle);
   const stone = flight ? at(flight, flight.u) : null;
   // When the game ends the verdict under the board says how it went.
   const status = over
     ? ''
     : flight
-      ? 'Loose!'
+      ? 'Fire!'
       : last
         ? `${last.x < target ? 'Short. Try more power.' : 'Long. Try less power.'}`
-        : 'Aim and throw. Keys: ↑↓ angle, ←→ power.';
+        : 'Aim and fire. Keys: ↑↓ angle, ←→ power.';
   return (
     <div className={`panel-play cat-play ${hitAny ? 'is-hit' : ''}`}>
-      <svg className="panel-field" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The catapult range">
+      <svg className="panel-field" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The cannon range">
         <rect className="field-ground" x="20" y="20" width={W - 40} height={H - 40} rx="6" />
         <line className="field-line faint" x1="20" y1={ground} x2={W - 20} y2={ground} />
         {marks.map((m, i) => (
@@ -147,20 +150,36 @@ export function Catapult({
           </g>
         </g>
         <g transform={`translate(${x0} ${ground})`}>
-          <rect className="cat-base" x="-22" y="-10" width="44" height="10" rx="2" />
-          <circle className="cat-base" cx="-14" cy="0" r="5" />
-          <circle className="cat-base" cx="14" cy="0" r="5" />
-          <g key={`arm${marks.length}${flight ? 'f' : ''}`} className={`cat-arm-g ${flight ? 'throw' : ''}`}>
-            <line
-              className="cat-arm"
-              x1="0"
-              y1="-8"
-              x2={Math.cos((angle * Math.PI) / 180) * ARM}
-              y2={-8 - Math.sin((angle * Math.PI) / 180) * ARM}
-            />
+          <path className="can-trail" d="M-34 0 L-6 -18 L10 -18 L14 -6 L4 0 Z" />
+          <g transform={`translate(0 ${-PIVOT}) rotate(${-angle})`}>
+            <g
+              key={`barrel${marks.length}${flight ? 'f' : ''}`}
+              className={`can-barrel ${flight ? 'fire' : ''}`}
+            >
+              <circle className="can-iron" cx="-13" cy="0" r="4" />
+              <path className="can-iron" d={`M-11 -8 L${BARREL - 4} -5.5 L${BARREL - 4} 5.5 L-11 8 Z`} />
+              <rect className="can-iron" x={BARREL - 6} y="-7.5" width="7" height="15" rx="1.5" />
+              <line className="can-band" x1="2" y1="-7.4" x2="2" y2="7.4" />
+              <line className="can-band" x1="18" y1="-6.6" x2="18" y2="6.6" />
+            </g>
+          </g>
+          <g className="can-wheel" transform="translate(0 -11)">
+            <circle r="11" />
+            <path d="M-11 0 H11 M0 -11 V11 M-7.8 -7.8 L7.8 7.8 M-7.8 7.8 L7.8 -7.8" />
+            <circle className="can-hub" r="3" />
           </g>
         </g>
-        {!flight && !over && <circle className="cat-stone loaded" cx={loaded.x} cy={loaded.y} r="7" />}
+        {flight && (
+          <g
+            key={`smoke${marks.length}`}
+            className="can-smoke"
+            transform={`translate(${muzzle.x} ${muzzle.y})`}
+          >
+            <circle r="7" />
+            <circle cx="9" cy="-6" r="6" />
+            <circle cx="4" cy="-13" r="5" />
+          </g>
+        )}
         {flight && <polyline className="cat-trail" points={arc(flight, flight.u)} />}
         {marks.map((m, i) => (
           <g key={i} transform={`translate(${fx(m.x)} ${ground - 3})`}>
@@ -180,14 +199,14 @@ export function Catapult({
             )}
           </g>
         ))}
-        {stone && <circle className="cat-stone" cx={stone.x} cy={stone.y} r="7" />}
+        {stone && <circle className="cat-stone" cx={stone.x} cy={stone.y} r="6" />}
         {hitAny && (
           <text className="cat-hit-text" x={fx(target)} y={ground - 66} textAnchor="middle">
             Hit!
           </text>
         )}
         <g className="cat-stones" transform="translate(40 46)">
-          <text className="field-text">Stones</text>
+          <text className="field-text">Shots</text>
           {Array.from({ length: shots }, (_, i) => (
             <circle
               key={i}
@@ -232,7 +251,7 @@ export function Catapult({
         </p>
       )}
       <button className="btn primary" onClick={fire} disabled={!!flight || over}>
-        Throw (Space)
+        Fire (Space)
       </button>
     </div>
   );

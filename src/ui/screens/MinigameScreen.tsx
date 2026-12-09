@@ -8,7 +8,7 @@ import { stars } from '../format';
 import { useGame } from '../store';
 import { useFitScreen } from '../fit';
 import { Bones } from '../minigames/Bones';
-import { Catapult } from '../minigames/Catapult';
+import { Cannon } from '../minigames/Cannon';
 import { Memory } from '../minigames/Memory';
 import { PitDraft } from './PitScreen';
 import '../places.css';
@@ -32,7 +32,7 @@ const BASE_GAMES = {
     rules: 'Turn two cards a try and find the pairs of the fallen before your tries run out.',
   },
   catapult: {
-    title: 'The Catapult',
+    title: 'The Cannon',
     rules: 'Set the angle and power, mind the wind, and hit the tower. The first hit wins.',
   },
 };
@@ -207,7 +207,7 @@ export function MinigameScreen() {
     const end = over ? () => {} : finish;
     const play =
       setup.game === 'catapult' ? (
-        <Catapult target={setup.target} wind={setup.wind} finish={end} />
+        <Cannon target={setup.target} wind={setup.wind} finish={end} />
       ) : setup.game === 'memory' ? (
         <Memory cards={setup.cards} finish={end} />
       ) : setup.game === 'bones' ? (
@@ -409,7 +409,7 @@ function panelReward(ph: MinigamePhase, cfg: Cfg): string {
     case 'memory':
       return `${cfg.memory.goldPerPair} gold a pair, ${cfg.memory.tries} tries for ${cfg.memory.pairs} pairs.`;
     case 'catapult':
-      return `${cfg.catapult.gold} gold for a hit, ${cfg.catapult.shots} stones to land one.`;
+      return `${cfg.catapult.gold} gold for a hit, ${cfg.catapult.shots} shots to land one.`;
     default:
       return '';
   }
@@ -423,7 +423,7 @@ function panelVerdict(ph: MinigamePhase, cfg: Cfg): string | null {
     case 'catapult':
       return st.score
         ? 'A hit! The tower is struck.'
-        : `All ${cfg.catapult.shots} stones missed. The tower stands.`;
+        : `All ${cfg.catapult.shots} shots missed. The tower stands.`;
     case 'memory': {
       const pairs = ph.setup.game === 'memory' ? ph.setup.cards.length / 2 : cfg.memory.pairs;
       const got = st.score ?? 0;

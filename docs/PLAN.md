@@ -3413,3 +3413,9 @@ balance change.
   lift off.
 - Rules lines no longer hand-type numbers; where `GameUi.rules` cannot read config they say "the clock"
   or "for a moment".
+
+## Change: The Cannon (2026-12-10, spec 0110)
+
+- The catapult panel game is now The Cannon: an iron barrel on a wheeled carriage that tilts with the
+  angle, kicks back and puffs smoke on firing. Text reads shots and Fire instead of stones and Throw.
+- The game id stays `catapult`, so saves and config keep working; the UI moved to `src/ui/minigames/Cannon.tsx`.
