@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FightEventChip } from '../components/FightEventDialog';
 import { useSimulation } from '../simulation';
-import { teamTraits, type BattleResult, type SiegeStage } from '../../core';
+import { hoardAtStake, teamTraits, type BattleResult, type SiegeStage } from '../../core';
 import { SIEGE_FIGHTS } from '../format';
 import { useFightArena } from '../mapLand';
 import { landKey } from '../../render3d/landSpot';
@@ -21,6 +21,8 @@ import { music, playBattleEvent } from '../../audio';
 
 /** How long the finished fight stays on screen before the game moves on (spec 0086). */
 const END_WAIT_MS = 2000;
+/** Long enough to read that the detour's hoard is lost (spec 0107). */
+const HOARD_LOST_WAIT_MS = 4000;
 
 /** Battle titles for the minigames' fights (spec 0059 step 5). */
 const MINIGAME_TITLES: Record<string, string> = {
@@ -214,13 +216,20 @@ export function BattleScreen() {
     if (done) music.sting(won ? 'victory' : 'defeat');
   }, [done, won]);
 
+  // Spec 0107: a fight lost on a risky detour empties its hoard; the screen says so and waits longer.
+  const hoardLost =
+    !!done && !!phase && !phase.won && !phase.minigame && !!run && hoardAtStake(run, phase.node);
+
   // Spec 0086: no end card. Two seconds after the fight ends the game moves on by itself, with no
   // countdown; the wait holds while the game menu is open and starts over when it closes.
   useEffect(() => {
     if (!done || menuOpen) return;
-    const t = window.setTimeout(() => dispatch({ type: 'finishBattle' }), END_WAIT_MS);
+    const t = window.setTimeout(
+      () => dispatch({ type: 'finishBattle' }),
+      hoardLost ? HOARD_LOST_WAIT_MS : END_WAIT_MS,
+    );
     return () => window.clearTimeout(t);
-  }, [done, menuOpen, dispatch]);
+  }, [done, menuOpen, dispatch, hoardLost]);
 
   if (!run || !phase || !traits) return null;
 
@@ -245,6 +254,14 @@ export function BattleScreen() {
       style={{ ...frame, background: arenaTheme(arena ?? undefined).background }}
     >
       <div ref={host} className="battle-canvas" />
+      {hoardLost && (
+        <div className="hoard-lost plate" role="status">
+          <b>The hoard is lost</b>
+          <span>
+            You lost a fight on this detour. The guards will carry the hoard off before you get there.
+          </span>
+        </div>
+      )}
       {phase.input.weather && <div className={`weather-layer ${phase.input.weather}`} aria-hidden="true" />}
       <div className="battle-hud">
         {/* Spec 0086: one rail along the top: the fight, who is winning, and every control. */}

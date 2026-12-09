@@ -84,6 +84,13 @@ function rollHoard(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
   return { kind: 'hoard', gold: hoardGold(ctx, s, node.floor) };
 }
 
+/** True when losing a fight at `id` would empty a hoard: it is on a risky detour whose hoard still stands (spec 0107). */
+export function hoardAtStake(s: State, id: NodeId): boolean {
+  const branch = s.map.nodes[id]?.branch;
+  if (branch?.flavour !== 'risky') return false;
+  return Object.values(s.map.nodes).some((n) => n.type === 'hoard' && n.branch?.id === branch.id && !n.lost);
+}
+
 /** A hoard's gold: a base plus a share for each act floor. */
 export function hoardGold(ctx: GameCtx, s: State, runFloor: number): number {
   const h = ctx.config.places.hoard;

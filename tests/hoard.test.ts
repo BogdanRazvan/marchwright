@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeId } from '../src/core/ids';
 import type { HoardPrize, MapNode } from '../src/core/map/types';
-import { eventChoices, hoardGold } from '../src/core/run/places';
+import { eventChoices, hoardAtStake, hoardGold } from '../src/core/run/places';
 import { teamSize } from '../src/core/run/roster';
 import { applyAction, newRun } from '../src/core/run/run';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
@@ -145,5 +145,25 @@ describe('the hoard (spec 0060)', () => {
       return;
     }
     throw new Error('no seed had a lost fight at the start of a risky detour');
+  });
+
+  it('says when a fight puts the hoard at stake (spec 0107)', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = newRun(ctx, seed);
+      const nodes = Object.values(s.map.nodes);
+      const hoard = nodes.find((n) => n.type === 'hoard' && n.branch);
+      const on = hoard && nodes.find((n) => n.branch?.id === hoard.branch!.id && n.id !== hoard.id);
+      if (!hoard || !on) continue;
+      expect(hoardAtStake(s, on.id)).toBe(true);
+      const lane = nodes.find((n) => !n.branch && n.type === 'battle')!;
+      expect(hoardAtStake(s, lane.id)).toBe(false);
+      const lost = {
+        ...s,
+        map: { ...s.map, nodes: { ...s.map.nodes, [hoard.id]: { ...hoard, lost: true as const } } },
+      };
+      expect(hoardAtStake(lost, on.id)).toBe(false);
+      return;
+    }
+    throw new Error('no seed had a risky detour');
   });
 });

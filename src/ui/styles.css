@@ -4405,6 +4405,44 @@ h3 {
   margin-top: 6px;
 }
 
+/* Spec 0107: a fight lost on a risky detour, over the battle's last moments. */
+.hoard-lost {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  max-width: 520px;
+  padding: 18px 26px;
+  text-align: center;
+  background: var(--pm-paper);
+  border-radius: var(--radius);
+  box-shadow: var(--pm-shadow);
+  border-top: 4px solid var(--pm-red);
+}
+.hoard-lost b {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 400;
+  color: var(--pm-red);
+}
+.hoard-lost span {
+  font-size: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hoard-lost {
+    animation: hoard-lost-in 260ms var(--ease-out);
+  }
+  @keyframes hoard-lost-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -40%);
+    }
+  }
+}
+
 /* ---------- treasure ---------- */
 .treasure-offers {
   gap: 34px;

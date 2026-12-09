@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import {
   canAcquire,
+  hoardAtStake,
   teamTraits,
   traitsOf,
   currentAct,
@@ -158,6 +159,9 @@ export function PrepareScreen() {
             {run.phase.fightEvent && <FightEventChip ev={run.phase.fightEvent} />}
             {node?.type === 'boss' && ctx.config.run.loss.boss === 'endRun' && (
               <span className="pc-warn">Losing to the boss ends the run</span>
+            )}
+            {run.path.length > 0 && hoardAtStake(run, run.path[run.path.length - 1]!) && (
+              <span className="pc-warn">Lose this fight and the hoard at the end of this detour is gone</span>
             )}
             {only && (
               <span className="pc-warn">

@@ -61,6 +61,7 @@ export {
   pickable,
   pickBlocked,
   prisonerRarity,
+  hoardAtStake,
   hoardGold,
   ransomOf,
   markedBy,

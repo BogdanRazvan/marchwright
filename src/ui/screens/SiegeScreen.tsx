@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { boardUnits, siegeGoesOn } from '../../core';
+import { boardUnits, hoardAtStake, siegeGoesOn } from '../../core';
 import { Icon } from '../components/Icon';
 import {
   ItemIcon,
@@ -66,6 +66,9 @@ export function SiegeScreen() {
           </figure>
         ))}
       </div>
+      {hoardAtStake(run, sg.node) && (
+        <p className="place-note">Lose here and the hoard at the end of this detour is gone too.</p>
+      )}
       <p className="place-note">
         {SIEGE_FIGHTS[next.stage].name}: {SIEGE_FIGHTS[next.stage].line}
       </p>
