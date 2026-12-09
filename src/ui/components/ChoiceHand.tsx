@@ -51,6 +51,12 @@ export function ChoiceHand({
       <div className="hand" role="group" aria-label="Your choices" onPointerMove={wake} onFocus={wake}>
         {choices.map((c, i) => {
           const card = choiceCard(c);
+          // "Take the Phoenix Plume" or "Take 12 gold" over a "You get" box that shows the same: no title.
+          const got = c.reward?.item ? db.items[c.reward.item]?.name : undefined;
+          const echo =
+            (got !== undefined && card.title === `Take the ${got}`) ||
+            (c.reward?.gold !== undefined && card.title === `Take ${c.reward.gold} gold`);
+          const title = echo ? '' : card.title;
           const bar = why[i] ?? null;
           // A trait the choice needs on your board: shown as that many trait icons, not the word.
           const need = c.requires?.factionOnBoard ?? c.requires?.classOnBoard;
@@ -61,7 +67,7 @@ export function ChoiceHand({
             <div key={i} className={`hand-slot ${idle && i === first ? 'nudge' : ''}`} style={style}>
               <button
                 type="button"
-                className={`hand-card ${bar ? 'barred' : ''}`}
+                className={`hand-card ${bar ? 'barred' : ''} ${title ? '' : 'no-title'}`}
                 aria-disabled={bar ? true : undefined}
                 onClick={() => {
                   if (!bar) onPlay(i);
@@ -72,7 +78,7 @@ export function ChoiceHand({
                     <Icon name={card.icon} size={26} />
                     <span>{card.kind}</span>
                   </span>
-                  {card.title && <b className="hand-title">{card.title}</b>}
+                  {title && <b className="hand-title">{title}</b>}
                   {card.detail && <span className="hand-detail">{card.detail}</span>}
                   {c.reward && (
                     <span className="hand-reward">

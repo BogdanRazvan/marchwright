@@ -4481,8 +4481,8 @@ h3 {
   background: var(--pm-ink);
 }
 
-/* With no title the chest's cards hold only their "You get" box: shorter than an event's cards. */
-.treasure-dialog .hand-card {
+/* A card with no title (the chest's, a hoard's prize) holds only its "You get" box: shorter. */
+.hand-card.no-title {
   min-height: 200px;
 }
 
