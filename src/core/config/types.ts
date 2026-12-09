@@ -280,6 +280,8 @@ export interface GameConfig {
        * unique, unique with legendary), so the table never mixes a common with a unique.
        */
       readonly rarityPairs: readonly (readonly [number, number])[];
+      /** Each pair's weight (same order as `rarityPairs`) from an act floor on: early floors lean low. */
+      readonly pairWeights: readonly { readonly from: number; readonly weights: readonly number[] }[];
       readonly itemTier: readonly { readonly from: number; readonly tier: number }[];
       /**
        * The opponent: weight of what a pick denies you, and the noise on each pick's score (0 to 1). One

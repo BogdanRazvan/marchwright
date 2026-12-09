@@ -54,8 +54,9 @@ shop removes a gold sink and a unit source, so the run's economy shifts and must
   first, shown before the bet.
 - **AC-5**: Pit fighters are about equal: all have the same stars, set by the act floor (`localFloor`,
   `config.places.pit`), and at most two rarities, always neighbours (common and rare, rare and unique,
-  or unique and legendary), the pair rolled at random per visit and not tied to the floor; a common and a
-  unique never share a table (changed 2026-12-09, was a cost band by floor). A 1 star fighter is a base
+  or unique and legendary), the pair rolled per visit with weights by act floor (`pit.pairWeights`):
+  early floors lean to common and rare, later ones to the higher pairs, and any pair can come up anywhere.
+  A common and a unique never share a table (changed 2026-12-09, was a cost band by floor). A 1 star fighter is a base
   unit; a 2 star fighter is one of its base's two evolutions, picked at random on the roll. Items on one
   table are all one tier: components on early act floors and tier 2 items from a set act floor on.
 - **AC-6**: The bet is 3, 6 or 9 gold, chosen after the coin flip and before the first pick. There is no
@@ -187,7 +188,8 @@ pit: {
   bets: [3, 6, 9],
   payMult: 2,                                                    // stake taken at the bet; 2x back on a win
   stars: [{ from: 1, stars: 1 }, { from: 10, stars: 2 }],        // by act floor (localFloor)
-  rarityPairs: [[1, 2], [2, 3], [3, 4]], // one rolled per visit
+  rarityPairs: [[1, 2], [2, 3], [3, 4]], // one rolled per visit, weighted:
+  pairWeights: [{ from: 1, weights: [6, 3, 1] }, { from: 6, weights: [3, 4, 3] }, { from: 11, weights: [2, 4, 4] }],
   itemTier: [{ from: 1, tier: 1 }, { from: 8, tier: 2 }],
   ai: { counterWeight: 0.3, noise: 0.15 },
 }
@@ -213,7 +215,7 @@ the bet is placed.
 | Action | Value | Source |
 |---|---|---|
 | roll | fighter and item counts | `pit` stream pick from `pit.fighters`, `pit.items` |
-| roll | fighters' stars and rarity pair | `localFloor` against `pit.stars`; a seeded pick from `pit.rarityPairs` |
+| roll | fighters' stars and rarity pair | `localFloor` against `pit.stars`; a seeded weighted pick from `pit.rarityPairs`, weights from `pit.pairWeights` by act floor |
 | roll | fighter pool | `playerUnitPool` base units in the band; for 2 stars one of the base's two evolutions from the `pit` stream |
 | roll | items | `itemPool(tier)`, tier from `pit.itemTier` by act floor |
 | roll | who picks first | `pit` stream coin |

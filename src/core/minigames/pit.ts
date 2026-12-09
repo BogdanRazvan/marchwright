@@ -44,11 +44,13 @@ export function rollPit(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): Pit
   const floor = localFloor(ctx, act.id, node.floor);
   const stars = rowAt(p.stars, floor).stars;
   const tier = rowAt(p.itemTier, floor).tier;
+  const weights = rowAt(p.pairWeights, floor).weights;
   return stream(s, 'pit', (r) => {
     const nFighters = r.pick(p.fighters);
     const nItems = r.pick(p.items);
     // Two neighbouring rarities at most, so the two halves of the table stay close in power.
-    const [lo, hi] = r.pick(p.rarityPairs);
+    // Early act floors lean to common and rare (`pairWeights`).
+    const [lo, hi] = r.weighted(p.rarityPairs.map((pair, i) => [pair, weights[i] ?? 0] as const));
     const base = playerUnitPool(ctx).filter((id) => {
       const rarity = ctx.content.db.units[id]?.rarity ?? 0;
       return rarity >= lo && rarity <= hi;

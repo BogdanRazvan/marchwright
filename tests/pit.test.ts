@@ -100,6 +100,22 @@ describe('the pit place (AC-1, AC-2)', () => {
 });
 
 describe('the table (AC-4, AC-5)', () => {
+  it('leans to common and rare on early act floors, higher later', () => {
+    const lowShare = (floor: number): number => {
+      let low = 0;
+      for (let seed = 1; seed <= 80; seed++) {
+        const r = Math.min(
+          ...pit(join(seed, floor)).setup.fighters.map((id) => ctx.content.db.units[id]!.rarity),
+        );
+        if (r === 1) low++;
+      }
+      return low / 80;
+    };
+    const early = lowShare(2);
+    expect(early).toBeGreaterThan(0.45);
+    expect(early).toBeGreaterThan(lowShare(12) + 0.2);
+  });
+
   it('rolls even counts in range, two of a kind at most, equal stars, two neighbouring rarities and one item tier', () => {
     const sizes = new Set<number>();
     const seen = new Set<number>();

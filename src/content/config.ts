@@ -245,11 +245,16 @@ export const config: GameConfig = {
         { from: 1, stars: 1 },
         { from: 10, stars: 2 },
       ],
-      // Common + rare, rare + unique, unique + legendary: one rolled per visit.
+      // Common + rare, rare + unique, unique + legendary: one rolled per visit, weighted by act floor.
       rarityPairs: [
         [1, 2],
         [2, 3],
         [3, 4],
+      ],
+      pairWeights: [
+        { from: 1, weights: [6, 3, 1] },
+        { from: 6, weights: [3, 4, 3] },
+        { from: 11, weights: [2, 4, 4] },
       ],
       itemTier: [
         { from: 1, tier: 1 },

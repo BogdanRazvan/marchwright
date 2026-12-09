@@ -3172,3 +3172,10 @@ side path opens with a rest alone. Old saves are dropped (version 17).
 - **Before and after** (`npm run pit -- --runs 500`): greedy drafter against the opponent, all pits
   53.6% before and 53.2% after, inside the 45 to 55% band. You first 61.8% to 59.9%, them first
   45.9% to 47.4%.
+
+## Change: pit rarities lean low early (2026-12-09, spec 0105 AC-5)
+
+- The rarity pair is now weighted by act floor (`pit.pairWeights`, common+rare : rare+unique :
+  unique+legendary): 6:3:1 from floor 1, 3:4:3 from floor 6, 2:4:4 from floor 11.
+- **Before and after** (`npm run pit -- --runs 500`): all pits 53.2% to 52.4%, inside the 45 to 55% band;
+  you first 59.9% to 60.4%, them first 47.4% to 45.3%.
