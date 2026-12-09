@@ -4,6 +4,7 @@ import {
   MIRRORS_FALLBACK,
   fewestTurns,
   litNow,
+  MIRRORS_TIME_UP,
   mirrors,
   rollMirrors,
   solutions,
@@ -121,6 +122,16 @@ describe('the beacon mirrors: play', () => {
     expect(phaseOf(done).state).toMatchObject({ stage: 'done', score: lit });
     expect(done.gold - s.gold).toBe(lit * cfg.gold);
     expect(err(done, { type: 'minigameMove', move: -1 })).toBeTruthy();
+  });
+
+  it('when the clock runs out the towers lit then pay, before every tower is lit', () => {
+    const s = fixed(play('mirrors'));
+    const lit = litNow(MIRRORS_FALLBACK, []);
+    expect(lit).toBeLessThan(MIRRORS_FALLBACK.towers.length);
+    const done = ok(s, { type: 'minigameMove', move: MIRRORS_TIME_UP });
+    expect(phaseOf(done).state).toMatchObject({ stage: 'done', score: lit });
+    expect(done.gold - s.gold).toBe(lit * cfg.gold);
+    expect(ctx.config.places.minigame.mirrors.seconds).toBe(30);
   });
 
   it('leave is barred while playing', () => {

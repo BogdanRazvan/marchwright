@@ -1,7 +1,9 @@
 import type { MinigamePhase } from '../../core';
-import { mirrorStates, traceBeam } from '../../core/minigames/mirrors';
+import { useRef, useState } from 'react';
+import { MIRRORS_TIME_UP, mirrorStates, traceBeam } from '../../core/minigames/mirrors';
 import { useGame } from '../store';
 import type { GameUi } from './registry';
+import { useLoop } from './shared';
 import './mirrors.css';
 
 const DX = [0, 1, 0, -1];
@@ -28,6 +30,20 @@ function MirrorsPlay({ ph }: { ph: MinigamePhase }) {
   const { ctx, dispatch } = useGame();
   const cfg = ctx.config.places.minigame.mirrors;
   const su = ph.setup.game === 'mirrors' ? ph.setup : null;
+  const playing = ph.state.stage === 'playing';
+  // The clock: when it runs out the beacon lights itself with the towers lit then.
+  const [until] = useState(() => performance.now() + cfg.seconds * 1000);
+  const [now, setNow] = useState(() => performance.now());
+  const sent = useRef(false);
+  useLoop(playing, () => {
+    const t = performance.now();
+    setNow(t);
+    if (t >= until && !sent.current) {
+      sent.current = true;
+      dispatch({ type: 'minigameMove', move: MIRRORS_TIME_UP });
+    }
+  });
+  const secs = Math.max(0, Math.ceil((until - now) / 1000));
   if (!su) return null;
   const n = su.size;
   const moves = ph.state.moves ?? [];
@@ -54,6 +70,12 @@ function MirrorsPlay({ ph }: { ph: MinigamePhase }) {
     <div className="panel-play">
       <p className="panel-status" aria-live="polite">
         Turns left {left} · towers lit {beam.lit.length} of {su.towers.length}
+        {playing && (
+          <>
+            {' '}
+            · <span className={secs <= 10 ? 'loss' : ''}>{secs}s</span>
+          </>
+        )}
       </p>
       <div className="mir-board" style={{ ['--mir-n' as string]: n }}>
         <span
@@ -105,7 +127,8 @@ function MirrorsPlay({ ph }: { ph: MinigamePhase }) {
       </div>
       <p className="place-note">
         Click a mirror to turn it. Light all {su.towers.length} towers for {su.towers.length * cfg.gold} gold.
-        The beacon can be lit once every tower is, or when your turns run out.
+        The beacon can be lit once every tower is, or when your turns run out. After {cfg.seconds} seconds it
+        lights itself.
       </p>
       <div className="minigame-actions">
         <button
@@ -126,7 +149,7 @@ function MirrorsPlay({ ph }: { ph: MinigamePhase }) {
 export const mirrorsUi: GameUi = {
   title: 'The Beacon Mirrors',
   rules:
-    'Turn the mirrors to bend the beacon’s beam through every tower. Stone walls stop it, and not every mirror is needed. You have only a few turns.',
+    'Turn the mirrors to bend the beacon’s beam through every tower. Stone walls stop it, and not every mirror is needed. You have only a few turns and 30 seconds.',
   reward: (cfg) => `${cfg.mirrors.gold} gold for each tower the beam lights.`,
   verdict: (ph, cfg) => {
     const lit = ph.state.score ?? 0;

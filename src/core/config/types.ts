@@ -419,6 +419,8 @@ export interface MinigameConfig {
    */
   readonly mirrors: {
     readonly size: number;
+    /** Seconds to light the beacon; when they run out the towers lit then pay. */
+    readonly seconds: number;
     readonly towers: number;
     readonly gold: number;
     readonly mirrors: number;

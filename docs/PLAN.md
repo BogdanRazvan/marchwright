@@ -3382,3 +3382,10 @@ balance change.
 
 - The Sealed Auction shows only the lot up for bids; the coming lots stay hidden. Once every lot is
   sealed, the board shows all three with how each went. No rule change.
+
+## Change: beacon clock (2026-12-10, spec 0111)
+
+- The Beacon Mirrors gives 30 seconds (`mirrors.seconds`); the clock shows in the status line, red in the
+  last 10. When it runs out the beacon lights itself and the towers lit then pay (core move -2,
+  `MIRRORS_TIME_UP`). The clock lives in the panel, so a reload restarts it. The bot has no clock: no
+  balance change.

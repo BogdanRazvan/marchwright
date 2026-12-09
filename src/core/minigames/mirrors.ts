@@ -192,6 +192,9 @@ function settle(s: Draft, ph: PhaseOf<'mirrors'>, gold: number, moves: readonly 
   endGame(s, ph, lit > 0 ? 'won' : 'lost', lit * gold, { moves: [...moves], score: lit });
 }
 
+/** The move the panel sends when its clock runs out. */
+export const MIRRORS_TIME_UP = -2;
+
 export const mirrors: PlaceGameRules<'mirrors'> = {
   id: 'mirrors',
   roll: (ctx, r) => rollMirrors(r, ctx.config.places.minigame.mirrors),
@@ -199,6 +202,8 @@ export const mirrors: PlaceGameRules<'mirrors'> = {
   move: (ctx, s, ph, move) => {
     const gold = ctx.config.places.minigame.mirrors.gold;
     const moves = ph.state.moves ?? [];
+    // -2: the time ran out (the panel keeps the clock); the towers lit now pay.
+    if (move === MIRRORS_TIME_UP) return settle(s, ph, gold, moves);
     // -1 lights the beacon: the towers lit now pay. It waits until every tower is lit or the turns run out.
     if (move === -1) {
       if (moves.length < ph.setup.turns && litNow(ph.setup, moves) < ph.setup.towers.length)
