@@ -1651,6 +1651,9 @@ h3 {
 .item-card.t3 {
   border-color: color-mix(in srgb, var(--tier-3) 60%, var(--edge));
 }
+.item-card.t4 {
+  border-color: color-mix(in srgb, var(--tier-4) 60%, var(--edge));
+}
 .ic-setting {
   display: grid;
   place-items: center;
@@ -3451,8 +3454,8 @@ h3 {
   width: 230px;
 }
 .tc-name {
-  flex: 1;
-  min-width: 0;
+  max-width: 100%;
+  line-height: 1.1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3747,17 +3750,15 @@ h3 {
 .trait-chip:hover {
   border-color: var(--pm-ink);
 }
-.tc-count {
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
-}
 .tc-body {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: flex-start;
-  gap: 3px;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
 }
 .trait-chips.enemy .tc-body {
   align-items: flex-end;
@@ -3780,12 +3781,6 @@ h3 {
 .tc-cluster i.on {
   background: var(--parchment);
   border-color: var(--parchment);
-}
-.tc-count small {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--dust);
-  margin-left: 1px;
 }
 
 /* the playback bar: one slim plate floating at the bottom centre */
@@ -4405,6 +4400,15 @@ h3 {
 .treasure-offers .item-card {
   width: 230px;
   padding-top: 22px;
+}
+/* Spec 0106: the gold pile sits beside the chest's items, as one more card. */
+.treasure-gold .card-name {
+  font-size: 26px;
+  font-weight: 800;
+}
+.treasure-offers {
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .treasure-offers .ic-setting {
   width: 150px;

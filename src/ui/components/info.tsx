@@ -560,8 +560,7 @@ export function TraitPanel({
 }
 
 /**
- * Compact synergies for the battle view: one small icon chip per trait with its unit count (and
- * the next threshold); hover a chip for the full trait. Active traits come first, lit in their colour.
+ * Compact synergies for the battle view: one small icon chip per trait with its units as tier dots; hover a chip for the full trait. Active traits come first, lit in their colour.
  */
 export function TraitChips({
   traits,
@@ -593,12 +592,8 @@ export function TraitChips({
               aria-label={`${def.name}: ${t.count}${next ? ` of ${next}` : ''}`}
             >
               <img src={assetUrl('trait', t.trait)} width={34} height={34} alt="" draggable={false} />
-              {named && <span className="tc-name">{def.name}</span>}
               <span className="tc-body">
-                <span className="tc-count">
-                  {t.count}
-                  {next !== undefined && <small>/{next}</small>}
-                </span>
+                {named && <span className="tc-name">{def.name}</span>}
                 <TierDots thresholds={def.thresholds.map((th) => th.count)} count={t.count} />
               </span>
             </span>
