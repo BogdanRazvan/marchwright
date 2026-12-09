@@ -3170,4 +3170,5 @@ side path opens with a rest alone. Old saves are dropped (version 17).
   rare + unique, unique + legendary), on any floor, instead of a cost band set by the act floor. A
   common and a unique never share a table. Items stay one tier per table. Stars still follow the floor.
 - **Before and after** (`npm run pit -- --runs 500`): greedy drafter against the opponent, all pits
-  53.2% before and 53.2% after, inside the 45 to 55% band. You first 59.9%, them first 47.4% after.
+  53.6% before and 53.2% after, inside the 45 to 55% band. You first 61.8% to 59.9%, them first
+  45.9% to 47.4%.
