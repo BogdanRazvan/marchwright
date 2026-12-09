@@ -3766,17 +3766,21 @@ h3 {
 /* Tier dots (like the recruit cards' pips): one cluster per tier, filled = on the board. */
 .tc-dots {
   display: flex;
-  gap: 5px;
+  gap: 2px;
 }
 .tc-cluster {
   display: flex;
   align-items: center;
   gap: 2px;
 }
-/* a thin rule between tiers */
-.tc-cluster + .tc-cluster {
-  padding-left: 5px;
-  border-left: 1.5px solid rgba(74, 53, 33, 0.45);
+/* a small dot in the synergy's colour between tiers */
+.tc-cluster + .tc-cluster::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tc, var(--gold)) 80%, var(--pm-ink));
 }
 .tc-cluster i {
   width: 7px;
