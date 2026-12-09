@@ -177,7 +177,8 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
   // Where you put things: table fighter index -> cell, table item index -> table fighter index.
   const [cells, setCells] = useState<Record<number, Cell>>({});
   const [give, setGive] = useState<Record<number, number>>({});
-  const [sel, setSel] = useState<Carry | null>(null);
+  // The cell a drag is over, lit as the drop target.
+  const [over, setOver] = useState<string | null>(null);
   const [note, setNote] = useState('');
 
   // Every fighter you hold has a cell: yours where you put it, else the first free one in its row.
@@ -234,42 +235,62 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
     setNote('');
     setGive((g) => ({ ...g, [ii]: fi }));
   };
+  /** Every fighter where it stands now, so moving one never shuffles the others. */
+  const frozen = (): Record<number, Cell> => Object.fromEntries(placed);
   const moveTo = (fi: number, c: Cell): void => {
     const from = placed.get(fi);
     const other = at.get(key(c));
-    setCells((m) => ({
-      ...m,
+    setCells({
+      ...frozen(),
       [fi]: c,
       ...(other !== undefined && other !== fi && from ? { [other]: from } : {}),
-    }));
+    });
+  };
+  /** A new fighter dropped on a cell; whoever stood there steps to the next free cell. */
+  const landOn = (fi: number, c: Cell): void => {
+    const next = frozen();
+    const other = at.get(key(c));
+    if (other !== undefined) delete next[other];
+    setCells({ ...next, [fi]: c });
   };
 
   /** A drop (or a click with something picked up) on one of your cells. */
   const onCell = (c: Cell, what: Carry): void => {
     const there = at.get(key(c));
     if (what.what === 'card-f') {
-      if (pick('fighter', what.i)) setCells((m) => ({ ...m, [what.i]: c }));
+      if (pick('fighter', what.i)) landOn(what.i, c);
     } else if (what.what === 'mine-f') moveTo(what.i, c);
     else if (there === undefined) setNote('Drop items on one of your fighters');
     else if (what.what === 'card-i') {
       if (pick('item', what.i)) setGive((g) => ({ ...g, [what.i]: there }));
     } else giveTo(what.i, there);
-    setSel(null);
+    setOver(null);
   };
   /** A drop on your side outside the board: take the card; an item off a fighter goes back loose. */
   const onSide = (what: Carry): void => {
-    if (what.what === 'card-f') pick('fighter', what.i);
-    else if (what.what === 'card-i') pick('item', what.i);
+    if (what.what === 'card-f') {
+      if (pick('fighter', what.i)) setCells(frozen());
+    } else if (what.what === 'card-i') pick('item', what.i);
     else if (what.what === 'mine-i')
       setGive((g) => {
         const { [what.i]: _, ...rest } = g;
         return rest;
       });
-    setSel(null);
+    setOver(null);
   };
-  const dropProps = (fn: (c: Carry) => void) => ({
-    onDragOver: (e: DragEvent) => e.preventDefault(),
+  const dropProps = (fn: (c: Carry) => void, spot: string | null = null) => ({
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault();
+      if (spot) {
+        e.stopPropagation();
+        if (over !== spot) setOver(spot);
+      }
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (spot && over === spot && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+    },
     onDrop: (e: DragEvent) => {
+      setOver(null);
       const c = readCarry(e);
       if (!c) return;
       e.preventDefault();
@@ -304,23 +325,23 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
     const id = setup.items[ii] as ItemId;
     const name = db.items[id]?.name ?? id;
     if (!mine) return <ItemIcon key={ii} id={id} size={20} />;
-    const on = sel?.what === 'mine-i' && sel.i === ii;
+    // A div, not a button: Firefox never starts a drag from a button.
     return (
-      <button
+      <div
         key={ii}
-        type="button"
-        className={`pit-chip ${on ? 'on' : ''}`}
+        className="pit-chip"
         draggable
-        aria-pressed={on}
-        aria-label={`${name}. Pick it up, then click a fighter to give it`}
-        onDragStart={(e) => carry(e, { what: 'mine-i', i: ii })}
-        onClick={(e) => {
+        title={`${name}: drag it onto a fighter`}
+        aria-label={`${name}, drag it onto a fighter`}
+        onDragStart={(e) => {
           e.stopPropagation();
-          setSel(on ? null : { what: 'mine-i', i: ii });
+          carry(e, { what: 'mine-i', i: ii });
+          setNote('');
         }}
+        onDragEnd={() => setOver(null)}
       >
         <ItemIcon id={id} size={24} tip={false} />
-      </button>
+      </div>
     );
   };
 
@@ -354,40 +375,30 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
               }
               const fi = at.get(key(c));
               const def = fi === undefined ? undefined : (setup.fighters[fi] as UnitId);
-              const on = sel?.what === 'mine-f' && sel.i === fi;
               const name = def ? db.units[def]?.name : undefined;
               return (
                 <div
                   key={x}
-                  className={`pit-cell mine ${def ? 'full' : ''} ${sel && !on ? 'target' : ''}`}
+                  className={`pit-cell mine ${def ? 'full' : ''} ${over === key(c) ? 'over' : ''}`}
                   role="gridcell"
-                  {...dropProps((what) => onCell(c, what))}
-                  onClick={() => sel && onCell(c, sel)}
+                  {...dropProps((what) => onCell(c, what), key(c))}
                 >
                   {def && fi !== undefined && (
-                    <span className={`pit-unit you ${on ? 'on' : ''}`} style={rarityVars(def)}>
-                      <button
-                        type="button"
+                    <span className="pit-unit you" style={rarityVars(def)}>
+                      <div
                         className="pit-pick-up"
                         draggable
-                        aria-pressed={on}
-                        aria-label={
-                          sel && !on
-                            ? `${name}: put it here`
-                            : `${name}. Pick it up, then click a cell to move it`
-                        }
+                        title={`${name}: drag to move; drop items on it`}
+                        aria-label={`${name}, drag to move it`}
                         onDragStart={(e) => {
                           carry(e, { what: 'mine-f', i: fi });
                           holdUnit(e, def);
+                          setNote('');
                         }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (sel && !on) onCell(c, sel);
-                          else setSel(on ? null : { what: 'mine-f', i: fi });
-                        }}
+                        onDragEnd={() => setOver(null)}
                       >
                         <UnitPortrait def={def} size={38} animate={false} />
-                      </button>
+                      </div>
                       <span className="pit-held">{held(fi).map((ii) => itemChip(ii, true))}</span>
                     </span>
                   )}
@@ -451,7 +462,8 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
       <p className="pit-turn" aria-live="polite">
         <b>{turn}</b> {bet ? `Your bet: ${bet} gold.` : 'You are watching.'}{' '}
         {note && <span className="warn">{note}</span>}
-        {!note && sel && <span className="dim">Click a cell or a fighter to put it down.</span>}
+        {!note && !done && <span className="dim">Drag a card onto your side, or click it.</span>}
+        {!note && done && <span className="dim">Drag fighters to move them and items onto fighters.</span>}
       </p>
 
       <div className="pit-table" aria-label="The table">
@@ -472,7 +484,7 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
               short={false}
               disabled={why !== null}
               index={i}
-              onClick={() => pick('fighter', i)}
+              onClick={() => pick('fighter', i) && setCells(frozen())}
               label={`${name}. ${why ?? 'Take it, or drag it onto a cell of your half'}`}
               medal={<span className="pit-medal">{why ? '—' : 'Take'}</span>}
               drag={`${DRAG}card-f:${i}`}
@@ -509,7 +521,6 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
           );
         })}
       </div>
-      {why0(done, d)}
 
       <div className="minigame-actions">
         <button
@@ -549,14 +560,4 @@ function traitsMine(side: readonly UnitId[]) {
       return { id, count, next, adds: !side.includes(def) };
     });
   };
-}
-
-/** Once the draft is done, the table is empty: say what comes next. */
-function why0(done: boolean, d: PitDraftState) {
-  if (!done) return null;
-  return (
-    <p className="pit-turn dim small">
-      Every card is taken ({d.you.fighters.length} fighters each). Move your fighters and items, then fight.
-    </p>
-  );
 }

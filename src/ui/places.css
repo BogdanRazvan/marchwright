@@ -1379,10 +1379,13 @@
   place-items: center;
 }
 .pit-cell.mine {
-  cursor: pointer;
+  transition: background 150ms ease;
 }
-.pit-cell.mine:hover,
-.pit-cell.mine.target {
+.pit-cell.mine.over {
+  border: 2px solid var(--pm-ink);
+  background: rgba(74, 53, 33, 0.12);
+}
+.pit-cell.mine:hover {
   border-style: solid;
   background: rgba(74, 53, 33, 0.06);
 }
@@ -1398,17 +1401,16 @@
   border: 2px solid var(--rc);
   border-radius: 6px;
 }
-.pit-unit.on {
-  outline: 2px solid var(--pm-ink);
-  outline-offset: 1px;
-}
 .pit-pick-up {
-  all: unset;
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
   cursor: grab;
+}
+.pit-pick-up:active,
+.pit-chip:active {
+  cursor: grabbing;
 }
 .pit-pick-up:focus-visible,
 .pit-chip:focus-visible {
@@ -1436,10 +1438,6 @@
 .pit-held .pit-chip {
   min-width: 24px;
   min-height: 24px;
-}
-.pit-chip.on {
-  border-color: var(--pm-ink);
-  box-shadow: inset 0 0 0 1px var(--pm-ink);
 }
 .pit-loose {
   display: flex;
