@@ -9,6 +9,7 @@ import {
   skillReward,
 } from '../src/core/minigames/panel';
 import { noWinner, wagerPayout } from '../src/core/minigames/wager';
+import { isPlayerCell } from '../src/core/board';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
 import type { MinigameKind, MinigameSetup, OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
@@ -154,6 +155,30 @@ describe('the four games (AC-4.2)', () => {
     s = ok(ok(s, { type: 'minigameChoose', choice: 'play', side: 0, bet: 5 }), { type: 'finishBattle' });
     expect(s.gold).toBe(gold - 5);
     expect(done(s).outcome).toBe('lost');
+  });
+
+  it('wager: the band you back fights on your (blue) half, front row still in front', () => {
+    let s = arrive('wager', [strong(1, 3)]);
+    if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'wager') throw new Error('expected wager');
+    const setup = s.phase.setup;
+    const far = setup.sides[1]!;
+    s = {
+      ...s,
+      phase: {
+        ...s.phase,
+        setup: { ...setup, sides: [setup.sides[0]!, far.map((u) => ({ ...u, bonus: huge }))] },
+      },
+    };
+    const gold = s.gold;
+    s = ok(s, { type: 'minigameChoose', choice: 'play', side: 1, bet: 5 });
+    if (s.phase.kind !== 'battle') throw new Error('expected battle');
+    expect(s.phase.input.player.map((u) => u.def)).toEqual(far.map((u) => u.def));
+    expect(s.phase.input.player.every((u) => isPlayerCell(u.cell.x, u.cell.y))).toBe(true);
+    expect(s.phase.input.enemy.every((u) => !isPlayerCell(u.cell.x, u.cell.y))).toBe(true);
+    expect(s.phase.won).toBe(true);
+    s = ok(s, { type: 'finishBattle' });
+    expect(done(s).outcome).toBe('won');
+    expect(s.gold).toBeGreaterThan(gold);
   });
 
   it('puzzle: only the 3 strongest board units fight, placed on the prepare screen; a win gives an item', () => {

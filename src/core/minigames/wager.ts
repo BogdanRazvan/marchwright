@@ -8,6 +8,8 @@ import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
 import type { MapNode } from '../map/types';
 import { fail, type Draft } from '../run/draft';
+import type { BattleUnitSetup } from '../battle/types';
+import { BOARD_H } from '../board';
 import { autoPlace, generateEnemies } from '../run/enemies';
 import { teamPower } from '../run/power';
 import { stream } from '../run/stream';
@@ -39,7 +41,7 @@ export function wagerPayout(ctx: GameCtx, power: readonly number[], side: 0 | 1,
 
 /**
  * No clear winner: both bands down together, or both still standing at the time limit (where the battle
- * names the far band the winner). Either way the bet comes back.
+ * names the red side the winner). Either way the bet comes back.
  */
 export function noWinner(
   stats: readonly {
@@ -53,6 +55,11 @@ export function noWinner(
   return standing('player') === standing('enemy');
 }
 
+/** A band mirrored to the other half: front row stays front row, columns keep their place. */
+function flip(units: readonly BattleUnitSetup[]): BattleUnitSetup[] {
+  return units.map((u) => ({ ...u, cell: { x: u.cell.x, y: BOARD_H - 1 - u.cell.y } }));
+}
+
 export function playWager(ctx: GameCtx, s: Draft, ph: MinigamePhase, side?: 0 | 1, bet?: number): void {
   if (ph.setup.game !== 'wager') fail('Not a wager');
   if (side !== 0 && side !== 1) fail('Pick a side');
@@ -60,10 +67,11 @@ export function playWager(ctx: GameCtx, s: Draft, ph: MinigamePhase, side?: 0 | 
   if (s.gold < bet) fail('Not enough gold');
   s.gold -= bet;
   const [a = [], b = []] = ph.setup.sides;
-  const { input, result } = fightOut(ctx, s, ph.node, 'wager', a, b);
+  // The band you back always fights on your (blue) half, so you never cheer for the red side.
+  const [mine, theirs] = side === 0 ? [a, b] : [flip(b), flip(a)];
+  const { input, result } = fightOut(ctx, s, ph.node, 'wager', mine, theirs);
   const wipe = noWinner(result.stats);
-  const winner = result.winner === 'player' ? 0 : 1;
-  const won = !wipe && winner === side;
+  const won = !wipe && result.winner === 'player';
   const gold = wipe ? bet : won ? wagerPayout(ctx, ph.setup.power, side, bet) : 0;
   toBattle(
     s,
