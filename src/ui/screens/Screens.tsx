@@ -5,7 +5,6 @@ import {
   teamTraits,
   traitsOf,
   currentAct,
-  describe,
   type EventChoice,
   type PlayerAction,
   type Slot,
@@ -20,7 +19,6 @@ import { ItemIcon, RecruitCard, UnitPortrait, type RecruitTrait } from '../compo
 import { MapDialog } from '../components/MapDialog';
 import { useGame } from '../store';
 import { tierNames } from '../theme';
-import { formatMods } from '../format';
 import { lineOf } from '../hoverLine';
 
 /** Hint shown on offers that would evolve. */
@@ -226,24 +224,16 @@ export function TreasureScreen() {
   const name = tierNames[rarity - 1] ?? 'Common';
   const weights = ctx.config.places.treasure.rarityWeights;
   const odds = Math.round((100 * (weights[rarity - 1] ?? 0)) / weights.reduce((a, b) => a + b, 0));
-  // Design pick L (2026-12-09): the chest's items and gold as event choice cards, each printing what the
-  // item does, under a band that says how rare the roll was.
+  // Design pick L (2026-12-09): the chest's items and gold as event choice cards, under a band that says
+  // how rare the roll was.
   const choices: EventChoice[] = [
-    ...items.map((id) => {
-      const it = ctx.content.db.items[id];
-      const mods = it ? formatMods(it.stats).join(', ') : '';
-      const text =
-        it && it.tier > 1
-          ? describe(it.description, it, 'triggers', { level: 1, ailments: ctx.config.ailments })
-          : '';
-      const detail = [mods, text].filter(Boolean).join('. ');
-      return {
-        label: `Take the ${it?.name ?? id}${detail ? `: ${detail}` : ''}`,
-        result: '',
-        outcomes: [{ kind: 'item' as const, item: id }],
-        reward: { item: id },
-      };
-    }),
+    // The card's "You get" box shows the item in full; the title only names it.
+    ...items.map((id) => ({
+      label: `Take the ${ctx.content.db.items[id]?.name ?? id}`,
+      result: '',
+      outcomes: [{ kind: 'item' as const, item: id }],
+      reward: { item: id },
+    })),
     {
       label: `Take ${gold} gold`,
       result: '',
