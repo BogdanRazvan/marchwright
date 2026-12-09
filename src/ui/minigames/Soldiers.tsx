@@ -6,7 +6,16 @@ import { type GameProps, useLater, useLoop } from './shared';
 import './soldiers.css';
 
 /** One soldier, drawn on a 60 × 80 card: plume, shield mark and the hand that holds the spear. */
-function Soldier({ look }: { readonly look: SoldierLook }) {
+function Soldier({ look, ring }: { readonly look: SoldierLook; readonly ring?: string }) {
+  // Where the odd detail sits, ringed once the round is shown.
+  const spot =
+    ring === 'plume'
+      ? { cx: 30, cy: 9, r: 9 }
+      : ring === 'mark'
+        ? { cx: 17, cy: 45, r: 13 }
+        : ring === 'spear'
+          ? { cx: look.spear === 'left' ? 14 : 46, cy: 8, r: 8 }
+          : null;
   return (
     <svg className="soldier" viewBox="0 0 60 80" aria-hidden="true">
       <g
@@ -38,6 +47,7 @@ function Soldier({ look }: { readonly look: SoldierLook }) {
           <circle className="soldier-mark" cx="0" cy="0" r="4" />
         )}
       </g>
+      {spot && <circle className="soldier-ring" {...spot} />}
     </svg>
   );
 }
@@ -49,11 +59,13 @@ interface Round {
   readonly look: number;
 }
 
-const DETAIL_NAME: Readonly<Record<string, string>> = {
-  plume: 'its plume',
-  mark: 'the mark on its shield',
-  spear: 'the hand holding its spear',
-};
+/** What set the odd soldier apart, in a few words. */
+function oddText(look: SoldierLook, detail: string): string {
+  if (detail === 'plume') return look.plume === 'tall' ? 'the only tall plume' : 'the only short plume';
+  if (detail === 'mark')
+    return look.mark === 'cross' ? 'the only cross on a shield' : 'the only ring on a shield';
+  return 'the only spear on the left';
+}
 
 /**
  * Spot the Odd Soldier (spec 0111): each round the muster shows for `seconds`, then every soldier hides
@@ -102,21 +114,32 @@ function Soldiers({ rounds, finish }: GameProps & { readonly rounds: readonly Ro
     setPicked(null);
   };
 
+  const odd = soldierLook(r.look, true, r.detail);
+  const right = picked === r.odd;
+  const head = `Round ${round + 1} of ${rounds.length}`;
   const status =
-    stage === 'look'
-      ? `Round ${round + 1} of ${rounds.length}: one soldier differs. ${Math.ceil(left)}s left.`
-      : stage === 'pick'
-        ? `Round ${round + 1} of ${rounds.length}: which number hides the odd soldier?`
-        : picked === r.odd
-          ? `Right! Soldier ${r.odd + 1} differed in ${DETAIL_NAME[r.detail] ?? r.detail}.`
-          : `Wrong: soldier ${r.odd + 1} differed in ${DETAIL_NAME[r.detail] ?? r.detail}.`;
+    stage === 'look' ? (
+      `${head}: one soldier is different. Remember the numbers.`
+    ) : stage === 'pick' ? (
+      `${head}: which number was the odd one?`
+    ) : (
+      <>
+        <span className={right ? 'soldier-right' : 'soldier-wrong'}>{right ? 'Right!' : 'Wrong.'}</span>{' '}
+        Soldier {r.odd + 1} had {oddText(odd, r.detail)}.
+      </>
+    );
+  // The look's clock drains as a bar; its length is the share of the look still left.
+  const share = Math.max(0, Math.min(1, left / cfg.seconds));
   return (
-    <div className="panel-play">
-      <div className="panel-tally soldier-tally" aria-label={`${results.filter(Boolean).length} of ${rounds.length} right`}>
+    <div className="panel-play soldiers-play">
+      <div
+        className="panel-tally soldier-tally"
+        aria-label={`${results.filter(Boolean).length} of ${rounds.length} right`}
+      >
         {rounds.map((_, i) => (
           <span
             key={i}
-            className={`tally ${results[i] === true ? 'hit' : results[i] === false ? 'bust' : ''}`}
+            className={`tally ${results[i] === true ? 'hit' : results[i] === false ? 'bust' : i === round ? 'now' : ''}`}
           >
             {results[i] === true ? '✓' : results[i] === false ? '×' : ''}
           </span>
@@ -125,30 +148,51 @@ function Soldiers({ rounds, finish }: GameProps & { readonly rounds: readonly Ro
       <p className="panel-status" aria-live="polite">
         {status}
       </p>
-      <div className={`soldier-grid ${stage}`}>
+      <div className={`soldier-grid ${stage}`} key={round}>
         {Array.from({ length: cfg.count }, (_, i) => {
           const look = soldierLook(r.look, i === r.odd, r.detail);
           const mark = stage === 'shown' ? (i === r.odd ? 'odd' : i === picked ? 'wrong' : '') : '';
+          // Each card turns over when the muster hides and again when it shows, a little after its neighbour.
+          const turn = { animationDelay: `${i * 18}ms` };
           return (
             <button
               key={i}
-              className={`soldier-card ${mark}`}
+              className={`soldier-card ${mark} ${i === picked ? 'picked' : ''}`}
               onClick={() => pick(i)}
               disabled={stage !== 'pick'}
               aria-label={`Soldier ${i + 1}`}
             >
-              {stage === 'pick' ? <span className="soldier-cover">{i + 1}</span> : <Soldier look={look} />}
-              <span className="soldier-num">
-                {i + 1}
-                {mark === 'odd' ? ' ✓ odd' : mark === 'wrong' ? ' ✗' : ''}
-              </span>
+              {stage === 'pick' ? (
+                <span className="soldier-face-down" key="cover" style={turn}>
+                  <span className="soldier-cover">{i + 1}</span>
+                </span>
+              ) : (
+                <span className={`soldier-face-up ${stage}`} key="face" style={turn}>
+                  <Soldier look={look} {...(mark === 'odd' ? { ring: r.detail } : {})} />
+                  <span className="soldier-num">
+                    {i + 1}
+                    {mark === 'odd' ? ' · odd' : ''}
+                  </span>
+                </span>
+              )}
             </button>
           );
         })}
       </div>
-      <button className="btn primary" onClick={next} disabled={stage !== 'shown' || sent}>
-        {last ? 'Finish' : 'Next round'}
-      </button>
+      <div className="soldier-foot">
+        {stage === 'look' ? (
+          <div className="soldier-clock" role="timer" aria-label={`${Math.ceil(left)} seconds left`}>
+            <span className="soldier-clock-bar" style={{ transform: `scaleX(${share})` }} />
+            <span className="soldier-clock-text">{Math.ceil(left)}s</span>
+          </div>
+        ) : stage === 'pick' ? (
+          <p className="place-note">Pick a number.</p>
+        ) : (
+          <button className="btn primary" onClick={next} disabled={sent}>
+            {last ? 'Finish' : 'Next round'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -156,14 +200,13 @@ function Soldiers({ rounds, finish }: GameProps & { readonly rounds: readonly Ro
 export const soldiersUi: GameUi = {
   title: 'Spot the Odd Soldier',
   rules:
-    'A muster of numbered soldiers shows for a few seconds; one differs in a single detail. Then they all hide behind their numbers: pick the number of the odd one.',
+    'Numbered soldiers line up for a few seconds; one differs in a single detail. Then they hide behind their numbers: pick the odd one’s number.',
   reward: (cfg) =>
-    `${cfg.soldiers.gold} gold for each round right, ${cfg.soldiers.rounds} rounds, ${cfg.soldiers.seconds} seconds to look`,
+    `${cfg.soldiers.gold} gold a round right, ${cfg.soldiers.rounds} rounds, ${cfg.soldiers.seconds} seconds to look.`,
   verdict: (ph, cfg) => {
     const score = ph.state.score ?? 0;
-    const gold = ph.state.net ?? 0;
     if (score === 0) return 'No odd soldier found. No gold.';
-    return `${score} of ${cfg.soldiers.rounds} found: +${gold} gold.`;
+    return `${score} of ${cfg.soldiers.rounds} odd soldiers found.`;
   },
   forfeit: 0,
   Play: ({ ph, finish }) =>

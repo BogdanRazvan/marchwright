@@ -1,37 +1,92 @@
+/* Knucklebones Duel (spec 0111): two sides of dice, the round's outcome between them, the rounds tally. */
+.dice-play {
+  --dice-gain: #2f6a2a;
+}
 .dice-sides {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 18px;
 }
 .dice-side {
   display: grid;
   justify-items: center;
   gap: 6px;
+  min-width: 150px;
   padding: 10px 14px;
   border: 2px solid var(--pm-edge);
   border-radius: 6px;
   background: var(--pm-paper-hi);
+  transition:
+    border-color var(--t-med) var(--ease-out),
+    background-color var(--t-med) var(--ease-out);
+}
+/* The round's winner gets the coloured edge: green when it is you, red when it is the keeper. */
+.dice-side.you.win {
+  border-color: var(--dice-gain);
+  background: color-mix(in srgb, var(--dice-gain) 8%, var(--pm-paper-hi));
+}
+.dice-side.keeper.loss {
+  border-color: var(--pm-red);
+  background: color-mix(in srgb, var(--pm-red) 7%, var(--pm-paper-hi));
 }
 .dice-who {
   font-weight: 700;
-  color: var(--dust);
+  color: var(--pm-ink-hi);
 }
-.dice-side .die-roll {
+.dice-pair {
+  display: inline-flex;
   gap: 6px;
+}
+.dice-die {
+  display: inline-flex;
+}
+/* The die just rerolled keeps a dashed ring, so the board shows which one changed. */
+.dice-die.rerolled {
+  border-radius: 10px;
+  outline: 2px dashed var(--pm-edge);
+  outline-offset: 1px;
 }
 .dice-total {
   font-size: 1.6rem;
   font-weight: 700;
   color: var(--pm-ink);
 }
-.dice-last {
+.dice-vs {
+  min-width: 28px;
   text-align: center;
-  margin: 8px 0 0;
-}
-.dice-win {
-  color: #2f6a2a;
+  font-size: 1.4rem;
   font-weight: 700;
+  color: var(--pm-ink-hi);
+  font-variant: small-caps;
+}
+.dice-sides.win .dice-vs {
+  color: var(--dice-gain);
+}
+.dice-sides.loss .dice-vs {
+  color: var(--pm-red);
+}
+.dice-gain {
+  color: var(--dice-gain);
+  font-weight: 700;
+}
+.dice-lost {
+  color: var(--pm-red);
+  font-weight: 700;
+}
+.dice-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+.dice-choice .place-note {
+  margin: 0;
+}
+/* While a played round shows, the choice waits for the next one (a click anywhere moves on). */
+.dice-choice.waiting {
+  opacity: 0.45;
 }
 .dice-tally {
   display: flex;
@@ -39,7 +94,7 @@
   gap: 6px;
   list-style: none;
   padding: 0;
-  margin: 8px 0 0;
+  margin: 4px 0 0;
 }
 .dice-tally li {
   display: grid;
@@ -49,13 +104,74 @@
   border: 2px solid var(--pm-edge);
   border-radius: 50%;
   font-weight: 700;
-  color: var(--faded);
+  color: var(--pm-ink-hi);
+  opacity: 0.7;
+}
+.dice-tally li.current {
+  opacity: 1;
+  border-color: var(--pm-ink);
 }
 .dice-tally li.won {
-  color: #2f6a2a;
-  border-color: #2f6a2a;
+  opacity: 1;
+  color: var(--pm-paper-hi);
+  background: var(--dice-gain);
+  border-color: var(--dice-gain);
 }
 .dice-tally li.lost {
-  color: var(--pm-red);
+  opacity: 1;
+  color: var(--pm-paper-hi);
+  background: var(--pm-red);
   border-color: var(--pm-red);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dice-die {
+    animation: dice-tumble 320ms var(--ease-out) backwards;
+  }
+  .dice-die.rerolled {
+    animation: dice-reroll 380ms var(--ease-out) backwards;
+  }
+  .dice-total {
+    animation: dice-pop 240ms var(--ease-out);
+  }
+  .dice-vs {
+    transition: color var(--t-med) var(--ease-out);
+  }
+  .dice-tally li.won,
+  .dice-tally li.lost {
+    animation: dice-pop 260ms var(--ease-out);
+  }
+}
+@keyframes dice-tumble {
+  from {
+    transform: translateY(-10px) rotate(-160deg) scale(0.75);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes dice-reroll {
+  0% {
+    transform: translateY(-18px) rotate(220deg) scale(0.7);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(2px) rotate(-8deg) scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes dice-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
 }
