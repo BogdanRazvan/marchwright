@@ -1135,6 +1135,10 @@
   font-size: 15.5px;
   font-weight: 700;
 }
+/* The rule (2026-12-09): what you gain reads green, what you lose red (the risk box below). */
+.hand-reward .hand-reward-v {
+  color: #2f6a2a;
+}
 /* A reward item shown in full: what it is, its stats and what it does. */
 .item-facts {
   display: flex;
@@ -1310,6 +1314,29 @@
 }
 .detour-dialog .event-outcome {
   width: 100%;
+}
+/* Something the detour set off, under the box: a recruit that completed a set of copies. */
+.detour-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--pm-ink);
+}
+.detour-note-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #e0a12c, #9a650d 70%);
+  color: var(--pm-paper-hi);
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1;
 }
 
 /* A place's dialog over the act map (2026-12-08): the event's card for the inn, rest, treasure and an
