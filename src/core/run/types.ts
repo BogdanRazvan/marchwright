@@ -297,6 +297,8 @@ export interface DetourResult {
   readonly lostItems: readonly ItemId[];
   readonly units: readonly UnitId[];
   readonly lostUnits: readonly UnitId[];
+  /** What a recruit's merge evolved into, when the new unit completed a set. */
+  readonly evolved?: readonly UnitId[];
   /** A board blessing, given to the units on the board. */
   readonly stats?: StatMods;
 }

@@ -134,6 +134,38 @@ describe('marching through a detour (spec 0096)', () => {
     }
   });
 
+  it('a recruit that completes a merge shows as joining, not as a unit lost', () => {
+    const { s, detour } = atDetour();
+    const def = {
+      id: 'recruit',
+      title: 'A recruit',
+      story: '',
+      good: true,
+      outcomes: [{ kind: 'randomUnit', cost: 1 }],
+    } as const;
+    const one = createGameCtx({ ...ctx.content.db, detours: { recruit: def } });
+    const first = applyAction(one, s, { type: 'chooseNode', node: detour });
+    if (!first.ok || first.state.phase.kind !== 'detour') throw new Error('expected the detour');
+    const unit = first.state.phase.result.units[0];
+    expect(unit).toBeDefined();
+    // The same run, already holding two copies of the unit the recruit turns out to be.
+    const copies = [0, 1].map((k) => ({
+      uid: s.nextUid + k,
+      def: unit!,
+      items: [],
+      bonus: {},
+      slot: { kind: 'bench' as const, index: 6 + k },
+    }));
+    const third = { ...s, units: [...s.units, ...copies], nextUid: s.nextUid + 2 };
+    const r = applyAction(one, third, { type: 'chooseNode', node: detour });
+    if (!r.ok) throw new Error(r.error);
+    const ph = r.state.phase;
+    if (ph.kind !== 'detour') throw new Error('expected the detour');
+    expect(ph.result.units).toEqual([unit]);
+    expect(ph.result.lostUnits).toEqual([]);
+    if (!r.state.evolution) expect(ph.result.evolved?.length).toBe(1);
+  });
+
   it('the bot plays runs to the end, and takes detours while healthy', () => {
     let taken = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {

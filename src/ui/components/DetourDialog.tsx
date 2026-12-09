@@ -45,6 +45,14 @@ export function DetourDialog() {
       </span>,
     ),
   );
+  result.evolved?.forEach((u, i) =>
+    got.push(
+      <span key={`e${i}`} className="hand-reward-v">
+        <UnitPortrait def={u} size={30} animate={false} />
+        Your copies merge into {db.units[u]?.name ?? u}
+      </span>,
+    ),
+  );
   if (result.stats)
     got.push(
       <span key="stats" className="hand-reward-v">

@@ -3,7 +3,7 @@ import { BOARD_W } from '../board';
 import type { BattleInput, BattleResult, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef, EventChoice, EventOutcome } from '../defs';
-import type { ItemId, NodeId } from '../ids';
+import type { ItemId, NodeId, UnitId } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
 import { addSites } from '../map/sites';
 import { addDetours } from '../map/detours';
@@ -1024,29 +1024,30 @@ function enterDetour(ctx: GameCtx, s: Draft, id: NodeId): void {
   }
   const detour = all[createRng(hashSeed(s.seed, 'detour', id)).int(0, all.length - 1)] as string;
   const def = ctx.content.db.detours[detour];
-  const before = {
-    gold: s.gold,
-    health: s.health,
-    items: allItems(s),
-    units: s.units.map((u) => u.uid),
-    defs: new Map(s.units.map((u) => [u.uid, u.def] as const)),
-  };
+  const before = { gold: s.gold, health: s.health, items: allItems(s) };
+  // Units come from what the outcomes did, not a before and after diff: a recruit that completes a
+  // merge removes copies the player already had, and those are not losses.
+  const picked = s.stats.unitsPicked.length;
+  const evolvedFrom = s.stats.unitsEvolved.length;
+  const lostUnits: UnitId[] = [];
   let stats: DetourResult['stats'];
   for (const o of def?.outcomes ?? []) {
+    const had = o.kind === 'loseRandomBenchUnit' ? s.units.map((u) => [u.uid, u.def] as const) : [];
     applyOutcome(ctx, s, o);
+    for (const [uid, d] of had) if (!s.units.some((u) => u.uid === uid)) lostUnits.push(d);
     if (o.kind === 'boardStats' && boardUnits(s).length > 0) stats = addMods(stats ?? {}, o.stats);
   }
   s.health = Math.max(1, s.health);
   const after = allItems(s);
+  const evolved = s.stats.unitsEvolved.slice(evolvedFrom);
   const result: DetourResult = {
     gold: s.gold - before.gold,
     health: s.health - before.health,
     items: minus(after, before.items),
     lostItems: minus(before.items, after),
-    units: s.units.filter((u) => !before.units.includes(u.uid)).map((u) => u.def),
-    lostUnits: before.units
-      .filter((uid) => !s.units.some((u) => u.uid === uid))
-      .map((uid) => before.defs.get(uid) as string),
+    units: s.stats.unitsPicked.slice(picked),
+    lostUnits,
+    ...(evolved.length ? { evolved } : {}),
     ...(stats ? { stats } : {}),
   };
   s.phase = mut<Phase>({ kind: 'detour', node: id, detour, result });

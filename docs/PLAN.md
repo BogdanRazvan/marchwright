@@ -3228,3 +3228,10 @@ side path opens with a rest alone. Old saves are dropped (version 17).
 - Every hoard choice (gold, an item, a freed unit, or gold when the warband is full) now returns straight
   to the map. The card already shows the whole prize, so the result text and its Continue step added
   nothing. The rule lives in `eventChoose`, next to the emptied-hoard one.
+
+## Change: a detour recruit that merges shows as joining (2026-12-09, spec 0096)
+
+A lost recruit whose unit completed a set of copies showed "It cost you: Bearsark leaves": the dialog
+diffed the warband before and after, and the merge removed an old copy. The result now lists the units
+the outcomes recruited and lost, plus what a merge evolved into ("Your copies merge into ..."). No
+balance change.
