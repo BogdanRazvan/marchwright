@@ -16,7 +16,7 @@ import {
   type TraitId,
   type UnitId,
 } from '../../core';
-import { SkillText } from './SkillText';
+import { MarkedText, SkillText } from './SkillText';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { assetUrl } from '../../assets/manifest';
 import { spellLook, type Delivery, type School } from '../../art/spellLook';
@@ -407,9 +407,47 @@ export function ItemTooltip({
           ))}
         </ul>
       )}
-      {it.tier > 1 && <div className="tt-effect">{text}</div>}
+      {it.tier > 1 && (
+        <div className="tt-effect">
+          <MarkedText line={text} />
+        </div>
+      )}
       {recipes && <RecipeChain id={id} />}
     </div>
+  );
+}
+
+/** An item laid out inline with spans only (fits inside a button): icon, name, tier, stats and effect. */
+export function ItemFacts({ id }: { id: ItemId }) {
+  const it = ctx.content.db.items[id];
+  if (!it) return null;
+  const mods = formatMods(it.stats);
+  const text = describe(it.description, it, 'triggers', {
+    level: 1,
+    ailments: ctx.config.ailments,
+  });
+  return (
+    <span className="item-facts">
+      <span className="item-facts-head">
+        <ItemIcon id={id} size={44} />
+        <span className="item-facts-id">
+          <b>{it.name}</b>
+          <span className="tier" style={{ color: tierColors[it.tier - 1] }}>
+            {it.tier === 1 ? 'Component' : (tierNames[it.tier - 1] ?? `Tier ${it.tier}`)}
+          </span>
+        </span>
+      </span>
+      {mods.map((m) => (
+        <span key={m} className="item-facts-mod">
+          {m}
+        </span>
+      ))}
+      {it.tier > 1 && (
+        <span className="item-facts-effect">
+          <MarkedText line={text} />
+        </span>
+      )}
+    </span>
   );
 }
 

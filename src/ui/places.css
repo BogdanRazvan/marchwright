@@ -1135,6 +1135,38 @@
   font-size: 15.5px;
   font-weight: 700;
 }
+/* A reward item shown in full: what it is, its stats and what it does. */
+.item-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+.item-facts-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.item-facts-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.item-facts-id b {
+  font-size: 16.5px;
+}
+.item-facts .tier {
+  font-size: 11.5px;
+}
+.item-facts-mod {
+  color: #2f6a2a;
+  font-weight: 700;
+}
+.item-facts-effect {
+  font-weight: 500;
+}
 .hand-need {
   display: flex;
   align-items: center;

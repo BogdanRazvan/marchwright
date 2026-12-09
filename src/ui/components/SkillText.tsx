@@ -17,6 +17,26 @@ const ICON: Record<MarkKind, string> = {
   time: '⏱',
 };
 
+/** A line's keyword marks as inline spans, with no wrapper (safe inside a button). */
+export function MarkedText({ line }: { line: string }) {
+  return (
+    <>
+      {parseMarks(line).map((p, i) =>
+        p.kind ? (
+          <span key={i} className={`kw kw-${p.kind}`}>
+            <span className="kw-i" aria-hidden="true">
+              {ICON[p.kind]}
+            </span>
+            {p.text}
+          </span>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 export function SkillText({ headline, line }: { headline?: string | undefined; line: string }) {
   return (
     <>

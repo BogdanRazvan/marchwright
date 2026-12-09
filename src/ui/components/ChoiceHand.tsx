@@ -4,7 +4,7 @@ import type { EventChoice } from '../../core';
 import { choiceCard } from '../eventCards';
 import { useGame } from '../store';
 import { Icon } from './Icon';
-import { ItemIcon, UnitPortrait } from './info';
+import { ItemFacts, UnitPortrait } from './info';
 
 /**
  * An event's choices as a fanned hand of cards (spec 0090). Clicking a card plays it at once (2026-12-07:
@@ -85,12 +85,7 @@ export function ChoiceHand({
                           {c.reward.gold} gold
                         </span>
                       )}
-                      {c.reward.item && (
-                        <span className="hand-reward-v">
-                          <ItemIcon id={c.reward.item} size={26} />
-                          {db.items[c.reward.item]?.name ?? c.reward.item}
-                        </span>
-                      )}
+                      {c.reward.item && <ItemFacts id={c.reward.item} />}
                       {c.reward.unit && (
                         <span className="hand-reward-v">
                           <UnitPortrait def={c.reward.unit} size={30} animate={false} />
