@@ -4486,9 +4486,6 @@ h3 {
 .chest-pips i.on {
   background: var(--pm-ink);
 }
-.treasure-leave {
-  align-self: center;
-}
 
 /* ---------- recipes ---------- */
 .recipe-layout {

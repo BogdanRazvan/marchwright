@@ -267,9 +267,6 @@ export function TreasureScreen() {
         }
         onWalkAway={() => dispatch({ type: 'leaveNode' })}
       />
-      <button className="btn treasure-leave" onClick={() => dispatch({ type: 'leaveNode' })}>
-        Leave it
-      </button>
     </MapDialog>
   );
 }
