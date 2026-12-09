@@ -146,13 +146,33 @@ export function pitBet(ctx: GameCtx, s: Draft, ph: MinigamePhase, bet: number): 
   if (s.gold < bet) fail('Not enough gold');
   s.gold -= bet;
   const draft = pit.state.draft ?? newDraft(pit.setup);
-  set(
-    s,
-    opponentMoves(ctx, s, {
-      ...pit,
-      state: { ...pit.state, stage: 'playing', bet: { side: 0, amount: bet }, draft },
-    }),
-  );
+  const next = opponentMoves(ctx, s, {
+    ...pit,
+    state: { ...pit.state, stage: 'playing', bet: { side: 0, amount: bet }, draft },
+  });
+  if (bet > 0) return set(s, next);
+  // Just watching: nothing staked, so you pick nothing. A bot drafts your side, both sides place
+  // themselves and the fight starts.
+  const watched = botDrafts(ctx, s, next);
+  const auto = autoPitPlacement(ctx, watched.setup, watched.state.draft as PitDraft);
+  pitFight(ctx, s, watched, auto.cells, auto.items);
+}
+
+/** Your side drafted by a bot with the pit's own judgement for its seat, the pit replying, to the end. */
+function botDrafts(ctx: GameCtx, s: Draft, ph: PitPhase): PitPhase {
+  const { ai } = ctx.config.places.pit;
+  const seat = ph.setup.first === 'you' ? ai.first : ai.second;
+  let cur = ph;
+  for (;;) {
+    const d = cur.state.draft;
+    if (!d || draftDone(cur.setup, d)) return cur;
+    const r = createRng(hashSeed(s.seed, 'pit-watch', cur.node, picksMade(d)));
+    const pick = bestPick(ctx, cur.setup, d, 'you', seat, r);
+    cur = opponentMoves(ctx, s, {
+      ...cur,
+      state: { ...cur.state, draft: take(cur.setup, d, 'you', pick.kind, pick.index) },
+    });
+  }
 }
 
 const set = (s: Draft, ph: PitPhase): void => {

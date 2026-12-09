@@ -53,7 +53,7 @@ export function PitChooseScreen() {
     {
       label: 'Join in the fun',
       primary: true,
-      text: `Take turns with the pit picking fighters and items, place your side, and bet ${list(pit.bets)} gold on it (or just watch). A win pays ${pit.payMult}x your bet.`,
+      text: `Take turns with the pit picking fighters and items, place your side, and bet ${list(pit.bets)} gold on it, or bet nothing and watch two bots draft and fight. A win pays ${pit.payMult}x your bet.`,
       go: () => void dispatch({ type: 'pitMode', mode: 'join' }),
     },
     {
@@ -135,7 +135,8 @@ export function PitDraft({ ph }: { ph: MinigamePhase }) {
         {coin}
         <p className="event-text">
           {setup.fighters.length} fighters and {setup.items.length} items on the table: each side takes{' '}
-          {half.fighters} and {half.items}. Bet before the first pick; once placed, it stays.
+          {half.fighters} and {half.items}. Bet before the first pick; once placed, it stays. With no bet, two
+          bots draft and you watch the fight.
         </p>
         <div className="minigame-actions">
           {pitBets(ctx, run.gold).map(({ bet, blocked }) => (
@@ -498,8 +499,7 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
       </div>
 
       <p className="pit-turn" aria-live="polite">
-        <b>{turn}</b> {bet ? `Your bet: ${bet} gold.` : 'You are watching.'}{' '}
-        {note && <span className="warn">{note}</span>}
+        <b>{turn}</b> {`Your bet: ${bet} gold.`} {note && <span className="warn">{note}</span>}
         {!note && !done && <span className="dim">Drag a card onto your side, or click it.</span>}
         {!note && done && <span className="dim">Drag fighters to move them and items onto fighters.</span>}
       </p>

@@ -202,7 +202,7 @@ describe('the draft (AC-7)', () => {
   });
 
   it('refuses a fight before the draft ends, and a placement off your half', () => {
-    let s = ok(join(6), { type: 'pitBet', bet: 0 });
+    let s = ok(join(6), { type: 'pitBet', bet: 3 });
     expect(err(s, { type: 'pitFight', cells: [], items: [] })).toMatch(/draft/);
     s = draftOut(s);
     const ph = pit(s);
@@ -221,7 +221,7 @@ describe('items in the pit', () => {
   it('never combine: two parts of a recipe on one fighter fight as two items', () => {
     const recipe = ctx.content.db.recipes.find((r) => r.inputs.length === 2)!;
     const [a, b] = recipe.inputs;
-    let s = draftOut(ok(join(6), { type: 'pitBet', bet: 0 }));
+    let s = draftOut(ok(join(6), { type: 'pitBet', bet: 3 }));
     const ph = pit(s);
     const d = ph.state.draft!;
     expect(d.you.items.length).toBeGreaterThanOrEqual(2);
@@ -255,9 +255,19 @@ describe('the payout (AC-10)', () => {
     expect(seen).toEqual(new Set(['won', 'lost']));
   });
 
-  it('watching pays nothing either way', () => {
-    const start = ok(join(2), { type: 'pitBet', bet: 0 });
-    expect(fightOut(start).gold).toBe(start.gold);
+  it('watching: bots draft both sides and the fight starts at once; it pays nothing either way', () => {
+    for (const seed of [2, 3]) {
+      const start = join(seed);
+      const s = ok(start, { type: 'pitBet', bet: 0 });
+      if (s.phase.kind !== 'battle') throw new Error('expected the fight to start');
+      const setup = pit(start).setup;
+      const h = pitHalf(setup);
+      expect(s.phase.input.player).toHaveLength(h.fighters);
+      expect(s.phase.input.enemy).toHaveLength(h.fighters);
+      expect(s.phase.input.player.flatMap((u) => u.items)).toHaveLength(h.items);
+      expect(s.gold).toBe(start.gold);
+      expect(ok(s, { type: 'finishBattle' }).gold).toBe(start.gold);
+    }
   });
 });
 
