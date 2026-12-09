@@ -532,7 +532,8 @@ describe('the bot plays every place (AC-2.5)', () => {
     }
   });
 
-  it('finishes whole runs', () => {
+  // Four whole bot runs: about 1.3 s alone, past the 5 s default when the full suite runs in parallel.
+  it('finishes whole runs', { timeout: 30_000 }, () => {
     for (let seed = 1; seed <= 4; seed++)
       expect(playRun(ctx, newRun(ctx, seed)).final.phase.kind).toBe('ended');
   });

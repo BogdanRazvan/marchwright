@@ -129,16 +129,21 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     const allowed = new Set(
       [...Object.values(SPRITE_RAMPS), ...Object.values(TEAM_RAMPS)].flat().map((c) => c.toLowerCase()),
     );
+    // Collect off-ramp colours and assert once: an expect per pixel made big sprites time out.
+    const off = new Set<string>();
     for (const team of ['player', 'enemy'] as const) {
       for (const role of SPRITE_ROLES) {
         def.anims[role].frames.forEach((_, i) => {
           const f = composeFrame(def, role, i, team);
           for (let k = 0; k < f.w * f.h; k++) {
-            if (f.rgba[k * 4 + 3] === 255) expect(allowed.has(hex(f.rgba, k))).toBe(true);
+            if (f.rgba[k * 4 + 3] !== 255) continue;
+            const c = hex(f.rgba, k);
+            if (!allowed.has(c)) off.add(`${team} ${role} ${i}: ${c}`);
           }
         });
       }
     }
+    expect([...off]).toEqual([]);
   });
 
   it('recolours team cloth per side and nothing else', () => {
