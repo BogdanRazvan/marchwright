@@ -199,8 +199,12 @@ export const mirrors: PlaceGameRules<'mirrors'> = {
   move: (ctx, s, ph, move) => {
     const gold = ctx.config.places.minigame.mirrors.gold;
     const moves = ph.state.moves ?? [];
-    // -1 lights the beacon: the towers lit now pay.
-    if (move === -1) return settle(s, ph, gold, moves);
+    // -1 lights the beacon: the towers lit now pay. It waits until every tower is lit or the turns run out.
+    if (move === -1) {
+      if (moves.length < ph.setup.turns && litNow(ph.setup, moves) < ph.setup.towers.length)
+        fail('Light every tower first');
+      return settle(s, ph, gold, moves);
+    }
     if (!Number.isInteger(move) || move < 0 || move >= ph.setup.mirrors.length) fail('No such mirror');
     if (moves.length >= ph.setup.turns) fail('No turns left');
     // The last turn leaves the beam to look at; lighting the beacon ends it.

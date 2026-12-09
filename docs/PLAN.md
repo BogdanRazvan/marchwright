@@ -3357,3 +3357,8 @@ balance change.
 | Run win rate | 39.6% | 39.0% |
 | Act 1 cleared | 50.0% | 49.4% |
 | Act 2 cleared, of those who reached it | 79.2% | 78.9% |
+
+## Change: beacon waits for the towers (2026-12-09, spec 0111)
+
+- Light the beacon is only available once every tower is lit, or once the turns run out (then the lit
+  towers pay as before). The core refuses it earlier too. The bot already lit only then: no balance change.

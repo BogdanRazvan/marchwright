@@ -105,11 +105,14 @@ function MirrorsPlay({ ph }: { ph: MinigamePhase }) {
       </div>
       <p className="place-note">
         Click a mirror to turn it. Light all {su.towers.length} towers for {su.towers.length * cfg.gold} gold.
+        The beacon can be lit once every tower is, or when your turns run out.
       </p>
       <div className="minigame-actions">
         <button
           type="button"
           className="btn primary"
+          disabled={left > 0 && beam.lit.length < su.towers.length}
+          title={left > 0 && beam.lit.length < su.towers.length ? 'Light every tower first' : undefined}
           onClick={() => dispatch({ type: 'minigameMove', move: -1 })}
         >
           Light the beacon

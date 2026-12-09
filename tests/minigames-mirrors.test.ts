@@ -98,6 +98,7 @@ describe('the beacon mirrors: play', () => {
       .map((m, i) => i)
       .filter((i) => ((best >> i) & 1) !== MIRRORS_FALLBACK.mirrors[i]!.dir);
     expect(flips.length).toBe(MIRRORS_FALLBACK.turns - 1);
+    expect(err(s, { type: 'minigameMove', move: -1 })).toMatch(/every tower/);
     for (const i of flips) s = ok(s, { type: 'minigameMove', move: i });
     expect(litNow(MIRRORS_FALLBACK, phaseOf(s).state.moves ?? [])).toBe(3);
     expect(phaseOf(s).state.stage).toBe('playing');
