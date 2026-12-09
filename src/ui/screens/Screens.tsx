@@ -222,10 +222,8 @@ export function TreasureScreen() {
   if (!run || run.phase.kind !== 'treasure') return null;
   const { rarity, items, gold } = run.phase;
   const name = tierNames[rarity - 1] ?? 'Common';
-  const weights = ctx.config.places.treasure.rarityWeights;
-  const odds = Math.round((100 * (weights[rarity - 1] ?? 0)) / weights.reduce((a, b) => a + b, 0));
-  // Design pick L (2026-12-09): the chest's items and gold as event choice cards, under a band that says
-  // how rare the roll was.
+  // Design pick L (2026-12-09): the chest's items and gold as event choice cards, under a band that names
+  // its rarity.
   const choices: EventChoice[] = [
     // The card's "You get" box shows the item in full; the title only names it.
     ...items.map((id) => ({
@@ -251,7 +249,7 @@ export function TreasureScreen() {
             ))}
           </span>
           <span>
-            <b>{name}</b> · {odds}% of chests
+            <b>{name}</b>
           </span>
         </div>
       }
