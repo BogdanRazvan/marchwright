@@ -14,6 +14,10 @@ export function DetourDialog() {
   const { detour, result } = run.phase;
   const def = ctx.content.db.detours[detour];
   const db = ctx.content.db;
+  // `{class}` in a story names the class of the unit that joined (a lost recruit), else a plain fighter.
+  const joined = result.units[0] ?? result.evolved?.[0];
+  const cls = joined ? db.traits[db.units[joined]?.class ?? '']?.name : undefined;
+  const story = def?.story.replaceAll('{class}', cls ?? 'fighter');
   const got: ReactNode[] = [];
   const cost: ReactNode[] = [];
   if (result.gold > 0)
@@ -105,7 +109,7 @@ export function DetourDialog() {
           {def?.title ?? 'A detour'}
         </h2>
         <p id="dt-story" className="fe-story">
-          {def?.story}
+          {story}
         </p>
         <div className="event-outcome">
           {got.length > 0 && (

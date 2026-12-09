@@ -132,7 +132,7 @@ export const events: Record<string, EventDef> = {
   healers_hut: {
     id: 'healers_hut',
     title: "Healer's Hut",
-    text: 'An old herbalist tends a garden of strange blue flowers. They offer remedies, for a price.',
+    text: 'An old herbalist tends a garden of strange blue flowers. The herbalist offers remedies, for a price.',
     choices: [
       {
         label: 'Buy a remedy (9 gold): heal 20 health',

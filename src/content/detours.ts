@@ -2,7 +2,7 @@ import type { DetourDef } from '../core/defs';
 
 /**
  * What waits at the end of a detour (spec 0096): about half good, half bad. The stories never name a
- * number; the dialog shows what changed from the outcomes.
+ * number; the dialog shows what changed from the outcomes. `{class}` reads the class of the unit that joined.
  */
 export const detours: Record<string, DetourDef> = {
   abandoned_cart: {
@@ -33,7 +33,7 @@ export const detours: Record<string, DetourDef> = {
     id: 'lost_recruit',
     title: 'A lost recruit',
     story:
-      'A young fighter sits by a dead fire, separated from a warband that never came back. They ask to walk with you.',
+      'A young fighter sits by a dead fire, separated from a warband that never came back. The {class} asks to walk with you.',
     good: true,
     outcomes: [{ kind: 'randomUnit', cost: 1 }],
   },
