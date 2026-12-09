@@ -79,7 +79,21 @@ export const branchIsNext = (s: RunState, flavour: BranchFlavour): boolean =>
  * onwards (up to `tries` seeds) reaches one.
  */
 export function runBefore(ctx: GameCtx, type: NodeType, seed: number, tries = 12): RunState | null {
-  return runToward(ctx, ofType(type), seed, tries);
+  const s = runToward(ctx, ofType(type), seed, tries);
+  // The bot often loses a fight on the risky detour on its way (spec 0107): the testing area shows the
+  // hoard full, so its prize can be tried.
+  return s && type === 'hoard' ? withHoardsKept(s) : s;
+}
+
+/** The run with no hoard marked lost. */
+function withHoardsKept(s: RunState): RunState {
+  const nodes = { ...s.map.nodes };
+  for (const [id, n] of Object.entries(nodes))
+    if (n.lost) {
+      const { lost: _lost, ...kept } = n;
+      nodes[id] = kept;
+    }
+  return { ...s, map: { ...s.map, nodes } };
 }
 
 /**

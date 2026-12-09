@@ -26,6 +26,14 @@ describe('practice runs', () => {
     }
   });
 
+  it('reaches a hoard that still holds its prize (spec 0107)', { timeout: 60_000 }, () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const s = runBefore(ctx, 'hoard', seed);
+      if (!s) continue;
+      expect(Object.values(s.map.nodes).some((n) => n.lost)).toBe(false);
+    }
+  });
+
   it('gives the same run for the same seed', () => {
     const a = runBefore(ctx, 'pit', 11);
     const b = runBefore(ctx, 'pit', 11);
