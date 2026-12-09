@@ -13,7 +13,6 @@ export const minigameConfig: MinigameConfig = {
   memory: { pairs: 6, tries: 10, goldPerPair: 1, fee: 2 },
   catapult: { shots: 3, wind: 3, gold: 5 },
   // Spec 0111: twelve more place games.
-  chests: { count: 6, gold: 2 },
   dice: { rounds: 5, gold: 2 },
   axes: { throws: 8, gold: 1, allGold: 10, rivals: 2, gap: 16, periodMs: 3200, speedUpMs: 220 },
   soldiers: { rounds: 3, count: 12, seconds: 5, gold: 3 },

@@ -1,6 +1,5 @@
 /** The spec 0111 place games: each game's rules live in its own file here. */
 import type { PlaceGame } from '../run/types';
-import { chests } from './chests';
 import { dice } from './dice';
 import { axes } from './axes';
 import { soldiers } from './soldiers';
@@ -15,7 +14,6 @@ import { maze } from './maze';
 import type { PlaceGameRules } from './placeRules';
 
 export const PLACE_GAMES: { readonly [G in PlaceGame]: PlaceGameRules<G> } = {
-  chests,
   dice,
   axes,
   soldiers,

@@ -351,7 +351,6 @@ export interface MinigameConfig {
   /** Catapult (spec 0110): shots, the strongest wind either way, and the gold the first hit wins (it ends the game). */
   readonly catapult: { readonly shots: number; readonly wind: number; readonly gold: number };
   /** Spec 0111: each game's own numbers (see its file under `src/core/minigames/`). */
-  readonly chests: { readonly count: number; readonly gold: number };
   readonly dice: { readonly rounds: number; readonly gold: number };
   readonly axes: {
     readonly throws: number;

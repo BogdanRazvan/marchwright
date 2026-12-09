@@ -39,7 +39,7 @@ Each game lives in its own files: rules in `src/core/minigames/<id>.ts`, its pan
 
 | Id | Name | Rules | Pays |
 |---|---|---|---|
-| chests | Six Chests | Open chests one at a time; one is a mimic that eats the pot. Stop any time. | 2 a chest, up to 10 |
+| ~~chests~~ | Six Chests | Cut after release. | — |
 | dice | Knucklebones Duel | 2 dice each against the innkeeper, 5 rounds; once a round reroll one die. The keeper wins ties. | 2 a round won |
 | axes | Axe Throw | Throw axes into a spinning log without touching another axe. Each throw is faster. | 1 an axe, 10 for all 8 |
 | soldiers | Spot the Odd Soldier | 12 numbered soldiers, one differs. After 5 seconds they hide; click the odd one's number. 3 rounds. | 3 a round |
@@ -54,7 +54,7 @@ Each game lives in its own files: rules in `src/core/minigames/<id>.ts`, its pan
 
 ## Acceptance criteria
 
-- AC-1: the place rolls from 15 games (16 until the archery range was cut), each once before any repeats.
+- AC-1: the place rolls from 14 games (16 until the archery range and six chests were cut), each once before any repeats.
 - AC-2: every game's rules and pay above, tested in its own test file; no visit pays more than `maxGold`.
 - AC-3: saves are version 19; a save with a truncated setup of any game is dropped.
 - AC-4: the bot plays every game and full runs still finish; the sim is recorded before and after.

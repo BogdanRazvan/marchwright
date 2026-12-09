@@ -4,7 +4,6 @@
  */
 import type { ComponentType } from 'react';
 import type { GameCtx, MinigamePhase, PlaceGame } from '../../core';
-import { chestsUi } from './Chests';
 import { diceUi } from './Dice';
 import { axesUi } from './Axes';
 import { soldiersUi } from './Soldiers';
@@ -39,7 +38,6 @@ export interface GameUi {
 }
 
 export const PLACE_UI: { readonly [G in PlaceGame]: GameUi } = {
-  chests: chestsUi,
   dice: diceUi,
   axes: axesUi,
   soldiers: soldiersUi,

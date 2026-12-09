@@ -7,7 +7,7 @@ import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 import type { Omen } from '../defs';
 
-export const RUN_STATE_VERSION = 20;
+export const RUN_STATE_VERSION = 21;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -37,7 +37,6 @@ export type WarbandGame = 'wager' | 'pit';
 export type PanelGame = 'bones' | 'memory' | 'catapult';
 /** The place games of spec 0111: each lives in its own file under `src/core/minigames/`. */
 export type PlaceGame =
-  | 'chests'
   | 'dice'
   | 'axes'
   | 'soldiers'
@@ -82,8 +81,6 @@ export type MinigameSetup =
 
 /** What each spec 0111 game rolled on arrival. Cells on a square grid count row by row from 0. */
 export type PlaceGameSetup =
-  /** Six chests: which one (0 to 5) is the mimic. */
-  | { readonly game: 'chests'; readonly mimic: number }
   /** Knucklebones: each round's dice, yours and the keeper's, and what each of your dice turns up if rerolled. */
   | {
       readonly game: 'dice';

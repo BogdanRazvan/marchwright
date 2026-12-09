@@ -3314,3 +3314,15 @@ balance change.
 | Run win rate | 40.0% | 37.6% |
 | Act 1 cleared | 51.8% | 49.2% |
 | Act 2 cleared, of those who reached it | 77.2% | 76.4% |
+
+## Change: six chests removed (2026-12-09, spec 0111)
+
+- Six Chests is gone with its rules, panel, config and tests; the Game place rolls from 14 games.
+  Saves move to version 21.
+- **Before and after** (`npm run sim -- --runs 500`; within the sim's run to run noise):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 37.6% | 41.0% |
+| Act 1 cleared | 49.2% | 50.6% |
+| Act 2 cleared, of those who reached it | 76.4% | 81.0% |
