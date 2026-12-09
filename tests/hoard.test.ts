@@ -113,7 +113,10 @@ describe('the hoard (spec 0060)', () => {
     const choices = eventChoices(ctx, s, ph!);
     expect(choices).toHaveLength(1);
     expect(choices[0]!.outcomes).toEqual([]);
-    expect(ok(s, { type: 'eventChoose', index: 0 }).gold).toBe(10);
+    const after = ok(s, { type: 'eventChoose', index: 0 });
+    expect(after.gold).toBe(10);
+    // Nothing to report, so no result dialog: straight back to the map.
+    expect(after.phase).toEqual({ kind: 'map' });
   });
 
   it('is lost when a fight on its risky detour is lost (spec 0107)', () => {

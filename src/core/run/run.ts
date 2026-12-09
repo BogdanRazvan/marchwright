@@ -590,6 +590,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       };
       for (const o of choice.outcomes) applyOutcome(ctx, s, o, back);
       if (s.health <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
+      // A choice that gives nothing (an emptied hoard, spec 0107) has no result to show: back to the map.
+      else if (choice.outcomes.length === 0 && choice.pay === undefined) s.phase = { kind: 'map' };
       return;
     }
 

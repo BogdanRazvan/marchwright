@@ -3207,3 +3207,9 @@ side path opens with a rest alone. Old saves are dropped (version 17).
 | Run win rate | 42.8% | 41.2% |
 | Act 1 cleared | 51.0% | 50.0% |
 | Act 2 cleared, of those who reached it | 83.9% | 82.4% |
+
+## Change: no result dialog for an emptied hoard (2026-12-09)
+
+- Taking a choice that gives nothing (only the emptied hoard's "March on", spec 0107) now returns
+  straight to the map instead of showing "You leave the empty vault behind" with a Continue button.
+  The rule lives in `eventChoose`: no outcomes and no payment means no result to show.
