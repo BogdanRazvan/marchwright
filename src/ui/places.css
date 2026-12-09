@@ -1509,3 +1509,8 @@
     grid-template-columns: 1fr;
   }
 }
+/* The wide pit dialog: its lines sit in the middle, not at the left edge of the card. */
+.pit-game .event-text {
+  margin-inline: auto;
+  text-align: center;
+}
