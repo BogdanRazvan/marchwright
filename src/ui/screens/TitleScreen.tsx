@@ -180,7 +180,11 @@ export function TitleScreen() {
           name="Testing area"
           color="#6fb36a"
           glyph="scales"
-          onClick={() => setOverlay('testing')}
+          onClick={() => {
+            // Opening the testing area starts on Places; coming back from a practice fight keeps Fights.
+            useGame.setState({ testingTab: 'places' });
+            setOverlay('testing');
+          }}
         />
         <MenuPlace
           id="t-history"

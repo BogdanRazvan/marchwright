@@ -117,7 +117,7 @@ export const useGame = create<GameStore>((set, get) => ({
   practice: false,
   practiceNode: null,
   practiceFight: false,
-  testingTab: 'fights',
+  testingTab: 'places',
 
   async init() {
     const raw = await getPlatform().saves.load(SAVE_SLOT);
