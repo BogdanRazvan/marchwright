@@ -22,7 +22,7 @@ import {
   type PitSide,
   type UnitId,
 } from '../../core';
-import { Icon } from '../components/Icon';
+import { Gold } from '../components/Icon';
 import {
   ItemIcon,
   ItemTooltip,
@@ -148,7 +148,7 @@ export function PitDraft({ ph }: { ph: MinigamePhase }) {
             >
               {bet ? (
                 <>
-                  Bet {bet} <Icon name="coin" size={16} />
+                  Bet <Gold amount={bet} size={16} />
                 </>
               ) : (
                 'Just watch'
