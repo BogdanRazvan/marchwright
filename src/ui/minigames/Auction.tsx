@@ -58,6 +58,48 @@ function LotCard({ lot, i, tag, state }: { lot: AuctionLot; i: number; tag: stri
   );
 }
 
+/** One sealed lot opened: your bid, each rival's, and who takes it. The newest row plays its reveal. */
+function BidRow({ setup, i, bid }: { setup: AuctionSetup; i: number; bid: number }) {
+  const { ctx } = useGame();
+  const db = ctx.content.db;
+  const lot = setup.lots[i];
+  const name = lot ? (lot.kind === 'item' ? db.items[lot.id]?.name : db.units[lot.id]?.name) : '';
+  const won = bidWins(setup, i, bid);
+  const top = topRival(setup, i);
+  const who = setup.rivals.find((r) => (r.bids[i] ?? 0) === top)?.name ?? '';
+  const bids = [
+    { who: 'You', bid, best: won, you: true },
+    ...setup.rivals.map((r) => ({
+      who: r.name,
+      bid: r.bids[i] ?? 0,
+      best: !won && (r.bids[i] ?? 0) === top,
+      you: false,
+    })),
+  ];
+  return (
+    <li className="auction-row">
+      <span className="auction-row-lot">{name}</span>
+      {bids.map((b, n) => (
+        <span
+          key={n}
+          className={`auction-chip${b.best ? ' best' : ''}${b.you ? ' you' : ''}`}
+          style={{ '--n': n } as CSSProperties}
+        >
+          {b.who} <b>{b.you && b.bid === 0 ? 'pass' : b.bid}</b>
+        </span>
+      ))}
+      <span
+        className={`auction-verdict ${won ? 'auction-won' : 'auction-lost'}`}
+        style={{ '--n': bids.length } as CSSProperties}
+      >
+        {won ? `Yours for ${bid} gold` : `${who} takes it`}
+      </span>
+    </li>
+  );
+}
+
+type AuctionSetup = Extract<MinigamePhase['setup'], { game: 'auction' }>;
+
 function AuctionPlay({ ph }: { ph: MinigamePhase }) {
   const { ctx, run, dispatch } = useGame();
   const setup = ph.setup.game === 'auction' ? ph.setup : null;
@@ -73,66 +115,55 @@ function AuctionPlay({ ph }: { ph: MinigamePhase }) {
     dispatch({ type: 'minigameMove', move: n });
     setBid(1);
   };
+  const lots = setup.lots.length;
   const result = (i: number): { tag: string; state: string } => {
     const b = bids[i];
-    if (b === undefined) return i === at ? { tag: 'Up now', state: 'now' } : { tag: 'Later', state: 'later' };
+    if (b === undefined) return { tag: `Lot ${i + 1} of ${lots}`, state: 'now' };
     return bidWins(setup, i, b) ? { tag: `Yours for ${b}`, state: 'won' } : { tag: 'Lost', state: 'lost' };
   };
+  const canBid = !full && gold > 0;
   return (
     <div className="panel-play auction-play">
-      <div className="auction-lots">
+      <div className={`auction-lots${lot ? '' : ' is-end'}`}>
         {/* Only the lot up for bids; once all are sealed, every lot with how it went. */}
         {setup.lots.map((l, i) =>
           lot && i !== at ? null : <LotCard key={i} lot={l} i={i} {...result(i)} />,
         )}
       </div>
       {bids.length > 0 && (
-        <ol className="auction-log">
-          {bids.map((b, i) => {
-            const top = topRival(setup, i);
-            const who = setup.rivals.find((r) => (r.bids[i] ?? 0) === top)?.name ?? '';
-            return (
-              <li key={i}>
-                Lot {i + 1}: you {b ? b : 'passed'},{' '}
-                {setup.rivals.map((r) => `${r.name} ${r.bids[i] ?? 0}`).join(', ')} →{' '}
-                {bidWins(setup, i, b) ? (
-                  <span className="auction-won">yours for {b} gold</span>
-                ) : (
-                  <span className="auction-lost">{who} takes it</span>
-                )}
-              </li>
-            );
-          })}
+        <ol className="auction-log" aria-live="polite">
+          {bids.map((b, i) => (
+            <BidRow key={i} setup={setup} i={i} bid={b} />
+          ))}
         </ol>
       )}
       {lot && (
         <>
-          <p className="panel-status" aria-live="polite">
-            Lot {at + 1} of {setup.lots.length}.{' '}
+          <p className="panel-status">
             {full
-              ? 'No room in your warband: you can only pass.'
+              ? 'Your warband is full: you can only pass.'
               : gold > 0
-                ? `Seal up to ${gold} gold, or pass. ${setup.rivals.map((r) => r.name).join(' and ')} bid too; ties go to you.`
-                : 'Your purse is empty: you can only pass.'}
+                ? `Bid up to ${gold} gold, or pass. The top bid wins; ties go to you.`
+                : 'No gold left: you can only pass.'}
           </p>
           <div className="auction-bid" role="group" aria-label="Your sealed bid">
             <button
               type="button"
               className="btn auction-step"
               aria-label="Bid 1 less"
-              disabled={shown <= 1 || full}
+              disabled={shown <= 1 || !canBid}
               onClick={() => setBid(Math.max(1, shown - 1))}
             >
               −
             </button>
             <span className="auction-val" aria-live="polite">
-              <Gold amount={full || gold === 0 ? 0 : shown} size={20} />
+              <Gold amount={canBid ? shown : 0} size={20} />
             </span>
             <button
               type="button"
               className="btn auction-step"
               aria-label="Bid 1 more"
-              disabled={shown >= gold || full}
+              disabled={shown >= gold || !canBid}
               onClick={() => setBid(Math.min(gold, shown + 1))}
             >
               +
@@ -142,10 +173,10 @@ function AuctionPlay({ ph }: { ph: MinigamePhase }) {
             <button
               type="button"
               className="btn primary"
-              disabled={full || gold === 0 || shown < 1}
+              disabled={!canBid || shown < 1}
               onClick={() => seal(shown)}
             >
-              Seal {shown} gold
+              Bid {canBid ? shown : 0} gold
             </button>
             <button type="button" className="btn" onClick={() => seal(0)}>
               Pass
@@ -161,13 +192,13 @@ function AuctionPlay({ ph }: { ph: MinigamePhase }) {
 export const auctionUi: GameUi = {
   title: 'The Sealed Auction',
   rules:
-    'Three lots, one at a time. Seal a bid on each, or pass. Old Marta and Sir Edric bid too. The highest bid takes the lot and pays it; ties go to you.',
-  reward: () => 'The lots you win: a component, a unit, a finished item.',
-  risk: () => 'What you bid on the lots you win.',
+    'Lots come up one at a time. Seal a bid on each, or pass. Two rivals bid too: the top bid buys the lot, and ties go to you.',
+  reward: () => 'Each lot you win: a component, a unit, a finished item.',
+  risk: () => 'Your bid, on each lot you win.',
   verdict: (ph) => {
     const n = ph.state.prizes?.length ?? 0;
-    if (n === 0) return 'You go home with nothing, and your purse untouched.';
-    return `The gavel falls. You win ${n} lot${n === 1 ? '' : 's'}.`;
+    if (n === 0) return 'No lots won. Your purse is untouched.';
+    return `Sold! You win ${n} lot${n === 1 ? '' : 's'}.`;
   },
   Play: AuctionPlay,
 };

@@ -9,6 +9,17 @@
   width: 170px;
   cursor: default;
   padding-top: 10px;
+  /* A lot comes up onto the block; at the end the three are laid out one after another. */
+  animation: auction-in 0.32s ease-out both;
+}
+.auction-lots.is-end .auction-lot {
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+@keyframes auction-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
 }
 .auction-lot .ic-setting {
   width: 96px;
@@ -46,6 +57,18 @@
 .auction-lot.won .auction-tag {
   color: var(--heal);
   border-color: var(--heal);
+  animation: auction-stamp 0.3s ease-out both;
+  animation-delay: calc(var(--i, 0) * 90ms + 0.2s);
+}
+.auction-lot.won {
+  outline: 3px solid var(--heal);
+  outline-offset: 3px;
+}
+@keyframes auction-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.5) rotate(-6deg);
+  }
 }
 .auction-lot.lost .auction-tag {
   border-style: dashed;
@@ -75,11 +98,59 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   font-size: 15px;
-  text-align: center;
   color: var(--pm-ink);
   border-top: 1px dashed var(--pm-edge);
+}
+/* One opened lot: the bids turn over one by one, then who takes it. */
+.auction-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.auction-row-lot {
+  font-weight: 800;
+  min-width: 120px;
+  text-align: right;
+}
+.auction-chip {
+  border: 1.5px solid var(--pm-edge);
+  border-radius: 4px;
+  padding: 0 6px;
+  background: var(--pm-paper-hi);
+  color: var(--dust);
+  animation: auction-flip 0.24s ease-out both;
+  animation-delay: calc(var(--n, 0) * 90ms);
+}
+.auction-chip b {
+  color: var(--pm-ink);
+}
+.auction-chip.you {
+  border-color: var(--pm-ink);
+}
+.auction-chip.best {
+  border-width: 2px;
+  border-color: var(--pm-ink);
+  font-weight: 700;
+}
+.auction-chip.you.best {
+  border-color: var(--heal);
+}
+.auction-verdict {
+  min-width: 150px;
+  text-align: left;
+  animation: auction-flip 0.24s ease-out both;
+  animation-delay: calc(var(--n, 0) * 90ms + 60ms);
+}
+@keyframes auction-flip {
+  from {
+    opacity: 0;
+    transform: rotateX(80deg);
+  }
 }
 .auction-won {
   color: var(--heal);
@@ -88,4 +159,17 @@
 .auction-lost {
   color: var(--dust);
   font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .item-card.auction-lot,
+  .auction-lot.won .auction-tag,
+  .auction-chip,
+  .auction-verdict {
+    animation-name: auction-fade;
+  }
+}
+@keyframes auction-fade {
+  from {
+    opacity: 0;
+  }
 }

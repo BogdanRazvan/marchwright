@@ -18,6 +18,9 @@ function ChestGlyph() {
   );
 }
 
+/** "1 step", "3 steps". */
+const stepsText = (n: number): string => `${n} step${n === 1 ? '' : 's'}`;
+
 function DigPlay({ ph }: { ph: MinigamePhase }) {
   const { ctx, dispatch } = useGame();
   const cfg = ctx.config.places.minigame.dig;
@@ -29,12 +32,13 @@ function DigPlay({ ph }: { ph: MinigamePhase }) {
   const net = ph.state.net ?? 0;
   const last = dug[dug.length - 1];
   const over = ph.state.stage === 'done';
+  const left = cfg.digs - dug.length;
   const steps = (i: number): number => digSteps(size, i, setup.chest);
   const where = (i: number): string => `row ${Math.floor(i / size) + 1}, column ${(i % size) + 1}`;
   const what = (i: number): string => {
     const g = digGold(ctx, setup, i);
     const found = g > 0 ? `a coin, +${g} gold` : g < 0 ? `a trap, −${-g} gold` : 'nothing';
-    return `${found}; ${steps(i)} steps from the chest`;
+    return `${found}; ${stepsText(steps(i))} from the chest`;
   };
   // Arrow keys walk the field.
   const walk = (i: number, e: KeyboardEvent): void => {
@@ -46,13 +50,34 @@ function DigPlay({ ph }: { ph: MinigamePhase }) {
       return;
     cells.current[n]?.focus();
   };
+  const lastGold = last === undefined ? 0 : digGold(ctx, setup, last);
+  const hint =
+    last === undefined ? (
+      'Pick a patch to dig. Each hole shows its steps to the chest, along rows and columns.'
+    ) : (
+      <>
+        {lastGold > 0 && <span className="dig-gain">A coin! +{lastGold} gold. </span>}
+        {lastGold < 0 && <span className="loss">A trap! −{-lastGold} gold. </span>}
+        {lastGold === 0 && 'Nothing here. '}
+        The chest is <b>{stepsText(steps(last))}</b> away.
+      </>
+    );
   return (
     <div className="panel-play dig-play">
-      <p className="panel-status">
-        Spades left: <b>{cfg.digs - dug.length}</b> of {cfg.digs} · gold so far:{' '}
-        <span className={net > 0 ? 'dig-gain' : net < 0 ? 'loss' : ''}>
-          {net > 0 ? '+' : net < 0 ? '−' : ''}
-          <Gold amount={Math.abs(net)} size={18} />
+      <p className="panel-status dig-tally">
+        <span>
+          Spades left:{' '}
+          <b key={left} className="dig-count">
+            {left}
+          </b>{' '}
+          of {cfg.digs}
+        </span>
+        <span>
+          Found:{' '}
+          <span key={net} className={`dig-net ${net > 0 ? 'dig-gain' : net < 0 ? 'loss' : ''}`}>
+            {net > 0 ? '+' : net < 0 ? '−' : ''}
+            <Gold amount={Math.abs(net)} size={18} />
+          </span>
         </span>
       </p>
       <div
@@ -97,23 +122,25 @@ function DigPlay({ ph }: { ph: MinigamePhase }) {
               ref={() => {
                 cells.current[i] = null;
               }}
-              className={`dig-cell ${g > 0 ? 'coin' : g < 0 ? 'trap' : 'dug'}`}
+              className={`dig-cell ${g > 0 ? 'coin' : g < 0 ? 'trap' : 'dug'}${i === last && !over ? ' fresh' : ''}`}
               role="img"
               aria-label={`${where(i)}: ${what(i)}`}
             >
-              {g > 0 && <span className="dig-gain">+{g}</span>}
-              {g < 0 && <span className="loss">−{-g}</span>}
+              {g !== 0 && (
+                <span className={`dig-badge ${g > 0 ? 'dig-gain' : 'loss'}`}>
+                  {g > 0 ? `+${g}` : `−${-g}`}
+                </span>
+              )}
               <span className="dig-steps">{steps(i)}</span>
             </span>
           );
         })}
       </div>
-      <p className="panel-status" aria-live="polite">
-        {over
-          ? digUi.verdict(ph, ctx.config.places.minigame)
-          : last === undefined
-            ? 'Pick a patch of turf to dig. Numbers count the steps to the chest along rows and columns.'
-            : `${digGold(ctx, setup, last) > 0 ? 'A coin! ' : digGold(ctx, setup, last) < 0 ? 'A trap! ' : ''}${steps(last)} steps from the chest.`}
+      <p
+        className={`panel-status dig-hint${over ? ` is-end ${ph.state.outcome === 'won' ? 'dig-gain' : ''}` : ''}`}
+        aria-live="polite"
+      >
+        {over ? digUi.verdict(ph, ctx.config.places.minigame) : hint}
       </p>
     </div>
   );
@@ -123,13 +150,13 @@ function DigPlay({ ph }: { ph: MinigamePhase }) {
 export const digUi: GameUi = {
   title: 'The Treasure Dig',
   rules:
-    'Dig six holes in the field. Each miss shows its steps to the chest, along rows and columns. Coins pay as you dig; traps bite.',
+    'Find the buried chest before your spades run out. Each hole shows its steps to the chest, along rows and columns. Coins pay as you dig; traps cost gold.',
   reward: (cfg) =>
-    `${cfg.dig.chestGold} gold for the chest (it ends the dig), ${cfg.dig.coinGold} for each coin you turn up.`,
-  risk: (cfg) => `Traps cost ${cfg.dig.trapGold.join(' or ')} gold each.`,
+    `${cfg.dig.chestGold} gold for the chest (it ends the dig), ${cfg.dig.coinGold} for each coin.`,
+  risk: (cfg) => `${cfg.dig.trapGold.join(' or ')} gold for each trap.`,
   verdict: (ph) =>
     ph.state.outcome === 'won'
-      ? 'The spade rings on iron. The chest is yours.'
+      ? 'Your spade hits iron: the chest is yours!'
       : 'Out of spades. The chest stays buried.',
   endLabel: (ph) =>
     ph.state.outcome === 'won' ? 'Take the chest' : (ph.state.net ?? 0) > 0 ? 'Take your coins' : 'Leave',

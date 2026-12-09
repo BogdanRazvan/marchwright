@@ -44,6 +44,13 @@
 .pigs-lane.mine .pigs-track {
   background: color-mix(in srgb, var(--gold) 14%, transparent);
 }
+.pigs-lane.won .pigs-track {
+  background: color-mix(in srgb, var(--heal) 16%, transparent);
+  transition: background 0.3s ease;
+}
+.pigs-lane.won .pigs-name {
+  color: var(--heal);
+}
 .pigs-pig {
   position: absolute;
   top: 3px;
@@ -51,6 +58,103 @@
 }
 .pigs-pig svg {
   display: block;
+  overflow: visible;
+}
+/* While a pig runs it bobs and its legs stride; each lane is a beat out of step with the next. */
+.pigs-lane.running .pigs-pig svg {
+  animation: pig-bob 0.34s ease-in-out infinite;
+  animation-delay: calc(var(--lane, 0) * -0.09s);
+}
+.pig-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.pigs-lane.running .pig-leg {
+  animation: pig-stride 0.34s ease-in-out infinite alternate;
+  animation-delay: calc(var(--lane, 0) * -0.09s);
+}
+.pigs-lane.running .pig-leg.front {
+  animation-direction: alternate-reverse;
+}
+/* Home: one hop over the line. */
+.pigs-lane.home .pigs-pig svg {
+  animation: pig-home 0.36s ease-out;
+}
+@keyframes pig-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+}
+@keyframes pig-stride {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(24deg);
+  }
+}
+@keyframes pig-home {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-7px) rotate(-8deg);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.pigs-place {
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  translate: 100% -50%;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--dust);
+  background: var(--pm-paper-hi);
+  border: 1.5px solid var(--pm-edge);
+  border-radius: 4px;
+  padding: 0 5px;
+  animation: pig-place 0.3s ease-out;
+}
+.pigs-place.p1 {
+  color: var(--heal);
+  border-color: var(--heal);
+}
+@keyframes pig-place {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.pigs-status.is-finish {
+  font-weight: 800;
+  animation: pig-place 0.3s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pigs-lane.running .pigs-pig svg,
+  .pigs-lane.running .pig-leg,
+  .pigs-lane.home .pigs-pig svg {
+    animation: none;
+  }
+  .pigs-place,
+  .pigs-status.is-finish {
+    animation-name: pig-fade;
+  }
+}
+@keyframes pig-fade {
+  from {
+    opacity: 0;
+  }
 }
 .pigs-flag {
   position: absolute;
@@ -68,6 +172,9 @@
   fill: #d4917a;
   stroke: var(--pm-ink);
   stroke-width: 1;
+}
+.pig-eye {
+  fill: var(--pm-ink);
 }
 .pig-tail {
   fill: none;

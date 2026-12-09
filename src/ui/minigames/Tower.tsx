@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useGame } from '../store';
 import type { GameUi } from './registry';
 import { type GameProps, motionScale, sweep, useKeys, useLater, useLoop } from './shared';
@@ -20,6 +20,14 @@ export function settle(x: number, w: number, top: Seg, min: number): Seg | null 
   return b - a < min ? null : [a, b];
 }
 
+/** What of a stone at `x` (width `w`) hangs past `seg` and is cut away: the bits on its left and right. */
+function trimmed(x: number, w: number, seg: Seg): Seg[] {
+  const out: Seg[] = [];
+  if (seg[0] - x > 1e-6) out.push([x, seg[0]]);
+  if (x + w - seg[1] > 1e-6) out.push([seg[1], x + w]);
+  return out;
+}
+
 /**
  * The Tower Stack (spec 0111): a stone slides across above the tower; drop it and what hangs over is cut
  * away. The view keeps a fixed height and scrolls the tower down as it grows, so the Drop button never
@@ -35,6 +43,8 @@ function Tower({ periods, finish }: GameProps & { readonly periods: readonly num
   const [stack, setStack] = useState<Seg[]>([BASE]);
   const [u, setU] = useState(0);
   const [fell, setFell] = useState<Seg | null>(null);
+  // The bits cut off the last stone set, falling away.
+  const [cut, setCut] = useState<Seg[]>([]);
   const set = stack.length - 1;
   const over = fell !== null || set >= cfg.stones;
   const top = stack[stack.length - 1] ?? BASE;
@@ -49,11 +59,13 @@ function Tower({ periods, finish }: GameProps & { readonly periods: readonly num
     const seg = settle(x, w, top, cfg.minWidth);
     if (!seg) {
       setFell([x, x + w]);
+      setCut([]);
       later(() => finish(set), 1100);
       return;
     }
     const next = [...stack, seg];
     setStack(next);
+    setCut(trimmed(x, w, seg));
     setU(0);
     if (next.length - 1 >= cfg.stones) later(() => finish(next.length - 1), 1100);
   };
@@ -61,19 +73,34 @@ function Tower({ periods, finish }: GameProps & { readonly periods: readonly num
     if (k === ' ' || k === 'Enter') drop();
   });
 
-  // The view follows the top: rows below `first` scroll out of sight.
+  // The view follows the top: the tower slides down a row at a time, the lower rows out of sight.
   const first = Math.max(0, stack.length + 1 - ROWS);
-  const y = (row: number): number => H - 10 - (row - first + 1) * ROW;
+  const y = (row: number): number => H - 10 - (row + 1) * ROW;
   const px = (v: number): number => LEFT + v * SPAN;
   const done = set >= cfg.stones;
+  const gold = set * cfg.gold;
   return (
     <div className="panel-play tower-play">
       <p className="panel-status tower-status" aria-live="polite">
-        {fell
-          ? `The stone fell. ${set} set.`
-          : done
-            ? `All ${cfg.stones} stones set!`
-            : `Stone ${set + 1} of ${cfg.stones}: ${set} set.`}
+        {fell ? (
+          <>
+            The stone missed. <b>{set}</b> set.
+          </>
+        ) : done ? (
+          <span className="tower-gain">All {cfg.stones} stones set!</span>
+        ) : (
+          <>
+            Stone <b>{set + 1}</b> of {cfg.stones}
+            {set > 0 && (
+              <>
+                {' · '}
+                <span key={set} className="tower-gain tower-tick">
+                  +{gold} gold
+                </span>
+              </>
+            )}
+          </>
+        )}
       </p>
       <svg
         className="panel-field tower-field"
@@ -82,40 +109,60 @@ function Tower({ periods, finish }: GameProps & { readonly periods: readonly num
         aria-label={`A tower of ${set} stones`}
         onPointerDown={drop}
       >
+        <defs>
+          <clipPath id="tower-clip">
+            <rect x="3" y="3" width={W - 6} height={H - 6} rx="5" />
+          </clipPath>
+        </defs>
         <rect className="field-ground" x="2" y="2" width={W - 4} height={H - 4} rx="6" />
-        {first === 0 && <line className="field-line faint" x1="10" y1={H - 10} x2={W - 10} y2={H - 10} />}
-        {stack.map((s, i) =>
-          i < first ? null : (
-            <rect
-              key={i}
-              className={i === 0 ? 'tower-base' : 'tower-stone'}
-              x={px(s[0])}
-              y={y(i)}
-              width={(s[1] - s[0]) * SPAN}
-              height={ROW - 2}
-            />
-          ),
-        )}
-        {fell ? (
-          <rect
-            className="tower-fell"
-            x={px(fell[0])}
-            y={y(stack.length) + ROW}
-            width={(fell[1] - fell[0]) * SPAN}
-            height={ROW - 2}
-            transform={`rotate(14 ${px(fell[0] + (fell[1] - fell[0]) / 2)} ${y(stack.length)})`}
-          />
-        ) : (
-          !done && (
-            <rect
-              className="tower-stone moving"
-              x={px(x)}
-              y={y(stack.length)}
-              width={w * SPAN}
-              height={ROW - 2}
-            />
-          )
-        )}
+        <g clipPath="url(#tower-clip)">
+          <g className="tower-scroll" style={{ transform: `translateY(${first * ROW}px)` }}>
+            <line className="field-line faint" x1="10" y1={H - 10} x2={W - 10} y2={H - 10} />
+            {stack.map((s, i) => (
+              <rect
+                key={i}
+                className={i === 0 ? 'tower-base' : `tower-stone${i === set ? ' landed' : ''}`}
+                x={px(s[0])}
+                y={y(i)}
+                width={(s[1] - s[0]) * SPAN}
+                height={ROW - 2}
+              />
+            ))}
+            {cut.map((c, n) => (
+              <rect
+                key={`${set}-${n}`}
+                className={`tower-cut ${c[0] < top[0] ? 'left' : 'right'}`}
+                x={px(c[0])}
+                y={y(set)}
+                width={(c[1] - c[0]) * SPAN}
+                height={ROW - 2}
+              />
+            ))}
+            {fell ? (
+              <rect
+                className={`tower-fell ${fell[0] + (fell[1] - fell[0]) / 2 < (top[0] + top[1]) / 2 ? 'left' : 'right'}`}
+                x={px(fell[0])}
+                y={y(stack.length)}
+                width={(fell[1] - fell[0]) * SPAN}
+                height={ROW - 2}
+                // It drops to the floor of the view, beside the tower.
+                style={
+                  { '--fall': `${H - 12 - first * ROW - (y(stack.length) + ROW - 2)}px` } as CSSProperties
+                }
+              />
+            ) : (
+              !done && (
+                <rect
+                  className="tower-stone moving"
+                  x={px(x)}
+                  y={y(stack.length)}
+                  width={w * SPAN}
+                  height={ROW - 2}
+                />
+              )
+            )}
+          </g>
+        </g>
         {first > 0 && (
           <text className="field-text tower-depth" x="14" y={H - 16}>
             ↓ {first} more
@@ -132,14 +179,14 @@ function Tower({ periods, finish }: GameProps & { readonly periods: readonly num
 export const towerUi: GameUi = {
   title: 'The Tower Stack',
   rules:
-    'A stone slides back and forth over the tower. Drop it: whatever hangs over the stone below is cut away, so the next stone is narrower. Miss and the stack ends. Each stone slides faster.',
-  reward: (cfg) => `${cfg.tower.gold} gold for each stone set, up to ${cfg.tower.stones}`,
+    'Drop each sliding stone onto the tower. Whatever hangs over is cut off, so the next stone is narrower. A miss ends the stack, and each stone slides faster.',
+  reward: (cfg) => `${cfg.tower.gold} gold for each stone set, up to ${cfg.tower.stones} stones.`,
   verdict: (ph, cfg) => {
     const score = ph.state.score ?? 0;
     const gold = ph.state.net ?? 0;
     if (score >= cfg.tower.stones) return `All ${score} stones set: +${gold} gold.`;
-    if (score === 0) return 'The first stone fell. No gold.';
-    return `${score} stone${score === 1 ? '' : 's'} set before one fell: +${gold} gold.`;
+    if (score === 0) return 'The first stone missed. No gold.';
+    return `${score} stone${score === 1 ? '' : 's'} set, then one missed: +${gold} gold.`;
   },
   forfeit: 0,
   Play: ({ ph, finish }) =>
