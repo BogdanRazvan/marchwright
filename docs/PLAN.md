@@ -3396,3 +3396,20 @@ balance change.
   runs out the maze ends and the coins rolled over so far pay, not the exit (core move -2,
   `MAZE_TIME_UP`); the verdict reads "Time is up". The clock lives in the panel, so a reload restarts it.
   The bot has no clock: no balance change.
+
+## Change: Game polish (2026-12-10, spec 0111)
+
+- Every Game game animates where it used to jump and says less, more plainly. Presentation only: no rule,
+  reward or balance change. Motion respects reduced motion and `motionScale()`.
+- Bones: tumbling die, gold floating up, a fill bar to the cap, the die's faces under the board; the intro
+  warns the pot is lost on 3 bones. Memory: 3D card flips, pairs and misses flash, missed pairs show at the
+  end. Catapult: arm swing, stone trail, dust, cracked tower, numbered landings.
+- Dice: a played round holds 900 ms (any key skips) with the winner marked. Axes: flight, knock, clash
+  glance. Soldiers: cards turn over, a draining look bar, the odd detail ringed.
+- Pigs: bobbing, striding pigs with finish places. Auction: lot cards rise in, rival bids flip over.
+  Dig: holes pop, coins rise, traps shake. Tower: stones land, the cut piece tumbles, the view slides.
+- Mirrors: mirrors snap, the beam draws on, towers ignite, a one line hint. Stars: the sign traces on,
+  wrong picks show the missed lines. Maze: the box turns, then the marble rolls cell by cell and coins
+  lift off.
+- Rules lines no longer hand-type numbers; where `GameUi.rules` cannot read config they say "the clock"
+  or "for a moment".

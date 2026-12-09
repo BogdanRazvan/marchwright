@@ -111,13 +111,94 @@ button.mir-mirror:disabled {
   border: 2px solid var(--pm-ink);
   z-index: 4;
 }
+.mir-ping {
+  position: absolute;
+  inset: 2px;
+  border: 2px solid #e0a326;
+  border-radius: 4px;
+  opacity: 0;
+  pointer-events: none;
+}
+.mir-count {
+  display: inline-block;
+}
+.mir-gain {
+  color: #2f6a2a;
+}
+.mir-clock {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mir-hint {
+  font-size: 18px;
+  min-height: 1.4em;
+  text-align: center;
+}
+.mir-stone {
+  transition: fill 0.2s ease var(--mir-d, 0ms);
+}
 @media (prefers-reduced-motion: no-preference) {
   .mir-glass {
-    transition: transform 0.2s ease;
+    transition: transform 0.22s cubic-bezier(0.3, 1.45, 0.5, 1);
+  }
+  /* The new stretch of beam draws on from the mirror that turned. */
+  .mir-beam .mir-fresh {
+    stroke-dasharray: 1 1;
+    animation: mir-draw var(--mir-draw, 300ms) linear both;
+  }
+  /* A tower catches fire as the beam reaches it, then flickers. */
+  .mir-fire {
+    transform-origin: 20px 18px;
+    animation: mir-ignite 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) var(--mir-d, 0ms) both;
   }
   .mir-flame {
-    animation: mir-flicker 0.9s ease-in-out infinite alternate;
+    animation: mir-flicker 0.9s ease-in-out calc(var(--mir-d, 0ms) + 0.32s) infinite alternate;
     transform-origin: 20px 18px;
+  }
+  .mir-ping {
+    animation: mir-ping 0.36s ease-out;
+  }
+  .mir-count {
+    animation: mir-pop 0.3s ease-out;
+  }
+  .btn.mir-ready:not(:disabled) {
+    outline: 3px solid transparent;
+    outline-offset: 2px;
+    animation: mir-ready 1.4s ease-in-out infinite;
+  }
+}
+@keyframes mir-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes mir-ignite {
+  from {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+}
+@keyframes mir-ping {
+  0% {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+@keyframes mir-pop {
+  40% {
+    transform: scale(1.25);
+  }
+}
+@keyframes mir-ready {
+  50% {
+    outline-color: rgba(224, 163, 38, 0.6);
   }
 }
 @keyframes mir-flicker {

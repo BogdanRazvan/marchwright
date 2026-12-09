@@ -16,18 +16,25 @@
   height: 100%;
   pointer-events: none;
 }
+/* Widths in sky units (the sky is 100 across, about 4.6px each); no non-scaling stroke, so the dash
+   tricks below can measure each line as one (pathLength 1). */
 .star-lines line {
   stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
 }
 .star-hint {
   stroke: #f3e3b0;
-  stroke-width: 2;
-  stroke-dasharray: 6 5;
+  stroke-width: 0.55;
+  opacity: 0.9;
+}
+.star-missed {
+  stroke: #f3e3b0;
+  stroke-width: 0.4;
+  stroke-dasharray: 0.04 0.05;
+  opacity: 0.55;
 }
 .star-drawn {
   stroke: #e0a326;
-  stroke-width: 3;
+  stroke-width: 0.65;
 }
 .star {
   position: absolute;
@@ -76,13 +83,54 @@
   transform-origin: left;
   transform: scaleX(0);
 }
+.star.is-next {
+  border-color: #f3e3b0;
+  border-style: dotted;
+}
+.star-sky.won .star-drawn {
+  stroke: #f6d27a;
+}
+.star-gain {
+  color: #2f6a2a;
+}
+.star-hint-note {
+  font-size: 18px;
+}
 @media (prefers-reduced-motion: no-preference) {
   .star-timer {
     transform: scaleX(1);
     animation: star-timer linear forwards;
   }
+  /* The sign traces on star to star; a drawn line runs from the last star to the new one. */
+  .star-hint,
   .star-drawn {
-    animation: star-draw 0.25s ease-out;
+    stroke-dasharray: 1 1;
+    animation: star-trace var(--star-trace, 120ms) linear both;
+  }
+  .star-hint {
+    animation-delay: calc(var(--k) * var(--star-trace, 120ms));
+  }
+  .star-drawn {
+    animation-duration: 0.18s;
+  }
+  .star.is-sign {
+    animation: star-shine 0.3s ease-out calc(var(--k) * var(--star-trace, 120ms)) both;
+  }
+  .star.is-on,
+  .star.is-first.is-on {
+    animation: star-pop 0.28s ease-out;
+  }
+  .star.is-wrong {
+    animation: star-shake 0.36s ease-in-out;
+  }
+  .star-missed {
+    animation: star-fade 0.4s ease-out 0.25s both;
+  }
+  .star.is-next {
+    animation: star-next 0.9s ease-in-out 0.3s infinite alternate;
+  }
+  .star-sky.won .star-drawn {
+    animation: star-glow 0.6s ease-out;
   }
 }
 @keyframes star-timer {
@@ -90,8 +138,47 @@
     transform: scaleX(0);
   }
 }
-@keyframes star-draw {
+@keyframes star-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes star-shine {
+  50% {
+    color: #ffe9a8;
+    transform: scale(1.35);
+  }
+}
+@keyframes star-pop {
+  40% {
+    transform: scale(1.4);
+  }
+}
+@keyframes star-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+@keyframes star-fade {
   from {
     opacity: 0;
+  }
+}
+@keyframes star-next {
+  to {
+    transform: scale(1.2);
+  }
+}
+@keyframes star-glow {
+  50% {
+    stroke-width: 1.2;
   }
 }

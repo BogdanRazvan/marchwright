@@ -8,6 +8,7 @@
   height: calc(var(--maze-cell) * 7 * 1.15);
 }
 .maze-frame {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--maze-n), var(--maze-cell));
   grid-template-rows: repeat(var(--maze-n), var(--maze-cell));
@@ -79,8 +80,117 @@
   width: 18px;
   height: 18px;
 }
+/* The marble rides over the grid so it can roll between cells. */
+.maze-marble {
+  position: absolute;
+  left: calc(var(--maze-cell) * (var(--x) + 0.5));
+  top: calc(var(--maze-cell) * (var(--y) + 0.5));
+  width: calc(var(--maze-cell) * 0.62);
+  translate: -50% -50%;
+  z-index: 2;
+  pointer-events: none;
+}
+.maze-marble.is-out {
+  scale: 0.7;
+  opacity: 0.75;
+}
+.maze-cell.is-exit.is-reached {
+  background: rgba(70, 120, 60, 0.4);
+}
+.maze-coin {
+  position: relative;
+}
+.maze-coin.is-taken {
+  opacity: 0;
+}
+.maze-plus {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  rotate: calc(var(--maze-q, 0) * -90deg);
+  font-weight: 700;
+  font-size: 15px;
+  color: #2f6a2a;
+  white-space: nowrap;
+}
+.maze-gain {
+  color: #2f6a2a;
+}
+.maze-count {
+  display: inline-block;
+}
+.maze-clock {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.maze-keys {
+  color: rgba(46, 33, 20, 0.7);
+  font-size: 0.9em;
+}
+.maze-verdict {
+  min-height: 1.4em;
+  text-align: center;
+}
 @media (prefers-reduced-motion: no-preference) {
   .maze-frame {
-    transition: transform 0.35s ease-out;
+    transition: transform var(--maze-turn, 300ms) cubic-bezier(0.35, 0, 0.25, 1);
+  }
+  .maze-marble.is-out {
+    transition:
+      scale 0.25s ease-out,
+      opacity 0.25s ease-out;
+  }
+  .maze-cell.is-exit.is-reached {
+    animation: maze-reach 0.5s ease-out;
+  }
+  /* A coin the marble rolls over lifts and fades; its gold floats up, upright on screen. */
+  .maze-coin.is-taken {
+    opacity: 1;
+    background: none;
+    border-color: transparent;
+  }
+  .maze-coin.is-taken::before {
+    content: '';
+    position: absolute;
+    inset: -1.5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #f6dc8c, #a8741c 75%);
+    border: 1.5px solid #6e4a10;
+    animation: maze-take 0.28s ease-out forwards;
+  }
+  .maze-plus {
+    animation: maze-plus 0.7s ease-out forwards;
+  }
+  .maze-count {
+    animation: maze-pop 0.3s ease-out;
+  }
+}
+@keyframes maze-take {
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes maze-plus {
+  from {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+@keyframes maze-reach {
+  40% {
+    background: rgba(70, 120, 60, 0.6);
+  }
+}
+@keyframes maze-pop {
+  40% {
+    transform: scale(1.25);
   }
 }
