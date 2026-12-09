@@ -19,8 +19,9 @@ function MazePlay({ ph }: { ph: MinigamePhase }) {
   const cfg = ctx.config.places.minigame.maze;
   const su = ph.setup.game === 'maze' ? ph.setup : null;
   const moves = ph.state.moves ?? [];
+  const over = ph.state.stage === 'done';
   const tilt = (move: number): void => {
-    if (su && moves.length < su.tilts) dispatch({ type: 'minigameMove', move });
+    if (su && !over && moves.length < su.tilts) dispatch({ type: 'minigameMove', move });
   };
   useKeys((k) => {
     if (k === 'ArrowLeft') tilt(TILT_LEFT);
@@ -37,7 +38,9 @@ function MazePlay({ ph }: { ph: MinigamePhase }) {
   return (
     <div className="panel-play">
       <p className="panel-status" aria-live="polite">
-        Tilts left {left} · coins {got.length} of {su.coins.length}
+        {over
+          ? mazeUi.verdict(ph, ctx.config.places.minigame)
+          : `Tilts left ${left} · coins ${got.length} of ${su.coins.length}`}
       </p>
       <div className="maze-stage">
         <div
@@ -79,17 +82,23 @@ function MazePlay({ ph }: { ph: MinigamePhase }) {
           <Flag /> exit, {cfg.exitGold} gold
         </span>
       </div>
-      <div className="minigame-actions">
-        <button type="button" className="btn primary" disabled={left <= 0} onClick={() => tilt(TILT_LEFT)}>
-          ⟲ Tilt left
-        </button>
-        <button type="button" className="btn primary" disabled={left <= 0} onClick={() => tilt(TILT_RIGHT)}>
-          Tilt right ⟳
-        </button>
-        <button type="button" className="btn" onClick={() => dispatch({ type: 'minigameMove', move: STOP })}>
-          Stop, keep the coins
-        </button>
-      </div>
+      {!over && (
+        <div className="minigame-actions">
+          <button type="button" className="btn primary" disabled={left <= 0} onClick={() => tilt(TILT_LEFT)}>
+            ⟲ Tilt left
+          </button>
+          <button type="button" className="btn primary" disabled={left <= 0} onClick={() => tilt(TILT_RIGHT)}>
+            Tilt right ⟳
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => dispatch({ type: 'minigameMove', move: STOP })}
+          >
+            Stop, keep the coins
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -110,5 +119,6 @@ export const mazeUi: GameUi = {
       return gold > 0 ? `You stop and keep ${gold} gold.` : 'You stop. No gold.';
     return gold > 0 ? `Out of tilts. You keep ${gold} gold.` : 'Out of tilts, and no gold.';
   },
+  endLabel: (ph) => ((ph.state.paid?.gold ?? 0) > 0 ? 'Take the gold' : 'Leave'),
   Play: MazePlay,
 };

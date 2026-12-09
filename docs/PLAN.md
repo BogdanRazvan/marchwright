@@ -3362,3 +3362,9 @@ balance change.
 
 - Light the beacon is only available once every tower is lit, or once the turns run out (then the lit
   towers pay as before). The core refuses it earlier too. The bot already lit only then: no balance change.
+
+## Change: tilt maze ends on its board (2026-12-09, spec 0111)
+
+- The last tilt turns the box like any other: the board stays up when the maze ends, the verdict takes
+  the status line, and one button leaves (Take the gold, or Leave). No separate result screen; it uses
+  the `endLabel` hook the treasure dig added. No rule or balance change.
