@@ -120,7 +120,7 @@ function hoardChoices(ctx: GameCtx, s: State, r: Extract<PlaceRoll, { kind: 'hoa
     if (canJoin(ctx, s, r.unit))
       return [
         {
-          label: `Free ${unitName(ctx, r.unit)}: they join your warband`,
+          label: `Free ${unitName(ctx, r.unit)}: joins your warband`,
           result: `${unitName(ctx, r.unit)} steps out of the hoard's cage and falls in with you.`,
           outcomes: [{ kind: 'recruit', unit: r.unit }],
           reward: { unit: r.unit },

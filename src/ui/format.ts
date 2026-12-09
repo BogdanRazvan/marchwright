@@ -262,7 +262,7 @@ export function scoutLine(type: string, config: GameConfig): string {
     treasure: `An unguarded chest: common, rare, unique or legendary, the better the rarer. We take one of its ${config.places.treasure.choices} items of that rarity, or its gold.`,
     inn: `An inn. Hot meals for ${config.places.inn.meal.price} gold, as many as we like; two hands for hire, a peddler, and room for one more on the field.`,
     quest: 'An errand for one of ours. They’ll meet us at the camp ahead, changed.',
-    prisoner: 'A caged fighter. Free them and they march with us.',
+    prisoner: 'A caged fighter. Open the cage and gain a new recruit.',
     encounter: 'A band on the road. Duel, bribe, fight, or win one of them over.',
     bounty: 'A contract on the elite in red rings. Beat it for gold and an item; miss it and we pay.',
     siege: `A castle to storm: up its wall, through its courtyard, into the keep. Take all three for ${prize} gold and a tier ${tier} item or a unit; lose one and we get nothing.`,
