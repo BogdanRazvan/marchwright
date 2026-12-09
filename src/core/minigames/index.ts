@@ -10,14 +10,16 @@ import { fail, type Draft } from '../run/draft';
 import { mut, stream } from '../run/stream';
 import type { MinigameKind, MinigamePhase, Phase, PlayerAction } from '../run/types';
 import { finishPanel, isPanelGame, PANEL_GAMES, playPanel, rollPanel, stepPanel } from './panel';
+import { isPlaceGame, PLACE_GAME_IDS, rulesOf } from './placeGames';
+import type { PhaseOf } from './placeRules';
 import { pitCanLeave, pitJoinBlocked, pitPhase, rollPit } from './pit';
 import { playWager, rollWager } from './wager';
 
 /**
- * The games a minigame place rolls (spec 0110): the four panel games. The wager game lives at the Fighting
- * Pit (spec 0105), so the place never rolls it.
+ * The games a minigame place rolls (spec 0110, spec 0111): the four panel games and the twelve place games.
+ * The wager game lives at the Fighting Pit (spec 0105), so the place never rolls it.
  */
-export const MINIGAMES: readonly MinigameKind[] = PANEL_GAMES;
+export const MINIGAMES: readonly MinigameKind[] = [...PANEL_GAMES, ...PLACE_GAME_IDS];
 
 /** A Fighting Pit's choice (spec 0105): join the draft, or the wager game on two AI teams. */
 export function enterPitMode(
@@ -53,7 +55,11 @@ export function enterMinigame(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode
     kind: 'minigame',
     node: node.id,
     game,
-    setup: isPanelGame(game) ? rollPanel(ctx, s, game, node) : fail('Not a place game'),
+    setup: isPanelGame(game)
+      ? rollPanel(ctx, s, game, node)
+      : isPlaceGame(game)
+        ? stream(s, 'minigames', (r) => rulesOf(game).roll(ctx, r, node, s))
+        : fail('Not a place game'),
     state: { stage: 'intro' },
   });
 }
@@ -75,14 +81,40 @@ export function minigameChoose(
       if (stage !== 'intro') fail('Already played');
       if (ph.game === 'pit') fail('Draft your side, then fight');
       if (isPanelGame(ph.game)) playPanel(ctx, s, ph);
-      else playWager(ctx, s, ph, a.side, a.bet);
+      else if (isPlaceGame(ph.game)) {
+        const rules = rulesOf(ph.game);
+        const why = rules.blocked?.(ctx, s.gold) ?? null;
+        if (why) fail(why);
+        const extra = rules.start?.(ctx, s, ph as PhaseOf<typeof ph.game>) ?? {};
+        s.phase = mut<Phase>({ ...ph, state: { ...ph.state, ...extra, stage: 'playing' } });
+      } else playWager(ctx, s, ph, a.side, a.bet);
       return;
   }
 }
 
 /** A skill panel game's score from the UI (spec 0059 step 6). */
 export function minigameFinish(ctx: GameCtx, s: Draft, ph: MinigamePhase, score: number): void {
-  finishPanel(ctx, s, ph, score);
+  if (!isPlaceGame(ph.game)) return finishPanel(ctx, s, ph, score);
+  const rules = rulesOf(ph.game);
+  if (!rules.finish) fail('Not a game played for a score');
+  if (ph.state.stage !== 'playing') fail('Not playing');
+  rules.finish(ctx, s, ph as PhaseOf<typeof ph.game>, score);
+}
+
+/** A spec 0111 game's move, played in the core. */
+export function minigameMove(
+  ctx: GameCtx,
+  s: Draft,
+  ph: MinigamePhase,
+  move: number,
+  amount: number | undefined,
+): void {
+  if (!isPlaceGame(ph.game)) fail('Not a game played move by move');
+  const rules = rulesOf(ph.game);
+  if (!rules.move) fail('Not a game played move by move');
+  if (ph.state.stage !== 'playing') fail('Not playing');
+  if (!Number.isFinite(move) || (amount !== undefined && !Number.isFinite(amount))) fail('No such move');
+  rules.move(ctx, s, ph as PhaseOf<typeof ph.game>, move, amount);
 }
 
 /** Bones' next roll, or stop (spec 0110). */

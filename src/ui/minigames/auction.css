@@ -1,0 +1,91 @@
+/* Spec 0111: the Sealed Auction. The UI draws on a fixed 1920 by 1080 stage scaled to the screen, so no width breakpoints. */
+.auction-lots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.item-card.auction-lot {
+  width: 170px;
+  cursor: default;
+  padding-top: 10px;
+}
+.auction-lot .ic-setting {
+  width: 96px;
+  height: 96px;
+}
+.auction-lot .card-name {
+  font-size: 19px;
+}
+.auction-lot.later {
+  opacity: 0.72;
+}
+.auction-lot.now {
+  outline: 3px solid var(--pm-ink);
+  outline-offset: 3px;
+}
+.auction-lot.lost {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+.auction-lot:focus-visible {
+  outline: 3px solid var(--pm-red);
+  outline-offset: 3px;
+}
+.auction-tag {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pm-ink);
+  border: 1.5px solid var(--pm-edge);
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: var(--pm-paper-hi);
+}
+.auction-lot.won .auction-tag {
+  color: var(--heal);
+  border-color: var(--heal);
+}
+.auction-lot.lost .auction-tag {
+  border-style: dashed;
+}
+.auction-bid {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.btn.auction-step {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+.auction-val {
+  font-size: 22px;
+  min-width: 64px;
+  text-align: center;
+  color: var(--pm-ink);
+}
+.auction-log {
+  margin: 0;
+  padding: 8px 12px 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  text-align: center;
+  color: var(--pm-ink);
+  border-top: 1px dashed var(--pm-edge);
+}
+.auction-won {
+  color: var(--heal);
+  font-weight: 800;
+}
+.auction-lost {
+  color: var(--dust);
+  font-weight: 700;
+}

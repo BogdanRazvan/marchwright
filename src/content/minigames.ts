@@ -13,4 +13,23 @@ export const minigameConfig: MinigameConfig = {
   },
   memory: { pairs: 6, tries: 10, goldPerPair: 1, fee: 2 },
   catapult: { shots: 3, wind: 3, gold: 5 },
+  // Spec 0111: twelve more place games.
+  chests: { count: 6, gold: 2 },
+  dice: { rounds: 5, gold: 2 },
+  axes: { throws: 8, gold: 1, allGold: 10, rivals: 2, gap: 16, periodMs: 3200, speedUpMs: 220 },
+  soldiers: { rounds: 3, count: 12, seconds: 5, gold: 3 },
+  pigs: {
+    stakes: [2, 4, 6],
+    odds: [2, 3, 4, 5],
+    names: ['Old Turnip', 'Lady Mud', 'Sir Trotter', 'Little Ham'],
+    seconds: 12,
+    winAt: 0.75,
+  },
+  nim: { min: 13, max: 21, take: 3, slip: 0.3 },
+  auction: { lots: 3, itemTier: 1, itemValue: [0, 5, 9], bidLow: 0.4, bidHigh: 1 },
+  dig: { size: 6, digs: 6, chestGold: 8, coins: 5, coinGold: 1, traps: 5, trapGold: [1, 2] },
+  tower: { stones: 12, gold: 1, periodMs: 1600, speedUpMs: 90, minWidth: 0.02 },
+  mirrors: { size: 6, towers: 3, gold: 3, mirrors: 8, walls: 5, minTurns: 4, maxTurns: 6, spare: 1 },
+  stars: { count: 9, decoys: 9, showMs: 2000, gold: 1, allGold: 4 },
+  maze: { size: 7, coinGold: 1, exitGold: 5, walls: 12, coins: 3, minTilts: 3, maxTilts: 7, spare: 2 },
 };

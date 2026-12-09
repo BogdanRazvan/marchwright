@@ -1625,3 +1625,10 @@
   font-size: 13px;
   font-weight: 700;
 }
+/* A minigame's verdict (spec 0111): green when the visit gained, ink when even, red (the default) when lost. */
+.minigame-card .event-result.is-gain {
+  color: #2f6a2a;
+}
+.minigame-card .event-result.is-even {
+  color: var(--pm-ink);
+}

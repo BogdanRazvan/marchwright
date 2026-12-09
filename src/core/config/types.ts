@@ -352,6 +352,105 @@ export interface MinigameConfig {
   };
   /** Catapult (spec 0110): shots, the strongest wind either way, and the gold the first hit wins (it ends the game). */
   readonly catapult: { readonly shots: number; readonly wind: number; readonly gold: number };
+  /** Spec 0111: each game's own numbers (see its file under `src/core/minigames/`). */
+  readonly chests: { readonly count: number; readonly gold: number };
+  readonly dice: { readonly rounds: number; readonly gold: number };
+  readonly axes: {
+    readonly throws: number;
+    readonly gold: number;
+    readonly allGold: number;
+    readonly rivals: number;
+    /** Two axes closer than this, in degrees, touch. */
+    readonly gap: number;
+    /** The first throw's turn time and how much faster each next one is, in ms. */
+    readonly periodMs: number;
+    readonly speedUpMs: number;
+  };
+  /** Spot the odd soldier: rounds, soldiers a round, seconds they show before hiding, gold a round found. */
+  readonly soldiers: {
+    readonly rounds: number;
+    readonly count: number;
+    readonly seconds: number;
+    readonly gold: number;
+  };
+  /**
+   * Pig race: the stakes on offer, the pigs' odds (a win pays stake × odds; the long shots win less often),
+   * their names (shuffled onto the odds), the race's length in seconds and when the winner crosses (a share of it).
+   */
+  readonly pigs: {
+    readonly stakes: readonly number[];
+    readonly odds: readonly number[];
+    readonly names: readonly string[];
+    readonly seconds: number;
+    readonly winAt: number;
+  };
+  readonly nim: { readonly min: number; readonly max: number; readonly take: number; readonly slip: number };
+  /**
+   * Sealed auction: lots (a component, a 1 star unit, a combined item), the component's tier, what an item
+   * is worth to the rivals by tier, and the share of a lot's worth each rival bids (low to high).
+   */
+  readonly auction: {
+    readonly lots: number;
+    readonly itemTier: number;
+    readonly itemValue: readonly number[];
+    readonly bidLow: number;
+    readonly bidHigh: number;
+  };
+  /** Treasure dig: a size by size field, digs, the chest's gold, coin cells and their gold, traps and their cost. */
+  readonly dig: {
+    readonly size: number;
+    readonly digs: number;
+    readonly chestGold: number;
+    readonly coins: number;
+    readonly coinGold: number;
+    readonly traps: number;
+    readonly trapGold: readonly number[];
+  };
+  readonly tower: {
+    readonly stones: number;
+    readonly gold: number;
+    /** The first stone's slide across in ms, and how much faster each next one is. */
+    readonly periodMs: number;
+    readonly speedUpMs: number;
+    /** A stone narrower than this share of the tower's width falls: the stack ends. */
+    readonly minWidth: number;
+  };
+  /**
+   * Beacon mirrors: a size by size grid, its towers and the gold per lit one, the mirrors (more than the beam
+   * needs) and stone walls, the fewest turns a layout may need, the most, and the spare turns on top.
+   */
+  readonly mirrors: {
+    readonly size: number;
+    readonly towers: number;
+    readonly gold: number;
+    readonly mirrors: number;
+    readonly walls: number;
+    readonly minTurns: number;
+    readonly maxTurns: number;
+    readonly spare: number;
+  };
+  /** Star map: stars in the sign, decoys near its lines, how long the lines show, gold per line and for all. */
+  readonly stars: {
+    readonly count: number;
+    readonly decoys: number;
+    readonly showMs: number;
+    readonly gold: number;
+    readonly allGold: number;
+  };
+  /**
+   * Tilt maze: a size by size board, gold per coin and for the exit, walls, coins, the fewest and most tilts the
+   * exit may need, and the spare tilts on top.
+   */
+  readonly maze: {
+    readonly size: number;
+    readonly coinGold: number;
+    readonly exitGold: number;
+    readonly walls: number;
+    readonly coins: number;
+    readonly minTilts: number;
+    readonly maxTilts: number;
+    readonly spare: number;
+  };
 }
 
 /** One element's rules (spec 0055). */

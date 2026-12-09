@@ -45,6 +45,7 @@ import {
   minigameChoose,
   minigameFinish,
   minigameStep,
+  minigameMove,
   settleMinigame,
 } from '../minigames';
 import { pitBet, pitFight, pitPick } from '../minigames/pit';
@@ -425,6 +426,11 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     case 'minigameFinish': {
       if (ph.kind !== 'minigame') fail('No minigame');
       minigameFinish(ctx, s, ph, a.score);
+      return;
+    }
+    case 'minigameMove': {
+      if (ph.kind !== 'minigame') fail('No minigame');
+      minigameMove(ctx, s, ph, a.move, a.amount);
       return;
     }
     case 'minigameStep': {

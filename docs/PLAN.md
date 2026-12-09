@@ -3284,3 +3284,21 @@ balance change.
 ## Change: archery 3 lives (2026-12-09, spec 0110)
 
 - The archery range ends on the third miss instead of the fifth (`minigameConfig.archery.lives` 5 → 3).
+
+## Change: twelve place games (2026-12-09, spec 0111)
+
+- The Game place rolls from 16 games: archery, bones, memory, catapult plus six chests, knucklebones
+  duel (keeper wins ties), axe throw, spot the odd soldier (5 s, then pick the number), pig race (real
+  time, bet only), dragon's pile (13 to 21 coins), sealed auction (lot cards), treasure dig (traps
+  cost gold, chest pays 8), tower stack (the Drop button stays put), beacon mirrors (6x6, walls,
+  tight turns), star map (9 stars, 2 s) and tilt maze.
+- Each game is one rules file in `src/core/minigames/<id>.ts` registered in `placeGames.ts`, one panel
+  in `src/ui/minigames/<Id>.tsx` registered in `registry.ts`, and one test file. A visit's paid gold
+  can now go below 0. Saves move to version 19.
+- **Before and after** (`npm run sim -- --runs 500`):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 38.8% | 40.0% |
+| Act 1 cleared | 48.4% | 51.8% |
+| Act 2 cleared, of those who reached it | 80.2% | 77.2% |

@@ -179,10 +179,10 @@ describe('the wager (AC-4.2)', () => {
 });
 
 describe('the bot (AC-4.3, AC-5.4)', () => {
-  it('meets all 4 place games and plays every one it has the gold for', () => {
+  it('meets every place game and plays every one it has the gold for', () => {
     const met = new Set<string>();
     const played = new Set<string>();
-    for (let seed = 1; seed <= 80 && met.size < MINIGAMES.length; seed++) {
+    for (let seed = 1; seed <= 160 && met.size < MINIGAMES.length; seed++) {
       let s = newRun(ctx, seed);
       const log = { picks: [] };
       for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
@@ -197,7 +197,7 @@ describe('the bot (AC-4.3, AC-5.4)', () => {
       expect(s.phase.kind).toBe('ended');
     }
     expect([...met].sort()).toEqual([...MINIGAMES].sort());
-    expect([...played]).toEqual(expect.arrayContaining(MINIGAMES.filter((g) => g !== 'memory')));
+    expect([...played]).toEqual(expect.arrayContaining(MINIGAMES.filter((g) => g !== 'memory' && g !== 'pigs' && g !== 'auction')));
   }, 120_000);
 });
 
@@ -363,8 +363,8 @@ describe('replays (AC-5.2)', () => {
   });
 });
 
-describe('the roll of 4 (AC-5.3)', () => {
-  it('4 visits in one run play each game once before any repeats', () => {
+describe('the roll of every game (AC-5.3, spec 0111)', () => {
+  it('a visit per game in one run play each game once before any repeats', () => {
     let s = arrive('archery', [strong(1, 3)], { seenMinigames: [] });
     const seen: string[] = [];
     for (let i = 0; i < MINIGAMES.length; i++) {

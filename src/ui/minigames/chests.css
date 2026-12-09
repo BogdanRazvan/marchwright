@@ -1,0 +1,62 @@
+.chests-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.btn.chest,
+.chest {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 80px;
+  min-height: 84px;
+  padding: 8px 6px 6px;
+  border: 2px solid var(--pm-edge);
+  border-radius: 6px;
+  background: var(--pm-paper-hi);
+  color: var(--pm-ink);
+  cursor: pointer;
+}
+.chest:disabled {
+  cursor: default;
+  background: var(--pm-paper);
+}
+.chest:focus-visible {
+  outline: 3px solid var(--pm-red);
+  outline-offset: 2px;
+}
+.chest-box,
+.chest-lid {
+  fill: #b98a4e;
+  stroke: var(--pm-ink);
+  stroke-width: 2.5;
+}
+.chest-band {
+  stroke: var(--pm-ink);
+  stroke-width: 2;
+}
+.chest-lock {
+  fill: var(--gold);
+  stroke: var(--pm-ink);
+  stroke-width: 2;
+}
+.chest-coin {
+  fill: var(--gold);
+  stroke: #6b4a10;
+  stroke-width: 1.5;
+}
+.chest-tag {
+  font-weight: 700;
+}
+.chest-gain {
+  color: #2f6a2a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chest:not(:disabled):hover {
+    transform: translateY(-2px);
+  }
+  .chest {
+    transition: transform 120ms ease-out;
+  }
+}

@@ -1,0 +1,116 @@
+/* Spot the Odd Soldier (spec 0111): the numbered muster. */
+.soldier-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 620px);
+}
+.soldier-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 112px;
+  padding: 6px 4px;
+  border: 1.5px solid var(--pm-edge, rgba(90, 60, 30, 0.45));
+  border-radius: 6px;
+  background: var(--pm-paper-hi, #fffaf0);
+  color: var(--pm-ink, #2a1f12);
+  font: inherit;
+}
+.soldier-card:disabled {
+  cursor: default;
+}
+.soldier-grid.pick .soldier-card {
+  cursor: pointer;
+}
+.soldier-grid.pick .soldier-card:hover {
+  background: #f3e6c8;
+}
+.soldier-card.odd {
+  border: 3px solid #2f6a2a;
+}
+.soldier-card.wrong {
+  border: 3px dashed var(--pm-red, #8e2e1c);
+}
+.soldier-num {
+  font-size: 14px;
+  font-variant: small-caps;
+}
+.soldier-card.odd .soldier-num {
+  color: #2f6a2a;
+  font-weight: 600;
+}
+.soldier-card.wrong .soldier-num {
+  color: var(--pm-red, #8e2e1c);
+  font-weight: 600;
+}
+.soldier-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  flex: 1;
+  font-size: 30px;
+  font-weight: 600;
+}
+.soldier {
+  width: 100%;
+  max-width: 60px;
+  height: auto;
+  overflow: visible;
+}
+.soldier-spear line {
+  stroke: #5b4a36;
+  stroke-width: 2.5;
+}
+.soldier-spear path {
+  fill: #7a7a80;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 0.8;
+}
+.soldier-leg {
+  fill: #4a3624;
+}
+.soldier-body {
+  fill: #8e2e1c;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1;
+}
+.soldier-face {
+  fill: #e6c39a;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1;
+}
+.soldier-helm {
+  fill: #8a8a90;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1;
+}
+.soldier-plume {
+  fill: #a8741c;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 0.8;
+}
+.soldier-shield {
+  fill: #d8c49a;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1.2;
+}
+.soldier-mark {
+  fill: none;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 2;
+}
+.soldier-tally .tally.hit,
+.soldier-tally .tally.bust {
+  display: grid;
+  place-items: center;
+  color: var(--pm-paper-hi, #fffaf0);
+  font-size: 13px;
+  line-height: 1;
+}
+/* A gain reads green; the miss keeps the ink red. */
+.soldier-tally .tally.hit {
+  background: #2f6a2a;
+}

@@ -1,0 +1,27 @@
+.nim-pile {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 290px;
+  margin: 0 auto;
+}
+.nim-coin {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #6b4a10;
+}
+.nim-hauls {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 10px;
+  font-weight: 700;
+}
+.nim-log {
+  text-align: center;
+  color: var(--dust);
+  margin: 8px 0 0;
+}

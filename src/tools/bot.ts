@@ -24,6 +24,9 @@ import {
   unitPower,
   givesUp,
   isSkillGame,
+  isPlaceGame,
+  rulesOf,
+  type PhaseOf,
   scoreRange,
   createRng,
   hashSeed,
@@ -534,6 +537,15 @@ function minigameStep(ctx: GameCtx, s: RunState): RunState {
   const setup = ph.setup;
   if (isSkillGame(setup.game) || setup.game === 'bones') return panelStep(ctx, s);
   if (setup.game === 'pit') return pitStep(ctx, s, setup, st);
+  // Spec 0111: each place game models its own play.
+  if (isPlaceGame(setup.game)) {
+    if (st.stage === 'intro') {
+      const next = play();
+      return next === s ? leave() : next;
+    }
+    const rng = createRng(hashSeed(s.seed, 'bot', ph.node, (st.moves ?? []).length));
+    return act(ctx, s, rulesOf(setup.game).bot(ctx, ph as PhaseOf<typeof setup.game>, rng, s));
+  }
   let next = s;
   if (setup.game === 'wager') {
     const bet = ctx.config.places.minigame.wager.bets[0] ?? 5;

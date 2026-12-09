@@ -1,0 +1,42 @@
+/* The Tower Stack (spec 0111): a fixed-height view, so the Drop button under it never moves. */
+.tower-play {
+  gap: 8px;
+}
+.tower-status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.tower-field {
+  width: min(100%, 420px);
+  aspect-ratio: 300 / 260;
+  cursor: pointer;
+}
+.tower-base {
+  fill: #6b5a44;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1.5;
+}
+.tower-stone {
+  fill: #c9b48c;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1.5;
+}
+.tower-stone.moving {
+  fill: #e6d6b0;
+  stroke-dasharray: 4 2;
+}
+.tower-fell {
+  fill: var(--pm-red, #8e2e1c);
+  opacity: 0.75;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1.5;
+}
+.tower-depth {
+  font-size: 13px;
+}
+.tower-drop {
+  min-width: 160px;
+  min-height: 40px;
+}

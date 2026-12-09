@@ -1,0 +1,110 @@
+/* Spec 0111: the Pig Race. The UI draws on a fixed 1920 by 1080 stage scaled to the screen, so no width breakpoints. */
+.pigs-lanes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 620px);
+}
+.pigs-lane {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.pigs-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pm-ink);
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.pigs-name i,
+.pigs-pick i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--dust);
+}
+.pigs-name b {
+  border: 1.5px solid var(--pm-ink);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pigs-track {
+  position: relative;
+  height: 34px;
+  border-bottom: 1.5px dashed var(--pm-edge);
+}
+.pigs-lane.mine .pigs-track {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.pigs-pig {
+  position: absolute;
+  top: 3px;
+  width: 40px;
+}
+.pigs-pig svg {
+  display: block;
+}
+.pigs-flag {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-right: 4px double var(--pm-ink);
+}
+.pig-body {
+  fill: #e6b8a2;
+  stroke: var(--pm-ink);
+  stroke-width: 1.2;
+}
+.pig-snout {
+  fill: #d4917a;
+  stroke: var(--pm-ink);
+  stroke-width: 1;
+}
+.pig-tail {
+  fill: none;
+  stroke: var(--pm-ink);
+  stroke-width: 1.2;
+}
+.pigs-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.pigs-label {
+  font-weight: 700;
+  min-width: 48px;
+  color: var(--pm-ink);
+}
+.btn.pigs-pick {
+  min-height: 40px;
+}
+.btn.pigs-pick[aria-pressed='true'] {
+  outline: 3px solid var(--pm-ink);
+  outline-offset: 1px;
+  font-weight: 800;
+}
+.pigs-terms {
+  margin: 0;
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  min-height: 1.4em;
+  color: var(--pm-ink);
+}
+.pigs-gain {
+  color: var(--heal);
+}

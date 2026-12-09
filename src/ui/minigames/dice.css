@@ -1,0 +1,61 @@
+.dice-sides {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+.dice-side {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 2px solid var(--pm-edge);
+  border-radius: 6px;
+  background: var(--pm-paper-hi);
+}
+.dice-who {
+  font-weight: 700;
+  color: var(--dust);
+}
+.dice-side .die-roll {
+  gap: 6px;
+}
+.dice-total {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--pm-ink);
+}
+.dice-last {
+  text-align: center;
+  margin: 8px 0 0;
+}
+.dice-win {
+  color: #2f6a2a;
+  font-weight: 700;
+}
+.dice-tally {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.dice-tally li {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--pm-edge);
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--faded);
+}
+.dice-tally li.won {
+  color: #2f6a2a;
+  border-color: #2f6a2a;
+}
+.dice-tally li.lost {
+  color: var(--pm-red);
+  border-color: var(--pm-red);
+}

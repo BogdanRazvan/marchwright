@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BattleUnitSetup, GameCtx, MinigamePhase } from '../../core';
-import { isSkillGame, playBlocked, scoreRange, wagerPayout } from '../../core';
+import { isPlaceGame, isSkillGame, playBlocked, rulesOf, scoreRange, wagerPayout } from '../../core';
+import { PLACE_UI } from '../minigames/registry';
 import { Gold, Icon } from '../components/Icon';
 import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
 import { stars } from '../format';
@@ -14,7 +15,7 @@ import { PitDraft } from './PitScreen';
 import '../places.css';
 
 /** Each game's name and one line of rules (spec 0059 steps 5 and 6). */
-export const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
+const BASE_GAMES = {
   pit: {
     title: 'Fighting Pit',
     rules: 'Take turns drafting fighters and items with the pit, then your side fights theirs.',
@@ -42,6 +43,12 @@ export const GAMES: Record<MinigamePhase['game'], { title: string; rules: string
   },
 };
 
+/** Every game's name and rules: the panel and Pit games above, the spec 0111 games from their own files. */
+export const GAMES: Record<MinigamePhase['game'], { title: string; rules: string }> = {
+  ...BASE_GAMES,
+  ...PLACE_UI,
+};
+
 /**
  * The skill game started in this page (its run seed and place). A skill game's progress lives only in its
  * panel, so one that loads mid play was left by a reload: it counts as played and lost (review finding),
@@ -60,16 +67,22 @@ export function MinigameScreen() {
   const finish = useCallback((score: number) => void dispatch({ type: 'minigameFinish', score }), [dispatch]);
   const here = run?.phase.kind === 'minigame' ? `${run.seed}:${run.phase.node}` : null;
   const skill = run?.phase.kind === 'minigame' && isSkillGame(run.phase.game) ? run.phase.game : null;
+  // A spec 0111 game played in the panel names its own forfeit score; one played in the core needs none.
+  const placeForfeit =
+    run?.phase.kind === 'minigame' && isPlaceGame(run.phase.game)
+      ? PLACE_UI[run.phase.game].forfeit
+      : undefined;
   const forfeit =
-    skill !== null &&
+    (skill !== null || placeForfeit !== undefined) &&
     run?.phase.kind === 'minigame' &&
     run.phase.state.stage === 'playing' &&
     startedHere !== here;
   useEffect(() => {
-    if (!forfeit || !skill) return;
+    if (!forfeit) return;
     // The worst score: the bottom of the range.
-    dispatch({ type: 'minigameFinish', score: scoreRange(ctx, skill).min });
-  }, [forfeit, skill, ctx, dispatch]);
+    const score = skill ? scoreRange(ctx, skill).min : placeForfeit;
+    if (score !== undefined) dispatch({ type: 'minigameFinish', score });
+  }, [forfeit, skill, placeForfeit, ctx, dispatch]);
   if (!run || run.phase.kind !== 'minigame') return null;
   const ph = run.phase;
   const db = ctx.content.db;
@@ -119,6 +132,11 @@ export function MinigameScreen() {
         <Memory cards={setup.cards} finish={finish} />
       ) : setup.game === 'bones' ? (
         <Bones rolls={setup.rolls} rolled={st.rolled ?? 0} pot={st.pot ?? 0} bones={st.bones ?? 0} />
+      ) : isPlaceGame(setup.game) ? (
+        (() => {
+          const Play = PLACE_UI[setup.game].Play;
+          return <Play ph={ph} finish={finish} />;
+        })()
       ) : null;
   } else if (st.stage === 'done') {
     const paid = st.paid;
@@ -133,7 +151,44 @@ export function MinigameScreen() {
             : 'You lose. It cost you no health.');
     body = (
       <>
-        <p className="event-result">{verdict}</p>
+        <p
+          className={`event-result ${(paid?.gold ?? 0) > 0 || st.joined || st.prizes?.length ? 'is-gain' : (paid?.gold ?? 0) < 0 || st.outcome === 'lost' ? '' : 'is-even'}`}
+        >
+          {verdict}
+        </p>
+        {paid && paid.gold < 0 ? (
+          <p className="place-note">
+            It cost you{' '}
+            <span className="loss">
+              −<Gold amount={-paid.gold} size={18} />
+            </span>
+            .
+          </p>
+        ) : null}
+        {st.prizes && st.prizes.length > 0 && (
+          <div className="place-row">
+            {st.prizes.map((id, i) =>
+              db.units[id] ? (
+                <figure key={i} className="place-unit" style={rarityVars(id)}>
+                  <RarityRibbon def={id} />
+                  <UnitPortrait def={id} size={64} animate={false} />
+                  <figcaption>
+                    <b>{db.units[id]?.name}</b>
+                    <span>joins you</span>
+                  </figcaption>
+                </figure>
+              ) : (
+                <figure key={i} className="place-unit">
+                  <ItemIcon id={id} size={56} />
+                  <figcaption>
+                    <b>{db.items[id]?.name}</b>
+                    <span>yours</span>
+                  </figcaption>
+                </figure>
+              ),
+            )}
+          </div>
+        )}
         {paid && (paid.gold > 0 || paid.item) ? (
           <p className="place-note">
             You take {paid.gold > 0 && <Gold amount={paid.gold} size={18} />}
@@ -165,10 +220,16 @@ export function MinigameScreen() {
         Continue
       </button>
     );
-  } else if (st.stage === 'intro' && (isSkillGame(setup.game) || setup.game === 'bones')) {
+  } else if (
+    st.stage === 'intro' &&
+    (isSkillGame(setup.game) || setup.game === 'bones' || isPlaceGame(setup.game))
+  ) {
     const prize = setup.game === 'memory' ? setup.prize : null;
+    const risk = isPlaceGame(setup.game) ? PLACE_UI[setup.game].risk?.(cfg) : undefined;
     const fee = setup.game === 'memory' ? cfg.memory.fee : 0;
-    const bar = playBlocked(ctx, setup.game, run.gold);
+    const bar = isPlaceGame(setup.game)
+      ? (rulesOf(setup.game).blocked?.(ctx, run.gold) ?? null)
+      : playBlocked(ctx, setup.game, run.gold);
     // Play and Leave as a hand of cards, like an event's choices (spec 0090): a click plays at once.
     body = (
       <div className="hand-wrap">
@@ -202,6 +263,12 @@ export function MinigameScreen() {
                     </span>
                   )}
                 </span>
+                {risk && (
+                  <span className="hand-risk">
+                    <span className="hand-risk-k">It can cost</span>
+                    <span className="hand-risk-v">{risk}</span>
+                  </span>
+                )}
                 {fee > 0 && (
                   <span className="hand-risk">
                     <span className="hand-risk-k">It costs</span>
@@ -305,6 +372,7 @@ type Cfg = GameCtx['config']['places']['minigame'];
 
 /** What a panel game pays, in a line for its intro (spec 0110). */
 function panelReward(ph: MinigamePhase, cfg: Cfg): string {
+  if (isPlaceGame(ph.game)) return PLACE_UI[ph.game].reward(cfg);
   switch (ph.game) {
     case 'archery':
       return `Pays ${cfg.archery.goldPerHit} gold a hit, up to ${cfg.maxGold}.`;
@@ -321,6 +389,7 @@ function panelReward(ph: MinigamePhase, cfg: Cfg): string {
 
 /** How a panel game ended, in a line; null for the warband games. */
 function panelVerdict(ph: MinigamePhase, cfg: Cfg): string | null {
+  if (isPlaceGame(ph.game)) return PLACE_UI[ph.game].verdict(ph, cfg);
   const st = ph.state;
   switch (ph.game) {
     case 'archery':

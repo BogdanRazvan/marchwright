@@ -1,7 +1,8 @@
 import type { GameCtx } from '../context';
 import { RNG_STREAMS } from '../rng';
 import { upgradeSiege } from './siege';
-import { RUN_STATE_VERSION, type RunState, type SaveFile } from './types';
+import { isPlaceGame, PLACE_GAME_IDS, rulesOf } from '../minigames/placeGames';
+import { RUN_STATE_VERSION, type PlaceGame, type RunState, type SaveFile } from './types';
 
 export function serializeSave(run: RunState, savedAt: number): string {
   const file: SaveFile = { version: RUN_STATE_VERSION, savedAt, run };
@@ -81,14 +82,7 @@ const PHASES = new Set([
   'ended',
 ]);
 
-const MINIGAME_KINDS = new Set([
-  'wager',
-  'pit',
-  'archery',
-  'bones',
-  'memory',
-  'catapult',
-]);
+const MINIGAME_KINDS = new Set(['wager', 'pit', 'archery', 'bones', 'memory', 'catapult', ...PLACE_GAME_IDS]);
 
 /** Structural and referential checks: enough to guarantee the UI and reducer won't crash on it. */
 function checkRun(ctx: GameCtx, v: unknown): string | null {
@@ -214,7 +208,11 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
       memory: () => true,
       catapult: () => num(su.target) && list(su.wind, num),
     };
-    if (!(fine[String(su.game)]?.() ?? false)) return 'minigame setup';
+    const placeOk = isPlaceGame(String(su.game)) && rulesOf(su.game as PlaceGame).setupOk(su, ctx);
+    if (!placeOk && !(fine[String(su.game)]?.() ?? false)) return 'minigame setup';
+    const st = mg.state;
+    if (isObj(st) && (['moves', 'prizes'] as const).some((k) => st[k] !== undefined && !Array.isArray(st[k])))
+      return 'minigame state';
     if (!isObj(mg.state) || !['intro', 'playing', 'done'].includes(String(mg.state.stage)))
       return 'minigame state';
     // Spec 0105: a pit draft in progress must name picks inside the table.

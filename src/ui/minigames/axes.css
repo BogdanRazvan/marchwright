@@ -1,0 +1,57 @@
+/* Axe Throw (spec 0111): the turning log and its axes. */
+.axes-field {
+  max-width: 300px;
+  cursor: crosshair;
+}
+.axes-field .log {
+  fill: #b48a5a;
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 2.5;
+}
+.axes-field .log-ring {
+  fill: none;
+  stroke: rgba(60, 38, 18, 0.45);
+  stroke-width: 1.4;
+}
+.axe .axe-handle {
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1.2;
+}
+.axe .axe-head {
+  stroke: var(--pm-ink, #2a1f12);
+  stroke-width: 1.4;
+}
+/* The rival's axes: dark wood, dark iron. Yours: pale wood, bright iron and a band on the grip. */
+.axe.rival .axe-handle {
+  fill: #4a3624;
+}
+.axe.rival .axe-head {
+  fill: #3a3530;
+}
+.axe.mine .axe-handle {
+  fill: #e8d2a6;
+}
+.axe.mine .axe-head {
+  fill: #d8d4cc;
+}
+.axe .axe-band {
+  fill: var(--pm-ink, #2a1f12);
+}
+.axe.clash .axe-handle,
+.axe.clash .axe-head {
+  fill: var(--pm-red, #8e2e1c);
+}
+.axes-aim {
+  fill: var(--pm-ink, #2a1f12);
+}
+.axes-tally .tally.bust {
+  display: grid;
+  place-items: center;
+  color: var(--pm-paper-hi, #fffaf0);
+  font-size: 14px;
+  line-height: 1;
+}
+/* A gain reads green; the miss keeps the ink red. */
+.axes-tally .tally.hit {
+  background: #2f6a2a;
+}

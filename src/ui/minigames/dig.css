@@ -1,0 +1,66 @@
+/* Spec 0111: the Treasure Dig. The UI draws on a fixed 1920 by 1080 stage scaled to the screen, so no width breakpoints. */
+.dig-play {
+  --dig-cell: 48px;
+}
+.dig-field {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #b98a4e 20%, var(--pm-paper-solid));
+  border: 1.5px solid var(--pm-edge);
+}
+.dig-cell {
+  width: var(--dig-cell);
+  height: var(--dig-cell);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.05;
+  color: var(--pm-ink);
+}
+.dig-turf {
+  border: 1.5px solid color-mix(in srgb, var(--heal) 45%, var(--pm-edge));
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--heal) 24%, var(--pm-paper-solid)) 0 5px,
+    color-mix(in srgb, var(--heal) 12%, var(--pm-paper-solid)) 5px 10px
+  );
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+}
+.dig-turf:hover {
+  border-color: var(--pm-ink);
+}
+.dig-turf:focus-visible {
+  outline: 3px solid var(--pm-red);
+  outline-offset: 2px;
+}
+.dig-cell.dug {
+  background: color-mix(in srgb, #b98a4e 36%, var(--pm-paper-solid));
+  border: 1.5px dashed var(--pm-edge);
+}
+.dig-cell.coin {
+  background: color-mix(in srgb, var(--gold) 26%, var(--pm-paper-solid));
+  border: 1.5px solid var(--gold);
+}
+.dig-cell.trap {
+  background: color-mix(in srgb, var(--pm-red) 14%, var(--pm-paper-solid));
+  border: 1.5px solid var(--pm-red);
+}
+.dig-cell .dig-gain,
+.dig-cell .loss {
+  font-size: 13px;
+}
+.dig-steps {
+  font-size: 17px;
+}
+.dig-gain {
+  color: var(--heal);
+  font-weight: 800;
+}

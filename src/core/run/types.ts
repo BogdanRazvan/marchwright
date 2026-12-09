@@ -7,7 +7,7 @@ import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 import type { Omen } from '../defs';
 
-export const RUN_STATE_VERSION = 18;
+export const RUN_STATE_VERSION = 19;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -35,8 +35,22 @@ export interface OwnedUnit {
 export type WarbandGame = 'wager' | 'pit';
 /** The panel minigames (spec 0059 step 6, spec 0110): quick games of skill or luck on a parchment panel. */
 export type PanelGame = 'archery' | 'bones' | 'memory' | 'catapult';
-/** Every minigame (spec 0059 steps 5 and 6). */
-export type MinigameKind = WarbandGame | PanelGame;
+/** The place games of spec 0111: each lives in its own file under `src/core/minigames/`. */
+export type PlaceGame =
+  | 'chests'
+  | 'dice'
+  | 'axes'
+  | 'soldiers'
+  | 'pigs'
+  | 'nim'
+  | 'auction'
+  | 'dig'
+  | 'tower'
+  | 'mirrors'
+  | 'stars'
+  | 'maze';
+/** Every minigame (spec 0059 steps 5 and 6, spec 0111). */
+export type MinigameKind = WarbandGame | PanelGame | PlaceGame;
 /** Panel games played for a score the UI reports (spec 0059 step 6); the others go step by step. */
 export type SkillGame = Exclude<PanelGame, 'bones'>;
 
@@ -68,7 +82,82 @@ export type MinigameSetup =
   /** Memory of the fallen: 12 face down cards (6 unit pairs), and the unit all 6 pairs win. */
   | { readonly game: 'memory'; readonly cards: readonly UnitId[]; readonly prize: UnitId | null }
   /** Catapult: the target's distance (0 to 1 of the range) and each shot's wind. */
-  | { readonly game: 'catapult'; readonly target: number; readonly wind: readonly number[] };
+  | { readonly game: 'catapult'; readonly target: number; readonly wind: readonly number[] }
+  | PlaceGameSetup;
+
+/** What each spec 0111 game rolled on arrival. Cells on a square grid count row by row from 0. */
+export type PlaceGameSetup =
+  /** Six chests: which one (0 to 5) is the mimic. */
+  | { readonly game: 'chests'; readonly mimic: number }
+  /** Knucklebones: each round's dice, yours and the keeper's, and what each of your dice turns up if rerolled. */
+  | {
+      readonly game: 'dice';
+      readonly rounds: readonly {
+        readonly you: readonly number[];
+        readonly keeper: readonly number[];
+        readonly reroll: readonly number[];
+      }[];
+    }
+  /** Axe throw: the rival axes already stuck (degrees round the log) and each throw's turn time in ms. */
+  | { readonly game: 'axes'; readonly stuck: readonly number[]; readonly periods: readonly number[] }
+  /** Odd soldier: each round's odd soldier (0 to 11), what differs on it, and the round's base look. */
+  | {
+      readonly game: 'soldiers';
+      readonly rounds: readonly { readonly odd: number; readonly detail: string; readonly look: number }[];
+    }
+  /** Pig race: the pigs and their odds, each pig's pace for every second of the race, and the winner. */
+  | {
+      readonly game: 'pigs';
+      readonly pigs: readonly { readonly name: string; readonly odds: number }[];
+      readonly paces: readonly (readonly number[])[];
+      readonly winner: number;
+    }
+  /** Dragon's pile: the coins in the pile, and for each dragon turn whether it slips. */
+  | { readonly game: 'nim'; readonly pile: number; readonly slips: readonly boolean[] }
+  /** Sealed auction: the lots (an item or a unit each) and each rival's sealed bids, one per lot. */
+  | {
+      readonly game: 'auction';
+      readonly lots: readonly { readonly kind: 'item' | 'unit'; readonly id: string }[];
+      readonly rivals: readonly { readonly name: string; readonly bids: readonly number[] }[];
+    }
+  /** Treasure dig: the chest's cell, coin cells, and trap cells with the gold each costs. */
+  | {
+      readonly game: 'dig';
+      readonly chest: number;
+      readonly coins: readonly number[];
+      readonly traps: readonly { readonly cell: number; readonly gold: number }[];
+    }
+  /** Tower stack: each stone's slide time across in ms. */
+  | { readonly game: 'tower'; readonly periods: readonly number[] }
+  /**
+   * Beacon mirrors: the beacon's edge cell and heading (0 up, 1 right, 2 down, 3 left), the towers' cells,
+   * stone walls, the mirrors (0 is /, 1 is \) and the turns allowed.
+   */
+  | {
+      readonly game: 'mirrors';
+      readonly size: number;
+      readonly beacon: { readonly cell: number; readonly dir: number };
+      readonly towers: readonly number[];
+      readonly walls: readonly number[];
+      readonly mirrors: readonly { readonly cell: number; readonly dir: number }[];
+      readonly turns: number;
+    }
+  /** Star map: every star (0 to 1 of the sky), the sign's stars in drawing order, and how long it shows. */
+  | {
+      readonly game: 'stars';
+      readonly stars: readonly { readonly x: number; readonly y: number }[];
+      readonly path: readonly number[];
+      readonly showMs: number;
+    }
+  /** Tilt maze: rows of the grid ('#' wall, '.' floor), the marble's start, the exit, coins and tilts allowed. */
+  | {
+      readonly game: 'maze';
+      readonly rows: readonly string[];
+      readonly start: number;
+      readonly exit: number;
+      readonly coins: readonly number[];
+      readonly tilts: number;
+    };
 
 /** Where a minigame stands (spec 0059 step 5). */
 export interface MinigameState {
@@ -86,7 +175,19 @@ export interface MinigameState {
   readonly bones?: number;
   /** Memory: the unit that joined, when all pairs were found. */
   readonly joined?: UnitId;
-  /** How it ended, and what it paid (gold counts a won bet's stake back). */
+  /**
+   * Spec 0111 games played in the core, one `minigameMove` at a time: the moves made so far (a dig's cells,
+   * a duel's rerolls, the coins each side took, the bids), and what the game keeps between them.
+   */
+  readonly moves?: readonly number[];
+  /** The pig race: the pig backed (an index) and the stake taken. */
+  readonly pick?: number;
+  readonly stake?: number;
+  /** Gold won or lost so far in a game that pays as it goes (the dig, the auction's spend). */
+  readonly net?: number;
+  /** What the game gave besides gold: items and units (the auction's lots won). */
+  readonly prizes?: readonly string[];
+  /** How it ended, and what it paid (gold counts a won bet's stake back; below 0 when the visit cost gold). */
   readonly outcome?: 'won' | 'lost' | 'refund' | 'stopped';
   readonly paid?: { readonly gold: number; readonly item: ItemId | null };
 }
@@ -566,6 +667,11 @@ export type PlayerAction =
   | { readonly type: 'minigameFinish'; readonly score: number }
   /** Bones' next move (spec 0110): `roll` or `stop`. */
   | { readonly type: 'minigameStep'; readonly choice: 'roll' | 'stop' }
+  /**
+   * A spec 0111 game's move, played in the core: a cell dug, a die rerolled, coins taken, a bid, a pig
+   * backed (`move` the pig, `amount` the stake). Each game's file says what its numbers mean.
+   */
+  | { readonly type: 'minigameMove'; readonly move: number; readonly amount?: number }
   | { readonly type: 'leaveNode' };
 
 export type ActionResult =
