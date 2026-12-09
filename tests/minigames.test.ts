@@ -227,11 +227,11 @@ describe('the panel games (AC-5.1)', () => {
     }
   });
 
-  it('archery: 1 gold a hit, capped; enough targets for every paid hit and 5 misses, each faster', () => {
+  it('archery: 1 gold a hit, capped; enough targets for every paid hit and 3 misses, each faster', () => {
     const s = play('archery');
     expect(err(s, { type: 'minigameChoose', choice: 'leave' })).toMatch(/Finish/);
     const shots = setupFor(s, 'archery').shots;
-    expect(cfg.archery.lives).toBe(5);
+    expect(cfg.archery.lives).toBe(3);
     expect(shots.length).toBe(cfg.maxGold + cfg.archery.lives);
     for (let i = 1; i < shots.length; i++)
       expect(shots[i]!.speed).toBeGreaterThan(shots[i - 1]!.speed - 0.31);

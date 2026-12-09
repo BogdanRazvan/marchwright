@@ -5,7 +5,7 @@ export const minigameConfig: MinigameConfig = {
   maxGold: 18,
   wager: { bets: [5, 10, 15], multMin: 1.2, multMax: 3 },
   // Spec 0110: the four panel games.
-  archery: { lives: 5, window: 0.06, goldPerHit: 1 },
+  archery: { lives: 3, window: 0.06, goldPerHit: 1 },
   bones: {
     faces: [{ gold: 1 }, { gold: 2 }, { gold: 2 }, { bones: 1 }, { gold: 3, bones: 1 }, { bones: 2 }],
     bust: 3,

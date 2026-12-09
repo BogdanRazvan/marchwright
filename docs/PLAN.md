@@ -3280,3 +3280,7 @@ balance change.
 | Run win rate | 39.4% | 38.8% |
 | Act 1 cleared | 50.4% | 48.4% |
 | Act 2 cleared, of those who reached it | 78.2% | 80.2% |
+
+## Change: archery 3 lives (2026-12-09, spec 0110)
+
+- The archery range ends on the third miss instead of the fifth (`minigameConfig.archery.lives` 5 → 3).

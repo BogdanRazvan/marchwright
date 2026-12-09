@@ -20,7 +20,8 @@ The wager game stays at the Fighting Pit (spec 0105).
   three gold, 2 bones. You can stop at any time but getting 3 bones loses you all the money."
 - Memory: "keep it as it is now, but you get 1 gold per pair and you pay two gold to enter."
 - Catapult: "keep as it is but if you get a single shot in you win 5 gold and the game stops."
-- Assumed: archery's 5 lives are misses. You shoot until the fifth miss; each target is a little faster
+- Later (2026-12-09): "archery range to have only 3 lives instead of 5". `archery.lives` is 3.
+- Assumed: archery's lives are misses. You shoot until the last miss; each target is a little faster
   than the last, and the place's cap (`maxGold`, 18) still bounds the pay.
 - Assumed: the catapult keeps its 3 stones; three misses pay nothing, and the old component prize for 3
   hits is gone.
@@ -29,7 +30,7 @@ The wager game stays at the Fighting Pit (spec 0105).
 
 ## Rules (config: `minigameConfig` in `src/content/minigames.ts`)
 
-- Archery `{ lives: 5, window, goldPerHit: 1 }`: `maxGold + lives` targets are rolled; the score is hits.
+- Archery `{ lives: 3, window, goldPerHit: 1 }`: `maxGold + lives` targets are rolled; the score is hits.
 - Bones `{ faces, bust: 3, maxGold: 10 }`: each face adds its gold to the pot and its bones to the pile;
   3 bones lose the pot, a pot of 10 ends it and pays 10; stop pays the pot.
 - Memory `{ pairs: 6, tries: 10, goldPerPair: 1, fee: 2 }`: the fee is taken when you sit down.
