@@ -33,7 +33,7 @@ export const detours: Record<string, DetourDef> = {
     id: 'lost_recruit',
     title: 'A lost recruit',
     story:
-      'A young fighter sits by a dead fire, separated from a warband that never came back. The {class} asks to walk with you.',
+      'A lone {class} sits by a dead fire, separated from a warband that never came back. The {class} asks to walk with you.',
     good: true,
     outcomes: [{ kind: 'randomUnit', cost: 1 }],
   },
