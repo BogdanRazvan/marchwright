@@ -7,11 +7,14 @@ import { useFitScreen } from '../fit';
  * the map behind it.
  */
 export function MapDialog({
+  banner,
   title,
   lede,
   className = '',
   children,
 }: {
+  /** A band across the dialog's top edge, above the title (the treasure chest's rarity). */
+  banner?: ReactNode;
   title: ReactNode;
   lede: ReactNode;
   className?: string;
@@ -28,6 +31,7 @@ export function MapDialog({
         aria-modal="true"
         aria-labelledby={id}
       >
+        {banner}
         <header className="event-top">
           <h1 id={id}>{title}</h1>
           <p className="event-text">{lede}</p>

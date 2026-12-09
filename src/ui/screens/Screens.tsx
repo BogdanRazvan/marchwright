@@ -1,24 +1,26 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import {
   canAcquire,
   hoardAtStake,
   teamTraits,
   traitsOf,
   currentAct,
-  type ItemId,
+  describe,
+  type EventChoice,
   type PlayerAction,
   type Slot,
   type UnitId,
 } from '../../core';
 import { BoardEditor } from '../components/BoardEditor';
+import { ChoiceHand } from '../components/ChoiceHand';
 import { FightFlag } from '../components/FightFlag';
 import { FightEventChip, FightEventDialog } from '../components/FightEventDialog';
 import { Gold, Icon } from '../components/Icon';
-import { ItemIcon, ItemTooltip, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
+import { ItemIcon, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
 import { MapDialog } from '../components/MapDialog';
-import { Tip } from '../components/Tip';
 import { useGame } from '../store';
 import { tierNames } from '../theme';
+import { formatMods } from '../format';
 import { lineOf } from '../hoverLine';
 
 /** Hint shown on offers that would evolve. */
@@ -217,80 +219,65 @@ function buyAt(action: PlayerAction, slot: Slot | null): void {
   if (!same) g.dispatch({ type: 'moveUnit', uid: fresh.uid, to: slot });
 }
 
-function ItemOffer({
-  id,
-  onClick,
-  price,
-  disabled,
-  sold,
-  index = 0,
-}: {
-  id: ItemId;
-  onClick: () => void;
-  price?: number;
-  disabled?: boolean;
-  sold?: boolean;
-  index?: number;
-}) {
-  const { ctx } = useGame();
-  const it = ctx.content.db.items[id];
-  return (
-    <Tip content={<ItemTooltip id={id} />}>
-      <button
-        className={`item-card t${it?.tier ?? 1} ${sold ? 'spent' : ''}`}
-        onClick={onClick}
-        disabled={disabled}
-        style={{ '--i': index } as CSSProperties}
-      >
-        <span className="ic-setting">
-          <ItemIcon id={id} size={84} tip={false} />
-        </span>
-        <span className="card-name">{it?.name}</span>
-        <span className="ic-kind">{(it?.tier ?? 1) === 1 ? 'Component' : `Tier ${it?.tier}`}</span>
-        {price !== undefined && (
-          <span className="card-footer">
-            <span className="price">
-              <Gold amount={price} size={18} />
-            </span>
-          </span>
-        )}
-        {sold && <span className="uc-stamp">Sold</span>}
-      </button>
-    </Tip>
-  );
-}
-
 export function TreasureScreen() {
-  const { run, dispatch } = useGame();
+  const { ctx, run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'treasure') return null;
   const { rarity, items, gold } = run.phase;
   const name = tierNames[rarity - 1] ?? 'Common';
-  // Spec 0106: the chest's rarity names it; take one of its items or its gold pile.
+  const weights = ctx.config.places.treasure.rarityWeights;
+  const odds = Math.round((100 * (weights[rarity - 1] ?? 0)) / weights.reduce((a, b) => a + b, 0));
+  // Design pick L (2026-12-09): the chest's items and gold as event choice cards, each printing what the
+  // item does, under a band that says how rare the roll was.
+  const choices: EventChoice[] = [
+    ...items.map((id) => {
+      const it = ctx.content.db.items[id];
+      const mods = it ? formatMods(it.stats).join(', ') : '';
+      const text =
+        it && it.tier > 1
+          ? describe(it.description, it, 'triggers', { level: 1, ailments: ctx.config.ailments })
+          : '';
+      const detail = [mods, text].filter(Boolean).join('. ');
+      return {
+        label: `Take the ${it?.name ?? id}${detail ? `: ${detail}` : ''}`,
+        result: '',
+        outcomes: [{ kind: 'item' as const, item: id }],
+        reward: { item: id },
+      };
+    }),
+    {
+      label: `Take ${gold} gold`,
+      result: '',
+      outcomes: [{ kind: 'gold' as const, amount: gold }],
+      reward: { gold },
+    },
+  ];
   return (
     <MapDialog
+      banner={
+        <div className={`chest-band chest-t${rarity}`}>
+          <span className="chest-pips" role="img" aria-label={`Rarity ${rarity} of 4`}>
+            {[1, 2, 3, 4].map((k) => (
+              <i key={k} className={k <= rarity ? 'on' : ''} />
+            ))}
+          </span>
+          <span>
+            <b>{name}</b> · {odds}% of chests
+          </span>
+        </div>
+      }
       title={`${name} chest`}
       lede={`A cache left by an earlier warband. Take one ${name.toLowerCase()} item, or the gold.`}
       className={`treasure-dialog chest-t${rarity}`}
     >
-      <div className="offers treasure-offers">
-        {items.map((id, i) => (
-          <ItemOffer key={id} id={id} index={i} onClick={() => dispatch({ type: 'pickItem', index: i })} />
-        ))}
-        <button
-          className={`item-card t${rarity} treasure-gold`}
-          style={{ '--i': items.length } as CSSProperties}
-          onClick={() => dispatch({ type: 'takeTreasureGold' })}
-        >
-          <span className="ic-setting">
-            <Icon name="coin" size={84} />
-          </span>
-          <span className="card-name">
-            <Gold amount={gold} size={22} />
-          </span>
-          <span className="ic-kind">Gold pile</span>
-        </button>
-      </div>
-      <button className="btn" onClick={() => dispatch({ type: 'leaveNode' })}>
+      <ChoiceHand
+        choices={choices}
+        blocked={() => null}
+        onPlay={(i) =>
+          dispatch(i < items.length ? { type: 'pickItem', index: i } : { type: 'takeTreasureGold' })
+        }
+        onWalkAway={() => dispatch({ type: 'leaveNode' })}
+      />
+      <button className="btn treasure-leave" onClick={() => dispatch({ type: 'leaveNode' })}>
         Leave it
       </button>
     </MapDialog>

@@ -3213,3 +3213,12 @@ side path opens with a rest alone. Old saves are dropped (version 17).
 - Taking a choice that gives nothing (only the emptied hoard's "March on", spec 0107) now returns
   straight to the map instead of showing "You leave the empty vault behind" with a Continue button.
   The rule lives in `eventChoose`: no outcomes and no payment means no result to show.
+
+## Change: treasure dialog, design pick L (2026-12-09)
+
+- From the design-suggestions round for the treasure dialog: option L (a rarity band) with the event
+  choice cards in place of item cards. A band across the top shows the rarity pips and its odds
+  ("Legendary · 3% of chests", from `rarityWeights`); the items and the gold pile are a `ChoiceHand`,
+  each item card printing its stats and effect, so nothing needs a hover to compare.
+- `MapDialog` takes an optional `banner` above its title. `ItemOffer` and the old `.treasure-offers` styles
+  are gone (only the treasure used them).

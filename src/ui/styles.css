@@ -4444,27 +4444,50 @@ h3 {
 }
 
 /* ---------- treasure ---------- */
-.treasure-offers {
-  gap: 34px;
-}
-.treasure-offers .item-card {
-  width: 230px;
-  padding-top: 22px;
-}
-/* Spec 0106: the gold pile sits beside the chest's items, as one more card. */
-.treasure-gold .card-name {
-  font-size: 26px;
-  font-weight: 800;
-}
-.treasure-offers {
-  flex-wrap: wrap;
+/* Design pick L (2026-12-09): a band across the top says how rare the chest is; its contents are a hand of
+   choice cards (ChoiceHand), each printing what the item does. */
+.chest-band {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 12px;
+  margin: -28px -36px 0;
+  padding: 10px 24px;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom: 1px solid var(--pm-edge);
+  color: var(--pm-ink);
+  font-size: 18px;
 }
-.treasure-offers .ic-setting {
-  width: 150px;
-  height: 150px;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(255, 210, 110, 0.3), transparent 65%), rgba(74, 53, 33, 0.14);
+.chest-band.chest-t1 {
+  background: #ddd3c0;
+}
+.chest-band.chest-t2 {
+  background: #b9d5ec;
+}
+.chest-band.chest-t3 {
+  background: #e2c9ef;
+}
+.chest-band.chest-t4 {
+  background: #f0c574;
+}
+.chest-pips {
+  display: inline-flex;
+  gap: 6px;
+}
+.chest-pips i {
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border: 1.5px solid var(--pm-ink);
+}
+.chest-pips i.on {
+  background: var(--pm-ink);
+}
+.treasure-leave {
+  align-self: center;
 }
 
 /* ---------- recipes ---------- */
