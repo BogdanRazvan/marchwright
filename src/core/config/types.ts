@@ -332,8 +332,6 @@ export interface MinigameConfig {
     readonly multMin: number;
     readonly multMax: number;
   };
-  /** Archery range (spec 0110): shoot until `lives` misses; each hit pays `goldPerHit`; the hit window either side of the line (share of the lane). */
-  readonly archery: { readonly lives: number; readonly window: number; readonly goldPerHit: number };
   /**
    * Bones (spec 0110): each face adds gold and bones; `bust` bones lose the pot; the pot pays up to `maxGold`
    * (this game's own cap).

@@ -580,9 +580,6 @@ function pitStep(
 
 /** Bones (spec 0110): the bot stops on this pot, or as soon as 2 bones show. */
 const BONES_STOP = 6;
-/** Archery: the bot's chance to hit the first target, less `ARCHERY_FADE` for each faster one after. */
-const ARCHERY_EYE = 0.85;
-const ARCHERY_FADE = 0.03;
 /** Catapult: the bot's chance to land one of its stones. */
 const CATAPULT_EYE = 0.7;
 /** Memory: the bot finds this share of the pairs, give or take `SKILL_SPREAD` of it. */
@@ -590,8 +587,7 @@ const SKILL_AT = 0.7;
 const SKILL_SPREAD = 0.15;
 
 /**
- * A panel minigame (spec 0110), each modelled with a seeded roll: archery shoots until its lives run out,
- * the catapult lands a stone or not, memory scores around 70% of the pairs (when it has the fee), bones
+ * A panel minigame (spec 0110), each modelled with a seeded roll: the catapult lands a stone or not, memory scores around 70% of the pairs (when it has the fee), bones
  * rolls until a pot of 6 or 2 bones.
  */
 function panelStep(ctx: GameCtx, s: RunState): RunState {
@@ -610,18 +606,13 @@ function panelStep(ctx: GameCtx, s: RunState): RunState {
     return act(ctx, s, { type: 'minigameStep', choice: stop && (st.rolled ?? 0) > 0 ? 'stop' : 'roll' });
   }
   if (!isSkillGame(setup.game)) return s;
-  let score = 0;
-  if (setup.game === 'archery') {
-    let lives = cfg.archery.lives;
-    for (let i = 0; i < setup.shots.length && lives > 0; i++) {
-      if (rng.chance(Math.max(0.1, ARCHERY_EYE - i * ARCHERY_FADE))) score++;
-      else lives--;
-    }
-  } else if (setup.game === 'catapult') score = rng.chance(CATAPULT_EYE) ? 1 : 0;
-  else {
-    const { min, max } = scoreRange(ctx, setup.game);
-    score = Math.round(min + (SKILL_AT + (rng.next() * 2 - 1) * SKILL_SPREAD) * (max - min));
-  }
+  const { min, max } = scoreRange(ctx, setup.game);
+  const score =
+    setup.game === 'catapult'
+      ? rng.chance(CATAPULT_EYE)
+        ? 1
+        : 0
+      : Math.round(min + (SKILL_AT + (rng.next() * 2 - 1) * SKILL_SPREAD) * (max - min));
   return act(ctx, s, { type: 'minigameFinish', score });
 }
 

@@ -3302,3 +3302,15 @@ balance change.
 | Run win rate | 38.8% | 40.0% |
 | Act 1 cleared | 48.4% | 51.8% |
 | Act 2 cleared, of those who reached it | 80.2% | 77.2% |
+
+## Change: archery range removed (2026-12-09, spec 0111)
+
+- The archery range is gone with its panel, config and bot model; the Game place rolls from 15 games.
+  Saves move to version 20.
+- **Before and after** (`npm run sim -- --runs 500`; the shift is within the sim's run to run noise):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 40.0% | 37.6% |
+| Act 1 cleared | 51.8% | 49.2% |
+| Act 2 cleared, of those who reached it | 77.2% | 76.4% |

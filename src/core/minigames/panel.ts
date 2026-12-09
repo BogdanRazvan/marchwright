@@ -1,5 +1,5 @@
 /**
- * The panel minigames (spec 0059 step 6, cut to four by spec 0110): archery, bones, memory and the catapult.
+ * The panel minigames (spec 0059 step 6, cut to three by specs 0110 and 0112): bones, memory and the catapult.
  * Everything random (target paths, wind, dice, cards) is rolled from the `minigames` stream on arrival and
  * kept in the phase. Skill games report a score (`minigameFinish`), clamped here and paid by the game's
  * rule; bones goes one roll at a time (`minigameStep`). None costs health or a unit.
@@ -13,8 +13,8 @@ import { canJoin, joinUnit } from '../run/roster';
 import { mut, stream } from '../run/stream';
 import type { MinigamePhase, MinigameSetup, MinigameState, PanelGame, Phase, SkillGame } from '../run/types';
 
-export const PANEL_GAMES: readonly PanelGame[] = ['archery', 'bones', 'memory', 'catapult'];
-export const SKILL_GAMES: readonly SkillGame[] = ['archery', 'memory', 'catapult'];
+export const PANEL_GAMES: readonly PanelGame[] = ['bones', 'memory', 'catapult'];
+export const SKILL_GAMES: readonly SkillGame[] = ['memory', 'catapult'];
 
 export const isPanelGame = (g: string): g is PanelGame => (PANEL_GAMES as readonly string[]).includes(g);
 export const isSkillGame = (g: string): g is SkillGame => (SKILL_GAMES as readonly string[]).includes(g);
@@ -22,25 +22,11 @@ export const isSkillGame = (g: string): g is SkillGame => (SKILL_GAMES as readon
 /** Two decimals, so a saved layout reads cleanly. */
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 
-/** Archery's targets: enough for every hit the cap pays plus every life, each a little faster. */
-export const archeryShots = (ctx: GameCtx): number => {
-  const cfg = ctx.config.places.minigame;
-  return Math.ceil(cfg.maxGold / cfg.archery.goldPerHit) + cfg.archery.lives;
-};
-
 /** A panel game's layout and rolls, from the `minigames` stream. */
 export function rollPanel(ctx: GameCtx, s: Draft, game: PanelGame, node: MapNode): MinigameSetup {
   const cfg = ctx.config.places.minigame;
   return stream(s, 'minigames', (r: Rng): MinigameSetup => {
     switch (game) {
-      case 'archery':
-        return {
-          game,
-          shots: Array.from({ length: archeryShots(ctx) }, (_, i) => ({
-            start: r2(r.next()),
-            speed: r2(0.5 + r.next() * 0.3 + i * 0.1),
-          })),
-        };
       case 'bones': {
         // Every face adds a gold or a bone, so this many rolls always reaches the cap or a bust.
         const n = cfg.bones.maxGold + cfg.bones.bust;
@@ -63,12 +49,10 @@ export function rollPanel(ctx: GameCtx, s: Draft, game: PanelGame, node: MapNode
   });
 }
 
-/** A skill game's score range: archery counts hits, memory pairs, catapult whether a stone landed. */
+/** A skill game's score range: memory counts pairs, catapult whether a stone landed. */
 export function scoreRange(ctx: GameCtx, game: SkillGame): { readonly min: number; readonly max: number } {
   const cfg = ctx.config.places.minigame;
   switch (game) {
-    case 'archery':
-      return { min: 0, max: archeryShots(ctx) };
     case 'memory':
       return { min: 0, max: cfg.memory.pairs };
     case 'catapult':
@@ -85,8 +69,6 @@ export function skillReward(
   const cfg = ctx.config.places.minigame;
   const cap = (g: number): number => Math.max(0, Math.min(cfg.maxGold, g));
   switch (game) {
-    case 'archery':
-      return { gold: cap(score * cfg.archery.goldPerHit), unit: false };
     case 'memory':
       return { gold: cap(score * cfg.memory.goldPerPair), unit: score >= cfg.memory.pairs };
     case 'catapult':

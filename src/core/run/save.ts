@@ -82,7 +82,7 @@ const PHASES = new Set([
   'ended',
 ]);
 
-const MINIGAME_KINDS = new Set(['wager', 'pit', 'archery', 'bones', 'memory', 'catapult', ...PLACE_GAME_IDS]);
+const MINIGAME_KINDS = new Set(['wager', 'pit', 'bones', 'memory', 'catapult', ...PLACE_GAME_IDS]);
 
 /** Structural and referential checks: enough to guarantee the UI and reducer won't crash on it. */
 function checkRun(ctx: GameCtx, v: unknown): string | null {
@@ -192,10 +192,6 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     const su = mg.setup;
     const list = (x: unknown, ok: (e: unknown) => boolean): boolean => Array.isArray(x) && x.every(ok);
     const num = (e: unknown): boolean => typeof e === 'number' && Number.isFinite(e);
-    const nums =
-      (...keys: string[]) =>
-      (e: unknown): boolean =>
-        isObj(e) && keys.every((k) => num(e[k]));
     const team = (e: unknown): boolean => list(e, (u) => isObj(u) && !!ctx.content.db.units[String(u.def)]);
     const fine: Record<string, () => boolean> = {
       wager: () => list(su.sides, team) && list(su.power, num),
@@ -203,7 +199,6 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
         list(su.fighters, (u) => !!ctx.content.db.units[String(u)]) &&
         list(su.items, (i) => !!ctx.content.db.items[String(i)]) &&
         (su.first === 'you' || su.first === 'them'),
-      archery: () => list(su.shots, nums('start', 'speed')),
       bones: () => list(su.rolls, num),
       memory: () => true,
       catapult: () => num(su.target) && list(su.wind, num),

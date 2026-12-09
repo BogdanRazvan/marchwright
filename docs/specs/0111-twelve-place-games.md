@@ -54,7 +54,7 @@ Each game lives in its own files: rules in `src/core/minigames/<id>.ts`, its pan
 
 ## Acceptance criteria
 
-- AC-1: the place rolls from 16 games, each once before any repeats.
+- AC-1: the place rolls from 15 games (16 until the archery range was cut), each once before any repeats.
 - AC-2: every game's rules and pay above, tested in its own test file; no visit pays more than `maxGold`.
 - AC-3: saves are version 19; a save with a truncated setup of any game is dropped.
 - AC-4: the bot plays every game and full runs still finish; the sim is recorded before and after.

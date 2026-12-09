@@ -227,25 +227,6 @@ describe('the panel games (AC-5.1)', () => {
     }
   });
 
-  it('archery: 1 gold a hit, capped; enough targets for every paid hit and 3 misses, each faster', () => {
-    const s = play('archery');
-    expect(err(s, { type: 'minigameChoose', choice: 'leave' })).toMatch(/Finish/);
-    const shots = setupFor(s, 'archery').shots;
-    expect(cfg.archery.lives).toBe(3);
-    expect(shots.length).toBe(cfg.maxGold + cfg.archery.lives);
-    for (let i = 1; i < shots.length; i++)
-      expect(shots[i]!.speed).toBeGreaterThan(shots[i - 1]!.speed - 0.31);
-    expect(shots[shots.length - 1]!.speed).toBeGreaterThan(shots[0]!.speed + 1);
-    const seven = ok(s, { type: 'minigameFinish', score: 7 });
-    expect(seven.gold - s.gold).toBe(7);
-    expect(done(seven)).toMatchObject({ stage: 'done', outcome: 'won', score: 7 });
-    expect(ok(s, { type: 'minigameFinish', score: 99 }).gold - s.gold).toBe(cfg.maxGold);
-    const none = ok(s, { type: 'minigameFinish', score: -4 });
-    expect(done(none)).toMatchObject({ outcome: 'lost', paid: { gold: 0, item: null } });
-    expect(err(none, { type: 'minigameFinish', score: 3 })).toMatch(/Not playing/);
-    expect(err(s, { type: 'minigameFinish', score: Number.NaN })).toMatch(/score/);
-  });
-
   it('catapult: one hit wins 5 gold and nothing else; no hit pays nothing', () => {
     const s = play('catapult');
     const w = setupFor(s, 'catapult').wind;
@@ -336,7 +317,7 @@ describe('the panel games (AC-5.1)', () => {
   });
 
   it('a panel game in play saves and loads', () => {
-    for (const g of ['memory', 'bones', 'archery'] as const)
+    for (const g of ['memory', 'bones', 'catapult'] as const)
       expect(loadSave(ctx, serializeSave(play(g), 0)).ok).toBe(true);
   });
 });
@@ -356,16 +337,16 @@ describe('replays (AC-5.2)', () => {
   });
 
   it('another seed gives another layout', () => {
-    const a = setupOf(play('archery'));
+    const a = setupOf(play('catapult'));
     const s0 = newRun(ctx, 12);
-    const b = setupOf(play('archery', { seed: s0.seed, rng: s0.rng }));
+    const b = setupOf(play('catapult', { seed: s0.seed, rng: s0.rng }));
     expect(a).not.toEqual(b);
   });
 });
 
 describe('the roll of every game (AC-5.3, spec 0111)', () => {
   it('a visit per game in one run play each game once before any repeats', () => {
-    let s = arrive('archery', [strong(1, 3)], { seenMinigames: [] });
+    let s = arrive('catapult', [strong(1, 3)], { seenMinigames: [] });
     const seen: string[] = [];
     for (let i = 0; i < MINIGAMES.length; i++) {
       if (s.phase.kind !== 'minigame') throw new Error('not a minigame');
@@ -399,7 +380,6 @@ describe('review fixes (spec 0059 steps 4 to 6)', () => {
 
   it('a truncated minigame save is refused', () => {
     for (const [g, key] of [
-      ['archery', 'shots'],
       ['bones', 'rolls'],
       ['catapult', 'wind'],
     ] as const) {

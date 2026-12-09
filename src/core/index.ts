@@ -86,7 +86,7 @@ export {
 export { MINIGAMES } from './minigames';
 export { isPlaceGame, PLACE_GAMES, PLACE_GAME_IDS, rulesOf } from './minigames/placeGames';
 export type { PhaseOf, PlaceGameRules } from './minigames/placeRules';
-export { isSkillGame, scoreRange, skillReward, playBlocked, archeryShots } from './minigames/panel';
+export { isSkillGame, scoreRange, skillReward, playBlocked } from './minigames/panel';
 export { teamPower, unitPower } from './run/power';
 export { previewEquip, fusionTargets, craftOptions, itemAt, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';

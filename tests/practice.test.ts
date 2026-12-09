@@ -57,7 +57,7 @@ describe('practice runs', () => {
     const run = runBefore(ctx, 'minigame', 7);
     if (!run) throw new Error('no game place reached');
     const node = choices(run).find((id) => run.map.nodes[id]?.type === 'minigame')!;
-    for (const game of ['archery', 'bones'] as const) {
+    for (const game of ['catapult', 'bones'] as const) {
       const r = applyAction(ctx, onlyGameLeft(run, game), { type: 'chooseNode', node });
       expect(r.ok && r.state.phase.kind === 'minigame' && r.state.phase.game).toBe(game);
     }

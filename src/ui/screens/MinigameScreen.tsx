@@ -7,7 +7,6 @@ import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '
 import { stars } from '../format';
 import { useGame } from '../store';
 import { useFitScreen } from '../fit';
-import { Archery } from '../minigames/Archery';
 import { Bones, faceText } from '../minigames/Bones';
 import { Catapult } from '../minigames/Catapult';
 import { Memory } from '../minigames/Memory';
@@ -23,11 +22,6 @@ const BASE_GAMES = {
   wager: {
     title: 'The Wager Pit',
     rules: 'Two bands fight it out. Back one: the weaker side pays more if it wins.',
-  },
-  archery: {
-    title: 'The Archery Range',
-    rules:
-      'Loose as the moving target crosses the line. Each target is faster. Five misses and you are done.',
   },
   bones: {
     title: 'Bones',
@@ -124,9 +118,7 @@ export function MinigameScreen() {
     body = <p className="event-text">You walked away mid game. It counts as played.</p>;
   } else if (st.stage === 'playing') {
     body =
-      setup.game === 'archery' ? (
-        <Archery shots={setup.shots} finish={finish} />
-      ) : setup.game === 'catapult' ? (
+      setup.game === 'catapult' ? (
         <Catapult target={setup.target} wind={setup.wind} finish={finish} />
       ) : setup.game === 'memory' ? (
         <Memory cards={setup.cards} finish={finish} />
@@ -374,8 +366,6 @@ type Cfg = GameCtx['config']['places']['minigame'];
 function panelReward(ph: MinigamePhase, cfg: Cfg): string {
   if (isPlaceGame(ph.game)) return PLACE_UI[ph.game].reward(cfg);
   switch (ph.game) {
-    case 'archery':
-      return `Pays ${cfg.archery.goldPerHit} gold a hit, up to ${cfg.maxGold}.`;
     case 'bones':
       return `Pays the pot, up to ${cfg.bones.maxGold} gold. The die: ${cfg.bones.faces.map(faceText).join(', ')}.`;
     case 'memory':
@@ -392,8 +382,6 @@ function panelVerdict(ph: MinigamePhase, cfg: Cfg): string | null {
   if (isPlaceGame(ph.game)) return PLACE_UI[ph.game].verdict(ph, cfg);
   const st = ph.state;
   switch (ph.game) {
-    case 'archery':
-      return `${st.score ?? 0} hit${st.score === 1 ? '' : 's'} before your misses ran out.`;
     case 'catapult':
       return st.score ? 'A stone strikes the tower.' : 'Three stones, and the tower still stands.';
     case 'memory':

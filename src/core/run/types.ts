@@ -7,7 +7,7 @@ import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 import type { Omen } from '../defs';
 
-export const RUN_STATE_VERSION = 19;
+export const RUN_STATE_VERSION = 20;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -34,7 +34,7 @@ export interface OwnedUnit {
  */
 export type WarbandGame = 'wager' | 'pit';
 /** The panel minigames (spec 0059 step 6, spec 0110): quick games of skill or luck on a parchment panel. */
-export type PanelGame = 'archery' | 'bones' | 'memory' | 'catapult';
+export type PanelGame = 'bones' | 'memory' | 'catapult';
 /** The place games of spec 0111: each lives in its own file under `src/core/minigames/`. */
 export type PlaceGame =
   | 'chests'
@@ -71,11 +71,6 @@ export type MinigameSetup =
       readonly fighters: readonly UnitId[];
       readonly items: readonly ItemId[];
       readonly first: PitSide;
-    }
-  /** Archery (spec 0059 step 6): each shot's target, its start in the lane (0 to 1) and lane crossings a second. */
-  | {
-      readonly game: 'archery';
-      readonly shots: readonly { readonly start: number; readonly speed: number }[];
     }
   /** Bones (spec 0110): the die faces in the order they come up, indexes into `bones.faces`. */
   | { readonly game: 'bones'; readonly rolls: readonly number[] }
