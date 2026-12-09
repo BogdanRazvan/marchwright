@@ -561,10 +561,11 @@ export function TraitPanel({
   title?: string;
   side?: 'player' | 'enemy';
 }) {
+  // No synergy: no panel, so no title over an empty box.
+  if (traits.length === 0) return null;
   return (
     <div className={`trait-panel plate ${side ?? ''}`}>
       {title && <div className="panel-title">{title}</div>}
-      {traits.length === 0 && <div className="dim small">No synergies yet</div>}
       {traits.map((t) => {
         const def = ctx.content.db.traits[t.trait];
         if (!def) return null;
