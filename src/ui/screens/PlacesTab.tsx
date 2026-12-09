@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { applyAction, choices, type BranchFlavour, type NodeType } from '../../core';
 import { MINIGAMES } from '../../core/minigames';
 import type { MinigameKind } from '../../core/run/types';
-import { atSiegeFight, onlyGameLeft, runBefore, runToFork } from '../../tools/practice';
+import { atSiegeFight, onlyGameLeft, practiceCtx, runBefore, runToFork } from '../../tools/practice';
 import { SIEGE_STAGES } from '../../core';
 import { LEGEND_ORDER, nodeLabel, scoutLine, SIEGE_FIGHTS } from '../format';
 import { useGame } from '../store';
@@ -38,9 +38,10 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
         setMissing(type);
         return;
       }
-      // Straight in: the place is among the next picks; a toll it cannot pay leaves it on the map, lit.
+      // Straight in (a chest always legendary here): the place is among the next picks; a toll it cannot pay leaves it on the map, lit.
       const node = choices(run).find((id) => run.map.nodes[id]?.type === type);
-      const r = node !== undefined ? applyAction(ctx, run, { type: 'chooseNode', node }) : null;
+      const r =
+        node !== undefined ? applyAction(practiceCtx(ctx, type), run, { type: 'chooseNode', node }) : null;
       startPractice(r?.ok ? atSiegeFight(r.state, siegeFight) : run, node);
     }, 30);
   };

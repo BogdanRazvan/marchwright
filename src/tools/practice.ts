@@ -85,6 +85,23 @@ export function runBefore(ctx: GameCtx, type: NodeType, seed: number, tries = 12
   return s && type === 'hoard' ? withHoardsKept(s) : s;
 }
 
+/**
+ * The rules the testing area enters a place with: a chest is always legendary, so the rarest roll can be
+ * tried without luck. Everything else plays by the game's own numbers.
+ */
+export function practiceCtx(ctx: GameCtx, type: NodeType): GameCtx {
+  if (type !== 'treasure') return ctx;
+  const t = ctx.config.places.treasure;
+  const weights = t.rarityWeights.map((_, i) => (i === t.rarityWeights.length - 1 ? 1 : 0));
+  return {
+    ...ctx,
+    config: {
+      ...ctx.config,
+      places: { ...ctx.config.places, treasure: { ...t, rarityWeights: weights } },
+    },
+  };
+}
+
 /** The run with no hoard marked lost. */
 function withHoardsKept(s: RunState): RunState {
   const nodes = { ...s.map.nodes };

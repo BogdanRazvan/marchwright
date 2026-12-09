@@ -7,6 +7,7 @@ import {
   branchIsNext,
   onlyGameLeft,
   placeIsNext,
+  practiceCtx,
   runBefore,
   runToFork,
 } from '../src/tools/practice';
@@ -32,6 +33,19 @@ describe('practice runs', () => {
       if (!s) continue;
       expect(Object.values(s.map.nodes).some((n) => n.lost)).toBe(false);
     }
+  });
+
+  it('opens a legendary chest', { timeout: 60_000 }, () => {
+    const s = runBefore(ctx, 'treasure', 1);
+    expect(s).not.toBeNull();
+    const node = choices(s!).find((id) => s!.map.nodes[id]?.type === 'treasure')!;
+    const r = applyAction(practiceCtx(ctx, 'treasure'), s!, { type: 'chooseNode', node });
+    expect(r.ok).toBe(true);
+    const ph = r.ok ? r.state.phase : null;
+    expect(ph?.kind === 'treasure' ? ph.rarity : 0).toBe(4);
+    if (ph?.kind === 'treasure') for (const id of ph.items) expect(ctx.content.db.items[id]?.tier).toBe(4);
+    // Only the testing area: the game's own chest odds are untouched.
+    expect(practiceCtx(ctx, 'hoard')).toBe(ctx);
   });
 
   it('gives the same run for the same seed', () => {

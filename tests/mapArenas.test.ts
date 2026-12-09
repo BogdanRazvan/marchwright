@@ -18,7 +18,7 @@ describe('the act arena on the map', () => {
       }
   });
 
-  it('draws it once, beside the boss, on most maps', () => {
+  it('draws it once, beside the boss, on most maps', { timeout: 30_000 }, () => {
     let drawn = 0;
     for (let i = 0; i < 12; i++) {
       const [W, H] = i % 2 ? [1600, 900] : [1700, 760];

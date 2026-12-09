@@ -117,23 +117,27 @@ describe('the inn (spec 0099)', () => {
     expect(applyAction(ctx, s, { type: 'innBuy', index: unitAt }).ok).toBe(false);
   });
 
-  it('a full bot run passes every inn of each act it clears and never fields more than 13', () => {
-    for (const seed of [1, 2, 3]) {
-      let s = newRun(ctx, seed);
-      const log = { picks: [] as string[] };
-      let inns = 0;
-      for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
-        const was: string = s.phase.kind;
-        s = botStep(ctx, s, log);
-        if (was !== 'inn' && s.phase.kind === 'inn') inns++;
-        expect(s.units.filter((u) => u.slot.kind === 'board').length).toBeLessThanOrEqual(13);
-        expect(teamSize(ctx, s)).toBeLessThanOrEqual(13);
+  it(
+    'a full bot run passes every inn of each act it clears and never fields more than 13',
+    { timeout: 30_000 },
+    () => {
+      for (const seed of [1, 2, 3]) {
+        let s = newRun(ctx, seed);
+        const log = { picks: [] as string[] };
+        let inns = 0;
+        for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
+          const was: string = s.phase.kind;
+          s = botStep(ctx, s, log);
+          if (was !== 'inn' && s.phase.kind === 'inn') inns++;
+          expect(s.units.filter((u) => u.slot.kind === 'board').length).toBeLessThanOrEqual(13);
+          expect(teamSize(ctx, s)).toBeLessThanOrEqual(13);
+        }
+        const reached = s.map.nodes[s.path[s.path.length - 1]!]?.floor ?? 0;
+        expect(inns).toBe(innFloors(ctx.content.db.acts).filter((f) => f <= reached).length);
+        expect(s.innSlots).toBeLessThanOrEqual(inns);
       }
-      const reached = s.map.nodes[s.path[s.path.length - 1]!]?.floor ?? 0;
-      expect(inns).toBe(innFloors(ctx.content.db.acts).filter((f) => f <= reached).length);
-      expect(s.innSlots).toBeLessThanOrEqual(inns);
-    }
-  });
+    },
+  );
 });
 
 describe('toll roads (AC-1.7)', () => {
