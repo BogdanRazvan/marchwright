@@ -194,6 +194,7 @@ export const events: Record<string, EventDef> = {
     id: 'place_hoard',
     title: 'A Hoard',
     text: 'Behind the last of the guards lies what they kept. It is yours to take.',
+    lostText: 'The vault stands open and bare. Word of the fight you lost on this road came ahead of you.',
     choices: [],
     place: 'hoard',
     roll: { kind: 'hoard' },

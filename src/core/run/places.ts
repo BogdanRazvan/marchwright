@@ -94,8 +94,9 @@ function hoardChoices(ctx: GameCtx, s: State, r: Extract<PlaceRoll, { kind: 'hoa
   if (r.lost)
     return [
       {
-        label: 'March on',
-        result: 'The guards were warned by the fight you lost. The vault stands empty.',
+        // The card's text (after the colon) says why it is empty (spec 0107).
+        label: 'March on: you lost a fight on this detour, so the guards carried the hoard off',
+        result: 'You leave the empty vault behind.',
         outcomes: [],
       },
     ];

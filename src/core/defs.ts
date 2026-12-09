@@ -361,6 +361,8 @@ export interface EventDef {
   readonly id: EventId;
   readonly title: string;
   readonly text: string;
+  /** Shown instead of `text` at a hoard emptied by a lost fight on its detour (spec 0107). */
+  readonly lostText?: string;
   readonly choices: readonly EventChoice[];
   /** The place this event belongs to (spec 0059): only ever met there, never in an act's `eventPool`. */
   readonly place?: NodeType;

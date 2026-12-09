@@ -49,7 +49,13 @@ export function EventScreen() {
       >
         <header className="event-top">
           <h1 id="event-title">{ev.title}</h1>
-          <p className="event-text">{ph.rolled?.kind === 'band' ? bandText(ph.rolled) : ev.text}</p>
+          <p className="event-text">
+            {ph.rolled?.kind === 'band'
+              ? bandText(ph.rolled)
+              : ph.rolled?.kind === 'hoard' && ph.rolled.lost
+                ? (ev.lostText ?? ev.text)
+                : ev.text}
+          </p>
         </header>
         {ph.rolled && <PlaceRolled rolled={ph.rolled} run={run} />}
         {chosen ? (
