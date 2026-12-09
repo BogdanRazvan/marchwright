@@ -113,6 +113,7 @@ function hoardChoices(ctx: GameCtx, s: State, r: Extract<PlaceRoll, { kind: 'hoa
       label: `Take the ${ctx.content.db.items[id]?.name ?? id}`,
       result: take,
       outcomes: [{ kind: 'item', item: id }],
+      reward: { item: id },
     }));
   if (r.unit !== undefined) {
     const worth = (ctx.content.db.units[r.unit]?.cost ?? 1) * ctx.config.units.goldPerCost;
@@ -122,6 +123,7 @@ function hoardChoices(ctx: GameCtx, s: State, r: Extract<PlaceRoll, { kind: 'hoa
           label: `Free ${unitName(ctx, r.unit)}: they join your warband`,
           result: `${unitName(ctx, r.unit)} steps out of the hoard's cage and falls in with you.`,
           outcomes: [{ kind: 'recruit', unit: r.unit }],
+          reward: { unit: r.unit },
         },
       ];
     return [
@@ -129,11 +131,17 @@ function hoardChoices(ctx: GameCtx, s: State, r: Extract<PlaceRoll, { kind: 'hoa
         label: `Your warband is full: sell ${unitName(ctx, r.unit)}'s freedom for ${worth} gold`,
         result: take,
         outcomes: [{ kind: 'gold', amount: worth }],
+        reward: { gold: worth },
       },
     ];
   }
   return [
-    { label: `Take ${r.gold ?? 0} gold`, result: take, outcomes: [{ kind: 'gold', amount: r.gold ?? 0 }] },
+    {
+      label: `Take ${r.gold ?? 0} gold`,
+      result: take,
+      outcomes: [{ kind: 'gold', amount: r.gold ?? 0 }],
+      reward: { gold: r.gold ?? 0 },
+    },
   ];
 }
 

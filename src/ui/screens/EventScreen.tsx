@@ -148,19 +148,8 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
     return null;
   }
   if (rolled.kind === 'tower') return null;
-  // A hoard (spec 0060): show the unit it holds; gold and items are in the choices.
-  if (rolled.kind === 'hoard')
-    return rolled.unit ? (
-      <div className="place-row">
-        <figure className="place-unit" style={rarityVars(rolled.unit)}>
-          <RarityRibbon def={rolled.unit} />
-          <UnitPortrait def={rolled.unit} size={72} animate={false} />
-          <figcaption>
-            <b>{db.units[rolled.unit]?.name}</b>
-          </figcaption>
-        </figure>
-      </div>
-    ) : null;
+  // A hoard (spec 0060): its prize shows inside each choice card (the reward row).
+  if (rolled.kind === 'hoard') return null;
   const band = db.bands[rolled.band];
   const deal = band?.deal === 'trade' ? 'Offers in trade' : 'Would join you';
   // The band in three groups (spec 0090): the side that fights a duel, champion first; the rest; the offer.
