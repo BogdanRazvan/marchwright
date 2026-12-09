@@ -1439,6 +1439,38 @@
   min-width: 24px;
   min-height: 24px;
 }
+/* Each side's synergies in a row under its half, the same chips as in a fight. */
+.pit-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.pit-syn {
+  width: 100%;
+  min-width: 0;
+}
+.pit-syn .trait-chips,
+.pit-syn .trait-chips.enemy {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  align-content: flex-start;
+  max-height: none;
+  gap: 4px;
+}
+.pit-syn .trait-chips.enemy .trait-chip {
+  flex-direction: row;
+  padding: 0 10px 0 4px;
+}
+.pit-syn .trait-chip {
+  height: 32px;
+}
+.pit-syn .trait-chip img {
+  width: 26px;
+  height: 26px;
+}
 .pit-loose {
   display: flex;
   flex-wrap: wrap;

@@ -27,6 +27,7 @@ import {
   ItemIcon,
   ItemTooltip,
   RecruitCard,
+  TraitChips,
   rarityVars,
   UnitPortrait,
   UnitTooltip,
@@ -436,6 +437,11 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
   const count = (who: PitSide) =>
     `${d[who].fighters.length} of ${half.fighters} fighters · ${d[who].items.length} of ${half.items} items`;
   const turn = done ? 'The draft is done.' : d.turn === 'you' ? 'Your pick.' : 'The pit is picking.';
+  const synergies = (who: PitSide) =>
+    teamTraits(
+      ctx.content,
+      d[who].fighters.map((fi) => setup.fighters[fi] as UnitId),
+    );
   const mine = traitsMine(d.you.fighters.map((fi) => setup.fighters[fi] as UnitId));
 
   return (
@@ -451,7 +457,12 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
             <span className="dim small">front row on top</span>
             <span className="dim small">{count('you')}</span>
           </header>
-          {grid('you')}
+          <div className="pit-board you">
+            {grid('you')}
+            <div className="pit-syn">
+              <TraitChips traits={synergies('you')} label="Your synergies" side="player" />
+            </div>
+          </div>
           <div className="pit-loose" aria-label="Items to give out">
             {loose.length ? (
               <>
@@ -474,7 +485,12 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
             <span className="dim small">front row on top</span>
             <span className="dim small">{count('them')}</span>
           </header>
-          {grid('them')}
+          <div className="pit-board them">
+            {grid('them')}
+            <div className="pit-syn">
+              <TraitChips traits={synergies('them')} label="Its synergies" side="enemy" />
+            </div>
+          </div>
           <div className="pit-loose">
             <span className="dim small">It places its own side and gives items to its strongest.</span>
           </div>
