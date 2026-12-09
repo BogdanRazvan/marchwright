@@ -3787,7 +3787,8 @@ h3 {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  border: 1px solid rgba(74, 53, 33, 0.55);
+  border: 1.5px solid rgba(74, 53, 33, 0.8);
+  background: rgba(74, 53, 33, 0.12);
 }
 .tc-cluster i.on {
   background: var(--parchment);
