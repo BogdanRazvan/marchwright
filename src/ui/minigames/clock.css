@@ -1,0 +1,66 @@
+/* The shared game clock: a draining bar, an hourglass and the seconds in large type; red under 10s. */
+.game-clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 400px);
+  margin: 0 auto 12px;
+  color: var(--pm-ink);
+}
+.game-clock-glass {
+  width: 20px;
+  height: 28px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.game-clock-track {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  border: 2px solid var(--pm-ink);
+  border-radius: 8px;
+  background: var(--pm-paper-hi);
+  overflow: hidden;
+}
+.game-clock-bar {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: var(--pm-ink);
+}
+.game-clock-secs {
+  min-width: 2.6em;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.game-clock.low {
+  color: var(--pm-red);
+}
+.game-clock.low .game-clock-track {
+  border-color: var(--pm-red);
+}
+.game-clock.low .game-clock-bar {
+  background: var(--pm-red);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game-clock-bar {
+    transition: transform 120ms linear;
+  }
+  .game-clock.low .game-clock-secs {
+    display: inline-block;
+    animation: game-clock-beat 400ms var(--ease-out);
+  }
+}
+@keyframes game-clock-beat {
+  0% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: none;
+  }
+}

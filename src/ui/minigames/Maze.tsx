@@ -4,6 +4,7 @@ import { MAZE_TIME_UP, replay, STOP, TILT_LEFT, TILT_RIGHT } from '../../core/mi
 import { useGame } from '../store';
 import type { GameUi } from './registry';
 import { motionScale, useKeys, useLoop } from './shared';
+import { Clock } from './Clock';
 import './maze.css';
 
 function Flag() {
@@ -46,7 +47,6 @@ function MazePlay({ ph }: { ph: MinigamePhase }) {
       dispatch({ type: 'minigameMove', move: MAZE_TIME_UP });
     }
   });
-  const secs = Math.max(0, Math.ceil((until - now) / 1000));
   const tilt = (move: number): void => {
     if (!su || over || moves.length >= su.tilts) return;
     // With reduced motion the marble rolls at the same pace, its slide just slower and plainer.
@@ -91,9 +91,10 @@ function MazePlay({ ph }: { ph: MinigamePhase }) {
           <b key={got.length} className={`maze-count ${got.length > 0 ? 'maze-gain' : ''}`}>
             {got.length} of {su.coins.length}
           </b>{' '}
-          coins · <span className={`maze-clock ${secs <= 10 ? 'loss' : ''}`}>{secs}s</span>
+          coins
         </p>
       )}
+      {!over && <Clock left={(until - now) / 1000} total={cfg.seconds} />}
       <div className="maze-stage">
         <div
           className="maze-frame"

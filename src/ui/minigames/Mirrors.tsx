@@ -4,6 +4,7 @@ import { MIRRORS_TIME_UP, mirrorStates, traceBeam } from '../../core/minigames/m
 import { useGame } from '../store';
 import type { GameUi } from './registry';
 import { useLoop } from './shared';
+import { Clock } from './Clock';
 import './mirrors.css';
 
 const DX = [0, 1, 0, -1];
@@ -52,7 +53,6 @@ function MirrorsPlay({ ph }: { ph: MinigamePhase }) {
       dispatch({ type: 'minigameMove', move: MIRRORS_TIME_UP });
     }
   });
-  const secs = Math.max(0, Math.ceil((until - now) / 1000));
   if (!su) return null;
   const n = su.size;
   const moves = ph.state.moves ?? [];
@@ -116,13 +116,8 @@ function MirrorsPlay({ ph }: { ph: MinigamePhase }) {
           {beam.lit.length} of {all}
         </b>{' '}
         towers lit
-        {playing && (
-          <>
-            {' '}
-            · <span className={`mir-clock ${secs <= 10 ? 'loss' : ''}`}>{secs}s</span>
-          </>
-        )}
       </p>
+      {playing && <Clock left={(until - now) / 1000} total={cfg.seconds} />}
       <div className="mir-board" style={{ ['--mir-n' as string]: n }}>
         <span
           className={`mir-beacon on-${side}`}

@@ -120,10 +120,6 @@
 .maze-count {
   display: inline-block;
 }
-.maze-clock {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 .maze-keys {
   color: rgba(46, 33, 20, 0.7);
   font-size: 0.9em;

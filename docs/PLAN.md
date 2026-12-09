@@ -3425,3 +3425,9 @@ balance change.
 - Axe Throw: the thrown axe flew inside the turning log, so the log carried it 17 to 33 degrees sideways
   during its 150 ms flight. The log now holds still while the axe flies (`FLIGHT_MS`), so the axe flies
   straight up and bites where it was aimed. Scoring is unchanged; a second throw waits for the first to land.
+
+## Change: Clear clock (2026-12-10, spec 0111)
+
+- Beacon Mirrors and the Tilt Maze showed their time as a small "20s" at the end of the status line. Both now
+  show a shared `Clock` (`src/ui/minigames/Clock.tsx`): an hourglass, a wide draining bar and the seconds in
+  large type, all turning red with the number beating each second for the last 10 seconds.

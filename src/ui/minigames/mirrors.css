@@ -125,10 +125,6 @@ button.mir-mirror:disabled {
 .mir-gain {
   color: #2f6a2a;
 }
-.mir-clock {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 .mir-hint {
   font-size: 18px;
   min-height: 1.4em;
