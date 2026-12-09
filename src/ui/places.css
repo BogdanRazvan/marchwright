@@ -1489,7 +1489,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 6px;
+  /* Room between rows for the Take medal below a card and the rarity tag above the next. */
+  gap: 16px 6px;
 }
 /* The recruit cards, a size smaller so the table fits in two or three rows. */
 .pit-table .recruit-card {
