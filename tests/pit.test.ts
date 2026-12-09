@@ -100,7 +100,7 @@ describe('the pit place (AC-1, AC-2)', () => {
 });
 
 describe('the table (AC-4, AC-5)', () => {
-  it('rolls even counts in range, equal stars, one cost band and the floor tier of item', () => {
+  it('rolls even counts in range, two of a kind at most, equal stars, one cost band and the floor tier of item', () => {
     const sizes = new Set<number>();
     for (const floor of [3, 8, 12]) {
       for (let seed = 1; seed <= 25; seed++) {
@@ -118,6 +118,10 @@ describe('the table (AC-4, AC-5)', () => {
           rows.filter((r) => r.from <= floor).at(-1)!;
         const stars = row(pitCfg.stars).stars;
         const [lo, hi] = row(pitCfg.costBands).cost;
+        // At most two of a kind on the table, so no side can draft three alike and star one up.
+        const copies = new Map<string, number>();
+        for (const id of setup.fighters) copies.set(id, (copies.get(id) ?? 0) + 1);
+        expect(Math.max(...copies.values())).toBeLessThanOrEqual(2);
         for (const id of setup.fighters) {
           const u = ctx.content.db.units[id]!;
           expect(u.stars).toBe(stars);

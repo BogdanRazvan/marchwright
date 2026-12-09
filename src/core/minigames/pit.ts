@@ -53,7 +53,11 @@ export function rollPit(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): Pit
       const c = ctx.content.db.units[id]?.cost ?? 0;
       return c >= lo && c <= hi;
     });
-    const fighters = draw(r, base, nFighters).map((id) => evolve(ctx, r, id, stars));
+    // At most two of any fighter, so no side can draft three alike and star one up.
+    const fighters = r
+      .shuffle([...base, ...base])
+      .slice(0, nFighters)
+      .map((id) => evolve(ctx, r, id, stars));
     const items = draw(r, itemPool(ctx, tier), nItems);
     const first: PitSide = r.chance(0.5) ? 'you' : 'them';
     return { game: 'pit', fighters, items, first };
