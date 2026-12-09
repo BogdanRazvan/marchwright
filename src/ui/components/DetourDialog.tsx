@@ -41,19 +41,14 @@ export function DetourDialog() {
       </span>,
     ),
   );
-  // A recruit that completed a set reads as one line: it joins and the copies become the evolved unit.
-  result.units.forEach((u, i) => {
-    const into = result.evolved?.[i];
-    const name = db.units[u]?.name ?? u;
+  result.units.forEach((u, i) =>
     got.push(
       <span key={`u${i}`} className="hand-reward-v">
-        <UnitPortrait def={into ?? u} size={30} animate={false} />
-        {into
-          ? `${name} joins you: your ${ctx.config.units.mergeCount} ${name} merge into ${db.units[into]?.name ?? into}`
-          : `${name} joins you`}
+        <UnitPortrait def={u} size={30} animate={false} />
+        {db.units[u]?.name ?? u} joins you
       </span>,
-    );
-  });
+    ),
+  );
   if (result.stats)
     got.push(
       <span key="stats" className="hand-reward-v">
@@ -125,6 +120,14 @@ export function DetourDialog() {
             <p className="fe-effect">Nothing gained, nothing lost.</p>
           )}
         </div>
+        {result.evolved?.map((u, i) => (
+          <p key={`e${i}`} className="detour-note">
+            <span className="detour-note-mark" aria-hidden="true">
+              !
+            </span>
+            Your copies merge into {db.units[u]?.name ?? u}
+          </p>
+        ))}
         <div className="fe-actions">
           <button className="btn primary" autoFocus onClick={() => dispatch({ type: 'leaveNode' })}>
             Go on
