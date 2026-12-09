@@ -17,6 +17,7 @@ import { ItemIcon, ItemTooltip, RecruitCard, UnitPortrait, type RecruitTrait } f
 import { MapDialog } from '../components/MapDialog';
 import { Tip } from '../components/Tip';
 import { useGame } from '../store';
+import { tierNames } from '../theme';
 import { lineOf } from '../hoverLine';
 
 /** Hint shown on offers that would evolve. */
@@ -258,16 +259,32 @@ function ItemOffer({
 export function TreasureScreen() {
   const { run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'treasure') return null;
+  const { rarity, items, gold } = run.phase;
+  const name = tierNames[rarity - 1] ?? 'Common';
+  // Spec 0106: the chest's rarity names it; take one of its items or its gold pile.
   return (
     <MapDialog
-      title="Treasure"
-      lede="A cache left by an earlier warband. Take one."
-      className="treasure-dialog"
+      title={`${name} chest`}
+      lede={`A cache left by an earlier warband. Take one ${name.toLowerCase()} item, or the gold.`}
+      className={`treasure-dialog chest-t${rarity}`}
     >
       <div className="offers treasure-offers">
-        {run.phase.items.map((id, i) => (
+        {items.map((id, i) => (
           <ItemOffer key={id} id={id} index={i} onClick={() => dispatch({ type: 'pickItem', index: i })} />
         ))}
+        <button
+          className={`item-card t${rarity} treasure-gold`}
+          style={{ '--i': items.length } as CSSProperties}
+          onClick={() => dispatch({ type: 'takeTreasureGold' })}
+        >
+          <span className="ic-setting">
+            <Icon name="coin" size={84} />
+          </span>
+          <span className="card-name">
+            <Gold amount={gold} size={22} />
+          </span>
+          <span className="ic-kind">Gold pile</span>
+        </button>
       </div>
       <button className="btn" onClick={() => dispatch({ type: 'leaveNode' })}>
         Leave it

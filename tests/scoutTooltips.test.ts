@@ -12,8 +12,11 @@ describe('scout tooltips (spec 0064)', () => {
   it('takes its counts from the config', () => {
     const more = {
       ...gameConfig,
-      economy: { ...gameConfig.economy, componentChoices: 7 },
-      places: { ...gameConfig.places, siege: { ...gameConfig.places.siege, prizeGold: 77 } },
+      places: {
+        ...gameConfig.places,
+        treasure: { ...gameConfig.places.treasure, choices: 7 },
+        siege: { ...gameConfig.places.siege, prizeGold: 77 },
+      },
     };
     expect(scoutLine('treasure', more)).toContain('7');
     expect(scoutLine('siege', more)).toContain('77 gold');

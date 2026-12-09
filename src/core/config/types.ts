@@ -170,7 +170,6 @@ export interface GameConfig {
      * The starting draft uses floor 1's odds.
      */
     readonly rarityOdds: readonly (readonly number[])[];
-    readonly componentChoices: number; // elite / treasure: 1 of 3
     /**
      * Recruiting before each battle (spec 0037): a row of units bought with gold at their cost, and
      * the battle gold that pays for it.
@@ -237,6 +236,15 @@ export interface GameConfig {
       readonly itemPrice: number;
       /** Gold price of the one board slot each inn sells. */
       readonly slotPrice: number;
+    };
+    /** Spec 0106: a treasure chest rolls a rarity, then offers items of that rarity or a gold pile. */
+    readonly treasure: {
+      /** Chance weight of each chest rarity, index = item tier - 1 (common, rare, unique, legendary). */
+      readonly rarityWeights: readonly number[];
+      /** Gold in the chest's gold pile, by the same index. */
+      readonly gold: readonly number[];
+      /** Items of the chest's rarity to pick from. */
+      readonly choices: number;
     };
     /** Spec 0059 step 4. */
     readonly bounty: {

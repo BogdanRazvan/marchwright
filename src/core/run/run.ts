@@ -479,6 +479,12 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       s.phase = { kind: 'map' };
       return;
     }
+    case 'takeTreasureGold': {
+      if (ph.kind !== 'treasure') fail('No chest here');
+      s.gold += ph.gold;
+      s.phase = { kind: 'map' };
+      return;
+    }
 
     // The Fighting Pit (spec 0105).
     case 'pitMode': {
@@ -722,13 +728,18 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'pit':
       s.phase = { kind: 'pit', node: id };
       return;
-    case 'treasure':
-      s.phase = {
-        kind: 'treasure',
-        node: id,
-        items: stream(s, 'rewards', (r) => rollItemOffer(ctx, ctx.config.economy.componentChoices, r)),
-      };
+    case 'treasure': {
+      // Spec 0106: the chest's rarity first, then its items of that rarity and its gold pile.
+      const cfg = ctx.config.places.treasure;
+      const { rarity, items } = stream(s, 'rewards', (r) => {
+        const tier = r.weighted(
+          cfg.rarityWeights.map((w, i) => [i + 1, w] as const).filter(([, w]) => w > 0),
+        );
+        return { rarity: tier, items: rollItemOffer(ctx, cfg.choices, r, tier) };
+      });
+      s.phase = mut<Phase>({ kind: 'treasure', node: id, rarity, items, gold: cfg.gold[rarity - 1] ?? 0 });
       return;
+    }
     case 'rest':
       s.phase = { kind: 'rest', node: id };
       return;

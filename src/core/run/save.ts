@@ -236,6 +236,11 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     if (!Array.isArray(sg.fights) || sg.fights.some((f) => !isObj(f) || !Array.isArray(f.enemy)))
       return 'siege fights';
   }
+  if (isObj(v.phase) && v.phase.kind === 'treasure') {
+    const t = v.phase;
+    if (typeof t.rarity !== 'number' || typeof t.gold !== 'number' || !Array.isArray(t.items))
+      return 'treasure';
+  }
   if (isObj(v.phase) && v.phase.kind === 'siegePrize') {
     const cards = v.phase.cards;
     if (typeof v.phase.gold !== 'number' || !Array.isArray(cards)) return 'siege prize';

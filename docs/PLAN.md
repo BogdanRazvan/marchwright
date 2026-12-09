@@ -3179,3 +3179,18 @@ side path opens with a rest alone. Old saves are dropped (version 17).
   unique+legendary): 6:3:1 from floor 1, 3:4:3 from floor 6, 2:4:4 from floor 11.
 - **Before and after** (`npm run pit -- --runs 500`): all pits 53.2% to 52.4%, inside the 45 to 55% band;
   you first 59.9% to 60.4%, them first 47.4% to 45.3%.
+
+## Change: treasure chests have a rarity (2026-12-09, spec 0106)
+
+- A treasure node is a chest of a rolled rarity: common 55, rare 30, unique 12, legendary 3. It offers
+  3 items of that tier or a gold pile of 5 / 10 / 18 / 30. Before, it offered 3 components.
+- **Before and after** (`npm run sim -- --runs 500`; the bot still takes the first item):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 40.6% | 42.8% |
+| Act 1 cleared | 50.4% | 51.0% |
+| Act 2 cleared, of those who reached it | 80.6% | 83.9% |
+
+  The rise comes from chests that now give tier 2 to 4 items 45% of the time. Not tuned down; it needs
+  your call.

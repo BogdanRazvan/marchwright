@@ -335,6 +335,20 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     ] as const)
       if (table && table.length !== m.floors)
         p.push(`${w}: ${name} needs ${m.floors} entries, has ${table.length}`);
+    // The treasure chest (spec 0106): one weight and one gold pile per rarity, and every rarity it can
+    // roll has enough unlocked items to fill its offer.
+    const tr = config.places.treasure;
+    if (tr.rarityWeights.length !== 4 || tr.gold.length !== 4)
+      p.push('config treasure needs one rarity weight and one gold pile per item tier (4)');
+    if (tr.rarityWeights.some((x) => !(x >= 0)) || !tr.rarityWeights.some((x) => x > 0))
+      p.push('config treasure rarityWeights must be >= 0 with one above 0');
+    if (tr.gold.some((x) => !(x >= 0))) p.push('config treasure gold must be >= 0');
+    if (!(tr.choices >= 1)) p.push('config treasure choices must be at least 1');
+    tr.rarityWeights.forEach((w, i) => {
+      const n = Object.values(db.items).filter((it) => it.unlocked && it.tier === i + 1).length;
+      if (w > 0 && n < tr.choices)
+        p.push(`config treasure rarity ${i + 1} has ${n} unlocked items, needs ${tr.choices}`);
+    });
     // The hoard (spec 0060): a prize can always be rolled, and an item prize has items to offer.
     const h = config.places.hoard;
     const weights = [h.prizeWeights.gold, h.prizeWeights.item, h.prizeWeights.unit];

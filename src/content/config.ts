@@ -185,7 +185,6 @@ export const config: GameConfig = {
       [8, 45, 44, 3],
       [7, 45, 45, 3],
     ],
-    componentChoices: 3,
     recruit: {
       // Extra gold on a win (spec 0037): +2, +3 from floor 15 (every 14 on 22 floor acts, spec 0059). Tuned with `npm run sim` to hold the win rate.
       winGold: { base: 2, everyFloors: 14, max: 3 },
@@ -222,6 +221,8 @@ export const config: GameConfig = {
       itemPrice: 12,
       slotPrice: 7,
     },
+    // Spec 0106: the chest's rarity (common, rare, unique, legendary), then 3 items of it or its gold pile.
+    treasure: { rarityWeights: [55, 30, 12, 3], gold: [5, 10, 18, 30], choices: 3 },
     bounty: { gold: 15, itemTier: 2, forfeit: 8 },
     // Spec 0104: the wall, the courtyard and the keep. Tuned with `npm run sim`.
     siege: {

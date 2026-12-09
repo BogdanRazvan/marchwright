@@ -386,7 +386,14 @@ export type Phase =
       readonly detour: string;
       readonly result: DetourResult;
     }
-  | { readonly kind: 'treasure'; readonly node: NodeId; readonly items: readonly ItemId[] }
+  /** Spec 0106: a chest of one rarity (item tier 1 to 4): pick one of its items, or its gold pile. */
+  | {
+      readonly kind: 'treasure';
+      readonly node: NodeId;
+      readonly rarity: number;
+      readonly items: readonly ItemId[];
+      readonly gold: number;
+    }
   | { readonly kind: 'ended'; readonly outcome: 'victory' | 'defeat' };
 
 export type PhaseKind = Phase['kind'];
@@ -500,6 +507,8 @@ export type PlayerAction =
   | { readonly type: 'recruitReroll' }
   | { readonly type: 'recruitLock' }
   | { readonly type: 'pickItem'; readonly index: number }
+  /** Spec 0106: take the treasure chest's gold pile instead of an item. */
+  | { readonly type: 'takeTreasureGold' }
   /** The Fighting Pit (spec 0105): join the draft or wager; the bet (0 watches); a pick; the fight. */
   | { readonly type: 'pitMode'; readonly mode: 'join' | 'wager' }
   | { readonly type: 'pitBet'; readonly bet: number }
