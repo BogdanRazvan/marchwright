@@ -578,6 +578,15 @@ h3 {
   color: var(--dust);
   font-size: 18px;
 }
+.tb-blessing {
+  font-size: 16px;
+  font-weight: 700;
+  color: #2f6a2a;
+  border: 1px solid #2f6a2a;
+  border-radius: 999px;
+  padding: 1px 10px;
+  white-space: nowrap;
+}
 .tb-seed {
   font-size: 15px;
   color: var(--faded);

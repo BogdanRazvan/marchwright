@@ -1,4 +1,5 @@
 import { activeFloor, currentAct, teamSize } from '../../core';
+import { formatMods } from '../format';
 import { useGame } from '../store';
 import { Gold, Icon } from './Icon';
 
@@ -70,6 +71,21 @@ export function RunStats() {
       <div className="tb-team" title="Units allowed on the board">
         <Icon name="banner" size={20} /> Team {teamSize(ctx, run)}
       </div>
+      {run.blessings && run.blessings.length > 0 && (
+        <div
+          className="tb-blessing"
+          title={run.blessings
+            .map(
+              (b) =>
+                `${formatMods(b.stats).join(', ')}: ${b.fights} ${b.fights === 1 ? 'fight' : 'fights'} left`,
+            )
+            .join('\n')}
+        >
+          {/* Spec 0108: board buffs last a few fights; the soonest to wear off sets the count. */}
+          Blessed · {Math.min(...run.blessings.map((b) => b.fights))}{' '}
+          {Math.min(...run.blessings.map((b) => b.fights)) === 1 ? 'fight' : 'fights'} left
+        </div>
+      )}
     </div>
   );
 }

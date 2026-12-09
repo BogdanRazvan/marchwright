@@ -115,6 +115,8 @@ export interface GameConfig {
   readonly run: {
     /** Health a run starts with, and the most it can hold (spec 0059 step 1). */
     readonly health: number; // 100
+    /** Fights a board blessing lasts (a shrine, a drill, the rest site's Drill), spec 0108. */
+    readonly blessingFights: number;
     /**
      * Health a lost fight costs: `floorBase[actFloor - 1] + actAdd * act + perStar * surviving enemy
      * stars`, times `eliteMult` on an elite, rounded up. A simultaneous wipe counts every enemy as fallen.

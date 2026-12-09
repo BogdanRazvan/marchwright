@@ -17,7 +17,7 @@ import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
 import { generateEnemies, scalingBonus } from './enemies';
 import { itemPool, playerUnitPool } from './offers';
-import { prisonerRarity, withWound } from './places';
+import { battleBonus, prisonerRarity } from './places';
 import { boardUnits, canJoin } from './roster';
 import { formation, LORD_CELL, ringPlace } from './siegeLayout';
 import { mut, stream } from './stream';
@@ -166,7 +166,7 @@ export function siegeInput(
     def: u.def,
     items: u.items,
     cell: cells[i] ?? { x: 0, y: 0 },
-    bonus: withWound(ctx, u),
+    bonus: battleBonus(ctx, s, u),
   }));
   const input: BattleInput = {
     seed: hashSeed(s.seed, 'siege', siege.node, siege.fight),

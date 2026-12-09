@@ -314,7 +314,8 @@ export function RestScreen() {
           <Icon name="swords" size={56} className="rest-icon drill" />
           <span className="rest-title">Drill</span>
           <span className="rest-desc">
-            Units on your board permanently gain +{b.maxHp}% health and +{b.attackDamage}% attack damage.
+            Units on your board gain +{b.maxHp}% health and +{b.attackDamage}% attack damage for the next{' '}
+            {ctx.config.run.blessingFights} fights.
           </span>
         </button>
       </div>

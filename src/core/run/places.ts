@@ -11,6 +11,7 @@ import type { ItemId, NodeId, TraitId, UnitId, UnitUid } from '../ids';
 import type { MapNode, MarkKind } from '../map/types';
 import { reachable } from '../map/reach';
 import { addMods } from '../scalar';
+import type { StatMods } from '../stats';
 import { unitValue } from '../units';
 import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
@@ -581,6 +582,29 @@ export function tradeUnit(ctx: GameCtx, s: Draft, uid: UnitUid, unit: UnitId): v
 export function withWound(ctx: GameCtx, u: OwnedUnit): OwnedUnit['bonus'] {
   if (u.wounded === undefined) return u.bonus;
   return addMods(u.bonus, { pct: { maxHp: ctx.config.places.encounter.woundHpPct } });
+}
+
+/**
+ * A board blessing (spec 0108): stats for every unit on the board, for the next `run.blessingFights`
+ * fights. It no longer goes into each unit's own bonus for good.
+ */
+export function bless(ctx: GameCtx, s: Draft, stats: StatMods): void {
+  s.blessings = [...(s.blessings ?? []), { stats, fights: ctx.config.run.blessingFights }];
+}
+
+/** The stats a unit fights with: its own bonus, a wound, and on the board the blessings still running. */
+export function battleBonus(ctx: GameCtx, s: RunState, u: OwnedUnit): OwnedUnit['bonus'] {
+  const own = withWound(ctx, u);
+  if (u.slot.kind !== 'board' || !s.blessings?.length) return own;
+  return s.blessings.reduce((acc, b) => addMods(acc, b.stats), own);
+}
+
+/** A fight was fought: each blessing has one fight fewer left, and the spent ones go. */
+export function wearBlessings(s: Draft): void {
+  if (!s.blessings) return;
+  const left = s.blessings.map((b) => ({ ...b, fights: b.fights - 1 })).filter((b) => b.fights > 0);
+  if (left.length) s.blessings = left;
+  else delete s.blessings;
 }
 
 /** Wounds close after `woundFloors` floors. */

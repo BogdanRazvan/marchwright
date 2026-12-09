@@ -201,7 +201,7 @@ describe('run flow', () => {
     expect(err(s, { type: 'moveUnit', uid: 1, to: { kind: 'board', x: 0, y: 1 } })).toMatch(/player cell/);
   });
 
-  it('rest: heal or boost board units permanently', () => {
+  it('rest: heal, or bless the board for a few fights (spec 0108)', () => {
     const base = withRoster([unit('genin', { kind: 'board', x: 0, y: 4 }), unit('squire', bench(0))], {
       health: 50,
     });
@@ -211,8 +211,8 @@ describe('run flow', () => {
     // Never above the most.
     expect(ok({ ...resting, health: 95 }, { type: 'restChoose', choice: 'heal' }).health).toBe(100);
     const boosted = ok(resting, { type: 'restChoose', choice: 'boost' });
-    expect(boosted.units[0]?.bonus.pct?.maxHp).toBe(8);
-    expect(boosted.units[1]?.bonus).toEqual({});
+    expect(boosted.blessings?.[0]?.stats.pct?.maxHp).toBe(8);
+    expect(boosted.units[0]?.bonus).toEqual({});
     expect(err({ ...resting, health: 100 }, { type: 'restChoose', choice: 'heal' })).toMatch(/full health/);
   });
 

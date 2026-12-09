@@ -32,8 +32,10 @@ import {
   sendAway,
   takeScouted,
   tradeUnit,
-  withWound,
   winGold,
+  battleBonus,
+  bless,
+  wearBlessings,
 } from './places';
 import {
   enterMinigame,
@@ -304,7 +306,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       const player = board.map((u) => {
         const cell =
           u.slot.kind === 'board' ? { x: u.slot.x, y: u.slot.y } : firstFreePlayerCell(ph.terrain, used);
-        const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: withWound(ctx, u) };
+        const setup: BattleUnitSetup = { def: u.def, items: u.items, cell, bonus: battleBonus(ctx, s, u) };
         return setup;
       });
       const enemy = [...ph.enemy];
@@ -554,8 +556,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         s.health = Math.min(ctx.config.run.health, s.health + ctx.config.rest.heal);
       } else {
         const b = ctx.config.rest.boardBoostPct;
-        for (const u of boardUnits(s))
-          u.bonus = mut(addMods(u.bonus, { pct: { maxHp: b.maxHp, attackDamage: b.attackDamage } }));
+        bless(ctx, s, { pct: { maxHp: b.maxHp, attackDamage: b.attackDamage } });
       }
       s.phase = { kind: 'map' };
       return;
@@ -885,6 +886,8 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   }
   // A minigame's fight (spec 0059 step 5): back to its panel; no health, no battle count.
   if (prev?.minigame) return settleMinigame(ctx, s, prev.minigame, won);
+  // Every other fight wears the board blessings down by one (spec 0108).
+  wearBlessings(s);
   // Spec 0107: losing any fight on a risky detour loses the hoard at its end.
   if (!won && node.branch?.flavour === 'risky') {
     const id = node.branch.id;
@@ -1098,7 +1101,7 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       return;
     }
     case 'boardStats':
-      for (const u of boardUnits(s)) u.bonus = mut(addMods(u.bonus, o.stats));
+      bless(ctx, s, o.stats);
       return;
     case 'loseRandomBenchUnit': {
       const bench = s.units.filter((u) => u.slot.kind === 'bench');
@@ -1193,7 +1196,7 @@ function placeFight(
       def: u.def,
       items: u.items,
       cell: myCells[i] ?? fail('No ground to duel on'),
-      bonus: withWound(ctx, u),
+      bonus: battleBonus(ctx, s, u),
     }));
     const enemy = foes.map((m, i) => ({ ...m, cell: theirCells[i] ?? fail('No ground to duel on') }));
     startPlaceBattle(ctx, s, nodeId, 'duel', player, enemy, {

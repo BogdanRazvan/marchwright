@@ -52,7 +52,8 @@ export function DetourDialog() {
   if (result.stats)
     got.push(
       <span key="stats" className="hand-reward-v">
-        <Icon name="banner" size={18} /> Your board: {formatMods(result.stats).join(', ')}
+        <Icon name="banner" size={18} /> Your board: {formatMods(result.stats).join(', ')} for the next{' '}
+        {ctx.config.run.blessingFights} fights
       </span>,
     );
   if (result.gold < 0)

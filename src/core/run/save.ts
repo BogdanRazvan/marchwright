@@ -122,6 +122,12 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     v.inventory.some((i) => typeof i !== 'string' || !ctx.content.db.items[i])
   )
     return 'inventory';
+  if (
+    v.blessings !== undefined &&
+    (!Array.isArray(v.blessings) ||
+      v.blessings.some((b) => !isObj(b) || !isObj(b.stats) || typeof b.fights !== 'number' || b.fights < 1))
+  )
+    return 'blessings';
   if (!Array.isArray(v.seenEvents)) return 'seenEvents';
   if (!Array.isArray(v.seenQuests)) return 'seenQuests';
   if (v.away !== null) {

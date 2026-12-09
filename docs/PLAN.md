@@ -3235,3 +3235,15 @@ A lost recruit whose unit completed a set of copies showed "It cost you: Bearsar
 diffed the warband before and after, and the merge removed an old copy. The result now lists the units
 the outcomes recruited and lost, plus what a merge evolved into ("Your copies merge into ..."). No
 balance change.
+
+## Change: board buffs last five fights (2026-12-09, spec 0108)
+
+- Shrine, drill sergeant, herbalist tonics and the rest site's Drill now give a blessing for the next 5
+  fights (`config.run.blessingFights`) instead of a permanent bonus. A top-bar chip shows it while it runs.
+- **Before and after** (`npm run sim -- --runs 500`):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 41.2% | 39.2% |
+| Act 1 cleared | 50.0% | 51.4% |
+| Act 2 cleared, of those who reached it | 82.4% | 76.3% |

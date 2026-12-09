@@ -423,6 +423,13 @@ export interface PendingEvolution {
 }
 
 /** Plain JSON. Anything derivable (traits, team size, battle events) is not stored. */
+/** A board buff for a few fights (spec 0108): a shrine, a drill, the rest site's Drill. */
+export interface Blessing {
+  readonly stats: StatMods;
+  /** Fights left, counting the next one. */
+  readonly fights: number;
+}
+
 export interface RunState {
   readonly version: number;
   readonly seed: number;
@@ -465,6 +472,11 @@ export interface RunState {
   readonly lastFightEvent?: FightEventKind;
   /** Losses in a row on the march's own fights (spec 0098); a win clears it. Absent means none. */
   readonly lossStreak?: number;
+  /**
+   * Board blessings (spec 0108): stats every unit on the board fights with, each for `fights` more
+   * fights. Absent means none.
+   */
+  readonly blessings?: readonly Blessing[];
   readonly phase: Phase;
   readonly stats: RunStats;
 }

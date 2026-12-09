@@ -101,6 +101,8 @@ export const config: GameConfig = {
   },
   run: {
     health: 100,
+    // Board-wide buffs last this many fights, then wear off (spec 0108, 2026-12-09: permanent was too strong).
+    blessingFights: 5,
     // A loss costs the floor base plus perStar for each enemy star still standing (spec 0059 step 1).
     // The base rises from 3 to 10 over the 22 floors of an act. Tuned with `npm run sim` (2026-12-04):
     // the spec's 2 to 8 and 2 per star won 40.8%, up from 29.8% on 3 lives; this wins about the same.

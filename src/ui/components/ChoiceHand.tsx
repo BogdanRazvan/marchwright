@@ -137,6 +137,9 @@ export function ChoiceHand({
                     </span>
                   )}
                   <span className="hand-tags">
+                    {c.outcomes.some((o) => o.kind === 'boardStats') && (
+                      <span className="hand-tag">For the next {ctx.config.run.blessingFights} fights</span>
+                    )}
                     {card.note && !(need && /on your board/.test(card.note)) && (
                       <span className="hand-tag">
                         {/gold/.test(card.note) && <Icon name="coin" size={15} className="hand-coin" />}
