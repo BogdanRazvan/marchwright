@@ -1500,6 +1500,10 @@
   gap: 8px;
   text-align: center;
 }
+/* The event card's primary button drops 6px; in the row of choices all three sit level. */
+.event-card .pit-choice .btn.primary {
+  margin-top: 0;
+}
 .pit-choice p {
   margin: 0;
   color: var(--pm-ink-hi);
