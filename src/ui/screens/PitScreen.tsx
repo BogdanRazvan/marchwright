@@ -340,7 +340,7 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
                     {def && (
                       <Tip content={<UnitTooltip def={def} />}>
                         <span className="pit-unit them" style={rarityVars(def)}>
-                          <UnitPortrait def={def} size={44} animate={false} />
+                          <UnitPortrait def={def} size={38} animate={false} />
                           <span className="pit-held">
                             {(theirItems[k as number] ?? []).map((t) =>
                               itemChip(d.them.items[t] as number, false),
@@ -386,7 +386,7 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
                           else setSel(on ? null : { what: 'mine-f', i: fi });
                         }}
                       >
-                        <UnitPortrait def={def} size={44} animate={false} />
+                        <UnitPortrait def={def} size={38} animate={false} />
                       </button>
                       <span className="pit-held">{held(fi).map((ii) => itemChip(ii, true))}</span>
                     </span>
@@ -415,9 +415,9 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
         >
           <header>
             <h3>Your side</h3>
+            <span className="dim small">front row on top</span>
             <span className="dim small">{count('you')}</span>
           </header>
-          <p className="pit-front dim small">Front row, facing the pit</p>
           {grid('you')}
           <div className="pit-loose" aria-label="Items to give out">
             {loose.length ? (
@@ -438,9 +438,9 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
         >
           <header>
             <h3>The pit</h3>
+            <span className="dim small">front row on top</span>
             <span className="dim small">{count('them')}</span>
           </header>
-          <p className="pit-front dim small">Front row, facing you</p>
           {grid('them')}
           <div className="pit-loose">
             <span className="dim small">It places its own side and gives items to its strongest.</span>

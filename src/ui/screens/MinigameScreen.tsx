@@ -452,7 +452,7 @@ export function MinigameScreen() {
     <div className="screen center event-screen event-overlay">
       <div
         ref={fitRef}
-        className={`event-card event-hand minigame-card ${panel ? 'panel-game' : ''}`}
+        className={`event-card event-hand minigame-card ${panel ? 'panel-game' : ''} ${setup.game === 'pit' ? 'pit-game' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="minigame-title"

@@ -1309,6 +1309,16 @@
   flex-direction: column;
   gap: 12px;
 }
+.event-card.event-hand.minigame-card.pit-game {
+  width: min(1440px, 100%);
+  padding-top: 16px;
+  padding-bottom: 16px;
+  gap: 8px;
+}
+.pit-game .event-top h1 {
+  font-size: 30px;
+  line-height: 1.1;
+}
 .pit-sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1332,9 +1342,12 @@
 }
 .pit-side header {
   display: flex;
-  justify-content: space-between;
+  gap: 8px;
   align-items: baseline;
   gap: 8px;
+}
+.pit-side header > :last-child {
+  margin-left: auto;
 }
 .pit-side h3 {
   margin: 0;
@@ -1348,14 +1361,17 @@
   display: grid;
   gap: 3px;
 }
+.pit-grid {
+  justify-content: center;
+}
 .pit-row {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(8, 44px);
   gap: 3px;
 }
 .pit-cell {
   position: relative;
-  aspect-ratio: 1;
+  height: 44px;
   min-width: 0;
   border: 1px dashed var(--pm-edge);
   border-radius: 6px;
@@ -1430,7 +1446,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  min-height: 30px;
+  min-height: 26px;
 }
 .pit-turn {
   margin: 0;
@@ -1443,7 +1459,11 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px 12px;
+  gap: 0 6px;
+}
+/* The recruit cards, a size smaller so the table fits in two or three rows. */
+.pit-table .recruit-card {
+  zoom: 0.72;
 }
 .pit-medal {
   font-weight: 600;
@@ -1455,8 +1475,14 @@
   padding: 0 6px;
   color: var(--pm-ink-hi);
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .pit-sides {
     grid-template-columns: 1fr;
+  }
+  .pit-row {
+    grid-template-columns: repeat(8, minmax(0, 44px));
+  }
+  .pit-cell {
+    height: 44px;
   }
 }
