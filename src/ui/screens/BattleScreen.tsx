@@ -27,9 +27,6 @@ const HOARD_LOST_WAIT_MS = 4000;
 /** Battle titles for the minigames' fights (spec 0059 step 5). */
 const MINIGAME_TITLES: Record<string, string> = {
   wager: 'The wager pit',
-  puzzle: 'The puzzle board',
-  gauntlet: 'The gauntlet',
-  brawl: 'The tavern brawl',
 };
 /**
  * Plays back the battle stored in the run. The outcome is already decided by the core; the

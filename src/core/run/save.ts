@@ -84,16 +84,10 @@ const PHASES = new Set([
 const MINIGAME_KINDS = new Set([
   'wager',
   'pit',
-  'puzzle',
-  'gauntlet',
-  'brawl',
   'archery',
   'bones',
   'memory',
-  'shell',
-  'arrows',
   'catapult',
-  'bridge',
 ]);
 
 /** Structural and referential checks: enough to guarantee the UI and reducer won't crash on it. */
@@ -215,19 +209,13 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
         list(su.fighters, (u) => !!ctx.content.db.units[String(u)]) &&
         list(su.items, (i) => !!ctx.content.db.items[String(i)]) &&
         (su.first === 'you' || su.first === 'them'),
-      puzzle: () => team(su.enemy) && list(su.units, (u) => typeof u === 'string'),
-      gauntlet: () => list(su.waves, team),
-      brawl: () => team(su.house) && list(su.units, num),
       archery: () => list(su.shots, nums('start', 'speed')),
       bones: () => list(su.rolls, num),
       memory: () => true,
-      shell: () => list(su.rounds, (r) => isObj(r) && num(r.start) && list(r.swaps, (w) => list(w, num))),
-      arrows: () => list(su.arrows, nums('t', 'x')),
       catapult: () => num(su.target) && list(su.wind, num),
-      bridge: () => list(su.gusts, nums('t', 'push')),
     };
     if (!(fine[String(su.game)]?.() ?? false)) return 'minigame setup';
-    if (!isObj(mg.state) || !['intro', 'playing', 'between', 'done'].includes(String(mg.state.stage)))
+    if (!isObj(mg.state) || !['intro', 'playing', 'done'].includes(String(mg.state.stage)))
       return 'minigame state';
     // Spec 0105: a pit draft in progress must name picks inside the table.
     if (mg.game === 'pit' && isObj(mg.state) && mg.state.draft !== undefined) {

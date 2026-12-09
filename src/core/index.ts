@@ -84,8 +84,7 @@ export {
   opponentPick,
 } from './minigames/pit';
 export { MINIGAMES } from './minigames';
-export { championStars } from './minigames/brawl';
-export { isSkillGame, scoreRange, shellCoin, skillReward } from './minigames/panel';
+export { isSkillGame, scoreRange, skillReward, playBlocked, archeryShots } from './minigames/panel';
 export { teamPower, unitPower } from './run/power';
 export { previewEquip, fusionTargets, craftOptions, itemAt, type EquipPreview } from './run/items';
 export { nextSlotPrice, wouldMerge } from './run/roster';

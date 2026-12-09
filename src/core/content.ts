@@ -1,5 +1,4 @@
 import { validateLayout } from './terrain';
-import { BOARD_W, HALF } from './board';
 import type { GameConfig } from './config/types';
 import type { EffectStep, TriggeredEffect } from './effects/types';
 import {
@@ -272,27 +271,6 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       const u = db.units[id];
       if (!u) p.push(`band ${key}: unknown unit ${id}`);
       else if (u.stars !== 1 || u.pool !== 'player') p.push(`band ${key}: ${id} is not a 1★ player unit`);
-    }
-  }
-
-  // Puzzle lines (spec 0059 step 5): known units on distinct cells of the enemy half.
-  for (const [key, z] of Object.entries(db.puzzles)) {
-    if (z.id !== key) p.push(`puzzle ${key}: id mismatch`);
-    if (z.line.length === 0) p.push(`puzzle ${key}: no line`);
-    const cells = new Set<string>();
-    for (const u of z.line) {
-      if (!db.units[u.def]) p.push(`puzzle ${key}: unknown unit ${u.def}`);
-      if (
-        !Number.isInteger(u.x) ||
-        u.x < 0 ||
-        u.x >= BOARD_W ||
-        !Number.isInteger(u.y) ||
-        u.y < 0 ||
-        u.y >= HALF
-      )
-        p.push(`puzzle ${key}: ${u.def} is off the enemy half`);
-      if (cells.has(`${u.x},${u.y}`)) p.push(`puzzle ${key}: two units on ${u.x},${u.y}`);
-      cells.add(`${u.x},${u.y}`);
     }
   }
 

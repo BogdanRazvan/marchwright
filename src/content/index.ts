@@ -8,7 +8,6 @@ import { detours } from './detours';
 import { bands } from './encounters';
 import { events } from './events';
 import { items } from './items';
-import { puzzles } from './minigames';
 import { quests } from './quests';
 import { recipes } from './recipes';
 import { layouts } from './terrain/layouts';
@@ -24,7 +23,6 @@ export const contentDb: ContentDb = {
   events,
   quests,
   bands,
-  puzzles,
   acts: [act1, act2],
   layouts,
   detours,

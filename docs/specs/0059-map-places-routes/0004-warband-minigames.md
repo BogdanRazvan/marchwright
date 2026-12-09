@@ -1,5 +1,8 @@
 # Step 5: warband minigames
 
+> Superseded in part by spec 0110 (2026-12-09): the place keeps only archery, bones, memory and the
+> catapult, with new rules; the puzzle board, gauntlet, brawl, shell game, arrow storm and rope bridge are gone.
+
 ## Summary
 
 The minigame place gets its first four games, all using your warband, the real battle engine and

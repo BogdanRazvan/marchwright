@@ -270,16 +270,6 @@
   border-color: var(--surface-inkRed);
   box-shadow: 0 0 0 2px rgba(150, 40, 30, 0.35);
 }
-.brawl-row {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-.brawl-vs {
-  font-style: italic;
-  color: #3a2a18;
-}
 /* The panel minigames (spec 0059 step 6): ink drawings on a parchment field. */
 .event-card.panel-game {
   width: 900px;
@@ -299,9 +289,6 @@
   height: auto;
   touch-action: none;
   user-select: none;
-}
-.bridge-field {
-  cursor: pointer;
 }
 .field-ground {
   fill: rgba(255, 248, 230, 0.4);
@@ -360,25 +347,15 @@
 .tally.miss {
   background: rgba(90, 60, 30, 0.25);
 }
-.arrow-shaft,
-.catapult-arm,
-.bridge-rope {
+.catapult-arm {
   stroke: #2e2114;
   stroke-width: 3;
   fill: none;
   stroke-linecap: round;
 }
-.arrow-head,
-.shield-body,
 .catapult-base,
-.target-flag,
-.shell-cup,
-.sway-marker {
+.target-flag {
   fill: #2e2114;
-}
-.shield-body {
-  stroke: var(--gold);
-  stroke-width: 2;
 }
 .target-tower {
   fill: rgba(90, 60, 30, 0.35);
@@ -391,9 +368,6 @@
 .stone,
 .stone-mark {
   fill: #5b4a36;
-}
-.bridge-walker {
-  fill: var(--surface-inkRed);
 }
 .catapult-controls {
   display: flex;
@@ -427,26 +401,19 @@
   stroke: #2e2114;
   stroke-width: 3;
 }
-.die-pip,
-.die-skull path {
-  fill: #2e2114;
-}
-.die-eye {
-  fill: #f6ecd2;
-}
-.die-roll {
-  display: inline-flex;
-}
-.shell-cup-rim {
-  fill: #5b4a36;
-}
-.shell-coin {
+.die-coin {
   fill: var(--gold);
   stroke: #6b4a10;
   stroke-width: 2;
 }
-.shell-pick {
-  cursor: pointer;
+.die-bone {
+  fill: #2e2114;
+}
+.tally.bust {
+  background: var(--surface-inkRed);
+}
+.die-roll {
+  display: inline-flex;
 }
 .memory-grid {
   display: grid;

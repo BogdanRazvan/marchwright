@@ -1,5 +1,8 @@
 # Step 6: panel minigames
 
+> Superseded in part by spec 0110 (2026-12-09): the place keeps only archery, bones, memory and the
+> catapult, with new rules; the puzzle board, gauntlet, brawl, shell game, arrow storm and rope bridge are gone.
+
 ## Summary
 
 Seven quick games of skill or luck drawn as 2D parchment panels in the game's style: archery

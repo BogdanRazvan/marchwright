@@ -3265,3 +3265,18 @@ balance change.
 | Run win rate | 39.2% | 39.4% |
 | Act 1 cleared | 51.4% | 50.4% |
 | Act 2 cleared, of those who reached it | 76.3% | 78.2% |
+
+## Change: four place games (2026-12-09, spec 0110)
+
+- The Game place keeps four games: archery (1 gold a hit, shoot until 5 misses), bones (its own die of
+  gold and bones, 3 bones lose the pot, pays up to 10), memory of the fallen (2 gold to play, 1 gold a
+  pair) and the catapult (the first hit wins 5 gold and ends it). The puzzle board, gauntlet, tavern
+  brawl, shell game, arrow storm and rope bridge are gone, with their code, config and puzzle lines.
+- Saves move to version 18.
+- **Before and after** (`npm run sim -- --runs 500`):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 39.4% | 38.8% |
+| Act 1 cleared | 50.4% | 48.4% |
+| Act 2 cleared, of those who reached it | 78.2% | 80.2% |

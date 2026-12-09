@@ -6,8 +6,9 @@ const W = 640;
 const H = 150;
 
 /**
- * Archery range (spec 0059 step 6): 3 shots; loose as the moving target crosses the line. Each shot's
- * start and speed come from the phase; a hit is within the window either side of the line.
+ * Archery range (spec 0059 step 6, spec 0110): shoot until your lives run out; each miss costs one. Loose
+ * as the moving target crosses the line. Each target's start and speed come from the phase (each a little
+ * faster); a hit is within the window either side of the line. The score is the hits.
  */
 export function Archery({
   shots,
@@ -26,7 +27,9 @@ export function Archery({
   const shot = pause ? hits.length - 1 : hits.length;
   const cur = shots[shot];
   const pos = cur ? sweep(cur.start * 2 + t * cur.speed * scale) : 0.5;
-  const over = hits.length >= shots.length;
+  const misses = hits.filter((h) => !h).length;
+  const score = hits.length - misses;
+  const over = misses >= cfg.lives || hits.length >= shots.length;
 
   useLoop(!pause && !over, (dt) => setT((v) => v + dt));
 
@@ -38,7 +41,8 @@ export function Archery({
     setHits(next);
     setPause(true);
     later(() => {
-      if (next.length >= shots.length) finish(next.filter(Boolean).length);
+      const missed = next.filter((h) => !h).length;
+      if (missed >= cfg.lives || next.length >= shots.length) finish(next.length - missed);
       else {
         setT(0);
         setPause(false);
@@ -66,16 +70,17 @@ export function Archery({
         </g>
       </svg>
       <p className="panel-status" aria-live="polite">
-        Shot {Math.min(shot + 1, shots.length)} of {shots.length}.{' '}
+        {score} hit{score === 1 ? '' : 's'}, {cfg.lives - misses} miss{cfg.lives - misses === 1 ? '' : 'es'}{' '}
+        left.{' '}
         {pause && last !== undefined
           ? last
             ? 'A hit!'
             : 'A miss.'
           : 'Loose as the target crosses the line.'}
       </p>
-      <div className="panel-tally" aria-label={`Hits: ${hits.filter(Boolean).length}`}>
-        {shots.map((_, i) => (
-          <span key={i} className={`tally ${hits[i] === undefined ? '' : hits[i] ? 'hit' : 'miss'}`} />
+      <div className="panel-tally" aria-label={`Lives left: ${cfg.lives - misses} of ${cfg.lives}`}>
+        {Array.from({ length: cfg.lives }, (_, i) => (
+          <span key={i} className={`tally ${i < cfg.lives - misses ? 'hit' : 'miss'}`} />
         ))}
       </div>
       <button className="btn primary" onClick={loose} disabled={pause || over} autoFocus>

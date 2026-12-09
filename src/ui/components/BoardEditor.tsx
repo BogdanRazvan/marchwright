@@ -913,10 +913,7 @@ function BuySlotButton({ pill = false }: { pill?: boolean }) {
       </button>
     );
   }
-  if (price === null)
-    return run.phase.kind === 'prepare' && run.phase.only ? null : (
-      <span className="dim small">All extra slots bought</span>
-    );
+  if (price === null) return <span className="dim small">All extra slots bought</span>;
   return (
     <button
       className="btn tiny"

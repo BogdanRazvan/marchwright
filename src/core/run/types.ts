@@ -7,7 +7,7 @@ import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 import type { Omen } from '../defs';
 
-export const RUN_STATE_VERSION = 17;
+export const RUN_STATE_VERSION = 18;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -28,15 +28,17 @@ export interface OwnedUnit {
   readonly wounded?: number;
 }
 
-/** The warband minigames (spec 0059 step 5), fought out on the battle screen. */
-/** `pit` (spec 0105): the Fighting Pit's draft, played at a pit node, never rolled by a minigame place. */
-export type WarbandGame = 'wager' | 'puzzle' | 'gauntlet' | 'brawl' | 'pit';
-/** The panel minigames (spec 0059 step 6): quick games of skill or luck on a parchment panel. */
-export type PanelGame = 'archery' | 'bones' | 'memory' | 'shell' | 'arrows' | 'catapult' | 'bridge';
+/**
+ * The Fighting Pit's games (spec 0105): the wager on two AI teams and the draft, fought out on the
+ * battle screen and never rolled by a minigame place.
+ */
+export type WarbandGame = 'wager' | 'pit';
+/** The panel minigames (spec 0059 step 6, spec 0110): quick games of skill or luck on a parchment panel. */
+export type PanelGame = 'archery' | 'bones' | 'memory' | 'catapult';
 /** Every minigame (spec 0059 steps 5 and 6). */
 export type MinigameKind = WarbandGame | PanelGame;
 /** Panel games played for a score the UI reports (spec 0059 step 6); the others go step by step. */
-export type SkillGame = Exclude<PanelGame, 'bones' | 'shell'>;
+export type SkillGame = Exclude<PanelGame, 'bones'>;
 
 /** What a minigame rolled on arrival (spec 0059 step 5). */
 export type MinigameSetup =
@@ -46,20 +48,6 @@ export type MinigameSetup =
       readonly sides: readonly (readonly BattleUnitSetup[])[];
       readonly power: readonly number[];
     }
-  /** A set enemy line and the units of yours that may fight it. */
-  | {
-      readonly game: 'puzzle';
-      readonly puzzle: string;
-      readonly enemy: readonly BattleUnitSetup[];
-      readonly units: readonly UnitUid[];
-    }
-  /** Waves of 2, 3 and 4 enemies for one unit of yours: never one on one (spec 0092). */
-  | { readonly game: 'gauntlet'; readonly waves: readonly (readonly BattleUnitSetup[])[] }
-  /**
-   * The house team, champion first, 2 or 3 strong (spec 0092), and your strongest units as many (none when
-   * you have too few: never one on one).
-   */
-  | { readonly game: 'brawl'; readonly house: readonly BattleUnitSetup[]; readonly units: readonly UnitUid[] }
   /**
    * The Fighting Pit (spec 0105): one table of fighters and items both sides draft from, and who picks
    * first (a seeded coin flip).
@@ -75,49 +63,27 @@ export type MinigameSetup =
       readonly game: 'archery';
       readonly shots: readonly { readonly start: number; readonly speed: number }[];
     }
-  /** Bones: the die faces in the order they come up (0 is the skull). */
+  /** Bones (spec 0110): the die faces in the order they come up, indexes into `bones.faces`. */
   | { readonly game: 'bones'; readonly rolls: readonly number[] }
   /** Memory of the fallen: 12 face down cards (6 unit pairs), and the unit all 6 pairs win. */
   | { readonly game: 'memory'; readonly cards: readonly UnitId[]; readonly prize: UnitId | null }
-  /** Shell game: per round, the cup the coin starts under and the swaps of two cups. */
-  | {
-      readonly game: 'shell';
-      readonly rounds: readonly {
-        readonly start: number;
-        readonly swaps: readonly (readonly number[])[];
-      }[];
-    }
-  /** Arrow storm: each arrow's landing time in seconds and its place across the field (0 to 1). */
-  | { readonly game: 'arrows'; readonly arrows: readonly { readonly t: number; readonly x: number }[] }
   /** Catapult: the target's distance (0 to 1 of the range) and each shot's wind. */
-  | { readonly game: 'catapult'; readonly target: number; readonly wind: readonly number[] }
-  /** Rope bridge: gusts that shove the sway, at a time in seconds with a push (minus is left). */
-  | { readonly game: 'bridge'; readonly gusts: readonly { readonly t: number; readonly push: number }[] };
+  | { readonly game: 'catapult'; readonly target: number; readonly wind: readonly number[] };
 
 /** Where a minigame stands (spec 0059 step 5). */
 export interface MinigameState {
-  /** The intro panel, a panel game being played (spec 0059 step 6), between gauntlet waves, or over. */
-  readonly stage: 'intro' | 'playing' | 'between' | 'done';
+  /** The intro panel, a panel game being played (spec 0059 step 6), or over. */
+  readonly stage: 'intro' | 'playing' | 'done';
   /** The bet placed: on which side, how much (already taken from your gold). */
   readonly bet?: { readonly side: 0 | 1; readonly amount: number };
   /** The Fighting Pit's draft (spec 0105): table indexes each side took, and whose turn it is. */
   readonly draft?: PitDraft;
-  /** The unit you play with (gauntlet). */
-  readonly unit?: UnitUid;
-  /** The units you brawl with (spec 0092). */
-  readonly units?: readonly UnitUid[];
-  /** Gauntlet: waves won, gold banked, the unit's health in %. */
-  readonly wave?: number;
-  readonly banked?: number;
-  readonly hp?: number;
   /** A panel game's score as the UI reported it, clamped (spec 0059 step 6). */
   readonly score?: number;
-  /** Bones: dice rolled so far and the pot; shell game: rounds won (spec 0059 step 6). */
+  /** Bones (spec 0110): dice rolled so far, the gold in the pot and the bones showing. */
   readonly rolled?: number;
   readonly pot?: number;
-  readonly round?: number;
-  /** Shell game: the cup you picked last. */
-  readonly picked?: number;
+  readonly bones?: number;
   /** Memory: the unit that joined, when all pairs were found. */
   readonly joined?: UnitId;
   /** How it ended, and what it paid (gold counts a won bet's stake back). */
@@ -283,22 +249,13 @@ export type BattleContext =
   | 'bounty'
   | 'siege'
   | 'wager'
-  | 'puzzle'
-  | 'gauntlet'
-  | 'brawl'
   | 'pit'
   /** An event's fights (spec 0109): a duel with its foe, or a fight against the act's units. */
   | 'eventDuel'
   | 'eventFight';
 
 /** Minigame fights (spec 0059 step 5): they never cost health. */
-export const MINIGAME_CONTEXTS: ReadonlySet<BattleContext> = new Set([
-  'wager',
-  'puzzle',
-  'gauntlet',
-  'brawl',
-  'pit',
-]);
+export const MINIGAME_CONTEXTS: ReadonlySet<BattleContext> = new Set(['wager', 'pit']);
 
 /** An event, or a place built on one (spec 0059): `rolled` holds what the place rolled on arrival. */
 export interface EventPhase {
@@ -364,8 +321,6 @@ export type Phase =
       readonly back?: PlaceReturn;
       /** A siege's first fight, the wall (spec 0104). */
       readonly siege?: SiegeState;
-      /** Only these units may fight (a puzzle board, spec 0059 step 5). */
-      readonly only?: readonly UnitUid[];
       /** The minigame this fight belongs to (spec 0059 step 5). */
       readonly minigame?: MinigamePhase;
       /** A traveler or the weather (spec 0095). */
@@ -598,20 +553,19 @@ export type PlayerAction =
   /** The siege's prize (spec 0104): take one of its cards. */
   | { readonly type: 'siegePrize'; readonly index: number }
   /**
-   * A minigame (spec 0059 step 5): `play` from the intro (a wager names `side` and `bet`, a gauntlet `uid`),
-   * `next` or `stop` between gauntlet waves, `leave` from the intro or when it is over.
+   * A minigame (spec 0059 step 5): `play` from the intro (a wager names `side` and `bet`), `leave` from the
+   * intro or when it is over.
    */
   | {
       readonly type: 'minigameChoose';
-      readonly choice: 'play' | 'next' | 'stop' | 'leave';
+      readonly choice: 'play' | 'leave';
       readonly side?: 0 | 1;
       readonly bet?: number;
-      readonly uid?: UnitUid;
     }
   /** A skill panel game's result (spec 0059 step 6); the core clamps it and pays by the game's table. */
   | { readonly type: 'minigameFinish'; readonly score: number }
-  /** A luck panel game's next move (spec 0059 step 6): bones `roll` or `stop`, shell game a cup or `stop`. */
-  | { readonly type: 'minigameStep'; readonly choice: 'roll' | 'stop' | 0 | 1 | 2 }
+  /** Bones' next move (spec 0110): `roll` or `stop`. */
+  | { readonly type: 'minigameStep'; readonly choice: 'roll' | 'stop' }
   | { readonly type: 'leaveNode' };
 
 export type ActionResult =

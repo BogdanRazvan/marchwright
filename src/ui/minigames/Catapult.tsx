@@ -17,8 +17,8 @@ export function landing(angle: number, power: number, wind: number): number {
 }
 
 /**
- * Catapult (spec 0059 step 6): 3 shots at a target; set angle and power, mind each shot's wind (from the
- * phase). The score is the hits.
+ * Catapult (spec 0059 step 6, spec 0110): 3 shots at a target; set angle and power, mind each shot's wind
+ * (from the phase). The first hit wins and ends the game: the score is 1, or 0 after three misses.
  */
 export function Catapult({
   target,
@@ -35,12 +35,14 @@ export function Catapult({
   const [marks, setMarks] = useState<{ x: number; hit: boolean }[]>([]);
   const [flight, setFlight] = useState<{ u: number; land: number; apex: number } | null>(null);
   const w = wind[shot] ?? 0;
+  const over = marks.length >= shots || marks.some((m) => m.hit);
 
   const land = (f: { land: number }): void => {
     const next = [...marks, { x: f.land, hit: Math.abs(f.land - target) <= HIT }];
     setMarks(next);
     setFlight(null);
-    if (next.length >= shots) later(() => finish(next.filter((m) => m.hit).length), 900);
+    const hit = next[next.length - 1]?.hit ?? false;
+    if (hit || next.length >= shots) later(() => finish(hit ? 1 : 0), 900);
     else setShot((n) => n + 1);
   };
   useLoop(flight !== null, (dt) => {
@@ -51,7 +53,7 @@ export function Catapult({
   });
 
   const fire = (): void => {
-    if (flight || marks.length >= shots) return;
+    if (flight || over) return;
     const rad = (angle * Math.PI) / 180;
     setFlight({ u: 0, land: landing(angle, power, w), apex: (power / 100) ** 2 * Math.sin(rad) ** 2 });
   };
@@ -132,13 +134,13 @@ export function Catapult({
         Shot {Math.min(shot + 1, shots)} of {shots}.{' '}
         {last
           ? last.hit
-            ? 'Last stone: a hit!'
+            ? 'A hit! The tower is struck.'
             : last.x < target
               ? 'Last stone: short.'
               : 'Last stone: long.'
           : 'Up and down set the angle, left and right the power.'}
       </p>
-      <button className="btn primary" onClick={fire} disabled={!!flight || marks.length >= shots}>
+      <button className="btn primary" onClick={fire} disabled={!!flight || over}>
         Release (Space)
       </button>
     </div>

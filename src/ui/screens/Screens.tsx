@@ -70,17 +70,8 @@ export function PrepareScreen() {
   if (!run || run.phase.kind !== 'prepare') return null;
   const node = run.map.nodes[run.phase.node];
   const kind = node?.type === 'boss' ? 'boss' : node?.type === 'elite' ? 'elite' : 'normal';
-  const only = run.phase.only;
-  const label =
-    kind === 'boss'
-      ? 'Boss battle'
-      : kind === 'elite'
-        ? 'Elite battle'
-        : only
-          ? 'The puzzle board'
-          : 'Battle';
-  // A puzzle board (spec 0059 step 5): no recruits, and only its chosen units fight.
-  const row = only ? null : run.recruitRow;
+  const label = kind === 'boss' ? 'Boss battle' : kind === 'elite' ? 'Elite battle' : 'Battle';
+  const row = run.recruitRow;
   const rerollCost = ctx.config.economy.recruit.rerollCost;
 
   // The recruit rail (specs 0037, 0057): Lock, the five recruits and Reroll along the board's edge,
@@ -162,16 +153,6 @@ export function PrepareScreen() {
             )}
             {run.path.length > 0 && hoardAtStake(run, run.path[run.path.length - 1]!) && (
               <span className="pc-warn">Lose this fight and the hoard at the end of this detour is gone</span>
-            )}
-            {only && (
-              <span className="pc-warn">
-                Only these fight:{' '}
-                {only
-                  .map((uid) => run.units.find((u) => u.uid === uid))
-                  .map((u) => (u ? ctx.content.db.units[u.def]?.name : null))
-                  .filter(Boolean)
-                  .join(', ')}
-              </span>
             )}
           </>
         }

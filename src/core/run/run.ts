@@ -248,8 +248,6 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'buySlot':
       if (!MANAGE_PHASES.has(ph.kind)) fail('Cannot manage the warband right now');
-      // Only the chosen units fight a puzzle board (spec 0059 step 5): a slot there buys nothing.
-      if (ph.kind === 'prepare' && ph.only) fail('No board slots at a puzzle board');
       buySlot(ctx, s);
       return;
 
@@ -297,9 +295,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'startBattle': {
       if (ph.kind !== 'prepare') fail('No battle to start');
-      // A puzzle board (spec 0059 step 5): only its chosen units fight.
-      const only = ph.only;
-      const board = boardUnits(s).filter((u) => !only || only.includes(u.uid));
+      const board = boardUnits(s);
       if (board.length === 0) fail('Place at least one unit on the board');
       const used = new Set(
         board.flatMap((u) => (u.slot.kind === 'board' ? [u.slot.y * BOARD_W + u.slot.x] : [])),
@@ -445,7 +441,6 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'recruitBuy': {
       const row = s.recruitRow;
-      if (ph.kind === 'prepare' && ph.only) fail('No recruits at a puzzle board');
       if (ph.kind !== 'prepare' || !row) fail('Nothing to recruit');
       const offer = row.offers[a.index];
       if (!offer || offer.sold) fail('Already recruited');
@@ -460,7 +455,6 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     }
 
     case 'recruitReroll': {
-      if (ph.kind === 'prepare' && ph.only) fail('No recruits at a puzzle board');
       if (ph.kind !== 'prepare' || !s.recruitRow) fail('Nothing to recruit');
       const cost = ctx.config.economy.recruit.rerollCost;
       if (s.gold < cost) fail('Not enough gold');
@@ -471,7 +465,6 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     }
 
     case 'recruitLock': {
-      if (ph.kind === 'prepare' && ph.only) fail('No recruits at a puzzle board');
       if (ph.kind !== 'prepare' || !s.recruitRow) fail('Nothing to lock');
       s.recruitRow.locked = !s.recruitRow.locked;
       return;
@@ -659,7 +652,7 @@ function payToll(s: Draft, to: NodeId): void {
 
 /**
  * A fight a place starts with no prepare screen (spec 0059): a wager (no player board) or a single unit
- * (duel, brawl, gauntlet). Fights it on open ground now and moves to the battle phase, as `startBattle`
+ * (a duel). Fights it on open ground now and moves to the battle phase, as `startBattle`
  * does; the reward and loss follow the context. Each place step calls it with its own line up.
  */
 export function startPlaceBattle(
@@ -845,11 +838,6 @@ function battleReward(
   const elite = node.type === 'elite';
   // A siege wave banks its gold in the siege instead (spec 0059 step 4).
   if (context === 'siege') return { gold: 0, item: null };
-  // A puzzle board won gives an item (spec 0059 step 5).
-  if (context === 'puzzle') {
-    const pool = itemPool(ctx, ctx.config.places.minigame.puzzle.itemTier);
-    return { gold: 0, item: won && pool.length ? stream(s, 'rewards', (r) => r.pick(pool)) : null };
-  }
   // An event's fight pays with its card's win outcomes, applied when it is back at the event (spec 0109).
   if (context === 'eventDuel' || context === 'eventFight') return { gold: 0, item: null };
   if (context === 'prisoner' || context === 'duel') {
@@ -926,7 +914,7 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     }
   }
   // A minigame's fight (spec 0059 step 5): back to its panel; no health, no battle count.
-  if (prev?.minigame) return settleMinigame(ctx, s, prev.minigame, won);
+  if (prev?.minigame) return settleMinigame(s, prev.minigame);
   // Every other fight wears the board blessings down by one (spec 0108).
   wearBlessings(s);
   // The march's own fights spend what events left waiting (spec 0109).

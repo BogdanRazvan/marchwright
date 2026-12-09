@@ -25,7 +25,6 @@ import {
   givesUp,
   isSkillGame,
   scoreRange,
-  shellCoin,
   createRng,
   hashSeed,
   tollBlocked,
@@ -246,8 +245,6 @@ const TOLL_HEALTH = 40;
 const RISKY_HEALTH = 50;
 /** Under this much health the bot heals at rests, heads for them, and skips event choices that cost health. */
 const LOW_HEALTH = 60;
-/** A gauntlet: the bot stops when its unit is under this much health, in % (spec 0059 step 5). */
-const GAUNTLET_STOP = 50;
 
 /** One decision. Returns the next state. */
 export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
@@ -317,7 +314,7 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       let rerolled = false;
       for (let guard = 0; guard < 16; guard++) {
         const row = st.recruitRow;
-        if (!row || ph.only) break;
+        if (!row) break;
         const open = row.offers.map((o, i) => ({ o, i })).filter(({ o }) => !o.sold && o.cost <= st.gold);
         const i = bestOffer(
           ctx,
@@ -525,35 +522,22 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   return choose(fight);
 }
 
-/**
- * A minigame (spec 0059 step 5). Wager: 5 on the side with more team power. Puzzle: play it (placed like
- * a normal fight). Gauntlet: its strongest unit, stopping under GAUNTLET_STOP health. Brawl: only when its
- * strongest unit outpowers the champion.
- */
+/** A minigame (spec 0059 step 5). Wager: 5 on the side with more team power. */
 function minigameStep(ctx: GameCtx, s: RunState): RunState {
   const ph = s.phase;
   if (ph.kind !== 'minigame') return s;
   const leave = (): RunState => act(ctx, s, { type: 'minigameChoose', choice: 'leave' });
   const st = ph.state;
   if (st.stage === 'done') return leave();
-  if (st.stage === 'between')
-    return act(ctx, s, { type: 'minigameChoose', choice: (st.hp ?? 0) < GAUNTLET_STOP ? 'stop' : 'next' });
-  const best = [...s.units].sort((a, b) => power(ctx, b) - power(ctx, a) || a.uid - b.uid)[0];
-  const play = (extra: { side?: 0 | 1; bet?: number; uid?: number } = {}): RunState =>
+  const play = (extra: { side?: 0 | 1; bet?: number } = {}): RunState =>
     tryAct(ctx, s, { type: 'minigameChoose', choice: 'play', ...extra });
   const setup = ph.setup;
-  if (isSkillGame(setup.game) || setup.game === 'bones' || setup.game === 'shell') return panelStep(ctx, s);
+  if (isSkillGame(setup.game) || setup.game === 'bones') return panelStep(ctx, s);
   if (setup.game === 'pit') return pitStep(ctx, s, setup, st);
   let next = s;
   if (setup.game === 'wager') {
     const bet = ctx.config.places.minigame.wager.bets[0] ?? 5;
     if (s.gold >= bet) next = play({ side: (setup.power[0] ?? 0) >= (setup.power[1] ?? 0) ? 0 : 1, bet });
-  } else if (setup.game === 'puzzle') next = play();
-  else if (setup.game === 'gauntlet') next = best ? play({ uid: best.uid }) : s;
-  else if (setup.game === 'brawl') {
-    const ours = s.units.filter((u) => setup.units.includes(u.uid)).reduce((t, u) => t + power(ctx, u), 0);
-    const theirs = setup.house.reduce((t, m) => t + unitPower(ctx, m), 0);
-    if (setup.units.length && ours > theirs) next = play();
   }
   return next === s ? leave() : next;
 }
@@ -582,43 +566,51 @@ function pitStep(
   return act(ctx, s, { type: 'pitFight', ...autoPitPlacement(ctx, setup, d) });
 }
 
-/** Bones: the bot stops once its pot reaches this (spec 0059 step 6). */
-const BONES_STOP = 10;
-/** Shell game: the bot cashes out after this many rounds, and finds the coin this often per round. */
-const SHELL_CASH = 2;
-const SHELL_EYE = 0.8;
-/** Skill games: the bot scores at this share of the range, give or take `SKILL_SPREAD` of it. */
+/** Bones (spec 0110): the bot stops on this pot, or as soon as 2 bones show. */
+const BONES_STOP = 6;
+/** Archery: the bot's chance to hit the first target, less `ARCHERY_FADE` for each faster one after. */
+const ARCHERY_EYE = 0.85;
+const ARCHERY_FADE = 0.03;
+/** Catapult: the bot's chance to land one of its stones. */
+const CATAPULT_EYE = 0.7;
+/** Memory: the bot finds this share of the pairs, give or take `SKILL_SPREAD` of it. */
 const SKILL_AT = 0.7;
 const SKILL_SPREAD = 0.15;
 
 /**
- * A panel minigame (spec 0059 step 6). Skill games: a modelled score at the 70th percentile plus a seeded
- * spread. Bones: rolls until a pot of 10. Shell game: right with an 80% chance a round, cashes out after 2.
+ * A panel minigame (spec 0110), each modelled with a seeded roll: archery shoots until its lives run out,
+ * the catapult lands a stone or not, memory scores around 70% of the pairs (when it has the fee), bones
+ * rolls until a pot of 6 or 2 bones.
  */
 function panelStep(ctx: GameCtx, s: RunState): RunState {
   const ph = s.phase;
   if (ph.kind !== 'minigame') return s;
   const st = ph.state;
-  if (st.stage === 'intro') return act(ctx, s, { type: 'minigameChoose', choice: 'play' });
-  const rng = createRng(hashSeed(s.seed, 'bot', ph.node, st.rolled ?? 0, st.round ?? 0));
+  if (st.stage === 'intro') {
+    const next = tryAct(ctx, s, { type: 'minigameChoose', choice: 'play' });
+    return next === s ? act(ctx, s, { type: 'minigameChoose', choice: 'leave' }) : next;
+  }
+  const rng = createRng(hashSeed(s.seed, 'bot', ph.node, st.rolled ?? 0));
   const setup = ph.setup;
-  if (setup.game === 'bones')
-    return act(ctx, s, { type: 'minigameStep', choice: (st.pot ?? 0) >= BONES_STOP ? 'stop' : 'roll' });
-  if (setup.game === 'shell') {
-    const round = st.round ?? 0;
-    if (round >= SHELL_CASH) return act(ctx, s, { type: 'minigameStep', choice: 'stop' });
-    const r = setup.rounds[round];
-    const coin = r ? shellCoin(r) : 0;
-    const cups = ctx.config.places.minigame.shell.cups;
-    const pick = rng.chance(SHELL_EYE) ? coin : (coin + rng.int(1, cups - 1)) % cups;
-    return act(ctx, s, { type: 'minigameStep', choice: pick as 0 | 1 | 2 });
+  const cfg = ctx.config.places.minigame;
+  if (setup.game === 'bones') {
+    const stop = (st.pot ?? 0) >= BONES_STOP || (st.bones ?? 0) >= cfg.bones.bust - 1;
+    return act(ctx, s, { type: 'minigameStep', choice: stop && (st.rolled ?? 0) > 0 ? 'stop' : 'roll' });
   }
   if (!isSkillGame(setup.game)) return s;
-  const { min, max } = scoreRange(ctx, setup.game);
-  const share = SKILL_AT + (rng.next() * 2 - 1) * SKILL_SPREAD;
-  // Arrow storm counts arrows through: fewer is better.
-  const good = setup.game === 'arrows' ? 1 - share : share;
-  return act(ctx, s, { type: 'minigameFinish', score: Math.round(min + good * (max - min)) });
+  let score = 0;
+  if (setup.game === 'archery') {
+    let lives = cfg.archery.lives;
+    for (let i = 0; i < setup.shots.length && lives > 0; i++) {
+      if (rng.chance(Math.max(0.1, ARCHERY_EYE - i * ARCHERY_FADE))) score++;
+      else lives--;
+    }
+  } else if (setup.game === 'catapult') score = rng.chance(CATAPULT_EYE) ? 1 : 0;
+  else {
+    const { min, max } = scoreRange(ctx, setup.game);
+    score = Math.round(min + (SKILL_AT + (rng.next() * 2 - 1) * SKILL_SPREAD) * (max - min));
+  }
+  return act(ctx, s, { type: 'minigameFinish', score });
 }
 
 export function playRun(ctx: GameCtx, start: RunState, maxSteps = 5000): { final: RunState; log: BotLog } {
