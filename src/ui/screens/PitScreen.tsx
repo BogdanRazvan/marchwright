@@ -1,14 +1,39 @@
+import { useState, type CSSProperties, type DragEvent } from 'react';
 import {
+  autoItems,
   autoPitPlacement,
+  autoPlace,
+  BOARD_W,
+  COLUMN_ORDER,
   draftDone,
+  ENEMY_ROWS,
+  isRanged,
   pitBets,
   pitHalf,
   pitPickBlocked,
+  placementBlocked,
+  PLAYER_ROWS,
+  teamTraits,
+  traitsOf,
+  type Cell,
+  type ItemId,
   type MinigamePhase,
+  type PitDraft as PitDraftState,
   type PitSide,
+  type UnitId,
 } from '../../core';
 import { Icon } from '../components/Icon';
-import { ItemIcon, UnitPortrait, UnitTooltip } from '../components/info';
+import {
+  ItemIcon,
+  ItemTooltip,
+  RecruitCard,
+  rarityVars,
+  UnitPortrait,
+  UnitTooltip,
+  type RecruitTrait,
+} from '../components/info';
+import { formatMods } from '../format';
+import { holdUnit } from '../hold';
 import { MapDialog } from '../components/MapDialog';
 import { Tip } from '../components/Tip';
 import { useGame } from '../store';
@@ -40,14 +65,11 @@ export function PitChooseScreen() {
   );
 }
 
-const SIDE: Record<PitSide, string> = { you: 'You', them: 'The pit' };
-
 /** The draft inside the pit: bet, pick in turn, then fight. */
 export function PitDraft({ ph }: { ph: MinigamePhase }) {
   const { ctx, run, dispatch } = useGame();
   const setup = ph.setup;
   if (!run || setup.game !== 'pit') return null;
-  const db = ctx.content.db;
   const st = ph.state;
   const d = st.draft;
   const half = pitHalf(setup);
@@ -117,64 +139,424 @@ export function PitDraft({ ph }: { ph: MinigamePhase }) {
     );
   }
 
-  const owner = (kind: 'fighters' | 'items', i: number): PitSide | null =>
-    d.you[kind].includes(i) ? 'you' : d.them[kind].includes(i) ? 'them' : null;
+  return <PitTable setup={setup} d={d} bet={st.bet.amount} />;
+}
+
+type PitSetup = Extract<MinigamePhase['setup'], { game: 'pit' }>;
+/** What a drag carries: a table card, or one of your fighters or items already drafted. */
+type Carry = { what: 'card-f' | 'card-i' | 'mine-f' | 'mine-i'; i: number };
+const DRAG = 'pit/';
+const key = (c: Cell): string => `${c.x},${c.y}`;
+/** Your half's rows, front first (they face the pit), and the pit's rows, front first. */
+const YOUR_ROWS = PLAYER_ROWS;
+const PIT_ROWS = ENEMY_ROWS;
+const COLS = Array.from({ length: BOARD_W }, (_, x) => x);
+
+function readCarry(e: DragEvent): Carry | null {
+  const raw = e.dataTransfer.getData('text/plain');
+  if (!raw.startsWith(DRAG)) return null;
+  const [what, i] = raw.slice(DRAG.length).split(':');
+  const n = Number(i);
+  return what && Number.isInteger(n) ? ({ what, i: n } as Carry) : null;
+}
+const carry = (e: DragEvent, c: Carry): void =>
+  e.dataTransfer.setData('text/plain', `${DRAG}${c.what}:${c.i}`);
+
+/**
+ * The draft (design suggestions pick I, with the recruit cards): the table as recruit cards along the
+ * bottom, the two sides on top. Drag a card onto your half to take it (a fighter lands on the cell you
+ * drop it on, an item on the fighter), or click it. Your fighters move by drag or click, items move
+ * between your fighters, and the pit's side fills as it answers.
+ */
+function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: number }) {
+  const { ctx, dispatch } = useGame();
+  const db = ctx.content.db;
+  const cap = ctx.config.run.itemSlots;
+  const half = pitHalf(setup);
   const done = draftDone(setup, d);
-  const card = (kind: 'fighter' | 'item', id: string, i: number) => {
-    const key = kind === 'fighter' ? 'fighters' : 'items';
-    const who = owner(key, i);
-    const why = who ? null : pitPickBlocked(setup, d, 'you', kind, i);
-    const name = kind === 'fighter' ? db.units[id]?.name : db.items[id]?.name;
-    const art =
-      kind === 'fighter' ? (
-        <Tip content={<UnitTooltip def={id} />}>
-          <span>
-            <UnitPortrait def={id} size={56} animate={false} />
-          </span>
-        </Tip>
-      ) : (
-        <ItemIcon id={id} size={48} />
-      );
+  // Where you put things: table fighter index -> cell, table item index -> table fighter index.
+  const [cells, setCells] = useState<Record<number, Cell>>({});
+  const [give, setGive] = useState<Record<number, number>>({});
+  const [sel, setSel] = useState<Carry | null>(null);
+  const [note, setNote] = useState('');
+
+  // Every fighter you hold has a cell: yours where you put it, else the first free one in its row.
+  const placed = new Map<number, Cell>();
+  const used = new Set<string>();
+  for (const fi of d.you.fighters) {
+    const c = cells[fi];
+    if (c && !used.has(key(c))) {
+      placed.set(fi, c);
+      used.add(key(c));
+    }
+  }
+  for (const fi of d.you.fighters) {
+    if (placed.has(fi)) continue;
+    const def = db.units[setup.fighters[fi] as UnitId];
+    const rows = def && isRanged(def) ? [...YOUR_ROWS].reverse() : YOUR_ROWS;
+    const free = rows.flatMap((y) => COLUMN_ORDER.map((x) => ({ x, y }))).find((c) => !used.has(key(c)));
+    if (free) {
+      placed.set(fi, free);
+      used.add(key(free));
+    }
+  }
+  const at = new Map([...placed].map(([fi, c]) => [key(c), fi]));
+  const held = (fi: number): number[] =>
+    d.you.items.filter((ii) => give[ii] === fi && d.you.fighters.includes(fi));
+  const loose = d.you.items.filter((ii) => give[ii] === undefined || !d.you.fighters.includes(give[ii]));
+
+  const theirDefs = d.them.fighters.map((i) => setup.fighters[i] as UnitId);
+  const theirCells = autoPlace(ctx, theirDefs, 'enemy');
+  const theirItems = autoItems(
+    ctx,
+    theirDefs,
+    d.them.items.map((i) => setup.items[i] as ItemId),
+  );
+  const theirAt = new Map(theirCells.map((c, k) => [key(c), k]));
+
+  const blocked = (kind: 'fighter' | 'item', i: number): string | null =>
+    pitPickBlocked(setup, d, 'you', kind, i);
+  const pick = (kind: 'fighter' | 'item', i: number): boolean => {
+    const why = blocked(kind, i);
+    if (why) {
+      setNote(why);
+      return false;
+    }
+    setNote('');
+    void dispatch({ type: 'pitPick', kind, index: i });
+    return true;
+  };
+  const giveTo = (ii: number, fi: number): void => {
+    if (held(fi).filter((x) => x !== ii).length >= cap) {
+      setNote(`At most ${cap} items a fighter`);
+      return;
+    }
+    setNote('');
+    setGive((g) => ({ ...g, [ii]: fi }));
+  };
+  const moveTo = (fi: number, c: Cell): void => {
+    const from = placed.get(fi);
+    const other = at.get(key(c));
+    setCells((m) => ({
+      ...m,
+      [fi]: c,
+      ...(other !== undefined && other !== fi && from ? { [other]: from } : {}),
+    }));
+  };
+
+  /** A drop (or a click with something picked up) on one of your cells. */
+  const onCell = (c: Cell, what: Carry): void => {
+    const there = at.get(key(c));
+    if (what.what === 'card-f') {
+      if (pick('fighter', what.i)) setCells((m) => ({ ...m, [what.i]: c }));
+    } else if (what.what === 'mine-f') moveTo(what.i, c);
+    else if (there === undefined) setNote('Drop items on one of your fighters');
+    else if (what.what === 'card-i') {
+      if (pick('item', what.i)) setGive((g) => ({ ...g, [what.i]: there }));
+    } else giveTo(what.i, there);
+    setSel(null);
+  };
+  /** A drop on your side outside the board: take the card; an item off a fighter goes back loose. */
+  const onSide = (what: Carry): void => {
+    if (what.what === 'card-f') pick('fighter', what.i);
+    else if (what.what === 'card-i') pick('item', what.i);
+    else if (what.what === 'mine-i')
+      setGive((g) => {
+        const { [what.i]: _, ...rest } = g;
+        return rest;
+      });
+    setSel(null);
+  };
+  const dropProps = (fn: (c: Carry) => void) => ({
+    onDragOver: (e: DragEvent) => e.preventDefault(),
+    onDrop: (e: DragEvent) => {
+      const c = readCarry(e);
+      if (!c) return;
+      e.preventDefault();
+      e.stopPropagation();
+      fn(c);
+    },
+  });
+
+  const fightArgs = {
+    cells: d.you.fighters.map((fi) => placed.get(fi) as Cell),
+    items: d.you.fighters.map((fi) => held(fi).map((ii) => d.you.items.indexOf(ii))),
+  };
+  const fightWhy = !done
+    ? 'Finish the draft first'
+    : loose.length > 0
+      ? 'Give out every item: drag it onto a fighter'
+      : placementBlocked(ctx, setup, d, fightArgs.cells, fightArgs.items);
+  const autoAll = (): void => {
+    const auto = autoPitPlacement(ctx, setup, d);
+    setCells(Object.fromEntries(d.you.fighters.map((fi, k) => [fi, auto.cells[k] as Cell])));
+    setGive(
+      Object.fromEntries(
+        auto.items.flatMap((ks, k) =>
+          ks.map((ii) => [d.you.items[ii] as number, d.you.fighters[k] as number]),
+        ),
+      ),
+    );
+    setNote('');
+  };
+
+  const itemChip = (ii: number, mine: boolean) => {
+    const id = setup.items[ii] as ItemId;
+    const name = db.items[id]?.name ?? id;
+    if (!mine) return <ItemIcon key={ii} id={id} size={20} />;
+    const on = sel?.what === 'mine-i' && sel.i === ii;
     return (
-      <li key={`${kind}-${i}`} className={`place-unit ${who ? `pit-${who}` : ''}`}>
-        {art}
-        <b>{name}</b>
-        {who ? (
-          <span>{SIDE[who]}</span>
-        ) : (
-          <button
-            className="btn"
-            disabled={why !== null}
-            title={why ?? undefined}
-            aria-label={`Take ${name}${why ? `. ${why}` : ''}`}
-            onClick={() => void dispatch({ type: 'pitPick', kind, index: i })}
-          >
-            Take
-          </button>
-        )}
-      </li>
+      <button
+        key={ii}
+        type="button"
+        className={`pit-chip ${on ? 'on' : ''}`}
+        draggable
+        aria-pressed={on}
+        aria-label={`${name}. Pick it up, then click a fighter to give it`}
+        onDragStart={(e) => carry(e, { what: 'mine-i', i: ii })}
+        onClick={(e) => {
+          e.stopPropagation();
+          setSel(on ? null : { what: 'mine-i', i: ii });
+        }}
+      >
+        <ItemIcon id={id} size={24} tip={false} />
+      </button>
     );
   };
-  const count = (side: PitSide) =>
-    `${SIDE[side]}: ${d[side].fighters.length} of ${half.fighters} fighters, ${d[side].items.length} of ${half.items} items`;
+
+  const grid = (who: PitSide) => {
+    const rows = who === 'you' ? YOUR_ROWS : PIT_ROWS;
+    return (
+      <div className="pit-grid" role="grid" aria-label={who === 'you' ? 'Your half' : 'The pit’s half'}>
+        {rows.map((y) => (
+          <div key={y} className="pit-row" role="row">
+            {COLS.map((x) => {
+              const c = { x, y };
+              if (who === 'them') {
+                const k = theirAt.get(key(c));
+                const def = k === undefined ? undefined : theirDefs[k];
+                return (
+                  <div key={x} className={`pit-cell ${def ? 'full' : ''}`} role="gridcell">
+                    {def && (
+                      <Tip content={<UnitTooltip def={def} />}>
+                        <span className="pit-unit them" style={rarityVars(def)}>
+                          <UnitPortrait def={def} size={44} animate={false} />
+                          <span className="pit-held">
+                            {(theirItems[k as number] ?? []).map((t) =>
+                              itemChip(d.them.items[t] as number, false),
+                            )}
+                          </span>
+                        </span>
+                      </Tip>
+                    )}
+                  </div>
+                );
+              }
+              const fi = at.get(key(c));
+              const def = fi === undefined ? undefined : (setup.fighters[fi] as UnitId);
+              const on = sel?.what === 'mine-f' && sel.i === fi;
+              const name = def ? db.units[def]?.name : undefined;
+              return (
+                <div
+                  key={x}
+                  className={`pit-cell mine ${def ? 'full' : ''} ${sel && !on ? 'target' : ''}`}
+                  role="gridcell"
+                  {...dropProps((what) => onCell(c, what))}
+                  onClick={() => sel && onCell(c, sel)}
+                >
+                  {def && fi !== undefined && (
+                    <span className={`pit-unit you ${on ? 'on' : ''}`} style={rarityVars(def)}>
+                      <button
+                        type="button"
+                        className="pit-pick-up"
+                        draggable
+                        aria-pressed={on}
+                        aria-label={
+                          sel && !on
+                            ? `${name}: put it here`
+                            : `${name}. Pick it up, then click a cell to move it`
+                        }
+                        onDragStart={(e) => {
+                          carry(e, { what: 'mine-f', i: fi });
+                          holdUnit(e, def);
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (sel && !on) onCell(c, sel);
+                          else setSel(on ? null : { what: 'mine-f', i: fi });
+                        }}
+                      >
+                        <UnitPortrait def={def} size={44} animate={false} />
+                      </button>
+                      <span className="pit-held">{held(fi).map((ii) => itemChip(ii, true))}</span>
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  const count = (who: PitSide) =>
+    `${d[who].fighters.length} of ${half.fighters} fighters · ${d[who].items.length} of ${half.items} items`;
+  const turn = done ? 'The draft is done.' : d.turn === 'you' ? 'Your pick.' : 'The pit is picking.';
+  const mine = traitsMine(d.you.fighters.map((fi) => setup.fighters[fi] as UnitId));
+
   return (
-    <>
-      <p className="event-text">
-        {done ? 'The draft is done.' : d.turn === 'you' ? 'Your pick.' : 'The pit is picking.'} {count('you')}
-        . {count('them')}.{st.bet.amount ? ` Your bet: ${st.bet.amount} gold.` : ' You are watching.'}
+    <div className="pit-draft">
+      <div className="pit-sides">
+        <section
+          className={`pit-side you ${d.turn === 'you' && !done ? 'turn' : ''}`}
+          aria-label="Your side"
+          {...dropProps(onSide)}
+        >
+          <header>
+            <h3>Your side</h3>
+            <span className="dim small">{count('you')}</span>
+          </header>
+          <p className="pit-front dim small">Front row, facing the pit</p>
+          {grid('you')}
+          <div className="pit-loose" aria-label="Items to give out">
+            {loose.length ? (
+              <>
+                <span className="small">To give out:</span>
+                {loose.map((ii) => itemChip(ii, true))}
+              </>
+            ) : (
+              <span className="dim small">
+                {d.you.items.length ? 'Every item is on a fighter.' : 'Your items land here.'}
+              </span>
+            )}
+          </div>
+        </section>
+        <section
+          className={`pit-side them ${d.turn === 'them' && !done ? 'turn' : ''}`}
+          aria-label="The pit’s side"
+        >
+          <header>
+            <h3>The pit</h3>
+            <span className="dim small">{count('them')}</span>
+          </header>
+          <p className="pit-front dim small">Front row, facing you</p>
+          {grid('them')}
+          <div className="pit-loose">
+            <span className="dim small">It places its own side and gives items to its strongest.</span>
+          </div>
+        </section>
+      </div>
+
+      <p className="pit-turn" aria-live="polite">
+        <b>{turn}</b> {bet ? `Your bet: ${bet} gold.` : 'You are watching.'}{' '}
+        {note && <span className="warn">{note}</span>}
+        {!note && sel && <span className="dim">Click a cell or a fighter to put it down.</span>}
       </p>
-      <ul className="place-row">{setup.fighters.map((id, i) => card('fighter', id, i))}</ul>
-      <ul className="place-row">{setup.items.map((id, i) => card('item', id, i))}</ul>
+
+      <div className="pit-table" aria-label="The table">
+        {setup.fighters.map((id, i) => {
+          const who = d.you.fighters.includes(i) ? 'you' : d.them.fighters.includes(i) ? 'them' : null;
+          if (who) return null;
+          const why = blocked('fighter', i);
+          const name = db.units[id]?.name ?? id;
+          return (
+            <RecruitCard
+              key={`f${i}`}
+              def={id}
+              cost={db.units[id]?.cost ?? 0}
+              owned={0}
+              evolves={false}
+              traits={mine(id)}
+              sold={false}
+              short={false}
+              disabled={why !== null}
+              index={i}
+              onClick={() => pick('fighter', i)}
+              label={`${name}. ${why ?? 'Take it, or drag it onto a cell of your half'}`}
+              medal={<span className="pit-medal">{why ? '—' : 'Take'}</span>}
+              drag={`${DRAG}card-f:${i}`}
+            />
+          );
+        })}
+        {setup.items.map((id, i) => {
+          if (d.you.items.includes(i) || d.them.items.includes(i)) return null;
+          const why = blocked('item', i);
+          const it = db.items[id];
+          return (
+            <Tip key={`i${i}`} content={<ItemTooltip id={id} />}>
+              <button
+                type="button"
+                className="recruit-card pit-item-card"
+                style={{ '--i': setup.fighters.length + i } as CSSProperties}
+                disabled={why !== null}
+                draggable={why === null}
+                aria-label={`${it?.name ?? id}. ${why ?? 'Take it, or drag it onto one of your fighters'}`}
+                onDragStart={(e) => carry(e, { what: 'card-i', i })}
+                onClick={() => pick('item', i)}
+              >
+                <span className="rc-rarity">Item</span>
+                <span className="rc-stage">
+                  <ItemIcon id={id} size={64} tip={false} />
+                </span>
+                <span className="rc-name">{it?.name ?? id}</span>
+                <span className="pit-item-line small">{it ? formatMods(it.stats).join(', ') : ''}</span>
+                <span className="rc-cost">
+                  <span className="pit-medal">{why ? '—' : 'Take'}</span>
+                </span>
+              </button>
+            </Tip>
+          );
+        })}
+      </div>
+      {why0(done, d)}
+
       <div className="minigame-actions">
         <button
-          className="btn primary"
+          className="btn"
           disabled={!done}
           title={done ? undefined : 'Finish the draft first'}
-          onClick={() => void dispatch({ type: 'pitFight', ...autoPitPlacement(ctx, setup, d) })}
+          onClick={autoAll}
+        >
+          Auto place
+          {!done && <small> (Finish the draft first)</small>}
+        </button>
+        <button
+          className="btn primary"
+          disabled={fightWhy !== null}
+          title={fightWhy ?? undefined}
+          onClick={() => void dispatch({ type: 'pitFight', ...fightArgs })}
         >
           Fight
+          {fightWhy && <small> ({fightWhy})</small>}
         </button>
       </div>
-    </>
+    </div>
+  );
+}
+
+/** A table card's faction and class, with how many of each your drafted side already holds. */
+function traitsMine(side: readonly UnitId[]) {
+  const { ctx } = useGame.getState();
+  const counts = teamTraits(ctx.content, side);
+  return (def: UnitId): RecruitTrait[] => {
+    const d = ctx.content.db.units[def];
+    if (!d) return [];
+    return traitsOf(d).map((id) => {
+      const count = counts.find((t) => t.trait === id)?.count ?? 0;
+      const ths = ctx.content.db.traits[id]?.thresholds ?? [];
+      const next = ths.find((th) => th.count > count)?.count ?? ths[ths.length - 1]?.count ?? count;
+      return { id, count, next, adds: !side.includes(def) };
+    });
+  };
+}
+
+/** Once the draft is done, the table is empty: say what comes next. */
+function why0(done: boolean, d: PitDraftState) {
+  if (!done) return null;
+  return (
+    <p className="pit-turn dim small">
+      Every card is taken ({d.you.fighters.length} fighters each). Move your fighters and items, then fight.
+    </p>
   );
 }

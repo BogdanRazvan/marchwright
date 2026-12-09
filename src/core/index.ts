@@ -69,6 +69,7 @@ export { SIEGE_STAGES, siegeGoesOn, siegeRules, siegeTestInput } from './run/sie
 export { formation, ringPlace } from './run/siegeLayout';
 export { wagerPayout } from './minigames/wager';
 export {
+  autoItems,
   autoPitPlacement,
   bestPick,
   draftDone,

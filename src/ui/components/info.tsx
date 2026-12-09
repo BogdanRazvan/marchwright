@@ -697,6 +697,8 @@ export function RecruitCard({
   onClick,
   index = 0,
   drag,
+  medal,
+  label: named,
 }: {
   def: UnitId;
   cost: number;
@@ -717,6 +719,10 @@ export function RecruitCard({
   onClick: () => void;
   index?: number;
   drag?: string;
+  /** Replaces the price on the bottom medallion (the Fighting Pit's Take or owner). */
+  medal?: ReactNode;
+  /** Replaces the spoken label built from the price. */
+  label?: string;
 }) {
   // A card that goes away under the pointer (a reroll, leaving) stops lighting its line.
   useEffect(
@@ -735,7 +741,9 @@ export function RecruitCard({
       return `${name} ${t.count} of ${t.next}${t.adds ? `, makes ${t.count + 1}` : ''}`;
     })
     .join('. ');
-  const label = `${d.name}, ${RARITY_NAME[d.rarity - 1] ?? ''}, ${cost} gold, you own ${owned}${inLine > 0 ? `, ${inLine} of its line on your side` : ''}${evolves ? ', recruiting levels it up' : ''}. ${traitText}${sold ? '. Recruited' : short && need > 0 ? `. Need ${need} more gold` : ''}`;
+  const label =
+    named ??
+    `${d.name}, ${RARITY_NAME[d.rarity - 1] ?? ''}, ${cost} gold, you own ${owned}${inLine > 0 ? `, ${inLine} of its line on your side` : ''}${evolves ? ', recruiting levels it up' : ''}. ${traitText}${sold ? '. Recruited' : short && need > 0 ? `. Need ${need} more gold` : ''}`;
   // No hover card: a recruit's details show once it is on your side and picked (2026-12-06).
   return (
     <button
@@ -783,14 +791,15 @@ export function RecruitCard({
       </span>
       {/* The price on a coin medallion across the bottom edge (recruit cards design pick D). */}
       <span className={`rc-cost ${short ? 'short' : ''}`}>
-        {sold ? (
-          'Recruited'
-        ) : (
-          <>
-            <Gold amount={cost} size={16} />
-            {short && need > 0 && <span className="rc-need">need {need}</span>}
-          </>
-        )}
+        {medal ??
+          (sold ? (
+            'Recruited'
+          ) : (
+            <>
+              <Gold amount={cost} size={16} />
+              {short && need > 0 && <span className="rc-need">need {need}</span>}
+            </>
+          ))}
       </span>
     </button>
   );

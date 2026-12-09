@@ -1302,3 +1302,161 @@
 .map-dialog .inn-layout {
   text-align: left;
 }
+
+/* ---- The Fighting Pit's draft (spec 0105, design suggestions pick I with the recruit cards) ---- */
+.pit-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pit-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.pit-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--pm-edge);
+  border-radius: 10px;
+  background: var(--pm-paper-hi);
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.pit-side.turn {
+  border-color: var(--pm-ink);
+  box-shadow: inset 0 0 0 1px var(--pm-ink);
+}
+.pit-side header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.pit-side h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+.pit-front {
+  margin: 0;
+}
+.pit-grid {
+  display: grid;
+  gap: 3px;
+}
+.pit-row {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+}
+.pit-cell {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 1px dashed var(--pm-edge);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+}
+.pit-cell.mine {
+  cursor: pointer;
+}
+.pit-cell.mine:hover,
+.pit-cell.mine.target {
+  border-style: solid;
+  background: rgba(74, 53, 33, 0.06);
+}
+.pit-cell.full {
+  border-style: solid;
+}
+.pit-unit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--rc);
+  border-radius: 6px;
+}
+.pit-unit.on {
+  outline: 2px solid var(--pm-ink);
+  outline-offset: 1px;
+}
+.pit-pick-up {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.pit-pick-up:focus-visible,
+.pit-chip:focus-visible {
+  outline: 2px solid var(--pm-ink);
+  outline-offset: 2px;
+}
+.pit-held {
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  display: flex;
+  gap: 1px;
+}
+.pit-chip {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 1px solid var(--pm-edge);
+  border-radius: 6px;
+  background: var(--pm-paper-hi);
+  cursor: grab;
+}
+.pit-held .pit-chip {
+  min-width: 24px;
+  min-height: 24px;
+}
+.pit-chip.on {
+  border-color: var(--pm-ink);
+  box-shadow: inset 0 0 0 1px var(--pm-ink);
+}
+.pit-loose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+}
+.pit-turn {
+  margin: 0;
+  text-align: center;
+}
+.pit-turn .warn {
+  color: var(--pm-red);
+}
+.pit-table {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 12px;
+}
+.pit-medal {
+  font-weight: 600;
+}
+.pit-item-card {
+  --rc: #8a7659;
+}
+.pit-item-line {
+  padding: 0 6px;
+  color: var(--pm-ink-hi);
+}
+@media (max-width: 760px) {
+  .pit-sides {
+    grid-template-columns: 1fr;
+  }
+}
