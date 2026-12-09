@@ -3483,7 +3483,9 @@ h3 {
   align-content: flex-start;
 }
 .battle-side .trait-chips .tc-label {
-  flex-basis: 100%;
+  /* alone on its row, but only as wide as its text */
+  flex: none;
+  margin-right: 100%;
 }
 .battle-side .trait-chips.enemy .trait-chip {
   flex-direction: row;
@@ -3660,9 +3662,17 @@ h3 {
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  padding: 0 4px 2px;
+  padding: 4px 10px;
   text-shadow: none;
   white-space: nowrap;
+  /* a paper pill, so the label reads over grass, water and rain */
+  align-self: flex-start;
+  background: var(--pm-paper);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--gilt-faint);
+}
+.trait-chips.enemy .tc-label {
+  align-self: flex-end;
 }
 .trait-chips.player .tc-label {
   color: color-mix(in srgb, var(--player) 55%, var(--pm-ink));
