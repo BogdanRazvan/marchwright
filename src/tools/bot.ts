@@ -39,6 +39,7 @@ import {
   autoPitPlacement,
   bestPick,
   draftDone,
+  pitJoinBlocked,
   type GameCtx,
   type MinigameSetup,
   type MinigameState,
@@ -358,9 +359,11 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         if (ph.won) e.wins++;
       }
       return act(ctx, s, { type: 'finishBattle' });
-    // The Fighting Pit (spec 0105): always join the draft.
+    // The Fighting Pit (spec 0105): join the draft when it can bet, else walk on.
     case 'pit':
-      return act(ctx, s, { type: 'pitMode', mode: 'join' });
+      return pitJoinBlocked(ctx, s.gold)
+        ? act(ctx, s, { type: 'leaveNode' })
+        : act(ctx, s, { type: 'pitMode', mode: 'join' });
     case 'event': {
       if (ph.chosen !== null) return act(ctx, s, { type: 'leaveNode' });
       if (ph.rolled) return placeStep(ctx, s);
@@ -560,7 +563,11 @@ function pitStep(
   st: MinigameState,
 ): RunState {
   const d = st.draft;
-  if (!st.bet || !d) return act(ctx, s, { type: 'pitBet', bet: s.gold >= PIT_BET ? PIT_BET : 0 });
+  if (!st.bet || !d)
+    return act(ctx, s, {
+      type: 'pitBet',
+      bet: s.gold >= PIT_BET ? PIT_BET : Math.min(...ctx.config.places.pit.bets),
+    });
   if (!draftDone(setup, d)) {
     const pick = bestPick(ctx, setup, d, 'you', { counterWeight: 0, noise: 0 }, createRng(0));
     return act(ctx, s, { type: 'pitPick', kind: pick.kind, index: pick.index });

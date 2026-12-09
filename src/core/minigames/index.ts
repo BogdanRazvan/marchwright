@@ -15,7 +15,7 @@ import { wound } from './common';
 import { gauntletWave, rollGauntlet, stopGauntlet } from './gauntlet';
 import { finishPanel, isPanelGame, PANEL_GAMES, playPanel, rollPanel, stepPanel } from './panel';
 import { playPuzzle, rollPuzzle } from './puzzle';
-import { pitCanLeave, pitPhase, rollPit } from './pit';
+import { pitCanLeave, pitJoinBlocked, pitPhase, rollPit } from './pit';
 import { playWager, rollWager } from './wager';
 
 /**
@@ -25,14 +25,28 @@ import { playWager, rollWager } from './wager';
 export const MINIGAMES: readonly MinigameKind[] = ['puzzle', 'gauntlet', 'brawl', ...PANEL_GAMES];
 
 /** A Fighting Pit's choice (spec 0105): join the draft, or the wager game on two AI teams. */
-export function enterPitMode(ctx: GameCtx, s: Draft, act: ActDef, nodeId: NodeId, mode: 'join' | 'wager'): void {
+export function enterPitMode(
+  ctx: GameCtx,
+  s: Draft,
+  act: ActDef,
+  nodeId: NodeId,
+  mode: 'join' | 'wager',
+): void {
   const node = s.map.nodes[nodeId];
   if (!node) fail('Unknown node');
   if (mode === 'join') {
+    const why = pitJoinBlocked(ctx, s.gold);
+    if (why) fail(why);
     s.phase = mut<Phase>(pitPhase(nodeId, rollPit(ctx, s, act, node)));
     return;
   }
-  s.phase = mut<Phase>({ kind: 'minigame', node: nodeId, game: 'wager', setup: rollWager(ctx, s, act, node), state: { stage: 'intro' } });
+  s.phase = mut<Phase>({
+    kind: 'minigame',
+    node: nodeId,
+    game: 'wager',
+    setup: rollWager(ctx, s, act, node),
+    state: { stage: 'intro' },
+  });
 }
 
 export function enterMinigame(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): void {

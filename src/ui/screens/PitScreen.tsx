@@ -9,6 +9,7 @@ import {
   ENEMY_ROWS,
   isRanged,
   pitBets,
+  pitJoinBlocked,
   pitHalf,
   pitPickBlocked,
   placementBlocked,
@@ -49,22 +50,26 @@ export function PitChooseScreen() {
   const pit = ctx.config.places.pit;
   const wager = ctx.config.places.minigame.wager;
   const list = (xs: readonly number[]): string => `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`;
+  const joinBlocked = pitJoinBlocked(ctx, run.gold);
   const options = [
     {
       label: 'Join in the fun',
       primary: true,
-      text: `Take turns with the pit picking fighters and items, place your side, and bet ${list(pit.bets)} gold on it, or bet nothing and watch two bots draft and fight. A win pays ${pit.payMult}x your bet.`,
+      blocked: joinBlocked,
+      text: `Take turns with the pit picking fighters and items, place your side, and bet ${list(pit.bets)} gold on it. A win pays ${pit.payMult}x your bet.`,
       go: () => void dispatch({ type: 'pitMode', mode: 'join' }),
     },
     {
       label: 'Wager',
       primary: false,
+      blocked: null,
       text: `Two bands fight while you watch. Back one with ${list(wager.bets)} gold; the weaker band pays more.`,
       go: () => void dispatch({ type: 'pitMode', mode: 'wager' }),
     },
     {
       label: 'Leave',
       primary: false,
+      blocked: null,
       text: 'Walk on without a fight. Nothing won, nothing lost.',
       go: () => void dispatch({ type: 'leaveNode' }),
     },
@@ -77,8 +82,14 @@ export function PitChooseScreen() {
       <div className="pit-choices">
         {options.map((o) => (
           <div key={o.label} className="pit-choice">
-            <button className={`btn ${o.primary ? 'primary' : ''}`} onClick={o.go}>
+            <button
+              className={`btn ${o.primary ? 'primary' : ''}`}
+              onClick={o.go}
+              disabled={o.blocked !== null}
+              title={o.blocked ?? undefined}
+            >
               {o.label}
+              {o.blocked && <small> ({o.blocked})</small>}
             </button>
             <p className="small">{o.text}</p>
           </div>
@@ -135,25 +146,18 @@ export function PitDraft({ ph }: { ph: MinigamePhase }) {
         {coin}
         <p className="event-text">
           {setup.fighters.length} fighters and {setup.items.length} items on the table: each side takes{' '}
-          {half.fighters} and {half.items}. Bet before the first pick; once placed, it stays. With no bet, two
-          bots draft and you watch the fight.
+          {half.fighters} and {half.items}. Bet before the first pick; once placed, it stays.
         </p>
         <div className="minigame-actions">
           {pitBets(ctx, run.gold).map(({ bet, blocked }) => (
             <button
               key={bet}
-              className={`btn ${bet ? '' : 'primary'}`}
+              className="btn"
               disabled={blocked !== null}
               title={blocked ?? undefined}
               onClick={() => void dispatch({ type: 'pitBet', bet })}
             >
-              {bet ? (
-                <>
-                  Bet <Gold amount={bet} size={16} />
-                </>
-              ) : (
-                'Just watch'
-              )}
+              Bet <Gold amount={bet} size={16} />
               {blocked && <small> ({blocked})</small>}
             </button>
           ))}

@@ -76,6 +76,7 @@ export {
   pickBlocked as pitPickBlocked,
   pitBets,
   pitCanLeave,
+  pitJoinBlocked,
   pitHalf,
   placementBlocked,
   rollPit,

@@ -155,10 +155,10 @@ describe('the bet (AC-6)', () => {
     expect(err(bet, { type: 'minigameChoose', choice: 'leave' })).toMatch(/fight it out/);
   });
 
-  it('under 3 gold only watching is accepted', () => {
-    const s = join(4, 8, 2);
-    expect(err(s, { type: 'pitBet', bet: 3 })).toMatch(/gold/);
-    expect(ok(s, { type: 'pitBet', bet: 0 }).gold).toBe(2);
+  it('there is no watching: a 0 bet is refused, and under 3 gold you cannot join', () => {
+    expect(err(join(4), { type: 'pitBet', bet: 0 })).toMatch(/Pick a bet/);
+    expect(err(atPit(4, 8, 2), { type: 'pitMode', mode: 'join' })).toMatch(/3 gold/);
+    expect(ok(atPit(4, 8, 2), { type: 'pitMode', mode: 'wager' }).phase.kind).toBe('minigame');
   });
 
   it('picks wait for the bet', () => {
@@ -253,21 +253,6 @@ describe('the payout (AC-10)', () => {
       expect(ok(s, { type: 'minigameChoose', choice: 'leave' }).phase.kind).toBe('map');
     }
     expect(seen).toEqual(new Set(['won', 'lost']));
-  });
-
-  it('watching: bots draft both sides and the fight starts at once; it pays nothing either way', () => {
-    for (const seed of [2, 3]) {
-      const start = join(seed);
-      const s = ok(start, { type: 'pitBet', bet: 0 });
-      if (s.phase.kind !== 'battle') throw new Error('expected the fight to start');
-      const setup = pit(start).setup;
-      const h = pitHalf(setup);
-      expect(s.phase.input.player).toHaveLength(h.fighters);
-      expect(s.phase.input.enemy).toHaveLength(h.fighters);
-      expect(s.phase.input.player.flatMap((u) => u.items)).toHaveLength(h.items);
-      expect(s.gold).toBe(start.gold);
-      expect(ok(s, { type: 'finishBattle' }).gold).toBe(start.gold);
-    }
   });
 });
 
