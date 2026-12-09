@@ -3734,6 +3734,34 @@ h3 {
   line-height: 1;
   white-space: nowrap;
 }
+.tc-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.trait-chips.enemy .tc-body {
+  align-items: flex-end;
+}
+/* Tier dots (like the recruit cards' pips): one cluster per tier, filled = on the board. */
+.tc-dots {
+  display: flex;
+  gap: 5px;
+}
+.tc-cluster {
+  display: flex;
+  gap: 2px;
+}
+.tc-cluster i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid rgba(74, 53, 33, 0.55);
+}
+.tc-cluster i.on {
+  background: var(--parchment);
+  border-color: var(--parchment);
+}
 .tc-count small {
   font-size: 14px;
   font-weight: 700;

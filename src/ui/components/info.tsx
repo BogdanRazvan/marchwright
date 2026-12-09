@@ -579,15 +579,49 @@ export function TraitChips({
             >
               <img src={assetUrl('trait', t.trait)} width={34} height={34} alt="" draggable={false} />
               {named && <span className="tc-name">{def.name}</span>}
-              <span className="tc-count">
-                {t.count}
-                {next !== undefined && <small>/{next}</small>}
+              <span className="tc-body">
+                <span className="tc-count">
+                  {t.count}
+                  {next !== undefined && <small>/{next}</small>}
+                </span>
+                <TierDots thresholds={def.thresholds.map((th) => th.count)} count={t.count} />
               </span>
             </span>
           </Tip>
         );
       })}
     </div>
+  );
+}
+
+/**
+ * A trait's units as dots under its chip, in one cluster per tier: the Barrow Host (3 and 7) shows
+ * three dots, a gap, then four more. Filled dots are units on the board; units past the top tier
+ * add a last cluster.
+ */
+function TierDots({ thresholds, count }: { thresholds: readonly number[]; count: number }) {
+  const sizes: number[] = [];
+  let prev = 0;
+  for (const th of thresholds) {
+    sizes.push(th - prev);
+    prev = th;
+  }
+  if (count > prev) sizes.push(count - prev);
+  let start = 0;
+  return (
+    <span className="tc-dots" aria-hidden="true">
+      {sizes.map((n, c) => {
+        const from = start;
+        start += n;
+        return (
+          <span key={c} className="tc-cluster">
+            {Array.from({ length: n }, (_, k) => (
+              <i key={k} className={from + k < count ? 'on' : ''} />
+            ))}
+          </span>
+        );
+      })}
+    </span>
   );
 }
 
