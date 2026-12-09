@@ -3419,3 +3419,9 @@ balance change.
 - The catapult panel game is now The Cannon: an iron barrel on a wheeled carriage that tilts with the
   angle, kicks back and puffs smoke on firing. Text reads shots and Fire instead of stones and Throw.
 - The game id stays `catapult`, so saves and config keep working; the UI moved to `src/ui/minigames/Cannon.tsx`.
+
+## Change: Straight axes (2026-12-10, spec 0111)
+
+- Axe Throw: the thrown axe flew inside the turning log, so the log carried it 17 to 33 degrees sideways
+  during its 150 ms flight. The log now holds still while the axe flies (`FLIGHT_MS`), so the axe flies
+  straight up and bites where it was aimed. Scoring is unchanged; a second throw waits for the first to land.

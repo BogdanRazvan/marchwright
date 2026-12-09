@@ -7,6 +7,8 @@ import './axes.css';
 /** The log's centre and the axe's reach on the svg; angle 0 faces the thrower, at the bottom. */
 const CX = 100;
 const CY = 92;
+/** How long a thrown axe flies, in ms; matches `axe-fly` in axes.css. The log holds still meanwhile. */
+const FLIGHT_MS = 150;
 
 /** How far apart two angles are round the log, in degrees (0..180). */
 export const arc = (a: number, b: number): number => {
@@ -60,13 +62,17 @@ function Axes({
   const [clash, setClash] = useState<number | null>(null);
   // The axe the clashing throw struck, so the board shows what it hit.
   const [struck, setStruck] = useState<number | null>(null);
+  // While an axe flies the log holds still, so the axe flies straight and bites where it was aimed.
+  const [flying, setFlying] = useState(false);
   const over = clash !== null || mine.length >= cfg.throws;
   const period = periods[Math.min(mine.length, periods.length - 1)] ?? cfg.periodMs;
 
-  useLoop(!over, (dt) => setTurn((t) => (t + (dt * 1000 * scale * 360) / period) % 360));
+  useLoop(!over && !flying, (dt) => setTurn((t) => (t + (dt * 1000 * scale * 360) / period) % 360));
 
   const toss = (): void => {
-    if (over) return;
+    if (over || flying) return;
+    setFlying(true);
+    later(() => setFlying(false), FLIGHT_MS);
     // Where the bottom of the screen meets the turning log, in the log's own degrees.
     const at = (360 - turn) % 360;
     const all = [...stuck, ...mine];
