@@ -22,6 +22,8 @@ export const TILT_RIGHT = 1;
 export const TILT_LEFT = 3;
 /** The move that stops and keeps the coins. */
 export const STOP = -1;
+/** The move the panel sends when its clock runs out: the coins so far pay. */
+export const MAZE_TIME_UP = -2;
 
 interface Board {
   readonly n: number;
@@ -215,6 +217,7 @@ export const maze: PlaceGameRules<'maze'> = {
     const c = ctx.config.places.minigame.maze;
     const moves = ph.state.moves ?? [];
     if (move === STOP) return settle(s, ph, c, moves, true);
+    if (move === MAZE_TIME_UP) return settle(s, ph, c, moves, false);
     if (move !== TILT_RIGHT && move !== TILT_LEFT) fail('No such tilt');
     if (moves.length >= ph.setup.tilts) fail('No tilts left');
     const next = [...moves, move];

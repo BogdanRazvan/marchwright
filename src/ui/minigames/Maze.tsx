@@ -1,8 +1,9 @@
 import type { MinigamePhase } from '../../core';
-import { replay, STOP, TILT_LEFT, TILT_RIGHT } from '../../core/minigames/maze';
+import { useRef, useState } from 'react';
+import { MAZE_TIME_UP, replay, STOP, TILT_LEFT, TILT_RIGHT } from '../../core/minigames/maze';
 import { useGame } from '../store';
 import type { GameUi } from './registry';
-import { useKeys } from './shared';
+import { useKeys, useLoop } from './shared';
 import './maze.css';
 
 function Flag() {
@@ -20,6 +21,19 @@ function MazePlay({ ph }: { ph: MinigamePhase }) {
   const su = ph.setup.game === 'maze' ? ph.setup : null;
   const moves = ph.state.moves ?? [];
   const over = ph.state.stage === 'done';
+  // The clock: when it runs out the maze ends with the coins taken so far.
+  const [until] = useState(() => performance.now() + cfg.seconds * 1000);
+  const [now, setNow] = useState(() => performance.now());
+  const sent = useRef(false);
+  useLoop(!over, () => {
+    const t = performance.now();
+    setNow(t);
+    if (t >= until && !sent.current) {
+      sent.current = true;
+      dispatch({ type: 'minigameMove', move: MAZE_TIME_UP });
+    }
+  });
+  const secs = Math.max(0, Math.ceil((until - now) / 1000));
   const tilt = (move: number): void => {
     if (su && !over && moves.length < su.tilts) dispatch({ type: 'minigameMove', move });
   };
@@ -38,9 +52,14 @@ function MazePlay({ ph }: { ph: MinigamePhase }) {
   return (
     <div className="panel-play">
       <p className="panel-status" aria-live="polite">
-        {over
-          ? mazeUi.verdict(ph, ctx.config.places.minigame)
-          : `Tilts left ${left} · coins ${got.length} of ${su.coins.length}`}
+        {over ? (
+          mazeUi.verdict(ph, ctx.config.places.minigame)
+        ) : (
+          <>
+            Tilts left {left} · coins {got.length} of {su.coins.length} ·{' '}
+            <span className={secs <= 10 ? 'loss' : ''}>{secs}s</span>
+          </>
+        )}
       </p>
       <div className="maze-stage">
         <div
@@ -107,7 +126,7 @@ function MazePlay({ ph }: { ph: MinigamePhase }) {
 export const mazeUi: GameUi = {
   title: 'The Tilt Maze',
   rules:
-    'Tilt the box a quarter turn left or right and the marble rolls until something stops it. Roll it over coins and out through the flag before the tilts run out.',
+    'Tilt the box a quarter turn left or right and the marble rolls until something stops it. Roll it over coins and out through the flag before the tilts or the 30 seconds run out.',
   reward: (cfg) =>
     `${cfg.maze.coinGold} gold a coin, ${cfg.maze.exitGold} for the exit (${cfg.maze.coins * cfg.maze.coinGold + cfg.maze.exitGold} gold).`,
   verdict: (ph) => {
@@ -117,7 +136,9 @@ export const mazeUi: GameUi = {
     if (ph.state.outcome === 'won') return `The marble rolls out through the exit${haul}: ${gold} gold.`;
     if (ph.state.outcome === 'stopped')
       return gold > 0 ? `You stop and keep ${gold} gold.` : 'You stop. No gold.';
-    return gold > 0 ? `Out of tilts. You keep ${gold} gold.` : 'Out of tilts, and no gold.';
+    const timeUp = ph.setup.game === 'maze' && (ph.state.moves ?? []).length < ph.setup.tilts;
+    const why = timeUp ? 'Time is up' : 'Out of tilts';
+    return gold > 0 ? `${why}. You keep ${gold} gold.` : `${why}, and no gold.`;
   },
   endLabel: (ph) => ((ph.state.paid?.gold ?? 0) > 0 ? 'Take the gold' : 'Leave'),
   Play: MazePlay,

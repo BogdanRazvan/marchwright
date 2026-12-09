@@ -442,6 +442,8 @@ export interface MinigameConfig {
    * exit may need, and the spare tilts on top.
    */
   readonly maze: {
+    /** Seconds to tilt; when they run out the coins taken so far pay, not the exit. */
+    readonly seconds: number;
     readonly size: number;
     readonly coinGold: number;
     readonly exitGold: number;

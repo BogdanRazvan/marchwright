@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAZE_FALLBACK,
+  MAZE_TIME_UP,
   STOP,
   TILT_LEFT,
   TILT_RIGHT,
@@ -102,6 +103,14 @@ describe('the tilt maze: play', () => {
     expect(s.gold - gold0).toBe(cfg.exitGold + coins * cfg.coinGold);
     expect(maze.maxGold(ctx)).toBe(cfg.coins * cfg.coinGold + cfg.exitGold);
     expect(maze.maxGold(ctx)).toBeLessThanOrEqual(ctx.config.places.minigame.maxGold);
+  });
+
+  it('when the clock runs out the maze ends with the coins so far, no exit gold', () => {
+    const s = withSetup(play('maze'), MAZE_FALLBACK);
+    const done = ok(s, { type: 'minigameMove', move: MAZE_TIME_UP });
+    expect(phaseOf(done).state).toMatchObject({ stage: 'done', score: 0 });
+    expect(done.gold).toBe(s.gold);
+    expect(ctx.config.places.minigame.maze.seconds).toBe(30);
   });
 
   it('stopping keeps the coins; running out of tilts ends it; a bad tilt is refused', () => {

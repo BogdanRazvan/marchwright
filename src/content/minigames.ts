@@ -28,5 +28,5 @@ export const minigameConfig: MinigameConfig = {
   tower: { stones: 12, gold: 1, baseWidth: 0.28, periodMs: 1250, speedUpMs: 65, minWidth: 0.04 },
   mirrors: { size: 6, towers: 3, gold: 3, seconds: 30, mirrors: 8, walls: 5, minTurns: 4, maxTurns: 6, spare: 1 },
   stars: { count: 9, decoys: 9, showMs: 2000, gold: 1, allGold: 4 },
-  maze: { size: 7, coinGold: 1, exitGold: 5, walls: 12, coins: 3, minTilts: 3, maxTilts: 7, spare: 2 },
+  maze: { seconds: 30, size: 7, coinGold: 1, exitGold: 5, walls: 12, coins: 3, minTilts: 3, maxTilts: 7, spare: 2 },
 };

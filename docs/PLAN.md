@@ -3389,3 +3389,10 @@ balance change.
   last 10. When it runs out the beacon lights itself and the towers lit then pay (core move -2,
   `MIRRORS_TIME_UP`). The clock lives in the panel, so a reload restarts it. The bot has no clock: no
   balance change.
+
+## Change: maze clock (2026-12-10, spec 0111)
+
+- The Tilt Maze gives 30 seconds (`maze.seconds`), shown in the status line, red in the last 10. When it
+  runs out the maze ends and the coins rolled over so far pay, not the exit (core move -2,
+  `MAZE_TIME_UP`); the verdict reads "Time is up". The clock lives in the panel, so a reload restarts it.
+  The bot has no clock: no balance change.
