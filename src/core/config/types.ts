@@ -405,6 +405,8 @@ export interface MinigameConfig {
   readonly tower: {
     readonly stones: number;
     readonly gold: number;
+    /** The foundation's width, as a share of the tower's span; each stone starts this wide. */
+    readonly baseWidth: number;
     /** The first stone's slide across in ms, and how much faster each next one is. */
     readonly periodMs: number;
     readonly speedUpMs: number;

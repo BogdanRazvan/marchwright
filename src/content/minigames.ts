@@ -25,7 +25,7 @@ export const minigameConfig: MinigameConfig = {
   },
   auction: { lots: 3, itemTier: 1, itemValue: [0, 5, 9], bidLow: 0.4, bidHigh: 1 },
   dig: { size: 6, digs: 6, chestGold: 8, coins: 5, coinGold: 1, traps: 5, trapGold: [1, 2] },
-  tower: { stones: 12, gold: 1, periodMs: 1600, speedUpMs: 90, minWidth: 0.02 },
+  tower: { stones: 12, gold: 1, baseWidth: 0.28, periodMs: 1250, speedUpMs: 65, minWidth: 0.04 },
   mirrors: { size: 6, towers: 3, gold: 3, mirrors: 8, walls: 5, minTurns: 4, maxTurns: 6, spare: 1 },
   stars: { count: 9, decoys: 9, showMs: 2000, gold: 1, allGold: 4 },
   maze: { size: 7, coinGold: 1, exitGold: 5, walls: 12, coins: 3, minTilts: 3, maxTilts: 7, spare: 2 },

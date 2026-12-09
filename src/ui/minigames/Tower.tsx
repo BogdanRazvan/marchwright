@@ -11,9 +11,6 @@ const SPAN = 240;
 const LEFT = 30;
 const ROW = 20;
 const ROWS = 10;
-/** The foundation every stack starts on, as a share of the span. */
-const BASE: Seg = [0.3, 0.7];
-
 type Seg = readonly [number, number];
 
 /** The part of a stone dropped at `x` (width `w`) that rests on `top`; null when it misses or is too thin. */
@@ -33,6 +30,8 @@ function Tower({ periods, finish }: GameProps & { readonly periods: readonly num
   const cfg = ctx.config.places.minigame.tower;
   const later = useLater();
   const [scale] = useState(motionScale);
+  // The foundation every stack starts on, centred, as a share of the span.
+  const BASE: Seg = [(1 - cfg.baseWidth) / 2, (1 + cfg.baseWidth) / 2];
   const [stack, setStack] = useState<Seg[]>([BASE]);
   const [u, setU] = useState(0);
   const [fell, setFell] = useState<Seg | null>(null);

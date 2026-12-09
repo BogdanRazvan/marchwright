@@ -3344,3 +3344,16 @@ balance change.
 - When the dig ends, the field stays up with the chest's cell shown (found or never dug) and the verdict
   under it; one button leaves: Take the chest, Take your coins, or Leave. No separate result screen.
   A place game opts in with `endLabel` in its `GameUi`. No rule or balance change.
+
+## Change: harder tower stack (2026-12-09, spec 0111)
+
+- The foundation is 28% of the span instead of 40% (`tower.baseWidth`, new), the first stone slides
+  across in 1250 ms instead of 1600 and each next one 65 ms faster (was 90, floor 500 ms), and a stone
+  thinner than 4% falls (was 2%). The bot's model drops to 90% for the first stone, 6% less each next.
+- **Before and after** (`npm run sim -- --runs 500`; within the sim's run to run noise):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 39.6% | 39.0% |
+| Act 1 cleared | 50.0% | 49.4% |
+| Act 2 cleared, of those who reached it | 79.2% | 78.9% |

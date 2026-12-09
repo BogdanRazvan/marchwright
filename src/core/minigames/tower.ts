@@ -6,8 +6,8 @@
 import { clampScore, endGame, isNum, type PlaceGameRules } from './placeRules';
 
 /** The bot's chance to set its first stone, less this for each next (faster, narrower) one. */
-const BOT_EYE = 0.95;
-const BOT_FADE = 0.03;
+const BOT_EYE = 0.9;
+const BOT_FADE = 0.06;
 
 export const tower: PlaceGameRules<'tower'> = {
   id: 'tower',
