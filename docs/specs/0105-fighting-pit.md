@@ -8,7 +8,7 @@
 The shop sold units and components for gold, which is what the Inn (spec 0099) already does, so the two
 places felt the same. The shop is removed and a Fighting Pit takes its place on the map. At the pit you
 either join in: you and a computer opponent take turns drafting fighters and items from one table, then
-your two drafted teams fight, and you may bet 3, 6 or 9 gold on it (double or nothing). Or you wager:
+your two drafted teams fight, and you bet 3, 6 or 9 gold on it (double or nothing). Or you wager:
 the old wager minigame (bet on one of two computer teams) now lives here. The caravan place goes away
 with the shop.
 
@@ -42,19 +42,22 @@ shop removes a gold sink and a unit source, so the run's economy shifts and must
   floors (2 to 20). It is not calm: in `src/core/map/generate.ts` every rule that treats `shop` or `rest`
   as the calm pair (the fork bans and the calm branch opener) now names `rest` alone, and a calm branch
   opens with a rest. Map icon, colour, legend label, scout line and chips change to the pit.
-- **AC-2**: Entering a pit shows two choices: "Join in the fun" and "Wager". Leaving is allowed while no
-  pick has been made and the bet is not chosen or is 0 (watching). A save made during the draft resumes it.
-- **AC-3**: Wager runs today's wager game unchanged (two computer teams, bets 5, 10 or 15, its payout
-  rule). `wager` is no longer rolled by the minigame place (`MINIGAMES` drops it).
+- **AC-2**: Entering a pit shows two choices: "Join in the fun" and "Wager", each with a short line saying
+  what it does. Join needs at least the smallest bet (3 gold); under that it is disabled and says why.
+  Leaving is allowed until the bet is placed. A save made during the draft resumes it.
+- **AC-3**: Wager runs today's wager game (two computer teams, bets 5, 10 or 15, its payout rule), with
+  one change: the band you back always fights on your (blue) half, mirrored there if needed. `wager` is
+  no longer rolled by the minigame place (`MINIGAMES` drops it).
 - **AC-4**: Join rolls the table once on entry: an even number of fighters from 6 to 16 and an even
-  number of items from 2 to 8, each count seeded random per visit. It also flips a seeded coin for who
-  picks first, shown before the bet.
+  number of items from 2 to 8, each count seeded random per visit. No fighter appears more than twice on
+  the table, so no side can draft three alike and star one up. It also flips a seeded coin for who picks
+  first, shown before the bet.
 - **AC-5**: Pit fighters are about equal: all have the same stars and a cost inside one band, both set by
   the act floor (`localFloor`, `config.places.pit`). A 1 star fighter is a base unit; a 2 star fighter is
   one of its base's two evolutions, picked at random on the roll. Items are components on early act
   floors and tier 2 items from a set act floor on.
-- **AC-6**: The bet is 0 (watch), 3, 6 or 9 gold, chosen after the coin flip and before the first pick.
-  With under 3 gold only watching is offered. Once a bet is placed it is locked: no leaving.
+- **AC-6**: The bet is 3, 6 or 9 gold, chosen after the coin flip and before the first pick. There is no
+  watching: every join stakes gold (a 0 bet is refused). Once a bet is placed it is locked: no leaving.
 - **AC-7**: Picks alternate from one mixed table: on your turn you take any fighter or any item, unless
   you already hold half the fighters (then only items) or half the items (then only fighters). Same rule
   for the opponent. Drafting ends when both sides hold half of each.
@@ -63,11 +66,12 @@ shop removes a gold sink and a unit source, so the run's economy shifts and must
   when they pick first, and per star level (1 star and 2 star tables).
 - **AC-9**: After the draft you place your fighters on your half of an open board (no terrain, up to 8
   per side; your run's board size limit does not apply) and hand out your items, at most
-  `items.itemSlots` (3) per fighter; two components on one fighter combine as on your board today. The
+  `items.itemSlots` (3) per fighter. Items never combine in the pit: each fights as drafted, and the
+  opponent does not value recipe pairs. Both sides' synergies show under their halves. The
   opponent's fighters are auto placed (`autoPlace(..., 'enemy')`) and its items go to its strongest
   fighters, under the same cap. Then the fight plays out as a normal battle view.
 - **AC-10**: Win pays back double the bet; a loss loses it; a draw (both teams down, or both standing at
-  the time limit) refunds it. Watching pays nothing either way. Run health, loss streak gold, wounds and
+  the time limit) refunds it. Run health, loss streak gold, wounds and
   the warband are untouched; drafted fighters and items exist only for that fight.
 - **AC-11**: The shop is gone: no shop screen, no reroll, no `shopBuy` / `shopReroll` actions, no
   `rollShop`, no `config.shop` (the Inn's component price moves into `config.places.inn`; `ShopOffer`
@@ -78,7 +82,8 @@ shop removes a gold sink and a unit source, so the run's economy shifts and must
 - **AC-12**: The caravan place is gone: the `cart` node kind, the `caravan` mark, `RunState.caravan`,
   its event and top bar chip, and `caravanPrices` / `caravanGift`.
 - **AC-13**: The testing area's places tab (spec 0089) offers the pit. The bot visits pits in `sim`
-  (joins with a 6 gold bet when it can, else watches; drafts greedily by power, places with `autoPlace`,
+  (joins with a 6 gold bet when it can, else the smallest bet, and walks on under that; drafts greedily
+  by power, places with `autoPlace`,
   gives items to its strongest fighters). The places tab can force the table counts and the act floor.
   Saves from before this change are dropped (save version 17). `sim` before and after is logged in
   `docs/PLAN.md`; `npm run pit` is in `package.json`, the README and AGENTS.md; `npm run check` passes.
@@ -99,7 +104,7 @@ Today's stall plus pinned offers and a sell back row (design option A).
 
 ### Option 2: Fighting Pit with draft and bet (chosen)
 
-Replace the shop with a draft against a computer opponent, settled by a fight, with an optional bet;
+Replace the shop with a draft against a computer opponent, settled by a fight, with a bet;
 fold the wager minigame into it.
 
 **Pros**:
@@ -157,7 +162,7 @@ type PitSetup = {
   game: 'pit';
   table: { fighters: PitFighter[]; items: ItemId[] };           // 6..16 even, 2..8 even
   first: 'you' | 'them';                                         // seeded coin flip
-  bet: 0 | 3 | 6 | 9 | null;                                      // null = not chosen, 0 = watch
+  bet: 3 | 6 | 9 | null;                                          // null = not chosen
   picks: { you: PitSide; them: PitSide };
   turn: 'you' | 'them';
 };
@@ -186,19 +191,19 @@ pit: {
 }
 ```
 
-**State transitions**: pit choose → Wager (today's wager minigame) or Join → bet (0, 3, 6, 9) → picks
+**State transitions**: pit choose → Wager (today's wager minigame) or Join (at least 3 gold) → bet (3, 6, 9) → picks
 alternate until both sides are full → placement → battle → `finishBattle` settles through
-`settleMinigame` (payout as the battle reward's gold) → map. Leave is allowed in choose, and in Join while
-no pick is made and the bet is null or 0.
+`settleMinigame` (payout as the battle reward's gold) → map. Leave is allowed in choose, and in Join until
+the bet is placed.
 
 **Actions** (`src/core/run/run.ts`):
 
 | Action | Inputs | Effect | Errors (`fail`) |
 |---|---|---|---|
-| `pitMode` | `mode: 'join' \| 'wager'` | builds the `MinigamePhase` (PitSetup or `rollWager`) | not in pit choose |
-| `pitBet` | `bet: 0 \| 3 \| 6 \| 9` | sets bet, takes the stake; if `first` is them, the opponent picks | bet set; not in `pit.bets` or 0; not enough gold |
+| `pitMode` | `mode: 'join' \| 'wager'` | builds the `MinigamePhase` (PitSetup or `rollWager`) | not in pit choose; join under the smallest bet |
+| `pitBet` | `bet: 3 \| 6 \| 9` | sets bet, takes the stake; if `first` is them, the opponent picks | bet set; not in `pit.bets`; not enough gold |
 | `pitPick` | `kind: 'fighter' \| 'item'`, `index` | your pick, then the opponent's reply if any remain | bet not set; not your turn; taken; your half of that kind full |
-| minigame play (pit) | `cells` (one per drafted fighter, your half, no repeats), `items` (fighter index → item indexes, at most 3 each, each item once) | combines components, auto places and equips the opponent, `fightOut` on open ground, `toBattle` with no fielded units | draft unfinished; bad or repeated cell; over the cap; item twice or missing |
+| minigame play (pit) | `cells` (one per drafted fighter, your half, no repeats), `items` (fighter index → item indexes, at most 3 each, each item once) | keeps items as drafted (no combining), auto places and equips the opponent, `fightOut` on open ground, `toBattle` with no fielded units | draft unfinished; bad or repeated cell; over the cap; item twice or missing |
 | wager play | existing minigame action | unchanged (`playWager`) | unchanged |
 
 **Value sourcing**:
@@ -210,7 +215,7 @@ no pick is made and the bet is null or 0.
 | roll | fighter pool | `playerUnitPool` base units in the band; for 2 stars one of the base's two evolutions from the `pit` stream |
 | roll | items | `itemPool(tier)`, tier from `pit.itemTier` by act floor |
 | roll | who picks first | `pit` stream coin |
-| `pitBet` | allowed bets | `pit.bets` plus 0; under `min(pit.bets)` gold only 0 |
+| `pitBet` | allowed bets | `pit.bets` only; under `min(pit.bets)` gold you cannot join |
 | opponent pick | score | `unitPower` of the candidate plus `ai.counterWeight` × the drop in your side's `teamPower` it denies, times (1 ± `ai.noise`) from the per pick hash; an item scored on its best holder under the cap |
 | play | opponent placement and items | `autoPlace(ctx, defs, 'enemy')`; items to its fighters by `unitPower`, at most `items.itemSlots` each |
 | play | fight setup | each fighter a `BattleUnitSetup` `{def, items, cell}`; no `OwnedUnit`, no wounds read or written |
