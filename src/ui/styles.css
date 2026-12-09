@@ -3773,13 +3773,14 @@ h3 {
   align-items: center;
   gap: 2px;
 }
-/* a small dot in the synergy's colour between tiers */
+/* a backslash in the synergy's colour between tiers */
 .tc-cluster + .tc-cluster::before {
   content: '';
-  width: 4px;
-  height: 4px;
-  margin: 0 2px;
-  border-radius: 50%;
+  width: 2px;
+  height: 11px;
+  margin: 0 3px;
+  border-radius: 1px;
+  transform: rotate(-25deg);
   background: color-mix(in srgb, var(--tc, var(--gold)) 80%, var(--pm-ink));
 }
 .tc-cluster i {
