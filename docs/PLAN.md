@@ -3326,3 +3326,15 @@ balance change.
 | Run win rate | 37.6% | 41.0% |
 | Act 1 cleared | 49.2% | 50.6% |
 | Act 2 cleared, of those who reached it | 76.4% | 81.0% |
+
+## Change: dragon's pile removed (2026-12-09, spec 0111)
+
+- The Dragon's Pile is gone with its rules, panel, config and tests; the Game place rolls from 13 games.
+  Saves move to version 22.
+- **Before and after** (`npm run sim -- --runs 500`; within the sim's run to run noise):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 41.0% | 39.6% |
+| Act 1 cleared | 50.6% | 50.0% |
+| Act 2 cleared, of those who reached it | 81.0% | 79.2% |

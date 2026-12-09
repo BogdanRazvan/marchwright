@@ -8,7 +8,6 @@ import { diceUi } from './Dice';
 import { axesUi } from './Axes';
 import { soldiersUi } from './Soldiers';
 import { pigsUi } from './Pigs';
-import { nimUi } from './Nim';
 import { auctionUi } from './Auction';
 import { digUi } from './Dig';
 import { towerUi } from './Tower';
@@ -42,7 +41,6 @@ export const PLACE_UI: { readonly [G in PlaceGame]: GameUi } = {
   axes: axesUi,
   soldiers: soldiersUi,
   pigs: pigsUi,
-  nim: nimUi,
   auction: auctionUi,
   dig: digUi,
   tower: towerUi,

@@ -4,7 +4,6 @@ import { dice } from './dice';
 import { axes } from './axes';
 import { soldiers } from './soldiers';
 import { pigs } from './pigs';
-import { nim } from './nim';
 import { auction } from './auction';
 import { dig } from './dig';
 import { tower } from './tower';
@@ -18,7 +17,6 @@ export const PLACE_GAMES: { readonly [G in PlaceGame]: PlaceGameRules<G> } = {
   axes,
   soldiers,
   pigs,
-  nim,
   auction,
   dig,
   tower,

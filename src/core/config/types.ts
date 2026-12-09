@@ -381,7 +381,6 @@ export interface MinigameConfig {
     readonly seconds: number;
     readonly winAt: number;
   };
-  readonly nim: { readonly min: number; readonly max: number; readonly take: number; readonly slip: number };
   /**
    * Sealed auction: lots (a component, a 1 star unit, a combined item), the component's tier, what an item
    * is worth to the rivals by tier, and the share of a lot's worth each rival bids (low to high).

@@ -7,7 +7,7 @@ import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 import type { Omen } from '../defs';
 
-export const RUN_STATE_VERSION = 21;
+export const RUN_STATE_VERSION = 22;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -41,7 +41,6 @@ export type PlaceGame =
   | 'axes'
   | 'soldiers'
   | 'pigs'
-  | 'nim'
   | 'auction'
   | 'dig'
   | 'tower'
@@ -104,8 +103,6 @@ export type PlaceGameSetup =
       readonly paces: readonly (readonly number[])[];
       readonly winner: number;
     }
-  /** Dragon's pile: the coins in the pile, and for each dragon turn whether it slips. */
-  | { readonly game: 'nim'; readonly pile: number; readonly slips: readonly boolean[] }
   /** Sealed auction: the lots (an item or a unit each) and each rival's sealed bids, one per lot. */
   | {
       readonly game: 'auction';

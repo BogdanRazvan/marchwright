@@ -23,7 +23,6 @@ export const minigameConfig: MinigameConfig = {
     seconds: 12,
     winAt: 0.75,
   },
-  nim: { min: 13, max: 21, take: 3, slip: 0.3 },
   auction: { lots: 3, itemTier: 1, itemValue: [0, 5, 9], bidLow: 0.4, bidHigh: 1 },
   dig: { size: 6, digs: 6, chestGold: 8, coins: 5, coinGold: 1, traps: 5, trapGold: [1, 2] },
   tower: { stones: 12, gold: 1, periodMs: 1600, speedUpMs: 90, minWidth: 0.02 },

@@ -44,7 +44,7 @@ Each game lives in its own files: rules in `src/core/minigames/<id>.ts`, its pan
 | axes | Axe Throw | Throw axes into a spinning log without touching another axe. Each throw is faster. | 1 an axe, 10 for all 8 |
 | soldiers | Spot the Odd Soldier | 12 numbered soldiers, one differs. After 5 seconds they hide; click the odd one's number. 3 rounds. | 3 a round |
 | pigs | The Pig Race | Bet 2 to 6 gold on one of four pigs; the race runs in real time. | stake × odds, up to 18; a loss costs the stake |
-| nim | The Dragon's Pile | Take 1 to 3 coins in turns with the dragon; taking the last coin doubles your take. | your take, up to 18 |
+| ~~nim~~ | The Dragon's Pile | Cut after release. | — |
 | auction | The Sealed Auction | Three lots shown as their item or unit cards; bid sealed against two rivals. | the lots you win; costs your bids |
 | dig | The Treasure Dig | 6 digs on a 6 by 6 field; misses show the distance to the chest; coins pay, traps cost. | 1 a coin, 8 for the chest; traps cost 1 to 2 |
 | tower | The Tower Stack | Drop sliding stones; the overhang is cut off. The Drop button stays put. | 1 a stone, up to 12 |
@@ -54,7 +54,7 @@ Each game lives in its own files: rules in `src/core/minigames/<id>.ts`, its pan
 
 ## Acceptance criteria
 
-- AC-1: the place rolls from 14 games (16 until the archery range and six chests were cut), each once before any repeats.
+- AC-1: the place rolls from 13 games (16 until the archery range, six chests and the dragon's pile were cut), each once before any repeats.
 - AC-2: every game's rules and pay above, tested in its own test file; no visit pays more than `maxGold`.
 - AC-3: saves are version 19; a save with a truncated setup of any game is dropped.
 - AC-4: the bot plays every game and full runs still finish; the sim is recorded before and after.
