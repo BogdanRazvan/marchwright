@@ -592,6 +592,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       if (s.health <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
       // A choice that gives nothing (an emptied hoard, spec 0107) has no result to show: back to the map.
       else if (choice.outcomes.length === 0 && choice.pay === undefined) s.phase = { kind: 'map' };
+      // A hoard's card already shows its whole prize, so taking it needs no result dialog either.
+      else if (ph.rolled?.kind === 'hoard' && s.phase.kind === 'event') s.phase = { kind: 'map' };
       return;
     }
 

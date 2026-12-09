@@ -56,6 +56,8 @@ describe('the hoard (spec 0060)', () => {
     expect(s.phase.kind).toBe('event');
     const after = ok(s, { type: 'eventChoose', index: 0 });
     expect(after.gold).toBe(10 + gold);
+    // The card showed the prize, so no result dialog: straight back to the map.
+    expect(after.phase).toEqual({ kind: 'map' });
   });
 
   it('offers a pick of items of its tier, and gives the one picked', () => {
@@ -67,6 +69,7 @@ describe('the hoard (spec 0060)', () => {
     expect(eventChoices(ctx, s, ph!)).toHaveLength(items!.length);
     const after = ok(s, { type: 'eventChoose', index: 1 });
     expect(after.inventory).toContain(items![1]);
+    expect(after.phase).toEqual({ kind: 'map' });
   });
 
   it('frees a unit into the warband', () => {
@@ -77,6 +80,7 @@ describe('the hoard (spec 0060)', () => {
     expect(ctx.content.db.units[freed!]?.rarity).toBe(ctx.config.places.hoard.unitRarity);
     const after = ok(s, { type: 'eventChoose', index: 0 });
     expect(after.units.map((u) => u.def)).toContain(freed);
+    expect(after.phase).toEqual({ kind: 'map' });
   });
 
   it('pays the unit’s worth when the warband is full', () => {
@@ -97,7 +101,9 @@ describe('the hoard (spec 0060)', () => {
     const choices = eventChoices(ctx, s, ph!);
     expect(choices).toHaveLength(1);
     expect(choices[0]!.outcomes).toEqual([{ kind: 'gold', amount: worth }]);
-    expect(ok(s, { type: 'eventChoose', index: 0 }).gold).toBe(10 + worth);
+    const after = ok(s, { type: 'eventChoose', index: 0 });
+    expect(after.gold).toBe(10 + worth);
+    expect(after.phase).toEqual({ kind: 'map' });
   });
 
   it('holds nothing once a fight on its detour was lost (spec 0107)', () => {

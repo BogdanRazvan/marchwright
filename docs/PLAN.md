@@ -3222,3 +3222,9 @@ side path opens with a rest alone. Old saves are dropped (version 17).
   each item card printing its stats and effect, so nothing needs a hover to compare.
 - `MapDialog` takes an optional `banner` above its title. `ItemOffer` and the old `.treasure-offers` styles
   are gone (only the treasure used them).
+
+## Change: no result dialog after taking a hoard (2026-12-09)
+
+- Every hoard choice (gold, an item, a freed unit, or gold when the warband is full) now returns straight
+  to the map. The card already shows the whole prize, so the result text and its Continue step added
+  nothing. The rule lives in `eventChoose`, next to the emptied-hoard one.
