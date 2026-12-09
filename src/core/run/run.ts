@@ -772,7 +772,8 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       // A place built on an event (spec 0059): it rolls its offer now (or uses what a watchtower saw).
       const ev = placeEvent(ctx, node.type);
       if (!ev) fail(`No event for ${node.type}`);
-      let rolled = seen?.kind === 'offer' ? seen.rolled : rollPlace(ctx, s, ev, node);
+      // A hoard lost after a watchtower saw it (spec 0107) holds nothing, whatever was seen.
+      let rolled = seen?.kind === 'offer' && !node.lost ? seen.rolled : rollPlace(ctx, s, ev, node);
       // Quests a watchtower saw while nobody was away: with a unit away now, none are on offer.
       if (rolled?.kind === 'quests' && s.away) rolled = { kind: 'quests', quests: [] };
       s.phase = mut<Phase>({
@@ -880,6 +881,11 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   }
   // A minigame's fight (spec 0059 step 5): back to its panel; no health, no battle count.
   if (prev?.minigame) return settleMinigame(ctx, s, prev.minigame, won);
+  // Spec 0107: losing any fight on a risky detour loses the hoard at its end.
+  if (!won && node.branch?.flavour === 'risky') {
+    const id = node.branch.id;
+    for (const n of Object.values(s.map.nodes)) if (n.type === 'hoard' && n.branch?.id === id) n.lost = true;
+  }
   // The loss streak (spec 0098) counts the march's own fights only: battle, elite and boss nodes.
   if (!prev?.context) {
     if (won) delete s.lossStreak;

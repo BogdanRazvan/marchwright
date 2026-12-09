@@ -3,7 +3,6 @@ import {
   type AttackShape,
   type BattleStyle,
   type GameConfig,
-  type HoardPrize,
   type SiegeStage,
   type SitesDef,
   type Toll,
@@ -269,7 +268,8 @@ export function scoutLine(type: string, config: GameConfig): string {
     siege: `A castle to storm: up its wall, through its courtyard, into the keep. Take all three for ${prize} gold and a tier ${tier} item or a unit; lose one and we get nothing.`,
     watchtower: 'A tower. From the top we’ll see what waits on the floors ahead.',
     minigame: 'A game of skill or nerve. It costs no blood.',
-    hoard: 'A guarded prize at the end of this detour.',
+    hoard:
+      'A guarded prize at the end of this detour, unknown until we reach it. Lose a fight on the way and it’s gone.',
     excursion: 'A dead end road to a place of its own. We go in, see what we can, and come back here.',
     detour: `A rough road off the lane, ${config.detours.roughHealth} health to walk. Nobody knows what waits at the end: luck or trouble. It costs no floor.`,
   };
@@ -319,11 +319,9 @@ export function placeRisks(type: string, config: GameConfig): readonly string[] 
   return risks[type] ?? [];
 }
 
-/** A hoard's prize as the map card says it (spec 0060). */
-export function prizeLabel(prize: HoardPrize, gold: number): string {
-  if (prize === 'gold') return `${gold} gold`;
-  if (prize === 'item') return 'a pick of combined items';
-  return 'a rare unit that joins you';
+/** A hoard's prize line on the map card (spec 0107): hidden until you arrive, or lost after a defeat. */
+export function prizeLabel(lost: boolean): string {
+  return lost ? 'lost, a fight on this detour went wrong' : 'hidden until you get there';
 }
 
 /** "10 health": the price of a toll road (spec 0059). */

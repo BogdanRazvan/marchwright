@@ -70,6 +70,7 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
 /** What a hoard holds (spec 0060): its prize was rolled with the map, the amount or pick is rolled now. */
 function rollHoard(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
   const h = ctx.config.places.hoard;
+  if (node.lost) return { kind: 'hoard', lost: true };
   // An empty pool (content checks rule it out for items) pays the gold prize instead.
   if (node.prize === 'item') {
     const pool = itemPool(ctx, h.itemTier);
@@ -77,7 +78,7 @@ function rollHoard(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
       return { kind: 'hoard', items: stream(s, 'rewards', (r) => r.shuffle(pool).slice(0, h.itemChoices)) };
   }
   if (node.prize === 'unit') {
-    const pool = playerUnitPool(ctx, { rarity: prisonerRarity(ctx, s.act, node.floor) });
+    const pool = playerUnitPool(ctx, { rarity: h.unitRarity });
     if (pool.length) return { kind: 'hoard', unit: stream(s, 'places', (r) => r.pick(pool)) };
   }
   return { kind: 'hoard', gold: hoardGold(ctx, s, node.floor) };
@@ -90,6 +91,14 @@ export function hoardGold(ctx: GameCtx, s: State, runFloor: number): number {
 }
 
 function hoardChoices(ctx: GameCtx, s: State, r: Extract<PlaceRoll, { kind: 'hoard' }>): EventChoice[] {
+  if (r.lost)
+    return [
+      {
+        label: 'March on',
+        result: 'The guards were warned by the fight you lost. The vault stands empty.',
+        outcomes: [],
+      },
+    ];
   const take = 'You load up what the guards kept and march on.';
   if (r.items?.length)
     return r.items.map((id) => ({

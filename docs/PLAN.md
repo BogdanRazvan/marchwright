@@ -3194,3 +3194,16 @@ side path opens with a rest alone. Old saves are dropped (version 17).
 
   The rise comes from chests that now give tier 2 to 4 items 45% of the time. Not tuned down; it needs
   your call.
+
+## Change: the hoard has to be earned (2026-12-09, spec 0107)
+
+- Hoard gold 12 + 1.5/floor to 8 + 1/floor; any lost fight on a risky detour empties its hoard; the
+  prize is hidden until you arrive; the unit prize is Rare. The bot now takes risky branches on health
+  alone (it used to skip unit hoards, which it could see).
+- **Before and after** (`npm run sim -- --runs 500`):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 42.8% | 41.2% |
+| Act 1 cleared | 51.0% | 50.0% |
+| Act 2 cleared, of those who reached it | 83.9% | 82.4% |

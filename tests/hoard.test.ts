@@ -24,8 +24,11 @@ const unit = (uid: number, slot: OwnedUnit['slot']): OwnedUnit => ({
 });
 
 /** A run standing just before a lane place on floor 13, retyped as a hoard holding `prize`. */
-function atHoard(prize: HoardPrize, units: OwnedUnit[] = [unit(1, { kind: 'board', x: 0, y: 6 })]) {
-  const s0 = newRun(ctx, 11);
+function atHoard(
+  prize: HoardPrize,
+  units: OwnedUnit[] = [unit(1, { kind: 'board', x: 0, y: 6 })],
+  s0: RunState = newRun(ctx, 11),
+) {
   const target = Object.values(s0.map.nodes).find((n) => n.floor === 13 && !n.branch)!;
   const parent = Object.values(s0.map.nodes).find((n) => n.next.includes(target.id))!;
   const nodes: Record<NodeId, MapNode> = { ...s0.map.nodes };
@@ -71,6 +74,7 @@ describe('the hoard (spec 0060)', () => {
     const ph = s.phase.kind === 'event' ? s.phase : null;
     const freed = ph?.rolled?.kind === 'hoard' ? ph.rolled.unit : undefined;
     expect(freed).toBeDefined();
+    expect(ctx.content.db.units[freed!]?.rarity).toBe(ctx.config.places.hoard.unitRarity);
     const after = ok(s, { type: 'eventChoose', index: 0 });
     expect(after.units.map((u) => u.def)).toContain(freed);
   });
@@ -94,5 +98,52 @@ describe('the hoard (spec 0060)', () => {
     expect(choices).toHaveLength(1);
     expect(choices[0]!.outcomes).toEqual([{ kind: 'gold', amount: worth }]);
     expect(ok(s, { type: 'eventChoose', index: 0 }).gold).toBe(10 + worth);
+  });
+
+  it('holds nothing once a fight on its detour was lost (spec 0107)', () => {
+    const s0 = newRun(ctx, 11);
+    const target = Object.values(s0.map.nodes).find((n) => n.floor === 13 && !n.branch)!;
+    const lost = {
+      ...s0,
+      map: { ...s0.map, nodes: { ...s0.map.nodes, [target.id]: { ...target, lost: true as const } } },
+    };
+    const { s } = atHoard('gold', undefined, lost);
+    const ph = s.phase.kind === 'event' ? s.phase : null;
+    expect(ph?.rolled).toEqual({ kind: 'hoard', lost: true });
+    const choices = eventChoices(ctx, s, ph!);
+    expect(choices).toHaveLength(1);
+    expect(choices[0]!.outcomes).toEqual([]);
+    expect(ok(s, { type: 'eventChoose', index: 0 }).gold).toBe(10);
+  });
+
+  it('is lost when a fight on its risky detour is lost (spec 0107)', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s0 = newRun(ctx, seed);
+      const nodes = Object.values(s0.map.nodes);
+      const hoard = nodes.find((n) => n.type === 'hoard' && n.branch);
+      if (!hoard) continue;
+      const first = nodes
+        .filter((n) => n.branch?.id === hoard.branch!.id && n.id !== hoard.id)
+        .sort((a, b) => a.floor - b.floor)[0];
+      if (!first || (first.type !== 'elite' && first.type !== 'battle')) continue;
+      const parent = nodes.find((n) => n.next.includes(first.id))!;
+      const { tolls: _t, ...free } = parent;
+      const s: RunState = {
+        ...s0,
+        units: [unit(1, { kind: 'board', x: 0, y: 6 })],
+        nextUid: 2,
+        recruitRow: null,
+        map: { ...s0.map, nodes: { ...s0.map.nodes, [parent.id]: free } },
+        path: [parent.id],
+        phase: { kind: 'map' },
+      };
+      let st = ok(s, { type: 'chooseNode', node: first.id });
+      st = ok(st, { type: 'startBattle', seed: 1 });
+      if (st.phase.kind !== 'battle' || st.phase.won) continue;
+      st = ok(st, { type: 'finishBattle' });
+      expect(st.map.nodes[hoard.id]?.lost).toBe(true);
+      return;
+    }
+    throw new Error('no seed had a lost fight at the start of a risky detour');
   });
 });

@@ -12,7 +12,6 @@ import {
   actNodes,
   choices,
   givesUp,
-  hoardGold,
   floorsWalked,
   tollBlocked,
   tollTo,
@@ -181,13 +180,13 @@ export function MapScreen() {
   };
   const toll = shownNode && open.has(shownNode.id) ? tollTo(run, shownNode.id) : null;
   const why = shownNode && open.has(shownNode.id) ? blockedWhy(shownNode.id) : null;
-  const prize = shownNode?.prize ? prizeLabel(shownNode.prize, hoardGold(ctx, run, shownNode.floor)) : null;
+  const prize = shownNode?.type === 'hoard' ? prizeLabel(shownNode.lost === true) : null;
   const markLine = (n: MapNode): string | null =>
     n.mark?.kind === 'bounty'
       ? 'Your bounty names this elite.'
       : n.mark?.kind === 'camp' && run.away
-          ? 'Your quest camp: the unit away comes back here.'
-          : null;
+        ? 'Your quest camp: the unit away comes back here.'
+        : null;
   const count = (t: string): number => nodes.filter((n) => n.type === t).length;
   // The site behind a gate (spec 0071 AC-11): its name, theme, depths and the lord's prize.
   const sitesDef = ctx.content.db.acts[run.act]?.map.sites;
@@ -698,9 +697,7 @@ function questOf(n: MapNode, run: RunState): QuestKind | null {
 /** A glowing “!” over a place that holds one of your promises (spec 0065), so it stands out on the map. */
 function QuestBang({ r, kind }: { r: number; kind: QuestKind }) {
   const title =
-    kind === 'bounty'
-      ? 'Your bounty: beat this elite'
-      : 'Your quest camp: the unit away comes back here';
+    kind === 'bounty' ? 'Your bounty: beat this elite' : 'Your quest camp: the unit away comes back here';
   return (
     <g className={`quest-bang ${kind}`} transform={`translate(0,${-r - 28}) scale(1.4)`}>
       <title>{title}</title>

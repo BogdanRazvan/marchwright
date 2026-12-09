@@ -242,7 +242,7 @@ const NODE_PREF: readonly NodeType[] = [
 /** The bot pays a ransom or bribe only when this much gold is left after it, and a health toll only above `TOLL_HEALTH`. */
 const GOLD_LEFT = 6;
 const TOLL_HEALTH = 40;
-/** A risky branch (spec 0060): taken at this much health or more, when its hoard holds gold or items. */
+/** A risky branch (spec 0060): taken at this much health or more (its prize is hidden, spec 0107). */
 const RISKY_HEALTH = 50;
 /** Under this much health the bot heals at rests, heads for them, and skips event choices that cost health. */
 const LOW_HEALTH = 60;
@@ -286,16 +286,9 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         const seen = s.scouted[id];
         return seen?.kind === 'enemy' && teamPower(ctx, seen.team) > board;
       };
-      // Spec 0060: the first place of a risky branch whose hoard holds gold or items.
-      const prizes = new Map<number, string | undefined>();
-      for (const x of Object.values(s.map.nodes))
-        if (x.type === 'hoard' && x.branch) prizes.set(x.branch.id, x.prize);
-      const riskyWorth = (id: string): boolean => {
-        const n = s.map.nodes[id];
-        if (n?.branch?.flavour !== 'risky' || s.health < RISKY_HEALTH) return false;
-        const prize = prizes.get(n.branch.id);
-        return prize === 'gold' || prize === 'item';
-      };
+      // Spec 0060, 0107: a risky branch with health to spare (the bot can't see the hoard's prize).
+      const riskyWorth = (id: string): boolean =>
+        s.map.nodes[id]?.branch?.flavour === 'risky' && s.health >= RISKY_HEALTH;
       const pref = (id: string): number => {
         const t = s.map.nodes[id]?.type ?? 'battle';
         if (riskyWorth(id)) return -1;

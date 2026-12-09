@@ -168,6 +168,8 @@ export type PlaceRoll =
   /** A hoard (spec 0060): the gold, the items to pick from, or the unit it holds. */
   | {
       readonly kind: 'hoard';
+      /** A fight on the detour was lost (spec 0107): the hoard is gone. */
+      readonly lost?: true;
       readonly gold?: number;
       readonly items?: readonly ItemId[];
       readonly unit?: UnitId;

@@ -39,7 +39,7 @@ export const lanes: LanesDef = {
     risky: {
       id: 'risky',
       name: 'A risky detour',
-      blurb: 'hard fights, then a hoard',
+      blurb: 'hard fights, then a hidden hoard; lose one and it’s gone',
       signature: ['elite'],
       interior: { elite: 3, bounty: 1, siege: 2, battle: 2 },
       notOn: 'warpath',

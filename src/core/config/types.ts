@@ -309,6 +309,8 @@ export interface GameConfig {
       /** Item prize: a pick of `itemChoices` items of this tier. */
       readonly itemTier: number;
       readonly itemChoices: number;
+      /** Unit prize: a unit of this rarity (spec 0107). */
+      readonly unitRarity: number;
       /** How often each prize is rolled when the map is made. */
       readonly prizeWeights: { readonly gold: number; readonly item: number; readonly unit: number };
     };

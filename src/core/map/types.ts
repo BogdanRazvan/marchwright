@@ -29,8 +29,10 @@ export interface MapNode {
   readonly branch?: { readonly flavour: BranchFlavour; readonly id: number };
   /** A lane fork's place (spec 0068): beside its lane for one floor, between two of the lane's places. */
   readonly twin?: true;
-  /** A hoard's prize. */
+  /** A hoard's prize, hidden from the player until they arrive (spec 0107). */
   readonly prize?: HoardPrize;
+  /** A hoard whose detour saw a lost fight: it holds nothing (spec 0107). */
+  readonly lost?: true;
   /** A place inside an excursion site (spec 0071): its gate and depth (1 to the lord's). */
   readonly site?: { readonly gate: NodeId; readonly depth: number };
 }
