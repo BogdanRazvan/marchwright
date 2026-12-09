@@ -32,6 +32,11 @@ export interface GameUi {
    * game (it counts as played, so a reload is no free retry). Absent for games played move by move in the core.
    */
   readonly forfeit?: number;
+  /**
+   * For a game whose board should stay up when it ends: the label of the button that leaves from it. The
+   * done stage then draws `Play` (frozen) instead of the separate result screen.
+   */
+  endLabel?(ph: MinigamePhase): string;
   /** The play area while the game runs. `finish` reports a panel game's score. */
   readonly Play: ComponentType<{ readonly ph: MinigamePhase; readonly finish: (score: number) => void }>;
 }

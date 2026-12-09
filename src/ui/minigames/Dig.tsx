@@ -7,6 +7,17 @@ import { useGame } from '../store';
 import type { GameUi } from './registry';
 import './dig.css';
 
+/** A small iron bound chest for the chest's cell. */
+function ChestGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+      <path d="M3 10c0-3.3 2.7-5 9-5s9 1.7 9 5v9H3z" fill="#b98a4e" stroke="#16140f" strokeWidth="1.4" />
+      <path d="M3 10.5h18M7 5.8V19M17 5.8V19" stroke="#16140f" strokeWidth="1.2" fill="none" />
+      <rect x="10.2" y="9" width="3.6" height="4" rx="0.6" fill="#e2b13c" stroke="#16140f" strokeWidth="1" />
+    </svg>
+  );
+}
+
 function DigPlay({ ph }: { ph: MinigamePhase }) {
   const { ctx, dispatch } = useGame();
   const cfg = ctx.config.places.minigame.dig;
@@ -17,6 +28,7 @@ function DigPlay({ ph }: { ph: MinigamePhase }) {
   const dug = ph.state.moves ?? [];
   const net = ph.state.net ?? 0;
   const last = dug[dug.length - 1];
+  const over = ph.state.stage === 'done';
   const steps = (i: number): number => digSteps(size, i, setup.chest);
   const where = (i: number): string => `row ${Math.floor(i / size) + 1}, column ${(i % size) + 1}`;
   const what = (i: number): string => {
@@ -50,6 +62,20 @@ function DigPlay({ ph }: { ph: MinigamePhase }) {
         style={{ gridTemplateColumns: `repeat(${size}, var(--dig-cell))` }}
       >
         {Array.from({ length: size * size }, (_, i) => {
+          if (over && i === setup.chest)
+            return (
+              <span
+                key={i}
+                className={`dig-cell dig-chest ${dug.includes(i) ? 'found' : 'buried'}`}
+                role="img"
+                aria-label={`${where(i)}: the chest${dug.includes(i) ? `, +${cfg.chestGold} gold` : ', never dug'}`}
+              >
+                <ChestGlyph />
+                {dug.includes(i) && <span className="dig-gain">+{cfg.chestGold}</span>}
+              </span>
+            );
+          if (!dug.includes(i) && over)
+            return <span key={i} className="dig-cell dig-turf is-over" aria-hidden="true" />;
           if (!dug.includes(i))
             return (
               <button
@@ -83,9 +109,11 @@ function DigPlay({ ph }: { ph: MinigamePhase }) {
         })}
       </div>
       <p className="panel-status" aria-live="polite">
-        {last === undefined
-          ? 'Pick a patch of turf to dig. Numbers count the steps to the chest along rows and columns.'
-          : `${digGold(ctx, setup, last) > 0 ? 'A coin! ' : digGold(ctx, setup, last) < 0 ? 'A trap! ' : ''}${steps(last)} steps from the chest.`}
+        {over
+          ? digUi.verdict(ph, ctx.config.places.minigame)
+          : last === undefined
+            ? 'Pick a patch of turf to dig. Numbers count the steps to the chest along rows and columns.'
+            : `${digGold(ctx, setup, last) > 0 ? 'A coin! ' : digGold(ctx, setup, last) < 0 ? 'A trap! ' : ''}${steps(last)} steps from the chest.`}
       </p>
     </div>
   );
@@ -103,5 +131,7 @@ export const digUi: GameUi = {
     ph.state.outcome === 'won'
       ? 'The spade rings on iron. The chest is yours.'
       : 'Out of spades. The chest stays buried.',
+  endLabel: (ph) =>
+    ph.state.outcome === 'won' ? 'Take the chest' : (ph.state.net ?? 0) > 0 ? 'Take your coins' : 'Leave',
   Play: DigPlay,
 };

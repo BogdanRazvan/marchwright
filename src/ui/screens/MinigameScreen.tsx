@@ -130,6 +130,15 @@ export function MinigameScreen() {
           return <Play ph={ph} finish={finish} />;
         })()
       ) : null;
+  } else if (st.stage === 'done' && isPlaceGame(setup.game) && PLACE_UI[setup.game].endLabel) {
+    // The board stays up with the result on it; one button leaves from there.
+    const ui = PLACE_UI[setup.game];
+    body = <ui.Play ph={ph} finish={finish} />;
+    actions = (
+      <button className="btn primary" onClick={() => choose('leave')} autoFocus>
+        {ui.endLabel?.(ph)}
+      </button>
+    );
   } else if (st.stage === 'done') {
     const paid = st.paid;
     const verdict =

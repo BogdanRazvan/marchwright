@@ -64,3 +64,21 @@
   color: var(--heal);
   font-weight: 800;
 }
+.dig-turf.is-over {
+  cursor: default;
+  opacity: 0.55;
+}
+.dig-turf.is-over:hover {
+  border-color: color-mix(in srgb, var(--heal) 45%, var(--pm-edge));
+}
+.dig-cell.dig-chest {
+  gap: 1px;
+}
+.dig-chest.found {
+  background: color-mix(in srgb, var(--gold) 40%, var(--pm-paper-solid));
+  border: 2px solid var(--gold);
+}
+.dig-chest.buried {
+  background: color-mix(in srgb, #b98a4e 22%, var(--pm-paper-solid));
+  border: 1.5px dashed var(--pm-ink);
+}

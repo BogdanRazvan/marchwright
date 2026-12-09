@@ -3338,3 +3338,9 @@ balance change.
 | Run win rate | 41.0% | 39.6% |
 | Act 1 cleared | 50.6% | 50.0% |
 | Act 2 cleared, of those who reached it | 81.0% | 79.2% |
+
+## Change: treasure dig ends on its board (2026-12-09, spec 0111)
+
+- When the dig ends, the field stays up with the chest's cell shown (found or never dug) and the verdict
+  under it; one button leaves: Take the chest, Take your coins, or Leave. No separate result screen.
+  A place game opts in with `endLabel` in its `GameUi`. No rule or balance change.
