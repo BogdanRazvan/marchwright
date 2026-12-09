@@ -275,7 +275,11 @@ export interface GameConfig {
       readonly bets: readonly number[];
       readonly payMult: number;
       readonly stars: readonly { readonly from: number; readonly stars: number }[];
-      readonly costBands: readonly { readonly from: number; readonly cost: readonly [number, number] }[];
+      /**
+       * The fighters' rarities, one pair rolled per visit: neighbours only (common with rare, rare with
+       * unique, unique with legendary), so the table never mixes a common with a unique.
+       */
+      readonly rarityPairs: readonly (readonly [number, number])[];
       readonly itemTier: readonly { readonly from: number; readonly tier: number }[];
       /**
        * The opponent: weight of what a pick denies you, and the noise on each pick's score (0 to 1). One

@@ -245,10 +245,11 @@ export const config: GameConfig = {
         { from: 1, stars: 1 },
         { from: 10, stars: 2 },
       ],
-      costBands: [
-        { from: 1, cost: [1, 2] },
-        { from: 6, cost: [2, 3] },
-        { from: 11, cost: [3, 4] },
+      // Common + rare, rare + unique, unique + legendary: one rolled per visit.
+      rarityPairs: [
+        [1, 2],
+        [2, 3],
+        [3, 4],
       ],
       itemTier: [
         { from: 1, tier: 1 },

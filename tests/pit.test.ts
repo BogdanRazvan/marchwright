@@ -100,8 +100,9 @@ describe('the pit place (AC-1, AC-2)', () => {
 });
 
 describe('the table (AC-4, AC-5)', () => {
-  it('rolls even counts in range, two of a kind at most, equal stars, one cost band and the floor tier of item', () => {
+  it('rolls even counts in range, two of a kind at most, equal stars, two neighbouring rarities and one item tier', () => {
     const sizes = new Set<number>();
+    const seen = new Set<number>();
     for (const floor of [3, 8, 12]) {
       for (let seed = 1; seed <= 25; seed++) {
         const { setup } = pit(join(seed, floor));
@@ -117,7 +118,6 @@ describe('the table (AC-4, AC-5)', () => {
         const row = <T extends { from: number }>(rows: readonly T[]): T =>
           rows.filter((r) => r.from <= floor).at(-1)!;
         const stars = row(pitCfg.stars).stars;
-        const [lo, hi] = row(pitCfg.costBands).cost;
         // At most two of a kind on the table, so no side can draft three alike and star one up.
         const copies = new Map<string, number>();
         for (const id of setup.fighters) copies.set(id, (copies.get(id) ?? 0) + 1);
@@ -125,17 +125,18 @@ describe('the table (AC-4, AC-5)', () => {
         for (const id of setup.fighters) {
           const u = ctx.content.db.units[id]!;
           expect(u.stars).toBe(stars);
-          // A 2 star fighter evolved from a base inside the band.
-          const base =
-            stars === 1 ? u : Object.values(ctx.content.db.units).find((b) => b.evolvesInto?.includes(id));
-          expect(base?.cost).toBeGreaterThanOrEqual(lo);
-          expect(base?.cost).toBeLessThanOrEqual(hi);
         }
+        // Two neighbouring rarities at most (evolved units keep their base's rarity).
+        const rarities = [...new Set(setup.fighters.map((id) => ctx.content.db.units[id]!.rarity))];
+        expect(Math.max(...rarities) - Math.min(...rarities)).toBeLessThanOrEqual(1);
+        for (const r of rarities) seen.add(r);
         const tier = row(pitCfg.itemTier).tier;
         for (const id of setup.items) expect(ctx.content.db.items[id]?.tier).toBe(tier);
       }
     }
     expect(sizes.size).toBeGreaterThan(2);
+    // Every rarity shows up somewhere, on any floor.
+    expect([...seen].sort()).toEqual([1, 2, 3, 4]);
   });
 
   it('flips the coin both ways over seeds, and the same seed rolls the same table', () => {

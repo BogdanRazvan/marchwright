@@ -52,10 +52,12 @@ shop removes a gold sink and a unit source, so the run's economy shifts and must
   number of items from 2 to 8, each count seeded random per visit. No fighter appears more than twice on
   the table, so no side can draft three alike and star one up. It also flips a seeded coin for who picks
   first, shown before the bet.
-- **AC-5**: Pit fighters are about equal: all have the same stars and a cost inside one band, both set by
-  the act floor (`localFloor`, `config.places.pit`). A 1 star fighter is a base unit; a 2 star fighter is
-  one of its base's two evolutions, picked at random on the roll. Items are components on early act
-  floors and tier 2 items from a set act floor on.
+- **AC-5**: Pit fighters are about equal: all have the same stars, set by the act floor (`localFloor`,
+  `config.places.pit`), and at most two rarities, always neighbours (common and rare, rare and unique,
+  or unique and legendary), the pair rolled at random per visit and not tied to the floor; a common and a
+  unique never share a table (changed 2026-12-09, was a cost band by floor). A 1 star fighter is a base
+  unit; a 2 star fighter is one of its base's two evolutions, picked at random on the roll. Items on one
+  table are all one tier: components on early act floors and tier 2 items from a set act floor on.
 - **AC-6**: The bet is 3, 6 or 9 gold, chosen after the coin flip and before the first pick. There is no
   watching: every join stakes gold (a 0 bet is refused). Once a bet is placed it is locked: no leaving.
 - **AC-7**: Picks alternate from one mixed table: on your turn you take any fighter or any item, unless
@@ -185,7 +187,7 @@ pit: {
   bets: [3, 6, 9],
   payMult: 2,                                                    // stake taken at the bet; 2x back on a win
   stars: [{ from: 1, stars: 1 }, { from: 10, stars: 2 }],        // by act floor (localFloor)
-  costBands: [{ from: 1, cost: [1, 2] }, { from: 6, cost: [2, 3] }, { from: 11, cost: [3, 4] }],
+  rarityPairs: [[1, 2], [2, 3], [3, 4]], // one rolled per visit
   itemTier: [{ from: 1, tier: 1 }, { from: 8, tier: 2 }],
   ai: { counterWeight: 0.3, noise: 0.15 },
 }
@@ -211,7 +213,7 @@ the bet is placed.
 | Action | Value | Source |
 |---|---|---|
 | roll | fighter and item counts | `pit` stream pick from `pit.fighters`, `pit.items` |
-| roll | fighters' stars and cost band | `localFloor` against `pit.stars`, `pit.costBands` |
+| roll | fighters' stars and rarity pair | `localFloor` against `pit.stars`; a seeded pick from `pit.rarityPairs` |
 | roll | fighter pool | `playerUnitPool` base units in the band; for 2 stars one of the base's two evolutions from the `pit` stream |
 | roll | items | `itemPool(tier)`, tier from `pit.itemTier` by act floor |
 | roll | who picks first | `pit` stream coin |
@@ -236,7 +238,7 @@ the bet is placed.
 - Under 3 gold: only bet 0 is accepted. Verifies **AC-6**
 - Draw refunds the bet. Verifies **AC-10**
 - Wager mode plays the old flow; the minigame place never rolls `wager`. Verifies **AC-3**
-- Table sizes are even and in range over many seeds; fighters share stars and cost band. Verifies **AC-4, AC-5**
+- Table sizes are even and in range over many seeds; fighters share stars and span two neighbouring rarities at most. Verifies **AC-4, AC-5**
 - AI balance: `npm run pit` reports 45 to 55% for the decent bot. Verifies **AC-8**
 - No `shop` or `cart` nodes on generated maps; old saves dropped. Verifies **AC-1, AC-11, AC-12, AC-13**
 

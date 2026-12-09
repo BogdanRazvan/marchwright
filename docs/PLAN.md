@@ -3163,3 +3163,11 @@ side path opens with a rest alone. Old saves are dropped (version 17).
   elite (neither could be rerolled).
 - **Match model:** not run. It measures unit matches, which this change does not touch, and its files
   hold your uncommitted edits.
+
+## Change: pit rarities (2026-12-09, spec 0105 AC-5)
+
+- The pit's fighters now come from one pair of neighbouring rarities rolled per visit (common + rare,
+  rare + unique, unique + legendary), on any floor, instead of a cost band set by the act floor. A
+  common and a unique never share a table. Items stay one tier per table. Stars still follow the floor.
+- **Before and after** (`npm run pit -- --runs 500`): greedy drafter against the opponent, all pits
+  53.2% before and 53.2% after, inside the 45 to 55% band. You first 59.9%, them first 47.4% after.

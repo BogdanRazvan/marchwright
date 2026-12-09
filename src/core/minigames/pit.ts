@@ -1,5 +1,5 @@
 /**
- * The Fighting Pit (spec 0105): a table of fighters of the same stars and cost band, and items, both
+ * The Fighting Pit (spec 0105): a table of fighters of the same stars and two neighbouring rarities, and items, both
  * rolled on entry. You and a computer opponent take turns drafting from it until each side holds half of
  * each, you place your side, and the two drafted teams fight. A bet of `pit.bets` (or 0 to watch) pays
  * `bet × payMult` on a win, nothing on a loss, and comes back on a draw. Nothing else in the run changes.
@@ -43,14 +43,15 @@ export function rollPit(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): Pit
   const p = ctx.config.places.pit;
   const floor = localFloor(ctx, act.id, node.floor);
   const stars = rowAt(p.stars, floor).stars;
-  const [lo, hi] = rowAt(p.costBands, floor).cost;
   const tier = rowAt(p.itemTier, floor).tier;
   return stream(s, 'pit', (r) => {
     const nFighters = r.pick(p.fighters);
     const nItems = r.pick(p.items);
+    // Two neighbouring rarities at most, so the two halves of the table stay close in power.
+    const [lo, hi] = r.pick(p.rarityPairs);
     const base = playerUnitPool(ctx).filter((id) => {
-      const c = ctx.content.db.units[id]?.cost ?? 0;
-      return c >= lo && c <= hi;
+      const rarity = ctx.content.db.units[id]?.rarity ?? 0;
+      return rarity >= lo && rarity <= hi;
     });
     // At most two of any fighter, so no side can draft three alike and star one up.
     const fighters = r
