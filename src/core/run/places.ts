@@ -128,8 +128,9 @@ function hoardChoices(ctx: GameCtx, s: State, r: Extract<PlaceRoll, { kind: 'hoa
       ];
     return [
       {
-        label: `Your warband is full: sell ${unitName(ctx, r.unit)}'s freedom for ${worth} gold`,
-        result: take,
+        // A full warband (spec 0060): no room to join, but the guards' purse is yours.
+        label: `No room for ${unitName(ctx, r.unit)}: your warband is full, but you find ${worth} gold instead`,
+        result: `There is no room for ${unitName(ctx, r.unit)} in your warband. You take the guards' purse and march on.`,
         outcomes: [{ kind: 'gold', amount: worth }],
         reward: { gold: worth },
       },
