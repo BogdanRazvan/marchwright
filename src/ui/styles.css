@@ -3702,12 +3702,6 @@ h3 {
 .trait-chips.enemy .tc-label {
   color: color-mix(in srgb, var(--enemy) 60%, var(--pm-ink));
 }
-.tc-none {
-  font-size: 16px;
-  color: var(--faded);
-  padding: 0 4px;
-  text-shadow: none;
-}
 .trait-chips .tip-anchor {
   display: block;
   pointer-events: auto;

@@ -612,11 +612,12 @@ export function TraitChips({
   /** Each chip shows its synergy's name (the battle's left column, spec 0086). */
   named?: boolean;
 }) {
+  // No synergy on the side: no label and no "None", the column stays empty.
+  if (traits.length === 0) return null;
   const sorted = [...traits].sort((a, b) => Number(b.level >= 0) - Number(a.level >= 0));
   return (
     <div className={`trait-chips ${side}${named ? ' named' : ''}`} aria-label={label}>
       <span className="tc-label">{label}</span>
-      {sorted.length === 0 && <span className="tc-none">None</span>}
       {sorted.map((t) => {
         const def = ctx.content.db.traits[t.trait];
         if (!def) return null;
