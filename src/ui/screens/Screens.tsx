@@ -218,22 +218,22 @@ function buyAt(action: PlayerAction, slot: Slot | null): void {
 }
 
 export function TreasureScreen() {
-  const { ctx, run, dispatch } = useGame();
+  const { run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'treasure') return null;
   const { rarity, items, gold } = run.phase;
   const name = tierNames[rarity - 1] ?? 'Common';
   // Design pick L (2026-12-09): the chest's items and gold as event choice cards, under a band that names
   // its rarity.
   const choices: EventChoice[] = [
-    // The card's "You get" box shows the item in full; the title only names it.
+    // No title (2026-12-09): the card's "You get" box names the item in full, so a title only repeats it.
     ...items.map((id) => ({
-      label: `Take the ${ctx.content.db.items[id]?.name ?? id}`,
+      label: '',
       result: '',
       outcomes: [{ kind: 'item' as const, item: id }],
       reward: { item: id },
     })),
     {
-      label: `Take ${gold} gold`,
+      label: '',
       result: '',
       outcomes: [{ kind: 'gold' as const, amount: gold }],
       reward: { gold },

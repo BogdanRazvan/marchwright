@@ -72,7 +72,7 @@ export function ChoiceHand({
                     <Icon name={card.icon} size={26} />
                     <span>{card.kind}</span>
                   </span>
-                  <b className="hand-title">{card.title}</b>
+                  {card.title && <b className="hand-title">{card.title}</b>}
                   {card.detail && <span className="hand-detail">{card.detail}</span>}
                   {c.reward && (
                     <span className="hand-reward">

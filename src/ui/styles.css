@@ -4487,6 +4487,11 @@ h3 {
   background: var(--pm-ink);
 }
 
+/* With no title the chest's cards hold only their "You get" box: shorter than an event's cards. */
+.treasure-dialog .hand-card {
+  min-height: 200px;
+}
+
 /* ---------- recipes ---------- */
 .recipe-layout {
   display: flex;
