@@ -81,9 +81,10 @@ function AuctionPlay({ ph }: { ph: MinigamePhase }) {
   return (
     <div className="panel-play auction-play">
       <div className="auction-lots">
-        {setup.lots.map((l, i) => (
-          <LotCard key={i} lot={l} i={i} {...result(i)} />
-        ))}
+        {/* Only the lot up for bids; once all are sealed, every lot with how it went. */}
+        {setup.lots.map((l, i) =>
+          lot && i !== at ? null : <LotCard key={i} lot={l} i={i} {...result(i)} />,
+        )}
       </div>
       {bids.length > 0 && (
         <ol className="auction-log">

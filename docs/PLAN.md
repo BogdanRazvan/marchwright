@@ -3377,3 +3377,8 @@ balance change.
   ended (its board lives only in the page) still falls back to the old result screen.
 - Continue is not focused on its own, so a Space pressed in the tower or axe throw cannot skip the result.
 - Knucklebones keeps the last round's dice up; the tower says "1 stone set".
+
+## Change: auction shows one lot (2026-12-10, spec 0111)
+
+- The Sealed Auction shows only the lot up for bids; the coming lots stay hidden. Once every lot is
+  sealed, the board shows all three with how each went. No rule change.
