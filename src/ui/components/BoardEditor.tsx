@@ -46,6 +46,7 @@ import {
   TraitPanel,
   UnitFigure,
   UnitTooltip,
+  UnitTraitIcons,
   rarityColor,
 } from './info';
 import type { LineupSpot } from '../../render3d/types';
@@ -343,6 +344,7 @@ export function BoardEditor({
         }}
       >
         <StarPips def={u.def} />
+        <UnitTraitIcons def={u.def} />
         <span className="chip-items">
           {u.items.map((i, k) => (
             <ItemIcon key={k} id={i} size={24} tip={false} />
@@ -382,6 +384,7 @@ export function BoardEditor({
         <Tip content={<UnitTooltip def={e.def} items={e.items} bonus={e.bonus ?? {}} traits={enemyTraits} />}>
           <div className={`b3-hit enemy ${chipClass(e.def)}`} style={chipStyle(e.def)}>
             <StarPips def={e.def} />
+            <UnitTraitIcons def={e.def} />
             <span className="chip-items">
               {e.items.map((it, k) => (
                 <ItemIcon key={k} id={it} size={24} tip={false} />

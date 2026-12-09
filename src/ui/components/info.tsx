@@ -193,6 +193,21 @@ export function StarPips({ def }: { def: UnitId }) {
   );
 }
 
+/** A unit's faction and class icons under its figure on the prep board and bench, to tell units apart. */
+export function UnitTraitIcons({ def }: { def: UnitId }) {
+  const d = ctx.content.db.units[def];
+  if (!d) return null;
+  return (
+    <span className="chip-traits" aria-hidden="true">
+      {traitsOf(d).map((t) => (
+        <span key={t} className="chip-trait" style={{ '--tc': factionColors[t] ?? '#8f8a80' } as CSSVars}>
+          <img src={assetUrl('trait', t)} width={22} height={22} alt="" draggable={false} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** How many times a unit has evolved, plus one: ★ to ★★★★. */
 export function StarTag({ stars }: { stars: number }) {
   return (

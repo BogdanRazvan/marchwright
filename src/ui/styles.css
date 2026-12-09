@@ -2059,6 +2059,25 @@ h3 {
 .b3-hit .chip-items {
   right: -10px;
 }
+/* The unit's faction and class icons on a paper pill under its feet (prep board and bench). */
+.chip-traits {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: var(--pm-paper);
+  box-shadow:
+    0 0 0 1px var(--gilt-faint),
+    0 2px 0 rgba(42, 31, 18, 0.18);
+  pointer-events: none;
+}
+.chip-trait img {
+  display: block;
+}
 .b3-hit .fuse-badge {
   top: -6px;
 }
