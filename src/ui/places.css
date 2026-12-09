@@ -320,8 +320,7 @@
 .target-ring.inner {
   stroke: var(--surface-inkRed);
 }
-.target-eye,
-.stone-mark.hit {
+.target-eye {
   fill: var(--surface-inkRed);
 }
 .panel-status {
@@ -346,28 +345,6 @@
 }
 .tally.miss {
   background: rgba(90, 60, 30, 0.25);
-}
-.catapult-arm {
-  stroke: #2e2114;
-  stroke-width: 3;
-  fill: none;
-  stroke-linecap: round;
-}
-.catapult-base,
-.target-flag {
-  fill: #2e2114;
-}
-.target-tower {
-  fill: rgba(90, 60, 30, 0.35);
-  stroke: #2e2114;
-  stroke-width: 2;
-}
-.target-flag {
-  fill: var(--surface-inkRed);
-}
-.stone,
-.stone-mark {
-  fill: #5b4a36;
 }
 .catapult-controls {
   display: flex;
@@ -415,48 +392,9 @@
 .die-roll {
   display: inline-flex;
 }
-.memory-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 84px);
-  gap: 10px;
-}
-.btn.memory-card,
-.memory-card {
-  width: 84px;
-  height: 84px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  border: 2px solid rgba(90, 60, 30, 0.55);
-  background: rgba(255, 248, 230, 0.45);
-  cursor: pointer;
-}
-.memory-card:focus-visible {
-  outline: 3px solid var(--surface-inkRed);
-  outline-offset: 2px;
-}
-.memory-card.found {
-  border-color: var(--surface-inkRed);
-  opacity: 0.8;
-}
-.memory-back {
-  width: 56px;
-  height: 56px;
-  border-radius: 4px;
-  background:
-    repeating-linear-gradient(45deg, rgba(90, 60, 30, 0.35) 0 4px, transparent 4px 10px),
-    rgba(150, 40, 30, 0.18);
-}
 @media (prefers-reduced-motion: no-preference) {
   .die-roll {
     animation: die-tumble 360ms var(--ease-out);
-  }
-  .memory-card {
-    transition: transform var(--t-fast) var(--ease-out);
-  }
-  .memory-card.open {
-    transform: rotateY(0deg) scale(1.03);
   }
 }
 @keyframes die-tumble {

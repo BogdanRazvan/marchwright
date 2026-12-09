@@ -1,6 +1,7 @@
 import { Gold } from '../components/Icon';
 import { useGame } from '../store';
 import { useKeys } from './shared';
+import './bones.css';
 
 /** One face of the bone die (spec 0110): the gold and bones it adds. */
 export interface BonesFace {
@@ -75,8 +76,8 @@ export function DieFace({ face, size = 96 }: { readonly face: BonesFace | null; 
 
 /**
  * Bones (spec 0110): roll the die, its gold goes in the pot and its bones pile up; stop any time and take
- * the pot. Three bones lose it all; a pot of 10 ends it. The faces come from the phase; each roll goes to
- * the core.
+ * the pot. Too many bones lose it all; a full pot ends it. The faces come from the phase; each roll goes to
+ * the core. The board draws from the run state alone: what the last roll added is read off its face.
  */
 export function Bones({
   rolls,
@@ -93,6 +94,12 @@ export function Bones({
   const cfg = ctx.config.places.minigame.bones;
   const at = rolled > 0 ? rolls[rolled - 1] : undefined;
   const face = at === undefined ? null : (cfg.faces[at] ?? null);
+  const bust = bones >= cfg.bust;
+  const shown = Math.min(pot, cfg.maxGold);
+  const full = !bust && pot >= cfg.maxGold;
+  // What the last roll added: the gold it put in (up to the cap) and the bones it laid down.
+  const gained = face?.gold ? shown - Math.min(cfg.maxGold, pot - face.gold) : 0;
+  const before = bones - (face?.bones ?? 0);
   const roll = (): void => void dispatch({ type: 'minigameStep', choice: 'roll' });
   const stop = (): void => {
     if (rolled > 0) dispatch({ type: 'minigameStep', choice: 'stop' });
@@ -101,36 +108,71 @@ export function Bones({
     if (k === 'r' || k === ' ') roll();
     if (k === 's') stop();
   });
+  const left = cfg.bust - bones;
   return (
-    <div className="panel-play">
+    <div className={`panel-play bones-play ${bust ? 'is-bust' : ''} ${full ? 'is-full' : ''}`}>
       <div className="bones-table">
-        <span key={rolled} className="die-roll">
+        <span key={rolled} className={`bones-die ${rolled > 0 ? 'rolled' : ''}`}>
           <DieFace face={face} />
         </span>
         <div className="bones-pot">
-          <span className="dim small">The pot</span>
-          <Gold amount={pot} size={28} />
-          <span className="dim small">pays up to {cfg.maxGold}</span>
+          <span className="bones-k">Pot</span>
+          <span className="bones-gold">
+            <Gold amount={shown} size={28} />
+            {gained > 0 && (
+              <span key={rolled} className="bones-float gain" aria-hidden="true">
+                +{gained}
+              </span>
+            )}
+          </span>
+          <span className="bones-meter" aria-hidden="true">
+            <span style={{ width: `${(100 * shown) / cfg.maxGold}%` }} />
+          </span>
+          <span className="bones-sub">{bust ? 'Lost' : full ? 'Full' : `of ${cfg.maxGold}`}</span>
         </div>
         <div className="bones-pot">
-          <span className="dim small">Bones</span>
+          <span className="bones-k">Bones</span>
           <div className="panel-tally" aria-label={`${bones} of ${cfg.bust} bones`}>
             {Array.from({ length: cfg.bust }, (_, i) => (
-              <span key={i} className={`tally ${i < bones ? 'bust' : ''}`} />
+              <span
+                key={i}
+                className={`tally ${i < bones ? 'bust' : ''} ${i >= before && i < bones ? 'fresh' : ''}`}
+              />
             ))}
           </div>
-          <span className="dim small">{cfg.bust} lose the pot</span>
+          <span className="bones-sub">{bust ? 'Bust' : `${cfg.bust} lose it`}</span>
         </div>
       </div>
-      <p className="panel-status" aria-live="polite">
-        {face ? `Rolled ${faceText(face)}.` : 'Roll to start the pot.'}
+      <p className="panel-status bones-status" aria-live="polite">
+        {!face ? (
+          'Roll to fill the pot.'
+        ) : (
+          <>
+            {face.gold ? <span className="gain">+{face.gold} gold</span> : null}
+            {face.gold && face.bones ? ', ' : null}
+            {face.bones ? (
+              <span className="loss">
+                +{face.bones} bone{face.bones === 1 ? '' : 's'}
+              </span>
+            ) : null}
+            {!bust && !full && left === 1 ? ' · one more bone loses the pot' : ''}
+          </>
+        )}
       </p>
+      <div className="bones-faces" role="group" aria-label="The die's faces">
+        <span className="bones-sub">The die</span>
+        {cfg.faces.map((f, i) => (
+          <span key={i} className={`bones-face ${i === at ? 'on' : ''}`} title={faceText(f)}>
+            <DieFace face={f} size={34} />
+          </span>
+        ))}
+      </div>
       <div className="minigame-actions">
         <button className="btn primary" onClick={roll} autoFocus>
           Roll (R)
         </button>
         <button className="btn" onClick={stop} disabled={rolled === 0}>
-          Stop with <Gold amount={pot} size={16} /> (S)
+          Take <Gold amount={shown} size={16} /> (S)
         </button>
       </div>
     </div>

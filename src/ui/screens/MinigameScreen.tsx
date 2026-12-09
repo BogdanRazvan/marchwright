@@ -7,7 +7,7 @@ import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '
 import { stars } from '../format';
 import { useGame } from '../store';
 import { useFitScreen } from '../fit';
-import { Bones, faceText } from '../minigames/Bones';
+import { Bones } from '../minigames/Bones';
 import { Catapult } from '../minigames/Catapult';
 import { Memory } from '../minigames/Memory';
 import { PitDraft } from './PitScreen';
@@ -25,15 +25,15 @@ const BASE_GAMES = {
   },
   bones: {
     title: 'Bones',
-    rules: 'Roll the bone die: gold goes in the pot, bones pile up. Stop any time. Three bones lose the pot.',
+    rules: 'Roll the bone die to fill the pot. Stop any time and keep it, but too many bones lose it all.',
   },
   memory: {
     title: 'Memory of the Fallen',
-    rules: 'Twelve cards, six pairs of the fallen. Ten tries of two flips to find them.',
+    rules: 'Turn two cards a try and find the pairs of the fallen before your tries run out.',
   },
   catapult: {
     title: 'The Catapult',
-    rules: 'Three stones at the tower. Set the angle and the power, and mind the wind. One hit wins.',
+    rules: 'Set the angle and power, mind the wind, and hit the tower. The first hit wins.',
   },
 };
 
@@ -246,7 +246,11 @@ export function MinigameScreen() {
     (isSkillGame(setup.game) || setup.game === 'bones' || isPlaceGame(setup.game))
   ) {
     const prize = setup.game === 'memory' ? setup.prize : null;
-    const risk = isPlaceGame(setup.game) ? PLACE_UI[setup.game].risk?.(cfg) : undefined;
+    const risk = isPlaceGame(setup.game)
+      ? PLACE_UI[setup.game].risk?.(cfg)
+      : setup.game === 'bones'
+        ? `The pot, if you roll ${cfg.bones.bust} bones.`
+        : undefined;
     const fee = setup.game === 'memory' ? cfg.memory.fee : 0;
     const bar = isPlaceGame(setup.game)
       ? (rulesOf(setup.game).blocked?.(ctx, run.gold) ?? null)
@@ -401,11 +405,11 @@ function panelReward(ph: MinigamePhase, cfg: Cfg): string {
   if (isPlaceGame(ph.game)) return PLACE_UI[ph.game].reward(cfg);
   switch (ph.game) {
     case 'bones':
-      return `Pays the pot, up to ${cfg.bones.maxGold} gold. The die: ${cfg.bones.faces.map(faceText).join(', ')}.`;
+      return `The pot, up to ${cfg.bones.maxGold} gold.`;
     case 'memory':
-      return `Pays ${cfg.memory.goldPerPair} gold a pair. Find all ${cfg.memory.pairs} and a copy of one joins you.`;
+      return `${cfg.memory.goldPerPair} gold a pair, ${cfg.memory.tries} tries for ${cfg.memory.pairs} pairs.`;
     case 'catapult':
-      return `Pays ${cfg.catapult.gold} gold for the first stone that hits.`;
+      return `${cfg.catapult.gold} gold for a hit, ${cfg.catapult.shots} stones to land one.`;
     default:
       return '';
   }
@@ -417,17 +421,26 @@ function panelVerdict(ph: MinigamePhase, cfg: Cfg): string | null {
   const st = ph.state;
   switch (ph.game) {
     case 'catapult':
-      return st.score ? 'A stone strikes the tower.' : 'Three stones, and the tower still stands.';
-    case 'memory':
-      return `${st.score ?? 0} pair${st.score === 1 ? '' : 's'} found.`;
+      return st.score
+        ? 'A hit! The tower is struck.'
+        : `All ${cfg.catapult.shots} stones missed. The tower stands.`;
+    case 'memory': {
+      const pairs = ph.setup.game === 'memory' ? ph.setup.cards.length / 2 : cfg.memory.pairs;
+      const got = st.score ?? 0;
+      return got >= pairs
+        ? `All ${pairs} pairs found.`
+        : got === 0
+          ? 'No pairs found.'
+          : `${got} of ${pairs} pairs found.`;
+    }
     case 'bones':
       return (st.bones ?? 0) >= cfg.bones.bust
-        ? `${cfg.bones.bust} bones. The pot is lost.`
+        ? `Bust: ${cfg.bones.bust} bones. The pot is lost.`
         : (st.pot ?? 0) >= cfg.bones.maxGold
           ? 'The pot is full.'
           : st.outcome === 'lost'
             ? 'You stop with an empty pot.'
-            : 'You take the pot.';
+            : 'You stop and take the pot.';
     default:
       return null;
   }

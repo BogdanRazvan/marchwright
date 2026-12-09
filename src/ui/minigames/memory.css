@@ -1,0 +1,158 @@
+/* Memory of the Fallen (spec 0059 step 6): cards turn over in 3D; a pair reads green, a miss red. */
+.memory-play {
+  --memory-gain: #2f6a2a;
+}
+.memory-play .gain {
+  color: var(--memory-gain);
+  font-weight: 700;
+}
+.memory-play .loss {
+  color: var(--pm-red);
+  font-weight: 700;
+}
+.memory-play .memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 84px);
+  gap: 10px;
+  perspective: 900px;
+}
+.memory-play .memory-card {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 6px;
+  opacity: 1;
+  transform: none;
+}
+.memory-play .memory-card:focus-visible {
+  outline: 3px solid var(--pm-ink);
+  outline-offset: 2px;
+}
+.memory-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 260ms var(--ease-out);
+}
+.memory-card.open .memory-inner {
+  transform: rotateY(180deg);
+}
+.memory-side {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 2px solid var(--pm-edge);
+  backface-visibility: hidden;
+  transition:
+    border-color var(--t-fast),
+    background var(--t-fast);
+}
+.memory-back-side {
+  background: var(--pm-paper-hi);
+}
+.memory-card:not(.open):hover .memory-back-side {
+  border-color: var(--pm-ink);
+  transform: translateZ(0) translateY(-2px);
+}
+.memory-front {
+  transform: rotateY(180deg);
+  background: var(--pm-paper-hi);
+  border-color: var(--pm-ink);
+}
+.memory-card.found .memory-front {
+  border-color: var(--memory-gain);
+  background: color-mix(in srgb, var(--memory-gain) 10%, var(--pm-paper-hi));
+}
+.memory-card.miss .memory-front {
+  border-color: var(--pm-red);
+  background: color-mix(in srgb, var(--pm-red) 10%, var(--pm-paper-hi));
+}
+.memory-card.missed .memory-front {
+  border-style: dashed;
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+.memory-back {
+  width: 56px;
+  height: 56px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(45deg, rgba(90, 60, 30, 0.35) 0 4px, transparent 4px 10px),
+    color-mix(in srgb, var(--pm-red) 18%, transparent);
+}
+.memory-status {
+  min-height: 1.4em;
+}
+.memory-counts {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  color: var(--pm-ink);
+  font-size: 16px;
+}
+.memory-tries {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.memory-pips {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 4px;
+}
+.memory-pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pm-ink-hi);
+  transition:
+    background 200ms,
+    transform 200ms var(--ease-out);
+}
+.memory-pip.used {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--pm-edge);
+  transform: scale(0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-inner {
+    transition-duration: 1ms;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .memory-card.pair .memory-inner {
+    animation: memory-pair 320ms var(--ease-out);
+  }
+  .memory-card.miss .memory-inner {
+    animation: memory-miss 300ms 280ms ease-in-out;
+  }
+}
+@keyframes memory-pair {
+  0% {
+    transform: rotateY(180deg) scale(1);
+  }
+  50% {
+    transform: rotateY(180deg) scale(1.1);
+  }
+  100% {
+    transform: rotateY(180deg) scale(1);
+  }
+}
+@keyframes memory-miss {
+  0%,
+  100% {
+    transform: rotateY(180deg);
+  }
+  25% {
+    transform: rotateY(180deg) translateX(5px);
+  }
+  75% {
+    transform: rotateY(180deg) translateX(-5px);
+  }
+}
