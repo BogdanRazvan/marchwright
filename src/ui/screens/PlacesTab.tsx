@@ -7,7 +7,14 @@ import { useState } from 'react';
 import { applyAction, choices, type BranchFlavour, type NodeType } from '../../core';
 import { MINIGAMES } from '../../core/minigames';
 import type { MinigameKind } from '../../core/run/types';
-import { atSiegeFight, onlyGameLeft, practiceCtx, runBefore, runToFork } from '../../tools/practice';
+import {
+  atSiegeFight,
+  onlyEventLeft,
+  onlyGameLeft,
+  practiceCtx,
+  runBefore,
+  runToFork,
+} from '../../tools/practice';
 import { SIEGE_STAGES } from '../../core';
 import { LEGEND_ORDER, nodeLabel, scoutLine, SIEGE_FIGHTS } from '../format';
 import { useGame } from '../store';
@@ -22,10 +29,13 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
   const [picking, setPicking] = useState(false);
   // The siege opens a picker too (spec 0104): start at the wall, the courtyard or the keep.
   const [pickingSiege, setPickingSiege] = useState(false);
+  // The event place opens a picker too (spec 0109): any event, or one by name.
+  const [pickingEvent, setPickingEvent] = useState(false);
 
-  const tryPlace = (type: NodeType, game?: MinigameKind, siegeFight: 0 | 1 | 2 = 0): void => {
+  const tryPlace = (type: NodeType, game?: MinigameKind, siegeFight: 0 | 1 | 2 = 0, event?: string): void => {
     setPicking(false);
     setPickingSiege(false);
+    setPickingEvent(false);
     setBusy(type);
     setMissing(null);
     // Let the button show it is working before the bot plays (a few hundred ms at most).
@@ -33,7 +43,8 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
       const seed = seedText.trim() === '' ? Math.floor(Math.random() * 2 ** 31) : Number(seedText) || 1;
       const found = runBefore(ctx, type, seed);
       setBusy(null);
-      const run = found && game ? onlyGameLeft(found, game) : found;
+      const run =
+        found && game ? onlyGameLeft(found, game) : found && event ? onlyEventLeft(ctx, found, event) : found;
       if (!run) {
         setMissing(type);
         return;
@@ -86,13 +97,23 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
             key={type}
             className="ta-place plate"
             disabled={busy !== null}
-            aria-expanded={type === 'minigame' ? picking : type === 'siege' ? pickingSiege : undefined}
+            aria-expanded={
+              type === 'minigame'
+                ? picking
+                : type === 'siege'
+                  ? pickingSiege
+                  : type === 'event'
+                    ? pickingEvent
+                    : undefined
+            }
             onClick={() =>
               type === 'minigame'
-                ? (setPicking(!picking), setPickingSiege(false))
+                ? (setPicking(!picking), setPickingSiege(false), setPickingEvent(false))
                 : type === 'siege'
-                  ? (setPickingSiege(!pickingSiege), setPicking(false))
-                  : tryPlace(type as NodeType)
+                  ? (setPickingSiege(!pickingSiege), setPicking(false), setPickingEvent(false))
+                  : type === 'event'
+                    ? (setPickingEvent(!pickingEvent), setPicking(false), setPickingSiege(false))
+                    : tryPlace(type as NodeType)
             }
           >
             <svg width={64} height={64} viewBox="-34 -34 68 68" aria-hidden="true">
@@ -121,6 +142,25 @@ export function PlacesTab({ seedText, onSeed }: { seedText: string; onSeed: (s: 
                 {GAMES[g].title.replace(/^The /, '')}
               </button>
             ))}
+          </div>
+        </div>
+      )}
+      {pickingEvent && (
+        <div className="ta-games plate" role="group" aria-label="Pick an event">
+          <b>Which event?</b>
+          <div className="ta-games-list">
+            <button className="btn" onClick={() => tryPlace('event')}>
+              Any event
+            </button>
+            {[...(ctx.content.db.acts[0]?.eventPool ?? [])]
+              .sort((a, b) =>
+                (ctx.content.db.events[a]?.title ?? a).localeCompare(ctx.content.db.events[b]?.title ?? b),
+              )
+              .map((id) => (
+                <button key={id} className="btn" onClick={() => tryPlace('event', undefined, 0, id)}>
+                  {(ctx.content.db.events[id]?.title ?? id).replace(/^The /, '')}
+                </button>
+              ))}
           </div>
         </div>
       )}

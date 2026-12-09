@@ -359,15 +359,28 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         : act(ctx, s, { type: 'pitMode', mode: 'join' });
     case 'event': {
       if (ph.chosen !== null) return act(ctx, s, { type: 'leaveNode' });
-      if (ph.rolled) return placeStep(ctx, s);
-      const ev = ctx.content.db.events[ph.event];
+      if (ph.rolled && ph.rolled.kind !== 'forge' && ph.rolled.kind !== 'crates') return placeStep(ctx, s);
+      const cards = eventChoices(ctx, s, ph);
       // The first choice that can be taken, but not one whose health cost would leave it low while
       // another is open.
       let fallback: RunState | null = null;
-      for (let i = 0; i < (ev?.choices.length ?? 0); i++) {
-        const r = applyAction(ctx, s, { type: 'eventChoose', index: i });
+      for (let i = 0; i < cards.length; i++) {
+        // A card made with one of your units (spec 0109): its strongest for a duel or a blessing, its
+        // weakest when the unit is given up.
+        const card = cards[i];
+        const units = card?.pick ? pickable(ctx, s, card) : [];
+        const gives = card?.outcomes.some(
+          (o) => o.kind === 'sellPicked' || o.kind === 'losePicked' || o.kind === 'gamble',
+        );
+        const sorted = [...units].sort((a, b) => power(ctx, b) - power(ctx, a) || a.uid - b.uid);
+        const uid = (gives ? sorted[sorted.length - 1] : sorted[0])?.uid;
+        const r = applyAction(ctx, s, {
+          type: 'eventChoose',
+          index: i,
+          ...(uid !== undefined ? { uid } : {}),
+        });
         if (!r.ok) continue;
-        const choice = ev?.choices[i];
+        const choice = cards[i];
         const cost = choice ? eventHealthCost(choice) : 0;
         if (!(cost > 0 && s.health - cost < LOW_HEALTH)) return r.state;
         fallback ??= r.state;
@@ -493,6 +506,7 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   if (r.kind === 'tower') return choose(0);
   // A hoard (spec 0060): take its prize (the first item of a pick).
   if (r.kind === 'hoard') return choose(0);
+  if (r.kind !== 'band') return act(ctx, s, { type: 'leaveNode' });
   const [duel, bribe, fight] = [0, 1, 2];
   const join = choices.findIndex((c) => c.outcomes.some((o) => o.kind === 'recruit'));
   if (join >= 0 && open(join)) return choose(join);

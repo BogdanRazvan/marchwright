@@ -157,6 +157,12 @@ export function onlyGameLeft(s: RunState, game: MinigameKind): RunState {
   return { ...s, seenMinigames: MINIGAMES.filter((g) => g !== game) };
 }
 
+/** A practice event place that can only roll `event` (spec 0109): every other one in the pool is seen. */
+export function onlyEventLeft(ctx: GameCtx, s: RunState, event: string): RunState {
+  const pool = ctx.content.db.acts[s.act]?.eventPool ?? [];
+  return { ...s, seenEvents: pool.filter((e) => e !== event) };
+}
+
 /**
  * A practice siege started at its fight `fight` (0 the wall, 1 the courtyard, 2 the keep): the run just
  * walked into the siege is moved to the dialog before that fight, as if the ones before it were won. The

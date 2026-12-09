@@ -63,9 +63,43 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
       return { kind: 'tower', floors: ctx.config.places.watchtower.floors };
     case 'hoard':
       return rollHoard(ctx, s, node);
+    case 'forge':
+      return rollForge(ctx, s);
+    case 'crates':
+      return {
+        kind: 'crates',
+        order: stream(s, 'events', (r) => r.shuffle((ev.crates ?? []).map((_, i) => i))),
+      };
     default:
       return undefined;
   }
+}
+
+/**
+ * The Cold Forge (spec 0109): one component you own and a combined item it makes, one combined item you
+ * own and its parts. Inventory first, then what your units carry, in a seeded order.
+ */
+function rollForge(ctx: GameCtx, s: Draft): PlaceRoll {
+  const owned = [...s.inventory, ...s.units.flatMap((u) => u.items)];
+  const recipes = Object.values(ctx.content.db.recipes);
+  const comps = [...new Set(owned.filter((id) => recipes.some((r) => r.inputs.includes(id))))].sort();
+  const combos = [...new Set(owned.filter((id) => recipes.some((r) => r.output === id)))].sort();
+  return stream(s, 'events', (r) => {
+    const from = comps.length ? r.pick(comps) : null;
+    const makes = from
+      ? recipes
+          .filter((x) => x.inputs.includes(from))
+          .map((x) => x.output)
+          .sort()
+      : [];
+    const melt = combos.length ? r.pick(combos) : null;
+    const parts = melt ? recipes.find((x) => x.output === melt)?.inputs : undefined;
+    return {
+      kind: 'forge' as const,
+      finish: from && makes.length ? { from, into: r.pick(makes) } : null,
+      melt: melt && parts ? { from: melt, into: [...parts] } : null,
+    };
+  });
 }
 
 /** What a hoard holds (spec 0060): its prize was rolled with the map, the amount or pick is rolled now. */
@@ -292,6 +326,8 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
   if (r.kind === 'contract') return contractChoices(ctx, s, r.target);
   if (r.kind === 'tower') return [towerChoice(r.floors)];
   if (r.kind === 'hoard') return hoardChoices(ctx, s, r);
+  if (r.kind === 'forge') return forgeChoices(ctx, ev, r);
+  if (r.kind === 'crates') return crateChoices(ev, r);
   const node = s.map.nodes[ph.node];
   return bandChoices(
     ctx,
@@ -300,6 +336,65 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
     node ? bribePrice(ctx, node) : 1,
     node ? Math.round(winGold(ctx, node) * ctx.config.places.encounter.fightMult) : 0,
   );
+}
+
+const itemName = (ctx: GameCtx, id: ItemId): string => ctx.content.db.items[id]?.name ?? id;
+
+/**
+ * The forge's cards (spec 0109): its own choices, with the first two made from the roll. A card with
+ * nothing to work on stays, barred by `requires.items` beyond what you can own.
+ */
+function forgeChoices(ctx: GameCtx, ev: EventDef, r: Extract<PlaceRoll, { kind: 'forge' }>): EventChoice[] {
+  const NONE = { items: 99 };
+  const finish: EventChoice = r.finish
+    ? {
+        label: `Finish a piece (your ${itemName(ctx, r.finish.from)}): it becomes a ${itemName(ctx, r.finish.into)}`,
+        result: 'You finish what the old smith started. It fits your hand as if it waited for you.',
+        outcomes: [{ kind: 'replaceItem', take: r.finish.from, give: [r.finish.into] }],
+        reward: { item: r.finish.into },
+      }
+    : {
+        label: 'Finish a piece (a component): it becomes a combined item',
+        result: '',
+        requires: NONE,
+        outcomes: [],
+      };
+  const melt: EventChoice = r.melt
+    ? {
+        label: `Melt it down (your ${itemName(ctx, r.melt.from)}): back into ${r.melt.into.map((i) => itemName(ctx, i)).join(' and ')}`,
+        result: 'The metal runs back into its parts.',
+        outcomes: [{ kind: 'replaceItem', take: r.melt.from, give: r.melt.into }],
+      }
+    : {
+        label: 'Melt it down (a combined item): back into its two parts',
+        result: '',
+        requires: NONE,
+        outcomes: [],
+      };
+  return [finish, melt, ...ev.choices];
+}
+
+/** Sealed crates (spec 0109): each card opens the crate the roll put there; a peeked one shows it. */
+function crateChoices(ev: EventDef, r: Extract<PlaceRoll, { kind: 'crates' }>): EventChoice[] {
+  const crates = ev.crates ?? [];
+  const cards = r.order.flatMap((c, i): EventChoice[] => {
+    const crate = crates[c];
+    const look = crates[i];
+    if (!crate || !look) return [];
+    const colon = look.label.indexOf(': ');
+    const head = colon < 0 ? look.label : look.label.slice(0, colon);
+    const peeked = r.peeked === i;
+    return [
+      {
+        label: peeked ? `${head}: you know it holds ${crate.holds}` : look.label,
+        result: crate.result,
+        outcomes: crate.outcomes,
+        sealed: !peeked,
+      },
+    ];
+  });
+  // Peeking is offered once, before any crate is open.
+  return r.peeked === undefined ? [...cards, ...ev.choices] : cards;
 }
 
 function contractChoices(ctx: GameCtx, s: State, target: NodeId | null): EventChoice[] {
@@ -588,15 +683,40 @@ export function withWound(ctx: GameCtx, u: OwnedUnit): OwnedUnit['bonus'] {
  * A board blessing (spec 0108): stats for every unit on the board, for the next `run.blessingFights`
  * fights. It no longer goes into each unit's own bonus for good.
  */
-export function bless(ctx: GameCtx, s: Draft, stats: StatMods): void {
-  s.blessings = [...(s.blessings ?? []), { stats, fights: ctx.config.run.blessingFights }];
+export function bless(
+  ctx: GameCtx,
+  s: Draft,
+  stats: StatMods,
+  only: { readonly fights?: number; readonly uid?: UnitUid; readonly trait?: TraitId } = {},
+): void {
+  s.blessings = [
+    ...(s.blessings ?? []),
+    {
+      stats,
+      fights: only.fights ?? ctx.config.run.blessingFights,
+      ...(only.uid !== undefined ? { uid: only.uid } : {}),
+      ...(only.trait !== undefined ? { trait: only.trait } : {}),
+    },
+  ];
+}
+
+/** Whether a blessing reaches this unit: every board unit, or only its unit or trait (spec 0109). */
+function blessed(
+  ctx: GameCtx,
+  b: { readonly uid?: UnitUid; readonly trait?: TraitId },
+  u: OwnedUnit,
+): boolean {
+  if (b.uid !== undefined && b.uid !== u.uid) return false;
+  if (b.trait === undefined) return true;
+  const d = ctx.content.db.units[u.def];
+  return d?.faction === b.trait || d?.class === b.trait;
 }
 
 /** The stats a unit fights with: its own bonus, a wound, and on the board the blessings still running. */
 export function battleBonus(ctx: GameCtx, s: RunState, u: OwnedUnit): OwnedUnit['bonus'] {
   const own = withWound(ctx, u);
   if (u.slot.kind !== 'board' || !s.blessings?.length) return own;
-  return s.blessings.reduce((acc, b) => addMods(acc, b.stats), own);
+  return s.blessings.reduce((acc, b) => (blessed(ctx, b, u) ? addMods(acc, b.stats) : acc), own);
 }
 
 /** A fight was fought: each blessing has one fight fewer left, and the spent ones go. */

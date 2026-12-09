@@ -1,9 +1,10 @@
 import { simulate } from '../battle/simulate';
 import { BOARD_W } from '../board';
 import type { BattleInput, BattleResult, BattleUnitSetup } from '../battle/types';
+import type { TerrainGrid } from '../terrain';
 import type { GameCtx } from '../context';
-import type { ActDef, EventChoice, EventOutcome } from '../defs';
-import type { ItemId, NodeId, UnitId } from '../ids';
+import type { ActDef, EventChoice, EventOutcome, Omen } from '../defs';
+import type { ItemId, NodeId, UnitId, UnitUid } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
 import { addSites } from '../map/sites';
 import { addDetours } from '../map/detours';
@@ -12,6 +13,7 @@ import { actFloorOffset, localFloor } from './acts';
 import type { MapGraph, MapNode, Toll } from '../map/types';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';
+import type { StatMods } from '../stats';
 import { type Draft, draftOf, fail, RuleError } from './draft';
 import { mut, stream } from './stream';
 import {
@@ -72,6 +74,8 @@ import {
   type BattleReward,
   type DetourResult,
   type HealthLoss,
+  type EventResult,
+  type HeldOmen,
   MINIGAME_CONTEXTS,
   type PlaceReturn,
   type RecruitOffer,
@@ -580,6 +584,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
           if (no) fail(no);
         }
       }
+      const before = snapshot(s);
       if (choice.pay !== undefined) s.gold -= choice.pay;
       ph.chosen = a.index;
       const first = picks[0];
@@ -590,6 +595,13 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(picks.length > 1 ? { uids: picks } : {}),
       };
       for (const o of choice.outcomes) applyOutcome(ctx, s, o, back);
+      // What it came to, for the result (spec 0109); a fight shows its own spoils when it is back.
+      if (s.phase.kind === 'event') s.phase.came = mut(changes(ctx, s, before, choice, first));
+      // A peek (spec 0109) shows one sealed crate; the crates stay to choose from.
+      if (s.phase.kind === 'event' && choice.outcomes.some((o) => o.kind === 'peek')) {
+        s.phase.chosen = null;
+        return;
+      }
       if (s.health <= 0) s.phase = { kind: 'ended', outcome: 'defeat' };
       // A choice that gives nothing (an emptied hoard, spec 0107) has no result to show: back to the map.
       else if (choice.outcomes.length === 0 && choice.pay === undefined) s.phase = { kind: 'map' };
@@ -712,10 +724,27 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       // A traveler or the weather (spec 0095), never the kind met last.
       const fightEvent = seen ? null : rollFightEvent(ctx, act, s.seed, node, id, s.lastFightEvent);
       if (fightEvent) s.lastFightEvent = fightEvent.kind;
+      // The ferry (spec 0109): the next battle place is passed by.
+      if (node.type === 'battle' && takeOmen(s, 'skip')) {
+        s.phase = { kind: 'event', node: id, event: SAILED_PAST, chosen: null };
+        return;
+      }
+      const harder = node.type !== 'boss' ? heldOmen(s, 'harder', (o) => o.on === node.type && !o.at) : null;
+      if (harder) markOmen(s, harder, id);
       const enemy =
         seen?.kind === 'enemy'
           ? mut([...seen.team])
-          : stream(s, 'enemies', (r) => generateEnemies(ctx, act, node, r, ground?.terrain));
+          : stream(s, 'enemies', (r) =>
+              generateEnemies(
+                ctx,
+                act,
+                node,
+                r,
+                ground?.terrain,
+                harder ? { budgetMult: harder.budgetMult } : {},
+              ),
+            );
+      omensOnEnemy(ctx, s, act, node, enemy, ground?.terrain);
       s.phase = mut<Phase>({
         kind: 'prepare',
         node: id,
@@ -765,7 +794,10 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       const pool = unseen.length ? unseen : all;
       const event = stream(s, 'events', (r) => r.pick(pool));
       s.seenEvents.push(event);
-      s.phase = { kind: 'event', node: id, event, chosen: null };
+      // An event that rolls its cards on arrival (spec 0109): the forge, the crates.
+      const def = ctx.content.db.events[event];
+      const rolled = def?.roll ? rollPlace(ctx, s, def, node) : undefined;
+      s.phase = mut<Phase>({ kind: 'event', node: id, event, chosen: null, ...(rolled ? { rolled } : {}) });
       return;
     }
     case 'quest':
@@ -818,6 +850,8 @@ function battleReward(
     const pool = itemPool(ctx, ctx.config.places.minigame.puzzle.itemTier);
     return { gold: 0, item: won && pool.length ? stream(s, 'rewards', (r) => r.pick(pool)) : null };
   }
+  // An event's fight pays with its card's win outcomes, applied when it is back at the event (spec 0109).
+  if (context === 'eventDuel' || context === 'eventFight') return { gold: 0, item: null };
   if (context === 'prisoner' || context === 'duel') {
     if (!won || context === 'prisoner') return { gold: 0, item: null };
     const prize = duelPrize(ctx, input?.enemy[0]);
@@ -837,7 +871,14 @@ function battleReward(
     : elite
       ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r, econ.eliteItemTier))[0] ?? null)
       : null;
-  const gold = winGold(ctx, node);
+  // A harder fight an event promised (spec 0109) pays its extra on a win.
+  const omen = !context ? heldOmen(s, 'harder', (o) => o.at === nodeId) : null;
+  const extraItem =
+    omen?.itemTier !== undefined
+      ? (stream(s, 'rewards', (r) => r.pick(itemPool(ctx, omen.itemTier ?? 1))) ?? null)
+      : null;
+  const gold = winGold(ctx, node) + (omen?.gold ?? 0);
+  if (omen && !item && extraItem) return { gold, item: extraItem };
   if (context === 'encounter')
     return { gold: Math.round(gold * ctx.config.places.encounter.fightMult), item };
   // The bounty's target beaten (spec 0059 step 4): its pay on top of the elite's own.
@@ -888,6 +929,8 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   if (prev?.minigame) return settleMinigame(ctx, s, prev.minigame, won);
   // Every other fight wears the board blessings down by one (spec 0108).
   wearBlessings(s);
+  // The march's own fights spend what events left waiting (spec 0109).
+  if (!prev?.context) spendOmens(s, nodeId);
   // Spec 0107: losing any fight on a risky detour loses the hoard at its end.
   if (!won && node.branch?.flavour === 'risky') {
     const id = node.branch.id;
@@ -993,18 +1036,29 @@ function backToPlace(
     }
   }
   // A lost duel wounds every unit that fought it (spec 0087).
-  if (!won && context === 'duel') {
+  if (!won && (context === 'duel' || context === 'eventDuel')) {
     const node = s.map.nodes[back.event.node];
     for (const uid of back.uids ?? (back.uid !== undefined ? [back.uid] : [])) {
       const u = s.units.find((x) => x.uid === uid);
       if (u && node) u.wounded = marchFloor(s, node.floor) + ctx.config.places.encounter.woundFloors;
     }
   }
+  // An event's fight won (spec 0109): its card's win outcomes are the pay.
+  let item = reward?.item ?? null;
+  if (won && (context === 'eventDuel' || context === 'eventFight')) {
+    const choice = eventChoices(ctx, s, back.event)[back.choice];
+    const fight = choice?.outcomes.find((o) => o.kind === 'challenge');
+    const goldBefore = s.gold;
+    const items = s.inventory.length;
+    for (const o of fight?.kind === 'challenge' ? fight.win : []) applyOutcome(ctx, s, o, back);
+    gold += s.gold - goldBefore;
+    item = s.inventory[items] ?? item;
+  }
   s.phase = mut<Phase>({
     ...back.event,
     chosen: back.choice,
     fought: won ? 'won' : 'lost',
-    spoils: { gold, item: reward?.item ?? null, health },
+    spoils: { gold, item, health },
   });
 }
 
@@ -1012,7 +1066,20 @@ function backToPlace(
 function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[] {
   const rc = ctx.config.economy.recruit;
   const ids = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, rc.offerSize, r));
-  return ids.map((id) => ({ id, cost: ctx.content.db.units[id]?.cost ?? 1, sold: false }));
+  // A shop tax an event left (spec 0109) adds to each price for a few recruit rows.
+  const tax = heldOmen(s, 'shopTax');
+  if (tax) {
+    const left = tax.visits - 1;
+    s.omens = (s.omens ?? []).flatMap((o) =>
+      o === tax ? (left > 0 ? [{ ...tax, visits: left }] : []) : [o],
+    );
+    if (!s.omens.length) delete s.omens;
+  }
+  return ids.map((id) => ({
+    id,
+    cost: (ctx.content.db.units[id]?.cost ?? 1) + (tax?.gold ?? 0),
+    sold: false,
+  }));
 }
 
 /**
@@ -1056,6 +1123,63 @@ function enterDetour(ctx: GameCtx, s: Draft, id: NodeId): void {
   s.phase = mut<Phase>({ kind: 'detour', node: id, detour, result });
 }
 
+interface Snapshot {
+  readonly gold: number;
+  readonly health: number;
+  readonly items: ItemId[];
+  readonly picked: number;
+  readonly evolved: number;
+  readonly blessings: number;
+  readonly omens: number;
+  readonly units: readonly { readonly uid: UnitUid; readonly def: UnitId }[];
+}
+
+function snapshot(s: Draft): Snapshot {
+  return {
+    gold: s.gold,
+    health: s.health,
+    items: allItems(s),
+    picked: s.stats.unitsPicked.length,
+    evolved: s.stats.unitsEvolved.length,
+    blessings: s.blessings?.length ?? 0,
+    omens: s.omens?.length ?? 0,
+    units: s.units.map((u) => ({ uid: u.uid, def: u.def })),
+  };
+}
+
+/** What an event choice changed since `before` (spec 0109). */
+function changes(ctx: GameCtx, s: Draft, before: Snapshot, choice: EventChoice, uid?: UnitUid): EventResult {
+  const after = allItems(s);
+  const gave = choice.outcomes.some((o) => o.kind === 'sellPicked' || o.kind === 'losePicked');
+  const lost = gave ? before.units.filter((u) => u.uid === uid && !s.units.some((x) => x.uid === u.uid)) : [];
+  const evolved = s.stats.unitsEvolved.slice(before.evolved);
+  const fresh = (s.blessings ?? []).slice(before.blessings);
+  const board = fresh.filter((b) => b.uid === undefined && b.trait === undefined);
+  const named = fresh.filter((b) => b.uid !== undefined || b.trait !== undefined);
+  const omens = (s.omens ?? []).slice(before.omens);
+  const stats = board.reduce<StatMods | undefined>((acc, b) => addMods(acc ?? {}, b.stats), undefined);
+  return {
+    gold: s.gold - before.gold,
+    health: s.health - before.health,
+    items: minus(after, before.items),
+    lostItems: minus(before.items, after),
+    units: s.stats.unitsPicked.slice(before.picked),
+    lostUnits: lost.map((u) => u.def),
+    ...(evolved.length ? { evolved } : {}),
+    ...(stats && boardUnits(s).length ? { stats } : {}),
+    ...(named.length
+      ? {
+          blessed: named.map((b) => ({
+            who: b.trait ?? s.units.find((u) => u.uid === b.uid)?.def ?? '',
+            stats: b.stats,
+            fights: b.fights,
+          })),
+        }
+      : {}),
+    ...(omens.length ? { omens: omens.map(({ at: _a, ...o }) => o) } : {}),
+  };
+}
+
 /** Every item the run holds: the inventory and what the units carry. */
 const allItems = (s: Draft): ItemId[] => [...s.inventory, ...s.units.flatMap((u) => u.items)];
 
@@ -1093,7 +1217,7 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       return;
     }
     case 'randomUnit': {
-      const pool = playerUnitPool(ctx, { cost: o.cost });
+      const pool = playerUnitPool(ctx, { cost: o.cost, ...(o.trait ? { trait: o.trait } : {}) });
       if (!pool.length) return;
       const id = stream(s, 'events', (r) => r.pick(pool));
       if (canAcquire(ctx, s, id)) acquire(ctx, s, id);
@@ -1153,7 +1277,205 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
     case 'scout':
       scoutAhead(ctx, s, need(back).event.node);
       return;
+    // Spec 0109.
+    case 'bless':
+      bless(ctx, s, o.stats, {
+        ...(o.fights !== undefined ? { fights: o.fights } : {}),
+        ...(o.picked ? { uid: pickedUid(back) } : {}),
+        ...(o.trait !== undefined ? { trait: o.trait } : {}),
+      });
+      return;
+    case 'omen':
+      s.omens = [...(s.omens ?? []), mut(o.omen)];
+      return;
+    case 'gamble': {
+      const won = stream(s, 'events', (r) => r.next()) < o.chance;
+      for (const x of won ? o.win : o.lose) applyOutcome(ctx, s, x, back);
+      if (s.phase.kind === 'event') s.phase.fought = won ? 'won' : 'lost';
+      return;
+    }
+    case 'challenge':
+      eventChallenge(ctx, s, o, need(back));
+      return;
+    case 'sellPicked':
+    case 'losePicked': {
+      const uid = pickedUid(back);
+      const u = s.units.find((x) => x.uid === uid);
+      if (!u) fail('No such unit');
+      s.inventory.push(...u.items);
+      s.units = s.units.filter((x) => x !== u);
+      if (o.kind === 'sellPicked')
+        s.gold += (ctx.content.db.units[u.def]?.cost ?? 1) * ctx.config.units.goldPerCost + o.bonus;
+      return;
+    }
+    case 'copyPicked': {
+      const u = s.units.find((x) => x.uid === pickedUid(back));
+      if (!u) fail('No such unit');
+      if (canJoin(ctx, s, u.def)) joinUnit(ctx, s, u.def);
+      else s.gold += (ctx.content.db.units[u.def]?.cost ?? 1) * ctx.config.units.goldPerCost;
+      return;
+    }
+    case 'scoutBoss': {
+      const boss = Object.values(s.map.nodes).find((n) => n.type === 'boss');
+      if (!boss || s.scouted[boss.id]) return;
+      const act = currentAct(ctx, s);
+      const ground = rollTerrain(ctx, act, s.seed, boss, boss.id);
+      const team = stream(s, 'enemies', (r) => generateEnemies(ctx, act, boss, r, ground?.terrain));
+      s.scouted[boss.id] = mut({ kind: 'enemy' as const, team });
+      return;
+    }
+    case 'replaceItem': {
+      const i = s.inventory.indexOf(o.take);
+      if (i >= 0) s.inventory.splice(i, 1);
+      else {
+        const u = s.units.find((x) => x.items.includes(o.take));
+        if (!u) fail('You no longer have that item');
+        u.items.splice(u.items.indexOf(o.take), 1);
+      }
+      s.inventory.push(...o.give);
+      return;
+    }
+    case 'peek': {
+      const ph = s.phase;
+      if (ph.kind !== 'event' || ph.rolled?.kind !== 'crates') fail('Nothing to peek at');
+      const i = stream(s, 'events', (r) =>
+        r.int(0, ph.rolled && 'order' in ph.rolled ? ph.rolled.order.length - 1 : 0),
+      );
+      ph.rolled = { ...ph.rolled, peeked: i };
+      return;
+    }
   }
+}
+
+/** The event that stands in for a battle the ferry passed by (spec 0109). */
+const SAILED_PAST = 'sailed_past';
+
+const pickedUid = (back: PlaceReturn | undefined): UnitUid => {
+  const uid = need(back).uid;
+  if (uid === undefined) fail('Pick a unit');
+  return uid;
+};
+
+/** The first held omen of a kind (that passes `test`), or null. */
+function heldOmen<K extends Omen['kind']>(
+  s: Pick<Draft, 'omens'>,
+  kind: K,
+  test: (o: Extract<HeldOmen, { kind: K }>) => boolean = () => true,
+): Extract<HeldOmen, { kind: K }> | null {
+  for (const o of s.omens ?? [])
+    if (o.kind === kind && test(o as Extract<HeldOmen, { kind: K }>))
+      return o as Extract<HeldOmen, { kind: K }>;
+  return null;
+}
+
+/** Takes one held omen of a kind; true when there was one. */
+function takeOmen(s: Draft, kind: Omen['kind']): boolean {
+  const o = heldOmen(s, kind);
+  if (!o) return false;
+  dropOmen(s, o);
+  return true;
+}
+
+function dropOmen(s: Draft, o: HeldOmen): void {
+  const i = (s.omens ?? []).indexOf(o);
+  if (i >= 0) s.omens?.splice(i, 1);
+  if (!s.omens?.length) delete s.omens;
+}
+
+function markOmen(s: Draft, o: HeldOmen, at: NodeId): void {
+  const i = (s.omens ?? []).indexOf(o);
+  if (i >= 0 && s.omens) s.omens[i] = { ...o, at };
+}
+
+/** What omens do to a march fight's enemy as it is rolled: a foe who joins, a weakened boss. */
+function omensOnEnemy(
+  ctx: GameCtx,
+  s: Draft,
+  act: ActDef,
+  node: MapNode,
+  enemy: BattleUnitSetup[],
+  terrain: TerrainGrid | undefined,
+): void {
+  if (node.type !== 'boss') {
+    const foe = heldOmen(s, 'foeJoins');
+    if (foe) {
+      dropOmen(s, foe);
+      const t = travelerSetup(ctx, act, node.floor, foe.unit, 'enemy', terrain, enemy);
+      if (t) {
+        const { traveler: _t, ...plain } = t;
+        enemy.push(plain);
+      }
+    }
+    return;
+  }
+  const weak = heldOmen(s, 'bossHp');
+  if (!weak) return;
+  dropOmen(s, weak);
+  for (let i = 0; i < enemy.length; i++) {
+    const e = enemy[i];
+    if (e) enemy[i] = { ...e, bonus: addMods(e.bonus ?? {}, { pct: { maxHp: -weak.pct } }) };
+  }
+}
+
+/** After a march fight (spec 0109): tithes pay or bleed, and a harder fight's omen is spent. */
+function spendOmens(s: Draft, nodeId: NodeId): void {
+  if (!s.omens) return;
+  const left: HeldOmen[] = [];
+  for (const o of s.omens) {
+    if (o.kind === 'harder' && o.at === nodeId) continue;
+    if (o.kind === 'tithe') {
+      s.gold = Math.max(0, s.gold + (o.gold ?? 0));
+      s.health = Math.max(1, s.health + (o.health ?? 0));
+      if (o.fights > 1) left.push({ ...o, fights: o.fights - 1 });
+      continue;
+    }
+    left.push(o);
+  }
+  if (left.length) s.omens = left;
+  else delete s.omens;
+}
+
+/**
+ * An event's fight (spec 0109). With a foe, the picked unit duels it on open ground at the floor's enemy
+ * scaling; else the prepare screen opens against the act's units at `budgetMult` times a battle's budget.
+ */
+function eventChallenge(
+  ctx: GameCtx,
+  s: Draft,
+  o: Extract<EventOutcome, { kind: 'challenge' }>,
+  back: PlaceReturn,
+): void {
+  const nodeId = back.event.node;
+  const node = s.map.nodes[nodeId];
+  if (!node) fail('Unknown node');
+  const act = currentAct(ctx, s);
+  if (o.foe !== undefined) {
+    const u = s.units.find((x) => x.uid === back.uid);
+    if (!u) fail('Pick a unit');
+    const [mine] = autoPlace(ctx, [u.def], 'player');
+    const foe = travelerSetup(ctx, act, node.floor, o.foe, 'enemy', undefined, []);
+    if (!mine || !foe) fail('No ground to duel on');
+    const { traveler: _t, ...enemy } = foe;
+    const player: BattleUnitSetup = { def: u.def, items: u.items, cell: mine, bonus: battleBonus(ctx, s, u) };
+    startPlaceBattle(ctx, s, nodeId, 'eventDuel', [player], [enemy], {
+      chosen: true,
+      back,
+      fielded: [u.uid],
+    });
+    return;
+  }
+  const enemy = stream(s, 'enemies', (r) =>
+    generateEnemies(ctx, act, node, r, undefined, { budgetMult: o.budgetMult ?? 1 }),
+  );
+  s.phase = mut<Phase>({
+    kind: 'prepare',
+    node: nodeId,
+    enemy,
+    attempt: 0,
+    context: 'eventFight',
+    chosen: true,
+    back,
+  });
 }
 
 /**

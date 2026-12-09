@@ -128,6 +128,12 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
       v.blessings.some((b) => !isObj(b) || !isObj(b.stats) || typeof b.fights !== 'number' || b.fights < 1))
   )
     return 'blessings';
+  const OMENS = ['harder', 'foeJoins', 'tithe', 'skip', 'bossHp', 'shopTax'];
+  if (
+    v.omens !== undefined &&
+    (!Array.isArray(v.omens) || v.omens.some((o) => !isObj(o) || !OMENS.includes(String(o.kind))))
+  )
+    return 'omens';
   if (!Array.isArray(v.seenEvents)) return 'seenEvents';
   if (!Array.isArray(v.seenQuests)) return 'seenQuests';
   if (v.away !== null) {

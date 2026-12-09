@@ -19,7 +19,20 @@ const cap = (s: string): string => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 /** The kind word and icon at the top of the card, from what the choice does. */
 export function choiceKind(c: EventChoice): { kind: string; icon: IconName } {
   const has = (k: EventChoice['outcomes'][number]['kind']) => c.outcomes.some((o) => o.kind === k);
-  if (has('fight')) return { kind: 'Fight', icon: 'swords' };
+  if (has('fight') || has('challenge')) return { kind: 'Fight', icon: 'swords' };
+  // Spec 0109.
+  if (c.sealed !== undefined) return { kind: 'Crate', icon: c.sealed ? 'lock' : 'unlock' };
+  if (has('gamble')) return { kind: 'Gamble', icon: 'reroll' };
+  if (has('peek') || has('scoutBoss')) return { kind: 'Scout', icon: 'book' };
+  if (has('sellPicked')) return { kind: 'Sell', icon: 'coin' };
+  if (has('copyPicked') || has('randomUnit')) return { kind: 'Join', icon: 'banner' };
+  if (has('replaceItem')) return { kind: 'Forge', icon: 'token' };
+  if (c.outcomes.some((o) => o.kind === 'omen' && o.omen.kind === 'skip'))
+    return { kind: 'Pass', icon: 'unlock' };
+  if (has('bless') || has('boardStats')) {
+    if (c.outcomes.some((o) => o.kind === 'health' && o.amount < 0)) return { kind: 'Blood', icon: 'heart' };
+    return { kind: 'Bless', icon: 'banner' };
+  }
   if (has('sendAway')) return { kind: 'Quest', icon: 'banner' };
   if (has('markTarget')) return { kind: 'Bounty', icon: 'banner' };
   if (has('scout')) return { kind: 'Scout', icon: 'book' };

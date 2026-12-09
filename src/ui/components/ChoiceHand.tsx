@@ -67,7 +67,7 @@ export function ChoiceHand({
             <div key={i} className={`hand-slot ${idle && i === first ? 'nudge' : ''}`} style={style}>
               <button
                 type="button"
-                className={`hand-card ${bar ? 'barred' : ''} ${title ? '' : 'no-title'}`}
+                className={`hand-card ${bar ? 'barred' : ''} ${title ? '' : 'no-title'} ${c.sealed ? 'sealed' : ''}`}
                 aria-disabled={bar ? true : undefined}
                 onClick={() => {
                   if (!bar) onPlay(i);
@@ -80,10 +80,15 @@ export function ChoiceHand({
                   </span>
                   {title && <b className="hand-title">{title}</b>}
                   {card.detail && <span className="hand-detail">{card.detail}</span>}
+                  {c.sealed && <span className="hand-sealed">Sealed</span>}
                   {c.reward && (
                     <span className="hand-reward">
                       <span className="hand-reward-k">
-                        {c.outcomes.some((o) => o.kind === 'fight') ? 'If you win' : 'You get'}
+                        {c.outcomes.some(
+                          (o) => o.kind === 'fight' || o.kind === 'challenge' || o.kind === 'gamble',
+                        )
+                          ? 'If you win'
+                          : 'You get'}
                       </span>
                       {c.reward.gold !== undefined && (
                         <span className="hand-reward-v">
@@ -102,7 +107,9 @@ export function ChoiceHand({
                   )}
                   {c.risk && (
                     <span className="hand-risk">
-                      <span className="hand-risk-k">If you lose</span>
+                      <span className="hand-risk-k">
+                        {/^If you lose/i.test(c.risk) ? 'If you lose' : 'The catch'}
+                      </span>
                       <span className="hand-risk-v">
                         <b className="hand-bang" aria-hidden="true">
                           !
@@ -137,8 +144,15 @@ export function ChoiceHand({
                     </span>
                   )}
                   <span className="hand-tags">
-                    {c.outcomes.some((o) => o.kind === 'boardStats') && (
+                    {c.outcomes.some((o) => o.kind === 'boardStats' || (o.kind === 'bless' && !o.fights)) && (
                       <span className="hand-tag">For the next {ctx.config.run.blessingFights} fights</span>
+                    )}
+                    {c.outcomes.map((o, k) =>
+                      o.kind === 'bless' && o.fights ? (
+                        <span key={`f${k}`} className="hand-tag">
+                          For the next {o.fights} fights
+                        </span>
+                      ) : null,
                     )}
                     {card.note && !(need && /on your board/.test(card.note)) && (
                       <span className="hand-tag">

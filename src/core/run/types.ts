@@ -5,6 +5,7 @@ import type { MapGraph } from '../map/types';
 import type { RngStream } from '../rng';
 import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
+import type { Omen } from '../defs';
 
 export const RUN_STATE_VERSION = 17;
 
@@ -173,7 +174,18 @@ export type PlaceRoll =
       readonly gold?: number;
       readonly items?: readonly ItemId[];
       readonly unit?: UnitId;
-    };
+    }
+  /**
+   * The Cold Forge (spec 0109): a component you own and a combined item it makes, a combined item you
+   * own and its parts. Null when you own none.
+   */
+  | {
+      readonly kind: 'forge';
+      readonly finish: { readonly from: ItemId; readonly into: ItemId } | null;
+      readonly melt: { readonly from: ItemId; readonly into: readonly ItemId[] } | null;
+    }
+  /** Sealed crates (spec 0109): which of the event's crates each card holds, and the one peeked at. */
+  | { readonly kind: 'crates'; readonly order: readonly number[]; readonly peeked?: number };
 
 /**
  * What a watchtower saw at a place ahead (spec 0059 step 4), rolled then and used on arrival: a fight's
@@ -265,7 +277,19 @@ export type Offer =
  * cost and where the run goes after it. Absent: a plain map battle.
  */
 export type BattleContext =
-  'prisoner' | 'encounter' | 'duel' | 'bounty' | 'siege' | 'wager' | 'puzzle' | 'gauntlet' | 'brawl' | 'pit';
+  | 'prisoner'
+  | 'encounter'
+  | 'duel'
+  | 'bounty'
+  | 'siege'
+  | 'wager'
+  | 'puzzle'
+  | 'gauntlet'
+  | 'brawl'
+  | 'pit'
+  /** An event's fights (spec 0109): a duel with its foe, or a fight against the act's units. */
+  | 'eventDuel'
+  | 'eventFight';
 
 /** Minigame fights (spec 0059 step 5): they never cost health. */
 export const MINIGAME_CONTEXTS: ReadonlySet<BattleContext> = new Set([
@@ -287,6 +311,15 @@ export interface EventPhase {
   readonly fought?: 'won' | 'lost';
   /** What that fight paid and cost, shown on the result (spec 0090): gold, an item, health lost. */
   readonly spoils?: { readonly gold: number; readonly item: ItemId | null; readonly health: number };
+  /** What a choice made without a fight came to (spec 0109), shown on the result. */
+  readonly came?: EventResult;
+}
+
+/** What an event choice changed (spec 0109): a detour's rows, plus blessings and omens it left. */
+export interface EventResult extends DetourResult {
+  /** Blessings for one unit or one trait: who (a unit id or a trait id), the stats, the fights. */
+  readonly blessed?: readonly { readonly who: string; readonly stats: StatMods; readonly fights: number }[];
+  readonly omens?: readonly Omen[];
 }
 
 /** What a detour changed (spec 0096), worked out from the run before and after. */
@@ -428,7 +461,14 @@ export interface Blessing {
   readonly stats: StatMods;
   /** Fights left, counting the next one. */
   readonly fights: number;
+  /** Only this unit (spec 0109). */
+  readonly uid?: UnitUid;
+  /** Only units of this faction or class (spec 0109). */
+  readonly trait?: TraitId;
 }
+
+/** An omen an event left (spec 0109), and the fight it is being spent on (`at`). */
+export type HeldOmen = Omen & { readonly at?: NodeId };
 
 export interface RunState {
   readonly version: number;
@@ -477,6 +517,8 @@ export interface RunState {
    * fights. Absent means none.
    */
   readonly blessings?: readonly Blessing[];
+  /** What events left waiting on the road ahead (spec 0109). Absent means none. */
+  readonly omens?: readonly HeldOmen[];
   readonly phase: Phase;
   readonly stats: RunStats;
 }

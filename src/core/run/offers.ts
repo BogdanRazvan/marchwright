@@ -1,10 +1,13 @@
 import type { GameCtx } from '../context';
-import type { ItemId, UnitId } from '../ids';
+import type { ItemId, TraitId, UnitId } from '../ids';
 import type { Rng } from '../rng';
 import type { Offer } from './types';
 
 /** Units that can be offered: unlocked 1 star player units, optionally of one rarity or one cost. */
-export function playerUnitPool(ctx: GameCtx, only: { rarity?: number; cost?: number } = {}): UnitId[] {
+export function playerUnitPool(
+  ctx: GameCtx,
+  only: { rarity?: number; cost?: number; trait?: TraitId } = {},
+): UnitId[] {
   return Object.values(ctx.content.db.units)
     .filter(
       (u) =>
@@ -12,7 +15,8 @@ export function playerUnitPool(ctx: GameCtx, only: { rarity?: number; cost?: num
         u.pool === 'player' &&
         u.stars === 1 &&
         (only.rarity === undefined || u.rarity === only.rarity) &&
-        (only.cost === undefined || u.cost === only.cost),
+        (only.cost === undefined || u.cost === only.cost) &&
+        (only.trait === undefined || u.faction === only.trait || u.class === only.trait),
     )
     .map((u) => u.id)
     .sort();

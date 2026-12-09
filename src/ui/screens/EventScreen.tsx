@@ -14,6 +14,7 @@ import {
   type UnitUid,
 } from '../../core';
 import { ChoiceHand } from '../components/ChoiceHand';
+import { GainLoss } from '../components/GainLoss';
 import { Gold, Icon } from '../components/Icon';
 import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
 import { WarbandNotes } from '../components/WarbandNotes';
@@ -63,7 +64,11 @@ export function EventScreen() {
             <p className="event-result">
               {ph.fought === 'lost' ? (chosen.lostResult ?? chosen.result) : chosen.result}
             </p>
-            <Outcome choice={chosen} fought={ph.fought} spoils={ph.spoils} />
+            {ph.came ? (
+              <GainLoss result={ph.came} />
+            ) : (
+              <Outcome choice={chosen} fought={ph.fought} spoils={ph.spoils} />
+            )}
             <button className="btn primary" onClick={() => dispatch({ type: 'leaveNode' })}>
               Continue
             </button>
@@ -149,7 +154,7 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
   }
   if (rolled.kind === 'tower') return null;
   // A hoard (spec 0060): its prize shows inside each choice card (the reward row).
-  if (rolled.kind === 'hoard') return null;
+  if (rolled.kind !== 'band') return null;
   const band = db.bands[rolled.band];
   const deal = band?.deal === 'trade' ? 'Offers in trade' : 'Would join you';
   // The band in three groups (spec 0090): the side that fights a duel, champion first; the rest; the offer.

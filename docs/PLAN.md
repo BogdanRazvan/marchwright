@@ -3247,3 +3247,21 @@ balance change.
 | Run win rate | 41.2% | 39.2% |
 | Act 1 cleared | 50.0% | 51.4% |
 | Act 2 cleared, of those who reached it | 82.4% | 76.3% |
+
+## Change: events worth stopping for (2026-12-09, spec 0109)
+
+- Every event now offers 2 to 4 cards, and one pool of 37 events serves both acts: 8 reworked, 8 from the
+  event suggestions page, 21 new. Most have a card that a faction or class on your board unlocks.
+- New outcomes: blessings for one unit or one trait, omens that wait on the road (a curse or a loan
+  after each fight, a harder next fight that pays more, a foe who joins, a skipped battle, a weaker boss,
+  a shop tax), gambles with stated odds, duels against a foe and event fights, selling, losing or copying
+  a unit you pick, seeing the boss early, and the forge's and the crates' rolled cards.
+- An event's result shows what it came to (got, cost, and what waits ahead); the top bar shows omens.
+  The testing area's Places tab can open any event by name.
+- **Before and after** (`npm run sim -- --runs 500`):
+
+| | Before | After |
+|---|---|---|
+| Run win rate | 39.2% | 39.4% |
+| Act 1 cleared | 51.4% | 50.4% |
+| Act 2 cleared, of those who reached it | 76.3% | 78.2% |

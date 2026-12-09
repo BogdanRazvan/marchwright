@@ -232,8 +232,52 @@ export type EventOutcome =
   | { readonly kind: 'health'; readonly amount: number }
   | { readonly kind: 'item'; readonly item: ItemId }
   | { readonly kind: 'randomItem'; readonly tier: number }
-  | { readonly kind: 'randomUnit'; readonly cost: number } // a random 1 star unit of this cost (price)
-  | { readonly kind: 'boardStats'; readonly stats: StatMods } // permanent, units on board
+  /** A random 1 star unit of this cost (price), from one faction or class when `trait` is set. */
+  | { readonly kind: 'randomUnit'; readonly cost: number; readonly trait?: TraitId }
+  | { readonly kind: 'boardStats'; readonly stats: StatMods } // a board blessing (spec 0108)
+  // Spec 0109.
+  /** A timed blessing for the board, the picked unit, or one faction's or class's units. */
+  | {
+      readonly kind: 'bless';
+      readonly stats: StatMods;
+      /** Fights it lasts; `run.blessingFights` when absent. */
+      readonly fights?: number;
+      /** Only the unit the choice is made with. */
+      readonly picked?: true;
+      /** Only units of this faction or class. */
+      readonly trait?: TraitId;
+    }
+  /** Something that waits on the road ahead (`RunState.omens`). */
+  | { readonly kind: 'omen'; readonly omen: Omen }
+  /** Rolls with `chance` (0 to 1) of applying `win`, else `lose`; the result reads `lostResult` on a loss. */
+  | {
+      readonly kind: 'gamble';
+      readonly chance: number;
+      readonly win: readonly EventOutcome[];
+      readonly lose: readonly EventOutcome[];
+    }
+  /**
+   * A fight the event offers. With `foe`, the picked unit duels it (a loss wounds); else a prepare screen
+   * fight against the act's units at `budgetMult` times a battle's budget. A win applies `win`.
+   */
+  | {
+      readonly kind: 'challenge';
+      readonly foe?: UnitId;
+      readonly budgetMult?: number;
+      readonly win: readonly EventOutcome[];
+    }
+  /** The picked unit leaves for its gold worth plus `bonus`. */
+  | { readonly kind: 'sellPicked'; readonly bonus: number }
+  /** The picked unit leaves for nothing; its items go to the inventory. */
+  | { readonly kind: 'losePicked' }
+  /** A copy of the picked unit joins (its gold worth when there is no room). */
+  | { readonly kind: 'copyPicked' }
+  /** The act boss's team, rolled now and shown on the map. */
+  | { readonly kind: 'scoutBoss' }
+  /** One copy of `take` you own (inventory first) is swapped for `give`. */
+  | { readonly kind: 'replaceItem'; readonly take: ItemId; readonly give: readonly ItemId[] }
+  /** A sealed crate shows what it holds; the event stays open. */
+  | { readonly kind: 'peek' }
   | { readonly kind: 'loseRandomBenchUnit' }
   | { readonly kind: 'loseRandomItem' }
   | { readonly kind: 'nothing' }
@@ -251,6 +295,27 @@ export type EventOutcome =
   | { readonly kind: 'markTarget' }
   /** See what waits on the places ahead (a watchtower). */
   | { readonly kind: 'scout' };
+
+/** Something an event leaves waiting on the road ahead (spec 0109). */
+export type Omen =
+  /** The next `on` fight has a team `budgetMult` times bigger; a win pays `gold` and an item on top. */
+  | {
+      readonly kind: 'harder';
+      readonly on: 'battle' | 'elite';
+      readonly budgetMult: number;
+      readonly gold: number;
+      readonly itemTier?: number;
+    }
+  /** This unit joins the enemy in your next battle or elite. */
+  | { readonly kind: 'foeJoins'; readonly unit: UnitId }
+  /** After each of the next `fights` march fights: gold and health change (health never below 1). */
+  | { readonly kind: 'tithe'; readonly gold?: number; readonly health?: number; readonly fights: number }
+  /** The next battle place is passed by: no fight, no pay. */
+  | { readonly kind: 'skip' }
+  /** The act boss's team fights with `pct`% less health. */
+  | { readonly kind: 'bossHp'; readonly pct: number }
+  /** Recruits cost `gold` more at the next `visits` recruit rows. */
+  | { readonly kind: 'shopTax'; readonly gold: number; readonly visits: number };
 
 /** A count of board units of one trait (a faction or a class). */
 export interface TraitCount {
@@ -291,6 +356,8 @@ export interface EventChoice {
   readonly count?: number;
   /** What losing costs the picked units, shown under the choice with a red cross (a duel's wound). */
   readonly risk?: string;
+  /** A crate (spec 0109): sealed (true) hides what it holds; false once peeked. */
+  readonly sealed?: boolean;
   /** What the choice wins, shown on its card as a reward row (spec 0090): gold, an item or a unit. */
   readonly reward?: { readonly gold?: number; readonly item?: ItemId; readonly unit?: UnitId };
 }
@@ -355,7 +422,20 @@ export type RollSpec =
   | { readonly kind: 'band' }
   | { readonly kind: 'contracts' }
   | { readonly kind: 'tower' }
-  | { readonly kind: 'hoard' };
+  | { readonly kind: 'hoard' }
+  // Spec 0109: events that roll their cards on arrival.
+  | { readonly kind: 'forge' }
+  | { readonly kind: 'crates' };
+
+/** One sealed crate of a crates event (spec 0109). */
+export interface CrateDef {
+  /** The card's act and look, e.g. "Open the long crate: something rattles inside". */
+  readonly label: string;
+  /** What it holds, shown once peeked: "15 gold". */
+  readonly holds: string;
+  readonly result: string;
+  readonly outcomes: readonly EventOutcome[];
+}
 
 export interface EventDef {
   readonly id: EventId;
@@ -368,6 +448,8 @@ export interface EventDef {
   readonly place?: NodeType;
   /** What to roll on arrival; stored in the event phase so a reload shows the same offer. */
   readonly roll?: RollSpec;
+  /** A crates event's contents (spec 0109), shuffled onto its crate cards on arrival. */
+  readonly crates?: readonly CrateDef[];
 }
 
 export type NodeType =

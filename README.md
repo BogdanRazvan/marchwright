@@ -188,8 +188,11 @@ in `src/assets/items/<id>.svg`.
 
 ### Adding an event
 
-Add an `EventDef` to `src/content/events.ts` and its id to the act's `eventPool`. Each event needs at
-least two choices, and at least one with no requirements, so the player can never get stuck.
+Add an `EventDef` to `src/content/events.ts` and its id to the acts' `eventPool`. An event in a pool
+offers 2 to 4 cards (spec 0109), at least one with no requirements so the player can never get stuck,
+and usually one that a faction or class on the board unlocks. Build cards from the outcomes in
+`EventOutcome` (`src/core/defs.ts`): timed blessings, omens, gambles, duels and fights, picked units.
+Try it from the testing area's Places tab, which opens any event by name.
 
 ### Adding an act
 

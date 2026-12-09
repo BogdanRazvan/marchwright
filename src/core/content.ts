@@ -2,7 +2,14 @@ import { validateLayout } from './terrain';
 import { BOARD_W, HALF } from './board';
 import type { GameConfig } from './config/types';
 import type { EffectStep, TriggeredEffect } from './effects/types';
-import { BATTLE_STYLES, type ContentDb, type ContentIndex, type ItemDef, type UnitDef } from './defs';
+import {
+  BATTLE_STYLES,
+  type ContentDb,
+  type ContentIndex,
+  type EventOutcome,
+  type ItemDef,
+  type UnitDef,
+} from './defs';
 import type { ItemId } from './ids';
 import { maxBoardOf } from './run/acts';
 import { atLevel } from './scalar';
@@ -219,11 +226,21 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         p.push(`event ${key}: a place event is in an event pool`);
       continue;
     }
-    if (ev.choices.length < 2) p.push(`event ${key}: needs at least two choices`);
-    if (!ev.choices.some((c) => !c.requires)) p.push(`event ${key}: needs a choice without requirements`);
-    for (const c of ev.choices)
-      for (const o of c.outcomes)
-        if (o.kind === 'item' && !db.items[o.item]) p.push(`event ${key}: unknown item ${o.item}`);
+    // Spec 0109: an event in a pool always offers 2 to 4 cards (a rolled event adds its own).
+    const rolledCards =
+      ev.roll?.kind === 'forge' ? 2 : ev.roll?.kind === 'crates' ? (ev.crates?.length ?? 0) : 0;
+    const cards = ev.choices.length + rolledCards;
+    const pooled = db.acts.some((a) => a.eventPool.includes(key));
+    if (pooled && (cards < 2 || cards > 4)) p.push(`event ${key}: has ${cards} cards, needs 2 to 4`);
+    if (!pooled && cards < 1) p.push(`event ${key}: needs a choice`);
+    if (!ev.roll && pooled && !ev.choices.some((c) => !c.requires))
+      p.push(`event ${key}: needs a choice without requirements`);
+    if (ev.roll?.kind === 'crates' && (ev.crates?.length ?? 0) < 2) p.push(`event ${key}: needs crates`);
+    const outcomes = [
+      ...ev.choices.flatMap((c) => c.outcomes),
+      ...(ev.crates ?? []).flatMap((c) => c.outcomes),
+    ];
+    for (const o of outcomes) checkOutcome(db, `event ${key}`, o, p);
   }
 
   // Detours (spec 0096): each says what happens, and a random item needs items of its tier.
@@ -419,4 +436,58 @@ export function intoTree(ix: ContentIndex, item: ItemId, depth = 0): readonly In
 
 function itemsOfTier(db: ContentDb, tier: number): number {
   return Object.values(db.items).filter((i) => i.tier === tier && i.unlocked).length;
+}
+
+/** An event outcome's ids and pools (spec 0109), and those of the outcomes inside it. */
+function checkOutcome(db: ContentDb, w: string, o: EventOutcome, p: string[]): void {
+  const unit = (id: string) => {
+    if (!db.units[id]) p.push(`${w}: unknown unit ${id}`);
+  };
+  const trait = (id: string) => {
+    if (!db.traits[id]) p.push(`${w}: unknown trait ${id}`);
+  };
+  switch (o.kind) {
+    case 'item':
+      if (!db.items[o.item]) p.push(`${w}: unknown item ${o.item}`);
+      return;
+    case 'randomItem':
+      if (itemsOfTier(db, o.tier) === 0) p.push(`${w}: no items of tier ${o.tier}`);
+      return;
+    case 'randomUnit':
+      if (o.trait) trait(o.trait);
+      if (
+        !Object.values(db.units).some(
+          (u) =>
+            u.unlocked &&
+            u.pool === 'player' &&
+            u.stars === 1 &&
+            u.cost === o.cost &&
+            (!o.trait || u.faction === o.trait || u.class === o.trait),
+        )
+      )
+        p.push(`${w}: no unit of cost ${o.cost}${o.trait ? ` and trait ${o.trait}` : ''}`);
+      return;
+    case 'bless':
+      if (o.trait !== undefined) trait(o.trait);
+      return;
+    case 'omen':
+      if (o.omen.kind === 'foeJoins') unit(o.omen.unit);
+      if (o.omen.kind === 'harder' && o.omen.itemTier !== undefined && itemsOfTier(db, o.omen.itemTier) === 0)
+        p.push(`${w}: no items of tier ${o.omen.itemTier}`);
+      return;
+    case 'gamble':
+      if (!(o.chance > 0 && o.chance < 1)) p.push(`${w}: a gamble's chance is between 0 and 1`);
+      for (const x of [...o.win, ...o.lose]) checkOutcome(db, w, x, p);
+      return;
+    case 'challenge':
+      if (o.foe !== undefined) unit(o.foe);
+      for (const x of o.win) checkOutcome(db, w, x, p);
+      return;
+    case 'recruit':
+    case 'trade':
+      unit(o.unit);
+      return;
+    default:
+      return;
+  }
 }
