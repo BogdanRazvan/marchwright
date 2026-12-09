@@ -8,7 +8,8 @@ import { createGameCtx } from '../src/content';
 const ctx = createGameCtx();
 
 describe('saves', () => {
-  it('round-trips a run at every node transition and resumes identically', () => {
+  // A whole bot run: about 1.3 s alone, past the 5 s default when the full suite runs in parallel.
+  it('round-trips a run at every node transition and resumes identically', { timeout: 30_000 }, () => {
     let s: RunState = newRun(ctx, 2024);
     const log = { picks: [] as string[] };
     let checked = 0;
