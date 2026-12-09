@@ -104,42 +104,8 @@ export function MinigameScreen() {
       ))}
     </div>
   );
-  let body: ReactNode = null;
-  let actions: ReactNode = null;
-  const leaveBtn = (
-    <button className="btn" onClick={() => choose('leave')}>
-      Leave
-    </button>
-  );
-
-  if (setup.game === 'pit') {
-    body = <PitDraft ph={ph} />;
-  } else if (st.stage === 'playing' && forfeit) {
-    body = <p className="event-text">You walked away mid game. It counts as played.</p>;
-  } else if (st.stage === 'playing') {
-    body =
-      setup.game === 'catapult' ? (
-        <Catapult target={setup.target} wind={setup.wind} finish={finish} />
-      ) : setup.game === 'memory' ? (
-        <Memory cards={setup.cards} finish={finish} />
-      ) : setup.game === 'bones' ? (
-        <Bones rolls={setup.rolls} rolled={st.rolled ?? 0} pot={st.pot ?? 0} bones={st.bones ?? 0} />
-      ) : isPlaceGame(setup.game) ? (
-        (() => {
-          const Play = PLACE_UI[setup.game].Play;
-          return <Play ph={ph} finish={finish} />;
-        })()
-      ) : null;
-  } else if (st.stage === 'done' && isPlaceGame(setup.game) && PLACE_UI[setup.game].endLabel) {
-    // The board stays up with the result on it; one button leaves from there.
-    const ui = PLACE_UI[setup.game];
-    body = <ui.Play ph={ph} finish={finish} />;
-    actions = (
-      <button className="btn primary" onClick={() => choose('leave')} autoFocus>
-        {ui.endLabel?.(ph)}
-      </button>
-    );
-  } else if (st.stage === 'done') {
+  /** How the game ended: the verdict, what it cost or paid, and any unit or item won. */
+  const result = (): ReactNode => {
     const paid = st.paid;
     const verdict =
       panelVerdict(ph, cfg) ??
@@ -150,7 +116,7 @@ export function MinigameScreen() {
           : st.outcome === 'won'
             ? 'You win.'
             : 'You lose. It cost you no health.');
-    body = (
+    return (
       <>
         <p
           className={`event-result ${(paid?.gold ?? 0) > 0 || st.joined || st.prizes?.length ? 'is-gain' : (paid?.gold ?? 0) < 0 || st.outcome === 'lost' ? '' : 'is-even'}`}
@@ -216,6 +182,60 @@ export function MinigameScreen() {
         )}
       </>
     );
+  };
+  let body: ReactNode = null;
+  let board = false;
+  let actions: ReactNode = null;
+  const leaveBtn = (
+    <button className="btn" onClick={() => choose('leave')}>
+      Leave
+    </button>
+  );
+
+  if (setup.game === 'pit') {
+    body = <PitDraft ph={ph} />;
+  } else if (st.stage === 'playing' && forfeit) {
+    body = <p className="event-text">You walked away mid game. It counts as played.</p>;
+  } else if (
+    (isSkillGame(setup.game) || setup.game === 'bones' || isPlaceGame(setup.game)) &&
+    (st.stage === 'playing' || (st.stage === 'done' && (startedHere === here || boardRebuilds(setup.game))))
+  ) {
+    // The game's board stays up when it ends, with the result under it and Continue (no separate screen).
+    // A panel game reloaded after it ended cannot rebuild its board, so it falls to the result screen below.
+    board = true;
+    const over = st.stage === 'done';
+    const end = over ? () => {} : finish;
+    const play =
+      setup.game === 'catapult' ? (
+        <Catapult target={setup.target} wind={setup.wind} finish={end} />
+      ) : setup.game === 'memory' ? (
+        <Memory cards={setup.cards} finish={end} />
+      ) : setup.game === 'bones' ? (
+        <Bones rolls={setup.rolls} rolled={st.rolled ?? 0} pot={st.pot ?? 0} bones={st.bones ?? 0} />
+      ) : isPlaceGame(setup.game) ? (
+        (() => {
+          const Play = PLACE_UI[setup.game].Play;
+          return <Play ph={ph} finish={end} />;
+        })()
+      ) : null;
+    const ui = isPlaceGame(setup.game) ? PLACE_UI[setup.game] : null;
+    const endLabel = ui?.endLabel ? ui.endLabel(ph) : null;
+    body = (
+      <>
+        <div className="minigame-board" inert={over}>
+          {play}
+        </div>
+        {over && !endLabel && <div className="minigame-board-result">{result()}</div>}
+      </>
+    );
+    if (over)
+      actions = (
+        <button className="btn primary" onClick={() => choose('leave')}>
+          {endLabel ?? 'Continue'}
+        </button>
+      );
+  } else if (st.stage === 'done') {
+    body = result();
     actions = (
       <button className="btn primary" onClick={() => choose('leave')}>
         Continue
@@ -347,7 +367,7 @@ export function MinigameScreen() {
     );
   }
 
-  const panel = st.stage === 'playing';
+  const panel = board;
   // The game opens as a dialog over the act map, like an event (spec 0090).
   return (
     <div className="screen center event-screen event-overlay">
@@ -370,6 +390,11 @@ export function MinigameScreen() {
 }
 
 type Cfg = GameCtx['config']['places']['minigame'];
+
+/** A game whose board draws from the run state alone, so it can be shown again after a reload. */
+function boardRebuilds(game: MinigamePhase['game']): boolean {
+  return game === 'bones' || (isPlaceGame(game) && PLACE_UI[game].forfeit === undefined);
+}
 
 /** What a panel game pays, in a line for its intro (spec 0110). */
 function panelReward(ph: MinigamePhase, cfg: Cfg): string {

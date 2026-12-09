@@ -1632,3 +1632,20 @@
 .minigame-card .event-result.is-even {
   color: var(--pm-ink);
 }
+/* A Game game's board stays up when it ends (it is inert then): its own buttons give way to Continue. */
+.minigame-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.minigame-board[inert] .btn,
+.minigame-board[inert] .minigame-actions:not(:has(> :not(.btn))) {
+  display: none;
+}
+.minigame-board-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}

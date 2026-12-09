@@ -3368,3 +3368,12 @@ balance change.
 - The last tilt turns the box like any other: the board stays up when the maze ends, the verdict takes
   the status line, and one button leaves (Take the gold, or Leave). No separate result screen; it uses
   the `endLabel` hook the treasure dig added. No rule or balance change.
+
+## Change: every Game game ends on its board (2026-12-09, spec 0111)
+
+- All 13 Game games keep their board up when they end, frozen (`inert`), with the verdict, what it paid
+  or cost and any prize under it and Continue below; the separate result screen is gone. The dig and the
+  maze keep their own end button (`endLabel`) and status line verdict. A panel game reloaded after it
+  ended (its board lives only in the page) still falls back to the old result screen.
+- Continue is not focused on its own, so a Space pressed in the tower or axe throw cannot skip the result.
+- Knucklebones keeps the last round's dice up; the tower says "1 stone set".

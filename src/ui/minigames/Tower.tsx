@@ -139,7 +139,7 @@ export const towerUi: GameUi = {
     const gold = ph.state.net ?? 0;
     if (score >= cfg.tower.stones) return `All ${score} stones set: +${gold} gold.`;
     if (score === 0) return 'The first stone fell. No gold.';
-    return `${score} stones set before one fell: +${gold} gold.`;
+    return `${score} stone${score === 1 ? '' : 's'} set before one fell: +${gold} gold.`;
   },
   forfeit: 0,
   Play: ({ ph, finish }) =>
