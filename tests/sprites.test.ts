@@ -120,7 +120,15 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     // A standing human about 44 tall; riders and big units (spec 0027) their own height.
     // A standing human about 44 tall (a spear or staff may rise above the head); riders and big
     // units (spec 0027) their own height. Canvases include headroom for raised weapons.
-    const [lo, hi] = def.size.h <= 74 ? [36, 58] : def.size.h <= 102 ? [50, 92] : [70, 100];
+    // A four legged beast stands lower than a human.
+    const [lo, hi] =
+      def.unit === 'wild_boar'
+        ? [26, 34]
+        : def.size.h <= 74
+          ? [36, 58]
+          : def.size.h <= 102
+            ? [50, 92]
+            : [70, 100];
     expect(bottom - top + 1).toBeGreaterThanOrEqual(lo);
     expect(bottom - top + 1).toBeLessThanOrEqual(hi);
   });
