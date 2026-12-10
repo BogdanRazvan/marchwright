@@ -3475,3 +3475,8 @@ it, 79.5% → 79.8%.
 
 A prisoner's choice, or the fight with its guards, goes straight back to the map. A toast says how it went
 instead of the result card; Leave says nothing.
+
+## Change: No quest result (2026-12-10, spec 0059)
+
+Sending a unit on a quest, or leaving the board, goes straight back to the map. The quest board itself now
+says where the unit returns and what missing the camp costs.

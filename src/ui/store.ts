@@ -303,6 +303,9 @@ export const useGame = create<GameStore>((set, get) => ({
       else if (ph.fought === 'won' || joined) get().showToast(`The ${unit} joins you`);
       return get().dispatch({ type: 'leaveNode' });
     }
+    // Nor does the quest board: it says where the unit returns before you send one.
+    if (ph.kind === 'event' && ph.chosen !== null && ph.rolled?.kind === 'quests')
+      return get().dispatch({ type: 'leaveNode' });
     return true;
   },
 

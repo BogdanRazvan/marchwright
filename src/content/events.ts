@@ -1039,7 +1039,7 @@ export const events: Record<string, EventDef> = {
   place_quest: {
     id: 'place_quest',
     title: 'A Call for Volunteers',
-    text: 'A notice board by the road, thick with errands. Send one of your own, and they will meet you at the camp ahead.',
+    text: 'A notice board by the road, thick with errands. Send one fighter and march on without it. It returns with the reward at the camp ahead, under the green ! on the map. Miss the camp and you get the fighter back late, with no reward.',
     choices: [],
     place: 'quest',
     roll: { kind: 'quests' },
