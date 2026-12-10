@@ -3452,3 +3452,12 @@ Sim, 500 runs:
 | Act 1 cleared | 49.4% | 51.8% |
 | Act 2 cleared, of those who reached it | 78.9% | 79.9% |
 
+## Change: quest stat rewards are timed (2026-12-10, spec 0108)
+
+Asked: "remember all stats increase are temporary (next 5 fights)". The last permanent stat gains were two
+quest rewards (Escort the pilgrims: +10% health; Walk the barrows: +15% attack). They are now the unit's own
+blessing for the next 5 fights, and the quest card says so.
+
+Sim, 500 runs: win rate 41.4% → 41.2%; act 1 cleared 51.8% → 51.8%; act 2 cleared, of those who reached
+it, 79.9% → 79.5%.
+

@@ -567,7 +567,8 @@ function rewardsText(ctx: GameCtx, rewards: readonly QuestReward[]): string {
               ([k, v]) =>
                 `+${v}% ${k === 'maxHp' ? 'health' : k === 'attackDamage' ? 'attack' : k} on the unit`,
             )
-            .join(', ');
+            .join(', ')
+            .concat(` for its next ${ctx.config.run.blessingFights} fights`);
         }
         case 'recruit':
           return 'a 1★ unit of its faction';
@@ -786,8 +787,9 @@ function questRewards(
       case 'gold':
         s.gold += r.amount;
         break;
+      // Every stat gain lasts the next few fights (spec 0108): the unit's own blessing.
       case 'stats':
-        u.bonus = mut(addMods(u.bonus, r.stats));
+        bless(ctx, s, r.stats, { uid: u.uid });
         break;
       case 'recruit':
       case 'randomUnit': {

@@ -164,6 +164,29 @@ describe('quests (AC-2.1)', () => {
     expect(s.units).toHaveLength(3);
   });
 
+  it('gives a quest’s stat reward for the next fights only, as the unit’s own blessing (spec 0108)', () => {
+    const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
+    let s = withRoll(ok(s0, { type: 'chooseNode', node }), {
+      kind: 'quests',
+      quests: ['train_masters', 'carry_tribute'],
+    });
+    s = ok(s, { type: 'eventChoose', index: 0, uid: 3 });
+    s = ok(s, { type: 'leaveNode' });
+    const camp = Object.values(s.map.nodes).find((n) => n.floor === 11)!;
+    const parent = Object.values(s.map.nodes).find((p) => p.next.includes(camp.id))!;
+    s = {
+      ...s,
+      away: { ...s.away!, quest: 'walk_barrows', camp: camp.id, due: null },
+      path: [...s.path, parent.id],
+      map: { ...s.map, nodes: { ...s.map.nodes, [parent.id]: { ...parent, tolls: {} } } },
+    };
+    s = ok(s, { type: 'chooseNode', node: camp.id });
+    expect(s.units.find((u) => u.uid === 3)?.bonus).toEqual({});
+    expect(s.blessings).toEqual([
+      { stats: { pct: { attackDamage: 15 } }, fights: ctx.config.run.blessingFights, uid: 3 },
+    ]);
+  });
+
   it('returns it without reward at the rest floor when the camp was missed', () => {
     const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
     let s = withRoll(ok(s0, { type: 'chooseNode', node }), {

@@ -16,7 +16,10 @@ fights (5), then it wears off.
 - Assumed: a blessing follows the board, not the units that were on it when it was given; a unit moved to
   the bench fights without it, one moved onto the board fights with it.
 - Assumed: every fight counts down (march battles, place fights, each siege fight); minigame fights
-  neither use nor wear it. Per-unit trophies (a quest's stats, a brawl's attack) stay permanent.
+  neither use nor wear it.
+- Decided 2026-12-10 ("remember all stats increase are temporary (next 5 fights)"): every stat gain is
+  timed, single-unit ones too. A quest's stat reward is now that unit's own blessing (`uid`) for the next
+  `run.blessingFights` fights.
 
 ## Acceptance criteria
 
