@@ -265,7 +265,6 @@ export const config: GameConfig = {
       ],
       ai: { first: { counterWeight: 0, noise: 0.15 }, second: { counterWeight: 2, noise: 0 } },
     },
-    watchtower: { floors: 4 },
     // Spec 0060: the prize at the end of a risky branch; gold grows with the act floor.
     // Spec 0107: smaller gold, a rare unit, the prize hidden until you arrive, lost with any fight on the way.
     hoard: {

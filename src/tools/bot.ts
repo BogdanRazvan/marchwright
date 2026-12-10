@@ -230,7 +230,6 @@ const NODE_PREF: readonly NodeType[] = [
   'event',
   'quest',
   'pit',
-  'watchtower',
   'prisoner',
   'encounter',
   'minigame',
@@ -280,7 +279,7 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         const c = givesUp(s.map, from, id).counts;
         return c.rest ?? 0;
       };
-      // Spec 0059 step 4: a line a watchtower showed as stronger than its board, last.
+      // Spec 0059 step 4: a scouted line stronger than its board, last.
       const board = teamPower(ctx, boardUnits(s));
       const tooStrong = (id: string): boolean => {
         const seen = s.scouted[id];
@@ -494,7 +493,6 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
     return choose(leave);
   }
   // Spec 0059 step 4. Bounty: take it when the board outweighs the target's budget.
-  // Watchtower: climb it.
   if (r.kind === 'contract') {
     const target = r.target !== null ? s.map.nodes[r.target] : undefined;
     if (!target || !open(0)) return choose(leave);
@@ -503,7 +501,6 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
     const budget = (a.scaling.battleBudget[floor - 1] ?? 0) * a.scaling.eliteBudgetMult;
     return teamPower(ctx, boardUnits(s)) > budget ? choose(0) : choose(leave);
   }
-  if (r.kind === 'tower') return choose(0);
   // A hoard (spec 0060): take its prize (the first item of a pick).
   if (r.kind === 'hoard') return choose(0);
   if (r.kind !== 'band') return act(ctx, s, { type: 'leaveNode' });

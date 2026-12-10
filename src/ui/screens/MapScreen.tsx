@@ -21,7 +21,7 @@ import {
   type Toll,
 } from '../../core';
 import { ItemIcon, UnitPortrait } from '../components/info';
-import { NODE_ICON_SIZE, nodeIcons } from '../nodeIcons';
+import { NODE_ICON_SIZE, nodeIcons, scoutIcon } from '../nodeIcons';
 import { nodeColors } from '../theme';
 import {
   nodeLabel,
@@ -528,7 +528,7 @@ function ScoutHead({ name, note }: { name: string; note: string }) {
     <div className="scout-head">
       <svg className="scout-badge" width={40} height={40} viewBox="-17 -17 34 34" aria-hidden="true">
         <circle r={16} />
-        <PlaceIcon type="watchtower" s={10} className="scout-badge-icon" />
+        <PlaceIcon type="scout" s={10} className="scout-badge-icon" />
       </svg>
       <div>
         <b>Scout’s report</b>
@@ -572,7 +572,7 @@ function sealPath(id: string, r: number): string {
 
 /** A place's icon (spec 0063), centred, s px from the middle to each edge. */
 function PlaceIcon({ type, s, className }: { type: string; s: number; className: string }) {
-  const d = nodeIcons[type]?.[1];
+  const d = type === 'scout' ? scoutIcon : nodeIcons[type]?.[1];
   if (!d) return null;
   return (
     <path
@@ -724,18 +724,18 @@ function TakenMark({ r }: { r: number }) {
   );
 }
 
-/** A place a watchtower saw (spec 0059 step 4): a small eye under it. */
+/** A scouted place (spec 0059 step 4; today the act boss, by an event): a small eye under it. */
 function SeenMark({ r }: { r: number }) {
   return (
     <g className="map-mark seen" transform={`translate(0,${r + 2})`}>
-      <title>Seen from a watchtower: pick it to see what waits there</title>
+      <title>Scouted: pick it to see what waits there</title>
       <path d="M-11 0Q0 -9 11 0Q0 9 -11 0Z" />
       <circle r={3} />
     </g>
   );
 }
 
-/** What a watchtower saw at the picked place (spec 0059 step 4): the line up, or the offer. */
+/** What was scouted at the picked place (spec 0059 step 4): the line up, or the offer. */
 function ScoutedLine({ seen, run }: { seen: Scouted; run: RunState }) {
   const { ctx } = useGame();
   const db = ctx.content.db;

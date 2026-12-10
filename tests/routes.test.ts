@@ -12,7 +12,7 @@ import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
 import { botStep, playRun } from '../src/tools/bot';
 import { ctx } from './helpers';
 
-/** Spec 0059 step 4: bounty, siege and watchtower. */
+/** Spec 0059 step 4: bounty and siege (the watchtower went on 2026-12-10). */
 
 function ok(s: RunState, a: PlayerAction): RunState {
   const r = applyAction(ctx, s, a);
@@ -112,17 +112,17 @@ describe('map generation', () => {
     expect(bounties).toBeGreaterThan(0);
   });
 
-  it('sieges and watchtowers appear in their floor windows', () => {
+  it('sieges appear in their floor window, and no watchtower is left', () => {
     const seen = new Set<NodeType>();
     for (let seed = 1; seed <= 60; seed++) {
       const map = generateMap(ctx.content.db.acts[0]!, createRng(seed), ctx.config.places.hoard.prizeWeights);
       for (const n of Object.values(map.nodes)) {
         if (n.type === 'siege') expect(n.floor).toBeGreaterThanOrEqual(8);
-        if (n.type === 'watchtower') expect(n.floor).toBeGreaterThanOrEqual(4);
+        expect(n.type).not.toBe('watchtower' as NodeType);
         seen.add(n.type);
       }
     }
-    expect([...seen]).toEqual(expect.arrayContaining(['siege', 'watchtower', 'bounty']));
+    expect([...seen]).toEqual(expect.arrayContaining(['siege', 'bounty']));
   });
 });
 
@@ -389,66 +389,21 @@ describe('siege: three fights (spec 0104)', () => {
   });
 });
 
-describe('watchtower (AC-3.4)', () => {
-  it('shows every reachable fight and offer in the next 4 floors, and arriving gives exactly that', () => {
-    const s0 = base([strong(1, 3)]);
-    const tower = nodesOf(s0).find((n) => n.floor === 5)!;
-    let s = retype(s0, { [tower.id]: { type: 'watchtower' } });
-    // A prisoner just past it, to see an offer too.
-    const child = tower.next[0]!;
-    s = retype(s, { [child]: { type: 'prisoner' } });
-    s = ok(standBefore(s, tower.id), { type: 'chooseNode', node: tower.id });
-    s = ok(s, { type: 'eventChoose', index: 0 });
-    const seen = Object.keys(s.scouted);
-    expect(seen.length).toBeGreaterThan(0);
-    for (const id of seen) {
-      const n = s.map.nodes[id]!;
-      expect(n.floor - tower.floor).toBeGreaterThanOrEqual(1);
-      expect(n.floor - tower.floor).toBeLessThanOrEqual(ctx.config.places.watchtower.floors);
-    }
-    const fights = nodesOf(s).filter(
-      (n) =>
-        ['battle', 'elite'].includes(n.type) &&
-        n.floor > tower.floor &&
-        n.floor <= tower.floor + 4 &&
-        seen.includes(n.id),
-    );
-    expect(fights.length).toBeGreaterThan(0);
-    expect(s.scouted[child]?.kind).toBe('offer');
-    s = ok(s, { type: 'leaveNode' });
-    // The prisoner: its stored offer.
-    const offer = s.scouted[child];
-    const atPrisoner = ok(s, { type: 'chooseNode', node: child });
-    if (atPrisoner.phase.kind !== 'event' || offer?.kind !== 'offer') throw new Error('expected place');
-    expect(atPrisoner.phase.rolled).toEqual(offer.rolled);
-    expect(atPrisoner.scouted[child]).toBeUndefined();
-    // A seen fight: exactly its stored line.
-    const f = fights[0]!;
-    const team = s.scouted[f.id];
-    const atFight = ok(standBefore(s, f.id), { type: 'chooseNode', node: f.id });
-    if (atFight.phase.kind !== 'prepare' || team?.kind !== 'enemy') throw new Error('expected fight');
-    expect(atFight.phase.enemy).toEqual(team.team);
-    // Entries for its floor and those behind are dropped.
-    for (const id of Object.keys(atFight.scouted))
-      expect(atFight.map.nodes[id]!.floor).toBeGreaterThan(f.floor);
-  });
-});
-
 describe('the bot (AC-3.5)', () => {
-  it('plays runs through all three places', () => {
+  it('plays runs through the bounty and the siege', () => {
     const met = new Set<string>();
-    for (let seed = 1; seed <= 40 && met.size < 3; seed++) {
+    for (let seed = 1; seed <= 40 && met.size < 2; seed++) {
       let s = newRun(ctx, seed);
       const log = { picks: [] };
       for (let i = 0; i < 5000 && s.phase.kind !== 'ended'; i++) {
         s = botStep(ctx, s, log);
         if (s.phase.kind === 'siege') met.add('siege');
         const here = s.map.nodes[s.path.at(-1) ?? '']?.type;
-        if (here === 'bounty' || here === 'watchtower') met.add(here);
+        if (here === 'bounty') met.add(here);
       }
       expect(s.phase.kind).toBe('ended');
     }
-    expect([...met].sort()).toEqual(['bounty', 'siege', 'watchtower']);
+    expect([...met].sort()).toEqual(['bounty', 'siege']);
   }, 60_000);
 
   it('finishes whole runs', () => {

@@ -418,12 +418,6 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('rect', 'x="42" y="64" width="16" height="28" rx="2"', darken(c, 0.5), 1.5) +
     shape('path', 'd="M58 22C58 12 66 10 64 2C74 8 78 18 70 26Z"', palette.life, 1.5) +
     shape('path', 'd="M30 26C30 18 36 16 34 10C42 14 44 22 38 28Z"', palette.life, 1.5),
-  // A tall tower with an eye at its top (spec 0059 step 4).
-  watchtower: (c) =>
-    shape('path', 'd="M36 92L40 40H60L64 92Z"', lighten(c, 0.15), 2) +
-    shape('path', 'd="M28 40H72L66 26H34Z"', darken(c, 0.2), 2) +
-    shape('path', 'd="M30 14Q50 0 70 14Q50 28 30 14Z"', lighten(palette.parchment, 0.1), 2) +
-    shape('circle', 'cx="50" cy="14" r="5"', darken(c, 0.6), 1),
   // A dice cup tipped over and a die rolled out of it (spec 0059 step 5).
   minigame: (c) =>
     shape('path', 'd="M8 30L40 14L58 50L26 66Z"', darken(c, 0.25), 2) +

@@ -54,7 +54,6 @@ export const nodeColors: Record<string, string> = {
   // Spec 0059 step 4.
   bounty: '#b0322a', // a nailed notice with a red seal
   siege: '#9a7a5a', // a tower under fire
-  watchtower: '#6f8fa8', // a tower with an eye
   minigame: '#5aa08a', // a die and a cup (spec 0059 step 5)
   hoard: '#d9b043', // a crowned chest of coins (spec 0060)
   excursion: '#a08bc0', // a castle gate on a dead end spur (spec 0071)

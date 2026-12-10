@@ -7,7 +7,8 @@ import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 import type { Omen } from '../defs';
 
-export const RUN_STATE_VERSION = 22;
+// 23: the watchtower place is gone (2026-12-10); a map from an older save may still hold one.
+export const RUN_STATE_VERSION = 23;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -220,8 +221,6 @@ export type PlaceRoll =
     }
   /** A bounty board (spec 0059 step 4): the elite it names, the place its seal marks. */
   | { readonly kind: 'contract'; readonly target: NodeId | null }
-  /** A watchtower (spec 0059 step 4): how many floors ahead it shows. */
-  | { readonly kind: 'tower'; readonly floors: number }
   /** A hoard (spec 0060): the gold, the items to pick from, or the unit it holds. */
   | {
       readonly kind: 'hoard';
@@ -244,7 +243,7 @@ export type PlaceRoll =
   | { readonly kind: 'crates'; readonly order: readonly number[]; readonly peeked?: number };
 
 /**
- * What a watchtower saw at a place ahead (spec 0059 step 4), rolled then and used on arrival: a fight's
+ * What was scouted at a place ahead (spec 0059 step 4; since the watchtower went, the act boss by an event), rolled then and used on arrival: a fight's
  * line up, or a place's offer.
  */
 export type Scouted =
@@ -535,7 +534,7 @@ export interface RunState {
   readonly away: AwayUnit | null;
   /** An open bounty: the elite you promised to beat (spec 0059 step 4). One at a time. */
   readonly bounty: { readonly target: NodeId } | null;
-  /** What a watchtower saw on the places ahead, used when you arrive (spec 0059 step 4). */
+  /** What was scouted on the places ahead, used when you arrive (spec 0059 step 4). */
   readonly scouted: Readonly<Record<NodeId, Scouted>>;
   /** Minigames played this run (spec 0059 step 5): a place rolls an unplayed one while any remain. */
   readonly seenMinigames: readonly MinigameKind[];

@@ -172,12 +172,12 @@ describe('saves inside a site (spec 0071 AC-14)', () => {
 });
 
 describe('the march clocks inside a site (spec 0071 AC-5, review fixes)', () => {
-  it('keeps what a watchtower saw on the act map when you enter a site place', () => {
+  it('keeps what was scouted on the act map when you enter a site place', () => {
     const { s, gate } = atGate(5);
     const inside = ok(s, { type: 'chooseNode', node: gate });
     const site = inside.map.sites![gate]!;
     const gateFloor = inside.map.nodes[gate]!.floor;
-    // An act place on the floor of the first site place, seen from a tower.
+    // An act place on the floor of the first site place, scouted.
     const ahead = actNodes(inside.map).find((n) => n.floor === gateFloor + 1)!;
     const seen = { ...inside, scouted: { [ahead.id]: { kind: 'enemy' as const, team: [] } } };
     const r = ok(seen, { type: 'chooseNode', node: site.first[0]! });

@@ -299,10 +299,6 @@ export interface GameConfig {
        */
       readonly ai: { readonly first: PitAi; readonly second: PitAi };
     };
-    readonly watchtower: {
-      /** Floors ahead a watchtower shows. */
-      readonly floors: number;
-    };
     /** The hoard at the end of a risky branch (spec 0060). */
     readonly hoard: {
       /** Gold prize: `gold + goldPerFloor × act floor`, rounded. */

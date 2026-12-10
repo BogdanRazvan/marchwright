@@ -292,9 +292,7 @@ export type EventOutcome =
   | { readonly kind: 'trade'; readonly unit: UnitId }
   // Spec 0059 step 4.
   /** Take the bounty on the elite this place's seal marks. */
-  | { readonly kind: 'markTarget' }
-  /** See what waits on the places ahead (a watchtower). */
-  | { readonly kind: 'scout' };
+  | { readonly kind: 'markTarget' };
 
 /** Something an event leaves waiting on the road ahead (spec 0109). */
 export type Omen =
@@ -412,7 +410,6 @@ export type RollSpec =
   | { readonly kind: 'prisoner' }
   | { readonly kind: 'band' }
   | { readonly kind: 'contracts' }
-  | { readonly kind: 'tower' }
   | { readonly kind: 'hoard' }
   // Spec 0109: events that roll their cards on arrival.
   | { readonly kind: 'forge' }
@@ -460,7 +457,6 @@ export type NodeType =
   | 'encounter'
   | 'bounty'
   | 'siege'
-  | 'watchtower'
   | 'minigame'
   // Spec 0060: the prize at the end of a risky branch.
   | 'hoard'
@@ -580,7 +576,7 @@ export interface ActDef {
     /** Excursion gates and the sites behind them (spec 0071). Absent: none. */
     readonly sites?: SitesDef;
     /**
-     * Toll roads (spec 0059): each road into a treasure, prisoner or watchtower is tolled with chance
+     * Toll roads (spec 0059): each road into a treasure or prisoner is tolled with chance
      * `share`, costing `health`. Absent: none. (Gold tolls went on 2026-12-07.)
      */
     readonly tolls?: {

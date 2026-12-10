@@ -3431,3 +3431,24 @@ balance change.
 - Beacon Mirrors and the Tilt Maze showed their time as a small "20s" at the end of the status line. Both now
   show a shared `Clock` (`src/ui/minigames/Clock.tsx`): an hourglass, a wide draining bar and the seconds in
   large type, all turning red with the number beating each second for the last 10 seconds.
+
+## Change: watchtower removed (2026-12-10)
+
+Asked: "just remove watchtower from the game" (after a round of designs for a Wizard watchtower was declined).
+
+- The `watchtower` node type, its place event, `config.places.watchtower`, the `tower` roll, the `scout`
+  outcome and `scoutAhead` are gone. Its map weight (2 in each act, floors 4 to 18) and its slot in the
+  Wilds lane and the strange path branch go to the other kinds there. Tolls now land only on treasures and
+  prisoners.
+- `RunState.scouted` and the eye on the map stay: the scoutBoss event still shows the boss's team. The
+  scout's report keeps the tower icon as its badge (`scoutIcon`).
+- Saves move to version 23; older saves are dropped, as a map could still hold a watchtower.
+
+Sim, 500 runs:
+
+| | Before | After |
+|---|---|---|
+| Win rate | 39.0% | 41.4% |
+| Act 1 cleared | 49.4% | 51.8% |
+| Act 2 cleared, of those who reached it | 78.9% | 79.9% |
+

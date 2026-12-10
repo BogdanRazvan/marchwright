@@ -1,5 +1,9 @@
 # Step 4: bounty, siege, caravan, watchtower
 
+> **2026-12-10:** the watchtower is removed from the game (asked: "just remove watchtower from the game").
+> Its node, event, config and `scout` outcome are gone; `RunState.scouted` stays for the event that scouts
+> the act boss (spec 0109). See `docs/PLAN.md`.
+
 ## Summary
 
 Four places that shape your route. A bounty names an elite ahead you promise to beat. A siege

@@ -130,7 +130,7 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
       return 'away';
     if (typeof a.quest !== 'string' || !ctx.content.db.quests[a.quest]) return 'away quest';
   }
-  // Spec 0059 step 4: the open bounty, what a watchtower saw.
+  // Spec 0059 step 4: the open bounty, what was scouted.
   if (v.bounty !== null && !(isObj(v.bounty) && String(v.bounty.target) in nodes)) return 'bounty';
   // Spec 0071: gates taken, and the site you stand in.
   const place = (id: unknown): Record<string, unknown> | null => {

@@ -1078,12 +1078,4 @@ export const events: Record<string, EventDef> = {
     place: 'bounty',
     roll: { kind: 'contracts' },
   },
-  place_watchtower: {
-    id: 'place_watchtower',
-    title: 'The Watchtower',
-    text: 'An old watchtower stands over the road, its stair still sound. From the top, the land ahead lies open.',
-    choices: [],
-    place: 'watchtower',
-    roll: { kind: 'tower' },
-  },
 };

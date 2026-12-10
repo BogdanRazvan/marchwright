@@ -26,7 +26,7 @@ const PROMISES: Partial<
 };
 
 /** Places a road into may carry a (health) toll. */
-const TOLLABLE = new Set<NodeType>(['treasure', 'prisoner', 'watchtower']);
+const TOLLABLE = new Set<NodeType>(['treasure', 'prisoner']);
 /** Kinds a fork's reroll never lands on: they make promises or belong to branches. */
 const NO_REROLL = new Set<NodeType>(['quest', 'hoard', 'bounty']);
 /** Kinds tried, in order, when a fork's reroll finds nothing in the act's weights. */

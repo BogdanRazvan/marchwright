@@ -96,7 +96,7 @@ describe('quests (AC-2.1)', () => {
     expect(s.away?.quest).toBe('train_masters');
   });
 
-  it('with a unit away, a second quest is refused, and quests a watchtower saw earlier are gone (review)', () => {
+  it('with a unit away, a second quest is refused, and quests scouted earlier are gone (review)', () => {
     const { s: s0, node } = before(8, 'quest', team(), { gold: 30 });
     let s = withRoll(ok(s0, { type: 'chooseNode', node }), {
       kind: 'quests',
@@ -108,7 +108,7 @@ describe('quests (AC-2.1)', () => {
     if (s.phase.kind === 'event') s = { ...s, phase: { ...s.phase, chosen: null } };
     const i = choiceIndex(s, (l) => l.startsWith('Carry'));
     expect(err(s, { type: 'eventChoose', index: i, uid: 2 })).toBe('A unit is already away on a quest');
-    // A watchtower saw this place's quests before the unit left: arriving now offers none.
+    // This place's quests were scouted before the unit left: arriving now offers none.
     const scouted: RunState = {
       ...away,
       // Its camp is far ahead, so it is still away when the place opens.

@@ -22,7 +22,6 @@ export const act1: ActDef = {
       quest: { weight: 0, minFloor: 3, maxFloor: 17 },
       prisoner: { weight: 3, minFloor: 4, maxFloor: 20 },
       bounty: { weight: 2, minFloor: 4, maxFloor: 18 },
-      watchtower: { weight: 2, minFloor: 4, maxFloor: 18 },
       siege: { weight: 2, minFloor: 8, maxFloor: 20 },
     },
     fixedFloors: { 1: 'battle', 7: 'inn', 10: 'treasure', 17: 'inn', 21: 'rest' },

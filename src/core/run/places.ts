@@ -1,7 +1,6 @@
 /**
- * Places built on events (spec 0059 steps 3 and 4): quests, prisoners, encounters, bounties and
- * watchtowers. A place rolls its offer on
- * arrival (kept in the event phase), and its choices are made from that roll, so a reload shows the same
+ * Places built on events (spec 0059 steps 3 and 4): quests, prisoners, encounters and bounties. A place
+ * rolls its offer on arrival (kept in the event phase), and its choices are made from that roll, so a reload shows the same
  * place. The fights it offers are started by run.ts; this module rolls, words and settles the rest.
  */
 import type { BattleUnitSetup } from '../battle/types';
@@ -9,14 +8,12 @@ import type { GameCtx } from '../context';
 import type { ChoiceNeeds, EventChoice, EventDef, QuestDef, QuestReward } from '../defs';
 import type { ItemId, NodeId, TraitId, UnitId, UnitUid } from '../ids';
 import type { MapNode, MarkKind } from '../map/types';
-import { reachable } from '../map/reach';
 import { addMods } from '../scalar';
 import type { StatMods } from '../stats';
 import { unitValue } from '../units';
 import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
 import { generateEnemies } from './enemies';
-import { rollTerrain } from './terrain';
 import { itemPool, playerUnitPool } from './offers';
 import {
   boardUnits,
@@ -59,8 +56,6 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
     // Spec 0059 step 4: only one bounty at a time, so with one open the place has none.
     case 'contracts':
       return { kind: 'contract', target: s.bounty ? null : markedBy(s, node.id, 'bounty') };
-    case 'tower':
-      return { kind: 'tower', floors: ctx.config.places.watchtower.floors };
     case 'hoard':
       return rollHoard(ctx, s, node);
     case 'forge':
@@ -324,7 +319,6 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
   if (r.kind === 'quests') return [...r.quests.map((id) => questChoice(ctx, id)), LEAVE];
   if (r.kind === 'prisoner') return prisonerChoices(ctx, r.unit, r.guards);
   if (r.kind === 'contract') return contractChoices(ctx, s, r.target);
-  if (r.kind === 'tower') return [towerChoice(r.floors)];
   if (r.kind === 'hoard') return hoardChoices(ctx, s, r);
   if (r.kind === 'forge') return forgeChoices(ctx, ev, r);
   if (r.kind === 'crates') return crateChoices(ev, r);
@@ -409,15 +403,6 @@ function contractChoices(ctx: GameCtx, s: State, target: NodeId | null): EventCh
     },
     LEAVE,
   ];
-}
-
-function towerChoice(floors: number): EventChoice {
-  return {
-    label: `Climb the tower: see what waits on the next ${floors} floors`,
-    result:
-      'From the top you see the road ahead. Pick a place on the map to see the fight or the offer waiting there.',
-    outcomes: [{ kind: 'scout' }],
-  };
 }
 
 function questChoice(ctx: GameCtx, id: string): EventChoice {
@@ -849,43 +834,10 @@ export function promisesPassed(ctx: GameCtx, s: Draft, id: NodeId): void {
   if (s.bounty && passed(s.bounty.target)) forfeitBounty(ctx, s);
 }
 
-// ---------------------------------------------------------------- watchtower (spec 0059 step 4)
-
-/** Kinds whose fight a watchtower sees, and kinds whose offer it sees. */
-const SCOUT_FIGHTS = new Set<MapNode['type']>(['battle', 'elite']);
-const SCOUT_OFFERS = new Set<MapNode['type']>(['prisoner', 'encounter', 'quest']);
+// ---------------------------------------------------------------- scouted places (spec 0059 step 4)
 
 /**
- * Roll now what waits at every place you can reach in the next `floors` floors (not the boss): a fight's
- * line up from `enemies` (on the ground the place will have), or a place's offer from `places`. Arriving
- * uses it.
- */
-export function scoutAhead(ctx: GameCtx, s: Draft, from: NodeId): void {
-  const here = s.map.nodes[from];
-  if (!here) return;
-  const act = actOf(ctx, s);
-  const map: RunState['map'] = s.map;
-  const ahead = [...reachable(map, here.next, here.floor, ctx.config.places.watchtower.floors)]
-    .map((id) => map.nodes[id])
-    .filter((n): n is MapNode => n !== undefined && n.type !== 'boss' && !(n.id in s.scouted))
-    .sort((a, b) => a.floor - b.floor || a.col - b.col);
-  for (const n of ahead) {
-    let seen: Scouted | null = null;
-    if (SCOUT_FIGHTS.has(n.type)) {
-      const ground = rollTerrain(ctx, act, s.seed, n, n.id);
-      const team = stream(s, 'enemies', (r) => generateEnemies(ctx, act, n, r, ground?.terrain));
-      seen = { kind: 'enemy', team };
-    } else if (SCOUT_OFFERS.has(n.type)) {
-      const ev = placeEvent(ctx, n.type);
-      const rolled = ev ? rollPlace(ctx, s, ev, n) : undefined;
-      if (rolled) seen = { kind: 'offer', rolled };
-    }
-    if (seen) s.scouted[n.id] = mut(seen);
-  }
-}
-
-/**
- * What a watchtower saw at `id`, taken for use; entries for this floor and the ones behind are dropped.
+ * What was scouted at `id` (the act boss, by an event's scoutBoss), taken for use; entries for this floor and the ones behind are dropped.
  * Inside an excursion site the march doesn't move (spec 0071), so only the place's own entry goes.
  */
 export function takeScouted(s: Draft, id: NodeId): Scouted | undefined {

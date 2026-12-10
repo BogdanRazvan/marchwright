@@ -25,7 +25,7 @@ import '../places.css';
 
 /**
  * An event, or a place built on one (spec 0059 steps 3 and 4): a quest board, a prisoner, a band on the
- * road, a bounty notice or a watchtower.
+ * road or a bounty notice.
  * A place shows what it rolled; a choice made with one of your units asks which one first.
  */
 export function EventScreen() {
@@ -152,7 +152,6 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
       );
     return null;
   }
-  if (rolled.kind === 'tower') return null;
   // A hoard (spec 0060): its prize shows inside each choice card (the reward row).
   if (rolled.kind !== 'band') return null;
   const band = db.bands[rolled.band];

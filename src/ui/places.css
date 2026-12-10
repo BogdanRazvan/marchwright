@@ -97,7 +97,7 @@
 .warband-overlay .warband-notes {
   color: inherit;
 }
-/* A small mark on a map place: the eye of a place a watchtower saw. */
+/* A small mark on a map place: the eye of a scouted place. */
 .map-mark path {
   fill: #e9d9b0;
   stroke: #2a1d10;
@@ -209,7 +209,7 @@
 .map-target.held circle {
   stroke-width: 2.8;
 }
-/* A place a watchtower saw: a small eye. */
+/* A scouted place: a small eye. */
 .map-mark.seen path {
   fill: #f2e6c4;
   stroke: #2a1d10;

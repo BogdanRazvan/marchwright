@@ -30,7 +30,6 @@ import {
   promisesPassed,
   questReturn,
   rollPlace,
-  scoutAhead,
   sendAway,
   takeScouted,
   tradeUnit,
@@ -702,7 +701,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   const gate = s.site?.gate;
   healWounds(s, marchFloor(s, node.floor));
   questReturn(ctx, s, gate ?? id);
-  // Spec 0059 step 4: a bounty or a cart whose place you passed is lost; what a watchtower saw is used.
+  // Spec 0059 step 4: a bounty or a cart whose place you passed is lost; what was scouted is used.
   if (!gate) promisesPassed(ctx, s, id);
   const seen = takeScouted(s, id);
   switch (node.type) {
@@ -803,14 +802,13 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
     case 'prisoner':
     case 'encounter':
     case 'bounty':
-    case 'watchtower':
     case 'hoard': {
-      // A place built on an event (spec 0059): it rolls its offer now (or uses what a watchtower saw).
+      // A place built on an event (spec 0059): it rolls its offer now (or uses an offer scouted earlier).
       const ev = placeEvent(ctx, node.type);
       if (!ev) fail(`No event for ${node.type}`);
-      // A hoard lost after a watchtower saw it (spec 0107) holds nothing, whatever was seen.
+      // A hoard lost after it was scouted (spec 0107) holds nothing, whatever was seen.
       let rolled = seen?.kind === 'offer' && !node.lost ? seen.rolled : rollPlace(ctx, s, ev, node);
-      // Quests a watchtower saw while nobody was away: with a unit away now, none are on offer.
+      // Quests scouted while nobody was away: with a unit away now, none are on offer.
       if (rolled?.kind === 'quests' && s.away) rolled = { kind: 'quests', quests: [] };
       s.phase = mut<Phase>({
         kind: 'event',
@@ -1268,9 +1266,6 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       s.bounty = { target: r.target };
       return;
     }
-    case 'scout':
-      scoutAhead(ctx, s, need(back).event.node);
-      return;
     // Spec 0109.
     case 'bless':
       bless(ctx, s, o.stats, {

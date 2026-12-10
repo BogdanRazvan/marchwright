@@ -314,7 +314,7 @@ describe('map generation', () => {
     expect(fights / all).toBeGreaterThanOrEqual(0.55);
   });
 
-  it('leaves a toll free road on from every node, tolls only in health onto a treasure, prisoner or watchtower (AC-1.8)', () => {
+  it('leaves a toll free road on from every node, tolls only in health onto a treasure or prisoner (AC-1.8)', () => {
     let tolls = 0;
     let health = 0;
     for (const m of maps)
@@ -328,7 +328,7 @@ describe('map generation', () => {
           tolls++;
           const child = m.nodes[c]!;
           expect(n.next).toContain(c);
-          expect(['treasure', 'prisoner', 'watchtower']).toContain(child.type);
+          expect(['treasure', 'prisoner']).toContain(child.type);
           expect(t.kind).toBe('health');
           health++;
         }
