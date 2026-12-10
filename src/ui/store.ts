@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   applyAction,
+  eventChoices,
   loadSave,
   newRun,
   OUTDATED,
@@ -290,6 +291,18 @@ export const useGame = create<GameStore>((set, get) => ({
         ? { overlay: null, ...(get().practice ? {} : { hasSave: false }) }
         : {}),
     });
+    // The prisoner's place needs no result card: its outcome is a toast, and you are back on the map.
+    const ph = r.state.phase;
+    if (ph.kind === 'event' && ph.chosen !== null && ph.rolled?.kind === 'prisoner') {
+      const unit = name(ph.rolled.unit);
+      const joined = run.phase.kind === 'event' && eventChoices(ctx, run, run.phase)[ph.chosen]?.reward?.unit;
+      // Nothing to say after Leave. A won fight with the warband filled meanwhile pays the unit out in gold.
+      if (ph.fought === 'lost') get().showToast(`The guards hold. The ${unit} stays caged`);
+      else if (ph.fought === 'won' && ph.spoils?.gold)
+        get().showToast(`No room for the ${unit}: +${ph.spoils.gold} gold`);
+      else if (ph.fought === 'won' || joined) get().showToast(`The ${unit} joins you`);
+      return get().dispatch({ type: 'leaveNode' });
+    }
     return true;
   },
 

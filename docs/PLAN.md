@@ -3470,3 +3470,8 @@ siege prize keeps the old rule as its base rarity.
 
 Sim, 500 runs: win rate 41.2% → 41.0%; act 1 cleared 51.8% → 51.4%; act 2 cleared, of those who reached
 it, 79.5% → 79.8%.
+
+## Change: No prisoner result (2026-12-10, spec 0059)
+
+A prisoner's choice, or the fight with its guards, goes straight back to the map. A toast says how it went
+instead of the result card; Leave says nothing.
