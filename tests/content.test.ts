@@ -20,13 +20,13 @@ describe('content', () => {
     expect(() => createGameCtx()).not.toThrow();
   });
 
-  it('has the act 1 roster: six lines each for the first three factions, nine for the Barrow Host (spec 0052), one for the Elves', () => {
+  it('has the act 1 roster: six lines each for the first three factions, nine for the Barrow Host (spec 0052), two for the Elves', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
     expect([per('templars'), per('empire'), per('northmen'), per('barrow'), per('elves')]).toEqual([
-      6, 6, 6, 9, 1,
+      6, 6, 6, 9, 2,
     ]);
-    expect(commons).toHaveLength(28);
+    expect(commons).toHaveLength(29);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars (the Elves' later stars are not made yet).
     const lines = commons.filter((u) => u.faction !== 'elves');
@@ -42,7 +42,7 @@ describe('content', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
       const oneWay = ['templars', 'empire', 'northmen', 'barrow'].includes(u.faction);
-      // The Elves' one line stops at 1 star until its evolutions are made.
+      // The Elves' lines stop at 1 star until their evolutions are made.
       const top = u.faction === 'elves' ? 1 : oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);

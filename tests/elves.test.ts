@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { simulate, teamTraits } from '../src/core';
-import type { GameCtx } from '../src/core/context';
-import { contentDb, createGameCtx } from '../src/content';
+import { teamTraits } from '../src/core';
+import { contentDb } from '../src/content';
 import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
 
-/** The Elves: a hunting pack, and their first unit, the Swiftbow. */
+/** The Elves: a hunting pack, the Swiftbow and the Thornweaver. */
 const units = contentDb.units;
 const still = { bonus: { flat: { moveSpeed: -100 } } };
 const noMana = { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } };
@@ -48,41 +47,69 @@ describe('Swiftbow', () => {
   });
 });
 
-describe('the hunting pack', () => {
-  // The faction has one line so far: a second elf made for the test switches the bonus on.
-  const two: GameCtx = createGameCtx({
-    ...contentDb,
-    units: {
-      ...contentDb.units,
-      squire: { ...units.squire!, faction: 'elves', evolvesInto: [], lineEnds: true },
-    },
+describe('Thornweaver', () => {
+  const run = () => {
+    const r = battle([setup('thornweaver', 3, 6, still)], [setup('t_dummy', 3, 3)]);
+    const me = uidOf(r, 'thornweaver');
+    const poison = eventsOf(r, 'statusApplied').filter((e) => e.status === 'poison');
+    return { r, me, poison };
+  };
+
+  it('is a rare ranged elf', () => {
+    const u = units.thornweaver!;
+    expect([u.faction, u.class, u.stars, u.rarity]).toEqual(['elves', 'mystic', 1, 2]);
+    expect(u.stats.range).toBeGreaterThan(1);
   });
-  const fight = (c: GameCtx) =>
-    simulate(
-      {
-        seed: 3,
-        player: [setup('swiftbow', 3, 6, noMana), setup('squire', 2, 5), setup('genin', 4, 5)],
-        enemy: [setup('marshal', 3, 3), setup('marshal', 4, 3)],
-      },
-      c,
+
+  it('poisons with every attack', () => {
+    const { r, me, poison } = run();
+    const first = eventsOf(r, 'damage').find((e) => e.source === me && e.cause === 'attack')!;
+    expect(poison[0]).toMatchObject({ tick: first.tick, source: me, stacks: 1 });
+  });
+
+  it('his cast entangles the target and poisons it', () => {
+    const { r, me, poison } = run();
+    const cast = eventsOf(r, 'abilityCast').find((e) => e.uid === me)!;
+    const root = eventsOf(r, 'statusApplied').find((e) => e.status === 'root')!;
+    expect([root.tick, root.uid]).toEqual([cast.tick, uidOf(r, 't_dummy', 'enemy')]);
+    expect(poison.some((e) => e.tick === cast.tick)).toBe(true);
+  });
+
+  it('poisons an entangled enemy three times as fast', () => {
+    const { r, me, poison } = run();
+    const root = eventsOf(r, 'statusApplied').find((e) => e.status === 'root')!;
+    const hit = eventsOf(r, 'damage').find(
+      (e) => e.source === me && e.cause === 'attack' && e.tick > root.tick,
+    )!;
+    expect(hit.tick).toBeLessThan(root.untilTick!);
+    const at = (tick: number) => poison.filter((e) => e.tick === tick).at(-1)!.stacks!;
+    const before = poison.filter((e) => e.tick < hit.tick).at(-1)!.stacks!;
+    expect(at(hit.tick) - before).toBe(3);
+  });
+});
+
+describe('the hunting pack', () => {
+  const fight = (elf: string) =>
+    battle(
+      [setup('swiftbow', 3, 6, noMana), setup(elf, 2, 5), setup('genin', 4, 5)],
+      [setup('marshal', 3, 3), setup('marshal', 4, 3)],
+      3,
     );
 
   it('needs two different elves', () => {
-    const level = (c: GameCtx): number | undefined =>
-      teamTraits(c.content, ['swiftbow', 'squire']).find((t) => t.trait === 'elves')?.level;
-    expect(level(ctx)).toBe(-1);
-    expect(level(two)).toBe(0);
+    const level = (team: string[]): number | undefined =>
+      teamTraits(ctx.content, team).find((t) => t.trait === 'elves')?.level;
+    expect(level(['swiftbow', 'swiftbow'])).toBe(-1);
+    expect(level(['swiftbow', 'thornweaver'])).toBe(0);
   });
 
   it('elven attacks mark prey; any ally, elf or not, hits prey for extra', () => {
-    const on = fight(two);
-    const genin = uidOf(on, 'genin');
-    expect(eventsOf(on, 'statusApplied').some((e) => e.status === 'prey')).toBe(true);
     const extra = (r: ReturnType<typeof fight>): number =>
-      eventsOf(r, 'damage').filter((e) => e.source === genin && e.cause === 'trait').length;
-    const off = fight(ctx);
+      eventsOf(r, 'damage').filter((e) => e.source === uidOf(r, 'genin') && e.cause === 'trait').length;
+    const on = fight('thornweaver');
+    const off = fight('squire');
+    expect(eventsOf(on, 'statusApplied').some((e) => e.status === 'prey')).toBe(true);
     expect(eventsOf(off, 'statusApplied').some((e) => e.status === 'prey')).toBe(false);
-    // A few of these come from other traits; the pack adds one for nearly every hit.
     expect(extra(on)).toBeGreaterThan(extra(off) + 2);
   });
 });

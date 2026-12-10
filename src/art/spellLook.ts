@@ -176,6 +176,7 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   plague_flask: { color: '#6f9a1e', prop: 'flask', mark: 'splat' },
   raise_champion: { color: '#4a3570', prop: null, mark: 'rune' },
   // Elves.
+  strangleroot: { color: '#3f7030', prop: null, mark: 'crack' },
   swift_volley: { color: '#6aa83a', prop: 'arrows', mark: 'line' },
 };
 
@@ -226,6 +227,7 @@ const DOT_SCHOOL: Readonly<Record<string, School>> = {
 const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'delivery'>>>> = {
   gale_arrow: { school: 'wind' },
   swift_volley: { delivery: 'missile' },
+  strangleroot: { school: 'nature', delivery: 'ground' },
   // Eastern Dynasty (spec 0013): a shinobi vanishes, the monks' strikes shine, a samurai shoves.
   vanish: { delivery: 'veil' },
   flurry: { school: 'holy', delivery: 'flurry' },

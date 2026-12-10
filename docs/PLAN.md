@@ -3522,3 +3522,10 @@ health, -0.08 at 28 and 540.
 
 It is locked out of runs until it can evolve. In the pool as a dead end, the sim (500 runs) went from 41.0%
 to 32.2% wins. The content check that a line reaches 2 stars is gone; the pit only drafts lines that reach its stars.
+
+## Change: Thornweaver (2026-12-11)
+
+The Elves' second unit, a rare mystic. His attacks poison (9 a second a stack); his cast, Strangleroot,
+entangles his target for 2.5 seconds and adds 3 stacks; attacks on an entangled enemy add 2 more. Locked out
+of runs like the Swiftbow. On the rarity ladder: -32% at 11 poison and 610 health, above every unique; -40% at
+9 and 590, under the Rune Carver (-36%). The Elves' bonus, now measured with both real elves, is 3.3% a slot (band 3 to 5.5%).

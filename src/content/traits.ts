@@ -116,8 +116,7 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
-  // The Elves hunt as a pack: their arrows mark prey and the whole team brings it down. One line so far,
-  // so the bonus can't switch on yet; its numbers want `npm run factions` once there are two.
+  // The Elves hunt as a pack: their attacks mark prey and the whole team brings it down.
   elves: {
     id: 'elves',
     kind: 'faction',

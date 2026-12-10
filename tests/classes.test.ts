@@ -20,11 +20,9 @@ describe('classes', () => {
           .filter((u) => u.pool === 'player' && u.class === c)
           .map((u) => u.faction),
       );
-      // The Northmen (spec 0033) and the Barrow Host (spec 0050) fill in their classes line by line.
-      expect([...factions].filter((f) => f !== 'northmen' && f !== 'barrow').sort(), c).toEqual([
-        'empire',
-        'templars',
-      ]);
+      // The Northmen (spec 0033), the Barrow Host (spec 0050) and the Elves fill in their classes line by line.
+      const later = ['northmen', 'barrow', 'elves'];
+      expect([...factions].filter((f) => !later.includes(f)).sort(), c).toEqual(['empire', 'templars']);
     }
   });
 
