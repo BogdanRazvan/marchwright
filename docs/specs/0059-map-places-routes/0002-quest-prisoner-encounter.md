@@ -3,8 +3,8 @@
 ## Summary
 
 Three places that deal in units, built as place events (umbrella spec). A quest sends one of
-your units away, and it comes back changed at a marked camp ahead. A prisoner is a unit you
-can't recruit yet, freed by a fight, a ransom or a faction pass. An encounter is a wandering
+your units away, and it comes back changed at a marked camp ahead. A prisoner is a caged
+unit, freed by a fight, a ransom or a faction pass. An encounter is a wandering
 band you duel, bribe, fight, recruit from or trade with. What each holds shows on arrival.
 
 ## Quest
@@ -50,9 +50,8 @@ stream), `gold`, `stats` (permanent, on that unit), `recruit` (a 1★ unit; `pla
 
 ## Prisoner
 
-**On arrival** (`places` stream): the prisoner is a 1★ unit of the lowest rarity whose recruit
-odds are 0 on this floor (`economy.rarityOdds`), never Legendary in act 1; if every allowed rarity
-is open, the highest allowed. The guards are one faction picked from the factions in the act's
+**On arrival** (`places` stream): the prisoner is a 1★ unit, its rarity rolled by the floor's
+recruit odds (`economy.rarityOdds`). The guards are one faction picked from the factions in the act's
 `enemyPool`, fielded from that pool (the whole pool if too few).
 
 **Choices**:
@@ -118,7 +117,7 @@ into `src/core` (step 5 needs it too).
   visiting the camp returns it with the reward; missing the camp returns it at floor 21 without
   reward; one quest at a time.
 - **AC-2.2**: Every quest passes the static realism test.
-- **AC-2.3**: A prisoner is a unit you can't recruit on that floor; pass, ransom and a won fight
+- **AC-2.3**: A prisoner's rarity is rolled by that floor's recruit odds; pass, ransom and a won fight
   each free them; a lost fight leaves at least 1 health and the prisoner caged.
 - **AC-2.4**: An encounter always offers duel, bribe and fight; join only with the faction need
   met; trade only for trade bands. A lost duel wounds the unit, which clears after one battle or

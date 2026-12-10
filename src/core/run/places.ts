@@ -14,7 +14,7 @@ import { unitValue } from '../units';
 import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
 import { generateEnemies } from './enemies';
-import { itemPool, playerUnitPool } from './offers';
+import { itemPool, playerUnitPool, rollUnitOffer } from './offers';
 import {
   boardUnits,
   canJoin,
@@ -207,27 +207,12 @@ function rollQuests(ctx: GameCtx, s: Draft, node: MapNode): string[] {
   return picked;
 }
 
-/**
- * The prisoner's rarity: the lowest one you can't recruit on this floor (its odds are 0), never Legendary
- * in act 1; with every allowed rarity open, the highest allowed.
- */
-export function prisonerRarity(ctx: GameCtx, act: number, runFloor: number): number {
-  const odds = ctx.config.economy.rarityOdds;
-  const row = odds[Math.max(0, Math.min(odds.length - 1, runFloor - 1))] ?? [];
-  const rarities = ctx.config.units.rarities.length;
-  const top = act === 0 ? rarities - 1 : rarities;
-  const has = (r: number): boolean => playerUnitPool(ctx, { rarity: r }).length > 0;
-  for (let r = 1; r <= top; r++) if ((row[r - 1] ?? 0) === 0 && has(r)) return r;
-  for (let r = top; r >= 1; r--) if (has(r)) return r;
-  return 1;
-}
-
+/** The prisoner: one unit, its rarity rolled by the floor's recruit odds like any offer's. */
 function rollPrisoner(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
-  const pool = playerUnitPool(ctx, { rarity: prisonerRarity(ctx, s.act, node.floor) });
   const factions = guardFactions(ctx, s);
   return stream(s, 'places', (r) => ({
     kind: 'prisoner' as const,
-    unit: r.pick(pool),
+    unit: rollUnitOffer(ctx, node.floor, 1, r)[0]!,
     guards: r.pick(factions),
   }));
 }

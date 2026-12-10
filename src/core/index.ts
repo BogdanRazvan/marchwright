@@ -60,7 +60,6 @@ export {
   needsText,
   pickable,
   pickBlocked,
-  prisonerRarity,
   hoardAtStake,
   hoardGold,
   ransomOf,

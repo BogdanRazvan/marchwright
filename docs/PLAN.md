@@ -3461,3 +3461,12 @@ blessing for the next 5 fights, and the quest card says so.
 Sim, 500 runs: win rate 41.4% → 41.2%; act 1 cleared 51.8% → 51.8%; act 2 cleared, of those who reached
 it, 79.9% → 79.5%.
 
+
+## Change: Prisoner odds (2026-12-10, spec 0059)
+
+The prisoner's rarity is rolled by the floor's recruit odds (`economy.rarityOdds`). Before, it was the lowest
+rarity closed on the floor or, with all of them open, the highest: every act 2 prisoner was Legendary. The
+siege prize keeps the old rule as its base rarity.
+
+Sim, 500 runs: win rate 41.2% → 41.0%; act 1 cleared 51.8% → 51.4%; act 2 cleared, of those who reached
+it, 79.5% → 79.8%.

@@ -136,7 +136,7 @@ function PlaceRolled({ rolled, run }: { rolled: PlaceRoll; run: RunState }) {
           </figcaption>
         </figure>
         <p className="place-note">
-          Caged, and not for hire on this road. Guarded by <b>{guards}</b>.
+          Caged and guarded by <b>{guards}</b>.
         </p>
       </div>
     );

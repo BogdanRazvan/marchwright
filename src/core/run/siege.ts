@@ -17,7 +17,7 @@ import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
 import { generateEnemies, scalingBonus } from './enemies';
 import { itemPool, playerUnitPool } from './offers';
-import { battleBonus, prisonerRarity } from './places';
+import { battleBonus } from './places';
 import { boardUnits, canJoin } from './roster';
 import { formation, LORD_CELL, ringPlace } from './siegeLayout';
 import { mut, stream } from './stream';
@@ -197,8 +197,23 @@ function mainFaction(ctx: GameCtx, s: RunState | Draft): string | null {
 }
 
 /**
+ * The rarity the prize steps up from: the lowest one you can't recruit on this floor (its odds are 0), never
+ * Legendary in act 1; with every allowed rarity open, the highest allowed.
+ */
+function prizeBaseRarity(ctx: GameCtx, act: number, runFloor: number): number {
+  const odds = ctx.config.economy.rarityOdds;
+  const row = odds[Math.max(0, Math.min(odds.length - 1, runFloor - 1))] ?? [];
+  const rarities = ctx.config.units.rarities.length;
+  const top = act === 0 ? rarities - 1 : rarities;
+  const has = (r: number): boolean => playerUnitPool(ctx, { rarity: r }).length > 0;
+  for (let r = 1; r <= top; r++) if ((row[r - 1] ?? 0) === 0 && has(r)) return r;
+  for (let r = top; r >= 1; r--) if (has(r)) return r;
+  return 1;
+}
+
+/**
  * The prize's two cards (spec 0104, AC-4 and AC-17): a tier 3 item, and a unit of your main faction one
- * rarity above a prisoner's (the nearest rarity that has one). No room for a unit: a second item instead.
+ * rarity above what the floor offers (the nearest rarity that has one). No room for a unit: a second item instead.
  */
 export function rollSiegePrize(ctx: GameCtx, s: Draft, node: MapNode): SiegePrizeCard[] {
   const cfg = ctx.config.places.siege;
@@ -206,7 +221,7 @@ export function rollSiegePrize(ctx: GameCtx, s: Draft, node: MapNode): SiegePriz
   const picked = items.length ? stream(s, 'rewards', (r) => r.shuffle(items).slice(0, 2)) : [];
   const cards: SiegePrizeCard[] = picked.slice(0, 1).map((id) => ({ kind: 'item' as const, id }));
   const top = ctx.config.units.rarities.length;
-  const want = Math.min(top, prisonerRarity(ctx, s.act, node.floor) + 1);
+  const want = Math.min(top, prizeBaseRarity(ctx, s.act, node.floor) + 1);
   const faction = mainFaction(ctx, s);
   const poolAt = (rarity: number): UnitId[] => {
     const all = playerUnitPool(ctx, { rarity });

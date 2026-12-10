@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeType } from '../src/core/defs';
-import {
-  bribePrice,
-  choiceBlocked,
-  duelSide,
-  eventChoices,
-  pickable,
-  prisonerRarity,
-  winGold,
-} from '../src/core/run/places';
+import { bribePrice, choiceBlocked, duelSide, eventChoices, pickable, winGold } from '../src/core/run/places';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
 import type { OwnedUnit, PlaceRoll, PlayerAction, RunState } from '../src/core/run/types';
@@ -256,14 +248,25 @@ describe('quest realism (AC-2.2)', () => {
 });
 
 describe('prisoners (AC-2.3)', () => {
-  it('cages a unit you cannot recruit on that floor, never a Legendary in act 1', () => {
-    for (let floor = 2; floor <= 22; floor++) {
-      const r = prisonerRarity(ctx, 0, floor);
-      expect(r).toBeLessThan(4);
-      const odds = ctx.config.economy.rarityOdds[floor - 1]!;
-      // Closed on this floor, unless every rarity act 1 allows is already open.
-      if (odds.slice(0, 3).some((w) => w === 0)) expect(odds[r - 1]).toBe(0);
+  it('rolls the prisoner by the floor rarity odds', () => {
+    const { s, node } = before(5, 'prisoner', [board(1, 'squire', 3)]);
+    const n = 300;
+    const seen = [0, 0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      // A late floor, where every rarity is open: it used to cage a Legendary every time.
+      const at: RunState = {
+        ...s,
+        act: 1,
+        rng: { ...s.rng, places: i * 7919 + 1 },
+        map: { ...s.map, nodes: { ...s.map.nodes, [node]: { ...s.map.nodes[node]!, floor: 32 } } },
+      };
+      const p = ok(at, { type: 'chooseNode', node }).phase;
+      if (p.kind !== 'event' || p.rolled?.kind !== 'prisoner') throw new Error('no prisoner');
+      seen[ctx.content.db.units[p.rolled.unit]!.rarity - 1]!++;
     }
+    const odds = ctx.config.economy.rarityOdds[31]!;
+    const total = odds.reduce((a, b) => a + b, 0);
+    odds.forEach((w, r) => expect(Math.abs(seen[r]! / n - w / total)).toBeLessThan(0.12));
   });
 
   const prisoner = (units: OwnedUnit[], extra: Partial<RunState> = {}) => {
