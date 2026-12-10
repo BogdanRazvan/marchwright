@@ -5,6 +5,10 @@ description: Add a character line (1, 2 and 3 star, each evolving into the next)
 
 # Character builder
 
+Asked for one unit, not a line? Make only that one, with `upgrade: []`, `lineEnds: true` and
+`unlocked: false`, and tell the user it stays out of runs. A unit that can't evolve hurts runs (one
+took the sim from 41% to 32% wins). Once its line is built, set `unlocked: true` on the 1 star.
+
 One request = one line of three files: 1 star `upgrade: ['<2 star id>']`, 2 star
 `upgrade: ['<3 star id>']`, 3 star `upgrade: []` plus `lineEnds: true` (unless a 4 star is asked).
 The Dao line (spec 0028, `src/content/characters/empire/dao_*.ts`, `daoist.ts`, `tests/dao.test.ts`)
@@ -61,6 +65,7 @@ the stat default in `src/content/config.ts` and a test. Record each one in the s
 
 ## 4. Files to touch
 
+- `src/art/spellLook.ts`: a `SIGNS` entry for each new active's id; a test fails without one.
 - `src/content/characters/<faction>/<id>.ts` × 3, listed in `characters/index.ts`.
 - `class: '<id>'` next to `faction` in every file of the line; a new class needs a `kind: 'class'` trait
   (see faction-builder).
@@ -76,6 +81,9 @@ the stat default in `src/content/config.ts` and a test. Record each one in the s
 - Spec `docs/specs/NNNN-<line>.md` (sheet, assumptions, ACs) and a dated `docs/PLAN.md` entry.
 
 ## 5. Balance and gate
+
+For a 1 star, also run `npm run power`: within 0.25 of its cost peers. Then `npm run stars` must end
+with 0 rarity breaks. Check both: a unit can pass one and fail the other.
 
 Run `npm run stars` and `npm run evolutions` before and after; each star must step up over the
 last. Run `npm run sim -- --runs 500` (bot win rate 25-40%). Record before and after numbers in
