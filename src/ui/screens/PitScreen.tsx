@@ -17,12 +17,15 @@ import {
   teamTraits,
   traitsOf,
   type Cell,
+  type EventChoice,
   type ItemId,
   type MinigamePhase,
   type PitDraft as PitDraftState,
   type PitSide,
+  type PlayerAction,
   type UnitId,
 } from '../../core';
+import { ChoiceHand } from '../components/ChoiceHand';
 import { Gold } from '../components/Icon';
 import {
   ItemIcon,
@@ -51,50 +54,39 @@ export function PitChooseScreen() {
   const wager = ctx.config.places.minigame.wager;
   const list = (xs: readonly number[]): string => `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}`;
   const joinBlocked = pitJoinBlocked(ctx, run.gold);
-  const options = [
+  // The three ways in as a hand of cards, like every other place's choices (spec 0090).
+  const choices: EventChoice[] = [
     {
-      label: 'Join in the fun',
-      primary: true,
-      blocked: joinBlocked,
-      text: `Take turns with the pit picking fighters and items, place your side, and bet ${list(pit.bets)} gold on it. A win pays ${pit.payMult}x your bet.`,
-      go: () => void dispatch({ type: 'pitMode', mode: 'join' }),
+      label: `Join the draft: take turns picking fighters and items, then your side fights the pit's. Bet ${list(pit.bets)} gold, or nothing; a win pays ${pit.payMult}x`,
+      result: '',
+      outcomes: [{ kind: 'fight', context: 'duel' }],
     },
     {
-      label: 'Wager',
-      primary: false,
-      blocked: null,
-      text: `Two bands fight while you watch. Back one with ${list(wager.bets)} gold; the weaker band pays more.`,
-      go: () => void dispatch({ type: 'pitMode', mode: 'wager' }),
+      label: `Wager: two bands fight while you watch. Back one with ${list(wager.bets)} gold; the weaker band pays more`,
+      result: '',
+      outcomes: [{ kind: 'gamble', chance: 0.5, win: [], lose: [] }],
     },
-    {
-      label: 'Leave',
-      primary: false,
-      blocked: null,
-      text: 'Walk on without a fight. Nothing won, nothing lost.',
-      go: () => void dispatch({ type: 'leaveNode' }),
-    },
+    { label: 'Leave', result: '', outcomes: [{ kind: 'nothing' }] },
+  ];
+  const go: readonly PlayerAction[] = [
+    { type: 'pitMode', mode: 'join' },
+    { type: 'pitMode', mode: 'wager' },
+    { type: 'leaveNode' },
   ];
   return (
     <MapDialog
       title="Fighting Pit"
       lede="Draft a side against the pit's own picker and bet on it, or back a band."
     >
-      <div className="pit-choices">
-        {options.map((o) => (
-          <div key={o.label} className="pit-choice">
-            <button
-              className={`btn ${o.primary ? 'primary' : ''}`}
-              onClick={o.go}
-              disabled={o.blocked !== null}
-              title={o.blocked ?? undefined}
-            >
-              {o.label}
-              {o.blocked && <small> ({o.blocked})</small>}
-            </button>
-            <p className="small">{o.text}</p>
-          </div>
-        ))}
-      </div>
+      <ChoiceHand
+        choices={choices}
+        blocked={(c) => (c === choices[0] ? joinBlocked : null)}
+        onPlay={(i) => {
+          const a = go[i];
+          if (a) dispatch(a);
+        }}
+        onWalkAway={() => dispatch({ type: 'leaveNode' })}
+      />
     </MapDialog>
   );
 }

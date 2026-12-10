@@ -296,7 +296,9 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     case 'startBattle': {
       if (ph.kind !== 'prepare') fail('No battle to start');
       const board = boardUnits(s);
-      if (board.length === 0) fail('Place at least one unit on the board');
+      // Nobody to field and no gold to hire anyone: the fight can be given up, or the run would be stuck.
+      const yields = mustYield(s);
+      if (board.length === 0 && !yields) fail('Place at least one unit on the board');
       const used = new Set(
         board.flatMap((u) => (u.slot.kind === 'board' ? [u.slot.y * BOARD_W + u.slot.x] : [])),
       );
@@ -331,7 +333,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
           : {}),
       };
       const result = simulate(input, ctx);
-      const won = result.winner === 'player';
+      const won = !yields && result.winner === 'player';
       const paid = battleReward(ctx, s, ph.node, won, ph.context, input);
       // Beat the traveler you sent off and his purse is yours too.
       const bounty =
@@ -370,6 +372,8 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(siege ? { siege: siegeAfter(siege, won) } : {}),
         ...(ev ? { fightEvent: ev } : {}),
       });
+      // Given up: there is no fight to watch, so its loss is taken at once.
+      if (yields) finishBattle(ctx, s, ph.node, false);
       return;
     }
 
@@ -627,6 +631,15 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return fail('Nothing to leave');
     }
   }
+}
+
+/**
+ * Nobody to field and nobody you can hire: rerolling away the starting gold, or losing your only unit on
+ * the road, leaves no way to fill the board. The fight can then be given up as a loss.
+ */
+export function mustYield(s: RunState): boolean {
+  if (s.phase.kind !== 'prepare' || s.units.length > 0) return false;
+  return !(s.recruitRow?.offers ?? []).some((o) => !o.sold && o.cost <= s.gold);
 }
 
 /**

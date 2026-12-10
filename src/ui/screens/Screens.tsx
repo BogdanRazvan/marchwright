@@ -5,6 +5,7 @@ import {
   teamTraits,
   traitsOf,
   currentAct,
+  mustYield,
   type EventChoice,
   type PlayerAction,
   type Slot,
@@ -17,6 +18,7 @@ import { FightEventChip, FightEventDialog } from '../components/FightEventDialog
 import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
 import { MapDialog } from '../components/MapDialog';
+import { placeFightLabel, SIEGE_FIGHTS } from '../format';
 import { useGame } from '../store';
 import { tierNames } from '../theme';
 import { lineOf } from '../hoverLine';
@@ -70,7 +72,10 @@ export function PrepareScreen() {
   if (!run || run.phase.kind !== 'prepare') return null;
   const node = run.map.nodes[run.phase.node];
   const kind = node?.type === 'boss' ? 'boss' : node?.type === 'elite' ? 'elite' : 'normal';
-  const label = kind === 'boss' ? 'Boss battle' : kind === 'elite' ? 'Elite battle' : 'Battle';
+  const label = run.phase.siege
+    ? `Siege: ${SIEGE_FIGHTS.wall.name.toLowerCase()}`
+    : (placeFightLabel(run.phase.context) ??
+      (kind === 'boss' ? 'Boss battle' : kind === 'elite' ? 'Elite battle' : 'Battle'));
   const row = run.recruitRow;
   const rerollCost = ctx.config.economy.recruit.rerollCost;
 
@@ -150,6 +155,9 @@ export function PrepareScreen() {
             {run.phase.fightEvent && <FightEventChip ev={run.phase.fightEvent} />}
             {node?.type === 'boss' && ctx.config.run.loss.boss === 'endRun' && (
               <span className="pc-warn">Losing to the boss ends the run</span>
+            )}
+            {mustYield(run) && (
+              <span className="pc-warn">No units, and no gold to hire one: Fight gives this battle up</span>
             )}
             {run.path.length > 0 && hoardAtStake(run, run.path[run.path.length - 1]!) && (
               <span className="pc-warn">Lose this fight and the hoard at the end of this detour is gone</span>

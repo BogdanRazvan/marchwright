@@ -85,7 +85,11 @@ export function ChoiceHand({
                     <span className="hand-reward">
                       <span className="hand-reward-k">
                         {c.outcomes.some(
-                          (o) => o.kind === 'fight' || o.kind === 'challenge' || o.kind === 'gamble',
+                          (o) =>
+                            o.kind === 'fight' ||
+                            o.kind === 'challenge' ||
+                            o.kind === 'gamble' ||
+                            o.kind === 'markTarget',
                         )
                           ? 'If you win'
                           : 'You get'}

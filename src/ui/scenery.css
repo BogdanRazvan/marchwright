@@ -20,13 +20,17 @@
 /* The margin status and the legend read on any land: they sit on parchment plates. */
 .map-screen.has-land .map-margin-run,
 .map-screen.has-land .map-margin-tabs,
+.event-behind ~ .map-margin .map-margin-run,
+.event-behind ~ .map-margin .map-margin-tabs,
 .map-screen.has-land .map-legend {
   background: rgba(244, 234, 210, 0.92);
   border-radius: 10px;
   box-shadow: 0 2px 10px rgba(40, 25, 10, 0.28);
 }
 .map-screen.has-land .map-margin-run,
-.map-screen.has-land .map-margin-tabs {
+.map-screen.has-land .map-margin-tabs,
+.event-behind ~ .map-margin .map-margin-run,
+.event-behind ~ .map-margin .map-margin-tabs {
   padding: 4px 12px;
 }
 .map-screen.has-land .map-dock-hint {

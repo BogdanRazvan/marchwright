@@ -382,7 +382,9 @@ function contractChoices(ctx: GameCtx, s: State, target: NodeId | null): EventCh
   if (!t) return [LEAVE];
   return [
     {
-      label: `Take the contract: beat the elite on floor ${t.floor} for ${b.gold} gold and a combined item. Lose to it or pass it by, and you pay ${b.forfeit} gold`,
+      label: `Take the contract: beat the elite on floor ${t.floor}, and earn a combined item and the gold`,
+      reward: { gold: b.gold },
+      risk: `Lose to it or pass it by: you pay ${b.forfeit} gold`,
       result: 'You put your name to the notice. The red rings on the map mark your quarry.',
       outcomes: [{ kind: 'markTarget' }],
     },
@@ -590,8 +592,16 @@ export function choiceBlocked(ctx: GameCtx, s: State, choice: EventChoice): stri
     const n = s.units.filter((u) => (ctx.content.db.units[u.def]?.stars ?? 1) >= (req.starUnits?.stars ?? 1));
     if (n.length < req.starUnits.count) return `Needs ${needsText(ctx, { starUnits: req.starUnits })}`;
   }
+  // The forge's cards name an item owned on arrival: it may have been fused away since.
+  for (const o of choice.outcomes)
+    if (
+      o.kind === 'replaceItem' &&
+      !s.inventory.includes(o.take) &&
+      !s.units.some((u) => u.items.includes(o.take))
+    )
+      return 'You no longer have that item';
   if (req?.room !== undefined && !canJoin(ctx, s, req.room)) return 'No room in your warband';
-  if (healthCost(choice) >= s.health) return 'That would cost the last of your health';
+  if (worstHealthCost(choice) >= s.health) return 'That would cost the last of your health';
   if (choice.pick && pickable(ctx, s, choice).length === 0)
     return choice.pick === 'evolvable' ? 'No unit that can still evolve' : 'No unit you can spare';
   if (choice.pick && pickable(ctx, s, choice).length < (choice.count ?? 1))
@@ -602,6 +612,16 @@ export function choiceBlocked(ctx: GameCtx, s: State, choice: EventChoice): stri
 /** Health a choice takes (0 when it takes none). */
 export function healthCost(choice: EventChoice): number {
   return choice.outcomes.reduce((n, o) => (o.kind === 'health' && o.amount < 0 ? n - o.amount : n), 0);
+}
+
+/** The most health a choice can take: its cost, and a gamble's loss on top (it never takes your last either). */
+function worstHealthCost(choice: EventChoice): number {
+  const sum = (os: EventChoice['outcomes']): number =>
+    os.reduce((n, o) => {
+      if (o.kind === 'health' && o.amount < 0) return n - o.amount;
+      return o.kind === 'gamble' ? n + Math.max(sum(o.win), sum(o.lose)) : n;
+    }, 0);
+  return sum(choice.outcomes);
 }
 
 /** Why this unit can't be the one a choice is made with, or null. */

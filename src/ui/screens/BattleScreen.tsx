@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FightEventChip } from '../components/FightEventDialog';
 import { useSimulation } from '../simulation';
 import { hoardAtStake, teamTraits, type BattleResult, type SiegeStage } from '../../core';
-import { SIEGE_FIGHTS } from '../format';
+import { placeFightLabel, SIEGE_FIGHTS } from '../format';
 import { useFightArena } from '../mapLand';
 import { landKey } from '../../render3d/landSpot';
 import { arenaTheme } from '../../render3d/arenaThemes';
@@ -242,7 +242,7 @@ export function BattleScreen() {
           ? siegeLabel(phase.input.siege?.stage, siege.fights.length)
           : phase.minigame
             ? MINIGAME_TITLES[phase.minigame.game]
-            : 'Battle';
+            : (placeFightLabel(phase.context) ?? 'Battle');
 
   return (
     // The arena's own colour behind the canvas while it opens: no dark flash between the board and the fight.

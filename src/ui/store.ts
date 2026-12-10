@@ -270,7 +270,12 @@ export const useGame = create<GameStore>((set, get) => ({
     if (
       get().practice &&
       (fightDone ||
-        (pn !== null && s2.path.includes(pn) && s2.phase.kind === 'map' && !s2.site && !s2.evolution))
+        // A gate is never on the path (spec 0071): it counts once you are out of its site.
+        (pn !== null &&
+          (s2.path.includes(pn) || s2.takenGates.includes(pn)) &&
+          s2.phase.kind === 'map' &&
+          !s2.site &&
+          !s2.evolution))
     ) {
       set({
         run: null,

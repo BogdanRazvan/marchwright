@@ -12,7 +12,7 @@ import { HeldUnit } from './components/HeldUnit';
 import { ScreenWipe } from './components/ScreenWipe';
 import { fightWithClash } from './fightHandoff';
 import './held.css';
-import { TopBar } from './components/TopBar';
+import { MapMargin, TopBar } from './components/TopBar';
 import { BattleScreen } from './screens/BattleScreen';
 import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
@@ -42,7 +42,7 @@ import { prebakeSculpted } from '../render3d/models';
 import { look3d } from '../art/look3d';
 import { SCULPT_PILOT } from '../art/sculpt';
 
-/** A place's dialog over the act map, like an event (spec 0090): the map behind can't be used. */
+/** A place's dialog over the act map (spec 0090): the map behind can't be used, its status can. */
 function overMap(dialog: ReactNode) {
   return (
     <>
@@ -50,6 +50,8 @@ function overMap(dialog: ReactNode) {
         <MapScreen />
       </div>
       {dialog}
+      {/* Health, gold and the panels stay readable and usable over the dimmed map. */}
+      <MapMargin />
     </>
   );
 }
@@ -66,40 +68,17 @@ function PhaseScreen() {
     case 'pit':
       return overMap(<PitChooseScreen />);
     case 'event':
-      // The event opens as a dialog over the act map (spec 0090); the map behind can't be used.
-      return (
-        <>
-          <div className="event-behind" inert>
-            <MapScreen />
-          </div>
-          <EventScreen />
-        </>
-      );
+      return overMap(<EventScreen />);
     case 'detour':
       // A detour's event shows over the act map like an event (spec 0096).
-      return (
-        <>
-          <div className="event-behind" inert>
-            <MapScreen />
-          </div>
-          <DetourDialog />
-        </>
-      );
+      return overMap(<DetourDialog />);
     case 'siege':
       // Between a siege's fights, and its prize (spec 0104): dialogs over the act map.
       return overMap(<SiegeScreen />);
     case 'siegePrize':
       return overMap(<SiegePrizeScreen />);
     case 'minigame':
-      // A minigame opens as a dialog over the act map too (spec 0090).
-      return (
-        <>
-          <div className="event-behind" inert>
-            <MapScreen />
-          </div>
-          <MinigameScreen />
-        </>
-      );
+      return overMap(<MinigameScreen />);
     case 'rest':
       return overMap(<RestScreen />);
     case 'inn':
@@ -246,10 +225,11 @@ export function App() {
   // The fight carries menu and sound in its command rail (spec 0086): no corner buttons there.
   const inFight = useGame((s) => s.run?.phase.kind === 'battle');
   // The map fills the window too, its status in the margins instead of a top bar (spec 0062).
-  // An event is a dialog over the map (spec 0090): the map fills the window behind it.
-  const onMap = useGame(
-    (s) => s.run?.phase.kind === 'map' || s.run?.phase.kind === 'event' || s.run?.phase.kind === 'detour',
-  );
+  // Every place is a dialog over the map (spec 0090): the map fills the window behind it.
+  const onMap = useGame((s) => {
+    const kind = s.run?.phase.kind;
+    return kind !== undefined && kind !== 'battle' && kind !== 'prepare' && kind !== 'ended';
+  });
   const overlay = useGame((s) => s.overlay);
   const toast = useGame((s) => s.toast);
   const init = useGame((s) => s.init);

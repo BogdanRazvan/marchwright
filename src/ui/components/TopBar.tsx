@@ -23,6 +23,24 @@ export function TopBar() {
   );
 }
 
+/** The run's status and panels in the map's margins (spec 0062), on the map and over a place's dialog. */
+export function MapMargin() {
+  const { run } = useGame();
+  if (!run) return null;
+  return (
+    <div className="map-margin">
+      <div className="map-margin-run">
+        <ActFloor />
+        <RunStats />
+      </div>
+      <nav className="map-margin-tabs" aria-label="Run">
+        <PanelButtons />
+        <span className="tb-seed">Seed {run.seed}</span>
+      </nav>
+    </div>
+  );
+}
+
 /** The act's name and the floor of the run, with a progress line. */
 export function ActFloor() {
   const { ctx, run } = useGame();

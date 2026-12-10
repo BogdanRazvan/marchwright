@@ -1,6 +1,7 @@
 import {
   describe as describeTemplate,
   type AttackShape,
+  type BattleContext,
   type BattleStyle,
   type GameConfig,
   type SiegeStage,
@@ -216,6 +217,23 @@ export const nodeLabel: Record<string, string> = {
   excursion: 'Excursion',
   detour: 'Detour',
 };
+
+/** What a fight a place started is called (spec 0059), or null for a fight the map names. */
+export function placeFightLabel(context: BattleContext | undefined): string | null {
+  switch (context) {
+    case 'prisoner':
+      return "The prisoner's guards";
+    case 'encounter':
+      return 'Band on the road';
+    case 'eventFight':
+      return 'Event fight';
+    case 'duel':
+    case 'eventDuel':
+      return 'Duel';
+    default:
+      return null;
+  }
+}
 
 /** The three fights of a siege (spec 0104): their names and one line each. */
 export const SIEGE_FIGHTS: Record<SiegeStage, { readonly name: string; readonly line: string }> = {

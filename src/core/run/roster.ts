@@ -156,7 +156,14 @@ function placeVirtual(ctx: GameCtx, s: Draft): void {
   for (const u of s.units) {
     if (u.slot.kind === 'bench' && u.slot.index < 0) {
       const i = freeBenchIndex(ctx, s);
-      if (i === null) fail('Bench is full');
+      if (i === null) {
+        // Its merge never came (a quest's evolution took one of the copies): with no room left it is paid
+        // out, as failing here would block the evolution choice for good.
+        s.units = s.units.filter((x) => x !== u);
+        s.inventory.push(...u.items);
+        s.gold += sellValue(ctx, u.def);
+        continue;
+      }
       u.slot = { kind: 'bench', index: i };
     }
   }

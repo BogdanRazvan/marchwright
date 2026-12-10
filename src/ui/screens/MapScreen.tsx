@@ -36,7 +36,7 @@ import {
 } from '../format';
 import { SiteView } from './SiteView';
 import { WarbandNotes } from '../components/WarbandNotes';
-import { ActFloor, PanelButtons, RunStats } from '../components/TopBar';
+import { MapMargin } from '../components/TopBar';
 import { roadPath, type Pt } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { H0, placeAt, rememberMapBox, sceneryInput, W0 } from '../mapLand';
@@ -372,16 +372,8 @@ export function MapScreen() {
             ))}
         </div>
       )}
-      <div className="map-margin">
-        <div className="map-margin-run">
-          <ActFloor />
-          <RunStats />
-        </div>
-        <nav className="map-margin-tabs" aria-label="Run">
-          <PanelButtons />
-          <span className="tb-seed">Seed {run.seed}</span>
-        </nav>
-      </div>
+      {/* Over a place's dialog the status stands in front of the dimmed map instead (App). */}
+      {run.phase.kind === 'map' && <MapMargin />}
       <MapLegend
         kinds={kinds}
         count={count}

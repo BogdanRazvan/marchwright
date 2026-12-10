@@ -60,5 +60,8 @@ export function choiceCard(c: EventChoice): ChoiceCard {
     head = head.slice(0, comma);
     rest = rest ? `${tail}: ${rest}` : tail;
   }
-  return { title: head, detail: cap(rest), note, ...choiceKind(c) };
+  const kind = choiceKind(c);
+  // A bare Leave says what leaving means, rather than an empty card.
+  if (!rest && head === 'Leave') rest = 'Nothing won, nothing lost.';
+  return { title: head, detail: cap(rest), note, ...kind };
 }

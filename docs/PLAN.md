@@ -3486,3 +3486,24 @@ says where the unit returns and what missing the camp costs.
 The Ballista's recruit card could be blank. Siege machines have no sprite, so their portraits come from the
 shared WebGL stage (`unitStage.ts`), which never recovered from a lost GPU context or a failed model load.
 It now keeps the last frame and starts again on a new context.
+
+## Change: Node pass (2026-12-10)
+
+Asked: go through every node type, fix issues, improve the design, and make sure nothing gets stuck.
+
+Stuck or wrong, now fixed (`tests/nodes.test.ts`):
+
+- No units and no gold for a recruit: the fight could not start and the run jammed. It now counts as a loss
+  (`mustYield`).
+- A gamble or the alchemist's red vial could take the last health; such a choice is now barred.
+- Forge cards stayed open after their item was gone; they are barred.
+- An evolution with no room for the new copy could not be chosen; the copy is paid out.
+- A practice excursion never returned to the testing area.
+- The Library and Recipes, opened by hotkey, were hidden behind a place's dialog.
+
+Design: every place keeps the map behind it with live health, gold, Library and Recipes on top. The Fighting
+Pit opens with the same cards as other places. Fights and yield notices name their place. A bare Leave says
+nothing was won or lost. The inn's columns line up, and the excursion panel no longer clips its note.
+
+Sim, 500 runs after: win rate 41.0%; act 1 cleared 51.4%; act 2 cleared, of those who reached it, 79.8%. These
+match the last recorded figures.

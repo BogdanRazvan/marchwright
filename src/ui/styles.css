@@ -4194,7 +4194,12 @@ h3 {
 }
 .rest-choice:disabled {
   cursor: not-allowed;
-  filter: saturate(0.4) brightness(0.7);
+  border-style: dashed;
+  background: #f6ecd6;
+  box-shadow: none;
+}
+.rest-choice:disabled > :not(.choice-why) {
+  opacity: 0.4;
 }
 .rest-icon.life {
   color: var(--life);
@@ -4222,9 +4227,10 @@ h3 {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 28px;
   width: min(1500px, 100%);
-  align-items: start;
+  align-items: stretch;
 }
 .inn-hearth {
+  align-content: center;
   padding: 30px 34px;
   display: grid;
   gap: 18px;

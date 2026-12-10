@@ -47,6 +47,7 @@ export {
   currentAct,
   eventChoiceBlocked,
   eventHealthCost,
+  mustYield,
   healthLoss,
   startPlaceBattle,
   tollBlocked,
