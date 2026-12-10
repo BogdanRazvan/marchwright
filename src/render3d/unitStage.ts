@@ -26,6 +26,8 @@ import { createUnitModel, preloadBodies, type UnitModel } from './models';
 
 /** Internal render resolution (square); figures are drawn from it at their own size. */
 const RES = 320;
+/** Wait before another try when the stage could not start. */
+const RETRY_MS = 2000;
 const FRAME_MS = 1000 / 30;
 /** Milliseconds per frame spent rendering stills, so a long list fills in without stalling. */
 const STILL_BUDGET_MS = 6;
@@ -86,7 +88,7 @@ class UnitStage {
     // A cached still shows at once, even before the models finish loading.
     const still = this.stills.get(def.id);
     if (still) this.blit(fig, still);
-    void this.init().then(() => this.start());
+    this.wake();
     return () => this.detach(fig);
   }
 
@@ -133,6 +135,30 @@ class UnitStage {
     return true;
   }
 
+  /** Make the renderer if there is none, then run; a failed start (a model file, no GPU) tries again. */
+  private wake(): void {
+    void this.init().then(
+      () => this.start(),
+      (e: unknown) => {
+        console.error('Unit figures could not start', e);
+        this.ready = null;
+        setTimeout(() => {
+          if (this.figures.size) this.wake();
+        }, RETRY_MS);
+      },
+    );
+  }
+
+  /** The GPU dropped our context (a reset, or too many open): start over on a new one. */
+  private readonly onLost = (): void => {
+    this.renderer?.domElement.removeEventListener('webglcontextlost', this.onLost);
+    this.renderer?.dispose();
+    this.renderer = null;
+    this.ready = null;
+    this.scene.clear();
+    this.wake();
+  };
+
   private init(): Promise<void> {
     if (!this.ready) {
       this.ready = preloadBodies().then(() => {
@@ -143,6 +169,7 @@ class UnitStage {
         r.outputColorSpace = SRGBColorSpace;
         r.toneMapping = ACESFilmicToneMapping;
         r.toneMappingExposure = 1.05;
+        r.domElement.addEventListener('webglcontextlost', this.onLost);
         this.renderer = r;
         const s = this.scene;
         const pmrem = new PMREMGenerator(r);
@@ -194,6 +221,8 @@ class UnitStage {
       f.model.pose();
       f.model.mount?.update();
       if (!f.onScreen || (f.drawn && now - f.lastDraw < FRAME_MS)) continue;
+      // A lost context draws nothing: keep the last frame until the new one is up.
+      if (!this.usable()) continue;
       f.lastDraw = now;
       f.drawn = true;
       this.render(f.model);
@@ -201,12 +230,16 @@ class UnitStage {
     }
   };
 
+  private usable(): boolean {
+    return this.renderer !== null && !this.renderer.getContext().isContextLost();
+  }
+
   /** Render a still once, cache it per unit, then free the model. */
   private drawStill(f: Figure): void {
     let still = this.stills.get(f.def.id);
     if (!still) {
       this.buildModel(f);
-      if (!f.model || !this.renderer) return;
+      if (!f.model || !this.renderer || !this.usable()) return;
       // A moment into the idle loop reads as a natural stance rather than the bind pose.
       f.model.mixer.update(0.4);
       f.model.pose();

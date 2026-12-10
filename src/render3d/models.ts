@@ -82,6 +82,8 @@ export function loadBody(body: Body): Promise<GLTF> {
       return g;
     });
     gltfs.set(body, p);
+    // A failed download may be tried again.
+    p.catch(() => gltfs.delete(body));
   }
   return p;
 }
@@ -111,6 +113,7 @@ function loadExtra(url: string): Promise<GLTF> {
       return g;
     });
     extras.set(url, p);
+    p.catch(() => extras.delete(url));
   }
   return p;
 }

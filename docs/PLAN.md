@@ -3480,3 +3480,9 @@ instead of the result card; Leave says nothing.
 
 Sending a unit on a quest, or leaving the board, goes straight back to the map. The quest board itself now
 says where the unit returns and what missing the camp costs.
+
+## Change: 3D portraits recover (2026-12-10)
+
+The Ballista's recruit card could be blank. Siege machines have no sprite, so their portraits come from the
+shared WebGL stage (`unitStage.ts`), which never recovered from a lost GPU context or a failed model load.
+It now keeps the last frame and starts again on a new context.

@@ -101,6 +101,10 @@ export function preloadHumans(): Promise<void> {
       }),
     ),
   ]).then(() => undefined);
+  // A failed download may be tried again.
+  loading.catch(() => {
+    loading = null;
+  });
   return loading;
 }
 
