@@ -3529,3 +3529,10 @@ The Elves' second unit, a rare mystic. His attacks poison (9 a second a stack); 
 entangles his target for 2.5 seconds and adds 3 stacks; attacks on an entangled enemy add 2 more. Locked out
 of runs like the Swiftbow. On the rarity ladder: -32% at 11 poison and 610 health, above every unique; -40% at
 9 and 590, under the Rune Carver (-36%). The Elves' bonus, now measured with both real elves, is 3.3% a slot (band 3 to 5.5%).
+
+## Change: Stalker (2026-12-11)
+
+The Elves' third unit, a common archer with a new targeting rule, `lowestHp`: before every shot it picks the
+enemy in reach with the least health. Its reach is 6 so that is most of the board. Mercy Shot hits 100% harder
+under half health, and each kill gives 35 mana. Power against its cost peers: -0.03. Locked out of runs like
+the other Elves. The star power tool now picks its stand-in teammates from unlocked units only.

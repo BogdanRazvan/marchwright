@@ -20,13 +20,13 @@ describe('content', () => {
     expect(() => createGameCtx()).not.toThrow();
   });
 
-  it('has the act 1 roster: six lines each for the first three factions, nine for the Barrow Host (spec 0052), two for the Elves', () => {
+  it('has the act 1 roster: six lines each for the first three factions, nine for the Barrow Host (spec 0052), three for the Elves', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
     expect([per('templars'), per('empire'), per('northmen'), per('barrow'), per('elves')]).toEqual([
-      6, 6, 6, 9, 2,
+      6, 6, 6, 9, 3,
     ]);
-    expect(commons).toHaveLength(29);
+    expect(commons).toHaveLength(30);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars (the Elves' later stars are not made yet).
     const lines = commons.filter((u) => u.faction !== 'elves');

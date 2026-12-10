@@ -3,7 +3,7 @@ import { teamTraits } from '../src/core';
 import { contentDb } from '../src/content';
 import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
 
-/** The Elves: a hunting pack, the Swiftbow and the Thornweaver. */
+/** The Elves: a hunting pack, the Swiftbow, the Thornweaver and the Stalker. */
 const units = contentDb.units;
 const still = { bonus: { flat: { moveSpeed: -100 } } };
 const noMana = { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } };
@@ -85,6 +85,68 @@ describe('Thornweaver', () => {
     const at = (tick: number) => poison.filter((e) => e.tick === tick).at(-1)!.stacks!;
     const before = poison.filter((e) => e.tick < hit.tick).at(-1)!.stacks!;
     expect(at(hit.tick) - before).toBe(3);
+  });
+});
+
+describe('Stalker', () => {
+  const frail = { bonus: { flat: { maxHp: -300, moveSpeed: -100 } } };
+
+  it('is a common ranged elf', () => {
+    const u = units.stalker!;
+    expect([u.faction, u.class, u.stars, u.rarity]).toEqual(['elves', 'marksman', 1, 1]);
+    expect(u.stats.range).toBeGreaterThan(1);
+  });
+
+  it('shoots the weakest enemy in reach, not the nearest', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const r = battle(
+        [setup('stalker', 3, 6, still)],
+        [setup('t_dummy', 3, 3, still), setup('t_striker', 4, 2, frail)],
+        seed,
+      );
+      const first = eventsOf(r, 'attack').find((e) => e.uid === uidOf(r, 'stalker'))!;
+      expect(first.target, `seed ${seed}`).toBe(uidOf(r, 't_striker', 'enemy'));
+    }
+  });
+
+  it('every shot goes to whoever has the least health at that moment, switching mid-fight', () => {
+    let switches = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const r = battle(
+        // The weakest at first shrugs arrows off, while a knight cuts the other down past it.
+        [setup('stalker', 3, 7, still), setup('knight', 5, 4)],
+        [
+          setup('marshal', 1, 3, { bonus: { flat: { armor: 9000, maxHp: -50, moveSpeed: -100 } } }),
+          setup('marshal', 5, 3, still),
+        ],
+        seed,
+      );
+      const me = uidOf(r, 'stalker');
+      const hp = new Map<number, number>();
+      const cell = new Map<number, { x: number; y: number }>();
+      const enemies = new Set<number>();
+      let last: number | undefined;
+      for (const e of r.events) {
+        if (e.type === 'unitSpawned') {
+          hp.set(e.uid, e.maxHp);
+          cell.set(e.uid, e.cell);
+          if (e.team === 'enemy') enemies.add(e.uid);
+        } else if (e.type === 'unitMoved') cell.set(e.uid, e.to);
+        else if (e.type === 'damage' || e.type === 'heal') hp.set(e.target, e.hp);
+        else if (e.type === 'unitDied') enemies.delete(e.uid);
+        else if (e.type === 'attack' && e.uid === me) {
+          const at = cell.get(me)!;
+          const reach = [...enemies].filter((u) => {
+            const c = cell.get(u)!;
+            return Math.max(Math.abs(c.x - at.x), Math.abs(c.y - at.y)) <= units.stalker!.stats.range;
+          });
+          expect(hp.get(e.target), `seed ${seed}`).toBe(Math.min(...reach.map((u) => hp.get(u)!)));
+          if (last !== undefined && last !== e.target && enemies.has(last)) switches++;
+          last = e.target;
+        }
+      }
+    }
+    expect(switches).toBeGreaterThan(0);
   });
 });
 

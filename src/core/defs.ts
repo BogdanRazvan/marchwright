@@ -56,10 +56,11 @@ export interface UnitDef {
    * else the nearest. 'farthestInReach': the farthest enemy in reach. 'rangedFirst': the nearest
    * ranged enemy, else as 'nearest'. 'allies': its attacks heal allies instead (melee allies in
    * reach first); it never attacks enemies and taunts don't move it. 'randomShot' (spec 0045): every
-   * shot at a new random enemy it can hit, never the nearest one out of reach.
+   * shot at a new random enemy it can hit, never the nearest one out of reach. 'lowestHp' (the Stalker):
+   * the enemy in reach with the least health, picked again before every shot.
    */
   readonly targeting?:
-    'nearest' | 'farthestInReach' | 'rangedFirst' | 'allies' | 'adjacentFirst' | 'randomShot';
+    'nearest' | 'farthestInReach' | 'rangedFirst' | 'allies' | 'adjacentFirst' | 'randomShot' | 'lowestHp';
   /**
    * The shape of its basic attack (spec 0045); absent = a single hit on its target. 'line': a bolt from
    * it through the target to the board's edge, hitting every enemy on the way. 'splash': the target's

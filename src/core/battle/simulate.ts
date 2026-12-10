@@ -1151,6 +1151,7 @@ class Battle {
     const tauntHolds = u.taunt?.by.alive && (u.stats.minRange <= 0 || this.canHit(u, u.taunt.by));
     if (u.taunt && tauntHolds && !healer) u.target = u.taunt.by;
     else if (
+      u.def.targeting === 'lowestHp' || // health changes all the time: look again at every act
       !u.target ||
       u.target === u ||
       !(healer ? u.target.alive && u.target.team === u.team : this.canBeAttacked(u, u.target)) ||
@@ -1565,6 +1566,12 @@ class Battle {
       const far = Math.max(...reach.map((o) => cheb(u.cell, o.cell)));
       const best = reach.filter((o) => cheb(u.cell, o.cell) === far);
       return best.length === 1 ? (best[0] ?? null) : this.rng.pick(best);
+    }
+    if (how === 'lowestHp' && reach.length > 0) {
+      const least = Math.min(...reach.map((o) => o.hp));
+      const weak = reach.filter((o) => o.hp === least);
+      // On a tie it stays on the one it is already shooting, so two equal foes don't make it dither.
+      return u.target && weak.includes(u.target) ? u.target : this.nearestOf(u, weak);
     }
     return this.pickNearest(u, reach);
   }

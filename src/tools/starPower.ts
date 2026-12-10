@@ -102,12 +102,13 @@ export function usesFallbackMates(link: Link): boolean {
 
 /**
  * The two teammates for a star: the fixed pair, unless one is under test or gone. Then the rule: the
- * sturdiest melee unit and the median ranged attacker by damage per second, skipping the units under test.
+ * sturdiest melee unit and the median ranged attacker by damage per second, skipping the units under test
+ * and locked ones (a line still being made must not shift everyone else's numbers).
  */
 export function matesAt(ctx: GameCtx, stars: number, skip: readonly string[] = []): string[] {
   const fixed = FIXED_MATES[stars];
   if (fixed && fixed.every((id) => ctx.content.db.units[id] && !skip.includes(id))) return [...fixed];
-  const pool = players(ctx).filter((u) => u.stars === stars && !skip.includes(u.id));
+  const pool = players(ctx).filter((u) => u.unlocked && u.stars === stars && !skip.includes(u.id));
   const melee = pool
     .filter((u) => u.stats.range <= 1)
     .sort((a, b) => ehp(b) - ehp(a) || a.id.localeCompare(b.id));

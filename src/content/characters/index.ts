@@ -95,6 +95,7 @@ import lich from './barrow/lich';
 import archlich from './barrow/archlich';
 // The Elves.
 import swiftbow from './elves/swiftbow';
+import stalker from './elves/stalker';
 import thornweaver from './elves/thornweaver';
 
 export const characters: readonly CharacterDef[] = [
@@ -189,4 +190,5 @@ export const characters: readonly CharacterDef[] = [
   trebuchet,
   swiftbow,
   thornweaver,
+  stalker,
 ];
