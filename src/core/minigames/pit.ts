@@ -53,7 +53,8 @@ export function rollPit(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): Pit
     const [lo, hi] = r.weighted(p.rarityPairs.map((pair, i) => [pair, weights[i] ?? 0] as const));
     const base = playerUnitPool(ctx).filter((id) => {
       const rarity = ctx.content.db.units[id]?.rarity ?? 0;
-      return rarity >= lo && rarity <= hi;
+      // A line that stops below the table's stars would put a weaker fighter among equals.
+      return rarity >= lo && rarity <= hi && reaches(ctx, id, stars);
     });
     // At most two of any fighter, so no side can draft three alike and star one up.
     const fighters = r
@@ -64,6 +65,12 @@ export function rollPit(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): Pit
     const first: PitSide = r.chance(0.5) ? 'you' : 'them';
     return { game: 'pit', fighters, items, first };
   });
+}
+
+/** Whether a base unit's line goes up to `stars`. */
+function reaches(ctx: GameCtx, id: UnitId, stars: number): boolean {
+  const u = ctx.content.db.units[id];
+  return !!u && (u.stars >= stars || u.evolvesInto.some((to) => reaches(ctx, to, stars)));
 }
 
 /** A base unit evolved `stars - 1` times, along a path picked at random where it splits. */

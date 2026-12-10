@@ -20,18 +20,21 @@ describe('content', () => {
     expect(() => createGameCtx()).not.toThrow();
   });
 
-  it('has the act 1 roster: six lines each for the first three factions, nine for the Barrow Host (spec 0052)', () => {
+  it('has the act 1 roster: six lines each for the first three factions, nine for the Barrow Host (spec 0052), one for the Elves', () => {
     const commons = Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === 1);
     const per = (f: string): number => commons.filter((u) => u.faction === f).length;
-    expect([per('templars'), per('empire'), per('northmen'), per('barrow')]).toEqual([6, 6, 6, 9]);
-    expect(commons).toHaveLength(27);
+    expect([per('templars'), per('empire'), per('northmen'), per('barrow'), per('elves')]).toEqual([
+      6, 6, 6, 9, 1,
+    ]);
+    expect(commons).toHaveLength(28);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
-    // Each common upgrades one way, up to 3 stars.
+    // Each common upgrades one way, up to 3 stars (the Elves' later stars are not made yet).
+    const lines = commons.filter((u) => u.faction !== 'elves');
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
-      ).toHaveLength(commons.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(4);
+      ).toHaveLength(lines.length);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(5);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
@@ -39,7 +42,8 @@ describe('content', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
       const oneWay = ['templars', 'empire', 'northmen', 'barrow'].includes(u.faction);
-      const top = oneWay ? 3 : 4;
+      // The Elves' one line stops at 1 star until its evolutions are made.
+      const top = u.faction === 'elves' ? 1 : oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);
       for (const id of u.evolvesInto) {

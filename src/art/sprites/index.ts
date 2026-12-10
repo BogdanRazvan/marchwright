@@ -24,6 +24,7 @@ import { theraStatue } from './units/thera_statue';
 import { ironShogun } from './units/iron_shogun';
 import { squire } from './units/squire';
 import { crusader } from './units/crusader';
+import { swiftbow } from './units/swiftbow';
 import { footArcher } from './units/foot_archer';
 import { longbowmen } from './units/longbowmen';
 import { crossbowmen } from './units/crossbowmen';
@@ -113,6 +114,7 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   knight: knight,
   crusader: crusader,
   foot_archer: footArcher,
+  swiftbow,
   longbowmen: longbowmen,
   crossbowmen: crossbowmen,
   monk: monk,

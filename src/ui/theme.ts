@@ -29,6 +29,7 @@ export const factionColors: Record<string, string> = {
   empire: '#c0392b',
   northmen: '#5fa8d3',
   barrow: '#8fa874',
+  elves: '#62a548',
   robots: '#4f9a9c',
   rangers: '#4f8a3c',
   // Classes (spec 0030).

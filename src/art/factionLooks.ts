@@ -106,6 +106,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  elves: {
+    signature: 'Leaf and bow',
+    wears:
+      'Leaf green cloth and light leathers over a slight build, long pale hair and pointed ears, circlets, gold fittings. Bows first; no heavy plate and no furs.',
+    marks: [{ label: 'elven leaf green', test: wears('sylvan') }],
+    never: [
+      { label: 'plate armour', test: (k) => k.build === 'plate' },
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
+    ],
+    pending: [],
+  },
 };
 
 /** Sprites drawn by hand before the kit (spec 0026 pilots): no kit look to check. */

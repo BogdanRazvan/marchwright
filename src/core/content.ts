@@ -146,7 +146,6 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         `unit ${key}: a ${u.stars} star player unit needs an upgrade (or lineEnds, if its line stops here)`,
       );
     if (u.lineEnds && u.evolvesInto.length > 0) p.push(`unit ${key}: lineEnds but it has an upgrade`);
-    if (u.lineEnds && u.stars < 2) p.push(`unit ${key}: a line must reach at least 2 stars`);
     if (!(u.cost > 0)) p.push(`unit ${key}: cost must be positive`);
     for (const to of u.evolvesInto) {
       const t = db.units[to];

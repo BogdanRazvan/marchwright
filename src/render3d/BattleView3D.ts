@@ -499,6 +499,7 @@ const STATUS_COLOR: Record<string, string> = {
   frost: '#9fd6f5',
   taunt: '#d65a4a',
   stealth: '#9a8fb0',
+  prey: '#62a548',
 };
 
 /** Model opacity while stealthed. */

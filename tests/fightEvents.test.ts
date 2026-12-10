@@ -189,7 +189,7 @@ describe('who the traveler is (spec 0095)', () => {
     const factions = new Set(travelerPool(gameCtx).map((u) => db[u]?.faction));
     const all = new Set(
       Object.values(db)
-        .filter((u) => u.pool === 'player')
+        .filter((u) => u.unlocked && u.pool === 'player')
         .map((u) => u.faction),
     );
     expect(factions).toEqual(all);

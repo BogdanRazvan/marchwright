@@ -93,6 +93,8 @@ import plagueLord from './barrow/plague_lord';
 import necromancer from './barrow/necromancer';
 import lich from './barrow/lich';
 import archlich from './barrow/archlich';
+// The Elves.
+import swiftbow from './elves/swiftbow';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -184,4 +186,5 @@ export const characters: readonly CharacterDef[] = [
   ballista,
   catapult,
   trebuchet,
+  swiftbow,
 ];

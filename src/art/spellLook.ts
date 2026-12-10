@@ -175,6 +175,8 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   soul_rend: { color: '#6a4a9a', prop: null, mark: 'wave' },
   plague_flask: { color: '#6f9a1e', prop: 'flask', mark: 'splat' },
   raise_champion: { color: '#4a3570', prop: null, mark: 'rune' },
+  // Elves.
+  swift_volley: { color: '#6aa83a', prop: 'arrows', mark: 'line' },
 };
 
 const SIGN_KEYS = Object.keys(SIGNS).sort((a, b) => b.length - a.length);
@@ -208,6 +210,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   northmen: 'frost',
   // The Barrow Host (spec 0050): the cold of the grave.
   barrow: 'shadow',
+  elves: 'nature',
   robots: 'tech',
   rangers: 'nature',
 };
@@ -222,6 +225,7 @@ const DOT_SCHOOL: Readonly<Record<string, School>> = {
 /** Where the data alone doesn't say enough (a wind arrow, a meteor storm, a lance of light...). */
 const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'delivery'>>>> = {
   gale_arrow: { school: 'wind' },
+  swift_volley: { delivery: 'missile' },
   // Eastern Dynasty (spec 0013): a shinobi vanishes, the monks' strikes shine, a samurai shoves.
   vanish: { delivery: 'veil' },
   flurry: { school: 'holy', delivery: 'flurry' },

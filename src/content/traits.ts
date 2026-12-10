@@ -116,6 +116,51 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Elves hunt as a pack: their arrows mark prey and the whole team brings it down. One line so far,
+  // so the bonus can't switch on yet; its numbers want `npm run factions` once there are two.
+  elves: {
+    id: 'elves',
+    kind: 'faction',
+    name: 'Elves',
+    blurb: 'They choose one prey, and the whole pack brings it down.',
+    thresholds: [
+      tier({
+        count: 2,
+        appliesTo: 'allAllies',
+        description:
+          'Elven attacks mark prey for {memberTriggers.0.steps.0.effects.0.buff.durationSec}s. Your attacks on prey deal {0.0.0} extra.',
+        triggers: [
+          {
+            trigger: 'onAttackHit',
+            targetHas: 'prey',
+            steps: [
+              {
+                target: { kind: 'eventTarget' },
+                effects: [
+                  {
+                    type: 'damage',
+                    damageType: 'physical',
+                    amount: { pct: { of: 'selfAttackDamage', value: 40 } },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        memberTriggers: [
+          {
+            trigger: 'onAttackHit',
+            steps: [
+              {
+                target: { kind: 'eventTarget' },
+                effects: [{ type: 'buff', buff: { id: 'prey', durationSec: 3, stacking: 'refresh' } }],
+              },
+            ],
+          },
+        ],
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',
@@ -220,8 +265,7 @@ export const traits: Record<string, TraitDef> = {
       tier({
         count: 2,
         appliesTo: 'allAllies',
-        description:
-          'Your units have a {stats.flat.doubleCastChance%} chance to cast their skill twice.',
+        description: 'Your units have a {stats.flat.doubleCastChance%} chance to cast their skill twice.',
         stats: { flat: { doubleCastChance: 0.6 } },
       }),
       tier({

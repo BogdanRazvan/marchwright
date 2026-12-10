@@ -58,7 +58,7 @@ export function rollFightEvent(
  */
 export function travelerPool(ctx: GameCtx): UnitId[] {
   return Object.values(ctx.content.db.units)
-    .filter((u) => u.pool === 'player' && u.stars === 1)
+    .filter((u) => u.unlocked && u.pool === 'player' && u.stars === 1)
     .map((u) => u.id)
     .sort();
 }

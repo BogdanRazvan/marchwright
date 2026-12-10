@@ -108,6 +108,13 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('circle', 'cx="40" cy="40" r="6"', darken(c, 0.6), 1.5) +
     shape('circle', 'cx="60" cy="40" r="6"', darken(c, 0.6), 1.5) +
     line('M42 58V66M50 58V66M58 58V66', darken(c, 0.5), 2),
+  // Elves: a drawn bow, its arrow pointing up through a leaf.
+  elves: (c) =>
+    shape('path', 'd="M50 8C76 30 78 56 50 80C22 56 24 30 50 8Z"', darken(c, 0.25), 2) +
+    inkedLine('M12 52C22 88 78 88 88 52', lighten(c, 0.2), 5) +
+    line('M12 52L50 92L88 52', lighten(c, 0.6), 1.5) +
+    inkedLine('M50 92V26', lighten(c, 0.55), 3) +
+    shape('polygon', 'points="50,14 41,32 59,32"', lighten(c, 0.6), 1.5),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

@@ -3507,3 +3507,18 @@ nothing was won or lost. The inn's columns line up, and the excursion panel no l
 
 Sim, 500 runs after: win rate 41.0%; act 1 cleared 51.4%; act 2 cleared, of those who reached it, 79.8%. These
 match the last recorded figures.
+
+## Change: Elves, and the Swiftbow (2026-12-10)
+
+A fifth faction, built around a hunting pack: elven attacks mark prey for 3 seconds, and the whole team's
+attacks on prey deal 40% of attack damage extra. It needs 2 elves. Measured with a stand-in second elf
+(the Foot Archer), since the faction has one unit: 20% was worth 1.5% team power a slot, 40% is 4.0%
+(band 3 to 5.5%).
+
+The Swiftbow is its first common: 2 attacks a second (the next fastest common is 0.9), ramping 35% on one
+target, and a cast of four extra arrows. A ranged shot takes 0.5s, so attack speed past about 2.78 does
+nothing; the full ramp stops just short. Power against its cost peers: -0.44 at 22 attack damage and 480
+health, -0.08 at 28 and 540.
+
+It is locked out of runs until it can evolve. In the pool as a dead end, the sim (500 runs) went from 41.0%
+to 32.2% wins. The content check that a line reaches 2 stars is gone; the pit only drafts lines that reach its stars.
