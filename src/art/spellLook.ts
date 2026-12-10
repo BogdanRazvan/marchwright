@@ -176,6 +176,7 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   plague_flask: { color: '#6f9a1e', prop: 'flask', mark: 'splat' },
   raise_champion: { color: '#4a3570', prop: null, mark: 'rune' },
   // Elves.
+  loose_the_boars: { color: '#8a5a30', prop: 'arrows', mark: 'dashes' },
   mercy_shot: { color: '#a8403a', prop: 'arrows', mark: 'line' },
   strangleroot: { color: '#3f7030', prop: null, mark: 'crack' },
   swift_volley: { color: '#6aa83a', prop: 'arrows', mark: 'line' },

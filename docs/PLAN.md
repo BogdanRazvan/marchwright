@@ -3536,3 +3536,15 @@ The Elves' third unit, a common archer with a new targeting rule, `lowestHp`: be
 enemy in reach with the least health. Its reach is 6 so that is most of the board. Mercy Shot hits 100% harder
 under half health, and each kill gives 35 mana. Power against its cost peers: -0.03. Locked out of runs like
 the other Elves. The star power tool now picks its stand-in teammates from unlocked units only.
+
+## Change: Boarcaller (2026-12-11)
+
+The Elves' first unique, an archer who starts each fight with two wild boars (Tusk and Thorn, they never come
+back). Loose the Boars shoots the target for 160% attack damage, and the boars hit 40% harder for 4 seconds. The
+boars are elves, so they mark prey once the pack is on, but a summon never counts toward it. The boar is the
+first hand made four legged fighter sprite.
+
+Power against the cost 3 units, before and after tuning: +1.26 with 480 health and 40 attack damage beside
+750 health boars; +0.23 with 320 and 22 beside boars of 600 health, 25 armor and 38 attack damage. The weight
+is in the boars: on his own he is the frailest unique. Rarity ladder: no breaks. Locked out of runs like the
+other Elves.

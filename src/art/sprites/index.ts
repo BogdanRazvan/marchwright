@@ -25,6 +25,8 @@ import { ironShogun } from './units/iron_shogun';
 import { squire } from './units/squire';
 import { crusader } from './units/crusader';
 import { stalker } from './units/stalker';
+import { boarcaller } from './units/boarcaller';
+import { wildBoar } from './units/wild_boar';
 import { thornweaver } from './units/thornweaver';
 import { swiftbow } from './units/swiftbow';
 import { footArcher } from './units/foot_archer';
@@ -119,6 +121,8 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   swiftbow,
   thornweaver,
   stalker,
+  boarcaller,
+  wild_boar: wildBoar,
   longbowmen: longbowmen,
   crossbowmen: crossbowmen,
   monk: monk,

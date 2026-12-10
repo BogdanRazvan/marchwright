@@ -120,8 +120,8 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   },
 };
 
-/** Sprites drawn by hand before the kit (spec 0026 pilots): no kit look to check. */
-export const HAND_DRAWN: ReadonlySet<string> = new Set(['genin', 'marshal']);
+/** Hand made sprites (the spec 0026 pilots, the four legged boar): no kit look to check. */
+export const HAND_DRAWN: ReadonlySet<string> = new Set(['genin', 'marshal', 'wild_boar']);
 
 /**
  * The faction mark machines carry (spec 0047): they wear no kit, so their banner is their sign. The

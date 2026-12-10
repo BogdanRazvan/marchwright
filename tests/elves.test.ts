@@ -3,7 +3,7 @@ import { teamTraits } from '../src/core';
 import { contentDb } from '../src/content';
 import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
 
-/** The Elves: a hunting pack, the Swiftbow, the Thornweaver and the Stalker. */
+/** The Elves: a hunting pack, the Swiftbow, the Thornweaver, the Stalker and the Boarcaller. */
 const units = contentDb.units;
 const still = { bonus: { flat: { moveSpeed: -100 } } };
 const noMana = { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } };
@@ -147,6 +147,54 @@ describe('Stalker', () => {
       }
     }
     expect(switches).toBeGreaterThan(0);
+  });
+});
+
+describe('Boarcaller', () => {
+  const boars = (r: ReturnType<typeof battle>) =>
+    eventsOf(r, 'unitSpawned').filter((e) => e.def === 'wild_boar');
+
+  it('is a unique elf marksman, out of runs for now', () => {
+    const u = units.boarcaller!;
+    expect([u.faction, u.class, u.stars, u.cost, u.unlocked]).toEqual(['elves', 'marksman', 1, 3, false]);
+    expect(units.wild_boar?.pool).toBe('summon');
+  });
+
+  it('starts with two boars, which never come back', () => {
+    const r = battle([setup('boarcaller', 3, 6)], [setup('marshal', 3, 3), setup('marshal', 4, 3)], 2);
+    const spawned = boars(r);
+    expect(spawned.map((e) => [e.team, e.tick])).toEqual([
+      ['player', 0],
+      ['player', 0],
+    ]);
+    const dead = eventsOf(r, 'unitDied').map((e) => e.uid);
+    expect(spawned.some((b) => dead.includes(b.uid))).toBe(true);
+  });
+
+  it('casting drives on the boars, and only the boars', () => {
+    const r = battle(
+      [setup('boarcaller', 3, 6), setup('swiftbow', 2, 6, noMana)],
+      [setup('t_dummy', 3, 3, still)],
+    );
+    const loosed = eventsOf(r, 'statusApplied').filter((e) => e.status === 'loosed');
+    const pack = boars(r).map((b) => b.uid);
+    expect(loosed.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(loosed.map((e) => e.uid))).toEqual(new Set(pack));
+  });
+
+  it('its boars mark prey once two elves stand, but do not count as elves themselves', () => {
+    const run = (mate: string) =>
+      battle(
+        [setup('boarcaller', 3, 6, noMana), setup(mate, 2, 6, noMana)],
+        [setup('marshal', 3, 3), setup('marshal', 4, 3)],
+        3,
+      );
+    const byBoar = (r: ReturnType<typeof battle>) => {
+      const pack = new Set(boars(r).map((b) => b.uid));
+      return eventsOf(r, 'statusApplied').filter((e) => e.status === 'prey' && pack.has(e.source)).length;
+    };
+    expect(byBoar(run('swiftbow'))).toBeGreaterThan(0);
+    expect(byBoar(run('squire'))).toBe(0);
   });
 });
 
