@@ -278,6 +278,8 @@ export type BattleEvent =
       readonly tick: number;
       readonly uid: BattleUid;
       readonly killer: BattleUid | null;
+      /** It did not fall: it left the field (spec 0112, a pilot back in his machine). */
+      readonly left?: true;
     }
   | { readonly type: 'unitRevived'; readonly tick: number; readonly uid: BattleUid; readonly hp: number }
   | { readonly type: 'overtimeStarted'; readonly tick: number }

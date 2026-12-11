@@ -109,6 +109,16 @@ export interface PassiveDef {
   readonly catches?: Scalar;
   /** Run on an ally when it is set down after a catch (the catcher owns them; the ally is the event target). */
   readonly onCatch?: readonly EffectStep[];
+  /**
+   * Eject (spec 0112, the Steam Knight): when it dies, `unit` takes its place (no items, no cell slot) and
+   * keeps its side in the fight; `steps` run as that unit's. With `rebuild`, after `sec` alive that unit
+   * climbs back into the machine at `hpPct`% health, once a fight.
+   */
+  readonly eject?: {
+    readonly unit: UnitId;
+    readonly steps?: readonly EffectStep[];
+    readonly rebuild?: { readonly sec: number; readonly hpPct: number };
+  };
   /** Run when damage breaks a shield this unit made (spec 0112); the shielded unit is the event target. */
   readonly onShieldBreak?: readonly EffectStep[];
   /**

@@ -135,7 +135,7 @@ interface Unit {
   readonly permMods: readonly StatMods[];
   readonly meleeLocked: boolean;
   /** Index in its team's setup list (spec 0059 step 4); absent for units made mid fight. */
-  readonly setup?: number;
+  setup?: number | undefined;
   stats: Stats;
   cell: Cell;
   alive: boolean;
@@ -158,6 +158,10 @@ interface Unit {
   ward: boolean;
   /** Allies it can still catch this fight (spec 0044, the Valkyrie line). */
   catchesLeft: number;
+  /** Threw its pilot out, or is the pilot (spec 0112): the machine, and when he is done rebuilding it. */
+  machine: UnitId | null;
+  rebuildAt: number;
+  rebuiltOnce: boolean;
   /** Whose effect summoned it (spec 0112): the one its `onSummonDeath` goes to. */
   maker: Unit | null;
   /** Underground (spec 0112): off the grid and lifted until it digs up. */
@@ -693,6 +697,9 @@ class Battle {
           ? Math.max(0, Math.round(atLevel(def.passive.catches, def.stars)))
           : 0,
       caught: false,
+      machine: null,
+      rebuildAt: -1,
+      rebuiltOnce: false,
       maker: null,
       tunnel: null,
       undergroundTicks: 0,
@@ -961,7 +968,11 @@ class Battle {
         survived: u.alive,
         // A unit still standing keeps at least 1%: 0 means it fell (spec 0059 step 4).
         hpEnd: u.alive
-          ? Math.max(1, Math.min(100, Math.round((100 * Math.max(0, u.hp)) / this.maxHp(u))))
+          ? Math.max(
+              1,
+              // A pilot out of his machine (spec 0112) counts as a quarter of it.
+              Math.min(100, Math.round(((u.machine ? 25 : 100) * Math.max(0, u.hp)) / this.maxHp(u))),
+            )
           : 0,
         ...(u.setup !== undefined ? { setup: u.setup } : {}),
       })),
@@ -989,6 +1000,10 @@ class Battle {
       // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
       if (u.tunnel) this.dig(u, u.tunnel);
       else if (u.liftedUntil === t && u.liftedBy) this.land(u);
+      if (u.rebuildAt >= 0 && t >= u.rebuildAt) {
+        this.rebuild(u);
+        continue;
+      }
       if (u.standEndsAt === t) this.endLastStand(u);
       if (u.downUntil === t) this.standUp(u);
       if (u.etherealUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'ethereal' });
@@ -2494,7 +2509,18 @@ class Battle {
         return 0;
       }
       case 'knockback': {
-        const pushed = this.knockback(owner, target, Math.round(atLevel(e.cells, owner.level)));
+        const cells = Math.round(atLevel(e.cells, owner.level));
+        const from = target.cell;
+        const pushed = this.knockback(owner, target, cells);
+        if (e.slam && target.alive && cheb(from, target.cell) < cells) {
+          // It stopped short: did it hit one of its own (spec 0112)?
+          const x = target.cell.x + Math.sign(from.x - owner.cell.x);
+          const y = target.cell.y + Math.sign(from.y - owner.cell.y);
+          const into = inBounds(x, y) ? this.grid.get(cellKey({ x, y })) : undefined;
+          if (into && into !== target && into.team !== owner.team)
+            for (const v of [target, into])
+              for (const f of e.slam) if (v.alive) this.apply(owner, v, f, pc, prevDamage);
+        }
         if (!pushed && e.stunIfBlocked !== undefined && target.alive)
           this.apply(owner, target, { type: 'stun', durationSec: e.stunIfBlocked }, pc, prevDamage);
         return 0;
@@ -3178,6 +3204,43 @@ class Battle {
     for (const a of this.alliesOf(u))
       if (a !== u)
         this.fire(a, 'onAllyDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
+    this.eject(u);
+  }
+
+  /** The machine breaks and its pilot leaps out beside the wreck (spec 0112). */
+  eject(u: Unit): void {
+    const out = u.def.passive?.eject;
+    const cell = out && this.freeNear(u.cell);
+    if (!out || !cell) return;
+    const pilot = this.makeUnit(u.team, { def: out.unit, items: [], cell }, u.summoned);
+    this.takeOver(u, pilot);
+    pilot.machine = u.def.id;
+    pilot.readyAt = this.tick + this.sec(0.5);
+    if (out.rebuild && !u.rebuiltOnce) pilot.rebuildAt = this.tick + this.sec(out.rebuild.sec);
+    this.runSteps(pilot, out.steps ?? [], { cause: 'trait', depth: 1 });
+  }
+
+  /** The pilot climbs back into his machine (spec 0112): he leaves the field, it stands up in his place. */
+  rebuild(u: Unit): void {
+    const def = u.machine ? this.ctx.content.db.units[u.machine] : undefined;
+    const spec = def?.passive?.eject?.rebuild;
+    if (!def || !spec) return;
+    u.alive = false;
+    this.grid.delete(cellKey(u.cell));
+    this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: null, left: true });
+    for (const b of this.bombs.filter((x) => x.on === u)) this.burstBomb(b);
+    const cell = this.freeNear(u.cell) ?? u.cell;
+    const m = this.makeUnit(u.team, { def: def.id, items: [], cell, hpPct: spec.hpPct }, u.summoned);
+    this.takeOver(u, m);
+    m.rebuiltOnce = true;
+  }
+
+  /** `to` stands in for `from` from here on: for the report's lineup slot, and whether it can rise. */
+  takeOver(from: Unit, to: Unit): void {
+    to.setup = from.setup;
+    from.setup = undefined;
+    to.risen = from.risen;
+    to.facing = from.facing;
   }
 
   /** Down as a bone pile or phylactery (spec 0052). */
@@ -3307,6 +3370,7 @@ class Battle {
         !o.summoned &&
         !o.risen &&
         !o.raised &&
+        !o.def.passive?.eject &&
         o.stats.hitsToBreak <= 0 &&
         !this.bossIds.has(o.def.id),
     );
@@ -3333,7 +3397,8 @@ class Battle {
    * marked victim rises on his side, and a Gravedigger near the death raises a minion.
    */
   riseFrom(u: Unit): void {
-    if (u.summoned || u.risen) return;
+    // A broken machine leaves no corpse (spec 0112).
+    if (u.summoned || u.risen || u.def.passive?.eject) return;
     const t = this.tick;
     // Unrest.
     const rule = this.rise[u.team];
@@ -3372,8 +3437,8 @@ class Battle {
     return this.raiseAt(team, def, at, from, this.rise[team]?.skeletonBonusPct ?? 0);
   }
 
-  /** `raise` with an explicit health and attack damage change in % (spec 0052: a Lich's champion). */
-  raiseAt(team: Team, def: UnitId, at: Cell, from: Unit, pct: number): Unit | null {
+  /** The free cell nearest `at` on its side of a siege wall (ties by row, then column). */
+  freeNear(at: Cell): Cell | null {
     let best: Cell | null = null;
     let bestD = Infinity;
     for (let y = 0; y < BOARD_H; y++)
@@ -3385,6 +3450,12 @@ class Battle {
           bestD = d;
         }
       }
+    return best;
+  }
+
+  /** `raise` with an explicit health and attack damage change in % (spec 0052: a Lich's champion). */
+  raiseAt(team: Team, def: UnitId, at: Cell, from: Unit, pct: number): Unit | null {
+    const best = this.freeNear(at);
     if (!best) return null;
     const setup: BattleUnitSetup = {
       def,

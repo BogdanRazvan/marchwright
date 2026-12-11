@@ -185,6 +185,7 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   // Deepforge Dwarves.
   rivet: { color: '#c9853e', prop: null, mark: 'enso' },
   short_fuse: { color: '#e0561b', prop: null, mark: null },
+  piston: { color: '#e0561b', prop: null, mark: 'splat' },
   clockwork: { color: '#c9853e', prop: null, mark: 'enso' },
   both_barrels: { color: '#d07a24', prop: null, mark: 'splat' },
 };

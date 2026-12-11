@@ -42,9 +42,13 @@ import {
   sapper,
   thunderer,
   thunderlord,
+  steamPilot,
+  steamPilotIron,
+  steamPilotLord,
   tinkerer,
 } from './units/dwarves';
 import { clockworkTurret, grandTurret, repeaterTurret } from './units/turrets';
+import { ironJuggernaut, steamKnight, steamLord } from './units/steam_knights';
 import { dwarfCannon } from './units/dwarf_cannon';
 import { swiftbow } from './units/swiftbow';
 import { footArcher } from './units/foot_archer';
@@ -158,6 +162,12 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   clockwork_turret: clockworkTurret,
   repeater_turret: repeaterTurret,
   grand_turret: grandTurret,
+  steam_knight: steamKnight,
+  steam_lord: steamLord,
+  iron_juggernaut: ironJuggernaut,
+  steam_pilot: steamPilot,
+  steam_pilot_lord: steamPilotLord,
+  steam_pilot_iron: steamPilotIron,
   dwarf_cannon: dwarfCannon,
   longbowmen: longbowmen,
   crossbowmen: crossbowmen,

@@ -117,6 +117,12 @@ import grandArtificer from './dwarves/grand_artificer';
 import clockworkTurret from './dwarves/clockwork_turret';
 import repeaterTurret from './dwarves/repeater_turret';
 import grandTurret from './dwarves/grand_turret';
+import steamKnight from './dwarves/steam_knight';
+import steamLord from './dwarves/steam_lord';
+import ironJuggernaut from './dwarves/iron_juggernaut';
+import steamPilot from './dwarves/steam_pilot';
+import steamPilotLord from './dwarves/steam_pilot_lord';
+import steamPilotIron from './dwarves/steam_pilot_iron';
 import dwarfCannon from './dwarves/dwarf_cannon';
 
 export const characters: readonly CharacterDef[] = [
@@ -231,5 +237,11 @@ export const characters: readonly CharacterDef[] = [
   clockworkTurret,
   repeaterTurret,
   grandTurret,
+  steamKnight,
+  steamLord,
+  ironJuggernaut,
+  steamPilot,
+  steamPilotLord,
+  steamPilotIron,
   dwarfCannon,
 ];

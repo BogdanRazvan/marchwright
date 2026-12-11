@@ -4487,6 +4487,20 @@ export class BattleView3D {
         u.stacks.clear();
         u.shield = 0;
         this.updateBars(u);
+        // Back into his machine (spec 0112): gone, in a puff of steam, not dead.
+        if (e.left) {
+          u.group.visible = false;
+          if (fx)
+            this.fx.particlesAt(this.chest(u), '#e8e2d8', now, {
+              count: 24,
+              spread: 0.35,
+              speed: 0.4,
+              rise: 1,
+              life: 0.9,
+              size: 0.18,
+            });
+          return;
+        }
         // The killing blow decides the fall: thrown back from the front, crumpling forward from
         // behind or with nobody to blame. The body turns so it falls straight away from its killer.
         const killer = this.units.get(e.killer ?? u.lastFrom ?? -1);

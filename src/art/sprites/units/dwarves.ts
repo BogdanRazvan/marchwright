@@ -399,3 +399,57 @@ export const grandArtificer = dwarf({
     heapHead: 'umber',
   },
 });
+
+export const steamPilot = dwarf({
+  unit: 'steam_pilot',
+  build: 'light',
+  weapon: 'wrench',
+  style: 'melee',
+  ...head(BANDANA, MUSTACHE),
+  colours: {
+    ...base,
+    armour: 'umber',
+    legs: 'darkSteel',
+    garb: 'leather',
+    skin: 'skinLight',
+    hair: 'hairBrown',
+    headwear: 'crimson',
+    heapHead: 'hairBrown',
+  },
+});
+
+export const steamPilotLord = dwarf({
+  unit: 'steam_pilot_lord',
+  build: 'light',
+  weapon: 'wrench',
+  style: 'melee',
+  ...head(CAP, FULL),
+  colours: {
+    ...base,
+    armour: 'leather',
+    legs: 'darkSteel',
+    garb: 'leather',
+    skin: 'skinTan',
+    hair: 'rust',
+    headwear: 'steel',
+    heapHead: 'steel',
+  },
+});
+
+export const steamPilotIron = dwarf({
+  unit: 'steam_pilot_iron',
+  build: 'light',
+  weapon: 'wrench',
+  style: 'melee',
+  ...head(CREST, LONG),
+  colours: {
+    ...base,
+    armour: 'brass',
+    legs: 'darkSteel',
+    garb: 'leather',
+    skin: 'skinTan',
+    hair: 'hairGrey',
+    headwear: 'brass',
+    heapHead: 'brass',
+  },
+});

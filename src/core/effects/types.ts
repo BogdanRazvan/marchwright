@@ -212,9 +212,15 @@ export type Effect =
     }
   /**
    * Push the target `cells` cells straight away from the owner, as far as free cells allow. With
-   * `stunIfBlocked`, a target that can't be pushed at all is stunned that long instead.
+   * `stunIfBlocked`, a target that can't be pushed at all is stunned that long instead. `slam` (spec 0112)
+   * lands on both when the push drives the target into another enemy of the owner.
    */
-  | { readonly type: 'knockback'; readonly cells: Scalar; readonly stunIfBlocked?: Scalar }
+  | {
+      readonly type: 'knockback';
+      readonly cells: Scalar;
+      readonly stunIfBlocked?: Scalar;
+      readonly slam?: readonly Effect[];
+    }
   /**
    * Drag the target up to `cells` cells straight toward the owner, through free cells, stopping at the
    * first one taken (the Harpooner's harpoon, spec 0039). A bleeding target bleeds for each cell.

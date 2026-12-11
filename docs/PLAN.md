@@ -3622,3 +3622,19 @@ gives him mana; from two stars it also bursts. The engine gains `max` and `full`
 With a fourth line the dwarves reach their trait more often, which lifted the Sapper to +0.26 and the Master of
 Mines to +0.27: health 700 to 650 (+0.16) and 2350 to 2200 (+0.22). Trait: 5.3% a slot at 3+, 4.4% at 5+, no change.
 Rarity ladder: no breaks. Bot win rate: 27.4% to 29.2%.
+
+## Change: Steam Knight (2026-12-11)
+
+The first line of the dwarves' stage three (spec 0112): the Steam Knight, the Steam Lord and the Iron Juggernaut, a
+unique vanguard line. Piston Punch pushes the target up to 3 cells, and a slam into another enemy hurts and stuns
+both. When the machine breaks its pilot fights on with a wrench. The engine gains `slam` on `knockback` and `eject`
+(with `rebuild`) on a passive.
+
+| Power against cost peers | Before | Tuned |
+|---|---|---|
+| Steam Knight | -0.43 | -0.05 (health 820 to 960, attack damage 62 to 72; pilot 330 to 400, 48 to 56) |
+| Steam Lord | -0.31 | -0.12 (health 1800 to 2000, attack damage 135 to 148; pilot health 720 to 800) |
+| Iron Juggernaut | -0.16 | -0.13 (health 3500 to 3650) |
+
+Trait: 5.3% a slot at 3+, 4.8% at 5+, both inside the band. Rarity ladder: no breaks, no link under the floor. Bot
+win rate: 29.2% to 29.8%.

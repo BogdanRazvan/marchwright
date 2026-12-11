@@ -365,3 +365,98 @@ describe('Tinkerer', () => {
     }
   });
 });
+
+describe('Steam Knight', () => {
+  const punch = { bonus: { flat: { startingMana: 1000, moveSpeed: -100 } } };
+  const tps = ctx.config.battle.ticksPerSecond;
+  const brute = { bonus: { flat: { attackDamage: 4000, moveSpeed: -100 } } };
+
+  it('punches its target back three cells', () => {
+    const r = battle([setup('steam_knight', 3, 4, punch)], [setup('t_dummy', 3, 3)]);
+    const me = uidOf(r, 'steam_knight');
+    const push = eventsOf(r, 'unitMoved').find((e) => e.forced)!;
+    expect([push.from, push.to]).toEqual([
+      { x: 3, y: 3 },
+      { x: 3, y: 0 },
+    ]);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stun' && e.source === me)).toBe(false);
+  });
+
+  it('hurts and stuns both when the target slams into another enemy, moved or not', () => {
+    for (const [near, far] of [
+      [3, 1],
+      [3, 2],
+    ] as const) {
+      const r = battle(
+        [setup('steam_knight', 3, 4, punch)],
+        [
+          setup('t_dummy', 3, near),
+          setup('t_frail', 3, far, { bonus: { flat: { maxHp: 5000, moveSpeed: -100 } } }),
+        ],
+      );
+      const me = uidOf(r, 'steam_knight');
+      const stuns = eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.source === me);
+      const first = stuns.filter((e) => e.tick === stuns[0]!.tick);
+      expect(first.map((e) => e.uid).sort()).toEqual(
+        [uidOf(r, 't_dummy', 'enemy'), uidOf(r, 't_frail', 'enemy')].sort(),
+      );
+      expect(first[0]!.untilTick! - first[0]!.tick).toBe(tps);
+      const hurt = new Set(
+        eventsOf(r, 'damage')
+          .filter((e) => e.source === me && e.tick === first[0]!.tick)
+          .map((e) => e.target),
+      );
+      expect(hurt.size).toBe(2);
+    }
+  });
+
+  it('ejects his pilot, who keeps the side in the fight and is beaten once more', () => {
+    const r = battle([setup('steam_knight', 3, 4)], [setup('t_striker', 3, 3, brute)]);
+    const died = eventsOf(r, 'unitDied').find((e) => e.uid === uidOf(r, 'steam_knight'))!;
+    const pilot = eventsOf(r, 'unitSpawned').find((e) => e.def === 'steam_pilot')!;
+    expect([pilot.tick, pilot.team]).toEqual([died.tick, 'player']);
+    const out = eventsOf(r, 'unitDied').find((e) => e.uid === pilot.uid)!;
+    expect(out.tick).toBeGreaterThan(died.tick);
+    expect(eventsOf(r, 'battleEnded')[0]!.tick).toBe(out.tick);
+    expect(r.winner).toBe('enemy');
+  });
+
+  it('counts as standing, hurt, when only his pilot is left', () => {
+    const r = battle(
+      [setup('steam_knight', 3, 4, { bonus: { pct: { maxHp: -99 } } })],
+      [
+        setup('t_striker', 3, 3, {
+          bonus: { flat: { attackDamage: -1000, moveSpeed: -100 }, pct: { maxHp: -60 } },
+        }),
+      ],
+    );
+    const row = r.stats.find((s) => s.setup === 0 && s.team === 'player')!;
+    if (eventsOf(r, 'unitSpawned').some((e) => e.def === 'steam_pilot') && r.winner === 'player') {
+      expect(row.def).toBe('steam_pilot');
+      expect(row.hpEnd).toBeLessThanOrEqual(25);
+    }
+    expect(r.stats.filter((s) => s.setup === 0 && s.team === 'player')).toHaveLength(1);
+  });
+
+  it('from two stars the landing stuns; at three he rebuilds the machine, once', () => {
+    const r = battle(
+      [setup('iron_juggernaut', 3, 5), setup('t_dummy', 0, 7)],
+      [setup('t_striker', 3, 4 - 1, { bonus: { flat: { attackDamage: 3000 }, pct: { attackSpeed: -70, maxHp: 900 } } })],
+    );
+    const pilots = eventsOf(r, 'unitSpawned').filter((e) => e.def === 'steam_pilot_iron');
+    expect(pilots.length).toBeGreaterThan(0);
+    const me = pilots[0]!;
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stun' && e.tick === me.tick)).toBe(true);
+    const tough = battle(
+      [setup('iron_juggernaut', 3, 5, { bonus: { pct: { maxHp: -99 } } }), setup('t_dummy', 0, 7)],
+      [setup('t_striker', 3, 3, { bonus: { flat: { attackDamage: 1 }, pct: { maxHp: 900 } } })],
+    );
+    const machines = eventsOf(tough, 'unitSpawned').filter((e) => e.def === 'iron_juggernaut');
+    const left = eventsOf(tough, 'unitDied').filter((e) => e.left);
+    expect([machines.length, left.length]).toEqual([2, 1]);
+    expect(machines[1]!.tick).toBe(left[0]!.tick);
+    expect(machines[1]!.hp! / machines[1]!.maxHp).toBeCloseTo(0.3, 1);
+    const first = eventsOf(tough, 'unitSpawned').find((e) => e.def === 'steam_pilot_iron')!;
+    expect(left[0]!.tick - first.tick).toBe(6 * tps);
+  });
+});

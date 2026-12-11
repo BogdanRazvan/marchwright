@@ -180,6 +180,12 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       p.push(`unit ${key}: a ${u.stars} star unit cannot evolve further`);
     if (u.passive) {
       checkTriggers(`unit ${key} passive`, u.passive.triggers);
+      const out = u.passive.eject;
+      if (out) {
+        if (db.units[out.unit]?.pool !== 'summon')
+          p.push(`unit ${key} passive: ejects ${out.unit}, which is not a unit in the 'summon' pool`);
+        if (out.steps) checkSteps(`unit ${key} eject`, out.steps);
+      }
       const r = renderTemplate(u.passive.description, u.passive, 'triggers', opts);
       if (!r.ok) p.push(`unit ${key} passive: ${r.error}`);
       for (const k of unknownMarks(u.passive.description))
