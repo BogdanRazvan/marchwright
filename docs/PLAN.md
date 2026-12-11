@@ -3560,3 +3560,8 @@ The Bladedancer is a rare blade with two swords: dodges 30% of attacks, and a do
 strike (`fromMelee` now also filters `onDodge`). Whirling Blades cuts every adjacent enemy for 150% and adds 30%
 dodge for 3 seconds. Power against cost 2: +0.11. A second sword is no longer a mark of the Eastern Dynasty, whose
 units only ever carry a second knife. Rarity ladder: no breaks.
+
+## Change: Oakheart, legendary (2026-12-11)
+
+The Oakheart is a legendary, not a unique: cost 4, up from 3. Health 1250 to 1600, attack damage 85 to 110. Power
+against the cost 4 units: +0.15. Rarity ladder: -1%, level with the Ice Priest, no breaks.

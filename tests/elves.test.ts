@@ -255,11 +255,11 @@ describe('Bladedancer', () => {
 });
 
 describe('Oakheart', () => {
-  it('is the toughest and slowest of the 1 star uniques', () => {
+  it('is the toughest and slowest of the 1 star legendaries', () => {
     const u = units.oakheart!;
-    expect([u.faction, u.class, u.cost]).toEqual(['elves', 'vanguard', 3]);
+    expect([u.faction, u.class, u.cost]).toEqual(['elves', 'vanguard', 4]);
     for (const o of Object.values(units))
-      if (o.pool === 'player' && o.stars === 1 && o.cost === 3 && o.id !== u.id) {
+      if (o.pool === 'player' && o.stars === 1 && o.cost === 4 && o.id !== u.id) {
         expect(u.stats.maxHp, o.id).toBeGreaterThan(o.stats.maxHp);
         expect(u.stats.armor, o.id).toBeGreaterThan(o.stats.armor);
         expect(u.stats.attackSpeed, o.id).toBeLessThan(o.stats.attackSpeed);
