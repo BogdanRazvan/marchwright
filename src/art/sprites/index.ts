@@ -29,6 +29,7 @@ import { boarcaller } from './units/boarcaller';
 import { bladedancer } from './units/bladedancer';
 import { oakheart } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
+import { galebow, stormbow } from './units/elf_evolutions';
 import { thornweaver } from './units/thornweaver';
 import {
   anvilguard,
@@ -153,6 +154,8 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   bladedancer,
   oakheart,
   wild_boar: wildBoar,
+  galebow,
+  stormbow,
   anvilguard,
   forgewarden,
   anvil_thane: anvilThane,

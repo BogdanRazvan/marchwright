@@ -10,9 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 1,
-  // Kept out of runs until the line can evolve: three that merge into nothing cost the sim's bot 9 points
-  // of win rate (2026-12-10). The testing area and the Library still have it.
-  unlocked: false,
+  unlocked: true,
   looks: {
     // Pale hair under a leaf green circlet, pointed ears, a light bow.
     body: 'Rogue',
@@ -104,9 +102,7 @@ export default defineCharacter({
       stats: { flat: { rampAttackSpeed: 5, rampCap: 35 } },
     },
   },
-  upgrade: [],
-  // The line's 2 and 3 star units are not made yet.
-  lineEnds: true,
+  upgrade: ['galebow'],
   stars: 1,
   rarity: 'common',
 });
