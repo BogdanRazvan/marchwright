@@ -121,11 +121,14 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   dwarves: {
     signature: 'Brass and beards',
     wears:
-      'Short and broad under huge beards, brass fittings on leather and iron, goggles and helmets. Hammers, picks, blunderbusses and tower shields with an anvil on them.',
+      'Short and broad under huge beards, brass fittings on leather and iron, goggles and helmets. Hammers, picks, wrenches, blunderbusses and tower shields with an anvil on them.',
     marks: [
       { label: 'dwarven brass', test: wears('brass') },
       { label: 'an anvil tower shield', test: (k) => k.offhand === 'shield_anvil' },
-      { label: 'a hammer, pick or gun', test: (k) => ['hammer', 'pick', 'gun'].includes(k.weapon) },
+      {
+        label: 'a hammer, pick, gun or wrench',
+        test: (k) => ['hammer', 'pick', 'gun', 'wrench'].includes(k.weapon),
+      },
     ],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
@@ -142,6 +145,9 @@ export const HAND_DRAWN: ReadonlySet<string> = new Set([
   'wild_boar',
   'oakheart',
   'dwarf_cannon',
+  'clockwork_turret',
+  'repeater_turret',
+  'grand_turret',
 ]);
 
 /**

@@ -301,3 +301,67 @@ describe('placing the cannon', () => {
     expect(applyAction(g, none, { type: 'moveCannon', to: { x: 6, y: 6 } }).ok).toBe(false);
   });
 });
+
+describe('Tinkerer', () => {
+  const rich = { bonus: { flat: { moveSpeed: -100, startingMana: 1000, manaRegen: 40 } } };
+  const still = { bonus: { flat: { moveSpeed: -100 } } };
+  const count = (r: ReturnType<typeof battle>, def: string, tick: number) => {
+    const born = eventsOf(r, 'unitSpawned').filter((e) => e.def === def && e.tick <= tick);
+    const dead = new Set(
+      eventsOf(r, 'unitDied')
+        .filter((e) => e.tick <= tick)
+        .map((e) => e.uid),
+    );
+    return born.filter((e) => !dead.has(e.uid)).length;
+  };
+
+  it('builds turrets that shoot and stand still, never more than two, and three at three stars', () => {
+    for (const [id, turret, max] of [
+      ['tinkerer', 'clockwork_turret', 2],
+      ['machinist', 'repeater_turret', 2],
+      ['grand_artificer', 'grand_turret', 3],
+    ] as const) {
+      const r = battle([setup(id, 3, 7, rich)], [setup('t_dummy', 3, 3, still)]);
+      const ticks = eventsOf(r, 'unitSpawned')
+        .filter((e) => e.def === turret)
+        .map((e) => e.tick);
+      expect(Math.max(...ticks.map((t) => count(r, turret, t))), id).toBe(max);
+      const gun = uidOf(r, turret);
+      expect(eventsOf(r, 'attack').some((e) => e.uid === gun)).toBe(true);
+      expect(eventsOf(r, 'unitMoved').some((e) => e.uid === gun)).toBe(false);
+    }
+  });
+
+  it('repairs his turrets when no more fit', () => {
+    const r = battle([setup('tinkerer', 3, 7, rich)], [setup('t_striker', 3, 5, still)]);
+    const guns = new Set(
+      eventsOf(r, 'unitSpawned')
+        .filter((e) => e.def === 'clockwork_turret')
+        .map((e) => e.uid),
+    );
+    expect(eventsOf(r, 'heal').some((e) => guns.has(e.target) && !guns.has(e.source))).toBe(true);
+  });
+
+  it('gains mana when one of his own machines breaks, and from two stars it bursts', () => {
+    for (const [id, turret] of [
+      ['tinkerer', 'clockwork_turret'],
+      ['machinist', 'repeater_turret'],
+    ] as const) {
+      const frail = { bonus: { flat: { moveSpeed: -100, startingMana: 1000, attackDamage: -1000 } } };
+      const r = battle(
+        [setup(id, 3, 7, frail)],
+        [setup('t_striker', 3, 5, { bonus: { flat: { attackDamage: 3000, moveSpeed: -1 } } })],
+      );
+      const me = uidOf(r, id);
+      const gun = uidOf(r, turret);
+      const died = eventsOf(r, 'unitDied').find((e) => e.uid === gun);
+      expect(died, id).toBeDefined();
+      const bursts = eventsOf(r, 'damage').filter((e) => e.source === me && e.tick === died!.tick);
+      if (id === 'tinkerer') expect(bursts).toEqual([]);
+      else expect(bursts.length).toBeGreaterThan(0);
+      expect(eventsOf(r, 'mana').some((e) => e.uid === me && e.tick === died!.tick && e.mana >= 20)).toBe(
+        true,
+      );
+    }
+  });
+});

@@ -2,7 +2,7 @@
 
 A sixth faction. Short, bearded and loud: they dig, they hammer and they bring a cannon.
 
-Status: stage one built 2026-12-11.
+Status: stages one and two built 2026-12-11.
 
 ## The roster (approved by the user)
 
@@ -11,7 +11,7 @@ Status: stage one built 2026-12-11.
 | Anvilguard | common | vanguard, melee | **Shrapnel**: a shield he made that breaks bursts, hurting enemies around the shielded unit | **Rivet**: hammers a shield onto the most hurt ally beside him, or himself | Forgewarden, Anvil Thane |
 | Sapper | common | blade, melee | **Tunnel**: goes underground as the fight starts and digs to the farthest enemy; pops up beside it and stuns it for the time he spent underground plus 0.5s | **Short Fuse**: a bomb sticks to his target, moves with it and blows up after 2s, or at once if it dies | Blastminer, Master of Mines |
 | Thunderer | common | marksman, range 3 | **Kickback**: every 4th shot pushes the target back 1 cell | **Both Barrels**: blasts the target and everyone beside it back 1 cell; any that can't be pushed are stunned | Boomgunner, Thunderlord |
-| Tinkerer | rare | mystic, summoner, range 3 | **Spare Parts**: gains mana when one of his machines breaks | **Clockwork Turret**: builds a small, fast turret that breaks easily, at most 2 at once | stage two |
+| Tinkerer | rare | mystic, summoner, range 3 | **Spare Parts**: gains mana when one of his machines breaks | **Clockwork Turret**: builds a small, fast turret that breaks easily, at most 2 at once | Machinist, Grand Artificer |
 | Steam Knight | unique | vanguard | **Eject**: when his machine breaks he fights on with a wrench, weaker | **Piston Punch**: punches the target up to 3 cells back; if it slams into another enemy both are hurt and stunned 1s | stage three |
 | Mountain King | legendary | mystic, range 2 | **Aftershock**: every 4th skill your team casts hurts and slows all enemies | **Split the Earth**: a chasm through the enemy side for 4s; enemies on it are hurt and stunned, nobody can cross | stage three |
 | Master Bombardier | legendary | marksman, range 5 | **Big Bertha**: fires whenever the faction cannon fires; with no cannon standing, fires on its own every 6s | **Overload**: one huge shot at the biggest crowd throws everyone hit outward | stage three |
@@ -39,11 +39,14 @@ fight, and it does not use a board slot. An enemy team with the trait gets one t
 - **R8 (Big Bertha)** A passive can listen to `onCannonFire`, and an `onInterval` trigger with
   `withoutCannon` only counts while its team has no standing cannon. A destroyed cannon counts as none.
   The Bombardier himself comes in stage three; the rule is built and tested now.
+- **R9** A `summon` effect may carry `max`: that many of the owner's own stand at once, and a cast past it runs
+  `full` on them instead (the Tinkerer repairs his turrets). `onSummonDeath` fires on whoever built the unit,
+  if still alive. The faction cannon is nobody's: it does not count.
 
 ## Stages
 
-1. The trait, the cannon, the three common lines (9 units), the Big Bertha rule. **This change.**
-2. The Tinkerer line.
+1. The trait, the cannon, the three common lines (9 units), the Big Bertha rule. **Built.**
+2. The Tinkerer line. **Built.**
 3. The Steam Knight, the Mountain King, the Master Bombardier.
 
 ## Acceptance
@@ -60,3 +63,6 @@ fight, and it does not use a board slot. An enemy team with the trait gets one t
   Anvil Thane shields everyone beside him; Blastminer also stuns one enemy beside the farthest, Master of Mines bombs two enemies and
   blasts the ground where he digs up; Boomgunner kicks every 3rd shot, Thunderlord's blast also burns).
 - On a siege's later fights the cannon follows R1 from its usual cell.
+- The Tinkerer: with both turrets standing, his cast repairs them. From two stars a turret that breaks bursts and
+  hurts the enemies beside it; the Grand Artificer builds two at once, at most three. Turrets never move, take
+  no items and do not count as dwarves. His attack throws brass cogs.

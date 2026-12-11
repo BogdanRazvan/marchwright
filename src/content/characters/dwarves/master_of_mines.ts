@@ -61,7 +61,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2350, // health
+    maxHp: 2200, // health
     armor: 38, // reduces physical damage (basic attacks, bleed)
     magicResist: 20, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.7, // cells per second

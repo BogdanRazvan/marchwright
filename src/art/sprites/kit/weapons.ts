@@ -22,7 +22,8 @@ export type WeaponKind =
   | 'bo'
   | 'shovel'
   | 'hammer'
-  | 'pick';
+  | 'pick'
+  | 'wrench';
 
 interface Piece {
   /** From and to along the axis (px from the grip, + toward the tip). */
@@ -141,6 +142,14 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(11, 13, [-6, 7], [-4, 5], STEEL),
     piece(9, 11, [7, 8], [6, 7], STEEL),
     piece(13, 15, [-2, 3], [-1, 2], STEEL),
+  ],
+  // Wrench (the Tinkerer, spec 0112): an iron shaft and an open jaw.
+  wrench: [
+    piece(-4, -3, [-1, 2], [-1, 2], GOLD),
+    piece(-3, 9, [0, 1], [0, 1], STEEL),
+    piece(9, 11, [-2, 3], [-2, 3], STEEL),
+    piece(11, 15, [-3, -1], [-2, -1], STEEL),
+    piece(11, 15, [2, 4], [2, 3], STEEL),
   ],
   // Shovel, about 1.6 m (the Gravedigger, spec 0050): a T grip, a long wooden haft, a socket and a
   // broad flat blade with a rounded edge.

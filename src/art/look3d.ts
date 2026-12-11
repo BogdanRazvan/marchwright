@@ -324,7 +324,7 @@ export { MACHINE_CLIPS } from './machineClips';
  * crossbow's short heavy bolt, `harpoon` a thrown barbed harpoon, `ofuda` a paper talisman, `orb` magic,
  * `shuriken` a thrown star, `machine` a siege machine's own bolt or stone (spec 0047).
  */
-export type Projectile = 'bolt' | 'quarrel' | 'harpoon' | 'ofuda' | 'orb' | 'shuriken' | 'ball' | 'machine';
+export type Projectile = 'bolt' | 'quarrel' | 'harpoon' | 'ofuda' | 'orb' | 'shuriken' | 'ball' | 'cog' | 'machine';
 
 /** A unit drawn as a machine (spec 0047): the one rule that exempts it from the human figure checks. */
 export const isMachine = (look: { readonly machine?: MachineId | null | undefined }): boolean =>

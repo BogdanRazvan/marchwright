@@ -3606,3 +3606,19 @@ on one enemy beside him). Blastminer and Master of Mines do the same, and stun o
 
 The trait at 3+ went to 5.6% a slot, over its band; the cannon's attack damage goes from 105 to 98, for 5.3% at 3+
 and 4.4% at 5+. Rarity ladder: no breaks. Bot win rate: 26.0% to 27.4%.
+
+## Change: Tinkerer (2026-12-11)
+
+Stage two of the Deepforge Dwarves (spec 0112): the Tinkerer, the Machinist and the Grand Artificer, a rare mystic
+line. He builds turrets, two at most (three at three stars), and repairs them when no more fit. A broken turret
+gives him mana; from two stars it also bursts. The engine gains `max` and `full` on `summon`, and `onSummonDeath`.
+
+| Power against cost peers | Result |
+|---|---|
+| Tinkerer | +0.20 |
+| Machinist | -0.16 |
+| Grand Artificer | -0.09 |
+
+With a fourth line the dwarves reach their trait more often, which lifted the Sapper to +0.26 and the Master of
+Mines to +0.27: health 700 to 650 (+0.16) and 2350 to 2200 (+0.22). Trait: 5.3% a slot at 3+, 4.4% at 5+, no change.
+Rarity ladder: no breaks. Bot win rate: 27.4% to 29.2%.

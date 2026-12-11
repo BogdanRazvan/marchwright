@@ -165,6 +165,19 @@ export type ShotKind = Projectile | PropKind | 'boulder';
 
 /** A dwarf's iron shot (spec 0112). */
 const BALL_ROWS = ['.kkkk.', 'kgmmmk', 'kmmmdk', 'kmmmdk', 'kmmddk', '.kkkk.'];
+/** A brass cog, as the Tinkerer throws them (spec 0112). */
+const COG_ROWS = [
+  '..gg.gg..',
+  '.gmmmmmm.',
+  'gmg...mdd',
+  'gm.....md',
+  '.m.....m.',
+  'gm.....md',
+  'mmm...mdd',
+  '.mmmmddd.',
+  '..dd.dd..',
+];
+const COG_COLORS: Record<string, string> = { g: '#f2c98a', m: '#c9853e', d: '#8a5324' };
 const BALL_COLORS: Record<string, string> = { k: '#1a1420', g: '#a9b4be', m: '#4a4650', d: '#2c2830' };
 
 function arrowTexture(): { tex: Texture; w: number; h: number } {
@@ -399,7 +412,10 @@ export class Fx3D {
   private arrow: { tex: Texture; w: number; h: number } | null = null;
   private shurikenArt: { tex: Texture; w: number; h: number } | null = null;
   private cardArt: Partial<
-    Record<'quarrel' | 'harpoon' | 'ofuda' | 'ball' | PropKind, { tex: Texture; w: number; h: number }>
+    Record<
+      'quarrel' | 'harpoon' | 'ofuda' | 'ball' | 'cog' | PropKind,
+      { tex: Texture; w: number; h: number }
+    >
   > = {};
   private readonly star = starTexture();
   private readonly particles: Particle[] = [];
@@ -600,6 +616,7 @@ export class Fx3D {
                     kind === 'harpoon' ||
                     kind === 'ofuda' ||
                     kind === 'ball' ||
+                    kind === 'cog' ||
                     isProp(kind)
                   ? this.makeCard(kind)
                   : this.makeOrb();
@@ -753,7 +770,7 @@ export class Fx3D {
       if ((s.kind === 'machine' && s.machine !== 'ballista') || s.kind === 'boulder') s.root.rotateX(now * 9);
       if (s.kind === 'machine' || s.kind === 'boulder') continue;
       if (s.card && camera) {
-        if (s.kind === 'shuriken') {
+        if (s.kind === 'shuriken' || s.kind === 'cog') {
           // A thrown star spins: a quarter turn every few frames reads as a whirl in pixel art.
           s.card.material.rotation = -now * 22;
           continue;
@@ -923,17 +940,19 @@ export class Fx3D {
   }
 
   /** A quarrel, a harpoon or a talisman: a pixel art card like the arrow's (2026-12-02). */
-  private makeCard(kind: 'quarrel' | 'harpoon' | 'ofuda' | 'ball' | PropKind): Shot {
+  private makeCard(kind: 'quarrel' | 'harpoon' | 'ofuda' | 'ball' | 'cog' | PropKind): Shot {
     const root = new Group();
     const art = (this.cardArt[kind] ??= isProp(kind)
       ? pixelTexture(PROP_ART[kind][0], PROP_ART[kind][1])
       : kind === 'ball'
         ? pixelTexture(BALL_ROWS, BALL_COLORS)
-        : kind === 'quarrel'
-          ? pixelTexture(QUARREL_ROWS, QUARREL_COLORS)
-          : kind === 'harpoon'
-            ? pixelTexture(HARPOON_ROWS, HARPOON_COLORS)
-            : pixelTexture(OFUDA_ROWS, OFUDA_COLORS));
+        : kind === 'cog'
+          ? pixelTexture(COG_ROWS, COG_COLORS)
+          : kind === 'quarrel'
+            ? pixelTexture(QUARREL_ROWS, QUARREL_COLORS)
+            : kind === 'harpoon'
+              ? pixelTexture(HARPOON_ROWS, HARPOON_COLORS)
+              : pixelTexture(OFUDA_ROWS, OFUDA_COLORS));
     const mat = new SpriteMaterial({ map: art.tex, transparent: true, alphaTest: 0.5, depthWrite: false });
     const card = new Sprite(mat);
     // Props are small things drawn at twice the art scale, so a flask or a hook reads at a glance.

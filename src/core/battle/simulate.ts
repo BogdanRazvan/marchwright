@@ -158,6 +158,8 @@ interface Unit {
   ward: boolean;
   /** Allies it can still catch this fight (spec 0044, the Valkyrie line). */
   catchesLeft: number;
+  /** Whose effect summoned it (spec 0112): the one its `onSummonDeath` goes to. */
+  maker: Unit | null;
   /** Underground (spec 0112): off the grid and lifted until it digs up. */
   tunnel: Tunnel | null;
   /** How long its last tunnel took. */
@@ -691,6 +693,7 @@ class Battle {
           ? Math.max(0, Math.round(atLevel(def.passive.catches, def.stars)))
           : 0,
       caught: false,
+      maker: null,
       tunnel: null,
       undergroundTicks: 0,
       liftedUntil: -1,
@@ -2464,7 +2467,7 @@ class Battle {
         if (target.hp <= 0) target.hp = Math.max(1, Math.round((this.maxHp(target) * e.hpPct) / 100));
         return 0;
       case 'summon':
-        this.summon(owner, e.unit, Math.round(atLevel(e.count, owner.level)));
+        this.build(owner, e, pc);
         return 0;
       case 'deathWard':
         if (!target.alive || target.ward) return 0;
@@ -2614,6 +2617,20 @@ class Battle {
   }
 
   /** Place summons on the free cells nearest the owner (closest first, then reading order). */
+  build(owner: Unit, e: Extract<Effect, { type: 'summon' }>, pc: ProcCtx): void {
+    let count = Math.round(atLevel(e.count, owner.level));
+    if (e.max !== undefined) {
+      const mine = this.units.filter((o) => o.alive && o.maker === owner && o.def.id === e.unit);
+      const room = Math.round(atLevel(e.max, owner.level)) - mine.length;
+      if (room <= 0) {
+        for (const o of mine) for (const f of e.full ?? []) this.apply(owner, o, f, pc, 0);
+        return;
+      }
+      count = Math.min(count, room);
+    }
+    this.summon(owner, e.unit, count);
+  }
+
   summon(owner: Unit, unit: UnitId, count: number): void {
     if (!owner.alive) return;
     // A Gravedigger's Dig (spec 0050): his own minions, under his Grave Robber cap.
@@ -2636,6 +2653,7 @@ class Battle {
     free.sort((a, b) => cheb(owner.cell, a) - cheb(owner.cell, b));
     for (const cell of free.slice(0, count)) {
       const s = this.makeUnit(owner.team, { def: unit, items: [], cell }, true);
+      s.maker = owner;
       this.fire(s, 'onBattleStart', { cause: 'item', depth: 1 });
     }
   }
@@ -3154,6 +3172,8 @@ class Battle {
       if (live.length > 0 && pile.burst > 0) this.burstPile(u, el, live, pile.burst);
     }
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
+    if (u.maker?.alive)
+      this.fire(u.maker, 'onSummonDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
     // Wail (spec 0052): its living allies hear it.
     for (const a of this.alliesOf(u))
       if (a !== u)

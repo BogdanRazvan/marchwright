@@ -134,10 +134,44 @@ const CREST = `
 `;
 
 /** A head from its rows, the mouth line on the neck: `beard` rows hang below it over the chest. */
-function head(top: string, beard: string): { head: string; headAt: readonly [number, number] } {
+function head(top: string, beard: string, face = FACE): { head: string; headAt: readonly [number, number] } {
   const below = beard.trim().split('\n').length;
-  return { head: top + FACE + beard, headAt: [0, Math.max(0, below - 2)] };
+  return { head: top + face + beard, headAt: [0, Math.max(0, below - 2)] };
 }
+
+/** The Tinkerer's magnifying lenses, big and round over his eyes. */
+const LENSES = `
+  hhklllGGGlGGG.
+  hhkllGWaHGWaHm
+  hhikkGaEHGaEHm
+  hhiiklGHkkGHm.
+`;
+const WILD = `
+  h..hh..hh..h..
+  .h.hhh.hhh.hh.
+  hhhhhihhhhhhh.
+  .hhihhhhhihhhh
+  hhhkkhllhllhh.
+`;
+const FLIGHT = `
+  ....eeffff....
+  ..eeefffffgg..
+  .eeeffffffffg.
+  .eeHGGHfHGGHgg
+  .eeGWaGGGWaGgg
+  .eeHGGHfHGGHgg
+  eeekklllllllg.
+`;
+/** A tall hat, a cog pinned to its front. */
+const TOPHAT = `
+  ...eefffffg...
+  ...eefGfGfg...
+  ...eeGGGGGg...
+  ...eefG.Gfg...
+  ...eeGGGGGg...
+  ...HHHGHGHH...
+  eeeffffffffggg
+`;
 
 type Colours = KitUnit['colours'];
 const dwarf = (k: Omit<KitUnit, 'stout'>) => humanoid({ ...k, stout: true });
@@ -307,5 +341,61 @@ export const thunderlord = dwarf({
     hair: 'hairGrey',
     headwear: 'brass',
     heapHead: 'brass',
+  },
+});
+
+export const tinkerer = dwarf({
+  unit: 'tinkerer',
+  build: 'light',
+  weapon: 'wrench',
+  back: 'pack',
+  style: 'throw',
+  ...head(WILD, MUSTACHE, LENSES),
+  colours: {
+    ...base,
+    armour: 'linen',
+    legs: 'umber',
+    garb: 'leather',
+    skin: 'skinLight',
+    hair: 'rust',
+    heapHead: 'rust',
+  },
+});
+
+export const machinist = dwarf({
+  unit: 'machinist',
+  build: 'light',
+  weapon: 'wrench',
+  back: 'pack',
+  style: 'throw',
+  ...head(FLIGHT, FULL),
+  colours: {
+    ...base,
+    armour: 'leather',
+    legs: 'stone',
+    garb: 'umber',
+    skin: 'skinTan',
+    hair: 'rust',
+    headwear: 'leather',
+    heapHead: 'leather',
+  },
+});
+
+export const grandArtificer = dwarf({
+  unit: 'grand_artificer',
+  build: 'plate',
+  weapon: 'wrench',
+  back: 'cape',
+  style: 'throw',
+  ...head(TOPHAT, LONG, LENSES),
+  colours: {
+    ...base,
+    armour: 'brass',
+    legs: 'umber',
+    garb: 'linen',
+    skin: 'skinLight',
+    hair: 'hairGrey',
+    headwear: 'umber',
+    heapHead: 'umber',
   },
 });

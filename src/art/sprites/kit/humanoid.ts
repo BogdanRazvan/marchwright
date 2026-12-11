@@ -37,6 +37,7 @@ export type Weapon =
   | 'hammer'
   | 'pick'
   | 'gun'
+  | 'wrench'
   | 'lance'
   | 'dagger'
   | 'axe2h'
@@ -58,8 +59,9 @@ export type Offhand =
   | 'axe'
   | null;
 /** `pelt`: the Northmen's short fur over the shoulders, in the garb colour (spec 0033). */
+/** `pack`: a tinkerer's tool pack, tools sticking out (spec 0112). */
 /** `wings`: a valkyrie's white feathered wings, folded behind the shoulders (spec 0044). */
-export type Back = 'cape' | 'pelt' | 'quiver' | 'wings' | null;
+export type Back = 'cape' | 'pelt' | 'quiver' | 'wings' | 'pack' | null;
 /** How the unit attacks and casts: a blow, a shot, or a spell. */
 /** `throw`: a shuriken flung from the hand (ranged fighters without a bow). */
 export type Style = 'melee' | 'shoot' | 'spell' | 'throw';
@@ -158,6 +160,7 @@ const WEAPONS: Record<
     | 'hammer'
     | 'pick'
     | 'gun'
+    | 'wrench'
   >,
   Record<Pose, readonly [string, number, number]>
 > = {
@@ -277,6 +280,12 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     strike: hold('strike', 33, 30, 90),
   },
   pick: {
+    rest: hold('rest', 33, 34, 40),
+    up: hold('up', 30, 11, -45),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('strike', 33, 30, 90),
+  },
+  wrench: {
     rest: hold('rest', 33, 34, 40),
     up: hold('up', 30, 11, -45),
     fwd: hold('fwd', 33, 30, 90),
@@ -641,6 +650,7 @@ function standPoser(
     }
     // Wings rise above the shoulders, behind everything (spec 0044); the garb colour is the feathers.
     if (k.back === 'wings') out.push(at('wings', b.at[0] - 7 + dx, b.at[1] - 6 + dy));
+    if (k.back === 'pack') out.push(at('pack', b.at[0] - 5 + dx, b.at[1] - 3 + dy));
     if (k.back === 'quiver') out.push(at('quiver', b.at[0] - 3 + dx, b.at[1] + 1 + dy));
     // The weapon, then the arm over its grip (the hand closes on it).
     let weaponAt: SpritePlacement[] = [];
@@ -724,9 +734,11 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
     throw:
       k.weapon === 'shuriken'
         ? [at('shuriken_star', 49, 27)]
-        : k.weapon === 'spear'
-          ? [at('arrow_fly', 52, 30)]
-          : [at('shuriken', 50, 28)],
+        : k.weapon === 'wrench'
+          ? [at('cog', 50, 34)]
+          : k.weapon === 'spear'
+            ? [at('arrow_fly', 52, 30)]
+            : [at('shuriken', 50, 28)],
   };
 
   const attack =

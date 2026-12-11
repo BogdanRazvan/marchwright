@@ -111,6 +111,12 @@ import masterOfMines from './dwarves/master_of_mines';
 import thunderer from './dwarves/thunderer';
 import boomgunner from './dwarves/boomgunner';
 import thunderlord from './dwarves/thunderlord';
+import tinkerer from './dwarves/tinkerer';
+import machinist from './dwarves/machinist';
+import grandArtificer from './dwarves/grand_artificer';
+import clockworkTurret from './dwarves/clockwork_turret';
+import repeaterTurret from './dwarves/repeater_turret';
+import grandTurret from './dwarves/grand_turret';
 import dwarfCannon from './dwarves/dwarf_cannon';
 
 export const characters: readonly CharacterDef[] = [
@@ -219,5 +225,11 @@ export const characters: readonly CharacterDef[] = [
   thunderer,
   boomgunner,
   thunderlord,
+  tinkerer,
+  machinist,
+  grandArtificer,
+  clockworkTurret,
+  repeaterTurret,
+  grandTurret,
   dwarfCannon,
 ];

@@ -53,6 +53,10 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       for (const e of s.effects) {
         if (e.type === 'summon' && db.units[e.unit]?.pool !== 'summon')
           p.push(`${where}: summons ${e.unit}, which is not a unit in the 'summon' pool`);
+        if (e.type === 'summon' && e.max !== undefined && !(atLevel(e.max, 1) >= 1))
+          p.push(`${where}: step ${i} summons at most none`);
+        if (e.type === 'summon' && e.full && e.max === undefined)
+          p.push(`${where}: step ${i} summon has full but no max`);
         if (e.type === 'ailment' && e.stacks !== undefined && !(atLevel(e.stacks, 1) >= 1))
           p.push(`${where}: step ${i} stacks must be at least 1`);
         if (e.type === 'block' && !(atLevel(e.attacks, 1) >= 1))

@@ -37,10 +37,14 @@ import {
   boomgunner,
   forgewarden,
   masterOfMines,
+  grandArtificer,
+  machinist,
   sapper,
   thunderer,
   thunderlord,
+  tinkerer,
 } from './units/dwarves';
+import { clockworkTurret, grandTurret, repeaterTurret } from './units/turrets';
 import { dwarfCannon } from './units/dwarf_cannon';
 import { swiftbow } from './units/swiftbow';
 import { footArcher } from './units/foot_archer';
@@ -148,6 +152,12 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   thunderer,
   boomgunner,
   thunderlord,
+  tinkerer,
+  machinist,
+  grand_artificer: grandArtificer,
+  clockwork_turret: clockworkTurret,
+  repeater_turret: repeaterTurret,
+  grand_turret: grandTurret,
   dwarf_cannon: dwarfCannon,
   longbowmen: longbowmen,
   crossbowmen: crossbowmen,

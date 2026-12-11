@@ -915,6 +915,36 @@ export const KIT_PARTS: SpritePart[] = [
     ...CDD...
   `,
   ),
+  // The Tinkerer's pack (spec 0112): a leather box, tools and a brass pipe standing out of it.
+  part(
+    'pack',
+    `
+    .t...GG...
+    ttt..HG...
+    .t.w.HG...
+    .u.w.HG...
+    LLLLLLLLM.
+    LMMMMMMMNN
+    GHHGHHGHNN
+    LMMMMMMMNN
+    LMGGMMMMNN
+    LMMMMMMMNN
+    LMMMMMMNNN
+    .NNNNNNNN.
+  `,
+  ),
+  part(
+    'cog',
+    `
+    ..G.G..
+    .GGGHH.
+    GG...HH
+    .G...H.
+    GG...HI
+    .GHHHI.
+    ..H.I..
+  `,
+  ),
   part(
     'quiver',
     `

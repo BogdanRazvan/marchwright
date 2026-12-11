@@ -201,7 +201,15 @@ export type Effect =
   | { readonly type: 'extraAttack' } // immediate additional basic attack on the target
   | { readonly type: 'revive'; readonly hpPct: number }
   /** Place `count` copies of a unit on the free cells nearest the owner, on its team. */
-  | { readonly type: 'summon'; readonly unit: UnitId; readonly count: Scalar }
+  | {
+      readonly type: 'summon';
+      readonly unit: UnitId;
+      readonly count: Scalar;
+      /** At most this many of the owner's own standing at once (spec 0112, the Tinkerer's machines). */
+      readonly max?: Scalar;
+      /** With `max` standing already: these land on each of them instead. */
+      readonly full?: readonly Effect[];
+    }
   /**
    * Push the target `cells` cells straight away from the owner, as far as free cells allow. With
    * `stunIfBlocked`, a target that can't be pushed at all is stunned that long instead.
@@ -292,6 +300,7 @@ export type Trigger =
   | 'onDeath'
   | 'onKill'
   | 'onAllyDeath' // an ally (not the owner) died for real (spec 0052)
+  | 'onSummonDeath' // a unit the owner summoned broke or died (spec 0112, Spare Parts)
   | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
   | 'onCannonFire' // the team's faction cannon fired (spec 0112)
   | 'onAllyAttacked'; // an ally (not the owner) was hit by an enemy's basic attack

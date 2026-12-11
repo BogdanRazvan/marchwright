@@ -124,12 +124,15 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     const [lo, hi] =
       def.unit === 'wild_boar'
         ? [26, 34]
-        : def.size.h <= 74
-          ? // A dwarf (spec 0112) stands shorter than a human.
-            [contentDb.units[def.unit]?.faction === 'dwarves' ? 33 : 36, 58]
-          : def.size.h <= 102
-            ? [50, 92]
-            : [70, 100];
+        : def.unit.endsWith('_turret')
+          ? // The Tinkerer's machines (spec 0112) are knee high to waist high.
+            [20, 36]
+          : def.size.h <= 74
+            ? // A dwarf (spec 0112) stands shorter than a human.
+              [contentDb.units[def.unit]?.faction === 'dwarves' ? 33 : 36, 58]
+            : def.size.h <= 102
+              ? [50, 92]
+              : [70, 100];
     expect(bottom - top + 1).toBeGreaterThanOrEqual(lo);
     expect(bottom - top + 1).toBeLessThanOrEqual(hi);
   });
