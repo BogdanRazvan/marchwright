@@ -2753,9 +2753,20 @@ h3 {
   stroke: #3b120c;
   stroke-width: 1.2;
 }
+.toll-plate {
+  fill: var(--pm-paper-hi);
+  stroke: var(--life);
+  stroke-width: 2;
+}
+.toll-crack {
+  fill: none;
+  stroke: var(--pm-paper-hi);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
 .toll-num {
-  font: 700 11px var(--font-body, sans-serif);
-  fill: #fff4e6;
+  font: 800 18px var(--font-body, sans-serif);
+  fill: var(--life);
 }
 .map-dock-toll b {
   color: var(--life);

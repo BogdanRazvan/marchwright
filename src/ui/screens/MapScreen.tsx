@@ -324,10 +324,8 @@ export function MapScreen() {
                   look={look}
                   id={n.id}
                   type={n.type}
-                  name={[
-                    nodeLabel[n.type] ?? n.type,
-                    ...(tollTo(run, n.id) ? [tollLabel(tollTo(run, n.id) as Toll)] : []),
-                  ].join(' · ')}
+                  name={nodeLabel[n.type] ?? n.type}
+                  cost={tollTo(run, n.id) ? `−${tollLabel(tollTo(run, n.id) as Toll)}` : null}
                   at={nameAt(n)}
                 />
               ) : (
@@ -770,15 +768,19 @@ function ScoutedLine({ seen, run }: { seen: Scouted; run: RunState }) {
   return null;
 }
 
-/** A toll on a road (spec 0059): a heart with its price in health. */
+/** A toll on a road (spec 0059): the health it takes, as a loss (“−6”) beside a broken heart. */
 function TollMark({ x, y, toll }: { x: number; y: number; toll: Toll }) {
   return (
     <g className={`map-toll ${toll.kind}`} transform={`translate(${x},${y})`}>
-      <title>{`Toll: ${tollLabel(toll)}`}</title>
-      <path d="M0 9L-9 0A5 5 0 0 1 0 -6A5 5 0 0 1 9 0Z" className="toll-heart" />
-      <text y={2} textAnchor="middle" className="toll-num">
-        {toll.amount}
+      <title>{`This road costs ${tollLabel(toll)}`}</title>
+      <rect x={-29} y={-14} width={58} height={28} rx={14} className="toll-plate" />
+      <text x={-9} y={6.5} textAnchor="middle" className="toll-num">
+        −{toll.amount}
       </text>
+      <g transform="translate(13 0) scale(1.15)">
+        <path d="M0 9L-9 0A5 5 0 0 1 0 -6A5 5 0 0 1 9 0Z" className="toll-heart" />
+        <path d="M0 -6.5L-3 -2.5L2.5 0.5L-1.5 3.5L0 9" className="toll-crack" />
+      </g>
     </g>
   );
 }

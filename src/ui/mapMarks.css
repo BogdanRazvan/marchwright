@@ -15,6 +15,12 @@
   font: 800 16.5px var(--font-body, sans-serif);
   text-anchor: middle;
 }
+.mm-name .mm-cost {
+  fill: #b3261e;
+}
+.mm-lantern .mm-name .mm-cost {
+  fill: #ff9d8f;
+}
 /* Pointing at a place lifts it a little. The box is the map's own, so a moving shape never shifts it. */
 .mm-body,
 .mm-petals,

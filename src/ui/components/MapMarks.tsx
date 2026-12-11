@@ -179,16 +179,19 @@ export function MarkPlace({
   id,
   type,
   name,
+  cost = null,
   at,
 }: {
   look: MarkStyle;
   id: string;
   type: string;
   name: string;
+  /** What its road takes, if it has a toll: shown as a loss after the name. */
+  cost?: string | null;
   /** Where its name stands: under it, or out of the way when another choice is close below. */
   at: 'below' | 'left' | 'above';
 }) {
-  const w = name.length * 7.3 + 18;
+  const w = (cost ? `${name} · ${cost}` : name).length * 7.3 + 18;
   const body: Record<MarkStyle, ReactNode> = {
     bloom: <Bloom type={type} />,
     ink: <Ink id={id} type={type} />,
@@ -210,7 +213,15 @@ export function MarkPlace({
         transform={`translate(${at === 'left' ? -MARK_R - 14 - w / 2 : 0} ${at === 'left' ? -8 : at === 'above' ? -NAME_TOP[look] : NAME_Y[look]})`}
       >
         <rect x={-w / 2} y={-13} width={w} height={26} rx={4} />
-        <text y={5.5}>{name}</text>
+        <text y={5.5}>
+          {name}
+          {cost && (
+            <>
+              {' · '}
+              <tspan className="mm-cost">{cost}</tspan>
+            </>
+          )}
+        </text>
       </g>
     </g>
   );
