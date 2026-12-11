@@ -290,7 +290,7 @@ export interface TriggeredEffect {
   readonly hpThreshold?: number;
   /** onDamaged filter. */
   readonly damageFrom?: 'attack' | 'ability' | 'any';
-  /** onDamaged / onAllyAttacked filter: only when the damage comes from a melee unit (range 1). */
+  /** onDamaged / onAllyAttacked / onDodge filter: only when the blow comes from a melee unit (range 1). */
   readonly fromMelee?: boolean;
   /** onAllyAttacked filter: only when the ally hit is a ranged unit (range above 1). */
   readonly allyRanged?: boolean;

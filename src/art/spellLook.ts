@@ -176,6 +176,8 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   plague_flask: { color: '#6f9a1e', prop: 'flask', mark: 'splat' },
   raise_champion: { color: '#4a3570', prop: null, mark: 'rune' },
   // Elves.
+  grasping_roots: { color: '#5e4a36', prop: null, mark: 'crack' },
+  whirling_blades: { color: '#6aa83a', prop: null, mark: 'enso' },
   loose_the_boars: { color: '#8a5a30', prop: 'arrows', mark: 'dashes' },
   mercy_shot: { color: '#a8403a', prop: 'arrows', mark: 'line' },
   strangleroot: { color: '#3f7030', prop: null, mark: 'crack' },
@@ -230,6 +232,7 @@ const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'del
   gale_arrow: { school: 'wind' },
   swift_volley: { delivery: 'missile' },
   strangleroot: { school: 'nature', delivery: 'ground' },
+  grasping_roots: { school: 'nature', delivery: 'nova' },
   // Eastern Dynasty (spec 0013): a shinobi vanishes, the monks' strikes shine, a samurai shoves.
   vanish: { delivery: 'veil' },
   flurry: { school: 'holy', delivery: 'flurry' },

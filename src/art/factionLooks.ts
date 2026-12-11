@@ -73,7 +73,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
         label: 'shuriken, bo, wand or knife',
         test: (k) => ['shuriken', 'bo', 'wand', 'dagger'].includes(k.weapon),
       },
-      { label: 'a second blade', test: (k) => k.offhand === 'dagger' || k.offhand === 'sword' },
+      { label: 'a second knife', test: (k) => k.offhand === 'dagger' },
     ],
     never: [{ label: 'a fur pelt', test: (k) => k.back === 'pelt' }],
     pending: [],
@@ -120,8 +120,8 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   },
 };
 
-/** Hand made sprites (the spec 0026 pilots, the four legged boar): no kit look to check. */
-export const HAND_DRAWN: ReadonlySet<string> = new Set(['genin', 'marshal', 'wild_boar']);
+/** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
+export const HAND_DRAWN: ReadonlySet<string> = new Set(['genin', 'marshal', 'wild_boar', 'oakheart']);
 
 /**
  * The faction mark machines carry (spec 0047): they wear no kit, so their banner is their sign. The

@@ -3,7 +3,10 @@ import { teamTraits } from '../src/core';
 import { contentDb } from '../src/content';
 import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
 
-/** The Elves: a hunting pack, the Swiftbow, the Thornweaver, the Stalker and the Boarcaller. */
+/**
+ * The Elves: a hunting pack, the Swiftbow, the Thornweaver, the Stalker, the Boarcaller, the Bladedancer
+ * and the Oakheart.
+ */
 const units = contentDb.units;
 const still = { bonus: { flat: { moveSpeed: -100 } } };
 const noMana = { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } };
@@ -195,6 +198,101 @@ describe('Boarcaller', () => {
     };
     expect(byBoar(run('swiftbow'))).toBeGreaterThan(0);
     expect(byBoar(run('squire'))).toBe(0);
+  });
+});
+
+describe('Bladedancer', () => {
+  it('dodges about three attacks in ten, and answers each dodged melee attack', () => {
+    let dodged = 0;
+    let taken = 0;
+    let answered = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = battle(
+        [
+          setup('bladedancer', 3, 6, {
+            bonus: { flat: { maxHp: 20000, maxMana: 100000, attackDamage: -35 } },
+          }),
+        ],
+        [setup('marshal', 3, 3)],
+        seed,
+      );
+      const me = uidOf(r, 'bladedancer');
+      const dodges = eventsOf(r, 'dodge').filter((e) => e.uid === me);
+      const blows = eventsOf(r, 'damage').filter((e) => e.cause === 'attack');
+      const strikes = blows.filter((e) => e.source === me);
+      dodged += dodges.length;
+      taken += dodges.length + blows.filter((e) => e.target === me).length;
+      // A free strike lands within a few ticks.
+      answered += dodges.filter((d) => strikes.some((s) => s.tick > d.tick && s.tick <= d.tick + 2)).length;
+    }
+    expect(taken).toBeGreaterThan(100);
+    expect(dodged / taken).toBeGreaterThan(0.2);
+    expect(dodged / taken).toBeLessThan(0.4);
+    expect(answered).toBeGreaterThan(dodged * 0.8);
+  });
+
+  it('does not answer an arrow', () => {
+    const r = battle(
+      [setup('bladedancer', 3, 7, { bonus: { flat: { maxHp: 20000, maxMana: 100000, moveSpeed: -100 } } })],
+      [setup('foot_archer', 3, 3, still)],
+      4,
+    );
+    const me = uidOf(r, 'bladedancer');
+    expect(eventsOf(r, 'dodge').some((e) => e.uid === me)).toBe(true);
+    expect(eventsOf(r, 'damage').some((e) => e.source === me)).toBe(false);
+  });
+
+  it('Whirling Blades cuts every adjacent enemy and lifts the dodge', () => {
+    const r = battle(
+      [setup('bladedancer', 3, 4, { bonus: { flat: { maxHp: 5000, startingMana: 500 } } })],
+      [setup('t_dummy', 2, 3, still), setup('t_dummy', 3, 3, still), setup('t_dummy', 4, 3, still)],
+    );
+    const first = eventsOf(r, 'abilityCast')[0]!;
+    const cut = eventsOf(r, 'damage').filter((e) => e.cause === 'ability' && e.tick === first.tick);
+    expect(new Set(cut.map((e) => e.target)).size).toBe(3);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'whirling')).toBe(true);
+  });
+});
+
+describe('Oakheart', () => {
+  it('is the toughest and slowest of the 1 star uniques', () => {
+    const u = units.oakheart!;
+    expect([u.faction, u.class, u.cost]).toEqual(['elves', 'vanguard', 3]);
+    for (const o of Object.values(units))
+      if (o.pool === 'player' && o.stars === 1 && o.cost === 3 && o.id !== u.id) {
+        expect(u.stats.maxHp, o.id).toBeGreaterThan(o.stats.maxHp);
+        expect(u.stats.armor, o.id).toBeGreaterThan(o.stats.armor);
+        expect(u.stats.attackSpeed, o.id).toBeLessThan(o.stats.attackSpeed);
+      }
+  });
+
+  it('Barkskin builds armor: later blows of the same enemy land softer, until it wears off', () => {
+    const r = battle(
+      [setup('oakheart', 3, 4, { bonus: { flat: { maxHp: 20000, maxMana: 100000 } } })],
+      [setup('marshal', 3, 3), setup('marshal', 2, 3), setup('marshal', 4, 3)],
+      2,
+    );
+    const me = uidOf(r, 'oakheart');
+    const armor = r.statLog.filter((e) => e.uid === me).map((e) => e.stats.armor);
+    const base = units.oakheart!.stats.armor;
+    expect(armor[0]).toBe(base);
+    expect(Math.max(...armor)).toBeGreaterThanOrEqual(base + 12);
+    expect(Math.max(...armor)).toBeLessThan(base + 100);
+  });
+
+  it('Grasping Roots entangles and taunts everyone within 2 cells, and no one further', () => {
+    const r = battle(
+      [setup('oakheart', 3, 4, { bonus: { flat: { startingMana: 500 } } }), setup('swiftbow', 0, 7, noMana)],
+      [setup('t_dummy', 3, 3, still), setup('t_dummy', 5, 2, still), setup('t_dummy', 3, 0, still)],
+    );
+    const cast = eventsOf(r, 'abilityCast')[0]!;
+    const held = eventsOf(r, 'statusApplied').filter((e) => e.tick === cast.tick);
+    const at = (x: number, y: number): number =>
+      eventsOf(r, 'unitSpawned').find((e) => e.cell.x === x && e.cell.y === y)!.uid;
+    for (const status of ['root', 'taunt'])
+      expect(new Set(held.filter((e) => e.status === status).map((e) => e.uid)), status).toEqual(
+        new Set([at(3, 3), at(5, 2)]),
+      );
   });
 });
 

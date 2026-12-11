@@ -3548,3 +3548,15 @@ Power against the cost 3 units, before and after tuning: +1.26 with 480 health a
 750 health boars; +0.23 with 320 and 22 beside boars of 600 health, 25 armor and 38 attack damage. The weight
 is in the boars: on his own he is the frailest unique. Rarity ladder: no breaks. Locked out of runs like the
 other Elves.
+
+## Change: Oakheart and the Bladedancer (2026-12-11)
+
+Two more Elves, locked out of runs like the rest. The Oakheart is a unique vanguard, a walking oak: 1250
+health, 55 armor, 0.4 attacks a second. Each attack it takes adds 4 armor for 5 seconds, and Grasping Roots
+entangles and taunts every enemy within 2 cells for 2 seconds. Power against cost 3: -0.23 at 1150 health,
+-0.11 at 1250.
+
+The Bladedancer is a rare blade with two swords: dodges 30% of attacks, and a dodged melee attack earns a free
+strike (`fromMelee` now also filters `onDodge`). Whirling Blades cuts every adjacent enemy for 150% and adds 30%
+dodge for 3 seconds. Power against cost 2: +0.11. A second sword is no longer a mark of the Eastern Dynasty, whose
+units only ever carry a second knife. Rarity ladder: no breaks.

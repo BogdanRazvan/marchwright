@@ -3215,6 +3215,8 @@ class Battle {
         if (want !== 'any' && want !== damageFrom) continue;
         if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
       }
+      if (trigger === 'onDodge' && r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1))
+        continue;
       if (trigger === 'onAllyAttacked') {
         if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
         if (r.te.allyRanged && !(pc.eventTarget && pc.eventTarget.stats.range > 1)) continue;

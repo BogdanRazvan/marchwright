@@ -97,6 +97,8 @@ import archlich from './barrow/archlich';
 import swiftbow from './elves/swiftbow';
 import stalker from './elves/stalker';
 import boarcaller from './elves/boarcaller';
+import oakheart from './elves/oakheart';
+import bladedancer from './elves/bladedancer';
 import wildBoar from './elves/wild_boar';
 import thornweaver from './elves/thornweaver';
 
@@ -194,5 +196,7 @@ export const characters: readonly CharacterDef[] = [
   thornweaver,
   stalker,
   boarcaller,
+  oakheart,
+  bladedancer,
   wildBoar,
 ];
