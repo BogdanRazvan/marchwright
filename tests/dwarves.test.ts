@@ -441,7 +441,11 @@ describe('Steam Knight', () => {
   it('from two stars the landing stuns; at three he rebuilds the machine, once', () => {
     const r = battle(
       [setup('iron_juggernaut', 3, 5), setup('t_dummy', 0, 7)],
-      [setup('t_striker', 3, 4 - 1, { bonus: { flat: { attackDamage: 3000 }, pct: { attackSpeed: -70, maxHp: 900 } } })],
+      [
+        setup('t_striker', 3, 4 - 1, {
+          bonus: { flat: { attackDamage: 3000 }, pct: { attackSpeed: -70, maxHp: 900 } },
+        }),
+      ],
     );
     const pilots = eventsOf(r, 'unitSpawned').filter((e) => e.def === 'steam_pilot_iron');
     expect(pilots.length).toBeGreaterThan(0);
@@ -458,5 +462,114 @@ describe('Steam Knight', () => {
     expect(machines[1]!.hp! / machines[1]!.maxHp).toBeCloseTo(0.3, 1);
     const first = eventsOf(tough, 'unitSpawned').find((e) => e.def === 'steam_pilot_iron')!;
     expect(left[0]!.tick - first.tick).toBe(6 * tps);
+  });
+});
+
+describe('Mountain King', () => {
+  const tps = ctx.config.battle.ticksPerSecond;
+  const ready = { bonus: { flat: { startingMana: 1000, moveSpeed: -100 } } };
+  const rock = (x: number, y: number) =>
+    setup('t_dummy', x, y, { bonus: { flat: { moveSpeed: -100 }, pct: { maxHp: 900 } } });
+  const first = (r: ReturnType<typeof battle>) => eventsOf(r, 'chasmOpened')[0]!;
+
+  it('splits the fullest row of the enemy side, and hurts and stuns only who stands on it', () => {
+    const r = battle([setup('mountain_king', 3, 4, ready)], [rock(3, 3), rock(1, 1), rock(6, 1)]);
+    const c = first(r);
+    expect(c.cells.map((x) => [x.x, x.y])).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map((x) => [x, 1]));
+    expect(c.untilTick - c.tick).toBe(4 * tps);
+    expect(eventsOf(r, 'chasmClosed')[0]!.tick).toBe(c.untilTick);
+    const me = uidOf(r, 'mountain_king');
+    const on = eventsOf(r, 'unitSpawned')
+      .filter((e) => e.team === 'enemy' && e.cell.y === 1)
+      .map((e) => e.uid);
+    const stunned = eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === c.tick);
+    expect(stunned.map((e) => e.uid)).toEqual(on);
+    const hurt = eventsOf(r, 'damage').filter(
+      (e) => e.source === me && e.cause === 'ability' && e.tick === c.tick,
+    );
+    expect(hurt.map((e) => e.target)).toEqual(on);
+  });
+
+  it('nobody steps onto the chasm, either side, and the way opens when it closes', () => {
+    const r = battle(
+      [setup('mountain_king', 0, 7, ready), setup('t_striker', 3, 4, { bonus: { pct: { maxHp: 900 } } })],
+      [rock(2, 1), rock(5, 1), rock(4, 0)],
+    );
+    const c = first(r);
+    const onto = eventsOf(r, 'unitMoved').filter((e) => e.to.y === 1);
+    expect(onto.filter((e) => e.tick >= c.tick && e.tick < c.untilTick)).toEqual([]);
+    // A striker shut out on the far side reaches the enemy behind only once it has closed.
+    const far = battle(
+      [setup('mountain_king', 0, 7, ready), setup('t_striker', 3, 4)],
+      [rock(7, 1), rock(0, 0)],
+    );
+    const f = first(far);
+    const crossed = eventsOf(far, 'unitMoved').find(
+      (e) => e.from.y > f.cells[0]!.y && e.to.y <= f.cells[0]!.y,
+    );
+    if (crossed) expect(crossed.tick).toBeGreaterThanOrEqual(f.untilTick);
+  });
+
+  it('a push stops at the edge', () => {
+    const r = battle(
+      [
+        setup('mountain_king', 0, 7, ready),
+        setup('steam_knight', 3, 4, {
+          bonus: { flat: { startingMana: 70, moveSpeed: -100, manaRegen: 100 } },
+        }),
+      ],
+      [setup('t_dummy', 3, 3), rock(1, 1), rock(6, 1)],
+    );
+    const c = first(r);
+    const push = eventsOf(r, 'unitMoved').find((e) => e.forced && e.tick >= c.tick && e.tick < c.untilTick);
+    expect(push?.to).toEqual({ x: 3, y: 2 });
+  });
+
+  it('Aftershock hurts and slows every enemy on each 4th skill of the team', () => {
+    const caster = (x: number) =>
+      setup('steam_knight', x, 4, {
+        bonus: { flat: { startingMana: 1000, moveSpeed: -100 }, pct: { maxHp: 900 } },
+      });
+    const r = battle(
+      [setup('mountain_king', 0, 7, { bonus: { flat: { moveSpeed: -100 } } }), caster(2), caster(4)],
+      [rock(2, 3), rock(4, 3), rock(7, 0)],
+    );
+    const team = new Set(
+      eventsOf(r, 'unitSpawned')
+        .filter((e) => e.team === 'player')
+        .map((e) => e.uid),
+    );
+    const casts = eventsOf(r, 'abilityCast').filter((e) => team.has(e.uid));
+    expect(casts.length).toBeGreaterThan(3);
+    const quakes = [
+      ...new Set(
+        eventsOf(r, 'statusApplied')
+          .filter((e) => e.status === 'aftershock')
+          .map((e) => e.tick),
+      ),
+    ];
+    expect(quakes[0]).toBe(casts[3]!.tick);
+    const hit = eventsOf(r, 'statusApplied').filter((e) => e.status === 'aftershock' && e.tick === quakes[0]);
+    expect(hit).toHaveLength(3);
+  });
+
+  it('at two stars it slams shut on its neighbours; at three a second one crosses it', () => {
+    const r = battle([setup('high_king', 3, 4, ready)], [rock(1, 1), rock(6, 1), rock(3, 2), rock(5, 3)]);
+    const shut = eventsOf(r, 'chasmClosed')[0]!;
+    expect(shut.slam).toBe(true);
+    const me = uidOf(r, 'high_king');
+    const hit = eventsOf(r, 'damage').filter(
+      (e) => e.source === me && e.cause === 'ability' && e.tick === shut.tick,
+    );
+    expect(hit).toHaveLength(3);
+    const two = battle([setup('worldbreaker', 3, 4, ready)], [rock(1, 1), rock(6, 1), rock(6, 3)]);
+    const cells = first(two).cells;
+    expect(cells).toHaveLength(8 + HALF - 1);
+    expect(
+      cells
+        .filter((c) => c.x === 6)
+        .map((c) => c.y)
+        .sort(),
+    ).toEqual([0, 1, 2, 3]);
   });
 });

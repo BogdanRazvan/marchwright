@@ -275,6 +275,19 @@ export type Effect =
    */
   | { readonly type: 'tunnel'; readonly cellsPerSec: Scalar; readonly steps: readonly EffectStep[] }
   /**
+   * A chasm (spec 0112): the row of the enemy's half with the most enemies on it, the whole width of the
+   * board, splits open for `durationSec`. `effects` hit the enemies standing on it; nobody can step onto
+   * it while it is open. `cross` opens the half's fullest column with it. `close` hits the enemies on or
+   * next to it when it slams shut. It stays open when its maker dies.
+   */
+  | {
+      readonly type: 'chasm';
+      readonly durationSec: Scalar;
+      readonly effects: readonly Effect[];
+      readonly close?: readonly Effect[];
+      readonly cross?: boolean;
+    }
+  /**
    * A bomb on the target (spec 0112): it moves with it, and `delaySec` later, or at once when the target
    * dies, `effects` hit every enemy of the owner within `radius`. It blows up even if the owner has died.
    */
@@ -308,6 +321,7 @@ export type Trigger =
   | 'onAllyDeath' // an ally (not the owner) died for real (spec 0052)
   | 'onSummonDeath' // a unit the owner summoned broke or died (spec 0112, Spare Parts)
   | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
+  | 'onTeamCast' // the owner or an ally cast its skill (spec 0112, Aftershock)
   | 'onCannonFire' // the team's faction cannon fired (spec 0112)
   | 'onAllyAttacked'; // an ally (not the owner) was hit by an enemy's basic attack
 

@@ -123,6 +123,9 @@ import ironJuggernaut from './dwarves/iron_juggernaut';
 import steamPilot from './dwarves/steam_pilot';
 import steamPilotLord from './dwarves/steam_pilot_lord';
 import steamPilotIron from './dwarves/steam_pilot_iron';
+import mountainKing from './dwarves/mountain_king';
+import highKing from './dwarves/high_king';
+import worldbreaker from './dwarves/worldbreaker';
 import dwarfCannon from './dwarves/dwarf_cannon';
 
 export const characters: readonly CharacterDef[] = [
@@ -243,5 +246,8 @@ export const characters: readonly CharacterDef[] = [
   steamPilot,
   steamPilotLord,
   steamPilotIron,
+  mountainKing,
+  highKing,
+  worldbreaker,
   dwarfCannon,
 ];

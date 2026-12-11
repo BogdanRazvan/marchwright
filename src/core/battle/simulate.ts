@@ -251,6 +251,18 @@ interface Rune {
   readonly depth: number;
 }
 
+type ChasmEffect = Extract<Effect, { type: 'chasm' }>;
+
+/** A chasm in the ground (spec 0112). */
+interface Chasm {
+  readonly id: number;
+  readonly owner: Unit;
+  readonly cells: readonly Cell[];
+  readonly until: number;
+  readonly spec: ChasmEffect;
+  readonly depth: number;
+}
+
 /** A unit on its way underground (spec 0112). */
 interface Tunnel {
   readonly steps: readonly EffectStep[];
@@ -411,6 +423,10 @@ class Battle {
   /** Runes on the ground (spec 0040), oldest first. */
   runes: Rune[] = [];
   nextRune = 1;
+  /** Chasms open now (spec 0112), and the cells they cover. */
+  chasms: Chasm[] = [];
+  nextChasm = 1;
+  chasmCells = new Set<number>();
   /** The step before the one running killed one of its targets (spec 0052, Devour). */
   prevKilled = false;
 
@@ -452,8 +468,9 @@ class Battle {
     return terrainAt(this.terrain, x, y);
   }
 
-  /** River or rock: no unit stands there. */
+  /** River, rock or an open chasm: no unit can come to stand there. */
   blocked(x: number, y: number): boolean {
+    if (this.chasmCells.has(y * BOARD_W + x)) return true;
     return this.terrain !== undefined && blocksWalk(this.terrainAt(x, y));
   }
 
@@ -995,6 +1012,7 @@ class Battle {
     const t = this.tick;
     const pulse = this.sec(0.5);
     for (const r of this.runes.slice()) if (t >= r.until) this.burstRune(r);
+    for (const c of this.chasms.slice()) if (t >= c.until) this.closeChasm(c);
     for (const u of this.units) {
       if (!u.alive) continue;
       // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
@@ -1923,6 +1941,7 @@ class Battle {
     this.runSteps(u, u.ability.steps, pc, firstTargets);
     this.hurryCannon(u);
     if (u.alive) this.fire(u, 'onCast', { cause: 'item', depth: 0 });
+    this.teamCast(u);
   }
 
   cast(u: Unit, echo: boolean): void {
@@ -1946,9 +1965,15 @@ class Battle {
     this.reveal(u);
     this.runSteps(u, u.ability.steps, pc, firstTargets);
     this.hurryCannon(u);
+    this.teamCast(u);
     if (!u.alive) return;
     this.fire(u, 'onCast', { cause: 'item', depth: 0 });
     if (!echo && u.alive && this.rng.chance(u.stats.doubleCastChance)) this.cast(u, true);
+  }
+
+  /** A skill was cast: the team hears it (spec 0112, Aftershock). */
+  teamCast(u: Unit): void {
+    for (const a of this.alliesOf(u)) this.fire(a, 'onTeamCast', { cause: 'item', eventTarget: u, depth: 0 });
   }
 
   /** One step toward `goal` (within `reach` of it), or toward the nearest enemy in range. False if stuck. */
@@ -2028,7 +2053,11 @@ class Battle {
         const nk = ny * BOARD_W + nx;
         const climb = this.wall && this.isClimb(u, { x, y }, { x: nx, y: ny });
         if (this.crossesWall({ x, y }, { x: nx, y: ny }) && !(climb && roomUp)) continue;
-        if ((this.grid.has(nk) && !climb) || !terrainStepOk(this.terrain, x, y, dx, dy)) continue;
+        if (
+          ((this.grid.has(nk) || this.chasmCells.has(nk)) && !climb) ||
+          !terrainStepOk(this.terrain, x, y, dx, dy)
+        )
+          continue;
         const nd =
           d +
           (climb
@@ -2528,6 +2557,9 @@ class Battle {
       case 'rune':
         if (owner.alive) this.carveRunes(owner, target, e, pc);
         return 0;
+      case 'chasm':
+        this.openChasm(owner, e, pc);
+        return 0;
       case 'strike':
         this.launch(
           owner,
@@ -2795,6 +2827,88 @@ class Battle {
     if (i < 0) return;
     this.runes.splice(i, 1);
     this.emit({ type: 'runeEnded', tick: this.tick, id: r.id, cell: r.cell, how });
+  }
+
+  // ---------- chasms (spec 0112) ----------
+
+  /** Split the enemy's half open along its fullest row (nearest the middle on a tie). */
+  openChasm(owner: Unit, e: ChasmEffect, pc: ProcCtx): void {
+    const top = owner.team === 'player' ? 0 : HALF;
+    const foes = this.enemiesOf(owner).filter((o) => !this.lifted(o));
+    const inHalf = foes.filter((o) => o.cell.y >= top && o.cell.y < top + HALF);
+    // Nobody left back there: wherever they are.
+    const near = inHalf.length > 0 ? inHalf : foes;
+    const fullest = (axis: 'x' | 'y', mid: number): number | null => {
+      let best: number | null = null;
+      let bestN = 0;
+      for (const at of new Set(near.map((o) => o.cell[axis]))) {
+        const n = near.filter((o) => o.cell[axis] === at).length;
+        const closer =
+          best !== null &&
+          (Math.abs(at - mid) < Math.abs(best - mid) ||
+            (Math.abs(at - mid) === Math.abs(best - mid) && at < best));
+        if (n > bestN || (n === bestN && closer)) {
+          best = at;
+          bestN = n;
+        }
+      }
+      return best;
+    };
+    const row = fullest('y', HALF - 0.5);
+    if (row === null) return;
+    const cells: Cell[] = [];
+    for (let x = 0; x < BOARD_W; x++) cells.push({ x, y: row });
+    const col = e.cross ? fullest('x', (BOARD_W - 1) / 2) : null;
+    if (col !== null) {
+      const from = row < HALF ? 0 : HALF;
+      for (let y = from; y < from + HALF; y++) if (y !== row) cells.push({ x: col, y });
+    }
+    const c: Chasm = {
+      id: this.nextChasm++,
+      owner,
+      cells,
+      until: this.tick + this.sec(atLevel(e.durationSec, owner.level)),
+      spec: e,
+      depth: pc.depth + 1,
+    };
+    this.chasms.push(c);
+    this.coverChasms();
+    this.emit({
+      type: 'chasmOpened',
+      tick: this.tick,
+      id: c.id,
+      owner: owner.uid,
+      cells,
+      untilTick: c.until,
+    });
+    this.chasmHits(c, e.effects, 0);
+  }
+
+  closeChasm(c: Chasm): void {
+    this.chasms = this.chasms.filter((x) => x !== c);
+    this.coverChasms();
+    const close = c.spec.close ?? [];
+    this.emit({
+      type: 'chasmClosed',
+      tick: this.tick,
+      id: c.id,
+      cells: c.cells,
+      slam: close.length > 0,
+    });
+    this.chasmHits(c, close, 1);
+  }
+
+  /** `effects` on every enemy of the chasm's maker within `reach` cells of it. */
+  chasmHits(c: Chasm, effects: readonly Effect[], reach: number): void {
+    const hit = this.enemiesOf(c.owner).filter(
+      (o) => !this.lifted(o) && c.cells.some((x) => cheb(x, o.cell) <= reach),
+    );
+    const pc: ProcCtx = { cause: 'ability', depth: c.depth };
+    for (const o of hit) for (const e of effects) if (o.alive) this.apply(c.owner, o, e, pc, 0);
+  }
+
+  coverChasms(): void {
+    this.chasmCells = new Set(this.chasms.flatMap((c) => c.cells.map(cellKey)));
   }
 
   applyBuff(owner: Unit, target: Unit, spec: BuffSpec): void {

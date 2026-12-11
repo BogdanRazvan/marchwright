@@ -98,6 +98,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'bomb':
       return round1(atLevel(e.delaySec, o.level));
     case 'untouchable':
+    case 'chasm':
     case 'offering':
       return round1(atLevel(e.durationSec, o.level));
     case 'raiseChampion':

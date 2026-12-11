@@ -71,6 +71,7 @@ import {
 } from './types';
 import { palette, rarityColors } from '../ui/theme';
 import { createAura, type Aura } from './aura';
+import { buildChasm, type ChasmLook } from './chasm';
 import { Fx3D } from './fx3d';
 import { SpellFx } from './spellFx';
 import { playCast } from './castFx';
@@ -295,6 +296,8 @@ const CONTROL_STATUSES = new Set([
   // Underground, or carrying a bomb (spec 0112).
   'tunnel',
   'bomb',
+  // Slowed by a Mountain King's Aftershock (spec 0112).
+  'aftershock',
 ]);
 
 /** Whether the unit is playing a hit reaction (a new blow may restart one, never an attack or a cast). */
@@ -755,6 +758,9 @@ export class BattleView3D {
   /** Runes carved on the ground (spec 0040), by rune id. */
   private readonly runeMarks = new Map<number, Mesh>();
   /** Ground marks of strikes in the air (spec 0045), by strike id. */
+  /** Chasms open in the ground (spec 0112), by id, and the last Aftershock shown (its tick). */
+  private readonly chasms = new Map<number, { look: ChasmLook; from: number; to: number }>();
+  private quakeTick = -1;
   private readonly strikeMarks = new Map<
     number,
     { group: Group; from: number; to: number; cells: readonly { x: number; y: number }[] }
@@ -2426,6 +2432,11 @@ export class BattleView3D {
       this.apply(e, withFx);
     }
     this.landBatteryStones(cursor, withFx);
+    for (const c of this.chasms.values()) {
+      // It tears open fast and draws shut over its last moments.
+      const k = Math.min(1, (cursor - c.from) / (0.25 * this.tps), (c.to - cursor) / (0.2 * this.tps));
+      c.look.open(Math.max(0, k));
+    }
   }
 
   /**
@@ -2450,6 +2461,17 @@ export class BattleView3D {
     }
     arm.rotation.x = a;
     if (this.catStone) this.catStone.visible = !(t >= CAT_WHIP * 0.8 && t < CAT_REST + CAT_WINCH);
+  }
+
+  /** Earth thrown up along a chasm (spec 0112). */
+  private chasmDust(cells: readonly { x: number; y: number }[], count: number, rise: number): void {
+    for (const c of cells)
+      this.fx.particlesAt(
+        this.atGround(this.cellToWorld(c.x, c.y, new Vector3()), 0.08),
+        '#7a5f42',
+        this.fxSec,
+        { count, spread: 0.4, speed: 0.5, rise, gravity: 3, life: 0.7, size: 0.15 },
+      );
   }
 
   private dropMark(g: Group): void {
@@ -2515,6 +2537,9 @@ export class BattleView3D {
       this.scene.remove(mark.group);
     }
     this.strikeMarks.clear();
+    for (const c of this.chasms.values()) c.look.dispose();
+    this.chasms.clear();
+    this.quakeTick = -1;
     this.catThrownAt = -Infinity;
     for (const mark of this.batteryMarks) this.dropMark(mark.group);
     this.batteryMarks = [];
@@ -4374,6 +4399,22 @@ export class BattleView3D {
         if (e.stacks !== undefined) u.stacks.set(e.status, e.stacks);
         if (!CONTROL_STATUSES.has(e.status)) u.buffs.add(e.status);
         this.updateBars(u);
+        // Aftershock (spec 0112): the whole ground jolts once, earth jumps under each enemy.
+        if (e.status === 'aftershock' && fx) {
+          if (this.quakeTick !== e.tick) this.kick(0.45);
+          this.quakeTick = e.tick;
+          const at = this.atGround(u.group.position.clone(), 0.06);
+          this.fx.ring(at, 0.15, 0.75, '#c8a878', now, 0.4, 0.8);
+          this.fx.particlesAt(at, '#8a6e50', now, {
+            count: 9,
+            spread: 0.3,
+            speed: 0.5,
+            rise: 1.1,
+            gravity: 3,
+            life: 0.6,
+            size: 0.13,
+          });
+        }
         if (!fx || !fresh) return;
         const head = new Vector3(
           u.group.position.x,
@@ -4791,6 +4832,26 @@ export class BattleView3D {
               size: 0.14,
             });
           }
+        }
+        return;
+      }
+      case 'chasmOpened': {
+        const look = buildChasm(e.cells, (c) => this.cellToWorld(c.x, c.y, new Vector3()));
+        look.open(0);
+        this.scene.add(look.group);
+        this.chasms.set(e.id, { look, from: e.tick, to: e.untilTick });
+        if (fx) {
+          this.kick(0.6);
+          this.chasmDust(e.cells, 7, 1.5);
+        }
+        return;
+      }
+      case 'chasmClosed': {
+        this.chasms.get(e.id)?.look.dispose();
+        this.chasms.delete(e.id);
+        if (fx) {
+          if (e.slam) this.kick(0.7);
+          this.chasmDust(e.cells, e.slam ? 9 : 3, e.slam ? 1.9 : 0.5);
         }
         return;
       }

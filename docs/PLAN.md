@@ -3638,3 +3638,23 @@ both. When the machine breaks its pilot fights on with a wrench. The engine gain
 
 Trait: 5.3% a slot at 3+, 4.8% at 5+, both inside the band. Rarity ladder: no breaks, no link under the floor. Bot
 win rate: 29.2% to 29.8%.
+
+## Change: Mountain King (2026-12-11)
+
+The second line of the dwarves' stage three (spec 0112): the Mountain King, the High King and the Worldbreaker, a
+legendary mystic line. Split the Earth opens a chasm along the enemy side that nobody can cross for 4 seconds; every
+4th skill his team casts sends an Aftershock through every enemy. The engine gains the `chasm` effect and the
+`onTeamCast` trigger.
+
+| Power against cost peers | Before | Tuned |
+|---|---|---|
+| Mountain King | -0.34 | +0.17 (health 900 to 1000, attack damage 50 to 73, chasm 150 to 190, aftershock 45 to 56) |
+| High King | -0.08 | +0.17 (health 2450 to 2540, attack damage 130 to 140, chasm 320 to 400, slam 180 to 220, aftershock 100 to 105) |
+| Worldbreaker | -0.04 | +0.25 (health 4150 to 4600, attack damage 245 to 290, chasm 450 to 580, slam 260 to 320, aftershock 140 to 155) |
+
+In `npm run stars` the line sits low among the legendaries, so it was tuned to the upper side here. Trait: 5.3% a
+slot at 3+, 4.8% at 5+, no change. Rarity ladder: no breaks, no link under the floor. Bot win
+rate: 29.8%, no change.
+
+A new ranged 1 star can change the fallback teammates `npm run stars` uses for genin > chunin: with the Mountain
+King's attack damage at 57 that link fell under the floor (+90%), at 73 it holds.

@@ -2,7 +2,7 @@
 
 A sixth faction. Short, bearded and loud: they dig, they hammer and they bring a cannon.
 
-Status: stages one and two, and the Steam Knight of stage three, built 2026-12-11.
+Status: stages one and two, and the Steam Knight and Mountain King of stage three, built 2026-12-11.
 
 ## The roster (approved by the user)
 
@@ -13,7 +13,7 @@ Status: stages one and two, and the Steam Knight of stage three, built 2026-12-1
 | Thunderer | common | marksman, range 3 | **Kickback**: every 4th shot pushes the target back 1 cell | **Both Barrels**: blasts the target and everyone beside it back 1 cell; any that can't be pushed are stunned | Boomgunner, Thunderlord |
 | Tinkerer | rare | mystic, summoner, range 3 | **Spare Parts**: gains mana when one of his machines breaks | **Clockwork Turret**: builds a small, fast turret that breaks easily, at most 2 at once | Machinist, Grand Artificer |
 | Steam Knight | unique | vanguard | **Eject**: when his machine breaks he fights on with a wrench, weaker | **Piston Punch**: punches the target up to 3 cells back; if it slams into another enemy both are hurt and stunned 1s | Steam Lord, Iron Juggernaut |
-| Mountain King | legendary | mystic, range 2 | **Aftershock**: every 4th skill your team casts hurts and slows all enemies | **Split the Earth**: a chasm through the enemy side for 4s; enemies on it are hurt and stunned, nobody can cross | stage three |
+| Mountain King | legendary | mystic, range 2 | **Aftershock**: every 4th skill your team casts hurts and slows all enemies | **Split the Earth**: a chasm through the enemy side for 4s; enemies on it are hurt and stunned, nobody can cross | High King, Worldbreaker |
 | Master Bombardier | legendary | marksman, range 5 | **Big Bertha**: fires whenever the faction cannon fires; with no cannon standing, fires on its own every 6s | **Overload**: one huge shot at the biggest crowd throws everyone hit outward | stage three |
 
 ## The trait
@@ -46,12 +46,17 @@ fight, and it does not use a board slot. An enemy team with the trait gets one t
   side in the fight, has no items, and counts as a quarter of its health in sieges. A machine leaves no corpse to
   raise. With `rebuild`, a pilot who lives long enough brings the machine back, once, without its items.
 - **R11 (Slam)** A push may carry `slam`: effects on both units when the pushed one is stopped by one of its allies.
+- **R12 (Chasm)** It opens along the row of the enemy's half with the most enemies (a tie: the one nearest the
+  middle), the board's whole width. With no enemy left in that half, the fullest row anywhere. Nobody, friend or
+  foe, can step, be pushed or appear on it while it is open. Units caught on it can walk off; a leap or a tunnel
+  passes it. It stays open when its maker dies.
+- **R13 (Aftershock)** `onTeamCast` fires on every ally each time one of the team casts its skill, free casts included.
 
 ## Stages
 
 1. The trait, the cannon, the three common lines (9 units), the Big Bertha rule. **Built.**
 2. The Tinkerer line. **Built.**
-3. The Steam Knight line (**built**), the Mountain King, the Master Bombardier.
+3. The Steam Knight and Mountain King lines (**built**), the Master Bombardier.
 
 ## Acceptance
 
@@ -72,3 +77,6 @@ fight, and it does not use a board slot. An enemy team with the trait gets one t
   no items and do not count as dwarves. His attack throws brass cogs.
 - The Steam Knight: the Steam Lord also stuns the enemies beside him for 1s when he lands; the Iron Juggernaut also
   rebuilds his machine at 30% health after 6s alive, once a fight.
+- The Mountain King: the High King's chasm slams shut, hurting enemies on it or beside it; the Worldbreaker opens a
+  second chasm down the fullest column of the enemy's half, and his Aftershock comes every 3rd skill. The chasm's
+  stun lasts 1s, 1.25s and 1.5s.

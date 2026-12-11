@@ -22,6 +22,7 @@ export type WeaponKind =
   | 'bo'
   | 'shovel'
   | 'hammer'
+  | 'warhammer'
   | 'pick'
   | 'wrench';
 
@@ -134,6 +135,16 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(-3, 10, [0, 1], [0, 1], WOOD),
     piece(10, 15, [-3, 4], [-3, 4], STEEL),
     piece(15, 16, [0, 1], [0, 1], GOLD),
+  ],
+  // The Mountain King's great hammer (spec 0112): a long haft, a huge head banded in brass, a rune alight on it.
+  warhammer: [
+    piece(-4, -3, [-1, 2], [-1, 2], GOLD),
+    piece(-3, 13, [0, 1], [0, 1], WOOD),
+    piece(13, 20, [-5, 6], [-5, 6], STEEL),
+    piece(13, 14, [-5, 6], [-5, 6], GOLD),
+    piece(19, 20, [-5, 6], [-5, 6], GOLD),
+    piece(15, 18, [-1, 2], [-1, 2], { lit: 'K', body: 'K', dark: 'O' }),
+    piece(20, 22, [0, 1], [0, 1], GOLD),
   ],
   // Miner's pick (the Sapper, spec 0112): a haft and a long curved head, pointed both ends.
   pick: [

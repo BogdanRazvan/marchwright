@@ -187,6 +187,7 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   short_fuse: { color: '#e0561b', prop: null, mark: null },
   piston: { color: '#e0561b', prop: null, mark: 'splat' },
   clockwork: { color: '#c9853e', prop: null, mark: 'enso' },
+  split_the_earth: { color: '#8a5a30', prop: null, mark: 'crack' },
   both_barrels: { color: '#d07a24', prop: null, mark: 'splat' },
 };
 

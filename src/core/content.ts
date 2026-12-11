@@ -69,6 +69,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
           p.push(`${where}: step ${i} rune needs step and burst effects`);
         if (e.type === 'rune' && [...e.step, ...e.burst].some((x) => x.type === 'rune'))
           p.push(`${where}: step ${i} a rune cannot carve runes`);
+        if (e.type === 'chasm' && (e.effects.length === 0 || !(atLevel(e.durationSec, 1) > 0)))
+          p.push(`${where}: step ${i} chasm needs effects and a duration`);
       }
     });
   };

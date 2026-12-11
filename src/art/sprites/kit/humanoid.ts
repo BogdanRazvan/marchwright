@@ -35,6 +35,7 @@ export type Weapon =
   | 'shovel'
   /** The dwarves' tools and blunderbuss (spec 0112). */
   | 'hammer'
+  | 'warhammer'
   | 'pick'
   | 'gun'
   | 'wrench'
@@ -158,6 +159,7 @@ const WEAPONS: Record<
     | 'bo'
     | 'shovel'
     | 'hammer'
+    | 'warhammer'
     | 'pick'
     | 'gun'
     | 'wrench'
@@ -278,6 +280,12 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     up: hold('up', 30, 11, -45),
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('strike', 33, 30, 90),
+  },
+  warhammer: {
+    rest: hold('rest', 33, 34, 8),
+    up: hold('up', 30, 11, -40),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('strike', 33, 30, 100),
   },
   pick: {
     rest: hold('rest', 33, 34, 40),

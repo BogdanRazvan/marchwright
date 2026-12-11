@@ -239,6 +239,23 @@ export type BattleEvent =
       readonly cell: Cell;
       readonly radius: number;
     }
+  /** The ground split open on these cells (spec 0112): nobody steps onto them until it closes. */
+  | {
+      readonly type: 'chasmOpened';
+      readonly tick: number;
+      readonly id: number;
+      readonly owner: BattleUid;
+      readonly cells: readonly Cell[];
+      readonly untilTick: number;
+    }
+  /** A chasm closed; `slam`: hard enough to hurt whoever is on or beside it. */
+  | {
+      readonly type: 'chasmClosed';
+      readonly tick: number;
+      readonly id: number;
+      readonly cells: readonly Cell[];
+      readonly slam: boolean;
+    }
   /** A rune carved on a cell (spec 0040). */
   | {
       readonly type: 'runePlaced';

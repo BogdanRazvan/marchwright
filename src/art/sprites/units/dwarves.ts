@@ -146,6 +146,13 @@ const LENSES = `
   hhikkGaEHGaEHm
   hhiiklGHkkGHm.
 `;
+/** Eyes alight, for the Worldbreaker. */
+const EMBERS = `
+  hhklllhhllhhh.
+  hhkllOKllOKlm.
+  hhikllolllolmm
+  hhiikllllkklm.
+`;
 const WILD = `
   h..hh..hh..h..
   .h.hhh.hhh.hh.
@@ -171,6 +178,34 @@ const TOPHAT = `
   ...eeGGGGGg...
   ...HHHGHGHH...
   eeeffffffffggg
+`;
+
+/** The Mountain King's crown, then the High King's taller one, then the Worldbreaker's horns of iron. */
+const CROWN = `
+  ..Y..Y..Y..Y..
+  ..YY.Y..Y.YY..
+  ..YYYYYYYYYZ..
+  ..YYKYYKYYKZ..
+  .hZZZZZZZZZZh.
+  hhhkkllllllhh.
+`;
+const HIGHCROWN = `
+  ......YY......
+  .Y..Y.YY.Y..Y.
+  .YY.YYYYYY.YZ.
+  .YYYYYYYYYYYZ.
+  .YYaYYKKYYaYZ.
+  .ZZZZZZZZZZZZ.
+  hhhkkllllllhh.
+`;
+const WORLDHELM = `
+  K............K
+  ee....ff....ff
+  eee..eeff..fff
+  .eeeeeeffffff.
+  ..eeeeffffff..
+  .eeeKeffKffgg.
+  .YYYYYYYYYYYZ.
 `;
 
 type Colours = KitUnit['colours'];
@@ -451,5 +486,60 @@ export const steamPilotIron = dwarf({
     hair: 'hairGrey',
     headwear: 'brass',
     heapHead: 'brass',
+  },
+});
+
+export const mountainKing = dwarf({
+  unit: 'mountain_king',
+  build: 'plate',
+  weapon: 'warhammer',
+  back: 'cape',
+  style: 'melee',
+  ...head(CROWN, LONG),
+  colours: {
+    ...base,
+    armour: 'stone',
+    legs: 'darkSteel',
+    garb: 'umber',
+    skin: 'skinLight',
+    hair: 'hairGrey',
+    heapHead: 'gold',
+  },
+});
+
+export const highKing = dwarf({
+  unit: 'high_king',
+  build: 'plate',
+  weapon: 'warhammer',
+  back: 'cape',
+  style: 'melee',
+  ...head(HIGHCROWN, BRAIDED),
+  colours: {
+    ...base,
+    armour: 'brass',
+    legs: 'stone',
+    garb: 'crimson',
+    skin: 'skinTan',
+    hair: 'hairGrey',
+    heapHead: 'gold',
+  },
+});
+
+export const worldbreaker = dwarf({
+  unit: 'worldbreaker',
+  build: 'plate',
+  weapon: 'warhammer',
+  back: 'cape',
+  style: 'melee',
+  ...head(WORLDHELM, LONG, EMBERS),
+  colours: {
+    ...base,
+    armour: 'umber',
+    legs: 'darkSteel',
+    garb: 'ember',
+    skin: 'skinTan',
+    hair: 'ember',
+    headwear: 'darkSteel',
+    heapHead: 'darkSteel',
   },
 });

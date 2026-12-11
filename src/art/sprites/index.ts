@@ -46,6 +46,9 @@ import {
   steamPilotIron,
   steamPilotLord,
   tinkerer,
+  mountainKing,
+  highKing,
+  worldbreaker,
 } from './units/dwarves';
 import { clockworkTurret, grandTurret, repeaterTurret } from './units/turrets';
 import { ironJuggernaut, steamKnight, steamLord } from './units/steam_knights';
@@ -168,6 +171,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   steam_pilot: steamPilot,
   steam_pilot_lord: steamPilotLord,
   steam_pilot_iron: steamPilotIron,
+  mountain_king: mountainKing,
+  high_king: highKing,
+  worldbreaker,
   dwarf_cannon: dwarfCannon,
   longbowmen: longbowmen,
   crossbowmen: crossbowmen,

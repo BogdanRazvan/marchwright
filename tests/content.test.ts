@@ -26,9 +26,9 @@ describe('content', () => {
     expect([per('templars'), per('empire'), per('northmen'), per('barrow'), per('elves')]).toEqual([
       6, 6, 6, 9, 6,
     ]);
-    // The Deepforge Dwarves (spec 0112): five lines so far, all the way to 3 stars.
-    expect(per('dwarves')).toBe(5);
-    expect(commons).toHaveLength(38);
+    // The Deepforge Dwarves (spec 0112): six lines so far, all the way to 3 stars.
+    expect(per('dwarves')).toBe(6);
+    expect(commons).toHaveLength(39);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars (the Elves' later stars are not made yet).
     const lines = commons.filter((u) => u.faction !== 'elves');
