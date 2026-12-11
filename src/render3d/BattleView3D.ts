@@ -745,8 +745,6 @@ export class BattleView3D {
   private lineupShown = false;
   /** Lineup mode: the unit carried in a drag, hidden from its spot (spec 0066). */
   private liftedKey: number | null = null;
-  /** Sappers about to dig up: earth flies where they come out (spec 0112). */
-  private readonly diggers = new Set<number>();
   /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
   private readonly handles = new Map<number, HTMLElement>();
   private rail: readonly HTMLElement[] = [];
@@ -2827,13 +2825,11 @@ export class BattleView3D {
   private statusVisuals(u: Unit): void {
     const now = this.fxSec;
     // Lifted after a catch (spec 0044) fades like stealth while it is held out of reach.
-    const ghost =
-      u.alive &&
-      (u.statuses.has('stealth') || u.covered || u.statuses.has('lifted') || u.statuses.has('tunnel'));
+    const ghost = u.alive && (u.statuses.has('stealth') || u.covered || u.statuses.has('lifted'));
     if (ghost !== u.ghosted) {
       u.ghosted = ghost;
       // Stealth is near invisible; forest cover (spec 0036) a little less so.
-      const faded = u.statuses.has('stealth') || u.statuses.has('tunnel') ? STEALTH_OPACITY : FOREST_OPACITY;
+      const faded = u.statuses.has('stealth') ? STEALTH_OPACITY : FOREST_OPACITY;
       for (const m of u.model.materials) {
         m.transparent = ghost;
         m.opacity = ghost ? faded : 1;
@@ -2867,13 +2863,13 @@ export class BattleView3D {
     // Underground (spec 0112): earth kicked up over him. A bomb on it: a fizzing fuse overhead.
     if (u.statuses.has('tunnel'))
       this.fx.particlesAt(this.atGround(p.clone(), 0.05), '#7a5a3a', now, {
-        count: 3,
+        count: 7,
         spread: 0.28,
         speed: 0.3,
         rise: 0.7,
         gravity: 2.4,
         life: 0.5,
-        size: 0.12,
+        size: 0.15,
       });
     if (u.statuses.has('bomb')) {
       this.v.set(p.x, p.y + this.heightOf(u) + 0.1, p.z);
@@ -3213,7 +3209,8 @@ export class BattleView3D {
     const sec = this.cursor / this.tps;
     // Intro: drop in from above with a little overshoot, staggered per unit.
     const ts = this.fxSec - u.spawnAt;
-    u.shown = ts >= 0 || !u.alive;
+    // Underground (spec 0112) only the earth he kicks up is seen.
+    u.shown = !u.alive || (ts >= 0 && !u.statuses.has('tunnel'));
     const spriteOn = u.sprite !== null;
     u.model.root.visible = u.shown && !spriteOn;
     u.sprite?.setVisible(u.shown && spriteOn);
@@ -4026,13 +4023,6 @@ export class BattleView3D {
       case 'unitMoved': {
         const u = this.units.get(e.uid);
         if (!u) return;
-        if (this.diggers.delete(e.uid) && fx)
-          this.fx.particlesAt(
-            this.atGround(this.cellToWorld(e.to.x, e.to.y, new Vector3()), 0.1),
-            '#7a5a3a',
-            now,
-            { count: 26, spread: 0.35, speed: 0.9, rise: 1.4, gravity: 3, life: 0.8, size: 0.17 },
-          );
         // A walk that carries on from the step before needs no ease in; one that goes on needs no ease out.
         const walking = e.forced !== true && e.arriveTick - e.tick > 3;
         u.easeIn = !(walking && u.moveEnd - u.moveStart > 3 && e.tick <= u.moveEnd + 1);
@@ -4479,7 +4469,14 @@ export class BattleView3D {
         u.stacks.delete(e.status);
         u.buffs.delete(e.status);
         this.updateBars(u);
-        if (e.status === 'tunnel') this.diggers.add(u.uid);
+        // He digs up (spec 0112): earth flies where he comes out, the cell he was just moved to.
+        if (e.status === 'tunnel' && fx)
+          this.fx.particlesAt(
+            this.atGround(this.cellToWorld(u.toX, u.toY, new Vector3()), 0.1),
+            '#7a5a3a',
+            now,
+            { count: 26, spread: 0.35, speed: 0.9, rise: 1.4, gravity: 3, life: 0.8, size: 0.17 },
+          );
         return;
       }
       case 'unitDied': {

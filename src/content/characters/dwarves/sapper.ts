@@ -93,10 +93,10 @@ export default defineCharacter({
     passive: {
       id: 'tunnel',
       name: 'Tunnel',
-      role: 'Starts underground and comes up behind their lines.',
+      role: 'Digs under the fight to their farthest unit and stuns it.',
       description:
-        'Starts underground, out of reach. After [time:{0.0.0}s] he digs up on a random free tile of the enemy side and [stun:stuns] one enemy beside him for [stun:{0.0.0.steps.0.effects.0}s].',
-      headline: 'Digs up behind enemies',
+        'Digs to the farthest enemy and pops up beside it, [stun:stunning] it for his time underground plus [stun:{0.0.0.steps.0.effects.0}s].',
+      headline: 'Digs to the farthest',
       triggers: [
         {
           trigger: 'onBattleStart',
@@ -107,11 +107,11 @@ export default defineCharacter({
               effects: [
                 {
                   type: 'tunnel',
-                  durationSec: 2,
+                  cellsPerSec: 3,
                   steps: [
                     {
-                      target: { kind: 'random', team: 'enemies', count: 1, maxDistance: 1 },
-                      effects: [{ type: 'stun', durationSec: 1 }],
+                      target: { kind: 'eventTarget' },
+                      effects: [{ type: 'stun', durationSec: 0.5, plusUnderground: true }],
                     },
                   ],
                 },

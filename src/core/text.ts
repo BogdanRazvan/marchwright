@@ -92,11 +92,12 @@ function effectMain(e: Effect, o: TextOpts): string {
       return e.buff.durationSec !== undefined ? round1(atLevel(e.buff.durationSec, o.level)) : '';
     case 'revive':
       return `${round1(e.hpPct)}%`;
+    case 'tunnel':
+      return round1(atLevel(e.cellsPerSec, o.level));
     case 'strike':
     case 'bomb':
       return round1(atLevel(e.delaySec, o.level));
     case 'untouchable':
-    case 'tunnel':
     case 'offering':
       return round1(atLevel(e.durationSec, o.level));
     case 'raiseChampion':

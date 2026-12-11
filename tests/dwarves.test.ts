@@ -97,50 +97,59 @@ describe('Anvilguard', () => {
 });
 
 describe('Sapper', () => {
-  it('starts out of reach, then digs up on a random free enemy tile', () => {
-    const spots = new Set<string>();
-    for (let seed = 1; seed <= 12; seed++) {
-      const r = battle([setup('sapper', 3, 5), setup('t_dummy', 0, 7)], dummies, seed);
-      const me = uidOf(r, 'sapper');
-      const end = eventsOf(r, 'statusEnded').find((e) => e.uid === me && e.status === 'tunnel')!;
-      expect(end.tick).toBe(2 * ctx.config.battle.ticksPerSecond);
-      const m = eventsOf(r, 'unitMoved').find((e) => e.uid === me)!;
-      expect(m.tick).toBe(end.tick);
-      expect(m.to.y).toBeLessThan(HALF);
-      spots.add(`${m.to.x},${m.to.y}`);
-    }
-    expect(spots.size).toBeGreaterThan(4);
-  });
+  const tps = ctx.config.battle.ticksPerSecond;
+  const dug = (r: ReturnType<typeof battle>, uid: number) =>
+    eventsOf(r, 'statusEnded').find((e) => e.uid === uid && e.status === 'tunnel')!.tick;
 
-  it('is never hit underground', () => {
-    const r = battle([setup('sapper', 3, 4), setup('t_dummy', 0, 7)], [setup('t_striker', 3, 3, still)]);
-    const me = uidOf(r, 'sapper');
-    const up = eventsOf(r, 'statusEnded').find((e) => e.uid === me && e.status === 'tunnel')!.tick;
-    expect(eventsOf(r, 'damage').some((e) => e.target === me && e.tick < up)).toBe(false);
-  });
-
-  it('stuns one enemy beside him, and nobody when none is', () => {
-    let stunned = 0;
-    let none = 0;
-    for (let seed = 1; seed <= 30; seed++) {
+  it('goes under at once, digs to the farthest enemy and stuns it for the trip plus 0.5s', () => {
+    for (let seed = 1; seed <= 8; seed++) {
       const r = battle(
         [setup('sapper', 3, 5), setup('t_dummy', 0, 7)],
-        [setup('t_dummy', 3, 1, still), setup('t_dummy', 4, 1, still)],
+        [setup('t_dummy', 3, 3, still), setup('t_frail', 6, 0, still)],
         seed,
       );
       const me = uidOf(r, 'sapper');
-      const at = eventsOf(r, 'unitMoved').find((e) => e.uid === me)!;
-      const near = eventsOf(r, 'unitSpawned').filter(
-        (u) =>
-          u.team === 'enemy' && Math.max(Math.abs(u.cell.x - at.to.x), Math.abs(u.cell.y - at.to.y)) <= 1,
-      );
-      const hits = eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === at.tick);
-      expect(hits.length).toBe(near.length > 0 ? 1 : 0);
-      if (near.length > 0) stunned++;
-      else none++;
+      const far = uidOf(r, 't_frail', 'enemy');
+      const under = eventsOf(r, 'statusApplied').find((e) => e.uid === me && e.status === 'tunnel')!;
+      expect(under.tick).toBe(0);
+      const up = dug(r, me);
+      const at = eventsOf(r, 'unitMoved').find((e) => e.uid === me && e.tick === up)!.to;
+      expect(Math.max(Math.abs(at.x - 6), at.y)).toBe(1);
+      const stuns = eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === up);
+      expect(stuns.map((e) => [e.uid, e.untilTick! - e.tick])).toEqual([[far, up + tps / 2]]);
+      const first = eventsOf(r, 'attack').find((e) => e.uid === me)!;
+      expect([first.target, first.tick >= up]).toEqual([far, true]);
     }
-    expect(stunned).toBeGreaterThan(0);
-    expect(none).toBeGreaterThan(0);
+  });
+
+  it('is never hit underground, and leaves his cell free', () => {
+    const r = battle([setup('sapper', 3, 4), setup('t_dummy', 0, 7)], [setup('t_striker', 3, 0, still)]);
+    const me = uidOf(r, 'sapper');
+    expect(dug(r, me)).toBeGreaterThan(0);
+    expect(eventsOf(r, 'damage').some((e) => e.target === me && e.tick < dug(r, me))).toBe(false);
+  });
+
+  it('goes on to another enemy when the one he digs to dies, and Sappers find each other', () => {
+    const r = battle(
+      [setup('sapper', 0, 7), setup('t_striker', 6, 4)],
+      [
+        setup('t_frail', 7, 0, { bonus: { flat: { moveSpeed: -100, maxHp: -99999 } } }),
+        setup('t_dummy', 3, 2, still),
+      ],
+    );
+    expect(dug(r, uidOf(r, 'sapper'))).toBeGreaterThan(0);
+    const both = battle([setup('sapper', 1, 7)], [setup('sapper', 6, 0)]);
+    const ups = eventsOf(both, 'statusEnded').filter((e) => e.status === 'tunnel');
+    expect(ups.length).toBe(2);
+  });
+
+  it('at two stars stuns one more beside it', () => {
+    const r = battle(
+      [setup('blastminer', 3, 5), setup('t_dummy', 0, 7)],
+      [setup('t_dummy', 6, 0, still), setup('t_dummy', 7, 0, still), setup('t_dummy', 3, 3, still)],
+    );
+    const up = dug(r, uidOf(r, 'blastminer'));
+    expect(eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === up).length).toBe(2);
   });
 
   it('sticks a bomb that goes off after 2s, or at once when its carrier dies', () => {

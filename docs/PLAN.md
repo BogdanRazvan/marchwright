@@ -3591,3 +3591,18 @@ reload. New in the engine: shields that burst, tunnels, sticking bombs, `onCanno
 Rarity ladder: no breaks, no link under the floor. Bot win rate over 500 runs: 41.0% before the dwarves, 26.0%
 with them. The three commons share the recruit pool, so each common line turns up 2.4 times a run instead of 3.5
 and fewer reach 2 stars.
+
+## Change: Sapper, the farthest enemy (2026-12-11)
+
+The Sapper goes underground as the fight starts, digs at 3 cells a second to the farthest enemy, and stuns it on
+arrival for the time he spent underground plus 0.5 seconds (was: 2 seconds under, a random tile, a 1 second stun
+on one enemy beside him). Blastminer and Master of Mines do the same, and stun one enemy beside it too.
+
+| Power against cost peers | Before | New tunnel | Tuned |
+|---|---|---|---|
+| Sapper | -0.11 | +0.06 | +0.06 (no change) |
+| Blastminer | -0.10 | +0.23 | +0.07 (health 1470 to 1340, attack damage 110 to 102) |
+| Master of Mines | +0.05 | +0.45 | +0.19 (health 2850 to 2350, attack damage 195 to 168) |
+
+The trait at 3+ went to 5.6% a slot, over its band; the cannon's attack damage goes from 105 to 98, for 5.3% at 3+
+and 4.4% at 5+. Rarity ladder: no breaks. Bot win rate: 26.0% to 27.4%.

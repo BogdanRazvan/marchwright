@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** Sapper at two stars: digs up to stun two, with a bigger bomb (spec 0112) */
+/** Sapper at two stars: digs up and stuns two, with a bigger bomb (spec 0112) */
 export default defineCharacter({
   id: 'blastminer',
   name: 'Blastminer',
@@ -60,12 +60,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1470, // health
+    maxHp: 1340, // health
     armor: 28, // reduces physical damage (basic attacks, bleed)
     magicResist: 14, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.7, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 110, // per basic attack
+    attackDamage: 102, // per basic attack
     attackSpeed: 0.92, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 60, // casts its ability when mana is full (0: no active ability)
@@ -95,10 +95,10 @@ export default defineCharacter({
     passive: {
       id: 'tunnel',
       name: 'Tunnel',
-      role: 'Starts underground and comes up behind their lines.',
+      role: 'Digs under the fight to their farthest unit and stuns it.',
       description:
-        'Starts underground, out of reach. After [time:{0.0.0}s] he digs up on a random free tile of the enemy side and [stun:stuns] up to {0.0.0.steps.0.target.count} enemies beside him for [stun:{0.0.0.steps.0.effects.0}s].',
-      headline: 'Digs up behind enemies',
+        'Digs to the farthest enemy and pops up, [stun:stunning] it and one beside it for his time underground plus [stun:{0.0.0.steps.0.effects.0}s].',
+      headline: 'Digs to the farthest',
       triggers: [
         {
           trigger: 'onBattleStart',
@@ -109,11 +109,11 @@ export default defineCharacter({
               effects: [
                 {
                   type: 'tunnel',
-                  durationSec: 2,
+                  cellsPerSec: 3,
                   steps: [
                     {
-                      target: { kind: 'random', team: 'enemies', count: 2, maxDistance: 1 },
-                      effects: [{ type: 'stun', durationSec: 1 }],
+                      target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies', max: 2 },
+                      effects: [{ type: 'stun', durationSec: 0.5, plusUnderground: true }],
                     },
                   ],
                 },

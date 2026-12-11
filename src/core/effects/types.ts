@@ -148,7 +148,8 @@ export type Effect =
     }
   /** The target's next `attacks` basic attacks taken deal nothing (they are blocked). */
   | { readonly type: 'block'; readonly attacks: Scalar }
-  | { readonly type: 'stun'; readonly durationSec: Scalar }
+  /** `plusUnderground`: that much longer, plus the time its owner's last tunnel took (spec 0112). */
+  | { readonly type: 'stun'; readonly durationSec: Scalar; readonly plusUnderground?: boolean }
   | { readonly type: 'buff'; readonly buff: BuffSpec }
   /**
    * A stacking ailment (spec 0055): adds `stacks` (default 1) to the target's shared pile of this
@@ -254,10 +255,11 @@ export type Effect =
       readonly effects: readonly Effect[];
     }
   /**
-   * Tunnel (spec 0112): the target goes underground, hidden and untouchable; `durationSec` later it digs up
-   * on a random free cell of the enemy's half and runs `steps`.
+   * Tunnel (spec 0112): the target goes underground, hidden and untouchable, and digs at `cellsPerSec` to
+   * the enemy farthest from it, following it. It comes up beside that enemy, makes it its target and runs
+   * `steps` (the enemy is their `eventTarget`).
    */
-  | { readonly type: 'tunnel'; readonly durationSec: Scalar; readonly steps: readonly EffectStep[] }
+  | { readonly type: 'tunnel'; readonly cellsPerSec: Scalar; readonly steps: readonly EffectStep[] }
   /**
    * A bomb on the target (spec 0112): it moves with it, and `delaySec` later, or at once when the target
    * dies, `effects` hit every enemy of the owner within `radius`. It blows up even if the owner has died.

@@ -158,8 +158,10 @@ interface Unit {
   ward: boolean;
   /** Allies it can still catch this fight (spec 0044, the Valkyrie line). */
   catchesLeft: number;
-  /** Underground (spec 0112): what it runs when it digs up, while `liftedUntil` lasts. */
-  tunnel: readonly EffectStep[] | null;
+  /** Underground (spec 0112): off the grid and lifted until it digs up. */
+  tunnel: Tunnel | null;
+  /** How long its last tunnel took. */
+  undergroundTicks: number;
   /** Caught once this fight already (never twice). */
   caught: boolean;
   /** Lifted out of reach until this tick after a catch: untouchable, idle, its timers paused. */
@@ -241,6 +243,15 @@ interface Rune {
   readonly until: number;
   readonly spec: RuneEffect;
   readonly depth: number;
+}
+
+/** A unit on its way underground (spec 0112). */
+interface Tunnel {
+  readonly steps: readonly EffectStep[];
+  readonly since: number;
+  readonly stepTicks: number;
+  nextStep: number;
+  mark: Unit;
 }
 
 interface ProcCtx {
@@ -681,6 +692,7 @@ class Battle {
           : 0,
       caught: false,
       tunnel: null,
+      undergroundTicks: 0,
       liftedUntil: -1,
       liftedBy: null,
       untouchableUntil: -1,
@@ -972,7 +984,8 @@ class Battle {
     for (const u of this.units) {
       if (!u.alive) continue;
       // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
-      if (u.liftedUntil === t) this.land(u);
+      if (u.tunnel) this.dig(u, u.tunnel);
+      else if (u.liftedUntil === t && u.liftedBy) this.land(u);
       if (u.standEndsAt === t) this.endLastStand(u);
       if (u.downUntil === t) this.standUp(u);
       if (u.etherealUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'ethereal' });
@@ -1568,12 +1581,6 @@ class Battle {
     const t = this.tick;
     const by = u.liftedBy;
     u.liftedBy = null;
-    if (u.tunnel) {
-      const steps = u.tunnel;
-      u.tunnel = null;
-      this.digUp(u, steps);
-      return;
-    }
     this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'lifted' });
     if (!u.alive || !by) return;
     let to: Cell = u.cell;
@@ -1602,28 +1609,72 @@ class Battle {
     if (steps?.length) this.runSteps(by, steps, { cause: 'trait', depth: 0, eventTarget: u }, [u]);
   }
 
-  /** Dig up on a random free cell of the enemy's half (spec 0112), then run the tunnel's steps. */
-  digUp(u: Unit, steps: readonly EffectStep[]): void {
+  /** The enemy a tunnel heads for: the farthest it can pick (ties at random), else any enemy alive. */
+  tunnelMark(u: Unit): Unit | null {
+    const alive = this.enemiesOf(u).filter((o) => o.alive);
+    const seen = alive.filter((o) => this.canBeAttacked(u, o) && !this.down(o));
+    const cands = seen.length > 0 ? seen : alive;
+    const far = Math.max(...cands.map((o) => cheb(u.cell, o.cell)));
+    const tied = cands.filter((o) => cheb(u.cell, o.cell) === far);
+    return tied.length > 1 ? this.rng.pick(tied) : (tied[0] ?? null);
+  }
+
+  /** One tick underground (spec 0112): a cell toward its mark on each step, and up once beside it. */
+  dig(u: Unit, tun: Tunnel): void {
     const t = this.tick;
-    this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'tunnel' });
-    if (!u.alive) return;
-    const free: Cell[] = [];
-    for (let y = 0; y < BOARD_H; y++)
-      for (let x = 0; x < BOARD_W; x++)
-        if (y < HALF === (u.team === 'player') && !this.grid.has(y * BOARD_W + x) && !this.blocked(x, y))
-          free.push({ x, y });
-    if (free.length > 0) {
-      const from = u.cell;
-      const to = this.rng.pick(free);
-      this.grid.delete(cellKey(from));
-      u.cell = to;
-      this.grid.set(cellKey(to), u);
-      this.emit({ type: 'unitMoved', tick: t, uid: u.uid, from, to, arriveTick: t + 1, leap: true });
-      this.moved(u, t + 1);
-      this.updateCover(u);
+    // Its mark died: on to the next one, the nearest to where it is now.
+    if (!tun.mark.alive) {
+      const next = this.nearestOf(
+        u,
+        this.enemiesOf(u).filter((o) => o.alive),
+      );
+      if (next) tun.mark = next;
     }
-    u.target = null;
-    this.runSteps(u, steps, { cause: 'trait', depth: 0 });
+    if (tun.mark.alive && cheb(u.cell, tun.mark.cell) > 1) {
+      if (t < tun.nextStep) return;
+      const from = u.cell;
+      const to = {
+        x: from.x + Math.sign(tun.mark.cell.x - from.x),
+        y: from.y + Math.sign(tun.mark.cell.y - from.y),
+      };
+      u.cell = to;
+      tun.nextStep = t + tun.stepTicks;
+      this.emit({ type: 'unitMoved', tick: t, uid: u.uid, from, to, arriveTick: tun.nextStep });
+      return;
+    }
+    if (t >= tun.nextStep) this.digUp(u, tun);
+  }
+
+  /** Come up on the free cell nearest the mark (spec 0112), then run the tunnel's steps on it. */
+  digUp(u: Unit, tun: Tunnel): void {
+    const t = this.tick;
+    const mark = tun.mark;
+    u.tunnel = null;
+    u.undergroundTicks = t - tun.since;
+    u.liftedUntil = t;
+    u.untouchableUntil = t;
+    let to: Cell | null = null;
+    let bestD = Infinity;
+    for (let y = 0; y < BOARD_H; y++)
+      for (let x = 0; x < BOARD_W; x++) {
+        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+        // Nearest the mark first, then nearest where it dug to.
+        const d = cheb({ x, y }, mark.cell) * 100 + cheb({ x, y }, u.cell);
+        if (d < bestD) {
+          bestD = d;
+          to = { x, y };
+        }
+      }
+    const from = u.cell;
+    if (to) u.cell = to;
+    this.grid.set(cellKey(u.cell), u);
+    u.facing = facingTo(u.cell, mark.cell);
+    this.emit({ type: 'unitMoved', tick: t, uid: u.uid, from, to: u.cell, arriveTick: t + 1, leap: true });
+    this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'tunnel' });
+    this.moved(u, t + 1);
+    this.updateCover(u);
+    u.target = mark.alive ? mark : null;
+    this.runSteps(u, tun.steps, { cause: 'trait', depth: 0, eventTarget: mark });
   }
 
   /** A blow from a unit with a minimum range (a siege machine) more than a cell away (spec 0045). */
@@ -2322,7 +2373,10 @@ class Battle {
       }
       case 'stun': {
         if (!target.alive) return 0;
-        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        const until =
+          t +
+          this.sec(atLevel(e.durationSec, owner.level)) +
+          (e.plusUnderground ? owner.undergroundTicks : 0);
         if (until > target.stunUntil) {
           target.stunUntil = until;
           this.emit({
@@ -2474,21 +2528,25 @@ class Battle {
           source: owner.uid,
         });
         return 0;
-      case 'tunnel':
-        if (!target.alive) return 0;
-        target.tunnel = e.steps;
+      case 'tunnel': {
+        const mark = target.alive && !target.tunnel ? this.tunnelMark(target) : null;
+        if (!mark) return 0;
+        const stepTicks = Math.max(1, Math.round(this.tps / atLevel(e.cellsPerSec, owner.level)));
+        target.tunnel = { steps: e.steps, since: t, stepTicks, nextStep: t, mark };
         target.target = null;
-        target.liftedUntil = t + this.sec(atLevel(e.durationSec, owner.level));
-        target.untouchableUntil = Math.max(target.untouchableUntil, target.liftedUntil);
+        target.liftedUntil = Infinity;
+        target.untouchableUntil = Infinity;
+        this.grid.delete(cellKey(target.cell));
         this.emit({
           type: 'statusApplied',
           tick: t,
           uid: target.uid,
           status: 'tunnel',
-          untilTick: target.liftedUntil,
+          untilTick: t + stepTicks * cheb(target.cell, mark.cell),
           source: owner.uid,
         });
         return 0;
+      }
       case 'pull':
         this.slide(target, owner, Math.round(atLevel(e.cells, owner.level)), true, true);
         return 0;
@@ -3083,7 +3141,7 @@ class Battle {
     }
     if (this.collapse(u)) return;
     u.alive = false;
-    this.grid.delete(cellKey(u.cell));
+    if (!u.tunnel) this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.riseFrom(u);
     for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');
@@ -3333,7 +3391,7 @@ class Battle {
   shutDown(u: Unit): void {
     u.hp = 0;
     u.alive = false;
-    this.grid.delete(cellKey(u.cell));
+    if (!u.tunnel) this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: null });
   }
 
