@@ -30,12 +30,11 @@ describe('content', () => {
     expect(per('dwarves')).toBe(7);
     expect(commons).toHaveLength(40);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
-    // Each common upgrades one way, up to 3 stars (the Elves' later stars are not made yet).
-    const lines = commons.filter((u) => u.faction !== 'elves');
+    // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
-      ).toHaveLength(lines.length);
+      ).toHaveLength(commons.length);
     expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(6);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
@@ -43,9 +42,8 @@ describe('content', () => {
   it('every evolution keeps faction and goes up one star; the others upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
-      const oneWay = ['templars', 'empire', 'northmen', 'barrow', 'dwarves'].includes(u.faction);
-      // The Elves' lines stop at 1 star until their evolutions are made.
-      const top = u.faction === 'elves' ? 1 : oneWay ? 3 : 4;
+      const oneWay = ['templars', 'empire', 'northmen', 'barrow', 'elves', 'dwarves'].includes(u.faction);
+      const top = oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);
       for (const id of u.evolvesInto) {
@@ -86,7 +84,7 @@ describe('content', () => {
       units: { ...contentDb.units, ulfhednar: { ...unit, passive: { ...passive, triggers: [trigger] } } },
     };
     expect(() => buildContentIndex(bad, config)).toThrow(
-      'targetHas filters onAttack, onAttackHit or onAbilityHit only',
+      'targetHas filters onAttack, onAttackHit, onAbilityHit or onEnemyDeath only',
     );
   });
 

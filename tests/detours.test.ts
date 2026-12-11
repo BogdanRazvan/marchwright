@@ -167,12 +167,13 @@ describe('marching through a detour (spec 0096)', () => {
   });
 
   it('the bot plays runs to the end, and takes detours while healthy', () => {
+    // Detours are rare (only while healthy): ten runs, so one seed's luck does not decide it.
     let taken = 0;
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       const { final } = playRun(ctx, newRun(ctx, seed));
       expect(final.phase.kind).toBe('ended');
       taken += final.path.filter((id) => final.map.nodes[id]?.type === 'detour').length;
     }
     expect(taken).toBeGreaterThan(0);
-  }, 60_000);
+  }, 120_000);
 });

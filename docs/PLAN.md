@@ -3836,3 +3836,46 @@ Shields that were flat amounts now scale with the bearer's health: a flat 320 sh
 
 Before: 11 items outside ±0.15 of their tier. After: none. Bot win rate over 500 runs: 29.6% to 28.2%. Items are
 measured one per unit: what three on one unit do together is not.
+
+## Change: The Elf evolutions (2026-12-11, spec 0113)
+
+The twelve 2 and 3 star Elves, so every Elf line reaches 3 stars and all six lines join runs. Each evolution keeps
+its line's skill and passive and adds one twist: the Galebow's arrows fly through to the enemy behind and the
+Stormbow's every third shot at full rhythm splits; the Manhunter's kills fire a free shot and the Pale Hunter
+executes under 15%; the Briarmage's roots jump on death and the Thornking roots a whole cluster; the Swordsinger
+leaps at archers whose shots it dodges and the Moonblade's Whirling Blades leaps on to three more; the Beastcaller's
+boars charge and stun and the Lord of the Hunt brings two dire boars and a great stag that drive each other on; the
+Elder Oak drains what it roots and the World Tree dies into three saplings.
+
+New engine pieces: `damage.executeBelowPct`, the `chainLeap` and `passPile` effects, the `onEnemyDeath` trigger,
+`ownSummons` areas and the `fromRanged` and `atFullRamp` filters. A leap no longer crosses a siege wall.
+
+The pool went from 34 lines to 40, so merges come later for the player: the sim's bot fell from 28.2% to 22.2%.
+The act 1 enemy budget pays for it, about 5% lighter from floor 5 on (`[3, 6, 7, 12, 14, 16, 17, 20, 22, 24, 27,
+28, 32, 35, 38, 41, 43, 46, 49, 52, 54]` to `[3, 6, 7, 12, 13, 15, 16, 19, 20, 22, 25, 26, 29, 32, 35, 37, 39, 42,
+45, 47, 49]`). Bot win rate over 500 runs: 28.2% before, 26.8% after.
+
+| Power against cost peers, 5 a side | Final | Last tuning step |
+|---|---|---|
+| Galebow | +0.07 | |
+| Manhunter | -0.22 | health 970, attack damage 115 (from +0.13 at 1060 and 139: the rarity ladder) |
+| Briarmage | +0.08 | |
+| Swordsinger | -0.00 | |
+| Beastcaller | +0.04 | |
+| Elder Oak | -0.05 | |
+| Stormbow | +0.14 | |
+| Pale Hunter | +0.20 | health 1940, attack damage 275 (from +0.31 at 1980 and 288) |
+| Thornking | +0.23 | attack damage 165 to 160 (from +0.26) |
+| Moonblade | +0.16 | |
+| Lord of the Hunt | +0.15 | |
+| World Tree | -0.14 | |
+
+`stars`: no rarity break, no Elf link under the floor (Stalker to Manhunter +113%, Manhunter to Pale Hunter
++135%). The Manhunter is the weakest 2★ common (-26%), under the weakest 2★ rare, the Bhikkhu Monk (-24%). At 139
+attack damage it broke that: the monks and ninjas are the tool's fixed teammates, so their own numbers come from rule
+picked mates, and the rule's median ranged 2★ moves with the Manhunter (Chunin went from -22% to -2%). `factions`: the Elves' bonus 3.7% a slot (band 3 to 5.5%).
+`comps`: stacking tanks still does not pay. The World Tree's saplings are summons, so, like every summon, they
+fight on only while another ally lives.
+
+The detour test's bot runs went from 6 seeds to 10: before this change only one of the six took a detour, so any
+shift in the runs could zero it.
