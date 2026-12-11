@@ -3560,8 +3560,3 @@ The Bladedancer is a rare blade with two swords: dodges 30% of attacks, and a do
 strike (`fromMelee` now also filters `onDodge`). Whirling Blades cuts every adjacent enemy for 150% and adds 30%
 dodge for 3 seconds. Power against cost 2: +0.11. A second sword is no longer a mark of the Eastern Dynasty, whose
 units only ever carry a second knife. Rarity ladder: no breaks.
-
-## Change: Campaign arrows (2026-12-11)
-
-The act map shows where you can go with broad red arrows from a flag marked “You” to white, named targets. All
-other places shrink to small dots and the land is paler. Replaces the rose wax seals (spec 0062, round 4).

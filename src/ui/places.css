@@ -456,6 +456,36 @@
   filter: url(#map-paper-halo);
 }
 
+/* A place you can march to now: a rose wax seal holding the kind's colour, with ribbon tails in that colour. */
+.seal-tail {
+  fill: var(--nc);
+  stroke: #2a1f12;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.seal-wax {
+  fill: url(#wax-pour);
+  stroke: #5a0f24;
+  stroke-width: 2;
+}
+.seal-drip {
+  fill: #9a2442;
+}
+.seal-press {
+  fill: none;
+  stroke: #7a1631;
+  stroke-width: 2.2;
+}
+.seal-press-hi {
+  fill: none;
+  stroke: rgba(255, 210, 218, 0.55);
+  stroke-width: 1;
+}
+.seal-core {
+  fill: var(--nc);
+  stroke: #5a0f24;
+  stroke-width: 1.6;
+}
 /* A soft rose glow under the seal, breathing gently. */
 .map-node.open .paper-glow {
   fill: #f29bb0;
