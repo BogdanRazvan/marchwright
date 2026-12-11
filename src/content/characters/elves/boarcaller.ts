@@ -10,8 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 3,
-  // Kept out of runs until the line can evolve, like the Swiftbow (2026-12-10).
-  unlocked: false,
+  unlocked: true,
   looks: {
     // A long auburn braid, a boar-tusk necklace, a leaf green tunic and a longbow.
     body: 'Rogue_Hooded',
@@ -120,9 +119,7 @@ export default defineCharacter({
       ],
     },
   },
-  upgrade: [],
-  // The line's 2 and 3 star units are not made yet.
-  lineEnds: true,
+  upgrade: ['beastcaller'],
   stars: 1,
   rarity: 'unique',
 });

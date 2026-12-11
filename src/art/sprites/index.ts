@@ -29,7 +29,8 @@ import { boarcaller } from './units/boarcaller';
 import { bladedancer } from './units/bladedancer';
 import { oakheart } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
-import { briarmage, galebow, manhunter, moonblade, paleHunter, stormbow, swordsinger, thornking } from './units/elf_evolutions';
+import { direBoar, greatStag, tuskedBoar } from './units/elf_beasts';
+import { beastcaller, briarmage, galebow, lordOfTheHunt, manhunter, moonblade, paleHunter, stormbow, swordsinger, thornking } from './units/elf_evolutions';
 import { thornweaver } from './units/thornweaver';
 import {
   anvilguard,
@@ -162,6 +163,11 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   thornking,
   swordsinger,
   moonblade,
+  beastcaller,
+  lord_of_the_hunt: lordOfTheHunt,
+  tusked_boar: tuskedBoar,
+  dire_boar: direBoar,
+  great_stag: greatStag,
   anvilguard,
   forgewarden,
   anvil_thane: anvilThane,

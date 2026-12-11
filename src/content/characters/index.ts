@@ -109,6 +109,11 @@ import briarmage from './elves/briarmage';
 import thornking from './elves/thornking';
 import swordsinger from './elves/swordsinger';
 import moonblade from './elves/moonblade';
+import beastcaller from './elves/beastcaller';
+import lordOfTheHunt from './elves/lord_of_the_hunt';
+import tuskedBoar from './elves/tusked_boar';
+import direBoar from './elves/dire_boar';
+import greatStag from './elves/great_stag';
 // The Deepforge Dwarves (spec 0112).
 import anvilguard from './dwarves/anvilguard';
 import forgewarden from './dwarves/forgewarden';
@@ -244,6 +249,11 @@ export const characters: readonly CharacterDef[] = [
   thornking,
   swordsinger,
   moonblade,
+  beastcaller,
+  lordOfTheHunt,
+  tuskedBoar,
+  direBoar,
+  greatStag,
   anvilguard,
   forgewarden,
   anvilThane,
