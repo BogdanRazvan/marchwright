@@ -30,6 +30,18 @@ import { bladedancer } from './units/bladedancer';
 import { oakheart } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
 import { thornweaver } from './units/thornweaver';
+import {
+  anvilguard,
+  anvilThane,
+  blastminer,
+  boomgunner,
+  forgewarden,
+  masterOfMines,
+  sapper,
+  thunderer,
+  thunderlord,
+} from './units/dwarves';
+import { dwarfCannon } from './units/dwarf_cannon';
 import { swiftbow } from './units/swiftbow';
 import { footArcher } from './units/foot_archer';
 import { longbowmen } from './units/longbowmen';
@@ -127,6 +139,16 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   bladedancer,
   oakheart,
   wild_boar: wildBoar,
+  anvilguard,
+  forgewarden,
+  anvil_thane: anvilThane,
+  sapper,
+  blastminer,
+  master_of_mines: masterOfMines,
+  thunderer,
+  boomgunner,
+  thunderlord,
+  dwarf_cannon: dwarfCannon,
   longbowmen: longbowmen,
   crossbowmen: crossbowmen,
   monk: monk,

@@ -115,6 +115,11 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     line('M12 52L50 92L88 52', lighten(c, 0.6), 1.5) +
     inkedLine('M50 92V26', lighten(c, 0.55), 3) +
     shape('polygon', 'points="50,14 41,32 59,32"', lighten(c, 0.6), 1.5),
+  // Deepforge Dwarves (spec 0112): a hammer over an anvil.
+  dwarves: (c) =>
+    shape('path', 'd="M10 54H90L78 66H62V76L76 90H24L38 76V66H26Z"', darken(c, 0.3), 2) +
+    inkedLine('M50 48V30', lighten(c, 0.5), 6) +
+    shape('rect', 'x="24" y="10" width="52" height="22" rx="4"', lighten(c, 0.25), 2),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

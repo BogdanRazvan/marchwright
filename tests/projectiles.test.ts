@@ -11,6 +11,8 @@ describe('projectiles match their weapons', () => {
       const l = look3d(u);
       const holds = (re: RegExp): boolean => l.props.some((p) => re.test(p));
       if (l.machine) expect(l.projectile, u.id).toBe('machine');
+      // A dwarf's blunderbuss (spec 0112): the crossbow model stands in for it, and it shoots iron.
+      else if (u.faction === 'dwarves' && holds(/Crossbow/)) expect(l.projectile, u.id).toBe('ball');
       else if (holds(/Crossbow/)) expect(l.projectile, u.id).toBe('quarrel');
       else if (holds(/^(Bow|Longbow)$/)) expect(l.projectile, u.id).toBe('bolt');
       else if (u.stats.range > 1 && holds(/^Spear$/) && l.projectile)

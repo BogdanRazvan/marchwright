@@ -38,16 +38,7 @@ export type WarbandGame = 'wager' | 'pit';
 export type PanelGame = 'bones' | 'memory' | 'catapult';
 /** The place games of spec 0111: each lives in its own file under `src/core/minigames/`. */
 export type PlaceGame =
-  | 'dice'
-  | 'axes'
-  | 'soldiers'
-  | 'pigs'
-  | 'auction'
-  | 'dig'
-  | 'tower'
-  | 'mirrors'
-  | 'stars'
-  | 'maze';
+  'dice' | 'axes' | 'soldiers' | 'pigs' | 'auction' | 'dig' | 'tower' | 'mirrors' | 'stars' | 'maze';
 /** Every minigame (spec 0059 steps 5 and 6, spec 0111). */
 export type MinigameKind = WarbandGame | PanelGame | PlaceGame;
 /** Panel games played for a score the UI reports (spec 0059 step 6); the others go step by step. */
@@ -561,6 +552,8 @@ export interface RunState {
    * fights. Absent means none.
    */
   readonly blessings?: readonly Blessing[];
+  /** Where the player put the dwarves' cannon (spec 0112). Absent: the middle of the back row. */
+  readonly cannon?: Cell;
   /** What events left waiting on the road ahead (spec 0109). Absent means none. */
   readonly omens?: readonly HeldOmen[];
   readonly phase: Phase;
@@ -586,6 +579,8 @@ export type PlayerAction =
   | { readonly type: 'scoutSite' }
   | { readonly type: 'leaveSite' }
   | { readonly type: 'moveUnit'; readonly uid: UnitUid; readonly to: Slot } // swaps if occupied
+  /** Put the dwarves' cannon on a cell of your half (spec 0112); swaps with a unit there. */
+  | { readonly type: 'moveCannon'; readonly to: Cell }
   | { readonly type: 'sellUnit'; readonly uid: UnitUid }
   /** Equip from inventory. `fuseWith` = index of a held item to combine with (after UI confirmation). */
   | {

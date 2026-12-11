@@ -93,8 +93,10 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'revive':
       return `${round1(e.hpPct)}%`;
     case 'strike':
+    case 'bomb':
       return round1(atLevel(e.delaySec, o.level));
     case 'untouchable':
+    case 'tunnel':
     case 'offering':
       return round1(atLevel(e.durationSec, o.level));
     case 'raiseChampion':

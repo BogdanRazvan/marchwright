@@ -30,6 +30,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   grave: ['#b4c49a', '#86a070', '#5a7450', '#384a32'],
   // The Elves' leaf green, theirs alone.
   sylvan: ['#a8dc7a', '#62a548', '#3a7038', '#1f4428'],
+  // The Deepforge Dwarves' brass, theirs alone (spec 0112).
+  brass: ['#f2c98a', '#c9853e', '#8a5324', '#4f2e14'],
   umber: ['#8a6e50', '#5e4a36', '#3a2c20'],
   linen: ['#f2ead6', '#d8d0bc', '#a89e86', '#6e6656'],
   ember: ['#ffd08a', '#ff6a2a', '#b03a10'],

@@ -101,6 +101,17 @@ import oakheart from './elves/oakheart';
 import bladedancer from './elves/bladedancer';
 import wildBoar from './elves/wild_boar';
 import thornweaver from './elves/thornweaver';
+// The Deepforge Dwarves (spec 0112).
+import anvilguard from './dwarves/anvilguard';
+import forgewarden from './dwarves/forgewarden';
+import anvilThane from './dwarves/anvil_thane';
+import sapper from './dwarves/sapper';
+import blastminer from './dwarves/blastminer';
+import masterOfMines from './dwarves/master_of_mines';
+import thunderer from './dwarves/thunderer';
+import boomgunner from './dwarves/boomgunner';
+import thunderlord from './dwarves/thunderlord';
+import dwarfCannon from './dwarves/dwarf_cannon';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -199,4 +210,14 @@ export const characters: readonly CharacterDef[] = [
   oakheart,
   bladedancer,
   wildBoar,
+  anvilguard,
+  forgewarden,
+  anvilThane,
+  sapper,
+  blastminer,
+  masterOfMines,
+  thunderer,
+  boomgunner,
+  thunderlord,
+  dwarfCannon,
 ];

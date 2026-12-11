@@ -1,7 +1,7 @@
 import { placeable, terrainAt, type TerrainGrid } from '../terrain';
 import type { GameCtx } from '../context';
-import { COLUMN_ORDER, isPlayerCell, PLAYER_ROWS } from '../board';
-import type { ItemId, UnitId, UnitUid } from '../ids';
+import { cannonSpot, COLUMN_ORDER, isPlayerCell, PLAYER_ROWS } from '../board';
+import type { Cell, ItemId, UnitId, UnitUid } from '../ids';
 import type { RunState } from './types';
 import { addMods } from '../scalar';
 import { teamTraits, unitValue } from '../units';
@@ -217,8 +217,50 @@ export function moveUnit(ctx: GameCtx, s: Draft, uid: UnitUid, to: Slot): void {
   const max = teamSize(ctx, s);
   if (to.kind === 'board' && u.slot.kind === 'bench' && !occupant && boardCount >= max)
     fail(`Board is full (${max} units)`);
+  // Onto the cannon (spec 0112): it takes the unit's old cell.
+  const gun = to.kind === 'board' && !occupant ? cannonCell(ctx, s) : null;
+  if (to.kind === 'board' && gun && gun.cell.x === to.x && gun.cell.y === to.y && u.slot.kind === 'board')
+    s.cannon = { x: u.slot.x, y: u.slot.y };
   if (occupant) occupant.slot = u.slot;
   u.slot = to;
+}
+
+/** The dwarves' cannon on the player's board (spec 0112): its unit and its cell, or null without one. */
+export function cannonCell(
+  ctx: GameCtx,
+  s: RunState | Draft,
+): { readonly unit: UnitId; readonly cell: Cell } | null {
+  const board = boardUnits(s).map((u) => u.def);
+  const unit = cannonOf(ctx, board);
+  if (!unit) return null;
+  const taken = new Set(s.units.flatMap((u) => (u.slot.kind === 'board' ? [`${u.slot.x},${u.slot.y}`] : [])));
+  const terrain = s.phase.kind === 'prepare' ? s.phase.terrain : undefined;
+  const cell = cannonSpot(
+    'player',
+    s.cannon,
+    (x, y) => taken.has(`${x},${y}`) || !placeable(terrainAt(terrain, x, y)),
+  );
+  return cell ? { unit, cell } : null;
+}
+
+/** The cannon a team of these units brings (spec 0112), or null. */
+export function cannonOf(ctx: GameCtx, defs: readonly UnitId[]): UnitId | null {
+  for (const t of teamTraits(ctx.content, defs)) {
+    const c = t.level >= 0 ? ctx.content.db.traits[t.trait]?.thresholds[t.level]?.cannon : undefined;
+    if (c) return c.unit;
+  }
+  return null;
+}
+
+export function moveCannon(ctx: GameCtx, s: Draft, to: Cell): void {
+  const gun = cannonCell(ctx, s);
+  if (!gun) fail('You have no cannon');
+  if (!isPlayerCell(to.x, to.y)) fail('Not a player cell');
+  if (s.phase.kind === 'prepare' && !placeable(terrainAt(s.phase.terrain, to.x, to.y)))
+    fail("You can't stand there");
+  const here = s.units.find((u) => u.slot.kind === 'board' && u.slot.x === to.x && u.slot.y === to.y);
+  if (here) here.slot = { kind: 'board', x: gun.cell.x, y: gun.cell.y };
+  s.cannon = { x: to.x, y: to.y };
 }
 
 /** A free board cell for `def` (melee in front, ranged behind, centre out, never on river or rock), or null. */

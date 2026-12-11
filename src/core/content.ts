@@ -60,6 +60,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (e.type === 'knockback' && e.stunIfBlocked !== undefined && !(atLevel(e.stunIfBlocked, 1) > 0))
           p.push(`${where}: step ${i} stunIfBlocked must be positive`);
         if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
+        if (e.type === 'tunnel') checkSteps(`${where} step ${i} tunnel`, e.steps);
         if (e.type === 'rune' && (e.step.length === 0 || e.burst.length === 0))
           p.push(`${where}: step ${i} rune needs step and burst effects`);
         if (e.type === 'rune' && [...e.step, ...e.burst].some((x) => x.type === 'rune'))
@@ -123,6 +124,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         p.push(`trait ${key}: threshold ${th.count} outside 1..${maxBoard}`);
       last = th.count;
       checkTriggers(`trait ${key} threshold ${i}`, th.triggers);
+      if (th.cannon && db.units[th.cannon.unit]?.pool !== 'summon')
+        p.push(`trait ${key} threshold ${i}: cannon ${th.cannon.unit} is not in the 'summon' pool`);
       const r = renderTemplate(th.description, th, 'triggers', opts);
       if (!r.ok) p.push(`trait ${key} threshold ${i}: ${r.error}`);
     });

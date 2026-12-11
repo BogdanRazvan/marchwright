@@ -1,0 +1,311 @@
+/**
+ * The Deepforge Dwarves (spec 0112): short and broad (`stout`), huge beards, brass fittings. The
+ * Anvilguards carry a hammer and an anvil for a shield, the Sappers a pick, the Thunderers a blunderbuss.
+ */
+import { humanoid, type KitUnit } from '../kit/humanoid';
+
+/** The face rows every dwarf shares: 14 wide, the nose to the right, the beard growing from the cheeks. */
+const FACE = `
+  hhklhhhllhhh..
+  hhklllolllolm.
+  hhikllolllolmm
+  hhiikllllkklm.
+`;
+const FULL = `
+  hhihhhhkkkkhh.
+  .hhhhhhhmmhhhh
+  .hhhihhhhhhhhh
+  .ihhhhihhhhhhi
+  ..ihhihhihhhi.
+  ..iihhhihhhii.
+  ...iihhiihii..
+  ....ijjiijj...
+`;
+const BRAIDED = `
+  hhihhhhkkkkhh.
+  .hhhhhhhmmhhhh
+  .ihhihhhhhhihh
+  ..iihhiihhii..
+  ..GG.hhhh.GG..
+  ..hh.ihhi.hh..
+  ..ih.HGGH.ih..
+  ..hi..hh..hi..
+  .......i......
+`;
+const LONG = `
+  hhihhhhkkkkhh.
+  hhhhhhhhmmhhhh
+  hhhihhhhhhhhhh
+  ihhhhihhhhhhih
+  ihhihhhihhhhhi
+  .ihhhihhhihhi.
+  .iihhhihhhhii.
+  ..ihhhihhihi..
+  ...iihhihhi...
+  ....ihhihj....
+  .....ijij.....
+`;
+const SINGED = `
+  hhiklllkkkkhm.
+  .hikllllmmhhh.
+  ..ihihhhhhhih.
+  ...hj.ihhj.h..
+  ......jhj.....
+`;
+const FORKED = `
+  hhihhhhkkkkhh.
+  .hhhhhhhmmhhhh
+  .ihhhihhhhhihh
+  ..ihhii.iihhi.
+  ..ihhi...hhhi.
+  ...hhi...hhi..
+  ...ij.....ij..
+`;
+const MUSTACHE = `
+  hhikhhhhkkhhhh
+  .hhhhhhhhhhhhhh
+  hhhi.klmml.ihhh
+  hi...mllm....hi
+  h.....mm......h
+`;
+
+const BALD = `
+  ....kkkkkk....
+  ..kkkkllllll..
+  .kkklllllllll.
+  .kklllllllllm.
+`;
+const CAP = `
+  .....eeff.....
+  ...eeeffffff..
+  ..eeefffffffg.
+  .eeeffffffffgg
+  .GGGGGGGGGGGHH
+`;
+const HORNS = `
+  zz.........zz.
+  zzz..eeff..zzz
+  .zzeeefffffzz.
+  ..zeefffffffz.
+  .eeeffYffffggg
+  .GGGGGYGGGGGHH
+`;
+/** Wild hair, goggles pushed up on the brow. */
+const GOGGLES = `
+  .h..hh..h..h..
+  .hhhhhhhhhhh..
+  hhihhhihhhhhh.
+  hMMMMMMMMMMMM.
+  hMGaaHMGaaHMM.
+  hiGaFHMGaFHM..
+`;
+/** A miner's helmet with a lit candle. */
+const CANDLE = `
+  .........K....
+  .........O....
+  .....eeefzf...
+  ...eeeffffff..
+  ..eeffffffffg.
+  .HHHHHHHHHHHHH
+`;
+const BANDANA = `
+  .....eeeff....
+  ...eeeffffff..
+  ..eefffffffgg.
+  eeeffffffffggg
+  eegggggggggggg
+  ee.kkklllllll.
+`;
+const HAT = `
+  ....eeefff....
+  ...eeffffffg..
+  ...effffffgg..
+  ..eGGGGGGGGHg.
+  eeeffffffffggg
+  .ggggggggggggn
+`;
+const CREST = `
+  ....TTTTTT....
+  ..TTTUUUUTTT..
+  ..eeeUUUUfff..
+  .eeeffffffffg.
+  .eefffffffffgg
+  .GGGGGGGGGGGHH
+`;
+
+/** A head from its rows, the mouth line on the neck: `beard` rows hang below it over the chest. */
+function head(top: string, beard: string): { head: string; headAt: readonly [number, number] } {
+  const below = beard.trim().split('\n').length;
+  return { head: top + FACE + beard, headAt: [0, Math.max(0, below - 2)] };
+}
+
+type Colours = KitUnit['colours'];
+const dwarf = (k: Omit<KitUnit, 'stout'>) => humanoid({ ...k, stout: true });
+const base: Pick<Colours, 'feet' | 'trim'> = { feet: 'leather', trim: 'brass' };
+
+export const anvilguard = dwarf({
+  unit: 'anvilguard',
+  build: 'plate',
+  weapon: 'hammer',
+  offhand: 'shield_anvil',
+  style: 'melee',
+  ...head(BALD, FULL),
+  colours: {
+    ...base,
+    armour: 'leather',
+    legs: 'umber',
+    garb: 'umber',
+    skin: 'skinLight',
+    hair: 'hairBrown',
+    heapHead: 'hairBrown',
+  },
+});
+
+export const forgewarden = dwarf({
+  unit: 'forgewarden',
+  build: 'plate',
+  weapon: 'hammer',
+  offhand: 'shield_anvil',
+  style: 'melee',
+  ...head(CAP, BRAIDED),
+  colours: {
+    ...base,
+    armour: 'stone',
+    legs: 'stone',
+    garb: 'stone',
+    skin: 'skinTan',
+    hair: 'rust',
+    headwear: 'brass',
+    heapHead: 'brass',
+  },
+});
+
+export const anvilThane = dwarf({
+  unit: 'anvil_thane',
+  build: 'plate',
+  weapon: 'hammer',
+  offhand: 'shield_anvil',
+  back: 'cape',
+  style: 'melee',
+  ...head(HORNS, LONG),
+  colours: {
+    ...base,
+    armour: 'brass',
+    legs: 'umber',
+    garb: 'brass',
+    skin: 'skinTan',
+    hair: 'hairGrey',
+    headwear: 'brass',
+    heapHead: 'brass',
+  },
+});
+
+export const sapper = dwarf({
+  unit: 'sapper',
+  build: 'light',
+  weapon: 'pick',
+  style: 'melee',
+  ...head(GOGGLES, SINGED),
+  colours: {
+    ...base,
+    armour: 'leather',
+    legs: 'umber',
+    garb: 'umber',
+    skin: 'skinLight',
+    hair: 'hairDark',
+    heapHead: 'hairDark',
+  },
+});
+
+export const blastminer = dwarf({
+  unit: 'blastminer',
+  build: 'light',
+  weapon: 'pick',
+  style: 'melee',
+  ...head(CANDLE, FORKED),
+  colours: {
+    ...base,
+    armour: 'moss',
+    legs: 'darkSteel',
+    garb: 'moss',
+    skin: 'skinTan',
+    hair: 'rust',
+    headwear: 'brass',
+    heapHead: 'brass',
+  },
+});
+
+export const masterOfMines = dwarf({
+  unit: 'master_of_mines',
+  build: 'plate',
+  weapon: 'pick',
+  offhand: null,
+  back: 'cape',
+  style: 'melee',
+  ...head(BANDANA, BRAIDED),
+  colours: {
+    ...base,
+    armour: 'umber',
+    legs: 'darkSteel',
+    garb: 'brass',
+    skin: 'skinTan',
+    hair: 'hairDark',
+    headwear: 'ember',
+    heapHead: 'hairDark',
+  },
+});
+
+export const thunderer = dwarf({
+  unit: 'thunderer',
+  build: 'light',
+  weapon: 'gun',
+  style: 'shoot',
+  ...head(HAT, FULL),
+  colours: {
+    ...base,
+    armour: 'umber',
+    legs: 'leather',
+    garb: 'linen',
+    skin: 'skinDark',
+    hair: 'hairDark',
+    headwear: 'leather',
+    heapHead: 'leather',
+  },
+});
+
+export const boomgunner = dwarf({
+  unit: 'boomgunner',
+  build: 'plate',
+  weapon: 'gun',
+  style: 'shoot',
+  ...head(CAP, MUSTACHE),
+  colours: {
+    ...base,
+    armour: 'stone',
+    legs: 'umber',
+    garb: 'stone',
+    skin: 'skinDark',
+    hair: 'hairBlond',
+    headwear: 'stone',
+    heapHead: 'hairBlond',
+  },
+});
+
+export const thunderlord = dwarf({
+  unit: 'thunderlord',
+  build: 'plate',
+  weapon: 'gun',
+  back: 'cape',
+  style: 'shoot',
+  ...head(CREST, FORKED),
+  colours: {
+    ...base,
+    armour: 'brass',
+    legs: 'darkSteel',
+    garb: 'brass',
+    skin: 'skinDark',
+    hair: 'hairGrey',
+    headwear: 'brass',
+    heapHead: 'brass',
+  },
+});

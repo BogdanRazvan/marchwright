@@ -173,6 +173,7 @@ export function siegeInput(
     player,
     enemy: fight.enemy,
     siege: siegeRules(ctx, s, siege.node, fight.stage),
+    ...(s.cannon ? { cannon: s.cannon } : {}),
   };
   return { input, fielded: units.map((u) => u.uid) };
 }

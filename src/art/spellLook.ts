@@ -182,6 +182,10 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   mercy_shot: { color: '#a8403a', prop: 'arrows', mark: 'line' },
   strangleroot: { color: '#3f7030', prop: null, mark: 'crack' },
   swift_volley: { color: '#6aa83a', prop: 'arrows', mark: 'line' },
+  // Deepforge Dwarves.
+  rivet: { color: '#c9853e', prop: null, mark: 'enso' },
+  short_fuse: { color: '#e0561b', prop: null, mark: null },
+  both_barrels: { color: '#d07a24', prop: null, mark: 'splat' },
 };
 
 const SIGN_KEYS = Object.keys(SIGNS).sort((a, b) => b.length - a.length);
@@ -216,6 +220,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   // The Barrow Host (spec 0050): the cold of the grave.
   barrow: 'shadow',
   elves: 'nature',
+  dwarves: 'fire',
   robots: 'tech',
   rangers: 'nature',
 };
@@ -272,6 +277,12 @@ const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'del
   judgement: { delivery: 'smite' },
   judgement_paladin: { delivery: 'smite' },
   judgement_champion: { delivery: 'smite' },
+  rivet: { school: 'earth', delivery: 'guard' },
+  rivet_forge: { school: 'earth', delivery: 'guard' },
+  rivet_thane: { school: 'earth', delivery: 'guard' },
+  short_fuse: { school: 'fire', delivery: 'smite' },
+  short_fuse_blast: { school: 'fire', delivery: 'smite' },
+  short_fuse_master: { school: 'fire', delivery: 'smite' },
   mist_veil: { school: 'wind' },
   thorn_wall: { school: 'nature' },
   arcane_barrier: { school: 'arcane' },

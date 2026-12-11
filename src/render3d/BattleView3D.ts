@@ -292,6 +292,9 @@ const CONTROL_STATUSES = new Set([
   'stealth',
   // Lifted after a catch (spec 0044): not a buff.
   'lifted',
+  // Underground, or carrying a bomb (spec 0112).
+  'tunnel',
+  'bomb',
 ]);
 
 /** Whether the unit is playing a hit reaction (a new blow may restart one, never an attack or a cast). */
@@ -742,6 +745,8 @@ export class BattleView3D {
   private lineupShown = false;
   /** Lineup mode: the unit carried in a drag, hidden from its spot (spec 0066). */
   private liftedKey: number | null = null;
+  /** Sappers about to dig up: earth flies where they come out (spec 0112). */
+  private readonly diggers = new Set<number>();
   /** Lineup mode: DOM hit targets kept over each unit's figure (drag, click, tooltip). */
   private readonly handles = new Map<number, HTMLElement>();
   private rail: readonly HTMLElement[] = [];
@@ -2822,11 +2827,13 @@ export class BattleView3D {
   private statusVisuals(u: Unit): void {
     const now = this.fxSec;
     // Lifted after a catch (spec 0044) fades like stealth while it is held out of reach.
-    const ghost = u.alive && (u.statuses.has('stealth') || u.covered || u.statuses.has('lifted'));
+    const ghost =
+      u.alive &&
+      (u.statuses.has('stealth') || u.covered || u.statuses.has('lifted') || u.statuses.has('tunnel'));
     if (ghost !== u.ghosted) {
       u.ghosted = ghost;
       // Stealth is near invisible; forest cover (spec 0036) a little less so.
-      const faded = u.statuses.has('stealth') ? STEALTH_OPACITY : FOREST_OPACITY;
+      const faded = u.statuses.has('stealth') || u.statuses.has('tunnel') ? STEALTH_OPACITY : FOREST_OPACITY;
       for (const m of u.model.materials) {
         m.transparent = ghost;
         m.opacity = ghost ? faded : 1;
@@ -2857,6 +2864,29 @@ export class BattleView3D {
     if (!u.alive || now - u.statusFxAt < 0.12) return;
     u.statusFxAt = now;
     const p = u.group.position;
+    // Underground (spec 0112): earth kicked up over him. A bomb on it: a fizzing fuse overhead.
+    if (u.statuses.has('tunnel'))
+      this.fx.particlesAt(this.atGround(p.clone(), 0.05), '#7a5a3a', now, {
+        count: 3,
+        spread: 0.28,
+        speed: 0.3,
+        rise: 0.7,
+        gravity: 2.4,
+        life: 0.5,
+        size: 0.12,
+      });
+    if (u.statuses.has('bomb')) {
+      this.v.set(p.x, p.y + this.heightOf(u) + 0.1, p.z);
+      this.fx.particlesAt(this.v, Math.floor(now * 8) % 2 ? '#ffd08a' : '#ff5a1a', now, {
+        count: 2,
+        spread: 0.06,
+        speed: 0.25,
+        rise: 0.5,
+        gravity: 0.6,
+        life: 0.3,
+        size: 0.13,
+      });
+    }
     if (u.covered && Math.floor(now / 0.5) !== Math.floor((now - 0.12) / 0.5)) {
       // The leaf mark over a unit hidden in forest.
       this.v.set(p.x, p.y + this.heightOf(u) + 0.2, p.z);
@@ -3996,6 +4026,13 @@ export class BattleView3D {
       case 'unitMoved': {
         const u = this.units.get(e.uid);
         if (!u) return;
+        if (this.diggers.delete(e.uid) && fx)
+          this.fx.particlesAt(
+            this.atGround(this.cellToWorld(e.to.x, e.to.y, new Vector3()), 0.1),
+            '#7a5a3a',
+            now,
+            { count: 26, spread: 0.35, speed: 0.9, rise: 1.4, gravity: 3, life: 0.8, size: 0.17 },
+          );
         // A walk that carries on from the step before needs no ease in; one that goes on needs no ease out.
         const walking = e.forced !== true && e.arriveTick - e.tick > 3;
         u.easeIn = !(walking && u.moveEnd - u.moveStart > 3 && e.tick <= u.moveEnd + 1);
@@ -4442,6 +4479,7 @@ export class BattleView3D {
         u.stacks.delete(e.status);
         u.buffs.delete(e.status);
         this.updateBars(u);
+        if (e.status === 'tunnel') this.diggers.add(u.uid);
         return;
       }
       case 'unitDied': {
@@ -4599,6 +4637,29 @@ export class BattleView3D {
         });
         this.fx.ring(u.group.position.clone(), 0.2, 0.9, tint, now, 0.6);
         this.label(u, e.look === 'pile' ? 'Bone pile' : 'Phylactery', tint);
+        return;
+      }
+      case 'bombBurst': {
+        // A Sapper's bomb goes off (spec 0112): fire, smoke and a ring as wide as the blast.
+        const u = this.units.get(e.uid);
+        if (!u || !fx) return;
+        const at = this.atGround(this.cellToWorld(e.cell.x, e.cell.y, new Vector3()), 0.25);
+        for (const [color, count, speed, size] of [
+          ['#ffd08a', 14, 1.5, 0.16],
+          ['#ff5a1a', 16, 1.1, 0.2],
+          ['#5a5048', 12, 0.6, 0.26],
+        ] as const)
+          this.fx.particlesAt(at, color, now, {
+            count,
+            spread: 0.3,
+            speed,
+            rise: 0.9,
+            gravity: 1.2,
+            life: 0.7,
+            size,
+          });
+        this.fx.ring(this.atGround(at.clone(), 0.04), 0.3, e.radius + 0.6, '#ff8a3a', now, 0.45);
+        this.kick(0.35);
         return;
       }
       case 'plagueBurst': {

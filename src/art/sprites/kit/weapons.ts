@@ -11,7 +11,18 @@
 import type { SpritePart } from '../types';
 
 export type WeaponKind =
-  'sword' | 'gsword' | 'spear' | 'staff' | 'lance' | 'dagger' | 'axe2h' | 'axe' | 'bo' | 'shovel';
+  | 'sword'
+  | 'gsword'
+  | 'spear'
+  | 'staff'
+  | 'lance'
+  | 'dagger'
+  | 'axe2h'
+  | 'axe'
+  | 'bo'
+  | 'shovel'
+  | 'hammer'
+  | 'pick';
 
 interface Piece {
   /** From and to along the axis (px from the grip, + toward the tip). */
@@ -116,6 +127,20 @@ const SHAPES: Record<WeaponKind, readonly Piece[]> = {
     piece(5, 6, [5, 5], [5, 6], { lit: 's', body: 's', dark: 's' }),
     piece(6, 12, [5, 5], [5, 5], { lit: 's', body: 's', dark: 's' }),
     piece(7, 10, [-1, -1], [-1, -1], { lit: 'u', body: 'u', dark: 'u' }),
+  ],
+  // Smith's hammer (the Anvilguard, spec 0112): a short haft and a block of a head.
+  hammer: [
+    piece(-3, 10, [0, 1], [0, 1], WOOD),
+    piece(10, 15, [-3, 4], [-3, 4], STEEL),
+    piece(15, 16, [0, 1], [0, 1], GOLD),
+  ],
+  // Miner's pick (the Sapper, spec 0112): a haft and a long curved head, pointed both ends.
+  pick: [
+    piece(-3, 14, [0, 1], [0, 1], WOOD),
+    piece(9, 11, [-7, -6], [-6, -5], STEEL),
+    piece(11, 13, [-6, 7], [-4, 5], STEEL),
+    piece(9, 11, [7, 8], [6, 7], STEEL),
+    piece(13, 15, [-2, 3], [-1, 2], STEEL),
   ],
   // Shovel, about 1.6 m (the Gravedigger, spec 0050): a T grip, a long wooden haft, a socket and a
   // broad flat blade with a rounded edge.
@@ -247,6 +272,27 @@ export function bowPart(
     put(px, Math.round(x), Math.round(y), 'L');
     put(px, Math.round(x + belly[0]), Math.round(y + belly[1]), 'M');
   }
+  return toPart(id, px);
+}
+
+/** A blunderbuss at `angle` (spec 0112): a wooden stock and a brass barrel flaring to a bell. */
+export function gunPart(angle: number, id: string): { part: SpritePart; grip: readonly [number, number] } {
+  const a = (angle * Math.PI) / 180;
+  const d = [Math.sin(a), -Math.cos(a)] as const;
+  const n = [Math.cos(a), Math.sin(a)] as const;
+  const px: Pixels = { at: new Map() };
+  const set = (t: number, s: number, ch: string): void => {
+    put(px, Math.round(d[0] * t + n[0] * s), Math.round(d[1] * t + n[1] * s), ch);
+  };
+  for (let t = -8; t <= 5; t += 0.25) {
+    const thick = t < -4 ? 3 : 1;
+    for (let s = 0; s <= thick; s += 0.25) set(t, s, t < -7 ? 'y' : s < 1 ? 'w' : 'x');
+  }
+  for (let t = 1; t <= 17; t += 0.25) {
+    const half = t > 13 ? 1 + (t - 13) * 0.6 : 1.2;
+    for (let s = -half; s <= half; s += 0.25) set(t, s - 1, s < -half / 3 ? 'G' : s < half / 2 ? 'H' : 'I');
+  }
+  for (const t of [4, 9]) for (let s = -1.5; s <= 1.5; s += 0.25) set(t, s - 1, 'I');
   return toPart(id, px);
 }
 

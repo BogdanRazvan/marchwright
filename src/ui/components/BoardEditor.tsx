@@ -8,8 +8,12 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  BOARD_W,
   HALF,
   boardTraits,
+  cannonCell,
+  cannonOf,
+  cannonSpot,
   fusionTargets,
   intoTree,
   craftOptions,
@@ -65,6 +69,8 @@ const INV_SLOTS = 8;
 const CRAFT_CHIPS = 10;
 /** Keys for enemy units in the 3D lineup (player units use their uid). */
 const ENEMY_KEY = 1_000_000;
+/** Keys for the dwarves' cannons (spec 0112): yours, then the enemy's. */
+const CANNON_KEY = 2_000_000;
 /** Size of the 3D view: both halves when the enemy lineup is shown, else just the player's (both with the bench). */
 const BOARD_VIEW = { enemy: { w: 960, h: 700 }, own: { w: 960, h: 540 } } as const;
 
@@ -82,7 +88,11 @@ const toSlot = (s: LineupSpot): Slot =>
   s.kind === 'board' ? { kind: 'board', x: s.x, y: s.y } : { kind: 'bench', index: s.index };
 
 type DragPayload =
-  { kind: 'unit'; uid: number } | { kind: 'item'; index: number } | { kind: 'offer'; index: number };
+  | { kind: 'unit'; uid: number }
+  | { kind: 'item'; index: number }
+  | { kind: 'offer'; index: number }
+  /** The dwarves' cannon (spec 0112). */
+  | { kind: 'cannon' };
 
 function readDrag(e: DragEvent): DragPayload | null {
   const raw = e.dataTransfer.getData('text/plain');
@@ -92,6 +102,7 @@ function readDrag(e: DragEvent): DragPayload | null {
   if (kind === 'unit') return { kind: 'unit', uid: n };
   if (kind === 'item') return { kind: 'item', index: n };
   if (kind === 'offer') return { kind: 'offer', index: n };
+  if (kind === 'cannon') return { kind: 'cannon' };
   return null;
 }
 
@@ -274,6 +285,9 @@ export function BoardEditor({
     if (payload.kind === 'offer') {
       onOfferDrop?.(payload.index, slot);
       select(null);
+    } else if (payload.kind === 'cannon') {
+      if (slot.kind === 'board') dispatch({ type: 'moveCannon', to: { x: slot.x, y: slot.y } });
+      select(null);
     } else if (payload.kind === 'unit') {
       if (occupant?.uid === payload.uid) return select(null);
       dispatch({ type: 'moveUnit', uid: payload.uid, to: slot });
@@ -366,6 +380,24 @@ export function BoardEditor({
       )
     : [];
 
+  const terrain = run.phase.kind === 'prepare' ? run.phase.terrain : undefined;
+  // The dwarves' cannons (spec 0112): yours can be dragged, the enemy's shows where it will stand.
+  const cannon = cannonCell(ctx, run);
+  const enemyGun = enemy
+    ? cannonOf(
+        ctx,
+        enemy.map((m) => m.def),
+      )
+    : null;
+  const enemyTaken = new Set((enemy ?? []).map((m) => m.cell.y * BOARD_W + m.cell.x));
+  const enemyGunCell = enemyGun
+    ? cannonSpot(
+        'enemy',
+        undefined,
+        (x, y) => enemyTaken.has(y * BOARD_W + x) || !placeable(terrainAt(terrain, x, y)),
+      )
+    : null;
+
   const size = enemy ? BOARD_VIEW.enemy : BOARD_VIEW.own;
   const boardUnits: Board3DUnit[] = [
     ...run.units.map((u) => ({
@@ -394,6 +426,44 @@ export function BoardEditor({
         </Tip>
       ),
     })),
+    ...(cannon
+      ? [
+          {
+            key: CANNON_KEY,
+            team: 'player' as const,
+            def: cannon.unit,
+            spot: { kind: 'board' as const, ...cannon.cell },
+            handle: (
+              <Tip content={<UnitTooltip def={cannon.unit} items={[]} bonus={{}} traits={traits} />}>
+                <div
+                  className={`b3-hit ${chipClass(cannon.unit)}${lifted === CANNON_KEY ? ' lifted' : ''}`}
+                  style={chipStyle(cannon.unit)}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData('text/plain', 'cannon:0');
+                    holdUnit(e, cannon.unit, CANNON_KEY);
+                  }}
+                />
+              </Tip>
+            ),
+          },
+        ]
+      : []),
+    ...(enemyGun && enemyGunCell
+      ? [
+          {
+            key: CANNON_KEY + 1,
+            team: 'enemy' as const,
+            def: enemyGun,
+            spot: { kind: 'board' as const, ...enemyGunCell },
+            handle: (
+              <Tip content={<UnitTooltip def={enemyGun} items={[]} bonus={{}} traits={enemyTraits} />}>
+                <div className={`b3-hit enemy ${chipClass(enemyGun)}`} style={chipStyle(enemyGun)} />
+              </Tip>
+            ),
+          },
+        ]
+      : []),
   ];
 
   const inventory = (
@@ -478,7 +548,6 @@ export function BoardEditor({
   // A hovered recruit or ware: your units of its line, on the line and the bench, marked in gold.
   const lineMarks = hoverLine ? run.units.filter((u) => hoverLine.has(u.def)).map((u) => u.uid) : [];
 
-  const terrain = run.phase.kind === 'prepare' ? run.phase.terrain : undefined;
   const layoutId = run.phase.kind === 'prepare' ? run.phase.layout : undefined;
   const layout = layoutId ? ctx.content.db.layouts[layoutId] : undefined;
   const boardProps = {

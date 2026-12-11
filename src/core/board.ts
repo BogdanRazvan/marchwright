@@ -52,3 +52,29 @@ export function areaCells(center: { x: number; y: number }, radius: number): { x
     for (let x = center.x - radius; x <= center.x + radius; x++) if (onBoard(x, y)) out.push({ x, y });
   return out;
 }
+
+/**
+ * Where a team's cannon stands (spec 0112): the free cell of its half nearest `want`, by default the middle
+ * of its back row. Null when the half is full.
+ */
+export function cannonSpot(
+  team: 'player' | 'enemy',
+  want: { x: number; y: number } | undefined,
+  taken: (x: number, y: number) => boolean,
+): { x: number; y: number } | null {
+  const rows = [...(team === 'player' ? PLAYER_ROWS : ENEMY_ROWS)].reverse();
+  const at = want ?? { x: COLUMN_ORDER[0] ?? 0, y: rows[0] ?? 0 };
+  let best: { x: number; y: number } | null = null;
+  let bestD = Infinity;
+  for (const y of rows)
+    for (const x of COLUMN_ORDER) {
+      if (taken(x, y)) continue;
+      // The same row first: a cannon shoved off its cell stays in line.
+      const d = Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) * 10 + Math.abs(y - at.y);
+      if (d < bestD) {
+        best = { x, y };
+        bestD = d;
+      }
+    }
+  return best;
+}

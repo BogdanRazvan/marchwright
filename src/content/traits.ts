@@ -160,6 +160,28 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Deepforge Dwarves (spec 0112): they bring a cannon.
+  dwarves: {
+    id: 'dwarves',
+    kind: 'faction',
+    name: 'Deepforge Dwarves',
+    blurb: 'They dig, they hammer and they brought a cannon.',
+    thresholds: [
+      tier({
+        count: 3,
+        appliesTo: 'members',
+        description: 'You get a cannon. Drag it anywhere on your half before the battle.',
+        cannon: { unit: 'dwarf_cannon' },
+      }),
+      tier({
+        count: 5,
+        appliesTo: 'members',
+        description:
+          'You get a cannon to drag anywhere on your half. Each skill a dwarf casts takes {cannon.reloadSec}s off its reload.',
+        cannon: { unit: 'dwarf_cannon', reloadSec: 1 },
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',

@@ -26,7 +26,9 @@ describe('content', () => {
     expect([per('templars'), per('empire'), per('northmen'), per('barrow'), per('elves')]).toEqual([
       6, 6, 6, 9, 6,
     ]);
-    expect(commons).toHaveLength(33);
+    // The Deepforge Dwarves (spec 0112): three lines so far, all the way to 3 stars.
+    expect(per('dwarves')).toBe(3);
+    expect(commons).toHaveLength(36);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars (the Elves' later stars are not made yet).
     const lines = commons.filter((u) => u.faction !== 'elves');
@@ -34,14 +36,14 @@ describe('content', () => {
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(lines.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(5);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(6);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
-  it('every evolution keeps faction and goes up one star; the four factions upgrade one way to 3 stars', () => {
+  it('every evolution keeps faction and goes up one star; the others upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
-      const oneWay = ['templars', 'empire', 'northmen', 'barrow'].includes(u.faction);
+      const oneWay = ['templars', 'empire', 'northmen', 'barrow', 'dwarves'].includes(u.faction);
       // The Elves' lines stop at 1 star until their evolutions are made.
       const top = u.faction === 'elves' ? 1 : oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);

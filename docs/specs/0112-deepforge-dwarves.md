@@ -1,0 +1,60 @@
+# 0112: The Deepforge Dwarves
+
+A sixth faction. Short, bearded and loud: they dig, they hammer and they bring a cannon.
+
+Status: stage one built 2026-12-11.
+
+## The roster (approved by the user)
+
+| Unit | Rarity | Class | Passive | Active | Evolves |
+|---|---|---|---|---|---|
+| Anvilguard | common | vanguard, melee | **Shrapnel**: a shield he made that breaks bursts, hurting enemies around the shielded unit | **Rivet**: hammers a shield onto the most hurt ally beside him, or himself | Forgewarden, Anvil Thane |
+| Sapper | common | blade, melee | **Tunnel**: starts underground and out of reach; after 2s digs up on a random free tile of the enemy's side and stuns one random enemy beside him for 1s (nobody beside him: no stun) | **Short Fuse**: a bomb sticks to his target, moves with it and blows up after 2s, or at once if it dies | Blastminer, Master of Mines |
+| Thunderer | common | marksman, range 3 | **Kickback**: every 4th shot pushes the target back 1 cell | **Both Barrels**: blasts the target and everyone beside it back 1 cell; any that can't be pushed are stunned | Boomgunner, Thunderlord |
+| Tinkerer | rare | mystic, summoner, range 3 | **Spare Parts**: gains mana when one of his machines breaks | **Clockwork Turret**: builds a small, fast turret that breaks easily, at most 2 at once | stage two |
+| Steam Knight | unique | vanguard | **Eject**: when his machine breaks he fights on with a wrench, weaker | **Piston Punch**: punches the target up to 3 cells back; if it slams into another enemy both are hurt and stunned 1s | stage three |
+| Mountain King | legendary | mystic, range 2 | **Aftershock**: every 4th skill your team casts hurts and slows all enemies | **Split the Earth**: a chasm through the enemy side for 4s; enemies on it are hurt and stunned, nobody can cross | stage three |
+| Master Bombardier | legendary | marksman, range 5 | **Big Bertha**: fires whenever the faction cannon fires; with no cannon standing, fires on its own every 6s | **Overload**: one huge shot at the biggest crowd throws everyone hit outward | stage three |
+
+## The trait
+
+- **3 dwarves**: you get a cannon. Drag it to any free cell of your half before the battle.
+- **5 dwarves**: the cannon also reloads faster each time a dwarf casts.
+
+The cannon is a summon: it can be attacked and destroyed, it never moves, it does not keep a side in the
+fight, and it does not use a board slot. An enemy team with the trait gets one too, on its back row.
+
+## Rules
+
+- **R1** The cannon stands on the cell the player chose, or the nearest free cell of that team's half. With
+  no choice made: the middle of the back row.
+- **R2** Dropping the cannon on a unit swaps the two.
+- **R3** `TraitThreshold.cannon` names the unit and, at 5, the seconds each dwarf cast takes off its reload.
+- **R4** A shield bursts only while the Anvilguard who made it is alive, and only when damage breaks it.
+- **R5** Underground a Sapper is hidden, untouchable and idle. He can dig up on the far side of a siege wall.
+- **R6** A bomb blows up even when its Sapper has died. It hurts the enemies of the Sapper within its radius.
+- **R7** Both Barrels pushes the farthest enemy first, so a column moves together.
+- **R8 (Big Bertha)** A passive can listen to `onCannonFire`, and an `onInterval` trigger with
+  `withoutCannon` only counts while its team has no standing cannon. A destroyed cannon counts as none.
+  The Bombardier himself comes in stage three; the rule is built and tested now.
+
+## Stages
+
+1. The trait, the cannon, the three common lines (9 units), the Big Bertha rule. **This change.**
+2. The Tinkerer line.
+3. The Steam Knight, the Mountain King, the Master Bombardier.
+
+## Acceptance
+
+- **AC-1** With 3 distinct dwarves on the board a cannon stands on the prepare screen and fights.
+- **AC-2** It can be dragged; its place is kept between fights and in the save.
+- **AC-3** With 5, a dwarf's cast brings the next shot sooner.
+- **AC-4** Each unit's passive and skill do what the table says (`tests/dwarves.test.ts`).
+- **AC-5** `npm run check` green; balance measured and recorded in `docs/PLAN.md`.
+
+## Assumed
+
+- Growth: each line keeps its two skills and gains one twist per star (Forgewarden also shields himself,
+  Anvil Thane shields everyone beside him; Blastminer stuns two, Master of Mines bombs two enemies and
+  blasts the ground where he digs up; Boomgunner kicks every 3rd shot, Thunderlord's blast also burns).
+- On a siege's later fights the cannon follows R1 from its usual cell.

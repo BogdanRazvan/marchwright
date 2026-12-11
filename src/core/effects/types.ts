@@ -51,7 +51,7 @@ export type TargetSelector =
   | {
       readonly kind: 'area';
       /** `densest` (spec 0049): the enemy with the most enemies within 1 cell of it. */
-      readonly center: 'self' | 'currentTarget' | 'previous' | 'densest';
+      readonly center: 'self' | 'currentTarget' | 'previous' | 'densest' | 'eventTarget';
       readonly radius: number; // Chebyshev; 1 = the 8 adjacent cells
       readonly team: TeamRel;
       readonly includeCenter?: boolean;
@@ -75,6 +75,8 @@ export type TargetSelector =
       readonly excludeSelf?: boolean;
       /** Enemies only: just those the owner could attack, within its range and minimum range (spec 0045). */
       readonly reachable?: boolean;
+      /** Only units within this many cells of the owner. */
+      readonly maxDistance?: number;
       /** With fewer candidates than `count`, pick again from them until there are `count` (repeats). */
       readonly fill?: boolean;
     }
@@ -250,6 +252,21 @@ export type Effect =
       readonly radius: number;
       readonly delaySec: Scalar;
       readonly effects: readonly Effect[];
+    }
+  /**
+   * Tunnel (spec 0112): the target goes underground, hidden and untouchable; `durationSec` later it digs up
+   * on a random free cell of the enemy's half and runs `steps`.
+   */
+  | { readonly type: 'tunnel'; readonly durationSec: Scalar; readonly steps: readonly EffectStep[] }
+  /**
+   * A bomb on the target (spec 0112): it moves with it, and `delaySec` later, or at once when the target
+   * dies, `effects` hit every enemy of the owner within `radius`. It blows up even if the owner has died.
+   */
+  | {
+      readonly type: 'bomb';
+      readonly radius: number;
+      readonly delaySec: Scalar;
+      readonly effects: readonly Effect[];
     };
 
 export interface EffectStep {
@@ -274,6 +291,7 @@ export type Trigger =
   | 'onKill'
   | 'onAllyDeath' // an ally (not the owner) died for real (spec 0052)
   | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
+  | 'onCannonFire' // the team's faction cannon fired (spec 0112)
   | 'onAllyAttacked'; // an ally (not the owner) was hit by an enemy's basic attack
 
 export interface TriggeredEffect {
@@ -286,6 +304,8 @@ export interface TriggeredEffect {
   readonly oncePerBattle?: boolean;
   /** onInterval period. */
   readonly intervalSec?: number;
+  /** onInterval filter: the clock only runs while the team has no standing cannon (spec 0112). */
+  readonly withoutCannon?: boolean;
   /** onLowHealth threshold as a fraction of max HP. */
   readonly hpThreshold?: number;
   /** onDamaged filter. */

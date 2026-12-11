@@ -163,6 +163,10 @@ const isProp = (k: ShotKind): k is PropKind => k in PROP_ART;
 /** `boulder`: the siege catapult's stone (spec 0104), the same mesh as the one in its cup. */
 export type ShotKind = Projectile | PropKind | 'boulder';
 
+/** A dwarf's iron shot (spec 0112). */
+const BALL_ROWS = ['.kkkk.', 'kgmmmk', 'kmmmdk', 'kmmmdk', 'kmmddk', '.kkkk.'];
+const BALL_COLORS: Record<string, string> = { k: '#1a1420', g: '#a9b4be', m: '#4a4650', d: '#2c2830' };
+
 function arrowTexture(): { tex: Texture; w: number; h: number } {
   return pixelTexture(ARROW_ROWS, ARROW_COLORS);
 }
@@ -395,7 +399,7 @@ export class Fx3D {
   private arrow: { tex: Texture; w: number; h: number } | null = null;
   private shurikenArt: { tex: Texture; w: number; h: number } | null = null;
   private cardArt: Partial<
-    Record<'quarrel' | 'harpoon' | 'ofuda' | PropKind, { tex: Texture; w: number; h: number }>
+    Record<'quarrel' | 'harpoon' | 'ofuda' | 'ball' | PropKind, { tex: Texture; w: number; h: number }>
   > = {};
   private readonly star = starTexture();
   private readonly particles: Particle[] = [];
@@ -592,7 +596,11 @@ export class Fx3D {
               ? this.makeArrow()
               : kind === 'shuriken'
                 ? this.makeShuriken()
-                : kind === 'quarrel' || kind === 'harpoon' || kind === 'ofuda' || isProp(kind)
+                : kind === 'quarrel' ||
+                    kind === 'harpoon' ||
+                    kind === 'ofuda' ||
+                    kind === 'ball' ||
+                    isProp(kind)
                   ? this.makeCard(kind)
                   : this.makeOrb();
       this.group.add(s.root, s.trail.mesh);
@@ -617,13 +625,15 @@ export class Fx3D {
             : Math.min(2.4, 0.6 + dist * 0.28)
           : kind === 'bolt'
             ? Math.min(0.6, 0.12 + dist * 0.07)
-            : kind === 'quarrel'
-              ? Math.min(0.25, 0.05 + dist * 0.03) // a crossbow shoots flat
-              : kind === 'harpoon' || kind === 'axe' || kind === 'hook' || kind === 'bone'
-                ? Math.min(0.5, 0.1 + dist * 0.08) // thrown, a short lob
-                : kind === 'flask' || kind === 'herbs' || kind === 'rune'
-                  ? Math.min(1.6, 0.4 + dist * 0.18) // tossed high
-                  : Math.min(0.25, dist * 0.03);
+            : kind === 'ball'
+              ? Math.min(0.9, dist * 0.1)
+              : kind === 'quarrel'
+                ? Math.min(0.25, 0.05 + dist * 0.03) // a crossbow shoots flat
+                : kind === 'harpoon' || kind === 'axe' || kind === 'hook' || kind === 'bone'
+                  ? Math.min(0.5, 0.1 + dist * 0.08) // thrown, a short lob
+                  : kind === 'flask' || kind === 'herbs' || kind === 'rune'
+                    ? Math.min(1.6, 0.4 + dist * 0.18) // tossed high
+                    : Math.min(0.25, dist * 0.03);
     s.color.set(color);
     if (kind === 'orb') {
       // Magic should glow: greys become a pale arcane blue, every hue is lifted toward white.
@@ -913,15 +923,17 @@ export class Fx3D {
   }
 
   /** A quarrel, a harpoon or a talisman: a pixel art card like the arrow's (2026-12-02). */
-  private makeCard(kind: 'quarrel' | 'harpoon' | 'ofuda' | PropKind): Shot {
+  private makeCard(kind: 'quarrel' | 'harpoon' | 'ofuda' | 'ball' | PropKind): Shot {
     const root = new Group();
     const art = (this.cardArt[kind] ??= isProp(kind)
       ? pixelTexture(PROP_ART[kind][0], PROP_ART[kind][1])
-      : kind === 'quarrel'
-        ? pixelTexture(QUARREL_ROWS, QUARREL_COLORS)
-        : kind === 'harpoon'
-          ? pixelTexture(HARPOON_ROWS, HARPOON_COLORS)
-          : pixelTexture(OFUDA_ROWS, OFUDA_COLORS));
+      : kind === 'ball'
+        ? pixelTexture(BALL_ROWS, BALL_COLORS)
+        : kind === 'quarrel'
+          ? pixelTexture(QUARREL_ROWS, QUARREL_COLORS)
+          : kind === 'harpoon'
+            ? pixelTexture(HARPOON_ROWS, HARPOON_COLORS)
+            : pixelTexture(OFUDA_ROWS, OFUDA_COLORS));
     const mat = new SpriteMaterial({ map: art.tex, transparent: true, alphaTest: 0.5, depthWrite: false });
     const card = new Sprite(mat);
     // Props are small things drawn at twice the art scale, so a flask or a hook reads at a glance.

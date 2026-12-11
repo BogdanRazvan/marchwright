@@ -6,7 +6,7 @@ import type { ChoiceNeeds, EventDef, EventOutcome } from '../core/defs';
  * the event's own; the timed blessings last `run.blessingFights` fights unless a card says otherwise.
  */
 
-const FACTIONS = new Set(['templars', 'empire', 'barrow', 'northmen', 'elves']);
+const FACTIONS = new Set(['templars', 'empire', 'barrow', 'northmen', 'elves', 'dwarves']);
 
 /** `count` units of a faction or class on the board. */
 const onBoard = (trait: string, count: number): ChoiceNeeds =>

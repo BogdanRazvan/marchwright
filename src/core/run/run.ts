@@ -63,6 +63,7 @@ import {
   chooseEvolution,
   fieldUnit,
   joinUnit,
+  moveCannon,
   moveUnit,
   sellUnit,
 } from './roster';
@@ -252,6 +253,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return;
 
     case 'moveUnit':
+    case 'moveCannon':
     case 'sellUnit':
     case 'equipItem':
     case 'unequipItem':
@@ -259,6 +261,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     case 'craftItem':
       if (!MANAGE_PHASES.has(ph.kind)) fail('Cannot manage the warband right now');
       if (a.type === 'moveUnit') moveUnit(ctx, s, a.uid, a.to);
+      else if (a.type === 'moveCannon') moveCannon(ctx, s, a.to);
       else if (a.type === 'sellUnit') sellUnit(ctx, s, a.uid);
       else if (a.type === 'equipItem') equipItem(ctx, s, a.inventoryIndex, a.uid, a.fuseWith);
       else if (a.type === 'unequipItem') unequipItem(s, a.uid, a.itemIndex);
@@ -327,6 +330,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         enemy,
         ...(ph.terrain ? { terrain: ph.terrain } : {}),
         ...(ev && ev.kind !== 'traveler' ? { weather: ev.kind } : {}),
+        ...(s.cannon ? { cannon: s.cannon } : {}),
         // A siege's first fight, the wall, fought from its prepare screen (spec 0104).
         ...(ph.context === 'siege' && ph.siege
           ? { siege: siegeRules(ctx, s, ph.node, ph.siege.fights[ph.siege.fight]?.stage ?? 'wall') }

@@ -16,7 +16,7 @@ import type {
 import { HORSE_PARTS } from './horse';
 import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
-import { bowPart, crossbowPart, reachArm, weaponPart, type WeaponKind } from './weapons';
+import { bowPart, crossbowPart, gunPart, reachArm, weaponPart, type WeaponKind } from './weapons';
 
 /** `sumo`, `sumo2`, `sumo3`: a bare round belly over a mawashi, fatter at each rank (the sumo line). */
 export type Build = 'plate' | 'light' | 'robe' | 'sumo' | 'sumo2' | 'sumo3';
@@ -33,6 +33,10 @@ export type Weapon =
   | 'spear'
   /** A gravedigger's shovel (spec 0050). */
   | 'shovel'
+  /** The dwarves' tools and blunderbuss (spec 0112). */
+  | 'hammer'
+  | 'pick'
+  | 'gun'
   | 'lance'
   | 'dagger'
   | 'axe2h'
@@ -44,7 +48,15 @@ export type Weapon =
   | 'none';
 /** `dagger`, `sword` and `axe`: a second weapon in the near hand. */
 export type Offhand =
-  'shield_kite' | 'shield_round' | 'shield_badge' | 'book' | 'dagger' | 'sword' | 'axe' | null;
+  | 'shield_kite'
+  | 'shield_round'
+  | 'shield_badge'
+  | 'shield_anvil'
+  | 'book'
+  | 'dagger'
+  | 'sword'
+  | 'axe'
+  | null;
 /** `pelt`: the Northmen's short fur over the shoulders, in the garb colour (spec 0033). */
 /** `wings`: a valkyrie's white feathered wings, folded behind the shoulders (spec 0044). */
 export type Back = 'cape' | 'pelt' | 'quiver' | 'wings' | null;
@@ -67,6 +79,8 @@ export interface KitUnit {
   readonly bowLength?: number;
   /** 2 for a big unit (a boss): every part doubled with Scale2x, placements doubled. */
   readonly scale?: 2;
+  /** A dwarf (spec 0112): the body sits low over the legs, so he stands short and broad. */
+  readonly stout?: true;
   /** A rider: the horse's coat and mane ramps. */
   readonly mount?: { readonly coat: string; readonly mane: string };
   /** Ramps per letter group. */
@@ -130,7 +144,21 @@ type Legs = 'legs' | 'legs_crouch' | 'legs_stride' | 'legs_pass' | 'legs_kneel';
 
 /** Weapon parts per pose, placed for the plate build (other builds shift by their shoulder). */
 const WEAPONS: Record<
-  Exclude<Weapon, 'none' | 'hand' | 'shuriken' | 'lance' | 'dagger' | 'axe2h' | 'axe' | 'bo' | 'shovel'>,
+  Exclude<
+    Weapon,
+    | 'none'
+    | 'hand'
+    | 'shuriken'
+    | 'lance'
+    | 'dagger'
+    | 'axe2h'
+    | 'axe'
+    | 'bo'
+    | 'shovel'
+    | 'hammer'
+    | 'pick'
+    | 'gun'
+  >,
   Record<Pose, readonly [string, number, number]>
 > = {
   sword: {
@@ -241,6 +269,24 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     up: hold('up', 30, 11, -45),
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('strike', 33, 30, 135),
+  },
+  hammer: {
+    rest: hold('rest', 33, 34, 60),
+    up: hold('up', 30, 11, -45),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('strike', 33, 30, 90),
+  },
+  pick: {
+    rest: hold('rest', 33, 34, 40),
+    up: hold('up', 30, 11, -45),
+    fwd: hold('fwd', 33, 30, 90),
+    strike: hold('strike', 33, 30, 90),
+  },
+  gun: {
+    rest: hold('xbowRest', 33, 34, 70),
+    up: hold('xbowAim', 31, 28, 90),
+    fwd: hold('xbowAim', 31, 28, 90),
+    strike: hold('xbowAim', 30, 28, 90),
   },
   axe2h: {
     rest: hold('rest', 33, 34, 15),
@@ -354,7 +400,9 @@ function heldFor(k: KitUnit): Held | null {
         ? bowPart(k.bowLength ?? 30, h.angle, id, h.arm === 'arm_bow_aim' ? [-18, -1] : null)
         : k.weapon === 'xbow'
           ? crossbowPart(h.angle, id, pose !== 'strike')
-          : weaponPart(k.weapon as WeaponKind, h.angle, id);
+          : k.weapon === 'gun'
+            ? gunPart(h.angle, id)
+            : weaponPart(k.weapon as WeaponKind, h.angle, id);
     parts.push(made.part);
     // A two-handed weapon is held in closer to the body: the far arm and the weapon come in.
     const pull = TWO_HANDED.has(k.weapon) ? (TWO_HANDED_PULL[pose] ?? 0) : 0;
@@ -436,6 +484,8 @@ const SKIRT: Record<Legs, readonly [string, number, number, number]> = {
   legs_kneel: ['skirt_kneel', 15, 46, 5],
 };
 
+/** How many pixels a dwarf's body sits lower over the legs (spec 0112). */
+const STOUT: Record<Legs, number> = { legs: 5, legs_crouch: 4, legs_stride: 4, legs_pass: 4, legs_kneel: 0 };
 /** Grip offsets inside the off-hand blade parts (filled when the unit is built). */
 type OffWeapon = 'dagger' | 'sword' | 'axe';
 const isOffWeapon = (o: Offhand | undefined): o is OffWeapon =>
@@ -446,6 +496,7 @@ const OFFHAND_AT: Record<Exclude<Offhand, null | OffWeapon>, readonly [number, n
   shield_kite: [13, 32],
   shield_round: [12, 31],
   shield_badge: [13, 34],
+  shield_anvil: [12, 32],
   book: [15, 34],
 };
 
@@ -560,7 +611,7 @@ function standPoser(
       sink = top + RUN_HIP[1] - 44 - (p.dy ?? 0);
     }
     const dx = p.dx ?? 0;
-    const dy = (p.dy ?? 0) + sink;
+    const dy = (p.dy ?? 0) + sink + (k.stout ? STOUT[legs] : 0);
     const out: SpritePlacement[] = [];
     const flow = p.flow === true;
     // To the ankles while it fits the frame; a figure sunk low (a fall, a deep kneel) keeps the short cut.
@@ -664,7 +715,10 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
   // The tip of the weapon at contact, for the spark or shot.
   const tip: Record<Style, SpritePlacement[]> = {
     melee: [at('slash', 44, 30)],
-    shoot: [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
+    shoot:
+      k.weapon === 'gun'
+        ? [at('spark', 54, 35), at('spark', 57, 33)]
+        : [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
     spell: k.weapon === 'hand' ? [at('bolt', 40, 28)] : [at('bolt', 44, 30)],
     // A spear thrown (the Harpooner, spec 0039) flies like a long shaft.
     throw:

@@ -3571,3 +3571,23 @@ against the cost 4 units: +0.15. Rarity ladder: -1%, level with the Ice Priest, 
 The act map marks the places you can march to in one of four looks, one for the whole run: flowers on a vine,
 blots of ink, beacon fires, or lanterns at dusk. All four move. Replaces the rose wax seals (spec 0062, round 4).
 The testing area's Map looks tab shows all four, and opens a practice run in any of them.
+
+## Change: Deepforge Dwarves, stage one (2026-12-11)
+
+A sixth faction (spec 0112): the Anvilguard, Sapper and Thunderer lines, nine units, and the cannon. Three
+dwarves bring a cannon you drag to any cell of your half; with five, each dwarf's cast takes a second off its
+reload. New in the engine: shields that burst, tunnels, sticking bombs, `onCannonFire` and `withoutCannon`
+(Big Bertha, for the Master Bombardier of stage three).
+
+| Measured | First numbers | Tuned |
+|---|---|---|
+| Trait 3+, power per slot (band 3 to 5.5%) | 8.1% | 5.1% |
+| Trait 5+, power per slot | 8.1% | 4.8% |
+| Anvilguard, power against cost 1 | +0.29 | +0.20 |
+| Sapper | -0.25 | -0.11 |
+| Thunderer | -0.09 | -0.05 |
+| Forgewarden / Blastminer / Boomgunner | +0.08 / -0.16 / -0.41 | +0.08 / -0.10 / -0.15 |
+
+Rarity ladder: no breaks, no link under the floor. Bot win rate over 500 runs: 41.0% before the dwarves, 26.0%
+with them. The three commons share the recruit pool, so each common line turns up 2.4 times a run instead of 3.5
+and fewer reach 2 stars.

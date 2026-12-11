@@ -1,0 +1,294 @@
+import { describe, expect, it } from 'vitest';
+import { HALF, simulate, teamTraits } from '../src/core';
+import type { BattleInput, UnitDef } from '../src/core';
+import { cannonSpot } from '../src/core/board';
+import { contentDb } from '../src/content';
+import { battle, ctx, eventsOf, exactCtx, setup, testDb, testUnits, uidOf } from './helpers';
+
+/** The Deepforge Dwarves (spec 0112): the cannon, the Anvilguard, Sapper and Thunderer lines. */
+const still = { bonus: { flat: { moveSpeed: -100 } } };
+const trio = [setup('anvilguard', 2, 5), setup('sapper', 3, 5), setup('thunderer', 4, 6)];
+const five = [...trio, setup('forgewarden', 1, 5), setup('boomgunner', 5, 6)];
+const dummies = [setup('t_dummy', 3, 1, still)];
+
+const fight = (input: Partial<BattleInput>) =>
+  simulate({ seed: 1, player: trio, enemy: dummies, ...input }, ctx);
+
+describe('the cannon', () => {
+  it('comes with 3 dwarves, on its own side, and not with 2', () => {
+    expect(teamTraits(ctx.content, ['anvilguard', 'sapper']).find((t) => t.trait === 'dwarves')?.level).toBe(
+      -1,
+    );
+    const has = (n: number) =>
+      eventsOf(fight({ player: trio.slice(0, n) }), 'unitSpawned').some((e) => e.def === 'dwarf_cannon');
+    expect([has(2), has(3)]).toEqual([false, true]);
+    const e = eventsOf(
+      fight({
+        player: dummies.map(() => setup('t_dummy', 3, 6)),
+        enemy: [setup('anvilguard', 2, 2), setup('sapper', 3, 2), setup('thunderer', 4, 1)],
+      }),
+      'unitSpawned',
+    ).find((x) => x.def === 'dwarf_cannon')!;
+    expect([e.team, e.cell.y]).toEqual(['enemy', 0]);
+  });
+
+  it('stands where the player put it, or on the nearest free cell', () => {
+    const cell = (c?: { x: number; y: number }) =>
+      eventsOf(fight(c ? { cannon: c } : {}), 'unitSpawned').find((e) => e.def === 'dwarf_cannon')!.cell;
+    expect(cell({ x: 6, y: 5 })).toEqual({ x: 6, y: 5 });
+    expect(cell()).toEqual({ x: 3, y: 7 });
+    const taken = cell({ x: 3, y: 5 });
+    expect(taken).not.toEqual({ x: 3, y: 5 });
+    expect(Math.abs(taken.x - 3)).toBeLessThanOrEqual(1);
+    expect(cannonSpot('player', { x: 0, y: 0 }, () => false)!.y).toBe(HALF);
+    expect(cannonSpot('player', undefined, () => true)).toBeNull();
+  });
+
+  it('does not keep its side in the fight', () => {
+    const r = fight({
+      player: trio.map((u) => ({ ...u, bonus: { pct: { maxHp: -99 } } })),
+      enemy: [setup('t_striker', 2, 4 - 1), setup('t_striker', 3, 3), setup('t_striker', 4, 3)],
+    });
+    expect(r.winner).toBe('enemy');
+  });
+
+  it('reloads sooner with 5 dwarves when one casts, not with 3', () => {
+    const shots = (player: typeof trio) => {
+      const r = fight({ player });
+      const gun = uidOf(r, 'dwarf_cannon');
+      return eventsOf(r, 'attack').filter(
+        (e) => e.uid === gun && e.tick < 20 * ctx.config.battle.ticksPerSecond,
+      ).length;
+    };
+    expect(shots(five)).toBeGreaterThan(shots(trio));
+  });
+});
+
+describe('Anvilguard', () => {
+  it('shields the most hurt ally beside him, else himself', () => {
+    const r = battle(
+      [setup('anvilguard', 3, 5, still), setup('t_dummy', 4, 5, { ...still, hpPct: 50 })],
+      [setup('t_dummy', 3, 4, still)],
+    );
+    const me = uidOf(r, 'anvilguard');
+    const s = eventsOf(r, 'shield').find((e) => e.source === me && e.amount > 0)!;
+    expect(s.target).toBe(uidOf(r, 't_dummy'));
+    const alone = battle([setup('anvilguard', 3, 5, still)], [setup('t_dummy', 3, 4, still)]);
+    expect(eventsOf(alone, 'shield').find((e) => e.amount > 0)!.target).toBe(uidOf(alone, 'anvilguard'));
+  });
+
+  it('a shield he made bursts around whoever wore it when it breaks', () => {
+    const r = battle(
+      [
+        setup('anvilguard', 2, 6, { bonus: { flat: { moveSpeed: -100, startingMana: 60 } } }),
+        setup('t_dummy', 3, 5, { ...still, hpPct: 50 }),
+      ],
+      [
+        setup('t_striker', 4, 4, { bonus: { flat: { moveSpeed: -100, attackDamage: 300 } } }),
+        setup('t_dummy', 7, 0, still),
+      ],
+    );
+    const me = uidOf(r, 'anvilguard');
+    const burst = eventsOf(r, 'damage').filter((e) => e.source === me && e.cause === 'trait');
+    expect(burst.length).toBeGreaterThan(0);
+    // Around the ally at 3,5: the striker at 4,4 is hit though it is two cells from the Anvilguard.
+    expect(new Set(burst.map((e) => e.target))).toEqual(new Set([uidOf(r, 't_striker', 'enemy')]));
+  });
+});
+
+describe('Sapper', () => {
+  it('starts out of reach, then digs up on a random free enemy tile', () => {
+    const spots = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = battle([setup('sapper', 3, 5), setup('t_dummy', 0, 7)], dummies, seed);
+      const me = uidOf(r, 'sapper');
+      const end = eventsOf(r, 'statusEnded').find((e) => e.uid === me && e.status === 'tunnel')!;
+      expect(end.tick).toBe(2 * ctx.config.battle.ticksPerSecond);
+      const m = eventsOf(r, 'unitMoved').find((e) => e.uid === me)!;
+      expect(m.tick).toBe(end.tick);
+      expect(m.to.y).toBeLessThan(HALF);
+      spots.add(`${m.to.x},${m.to.y}`);
+    }
+    expect(spots.size).toBeGreaterThan(4);
+  });
+
+  it('is never hit underground', () => {
+    const r = battle([setup('sapper', 3, 4), setup('t_dummy', 0, 7)], [setup('t_striker', 3, 3, still)]);
+    const me = uidOf(r, 'sapper');
+    const up = eventsOf(r, 'statusEnded').find((e) => e.uid === me && e.status === 'tunnel')!.tick;
+    expect(eventsOf(r, 'damage').some((e) => e.target === me && e.tick < up)).toBe(false);
+  });
+
+  it('stuns one enemy beside him, and nobody when none is', () => {
+    let stunned = 0;
+    let none = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = battle(
+        [setup('sapper', 3, 5), setup('t_dummy', 0, 7)],
+        [setup('t_dummy', 3, 1, still), setup('t_dummy', 4, 1, still)],
+        seed,
+      );
+      const me = uidOf(r, 'sapper');
+      const at = eventsOf(r, 'unitMoved').find((e) => e.uid === me)!;
+      const near = eventsOf(r, 'unitSpawned').filter(
+        (u) =>
+          u.team === 'enemy' && Math.max(Math.abs(u.cell.x - at.to.x), Math.abs(u.cell.y - at.to.y)) <= 1,
+      );
+      const hits = eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === at.tick);
+      expect(hits.length).toBe(near.length > 0 ? 1 : 0);
+      if (near.length > 0) stunned++;
+      else none++;
+    }
+    expect(stunned).toBeGreaterThan(0);
+    expect(none).toBeGreaterThan(0);
+  });
+
+  it('sticks a bomb that goes off after 2s, or at once when its carrier dies', () => {
+    const r = battle([setup('sapper', 3, 5), setup('t_dummy', 0, 7)], dummies);
+    const put = eventsOf(r, 'statusApplied').find((e) => e.status === 'bomb')!;
+    const boom = eventsOf(r, 'bombBurst')[0]!;
+    expect(boom.tick).toBe(put.tick + 2 * ctx.config.battle.ticksPerSecond);
+    const q = battle(
+      [setup('sapper', 3, 5, { bonus: { flat: { startingMana: 1000 } } }), setup('t_dummy', 0, 7)],
+      [
+        setup('t_frail', 3, 1, { bonus: { flat: { moveSpeed: -100, maxHp: 80 } } }),
+        setup('t_dummy', 4, 1, still),
+      ],
+      3,
+    );
+    const frail = uidOf(q, 't_frail', 'enemy');
+    const b = eventsOf(q, 'statusApplied').find((e) => e.status === 'bomb' && e.uid === frail);
+    const died = eventsOf(q, 'unitDied').find((e) => e.uid === frail);
+    if (b && died && died.tick > b.tick && died.tick < b.untilTick!)
+      expect(eventsOf(q, 'bombBurst').some((e) => e.uid === frail && e.tick === died.tick)).toBe(true);
+  });
+});
+
+describe('Thunderer', () => {
+  it('pushes its target back a cell on every fourth shot', () => {
+    const r = battle(
+      [setup('thunderer', 3, 6, { bonus: { flat: { moveSpeed: -100, maxMana: 100000 } } })],
+      [setup('t_dummy', 3, 4, { bonus: { flat: { moveSpeed: -0.9 } } })],
+    );
+    const me = uidOf(r, 'thunderer');
+    const hits = eventsOf(r, 'damage').filter((e) => e.source === me && e.cause === 'attack');
+    const push = eventsOf(r, 'unitMoved').find((e) => e.forced)!;
+    expect(push.tick).toBe(hits[3]!.tick);
+    expect(push.to.y).toBe(push.from.y - 1);
+  });
+
+  it('blasts a group back, the far one first; what cannot move is stunned', () => {
+    const cast = { bonus: { flat: { moveSpeed: -100, startingMana: 1000 } } };
+    const r = battle(
+      [setup('thunderer', 3, 6, cast)],
+      [setup('t_mover', 3, 3), setup('t_mover', 3, 2), setup('t_dummy', 4, 3, still)],
+    );
+    const me = uidOf(r, 'thunderer');
+    const tick = eventsOf(r, 'abilityCast').find((e) => e.uid === me)!.tick;
+    const pushed = eventsOf(r, 'unitMoved').filter((e) => e.forced && e.tick === tick);
+    expect(pushed.length).toBeGreaterThanOrEqual(1);
+    for (const p of pushed) expect(p.to.y).toBeLessThan(p.from.y);
+    const stuck = eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === tick);
+    for (const s of stuck) expect(pushed.some((p) => p.uid === s.uid)).toBe(false);
+    expect(pushed.length + stuck.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('shoots 3 cells far at every star', () => {
+    for (const id of ['thunderer', 'boomgunner', 'thunderlord'])
+      expect(contentDb.units[id]!.stats.range).toBe(3);
+  });
+});
+
+describe('Big Bertha (the rule the Master Bombardier will use)', () => {
+  /** A test unit that marks itself when the faction cannon fires, and every 6s without one. */
+  const bertha: UnitDef = {
+    ...testUnits.t_dummy!,
+    id: 't_bertha',
+    faction: 'dwarves',
+    passive: {
+      id: 'big_bertha',
+      name: 'Big Bertha',
+      role: 'Test.',
+      description: 'Test.',
+      triggers: (['onCannonFire', 'onInterval'] as const).map((trigger) => ({
+        trigger,
+        ...(trigger === 'onInterval' ? { intervalSec: 6, withoutCannon: true } : {}),
+        steps: [
+          {
+            target: { kind: 'self' as const },
+            effects: [
+              {
+                type: 'buff' as const,
+                buff: { id: `b_${trigger}`, durationSec: 0.1, stacking: 'refresh' as const },
+              },
+            ],
+          },
+        ],
+      })),
+    },
+  };
+  const c = exactCtx({ ...testDb, units: { ...testDb.units, t_bertha: bertha } });
+  const marks = (player: typeof trio, enemy = dummies) => {
+    const r = simulate({ seed: 1, player, enemy }, c);
+    const on = (id: string) =>
+      eventsOf(r, 'statusApplied')
+        .filter((e) => e.status === id)
+        .map((e) => e.tick);
+    return { r, fire: on('b_onCannonFire'), alone: on('b_onInterval') };
+  };
+  const tps = c.config.battle.ticksPerSecond;
+
+  it('fires with the cannon while it stands', () => {
+    const { r, fire, alone } = marks([...trio, setup('t_bertha', 6, 7)]);
+    const gun = uidOf(r, 'dwarf_cannon');
+    const died = eventsOf(r, 'unitDied').find((e) => e.uid === gun)?.tick ?? Infinity;
+    const shots = eventsOf(r, 'attack')
+      .filter((e) => e.uid === gun)
+      .map((e) => e.tick);
+    expect(fire.length).toBeGreaterThan(0);
+    expect(shots).toEqual(expect.arrayContaining(fire));
+    expect(alone.every((t) => t > died)).toBe(true);
+  });
+
+  it('fires on its own every 6s with no cannon', () => {
+    const { fire, alone } = marks([setup('t_bertha', 6, 7)]);
+    expect(fire).toEqual([]);
+    expect(alone.slice(0, 3)).toEqual([6 * tps, 12 * tps, 18 * tps]);
+  });
+});
+
+describe('placing the cannon', () => {
+  it('moves by action, swaps with a unit, and is refused without one', async () => {
+    const { newRun, applyAction, cannonCell } = await import('../src/core');
+    const { createGameCtx } = await import('../src/content');
+    const g = createGameCtx();
+    const base = newRun(g, 1);
+    const unit = (def: string, x: number, y: number, uid: number) => ({
+      uid,
+      def,
+      items: [],
+      bonus: {},
+      slot: { kind: 'board' as const, x, y },
+    });
+    const run = {
+      ...base,
+      units: [unit('anvilguard', 2, 5, 101), unit('sapper', 3, 5, 102), unit('thunderer', 4, 6, 103)],
+      phase: { kind: 'map' as const },
+    } as typeof base;
+    expect(cannonCell(g, run)).toEqual({ unit: 'dwarf_cannon', cell: { x: 3, y: 7 } });
+    const a = applyAction(g, run, { type: 'moveCannon', to: { x: 6, y: 6 } });
+    if (!a.ok) throw new Error(a.error);
+    expect(cannonCell(g, a.state)!.cell).toEqual({ x: 6, y: 6 });
+    const b = applyAction(g, a.state, { type: 'moveCannon', to: { x: 3, y: 5 } });
+    if (!b.ok) throw new Error(b.error);
+    expect(cannonCell(g, b.state)!.cell).toEqual({ x: 3, y: 5 });
+    expect(b.state.units.find((u) => u.uid === 102)!.slot).toEqual({ kind: 'board', x: 6, y: 6 });
+    // A unit dropped on the cannon takes its cell; the cannon takes the unit's.
+    const d = applyAction(g, b.state, { type: 'moveUnit', uid: 101, to: { kind: 'board', x: 3, y: 5 } });
+    if (!d.ok) throw new Error(d.error);
+    expect(cannonCell(g, d.state)!.cell).toEqual({ x: 2, y: 5 });
+    expect(applyAction(g, run, { type: 'moveCannon', to: { x: 3, y: 2 } }).ok).toBe(false);
+    const none = { ...run, units: run.units.slice(0, 2) };
+    expect(applyAction(g, none, { type: 'moveCannon', to: { x: 6, y: 6 } }).ok).toBe(false);
+  });
+});

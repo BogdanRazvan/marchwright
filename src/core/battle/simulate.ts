@@ -27,8 +27,15 @@ import type {
   Team,
 } from './types';
 
-import { areaCells, BOARD_H, BOARD_W, HALF, lineCells } from '../board';
-import { blocksWalk, terrainAt, terrainStepOk, type TerrainGrid, type TerrainKind } from '../terrain';
+import { areaCells, BOARD_H, BOARD_W, cannonSpot, HALF, lineCells } from '../board';
+import {
+  blocksWalk,
+  placeable,
+  terrainAt,
+  terrainStepOk,
+  type TerrainGrid,
+  type TerrainKind,
+} from '../terrain';
 export { BOARD_H, BOARD_W };
 
 type DamageCause =
@@ -151,6 +158,8 @@ interface Unit {
   ward: boolean;
   /** Allies it can still catch this fight (spec 0044, the Valkyrie line). */
   catchesLeft: number;
+  /** Underground (spec 0112): what it runs when it digs up, while `liftedUntil` lasts. */
+  tunnel: readonly EffectStep[] | null;
   /** Caught once this fight already (never twice). */
   caught: boolean;
   /** Lifted out of reach until this tick after a catch: untouchable, idle, its timers paused. */
@@ -289,6 +298,15 @@ interface BatteryShot {
   };
 }
 
+/** A bomb stuck to a unit (spec 0112). */
+interface Bomb {
+  readonly owner: Unit;
+  readonly on: Unit;
+  readonly at: number;
+  readonly spec: Extract<Effect, { type: 'bomb' }>;
+  readonly depth: number;
+}
+
 interface PendingHit {
   readonly at: number;
   readonly attacker: Unit;
@@ -358,6 +376,16 @@ class Battle {
   /** Strikes in the air (spec 0045): shaped shots and `strike` effects. */
   strikes: Strike[] = [];
   nextStrikeId = 1;
+  /** Bombs ticking on units (spec 0112). */
+  bombs: Bomb[] = [];
+  /** Each team's faction cannon (spec 0112), and what a member's cast takes off its reload, in ticks. */
+  readonly cannons: Record<
+    Team,
+    { readonly unit: Unit; readonly trait: string; readonly reload: number } | null
+  > = {
+    player: null,
+    enemy: null,
+  };
   tick = 0;
   nextUid = 1;
   traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
@@ -546,6 +574,7 @@ class Battle {
         throw new Error(`battle: bad or duplicate cell for ${setup.def}`);
       this.makeUnit(team, setup, false, index);
     }
+    for (const team of ['player', 'enemy'] as const) this.placeCannon(team);
     for (const team of ['player', 'enemy'] as const)
       this.emit({
         type: 'traitsActive',
@@ -553,6 +582,30 @@ class Battle {
         team,
         traits: traits[team].map((t) => ({ trait: t.trait, count: t.count, level: t.level })),
       });
+  }
+
+  /** The faction cannon (spec 0112): on the cell asked for, else the free cell of the half nearest it. */
+  placeCannon(team: Team): void {
+    for (const a of this.traits[team]) {
+      const spec =
+        a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.cannon : undefined;
+      if (!spec) continue;
+      const cell = cannonSpot(team, team === 'player' ? this.input.cannon : undefined, (x, y) =>
+        Boolean(this.grid.has(y * BOARD_W + x) || !placeable(this.terrainAt(x, y))),
+      );
+      if (!cell) return;
+      const unit = this.makeUnit(team, { def: spec.unit, items: [], cell }, true);
+      const reload = spec.reloadSec ? this.sec(spec.reloadSec) : 0;
+      this.cannons[team] = { unit, trait: a.trait, reload };
+      return;
+    }
+  }
+
+  /** A trait member's cast brings its cannon's next shot sooner (spec 0112). */
+  hurryCannon(u: Unit): void {
+    const c = this.cannons[u.team];
+    if (c && c.reload > 0 && c.unit.alive && (u.def.faction === c.trait || u.def.class === c.trait))
+      c.unit.readyAt = Math.max(this.tick, c.unit.readyAt - c.reload);
   }
 
   /** Create a unit on a free cell: at spawn, or mid-battle for a summon. */
@@ -627,6 +680,7 @@ class Battle {
           ? Math.max(0, Math.round(atLevel(def.passive.catches, def.stars)))
           : 0,
       caught: false,
+      tunnel: null,
       liftedUntil: -1,
       liftedBy: null,
       untouchableUntil: -1,
@@ -856,6 +910,7 @@ class Battle {
       const t = this.tick;
       this.resolvePending();
       this.resolveStrikes();
+      for (const b of this.bombs.filter((x) => x.at <= t)) this.burstBomb(b);
       this.upkeep();
       if (t === overtimeAt) this.emit({ type: 'overtimeStarted', tick: t });
       if (t >= overtimeAt && (t - overtimeAt) % this.tps === 0) {
@@ -991,11 +1046,32 @@ class Battle {
       // intervals
       for (const r of u.regs.slice()) {
         if (!u.alive) break;
-        if (r.te.trigger !== 'onInterval' || t < r.nextTick) continue;
+        if (r.te.trigger !== 'onInterval') continue;
+        if (r.te.withoutCannon && this.cannons[u.team]?.unit.alive) {
+          r.nextTick = t + this.sec(r.te.intervalSec ?? 1);
+          continue;
+        }
+        if (t < r.nextTick) continue;
         r.nextTick += this.sec(r.te.intervalSec ?? 1);
         this.fireReg(u, r, { cause: this.causeOf(r), depth: 0 });
       }
     }
+  }
+
+  /** A bomb goes off where its carrier stands, or fell (spec 0112). */
+  burstBomb(b: Bomb): void {
+    if (!this.bombs.includes(b)) return;
+    this.bombs = this.bombs.filter((x) => x !== b);
+    const t = this.tick;
+    if (b.on.alive && !this.bombs.some((x) => x.on === b.on))
+      this.emit({ type: 'statusEnded', tick: t, uid: b.on.uid, status: 'bomb' });
+    this.emit({ type: 'bombBurst', tick: t, uid: b.on.uid, cell: { ...b.on.cell }, radius: b.spec.radius });
+    const hit = this.units.filter(
+      (o) =>
+        o.alive && o.team !== b.owner.team && !this.lifted(o) && cheb(o.cell, b.on.cell) <= b.spec.radius,
+    );
+    const pc: ProcCtx = { cause: 'ability', depth: b.depth };
+    for (const o of hit) for (const e of b.spec.effects) if (o.alive) this.apply(b.owner, o, e, pc, 0);
   }
 
   /** Land every strike due now (spec 0045), in the order they were fired. */
@@ -1492,6 +1568,12 @@ class Battle {
     const t = this.tick;
     const by = u.liftedBy;
     u.liftedBy = null;
+    if (u.tunnel) {
+      const steps = u.tunnel;
+      u.tunnel = null;
+      this.digUp(u, steps);
+      return;
+    }
     this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'lifted' });
     if (!u.alive || !by) return;
     let to: Cell = u.cell;
@@ -1518,6 +1600,30 @@ class Battle {
     u.target = null;
     const steps = by.def.passive?.onCatch;
     if (steps?.length) this.runSteps(by, steps, { cause: 'trait', depth: 0, eventTarget: u }, [u]);
+  }
+
+  /** Dig up on a random free cell of the enemy's half (spec 0112), then run the tunnel's steps. */
+  digUp(u: Unit, steps: readonly EffectStep[]): void {
+    const t = this.tick;
+    this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'tunnel' });
+    if (!u.alive) return;
+    const free: Cell[] = [];
+    for (let y = 0; y < BOARD_H; y++)
+      for (let x = 0; x < BOARD_W; x++)
+        if (y < HALF === (u.team === 'player') && !this.grid.has(y * BOARD_W + x) && !this.blocked(x, y))
+          free.push({ x, y });
+    if (free.length > 0) {
+      const from = u.cell;
+      const to = this.rng.pick(free);
+      this.grid.delete(cellKey(from));
+      u.cell = to;
+      this.grid.set(cellKey(to), u);
+      this.emit({ type: 'unitMoved', tick: t, uid: u.uid, from, to, arriveTick: t + 1, leap: true });
+      this.moved(u, t + 1);
+      this.updateCover(u);
+    }
+    u.target = null;
+    this.runSteps(u, steps, { cause: 'trait', depth: 0 });
   }
 
   /** A blow from a unit with a minimum range (a siege machine) more than a cell away (spec 0045). */
@@ -1721,6 +1827,9 @@ class Battle {
     // A healer's swing at an ally is a heal, not an attack: no attack procs.
     if (target.team !== u.team) this.fire(u, 'onAttack', { cause: 'item', eventTarget: target, depth: 0 });
     // An ability cast every Nth attack (Chūnin's shuriken): free, instant, the target stays.
+    if (this.cannons[u.team]?.unit === u)
+      for (const a of this.alliesOf(u))
+        if (a !== u) this.fire(a, 'onCannonFire', { cause: 'item', eventTarget: target, depth: 0 });
     u.attacks++;
     const every = u.ability.everyAttacks;
     if (every && u.attacks % every === 0 && u.alive) this.castFree(u);
@@ -1743,6 +1852,7 @@ class Battle {
     });
     this.reveal(u);
     this.runSteps(u, u.ability.steps, pc, firstTargets);
+    this.hurryCannon(u);
     if (u.alive) this.fire(u, 'onCast', { cause: 'item', depth: 0 });
   }
 
@@ -1766,6 +1876,7 @@ class Battle {
     });
     this.reveal(u);
     this.runSteps(u, u.ability.steps, pc, firstTargets);
+    this.hurryCannon(u);
     if (!u.alive) return;
     this.fire(u, 'onCast', { cause: 'item', depth: 0 });
     if (!echo && u.alive && this.rng.chance(u.stats.doubleCastChance)) this.cast(u, true);
@@ -1902,7 +2013,12 @@ class Battle {
         step.pickOne && step.effects.length > 1 && targets.length > 0
           ? [step.effects[this.rng.int(0, step.effects.length - 1)] as Effect]
           : step.effects;
-      for (const target of targets)
+      // A push takes the farthest first, so a column moves together (spec 0112).
+      const order =
+        targets.length > 1 && effects.some((e) => e.type === 'knockback')
+          ? [...targets].sort((a, b) => cheb(owner.cell, b.cell) - cheb(owner.cell, a.cell) || a.uid - b.uid)
+          : targets;
+      for (const target of order)
         for (const e of effects) stepDamage += this.apply(owner, target, e, spc, prevDamage);
       prev = targets;
       prevDamage = stepDamage;
@@ -1998,7 +2114,9 @@ class Battle {
               ? owner.target
               : sel.center === 'densest'
                 ? this.densest(owner)
-                : (prev[0] ?? null);
+                : sel.center === 'eventTarget'
+                  ? (pc.eventTarget ?? null)
+                  : (prev[0] ?? null);
         if (!center) return [];
         const dist = (u: Unit): number =>
           sel.shape === 'cross'
@@ -2030,6 +2148,8 @@ class Battle {
       case 'random': {
         const n = Math.round(atLevel(sel.count, owner.level));
         let cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
+        const maxD = sel.maxDistance;
+        if (maxD !== undefined) cands = cands.filter((u) => this.within(owner.cell, u.cell, maxD));
         if (sel.reachable) cands = cands.filter((u) => this.canHit(owner, u));
         const out = this.rng.shuffle(cands).slice(0, n);
         // Fewer than asked: draw again from the same few (spec 0045, Scatter Shot).
@@ -2335,6 +2455,39 @@ class Battle {
           e.effects,
           pc.depth + 1,
         );
+        return 0;
+      case 'bomb':
+        if (!target.alive) return 0;
+        this.bombs.push({
+          owner,
+          on: target,
+          at: t + this.sec(atLevel(e.delaySec, owner.level)),
+          spec: e,
+          depth: pc.depth + 1,
+        });
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: 'bomb',
+          untilTick: t + this.sec(atLevel(e.delaySec, owner.level)),
+          source: owner.uid,
+        });
+        return 0;
+      case 'tunnel':
+        if (!target.alive) return 0;
+        target.tunnel = e.steps;
+        target.target = null;
+        target.liftedUntil = t + this.sec(atLevel(e.durationSec, owner.level));
+        target.untouchableUntil = Math.max(target.untouchableUntil, target.liftedUntil);
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: 'tunnel',
+          untilTick: target.liftedUntil,
+          source: owner.uid,
+        });
         return 0;
       case 'pull':
         this.slide(target, owner, Math.round(atLevel(e.cells, owner.level)), true, true);
@@ -2770,7 +2923,7 @@ class Battle {
       const take = Math.min(s.amount, dmg - absorbed);
       s.amount -= take;
       absorbed += take;
-      if (s.amount <= 0 && s.onBreak) broken.push(s);
+      if (s.amount <= 0 && (s.onBreak || s.caster?.def.passive?.onShieldBreak)) broken.push(s);
     }
     target.shields = target.shields.filter((s) => s.amount > 0);
     let hpLoss = dmg - absorbed;
@@ -2867,10 +3020,14 @@ class Battle {
       }
     }
 
-    // A shield that bursts when it breaks (Marshal) does so now, around its caster.
-    for (const s of broken)
-      if (s.caster?.alive && s.onBreak && depth < MAX_DEPTH)
-        this.runSteps(s.caster, s.onBreak, { cause: 'ability', depth: depth + 1 });
+    // A shield that bursts when it breaks (Marshal) does so now, around its caster; an Anvilguard's bursts
+    // around whoever wore it (spec 0112).
+    for (const s of broken) {
+      if (!s.caster?.alive || depth >= MAX_DEPTH) continue;
+      if (s.onBreak) this.runSteps(s.caster, s.onBreak, { cause: 'ability', depth: depth + 1 });
+      const burst = s.caster.def.passive?.onShieldBreak;
+      if (burst) this.runSteps(s.caster, burst, { cause: 'trait', eventTarget: target, depth: depth + 1 });
+    }
 
     if (target.hp > 0) {
       for (const r of target.regs.slice()) {
@@ -2930,6 +3087,7 @@ class Battle {
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.riseFrom(u);
     for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');
+    for (const b of this.bombs.filter((x) => x.on === u)) this.burstBomb(b);
     for (const el of AILMENT_ELEMENTS) {
       const pile = u.piles[el];
       if (!pile) continue;

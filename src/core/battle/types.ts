@@ -66,6 +66,8 @@ export interface BattleInput {
   readonly siegeWave?: 1 | 2 | 3;
   /** A siege fight (spec 0104): its stage and, on the wall, its ladders and batteries. */
   readonly siege?: SiegeRules;
+  /** Where the player wants the dwarves' cannon (spec 0112); the nearest free cell if it is taken. */
+  readonly cannon?: Cell;
 }
 
 /** Every event carries the tick it happened on. The renderer interpolates between ticks. */
@@ -229,6 +231,14 @@ export type BattleEvent =
     }
   /** A marked strike landed (spec 0045). */
   | { readonly type: 'strikeLanded'; readonly tick: number; readonly id: number; readonly uid: BattleUid }
+  /** A bomb blew up (spec 0112): on the unit that carried it. */
+  | {
+      readonly type: 'bombBurst';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly cell: Cell;
+      readonly radius: number;
+    }
   /** A rune carved on a cell (spec 0040). */
   | {
       readonly type: 'runePlaced';

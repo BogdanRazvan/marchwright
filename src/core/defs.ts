@@ -109,6 +109,8 @@ export interface PassiveDef {
   readonly catches?: Scalar;
   /** Run on an ally when it is set down after a catch (the catcher owns them; the ally is the event target). */
   readonly onCatch?: readonly EffectStep[];
+  /** Run when damage breaks a shield this unit made (spec 0112); the shielded unit is the event target. */
+  readonly onShieldBreak?: readonly EffectStep[];
   /**
    * Martyr's Oath (spec 0046): this share (0..1) of the damage an enemy deals to an ally within `radius`
    * is taken off before the ally's defences and dealt to the unit instead. Once a fight, at `atPct` of
@@ -195,6 +197,11 @@ export interface TraitThreshold {
     readonly archer: UnitId;
     readonly skeletonBonusPct?: number;
   };
+  /**
+   * A cannon for the team (spec 0112): `unit`, a summon placed before the battle. Each cast by one of the
+   * trait's units takes `reloadSec` off its wait for the next shot.
+   */
+  readonly cannon?: { readonly unit: UnitId; readonly reloadSec?: number };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 

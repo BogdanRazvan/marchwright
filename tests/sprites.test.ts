@@ -125,7 +125,8 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
       def.unit === 'wild_boar'
         ? [26, 34]
         : def.size.h <= 74
-          ? [36, 58]
+          ? // A dwarf (spec 0112) stands shorter than a human.
+            [contentDb.units[def.unit]?.faction === 'dwarves' ? 33 : 36, 58]
           : def.size.h <= 102
             ? [50, 92]
             : [70, 100];

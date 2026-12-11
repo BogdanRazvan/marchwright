@@ -118,10 +118,31 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  dwarves: {
+    signature: 'Brass and beards',
+    wears:
+      'Short and broad under huge beards, brass fittings on leather and iron, goggles and helmets. Hammers, picks, blunderbusses and an anvil for a shield.',
+    marks: [
+      { label: 'dwarven brass', test: wears('brass') },
+      { label: 'an anvil shield', test: (k) => k.offhand === 'shield_anvil' },
+      { label: 'a hammer, pick or gun', test: (k) => ['hammer', 'pick', 'gun'].includes(k.weapon) },
+    ],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
-export const HAND_DRAWN: ReadonlySet<string> = new Set(['genin', 'marshal', 'wild_boar', 'oakheart']);
+export const HAND_DRAWN: ReadonlySet<string> = new Set([
+  'genin',
+  'marshal',
+  'wild_boar',
+  'oakheart',
+  'dwarf_cannon',
+]);
 
 /**
  * The faction mark machines carry (spec 0047): they wear no kit, so their banner is their sign. The
