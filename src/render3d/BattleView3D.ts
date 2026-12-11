@@ -2474,6 +2474,28 @@ export class BattleView3D {
       );
   }
 
+  /** A powder blast over a cell (spec 0112): fire, smoke and a ring as wide as it reaches. */
+  private explode(cell: { x: number; y: number }, radius: number): void {
+    const now = this.fxSec;
+    const at = this.atGround(this.cellToWorld(cell.x, cell.y, new Vector3()), 0.25);
+    for (const [color, count, speed, size] of [
+      ['#ffd08a', 14, 1.5, 0.16],
+      ['#ff5a1a', 16, 1.1, 0.2],
+      ['#5a5048', 12, 0.6, 0.26],
+    ] as const)
+      this.fx.particlesAt(at, color, now, {
+        count: Math.round(count * Math.max(1, radius)),
+        spread: 0.3 * Math.max(1, radius),
+        speed,
+        rise: 0.9,
+        gravity: 1.2,
+        life: 0.7,
+        size,
+      });
+    this.fx.ring(this.atGround(at.clone(), 0.04), 0.3, radius + 0.6, '#ff8a3a', now, 0.45);
+    this.kick(0.35);
+  }
+
   private dropMark(g: Group): void {
     for (const o of g.children) disposeMesh(o as Mesh);
     this.scene.remove(g);
@@ -4695,23 +4717,7 @@ export class BattleView3D {
         // A Sapper's bomb goes off (spec 0112): fire, smoke and a ring as wide as the blast.
         const u = this.units.get(e.uid);
         if (!u || !fx) return;
-        const at = this.atGround(this.cellToWorld(e.cell.x, e.cell.y, new Vector3()), 0.25);
-        for (const [color, count, speed, size] of [
-          ['#ffd08a', 14, 1.5, 0.16],
-          ['#ff5a1a', 16, 1.1, 0.2],
-          ['#5a5048', 12, 0.6, 0.26],
-        ] as const)
-          this.fx.particlesAt(at, color, now, {
-            count,
-            spread: 0.3,
-            speed,
-            rise: 0.9,
-            gravity: 1.2,
-            life: 0.7,
-            size,
-          });
-        this.fx.ring(this.atGround(at.clone(), 0.04), 0.3, e.radius + 0.6, '#ff8a3a', now, 0.45);
-        this.kick(0.35);
+        this.explode(e.cell, e.radius);
         return;
       }
       case 'plagueBurst': {
@@ -4822,6 +4828,8 @@ export class BattleView3D {
           if (mid) {
             const at = this.cellToWorld(mid.x, mid.y, new Vector3());
             const r = Math.max(1, Math.sqrt(mark.cells.length)) * 0.5;
+            // A gunpowder shell (spec 0112) bursts in fire.
+            if (this.units.get(e.uid)?.look.projectile === 'ball') this.explode(mid, r - 0.5);
             this.fx.ring(at, 0.2, r + 0.4, '#c8a878', now, 0.5, 0.7);
             this.fx.particlesAt(this.atGround(at, 0.15), '#b49a78', now, {
               count: 10,

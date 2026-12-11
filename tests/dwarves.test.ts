@@ -573,3 +573,65 @@ describe('Mountain King', () => {
     ).toEqual([0, 1, 2, 3]);
   });
 });
+
+describe('Master Bombardier', () => {
+  const ready = { bonus: { flat: { startingMana: 1000, moveSpeed: -100 } } };
+  /** It creeps, so it is still there when the shell lands and can be thrown; or it cannot move at all. */
+  const foe = (x: number, y: number, moves = true) =>
+    setup('t_striker', x, y, {
+      bonus: {
+        flat: { attackDamage: -1000, ...(moves ? {} : { moveSpeed: -100 }) },
+        pct: { maxHp: 900, ...(moves ? { moveSpeed: -90 } : {}) },
+      },
+    });
+
+  it('Overload throws everyone in the biggest crowd outward from its middle', () => {
+    const r = battle([setup('master_bombardier', 3, 7, ready)], [foe(3, 3), foe(2, 3), foe(4, 3), foe(7, 0)]);
+    const me = uidOf(r, 'master_bombardier');
+    const cast = eventsOf(r, 'abilityCast').find((e) => e.uid === me)!;
+    const mark = eventsOf(r, 'strikeMarked').find((e) => e.uid === me && e.tick === cast.tick)!;
+    const mid = mark.cells[4]!;
+    const thrown = eventsOf(r, 'unitMoved').filter((e) => e.forced && e.tick === mark.landTick);
+    expect(thrown.length).toBeGreaterThan(0);
+    const dist = (c: { x: number; y: number }) => Math.max(Math.abs(c.x - mid.x), Math.abs(c.y - mid.y));
+    for (const e of thrown) expect(dist(e.to)).toBeGreaterThan(dist(e.from));
+    const hurt = eventsOf(r, 'damage').filter(
+      (e) => e.source === me && e.tick === mark.landTick && e.cause === 'ability',
+    );
+    expect(hurt.length).toBeGreaterThanOrEqual(thrown.length);
+  });
+
+  it('from two stars those who cannot be thrown are stunned instead', () => {
+    const stuns = (id: string) => {
+      const r = battle([setup(id, 3, 7, ready)], [foe(3, 3, false), foe(2, 3, false)]);
+      const at = eventsOf(r, 'strikeLanded')[0]!.tick;
+      return eventsOf(r, 'statusApplied').filter((e) => e.status === 'stun' && e.tick === at).length;
+    };
+    expect([stuns('master_bombardier'), stuns('siegewright')]).toEqual([0, 2]);
+  });
+
+  it('Big Bertha: a shell each time the cannon fires; alone, every 6 seconds; two at three stars', () => {
+    const tps = ctx.config.battle.ticksPerSecond;
+    const quiet = { bonus: { flat: { attackDamage: -1000, moveSpeed: -100, manaGainMult: -1 } } };
+    const shells = (id: string, mates: typeof trio) => {
+      const r = battle(
+        [setup(id, 3, 7, quiet), ...mates],
+        [setup('t_dummy', 3, 1, { bonus: { flat: { moveSpeed: -100 }, pct: { maxHp: 900 } } })],
+      );
+      const me = uidOf(r, id);
+      return {
+        r,
+        at: eventsOf(r, 'strikeMarked')
+          .filter((e) => e.uid === me)
+          .map((e) => e.tick),
+      };
+    };
+    const alone = shells('master_bombardier', []);
+    expect(alone.at.slice(0, 2)).toEqual([6 * tps, 12 * tps]);
+    expect(shells('doomcannon', []).at.slice(0, 2)).toEqual([6 * tps, 6 * tps]);
+    const { r, at } = shells('master_bombardier', [setup('anvilguard', 0, 7), setup('sapper', 1, 7)]);
+    const gun = uidOf(r, 'dwarf_cannon');
+    const shots = eventsOf(r, 'attack').filter((e) => e.uid === gun);
+    expect(at.slice(0, 2)).toEqual(shots.slice(0, 2).map((e) => e.tick));
+  });
+});

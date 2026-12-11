@@ -49,6 +49,9 @@ import {
   mountainKing,
   highKing,
   worldbreaker,
+  masterBombardier,
+  siegewright,
+  doomcannon,
 } from './units/dwarves';
 import { clockworkTurret, grandTurret, repeaterTurret } from './units/turrets';
 import { ironJuggernaut, steamKnight, steamLord } from './units/steam_knights';
@@ -174,6 +177,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   mountain_king: mountainKing,
   high_king: highKing,
   worldbreaker,
+  master_bombardier: masterBombardier,
+  siegewright,
+  doomcannon,
   dwarf_cannon: dwarfCannon,
   longbowmen: longbowmen,
   crossbowmen: crossbowmen,

@@ -187,6 +187,7 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   short_fuse: { color: '#e0561b', prop: null, mark: null },
   piston: { color: '#e0561b', prop: null, mark: 'splat' },
   clockwork: { color: '#c9853e', prop: null, mark: 'enso' },
+  overload: { color: '#e0561b', prop: null, mark: null },
   split_the_earth: { color: '#8a5a30', prop: null, mark: 'crack' },
   both_barrels: { color: '#d07a24', prop: null, mark: 'splat' },
 };
@@ -280,6 +281,9 @@ const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'del
   judgement: { delivery: 'smite' },
   judgement_paladin: { delivery: 'smite' },
   judgement_champion: { delivery: 'smite' },
+  overload: { school: 'fire', delivery: 'siege' },
+  overload_siege: { school: 'fire', delivery: 'siege' },
+  overload_doom: { school: 'fire', delivery: 'siege' },
   rivet: { school: 'earth', delivery: 'guard' },
   rivet_forge: { school: 'earth', delivery: 'guard' },
   rivet_thane: { school: 'earth', delivery: 'guard' },

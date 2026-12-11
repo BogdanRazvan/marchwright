@@ -3658,3 +3658,20 @@ rate: 29.8%, no change.
 
 A new ranged 1 star can change the fallback teammates `npm run stars` uses for genin > chunin: with the Mountain
 King's attack damage at 57 that link fell under the floor (+90%), at 73 it holds.
+
+## Change: Master Bombardier (2026-12-11)
+
+The last line of the Deepforge Dwarves (spec 0112): the Master Bombardier, the Siegewright and the Doomcannon, a
+legendary marksman line with range 5. Big Bertha fires a shell each time the dwarves' cannon does, or every 6 seconds
+with no cannon standing. Overload hits the biggest crowd and throws everyone outward. The engine gains `outward` on
+`knockback`. The faction now has seven lines.
+
+| Power against cost peers | Before | Tuned |
+|---|---|---|
+| Master Bombardier | -0.79 | +0.10 (health 680 to 820, attack damage 88 to 120, mana 90 to 75) |
+| Siegewright | -0.80 | +0.14 (health 1750 to 2050, attack damage 230 to 298, mana 90 to 75) |
+| Doomcannon | -0.57 | +0.16 (health 2950 to 3250, attack damage 450 to 545, mana 90 to 75) |
+
+Trait: 5.3% a slot at 3+, 4.8% at 5+, no change. Rarity ladder: no breaks; one link reads just under the floor,
+samanera_monk > bhikkhu_monk (+95%), which the tool marks as not comparable (fallback teammates). Bot win rate: 29.8%
+to 31.2%.

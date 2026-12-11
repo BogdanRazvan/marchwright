@@ -16,7 +16,15 @@ import type {
 import { HORSE_PARTS } from './horse';
 import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
-import { bowPart, crossbowPart, gunPart, reachArm, weaponPart, type WeaponKind } from './weapons';
+import {
+  bowPart,
+  crossbowPart,
+  gunPart,
+  handCannonPart,
+  reachArm,
+  weaponPart,
+  type WeaponKind,
+} from './weapons';
 
 /** `sumo`, `sumo2`, `sumo3`: a bare round belly over a mawashi, fatter at each rank (the sumo line). */
 export type Build = 'plate' | 'light' | 'robe' | 'sumo' | 'sumo2' | 'sumo3';
@@ -38,6 +46,7 @@ export type Weapon =
   | 'warhammer'
   | 'pick'
   | 'gun'
+  | 'handcannon'
   | 'wrench'
   | 'lance'
   | 'dagger'
@@ -162,6 +171,7 @@ const WEAPONS: Record<
     | 'warhammer'
     | 'pick'
     | 'gun'
+    | 'handcannon'
     | 'wrench'
   >,
   Record<Pose, readonly [string, number, number]>
@@ -299,6 +309,12 @@ const HOLDS: Partial<Record<Weapon, Record<Pose, Hold>>> = {
     fwd: hold('fwd', 33, 30, 90),
     strike: hold('strike', 33, 30, 90),
   },
+  handcannon: {
+    rest: hold('xbowRest', 33, 34, 75),
+    up: hold('xbowAim', 31, 28, 80),
+    fwd: hold('xbowAim', 31, 28, 80),
+    strike: hold('xbowAim', 29, 27, 75),
+  },
   gun: {
     rest: hold('xbowRest', 33, 34, 70),
     up: hold('xbowAim', 31, 28, 90),
@@ -419,7 +435,9 @@ function heldFor(k: KitUnit): Held | null {
           ? crossbowPart(h.angle, id, pose !== 'strike')
           : k.weapon === 'gun'
             ? gunPart(h.angle, id)
-            : weaponPart(k.weapon as WeaponKind, h.angle, id);
+            : k.weapon === 'handcannon'
+              ? handCannonPart(h.angle, id)
+              : weaponPart(k.weapon as WeaponKind, h.angle, id);
     parts.push(made.part);
     // A two-handed weapon is held in closer to the body: the far arm and the weapon come in.
     const pull = TWO_HANDED.has(k.weapon) ? (TWO_HANDED_PULL[pose] ?? 0) : 0;
@@ -736,7 +754,9 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
     shoot:
       k.weapon === 'gun'
         ? [at('spark', 54, 35), at('spark', 57, 33)]
-        : [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
+        : k.weapon === 'handcannon'
+          ? [at('spark', 53, 26), at('spark', 56, 24)]
+          : [at(k.weapon === 'xbow' ? 'xbolt_fly' : 'arrow_fly', 52, 30)],
     spell: k.weapon === 'hand' ? [at('bolt', 40, 28)] : [at('bolt', 44, 30)],
     // A spear thrown (the Harpooner, spec 0039) flies like a long shaft.
     throw:

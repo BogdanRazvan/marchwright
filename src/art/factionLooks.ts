@@ -127,7 +127,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
       { label: 'an anvil tower shield', test: (k) => k.offhand === 'shield_anvil' },
       {
         label: 'a hammer, pick, gun or wrench',
-        test: (k) => ['hammer', 'warhammer', 'pick', 'gun', 'wrench'].includes(k.weapon),
+        test: (k) => ['hammer', 'warhammer', 'pick', 'gun', 'handcannon', 'wrench'].includes(k.weapon),
       },
     ],
     never: [

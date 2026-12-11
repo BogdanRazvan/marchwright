@@ -208,6 +208,32 @@ const WORLDHELM = `
   .YYYYYYYYYYYZ.
 `;
 
+/** An eyepatch, its strap over the brow. */
+const PATCH = `
+  hhklhhhllooo..
+  hhkllloolooom.
+  hhikllolllolmm
+  hhiikllllkkkm.
+`;
+const BICORNE = `
+  ......ee......
+  ....eeefff....
+  ..eeeeYYffff..
+  eeeeefYYffffgg
+  eeGGGGGGGGGGHH
+  .hkkklllllllh.
+`;
+/** A mortar's mouth for a helmet, lit from inside. */
+const MORTAR = `
+  ...HGGGGGGI...
+  ....oKOOKo....
+  ....GGGGGH....
+  .....eeff.....
+  ...eeefffff...
+  ..eeeffffffgg.
+  .GGGGGGGGGGGHH
+`;
+
 type Colours = KitUnit['colours'];
 const dwarf = (k: Omit<KitUnit, 'stout'>) => humanoid({ ...k, stout: true });
 const base: Pick<Colours, 'feet' | 'trim'> = { feet: 'leather', trim: 'brass' };
@@ -539,6 +565,61 @@ export const worldbreaker = dwarf({
     garb: 'ember',
     skin: 'skinTan',
     hair: 'ember',
+    headwear: 'darkSteel',
+    heapHead: 'darkSteel',
+  },
+});
+
+export const masterBombardier = dwarf({
+  unit: 'master_bombardier',
+  build: 'light',
+  weapon: 'handcannon',
+  style: 'shoot',
+  ...head(WILD, FORKED, PATCH),
+  colours: {
+    ...base,
+    armour: 'leather',
+    legs: 'darkSteel',
+    garb: 'crimson',
+    skin: 'skinTan',
+    hair: 'hairBrown',
+    heapHead: 'hairBrown',
+  },
+});
+
+export const siegewright = dwarf({
+  unit: 'siegewright',
+  build: 'plate',
+  weapon: 'handcannon',
+  back: 'cape',
+  style: 'shoot',
+  ...head(BICORNE, FULL, PATCH),
+  colours: {
+    ...base,
+    armour: 'leather',
+    legs: 'umber',
+    garb: 'crimson',
+    skin: 'skinTan',
+    hair: 'hairBrown',
+    headwear: 'crimson',
+    heapHead: 'crimson',
+  },
+});
+
+export const doomcannon = dwarf({
+  unit: 'doomcannon',
+  build: 'plate',
+  weapon: 'handcannon',
+  back: 'cape',
+  style: 'shoot',
+  ...head(MORTAR, LONG),
+  colours: {
+    ...base,
+    armour: 'brass',
+    legs: 'darkSteel',
+    garb: 'crimson',
+    skin: 'skinTan',
+    hair: 'rust',
     headwear: 'darkSteel',
     heapHead: 'darkSteel',
   },

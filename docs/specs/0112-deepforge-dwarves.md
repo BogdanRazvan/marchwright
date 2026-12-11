@@ -2,7 +2,7 @@
 
 A sixth faction. Short, bearded and loud: they dig, they hammer and they bring a cannon.
 
-Status: stages one and two, and the Steam Knight and Mountain King of stage three, built 2026-12-11.
+Status: built 2026-12-11, all three stages.
 
 ## The roster (approved by the user)
 
@@ -14,7 +14,7 @@ Status: stages one and two, and the Steam Knight and Mountain King of stage thre
 | Tinkerer | rare | mystic, summoner, range 3 | **Spare Parts**: gains mana when one of his machines breaks | **Clockwork Turret**: builds a small, fast turret that breaks easily, at most 2 at once | Machinist, Grand Artificer |
 | Steam Knight | unique | vanguard | **Eject**: when his machine breaks he fights on with a wrench, weaker | **Piston Punch**: punches the target up to 3 cells back; if it slams into another enemy both are hurt and stunned 1s | Steam Lord, Iron Juggernaut |
 | Mountain King | legendary | mystic, range 2 | **Aftershock**: every 4th skill your team casts hurts and slows all enemies | **Split the Earth**: a chasm through the enemy side for 4s; enemies on it are hurt and stunned, nobody can cross | High King, Worldbreaker |
-| Master Bombardier | legendary | marksman, range 5 | **Big Bertha**: fires whenever the faction cannon fires; with no cannon standing, fires on its own every 6s | **Overload**: one huge shot at the biggest crowd throws everyone hit outward | stage three |
+| Master Bombardier | legendary | marksman, range 5 | **Big Bertha**: fires whenever the faction cannon fires; with no cannon standing, fires on its own every 6s | **Overload**: one huge shot at the biggest crowd throws everyone hit outward | Siegewright, Doomcannon |
 
 ## The trait
 
@@ -38,7 +38,6 @@ fight, and it does not use a board slot. An enemy team with the trait gets one t
 - **R7** Both Barrels pushes the farthest enemy first, so a column moves together.
 - **R8 (Big Bertha)** A passive can listen to `onCannonFire`, and an `onInterval` trigger with
   `withoutCannon` only counts while its team has no standing cannon. A destroyed cannon counts as none.
-  The Bombardier himself comes in stage three; the rule is built and tested now.
 - **R9** A `summon` effect may carry `max`: that many of the owner's own stand at once, and a cast past it runs
   `full` on them instead (the Tinkerer repairs his turrets). `onSummonDeath` fires on whoever built the unit,
   if still alive. The faction cannon is nobody's: it does not count.
@@ -51,12 +50,14 @@ fight, and it does not use a board slot. An enemy team with the trait gets one t
   foe, can step, be pushed or appear on it while it is open. Units caught on it can walk off; a leap or a tunnel
   passes it. It stays open when its maker dies.
 - **R13 (Aftershock)** `onTeamCast` fires on every ally each time one of the team casts its skill, free casts included.
+- **R14 (Overload)** A push may be `outward`: away from the middle of the strike that carries it, the outermost
+  units first. Whoever stands right in the middle is pushed away from the shooter.
 
 ## Stages
 
 1. The trait, the cannon, the three common lines (9 units), the Big Bertha rule. **Built.**
 2. The Tinkerer line. **Built.**
-3. The Steam Knight and Mountain King lines (**built**), the Master Bombardier.
+3. The Steam Knight, Mountain King and Master Bombardier lines. **Built.**
 
 ## Acceptance
 
@@ -80,3 +81,6 @@ fight, and it does not use a board slot. An enemy team with the trait gets one t
 - The Mountain King: the High King's chasm slams shut, hurting enemies on it or beside it; the Worldbreaker opens a
   second chasm down the fullest column of the enemy's half, and his Aftershock comes every 3rd skill. The chasm's
   stun lasts 1s, 1.25s and 1.5s.
+- The Master Bombardier: each Big Bertha shell and Overload shot marks the ground and lands 1s later. From two stars
+  an enemy Overload cannot move is stunned 1.5s; the Doomcannon's Overload hits a 5×5, and his Big Bertha fires a
+  second shell at a random enemy.

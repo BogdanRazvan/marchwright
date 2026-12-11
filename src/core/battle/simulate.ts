@@ -278,6 +278,8 @@ interface ProcCtx {
   readonly eventTarget?: Unit | null;
   readonly eventDamage?: number;
   readonly depth: number;
+  /** The middle of the strike landing (spec 0112), for an outward push. */
+  readonly blast?: Cell;
   /** Targets in the current step, for `split` amounts. */
   readonly share?: number;
 }
@@ -1136,7 +1138,10 @@ class Battle {
       );
       if (s.effects === 'attack') this.landShot(s, victims);
       else {
-        const pc: ProcCtx = { cause: 'ability', depth: s.depth };
+        const pc: ProcCtx = { cause: 'ability', depth: s.depth, blast: s.center };
+        // Thrown outward (spec 0112): the outermost go first, so nobody blocks the one behind.
+        if (s.effects.some((e) => e.type === 'knockback' && e.outward))
+          victims.sort((a, b) => cheb(s.center, b.cell) - cheb(s.center, a.cell) || a.uid - b.uid);
         for (const v of victims) for (const e of s.effects) if (v.alive) this.apply(s.owner, v, e, pc, 0);
       }
     }
@@ -2540,11 +2545,12 @@ class Battle {
       case 'knockback': {
         const cells = Math.round(atLevel(e.cells, owner.level));
         const from = target.cell;
-        const pushed = this.knockback(owner, target, cells);
+        const middle = e.outward && pc.blast && cheb(pc.blast, from) > 0 ? pc.blast : owner.cell;
+        const pushed = this.slide(target, { cell: middle }, cells, true);
         if (e.slam && target.alive && cheb(from, target.cell) < cells) {
           // It stopped short: did it hit one of its own (spec 0112)?
-          const x = target.cell.x + Math.sign(from.x - owner.cell.x);
-          const y = target.cell.y + Math.sign(from.y - owner.cell.y);
+          const x = target.cell.x + Math.sign(from.x - middle.x);
+          const y = target.cell.y + Math.sign(from.y - middle.y);
           const into = inBounds(x, y) ? this.grid.get(cellKey({ x, y })) : undefined;
           if (into && into !== target && into.team !== owner.team)
             for (const v of [target, into])
@@ -2716,17 +2722,12 @@ class Battle {
     }
   }
 
-  /** Push target straight away from the owner, one free cell at a time. True if it moved. */
-  knockback(owner: Unit, target: Unit, cells: number): boolean {
-    return this.slide(target, owner, cells, true);
-  }
-
   /**
    * Moves `mover` up to `cells` cells straight away from `away` (toward it with `toward`, a pull),
    * through free cells. `forced`: a push (a quick shove) rather than the unit's own step. Returns
    * whether it moved.
    */
-  slide(mover: Unit, away: Unit, cells: number, forced: boolean, toward = false): boolean {
+  slide(mover: Unit, away: { readonly cell: Cell }, cells: number, forced: boolean, toward = false): boolean {
     const target = mover;
     if (!target.alive || cells <= 0 || target.stats.moveSpeed <= 0) return false;
     if (target.cell.x === away.cell.x && target.cell.y === away.cell.y) return false;

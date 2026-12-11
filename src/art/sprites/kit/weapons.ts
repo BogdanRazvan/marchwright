@@ -415,3 +415,31 @@ export function reachArm(
   const { part } = toPart(id, px);
   return { part, at: [x0, y0] };
 }
+
+/** The Bombardier's hand cannon (spec 0112): a fat brass barrel on a stock, banded in iron, a lit fuse on top. */
+export function handCannonPart(
+  angle: number,
+  id: string,
+): { part: SpritePart; grip: readonly [number, number] } {
+  const a = (angle * Math.PI) / 180;
+  const d = [Math.sin(a), -Math.cos(a)] as const;
+  const n = [Math.cos(a), Math.sin(a)] as const;
+  const px: Pixels = { at: new Map() };
+  const set = (t: number, s: number, ch: string): void => {
+    put(px, Math.round(d[0] * t + n[0] * s), Math.round(d[1] * t + n[1] * s), ch);
+  };
+  for (let t = -7; t <= 0; t += 0.25) for (let s = 0; s <= 2.5; s += 0.25) set(t, s, s < 1 ? 'w' : 'x');
+  for (let t = -3; t <= 16; t += 0.25) {
+    const half = t < -1.5 ? 2 : t > 13 ? 4.6 : 3.6;
+    const band = (t > 2 && t < 4) || (t > 9 && t < 11);
+    for (let s = -half; s <= half; s += 0.25) {
+      const lit = s < -half / 3;
+      const mid = s < half / 2;
+      set(t, s - 2, band ? (lit ? 't' : 'u') : lit ? 'G' : mid ? 'H' : 'I');
+    }
+  }
+  for (let s = -2.4; s <= 2.4; s += 0.25) set(16, s - 2, 'v');
+  set(-2, -5, 'O');
+  set(-2, -6, 'K');
+  return toPart(id, px);
+}
