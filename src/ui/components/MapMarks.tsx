@@ -7,16 +7,15 @@ import '../mapMarks.css';
 
 /**
  * The act map's marks (spec 0062, round 4): the places you can march to are flowers on a vine, blots of
- * ink, beacon fires or lanterns at dusk, one look for the whole run (`markStyle`). Where you stand is a
- * flag, and every other place is a small dot.
+ * ink, beacon fires or lanterns at dusk, one look for the whole run (`markStyle`). Every other place keeps
+ * its paper stamp (`PaperPlace`).
  */
 
 /** Whether the player asked for less motion: shapes then hold still. (CSS motion has its own check.) */
 export const stillMotion = (): boolean =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
-/** Radius of a dot ahead, and of the ring room around a place you can march to. */
-export const dotR = (type: string): number => (type === 'boss' ? 34 : type === 'detour' ? 14 : 16);
+/** The room around a place you can march to: its click area and rings. */
 export const MARK_R = 44;
 /** How far under a place its name stands. */
 const NAME_Y: Record<MarkStyle, number> = { bloom: 68, ink: 68, flame: 60, lantern: 64 };
@@ -233,36 +232,6 @@ export function MarkRoad({ look, a, b }: { look: MarkStyle; a: Pt; b: Pt }) {
             transform={`translate(${p.x} ${p.y}) rotate(${p.angle + (i % 2 ? 58 : -58)})`}
           />
         ))}
-    </g>
-  );
-}
-
-/** A place you can't march to yet (a small dot with its icon), or one you walked (a red dot). */
-export function DotPlace({ type, walked }: { type: string; walked: boolean }) {
-  const r = dotR(type);
-  return (
-    <>
-      <circle className="mm-hit" r={Math.max(24, r)} />
-      <g className={`seal ${walked ? 'mm-walked' : 'mm-dot'}`}>
-        <circle r={walked ? 7 : r} />
-        {!walked && <PlaceIcon type={type} s={r * 0.6} className="mm-dot-icon" />}
-      </g>
-    </>
-  );
-}
-
-/** Where you stand. */
-export function HereFlag() {
-  return (
-    <g className="mm-here">
-      <ellipse className="mm-shade" cx={4} cy={18} rx={21} ry={8} />
-      <circle r={20} />
-      <path className="mm-pole" d="M-5 12V-12" />
-      <path className="mm-cloth" d="M-5 -12H11L6 -6.5L11 -1H-5Z" />
-      <g className="mm-name mm-you" transform="translate(0 36)">
-        <rect x={-21} y={-12} width={42} height={24} rx={4} />
-        <text y={5.5}>You</text>
-      </g>
     </g>
   );
 }

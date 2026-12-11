@@ -4,14 +4,14 @@
  */
 import { useMemo } from 'react';
 import { actNodes, newRun, type GameCtx, type MapNode, type RunState } from '../../core';
-import { DotPlace, HereFlag, MarkDefs, MarkPlace, MarkRoad } from '../components/MapMarks';
+import { MarkDefs, MarkPlace, MarkRoad } from '../components/MapMarks';
 import { nodeLabel } from '../format';
 import { H0, placeAt, sceneryInput, W0 } from '../mapLand';
 import { MARK_STYLES, runWithLook, type MarkStyle } from '../mapMarks';
 import { roadPath } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { useGame } from '../store';
-import { MapRoad } from './MapScreen';
+import { MapRoad, PaperPlace } from './MapScreen';
 import '../scenery.css';
 
 const LOOKS: Record<MarkStyle, { name: string; line: string }> = {
@@ -54,13 +54,21 @@ function LookPreview({ look, view }: { look: MarkStyle; view: ReturnType<typeof 
         ))}
         {here && open.map((n) => <MarkRoad key={n.id} look={look} a={at(here)} b={at(n)} />)}
         {[...places.filter((n) => !open.includes(n)), ...open].map((n) => (
-          <g key={n.id} transform={`translate(${at(n).x},${at(n).y})`} className="map-node">
+          <g
+            key={n.id}
+            transform={`translate(${at(n).x},${at(n).y})`}
+            className={`map-node ${n === here ? 'done' : open.includes(n) ? 'open' : ''}`}
+          >
             {open.includes(n) ? (
               <MarkPlace look={look} id={n.id} type={n.type} name={nodeLabel[n.type] ?? n.type} at="below" />
-            ) : n === here ? (
-              <HereFlag />
             ) : (
-              <DotPlace type={n.type} walked={false} />
+              <PaperPlace
+                id={n.id}
+                type={n.type}
+                r={n.type === 'boss' ? 46 : n.type === 'detour' ? 23 : 30}
+                raised={n === here}
+                still
+              />
             )}
           </g>
         ))}

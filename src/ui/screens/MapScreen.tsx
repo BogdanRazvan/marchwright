@@ -35,9 +35,6 @@ import {
 } from '../format';
 import { SiteView } from './SiteView';
 import {
-  dotR,
-  DotPlace,
-  HereFlag,
   MARK_HINT,
   MARK_R,
   MarkDefs,
@@ -304,7 +301,8 @@ export function MapScreen() {
         {[...nodes.filter((n) => !open.has(n.id)), ...targets].map((n) => {
           const p = pos(n);
           const canGo = open.has(n.id);
-          const r = canGo ? MARK_R : dotR(n.type);
+          // A detour (spec 0096) is a small extra stop.
+          const r = canGo ? MARK_R : n.type === 'boss' ? 46 : n.type === 'detour' ? 23 : 30;
           const done = visited.has(n.id);
           const past = !canGo && !done && n.floor - first + 1 <= floorNow;
           const isSel = picked === n.id;
@@ -332,10 +330,8 @@ export function MapScreen() {
                   ].join(' · ')}
                   at={nameAt(n)}
                 />
-              ) : n.id === current ? (
-                <HereFlag />
               ) : (
-                <DotPlace type={n.type} walked={done} />
+                <PaperPlace id={n.id} type={n.type} r={r} raised={done} />
               )}
               {n.mark?.kind === 'bounty' && <TargetRing r={r} held={run.bounty?.target === n.id} />}
               {run.scouted[n.id] && <SeenMark r={r} />}

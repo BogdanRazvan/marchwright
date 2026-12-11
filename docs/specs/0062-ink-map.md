@@ -46,15 +46,15 @@ places you can pick and to draw the paths as roads, paths or bridges.
 
 Picked from thirty options: 15, 17, 20 and 21. Each run uses one of them throughout, from its seed
 (`markStyle` in `src/ui/mapMarks.ts`), so a saved run keeps its look and no save data changes. It replaces
-the marks above for places, open roads and where you stand, on the act map only (`src/ui/components/MapMarks.tsx`):
+the marks above for the places you can march to and the roads to them, on the act map only (`src/ui/components/MapMarks.tsx`):
 
 - **Vine and bloom:** a vine grows along each open road to a flower whose petals turn slowly (36 s).
 - **Ink splash:** a blot of the kind's colour whose rim swells and sinks (6 s).
 - **Beacon fire:** a brazier whose flames sway and lick, with sparks (1.7 s).
 - **Lanterns at dusk:** the land turns evening blue; each lantern's glow grows and fades (3.6 s).
 
-In all four, a place you can march to carries its name (and toll), you are a flag marked “You”, walked
-places are red dots, and the rest are small dots. Under reduced motion everything holds still.
+In all four, a place you can march to carries its name (and toll). Every other place, walked or
+ahead, and where you stand keep their paper stamps. Under reduced motion everything holds still.
 
 ## Not in this change
 
