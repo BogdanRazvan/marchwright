@@ -3,6 +3,8 @@
  * run's seed so it stays the same for the whole run. The shapes here are pure; `components/MapMarks.tsx`
  * draws them.
  */
+import { choices, newRun, type GameCtx, type RunState } from '../core';
+
 export const MARK_STYLES = ['bloom', 'ink', 'flame', 'lantern'] as const;
 export type MarkStyle = (typeof MARK_STYLES)[number];
 
@@ -11,6 +13,25 @@ export function markStyle(seed: number): MarkStyle {
   let h = Math.imul(seed ^ 0x5bd1e995, 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return MARK_STYLES[((h ^ (h >>> 16)) >>> 0) % MARK_STYLES.length] as MarkStyle;
+}
+
+/** The way from the start to the first fork, so a run that has walked it stands before a choice. */
+export function pathToFork(run: RunState): string[] {
+  const path = choices(run).slice(0, 1);
+  for (;;) {
+    const next = run.map.nodes[path[path.length - 1] ?? '']?.next ?? [];
+    if (next.length !== 1 || path.length > 60) return path;
+    path.push(next[0] as string);
+  }
+}
+
+/** A fresh run whose map has this look: the first from `seed` on. */
+export function runWithLook(ctx: GameCtx, look: MarkStyle, seed: number): RunState {
+  let s = seed >>> 0;
+  while (markStyle(s) !== look) s = (s + 1) >>> 0;
+  const run = newRun(ctx, s);
+  // A new run opens on its first fight: this one has marched past it, to the map.
+  return { ...run, path: pathToFork({ ...run, path: [] }), phase: { kind: 'map' } };
 }
 
 const n1 = (n: number): string => n.toFixed(1);

@@ -64,7 +64,7 @@ interface GameStore {
    */
   readonly practiceFight: boolean;
   /** The testing area's tab when it opens: places after a practice run, else fights. */
-  readonly testingTab: 'fights' | 'places';
+  readonly testingTab: 'fights' | 'places' | 'looks';
   readonly init: () => Promise<void>;
   readonly startNew: (seed?: number) => void;
   /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */

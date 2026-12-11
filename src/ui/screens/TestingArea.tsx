@@ -34,6 +34,7 @@ import { useGame } from '../store';
 import '../testing.css';
 import { isTyping } from '../typing';
 import { pressed } from '../keys';
+import { LooksTab } from './LooksTab';
 import { PlacesTab } from './PlacesTab';
 import { SIEGE_FIGHTS } from '../format';
 import { SIEGE_ARENAS } from '../mapLand';
@@ -130,7 +131,7 @@ export function TestingArea() {
   const { ctx, setOverlay, startPractice } = useGame();
   const [setup, setSetup] = useState<TestSetup>(() => loadSetup(ctx));
   /** Fights (the board) or places (spec 0089: try any kind of place on the map). */
-  const [tab, setTab] = useState<'fights' | 'places'>(() => useGame.getState().testingTab);
+  const [tab, setTab] = useState<'fights' | 'places' | 'looks'>(() => useGame.getState().testingTab);
   const [pick, setPick] = useState<Pick>(null);
   const [arena, setArena] = useState<ArenaThemeId>('dungeon');
   /** A fight event over the test fights (spec 0095). */
@@ -404,6 +405,7 @@ export function TestingArea() {
             [
               ['fights', 'Fights'],
               ['places', 'Places'],
+              ['looks', 'Map looks'],
             ] as const
           ).map(([id, name]) => (
             <button
@@ -432,6 +434,7 @@ export function TestingArea() {
         </button>
       </div>
       {tab === 'places' && <PlacesTab seedText={seedText} onSeed={setSeedText} />}
+      {tab === 'looks' && <LooksTab />}
       <div className="ta-layout" style={tab === 'fights' ? undefined : { display: 'none' }}>
         <UnitPicker
           picked={pick?.kind === 'def' ? pick.def : null}

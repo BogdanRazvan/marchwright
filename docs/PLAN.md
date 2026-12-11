@@ -3570,3 +3570,4 @@ against the cost 4 units: +0.15. Rarity ladder: -1%, level with the Ice Priest, 
 
 The act map marks the places you can march to in one of four looks, one for the whole run: flowers on a vine,
 blots of ink, beacon fires, or lanterns at dusk. All four move. Replaces the rose wax seals (spec 0062, round 4).
+The testing area's Map looks tab shows all four, and opens a practice run in any of them.

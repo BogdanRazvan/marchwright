@@ -473,3 +473,37 @@
 .ta-place-miss {
   color: var(--pm-red);
 }
+/* The map looks tab: four live pieces of map, side by side. */
+.ta-looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 16px;
+}
+.ta-look {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  text-align: left;
+  font: inherit;
+  color: var(--pm-ink);
+  cursor: pointer;
+  border: 1px solid var(--pm-edge);
+}
+.ta-look:hover,
+.ta-look:focus-visible {
+  border-color: var(--pm-red);
+}
+.ta-look .ta-look-map {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.ta-look-go {
+  color: var(--pm-red);
+  font-weight: 700;
+}

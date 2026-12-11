@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { flamePath, frames, inkPath, MARK_STYLES, markStyle } from '../src/ui/mapMarks';
+import { flamePath, frames, inkPath, MARK_STYLES, markStyle, runWithLook } from '../src/ui/mapMarks';
+import { createGameCtx } from '../src/content';
+import { choices } from '../src/core';
 import { markColors, nodeColors } from '../src/ui/theme';
 
 // Spec 0062, round 4: each run marks its map in one of four looks.
@@ -29,5 +31,15 @@ describe('map marks', () => {
 
   it('has a colour for every kind of place', () => {
     expect(Object.keys(markColors).sort()).toEqual(Object.keys(nodeColors).sort());
+  });
+
+  it('finds a run of any look for the testing area, standing at a fork', () => {
+    const ctx = createGameCtx();
+    for (const look of MARK_STYLES) {
+      const run = runWithLook(ctx, look, 12345);
+      expect(markStyle(run.seed)).toBe(look);
+      expect(run.phase.kind).toBe('map');
+      expect(choices(run).length).toBeGreaterThan(1);
+    }
   });
 });
