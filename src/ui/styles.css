@@ -3808,6 +3808,13 @@ h3 {
   background: var(--parchment);
   border-color: var(--parchment);
 }
+/* units past an exact count, which break the synergy */
+.tc-over {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 11px;
+}
 
 /* the playback bar: one slim plate floating at the bottom centre */
 .battle-controls {

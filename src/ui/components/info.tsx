@@ -634,7 +634,7 @@ export function TraitChips({
               <img src={assetUrl('trait', t.trait)} width={34} height={34} alt="" draggable={false} />
               <span className="tc-body">
                 {named && <span className="tc-name">{def.name}</span>}
-                <TierDots thresholds={def.thresholds.map((th) => th.count)} count={t.count} />
+                <TierDots thresholds={def.thresholds} count={t.count} />
               </span>
             </span>
           </Tip>
@@ -646,17 +646,24 @@ export function TraitChips({
 
 /**
  * A trait's units as dots under its chip, in one cluster per tier: the Barrow Host (3 and 7) shows
- * three dots, a gap, then four more. Filled dots are units on the board; units past the top tier
- * add a last cluster.
+ * three dots, a slash, then four more. Filled dots are units on the board. Units past the top tier
+ * draw no dots, which would read as one more tier; only a trait that breaks on extra units (an
+ * exact count, like the Eastern Dynasty) names them, as "+1".
  */
-function TierDots({ thresholds, count }: { thresholds: readonly number[]; count: number }) {
+function TierDots({
+  thresholds,
+  count,
+}: {
+  thresholds: readonly { readonly count: number; readonly match?: 'atLeast' | 'exactly' }[];
+  count: number;
+}) {
   const sizes: number[] = [];
   let prev = 0;
   for (const th of thresholds) {
-    sizes.push(th - prev);
-    prev = th;
+    sizes.push(th.count - prev);
+    prev = th.count;
   }
-  if (count > prev) sizes.push(count - prev);
+  const over = thresholds.at(-1)?.match === 'exactly' ? count - prev : 0;
   let start = 0;
   return (
     <span className="tc-dots" aria-hidden="true">
@@ -671,6 +678,7 @@ function TierDots({ thresholds, count }: { thresholds: readonly number[]; count:
           </span>
         );
       })}
+      {over > 0 && <span className="tc-over">+{over}</span>}
     </span>
   );
 }
