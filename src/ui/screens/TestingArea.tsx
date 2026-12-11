@@ -25,7 +25,7 @@ import { ARENA_THEME_IDS, arenaTheme, type ArenaThemeId } from '../../render3d/a
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
 import { DamageMeter } from '../components/DamageMeter';
-import { ItemIcon, StarTag, TraitChips, UnitPortrait, UnitTooltip } from '../components/info';
+import { ItemIcon, RarityTag, StarTag, TraitChips, UnitPortrait, UnitTooltip } from '../components/info';
 import { UnitInspector } from '../components/UnitInspector';
 import { getSettings, useSettings } from '../settings';
 import { useSimulation } from '../simulation';
@@ -797,6 +797,7 @@ function PickerRow({ u, on, onPick }: { u: UnitDef; on: boolean; onPick: () => v
       <span className="ta-row-name">
         {u.name} <StarTag stars={u.stars} />
       </span>
+      {u.pool === 'player' && <RarityTag level={u.rarity} />}
       <span className="dim small">{ctx.content.db.traits[u.faction]?.name}</span>
     </button>
   );

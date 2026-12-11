@@ -42,7 +42,7 @@
 }
 .ta-row {
   display: grid;
-  grid-template-columns: 44px 1fr;
+  grid-template-columns: 44px 1fr auto;
   grid-template-rows: auto auto;
   column-gap: 10px;
   align-items: center;
@@ -55,6 +55,12 @@
 }
 .ta-row .portrait {
   grid-row: span 2;
+}
+/* On the right of the row, its colour darkened with ink to read on paper. */
+.ta-row .rarity-tag {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  color: color-mix(in srgb, var(--rc) 55%, var(--pm-ink));
 }
 .ta-row:hover {
   background: rgba(74, 53, 33, 0.07);
