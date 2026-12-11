@@ -166,6 +166,8 @@ interface Unit {
   maker: Unit | null;
   /** Underground (spec 0112): off the grid and lifted until it digs up. */
   tunnel: Tunnel | null;
+  /** Leaping from enemy to enemy (the Moonblade). */
+  leapChain: LeapChain | null;
   /** How long its last tunnel took. */
   undergroundTicks: number;
   /** Caught once this fight already (never twice). */
@@ -230,6 +232,16 @@ interface Unit {
   dmgDealt: number;
   dmgTaken: number;
   healing: number;
+}
+
+/** Leaps still to come (the Moonblade). */
+interface LeapChain {
+  left: number;
+  nextAt: number;
+  readonly every: number;
+  readonly seen: Set<BattleUid>;
+  readonly steps: readonly EffectStep[];
+  readonly depth: number;
 }
 
 interface Charge {
@@ -721,6 +733,7 @@ class Battle {
       rebuiltOnce: false,
       maker: null,
       tunnel: null,
+      leapChain: null,
       undergroundTicks: 0,
       liftedUntil: -1,
       liftedBy: null,
@@ -1032,6 +1045,7 @@ class Battle {
         continue;
       }
       // statuses
+      if (u.leapChain) this.nextLeap(u, u.leapChain);
       let changed = false;
       for (const s of u.statuses.slice()) {
         if (s.until !== null && t >= s.until) {
@@ -2241,7 +2255,8 @@ class Battle {
           (u) =>
             dist(u) <= sel.radius &&
             (sel.includeCenter !== false || u !== center) &&
-            (!sel.summonsOnly || u.summoned),
+            (!sel.summonsOnly || u.summoned) &&
+            (!sel.ownSummons || u.maker === owner),
         );
         if (sel.max === undefined || inArea.length <= sel.max) return inArea;
         return inArea.sort((a, b) => dist(a) - dist(b) || a.uid - b.uid).slice(0, sel.max);
@@ -2367,7 +2382,21 @@ class Battle {
           (iced && e.breakChill ? 1 + atLevel(e.breakChill.bonusPct, owner.level) / 100 : 1) *
           (low && e.lowHpBonusPct !== undefined ? 1 + atLevel(e.lowHpBonusPct, owner.level) / 100 : 1);
         const cause: DamageCause = pc.cause;
-        const r = this.damage(owner, target, raw, e.damageType, cause, pc.depth);
+        const executes =
+          e.executeBelowPct !== undefined &&
+          target.hp < (this.maxHp(target) * atLevel(e.executeBelowPct, owner.level)) / 100 &&
+          target.stats.hitsToBreak <= 0 &&
+          !this.bossIds.has(target.def.id);
+        // One sure blow, past shield and armor; a ward, a catch or a last stand still saves it.
+        const sure = (target.hp + target.shields.reduce((n, s) => n + s.amount, 0)) * 2;
+        const r = this.damage(
+          owner,
+          target,
+          executes ? Math.max(raw, sure + target.stats.damageReductionFlat * 2) : raw,
+          executes ? 'true' : e.damageType,
+          cause,
+          pc.depth,
+        );
         if (iced && r.dealt > 0 && target.alive) this.breakChill(target);
         if (pc.cause === 'ability' && r.dealt > 0 && owner.alive)
           this.fire(owner, 'onAbilityHit', {
@@ -2498,6 +2527,23 @@ class Battle {
       case 'leap':
         this.leap(owner, target);
         return 0;
+      case 'chainLeap':
+        if (owner.alive)
+          owner.leapChain = {
+            left: Math.round(atLevel(e.count, owner.level)),
+            nextAt: t + this.sec(e.everySec),
+            every: this.sec(e.everySec),
+            seen: new Set(owner.target ? [owner.target.uid] : []),
+            steps: e.steps,
+            depth: pc.depth,
+          };
+        return 0;
+      case 'passPile': {
+        const pile = pc.eventTarget?.piles[e.element];
+        if (pile && target.alive && target !== pc.eventTarget)
+          this.copyStacks(target, e.element, pile.stacks.slice());
+        return 0;
+      }
       case 'untouchable': {
         if (!target.alive) return 0;
         const until = t + this.sec(atLevel(e.durationSec, owner.level));
@@ -2666,6 +2712,8 @@ class Battle {
     for (let y = target.cell.y - 1; y <= target.cell.y + 1; y++)
       for (let x = target.cell.x - 1; x <= target.cell.x + 1; x++) {
         if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+        // Nobody leaps a siege's wall.
+        if (!this.sameSide(u.cell, x, y)) continue;
         const d = cheb({ x, y }, u.cell);
         if (d < bestD) {
           bestD = d;
@@ -2689,7 +2737,27 @@ class Battle {
     });
     this.moved(u, this.tick + this.sec(0.35));
     u.busyUntil = Math.max(u.busyUntil, this.tick + this.sec(0.35));
+    if (target.team !== u.team) u.target = target;
     this.updateCover(u);
+  }
+
+  /** The next leap of a chain (the Moonblade), when it is due. */
+  nextLeap(u: Unit, c: LeapChain): void {
+    if (this.tick < u.stunUntil) u.leapChain = null;
+    if (u.leapChain !== c || this.tick < c.nextAt) return;
+    const next = this.nearestOf(
+      u,
+      this.enemiesOf(u).filter(
+        (o) => !c.seen.has(o.uid) && this.canBeAttacked(u, o) && this.sameSide(u.cell, o.cell.x, o.cell.y),
+      ),
+    );
+    c.left--;
+    c.nextAt = this.tick + c.every;
+    if (!next || c.left <= 0) u.leapChain = null;
+    if (!next) return;
+    c.seen.add(next.uid);
+    this.leap(u, next);
+    this.runSteps(u, c.steps, { cause: 'ability', eventTarget: next, depth: c.depth });
   }
 
   /** Place summons on the free cells nearest the owner (closest first, then reading order). */
@@ -3327,6 +3395,8 @@ class Battle {
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
     if (u.maker?.alive)
       this.fire(u.maker, 'onSummonDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
+    for (const o of this.enemiesOf(u))
+      this.fire(o, 'onEnemyDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
     // Wail (spec 0052): its living allies hear it.
     for (const a of this.alliesOf(u))
       if (a !== u)
@@ -3651,6 +3721,9 @@ class Battle {
       }
       if (trigger === 'onDodge' && r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1))
         continue;
+      if (trigger === 'onDodge' && r.te.fromRanged && !(pc.eventSource && pc.eventSource.stats.range > 1))
+        continue;
+      if (r.te.atFullRamp && u.stats.rampAttackSpeed * (u.streak - 1) < u.stats.rampCap) continue;
       if (trigger === 'onAllyAttacked') {
         if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
         if (r.te.allyRanged && !(pc.eventTarget && pc.eventTarget.stats.range > 1)) continue;

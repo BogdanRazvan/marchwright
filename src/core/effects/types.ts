@@ -61,6 +61,8 @@ export type TargetSelector =
       readonly max?: number;
       /** Summoned units only (spec 0052, the Death Knight's aura). */
       readonly summonsOnly?: boolean;
+      /** Only units the owner summoned itself (the Lord of the Hunt's beasts). */
+      readonly ownSummons?: boolean;
     }
   /**
    * A row of the board: the team's units in the row of its most hurt unit (by HP %) within
@@ -130,6 +132,8 @@ export type Effect =
       readonly breakChill?: { readonly bonusPct: Scalar };
       /** Soul Rend (spec 0052): this % more on a target under half health. */
       readonly lowHpBonusPct?: Scalar;
+      /** Pale Hunter: kills a target under this % of its health outright (never a boss or a statue). */
+      readonly executeBelowPct?: Scalar;
     }
   | {
       readonly type: 'heal';
@@ -174,6 +178,18 @@ export type Effect =
   | { readonly type: 'dash' } // caster moves to the nearest free cell adjacent to the target
   /** Caster moves at once to the free cell next to the target nearest it (spec 0044); allowed while rooted. */
   | { readonly type: 'leap' }
+  /**
+   * The owner leaps to `count` more enemies in a row, the nearest one it has not leapt to yet, one every
+   * `everySec`, and runs `steps` on landing (the Moonblade). Dying or being stunned ends it.
+   */
+  | {
+      readonly type: 'chainLeap';
+      readonly count: Scalar;
+      readonly everySec: number;
+      readonly steps: readonly EffectStep[];
+    }
+  /** The target gets every stack of this ailment the event target carries, or died with (the Briarmage). */
+  | { readonly type: 'passPile'; readonly element: AilmentElement }
   /**
    * Fimbulwinter (spec 0049): chill the next row of living enemies, front to back as they stand, wrapping
    * to the front after the last; each enemy in it takes `chill`.
@@ -320,6 +336,7 @@ export type Trigger =
   | 'onLowHealth'
   | 'onDeath'
   | 'onKill'
+  | 'onEnemyDeath' // an enemy died for real, whoever killed it (the Briarmage)
   | 'onAllyDeath' // an ally (not the owner) died for real (spec 0052)
   | 'onSummonDeath' // a unit the owner summoned broke or died (spec 0112, Spare Parts)
   | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
@@ -345,6 +362,10 @@ export interface TriggeredEffect {
   readonly damageFrom?: 'attack' | 'ability' | 'any';
   /** onDamaged / onAllyAttacked / onDodge filter: only when the blow comes from a melee unit (range 1). */
   readonly fromMelee?: boolean;
+  /** onDodge filter: only when the blow comes from a ranged unit. */
+  readonly fromRanged?: boolean;
+  /** Only while the owner's attacks in a row have sped it up all the way to `rampCap` (the Stormbow). */
+  readonly atFullRamp?: boolean;
   /** onAllyAttacked filter: only when the ally hit is a ranged unit (range above 1). */
   readonly allyRanged?: boolean;
   /** Fires at most this many times for each other unit (the event target, else the event source). */
@@ -354,7 +375,7 @@ export interface TriggeredEffect {
   /** onAttackHit filter: only when the event target is at least this many cells away. */
   readonly minDistance?: number;
   /**
-   * onAttack / onAttackHit / onAbilityHit filter: only when the event target carries this status or
+   * onAttack / onAttackHit / onAbilityHit / onEnemyDeath filter: only when the event target carries this status or
    * damage over time (e.g. 'frost'). Spec 0033; no unit uses it since the raider line left.
    */
   readonly targetHas?: StatusId;

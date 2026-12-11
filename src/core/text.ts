@@ -81,6 +81,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'stealth':
       return round1(atLevel(e.durationSec, o.level));
     case 'summon':
+    case 'chainLeap':
     case 'rune':
       return round1(atLevel(e.count, o.level));
     case 'knockback':
@@ -105,6 +106,7 @@ function effectMain(e: Effect, o: TextOpts): string {
       return `${round1(atLevel(e.statPct, o.level))}%`;
     case 'dash':
     case 'leap':
+    case 'passPile':
     case 'winterPulse':
     case 'extraAttack':
     case 'deathWard':
