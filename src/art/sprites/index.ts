@@ -29,7 +29,7 @@ import { boarcaller } from './units/boarcaller';
 import { bladedancer } from './units/bladedancer';
 import { oakheart } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
-import { direBoar, greatStag, tuskedBoar } from './units/elf_beasts';
+import { direBoar, elderOak, greatStag, oakSapling, tuskedBoar, worldTree } from './units/elf_beasts';
 import { beastcaller, briarmage, galebow, lordOfTheHunt, manhunter, moonblade, paleHunter, stormbow, swordsinger, thornking } from './units/elf_evolutions';
 import { thornweaver } from './units/thornweaver';
 import {
@@ -165,6 +165,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   moonblade,
   beastcaller,
   lord_of_the_hunt: lordOfTheHunt,
+  elder_oak: elderOak,
+  world_tree: worldTree,
+  oak_sapling: oakSapling,
   tusked_boar: tuskedBoar,
   dire_boar: direBoar,
   great_stag: greatStag,

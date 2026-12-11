@@ -10,8 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 4,
-  // Kept out of runs until the line can evolve, like the Swiftbow (2026-12-10).
-  unlocked: false,
+  unlocked: true,
   looks: {
     // The hidden stand-in model: a hulking bark skinned figure. The game shows the drawn oak.
     body: 'Barbarian',
@@ -116,9 +115,7 @@ export default defineCharacter({
       ],
     },
   },
-  upgrade: [],
-  // The line's 2 and 3 star units are not made yet.
-  lineEnds: true,
+  upgrade: ['elder_oak'],
   stars: 1,
   rarity: 'legendary',
 });
