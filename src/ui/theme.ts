@@ -61,6 +61,27 @@ export const nodeColors: Record<string, string> = {
   detour: '#8a9a6a', // a sign post down a rough road (spec 0096)
 };
 
+/** The kinds' deeper colours, for the places you can march to: white icons read on them (spec 0062, round 4). */
+export const markColors: Record<string, string> = {
+  battle: '#2f557c',
+  elite: '#a8281f',
+  pit: '#b0532a',
+  event: '#67509f',
+  rest: '#39804a',
+  treasure: '#a8760f',
+  inn: '#8f5a22',
+  minigame: '#217568',
+  detour: '#5f6f38',
+  boss: '#8a1d1d',
+  bounty: '#962848',
+  siege: '#74553a',
+  prisoner: '#586071',
+  encounter: '#994632',
+  quest: '#8f6d1c',
+  hoard: '#a3730c',
+  excursion: '#79609f',
+};
+
 export const tierColors: readonly string[] = ['#9c9282', '#5f9fd0', '#c58be0', '#e3a33b'];
 /** Item tiers by name, as the unit rarities (spec 0102). */
 export const tierNames: readonly string[] = ['Common', 'Rare', 'Unique', 'Legendary'];

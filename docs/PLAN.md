@@ -3565,3 +3565,8 @@ units only ever carry a second knife. Rarity ladder: no breaks.
 
 The Oakheart is a legendary, not a unique: cost 4, up from 3. Health 1250 to 1600, attack damage 85 to 110. Power
 against the cost 4 units: +0.15. Rarity ladder: -1%, level with the Ice Priest, no breaks.
+
+## Change: Map looks (2026-12-11)
+
+The act map marks the places you can march to in one of four looks, one for the whole run: flowers on a vine,
+blots of ink, beacon fires, or lanterns at dusk. All four move. Replaces the rose wax seals (spec 0062, round 4).

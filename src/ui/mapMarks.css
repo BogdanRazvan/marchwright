@@ -1,0 +1,354 @@
+/* The act map's marks (spec 0062, round 4): four looks for the places you can march to, one for each run. */
+.map-screen {
+  --march-red: #a8281f;
+}
+.mm-hit {
+  fill: transparent;
+}
+.mm-shade {
+  fill: rgba(30, 16, 4, 0.32);
+}
+.mm-name {
+  pointer-events: none;
+}
+.mm-name rect {
+  fill: var(--pm-paper-hi);
+  stroke: var(--pm-ink);
+  stroke-width: 1.6;
+}
+.mm-name text {
+  fill: var(--pm-ink);
+  font: 800 16.5px var(--font-body, sans-serif);
+  text-anchor: middle;
+}
+/* Pointing at a place lifts it a little. The box is the map's own, so a moving shape never shifts it. */
+.mm-body,
+.mm-petals,
+.mm-glow {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+.mm-body {
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.map-node.open:hover .mm-body,
+.map-node.open:focus-within .mm-body {
+  transform: scale(1.1);
+}
+.map-node.boss .mm-body {
+  transform: scale(1.2);
+}
+/* A road you can't pay for: its place is greyed. */
+.map-node.barred .mm {
+  opacity: 0.6;
+}
+.mm-ink-icon {
+  fill: var(--pm-ink);
+}
+.mm-white-icon {
+  fill: #fff;
+}
+
+/* Vine and bloom */
+.mm-petal {
+  fill: var(--mc);
+  stroke: var(--pm-ink);
+  stroke-width: 2;
+}
+.mm-petal.light {
+  fill: color-mix(in srgb, var(--mc) 75%, #fff);
+}
+.mm-heart {
+  fill: #fff3c9;
+  stroke: var(--pm-ink);
+  stroke-width: 2.6;
+}
+.mm-leaf {
+  fill: #62a53f;
+  stroke: #16300f;
+  stroke-width: 2;
+}
+
+/* Ink splash */
+.mm-drops {
+  fill: var(--mc);
+}
+.mm-blot {
+  fill: var(--mc);
+  stroke: var(--pm-paper-hi);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.mm-shine {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.45;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* Beacon fire */
+.mm-fire-glow {
+  fill: url(#mm-fire-glow);
+  pointer-events: none;
+}
+.mm-fire-edge {
+  fill: none;
+  stroke: var(--pm-ink);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.mm-fire-outer {
+  fill: #d9421c;
+}
+.mm-fire-middle {
+  fill: #f78a25;
+}
+.mm-fire-inner {
+  fill: #ffe9a0;
+}
+.mm-spark {
+  fill: #ffcf5a;
+  stroke: #a8401a;
+  stroke-width: 0.8;
+  opacity: 0;
+}
+.mm-brazier {
+  fill: #6a6058;
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.mm-brazier-line {
+  stroke: #a09588;
+  stroke-width: 2.4;
+}
+
+/* Lanterns at dusk */
+.mm-dusk {
+  fill: #18224e;
+  opacity: 0.66;
+  pointer-events: none;
+}
+.mm-glow {
+  fill: url(#mm-lantern-glow);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.mm-cord {
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+}
+.mm-paper {
+  fill: url(#mm-lantern-paper);
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+}
+.mm-lit {
+  fill: #fff6d6;
+  opacity: 0.3;
+}
+.mm-ribs {
+  fill: none;
+  stroke: #b3691c;
+  stroke-opacity: 0.6;
+  stroke-width: 1.4;
+}
+.mm-cap {
+  fill: var(--pm-ink);
+}
+.mm-lantern .mm-name rect {
+  fill: #101737;
+  stroke: #ffcf73;
+}
+.mm-lantern .mm-name text {
+  fill: #fff0c4;
+}
+.map-screen.look-lantern > .map-air {
+  opacity: 0.4;
+}
+
+/* Where you stand */
+.mm-here > circle {
+  fill: var(--pm-paper-hi);
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+}
+.mm-pole {
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.mm-cloth {
+  fill: var(--march-red);
+}
+.mm-you rect {
+  fill: var(--pm-ink);
+}
+.mm-you text {
+  fill: var(--pm-paper-hi);
+}
+
+/* Dots: places ahead, and places walked */
+.mm-dot circle {
+  fill: #f3ead0;
+  stroke: #6b5d45;
+  stroke-width: 1.6;
+}
+.mm-dot-icon {
+  fill: #5a4d37;
+}
+.mm-walked circle {
+  fill: var(--march-red);
+  stroke: var(--pm-paper-hi);
+  stroke-width: 2;
+}
+.look-lantern .mm-dot circle {
+  fill: #39436a;
+  stroke: #c3cbe6;
+}
+.look-lantern .mm-dot-icon {
+  fill: #dfe5f7;
+}
+/* A kind lit from the legend: its dots grow and take the ink. */
+.map-node.hl .mm-dot {
+  transform: scale(1.45);
+}
+.map-node.hl .mm-dot circle {
+  fill: var(--pm-paper-hi);
+  stroke: var(--pm-ink);
+  stroke-width: 2.4;
+}
+.map-node.hl .mm-dot-icon {
+  fill: var(--pm-ink);
+}
+
+/* Roads */
+.mm-road {
+  pointer-events: none;
+}
+.mm-road path {
+  stroke-linecap: round;
+}
+.mm-road-edge,
+.mm-road-bed {
+  fill: none;
+}
+.mm-road-edge {
+  stroke: var(--pm-ink);
+  stroke-width: 15;
+}
+.mm-road-bed {
+  stroke: #fff3cf;
+  stroke-width: 10.5;
+}
+.mm-road.bloom .mm-road-edge {
+  stroke: #16300f;
+  stroke-width: 10;
+}
+.mm-road.bloom .mm-road-bed {
+  stroke: #3f7a2c;
+  stroke-width: 5.5;
+}
+.mm-road.ink .mm-road-edge {
+  stroke: var(--pm-paper-hi);
+  stroke-width: 12;
+  stroke-opacity: 0.85;
+}
+.mm-road.ink .mm-road-bed {
+  stroke: var(--pm-ink);
+  stroke-width: 6.5;
+}
+.mm-road.lantern .mm-road-edge {
+  stroke: #ffcf73;
+  stroke-width: 10;
+  stroke-opacity: 0.45;
+}
+.mm-road.lantern .mm-road-bed {
+  stroke: #fff0c4;
+  stroke-width: 5;
+}
+.map-screen > .act-road .map-edge .road-line {
+  stroke: #5b4a2e;
+  stroke-opacity: 0.5;
+  stroke-width: 2;
+  stroke-dasharray: 1 7;
+}
+.map-screen > .act-road .map-edge.ahead .road-line {
+  stroke-opacity: 0.85;
+  stroke-dasharray: 3 6;
+}
+.map-screen.look-lantern > .act-road .map-edge .road-line {
+  stroke: #b9c3e8;
+}
+.map-screen > .act-road .map-edge.walked .road-edge,
+.map-screen > .act-road .map-edge.walked .road-bed,
+.map-screen > .act-road .map-edge.open {
+  display: none;
+}
+.map-screen > .act-road .map-edge.walked .road-line {
+  stroke: var(--march-red);
+  stroke-opacity: 1;
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+.map-screen.look-lantern > .act-road .map-edge.walked .road-line {
+  stroke: #f0705c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mm-petals {
+    animation: mm-turn 36s linear infinite;
+    animation-delay: var(--md);
+  }
+  @keyframes mm-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .mm-glow {
+    animation: mm-breathe 3.6s ease-in-out infinite;
+    animation-delay: var(--md);
+  }
+  .mm-lit {
+    animation: mm-lit 3.6s ease-in-out infinite;
+    animation-delay: var(--md);
+  }
+  @keyframes mm-breathe {
+    0%,
+    100% {
+      opacity: 0.4;
+      transform: scale(0.8);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+  }
+  @keyframes mm-lit {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.65;
+    }
+  }
+  .mm-spark {
+    animation: mm-spark 2.4s ease-out infinite;
+  }
+  @keyframes mm-spark {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(7px, -62px);
+    }
+  }
+}

@@ -42,6 +42,20 @@ places you can pick and to draw the paths as roads, paths or bridges.
   a loose loop that overshoots its start and draws itself in (420 ms) as you arrive.
 - The hint reads “Click one of the coloured wax seals on floor N to march there.”
 
+## Round 4: four looks (2026-12-11)
+
+Picked from thirty options: 15, 17, 20 and 21. Each run uses one of them throughout, from its seed
+(`markStyle` in `src/ui/mapMarks.ts`), so a saved run keeps its look and no save data changes. It replaces
+the marks above for places, open roads and where you stand, on the act map only (`src/ui/components/MapMarks.tsx`):
+
+- **Vine and bloom:** a vine grows along each open road to a flower whose petals turn slowly (36 s).
+- **Ink splash:** a blot of the kind's colour whose rim swells and sinks (6 s).
+- **Beacon fire:** a brazier whose flames sway and lick, with sparks (1.7 s).
+- **Lanterns at dusk:** the land turns evening blue; each lantern's glow grows and fades (3.6 s).
+
+In all four, a place you can march to carries its name (and toll), you are a flag marked “You”, walked
+places are red dots, and the rest are small dots. Under reduced motion everything holds still.
+
 ## Not in this change
 
 - Map generation, lanes, act data, the card, tolls and marks.
