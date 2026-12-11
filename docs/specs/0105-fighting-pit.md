@@ -61,7 +61,8 @@ shop removes a gold sink and a unit source, so the run's economy shifts and must
   table are all one tier: components on early act floors and tier 2 items from a set act floor on.
 - **AC-6**: The bet is 3, 6 or 9 gold, chosen after the coin flip and before the first pick. There is no
   watching: every join stakes gold (a 0 bet is refused). Once a bet is placed it is locked: no leaving.
-- **AC-7**: Picks alternate from one mixed table: on your turn you take any fighter or any item, unless
+- **AC-7**: Picks go in snake order from one mixed table (2026-12-11: one for the first side, then two each, so
+  going first gives no edge): on your turn you take any fighter or any item, unless
   you already hold half the fighters (then only items) or half the items (then only fighters). Same rule
   for the opponent. Drafting ends when both sides hold half of each.
 - **AC-8**: The opponent picks by power with a counter term and seeded noise. Tuned so the greedy

@@ -44,6 +44,7 @@ files, tests and balance gate; the Rune Carver line (spec 0040) is the closest u
   or keeps a target (the act loop, reach lists, single picks, the cast gate), so an enemy that walks up
   next to it is dropped as its target, and there is no fallback to the nearest enemy. A taunt from an
   enemy it cannot hit is ignored. With no enemy it can hit, it stands idle; a ready ability waits.
+  Changed 2026-12-11: when every enemy is closer than `minRange`, it fires at them point blank.
 - **AC-3b**: Mana: the normal mana per attack it fires, plus mana when it is hit, like every unit.
 - **AC-4**: Aim: every shot picks a new random enemy it can hit, from the battle's seeded `Rng` (its
   target is cleared after each shot). A unit hidden from it (stealth) cannot be picked; areas and lines

@@ -17,7 +17,7 @@ import '../places.css';
 const BASE_GAMES = {
   pit: {
     title: 'Fighting Pit',
-    rules: 'Take turns drafting fighters and items with the pit, then your side fights theirs.',
+    rules: 'Draft fighters and items against the pit, one pick and then two each in turn, then your side fights theirs.',
   },
   wager: {
     title: 'The Wager Pit',

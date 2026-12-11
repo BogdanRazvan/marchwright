@@ -3771,3 +3771,31 @@ Left as they are:
 - The Fighting Pit still favours the drafter at 2 stars (57.7%) and when picking first (61.1%), as before
   (60.7% and 65.2%).
 - `npm run evolutions` has nothing to measure: every line has one path.
+
+## Change: Siege line and Fighting Pit balance (2026-12-11)
+
+**Siege line.** The Ballista, Catapult and Trebuchet stood idle when every enemy was next to them, which lost small
+fights. They now fire point blank when no enemy is farther out; with one farther out they still cannot pick the near
+one. The Trebuchet: health 3900 to 3600, attack damage 375 to 430, outer ring 40% to 20%. The High King, whose peers
+are close: attack damage 160 to 162, aftershock 48 to 34.
+
+| Power against cost peers, 5 a side / 3 a side | Before | After |
+|---|---|---|
+| Ballista | +0.11 / -0.46 | +0.17 / -0.15 |
+| Catapult | +0.04 / -0.31 | +0.12 / +0.03 |
+| Trebuchet | +0.21 / -0.50 | +0.22 / -0.25 |
+
+**Fighting Pit.** Picking first was worth about 7 points either way, and the opponent's counter picks and noise made
+it draft worse than a plain greedy pick. Picks now go in snake order (one, then two each) and the opponent drafts
+greedily (counter 0, noise 0 for both).
+
+| Pits won by the greedy drafter (target 45 to 55%) | Before (500 pits) | After (4000 pits) |
+|---|---|---|
+| All | 54.0% | 51.3% |
+| You first | 61.1% | 51.7% |
+| Them first | 48.4% | 50.8% |
+| 1 star | 48.5% | 51.8% |
+| 2 stars | 57.7% | 50.9% |
+
+`power`: no unit beyond ±0.25 at 5 a side on two seeds; at 3 a side the Bone Archer (-0.27) and Scout (+0.26). `stars`:
+no breaks, no link under the floor, no peer outliers. `factions` and `comps`: all inside. Bot win rate: 31.4% to 29.6%.

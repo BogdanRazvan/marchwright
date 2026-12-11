@@ -105,18 +105,38 @@ describe('a siege machine', () => {
     expect(hit.map((e) => e.target).sort()).toHaveLength(3);
   });
 
-  it('never targets an enemy next to it, and with only that one left it stands idle (overtime ends it)', () => {
+  it('fires point blank at an enemy next to it when no other is left', () => {
     const r = battle([setup('ballista', 3, 7)], [setup('t_dummy', 3, 6, still)]);
     const b = uidOf(r, 'ballista');
-    expect(eventsOf(r, 'attack').filter((e) => e.uid === b)).toHaveLength(0);
-    expect(eventsOf(r, 'battleEnded')).toHaveLength(1);
+    expect(eventsOf(r, 'attack').filter((e) => e.uid === b).length).toBeGreaterThan(0);
+  });
+
+  it('never picks the enemy next to it while another stands farther out', () => {
+    const r = battle(
+      [setup('ballista', 3, 7, tough)],
+      [
+        setup('t_dummy', 3, 6, still),
+        setup('t_dummy', 3, 1, { bonus: { flat: { moveSpeed: -10 }, pct: { maxHp: 20000 } } }),
+      ],
+    );
+    const b = uidOf(r, 'ballista');
+    const near = eventsOf(r, 'unitSpawned').find((e) => e.team === 'enemy' && e.cell.y === 6)!.uid;
+    const shots = eventsOf(r, 'attack').filter((e) => e.uid === b);
+    expect(shots.length).toBeGreaterThan(0);
+    expect(shots.every((e) => e.target !== near)).toBe(true);
   });
 
   it('drops an enemy that walks up next to it and does not chase', () => {
-    const r = battle([setup('ballista', 3, 7, tough)], [setup('t_mover', 3, 2, tough)]);
+    const r = battle(
+      [setup('ballista', 3, 7, tough)],
+      [
+        setup('t_mover', 3, 2, tough),
+        setup('t_dummy', 0, 0, { bonus: { flat: { moveSpeed: -10 }, pct: { maxHp: 20000 } } }),
+      ],
+    );
     const b = uidOf(r, 'ballista');
     const m = uidOf(r, 't_mover', 'enemy');
-    const shots = eventsOf(r, 'attack').filter((e) => e.uid === b);
+    const shots = eventsOf(r, 'attack').filter((e) => e.uid === b && e.target === m);
     for (const s of shots)
       expect(cheb(cellAt(r, b, s.tick), cellAt(r, m, s.tick)), `tick ${s.tick}`).toBeGreaterThanOrEqual(2);
     expect(eventsOf(r, 'unitMoved').filter((e) => e.uid === b)).toHaveLength(0);

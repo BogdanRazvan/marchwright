@@ -407,7 +407,8 @@ export function attackNote(
     if (shape.edgePct !== undefined && shape.radius >= 2)
       parts.push(`Enemies at the edge, ${shape.radius} cells out, take ${shape.edgePct}% of it.`);
   }
-  if (minRange > 1) parts.push(`It cannot aim at an enemy closer than ${minRange} cells.`);
+  if (minRange > 1)
+    parts.push(`It fires at an enemy closer than ${minRange} cells only when none is farther.`);
   return parts.length > 0 ? parts.join(' ') : null;
 }
 

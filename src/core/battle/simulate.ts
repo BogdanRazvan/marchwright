@@ -1784,13 +1784,28 @@ class Battle {
    * nearer than its minimum range (spec 0045). The one rule for picking and keeping a target.
    */
   canHit(u: Unit, target: Unit): boolean {
-    const d = cheb(u.cell, target.cell);
-    return this.within(u.cell, target.cell, u.stats.range) && d >= u.stats.minRange;
+    return this.within(u.cell, target.cell, u.stats.range) && !this.tooClose(u, target);
+  }
+
+  /**
+   * Nearer than the minimum range while another enemy stands farther out. With every enemy it could
+   * pick that close, a siege machine fires point blank instead of standing idle (2026-12-11).
+   */
+  tooClose(u: Unit, target: Unit): boolean {
+    const min = u.stats.minRange;
+    if (min <= 0 || cheb(u.cell, target.cell) >= min) return false;
+    return this.units.some(
+      (o) =>
+        o.team !== u.team &&
+        this.canBeAttacked(u, o) &&
+        cheb(u.cell, o.cell) >= min &&
+        this.within(u.cell, o.cell, u.stats.range),
+    );
   }
 
   /**
    * The default pick (spec 0003): a random enemy in reach, else the nearest enemy. A unit with a
-   * minimum range (spec 0045) never falls back: with no enemy it can hit, it has no target.
+   * minimum range (spec 0045) never falls back to one it can't hit.
    */
   pickNearest(u: Unit, reach: readonly Unit[] = this.enemiesInReach(u)): Unit | null {
     if (reach.length === 1) return reach[0] ?? null;
@@ -2178,13 +2193,10 @@ class Battle {
         (u) => !this.lifted(u) && (team === 'enemies' || !this.down(u)),
       );
     // Picking one enemy out (lowest, random, farthest...) cannot find a stealthed one; areas still hit it.
-    // ...nor one nearer than the owner's minimum range (spec 0045: a siege machine cannot aim that close).
+    // ...nor one nearer than the owner's minimum range (spec 0045), unless that is all there is.
     const pick = (team: 'enemies' | 'allies'): Unit[] =>
       team === 'enemies'
-        ? pool(team).filter(
-            (u) =>
-              !this.hiddenFrom(owner, u) && !this.down(u) && cheb(owner.cell, u.cell) >= owner.stats.minRange,
-          )
+        ? pool(team).filter((u) => !this.hiddenFrom(owner, u) && !this.down(u) && !this.tooClose(owner, u))
         : pool(team);
     switch (sel.kind) {
       case 'self':

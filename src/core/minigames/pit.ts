@@ -194,7 +194,10 @@ export function pitPick(
   );
 }
 
-/** A side's pick taken; the turn passes on, or stays when the other side has nothing left to take. */
+/**
+ * A side's pick taken and the turn set. Picks go in snake order: one for the first side, then two each in
+ * turn, so going first is worth no more than going second (2026-12-11).
+ */
 function take(
   setup: PitSetup,
   d: PitDraft,
@@ -206,7 +209,10 @@ function take(
   const picks = { ...d[side], [key]: [...d[side][key], index] };
   const next: PitDraft = { ...d, [side]: picks };
   const other: PitSide = side === 'you' ? 'them' : 'you';
-  return { ...next, turn: hasPick(setup, next, other) ? other : side };
+  const second: PitSide = setup.first === 'you' ? 'them' : 'you';
+  const due = Math.floor((picksMade(next) + 1) / 2) % 2 === 0 ? setup.first : second;
+  const rest: PitSide = due === side ? other : side;
+  return { ...next, turn: hasPick(setup, next, due) ? due : rest };
 }
 
 function hasPick(setup: PitSetup, d: PitDraft, side: PitSide): boolean {

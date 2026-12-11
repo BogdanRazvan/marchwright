@@ -41,11 +41,11 @@ describe('Trebuchet splash (2026-12-02)', () => {
     );
     const me = uidOf(r, 'trebuchet');
     const edgePct = contentDb.units.trebuchet?.attackShape;
-    expect(edgePct?.kind === 'splash' ? edgePct.edgePct : null).toBe(40);
+    expect(edgePct?.kind === 'splash' ? edgePct.edgePct : null).toBe(20);
     const first = eventsOf(r, 'damage').find((e) => e.source === me && e.cause === 'attack')!;
     const pair = eventsOf(r, 'damage').filter((e) => e.source === me && e.tick === first.tick);
     expect(pair).toHaveLength(2);
     const [lo, hi] = pair.map((e) => e.amount + e.absorbed).sort((a, b) => a - b);
-    expect(lo! / hi!).toBeCloseTo(0.4, 1);
+    expect(lo! / hi!).toBeCloseTo(0.2, 1);
   });
 });

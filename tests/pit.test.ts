@@ -184,7 +184,7 @@ describe('the bet (AC-6)', () => {
 });
 
 describe('the draft (AC-7)', () => {
-  it('alternates, takes each pick once, and stops a side at half of each kind', () => {
+  it('goes one pick then two each, takes each pick once, and stops a side at half of each kind', () => {
     // A seed where you pick first, so your first pick is yours to make.
     const seed = Array.from({ length: 30 }, (_, i) => i + 1).find((x) => pit(join(x)).setup.first === 'you')!;
     let s = ok(join(seed), { type: 'pitBet', bet: 3 });
@@ -192,10 +192,16 @@ describe('the draft (AC-7)', () => {
     const half = pitHalf(setup);
     s = ok(s, { type: 'pitPick', kind: 'fighter', index: 0 });
     let d = pit(s).state.draft!;
-    // The pit answered at once, and it is your turn again.
-    expect(d.them.fighters.length + d.them.items.length).toBe(1);
+    // The pit answered at once with its two, and your two are next.
+    expect(d.them.fighters.length + d.them.items.length).toBe(2);
     expect(d.turn).toBe('you');
     expect(err(s, { type: 'pitPick', kind: 'fighter', index: 0 })).toMatch(/taken/);
+    const one = setup.fighters.findIndex(
+      (_, k) => !d.you.fighters.includes(k) && !d.them.fighters.includes(k),
+    );
+    const mid = pit(ok(s, { type: 'pitPick', kind: 'fighter', index: one })).state.draft!;
+    expect(mid.turn).toBe('you');
+    expect(mid.them).toEqual(d.them);
     // Take fighters until you hold half; the next fighter is refused with the reason.
     for (let i = 1; d.you.fighters.length < half.fighters; i++) {
       const free = setup.fighters.findIndex(

@@ -57,7 +57,7 @@ export function PitChooseScreen() {
   // The three ways in as a hand of cards, like every other place's choices (spec 0090).
   const choices: EventChoice[] = [
     {
-      label: `Join the draft: take turns picking fighters and items, then your side fights the pit's. Bet ${list(pit.bets)} gold, or nothing; a win pays ${pit.payMult}x`,
+      label: `Join the draft: pick fighters and items, one pick and then two each in turn, then your side fights the pit's. Bet ${list(pit.bets)} gold, or nothing; a win pays ${pit.payMult}x`,
       result: '',
       outcomes: [{ kind: 'fight', context: 'duel' }],
     },
@@ -433,7 +433,14 @@ function PitTable({ setup, d, bet }: { setup: PitSetup; d: PitDraftState; bet: n
 
   const count = (who: PitSide) =>
     `${d[who].fighters.length} of ${half.fighters} fighters · ${d[who].items.length} of ${half.items} items`;
-  const turn = done ? 'The draft is done.' : d.turn === 'you' ? 'Your pick.' : 'The pit is picking.';
+  // Picks go one, then two each (`pitPick`): after an odd count the side to move has two, but for the last.
+  const made = d.you.fighters.length + d.you.items.length + d.them.fighters.length + d.them.items.length;
+  const pair = made % 2 === 1 && made < setup.fighters.length + setup.items.length - 1;
+  const turn = done
+    ? 'The draft is done.'
+    : d.turn === 'you'
+      ? `Your turn: ${pair ? '2 picks' : '1 pick'}.`
+      : 'The pit is picking.';
   const synergies = (who: PitSide) =>
     teamTraits(
       ctx.content,

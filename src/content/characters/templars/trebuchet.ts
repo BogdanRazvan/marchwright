@@ -33,12 +33,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3900, // health: fragile for its worth, it needs plate in front of it
+    maxHp: 3600, // health: fragile for its worth, it needs plate in front of it
     armor: 28, // reduces physical damage (basic attacks, bleed)
     magicResist: 28, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 0, // a machine never moves, and nothing can push it
     turnSpeed: 60, // degrees per second: its top turns slowly to each new target
-    attackDamage: 375, // per basic attack (per enemy hit; the outer ring takes edgePct of it)
+    attackDamage: 430, // per basic attack (per enemy hit; the outer ring takes edgePct of it)
     attackSpeed: 0.4, // attacks per second: rare, heavy shots
     range: BOARD_W, // anywhere on the board...
     minRange: 2, // ...but never an enemy next to it
@@ -46,7 +46,7 @@ export default defineCharacter({
     startingMana: 0, // mana at the start of a battle
   },
   targeting: 'randomShot',
-  attackShape: { kind: 'splash', radius: 2, delaySec: 1, edgePct: 40 },
+  attackShape: { kind: 'splash', radius: 2, delaySec: 1, edgePct: 20 },
   abilities: {
     cast: {
       id: 'great_stone',
