@@ -42,6 +42,17 @@ places you can pick and to draw the paths as roads, paths or bridges.
   a loose loop that overshoots its start and draws itself in (420 ms) as you arrive.
 - The hint reads “Click one of the coloured wax seals on floor N to march there.”
 
+## Round 4: campaign arrows (2026-12-11)
+
+Picked from twelve options (round 2 of the place redesign, option J). It replaces the marks above for places,
+open roads and where you stand, on the act map only (`src/ui/components/CampaignMap.tsx`, `campaign.css`):
+
+- A red arrow sweeps from where you stand to each place you can march to, its point on the place's rim
+  (`arrowPath`). On the first floor it comes in from the map's edge. Pointing at a place quiets the other arrows.
+- A place you can march to is a white target with a red ring, named under it with its toll if it has one.
+- Where you stand is a flag marked “You”. Walked places are red dots on a red line.
+- Every other place is a small cream dot, and the land is a little paler.
+
 ## Not in this change
 
 - Map generation, lanes, act data, the card, tolls and marks.

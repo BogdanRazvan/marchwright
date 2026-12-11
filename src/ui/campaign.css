@@ -1,0 +1,151 @@
+/* The act map as a campaign (spec 0062, round 4, option J): red arrows to where you can go, dots elsewhere. */
+.map-screen {
+  --march-red: #a8281f;
+}
+/* A pale wash over the land, so the arrows are the strongest thing on it. */
+.cm-wash {
+  fill: #f5ecd0;
+  opacity: 0.42;
+  pointer-events: none;
+}
+.cm-shade {
+  fill: rgba(30, 16, 4, 0.32);
+}
+.cm-hit {
+  fill: transparent;
+}
+.cm-arrow {
+  pointer-events: none;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+/* Pointing at a place keeps its arrow and quiets the others. */
+.cm-arrow.other {
+  opacity: 0.35;
+}
+.cm-arrow path {
+  fill: var(--march-red);
+  stroke-linejoin: round;
+}
+.cm-arrow-edge {
+  stroke: var(--pm-ink);
+  stroke-width: 6;
+}
+.cm-arrow-body {
+  stroke: var(--pm-paper-hi);
+  stroke-width: 2;
+}
+.cm-disc {
+  fill: var(--pm-paper-hi);
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+}
+.cm-ring {
+  fill: none;
+  stroke: var(--march-red);
+  stroke-width: 4;
+}
+.cm-icon {
+  fill: var(--pm-ink);
+}
+.cm-name {
+  pointer-events: none;
+}
+.cm-name rect {
+  fill: var(--march-red);
+  stroke: var(--pm-ink);
+  stroke-width: 1.6;
+}
+.cm-name text {
+  fill: #fff;
+  font: 800 16.5px var(--font-body, sans-serif);
+  text-anchor: middle;
+}
+.cm-you rect {
+  fill: var(--pm-ink);
+}
+.cm-here > circle {
+  fill: var(--pm-paper-hi);
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+}
+.cm-pole {
+  stroke: var(--pm-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.cm-cloth {
+  fill: var(--march-red);
+}
+.cm-ahead circle {
+  fill: #f3ead0;
+  stroke: #6b5d45;
+  stroke-width: 1.6;
+}
+.cm-ahead .cm-icon {
+  fill: #5a4d37;
+}
+.cm-walked circle {
+  fill: var(--march-red);
+  stroke: var(--pm-paper-hi);
+  stroke-width: 2;
+}
+/* A kind lit from the legend: its dots grow and take the ink. */
+.map-node.hl .cm-ahead {
+  transform: scale(1.45);
+}
+.map-node.hl .cm-ahead circle {
+  fill: var(--pm-paper-hi);
+  stroke: var(--pm-ink);
+  stroke-width: 2.4;
+}
+.map-node.hl .cm-ahead .cm-icon {
+  fill: var(--pm-ink);
+}
+.map-node.open .cm-target {
+  transform: none;
+}
+.map-node.open:hover .cm-target,
+.map-node.open:focus-within .cm-target,
+.map-node.sel .cm-target {
+  transform: scale(1.1);
+}
+/* A road you can't pay for: its place is greyed. */
+.map-node.barred .cm-target,
+.map-node.barred .cm-name {
+  opacity: 0.6;
+}
+.map-screen > .act-road .map-edge .road-line {
+  stroke: #5b4a2e;
+  stroke-opacity: 0.5;
+  stroke-width: 2;
+  stroke-dasharray: 1 7;
+}
+.map-screen > .act-road .map-edge.ahead .road-line {
+  stroke-opacity: 0.85;
+  stroke-dasharray: 3 6;
+}
+.map-screen > .act-road .map-edge.walked .road-edge,
+.map-screen > .act-road .map-edge.walked .road-bed {
+  display: none;
+}
+.map-screen > .act-road .map-edge.walked .road-line {
+  stroke: var(--march-red);
+  stroke-opacity: 1;
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+.map-screen > .act-road .map-edge.open {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cm-arrow path {
+    transform-origin: inherit;
+    animation: cm-grow 280ms var(--ease-out) both;
+  }
+  @keyframes cm-grow {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+}

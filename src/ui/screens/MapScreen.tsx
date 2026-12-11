@@ -21,7 +21,6 @@ import {
   type Toll,
 } from '../../core';
 import { ItemIcon, UnitPortrait } from '../components/info';
-import { NODE_ICON_SIZE, nodeIcons, scoutIcon } from '../nodeIcons';
 import { nodeColors } from '../theme';
 import {
   nodeLabel,
@@ -35,9 +34,20 @@ import {
   tollLabel,
 } from '../format';
 import { SiteView } from './SiteView';
+import {
+  aheadR,
+  CampaignArrow,
+  DotPlace,
+  HERE_R,
+  HereFlag,
+  PlaceIcon,
+  TargetName,
+  TargetPlace,
+  targetR,
+} from '../components/CampaignMap';
 import { WarbandNotes } from '../components/WarbandNotes';
 import { MapMargin } from '../components/TopBar';
-import { roadPath, type Pt } from '../mapRoads';
+import { arrowPath, roadPath, type Pt } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { H0, placeAt, rememberMapBox, sceneryInput, W0 } from '../mapLand';
 import { pennantFold, pennantFrames, pennantPath } from '../pennant';
@@ -53,8 +63,8 @@ import { useGame } from '../store';
  * Spec 0060 lays the act out as three themed lanes with side branches; the card names both.
  * Spec 0061 draws it as a war table: places are wax seals pinned to the map.
  * Spec 0062 inks it: places ahead are stamps, roads are roads with bridges where they cross, a legend
- * names the kinds of place, and the run's status sits in the margins instead of a top bar. Where you
- * stand has no mark of its own: the places you can march to are rose wax seals instead.
+ * names the kinds of place, and the run's status sits in the margins instead of a top bar. Its round 4
+ * makes it a campaign: red arrows sweep from your flag to each place you can march to, the rest are dots.
  * Spec 0064: pointing at any place shows the scout's report on it, and the legend's kinds explain
  * themselves on hover and light every place of their kind on click.
  */
@@ -149,6 +159,16 @@ export function MapScreen() {
   }
   const nodes = actNodes(map);
   const taken = new Set(run.takenGates);
+  // Round 4: an arrow from your flag to each place you can march to, or in from the map's edge at the start.
+  const targets = nodes.filter((n) => open.has(n.id)).sort((a, b) => pos(a).y - pos(b).y);
+  const hereNode = nodes.find((n) => n.id === current);
+  const startOf = (n: MapNode): Pt => (hereNode ? pos(hereNode) : { x: 4, y: pos(n).y });
+  // A choice with another close below it: its name moves to its left.
+  const crowded = (n: MapNode): boolean =>
+    targets.some((o) => {
+      const dy = pos(o).y - pos(n).y;
+      return dy > 0 && dy < 190 && Math.abs(pos(o).x - pos(n).x) < 130;
+    });
   const roadState = (from: string, to: string): string => {
     // The spur into a gate you took counts as walked (spec 0071).
     const walked = visited.has(from) && (visited.has(to) || taken.has(to));
@@ -251,15 +271,11 @@ export function MapScreen() {
           <filter id="map-paper-glow" x="-60%" y="-60%" width="220%" height="220%">
             <feGaussianBlur stdDeviation="7" />
           </filter>
-          <radialGradient id="wax-pour" cx="38%" cy="32%" r="75%">
-            <stop offset="0" stopColor="#e0566f" />
-            <stop offset="0.55" stopColor="#b8304d" />
-            <stop offset="1" stopColor="#7a1631" />
-          </radialGradient>
           <filter id="map-paper-blur" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="2.6" />
           </filter>
         </defs>
+        <rect className="cm-wash" width={W} height={H} />
         {roads.map((r) => (
           <MapRoad
             key={r.id}
@@ -271,17 +287,27 @@ export function MapScreen() {
         {nodes.flatMap((n) =>
           Object.entries(n.tolls ?? {}).map(([c, t]) => {
             const child = map.nodes[c];
-            if (!child) return null;
+            // A road you can take now says its toll on the place's name instead.
+            if (!child || (n.id === current && open.has(c))) return null;
             const a = pos(n);
             const b = pos(child);
             return <TollMark key={`toll-${n.id}-${c}`} x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} toll={t} />;
           }),
         )}
-        {nodes.map((n) => {
+        {targets.map((n) => (
+          <CampaignArrow
+            // Keyed by where you stand, so a new set of arrows grows out of each new place.
+            key={`arrow-${current}-${n.id}`}
+            d={arrowPath(startOf(n), pos(n), targetR(n.type) + 3, hereNode ? HERE_R : 0)}
+            from={startOf(n)}
+            state={picked ? (picked === n.id ? 'picked' : 'other') : ''}
+          />
+        ))}
+        {/* The places you can march to come last, so nothing covers them or their names. */}
+        {[...nodes.filter((n) => !open.has(n.id)), ...targets].map((n) => {
           const p = pos(n);
-          // A detour (spec 0096) is a small extra stop.
-          const r = n.type === 'boss' ? 46 : n.type === 'detour' ? 23 : 30;
           const canGo = open.has(n.id);
+          const r = canGo ? targetR(n.type) : aheadR(n.type);
           const done = visited.has(n.id);
           const past = !canGo && !done && n.floor - first + 1 <= floorNow;
           const isSel = picked === n.id;
@@ -290,7 +316,7 @@ export function MapScreen() {
             <g
               key={n.id}
               transform={`translate(${p.x},${p.y})`}
-              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : canGo ? '' : 'dim') : ''} ${!done && questOf(n, run) ? 'quest-goal' : ''} ${taken.has(n.id) ? 'taken' : ''}`}
+              className={`map-node ${n.type} ${canGo ? 'open' : ''} ${done ? 'done' : ''} ${past ? 'past' : ''} ${isSel ? 'sel' : ''} ${gone ? 'lost' : ''} ${hl ? (n.type === hl ? 'hl' : canGo ? '' : 'dim') : ''} ${!done && questOf(n, run) ? 'quest-goal' : ''} ${taken.has(n.id) ? 'taken' : ''} ${canGo && blockedWhy(n.id) ? 'barred' : ''}`}
               {...(!canGo && !past
                 ? {
                     onPointerEnter: () => setSel(n.id),
@@ -298,11 +324,27 @@ export function MapScreen() {
                   }
                 : {})}
             >
-              <PaperPlace id={n.id} type={n.type} r={r} raised={canGo || done} sealed={canGo} />
+              {canGo ? (
+                <TargetPlace type={n.type} />
+              ) : n.id === current ? (
+                <HereFlag />
+              ) : (
+                <DotPlace type={n.type} walked={done} />
+              )}
               {n.mark?.kind === 'bounty' && <TargetRing r={r} held={run.bounty?.target === n.id} />}
               {run.scouted[n.id] && <SeenMark r={r} />}
               {taken.has(n.id) && <TakenMark r={r} />}
               {!done && questOf(n, run) && <QuestBang r={r} kind={questOf(n, run) as QuestKind} />}
+              {canGo && (
+                <TargetName
+                  type={n.type}
+                  text={[
+                    nodeLabel[n.type] ?? n.type,
+                    ...(tollTo(run, n.id) ? [tollLabel(tollTo(run, n.id) as Toll)] : []),
+                  ].join(' · ')}
+                  side={crowded(n)}
+                />
+              )}
               {canGo && (
                 <foreignObject x={-r - 8} y={-r - 8} width={(r + 8) * 2} height={(r + 8) * 2}>
                   <button
@@ -398,7 +440,7 @@ export function MapScreen() {
       <div className="map-hint">
         {!shownNode && !tip && !run.site && (
           <p className="map-dock-hint">
-            Click one of the <b>raised paper places</b> on floor {nextFloor} to march there.
+            Follow a <b>red arrow</b> to march to floor {nextFloor}.
           </p>
         )}
         <WarbandNotes />
@@ -562,21 +604,6 @@ function sealPath(id: string, r: number): string {
   return `${pts.join('')}Z`;
 }
 
-/** A place's icon (spec 0063), centred, s px from the middle to each edge. */
-function PlaceIcon({ type, s, className }: { type: string; s: number; className: string }) {
-  const d = type === 'scout' ? scoutIcon : nodeIcons[type]?.[1];
-  if (!d) return null;
-  return (
-    <path
-      className={className}
-      d={d}
-      // The detour's sign post (spec 0096) has its "?" cut out of the board.
-      {...(type === 'detour' ? { fillRule: 'evenodd' as const } : {})}
-      transform={`translate(${-s} ${-s}) scale(${(2 * s) / NODE_ICON_SIZE})`}
-    />
-  );
-}
-
 /** Cut paper (spec 0063). A place ahead is one sheet tinted with its kind's colour; a place you can march to,
  * walked or stand on is three stacked layers (paper, a light tint, the colour) with the icon cut out. Each layer
  * casts a crisp shadow, the stack a soft one on the map, and the paper floats a little (still under reduced
@@ -586,7 +613,6 @@ export function PaperPlace({
   type,
   r,
   raised,
-  sealed = false,
   still = false,
   color,
   children,
@@ -595,8 +621,6 @@ export function PaperPlace({
   type: string;
   r: number;
   raised: boolean;
-  /** A place you can march to now: a rose wax seal with the icon pressed in and two ribbon tails in its kind's colour. */
-  sealed?: boolean;
   still?: boolean;
   /** A tint of its own instead of the kind's (the title menu's places, spec 0079). */
   color?: string;
@@ -620,9 +644,7 @@ export function PaperPlace({
       {raised && !still && <circle className="paper-glow" r={r * 1.55} />}
       <path className="paper-cast" d={cast} transform={`translate(${r * 0.14} ${r * 0.3})`} />
       <g className="paper-float">
-        {raised && sealed ? (
-          <WaxSeal id={id} type={type} r={r} />
-        ) : raised ? (
+        {raised ? (
           <>
             {layer('paper-l1', sealPath(id, r * 1.02))}
             {layer('paper-l2', sealPath(`${id}+`, r * 0.84))}
@@ -639,26 +661,6 @@ export function PaperPlace({
         )}
       </g>
     </g>
-  );
-}
-
-/** A place you can march to (design round of 2026-12-09, option B): rose wax poured round, the kind's colour and icon set in its middle,
- * two drips, and two ribbon tails in the kind's colour so a battle and a pit still read apart at a glance. */
-function WaxSeal({ id, type, r }: { id: string; type: string; r: number }) {
-  const tail = (sx: number) =>
-    `M${sx * 3} 0L${sx * r * 0.75} ${r * 1.5}L${sx * r * 0.5} ${r * 1.3}L${sx * r * 0.28} ${r * 1.55}L${sx * -4} 0Z`;
-  return (
-    <>
-      <path className="seal-tail" d={tail(-1)} />
-      <path className="seal-tail" d={tail(1)} />
-      <path className="seal-wax" d={sealPath(id, r * 1.02)} />
-      <circle className="seal-drip" cx={-r * 0.55} cy={r * 0.95} r={r * 0.11} />
-      <circle className="seal-drip" cx={r * 0.7} cy={r * 0.8} r={r * 0.085} />
-      <circle className="seal-press" r={r * 0.72} />
-      <circle className="seal-press-hi" r={r * 0.72} transform="translate(0.9 0.9)" />
-      <circle className="seal-core" r={r * 0.66} />
-      <PlaceIcon type={type} s={r * 0.44} className="paper-icon" />
-    </>
   );
 }
 
