@@ -3680,3 +3680,94 @@ to 31.2%.
 
 The cells a shot will land on stay red when several shots mark the same ground: the marks used added light, which
 washed out to white on the pale board where they overlapped. They use normal blending now.
+
+## Change: Balance pass (2026-12-11)
+
+Every unit, trait and team mix against its target, numbers only: 54 units and 2 traits changed, no mechanic touched.
+
+| Check | Target | Before | After |
+|---|---|---|---|
+| Units beyond ±0.25 of their cost peers, 5 a side (`power`) | 0 | 18 | 0 (also 0 on a second seed) |
+| The same, 3 a side (`power --size 3`) | 0 | 22 | 5 |
+| Rarity breaks (`stars`) | 0 | 0 | 0 |
+| Links under the +100% step floor (`stars`) | 0 | 1 | 1, not comparable |
+| Median step 1★>2★, 2★>3★ (`stars`) | +115% | +162%, +135% | +170%, +137% |
+| Peer outliers (`stars`) | 0 | 0 | 0 |
+| Trait thresholds outside their band (`factions`) | 0 | 2 | 0 |
+| Tank stacking pays (`comps`) | no | no | no |
+| Bot win rate over 500 runs (`sim`) | 25 to 40% | 31.2% | 31.4% |
+| Fighting Pit, all (`pit`) | 45 to 55% | 56.8% | 54.0% |
+
+| Trait | Per slot before | After | Change |
+|---|---|---|---|
+| Mystic 4+ | 6.4% | 5.4% | Mystics' extra double cast 30% to 20%, starting mana 20 to 10 |
+| Marksman 2+ | 5.8% | 4.8% | damage per cell 10% to 9% |
+
+Power against cost peers, 5 a side / 3 a side:
+
+| Unit | Before | After | Change |
+|---|---|---|---|
+| Barrow Wight | -0.21 / +0.02 | -0.15 / +0.04 | health 690 to 705; attack damage 63 to 64 |
+| Bone Collector | +0.31 / -0.02 | +0.18 / -0.22 | health 1600 to 1490; attack damage 105 to 100 |
+| Death Knight | -0.27 / -0.16 | -0.11 / +0.11 | health 2350 to 2480; attack damage 130 to 142 |
+| Dread Knight | -0.22 / +0.01 | -0.20 / +0.07 | health 5160 to 5200; attack damage 285 to 298 |
+| Grave Wight | -0.35 / -0.07 | -0.24 / +0.16 | health 1590 to 1750; attack damage 125 to 133 |
+| Keening Queen | -0.16 / +0.00 | -0.15 / +0.01 | health 2900 to 2990 |
+| Plague Lord | +0.05 / +0.29 | +0.05 / +0.28 | health 2850 to 2780; attack damage 210 to 206 |
+| Wight Lord | -0.24 / +0.11 | -0.19 / +0.15 | health 3490 to 3600 |
+| Wraith Archer | -0.24 / -0.32 | -0.13 / -0.15 | health 3300 to 3600; attack damage 295 to 310 |
+| Anvil Thane | +0.19 / +0.08 | +0.17 / +0.02 | health 2780 to 2680; attack damage 165 to 162 |
+| Anvilguard | +0.36 / +0.36 | +0.16 / +0.14 | health 810 to 750; attack damage 46 to 43; shield 135 to 125 |
+| Doomcannon | +0.16 / +0.34 | +0.10 / +0.14 | health 3250 to 3100 |
+| High King | +0.18 / -0.59 | +0.24 / -0.24 | health 2540 to 2850; attack damage 140 to 160; ability 105 to 48 |
+| Master Of Mines | +0.27 / +0.09 | +0.13 / -0.02 | health 2200 to 2150; ability 360 to 330; ability 250 to 200 |
+| Mountain King | +0.21 / -0.43 | +0.24 / -0.15 | health 1000 to 1060; attack damage 73 to 88; ability 56 to 35 |
+| Sapper | +0.16 / +0.27 | +0.09 / +0.10 | health 650 to 620; ability 130 to 120 |
+| Siegewright | +0.14 / +0.27 | +0.07 / +0.11 | health 2050 to 1980 |
+| Steam Lord | +0.04 / +0.24 | +0.04 / +0.22 | health 2000 to 1970 |
+| Thunderlord | -0.17 / -0.05 | -0.14 / -0.03 | health 2560 to 2650 |
+| Tinkerer | +0.25 / +0.24 | +0.20 / +0.08 | health 640 to 610; attack damage 42 to 40 |
+| Worldbreaker | +0.22 / -0.48 | +0.21 / -0.22 | health 4600 to 5000; attack damage 290 to 350; ability 155 to 85 |
+| Boarcaller | +0.11 / +0.23 | +0.13 / +0.22 | health 320 to 315 |
+| Oakheart | +0.09 / +0.39 | -0.06 / +0.21 | health 1600 to 1450 |
+| Swiftbow | +0.17 / +0.31 | +0.14 / +0.17 | health 540 to 510 |
+| Thornweaver | -0.01 / +0.41 | -0.11 / +0.22 | health 590 to 530 |
+| Ashigaru | -0.15 / -0.03 | -0.08 / +0.07 | health 740 to 770; attack damage 62 to 64 |
+| Bhikkhu Monk | +0.18 / +0.18 | +0.24 / +0.23 | health 1300 to 1330; attack damage 80 to 91 |
+| Chunin | -0.39 / -0.35 | -0.24 / +0.01 | health 1500 to 1620; attack damage 100 to 110; ability 150 to 210 |
+| Dao Initiate | -0.21 / -0.00 | -0.14 / +0.08 | health 1190 to 1225; attack damage 86 to 89 |
+| Dao Master | -0.16 / +0.14 | -0.14 / +0.17 | health 5430 to 5590; attack damage 335 to 345 |
+| Genin | -0.17 / -0.07 | -0.15 / -0.04 | health 650 to 620; attack damage 58 to 63 |
+| Jonin | -0.17 / -0.34 | +0.05 / -0.07 | health 1920 to 2520; attack damage 110 to 150 |
+| Onmyoji | +0.24 / +0.13 | +0.24 / +0.00 | health 1650 to 1600; attack damage 140 to 136 |
+| Rikishi | -0.25 / -0.29 | -0.16 / -0.07 | health 820 to 860; attack damage 50 to 53 |
+| Samanera Monk | -0.28 / -0.25 | -0.17 / -0.10 | health 720 to 740; attack damage 55 to 57 |
+| Thera Monk | +0.25 / +0.19 | +0.20 / +0.11 | health 2570 to 2380 |
+| Bearsark | -0.31 / -0.25 | -0.16 / -0.06 | health 600 to 650; attack damage 64 to 68 |
+| Berserker | -0.27 / -0.09 | -0.13 / +0.07 | health 1420 to 1500; attack damage 115 to 122 |
+| Frostbane | -0.35 / -0.20 | -0.22 / -0.07 | health 2940 to 3200; attack damage 205 to 220 |
+| Galdr Elder | +0.24 / +0.17 | +0.22 / +0.10 | health 2260 to 2190 |
+| Raider | -0.25 / -0.22 | -0.09 / +0.01 | health 670 to 710; attack damage 57 to 62 |
+| Reaver | -0.29 / -0.34 | -0.21 / -0.12 | health 1470 to 1570; attack damage 115 to 127 |
+| Ulfhednar | -0.29 / -0.24 | -0.24 / -0.04 | health 2310 to 2500; attack damage 160 to 172 |
+| Whaler | -0.07 / +0.13 | +0.05 / +0.19 | health 1580 to 1750; attack damage 125 to 133 |
+| Winter Lord | +0.13 / +0.31 | +0.08 / +0.14 | health 2350 to 2270 |
+| Ballista | +0.12 / -0.42 | +0.11 / -0.46 | health 520 to 650; ability 240 to 200 |
+| Cardinal | +0.52 / +0.50 | +0.23 / +0.20 | health 2580 to 2450; attack damage 180 to 222; heal 1250 to 620 |
+| Catapult | +0.08 / -0.32 | +0.04 / -0.31 | health 1060 to 1300; attack damage 215 to 205 |
+| Holy Champion | -0.25 / -0.04 | -0.17 / +0.04 | health 5600 to 5750; attack damage 240 to 275 |
+| Monk | +0.24 / +0.14 | +0.19 / +0.03 | heal 150 to 140 |
+| Paladin | -0.28 / -0.19 | -0.15 / +0.00 | health 2550 to 2650; attack damage 145 to 165 |
+| Scout | -0.20 / +0.04 | -0.11 / +0.25 | health 650 to 690; attack damage 55 to 60 |
+| Squire | -0.11 / -0.26 | -0.05 / -0.18 | health 840 to 865; attack damage 50 to 54 |
+| Trebuchet | +0.29 / -0.39 | +0.21 / -0.50 | health 3130 to 3900; attack damage 405 to 375; ability 520 to 450 |
+
+Left as they are:
+
+- The Ballista (-0.46), Catapult (-0.31), Trebuchet (-0.50), Bone Archer (-0.29) and Plague Lord (+0.28) are off at 3 a side
+  only. The siege line's splash and lack of movement make it swing with team size; more health helped the Catapult little and the Ballista and Trebuchet not at all.
+- samanera_monk > bhikkhu_monk reads +97% and chunin > jonin +97% (a support cast). Both use fallback teammates, so
+  `power` judges them: all four are inside ±0.25.
+- The Fighting Pit still favours the drafter at 2 stars (57.7%) and when picking first (61.1%), as before
+  (60.7% and 65.2%).
+- `npm run evolutions` has nothing to measure: every line has one path.

@@ -33,7 +33,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 520, // health: fragile for its worth, it needs plate in front of it
+    maxHp: 650, // health: fragile for its worth, it needs plate in front of it
     armor: 10, // reduces physical damage (basic attacks, bleed)
     magicResist: 10, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 0, // a machine never moves, and nothing can push it
@@ -57,7 +57,7 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'line', team: 'enemies' },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 240 } }],
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 200 } }],
         },
         {
           target: { kind: 'line', team: 'enemies', first: true },

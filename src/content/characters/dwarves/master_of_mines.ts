@@ -61,7 +61,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2200, // health
+    maxHp: 2150, // health
     armor: 38, // reduces physical damage (basic attacks, bleed)
     magicResist: 20, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.7, // cells per second
@@ -87,7 +87,7 @@ export default defineCharacter({
               type: 'bomb',
               radius: 1,
               delaySec: 2,
-              effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 360 } }],
+              effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 330 } }],
             },
           ],
         },
@@ -118,7 +118,7 @@ export default defineCharacter({
                     },
                     {
                       target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
-                      effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 250 } }],
+                      effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 200 } }],
                     },
                   ],
                 },

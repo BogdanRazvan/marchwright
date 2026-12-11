@@ -295,7 +295,7 @@ export const traits: Record<string, TraitDef> = {
         description:
           'Your units have a {stats.flat.doubleCastChance%} chance to cast their skill twice; Mystics {memberStats.flat.doubleCastChance%} more, and start with {memberStats.flat.startingMana} more mana.',
         stats: { flat: { doubleCastChance: 0.6 } },
-        memberStats: { flat: { doubleCastChance: 0.3, startingMana: 20 } },
+        memberStats: { flat: { doubleCastChance: 0.2, startingMana: 10 } },
       }),
     ],
   },
@@ -310,7 +310,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'allAllies',
         description:
           'Your units deal {stats.flat.damagePerCell}% more attack damage per cell to their target.',
-        stats: { flat: { damagePerCell: 10 } },
+        stats: { flat: { damagePerCell: 9 } },
       }),
     ],
   },

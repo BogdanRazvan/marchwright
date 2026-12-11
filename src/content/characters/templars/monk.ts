@@ -82,7 +82,7 @@ export default defineCharacter({
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 4 },
           effects: [
-            { type: 'heal', amount: { flat: 150 } },
+            { type: 'heal', amount: { flat: 140 } },
             { type: 'hot', id: 'remedy', hps: { flat: 30 }, durationSec: 4 },
           ],
         },
