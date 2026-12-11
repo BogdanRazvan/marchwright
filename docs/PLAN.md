@@ -3675,3 +3675,8 @@ with no cannon standing. Overload hits the biggest crowd and throws everyone out
 Trait: 5.3% a slot at 3+, 4.8% at 5+, no change. Rarity ladder: no breaks; one link reads just under the floor,
 samanera_monk > bhikkhu_monk (+95%), which the tool marks as not comparable (fallback teammates). Bot win rate: 29.8%
 to 31.2%.
+
+## Change: Strike markers (2026-12-11)
+
+The cells a shot will land on stay red when several shots mark the same ground: the marks used added light, which
+washed out to white on the pale board where they overlapped. They use normal blending now.

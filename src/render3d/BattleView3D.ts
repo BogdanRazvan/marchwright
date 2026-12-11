@@ -2525,7 +2525,7 @@ export class BattleView3D {
     });
   }
 
-  /** The cells a battery's stone will fall on, red on the ground like a Trebuchet's (spec 0104). */
+  /** The cells a shot will fall on, red on the ground until it lands (specs 0045 and 0104). */
   private markCells(cells: readonly { x: number; y: number }[]): Group {
     const g = new Group();
     for (const c of cells) {
@@ -2535,7 +2535,7 @@ export class BattleView3D {
           color: STRIKE_COLOR,
           transparent: true,
           opacity: 0.32,
-          blending: AdditiveBlending,
+          // Normal blending: added light would turn white on the pale ground where marks overlap.
           depthWrite: false,
         }),
       );
@@ -4776,25 +4776,7 @@ export class BattleView3D {
       }
       case 'strikeMarked': {
         // The cells a stone will fall on (spec 0045): red on the ground until it lands.
-        const g = new Group();
-        for (const c of e.cells) {
-          const m = new Mesh(
-            new PlaneGeometry(0.92, 0.92),
-            new MeshBasicMaterial({
-              color: STRIKE_COLOR,
-              transparent: true,
-              opacity: 0.32,
-              blending: AdditiveBlending,
-              depthWrite: false,
-            }),
-          );
-          m.rotation.x = -Math.PI / 2;
-          m.renderOrder = 2;
-          const at = this.cellToWorld(c.x, c.y, new Vector3());
-          m.position.set(at.x, this.groundY(at.z) + 0.025, at.z);
-          g.add(m);
-        }
-        this.scene.add(g);
+        const g = this.markCells(e.cells);
         this.strikeMarks.set(e.id, { group: g, from: e.tick, to: e.landTick, cells: e.cells });
         // A strike from an ability (Great Stone) throws its own stone; a basic attack's is already in the air.
         const u = this.units.get(e.uid);

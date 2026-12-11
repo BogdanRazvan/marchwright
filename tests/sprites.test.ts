@@ -285,5 +285,6 @@ describe('sprites tell units apart', () => {
         if (d < MIN) close.push(`${pair} ${d.toFixed(3)}`);
       }
     expect(close).toEqual([]);
-  });
+    // Every pair of units: slow on a busy machine, and slower with each new unit.
+  }, 20_000);
 });
