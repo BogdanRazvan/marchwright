@@ -103,6 +103,8 @@ import wildBoar from './elves/wild_boar';
 import thornweaver from './elves/thornweaver';
 import galebow from './elves/galebow';
 import stormbow from './elves/stormbow';
+import manhunter from './elves/manhunter';
+import paleHunter from './elves/pale_hunter';
 // The Deepforge Dwarves (spec 0112).
 import anvilguard from './dwarves/anvilguard';
 import forgewarden from './dwarves/forgewarden';
@@ -232,6 +234,8 @@ export const characters: readonly CharacterDef[] = [
   wildBoar,
   galebow,
   stormbow,
+  manhunter,
+  paleHunter,
   anvilguard,
   forgewarden,
   anvilThane,

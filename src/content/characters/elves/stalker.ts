@@ -10,8 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 1,
-  // Kept out of runs until the line can evolve, like the Swiftbow (2026-12-10).
-  unlocked: false,
+  unlocked: true,
   targeting: 'lowestHp',
   looks: {
     // Black hair tied back, a leaf green mask, bark brown leathers and a longbow.
@@ -109,9 +108,7 @@ export default defineCharacter({
       ],
     },
   },
-  upgrade: [],
-  // The line's 2 and 3 star units are not made yet.
-  lineEnds: true,
+  upgrade: ['manhunter'],
   stars: 1,
   rarity: 'common',
 });
