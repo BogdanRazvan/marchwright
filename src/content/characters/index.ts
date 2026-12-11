@@ -107,6 +107,8 @@ import manhunter from './elves/manhunter';
 import paleHunter from './elves/pale_hunter';
 import briarmage from './elves/briarmage';
 import thornking from './elves/thornking';
+import swordsinger from './elves/swordsinger';
+import moonblade from './elves/moonblade';
 // The Deepforge Dwarves (spec 0112).
 import anvilguard from './dwarves/anvilguard';
 import forgewarden from './dwarves/forgewarden';
@@ -240,6 +242,8 @@ export const characters: readonly CharacterDef[] = [
   paleHunter,
   briarmage,
   thornking,
+  swordsinger,
+  moonblade,
   anvilguard,
   forgewarden,
   anvilThane,

@@ -10,8 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 2,
-  // Kept out of runs until the line can evolve, like the Swiftbow (2026-12-10).
-  unlocked: false,
+  unlocked: true,
   looks: {
     // Long silver hair, leaf green leathers and a curved sword in each hand.
     body: 'Rogue',
@@ -124,9 +123,7 @@ export default defineCharacter({
       ],
     },
   },
-  upgrade: [],
-  // The line's 2 and 3 star units are not made yet.
-  lineEnds: true,
+  upgrade: ['swordsinger'],
   stars: 1,
   rarity: 'rare',
 });
