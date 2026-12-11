@@ -121,10 +121,10 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   dwarves: {
     signature: 'Brass and beards',
     wears:
-      'Short and broad under huge beards, brass fittings on leather and iron, goggles and helmets. Hammers, picks, blunderbusses and an anvil for a shield.',
+      'Short and broad under huge beards, brass fittings on leather and iron, goggles and helmets. Hammers, picks, blunderbusses and tower shields with an anvil on them.',
     marks: [
       { label: 'dwarven brass', test: wears('brass') },
-      { label: 'an anvil shield', test: (k) => k.offhand === 'shield_anvil' },
+      { label: 'an anvil tower shield', test: (k) => k.offhand === 'shield_anvil' },
       { label: 'a hammer, pick or gun', test: (k) => ['hammer', 'pick', 'gun'].includes(k.weapon) },
     ],
     never: [

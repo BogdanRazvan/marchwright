@@ -875,20 +875,30 @@ export const KIT_PARTS: SpritePart[] = [
     ..CDDDDDDD..
   `,
   ),
+  // The Anvilguards' tower shield (spec 0112): team cloth in an armour rim, an anvil drawn on it.
   part(
     'shield_anvil',
     `
-    ssssssssssss...
-    sttttttttttttss
-    .uttttttttttuu.
-    ..uutttttttu...
-    ....uttttu.....
-    ....uGGGGu.....
-    ....uttttu.....
-    ...uttttttu....
-    ..utttttttuu...
-    .utttttttttuv..
-    .uuuuuuuuuuuv..
+    ...BBBBBBB...
+    .BBBTTTTUBBC.
+    BBTTTTTTUUUCC
+    BTTTTTTTUUUVC
+    BTTTTTTTUUUVC
+    BTsssssssssVC
+    BToooooooooVC
+    BTTooooooooVC
+    BTTTTooooUUVC
+    BTTTTTooUUVVC
+    BTTTTooooUVVC
+    BTTTooooooVVC
+    BTTooooooooVC
+    BTTTTTUUUVVVC
+    BTTTTUUUUVVXC
+    BTTTUUUUVVVXC
+    BTTUUUUVVVXXC
+    BBUUUUVVVXXCC
+    .BBCUVVVXCCD.
+    ...CCCCCCC...
   `,
   ),
   part(

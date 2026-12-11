@@ -496,7 +496,7 @@ const OFFHAND_AT: Record<Exclude<Offhand, null | OffWeapon>, readonly [number, n
   shield_kite: [13, 32],
   shield_round: [12, 31],
   shield_badge: [13, 34],
-  shield_anvil: [12, 32],
+  shield_anvil: [12, 27],
   book: [15, 34],
 };
 

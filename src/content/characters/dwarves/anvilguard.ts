@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** A huge beard, a leather apron and an anvil for a shield (spec 0112) */
+/** A huge beard, a leather apron and a tower shield with an anvil on it (spec 0112) */
 export default defineCharacter({
   id: 'anvilguard',
   name: 'Anvilguard',

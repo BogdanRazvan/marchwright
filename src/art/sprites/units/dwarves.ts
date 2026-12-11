@@ -1,6 +1,6 @@
 /**
  * The Deepforge Dwarves (spec 0112): short and broad (`stout`), huge beards, brass fittings. The
- * Anvilguards carry a hammer and an anvil for a shield, the Sappers a pick, the Thunderers a blunderbuss.
+ * Anvilguards carry a hammer and a tower shield with an anvil on it, the Sappers a pick, the Thunderers a blunderbuss.
  */
 import { humanoid, type KitUnit } from '../kit/humanoid';
 
