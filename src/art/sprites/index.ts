@@ -29,7 +29,7 @@ import { boarcaller } from './units/boarcaller';
 import { bladedancer } from './units/bladedancer';
 import { oakheart } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
-import { galebow, manhunter, paleHunter, stormbow } from './units/elf_evolutions';
+import { briarmage, galebow, manhunter, paleHunter, stormbow, thornking } from './units/elf_evolutions';
 import { thornweaver } from './units/thornweaver';
 import {
   anvilguard,
@@ -158,6 +158,8 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   stormbow,
   manhunter,
   pale_hunter: paleHunter,
+  briarmage,
+  thornking,
   anvilguard,
   forgewarden,
   anvil_thane: anvilThane,

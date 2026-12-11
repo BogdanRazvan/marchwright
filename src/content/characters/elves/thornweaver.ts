@@ -10,8 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 2,
-  // Kept out of runs until the line can evolve, like the Swiftbow (2026-12-10).
-  unlocked: false,
+  unlocked: true,
   looks: {
     // Dark braided hair under a wreath of leaves, pointed ears, a leaf green robe over bark brown and a staff.
     body: 'Mage',
@@ -123,9 +122,7 @@ export default defineCharacter({
       ],
     },
   },
-  upgrade: [],
-  // The line's 2 and 3 star units are not made yet.
-  lineEnds: true,
+  upgrade: ['briarmage'],
   stars: 1,
   rarity: 'rare',
 });
