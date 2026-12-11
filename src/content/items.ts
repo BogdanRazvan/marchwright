@@ -186,7 +186,7 @@ export const combinedItems = [
     'guardians_oath',
     "Guardian's Oath",
     ['iron_plate', 'heartstone'],
-    'Starts battle with a {0.0.0} shield; adjacent allies get {0.1.0}.',
+    'Starts battle with a shield of {0.0.0}. Adjacent allies get one of {0.1.0}, counted from the bearer.',
     {
       triggers: [
         {
@@ -194,11 +194,11 @@ export const combinedItems = [
           steps: [
             {
               target: { kind: 'self' },
-              effects: [{ type: 'shield', amount: { flat: 320 }, durationSec: 8 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 19 } }, durationSec: 8 }],
             },
             {
               target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: false },
-              effects: [{ type: 'shield', amount: { flat: 160 }, durationSec: 8 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 10 } }, durationSec: 8 }],
             },
           ],
         },
@@ -224,7 +224,7 @@ export const combinedItems = [
     'runed_aegis',
     'Runed Aegis',
     ['iron_plate', 'focus_shard'],
-    'Gains a {0.0.0} shield whenever it casts.',
+    'Gains a shield of {0.0.0} whenever it casts.',
     {
       triggers: [
         {
@@ -232,7 +232,7 @@ export const combinedItems = [
           steps: [
             {
               target: { kind: 'self' },
-              effects: [{ type: 'shield', amount: { flat: 220 }, durationSec: 4 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 12 } }, durationSec: 4 }],
             },
           ],
         },
@@ -256,7 +256,7 @@ export const combinedItems = [
         steps: [
           {
             target: { kind: 'self' },
-            effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 2.5 } } }],
+            effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 1.7 } } }],
           },
         ],
       },
@@ -277,7 +277,7 @@ export const combinedItems = [
             {
               target: { kind: 'self' },
               effects: [
-                { type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 30 } } },
+                { type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 22 } } },
                 {
                   type: 'buff',
                   buff: {
@@ -323,7 +323,7 @@ export const combinedItems = [
         {
           trigger: 'onDeath',
           oncePerBattle: true,
-          steps: [{ target: { kind: 'self' }, effects: [{ type: 'revive', hpPct: 40 }] }],
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'revive', hpPct: 25 }] }],
         },
       ],
     },
@@ -342,7 +342,7 @@ export const combinedItems = [
             {
               target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 1 },
               effects: [
-                { type: 'damage', damageType: 'physical', amount: { pct: { of: 'eventDamage', value: 50 } } },
+                { type: 'damage', damageType: 'physical', amount: { pct: { of: 'eventDamage', value: 35 } } },
               ],
             },
           ],
@@ -385,7 +385,7 @@ export const combinedItems = [
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [{ type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 2 }],
+              effects: [{ type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 4 }],
             },
           ],
         },
@@ -451,7 +451,7 @@ export const forgedItems = [
     'stormcaller_pike',
     'Stormcaller Pike',
     ['twinstrike', 'mana_vial'],
-    'Attacks arc lightning to the {0.0.target.count} enemies nearest the target: {0.0.0} magic damage each.',
+    'Attacks arc lightning to the {0.0.target.count} enemies nearest the target: {0.0.0} as magic damage each.',
     {
       stats: { flat: { attackDamage: 8 }, pct: { attackSpeed: 6 } },
       triggers: [
@@ -460,7 +460,13 @@ export const forgedItems = [
           steps: [
             {
               target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 2 },
-              effects: [magic(40)],
+              effects: [
+                {
+                  type: 'damage',
+                  damageType: 'magic',
+                  amount: { pct: { of: 'selfAttackDamage', value: 45 } },
+                },
+              ],
             },
           ],
         },
@@ -473,7 +479,7 @@ export const forgedItems = [
     ['thorn_gauntlet', 'iron_plate', 'heartstone'],
     'At the start of battle, taunts up to {0.0.target.max} enemies within {0.0.target.radius} cells for {0.0.0.durationSec}s. Reflects {1.0.0} back at attackers.',
     {
-      stats: { flat: { armor: 5, maxHp: 100 } },
+      stats: { flat: { maxHp: 50 } },
       triggers: [
         {
           trigger: 'onBattleStart',
@@ -508,12 +514,12 @@ export const forgedItems = [
       triggers: [
         {
           trigger: 'onInterval',
-          intervalSec: 4,
+          intervalSec: 2.5,
           steps: [
             {
               target: { kind: 'nearest', team: 'enemies' },
               effects: [
-                { type: 'stun', durationSec: 1 },
+                { type: 'stun', durationSec: 1.2 },
                 { type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 2 },
               ],
             },
@@ -537,7 +543,7 @@ export const forgedItems = [
             {
               target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
               effects: [
-                { type: 'damage', damageType: 'magic', amount: { pct: { of: 'targetMaxHp', value: 2 } } },
+                { type: 'damage', damageType: 'magic', amount: { pct: { of: 'targetMaxHp', value: 3 } } },
               ],
             },
           ],
@@ -595,7 +601,7 @@ export const forgedItems = [
           trigger: 'onDeath',
           oncePerBattle: true,
           steps: [
-            { target: { kind: 'self' }, effects: [{ type: 'revive', hpPct: 60 }] },
+            { target: { kind: 'self' }, effects: [{ type: 'revive', hpPct: 45 }] },
             { target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' }, effects: [magic(150)] },
           ],
         },
@@ -615,7 +621,7 @@ export const forgedItems = [
           steps: [
             {
               target: { kind: 'all', team: 'enemies' },
-              effects: [magic(80), { type: 'stun', durationSec: 1.5 }],
+              effects: [magic(160), { type: 'stun', durationSec: 1.5 }],
             },
           ],
         },
@@ -626,9 +632,8 @@ export const forgedItems = [
     'worldroot_aegis',
     'Worldroot Aegis',
     ['briar_bastion', 'runed_aegis', 'heartstone'],
-    'Adjacent allies gain {0.0.0.buff.stats.flat.armor} armour for the battle. The first time below {1.hpThreshold%} HP, roots grow a {1.0.0} shield.',
+    'Adjacent allies gain {0.0.0.buff.stats.flat.armor} armour for the battle. The first time below {1.hpThreshold%} HP, roots grow a shield of {1.0.0}.',
     {
-      stats: { flat: { armor: 15, maxHp: 100 } },
       triggers: [
         {
           trigger: 'onBattleStart',
@@ -651,7 +656,7 @@ export const forgedItems = [
           steps: [
             {
               target: { kind: 'self' },
-              effects: [{ type: 'shield', amount: { flat: 600 }, durationSec: 8 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 25 } }, durationSec: 8 }],
             },
           ],
         },

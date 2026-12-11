@@ -28,6 +28,7 @@ npm run factions                 # each faction tier as team power, against its 
 npm run stars                    # each evolution's step over its base, and same star spread
 npm run comps                    # teams by number of tanks: stacking tanks must not pay
 npm run power                    # each unit's power in mixed teams against its cost peers
+npm run items                    # each item by holder role, against its tier: within ±0.15, tiers in order
 npm run battle -- --seed 3       # one headless battle
 npm run pit -- --runs 500        # Fighting Pit: greedy drafter against the opponent, 45 to 55%
 ```

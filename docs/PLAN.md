@@ -3799,3 +3799,40 @@ greedily (counter 0, noise 0 for both).
 
 `power`: no unit beyond ±0.25 at 5 a side on two seeds; at 3 a side the Bone Archer (-0.27) and Scout (+0.26). `stars`:
 no breaks, no link under the floor, no peer outliers. `factions` and `comps`: all inside. Bot win rate: 31.4% to 29.6%.
+
+## Change: Item balance (2026-12-11)
+
+New `npm run items` (`src/tools/items.ts`): random 5 a side teams at 1★, 2★ and 3★, each unit holding one random item or
+nothing, traits on. A logistic fit gives each item a power by holder role (tank, melee, ranged); its fit is its best
+role. Targets: an item's fit within ±0.15 of its tier's mean, and each tier's weakest, mean and strongest above the
+tier below's. Read over 4 seeds.
+
+Shields that were flat amounts now scale with the bearer's health: a flat 320 shield was 40% of a 1★'s health and
+10% of a 3★'s.
+
+| Item | Fit before | After | Change |
+|---|---|---|---|
+| Phoenix Feather | 0.74 | 0.56 | revives at 25% health, was 40% |
+| Runed Aegis | 0.67 | 0.50 | shield 12% of max health, was 220 |
+| Titan Heart | 0.67 | 0.50 | regenerates 1.7% a second, was 2.5% |
+| Second Wind | 0.63 | 0.52 | heals 22%, was 30% |
+| Stormfeather | 0.63 | 0.56 | chain 35% of the hit, was 50% |
+| Guardian's Oath | 0.61 | 0.57 | shields 19% and 10% of the bearer's max health, were 320 and 160 |
+| Frost Sigil | 0.25 | 0.30 | 4 frost stacks, was 2 |
+| Briar Bastion | 0.92 | 0.86 | extra stats +50 health, were +5 armor and +100 health |
+| Ember Heart | 0.61 | 0.75 | burns 3% of max health a second, was 2%: it was weaker than the Titan Heart it is made from |
+| Stormcaller Pike | 0.75 | 0.92 | lightning 45% of attack damage, was 40 flat |
+| Rimelight Lantern | 0.45 | 0.67 | every 2.5s, was 4s; freeze 1.2s, was 1s |
+| Phoenix Plume | 1.58 | 1.43 | revives at 45%, was 60% |
+| Worldroot Aegis | 1.54 | 1.24 | shield 25% of max health, was 600; no extra +15 armor, +100 health |
+| Tempest Crown | 1.05 | 1.20 | storm 160 magic damage, was 80 |
+
+| Tier | Before (min / mean / max) | After |
+|---|---|---|
+| 1, components | 0.08 / 0.11 / 0.13 | 0.10 / 0.12 / 0.13 |
+| 2 | 0.25 / 0.46 / 0.74 | 0.30 / 0.43 / 0.57 |
+| 3 | 0.45 / 0.70 / 0.92 | 0.67 / 0.80 / 0.92 |
+| 4 | 1.05 / 1.39 / 1.58 | 1.20 / 1.29 / 1.43 |
+
+Before: 11 items outside ±0.15 of their tier. After: none. Bot win rate over 500 runs: 29.6% to 28.2%. Items are
+measured one per unit: what three on one unit do together is not.

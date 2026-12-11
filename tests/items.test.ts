@@ -75,8 +75,9 @@ describe('item effects', () => {
       [setup('t_dummy', 2, 0)],
     );
     const shields = eventsOf(r, 'shield').filter((s) => s.tick === 0);
-    expect(shields.find((s) => s.target === uidOf(r, 't_striker'))?.amount).toBe(320);
-    expect(shields.find((s) => s.target === uidOf(r, 't_dummy'))?.amount).toBe(160);
+    const maxHp = stats('t_striker', ['guardians_oath']).maxHp;
+    expect(shields.find((s) => s.target === uidOf(r, 't_striker'))?.amount).toBe(Math.round(maxHp * 0.19));
+    expect(shields.find((s) => s.target === uidOf(r, 't_dummy'))?.amount).toBe(Math.round(maxHp * 0.1));
     expect(shields.find((s) => s.target === uidOf(r, 't_archer'))).toBeUndefined();
   });
 
@@ -98,9 +99,12 @@ describe('item effects', () => {
     const r = battle([setup('t_caster', 2, 3, { items: ['runed_aegis'] })], [setup('t_dummy', 2, 2)]);
     const me = uidOf(r, 't_caster');
     const cast = firstCastTick(r, me);
-    expect(eventsOf(r, 'shield').some((s) => s.target === me && s.tick === cast && s.amount === 220)).toBe(
-      true,
-    );
+    const { maxHp } = stats('t_caster', ['runed_aegis']);
+    expect(
+      eventsOf(r, 'shield').some(
+        (s) => s.target === me && s.tick === cast && s.amount === Math.round(maxHp * 0.12),
+      ),
+    ).toBe(true);
   });
 
   it("Warden's Sigil: much more mana from damage taken", () => {
@@ -127,7 +131,11 @@ describe('item effects', () => {
     expect(
       eventsOf(r, 'statusApplied').filter((s) => s.uid === me && s.status === 'second_wind'),
     ).toHaveLength(1);
-    expect(eventsOf(r, 'heal').some((h) => h.target === me && h.amount >= 300)).toBe(true);
+    expect(
+      eventsOf(r, 'heal').some(
+        (h) => h.target === me && h.amount >= stats('t_striker', ['second_wind']).maxHp * 0.2,
+      ),
+    ).toBe(true);
   });
 
   it('Lifebloom Staff: ability damage heals the most wounded ally', () => {
