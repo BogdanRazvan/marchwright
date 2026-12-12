@@ -489,6 +489,10 @@
   background: var(--pm-paper-hi);
   box-shadow: 0 0 0 1.5px #b3261e;
 }
+/* The items a unit you can pick carries. */
+.pick-items {
+  min-height: 24px;
+}
 .choice-risk {
   display: flex;
   align-items: center;

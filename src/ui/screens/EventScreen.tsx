@@ -342,6 +342,10 @@ function UnitPick({
                 {u.wounded !== undefined ? ' (wounded)' : ''}
               </span>
               <span className="dim small">{u.slot.kind === 'board' ? 'Board' : 'Bench'}</span>
+              {/* What it carries into the duel; an empty row keeps the cards one height. */}
+              <span className="pick-items">
+                <CarriedItems items={u.items} size={22} />
+              </span>
             </button>
           );
         })}
