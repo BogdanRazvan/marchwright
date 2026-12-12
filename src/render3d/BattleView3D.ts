@@ -507,6 +507,8 @@ const STATUS_COLOR: Record<string, string> = {
   taunt: '#d65a4a',
   stealth: '#9a8fb0',
   prey: '#62a548',
+  /** Turned to the other side (spec 0114, the Grand Vizier). */
+  charmed: '#b070e0',
 };
 
 /** Model opacity while stealthed. */
@@ -4497,6 +4499,10 @@ export class BattleView3D {
             size: 0.09,
           });
         else if (e.status === 'root') this.fx.ring(u.group.position.clone(), 0.7, 0.35, '#7fae4a', now, 0.5);
+        else if (e.status === 'charmed') {
+          this.fx.ring(u.group.position.clone(), 0.2, 0.8, '#b070e0', now, 0.6);
+          this.label(u, 'Turned', '#b070e0');
+        }
         else if (e.status === 'stealth')
           this.fx.particlesAt(this.chest(u), '#b5a890', now, {
             count: 12,
@@ -4704,7 +4710,7 @@ export class BattleView3D {
         this.oneShot(u, u.look.clips.death, null, true, { blend: 0.06 });
         if (u.base) u.base.fadeOut(0.1);
         if (!fx) return;
-        const tint = e.look === 'pile' ? '#d8d0bc' : e.look === 'stone' ? '#c8b088' : '#7cf0a8';
+        const tint = e.look === 'pile' ? '#d8d0bc' : '#7cf0a8';
         this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.15), tint, now, {
           count: 16,
           spread: 0.3,
@@ -4715,7 +4721,7 @@ export class BattleView3D {
           size: 0.12,
         });
         this.fx.ring(u.group.position.clone(), 0.2, 0.9, tint, now, 0.6);
-        this.label(u, e.look === 'pile' ? 'Bone pile' : e.look === 'stone' ? 'Turned to stone' : 'Phylactery', tint);
+        this.label(u, e.look === 'pile' ? 'Bone pile' : 'Phylactery', tint);
         return;
       }
       case 'bombBurst': {

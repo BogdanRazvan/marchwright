@@ -24,7 +24,7 @@ describe('sprite ramps (spec 0026)', () => {
       n += tones.length;
     }
     expect(n).toBeGreaterThan(40);
-    expect(n).toBeLessThan(145); // the Barrow Host's grave green (spec 0050) made it 121; the Sultanate (spec 0114) 141
+    expect(n).toBeLessThan(150); // the Barrow Host's grave green (spec 0050) made it 121; the Sultanate (spec 0114) 145
   });
 
   it('build the team ramps around the team colours', () => {

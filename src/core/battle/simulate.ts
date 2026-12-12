@@ -124,7 +124,8 @@ export function angleDiff(a: number, b: number): number {
 
 interface Unit {
   readonly uid: BattleUid;
-  readonly team: Team;
+  /** The side it fights for now: a charm (spec 0114) turns it for a while. */
+  team: Team;
   readonly def: UnitDef;
   readonly ability: AbilityDef;
   readonly abilityNeedsTarget: boolean;
@@ -216,6 +217,8 @@ interface Unit {
   charge: Charge | null;
   /** Untargetable by enemies until this tick, or until it lands a basic attack. */
   stealthUntil: number;
+  /** Turned to the other side (spec 0114): until this tick (null: until it dies), and the side it left. */
+  charm: { until: number | null; readonly home: Team } | null;
   /** Has attacked, cast or taunted this battle: forest no longer hides it (spec 0036). */
   revealed: boolean;
   /** Hidden by forest right now (the last state sent as a `hidden` event). */
@@ -773,6 +776,7 @@ class Battle {
       rootUntil: -1,
       charge: null,
       stealthUntil: -1,
+      charm: null,
       revealed: false,
       covered: false,
       summoned,
@@ -1028,7 +1032,8 @@ class Battle {
     let p = 0;
     let e = 0;
     for (const u of this.units) {
-      if (!u.alive || u.summoned) continue;
+      // Summons and turned units do not keep a side in the fight.
+      if (!u.alive || u.summoned || u.charm) continue;
       if (u.team === 'player') p++;
       else e++;
     }
@@ -1044,6 +1049,12 @@ class Battle {
     for (const w of this.walls.slice()) if (t >= w.until || !w.owner.alive) this.dropWall(w);
     for (const u of this.units) {
       if (!u.alive) continue;
+      if (u.charm && u.charm.until !== null && t >= u.charm.until) {
+        u.team = u.charm.home;
+        u.charm = null;
+        this.turned(u);
+        this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'charmed' });
+      }
       // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
       if (u.tunnel) this.dig(u, u.tunnel);
       else if (u.liftedUntil === t && u.liftedBy) this.land(u);
@@ -2323,13 +2334,6 @@ class Battle {
         const best = this.nearestOf(owner, sel.ranged && ranged.length > 0 ? ranged : cands);
         return best ? [best] : [];
       }
-      case 'mostMana': {
-        const n = Math.max(0, Math.round(atLevel(sel.count, owner.level)));
-        return pick(sel.team)
-          .filter((u) => u !== owner && u.mana > 0)
-          .sort((a, b) => b.mana - a.mana || a.uid - b.uid)
-          .slice(0, n);
-      }
       case 'mostStars': {
         const cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
         if (cands.length === 0) return [];
@@ -2541,12 +2545,11 @@ class Battle {
       case 'gainMana':
         this.gainMana(target, this.amount(owner, target, e.amount, pc, prevDamage));
         return 0;
-      case 'drainMana':
-        if (target.alive && target.mana > 0)
-          this.setMana(
-            target,
-            Math.max(0, target.mana - (target.stats.maxMana * atLevel(e.pct, owner.level)) / 100),
-          );
+      case 'charm':
+        this.charm(owner, target, atLevel(e.durationSec, owner.level));
+        return 0;
+      case 'stealBuffs':
+        this.stealBuffs(owner, target);
         return 0;
       case 'sandWall':
         this.raiseWall(owner, e, pc);
@@ -3118,6 +3121,60 @@ class Battle {
       untilTick: until,
       source: owner.uid,
     });
+  }
+
+  /** The target fights for the owner's side for `sec` seconds, or until it dies when 0 (spec 0114). */
+  charm(owner: Unit, target: Unit, sec: number): void {
+    if (!target.alive || target.team === owner.team) return;
+    if (this.bossIds.has(target.def.id) || target.stats.hitsToBreak > 0) return;
+    const until = sec > 0 ? this.tick + this.sec(sec) : null;
+    target.charm = { until, home: target.charm?.home ?? target.team };
+    target.team = owner.team;
+    this.turned(target);
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: target.uid,
+      status: 'charmed',
+      untilTick: until,
+      source: owner.uid,
+    });
+  }
+
+  /** A unit changed sides: it drops its target and charge, and its new allies stop fighting it. */
+  turned(u: Unit): void {
+    u.target = null;
+    u.charge = null;
+    u.taunt = null;
+    for (const o of this.units) {
+      if (o.target === u && o.team === u.team) o.target = null;
+      if (o.taunt?.by === u && o.team === u.team) o.taunt = null;
+    }
+  }
+
+  /** The target's buffs (statuses its own side gave it) move to the owner, with the time they have left. */
+  stealBuffs(owner: Unit, target: Unit): void {
+    if (!target.alive || !owner.alive) return;
+    const side = (u: Unit): Team => u.charm?.home ?? u.team;
+    const theirs = side(target);
+    const taken = target.statuses.filter((s) => {
+      const src = this.units.find((x) => x.uid === s.source);
+      return s.stats !== undefined && src !== undefined && side(src) === theirs;
+    });
+    if (taken.length === 0) return;
+    for (const s of taken) this.removeStatus(target, s);
+    this.recompute(target);
+    for (const s of taken) {
+      const left = s.until === null ? undefined : Math.max(1, s.until - this.tick) / this.tps;
+      this.applyBuff(owner, owner, {
+        id: s.id,
+        stacking: 'refresh',
+        ...(s.stats ? { stats: s.stats } : {}),
+        ...(left !== undefined ? { durationSec: left } : {}),
+        ...(s.charges !== null ? { charges: s.charges } : {}),
+        ...(s.regs.length ? { triggers: s.regs.map((r) => r.te) } : {}),
+      });
+    }
   }
 
   removeStatus(u: Unit, s: StatusInst): void {

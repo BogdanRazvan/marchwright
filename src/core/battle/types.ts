@@ -119,7 +119,7 @@ export type BattleEvent =
       readonly uid: BattleUid;
       readonly untilTick: number;
       readonly hits: number;
-      readonly look: 'pile' | 'phylactery' | 'stone';
+      readonly look: 'pile' | 'phylactery';
     }
   /** A plague corpse burst (spec 0052), spreading its poison to the units around it. */
   | { readonly type: 'plagueBurst'; readonly tick: number; readonly uid: BattleUid }

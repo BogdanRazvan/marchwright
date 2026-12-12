@@ -36,6 +36,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   sand: ['#f6e2b0', '#e0bd7a', '#b08a4e', '#74582e'],
   turquoise: ['#8ee6e0', '#2fb2b0', '#1a7a80', '#0e4650'],
   camel: ['#e8c48c', '#c89a5c', '#96703c', '#5e4422'],
+  /** The Grand Vizier's line: a court plum. */
+  plum: ['#b07ac8', '#7a4a98', '#53306c', '#321c44'],
   umber: ['#8a6e50', '#5e4a36', '#3a2c20'],
   linen: ['#f2ead6', '#d8d0bc', '#a89e86', '#6e6656'],
   ember: ['#ffd08a', '#ff6a2a', '#b03a10'],

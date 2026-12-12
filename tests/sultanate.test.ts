@@ -199,37 +199,59 @@ describe('the Djinn Binder line', () => {
   });
 });
 
-describe('the Sphinx line', () => {
-  const mage = (x: number, y: number) =>
-    setup('t_caster', x, y, {
-      ...still,
-      bonus: { flat: { moveSpeed: -100, maxMana: 950, startingMana: 500 } },
-    });
+describe('the Grand Vizier line', () => {
+  // Full mana at the start, standing still.
+  const ready = { bonus: { flat: { moveSpeed: -100, startingMana: 120 } } };
+  const turnedIn = (unit: string, enemy: BattleUnitSetup[]) => {
+    const r = fight([setup(unit, 3, 4, ready)], enemy);
+    const strong = eventsOf(r, 'unitSpawned').find((e) => e.team === 'enemy' && e.def !== 't_dummy')!.uid;
+    const on = eventsOf(r, 'statusApplied').find((e) => e.status === 'charmed' && e.uid === strong);
+    const off = eventsOf(r, 'statusEnded').find((e) => e.status === 'charmed' && e.uid === strong);
+    return { r, strong, on, off };
+  };
 
-  it('Riddle: drains all the mana of the enemy holding the most, every 8 seconds', () => {
-    const r = fight([setup('sphinx', 3, 6, still)], [mage(0, 0), mage(7, 0)]);
-    const drained = eventsOf(r, 'mana').filter((e) => e.mana === 0 && e.tick === 8 * tps);
-    expect(drained).toHaveLength(1);
-    const r2 = fight([setup('great_sphinx', 3, 6, still)], [mage(0, 0), mage(7, 0)]);
-    expect(eventsOf(r2, 'mana').filter((e) => e.mana === 0 && e.tick === 8 * tps)).toHaveLength(2);
+  it('Whispered Command: the strongest enemy fights for him for 3 seconds, then goes back', () => {
+    // The stalker can move, so once turned it walks to its old ally.
+    const { r, strong, on, off } = turnedIn('grand_vizier', [dummy(1, 1), setup('dune_stalker', 2, 1)]);
+    expect(on).toBeDefined();
+    expect(off!.tick - on!.tick).toBe(3 * tps);
+    // While turned it attacks its old side.
+    const dummyUid = uidOf(r, 't_dummy', 'enemy');
+    expect(
+      eventsOf(r, 'damage').some(
+        (e) => e.source === strong && e.target === dummyUid && e.tick > on!.tick && e.tick < off!.tick,
+      ),
+    ).toBe(true);
   });
 
-  it('Pounce: leaps onto the farthest enemy and stuns those beside her', () => {
-    const r = fight(
-      [setup('sphinx', 3, 7, { startingMana: 90 } as Partial<BattleUnitSetup>)],
-      [dummy(3, 5), dummy(3, 0)],
-    );
-    const far = eventsOf(r, 'unitSpawned')
-      .filter((e) => e.def === 't_dummy')
-      .find((e) => e.cell.y === 0)!.uid;
-    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stun' && e.uid === far)).toBe(true);
+  it('a turned unit does not keep a side in the fight', () => {
+    const r = fight([setup('grand_vizier', 3, 4, ready)], [setup('dune_stalker', 4, 1, still)]);
+    expect(r.winner).toBe('player');
+    expect(eventsOf(r, 'battleEnded')[0]!.tick).toBeLessThan(3 * tps);
   });
 
-  it('Eternal Sphinx: turns to stone at its first death', () => {
+  it("Shadow Vizier: takes the turned enemy's buffs", () => {
     const r = fight(
-      [setup('eternal_sphinx', 3, 5, { bonus: { pct: { maxHp: -95 } } })],
-      [setup('t_striker', 3, 4), setup('t_striker', 2, 4), setup('t_striker', 4, 4)],
+      [setup('shadow_vizier', 3, 4, ready)],
+      [setup('marshal', 3, 0, still), setup('horse_lord', 3, 1, still)],
     );
-    expect(eventsOf(r, 'collapsed')[0]?.look).toBe('stone');
+    const lord = uidOf(r, 'horse_lord', 'enemy');
+    const me = uidOf(r, 'shadow_vizier');
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'charmed' && e.uid === lord)).toBe(true);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'marshal_ward' && e.uid === me)).toBe(true);
+    expect(eventsOf(r, 'statusEnded').some((e) => e.status === 'marshal_ward' && e.uid === lord)).toBe(true);
+  });
+
+  it('Vizier of Night: the turned enemy stays turned', () => {
+    const { on, off } = turnedIn('vizier_of_night', [dummy(1, 1), setup('dune_stalker', 4, 1, still)]);
+    expect(on?.untilTick).toBeNull();
+    expect(off).toBeUndefined();
+  });
+
+  it('bosses and statues cannot be turned', () => {
+    const { on } = turnedIn('grand_vizier', [
+      setup('dune_stalker', 4, 1, { ...still, bonus: { flat: { hitsToBreak: 3 } } }),
+    ]);
+    expect(on).toBeUndefined();
   });
 });

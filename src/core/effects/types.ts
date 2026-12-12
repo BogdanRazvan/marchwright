@@ -102,8 +102,6 @@ export type TargetSelector =
   | { readonly kind: 'mostStars'; readonly team: TeamRel; readonly excludeSelf?: boolean }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
-  /** The `count` units holding the most mana, most first (spec 0114, the Sphinx's Riddle); none with 0. */
-  | { readonly kind: 'mostMana'; readonly team: TeamRel; readonly count: Scalar }
   | { readonly kind: 'all'; readonly team: TeamRel }
   | {
       readonly kind: 'nearestTo';
@@ -157,8 +155,13 @@ export type Effect =
    * a sand image): tops the count up to `attacks` instead of adding to it.
    */
   | { readonly type: 'block'; readonly attacks: Scalar; readonly refill?: boolean }
-  /** Take `pct`% of the target's max mana away (spec 0114, the Sphinx's Riddle). */
-  | { readonly type: 'drainMana'; readonly pct: Scalar }
+  /**
+   * The target fights for the owner's side for `durationSec`, or until it dies when 0 (spec 0114, the
+   * Grand Vizier). It does not keep either side in the fight. Bosses and statues are immune.
+   */
+  | { readonly type: 'charm'; readonly durationSec: Scalar }
+  /** The target's buffs (statuses its own side gave it) move to the owner, with the time they have left. */
+  | { readonly type: 'stealBuffs' }
   /**
    * A wall of sand (spec 0114, the Sand Warden): on the row in front of the owner, `width` cells wide
    * centred on it (0: the whole row), for `durationSec`. An enemy's ranged basic attack whose path crosses it

@@ -144,6 +144,7 @@ import {
   duneRunner,
   duneStalker,
   duneWarden,
+  grandVizier,
   highPriestess,
   horseLord,
   lampKeeper,
@@ -151,10 +152,11 @@ import {
   sandstormLord,
   sandWarden,
   sandWraith,
+  shadowVizier,
   solarOracle,
   sunPriestess,
+  vizierOfNight,
 } from './units/sultanate';
-import { eternalSphinx, greatSphinx, sphinx1 } from './units/sultanate_beasts';
 import { djinn, grandDjinn, lampDjinn } from './units/sultanate_djinn';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
@@ -313,9 +315,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   djinn,
   lamp_djinn: lampDjinn,
   grand_djinn: grandDjinn,
-  sphinx: sphinx1,
-  great_sphinx: greatSphinx,
-  eternal_sphinx: eternalSphinx,
+  grand_vizier: grandVizier,
+  shadow_vizier: shadowVizier,
+  vizier_of_night: vizierOfNight,
 };
 
 /**

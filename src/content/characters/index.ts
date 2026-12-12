@@ -165,9 +165,9 @@ import masterOfDjinn from './sultanate/master_of_djinn';
 import djinn from './sultanate/djinn';
 import lampDjinn from './sultanate/lamp_djinn';
 import grandDjinn from './sultanate/grand_djinn';
-import sphinx from './sultanate/sphinx';
-import greatSphinx from './sultanate/great_sphinx';
-import eternalSphinx from './sultanate/eternal_sphinx';
+import grandVizier from './sultanate/grand_vizier';
+import shadowVizier from './sultanate/shadow_vizier';
+import vizierOfNight from './sultanate/vizier_of_night';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -328,7 +328,7 @@ export const characters: readonly CharacterDef[] = [
   djinn,
   lampDjinn,
   grandDjinn,
-  sphinx,
-  greatSphinx,
-  eternalSphinx,
+  grandVizier,
+  shadowVizier,
+  vizierOfNight,
 ];

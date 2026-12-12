@@ -501,3 +501,88 @@ export const masterOfDjinn = humanoid({
     eyes: 'turquoise',
   },
 });
+
+// ---------- the Grand Vizier's line ----------
+
+/** A tall turban rising to a point, a jewel on its front, a long pointed beard. */
+const VIZIER = `
+    ......ee.....
+    .....effe....
+    ....efffe....
+    ...eefYffe...
+    ..eeffZfffe..
+    ..ffffffffff.
+    ..kkkkkkkkkk.
+    .kllllllllll.
+    .kllloolllol.
+    .klllllllll..
+    ..iiiiiiii...
+    ...iiiiii....
+    ....iiii.....
+    .....ii......
+    .....i.......
+  `;
+
+export const grandVizier = humanoid({
+  unit: 'grand_vizier',
+  build: 'robe',
+  weapon: 'staff',
+  style: 'spell',
+  head: VIZIER,
+  colours: {
+    armour: 'plum',
+    legs: 'sand',
+    feet: 'leather',
+    garb: 'plum',
+    trim: 'sand',
+    skin: 'skinTan',
+    hair: 'hairDark',
+    headwear: 'turquoise',
+    heapHead: 'turquoise',
+  },
+});
+
+export const shadowVizier = humanoid({
+  unit: 'shadow_vizier',
+  build: 'robe',
+  weapon: 'staff',
+  style: 'spell',
+  back: 'cape',
+  head: VIZIER.replace('    ...eefYffe...', '    ...eefYffe..Y'),
+  colours: {
+    armour: 'umber',
+    legs: 'plum',
+    feet: 'leather',
+    garb: 'umber',
+    trim: 'turquoise',
+    skin: 'skinTan',
+    hair: 'hairGrey',
+    headwear: 'plum',
+    heapHead: 'plum',
+    eyes: 'magic',
+  },
+});
+
+export const vizierOfNight = humanoid({
+  unit: 'vizier_of_night',
+  build: 'robe',
+  weapon: 'staff',
+  style: 'spell',
+  back: 'cape',
+  head: VIZIER.replace('    ......ee.....', '    .....YZY.....').replace(
+    '    .....effe....',
+    '    ....YeffeY...',
+  ),
+  colours: {
+    armour: 'gold',
+    legs: 'plum',
+    feet: 'leather',
+    garb: 'plum',
+    trim: 'gold',
+    skin: 'skinTan',
+    hair: 'linen',
+    headwear: 'sand',
+    heapHead: 'gold',
+    eyes: 'gold',
+  },
+});

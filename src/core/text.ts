@@ -98,8 +98,8 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'strike':
     case 'bomb':
       return round1(atLevel(e.delaySec, o.level));
-    case 'drainMana':
-      return `${round1(atLevel(e.pct, o.level))}%`;
+    case 'charm':
+      return round1(atLevel(e.durationSec, o.level));
     case 'untouchable':
     case 'chasm':
     case 'offering':
@@ -114,6 +114,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'extraAttack':
     case 'deathWard':
     case 'dropTarget':
+    case 'stealBuffs':
       return '';
   }
 }

@@ -152,7 +152,7 @@ export interface PassiveDef {
     readonly hits: Scalar;
     readonly sec: number;
     readonly hpPct: number;
-    readonly look: 'pile' | 'phylactery' | 'stone';
+    readonly look: 'pile' | 'phylactery';
   };
   readonly oath?: {
     readonly share: Scalar;

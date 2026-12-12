@@ -3930,3 +3930,26 @@ Seven factions spread the shop thinner, so the sim's bot fell from 26.8% to 16.8
 38, 41, 43, 45]`, act 2 `[24, 26, 28, 30, 32, 34, 37, 39, 41, 43, 45, 48, 51, 53, 55, 57, 60, 62, 64, 66, 69]` to
 `[22, 24, 25, 27, 29, 31, 34, 35, 37, 39, 41, 44, 46, 48, 50, 52, 55, 56, 58, 60, 63]`. At 5% lighter the bot won
 22.6%. Bot win rate over 500 runs: 26.8% before, 28.4% after.
+
+## Change: The Grand Vizier replaces the Sphinx (2026-12-12, spec 0114)
+
+The user swapped the Sphinx line out. The Grand Vizier (legendary Mystic) casts Whispered Command on the enemy
+with the most stars: it fights for the Sultanate for 3s. The Shadow Vizier also takes that enemy's buffs (4s), and
+the Vizier of Night keeps it turned until it dies. New engine effects: `charm` (bosses and statues immune; a
+turned unit keeps neither side in the fight) and `stealBuffs`. The `drainMana` effect, the `mostMana` target and
+the stone look went with the Sphinx. The djinn sprites became genies (bare chest, smoke tail, `spirit` build), and
+the camels got their own poses.
+
+Power against cost peers (`npm run power`), the first cut, then the final cut:
+
+| Unit            | First | Final |
+| --------------- | ----- | ----- |
+| Grand Vizier    | -0.69 | -0.13 |
+| Shadow Vizier   | -0.80 | -0.19 |
+| Vizier of Night | +0.46 | +0.10 |
+
+Sand Wraith HP and AD ×1.03 (it sat at -0.23). The Vizier of Night first sat under the 3★ uniques on the rarity
+ladder (+112% against +146%): the ladder boosts one reference unit and the charm takes an unboosted teammate.
+A bigger body (6680 HP, 334 AD) with a slower cast (maxMana 150 to 190) lifts it to +177% while it stays at +0.10
+against its peers. Ladder: -38%, +42%, +177%, no rarity break. `stars`: the Vizier links are +140% and +199%.
+Sandstorm 3.6% per slot. `sim`: 27.6% win rate. `match-model` rerun.
