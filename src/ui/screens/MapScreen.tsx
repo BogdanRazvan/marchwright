@@ -280,7 +280,7 @@ export function MapScreen() {
         {nodes.flatMap((n) =>
           Object.entries(n.tolls ?? {}).map(([c, t]) => {
             const child = map.nodes[c];
-            // A road you can take now says its toll on the place's name instead.
+            // A road you can take now gets its toll drawn over the places, below.
             if (!child || (n.id === current && open.has(c))) return null;
             const a = pos(n);
             const b = pos(child);
@@ -340,6 +340,15 @@ export function MapScreen() {
             </g>
           );
         })}
+        {/* The toll on a road you can take now: on top, so the big marks never cover it. */}
+        {hereNode &&
+          targets.map((n) => {
+            const t = tollTo(run, n.id);
+            if (!t) return null;
+            const a = pos(hereNode);
+            const b = pos(n);
+            return <TollMark key={`toll-now-${n.id}`} x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} toll={t} />;
+          })}
       </svg>
       {scene && (
         <svg
