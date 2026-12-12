@@ -750,7 +750,10 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
   const lightish = k.build === 'light' || k.build.startsWith('sumo');
   const heapId = k.build === 'robe' ? 'heap_robe' : lightish ? 'heap_light' : 'heap_plate';
   const heap = k.mount
-    ? [at(k.mount.hump ? 'camel_heap' : 'horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 2, lightish ? 80 : 77)]
+    ? [
+        at(k.mount.hump ? 'camel_heap' : 'horse_heap', HORSE_AT[0], HORSE_AT[1]),
+        at(heapId, 2, lightish ? 80 : 77),
+      ]
     : [at(heapId, k.build === 'robe' ? 12 : 10, lightish ? 51 : k.build === 'robe' ? 50 : 48)];
   // The tip of the weapon at contact, for the spark or shot.
   const tip: Record<Style, SpritePlacement[]> = {
