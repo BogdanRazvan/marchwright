@@ -13,6 +13,7 @@ import type {
   SpritePlacement,
   SpriteRole,
 } from '../types';
+import { CAMEL_LIFT, CAMEL_PARTS } from './camel';
 import { HORSE_PARTS } from './horse';
 import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
@@ -562,21 +563,6 @@ interface P {
  * rider seated on the saddle, following the horse's back.
  */
 const HORSE_AT = [12, 33] as const;
-/** Where a camel's hump sits, behind and under the rider (spec 0114). */
-const CAMEL_HUMP = [22, 43] as const;
-const CAMEL_HUMP_PART: SpritePart = part(
-  'camel_hump',
-  `
-  ......cccc......
-  ....ccccdddd....
-  ...cccddddddp...
-  ..ccdddddddddp..
-  .ccddddddddddpq.
-  ccdddddddddddpqq
-  cdddddddddddppqq
-  dddddddddddpppqq
-`,
-);
 /** How far the horse's back rises (negative) or falls in each gallop phase. */
 const GALLOP_LIFT = [0, 0, -1, -1, -1, -2, -1, 0] as const;
 const RIDER = { dx: 15, dy: 7, leg: [37, 51], cloth: [31, 50] } as const;
@@ -598,7 +584,7 @@ function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => Spri
   return (p: P = {}) => {
     const legs = p.legs ?? 'legs';
     const gait = p.gait;
-    const [horse, bob] =
+    const [horse, gaitBob] =
       gait !== undefined
         ? ([`horse_g${gait + 1}`, GALLOP_LIFT[gait] ?? 0] as const)
         : legs === 'legs_stride' && p.flip
@@ -609,6 +595,9 @@ function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => Spri
     const { run: _run, ...seat } = p;
     const rider = stand({ ...seat, legs: 'legs', flip: false });
     const legIndex = rider.findIndex((q) => q.part === 'legs');
+    // A camel (spec 0114) carries the saddle on its hump, higher than a horse's back.
+    const camel = k.mount?.hump === true;
+    const bob = gaitBob - (camel ? CAMEL_LIFT : 0);
     const seatY = RIDER.dy + SEAT[k.build] + bob;
     const seated = rider
       .filter((q, i) => i !== legIndex && q.part !== 'cape_inner' && q.part !== 'pelt_inner')
@@ -624,9 +613,7 @@ function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => Spri
     seated.splice(torsoIndex + 1, 0, leg);
     // A cape is behind the rider but over the horse's back.
     return [
-      at(horse, HORSE_AT[0], HORSE_AT[1]),
-      // A camel (spec 0114): the horse's frame with a hump under the saddle.
-      ...(k.mount?.hump ? [at('camel_hump', CAMEL_HUMP[0], CAMEL_HUMP[1] + bob)] : []),
+      at(camel ? horse.replace('horse_', 'camel_') : horse, HORSE_AT[0], HORSE_AT[1]),
       at('horse_cloth', RIDER.cloth[0], RIDER.cloth[1] + bob),
       ...seated,
     ];
@@ -763,7 +750,7 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
   const lightish = k.build === 'light' || k.build.startsWith('sumo');
   const heapId = k.build === 'robe' ? 'heap_robe' : lightish ? 'heap_light' : 'heap_plate';
   const heap = k.mount
-    ? [at('horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 2, lightish ? 80 : 77)]
+    ? [at(k.mount.hump ? 'camel_heap' : 'horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 2, lightish ? 80 : 77)]
     : [at(heapId, k.build === 'robe' ? 12 : 10, lightish ? 51 : k.build === 'robe' ? 50 : 48)];
   // The tip of the weapon at contact, for the spark or shot.
   const tip: Record<Style, SpritePlacement[]> = {
@@ -1091,7 +1078,7 @@ export function humanoid(k: KitUnit): SpriteDef {
         }
       : kitKeys(k.colours),
     parts: m
-      ? [...KIT_PARTS, ...extra, ...HORSE_PARTS, ...(m.hump ? [CAMEL_HUMP_PART] : []), head]
+      ? [...KIT_PARTS, ...extra, ...HORSE_PARTS, ...(m.hump ? CAMEL_PARTS : []), head]
       : [...KIT_PARTS, ...extra, head],
     size: m ? { w: 120, h: 90 + room } : { w: 88, h: 60 + room },
     anchor: m ? { x: 48, y: 86 + room } : { x: 26, y: 58 + room },

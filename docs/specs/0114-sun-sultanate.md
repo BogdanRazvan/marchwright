@@ -38,8 +38,9 @@ Each keeps its line's skill and passive and adds the one twist listed. A 3 star 
   `everyN: 3` and `everyNAt` 1, 2, 0 take turns.
 - **R5 (Noon)** `passive.overflowShieldSec` turns a heal's overflow into a shield that lasts that long.
 - **R6 (stone)** `reassemble.look: 'stone'` shows the fallen unit as a stone statue ("Turned to stone").
-- **R7 (camels)** A rider's mount may carry a hump (`mount.hump`): the camel is the horse frame with a hump
-  and its own coats. It counts as a Sultanate mark, and the Templars' "on horseback" mark leaves camels out.
+- **R7 (camels)** A rider's mount may be a camel (`mount.hump`). `src/art/sprites/kit/camel.ts` builds each
+  camel pose from the horse's: no mane, a long curved neck and small head, a hump under a raised saddle, a
+  short tufted tail. The first build only put a hump on the horse, which still read as a horse. It counts as a Sultanate mark, and the Templars' "on horseback" mark leaves camels out.
 - **R8 (team triggers)** A `teamOnce` trait trigger moves to the first living ally when the unit carrying it
   dies. Before this, the Sandstorm stopped when its host fell.
 
@@ -49,7 +50,7 @@ Each keeps its line's skill and passive and adds the one twist listed. A 3 star 
 - Assumed: Sunflare heals the single most hurt ally, not a row of allies.
 - Assumed: the Horse Lord's "cone" is the target and every enemy beside it.
 - Assumed: the Dune Warden's slow lands on shooters the wall stops, not on everyone near it.
-- Assumed: the camel is the horse frame with a hump, not a new rig.
+- Assumed: the camel moves with the horse's gait (its poses come from the horse's), not a gait of its own.
 - Assumed: both acts' enemy budgets are cut 9%. A pool of seven factions makes merges rarer for the player;
   numbers in `docs/PLAN.md`.
 
