@@ -12,6 +12,7 @@ import { addMods } from '../scalar';
 import type { StatMods } from '../stats';
 import { unitValue } from '../units';
 import { localFloor } from './acts';
+import { healthLoss } from './loss';
 import { type Draft, fail } from './draft';
 import { generateEnemies } from './enemies';
 import { itemPool, playerUnitPool, rollUnitOffer } from './offers';
@@ -314,6 +315,11 @@ export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event
     r,
     node ? bribePrice(ctx, node) : 1,
     node ? Math.round(winGold(ctx, node) * ctx.config.places.encounter.fightMult) : 0,
+    node
+      ? healthLoss(ctx, s, ph.node, {
+          stats: r.members.map((m) => ({ team: 'enemy' as const, survived: true, def: m.def })),
+        }).total
+      : 0,
   );
 }
 
@@ -463,6 +469,7 @@ function bandChoices(
   r: Extract<PlaceRoll, { kind: 'band' }>,
   bribe: number,
   fightGold: number,
+  fightLoss: number,
 ): EventChoice[] {
   const e = ctx.config.places.encounter;
   const band = ctx.content.db.bands[r.band];
@@ -499,6 +506,8 @@ function bandChoices(
       label: `Fight the band: ${e.fightMult}× a battle’s pay if you win`,
       result: 'The band scatters and leaves its purse behind.',
       lostResult: 'The band drives you off the road.',
+      // A lost band fight costs health like a lost battle: at most, with the whole band left standing.
+      ...(fightLoss > 0 ? { risk: `If you lose: up to ${fightLoss} health` } : {}),
       reward: { gold: fightGold },
       outcomes: [{ kind: 'fight', context: 'encounter' }],
     },

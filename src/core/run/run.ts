@@ -1,6 +1,6 @@
 import { simulate } from '../battle/simulate';
 import { BOARD_W } from '../board';
-import type { BattleInput, BattleResult, BattleUnitSetup } from '../battle/types';
+import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { TerrainGrid } from '../terrain';
 import type { GameCtx } from '../context';
 import type { ActDef, EventChoice, EventOutcome, Omen } from '../defs';
@@ -9,7 +9,10 @@ import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/gener
 import { addSites } from '../map/sites';
 import { addDetours } from '../map/detours';
 import { choices, enterGate, isLord, leaveSite, lordItem, marchFloor, scoutSite, siteEvents } from './sites';
-import { actFloorOffset, localFloor } from './acts';
+import { actFloorOffset } from './acts';
+import { healthLoss } from './loss';
+
+export { healthLoss };
 import type { MapGraph, MapNode, Toll } from '../map/types';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';
@@ -74,7 +77,6 @@ import {
   type BattleContext,
   type BattleReward,
   type DetourResult,
-  type HealthLoss,
   type EventResult,
   type HeldOmen,
   MINIGAME_CONTEXTS,
@@ -96,35 +98,6 @@ export function eventChoiceBlocked(ctx: GameCtx, s: RunState, choice: EventChoic
 /** Health an event choice takes (0 when it takes none). */
 export function eventHealthCost(choice: EventChoice): number {
   return healthCost(choice);
-}
-
-/**
- * What losing this fight costs (spec 0059 step 1): the floor's base plus `perStar` for each enemy star
- * still standing, times the elite multiplier, rounded up. A boss loss in 'endRun' mode takes it all.
- */
-export function healthLoss(
-  ctx: GameCtx,
-  s: Pick<RunState, 'act' | 'health' | 'map'>,
-  nodeId: NodeId,
-  result: Pick<BattleResult, 'stats'>,
-): HealthLoss {
-  const node = s.map.nodes[nodeId];
-  if (!node) fail('Unknown node');
-  const loss = ctx.config.run.loss;
-  const actId = ctx.content.db.acts[s.act]?.id ?? '';
-  const floor = Math.max(1, localFloor(ctx, actId, node.floor));
-  const table = loss.floorBase;
-  const base = (table[floor - 1] ?? table[table.length - 1] ?? 0) + loss.actAdd * s.act;
-  const stars = result.stats.reduce(
-    (n, u) => (u.team === 'enemy' && u.survived ? n + (ctx.content.db.units[u.def]?.stars ?? 1) : n),
-    0,
-  );
-  const mult = node.type === 'elite' ? loss.eliteMult : 1;
-  const total =
-    node.type === 'boss' && loss.boss === 'endRun'
-      ? s.health
-      : Math.ceil((base + loss.perStar * stars) * mult);
-  return { base, stars, perStar: loss.perStar, mult, total };
 }
 
 export function currentAct(ctx: GameCtx, s: RunState): ActDef {

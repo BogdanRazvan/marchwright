@@ -231,7 +231,8 @@ function Outcome({
         <Icon name="heart" size={18} /> {spoils.health} health
       </span>,
     );
-  if (lost && choice.risk)
+  // A health risk is already counted above, in what it took; any other (wounds) is named here.
+  if (lost && choice.risk && !spoils?.health)
     cost.push(
       <span key="wound" className="hand-reward-v">
         <Icon name="wound" size={18} />{' '}

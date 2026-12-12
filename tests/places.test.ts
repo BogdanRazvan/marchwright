@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NodeType } from '../src/core/defs';
 import { bribePrice, choiceBlocked, duelSide, eventChoices, pickable, winGold } from '../src/core/run/places';
-import { applyAction, newRun } from '../src/core/run/run';
+import { applyAction, healthLoss, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
 import type { OwnedUnit, PlaceRoll, PlayerAction, RunState } from '../src/core/run/types';
 import { botStep, playRun } from '../src/tools/bot';
@@ -368,6 +368,20 @@ describe('encounters (AC-2.4)', () => {
     });
     expect(join?.reward).toEqual({ unit: 'raider' });
     expect(labels(meet('sellsword_company', [board(1, 'squire', 3)]))).toHaveLength(4);
+  });
+
+  it('the fight names what a loss costs: the health of a lost battle with the whole band standing', () => {
+    const s = meet('northmen_raiders', [board(1, 'squire', 3)]);
+    if (s.phase.kind !== 'event') throw new Error('expected the band');
+    const fight = eventChoices(ctx, s, s.phase)[2];
+    const worst = healthLoss(ctx, s, s.phase.node, {
+      stats: [
+        { team: 'enemy', survived: true, def: 'squire' },
+        { team: 'enemy', survived: true, def: 'raider' },
+      ],
+    }).total;
+    expect(worst).toBeGreaterThan(0);
+    expect(fight?.risk).toBe(`If you lose: up to ${worst} health`);
   });
 
   it('always offers duel, bribe and fight; join only for join bands; trade only for trade bands', () => {
