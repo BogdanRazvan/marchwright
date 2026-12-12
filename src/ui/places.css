@@ -265,6 +265,27 @@
   border: 2px solid rgba(90, 60, 30, 0.45);
   box-shadow: none;
 }
+/* Seven fighters a band: narrower tiles whose names wrap (the button's nowrap ran them together). */
+.btn.wager-side {
+  white-space: normal;
+}
+.btn.wager-side .place-row {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.btn.wager-side .place-unit {
+  flex: none;
+  width: 92px;
+  padding: 14px 2px 4px;
+}
+.btn.wager-side .place-unit figcaption b {
+  font-size: 14px;
+  line-height: 1.05;
+  min-height: 2.1em;
+  display: flex;
+  align-items: flex-end;
+}
 .btn.wager-side.on,
 .btn.place-pick-unit.on {
   border-color: var(--surface-inkRed);
