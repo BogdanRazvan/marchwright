@@ -161,14 +161,6 @@ export function MapScreen() {
   const look = markStyle(run.seed);
   const targets = nodes.filter((n) => open.has(n.id)).sort((a, b) => pos(a).y - pos(b).y);
   const hereNode = nodes.find((n) => n.id === current);
-  // A choice with another close below it: its name moves to its left, or above it when you stand there.
-  const crowded = (n: MapNode): boolean =>
-    targets.some((o) => {
-      const dy = pos(o).y - pos(n).y;
-      return dy > 0 && dy < 190 && Math.abs(pos(o).x - pos(n).x) < 130;
-    });
-  const nameAt = (n: MapNode): 'below' | 'left' | 'above' =>
-    !crowded(n) ? 'below' : hereNode && Math.abs(pos(hereNode).y - pos(n).y) < 60 ? 'above' : 'left';
   const roadState = (from: string, to: string): string => {
     // The spur into a gate you took counts as walked (spec 0071).
     const walked = visited.has(from) && (visited.has(to) || taken.has(to));
@@ -297,7 +289,7 @@ export function MapScreen() {
         )}
         {hereNode &&
           targets.map((n) => <MarkRoad key={`road-${n.id}`} look={look} a={pos(hereNode)} b={pos(n)} />)}
-        {/* The places you can march to come last, so nothing covers them or their names. */}
+        {/* The places you can march to come last, so nothing covers them. */}
         {[...nodes.filter((n) => !open.has(n.id)), ...targets].map((n) => {
           const p = pos(n);
           const canGo = open.has(n.id);
@@ -320,14 +312,7 @@ export function MapScreen() {
                 : {})}
             >
               {canGo ? (
-                <MarkPlace
-                  look={look}
-                  id={n.id}
-                  type={n.type}
-                  name={nodeLabel[n.type] ?? n.type}
-                  cost={tollTo(run, n.id) ? `−${tollLabel(tollTo(run, n.id) as Toll)}` : null}
-                  at={nameAt(n)}
-                />
+                <MarkPlace look={look} id={n.id} type={n.type} />
               ) : (
                 <PaperPlace id={n.id} type={n.type} r={r} raised={done} />
               )}

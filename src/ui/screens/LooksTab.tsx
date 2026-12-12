@@ -5,7 +5,6 @@
 import { useMemo } from 'react';
 import { actNodes, newRun, type GameCtx, type MapNode, type RunState } from '../../core';
 import { MarkDefs, MarkPlace, MarkRoad } from '../components/MapMarks';
-import { nodeLabel } from '../format';
 import { H0, placeAt, sceneryInput, W0 } from '../mapLand';
 import { MARK_STYLES, runWithLook, type MarkStyle } from '../mapMarks';
 import { roadPath } from '../mapRoads';
@@ -60,7 +59,7 @@ function LookPreview({ look, view }: { look: MarkStyle; view: ReturnType<typeof 
             className={`map-node ${n === here ? 'done' : open.includes(n) ? 'open' : ''}`}
           >
             {open.includes(n) ? (
-              <MarkPlace look={look} id={n.id} type={n.type} name={nodeLabel[n.type] ?? n.type} at="below" />
+              <MarkPlace look={look} id={n.id} type={n.type} />
             ) : (
               <PaperPlace
                 id={n.id}
