@@ -856,7 +856,7 @@ export const events: Record<string, EventDef> = {
         outcomes: [{ kind: 'sellPicked', bonus: 4 }],
       },
       {
-        label: 'Buy a risen (6 gold): gain a random 2-cost Barrow Host unit',
+        label: 'Hire a risen (6 gold): gain a random 2-cost Barrow Host unit',
         result: 'It shuffles after you, quiet and tireless.',
         requires: { gold: 6 },
         outcomes: [gold(-6), { kind: 'randomUnit', cost: 2, trait: 'barrow' }],

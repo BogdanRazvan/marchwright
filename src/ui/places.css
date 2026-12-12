@@ -916,6 +916,10 @@
   border-color: rgba(142, 46, 28, 0.35);
   background: #fbefe6;
 }
+.hand-tag.cost {
+  color: #b3261e;
+  border-color: rgba(179, 38, 30, 0.35);
+}
 .hand-tag .icon {
   flex: none;
 }

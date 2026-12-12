@@ -51,6 +51,11 @@ export function ChoiceHand({
       <div className="hand" role="group" aria-label="Your choices" onPointerMove={wake} onFocus={wake}>
         {choices.map((c, i) => {
           const card = choiceCard(c);
+          // A gold or health tag the choice takes from you: says so, in red, so it never reads as a gain.
+          const paid = (note: string): boolean =>
+            (/gold/.test(note) &&
+              (c.pay !== undefined || c.outcomes.some((o) => o.kind === 'gold' && o.amount < 0))) ||
+            (/health/.test(note) && c.outcomes.some((o) => o.kind === 'health' && o.amount < 0));
           // "Take the Phoenix Plume" or "Take 12 gold" over a "You get" box that shows the same: no title.
           const got = c.reward?.item ? db.items[c.reward.item]?.name : undefined;
           const echo =
@@ -159,16 +164,16 @@ export function ChoiceHand({
                       ) : null,
                     )}
                     {card.note && !(need && /on your board/.test(card.note)) && (
-                      <span className="hand-tag">
+                      <span className={`hand-tag ${paid(card.note) ? 'cost' : ''}`}>
                         {/gold/.test(card.note) && <Icon name="coin" size={15} className="hand-coin" />}
                         {/health/.test(card.note) && <Icon name="heart" size={15} />}
-                        {card.note}
+                        {paid(card.note) ? `You pay ${card.note}` : card.note}
                       </span>
                     )}
                     {c.pay !== undefined && !card.note?.includes(`${c.pay} gold`) && (
-                      <span className="hand-tag">
+                      <span className="hand-tag cost">
                         <Icon name="coin" size={15} className="hand-coin" />
-                        {c.pay} gold
+                        You pay {c.pay} gold
                       </span>
                     )}
                   </span>
