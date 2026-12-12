@@ -146,6 +146,28 @@ import masterBombardier from './dwarves/master_bombardier';
 import siegewright from './dwarves/siegewright';
 import doomcannon from './dwarves/doomcannon';
 import dwarfCannon from './dwarves/dwarf_cannon';
+// The Sun Sultanate (spec 0114).
+import duneRunner from './sultanate/dune_runner';
+import duneStalker from './sultanate/dune_stalker';
+import sandWraith from './sultanate/sand_wraith';
+import camelArcher from './sultanate/camel_archer';
+import duneRider from './sultanate/dune_rider';
+import horseLord from './sultanate/horse_lord';
+import sunPriestess from './sultanate/sun_priestess';
+import solarOracle from './sultanate/solar_oracle';
+import highPriestess from './sultanate/high_priestess';
+import sandWarden from './sultanate/sand_warden';
+import duneWarden from './sultanate/dune_warden';
+import sandstormLord from './sultanate/sandstorm_lord';
+import djinnBinder from './sultanate/djinn_binder';
+import lampKeeper from './sultanate/lamp_keeper';
+import masterOfDjinn from './sultanate/master_of_djinn';
+import djinn from './sultanate/djinn';
+import lampDjinn from './sultanate/lamp_djinn';
+import grandDjinn from './sultanate/grand_djinn';
+import sphinx from './sultanate/sphinx';
+import greatSphinx from './sultanate/great_sphinx';
+import eternalSphinx from './sultanate/eternal_sphinx';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -288,4 +310,25 @@ export const characters: readonly CharacterDef[] = [
   siegewright,
   doomcannon,
   dwarfCannon,
+  duneRunner,
+  duneStalker,
+  sandWraith,
+  camelArcher,
+  duneRider,
+  horseLord,
+  sunPriestess,
+  solarOracle,
+  highPriestess,
+  sandWarden,
+  duneWarden,
+  sandstormLord,
+  djinnBinder,
+  lampKeeper,
+  masterOfDjinn,
+  djinn,
+  lampDjinn,
+  grandDjinn,
+  sphinx,
+  greatSphinx,
+  eternalSphinx,
 ];

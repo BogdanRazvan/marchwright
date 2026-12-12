@@ -122,9 +122,10 @@ describe('turning back (spec 0071 AC-9, AC-10)', () => {
 
 describe('a site walked by the bot (spec 0071 AC-4, AC-5, AC-7, AC-13)', () => {
   it('goes to the lord and back, the march unmoved and the lord paying an item a tier up', () => {
+    // 80 seeds (spec 0114): the bot beats few site lords, and a bigger pool reshuffles its runs.
     let walked = 0;
     let lordsWon = 0;
-    for (let seed = 1; seed <= 20; seed++) {
+    for (let seed = 1; seed <= 80; seed++) {
       const got = botIntoSite(seed);
       if (!got) continue;
       walked++;

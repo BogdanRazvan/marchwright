@@ -32,6 +32,10 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   sylvan: ['#a8dc7a', '#62a548', '#3a7038', '#1f4428'],
   // The Deepforge Dwarves' brass, theirs alone (spec 0112).
   brass: ['#f2c98a', '#c9853e', '#8a5324', '#4f2e14'],
+  /** The Sun Sultanate (spec 0114): desert robes, turquoise trim and a camel's coat. */
+  sand: ['#f6e2b0', '#e0bd7a', '#b08a4e', '#74582e'],
+  turquoise: ['#8ee6e0', '#2fb2b0', '#1a7a80', '#0e4650'],
+  camel: ['#e8c48c', '#c89a5c', '#96703c', '#5e4422'],
   umber: ['#8a6e50', '#5e4a36', '#3a2c20'],
   linen: ['#f2ead6', '#d8d0bc', '#a89e86', '#6e6656'],
   ember: ['#ffd08a', '#ff6a2a', '#b03a10'],

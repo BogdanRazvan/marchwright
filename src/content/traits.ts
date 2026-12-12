@@ -182,6 +182,39 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Sun Sultanate (spec 0114): the desert fights for them.
+  sultanate: {
+    id: 'sultanate',
+    kind: 'faction',
+    name: 'Sun Sultanate',
+    blurb: 'Out of the sun and the sand: you cannot hit what you cannot see.',
+    thresholds: [
+      tier({
+        count: 4,
+        appliesTo: 'allAllies',
+        description:
+          'Every [time:{0.intervalSec}s] a sandstorm sweeps the enemy: each one [stun:misses {0.0.0.buff.stats.flat.missChance%} more] for [time:{0.0.0.buff.durationSec}s].',
+        triggers: [
+          {
+            trigger: 'onInterval',
+            intervalSec: 5,
+            teamOnce: true,
+            steps: [
+              {
+                target: { kind: 'all', team: 'enemies' },
+                effects: [
+                  {
+                    type: 'buff',
+                    buff: { id: 'sandstorm', durationSec: 4, stats: { flat: { missChance: 0.5 } }, stacking: 'refresh' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',

@@ -47,7 +47,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
       },
       { label: 'a crossbow or a lance', test: (k) => k.weapon === 'xbow' || k.weapon === 'lance' },
       { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
-      { label: 'on horseback', test: (k) => k.mounted },
+      { label: 'on horseback', test: (k) => k.mounted && !k.camel },
       { label: 'templar gold trim', test: wears('trimTemplars') },
       {
         label: 'a prayer book in the bare hand',
@@ -136,6 +136,22 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  sultanate: {
+    signature: 'Sand, sun and turquoise',
+    wears:
+      'Flowing sand coloured robes and wraps, turquoise trim and sashes, gold at the throat and on the turban, a veil over the face of the riders and runners. Scimitars, bows from camelback, sun staves.',
+    marks: [
+      { label: 'desert sand robes', test: wears('sand') },
+      { label: 'sultanate turquoise', test: wears('turquoise') },
+      { label: 'on a camel', test: (k) => k.camel },
+    ],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'plate armour', test: (k) => k.build === 'plate' },
+      { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
@@ -144,6 +160,9 @@ export const HAND_DRAWN: ReadonlySet<string> = new Set([
   'marshal',
   'wild_boar',
   'oakheart',
+  'sphinx',
+  'great_sphinx',
+  'eternal_sphinx',
   'elder_oak',
   'world_tree',
   'oak_sapling',

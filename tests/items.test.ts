@@ -241,7 +241,7 @@ describe('faction bonuses', () => {
         .filter((t) => !t.id.startsWith('t_') && t.kind === kind)
         .map((t) => t.id)
         .sort();
-    expect(of('faction')).toEqual(['barrow', 'dwarves', 'elves', 'empire', 'northmen', 'templars']);
+    expect(of('faction')).toEqual(['barrow', 'dwarves', 'elves', 'empire', 'northmen', 'sultanate', 'templars']);
     expect(of('class')).toEqual(['blade', 'marksman', 'mystic', 'vanguard']);
   });
 

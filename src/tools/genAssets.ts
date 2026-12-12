@@ -120,6 +120,11 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('path', 'd="M10 54H90L78 66H62V76L76 90H24L38 76V66H26Z"', darken(c, 0.3), 2) +
     inkedLine('M50 48V30', lighten(c, 0.5), 6) +
     shape('rect', 'x="24" y="10" width="52" height="22" rx="4"', lighten(c, 0.25), 2),
+  // The Sun Sultanate (spec 0114): a rayed sun rising over two dunes.
+  sultanate: (c) =>
+    shape('polygon', `points="${starPoints(16, 50, 44, 40, 26, -Math.PI / 2)}"`, lighten(c, 0.2), 2) +
+    shape('circle', 'cx="50" cy="44" r="18"', lighten(c, 0.5), 2) +
+    shape('path', 'd="M6 90C22 64 40 62 58 78C70 66 84 66 94 90Z"', darken(c, 0.3), 2),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

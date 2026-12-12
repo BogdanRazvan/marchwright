@@ -87,6 +87,8 @@ export interface SpriteKitLook {
   readonly offhand: string | null;
   readonly back: string | null;
   readonly mounted: boolean;
+  /** Riding a camel (spec 0114), not a horse. */
+  readonly camel: boolean;
   /** Ramps of the armour, legs, garb, trim and headwear. */
   readonly ramps: {
     readonly armour: string;

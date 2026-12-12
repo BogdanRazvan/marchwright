@@ -21,7 +21,7 @@ describe('classes', () => {
           .map((u) => u.faction),
       );
       // The Northmen (spec 0033), the Barrow Host (spec 0050) the Elves and the Dwarves fill in their classes line by line.
-      const later = ['northmen', 'barrow', 'elves', 'dwarves'];
+      const later = ['northmen', 'barrow', 'elves', 'dwarves', 'sultanate'];
       expect([...factions].filter((f) => !later.includes(f)).sort(), c).toEqual(['empire', 'templars']);
     }
   });

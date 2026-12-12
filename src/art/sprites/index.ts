@@ -137,6 +137,27 @@ import { archlich } from './units/archlich';
 import { runeCarver } from './units/rune_carver';
 import { runemaster } from './units/runemaster';
 import { galdrElder } from './units/galdr_elder';
+import {
+  camelArcher,
+  djinn,
+  djinnBinder,
+  duneRider,
+  duneRunner,
+  duneStalker,
+  duneWarden,
+  grandDjinn,
+  highPriestess,
+  horseLord,
+  lampDjinn,
+  lampKeeper,
+  masterOfDjinn,
+  sandstormLord,
+  sandWarden,
+  sandWraith,
+  solarOracle,
+  sunPriestess,
+} from './units/sultanate';
+import { eternalSphinx, greatSphinx, sphinx1 } from './units/sultanate_beasts';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -276,6 +297,27 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   necromancer: necromancer,
   lich: lich,
   archlich: archlich,
+  dune_runner: duneRunner,
+  dune_stalker: duneStalker,
+  sand_wraith: sandWraith,
+  camel_archer: camelArcher,
+  dune_rider: duneRider,
+  horse_lord: horseLord,
+  sun_priestess: sunPriestess,
+  solar_oracle: solarOracle,
+  high_priestess: highPriestess,
+  sand_warden: sandWarden,
+  dune_warden: duneWarden,
+  sandstorm_lord: sandstormLord,
+  djinn_binder: djinnBinder,
+  lamp_keeper: lampKeeper,
+  master_of_djinn: masterOfDjinn,
+  djinn,
+  lamp_djinn: lampDjinn,
+  grand_djinn: grandDjinn,
+  sphinx: sphinx1,
+  great_sphinx: greatSphinx,
+  eternal_sphinx: eternalSphinx,
 };
 
 /**

@@ -94,7 +94,7 @@ export interface KitUnit {
   /** A dwarf (spec 0112): the body sits low over the legs, so he stands short and broad. */
   readonly stout?: true;
   /** A rider: the horse's coat and mane ramps. */
-  readonly mount?: { readonly coat: string; readonly mane: string };
+  readonly mount?: { readonly coat: string; readonly mane: string; readonly hump?: true };
   /** Ramps per letter group. */
   readonly colours: {
     readonly armour: string;
@@ -562,6 +562,21 @@ interface P {
  * rider seated on the saddle, following the horse's back.
  */
 const HORSE_AT = [12, 33] as const;
+/** Where a camel's hump sits, behind and under the rider (spec 0114). */
+const CAMEL_HUMP = [22, 43] as const;
+const CAMEL_HUMP_PART: SpritePart = part(
+  'camel_hump',
+  `
+  ......cccc......
+  ....ccccdddd....
+  ...cccddddddp...
+  ..ccdddddddddp..
+  .ccddddddddddpq.
+  ccdddddddddddpqq
+  cdddddddddddppqq
+  dddddddddddpppqq
+`,
+);
 /** How far the horse's back rises (negative) or falls in each gallop phase. */
 const GALLOP_LIFT = [0, 0, -1, -1, -1, -2, -1, 0] as const;
 const RIDER = { dx: 15, dy: 7, leg: [37, 51], cloth: [31, 50] } as const;
@@ -610,6 +625,8 @@ function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => Spri
     // A cape is behind the rider but over the horse's back.
     return [
       at(horse, HORSE_AT[0], HORSE_AT[1]),
+      // A camel (spec 0114): the horse's frame with a hump under the saddle.
+      ...(k.mount?.hump ? [at('camel_hump', CAMEL_HUMP[0], CAMEL_HUMP[1] + bob)] : []),
       at('horse_cloth', RIDER.cloth[0], RIDER.cloth[1] + bob),
       ...seated,
     ];
@@ -1042,6 +1059,7 @@ function kitLook(k: KitUnit): SpriteKitLook {
     offhand: k.offhand ?? null,
     back: k.back ?? null,
     mounted: k.mount !== undefined,
+    camel: k.mount?.hump === true,
     ramps: { armour: c.armour, legs: c.legs, garb: c.garb, trim: c.trim, headwear: c.headwear ?? null },
   };
 }
@@ -1072,7 +1090,9 @@ export function humanoid(k: KitUnit): SpriteDef {
           J: { ramp: m.mane, tone: len(m.mane) - 1 },
         }
       : kitKeys(k.colours),
-    parts: m ? [...KIT_PARTS, ...extra, ...HORSE_PARTS, head] : [...KIT_PARTS, ...extra, head],
+    parts: m
+      ? [...KIT_PARTS, ...extra, ...HORSE_PARTS, ...(m.hump ? [CAMEL_HUMP_PART] : []), head]
+      : [...KIT_PARTS, ...extra, head],
     size: m ? { w: 120, h: 90 + room } : { w: 88, h: 60 + room },
     anchor: m ? { x: 48, y: 86 + room } : { x: 26, y: 58 + room },
     anims: lift(animsFor(k, head.rows.length, held), room),

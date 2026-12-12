@@ -1,0 +1,235 @@
+import { describe, expect, it } from 'vitest';
+import { simulate, teamTraits } from '../src/core';
+import type { BattleInput, BattleUnitSetup } from '../src/core';
+import { ctx, eventsOf, setup, uidOf } from './helpers';
+
+/** The Sun Sultanate (spec 0114): the sandstorm and the six lines. */
+const still = { bonus: { flat: { moveSpeed: -100 } } };
+const tps = ctx.config.battle.ticksPerSecond;
+const fight = (player: BattleUnitSetup[], enemy: BattleUnitSetup[], extra: Partial<BattleInput> = {}) =>
+  simulate({ seed: 1, player, enemy, ...extra }, ctx);
+const dummy = (x = 3, y = 1) => setup('t_dummy', x, y, still);
+
+describe('the sandstorm', () => {
+  const four = [
+    setup('dune_runner', 1, 5),
+    setup('camel_archer', 2, 6),
+    setup('sun_priestess', 4, 6),
+    setup('sand_warden', 5, 5),
+  ];
+
+  it('comes with 4 Sultanate units, not with 3', () => {
+    const level = (ids: string[]) => teamTraits(ctx.content, ids).find((t) => t.trait === 'sultanate')?.level;
+    expect(level(['dune_runner', 'camel_archer', 'sun_priestess'])).toBe(-1);
+    expect(level(['dune_runner', 'camel_archer', 'sun_priestess', 'sand_warden'])).toBe(0);
+  });
+
+  it('blinds every enemy every 5 seconds, for 4', () => {
+    const storms = (player: BattleUnitSetup[]) =>
+      eventsOf(fight(player, [dummy(1, 1), dummy(5, 1)]), 'statusApplied').filter(
+        (e) => e.status === 'sandstorm',
+      );
+    expect(storms(four.slice(0, 3))).toHaveLength(0);
+    const s = storms(four);
+    expect(new Set(s.map((e) => e.uid)).size).toBe(2);
+    const first = s[0]!;
+    expect(first.tick).toBe(5 * tps);
+    expect(first.untilTick! - first.tick).toBe(4 * tps);
+  });
+
+  it('keeps blowing after the unit that carries it falls', () => {
+    // The Dune Runner is the first member, so it hosts the storm; it falls to the first blow.
+    const frail = setup('dune_runner', 3, 4, { bonus: { pct: { maxHp: -99 } } });
+    const r = fight([frail, ...four.slice(1)], [setup('t_striker', 3, 3, still), dummy(6, 1)]);
+    const died = eventsOf(r, 'unitDied').find((e) => e.uid === uidOf(r, 'dune_runner'))!;
+    expect(died.tick).toBeLessThan(5 * tps);
+    const later = eventsOf(r, 'statusApplied').filter((e) => e.status === 'sandstorm' && e.tick > died.tick);
+    expect(later.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the Dune Runner line', () => {
+  const blockedOn = (unit: string) => {
+    const r = fight(
+      [setup(unit, 3, 5, still)],
+      [setup('t_striker', 3, 4, { bonus: { flat: { maxHp: 100000 } } })],
+    );
+    const me = uidOf(r, unit);
+    return {
+      r,
+      me,
+      blocked: eventsOf(r, 'damage').filter((e) => e.target === me && e.cause === 'attack' && e.blocked),
+    };
+  };
+
+  it('Mirage: the first attack on him hits a sand image, and only the first', () => {
+    const { r, me, blocked } = blockedOn('dune_runner');
+    const hits = eventsOf(r, 'damage').filter((e) => e.target === me && e.cause === 'attack');
+    expect(hits[0]?.blocked).toBe(true);
+    expect(blocked).toHaveLength(1);
+  });
+
+  it('Dune Stalker: a new image every 8 seconds', () => {
+    expect(blockedOn('dune_stalker').blocked.length).toBeGreaterThan(1);
+  });
+
+  it('Sand Wraith: whoever strikes an image is taunted', () => {
+    const { r } = blockedOn('sand_wraith');
+    expect(
+      eventsOf(r, 'statusApplied').some(
+        (e) => e.status === 'taunt' && e.uid === uidOf(r, 't_striker', 'enemy'),
+      ),
+    ).toBe(true);
+  });
+
+  it('Dune Dash: dashes to the enemy with the least health and makes it bleed', () => {
+    const r = fight(
+      [setup('dune_runner', 0, 5, { startingMana: 60 } as Partial<BattleUnitSetup>)],
+      [
+        dummy(0, 4),
+        setup('t_striker', 7, 0, { ...still, bonus: { flat: { moveSpeed: -100, maxHp: -800 } } }),
+      ],
+    );
+    const weak = uidOf(r, 't_striker', 'enemy');
+    expect(eventsOf(r, 'statusApplied').some((e) => e.uid === weak && e.status === 'bleed')).toBe(true);
+  });
+});
+
+describe('the Camel Archer line', () => {
+  it('Hit and Run: falls back from his target every third hit', () => {
+    const r = fight([setup('camel_archer', 3, 5)], [setup('t_dummy', 3, 3)]);
+    const me = uidOf(r, 'camel_archer');
+    const back = eventsOf(r, 'unitMoved').filter((e) => e.uid === me && e.to.y > e.from.y);
+    expect(back.length).toBeGreaterThan(0);
+  });
+
+  it('Sand Volley blinds the enemies it hits', () => {
+    const r = fight([setup('camel_archer', 3, 7, still)], [dummy(2, 4), dummy(4, 4)]);
+    expect(eventsOf(r, 'statusApplied').filter((e) => e.status === 'blinded').length).toBeGreaterThan(0);
+  });
+
+  it('Dune Rider: the fall back looses a free shot', () => {
+    const r = fight([setup('dune_rider', 3, 5)], [setup('t_dummy', 3, 3)]);
+    const me = uidOf(r, 'dune_rider');
+    const atks = eventsOf(r, 'damage').filter((e) => e.source === me && e.cause === 'attack');
+    const r1 = fight([setup('camel_archer', 3, 5)], [setup('t_dummy', 3, 3)]);
+    const me1 = uidOf(r1, 'camel_archer');
+    const atks1 = eventsOf(r1, 'damage').filter((e) => e.source === me1 && e.cause === 'attack');
+    expect(atks.length).toBeGreaterThan(atks1.length);
+  });
+});
+
+describe('the Sun Priestess line', () => {
+  it('Sunflare burns the enemies on the ray, and Noon turns overhealing into a shield', () => {
+    const r = fight(
+      [setup('sun_priestess', 3, 7, { ...still }), setup('t_dummy', 4, 7)],
+      [dummy(3, 3), dummy(3, 2)],
+    );
+    const me = uidOf(r, 'sun_priestess');
+    const burnt = eventsOf(r, 'statusApplied').filter((e) => e.status === 'fire' && e.source === me);
+    expect(new Set(burnt.map((e) => e.uid)).size).toBe(2);
+    expect(eventsOf(r, 'shield').some((e) => e.source === me)).toBe(true);
+  });
+
+  it('Solar Oracle: the ray blinds', () => {
+    const r = fight([setup('solar_oracle', 3, 7, still)], [dummy(3, 3)]);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'blinded')).toBe(true);
+  });
+});
+
+describe('the Sand Warden line', () => {
+  const walled = (unit: string) =>
+    fight(
+      [
+        setup(unit, 3, 5, { bonus: { flat: { moveSpeed: -100, startingMana: 80 } } }),
+        setup('t_dummy', 3, 7, still),
+      ],
+      [setup('t_archer', 3, 1, { ...still, bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } })],
+    );
+
+  it('Sand Wall: enemy shots across it hit the sand', () => {
+    const r = walled('sand_warden');
+    const wall = eventsOf(r, 'wallRaised')[0];
+    expect(wall?.cells.map((c) => c.y)).toEqual([4, 4, 4]);
+    const archer = uidOf(r, 't_archer', 'enemy');
+    expect(eventsOf(r, 'damage').some((e) => e.source === archer && e.blocked && e.tick >= wall!.tick)).toBe(
+      true,
+    );
+  });
+
+  it('Shifting Sands: sinks out of reach every third attack he takes', () => {
+    const r = fight(
+      [setup('sand_warden', 3, 5, still)],
+      [setup('t_striker', 3, 4, { bonus: { flat: { maxHp: 100000 } } })],
+    );
+    expect(
+      eventsOf(r, 'statusApplied').some((e) => e.status === 'ethereal' && e.uid === uidOf(r, 'sand_warden')),
+    ).toBe(true);
+  });
+
+  it('Dune Warden: the shooter it stops slows down; the Sandstorm Lord walls the whole row', () => {
+    const r = walled('dune_warden');
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'sand_slow')).toBe(true);
+    expect(eventsOf(walled('sandstorm_lord'), 'wallRaised')[0]?.cells).toHaveLength(8);
+  });
+});
+
+describe('the Djinn Binder line', () => {
+  const cast = (unit: string) => fight([setup(unit, 3, 7, still)], [dummy(3, 3)]);
+
+  it('Bind calls one djinn, and grants the wishes in turn: haste, shield, then a blow', () => {
+    const r = cast('djinn_binder');
+    expect(eventsOf(r, 'unitSpawned').filter((e) => e.def === 'djinn')).toHaveLength(1);
+    const djinn = uidOf(r, 'djinn');
+    const haste = eventsOf(r, 'statusApplied').find((e) => e.status === 'wish_haste' && e.uid === djinn);
+    const shield = eventsOf(r, 'shield').find((e) => e.target === djinn);
+    const me = uidOf(r, 'djinn_binder');
+    const blow = eventsOf(r, 'damage').find((e) => e.source === me && e.cause !== 'attack' && e.amount > 0);
+    expect(haste && shield && blow).toBeTruthy();
+    expect(haste!.tick).toBeLessThan(shield!.tick);
+    expect(shield!.tick).toBeLessThan(blow!.tick);
+  });
+
+  it('Lamp Keeper: each wish makes the djinn stronger; the Master of Djinn calls two', () => {
+    const r = cast('lamp_keeper');
+    expect(eventsOf(r, 'statusApplied').filter((e) => e.status === 'lamp').length).toBeGreaterThan(1);
+    expect(
+      eventsOf(cast('master_of_djinn'), 'unitSpawned').filter((e) => e.def === 'grand_djinn'),
+    ).toHaveLength(2);
+  });
+});
+
+describe('the Sphinx line', () => {
+  const mage = (x: number, y: number) =>
+    setup('t_caster', x, y, {
+      ...still,
+      bonus: { flat: { moveSpeed: -100, maxMana: 950, startingMana: 500 } },
+    });
+
+  it('Riddle: drains all the mana of the enemy holding the most, every 8 seconds', () => {
+    const r = fight([setup('sphinx', 3, 6, still)], [mage(0, 0), mage(7, 0)]);
+    const drained = eventsOf(r, 'mana').filter((e) => e.mana === 0 && e.tick === 8 * tps);
+    expect(drained).toHaveLength(1);
+    const r2 = fight([setup('great_sphinx', 3, 6, still)], [mage(0, 0), mage(7, 0)]);
+    expect(eventsOf(r2, 'mana').filter((e) => e.mana === 0 && e.tick === 8 * tps)).toHaveLength(2);
+  });
+
+  it('Pounce: leaps onto the farthest enemy and stuns those beside her', () => {
+    const r = fight(
+      [setup('sphinx', 3, 7, { startingMana: 90 } as Partial<BattleUnitSetup>)],
+      [dummy(3, 5), dummy(3, 0)],
+    );
+    const far = eventsOf(r, 'unitSpawned')
+      .filter((e) => e.def === 't_dummy')
+      .find((e) => e.cell.y === 0)!.uid;
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'stun' && e.uid === far)).toBe(true);
+  });
+
+  it('Eternal Sphinx: turns to stone at its first death', () => {
+    const r = fight(
+      [setup('eternal_sphinx', 3, 5, { bonus: { pct: { maxHp: -95 } } })],
+      [setup('t_striker', 3, 4), setup('t_striker', 2, 4), setup('t_striker', 4, 4)],
+    );
+    expect(eventsOf(r, 'collapsed')[0]?.look).toBe('stone');
+  });
+});
