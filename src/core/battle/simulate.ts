@@ -265,6 +265,18 @@ interface Rune {
 
 type ChasmEffect = Extract<Effect, { type: 'chasm' }>;
 
+/** A wall of sand (spec 0114): enemy shots across it at its maker's allies hit the sand instead. */
+interface SandWall {
+  readonly id: number;
+  readonly owner: Unit;
+  readonly row: number;
+  readonly x0: number;
+  readonly x1: number;
+  readonly until: number;
+  readonly onBlock: readonly Effect[];
+  readonly depth: number;
+}
+
 /** A chasm in the ground (spec 0112). */
 interface Chasm {
   readonly id: number;
@@ -440,6 +452,7 @@ class Battle {
   /** Chasms open now (spec 0112), and the cells they cover. */
   chasms: Chasm[] = [];
   nextChasm = 1;
+  walls: SandWall[] = [];
   chasmCells = new Set<number>();
   /** The step before the one running killed one of its targets (spec 0052, Devour). */
   prevKilled = false;
@@ -1028,6 +1041,7 @@ class Battle {
     const pulse = this.sec(0.5);
     for (const r of this.runes.slice()) if (t >= r.until) this.burstRune(r);
     for (const c of this.chasms.slice()) if (t >= c.until) this.closeChasm(c);
+    for (const w of this.walls.slice()) if (t >= w.until || !w.owner.alive) this.dropWall(w);
     for (const u of this.units) {
       if (!u.alive) continue;
       // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
@@ -1169,6 +1183,7 @@ class Battle {
       this.emit({ type: 'statusEnded', tick: this.tick, uid: a.uid, status: 'stealth' });
     }
     if (victims.length === 0) return;
+    if (this.wallStops(a, s.aimed)) return;
     // A cursed shot misses outright, once for the whole shot.
     if (a.stats.missChance > 0 && this.rng.chance(a.stats.missChance)) {
       this.emit({ type: 'miss', tick: this.tick, uid: a.uid, target: s.aimed.uid });
@@ -1256,6 +1271,7 @@ class Battle {
         h.attacker.stealthUntil = -1;
         this.emit({ type: 'statusEnded', tick: this.tick, uid: h.attacker.uid, status: 'stealth' });
       }
+      if (this.wallStops(a, h.target)) continue;
       // A cursed attacker can miss outright: no damage, no on-hit procs, its onMiss fires.
       if (a.stats.missChance > 0 && this.rng.chance(a.stats.missChance)) {
         this.emit({ type: 'miss', tick: this.tick, uid: a.uid, target: h.target.uid });
@@ -2307,6 +2323,13 @@ class Battle {
         const best = this.nearestOf(owner, sel.ranged && ranged.length > 0 ? ranged : cands);
         return best ? [best] : [];
       }
+      case 'mostMana': {
+        const n = Math.max(0, Math.round(atLevel(sel.count, owner.level)));
+        return pick(sel.team)
+          .filter((u) => u !== owner && u.mana > 0)
+          .sort((a, b) => b.mana - a.mana || a.uid - b.uid)
+          .slice(0, n);
+      }
       case 'mostStars': {
         const cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
         if (cands.length === 0) return [];
@@ -2443,7 +2466,7 @@ class Battle {
       case 'block': {
         const n = Math.round(atLevel(e.attacks, owner.level));
         if (!target.alive || n <= 0) return 0;
-        target.blocks += n;
+        target.blocks = e.refill ? Math.max(target.blocks, n) : target.blocks + n;
         this.emit({
           type: 'statusApplied',
           tick: t,
@@ -2517,6 +2540,16 @@ class Battle {
       }
       case 'gainMana':
         this.gainMana(target, this.amount(owner, target, e.amount, pc, prevDamage));
+        return 0;
+      case 'drainMana':
+        if (target.alive && target.mana > 0)
+          this.setMana(
+            target,
+            Math.max(0, target.mana - (target.stats.maxMana * atLevel(e.pct, owner.level)) / 100),
+          );
+        return 0;
+      case 'sandWall':
+        this.raiseWall(owner, e, pc);
         return 0;
       case 'dash':
         this.dash(owner, target, pc);
@@ -2910,6 +2943,67 @@ class Battle {
     this.emit({ type: 'runeEnded', tick: this.tick, id: r.id, cell: r.cell, how });
   }
 
+  // ---------- sand walls (spec 0114) ----------
+
+  raiseWall(owner: Unit, e: Extract<Effect, { type: 'sandWall' }>, pc: ProcCtx): void {
+    if (!owner.alive) return;
+    const row = owner.cell.y + (owner.team === 'player' ? -1 : 1);
+    if (row < 0 || row >= BOARD_H) return;
+    const half = Math.floor(e.width / 2);
+    const x0 = e.width <= 0 ? 0 : Math.max(0, owner.cell.x - half);
+    const x1 = e.width <= 0 ? BOARD_W - 1 : Math.min(BOARD_W - 1, owner.cell.x + half);
+    // One wall per maker: a new one replaces the old.
+    for (const w of this.walls.filter((x) => x.owner === owner)) this.dropWall(w);
+    const w: SandWall = {
+      id: this.nextChasm++,
+      owner,
+      row,
+      x0,
+      x1,
+      until: this.tick + this.sec(atLevel(e.durationSec, owner.level)),
+      onBlock: e.onBlock ?? [],
+      depth: pc.depth + 1,
+    };
+    this.walls.push(w);
+    const cells: Cell[] = [];
+    for (let x = x0; x <= x1; x++) cells.push({ x, y: row });
+    this.emit({ type: 'wallRaised', tick: this.tick, id: w.id, owner: owner.uid, cells, untilTick: w.until });
+  }
+
+  dropWall(w: SandWall): void {
+    this.walls = this.walls.filter((x) => x !== w);
+    this.emit({ type: 'wallFell', tick: this.tick, id: w.id });
+  }
+
+  /** A ranged shot at `target` crosses one of its side's sand walls: the sand takes it (spec 0114). */
+  wallStops(shooter: Unit, target: Unit): boolean {
+    if (shooter.stats.range <= 1 || shooter.team === target.team) return false;
+    const a = shooter.cell;
+    const b = target.cell;
+    for (const w of this.walls) {
+      if (w.owner.team !== target.team) continue;
+      if ((a.y - w.row) * (b.y - w.row) >= 0) continue;
+      const x = Math.round(a.x + ((b.x - a.x) * (w.row - a.y)) / (b.y - a.y));
+      if (x < w.x0 || x > w.x1) continue;
+      this.emit({
+        type: 'damage',
+        tick: this.tick,
+        source: shooter.uid,
+        target: target.uid,
+        amount: 0,
+        absorbed: 0,
+        blocked: true,
+        damageType: shooter.def.attackDamageType ?? 'physical',
+        cause: 'attack',
+        hp: Math.max(0, target.hp),
+      });
+      const pc: ProcCtx = { cause: 'ability', depth: w.depth };
+      for (const e of w.onBlock) if (shooter.alive) this.apply(w.owner, shooter, e, pc, 0);
+      return true;
+    }
+    return false;
+  }
+
   // ---------- chasms (spec 0112) ----------
 
   /** Split the enemy's half open along its fullest row (nearest the middle on a tie). */
@@ -3150,6 +3244,7 @@ class Battle {
         hp: Math.max(0, target.hp),
       });
       if (target.blocks === 0) this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'block' });
+      if (src) this.fire(target, 'onBlock', { cause: 'item', eventSource: src, depth: depth + 1 });
       return { dealt: 0, dodged: true };
     }
 
@@ -3382,6 +3477,7 @@ class Battle {
     u.alive = false;
     if (!u.tunnel) this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
+    this.passTeamOnce(u);
     this.riseFrom(u);
     for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');
     for (const b of this.bombs.filter((x) => x.on === u)) this.burstBomb(b);
@@ -3667,6 +3763,15 @@ class Battle {
     return s;
   }
 
+  /** A team-wide trait trigger (teamOnce) outlives its host: it moves, timer and all, to the first living ally. */
+  passTeamOnce(u: Unit): void {
+    const once = u.regs.filter((r) => r.te.teamOnce);
+    if (!once.length) return;
+    const heir = this.alliesOf(u).sort((a, b) => a.uid - b.uid)[0];
+    u.regs = u.regs.filter((r) => !r.te.teamOnce);
+    if (heir) heir.regs.push(...once);
+  }
+
   /** A spreading pile leaves its fallen bearer for the bearer's nearest living ally, at a fresh timer. */
   spreadPile(from: Unit, el: AilmentElement, stacks: readonly Stack[]): void {
     const next = this.alliesOf(from).sort(
@@ -3685,6 +3790,14 @@ class Battle {
 
   heal(src: Unit, target: Unit, raw: number): void {
     if (!target.alive) return;
+    // Noon (spec 0114): what would heal past full health becomes a shield.
+    const over = Math.round(raw) - (this.maxHp(target) - target.hp);
+    const noon = src.def.passive?.overflowShieldSec;
+    if (noon && over > 0) {
+      target.shields.push({ amount: over, until: this.tick + this.sec(noon), caster: src, onBreak: undefined });
+      const total = target.shields.reduce((x, sh) => x + sh.amount, 0);
+      this.emit({ type: 'shield', tick: this.tick, source: src.uid, target: target.uid, amount: over, total });
+    }
     const amount = Math.min(Math.round(raw), this.maxHp(target) - target.hp);
     if (amount <= 0) return;
     target.hp += amount;
@@ -3752,7 +3865,7 @@ class Battle {
       r.count = 0;
     }
     r.count++;
-    if (te.everyN && r.count % te.everyN !== 0) {
+    if (te.everyN && r.count % te.everyN !== (te.everyNAt ?? 0) % te.everyN) {
       // A buff that counts its hits (Flurry: 3 charges, a stun on the 3rd) spends a charge on every one.
       if (te.consumesCharge) this.spendCharge(u, r);
       return;

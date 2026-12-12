@@ -102,6 +102,8 @@ export type TargetSelector =
   | { readonly kind: 'mostStars'; readonly team: TeamRel; readonly excludeSelf?: boolean }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
+  /** The `count` units holding the most mana, most first (spec 0114, the Sphinx's Riddle); none with 0. */
+  | { readonly kind: 'mostMana'; readonly team: TeamRel; readonly count: Scalar }
   | { readonly kind: 'all'; readonly team: TeamRel }
   | {
       readonly kind: 'nearestTo';
@@ -150,8 +152,24 @@ export type Effect =
       /** Run by the shield's caster when damage breaks this shield (not when it expires). */
       readonly onBreak?: readonly EffectStep[];
     }
-  /** The target's next `attacks` basic attacks taken deal nothing (they are blocked). */
-  | { readonly type: 'block'; readonly attacks: Scalar }
+  /**
+   * The target's next `attacks` basic attacks taken deal nothing (they are blocked). `refill` (spec 0114,
+   * a sand image): tops the count up to `attacks` instead of adding to it.
+   */
+  | { readonly type: 'block'; readonly attacks: Scalar; readonly refill?: boolean }
+  /** Take `pct`% of the target's max mana away (spec 0114, the Sphinx's Riddle). */
+  | { readonly type: 'drainMana'; readonly pct: Scalar }
+  /**
+   * A wall of sand (spec 0114, the Sand Warden): on the row in front of the owner, `width` cells wide
+   * centred on it (0: the whole row), for `durationSec`. An enemy's ranged basic attack whose path crosses it
+   * at one of the owner's allies hits the wall instead, and `onBlock` lands on the shooter.
+   */
+  | {
+      readonly type: 'sandWall';
+      readonly width: number;
+      readonly durationSec: Scalar;
+      readonly onBlock?: readonly Effect[];
+    }
   /** `plusUnderground`: that much longer, plus the time its owner's last tunnel took (spec 0112). */
   | { readonly type: 'stun'; readonly durationSec: Scalar; readonly plusUnderground?: boolean }
   | { readonly type: 'buff'; readonly buff: BuffSpec }
@@ -342,7 +360,8 @@ export type Trigger =
   | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
   | 'onTeamCast' // the owner or an ally cast its skill (spec 0112, Aftershock)
   | 'onCannonFire' // the team's faction cannon fired (spec 0112)
-  | 'onAllyAttacked'; // an ally (not the owner) was hit by an enemy's basic attack
+  | 'onAllyAttacked' // an ally (not the owner) was hit by an enemy's basic attack
+  | 'onBlock'; // one of the owner's blocks stopped a basic attack (spec 0114); the attacker is the event source
 
 export interface TriggeredEffect {
   readonly trigger: Trigger;
@@ -351,6 +370,8 @@ export interface TriggeredEffect {
   readonly chance?: number;
   /** Fire on every Nth occurrence (Twinstrike: 3). */
   readonly everyN?: number;
+  /** With `everyN`: fire when the count leaves this remainder instead of 0 (spec 0114, Three Wishes in turn). */
+  readonly everyNAt?: number;
   readonly oncePerBattle?: boolean;
   /** onInterval period. */
   readonly intervalSec?: number;

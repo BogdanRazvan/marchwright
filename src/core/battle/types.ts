@@ -119,7 +119,7 @@ export type BattleEvent =
       readonly uid: BattleUid;
       readonly untilTick: number;
       readonly hits: number;
-      readonly look: 'pile' | 'phylactery';
+      readonly look: 'pile' | 'phylactery' | 'stone';
     }
   /** A plague corpse burst (spec 0052), spreading its poison to the units around it. */
   | { readonly type: 'plagueBurst'; readonly tick: number; readonly uid: BattleUid }
@@ -248,6 +248,17 @@ export type BattleEvent =
       readonly cells: readonly Cell[];
       readonly untilTick: number;
     }
+  /** A wall of sand rose on these cells (spec 0114): enemy shots across it hit the sand. */
+  | {
+      readonly type: 'wallRaised';
+      readonly tick: number;
+      readonly id: number;
+      readonly owner: BattleUid;
+      readonly cells: readonly Cell[];
+      readonly untilTick: number;
+    }
+  /** A wall of sand fell (spec 0114). */
+  | { readonly type: 'wallFell'; readonly tick: number; readonly id: number }
   /** A chasm closed; `slam`: hard enough to hurt whoever is on or beside it. */
   | {
       readonly type: 'chasmClosed';

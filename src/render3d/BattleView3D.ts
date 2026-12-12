@@ -72,6 +72,7 @@ import {
 import { palette, rarityColors } from '../ui/theme';
 import { createAura, type Aura } from './aura';
 import { buildChasm, type ChasmLook } from './chasm';
+import { buildSandWall, type SandWallLook } from './sandWall';
 import { Fx3D } from './fx3d';
 import { SpellFx } from './spellFx';
 import { playCast } from './castFx';
@@ -760,6 +761,7 @@ export class BattleView3D {
   /** Ground marks of strikes in the air (spec 0045), by strike id. */
   /** Chasms open in the ground (spec 0112), by id, and the last Aftershock shown (its tick). */
   private readonly chasms = new Map<number, { look: ChasmLook; from: number; to: number }>();
+  private readonly sandWalls = new Map<number, { look: SandWallLook; from: number }>();
   private quakeTick = -1;
   private readonly strikeMarks = new Map<
     number,
@@ -2432,6 +2434,7 @@ export class BattleView3D {
       this.apply(e, withFx);
     }
     this.landBatteryStones(cursor, withFx);
+    for (const w of this.sandWalls.values()) w.look.rise(Math.min(1, (cursor - w.from) / (0.3 * this.tps)));
     for (const c of this.chasms.values()) {
       // It tears open fast and draws shut over its last moments.
       const k = Math.min(1, (cursor - c.from) / (0.25 * this.tps), (c.to - cursor) / (0.2 * this.tps));
@@ -2561,6 +2564,8 @@ export class BattleView3D {
     this.strikeMarks.clear();
     for (const c of this.chasms.values()) c.look.dispose();
     this.chasms.clear();
+    for (const w of this.sandWalls.values()) w.look.dispose();
+    this.sandWalls.clear();
     this.quakeTick = -1;
     this.catThrownAt = -Infinity;
     for (const mark of this.batteryMarks) this.dropMark(mark.group);
@@ -4699,7 +4704,7 @@ export class BattleView3D {
         this.oneShot(u, u.look.clips.death, null, true, { blend: 0.06 });
         if (u.base) u.base.fadeOut(0.1);
         if (!fx) return;
-        const tint = e.look === 'pile' ? '#d8d0bc' : '#7cf0a8';
+        const tint = e.look === 'pile' ? '#d8d0bc' : e.look === 'stone' ? '#c8b088' : '#7cf0a8';
         this.fx.particlesAt(this.atGround(u.group.position.clone(), 0.15), tint, now, {
           count: 16,
           spread: 0.3,
@@ -4710,7 +4715,7 @@ export class BattleView3D {
           size: 0.12,
         });
         this.fx.ring(u.group.position.clone(), 0.2, 0.9, tint, now, 0.6);
-        this.label(u, e.look === 'pile' ? 'Bone pile' : 'Phylactery', tint);
+        this.label(u, e.look === 'pile' ? 'Bone pile' : e.look === 'stone' ? 'Turned to stone' : 'Phylactery', tint);
         return;
       }
       case 'bombBurst': {
@@ -4834,6 +4839,19 @@ export class BattleView3D {
           this.kick(0.6);
           this.chasmDust(e.cells, 7, 1.5);
         }
+        return;
+      }
+      case 'wallRaised': {
+        const look = buildSandWall(e.cells, (c) => this.cellToWorld(c.x, c.y, new Vector3()));
+        look.rise(0);
+        this.scene.add(look.group);
+        this.sandWalls.set(e.id, { look, from: e.tick });
+        if (fx) this.chasmDust(e.cells, 4, 0.8);
+        return;
+      }
+      case 'wallFell': {
+        this.sandWalls.get(e.id)?.look.dispose();
+        this.sandWalls.delete(e.id);
         return;
       }
       case 'chasmClosed': {
