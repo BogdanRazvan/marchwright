@@ -34,13 +34,13 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'allAllies',
         description: 'Your units gain {stats.flat.armor} armor and {stats.flat.magicResist} magic resist.',
-        stats: { flat: { armor: 20, magicResist: 15 } },
+        stats: { flat: { armor: 23, magicResist: 17 } },
       }),
       tier({
         count: 4,
         appliesTo: 'allAllies',
         description: 'Your units gain {stats.flat.armor} armor and {stats.flat.magicResist} magic resist.',
-        stats: { flat: { armor: 35, magicResist: 25 } },
+        stats: { flat: { armor: 45, magicResist: 35 } },
       }),
     ],
   },
@@ -59,6 +59,16 @@ export const traits: Record<string, TraitDef> = {
         stats: { pct: { attackSpeed: 10 } },
         memberStats: { pct: { attackSpeed: 30 }, flat: { dodgeChance: 0.15 } },
       }),
+      // Two full triads: the pact holds again at exactly 6.
+      tier({
+        count: 6,
+        match: 'exactly',
+        appliesTo: 'allAllies',
+        description:
+          'Your units attack {stats.pct.attackSpeed}% faster. Eastern Dynasty units attack {memberStats.pct.attackSpeed}% faster still and dodge {memberStats.flat.dodgeChance%} of attacks.',
+        stats: { pct: { attackSpeed: 10 } },
+        memberStats: { pct: { attackSpeed: 25 }, flat: { dodgeChance: 0.12 } },
+      }),
     ],
   },
   // The Barrow Host (spec 0050): deep, 3+ and 7+. The dead rise.
@@ -73,7 +83,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'allAllies',
         description:
           'Unrest: the first of your units to die each fight rises as a skeleton (a guard if it fought up close, an archer if it shot) with {rise.skeletonBonusPct}% more health and attack damage.',
-        rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 40 },
+        rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 80 },
       }),
       tier({
         count: 7,
@@ -111,8 +121,8 @@ export const traits: Record<string, TraitDef> = {
         match: 'exactly',
         appliesTo: 'allAllies',
         description: `${CHILL_TEXT} Northmen deal {memberStats.pct.attackDamage}% more attack damage.`,
-        triggers: [chill(25)],
-        memberStats: { pct: { attackDamage: 25 } },
+        triggers: [chill(20)],
+        memberStats: { pct: { attackDamage: 15 } },
       }),
     ],
   },
@@ -139,7 +149,42 @@ export const traits: Record<string, TraitDef> = {
                   {
                     type: 'damage',
                     damageType: 'physical',
-                    amount: { pct: { of: 'selfAttackDamage', value: 40 } },
+                    amount: { pct: { of: 'selfAttackDamage', value: 55 } },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        memberTriggers: [
+          {
+            trigger: 'onAttackHit',
+            steps: [
+              {
+                target: { kind: 'eventTarget' },
+                effects: [{ type: 'buff', buff: { id: 'prey', durationSec: 3, stacking: 'refresh' } }],
+              },
+            ],
+          },
+        ],
+      }),
+      tier({
+        count: 4,
+        appliesTo: 'allAllies',
+        description:
+          'Elven attacks mark prey for {memberTriggers.0.steps.0.effects.0.buff.durationSec}s. Your attacks on prey deal {0.0.0} extra.',
+        triggers: [
+          {
+            trigger: 'onAttackHit',
+            targetHas: 'prey',
+            steps: [
+              {
+                target: { kind: 'eventTarget' },
+                effects: [
+                  {
+                    type: 'damage',
+                    damageType: 'physical',
+                    amount: { pct: { of: 'selfAttackDamage', value: 125 } },
                   },
                 ],
               },
@@ -205,7 +250,12 @@ export const traits: Record<string, TraitDef> = {
                 effects: [
                   {
                     type: 'buff',
-                    buff: { id: 'sandstorm', durationSec: 4, stats: { flat: { missChance: 0.5 } }, stacking: 'refresh' },
+                    buff: {
+                      id: 'sandstorm',
+                      durationSec: 4,
+                      stats: { flat: { missChance: 0.6 } },
+                      stacking: 'refresh',
+                    },
                   },
                 ],
               },

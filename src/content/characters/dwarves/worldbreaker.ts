@@ -87,12 +87,12 @@ export default defineCharacter({
           effects: [
             {
               type: 'chasm',
-              durationSec: 4,
+              durationSec: 3,
               effects: [
-                { type: 'damage', damageType: 'magic', amount: { flat: 580 } },
+                { type: 'damage', damageType: 'magic', amount: { flat: 490 } },
                 { type: 'stun', durationSec: 1.5 },
               ],
-              close: [{ type: 'damage', damageType: 'magic', amount: { flat: 320 } }],
+              close: [{ type: 'damage', damageType: 'magic', amount: { flat: 270 } }],
               cross: true,
             },
           ],
@@ -104,12 +104,12 @@ export default defineCharacter({
       name: 'Aftershock',
       role: 'Every skill his team casts brings the next quake closer.',
       description:
-        'Every [buff:{0.everyN}rd skill] your team casts: [magic:{0.0.0} magic damage] to all enemies, and [frost:{0.0.1.buff.stats.pct.attackSpeed}% speed] for [time:{0.0.1}s].',
+        'Every [buff:{0.everyN}th skill] your team casts: [magic:{0.0.0} magic damage] to all enemies, and [frost:{0.0.1.buff.stats.pct.attackSpeed}% speed] for [time:{0.0.1}s].',
       headline: 'Team skills bring quakes',
       triggers: [
         {
           trigger: 'onTeamCast',
-          everyN: 3,
+          everyN: 5,
           steps: [
             {
               target: { kind: 'all', team: 'enemies' },

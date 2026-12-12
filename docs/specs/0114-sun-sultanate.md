@@ -8,7 +8,7 @@ Status: built 2026-12-12.
 
 ## The trait (approved by the user)
 
-**Sandstorm** (4 or more Sultanate units): every 5s, every enemy misses 50% more for 4s. The roster proposal
+**Sandstorm** (4 or more Sultanate units): every 5s, every enemy misses 60% more for 4s (50% until the 2026-12-12 balance pass). The roster proposal
 said every 6s for 3s at 25%. That measured +4% team power, under the 3 to 5.5% per slot band. The numbers in
 the table are the tuned ones (see `docs/PLAN.md`).
 

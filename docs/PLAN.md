@@ -3953,3 +3953,64 @@ ladder (+112% against +146%): the ladder boosts one reference unit and the charm
 A bigger body (6680 HP, 334 AD) with a slower cast (maxMana 150 to 190) lifts it to +177% while it stays at +0.10
 against its peers. Ladder: -38%, +42%, +177%, no rarity break. `stars`: the Vizier links are +140% and +199%.
 Sandstorm 3.6% per slot. `sim`: 27.6% win rate. `match-model` rerun.
+
+## Change: Faction balance pass (2026-12-12)
+
+The user asked for the Dwarves to come down, a pure Empire team to work, the Sultanate to get stronger and
+the Elves to be looked at, after a faction round robin (pure 6 unit teams of each faction, every star level,
+no items) and a mixed one (3 + 3 of two factions). The cause was mostly team level, not unit level: Dwarf units
+sat near their cost peers alone but won together (the Mountain King line's chasm and quakes, and a cannon that
+does not scale with stars), and the Empire's exactly-3 pact gave a pure team nothing. Blanket unit scaling by
+faction was tried first and dropped: it fixed the round robin but put Dwarf units at -0.34 and Elf units at
++0.35 against their peers.
+
+What changed:
+
+- Dwarves: cannon 650 HP / 98 damage to 460 / 69. The Mountain King line's chasm lasts 3s (was 4), hits for
+  160 / 340 + 185 / 490 + 270 (was 190 / 400 + 220 / 580 + 320), and the quake comes every 6th / 6th / 5th
+  team skill (was 4th / 4th / 3rd). Master of Mines, Tinkerer, Anvil Thane, Forgewarden, Master Bombardier
+  ×0.93, Anvilguard ×0.96 (health and attack damage).
+- Empire: a second pact at exactly 6 (all +10% attack speed, Empire +25% and 12% dodge). Chūnin ×1.2,
+  Samanera Monk ×1.08, Bhikkhu Monk's Leaping Strike 220 to 250.
+- Sultanate: the Sandstorm's miss chance 50% to 60%. Dune Runner, Camel Archer, Sun Priestess ×1.12; Dune
+  Stalker, Dune Warden, Horse Lord, Sand Wraith ×1.1; Sandstorm Lord ×1.08; Lamp Keeper ×1.05.
+- Elves: prey damage 40% to 55% at 2, and a new 4 tier at 125%. Oakheart, Boarcaller ×1.1; Pale Hunter ×0.96,
+  Stormbow ×0.96, Thornking ×0.96, Manhunter ×0.94.
+- Northmen: the 6 tier's chill 25 to 20 and member damage +25% to +15%. Ice Priest ×0.88, Winter Lord ×0.9;
+  Frostbane ×1.15, Reaver ×1.12, Harpooner, Bearsark, Ulfhednar ×1.1.
+- Templars: armor and magic resist 20/15 to 23/17 at 2 and 35/25 to 45/35 at 4. Cardinal ×0.9, Catapult and
+  Longbowmen ×0.94, Monk ×0.95, Trebuchet ×0.97; Knight, Scout, Paladin, Crusader, Knight Brother ×1.07,
+  Oathsworn ×1.16, Holy Champion ×1.13, Marshal ×1.04.
+- Barrow: the 3 tier's risen skeleton +40% to +80%. Wight Lord ×1.15, Keening Queen ×1.12, Shade ×1.12, Dread
+  Knight ×1.05, Wraith Archer ×1.16, Barrow Wight, Grave Wight, Pestilent, Banshee, Death Knight, Ghast, Plague
+  Lord ×1.07, Ossuary Keeper ×1.05, Bone Archer ×0.95. Iron Juggernaut ×1.06.
+
+Pure 6 unit round robin, win rate against the other six factions (1★ / 2★ / 3★):
+
+| Faction | Before | After |
+| --- | --- | --- |
+| Dwarves | 96 / 92 / 91% | 75 / 74 / 70% |
+| Northmen | 78 / 75 / 85% | 61 / 48 / 74% |
+| Sultanate | 54 / 67 / 66% | 54 / 64 / 67% |
+| Barrow | 46 / 41 / 25% | 40 / 36 / 25% |
+| Templars | 49 / 35 / 22% | 35 / 14 / 13% |
+| Elves | 17 / 27 / 40% | 23 / 35 / 41% |
+| Empire | 10 / 13 / 21% | 61 / 78 / 60% |
+
+Mixed teams at 2★ (28 team types): before pure Dwarves 81%, Dwarves + Empire 71%, pure Empire last at 20%;
+after pure Empire 73%, pure Dwarves 67%, Barrow + Empire 66%, Northmen + Sultanate last at 30%. Bot runs by
+main faction: Sultanate 19% to 24%, Elves 24% to 26%, Dwarves 26% to 21%, Templars 21% to 17%, Empire 38% to
+37%.
+
+Traits (`npm run factions`, per slot): Dwarves 4.8 / 4.4% to 3.6 / 3.1%, Empire =6 4.1% (new), Sultanate 3.6% to
+4.7%, Elves 3.7% to 4.8% and 4+ 5.1% (new), Northmen =6 5.7% to 4.9%, Templars 4.0 / 3.6% to 4.8 / 4.7%, Barrow
+3+ 3.4% to 4.8%; all in band. `power`: every unit within ±0.25 of its cost peers but Genin -0.30, Manhunter
+-0.29, Berserker -0.27 and Bhikkhu Monk +0.26, which the star step and rarity ladder tests pin (Berserker is
+a ladder reference). `stars`: no rarity break; Genin > Chūnin is still the one link under the floor (fallback
+teammates). `evolutions`: all paths even. `comps`: stacking tanks does not pay. `sim`: 27.6% to 25.2%. `tests/healing.test.ts`: the healer fight's
+health bound 0.65 to 0.7 (it sat at 0.649 before; the healed share moved only from 0.30 to 0.34). The Mountain
+King tests follow the 3s chasm and the 6th skill quake.
+
+Open: pure Templars stay weak at 2★ and 3★ and pure Barrow at 3★. Their trait sits near the top of its band and
+their strongest units over their peers, so the fix is a design one (a trait that scales with stars, as the
+cannon and the risen skeletons do not), not more numbers.

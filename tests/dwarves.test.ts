@@ -476,7 +476,7 @@ describe('Mountain King', () => {
     const r = battle([setup('mountain_king', 3, 4, ready)], [rock(3, 3), rock(1, 1), rock(6, 1)]);
     const c = first(r);
     expect(c.cells.map((x) => [x.x, x.y])).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map((x) => [x, 1]));
-    expect(c.untilTick - c.tick).toBe(4 * tps);
+    expect(c.untilTick - c.tick).toBe(3 * tps);
     expect(eventsOf(r, 'chasmClosed')[0]!.tick).toBe(c.untilTick);
     const me = uidOf(r, 'mountain_king');
     const on = eventsOf(r, 'unitSpawned')
@@ -525,7 +525,7 @@ describe('Mountain King', () => {
     expect(push?.to).toEqual({ x: 3, y: 2 });
   });
 
-  it('Aftershock hurts and slows every enemy on each 4th skill of the team', () => {
+  it('Aftershock hurts and slows every enemy on each 6th skill of the team', () => {
     const caster = (x: number) =>
       setup('steam_knight', x, 4, {
         bonus: { flat: { startingMana: 1000, moveSpeed: -100 }, pct: { maxHp: 900 } },
@@ -540,7 +540,7 @@ describe('Mountain King', () => {
         .map((e) => e.uid),
     );
     const casts = eventsOf(r, 'abilityCast').filter((e) => team.has(e.uid));
-    expect(casts.length).toBeGreaterThan(3);
+    expect(casts.length).toBeGreaterThan(5);
     const quakes = [
       ...new Set(
         eventsOf(r, 'statusApplied')
@@ -548,7 +548,7 @@ describe('Mountain King', () => {
           .map((e) => e.tick),
       ),
     ];
-    expect(quakes[0]).toBe(casts[3]!.tick);
+    expect(quakes[0]).toBe(casts[5]!.tick);
     const hit = eventsOf(r, 'statusApplied').filter((e) => e.status === 'aftershock' && e.tick === quakes[0]);
     expect(hit).toHaveLength(3);
   });

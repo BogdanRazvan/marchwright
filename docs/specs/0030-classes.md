@@ -24,8 +24,8 @@ more to members; "go with your recommendations")
 
 | Trait       | 2 (or the Empire's 3)                                   | 4                                   |
 | ----------- | ------------------------------------------------------- | ----------------------------------- |
-| Templars    | all: +20 armor, +15 MR                                  | all: +35 armor, +25 MR              |
-| Empire (=3) | all: +10% attack speed; Empire: +30% more and 15% dodge | —                                   |
+| Templars    | all: +23 armor, +17 MR                                  | all: +45 armor, +35 MR              |
+| Empire (=3) | all: +10% attack speed; Empire: +30% more and 15% dodge | =6: Empire +25% more, 12% dodge     |
 | Vanguard    | all: shield 16% max health at start                     | all: 18%; Vanguards 15% more        |
 | Blade       | all: 20% chance to strike again                         | all: 22%; Blades a second 30% roll  |
 | Mystic      | all: +35 ability power                                  | all: +45; Mystics +20 starting mana |

@@ -86,9 +86,9 @@ export default defineCharacter({
           effects: [
             {
               type: 'chasm',
-              durationSec: 4,
+              durationSec: 3,
               effects: [
-                { type: 'damage', damageType: 'magic', amount: { flat: 190 } },
+                { type: 'damage', damageType: 'magic', amount: { flat: 160 } },
                 { type: 'stun', durationSec: 1 },
               ],
             },
@@ -106,7 +106,7 @@ export default defineCharacter({
       triggers: [
         {
           trigger: 'onTeamCast',
-          everyN: 4,
+          everyN: 6,
           steps: [
             {
               target: { kind: 'all', team: 'enemies' },
