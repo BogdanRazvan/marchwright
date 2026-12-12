@@ -139,16 +139,13 @@ import { runemaster } from './units/runemaster';
 import { galdrElder } from './units/galdr_elder';
 import {
   camelArcher,
-  djinn,
   djinnBinder,
   duneRider,
   duneRunner,
   duneStalker,
   duneWarden,
-  grandDjinn,
   highPriestess,
   horseLord,
-  lampDjinn,
   lampKeeper,
   masterOfDjinn,
   sandstormLord,
@@ -158,6 +155,7 @@ import {
   sunPriestess,
 } from './units/sultanate';
 import { eternalSphinx, greatSphinx, sphinx1 } from './units/sultanate_beasts';
+import { djinn, grandDjinn, lampDjinn } from './units/sultanate_djinn';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,

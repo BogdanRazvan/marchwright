@@ -1,6 +1,6 @@
 /**
  * The Sun Sultanate's people (spec 0114): sand robes, turquoise trim, turbans and veils, gold as they
- * rise. The Camel Archer's line rides camels; the djinn are turquoise spirits in a trailing robe.
+ * rise. The Camel Archer's line rides camels; the djinn are drawn in `sultanate_djinn.ts`.
  */
 import { humanoid } from '../kit/humanoid';
 
@@ -190,20 +190,6 @@ const TURBAN_GOATEE = `
     ...llliiil...
     ......ii.....
   `;
-/** A djinn: a turquoise face, a topknot, a forked beard. */
-const DJINN = `
-    ......hh.....
-    .....hhhh....
-    ......hh.....
-    ...kkkkkkk...
-    ..kllllllll..
-    .kllKllKlll..
-    .kllllllllll.
-    .kliiiiiiill.
-    ..ii.iii.ii..
-    ..ii.....ii..
-  `;
-
 // ---------- the Dune Runner's line ----------
 
 export const duneRunner = humanoid({
@@ -513,65 +499,5 @@ export const masterOfDjinn = humanoid({
     headwear: 'gold',
     heapHead: 'gold',
     eyes: 'turquoise',
-  },
-});
-
-// ---------- the djinn ----------
-
-export const djinn = humanoid({
-  unit: 'djinn',
-  build: 'robe',
-  weapon: 'sword',
-  style: 'melee',
-  head: DJINN,
-  colours: {
-    armour: 'turquoise',
-    legs: 'turquoise',
-    feet: 'turquoise',
-    garb: 'gold',
-    trim: 'gold',
-    skin: 'turquoise',
-    hair: 'night',
-    heapHead: 'turquoise',
-    eyes: 'gold',
-  },
-});
-
-export const lampDjinn = humanoid({
-  unit: 'lamp_djinn',
-  build: 'robe',
-  weapon: 'gsword',
-  style: 'melee',
-  head: DJINN,
-  colours: {
-    armour: 'turquoise',
-    legs: 'sand',
-    feet: 'turquoise',
-    garb: 'gold',
-    trim: 'gold',
-    skin: 'turquoise',
-    hair: 'night',
-    heapHead: 'turquoise',
-    eyes: 'gold',
-  },
-});
-
-export const grandDjinn = humanoid({
-  unit: 'grand_djinn',
-  build: 'robe',
-  weapon: 'gsword',
-  style: 'melee',
-  back: 'cape',
-  head: DJINN.replace('......hh.....\n    .....hhhh....', '....Y.Y.Y....\n    ....YYYYY....'),
-  colours: {
-    armour: 'gold',
-    legs: 'turquoise',
-    feet: 'turquoise',
-    garb: 'umber',
-    trim: 'gold',
-    skin: 'turquoise',
-    hair: 'night',
-    heapHead: 'gold',
-    eyes: 'gold',
   },
 });

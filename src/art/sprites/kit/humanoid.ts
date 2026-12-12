@@ -94,6 +94,11 @@ export interface KitUnit {
   readonly scale?: 2;
   /** A dwarf (spec 0112): the body sits low over the legs, so he stands short and broad. */
   readonly stout?: true;
+  /**
+   * A djinn (spec 0114): smoke below the waist, the build only a frame for the chest and arms. Its look
+   * reports the build as `spirit`, so a wrestler's frame carries no wrestler's mark.
+   */
+  readonly spirit?: true;
   /** A rider: the horse's coat and mane ramps. */
   readonly mount?: { readonly coat: string; readonly mane: string; readonly hump?: true };
   /** Ramps per letter group. */
@@ -1044,7 +1049,7 @@ function lift(anims: Record<SpriteRole, SpriteAnim>, dy: number): Record<SpriteR
 function kitLook(k: KitUnit): SpriteKitLook {
   const c = k.colours;
   return {
-    build: k.build,
+    build: k.spirit ? 'spirit' : k.build,
     weapon: k.weapon,
     offhand: k.offhand ?? null,
     back: k.back ?? null,
