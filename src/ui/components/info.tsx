@@ -837,7 +837,7 @@ export function RecruitCard({
   const traitText = traits
     .map((t) => {
       const name = ctx.content.db.traits[t.id]?.name ?? t.id;
-      return `${name} ${t.count} of ${t.next}${t.adds ? `, makes ${t.count + 1}` : ''}`;
+      return `${name} ${Math.min(t.count, t.next)} of ${t.next}${t.adds && t.count < t.next ? `, makes ${t.count + 1}` : ''}`;
     })
     .join('. ');
   const label =
@@ -881,7 +881,8 @@ export function RecruitCard({
           >
             <img src={assetUrl('trait', t.id)} width={24} height={24} alt="" draggable={false} />
             <span className="rc-pips">
-              {Array.from({ length: Math.max(t.next, t.count) }, (_, k) => (
+              {/* One dot per unit up to the top tier: units past it add no bonus, so no dot. */}
+              {Array.from({ length: t.next }, (_, k) => (
                 <i key={k} className={k < t.count ? 'on' : k === t.count && t.adds ? 'next' : ''} />
               ))}
             </span>
