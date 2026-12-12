@@ -3879,3 +3879,54 @@ fight on only while another ally lives.
 
 The detour test's bot runs went from 6 seeds to 10: before this change only one of the six took a detour, so any
 shift in the runs could zero it.
+
+## Change: The Sun Sultanate (2026-12-12, spec 0114)
+
+A seventh faction with six full lines (18 units and three djinn summons). The Dune Runner's sand image takes the
+first blow, comes back (Dune Stalker) and taunts whoever strikes it (Sand Wraith). The Camel Archer blinds three
+and falls back, with a free shot (Dune Rider) and a blinding knot (Horse Lord). The Sun Priestess burns a line,
+heals the most hurt ally and shields overheal; her ray blinds (Solar Oracle) and doubles (High Priestess). The
+Sand Warden raises a wall of sand that stops shots, slows the shooter (Dune Warden) and spans the row (Sandstorm
+Lord). The Djinn Binder binds a djinn and grants three wishes in turn; the djinn grows (Lamp Keeper) and becomes
+two (Master of Djinn). The Sphinx drains the fullest enemy's mana and pounces on the farthest; the riddle takes two
+(Great Sphinx), and the Eternal Sphinx turns to stone and rises.
+
+New engine pieces: the `sandWall` effect with `wallRaised` and `wallFell` events and a drawn wall, the `onBlock`
+trigger, `block.refill`, `drainMana` with the `mostMana` target, `everyNAt`, `passive.overflowShieldSec`, the
+stone collapse look, and camel mounts in the sprite kit. Fixed on the way: a `teamOnce` trait trigger died with
+the unit carrying it, so the Sandstorm stopped when its host fell. It now passes to the first living ally.
+
+Sandstorm (4 Sultanate units): proposed at 25% miss for 3s every 6s, it measured +4% team power (0.9% a slot,
+band 3 to 5.5%). At 40% for 4s every 5s, +12% (3.0%). Final: 50% for 4s every 5s, +14% (3.6% a slot).
+
+| Power against cost peers, 5 a side | First build | Final |
+|---|---|---|
+| Dune Runner | -0.26 | -0.04 |
+| Camel Archer | -0.09 | -0.11 |
+| Sun Priestess | -0.36 | -0.07 |
+| Sand Warden | +0.01 | +0.01 |
+| Djinn Binder | +0.39 | +0.04 |
+| Sphinx | +0.90 | -0.13 |
+| Dune Stalker | -0.51 | -0.19 |
+| Dune Rider | -0.28 | -0.14 |
+| Solar Oracle | -0.69 | -0.14 |
+| Dune Warden | -0.53 | -0.23 |
+| Lamp Keeper | +0.50 | +0.09 |
+| Great Sphinx | +0.78 | -0.15 |
+| Sand Wraith | -0.67 | -0.24 |
+| Horse Lord | -0.45 | -0.17 |
+| High Priestess | -0.26 | -0.15 |
+| Sandstorm Lord | -0.58 | -0.08 |
+| Master of Djinn | +0.61 | +0.18 |
+| Eternal Sphinx | +0.99 | +0.17 |
+
+The tuning scaled health and attack damage only: weak lines up 5 to 33%, the binders 8% down and their djinn 15
+to 20% down, the sphinxes 25 to 30% down. `stars`: no rarity break; Sultanate links +105% to +176% (the Dune
+Warden to Sandstorm Lord link was +78% before its last step). `comps`: stacking tanks still does not pay.
+
+Seven factions spread the shop thinner, so the sim's bot fell from 26.8% to 16.8% (act 1 cleared 36.4% to
+27.2%). Both acts' enemy budgets are 9% lighter (act 1 from floor 5): act 1 `[3, 6, 7, 12, 13, 15, 16, 19, 20, 22,
+25, 26, 29, 32, 35, 37, 39, 42, 45, 47, 49]` to `[3, 6, 7, 12, 12, 14, 15, 17, 18, 20, 23, 24, 26, 29, 32, 34, 35,
+38, 41, 43, 45]`, act 2 `[24, 26, 28, 30, 32, 34, 37, 39, 41, 43, 45, 48, 51, 53, 55, 57, 60, 62, 64, 66, 69]` to
+`[22, 24, 25, 27, 29, 31, 34, 35, 37, 39, 41, 44, 46, 48, 50, 52, 55, 56, 58, 60, 63]`. At 5% lighter the bot won
+22.6%. Bot win rate over 500 runs: 26.8% before, 28.4% after.

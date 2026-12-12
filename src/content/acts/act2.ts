@@ -124,7 +124,8 @@ export const act2: ActDef = {
     // the old one, caps rounded down). The budget is not: stretched, it let the bot win 92.6% (more fights,
     // more gold, the same top budget). It keeps the old curve per floor, carries on at its late slope, and
     // leans 2% harder by the end. Tuned with `npm run sim` to hold step 1's win rate.
-    battleBudget: [24, 26, 28, 30, 32, 34, 37, 39, 41, 43, 45, 48, 51, 53, 55, 57, 60, 62, 64, 66, 69, 0],
+    // The Sun Sultanate (spec 0114) spreads the shop over seven factions, so fewer lines evolve: 9% lighter.
+    battleBudget: [22, 24, 25, 27, 29, 31, 34, 35, 37, 39, 41, 44, 46, 48, 50, 52, 55, 56, 58, 60, 63, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
     enemyStatMult: [

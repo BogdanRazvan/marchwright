@@ -124,7 +124,8 @@ describe('match model (spec 0078)', () => {
     const guess = evenMatch(ctx, DEFAULT_MODEL, EMPTY_BANK, 4, seq(1), false);
     expect(guess.from).toBe('measured');
     expect(hasItems(guess.setup)).toBe(false);
-  });
+    // Measuring the guess runs fights, like the test below.
+  }, 30_000);
 
   it('measures a close match with the same items on both sides, close on seeds it never saw', () => {
     const { setup, predicted } = measuredEvenMatch(ctx, DEFAULT_MODEL, 4, seq(3), true);
