@@ -72,7 +72,7 @@ export const events: Record<string, EventDef> = {
         outcomes: [{ kind: 'challenge', foe: 'scout', win: [{ kind: 'randomUnit', cost: 3 }] }],
       },
       {
-        label: 'Sell them a recruit: one unit leaves for its cost in gold, plus 3',
+        label: 'Transfer a recruit to them: one unit leaves for its cost in gold, plus 3',
         result: 'The captain counts coin into your palm and claps your recruit on the back.',
         pick: 'notLast',
         outcomes: [{ kind: 'sellPicked', bonus: 3 }],
@@ -217,7 +217,7 @@ export const events: Record<string, EventDef> = {
     text: 'A covered cart, a nervous driver, and a lot of crates with no markings.',
     choices: [
       {
-        label: 'Sell them a recruit: one unit leaves for its cost in gold, plus 4',
+        label: 'Transfer a recruit to them: one unit leaves for its cost in gold, plus 4',
         result: 'The driver counts out coins and your recruit climbs into the back.',
         pick: 'notLast',
         outcomes: [{ kind: 'sellPicked', bonus: 4 }],
@@ -850,7 +850,7 @@ export const events: Record<string, EventDef> = {
     text: 'Under a dead oak, hooded traders sell things best not looked at too closely. They buy, too.',
     choices: [
       {
-        label: 'Sell a recruit: one unit leaves for its cost in gold, plus 4',
+        label: 'Transfer a recruit: one unit leaves for its cost in gold, plus 4',
         result: 'A hooded trader leads your recruit away by the hand.',
         pick: 'notLast',
         outcomes: [{ kind: 'sellPicked', bonus: 4 }],

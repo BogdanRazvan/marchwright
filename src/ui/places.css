@@ -916,10 +916,6 @@
   border-color: rgba(142, 46, 28, 0.35);
   background: #fbefe6;
 }
-.hand-tag.cost {
-  color: #b3261e;
-  border-color: rgba(179, 38, 30, 0.35);
-}
 .hand-tag .icon {
   flex: none;
 }
@@ -1030,6 +1026,25 @@
 /* The rule (2026-12-09): what you gain reads green, what you lose red (the risk box below). */
 .hand-reward .hand-reward-v {
   color: #2f6a2a;
+}
+/* What a card takes from you for sure (2026-12-13): the red twin of the reward box. */
+.hand-pay {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 10px;
+  padding: 6px 8px;
+  border: 1.5px solid #8e2e1c;
+  border-radius: 8px;
+  background: rgba(196, 70, 44, 0.1);
+  color: #6e1f10;
+}
+.hand-pay .hand-reward-k {
+  color: #6e1f10;
+}
+.hand-pay .hand-reward-v {
+  color: #b3261e;
 }
 /* A reward item shown in full: what it is, its stats and what it does. */
 .item-facts {

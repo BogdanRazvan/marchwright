@@ -24,7 +24,7 @@ export function choiceKind(c: EventChoice): { kind: string; icon: IconName } {
   if (c.sealed !== undefined) return { kind: 'Crate', icon: c.sealed ? 'lock' : 'unlock' };
   if (has('gamble')) return { kind: 'Gamble', icon: 'reroll' };
   if (has('peek') || has('scoutBoss')) return { kind: 'Scout', icon: 'book' };
-  if (has('sellPicked')) return { kind: 'Sell', icon: 'coin' };
+  if (has('sellPicked')) return { kind: 'Transfer', icon: 'coin' };
   if (has('copyPicked') || has('randomUnit')) return { kind: 'Join', icon: 'banner' };
   if (has('replaceItem')) return { kind: 'Forge', icon: 'token' };
   if (c.outcomes.some((o) => o.kind === 'omen' && o.omen.kind === 'skip'))
@@ -64,4 +64,130 @@ export function choiceCard(c: EventChoice): ChoiceCard {
   // A bare Leave says what leaving means, rather than an empty card.
   if (!rest && head === 'Leave') rest = 'Nothing won, nothing lost.';
   return { title: head, detail: cap(rest), note, ...kind };
+}
+
+/** One line of a card's ledger: what you pay or get, with its icon. */
+export interface LedgerLine {
+  readonly text: string;
+  readonly icon?: 'coin' | 'heart';
+}
+
+/** The names a ledger needs from the content. */
+export interface LedgerNames {
+  readonly item: (id: string) => string;
+  readonly trait: (id: string) => string;
+  readonly unit: (id: string) => string;
+}
+
+/** Outcomes the ledger says in full: a card made only of these needs no detail line under its title. */
+const SAID = new Set([
+  'gold',
+  'health',
+  'item',
+  'randomItem',
+  'randomUnit',
+  'sellPicked',
+  'losePicked',
+  'copyPicked',
+  'loseRandomItem',
+  'loseRandomBenchUnit',
+  'recruit',
+  'trade',
+  'replaceItem',
+]);
+
+const itemKind = (tier: number): string =>
+  tier === 1 ? 'component' : tier === 2 ? 'combined item' : `tier ${tier} item`;
+
+/** The same line twice reads once, counted: "A random component" twice is "2 random components". */
+function merge(lines: readonly LedgerLine[]): LedgerLine[] {
+  const out: { line: LedgerLine; n: number }[] = [];
+  for (const l of lines) {
+    const had = out.find((o) => o.line.text === l.text && o.line.icon === l.icon);
+    if (had) had.n++;
+    else out.push({ line: l, n: 1 });
+  }
+  return out.map(({ line, n }) => {
+    if (n === 1) return line;
+    const amount = /^(\d+) (gold|health)$/.exec(line.text);
+    if (amount) return { ...line, text: `${Number(amount[1]) * n} ${amount[2]}` };
+    if (line.text.startsWith('A random ')) return { ...line, text: `${n} random ${line.text.slice(9)}s` };
+    return { ...line, text: `${n} × ${line.text}` };
+  });
+}
+
+/**
+ * What a choice takes from you (red) and gives you (green), worked out from its outcomes (2026-12-13):
+ * every card says both plainly. A fight's or gamble's prize is nested in it, so only certain gains show
+ * here; an authored `reward` replaces the worked out gains.
+ */
+export function choiceLedger(
+  c: EventChoice,
+  names: LedgerNames,
+): { pays: LedgerLine[]; gets: LedgerLine[]; said: boolean } {
+  const pays: LedgerLine[] = [];
+  const gets: LedgerLine[] = [];
+  if (c.pay) pays.push({ text: `${c.pay} gold`, icon: 'coin' });
+  for (const o of c.outcomes) {
+    switch (o.kind) {
+      case 'gold':
+        (o.amount < 0 ? pays : gets).push({ text: `${Math.abs(o.amount)} gold`, icon: 'coin' });
+        break;
+      case 'health':
+        (o.amount < 0 ? pays : gets).push({ text: `${Math.abs(o.amount)} health`, icon: 'heart' });
+        break;
+      case 'item':
+        gets.push({ text: `The ${names.item(o.item)}` });
+        break;
+      case 'randomItem':
+        gets.push({ text: `A random ${itemKind(o.tier)}` });
+        break;
+      case 'randomUnit':
+        gets.push({
+          text: `A random ${o.cost}-cost ${o.trait ? `${names.trait(o.trait).replace(/^The /, '')} ` : ''}unit`,
+        });
+        break;
+      case 'sellPicked':
+        pays.push({ text: 'The unit you pick' });
+        gets.push({ text: `Its cost in gold, plus ${o.bonus}`, icon: 'coin' });
+        break;
+      case 'losePicked':
+        pays.push({ text: 'The unit you pick' });
+        break;
+      case 'copyPicked':
+        gets.push({ text: 'A copy of the unit you pick' });
+        break;
+      case 'loseRandomItem':
+        pays.push({ text: 'A random item' });
+        break;
+      case 'loseRandomBenchUnit':
+        pays.push({ text: 'A random bench unit' });
+        break;
+      case 'recruit':
+      case 'trade':
+        gets.push({ text: names.unit(o.unit) });
+        break;
+      case 'replaceItem':
+        pays.push({ text: `The ${names.item(o.take)}` });
+        gets.push({
+          text: o.give
+            .map((g) => `the ${names.item(g)}`)
+            .join(' or ')
+            .replace(/^t/, 'T'),
+        });
+        break;
+      default:
+        break;
+    }
+  }
+  const authored = c.reward !== undefined;
+  return {
+    pays: merge(pays),
+    gets: authored ? [] : merge(gets),
+    // An omen is the catch, said in the risk box when the choice has one.
+    said:
+      !authored &&
+      c.outcomes.length > 0 &&
+      c.outcomes.every((o) => SAID.has(o.kind) || (o.kind === 'omen' && c.risk !== undefined)),
+  };
 }

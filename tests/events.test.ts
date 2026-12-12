@@ -85,7 +85,7 @@ describe('event outcomes (spec 0109)', () => {
     let s = at('bone_market', {
       units: [unit(1, 'genin', board(0)), unit(2, 'rikishi', bench(0), ['whetstone'])],
     });
-    s = ok(s, { type: 'eventChoose', index: card(s, 'Sell a recruit'), uid: 2 });
+    s = ok(s, { type: 'eventChoose', index: card(s, 'Transfer a recruit'), uid: 2 });
     expect(s.units.map((u) => u.uid)).toEqual([1]);
     expect(s.gold).toBe(20 + 2 * ctx.config.units.goldPerCost + 4);
     expect(s.inventory).toContain('whetstone');

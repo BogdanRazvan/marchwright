@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventChoice } from '../src/core/defs';
-import { choiceCard } from '../src/ui/eventCards';
+import { choiceCard, choiceLedger } from '../src/ui/eventCards';
 import { ctx } from './helpers';
 
 const choice = (label: string, outcomes: EventChoice['outcomes'] = [{ kind: 'nothing' }]): EventChoice => ({
@@ -50,5 +50,44 @@ describe('event choices as cards (spec 0090)', () => {
         expect(card.title.length, c.label).toBeLessThanOrEqual(32);
         expect(card.detail, c.label).not.toMatch(/^[\s:,(]/);
       }
+  });
+});
+
+describe('a card says what you pay and what you get (2026-12-13)', () => {
+  const names = {
+    item: (id: string) => id,
+    trait: (id: string) => (id === 'barrow' ? 'Barrow Host' : id),
+    unit: (id: string) => id,
+  };
+  it('a hire: gold paid, a unit got, and no detail line repeating it', () => {
+    const l = choiceLedger(
+      choice('Hire a risen (6 gold): gain a random 2-cost Barrow Host unit', [
+        { kind: 'gold', amount: -6 },
+        { kind: 'randomUnit', cost: 2, trait: 'barrow' },
+      ]),
+      names,
+    );
+    expect(l.pays).toEqual([{ text: '6 gold', icon: 'coin' }]);
+    expect(l.gets).toEqual([{ text: 'A random 2-cost Barrow Host unit' }]);
+    expect(l.said).toBe(true);
+  });
+
+  it('a transfer: the picked unit goes, its cost plus the bonus comes back', () => {
+    const l = choiceLedger(choice('Transfer a recruit: x', [{ kind: 'sellPicked', bonus: 4 }]), names);
+    expect(l.pays.map((p) => p.text)).toEqual(['The unit you pick']);
+    expect(l.gets.map((p) => p.text)).toEqual(['Its cost in gold, plus 4']);
+  });
+
+  it('a gamble shows its stake but not its prize, and keeps its detail', () => {
+    const l = choiceLedger(
+      choice('Bet (6 gold): double it', [
+        { kind: 'gold', amount: -6 },
+        { kind: 'gamble', chance: 0.5, win: [{ kind: 'gold', amount: 12 }], lose: [] },
+      ]),
+      names,
+    );
+    expect(l.pays.map((p) => p.text)).toEqual(['6 gold']);
+    expect(l.gets).toEqual([]);
+    expect(l.said).toBe(false);
   });
 });

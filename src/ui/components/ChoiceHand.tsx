@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { assetUrl } from '../../assets/manifest';
 import type { EventChoice } from '../../core';
-import { choiceCard } from '../eventCards';
-import { useGame } from '../store';
+import { choiceCard, choiceLedger, type LedgerLine } from '../eventCards';
+import { gameCtx, useGame } from '../store';
 import { Icon } from './Icon';
 import { ItemFacts, UnitPortrait } from './info';
 
@@ -18,6 +18,28 @@ const loseText = (risk: string): string => {
   const rest = risk.replace(/^If you lose:\s*/i, '');
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 };
+
+const names = {
+  item: (id: string) => gameCtx.content.db.items[id]?.name ?? id,
+  trait: (id: string) => gameCtx.content.db.traits[id]?.name ?? id,
+  unit: (id: string) => gameCtx.content.db.units[id]?.name ?? id,
+};
+
+/** A card's "You get" (green) or "You pay" (red) box. */
+function Ledger({ k, lines, cls }: { k: string; lines: readonly LedgerLine[]; cls: string }) {
+  return (
+    <span className={cls}>
+      <span className="hand-reward-k">{k}</span>
+      {lines.map((l, i) => (
+        <span key={i} className="hand-reward-v">
+          {l.icon === 'coin' && <Icon name="coin" size={20} className="hand-coin" />}
+          {l.icon === 'heart' && <Icon name="heart" size={18} />}
+          {l.text}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export function ChoiceHand({
   choices,
@@ -51,11 +73,10 @@ export function ChoiceHand({
       <div className="hand" role="group" aria-label="Your choices" onPointerMove={wake} onFocus={wake}>
         {choices.map((c, i) => {
           const card = choiceCard(c);
-          // A gold or health tag the choice takes from you: says so, in red, so it never reads as a gain.
+          // What it takes (red) and gives (green), from its outcomes: the price tag moves into the red box.
+          const ledger = choiceLedger(c, names);
           const paid = (note: string): boolean =>
-            (/gold/.test(note) &&
-              (c.pay !== undefined || c.outcomes.some((o) => o.kind === 'gold' && o.amount < 0))) ||
-            (/health/.test(note) && c.outcomes.some((o) => o.kind === 'health' && o.amount < 0));
+            ledger.pays.some((p) => p.text === note || note.includes(p.text));
           // "Take the Phoenix Plume" or "Take 12 gold" over a "You get" box that shows the same: no title.
           const got = c.reward?.item ? db.items[c.reward.item]?.name : undefined;
           const echo =
@@ -84,7 +105,7 @@ export function ChoiceHand({
                     <span>{card.kind}</span>
                   </span>
                   {title && <b className="hand-title">{title}</b>}
-                  {card.detail && <span className="hand-detail">{card.detail}</span>}
+                  {card.detail && !ledger.said && <span className="hand-detail">{card.detail}</span>}
                   {c.sealed && <span className="hand-sealed">Sealed</span>}
                   {c.reward && (
                     <span className="hand-reward">
@@ -114,6 +135,8 @@ export function ChoiceHand({
                       )}
                     </span>
                   )}
+                  {ledger.gets.length > 0 && <Ledger k="You get" lines={ledger.gets} cls="hand-reward" />}
+                  {ledger.pays.length > 0 && <Ledger k="You pay" lines={ledger.pays} cls="hand-pay" />}
                   {c.risk && (
                     <span className="hand-risk">
                       <span className="hand-risk-k">
@@ -163,17 +186,11 @@ export function ChoiceHand({
                         </span>
                       ) : null,
                     )}
-                    {card.note && !(need && /on your board/.test(card.note)) && (
-                      <span className={`hand-tag ${paid(card.note) ? 'cost' : ''}`}>
+                    {card.note && !(need && /on your board/.test(card.note)) && !paid(card.note) && (
+                      <span className="hand-tag">
                         {/gold/.test(card.note) && <Icon name="coin" size={15} className="hand-coin" />}
                         {/health/.test(card.note) && <Icon name="heart" size={15} />}
-                        {paid(card.note) ? `You pay ${card.note}` : card.note}
-                      </span>
-                    )}
-                    {c.pay !== undefined && !card.note?.includes(`${c.pay} gold`) && (
-                      <span className="hand-tag cost">
-                        <Icon name="coin" size={15} className="hand-coin" />
-                        You pay {c.pay} gold
+                        {card.note}
                       </span>
                     )}
                   </span>
