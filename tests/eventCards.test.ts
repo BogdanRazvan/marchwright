@@ -75,7 +75,7 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
   it('a transfer: the picked unit goes, its cost plus the bonus comes back', () => {
     const l = choiceLedger(choice('Transfer a recruit: x', [{ kind: 'sellPicked', bonus: 4 }]), names);
     expect(l.pays.map((p) => p.text)).toEqual(['The unit you pick']);
-    expect(l.gets.map((p) => p.text)).toEqual(['Its cost in gold, plus 4']);
+    expect(l.gets.map((p) => p.text)).toEqual(['Its cost + 4 gold (each price shows when you pick)']);
   });
 
   it('a gamble shows its stake but not its prize, and keeps its detail', () => {

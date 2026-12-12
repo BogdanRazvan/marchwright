@@ -149,7 +149,7 @@ export function choiceLedger(
         break;
       case 'sellPicked':
         pays.push({ text: 'The unit you pick' });
-        gets.push({ text: `Its cost in gold, plus ${o.bonus}`, icon: 'coin' });
+        gets.push({ text: `Its cost + ${o.bonus} gold (each price shows when you pick)`, icon: 'coin' });
         break;
       case 'losePicked':
         pays.push({ text: 'The unit you pick' });

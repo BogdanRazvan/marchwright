@@ -489,6 +489,14 @@
   background: var(--pm-paper-hi);
   box-shadow: 0 0 0 1.5px #b3261e;
 }
+/* What a transfer pays for this unit: a gain, so green. */
+.pick-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #2f6a2a;
+  font-weight: 700;
+}
 /* The items a unit you can pick carries. */
 .pick-items {
   min-height: 24px;

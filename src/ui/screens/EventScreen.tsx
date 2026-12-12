@@ -294,6 +294,10 @@ function UnitPick({
   const count = choice.count ?? 1;
   const [chosen, setChosen] = useState<UnitUid[]>([]);
   const ok = new Set(pickable(ctx, run, choice).map((u) => u.uid));
+  // A transfer (sellPicked) pays the unit's cost plus a bonus: each unit shows its exact price.
+  const sale = choice.outcomes.find((o) => o.kind === 'sellPicked');
+  const priceOf = (def: UnitId): number | null =>
+    sale ? (ctx.content.db.units[def]?.cost ?? 1) * ctx.config.units.goldPerCost + sale.bonus : null;
   const toggle = (uid: UnitUid): void => {
     if (count === 1) return onPick([uid]);
     setChosen((c) => (c.includes(uid) ? c.filter((x) => x !== uid) : c.length < count ? [...c, uid] : c));
@@ -342,6 +346,11 @@ function UnitPick({
                 {u.wounded !== undefined ? ' (wounded)' : ''}
               </span>
               <span className="dim small">{u.slot.kind === 'board' ? 'Board' : 'Bench'}</span>
+              {priceOf(u.def) !== null && (
+                <span className="pick-price">
+                  +<Gold amount={priceOf(u.def) ?? 0} size={16} />
+                </span>
+              )}
               {/* What it carries into the duel; an empty row keeps the cards one height. */}
               <span className="pick-items">
                 <CarriedItems items={u.items} size={22} />
