@@ -1,6 +1,6 @@
 # 0039 · The Northmen harpoon line
 
-**Status**: Assumed
+**Status**: Built 2026-12-01, still to ratify (written in an unattended run; decisions marked Assumed are yours to confirm)
 **Date**: 2026-12-01
 **Authorized by**: raz-modex, in chat ("add a rare northern unit line, maybe a harpoon thrower or
 something thematic"; picked the drafted sheet as is)

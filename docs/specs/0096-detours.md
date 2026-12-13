@@ -1,5 +1,7 @@
 # 0096 Detours: a rough road off the lane, and whatever waits there
 
+**Status**: Accepted (built 2026-12-08)
+
 Asked 2026-12-07: design pick G from the map pathing page (https://claude.ai/artifact/PgVvydTet4JH3nj3C1J4pV),
 detours only, no shortcuts. "A detour leads to a random event that can be good or bad for us."
 

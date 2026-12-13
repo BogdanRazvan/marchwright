@@ -1,5 +1,7 @@
 # 0057: Recruit rail beside the board
 
+**Status**: Accepted (built 2026-12-05)
+
 Your call (design suggestions round 4, option G, 2026-12-04): the recruit row leaves the bottom
 dock and runs diagonally along the board's lower-right edge, mirroring the 3D bench on the
 lower-left. Inspired by Auto Chess: a big Lock and a big Reroll at the ends of the row.

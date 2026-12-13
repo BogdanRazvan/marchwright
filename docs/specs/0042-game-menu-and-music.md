@@ -1,7 +1,7 @@
 # 0042. Game menu, settings and a richer score
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted (built 2026-12-01)
 
 ## Summary
 

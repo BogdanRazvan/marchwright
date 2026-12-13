@@ -1,7 +1,7 @@
 # 0037. Recruit before the battle, with gold
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted (built 2026-12-01)
 
 ## Summary
 

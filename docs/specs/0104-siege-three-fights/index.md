@@ -1,7 +1,7 @@
 # 0104. Siege as three fights: the wall, the courtyard, the keep
 
 **Date**: 2026-12-08
-**Status**: In Progress
+**Status**: Accepted (built 2026-12-08)
 
 ## Summary
 
@@ -399,4 +399,4 @@ Recorded on 2026-12-09, after the build, so this spec matches the code:
   when its team's power is low.
 - [ ] Decide later whether a fully won siege leaves the castle on the map flying your banner (carried
   over from spec 0097).
-- [ ] Spec 0097: set its status line to "Partly superseded by 0104" once this ships.
+- [x] Spec 0097: set its status line to "Partly superseded by 0104" once this ships.

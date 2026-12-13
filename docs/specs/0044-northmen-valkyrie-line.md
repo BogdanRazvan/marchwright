@@ -1,7 +1,7 @@
 # 0044. The Northmen valkyrie line
 
 **Date**: 2026-12-02
-**Status**: In Progress
+**Status**: Accepted (built 2026-12-02)
 
 ## Summary
 

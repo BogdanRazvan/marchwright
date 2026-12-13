@@ -1,6 +1,6 @@
 # 0030 · Classes: a second bonus for every unit
 
-**Status**: Assumed
+**Status**: Built 2026-11-30, still to ratify (written in an unattended run; decisions marked Assumed are yours to confirm)
 **Date**: 2026-11-30
 **Authorized by**: raz-modex, in chat ("each unit to have two bonuses, a faction bonus and a unit type
 bonus, similar to how it is in autochess"; "most will give to all your units", some to members only or

@@ -1,7 +1,7 @@
 # 0036. Battlefield terrain: rivers, bridges, rocks, forest and mud
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted (built 2026-12-01)
 
 ## Summary
 

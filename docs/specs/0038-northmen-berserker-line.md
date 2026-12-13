@@ -1,6 +1,6 @@
 # 0038 · The Northmen berserker line
 
-**Status**: Assumed
+**Status**: Built 2026-12-01, still to ratify (written in an unattended run; decisions marked Assumed are yours to confirm)
 **Date**: 2026-12-01
 **Authorized by**: raz-modex, in chat ("add another northern common unit line, something like a
 berserker that sacrifices defense for extra dps and that can also throw axes"; picked the drafted

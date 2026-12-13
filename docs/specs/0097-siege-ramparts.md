@@ -1,7 +1,7 @@
 # 0097. Siege ramparts: storming a raised castle wall
 
 **Date**: 2026-12-08
-**Status**: In Progress
+**Status**: Accepted (built 2026-12-08). Partly superseded by 0104: the siege is now three fights
 
 ## Summary
 

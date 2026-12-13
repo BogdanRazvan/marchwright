@@ -1,6 +1,6 @@
 # 0040 · The Northmen rune line
 
-**Status**: Assumed
+**Status**: Built 2026-12-01, still to ratify (written in an unattended run; decisions marked Assumed are yours to confirm)
 **Date**: 2026-12-01
 **Authorized by**: raz-modex, in chat ("suggest a unique northern character", then "build the rune
 carver line" from three proposals)

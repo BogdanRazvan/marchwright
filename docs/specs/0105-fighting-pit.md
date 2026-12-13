@@ -1,7 +1,7 @@
 # 0105. The Fighting Pit replaces the shop
 
 **Date**: 2026-12-09
-**Status**: In Progress
+**Status**: Accepted (built 2026-12-09)
 
 ## Summary
 

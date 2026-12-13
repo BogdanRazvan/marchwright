@@ -1,5 +1,7 @@
 # 0058: Sideways map, pick then march
 
+**Status**: Accepted (built 2026-12-05)
+
 Your call (design suggestions, map round 3, 2026-12-04): “C with E details, no extra fluff on the
 map”. The act map runs left to right and fills the screen; picking a place shows what it holds in a
 bottom dock before you march. Mockups: https://claude.ai/artifact/318BD9JbiW1ppNnPdNJKsq

@@ -1,6 +1,6 @@
 # 0027 · Pixel sprites for the whole roster
 
-**Status**: Assumed
+**Status**: Built 2026-11-30, still to ratify (written in an unattended run; decisions marked Assumed are yours to confirm)
 **Date**: 2026-11-30
 **Authorized by**: raz-modex, in chat ("use the pixel art for all characters and keep only this
 pixel view ... pause after the first faction for approval")

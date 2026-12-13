@@ -1,7 +1,7 @@
 # 0025. Pixel look: a switchable pixel art rendering of the battlefield (pilot)
 
 **Date**: 2026-11-29
-**Status**: In Progress
+**Status**: Accepted (built 2026-11-30). Pixel won: it became the only look on 2026-11-30, and the ink look and its P toggle were removed
 
 ## Summary
 
@@ -341,9 +341,9 @@ the whole switch works first with a crude pixel image, then each part of the loo
 
 ## Follow-up
 
-- [ ] After you compare, decide: pixel becomes the default, both stay, or one is removed (a new spec
+- [x] After you compare, decide: pixel becomes the default, both stay, or one is removed (a new spec
   or an update to this one).
 - [ ] If inner outlines look too flat, add a low resolution normal pass (costs a second scene draw).
-- [ ] If pixel wins, extend it to the library turntable and portraits.
+- [x] If pixel wins, extend it to the library turntable and portraits.
 - [ ] Optional: stepped pose animation (sprite feel) and sub pixel camera smoothing (offset the
   upscale by the snapped remainder) if panning feels jerky.

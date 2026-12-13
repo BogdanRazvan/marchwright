@@ -1,5 +1,7 @@
 # 0095 Fight events: a traveler and the weather
 
+**Status**: Accepted (built 2026-12-08)
+
 Asked 2026-12-07: some fights open with an event you did not see coming. A traveler who fights for you
 if you pay him, or for the enemy if you don't; or weather that changes how the fight plays.
 

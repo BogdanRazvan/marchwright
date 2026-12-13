@@ -1,6 +1,6 @@
 # 0029 · The Onmyōji line (Eastern Empire)
 
-**Status**: Assumed
+**Status**: Built 2026-11-30, still to ratify (written in an unattended run; decisions marked Assumed are yours to confirm)
 **Date**: 2026-11-30
 **Authorized by**: raz-modex, in chat ("add another mage to the Eastern Empire"; approved the three
 character sheets drafted with the character builder skill)

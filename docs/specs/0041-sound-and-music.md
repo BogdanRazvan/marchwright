@@ -1,7 +1,7 @@
 # 0041. Sound and music
 
 **Date**: 2026-12-01
-**Status**: In Progress
+**Status**: Accepted (built 2026-12-01)
 
 ## Summary
 

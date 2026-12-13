@@ -1,7 +1,7 @@
 # 0008. Battle styles replace roles
 
 **Date**: 2026-11-28
-**Status**: In Progress
+**Status**: Accepted (built 2026-11-28)
 
 Decision history (context, options, rationale): [rationale.md](rationale.md). Verify steps: [verify.md](verify.md).
 

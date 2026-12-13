@@ -1,7 +1,7 @@
 # 0026. Pixel sprite characters (pilot)
 
 **Date**: 2026-11-30
-**Status**: In Progress
+**Status**: Accepted (built 2026-11-30; the whole roster followed in spec 0027)
 
 ## Summary
 
@@ -322,8 +322,8 @@ with your approval gate before any sprite reaches battle.
 
 ## Follow-up
 
-- [ ] After the pilot verdict: move the roster (a spec on shared parts, recolours by faction, and
+- [x] After the pilot verdict: move the roster (a spec on shared parts, recolours by faction, and
   riders and robots).
-- [ ] Decide whether the pixel look becomes the only look (then portraits and the library move too).
+- [x] Decide whether the pixel look becomes the only look (then portraits and the library move too).
 - [ ] Back views (units seen from behind) if the one view reads wrong from turned cameras.
 - [ ] Update spec 0025's AC-6 zoom clause to point here (done with this spec).
