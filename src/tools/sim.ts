@@ -32,6 +32,11 @@ const healthLost = new Array<number>(floors + 1).fill(0);
 const unitPicks = new Map<string, number>();
 const unitRuns = new Map<string, { runs: number; wins: number }>();
 const itemRuns = new Map<string, { runs: number; wins: number }>();
+// Spec 0032: runs and wins per faction in the run pool, and stars on the final board.
+const factionRuns = new Map<string, { runs: number; wins: number }>();
+let twoStars = 0;
+let threeStars = 0;
+let threeStarWins = 0;
 const t0 = performance.now();
 
 for (let r = 0; r < runs; r++) {
@@ -57,6 +62,18 @@ for (let r = 0; r < runs; r++) {
     if (won) e.wins++;
     unitRuns.set(id, e);
   }
+  for (const f of final.pool.factions) {
+    const e = factionRuns.get(f) ?? { runs: 0, wins: 0 };
+    e.runs++;
+    if (won) e.wins++;
+    factionRuns.set(f, e);
+  }
+  const board = final.units
+    .filter((u) => u.slot.kind === 'board')
+    .map((u) => ctx.content.db.units[u.def]?.stars ?? 1);
+  twoStars += board.filter((n) => n === 2).length;
+  threeStars += board.filter((n) => n >= 3).length;
+  if (won && board.some((n) => n >= 3)) threeStarWins++;
   for (const id of new Set(final.units.flatMap((u) => u.items))) {
     const e = itemRuns.get(id) ?? { runs: 0, wins: 0 };
     e.runs++;
@@ -100,6 +117,15 @@ for (let f = 1; f <= floors; f++) {
   );
 }
 
+console.log(
+  `\nFinal board: ${(twoStars / runs).toFixed(2)} at 2 stars, ${(threeStars / runs).toFixed(2)} at 3 stars or more a run; a 3 star in ${pct(threeStarWins, wins)} of won runs`,
+);
+console.log('\nFactions in the run pool   runs   win rate');
+for (const [f, e] of [...factionRuns].sort((a, b) => a[1].wins / a[1].runs - b[1].wins / b[1].runs))
+  console.log(
+    `  ${pad(ctx.content.db.traits[f]?.name ?? f, 24)}${rpad(String(e.runs), 5)}${rpad(pct(e.wins, e.runs), 11)}`,
+  );
+
 const ld = ctx.content.db;
 console.log('\nUnits                 picks/run   in final warband   win rate when held');
 for (const u of Object.values(ld.units)
@@ -131,6 +157,8 @@ if (jsonPath) {
         healthLostPerRun: healthLost.map((n) => n / runs),
         units: Object.fromEntries(unitRuns),
         items: Object.fromEntries(itemRuns),
+        factions: Object.fromEntries(factionRuns),
+        finalBoard: { twoStars: twoStars / runs, threeStars: threeStars / runs },
         picks: Object.fromEntries(unitPicks),
       },
       null,
