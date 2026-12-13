@@ -4037,3 +4037,41 @@ tree (HEAD before the Coven, then HEAD plus the Coven) 25.4% before, 25.4% after
 session's uncommitted gold and loss changes) 60.0% with the Coven locked out, 62.2% with it, so the jump there
 comes from those other changes. Review fixes: the hex damage boost now applies after flat damage reduction, as the
 spec says, and hex piles no longer run an empty pulse every 0.5s.
+## Change: Swingy places (2026-12-13)
+
+Asked: find the places that swing a run too far, and fix them, counting gold, since a place that pays no gold
+stalls progress. Measured with a branch test: 1,280 bot runs where, at every fork and every event, the rest of
+the run is played once per option from the same state, so each option is compared with its siblings.
+
+Found and changed:
+
+- **A lost fight had no ceiling**: floor base plus 3 per surviving enemy star, ×1.5 on an elite, up to 78. The
+  worst 5% of elite visits cost 28.5 health or more. Now `run.loss.cap` 25 before the elite multiplier, and
+  `eliteMult` 1.5 to 1.3. Capping alone took the bot from 25.4% to 41%, so enemy `battleBudget` rose 10% in
+  both acts: steadier pressure in place of the one loss that ends a run.
+- **The Fighting Pit paid about 0 gold a visit** (only the bet, double or nothing) and cost 3.6% win rate
+  against the other roads (±0.8). The fight now pays a purse, `pit.purse` 4 on a win and 2 on a loss.
+- **Fighting a band paid 1.5× a battle** and beat its siblings by 7.7% (±2.2). `fightMult` 1.5 to 1.2.
+- **Cards that cost gold scored under their siblings** (−2.5% pooled, ±0.9). Cut about a third: the
+  Smugglers' crate debt 3 to 2 gold a fight, prisoner ransoms `[6, 9, 14, 20]` to `[4, 6, 10, 14]`, a band's
+  bribe 0.6 to 0.4 of a battle's pay, and the shrine offering, deserter's debt, remedy, single drill,
+  ferryman, lesson, tea, elixir, blood price, tuition and the Pontiff's haggle.
+
+Before and after (same seeds; ± is one standard error):
+
+| Option | Win vs siblings | Worst 5% health |
+| --- | --- | --- |
+| Fighting Pit | −3.6% to −1.6% (±0.9) | 0 |
+| Fight the band | +7.7% to +2.5% (±2.4) | −18.8 to −17.2 |
+| Elite | −0.1% to −0.5% | −28.5 to −16.5 |
+| Rival warband: Challenge them | +4.0% to +1.3% | −27.3 to −20.0 |
+| Prisoner: Fight the guards | +2.9% to −0.7% | −25.3 to −16.7 |
+| Crates on credit | −7.7% to −3.1% (±5.1) | 0 |
+
+`sim` (bot win rate): 25.4% over 500 runs before, 31.5% over 1000 after (measured before the Coven landed);
+with the Coven in, 26.6% over 1000. `match-model` rerun on the combined balance.
+
+Open: paying gold still scores under the other cards pooled (−2.6%). The worst are the cards that pay to skip a
+fight (the bandits' toll, the ferryman, a band's bribe): a skipped battle also forgoes its ~6 gold, so the price
+is only part of the cost. Quests also score low (−4.0%, ±1.9): the unit is away and nothing pays until it
+returns.

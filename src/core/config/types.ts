@@ -123,7 +123,8 @@ export interface GameConfig {
     readonly blessingFights: number;
     /**
      * Health a lost fight costs: `floorBase[actFloor - 1] + actAdd * act + perStar * surviving enemy
-     * stars`, times `eliteMult` on an elite, rounded up. A simultaneous wipe counts every enemy as fallen.
+     * stars`, at most `cap`, times `eliteMult` on an elite, rounded up. A simultaneous wipe counts every
+     * enemy as fallen.
      */
     readonly loss: {
       /** Per floor of an act (1-based floor - 1); past the end, the last entry. */
@@ -131,6 +132,8 @@ export interface GameConfig {
       /** Added to every floor base per act after the first. */
       readonly actAdd: number;
       readonly perStar: number;
+      /** The most one lost fight costs before the elite multiplier (2026-12-13: no single loss sinks a run). */
+      readonly cap: number;
       readonly eliteMult: number;
       readonly goldOnLoss: boolean;
       /** 'endRun' = losing to the boss ends the run regardless of health; 'retry' = take the loss and refight. */
@@ -288,6 +291,8 @@ export interface GameConfig {
       /** Bets you may place; 0 (watching) is always allowed. A win pays `bet × payMult`. */
       readonly bets: readonly number[];
       readonly payMult: number;
+      /** Gold your side's fight pays on top of the bet, like a battle's (2026-12-13): no visit pays nothing. */
+      readonly purse: { readonly win: number; readonly loss: number };
       readonly stars: readonly { readonly from: number; readonly stars: number }[];
       /**
        * The fighters' rarities, one pair rolled per visit: neighbours only (common with rare, rare with

@@ -25,10 +25,10 @@ export const events: Record<string, EventDef> = {
     text: 'A moss-eaten shrine leans over the road. Its offering bowl is empty, but something glints beneath the altar stone.',
     choices: [
       {
-        label: 'Leave an offering (5 gold): gain a random component',
+        label: 'Leave an offering (3 gold): gain a random component',
         result: 'The stone shifts, and you pry a component from the dirt beneath.',
-        requires: { gold: 5 },
-        outcomes: [gold(-5), component],
+        requires: { gold: 3 },
+        outcomes: [gold(-3), component],
       },
       {
         label: 'Offer blood (15 health): gain a random combined item',
@@ -105,10 +105,10 @@ export const events: Record<string, EventDef> = {
     text: 'A soldier in a torn tabard begs to join you. Torches move on the ridge behind: the old company is close.',
     choices: [
       {
-        label: 'Pay off the debt (4 gold): gain a random 2-cost unit',
+        label: 'Pay off the debt (3 gold): gain a random 2-cost unit',
         result: 'The pursuers take the coin and turn back. The deserter breathes again.',
-        requires: { gold: 4 },
-        outcomes: [gold(-4), { kind: 'randomUnit', cost: 2 }],
+        requires: { gold: 3 },
+        outcomes: [gold(-3), { kind: 'randomUnit', cost: 2 }],
       },
       {
         label: 'Hide them: gain a random 2-cost unit for free',
@@ -168,10 +168,10 @@ export const events: Record<string, EventDef> = {
     text: 'An old herbalist tends a garden of strange blue flowers. The herbalist offers remedies, for a price.',
     choices: [
       {
-        label: 'Buy a remedy (9 gold): heal 20 health',
+        label: 'Buy a remedy (6 gold): heal 20 health',
         result: 'The draught is bitter and your wounds close.',
-        requires: { gold: 9 },
-        outcomes: [gold(-9), health(20)],
+        requires: { gold: 6 },
+        outcomes: [gold(-6), health(20)],
       },
       {
         label: 'Ask for tonics: your units gain 8% health',
@@ -203,11 +203,11 @@ export const events: Record<string, EventDef> = {
         outcomes: [health(-15), { kind: 'boardStats', stats: { pct: { maxHp: 16, attackDamage: 16 } } }],
       },
       {
-        label: 'Drill one fighter (3 gold): one unit gains 30% attack speed',
+        label: 'Drill one fighter (2 gold): one unit gains 30% attack speed',
         result: 'The sergeant picks your quickest and runs them until they drop. They get up faster.',
-        requires: { gold: 3 },
+        requires: { gold: 2 },
         pick: 'any',
-        outcomes: [gold(-3), { kind: 'bless', stats: { pct: { attackSpeed: 30 } }, picked: true }],
+        outcomes: [gold(-2), { kind: 'bless', stats: { pct: { attackSpeed: 30 } }, picked: true }],
       },
     ],
   },
@@ -225,8 +225,8 @@ export const events: Record<string, EventDef> = {
       {
         label: 'Take two crates on credit: gain two random components',
         result: 'Two crates, no questions. The collectors will find you.',
-        risk: 'A debt: pay 3 gold after each of your next 3 fights',
-        outcomes: [component, component, { kind: 'omen', omen: { kind: 'tithe', gold: -3, fights: 3 } }],
+        risk: 'A debt: pay 2 gold after each of your next 3 fights',
+        outcomes: [component, component, { kind: 'omen', omen: { kind: 'tithe', gold: -2, fights: 3 } }],
       },
       {
         label: 'Tip off the watch: gain 6 gold',
@@ -302,10 +302,10 @@ export const events: Record<string, EventDef> = {
     text: 'The bridge is out. A ferryman leans on his pole: his boat can take you past the camp ahead, for a price.',
     choices: [
       {
-        label: 'Pay the ferryman (8 gold): sail past your next battle',
+        label: 'Pay the ferryman (5 gold): sail past your next battle',
         result: 'The camp slides by on the far bank. Nobody sees you go.',
-        requires: { gold: 8 },
-        outcomes: [gold(-8), { kind: 'omen', omen: { kind: 'skip' } }],
+        requires: { gold: 5 },
+        outcomes: [gold(-5), { kind: 'omen', omen: { kind: 'skip' } }],
       },
       {
         label: 'Swim it (8 health): gain 4 gold found on the far bank',
@@ -344,10 +344,10 @@ export const events: Record<string, EventDef> = {
         outcomes: [{ kind: 'challenge', foe: 'ashigaru', win: [combined] }],
       },
       {
-        label: 'Pay for a lesson (6 gold): your Blades gain 15% attack speed',
+        label: 'Pay for a lesson (4 gold): your Blades gain 15% attack speed',
         result: 'He corrects every grip in your warband. Twice.',
-        requires: { gold: 6 },
-        outcomes: [gold(-6), { kind: 'bless', stats: { pct: { attackSpeed: 15 } }, trait: 'blade' }],
+        requires: { gold: 4 },
+        outcomes: [gold(-4), { kind: 'bless', stats: { pct: { attackSpeed: 15 } }, trait: 'blade' }],
       },
       {
         label: 'Take a private lesson (3 gold): one unit gains 25% attack damage',
@@ -532,10 +532,10 @@ export const events: Record<string, EventDef> = {
     text: 'A paper lantern sways over a quiet porch. Inside, an old master pours tea for anyone who sits.',
     choices: [
       {
-        label: 'Share a pot (3 gold): heal 12 health',
+        label: 'Share a pot (2 gold): heal 12 health',
         result: 'The tea is green and bitter, and you feel the road leave your bones.',
-        requires: { gold: 3 },
-        outcomes: [gold(-3), health(12)],
+        requires: { gold: 2 },
+        outcomes: [gold(-2), health(12)],
       },
       {
         label:
@@ -626,11 +626,11 @@ export const events: Record<string, EventDef> = {
         ],
       },
       {
-        label: 'Buy an elixir (7 gold): one unit gains 30% health',
+        label: 'Buy an elixir (5 gold): one unit gains 30% health',
         result: 'Your fighter drinks it and stands a head taller. Probably.',
-        requires: { gold: 7 },
+        requires: { gold: 5 },
         pick: 'any',
-        outcomes: [gold(-7), { kind: 'bless', stats: { pct: { maxHp: 30 } }, picked: true }],
+        outcomes: [gold(-5), { kind: 'bless', stats: { pct: { maxHp: 30 } }, picked: true }],
       },
       {
         label: 'Sell her your spares (an item): lose a random item, gain 8 gold',
@@ -738,10 +738,10 @@ export const events: Record<string, EventDef> = {
     text: 'Arrows thud into the cart. Bandits on both slopes, and a voice: "Your purse, or your lives!"',
     choices: [
       {
-        label: 'Pay them off (8 gold): they let you pass',
+        label: 'Pay them off (5 gold): they let you pass',
         result: 'They take the purse and melt into the trees.',
-        requires: { gold: 8 },
-        outcomes: [gold(-8), { kind: 'nothing' }],
+        requires: { gold: 5 },
+        outcomes: [gold(-5), { kind: 'nothing' }],
       },
       {
         label: 'Fight through: a fight now. Win, and take their loot, 10 gold and a component',
@@ -863,10 +863,10 @@ export const events: Record<string, EventDef> = {
       },
       {
         label:
-          'Haggle with the Pontiff (2 Barrow Host on your board): gain a random combined item for 6 gold',
+          'Haggle with the Pontiff (2 Barrow Host on your board): gain a random combined item for 4 gold',
         result: 'The Pontiff knows your kind. The price is fair, for once.',
-        requires: { ...onBoard('barrow', 2), gold: 6 },
-        outcomes: [gold(-6), combined],
+        requires: { ...onBoard('barrow', 2), gold: 4 },
+        outcomes: [gold(-4), combined],
       },
     ],
   },
@@ -884,10 +884,10 @@ export const events: Record<string, EventDef> = {
         outcomes: [{ kind: 'challenge', foe: 'shieldmaiden', win: [combined] }],
       },
       {
-        label: 'Pay the blood price (6 gold): the chief\u2019s skald joins you, a random 2-cost unit',
+        label: 'Pay the blood price (4 gold): the chief\u2019s skald joins you, a random 2-cost unit',
         result: 'The chief takes the silver, and the skald, bored of the hall, comes with you.',
-        requires: { gold: 6 },
-        outcomes: [gold(-6), { kind: 'randomUnit', cost: 2 }],
+        requires: { gold: 4 },
+        outcomes: [gold(-4), { kind: 'randomUnit', cost: 2 }],
       },
       {
         label: 'Drink with them (2 Northmen on your board): heal 8 health, your units gain 10% health',
@@ -976,11 +976,11 @@ export const events: Record<string, EventDef> = {
     text: 'A training hall on a hillside, its floor worn smooth by bare feet. The sensei bows and waits.',
     choices: [
       {
-        label: 'Pay tuition (6 gold): one unit gains 25% attack speed',
+        label: 'Pay tuition (4 gold): one unit gains 25% attack speed',
         result: 'A week of forms, and your fighter moves like water.',
-        requires: { gold: 6 },
+        requires: { gold: 4 },
         pick: 'any',
-        outcomes: [gold(-6), { kind: 'bless', stats: { pct: { attackSpeed: 25 } }, picked: true }],
+        outcomes: [gold(-4), { kind: 'bless', stats: { pct: { attackSpeed: 25 } }, picked: true }],
       },
       {
         label: 'Fight the sensei: one of yours duels him. Win, and take his scroll',

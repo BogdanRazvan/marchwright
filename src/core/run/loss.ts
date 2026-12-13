@@ -7,7 +7,7 @@ import type { HealthLoss, RunState } from './types';
 
 /**
  * What losing this fight costs (spec 0059 step 1): the floor's base plus `perStar` for each enemy star
- * still standing, times the elite multiplier, rounded up. A boss loss in 'endRun' mode takes it all.
+ * still standing, at most `cap`, times the elite multiplier, rounded up. A boss loss in 'endRun' mode takes it all.
  */
 export function healthLoss(
   ctx: GameCtx,
@@ -30,6 +30,6 @@ export function healthLoss(
   const total =
     node.type === 'boss' && loss.boss === 'endRun'
       ? s.health
-      : Math.ceil((base + loss.perStar * stars) * mult);
+      : Math.ceil(Math.min(loss.cap, base + loss.perStar * stars) * mult);
   return { base, stars, perStar: loss.perStar, mult, total };
 }

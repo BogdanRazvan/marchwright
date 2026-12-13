@@ -282,7 +282,7 @@ export function scoutLine(type: string, config: GameConfig): string {
       config.run.loss.boss === 'endRun'
         ? 'Their warlord. Win and the act is ours; lose and the run ends here.'
         : 'Their warlord. Win and the act is ours; lose and it costs us health.',
-    pit: `A fighting pit. Draft a side against the house and bet ${listOr(config.places.pit.bets)} gold on it, double or nothing; or wager on two teams of strangers.`,
+    pit: `A fighting pit. Draft a side against the house and bet ${listOr(config.places.pit.bets)} gold on it, double or nothing, and the fight pays ${config.places.pit.purse.win} gold on a win, ${config.places.pit.purse.loss} on a loss; or wager on two teams of strangers.`,
     event: 'Something odd ahead. We’ll have a choice to make.',
     rest: 'Shelter. We can heal, or train the line.',
     treasure: `An unguarded chest: common, rare, unique or legendary, the better the rarer. We take one of its ${config.places.treasure.choices} items of that rarity, or its gold.`,

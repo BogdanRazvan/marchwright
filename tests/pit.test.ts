@@ -261,7 +261,8 @@ describe('items in the pit', () => {
 });
 
 describe('the payout (AC-10)', () => {
-  it('a win pays double the bet, a loss keeps it, a draw hands it back; the run is untouched', () => {
+  it('a win pays double the bet, a loss keeps it, a draw hands it back, the fight pays its purse; the run is untouched', () => {
+    const { purse } = ctx.config.places.pit;
     const seen = new Set<string>();
     for (let seed = 1; seed <= 40 && seen.size < 2; seed++) {
       const start = ok(join(seed), { type: 'pitBet', bet: 6 });
@@ -271,7 +272,9 @@ describe('the payout (AC-10)', () => {
       expect(ph.state.stage).toBe('done');
       const out = ph.state.outcome!;
       seen.add(out);
-      expect(s.gold).toBe(start.gold + (out === 'won' ? 12 : out === 'refund' ? 6 : 0));
+      expect(s.gold).toBe(
+        start.gold + (out === 'won' ? 12 + purse.win : out === 'refund' ? 6 + purse.loss : purse.loss),
+      );
       expect({ health: s.health, units: s.units, inventory: s.inventory }).toEqual(before);
       expect(ok(s, { type: 'minigameChoose', choice: 'leave' }).phase.kind).toBe('map');
     }

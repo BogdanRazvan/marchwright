@@ -57,7 +57,7 @@ export function PitChooseScreen() {
   // The three ways in as a hand of cards, like every other place's choices (spec 0090).
   const choices: EventChoice[] = [
     {
-      label: `Join the draft: pick fighters and items, one pick and then two each in turn, then your side fights the pit's. Bet ${list(pit.bets)} gold, or nothing; a win pays ${pit.payMult}x`,
+      label: `Join the draft: pick fighters and items, one pick and then two each in turn, then your side fights the pit's. Bet ${list(pit.bets)} gold, or nothing; a win pays ${pit.payMult}x. The fight pays ${pit.purse.win} gold if you win, ${pit.purse.loss} if you lose`,
       result: '',
       outcomes: [{ kind: 'fight', context: 'duel' }],
     },
@@ -107,18 +107,19 @@ export function PitDraft({ ph }: { ph: MinigamePhase }) {
 
   if (st.stage === 'done') {
     const bet = st.bet?.amount ?? 0;
+    const purse = ctx.config.places.pit.purse;
     const said =
       st.outcome === 'won'
         ? bet
-          ? `Your side won: you take ${bet * ctx.config.places.pit.payMult} gold.`
-          : 'Your side won.'
+          ? `Your side won: you take ${bet * ctx.config.places.pit.payMult} gold, and ${purse.win} gold for the fight.`
+          : `Your side won: ${purse.win} gold for the fight.`
         : st.outcome === 'refund'
           ? bet
-            ? `A draw: your ${bet} gold comes back.`
-            : 'A draw.'
+            ? `A draw: your ${bet} gold comes back, and ${purse.loss} gold for the fight.`
+            : `A draw: ${purse.loss} gold for the fight.`
           : bet
-            ? `Your side lost, and your ${bet} gold with it.`
-            : 'Your side lost.';
+            ? `Your side lost, and your ${bet} gold with it. The fight still pays ${purse.loss} gold.`
+            : `Your side lost. The fight still pays ${purse.loss} gold.`;
     return (
       <>
         <p className="event-text">{said}</p>

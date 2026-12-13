@@ -2,7 +2,8 @@
  * The Fighting Pit (spec 0105): a table of fighters of the same stars and two neighbouring rarities, and items, both
  * rolled on entry. You and a computer opponent take turns drafting from it until each side holds half of
  * each, you place your side, and the two drafted teams fight. A bet of `pit.bets` (or 0 to watch) pays
- * `bet × payMult` on a win, nothing on a loss, and comes back on a draw. Nothing else in the run changes.
+ * `bet × payMult` on a win, nothing on a loss, and comes back on a draw; the fight itself pays a purse
+ * (`purse.win` or `purse.loss`, a draw as a loss). Nothing else in the run changes.
  */
 import { isPlayerCell } from '../board';
 import type { BattleUnitSetup } from '../battle/types';
@@ -391,7 +392,8 @@ export function pitFight(
   const bet = pit.state.bet.amount;
   const draw = noWinner(result.stats);
   const won = !draw && result.winner === 'player';
-  const gold = draw ? bet : won ? bet * ctx.config.places.pit.payMult : 0;
+  const { payMult, purse } = ctx.config.places.pit;
+  const gold = (draw ? bet : won ? bet * payMult : 0) + (won ? purse.win : purse.loss);
   toBattle(
     s,
     ph.node,

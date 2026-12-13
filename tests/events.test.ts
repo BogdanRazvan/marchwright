@@ -64,7 +64,7 @@ describe('event outcomes (spec 0109)', () => {
   it('blesses only the picked unit', () => {
     let s = at('training_grounds');
     s = ok(s, { type: 'eventChoose', index: card(s, 'Drill one fighter'), uid: 2 });
-    expect(s.gold).toBe(17);
+    expect(s.gold).toBe(18);
     expect(battleBonus(ctx, s, s.units[1]!).pct?.attackSpeed).toBe(30);
     expect(battleBonus(ctx, s, s.units[0]!).pct?.attackSpeed).toBeUndefined();
   });
@@ -238,12 +238,12 @@ describe('an event’s result (spec 0109)', () => {
     s = ok(s, { type: 'eventChoose', index: card(s, 'Take two crates') });
     if (s.phase.kind !== 'event') throw new Error('left the event');
     expect(s.phase.came?.items.length).toBe(2);
-    expect(s.phase.came?.omens).toEqual([{ kind: 'tithe', gold: -3, fights: 3 }]);
+    expect(s.phase.came?.omens).toEqual([{ kind: 'tithe', gold: -2, fights: 3 }]);
     s = at('training_grounds');
     s = ok(s, { type: 'eventChoose', index: card(s, 'Drill one fighter'), uid: 1 });
     if (s.phase.kind !== 'event') throw new Error('left the event');
     expect(s.phase.came).toMatchObject({
-      gold: -3,
+      gold: -2,
       blessed: [{ who: 'genin', stats: { pct: { attackSpeed: 30 } } }],
     });
   });

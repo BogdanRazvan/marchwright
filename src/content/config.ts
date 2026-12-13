@@ -123,7 +123,11 @@ export const config: GameConfig = {
       floorBase: [3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10],
       actAdd: 2,
       perStar: 3,
-      eliteMult: 1.5,
+      // 2026-12-13: one lost fight cost up to 78 (an elite with its whole line standing); capped, and the
+      // elite multiplier down from 1.5, so no single loss decides the run. Enemy budgets rose 10% to hold
+      // the win rate.
+      cap: 25,
+      eliteMult: 1.3,
       goldOnLoss: false,
       boss: 'endRun',
     },
@@ -215,13 +219,16 @@ export const config: GameConfig = {
   // Places (spec 0059). Step 3: quests, prisoners and encounters.
   places: {
     quest: { offers: 2 },
-    prisoner: { ransom: [6, 9, 14, 20], guardMult: 1.1, passNeed: 2 },
+    // 2026-12-13: paying gold scored below the other choices on most cards (−2.5% win rate pooled); ransoms down a third.
+    prisoner: { ransom: [4, 6, 10, 14], guardMult: 1.1, passNeed: 2 },
     encounter: {
       // Paying a band off costs 0.6 of a battle's pay (2026-12-09): less than a win, since it only buys safety.
-      bribeMult: 0.6,
+      // 2026-12-13: 0.6 cost 4.9% of win rate against fighting or leaving; 0.4 of a battle's pay.
+      bribeMult: 0.4,
       duelGold: 8,
       duelSizes: [2, 3],
-      fightMult: 1.5,
+      // 2026-12-13: 1.5 made fighting the band +7.7% win rate over the other roads; 1.2 brings it near even.
+      fightMult: 1.2,
       joinNeed: 2,
       woundHpPct: -30,
       woundFloors: 3,
@@ -257,6 +264,8 @@ export const config: GameConfig = {
       items: [2, 4, 6, 8],
       bets: [3, 6, 9],
       payMult: 2,
+      // 2026-12-13: the pit paid only the bet back, about 0 gold a visit, and cost 3.6% of win rate.
+      purse: { win: 4, loss: 2 },
       stars: [
         { from: 1, stars: 1 },
         { from: 10, stars: 2 },
