@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { assetUrl } from '../../assets/manifest';
-import { fightLossRange, type EventChoice } from '../../core';
+import { fightLossRange, questRewardLines, type EventChoice } from '../../core';
 import { choiceCard, choiceLedger, type LedgerLine } from '../eventCards';
 import { gameCtx, useGame } from '../store';
 import { Icon } from './Icon';
@@ -23,6 +23,7 @@ const names = {
   item: (id: string) => gameCtx.content.db.items[id]?.name ?? id,
   trait: (id: string) => gameCtx.content.db.traits[id]?.name ?? id,
   unit: (id: string) => gameCtx.content.db.units[id]?.name ?? id,
+  quest: (id: string) => questRewardLines(gameCtx, gameCtx.content.db.quests[id]?.rewards ?? []),
 };
 
 /** A card's "You get" (green) or "You pay" (red) box. */

@@ -4292,3 +4292,7 @@ an **If you lose** box (red) with the price, worked out from its outcomes (`choi
 one enemy left standing to the cap and never your last (`fightLossRange` in `src/core/run/loss.ts`). A
 duel's loss reads "Your unit is wounded". An authored "If you lose" risk still wins over the worked out
 one. A fight card whose prize is fully named drops its detail line; a gamble keeps it for the odds.
+- **Quest cards (same day):** a quest's card now shows **You pay** (red) "The unit you send: away until the
+  camp ahead" and **You get** (green) each reward, e.g. "A combined item" and "6 gold" (`questRewardLines`
+  in `src/core/run/places.ts`, also behind the label). The detail line that repeated the rewards is gone;
+  the Needs box stays.

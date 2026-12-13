@@ -62,6 +62,7 @@ export {
   guardPool,
   needsText,
   pickable,
+  questRewardLines,
   pickBlocked,
   hoardAtStake,
   hoardGold,

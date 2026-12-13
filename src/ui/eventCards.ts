@@ -77,6 +77,8 @@ export interface LedgerNames {
   readonly item: (id: string) => string;
   readonly trait: (id: string) => string;
   readonly unit: (id: string) => string;
+  /** A quest's rewards, one phrase each (2026-12-14). */
+  readonly quest?: (id: string) => readonly string[];
 }
 
 /** Outcomes the ledger says in full: a card made only of these needs no detail line under its title. */
@@ -94,6 +96,7 @@ const SAID = new Set([
   'recruit',
   'trade',
   'replaceItem',
+  'sendAway',
 ]);
 
 const itemKind = (tier: number): string =>
@@ -167,6 +170,11 @@ function sortOutcomes(
       case 'recruit':
       case 'trade':
         gets.push({ text: names.unit(o.unit) });
+        break;
+      case 'sendAway':
+        pays.push({ text: 'The unit you send: away until the camp ahead' });
+        for (const t of names.quest?.(o.quest) ?? [])
+          gets.push({ text: cap(t), ...(/gold$/.test(t) ? { icon: 'coin' as const } : {}) });
         break;
       case 'replaceItem':
         pays.push({ text: `The ${names.item(o.take)}` });

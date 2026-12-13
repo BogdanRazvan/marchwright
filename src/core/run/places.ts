@@ -573,6 +573,11 @@ export function needsText(ctx: GameCtx, n: ChoiceNeeds | undefined): string {
 }
 
 function rewardsText(ctx: GameCtx, rewards: readonly QuestReward[]): string {
+  return questRewardLines(ctx, rewards).join(', ');
+}
+
+/** A quest's rewards, one phrase each ("a combined item", "6 gold"): the label and the card's ledger. */
+export function questRewardLines(ctx: GameCtx, rewards: readonly QuestReward[]): string[] {
   return rewards
     .map((r) => {
       switch (r.kind) {
@@ -599,7 +604,7 @@ function rewardsText(ctx: GameCtx, rewards: readonly QuestReward[]): string {
       }
       return '';
     })
-    .join(', ');
+    .filter((t) => t !== '');
 }
 
 // ---------------------------------------------------------------- needs

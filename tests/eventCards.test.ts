@@ -93,6 +93,18 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     expect(l.said).toBe(true);
   });
 
+  it('a quest: the unit you send in red, what it brings back in green (2026-12-14)', () => {
+    const l = choiceLedger(
+      choice('Settle a border feud: a combined item, 6 gold. Needs 2 Eastern Dynasty on the board', [
+        { kind: 'sendAway', quest: 'border_feud' },
+      ]),
+      { ...names, quest: () => ['a combined item', '6 gold'] },
+    );
+    expect(l.pays).toEqual([{ text: 'The unit you send: away until the camp ahead' }]);
+    expect(l.gets).toEqual([{ text: 'A combined item' }, { text: '6 gold', icon: 'coin' }]);
+    expect(l.said).toBe(true);
+  });
+
   it('a gamble: its prize and its price, and the odds stay in the detail', () => {
     const l = choiceLedger(
       choice('Shelter in the cave: a 1 in 2 chance of a random component, else a bear takes 10 health', [
