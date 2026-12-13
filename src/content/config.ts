@@ -276,8 +276,9 @@ export const config: GameConfig = {
     treasure: { rarityWeights: [55, 30, 12, 3], gold: [5, 10, 18, 30], choices: 3 },
     bounty: { gold: 15, itemTier: 2, forfeit: 8 },
     // Spec 0104: the wall, the courtyard and the keep. Tuned with `npm run sim`.
+    // 2026-12-13: cut after the act retune left the courtyard at 64% (target about 80%).
     siege: {
-      fightBudget: [0.95, 1.3, 1.15],
+      fightBudget: [0.85, 0.9, 1.0],
       prizeGold: 30,
       itemTier: 3,
       climbMoveCost: 2,

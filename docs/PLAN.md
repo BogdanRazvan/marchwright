@@ -4197,3 +4197,23 @@ measured weak; each rage stack went from 8% to 10% attack damage.
 - **Shoots while riding (same day):** the ride no longer keeps him busy. He faces his target and keeps
   attacking from the cell he rides to while the move plays out, and starts no new walk until he arrives.
   `power` vs peers -0.03 → 0.15 (fielded 42.4% → 45.9%), inside ±0.25. `npm run check` green.
+
+## Change: an easier siege, again (2026-12-13, spec 0104 follow-up)
+
+The user could not get past the courtyard (the second fight, surrounded). Today's act retune (bigger
+budgets, enemy stats ×1.10 to ×1.13) stacked on the siege's own budgets and left the courtyard far under
+its target of about 80%.
+
+- **Tuning:** `fightBudget` [0.95, 1.3, 1.15] → [0.85, 0.9, 1.0].
+- **Before and after** (`sim -- --runs 500`; before seeds 1+, after seeds 1+ / 5001+):
+
+| | Before | After |
+|---|---|---|
+| The wall | 82.9% of 199 | 87.0% / 82.1% |
+| The courtyard | 63.6% of 165 | 82.3% / 82.4% |
+| The keep | 73.3% of 105 | 84.6% / 82.4% |
+| Sieges taken | 38.7% | 60.6% / 55.7% |
+| Run win rate | 18.6% | 21.4% / 17.6% (seeds 5001+ were 15.6% before) |
+
+- **Match model:** not run. Siege budgets don't touch the unit matches it measures, and its file holds
+  uncommitted edits. `npm run check` green.
