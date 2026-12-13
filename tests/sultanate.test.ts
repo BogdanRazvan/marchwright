@@ -96,11 +96,18 @@ describe('the Dune Runner line', () => {
 });
 
 describe('the Camel Archer line', () => {
-  it('Hit and Run: falls back from his target every third hit', () => {
-    const r = fight([setup('camel_archer', 3, 5)], [setup('t_dummy', 3, 3)]);
+  it('Hit and Run: every third hit rides to a new spot still in range of his target', () => {
+    const r = fight([setup('camel_archer', 3, 5)], [dummy(3, 3)]);
     const me = uidOf(r, 'camel_archer');
-    const back = eventsOf(r, 'unitMoved').filter((e) => e.uid === me && e.to.y > e.from.y);
-    expect(back.length).toBeGreaterThan(0);
+    const rides = eventsOf(r, 'unitMoved').filter((e) => e.uid === me);
+    expect(rides.length).toBeGreaterThan(1);
+    const spots = new Set(rides.map((e) => `${e.to.x},${e.to.y}`));
+    expect(spots.size).toBeGreaterThan(1);
+    for (const e of rides) {
+      const d = Math.max(Math.abs(e.to.x - 3), Math.abs(e.to.y - 3));
+      expect(d).toBeGreaterThanOrEqual(2);
+      expect(d).toBeLessThanOrEqual(4);
+    }
   });
 
   it('Sand Volley blinds the enemies it hits', () => {

@@ -336,6 +336,11 @@ export type Effect =
    * allow (Ashigaru's Shove). Not while rooted.
    */
   | { readonly type: 'stepBack'; readonly to: Scalar }
+  /**
+   * The owner rides to a random free cell from which it can still hit the target: within its range,
+   * never next to it (Camel Archer's Hit and Run). Not while rooted.
+   */
+  | { readonly type: 'reposition' }
   /** Entangle: the target cannot move (it can still attack and cast). */
   | { readonly type: 'root'; readonly durationSec: Scalar }
   /** Enemies cannot pick the target until it expires or the target lands a basic attack. */

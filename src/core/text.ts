@@ -119,6 +119,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'deathWard':
     case 'dropTarget':
     case 'stealBuffs':
+    case 'reposition':
       return '';
   }
 }

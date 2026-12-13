@@ -2754,6 +2754,9 @@ class Battle {
           this.slide(owner, target, want - cheb(owner.cell, target.cell), false);
         return 0;
       }
+      case 'reposition':
+        if (owner.alive && target.alive && t >= owner.rootUntil) this.reposition(owner, target);
+        return 0;
       case 'knockback': {
         const cells = Math.round(atLevel(e.cells, owner.level));
         const from = target.cell;
@@ -3070,6 +3073,37 @@ class Battle {
     this.updateCover(target);
     this.moved(target, arrive);
     this.entered(target, path);
+    return true;
+  }
+
+  /**
+   * Ride to a random free cell still in reach of `target`, at least 2 cells from it (spec 0114,
+   * 2026-12-13). Stays put when no such cell is free.
+   */
+  reposition(mover: Unit, target: Unit): boolean {
+    if (mover.stats.moveSpeed <= 0) return false;
+    const range = mover.stats.range;
+    const near = Math.max(2, mover.stats.minRange);
+    const from = mover.cell;
+    const free: Cell[] = [];
+    for (let y = 0; y < BOARD_H; y++)
+      for (let x = 0; x < BOARD_W; x++) {
+        const c = { x, y };
+        if (this.grid.has(y * BOARD_W + x) || this.blocked(x, y) || this.crossesWall(from, c)) continue;
+        const d = cheb(c, target.cell);
+        if (d >= near && this.within(c, target.cell, range)) free.push(c);
+      }
+    if (free.length === 0) return false;
+    const to = this.rng.pick(free);
+    this.grid.delete(cellKey(from));
+    mover.cell = to;
+    this.grid.set(cellKey(to), mover);
+    const arrive = this.tick + Math.max(1, Math.round((this.tps * cheb(from, to)) / mover.stats.moveSpeed));
+    mover.busyUntil = Math.max(mover.busyUntil, arrive);
+    this.emit({ type: 'unitMoved', tick: this.tick, uid: mover.uid, from, to, arriveTick: arrive, forced: false });
+    this.updateCover(mover);
+    this.moved(mover, arrive);
+    this.entered(mover, [to]);
     return true;
   }
 

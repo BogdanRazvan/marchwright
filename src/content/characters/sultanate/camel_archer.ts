@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Sultanate's horse archer, on a camel (spec 0114): shoots, then falls back. */
+/** The Sultanate's horse archer, on a camel (spec 0114): shoots, then rides to a new spot in range. */
 export default defineCharacter({
   id: 'camel_archer',
   name: 'Camel Archer',
@@ -104,14 +104,14 @@ export default defineCharacter({
     passive: {
       id: 'hit_and_run',
       name: 'Hit and Run',
-      role: 'Shoots and falls back, never where the enemy runs to.',
-      description: 'Every {0.everyN}rd hit he rides back until {0.0.0} cells from his target.',
+      role: 'Shoots, then rides somewhere new, never where the enemy runs to.',
+      description: 'Every {0.everyN}rd hit he rides to a random spot still in range of his target.',
       headline: 'Keeps his distance',
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
-          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'stepBack', to: 4 }] }],
+          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'reposition' }] }],
         },
       ],
     },

@@ -4184,3 +4184,13 @@ measured weak; each rage stack went from 8% to 10% attack damage.
 - **Other tools after:** `factions` 5 tiers outside budget (empire =3, dwarves >=5, vanguard >=4,
   blade >=2, mystic >=2; all at band edges, within the tool's noise); `comps` no check rewards stacking
   tanks (2★ teams against floors 10 to 14 win 39 to 58%, was 67 to 81%, since floors got harder).
+
+## Change: Camel Archer rides to a random spot (2026-12-13, spec 0114)
+
+- **Hit and Run** (Camel Archer only): every 3rd hit he now rides to a random free cell still in range of
+  his target instead of falling straight back to 4 cells. New core effect `reposition`
+  (`Battle.reposition` in `simulate.ts`): any free, walkable cell within his range of the target and at
+  least 2 cells from it (never next to it, an assumption), not over the siege wall; he stays put if none
+  is free. Dune Rider and Horse Lord keep the straight fall back plus free shot.
+- **Balance:** `power` Camel Archer vs its cost peers 0.11 → -0.03 (fielded win rate 45.1% → 42.4%),
+  inside ±0.25. `npm run check` green.
