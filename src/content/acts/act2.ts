@@ -127,12 +127,13 @@ export const act2: ActDef = {
     // The Sun Sultanate (spec 0114) spreads the shop over seven factions, so fewer lines evolve: 9% lighter.
     // 2026-12-13: ×1.1 when a lost fight's health got a cap (25): steadier pressure, no ruinous loss.
     // 2026-12-13: ×1.46 on every floor, toward 55% of the runs that reach act 2 surviving it.
-    battleBudget: [31, 34, 36, 39, 41, 44, 48, 50, 53, 55, 58, 63, 66, 69, 72, 74, 79, 80, 83, 86, 89, 0],
+    // 2026-12-13, spec 0032: the run pool makes merges common; budgets and stats raised to hold survival per act.
+    battleBudget: [37, 41, 43, 47, 49, 53, 58, 60, 64, 66, 70, 76, 79, 83, 86, 89, 95, 96, 100, 103, 107, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
     enemyStatMult: [
-      1.24, 1.25, 1.27, 1.28, 1.29, 1.31, 1.32, 1.33, 1.35, 1.36, 1.37, 1.39, 1.4, 1.41, 1.43, 1.44, 1.45,
-      1.47, 1.48, 1.49, 1.33, 1,
+      1.36, 1.37, 1.39, 1.4, 1.41, 1.44, 1.45, 1.46, 1.48, 1.49, 1.5, 1.53, 1.54, 1.55, 1.57, 1.58, 1.59,
+      1.62, 1.63, 1.64, 1.46, 1.1,
     ],
   },
 };

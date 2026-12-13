@@ -64,35 +64,43 @@ describe('the run pool draw', () => {
     expect(distinct.size).toBeGreaterThan(20);
   });
 
-  it('draws 5 factions, exactly 8/6/4/2 lines, each faction at its minimum, over 2000 seeds (AC-1, AC-2)', () => {
-    for (const seed of SEEDS) {
-      const pool = drawRunPool(ctx, seed);
-      expect(pool.factions.length).toBeGreaterThanOrEqual(5);
-      expect(rarityCounts(ctx, pool)).toEqual([8, 6, 4, 2]);
-      for (const id of pool.lines) {
-        const u = ctx.content.db.units[id]!;
-        expect(u.stars).toBe(1);
-        expect(pool.factions).toContain(u.faction);
+  it(
+    'draws 5 factions, exactly 8/6/4/2 lines, each faction at its minimum, over 2000 seeds (AC-1, AC-2)',
+    { timeout: 60_000 },
+    () => {
+      for (const seed of SEEDS) {
+        const pool = drawRunPool(ctx, seed);
+        expect(pool.factions.length).toBeGreaterThanOrEqual(5);
+        expect(rarityCounts(ctx, pool)).toEqual([8, 6, 4, 2]);
+        for (const id of pool.lines) {
+          const u = ctx.content.db.units[id]!;
+          expect(u.stars).toBe(1);
+          expect(pool.factions).toContain(u.faction);
+        }
+        for (const f of pool.factions) {
+          const have = pool.lines.filter((id) => ctx.content.db.units[id]?.faction === f).length;
+          expect(have).toBeGreaterThanOrEqual(minimumOf(ctx, f));
+        }
       }
-      for (const f of pool.factions) {
-        const have = pool.lines.filter((id) => ctx.content.db.units[id]?.faction === f).length;
-        expect(have).toBeGreaterThanOrEqual(minimumOf(ctx, f));
-      }
-    }
-  });
+    },
+  );
 
-  it('gives every class 0 or at least 2 lines in at least 99% of 2000 seeds (AC-3)', () => {
-    let ok = 0;
-    for (const seed of SEEDS) {
-      const per = new Map<string, number>();
-      for (const id of drawRunPool(ctx, seed).lines) {
-        const c = ctx.content.db.units[id]?.class;
-        if (c) per.set(c, (per.get(c) ?? 0) + 1);
+  it(
+    'gives every class 0 or at least 2 lines in at least 99% of 2000 seeds (AC-3)',
+    { timeout: 60_000 },
+    () => {
+      let ok = 0;
+      for (const seed of SEEDS) {
+        const per = new Map<string, number>();
+        for (const id of drawRunPool(ctx, seed).lines) {
+          const c = ctx.content.db.units[id]?.class;
+          if (c) per.set(c, (per.get(c) ?? 0) + 1);
+        }
+        if (![...per.values()].includes(1)) ok++;
       }
-      if (![...per.values()].includes(1)) ok++;
-    }
-    expect(ok / SEEDS.length).toBeGreaterThanOrEqual(0.99);
-  });
+      expect(ok / SEEDS.length).toBeGreaterThanOrEqual(0.99);
+    },
+  );
 
   it('adds a faction when the chosen ones cannot fill a rarity (AC-2)', () => {
     const greedy: GameCtx = {

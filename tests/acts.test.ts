@@ -91,8 +91,9 @@ describe('acts', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const team = generateEnemies(ctx, act2, node, createRng(seed));
       const value = team.reduce((n, u) => n + (units[u.def]?.cost ?? 0), 0);
-      // Spent almost to the budget (the cheapest unit costs 1), well above act 1's first floor.
-      expect(value).toBeGreaterThanOrEqual((act2.scaling.battleBudget[0] ?? 0) - 4);
+      // Spent mostly (evolutions step in costs of 3 or more and the team is capped at 7; the rest
+      // becomes stats), well above act 1's first floor.
+      expect(value).toBeGreaterThanOrEqual((act2.scaling.battleBudget[0] ?? 0) * 0.8);
       expect(value).toBeGreaterThan(act1?.scaling.battleBudget[0] ?? 0);
       expect(value).toBeLessThanOrEqual(act2.scaling.battleBudget[0] ?? 0);
     }

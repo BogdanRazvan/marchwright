@@ -124,12 +124,13 @@ export const act1: ActDef = {
     // The Sun Sultanate (spec 0114) spreads the shop over seven factions, so fewer lines evolve: 9% lighter.
     // 2026-12-13: ×1.1 when a lost fight's health got a cap (25): steadier pressure, no ruinous loss.
     // 2026-12-13: floors 8 to 21 ×0.9, toward the target survival per act (act 1 47%, act 2 55%, act 3 65%).
-    battleBudget: [3, 7, 8, 13, 12, 13, 14, 15, 16, 18, 20, 21, 23, 25, 28, 30, 31, 33, 36, 38, 40, 0],
+    // 2026-12-13, spec 0032: the run pool makes merges common; budgets and stats raised to hold survival per act.
+    battleBudget: [4, 9, 10, 16, 15, 16, 18, 19, 20, 22, 25, 26, 29, 31, 35, 38, 39, 41, 45, 48, 50, 0],
     eliteBudgetMult: 1.15,
     eliteItems: 2,
     enemyStatMult: [
-      1, 1, 1, 1, 1.01, 1.03, 1.04, 1.05, 1.07, 1.08, 1.09, 1.11, 1.12, 1.13, 1.15, 1.16, 1.17, 1.19, 1.2,
-      1.21, 1.15, 1,
+      1.12, 1.12, 1.12, 1.12, 1.13, 1.15, 1.16, 1.18, 1.2, 1.21, 1.22, 1.24, 1.25, 1.27, 1.29, 1.3, 1.31,
+      1.33, 1.34, 1.36, 1.29, 1.12,
     ],
     // Star caps (2026-12-01): early enemies fielded more 2★ units than a fresh warband can own (fight 2
     // the wall, early elites near hopeless). Tuned with `npm run sim`. 2026-12-02: raised a floor or two

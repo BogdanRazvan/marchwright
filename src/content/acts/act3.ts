@@ -112,12 +112,13 @@ export const act3: ActDef = {
   scaling: {
     // Team value per floor in unit cost: carries on from act 2's last floor (61). Floor 22 is the boss.
     // Tuned with `npm run sim` toward 65% of the runs that reach act 3 surviving it.
-    battleBudget: [53, 55, 56, 58, 60, 62, 63, 65, 67, 68, 70, 72, 73, 75, 77, 78, 80, 82, 84, 85, 87, 0],
+    // 2026-12-13, spec 0032: the run pool makes merges common; budgets and stats raised to hold survival per act.
+    battleBudget: [58, 61, 62, 64, 66, 68, 69, 72, 74, 75, 77, 79, 80, 82, 85, 86, 88, 90, 92, 94, 96, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
     enemyStatMult: [
-      1.46, 1.47, 1.48, 1.49, 1.5, 1.51, 1.52, 1.53, 1.54, 1.55, 1.56, 1.57, 1.58, 1.59, 1.6, 1.61, 1.62,
-      1.63, 1.64, 1.65, 1.55, 1,
+      1.65, 1.66, 1.67, 1.68, 1.71, 1.72, 1.73, 1.74, 1.75, 1.77, 1.78, 1.79, 1.8, 1.81, 1.82, 1.83, 1.84,
+      1.85, 1.86, 1.87, 1.77, 1.13,
     ],
   },
 };

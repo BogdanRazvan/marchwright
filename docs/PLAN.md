@@ -4160,3 +4160,27 @@ measured weak; each rage stack went from 8% to 10% attack damage.
 - **Balance:** `npm run sim -- --runs 1000`, seeds 1+ / 5001+: act 1 47.2% / 45.2% (was 43.0%), act 2
   54.4% / 57.7% of those that reached it (was 76.3%), act 3 62.6% / 63.6% (was 82.9%), whole run
   16.1% / 16.6% (was 27.2%).
+
+## Change: The run pool (2026-12-13, spec 0032)
+
+- **What:** each run draws 5 of the 10 factions and 20 of their lines (8 common, 6 rare, 4 unique, 2
+  legendary), seeded; every way of gaining a unit draws from them (the Fighting Pit and the traveler hire
+  keep the whole roster; enemies keep their act pools). Faction and class bonuses count lines, so a unit
+  and its evolution count once. The top bar shows the run's factions; the Library has an "In this run"
+  filter. `npm run sim` reports win rate per faction in the pool and stars on the final board.
+- **Line counting alone:** `factions` 5 tiers outside budget before, 4 after (Coven =1 back in its band);
+  `pit` 52.0% before and after.
+- **The pool before retuning:** `sim -- --runs 500`: act 1 cleared 47.4% → 87.0%, act 2 52.7% → 87.4%,
+  act 3 60.0% → 84.7% of those that reached it, whole run 15.0% → 64.4%. Final board 8.85 units at 2
+  stars and 1.48 at 3 stars a run.
+- **Retune:** act 1 budgets ×1.25 and enemy stats ×1.12; act 2 budgets ×1.2 and stats ×1.10; act 3
+  budgets ×1.1 and stats ×1.13 (every floor, the boss included).
+- **After:** `sim -- --runs 500`, seeds 1+ / 5001+: act 1 52.2% / 45.8% (49.0% pooled, target 47%), act 2
+  55.9% / 51.5% of those that reached it (53.9%, target 55%), act 3 63.7% / 66.1% (64.8%, target 65%),
+  whole run 18.6% / 15.6% (was 15.0%). Final board 6.3 / 5.8 units at 2 stars and 0.43 / 0.37 at 3 stars a
+  run; a 3 star in 80% of won runs. Win rate by faction in the pool: 13 to 22% (Dwarves lowest, Orcs and
+  Coven highest), where before it ran from 12.9% to 17.8% by presence alone with Sultanate and Legion
+  bonuses almost never active.
+- **Other tools after:** `factions` 5 tiers outside budget (empire =3, dwarves >=5, vanguard >=4,
+  blade >=2, mystic >=2; all at band edges, within the tool's noise); `comps` no check rewards stacking
+  tanks (2★ teams against floors 10 to 14 win 39 to 58%, was 67 to 81%, since floors got harder).
