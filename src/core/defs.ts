@@ -214,6 +214,20 @@ export interface TraitThreshold {
    * trait's units takes `reloadSec` off its wait for the next shot.
    */
   readonly cannon?: { readonly unit: UnitId; readonly reloadSec?: number };
+  /**
+   * The Coven's hex (spec 0115): each ability a member casts puts `stacksPerCast` hex stacks on every
+   * enemy it targets, once per enemy per cast. With `burst`, an enemy at the hex cap bursts: its stacks
+   * clear, then it takes `maxHpPct`% of its max health as magic damage (`bossMult` times that on a boss).
+   * With `spread`, a burst also puts `stacks` on enemies within `radius` cells; a burst those cause never
+   * spreads again.
+   */
+  readonly hex?: {
+    readonly stacksPerCast: number;
+    /** Each stack's healing and damage taken, times this (a lone witch's stronger hex). Default 1. */
+    readonly perStackMult?: number;
+    readonly burst?: { readonly maxHpPct: number; readonly bossMult: number };
+    readonly spread?: { readonly stacks: number; readonly radius: number };
+  };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 

@@ -47,6 +47,10 @@ export interface Stats {
    * Brother: 0.4). 1 = normal.
    */
   damageTakenFromOthers: number;
+  /** Multiplier on healing and shields it receives (a hex cuts it, spec 0115). 1 = normal, never under 0. */
+  healingTakenMult: number;
+  /** Multiplier on all damage it takes, after armor (a hex raises it, spec 0115). 1 = normal. */
+  damageTakenMult: number;
   /** Percent faster attacks for each attack in a row on the same target (Chūnin), up to `rampCap`. */
   rampAttackSpeed: number;
   /** Cap on the `rampAttackSpeed` bonus, in percent. */
@@ -65,6 +69,10 @@ export interface Stats {
   reachBonus: number;
   /** Percent more attack damage on an adjacent target (Daimyo's katana). */
   adjacentDamageBonus: number;
+  /** Percent less damage taken from an enemy per hex stack it carries (Old Bones, spec 0115). */
+  hexGuardPct: number;
+  /** Percent more basic attack damage per hex stack on the target (Carrion Eye, spec 0115). */
+  perHexStackPct: number;
   /** Percent more damage from its attacks and abilities on a chilled enemy (Shatter, spec 0048). */
   vsChilledPct: number;
   /** Percent of its basic attacks' damage healed to it, doubled on a target under half health (spec 0050). */

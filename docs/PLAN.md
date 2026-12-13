@@ -4014,3 +4014,22 @@ King tests follow the 3s chasm and the 6th skill quake.
 Open: pure Templars stay weak at 2★ and 3★ and pure Barrow at 3★. Their trait sits near the top of its band and
 their strongest units over their peers, so the fix is a design one (a trait that scales with stars, as the
 cannon and the risen skeletons do not), not more numbers.
+
+## Change: The Coven (2026-12-13, spec 0115)
+
+An eighth faction, five witch lines and a familiar. Every skill a Coven unit casts puts hex stacks on the
+enemies it reaches (a fifth ailment: each stack cuts healing and raises damage taken, up to 6, one 12s timer).
+The trait works only at exactly 1, 3 or 5: a lone witch hexes twice as hard, 3 add a burst at the cap (a share
+of max health, half on a boss), 5 a bigger burst that spills stacks beside it. Lines: Hedge Witch (curses the
+most hexed enemy), Crow Witch (crows peck several, more per stack), Bog Crone (roots beside her, hexed foes hit
+her softer), Hearth Witch (a black cat that pounces on the most hexed enemy, back 6s after it falls), Cauldron
+Crone (Doom Brew bursts the most hexed enemy now and spills its stacks). New engine pieces: the `hex` ailment and
+trait block, `mostHexed`, `vsHexedMult`, `perNearbyHex`, `onHexBurst`, `pounce`, `doomBrew`, `summon.delaySec`.
+
+Traits (`npm run factions -- --trait coven`, per slot): exactly 1 3.7% to 8.6% (band 8 to 14: 2 stacks a cast
+became 4, at 2× strength for a lone witch), exactly 3 3.7% to 4.1% (burst 10% to 14%), exactly 5 4.6% to 4.6%
+(burst 12% to 16%, after the unit retune pulled it to 3.5%). `power`, first build to final, vs cost peers:
+Crow Witch +0.48 to +0.23, Rook Witch +0.50 to +0.23, Raven Mother +0.74 to +0.23, Fen Mother +0.47 to +0.17,
+Cauldron Crone -0.71 to -0.06, Witch Queen -0.81 to -0.22, Queen of Hollows -0.50 to -0.14, Mother of Cats
+-0.67 to -0.20; every Coven unit inside ±0.25. `stars`: every Coven link above the floor. `sim`: in the shared
+tree (with another session's uncommitted gold and loss changes) 60.0% with the Coven locked out, 62.2% with it.

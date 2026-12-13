@@ -30,6 +30,10 @@ export const config: GameConfig = {
       // Spec 0045: the closest a unit can reach; 0 for everyone but the siege machines.
       minRange: 0,
       damageTakenFromOthers: 1,
+      healingTakenMult: 1,
+      damageTakenMult: 1,
+      perHexStackPct: 0,
+      hexGuardPct: 0,
       startingMana: 0,
       moveSpeed: 1.6,
       damageReductionFlat: 0,
@@ -76,6 +80,15 @@ export const config: GameConfig = {
       damageType: 'physical',
       perStack: { attackSpeed: 0, moveSpeed: 0 },
       movingMult: 2,
+    },
+    // The Coven's hex (spec 0115): no damage of its own; each stack cuts healing and raises damage taken.
+    // 12s, not 5 (spec 0115 assumed 5): a caster's skill comes about every 10s, so a lone witch's hex
+    // would fall off before her next cast.
+    hex: {
+      cap: 6,
+      durationSec: 12,
+      damageType: 'magic',
+      perStack: { attackSpeed: 0, moveSpeed: 0, healingTakenPct: -8, damageTakenPct: 4 },
     },
   },
   terrain: {

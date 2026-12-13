@@ -168,6 +168,22 @@ import grandDjinn from './sultanate/grand_djinn';
 import grandVizier from './sultanate/grand_vizier';
 import shadowVizier from './sultanate/shadow_vizier';
 import vizierOfNight from './sultanate/vizier_of_night';
+import hedgeWitch from './coven/hedge_witch';
+import cunningWoman from './coven/cunning_woman';
+import wiseWoman from './coven/wise_woman';
+import crowWitch from './coven/crow_witch';
+import rookWitch from './coven/rook_witch';
+import ravenMother from './coven/raven_mother';
+import bogCrone from './coven/bog_crone';
+import mireHag from './coven/mire_hag';
+import fenMother from './coven/fen_mother';
+import hearthWitch from './coven/hearth_witch';
+import hollowWitch from './coven/hollow_witch';
+import motherOfCats from './coven/mother_of_cats';
+import blackCat from './coven/black_cat';
+import cauldronCrone from './coven/cauldron_crone';
+import witchQueen from './coven/witch_queen';
+import queenOfHollows from './coven/queen_of_hollows';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -331,4 +347,20 @@ export const characters: readonly CharacterDef[] = [
   grandVizier,
   shadowVizier,
   vizierOfNight,
+  hedgeWitch,
+  cunningWoman,
+  wiseWoman,
+  crowWitch,
+  rookWitch,
+  ravenMother,
+  bogCrone,
+  mireHag,
+  fenMother,
+  hearthWitch,
+  hollowWitch,
+  motherOfCats,
+  blackCat,
+  cauldronCrone,
+  witchQueen,
+  queenOfHollows,
 ];

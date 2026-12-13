@@ -309,6 +309,16 @@ interface ProcCtx {
   readonly blast?: Cell;
   /** Targets in the current step, for `split` amounts. */
   readonly share?: number;
+  /** The cast this comes from (spec 0115): a hex lands once per enemy per cast. */
+  readonly castId?: number;
+}
+
+/** A hex pile at its cap, waiting to burst once the hit that capped it has resolved (spec 0115). */
+interface HexBurst {
+  readonly target: Unit;
+  readonly hexer: Unit;
+  /** The capping stacks came from a spread: this burst does not spread again. */
+  readonly fromSpread: boolean;
 }
 
 /**
@@ -416,6 +426,18 @@ class Battle {
   /** Unrest per team (spec 0050): the active rule, and rises left this fight. */
   readonly rise: Record<Team, NonNullable<TraitThreshold['rise']> | null> = { player: null, enemy: null };
   readonly risesLeft: Record<Team, number> = { player: 0, enemy: 0 };
+  /** The Coven's hex per team (spec 0115): the tier's rule and the trait whose members hex. */
+  readonly hexRule: Record<Team, { trait: string; rule: NonNullable<TraitThreshold['hex']> } | null> = {
+    player: null,
+    enemy: null,
+  };
+  private castSeq = 0;
+  /** `castId:uid` pairs already hexed, so a cast hexes each enemy once. */
+  private readonly hexSeen = new Set<string>();
+  private hexQueue: HexBurst[] = [];
+  /** Summons placed later (spec 0115, Nine Lives): at this tick, if the owner still stands. */
+  private laterSummons: { at: number; owner: Unit; e: Extract<Effect, { type: 'summon' }>; pc: ProcCtx }[] =
+    [];
 
   /** Every act's boss (spec 0049: a boss never shatters). */
   private bossCache: ReadonlySet<string> | null = null;
@@ -619,6 +641,9 @@ class Battle {
           this.rise[team] = rise;
           this.risesLeft[team] = rise.count;
         }
+        // The hex (spec 0115): only the tier met, so an even Coven count hexes nothing.
+        const hex = a.level >= 0 ? ix.db.traits[a.trait]?.thresholds[a.level]?.hex : undefined;
+        if (hex) this.hexRule[team] = { trait: a.trait, rule: hex };
       }
     // Interleave uids so neither side always acts first within a tick.
     const order: { team: Team; setup: BattleUnitSetup; index: number }[] = [];
@@ -835,6 +860,17 @@ class Battle {
       const per = rules[el].perStack;
       if (n > 0 && (per.attackSpeed !== 0 || per.moveSpeed !== 0))
         mods.push({ pct: { attackSpeed: per.attackSpeed * n, moveSpeed: per.moveSpeed * n } });
+      if (n > 0 && (per.healingTakenPct || per.damageTakenPct)) {
+        // A hex counts as its hexers' tier says (spec 0115): the hexers are the other team.
+        const k =
+          el === 'hex' ? (this.hexRule[u.team === 'player' ? 'enemy' : 'player']?.rule.perStackMult ?? 1) : 1;
+        mods.push({
+          pct: {
+            healingTakenMult: (per.healingTakenPct ?? 0) * n * k,
+            damageTakenMult: (per.damageTakenPct ?? 0) * n * k,
+          },
+        });
+      }
     }
     u.stats = applyMods(u.base, mods, u.meleeLocked);
     u.hp = Math.min(u.hp, Math.round(u.stats.maxHp));
@@ -1044,6 +1080,11 @@ class Battle {
   upkeep(): void {
     const t = this.tick;
     const pulse = this.sec(0.5);
+    this.burstHexes();
+    for (const l of this.laterSummons.filter((l) => t >= l.at)) {
+      this.laterSummons.splice(this.laterSummons.indexOf(l), 1);
+      this.build(l.owner, { ...l.e, delaySec: 0 }, l.pc);
+    }
     for (const r of this.runes.slice()) if (t >= r.until) this.burstRune(r);
     for (const c of this.chasms.slice()) if (t >= c.until) this.closeChasm(c);
     for (const w of this.walls.slice()) if (t >= w.until || !w.owner.alive) this.dropWall(w);
@@ -1987,7 +2028,7 @@ class Battle {
 
   /** Cast the ability without mana, cast lock or a change of target. */
   castFree(u: Unit): void {
-    const pc: ProcCtx = { cause: 'ability', depth: 0 };
+    const pc: ProcCtx = { cause: 'ability', depth: 0, castId: this.castSeq++ };
     const first = u.ability.steps[0];
     const firstTargets = first ? this.select(u, first.target, pc, []) : [];
     this.emit({
@@ -2000,6 +2041,7 @@ class Battle {
     });
     this.reveal(u);
     this.runSteps(u, u.ability.steps, pc, firstTargets);
+    this.burstHexes();
     this.hurryCannon(u);
     if (u.alive) this.fire(u, 'onCast', { cause: 'item', depth: 0 });
     this.teamCast(u);
@@ -2012,7 +2054,7 @@ class Battle {
       u.casts++;
     }
     u.busyUntil = t + this.sec(this.ctx.config.battle.castLockSec);
-    const pc: ProcCtx = { cause: 'ability', depth: 0 };
+    const pc: ProcCtx = { cause: 'ability', depth: 0, castId: this.castSeq++ };
     const first = u.ability.steps[0];
     const firstTargets = first ? this.select(u, first.target, pc, []) : [];
     this.emit({
@@ -2025,6 +2067,7 @@ class Battle {
     });
     this.reveal(u);
     this.runSteps(u, u.ability.steps, pc, firstTargets);
+    this.burstHexes();
     this.hurryCannon(u);
     this.teamCast(u);
     if (!u.alive) return;
@@ -2177,8 +2220,10 @@ class Battle {
         targets.length > 1 && effects.some((e) => e.type === 'knockback')
           ? [...targets].sort((a, b) => cheb(owner.cell, b.cell) - cheb(owner.cell, a.cell) || a.uid - b.uid)
           : targets;
-      for (const target of order)
+      for (const target of order) {
         for (const e of effects) stepDamage += this.apply(owner, target, e, spc, prevDamage);
+        if (pc.castId !== undefined && pc.cause === 'ability') this.hexOnCast(owner, target, pc.castId);
+      }
       prev = targets;
       prevDamage = stepDamage;
       // A dash started a charge: the rest of the ability happens when the unit arrives.
@@ -2199,6 +2244,7 @@ class Battle {
       u.charge = null;
       u.target = c.target;
       if (c.steps.length) this.runSteps(u, c.steps, c.pc, undefined, [c.target]);
+      this.burstHexes();
       return true;
     }
     if (this.tick < u.rootUntil || u.stats.moveSpeed <= 0) return true;
@@ -2341,6 +2387,20 @@ class Battle {
         const tied = cands.filter((u) => u.level === top);
         return [tied.length === 1 ? (tied[0] as Unit) : this.rng.pick(tied)];
       }
+      case 'mostHexed': {
+        let best: Unit | null = null;
+        let most = 0;
+        for (const c of this.enemiesInReach(owner)) {
+          const n = c.piles.hex?.stacks.length ?? 0;
+          if (n > most || (n === most && n > 0 && best !== null && c.uid < best.uid)) {
+            best = c;
+            most = n;
+          }
+        }
+        if (best) return [best];
+        const cur = owner.target;
+        return cur && cur.alive && cur.team !== owner.team ? [cur] : [];
+      }
       case 'farthest': {
         let best: Unit | null = null;
         let bestD = -1;
@@ -2407,7 +2467,8 @@ class Battle {
         const raw =
           this.amount(owner, target, e.amount, pc, prevDamage) *
           (iced && e.breakChill ? 1 + atLevel(e.breakChill.bonusPct, owner.level) / 100 : 1) *
-          (low && e.lowHpBonusPct !== undefined ? 1 + atLevel(e.lowHpBonusPct, owner.level) / 100 : 1);
+          (low && e.lowHpBonusPct !== undefined ? 1 + atLevel(e.lowHpBonusPct, owner.level) / 100 : 1) *
+          (e.vsHexedMult !== undefined && target.piles.hex ? atLevel(e.vsHexedMult, owner.level) : 1);
         const cause: DamageCause = pc.cause;
         const executes =
           e.executeBelowPct !== undefined &&
@@ -2439,7 +2500,8 @@ class Battle {
           owner,
           target,
           this.amount(owner, target, e.amount, pc, prevDamage) *
-            (e.killMult !== undefined && this.prevKilled ? e.killMult : 1),
+            (e.killMult !== undefined && this.prevKilled ? e.killMult : 1) *
+            (e.perNearbyHex ? this.nearbyHex(owner) : 1),
         );
         return 0;
       case 'hot': {
@@ -2483,7 +2545,9 @@ class Battle {
       }
       case 'shield': {
         if (!target.alive) return 0;
-        const amt = Math.round(this.amount(owner, target, e.amount, pc, prevDamage));
+        const amt = Math.round(
+          this.amount(owner, target, e.amount, pc, prevDamage) * Math.max(0, target.stats.healingTakenMult),
+        );
         if (amt <= 0) return 0;
         const until = e.durationSec !== undefined ? t + this.sec(atLevel(e.durationSec, owner.level)) : null;
         target.shields.push({ amount: amt, until, caster: owner, onBreak: e.onBreak });
@@ -2563,6 +2627,19 @@ class Battle {
       case 'leap':
         this.leap(owner, target);
         return 0;
+      case 'doomBrew':
+        return this.doomBrew(owner, target, e, pc, prevDamage);
+      case 'pounce': {
+        let dealt = 0;
+        for (const cat of this.units.filter((o) => o.alive && o.maker === owner && o.def.id === e.unit)) {
+          if (!target.alive) break;
+          this.leap(cat, target);
+          cat.target = target;
+          const { castId: _cast, ...catPc } = pc;
+          for (const f of e.effects) dealt += this.apply(cat, target, f, catPc, 0);
+        }
+        return dealt;
+      }
       case 'chainLeap':
         if (owner.alive)
           owner.leapChain = {
@@ -2798,6 +2875,11 @@ class Battle {
 
   /** Place summons on the free cells nearest the owner (closest first, then reading order). */
   build(owner: Unit, e: Extract<Effect, { type: 'summon' }>, pc: ProcCtx): void {
+    const delay = e.delaySec === undefined ? 0 : atLevel(e.delaySec, owner.level);
+    if (delay > 0) {
+      if (owner.alive) this.laterSummons.push({ at: this.tick + this.sec(delay), owner, e, pc });
+      return;
+    }
     let count = Math.round(atLevel(e.count, owner.level));
     if (e.max !== undefined) {
       const mine = this.units.filter((o) => o.alive && o.maker === owner && o.def.id === e.unit);
@@ -3324,6 +3406,9 @@ class Battle {
       this.chilled(target)
     )
       rolled *= 1 + src.stats.vsChilledPct / 100;
+    // Carrion Eye (spec 0115): attacks hit harder for each hex stack on the target.
+    if (src && cause === 'attack' && src.stats.perHexStackPct !== 0 && target.piles.hex)
+      rolled *= 1 + (src.stats.perHexStackPct * target.piles.hex.stacks.length) / 100;
     // Martyr's Oath (spec 0046): a Paladin beside it takes a share of an enemy's blow, before any armor.
     if (
       src &&
@@ -3358,6 +3443,11 @@ class Battle {
       target.stats.damageTakenFromOthers !== 1
     )
       dmg *= Math.max(0, target.stats.damageTakenFromOthers);
+    // Old Bones (spec 0115): a hexed enemy's blows land softer on her, per stack it carries.
+    if (src && src.team !== target.team && target.stats.hexGuardPct > 0 && src.piles.hex)
+      dmg *= Math.max(0, 1 - (target.stats.hexGuardPct * src.piles.hex.stacks.length) / 100);
+    // A hex (spec 0115): every source hits harder, after armor.
+    if (target.stats.damageTakenMult !== 1) dmg *= Math.max(0, target.stats.damageTakenMult);
     if (cause !== 'dot' && cause !== 'overtime' && cause !== 'weather' && cause !== 'battery')
       dmg -= target.stats.damageReductionFlat;
     dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
@@ -3845,15 +3935,155 @@ class Battle {
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: null });
   }
 
+  /** Hex stacks on the enemies within 1 cell of `u` (spec 0115, Fen Mother). */
+  nearbyHex(u: Unit): number {
+    let n = 0;
+    for (const o of this.units)
+      if (o.alive && o.team !== u.team && cheb(o.cell, u.cell) <= 1) n += o.piles.hex?.stacks.length ?? 0;
+    return n;
+  }
+
+  /** Whether `u` can carry a hex now: standing, not untouchable, not a statue, not down or underground. */
+  hexable(u: Unit): boolean {
+    return u.alive && !this.untouchable(u) && u.stats.hitsToBreak <= 0 && !this.down(u) && u.tunnel === null;
+  }
+
+  /** A Coven cast reached `target` (spec 0115): the first time this cast reaches an enemy, it is hexed. */
+  hexOnCast(owner: Unit, target: Unit, castId: number): void {
+    const hex = this.hexRule[owner.team];
+    if (!hex || owner.def.faction !== hex.trait || target.team === owner.team) return;
+    const key = `${castId}:${target.uid}`;
+    if (this.hexSeen.has(key)) return;
+    this.hexSeen.add(key);
+    this.addHex(owner, target, hex.rule.stacksPerCast, false);
+  }
+
+  /** Put `n` hex stacks on `target`; at the cap, with a burst rule on the hexer's team, queue a burst. */
+  addHex(hexer: Unit, target: Unit, n: number, fromSpread: boolean): void {
+    if (n <= 0 || !this.hexable(target)) return;
+    const adds = Array.from({ length: n }, () => ({ source: hexer, perPulse: 0 }));
+    this.addStacks(target, 'hex', adds, { spreads: false, burst: 0, copied: fromSpread });
+    const pile = target.piles.hex;
+    const burst = this.hexRule[hexer.team]?.rule.burst;
+    if (!pile || !burst || pile.stacks.length < this.ctx.config.ailments.hex.cap) return;
+    if (this.hexQueue.some((q) => q.target === target)) return;
+    this.hexQueue.push({ target, hexer, fromSpread });
+  }
+
+  /** Burst every hex pile queued at its cap, then any its spreads cap in turn (spec 0115). */
+  burstHexes(): void {
+    while (this.hexQueue.length > 0) {
+      const q = this.hexQueue.shift() as HexBurst;
+      const rule = this.hexRule[q.hexer.team]?.rule;
+      if (!rule?.burst || !q.target.alive || !q.target.piles.hex) continue;
+      this.hexBurst(
+        q.hexer,
+        q.target,
+        rule.burst.maxHpPct,
+        rule.burst.bossMult,
+        rule.spread && !q.fromSpread ? rule.spread : undefined,
+      );
+    }
+  }
+
+  /**
+   * `target`'s hex bursts (spec 0115): its stacks clear first, so the burst never boosts itself, then it takes
+   * `pct`% of its max health as magic damage (`bossMult` times that on a boss). With `spread`, the enemies
+   * within its radius get the stacks; those never spread again.
+   */
+  hexBurst(
+    hexer: Unit,
+    target: Unit,
+    pct: number,
+    bossMult: number,
+    spread: { readonly stacks: number; readonly radius: number } | undefined,
+  ): void {
+    if (!target.alive) return;
+    if (target.piles.hex) {
+      delete target.piles.hex;
+      this.emit({ type: 'statusEnded', tick: this.tick, uid: target.uid, status: 'hex' });
+      this.recompute(target);
+    }
+    const at = { ...target.cell };
+    this.emit({ type: 'hexBurst', tick: this.tick, source: hexer.uid, target: target.uid });
+    const boss = this.bossIds.has(target.def.id) ? bossMult : 1;
+    this.damage(hexer, target, (this.maxHp(target) * pct * boss) / 100, 'magic', 'trait', 0);
+    for (const u of this.units)
+      if (u.alive && u.team === hexer.team)
+        this.fire(u, 'onHexBurst', { cause: 'trait', eventSource: hexer, eventTarget: target, depth: 1 });
+    if (!spread) return;
+    const near = this.units
+      .filter(
+        (u) => u !== target && u.team !== hexer.team && cheb(u.cell, at) <= spread.radius && this.hexable(u),
+      )
+      .sort((a, b) => a.uid - b.uid);
+    for (const u of near) this.addHex(hexer, u, spread.stacks, true);
+  }
+
+  /** Doom Brew (spec 0115): see the effect. Returns the damage `otherwise` dealt. */
+  doomBrew(
+    owner: Unit,
+    target: Unit,
+    e: Extract<Effect, { type: 'doomBrew' }>,
+    pc: ProcCtx,
+    prev: number,
+  ): number {
+    const hex = this.hexRule[owner.team];
+    if (!hex || owner.def.faction !== hex.trait) {
+      let dealt = 0;
+      for (const f of e.otherwise) dealt += this.apply(owner, target, f, pc, prev);
+      return dealt;
+    }
+    const burst =
+      hex.rule.burst ??
+      this.ctx.content.db.traits[hex.trait]?.thresholds.find((th) => th.hex?.burst)?.hex?.burst;
+    if (!burst) return 0;
+    const root = e.root === undefined ? 0 : atLevel(e.root, owner.level);
+    const brewed = e.all
+      ? this.units
+          .filter((u) => u.alive && u.team !== owner.team && u.piles.hex)
+          .sort((a, b) => a.uid - b.uid)
+      : [target];
+    for (const u of brewed) {
+      const stacks = u.piles.hex?.stacks.length ?? 0;
+      if (!u.alive || stacks <= 0) continue;
+      const at = { ...u.cell };
+      this.hexBurst(owner, u, burst.maxHpPct, burst.bossMult, undefined);
+      const near = this.units
+        .filter((o) => o !== u && o.team !== owner.team && cheb(o.cell, at) <= e.radius && this.hexable(o))
+        .sort((a, b) => a.uid - b.uid);
+      for (const o of near) {
+        this.addHex(owner, o, stacks, true);
+        if (root > 0) this.apply(owner, o, { type: 'root', durationSec: root }, pc, 0);
+      }
+    }
+    this.burstHexes();
+    return 0;
+  }
+
   heal(src: Unit, target: Unit, raw: number): void {
     if (!target.alive) return;
+    // A hex (spec 0115) cuts healing, and the Noon shield made from it.
+    raw *= Math.max(0, target.stats.healingTakenMult);
     // Noon (spec 0114): what would heal past full health becomes a shield.
     const over = Math.round(raw) - (this.maxHp(target) - target.hp);
     const noon = src.def.passive?.overflowShieldSec;
     if (noon && over > 0) {
-      target.shields.push({ amount: over, until: this.tick + this.sec(noon), caster: src, onBreak: undefined });
+      target.shields.push({
+        amount: over,
+        until: this.tick + this.sec(noon),
+        caster: src,
+        onBreak: undefined,
+      });
       const total = target.shields.reduce((x, sh) => x + sh.amount, 0);
-      this.emit({ type: 'shield', tick: this.tick, source: src.uid, target: target.uid, amount: over, total });
+      this.emit({
+        type: 'shield',
+        tick: this.tick,
+        source: src.uid,
+        target: target.uid,
+        amount: over,
+        total,
+      });
     }
     const amount = Math.min(Math.round(raw), this.maxHp(target) - target.hp);
     if (amount <= 0) return;
@@ -3905,6 +4135,7 @@ class Battle {
         continue;
       if (r.te.targetHas !== undefined && !(pc.eventTarget && carries(pc.eventTarget, r.te.targetHas)))
         continue;
+      if (r.te.mineOnly && pc.eventSource !== u) continue;
       this.fireReg(u, r, { ...pc, cause: this.causeOf(r) });
     }
   }

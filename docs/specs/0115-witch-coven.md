@@ -118,7 +118,7 @@ The two new stats are useful on their own for items and later units.
 
 | Thing | Where | Fields |
 |---|---|---|
-| `hex` ailment | `AilmentElement` + `ailments.hex` in `config.ts` | `cap` 6, `durationSec` 5, `damageType` none (no ticks), `perStack` { `healingTakenPct` -8, `damageTakenPct` 4 } |
+| `hex` ailment | `AilmentElement` + `ailments.hex` in `config.ts` | `cap` 6, `durationSec` 12, `damageType` none (no ticks), `perStack` { `healingTakenPct` -8, `damageTakenPct` 4 } |
 | New stats | `Stats` + defaults in `config.ts`; `statSnapshot`, stat names in the UI | `healingTakenMult` (1 = normal, floor 0), `damageTakenMult` (1 = normal) |
 | Coven trait | `traits.ts`, id `coven`, `kind: 'faction'` | three tiers, `match: 'exactly'`, counts 1, 3, 5 |
 | `hex` block on a tier | `TraitThreshold` (new optional field), validated in `content.ts` | `stacksPerCast` 2; `burst?` { `maxHpPct`, `bossMult` 0.5 }; `spread?` { `stacks` 2, `radius` 1 } |
@@ -254,10 +254,14 @@ The build approach isn't recorded yet (`AGENTS.md` says TBD), so this assumes th
 ## Follow-up
 
 - [ ] Approve or change the roster table (names, skills, twists) before slice one.
-- [ ] Assumed: stacks share one 5s timer; per stack values are the same at every tier.
+- [ ] Assumed: stacks share one 12s timer (5s in the first draft: a lone caster casts about every 10s, so her hex fell off before her next cast); per stack values are the same at every tier.
 - [ ] Assumed: the hex boosts damage from every source after armor, true damage and ailment ticks included.
 - [ ] Assumed: bosses take half from a burst.
 - [ ] Assumed: a dead hexer still gets credit for a burst it set up.
-- [ ] Assumed: the familiar is sculpted in the forge (`SCULPT_PILOT`); the witches use the Quaternius human kit.
+- [ ] Assumed (changed at build): the black cat is a hand drawn pixel sprite built like the wild boar (`src/art/sprites/units/black_cat.ts`), not a forge sculpt: the forge has no four legged rig yet. Its hidden 3D stand in is a small figure, like the boar's.
+- [ ] Assumed (build): a newly called cat pounces in the same cast, and the Hearth Witch's own curse lands on the target even when no cat stands. Nine Lives is a summon placed 6s later (`summon.delaySec`).
+- [ ] Assumed (build): Doom Brew bursts only an enemy that carries hex; with none hexed, the cast only hexes its target. The Cauldron Crone line has 60 max mana, so a lone Crone casts before her own 12s hex runs out.
+- [ ] Assumed (balance): exactly 1 puts 4 stacks a cast and its stacks count double (`hex.perStackMult` 2), since 2 stacks measured 3.7% a slot against the 8 to 14% solo band; the burst is 14% at exactly 3 and 16% at exactly 5 (10% and 12% measured under the band). Numbers in `docs/PLAN.md`.
+- [ ] Assumed (build): the Crone line's sprites carry the kit's back pack (it still reads as a tool pack; a real cauldron needs a new back piece in the kit), a spear for the Bog Crone (a hand axe is a Northmen mark), and no shinobi black.
 - [ ] Assumed: faction id `coven`, display name "The Coven", colour deep violet with bone white.
 - [ ] Assumed: unit stats and skill numbers come from cost peers at build time.

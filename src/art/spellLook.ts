@@ -191,6 +191,12 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   bind_djinn: { color: '#2fb2b0', prop: null, mark: 'enso' },
   djinn_idle: { color: '#1a7a80', prop: null, mark: 'line' },
   command: { color: '#8a4ab0', prop: null, mark: 'wave' },
+  // The Coven (spec 0115).
+  wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
+  scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },
+  mire: { color: '#4a5a30', prop: null, mark: 'splat' },
+  black_cat: { color: '#b48ae6', prop: null, mark: 'slash' },
+  doom_brew: { color: '#7aa048', prop: null, mark: 'bloom' },
   // Deepforge Dwarves.
   rivet: { color: '#c9853e', prop: null, mark: 'enso' },
   short_fuse: { color: '#e0561b', prop: null, mark: null },
@@ -235,6 +241,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   elves: 'nature',
   dwarves: 'fire',
   sultanate: 'earth',
+  coven: 'shadow',
   robots: 'tech',
   rangers: 'nature',
 };
@@ -359,7 +366,8 @@ export function spellLook(ability: AbilityDef | undefined, faction: string): Spe
           if (e.damageType === 'true') damageTrue = true;
           break;
         case 'ailment':
-          dot ??= e.element === 'fire' ? 'burn' : e.element;
+          // A hex has no damage over time of its own (spec 0115).
+          if (e.element !== 'hex') dot ??= e.element === 'fire' ? 'burn' : e.element;
           damage = true;
           break;
         case 'stun':

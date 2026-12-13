@@ -29,6 +29,7 @@ import { boarcaller } from './units/boarcaller';
 import { bladedancer } from './units/bladedancer';
 import { oakheart } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
+import { blackCat } from './units/black_cat';
 import { direBoar, elderOak, greatStag, oakSapling, tuskedBoar, worldTree } from './units/elf_beasts';
 import {
   beastcaller,
@@ -158,6 +159,23 @@ import {
   vizierOfNight,
 } from './units/sultanate';
 import { djinn, grandDjinn, lampDjinn } from './units/sultanate_djinn';
+import {
+  bogCrone,
+  crowWitch,
+  cunningWoman,
+  fenMother,
+  hearthWitch,
+  hollowWitch,
+  motherOfCats,
+  cauldronCrone,
+  witchQueen,
+  queenOfHollows,
+  hedgeWitch,
+  mireHag,
+  ravenMother,
+  rookWitch,
+  wiseWoman,
+} from './units/coven';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -316,6 +334,22 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   lamp_djinn: lampDjinn,
   grand_djinn: grandDjinn,
   grand_vizier: grandVizier,
+  hedge_witch: hedgeWitch,
+  cunning_woman: cunningWoman,
+  wise_woman: wiseWoman,
+  crow_witch: crowWitch,
+  rook_witch: rookWitch,
+  raven_mother: ravenMother,
+  bog_crone: bogCrone,
+  mire_hag: mireHag,
+  fen_mother: fenMother,
+  hearth_witch: hearthWitch,
+  hollow_witch: hollowWitch,
+  mother_of_cats: motherOfCats,
+  black_cat: blackCat,
+  cauldron_crone: cauldronCrone,
+  witch_queen: witchQueen,
+  queen_of_hollows: queenOfHollows,
   shadow_vizier: shadowVizier,
   vizier_of_night: vizierOfNight,
 };

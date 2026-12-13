@@ -123,8 +123,8 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     // A four legged beast stands lower than a human.
     const [lo, hi] = def.unit.endsWith('_boar')
       ? [26, 42]
-      : def.unit.endsWith('_turret') || def.unit === 'oak_sapling'
-        ? // The Tinkerer's machines (spec 0112) are knee high to waist high.
+      : def.unit.endsWith('_turret') || def.unit === 'oak_sapling' || def.unit === 'black_cat'
+        ? // The Tinkerer's machines (spec 0112) and the Coven's cat (spec 0115) are knee high to waist high.
           [20, 36]
         : def.size.h <= 74
           ? // A dwarf (spec 0112) stands shorter than a human.

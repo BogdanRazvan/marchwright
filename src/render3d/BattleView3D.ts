@@ -71,6 +71,7 @@ import {
 } from './types';
 import { palette, rarityColors } from '../ui/theme';
 import { createAura, type Aura } from './aura';
+import { createHexRing, HEX_COLOR, type HexRing } from './hexRing';
 import { buildChasm, type ChasmLook } from './chasm';
 import { buildSandWall, type SandWallLook } from './sandWall';
 import { Fx3D } from './fx3d';
@@ -398,6 +399,8 @@ interface Unit {
   readonly rigIn: RigDrive;
   /** Unit this one is watching (its target, or whoever just hit it). */
   focus: number | null;
+  /** The hex ring at its feet (spec 0115), made on its first hex. */
+  hexRing: HexRing | null;
   /** Idle loop speed: a few percent off 1 per unit, so a crowd never breathes in step. */
   readonly idleRate: number;
   /** Hit glow, on the fx clock: start, length, peak, colour, and the world direction toward the blow. */
@@ -509,6 +512,8 @@ const STATUS_COLOR: Record<string, string> = {
   prey: '#62a548',
   /** Turned to the other side (spec 0114, the Grand Vizier). */
   charmed: '#b070e0',
+  /** The Coven's hex (spec 0115). */
+  hex: HEX_COLOR,
 };
 
 /** Model opacity while stealthed. */
@@ -3704,6 +3709,7 @@ export class BattleView3D {
       rig: BodyRig.create(model.root, vary(e.uid, 1) * Math.PI * 2),
       rigIn: restDrive(),
       focus: null,
+      hexRing: null,
       idleRate: 0.94 + vary(e.uid, 2) * 0.12,
       hitAt: -10,
       hitSec: 0.2,
@@ -3781,6 +3787,7 @@ export class BattleView3D {
   }
 
   private updateBars(u: Unit): void {
+    u.hexRing?.set(u.alive ? (u.stacks.get('hex') ?? 0) : 0);
     const total = Math.max(u.maxHp, u.hp + u.shield, 1);
     const hp = Math.max(0, u.hp) / total;
     u.hpEl.style.transform = `scaleX(${hp})`;
@@ -4427,6 +4434,10 @@ export class BattleView3D {
         u.statuses.add(e.status);
         if (e.stacks !== undefined) u.stacks.set(e.status, e.stacks);
         if (!CONTROL_STATUSES.has(e.status)) u.buffs.add(e.status);
+        if (e.status === 'hex' && !u.hexRing) {
+          u.hexRing = createHexRing(this.opts.ctx.config.ailments.hex.cap);
+          u.group.add(u.hexRing.group);
+        }
         this.updateBars(u);
         // Aftershock (spec 0112): the whole ground jolts once, earth jumps under each enemy.
         if (e.status === 'aftershock' && fx) {
@@ -4931,6 +4942,20 @@ export class BattleView3D {
           e.tick + release,
           look.machine,
         );
+        return;
+      }
+      case 'hexBurst': {
+        const u = this.units.get(e.target);
+        if (!u || !fx) return;
+        this.fx.ring(u.group.position.clone(), 0.2, 1.2, HEX_COLOR, now, 0.55);
+        this.fx.particlesAt(this.chest(u), HEX_COLOR, now, {
+          count: 14,
+          spread: 0.3,
+          speed: 0.9,
+          rise: 0.6,
+          life: 0.55,
+          size: 0.15,
+        });
         return;
       }
       case 'battleEnded': {

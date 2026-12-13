@@ -5816,6 +5816,10 @@ h3 {
 .kw-poison {
   color: #4f7a1c;
 }
+/* The Coven's hex (spec 0115). */
+.kw-hex {
+  color: #6a2fa0;
+}
 .kw-heal {
   color: #2f7a2a;
 }

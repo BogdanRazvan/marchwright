@@ -125,6 +125,13 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('polygon', `points="${starPoints(16, 50, 44, 40, 26, -Math.PI / 2)}"`, lighten(c, 0.2), 2) +
     shape('circle', 'cx="50" cy="44" r="18"', lighten(c, 0.5), 2) +
     shape('path', 'd="M6 90C22 64 40 62 58 78C70 66 84 66 94 90Z"', darken(c, 0.3), 2),
+  // The Coven (spec 0115): a bubbling cauldron under a crescent moon.
+  coven: (c) =>
+    shape('path', 'd="M58 8A22 22 0 1 0 80 38A17 17 0 1 1 58 8Z"', lighten(c, 0.55), 2) +
+    shape('path', 'd="M14 50H86C86 76 72 90 50 90C28 90 14 76 14 50Z"', darken(c, 0.35), 2) +
+    shape('rect', 'x="10" y="44" width="80" height="9" rx="4"', darken(c, 0.1), 2) +
+    shape('circle', 'cx="36" cy="40" r="5"', lighten(c, 0.35), 1.5) +
+    shape('circle', 'cx="52" cy="36" r="4"', lighten(c, 0.35), 1.5),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

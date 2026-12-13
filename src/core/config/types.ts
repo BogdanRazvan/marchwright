@@ -47,6 +47,10 @@ export interface GameConfig {
       | 'turnSpeed'
       | 'minRange'
       | 'damageTakenFromOthers'
+      | 'healingTakenMult'
+      | 'damageTakenMult'
+      | 'perHexStackPct'
+      | 'hexGuardPct'
       | 'startingMana'
       | 'moveSpeed'
       | 'damageReductionFlat'
@@ -459,7 +463,14 @@ export interface AilmentRule {
   readonly durationSec: number;
   readonly damageType: DamageType;
   /** Each stack's slow, in percent (negative). */
-  readonly perStack: { readonly attackSpeed: number; readonly moveSpeed: number };
+  readonly perStack: {
+    readonly attackSpeed: number;
+    readonly moveSpeed: number;
+    /** Hex (spec 0115): percent less healing and shields received, per stack (negative). */
+    readonly healingTakenPct?: number;
+    /** Hex (spec 0115): percent more damage taken, per stack. */
+    readonly damageTakenPct?: number;
+  };
   /** Bleed: damage is multiplied by this while the target travels between cells. */
   readonly movingMult?: number;
   /** Frost: a target counts as chilled (Hew, Shatter, Fimbulwinter) from this many stacks. */

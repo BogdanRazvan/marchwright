@@ -22,6 +22,7 @@ const CONTROL: Readonly<Record<string, { name: string; color: string }>> = {
   poison: { name: 'Poisoned', color: '#8fd14f' },
   bleed: { name: 'Bleeding', color: '#c2312b' },
   frost: { name: 'Frost', color: '#9fd6f5' },
+  hex: { name: 'Hexed', color: '#a45ee0' },
   stealth: { name: 'Hidden', color: '#9a8fb0' },
   block: { name: 'Blocking', color: '#cfe4f5' },
 };

@@ -39,6 +39,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   /** The Grand Vizier's line: a court plum. */
   plum: ['#b07ac8', '#7a4a98', '#53306c', '#321c44'],
   umber: ['#8a6e50', '#5e4a36', '#3a2c20'],
+  /** The Coven (spec 0115): a deep witch violet, theirs alone (their bone charms are linen). */
+  coven: ['#9a6ad0', '#6a3aa0', '#44206e', '#26103e'],
   linen: ['#f2ead6', '#d8d0bc', '#a89e86', '#6e6656'],
   ember: ['#ffd08a', '#ff6a2a', '#b03a10'],
   frost: ['#e6f8ff', '#9ad8ff', '#4a90c0'],

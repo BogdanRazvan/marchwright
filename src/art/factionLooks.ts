@@ -152,6 +152,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  coven: {
+    signature: 'Violet hoods and bone charms',
+    wears:
+      'Deep violet hooded cloaks and ragged robes, bone charms on cords, crooked staffs and brooms, a cauldron for the eldest. No plate, no steel, no furs.',
+    marks: [{ label: 'coven violet', test: wears('coven') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'plate armour', test: (k) => k.build === 'plate' },
+      { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
@@ -159,6 +171,7 @@ export const HAND_DRAWN: ReadonlySet<string> = new Set([
   'genin',
   'marshal',
   'wild_boar',
+  'black_cat',
   'oakheart',
   'elder_oak',
   'world_tree',

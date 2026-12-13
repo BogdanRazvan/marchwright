@@ -8,9 +8,9 @@ import type { StatMods } from '../stats';
 
 export type DamageType = 'physical' | 'magic' | 'true';
 
-/** The four stacking ailments (spec 0055). */
-export type AilmentElement = 'fire' | 'frost' | 'poison' | 'bleed';
-export const AILMENT_ELEMENTS: readonly AilmentElement[] = ['fire', 'frost', 'poison', 'bleed'];
+/** The stacking ailments (spec 0055); the hex is the Coven's (spec 0115). */
+export type AilmentElement = 'fire' | 'frost' | 'poison' | 'bleed' | 'hex';
+export const AILMENT_ELEMENTS: readonly AilmentElement[] = ['fire', 'frost', 'poison', 'bleed', 'hex'];
 
 /** Quantities an Amount can scale from. "event*" refers to the event that fired the trigger. */
 export type AmountSource =
@@ -102,6 +102,11 @@ export type TargetSelector =
   | { readonly kind: 'mostStars'; readonly team: TeamRel; readonly excludeSelf?: boolean }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
+  /**
+   * The enemy in the owner's reach with the most hex stacks (spec 0115, Bitter Eye), ties by uid; with none
+   * hexed in reach, its current target.
+   */
+  | { readonly kind: 'mostHexed' }
   | { readonly kind: 'all'; readonly team: TeamRel }
   | {
       readonly kind: 'nearestTo';
@@ -132,6 +137,8 @@ export type Effect =
       readonly breakChill?: { readonly bonusPct: Scalar };
       /** Soul Rend (spec 0052): this % more on a target under half health. */
       readonly lowHpBonusPct?: Scalar;
+      /** Rook Witch (spec 0115): times this on a target already hexed. */
+      readonly vsHexedMult?: Scalar;
       /** Pale Hunter: kills a target under this % of its health outright (never a boss or a statue). */
       readonly executeBelowPct?: Scalar;
     }
@@ -140,6 +147,8 @@ export type Effect =
       readonly amount: Amount;
       /** Devour (spec 0052): times this when the previous step killed one of its targets. */
       readonly killMult?: number;
+      /** Fen Mother (spec 0115): times the hex stacks on enemies within 1 cell of the owner. */
+      readonly perNearbyHex?: boolean;
     }
   /** Heal over time: `hps` per second, in half-second pulses. */
   | { readonly type: 'hot'; readonly id: StatusId; readonly hps: Amount; readonly durationSec: Scalar }
@@ -246,6 +255,26 @@ export type Effect =
       readonly max?: Scalar;
       /** With `max` standing already: these land on each of them instead. */
       readonly full?: readonly Effect[];
+      /** Placed this many seconds later instead of now, if the owner still stands (spec 0115, Nine Lives). */
+      readonly delaySec?: Scalar;
+    }
+  /**
+   * A familiar's pounce (spec 0115, the Hearth Witch): each of the owner's standing `unit` summons leaps
+   * to the free cell next to the target, takes it as its target, and `effects` land on it from that summon.
+   */
+  | { readonly type: 'pounce'; readonly unit: UnitId; readonly effects: readonly Effect[] }
+  /**
+   * Doom Brew (spec 0115, the Cauldron Crone): the target's hex, if it has one, bursts now, with the team's burst numbers
+   * (at a tier without a burst, the first tier's that has one), and the stacks it had go to every other
+   * enemy within `radius`, rooted for `root` seconds when set. `all`: every hexed enemy bursts so. With
+   * no Coven tier active on the team, `otherwise` lands on the target instead.
+   */
+  | {
+      readonly type: 'doomBrew';
+      readonly radius: number;
+      readonly otherwise: readonly Effect[];
+      readonly root?: Scalar;
+      readonly all?: boolean;
     }
   /**
    * Push the target `cells` cells straight away from the owner, as far as free cells allow. With
@@ -364,7 +393,8 @@ export type Trigger =
   | 'onTeamCast' // the owner or an ally cast its skill (spec 0112, Aftershock)
   | 'onCannonFire' // the team's faction cannon fired (spec 0112)
   | 'onAllyAttacked' // an ally (not the owner) was hit by an enemy's basic attack
-  | 'onBlock'; // one of the owner's blocks stopped a basic attack (spec 0114); the attacker is the event source
+  | 'onBlock' // one of the owner's blocks stopped a basic attack (spec 0114); the attacker is the event source
+  | 'onHexBurst'; // an enemy hexed by the owner's team burst (spec 0115); the hexer is the source, the enemy the target
 
 export interface TriggeredEffect {
   readonly trigger: Trigger;
@@ -410,6 +440,8 @@ export interface TriggeredEffect {
    * spends a charge, even the ones that don't fire.
    */
   readonly consumesCharge?: boolean;
+  /** onHexBurst filter: only when the owner put the last stacks on the enemy that burst (spec 0115). */
+  readonly mineOnly?: boolean;
   /** Trait triggers only: registered on the team's first member, so it fires once per team. */
   readonly teamOnce?: boolean;
 }

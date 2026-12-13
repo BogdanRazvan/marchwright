@@ -30,6 +30,10 @@ const LABELS: Record<StatKey, string> = {
   moveSpeed: 'Move speed',
   turnSpeed: 'Turn speed',
   damageTakenFromOthers: 'Damage taken from others',
+  healingTakenMult: 'Healing received',
+  damageTakenMult: 'Damage taken',
+  perHexStackPct: 'Attack damage per hex stack on the target',
+  hexGuardPct: 'Less damage from a hexed enemy, per stack',
   damageReductionFlat: 'Damage blocked per hit',
   dodgeChance: 'Dodge chance',
   doubleCastChance: 'Double cast chance',
@@ -160,6 +164,8 @@ export function statLines(s: Stats, tempo = 1, spread = 0): StatLine[] {
       : []),
     ...(s.reachBonus ? [{ label: 'Damage at reach', value: `+${r1(s.reachBonus)}%` }] : []),
     ...(s.adjacentDamageBonus ? [{ label: 'Damage up close', value: `+${r1(s.adjacentDamageBonus)}%` }] : []),
+    ...(s.hexGuardPct ? [{ label: 'Guard per hex', value: `-${r1(s.hexGuardPct)}%` }] : []),
+    ...(s.perHexStackPct ? [{ label: 'Damage per hex', value: `+${r1(s.perHexStackPct)}%` }] : []),
     ...(s.vsChilledPct ? [{ label: 'Damage to chilled', value: `+${r1(s.vsChilledPct)}%` }] : []),
     ...(s.lifeSteal ? [{ label: 'Life steal', value: `${r1(s.lifeSteal)}%` }] : []),
     ...(s.decayPct ? [{ label: 'Decays', value: `${r1(s.decayPct)}%/s` }] : []),
@@ -169,6 +175,10 @@ export function statLines(s: Stats, tempo = 1, spread = 0): StatLine[] {
     ...(s.damageTakenFromOthers !== 1
       ? [{ label: 'Damage from others', value: `${r1(s.damageTakenFromOthers * 100)}%` }]
       : []),
+    ...(s.healingTakenMult !== 1
+      ? [{ label: 'Healing received', value: `${r1(Math.max(0, s.healingTakenMult) * 100)}%` }]
+      : []),
+    ...(s.damageTakenMult !== 1 ? [{ label: 'Damage taken', value: `${r1(s.damageTakenMult * 100)}%` }] : []),
     ...(s.manaGainMult !== 1 ? [{ label: 'Mana gain', value: `×${s.manaGainMult.toFixed(2)}` }] : []),
   ];
 }

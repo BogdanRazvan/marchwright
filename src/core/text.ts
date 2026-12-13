@@ -109,6 +109,8 @@ function effectMain(e: Effect, o: TextOpts): string {
       return `${round1(atLevel(e.statPct, o.level))}%`;
     case 'dash':
     case 'leap':
+    case 'pounce':
+    case 'doomBrew':
     case 'passPile':
     case 'winterPulse':
     case 'extraAttack':
@@ -206,6 +208,7 @@ export const MARK_KINDS = [
   'frost',
   'burn',
   'poison',
+  'hex',
   'heal',
   'shield',
   'stun',

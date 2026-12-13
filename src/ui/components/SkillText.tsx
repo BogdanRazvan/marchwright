@@ -10,6 +10,7 @@ const ICON: Record<MarkKind, string> = {
   frost: '❄',
   burn: '🔥',
   poison: '☠',
+  hex: '⛧',
   heal: '✚',
   shield: '⛨',
   stun: '⚡',

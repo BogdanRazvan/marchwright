@@ -265,6 +265,38 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Coven (spec 0115): witches whose spells hex. Only an odd count of witches holds the circle.
+  coven: {
+    id: 'coven',
+    kind: 'faction',
+    name: 'The Coven',
+    blurb: 'Every spell leaves a curse, and every curse comes due.',
+    thresholds: [
+      tier({
+        count: 1,
+        match: 'exactly',
+        appliesTo: 'members',
+        description: 'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. A lone witch hexes {hex.perStackMult}× as hard.',
+        hex: { stacksPerCast: 4, perStackMult: 2 },
+      }),
+      tier({
+        count: 3,
+        match: 'exactly',
+        appliesTo: 'members',
+        description:
+          'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max health] ({hex.burst.bossMult}× on a boss).',
+        hex: { stacksPerCast: 2, burst: { maxHpPct: 14, bossMult: 0.5 } },
+      }),
+      tier({
+        count: 5,
+        match: 'exactly',
+        appliesTo: 'members',
+        description:
+          'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max health] ({hex.burst.bossMult}× on a boss) and puts {hex.spread.stacks} stacks on every enemy beside it.',
+        hex: { stacksPerCast: 2, burst: { maxHpPct: 16, bossMult: 0.5 }, spread: { stacks: 2, radius: 1 } },
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',
