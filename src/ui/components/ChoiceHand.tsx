@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { assetUrl } from '../../assets/manifest';
-import type { EventChoice } from '../../core';
+import { fightLossRange, type EventChoice } from '../../core';
 import { choiceCard, choiceLedger, type LedgerLine } from '../eventCards';
 import { gameCtx, useGame } from '../store';
 import { Icon } from './Icon';
@@ -52,9 +52,12 @@ export function ChoiceHand({
   onPlay: (index: number) => void;
   onWalkAway: () => void;
 }) {
-  const { ctx } = useGame();
+  const { ctx, run } = useGame();
   const db = ctx.content.db;
   const n = choices.length;
+  // What a lost fight here costs: worked out once from the place you stand on.
+  const at = run && 'node' in run.phase ? run.phase.node : null;
+  const fightLoss = run && at !== null && run.map.nodes[at] ? fightLossRange(ctx, run, at) : null;
   const why = choices.map(blocked);
   const first = why.findIndex((w) => w === null);
   const [idle, setIdle] = useState(false);
@@ -74,7 +77,7 @@ export function ChoiceHand({
         {choices.map((c, i) => {
           const card = choiceCard(c);
           // What it takes (red) and gives (green), from its outcomes: the price tag moves into the red box.
-          const ledger = choiceLedger(c, names);
+          const ledger = choiceLedger(c, names, fightLoss);
           const paid = (note: string): boolean =>
             ledger.pays.some((p) => p.text === note || note.includes(p.text));
           // "Take the Phoenix Plume" or "Take 12 gold" over a "You get" box that shows the same: no title.
@@ -137,6 +140,8 @@ export function ChoiceHand({
                   )}
                   {ledger.gets.length > 0 && <Ledger k="You get" lines={ledger.gets} cls="hand-reward" />}
                   {ledger.pays.length > 0 && <Ledger k="You pay" lines={ledger.pays} cls="hand-pay" />}
+                  {ledger.wins.length > 0 && <Ledger k="If you win" lines={ledger.wins} cls="hand-reward" />}
+                  {ledger.loses.length > 0 && <Ledger k="If you lose" lines={ledger.loses} cls="hand-pay" />}
                   {c.risk && (
                     <span className="hand-risk">
                       <span className="hand-risk-k">

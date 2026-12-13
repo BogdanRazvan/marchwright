@@ -33,3 +33,24 @@ export function healthLoss(
       : Math.ceil(Math.min(loss.cap, base + loss.perStar * stars) * mult);
   return { base, stars, perStar: loss.perStar, mult, total };
 }
+
+/**
+ * What a lost chosen fight at `nodeId` can cost, before it is fought (2026-12-14): one enemy left
+ * standing at the least, the cap at the most, and never the last of your health (spec 0059).
+ */
+export function fightLossRange(
+  ctx: GameCtx,
+  s: Pick<RunState, 'act' | 'health' | 'map'>,
+  nodeId: NodeId,
+): { readonly min: number; readonly max: number } {
+  const node = s.map.nodes[nodeId];
+  if (!node) fail('Unknown node');
+  const loss = ctx.config.run.loss;
+  const mult = node.type === 'elite' ? loss.eliteMult : 1;
+  const { base } = healthLoss(ctx, s, nodeId, { stats: [] });
+  const most = Math.max(0, s.health - 1);
+  return {
+    min: Math.min(most, Math.ceil(Math.min(loss.cap, base + loss.perStar) * mult)),
+    max: Math.min(most, Math.ceil(loss.cap * mult)),
+  };
+}

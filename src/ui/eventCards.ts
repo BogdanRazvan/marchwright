@@ -116,19 +116,20 @@ function merge(lines: readonly LedgerLine[]): LedgerLine[] {
   });
 }
 
-/**
- * What a choice takes from you (red) and gives you (green), worked out from its outcomes (2026-12-13):
- * every card says both plainly. A fight's or gamble's prize is nested in it, so only certain gains show
- * here; an authored `reward` replaces the worked out gains.
- */
-export function choiceLedger(
-  c: EventChoice,
+/** What a lost fight costs, as the card shows it (null: no fight, or no run to work it out from). */
+export interface FightLoss {
+  readonly min: number;
+  readonly max: number;
+}
+
+/** Sorts `outcomes` into what they take (`pays`) and give (`gets`). */
+function sortOutcomes(
+  outcomes: readonly EventChoice['outcomes'][number][],
   names: LedgerNames,
-): { pays: LedgerLine[]; gets: LedgerLine[]; said: boolean } {
-  const pays: LedgerLine[] = [];
-  const gets: LedgerLine[] = [];
-  if (c.pay) pays.push({ text: `${c.pay} gold`, icon: 'coin' });
-  for (const o of c.outcomes) {
+  pays: LedgerLine[],
+  gets: LedgerLine[],
+): void {
+  for (const o of outcomes) {
     switch (o.kind) {
       case 'gold':
         (o.amount < 0 ? pays : gets).push({ text: `${Math.abs(o.amount)} gold`, icon: 'coin' });
@@ -180,14 +181,66 @@ export function choiceLedger(
         break;
     }
   }
+}
+
+/**
+ * What a choice takes from you (red) and gives you (green), worked out from its outcomes (2026-12-13):
+ * every card says both plainly. A fight's or gamble's prize goes in `wins` and its price in `loses`
+ * (2026-12-14), so the card shows "If you win" in green and "If you lose" in red. An authored `reward`
+ * replaces the worked out gains and wins; an authored "If you lose" risk replaces `loses`.
+ */
+export function choiceLedger(
+  c: EventChoice,
+  names: LedgerNames,
+  fightLoss: FightLoss | null = null,
+): { pays: LedgerLine[]; gets: LedgerLine[]; wins: LedgerLine[]; loses: LedgerLine[]; said: boolean } {
+  const pays: LedgerLine[] = [];
+  const gets: LedgerLine[] = [];
+  const wins: LedgerLine[] = [];
+  const loses: LedgerLine[] = [];
+  if (c.pay) pays.push({ text: `${c.pay} gold`, icon: 'coin' });
+  sortOutcomes(c.outcomes, names, pays, gets);
+  const lostHealth = (): void => {
+    if (!fightLoss) return;
+    const { min, max } = fightLoss;
+    loses.push({ text: min === max ? `${max} health` : `${min} to ${max} health`, icon: 'heart' });
+  };
+  // A nested prize is "said" when the ledger can name all of it.
+  let nestedSaid = true;
+  for (const o of c.outcomes) {
+    if (o.kind === 'gamble') {
+      sortOutcomes(o.win, names, loses, wins);
+      sortOutcomes(o.lose, names, loses, wins);
+      nestedSaid = false; // its odds live in the detail line
+    } else if (o.kind === 'challenge') {
+      sortOutcomes(o.win, names, loses, wins);
+      if (!o.win.every((w) => SAID.has(w.kind))) nestedSaid = false;
+      if (o.foe === undefined) lostHealth();
+      else loses.push({ text: 'Your unit is wounded: less health in its next battle' });
+    } else if (o.kind === 'fight') {
+      if (o.context === 'duel') loses.push({ text: 'Your unit is wounded: less health in its next battle' });
+      else lostHealth();
+      nestedSaid = false;
+    } else if (o.kind === 'markTarget') {
+      nestedSaid = false;
+    }
+  }
   const authored = c.reward !== undefined;
+  const risked = c.risk !== undefined && /^If you lose/i.test(c.risk);
+  const fought = (k: string): boolean =>
+    k === 'challenge' || k === 'gamble' || k === 'fight' || k === 'markTarget';
   return {
     pays: merge(pays),
     gets: authored ? [] : merge(gets),
+    wins: authored ? [] : merge(wins),
+    loses: risked ? [] : merge(loses),
     // An omen is the catch, said in the risk box when the choice has one.
     said:
       !authored &&
+      nestedSaid &&
       c.outcomes.length > 0 &&
-      c.outcomes.every((o) => SAID.has(o.kind) || (o.kind === 'omen' && c.risk !== undefined)),
+      c.outcomes.every(
+        (o) => SAID.has(o.kind) || fought(o.kind) || (o.kind === 'omen' && c.risk !== undefined),
+      ),
   };
 }

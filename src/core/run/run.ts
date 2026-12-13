@@ -10,9 +10,9 @@ import { addSites } from '../map/sites';
 import { addDetours } from '../map/detours';
 import { choices, enterGate, isLord, leaveSite, lordItem, marchFloor, scoutSite, siteEvents } from './sites';
 import { actFloorOffset } from './acts';
-import { healthLoss } from './loss';
+import { fightLossRange, healthLoss } from './loss';
 
-export { healthLoss };
+export { fightLossRange, healthLoss };
 import type { MapGraph, MapNode, Toll } from '../map/types';
 import { createRng, hashSeed, RNG_STREAMS, type Rng, type RngStream } from '../rng';
 import { addMods } from '../scalar';

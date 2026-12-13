@@ -72,6 +72,44 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     expect(l.said).toBe(true);
   });
 
+  it('a fight: what a win brings in green, what a loss costs in red (2026-12-14)', () => {
+    const l = choiceLedger(
+      choice('Fight through: a fight now. Win, and take their loot, 10 gold and a component', [
+        {
+          kind: 'challenge',
+          budgetMult: 0.8,
+          win: [
+            { kind: 'gold', amount: 10 },
+            { kind: 'randomItem', tier: 1 },
+          ],
+        },
+      ]),
+      names,
+      { min: 7, max: 25 },
+    );
+    expect(l.gets).toEqual([]);
+    expect(l.wins).toEqual([{ text: '10 gold', icon: 'coin' }, { text: 'A random component' }]);
+    expect(l.loses).toEqual([{ text: '7 to 25 health', icon: 'heart' }]);
+    expect(l.said).toBe(true);
+  });
+
+  it('a gamble: its prize and its price, and the odds stay in the detail', () => {
+    const l = choiceLedger(
+      choice('Shelter in the cave: a 1 in 2 chance of a random component, else a bear takes 10 health', [
+        {
+          kind: 'gamble',
+          chance: 0.5,
+          win: [{ kind: 'randomItem', tier: 1 }],
+          lose: [{ kind: 'health', amount: -10 }],
+        },
+      ]),
+      names,
+    );
+    expect(l.wins).toEqual([{ text: 'A random component' }]);
+    expect(l.loses).toEqual([{ text: '10 health', icon: 'heart' }]);
+    expect(l.said).toBe(false);
+  });
+
   it('a transfer: the picked unit goes, its cost plus the bonus comes back', () => {
     const l = choiceLedger(choice('Transfer a recruit: x', [{ kind: 'sellPicked', bonus: 4 }]), names);
     expect(l.pays.map((p) => p.text)).toEqual(['The unit you pick']);

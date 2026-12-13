@@ -4282,3 +4282,13 @@ side. Replaying the user's own lineups against 300 courtyards: the 6 unit team w
   3 of 3), acts 2 and 3 unchanged (86.7%, 87.0%). `sim -- --runs 500` seeds 1+: win rate 21.4% → 22.8%,
   courtyard 82.3% → 87.9%, sieges taken 60.6% → 56.3% (keep 84.6% → 75.8%, noise: no keep change).
 - `tests/siegeBudget.test.ts`. `npm run check` green. Match model not run (siege budgets only).
+
+## Change: Fight and gamble cards say what a win brings and a loss costs (2026-12-14)
+
+The user could not tell from the Bandit Ambush's "Fight through" card what a win gives and a loss takes.
+Every event card with a fight, a duel or a gamble now shows an **If you win** box (green) with the prize and
+an **If you lose** box (red) with the price, worked out from its outcomes (`choiceLedger` in
+`src/ui/eventCards.ts`). A lost chosen fight shows the health it can cost at the place you stand on, from
+one enemy left standing to the cap and never your last (`fightLossRange` in `src/core/run/loss.ts`). A
+duel's loss reads "Your unit is wounded". An authored "If you lose" risk still wins over the worked out
+one. A fight card whose prize is fully named drops its detail line; a gamble keeps it for the odds.

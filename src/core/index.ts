@@ -49,6 +49,7 @@ export {
   eventChoiceBlocked,
   eventHealthCost,
   mustYield,
+  fightLossRange,
   healthLoss,
   startPlaceBattle,
   tollBlocked,

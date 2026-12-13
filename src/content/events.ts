@@ -625,7 +625,6 @@ export const events: Record<string, EventDef> = {
     choices: [
       {
         label: 'Drink the red vial: a 1 in 2 chance your units gain 15% attack damage, else you lose 10 health',
-        risk: 'If you lose: 10 of your health',
         result: 'Fire in your veins, and in your warband’s blades.',
         lostResult: 'You wake up an hour later, in a ditch, with a headache.',
         outcomes: [
