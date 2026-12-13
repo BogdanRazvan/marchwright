@@ -67,12 +67,14 @@ function clearLordCell(team: readonly BattleUnitSetup[]): BattleUnitSetup[] {
 
 /** Roll a siege's three fights (spec 0104, AC-1), each with its enemies on their cells. */
 export function rollSiegeFights(ctx: GameCtx, act: ActDef, node: MapNode, r: Rng): SiegeFight[] {
-  const b = ctx.config.places.siege.fightBudget;
+  const { fightBudget: b, earlyCourtyard: early } = ctx.config.places.siege;
+  const firstAct = ctx.content.db.acts[0]?.id === act.id;
+  const courtyard = firstAct && localFloor(ctx, act.id, node.floor) <= early.untilFloor ? early.budget : b[1];
   return [
     { stage: 'wall', enemy: generateEnemies(ctx, act, node, r, undefined, { budgetMult: b[0] }) },
     {
       stage: 'courtyard',
-      enemy: ringPlace(generateEnemies(ctx, act, node, r, undefined, { budgetMult: b[1] })),
+      enemy: ringPlace(generateEnemies(ctx, act, node, r, undefined, { budgetMult: courtyard })),
     },
     { stage: 'keep', enemy: clearLordCell(rollKeep(ctx, act, node, r, b[2])) },
   ];

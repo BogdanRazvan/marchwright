@@ -4268,3 +4268,17 @@ misses.
   `tests/stars.test.ts` rarity ladder timed out at 134 s under a load of 12 (another session's jobs); it
   measures with traits off, so this change can't move it.
 - **Match model:** not run. Its file holds another session's uncommitted edits.
+
+## Change: a smaller courtyard early in act 1 (2026-12-13, spec 0104 follow-up)
+
+The user's run log (3 courtyards at act 1 floors 9 to 11, all lost) showed all 1 star teams, mostly
+without items, against courtyards that bought evolved enemies with +24 to +31% stats, attacking from every
+side. Replaying the user's own lineups against 300 courtyards: the 6 unit team won 4% at budget 1.3, 21% at
+0.9, 61% at 0.7.
+
+- **Tuning:** new `siege.earlyCourtyard` `{ untilFloor: 11, budget: 0.7 }`: an act 1 siege up to local
+  floor 11 (the first half of the act's 22) rolls its courtyard at 0.7 instead of `fightBudget[1]` (0.9).
+- **Before and after** (bot, 300 runs, courtyard by act): act 1 72.9% → 83.1% (floor 9 courtyards 1 of 3 →
+  3 of 3), acts 2 and 3 unchanged (86.7%, 87.0%). `sim -- --runs 500` seeds 1+: win rate 21.4% → 22.8%,
+  courtyard 82.3% → 87.9%, sieges taken 60.6% → 56.3% (keep 84.6% → 75.8%, noise: no keep change).
+- `tests/siegeBudget.test.ts`. `npm run check` green. Match model not run (siege budgets only).

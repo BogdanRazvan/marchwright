@@ -279,6 +279,8 @@ export const config: GameConfig = {
     // 2026-12-13: cut after the act retune left the courtyard at 64% (target about 80%).
     siege: {
       fightBudget: [0.85, 0.9, 1.0],
+      // 2026-12-13: the user lost every floor 9 to 11 courtyard; the first half of act 1 gets a smaller one.
+      earlyCourtyard: { untilFloor: 11, budget: 0.7 },
       prizeGold: 30,
       itemTier: 3,
       climbMoveCost: 2,

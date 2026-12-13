@@ -279,6 +279,11 @@ export interface GameConfig {
     readonly siege: {
       /** Each fight's budget (the wall, the courtyard, the keep) over the floor's battle budget (spec 0104). */
       readonly fightBudget: readonly [number, number, number];
+      /**
+       * The courtyard's budget in a siege of the first act up to `untilFloor` (its local floor), in place of
+       * `fightBudget[1]`: an early team is small and all 1 star, and the ring reaches its back line.
+       */
+      readonly earlyCourtyard: { readonly untilFloor: number; readonly budget: number };
       /** Gold for winning all three fights. */
       readonly prizeGold: number;
       /** The prize's item card is of this tier. */
