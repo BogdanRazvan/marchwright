@@ -105,7 +105,7 @@ export default defineCharacter({
       id: 'hit_and_run',
       name: 'Hit and Run',
       role: 'Shoots, then rides somewhere new, never where the enemy runs to.',
-      description: 'Every {0.everyN}rd hit he rides to a random spot still in range of his target.',
+      description: 'Every {0.everyN}rd hit he rides to a random spot still in range of his target, shooting as he goes.',
       headline: 'Keeps his distance',
       triggers: [
         {

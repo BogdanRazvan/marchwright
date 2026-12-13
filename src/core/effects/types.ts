@@ -338,7 +338,7 @@ export type Effect =
   | { readonly type: 'stepBack'; readonly to: Scalar }
   /**
    * The owner rides to a random free cell from which it can still hit the target: within its range,
-   * never next to it (Camel Archer's Hit and Run). Not while rooted.
+   * never next to it, attacking on the way (Camel Archer's Hit and Run). Not while rooted.
    */
   | { readonly type: 'reposition' }
   /** Entangle: the target cannot move (it can still attack and cast). */

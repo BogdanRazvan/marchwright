@@ -110,6 +110,16 @@ describe('the Camel Archer line', () => {
     }
   });
 
+  it('Hit and Run: keeps shooting while he rides', () => {
+    const r = fight([setup('camel_archer', 3, 5)], [dummy(3, 3)]);
+    const me = uidOf(r, 'camel_archer');
+    const rides = eventsOf(r, 'unitMoved').filter((e) => e.uid === me && e.arriveTick - e.tick > 3);
+    const shots = eventsOf(r, 'attack').filter((e) => e.uid === me);
+    const onTheMove = shots.filter((a) => rides.some((m) => a.tick > m.tick && a.tick < m.arriveTick));
+    expect(rides.length).toBeGreaterThan(0);
+    expect(onTheMove.length).toBeGreaterThan(0);
+  });
+
   it('Sand Volley blinds the enemies it hits', () => {
     const r = fight([setup('camel_archer', 3, 7, still)], [dummy(2, 4), dummy(4, 4)]);
     expect(eventsOf(r, 'statusApplied').filter((e) => e.status === 'blinded').length).toBeGreaterThan(0);

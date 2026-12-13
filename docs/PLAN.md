@@ -4194,3 +4194,6 @@ measured weak; each rage stack went from 8% to 10% attack damage.
   is free. Dune Rider and Horse Lord keep the straight fall back plus free shot.
 - **Balance:** `power` Camel Archer vs its cost peers 0.11 → -0.03 (fielded win rate 45.1% → 42.4%),
   inside ±0.25. `npm run check` green.
+- **Shoots while riding (same day):** the ride no longer keeps him busy. He faces his target and keeps
+  attacking from the cell he rides to while the move plays out, and starts no new walk until he arrives.
+  `power` vs peers -0.03 → 0.15 (fielded 42.4% → 45.9%), inside ±0.25. `npm run check` green.

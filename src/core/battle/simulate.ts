@@ -1423,7 +1423,8 @@ class Battle {
       if (t >= u.readyAt && !this.turnToward(u, target)) this.attack(u, target);
       return;
     }
-    if (t < u.rootUntil || u.stats.moveSpeed <= 0) return;
+    // Still riding (reposition, which keeps attacking on the way): no new walk until it arrives.
+    if (t < u.rootUntil || u.stats.moveSpeed <= 0 || t < u.travelUntil) return;
     // A healer walks until its ally is in reach, a unit hunting ranged enemies walks at its prey;
     // everyone else walks into range of any enemy (or does, when the way to its pick is blocked).
     const chase = healer || u.def.targeting === 'rangedFirst';
@@ -3078,7 +3079,7 @@ class Battle {
 
   /**
    * Ride to a random free cell still in reach of `target`, at least 2 cells from it (spec 0114,
-   * 2026-12-13). Stays put when no such cell is free.
+   * 2026-12-13), attacking on the way. Stays put when no such cell is free.
    */
   reposition(mover: Unit, target: Unit): boolean {
     if (mover.stats.moveSpeed <= 0) return false;
@@ -3099,7 +3100,9 @@ class Battle {
     mover.cell = to;
     this.grid.set(cellKey(to), mover);
     const arrive = this.tick + Math.max(1, Math.round((this.tps * cheb(from, to)) / mover.stats.moveSpeed));
-    mover.busyUntil = Math.max(mover.busyUntil, arrive);
+    // He shoots from the saddle: the ride does not keep him busy, he faces his target and keeps
+    // attacking (from the cell he rides to) while he travels.
+    mover.facing = facingTo(to, target.cell);
     this.emit({ type: 'unitMoved', tick: this.tick, uid: mover.uid, from, to, arriveTick: arrive, forced: false });
     this.updateCover(mover);
     this.moved(mover, arrive);
