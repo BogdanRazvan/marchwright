@@ -156,6 +156,16 @@ describe('the hex (spec 0115)', () => {
     expect(zaps[2]!.amount).toBe(Math.round(220 * (1 + dmgPer * Math.min(rule.cap, 2 * solo))));
   });
 
+  it('the boost applies after flat damage reduction', () => {
+    const flat = 20;
+    const r = fight(at(['w_zap']), [
+      setup('t_dummy', 1, 1, { ...still, bonus: { flat: { moveSpeed: -100, damageReductionFlat: flat } } }),
+    ]);
+    const zaps = eventsOf(r, 'damage').filter((e) => e.source === uidOf(r, 'w_zap') && e.cause === 'ability');
+    expect(zaps[0]!.amount).toBe(220 - flat);
+    expect(zaps[1]!.amount).toBe(Math.round((220 - flat) * (1 + dmgPer * solo)));
+  });
+
   it('each stack cuts healing', () => {
     const r = fight(
       [setup('w_zap', 3, 4, { ...still, bonus: { flat: { maxHp: 100000 } } })],

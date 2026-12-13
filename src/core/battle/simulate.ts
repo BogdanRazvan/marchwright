@@ -1165,7 +1165,8 @@ class Battle {
         }
         if (t >= pile.nextPulse && u.alive) {
           pile.nextPulse += pulse;
-          this.pulsePile(u, el, pile);
+          // A hex (spec 0115) deals nothing of its own: no pulse to run.
+          if (el !== 'hex') this.pulsePile(u, el, pile);
         }
       }
       if (thawed && u.alive) this.recompute(u);
@@ -3446,10 +3447,10 @@ class Battle {
     // Old Bones (spec 0115): a hexed enemy's blows land softer on her, per stack it carries.
     if (src && src.team !== target.team && target.stats.hexGuardPct > 0 && src.piles.hex)
       dmg *= Math.max(0, 1 - (target.stats.hexGuardPct * src.piles.hex.stacks.length) / 100);
-    // A hex (spec 0115): every source hits harder, after armor.
-    if (target.stats.damageTakenMult !== 1) dmg *= Math.max(0, target.stats.damageTakenMult);
     if (cause !== 'dot' && cause !== 'overtime' && cause !== 'weather' && cause !== 'battery')
       dmg -= target.stats.damageReductionFlat;
+    // A hex (spec 0115): every source hits harder, after armor, resists and flat reduction.
+    if (target.stats.damageTakenMult !== 1) dmg *= Math.max(0, target.stats.damageTakenMult);
     dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
     // Exactly hitsToBreak attacks break it, whatever its health.
     if (target.stats.hitsToBreak > 0) dmg = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);

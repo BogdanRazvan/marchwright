@@ -95,7 +95,7 @@ export default defineCharacter({
       name: 'Old Bones',
       role: 'Holds the front; the more an attacker is cursed, the softer its blows. Curses around her keep her standing.',
       description:
-        'Hexed enemies deal her [shield:{stats.flat.hexGuardPct}% less] per [hex:hex stack]. Every {0.everyN}rd blow she takes [heal:heals {0.0.0}] per [hex:hex stack] on enemies beside her.',
+        'Hexed enemies deal her [shield:{stats.flat.hexGuardPct}% less] per [hex:hex stack]. Once in {0.everyN} blows she takes, she [heal:heals {0.0.0}] per [hex:hex stack] on enemies beside her.',
       headline: 'Curses blunt the blow',
       stats: { flat: { hexGuardPct: 5 } },
       triggers: [

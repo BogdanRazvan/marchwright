@@ -4026,10 +4026,14 @@ her softer), Hearth Witch (a black cat that pounces on the most hexed enemy, bac
 Crone (Doom Brew bursts the most hexed enemy now and spills its stacks). New engine pieces: the `hex` ailment and
 trait block, `mostHexed`, `vsHexedMult`, `perNearbyHex`, `onHexBurst`, `pounce`, `doomBrew`, `summon.delaySec`.
 
-Traits (`npm run factions -- --trait coven`, per slot): exactly 1 3.7% to 8.6% (band 8 to 14: 2 stacks a cast
-became 4, at 2× strength for a lone witch), exactly 3 3.7% to 4.1% (burst 10% to 14%), exactly 5 4.6% to 4.6%
-(burst 12% to 16%, after the unit retune pulled it to 3.5%). `power`, first build to final, vs cost peers:
+Traits (`npm run factions -- --trait coven`, per slot, first build before, final after): exactly 1 before 3.7%,
+after 8.6% (band 8 to 14: 2 stacks a cast became 4, at 2× strength for a lone witch); exactly 3 before 3.7%, after
+4.1% (burst 10% to 14%); exactly 5 before 4.6%, after 4.6% (burst 12% to 16%, after the unit retune had pulled it
+to 3.5%). `power`, first build before, final after, vs cost peers:
 Crow Witch +0.48 to +0.23, Rook Witch +0.50 to +0.23, Raven Mother +0.74 to +0.23, Fen Mother +0.47 to +0.17,
 Cauldron Crone -0.71 to -0.06, Witch Queen -0.81 to -0.22, Queen of Hollows -0.50 to -0.14, Mother of Cats
--0.67 to -0.20; every Coven unit inside ±0.25. `stars`: every Coven link above the floor. `sim`: in the shared
-tree (with another session's uncommitted gold and loss changes) 60.0% with the Coven locked out, 62.2% with it.
+-0.67 to -0.20; every Coven unit inside ±0.25. `stars`: every Coven link above the floor. `sim -- --runs 500`: on a clean
+tree (HEAD before the Coven, then HEAD plus the Coven) 25.4% before, 25.4% after; in the shared tree (with another
+session's uncommitted gold and loss changes) 60.0% with the Coven locked out, 62.2% with it, so the jump there
+comes from those other changes. Review fixes: the hex damage boost now applies after flat damage reduction, as the
+spec says, and hex piles no longer run an empty pulse every 0.5s.

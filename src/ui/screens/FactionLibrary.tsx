@@ -1,6 +1,7 @@
 import { describe, maxBoard, traitLevel, traitsOf, type TraitDef, type UnitId } from '../../core';
 import { assetUrl } from '../../assets/manifest';
 import { UnitPortrait } from '../components/info';
+import { MarkedText } from '../components/SkillText';
 import { activationRule, formatMods, thresholdLabel } from '../format';
 import { useGame } from '../store';
 import { factionColors, palette } from '../theme';
@@ -84,7 +85,7 @@ function TraitCard({
                 {thresholdLabel(th)}
               </span>
               <div>
-                {text}
+                <MarkedText line={text} />
                 <div className="dim small">
                   {th.appliesTo === 'allAllies' ? 'All allies' : `${t.name} units only`}
                   {mods.length > 0 && !/\d/.test(th.description + text) && ` · ${mods.join(', ')}`}
