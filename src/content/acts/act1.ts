@@ -123,8 +123,8 @@ export const act1: ActDef = {
     // leans 2% harder by the end. Tuned with `npm run sim` to hold step 1's win rate.
     // The Sun Sultanate (spec 0114) spreads the shop over seven factions, so fewer lines evolve: 9% lighter.
     // 2026-12-13: ×1.1 when a lost fight's health got a cap (25): steadier pressure, no ruinous loss.
-    // 2026-12-13 (act 3 added): floors 8 to 21 ×0.95, act 1 cleared 38.2% to 43.0%.
-    battleBudget: [3, 7, 8, 13, 12, 13, 14, 16, 17, 19, 21, 22, 25, 27, 29, 31, 32, 35, 38, 40, 42, 0],
+    // 2026-12-13: floors 8 to 21 ×0.9, toward the target survival per act (act 1 47%, act 2 55%, act 3 65%).
+    battleBudget: [3, 7, 8, 13, 12, 13, 14, 15, 16, 18, 20, 21, 23, 25, 28, 30, 31, 33, 36, 38, 40, 0],
     eliteBudgetMult: 1.15,
     eliteItems: 2,
     enemyStatMult: [

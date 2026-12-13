@@ -111,13 +111,13 @@ export const act3: ActDef = {
   ],
   scaling: {
     // Team value per floor in unit cost: carries on from act 2's last floor (61). Floor 22 is the boss.
-    // Tuned with `npm run sim` (spec 0118).
-    battleBudget: [48, 49, 51, 52, 54, 55, 56, 58, 59, 61, 62, 63, 65, 66, 68, 69, 70, 72, 73, 75, 76, 0],
+    // Tuned with `npm run sim` toward 65% of the runs that reach act 3 surviving it.
+    battleBudget: [53, 55, 56, 58, 60, 62, 63, 65, 67, 68, 70, 72, 73, 75, 77, 78, 80, 82, 84, 85, 87, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
     enemyStatMult: [
-      1.4, 1.41, 1.42, 1.42, 1.43, 1.44, 1.45, 1.46, 1.46, 1.47, 1.48, 1.49, 1.5, 1.5, 1.51, 1.52, 1.53, 1.54,
-      1.54, 1.55, 1.45, 1,
+      1.46, 1.47, 1.48, 1.49, 1.5, 1.51, 1.52, 1.53, 1.54, 1.55, 1.56, 1.57, 1.58, 1.59, 1.6, 1.61, 1.62,
+      1.63, 1.64, 1.65, 1.55, 1,
     ],
   },
 };

@@ -4151,3 +4151,12 @@ measured weak; each rage stack went from 8% to 10% attack damage.
 - **Balance:** `npm run sim -- --runs 500`: Ember Marches cleared 38.2% to 43.0%; Eastern Road 81.2% to
   76.3% of those that reached it (weaker warbands now get there); Frozen North 83.2% to 82.9%; whole run
   25.8% to 27.2%.
+
+## Change: Survival per act toward a deckbuilder curve (2026-12-13)
+
+- **What:** the target is the share of runs entering each act that survive it: act 1 47.4%, act 2 55.1%,
+  act 3 64.6% (about 17% of runs win). Act 1's battle budget on floors 8 to 21 ×0.9 (was ×0.95), act 2's
+  ×1.46 on every floor, act 3's budget 53→87 (was 48→76) and stats ×1.46→1.65 (was ×1.40→1.55).
+- **Balance:** `npm run sim -- --runs 1000`, seeds 1+ / 5001+: act 1 47.2% / 45.2% (was 43.0%), act 2
+  54.4% / 57.7% of those that reached it (was 76.3%), act 3 62.6% / 63.6% (was 82.9%), whole run
+  16.1% / 16.6% (was 27.2%).
