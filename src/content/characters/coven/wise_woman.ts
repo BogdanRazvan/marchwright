@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,
-  unlocked: false,
+  unlocked: true,
   attackDamageType: 'magic',
   looks: {
     // An old wise woman: grey hair under a crown of twigs, bone charms down to the knee.

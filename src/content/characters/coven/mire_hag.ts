@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 6,
-  unlocked: false,
+  unlocked: true,
   looks: {
     // A wider hag hung with bones, reeds in her hair, a heavier club.
     body: 'Barbarian',

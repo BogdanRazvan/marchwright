@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 6,
-  unlocked: false,
+  unlocked: true,
   attackDamageType: 'magic',
   looks: {
     // Thinner and older: a dark cowl, a cat black mantle, slit eyes.

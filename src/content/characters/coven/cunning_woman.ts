@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 4,
-  unlocked: false,
+  unlocked: true,
   attackDamageType: 'magic',
   looks: {
     // Older now: a pointed hat over the hood, more charms, a crooked staff.

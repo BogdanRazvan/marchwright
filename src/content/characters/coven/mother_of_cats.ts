@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 16,
-  unlocked: false,
+  unlocked: true,
   attackDamageType: 'magic',
   looks: {
     // White haired, a bone crown, violet glowing eyes like her cats.

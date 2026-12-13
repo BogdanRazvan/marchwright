@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 16,
-  unlocked: false,
+  unlocked: true,
   looks: {
     // The fen's mother: a crown of horns, a cloak of reeds and bones, a club like a tree root.
     body: 'Barbarian',

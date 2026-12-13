@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 4,
-  unlocked: false,
+  unlocked: true,
   looks: {
     // A rook feather cloak over her shoulders, a beaked mask.
     body: 'Rogue_Hooded',

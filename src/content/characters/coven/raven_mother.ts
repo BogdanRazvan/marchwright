@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 12,
-  unlocked: false,
+  unlocked: true,
   looks: {
     // A raven crown of black feathers, a long feather cape, bone darts on a belt.
     body: 'Rogue_Hooded',

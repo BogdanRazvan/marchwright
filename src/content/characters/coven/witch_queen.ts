@@ -10,7 +10,7 @@ export default defineCharacter({
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 8,
-  unlocked: false,
+  unlocked: true,
   attackDamageType: 'magic',
   looks: {
     // A violet crown of twigs over grey hair, glowing green eyes, a moss mantle.
