@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildContentIndex, ContentError } from '../src/core/content';
 import { createRng, drawRunPool, teamTraits, type GameCtx, type RunPool, type RunState } from '../src/core';
+import { actFloorOffset } from '../src/core/run/acts';
+import { generateEnemies } from '../src/core/run/enemies';
 import { rollInn, rollUnitOffer } from '../src/core/run/offers';
 import { eventChoices } from '../src/core/run/places';
 import { newRun } from '../src/core/run/run';
@@ -201,5 +203,39 @@ describe('unit gains draw from the run pool (AC-4)', () => {
       eventChoices(ctx, run, ph).some((c) => c.outcomes.some((o) => o.kind === 'recruit'));
     expect(recruits(withIt)).toBe(true);
     expect(recruits(without)).toBe(false);
+  });
+});
+
+describe('enemies come only from unlocked factions', () => {
+  const locked = new Set(['legion', 'orcs']);
+  const units = Object.fromEntries(
+    Object.entries(contentDb.units).map(([k, u]) => [
+      k,
+      locked.has(u.faction) ? { ...u, unlocked: false } : u,
+    ]),
+  );
+  const some: GameCtx = { content: buildContentIndex({ ...contentDb, units }, config), config };
+  const act3 = some.content.db.acts[2]!;
+
+  it('fields no unit of a locked faction in act 3, though its pools hold Legion and Orcs', () => {
+    expect(act3.enemyPool.some((id) => locked.has(some.content.db.units[id]!.faction))).toBe(true);
+    const floor = actFloorOffset(some, 2) + 10;
+    for (const type of ['battle', 'elite', 'boss'] as const)
+      for (let seed = 1; seed <= 40; seed++) {
+        const node = { id: `${floor}:1`, floor, col: 1, type, next: [] };
+        for (const u of generateEnemies(some, act3, node, createRng(seed)))
+          if (u.def !== act3.boss.unit) expect(locked.has(some.content.db.units[u.def]!.faction)).toBe(false);
+      }
+  });
+
+  it('may fight factions outside the run pool', () => {
+    const s = newRun(ctx, 1);
+    const floor = actFloorOffset(ctx, 0) + 10;
+    const node = { id: `${floor}:1`, floor, col: 1, type: 'battle' as const, next: [] };
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++)
+      for (const u of generateEnemies(ctx, ctx.content.db.acts[0]!, node, createRng(seed)))
+        seen.add(ctx.content.db.units[u.def]!.faction);
+    expect([...seen].some((f) => !s.pool.factions.includes(f))).toBe(true);
   });
 });

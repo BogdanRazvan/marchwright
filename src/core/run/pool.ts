@@ -13,6 +13,35 @@ export interface RunPool {
   readonly lines: readonly UnitId[];
 }
 
+const unlockedCache = new WeakMap<object, ReadonlySet<TraitId>>();
+
+/**
+ * Factions the player has unlocked: those with an unlocked 1 star player line (spec 0032). Until the unlock
+ * spec adds a profile save, that is every faction.
+ */
+export function unlockedFactions(ctx: GameCtx): ReadonlySet<TraitId> {
+  const hit = unlockedCache.get(ctx.content);
+  if (hit) return hit;
+  const set = new Set<TraitId>();
+  for (const u of Object.values(ctx.content.db.units))
+    if (u.unlocked && u.pool === 'player' && u.stars === 1) set.add(u.faction);
+  unlockedCache.set(ctx.content, set);
+  return set;
+}
+
+/**
+ * Units you may fight (spec 0032): enemies come only from unlocked factions, not only the run's. A list the
+ * filter would empty stays whole.
+ */
+export function unlockedFoes(ctx: GameCtx, ids: readonly UnitId[]): readonly UnitId[] {
+  const open = unlockedFactions(ctx);
+  const kept = ids.filter((id) => {
+    const f = ctx.content.db.units[id]?.faction;
+    return f !== undefined && open.has(f);
+  });
+  return kept.length ? kept : ids;
+}
+
 /** The lowest count at which a faction's bonus does something; 1 when it has no thresholds. */
 function minimumOf(ctx: GameCtx, faction: TraitId): number {
   const ths = ctx.content.db.traits[faction]?.thresholds ?? [];
@@ -28,8 +57,9 @@ function minimumOf(ctx: GameCtx, faction: TraitId): number {
 export function drawRunPool(ctx: GameCtx, seed: number): RunPool {
   const cfg = ctx.config.run.pool;
   const byFaction = new Map<TraitId, UnitDef[]>();
+  const open = unlockedFactions(ctx);
   for (const u of Object.values(ctx.content.db.units)
-    .filter((x) => x.unlocked && x.pool === 'player' && x.stars === 1)
+    .filter((x) => x.unlocked && x.pool === 'player' && x.stars === 1 && open.has(x.faction))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     const list = byFaction.get(u.faction) ?? [];
     list.push(u);

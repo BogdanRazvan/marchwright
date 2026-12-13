@@ -15,6 +15,7 @@ import { localFloor } from './acts';
 import { healthLoss } from './loss';
 import { type Draft, fail } from './draft';
 import { generateEnemies } from './enemies';
+import { unlockedFactions, unlockedFoes } from './pool';
 import { itemPool, playerUnitPool, rollUnitOffer } from './offers';
 import {
   boardUnits,
@@ -220,14 +221,16 @@ function rollPrisoner(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
 
 /** Factions in the act's enemy pool, the guards a prisoner may have. */
 function guardFactions(ctx: GameCtx, s: State): TraitId[] {
-  const set = new Set(actOf(ctx, s).enemyPool.map((id) => ctx.content.db.units[id]?.faction ?? ''));
+  const set = new Set(
+    unlockedFoes(ctx, actOf(ctx, s).enemyPool).map((id) => ctx.content.db.units[id]?.faction ?? ''),
+  );
   set.delete('');
   return [...set].sort();
 }
 
 /** The guards' pool: the act's enemies of their faction, or the whole pool when too few. */
 export function guardPool(ctx: GameCtx, s: State, guards: TraitId): UnitId[] {
-  const pool = actOf(ctx, s).enemyPool;
+  const pool = unlockedFoes(ctx, actOf(ctx, s).enemyPool);
   const own = pool.filter((id) => ctx.content.db.units[id]?.faction === guards);
   return own.length >= 3 ? own : [...pool];
 }
@@ -238,11 +241,17 @@ function rollBand(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
   return stream(s, 'places', (r) => {
     // Spec 0032: bands of the run's factions, and the trade bands; none of those, any band.
     const ids = Object.keys(db.bands).sort();
-    const fits = ids.filter((id) => {
+    // Never a band of a faction you have not unlocked.
+    const open = unlockedFactions(ctx);
+    const allowed = ids.filter((id) => {
+      const f = db.bands[id]?.faction;
+      return f === null || f === undefined || open.has(f);
+    });
+    const fits = allowed.filter((id) => {
       const f = db.bands[id]?.faction;
       return f === null || f === undefined || s.pool.factions.includes(f);
     });
-    const band = db.bands[r.pick(fits.length ? fits : ids)];
+    const band = db.bands[r.pick(fits.length ? fits : allowed.length ? allowed : ids)];
     if (!band) fail('No bands');
     const members: BattleUnitSetup[] = generateEnemies(ctx, act, node, r, undefined, { pool: band.members });
     let champion = 0;

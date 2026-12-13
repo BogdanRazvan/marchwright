@@ -8,7 +8,7 @@ export type * from './config/types';
 export type * from './battle/types';
 export type * from './map/types';
 export * from './run/types';
-export { drawRunPool, type RunPool } from './run/pool';
+export { drawRunPool, unlockedFactions, unlockedFoes, type RunPool } from './run/pool';
 export type { GameCtx } from './context';
 export { createRng, hashSeed, type Rng, type RngStream } from './rng';
 export {

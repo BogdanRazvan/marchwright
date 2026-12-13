@@ -39,6 +39,7 @@ boards players cannot build.
 ## Requirements
 
 **User stories**:
+
 - As a player, I want the shop to offer the same units often enough that I can merge them, so that a
   late act board can reach 2 and 3 stars.
 - As a player, I want each run to feature a different handful of factions, so that runs feel different
@@ -47,6 +48,7 @@ boards players cannot build.
   factions drag a run down.
 
 **Acceptance criteria**:
+
 - **AC-1**: A new run draws its pool from its seed: 5 factions when 6 or more factions are unlocked,
   else 4, and exactly 8 common, 6 rare, 4 unique and 2 legendary lines (4 factions: 6, 5, 3, 2). The
   same seed always gives the same pool.
@@ -58,7 +60,7 @@ boards players cannot build.
 - **AC-4**: Every way of gaining a unit gives only lines from the run's pool: recruit offers and
   rerolls, the inn, event `randomUnit`, the prisoner, the hoard, quest reward `recruit` and `randomUnit`, event `recruit` choices, the
   memory and auction minigames, the siege prize, and what a band offers. The fallbacks in
-  *Feature design* apply when a filter leaves nothing.
+  _Feature design_ apply when a filter leaves nothing.
 - **AC-5**: Faction and class bonuses count distinct lines: a 1 star and a 2 star of the same line
   on the board count once.
 - **AC-6**: The run save carries the pool; `RUN_STATE_VERSION` goes from 23 to 24, an older save is
@@ -80,11 +82,13 @@ boards players cannot build.
 Draw 4 or 5 factions and about 20 lines per run; everything that gives you a unit draws from them.
 
 **Pros**:
+
 - Fixes the root cause (too many lines in one shop) and keeps working as factions are added.
 - Runs differ by which factions are in play, which is the variety the roster was built for.
 - Spec 0032 already records this as the agreed direction.
 
 **Cons**:
+
 - A run can lack the faction you wanted to play.
 - Touches every site that gives a unit, and needs a save version bump.
 - Balance moves a lot: every budget and star cap was tuned against the thin shop.
@@ -95,10 +99,12 @@ Keep the whole roster in the shop, but weight one or two offer slots toward line
 bench.
 
 **Pros**:
+
 - Small change in one function; no save change.
 - Every faction stays available every run.
 
 **Cons**:
+
 - Hides the problem: the first copies are still rare, and new factions keep thinning the rest of
   the shop.
 - Makes the shop feel rigged toward your current board; less variety between runs.
@@ -108,9 +114,11 @@ bench.
 Cut `evolvedCap` and `threeStarCap` and put the difficulty into budgets and stats.
 
 **Pros**:
+
 - Pure data change, quick to tune.
 
 **Cons**:
+
 - Merging stays rare, so the star system and evolutions barely matter.
 - Does nothing for faction bonuses being out of reach.
 
@@ -125,8 +133,13 @@ gains come from it, bonuses count lines, and enemies keep their act pools.
 
 1. **4 factions while 5 or fewer are unlocked, else 5.** Built into the draw now; with today's 10
    unlocked factions every run uses 5.
-2. **Locked factions may appear as enemies.** Enemies keep each act's curated `enemyPool`, `elitePool`
-   and boss escort; they do not draw from the run pool.
+2. **Enemies come from unlocked factions only, not only the run's.** (Changed 2026-12-13 by raz-modex:
+   "the enemies you are fighting don't have to be from those you get to pick for that run, but you only
+   get to fight enemies you have unlocked"; this replaces the earlier "locked factions may appear as
+   enemies".) Enemies keep each act's curated `enemyPool`, `elitePool` and boss escort, filtered to
+   unlocked factions; they do not draw from the run pool. A filter that would leave a list empty keeps
+   it whole (the unlock spec must make sure each act has unlocked enemies). The act's boss unit itself
+   stays.
 3. **Bonuses count lines, not unit IDs.**
 4. **Class guarantee**: every class has 0 or at least 2 lines in the pool.
 5. **Exact counts**: 5 factions: 8 common, 6 rare, 4 unique, 2 legendary; 4 factions: 6, 5, 3, 2.
@@ -163,6 +176,7 @@ final rules once.
 ## Feature design
 
 **Data model sketch**:
+
 - `RunState.pool: RunPool` (required; new in version 24).
 - `RunPool = { readonly factions: readonly TraitId[]; readonly lines: readonly UnitId[] }`. `lines`
   holds the 1 star unit ID of each line, sorted; `factions` is sorted.
@@ -176,6 +190,7 @@ final rules once.
 
 **The draw** (`drawRunPool(ctx, seed)` in a new `src/core/run/pool.ts`, pure, its own `Rng` from
 `hashSeed(seed, 'pool')` so no existing stream shifts):
+
 1. Unlocked factions = factions with at least one unlocked 1 star player line. `n` = 5 if their count
    is at least `fiveFrom`, else 4. Shuffle them; take the first `n`.
 2. Feasibility: for every rarity, the chosen factions' lines of that rarity are at least its count,
@@ -199,21 +214,21 @@ each site passes `s.pool.lines`. `rollUnitOffer` and its `rollRarity` take that 
 counts as available only when the run pool has a line of it; `prizeBaseRarity` gets the run state for
 the same reason.
 
-| Site | File | With the run pool | Fallback when the filter is empty |
-|---|---|---|---|
-| Recruit offers, rerolls | `run.ts` `rollRecruitOffers` | yes | existing: a dry rarity takes any pool line |
-| Inn units | `offers.ts` `rollInn` | yes | same as offers |
-| Event `randomUnit` (cost, trait) | `run.ts` `applyOutcome` | yes | drop the trait, keep the cost; still empty: pay gold as today |
-| Event `recruit` of a fixed unit (e.g. `siege_camp` gives `ballista`) | `run.ts` `eventChoices` | yes | the choice is dropped when its unit's line is not in the pool |
-| Prisoner | `places.ts` `rollPrisoner` | yes | same as offers |
-| Hoard unit prize | `places.ts` | yes | gold prize, as today |
-| Quest reward `recruit` / `randomUnit` | `places.ts` `questRewards` | yes | nothing, as today (`break`) |
-| Memory and auction minigames | `minigames/panel.ts`, `auction.ts` | yes | same as offers |
-| Siege prize | `siege.ts` `rollSiegePrize`, `prizeBaseRarity` | yes | nearest rarity with a pool line, as today |
-| Bands | `places.ts` `rollBand` | joining bands whose faction is in the pool, and the trade bands (`faction: null`), are eligible; only the band's offer list (`members` for join, `trades` for trade) is filtered to pool lines; the band's fighters are not filtered | no eligible band: any band; the filter empties the offer: keep the original list |
-| Fighting Pit | `minigames/pit.ts` | **no**, stays the whole roster | fighters are temporary and `npm run pit` is tuned on it |
-| Traveler fight event (a one fight hire) | `fightEvents.ts` `travelerPool` | **no**, whole roster | not a gain |
-| Enemies, elites, bosses, guards | `enemies.ts`, `places.ts` | **no**, act pools | |
+| Site                                                                 | File                                           | With the run pool                                                                                                                                                                                                                    | Fallback when the filter is empty                                                |
+| -------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Recruit offers, rerolls                                              | `run.ts` `rollRecruitOffers`                   | yes                                                                                                                                                                                                                                  | existing: a dry rarity takes any pool line                                       |
+| Inn units                                                            | `offers.ts` `rollInn`                          | yes                                                                                                                                                                                                                                  | same as offers                                                                   |
+| Event `randomUnit` (cost, trait)                                     | `run.ts` `applyOutcome`                        | yes                                                                                                                                                                                                                                  | drop the trait, keep the cost; still empty: pay gold as today                    |
+| Event `recruit` of a fixed unit (e.g. `siege_camp` gives `ballista`) | `run.ts` `eventChoices`                        | yes                                                                                                                                                                                                                                  | the choice is dropped when its unit's line is not in the pool                    |
+| Prisoner                                                             | `places.ts` `rollPrisoner`                     | yes                                                                                                                                                                                                                                  | same as offers                                                                   |
+| Hoard unit prize                                                     | `places.ts`                                    | yes                                                                                                                                                                                                                                  | gold prize, as today                                                             |
+| Quest reward `recruit` / `randomUnit`                                | `places.ts` `questRewards`                     | yes                                                                                                                                                                                                                                  | nothing, as today (`break`)                                                      |
+| Memory and auction minigames                                         | `minigames/panel.ts`, `auction.ts`             | yes                                                                                                                                                                                                                                  | same as offers                                                                   |
+| Siege prize                                                          | `siege.ts` `rollSiegePrize`, `prizeBaseRarity` | yes                                                                                                                                                                                                                                  | nearest rarity with a pool line, as today                                        |
+| Bands                                                                | `places.ts` `rollBand`                         | joining bands whose faction is in the pool, and the trade bands (`faction: null`), are eligible; only the band's offer list (`members` for join, `trades` for trade) is filtered to pool lines; the band's fighters are not filtered | no eligible band: any band; the filter empties the offer: keep the original list |
+| Fighting Pit                                                         | `minigames/pit.ts`                             | **no**, stays the whole roster                                                                                                                                                                                                       | fighters are temporary and `npm run pit` is tuned on it                          |
+| Traveler fight event (a one fight hire)                              | `fightEvents.ts` `travelerPool`                | **no**, whole roster                                                                                                                                                                                                                 | not a gain                                                                       |
+| Enemies, elites, boss escorts, guards, band fighters                 | `enemies.ts`, `places.ts`                      | **no**, act pools filtered to unlocked factions                                                                                                                                                                                      | a filter that empties a list keeps it whole                                      |
 
 **Bonus counting**: `teamTraits` counts distinct `lineRoot(def)` instead of distinct IDs; summons stay
 excluded. `TraitThreshold.count`'s comment changes to "distinct lines". The bot's `boardValue` and
@@ -223,19 +238,21 @@ Player text that says "distinct units" changes to "distinct lines": `src/ui/comp
 (`places.ts`, for `factionOnBoard` requirements) keeps counting units; it is a requirement, not a bonus.
 
 **Value sourcing**:
-| Action | Value | Source |
-|---|---|---|
-| Draw | which factions, how many | unlocked lines in content, `run.pool.fiveFrom`, the seed |
-| Draw | lines per rarity | `run.pool.counts` |
-| Draw | a faction's minimum | lowest threshold `count` in `src/content/traits.ts` |
-| Draw | classes | `UnitDef.class` |
-| Offers and gains | candidates | `RunState.pool.lines` |
-| Bonus count | a unit's line | `ContentIndex.lineRoot` |
-| Top bar | marks and names | `RunState.pool.factions`, `FACTION_LOOKS`, trait names |
-| Library filter | in this run | `RunState.pool.lines` mapped through `lineRoot` |
-| Sim report | per faction rows | `final.pool.factions`; the existing `victory` outcome; stars of units in board slots |
+
+| Action           | Value                    | Source                                                                               |
+| ---------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| Draw             | which factions, how many | unlocked lines in content, `run.pool.fiveFrom`, the seed                             |
+| Draw             | lines per rarity         | `run.pool.counts`                                                                    |
+| Draw             | a faction's minimum      | lowest threshold `count` in `src/content/traits.ts`                                  |
+| Draw             | classes                  | `UnitDef.class`                                                                      |
+| Offers and gains | candidates               | `RunState.pool.lines`                                                                |
+| Bonus count      | a unit's line            | `ContentIndex.lineRoot`                                                              |
+| Top bar          | marks and names          | `RunState.pool.factions`, `FACTION_LOOKS`, trait names                               |
+| Library filter   | in this run              | `RunState.pool.lines` mapped through `lineRoot`                                      |
+| Sim report       | per faction rows         | `final.pool.factions`; the existing `victory` outcome; stars of units in board slots |
 
 **Key invariants**:
+
 - `pool.lines` holds only unlocked 1 star player lines of factions in `pool.factions`; per rarity it
   matches the count table exactly.
 - No unit gain outside the Fighting Pit and the traveler hire gives a line outside `pool.lines`, except
@@ -247,6 +264,7 @@ Player text that says "distinct units" changes to "distinct lines": `src/ui/comp
 **Security model**: none (single player, local save).
 
 **Critical test scenarios** (`tests/runPool.test.ts` unless noted):
+
 - Same seed, same pool; 2000 seeds all meet the exact counts and the minimums, verifies **AC-1**, **AC-2**.
 - A content stub with a faction short on commons makes the draw add a faction, verifies **AC-2**.
 - A content stub with 5 unlocked factions gives 4 factions and the 4 faction counts, verifies **AC-1**.
@@ -287,11 +305,13 @@ each ending with `npm run check` green and a commit.
 ## Consequences
 
 **Positive**:
+
 - Merging becomes reachable; enemy star caps stop assuming boards nobody can build.
 - Each run has a different cast; faction bonuses of the factions in play are reachable.
 - Adding a faction no longer makes runs harder.
 
 **Negative / tradeoffs**:
+
 - A player cannot plan around a favourite faction; it is in about half the runs (5 of 10).
 - Old saves are dropped (version 24), as with every save change so far.
 - Bonuses get harder through line counting, and the shop gets richer through the pool; the balance
@@ -301,6 +321,7 @@ each ending with `npm run check` green and a commit.
   retune measures that as well as the richer shop.
 
 **Neutral**:
+
 - The balance tools that measure content (`factions`, `power`, `stars`, `comps`, `items`,
   `evolutions`, `pit`) keep using the whole roster.
 - The Testing area and the Library (with the filter off) still show every unit.
@@ -308,8 +329,8 @@ each ending with `npm run check` green and a commit.
 ## Follow-up
 
 - [ ] Spec the unlocks: profile save, 5 starting factions, one per first act clear, 2 from
-  achievements, and call 7 (a new unlock is in the next run).
+      achievements, and call 7 (a new unlock is in the next run).
 - [ ] Spec the two special factions; the draw adds one per run when they exist.
 - [ ] A balance report of each faction's rarity mix against the guideline (flag only).
 - [ ] After AC-9, check whether 3 star units reach about 30 to 50% of winning final boards; if far
-  off, revisit the per rarity counts.
+      off, revisit the per rarity counts.

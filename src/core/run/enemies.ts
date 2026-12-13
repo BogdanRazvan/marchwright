@@ -8,6 +8,7 @@ import type { MapNode } from '../map/types';
 import type { Rng } from '../rng';
 import type { StatMods } from '../stats';
 import { isRanged, unitValue } from '../units';
+import { unlockedFoes } from './pool';
 import { itemPool } from './offers';
 import { teamSizeAt } from './roster';
 
@@ -79,7 +80,7 @@ export function generateEnemies(
   if (node.type === 'boss') {
     const list: { def: UnitId; items: readonly ItemId[] }[] = [
       { def: act.boss.unit, items: act.boss.items },
-      ...act.boss.escort.map((def) => ({ def, items: [] as ItemId[] })),
+      ...unlockedFoes(ctx, act.boss.escort).map((def) => ({ def, items: [] as ItemId[] })),
     ];
     const cells = autoPlace(
       ctx,
@@ -91,7 +92,8 @@ export function generateEnemies(
   }
 
   const elite = node.type === 'elite';
-  const pool = opts.pool ?? (elite ? act.elitePool : act.enemyPool);
+  // Only factions you have unlocked are fought (spec 0032).
+  const pool = unlockedFoes(ctx, opts.pool ?? (elite ? act.elitePool : act.enemyPool));
   let budget =
     (act.scaling.battleBudget[floor - 1] ?? 0) *
     (elite ? act.scaling.eliteBudgetMult : 1) *
