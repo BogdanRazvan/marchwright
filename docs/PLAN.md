@@ -4144,3 +4144,10 @@ measured weak; each rage stack went from 8% to 10% attack damage.
   81.2% of those that reached it). First act 3 draft (budget 60→95, stats ×1.50→1.71): 14.6% wins, act 3
   cleared by 47.1% of those that reached it. Tuned (budget 48→76, stats ×1.40→1.55): 25.8% wins, act 3
   cleared by 83.2% of those that reached it.
+
+## Change: Act 1 a little easier (2026-12-13)
+
+- **What:** act 1's battle budget on floors 8 to 21 ×0.95 (rounded); floors 1 to 7 and the boss unchanged.
+- **Balance:** `npm run sim -- --runs 500`: Ember Marches cleared 38.2% to 43.0%; Eastern Road 81.2% to
+  76.3% of those that reached it (weaker warbands now get there); Frozen North 83.2% to 82.9%; whole run
+  25.8% to 27.2%.
