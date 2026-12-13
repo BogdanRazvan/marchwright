@@ -38,6 +38,23 @@ const seek = ability('t_hex_seek', [
 const rootOnly = ability('t_hex_root', [
   { target: { kind: 'currentTarget' }, effects: [{ type: 'root', durationSec: 1 }] },
 ]);
+/** Calls a test dummy (a summon) 2s after the cast (a delayed summon, spec 0115 Nine Lives). */
+const later = ability('t_later', [
+  { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 't_called', count: 1, delaySec: 2 }] },
+]);
+/** Doom Brew on the current target; 7 flat magic when the team has no Coven tier. */
+const brew = ability('t_brew', [
+  {
+    target: { kind: 'currentTarget' },
+    effects: [
+      {
+        type: 'doomBrew',
+        radius: 2,
+        otherwise: [{ type: 'damage', damageType: 'magic', amount: { flat: 7 } }],
+      },
+    ],
+  },
+]);
 const zap = testUnits.t_zapper as UnitDef;
 const witch = (id: string, abilityId: string, stats: Partial<UnitDef['stats']> = {}): UnitDef => ({
   ...zap,
@@ -55,6 +72,9 @@ const witches: UnitDef[] = [
   witch('w_zap', 't_zap', { startingMana: 0 }),
   witch('w_root', 't_hex_root', { range: 1, startingMana: 50 }),
   witch('w_seek', 't_hex_seek'),
+  witch('w_later', 't_later'),
+  witch('w_brew', 't_brew'),
+  { ...(testUnits.t_dummy as UnitDef), id: 't_called', pool: 'summon' },
 ];
 const db: ContentDb = {
   ...testDb,
@@ -65,6 +85,8 @@ const db: ContentDb = {
     t_hex_low: hexLow,
     t_hex_root: rootOnly,
     t_hex_seek: seek,
+    t_later: later,
+    t_brew: brew,
   },
 };
 const ctx = exactCtx(db);
@@ -217,5 +239,52 @@ describe('the hex (spec 0115)', () => {
     const me = uidOf(r, 't_dummy');
     expect(hexes(r).some((e) => e.uid === me)).toBe(true);
     expect(r.ticks).toBeGreaterThan(tps);
+  });
+
+  it('at exactly 3, each stack counts once: the lone witch multiplier stays off', () => {
+    const r = fight(at(['w_zap', 'w_idle1', 'w_idle2']), [setup('t_dummy', 1, 1, still)]);
+    const zaps = eventsOf(r, 'damage').filter((e) => e.source === uidOf(r, 'w_zap') && e.cause === 'ability');
+    const per = (rule.perStack.damageTakenPct! / 100) * (tiers[1]!.hex!.perStackMult ?? 1);
+    expect(zaps[1]!.amount).toBe(Math.round(220 * (1 + per * tiers[1]!.hex!.stacksPerCast)));
+  });
+});
+
+describe('Doom Brew (spec 0115)', () => {
+  const brewer = (r: BattleResult) => uidOf(r, 'w_brew');
+
+  it('with nothing hexed yet, the brew bursts nothing and only hexes its target', () => {
+    const r = fight([setup('w_brew', 3, 4, still)], [setup('t_dummy', 3, 1, still)]);
+    const first = eventsOf(r, 'abilityCast').find((e) => e.uid === brewer(r))!;
+    expect(bursts(r).filter((e) => e.tick === first.tick)).toHaveLength(0);
+    expect(hexes(r).some((e) => e.tick === first.tick)).toBe(true);
+  });
+
+  it('with a Coven tier, the brew never deals its fallback damage', () => {
+    const r = fight([setup('w_brew', 3, 4, still)], [setup('t_dummy', 3, 1, still)]);
+    const own = eventsOf(r, 'damage').filter((e) => e.source === brewer(r) && e.cause === 'ability');
+    expect(own).toHaveLength(0);
+    expect(bursts(r).length).toBeGreaterThan(0);
+  });
+});
+
+describe('delayed summons (spec 0115, Nine Lives)', () => {
+  const called = (r: BattleResult) =>
+    eventsOf(r, 'unitSpawned').filter((e) => e.team === 'player' && e.def === 't_called');
+
+  it('land the given seconds after the effect', () => {
+    const r = fight([setup('w_later', 3, 6, still)], [setup('t_dummy', 3, 1, still)]);
+    const cast = eventsOf(r, 'abilityCast').find((e) => e.uid === uidOf(r, 'w_later'))!;
+    expect(called(r)[0]!.tick).toBe(cast.tick + 2 * tps);
+  });
+
+  it('are dropped when the owner falls before they land', () => {
+    const r = fight(
+      [setup('w_later', 3, 4, still)],
+      [setup('t_striker', 3, 3, { ...still, bonus: { flat: { attackDamage: 100000 } } })],
+    );
+    const died = eventsOf(r, 'unitDied').find((e) => e.uid === uidOf(r, 'w_later'))!;
+    const cast = eventsOf(r, 'abilityCast').find((e) => e.uid === uidOf(r, 'w_later'))!;
+    expect(died.tick).toBeLessThan(cast.tick + 2 * tps);
+    expect(called(r)).toHaveLength(0);
   });
 });
