@@ -3,6 +3,7 @@ import { omenGood, omenText } from '../omens';
 import { formatMods } from '../format';
 import { useGame } from '../store';
 import { Gold, Icon } from './Icon';
+import { assetUrl } from '../../assets/manifest';
 
 /**
  * The run's status and the panel buttons. The top bar shows them on most screens; the map writes them in
@@ -90,6 +91,7 @@ export function RunStats() {
       <div className="tb-team" title="Units allowed on the board">
         <Icon name="banner" size={20} /> Team {teamSize(ctx, run)}
       </div>
+      <RunFactions />
       {run.blessings && run.blessings.length > 0 && (
         <div
           className="tb-blessing"
@@ -116,6 +118,24 @@ export function RunStats() {
           {run.omens.length === 1 ? 'omen' : 'omens'}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The factions this run plays with (spec 0032): their marks, the names on hover. */
+export function RunFactions() {
+  const { ctx, run } = useGame();
+  if (!run) return null;
+  const names = run.pool.factions.map((f) => ctx.content.db.traits[f]?.name ?? f);
+  return (
+    <div
+      className="tb-factions"
+      title={`This run's factions: ${names.join(', ')}. Only their units join you.`}
+      aria-label={`This run's factions: ${names.join(', ')}`}
+    >
+      {run.pool.factions.map((f) => (
+        <img key={f} src={assetUrl('trait', f)} width={22} height={22} alt="" draggable={false} />
+      ))}
     </div>
   );
 }

@@ -105,8 +105,11 @@ function Turntable({ def }: { def: UnitDef }) {
  * turntable, full stats and ability, and the evolution tree around the selected unit.
  */
 export function Library() {
-  const { ctx, setOverlay } = useGame();
+  const { ctx, run, setOverlay } = useGame();
   const all = useMemo(() => Object.values(ctx.content.db.units), [ctx]);
+  // Spec 0032: during a run, show only the lines its pool holds (player units; foes stay as they are).
+  const pool = run?.pool.lines;
+  const [inRun, setInRun] = useState(pool !== undefined);
   const factions = useMemo(
     () =>
       Object.values(ctx.content.db.traits)
@@ -127,7 +130,9 @@ export function Library() {
     [ctx, all],
   );
   const [tab, setTab] = useState<'units' | 'factions' | 'arenas'>('units');
-  const [sel, setSel] = useState<UnitId>(() => all.find((u) => u.pool === 'player')?.id ?? all[0]!.id);
+  const [sel, setSel] = useState<UnitId>(
+    () => pool?.[0] ?? all.find((u) => u.pool === 'player')?.id ?? all[0]!.id,
+  );
 
   const shown = all
     .filter((u) => (rarity === 'foes' ? u.pool === 'enemy' : u.pool === 'player'))
@@ -135,6 +140,9 @@ export function Library() {
     .filter((u) => stars === 'all' || u.stars === stars)
     .filter((u) => faction === 'all' || u.faction === faction)
     .filter((u) => style === 'all' || u.styles.includes(style))
+    .filter(
+      (u) => !inRun || !pool || u.pool !== 'player' || pool.includes(ctx.content.lineRoot.get(u.id) ?? u.id),
+    )
     .sort(
       (a, b) =>
         a.stars - b.stars ||
@@ -198,6 +206,7 @@ export function Library() {
             setStars('all');
             setFaction('all');
             setStyle('all');
+            setInRun(false);
             setTab('units');
           }}
         />
@@ -205,6 +214,16 @@ export function Library() {
       {tab === 'units' && (
         <>
           <div className="lib-filters">
+            {pool && (
+              <div className="speed-group" role="group" aria-label="Run">
+                <button className={`seg ${inRun ? 'on' : ''}`} onClick={() => setInRun(true)}>
+                  In this run
+                </button>
+                <button className={`seg ${inRun ? '' : 'on'}`} onClick={() => setInRun(false)}>
+                  Every unit
+                </button>
+              </div>
+            )}
             <div className="speed-group" role="group" aria-label="Faction">
               {['all', ...factions].map((f) => (
                 <button key={f} className={`seg ${faction === f ? 'on' : ''}`} onClick={() => setFaction(f)}>
