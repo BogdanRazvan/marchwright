@@ -8,7 +8,7 @@ import { battle, ctx, eventsOf, exactCtx, setup, testDb, testUnits, uidOf } from
 /** The Deepforge Dwarves (spec 0112): the cannon, the Anvilguard, Sapper and Thunderer lines. */
 const still = { bonus: { flat: { moveSpeed: -100 } } };
 const trio = [setup('anvilguard', 2, 5), setup('sapper', 3, 5), setup('thunderer', 4, 6)];
-const five = [...trio, setup('forgewarden', 1, 5), setup('boomgunner', 5, 6)];
+const five = [...trio, setup('tinkerer', 1, 5), setup('steam_knight', 5, 6)];
 const dummies = [setup('t_dummy', 3, 1, still)];
 
 const fight = (input: Partial<BattleInput>) =>

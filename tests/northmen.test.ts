@@ -10,13 +10,18 @@ const level = (team: readonly string[]): number | undefined =>
 describe('Northmen trait', () => {
   it('holds only at an even count of distinct Northmen', () => {
     expect(level(['bearsark'])).toBe(-1);
-    expect(level(['bearsark', 'berserker'])).toBe(0);
-    expect(level(['bearsark', 'berserker', 'ulfhednar'])).toBe(-1);
+    expect(level(['bearsark', 'harpooner'])).toBe(0);
+    expect(level(['bearsark', 'harpooner', 'rune_carver'])).toBe(-1);
+    // Bonuses count lines (spec 0032): Bearsark and its 2 star Berserker are one Northman.
+    expect(
+      teamTraits(ctx.content, ['bearsark', 'berserker']).find((t) => t.trait === 'northmen')?.count,
+    ).toBe(1);
+    expect(level(['bearsark', 'berserker'])).toBe(-1);
   });
 
   it('chills with every basic attack, even an ally from outside the faction', () => {
     const r = battle(
-      [setup('bearsark', 0, 0), setup('berserker', 6, 0), setup('t_striker', 3, 3, tough)],
+      [setup('bearsark', 0, 0), setup('harpooner', 6, 0), setup('t_striker', 3, 3, tough)],
       [setup('t_dummy', 3, 4, tough)],
     );
     const striker = uidOf(r, 't_striker');

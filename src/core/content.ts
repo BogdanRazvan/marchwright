@@ -9,7 +9,7 @@ import {
   type ItemDef,
   type UnitDef,
 } from './defs';
-import type { ItemId } from './ids';
+import type { ItemId, UnitId } from './ids';
 import { maxBoardOf } from './run/acts';
 import { atLevel } from './scalar';
 import { renderTemplate, unknownMarks } from './text';
@@ -401,8 +401,27 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     for (const id of act.terrain?.layouts ?? [])
       if (!db.layouts[id]) p.push(`act ${act.id}: unknown layout ${id}`);
 
+  // Spec 0032: every unit's line, by its 1 star root. A unit has at most one parent, so the walk is well defined.
+  const parent = new Map<UnitId, UnitId>();
+  for (const [key, u] of Object.entries(db.units))
+    for (const to of u.evolvesInto) {
+      const had = parent.get(to);
+      if (had !== undefined && had !== key) p.push(`unit ${to}: evolves from both ${had} and ${key}`);
+      else parent.set(to, key);
+    }
+  const lineRoot = new Map<UnitId, UnitId>();
+  for (const key of Object.keys(db.units)) {
+    let root = key;
+    for (let guard = 0; guard < 8; guard++) {
+      const up = parent.get(root);
+      if (up === undefined) break;
+      root = up;
+    }
+    lineRoot.set(key, root);
+  }
+
   if (p.length) throw new ContentError(p);
-  return { db, recipeByPair, recipeByKey, buildsFrom, buildsInto };
+  return { db, recipeByPair, recipeByKey, buildsFrom, buildsInto, lineRoot };
 }
 
 export function recipeFor(ix: ContentIndex, a: ItemId, b: ItemId): ItemId | undefined {

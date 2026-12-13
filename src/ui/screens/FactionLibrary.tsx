@@ -17,8 +17,8 @@ export function FactionLibrary({ onPickUnit }: { onPickUnit: (id: UnitId) => voi
   return (
     <div className="fl">
       <p className="head-note">
-        Factions count distinct units on your board. Each switches on at its own counts, and the highest tier
-        reached applies.
+        Factions count distinct lines on your board (a unit and its evolution count once). Each switches on at
+        its own counts, and the highest tier reached applies.
       </p>
       <div className="fl-grid">
         {factions.map((t) => (

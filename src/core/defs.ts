@@ -182,7 +182,7 @@ export interface AbilityDef {
 }
 
 export interface TraitThreshold {
-  /** Distinct unit IDs of this trait on the board. */
+  /** Distinct lines of this trait on the board (spec 0032). */
   readonly count: number;
   /**
    * 'atLeast' (default): active at `count` or more, until a higher threshold takes over.
@@ -713,4 +713,6 @@ export interface ContentIndex {
     ItemId,
     readonly { readonly others: readonly ItemId[]; readonly output: ItemId }[]
   >;
+  /** Each unit's line, as the line's lowest star unit (spec 0032): bonuses count lines, not unit IDs. */
+  readonly lineRoot: ReadonlyMap<UnitId, UnitId>;
 }

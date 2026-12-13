@@ -52,7 +52,7 @@ describe('Vanguard', () => {
   });
 
   it('4 Vanguards: every ally starts shielded, Vanguards twice', () => {
-    const team = ['squire', 'marshal', 'samanera_monk', 'bhikkhu_monk', 'genin'];
+    const team = ['squire', 'oathsworn', 'samanera_monk', 'rikishi', 'genin'];
     const r = battle(
       team.map((d, i) => setup(d, i + 1, 0)),
       [setup('t_dummy', 3, 7)],

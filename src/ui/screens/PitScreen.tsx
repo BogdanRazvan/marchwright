@@ -599,7 +599,8 @@ function traitsMine(side: readonly UnitId[]) {
       const count = counts.find((t) => t.trait === id)?.count ?? 0;
       const ths = ctx.content.db.traits[id]?.thresholds ?? [];
       const next = ths.find((th) => th.count > count)?.count ?? ths[ths.length - 1]?.count ?? count;
-      return { id, count, next, adds: !side.includes(def) };
+      const root = (u: UnitId): UnitId => ctx.content.lineRoot.get(u) ?? u;
+      return { id, count, next, adds: !side.some((u) => root(u) === root(def)) };
     });
   };
 }

@@ -229,7 +229,8 @@ describe('item effects', () => {
 describe('faction bonuses', () => {
   const ofFaction = (f: string, n: number): string[] =>
     Object.values(ctx.content.db.units)
-      .filter((u) => u.pool === 'player' && u.faction === f)
+      // One unit per line: bonuses count lines (spec 0032).
+      .filter((u) => u.pool === 'player' && u.faction === f && u.stars === 1)
       .slice(0, n)
       .map((u) => u.id);
   const level = (team: readonly string[], trait: string): number | undefined =>

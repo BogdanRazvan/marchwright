@@ -45,8 +45,8 @@ describe('the Hedge Witch line', () => {
 
   it('the Wise Woman gains mana when an enemy she hexed bursts', () => {
     const coven = [
-      setup('hedge_witch', 2, 5, still),
-      setup('cunning_woman', 3, 5, still),
+      setup('crow_witch', 2, 5, still),
+      setup('hearth_witch', 3, 5, still),
       setup('wise_woman', 4, 5, still),
     ];
     const r = fight(coven, [dummy(3, 2)]);

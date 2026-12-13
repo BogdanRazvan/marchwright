@@ -4,7 +4,7 @@ import type { StatMods } from '../core/stats';
 
 /**
  * The traits (spec 0030): every unit counts toward its faction (templars, the Eastern Dynasty, the Northmen) and its
- * class (vanguard, blade, mystic, marksman), and each counts distinct unit IDs on the board. Most bonuses
+ * class (vanguard, blade, mystic, marksman), and each counts distinct lines on the board (spec 0032). Most bonuses
  * go to the whole team (the Northmen, spec 0033, chill with every attack); a deep trait may give its own units more (`memberStats`, `memberTriggers`).
  * Power per slot is budgeted with `npm run factions` (see .agents/skills/faction-builder).
  */
@@ -300,7 +300,8 @@ export const traits: Record<string, TraitDef> = {
         count: 1,
         match: 'exactly',
         appliesTo: 'members',
-        description: 'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. A lone witch hexes {hex.perStackMult}× as hard.',
+        description:
+          'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. A lone witch hexes {hex.perStackMult}× as hard.',
         hex: { stacksPerCast: 4, perStackMult: 2 },
       }),
       tier({

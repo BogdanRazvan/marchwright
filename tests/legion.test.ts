@@ -29,8 +29,8 @@ describe('the Legion trait', () => {
     expect(level(five.slice(0, 3))).toBe(0);
     expect(level(five.slice(0, 4))).toBe(1);
     expect(level(five)).toBe(0);
-    // Two stars of one line count as two.
-    expect(level(['hastatus', 'princeps', 'velite', 'optio'])).toBe(1);
+    // Two stars of one line count once (spec 0032): three lines, not four.
+    expect(level(['hastatus', 'princeps', 'velite', 'optio'])).toBe(0);
   });
 
   it('Shield Wall: a legionary with three allies beside it takes 24% less, none when spread out', () => {

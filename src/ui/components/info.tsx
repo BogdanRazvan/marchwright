@@ -545,7 +545,8 @@ export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number })
         );
       })}
       <div className="dim small">
-        Counts distinct units on the board. Units: {members.map((m) => m.name).join(', ')}
+        Counts distinct lines on the board (a unit and its evolution count once). Units:{' '}
+        {members.map((m) => m.name).join(', ')}
       </div>
     </div>
   );
@@ -768,7 +769,7 @@ export function UnitCard({
  * faction and class, cost and how many copies you already own. Everything else (rarity, styles,
  * skill) stays in the hover tooltip.
  */
-/** A recruit's trait progress (spec 0057): distinct units of it on your line, its next threshold. */
+/** A recruit's trait progress (spec 0057): distinct lines of it on your line, its next threshold. */
 export interface RecruitTrait {
   readonly id: TraitId;
   readonly count: number;

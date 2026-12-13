@@ -30,7 +30,7 @@ export interface ActiveTrait {
   readonly level: number;
 }
 
-/** Is a threshold met at this many distinct units? */
+/** Is a threshold met at this many distinct lines? */
 export function thresholdMet(th: TraitThreshold, count: number): boolean {
   return th.match === 'exactly' ? count === th.count : count >= th.count;
 }
@@ -49,7 +49,10 @@ export function traitsOf(def: UnitDef): TraitId[] {
   return def.class === undefined ? [def.faction] : [def.faction, def.class];
 }
 
-/** Trait counts for a team. Distinct unit IDs only. Sorted: active first, then by count. */
+/**
+ * Trait counts for a team. Distinct lines only (spec 0032): a 1 star and a 2 star of one line count once.
+ * Sorted: active first, then by count.
+ */
 export function teamTraits(ix: ContentIndex, defs: readonly UnitId[]): ActiveTrait[] {
   const members = new Map<TraitId, Set<UnitId>>();
   for (const id of defs) {
@@ -58,7 +61,7 @@ export function teamTraits(ix: ContentIndex, defs: readonly UnitId[]): ActiveTra
     if (def.pool === 'summon') continue;
     for (const trait of traitsOf(def)) {
       const set = members.get(trait) ?? new Set<UnitId>();
-      set.add(id);
+      set.add(ix.lineRoot.get(id) ?? id);
       members.set(trait, set);
     }
   }

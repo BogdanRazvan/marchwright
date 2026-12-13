@@ -49,7 +49,7 @@ function lineCopies(def: UnitId): number {
 }
 
 /**
- * A recruit's faction and class with their progress on your line (spec 0057): distinct units of
+ * A recruit's faction and class with their progress on your line (spec 0057): distinct lines of
  * each trait on the board, against its next threshold.
  */
 function recruitTraits(def: UnitId): RecruitTrait[] {
@@ -58,7 +58,9 @@ function recruitTraits(def: UnitId): RecruitTrait[] {
   if (!run || !d) return [];
   const line = run.units.filter((u) => u.slot.kind === 'board').map((u) => u.def);
   const counts = teamTraits(ctx.content, line);
-  const adds = !line.includes(def);
+  // Bonuses count lines (spec 0032): a recruit adds one only when no unit of its line is on the board.
+  const root = (id: UnitId): UnitId => ctx.content.lineRoot.get(id) ?? id;
+  const adds = !line.some((id) => root(id) === root(def));
   return traitsOf(d).map((id) => {
     const count = counts.find((t) => t.trait === id)?.count ?? 0;
     const ths = ctx.content.db.traits[id]?.thresholds ?? [];
