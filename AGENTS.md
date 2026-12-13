@@ -72,6 +72,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   `factions`, `stars`, `comps`) before and after a tuning change, and record the before and after
   in `docs/PLAN.md`.
 - Faction trait work follows `.agents/skills/faction-builder/SKILL.md`.
+- A capped stacking buff (`maxStacks`, `atCap`, like the Orcs' `bloodlust`) takes its cap from the team's
+  active trait tier (`stackRule` in `simulate.ts`), so a unit's own grant of the same buff never passes it.
 - Adding or changing a unit follows `.agents/skills/character-builder/SKILL.md`.
 - Tests live in `tests/*.test.ts`; `tests/helpers.ts` has battle setup helpers and inert test units.
 - Commit messages read `<Change name>: <what it does>`, and the follow up is
