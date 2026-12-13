@@ -62,6 +62,11 @@ export interface SceneryInput {
   main?: readonly number[];
   seed: number;
   act: number;
+  /**
+   * Where the river leaves the left and right edges (spec 0118): the same height in every act of a run, so
+   * the river an act ends on is the one the next act starts on. Omitted: the river picks its own band.
+   */
+  mouth?: number;
   /** The act's battle arena (spec 0093): drawn beside the boss, where the elites and the boss fight. */
   arena?: string | null;
 }
@@ -252,6 +257,14 @@ const hash = (...xs: number[]): number =>
   }, 0x811c9dc5);
 
 /** The run's season and this act's version: both fixed by the run's seed. */
+/**
+ * The row gap the river runs in for a whole run (spec 0118): between rows `gap` and `gap + 1`, picked from the
+ * seed alone so every act shares it. `rows` are the main lanes' first and last row.
+ */
+export function riverGap(seed: number, first: number, last: number): number {
+  return first + (hash(seed, 29) % Math.max(1, last - first));
+}
+
 export function pickScene(seed: number, act: number): { season: Season; version: Version } {
   return {
     season: SEASONS[hash(seed, 17) % 4] as Season,
@@ -465,12 +478,26 @@ function drawFresh(inp: SceneryInput): Scenery {
   const bottom = Math.max(...(inp.main?.length ? inp.main : lanes)) + 1;
   const gaps = lanes.slice(0, -1).flatMap((y, i) => (y >= top && (lanes[i + 1] ?? h) <= bottom ? [i] : []));
   const ok = gaps.length ? gaps : [0];
-  const band = (version === 'willow' ? ok[ok.length - 1] : ok[Math.floor(rng(S + 7)() * ok.length)]) ?? 0;
+  // Spec 0118: with a mouth, the river runs in the band that holds it, in every act of the run.
+  const mouth = inp.mouth;
+  const held =
+    mouth === undefined ? -1 : lanes.findIndex((y, i) => y < mouth && (lanes[i + 1] ?? -1) > mouth);
+  const band =
+    (held >= 0
+      ? held
+      : version === 'willow'
+        ? ok[ok.length - 1]
+        : ok[Math.floor(rng(S + 7)() * ok.length)]) ?? 0;
+  const pinned = (x: number): boolean => held >= 0 && (x <= 0 || x >= w);
   const y0 = (lanes[band] ?? h * 0.3) + 26;
   const y1 = (lanes[band + 1] ?? h * 0.7) - 26;
   const rw = version === 'willow' ? 36 : 30;
   const pts: [number, number][] = [];
   for (let x = -30; x <= w + 30; x += 20) {
+    if (pinned(x) && mouth !== undefined) {
+      pts.push([x, mouth]);
+      continue;
+    }
     let best = (y0 + y1) / 2;
     let bd = -1e9;
     for (let y = y0; y <= y1; y += 5) {
@@ -490,6 +517,7 @@ function drawFresh(inp: SceneryInput): Scenery {
       const a = pts[i - 1] as [number, number];
       const b = pts[i] as [number, number];
       const c = pts[i + 1] as [number, number];
+      if (pinned(b[0])) continue;
       b[1] = (a[1] + b[1] * 2 + c[1]) / 4;
     }
   const rd = smooth(pts);

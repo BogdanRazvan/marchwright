@@ -4135,3 +4135,12 @@ measured weak; each rage stack went from 8% to 10% attack damage.
 |---|---|---|
 | `factions` Orcs >=2 / >=6 | 2.8% (WEAK) / 4.2% a slot | 3.3% / 4.6% a slot, ok (3–5.5%) |
 | `sim` bot win rate (500 runs) | 30.6% | 31.0% |
+
+## Change: Act 3, the Frozen North (2026-12-13, spec 0118)
+
+- **What:** a third act of 22 floors against the Northmen, Orc Warbands and Legion, a new boss (the Frost
+  Jarl), no inns. The map's river now leaves each act at the height the next act's river enters.
+- **Balance:** `npm run sim -- --runs 500`, seeds 1+: before, 31.0% wins (Ember Marches 38.2%, Eastern Road
+  81.2% of those that reached it). First act 3 draft (budget 60→95, stats ×1.50→1.71): 14.6% wins, act 3
+  cleared by 47.1% of those that reached it. Tuned (budget 48→76, stats ×1.40→1.55): 25.8% wins, act 3
+  cleared by 83.2% of those that reached it.

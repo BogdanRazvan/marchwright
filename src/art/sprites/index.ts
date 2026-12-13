@@ -22,6 +22,7 @@ import { samaneraMonk } from './units/samanera_monk';
 import { theraMonk } from './units/thera_monk';
 import { theraStatue } from './units/thera_statue';
 import { ironShogun } from './units/iron_shogun';
+import { frostJarl } from './units/frost_jarl';
 import { squire } from './units/squire';
 import { crusader } from './units/crusader';
 import { stalker } from './units/stalker';
@@ -227,6 +228,7 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   genin,
   squire,
   iron_shogun: ironShogun,
+  frost_jarl: frostJarl,
   thera_statue: theraStatue,
   thera_monk: theraMonk,
   samanera_monk: samaneraMonk,

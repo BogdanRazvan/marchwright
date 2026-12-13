@@ -139,6 +139,8 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   // Eastern Dynasty.
   vanish: { color: '#4a3a5e', prop: null, mark: null },
   shogun_sweep: { color: '#8c1f2a', prop: null, mark: 'enso' },
+  // Act 3's boss (spec 0118).
+  winter_cleave: { color: '#7fc4e8', prop: null, mark: 'frost' },
   shuriken: { color: '#5d6878', prop: 'shuriken', mark: null },
   call_the_genin: { color: '#4a3a5e', prop: null, mark: 'hanko' },
   flurry: { color: '#d8902a', prop: null, mark: 'slash' },

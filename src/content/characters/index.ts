@@ -44,6 +44,7 @@ import squire from './templars/squire';
 import bearsark from './northmen/bearsark';
 import berserker from './northmen/berserker';
 import ulfhednar from './northmen/ulfhednar';
+import frostJarl from './northmen/frost_jarl';
 import harpooner from './northmen/harpooner';
 import whaler from './northmen/whaler';
 import seaWolfJarl from './northmen/sea_wolf_jarl';
@@ -243,6 +244,7 @@ export const characters: readonly CharacterDef[] = [
   squire,
   genin,
   ironShogun,
+  frostJarl,
   chunin,
   jonin,
   samaneraMonk,

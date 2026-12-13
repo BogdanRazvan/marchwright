@@ -10,11 +10,16 @@ const act = acts[0]!;
 const SEEDS = 500;
 const weights = ctx.config.places.hoard.prizeWeights;
 let fellBack = 0;
+/** Each map's own act's fixed floors (act 3, spec 0118, has no inns). */
+const fixedOfMap = new Map<MapGraph, Readonly<Record<number, string>>>();
 const maps: MapGraph[] = acts.flatMap((a) =>
   Array.from({ length: SEEDS }, (_, i) => {
-    return generateMap(a, createRng(i + 1), weights, () => fellBack++);
+    const m = generateMap(a, createRng(i + 1), weights, () => fellBack++);
+    fixedOfMap.set(m, a.map.fixedFloors);
+    return m;
   }),
 );
+const fixedOf = (m: MapGraph): Readonly<Record<number, string>> => fixedOfMap.get(m) ?? fixed;
 const act1Maps = maps.slice(0, SEEDS);
 const nodesOf = (m: MapGraph): MapNode[] => Object.values(m.nodes);
 const fixed = act.map.fixedFloors;
@@ -155,8 +160,9 @@ describe('map generation', () => {
   });
 
   it('links neighbour lanes 2 or 3 times on legal floors, at least 2 apart, never lanes 1 and 3 (AC-3)', () => {
-    const legal = (f: number) => f >= 2 && f + 1 <= 20 && fixed[f + 1] === undefined && fixed[f] !== 'inn';
     for (const m of maps) {
+      const fx = fixedOf(m);
+      const legal = (f: number) => f >= 2 && f + 1 <= 20 && fx[f + 1] === undefined && fx[f] !== 'inn';
       const all = crossingsOf(m);
       for (const c of all) {
         expect(Math.abs(c.from - c.to)).toBe(1);
@@ -200,7 +206,7 @@ describe('map generation', () => {
         places.forEach((p, i) => {
           expect(p.col).toBe(first.col);
           expect(p.floor).toBe(first.floor + i);
-          expect(fixed[p.floor]).toBeUndefined();
+          expect(fixedOf(m)[p.floor]).toBeUndefined();
           expect(p.lane).toBe(lane);
           if (i < places.length - 1) expect(p.next).toEqual([places[i + 1]!.id]);
         });

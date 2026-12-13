@@ -11,6 +11,7 @@ import {
   actNodes,
   BOARD_H,
   BOARD_W,
+  LANE_ROWS,
   type GameCtx,
   type MapNode,
   type RunState,
@@ -18,7 +19,7 @@ import {
 } from '../core';
 import type { LandSpot, LandThing } from '../render3d/landSpot';
 import type { Pt } from './mapRoads';
-import { drawScenery, pickScene, type Scenery, type SceneryInput } from './mapScenery';
+import { drawScenery, pickScene, riverGap, type Scenery, type SceneryInput } from './mapScenery';
 
 /** The map's drawing box before it is measured (the whole window). */
 export const W0 = 1920;
@@ -71,6 +72,11 @@ export function sceneryInput(
     .sort((a, b) => b.n - a.n)
     .slice(0, 3)
     .map((r) => r.y);
+  // Spec 0118: the river enters and leaves halfway between two rows of the main lanes, the same two in
+  // every act of the run, so one act's river runs on into the next.
+  const rowH = (h - PAD_TOP - PAD_BOTTOM) / Math.max(1, map.columns - 1);
+  const gap = riverGap(seed, LANE_ROWS[0], LANE_ROWS[LANE_ROWS.length - 1] ?? LANE_ROWS[0]);
+  const mouth = PAD_TOP + (gap + 0.5) * rowH;
   return {
     w,
     h,
@@ -82,6 +88,7 @@ export function sceneryInput(
     main,
     seed,
     act,
+    mouth,
     ...(arena ? { arena } : {}),
   };
 }

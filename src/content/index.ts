@@ -3,6 +3,7 @@ import type { GameCtx } from '../core/context';
 import type { ContentDb } from '../core/defs';
 import { act1 } from './acts/act1';
 import { act2 } from './acts/act2';
+import { act3 } from './acts/act3';
 import { config } from './config';
 import { detours } from './detours';
 import { bands } from './encounters';
@@ -23,7 +24,7 @@ export const contentDb: ContentDb = {
   events,
   quests,
   bands,
-  acts: [act1, act2],
+  acts: [act1, act2, act3],
   layouts,
   detours,
 };

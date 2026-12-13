@@ -181,3 +181,52 @@ describe('illuminated act map', () => {
     expect(all).toMatch(/<circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="#4a3521"\/>/); // a broadleaf's inked crown
   });
 });
+
+// Spec 0118: the river an act ends on is the one the next act starts on.
+describe('the river from act to act', () => {
+  const ctx = createGameCtx();
+  const W = 1600;
+  const H = 900;
+  const ends = (seed: number, act: number): [number, number] => {
+    const run = newRun(ctx, seed, act);
+    const s = drawScenery(sceneryInput(run.map, run.seed, act, W, H));
+    const pts = s.river.pts;
+    return [pts[0]?.y ?? NaN, pts[pts.length - 1]?.y ?? NaN];
+  };
+
+  it('leaves each act at the height the next act enters, in every act of a run', { timeout: 30_000 }, () => {
+    for (const seed of [1, 2, 3, 7, 12]) {
+      const [in1, out1] = ends(seed, 0);
+      const [in2, out2] = ends(seed, 1);
+      const [in3, out3] = ends(seed, 2);
+      expect(in2).toBeCloseTo(out1, 5);
+      expect(in3).toBeCloseTo(out2, 5);
+      // Every act enters and leaves at the same height, so the whole run reads as one river.
+      for (const y of [in1, in3, out3]) expect(y).toBeCloseTo(out1, 5);
+    }
+  });
+
+  it('runs between the main lanes, and not at the same height in every run', () => {
+    const heights = new Set<number>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const run = newRun(ctx, seed, 2);
+      const inp = sceneryInput(run.map, run.seed, 2, W, H);
+      const main = inp.main ?? [];
+      expect(inp.mouth).toBeGreaterThan(Math.min(...main));
+      expect(inp.mouth).toBeLessThan(Math.max(...main));
+      heights.add(Math.round(inp.mouth ?? 0));
+    }
+    expect(heights.size).toBeGreaterThan(1);
+  });
+
+  it("keeps act 3's land off its places and roads", { timeout: 30_000 }, () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      const run = newRun(ctx, seed, 2);
+      const inp = sceneryInput(run.map, run.seed, 2, W, H);
+      const s = drawScenery(inp);
+      expect(s.items.length).toBeGreaterThan(50);
+      for (const it of s.items)
+        for (const p of inp.places) expect(Math.hypot(it.x - p.x, it.y - p.y)).toBeGreaterThan(p.r);
+    }
+  });
+});

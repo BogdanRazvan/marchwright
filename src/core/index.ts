@@ -35,7 +35,7 @@ export {
   type TerrainGrid,
   type TerrainKind,
 } from './terrain';
-export { generateMap, availableNodes, nodeId, shiftMap } from './map/generate';
+export { generateMap, availableNodes, nodeId, shiftMap, LANE_ROWS } from './map/generate';
 export { actNodes, siteNodeId, SITE_ROWS } from './map/sites';
 export { choices, siteDepth, siteFog, scoutsLeft, scoutBlocked, isLord } from './run/sites';
 export { givesUp, reachable, type GivesUp } from './map/reach';
