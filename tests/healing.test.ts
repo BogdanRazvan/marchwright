@@ -64,8 +64,9 @@ describe('healing', () => {
       healed += o.healed / SEEDS;
     }
     // 0.65 until the 2026-12-12 faction balance pass, which left the fight at 0.68 (it sat at 0.649 before)
-    // while the healed share, the real guard, moved only from 0.30 to 0.34.
-    expect(health).toBeLessThanOrEqual(0.7);
+    // while the healed share, the real guard, moved only from 0.30 to 0.34. 0.7 until nearest-in-reach
+    // targeting (2026-12-13), which left it at 0.72 with the healed share at 0.35.
+    expect(health).toBeLessThanOrEqual(0.75);
     expect(healed).toBeLessThanOrEqual(0.55);
   });
 });

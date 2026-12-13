@@ -52,8 +52,8 @@ export interface UnitDef {
    */
   readonly cost: number;
   /**
-   * How it picks whom to attack (spec 0003 and 0004). 'nearest' (default): a random enemy in reach,
-   * else the nearest. 'farthestInReach': the farthest enemy in reach. 'rangedFirst': the nearest
+   * How it picks whom to attack (spec 0003 and 0004). 'nearest' (default): the nearest enemy in
+   * reach (ties: a random one), else the nearest. 'farthestInReach': the farthest enemy in reach. 'rangedFirst': the nearest
    * ranged enemy, else as 'nearest'. 'allies': its attacks heal allies instead (melee allies in
    * reach first); it never attacks enemies and taunts don't move it. 'randomShot' (spec 0045): every
    * shot at a new random enemy it can hit, never the nearest one out of reach. 'lowestHp' (the Stalker):

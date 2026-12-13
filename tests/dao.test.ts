@@ -66,7 +66,7 @@ describe('Daoist', () => {
   it('poisons every enemy around its target with its cast', () => {
     const r = battle(
       [setup('daoist', 3, 0, mana)],
-      [setup('t_dummy', 3, 6), setup('t_dummy', 4, 6), setup('t_dummy', 0, 3)],
+      [setup('t_dummy', 3, 6), setup('t_dummy', 4, 6), setup('t_dummy', 0, 7)],
     );
     const first = eventsOf(r, 'abilityCast')[0];
     expect(first).toBeDefined();

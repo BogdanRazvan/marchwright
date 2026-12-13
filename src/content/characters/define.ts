@@ -100,7 +100,7 @@ export interface CharacterDef {
   /** How likely it is to be offered (only 1 star characters are offered; evolutions keep their base's). */
   readonly rarity: RarityName;
   /**
-   * Attack priority; omitted = 'nearest' (a random enemy in reach, else the nearest). See
+   * Attack priority; omitted = 'nearest' (the nearest enemy in reach, else the nearest enemy). See
    * `UnitDef.targeting` for the others.
    */
   readonly targeting?: UnitDef['targeting'];

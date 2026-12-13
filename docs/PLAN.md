@@ -280,7 +280,8 @@ Spec: [0002](specs/0002-character-files.md).
 
 Spec: [0003](specs/0003-target-selection.md).
 
-- A unit with no valid target picks a random enemy in reach (adjacent for melee, within range for
+- A unit with no valid target picks the nearest enemy in reach, a random one of the equally near
+  (2026-12-13; it was any enemy in reach) (adjacent for melee, within range for
   ranged) from the battle's seeded RNG, and keeps it until it dies, leaves reach or can't be attacked
   (stealth today; `canBeAttacked` in `simulate.ts` is where invulnerability would go). With nobody in
   reach it walks toward the nearest enemy, as before. Taunts still force the target.
@@ -4075,3 +4076,20 @@ Open: paying gold still scores under the other cards pooled (−2.6%). The worst
 fight (the bandits' toll, the ferryman, a band's bribe): a skipped battle also forgoes its ~6 gold, so the price
 is only part of the cost. Quests also score low (−4.0%, ±1.9): the unit is away and nothing pays until it
 returns.
+
+## Change: Nearest-in-reach targeting (2026-12-13)
+
+A unit choosing a new target with the default `nearest` targeting now takes the nearest enemy in
+reach, a random one only among the equally near. It used to take any enemy in reach at random
+(spec 0003), which sent a shooter's arrows anywhere in its range. This is the genre's usual rule:
+front lines lock onto each other, and a back line is hit only when nothing stands nearer.
+
+| Measure (1000 runs, seeds 1..1000) | Before | After |
+|---|---|---|
+| `sim` bot win rate | 26.6% | 29.2% (inside the 26 to 31% band) |
+| `factions` WEAK / STRONG flags | empire =3, elves >=4 STRONG; dwarves >=5, blade >=2, mystic >=2 WEAK | the same flags, every tier within 0.9 points |
+| `comps` tank stacking | 51 53 63 55 56 47% | 52 52 63 56 56 48% |
+
+Tests: `dao.test.ts` moved its lone dummy out of the Daoist's range (it was the nearest, so the
+cast landed on it); `healing.test.ts` loosened the ending-health bound from 0.7 to 0.75 (0.72 now),
+with the healed share, the real guard, at 0.35 against its 0.55 cap.

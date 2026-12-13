@@ -1822,9 +1822,8 @@ class Battle {
   }
 
   /**
-   * A new target: a random enemy within reach (adjacent for melee, within range for ranged), drawn
-   * from the battle's RNG only when there is a choice; with none in reach, the nearest enemy, to
-   * walk toward.
+   * A new target: the nearest enemy within reach (adjacent for melee, within range for ranged), a
+   * random one of the equally near; with none in reach, the nearest enemy, to walk toward.
    */
   pickTarget(u: Unit): Unit | null {
     const how = u.def.targeting ?? 'nearest';
@@ -1887,13 +1886,18 @@ class Battle {
   }
 
   /**
-   * The default pick (spec 0003): a random enemy in reach, else the nearest enemy. A unit with a
-   * minimum range (spec 0045) never falls back to one it can't hit.
+   * The default pick: the nearest enemy in reach (a random one of the equally near, 2026-12-13; it was
+   * any enemy in reach, spec 0003), else the nearest enemy. A unit with a minimum range (spec 0045)
+   * never falls back to one it can't hit.
    */
   pickNearest(u: Unit, reach: readonly Unit[] = this.enemiesInReach(u)): Unit | null {
     if (reach.length === 1) return reach[0] ?? null;
-    // `this.units` is in uid order, so the draw is stable.
-    if (reach.length > 1) return this.rng.pick(reach);
+    if (reach.length > 1) {
+      const near = Math.min(...reach.map((o) => cheb(u.cell, o.cell)));
+      const best = reach.filter((o) => cheb(u.cell, o.cell) === near);
+      // `this.units` is in uid order, so the draw is stable.
+      return best.length === 1 ? (best[0] ?? null) : this.rng.pick(best);
+    }
     if (u.stats.minRange > 0 || u.def.targeting === 'randomShot') return null;
     return this.nearestEnemy(u);
   }

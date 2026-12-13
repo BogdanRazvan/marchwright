@@ -13462,6 +13462,87 @@
       "rate": 0.43,
       "fights": 100,
       "balance": "aff8b7fe"
+    },
+    {
+      "setup": {
+        "units": [
+          {
+            "def": "camel_archer",
+            "items": [],
+            "x": 5,
+            "y": 2
+          },
+          {
+            "def": "dune_runner",
+            "items": [],
+            "x": 2,
+            "y": 3
+          },
+          {
+            "def": "sand_warden",
+            "items": [],
+            "x": 4,
+            "y": 3
+          },
+          {
+            "def": "sun_priestess",
+            "items": [],
+            "x": 4,
+            "y": 2
+          },
+          {
+            "def": "djinn_binder",
+            "items": [],
+            "x": 2,
+            "y": 2
+          },
+          {
+            "def": "grand_vizier",
+            "items": [],
+            "x": 3,
+            "y": 2
+          },
+          {
+            "def": "crow_witch",
+            "items": [],
+            "x": 2,
+            "y": 6
+          },
+          {
+            "def": "hedge_witch",
+            "items": [],
+            "x": 3,
+            "y": 6
+          },
+          {
+            "def": "bog_crone",
+            "items": [],
+            "x": 4,
+            "y": 4
+          },
+          {
+            "def": "hearth_witch",
+            "items": [],
+            "x": 4,
+            "y": 6
+          },
+          {
+            "def": "cauldron_crone",
+            "items": [],
+            "x": 5,
+            "y": 6
+          },
+          {
+            "def": "bog_crone",
+            "items": [],
+            "x": 3,
+            "y": 4
+          }
+        ]
+      },
+      "rate": 0.43,
+      "fights": 200,
+      "balance": "aff8b7fe"
     }
   ]
 }
