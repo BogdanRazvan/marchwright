@@ -70,7 +70,7 @@ export default defineCharacter({
     attackSpeed: 0.72, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
-    startingMana: 50, // mana at the start of a battle
+    startingMana: 40, // mana at the start of a battle
   },
   abilities: {
     cast: {

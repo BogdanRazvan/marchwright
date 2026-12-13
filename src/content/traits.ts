@@ -107,7 +107,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'allAllies',
         description:
           'Unrest: the first of your units to die each fight rises as a skeleton (a guard if it fought up close, an archer if it shot) with {rise.skeletonBonusPct}% more health and attack damage.',
-        rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 80 },
+        rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 60 },
       }),
       tier({
         count: 7,

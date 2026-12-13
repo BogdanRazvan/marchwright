@@ -87,7 +87,7 @@ export default defineCharacter({
     attackSpeed: 0.7,
     range: 3,
     maxMana: 70,
-    startingMana: 10,
+    startingMana: 0,
   },
   abilities: {
     cast: {

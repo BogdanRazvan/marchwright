@@ -4217,3 +4217,43 @@ its target of about 80%.
 
 - **Match model:** not run. Siege budgets don't touch the unit matches it measures, and its file holds
   uncommitted edits. `npm run check` green.
+
+## Change: Runemaster and summoner nerfs (2026-12-13)
+
+The user found the Runemaster overpowered and summons, skeletons most of all, too strong. `power` agreed:
+Runemaster +0.25 over its cost peers, and summoners averaged +0.13 (1★) and +0.18 (2★) against +0.00 for
+other casters. `docs/playtest/fight-stats.md` holds no batch on these units; `match-model.json` has no
+misses.
+
+- **Runemaster:** rune step 360 → 300, burst 310 → 260, mana per rune set off 20 → 10.
+- **Galdr Elder:** mana per rune set off 20 → 12, burst 270 → 240 (it read +0.20 once the Runemaster dropped).
+- **Skeleton minions** (Gravedigger line): health 420 → 360, crumble 5% → 7% of max health a second.
+- **Barrow Host 3:** risen skeletons +80% → +60% health and attack damage (the 7 tier keeps +100%).
+- **Starting mana:** Hearth Witch 50 → 40, Hollow Witch 50 → 40, Blood Shaman 10 → 0, Signifer 10 → 0.
+- **Skull Seer:** starting mana 15 → 0, max mana 70 → 85. **Lamp djinn:** health 1110 → 950, attack 90 → 80.
+  **Wild boar:** health 600 → 520.
+
+`power` vs cost peers, before → after (noise about ±0.07 between runs):
+
+| Unit | Before | After |
+|---|---|---|
+| Runemaster | +0.25 | +0.03 / +0.10 |
+| Galdr Elder | +0.17 | -0.13 |
+| Gravedigger | +0.16 | +0.04 |
+| Bone Collector | +0.09 | -0.00 |
+| Ossuary Keeper | +0.18 | +0.04 |
+| Hearth Witch | +0.19 | -0.07 |
+| Hollow Witch | +0.27 | +0.08 |
+| Skull Seer | +0.31 | +0.17 |
+| Blood Shaman | +0.17 | +0.14 |
+| Signifer | +0.16 | +0.08 |
+| Lamp Keeper | +0.24 | +0.09 |
+| Boarcaller | +0.16 | +0.07 |
+
+- `factions`: Barrow 3+ 4.8% → 4.2% a slot (band 3 to 5.5%), 7+ 8.1% → 7.9%. `stars` flags none of these
+  lines; `evolutions` all paths even.
+- **Archer compositions (measured, not changed yet):** at equal value against 2-tank teams, 1 tank + 4
+  marksmen wins 29% (2★) and 42% (3★); 1 tank + 4 mystics wins 65% and 55%. Marksmen are even one at a time
+  (class mean +0.00), but their single-target physical shots go into tanks with about twice as much armor
+  as magic resist. Waiting on the user's pick of a fix.
+- **Match model:** not run. Its file holds another session's uncommitted edits.

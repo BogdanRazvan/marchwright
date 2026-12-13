@@ -45,7 +45,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 420, // health
+    maxHp: 360, // health
     armor: 5, // reduces physical damage (basic attacks, bleed)
     magicResist: 5, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -69,7 +69,7 @@ export default defineCharacter({
       name: 'Minion',
       role: 'Dug up to fight.',
       description: 'Crumbles: loses [dmg:{stats.flat.decayPct}% of max health] a second; never rises again.',
-      stats: { flat: { decayPct: 5 } },
+      stats: { flat: { decayPct: 7 } },
       headline: 'Never rises again',
     },
   },
