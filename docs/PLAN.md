@@ -4296,3 +4296,10 @@ one. A fight card whose prize is fully named drops its detail line; a gamble kee
   camp ahead" and **You get** (green) each reward, e.g. "A combined item" and "6 gold" (`questRewardLines`
   in `src/core/run/places.ts`, also behind the label). The detail line that repeated the rewards is gone;
   the Needs box stays.
+- **Every other event card (same day):** an audit of all 116 event choices found the same gap on
+  blessings, board buffs, boss scouting, crate peeks, omens and trades. Their cards now show in green
+  "Your units: +8% health", "The unit you pick: +30% health", "Your Blades: +15% attack speed", "A look at
+  this act's boss, now", "Sail past your next battle", "The act's boss fights with 15% less health", "5
+  gold after each of your next 3 fights", or a bigger fight's prize; a catch with no authored risk box goes
+  in red; a trade shows the unit you give in red. The detail line drops where the boxes say it all, and
+  stays where it holds something they don't (a gamble's odds, "they let you pass").

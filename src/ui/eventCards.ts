@@ -1,5 +1,6 @@
 import type { EventChoice } from '../core';
 import type { IconName } from './components/Icon';
+import { formatMods } from './format';
 
 /**
  * An event choice as a card in the hand (spec 0090). Choice labels read "Act (cost or need): what
@@ -97,6 +98,11 @@ const SAID = new Set([
   'trade',
   'replaceItem',
   'sendAway',
+  'boardStats',
+  'bless',
+  'scoutBoss',
+  'peek',
+  'omen',
 ]);
 
 const itemKind = (tier: number): string =>
@@ -125,15 +131,99 @@ export interface FightLoss {
   readonly max: number;
 }
 
-/** Sorts `outcomes` into what they take (`pays`) and give (`gets`). */
-function sortOutcomes(
-  outcomes: readonly EventChoice['outcomes'][number][],
+type Outcome = EventChoice['outcomes'][number];
+
+/** "+8% health, +8% attack damage" for a blessing's stats. */
+const modsText = (stats: Extract<Outcome, { kind: 'bless' }>['stats']): string =>
+  formatMods(stats)
+    .map((m) => (m === '+100 Starting mana' ? 'full mana at the start of each fight' : m))
+    .map((m) => m.replace(/ (\S)/, (x) => x.toLowerCase()))
+    .join(', ');
+
+/** A class reads plural ("your Blades", "your Marksmen"); a faction's name already does. */
+const CLASSES = new Set(['vanguard', 'blade', 'mystic', 'marksman']);
+const plural = (id: string, name: string): string =>
+  !CLASSES.has(id) ? name : name.endsWith('man') ? `${name.slice(0, -3)}men` : `${name}s`;
+
+const SKIP_TEXT = 'Sail past your next battle';
+
+/** An omen's line: what it gives (`gets`) or, when no authored risk says it, what it takes (`pays`). */
+function omenLine(
+  o: Extract<Outcome, { kind: 'omen' }>['omen'],
   names: LedgerNames,
+  risked: boolean,
   pays: LedgerLine[],
   gets: LedgerLine[],
 ): void {
+  switch (o.kind) {
+    case 'skip':
+      gets.push({ text: SKIP_TEXT });
+      return;
+    case 'bossHp':
+      gets.push({ text: `The act's boss fights with ${o.pct}% less health` });
+      return;
+    case 'harder': {
+      const next = o.on === 'elite' ? 'elite' : 'battle';
+      const prize = [o.gold ? `${o.gold} gold` : '', o.itemTier ? `a random ${itemKind(o.itemTier)}` : '']
+        .filter(Boolean)
+        .join(' and ');
+      if (prize)
+        gets.push({
+          text: `${cap(prize)}, if you win your next ${next}`,
+          ...(o.gold ? { icon: 'coin' as const } : {}),
+        });
+      if (!risked) pays.push({ text: `Your next ${next} fields a bigger team` });
+      return;
+    }
+    case 'tithe': {
+      const each = `after each of your next ${o.fights} fights`;
+      if (o.gold && o.gold > 0) gets.push({ text: `${o.gold} gold ${each}`, icon: 'coin' });
+      if (risked) return;
+      if (o.gold && o.gold < 0) pays.push({ text: `${-o.gold} gold ${each}`, icon: 'coin' });
+      if (o.health && o.health < 0) pays.push({ text: `${-o.health} health ${each}`, icon: 'heart' });
+      return;
+    }
+    case 'foeJoins':
+      if (!risked) pays.push({ text: `A ${names.unit(o.unit)} joins the enemy in your next fight` });
+      return;
+    case 'shopTax':
+      if (!risked)
+        pays.push({ text: `Recruits cost ${o.gold} gold more at your next ${o.visits} recruit rows` });
+      return;
+  }
+}
+
+/** Sorts `outcomes` into what they take (`pays`) and give (`gets`). */
+function sortOutcomes(
+  outcomes: readonly Outcome[],
+  names: LedgerNames,
+  pays: LedgerLine[],
+  gets: LedgerLine[],
+  risked = false,
+): void {
   for (const o of outcomes) {
     switch (o.kind) {
+      case 'boardStats':
+        gets.push({ text: `Your units: ${modsText(o.stats)}` });
+        break;
+      case 'bless': {
+        const who = o.picked
+          ? 'The unit you pick'
+          : o.trait
+            ? `Your ${plural(o.trait, names.trait(o.trait).replace(/^The /, ''))}`
+            : 'Your units';
+        gets.push({ text: `${who}: ${modsText(o.stats)}` });
+        break;
+      }
+      case 'scoutBoss':
+        gets.push({ text: "A look at this act's boss, now" });
+        break;
+      case 'peek':
+        gets.push({ text: 'A look inside one crate' });
+        break;
+      case 'omen':
+        omenLine(o.omen, names, risked, pays, gets);
+        break;
       case 'gold':
         (o.amount < 0 ? pays : gets).push({ text: `${Math.abs(o.amount)} gold`, icon: 'coin' });
         break;
@@ -168,7 +258,10 @@ function sortOutcomes(
         pays.push({ text: 'A random bench unit' });
         break;
       case 'recruit':
+        gets.push({ text: names.unit(o.unit) });
+        break;
       case 'trade':
+        pays.push({ text: 'The unit you pick' });
         gets.push({ text: names.unit(o.unit) });
         break;
       case 'sendAway':
@@ -207,7 +300,8 @@ export function choiceLedger(
   const wins: LedgerLine[] = [];
   const loses: LedgerLine[] = [];
   if (c.pay) pays.push({ text: `${c.pay} gold`, icon: 'coin' });
-  sortOutcomes(c.outcomes, names, pays, gets);
+  const risked = c.risk !== undefined;
+  sortOutcomes(c.outcomes, names, pays, gets, risked);
   const lostHealth = (): void => {
     if (!fightLoss) return;
     const { min, max } = fightLoss;
@@ -217,8 +311,8 @@ export function choiceLedger(
   let nestedSaid = true;
   for (const o of c.outcomes) {
     if (o.kind === 'gamble') {
-      sortOutcomes(o.win, names, loses, wins);
-      sortOutcomes(o.lose, names, loses, wins);
+      sortOutcomes(o.win, names, loses, wins, risked);
+      sortOutcomes(o.lose, names, loses, wins, risked);
       nestedSaid = false; // its odds live in the detail line
     } else if (o.kind === 'challenge') {
       sortOutcomes(o.win, names, loses, wins);
@@ -234,21 +328,19 @@ export function choiceLedger(
     }
   }
   const authored = c.reward !== undefined;
-  const risked = c.risk !== undefined && /^If you lose/i.test(c.risk);
+  const riskLose = c.risk !== undefined && /^If you lose/i.test(c.risk);
   const fought = (k: string): boolean =>
     k === 'challenge' || k === 'gamble' || k === 'fight' || k === 'markTarget';
   return {
     pays: merge(pays),
     gets: authored ? [] : merge(gets),
     wins: authored ? [] : merge(wins),
-    loses: risked ? [] : merge(loses),
-    // An omen is the catch, said in the risk box when the choice has one.
+    loses: riskLose ? [] : merge(loses),
+    // An omen is said in its own line, or in the risk box when the choice has one.
     said:
       !authored &&
       nestedSaid &&
       c.outcomes.length > 0 &&
-      c.outcomes.every(
-        (o) => SAID.has(o.kind) || fought(o.kind) || (o.kind === 'omen' && c.risk !== undefined),
-      ),
+      c.outcomes.every((o) => SAID.has(o.kind) || fought(o.kind)),
   };
 }
