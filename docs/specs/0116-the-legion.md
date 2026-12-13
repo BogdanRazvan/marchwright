@@ -171,4 +171,6 @@ faction thins the shop again; area damage (the Dwarves' cannon, Coven bursts) is
 - [ ] Assumed (build): Triumph fires on any enemy death (at most every 2s); the Imperator pushes enemies
   within 2 cells back instead of marching the block forward.
 - [ ] Build: the wall pips are a `wall` status the battle reports with the count (`reportWalls`), drawn as a
-  gold ring of 3 marks (`src/render3d/hexRing.ts`, reused).
+  gold ring sized from the unit's `wallCap` (`cap` on the event; `src/render3d/hexRing.ts`, reused).
+- [ ] Assumed (review 2026-12-13): Skirmisher counts only allies that can attack, so a standard beside the
+  target does not engage it.

@@ -4125,3 +4125,13 @@ build-time change to the drafted rosters is an `Assumed` line in the specs.
 | `comps` | – | no check rewards stacking tanks |
 
 `npm run match-model` refreshed the even-match bank.
+
+Review fixes (review `docs/reviews/2026-12-13-legion-orcs.md`): rage any unit grants now obeys the orc's own
+tier cap and brings lifesteal at the cap, reaching the cap flashes once, the rings size from the data, and
+Pack Hunt and Skirmisher count only allies that can attack. The cap now also limits unit grants, so the orcs
+measured weak; each rage stack went from 8% to 10% attack damage.
+
+| Measure | Before | After |
+|---|---|---|
+| `factions` Orcs >=2 / >=6 | 2.8% (WEAK) / 4.2% a slot | 3.3% / 4.6% a slot, ok (3–5.5%) |
+| `sim` bot win rate (500 runs) | 30.6% | 31.0% |

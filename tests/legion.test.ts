@@ -130,7 +130,7 @@ describe('the Velite line', () => {
 
   it('Skirmisher: more damage on an enemy one of his allies stands beside', () => {
     const alone = fight([setup('velite', 3, 6, quiet)], [dummy(3, 2)]);
-    const engaged = fight([setup('velite', 3, 6, quiet), setup('t_dummy', 3, 3, still)], [dummy(3, 2)]);
+    const engaged = fight([setup('velite', 3, 6, quiet), setup('t_archer', 3, 3, still)], [dummy(3, 2)]);
     const hit = (r: BattleResult) =>
       eventsOf(r, 'damage').find((e) => e.source === uidOf(r, 'velite') && e.cause === 'attack')!.amount;
     const v = ctx.content.db.units.velite!.passive!.stats!.flat!.vsEngagedPct!;
@@ -231,5 +231,15 @@ describe('the wall pips (spec 0116)', () => {
     const walls = eventsOf(r, 'statusApplied').filter((e) => e.uid === optio && e.status === 'wall');
     expect(walls[0]!.stacks).toBe(3);
     expect(walls.some((e) => e.stacks === 2)).toBe(true);
+  });
+});
+
+describe('Skirmisher counts fighters only (review 2026-12-13)', () => {
+  it('a standard beside the target does not engage it', () => {
+    const hit = (r: BattleResult) =>
+      eventsOf(r, 'damage').find((e) => e.source === uidOf(r, 'velite') && e.cause === 'attack')!.amount;
+    const alone = fight([setup('velite', 3, 6, quiet)], [dummy(3, 2)]);
+    const standard = fight([setup('velite', 3, 6, quiet), setup('legion_standard', 3, 3)], [dummy(3, 2)]);
+    expect(hit(standard)).toBe(hit(alone));
   });
 });

@@ -73,11 +73,9 @@ import { palette, rarityColors } from '../ui/theme';
 import { createAura, type Aura } from './aura';
 import { createHexRing, HEX_COLOR, type HexRing } from './hexRing';
 
-/** Shield wall pips (spec 0116): one per neighbour the wall counts, in Legion gold. */
-const WALL_MARKS = 3;
+/** Shield wall pips (spec 0116): one mark per neighbour the wall can count, in Legion gold. */
 const WALL_COLOR = '#f2c27a';
-/** Rage marks (spec 0117): one per stack, up to the highest cap, in blood red. */
-const RAGE_MARKS = 12;
+/** Rage marks (spec 0117): one mark per stack up to the team's cap, in blood red. */
 const RAGE_COLOR = '#e0402a';
 import { buildChasm, type ChasmLook } from './chasm';
 import { buildSandWall, type SandWallLook } from './sandWall';
@@ -4452,13 +4450,18 @@ export class BattleView3D {
           u.hexRing = createHexRing(this.opts.ctx.config.ailments.hex.cap);
           u.group.add(u.hexRing.group);
         }
-        if (e.status === 'wall' && !u.wallRing) {
-          u.wallRing = createHexRing(WALL_MARKS, 0.82, WALL_COLOR);
+        if (e.status === 'wall' && !u.wallRing && e.cap) {
+          u.wallRing = createHexRing(e.cap, 0.82, WALL_COLOR);
           u.group.add(u.wallRing.group);
         }
-        if (e.status === 'bloodlust' && !u.rageRing) {
-          u.rageRing = createHexRing(RAGE_MARKS, 1.18, RAGE_COLOR);
+        if (e.status === 'bloodlust' && !u.rageRing && e.cap) {
+          u.rageRing = createHexRing(e.cap, 1.18, RAGE_COLOR);
           u.group.add(u.rageRing.group);
+        }
+        // Full rage (spec 0117): one red flash at the orc's feet.
+        if (e.status === 'bloodlust_full' && fx) {
+          const at = this.atGround(u.group.position.clone(), 0.06);
+          this.fx.ring(at, 0.15, 0.85, RAGE_COLOR, now, 0.45, 0.9);
         }
         this.updateBars(u);
         // Aftershock (spec 0112): the whole ground jolts once, earth jumps under each enemy.

@@ -25,7 +25,7 @@ const chill = (dps: number): TriggeredEffect => ({
  * Bloodlust (spec 0117): on every death, ally or enemy, each orc adds `stacks` rage stacks to itself, up
  * to `cap`; `atCap` stats join while it is full.
  */
-export const RAGE = { attackDamage: 8, attackSpeed: 6 } as const;
+export const RAGE = { attackDamage: 10, attackSpeed: 6 } as const;
 /** One rage stack (spec 0117), capped at `cap`; units that grant rage use it too. */
 export const rage = (cap: number, atCap?: StatMods, stacks = 1): Effect => ({
   type: 'buff',

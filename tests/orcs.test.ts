@@ -58,9 +58,8 @@ describe('the Orc trait', () => {
       ),
     ).toHaveLength(2);
     expect(eventsOf(r, 'statusApplied').some((e) => e.uid === grunt && e.status === 'bloodlust_full')).toBe(
-      false,
+      true,
     );
-    // The full marker is not an event status (it is pushed with the last stack): check the cap is reached.
     const cap = (tiers[1]!.triggers![0]!.steps[0]!.effects[0] as { buff: { maxStacks: number } }).buff
       .maxStacks;
     expect(rage(r, grunt)).toBe(cap);
@@ -130,7 +129,7 @@ describe('the Wolf Rider line', () => {
       eventsOf(r, 'damage').find((e) => e.source === uidOf(r, 'wolf_rider') && e.cause === 'attack')!.amount;
     const q = { bonus: { flat: { moveSpeed: -100, maxMana: 100000 } } };
     const alone = fight([setup('wolf_rider', 3, 3, q)], [dummy(3, 2)]);
-    const held = fight([setup('wolf_rider', 3, 3, q), setup('t_dummy', 4, 3, still)], [dummy(3, 2)]);
+    const held = fight([setup('wolf_rider', 3, 3, q), setup('t_archer', 4, 3, still)], [dummy(3, 2)]);
     const v = ctx.content.db.units.wolf_rider!.passive!.stats!.flat!.vsEngagedPct!;
     expect(hit(held) / hit(alone)).toBeCloseTo(1 + v / 100, 1);
   });
@@ -212,5 +211,58 @@ describe('the rage marks (spec 0117)', () => {
       .filter((e) => e.uid === uidOf(r, 'grunt') && e.status === 'bloodlust')
       .map((e) => e.stacks);
     expect(counts.slice(0, 3)).toEqual([1, 2, 3]);
+  });
+});
+
+describe('the rage cap belongs to the orc (review 2026-12-13)', () => {
+  const cap = (tier: number) =>
+    (tiers[tier]!.triggers![0]!.steps[0]!.effects[0] as { buff: { maxStacks: number } }).buff.maxStacks;
+
+  it('rage a unit grants never passes the tier 1 cap', () => {
+    // A Grunt's Thick Skull and a Wolf Lord's howl on top of the trait's stacks.
+    const team = [setup('grunt', 0, 5, quiet), setup('wolf_lord', 7, 5, still), killer()];
+    const r = fight(team, frails);
+    expect(rage(r, uidOf(r, 'grunt'))).toBeLessThanOrEqual(cap(0));
+    const counts = eventsOf(r, 'statusApplied')
+      .filter((e) => e.status === 'bloodlust')
+      .map((e) => e.stacks ?? 0);
+    expect(Math.max(...counts)).toBe(cap(0));
+  });
+
+  it('at six orcs, full rage brings lifesteal whoever lands the last stack', () => {
+    const team = SIX.map((id, i) => setup(id, i, 6, quiet));
+    const r = fight([...team, killer()], frails);
+    const full = eventsOf(r, 'statusApplied').filter((e) => e.status === 'bloodlust_full');
+    // Every orc reaches the cap, and each gets its full-rage marker once.
+    expect(new Set(full.map((e) => e.uid)).size).toBe(SIX.length);
+    expect(full).toHaveLength(SIX.length);
+    const last = eventsOf(r, 'statusApplied').filter((e) => e.status === 'bloodlust' && e.stacks === cap(1));
+    expect(last).toHaveLength(SIX.length);
+  });
+
+  it('the Blood Totem doubles only the deaths near it', () => {
+    const shaman = setup('blood_shaman', 3, 5, { bonus: { flat: { moveSpeed: -100, startingMana: 100 } } });
+    const team = [shaman, setup('grunt', 0, 7, quiet)];
+    // The archer kills the far frail first (it stands nearer the archer), then the one by the totem.
+    const r = fight(
+      [
+        ...team,
+        setup('t_archer', 7, 7, { bonus: { flat: { moveSpeed: -100, range: 10, attackSpeed: -50 } } }),
+      ],
+      [setup('t_frail', 7, 0, still), setup('t_frail', 3, 3, still), setup('t_dummy', 0, 0, still)],
+    );
+    const grunt = uidOf(r, 'grunt');
+    const deaths = eventsOf(r, 'unitDied').filter((e) => e.uid !== grunt);
+    const gained = (tick: number) =>
+      eventsOf(r, 'statusApplied').filter(
+        (e) => e.uid === grunt && e.status === 'bloodlust' && e.tick === tick,
+      ).length;
+    const perDeath = (tiers[0]!.triggers![0]!.steps[0]!.effects[0] as { buff: { stacks: number } }).buff
+      .stacks;
+    const byCell = (uid: number) => eventsOf(r, 'unitSpawned').find((e) => e.uid === uid)!;
+    const near = deaths.find((d) => byCell(d.uid).cell.y === 3)!;
+    const far = deaths.find((d) => byCell(d.uid).cell.y === 0)!;
+    expect(gained(far.tick)).toBe(perDeath);
+    expect(gained(near.tick)).toBe(perDeath + 1);
   });
 });

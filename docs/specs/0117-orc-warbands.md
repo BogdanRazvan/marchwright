@@ -29,8 +29,8 @@ both factions.
 **Acceptance criteria**:
 - **AC-1**: The Orc trait applies at 2 to 5 distinct Orc unit ids (tier 1) and at 6 or more (tier 2);
   summons don't count.
-- **AC-2**: While active, each real death on the field (either side, summons included, a death that is
-  undone by a revive included) gives every living Orc unit on the team rage stacks: 1 at tier 1, 2 at
+- **AC-2**: While active, each real death on the field (either side, summons included; a death a revive
+  undoes does not count) gives every living Orc unit on the team rage stacks: 1 at tier 1, 2 at
   tier 2. Each stack gives a set percent attack damage and attack speed; stacks cap (8 at tier 1, 12 at
   tier 2) and last the fight.
 - **AC-3**: At tier 2, an orc at full stacks also has lifesteal.
@@ -89,8 +89,8 @@ to carry fight-long stats.
 **New pieces the roster needs**: `chargeThrough` (the Wolf Rider's charge); a `totem` object placed by a skill (deaths within its radius count
 twice); `perBloodlustStack` as an amount source; `consumeStacks` (a skill spends rage stacks for effect).
 
-**Key invariants**: a death fires once however many orcs see it; stacks never pass the cap; a revived
-unit's first death still counted. Deterministic, ties by unit id.
+**Key invariants**: a death fires once however many orcs see it; stacks never pass the cap, whatever
+grants them; a death a revive undoes is not a death. Deterministic, ties by unit id.
 
 ### The roster (drafted, for your approval)
 
@@ -143,12 +143,12 @@ snowball, so the cap matters; a tenth faction thins the shop further.
 - [ ] Approve or change the roster table before slice one.
 - [ ] Your call: six lines, 2 common, 2 rare, 1 unique, 1 legendary (the Wolf Rider line added as the second rare; the Grunt moved to vanguard so the classes stay mixed).
 - [ ] Assumed: tiers at 2+ and 6+; only orcs gain stacks (the rest of the team gets nothing).
-- [ ] Assumed: summon deaths count; a revived unit's death counts.
+- [ ] Assumed: summon deaths count; a death a revive undoes does not (review 2026-12-13: firing death triggers on a revive would change other factions' passives, so the spec follows the engine).
 - [ ] Assumed: faction id `orcs`, display name "Orc Warbands", colour blood red on moss green.
 - [ ] Assumed: unit stats and skill numbers come from cost peers at build time.
-- [ ] Assumed (balance): each stack is 8% attack damage and 6% attack speed; tier 1 adds 2 stacks a death
+- [ ] Assumed (balance): each stack is 10% attack damage and 6% attack speed (8% before the review cap fix); tier 1 adds 2 stacks a death
   up to 10, tier 2 adds 2 up to 12 with 15% lifesteal at the cap. The first draft (4%/4%, 1 stack up to 8)
-  measured 0.6% a slot; now 3.1% (tier 1) and 4.1% (tier 2), both inside 3 to 5.5%.
+  measured 0.6% a slot; now 3.3% (tier 1) and 4.6% (tier 2), both inside 3 to 5.5%.
 - [ ] Assumed (build): `BuffSpec.stacks` adds several copies at once; `atCap` stats sit on a hidden
   `bloodlust_full` status pushed with the last stack.
 - [ ] Assumed (build): Trophies gives every orc a stack but does not pass the cap; Horde Charge targets the
@@ -160,5 +160,9 @@ snowball, so the cap matters; a tenth faction thins the shop further.
   it gives every orc one more stack. The Grunt line is a vanguard; the Bloodaxe's twist is mana on a kill.
 - [ ] Assumed (art): the wolf riders ride a wolf drawn from the horse's poses (`src/art/sprites/kit/wolf.ts`);
   they carry a cleaver, since a hand axe is the Northmen's mark.
-- [ ] Build: rage marks are the `stacks` count on each `bloodlust` status event, drawn as a red ring of 12.
-- [ ] Follow-up: a battle test that the totem doubles nearby deaths only (the build test checks it stands).
+- [ ] Build: rage marks are the `stacks` count on each `bloodlust` status event, drawn as a red ring sized from the team's cap (`cap` on the event); reaching the cap flashes once (`bloodlust_full` event).
+- [x] Done: a battle test that the totem adds a stack only for deaths within 2 cells.
+- [ ] Assumed (review 2026-12-13): the cap and the lifesteal at the cap come from the orc's own team tier,
+  so rage a unit grants (Thick Skull, the howl, Trophies) obeys the same cap and still brings lifesteal.
+- [ ] Assumed (review 2026-12-13): Pack Hunt and Skirmisher count only allies that can attack, so a totem
+  or a standard beside the target does not engage it.

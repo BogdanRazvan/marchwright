@@ -293,6 +293,8 @@ export type BattleEvent =
       readonly source: BattleUid;
       /** An ailment's stack count after this application (spec 0055). */
       readonly stacks?: number;
+      /** The most stacks it can reach (spec 0116 wall pips, spec 0117 rage marks). */
+      readonly cap?: number;
     }
   | {
       readonly type: 'statusEnded';
@@ -301,7 +303,12 @@ export type BattleEvent =
       readonly status: StatusId;
     }
   /** A hex pile at its cap burst (spec 0115): the hexer, and the enemy it burst on. */
-  | { readonly type: 'hexBurst'; readonly tick: number; readonly source: BattleUid; readonly target: BattleUid }
+  | {
+      readonly type: 'hexBurst';
+      readonly tick: number;
+      readonly source: BattleUid;
+      readonly target: BattleUid;
+    }
   | { readonly type: 'itemProc'; readonly tick: number; readonly uid: BattleUid; readonly item: ItemId }
   | {
       readonly type: 'unitDied';

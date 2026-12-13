@@ -429,6 +429,14 @@ class Battle {
   readonly rise: Record<Team, NonNullable<TraitThreshold['rise']> | null> = { player: null, enemy: null };
   readonly risesLeft: Record<Team, number> = { player: 0, enemy: 0 };
   /** The Coven's hex per team (spec 0115): the tier's rule and the trait whose members hex. */
+  /**
+   * Capped stacks a team's active trait tier sets (spec 0117, Bloodlust): by buff id, the cap and the at-cap
+   * stats. Every grant of that buff to the team's units, from the trait or a unit, uses them.
+   */
+  readonly stackRule: Record<Team, Map<string, { maxStacks: number; atCap: StatMods | undefined }>> = {
+    player: new Map(),
+    enemy: new Map(),
+  };
   readonly hexRule: Record<Team, { trait: string; rule: NonNullable<TraitThreshold['hex']> } | null> = {
     player: null,
     enemy: null,
@@ -648,6 +656,12 @@ class Battle {
         // The hex (spec 0115): only the tier met, so an even Coven count hexes nothing.
         const hex = a.level >= 0 ? ix.db.traits[a.trait]?.thresholds[a.level]?.hex : undefined;
         if (hex) this.hexRule[team] = { trait: a.trait, rule: hex };
+        const th = a.level >= 0 ? ix.db.traits[a.trait]?.thresholds[a.level] : undefined;
+        for (const te of [...(th?.triggers ?? []), ...(th?.memberTriggers ?? [])])
+          for (const step of te.steps)
+            for (const e of step.effects)
+              if (e.type === 'buff' && e.buff.maxStacks !== undefined)
+                this.stackRule[team].set(e.buff.id, { maxStacks: e.buff.maxStacks, atCap: e.buff.atCap });
       }
     // Interleave uids so neither side always acts first within a tick.
     const order: { team: Team; setup: BattleUnitSetup; index: number }[] = [];
@@ -2900,7 +2914,10 @@ class Battle {
     this.updateCover(u);
   }
 
-  /** Hold the Line (spec 0116): owner and ally trade cells. Not with an enemy, a unit underground or a rooted one. */
+  /**
+   * Hold the Line (spec 0116): owner and ally trade cells, rooted or stunned or not (like a leap). Never an
+   * enemy, never a unit underground.
+   */
   swap(owner: Unit, target: Unit): void {
     if (!owner.alive || !target.alive || target === owner || target.team !== owner.team) return;
     if (owner.tunnel || target.tunnel) return;
@@ -3269,19 +3286,27 @@ class Battle {
       spec.durationSec !== undefined ? t + this.sec(atLevel(spec.durationSec, owner.level)) : null;
     const existing = target.statuses.find((s) => s.id === spec.id);
     if (existing && spec.stacking === 'ignore') return;
-    // A capped stack (spec 0117): past the cap nothing is added; reaching it adds the `atCap` stats once.
-    if (spec.stacking === 'stack' && spec.maxStacks !== undefined) {
+    // A capped stack (spec 0117): the team's tier sets the cap, else the grant's own. Past it nothing is
+    // added; whoever lands the last stack, the `atCap` stats join once.
+    const capRule =
+      spec.stacking === 'stack' && spec.maxStacks !== undefined
+        ? (this.stackRule[target.team].get(spec.id) ?? { maxStacks: spec.maxStacks, atCap: spec.atCap })
+        : null;
+    let full = false;
+    if (capRule) {
       const have = target.statuses.filter((s) => s.id === spec.id).length;
-      if (have >= spec.maxStacks) return;
-      if (have + 1 === spec.maxStacks && spec.atCap)
+      if (have >= capRule.maxStacks) return;
+      if (have + 1 === capRule.maxStacks && capRule.atCap) {
         target.statuses.push({
           id: `${spec.id}_full`,
           until,
           charges: null,
-          stats: spec.atCap,
+          stats: capRule.atCap,
           source: owner.uid,
           regs: [],
         });
+        full = true;
+      }
     }
     if (existing && spec.stacking === 'refresh') {
       existing.until = until;
@@ -3300,9 +3325,8 @@ class Battle {
       target.regs.push(...inst.regs);
       this.recompute(target);
     }
-    // A capped stack (spec 0117) reports its count, for the rage marks.
-    const stacks =
-      spec.maxStacks !== undefined ? target.statuses.filter((s) => s.id === spec.id).length : undefined;
+    // A capped stack (spec 0117) reports its count and cap, for the rage marks, and a flash when full.
+    const stacks = capRule ? target.statuses.filter((s) => s.id === spec.id).length : undefined;
     this.emit({
       type: 'statusApplied',
       tick: t,
@@ -3310,8 +3334,17 @@ class Battle {
       status: spec.id,
       untilTick: until,
       source: owner.uid,
-      ...(stacks !== undefined ? { stacks } : {}),
+      ...(stacks !== undefined && capRule ? { stacks, cap: capRule.maxStacks } : {}),
     });
+    if (full)
+      this.emit({
+        type: 'statusApplied',
+        tick: t,
+        uid: target.uid,
+        status: `${spec.id}_full`,
+        untilTick: until,
+        source: owner.uid,
+      });
   }
 
   /** The target fights for the owner's side for `sec` seconds, or until it dies when 0 (spec 0114). */
@@ -3541,7 +3574,7 @@ class Battle {
       src &&
       src.stats.vsEngagedPct > 0 &&
       (cause === 'attack' || cause === 'ability') &&
-      this.alliesAround(target, src.team, src) > 0
+      this.alliesAround(target, src.team, src, true) > 0
     )
       dmg *= 1 + src.stats.vsEngagedPct / 100;
     const resist =
@@ -3732,9 +3765,9 @@ class Battle {
 
   /**
    * Living units of `team` in the 8 cells around `u` (spec 0116), never `skip`; units underground or
-   * untouchable don't stand in a line.
+   * untouchable don't stand in a line. `fightersOnly`: only units that attack (Pack Hunt, Skirmisher).
    */
-  alliesAround(u: Unit, team: Team, skip: Unit): number {
+  alliesAround(u: Unit, team: Team, skip: Unit, fightersOnly = false): number {
     let n = 0;
     for (let y = u.cell.y - 1; y <= u.cell.y + 1; y++)
       for (let x = u.cell.x - 1; x <= u.cell.x + 1; x++) {
@@ -3742,6 +3775,8 @@ class Battle {
         const o = this.grid.get(y * BOARD_W + x);
         if (!o || o === skip || o === u || !o.alive || o.team !== team || o.tunnel) continue;
         if (this.tick < o.untouchableUntil) continue;
+        // Engaging an enemy takes a fighter: a standard or a totem holds nobody (spec 0116, 0117).
+        if (fightersOnly && o.stats.attackDamage <= 0) continue;
         n++;
       }
     return n;
@@ -3765,6 +3800,7 @@ class Battle {
         untilTick: null,
         source: u.uid,
         stacks: n,
+        cap: Math.round(u.stats.wallCap),
       });
     }
   }
