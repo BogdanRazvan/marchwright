@@ -4252,8 +4252,19 @@ misses.
 
 - `factions`: Barrow 3+ 4.8% → 4.2% a slot (band 3 to 5.5%), 7+ 8.1% → 7.9%. `stars` flags none of these
   lines; `evolutions` all paths even.
-- **Archer compositions (measured, not changed yet):** at equal value against 2-tank teams, 1 tank + 4
-  marksmen wins 29% (2★) and 42% (3★); 1 tank + 4 mystics wins 65% and 55%. Marksmen are even one at a time
-  (class mean +0.00), but their single-target physical shots go into tanks with about twice as much armor
-  as magic resist. Waiting on the user's pick of a fix.
+- **Archer compositions:** at equal value against 2-tank teams, 1 tank + 4 marksmen won 29% (2★) and 42%
+  (3★); 1 tank + 4 mystics wins 65% and 55%. Marksmen are even one at a time (class mean +0.00), but their
+  single-target physical shots go into tanks with about twice as much armor as magic resist. The user
+  picked a grouped bonus: **Marksman 4 (Volley)**, Marksmen attack 12% faster (30% tried first: 66% / 72%,
+  too much). Scratch measure, 300 battles a row (±3%):
+
+| Team (at equal value, vs 2 tanks + 3) | 2★ before | 2★ after | 3★ before | 3★ after |
+|---|---|---|---|---|
+| 1 tank + 4 marksmen | 29-31% | 44% | 41-42% | 55% |
+| 1 tank + 2 elven + 2 other marksmen | 47-48% | 60% | 60% | 74% |
+| 2 tanks + 3 marksmen | 56-59% | 59% | 70% | 70% |
+
+  `power` class means unchanged (marksmen +0.03 to +0.07): single marksmen gain nothing.
+  `tests/stars.test.ts` rarity ladder timed out at 134 s under a load of 12 (another session's jobs); it
+  measures with traits off, so this change can't move it.
 - **Match model:** not run. Its file holds another session's uncommitted edits.

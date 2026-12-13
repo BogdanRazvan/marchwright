@@ -493,6 +493,15 @@ export const traits: Record<string, TraitDef> = {
           'Your units deal {stats.flat.damagePerCell}% more attack damage per cell to their target.',
         stats: { flat: { damagePerCell: 9 } },
       }),
+      // Volley (2026-12-13): four Marksmen and one tank lost most fights, every arrow into armor.
+      tier({
+        count: 4,
+        appliesTo: 'allAllies',
+        description:
+          'Your units deal {stats.flat.damagePerCell}% more attack damage per cell to their target. Volley: Marksmen attack {memberStats.pct.attackSpeed}% faster.',
+        stats: { flat: { damagePerCell: 9 } },
+        memberStats: { pct: { attackSpeed: 12 } },
+      }),
     ],
   },
 };
