@@ -153,6 +153,16 @@ export interface GameConfig {
     readonly extraSlotPrices: readonly number[];
     readonly benchSize: number; // 8
     readonly itemSlots: number; // 3
+    /**
+     * The run pool (spec 0032): lines per rarity [common, rare, unique, legendary] keyed by the number of
+     * factions in a run; `fiveFrom` unlocked factions give 5 a run, fewer give 4; `tries` redraws for the
+     * minimums and the class guarantee.
+     */
+    readonly pool: {
+      readonly counts: Readonly<Record<number, readonly number[]>>;
+      readonly fiveFrom: number;
+      readonly tries: number;
+    };
   };
   readonly units: {
     /** Identical units that combine into one evolution (one star higher). */

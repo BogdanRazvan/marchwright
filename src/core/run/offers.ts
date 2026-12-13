@@ -3,10 +3,13 @@ import type { ItemId, TraitId, UnitId } from '../ids';
 import type { Rng } from '../rng';
 import type { Offer } from './types';
 
-/** Units that can be offered: unlocked 1 star player units, optionally of one rarity or one cost. */
+/**
+ * Units that can be offered: unlocked 1 star player units, optionally of one rarity or one cost, and only
+ * the run pool's lines when `lines` is given (spec 0032).
+ */
 export function playerUnitPool(
   ctx: GameCtx,
-  only: { rarity?: number; cost?: number; trait?: TraitId } = {},
+  only: { rarity?: number; cost?: number; trait?: TraitId; lines?: readonly UnitId[] | undefined } = {},
 ): UnitId[] {
   return Object.values(ctx.content.db.units)
     .filter(
@@ -16,7 +19,8 @@ export function playerUnitPool(
         u.stars === 1 &&
         (only.rarity === undefined || u.rarity === only.rarity) &&
         (only.cost === undefined || u.cost === only.cost) &&
-        (only.trait === undefined || u.faction === only.trait || u.class === only.trait),
+        (only.trait === undefined || u.faction === only.trait || u.class === only.trait) &&
+        (only.lines === undefined || only.lines.includes(u.id)),
     )
     .map((u) => u.id)
     .sort();
@@ -34,22 +38,31 @@ function rarityOdds(ctx: GameCtx, floor: number): readonly number[] {
   return odds[Math.max(0, Math.min(odds.length - 1, floor - 1))] ?? [1];
 }
 
-/** A rarity for one offer slot, by the floor's odds; rarities with no characters are skipped. */
-function rollRarity(ctx: GameCtx, floor: number, rng: Rng): number {
+/** A rarity for one offer slot, by the floor's odds; rarities with no characters (in the pool) are skipped. */
+function rollRarity(ctx: GameCtx, floor: number, rng: Rng, lines: readonly UnitId[] | undefined): number {
   const entries = rarityOdds(ctx, floor)
     .map((w, i) => [i + 1, w] as const)
-    .filter(([r, w]) => w > 0 && playerUnitPool(ctx, { rarity: r }).length > 0);
+    .filter(([r, w]) => w > 0 && playerUnitPool(ctx, { rarity: r, lines }).length > 0);
   return rng.weighted(entries);
 }
 
-/** Distinct 1 star units, rarity rolled per slot by the floor's odds. */
-export function rollUnitOffer(ctx: GameCtx, floor: number, count: number, rng: Rng): UnitId[] {
+/**
+ * Distinct 1 star units, rarity rolled per slot by the floor's odds. `lines` is the run pool (spec 0032);
+ * undefined offers the whole roster.
+ */
+export function rollUnitOffer(
+  ctx: GameCtx,
+  floor: number,
+  count: number,
+  rng: Rng,
+  lines: readonly UnitId[] | undefined,
+): UnitId[] {
   const out: UnitId[] = [];
   for (let i = 0; i < count * 4 && out.length < count; i++) {
-    const rarity = rollRarity(ctx, floor, rng);
-    const pool = playerUnitPool(ctx, { rarity }).filter((id) => !out.includes(id));
+    const rarity = rollRarity(ctx, floor, rng, lines);
+    const pool = playerUnitPool(ctx, { rarity, lines }).filter((id) => !out.includes(id));
     // A small roster can run a rarity dry: the slot then takes any unit not offered yet.
-    const rest = pool.length ? pool : playerUnitPool(ctx).filter((id) => !out.includes(id));
+    const rest = pool.length ? pool : playerUnitPool(ctx, { lines }).filter((id) => !out.includes(id));
     if (rest.length) out.push(rng.pick(rest));
   }
   return out;
@@ -61,9 +74,14 @@ export function rollItemOffer(ctx: GameCtx, count: number, rng: Rng, tier = 1): 
 }
 
 /** An inn's offer (spec 0099): its units at their cost, components, and tier 2 items. */
-export function rollInn(ctx: GameCtx, floor: number, rng: Rng): Offer[] {
+export function rollInn(
+  ctx: GameCtx,
+  floor: number,
+  rng: Rng,
+  lines: readonly UnitId[] | undefined,
+): Offer[] {
   const { inn } = ctx.config.places;
-  const units: Offer[] = rollUnitOffer(ctx, floor, inn.units, rng).map((id) => ({
+  const units: Offer[] = rollUnitOffer(ctx, floor, inn.units, rng, lines).map((id) => ({
     kind: 'unit',
     id,
     price: (ctx.content.db.units[id]?.cost ?? 1) * ctx.config.units.goldPerCost,

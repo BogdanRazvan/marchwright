@@ -39,11 +39,11 @@ export function bidWins(setup: AuctionSetup, i: number, bid: number): boolean {
 
 export const auction: PlaceGameRules<'auction'> = {
   id: 'auction',
-  roll: (ctx, r, node) => {
+  roll: (ctx, r, node, s) => {
     const cfg = ctx.config.places.minigame.auction;
     const parts = itemPool(ctx, cfg.itemTier);
     const made = itemPool(ctx, cfg.itemTier + 1);
-    const unit = rollUnitOffer(ctx, node.floor, 1, r)[0];
+    const unit = rollUnitOffer(ctx, node.floor, 1, r, s.pool.lines)[0];
     const lots: AuctionLot[] = [];
     if (parts.length) lots.push({ kind: 'item', id: r.pick(parts) });
     if (unit) lots.push({ kind: 'unit', id: unit });

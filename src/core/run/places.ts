@@ -109,7 +109,7 @@ function rollHoard(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
       return { kind: 'hoard', items: stream(s, 'rewards', (r) => r.shuffle(pool).slice(0, h.itemChoices)) };
   }
   if (node.prize === 'unit') {
-    const pool = playerUnitPool(ctx, { rarity: h.unitRarity });
+    const pool = playerUnitPool(ctx, { rarity: h.unitRarity, lines: s.pool.lines });
     if (pool.length) return { kind: 'hoard', unit: stream(s, 'places', (r) => r.pick(pool)) };
   }
   return { kind: 'hoard', gold: hoardGold(ctx, s, node.floor) };
@@ -213,7 +213,7 @@ function rollPrisoner(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
   const factions = guardFactions(ctx, s);
   return stream(s, 'places', (r) => ({
     kind: 'prisoner' as const,
-    unit: rollUnitOffer(ctx, node.floor, 1, r)[0]!,
+    unit: rollUnitOffer(ctx, node.floor, 1, r, s.pool.lines)[0]!,
     guards: r.pick(factions),
   }));
 }
@@ -236,7 +236,13 @@ function rollBand(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
   const db = ctx.content.db;
   const act = actOf(ctx, s);
   return stream(s, 'places', (r) => {
-    const band = db.bands[r.pick(Object.keys(db.bands).sort())];
+    // Spec 0032: bands of the run's factions, and the trade bands; none of those, any band.
+    const ids = Object.keys(db.bands).sort();
+    const fits = ids.filter((id) => {
+      const f = db.bands[id]?.faction;
+      return f === null || f === undefined || s.pool.factions.includes(f);
+    });
+    const band = db.bands[r.pick(fits.length ? fits : ids)];
     if (!band) fail('No bands');
     const members: BattleUnitSetup[] = generateEnemies(ctx, act, node, r, undefined, { pool: band.members });
     let champion = 0;
@@ -252,7 +258,10 @@ function rollBand(ctx: GameCtx, s: Draft, node: MapNode): PlaceRoll {
       const comps = itemPool(ctx, 1);
       if (comps.length) members[champion] = { ...champ, items: [...champ.items, r.pick(comps)] };
     }
-    const offer = r.pick(band.deal === 'trade' && band.trades?.length ? band.trades : band.members);
+    // What the band offers comes from the run pool when it can; its fighters stay its own.
+    const list = band.deal === 'trade' && band.trades?.length ? band.trades : band.members;
+    const inPool = list.filter((id) => s.pool.lines.includes(ctx.content.lineRoot.get(id) ?? id));
+    const offer = r.pick(inPool.length ? inPool : list);
     const duel = r.pick(ctx.config.places.encounter.duelSizes);
     return { kind: 'band' as const, band: band.id, members, champion, offer, duel };
   });
@@ -298,8 +307,16 @@ export function duelPrize(
 
 /** The choices an event offers: its own, or for a place, the ones made from what it rolled. */
 export function eventChoices(ctx: GameCtx, s: State, ph: Pick<EventPhase, 'event' | 'rolled' | 'node'>) {
-  const ev = ctx.content.db.events[ph.event];
-  if (!ev) return [];
+  const def = ctx.content.db.events[ph.event];
+  if (!def) return [];
+  // A choice that recruits a line outside the run pool is not offered (spec 0032).
+  const outside = (c: EventChoice): boolean =>
+    c.outcomes.some(
+      (o) => o.kind === 'recruit' && !s.pool.lines.includes(ctx.content.lineRoot.get(o.unit) ?? o.unit),
+    );
+  const ev: EventDef = def.choices.some(outside)
+    ? { ...def, choices: def.choices.filter((c) => !outside(c)) }
+    : def;
   if (!ev.roll || !ph.rolled) return ev.choices;
   const r = ph.rolled;
   if (r.kind === 'quests') return [...r.quests.map((id) => questChoice(ctx, id)), LEAVE];
@@ -811,8 +828,8 @@ function questRewards(
         const odds = ctx.config.economy.rarityOdds[runFloor - 1] ?? [];
         const pool =
           r.kind === 'randomUnit'
-            ? playerUnitPool(ctx, { cost: r.cost })
-            : playerUnitPool(ctx).filter((id) => {
+            ? playerUnitPool(ctx, { cost: r.cost, lines: s.pool.lines })
+            : playerUnitPool(ctx, { lines: s.pool.lines }).filter((id) => {
                 const d = ctx.content.db.units[id];
                 return d !== undefined && d.faction === faction && (odds[d.rarity - 1] ?? 0) > 0;
               });

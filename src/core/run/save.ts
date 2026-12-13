@@ -91,6 +91,16 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
   for (const k of ['seed', 'act', 'health', 'gold', 'nextUid'] as const)
     if (typeof v[k] !== 'number' || !Number.isFinite(v[k])) return `field ${k}`;
   if (!ctx.content.db.acts[v.act as number]) return 'unknown act';
+  // Spec 0032: the run pool names only lines and factions the content still has.
+  const pool = v.pool;
+  if (
+    !isObj(pool) ||
+    !Array.isArray(pool.lines) ||
+    !Array.isArray(pool.factions) ||
+    pool.lines.some((id) => typeof id !== 'string' || !ctx.content.db.units[id]) ||
+    pool.factions.some((id) => typeof id !== 'string' || !ctx.content.db.traits[id])
+  )
+    return 'pool';
   if (!isObj(v.rng) || RNG_STREAMS.some((n) => typeof (v.rng as Record<string, unknown>)[n] !== 'number'))
     return 'rng';
   if (!isObj(v.map) || !isObj(v.map.nodes) || !Array.isArray(v.map.start)) return 'map';

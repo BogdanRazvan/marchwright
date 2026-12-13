@@ -6,9 +6,10 @@ import type { RngStream } from '../rng';
 import type { FightEvent, FightEventKind } from './fightEvents';
 import type { StatMods } from '../stats';
 import type { Omen } from '../defs';
+import type { RunPool } from './pool';
 
 // 23: the watchtower place is gone (2026-12-10); a map from an older save may still hold one.
-export const RUN_STATE_VERSION = 23;
+export const RUN_STATE_VERSION = 24;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */
 export type Slot =
@@ -529,6 +530,8 @@ export interface RunState {
   readonly scouted: Readonly<Record<NodeId, Scouted>>;
   /** Minigames played this run (spec 0059 step 5): a place rolls an unplayed one while any remain. */
   readonly seenMinigames: readonly MinigameKind[];
+  /** The factions and lines this run plays with (spec 0032); every unit gain draws from it. */
+  readonly pool: RunPool;
   /** Board slots bought with gold, on top of the natural team size. */
   readonly boughtSlots: number;
   /** Board slots bought at inns, one an inn (spec 0099). */

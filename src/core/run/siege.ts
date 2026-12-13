@@ -201,12 +201,17 @@ function mainFaction(ctx: GameCtx, s: RunState | Draft): string | null {
  * The rarity the prize steps up from: the lowest one you can't recruit on this floor (its odds are 0), never
  * Legendary in act 1; with every allowed rarity open, the highest allowed.
  */
-function prizeBaseRarity(ctx: GameCtx, act: number, runFloor: number): number {
+function prizeBaseRarity(
+  ctx: GameCtx,
+  act: number,
+  runFloor: number,
+  lines: readonly UnitId[] | undefined,
+): number {
   const odds = ctx.config.economy.rarityOdds;
   const row = odds[Math.max(0, Math.min(odds.length - 1, runFloor - 1))] ?? [];
   const rarities = ctx.config.units.rarities.length;
   const top = act === 0 ? rarities - 1 : rarities;
-  const has = (r: number): boolean => playerUnitPool(ctx, { rarity: r }).length > 0;
+  const has = (r: number): boolean => playerUnitPool(ctx, { rarity: r, lines }).length > 0;
   for (let r = 1; r <= top; r++) if ((row[r - 1] ?? 0) === 0 && has(r)) return r;
   for (let r = top; r >= 1; r--) if (has(r)) return r;
   return 1;
@@ -222,10 +227,10 @@ export function rollSiegePrize(ctx: GameCtx, s: Draft, node: MapNode): SiegePriz
   const picked = items.length ? stream(s, 'rewards', (r) => r.shuffle(items).slice(0, 2)) : [];
   const cards: SiegePrizeCard[] = picked.slice(0, 1).map((id) => ({ kind: 'item' as const, id }));
   const top = ctx.config.units.rarities.length;
-  const want = Math.min(top, prizeBaseRarity(ctx, s.act, node.floor) + 1);
+  const want = Math.min(top, prizeBaseRarity(ctx, s.act, node.floor, s.pool.lines) + 1);
   const faction = mainFaction(ctx, s);
   const poolAt = (rarity: number): UnitId[] => {
-    const all = playerUnitPool(ctx, { rarity });
+    const all = playerUnitPool(ctx, { rarity, lines: s.pool.lines });
     const mine = all.filter((id) => ctx.content.db.units[id]?.faction === faction);
     return faction && mine.length ? mine : all;
   };

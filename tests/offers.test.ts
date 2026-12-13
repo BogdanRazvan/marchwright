@@ -14,7 +14,7 @@ function rarities(floor: number, rolls = 400): number[] {
   const counts = [0, 0, 0, 0];
   const rng = createRng(floor * 101);
   for (let i = 0; i < rolls; i++)
-    for (const id of rollUnitOffer(ctx, floor, 3, rng)) counts[(units[id]?.rarity ?? 1) - 1]! += 1;
+    for (const id of rollUnitOffer(ctx, floor, 3, rng, undefined)) counts[(units[id]?.rarity ?? 1) - 1]! += 1;
   return counts;
 }
 
@@ -22,7 +22,7 @@ describe('offers by rarity', () => {
   it('only offers 1 star player characters', () => {
     const rng = createRng(5);
     for (let f = 1; f <= 15; f++)
-      for (const id of rollUnitOffer(ctx, f, 5, rng))
+      for (const id of rollUnitOffer(ctx, f, 5, rng, undefined))
         expect(units[id]).toMatchObject({ stars: 1, pool: 'player' });
   });
 

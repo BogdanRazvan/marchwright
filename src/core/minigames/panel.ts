@@ -33,7 +33,7 @@ export function rollPanel(ctx: GameCtx, s: Draft, game: PanelGame, node: MapNode
         return { game, rolls: Array.from({ length: n }, () => r.int(0, cfg.bones.faces.length - 1)) };
       }
       case 'memory': {
-        const units = rollUnitOffer(ctx, node.floor, cfg.memory.pairs, r);
+        const units = rollUnitOffer(ctx, node.floor, cfg.memory.pairs, r, s.pool.lines);
         const cards = r.shuffle([...units, ...units]);
         return { game, cards, prize: units.length ? r.pick(units) : null };
       }

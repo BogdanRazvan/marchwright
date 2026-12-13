@@ -57,6 +57,7 @@ import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { rollFightEvent, travelerSetup } from './fightEvents';
 import { craftItem, equipItem, fuseInventory, unequipItem } from './items';
 import { itemPool, playerUnitPool, rollInn, rollItemOffer, rollUnitOffer } from './offers';
+import { drawRunPool } from './pool';
 import {
   acquire,
   boardUnits,
@@ -165,6 +166,7 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     bounty: null,
     scouted: {},
     seenMinigames: [],
+    pool: mut(drawRunPool(ctx, seed)),
     boughtSlots: 0,
     innSlots: 0,
     evolution: null,
@@ -769,7 +771,7 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       s.phase = mut<Phase>({
         kind: 'inn',
         node: id,
-        offers: stream(s, 'offers', (r) => rollInn(ctx, node.floor, r)),
+        offers: stream(s, 'offers', (r) => rollInn(ctx, node.floor, r, s.pool.lines)),
         slot: { price: ctx.config.places.inn.slotPrice, sold: false },
       });
       return;
@@ -1047,7 +1049,7 @@ function backToPlace(
 /** Recruit offers: distinct 1 star units, rarity rolled by floor odds, priced in gold at their cost. */
 function rollRecruitOffers(ctx: GameCtx, s: Draft, floor: number): RecruitOffer[] {
   const rc = ctx.config.economy.recruit;
-  const ids = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, rc.offerSize, r));
+  const ids = stream(s, 'rewards', (r) => rollUnitOffer(ctx, floor, rc.offerSize, r, s.pool.lines));
   // A shop tax an event left (spec 0109) adds to each price for a few recruit rows.
   const tax = heldOmen(s, 'shopTax');
   if (tax) {
@@ -1199,8 +1201,14 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       return;
     }
     case 'randomUnit': {
-      const pool = playerUnitPool(ctx, { cost: o.cost, ...(o.trait ? { trait: o.trait } : {}) });
-      if (!pool.length) return;
+      // The run pool only (spec 0032): a trait it lacks falls back to any pool line at the cost.
+      const lines = s.pool.lines;
+      const withTrait = playerUnitPool(ctx, { cost: o.cost, lines, ...(o.trait ? { trait: o.trait } : {}) });
+      const pool = withTrait.length ? withTrait : playerUnitPool(ctx, { cost: o.cost, lines });
+      if (!pool.length) {
+        s.gold += o.cost * ctx.config.units.goldPerCost;
+        return;
+      }
       const id = stream(s, 'events', (r) => r.pick(pool));
       if (canAcquire(ctx, s, id)) acquire(ctx, s, id);
       else s.gold += o.cost * ctx.config.units.goldPerCost; // no room: paid out instead

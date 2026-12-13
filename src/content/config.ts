@@ -142,6 +142,9 @@ export const config: GameConfig = {
     extraSlotPrices: [6, 10],
     benchSize: 8,
     itemSlots: 3,
+    // Spec 0032: each run plays 5 factions (4 while 5 or fewer are unlocked), 20 lines in all, so copies
+    // turn up often enough to merge. Enemies keep their act pools.
+    pool: { counts: { 5: [8, 6, 4, 2], 4: [6, 5, 3, 2] }, fiveFrom: 6, tries: 50 },
   },
   units: {
     mergeCount: 3,
