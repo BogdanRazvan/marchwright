@@ -5,7 +5,7 @@
 
 ## Summary
 
-A ninth faction: the Legion, five lines (15 units) of disciplined soldiers. Their trait is the Shield Wall:
+A ninth faction: the Legion, six lines (18 units: 2 common, 2 rare, 1 unique, 1 legendary) of disciplined soldiers. Their trait is the Shield Wall:
 a unit takes less damage for each ally standing next to it, so where you place the team matters as much as
 who is in it. The trait works only at exactly 4 Legion units (a cohort), a shape no other faction uses.
 
@@ -39,13 +39,13 @@ in together, so the budgets get one retune for both.
   larger percent per ally. The count is live: an ally dying or moving away drops it at once.
 - **AC-3**: A unit's current wall count shows as small shield pips under its feet (0 to 3), and the
   pips update when the count changes.
-- **AC-4**: The five lines below work as written in a battle, each star keeping its earlier twists
+- **AC-4**: The six lines below work as written in a battle, each star keeping its earlier twists
   (`tests/legion.test.ts`).
 - **AC-5**: Each unit has its own figure and sprite with the Legion mark and none of another faction's
   (`tests/figures.test.ts`, `tests/factionLooks.test.ts`, `tests/sprites.test.ts`).
-- **AC-6**: All five lines are in the run pool and evolve to 3 stars (`tests/content.test.ts`).
+- **AC-6**: All six lines are in the run pool and evolve to 3 stars (`tests/content.test.ts`).
 - **AC-7**: The exactly 4 tier is inside the exact band in `npm run factions` (4 to 7% per slot), measured
-  with the tool's normal placement. Judged once all five lines exist.
+  with the tool's normal placement. Judged once all six lines exist.
 - **AC-8**: No Legion unit beyond ±0.25 of its cost peers (`npm run power`), every star step over +100%,
   no rarity break (`npm run stars`), bot win rate 25 to 40% over both acts.
 - **AC-9**: Every number in a tooltip comes from a `{...}` token.
@@ -88,7 +88,7 @@ hook on every way a unit can move. The cost is eight cell lookups per hit.
 | Legion trait | `traits.ts`, id `legion`, `kind: 'faction'` | one tier, `match: 'exactly'`, count 4 |
 | Damage cut | `damage()`, after armor, with `damageTakenMult` | × (1 − `wallPct` × min(allies around, `wallCap`) / 100) |
 | Pips | `src/render3d`, through the ink patch | 0 to 3 shield marks from the live count |
-| Units | `src/content/characters/legion/*.ts` × 15 | `faction: 'legion'` |
+| Units | `src/content/characters/legion/*.ts` × 18 | `faction: 'legion'` |
 
 Starting numbers (tuned with `npm run factions`): all allies 4% per adjacent ally, Legion units 8%; at 3
 allies a legionary takes 24% less.
@@ -109,6 +109,7 @@ Each star keeps its line's skill and passive and adds the twist shown.
 | Hastatus (common, vanguard) | **Testudo**: raises his shield for 3s: he takes 50% less and allies next to him take 25% less. **Locked Shields**: more armor for each ally next to him. | **Princeps**: Testudo also taunts enemies next to him. | **Triarius**: Testudo covers allies within 2 cells. |
 | Velite (common, marksman) | **Pilum Volley**: a pilum flies through every enemy in a line; each it hits loses armor for 4s (the bent pilum drags its shield). **Skirmisher**: deals more to enemies standing next to one of his allies. | **Pilum Hurler**: throws two pila, in two lines. | **Lancer Primus**: a pilum that kills pins the enemy behind it (stunned 1s). |
 | Signifer (rare, mystic) | **Raise the Standard**: plants a standard in a free cell beside her; allies within 2 cells attack faster, and the standard counts as an ally for the wall. **Rally**: allies next to the standard gain mana each second. | **Aquilifer**: the standard heals allies around it every 2s. | **Eagle Bearer**: planting it stuns enemies within 1 cell for 1s. |
+| Optio (rare, blade) | **Gladius Drill**: three quick stabs at his target, each dealing more for every ally next to him. **Close Ranks**: when an ally next to him dies, he steps into its cell and attacks faster for 4s. | **Tesserarius**: the last stab also hits the enemy behind the target. | **Evocatus**: after Close Ranks, his next Gladius Drill comes at once. |
 | Centurion (unique, blade) | **Hold the Line**: swaps places with the most hurt ally next to him and blocks the next 3 attacks on himself. **Vine Staff**: each Legion ally next to him deals 10% more. | **First Spear**: after the swap his next attack hits all enemies next to him. | **Tribune**: Hold the Line also shields the swapped ally. |
 | Legate (legendary, vanguard) | **Form Testudo**: every Legion ally steps into the free cells nearest him and gains a shield for each ally next to it. **Triumph**: each enemy killed next to one of his allies gives the whole team a small shield. | **Consul**: the shields are larger and last longer. | **Imperator**: after forming, the block marches one cell toward the enemy and knocks back what it meets. |
 
@@ -129,7 +130,7 @@ the nearest free cells, ties by unit id (AC-4); both sides Legion (AC-11); every
 3. UI: trait panel, pips and library for one tier at 4. **AC-10**.
 4. Slice one: the Hastatus line, playable in a run. **AC-4**, **AC-5**, **AC-6**.
 5. Render: wall pips. **AC-3**.
-6. Velite and Centurion lines (`perAdjacentAlly`). **AC-4** to **AC-6**.
+6. Velite, Optio and Centurion lines (`perAdjacentAlly`, a step into a fallen ally's cell). **AC-4** to **AC-6**.
 7. The standard object, then the Signifer line. **AC-4** to **AC-6**.
 8. `formUp`, then the Legate line. **AC-4** to **AC-6**.
 9. Balance with spec 0117: `factions`, `power`, `stars`, `evolutions`, `sim`, `match-model`; act budgets
@@ -149,6 +150,7 @@ faction thins the shop again; area damage (the Dwarves' cannon, Coven bursts) is
 ## Follow-up
 
 - [ ] Approve or change the roster table before slice one.
+- [ ] Your call: six lines, 2 common, 2 rare, 1 unique, 1 legendary (the Optio line added as the second rare).
 - [ ] Assumed: one tier at exactly 4 (the cohort); no second tier.
 - [ ] Assumed: the wall helps all allies, Legion units twice as much; up to 3 neighbours count.
 - [ ] Assumed: summons and the standard count as neighbours.

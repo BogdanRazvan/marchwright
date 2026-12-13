@@ -5,7 +5,7 @@
 
 ## Summary
 
-A tenth faction: the Orc Warbands, five lines (15 units) of brutes, throwers and shamans. Their trait is
+A tenth faction: the Orc Warbands, six lines (18 units: 2 common, 2 rare, 1 unique, 1 legendary) of brutes, riders, throwers and shamans. Their trait is
 Bloodlust: every death on the field, friend or foe, gives every orc a rage stack (more attack damage and
 attack speed). They start slow and finish savage. The trait works at 2 or more and again at 6 or more, a
 wide gap no other faction uses.
@@ -35,12 +35,12 @@ both factions.
   tier 2) and last the fight.
 - **AC-3**: At tier 2, an orc at full stacks also has lifesteal.
 - **AC-4**: An orc shows its stacks as a red mark count, and a unit reaching the cap flashes once.
-- **AC-5**: The five lines below work as written in a battle, each star keeping its earlier twists
+- **AC-5**: The six lines below work as written in a battle, each star keeping its earlier twists
   (`tests/orcs.test.ts`).
 - **AC-6**: Each unit has its own figure and sprite with the Orc mark and none of another faction's.
-- **AC-7**: All five lines are in the run pool and evolve to 3 stars.
+- **AC-7**: All six lines are in the run pool and evolve to 3 stars.
 - **AC-8**: Both tiers inside their bands in `npm run factions` (at least, 3 to 5.5% per slot; the 6+ tier
-  on the deep band, 6 to 10%). Judged once all five lines exist.
+  on the deep band, 6 to 10%). Judged once all six lines exist.
 - **AC-9**: No Orc unit beyond ±0.25 of its cost peers, every star step over +100%, no rarity break, bot
   win rate 25 to 40% over both acts.
 - **AC-10**: Every number in a tooltip comes from a `{...}` token.
@@ -84,9 +84,9 @@ to carry fight-long stats.
 | Orc trait | `traits.ts`, id `orcs`, `kind: 'faction'` | tiers atLeast 2 and atLeast 6 |
 | Rage buff | id `bloodlust` | per stack +4% attack damage, +4% attack speed; tier 2: 2 per death, cap 12, `atCap` lifesteal 15% |
 | Render | `src/render3d`, ink patch | stack count mark; one flash on reaching the cap |
-| Units | `src/content/characters/orcs/*.ts` × 15 | `faction: 'orcs'` |
+| Units | `src/content/characters/orcs/*.ts` × 18 | `faction: 'orcs'` |
 
-**New pieces the roster needs**: a `totem` object placed by a skill (deaths within its radius count
+**New pieces the roster needs**: `chargeThrough` (the Wolf Rider's charge); a `totem` object placed by a skill (deaths within its radius count
 twice); `perBloodlustStack` as an amount source; `consumeStacks` (a skill spends rage stacks for effect).
 
 **Key invariants**: a death fires once however many orcs see it; stacks never pass the cap; a revived
@@ -96,9 +96,10 @@ unit's first death still counted. Deterministic, ties by unit id.
 
 | Line (rarity, class) | 1★ | 2★ | 3★ |
 |---|---|---|---|
-| Grunt (common, blade) | **Cleaving Frenzy**: spins, hitting every enemy next to him, and heals for each hit. **Thick Skull**: below half health he gains 2 rage stacks once. | **Ravager**: spins twice. | **Bloodaxe**: a kill during the frenzy resets his mana to half. |
+| Grunt (common, vanguard) | **Cleaving Frenzy**: spins, hitting every enemy next to him, and heals for each hit. **Thick Skull**: below half health he gains 2 rage stacks once. | **Ravager**: spins twice. | **Bloodaxe**: a kill during the frenzy resets his mana to half. |
 | Spear Chucker (common, marksman) | **Jagged Spear**: throws a spear that makes the target bleed. **Scent of Blood**: attacks faster against bleeding or hurt enemies. | **Skull Hurler**: the spear bounces to a second enemy. | **Bonebreaker**: a spear kill throws one more spear at once. |
 | Blood Shaman (rare, mystic) | **Blood Totem**: plants a totem; deaths within 2 cells of it count twice for Bloodlust. **Dark Tithe**: gains mana whenever any unit dies. | **Skull Seer**: the totem heals orcs around it each second. | **Spirit Caller**: when the totem breaks, every orc gains 2 stacks. |
+| Wolf Rider (rare, blade) | **Run Them Down**: charges in a straight line to the farthest enemy he can reach, hitting each enemy he passes. **Pack Hunt**: deals more to an enemy that already has an orc next to it. | **Pack Rider**: the enemies he passes bleed. | **Wolf Lord**: at the end of the charge the wolf howls and every orc gains a rage stack. |
 | Pit Brute (unique, vanguard) | **Bellow**: taunts enemies within 2 cells for 2s and gains a shield for each one. **Blood Feast**: every death on the field heals him a share of his max health. | **Gorebelly**: Bellow also slows the taunted. | **Mountainhide**: while taunting he takes less damage per rage stack. |
 | Chieftain (legendary, blade) | **Horde Charge**: leaps at the enemy with the most health; every orc gains move speed and its next attack knocks back. **Trophies**: each kill he makes gives every orc a rage stack past the cap (up to 3 more). | **Warlord**: the leap stuns its target 1s. | **Bloodking**: Horde Charge spends his rage stacks for damage per stack, then refills them. |
 
@@ -121,7 +122,7 @@ the cap at tier 2 (AC-3); the totem doubles nearby deaths only (AC-5); Trophies 
 3. UI: trait panel, pips and library for 2 and 6. **AC-11**.
 4. Slice one: the Grunt line, playable in a run. **AC-5** to **AC-7**.
 5. Render: stack marks and cap flash. **AC-4**.
-6. Spear Chucker and Pit Brute lines. **AC-5** to **AC-7**.
+6. Spear Chucker, Wolf Rider (a `chargeThrough` effect: move in a line, hitting each enemy passed) and Pit Brute lines. **AC-5** to **AC-7**.
 7. The totem object, then the Blood Shaman line. **AC-5** to **AC-7**.
 8. `perBloodlustStack`, `consumeStacks`, then the Chieftain line. **AC-5** to **AC-7**.
 9. Balance together with spec 0116 (one act budget retune). **AC-8**, **AC-9**.
@@ -140,6 +141,7 @@ snowball, so the cap matters; a tenth faction thins the shop further.
 ## Follow-up
 
 - [ ] Approve or change the roster table before slice one.
+- [ ] Your call: six lines, 2 common, 2 rare, 1 unique, 1 legendary (the Wolf Rider line added as the second rare; the Grunt moved to vanguard so the classes stay mixed).
 - [ ] Assumed: tiers at 2+ and 6+; only orcs gain stacks (the rest of the team gets nothing).
 - [ ] Assumed: summon deaths count; a revived unit's death counts.
 - [ ] Assumed: faction id `orcs`, display name "Orc Warbands", colour blood red on moss green.
