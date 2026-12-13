@@ -1,7 +1,7 @@
 # 0115. The Coven, a witch faction that hexes
 
 **Date**: 2026-12-12
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
