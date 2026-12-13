@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { CAMEL_LIFT, CAMEL_PARTS } from './camel';
 import { HORSE_PARTS } from './horse';
+import { WOLF_PARTS } from './wolf';
 import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
 import {
@@ -99,8 +100,13 @@ export interface KitUnit {
    * reports the build as `spirit`, so a wrestler's frame carries no wrestler's mark.
    */
   readonly spirit?: true;
-  /** A rider: the horse's coat and mane ramps. */
-  readonly mount?: { readonly coat: string; readonly mane: string; readonly hump?: true };
+  /** A rider: the mount's coat and mane ramps; `hump` for a camel (spec 0114), `wolf` for an orc's war wolf (spec 0117). */
+  readonly mount?: {
+    readonly coat: string;
+    readonly mane: string;
+    readonly hump?: true;
+    readonly wolf?: true;
+  };
   /** Ramps per letter group. */
   readonly colours: {
     readonly armour: string;
@@ -618,7 +624,11 @@ function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => Spri
     seated.splice(torsoIndex + 1, 0, leg);
     // A cape is behind the rider but over the horse's back.
     return [
-      at(camel ? horse.replace('horse_', 'camel_') : horse, HORSE_AT[0], HORSE_AT[1]),
+      at(
+        camel ? horse.replace('horse_', 'camel_') : k.mount?.wolf ? horse.replace('horse_', 'wolf_') : horse,
+        HORSE_AT[0],
+        HORSE_AT[1],
+      ),
       at('horse_cloth', RIDER.cloth[0], RIDER.cloth[1] + bob),
       ...seated,
     ];
@@ -756,7 +766,7 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
   const heapId = k.build === 'robe' ? 'heap_robe' : lightish ? 'heap_light' : 'heap_plate';
   const heap = k.mount
     ? [
-        at(k.mount.hump ? 'camel_heap' : 'horse_heap', HORSE_AT[0], HORSE_AT[1]),
+        at(k.mount.hump ? 'camel_heap' : k.mount.wolf ? 'wolf_heap' : 'horse_heap', HORSE_AT[0], HORSE_AT[1]),
         at(heapId, 2, lightish ? 80 : 77),
       ]
     : [at(heapId, k.build === 'robe' ? 12 : 10, lightish ? 51 : k.build === 'robe' ? 50 : 48)];
@@ -1055,6 +1065,7 @@ function kitLook(k: KitUnit): SpriteKitLook {
     back: k.back ?? null,
     mounted: k.mount !== undefined,
     camel: k.mount?.hump === true,
+    wolf: k.mount?.wolf === true,
     ramps: { armour: c.armour, legs: c.legs, garb: c.garb, trim: c.trim, headwear: c.headwear ?? null },
   };
 }
@@ -1086,7 +1097,14 @@ export function humanoid(k: KitUnit): SpriteDef {
         }
       : kitKeys(k.colours),
     parts: m
-      ? [...KIT_PARTS, ...extra, ...HORSE_PARTS, ...(m.hump ? CAMEL_PARTS : []), head]
+      ? [
+          ...KIT_PARTS,
+          ...extra,
+          ...HORSE_PARTS,
+          ...(m.hump ? CAMEL_PARTS : []),
+          ...(m.wolf ? WOLF_PARTS : []),
+          head,
+        ]
       : [...KIT_PARTS, ...extra, head],
     size: m ? { w: 120, h: 90 + room } : { w: 88, h: 60 + room },
     anchor: m ? { x: 48, y: 86 + room } : { x: 26, y: 58 + room },

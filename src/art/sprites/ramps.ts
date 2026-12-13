@@ -41,6 +41,11 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   umber: ['#8a6e50', '#5e4a36', '#3a2c20'],
   /** The Coven (spec 0115): a deep witch violet, theirs alone (their bone charms are linen). */
   coven: ['#9a6ad0', '#6a3aa0', '#44206e', '#26103e'],
+  /** The Legion (spec 0116): oxblood red tunics and shields, theirs alone (their metal is gold and steel). */
+  legion: ['#d8606a', '#a8323a', '#701e26', '#40101a'],
+  /** The Orc Warbands (spec 0117): green orc skin, and the dried-blood hide every orc wears. */
+  skinOrc: ['#9ab86a', '#6a8f45', '#435c2c'],
+  orcHide: ['#c8604a', '#8a2a1a', '#5a1a10', '#300c08'],
   linen: ['#f2ead6', '#d8d0bc', '#a89e86', '#6e6656'],
   ember: ['#ffd08a', '#ff6a2a', '#b03a10'],
   frost: ['#e6f8ff', '#9ad8ff', '#4a90c0'],

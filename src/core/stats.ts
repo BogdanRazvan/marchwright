@@ -71,6 +71,12 @@ export interface Stats {
   adjacentDamageBonus: number;
   /** Percent less damage taken from an enemy per hex stack it carries (Old Bones, spec 0115). */
   hexGuardPct: number;
+  /** Shield Wall (spec 0116): percent less damage taken for each living ally next to it, up to `wallCap`. */
+  wallPct: number;
+  /** Shield Wall (spec 0116): the most neighbours `wallPct` counts (0 by default: only the Legion trait gives a wall). */
+  wallCap: number;
+  /** Percent more attack and ability damage on an enemy that already has one of its allies next to it (spec 0116, 0117). */
+  vsEngagedPct: number;
   /** Percent more basic attack damage per hex stack on the target (Carrion Eye, spec 0115). */
   perHexStackPct: number;
   /** Percent more damage from its attacks and abilities on a chilled enemy (Shatter, spec 0048). */

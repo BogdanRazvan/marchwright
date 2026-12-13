@@ -89,6 +89,8 @@ export interface SpriteKitLook {
   readonly mounted: boolean;
   /** Riding a camel (spec 0114), not a horse. */
   readonly camel: boolean;
+  /** Riding an orc's war wolf (spec 0117), not a horse. */
+  readonly wolf: boolean;
   /** Ramps of the armour, legs, garb, trim and headwear. */
   readonly ramps: {
     readonly armour: string;

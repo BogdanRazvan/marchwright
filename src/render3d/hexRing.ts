@@ -13,13 +13,16 @@ export interface HexRing {
   set(n: number): void;
 }
 
-/** One ring with `marks` arcs (the hex cap), sized to the unit's footprint. */
-export function createHexRing(marks: number, scale = 1): HexRing {
+/**
+ * One ring with `marks` arcs (the hex cap), sized to the unit's footprint. The same ring, in other colours
+ * and sizes, shows the Legion's shield wall (spec 0116) and the orcs' rage (spec 0117).
+ */
+export function createHexRing(marks: number, scale = 1, color = HEX_COLOR): HexRing {
   const group = new Group();
   const inner = 0.47 * scale;
   const outer = 0.53 * scale;
   const ringMat = new MeshBasicMaterial({
-    color: HEX_COLOR,
+    color,
     transparent: true,
     opacity: 0.35,
     blending: AdditiveBlending,
@@ -29,7 +32,7 @@ export function createHexRing(marks: number, scale = 1): HexRing {
   base.rotation.x = -Math.PI / 2;
   group.add(base);
   const markMat = new MeshBasicMaterial({
-    color: HEX_COLOR,
+    color,
     transparent: true,
     opacity: 0.95,
     blending: AdditiveBlending,
@@ -38,7 +41,10 @@ export function createHexRing(marks: number, scale = 1): HexRing {
   const arcs: Mesh[] = [];
   const step = (Math.PI * 2) / marks;
   for (let i = 0; i < marks; i++) {
-    const arc = new Mesh(new RingGeometry(inner - 0.04, outer + 0.04, 6, 1, i * step + step * 0.2, step * 0.6), markMat);
+    const arc = new Mesh(
+      new RingGeometry(inner - 0.04, outer + 0.04, 6, 1, i * step + step * 0.2, step * 0.6),
+      markMat,
+    );
     arc.rotation.x = -Math.PI / 2;
     arc.position.y = 0.002;
     group.add(arc);

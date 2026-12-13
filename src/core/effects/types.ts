@@ -107,7 +107,8 @@ export type TargetSelector =
    * hexed in reach, its current target.
    */
   | { readonly kind: 'mostHexed' }
-  | { readonly kind: 'all'; readonly team: TeamRel }
+  /** Every unit of a side; `faction` keeps only that faction's units (spec 0117: every orc). */
+  | { readonly kind: 'all'; readonly team: TeamRel; readonly faction?: string }
   | {
       readonly kind: 'nearestTo';
       readonly origin: 'eventTarget' | 'currentTarget';
@@ -123,6 +124,12 @@ export interface BuffSpec {
   readonly stats?: StatMods;
   readonly triggers?: readonly TriggeredEffect[];
   readonly stacking: 'refresh' | 'stack' | 'ignore';
+  /** With `stacking: 'stack'`: how many copies one application adds (default 1; spec 0117, rage). */
+  readonly stacks?: number;
+  /** With `stacking: 'stack'`: the most copies a unit can carry; more are ignored (spec 0117, Bloodlust). */
+  readonly maxStacks?: number;
+  /** With `maxStacks`: these stats too, while the unit carries all of them (spec 0117). */
+  readonly atCap?: StatMods;
 }
 
 export type Effect =
@@ -141,6 +148,8 @@ export type Effect =
       readonly vsHexedMult?: Scalar;
       /** Pale Hunter: kills a target under this % of its health outright (never a boss or a statue). */
       readonly executeBelowPct?: Scalar;
+      /** Gladius Drill (spec 0116): this % more for each living ally next to the owner. */
+      readonly perAdjacentAllyPct?: Scalar;
     }
   | {
       readonly type: 'heal';
@@ -158,6 +167,10 @@ export type Effect =
       readonly durationSec?: Scalar;
       /** Run by the shield's caster when damage breaks this shield (not when it expires). */
       readonly onBreak?: readonly EffectStep[];
+      /** Form Testudo (spec 0116): times the living allies next to the target (at least 1). */
+      readonly perAdjacentAlly?: boolean;
+      /** Bellow (spec 0117): times the number of targets the previous step had (at least 1). */
+      readonly perPreviousTarget?: boolean;
     }
   /**
    * The target's next `attacks` basic attacks taken deal nothing (they are blocked). `refill` (spec 0114,
@@ -208,6 +221,13 @@ export type Effect =
   | { readonly type: 'dash' } // caster moves to the nearest free cell adjacent to the target
   /** Caster moves at once to the free cell next to the target nearest it (spec 0044); allowed while rooted. */
   | { readonly type: 'leap' }
+  /** Hold the Line (spec 0116): the owner and the target (an ally) trade cells at once. */
+  | { readonly type: 'swap' }
+  /**
+   * Form Testudo (spec 0116): every living ally of the owner's faction, summons too, steps at once to the
+   * free cell nearest the owner, if that is nearer than where it stands; nearest first, ties by unit id.
+   */
+  | { readonly type: 'formUp' }
   /**
    * The owner leaps to `count` more enemies in a row, the nearest one it has not leapt to yet, one every
    * `everySec`, and runs `steps` on landing (the Moonblade). Dying or being stunned ends it.
@@ -442,6 +462,8 @@ export interface TriggeredEffect {
   readonly consumesCharge?: boolean;
   /** onHexBurst filter: only when the owner put the last stacks on the enemy that burst (spec 0115). */
   readonly mineOnly?: boolean;
+  /** onAllyDeath / onEnemyDeath filter: only when the event target is within this many cells of the owner (spec 0116, 0117). */
+  readonly within?: number;
   /** Trait triggers only: registered on the team's first member, so it fires once per team. */
   readonly teamOnce?: boolean;
 }

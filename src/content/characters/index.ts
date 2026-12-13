@@ -185,6 +185,48 @@ import cauldronCrone from './coven/cauldron_crone';
 import witchQueen from './coven/witch_queen';
 import queenOfHollows from './coven/queen_of_hollows';
 
+import hastatus from './legion/hastatus';
+import princeps from './legion/princeps';
+import triarius from './legion/triarius';
+import velite from './legion/velite';
+import pilumHurler from './legion/pilum_hurler';
+import lancerPrimus from './legion/lancer_primus';
+import signifer from './legion/signifer';
+import aquilifer from './legion/aquilifer';
+import eagleBearer from './legion/eagle_bearer';
+import legionStandard from './legion/legion_standard';
+import aquilaStandard from './legion/aquila_standard';
+import eagleStandard from './legion/eagle_standard';
+import optio from './legion/optio';
+import tesserarius from './legion/tesserarius';
+import evocatus from './legion/evocatus';
+import centurion from './legion/centurion';
+import firstSpear from './legion/first_spear';
+import tribune from './legion/tribune';
+import legate from './legion/legate';
+import consul from './legion/consul';
+import imperator from './legion/imperator';
+import grunt from './orcs/grunt';
+import ravager from './orcs/ravager';
+import bloodaxe from './orcs/bloodaxe';
+import spearChucker from './orcs/spear_chucker';
+import skullHurler from './orcs/skull_hurler';
+import bonebreaker from './orcs/bonebreaker';
+import wolfRider from './orcs/wolf_rider';
+import packRider from './orcs/pack_rider';
+import wolfLord from './orcs/wolf_lord';
+import bloodShaman from './orcs/blood_shaman';
+import skullSeer from './orcs/skull_seer';
+import spiritCaller from './orcs/spirit_caller';
+import bloodTotem from './orcs/blood_totem';
+import skullTotem from './orcs/skull_totem';
+import pitBrute from './orcs/pit_brute';
+import gorebelly from './orcs/gorebelly';
+import mountainhide from './orcs/mountainhide';
+import chieftain from './orcs/chieftain';
+import warlord from './orcs/warlord';
+import bloodking from './orcs/bloodking';
+
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
   cardinal,
@@ -363,4 +405,45 @@ export const characters: readonly CharacterDef[] = [
   cauldronCrone,
   witchQueen,
   queenOfHollows,
+  hastatus,
+  princeps,
+  triarius,
+  velite,
+  pilumHurler,
+  lancerPrimus,
+  signifer,
+  aquilifer,
+  eagleBearer,
+  legionStandard,
+  aquilaStandard,
+  eagleStandard,
+  optio,
+  tesserarius,
+  evocatus,
+  centurion,
+  firstSpear,
+  tribune,
+  legate,
+  consul,
+  imperator,
+  grunt,
+  ravager,
+  bloodaxe,
+  spearChucker,
+  skullHurler,
+  bonebreaker,
+  wolfRider,
+  packRider,
+  wolfLord,
+  bloodShaman,
+  skullSeer,
+  spiritCaller,
+  bloodTotem,
+  skullTotem,
+  pitBrute,
+  gorebelly,
+  mountainhide,
+  chieftain,
+  warlord,
+  bloodking,
 ];

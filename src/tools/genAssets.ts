@@ -132,6 +132,20 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('rect', 'x="10" y="44" width="80" height="9" rx="4"', darken(c, 0.1), 2) +
     shape('circle', 'cx="36" cy="40" r="5"', lighten(c, 0.35), 1.5) +
     shape('circle', 'cx="52" cy="36" r="4"', lighten(c, 0.35), 1.5),
+  // The Legion (spec 0116): a tall shield under a laurel arc.
+  legion: (c) =>
+    shape('path', 'd="M14 34C20 14 80 14 86 34"', lighten(c, 0.55), 3) +
+    shape('rect', 'x="30" y="26" width="40" height="62" rx="6"', c, 2) +
+    shape('rect', 'x="46" y="26" width="8" height="62"', lighten(c, 0.35), 1.5) +
+    shape('circle', 'cx="50" cy="57" r="9"', lighten(c, 0.5), 2),
+  // The Orc Warbands (spec 0117): a tusked skull over two crossed cleavers.
+  orcs: (c) =>
+    shape('path', 'd="M12 86L80 18L88 26L20 94Z"', darken(c, 0.3), 2) +
+    shape('path', 'd="M88 86L20 18L12 26L80 94Z"', darken(c, 0.3), 2) +
+    shape('path', 'd="M28 46C28 24 72 24 72 46C72 60 64 66 50 66C36 66 28 60 28 46Z"', lighten(c, 0.5), 2) +
+    shape('circle', 'cx="40" cy="46" r="5"', darken(c, 0.5), 1) +
+    shape('circle', 'cx="60" cy="46" r="5"', darken(c, 0.5), 1) +
+    shape('path', 'd="M38 62L34 74M62 62L66 74"', lighten(c, 0.7), 3),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

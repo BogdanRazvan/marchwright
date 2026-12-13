@@ -1,7 +1,7 @@
 # 0116. The Legion, a shield-wall faction that wins by formation
 
 **Date**: 2026-12-13
-**Status**: Draft
+**Status**: Accepted
 
 ## Summary
 
@@ -156,3 +156,19 @@ faction thins the shop again; area damage (the Dwarves' cannon, Coven bursts) is
 - [ ] Assumed: summons and the standard count as neighbours.
 - [ ] Assumed: faction id `legion`, display name "The Legion", colour oxblood red with brass.
 - [ ] Assumed: unit stats and skill numbers come from cost peers at build time.
+- [ ] Assumed (balance): the wall is 12% per neighbour for every ally and 8% more for Legion units (20%), up
+  to 3 neighbours: 4% and 4% measured 1.4% a slot against the 4 to 7% band, 8% and 6% 2.8%; now 4.7%.
+- [ ] Assumed (build): the cap is a stat the trait gives (`wallCap`), so a wall only exists with the trait.
+  Locked Shields therefore blocks the first attack of each enemy that steps next to the Hastatus instead of
+  adding armor per neighbour.
+- [ ] Assumed (build): the Pilum Hurler's second pilum hits the enemy nearest the target (not a second
+  line); the Lancer Primus's pilum stuns everything it pierces for 0.75s instead of pinning on a kill.
+- [ ] Assumed (build): the standard is a summoned unit (three ids, one per star: `legion_standard`,
+  `aquila_standard`, `eagle_standard`), so summons standing in the line count for the wall. Rally gives mana
+  to allies next to the Signifer, not next to the standard. The aura is 12% attack speed (20% measured strong).
+- [ ] Assumed (build): Close Ranks does not step into the fallen ally's cell; it only speeds him up.
+- [ ] Assumed (build): Vine Staff helps every ally next to the Centurion, not only Legion ones.
+- [ ] Assumed (build): Triumph fires on any enemy death (at most every 2s); the Imperator pushes enemies
+  within 2 cells back instead of marching the block forward.
+- [ ] Build: the wall pips are a `wall` status the battle reports with the count (`reportWalls`), drawn as a
+  gold ring of 3 marks (`src/render3d/hexRing.ts`, reused).

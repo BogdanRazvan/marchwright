@@ -72,6 +72,13 @@ import {
 import { palette, rarityColors } from '../ui/theme';
 import { createAura, type Aura } from './aura';
 import { createHexRing, HEX_COLOR, type HexRing } from './hexRing';
+
+/** Shield wall pips (spec 0116): one per neighbour the wall counts, in Legion gold. */
+const WALL_MARKS = 3;
+const WALL_COLOR = '#f2c27a';
+/** Rage marks (spec 0117): one per stack, up to the highest cap, in blood red. */
+const RAGE_MARKS = 12;
+const RAGE_COLOR = '#e0402a';
 import { buildChasm, type ChasmLook } from './chasm';
 import { buildSandWall, type SandWallLook } from './sandWall';
 import { Fx3D } from './fx3d';
@@ -401,6 +408,9 @@ interface Unit {
   focus: number | null;
   /** The hex ring at its feet (spec 0115), made on its first hex. */
   hexRing: HexRing | null;
+  /** Shield wall pips (spec 0116) and rage marks (spec 0117), made on their first status. */
+  wallRing: HexRing | null;
+  rageRing: HexRing | null;
   /** Idle loop speed: a few percent off 1 per unit, so a crowd never breathes in step. */
   readonly idleRate: number;
   /** Hit glow, on the fx clock: start, length, peak, colour, and the world direction toward the blow. */
@@ -3710,6 +3720,8 @@ export class BattleView3D {
       rigIn: restDrive(),
       focus: null,
       hexRing: null,
+      wallRing: null,
+      rageRing: null,
       idleRate: 0.94 + vary(e.uid, 2) * 0.12,
       hitAt: -10,
       hitSec: 0.2,
@@ -3788,6 +3800,8 @@ export class BattleView3D {
 
   private updateBars(u: Unit): void {
     u.hexRing?.set(u.alive ? (u.stacks.get('hex') ?? 0) : 0);
+    u.wallRing?.set(u.alive ? (u.stacks.get('wall') ?? 0) : 0);
+    u.rageRing?.set(u.alive ? (u.stacks.get('bloodlust') ?? 0) : 0);
     const total = Math.max(u.maxHp, u.hp + u.shield, 1);
     const hp = Math.max(0, u.hp) / total;
     u.hpEl.style.transform = `scaleX(${hp})`;
@@ -4438,6 +4452,14 @@ export class BattleView3D {
           u.hexRing = createHexRing(this.opts.ctx.config.ailments.hex.cap);
           u.group.add(u.hexRing.group);
         }
+        if (e.status === 'wall' && !u.wallRing) {
+          u.wallRing = createHexRing(WALL_MARKS, 0.82, WALL_COLOR);
+          u.group.add(u.wallRing.group);
+        }
+        if (e.status === 'bloodlust' && !u.rageRing) {
+          u.rageRing = createHexRing(RAGE_MARKS, 1.18, RAGE_COLOR);
+          u.group.add(u.rageRing.group);
+        }
         this.updateBars(u);
         // Aftershock (spec 0112): the whole ground jolts once, earth jumps under each enemy.
         if (e.status === 'aftershock' && fx) {
@@ -4513,8 +4535,7 @@ export class BattleView3D {
         else if (e.status === 'charmed') {
           this.fx.ring(u.group.position.clone(), 0.2, 0.8, '#b070e0', now, 0.6);
           this.label(u, 'Turned', '#b070e0');
-        }
-        else if (e.status === 'stealth')
+        } else if (e.status === 'stealth')
           this.fx.particlesAt(this.chest(u), '#b5a890', now, {
             count: 12,
             spread: 0.3,

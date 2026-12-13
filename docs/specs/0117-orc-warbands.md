@@ -1,7 +1,7 @@
 # 0117. The Orc Warbands, a faction that feeds on every death
 
 **Date**: 2026-12-13
-**Status**: Draft
+**Status**: Accepted
 
 ## Summary
 
@@ -146,3 +146,19 @@ snowball, so the cap matters; a tenth faction thins the shop further.
 - [ ] Assumed: summon deaths count; a revived unit's death counts.
 - [ ] Assumed: faction id `orcs`, display name "Orc Warbands", colour blood red on moss green.
 - [ ] Assumed: unit stats and skill numbers come from cost peers at build time.
+- [ ] Assumed (balance): each stack is 8% attack damage and 6% attack speed; tier 1 adds 2 stacks a death
+  up to 10, tier 2 adds 2 up to 12 with 15% lifesteal at the cap. The first draft (4%/4%, 1 stack up to 8)
+  measured 0.6% a slot; now 3.1% (tier 1) and 4.1% (tier 2), both inside 3 to 5.5%.
+- [ ] Assumed (build): `BuffSpec.stacks` adds several copies at once; `atCap` stats sit on a hidden
+  `bloodlust_full` status pushed with the last stack.
+- [ ] Assumed (build): Trophies gives every orc a stack but does not pass the cap; Horde Charge targets the
+  enemy with the most stars, not the most health; the Bloodking's twist pushes enemies next to where he
+  lands instead of spending his rage.
+- [ ] Assumed (build): the Wolf Rider's charge hits every enemy on the line through his target, then leaps
+  beside the farthest enemy (no new `chargeThrough` effect); the Wolf Lord's howl gives every orc a stack.
+- [ ] Assumed (build): the totem is a summoned unit (`blood_totem`, `skull_totem`); a death within 2 cells of
+  it gives every orc one more stack. The Grunt line is a vanguard; the Bloodaxe's twist is mana on a kill.
+- [ ] Assumed (art): the wolf riders ride a wolf drawn from the horse's poses (`src/art/sprites/kit/wolf.ts`);
+  they carry a cleaver, since a hand axe is the Northmen's mark.
+- [ ] Build: rage marks are the `stacks` count on each `bloodlust` status event, drawn as a red ring of 12.
+- [ ] Follow-up: a battle test that the totem doubles nearby deaths only (the build test checks it stands).

@@ -227,6 +227,8 @@ interface Unit {
   readonly summoned: boolean;
   statuses: StatusInst[];
   dots: Dot[];
+  /** The shield wall count last reported to the view (spec 0116); -1 before the first. */
+  wallShown: number;
   /** Ailment piles by element (spec 0055); always walked in `AILMENT_ELEMENTS` order. */
   piles: Partial<Record<AilmentElement, Pile>>;
   /** Travelling between cells until this tick (bleed hurts double, spec 0055). */
@@ -481,6 +483,8 @@ class Battle {
   chasmCells = new Set<number>();
   /** The step before the one running killed one of its targets (spec 0052, Devour). */
   prevKilled = false;
+  /** How many targets the previous step had (spec 0117, Bellow's shield). */
+  prevCount = 0;
 
   /** The battlefield (spec 0036); undefined is open ground. */
   readonly terrain: TerrainGrid | undefined;
@@ -807,6 +811,7 @@ class Battle {
       summoned,
       statuses: [],
       dots: [],
+      wallShown: -1,
       piles: {},
       travelUntil: -1,
       regs,
@@ -1027,6 +1032,7 @@ class Battle {
       if (this.input.weather === 'storm') this.storm(t);
       for (const u of this.units) if (u.alive) this.act(u);
       this.batteries();
+      this.reportWalls();
       winner = this.winner();
       if (winner === null && t >= hardCap) winner = 'enemy';
       if (winner === null) this.tick++;
@@ -2214,6 +2220,7 @@ class Battle {
       const charging = owner.charge;
       const targets = i === 0 && firstTargets ? firstTargets : this.select(owner, step.target, pc, prev);
       this.prevKilled = prev.some((u) => !u.alive);
+      this.prevCount = prev.length;
       let stepDamage = 0;
       const spc: ProcCtx = { ...pc, share: targets.length };
       const effects =
@@ -2420,7 +2427,9 @@ class Battle {
         return best ? [best] : [];
       }
       case 'all':
-        return pool(sel.team);
+        return sel.faction === undefined
+          ? pool(sel.team)
+          : pool(sel.team).filter((u) => u.def.faction === sel.faction);
       case 'nearestTo': {
         const origin = sel.origin === 'eventTarget' ? pc.eventTarget : owner.target;
         if (!origin) return [];
@@ -2473,7 +2482,11 @@ class Battle {
           this.amount(owner, target, e.amount, pc, prevDamage) *
           (iced && e.breakChill ? 1 + atLevel(e.breakChill.bonusPct, owner.level) / 100 : 1) *
           (low && e.lowHpBonusPct !== undefined ? 1 + atLevel(e.lowHpBonusPct, owner.level) / 100 : 1) *
-          (e.vsHexedMult !== undefined && target.piles.hex ? atLevel(e.vsHexedMult, owner.level) : 1);
+          (e.vsHexedMult !== undefined && target.piles.hex ? atLevel(e.vsHexedMult, owner.level) : 1) *
+          (e.perAdjacentAllyPct !== undefined
+            ? 1 +
+              (atLevel(e.perAdjacentAllyPct, owner.level) * this.alliesAround(owner, owner.team, owner)) / 100
+            : 1);
         const cause: DamageCause = pc.cause;
         const executes =
           e.executeBelowPct !== undefined &&
@@ -2551,7 +2564,10 @@ class Battle {
       case 'shield': {
         if (!target.alive) return 0;
         const amt = Math.round(
-          this.amount(owner, target, e.amount, pc, prevDamage) * Math.max(0, target.stats.healingTakenMult),
+          this.amount(owner, target, e.amount, pc, prevDamage) *
+            Math.max(0, target.stats.healingTakenMult) *
+            (e.perAdjacentAlly ? Math.max(1, this.alliesAround(target, target.team, target)) : 1) *
+            (e.perPreviousTarget ? Math.max(1, this.prevCount) : 1),
         );
         if (amt <= 0) return 0;
         const until = e.durationSec !== undefined ? t + this.sec(atLevel(e.durationSec, owner.level)) : null;
@@ -2631,6 +2647,12 @@ class Battle {
         return 0;
       case 'leap':
         this.leap(owner, target);
+        return 0;
+      case 'swap':
+        this.swap(owner, target);
+        return 0;
+      case 'formUp':
+        if (owner.alive) this.formUp(owner);
         return 0;
       case 'doomBrew':
         return this.doomBrew(owner, target, e, pc, prevDamage);
@@ -2857,6 +2879,65 @@ class Battle {
     u.busyUntil = Math.max(u.busyUntil, this.tick + this.sec(0.35));
     if (target.team !== u.team) u.target = target;
     this.updateCover(u);
+  }
+
+  /** Put a unit on a cell at once, as a short hop (spec 0116: a swap, forming up). */
+  hop(u: Unit, to: Cell): void {
+    const from = u.cell;
+    if (this.grid.get(cellKey(from)) === u) this.grid.delete(cellKey(from));
+    u.cell = to;
+    this.grid.set(cellKey(to), u);
+    this.emit({
+      type: 'unitMoved',
+      tick: this.tick,
+      uid: u.uid,
+      from,
+      to,
+      arriveTick: this.tick + this.sec(0.25),
+      leap: true,
+    });
+    this.moved(u, this.tick + this.sec(0.25));
+    this.updateCover(u);
+  }
+
+  /** Hold the Line (spec 0116): owner and ally trade cells. Not with an enemy, a unit underground or a rooted one. */
+  swap(owner: Unit, target: Unit): void {
+    if (!owner.alive || !target.alive || target === owner || target.team !== owner.team) return;
+    if (owner.tunnel || target.tunnel) return;
+    const a = owner.cell;
+    const b = target.cell;
+    this.grid.delete(cellKey(a));
+    this.grid.delete(cellKey(b));
+    this.hop(owner, b);
+    this.hop(target, a);
+  }
+
+  /** Form Testudo (spec 0116): the owner's faction closes in around it, nearest first. */
+  formUp(owner: Unit): void {
+    const kin = this.alliesOf(owner)
+      .filter((u) => u !== owner && u.alive && !u.tunnel && u.def.faction === owner.def.faction)
+      .sort((a, b) => cheb(owner.cell, a.cell) - cheb(owner.cell, b.cell) || a.uid - b.uid);
+    for (const u of kin) {
+      const here = cheb(owner.cell, u.cell);
+      if (here <= 1) continue;
+      // The nearest ring around the owner with a free cell; in it, the cell nearest the unit, then by row and column.
+      let to: Cell | null = null;
+      for (let r = 1; r < here && !to; r++) {
+        let bestD = Infinity;
+        for (let y = owner.cell.y - r; y <= owner.cell.y + r; y++)
+          for (let x = owner.cell.x - r; x <= owner.cell.x + r; x++) {
+            if (Math.max(Math.abs(x - owner.cell.x), Math.abs(y - owner.cell.y)) !== r) continue;
+            if (!inBounds(x, y) || this.grid.has(y * BOARD_W + x) || this.blocked(x, y)) continue;
+            if (!this.sameSide(u.cell, x, y)) continue;
+            const d = cheb({ x, y }, u.cell);
+            if (d < bestD) {
+              bestD = d;
+              to = { x, y };
+            }
+          }
+      }
+      if (to) this.hop(u, to);
+    }
   }
 
   /** The next leap of a chain (the Moonblade), when it is due. */
@@ -3178,11 +3259,30 @@ class Battle {
 
   applyBuff(owner: Unit, target: Unit, spec: BuffSpec): void {
     if (!target.alive) return;
+    if (spec.stacking === 'stack' && (spec.stacks ?? 1) > 1) {
+      const { stacks, ...one } = spec;
+      for (let i = 0; i < (stacks ?? 1); i++) this.applyBuff(owner, target, one);
+      return;
+    }
     const t = this.tick;
     const until =
       spec.durationSec !== undefined ? t + this.sec(atLevel(spec.durationSec, owner.level)) : null;
     const existing = target.statuses.find((s) => s.id === spec.id);
     if (existing && spec.stacking === 'ignore') return;
+    // A capped stack (spec 0117): past the cap nothing is added; reaching it adds the `atCap` stats once.
+    if (spec.stacking === 'stack' && spec.maxStacks !== undefined) {
+      const have = target.statuses.filter((s) => s.id === spec.id).length;
+      if (have >= spec.maxStacks) return;
+      if (have + 1 === spec.maxStacks && spec.atCap)
+        target.statuses.push({
+          id: `${spec.id}_full`,
+          until,
+          charges: null,
+          stats: spec.atCap,
+          source: owner.uid,
+          regs: [],
+        });
+    }
     if (existing && spec.stacking === 'refresh') {
       existing.until = until;
       existing.charges = spec.charges ?? null;
@@ -3200,6 +3300,9 @@ class Battle {
       target.regs.push(...inst.regs);
       this.recompute(target);
     }
+    // A capped stack (spec 0117) reports its count, for the rage marks.
+    const stacks =
+      spec.maxStacks !== undefined ? target.statuses.filter((s) => s.id === spec.id).length : undefined;
     this.emit({
       type: 'statusApplied',
       tick: t,
@@ -3207,6 +3310,7 @@ class Battle {
       status: spec.id,
       untilTick: until,
       source: owner.uid,
+      ...(stacks !== undefined ? { stacks } : {}),
     });
   }
 
@@ -3432,6 +3536,14 @@ class Battle {
       }
     }
     let dmg = rolled;
+    // Pack Hunt, Skirmisher (spec 0116, 0117): more on an enemy one of the attacker's allies already stands next to.
+    if (
+      src &&
+      src.stats.vsEngagedPct > 0 &&
+      (cause === 'attack' || cause === 'ability') &&
+      this.alliesAround(target, src.team, src) > 0
+    )
+      dmg *= 1 + src.stats.vsEngagedPct / 100;
     const resist =
       type === 'physical'
         ? target.stats.armor * (1 - (src?.stats.armorPen ?? 0))
@@ -3455,6 +3567,14 @@ class Battle {
       dmg -= target.stats.damageReductionFlat;
     // A hex (spec 0115): every source hits harder, after armor, resists and flat reduction.
     if (target.stats.damageTakenMult !== 1) dmg *= Math.max(0, target.stats.damageTakenMult);
+    // Shield Wall (spec 0116): less for each living ally standing next to it at the moment of the hit.
+    if (target.stats.wallPct > 0) {
+      const n = Math.min(
+        Math.max(0, Math.round(target.stats.wallCap)),
+        this.alliesAround(target, target.team, target),
+      );
+      dmg *= Math.max(0, 1 - (target.stats.wallPct * n) / 100);
+    }
     dmg = Math.max(cause === 'attack' ? 1 : 0, Math.round(dmg));
     // Exactly hitsToBreak attacks break it, whatever its health.
     if (target.stats.hitsToBreak > 0) dmg = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);
@@ -3608,6 +3728,45 @@ class Battle {
       }
     }
     return { dealt: dmg, dodged: false };
+  }
+
+  /**
+   * Living units of `team` in the 8 cells around `u` (spec 0116), never `skip`; units underground or
+   * untouchable don't stand in a line.
+   */
+  alliesAround(u: Unit, team: Team, skip: Unit): number {
+    let n = 0;
+    for (let y = u.cell.y - 1; y <= u.cell.y + 1; y++)
+      for (let x = u.cell.x - 1; x <= u.cell.x + 1; x++) {
+        if ((x === u.cell.x && y === u.cell.y) || !inBounds(x, y)) continue;
+        const o = this.grid.get(y * BOARD_W + x);
+        if (!o || o === skip || o === u || !o.alive || o.team !== team || o.tunnel) continue;
+        if (this.tick < o.untouchableUntil) continue;
+        n++;
+      }
+    return n;
+  }
+
+  /**
+   * Shield Wall pips (spec 0116): each unit with a wall reports how many neighbours it counts whenever
+   * that changes, as a `wall` status whose stacks are the count (0 hides the pips).
+   */
+  reportWalls(): void {
+    for (const u of this.units) {
+      if (!u.alive || u.stats.wallPct <= 0 || u.stats.wallCap <= 0) continue;
+      const n = Math.min(Math.round(u.stats.wallCap), this.alliesAround(u, u.team, u));
+      if (n === u.wallShown) continue;
+      u.wallShown = n;
+      this.emit({
+        type: 'statusApplied',
+        tick: this.tick,
+        uid: u.uid,
+        status: 'wall',
+        untilTick: null,
+        source: u.uid,
+        stacks: n,
+      });
+    }
   }
 
   die(u: Unit, killer: Unit | null): void {
@@ -4141,6 +4300,8 @@ class Battle {
       if (r.te.targetHas !== undefined && !(pc.eventTarget && carries(pc.eventTarget, r.te.targetHas)))
         continue;
       if (r.te.mineOnly && pc.eventSource !== u) continue;
+      if (r.te.within !== undefined && !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) <= r.te.within))
+        continue;
       this.fireReg(u, r, { ...pc, cause: this.causeOf(r) });
     }
   }

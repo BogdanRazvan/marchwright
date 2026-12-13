@@ -4093,3 +4093,35 @@ front lines lock onto each other, and a back line is hit only when nothing stand
 Tests: `dao.test.ts` moved its lone dummy out of the Daoist's range (it was the nearest, so the
 cast landed on it); `healing.test.ts` loosened the ending-health bound from 0.7 to 0.75 (0.72 now),
 with the healed share, the real guard, at 0.35 against its 0.55 cap.
+
+## Change: The Legion and the Orc Warbands (2026-12-13)
+
+Your call: two new factions, six lines each (2 common, 2 rare, 1 unique, 1 legendary), specs
+[0116](specs/0116-the-legion.md) and [0117](specs/0117-orc-warbands.md). Built unattended (`--auto`); every
+build-time change to the drafted rosters is an `Assumed` line in the specs.
+
+- **The Legion** (exactly 4): Shield Wall, a unit takes less damage for each living ally next to it (up to
+  3), counted at the moment of each hit. Lines: Hastatus (Testudo), Velite (Pilum Volley), Signifer (a
+  planted standard), Optio (Gladius Drill, Close Ranks), Centurion (Hold the Line swaps him with a hurt
+  ally), Legate (Form Testudo pulls the Legion in around him). Gold pips under a unit show its wall count.
+- **The Orc Warbands** (2+ and 6+): Bloodlust, every death on the field, either side, gives every orc rage
+  stacks (attack damage and speed), capped, with lifesteal at the cap from 6. Lines: Grunt, Spear Chucker,
+  Wolf Rider (rides a wolf), Blood Shaman (a totem), Pit Brute (Bellow), Chieftain (Horde Charge). A red
+  ring under an orc shows its rage.
+- **Engine:** stats `wallPct`, `wallCap`, `vsEngagedPct`; buffs `stacks`, `maxStacks`, `atCap`; effects
+  `swap`, `formUp`; `perAdjacentAllyPct` on damage, `perAdjacentAlly` and `perPreviousTarget` on shields; a
+  `within` trigger filter; `faction` on the `all` selector.
+- **Art:** 41 pixel sprites (two hand-drawn standards sets and totems), a wolf mount in the sprite kit, the
+  `legion`, `skinOrc` and `orcHide` ramps (the ramp-tone cap in `tests/sprites.test.ts` rose 150 → 170),
+  emblems, figures.
+
+| Measure | Before | After |
+|---|---|---|
+| `factions` Legion =4 | – | +19%, 4.7% a slot, ok (4–7%); first draft 1.4% |
+| `factions` Orcs >=2 / >=6 | – | 3.1% / 4.1% a slot, ok (3–5.5%); first draft 0.6% / 2.4% |
+| `power` new 1★ | – | all 12 within ±0.25 of cost peers (first pass: Signifer +0.53, Legate −0.68, Chieftain −0.69) |
+| `stars` | – | 0 rarity breaks; every new link over +100% (Consul > Imperator raised from +89%) |
+| `sim` bot win rate (500 runs) | 31.6% | 20.6% with the new factions, 30.6% after the act budgets (act 1 from floor 5 and all of act 2) were cut 11% |
+| `comps` | – | no check rewards stacking tanks |
+
+`npm run match-model` refreshed the even-match bank.

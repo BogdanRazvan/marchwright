@@ -1,5 +1,6 @@
 import type { TraitDef, TraitThreshold } from '../core/defs';
-import type { TriggeredEffect } from '../core/effects/types';
+import type { Effect, TriggeredEffect } from '../core/effects/types';
+import type { StatMods } from '../core/stats';
 
 /**
  * The traits (spec 0030): every unit counts toward its faction (templars, the Eastern Dynasty, the Northmen) and its
@@ -20,6 +21,29 @@ const chill = (dps: number): TriggeredEffect => ({
     { target: { kind: 'eventTarget' }, effects: [{ type: 'ailment', element: 'frost', dps: { flat: dps } }] },
   ],
 });
+/**
+ * Bloodlust (spec 0117): on every death, ally or enemy, each orc adds `stacks` rage stacks to itself, up
+ * to `cap`; `atCap` stats join while it is full.
+ */
+export const RAGE = { attackDamage: 8, attackSpeed: 6 } as const;
+/** One rage stack (spec 0117), capped at `cap`; units that grant rage use it too. */
+export const rage = (cap: number, atCap?: StatMods, stacks = 1): Effect => ({
+  type: 'buff',
+  buff: {
+    id: 'bloodlust',
+    stats: { pct: { attackDamage: RAGE.attackDamage, attackSpeed: RAGE.attackSpeed } },
+    stacking: 'stack' as const,
+    ...(stacks > 1 ? { stacks } : {}),
+    maxStacks: cap,
+    ...(atCap ? { atCap } : {}),
+  },
+});
+const bloodlust = (stacks: number, cap: number, atCap?: StatMods): TriggeredEffect[] =>
+  (['onAllyDeath', 'onEnemyDeath'] as const).map((trigger) => ({
+    trigger,
+    steps: [{ target: { kind: 'self' as const }, effects: [rage(cap, atCap, stacks)] }],
+  }));
+
 const CHILL_TEXT =
   'Each basic attack adds a [frost:frost] stack: {0.0.0} damage a second each, up to {ailment.frost.cap} for [time:{ailment.frost.durationSec}s]; each slows attacks {ailment.frost.perStack.attackSpeed}% and movement {ailment.frost.perStack.moveSpeed}%.';
 
@@ -294,6 +318,47 @@ export const traits: Record<string, TraitDef> = {
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max health] ({hex.burst.bossMult}× on a boss) and puts {hex.spread.stacks} stacks on every enemy beside it.',
         hex: { stacksPerCast: 2, burst: { maxHpPct: 16, bossMult: 0.5 }, spread: { stacks: 2, radius: 1 } },
+      }),
+    ],
+  },
+  // The Legion (spec 0116): a cohort of exactly four, whose shields lock with whoever stands beside them.
+  legion: {
+    id: 'legion',
+    kind: 'faction',
+    name: 'The Legion',
+    blurb: 'Shield to shield: the line holds as long as nobody stands alone.',
+    thresholds: [
+      tier({
+        count: 4,
+        match: 'exactly',
+        appliesTo: 'allAllies',
+        description:
+          'Shield Wall: your units take {stats.flat.wallPct}% less damage for each ally next to them, up to {stats.flat.wallCap} allies. Legion units take {memberStats.flat.wallPct}% less again for each.',
+        stats: { flat: { wallPct: 12, wallCap: 3 } },
+        memberStats: { flat: { wallPct: 8 } },
+      }),
+    ],
+  },
+  // The Orc Warbands (spec 0117): every death on the field, friend or foe, feeds their rage.
+  orcs: {
+    id: 'orcs',
+    kind: 'faction',
+    name: 'Orc Warbands',
+    blurb: 'Blood on the ground makes them stronger, whoever it came from.',
+    thresholds: [
+      tier({
+        count: 2,
+        appliesTo: 'members',
+        description:
+          'Bloodlust: each time any unit dies, every orc gains {triggers.0.steps.0.effects.0.buff.stacks} [buff:rage] stacks: {triggers.0.steps.0.effects.0.buff.stats.pct.attackDamage}% attack damage and {triggers.0.steps.0.effects.0.buff.stats.pct.attackSpeed}% attack speed each, up to {triggers.0.steps.0.effects.0.buff.maxStacks} for the fight.',
+        triggers: bloodlust(2, 10),
+      }),
+      tier({
+        count: 6,
+        appliesTo: 'members',
+        description:
+          'Bloodlust: each time any unit dies, every orc gains {triggers.0.steps.0.effects.0.buff.stacks} [buff:rage] stacks: {triggers.0.steps.0.effects.0.buff.stats.pct.attackDamage}% attack damage and {triggers.0.steps.0.effects.0.buff.stats.pct.attackSpeed}% attack speed each, up to {triggers.0.steps.0.effects.0.buff.maxStacks}. At full rage an orc heals {triggers.0.steps.0.effects.0.buff.atCap.flat.lifeSteal}% of its attack damage.',
+        triggers: bloodlust(2, 12, { flat: { lifeSteal: 15 } }),
       }),
     ],
   },

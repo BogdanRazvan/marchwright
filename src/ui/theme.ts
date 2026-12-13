@@ -33,6 +33,8 @@ export const factionColors: Record<string, string> = {
   dwarves: '#c9853e',
   sultanate: '#e3b23c',
   coven: '#7a3fb0',
+  legion: '#a8323a',
+  orcs: '#5a8a3a',
   robots: '#4f9a9c',
   rangers: '#4f8a3c',
   // Classes (spec 0030).

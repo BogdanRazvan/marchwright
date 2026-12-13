@@ -32,23 +32,34 @@ describe('content', () => {
     expect(per('sultanate')).toBe(6);
     // The Coven (spec 0115): five lines.
     expect(per('coven')).toBe(5);
-    expect(commons).toHaveLength(51);
+    // The Legion (spec 0116) and the Orc Warbands (spec 0117): six lines each.
+    expect([per('legion'), per('orcs')]).toEqual([6, 6]);
+    expect(commons).toHaveLength(63);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(commons.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(8);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(10);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
   it('every evolution keeps faction and goes up one star; the others upgrade one way to 3 stars', () => {
     for (const u of Object.values(contentDb.units)) {
       if (u.pool !== 'player') continue;
-      const oneWay = ['templars', 'empire', 'northmen', 'barrow', 'elves', 'dwarves', 'sultanate', 'coven'].includes(
-        u.faction,
-      );
+      const oneWay = [
+        'templars',
+        'empire',
+        'northmen',
+        'barrow',
+        'elves',
+        'dwarves',
+        'sultanate',
+        'coven',
+        'legion',
+        'orcs',
+      ].includes(u.faction);
       const top = oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);
       else expect(u.evolvesInto, u.id).toHaveLength(0);

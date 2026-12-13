@@ -24,7 +24,9 @@ describe('sprite ramps (spec 0026)', () => {
       n += tones.length;
     }
     expect(n).toBeGreaterThan(40);
-    expect(n).toBeLessThan(150); // the Barrow Host's grave green (spec 0050) made it 121; the Sultanate (spec 0114) 145
+    // the Barrow Host's grave green (spec 0050) made it 121; the Sultanate (spec 0114) 145; the Coven,
+    // the Legion and the Orc Warbands (specs 0115 to 0117) 160
+    expect(n).toBeLessThan(170);
   });
 
   it('build the team ramps around the team colours', () => {

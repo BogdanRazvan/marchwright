@@ -47,7 +47,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
       },
       { label: 'a crossbow or a lance', test: (k) => k.weapon === 'xbow' || k.weapon === 'lance' },
       { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
-      { label: 'on horseback', test: (k) => k.mounted && !k.camel },
+      { label: 'on horseback', test: (k) => k.mounted && !k.camel && !k.wolf },
       { label: 'templar gold trim', test: wears('trimTemplars') },
       {
         label: 'a prayer book in the bare hand',
@@ -164,6 +164,29 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  legion: {
+    signature: 'Oxblood shields and crested helms',
+    wears:
+      'Oxblood red tunics and round shields, crested helms, gold and steel scale, short swords and pila, a red cape from the veterans up, a standard for the bearers. No fur, no kite or badge shield, no quiver.',
+    marks: [{ label: 'legion oxblood', test: wears('legion') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+    ],
+    pending: [],
+  },
+  orcs: {
+    signature: 'Green hide and dried blood',
+    wears:
+      'Green skin under dried-blood hide and leather, bone trophies, crude cleavers, great axes and spears. No bright steel plate, no hand axe, no fur pelt.',
+    marks: [{ label: 'orc blood hide', test: wears('orcHide') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
+      { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
@@ -186,6 +209,11 @@ export const HAND_DRAWN: ReadonlySet<string> = new Set([
   'clockwork_turret',
   'repeater_turret',
   'grand_turret',
+  'blood_totem',
+  'skull_totem',
+  'legion_standard',
+  'aquila_standard',
+  'eagle_standard',
 ]);
 
 /**
