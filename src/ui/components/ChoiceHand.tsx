@@ -176,7 +176,9 @@ export function ChoiceHand({
                     </span>
                   )}
                   <span className="hand-tags">
-                    {c.outcomes.some((o) => o.kind === 'boardStats' || (o.kind === 'bless' && !o.fights)) && (
+                    {c.outcomes
+                      .flatMap((o) => (o.kind === 'gamble' ? [...o.win, ...o.lose] : [o]))
+                      .some((o) => o.kind === 'boardStats' || (o.kind === 'bless' && !o.fights)) && (
                       <span className="hand-tag">For the next {ctx.config.run.blessingFights} fights</span>
                     )}
                     {c.outcomes.map((o, k) =>
