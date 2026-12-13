@@ -98,7 +98,8 @@ describe('run flow', () => {
     expect(s.phase.kind).toBe('prepare'); // floor 1 is always a battle
   });
 
-  it('is deterministic: same seed and decisions give the same run', () => {
+  // Slow when the full suite runs in parallel (three acts since spec 0118).
+  it('is deterministic: same seed and decisions give the same run', { timeout: 20_000 }, () => {
     const a = playRun(ctx, newRun(ctx, 77)).final;
     const b = playRun(ctx, newRun(ctx, 77)).final;
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));

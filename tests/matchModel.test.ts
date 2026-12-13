@@ -73,7 +73,8 @@ describe('match model (spec 0078)', () => {
     expect(predict(ctx, out.model, setup)).toBeCloseTo(0.5, 5);
   });
 
-  it('draws an instant even match from the bank first, else from the model', () => {
+  // Slow when the full suite runs in parallel (three acts since spec 0118).
+  it('draws an instant even match from the bank first, else from the model', { timeout: 20_000 }, () => {
     const balance = fingerprint(ctx);
     const setup = mirror({ units: randomTeam(ctx, 'player', 2, seq(9)) }, 'player');
     const bank = bankAdd(EMPTY_BANK, { setup, rate: 0.52, fights: 100, balance });

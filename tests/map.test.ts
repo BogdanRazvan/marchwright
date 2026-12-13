@@ -132,23 +132,28 @@ describe('map generation', () => {
     expect(fellBack, 'the layout fallback never runs').toBe(0);
   }, 20_000);
 
-  it('runs three lanes on rows 1, 3 and 5, a place on every floor, rows 2 and 4 empty on floor 21 (AC-1)', () => {
-    for (const m of maps) {
-      expect(m.lanes).toHaveLength(3);
-      expect(new Set(m.lanes).size).toBe(3);
-      for (let lane = 0; lane < 3; lane++)
-        for (let f = 1; f <= 21; f++) {
-          const n = m.nodes[`${f}:${LANE_ROWS[lane]}`];
-          expect(n, `${f}:${LANE_ROWS[lane]}`).toBeDefined();
-          expect(n!.lane).toBe(lane);
-          expect(n!.branch).toBeUndefined();
-        }
-      expect(m.nodes['21:2']).toBeUndefined();
-      expect(m.nodes['21:4']).toBeUndefined();
-      for (const n of nodesOf(m))
-        if (!n.branch && !n.twin && n.type !== 'boss') expect(LANE_ROWS).toContain(n.col);
-    }
-  });
+  // Slow when the full suite runs in parallel (three acts since spec 0118).
+  it(
+    'runs three lanes on rows 1, 3 and 5, a place on every floor, rows 2 and 4 empty on floor 21 (AC-1)',
+    { timeout: 20_000 },
+    () => {
+      for (const m of maps) {
+        expect(m.lanes).toHaveLength(3);
+        expect(new Set(m.lanes).size).toBe(3);
+        for (let lane = 0; lane < 3; lane++)
+          for (let f = 1; f <= 21; f++) {
+            const n = m.nodes[`${f}:${LANE_ROWS[lane]}`];
+            expect(n, `${f}:${LANE_ROWS[lane]}`).toBeDefined();
+            expect(n!.lane).toBe(lane);
+            expect(n!.branch).toBeUndefined();
+          }
+        expect(m.nodes['21:2']).toBeUndefined();
+        expect(m.nodes['21:4']).toBeUndefined();
+        for (const n of nodesOf(m))
+          if (!n.branch && !n.twin && n.type !== 'boss') expect(LANE_ROWS).toContain(n.col);
+      }
+    },
+  );
 
   it('has no meeting place: an inn, treasure and rest on every lane (AC-2)', () => {
     for (const m of act1Maps)
