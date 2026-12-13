@@ -16,6 +16,7 @@ import { localFloor } from '../run/acts';
 import { fail, type Draft } from '../run/draft';
 import { autoPlace } from '../run/enemies';
 import { itemPool, playerUnitPool } from '../run/offers';
+import { unlockedFactions } from '../run/pool';
 import { mut, stream } from '../run/stream';
 import type { MinigamePhase, MinigameSetup, Phase, PitDraft, PitPicks, PitSide } from '../run/types';
 import { fightOut, toBattle } from './common';
@@ -52,8 +53,12 @@ export function rollPit(ctx: GameCtx, s: Draft, act: ActDef, node: MapNode): Pit
     // Two neighbouring rarities at most, so the two halves of the table stay close in power.
     // Early act floors lean to common and rare (`pairWeights`).
     const [lo, hi] = r.weighted(p.rarityPairs.map((pair, i) => [pair, weights[i] ?? 0] as const));
+    // Unlocked units of unlocked factions only (spec 0032): both sides fight with them.
+    const open = unlockedFactions(ctx);
     const base = playerUnitPool(ctx).filter((id) => {
-      const rarity = ctx.content.db.units[id]?.rarity ?? 0;
+      const u = ctx.content.db.units[id];
+      if (!u || !open.has(u.faction)) return false;
+      const rarity = u.rarity;
       // A line that stops below the table's stars would put a weaker fighter among equals.
       return rarity >= lo && rarity <= hi && reaches(ctx, id, stars);
     });

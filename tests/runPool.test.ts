@@ -3,6 +3,8 @@ import { buildContentIndex, ContentError } from '../src/core/content';
 import { createRng, drawRunPool, teamTraits, type GameCtx, type RunPool, type RunState } from '../src/core';
 import { actFloorOffset } from '../src/core/run/acts';
 import { generateEnemies } from '../src/core/run/enemies';
+import { rollPit } from '../src/core/minigames/pit';
+import type { Draft } from '../src/core/run/draft';
 import { rollInn, rollUnitOffer } from '../src/core/run/offers';
 import { eventChoices } from '../src/core/run/places';
 import { newRun } from '../src/core/run/run';
@@ -226,6 +228,20 @@ describe('enemies come only from unlocked factions', () => {
         for (const u of generateEnemies(some, act3, node, createRng(seed)))
           if (u.def !== act3.boss.unit) expect(locked.has(some.content.db.units[u.def]!.faction)).toBe(false);
       }
+  });
+
+  it('fills the Fighting Pit with unlocked factions only', () => {
+    const floor = actFloorOffset(some, 0) + 10;
+    const node = { id: `${floor}:1`, floor, col: 1, type: 'pit' as const, next: [] };
+    let seen = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = structuredClone(newRun(some, seed)) as Draft;
+      for (const id of rollPit(some, s, some.content.db.acts[0]!, node).fighters) {
+        expect(locked.has(some.content.db.units[id]!.faction)).toBe(false);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(100);
   });
 
   it('may fight factions outside the run pool', () => {
