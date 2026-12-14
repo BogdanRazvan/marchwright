@@ -159,6 +159,22 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('path', 'd="M22 90L30 58L24 40L36 50L44 44L58 24L60 40L70 56L66 64L52 62L52 90Z"', c, 2) +
     shape('circle', 'cx="47" cy="52" r="3"', lighten(c, 0.8), 1) +
     shape('path', 'd="M58 24L64 20"', darken(c, 0.4), 2),
+  // The Dragon Cult (spec 0122): a dragon's egg in a ring of flame.
+  cult: (c) =>
+    shape(
+      'path',
+      'd="M14 90C20 70 30 76 32 60C40 72 44 64 46 52C52 64 58 70 60 58C66 70 74 66 76 56C82 70 88 78 86 90Z"',
+      c,
+      2,
+    ) +
+    shape(
+      'path',
+      'd="M50 12C68 12 76 44 76 60C76 76 64 86 50 86C36 86 24 76 24 60C24 44 32 12 50 12Z"',
+      lighten(c, 0.55),
+      2,
+    ) +
+    shape('path', 'd="M34 46L44 52L52 44L62 52L68 46"', darken(c, 0.3), 2) +
+    shape('circle', 'cx="50" cy="66" r="6"', '#d2a43a', 1.5),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

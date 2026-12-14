@@ -439,6 +439,36 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Dragon Cult (spec 0122): feed the egg.
+  cult: {
+    id: 'cult',
+    kind: 'faction',
+    name: 'The Dragon Cult',
+    blurb: 'Feed the egg. Everything else is just waiting.',
+    thresholds: [
+      tier({
+        count: 2,
+        appliesTo: 'members',
+        description:
+          'A dragon egg stands in the middle of your back row. Each skill a cultist casts feeds it {egg.feed}; full, it hatches into a Dragon Whelp. Broken first, it never hatches.',
+        egg: { unit: 'dragon_egg', hatch: 'dragon_whelp', feed: 10 },
+      }),
+      tier({
+        count: 4,
+        appliesTo: 'members',
+        description:
+          'A dragon egg stands in the middle of your back row. Each skill a cultist casts feeds it {egg.feed}; full, it hatches into a Drake. Broken first, it never hatches.',
+        egg: { unit: 'dragon_egg', hatch: 'drake', feed: 12 },
+      }),
+      tier({
+        count: 6,
+        appliesTo: 'members',
+        description:
+          'A dragon egg stands in the middle of your back row. Each skill a cultist casts feeds it {egg.feed}; full, it hatches into a Great Dragon. Broken first, it never hatches.',
+        egg: { unit: 'dragon_egg', hatch: 'great_dragon', feed: 9 },
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',

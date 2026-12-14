@@ -102,6 +102,10 @@ export type TargetSelector =
   | { readonly kind: 'mostStars'; readonly team: TeamRel; readonly excludeSelf?: boolean }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
+  /** The unit with the most mana (spec 0122); ties go to the nearest, then the lowest uid. */
+  | { readonly kind: 'mostMana'; readonly team: TeamRel }
+  /** The owner's team's dragon egg while it stands, else the dragon it hatched (spec 0122); none: nobody. */
+  | { readonly kind: 'egg' }
   /**
    * The enemy in the owner's reach with the most hex stacks (spec 0115, Bitter Eye), ties by uid; with none
    * hexed in reach, its current target.
@@ -356,6 +360,13 @@ export type Effect =
   | { readonly type: 'exchange' }
   /** The target turns into its wolf form now (spec 0120), if it has one and is still human. */
   | { readonly type: 'transform' }
+  /** Feed the owner's team's dragon egg (spec 0122): `amount` toward its hatch, from a Cult cast or hit. */
+  | { readonly type: 'feedEgg'; readonly amount: Scalar }
+  /**
+   * The target loses up to `amount` mana (spec 0122). With `feed`, what it lost goes to the owner's team's egg,
+   * or to the dragon once it hatched.
+   */
+  | { readonly type: 'drainMana'; readonly amount: Scalar; readonly feed?: boolean }
   /** Entangle: the target cannot move (it can still attack and cast). */
   | { readonly type: 'root'; readonly durationSec: Scalar }
   /** Enemies cannot pick the target until it expires or the target lands a basic attack. */
@@ -435,7 +446,8 @@ export type Trigger =
   | 'onAllyAttacked' // an ally (not the owner) was hit by an enemy's basic attack
   | 'onBlock' // one of the owner's blocks stopped a basic attack (spec 0114); the attacker is the event source
   | 'onTransform' // the owner just turned into its wolf form (spec 0120)
-  | 'onHexBurst'; // an enemy hexed by the owner's team burst (spec 0115); the hexer is the source, the enemy the target
+  | 'onHexBurst' // an enemy hexed by the owner's team burst (spec 0115); the hexer is the source, the enemy the target
+  | 'onEggHatch'; // the team's dragon egg just hatched (spec 0122); the dragon is the event target
 
 export interface TriggeredEffect {
   readonly trigger: Trigger;
@@ -491,4 +503,6 @@ export interface TriggeredEffect {
   readonly form?: 'human' | 'wolf';
   /** Fires only while the owner does not carry this status (spec 0120, Unnatural Vigor). */
   readonly selfLacks?: StatusId;
+  /** onAllyAttacked filter: only when the ally hit is the team's dragon egg (spec 0122). */
+  readonly allyEgg?: boolean;
 }

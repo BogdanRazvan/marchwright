@@ -266,6 +266,29 @@ import moonColossus from './moonbound/moon_colossus';
 import alpha from './moonbound/alpha';
 import elderAlpha from './moonbound/elder_alpha';
 import wolfKing from './moonbound/wolf_king';
+import acolyte from './cult/acolyte';
+import zealot from './cult/zealot';
+import dragonPriest from './cult/dragon_priest';
+import scaleGuard from './cult/scale_guard';
+import wyrmGuard from './cult/wyrm_guard';
+import dragonKnight from './cult/dragon_knight';
+import emberMonk from './cult/ember_monk';
+import flameTongue from './cult/flame_tongue';
+import dragonBreath from './cult/dragon_breath';
+import koboldDigger from './cult/kobold_digger';
+import koboldChief from './cult/kobold_chief';
+import koboldKing from './cult/kobold_king';
+import hoardKeeper from './cult/hoard_keeper';
+import goldWarden from './cult/gold_warden';
+import treasurer from './cult/treasurer';
+import wyvernRider from './cult/wyvern_rider';
+import skyLancer from './cult/sky_lancer';
+import wyrmLord from './cult/wyrm_lord';
+import dragonEgg from './cult/dragon_egg';
+import dragonWhelp from './cult/dragon_whelp';
+import drake from './cult/drake';
+import greatDragon from './cult/great_dragon';
+import kobold from './cult/kobold';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -526,4 +549,27 @@ export const characters: readonly CharacterDef[] = [
   alpha,
   elderAlpha,
   wolfKing,
+  acolyte,
+  zealot,
+  dragonPriest,
+  scaleGuard,
+  wyrmGuard,
+  dragonKnight,
+  emberMonk,
+  flameTongue,
+  dragonBreath,
+  koboldDigger,
+  koboldChief,
+  koboldKing,
+  hoardKeeper,
+  goldWarden,
+  treasurer,
+  wyvernRider,
+  skyLancer,
+  wyrmLord,
+  dragonEgg,
+  dragonWhelp,
+  drake,
+  greatDragon,
+  kobold,
 ];

@@ -122,6 +122,8 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'reposition':
     case 'exchange':
     case 'transform':
+    case 'feedEgg':
+    case 'drainMana':
       return '';
   }
 }

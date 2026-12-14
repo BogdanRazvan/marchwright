@@ -155,6 +155,11 @@ export interface PassiveDef {
     readonly look: 'pile' | 'phylactery';
   };
   /**
+   * Dragon's Hoard (spec 0122): when the team's egg hatches, the dragon gets `pct`% more health and attack
+   * damage for each unit with it (at that unit's stars).
+   */
+  readonly hoard?: { readonly pct: Scalar };
+  /**
    * The wolf form (spec 0120, the Moonbound): the first time its health drops under `atPct`% of its max it
    * turns, once a fight: it heals `healPct`% of its max health, `stats` join its own, its range becomes 1
    * (no minimum), and its `onTransform` triggers fire. A `transform` effect turns it early. With `ability`
@@ -246,6 +251,12 @@ export interface TraitThreshold {
    * meter empties and every living member's mana fills (an encore).
    */
   readonly applause?: { readonly need: number };
+  /**
+   * The Egg (spec 0122, the Dragon Cult): `unit` stands on the middle of the team's back row before the battle.
+   * Each cast by one of the trait's units feeds it `feed` (and `feedEgg` effects more); full, it hatches into
+   * `hatch`. Broken first, it never does.
+   */
+  readonly egg?: { readonly unit: UnitId; readonly hatch: UnitId; readonly feed: number };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 

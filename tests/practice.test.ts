@@ -101,7 +101,9 @@ describe('practice siege picker (spec 0104)', () => {
       if (!r.ok) throw new Error(r.error);
       const ph = r.state.phase;
       expect(ph.kind === 'prepare' || ph.kind === 'battle').toBe(true);
-      if (ph.kind === 'prepare' || ph.kind === 'battle') expect(ph.siege?.fight).toBe(fight);
+      // The battle carries the siege as it stands after the fight: one on when it was won.
+      if (ph.kind === 'battle') expect(ph.siege?.fight).toBe(ph.won ? fight + 1 : fight);
+      if (ph.kind === 'prepare') expect(ph.siege?.fight).toBe(fight);
     }
   });
 });

@@ -4427,3 +4427,34 @@ rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only:
   always ends with a Werewolf section (the wolf, how it turns, its gains, and its wolf skill in full); the Man / Wolf
   toggle still switches the big sprite and the stats. The portrait framing cache is keyed by sprite def too, and a
   wolf is drawn whole (no top crop), so the Moon Colossus's double-size wolf fits its portrait.
+
+## Change: The Dragon Cult, who feed an egg (2026-12-14, spec 0122)
+
+A thirteenth faction, `cult`, with six lines: Acolyte (common, mystic), Scale Guard (common, vanguard),
+Ember Monk (rare, blade), Kobold Digger (rare, mystic summoner), Hoard Keeper (unique, mystic) and Wyvern
+Rider (legendary, blade). The trait, **The Egg** (at least 2 / 4 / 6), stands a dragon egg on the middle of
+the back row; each cultist's cast feeds it (10 / 12 / 9) and, full, it hatches into a Dragon Whelp, a Drake or
+a Great Dragon in its cell. Broken first, it never hatches. New engine pieces: `TraitThreshold.egg`,
+`PassiveDef.hoard`, the `onEggHatch` trigger, the `allyEgg` filter, the `mostMana` and `egg` targets, the
+`feedEgg` and `drainMana` effects.
+
+Balance, before (the game without the Cult) and after:
+
+| Check | Before | After |
+|---|---|---|
+| `sim --runs 500`, whole run | 18.8% | 19.2% |
+| act 1 / act 2 / act 3 cleared, of those that reached it | 51.8% / 60.2% / 60.3% | 52.4% / 58.4% / 62.7% |
+| siege fights won (wall, courtyard, keep) | 83.8 / 90.9 / 75.6% | 86.3 / 92.4 / 77.1% |
+| The Dragon Cult in the run pool | n/a | 184 runs, 17.9% won |
+| `factions`, cult a slot | n/a | 2+: 5.3%, 4+: 5.0%, 6+: 4.8%, all ok (first draft 13.2% / 9.0% / 13.4%) |
+| `factions`, thresholds out of budget | 6 | 8 (the new two: coven =1 at 7.9% and mystic 4+ at 2.8%, both weak; not retuned here) |
+| `power`, Cult vs peers | n/a | all within ±0.25 (first draft: Kobold Digger +1.10, Wyvern Rider +0.56, Kobold King −0.35, Dragon Breath −0.26) |
+| `evolutions` | all paths evenly matched | all paths evenly matched |
+| `stars` | 5 links under the floor, 1 outlier, 0 rarity breaks | 6 under the floor (the new one: Samanera Monk, "fallback teammates: not comparable"), 1 outlier, 0 rarity breaks; every Cult step over the floor (1★>2★ min +105%, 2★>3★ min +112%) |
+
+The egg was a strong decoy: it came down from 900 health and 40 armour to 420 and 20, the feed from 25 / 22 / 20
+to 10 / 12 / 9, and the dragons from 1100 / 2200 / 4000 health to 520 / 1250 / 1600. The Wyvern line came
+down (Wyvern Rider 1100/72, Sky Dive 180%; Sky Lancer 2900/170; Wyrm Lord 5600/310, stun 0.75 s), the
+kobolds to 300/26 and the Kobold Digger to 600/34; the Zealot, Dragon Priest, Hoard Keeper, Gold Warden,
+Treasurer, Dragon Breath and Kobold King rose. The sim ran before the last Dragon Breath and Kobold King
+buffs. `npm run match-model` was not run (another session's edits are in its file).

@@ -25,8 +25,8 @@ describe('sprite ramps (spec 0026)', () => {
     }
     expect(n).toBeGreaterThan(40);
     // the Barrow Host's grave green (spec 0050) made it 121; the Sultanate (spec 0114) 145; the Coven,
-    // the Legion and the Orc Warbands (specs 0115 to 0117) 160
-    expect(n).toBeLessThan(170);
+    // the Legion and the Orc Warbands (specs 0115 to 0117) 160; the Dragon Cult's ember (spec 0122) 172
+    expect(n).toBeLessThan(176);
   });
 
   it('build the team ramps around the team colours', () => {
@@ -123,12 +123,18 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     // A standing human about 44 tall (a spear or staff may rise above the head); riders and big
     // units (spec 0027) their own height. Canvases include headroom for raised weapons.
     // A four legged beast stands lower than a human.
-    // The Carnival's bear (spec 0119) is a boar redrawn; its lions are big cats, boar height.
+    // The Carnival's bear (spec 0119) is a boar redrawn; its lions are big cats, boar height; so are the
+    // Dragon Cult's dragons (spec 0122), long and low.
     const [lo, hi] =
-      def.unit.endsWith('_boar') || ['circus_lion', 'great_lion', 'circus_bear'].includes(def.unit)
+      def.unit.endsWith('_boar') ||
+      ['circus_lion', 'great_lion', 'circus_bear', 'dragon_whelp', 'drake', 'great_dragon'].includes(def.unit)
         ? [26, 42]
-        : def.unit.endsWith('_turret') || def.unit === 'oak_sapling' || def.unit === 'black_cat'
-          ? // The Tinkerer's machines (spec 0112) and the Coven's cat (spec 0115) are knee high to waist high.
+        : def.unit.endsWith('_turret') ||
+            def.unit === 'oak_sapling' ||
+            def.unit === 'black_cat' ||
+            def.unit === 'dragon_egg'
+          ? // The Tinkerer's machines (spec 0112), the Coven's cat (spec 0115) and the Cult's egg (spec 0122)
+            // are knee high to waist high.
             [20, 36]
           : def.size.h <= 74
             ? // A dwarf (spec 0112) stands shorter than a human.

@@ -483,6 +483,17 @@ class Battle {
     player: null,
     enemy: null,
   };
+  /**
+   * Each team's dragon egg (spec 0122): the egg, the dragon it hatches into and how much a member's cast
+   * feeds it; `dragon` once it hatched.
+   */
+  readonly eggs: Record<
+    Team,
+    { readonly unit: Unit; readonly hatch: UnitId; readonly feed: number; dragon: Unit | null } | null
+  > = {
+    player: null,
+    enemy: null,
+  };
   tick = 0;
   nextUid = 1;
   traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
@@ -691,6 +702,7 @@ class Battle {
       this.makeUnit(team, setup, false, index);
     }
     for (const team of ['player', 'enemy'] as const) this.placeCannon(team);
+    for (const team of ['player', 'enemy'] as const) this.placeEgg(team);
     for (const team of ['player', 'enemy'] as const)
       this.emit({
         type: 'traitsActive',
@@ -715,6 +727,77 @@ class Battle {
       this.cannons[team] = { unit, trait: a.trait, reload };
       return;
     }
+  }
+
+  /** The dragon egg (spec 0122): on the free cell of the team's half nearest the middle of its back row. */
+  placeEgg(team: Team): void {
+    for (const a of this.traits[team]) {
+      const spec = a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.egg : undefined;
+      if (!spec) continue;
+      const cell = cannonSpot(team, undefined, (x, y) =>
+        Boolean(this.grid.has(y * BOARD_W + x) || !placeable(this.terrainAt(x, y))),
+      );
+      if (!cell) return;
+      const unit = this.makeUnit(team, { def: spec.unit, items: [], cell }, true);
+      this.eggs[team] = { unit, hatch: spec.hatch, feed: spec.feed, dragon: null };
+      return;
+    }
+  }
+
+  /** Whether `u` is its team's dragon egg, still unhatched (spec 0122). */
+  isEgg(u: Unit): boolean {
+    return this.eggs[u.team]?.unit === u;
+  }
+
+  /** Feed the team's egg `amount` (spec 0122); full, it hatches at once. */
+  feedEgg(team: Team, amount: number): void {
+    const e = this.eggs[team];
+    if (!e || e.dragon || !e.unit.alive || amount <= 0) return;
+    const egg = e.unit;
+    this.setMana(egg, Math.min(egg.stats.maxMana, egg.mana + amount));
+    if (egg.mana >= egg.stats.maxMana) this.hatch(team);
+  }
+
+  /** A member's cast feeds the egg (spec 0122). */
+  feedFromCast(u: Unit): void {
+    const e = this.eggs[u.team];
+    if (e && u !== e.unit && u.def.faction === this.traitOfEgg(u.team)) this.feedEgg(u.team, e.feed);
+  }
+
+  /** The trait that brought the team's egg. */
+  traitOfEgg(team: Team): string | undefined {
+    for (const a of this.traits[team])
+      if (a.level >= 0 && this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.egg) return a.trait;
+    return undefined;
+  }
+
+  /**
+   * The egg hatches (spec 0122): it leaves the board, and its dragon stands in its cell, at full health, with
+   * every Dragon's Hoard on the team; then every ally hears `onEggHatch`.
+   */
+  hatch(team: Team): void {
+    const e = this.eggs[team];
+    if (!e || e.dragon || !e.unit.alive) return;
+    const egg = e.unit;
+    egg.alive = false;
+    this.grid.delete(cellKey(egg.cell));
+    this.emit({ type: 'unitDied', tick: this.tick, uid: egg.uid, killer: null, left: true });
+    for (const b of this.bombs.filter((x) => x.on === egg)) this.burstBomb(b);
+    let pct = 0;
+    for (const a of this.units)
+      if (a.alive && a.team === team && a.def.passive?.hoard)
+        pct += atLevel(a.def.passive.hoard.pct, a.level);
+    const bonus: StatMods | undefined = pct > 0 ? { pct: { maxHp: pct, attackDamage: pct } } : undefined;
+    const dragon = this.makeUnit(
+      team,
+      { def: e.hatch, items: [], cell: { ...egg.cell }, ...(bonus ? { bonus } : {}) },
+      true,
+    );
+    dragon.facing = egg.facing;
+    e.dragon = dragon;
+    this.fire(dragon, 'onBattleStart', { cause: 'item', depth: 1 });
+    for (const a of this.alliesOf(dragon))
+      if (a !== dragon) this.fire(a, 'onEggHatch', { cause: 'item', eventTarget: dragon, depth: 1 });
   }
 
   /** A trait member's cast brings its cannon's next shot sooner (spec 0112). */
@@ -1386,6 +1469,8 @@ class Battle {
   act(u: Unit): void {
     const t = this.tick;
     if (this.lifted(u) || this.down(u)) return;
+    // The egg only waits to hatch (spec 0122).
+    if (this.isEgg(u)) return;
     if (t < u.stunUntil || t < u.busyUntil) return;
     if (u.charge && this.chargeStep(u, u.charge)) return;
 
@@ -2081,6 +2166,7 @@ class Battle {
     this.runSteps(u, u.ability.steps, pc, firstTargets);
     this.burstHexes();
     this.hurryCannon(u);
+    this.feedFromCast(u);
     if (u.alive) this.fire(u, 'onCast', { cause: 'item', depth: 0 });
     this.teamCast(u);
   }
@@ -2107,6 +2193,7 @@ class Battle {
     this.runSteps(u, u.ability.steps, pc, firstTargets);
     this.burstHexes();
     this.hurryCannon(u);
+    this.feedFromCast(u);
     this.teamCast(u);
     if (!u.alive) return;
     this.fire(u, 'onCast', { cause: 'item', depth: 0 });
@@ -2453,6 +2540,24 @@ class Battle {
         }
         return best ? [best] : [];
       }
+      case 'mostMana': {
+        let best: Unit | null = null;
+        for (const c of pick(sel.team)) {
+          if (c === owner || c.stats.maxMana <= 0 || this.isEgg(c)) continue;
+          if (
+            !best ||
+            c.mana > best.mana ||
+            (c.mana === best.mana && cheb(owner.cell, c.cell) < cheb(owner.cell, best.cell))
+          )
+            best = c;
+        }
+        return best ? [best] : [];
+      }
+      case 'egg': {
+        const e = this.eggs[owner.team];
+        const u = e ? (e.dragon ?? e.unit) : null;
+        return u && u.alive ? [u] : [];
+      }
       case 'all':
         return sel.faction === undefined
           ? pool(sel.team)
@@ -2780,6 +2885,18 @@ class Battle {
       case 'transform':
         this.turnWolf(target, pc.depth);
         return 0;
+      case 'feedEgg':
+        this.feedEgg(owner.team, atLevel(e.amount, owner.level));
+        return 0;
+      case 'drainMana': {
+        const took = this.isEgg(target) ? 0 : Math.min(target.mana, atLevel(e.amount, owner.level));
+        if (took <= 0) return 0;
+        this.setMana(target, target.mana - took);
+        const egg = e.feed ? this.eggs[owner.team] : null;
+        if (egg?.dragon?.alive) this.gainMana(egg.dragon, took);
+        else if (egg) this.feedEgg(owner.team, took);
+        return 0;
+      }
       case 'knockback': {
         const cells = Math.round(atLevel(e.cells, owner.level));
         const from = target.cell;
@@ -4500,6 +4617,8 @@ class Battle {
 
   gainMana(u: Unit, amount: number): void {
     if (!u.alive || amount <= 0 || u.stats.maxMana <= 0) return;
+    // Only the Cult feeds the egg (spec 0122): blows and items don't.
+    if (this.isEgg(u)) return;
     this.setMana(u, Math.min(u.stats.maxMana, u.mana + amount));
   }
 
@@ -4533,6 +4652,7 @@ class Battle {
       if (trigger === 'onAllyAttacked') {
         if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
         if (r.te.allyRanged && !(pc.eventTarget && pc.eventTarget.stats.range > 1)) continue;
+        if (r.te.allyEgg && !(pc.eventTarget && this.isEgg(pc.eventTarget))) continue;
       }
       if (
         r.te.minDistance !== undefined &&

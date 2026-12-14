@@ -211,6 +211,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  cult: {
+    signature: 'Ember robes and hoard gold',
+    wears:
+      'Ember red robes and tabards over ash grey, hoard gold beads, horns and crowns; staffs, scaled shields, spears, bare fists. No fur pelt, no quiver, no bow.',
+    marks: [{ label: 'cult ember', test: wears('cult') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+      { label: 'a bow', test: (k) => k.weapon === 'bow' || k.weapon === 'xbow' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
@@ -241,6 +253,10 @@ export const HAND_DRAWN: ReadonlySet<string> = new Set([
   'legion_standard',
   'aquila_standard',
   'eagle_standard',
+  'dragon_egg',
+  'dragon_whelp',
+  'drake',
+  'great_dragon',
 ]);
 
 /**

@@ -1,0 +1,150 @@
+import { defineCharacter } from '../define';
+
+/** The top of the Hoard Keeper line (spec 0122): a hoard fit for a great dragon. */
+export default defineCharacter({
+  id: 'treasurer',
+  name: 'Treasurer',
+  faction: 'cult',
+  class: 'mystic',
+  styles: ['support'],
+  pool: 'player',
+  cost: 16,
+  unlocked: true,
+  looks: {
+    body: 'Mage',
+    props: ['1H_Wand', 'Mage_Cape'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: 'Spellcast_Shoot',
+      attack2: 'Spellcast_Raise',
+      attack3: 'Throw',
+      cast: 'Spellcast_Long',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 46,
+    accentHue: 40,
+    tone: 0.72,
+    gild: true,
+    color: '#a8321f',
+    height: 1.0,
+    projectile: 'orb',
+    feel: {
+      weight: 1.0,
+      impact: '#ffd27a',
+      debris: 'holy',
+    },
+    figure: {
+      build: {
+        head: 0.53,
+        legs: 1.8,
+        torso: 1.3,
+        arms: 1.05,
+        bulk: 1.3,
+        hips: 1.2,
+        hunch: 0.2,
+      },
+      head: {
+        shape: 'broad',
+        skin: '#dcb490',
+        nose: 'broad',
+        brow: 0.8,
+        jaw: 'heavy',
+        eyes: 'lens',
+        eyeColor: '#ffe080',
+        hair: 'long',
+        hairColor: '#e6e0d4',
+        beard: 'full',
+        headwear: 'mitre',
+        headwearColor: '#d2a43a',
+      },
+      garb: [
+        {
+          piece: 'robe',
+          color: '#4a4542',
+        },
+        {
+          piece: 'vials',
+          color: '#d2a43a',
+        },
+        {
+          piece: 'chains',
+          color: '#d2a43a',
+        },
+        {
+          piece: 'mantle',
+          color: '#a8321f',
+        },
+      ],
+    },
+  },
+  stats: {
+    maxHp: 4300,
+    armor: 26,
+    magicResist: 38,
+    moveSpeed: 1.8,
+    turnSpeed: 480,
+    attackDamage: 236,
+    attackSpeed: 0.75,
+    range: 3,
+    maxMana: 70,
+    startingMana: 30,
+  },
+  abilities: {
+    cast: {
+      id: 'tribute_treasurer',
+      name: 'Tribute',
+      headline: 'Takes their mana',
+      description:
+        'Tribute from the enemy with the most mana: [magic:{0.0}], and up to {0.1.amount} of its mana goes to the egg, or the dragon once hatched.',
+      steps: [
+        {
+          target: {
+            kind: 'mostMana',
+            team: 'enemies',
+          },
+          effects: [
+            {
+              type: 'damage',
+              damageType: 'magic',
+              amount: {
+                pct: {
+                  of: 'selfAttackDamage',
+                  value: 180,
+                },
+              },
+            },
+            {
+              type: 'drainMana',
+              amount: 40,
+              feed: true,
+            },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'dragons_hoard',
+      name: "Dragon's Hoard",
+      role: 'Gilds the dragon.',
+      headline: 'A richer dragon',
+      description:
+        'When the egg hatches, the dragon gets {hoard.pct}% more health and attack damage from his hoard.',
+      hoard: {
+        pct: 40,
+      },
+    },
+  },
+  upgrade: [],
+  lineEnds: true,
+  stars: 3,
+  rarity: 'unique',
+});

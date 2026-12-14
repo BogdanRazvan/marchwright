@@ -236,6 +236,18 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   blood_howl: { color: '#b02838', prop: null, mark: 'wave' },
   maul: { color: '#4a4e5e', prop: null, mark: 'crack' },
   alphas_roar: { color: '#d8a040', prop: null, mark: 'wave' },
+  // The Dragon Cult (spec 0122).
+  offering: { color: '#d2a43a', prop: null, mark: 'enso' },
+  wyrmshield: { color: '#a8321f', prop: null, mark: 'enso' },
+  dragons_breath: { color: '#e0561b', prop: null, mark: 'line' },
+  dig_up: { color: '#8a5a30', prop: null, mark: 'crack' },
+  tribute: { color: '#d2a43a', prop: null, mark: 'dashes' },
+  sky_dive: { color: '#a8321f', prop: null, mark: 'splat' },
+  flame_bite: { color: '#e0561b', prop: null, mark: 'slash' },
+  drake_breath: { color: '#e0561b', prop: null, mark: 'line' },
+  inferno: { color: '#c8302a', prop: null, mark: 'bloom' },
+  dragon_egg_idle: { color: '#a8321f', prop: null, mark: 'line' },
+  kobold_idle: { color: '#8a5a30', prop: null, mark: 'line' },
   // The Coven (spec 0115).
   wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
   scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },
@@ -291,6 +303,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   orcs: 'blood',
   circus: 'arcane',
   moonbound: 'nature',
+  cult: 'fire',
   robots: 'tech',
   rangers: 'nature',
 };
