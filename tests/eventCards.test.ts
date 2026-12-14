@@ -170,4 +170,17 @@ describe('a card says what you pay and what you get (2026-12-13)', () => {
     expect(l.gets).toEqual([]);
     expect(l.said).toBe(false);
   });
+
+  it('a fight with its own win and loss text (the Fighting Pit) shows no wound (2026-12-14)', () => {
+    const l = choiceLedger(
+      {
+        ...choice('Join the draft', [{ kind: 'fight', context: 'duel' }]),
+        reward: { gold: 4 },
+        risk: 'If you lose: your bet, and the purse pays only 2 gold',
+      },
+      names,
+    );
+    expect(l.loses).toEqual([]);
+    expect(l.wins).toEqual([]);
+  });
 });

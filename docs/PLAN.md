@@ -4458,3 +4458,10 @@ down (Wyvern Rider 1100/72, Sky Dive 180%; Sky Lancer 2900/170; Wyrm Lord 5600/3
 kobolds to 300/26 and the Kobold Digger to 600/34; the Zealot, Dragon Priest, Hoard Keeper, Gold Warden,
 Treasurer, Dragon Breath and Kobold King rose. The sim ran before the last Dragon Breath and Kobold King
 buffs. `npm run match-model` was not run (another session's edits are in its file).
+
+## Change: Fighting Pit card shows its real stakes (2026-12-14)
+
+The pit's "Join the draft" card said "If you lose: your unit is wounded", but the pit fights with drafted
+fighters: your own units stay out of it, and only the bet and the purse change. The card now shows
+"If you win: 4 gold" in green and "If you lose: your bet, and the purse pays only 2 gold" in red (the
+purse from `places.pit.purse`), and says your own units stay out of it.
