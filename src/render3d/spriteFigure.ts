@@ -57,12 +57,14 @@ interface Atlas {
   readonly cells: Readonly<Record<SpriteRole, readonly [number, number][]>>;
 }
 
-const atlases = new Map<string, Atlas>();
+/** Keyed by the def itself: a unit's other form (a Moonbound's wolf) shares its `unit` id but not its frames. */
+const atlases = new WeakMap<SpriteDef, Map<SpriteTeam, Atlas>>();
 
 /** Every composed frame of one def for one side, in one texture (built once, shared). */
 function atlasFor(def: SpriteDef, team: SpriteTeam): Atlas {
-  const key = `${def.unit}:${team}`;
-  const have = atlases.get(key);
+  const byTeam = atlases.get(def) ?? new Map<SpriteTeam, Atlas>();
+  atlases.set(def, byTeam);
+  const have = byTeam.get(team);
   if (have) return have;
   const { w, h } = def.size;
   const count = SPRITE_ROLES.reduce((n, r) => n + def.anims[r].frames.length, 0);
@@ -93,7 +95,7 @@ function atlasFor(def: SpriteDef, team: SpriteTeam): Atlas {
   texture.flipY = false;
   texture.needsUpdate = true;
   const atlas = { texture, cells };
-  atlases.set(key, atlas);
+  byTeam.set(team, atlas);
   return atlas;
 }
 

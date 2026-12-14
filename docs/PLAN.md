@@ -4380,3 +4380,7 @@ rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only:
 - **Werewolf hints on the men (same day):** every Moonbound's human head now has glowing eyes (amber, or
   the line's own eye colour) and one fang at the mouth, on top of the ears and manes the 2 and 3 star heads
   already had.
+
+- 2026-12-14 · The Moonbound: units never showed their werewolf in battle. The sprite texture cache was keyed by
+  `unit` id, which the wolf form shares with the man, so the swap reloaded the human texture. The cache is now keyed
+  by the sprite def; a test checks each line's wolf gets its own texture.

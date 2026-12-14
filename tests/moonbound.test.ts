@@ -4,6 +4,8 @@ import type { BattleResult, BattleUnitSetup } from '../src/core';
 import { composeFrame } from '../src/art/sprites/compose';
 import type { SpriteRole } from '../src/art/sprites/types';
 import { WOLF_FORMS } from '../src/art/sprites/units/moonbound';
+import { SPRITE_DEFS } from '../src/art/sprites';
+import { SpriteCard } from '../src/render3d/spriteFigure';
 import { ctx, eventsOf, setup, uidOf } from './helpers';
 
 /** The Moonbound (spec 0120): the wolf form, Moonrise, and each line's skill and passive, in battle. */
@@ -269,6 +271,18 @@ describe('the wolf sprites', () => {
         else expect(n >= 6 && n <= 10, `${id} ${name}: ${n}`).toBe(true);
         for (let i = 0; i < n; i++) expect(composeFrame(def, name as SpriteRole, i).w).toBe(def.size.w);
       }
+    }
+  });
+
+  it('a turned unit draws its wolf, not its man: the two forms share a unit id but not a texture', () => {
+    const tex = (c: SpriteCard) =>
+      (c.mesh.material as unknown as { uniforms: { tAtlas: { value: unknown } } }).uniforms.tAtlas.value;
+    for (const id of SIX) {
+      const man = new SpriteCard(SPRITE_DEFS[id]!, 'player');
+      const wolf = new SpriteCard(WOLF_FORMS[id]!, 'player');
+      expect(tex(wolf), id).not.toBe(tex(man));
+      man.dispose();
+      wolf.dispose();
     }
   });
 });
