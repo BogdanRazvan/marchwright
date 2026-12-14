@@ -469,6 +469,29 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Mirror Order (spec 0123): the first spell that hits each member comes back.
+  mirror: {
+    id: 'mirror',
+    kind: 'faction',
+    name: 'The Mirror Order',
+    blurb: 'Whatever you cast at us, you cast at yourself.',
+    thresholds: [
+      tier({
+        count: 3,
+        appliesTo: 'members',
+        description:
+          'Each member starts the fight with {mirror.charges} mirrors: each sends the next enemy skill that hits it back at the caster, at {mirror.pct}% of its damage.',
+        mirror: { charges: 3, pct: 250 },
+      }),
+      tier({
+        count: 5,
+        appliesTo: 'members',
+        description:
+          'Each member starts the fight with {mirror.charges} mirrors that send enemy skills back at {mirror.pct}% of their damage. Each member also copies the last skill an enemy cast and uses it as its next cast.',
+        mirror: { charges: 4, pct: 250, copy: true },
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',

@@ -58,6 +58,7 @@ import { ATMOSPHERE } from './atmosphere';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
 import { WOLF_FORMS } from '../art/sprites/units/moonbound';
+import type { SpriteDef } from '../art/sprites/types';
 import type { BattleEvent, BattleInput, BattleResult, TerrainKind, UnitDef } from '../core';
 import { BOARD_H, BOARD_W, HALF } from '../core';
 import {
@@ -515,6 +516,8 @@ const CSS = `
 `;
 
 const STATUS_COLOR: Record<string, string> = {
+  mirror: '#cfe4f5',
+  mimic: '#9fb8d8',
   stun: '#f1c94b',
   root: '#7fae4a',
   fire: '#f0803a',
@@ -3808,17 +3811,27 @@ export class BattleView3D {
    */
   private turnWolf(u: Unit, now: number, fx: boolean): void {
     const wolf = WOLF_FORMS[u.def.id];
-    if (u.sprite && wolf) {
-      const old = u.sprite;
-      u.group.remove(old.mesh, old.shadow);
-      old.dispose();
-      const card = new SpriteCard(wolf, u.team);
-      u.group.add(card.mesh, card.shadow);
-      u.sprite = card;
-    }
+    if (wolf) this.setSprite(u, wolf);
     if (!fx) return;
     const at = this.atGround(u.group.position.clone(), 0.06);
     this.fx.ring(at, 0.15, 0.9, MOON_COLOR, now, 0.5, 0.9);
+  }
+
+  /** Swap a sprite unit's card for `def`'s, in its own team colours (a wolf, a mimic's borrowed look). */
+  private setSprite(u: Unit, def: SpriteDef): void {
+    if (!u.sprite || u.sprite.def === def) return;
+    const old = u.sprite;
+    u.group.remove(old.mesh, old.shadow);
+    old.dispose();
+    const card = new SpriteCard(def, u.team);
+    u.group.add(card.mesh, card.shadow);
+    u.sprite = card;
+  }
+
+  /** Its own look again after a mimic (spec 0123): its wolf if it turned, else its sprite. */
+  private ownSprite(u: Unit): void {
+    const def = (u.statuses.has('wolf') ? WOLF_FORMS[u.def.id] : undefined) ?? SPRITE_DEFS[u.def.id];
+    if (def) this.setSprite(u, def);
   }
 
   private updateBars(u: Unit): void {
@@ -4472,6 +4485,14 @@ export class BattleView3D {
         if (e.stacks !== undefined) u.stacks.set(e.status, e.stacks);
         if (!CONTROL_STATUSES.has(e.status)) u.buffs.add(e.status);
         if (e.status === 'wolf' && fresh) this.turnWolf(u, now, fx);
+        // A mimic (spec 0123) wears the look of the unit it copies, the status's source.
+        if (e.status === 'mimic') {
+          const model = this.units.get(e.source);
+          const look = model ? SPRITE_DEFS[model.def.id] : undefined;
+          if (look) this.setSprite(u, look);
+          if (fx)
+            this.fx.ring(this.atGround(u.group.position.clone(), 0.06), 0.15, 0.9, '#cfe4f5', now, 0.4, 0.8);
+        }
         if (e.status === 'hex' && !u.hexRing) {
           u.hexRing = createHexRing(this.opts.ctx.config.ailments.hex.cap);
           u.group.add(u.hexRing.group);
@@ -4603,6 +4624,7 @@ export class BattleView3D {
         u.statuses.delete(e.status);
         u.stacks.delete(e.status);
         u.buffs.delete(e.status);
+        if (e.status === 'mimic') this.ownSprite(u);
         this.updateBars(u);
         // He digs up (spec 0112): earth flies where he comes out, the cell he was just moved to.
         if (e.status === 'tunnel' && fx)

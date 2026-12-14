@@ -4459,6 +4459,41 @@ kobolds to 300/26 and the Kobold Digger to 600/34; the Zealot, Dragon Priest, Ho
 Treasurer, Dragon Breath and Kobold King rose. The sim ran before the last Dragon Breath and Kobold King
 buffs. `npm run match-model` was not run (another session's edits are in its file).
 
+## Change: The Mirror Order, who send spells back (2026-12-14, spec 0123)
+
+A fourteenth faction, `mirror`, with six lines: Glass Novice (common, vanguard), Shard Thrower (common,
+marksman), Lens Grinder (rare, marksman), Silvered Sister (rare, mystic healer), Echo (unique, blade) and
+Kaleidoscope Child (legendary, mystic summoner of glass shards). The trait, **Reflection** (at least 3 / 5),
+gives each member 3 / 4 mirrors: each sends the next enemy skill that would hurt it back at the caster at 250%
+of its damage. At 5, members also copy the last enemy skill cast and use it as their next cast. New engine
+pieces: `TraitThreshold.mirror` (`charges`, `pct`, `copy`), the `mirror` and `mimic` effects, the `onReflect`
+trigger, `fromRanged` on `onDamaged`; the view wears the mimicked enemy's sprite.
+
+Balance, before (the game with the Dragon Cult, spec 0122) and after:
+
+| Check | Before | After |
+|---|---|---|
+| `sim --runs 500`, whole run | 19.2% | 14.2% (acts cleared, of those that reached them: 51.8 / 52.5 / 52.2%, before 52.4 / 58.4 / 62.7%) |
+| siege fights won (wall, courtyard, keep) | 86.3 / 92.4 / 77.1% | 83.9 / 89.4 / 78.5% |
+| The Mirror Order in the run pool | n/a | 186 runs, 15.6% won |
+| `factions`, mirror a slot | n/a | 3+: 3.2%, 5+: 3.6%, both ok (one mirror at 100%, the ideas page's "first spell": 0.9% / 1.6%) |
+| `factions`, thresholds out of budget | 8 | 8 (none of them the Mirror Order's) |
+| `power`, Mirror Order vs peers | n/a | all within ±0.25 (first draft: Kaleidoscope Child +1.45, Speculum +0.90, Glass Novice +0.67, Kaleidoscope +0.60, Mirror Monk +0.55, Echo −0.42, Lantern Lens −0.43) |
+| `evolutions` | all paths evenly matched | all paths evenly matched |
+| `stars` | 6 under the floor, 1 outlier, 0 rarity breaks | 6 under the floor (none Mirror), 1 outlier; every Mirror step over the floor (1★>2★ min +123%, 2★>3★ min +116%); rarity: the first draft's Glass Novice (−6%) and Mirror Monk (+61%) breaks fixed (Glass Novice now −40%), and one break left that the Mirror Order doesn't touch: 2★ common min (manhunter −31%) vs 2★ rare min (bhikkhu_monk −33%) |
+
+Silver Ward's mirrors made the Glass line strong: its shield came down to 8 / 10 / 12% and its health to
+600 / 1450 / 2700. The Kaleidoscope Child summons one shard a cast (not two), the shards came down to 300
+health, and the Child to 740 / 36 with 100 mana. The Lens, Echo and Saint lines rose a little. The whole-run rate fell 5 points: acts 2 and 3 got harder, likely Mirror enemy teams sending the bot's skills
+back at 250%; not retuned here (see the spec's follow-up). The sim ran before the last Glass Novice cut. `npm run
+match-model` was not run (another session's edits are in its file).
+
+Gate fixes: the 2★ break is closed by a Bhikkhu Monk buff (1330 / 91 to 1470 / 100 health and attack; power
+−33% to −26%, above Manhunter −29%). The Glass Novice came down again (600 / 46 to 530 / 42, power −37% to
+−41%) because it topped the 1★ rares (Blood Shaman −38%). Eleven Mirror skill lines were shortened to the
+150-character limit, the Kaleidoscope Child got a wand and spellbook (the Lens Grinder has the staff), and the
+pairwise sprite test's time limit rose from 20 to 120 s (the roster made it take ~40 s).
+
 ## Change: Fighting Pit card shows its real stakes (2026-12-14)
 
 The pit's "Join the draft" card said "If you lose: your unit is wounded", but the pit fights with drafted

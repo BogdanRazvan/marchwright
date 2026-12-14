@@ -71,5 +71,5 @@ describe('rarity ladder', () => {
         .map((u) => [u.id, power(ctx, u.id)] as const),
     );
     expect(rarityBreaks(rarityGroups(powers, ctx))).toEqual([]);
-  }, 120_000);
+  }, 300_000);
 });

@@ -257,6 +257,12 @@ export interface TraitThreshold {
    * `hatch`. Broken first, it never does.
    */
   readonly egg?: { readonly unit: UnitId; readonly hatch: UnitId; readonly feed: number };
+  /**
+   * The Mirror Order (spec 0123): each member starts the fight with `charges` mirrors; each sends the next enemy
+   * skill that would hurt it back at its caster, `pct` % of it (default 100). With `copy`, a member's next cast after an enemy's is that
+   * enemy's skill instead of its own.
+   */
+  readonly mirror?: { readonly charges: number; readonly pct?: number; readonly copy?: boolean };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 

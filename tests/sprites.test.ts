@@ -25,8 +25,8 @@ describe('sprite ramps (spec 0026)', () => {
     }
     expect(n).toBeGreaterThan(40);
     // the Barrow Host's grave green (spec 0050) made it 121; the Sultanate (spec 0114) 145; the Coven,
-    // the Legion and the Orc Warbands (specs 0115 to 0117) 160; the Dragon Cult's ember (spec 0122) 172
-    expect(n).toBeLessThan(176);
+    // the Legion and the Orc Warbands (specs 0115 to 0117) 160; the Dragon Cult's ember (spec 0122) 172; the Mirror Order's silver (spec 0123) 176
+    expect(n).toBeLessThan(180);
   });
 
   it('build the team ramps around the team colours', () => {
@@ -295,5 +295,5 @@ describe('sprites tell units apart', () => {
       }
     expect(close).toEqual([]);
     // Every pair of units: slow on a busy machine, and slower with each new unit.
-  }, 20_000);
+  }, 120_000);
 });

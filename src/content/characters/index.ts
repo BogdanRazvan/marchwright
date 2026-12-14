@@ -289,6 +289,25 @@ import dragonWhelp from './cult/dragon_whelp';
 import drake from './cult/drake';
 import greatDragon from './cult/great_dragon';
 import kobold from './cult/kobold';
+import glassNoviceUnit from './mirror/glass_novice';
+import mirrorMonkUnit from './mirror/mirror_monk';
+import speculumUnit from './mirror/speculum';
+import shardThrowerUnit from './mirror/shard_thrower';
+import glassArcherUnit from './mirror/glass_archer';
+import prismArcherUnit from './mirror/prism_archer';
+import lensGrinderUnit from './mirror/lens_grinder';
+import lanternLensUnit from './mirror/lantern_lens';
+import sunLensUnit from './mirror/sun_lens';
+import silveredSisterUnit from './mirror/silvered_sister';
+import mirrorSaintUnit from './mirror/mirror_saint';
+import lookingGlassAbbessUnit from './mirror/looking_glass_abbess';
+import echoUnit from './mirror/echo';
+import doppelUnit from './mirror/doppel';
+import perfectCopyUnit from './mirror/perfect_copy';
+import kaleidoscopeChildUnit from './mirror/kaleidoscope_child';
+import kaleidoscopeUnit from './mirror/kaleidoscope';
+import theShatteredOneUnit from './mirror/the_shattered_one';
+import glassShardUnit from './mirror/glass_shard';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -572,4 +591,23 @@ export const characters: readonly CharacterDef[] = [
   drake,
   greatDragon,
   kobold,
+  glassNoviceUnit,
+  mirrorMonkUnit,
+  speculumUnit,
+  shardThrowerUnit,
+  glassArcherUnit,
+  prismArcherUnit,
+  lensGrinderUnit,
+  lanternLensUnit,
+  sunLensUnit,
+  silveredSisterUnit,
+  mirrorSaintUnit,
+  lookingGlassAbbessUnit,
+  echoUnit,
+  doppelUnit,
+  perfectCopyUnit,
+  kaleidoscopeChildUnit,
+  kaleidoscopeUnit,
+  theShatteredOneUnit,
+  glassShardUnit,
 ];

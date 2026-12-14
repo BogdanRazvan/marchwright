@@ -248,6 +248,14 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   inferno: { color: '#c8302a', prop: null, mark: 'bloom' },
   dragon_egg_idle: { color: '#a8321f', prop: null, mark: 'line' },
   kobold_idle: { color: '#8a5a30', prop: null, mark: 'line' },
+  // The Mirror Order (spec 0123).
+  silver_ward: { color: '#a8c6dc', prop: null, mark: 'enso' },
+  shatter: { color: '#cfe4f5', prop: null, mark: 'crack' },
+  focus_beam: { color: '#f2d27a', prop: null, mark: 'line' },
+  twin_light: { color: '#e8f2fa', prop: null, mark: 'bloom' },
+  reflection: { color: '#6688a6', prop: null, mark: 'slash' },
+  kaleidoscope: { color: '#9fb8d8', prop: null, mark: 'dashes' },
+  shard_idle: { color: '#cfe4f5', prop: null, mark: 'line' },
   // The Coven (spec 0115).
   wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
   scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },
@@ -304,6 +312,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   circus: 'arcane',
   moonbound: 'nature',
   cult: 'fire',
+  mirror: 'arcane',
   robots: 'tech',
   rangers: 'nature',
 };

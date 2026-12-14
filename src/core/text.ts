@@ -123,6 +123,8 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'exchange':
     case 'transform':
     case 'feedEgg':
+    case 'mirror':
+    case 'mimic':
     case 'drainMana':
       return '';
   }

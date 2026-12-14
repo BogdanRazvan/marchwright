@@ -15,7 +15,7 @@ import {
 import type { BattleUid, Cell, ItemId, StatusId, TraitId, UnitId } from '../ids';
 import { createRng, type Rng } from '../rng';
 import { atLevel } from '../scalar';
-import type { StatMods, Stats } from '../stats';
+import type { StatKey, StatMods, Stats } from '../stats';
 import { type ActiveTrait, applyMods, baseStats, isRanged, teamTraits, traitEffectsFor } from '../units';
 import type {
   Battery,
@@ -138,6 +138,14 @@ interface Unit {
   readonly permMods: StatMods[];
   /** Turned into its wolf form this fight (spec 0120): range 1, never turns back. */
   wolf: boolean;
+  /** Mirrors left (spec 0123): each sends the next enemy skill that would hurt it back at the caster. */
+  mirror: number;
+  /** How much of a reflected skill goes back, in % (spec 0123: the trait tier's `mirror.pct`, else 100). */
+  mirrorPct: number;
+  /** Copies enemy casts (spec 0123, the Mirror Order's top tier). */
+  copyCasts: boolean;
+  /** The enemy skill its next cast copies (spec 0123), if any. */
+  copied: AbilityDef | null;
   readonly meleeLocked: boolean;
   /** Index in its team's setup list (spec 0059 step 4); absent for units made mid fight. */
   setup?: number | undefined;
@@ -703,6 +711,7 @@ class Battle {
     }
     for (const team of ['player', 'enemy'] as const) this.placeCannon(team);
     for (const team of ['player', 'enemy'] as const) this.placeEgg(team);
+    for (const team of ['player', 'enemy'] as const) this.armMirrors(team);
     for (const team of ['player', 'enemy'] as const)
       this.emit({
         type: 'traitsActive',
@@ -742,6 +751,42 @@ class Battle {
       this.eggs[team] = { unit, hatch: spec.hatch, feed: spec.feed, dragon: null };
       return;
     }
+  }
+
+  /** The Mirror Order (spec 0123): each member of a team with the trait starts with its mirrors. */
+  armMirrors(team: Team): void {
+    for (const a of this.traits[team]) {
+      const spec =
+        a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.mirror : undefined;
+      if (!spec) continue;
+      for (const u of this.units)
+        if (u.team === team && u.alive && u.def.faction === a.trait) {
+          if (spec.copy) u.copyCasts = true;
+          u.mirrorPct = spec.pct ?? 100;
+          this.addMirrors(u, spec.charges);
+        }
+    }
+  }
+
+  /** `n` more mirrors on `u` (spec 0123); the view shows the count. */
+  addMirrors(u: Unit, n: number): void {
+    if (!u.alive || n <= 0) return;
+    u.mirror += n;
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: u.uid,
+      status: 'mirror',
+      untilTick: null,
+      source: u.uid,
+      stacks: u.mirror,
+    });
+  }
+
+  /** After an enemy's cast, every unit of the other side that copies casts (spec 0123) holds that skill for its next. */
+  noteCast(u: Unit, ability: AbilityDef): void {
+    for (const a of this.units)
+      if (a.alive && a.copyCasts && a.team !== u.team && !this.isEgg(a)) a.copied = ability;
   }
 
   /** Whether `u` is its team's dragon egg, still unhatched (spec 0122). */
@@ -856,6 +901,10 @@ class Battle {
       base,
       permMods,
       wolf: false,
+      mirror: 0,
+      mirrorPct: 100,
+      copyCasts: false,
+      copied: null,
       meleeLocked,
       ...(index !== undefined ? { setup: index } : {}),
       stats,
@@ -2167,6 +2216,7 @@ class Battle {
     this.burstHexes();
     this.hurryCannon(u);
     this.feedFromCast(u);
+    this.noteCast(u, u.ability);
     if (u.alive) this.fire(u, 'onCast', { cause: 'item', depth: 0 });
     this.teamCast(u);
   }
@@ -2179,21 +2229,25 @@ class Battle {
     }
     u.busyUntil = t + this.sec(this.ctx.config.battle.castLockSec);
     const pc: ProcCtx = { cause: 'ability', depth: 0, castId: this.castSeq++ };
-    const first = u.ability.steps[0];
+    // A mirror's copy (spec 0123): the last enemy skill, once, in place of its own.
+    const ability = !echo && u.copied ? u.copied : u.ability;
+    if (!echo) u.copied = null;
+    const first = ability.steps[0];
     const firstTargets = first ? this.select(u, first.target, pc, []) : [];
     this.emit({
       type: 'abilityCast',
       tick: t,
       uid: u.uid,
-      ability: u.ability.id,
+      ability: ability.id,
       targets: firstTargets.map((x) => x.uid),
       echo,
     });
     this.reveal(u);
-    this.runSteps(u, u.ability.steps, pc, firstTargets);
+    this.runSteps(u, ability.steps, pc, firstTargets);
     this.burstHexes();
     this.hurryCannon(u);
     this.feedFromCast(u);
+    if (!echo) this.noteCast(u, ability);
     this.teamCast(u);
     if (!u.alive) return;
     this.fire(u, 'onCast', { cause: 'item', depth: 0 });
@@ -2884,6 +2938,12 @@ class Battle {
         return 0;
       case 'transform':
         this.turnWolf(target, pc.depth);
+        return 0;
+      case 'mirror':
+        this.addMirrors(target, Math.round(atLevel(e.charges, owner.level)));
+        return 0;
+      case 'mimic':
+        this.mimic(owner, target, atLevel(e.durationSec, owner.level));
         return 0;
       case 'feedEgg':
         this.feedEgg(owner.team, atLevel(e.amount, owner.level));
@@ -3664,6 +3724,25 @@ class Battle {
       });
   }
 
+  /**
+   * The owner becomes a copy of `target` for `sec` seconds (spec 0123): a `mimic` status, sourced from the target
+   * so the view can draw it, whose stats lift the owner's attack, speed and armor to the target's where higher.
+   */
+  mimic(owner: Unit, target: Unit, sec: number): void {
+    if (!owner.alive || !target.alive || owner === target) return;
+    const old = owner.statuses.find((s) => s.id === 'mimic');
+    if (old) {
+      this.removeStatus(owner, old);
+      this.recompute(owner);
+    }
+    const flat: Partial<Record<StatKey, number>> = {};
+    for (const k of ['attackDamage', 'attackSpeed', 'armor', 'magicResist'] as const) {
+      const gap = target.stats[k] - owner.stats[k];
+      if (gap > 0) flat[k] = gap;
+    }
+    this.applyBuff(target, owner, { id: 'mimic', durationSec: sec, stacking: 'refresh', stats: { flat } });
+  }
+
   /** The target fights for the owner's side for `sec` seconds, or until it dies when 0 (spec 0114). */
   charm(owner: Unit, target: Unit, sec: number): void {
     if (!target.alive || target.team === owner.team) return;
@@ -3781,6 +3860,37 @@ class Battle {
         this.die(target, src);
       }
       return { dealt: 0, dodged: false };
+    }
+    // A mirror (spec 0123): the next enemy skill that would hurt it goes back at its caster instead.
+    if (cause === 'ability' && src && src.team !== target.team && target.mirror > 0) {
+      target.mirror -= 1;
+      this.emit({
+        type: 'damage',
+        tick: t,
+        source: src.uid,
+        target: target.uid,
+        amount: 0,
+        absorbed: 0,
+        blocked: true,
+        damageType: type,
+        cause,
+        hp: Math.max(0, target.hp),
+      });
+      if (target.mirror > 0)
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: 'mirror',
+          untilTick: null,
+          source: target.uid,
+          stacks: target.mirror,
+        });
+      else this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'mirror' });
+      if (depth < MAX_DEPTH && src.alive)
+        this.damage(target, src, (raw * target.mirrorPct) / 100, type, 'reflect', depth + 1);
+      this.fire(target, 'onReflect', { cause: 'item', eventSource: src, depth: depth + 1 });
+      return { dealt: 0, dodged: true };
     }
     // Forest cover against ranged attacks (spec 0036), within the usual dodge cap.
     const cover =
@@ -4643,6 +4753,7 @@ class Battle {
         const want = r.te.damageFrom ?? 'any';
         if (want !== 'any' && want !== damageFrom) continue;
         if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
+        if (r.te.fromRanged && !(pc.eventSource && pc.eventSource.stats.range > 1)) continue;
       }
       if (trigger === 'onDodge' && r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1))
         continue;

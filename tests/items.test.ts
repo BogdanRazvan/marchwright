@@ -251,6 +251,7 @@ describe('faction bonuses', () => {
       'elves',
       'empire',
       'legion',
+      'mirror',
       'moonbound',
       'northmen',
       'orcs',

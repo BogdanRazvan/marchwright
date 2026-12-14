@@ -49,6 +49,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   moonbound: ['#b4c0dc', '#7884a8', '#4a5476', '#282e48'],
   /** The Dragon Cult (spec 0122): ember red robes over ash, theirs alone. */
   cult: ['#e0704a', '#a8321f', '#6a1e12', '#3a0e08'],
+  /** The Mirror Order (spec 0123): silvered glass blue habits, theirs alone. */
+  mirror: ['#e8f2fa', '#a8c6dc', '#6688a6', '#34485e'],
   /** The Orc Warbands (spec 0117): green orc skin, and the dried-blood hide every orc wears. */
   skinOrc: ['#9ab86a', '#6a8f45', '#435c2c'],
   orcHide: ['#c8604a', '#8a2a1a', '#5a1a10', '#300c08'],

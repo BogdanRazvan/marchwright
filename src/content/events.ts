@@ -20,6 +20,7 @@ const FACTIONS = new Set([
   'circus',
   'moonbound',
   'cult',
+  'mirror',
 ]);
 
 /** `count` units of a faction or class on the board. */
@@ -627,7 +628,8 @@ export const events: Record<string, EventDef> = {
     text: 'A cart of bubbling glass, and a woman with singed eyebrows who swears every vial is safe.',
     choices: [
       {
-        label: 'Drink the red vial: a 1 in 2 chance your units gain 15% attack damage, else you lose 10 health',
+        label:
+          'Drink the red vial: a 1 in 2 chance your units gain 15% attack damage, else you lose 10 health',
         result: 'Fire in your veins, and in your warband’s blades.',
         lostResult: 'You wake up an hour later, in a ditch, with a headache.',
         outcomes: [

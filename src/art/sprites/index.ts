@@ -290,6 +290,27 @@ import {
   wyvernRider,
   zealot,
 } from './units/cult';
+import {
+  doppel,
+  echo,
+  glassArcher,
+  glassNovice,
+  glassShard,
+  kaleidoscope,
+  kaleidoscopeChild,
+  lanternLens,
+  lensGrinder,
+  lookingGlassAbbess,
+  mirrorMonk,
+  mirrorSaint,
+  perfectCopy,
+  prismArcher,
+  shardThrower,
+  silveredSister,
+  speculum,
+  sunLens,
+  theShatteredOne,
+} from './units/mirror';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -570,6 +591,25 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   drake,
   great_dragon: greatDragon,
   kobold,
+  glass_novice: glassNovice,
+  mirror_monk: mirrorMonk,
+  speculum,
+  shard_thrower: shardThrower,
+  glass_archer: glassArcher,
+  prism_archer: prismArcher,
+  lens_grinder: lensGrinder,
+  lantern_lens: lanternLens,
+  sun_lens: sunLens,
+  silvered_sister: silveredSister,
+  mirror_saint: mirrorSaint,
+  looking_glass_abbess: lookingGlassAbbess,
+  echo,
+  doppel,
+  perfect_copy: perfectCopy,
+  kaleidoscope_child: kaleidoscopeChild,
+  kaleidoscope,
+  the_shattered_one: theShatteredOne,
+  glass_shard: glassShard,
 };
 
 /**

@@ -175,6 +175,12 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     ) +
     shape('path', 'd="M34 46L44 52L52 44L62 52L68 46"', darken(c, 0.3), 2) +
     shape('circle', 'cx="50" cy="66" r="6"', '#d2a43a', 1.5),
+  // The Mirror Order (spec 0123): a hand mirror, a crack across the glass.
+  mirror: (c) =>
+    shape('path', 'd="M44 64L56 64L58 92L42 92Z"', darken(c, 0.3), 2) +
+    shape('ellipse', 'cx="50" cy="38" rx="28" ry="32"', c, 2) +
+    shape('ellipse', 'cx="50" cy="38" rx="20" ry="24"', lighten(c, 0.6), 2) +
+    shape('path', 'd="M36 26L48 36L44 44L60 52"', darken(c, 0.4), 2),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

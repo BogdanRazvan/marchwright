@@ -223,6 +223,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  mirror: {
+    signature: 'Silvered glass habits',
+    wears:
+      'Silver glass blue habits over steel grey, mirror hoods and helms, gold trim at the top; mirror shields, bows of glass, lenses on staffs, twin blades. Glass folk have frost blue skin. No plate, no fur pelt, no quiver.',
+    marks: [{ label: 'mirror silver', test: wears('mirror') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'plate armour', test: (k) => k.build === 'plate' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
