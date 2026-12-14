@@ -4384,3 +4384,11 @@ rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only:
 - 2026-12-14 · The Moonbound: units never showed their werewolf in battle. The sprite texture cache was keyed by
   `unit` id, which the wolf form shares with the man, so the swap reloaded the human texture. The cache is now keyed
   by the sprite def; a test checks each line's wolf gets its own texture.
+
+- 2026-12-14 · The Moonbound: each line turns into a werewolf of its own, growing with its stars (all eighteen
+  had been one wolf in six coats). Hunters: lean grey stalkers with a leather hood scrap and quiver, the
+  Moonhunter hooded and white-muzzled. Farmhands: brown, in blue overalls and a straw hat, then a pelt, then the
+  Bloodmoon Beast a swollen red-maned brute. Runners: low (stout) tawny wolves with ears laid back. Seers: robed
+  silver wolves with a staff and a gold crescent on the brow. Brutes: black heavies on the wrestler frames,
+  the Moon Colossus a wolf twice the size. Alphas: black-maned, scarred, in plate, keeping their blades, the
+  Wolf King crowned.

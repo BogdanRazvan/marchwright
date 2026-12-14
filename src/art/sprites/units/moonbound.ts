@@ -467,84 +467,401 @@ export const wolfKing = humanoid({
 });
 
 // --- The werewolves (spec 0120) -----------------------------------------------------------------------
+//
+// Each line turns into a wolf of its own, and the wolf grows with the stars. Heads face right: `k l m` are
+// the face fur (the coat), `h i j` the mane, `e f g` a hood, hat or crown, `K` the glowing eye, `W` teeth
+// and scars, `o` the nose, `Y Z` gold.
 
-/**
- * A werewolf's head, facing right: ears up, a heavy brow over a glowing eye, a long snout with a dark
- * nose, the jaws open on two fangs.
- * `h i j` are the fur (light to dark), `K` the eye, `W` the teeth, `o` the nose.
- */
-const WEREWOLF_HEAD = `
-    ..j........j.....
-    .jhj......jhj....
-    .jhhj....jhhj....
-    .jhhhjiijjhhhj...
-    jhhhhhhhhhhhhj...
-    ihhhhhhhhjKjhhj..
-    ihhhhhhhhhhhhhhho
-    .ihhhhhhhhhiijjj.
-    .iihhhhhhjWjjWj..
-    ..iihhhhhhjjjjj..
-    ...iiiihhhhhh....
-    ....iiiihhhh.....
+/** The hunters: a lean grey stalker, tall ears and a long snout, a scrap of leather hood at the nape. */
+const HUNTER_WOLF = `
+    ....m.....m.......
+    ...mkm...mkm......
+    ...mkm..mkkm......
+    ...mkkmmkkkm......
+    ..ekkkkkkkkm......
+    .eekkkkkkmKmkm....
+    .efkkkkkkkkkkkkkko
+    .efgkkkkkkkllmmmm.
+    ..fgllkkkkmWmWm...
+    ..fgglllkkmmmm....
+    ...gglllkkk.......
+    ....g..llk........
   `;
 
+/** The Moonhunter's wolf: the hood pulled up between the ears, an old white muzzle. */
+const HOODED_WOLF = `
+    ....m.....m.......
+    ...mkm...mkm......
+    ..emkme.emkme.....
+    .eeffffffffffe....
+    .effkkkkkkmKmkm...
+    .efkkkkkkkkkkWWWWo
+    .efgkkkkkkkWWWWWW.
+    .efgllkkkkmWmWm...
+    ..fgglllkkWWWW....
+    ..fgggllkWWW......
+    ...ggg.llkW.......
+    ....g.............
+  `;
+
+/** The farmhand: a blunt, broad brown head, one ear bent, still under his straw hat. */
+const FARM_WOLF = `
+    ..........m.......
+    ...m.....mkm......
+    ..mkm...mkkm......
+    .effffffffffe.....
+    eeeeeeeeeeeeeee...
+    .mkkkkkkkmKmkm....
+    .mkkkkkkkkkkkkkko.
+    .mlkkkkkkkkkllmm..
+    .mllkkkkkmWmmWm...
+    ..mllkkkkkmmmm....
+    ...mmlllkkkk......
+    ....mmlllkk.......
+  `;
+
+/** The farmhand's later wolves: the hat is gone, a torn ear and a rough mane down the neck. */
+const RIPPER_WOLF = `
+    ...m......m.......
+    ..mkm....m.m......
+    ..mkkm..mkkm......
+    ..hkkkmmkkkm......
+    .hhkkkkkkkkm......
+    hhikkkkkkmKmkm....
+    hiikkkkkkkkkkkkko.
+    hiikkkkkkkkkllmm..
+    .hiilkkkkmWmmWm...
+    .hhiillkkkmmmm....
+    ..hhiilllkkk......
+    ...hhiilll........
+  `;
+
+/** The runners: ears laid flat back, a long low snout, built for the chase. */
+const RUNNER_WOLF = `
+    ..................
+    ..................
+    mm................
+    mkmm..............
+    .mkkmmmmm.........
+    ..mkkkkkkmm.......
+    .hkkkkkkmKmkkm....
+    hhkkkkkkkkkkkkkkko
+    hikkkkkkkkkkllmmm.
+    hiilkkkkkmWmWm....
+    .hiillkkkmmm......
+    ..hiilllkk........
+  `;
+
+/** The seers: a full ruff, and the moon's crescent in gold on the brow. */
+const SEER_WOLF = `
+    ...m.....m........
+    ..mkm...mkm.......
+    ..mkkm.mkkm.......
+    .hmkkkmkkkm.......
+    hhkkkYkkkkkm......
+    hikkYkkkkmKmkm....
+    hikkkYkkkkkkkkkko.
+    hiikkkkkkkkkllmm..
+    hhiikkkkkmWmmWm...
+    .hhiiikkkkmmmm....
+    .hhhiiiiikkk......
+    ..hhhiiii.........
+  `;
+
+/** The brutes: a massive square head, small ears, an underbite of fangs. */
+const BRUTE_WOLF = `
+    ..................
+    ..................
+    ...m......m.......
+    ..mkm....mkm......
+    .mkkkmmmmkkkm.....
+    mkkkkkkkkkkkkm....
+    mkkkkkkkkmKKmkm...
+    mkkkkkkkkkkkkkkkko
+    mlkkkkkkkkkkkkkkm.
+    mllkkkkkkWmWmWmm..
+    .mllkkkkkmmmmmm...
+    ..mmllllllll......
+  `;
+
+/** The alphas: a great black mane, a white scar across the eye. */
+const ALPHA_WOLF = `
+    ...h......h.......
+    ..hjh....hjh......
+    ..hjjh..hjjh......
+    .hhjjjhhjjjh......
+    hhjkkkkkkkkh......
+    hijkkkkkWmKmkm....
+    hijkkkkkkWkkkkkko.
+    hiijkkkkkkWkllmm..
+    hhiijkkkkmWmmWm...
+    hhhiijkkkkmmmm....
+    .hhhiiijjkkk......
+    ..hhhiiijj........
+  `;
+
+/** The Wolf King: the alpha's mane, a gold crown between the ears. */
+const KING_WOLF = `
+    ...h..Y.Y.Y.h.....
+    ..hjhYZYZYZhjh....
+    ..hjjYYYYYYjjh....
+    .hhjjjhhjjjjh.....
+    hhjkkkkkkkkkh.....
+    hijkkkkkWmKmkm....
+    hijkkkkkkWkkkkkko.
+    hiijkkkkkkWkllmm..
+    hhiijkkkkmWmmWm...
+    hhhiijkkkkmmmm....
+    .hhhiiijjkkk......
+    ..hhhiiijj........
+  `;
+
+interface Wolf {
+  readonly head: string;
+  readonly build: KitUnit['build'];
+  readonly weapon?: KitUnit['weapon'];
+  readonly back: Exclude<KitUnit['back'], undefined>;
+  readonly stout?: true;
+  readonly scale?: 2;
+  /** Fur on face and limbs. */
+  readonly coat: string;
+  /** The mane (`h i j`) and pelt. */
+  readonly mane: string;
+  /** Clothes still hanging on: legs, the garb and its trim. Fur where left out. */
+  readonly legs?: string;
+  readonly garb?: string;
+  readonly trim?: string;
+  /** The torso: plate on an alpha, fur otherwise. */
+  readonly armour?: string;
+  readonly headwear?: string;
+  readonly eyes: string;
+}
+
 /**
- * A Moonbound turned (spec 0120): an upright wolf-man in the line's coat, a mane over the shoulders,
- * fighting with bare claws. Built on the same figure kit as the man, so it stands as tall (taller, with
- * the ears) and moves with the same poses.
+ * A Moonbound turned (spec 0120): an upright wolf-man on the same figure kit as the man, so it moves with
+ * the same poses. It fights with bare claws unless its line keeps a weapon (the alphas).
  */
-function werewolf(unit: string, coat: string, mane: string, eyes: string): SpriteDef {
+function werewolf(unit: string, w: Wolf): SpriteDef {
   return humanoid({
     unit,
-    build: 'light',
-    weapon: 'hand',
-    back: 'pelt',
+    build: w.build,
+    weapon: w.weapon ?? 'hand',
+    back: w.back,
     style: 'melee',
-    head: WEREWOLF_HEAD,
+    head: w.head,
     headAt: [-1, -2],
+    ...(w.stout ? { stout: true as const } : {}),
+    ...(w.scale ? { scale: w.scale } : {}),
     colours: {
-      armour: coat,
-      legs: coat,
-      feet: coat,
-      garb: mane,
-      trim: mane,
-      skin: coat,
-      hair: coat,
-      heapHead: coat,
-      eyes,
+      armour: w.armour ?? w.coat,
+      legs: w.legs ?? w.coat,
+      feet: w.coat,
+      garb: w.garb ?? w.mane,
+      trim: w.trim ?? w.mane,
+      skin: w.coat,
+      hair: w.mane,
+      headwear: w.headwear ?? w.mane,
+      heapHead: w.coat,
+      eyes: w.eyes,
+      // A bare wrestler's belly is fur, not the team's colours: the team shows on the base disc.
+      ...(w.build.startsWith('sumo') ? { tabard: w.coat } : {}),
     },
   });
 }
 
-/** Each line's werewolf, by the unit that turns into it: one coat per line (spec 0120, AC-7). */
-const greyWolf = (u: string): SpriteDef => werewolf(u, 'stone', 'hairDark', 'frost');
-const brownWolf = (u: string): SpriteDef => werewolf(u, 'horseChestnut', 'hairDark', 'ember');
-const tawnyWolf = (u: string): SpriteDef => werewolf(u, 'camel', 'hairBrown', 'gold');
-const silverWolf = (u: string): SpriteDef => werewolf(u, 'horseGrey', 'stone', 'frost');
-const blackWolf = (u: string): SpriteDef => werewolf(u, 'darkSteel', 'night', 'frost');
-const alphaWolf = (u: string): SpriteDef => werewolf(u, 'horseDark', 'night', 'gold');
+/** Each line's werewolf, 1★ to 3★: its own head, frame and scraps, bigger and wilder at each star. */
+const WOLVES: Readonly<Record<string, Wolf>> = {
+  // The hunters: lean grey stalkers in leather, a quiver still strapped on.
+  cursed_hunter: {
+    head: HUNTER_WOLF,
+    build: 'light',
+    back: 'quiver',
+    coat: 'stone',
+    mane: 'hairDark',
+    garb: 'leather',
+    trim: 'leather',
+    headwear: 'leather',
+    eyes: 'frost',
+  },
+  silverbolt: {
+    head: HUNTER_WOLF,
+    build: 'light',
+    back: 'quiver',
+    coat: 'steel',
+    mane: 'stone',
+    garb: 'leather',
+    trim: 'frost',
+    headwear: 'frost',
+    eyes: 'frost',
+  },
+  moonhunter: {
+    head: HOODED_WOLF,
+    build: 'light',
+    back: 'cape',
+    coat: 'stone',
+    mane: 'hairDark',
+    garb: 'leather',
+    trim: 'frost',
+    headwear: 'leather',
+    eyes: 'frost',
+  },
+  // The farmhands: brown brutes bursting out of their blue overalls.
+  farmhand: {
+    head: FARM_WOLF,
+    build: 'light',
+    back: null,
+    coat: 'horseChestnut',
+    mane: 'hairDark',
+    legs: 'indigo',
+    garb: 'indigo',
+    headwear: 'hairBlond',
+    eyes: 'ember',
+  },
+  ripper: {
+    head: RIPPER_WOLF,
+    build: 'light',
+    back: 'pelt',
+    coat: 'horseChestnut',
+    mane: 'hairDark',
+    legs: 'indigo',
+    garb: 'indigo',
+    eyes: 'ember',
+  },
+  bloodmoon_beast: {
+    head: RIPPER_WOLF,
+    build: 'sumo2',
+    back: 'pelt',
+    coat: 'horseChestnut',
+    mane: 'crimson',
+    legs: 'indigo',
+    garb: 'crimson',
+    eyes: 'ember',
+  },
+  // The runners: low tawny wolves, ears flat back.
+  pack_runner: {
+    head: RUNNER_WOLF,
+    build: 'light',
+    back: null,
+    stout: true,
+    coat: 'camel',
+    mane: 'hairBrown',
+    garb: 'leather',
+    eyes: 'gold',
+  },
+  pack_stalker: {
+    head: RUNNER_WOLF,
+    build: 'light',
+    back: 'pelt',
+    stout: true,
+    coat: 'camel',
+    mane: 'hairBrown',
+    garb: 'leather',
+    eyes: 'gold',
+  },
+  packlord: {
+    head: RUNNER_WOLF,
+    build: 'light',
+    back: 'cape',
+    stout: true,
+    coat: 'sand',
+    mane: 'hairBrown',
+    garb: 'leather',
+    eyes: 'gold',
+  },
+  // The seers: silver wolves still robed, the moon on the brow, a staff in the paw.
+  moon_priestess: {
+    head: SEER_WOLF,
+    build: 'robe',
+    weapon: 'staff',
+    back: null,
+    coat: 'horseGrey',
+    mane: 'linen',
+    garb: 'moonbound',
+    trim: 'gold',
+    eyes: 'frost',
+  },
+  howling_seer: {
+    head: SEER_WOLF,
+    build: 'robe',
+    weapon: 'staff',
+    back: 'pelt',
+    coat: 'horseGrey',
+    mane: 'linen',
+    garb: 'moonbound',
+    trim: 'gold',
+    eyes: 'frost',
+  },
+  voice_of_the_moon: {
+    head: SEER_WOLF,
+    build: 'robe',
+    back: 'cape',
+    coat: 'white',
+    mane: 'linen',
+    garb: 'night',
+    trim: 'gold',
+    eyes: 'gold',
+  },
+  // The brutes: huge black heavies, broader at each star; the Colossus twice the size.
+  hulking_brute: {
+    head: BRUTE_WOLF,
+    build: 'sumo',
+    back: null,
+    coat: 'darkSteel',
+    mane: 'night',
+    eyes: 'frost',
+  },
+  ironhide: {
+    head: BRUTE_WOLF,
+    build: 'sumo3',
+    back: null,
+    coat: 'darkSteel',
+    mane: 'night',
+    trim: 'steel',
+    eyes: 'frost',
+  },
+  moon_colossus: {
+    head: BRUTE_WOLF,
+    build: 'light',
+    back: 'pelt',
+    scale: 2,
+    coat: 'darkSteel',
+    mane: 'night',
+    eyes: 'frost',
+  },
+  // The alphas: black-maned, scarred, in war gear, the only wolves that keep their blades.
+  alpha: {
+    head: ALPHA_WOLF,
+    build: 'plate',
+    weapon: 'gsword',
+    back: 'cape',
+    coat: 'horseDark',
+    mane: 'night',
+    armour: 'darkSteel',
+    eyes: 'gold',
+  },
+  elder_alpha: {
+    head: ALPHA_WOLF,
+    build: 'plate',
+    weapon: 'axe2h',
+    back: 'cape',
+    coat: 'hairGrey',
+    mane: 'night',
+    armour: 'darkSteel',
+    eyes: 'gold',
+  },
+  wolf_king: {
+    head: KING_WOLF,
+    build: 'plate',
+    weapon: 'gsword',
+    back: 'cape',
+    coat: 'horseDark',
+    mane: 'night',
+    armour: 'darkSteel',
+    trim: 'gold',
+    eyes: 'gold',
+  },
+};
 
 export const WOLF_FORMS: Readonly<Record<string, SpriteDef>> = Object.fromEntries(
-  (
-    [
-      ['cursed_hunter', greyWolf],
-      ['silverbolt', greyWolf],
-      ['moonhunter', greyWolf],
-      ['farmhand', brownWolf],
-      ['ripper', brownWolf],
-      ['bloodmoon_beast', brownWolf],
-      ['pack_runner', tawnyWolf],
-      ['pack_stalker', tawnyWolf],
-      ['packlord', tawnyWolf],
-      ['moon_priestess', silverWolf],
-      ['howling_seer', silverWolf],
-      ['voice_of_the_moon', silverWolf],
-      ['hulking_brute', blackWolf],
-      ['ironhide', blackWolf],
-      ['moon_colossus', blackWolf],
-      ['alpha', alphaWolf],
-      ['elder_alpha', alphaWolf],
-      ['wolf_king', alphaWolf],
-    ] as const
-  ).map(([unit, make]) => [unit, make(unit)]),
+  Object.entries(WOLVES).map(([unit, w]) => [unit, werewolf(unit, w)]),
 );
