@@ -32,8 +32,8 @@ does well (dodges, stuns, crits) or hands out mana. Shapes in use: 2/4, exactly 
   (tier 2); summons don't count.
 - **AC-2**: While active, each dodge by a Carnival unit, each stun a Carnival unit (or its summon) puts on an
   enemy, and each critical hit a Carnival unit lands adds 1 to its team's crowd meter. At the tier's
-  `need` (tier 1: 12, tier 2: 8) the meter empties and every living Carnival unit of the team gets an
-  encore: its mana fills.
+  `need` (5 at both tiers) the meter empties and every living Carnival unit of the team gets an
+  encore: its mana fills. Performers also dodge and crit 8% more.
 - **AC-3**: Each encore shows on every performer it reaches (an `encore` status), and the meter's count
   is reported as it fills (an `applause` status with the count).
 - **AC-4**: The six lines below work as written in a battle, each star keeping its earlier twists
@@ -75,7 +75,7 @@ shared.
 | Applause rule | `TraitThreshold.applause` (`src/core/defs.ts`) | `need`: meter size |
 | Meter | `simulate.ts`, `applauseRule` and `applause` per team | added at dodge, crit, stun; encore at `need` |
 | Exchange | new effect `exchange` | the target (an enemy) trades cells with the owner's front-most ally |
-| Carnival trait | `traits.ts`, id `circus`, `kind: 'faction'` | 2+ (need 12), 5+ (need 8) |
+| Carnival trait | `traits.ts`, id `circus`, `kind: 'faction'` | 2+ (need 5), 5+ (need 5), dodge and crit stats |
 | Units | `src/content/characters/circus/*.ts` × 18, plus 3 summons | `faction: 'circus'` |
 
 ### The roster
@@ -95,7 +95,7 @@ Each star keeps its line's skill and passive and adds the twist shown.
 **diamond-checked harlequin garb** (red and cream) plus a **top hat or jester cap** at the top of the line.
 Colour: carnival red with cream and gold.
 
-**Critical test scenarios**: 1 Carnival unit gives no meter, 2 give need 12, 5 give need 8 (AC-1); a
+**Critical test scenarios**: 1 Carnival unit gives no meter, 2 and 5 give need 5 (AC-1); a
 dodge, a crit and a stun each add 1, and the meter at `need` fills every performer's mana and empties
 (AC-2); both sides keep their own meter (AC-10); every skill and twist (AC-4); exchange trades the two
 cells and skips bosses.
@@ -119,7 +119,10 @@ run); mana refills make cast-heavy units swingy.
 
 ## Follow-up
 
-- [ ] Assumed: trait shape 2+ and 5+ (atLeast), meter need 12 and 8; numbers then tuned with `factions`.
+- [ ] Assumed: trait shape 2+ and 5+ (atLeast). The meter alone measured 0% a slot at tier 1, so both tiers
+  also give performers dodge and crit; tuned with `factions` to need 5 and +8%/+8% at both tiers (3.1% and 5.5% a slot). Five performers
+  fill the meter faster, which is the whole 5+ step: any extra (need 4, +1% crit) measured over the band,
+  and only the active tier applies, so a 5+ tier with smaller stats would read as a loss.
 - [ ] Assumed: the encore reaches Carnival units only (not the whole team), summons included.
 - [ ] Assumed: a stun counts once per stun effect that lands on an enemy (a longer stun that replaces a
   shorter one counts; one that changes nothing does not); a blocked or missed attack is not a dodge.
@@ -131,4 +134,14 @@ run); mana refills make cast-heavy units swingy.
   existing `burst` ailment rule), not a separate blast.
 - [ ] Assumed: unit stats come from cost peers at build time (costs 1/4/12 common, 2/6/16 rare, 3/6/16
   unique, 4/8/20 legendary).
+- [ ] Assumed: the lion, great lion and bear sprites are recoloured boars (`boar()` in `elf_beasts.ts`), as
+  no cat or bear sprite exists.
+- [ ] Assumed: weapons other factions own (Empire's daggers, wands, sumo build) are swapped: bare hands for
+  jugglers, strongmen and fire eaters, swords for acrobats, spear (staff at 2★) for tamers, staff for
+  ringmasters.
+- [ ] Assumed: the 2★ and 3★ Ringmaster shield goes to allies around the newcomer; the 3★ also stuns enemies
+  around it.
+- [ ] Assumed: the 2★ and 3★ Fire Breath knockback is 1 cell.
+- [ ] Assumed: the Ringmaster line steps were opened by lowering the 1★ and 2★ (1200/62 and 2150/102 health and
+  attack) after `stars` flagged the 3★ at +76% over the 2★, under the floor.
 - [ ] Skipped: `npm run match-model` (its file holds someone else's uncommitted edits).

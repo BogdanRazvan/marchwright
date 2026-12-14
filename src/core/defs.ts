@@ -228,6 +228,12 @@ export interface TraitThreshold {
     readonly burst?: { readonly maxHpPct: number; readonly bossMult: number };
     readonly spread?: { readonly stacks: number; readonly radius: number };
   };
+  /**
+   * Applause (spec 0119, the Grand Carnival): each dodge by a member, each stun a member (or its summon)
+   * puts on an enemy and each critical hit a member lands adds 1 to the team's crowd meter. At `need` the
+   * meter empties and every living member's mana fills (an encore).
+   */
+  readonly applause?: { readonly need: number };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 

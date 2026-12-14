@@ -441,6 +441,9 @@ class Battle {
     player: null,
     enemy: null,
   };
+  /** Applause per team (spec 0119): the tier's rule, the trait whose members perform, and the meter. */
+  readonly applauseRule: Record<Team, { trait: string; need: number } | null> = { player: null, enemy: null };
+  readonly applause: Record<Team, number> = { player: 0, enemy: 0 };
   private castSeq = 0;
   /** `castId:uid` pairs already hexed, so a cast hexes each enemy once. */
   private readonly hexSeen = new Set<string>();
@@ -656,6 +659,8 @@ class Battle {
         // The hex (spec 0115): only the tier met, so an even Coven count hexes nothing.
         const hex = a.level >= 0 ? ix.db.traits[a.trait]?.thresholds[a.level]?.hex : undefined;
         if (hex) this.hexRule[team] = { trait: a.trait, rule: hex };
+        const clap = a.level >= 0 ? ix.db.traits[a.trait]?.thresholds[a.level]?.applause : undefined;
+        if (clap) this.applauseRule[team] = { trait: a.trait, need: clap.need };
         const th = a.level >= 0 ? ix.db.traits[a.trait]?.thresholds[a.level] : undefined;
         for (const te of [...(th?.triggers ?? []), ...(th?.memberTriggers ?? [])])
           for (const step of te.steps)
@@ -2607,6 +2612,7 @@ class Battle {
             untilTick: until,
             source: owner.uid,
           });
+          if (target.team !== owner.team) this.clap(owner);
         }
         return 0;
       }
@@ -2665,6 +2671,9 @@ class Battle {
         return 0;
       case 'swap':
         this.swap(owner, target);
+        return 0;
+      case 'exchange':
+        this.exchange(owner, target);
         return 0;
       case 'formUp':
         if (owner.alive) this.formUp(owner);
@@ -2931,6 +2940,72 @@ class Battle {
     this.grid.delete(cellKey(b));
     this.hop(owner, b);
     this.hop(target, a);
+  }
+
+  /**
+   * Change of Act (spec 0119): the enemy `target` trades cells with the owner's ally nearest any enemy
+   * (never the owner), ties by unit id. Bosses, statues and units underground stay.
+   */
+  exchange(owner: Unit, target: Unit): void {
+    if (!owner.alive || !target.alive || target.team === owner.team || target.tunnel) return;
+    if (this.bossIds.has(target.def.id) || target.stats.hitsToBreak > 0) return;
+    const foes = this.units.filter((o) => o.alive && o.team !== owner.team);
+    const front = (u: Unit): number => Math.min(...foes.map((o) => cheb(o.cell, u.cell)));
+    const ally = this.alliesOf(owner)
+      .filter((u) => u !== owner && !u.tunnel && u.stats.hitsToBreak <= 0)
+      .sort((a, b) => front(a) - front(b) || a.uid - b.uid)[0];
+    if (!ally) return;
+    const a = ally.cell;
+    const b = target.cell;
+    this.grid.delete(cellKey(a));
+    this.grid.delete(cellKey(b));
+    this.hop(ally, b);
+    this.hop(target, a);
+    // Both start the new act on a clean slate: whoever they fought is now across the board.
+    ally.target = null;
+    target.target = null;
+  }
+
+  /**
+   * Applause (spec 0119): a performer of a team with the rule dodged, stunned an enemy or crit. Summons count
+   * through their maker's faction. At the rule's `need` every living performer's mana fills.
+   */
+  clap(u: Unit): void {
+    const rule = this.applauseRule[u.team];
+    if (!rule) return;
+    const faction = u.def.faction === rule.trait ? rule.trait : u.maker?.def.faction;
+    if (faction !== rule.trait) return;
+    const team = u.team;
+    const n = this.applause[team] + 1;
+    const performers = this.units.filter((o) => o.alive && o.team === team && o.def.faction === rule.trait);
+    if (n < rule.need) {
+      this.applause[team] = n;
+      for (const p of performers)
+        this.emit({
+          type: 'statusApplied',
+          tick: this.tick,
+          uid: p.uid,
+          status: 'applause',
+          untilTick: null,
+          source: u.uid,
+          stacks: n,
+          cap: rule.need,
+        });
+      return;
+    }
+    this.applause[team] = 0;
+    for (const p of performers) {
+      this.emit({ type: 'statusEnded', tick: this.tick, uid: p.uid, status: 'applause' });
+      this.emit({
+        type: 'statusApplied',
+        tick: this.tick,
+        uid: p.uid,
+        status: 'encore',
+        untilTick: this.tick + this.sec(1),
+        source: u.uid,
+      });
+      if (p.stats.maxMana > 0) this.gainMana(p, p.stats.maxMana);
+    }
   }
 
   /** Form Testudo (spec 0116): the owner's faction closes in around it, nearest first. */
@@ -3516,6 +3591,7 @@ class Battle {
     const dodge = cover > 0 ? Math.min(0.75, dodgeBase + cover) : dodgeBase;
     if (cause === 'attack' && src && dodge > 0 && this.rng.chance(dodge)) {
       this.emit({ type: 'dodge', tick: t, uid: target.uid, attacker: src.uid });
+      this.clap(target);
       this.fire(target, 'onDodge', { cause: 'item', eventSource: src, depth: depth + 1 });
       return { dealt: 0, dodged: true };
     }
@@ -3575,6 +3651,7 @@ class Battle {
       if (src && src.stats.critChance > 0 && this.rng.chance(src.stats.critChance)) {
         rolled *= src.stats.critDamage;
         crit = true;
+        if (src.team !== target.team) this.clap(src);
       }
     }
     // Shatter (spec 0048): attacks and abilities hit a chilled enemy harder.

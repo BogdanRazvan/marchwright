@@ -123,7 +123,8 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     // A standing human about 44 tall (a spear or staff may rise above the head); riders and big
     // units (spec 0027) their own height. Canvases include headroom for raised weapons.
     // A four legged beast stands lower than a human.
-    const [lo, hi] = def.unit.endsWith('_boar')
+    // The Carnival's lion, great lion and bear (spec 0119) are boars redrawn.
+    const [lo, hi] = def.unit.endsWith('_boar') || ['circus_lion', 'great_lion', 'circus_bear'].includes(def.unit)
       ? [26, 42]
       : def.unit.endsWith('_turret') || def.unit === 'oak_sapling' || def.unit === 'black_cat'
         ? // The Tinkerer's machines (spec 0112) and the Coven's cat (spec 0115) are knee high to waist high.

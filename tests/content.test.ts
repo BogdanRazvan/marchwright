@@ -34,14 +34,16 @@ describe('content', () => {
     expect(per('coven')).toBe(5);
     // The Legion (spec 0116) and the Orc Warbands (spec 0117): six lines each.
     expect([per('legion'), per('orcs')]).toEqual([6, 6]);
-    expect(commons).toHaveLength(63);
+    // The Grand Carnival (spec 0119): six lines.
+    expect(per('circus')).toBe(6);
+    expect(commons).toHaveLength(69);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(commons.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(10);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(11);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
@@ -59,6 +61,7 @@ describe('content', () => {
         'coven',
         'legion',
         'orcs',
+        'circus',
       ].includes(u.faction);
       const top = oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);

@@ -120,6 +120,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'dropTarget':
     case 'stealBuffs':
     case 'reposition':
+    case 'exchange':
       return '';
   }
 }

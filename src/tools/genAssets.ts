@@ -146,6 +146,13 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('circle', 'cx="40" cy="46" r="5"', darken(c, 0.5), 1) +
     shape('circle', 'cx="60" cy="46" r="5"', darken(c, 0.5), 1) +
     shape('path', 'd="M38 62L34 74M62 62L66 74"', lighten(c, 0.7), 3),
+  // The Grand Carnival (spec 0119): a striped big top under a pennant.
+  circus: (c) =>
+    shape('path', 'd="M50 10V22"', darken(c, 0.3), 3) +
+    shape('polygon', 'points="50,10 70,15 50,20"', lighten(c, 0.4), 1.5) +
+    shape('path', 'd="M10 86L50 22L90 86Z"', lighten(c, 0.6), 2) +
+    shape('path', 'd="M50 22L26 86H40ZM50 22L60 86H74Z"', c, 1.5) +
+    shape('path', 'd="M42 86C42 70 58 70 58 86Z"', darken(c, 0.45), 1.5),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

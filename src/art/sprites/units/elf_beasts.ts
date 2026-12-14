@@ -109,7 +109,7 @@ const ROOM = 8;
  * A boar grown heavier: `grow` more rows of flank, and a ridge of spines `spines` high on its back.
  * The added height lifts everything but the legs.
  */
-function boar(unit: string, keys: Keys, grow: number, spines: number): SpriteDef {
+export function boar(unit: string, keys: Keys, grow: number, spines: number): SpriteDef {
   const body = (p: SpritePart): SpritePart => {
     const w = p.rows[0]?.length ?? 0;
     const belly = 12;

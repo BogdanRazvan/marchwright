@@ -187,6 +187,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  circus: {
+    signature: 'Harlequin rose and gold braid',
+    wears:
+      'Rose red and cream motley, gold braid and sashes, painted faces, pointed caps, top hats for the tamers and the ringmaster, knives, wands and whips. No plate, no fur, no quiver.',
+    marks: [{ label: 'carnival rose', test: wears('circus') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'plate armour', test: (k) => k.build === 'plate' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
@@ -201,6 +213,9 @@ export const HAND_DRAWN: ReadonlySet<string> = new Set([
   'oak_sapling',
   'tusked_boar',
   'dire_boar',
+  'circus_lion',
+  'great_lion',
+  'circus_bear',
   'great_stag',
   'dwarf_cannon',
   'steam_knight',

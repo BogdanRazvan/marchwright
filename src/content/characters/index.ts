@@ -227,6 +227,27 @@ import mountainhide from './orcs/mountainhide';
 import chieftain from './orcs/chieftain';
 import warlord from './orcs/warlord';
 import bloodking from './orcs/bloodking';
+import juggler from './circus/juggler';
+import knifeJuggler from './circus/knife_juggler';
+import masterOfBlades from './circus/master_of_blades';
+import strongman from './circus/strongman';
+import ironStrongman from './circus/iron_strongman';
+import titanOfTheRing from './circus/titan_of_the_ring';
+import acrobat from './circus/acrobat';
+import trapezeArtist from './circus/trapeze_artist';
+import flyingStar from './circus/flying_star';
+import fireEater from './circus/fire_eater';
+import flamebreather from './circus/flamebreather';
+import infernoShowman from './circus/inferno_showman';
+import lionTamer from './circus/lion_tamer';
+import beastTamer from './circus/beast_tamer';
+import masterOfBeasts from './circus/master_of_beasts';
+import ringmaster from './circus/ringmaster';
+import grandRingmaster from './circus/grand_ringmaster';
+import masterOfCeremonies from './circus/master_of_ceremonies';
+import circusLion from './circus/circus_lion';
+import greatLion from './circus/great_lion';
+import circusBear from './circus/circus_bear';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -448,4 +469,25 @@ export const characters: readonly CharacterDef[] = [
   chieftain,
   warlord,
   bloodking,
+  juggler,
+  knifeJuggler,
+  masterOfBlades,
+  strongman,
+  ironStrongman,
+  titanOfTheRing,
+  acrobat,
+  trapezeArtist,
+  flyingStar,
+  fireEater,
+  flamebreather,
+  infernoShowman,
+  lionTamer,
+  beastTamer,
+  masterOfBeasts,
+  ringmaster,
+  grandRingmaster,
+  masterOfCeremonies,
+  circusLion,
+  greatLion,
+  circusBear,
 ];

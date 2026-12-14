@@ -363,6 +363,31 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Grand Carnival (spec 0119): every dodge, stun and crit fills the crowd's meter; a full one is an encore.
+  circus: {
+    id: 'circus',
+    kind: 'faction',
+    name: 'The Grand Carnival',
+    blurb: 'Every trick wins the crowd, and the crowd calls them back for more.',
+    thresholds: [
+      tier({
+        count: 2,
+        appliesTo: 'members',
+        description:
+          'Applause: each dodge, stun or critical hit by a performer fills the crowd by 1. At {applause.need} every performer gets an encore: a full mana bar. Performers dodge {stats.flat.dodgeChance%} and crit {stats.flat.critChance%} more.',
+        applause: { need: 5 },
+        stats: { flat: { dodgeChance: 0.08, critChance: 0.08 } },
+      }),
+      tier({
+        count: 5,
+        appliesTo: 'members',
+        description:
+          'Applause: each dodge, stun or critical hit by a performer fills the crowd by 1. At {applause.need} every performer gets an encore: a full mana bar. Performers dodge {stats.flat.dodgeChance%} and crit {stats.flat.critChance%} more.',
+        applause: { need: 5 },
+        stats: { flat: { dodgeChance: 0.08, critChance: 0.08 } },
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',

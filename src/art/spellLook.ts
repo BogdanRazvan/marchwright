@@ -212,6 +212,16 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   horde_charge: { color: '#c8302a', prop: null, mark: 'splat' },
   blood_totem_idle: { color: '#8a2a1a', prop: null, mark: 'line' },
   skull_totem_idle: { color: '#8a2a1a', prop: null, mark: 'line' },
+  // The Grand Carnival (spec 0119).
+  knife_cascade: { color: '#d0345a', prop: null, mark: 'dashes' },
+  human_cannonball: { color: '#b8283a', prop: null, mark: 'splat' },
+  somersault: { color: '#e0508a', prop: null, mark: 'slash' },
+  fire_breath: { color: '#e0561b', prop: null, mark: 'line' },
+  whip_crack: { color: '#c8302a', prop: null, mark: 'slash' },
+  change_of_act: { color: '#d0345a', prop: null, mark: 'enso' },
+  circus_lion_claws: { color: '#d8a040', prop: null, mark: 'slash' },
+  great_lion_claws: { color: '#c89030', prop: null, mark: 'slash' },
+  circus_bear_claws: { color: '#6a4228', prop: null, mark: 'slash' },
   // The Coven (spec 0115).
   wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
   scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },
@@ -265,6 +275,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   coven: 'shadow',
   legion: 'holy',
   orcs: 'blood',
+  circus: 'arcane',
   robots: 'tech',
   rangers: 'nature',
 };

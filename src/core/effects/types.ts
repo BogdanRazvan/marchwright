@@ -341,6 +341,11 @@ export type Effect =
    * never next to it, attacking on the way (Camel Archer's Hit and Run). Not while rooted.
    */
   | { readonly type: 'reposition' }
+  /**
+   * Change of Act (spec 0119, the Ringmaster): the target, an enemy, trades cells with the owner's ally
+   * (never the owner) nearest any enemy, ties by unit id. Bosses and statues don't move.
+   */
+  | { readonly type: 'exchange' }
   /** Entangle: the target cannot move (it can still attack and cast). */
   | { readonly type: 'root'; readonly durationSec: Scalar }
   /** Enemies cannot pick the target until it expires or the target lands a basic attack. */

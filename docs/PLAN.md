@@ -4303,3 +4303,33 @@ one. A fight card whose prize is fully named drops its detail line; a gamble kee
   gold after each of your next 3 fights", or a bigger fight's prize; a catch with no authored risk box goes
   in red; a trade shows the unit you give in red. The detail line drops where the boxes say it all, and
   stays where it holds something they don't (a gamble's odds, "they let you pass").
+
+## Change: The Grand Carnival, a circus faction (2026-12-14, spec 0119)
+
+An eleventh faction, `circus`, with six lines: Juggler (common, marksman), Strongman (common, vanguard),
+Acrobat (rare, blade), Fire Eater (rare, mystic), Lion Tamer (unique, mystic, a lion, then a great lion,
+then a lion and a bear) and Ringmaster (legendary, mystic). It starts unlocked. The trait, **Applause**, keeps
+one crowd meter a team: each dodge, crit or stun by a performer adds 1, and at 5 every performer gets an
+encore (a full mana bar). Performers also dodge and crit 8% more, at both tiers (five performers fill
+the meter faster). New
+engine pieces: `TraitThreshold.applause` and the meter in `simulate.ts`, and the `exchange` effect (the
+Ringmaster's Change of Act swaps an enemy with the ally at the front).
+
+Balance, before (the game without the Carnival) and after:
+
+| Check | Before | After |
+|---|---|---|
+| `sim --runs 500`, whole run | 22.6% | 19.0% |
+| act 1 / act 2 / act 3 cleared, of those that reached it | 52.6% / 59.7% / 72.0% | 51.6% / 58.5% / 62.9% |
+| siege fights won (wall, courtyard, keep) | 84.9 / 88.5 / 77.9% | 86.1 / 86.6 / 83.9% |
+| The Grand Carnival in the run pool | n/a | 15.9% |
+| `factions --trait circus` | n/a | 2+: 3.1% a slot, 5+: 5.5% a slot, both ok |
+| `stars`, circus steps | n/a | 1★>2★ min +115%, 2★>3★ min +105%, none under the floor |
+
+The meter alone first measured 0% a slot at 2+ (need 10, no stats), so both tiers got the dodge and crit.
+`power` with the trait on then flagged acrobat, trapeze artist, flying star, the tamer line, ringmaster and
+master of ceremonies as strong (+0.28 to +0.72 over peers); their health and attack came down 5 to 15% and
+the beasts' health 8 to 17%; all circus units now sit within +0.25 of their peers (highest +0.25, master
+of beasts). Master of Ceremonies first stepped only +76% over the Grand Ringmaster in `stars`; the
+Ringmaster and Grand Ringmaster came down (1200/62, 2150/102) to open both steps. `npm run match-model` was
+not run (another session's edits are in its file).
