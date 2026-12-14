@@ -1,7 +1,7 @@
 /**
  * The Grand Carnival (spec 0119): rose red and cream motley, gold braid, painted faces. Each line grows
  * with its stars: a plain cap or bare head at 1 star, a hat or feather at 2, gold and a cape at 3. The
- * lion, the great lion and the dancing bear are the elves' boar redrawn, at the end.
+ * dancing bear is the elves' boar redrawn, the lion and the great lion are big cats (`./lion`), at the end.
  *
  * Heads: skin k l m, hair h i j, the carnival rose in the headwear e f g n, gold in Y Z, cream in z.
  */
@@ -9,6 +9,7 @@ import { tones } from '../build';
 import { humanoid, type KitUnit } from '../kit/humanoid';
 import type { SpriteDef } from '../types';
 import { boar } from './elf_beasts';
+import { lion } from './lion';
 
 /** Every performer: carnival rose motley over leather, the line's own touches on top. */
 const motley = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
@@ -452,22 +453,25 @@ export const masterOfCeremonies = humanoid({
   colours: motley({ armour: 'gold', hair: 'hairGrey', skin: 'skinTan' }),
 });
 
-// --- The beasts: the elves' boar, recoloured and grown -----------------------------------------------
+// --- The beasts: two lions and the elves' boar as a bear ---------------------------------------------
 
-/** A tawny lion with a brown mane ridge. */
-export const circusLion: SpriteDef = boar(
+/** A tawny lion with a brown mane. */
+export const circusLion: SpriteDef = lion(
   'circus_lion',
-  { ...tones('gold', 'abcr'), ...tones('hairBrown', 'def'), ...tones('cloth', 'wv') },
-  1,
-  3,
+  {
+    d: { ramp: 'gold', tone: 2 },
+    e: { ramp: 'hairBrown', tone: 0 },
+    f: { ramp: 'hairBrown', tone: 1 },
+    ...tones('hairDark', 'gn'),
+  },
+  false,
 );
 
-/** A bigger, darker maned lion. */
-export const greatLion: SpriteDef = boar(
+/** A bigger lion with a dark, fuller mane. */
+export const greatLion: SpriteDef = lion(
   'great_lion',
-  { ...tones('gold', 'abcr'), ...tones('hairDark', 'def'), ...tones('cloth', 'wv') },
-  3,
-  5,
+  { ...tones('hairBrown', 'def'), g: { ramp: 'gold', tone: 0 }, n: { ramp: 'hairDark', tone: 2 } },
+  true,
 );
 
 /** A brown dancing bear, round and heavy, a rose collar. */

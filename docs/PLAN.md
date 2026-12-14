@@ -4370,3 +4370,10 @@ figure seemed to sink into the floor. The wolf form is now an upright werewolf o
 head (ears, brow, glowing eye, long snout, two fangs), fur over the whole body in the line's coat, a mane
 (`pelt`) and bare claws, taller than the man by its ears. `npm run sprites` now also writes each werewolf as
 `docs/sprites/<unit>_wolf.png`. Art only: no balance change.
+
+## Change: Carnival lions look like lions (2026-12-14, spec 0119 follow-up)
+
+The user saw a boar: the Lion and the Great Lion were the elves' boar recoloured. They are now big cats
+(`src/art/sprites/units/lion.ts`, built like the black cat): a long tawny body, a full mane round the face,
+a muzzle, a tufted tail, a team coloured collar and a circus blanket with gold fringe. The Great Lion is two
+rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only: no balance change.

@@ -123,18 +123,19 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
     // A standing human about 44 tall (a spear or staff may rise above the head); riders and big
     // units (spec 0027) their own height. Canvases include headroom for raised weapons.
     // A four legged beast stands lower than a human.
-    // The Carnival's lion, great lion and bear (spec 0119) are boars redrawn.
-    const [lo, hi] = def.unit.endsWith('_boar') || ['circus_lion', 'great_lion', 'circus_bear'].includes(def.unit)
-      ? [26, 42]
-      : def.unit.endsWith('_turret') || def.unit === 'oak_sapling' || def.unit === 'black_cat'
-        ? // The Tinkerer's machines (spec 0112) and the Coven's cat (spec 0115) are knee high to waist high.
-          [20, 36]
-        : def.size.h <= 74
-          ? // A dwarf (spec 0112) stands shorter than a human.
-            [contentDb.units[def.unit]?.faction === 'dwarves' ? 33 : 36, 58]
-          : def.size.h <= 102
-            ? [50, 92]
-            : [70, 100];
+    // The Carnival's bear (spec 0119) is a boar redrawn; its lions are big cats, boar height.
+    const [lo, hi] =
+      def.unit.endsWith('_boar') || ['circus_lion', 'great_lion', 'circus_bear'].includes(def.unit)
+        ? [26, 42]
+        : def.unit.endsWith('_turret') || def.unit === 'oak_sapling' || def.unit === 'black_cat'
+          ? // The Tinkerer's machines (spec 0112) and the Coven's cat (spec 0115) are knee high to waist high.
+            [20, 36]
+          : def.size.h <= 74
+            ? // A dwarf (spec 0112) stands shorter than a human.
+              [contentDb.units[def.unit]?.faction === 'dwarves' ? 33 : 36, 58]
+            : def.size.h <= 102
+              ? [50, 92]
+              : [70, 100];
     expect(bottom - top + 1).toBeGreaterThanOrEqual(lo);
     expect(bottom - top + 1).toBeLessThanOrEqual(hi);
   });
