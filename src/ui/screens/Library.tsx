@@ -52,7 +52,7 @@ function SpriteStage({ def, form, onForm }: { def: UnitDef; form: Form; onForm: 
     if (!ref.current) return;
     const f = attachSprite(ref.current, def.id, {
       fill: 0.62,
-      ...(form === 'wolf' && wolf ? { def: wolf } : {}),
+      ...(form === 'wolf' && wolf ? { def: wolf, whole: true } : {}),
     });
     fig.current = f;
     return () => {
@@ -356,7 +356,17 @@ const LibCard = memo(function LibCard({
       style={{ '--rc': rarityColors[u.rarity - 1] ?? '#fff' } as React.CSSProperties}
       onClick={() => onPick(u.id)}
     >
-      <UnitPortrait def={u.id} size={76} animate={false} />
+      {WOLF_FORMS[u.id] ? (
+        <span className="lib-pair" aria-label={`${u.name}, man and werewolf`}>
+          <UnitPortrait def={u.id} size={56} animate={false} />
+          <span className="lib-pair-arrow" aria-hidden="true">
+            →
+          </span>
+          <UnitPortrait def={u.id} size={56} animate={false} wolf />
+        </span>
+      ) : (
+        <UnitPortrait def={u.id} size={76} animate={false} />
+      )}
       <span className="lib-name">
         {u.name} <StarTag stars={u.stars} />
       </span>

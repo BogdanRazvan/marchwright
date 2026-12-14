@@ -53,11 +53,12 @@ interface Box {
   x1: number;
   y1: number;
 }
-const boxes = new Map<string, Box>();
+/** Keyed by the def, like the frames: a wolf is framed by its own size, not its man's. */
+const boxes = new WeakMap<SpriteDef, Box>();
 
 /** The idle loop's drawn area (union of its frames), which sets how a figure is framed. */
 function idleBox(def: SpriteDef): Box {
-  let b = boxes.get(def.unit);
+  let b = boxes.get(def);
   if (b) return b;
   b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   def.anims.idle.frames.forEach((_, i) => {
@@ -71,7 +72,7 @@ function idleBox(def: SpriteDef): Box {
         b.y1 = Math.max(b.y1, y + 1);
       }
   });
-  boxes.set(def.unit, b);
+  boxes.set(def, b);
   return b;
 }
 
@@ -89,6 +90,8 @@ interface Live {
   animate: boolean;
   /** Share of the canvas height the idle figure fills. */
   fill: number;
+  /** Share of a too-tall figure's top that may leave the canvas (0: the whole figure shows). */
+  crop: number;
   drawnKey: string;
   /** Client size, kept by a ResizeObserver (reading it every frame would force layout). */
   w: number;
@@ -135,7 +138,7 @@ function draw(l: Live, now: number): void {
   g.clearRect(0, 0, cw, ch);
   g.imageSmoothingEnabled = false;
   const box = idleBox(l.def);
-  const s = pixelSize(box, cw, ch, l.fill);
+  const s = pixelSize(box, cw, ch, l.fill, l.crop);
   const img = frameCanvas(l.def, l.role, index);
   // The idle figure's middle on the canvas's middle, its feet a little above the bottom.
   const ox = Math.round(cw / 2 - ((box.x0 + box.x1) / 2) * s);
@@ -144,7 +147,7 @@ function draw(l: Live, now: number): void {
 }
 
 /** The art pixel size a figure is drawn at on a `cw`×`ch` canvas. */
-function pixelSize(box: Box, cw: number, ch: number, fill: number): number {
+function pixelSize(box: Box, cw: number, ch: number, fill: number, crop = TOP_CROP): number {
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
   // Every unit at one pixel size, the one a standing figure fills the canvas at, so a rider or a
@@ -152,7 +155,7 @@ function pixelSize(box: Box, cw: number, ch: number, fill: number): number {
   // drops a step; whole numbers when they fit (square pixels), tiny portraits fall back to a fraction.
   const whole = (v: number): number => (v >= 1 ? Math.floor(v) : v);
   const shared = whole(Math.min((ch * fill) / REFERENCE.h, (cw * 0.92) / REFERENCE.w));
-  const roomy = whole(Math.min((ch * 0.98) / (bh * (1 - TOP_CROP)), (cw * 0.98) / bw));
+  const roomy = whole(Math.min((ch * 0.98) / (bh * (1 - crop)), (cw * 0.98) / bw));
   return Math.min(shared, roomy);
 }
 
@@ -184,7 +187,7 @@ function loop(now: number): void {
 export function attachSprite(
   canvas: HTMLCanvasElement,
   unit: string,
-  opts: { animate?: boolean; fill?: number; role?: SpriteRole; def?: SpriteDef } = {},
+  opts: { animate?: boolean; fill?: number; role?: SpriteRole; def?: SpriteDef; whole?: boolean } = {},
 ): SpriteFigure {
   const def = opts.def ?? SPRITE_DEFS[unit];
   if (!def) throw new Error(`no sprite for ${unit}`);
@@ -195,6 +198,7 @@ export function attachSprite(
     start: performance.now(),
     animate: opts.animate ?? true,
     fill: opts.fill ?? DEFAULT_FILL,
+    crop: opts.whole ? 0 : TOP_CROP,
     drawnKey: '',
     w: -1,
     h: -1,

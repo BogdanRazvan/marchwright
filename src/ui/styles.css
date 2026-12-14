@@ -4714,6 +4714,23 @@ h3 {
     border-color var(--t-fast),
     background var(--t-fast);
 }
+.lib-pair {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 76px;
+}
+.lib-pair-arrow {
+  color: var(--pm-ink-hi);
+  font-size: 14px;
+  opacity: 0.7;
+}
+.tt-werewolf-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 6px;
+}
 .lib-card:hover {
   transform: translateY(-2px);
   border-color: var(--gilt-line);

@@ -25,6 +25,7 @@ import { spellLook, type Delivery, type School } from '../../art/spellLook';
 import { unitStage } from '../../render3d/unitStage';
 import { attachSprite, hasSprite } from '../spriteStage';
 import type { SpriteRole } from '../../art/sprites/types';
+import { WOLF_FORMS } from '../../art/sprites/units/moonbound';
 import { holdUnit } from '../hold';
 import { attackNote, formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
 import { gameCtx as ctx } from '../store';
@@ -52,6 +53,7 @@ export function UnitFigure({
   className,
   animate = true,
   role,
+  wolf = false,
 }: {
   def: UnitId;
   size?: number;
@@ -59,6 +61,8 @@ export function UnitFigure({
   animate?: boolean;
   /** A sprite animation looped instead of idle (3D model figures idle). */
   role?: SpriteRole;
+  /** Its werewolf (spec 0120), when it has one. */
+  wolf?: boolean;
 }) {
   const d = ctx.content.db.units[def];
   const ref = useRef<HTMLCanvasElement>(null);
@@ -67,18 +71,24 @@ export function UnitFigure({
     if (!el || !d) return;
     // Drawn units show their pixel sprite, as in battle; the rest keep the 3D model.
     if (hasSprite(d.id)) {
-      const fig = attachSprite(el, d.id, role ? { animate, role } : { animate });
+      const form = wolf ? WOLF_FORMS[d.id] : undefined;
+      const fig = attachSprite(el, d.id, {
+        animate,
+        ...(role ? { role } : {}),
+        // A wolf holds no raised weapon: show all of it, head too (the Moon Colossus is twice as tall).
+        ...(form ? { def: form, whole: true } : {}),
+      });
       return () => fig.dispose();
     }
     return unitStage.attach(el, d, { animate });
-  }, [d, animate, role]);
+  }, [d, animate, role, wolf]);
   return (
     <canvas
       ref={ref}
       className={`figure ${className ?? ''}`}
       style={{ '--fig': `${size}px` } as CSSVars}
       role="img"
-      aria-label={d?.name ?? def}
+      aria-label={wolf ? `${d?.name ?? def}, as a wolf` : (d?.name ?? def)}
     />
   );
 }
@@ -91,10 +101,12 @@ export function UnitPortrait({
   def,
   size = 72,
   animate = true,
+  wolf = false,
 }: {
   def: UnitId;
   size?: number;
   animate?: boolean;
+  wolf?: boolean;
 }) {
   const d = ctx.content.db.units[def];
   const style: CSSVars = {
@@ -105,7 +117,7 @@ export function UnitPortrait({
   };
   return (
     <span className={`portrait r${d?.rarity ?? 1}`} style={style}>
-      <UnitFigure def={def} size={size} animate={animate} />
+      <UnitFigure def={def} size={size} animate={animate} wolf={wolf} />
     </span>
   );
 }
@@ -337,10 +349,42 @@ export function UnitTooltip({
               ailments: ctx.config.ailments,
             })}
           />
-          {!w && wolfSkill && (
+          {!w && wolfSkill && !inline && (
             <div className="dim small">
               As a wolf, the {d.name} casts {wolfSkill.name} instead.
             </div>
+          )}
+        </div>
+      )}
+      {inline && !w && d.passive?.wolf && (
+        <div className="tt-ability tt-werewolf">
+          <div className="tt-werewolf-head">
+            <UnitPortrait def={def} size={64} animate={false} wolf />
+            <div>
+              <b className="tt-ability-name">
+                Werewolf <span className="dim small">the other form</span>
+              </b>
+              <div className="small">
+                <MarkedText
+                  line={`Turns once a fight, under ${d.passive.wolf.atPct}% health or when the moon rises (3 or more Moonbound), and [heal:heals ${Math.round(atLevel(d.passive.wolf.healPct, d.stars))}%]. As a wolf: ${[...formatMods(d.passive.wolf.stats).map((m) => `[buff:${m}]`), 'melee, range 1'].join(', ')}.`}
+                />
+              </div>
+            </div>
+          </div>
+          {wolfSkill && (
+            <>
+              <b className="tt-ability-name">
+                {wolfSkill.name} <SpellTag ability={wolfSkill} faction={d.faction} />{' '}
+                <span className="dim small">wolf skill</span>
+              </b>
+              <SkillText
+                headline={wolfSkill.headline}
+                line={describe(wolfSkill.description, wolfSkill, 'ability', {
+                  level: d.stars,
+                  ailments: ctx.config.ailments,
+                })}
+              />
+            </>
           )}
         </div>
       )}

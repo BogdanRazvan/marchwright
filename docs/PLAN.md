@@ -4422,3 +4422,8 @@ rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only:
   +124%); the totals (5 links under the floor, 1 peer outlier) are as before. The one rarity break (Pack Stalker, 2★ rare,
   +67%→+69% over the 2★ unique max +66%, since this morning's +8%) is fixed: Pack Stalker health 2214→2100,
   attack 151→144, now +61%; `tests/stars.test.ts` rarity ladder: no breaks.
+
+- 2026-12-14 · The Moonbound in the library: every Moonbound card shows the man → his werewolf, and the detail
+  always ends with a Werewolf section (the wolf, how it turns, its gains, and its wolf skill in full); the Man / Wolf
+  toggle still switches the big sprite and the stats. The portrait framing cache is keyed by sprite def too, and a
+  wolf is drawn whole (no top crop), so the Moon Colossus's double-size wolf fits its portrait.
