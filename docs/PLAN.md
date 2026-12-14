@@ -4392,3 +4392,11 @@ rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only:
   silver wolves with a staff and a gold crescent on the brow. Brutes: black heavies on the wrestler frames,
   the Moon Colossus a wolf twice the size. Alphas: black-maned, scarred, in plate, keeping their blades, the
   Wolf King crowned.
+
+- 2026-12-14 · The Moonbound: stronger, after playtest ("they seem weak"). Moonrise at 3: heal 18→25%, haste
+  45→60%; at 6: heal 15→16%, haste 35→36%. +8% health and attack damage on Silverbolt, Ripper, Ironhide, Pack
+  Stalker, Howling Seer, Moonhunter, Moon Colossus and Voice of the Moon. `factions`: Moonbound 3 3.4%→4.5%, 6
+  5.1%→5.4% per slot (band 3–5.5%). `power` vs peers: Ripper −0.14→−0.02, Ironhide −0.17→−0.02, Pack Stalker
+  −0.17→+0.03, Howling Seer −0.18→0.00, Moon Colossus −0.08→+0.02, Voice −0.12→−0.01, Moonhunter −0.10→0.00,
+  Silverbolt −0.07→+0.05. `stars`: every Moonbound step over the +100% floor. `match-model` not rerun (its file
+  holds another session's edits).
