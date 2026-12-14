@@ -4377,3 +4377,6 @@ The user saw a boar: the Lion and the Great Lion were the elves' boar recoloured
 (`src/art/sprites/units/lion.ts`, built like the black cat): a long tawny body, a full mane round the face,
 a muzzle, a tufted tail, a team coloured collar and a circus blanket with gold fringe. The Great Lion is two
 rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only: no balance change.
+- **Werewolf hints on the men (same day):** every Moonbound's human head now has glowing eyes (amber, or
+  the line's own eye colour) and one fang at the mouth, on top of the ears and manes the 2 and 3 star heads
+  already had.

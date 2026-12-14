@@ -1,6 +1,6 @@
 /**
  * The Moonbound (spec 0120): rough homespun in moonlit slate, leather, silver charms; ragged hair and
- * heavy brows that hint at the beast. Each line grows wilder as it rises: pointed ears at 2 stars,
+ * heavy brows that hint at the beast, and on every one glowing eyes and a fang (2026-12-14). Each line grows wilder as it rises: pointed ears at 2 stars,
  * glowing eyes and a mane at 3.
  *
  * Heads: skin k l m, hair h i j, the slate cloth in the headwear e f g n, glowing eyes K O, the outline o.
@@ -33,10 +33,10 @@ const CURSED_HUNTER = `
     ..efffffffe..
     ..effffffffg.
     ..gkllllllg..
-    ..gklllolll..
+    ..gklllKlll..
     ...kllllllll.
     ...kmlmlmll..
-    ....kmmmmk...
+    ....kmWmmk...
   `;
 /** The hood back, wild hair, ears gone pointed, a scar down the cheek. */
 const SILVERBOLT = `
@@ -44,10 +44,10 @@ const SILVERBOLT = `
     .hhhhhhhhhhh.
     k.hhhhhhhhh..
     kkhkllllllh..
-    .khklllollll.
+    .khklllKllll.
     ..hklmllllll.
     ...kmlllllll.
-    ...khhmhhhh..
+    ...khhWhhhh..
     ....khhhhk...
   `;
 /** A grey mane under the hood, a full beard, eyes that burn pale. */
@@ -109,10 +109,10 @@ const FARMHAND = `
     ..efffffffe..
     nnnnnnnnnnnnn
     ...hkllllll..
-    ...kllllolll.
+    ...kllllKlll.
     ...kllllllll.
     ...kmmlllmll.
-    ....kmmmmmk..
+    ....kmWmmmk..
   `;
 /** No hat, brown hair standing up, ears pointed, a full beard. */
 const RIPPER = `
@@ -120,9 +120,9 @@ const RIPPER = `
     .hhhhhhhhh...
     k.hhhhhhhhh..
     kkhkllllllh..
-    .khkllllolll.
+    .khkllllKlll.
     ...kllllllll.
-    ..hhhmllmhhh.
+    ..hhhWllmhhh.
     ..hhhhhhhhh..
     ...hhhhhhh...
   `;
@@ -134,7 +134,7 @@ const BLOODMOON_BEAST = `
     hhkllllKlllll
     hhklllllllmmm
     hhkllllllllll
-    hhhhhmmmmhh..
+    hhhhhmWmmhh..
     .hhhhhhhhhh..
     ..hhhhhhhh...
   `;
@@ -174,17 +174,17 @@ const PACK_RUNNER = `
     ...hhhhhh....
     ..hhhhhhhh...
     .hhhkllllll..
-    hhhkllllolll.
+    hhhkllllKlll.
     hh.kllllllll.
     hh..kllllll..
-    h....kmmmk...
+    h....kmWmk...
   `;
 /** A tawny braid, pointed ears, a goatee. */
 const PACK_STALKER = `
     ...hhhhhh....
     ..hhhhhhhh...
     k.hhkllllll..
-    kkhkllllolll.
+    kkhkllllKlll.
     .khkllllllll.
     .hh.kllllll..
     .h...khhhk...
@@ -196,7 +196,7 @@ const PACKLORD = `
     hhhhhhhhhhhh.
     k.hhkllllllh.
     kkhkllllKlll.
-    .khklllllmmm.
+    .khklllllmWm.
     .hhkllllllll.
     .hhhkhhhhhk..
     .hh..hhhhh...
@@ -245,10 +245,10 @@ const MOON_PRIESTESS = `
     ...hhhhhhh...
     ..ssssssss...
     .hhkllllllh..
-    .hhkllllolll.
+    .hhkllllKlll.
     .hhkllllllll.
     .hhhkllllll..
-    .hhh.kmmmk...
+    .hhh.kmWmk...
     .hh..........
   `;
 /** A slate hood over white hair, pointed ears. */
@@ -257,10 +257,10 @@ const HOWLING_SEER = `
     ...efffffe...
     ..effffffffe.
     k.ehkllllllg.
-    kkhhkllllolll
+    kkhhkllllKlll
     .khhkllllllll
     ..hhhkllllll.
-    ..hh..kmmmk..
+    ..hh..kmWmk..
   `;
 /** A white mane, a pale halo of moonlight, eyes that burn pale. */
 const VOICE_OF_THE_MOON = `
@@ -271,7 +271,7 @@ const VOICE_OF_THE_MOON = `
     kkhhklllKllll
     .khhklllllll.
     .hhhhkllllll.
-    .hhhh.kmmmk..
+    .hhhh.kmWmk..
     .hhh.........
   `;
 
@@ -323,11 +323,11 @@ const HULKING_BRUTE = `
     ..klllllllk..
     .kllllllllll.
     .kmmmmmmmmml.
-    .kllllolllll.
+    .kllllKlllll.
     .klllllllllll
     .kllmmmmmmll.
     ..kllllllll..
-    ...kmmmmmk...
+    ...kmWmmmk...
   `;
 /** A dark mohawk, pointed ears, a scar, a full beard. */
 const IRONHIDE = `
@@ -336,9 +336,9 @@ const IRONHIDE = `
     k..hhhhhh....
     kkkllllllllk.
     .kmmmmmmmmml.
-    .klmllolllll.
+    .klmllKlllll.
     .klmllllllllh
-    .hhhhmmmhhhh.
+    .hhhhmWmhhhh.
     ..hhhhhhhhh..
     ...hhhhhhh...
   `;
@@ -350,7 +350,7 @@ const MOON_COLOSSUS = `
     hhkmmmmmmmmlh
     hhklllKlllllh
     hhkllllllmmmm
-    hhhhhmmmmmhh.
+    hhhhhmWmmmhh.
     .hhhhhhhhhhh.
     ..hhhhhhhhh..
     ...hhhhhhh...
@@ -399,9 +399,9 @@ const ALPHA = `
     .h.hhhhhh.h..
     hhhhhhhhhhhh.
     .hhkllllllh..
-    .hkllllolllll
+    .hkllllKlllll
     .hkllllllllll
-    ..kllmmmmlll.
+    ..kllmWmmlll.
     ...hhhhhhhk..
     ....hh.hh....
   `;
@@ -411,7 +411,7 @@ const ELDER_ALPHA = `
     hhhhhhhhhhhh.
     k.hkllllllh..
     kkhklllKlllll
-    .khkllllllmmm
+    .khkllllllmWm
     ..kllllllllll
     ...hhhhhhhh..
     ...hh...hh...
@@ -423,7 +423,7 @@ const WOLF_KING = `
     hhhhhhhhhhhh.
     hhhklllllllhh
     hhkllllKlllll
-    hhklllllllmmm
+    hhklllllllmWm
     hhhhhhhhhhhh.
     .hhhhhhhhhh..
     ..hhhhhhhh...
