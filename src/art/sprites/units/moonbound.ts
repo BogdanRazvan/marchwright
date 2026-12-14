@@ -9,7 +9,8 @@
  * coat per line. The battle view swaps a unit's sprite for its werewolf when it turns.
  */
 import { humanoid, type KitUnit } from '../kit/humanoid';
-import type { SpriteDef } from '../types';
+import { part, scale2x } from '../build';
+import type { SpriteDef, SpritePart } from '../types';
 
 /** Every Moonbound: slate homespun over leather, the line's own touches on top. */
 const homespun = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
@@ -469,39 +470,40 @@ export const wolfKing = humanoid({
 // --- The werewolves (spec 0120) -----------------------------------------------------------------------
 //
 // Each line turns into a wolf of its own, and the wolf grows with the stars. Heads face right: `k l m` are
-// the face fur (the coat), `h i j` the mane, `e f g` a hood, hat or crown, `K` the glowing eye, `W` teeth
-// and scars, `o` the nose, `Y Z` gold.
+// the face fur (the coat), `h i j` the mane, `e f g` a hood, hat or crown, `K O` the glowing eyes under a
+// scowling brow, `W` fangs and scars, `#` the open red maw, `o` the nose, `Y Z` gold. `*` marks a drip of
+// blood off the jaw, drawn only on a 3★ wolf.
 
 /** The hunters: a lean grey stalker, tall ears and a long snout, a scrap of leather hood at the nape. */
 const HUNTER_WOLF = `
     ....m.....m.......
     ...mkm...mkm......
     ...mkm..mkkm......
-    ...mkkmmkkkm......
-    ..ekkkkkkkkm......
-    .eekkkkkkmKmkm....
+    ...mkkmmkkkmm.....
+    ..ekkkkkkmmmkm....
+    .eekkkkkkKOkkmm...
     .efkkkkkkkkkkkkkko
-    .efgkkkkkkkllmmmm.
-    ..fgllkkkkmWmWm...
-    ..fgglllkkmmmm....
-    ...gglllkkk.......
-    ....g..llk........
+    .efgkkkkkkkWmWmWW.
+    ..fgllkkkm#######.
+    ..fggllkkmWmWmWm..
+    ...gglllkkmmmm*...
+    ....g..llk....*...
   `;
 
-/** The Moonhunter's wolf: the hood pulled up between the ears, an old white muzzle. */
+/** The Moonhunter's wolf: the hood pulled up between the ears, an old white beard under the jaw. */
 const HOODED_WOLF = `
     ....m.....m.......
     ...mkm...mkm......
     ..emkme.emkme.....
     .eeffffffffffe....
-    .effkkkkkkmKmkm...
-    .efkkkkkkkkkkWWWWo
-    .efgkkkkkkkWWWWWW.
-    .efgllkkkkmWmWm...
-    ..fgglllkkWWWW....
-    ..fgggllkWWW......
-    ...ggg.llkW.......
-    ....g.............
+    .effkkkkkkmmmkm...
+    .efkkkkkkKOkkmm...
+    .efgkkkkkkkkkkkkko
+    .efgllkkkkkWmWmWW.
+    ..fgglkkkm#######.
+    ..fggglkkmWmWmWm..
+    ...ggg.llkWWWW*...
+    ....g.....WW..*...
   `;
 
 /** The farmhand: a blunt, broad brown head, one ear bent, still under his straw hat. */
@@ -511,13 +513,13 @@ const FARM_WOLF = `
     ..mkm...mkkm......
     .effffffffffe.....
     eeeeeeeeeeeeeee...
-    .mkkkkkkkmKmkm....
+    .mkkkkkkmKOkmm....
     .mkkkkkkkkkkkkkko.
-    .mlkkkkkkkkkllmm..
-    .mllkkkkkmWmmWm...
-    ..mllkkkkkmmmm....
-    ...mmlllkkkk......
-    ....mmlllkk.......
+    .mlkkkkkkkWmWmWW..
+    .mllkkkkm#######..
+    ..mllkkkmWmWmWm...
+    ...mmlllkkmmm*....
+    ....mmlllkk..*....
   `;
 
 /** The farmhand's later wolves: the hat is gone, a torn ear and a rough mane down the neck. */
@@ -525,15 +527,15 @@ const RIPPER_WOLF = `
     ...m......m.......
     ..mkm....m.m......
     ..mkkm..mkkm......
-    ..hkkkmmkkkm......
-    .hhkkkkkkkkm......
-    hhikkkkkkmKmkm....
-    hiikkkkkkkkkkkkko.
-    hiikkkkkkkkkllmm..
-    .hiilkkkkmWmmWm...
-    .hhiillkkkmmmm....
-    ..hhiilllkkk......
-    ...hhiilll........
+    .hhkkkmmkkkmm.....
+    hhikkkkkkmmmkm....
+    hiikkkkkkKOkkmm...
+    hiikkkkkkkkkkkkkko
+    hiiikkkkkkkWmWmWW.
+    .hiilkkkkm#######.
+    .hhiillkkmWmWmWm..
+    ..hhiilllkmmmm*...
+    ...hhiill.....*...
   `;
 
 /** The runners: ears laid flat back, a long low snout, built for the chase. */
@@ -542,14 +544,14 @@ const RUNNER_WOLF = `
     ..................
     mm................
     mkmm..............
-    .mkkmmmmm.........
-    ..mkkkkkkmm.......
-    .hkkkkkkmKmkkm....
+    .mkkmmmmmm........
+    ..mkkkkkmmmkm.....
+    .hkkkkkkKOkkmmm...
     hhkkkkkkkkkkkkkkko
-    hikkkkkkkkkkllmmm.
-    hiilkkkkkmWmWm....
-    .hiillkkkmmm......
-    ..hiilllkk........
+    hikkkkkkkkkWmWmWW.
+    hiilkkkkm########.
+    .hiillkkmWmWmWmW..
+    ..hiilllkmmmm*....
   `;
 
 /** The seers: a full ruff, and the moon's crescent in gold on the brow. */
@@ -557,31 +559,31 @@ const SEER_WOLF = `
     ...m.....m........
     ..mkm...mkm.......
     ..mkkm.mkkm.......
-    .hmkkkmkkkm.......
-    hhkkkYkkkkkm......
-    hikkYkkkkmKmkm....
-    hikkkYkkkkkkkkkko.
-    hiikkkkkkkkkllmm..
-    hhiikkkkkmWmmWm...
-    .hhiiikkkkmmmm....
-    .hhhiiiiikkk......
-    ..hhhiiii.........
+    .hmkkkmkkkmm......
+    hhkkkYkkkmmmkm....
+    hikkYkkkkKOkkmm...
+    hikkkYkkkkkkkkkkko
+    hiikkkkkkkkWmWmWW.
+    hhiikkkkm#######..
+    .hhiiikkmWmWmWm...
+    .hhhiiiikkmmm*....
+    ..hhhiiii....*....
   `;
 
-/** The brutes: a massive square head, small ears, an underbite of fangs. */
+/** The brutes: a massive square head, small ears, a wide maw and an underbite of fangs. */
 const BRUTE_WOLF = `
-    ..................
     ..................
     ...m......m.......
     ..mkm....mkm......
-    .mkkkmmmmkkkm.....
-    mkkkkkkkkkkkkm....
-    mkkkkkkkkmKKmkm...
+    .mkkkmmmmkkkmm....
+    mkkkkkkkkmmmmkm...
+    mkkkkkkkkKOOkkkm..
     mkkkkkkkkkkkkkkkko
-    mlkkkkkkkkkkkkkkm.
-    mllkkkkkkWmWmWmm..
-    .mllkkkkkmmmmmm...
-    ..mmllllllll......
+    mkkkkkkkkkWmWmWmW.
+    mlkkkkkkm########.
+    mllkkkkkmWmWmWmWm.
+    .mllkkkkkkmmmmmm*.
+    ..mmllllllll....*.
   `;
 
 /** The alphas: a great black mane, a white scar across the eye. */
@@ -589,15 +591,15 @@ const ALPHA_WOLF = `
     ...h......h.......
     ..hjh....hjh......
     ..hjjh..hjjh......
-    .hhjjjhhjjjh......
-    hhjkkkkkkkkh......
-    hijkkkkkWmKmkm....
-    hijkkkkkkWkkkkkko.
-    hiijkkkkkkWkllmm..
-    hhiijkkkkmWmmWm...
-    hhhiijkkkkmmmm....
-    .hhhiiijjkkk......
-    ..hhhiiijj........
+    .hhjjjhhjjjhh.....
+    hhjkkkkkWmmmkm....
+    hijkkkkkkWKkkmm...
+    hijkkkkkkkWkkkkkko
+    hiijkkkkkkkWmWmWW.
+    hhiijkkkm#######..
+    hhhiijkkmWmWmWm...
+    .hhhiiijjkmmm*....
+    ..hhhiiijj...*....
   `;
 
 /** The Wolf King: the alpha's mane, a gold crown between the ears. */
@@ -605,27 +607,85 @@ const KING_WOLF = `
     ...h..Y.Y.Y.h.....
     ..hjhYZYZYZhjh....
     ..hjjYYYYYYjjh....
-    .hhjjjhhjjjjh.....
-    hhjkkkkkkkkkh.....
-    hijkkkkkWmKmkm....
-    hijkkkkkkWkkkkkko.
-    hiijkkkkkkWkllmm..
-    hhiijkkkkmWmmWm...
-    hhhiijkkkkmmmm....
-    .hhhiiijjkkk......
-    ..hhhiiijj........
+    .hhjjjhhjjjjhh....
+    hhjkkkkkWmmmkm....
+    hijkkkkkkWKkkmm...
+    hijkkkkkkkWkkkkkko
+    hiijkkkkkkkWmWmWW.
+    hhiijkkkm#######..
+    hhhiijkkmWmWmWm...
+    .hhhiiijjkmmm*....
+    ..hhhiiijj...*....
   `;
 
+/** Raised hackles: a ridge of bristling fur over the shoulders, behind the head. */
+const HACKLES = `
+    .j...j...
+    .jj..jj.j
+    j.jj.jjjj
+    jjhjjhij.
+    .jhiihij.
+    jjhiiiij.
+    .jhiiij..
+    ..jiij...
+    ...jj....
+  `;
+
+/**
+ * Claws, per arm part: pale hooks past the fingers (`W`), a 3★'s tipped in blood (`%`). Placed in the
+ * part's own pixels; a part grows right and down to hold them.
+ */
+const CLAWS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
+  arm_rest: [
+    [2, 10],
+    [4, 10],
+    [6, 10],
+    [2, 11],
+    [6, 11],
+  ],
+  arm_up: [
+    [4, 6],
+    [6, 6],
+    [3, 5],
+    [6, 5],
+  ],
+  arm_fwd: [
+    [7, 0],
+    [8, 0],
+    [8, 1],
+    [9, 1],
+    [8, 2],
+  ],
+  arm_strike: [
+    [9, 6],
+    [9, 7],
+    [7, 8],
+    [9, 8],
+    [8, 9],
+  ],
+  arm_near: [
+    [0, 14],
+    [2, 14],
+    [3, 13],
+    [0, 15],
+    [3, 14],
+  ],
+  arm_near_up: [
+    [0, 0],
+    [3, 0],
+  ],
+};
 interface Wolf {
   readonly head: string;
   readonly build: KitUnit['build'];
-  readonly weapon?: KitUnit['weapon'];
   readonly back: Exclude<KitUnit['back'], undefined>;
   readonly stout?: true;
   readonly scale?: 2;
+  /** A 3★ wolf: blood on the claws and a drip off the jaw. */
+  readonly blood?: true;
   /** Fur on face and limbs. */
   readonly coat: string;
-  /** The mane (`h i j`) and pelt. */
+  /** The mane (`h i j`), hackles and pelt. */
   readonly mane: string;
   /** Clothes still hanging on: legs, the garb and its trim. Fur where left out. */
   readonly legs?: string;
@@ -637,21 +697,130 @@ interface Wolf {
   readonly eyes: string;
 }
 
+/** A part with pixels set, grown right and down to hold them. */
+function withPixels(p: SpritePart, px: readonly (readonly [number, number, string])[]): SpritePart {
+  const rows = p.rows.map((r) => [...r]);
+  const h = Math.max(rows.length, ...px.map(([, y]) => y + 1));
+  const w = Math.max(...rows.map((r) => r.length), ...px.map(([x]) => x + 1));
+  while (rows.length < h) rows.push([]);
+  for (const r of rows) while (r.length < w) r.push('.');
+  for (const [x, y, c] of px) (rows[y] as string[])[x] = c;
+  return { id: p.id, rows: rows.map((r) => r.join('')) };
+}
+
+/** Team tones to the fur's: on a wolf's bare belly the side's colour survives only as a sash. */
+const FUR_OF: Readonly<Record<string, string>> = { T: 'A', U: 'B', V: 'C', X: 'D' };
+
+/**
+ * A wrestler's belly turned fur, crossed by a torn sash in the side's colours from the near shoulder to the
+ * hip; the loincloth below the belt keeps its colours.
+ */
+function sashed(p: SpritePart): SpritePart {
+  const belt = p.rows.findIndex((r) => r.includes('P'));
+  if (belt < 0) return p;
+  const w = p.rows[0]?.length ?? 0;
+  const mid = Math.round((w + belt) / 2);
+  return {
+    id: p.id,
+    rows: p.rows.map((r, y) =>
+      y >= belt
+        ? r
+        : [...r]
+            .map((c, x) => {
+              const fur = FUR_OF[c];
+              if (!fur) return c;
+              const d = Math.abs(x + y - mid);
+              const torn = d === 2 && (x * 7 + y * 3) % 4 === 0;
+              return d <= 2 && !torn ? c : fur;
+            })
+            .join(''),
+    ),
+  };
+}
+
+/** The head's lean forward and down over the chest: the wolf hunches. */
+const HUNCH = [2, 2] as const;
+/** The hackles' top left from the head's (unhunched) top left. */
+const HACKLES_AT = [-3, 5] as const;
+
+/**
+ * The man's figure made a beast: claws on every arm, hackles bristling behind a hunched head, the maw and
+ * the claws bloody on a 3★. Works on the figure at its own size; a giant is doubled after.
+ */
+function feral(def: SpriteDef, blood: boolean): SpriteDef {
+  const tip = blood ? '%' : 'W';
+  const parts = def.parts.map((p) => {
+    if (p.id.startsWith('torso_sumo')) return sashed(p);
+    const claws = CLAWS[p.id];
+    if (!claws) return p;
+    return withPixels(
+      p,
+      claws.map(([x, y], i) => [x, y, i === claws.length - 1 ? tip : 'W'] as const),
+    );
+  });
+  const anims = Object.fromEntries(
+    Object.entries(def.anims).map(([role, a]) => [
+      role,
+      {
+        ...a,
+        frames: a.frames.map((f) => ({
+          ...f,
+          parts: f.parts.flatMap((q) =>
+            q.part === 'head'
+              ? [
+                  { part: 'hackles', x: q.x + HACKLES_AT[0], y: q.y + HACKLES_AT[1] },
+                  { ...q, x: q.x + HUNCH[0], y: q.y + HUNCH[1] },
+                ]
+              : [q],
+          ),
+        })),
+      },
+    ]),
+  ) as unknown as SpriteDef['anims'];
+  return {
+    ...def,
+    keys: { ...def.keys, '#': { ramp: 'crimson', tone: 2 }, '%': { ramp: 'crimson', tone: 0 } },
+    parts: [...parts, part('hackles', HACKLES)],
+    anims,
+  };
+}
+
+/** A giant, as the kit draws one: every part doubled with Scale2x, every placement doubled. */
+function doubled(def: SpriteDef): SpriteDef {
+  return {
+    ...def,
+    parts: def.parts.map(scale2x),
+    size: { w: 176, h: 148 },
+    anchor: { x: 52, y: 143 },
+    anims: Object.fromEntries(
+      Object.entries(def.anims).map(([role, a]) => [
+        role,
+        {
+          ...a,
+          frames: a.frames.map((f) => ({
+            ...f,
+            parts: f.parts.map((q) => ({ ...q, x: q.x * 2, y: q.y * 2 })),
+          })),
+        },
+      ]),
+    ) as unknown as SpriteDef['anims'],
+  };
+}
+
 /**
  * A Moonbound turned (spec 0120): an upright wolf-man on the same figure kit as the man, so it moves with
- * the same poses. It fights with bare claws unless its line keeps a weapon (the alphas).
+ * the same poses, hunched, hackles up, fangs bared. Every wolf drops its weapon and fights with its claws.
  */
 function werewolf(unit: string, w: Wolf): SpriteDef {
-  return humanoid({
+  const def = humanoid({
     unit,
     build: w.build,
-    weapon: w.weapon ?? 'hand',
+    weapon: 'hand',
     back: w.back,
     style: 'melee',
-    head: w.head,
+    head: w.head.replaceAll('*', w.blood ? '%' : '.'),
     headAt: [-1, -2],
     ...(w.stout ? { stout: true as const } : {}),
-    ...(w.scale ? { scale: w.scale } : {}),
     colours: {
       armour: w.armour ?? w.coat,
       legs: w.legs ?? w.coat,
@@ -665,6 +834,8 @@ function werewolf(unit: string, w: Wolf): SpriteDef {
       eyes: w.eyes,
     },
   });
+  const beast = feral(def, w.blood === true);
+  return w.scale === 2 ? doubled(beast) : beast;
 }
 
 /** Each line's werewolf, 1★ to 3★: its own head, frame and scraps, bigger and wilder at each star. */
@@ -693,6 +864,7 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
     eyes: 'frost',
   },
   moonhunter: {
+    blood: true,
     head: HOODED_WOLF,
     build: 'light',
     back: 'cape',
@@ -726,6 +898,7 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
     eyes: 'ember',
   },
   bloodmoon_beast: {
+    blood: true,
     head: RIPPER_WOLF,
     build: 'sumo2',
     back: 'pelt',
@@ -757,6 +930,7 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
     eyes: 'gold',
   },
   packlord: {
+    blood: true,
     head: RUNNER_WOLF,
     build: 'light',
     back: 'cape',
@@ -770,7 +944,6 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
   moon_priestess: {
     head: SEER_WOLF,
     build: 'robe',
-    weapon: 'staff',
     back: null,
     coat: 'horseGrey',
     mane: 'linen',
@@ -781,7 +954,6 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
   howling_seer: {
     head: SEER_WOLF,
     build: 'robe',
-    weapon: 'staff',
     back: 'pelt',
     coat: 'horseGrey',
     mane: 'linen',
@@ -790,6 +962,7 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
     eyes: 'frost',
   },
   voice_of_the_moon: {
+    blood: true,
     head: SEER_WOLF,
     build: 'robe',
     back: 'cape',
@@ -818,6 +991,7 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
     eyes: 'frost',
   },
   moon_colossus: {
+    blood: true,
     head: BRUTE_WOLF,
     build: 'light',
     back: 'pelt',
@@ -830,7 +1004,6 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
   alpha: {
     head: ALPHA_WOLF,
     build: 'plate',
-    weapon: 'gsword',
     back: 'cape',
     coat: 'horseDark',
     mane: 'night',
@@ -840,7 +1013,6 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
   elder_alpha: {
     head: ALPHA_WOLF,
     build: 'plate',
-    weapon: 'axe2h',
     back: 'cape',
     coat: 'hairGrey',
     mane: 'night',
@@ -848,9 +1020,9 @@ const WOLVES: Readonly<Record<string, Wolf>> = {
     eyes: 'gold',
   },
   wolf_king: {
+    blood: true,
     head: KING_WOLF,
     build: 'plate',
-    weapon: 'gsword',
     back: 'cape',
     coat: 'horseDark',
     mane: 'night',
