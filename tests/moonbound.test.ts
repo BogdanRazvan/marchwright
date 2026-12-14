@@ -274,6 +274,17 @@ describe('the wolf sprites', () => {
     }
   });
 
+  it("every wolf wears its side's colours, like the man it was", () => {
+    for (const [id, def] of Object.entries(WOLF_FORMS)) {
+      const a = composeFrame(def, 'idle', 0, 'player').rgba;
+      const b = composeFrame(def, 'idle', 0, 'enemy').rgba;
+      let differ = 0;
+      for (let i = 0; i < a.length; i += 4)
+        if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) differ++;
+      expect(differ, id).toBeGreaterThan(30);
+    }
+  });
+
   it('a turned unit draws its wolf, not its man: the two forms share a unit id but not a texture', () => {
     const tex = (c: SpriteCard) =>
       (c.mesh.material as unknown as { uniforms: { tAtlas: { value: unknown } } }).uniforms.tAtlas.value;

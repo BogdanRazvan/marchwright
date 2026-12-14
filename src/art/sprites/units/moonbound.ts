@@ -663,8 +663,6 @@ function werewolf(unit: string, w: Wolf): SpriteDef {
       headwear: w.headwear ?? w.mane,
       heapHead: w.coat,
       eyes: w.eyes,
-      // A bare wrestler's belly is fur, not the team's colours: the team shows on the base disc.
-      ...(w.build.startsWith('sumo') ? { tabard: w.coat } : {}),
     },
   });
 }
