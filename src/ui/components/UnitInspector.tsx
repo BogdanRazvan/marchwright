@@ -63,7 +63,10 @@ export function UnitInspector({
   if (!now) return null;
   const d = ctx.content.db.units[now.def];
   if (!d) return null;
-  const ab = ctx.content.db.abilities[d.ability];
+  // Turned (spec 0121): it casts its wolf skill now.
+  const wolfSkill = d.passive?.wolf?.ability;
+  const ab =
+    ctx.content.db.abilities[wolfSkill && now.statuses.some((s) => s === 'wolf') ? wolfSkill : d.ability];
   const stats = statsAt(result.statLog, uid, now.tick);
   const start = startingStats(result.statLog, uid);
   const items = itemsOf(result, input, uid);

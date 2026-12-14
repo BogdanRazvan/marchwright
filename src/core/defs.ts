@@ -157,9 +157,15 @@ export interface PassiveDef {
   /**
    * The wolf form (spec 0120, the Moonbound): the first time its health drops under `atPct`% of its max it
    * turns, once a fight: it heals `healPct`% of its max health, `stats` join its own, its range becomes 1
-   * (no minimum), and its `onTransform` triggers fire. A `transform` effect turns it early.
+   * (no minimum), and its `onTransform` triggers fire. A `transform` effect turns it early. With `ability`
+   * (spec 0121) it casts that one from then on instead of its own.
    */
-  readonly wolf?: { readonly atPct: number; readonly healPct: Scalar; readonly stats: StatMods };
+  readonly wolf?: {
+    readonly atPct: number;
+    readonly healPct: Scalar;
+    readonly stats: StatMods;
+    readonly ability?: AbilityId;
+  };
   readonly oath?: {
     readonly share: Scalar;
     readonly radius: number;

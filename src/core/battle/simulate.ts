@@ -127,8 +127,9 @@ interface Unit {
   /** The side it fights for now: a charm (spec 0114) turns it for a while. */
   team: Team;
   readonly def: UnitDef;
-  readonly ability: AbilityDef;
-  readonly abilityNeedsTarget: boolean;
+  /** What it casts: its own, or its wolf's once it turns (spec 0121). */
+  ability: AbilityDef;
+  abilityNeedsTarget: boolean;
   /** Stars: indexes per-level ability values. */
   readonly level: number;
   readonly items: readonly ItemId[];
@@ -2678,7 +2679,8 @@ class Battle {
         this.leap(owner, target);
         return 0;
       case 'swap':
-        this.swap(owner, target);
+        if (e.foe) this.swapFoe(owner, target);
+        else this.swap(owner, target);
         return 0;
       case 'exchange':
         this.exchange(owner, target);
@@ -2954,6 +2956,24 @@ class Battle {
   }
 
   /**
+   * Maul (spec 0121): the owner and an enemy trade cells at once. Bosses, statues, units underground and a
+   * trade across a siege's wall never happen.
+   */
+  swapFoe(owner: Unit, target: Unit): void {
+    if (!owner.alive || !target.alive || target.team === owner.team) return;
+    if (owner.tunnel || target.tunnel) return;
+    if (this.bossIds.has(target.def.id) || target.stats.hitsToBreak > 0) return;
+    if (!this.sameSide(owner.cell, target.cell.x, target.cell.y)) return;
+    const a = owner.cell;
+    const b = target.cell;
+    this.grid.delete(cellKey(a));
+    this.grid.delete(cellKey(b));
+    this.hop(owner, b);
+    this.hop(target, a);
+    owner.facing = facingTo(b, a);
+  }
+
+  /**
    * Change of Act (spec 0119): the enemy `target` trades cells with the owner's ally nearest any enemy
    * (never the owner), ties by unit id. Bosses, statues and units underground stay.
    */
@@ -3172,6 +3192,12 @@ class Battle {
     if (!w || u.wolf || !u.alive || u.hp <= 0 || this.down(u)) return false;
     u.wolf = true;
     u.permMods.push(w.stats);
+    // Its wolf's skill (spec 0121) from now on; the mana it has stays.
+    const skill = w.ability ? this.ctx.content.db.abilities[w.ability] : undefined;
+    if (skill) {
+      u.ability = skill;
+      u.abilityNeedsTarget = stepNeedsTarget(skill.steps[0]);
+    }
     this.recompute(u);
     this.emit({
       type: 'statusApplied',

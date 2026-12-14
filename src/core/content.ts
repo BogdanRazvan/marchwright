@@ -144,6 +144,9 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
   const checkUnit = (key: string, u: UnitDef): void => {
     if (u.id !== key) p.push(`unit ${key}: id mismatch`);
     if (!db.abilities[u.ability]) p.push(`unit ${key}: unknown ability ${u.ability}`);
+    const wolfSkill = u.passive?.wolf?.ability;
+    if (wolfSkill !== undefined && !db.abilities[wolfSkill])
+      p.push(`unit ${key}: unknown wolf ability ${wolfSkill}`);
     const f = db.traits[u.faction];
     if (!f || f.kind !== 'faction') p.push(`unit ${key}: unknown faction ${u.faction}`);
     if (u.class !== undefined && db.traits[u.class]?.kind !== 'class')

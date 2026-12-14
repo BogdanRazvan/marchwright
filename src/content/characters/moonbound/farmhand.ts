@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { gorge, gorgeGrowth } from '../../wolfSkills';
 
 /** The Moonbound's common fighter (spec 0120): a hayfork by day, a wolf by night. */
 export default defineCharacter({
@@ -118,6 +119,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: gorge,
     passive: {
       id: 'hunger',
       name: 'Hunger',
@@ -137,6 +139,7 @@ export default defineCharacter({
           },
         },
       },
+      triggers: [gorgeGrowth],
     },
   },
   upgrade: ['ripper'],

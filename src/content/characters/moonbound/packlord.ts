@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { hamstring } from '../../wolfSkills';
 
 /** The top of the Pack Runner line (spec 0120): one howl and the pack runs with him. */
 export default defineCharacter({
@@ -156,6 +157,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: hamstring,
     passive: {
       id: 'pack_hunting',
       name: 'Pack Hunting',

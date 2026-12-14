@@ -255,8 +255,10 @@ export function UnitTooltip({
 }) {
   const d = ctx.content.db.units[def];
   if (!d) return <div>Unknown unit</div>;
-  const ab = ctx.content.db.abilities[d.ability];
   const w = wolf ? d.passive?.wolf : undefined;
+  // A wolf casts its line's wolf skill (spec 0121); the man's view names it below his own.
+  const wolfSkill = d.passive?.wolf?.ability ? ctx.content.db.abilities[d.passive.wolf.ability] : undefined;
+  const ab = (w && wolfSkill) || ctx.content.db.abilities[d.ability];
   const base = previewStats(ctx.content, ctx.config, def, items, w ? addMods(bonus, w.stats) : bonus, traits);
   // A wolf fights in reach (as `recompute` sets it in battle).
   const s = base && w ? { ...base, range: 1, minRange: 0 } : base;
@@ -335,6 +337,11 @@ export function UnitTooltip({
               ailments: ctx.config.ailments,
             })}
           />
+          {!w && wolfSkill && (
+            <div className="dim small">
+              As a wolf, the {d.name} casts {wolfSkill.name} instead.
+            </div>
+          )}
         </div>
       )}
       {[d.faction, d.class].map(

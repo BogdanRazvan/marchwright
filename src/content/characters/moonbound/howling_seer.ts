@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { bloodHowl } from '../../wolfSkills';
 
 /** The Moon Priestess evolved (spec 0120): her moonlight spills over. */
 export default defineCharacter({
@@ -140,6 +141,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: bloodHowl,
     passive: {
       id: 'howl',
       name: 'Howl',

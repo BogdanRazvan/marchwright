@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { alphasRoar } from '../../wolfSkills';
 
 /** The top of the Alpha line (spec 0120): when he turns, the whole pack heals. */
 export default defineCharacter({
@@ -161,6 +162,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: alphasRoar,
     passive: {
       id: 'lead_the_pack',
       name: 'Lead the Pack',

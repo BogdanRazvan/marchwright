@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { hamstring } from '../../wolfSkills';
 
 /** The Moonbound's rare hunter (spec 0120): runs down the weakest with the pack. */
 export default defineCharacter({
@@ -119,6 +120,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: hamstring,
     passive: {
       id: 'pack_hunting',
       name: 'Pack Hunting',

@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { gorge, gorgeGrowth } from '../../wolfSkills';
 
 /** The Farmhand evolved (spec 0120): every kill as a wolf feeds him. */
 export default defineCharacter({
@@ -122,6 +123,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: gorge,
     passive: {
       id: 'hunger',
       name: 'Hunger',
@@ -164,6 +166,7 @@ export default defineCharacter({
             },
           ],
         },
+        gorgeGrowth,
       ],
     },
   },

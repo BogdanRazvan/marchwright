@@ -229,6 +229,13 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   moonlight: { color: '#d8e4ff', prop: null, mark: 'enso' },
   moon_slam: { color: '#7884a8', prop: null, mark: 'crack' },
   rend: { color: '#a8323a', prop: null, mark: 'slash' },
+  // Their wolf skills (spec 0121).
+  moonstalk: { color: '#8a94b0', prop: null, mark: 'slash' },
+  gorge: { color: '#8a1e24', prop: null, mark: 'splat' },
+  hamstring: { color: '#c08a40', prop: null, mark: 'slash' },
+  blood_howl: { color: '#b02838', prop: null, mark: 'wave' },
+  maul: { color: '#4a4e5e', prop: null, mark: 'crack' },
+  alphas_roar: { color: '#d8a040', prop: null, mark: 'wave' },
   // The Coven (spec 0115).
   wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
   scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },

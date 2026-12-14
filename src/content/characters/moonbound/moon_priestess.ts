@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { bloodHowl } from '../../wolfSkills';
 
 /** The Moonbound's rare healer (spec 0120): moonlight as a woman, a howl as a wolf. */
 export default defineCharacter({
@@ -115,6 +116,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: bloodHowl,
     passive: {
       id: 'howl',
       name: 'Howl',

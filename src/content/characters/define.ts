@@ -90,6 +90,8 @@ export interface CharacterDef {
     readonly cast: AbilityDef;
     /** An evolved character's innate passive. */
     readonly passive?: PassiveDef;
+    /** What it casts once it turns wolf (spec 0121, the Moonbound); its passive needs a `wolf` form. */
+    readonly wolf?: AbilityDef;
   };
   /** What three of it evolve into: one character, or two for the player to pick from; none at 4 stars. */
   readonly upgrade: readonly string[];

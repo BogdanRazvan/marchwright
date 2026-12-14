@@ -4406,3 +4406,19 @@ rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only:
   weapons; the 3★ drip blood. The library gives Moonbound a Man / Wolf toggle: on Wolf it draws the wolf, shows
   the wolf's stats (range 1), and a Wolf form box says when it turns, its heal and its gains. The library's frame
   cache is keyed by sprite def, like the battle's, so the wolf never shows the man's frames.
+
+- 2026-12-14 · The Moonbound wolf skills (spec 0121): once turned, each line casts its own wolf skill instead of
+  its human one, on the same mana: Moonstalk (Cursed Hunter line), Gorge (Farmhand), Hamstring (Pack Runner),
+  Blood Howl (Moon Priestess), Maul (Hulking Brute), Alpha's Roar (Alpha). Engine: `passive.wolf.ability`
+  swapped in by `turnWolf`; `swap` with `foe` (trade cells with an enemy). Library Wolf view and the battle
+  inspector show the wolf skill. Moonrise retuned: at 3 every 6 s, heal 25→22%, haste 60→50%; at 6 every 5→7 s,
+  heal 16→10%, haste 36→20%. `factions` Moonbound per slot: 3 4.5%→4.7%, 6 5.4%→5.0% (first draft 5.5% / 7.7%,
+  Gorge at 200% heal put the Farmhand +0.95 over his peers). `power` vs peers, before→after: Cursed Hunter
+  +0.09→+0.21, Farmhand 0.00→+0.21, Pack Runner +0.19→+0.20, Moon Priestess +0.11→+0.15, Hulking Brute
+  −0.11→−0.07, Alpha +0.11→−0.02, Silverbolt +0.05→+0.19, Ripper −0.02→+0.23, Pack Stalker +0.03→+0.12,
+  Howling Seer 0.00→−0.15, Ironhide −0.02→+0.05, Elder Alpha +0.03→−0.10, Bloodmoon Beast +0.04→+0.22,
+  Moonhunter 0.00→+0.13, Packlord +0.05→−0.07, Moon Colossus +0.02→+0.04, Voice of the Moon −0.01→−0.06,
+  Wolf King +0.11→0.00. `stars`: every Moonbound step over the +100% floor (1★→2★ min +120%, 2★→3★ min
+  +124%); the totals (5 links under the floor, 1 peer outlier) are as before. The one rarity break (Pack Stalker, 2★ rare,
+  +67%→+69% over the 2★ unique max +66%, since this morning's +8%) is fixed: Pack Stalker health 2214→2100,
+  attack 151→144, now +61%; `tests/stars.test.ts` rarity ladder: no breaks.

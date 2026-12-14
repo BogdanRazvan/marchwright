@@ -226,8 +226,11 @@ export type Effect =
   | { readonly type: 'dash' } // caster moves to the nearest free cell adjacent to the target
   /** Caster moves at once to the free cell next to the target nearest it (spec 0044); allowed while rooted. */
   | { readonly type: 'leap' }
-  /** Hold the Line (spec 0116): the owner and the target (an ally) trade cells at once. */
-  | { readonly type: 'swap' }
+  /**
+   * Hold the Line (spec 0116): the owner and the target (an ally) trade cells at once. `foe` (spec 0121, Maul):
+   * the target is an enemy instead; never a boss or a statue, never across a siege's wall.
+   */
+  | { readonly type: 'swap'; readonly foe?: boolean }
   /**
    * Form Testudo (spec 0116): every living ally of the owner's faction, summons too, steps at once to the
    * free cell nearest the owner, if that is nearer than where it stands; nearest first, ties by unit id.

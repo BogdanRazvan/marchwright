@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { bloodHowl } from '../../wolfSkills';
 
 /** The top of the Moon Priestess line (spec 0120): her howl calls the pack out early. */
 export default defineCharacter({
@@ -145,6 +146,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: bloodHowl,
     passive: {
       id: 'howl',
       name: 'Howl',

@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { alphasRoar } from '../../wolfSkills';
 
 /** The Moonbound's legendary (spec 0120): when he turns, the pack turns. */
 export default defineCharacter({
@@ -129,6 +130,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: alphasRoar,
     passive: {
       id: 'lead_the_pack',
       name: 'Lead the Pack',

@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { moonstalk } from '../../wolfSkills';
 
 /** The Cursed Hunter evolved (spec 0120): his arrow goes deeper, his pounce stuns. */
 export default defineCharacter({
@@ -164,6 +165,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: moonstalk,
     passive: {
       id: 'last_quarry',
       name: 'Last Quarry',

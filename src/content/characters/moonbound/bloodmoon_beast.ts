@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { gorge, gorgeGrowth } from '../../wolfSkills';
 
 /** The top of the Farmhand line (spec 0120): his turning feeds the pack around him. */
 export default defineCharacter({
@@ -127,6 +128,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: gorge,
     passive: {
       id: 'hunger',
       name: 'Hunger',
@@ -193,6 +195,7 @@ export default defineCharacter({
             },
           ],
         },
+        gorgeGrowth,
       ],
     },
   },

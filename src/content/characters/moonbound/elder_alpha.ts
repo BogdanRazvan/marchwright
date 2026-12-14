@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { alphasRoar } from '../../wolfSkills';
 
 /** The Alpha evolved (spec 0120): his claws tear a whole circle. */
 export default defineCharacter({
@@ -155,6 +156,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: alphasRoar,
     passive: {
       id: 'lead_the_pack',
       name: 'Lead the Pack',

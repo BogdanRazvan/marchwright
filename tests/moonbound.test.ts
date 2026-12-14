@@ -17,6 +17,8 @@ const quiet = { bonus: { flat: { moveSpeed: -100, maxMana: 100000, attackDamage:
 const noCast = { bonus: { flat: { moveSpeed: -100, maxMana: 100000 } } };
 const fight = (player: BattleUnitSetup[], enemy: BattleUnitSetup[], seed = 1): BattleResult =>
   simulate({ seed, player, enemy }, ctx);
+/** A foe that never hurts anyone. */
+const quietFoe = { bonus: { flat: { moveSpeed: -100, attackDamage: -100000 } } };
 const dummy = (x = 3, y = 2) => setup('t_dummy', x, y, still);
 const level = (ids: string[]) =>
   teamTraits(ctx.content, ids).find((t) => t.trait === 'moonbound')?.level ?? -1;
@@ -48,7 +50,7 @@ describe('the Moonbound trait', () => {
     }
   });
 
-  it('at six, the moon rises sooner', () => {
+  it('at six, the moon keeps the six tier clock', () => {
     const team = SIX.map((id, i) => setup(id, i, 6, quiet));
     const r = fight(team, [dummy()]);
     const sec = ctx.content.db.traits.moonbound!.thresholds[1]!.triggers![0]!.intervalSec!;
@@ -295,5 +297,122 @@ describe('the wolf sprites', () => {
       man.dispose();
       wolf.dispose();
     }
+  });
+});
+
+describe('the wolf skills (spec 0121)', () => {
+  /** A Moonbound under its mark: the first blow turns it. */
+  const hurt = (id: string, x: number, y: number, more: Partial<BattleUnitSetup> = {}) =>
+    setup(id, x, y, { ...still, hpPct: 40, ...more });
+  const castsAfterTurn = (r: BattleResult, unit: string) => {
+    const tick = turns(r, uidOf(r, unit))[0]!.tick;
+    return casts(r, unit).filter((c) => c.tick >= tick);
+  };
+
+  it('a turned unit casts its wolf skill, never its own; a man never casts the wolf one', () => {
+    const r = fight([hurt('farmhand', 3, 3)], [setup('t_striker', 3, 2, still)]);
+    const tick = turns(r, uidOf(r, 'farmhand'))[0]!.tick;
+    const all = casts(r, 'farmhand');
+    expect(all.some((c) => c.tick >= tick)).toBe(true);
+    for (const c of all) expect(c.ability).toBe(c.tick >= tick ? 'gorge' : 'hayfork');
+    const man = fight([setup('farmhand', 3, 3, still)], [dummy(3, 2)]);
+    const overtime = eventsOf(man, 'overtimeStarted')[0]?.tick ?? Infinity;
+    const early = casts(man, 'farmhand').filter((c) => c.tick < overtime);
+    expect(early.length).toBeGreaterThan(0);
+    for (const c of early) expect(c.ability).toBe('hayfork');
+  });
+
+  it('every Moonbound line has a wolf skill, the same through its stars', () => {
+    const lines: Record<string, string[]> = {
+      moonstalk: ['cursed_hunter', 'silverbolt', 'moonhunter'],
+      gorge: ['farmhand', 'ripper', 'bloodmoon_beast'],
+      hamstring: ['pack_runner', 'pack_stalker', 'packlord'],
+      blood_howl: ['moon_priestess', 'howling_seer', 'voice_of_the_moon'],
+      maul: ['hulking_brute', 'ironhide', 'moon_colossus'],
+      alphas_roar: ['alpha', 'elder_alpha', 'wolf_king'],
+    };
+    for (const [skill, ids] of Object.entries(lines)) {
+      expect(ctx.content.db.abilities[skill], skill).toBeDefined();
+      for (const id of ids) expect(ctx.content.db.units[id]!.passive?.wolf?.ability, id).toBe(skill);
+    }
+  });
+
+  it('Moonstalk: he vanishes and falls on the weakest enemy, marking it', () => {
+    const r = fight(
+      [hurt('cursed_hunter', 3, 5)],
+      [setup('t_striker', 3, 4, still), setup('t_archer', 6, 0, { ...quietFoe, hpPct: 40 })],
+    );
+    const c = castsAfterTurn(r, 'cursed_hunter')[0]!;
+    expect(c.ability).toBe('moonstalk');
+    const uid = uidOf(r, 'cursed_hunter');
+    const prey = uidOf(r, 't_archer', 'enemy');
+    expect(statusOn(r, uid, 'stealth').some((e) => e.tick === c.tick)).toBe(true);
+    const leap = eventsOf(r, 'unitMoved').find((e) => e.uid === uid && e.leap && e.tick === c.tick)!;
+    expect(Math.max(Math.abs(leap.to.x - 6), Math.abs(leap.to.y - 0))).toBe(1);
+    expect(statusOn(r, prey, 'stalked').some((e) => e.tick === c.tick)).toBe(true);
+  });
+
+  it('Gorge: the bite feeds him, and a kill soon after makes him grow', () => {
+    const r = fight([hurt('farmhand', 3, 3)], [setup('t_striker', 3, 2, { ...still, hpPct: 45 })]);
+    const uid = uidOf(r, 'farmhand');
+    const c = castsAfterTurn(r, 'farmhand')[0]!;
+    expect(c.ability).toBe('gorge');
+    expect(eventsOf(r, 'heal').some((e) => e.target === uid && e.source === uid && e.tick === c.tick)).toBe(
+      true,
+    );
+    const died = eventsOf(r, 'unitDied').find((e) => e.uid === uidOf(r, 't_striker', 'enemy'))!;
+    expect(died.tick - c.tick).toBeLessThanOrEqual(2 * tps);
+    expect(statusOn(r, uid, 'engorged').some((e) => e.tick === died.tick)).toBe(true);
+  });
+
+  it('Hamstring: he leaps on the most hurt enemy, roots it, and each packmate beside it bites', () => {
+    const r = fight(
+      [hurt('pack_runner', 3, 5), setup('farmhand', 5, 1, quiet)],
+      [setup('t_striker', 3, 4, still), setup('t_dummy', 5, 0, { ...still, hpPct: 50 })],
+    );
+    const c = castsAfterTurn(r, 'pack_runner')[0]!;
+    expect(c.ability).toBe('hamstring');
+    const prey = uidOf(r, 't_dummy', 'enemy');
+    expect(statusOn(r, prey, 'root').some((e) => e.tick === c.tick)).toBe(true);
+    const bites = eventsOf(r, 'damage').filter(
+      (e) => e.target === prey && e.source === uidOf(r, 'pack_runner') && e.tick === c.tick,
+    );
+    expect(bites.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('Blood Howl: allies near her thirst and haste, enemies beside her freeze', () => {
+    const r = fight(
+      [hurt('moon_priestess', 3, 3), setup('t_dummy', 4, 4, still)],
+      [setup('t_striker', 3, 2, still)],
+    );
+    const c = castsAfterTurn(r, 'moon_priestess')[0]!;
+    expect(c.ability).toBe('blood_howl');
+    expect(statusOn(r, uidOf(r, 't_dummy'), 'blood_howl').some((e) => e.tick === c.tick)).toBe(true);
+    expect(statusOn(r, uidOf(r, 't_striker', 'enemy'), 'stun').some((e) => e.tick === c.tick)).toBe(true);
+  });
+
+  it('Maul: he trades places with his target and stuns it', () => {
+    const r = fight([hurt('hulking_brute', 3, 3)], [setup('t_striker', 3, 2, still)]);
+    const c = castsAfterTurn(r, 'hulking_brute')[0]!;
+    expect(c.ability).toBe('maul');
+    const foe = uidOf(r, 't_striker', 'enemy');
+    const moves = eventsOf(r, 'unitMoved').filter((e) => e.tick === c.tick);
+    const mine = moves.find((e) => e.uid === uidOf(r, 'hulking_brute'))!;
+    const theirs = moves.find((e) => e.uid === foe)!;
+    expect(mine.to).toEqual(theirs.from);
+    expect(theirs.to).toEqual(mine.from);
+    expect(statusOn(r, foe, 'stun').some((e) => e.tick === c.tick)).toBe(true);
+  });
+
+  it("Alpha's Roar: every Moonbound bites deeper, enemies beside him are cowed", () => {
+    const r = fight([hurt('alpha', 3, 3), setup('farmhand', 6, 6, quiet)], [setup('t_striker', 3, 2, still)]);
+    const c = castsAfterTurn(r, 'alpha')[0]!;
+    expect(c.ability).toBe('alphas_roar');
+    for (const id of ['alpha', 'farmhand'])
+      expect(
+        statusOn(r, uidOf(r, id), 'alphas_roar').some((e) => e.tick === c.tick),
+        id,
+      ).toBe(true);
+    expect(statusOn(r, uidOf(r, 't_striker', 'enemy'), 'cowed').some((e) => e.tick === c.tick)).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { moonstalk } from '../../wolfSkills';
 
 /** The top of the Cursed Hunter line (spec 0120): his silver marks prey for the wolf he becomes. */
 export default defineCharacter({
@@ -170,6 +171,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: moonstalk,
     passive: {
       id: 'last_quarry',
       name: 'Last Quarry',

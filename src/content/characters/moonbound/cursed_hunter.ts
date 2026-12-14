@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { moonstalk } from '../../wolfSkills';
 
 /** The Moonbound's common archer (spec 0120): silver arrows, then the hunt. */
 export default defineCharacter({
@@ -159,6 +160,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: moonstalk,
     passive: {
       id: 'last_quarry',
       name: 'Last Quarry',

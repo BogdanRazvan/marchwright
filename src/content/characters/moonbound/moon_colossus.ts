@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { maul } from '../../wolfSkills';
 
 /** The top of the Hulking Brute line (spec 0120): as a wolf he mends twice as fast. */
 export default defineCharacter({
@@ -135,6 +136,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: maul,
     passive: {
       id: 'unnatural_vigor',
       name: 'Unnatural Vigor',

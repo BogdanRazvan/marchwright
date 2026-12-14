@@ -1,4 +1,5 @@
 import { defineCharacter } from '../define';
+import { hamstring } from '../../wolfSkills';
 
 /** The Pack Runner evolved (spec 0120): his prey can't run. */
 export default defineCharacter({
@@ -81,12 +82,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2214,
+    maxHp: 2100,
     armor: 26,
     magicResist: 20,
     moveSpeed: 2.4,
     turnSpeed: 624,
-    attackDamage: 151,
+    attackDamage: 144,
     attackSpeed: 0.95,
     range: 1,
     maxMana: 60,
@@ -127,6 +128,7 @@ export default defineCharacter({
         },
       ],
     },
+    wolf: hamstring,
     passive: {
       id: 'pack_hunting',
       name: 'Pack Hunting',
