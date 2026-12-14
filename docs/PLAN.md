@@ -4362,3 +4362,11 @@ speed) and 5 s (heal 15%, +35%) for 4 s. The Alpha line came down (1100/72, 2850
 Runner to 810/53 and the Pack Stalker to 2050/140 (it broke the 2★ rarity ladder over the uniques); the
 Hulking Brute rose to 1080 health and the Howling Seer to 1740. The sim ran before the last Pack Stalker cut. `npm run match-model` was not run (another
 session's edits are in its file).
+
+## Change: Moonbound werewolves stand up (2026-12-14, spec 0120 follow-up)
+
+The user saw no werewolves: a turned Moonbound became the Orc war wolf's low four-legged body, so the tall
+figure seemed to sink into the floor. The wolf form is now an upright werewolf on the humanoid kit: a wolf
+head (ears, brow, glowing eye, long snout, two fangs), fur over the whole body in the line's coat, a mane
+(`pelt`) and bare claws, taller than the man by its ears. `npm run sprites` now also writes each werewolf as
+`docs/sprites/<unit>_wolf.png`. Art only: no balance change.

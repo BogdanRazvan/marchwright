@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { composeFrame } from '../art/sprites/compose';
 import { SPRITE_DEFS } from '../art/sprites';
+import { WOLF_FORMS } from '../art/sprites/units/moonbound';
 import type { SpriteTeam } from '../art/sprites/ramps';
 import { SPRITE_ROLES, type SpriteDef } from '../art/sprites/types';
 import { encodePng } from './png';
@@ -64,10 +65,15 @@ function sheet(def: SpriteDef): { w: number; h: number; rgba: Uint8Array } {
 
 const only = arg('unit');
 mkdirSync(outDir, { recursive: true });
-for (const def of Object.values(SPRITE_DEFS)) {
+// A Moonbound's werewolf (spec 0120) gets its own sheet, `<unit>_wolf.png`, next to the man's.
+const sheets = [
+  ...Object.values(SPRITE_DEFS).map((def) => ({ def, name: def.unit })),
+  ...Object.values(WOLF_FORMS).map((def) => ({ def, name: `${def.unit}_wolf` })),
+];
+for (const { def, name } of sheets) {
   if (only && def.unit !== only) continue;
   const s = sheet(def);
-  const file = join(outDir, `${def.unit}.png`);
+  const file = join(outDir, `${name}.png`);
   writeFileSync(file, encodePng(s.w, s.h, s.rgba));
   console.log(`wrote ${file} (${s.w}x${s.h})`);
 }

@@ -5,13 +5,11 @@
  *
  * Heads: skin k l m, hair h i j, the slate cloth in the headwear e f g n, glowing eyes K O, the outline o.
  *
- * At the end, the wolves they turn into (`WOLF_FORMS`): the Orc war wolf's poses without a rider, one coat
- * per line. The battle view swaps a unit's sprite for its wolf when it turns.
+ * At the end, the werewolves they turn into (`WOLF_FORMS`): upright wolf-men on the same figure kit, one
+ * coat per line. The battle view swaps a unit's sprite for its werewolf when it turns.
  */
-import { anim, at, frame, tones } from '../build';
 import { humanoid, type KitUnit } from '../kit/humanoid';
-import { WOLF_PARTS } from '../kit/wolf';
-import type { SpriteDef, SpritePlacement } from '../types';
+import type { SpriteDef } from '../types';
 
 /** Every Moonbound: slate homespun over leather, the line's own touches on top. */
 const homespun = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
@@ -468,150 +466,63 @@ export const wolfKing = humanoid({
   }),
 });
 
-// --- The wolves (spec 0120) ---------------------------------------------------------------------------
-
-/** Where the wolf's drawing sits in its frame: room around it for the outline and a lunge. */
-const WX = 6;
-const WY = 4;
-/** The war wolf's poses, placed at the wolf's spot, with a shift. */
-const w = (pose: string, dx = 0, dy = 0): SpritePlacement[] => [at(`wolf_${pose}`, WX + dx, WY + dy)];
+// --- The werewolves (spec 0120) -----------------------------------------------------------------------
 
 /**
- * A Moonbound's wolf: the Orc war wolf's poses (`kit/wolf.ts`) without saddle or rider. `coat` colours the
- * fur (four tones), `tip` the tail's tip, `eyes` its eye.
+ * A werewolf's head, facing right: ears up, a heavy brow over a glowing eye, a long snout with a dark
+ * nose, the jaws open on two fangs.
+ * `h i j` are the fur (light to dark), `K` the eye, `W` the teeth, `o` the nose.
  */
-function wolfForm(unit: string, coat: string, tip: string, eyes: string): SpriteDef {
-  const stand = w('stand');
-  const g = (i: number, dy = 0): SpritePlacement[] => w(`g${i}`, 0, dy);
-  return {
+const WEREWOLF_HEAD = `
+    ..j........j.....
+    .jhj......jhj....
+    .jhhj....jhhj....
+    .jhhhjiijjhhhj...
+    jhhhhhhhhhhhhj...
+    ihhhhhhhhjKjhhj..
+    ihhhhhhhhhhhhhhho
+    .ihhhhhhhhhiijjj.
+    .iihhhhhhjWjjWj..
+    ..iihhhhhhjjjjj..
+    ...iiiihhhhhh....
+    ....iiiihhhh.....
+  `;
+
+/**
+ * A Moonbound turned (spec 0120): an upright wolf-man in the line's coat, a mane over the shoulders,
+ * fighting with bare claws. Built on the same figure kit as the man, so it stands as tall (taller, with
+ * the ears) and moves with the same poses.
+ */
+function werewolf(unit: string, coat: string, mane: string, eyes: string): SpriteDef {
+  return humanoid({
     unit,
-    keys: {
-      ...tones(coat, 'cdpq'),
-      J: { ramp: tip, tone: 2 },
-      o: { ramp: eyes, tone: 0 },
-      W: { ramp: 'white', tone: 0 },
+    build: 'light',
+    weapon: 'hand',
+    back: 'pelt',
+    style: 'melee',
+    head: WEREWOLF_HEAD,
+    headAt: [-1, -2],
+    colours: {
+      armour: coat,
+      legs: coat,
+      feet: coat,
+      garb: mane,
+      trim: mane,
+      skin: coat,
+      hair: coat,
+      heapHead: coat,
+      eyes,
     },
-    parts: WOLF_PARTS,
-    size: { w: 92, h: 62 },
-    // The feet of the standing wolf: its drawing's last row is 51.
-    anchor: { x: WX + 34, y: WY + 52 },
-    anims: {
-      idle: anim(
-        [
-          frame(stand, 4),
-          frame(w('stand', 0, 1), 3),
-          frame(stand, 4),
-          frame(w('stand', 0, 1), 3),
-          frame(stand, 3),
-          frame(stand, 3),
-        ],
-        true,
-      ),
-      run: anim(
-        [1, 2, 3, 4, 5, 6, 7, 8].map((i) => frame(g(i))),
-        true,
-      ),
-      attack: anim(
-        [
-          frame(w('gather')),
-          frame(w('gather', -1)),
-          frame(w('reach', 3)),
-          frame(w('reach', 4), 2),
-          frame(w('reach', 2)),
-          frame(stand, 2),
-        ],
-        false,
-        3,
-      ),
-      cast: anim(
-        [
-          frame(stand),
-          frame(w('gather')),
-          frame(w('gather', 0, -1), 2),
-          frame(w('reach', 0, -2), 3),
-          frame(w('reach', 0, -1)),
-          frame(stand, 2),
-        ],
-        false,
-        3,
-      ),
-      hit: anim(
-        [
-          { ...frame(w('tuck', -2)), flash: true },
-          frame(w('tuck', -2)),
-          frame(w('tuck', -1)),
-          frame(w('stand', -1)),
-          frame(stand),
-          frame(stand),
-        ],
-        false,
-      ),
-      guard: anim(
-        [
-          frame(w('tuck')),
-          frame(w('tuck', -1)),
-          frame(w('tuck', -1), 2),
-          frame(w('tuck')),
-          frame(stand),
-          frame(stand),
-        ],
-        false,
-      ),
-      death: anim(
-        [
-          frame(w('tuck')),
-          frame(w('kneel')),
-          frame(w('kneel'), 2),
-          frame(w('heap', -2)),
-          frame(w('heap', -2), 4),
-          frame(w('heap', -2), 8),
-        ],
-        false,
-      ),
-      dodge: anim(
-        [
-          frame(w('tuck', -2)),
-          frame(w('tuck', -4)),
-          frame(w('tuck', -5), 2),
-          frame(w('tuck', -3)),
-          frame(w('stand', -1)),
-          frame(stand),
-        ],
-        false,
-      ),
-      victory: anim(
-        [
-          frame(stand),
-          frame(w('gather')),
-          frame(w('reach', 0, -2), 3),
-          frame(w('reach', 0, -1)),
-          frame(w('gather')),
-          frame(stand, 3),
-        ],
-        false,
-      ),
-      stunned: anim(
-        [
-          frame(w('kneel'), 3),
-          frame(w('kneel', 1), 3),
-          frame(w('kneel'), 3),
-          frame(w('kneel', -1), 3),
-          frame(w('kneel'), 3),
-          frame(w('kneel', 1), 3),
-        ],
-        true,
-      ),
-    },
-  };
+  });
 }
 
-/** Each line's wolf, by the unit that turns into it: one coat per line (spec 0120, AC-7). */
-const greyWolf = (u: string): SpriteDef => wolfForm(u, 'stone', 'hairDark', 'frost');
-const brownWolf = (u: string): SpriteDef => wolfForm(u, 'horseChestnut', 'hairDark', 'ember');
-const tawnyWolf = (u: string): SpriteDef => wolfForm(u, 'camel', 'hairBrown', 'gold');
-const silverWolf = (u: string): SpriteDef => wolfForm(u, 'horseGrey', 'stone', 'frost');
-const blackWolf = (u: string): SpriteDef => wolfForm(u, 'darkSteel', 'night', 'frost');
-const alphaWolf = (u: string): SpriteDef => wolfForm(u, 'horseDark', 'night', 'gold');
+/** Each line's werewolf, by the unit that turns into it: one coat per line (spec 0120, AC-7). */
+const greyWolf = (u: string): SpriteDef => werewolf(u, 'stone', 'hairDark', 'frost');
+const brownWolf = (u: string): SpriteDef => werewolf(u, 'horseChestnut', 'hairDark', 'ember');
+const tawnyWolf = (u: string): SpriteDef => werewolf(u, 'camel', 'hairBrown', 'gold');
+const silverWolf = (u: string): SpriteDef => werewolf(u, 'horseGrey', 'stone', 'frost');
+const blackWolf = (u: string): SpriteDef => werewolf(u, 'darkSteel', 'night', 'frost');
+const alphaWolf = (u: string): SpriteDef => werewolf(u, 'horseDark', 'night', 'gold');
 
 export const WOLF_FORMS: Readonly<Record<string, SpriteDef>> = Object.fromEntries(
   (
