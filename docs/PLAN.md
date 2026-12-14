@@ -4400,3 +4400,9 @@ rows taller with a fuller, darker mane. The bear stays a redrawn boar. Art only:
   −0.17→+0.03, Howling Seer −0.18→0.00, Moon Colossus −0.08→+0.02, Voice −0.12→−0.01, Moonhunter −0.10→0.00,
   Silverbolt −0.07→+0.05. `stars`: every Moonbound step over the +100% floor. `match-model` not rerun (its file
   holds another session's edits).
+
+- 2026-12-14 · The Moonbound look: every werewolf shows the team colour on its chest (a torn sash on the bare-bellied
+  ones), and all 18 are savage: open fanged jaws, glowing eyes, a forward hunch with raised hackles, claws, no
+  weapons; the 3★ drip blood. The library gives Moonbound a Man / Wolf toggle: on Wolf it draws the wolf, shows
+  the wolf's stats (range 1), and a Wolf form box says when it turns, its heal and its gains. The library's frame
+  cache is keyed by sprite def, like the battle's, so the wolf never shows the man's frames.

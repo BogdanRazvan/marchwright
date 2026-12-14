@@ -10,12 +10,15 @@ import { SPRITE_FPS, type SpriteDef, type SpriteRole } from '../art/sprites/type
 
 export const hasSprite = (unit: string): boolean => unit in SPRITE_DEFS;
 
-const frames = new Map<string, HTMLCanvasElement>();
+/** Keyed by the def itself: a Moonbound's wolf shares its man's `unit` id but not his frames. */
+const frames = new WeakMap<SpriteDef, Map<string, HTMLCanvasElement>>();
 
 /** One composed frame as a canvas of its own size (cached). */
 function frameCanvas(def: SpriteDef, role: SpriteRole, index: number): HTMLCanvasElement {
-  const key = `${def.unit}|${role}|${index}`;
-  let c = frames.get(key);
+  const key = `${role}|${index}`;
+  const byKey = frames.get(def) ?? new Map<string, HTMLCanvasElement>();
+  frames.set(def, byKey);
+  let c = byKey.get(key);
   if (c) return c;
   const f = composeFrame(def, role, index, 'player');
   c = document.createElement('canvas');
@@ -27,7 +30,7 @@ function frameCanvas(def: SpriteDef, role: SpriteRole, index: number): HTMLCanva
     img.data.set(f.rgba);
     g.putImageData(img, 0, 0);
   }
-  frames.set(key, c);
+  byKey.set(key, c);
   return c;
 }
 
@@ -181,9 +184,9 @@ function loop(now: number): void {
 export function attachSprite(
   canvas: HTMLCanvasElement,
   unit: string,
-  opts: { animate?: boolean; fill?: number; role?: SpriteRole } = {},
+  opts: { animate?: boolean; fill?: number; role?: SpriteRole; def?: SpriteDef } = {},
 ): SpriteFigure {
-  const def = SPRITE_DEFS[unit];
+  const def = opts.def ?? SPRITE_DEFS[unit];
   if (!def) throw new Error(`no sprite for ${unit}`);
   const l: Live = {
     canvas,

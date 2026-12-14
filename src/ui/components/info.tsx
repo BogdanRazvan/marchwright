@@ -1,4 +1,6 @@
 import {
+  addMods,
+  atLevel,
   buildTree,
   describe,
   rarityName as coreRarityName,
@@ -236,6 +238,7 @@ export function UnitTooltip({
   inline = false,
   lineage,
   listItems = true,
+  wolf = false,
 }: {
   def: UnitId;
   items?: readonly ItemId[];
@@ -247,11 +250,16 @@ export function UnitTooltip({
   lineage?: ReactNode;
   /** False when the caller lists the items itself (the prep card, with Unequip buttons). */
   listItems?: boolean;
+  /** Its wolf form (spec 0120, the library): wolf stats, in reach, and how it turns. */
+  wolf?: boolean;
 }) {
   const d = ctx.content.db.units[def];
   if (!d) return <div>Unknown unit</div>;
   const ab = ctx.content.db.abilities[d.ability];
-  const s = previewStats(ctx.content, ctx.config, def, items, bonus, traits);
+  const w = wolf ? d.passive?.wolf : undefined;
+  const base = previewStats(ctx.content, ctx.config, def, items, w ? addMods(bonus, w.stats) : bonus, traits);
+  // A wolf fights in reach (as `recompute` sets it in battle).
+  const s = base && w ? { ...base, range: 1, minRange: 0 } : base;
   const bonusLines = formatMods(bonus);
   return (
     <div className="tt tt-unit">
@@ -271,6 +279,18 @@ export function UnitTooltip({
         </div>
       </div>
       {lineage ?? <UnitLine def={def} />}
+      {w && (
+        <div className="tt-ability tt-wolf">
+          <b className="tt-ability-name">
+            Wolf form <span className="dim small">the stats below are the wolf's</span>
+          </b>
+          <div className="small">
+            <MarkedText
+              line={`Turns wolf once a fight, under ${w.atPct}% health, or when the moon rises (3 or more Moonbound), and [heal:heals ${Math.round(atLevel(w.healPct, d.stars))}%] of its health. As a wolf: ${[...formatMods(w.stats).map((m) => `[buff:${m}]`), 'range 1'].join(', ')}.`}
+            />
+          </div>
+        </div>
+      )}
       {s && (
         <div className="stat-grid">
           {statLines(s, ctx.config.battle.attackTempo, ctx.config.battle.damageSpread).map((l) => (

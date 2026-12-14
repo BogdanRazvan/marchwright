@@ -9,6 +9,9 @@ import { styleLabel } from '../format';
 import { useGame } from '../store';
 import { FactionLibrary } from './FactionLibrary';
 import { rarityColors } from '../theme';
+import { WOLF_FORMS } from '../../art/sprites/units/moonbound';
+
+type Form = 'man' | 'wolf';
 
 type RarityFilter = 'all' | number | 'foes';
 type StarFilter = 'all' | 1 | 2 | 3 | 4;
@@ -41,22 +44,40 @@ const SPRITE_CLIPS: readonly { role: SpriteRole; label: string }[] = [
 ];
 
 /** The selected unit's pixel sprite, large, with its animations on buttons. */
-function SpriteStage({ def }: { def: UnitDef }) {
+function SpriteStage({ def, form, onForm }: { def: UnitDef; form: Form; onForm: (f: Form) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const fig = useRef<SpriteFigure | null>(null);
+  const wolf = WOLF_FORMS[def.id];
   useEffect(() => {
     if (!ref.current) return;
-    const f = attachSprite(ref.current, def.id, { fill: 0.62 });
+    const f = attachSprite(ref.current, def.id, {
+      fill: 0.62,
+      ...(form === 'wolf' && wolf ? { def: wolf } : {}),
+    });
     fig.current = f;
     return () => {
       f.dispose();
       fig.current = null;
     };
-  }, [def]);
+  }, [def, form, wolf]);
   return (
     <div className="lib-stage">
+      {wolf && (
+        <div className="lib-forms speed-group" role="group" aria-label="Form">
+          {(['man', 'wolf'] as const).map((f) => (
+            <button key={f} className={`seg ${form === f ? 'on' : ''}`} onClick={() => onForm(f)}>
+              {f === 'man' ? 'Man' : 'Wolf'}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="lib-canvas">
-        <canvas ref={ref} className="lib-sprite" role="img" aria-label={def.name} />
+        <canvas
+          ref={ref}
+          className="lib-sprite"
+          role="img"
+          aria-label={form === 'wolf' && wolf ? `${def.name}, as a wolf` : def.name}
+        />
       </div>
       <div className="lib-anims speed-group" role="group" aria-label="Animations">
         {SPRITE_CLIPS.map((c) => (
@@ -133,6 +154,9 @@ export function Library() {
   const [sel, setSel] = useState<UnitId>(
     () => pool?.[0] ?? all.find((u) => u.pool === 'player')?.id ?? all[0]!.id,
   );
+
+  // Kept while browsing: on Wolf, every Moonbound picked shows its wolf; others have no other form.
+  const [form, setForm] = useState<Form>('man');
 
   const shown = all
     .filter((u) => (rarity === 'foes' ? u.pool === 'enemy' : u.pool === 'player'))
@@ -268,11 +292,16 @@ export function Library() {
             </div>
             {def && (
               <div className="lib-detail plate">
-                {hasSprite(def.id) ? <SpriteStage def={def} /> : <Turntable def={def} />}
+                {hasSprite(def.id) ? (
+                  <SpriteStage def={def} form={form} onForm={setForm} />
+                ) : (
+                  <Turntable def={def} />
+                )}
                 <div className="lib-info">
                   <UnitTooltip
                     def={def.id}
                     inline
+                    wolf={form === 'wolf' && def.passive?.wolf !== undefined}
                     lineage={
                       <div className="lib-tree lib-lineage" aria-label="Evolution">
                         <div className="lib-lineage-title">Evolution</div>
