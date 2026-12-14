@@ -125,7 +125,7 @@ describe('the run pool draw', () => {
   });
 
   it('plays 4 factions while 5 or fewer are unlocked (AC-1)', () => {
-    const locked = new Set(['legion', 'orcs', 'coven', 'sultanate', 'dwarves', 'circus']);
+    const locked = new Set(['legion', 'orcs', 'coven', 'sultanate', 'dwarves', 'circus', 'moonbound']);
     const units = Object.fromEntries(
       Object.entries(contentDb.units).map(([k, u]) => [
         k,

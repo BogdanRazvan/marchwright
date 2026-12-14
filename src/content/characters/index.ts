@@ -248,6 +248,24 @@ import masterOfCeremonies from './circus/master_of_ceremonies';
 import circusLion from './circus/circus_lion';
 import greatLion from './circus/great_lion';
 import circusBear from './circus/circus_bear';
+import cursedHunter from './moonbound/cursed_hunter';
+import silverbolt from './moonbound/silverbolt';
+import moonhunter from './moonbound/moonhunter';
+import farmhand from './moonbound/farmhand';
+import ripper from './moonbound/ripper';
+import bloodmoonBeast from './moonbound/bloodmoon_beast';
+import packRunner from './moonbound/pack_runner';
+import packStalker from './moonbound/pack_stalker';
+import packlord from './moonbound/packlord';
+import moonPriestess from './moonbound/moon_priestess';
+import howlingSeer from './moonbound/howling_seer';
+import voiceOfTheMoon from './moonbound/voice_of_the_moon';
+import hulkingBrute from './moonbound/hulking_brute';
+import ironhide from './moonbound/ironhide';
+import moonColossus from './moonbound/moon_colossus';
+import alpha from './moonbound/alpha';
+import elderAlpha from './moonbound/elder_alpha';
+import wolfKing from './moonbound/wolf_king';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -490,4 +508,22 @@ export const characters: readonly CharacterDef[] = [
   circusLion,
   greatLion,
   circusBear,
+  cursedHunter,
+  silverbolt,
+  moonhunter,
+  farmhand,
+  ripper,
+  bloodmoonBeast,
+  packRunner,
+  packStalker,
+  packlord,
+  moonPriestess,
+  howlingSeer,
+  voiceOfTheMoon,
+  hulkingBrute,
+  ironhide,
+  moonColossus,
+  alpha,
+  elderAlpha,
+  wolfKing,
 ];

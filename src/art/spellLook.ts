@@ -222,6 +222,13 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   circus_lion_claws: { color: '#d8a040', prop: null, mark: 'slash' },
   great_lion_claws: { color: '#c89030', prop: null, mark: 'slash' },
   circus_bear_claws: { color: '#6a4228', prop: null, mark: 'slash' },
+  // The Moonbound (spec 0120).
+  silver_arrow: { color: '#c6cad6', prop: null, mark: 'line' },
+  hayfork: { color: '#b88448', prop: null, mark: 'dashes' },
+  run_down: { color: '#b88448', prop: null, mark: 'slash' },
+  moonlight: { color: '#d8e4ff', prop: null, mark: 'enso' },
+  moon_slam: { color: '#7884a8', prop: null, mark: 'crack' },
+  rend: { color: '#a8323a', prop: null, mark: 'slash' },
   // The Coven (spec 0115).
   wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
   scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },
@@ -276,6 +283,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   legion: 'holy',
   orcs: 'blood',
   circus: 'arcane',
+  moonbound: 'nature',
   robots: 'tech',
   rangers: 'nature',
 };

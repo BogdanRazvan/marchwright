@@ -121,6 +121,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'stealBuffs':
     case 'reposition':
     case 'exchange':
+    case 'transform':
       return '';
   }
 }

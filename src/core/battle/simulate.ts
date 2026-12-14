@@ -133,7 +133,10 @@ interface Unit {
   readonly level: number;
   readonly items: readonly ItemId[];
   readonly base: Stats;
-  readonly permMods: readonly StatMods[];
+  /** Grows once mid fight: a wolf form's stats join (spec 0120). */
+  readonly permMods: StatMods[];
+  /** Turned into its wolf form this fight (spec 0120): range 1, never turns back. */
+  wolf: boolean;
   readonly meleeLocked: boolean;
   /** Index in its team's setup list (spec 0059 step 4); absent for units made mid fight. */
   setup?: number | undefined;
@@ -768,6 +771,7 @@ class Battle {
       items: setup.items,
       base,
       permMods,
+      wolf: false,
       meleeLocked,
       ...(index !== undefined ? { setup: index } : {}),
       stats,
@@ -897,6 +901,8 @@ class Battle {
       }
     }
     u.stats = applyMods(u.base, mods, u.meleeLocked);
+    // A wolf fights up close, whatever its items say (spec 0120).
+    if (u.wolf) u.stats = { ...u.stats, range: 1, minRange: 0 };
     u.hp = Math.min(u.hp, Math.round(u.stats.maxHp));
     this.logStats(u);
   }
@@ -2506,7 +2512,9 @@ class Battle {
           (e.perAdjacentAllyPct !== undefined
             ? 1 +
               (atLevel(e.perAdjacentAllyPct, owner.level) * this.alliesAround(owner, owner.team, owner)) / 100
-            : 1);
+            : 1) *
+          (e.perPackmate ? this.packAround(target, owner) : 1);
+        if (e.perPackmate && raw <= 0) return 0;
         const cause: DamageCause = pc.cause;
         const executes =
           e.executeBelowPct !== undefined &&
@@ -2766,6 +2774,9 @@ class Battle {
       }
       case 'reposition':
         if (owner.alive && target.alive && t >= owner.rootUntil) this.reposition(owner, target);
+        return 0;
+      case 'transform':
+        this.turnWolf(target, pc.depth);
         return 0;
       case 'knockback': {
         const cells = Math.round(atLevel(e.cells, owner.level));
@@ -3153,6 +3164,49 @@ class Battle {
   }
 
   /**
+   * Turn into the wolf form (spec 0120): once a fight, only a unit that has one. It heals, its wolf stats
+   * join, its range becomes 1 (`recompute`), the view hears a `wolf` status and its `onTransform` fires.
+   */
+  turnWolf(u: Unit, depth: number): boolean {
+    const w = u.def.passive?.wolf;
+    if (!w || u.wolf || !u.alive || u.hp <= 0 || this.down(u)) return false;
+    u.wolf = true;
+    u.permMods.push(w.stats);
+    this.recompute(u);
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: u.uid,
+      status: 'wolf',
+      untilTick: null,
+      source: u.uid,
+    });
+    const heal = atLevel(w.healPct, u.level);
+    if (heal > 0) this.heal(u, u, (this.maxHp(u) * heal) / 100);
+    // Its tricks on turning go first (a leap at its quarry), then a target out of a wolf's reach is let
+    // go: it picks again on its next act.
+    if (depth < MAX_DEPTH) this.fire(u, 'onTransform', { cause: 'item', depth: depth + 1 });
+    if (u.target && !this.canHit(u, u.target)) u.target = null;
+    return true;
+  }
+
+  /** Allies of the owner's faction (not the owner) on the cells around `target` (spec 0120, Pack Hunting). */
+  packAround(target: Unit, owner: Unit): number {
+    let n = 0;
+    for (const o of this.units)
+      if (
+        o !== owner &&
+        o.alive &&
+        o.team === owner.team &&
+        o.def.faction === owner.def.faction &&
+        !o.tunnel &&
+        cheb(o.cell, target.cell) === 1
+      )
+        n++;
+    return n;
+  }
+
+  /**
    * Ride to a random free cell still in reach of `target`, at least 2 cells from it (spec 0114,
    * 2026-12-13), attacking on the way. Stays put when no such cell is free.
    */
@@ -3178,7 +3232,15 @@ class Battle {
     // He shoots from the saddle: the ride does not keep him busy, he faces his target and keeps
     // attacking (from the cell he rides to) while he travels.
     mover.facing = facingTo(to, target.cell);
-    this.emit({ type: 'unitMoved', tick: this.tick, uid: mover.uid, from, to, arriveTick: arrive, forced: false });
+    this.emit({
+      type: 'unitMoved',
+      tick: this.tick,
+      uid: mover.uid,
+      from,
+      to,
+      arriveTick: arrive,
+      forced: false,
+    });
     this.updateCover(mover);
     this.moved(mover, arrive);
     this.entered(mover, [to]);
@@ -3841,6 +3903,10 @@ class Battle {
     }
 
     if (target.hp > 0) {
+      // The curse (spec 0120): under its mark, a Moonbound turns into its wolf form, once a fight.
+      const w = target.def.passive?.wolf;
+      if (w && !target.wolf && target.hp / this.maxHp(target) < w.atPct / 100 && depth < MAX_DEPTH)
+        this.turnWolf(target, depth);
       for (const r of target.regs.slice()) {
         if (r.te.trigger !== 'onLowHealth' || r.fired) continue;
         if (target.hp / this.maxHp(target) < (r.te.hpThreshold ?? 0)) {
@@ -4459,6 +4525,9 @@ class Battle {
   fireReg(u: Unit, r: TriggerReg, pc: ProcCtx, skipOnceCheck = false): void {
     const te = r.te;
     if (te.oncePerBattle && r.fired && !skipOnceCheck) return;
+    // Form and status gates (spec 0120): checked before anything counts.
+    if (te.form !== undefined && (te.form === 'wolf') !== u.wolf) return;
+    if (te.selfLacks !== undefined && carries(u, te.selfLacks)) return;
     if (te.cooldownSec !== undefined && this.tick < r.readyAt) return;
     // The other unit: the attacker for onAllyAttacked (the target is the ally hit), else the event target.
     const other =

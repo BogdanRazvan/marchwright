@@ -47,6 +47,36 @@ const bloodlust = (stacks: number, cap: number, atCap?: StatMods): TriggeredEffe
 const CHILL_TEXT =
   'Each basic attack adds a [frost:frost] stack: {0.0.0} damage a second each, up to {ailment.frost.cap} for [time:{ailment.frost.durationSec}s]; each slows attacks {ailment.frost.perStack.attackSpeed}% and movement {ailment.frost.perStack.moveSpeed}%.';
 
+/**
+ * Moonrise (spec 0120): every `sec` seconds, once per team, every living Moonbound turns into its wolf form
+ * (a wolf already stays one), heals `heal`% of its max health and attacks `speed`% faster for a moment.
+ */
+const moonrise = (sec: number, heal: number, speed: number): TriggeredEffect => ({
+  trigger: 'onInterval',
+  intervalSec: sec,
+  teamOnce: true,
+  steps: [
+    {
+      target: { kind: 'all', team: 'allies', faction: 'moonbound' },
+      effects: [
+        { type: 'transform' },
+        { type: 'heal', amount: { pct: { of: 'targetMaxHp', value: heal } } },
+        {
+          type: 'buff',
+          buff: {
+            id: 'moonrise',
+            durationSec: 4,
+            stats: { pct: { attackSpeed: speed } },
+            stacking: 'refresh',
+          },
+        },
+      ],
+    },
+  ],
+});
+const MOONRISE_TEXT =
+  'Every [time:{0.intervalSec}s] the moon rises: every Moonbound still human turns into its wolf, and every Moonbound [heal:heals {0.0.1.amount.pct.value}%] of its health and attacks [buff:{0.0.2.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.2.buff.durationSec}s].';
+
 export const traits: Record<string, TraitDef> = {
   templars: {
     id: 'templars',
@@ -385,6 +415,27 @@ export const traits: Record<string, TraitDef> = {
           'Applause: each dodge, stun or critical hit by a performer fills the crowd by 1. At {applause.need} every performer gets an encore: a full mana bar. Performers dodge {stats.flat.dodgeChance%} and crit {stats.flat.critChance%} more.',
         applause: { need: 5 },
         stats: { flat: { dodgeChance: 0.08, critChance: 0.08 } },
+      }),
+    ],
+  },
+  // The Moonbound (spec 0120): every so often the moon rises and the whole pack turns.
+  moonbound: {
+    id: 'moonbound',
+    kind: 'faction',
+    name: 'The Moonbound',
+    blurb: 'When the moon comes up, nobody stays human for long.',
+    thresholds: [
+      tier({
+        count: 3,
+        appliesTo: 'members',
+        description: MOONRISE_TEXT,
+        triggers: [moonrise(6, 18, 45)],
+      }),
+      tier({
+        count: 6,
+        appliesTo: 'members',
+        description: MOONRISE_TEXT,
+        triggers: [moonrise(5, 15, 35)],
       }),
     ],
   },

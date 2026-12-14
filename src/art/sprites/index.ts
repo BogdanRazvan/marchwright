@@ -245,6 +245,26 @@ import {
   titanOfTheRing,
   trapezeArtist,
 } from './units/circus';
+import {
+  alpha,
+  bloodmoonBeast,
+  cursedHunter,
+  elderAlpha,
+  farmhand,
+  howlingSeer,
+  hulkingBrute,
+  ironhide,
+  moonColossus,
+  moonPriestess,
+  moonhunter,
+  packRunner,
+  packStalker,
+  packlord,
+  ripper,
+  silverbolt,
+  voiceOfTheMoon,
+  wolfKing,
+} from './units/moonbound';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -484,6 +504,24 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   circus_lion: circusLion,
   great_lion: greatLion,
   circus_bear: circusBear,
+  cursed_hunter: cursedHunter,
+  silverbolt,
+  moonhunter,
+  farmhand,
+  ripper,
+  bloodmoon_beast: bloodmoonBeast,
+  pack_runner: packRunner,
+  pack_stalker: packStalker,
+  packlord,
+  moon_priestess: moonPriestess,
+  howling_seer: howlingSeer,
+  voice_of_the_moon: voiceOfTheMoon,
+  hulking_brute: hulkingBrute,
+  ironhide,
+  moon_colossus: moonColossus,
+  alpha,
+  elder_alpha: elderAlpha,
+  wolf_king: wolfKing,
 };
 
 /**

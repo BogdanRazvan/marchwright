@@ -57,6 +57,7 @@ import { arenaTheme, groundTop } from './arenaThemes';
 import { ATMOSPHERE } from './atmosphere';
 import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
+import { WOLF_FORMS } from '../art/sprites/units/moonbound';
 import type { BattleEvent, BattleInput, BattleResult, TerrainKind, UnitDef } from '../core';
 import { BOARD_H, BOARD_W, HALF } from '../core';
 import {
@@ -75,6 +76,8 @@ import { createHexRing, HEX_COLOR, type HexRing } from './hexRing';
 
 /** Shield wall pips (spec 0116): one mark per neighbour the wall can count, in Legion gold. */
 const WALL_COLOR = '#f2c27a';
+/** The moonlight a Moonbound turns in (spec 0120). */
+const MOON_COLOR = '#c8d4f0';
 /** Rage marks (spec 0117): one mark per stack up to the team's cap, in blood red. */
 const RAGE_COLOR = '#e0402a';
 import { buildChasm, type ChasmLook } from './chasm';
@@ -455,8 +458,11 @@ interface Unit {
   /** Victory hop start (fx clock), -1 if none. */
   winAt: number;
   spawnFx: boolean;
-  /** The pixel sprite card of a pilot unit (spec 0026), shown in the pixel look instead of the model. */
-  readonly sprite: SpriteCard | null;
+  /**
+   * The pixel sprite card of a pilot unit (spec 0026), shown in the pixel look instead of the model.
+   * A Moonbound swaps it for its wolf when it turns (spec 0120).
+   */
+  sprite: SpriteCard | null;
   /** Present on the board: dropped in, or fallen (the intro and death rule both looks share). */
   shown: boolean;
   readonly el: HTMLDivElement;
@@ -3796,6 +3802,25 @@ export class BattleView3D {
     u.el.remove();
   }
 
+  /**
+   * A Moonbound turns (spec 0120): its pixel sprite becomes its wolf, with a pale flash and a ring of
+   * moonlight at its feet. Units without a drawn wolf keep their sprite.
+   */
+  private turnWolf(u: Unit, now: number, fx: boolean): void {
+    const wolf = WOLF_FORMS[u.def.id];
+    if (u.sprite && wolf) {
+      const old = u.sprite;
+      u.group.remove(old.mesh, old.shadow);
+      old.dispose();
+      const card = new SpriteCard(wolf, u.team);
+      u.group.add(card.mesh, card.shadow);
+      u.sprite = card;
+    }
+    if (!fx) return;
+    const at = this.atGround(u.group.position.clone(), 0.06);
+    this.fx.ring(at, 0.15, 0.9, MOON_COLOR, now, 0.5, 0.9);
+  }
+
   private updateBars(u: Unit): void {
     u.hexRing?.set(u.alive ? (u.stacks.get('hex') ?? 0) : 0);
     u.wallRing?.set(u.alive ? (u.stacks.get('wall') ?? 0) : 0);
@@ -4446,6 +4471,7 @@ export class BattleView3D {
         u.statuses.add(e.status);
         if (e.stacks !== undefined) u.stacks.set(e.status, e.stacks);
         if (!CONTROL_STATUSES.has(e.status)) u.buffs.add(e.status);
+        if (e.status === 'wolf' && fresh) this.turnWolf(u, now, fx);
         if (e.status === 'hex' && !u.hexRing) {
           u.hexRing = createHexRing(this.opts.ctx.config.ailments.hex.cap);
           u.group.add(u.hexRing.group);

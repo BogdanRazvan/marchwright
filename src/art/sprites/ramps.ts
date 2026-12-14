@@ -45,6 +45,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   legion: ['#d8606a', '#a8323a', '#701e26', '#40101a'],
   // The Grand Carnival's harlequin rose red (spec 0119).
   circus: ['#f68cb0', '#d0345a', '#8e1e44', '#501028'],
+  /** The Moonbound (spec 0120): moonlit slate homespun, theirs alone. */
+  moonbound: ['#b4c0dc', '#7884a8', '#4a5476', '#282e48'],
   /** The Orc Warbands (spec 0117): green orc skin, and the dried-blood hide every orc wears. */
   skinOrc: ['#9ab86a', '#6a8f45', '#435c2c'],
   orcHide: ['#c8604a', '#8a2a1a', '#5a1a10', '#300c08'],

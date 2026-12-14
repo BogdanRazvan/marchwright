@@ -153,6 +153,12 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('path', 'd="M10 86L50 22L90 86Z"', lighten(c, 0.6), 2) +
     shape('path', 'd="M50 22L26 86H40ZM50 22L60 86H74Z"', c, 1.5) +
     shape('path', 'd="M42 86C42 70 58 70 58 86Z"', darken(c, 0.45), 1.5),
+  // The Moonbound (spec 0120): a wolf's head howling under a full moon.
+  moonbound: (c) =>
+    shape('circle', 'cx="62" cy="30" r="20"', lighten(c, 0.7), 2) +
+    shape('path', 'd="M22 90L30 58L24 40L36 50L44 44L58 24L60 40L70 56L66 64L52 62L52 90Z"', c, 2) +
+    shape('circle', 'cx="47" cy="52" r="3"', lighten(c, 0.8), 1) +
+    shape('path', 'd="M58 24L64 20"', darken(c, 0.4), 2),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

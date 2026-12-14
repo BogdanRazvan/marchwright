@@ -150,6 +150,11 @@ export type Effect =
       readonly executeBelowPct?: Scalar;
       /** Gladius Drill (spec 0116): this % more for each living ally next to the owner. */
       readonly perAdjacentAllyPct?: Scalar;
+      /**
+       * Pack Hunting (spec 0120): times the living allies of the owner's faction (not the owner) next to the
+       * target; none, no damage.
+       */
+      readonly perPackmate?: boolean;
     }
   | {
       readonly type: 'heal';
@@ -346,6 +351,8 @@ export type Effect =
    * (never the owner) nearest any enemy, ties by unit id. Bosses and statues don't move.
    */
   | { readonly type: 'exchange' }
+  /** The target turns into its wolf form now (spec 0120), if it has one and is still human. */
+  | { readonly type: 'transform' }
   /** Entangle: the target cannot move (it can still attack and cast). */
   | { readonly type: 'root'; readonly durationSec: Scalar }
   /** Enemies cannot pick the target until it expires or the target lands a basic attack. */
@@ -424,6 +431,7 @@ export type Trigger =
   | 'onCannonFire' // the team's faction cannon fired (spec 0112)
   | 'onAllyAttacked' // an ally (not the owner) was hit by an enemy's basic attack
   | 'onBlock' // one of the owner's blocks stopped a basic attack (spec 0114); the attacker is the event source
+  | 'onTransform' // the owner just turned into its wolf form (spec 0120)
   | 'onHexBurst'; // an enemy hexed by the owner's team burst (spec 0115); the hexer is the source, the enemy the target
 
 export interface TriggeredEffect {
@@ -476,4 +484,8 @@ export interface TriggeredEffect {
   readonly within?: number;
   /** Trait triggers only: registered on the team's first member, so it fires once per team. */
   readonly teamOnce?: boolean;
+  /** Fires only while the owner is in this form (spec 0120): a wolf, or still human. */
+  readonly form?: 'human' | 'wolf';
+  /** Fires only while the owner does not carry this status (spec 0120, Unnatural Vigor). */
+  readonly selfLacks?: StatusId;
 }

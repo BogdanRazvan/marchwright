@@ -18,6 +18,7 @@ const FACTIONS = new Set([
   'legion',
   'orcs',
   'circus',
+  'moonbound',
 ]);
 
 /** `count` units of a faction or class on the board. */

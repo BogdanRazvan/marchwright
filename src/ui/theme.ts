@@ -36,6 +36,7 @@ export const factionColors: Record<string, string> = {
   legion: '#a8323a',
   orcs: '#5a8a3a',
   circus: '#d0345a',
+  moonbound: '#5c6e9a',
   robots: '#4f9a9c',
   rangers: '#4f8a3c',
   // Classes (spec 0030).

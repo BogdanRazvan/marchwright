@@ -199,6 +199,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  moonbound: {
+    signature: 'Moonlit slate homespun',
+    wears:
+      'Rough homespun and patched cloaks in moonlit slate, leather, silver charms; hunting bows without a quiver, hayforks, short swords, staffs, bare fists, a greatsword. No plate, no fur pelt (the fur is their own), no quiver.',
+    marks: [{ label: 'moonlit slate', test: wears('moonbound') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'plate armour', test: (k) => k.build === 'plate' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */

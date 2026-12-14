@@ -4333,3 +4333,32 @@ the beasts' health 8 to 17%; all circus units now sit within +0.25 of their peer
 of beasts). Master of Ceremonies first stepped only +76% over the Grand Ringmaster in `stars`; the
 Ringmaster and Grand Ringmaster came down (1200/62, 2150/102) to open both steps. `npm run match-model` was
 not run (another session's edits are in its file).
+
+## Change: The Moonbound, a werewolf faction (2026-12-14, spec 0120)
+
+A twelfth faction, `moonbound`, with six lines: Cursed Hunter (common, marksman), Farmhand (common, blade),
+Pack Runner (rare, blade), Moon Priestess (rare, mystic), Hulking Brute (unique, vanguard) and Alpha
+(legendary, blade). It starts locked. Each Moonbound carries a wolf form (`PassiveDef.wolf`): under its
+mark (half health, 70% for the Alpha line) it turns once a fight, heals, gains the wolf's stats and fights
+at range 1; the battle view swaps its sprite for a drawn wolf (`WOLF_FORMS`). The trait, **Moonrise**, turns
+every Moonbound at once on an interval and heals and hastes them. New engine pieces: the `transform`
+effect, the `onTransform` trigger, trigger gates `form` and `selfLacks`, and the pack bite (`perPackmate`).
+
+Balance, before (the game without the Moonbound) and after:
+
+| Check | Before | After |
+|---|---|---|
+| `sim --runs 500`, whole run | 19.0% | 18.4% |
+| act 1 / act 2 / act 3 cleared, of those that reached it | 51.6% / 58.5% / 62.9% | 49.4% / 58.7% / 63.4% |
+| siege fights won (wall, courtyard, keep) | 86.1 / 86.6 / 83.9% | 84.7 / 87.3 / 77.2% |
+| The Moonbound in the run pool | n/a | 14.5% |
+| `factions --trait moonbound` | n/a | 3+: 3.4% a slot, 6+: 5.1% a slot, both ok (first draft 0.6% / 1.8%) |
+| `power`, Moonbound vs peers | n/a | all within ±0.25 (first draft: alpha +0.73, elder alpha +0.68, wolf king +0.57, pack runner +0.62) |
+| `evolutions` | n/a | all paths evenly matched |
+| `stars`, Moonbound steps | n/a | 1★>2★ min +106%, 2★>3★ min +127%, none under the floor, 0 rarity breaks |
+
+Moonrise first ran every 12 s and 8 s and measured weak; it now runs every 6 s (heal 18%, +45% attack
+speed) and 5 s (heal 15%, +35%) for 4 s. The Alpha line came down (1100/72, 2850/160, 6000/320), the Pack
+Runner to 810/53 and the Pack Stalker to 2050/140 (it broke the 2★ rarity ladder over the uniques); the
+Hulking Brute rose to 1080 health and the Howling Seer to 1740. The sim ran before the last Pack Stalker cut. `npm run match-model` was not run (another
+session's edits are in its file).
