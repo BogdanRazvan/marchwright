@@ -187,6 +187,17 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('path', 'd="M86 30C72 24 58 26 50 34L50 82C58 74 72 72 86 78Z"', lighten(c, 0.45), 2) +
     shape('path', 'd="M22 44L42 42M58 42L78 44"', '#a02a24', 2) +
     shape('path', 'd="M22 54L42 52M58 52L78 54M22 64L40 62M60 62L78 64"', darken(c, 0.4), 1.5),
+  // The Hourglass Monks (spec 0125): an hourglass, sand running from the top bulb into the bottom.
+  hourglass: (c) =>
+    shape('path', 'd="M28 16L72 16M28 84L72 84"', darken(c, 0.4), 4) +
+    shape(
+      'path',
+      'd="M32 18C32 40 48 44 48 50C48 56 32 60 32 82L68 82C68 60 52 56 52 50C52 44 68 40 68 18Z"',
+      lighten(c, 0.55),
+      2,
+    ) +
+    shape('path', 'd="M38 26C40 36 48 40 50 46C52 40 60 36 62 26Z"', c, 1.5) +
+    shape('path', 'd="M50 52L50 66M38 80C42 70 58 70 62 80Z"', c, 1.5),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

@@ -22,6 +22,7 @@ const FACTIONS = new Set([
   'cult',
   'mirror',
   'library',
+  'hourglass',
 ]);
 
 /** `count` units of a faction or class on the board. */

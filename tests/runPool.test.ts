@@ -136,6 +136,7 @@ describe('the run pool draw', () => {
       'cult',
       'mirror',
       'library',
+      'hourglass',
     ]);
     const units = Object.fromEntries(
       Object.entries(contentDb.units).map(([k, u]) => [

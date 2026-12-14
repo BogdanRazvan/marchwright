@@ -522,6 +522,8 @@ const STATUS_COLOR: Record<string, string> = {
   mimic: '#9fb8d8',
   silence: '#6a5a8a',
   rewritten: '#a02a24',
+  // The Hourglass Monks (spec 0125): the order turned back a few seconds.
+  rewind: '#b49a52',
   stun: '#f1c94b',
   root: '#7fae4a',
   fire: '#f0803a',

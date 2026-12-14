@@ -250,6 +250,7 @@ describe('faction bonuses', () => {
       'dwarves',
       'elves',
       'empire',
+      'hourglass',
       'legion',
       'library',
       'mirror',

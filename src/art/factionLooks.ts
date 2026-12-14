@@ -247,6 +247,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  hourglass: {
+    signature: 'Dusk ochre robes and the hours',
+    wears:
+      'Dusk ochre robes over umber and leather, gold at the top; the Clock Knights in gold plate with a round shield or a greatsword, bows without a quiver, staffs and books. The Moth line has moth-grey hair and glowing eyes. No fur pelt, no quiver, no hand axe.',
+    marks: [{ label: 'hourglass ochre', test: wears('hourglass') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+      { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */

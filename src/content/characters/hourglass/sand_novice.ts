@@ -1,0 +1,172 @@
+import { defineCharacter } from '../define';
+
+/** The Hourglass Monks' rare healer (spec 0125): she turns the glass so her brothers act sooner. */
+export default defineCharacter({
+  id: 'sand_novice',
+  name: 'Sand Novice',
+  faction: 'hourglass',
+  class: 'mystic',
+  styles: ['support'],
+  pool: 'player',
+  cost: 2,
+  unlocked: true,
+  looks: {
+    body: 'Mage',
+    props: ['2H_Staff'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: 'Spellcast_Shoot',
+      attack2: 'Spellcast_Raise',
+      attack3: 'Throw',
+      cast: 'Spellcast_Long',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 44,
+    accentHue: 190,
+    tone: 0.72,
+    gild: false,
+    color: '#9a8444',
+    height: 0.92,
+    projectile: 'orb',
+    feel: {
+      weight: 0.9,
+      impact: '#e6d29a',
+      debris: 'holy',
+    },
+    figure: {
+      build: {
+        head: 0.58,
+        legs: 1.66,
+        torso: 1.0,
+        arms: 0.9,
+        bulk: 0.84,
+        hips: 1.0,
+        hunch: 0.1,
+      },
+      head: {
+        shape: 'round',
+        skin: '#f2d2b4',
+        nose: 'small',
+        brow: 0.2,
+        jaw: 'none',
+        eyes: 'dots',
+        hair: 'shaved',
+        hairColor: '#7a5a3a',
+      },
+      garb: [
+        {
+          piece: 'robe',
+          color: '#b49a52',
+        },
+        {
+          piece: 'sash',
+          color: '#d8c08a',
+        },
+        {
+          piece: 'beads',
+          color: '#8a6a3a',
+        },
+      ],
+    },
+  },
+  stats: {
+    maxHp: 860,
+    armor: 12,
+    magicResist: 22,
+    moveSpeed: 1.7,
+    turnSpeed: 480,
+    attackDamage: 50,
+    attackSpeed: 0.7,
+    range: 3,
+    maxMana: 70,
+    startingMana: 10,
+  },
+  abilities: {
+    cast: {
+      id: 'quicken',
+      name: 'Quicken',
+      headline: 'Allies act sooner',
+      description:
+        'He and allies within {0.target.radius} cells get [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.buff.durationSec}s] and {0.1.amount.flat} mana.',
+      steps: [
+        {
+          target: {
+            kind: 'area',
+            center: 'self',
+            radius: 2,
+            team: 'allies',
+            includeCenter: true,
+          },
+          effects: [
+            {
+              type: 'buff',
+              buff: {
+                id: 'quicken',
+                durationSec: 4,
+                stacking: 'refresh',
+                stats: {
+                  pct: {
+                    attackSpeed: 25,
+                    moveSpeed: 20,
+                  },
+                },
+              },
+            },
+            {
+              type: 'gainMana',
+              amount: {
+                flat: 10,
+              },
+            },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'borrowed_time',
+      name: 'Borrowed Time',
+      role: 'Sand runs back into the glass.',
+      headline: 'Mends the hurt',
+      description: 'Every [time:{0.intervalSec}s] the most hurt ally heals [heal:{0.0.0}].',
+      triggers: [
+        {
+          trigger: 'onInterval',
+          intervalSec: 5,
+          steps: [
+            {
+              target: {
+                kind: 'lowest',
+                team: 'allies',
+                by: 'hpPct',
+                includeSelf: true,
+              },
+              effects: [
+                {
+                  type: 'heal',
+                  amount: {
+                    pct: {
+                      of: 'targetMaxHp',
+                      value: 6,
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: ['time_monk'],
+  stars: 1,
+  rarity: 'rare',
+});

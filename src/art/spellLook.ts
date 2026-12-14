@@ -264,6 +264,14 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   blot: { color: '#1e1c2a', prop: null, mark: 'splat' },
   the_end: { color: '#c9a04a', prop: null, mark: 'bloom' },
   worm_idle: { color: '#eadcb4', prop: null, mark: 'line' },
+  // The Hourglass Monks (spec 0125).
+  pendulum: { color: '#b49a52', prop: null, mark: 'wave' },
+  foretold: { color: '#e6d29a', prop: null, mark: 'slash' },
+  quicken: { color: '#d8c08a', prop: null, mark: 'bloom' },
+  slow_time: { color: '#7a6630', prop: null, mark: 'dashes' },
+  noon_ray: { color: '#ffd08a', prop: null, mark: 'sun' },
+  yesterday: { color: '#cfe0e8', prop: null, mark: 'bloom' },
+  yesterday_idle: { color: '#cfe0e8', prop: null, mark: 'line' },
   // The Coven (spec 0115).
   wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
   scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },
@@ -322,6 +330,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   cult: 'fire',
   mirror: 'arcane',
   library: 'arcane',
+  hourglass: 'holy',
   robots: 'tech',
   rangers: 'nature',
 };

@@ -148,6 +148,11 @@ interface Unit {
   copied: AbilityDef | null;
   /** Can't cast its skill before this tick (spec 0124, a silence); its mana still fills. */
   silenceUntil: number;
+  /**
+   * Where it stood, its health and its mana every half second (spec 0125), newest last, kept only while a team
+   * can rewind and only as far back as the longest rewind.
+   */
+  past: { readonly tick: number; readonly hp: number; readonly mana: number; readonly cell: Cell }[];
   readonly meleeLocked: boolean;
   /** Index in its team's setup list (spec 0059 step 4); absent for units made mid fight. */
   setup?: number | undefined;
@@ -512,6 +517,17 @@ class Battle {
     player: null,
     enemy: null,
   };
+  /**
+   * The Hourglass Monks (spec 0125): each team's rewind (the trait with `rewind` active): how far back it goes,
+   * whether the enemies' mana goes back too, and whether it was spent this fight.
+   */
+  readonly rewind: Record<
+    Team,
+    { readonly faction: string; readonly sec: number; readonly enemyMana: boolean; used: boolean } | null
+  > = {
+    player: null,
+    enemy: null,
+  };
   tick = 0;
   nextUid = 1;
   traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
@@ -723,6 +739,7 @@ class Battle {
     for (const team of ['player', 'enemy'] as const) this.placeEgg(team);
     for (const team of ['player', 'enemy'] as const) this.armMirrors(team);
     for (const team of ['player', 'enemy'] as const) this.openInk(team);
+    for (const team of ['player', 'enemy'] as const) this.armRewind(team);
     for (const team of ['player', 'enemy'] as const)
       this.emit({
         type: 'traitsActive',
@@ -820,6 +837,93 @@ class Battle {
       foe.ability.everyAttacks === undefined
     )
       ink.page = foe.ability;
+  }
+
+  /** The Hourglass Monks (spec 0125): a team whose trait rewinds keeps a clock for it, unspent. */
+  armRewind(team: Team): void {
+    for (const a of this.traits[team]) {
+      const spec = a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.rewind : undefined;
+      if (spec)
+        this.rewind[team] = { faction: a.trait, sec: spec.sec, enemyMana: spec.enemyMana === true, used: false };
+    }
+  }
+
+  /**
+   * Every half second while a team can rewind (spec 0125): each living unit's place, health and mana, kept as far
+   * back as the longest rewind and half a second more.
+   */
+  notePast(): void {
+    const half = Math.max(1, Math.round(this.tps / 2));
+    if (this.tick % half !== 0) return;
+    const keep = Math.max(this.rewind.player?.sec ?? 0, this.rewind.enemy?.sec ?? 0);
+    if (keep <= 0) return;
+    const oldest = this.tick - this.sec(keep + 0.5);
+    for (const u of this.units) {
+      if (!u.alive) continue;
+      u.past.push({ tick: this.tick, hp: u.hp, mana: u.mana, cell: { x: u.cell.x, y: u.cell.y } });
+      while (u.past.length > 0 && (u.past[0]?.tick ?? 0) < oldest) u.past.shift();
+    }
+  }
+
+  /** What `u` was `sec` seconds ago (spec 0125): the newest note at or before then, else its oldest. */
+  pastOf(u: Unit, sec: number): Unit['past'][number] | undefined {
+    const at = this.tick - this.sec(sec);
+    let best: Unit['past'][number] | undefined;
+    for (const p of u.past) if (p.tick <= at) best = p;
+    return best ?? u.past[0];
+  }
+
+  /**
+   * Rewind (spec 0125): `dying`, a member of a team whose rewind is unspent, would die. Every living member (and
+   * `dying`) goes back `sec` seconds: to the cell it stood on, if free, its mana then, and its health then (never
+   * less than it has now; `dying` gets its health then outright). Their ailments end. With `enemyMana`, every
+   * enemy's mana goes back too, never up. Returns whether `dying` stands again.
+   */
+  turnBack(dying: Unit): boolean {
+    const r = this.rewind[dying.team];
+    if (!r || r.used || dying.def.faction !== r.faction || dying.summoned) return false;
+    const then = this.pastOf(dying, r.sec);
+    if (!then || then.hp <= 0) return false;
+    r.used = true;
+    const t = this.tick;
+    const until = t + this.sec(0.6);
+    const members = this.units
+      .filter((m) => (m.alive || m === dying) && m.team === dying.team && m.def.faction === r.faction && !m.tunnel)
+      .sort((a, b) => a.uid - b.uid);
+    for (const m of members) {
+      const p = this.pastOf(m, r.sec);
+      if (!p) continue;
+      if (m === dying) m.hp = Math.min(this.maxHp(m), Math.max(1, Math.round(p.hp)));
+      else if (p.hp > m.hp) {
+        const gain = Math.min(this.maxHp(m), Math.round(p.hp)) - m.hp;
+        m.hp += gain;
+        this.emit({ type: 'heal', tick: t, source: dying.uid, target: m.uid, amount: gain, hp: m.hp });
+      }
+      if (m.mana !== p.mana) {
+        m.mana = Math.min(m.stats.maxMana, p.mana);
+        this.emit({ type: 'mana', tick: t, uid: m.uid, mana: m.mana });
+      }
+      for (const d of m.dots) this.emit({ type: 'statusEnded', tick: t, uid: m.uid, status: d.id });
+      m.dots = [];
+      if (this.clearPiles(m)) this.recompute(m);
+      const home = this.grid.get(cellKey(p.cell));
+      if (
+        (p.cell.x !== m.cell.x || p.cell.y !== m.cell.y) &&
+        (home === undefined || !home.alive) &&
+        !this.blocked(p.cell.x, p.cell.y)
+      )
+        this.hop(m, { x: p.cell.x, y: p.cell.y });
+      this.emit({ type: 'statusApplied', tick: t, uid: m.uid, status: 'rewind', untilTick: until, source: dying.uid });
+    }
+    if (r.enemyMana)
+      for (const o of this.units) {
+        if (!o.alive || o.team === dying.team) continue;
+        const p = this.pastOf(o, r.sec);
+        if (!p || p.mana >= o.mana) continue;
+        o.mana = p.mana;
+        this.emit({ type: 'mana', tick: t, uid: o.uid, mana: o.mana });
+      }
+    return dying.hp > 0;
   }
 
   /** `n` more mirrors on `u` (spec 0123); the view shows the count. */
@@ -960,6 +1064,7 @@ class Battle {
       copyCasts: false,
       copied: null,
       silenceUntil: 0,
+      past: [],
       meleeLocked,
       ...(index !== undefined ? { setup: index } : {}),
       stats,
@@ -1237,6 +1342,7 @@ class Battle {
       this.resolveStrikes();
       for (const b of this.bombs.filter((x) => x.at <= t)) this.burstBomb(b);
       this.upkeep();
+      this.notePast();
       if (t === overtimeAt) this.emit({ type: 'overtimeStarted', tick: t });
       if (t >= overtimeAt && (t - overtimeAt) % this.tps === 0) {
         for (const u of this.units) if (u.alive) this.damage(null, u, overtimeDamage, 'true', 'overtime', 0);
@@ -4011,7 +4117,9 @@ class Battle {
       target.stats.dodgeChance +
       (target.stats.duelDodge > 0 && this.attackersOf(target) === 1 ? target.stats.duelDodge : 0);
     const dodge = cover > 0 ? Math.min(0.75, dodgeBase + cover) : dodgeBase;
-    if (cause === 'attack' && src && dodge > 0 && this.rng.chance(dodge)) {
+    // Foreseen (spec 0125): a shot that lands where the target will be can't be dodged or blocked.
+    const sure = cause === 'attack' && src?.def.passive?.sureShot === true;
+    if (cause === 'attack' && src && !sure && dodge > 0 && this.rng.chance(dodge)) {
       this.emit({ type: 'dodge', tick: t, uid: target.uid, attacker: src.uid });
       this.clap(target);
       this.fire(target, 'onDodge', { cause: 'item', eventSource: src, depth: depth + 1 });
@@ -4025,7 +4133,13 @@ class Battle {
 
     // The first attacks from each enemy are blocked (Bhikkhu, Thera), some sent back (reflectBlocked).
     const firstBlocks = target.stats.blockFirstAttacks;
-    if (cause === 'attack' && src && firstBlocks > 0 && (target.blockedBy.get(src.uid) ?? 0) < firstBlocks) {
+    if (
+      cause === 'attack' &&
+      src &&
+      !sure &&
+      firstBlocks > 0 &&
+      (target.blockedBy.get(src.uid) ?? 0) < firstBlocks
+    ) {
       target.blockedBy.set(src.uid, (target.blockedBy.get(src.uid) ?? 0) + 1);
       this.emit({
         type: 'damage',
@@ -4044,7 +4158,7 @@ class Battle {
       return { dealt: 0, dodged: true };
     }
 
-    if (cause === 'attack' && target.blocks > 0) {
+    if (cause === 'attack' && !sure && target.blocks > 0) {
       // Blocked outright: nothing reaches shield or health, and no on-hit effects follow.
       target.blocks--;
       this.emit({
@@ -4349,6 +4463,11 @@ class Battle {
     // A death effect can damage its own owner again (e.g. two erupting units side by side);
     // each death resolves once.
     if (u.dying || !u.alive) return;
+    // Rewind (spec 0125): a Monk about to fall, and the whole order with him, goes back a few seconds instead.
+    if (this.turnBack(u)) {
+      this.emit({ type: 'unitRevived', tick: this.tick, uid: u.uid, hp: u.hp });
+      return;
+    }
     u.dying = true;
     u.hp = 0;
     this.fire(u, 'onDeath', { cause: 'item', eventSource: killer, depth: 0 });

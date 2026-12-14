@@ -332,6 +332,27 @@ import {
   storyteller,
   theLastChapter,
 } from './units/library';
+import {
+  abbotOfHours,
+  childOfYesterday,
+  chronicler,
+  clockKnight,
+  duskMoth,
+  highNoon,
+  lastMoment,
+  mothOfHours,
+  noonPriest,
+  oldManOfTomorrow,
+  pendulumKnight,
+  prophet,
+  sandNovice,
+  secondHand,
+  sundialKeeper,
+  theEternal,
+  theForeseer,
+  timeMonk,
+  yesterdaysSelf,
+} from './units/hourglass';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -650,6 +671,25 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   reader,
   storyteller,
   the_last_chapter: theLastChapter,
+  clock_knight: clockKnight,
+  pendulum_knight: pendulumKnight,
+  second_hand: secondHand,
+  chronicler,
+  prophet,
+  the_foreseer: theForeseer,
+  sand_novice: sandNovice,
+  time_monk: timeMonk,
+  abbot_of_hours: abbotOfHours,
+  moth_of_hours: mothOfHours,
+  dusk_moth: duskMoth,
+  last_moment: lastMoment,
+  sundial_keeper: sundialKeeper,
+  noon_priest: noonPriest,
+  high_noon: highNoon,
+  child_of_yesterday: childOfYesterday,
+  old_man_of_tomorrow: oldManOfTomorrow,
+  the_eternal: theEternal,
+  yesterdays_self: yesterdaysSelf,
 };
 
 /**

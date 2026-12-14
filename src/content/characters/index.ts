@@ -327,6 +327,25 @@ import readerUnit from './library/reader';
 import storytellerUnit from './library/storyteller';
 import theLastChapterUnit from './library/the_last_chapter';
 import paperWormUnit from './library/paper_worm';
+import clockKnightUnit from './hourglass/clock_knight';
+import pendulumKnightUnit from './hourglass/pendulum_knight';
+import secondHandUnit from './hourglass/second_hand';
+import chroniclerUnit from './hourglass/chronicler';
+import prophetUnit from './hourglass/prophet';
+import theForeseerUnit from './hourglass/the_foreseer';
+import sandNoviceUnit from './hourglass/sand_novice';
+import timeMonkUnit from './hourglass/time_monk';
+import abbotOfHoursUnit from './hourglass/abbot_of_hours';
+import mothOfHoursUnit from './hourglass/moth_of_hours';
+import duskMothUnit from './hourglass/dusk_moth';
+import lastMomentUnit from './hourglass/last_moment';
+import sundialKeeperUnit from './hourglass/sundial_keeper';
+import noonPriestUnit from './hourglass/noon_priest';
+import highNoonUnit from './hourglass/high_noon';
+import childOfYesterdayUnit from './hourglass/child_of_yesterday';
+import oldManOfTomorrowUnit from './hourglass/old_man_of_tomorrow';
+import theEternalUnit from './hourglass/the_eternal';
+import yesterdaysSelfUnit from './hourglass/yesterdays_self';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -648,4 +667,23 @@ export const characters: readonly CharacterDef[] = [
   storytellerUnit,
   theLastChapterUnit,
   paperWormUnit,
+  clockKnightUnit,
+  pendulumKnightUnit,
+  secondHandUnit,
+  chroniclerUnit,
+  prophetUnit,
+  theForeseerUnit,
+  sandNoviceUnit,
+  timeMonkUnit,
+  abbotOfHoursUnit,
+  mothOfHoursUnit,
+  duskMothUnit,
+  lastMomentUnit,
+  sundialKeeperUnit,
+  noonPriestUnit,
+  highNoonUnit,
+  childOfYesterdayUnit,
+  oldManOfTomorrowUnit,
+  theEternalUnit,
+  yesterdaysSelfUnit,
 ];

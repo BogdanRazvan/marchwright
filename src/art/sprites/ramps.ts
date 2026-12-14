@@ -53,6 +53,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   mirror: ['#e8f2fa', '#a8c6dc', '#6688a6', '#34485e'],
   /** The Living Library (spec 0124): pale vellum robes, theirs alone (rubric red and gold are their trim). */
   vellum: ['#fbf4de', '#eadcb4', '#c2ac7e', '#86704c'],
+  /** The Hourglass Monks (spec 0125): dusk ochre robes, the colour of old sand in a glass, theirs alone. */
+  hourglass: ['#e6d29a', '#b49a52', '#7a6630', '#463a1a'],
   /** The Orc Warbands (spec 0117): green orc skin, and the dried-blood hide every orc wears. */
   skinOrc: ['#9ab86a', '#6a8f45', '#435c2c'],
   orcHide: ['#c8604a', '#8a2a1a', '#5a1a10', '#300c08'],

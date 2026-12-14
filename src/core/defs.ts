@@ -159,6 +159,8 @@ export interface PassiveDef {
    * damage for each unit with it (at that unit's stars).
    */
   readonly hoard?: { readonly pct: Scalar };
+  /** Foreseen (spec 0125, the Chronicler): its basic attacks can't be dodged or blocked. */
+  readonly sureShot?: true;
   /**
    * The wolf form (spec 0120, the Moonbound): the first time its health drops under `atPct`% of its max it
    * turns, once a fight: it heals `healPct`% of its max health, `stats` join its own, its range becomes 1
@@ -268,6 +270,11 @@ export interface TraitThreshold {
    * team's page; the next member to cast also casts the page, right after its own skill.
    */
   readonly ink?: { readonly pages: true };
+  /**
+   * The Hourglass Monks (spec 0125): once a fight, when a member would die, every member goes back `sec` seconds
+   * (place, health never lower, mana); with `enemyMana`, the enemies' mana goes back too (never up).
+   */
+  readonly rewind?: { readonly sec: number; readonly enemyMana?: boolean };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 

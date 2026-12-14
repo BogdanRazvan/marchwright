@@ -4536,3 +4536,37 @@ health 1800 to 2250), both under the Pilum Hurler's damage: the median is the Pi
 Bhikkhu reads −26%. The bot's whole-run rate stays under the 25-40% target since the Mirror Order (see spec
 0123's follow-up); not retuned here. The sim and `factions` ran before the last Marginalia and Bookwyrm change. `npm run
 match-model` was not run (another session's edits are in its file).
+
+## Change: The Hourglass Monks, who rewind the fight (2026-12-15, spec 0125)
+
+A sixteenth faction, `hourglass`, with six lines: Clock Knight (common, vanguard), Chronicler (common, marksman),
+Sand Novice (rare, mystic support), Moth of Hours (rare, blade), Sundial Keeper (unique, mystic) and Child of
+Yesterday (legendary, mystic summoner of his past self). The trait, **Rewind** (at least 2 / 4 / 6), turns the
+clock back once a fight: when a member would die, every member goes back 3 / 5 / 6 seconds, to the cell it stood
+on, with the mana it had then and the health it had then if that is more (the one that would have died takes it
+outright); at 6 every enemy's mana goes back too. New engine pieces: `TraitThreshold.rewind`, `PassiveDef.sureShot`
+(the Chronicler's shots can't be dodged or blocked), `Unit.past` (place, health and mana every half second while
+a team can rewind), `Battle.rewind` with `armRewind`, `notePast`, `pastOf` and `turnBack`, called first in `die()`.
+
+Balance, before (the game with the Living Library, spec 0124) and after:
+
+| Check | Before | After |
+|---|---|---|
+| `sim --runs 500`, whole run | 14.2% | 20.0% (acts cleared, of those that reached them: 51.6 / 53.5 / 72.5%, before 48.0 / 46.3 / 64.0%) |
+| siege fights won (wall, courtyard, keep) | 77.8 / 87.5 / 73.8% | 78.5 / 93.2 / 81.3% |
+| The Hourglass Monks in the run pool | n/a | 162 runs, 19.1% won |
+| `factions`, hourglass a slot | n/a | 2+: 4.9%, 4+: 5.0%, 6+: 3.1%, all ok (team power +10 / +20 / +19%) |
+| `power`, Hourglass vs peers | n/a | all within ±0.25 (first draft: Moth of Hours +0.53, Abbot of Hours +0.49, Clock Knight +0.46, Sundial Keeper −0.43, The Eternal −0.43, The Foreseer +0.38, Time Monk +0.27, Old Man of Tomorrow −0.25) |
+| `evolutions` | all paths evenly matched | all paths evenly matched |
+| `stars --faction hourglass` | n/a | 0 under the floor (1★>2★ min +117%, 2★>3★ min +103%), 0 outliers |
+| rarity ladder | 0 breaks | 0 breaks |
+
+The Twelfth Hour came down from the ideas page's 12× to 6× / 8× / 8× (the Clock Knight also 760 to 680 health);
+the Moth of Hours to 700 / 52, the Abbot of Hours to 3100 / 175 with 30% haste, the Time Monk to 1850 health with
+25% haste, the Chronicler to 620 / 57 with a 170% Foretold (200% before) and the Prophet to 1340 / 122 (to open the Prophet > Foreseer step, +88%
+in the first draft); the Sundial Keeper rose to 900 / 64 with a 260% noon, the Old Man of Tomorrow to 2900 / 160
+and The Eternal to 6400 / 310. Tier 6 rewinds 6 seconds (5 on the ideas page): at 5 it measured +18% against tier 4's +21%; at 6, +19% against
++20%, within the tool's noise but still not above it (spec follow-up).
+The whole-run rate rose 6 points, back toward the 25-40% target (the Monks' rewind gives the bot's teams a second
+chance too); still under it. The sim ran before the last Prophet, Foreseer and Chronicler changes. `npm run
+match-model` was not run (another session's edits are in its file).

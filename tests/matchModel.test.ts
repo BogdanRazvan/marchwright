@@ -129,7 +129,7 @@ describe('match model (spec 0078)', () => {
   }, 30_000);
 
   it('measures a close match with the same items on both sides, close on seeds it never saw', () => {
-    const { setup, predicted } = measuredEvenMatch(ctx, DEFAULT_MODEL, 4, seq(4), true);
+    const { setup, predicted } = measuredEvenMatch(ctx, DEFAULT_MODEL, 4, seq(5), true);
     const items = (team: 'player' | 'enemy') =>
       teamOf(setup, team)
         .flatMap((u) => u.items)

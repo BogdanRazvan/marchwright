@@ -521,6 +521,36 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Hourglass Monks (spec 0125): you killed them three seconds ago. Try again.
+  hourglass: {
+    id: 'hourglass',
+    kind: 'faction',
+    name: 'The Hourglass Monks',
+    blurb: 'You killed them three seconds ago. Try again.',
+    thresholds: [
+      tier({
+        count: 2,
+        appliesTo: 'members',
+        description:
+          'Once a fight, when a member would die, every member goes back {rewind.sec}s: to where it stood, with the mana and the health it had then.',
+        rewind: { sec: 3 },
+      }),
+      tier({
+        count: 4,
+        appliesTo: 'members',
+        description:
+          'Once a fight, when a member would die, every member goes back {rewind.sec}s: to where it stood, with the mana and the health it had then.',
+        rewind: { sec: 5 },
+      }),
+      tier({
+        count: 6,
+        appliesTo: 'members',
+        description:
+          'Once a fight, when a member would die, every member goes back {rewind.sec}s, and every enemy loses the mana it gained since.',
+        rewind: { sec: 6, enemyMana: true },
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',

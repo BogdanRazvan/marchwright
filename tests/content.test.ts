@@ -44,14 +44,16 @@ describe('content', () => {
     expect(per('mirror')).toBe(6);
     // The Living Library (spec 0124): six lines.
     expect(per('library')).toBe(6);
-    expect(commons).toHaveLength(93);
+    // The Hourglass Monks (spec 0125): six lines.
+    expect(per('hourglass')).toBe(6);
+    expect(commons).toHaveLength(99);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(commons.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(15);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(16);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
@@ -74,6 +76,7 @@ describe('content', () => {
         'cult',
         'mirror',
         'library',
+        'hourglass',
       ].includes(u.faction);
       const top = oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);
