@@ -369,6 +369,13 @@ export type Effect =
    * and magic resist rise to the target's where the target's are higher, and it looks like the target.
    */
   | { readonly type: 'mimic'; readonly durationSec: Scalar }
+  /** The target can't cast its skill for `durationSec` (spec 0124, the Living Library's Shush); its mana still fills. */
+  | { readonly type: 'silence'; readonly durationSec: Scalar }
+  /**
+   * Errata (spec 0124): the target's attack damage and armor trade values for `durationSec`, as they stand when
+   * it lands (a timed `rewritten` status).
+   */
+  | { readonly type: 'rewrite'; readonly durationSec: Scalar }
   /**
    * The target loses up to `amount` mana (spec 0122). With `feed`, what it lost goes to the owner's team's egg,
    * or to the dragon once it hatched.

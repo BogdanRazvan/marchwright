@@ -146,6 +146,8 @@ interface Unit {
   copyCasts: boolean;
   /** The enemy skill its next cast copies (spec 0123), if any. */
   copied: AbilityDef | null;
+  /** Can't cast its skill before this tick (spec 0124, a silence); its mana still fills. */
+  silenceUntil: number;
   readonly meleeLocked: boolean;
   /** Index in its team's setup list (spec 0059 step 4); absent for units made mid fight. */
   setup?: number | undefined;
@@ -502,6 +504,14 @@ class Battle {
     player: null,
     enemy: null,
   };
+  /**
+   * The Living Library (spec 0124): each team's ink faction (the trait with `ink.pages` active) and the page it
+   * holds, the enemy skill the next member to cast also casts.
+   */
+  readonly ink: Record<Team, { readonly faction: string; page: AbilityDef | null } | null> = {
+    player: null,
+    enemy: null,
+  };
   tick = 0;
   nextUid = 1;
   traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
@@ -712,6 +722,7 @@ class Battle {
     for (const team of ['player', 'enemy'] as const) this.placeCannon(team);
     for (const team of ['player', 'enemy'] as const) this.placeEgg(team);
     for (const team of ['player', 'enemy'] as const) this.armMirrors(team);
+    for (const team of ['player', 'enemy'] as const) this.openInk(team);
     for (const team of ['player', 'enemy'] as const)
       this.emit({
         type: 'traitsActive',
@@ -766,6 +777,49 @@ class Battle {
           this.addMirrors(u, spec.charges);
         }
     }
+  }
+
+  /** The Living Library (spec 0124): a team whose ink trait copies pages starts with an empty one. */
+  openInk(team: Team): void {
+    for (const a of this.traits[team]) {
+      const spec = a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.ink : undefined;
+      if (spec?.pages) this.ink[team] = { faction: a.trait, page: null };
+    }
+  }
+
+  /**
+   * A member of an ink team just cast `ability` (spec 0124): it casts the page it found, if any, then copies the
+   * skill of the first enemy its own skill aimed at (else its current target) as the next page.
+   */
+  turnPage(u: Unit, targets: readonly Unit[]): void {
+    const ink = this.ink[u.team];
+    if (!ink || u.def.faction !== ink.faction || u.def.pool === 'summon') return;
+    const page = ink.page;
+    ink.page = null;
+    if (page && u.alive) {
+      const pc: ProcCtx = { cause: 'ability', depth: 0, castId: this.castSeq++ };
+      const first = page.steps[0];
+      const firstTargets = first ? this.select(u, first.target, pc, []) : [];
+      this.emit({
+        type: 'abilityCast',
+        tick: this.tick,
+        uid: u.uid,
+        ability: page.id,
+        targets: firstTargets.map((x) => x.uid),
+        echo: true,
+      });
+      this.runSteps(u, page.steps, pc, firstTargets);
+      this.burstHexes();
+    }
+    const foe =
+      targets.find((x) => x.team !== u.team) ?? (u.target && u.target.team !== u.team ? u.target : undefined);
+    if (
+      foe &&
+      foe.stats.maxMana > 0 &&
+      foe.ability.steps.length > 0 &&
+      foe.ability.everyAttacks === undefined
+    )
+      ink.page = foe.ability;
   }
 
   /** `n` more mirrors on `u` (spec 0123); the view shows the count. */
@@ -905,6 +959,7 @@ class Battle {
       mirrorPct: 100,
       copyCasts: false,
       copied: null,
+      silenceUntil: 0,
       meleeLocked,
       ...(index !== undefined ? { setup: index } : {}),
       stats,
@@ -1291,6 +1346,7 @@ class Battle {
         this.emit({ type: 'shield', tick: t, source: u.uid, target: u.uid, amount: 0, total });
       }
       if (u.stunUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'stun' });
+      if (u.silenceUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'silence' });
       if (u.taunt && (t >= u.taunt.until || !u.taunt.by.alive)) {
         u.taunt = null;
         this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'taunt' });
@@ -1558,7 +1614,14 @@ class Battle {
     const inRange = this.canHit(u, target);
 
     const castsLeft = u.ability.maxCasts === undefined || u.casts < u.ability.maxCasts;
-    if (castsLeft && u.stats.maxMana > 0 && u.mana >= u.stats.maxMana && (inRange || !u.abilityNeedsTarget)) {
+    const silenced = t < u.silenceUntil;
+    if (
+      castsLeft &&
+      !silenced &&
+      u.stats.maxMana > 0 &&
+      u.mana >= u.stats.maxMana &&
+      (inRange || !u.abilityNeedsTarget)
+    ) {
       // A targeted spell is aimed: face the target first.
       if (u.abilityNeedsTarget && this.turnToward(u, target)) return;
       this.cast(u, false);
@@ -2193,7 +2256,7 @@ class Battle {
         if (a !== u) this.fire(a, 'onCannonFire', { cause: 'item', eventTarget: target, depth: 0 });
     u.attacks++;
     const every = u.ability.everyAttacks;
-    if (every && u.attacks % every === 0 && u.alive) this.castFree(u);
+    if (every && u.attacks % every === 0 && u.alive && this.tick >= u.silenceUntil) this.castFree(u);
     // Every shot at a new random enemy (spec 0045): the next act picks again.
     if (u.def.targeting === 'randomShot') u.target = null;
   }
@@ -2245,6 +2308,7 @@ class Battle {
     this.reveal(u);
     this.runSteps(u, ability.steps, pc, firstTargets);
     this.burstHexes();
+    if (!echo) this.turnPage(u, firstTargets);
     this.hurryCannon(u);
     this.feedFromCast(u);
     if (!echo) this.noteCast(u, ability);
@@ -2944,6 +3008,12 @@ class Battle {
         return 0;
       case 'mimic':
         this.mimic(owner, target, atLevel(e.durationSec, owner.level));
+        return 0;
+      case 'silence':
+        this.silence(owner, target, atLevel(e.durationSec, owner.level));
+        return 0;
+      case 'rewrite':
+        this.rewrite(owner, target, atLevel(e.durationSec, owner.level));
         return 0;
       case 'feedEgg':
         this.feedEgg(owner.team, atLevel(e.amount, owner.level));
@@ -3741,6 +3811,43 @@ class Battle {
       if (gap > 0) flat[k] = gap;
     }
     this.applyBuff(target, owner, { id: 'mimic', durationSec: sec, stacking: 'refresh', stats: { flat } });
+  }
+
+  /** The target can't cast for `sec` seconds (spec 0124); a longer silence already on it stays. */
+  silence(owner: Unit, target: Unit, sec: number): void {
+    if (!target.alive || sec <= 0) return;
+    const until = this.tick + this.sec(sec);
+    if (until <= target.silenceUntil) return;
+    target.silenceUntil = until;
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: target.uid,
+      status: 'silence',
+      untilTick: until,
+      source: owner.uid,
+    });
+  }
+
+  /**
+   * Errata (spec 0124): the target's attack damage and armor trade values for `sec` seconds, as they stand now:
+   * a `rewritten` status whose flat stats move each to the other's value. A fresh one replaces the old.
+   */
+  rewrite(owner: Unit, target: Unit, sec: number): void {
+    if (!target.alive || sec <= 0) return;
+    const old = target.statuses.find((s) => s.id === 'rewritten');
+    if (old) {
+      this.removeStatus(target, old);
+      this.recompute(target);
+    }
+    const ad = target.stats.attackDamage;
+    const armor = target.stats.armor;
+    this.applyBuff(owner, target, {
+      id: 'rewritten',
+      durationSec: sec,
+      stacking: 'refresh',
+      stats: { flat: { attackDamage: armor - ad, armor: ad - armor } },
+    });
   }
 
   /** The target fights for the owner's side for `sec` seconds, or until it dies when 0 (spec 0114). */

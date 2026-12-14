@@ -308,6 +308,25 @@ import kaleidoscopeChildUnit from './mirror/kaleidoscope_child';
 import kaleidoscopeUnit from './mirror/kaleidoscope';
 import theShatteredOneUnit from './mirror/the_shattered_one';
 import glassShardUnit from './mirror/glass_shard';
+import scribeUnit from './library/scribe';
+import copyistUnit from './library/copyist';
+import illuminatorUnit from './library/illuminator';
+import librarianUnit from './library/librarian';
+import archivistUnit from './library/archivist';
+import keeperOfTheClosedStacksUnit from './library/keeper_of_the_closed_stacks';
+import footnoteUnit from './library/footnote';
+import marginaliaUnit from './library/marginalia';
+import errataUnit from './library/errata';
+import bookwormUnit from './library/bookworm';
+import bookwyrmUnit from './library/bookwyrm';
+import indexDragonUnit from './library/index_dragon';
+import inkBlotUnit from './library/ink_blot';
+import inkGolemUnit from './library/ink_golem';
+import inkColossusUnit from './library/ink_colossus';
+import readerUnit from './library/reader';
+import storytellerUnit from './library/storyteller';
+import theLastChapterUnit from './library/the_last_chapter';
+import paperWormUnit from './library/paper_worm';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -610,4 +629,23 @@ export const characters: readonly CharacterDef[] = [
   kaleidoscopeUnit,
   theShatteredOneUnit,
   glassShardUnit,
+  scribeUnit,
+  copyistUnit,
+  illuminatorUnit,
+  librarianUnit,
+  archivistUnit,
+  keeperOfTheClosedStacksUnit,
+  footnoteUnit,
+  marginaliaUnit,
+  errataUnit,
+  bookwormUnit,
+  bookwyrmUnit,
+  indexDragonUnit,
+  inkBlotUnit,
+  inkGolemUnit,
+  inkColossusUnit,
+  readerUnit,
+  storytellerUnit,
+  theLastChapterUnit,
+  paperWormUnit,
 ];

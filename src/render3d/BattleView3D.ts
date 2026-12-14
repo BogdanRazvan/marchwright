@@ -295,6 +295,8 @@ const recoverCurve = (v: number): number => 1 - (1 - v) ** 2.2;
 /** Crowd control, damage over time and stealth; anything else a unit puts on itself is a buff. */
 const CONTROL_STATUSES = new Set([
   'stun',
+  // Silenced by the Living Library (spec 0124): can't cast.
+  'silence',
   'root',
   'taunt',
   'fire',
@@ -518,6 +520,8 @@ const CSS = `
 const STATUS_COLOR: Record<string, string> = {
   mirror: '#cfe4f5',
   mimic: '#9fb8d8',
+  silence: '#6a5a8a',
+  rewritten: '#a02a24',
   stun: '#f1c94b',
   root: '#7fae4a',
   fire: '#f0803a',

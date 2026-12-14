@@ -181,6 +181,12 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('ellipse', 'cx="50" cy="38" rx="28" ry="32"', c, 2) +
     shape('ellipse', 'cx="50" cy="38" rx="20" ry="24"', lighten(c, 0.6), 2) +
     shape('path', 'd="M36 26L48 36L44 44L60 52"', darken(c, 0.4), 2),
+  // The Living Library (spec 0124): an open book, a red rubric line on each page.
+  library: (c) =>
+    shape('path', 'd="M14 30C28 24 42 26 50 34L50 82C42 74 28 72 14 78Z"', lighten(c, 0.55), 2) +
+    shape('path', 'd="M86 30C72 24 58 26 50 34L50 82C58 74 72 72 86 78Z"', lighten(c, 0.45), 2) +
+    shape('path', 'd="M22 44L42 42M58 42L78 44"', '#a02a24', 2) +
+    shape('path', 'd="M22 54L42 52M58 52L78 54M22 64L40 62M60 62L78 64"', darken(c, 0.4), 1.5),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

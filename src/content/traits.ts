@@ -492,6 +492,35 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Living Library (spec 0124): every spell is written down somewhere, and they have the book.
+  library: {
+    id: 'library',
+    kind: 'faction',
+    name: 'The Living Library',
+    blurb: 'Every spell is written down somewhere. They have the book.',
+    thresholds: [
+      tier({
+        count: 3,
+        appliesTo: 'members',
+        description:
+          'When a member’s skill lands on an enemy, it copies that enemy’s skill as a page: the next member to cast casts the page too.',
+        ink: { pages: true },
+      }),
+      tier({
+        count: 6,
+        appliesTo: 'members',
+        description:
+          'Members copy enemy skills as pages for the next member to cast. Every enemy a member’s skill hits is silenced for {triggers.0.steps.0.effects.0.durationSec}s.',
+        ink: { pages: true },
+        triggers: [
+          {
+            trigger: 'onAbilityHit',
+            steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'silence', durationSec: 2 }] }],
+          },
+        ],
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',

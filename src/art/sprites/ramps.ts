@@ -51,6 +51,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   cult: ['#e0704a', '#a8321f', '#6a1e12', '#3a0e08'],
   /** The Mirror Order (spec 0123): silvered glass blue habits, theirs alone. */
   mirror: ['#e8f2fa', '#a8c6dc', '#6688a6', '#34485e'],
+  /** The Living Library (spec 0124): pale vellum robes, theirs alone (rubric red and gold are their trim). */
+  vellum: ['#fbf4de', '#eadcb4', '#c2ac7e', '#86704c'],
   /** The Orc Warbands (spec 0117): green orc skin, and the dried-blood hide every orc wears. */
   skinOrc: ['#9ab86a', '#6a8f45', '#435c2c'],
   orcHide: ['#c8604a', '#8a2a1a', '#5a1a10', '#300c08'],

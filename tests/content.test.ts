@@ -42,14 +42,16 @@ describe('content', () => {
     expect(per('cult')).toBe(6);
     // The Mirror Order (spec 0123): six lines.
     expect(per('mirror')).toBe(6);
-    expect(commons).toHaveLength(87);
+    // The Living Library (spec 0124): six lines.
+    expect(per('library')).toBe(6);
+    expect(commons).toHaveLength(93);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(commons.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(14);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(15);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
@@ -71,6 +73,7 @@ describe('content', () => {
         'moonbound',
         'cult',
         'mirror',
+        'library',
       ].includes(u.faction);
       const top = oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);

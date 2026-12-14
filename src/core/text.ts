@@ -125,6 +125,8 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'feedEgg':
     case 'mirror':
     case 'mimic':
+    case 'silence':
+    case 'rewrite':
     case 'drainMana':
       return '';
   }

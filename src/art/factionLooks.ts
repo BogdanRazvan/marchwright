@@ -235,6 +235,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  library: {
+    signature: 'Vellum robes and books',
+    wears:
+      'Pale vellum robes over umber and leather, rubric red trim, gold at the top; staffs, spears and books, a pack of scrolls. The Ink Blot line is living ink, black skin. No fur pelt, no quiver, no bow.',
+    marks: [{ label: 'library vellum', test: wears('vellum') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+      { label: 'a bow', test: (k) => k.weapon === 'bow' || k.weapon === 'xbow' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */

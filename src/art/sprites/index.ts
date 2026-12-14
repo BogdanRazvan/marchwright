@@ -311,6 +311,27 @@ import {
   sunLens,
   theShatteredOne,
 } from './units/mirror';
+import {
+  archivist,
+  bookworm,
+  bookwyrm,
+  copyist,
+  errata,
+  footnote,
+  illuminator,
+  indexDragon,
+  inkBlot,
+  inkColossus,
+  inkGolem,
+  keeperOfTheClosedStacks,
+  librarian,
+  marginalia,
+  paperWorm,
+  reader,
+  scribe,
+  storyteller,
+  theLastChapter,
+} from './units/library';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -610,6 +631,25 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   kaleidoscope,
   the_shattered_one: theShatteredOne,
   glass_shard: glassShard,
+  scribe,
+  copyist,
+  illuminator,
+  librarian,
+  archivist,
+  keeper_of_the_closed_stacks: keeperOfTheClosedStacks,
+  footnote,
+  marginalia,
+  errata,
+  bookworm,
+  bookwyrm,
+  index_dragon: indexDragon,
+  paper_worm: paperWorm,
+  ink_blot: inkBlot,
+  ink_golem: inkGolem,
+  ink_colossus: inkColossus,
+  reader,
+  storyteller,
+  the_last_chapter: theLastChapter,
 };
 
 /**

@@ -135,6 +135,7 @@ describe('the run pool draw', () => {
       'moonbound',
       'cult',
       'mirror',
+      'library',
     ]);
     const units = Object.fromEntries(
       Object.entries(contentDb.units).map(([k, u]) => [

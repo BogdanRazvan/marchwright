@@ -4500,3 +4500,39 @@ The pit's "Join the draft" card said "If you lose: your unit is wounded", but th
 fighters: your own units stay out of it, and only the bet and the purse change. The card now shows
 "If you win: 4 gold" in green and "If you lose: your bet, and the purse pays only 2 gold" in red (the
 purse from `places.pit.purse`), and says your own units stay out of it.
+
+## Change: The Living Library, who copy the enemy's spells (2026-12-15, spec 0124)
+
+A fifteenth faction, `library`, with six lines: Scribe (common, marksman), Librarian (common, vanguard),
+Footnote (rare, mystic disabler), Bookworm (rare, mystic summoner of paper worms), Ink Blot (unique, blade) and
+Reader (legendary, mystic support). The trait, **Bound in Ink** (at least 3 / 6), copies pages: when a member's
+skill lands on an enemy, that enemy's skill becomes the team's page, and the next member to cast casts it too,
+right after its own. At 6, every enemy a member's skill hits is silenced for 2s. New engine pieces:
+`TraitThreshold.ink`, the `silence` and `rewrite` effects, `Unit.silenceUntil` (a silenced unit's mana still
+fills but it does not cast), `Battle.ink` with `openInk` and `turnPage`.
+
+Balance, before (the game with the Mirror Order, spec 0123) and after:
+
+| Check | Before | After |
+|---|---|---|
+| `sim --runs 500`, whole run | 14.2% | 14.2% (acts cleared, of those that reached them: 48.0 / 46.3 / 64.0%, before 51.8 / 52.5 / 52.2%) |
+| siege fights won (wall, courtyard, keep) | 83.9 / 89.4 / 78.5% | 77.8 / 87.5 / 73.8% |
+| The Living Library in the run pool | n/a | 175 runs, 14.3% won |
+| `factions`, library a slot | n/a | 3+: 3.1%, 6+: 4.6%, both ok (first draft 3.7% / 5.0%) |
+| `power`, Library vs peers | n/a | all within ±0.25 (first draft: Reader −1.05, Bookworm +0.65, Ink Colossus +0.63, Librarian −0.61, Storyteller −0.54, Ink Blot +0.45, Ink Golem +0.41) |
+| `evolutions` | all paths evenly matched | all paths evenly matched |
+| `stars --faction library` | n/a | 0 under the floor, 0 outliers |
+| rarity ladder | 0 breaks | 0 breaks (see the Bhikkhu Monk below) |
+
+The first draft's Reader line rose (Reader 760 / 40 to 1080 / 57, 80 mana; Storyteller 2300 / 130 to 2800 /
+160), the Librarian line rose (Librarian 560 / 42 to 760 / 56, Archivist and Keeper +9%), the Scribe and
+Copyist rose 5 to 9%, the Ink Blot line came down 18 to 25%, and the Bookworm keeps one worm at a time (two
+before). The Bhikkhu Monk is one of the two fixed 2★ teammates in every `power` fight, so it is measured with
+fallback teammates instead: the 2★ shooter of median damage. The Library's four ranged 2★s moved that median
+from the Pilum Hurler to the Bookwyrm (a summoner), and the Bhikkhu fell to −39% power, under the 2★ common
+floor (Manhunter −29%): a rarity break. Buffing the Bhikkhu moves every unit's power (it fights beside all of
+them), so instead the Bookwyrm's attack came down (118 to 112) and the Marginalia attacks slower (0.74 to 0.6,
+health 1800 to 2250), both under the Pilum Hurler's damage: the median is the Pilum Hurler again and the
+Bhikkhu reads −26%. The bot's whole-run rate stays under the 25-40% target since the Mirror Order (see spec
+0123's follow-up); not retuned here. The sim and `factions` ran before the last Marginalia and Bookwyrm change. `npm run
+match-model` was not run (another session's edits are in its file).

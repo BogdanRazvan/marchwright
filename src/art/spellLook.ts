@@ -256,6 +256,14 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   reflection: { color: '#6688a6', prop: null, mark: 'slash' },
   kaleidoscope: { color: '#9fb8d8', prop: null, mark: 'dashes' },
   shard_idle: { color: '#cfe4f5', prop: null, mark: 'line' },
+  // The Living Library (spec 0124).
+  word_of_power: { color: '#a02a24', prop: null, mark: 'hanko' },
+  shush: { color: '#6a5a8a', prop: null, mark: 'wave' },
+  errata: { color: '#2b2a3a', prop: null, mark: 'slash' },
+  paper_worm: { color: '#eadcb4', prop: null, mark: 'dashes' },
+  blot: { color: '#1e1c2a', prop: null, mark: 'splat' },
+  the_end: { color: '#c9a04a', prop: null, mark: 'bloom' },
+  worm_idle: { color: '#eadcb4', prop: null, mark: 'line' },
   // The Coven (spec 0115).
   wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
   scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },
@@ -313,6 +321,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   moonbound: 'nature',
   cult: 'fire',
   mirror: 'arcane',
+  library: 'arcane',
   robots: 'tech',
   rangers: 'nature',
 };

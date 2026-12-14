@@ -34,6 +34,7 @@ describe('classes', () => {
         'moonbound',
         'cult',
         'mirror',
+        'library',
       ];
       expect([...factions].filter((f) => !later.includes(f)).sort(), c).toEqual(['empire', 'templars']);
     }

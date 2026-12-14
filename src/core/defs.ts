@@ -263,6 +263,11 @@ export interface TraitThreshold {
    * enemy's skill instead of its own.
    */
   readonly mirror?: { readonly charges: number; readonly pct?: number; readonly copy?: boolean };
+  /**
+   * The Living Library (spec 0124): when a member's own skill lands on an enemy, it copies that enemy's skill as the
+   * team's page; the next member to cast also casts the page, right after its own skill.
+   */
+  readonly ink?: { readonly pages: true };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 
