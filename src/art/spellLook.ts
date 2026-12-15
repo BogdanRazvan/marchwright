@@ -272,6 +272,13 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   noon_ray: { color: '#ffd08a', prop: null, mark: 'sun' },
   yesterday: { color: '#cfe0e8', prop: null, mark: 'bloom' },
   yesterday_idle: { color: '#cfe0e8', prop: null, mark: 'line' },
+  // The Chess Court (spec 0127).
+  pawn_thrust: { color: '#ece4d0', prop: null, mark: 'slash' },
+  castling: { color: '#7b5432', prop: null, mark: 'wave' },
+  fork: { color: '#26211c', prop: null, mark: 'slash' },
+  diagonal: { color: '#f4ecd4', prop: null, mark: 'line' },
+  royal_charge: { color: '#ece4d0', prop: null, mark: 'dashes' },
+  royal_decree: { color: '#c9a24a', prop: null, mark: 'bloom' },
   // The Dreamwalkers (spec 0126).
   lull: { color: '#c07a9a', prop: null, mark: 'bloom' },
   rouse: { color: '#d9d6ee', prop: null, mark: 'wave' },
@@ -340,6 +347,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   library: 'arcane',
   hourglass: 'holy',
   dream: 'shadow',
+  chess: 'holy',
   robots: 'tech',
   rangers: 'nature',
 };

@@ -244,6 +244,7 @@ describe('faction bonuses', () => {
         .sort();
     expect(of('faction')).toEqual([
       'barrow',
+      'chess',
       'circus',
       'coven',
       'cult',

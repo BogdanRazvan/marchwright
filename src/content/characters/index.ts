@@ -365,6 +365,24 @@ import insomniacUnit from './dream/insomniac';
 import watcherUnit from './dream/watcher';
 import theUnsleepingUnit from './dream/the_unsleeping';
 import dreamSheepUnit from './dream/dream_sheep';
+import pawnUnit from './chess/pawn';
+import veteranPawnUnit from './chess/veteran_pawn';
+import ironPawnUnit from './chess/iron_pawn';
+import rookUnit from './chess/rook';
+import towerUnit from './chess/tower';
+import castleUnit from './chess/castle';
+import courtKnightUnit from './chess/court_knight';
+import knightErrantUnit from './chess/knight_errant';
+import blackKnightUnit from './chess/black_knight';
+import bishopUnit from './chess/bishop';
+import archbishopUnit from './chess/archbishop';
+import cardinalOfSquaresUnit from './chess/cardinal_of_squares';
+import queensGuardUnit from './chess/queens_guard';
+import queensHandUnit from './chess/queens_hand';
+import theQueenUnit from './chess/the_queen';
+import princeUnit from './chess/prince';
+import regentUnit from './chess/regent';
+import theKingUnit from './chess/the_king';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -724,4 +742,22 @@ export const characters: readonly CharacterDef[] = [
   watcherUnit,
   theUnsleepingUnit,
   dreamSheepUnit,
+  pawnUnit,
+  veteranPawnUnit,
+  ironPawnUnit,
+  rookUnit,
+  towerUnit,
+  castleUnit,
+  courtKnightUnit,
+  knightErrantUnit,
+  blackKnightUnit,
+  bishopUnit,
+  archbishopUnit,
+  cardinalOfSquaresUnit,
+  queensGuardUnit,
+  queensHandUnit,
+  theQueenUnit,
+  princeUnit,
+  regentUnit,
+  theKingUnit,
 ];

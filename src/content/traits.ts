@@ -551,6 +551,37 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Chess Court (spec 0127): the board was theirs before it was a battlefield.
+  chess: {
+    id: 'chess',
+    kind: 'faction',
+    name: 'The Chess Court',
+    blurb: 'The board was theirs before it was a battlefield.',
+    thresholds: [
+      tier({
+        count: 2,
+        appliesTo: 'members',
+        description:
+          'Members move as their pieces: a knight leaps in an L, bishops, rooks and queens slide, each move as fast as a step. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage.',
+        chess: { capturePct: 180 },
+      }),
+      tier({
+        count: 4,
+        appliesTo: 'members',
+        description:
+          'Members move as their pieces. Their first hit, the first after each move and every third hit capture: {chess.capturePct}% more damage, and a stun for {chess.checkStunSec}s.',
+        chess: { capturePct: 160, checkStunSec: 0.35 },
+      }),
+      tier({
+        count: 6,
+        appliesTo: 'members',
+        description:
+          'Members move as their pieces; a capture deals {chess.capturePct}% more and stuns for {chess.checkStunSec}s. Members have {chess.royalPct}% more health and attack damage until their last king falls.',
+        chess: { capturePct: 160, checkStunSec: 0.35, royalPct: 5 },
+        memberStats: { pct: { maxHp: 5, attackDamage: 5 } },
+      }),
+    ],
+  },
   // The Dreamwalkers (spec 0126): half the battle happens where you cannot see it.
   dream: {
     id: 'dream',

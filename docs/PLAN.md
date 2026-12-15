@@ -4604,3 +4604,34 @@ line to 800 / 62 with a 200% Night Ride; the Sandman line to 1000 / 68 with a 14
 down to 600 / 36 with 1s of sleep from a fallen sheep. The whole-run rate fell 4.6 points, further under the 25-40%
 target: the bot draws a new pool with 17 factions, and its Dream Knight pick (0.84 a run, 4.3% won when held) is a
 weak one for it. `npm run match-model` was not run (another session's edits are in its file).
+
+## Change: The Chess Court, who move as their pieces (2026-12-15, spec 0127)
+
+An eighteenth faction, `chess`, with six lines: Pawn (common, blade), Rook (common, vanguard), Court Knight (rare,
+blade), Bishop (rare, mystic support), Queen's Guard (unique, blade) and Prince (legendary, vanguard support, never
+attacks). Members move as their pieces when a piece move beats a normal step: knights leap in an L over anyone,
+bishops and rooks slide, queens both, pawns step forward and promote to a queen piece on the enemy back row. The
+trait (2 / 4 / 6) makes a member's first hit, its first after any move and every third hit a capture for
+180 / 160 / 160% more damage, stunning 0.35s from four; at six members have 5% more health and attack damage until
+their last king piece falls. New engine pieces: `PieceKind`, `PassiveDef.piece`, `TraitThreshold.chess`, the
+`diagonals` target kind, `Unit.piece` and `Unit.capture`, `PendingHit.capture`, and `armChess`, `pieceMove`,
+`promote` and `kingFell` on the battle.
+
+Balance, before (the game with the Dreamwalkers, spec 0126) and after:
+
+| Check | Before | After |
+|---|---|---|
+| `sim --runs 500`, whole run | 15.4% | 17.8% |
+| siege fights won (wall, courtyard, keep) | 80.8 / 87.5 / 77.9% | 82.0 / 88.4 / 83.4% |
+| The Chess Court in the run pool | n/a | 128 runs, 12.5% won |
+| `factions`, chess a slot | n/a | 2+: 3.1%, 4+: 3.4%, 6: 5.1%, all ok (team power +6 / +14 / +30%); first draft 0.7 / 0.2 / 2.5%, all weak |
+| `power`, Chess Court vs peers | n/a | all within ±0.25 (first draft: Black Knight −0.34, Iron Pawn −0.32, Pawn −0.30, The King +0.59) |
+| `evolutions` | all paths evenly matched | all paths evenly matched |
+| `stars --faction chess` | n/a | 0 under the floor, 0 rarity breaks (1★>2★ min +135%, 2★>3★ min +109%) |
+
+The first draft only counted the first hit after a move as a capture: melee members move once and then stand, so
+the trait measured +1% at two and four. The opening hit and every third hit now capture too. The Pawn line rose to
+750 / 58, 1660 / 117, 3250 / 222; the Black Knight to 4200 / 306; The King came down to 5600 health with a 12% /
+22% Royal Decree and a 17% aura, and the Regent to an 11% / 18% decree and a 15% aura. The knight line's first form
+is the Court Knight: "Knight" is the Templars'. `npm run match-model` was not run (another session's edits are in
+its file).

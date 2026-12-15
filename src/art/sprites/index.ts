@@ -374,6 +374,26 @@ import {
   wakingLord,
   watcher,
 } from './units/dream';
+import {
+  archbishop,
+  bishop,
+  blackKnight,
+  cardinalOfSquares,
+  castle,
+  courtKnight,
+  ironPawn,
+  knightErrant,
+  pawn,
+  prince,
+  queensGuard,
+  queensHand,
+  regent,
+  rook,
+  theKing,
+  theQueen,
+  tower,
+  veteranPawn,
+} from './units/chess';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -730,6 +750,24 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   watcher,
   the_unsleeping: theUnsleeping,
   dream_sheep: dreamSheep,
+  pawn,
+  veteran_pawn: veteranPawn,
+  iron_pawn: ironPawn,
+  rook,
+  tower,
+  castle,
+  court_knight: courtKnight,
+  knight_errant: knightErrant,
+  black_knight: blackKnight,
+  bishop,
+  archbishop,
+  cardinal_of_squares: cardinalOfSquares,
+  queens_guard: queensGuard,
+  queens_hand: queensHand,
+  the_queen: theQueen,
+  prince,
+  regent,
+  the_king: theKing,
 };
 
 /**

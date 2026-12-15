@@ -59,6 +59,10 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   dream: ['#ecb8dc', '#b86898', '#7c3a66', '#44183a'],
   /** The Dreamwalkers' trim (spec 0126): moon-pale lilac. */
   dreamMoon: ['#f2eefc', '#c8c0e8', '#8a80b8'],
+  /** The Chess Court (spec 0127): carved ivory, theirs alone. */
+  chessIvory: ['#fbf6e6', '#e8dfc6', '#c4b892', '#8c8062'],
+  /** The Chess Court's other side (spec 0127): polished ebony with a warm sheen. */
+  chessEbony: ['#6a5c50', '#43392f', '#2a231c', '#16120e'],
   /** The Orc Warbands (spec 0117): green orc skin, and the dried-blood hide every orc wears. */
   skinOrc: ['#9ab86a', '#6a8f45', '#435c2c'],
   orcHide: ['#c8604a', '#8a2a1a', '#5a1a10', '#300c08'],

@@ -259,6 +259,19 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  chess: {
+    signature: 'Carved ivory and ebony',
+    wears:
+      'Carved ivory or polished ebony plate and robes, walnut leather, gold for the royals; pawns with a sword and a round shield (a spear, a great sword as they rise), rooks in battlement helms with a sword, a great sword or a great axe, knights in horse-head helms, bishops in mitres with a staff, queens with a great sword or two swords, princes with a sceptre. No fur pelt, no quiver, no bow, no hand axe.',
+    marks: [{ label: 'chess ivory or ebony', test: wears('chessIvory', 'chessEbony') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+      { label: 'a bow', test: (k) => k.weapon === 'bow' || k.weapon === 'xbow' },
+      { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },
+    ],
+    pending: [],
+  },
   dream: {
     signature: 'Dusk mauve robes and moon-pale trim',
     wears:

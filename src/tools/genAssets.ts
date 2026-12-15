@@ -205,6 +205,12 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     shape('path', 'd="M34 74L30 80M46 77L46 84M58 74L62 80"', darken(c, 0.4), 2) +
     shape('polygon', `points="${starPoints(5, 78, 26, 7, 3, 0)}"`, '#c07a9a', 1.5) +
     shape('polygon', `points="${starPoints(5, 22, 34, 5, 2, 0)}"`, '#c07a9a', 1.5),
+  // The Chess Court (spec 0127): a carved knight's head over a board's corner of squares.
+  chess: (c) =>
+    shape('path', 'd="M18 70H82V86H18Z"', darken(c, 0.4), 2) +
+    shape('path', 'd="M18 70H34V78H18ZM50 70H66V78H50ZM34 78H50V86H34ZM66 78H82V86H66Z"', lighten(c, 0.6), 1) +
+    shape('path', 'd="M36 66C34 52 38 40 46 30L44 18L54 26C66 28 74 38 72 50L62 48C58 54 54 58 56 66Z"', lighten(c, 0.5), 2) +
+    shape('circle', 'cx="58" cy="36" r="2.5"', darken(c, 0.4), 1),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

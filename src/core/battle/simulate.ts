@@ -1,5 +1,5 @@
 import type { GameCtx } from '../context';
-import type { AbilityDef, TraitThreshold, UnitDef } from '../defs';
+import type { AbilityDef, PieceKind, TraitThreshold, UnitDef } from '../defs';
 import {
   AILMENT_ELEMENTS,
   type AilmentElement,
@@ -157,6 +157,10 @@ interface Unit {
   sleepUntil: number;
   /** Ticks of stun waiting for it when it wakes (spec 0126: hit in the Dream by a team with `wakeStunSec`). */
   wakeStun: number;
+  /** The piece it moves as (spec 0127, the Chess Court), or null; a promoted pawn becomes a queen. */
+  piece: PieceKind | null;
+  /** Its last move was a piece move (spec 0127): its next basic attack is a capture. */
+  capture: boolean;
   readonly meleeLocked: boolean;
   /** Index in its team's setup list (spec 0059 step 4); absent for units made mid fight. */
   setup?: number | undefined;
@@ -405,9 +409,20 @@ interface PendingHit {
   readonly attacker: Unit;
   readonly target: Unit;
   readonly extra: boolean;
+  /** A capture (spec 0127): the first attack after a piece move. */
+  readonly capture?: boolean;
 }
 
 const MAX_DEPTH = 3;
+
+/** The Chess Court's moves (spec 0127): a knight's eight jumps, the four diagonals and the four straight lines. */
+const KNIGHT_JUMPS: readonly (readonly [number, number])[] = [
+  [1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2],
+];
+/** Every this many basic attacks, a member's hit is a capture (spec 0127). */
+const CAPTURE_EVERY = 3;
+const DIAGONALS: readonly (readonly [number, number])[] = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const ORTHOGONALS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 /** Control effects an untouchable unit shrugs off from enemies (spec 0046). */
 const CONTROL: ReadonlySet<Effect['type']> = new Set(['stun', 'root', 'taunt', 'knockback', 'pull', 'sleep']);
@@ -550,6 +565,20 @@ class Battle {
     enemy: null,
   };
   readonly dreamOpen: Record<Team, boolean> = { player: false, enemy: false };
+  /**
+   * The Chess Court (spec 0127): each team's chess rule (the trait with `chess` active): the capture bonus, the
+   * check stun, the royal bonus and whether the last king fell.
+   */
+  readonly chess: Record<
+    Team,
+    {
+      readonly faction: string;
+      readonly capturePct: number;
+      readonly checkStunSec: number;
+      readonly royalPct: number;
+      fallen: boolean;
+    } | null
+  > = { player: null, enemy: null };
   /** Whether anyone fell asleep this fight: until then every unit is in the waking world (a fast path). */
   anySleep = false;
   tick = 0;
@@ -766,6 +795,7 @@ class Battle {
     for (const team of ['player', 'enemy'] as const) this.armRewind(team);
     for (const team of ['player', 'enemy'] as const) this.armDream(team);
     for (const team of ['player', 'enemy'] as const) this.openDream(team);
+    for (const team of ['player', 'enemy'] as const) this.armChess(team);
     for (const team of ['player', 'enemy'] as const)
       this.emit({
         type: 'traitsActive',
@@ -982,6 +1012,128 @@ class Battle {
           vsSleepersPct: spec.vsSleepersPct ?? 0,
         };
     }
+  }
+
+  /** The Chess Court (spec 0127): the team's chess rule, from the tier met. */
+  armChess(team: Team): void {
+    for (const a of this.traits[team]) {
+      const spec = a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.chess : undefined;
+      if (spec)
+        this.chess[team] = {
+          faction: a.trait,
+          capturePct: spec.capturePct,
+          checkStunSec: spec.checkStunSec ?? 0,
+          royalPct: spec.royalPct ?? 0,
+          fallen: false,
+        };
+    }
+    // The opening move: every member's first hit of the fight is a capture.
+    const c = this.chess[team];
+    if (c) for (const u of this.units) if (u.team === team && u.def.faction === c.faction) u.capture = true;
+  }
+
+  /**
+   * A piece move (spec 0127): a member of a team with the chess rule moves as its piece, in the time of one step,
+   * when that brings it closer to reach than a step would (a pawn: when a step ahead brings it closer at all). A
+   * knight leaps in an L over anyone; a bishop, a rook and a queen slide until a unit, the edge or rough ground
+   * stops them. Never in a siege, underground or in a charge. Its next basic attack is a capture.
+   */
+  pieceMove(u: Unit, goal: Unit | undefined, speedMult: number, reach: number): boolean {
+    const kind = u.piece;
+    if (!kind || kind === 'king' || !this.chess[u.team] || u.charge || u.tunnel || this.wall) return false;
+    const foes = goal ? [goal] : this.units.filter((o) => o.alive && o.team !== u.team);
+    if (foes.length === 0) return false;
+    const range = goal ? reach : u.stats.range;
+    const need = (c: Cell): number => {
+      let best = Infinity;
+      for (const e of foes) best = Math.min(best, Math.max(0, cheb(c, e.cell) - range));
+      return best;
+    };
+    const here = need(u.cell);
+    if (here <= 0) return false;
+    const open = (x: number, y: number): boolean =>
+      inBounds(x, y) && !this.grid.has(cellKey({ x, y })) && !this.blocked(x, y);
+    const cands: Cell[] = [];
+    const { x, y } = u.cell;
+    if (kind === 'pawn') {
+      const f = u.team === 'player' ? -1 : 1;
+      for (const dx of [0, -1, 1]) if (open(x + dx, y + f)) cands.push({ x: x + dx, y: y + f });
+    } else if (kind === 'knight') {
+      for (const [dx, dy] of KNIGHT_JUMPS) if (open(x + dx, y + dy)) cands.push({ x: x + dx, y: y + dy });
+    } else {
+      const rays = kind === 'bishop' ? DIAGONALS : kind === 'rook' ? ORTHOGONALS : [...DIAGONALS, ...ORTHOGONALS];
+      for (const [dx, dy] of rays)
+        for (let i = 1; open(x + dx * i, y + dy * i); i++) {
+          // Rough ground stops a slide (spec 0036): mud ends it on that cell.
+          cands.push({ x: x + dx * i, y: y + dy * i });
+          if (this.terrainAt(x + dx * i, y + dy * i) === 'mud') break;
+        }
+    }
+    let to: Cell | null = null;
+    let toNeed = Infinity;
+    for (const c of cands) {
+      const n = need(c);
+      if (n < toNeed || (n === toNeed && to !== null && cheb(u.cell, c) < cheb(u.cell, to))) {
+        to = c;
+        toNeed = n;
+      }
+    }
+    if (!to || toNeed >= here - (kind === 'pawn' ? 0 : 1)) return false;
+    const from = u.cell;
+    this.grid.delete(cellKey(from));
+    u.cell = to;
+    this.grid.set(cellKey(to), u);
+    u.facing = facingTo(from, to);
+    const dur = Math.max(1, Math.round(this.tps / Math.max(0.1, u.stats.moveSpeed * speedMult)));
+    u.busyUntil = this.tick + dur;
+    this.emit({
+      type: 'unitMoved',
+      tick: this.tick,
+      uid: u.uid,
+      from,
+      to,
+      arriveTick: this.tick + dur,
+      ...(kind === 'knight' ? { leap: true } : {}),
+    });
+    this.updateCover(u);
+    this.moved(u, this.tick + dur);
+    this.entered(u, [to]);
+    u.capture = true;
+    return true;
+  }
+
+  /** A member of a team with the chess rule (spec 0127). */
+  isMember(u: Unit): boolean {
+    const c = this.chess[u.team];
+    return c !== null && u.def.faction === c.faction;
+  }
+
+  /** Promotion (spec 0127): a pawn on the enemy's back row becomes a queen, bigger and with the health it gains. */
+  promote(u: Unit): void {
+    const pct = u.def.passive?.piece?.promotePct;
+    if (u.piece !== 'pawn' || !pct || !u.alive) return;
+    if (u.cell.y !== (u.team === 'player' ? 0 : BOARD_H - 1)) return;
+    u.piece = 'queen';
+    const before = u.stats.maxHp;
+    u.permMods.push({ pct: { maxHp: pct, attackDamage: pct } });
+    this.recompute(u);
+    u.hp = Math.min(u.stats.maxHp, u.hp + Math.max(0, u.stats.maxHp - before));
+    this.emit({ type: 'statusApplied', tick: this.tick, uid: u.uid, status: 'promoted', untilTick: -1, source: u.uid });
+  }
+
+  /** Checkmate (spec 0127): the team's last king fell, and its members lose the royal bonus. */
+  kingFell(u: Unit): void {
+    const c = this.chess[u.team];
+    if (!c || c.fallen || c.royalPct <= 0 || u.def.passive?.piece?.kind !== 'king') return;
+    if (this.units.some((o) => o.alive && o !== u && o.team === u.team && o.def.passive?.piece?.kind === 'king'))
+      return;
+    c.fallen = true;
+    for (const o of this.units)
+      if (o.alive && o !== u && o.team === u.team && o.def.faction === c.faction) {
+        o.permMods.push({ pct: { maxHp: -c.royalPct, attackDamage: -c.royalPct } });
+        this.recompute(o);
+        this.emit({ type: 'statusApplied', tick: this.tick, uid: o.uid, status: 'checkmate', untilTick: -1, source: u.uid });
+      }
   }
 
   /** The fight opens with the team's Dream (spec 0126): the enemies with the most attack damage fall asleep. */
@@ -1238,6 +1390,8 @@ class Battle {
       past: [],
       sleepUntil: -1,
       wakeStun: 0,
+      piece: def.passive?.piece?.kind ?? null,
+      capture: false,
       meleeLocked,
       ...(index !== undefined ? { setup: index } : {}),
       stats,
@@ -1822,7 +1976,8 @@ class Battle {
         (1 + (a.stats.damagePerCell / 100) * dist) *
         (dist >= 2 ? 1 + a.stats.reachBonus / 100 : 1) *
         (dist <= 1 ? 1 + a.stats.adjacentDamageBonus / 100 : 1) *
-        (1 + (a.stats.damageWhenHurt / 100) * hurt);
+        (1 + (a.stats.damageWhenHurt / 100) * hurt) *
+        (h.capture ? 1 + (this.chess[a.team]?.capturePct ?? 0) / 100 : 1);
       if (this.tick < h.attacker.stealthUntil) {
         h.attacker.stealthUntil = -1;
         this.emit({ type: 'statusEnded', tick: this.tick, uid: h.attacker.uid, status: 'stealth' });
@@ -1843,6 +1998,10 @@ class Battle {
         0,
       );
       if (r.dodged) continue;
+      // Check (spec 0127): a capture stuns.
+      const check = h.capture ? (this.chess[a.team]?.checkStunSec ?? 0) : 0;
+      if (check > 0 && h.target.alive)
+        this.apply(a, h.target, { type: 'stun', durationSec: check }, { cause: 'item', depth: 0 }, 0);
       this.fire(h.attacker, 'onAttackHit', {
         cause: 'item',
         eventTarget: h.target,
@@ -1917,6 +2076,8 @@ class Battle {
       return;
     }
     if (inRange) {
+      // The King never strikes (spec 0127): he holds his square.
+      if (u.def.passive?.piece?.noAttack) return;
       // The unit squares up when it is ready to strike, so a turn delays that strike.
       if (t >= u.readyAt && !this.turnToward(u, target)) this.attack(u, target);
       return;
@@ -2469,6 +2630,7 @@ class Battle {
   /** A unit set off to a new cell, on its own or by force: it travels until `arrive` (bleed, spec 0055). */
   moved(u: Unit, arrive: number): void {
     u.travelUntil = Math.max(u.travelUntil, arrive);
+    if (u.piece === 'pawn') this.promote(u);
   }
 
   nearestEnemy(u: Unit): Unit | null {
@@ -2536,8 +2698,16 @@ class Battle {
     } else {
       this.emit({ type: 'attack', tick: t, uid: u.uid, target: target.uid, ranged, hitTick: t + delay });
       this.reveal(u);
-      this.pending.push({ at: t + delay, attacker: u, target, extra: false });
+      this.pending.push({
+        at: t + delay,
+        attacker: u,
+        target,
+        extra: false,
+        // Every third hit captures too (spec 0127).
+        capture: u.capture || (this.isMember(u) && (u.attacks + 1) % CAPTURE_EVERY === 0),
+      });
     }
+    u.capture = false;
     this.gainMana(u, (b.manaPerAttack / b.attackTempo) * u.stats.manaGainMult);
     // A healer's swing at an ally is a heal, not an attack: no attack procs.
     if (target.team !== u.team) this.fire(u, 'onAttack', { cause: 'item', eventTarget: target, depth: 0 });
@@ -2616,6 +2786,7 @@ class Battle {
 
   /** One step toward `goal` (within `reach` of it), or toward the nearest enemy in range. False if stuck. */
   moveToward(u: Unit, goal?: Unit, speedMult = 1, reach = 1): boolean {
+    if (this.pieceMove(u, goal, speedMult, reach)) return true;
     let step = this.pathStep(u, goal, reach);
     if (!step) return false;
     const from = u.cell;
@@ -2655,6 +2826,8 @@ class Battle {
     this.updateCover(u);
     this.moved(u, this.tick + dur);
     this.entered(u, [step]);
+    // Any move readies a capture (spec 0127); it only counts for a team with the chess rule.
+    if (this.isMember(u)) u.capture = true;
     // Walked up beside an enemy that wasn't beside it before (spec 0053, Spear Wall).
     for (const o of this.units)
       if (o.alive && o.team !== u.team && cheb(o.cell, step) === 1 && cheb(o.cell, from) > 1 && u.alive)
@@ -2948,6 +3121,11 @@ class Battle {
           }
         }
         return best ? [best] : [];
+      }
+      case 'diagonals': {
+        const c = owner.target?.alive ? owner.target.cell : null;
+        if (!c) return [];
+        return pick(sel.team).filter((o) => Math.abs(o.cell.x - c.x) === Math.abs(o.cell.y - c.y));
       }
       case 'sleepers':
         return pick(sel.team).filter((u) => this.asleep(u));
@@ -4695,6 +4873,7 @@ class Battle {
     u.alive = false;
     if (!u.tunnel) this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
+    this.kingFell(u);
     this.passTeamOnce(u);
     this.riseFrom(u);
     for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');

@@ -91,6 +91,9 @@ export interface UnitDef {
 }
 
 /** A unit's innate passive. `description` uses the same template rules as traits (`{t.s.e}`). */
+/** The Chess Court's pieces (spec 0127). */
+export type PieceKind = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king';
+
 export interface PassiveDef {
   /** Path id (e.g. 'bastion'); the look and the evolution card use it. */
   readonly id: string;
@@ -167,6 +170,13 @@ export interface PassiveDef {
    * Dream Knight and the Insomniac stay in the waking world); `vsSleepersPct`, this % more damage on a sleeping enemy.
    */
   readonly dreamer?: { readonly seesBoth?: true; readonly wakeful?: true; readonly vsSleepersPct?: number };
+  /**
+   * The Chess Court (spec 0127): the piece it moves as while its team's `chess` trait is active. A pawn with
+   * `promotePct` is promoted when it reaches the enemy's back row (trait or not): it moves as a queen from then on,
+   * and its max health and attack damage grow by that % (the health it gains comes with it). `noAttack`: it never
+   * makes a basic attack (the King).
+   */
+  readonly piece?: { readonly kind: PieceKind; readonly promotePct?: number; readonly noAttack?: true };
   /**
    * The wolf form (spec 0120, the Moonbound): the first time its health drops under `atPct`% of its max it
    * turns, once a fight: it heals `healPct`% of its max health, `stats` join its own, its range becomes 1
@@ -287,6 +297,13 @@ export interface TraitThreshold {
    * `wakeStunSec`, a sleeper hit by a member in the Dream wakes stunned for that long; members deal `vsSleepersPct`% more
    * damage to sleepers.
    */
+  /**
+   * The Chess Court (spec 0127): members move as their pieces (a knight leaps in an L, a bishop slides on a
+   * diagonal, a rook in a straight line, a queen both ways), each move in the time of one step. The first basic
+   * attack after a piece move is a capture: `capturePct`% more damage, and with `checkStunSec` it stuns. With
+   * `royalPct`, members have that % more max health and attack damage until the team's last king falls.
+   */
+  readonly chess?: { readonly capturePct: number; readonly checkStunSec?: number; readonly royalPct?: number };
   readonly dream?: {
     readonly openSleepSec: number;
     readonly openCount: number;

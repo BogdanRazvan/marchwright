@@ -106,6 +106,8 @@ export type TargetSelector =
   | { readonly kind: 'mostMana'; readonly team: TeamRel }
   /** Every sleeping unit of the team the owner can pick (spec 0126). */
   | { readonly kind: 'sleepers'; readonly team: TeamRel }
+  /** Every unit of the team on the two diagonals through the owner's current target, the target too (spec 0127). */
+  | { readonly kind: 'diagonals'; readonly team: TeamRel }
   /** The owner's team's dragon egg while it stands, else the dragon it hatched (spec 0122); none: nobody. */
   | { readonly kind: 'egg' }
   /**
