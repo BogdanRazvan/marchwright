@@ -26,8 +26,9 @@ describe('sprite ramps (spec 0026)', () => {
     expect(n).toBeGreaterThan(40);
     // the Barrow Host's grave green (spec 0050) made it 121; the Sultanate (spec 0114) 145; the Coven,
     // the Legion and the Orc Warbands (specs 0115 to 0117) 160; the Dragon Cult's ember (spec 0122) 172; the Mirror Order's silver (spec 0123) 176;
-    // the Living Library's vellum (spec 0124) 180; the Hourglass Monks' ochre (spec 0125) 184
-    expect(n).toBeLessThan(188);
+    // the Living Library's vellum (spec 0124) 180; the Hourglass Monks' ochre (spec 0125) 184; the Dreamwalkers'
+    // mauve and moon (spec 0126) 191
+    expect(n).toBeLessThan(195);
   });
 
   it('build the team ramps around the team colours', () => {

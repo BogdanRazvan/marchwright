@@ -162,6 +162,12 @@ export interface PassiveDef {
   /** Foreseen (spec 0125, the Chronicler): its basic attacks can't be dodged or blocked. */
   readonly sureShot?: true;
   /**
+   * The Dreamwalkers (spec 0126): `seesBoth`, while awake it picks targets in the waking world and the Dream alike
+   * (every Dreamwalker: they walk between the worlds); `wakeful` never sleeps and never steps into the Dream (the
+   * Dream Knight and the Insomniac stay in the waking world); `vsSleepersPct`, this % more damage on a sleeping enemy.
+   */
+  readonly dreamer?: { readonly seesBoth?: true; readonly wakeful?: true; readonly vsSleepersPct?: number };
+  /**
    * The wolf form (spec 0120, the Moonbound): the first time its health drops under `atPct`% of its max it
    * turns, once a fight: it heals `healPct`% of its max health, `stats` join its own, its range becomes 1
    * (no minimum), and its `onTransform` triggers fire. A `transform` effect turns it early. With `ability`
@@ -275,6 +281,19 @@ export interface TraitThreshold {
    * (place, health never lower, mana); with `enemyMana`, the enemies' mana goes back too (never up).
    */
   readonly rewind?: { readonly sec: number; readonly enemyMana?: boolean };
+  /**
+   * The Dreamwalkers (spec 0126): while an enemy sleeps, every member (not a `wakeful` one) is in the Dream with it.
+   * At the start the `openCount` enemies with the most attack damage fall asleep for `openSleepSec`; with
+   * `wakeStunSec`, a sleeper hit by a member in the Dream wakes stunned for that long; members deal `vsSleepersPct`% more
+   * damage to sleepers.
+   */
+  readonly dream?: {
+    readonly openSleepSec: number;
+    readonly openCount: number;
+    readonly wakeStunSec?: number;
+    /** Members deal this % more damage to sleepers. */
+    readonly vsSleepersPct?: number;
+  };
   readonly description: string; // same template rules as AbilityDef, `{t.e}` over triggers
 }
 

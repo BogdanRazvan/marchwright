@@ -55,6 +55,10 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   vellum: ['#fbf4de', '#eadcb4', '#c2ac7e', '#86704c'],
   /** The Hourglass Monks (spec 0125): dusk ochre robes, the colour of old sand in a glass, theirs alone. */
   hourglass: ['#e6d29a', '#b49a52', '#7a6630', '#463a1a'],
+  /** The Dreamwalkers (spec 0126): dusk mauve robes, the colour of a sky just before sleep, theirs alone. */
+  dream: ['#ecb8dc', '#b86898', '#7c3a66', '#44183a'],
+  /** The Dreamwalkers' trim (spec 0126): moon-pale lilac. */
+  dreamMoon: ['#f2eefc', '#c8c0e8', '#8a80b8'],
   /** The Orc Warbands (spec 0117): green orc skin, and the dried-blood hide every orc wears. */
   skinOrc: ['#9ab86a', '#6a8f45', '#435c2c'],
   orcHide: ['#c8604a', '#8a2a1a', '#5a1a10', '#300c08'],

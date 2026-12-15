@@ -198,6 +198,13 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
     ) +
     shape('path', 'd="M38 26C40 36 48 40 50 46C52 40 60 36 62 26Z"', c, 1.5) +
     shape('path', 'd="M50 52L50 66M38 80C42 70 58 70 62 80Z"', c, 1.5),
+  // The Dreamwalkers (spec 0126): a crescent moon over a sleeper's closed eye, two stars.
+  dream: (c) =>
+    shape('path', 'd="M62 14A30 30 0 1 0 84 62A24 24 0 0 1 62 14Z"', lighten(c, 0.5), 2) +
+    shape('path', 'd="M30 70C38 78 54 78 62 70"', darken(c, 0.4), 3) +
+    shape('path', 'd="M34 74L30 80M46 77L46 84M58 74L62 80"', darken(c, 0.4), 2) +
+    shape('polygon', `points="${starPoints(5, 78, 26, 7, 3, 0)}"`, '#c07a9a', 1.5) +
+    shape('polygon', `points="${starPoints(5, 22, 34, 5, 2, 0)}"`, '#c07a9a', 1.5),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

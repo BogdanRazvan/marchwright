@@ -1,0 +1,156 @@
+import { defineCharacter } from '../define';
+
+/** Counting Sheep at 3 stars (spec 0126): the shepherd of the golden flock, which no enemy can count to the end. */
+export default defineCharacter({
+  id: 'golden_fleece',
+  name: 'Golden Fleece',
+  faction: 'dream',
+  class: 'mystic',
+  styles: ['summoner'],
+  pool: 'player',
+  cost: 16,
+  unlocked: true,
+  looks: {
+    body: 'Mage',
+    props: ['1H_Wand', 'Mage_Cape'],
+    clips: {
+      idle: 'Idle',
+      run: 'Running_A',
+      attack: 'Spellcast_Shoot',
+      attack2: 'Spellcast_Raise',
+      attack3: 'Throw',
+      cast: 'Spellcast_Long',
+      hit: 'Hit_A',
+      hitHeavy: 'Hit_B',
+      guard: 'Block_Hit',
+      death: 'Death_A',
+      deathForward: 'Death_B',
+      dodge: 'Dodge_Left',
+      dodgeRight: 'Dodge_Right',
+      dodgeBack: 'Dodge_Backward',
+      victory: 'Cheer',
+    },
+    hue: 300,
+    accentHue: 350,
+    tone: 0.78,
+    gild: true,
+    color: '#7a6cb0',
+    height: 1,
+    projectile: 'orb',
+    feel: {
+      weight: 0.9,
+      impact: '#c07a9a',
+      debris: 'arcane',
+    },
+    figure: {
+      build: {
+        head: 0.58,
+        legs: 1.7,
+        torso: 1.1,
+        arms: 0.94,
+        bulk: 0.96,
+        hips: 1.04,
+        hunch: 0,
+      },
+      head: {
+        shape: 'broad',
+        skin: '#e8c4a8',
+        nose: 'broad',
+        brow: 0.3,
+        jaw: 'strong',
+        eyes: 'glow',
+        ears: 'big',
+        hair: 'mane',
+        hairColor: '#e0b84a',
+        headwear: 'horns',
+        headwearColor: '#e0b84a',
+      },
+      garb: [
+        {
+          piece: 'mantle',
+          color: '#e0b84a',
+        },
+        {
+          piece: 'robe',
+          color: '#3a2f63',
+        },
+        {
+          piece: 'beads',
+          color: '#c07a9a',
+        },
+      ],
+    },
+  },
+  stats: {
+    maxHp: 3800,
+    armor: 24,
+    magicResist: 36,
+    moveSpeed: 1.8,
+    turnSpeed: 480,
+    attackDamage: 212,
+    attackSpeed: 0.72,
+    range: 3,
+    maxMana: 80,
+    startingMana: 30,
+  },
+  abilities: {
+    cast: {
+      id: 'count_sheep_golden_fleece',
+      name: 'Count Sheep',
+      headline: 'Calls dream sheep',
+      description:
+        'Calls {0.0.count} dream sheep, at most {0.0.max} at once. Their fleece makes enemies next to them drowsy.',
+      steps: [
+        {
+          target: {
+            kind: 'self',
+          },
+          effects: [
+            {
+              type: 'summon',
+              unit: 'dream_sheep',
+              count: 2,
+              max: 4,
+            },
+          ],
+        },
+      ],
+    },
+    passive: {
+      id: 'counted_out',
+      name: 'Counted Out',
+      role: 'The last sheep jumps the fence.',
+      headline: 'Fallen sheep lull foes',
+      description:
+        'When one of his sheep falls, the enemies next to it fall asleep for [time:{0.0.0.durationSec}s].',
+      dreamer: {
+        seesBoth: true,
+      },
+      triggers: [
+        {
+          trigger: 'onSummonDeath',
+          steps: [
+            {
+              target: {
+                kind: 'area',
+                center: 'eventTarget',
+                radius: 1,
+                team: 'enemies',
+              },
+              effects: [
+                {
+                  type: 'sleep',
+                  durationSec: 2.5,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  },
+  upgrade: [],
+  lineEnds: true,
+  stars: 3,
+  rarity: 'rare',
+});

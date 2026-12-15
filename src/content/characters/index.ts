@@ -346,6 +346,25 @@ import childOfYesterdayUnit from './hourglass/child_of_yesterday';
 import oldManOfTomorrowUnit from './hourglass/old_man_of_tomorrow';
 import theEternalUnit from './hourglass/the_eternal';
 import yesterdaysSelfUnit from './hourglass/yesterdays_self';
+import sleeperUnit from './dream/sleeper';
+import lucidUnit from './dream/lucid';
+import oneiromancerUnit from './dream/oneiromancer';
+import dreamKnightUnit from './dream/dream_knight';
+import somnambulistUnit from './dream/somnambulist';
+import wakingLordUnit from './dream/waking_lord';
+import nightmareUnit from './dream/nightmare';
+import nightHagUnit from './dream/night_hag';
+import mareQueenUnit from './dream/mare_queen';
+import countingSheepUnit from './dream/counting_sheep';
+import ramOfDreamsUnit from './dream/ram_of_dreams';
+import goldenFleeceUnit from './dream/golden_fleece';
+import sandmanUnit from './dream/sandman';
+import dustmanUnit from './dream/dustman';
+import theSandmanUnit from './dream/the_sandman';
+import insomniacUnit from './dream/insomniac';
+import watcherUnit from './dream/watcher';
+import theUnsleepingUnit from './dream/the_unsleeping';
+import dreamSheepUnit from './dream/dream_sheep';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -686,4 +705,23 @@ export const characters: readonly CharacterDef[] = [
   oldManOfTomorrowUnit,
   theEternalUnit,
   yesterdaysSelfUnit,
+  sleeperUnit,
+  lucidUnit,
+  oneiromancerUnit,
+  dreamKnightUnit,
+  somnambulistUnit,
+  wakingLordUnit,
+  nightmareUnit,
+  nightHagUnit,
+  mareQueenUnit,
+  countingSheepUnit,
+  ramOfDreamsUnit,
+  goldenFleeceUnit,
+  sandmanUnit,
+  dustmanUnit,
+  theSandmanUnit,
+  insomniacUnit,
+  watcherUnit,
+  theUnsleepingUnit,
+  dreamSheepUnit,
 ];

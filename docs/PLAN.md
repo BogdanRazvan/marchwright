@@ -4570,3 +4570,37 @@ and The Eternal to 6400 / 310. Tier 6 rewinds 6 seconds (5 on the ideas page): a
 The whole-run rate rose 6 points, back toward the 25-40% target (the Monks' rewind gives the bot's teams a second
 chance too); still under it. The sim ran before the last Prophet, Foreseer and Chronicler changes. `npm run
 match-model` was not run (another session's edits are in its file).
+
+## Change: The Dreamwalkers, who fight in the Dream (2026-12-15, spec 0126)
+
+A seventeenth faction, `dream`, with six lines: Sleeper (common, mystic disabler), Dream Knight (common, vanguard),
+Nightmare (rare, blade), Counting Sheep (rare, summoner of dream sheep), Sandman (unique, mystic disabler) and
+Insomniac (legendary, marksman). Sleep puts a unit in the Dream: it doesn't act, and only units in the Dream and
+awake Dreamwalkers can pick it. The trait (at least 3 / 6) opens the fight with the 1 / 2 enemies of most attack
+damage asleep for 3 seconds; while an enemy sleeps every member is in the Dream (no waking enemy can pick it, it
+only picks sleepers) and deals 30 / 35% more to sleepers; at 6 a sleeper hit in the Dream wakes stunned 0.5
+seconds. New engine pieces: `TraitThreshold.dream`, `PassiveDef.dreamer` (`wakeful`, `seesBoth`,
+`vsSleepersPct`), the `sleep` and `rouse` effects, the `sleepers` target kind, `Unit.sleepUntil` and
+`Unit.wakeStun`, and `Battle.dream` with `sameWorld`, checked in `hiddenFrom`.
+
+Balance, before (the game with the Hourglass Monks, spec 0125) and after:
+
+| Check | Before | After |
+|---|---|---|
+| `sim --runs 500`, whole run | 20.0% | 15.4% |
+| siege fights won (wall, courtyard, keep) | 78.5 / 93.2 / 81.3% | 80.8 / 87.5 / 77.9% |
+| The Dreamwalkers in the run pool | n/a | 148 runs, 18.2% won |
+| `factions`, dream a slot | n/a | 3+: 3.4%, 6+: 5.1%, both ok (team power +10 / +31%) |
+| `power`, Dreamwalkers vs peers | n/a | all within ±0.25 (first draft: The Unsleeping −0.82, Insomniac −0.77, Watcher −0.74, Nightmare −0.74, Sandman −0.64, Night Hag −0.58, Counting Sheep +0.54) |
+| `evolutions` | all paths evenly matched | all paths evenly matched |
+| `stars --faction dream` | n/a | 0 under the floor (1★>2★ min +120%, 2★>3★ min +110%) |
+
+The first draft let a sleeper fight on against dreamers and kept every Dreamwalker inside its own world: the trait
+measured +0% at three (members only chased sleepers that hit back) and the lines' own sleeps took their targets out
+of their own reach. A sleeper now doesn't act, and awake Dreamwalkers pick in both worlds. Tier 6 came down from
+4s of sleep, a 1s wake stun and +50% (+45% team power, 7.6% a slot) to 3s, 0.5s and +35%. The Insomniac line
+rose to 1100 / 84, 3200 / 210, 6800 / 370 with 0.88 attack speed and a 240 / 290 / 380% Night Watch; the Nightmare
+line to 800 / 62 with a 200% Night Ride; the Sandman line to 1000 / 68 with a 140% Sand Cloud; Counting Sheep came
+down to 600 / 36 with 1s of sleep from a fallen sheep. The whole-run rate fell 4.6 points, further under the 25-40%
+target: the bot draws a new pool with 17 factions, and its Dream Knight pick (0.84 a run, 4.3% won when held) is a
+weak one for it. `npm run match-model` was not run (another session's edits are in its file).

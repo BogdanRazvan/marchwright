@@ -128,7 +128,10 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'silence':
     case 'rewrite':
     case 'drainMana':
+    case 'rouse':
       return '';
+    case 'sleep':
+      return round1(atLevel(e.durationSec, o.level));
   }
 }
 

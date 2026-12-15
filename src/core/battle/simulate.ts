@@ -153,6 +153,10 @@ interface Unit {
    * can rewind and only as far back as the longest rewind.
    */
   past: { readonly tick: number; readonly hp: number; readonly mana: number; readonly cell: Cell }[];
+  /** Asleep, in the Dream, until this tick (spec 0126), or -1. */
+  sleepUntil: number;
+  /** Ticks of stun waiting for it when it wakes (spec 0126: hit in the Dream by a team with `wakeStunSec`). */
+  wakeStun: number;
   readonly meleeLocked: boolean;
   /** Index in its team's setup list (spec 0059 step 4); absent for units made mid fight. */
   setup?: number | undefined;
@@ -406,7 +410,7 @@ interface PendingHit {
 const MAX_DEPTH = 3;
 
 /** Control effects an untouchable unit shrugs off from enemies (spec 0046). */
-const CONTROL: ReadonlySet<Effect['type']> = new Set(['stun', 'root', 'taunt', 'knockback', 'pull']);
+const CONTROL: ReadonlySet<Effect['type']> = new Set(['stun', 'root', 'taunt', 'knockback', 'pull', 'sleep']);
 const DIRS: readonly (readonly [number, number])[] = [
   [0, -1],
   [0, 1],
@@ -528,6 +532,26 @@ class Battle {
     player: null,
     enemy: null,
   };
+  /**
+   * The Dreamwalkers (spec 0126): each team's Dream (the trait with `dream` active), and whether it is open now:
+   * an enemy of that team sleeps, so its members are in the Dream with it.
+   */
+  readonly dream: Record<
+    Team,
+    {
+      readonly faction: string;
+      readonly openSleepSec: number;
+      readonly openCount: number;
+      readonly wakeStunSec: number;
+      readonly vsSleepersPct: number;
+    } | null
+  > = {
+    player: null,
+    enemy: null,
+  };
+  readonly dreamOpen: Record<Team, boolean> = { player: false, enemy: false };
+  /** Whether anyone fell asleep this fight: until then every unit is in the waking world (a fast path). */
+  anySleep = false;
   tick = 0;
   nextUid = 1;
   traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
@@ -740,6 +764,8 @@ class Battle {
     for (const team of ['player', 'enemy'] as const) this.armMirrors(team);
     for (const team of ['player', 'enemy'] as const) this.openInk(team);
     for (const team of ['player', 'enemy'] as const) this.armRewind(team);
+    for (const team of ['player', 'enemy'] as const) this.armDream(team);
+    for (const team of ['player', 'enemy'] as const) this.openDream(team);
     for (const team of ['player', 'enemy'] as const)
       this.emit({
         type: 'traitsActive',
@@ -842,9 +868,15 @@ class Battle {
   /** The Hourglass Monks (spec 0125): a team whose trait rewinds keeps a clock for it, unspent. */
   armRewind(team: Team): void {
     for (const a of this.traits[team]) {
-      const spec = a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.rewind : undefined;
+      const spec =
+        a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.rewind : undefined;
       if (spec)
-        this.rewind[team] = { faction: a.trait, sec: spec.sec, enemyMana: spec.enemyMana === true, used: false };
+        this.rewind[team] = {
+          faction: a.trait,
+          sec: spec.sec,
+          enemyMana: spec.enemyMana === true,
+          used: false,
+        };
     }
   }
 
@@ -888,7 +920,9 @@ class Battle {
     const t = this.tick;
     const until = t + this.sec(0.6);
     const members = this.units
-      .filter((m) => (m.alive || m === dying) && m.team === dying.team && m.def.faction === r.faction && !m.tunnel)
+      .filter(
+        (m) => (m.alive || m === dying) && m.team === dying.team && m.def.faction === r.faction && !m.tunnel,
+      )
       .sort((a, b) => a.uid - b.uid);
     for (const m of members) {
       const p = this.pastOf(m, r.sec);
@@ -913,7 +947,14 @@ class Battle {
         !this.blocked(p.cell.x, p.cell.y)
       )
         this.hop(m, { x: p.cell.x, y: p.cell.y });
-      this.emit({ type: 'statusApplied', tick: t, uid: m.uid, status: 'rewind', untilTick: until, source: dying.uid });
+      this.emit({
+        type: 'statusApplied',
+        tick: t,
+        uid: m.uid,
+        status: 'rewind',
+        untilTick: until,
+        source: dying.uid,
+      });
     }
     if (r.enemyMana)
       for (const o of this.units) {
@@ -924,6 +965,136 @@ class Battle {
         this.emit({ type: 'mana', tick: t, uid: o.uid, mana: o.mana });
       }
     return dying.hp > 0;
+  }
+
+  // ---------- the Dream (spec 0126) ----------
+
+  /** The Dreamwalkers (spec 0126): a team whose trait has `dream` keeps its Dream, shut until an enemy sleeps. */
+  armDream(team: Team): void {
+    for (const a of this.traits[team]) {
+      const spec = a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.dream : undefined;
+      if (spec)
+        this.dream[team] = {
+          faction: a.trait,
+          openSleepSec: spec.openSleepSec,
+          openCount: spec.openCount,
+          wakeStunSec: spec.wakeStunSec ?? 0,
+          vsSleepersPct: spec.vsSleepersPct ?? 0,
+        };
+    }
+  }
+
+  /** The fight opens with the team's Dream (spec 0126): the enemies with the most attack damage fall asleep. */
+  openDream(team: Team): void {
+    const d = this.dream[team];
+    if (!d || d.openCount <= 0 || d.openSleepSec <= 0) return;
+    const foes = this.units
+      .filter((o) => o.alive && o.team !== team && !this.isEgg(o) && !o.summoned)
+      .sort((a, b) => b.stats.attackDamage - a.stats.attackDamage || a.uid - b.uid);
+    const caster = this.units.find((o) => o.alive && o.team === team && o.def.faction === d.faction);
+    if (!caster) return;
+    for (const f of foes.slice(0, d.openCount)) this.sleep(caster, f, d.openSleepSec);
+  }
+
+  /** Asleep now (spec 0126). */
+  asleep(u: Unit): boolean {
+    return this.tick < u.sleepUntil;
+  }
+
+  /**
+   * In the Dream now (spec 0126): asleep, or a member of a team whose Dream is open (a sleeping enemy), unless it
+   * stays awake (`wakeful`).
+   */
+  dreaming(u: Unit): boolean {
+    if (!this.anySleep) return false;
+    if (this.asleep(u)) return true;
+    const d = this.dream[u.team];
+    if (!d || !this.dreamOpen[u.team] || u.def.faction !== d.faction) return false;
+    const w = u.def.passive?.dreamer;
+    return !w?.wakeful;
+  }
+
+  /**
+   * Whether `viewer` and `u` are in the same world (spec 0126): both in the Dream or both awake. A unit that sees
+   * both worlds while awake (`seesBoth`, every Dreamwalker) reaches either.
+   */
+  sameWorld(viewer: Unit, u: Unit): boolean {
+    if (!this.anySleep) return true;
+    if (viewer.def.passive?.dreamer?.seesBoth && !this.dreaming(viewer)) return true;
+    return this.dreaming(viewer) === this.dreaming(u);
+  }
+
+  /**
+   * `target` falls asleep for `sec` (spec 0126): into the Dream. A unit that never sleeps (`wakeful`),
+   * an egg, or one untouchable shrugs it off. The Dream of the sleeper's enemies opens at once.
+   */
+  sleep(owner: Unit, target: Unit, sec: number): void {
+    if (!target.alive || sec <= 0 || this.isEgg(target)) return;
+    const w = target.def.passive?.dreamer;
+    if (w?.wakeful) return;
+    const until = this.tick + this.sec(sec);
+    if (until <= target.sleepUntil) return;
+    target.sleepUntil = until;
+    this.anySleep = true;
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: target.uid,
+      status: 'asleep',
+      untilTick: until,
+      source: owner.uid,
+    });
+    this.updateDreams();
+  }
+
+  /** A sleeper wakes (spec 0126): at its sleep's end, or roused. A wake stun waiting for it lands now. */
+  wake(u: Unit, early: boolean): void {
+    if (early) u.sleepUntil = this.tick;
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'asleep' });
+    const stun = early ? 0 : u.wakeStun;
+    u.wakeStun = 0;
+    if (stun > 0 && u.alive && this.tick + stun > u.stunUntil) {
+      u.stunUntil = this.tick + stun;
+      this.emit({
+        type: 'statusApplied',
+        tick: this.tick,
+        uid: u.uid,
+        status: 'stun',
+        untilTick: u.stunUntil,
+        source: u.uid,
+      });
+    }
+    this.updateDreams();
+  }
+
+  /**
+   * Open or shut each team's Dream (spec 0126): open while an enemy of the team sleeps. The view sees members step
+   * in (a `dream` status) and out.
+   */
+  updateDreams(): void {
+    if (!this.anySleep) return;
+    for (const team of ['player', 'enemy'] as const) {
+      const d = this.dream[team];
+      if (!d) continue;
+      const open = this.units.some((o) => o.alive && o.team !== team && this.asleep(o));
+      if (open === this.dreamOpen[team]) continue;
+      this.dreamOpen[team] = open;
+      for (const m of this.units) {
+        if (!m.alive || m.team !== team || m.def.faction !== d.faction) continue;
+        const w = m.def.passive?.dreamer;
+        if (w?.wakeful) continue;
+        if (open)
+          this.emit({
+            type: 'statusApplied',
+            tick: this.tick,
+            uid: m.uid,
+            status: 'dream',
+            untilTick: null,
+            source: m.uid,
+          });
+        else this.emit({ type: 'statusEnded', tick: this.tick, uid: m.uid, status: 'dream' });
+      }
+    }
   }
 
   /** `n` more mirrors on `u` (spec 0123); the view shows the count. */
@@ -1065,6 +1236,8 @@ class Battle {
       copied: null,
       silenceUntil: 0,
       past: [],
+      sleepUntil: -1,
+      wakeStun: 0,
       meleeLocked,
       ...(index !== undefined ? { setup: index } : {}),
       stats,
@@ -1236,6 +1409,8 @@ class Battle {
   /** A unit a battery may shoot: alive, on the other side, and not stealthed, covered, lifted or down. */
   batteryMark(team: Team, u: Unit): boolean {
     if (!u.alive || u.team === team || this.lifted(u) || this.down(u) || u.covered) return false;
+    // A battery fires in the waking world (spec 0126): nobody in the Dream.
+    if (this.dreaming(u)) return false;
     return this.tick >= u.stealthUntil && this.tick >= u.etherealUntil;
   }
 
@@ -1342,6 +1517,7 @@ class Battle {
       this.resolveStrikes();
       for (const b of this.bombs.filter((x) => x.at <= t)) this.burstBomb(b);
       this.upkeep();
+      this.updateDreams();
       this.notePast();
       if (t === overtimeAt) this.emit({ type: 'overtimeStarted', tick: t });
       if (t >= overtimeAt && (t - overtimeAt) % this.tps === 0) {
@@ -1453,6 +1629,7 @@ class Battle {
       }
       if (u.stunUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'stun' });
       if (u.silenceUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'silence' });
+      if (u.sleepUntil === t) this.wake(u, false);
       if (u.taunt && (t >= u.taunt.until || !u.taunt.by.alive)) {
         u.taunt = null;
         this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'taunt' });
@@ -1683,13 +1860,19 @@ class Battle {
     // The egg only waits to hatch (spec 0122).
     if (this.isEgg(u)) return;
     if (t < u.stunUntil || t < u.busyUntil) return;
+    // Asleep in the Dream (spec 0126): it can't fight back.
+    if (t < u.sleepUntil) return;
     if (u.charge && this.chargeStep(u, u.charge)) return;
 
     // Targeting: a taunt overrides. Otherwise a unit sticks to its target while it lives, stays in
     // reach and can be attacked; then it picks again (see pickTarget).
     const healer = u.def.targeting === 'allies';
     // A taunt from an enemy too close to aim at is ignored (spec 0045: a siege machine's blind spot).
-    const tauntHolds = u.taunt?.by.alive && (u.stats.minRange <= 0 || this.canHit(u, u.taunt.by));
+    // ...and one from the other world (spec 0126): a dreamer can't answer a waking taunt.
+    const tauntHolds =
+      u.taunt?.by.alive &&
+      (u.stats.minRange <= 0 || this.canHit(u, u.taunt.by)) &&
+      this.sameWorld(u, u.taunt.by);
     if (u.taunt && tauntHolds && !healer) u.target = u.taunt.by;
     else if (
       u.def.targeting === 'lowestHp' || // health changes all the time: look again at every act
@@ -2145,6 +2328,8 @@ class Battle {
   /** Hidden from `viewer`: a unit hidden in forest can still be picked by an enemy right next to it. */
   hiddenFrom(viewer: Unit, u: Unit): boolean {
     if (this.lifted(u)) return true;
+    // The Dream (spec 0126): a unit in the other world can't be picked.
+    if (this.anySleep && !this.sameWorld(viewer, u)) return true;
     if (this.tick < u.stealthUntil || this.tick < u.etherealUntil) return true;
     return u.covered && cheb(viewer.cell, u.cell) > 1;
   }
@@ -2764,6 +2949,8 @@ class Battle {
         }
         return best ? [best] : [];
       }
+      case 'sleepers':
+        return pick(sel.team).filter((u) => this.asleep(u));
       case 'mostMana': {
         let best: Unit | null = null;
         for (const c of pick(sel.team)) {
@@ -3118,6 +3305,22 @@ class Battle {
       case 'silence':
         this.silence(owner, target, atLevel(e.durationSec, owner.level));
         return 0;
+      case 'sleep':
+        this.sleep(owner, target, atLevel(e.durationSec, owner.level));
+        return 0;
+      case 'rouse': {
+        if (!target.alive) return 0;
+        if (this.asleep(target)) this.wake(target, true);
+        if (t < target.stunUntil) {
+          target.stunUntil = t;
+          this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'stun' });
+        }
+        if (t < target.rootUntil) {
+          target.rootUntil = t;
+          this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'root' });
+        }
+        return 0;
+      }
       case 'rewrite':
         this.rewrite(owner, target, atLevel(e.durationSec, owner.level));
         return 0;
@@ -4046,6 +4249,15 @@ class Battle {
     if (this.untouchable(target)) return { dealt: 0, dodged: false };
     const cfg = this.ctx.config.battle;
     if (!target.alive || raw <= 0) return { dealt: 0, dodged: false };
+    // The Dream (spec 0126): a Nightmare feeds on sleepers; a member's blow in the Dream leaves a wake stun.
+    if (src && this.anySleep && this.asleep(target)) {
+      const d = this.dream[src.team];
+      const member = d !== null && src.def.faction === d.faction;
+      const pct = (src.def.passive?.dreamer?.vsSleepersPct ?? 0) + (member ? d.vsSleepersPct : 0);
+      if (pct > 0) raw *= 1 + pct / 100;
+      const ws = d?.wakeStunSec ?? 0;
+      if (ws > 0 && this.dreaming(src)) target.wakeStun = Math.max(target.wakeStun, this.sec(ws));
+    }
     // Rain (spec 0095): wet strings and arrows, ranged attacks land softer.
     if (this.input.weather === 'rain' && cause === 'attack' && src && src.stats.range > 1)
       raw *= 1 - this.ctx.config.fightEvents.rain.rangedPct / 100;

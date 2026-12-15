@@ -551,6 +551,29 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Dreamwalkers (spec 0126): half the battle happens where you cannot see it.
+  dream: {
+    id: 'dream',
+    kind: 'faction',
+    name: 'The Dreamwalkers',
+    blurb: 'Half the battle happens where you cannot see it.',
+    thresholds: [
+      tier({
+        count: 3,
+        appliesTo: 'members',
+        description:
+          'The enemy with the most attack damage starts asleep for {dream.openSleepSec}s. While an enemy sleeps, members are in the Dream: no waking enemy can pick them, they only pick sleepers, and deal {dream.vsSleepersPct}% more to them.',
+        dream: { openSleepSec: 3, openCount: 1, vsSleepersPct: 30 },
+      }),
+      tier({
+        count: 6,
+        appliesTo: 'members',
+        description:
+          'The {dream.openCount} enemies with the most attack damage start asleep for {dream.openSleepSec}s. In the Dream members deal {dream.vsSleepersPct}% more to sleepers, and a sleeper they hit wakes stunned for {dream.wakeStunSec}s.',
+        dream: { openSleepSec: 3, openCount: 2, wakeStunSec: 0.5, vsSleepersPct: 35 },
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',

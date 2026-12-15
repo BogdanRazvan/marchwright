@@ -259,6 +259,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  dream: {
+    signature: 'Dusk mauve robes and moon-pale trim',
+    wears:
+      'Dusk mauve robes and plate, moon-pale lilac at the trim; staves with the moon on top, swords, bows without a quiver, sand from the bare hand. The Nightmares are grey-skinned and wild-haired; the shepherds wear their flock’s wool. No fur pelt, no quiver, no hand axe.',
+    marks: [{ label: 'dream mauve', test: wears('dream') }],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+      { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */

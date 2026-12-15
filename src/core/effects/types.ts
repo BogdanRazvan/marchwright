@@ -104,6 +104,8 @@ export type TargetSelector =
   | { readonly kind: 'farthest'; readonly team: TeamRel }
   /** The unit with the most mana (spec 0122); ties go to the nearest, then the lowest uid. */
   | { readonly kind: 'mostMana'; readonly team: TeamRel }
+  /** Every sleeping unit of the team the owner can pick (spec 0126). */
+  | { readonly kind: 'sleepers'; readonly team: TeamRel }
   /** The owner's team's dragon egg while it stands, else the dragon it hatched (spec 0122); none: nobody. */
   | { readonly kind: 'egg' }
   /**
@@ -371,6 +373,13 @@ export type Effect =
   | { readonly type: 'mimic'; readonly durationSec: Scalar }
   /** The target can't cast its skill for `durationSec` (spec 0124, the Living Library's Shush); its mana still fills. */
   | { readonly type: 'silence'; readonly durationSec: Scalar }
+  /**
+   * The target falls asleep for `durationSec` (spec 0126, the Dreamwalkers): it is in the Dream, where only units in
+   * the Dream and Dreamwalkers can pick it (areas still reach it). It doesn't act; its mana still fills.
+   */
+  | { readonly type: 'sleep'; readonly durationSec: Scalar }
+  /** The target wakes (spec 0126, the Dream Knight's Rouse): its sleep, stun and root end now. */
+  | { readonly type: 'rouse' }
   /**
    * Errata (spec 0124): the target's attack damage and armor trade values for `durationSec`, as they stand when
    * it lands (a timed `rewritten` status).

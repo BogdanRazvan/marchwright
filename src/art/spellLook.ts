@@ -272,6 +272,14 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   noon_ray: { color: '#ffd08a', prop: null, mark: 'sun' },
   yesterday: { color: '#cfe0e8', prop: null, mark: 'bloom' },
   yesterday_idle: { color: '#cfe0e8', prop: null, mark: 'line' },
+  // The Dreamwalkers (spec 0126).
+  lull: { color: '#c07a9a', prop: null, mark: 'bloom' },
+  rouse: { color: '#d9d6ee', prop: null, mark: 'wave' },
+  night_ride: { color: '#3a2f63', prop: null, mark: 'slash' },
+  count_sheep: { color: '#f0ece0', prop: null, mark: 'bloom' },
+  sheep_idle: { color: '#f0ece0', prop: null, mark: 'line' },
+  sand_cloud: { color: '#d9c89a', prop: null, mark: 'dashes' },
+  night_watch: { color: '#8a7ad0', prop: null, mark: 'slash' },
   // The Coven (spec 0115).
   wither: { color: '#6a3aa0', prop: null, mark: 'bloom' },
   scatter_crows: { color: '#26103e', prop: null, mark: 'dashes' },
@@ -331,6 +339,7 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   mirror: 'arcane',
   library: 'arcane',
   hourglass: 'holy',
+  dream: 'shadow',
   robots: 'tech',
   rangers: 'nature',
 };

@@ -353,6 +353,27 @@ import {
   timeMonk,
   yesterdaysSelf,
 } from './units/hourglass';
+import {
+  countingSheep,
+  dreamKnight,
+  dreamSheep,
+  dustman,
+  goldenFleece,
+  insomniac,
+  lucid,
+  mareQueen,
+  nightHag,
+  nightmare,
+  oneiromancer,
+  ramOfDreams,
+  sandman,
+  sleeper,
+  somnambulist,
+  theSandman,
+  theUnsleeping,
+  wakingLord,
+  watcher,
+} from './units/dream';
 
 export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   marshal,
@@ -690,6 +711,25 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   old_man_of_tomorrow: oldManOfTomorrow,
   the_eternal: theEternal,
   yesterdays_self: yesterdaysSelf,
+  sleeper,
+  lucid,
+  oneiromancer,
+  dream_knight: dreamKnight,
+  somnambulist,
+  waking_lord: wakingLord,
+  nightmare,
+  night_hag: nightHag,
+  mare_queen: mareQueen,
+  counting_sheep: countingSheep,
+  ram_of_dreams: ramOfDreams,
+  golden_fleece: goldenFleece,
+  sandman,
+  dustman,
+  the_sandman: theSandman,
+  insomniac,
+  watcher,
+  the_unsleeping: theUnsleeping,
+  dream_sheep: dreamSheep,
 };
 
 /**

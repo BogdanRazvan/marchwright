@@ -36,6 +36,7 @@ describe('classes', () => {
         'mirror',
         'library',
         'hourglass',
+        'dream',
       ];
       expect([...factions].filter((f) => !later.includes(f)).sort(), c).toEqual(['empire', 'templars']);
     }

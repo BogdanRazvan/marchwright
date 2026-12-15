@@ -297,6 +297,8 @@ const CONTROL_STATUSES = new Set([
   'stun',
   // Silenced by the Living Library (spec 0124): can't cast.
   'silence',
+  // Asleep in the Dream (spec 0126).
+  'asleep',
   'root',
   'taunt',
   'fire',
@@ -524,6 +526,9 @@ const STATUS_COLOR: Record<string, string> = {
   rewritten: '#a02a24',
   // The Hourglass Monks (spec 0125): the order turned back a few seconds.
   rewind: '#b49a52',
+  // The Dreamwalkers (spec 0126): asleep in the Dream, and members stepped into it.
+  asleep: '#c07a9a',
+  dream: '#8a7ad0',
   stun: '#f1c94b',
   root: '#7fae4a',
   fire: '#f0803a',
@@ -2907,7 +2912,14 @@ export class BattleView3D {
   private statusVisuals(u: Unit): void {
     const now = this.fxSec;
     // Lifted after a catch (spec 0044) fades like stealth while it is held out of reach.
-    const ghost = u.alive && (u.statuses.has('stealth') || u.covered || u.statuses.has('lifted'));
+    // In the Dream (spec 0126), asleep or stepped in, a unit fades like one in forest cover.
+    const ghost =
+      u.alive &&
+      (u.statuses.has('stealth') ||
+        u.covered ||
+        u.statuses.has('lifted') ||
+        u.statuses.has('asleep') ||
+        u.statuses.has('dream'));
     if (ghost !== u.ghosted) {
       u.ghosted = ghost;
       // Stealth is near invisible; forest cover (spec 0036) a little less so.

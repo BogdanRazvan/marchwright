@@ -247,6 +247,7 @@ describe('faction bonuses', () => {
       'circus',
       'coven',
       'cult',
+      'dream',
       'dwarves',
       'elves',
       'empire',
