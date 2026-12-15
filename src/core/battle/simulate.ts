@@ -1234,7 +1234,7 @@ class Battle {
       mirrorPct: 100,
       copyCasts: false,
       copied: null,
-      silenceUntil: 0,
+      silenceUntil: -1,
       past: [],
       sleepUntil: -1,
       wakeStun: 0,

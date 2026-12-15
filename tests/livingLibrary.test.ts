@@ -30,6 +30,13 @@ const statuses = (r: BattleResult, uid: number, status: string) =>
 const SIX = ['scribe', 'librarian', 'footnote', 'bookworm', 'ink_blot', 'reader'];
 const trait = ctx.content.db.traits.library!.thresholds;
 
+describe('silence events', () => {
+  it('no unit logs a silence ending unless it was silenced', () => {
+    const r = fight([setup('t_dummy', 3, 2), setup('t_dummy', 4, 2)], [dummy(3, 5)]);
+    expect(eventsOf(r, 'statusEnded').filter((e) => e.status === 'silence')).toEqual([]);
+  });
+});
+
 describe('the Living Library trait', () => {
   it('works from three members, again from six', () => {
     expect(level(SIX.slice(0, 2))).toBe(-1);
