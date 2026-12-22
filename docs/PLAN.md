@@ -5040,5 +5040,6 @@ Same tournaments as "Barrow skeletons grow with stars" (three per star, 3,800 fi
 - With the champion still at 50%, mixed 1★ was 66.2%.
 - `sim --runs 500`: 25.8% → 25.6% (band 25 to 40%). `evolutions`: all paths evenly matched.
 - `factions`: 3+ 2.3% → 2.2% a slot, 7+ 2.9% → 2.8%, both still WEAK (the known cost in spec 0132).
+- `match-model` rerun: 185 even matches on the new balance, all 30 saved misses kept.
 
 Open: Grave Robber still does nothing at the limit, in 44% / 27% / 23% of the deaths near him.
