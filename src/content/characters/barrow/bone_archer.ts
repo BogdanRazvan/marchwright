@@ -65,7 +65,9 @@ export default defineCharacter({
       id: 'volley_of_bones',
       name: 'Volley of Bones',
       description:
-        'Shoots the {0.target.max} nearest enemies for [dmg:{0.0} damage] each and puts his Grave Mark on them for [time:{0.1}s].',
+        'Shoots the {0.target.max} nearest enemies for [dmg:{0.0} damage] each. Survivors (not summoned) that die within [time:{0.1}s] rise as his skeleton archers. Only {maxRisen} can live at once.',
+      // The limit is Grave Mark's; this repeats it so the text can name it.
+      maxRisen: 1,
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },

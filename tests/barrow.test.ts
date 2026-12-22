@@ -204,6 +204,44 @@ describe('Dig at the limit (spec 0133)', () => {
 });
 
 describe('Grave Mark', () => {
+  it("Volley of Bones' text names the same limit Grave Mark keeps", () => {
+    const limits = ['bone_archer', 'deadeye', 'wraith_archer'].map((id) => {
+      const u = ctx.content.db.units[id]!;
+      return [u.passive!.graveMark!.maxRisen, ctx.content.db.abilities[u.ability]!.maxRisen];
+    });
+    expect(limits).toEqual([
+      [1, 1],
+      [2, 2],
+      [3, 3],
+    ]);
+  });
+
+  // One volley at the start hits all three; with extra health they survive it, and allies finish them off.
+  const volley = (extraHp: number) => {
+    const r = battle(
+      [
+        setup('bone_archer', 3, 6, { bonus: { flat: { startingMana: 70, moveSpeed: -100 } } }),
+        ...(extraHp > 0 ? [2, 3, 4] : []).map((x) => setup('t_striker', x, 4, still)),
+      ],
+      [2, 3, 4].map((x) => setup('t_frail', x, 3, { bonus: { flat: { moveSpeed: -100, maxHp: extraHp } } })),
+    );
+    const foes = new Set(
+      eventsOf(r, 'unitSpawned')
+        .filter((e) => e.def === 't_frail')
+        .map((e) => e.uid),
+    );
+    expect(eventsOf(r, 'unitDied').filter((e) => foes.has(e.uid))).toHaveLength(3);
+    return eventsOf(r, 'risen').filter((e) => foes.has(e.from)).length;
+  };
+
+  it('of three marked enemies that die, only one rises at 1★', () => {
+    expect(volley(150)).toBe(1);
+  });
+
+  it('an unmarked enemy killed by the volley itself does not rise', () => {
+    expect(volley(0)).toBe(0);
+  });
+
   it('a marked enemy that dies rises as an archer on his side', () => {
     const r = battle([setup('bone_archer', 3, 6, noMana)], [setup('t_striker', 3, 3, still)]);
     const foe = uidOf(r, 't_striker', 'enemy');

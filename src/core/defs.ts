@@ -210,6 +210,8 @@ export interface AbilityDef {
   readonly everyAttacks?: number;
   /** Cast at most this many times a battle. */
   readonly maxCasts?: number;
+  /** For the text only: the passive's Grave Mark limit (`graveMark.maxRisen`), which is the one that counts. */
+  readonly maxRisen?: number;
 }
 
 export interface TraitThreshold {

@@ -5043,3 +5043,11 @@ Same tournaments as "Barrow skeletons grow with stars" (three per star, 3,800 fi
 - `match-model` rerun: 185 even matches on the new balance, all 30 saved misses kept.
 
 Open: Grave Robber still does nothing at the limit, in 44% / 27% / 23% of the deaths near him.
+
+## Change: Volley of Bones says how many rise (2026-12-22)
+
+Your question: do all 3 marked enemies become skeletons? The text now says that survivors who die within 4s rise,
+and that only 1 / 2 / 3 can live at once. Text only: no rule or stat changed.
+
+Open: an unmarked enemy killed by the volley itself does not rise, because the mark lands after the damage. The
+saved even matches need `npm run match-model` again.
