@@ -5051,3 +5051,12 @@ and that only 1 / 2 / 3 can live at once. Text only: no rule or stat changed.
 
 Open: an unmarked enemy killed by the volley itself does not rise, because the mark lands after the damage. The
 saved even matches need `npm run match-model` again.
+
+## Change: Volley of Bones marks before it hits (2026-12-22)
+
+Your call. The mark now lands before the damage, so an enemy the volley kills can rise too, still only 1 / 2 / 3 at
+once. The text follows. Barrow in mixed 9 unit tournaments (3,420 Barrow fights per star, same draws before and
+after): 1★ 61.0% → 61.0%, 2★ 64.5% → 65.0%, 3★ 61.0% → 61.3%. `sim --runs 500`: 25.6% → 26.0%. `evolutions`: even.
+
+`npm run match-model` now keeps every fight you saved: it takes them from the file again at the end, where its
+own practice misses used to push them out. Rerun: 182 even matches on the new balance, all saved misses kept.

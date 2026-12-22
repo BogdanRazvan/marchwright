@@ -238,8 +238,8 @@ describe('Grave Mark', () => {
     expect(volley(150)).toBe(1);
   });
 
-  it('an unmarked enemy killed by the volley itself does not rise', () => {
-    expect(volley(0)).toBe(0);
+  it('an enemy killed by the volley itself rises too, still only one at 1★', () => {
+    expect(volley(0)).toBe(1);
   });
 
   it('a marked enemy that dies rises as an archer on his side', () => {
