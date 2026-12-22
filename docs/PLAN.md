@@ -4951,3 +4951,29 @@ skeletons, floating ghosts and rotting corpses, with scythes, sickles, bone bows
 censers. Skeletons fall into a heap of bones, ghosts come apart. Looks only: no stat or ability changed, so
 no balance tool was run. `npm run typecheck`, `npm run lint` and all tests pass, and a 27-unit practice fight
 was watched in the browser.
+
+## Change: Barrow skeletons grow with stars (2026-12-22)
+
+Your call: bring 1★ down first, then lift 3★. Spec 0132. Skeletons had fixed stats at every star, so they
+swamped 1★ fights and faded in 3★ ones. The trait's bonus now goes by the stars of whoever raised them: +10% /
++75% / +250% health and attack damage at both tiers (was +60% at 3+, +100% at 7+), and 7+ raises 2 (was 3).
+No unit's own stats changed.
+
+Tournaments, 20 factions, 9 unit teams of one star with 3 commons, 3 rares, 2 uniques and 1 legendary, no
+items, three per star, 3,800 fights each. "Mixed" fills a faction's missing slots with outsiders of the same
+rarity, "pure" with copies of its own units.
+
+| Barrow win rate (place) | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Mixed, before | 92% (1) | 74% (4) | 45% (12) |
+| Mixed, after | 63% (6) | 62% (7) | 58% (8) |
+| Pure, before | 93% (1) | 79% (3) | 56% (8) |
+| Pure, after | 72% (4) | 74% (6) | 69% (5) |
+
+- 6 unit teams (3+ tier only; before 2 samples, after 3), mixed: 1★ 45% → 30%, 2★ 32% → 36%, 3★ 23% → 39%.
+- `sim --runs 500`: 26.2% → 25.8% (band 25 to 40%). `evolutions`: all paths evenly matched.
+- `factions`: 3+ 4.0% → 2.3% a slot (band 3 to 5.5%, WEAK), 7+ 7.7% → 2.9% (band 6 to 10%, WEAK). The tool
+  measures with 1★ units, the star level this change cuts on purpose; the bands are left as they are.
+- `match-model` rerun: 192 even matches on the new balance.
+
+Open: 1★ Barrow teams of 6 are now below average.

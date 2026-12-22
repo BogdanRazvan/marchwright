@@ -97,6 +97,12 @@ const brambleThorns = (rootSec: number, pct: number): TriggeredEffect => ({
 const BRAMBLE_TEXT =
   'An enemy whose basic attack hits a member is rooted for [time:{0.0.0.durationSec}s] and takes a bleed stack worth {0.0.1.dps.pct.value}% of the hit a second for [time:{ailment.bleed.durationSec}s].';
 
+/**
+ * Barrow Host skeletons: extra health and attack damage by the stars of whoever raised them (spec 0132).
+ * Their own stats are fixed, so without this they swamp a 1★ fight and fade in a 3★ one.
+ */
+const SKELETON_PCT = [10, 75, 250];
+
 export const traits: Record<string, TraitDef> = {
   templars: {
     id: 'templars',
@@ -156,15 +162,15 @@ export const traits: Record<string, TraitDef> = {
         count: 3,
         appliesTo: 'allAllies',
         description:
-          'Unrest: the first of your units to die each fight rises as a skeleton (a guard if it fought up close, an archer if it shot) with {rise.skeletonBonusPct}% more health and attack damage.',
-        rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 60 },
+          'Unrest: each fight, the first of your units to die rises as a skeleton: a guard if it was melee, an archer if it was ranged. Skeletons from a 1★ / 2★ / 3★ unit have +{rise.skeletonBonusPct.0}% / +{rise.skeletonBonusPct.1}% / +{rise.skeletonBonusPct.2}% health and attack damage.',
+        rise: { count: 1, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: SKELETON_PCT },
       }),
       tier({
         count: 7,
         appliesTo: 'allAllies',
         description:
-          'Unrest: the first {rise.count} of your units to die each fight rise as skeletons, with {rise.skeletonBonusPct}% more health and attack damage.',
-        rise: { count: 3, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: 100 },
+          'Unrest: each fight, the first {rise.count} of your units to die rise as skeletons. Skeletons from a 1★ / 2★ / 3★ unit have +{rise.skeletonBonusPct.0}% / +{rise.skeletonBonusPct.1}% / +{rise.skeletonBonusPct.2}% health and attack damage.',
+        rise: { count: 2, guard: 'risen_guard', archer: 'risen_archer', skeletonBonusPct: SKELETON_PCT },
       }),
     ],
   },

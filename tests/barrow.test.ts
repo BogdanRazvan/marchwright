@@ -9,11 +9,11 @@ const defOf = (r: BattleResult, uid: number): string | undefined =>
   eventsOf(r, 'unitSpawned').find((e) => e.uid === uid)?.def;
 
 describe('the faction', () => {
-  it('is a deep trait at 3 and 7 that raises 1, then 3', () => {
+  it('is a deep trait at 3 and 7 that raises 1, then 2', () => {
     const t = ctx.content.db.traits.barrow!;
     expect(t.thresholds.map((x) => [x.count, x.match ?? 'atLeast', x.rise?.count])).toEqual([
       [3, 'atLeast', 1],
-      [7, 'atLeast', 3],
+      [7, 'atLeast', 2],
     ]);
   });
 });
@@ -61,6 +61,53 @@ describe('Unrest', () => {
       [setup('t_striker', 3, 3, still)],
     );
     expect(unrest(r)).toEqual([]);
+  });
+});
+
+describe('skeleton strength (spec 0132)', () => {
+  const far = { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } };
+  const bonus = (stars: number): number =>
+    ([] as number[]).concat(ctx.content.db.traits.barrow!.thresholds[0]!.rise!.skeletonBonusPct as number[])[
+      stars - 1
+    ]!;
+  const healthOf = (r: BattleResult, uid: number): number =>
+    eventsOf(r, 'unitSpawned').find((e) => e.uid === uid)!.maxHp;
+  const base = (id: string): number => ctx.content.db.units[id]!.stats.maxHp;
+
+  it('grows with the stars of the unit that died', () => {
+    const ids = ['shambler', 'ghoul', 'ghast'];
+    ids.forEach((id, i) => {
+      // Fallen for good at the first blow: no bone pile between the death and the rise.
+      const r = battle(
+        [
+          setup(id, 3, 4, { bonus: { flat: { moveSpeed: -100 }, pct: { maxHp: -99 } } }),
+          setup('barrow_wight', 0, 7, far),
+          setup('gravedigger', 7, 7, far),
+          setup('bone_archer', 1, 7, far),
+        ],
+        [setup('t_striker', 3, 3, still), setup('t_striker', 2, 3, still), setup('t_striker', 4, 3, still)],
+      );
+      const rose = eventsOf(r, 'risen').find((e) => e.from === uidOf(r, id));
+      expect(rose, id).toBeDefined();
+      expect(healthOf(r, rose!.uid)).toBeCloseTo(base('risen_guard') * (1 + bonus(i + 1) / 100), 0);
+    });
+    expect(bonus(1)).toBeLessThan(bonus(2));
+    expect(bonus(2)).toBeLessThan(bonus(3));
+  });
+
+  it("a marked enemy's skeleton goes by the archer's stars, not the enemy's", () => {
+    const r = battle(
+      [
+        setup('wraith_archer', 3, 6, noMana),
+        setup('barrow_wight', 0, 7, far),
+        setup('gravedigger', 7, 7, far),
+      ],
+      [setup('t_striker', 3, 3, still)],
+    );
+    const foe = uidOf(r, 't_striker', 'enemy');
+    const rose = eventsOf(r, 'risen').find((e) => e.from === foe);
+    expect(rose).toBeDefined();
+    expect(healthOf(r, rose!.uid)).toBeCloseTo(base('risen_archer') * (1 + bonus(3) / 100), 0);
   });
 });
 

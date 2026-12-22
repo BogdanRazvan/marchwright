@@ -236,13 +236,13 @@ export interface TraitThreshold {
   /**
    * Unrest (spec 0050): the first `count` units of the team to die each fight rise as `guard` (it had
    * range 1) or `archer` (range 2+), summons of the team. Its risen and raised skeletons get
-   * `skeletonBonusPct`% health and attack damage.
+   * `skeletonBonusPct`% health and attack damage, by the stars of whoever raised them (spec 0132).
    */
   readonly rise?: {
     readonly count: number;
     readonly guard: UnitId;
     readonly archer: UnitId;
-    readonly skeletonBonusPct?: number;
+    readonly skeletonBonusPct?: Scalar;
   };
   /**
    * A cannon for the team (spec 0112): `unit`, a summon placed before the battle. Each cast by one of the

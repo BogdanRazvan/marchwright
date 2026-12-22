@@ -5165,7 +5165,7 @@ class Battle {
     if (archer && gm && archer.alive && archer.team !== u.team && !this.bossIds.has(u.def.id)) {
       const cap = Math.round(atLevel(gm.maxRisen, archer.level));
       if (this.units.filter((o) => o.alive && o.riser === archer).length < cap) {
-        const s = this.raise(archer.team, gm.unit, u.cell, u);
+        const s = this.raise(archer.team, gm.unit, u.cell, u, archer);
         if (s) s.riser = archer;
       }
     }
@@ -5182,10 +5182,11 @@ class Battle {
 
   /**
    * One skeleton for `team` on the free cell nearest `at` (ties by row, then column), with the team's
-   * Unrest skeleton bonus; null on a full board. `from` names the dead (or the raiser) in the event.
+   * Unrest skeleton bonus; null on a full board. `from` names the dead (or the raiser) in the event; the
+   * bonus goes by the stars of `by`: the dead unit's, or a marking archer's (spec 0132).
    */
-  raise(team: Team, def: UnitId, at: Cell, from: Unit): Unit | null {
-    return this.raiseAt(team, def, at, from, this.rise[team]?.skeletonBonusPct ?? 0);
+  raise(team: Team, def: UnitId, at: Cell, from: Unit, by: Unit = from): Unit | null {
+    return this.raiseAt(team, def, at, from, atLevel(this.rise[team]?.skeletonBonusPct ?? 0, by.level));
   }
 
   /** The free cell nearest `at` on its side of a siege wall (ties by row, then column). */
