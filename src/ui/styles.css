@@ -4677,6 +4677,45 @@ h3 {
   gap: 18px;
   flex-wrap: wrap;
 }
+/* Faction filter: one chip per faction, wrapping onto more lines instead of squeezing the names. */
+.lib-faction-chips {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lib-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--pm-edge);
+  border-left: 4px solid var(--fc, var(--pm-edge));
+  border-radius: 6px;
+  background: var(--pm-paper-hi);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  color: var(--pm-ink-hi);
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+.lib-chip img {
+  flex: none;
+}
+.lib-chip:hover {
+  background: rgba(74, 53, 33, 0.08);
+}
+.lib-chip.on {
+  background: var(--pm-ink);
+  border-color: var(--pm-ink);
+  border-left-color: var(--fc, var(--pm-ink));
+  color: #f6eed8;
+}
 .lib-filters .seg.on {
   background: rgba(240, 201, 106, 0.16);
   color: var(--parchment);

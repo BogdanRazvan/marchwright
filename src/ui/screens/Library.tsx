@@ -8,7 +8,8 @@ import { StarTag, StyleTags, UnitPortrait, UnitTooltip } from '../components/inf
 import { styleLabel } from '../format';
 import { useGame } from '../store';
 import { FactionLibrary } from './FactionLibrary';
-import { rarityColors } from '../theme';
+import { factionColors, rarityColors } from '../theme';
+import { assetUrl } from '../../assets/manifest';
 import { WOLF_FORMS } from '../../art/sprites/units/moonbound';
 
 type Form = 'man' | 'wolf';
@@ -248,12 +249,26 @@ export function Library() {
                 </button>
               </div>
             )}
-            <div className="speed-group" role="group" aria-label="Faction">
-              {['all', ...factions].map((f) => (
-                <button key={f} className={`seg ${faction === f ? 'on' : ''}`} onClick={() => setFaction(f)}>
-                  {f === 'all' ? 'All factions' : (ctx.content.db.traits[f]?.name ?? f)}
-                </button>
-              ))}
+            <div className="lib-faction-chips" role="group" aria-label="Faction">
+              {['all', ...factions].map((f) => {
+                const name = f === 'all' ? 'All factions' : (ctx.content.db.traits[f]?.name ?? f);
+                const color = factionColors[f];
+                return (
+                  <button
+                    key={f}
+                    className={`lib-chip ${faction === f ? 'on' : ''}`}
+                    style={color ? ({ '--fc': color } as React.CSSProperties) : undefined}
+                    title={name}
+                    aria-pressed={faction === f}
+                    onClick={() => setFaction(f)}
+                  >
+                    {f !== 'all' && (
+                      <img src={assetUrl('trait', f)} width={20} height={20} alt="" draggable={false} />
+                    )}
+                    {name.replace(/^The /, '')}
+                  </button>
+                );
+              })}
             </div>
             <div className="speed-group" role="group" aria-label="Rarity">
               {(['all', ...rarities, 'foes'] as const).map((r) => (
