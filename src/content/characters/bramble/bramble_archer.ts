@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'bramble_barbed_shot',
       name: 'Barbed Shot',
       description:
-        'A barbed shaft strikes for [dmg:{0.0}] and leaves a bleed worth {0.1.dps.pct.value}% of her attack a second for [time:{ailment.bleed.durationSec}s].',
+        'Shoots her target for [dmg:{0.0}]. It bleeds for {0.1.dps} a second for [time:{0.1.durationSec}s], or {ailment.bleed.movingMult} times that while it moves.',
       steps: [
         {
           target: {
@@ -136,7 +136,7 @@ export default defineCharacter({
       name: 'Thorned Tips',
       role: 'Every arrow opens a small wound.',
       description:
-        'Her basic attacks leave a bleed worth {0.0.0.dps.pct.value}% of her attack a second for [time:{ailment.bleed.durationSec}s].',
+        'Her basic attacks make the target bleed for {0.0.0.dps} a second for [time:{0.0.0.durationSec}s], or {ailment.bleed.movingMult} times that while it moves.',
       triggers: [
         {
           trigger: 'onAttackHit',

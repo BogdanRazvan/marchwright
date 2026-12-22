@@ -81,7 +81,7 @@ export default defineCharacter({
     cast: {
       id: 'dragon_egg_idle',
       name: 'Egg',
-      description: 'Never moves, never strikes, casts nothing.',
+      description: 'Never moves or attacks, and has no skill.',
       steps: [
         {
           target: {
@@ -103,7 +103,7 @@ export default defineCharacter({
       name: 'About to Hatch',
       role: 'Hatches when fed.',
       description:
-        'Its mana is how close it is to hatching: each Cult skill feeds it. Broken first, it never hatches.',
+        'Hatches into a dragon when its mana is full. Each skill a cultist casts feeds it. If enemies break it first, it never hatches.',
     },
   },
   upgrade: [],

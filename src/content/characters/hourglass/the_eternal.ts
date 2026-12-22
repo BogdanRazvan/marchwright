@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'yesterday_the_eternal',
       name: 'Yesterday',
       description:
-        'Calls his past self to fight beside him ({0.0.count} a cast), at most {0.0.max} at once; with that many out, each heals [heal:{0.0.full.0}].',
+        'Calls {0.0.count} of his past selves to fight beside him, up to {0.0.max} at once. If {0.0.max} already stand, he heals each for [heal:{0.0.full.0.amount.pct.value}% of its max HP] instead.',
       steps: [
         {
           target: {
@@ -135,7 +135,7 @@ export default defineCharacter({
       name: 'Older Each Hour',
       role: 'Each cast, a year goes by.',
       description:
-        'Each cast ages him: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.maxHp}% health] for the fight, up to {0.0.0.buff.maxStacks} times.',
+        'Each cast ages him: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.maxHp}% max HP] for the rest of the fight, up to {0.0.0.buff.maxStacks} times.',
       triggers: [
         {
           trigger: 'onCast',

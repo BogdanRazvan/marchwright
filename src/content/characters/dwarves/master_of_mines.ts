@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'short_fuse_master',
       name: 'Chain Fuse',
       description:
-        'Sticks bombs on his target and an enemy beside it. After [time:{0.0}s], or at once if the carrier dies, each blows up: [dmg:{0.0.effects.0} damage] to enemies within {0.0.radius}.',
+        'Sticks bombs on his target and one enemy next to it. After [time:{0.0}s], or if the carrier dies, each deals [magic:{0.0.effects.0} damage] to it and enemies next to it.',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', max: 2 },
@@ -97,7 +97,7 @@ export default defineCharacter({
       name: 'Tunnel',
       role: 'Digs under the fight to the farthest enemy and stuns it.',
       description:
-        'Digs to the farthest enemy, [stun:stuns] it and one beside it for his dig time plus [stun:{0.0.0.steps.0.effects.0}s], and deals [dmg:{0.0.0.steps.1.effects.0}] around him.',
+        'At the start he digs to the farthest enemy, [stun:stuns] it and one next to it for his dig time plus [stun:{0.0.0.steps.0.effects.0}s], and deals [magic:{0.0.0.steps.1.effects.0} damage] around him.',
       triggers: [
         {
           trigger: 'onBattleStart',

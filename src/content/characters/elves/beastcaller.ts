@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'loose_the_boars_caller',
       name: 'Loose the Boars',
       description:
-        '[dmg:{0.0}]. The boars hit [buff:{1.0.buff.stats.pct.attackDamage}% harder] for [time:{1.0}s].',
+        'Shoots his target for [dmg:{0.0}]. All allied summons, boars included, hit [buff:{1.0.buff.stats.pct.attackDamage}% harder] for [time:{1.0}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -110,7 +110,7 @@ export default defineCharacter({
       name: 'Charging Herd',
       role: 'The boars open the fight at a run.',
       description:
-        'Starts each fight with {0.0.0} tusked boars. They charge in, and the first hit of each [stun:stuns].',
+        'Starts each fight with {0.0.0} tusked boars that charge the nearest enemy. The first hit of each [stun:stuns]. Dead boars do not come back.',
       triggers: [
         {
           trigger: 'onBattleStart',

@@ -95,7 +95,7 @@ export default defineCharacter({
     cast: {
       id: 'offering_zealot',
       name: 'Offering',
-      description: 'Prays over the most hurt ally: [heal:heals {0.0}], and feeds the egg {1.0.amount}.',
+      description: 'Heals the most hurt ally for [heal:{0.0}] and feeds the egg {1.0.amount} mana.',
       steps: [
         {
           target: {
@@ -133,7 +133,8 @@ export default defineCharacter({
       id: 'devotion',
       name: 'Devotion',
       role: 'Mends the faithful and feeds the egg.',
-      description: 'When an ally within {0.within} cells dies, its last breath feeds the egg {0.0.0.amount}.',
+      description:
+        'When an ally dies within {0.within} cells, its last breath feeds the egg {0.0.0.amount} mana.',
       triggers: [
         {
           trigger: 'onAllyDeath',

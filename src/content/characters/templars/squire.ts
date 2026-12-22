@@ -82,7 +82,8 @@ export default defineCharacter({
       id: 'shield_wall',
       name: 'Shield Wall',
       role: 'Holds the line and shields the allies beside him.',
-      description: 'Allies on the 4 cells beside him: [buff:+15 armor].',
+      description:
+        'Allies on the 4 cells beside him (not diagonal) gain [buff:+{0.0.0.buff.stats.flat.armor} armor].',
       triggers: [
         {
           trigger: 'onBattleStart',

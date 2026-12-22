@@ -80,7 +80,8 @@ export default defineCharacter({
     cast: {
       id: 'mercy_shot_manhunter',
       name: 'Mercy Shot',
-      description: '[dmg:{0.0}], [dmg:+{0.0.lowHpBonusPct}%] on an enemy under half health.',
+      description:
+        'Shoots his target for [dmg:{0.0}], and [dmg:{0.0.lowHpBonusPct}% more] if it is under half health.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -100,7 +101,7 @@ export default defineCharacter({
       name: 'Blood Trail',
       role: 'One kill starts the next.',
       description:
-        'Always shoots the enemy in reach with the least health. Each kill gives {0.0.0} mana and looses a [dmg:free shot] at the next weakest.',
+        'Always shoots the enemy in reach with the least health. Each kill gives him [buff:{0.0.0} mana] and a [dmg:free shot] at the next weakest enemy.',
       triggers: [
         {
           trigger: 'onKill',

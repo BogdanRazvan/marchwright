@@ -77,7 +77,8 @@ export default defineCharacter({
     cast: {
       id: 'grasping_roots',
       name: 'Grasping Roots',
-      description: 'Enemies within {0.target.radius} cells are [stun:entangled and taunted {0.0}s].',
+      description:
+        '[stun:Entangles and taunts enemies within {0.target.radius} cells for {0.0}s]: they cannot move and must attack it.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
@@ -93,7 +94,7 @@ export default defineCharacter({
       name: 'Barkskin',
       role: 'The more blows it takes, the harder it gets.',
       description:
-        'Each attack taken gives [buff:+{0.0.0.buff.stats.flat.armor} armor] for [time:{0.0.0.buff.durationSec}s], building up.',
+        'Each attack it takes gives [buff:+{0.0.0.buff.stats.flat.armor} armor] for [time:{0.0.0.buff.durationSec}s]. These bonuses add up.',
       triggers: [
         {
           trigger: 'onDamaged',

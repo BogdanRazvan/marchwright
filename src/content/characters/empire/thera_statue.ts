@@ -101,7 +101,7 @@ export default defineCharacter({
       name: 'Stone Presence',
       role: 'A last stand in stone.',
       description:
-        '[stun:Taunts] enemies within {0.0.target.radius} for [time:{0.0.0}s]; breaks after {stats.flat.hitsToBreak} attacks.',
+        'When it appears, it [stun:taunts] enemies within {0.0.target.radius} cells for [time:{0.0.0}s]. Only attacks can hurt it, and {stats.flat.hitsToBreak} of them break it.',
       stats: {
         flat: {
           hitsToBreak: 6,

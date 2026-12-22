@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'offering_dragon_priest',
       name: 'Offering',
       description:
-        'Prays over the most hurt ally: [heal:heals {0.0}], and feeds the egg {1.0.amount}. The egg or dragon gets a [shield:{2.0} shield].',
+        'Heals the most hurt ally for [heal:{0.0}] and feeds the egg {1.0.amount} mana. The egg or hatched dragon gets a [shield:shield of {2.0}] for [time:{2.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -157,7 +157,8 @@ export default defineCharacter({
       id: 'devotion',
       name: 'Devotion',
       role: 'Mends the faithful and feeds the egg.',
-      description: 'When an ally within {0.within} cells dies, its last breath feeds the egg {0.0.0.amount}.',
+      description:
+        'When an ally dies within {0.within} cells, its last breath feeds the egg {0.0.0.amount} mana.',
       triggers: [
         {
           trigger: 'onAllyDeath',

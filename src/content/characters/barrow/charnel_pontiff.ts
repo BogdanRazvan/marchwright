@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'bone_ward_charnel_pontiff',
       name: 'Bone Ward',
       description:
-        '[shield:{0.0} shield] on him and allies within {0.target.radius} cell for [time:{0.0.durationSec}s].',
+        'Gives himself and allies next to him a [shield:shield of {0.0}] for [time:{0.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -117,7 +117,7 @@ export default defineCharacter({
       name: 'Offering',
       role: 'Gives the weak to the grave so the strong may stand.',
       description:
-        "Every {triggers.0.intervalSec}s he consumes your weakest summon (or an ally under {0.0.0.belowPct}%): the most hurt other ally gets [shield:a shield of {0.0.0.shieldPct}% of that unit's health].",
+        "Every {0.intervalSec}s, kills your weakest summon, or else an ally under {0.0.0.belowPct}% health. The most hurt ally gets [shield:{0.0.0.shieldPct}% of the victim's max health as a shield] for [time:{0.0.0.durationSec}s].",
       triggers: [
         {
           trigger: 'onInterval',

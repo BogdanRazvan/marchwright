@@ -102,7 +102,7 @@ export default defineCharacter({
     cast: {
       id: 'fork_black_knight',
       name: 'Fork',
-      description: 'He leaps beside the farthest enemy, then strikes every enemy around him for [dmg:{1.0}].',
+      description: 'Leaps next to the farthest enemy, then strikes every enemy next to him for [dmg:{1.0}].',
       steps: [
         {
           target: {

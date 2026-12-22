@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'twin_light_looking_glass_abbess',
       name: 'Twin Light',
       description:
-        'Light on the most hurt ally, [heal:heals {0.0}], and the same light on a random ally, [heal:heals {1.0}]. Both get [buff:{0.1.charges} mirror].',
+        'Heals the most hurt ally for [heal:{0.0}] and a random ally for [heal:{1.0}]. Both get [buff:{0.1.charges} mirror] to send back an enemy skill.',
       steps: [
         {
           target: {
@@ -155,7 +155,8 @@ export default defineCharacter({
       id: 'silvering',
       name: 'Silvering',
       role: 'Silvers the hurt.',
-      description: 'Every {0.everyN}nd cast, the most hurt ally gets [buff:{0.0.0.charges} mirror].',
+      description:
+        'Every {0.everyN}nd cast, the most hurt ally gets [buff:{0.0.0.charges} mirror], which sends the next enemy skill to hurt it back at the caster.',
       triggers: [
         {
           trigger: 'onCast',

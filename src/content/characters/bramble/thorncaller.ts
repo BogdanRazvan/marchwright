@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'bramble_thorn_storm',
       name: 'Thorn Storm',
       description:
-        'A storm of thorns bursts from his target: [magic:{0.0}] and a bleed worth {0.1.dps.pct.value}% of his attack a second for [time:{ailment.bleed.durationSec}s] to enemies within 1 cell.',
+        'Thorns burst over his target and enemies next to it for [magic:{0.0}]. Each bleeds for {0.1.dps} a second for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -138,7 +138,8 @@ export default defineCharacter({
       id: 'briar_bloom',
       name: 'Briar Bloom',
       role: 'Feeds on the fall of the fallen.',
-      description: 'When an enemy falls within 2 cells of him, he [heal:heals {0.0.0}].',
+      description:
+        'When an enemy dies within {0.within} cells of him (even a summoned one), he [heal:heals {0.0.0}].',
       triggers: [
         {
           trigger: 'onEnemyDeath',

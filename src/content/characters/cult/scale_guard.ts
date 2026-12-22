@@ -94,7 +94,7 @@ export default defineCharacter({
       id: 'wyrmshield',
       name: 'Wyrmshield',
       description:
-        'He and the egg or dragon each get a [shield:{0.0} shield] for [time:{0.0.durationSec}s]; enemies next to him must attack him for [time:{2.0}s].',
+        'He and the egg or hatched dragon each get a [shield:shield worth {0.0.amount.pct.value}% of his max HP] for [time:{0.0.durationSec}s]. Enemies next to him must attack him for [time:{2.0}s].',
       steps: [
         {
           target: {
@@ -151,7 +151,7 @@ export default defineCharacter({
       name: 'Sworn to the Egg',
       role: 'Never lets the egg be touched.',
       description:
-        'When an enemy strikes the egg he leaps at it and hits for [dmg:{0.0.1}]. Once every [time:{0.cooldownSec}s].',
+        'When an enemy attacks the egg, he leaps at that enemy and hits it for [dmg:{0.0.1}]. This happens at most once every [time:{0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onAllyAttacked',

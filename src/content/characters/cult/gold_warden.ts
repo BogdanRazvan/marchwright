@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'tribute_gold_warden',
       name: 'Tribute',
       description:
-        'Tribute from the enemy with the most mana: [magic:{0.0}], and up to {0.1.amount} of its mana goes to the egg, or the dragon once hatched.',
+        'Hits the enemy with the most mana for [magic:{0.0}] and gives up to {0.1.amount} of its mana to the egg or hatched dragon.',
       steps: [
         {
           target: {
@@ -130,7 +130,7 @@ export default defineCharacter({
       name: "Dragon's Hoard",
       role: 'Gilds the dragon.',
       description:
-        'When the egg hatches, the dragon gets {hoard.pct}% more health and attack damage from his hoard.',
+        'If he is alive when the egg hatches, the dragon gets [buff:{hoard.pct}% more health and attack damage].',
       hoard: {
         pct: 25,
       },

@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'change_of_act_grand_ringmaster',
       name: 'Change of Act',
       description:
-        'The foe farthest back swaps with your front fighter: [magic:{0.1}], [stun:{0.2}s stun]. Allies by it: [shield:{1.0} shield].',
+        'The farthest enemy swaps with your front ally, takes [magic:{0.1}] and a [stun:{0.2}s stun]. Allies next to it get a [shield:shield of {1.0.amount.pct.value}% of his max health].',
       steps: [
         {
           target: {
@@ -149,7 +149,7 @@ export default defineCharacter({
       id: 'encore',
       name: 'Encore',
       role: 'Keeps the show going.',
-      description: 'Every {0.everyN}rd skill his side casts, the caster gets {0.0.0} mana back.',
+      description: 'Every {0.everyN}rd skill your team casts, the caster gets [buff:{0.0.0} mana] back.',
       triggers: [
         {
           trigger: 'onTeamCast',

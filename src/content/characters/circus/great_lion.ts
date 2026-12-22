@@ -90,7 +90,7 @@ export default defineCharacter({
     cast: {
       id: 'great_lion_claws',
       name: 'Claws',
-      description: 'A trained beast: it fights with what it was born with.',
+      description: "It has no skill of its own. It claws enemies and leaps at its tamer's target.",
       steps: [
         {
           target: {

@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'silver_ward_mirror_monk',
       name: 'Silver Ward',
       description:
-        'He and allies within a radius of {0.target.radius} get [buff:{0.0.charges} mirror]: the next enemy skill to hurt them goes back. He takes a [shield:{1.0} shield] for [time:{1.0.durationSec}s].',
+        'He and allies next to him each get [buff:{0.0.charges} mirror], which sends back the next enemy skill to hurt them. He gets a [shield:shield worth {1.0}] for [time:{1.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -138,7 +138,8 @@ export default defineCharacter({
       id: 'polished_plate',
       name: 'Polished Plate',
       role: 'Arrows bounce off him.',
-      description: 'Each ranged basic attack that hits him sends [dmg:{0.0.0}] back at the shooter.',
+      description:
+        'When a ranged basic attack hurts him, the attacker takes [dmg:{0.0.0.amount.pct.value}% of that damage].',
       triggers: [
         {
           trigger: 'onDamaged',

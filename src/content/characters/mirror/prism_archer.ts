@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'shatter_prism_archer',
       name: 'Shatter',
       description:
-        'A glass bolt bursts on his target: [dmg:{0.0}], and [dmg:{1.0}] to each enemy next to it.',
+        'Shoots a glass bolt that hits his target for [dmg:{0.0}] and each enemy next to it for [dmg:{1.0}].',
       steps: [
         {
           target: {
@@ -148,7 +148,7 @@ export default defineCharacter({
       id: 'splinters',
       name: 'Splinters',
       role: 'Every shot shatters.',
-      description: 'Each hit splinters: [dmg:{0.0.0}] to one more enemy next to the target.',
+      description: 'Each hit also deals [dmg:{0.0.0}] to one other enemy next to the target.',
       triggers: [
         {
           trigger: 'onAttackHit',

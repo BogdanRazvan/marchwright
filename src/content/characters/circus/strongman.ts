@@ -92,7 +92,7 @@ export default defineCharacter({
       id: 'human_cannonball',
       name: 'Human Cannonball',
       description:
-        'Throws his target for [dmg:{0.0}]; a foe that hits another: both take [dmg:{0.1.slam.0}], [stun:{0.1.slam.1}s stun].',
+        'Throws his target {0.1} cells back for [dmg:{0.0}]. If it hits another enemy, both take [dmg:{0.1.slam.0}] and are [stun:stunned for {0.1.slam.1}s].',
       steps: [
         {
           target: {
@@ -138,8 +138,7 @@ export default defineCharacter({
       id: 'look_at_me',
       name: 'Look at Me!',
       role: 'Calls the enemies around him to fight him.',
-      description:
-        'Every [time:{0.intervalSec}s] he [stun:taunts] the enemies next to him for [time:{0.0.0}s].',
+      description: 'Every [time:{0.intervalSec}s], enemies next to him must [stun:attack him for {0.0.0}s].',
       triggers: [
         {
           trigger: 'onInterval',

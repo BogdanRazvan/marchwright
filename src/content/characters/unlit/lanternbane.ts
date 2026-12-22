@@ -94,7 +94,7 @@ export default defineCharacter({
       id: 'unlit_douse_3',
       name: 'Douse',
       description:
-        'She snuffs her target: [magic:{0.0}] and leaves them silenced for [time:{0.1.durationSec}s].',
+        "Hits her target for [magic:{0.0}] and silences it for [time:{0.1.durationSec}s]: it can't cast its skill.",
       steps: [
         {
           target: {
@@ -124,7 +124,7 @@ export default defineCharacter({
       name: 'Brisk',
       role: 'A kill puts a spring in her step.',
       description:
-        'A kill puts a spring in her step: [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.0.buff.durationSec}s].',
+        'Each kill gives her [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.0.buff.durationSec}s].',
       triggers: [
         {
           trigger: 'onKill',

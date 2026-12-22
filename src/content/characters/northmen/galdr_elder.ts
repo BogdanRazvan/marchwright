@@ -86,7 +86,7 @@ export default defineCharacter({
       name: 'Rune Storm',
       // The gust (2026-12-01, from the Runemaster): throws the target back so it must cross the runes.
       description:
-        'Gust: target [stun:{0.0} cells back]. {1.0} runes for [time:{1.0.durationSec}s]: step on one, [stun:root {1.0.step.0}s] + [dmg:{1.0.step.1}]; else [dmg:{1.0.burst.0}] + [frost:frost]. One goes off: all burst.',
+        'Pushes his target back {0.0} cells and carves {1.0} runes. Stepping on one [stun:roots {1.0.step.0}s], deals [magic:{1.0.step.1}] and bursts the rest for [magic:{1.0.burst.0}] and [frost:frost]. All burst after [time:{1.0.durationSec}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },

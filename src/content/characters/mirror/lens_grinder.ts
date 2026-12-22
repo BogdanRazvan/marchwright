@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'focus_beam',
       name: 'Focus Beam',
       description:
-        'A beam through his target and {1.target.beyond} cells past: [magic:{0.0}] to each enemy hit. Each beam adds [buff:+{2.0.buff.stats.pct.attackDamage}% attack damage] for the fight, up to {2.0.buff.maxStacks} times.',
+        'Hits his target and any enemy up to {1.target.beyond} cells behind it for [magic:{0.0}]. Each cast adds [buff:{2.0.buff.stats.pct.attackDamage}% attack damage] for the fight, up to {2.0.buff.maxStacks} times.',
       steps: [
         {
           target: {
@@ -161,7 +161,8 @@ export default defineCharacter({
       id: 'burning_glass',
       name: 'Burning Glass',
       role: 'Light that burns.',
-      description: 'Every {0.everyN}rd hit sets the target alight: a [burn:burn] of {0.0.0}/s.',
+      description:
+        'Every {0.everyN}rd hit adds a [burn:burn] of {0.0.0} a second for [time:{0.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onAttackHit',

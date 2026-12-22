@@ -95,7 +95,7 @@ export default defineCharacter({
       id: 'shush',
       name: 'Shush',
       description:
-        'Every enemy within {0.target.radius} cells is silenced for [time:{0.0.durationSec}s], and he takes a [shield:{1.0} shield] for [time:{1.0.durationSec}s].',
+        "Enemies next to him can't cast skills for [time:{0.0.durationSec}s], and he gets a [shield:shield worth {1.0}] for [time:{1.0.durationSec}s].",
       steps: [
         {
           target: {
@@ -135,7 +135,7 @@ export default defineCharacter({
       name: 'Quiet, Please',
       role: 'No one speaks in his stacks.',
       description:
-        'The first time he falls under half health, every enemy next to him is silenced for [time:{0.0.0.durationSec}s] and taunted for [time:{0.0.1.durationSec}s].',
+        "The first time he falls under {0.hpThreshold%} health each fight, enemies next to him can't cast skills for [time:{0.0.0.durationSec}s] and must attack him for [time:{0.0.1.durationSec}s].",
       triggers: [
         {
           trigger: 'onLowHealth',

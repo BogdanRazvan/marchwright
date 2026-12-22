@@ -76,7 +76,7 @@ export default defineCharacter({
       id: 'dune_dash',
       name: 'Dune Dash',
       description:
-        'Dashes to the enemy with the least health and strikes: [dmg:{0.1}], and {0.2.stacks} [dmg:bleed stacks of {0.2}/s].',
+        'Dashes to the enemy with the least health and strikes it for [dmg:{0.1}], plus [dmg:{0.2.stacks} bleed stacks] of {0.2} damage a second for [time:{0.2.durationSec}s].',
       steps: [
         {
           target: { kind: 'lowest', team: 'enemies', by: 'hp' },
@@ -96,7 +96,8 @@ export default defineCharacter({
       id: 'mirage',
       name: 'Mirage',
       role: 'Hard to pin down: the first blow finds only sand.',
-      description: 'The first attack on him each fight hits a [shield:sand image] instead.',
+      description:
+        'A [shield:sand image] takes the first basic attack on him each fight, so it does no damage.',
       triggers: [
         {
           trigger: 'onBattleStart',

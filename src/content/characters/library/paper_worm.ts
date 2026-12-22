@@ -105,7 +105,7 @@ export default defineCharacter({
       id: 'eats_words',
       name: 'Eats Words',
       role: 'Paper eats paper.',
-      description: 'Each hit eats the buffs on its target: they move to the worm.',
+      description: 'Each hit steals the buffs on its target. The worm keeps them for the time they had left.',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'whirling_blades',
       name: 'Whirling Blades',
       description:
-        'All adjacent enemies: [dmg:{0.0}]. Dodges [buff:+{1.0.buff.stats.flat.dodgeChance%}] for [time:{1.0.buff.durationSec}s].',
+        'Cuts all adjacent enemies for [dmg:{0.0}] and gains [buff:+{1.0.buff.stats.flat.dodgeChance%} dodge chance] for [time:{1.0.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -110,7 +110,7 @@ export default defineCharacter({
       name: 'Leaf Dance',
       role: 'Slips the blow, then answers it.',
       description:
-        '[shield:Dodges {stats.flat.dodgeChance%}] of attacks. Each dodged melee attack earns a free strike back.',
+        '[shield:Dodges {stats.flat.dodgeChance%}] of basic attacks. Each dodged melee attack is answered with a [dmg:free strike back].',
       stats: { flat: { dodgeChance: 0.3 } },
       triggers: [
         {

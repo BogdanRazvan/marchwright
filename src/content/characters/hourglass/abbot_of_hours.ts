@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'quicken_abbot_of_hours',
       name: 'Quicken',
       description:
-        'He and allies within {0.target.radius} cells get [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.buff.durationSec}s] and {0.1.amount.flat} mana.',
+        'He and allies within {0.target.radius} cells gain {0.1.amount.flat} mana, [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] and [buff:+{0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.buff.durationSec}s].',
       steps: [
         {
           target: {
@@ -142,7 +142,8 @@ export default defineCharacter({
       id: 'borrowed_time',
       name: 'Borrowed Time',
       role: 'Sand runs back into the glass.',
-      description: 'Every [time:{0.intervalSec}s] the most hurt ally heals [heal:{0.0.0}].',
+      description:
+        'Every [time:{0.intervalSec}s] the most hurt ally (himself included) heals [heal:{0.0.0.amount.pct.value}% of max HP].',
       triggers: [
         {
           trigger: 'onInterval',

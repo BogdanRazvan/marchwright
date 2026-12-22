@@ -93,7 +93,7 @@ export default defineCharacter({
       id: 'royal_charge',
       name: 'Royal Charge',
       description:
-        'She charges down the line to her target: [dmg:{0.0}] to every enemy on it, then she strikes her target for [dmg:{2.0}].',
+        'Hits every enemy in a line through her target for [dmg:{0.0}], then charges to her target and strikes it for [dmg:{2.0}].',
       steps: [
         {
           target: {
@@ -147,7 +147,7 @@ export default defineCharacter({
       name: 'Gambit',
       role: 'She has never minded losing a piece.',
       description:
-        'Each time an ally falls she gets [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for the fight, up to {0.0.0.buff.maxStacks} times.',
+        'When an ally dies (even a summoned one), she gains [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for the fight, up to {0.0.0.buff.maxStacks} times.',
       piece: {
         kind: 'queen',
       },

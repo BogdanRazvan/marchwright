@@ -90,7 +90,7 @@ export default defineCharacter({
       name: 'Drain',
       role: 'Feeds on the living: heals from every blow.',
       description:
-        'Attacks [heal:heal him {stats.flat.lifeSteal}%] of damage dealt; double on enemies under half health.',
+        'His attacks [heal:heal him for {stats.flat.lifeSteal}%] of the damage they deal, or twice as much against enemies under half health.',
       stats: { flat: { lifeSteal: 25 } },
     },
   },

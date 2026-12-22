@@ -82,7 +82,7 @@ export default defineCharacter({
       id: 'mercy_shot_pale',
       name: 'Mercy Shot',
       description:
-        '[dmg:{0.0}], [dmg:+{0.0.lowHpBonusPct}%] on an enemy under half health. Under {0.0.executeBelowPct}% it [dmg:kills outright].',
+        'Shoots his target for [dmg:{0.0}], and [dmg:{0.0.lowHpBonusPct}% more] if it is under half health. Under {0.0.executeBelowPct}% health, it [dmg:dies outright] unless it is a boss.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -103,7 +103,7 @@ export default defineCharacter({
       name: 'Scent of Death',
       role: 'One kill starts the next.',
       description:
-        'Always shoots the enemy in reach with the least health. Each kill refills his mana and looses a [dmg:free shot] at the next weakest.',
+        'Always shoots the enemy in reach with the least health. Each kill [buff:refills his mana] and gives a [dmg:free shot] at the next weakest enemy.',
       triggers: [
         {
           trigger: 'onKill',

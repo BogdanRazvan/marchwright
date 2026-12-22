@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'form_testudo',
       name: 'Form Testudo',
       description:
-        'The Legion closes up around him; each gets a [shield:shield of {1.0}] per ally beside it for [time:{1.0.durationSec}s].',
+        'Legion allies jump to free cells around him. Each Legion unit gets a [shield:shield of {1.0.amount.pct.value}% of his max health] per ally next to it (at least one) for [time:{1.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -135,7 +135,7 @@ export default defineCharacter({
       name: 'Triumph',
       role: 'Every fallen enemy is a victory the whole army feels.',
       description:
-        'An enemy dies: every ally gets a [shield:shield of {0.0.0}] for [time:{0.0.0.durationSec}s] (every {triggers.0.cooldownSec}s at most).',
+        'When an enemy dies, he and every ally get a [shield:shield of {0.0.0.amount.pct.value}% of his max health] for [time:{0.0.0.durationSec}s], at most once every [time:{triggers.0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onEnemyDeath',

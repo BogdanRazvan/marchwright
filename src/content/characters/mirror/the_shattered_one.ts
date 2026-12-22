@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'kaleidoscope_the_shattered_one',
       name: 'Kaleidoscope',
       description:
-        'Splits off glass shards of itself ({0.0.count} a cast), at most {0.0.max} at once; with that many out, each gets [buff:{0.0.full.0.charges} mirror] instead.',
+        'Splits off {0.0.count} glass shards to fight for him. If he already has {0.0.max}, each gets [buff:{0.0.full.0.charges} mirror] instead, which sends back the next enemy skill to hurt it.',
       steps: [
         {
           target: {
@@ -130,7 +130,7 @@ export default defineCharacter({
       name: 'Prism Heart',
       role: 'Never alone in the glass.',
       description:
-        'The fight starts with glass shards beside him ({0.0.0.count}); each shard that breaks gives him [buff:{1.0.0.charges} mirror].',
+        'Starts each fight with {0.0.0.count} glass shards. When one of his shards breaks, he gets [buff:{1.0.0.charges} mirror], which sends back the next enemy skill to hurt him.',
       triggers: [
         {
           trigger: 'onBattleStart',

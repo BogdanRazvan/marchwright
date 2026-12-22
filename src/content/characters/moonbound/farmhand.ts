@@ -93,7 +93,7 @@ export default defineCharacter({
     cast: {
       id: 'hayfork',
       name: 'Hayfork',
-      description: "A thrust of the hayfork: [dmg:{0.0}], and the target can't move for [time:{0.1}s].",
+      description: "Stabs his target with a hayfork for [dmg:{0.0}]. It can't move for [time:{0.1}s].",
       steps: [
         {
           target: {
@@ -124,7 +124,7 @@ export default defineCharacter({
       name: 'Hunger',
       role: 'Holds the line, then feeds.',
       description:
-        'Under {wolf.atPct}% health he turns wolf, [heal:healing {wolf.healPct}%] of his health; as a wolf he attacks {wolf.stats.pct.attackSpeed}% faster and heals {wolf.stats.flat.lifeSteal}% of what his bites deal.',
+        'Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], attacks [buff:{wolf.stats.pct.attackSpeed}% faster] and [heal:heals for {wolf.stats.flat.lifeSteal}%] of the damage his bites deal.',
       wolf: {
         atPct: 50,
         healPct: 30,

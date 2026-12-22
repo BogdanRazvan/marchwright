@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'unlit_blackout',
       name: 'Blackout',
       description:
-        'Darkness drops over her target: [magic:{0.0}] to every enemy within 1 cell, and they are silenced for [time:{0.1.durationSec}s].',
+        "Darkness hits her target and enemies next to it for [magic:{0.0}] and silences them for [time:{0.1.durationSec}s]: they can't cast skills.",
       steps: [
         {
           target: {
@@ -131,7 +131,8 @@ export default defineCharacter({
       id: 'candle_snuffer',
       name: 'Candle Snuffer',
       role: 'Every third hit snuffs a skill.',
-      description: 'Every {0.everyN}rd hit snuffs her target: silenced for [time:{0.0.0.durationSec}s].',
+      description:
+        "Every {0.everyN}rd hit silences her target for [time:{0.0.0.durationSec}s]: it can't cast its skill.",
       triggers: [
         {
           trigger: 'onAttackHit',

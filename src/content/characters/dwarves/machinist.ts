@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'clockwork_repeater',
       name: 'Repeater Turret',
       description:
-        'Builds a small turret that fires fast and breaks easily, at most {0.0.max} at once. With {0.0.max} standing, [heal:repairs] them instead.',
+        'Builds a small turret that fires fast and breaks easily. With {0.0.max} standing, he cannot build more and [heal:repairs them to full] instead.',
       steps: [
         {
           target: { kind: 'self' },
@@ -98,7 +98,7 @@ export default defineCharacter({
       name: 'Spare Parts',
       role: 'Builds machines to fight and to be shot at.',
       description:
-        'When one of his machines breaks he gains [buff:{0.0.0} mana], and it bursts: [dmg:{0.1.0} damage] to enemies beside it.',
+        'When one of his turrets is destroyed, he gains [buff:{0.0.0} mana] and it bursts for [dmg:{0.1.0} damage] to enemies next to it.',
       triggers: [
         {
           trigger: 'onSummonDeath',

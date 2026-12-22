@@ -82,7 +82,8 @@ export default defineCharacter({
     cast: {
       id: 'death_grip',
       name: 'Death Grip',
-      description: 'Drags the farthest enemy to him: [dmg:{0.1} damage], [stun:stunned {0.2}s].',
+      description:
+        'Drags the farthest enemy to him, deals [dmg:{0.1} damage] to it and [stun:stuns it for {0.2}s].',
       steps: [
         {
           target: {
@@ -114,7 +115,7 @@ export default defineCharacter({
       name: 'Unholy Aura',
       role: 'A banner for the risen: the dead fight harder around him.',
       description:
-        'Your summons within {triggers.0.steps.0.target.radius} cells: [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] and no decay.',
+        'Your summons within {0.0.target.radius} cells of him attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and do not crumble.',
       triggers: [
         {
           trigger: 'onInterval',

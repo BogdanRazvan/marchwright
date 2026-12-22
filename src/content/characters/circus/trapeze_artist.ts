@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'somersault_trapeze_artist',
       name: 'Somersault',
       description:
-        'Flips onto the farthest enemy for [dmg:{0.1}], untouchable for [time:{1.0}s]. Then flips to the next enemy for [dmg:{2.0.steps.0.effects.0}].',
+        'Flips to the farthest enemy for [dmg:{0.1}] and [shield:cannot be hurt] for [time:{1.0}s]. Then flips to the nearest other enemy for [dmg:{2.0.steps.0.effects.0}].',
       steps: [
         {
           target: {
@@ -169,7 +169,7 @@ export default defineCharacter({
       name: 'Riposte',
       role: 'Hard to hit, and quick to answer.',
       description:
-        'Each time she dodges, she strikes the attacker back at once (at most every [time:{0.cooldownSec}s]).',
+        'When she dodges a melee attack, she strikes the attacker back, at most once every [time:{0.cooldownSec}s].',
       triggers: [
         {
           trigger: 'onDodge',

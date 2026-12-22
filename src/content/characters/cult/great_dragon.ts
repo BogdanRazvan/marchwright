@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'inferno',
       name: 'Inferno',
       description:
-        'Breathes on the thickest knot of enemies: [magic:{0.0}] and [burn:{0.1.stacks} burns] to each within {0.target.radius} cell of it.',
+        'Breathes fire on the most crowded enemy and enemies next to it for [magic:{0.0}] and [burn:{0.1.stacks} burns], each {0.1} a second for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -137,7 +137,7 @@ export default defineCharacter({
       name: 'Wingbeat',
       role: 'Hatched to rule.',
       description:
-        'Hatching, it spreads its wings: enemies within {0.0.target.radius} cells take [magic:{0.0.0}] and are knocked back {0.0.1.cells} cell.',
+        'When it hatches, enemies within {0.0.target.radius} cells take [magic:{0.0.0}] and are knocked back {0.0.1.cells} cell.',
       triggers: [
         {
           trigger: 'onBattleStart',

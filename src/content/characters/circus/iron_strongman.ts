@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'human_cannonball_iron_strongman',
       name: 'Human Cannonball',
       description:
-        'Throws his target for [dmg:{0.0}]; a foe that hits another: both take [dmg:{0.1.slam.0}], [stun:{0.1.slam.1}s stun]. [shield:Shield {1.0}].',
+        'Throws his target back for [dmg:{0.0}]. If it hits another, both take [dmg:{0.1.slam.0.amount.pct.value}%] and a [stun:{0.1.slam.1}s stun]. He gains a [shield:shield of {1.0.amount.pct.value}% of his max health].',
       steps: [
         {
           target: {
@@ -160,8 +160,7 @@ export default defineCharacter({
       id: 'look_at_me',
       name: 'Look at Me!',
       role: 'Calls the enemies around him to fight him.',
-      description:
-        'Every [time:{0.intervalSec}s] he [stun:taunts] the enemies next to him for [time:{0.0.0}s].',
+      description: 'Every [time:{0.intervalSec}s], enemies next to him must [stun:attack him for {0.0.0}s].',
       triggers: [
         {
           trigger: 'onInterval',

@@ -101,7 +101,8 @@ export default defineCharacter({
     cast: {
       id: 'night_watch_watcher',
       name: 'Night Watch',
-      description: 'He shoots his target for [dmg:{0.0}], then every sleeping enemy for [dmg:{1.0}].',
+      description:
+        'Shoots his target for [dmg:{0.0}], then every sleeping enemy (his target too, if asleep) for [dmg:{1.0}].',
       steps: [
         {
           target: {
@@ -145,7 +146,7 @@ export default defineCharacter({
       name: 'Unsleeping',
       role: 'His eyes never close.',
       description:
-        'He never sleeps or steps into the Dream, and deals {dreamer.vsSleepersPct}% more to sleepers.',
+        'He never sleeps or enters the Dream, so awake enemies can still attack him. He deals {dreamer.vsSleepersPct}% more damage to sleeping enemies.',
       dreamer: {
         seesBoth: true,
         wakeful: true,

@@ -86,7 +86,8 @@ export default defineCharacter({
     cast: {
       id: 'flame_bite',
       name: 'Flame Bite',
-      description: 'Bites its target for [magic:{0.0}] and [burn:{0.1.stacks} burns] ({0.1}/s each).',
+      description:
+        'Bites its target for [magic:{0.0}] and [burn:{0.1.stacks} burns], each {0.1} a second for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -122,7 +123,8 @@ export default defineCharacter({
       id: 'newborn',
       name: 'Newborn',
       role: 'Hatched to fight.',
-      description: "Fresh from the egg: it doesn't count when the battle is decided.",
+      description:
+        'Fights for its side but cannot keep it in the battle: once only summons are left, that side has lost.',
     },
   },
   upgrade: [],

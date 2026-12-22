@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'slow_time_dusk_moth',
       name: 'Slow Time',
       description:
-        'His target and every enemy next to it take [dmg:{0.0}] and slow down: [buff:{0.1.buff.stats.pct.attackSpeed}% attack and move speed] for [time:{0.1.buff.durationSec}s].',
+        'His target and enemies next to it take [dmg:{0.0}] and have [weak:{-0.1.buff.stats.pct.attackSpeed}% less attack and move speed] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: {

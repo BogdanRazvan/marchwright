@@ -69,7 +69,7 @@ export default defineCharacter({
     cast: {
       id: 'cat_claws',
       name: 'Claws',
-      description: 'A familiar: it fights with its claws, and leaps where its witch points.',
+      description: 'It has no skill of its own. It claws enemies and leaps at the one its witch curses.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

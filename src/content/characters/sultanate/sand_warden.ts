@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'sand_wall',
       name: 'Sand Wall',
       description:
-        'Raises a wall of sand {0.0.width} cells wide in front of him for [time:{0.0}s]: enemy shots across it hit the sand.',
+        'Raises a sand wall {0.0.width} cells wide in front of him for [time:{0.0}s]. It [shield:stops enemy ranged attacks] that cross it, but not skills.',
       steps: [
         {
           target: { kind: 'self' },
@@ -97,7 +97,7 @@ export default defineCharacter({
       name: 'Shifting Sands',
       role: 'Holds the front, and sinks away from the worst of it.',
       description:
-        'Every {0.everyN}rd attack he takes, he sinks into the sand: [shield:untouchable] for [time:{0.0.0}s].',
+        'Every {0.everyN}rd attack he takes, he sinks into the sand for [time:{0.0.0}s]: enemies [shield:cannot target or hurt him].',
       triggers: [
         {
           trigger: 'onDamaged',

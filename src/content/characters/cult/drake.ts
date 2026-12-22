@@ -92,7 +92,7 @@ export default defineCharacter({
       id: 'drake_breath',
       name: 'Fire Breath',
       description:
-        'Fire through its target and {1.target.beyond} cells behind it: [magic:{0.0}] and [burn:{0.1.stacks} burns] to each enemy on the way.',
+        'Breathes fire on its target and any enemy up to {1.target.beyond} cells behind it for [magic:{0.0}] and [burn:{0.1.stacks} burns], each {0.1} a second for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -158,7 +158,8 @@ export default defineCharacter({
       id: 'newborn_drake',
       name: 'Newborn',
       role: 'Hatched to fight.',
-      description: "Fresh from the egg: it doesn't count when the battle is decided.",
+      description:
+        'Fights for its side but cannot keep it in the battle: once only summons are left, that side has lost.',
     },
   },
   upgrade: [],

@@ -52,7 +52,7 @@ export default defineCharacter({
       id: 'great_stone',
       name: 'Great Stone',
       description:
-        'Marks a {0.0.radius} cell area; [time:{0.0}s] later [dmg:{0.0.effects.0} damage] and [stun:stun {0.0.effects.1}s] to enemies still in it.',
+        'Marks the ground within {0.0.radius} cells of its target. After [time:{0.0}s], enemies still there take [dmg:{0.0.effects.0} damage] and are [stun:stunned for {0.0.effects.1}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },

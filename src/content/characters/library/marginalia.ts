@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'errata_marginalia',
       name: 'Errata',
       description:
-        'Rewrites the strongest enemy: [magic:{0.0}], and its attack damage and armor trade values for [time:{0.1.durationSec}s].',
+        'Hits the enemy with the most stars for [magic:{0.0}] and swaps the values of its attack damage and armor for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -127,7 +127,7 @@ export default defineCharacter({
       id: 'strike_out',
       name: 'Strike Out',
       role: 'A line through every word.',
-      description: 'Every {0.everyN}rd hit strikes out {0.0.0} of the target’s mana.',
+      description: "Every {0.everyN}rd hit drains {0.0.0.amount} of the target's mana.",
       triggers: [
         {
           trigger: 'onAttackHit',

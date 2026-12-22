@@ -73,7 +73,7 @@ export default defineCharacter({
     cast: {
       id: 'tachiai',
       name: 'Tachiai',
-      description: 'Charges his target: [dmg:{1.0} damage], [stun:stun {1.1}s].',
+      description: 'Charges his target for [dmg:{1.0} damage] and [stun:stuns it for {1.1}s].',
       steps: [
         { target: { kind: 'currentTarget' }, effects: [{ type: 'dash' }] },
         {
@@ -89,7 +89,8 @@ export default defineCharacter({
       id: 'tsuppari',
       name: 'Tsuppari',
       role: 'Shoves back the fighters who close in.',
-      description: 'Hit by a melee enemy: {0.chance%} chance to shove it back {0.0.0} cell.',
+      description:
+        'When a melee enemy hits him, he has a {0.chance%} chance to push it back {0.0.0} cell. This happens at most once every {0.cooldownSec}s.',
       triggers: [
         {
           trigger: 'onDamaged',

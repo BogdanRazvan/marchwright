@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'reflection_perfect_copy',
       name: 'Reflection',
       description:
-        'For [time:{0.0.durationSec}s] he copies the strongest enemy’s higher attack, speed and resists, and its look. Then he strikes his target for [dmg:{1.0}].',
+        "Copies the strongest enemy's attack damage, attack speed, armor and magic resist for [time:{0.0.durationSec}s] where higher, then hits his target for [dmg:{1.0}].",
       steps: [
         {
           target: {
@@ -141,7 +141,7 @@ export default defineCharacter({
       name: 'Mirror Step',
       role: 'Steps out of the glass.',
       description:
-        'When one of his mirrors sends a skill back, he steps out beside the caster and strikes that caster for [dmg:{0.0.1}].',
+        'When one of his mirrors sends a skill back, he leaps at its caster and strikes it for [dmg:{0.0.1}].',
       triggers: [
         {
           trigger: 'onReflect',

@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'flurry',
       name: 'Flurry',
       description:
-        'Next {0.0.buff.charges} attacks [buff:+{0.0.buff.stats.pct.attackSpeed}% faster]; all on one enemy: [stun:stun {0.0.buff.triggers.0.steps.0.effects.0}s].',
+        'His next {0.0.buff.charges} hits come [buff:{0.0.buff.stats.pct.attackSpeed}% faster]. If all of them land on the same enemy, the last one [stun:stuns it for {0.0.buff.triggers.0.steps.0.effects.0}s].',
       steps: [
         {
           target: {
@@ -129,7 +129,7 @@ export default defineCharacter({
       name: 'Still Mind',
       role: 'Hard to land a blow on one on one.',
       description:
-        '[shield:Dodges {stats.flat.dodgeChance%}] of attacks; [shield:+{stats.flat.duelDodge%}] while only one enemy attacks him.',
+        '[shield:Dodges {stats.flat.dodgeChance%}] of attacks, and [shield:another {stats.flat.duelDodge%}] while only one enemy is attacking him.',
       stats: {
         flat: {
           dodgeChance: 0.1,

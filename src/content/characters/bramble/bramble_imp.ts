@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'bramble_thorn_lash',
       name: 'Thorn Lash',
       description:
-        'He lashes his target for [dmg:{0.0}] and leaves a bleed worth {0.1.dps.pct.value}% of his attack a second for [time:{ailment.bleed.durationSec}s].',
+        'Lashes his target for [dmg:{0.0}]. It bleeds for {0.1.dps} a second for [time:{0.1.durationSec}s], or {ailment.bleed.movingMult} times that while it moves.',
       steps: [
         {
           target: {
@@ -131,7 +131,8 @@ export default defineCharacter({
       id: 'bramble_thorns',
       name: 'Thorned Hide',
       role: 'Punishes whoever strikes him.',
-      description: 'An enemy whose basic attack hits him takes [dmg:{0.0.0}] back.',
+      description:
+        'When an enemy hits him with a basic attack, it takes [dmg:{0.0.0.amount.pct.value}% of his attack damage] back.',
       triggers: [
         {
           trigger: 'onDamaged',

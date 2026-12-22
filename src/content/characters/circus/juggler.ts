@@ -97,7 +97,8 @@ export default defineCharacter({
     cast: {
       id: 'knife_cascade',
       name: 'Knife Cascade',
-      description: 'A knife at his target for [dmg:{0.0}] bounces on to the nearest enemy for [dmg:{1.0}].',
+      description:
+        'Throws a knife at his target for [dmg:{0.0}]. It bounces to the nearest enemy for [dmg:{1.0}].',
       steps: [
         {
           target: {
@@ -143,7 +144,7 @@ export default defineCharacter({
       name: 'Stray Knife',
       role: 'A knife for the back row now and then.',
       description:
-        'Every {0.everyN}th throw, a second knife flies at a random enemy anywhere for [dmg:{0.0.0}].',
+        'Every {0.everyN}th attack, he also throws a knife at a random enemy, at any distance, for [dmg:{0.0.0}].',
       triggers: [
         {
           trigger: 'onAttack',

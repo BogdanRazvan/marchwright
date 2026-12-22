@@ -82,7 +82,7 @@ export default defineCharacter({
     cast: {
       id: 'brother_heavy_blow',
       name: 'Heavy Blow',
-      description: '[dmg:{0.0} damage], [stun:stun {0.1}s].',
+      description: 'Strikes his target for [dmg:{0.0} damage] and [stun:stuns it for {0.1}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -98,7 +98,7 @@ export default defineCharacter({
       name: 'Sworn Duel',
       role: 'Locks one foe in a duel and ignores the rest.',
       description:
-        'Each hit [stun:taunts] for [time:{0.0.0.durationSec}s]. Takes only [shield:55% damage] from anyone but his target.',
+        'His attacks [stun:taunt] the enemy they hit for [time:{0.0.0}s], forcing it to attack him. He takes only [shield:55% damage] from anyone but his target.',
       triggers: [
         {
           trigger: 'onAttackHit',

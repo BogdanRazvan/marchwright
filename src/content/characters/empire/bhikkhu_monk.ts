@@ -82,7 +82,7 @@ export default defineCharacter({
       id: 'leaping_strike',
       name: 'Leaping Strike',
       description:
-        'Leaps to the most hurt enemy within {0.target.maxDistance}: [dmg:{1.0} damage], [stun:stun {1.1}s].',
+        'Leaps at the most hurt enemy within {0.target.maxDistance} cells, dealing [dmg:{1.0} damage] and [stun:stunning it for {1.1}s].',
       steps: [
         {
           target: {

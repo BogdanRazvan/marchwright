@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'jagged_spear_bonebreaker',
       name: 'Jagged Spear',
       description:
-        'A jagged spear: [dmg:{0.0}], [dmg:bleeding {0.1}/s]. Bounces once to the nearest foe. A bleeding foe that dies passes it on.',
+        'Throws a spear for [dmg:{0.0}], plus [dmg:{0.1.dps.pct.value}% a second as bleed] for [time:{0.1.durationSec}s]. It bounces once. A dying enemy passes its bleed to the enemy nearest it.',
       steps: [
         {
           target: {
@@ -170,7 +170,7 @@ export default defineCharacter({
       name: 'Scent of Blood',
       role: 'Throws faster at anything already bleeding.',
       description:
-        'Attacking a bleeding enemy: [buff:{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.0.buff.durationSec}s].',
+        'Attacking a bleeding enemy makes all attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s].',
       triggers: [
         {
           trigger: 'onAttack',

@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'word_of_power_copyist',
       name: 'Word of Power',
       description:
-        'Writes a word on his target for [magic:{0.0}]: Burn, Slow or Fall at random, a [burn:burn], [buff:{1.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{1.1.buff.durationSec}s] or a [stun:{1.2.durationSec}s stun].',
+        'Hits his target for [magic:{0.0}], plus one at random: [burn:{1.0.stacks} burns] of {1.0} a second, [weak:{-1.1.buff.stats.pct.attackSpeed}% less speed] for [time:{1.1.buff.durationSec}s], or a [stun:{1.2.durationSec}s stun].',
       steps: [
         {
           target: {

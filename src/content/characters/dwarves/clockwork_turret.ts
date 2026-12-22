@@ -60,7 +60,7 @@ export default defineCharacter({
     cast: {
       id: 'clockwork_turret_idle',
       name: 'Clockwork',
-      description: 'Never moves, casts nothing.',
+      description: 'Never moves and has no skill: it only shoots.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

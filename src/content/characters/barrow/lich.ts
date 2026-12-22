@@ -87,7 +87,7 @@ export default defineCharacter({
       id: 'raise_champion_lich',
       name: 'Raise Champion',
       description:
-        '[magic:{0.0} magic damage]; the strongest fallen (either side) rises for him at [buff:{1.0} strength].',
+        'Deals [magic:{0.0} magic damage] to his target. The strongest fallen friend or foe rises for him at [buff:{1.0} strength], and the last one he raised crumbles.',
       steps: [
         {
           target: {
@@ -121,7 +121,7 @@ export default defineCharacter({
       name: 'Phylactery',
       role: 'Kill him and his soul waits in the jar.',
       description:
-        'First death: a phylactery for [time:{reassemble.sec}s]; [heal:returns at {reassemble.hpPct}%] unless hit {reassemble.hits} times.',
+        'The first time he dies each fight, he becomes a phylactery. He [heal:returns with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit it {reassemble.hits} times first.',
       reassemble: {
         hits: 5,
         sec: 6,

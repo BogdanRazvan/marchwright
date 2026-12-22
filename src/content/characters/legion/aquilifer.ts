@@ -95,7 +95,7 @@ export default defineCharacter({
       id: 'raise_standard_aquilifer',
       name: 'Raise the Standard',
       description:
-        'Plants a standard that hastens allies around it and stands in the wall; one already up [heal:heals {0.0.full.0}].',
+        'Plants a standard nearby that [buff:speeds up] and [heal:heals] allies around it. If hers still stands, [heal:heals it for {0.0.full.0.amount.pct.value}% of its max health] instead.',
       steps: [
         {
           target: {
@@ -127,7 +127,8 @@ export default defineCharacter({
       id: 'rally',
       name: 'Rally',
       role: 'Keeps the men around her in step.',
-      description: 'Every [time:{triggers.0.intervalSec}s], allies next to her gain [buff:{0.0.0} mana].',
+      description:
+        'Every [time:{triggers.0.intervalSec}s], she and allies next to her gain [buff:{0.0.0} mana].',
       triggers: [
         {
           trigger: 'onInterval',

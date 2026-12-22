@@ -5002,3 +5002,17 @@ The user saw that the Bone Archer and the Gravedigger were the same skeleton wit
 weapon left out). Ten Barrow units got a stance and wear of their own (table in spec 0131); the closest two are now 35%
 apart and a test holds them there. Looks only: no stat changed, no balance tool was run. The "no two units read
 as the same figure" test draws each unit once instead of once a pair, so it no longer times out on a busy machine.
+
+## Change: clearer skill texts for every character (2026-12-22)
+
+Your call: use the `game-text` skill on all characters. 743 of the skill and passive texts, over all 20
+factions and the six wolf skills, are now whole sentences that say who, when, how much and what happens at a
+limit, still within 150 characters. Each was checked against its data and the battle code. Only descriptions
+changed: everything else in the unit, ability and trait data is identical, so no balance tool was run.
+
+Texts that were wrong about the game are fixed, among them the Djinn Binder's third wish (he deals it, not the
+djinn), the Pale Cutthroat's crit (+12% on top of 5%), the Dao Master's ailment (one for all enemies), the
+Acrobat's riposte (melee attacks only), the Hastatus's Testudo (75% less in total) and the Wyvern Rider's
+drain (up to 100 mana).
+
+Open: the longest skills leave out some durations. The saved even matches need `npm run match-model` again.

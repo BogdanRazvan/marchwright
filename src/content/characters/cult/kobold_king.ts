@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'dig_up_kobold_king',
       name: 'Dig Up',
       description:
-        "Digs up {0.0.count} kobolds from the hoard tunnels, up to {0.0.max} of his at once. Each kobold's hits feed the egg.",
+        'Digs up {0.0.count} kobolds to fight for him. Their hits feed the egg. He can have at most {0.0.max} living kobolds, counting those from Tunnel Crew.',
       steps: [
         {
           target: {
@@ -120,7 +120,8 @@ export default defineCharacter({
       id: 'tunnel_crew',
       name: 'Tunnel Crew',
       role: 'Never digs alone.',
-      description: 'Brings {0.0.0.count} kobolds into every fight.',
+      description:
+        'Starts each fight with {0.0.0.count} kobolds, whose hits feed the egg. They count toward the limit of Dig Up.',
       triggers: [
         {
           trigger: 'onBattleStart',

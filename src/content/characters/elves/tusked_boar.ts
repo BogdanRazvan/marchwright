@@ -71,14 +71,15 @@ export default defineCharacter({
     cast: {
       id: 'tusked_boar_tusks',
       name: 'Great Tusks',
-      description: 'A wild beast: it only fights with what it was born with.',
+      description: 'A wild beast with no skill: it only attacks.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
       id: 'boar_charge',
       name: 'Boar Charge',
       role: 'Starts the fight at a run.',
-      description: 'Charges the nearest enemy. Its first hit [stun:stuns for {1.0.0}s].',
+      description:
+        'Charges the nearest enemy when the fight starts. Its first hit [stun:stuns for {1.0.0}s].',
       triggers: [
         {
           trigger: 'onBattleStart',

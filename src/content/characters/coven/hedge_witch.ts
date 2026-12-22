@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'wither',
       name: 'Wither',
       description:
-        'A curse on the most hexed enemy in reach: [magic:{0.0}], and its attacks [weak:deal {-0.1.buff.stats.pct.attackDamage}% less] for [time:{0.1.buff.durationSec}s].',
+        'Curses the most hexed enemy in reach: it takes [magic:{0.0}] and has [weak:{-0.1.buff.stats.pct.attackDamage}% less attack damage] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'mostHexed' },
@@ -100,7 +100,8 @@ export default defineCharacter({
       id: 'bitter_eye',
       name: 'Bitter Eye',
       role: 'Hunts the enemy the Coven has cursed the most.',
-      description: 'Wither strikes the enemy in reach with the most [hex:hex stacks].',
+      description:
+        'Wither picks the enemy in reach with the most [hex:hex stacks]. If none is hexed, it picks her target.',
     },
   },
   upgrade: ['cunning_woman'],

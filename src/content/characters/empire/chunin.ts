@@ -83,7 +83,8 @@ export default defineCharacter({
       id: 'shuriken',
       name: 'Shuriken',
       everyAttacks: 5,
-      description: 'Every {everyAttacks}th attack: a shuriken at a random enemy, [dmg:{0.0} damage].',
+      description:
+        'Every {everyAttacks}th attack, he also throws a shuriken at a random enemy for [dmg:{0.0}].',
       steps: [
         {
           target: {
@@ -111,7 +112,7 @@ export default defineCharacter({
       name: 'Quickening',
       role: 'Speeds up while he stays on one foe.',
       description:
-        'Each attack in a row on one enemy: [buff:+{stats.flat.rampAttackSpeed}% attack speed], up to [buff:{stats.flat.rampCap}%].',
+        'Each attack in a row on the same enemy makes him attack [buff:{stats.flat.rampAttackSpeed}% faster], up to [buff:{stats.flat.rampCap}%].',
       stats: {
         flat: {
           rampAttackSpeed: 12,

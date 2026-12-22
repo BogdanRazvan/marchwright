@@ -76,7 +76,7 @@ export default defineCharacter({
     cast: {
       id: 'djinn_idle_grand_djinn',
       name: 'Bound',
-      description: 'Fights for the unit that bound it, and casts nothing.',
+      description: 'Fights for the unit that bound it. It has no skill and only attacks.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

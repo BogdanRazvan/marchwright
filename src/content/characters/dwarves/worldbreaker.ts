@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'split_the_earth_world',
       name: 'Split the Earth',
       description:
-        'Two crossing chasms for [time:{0.0}s], uncrossable: [magic:{0.0.effects.0} magic damage], [stun:{0.0.effects.1}s stun]. They slam shut: [magic:{0.0.close.0}] beside them.',
+        'Splits the fullest enemy row and column for [time:{0.0}s]. Nobody can enter. They deal [magic:{0.0.effects.0} damage] and a [stun:{0.0.effects.1}s stun], then [magic:{0.0.close.0}] on or next to them as they close.',
       steps: [
         {
           target: { kind: 'self' },
@@ -103,7 +103,7 @@ export default defineCharacter({
       name: 'Aftershock',
       role: 'Every skill his team casts brings the next quake closer.',
       description:
-        'Every [buff:{0.everyN}th skill] your team casts: [magic:{0.0.0} magic damage] to all enemies, and [weak:{0.0.1.buff.stats.pct.attackSpeed}% speed] for [time:{0.0.1}s].',
+        'Every [buff:{0.everyN}th skill] your team casts deals [magic:{0.0.0} damage] to all enemies and makes them [weak:attack and move {-0.0.1.buff.stats.pct.attackSpeed}% slower] for [time:{0.0.1}s].',
       triggers: [
         {
           trigger: 'onTeamCast',

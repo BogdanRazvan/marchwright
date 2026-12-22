@@ -83,7 +83,7 @@ export default defineCharacter({
       id: 'yari_drive',
       name: 'Yari Drive',
       description:
-        '[dmg:{0.0} damage], [dmg:bleed {0.1}/s], steps back to {0.2} cells; the target lets go of the ally it was fighting.',
+        'Deals [dmg:{0.0} damage], makes his target [dmg:bleed for {0.1} damage/s] and steps back to {0.2} cells away. If it was attacking an ally, it picks a new target.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -101,7 +101,7 @@ export default defineCharacter({
       name: 'Spear Wall',
       role: 'Keeps every foe at the end of his yari.',
       description:
-        'Strikes from 2 cells away, [dmg:+{stats.flat.reachBonus}% damage] at that range. An enemy that steps beside him is [stun:hurled back {0.0.0} cell] and [stun:rooted {0.0.1}s]; once every {0.cooldownSec}s.',
+        'Deals [dmg:{stats.flat.reachBonus}% more damage] from 2 cells away. An enemy that steps next to him is [stun:pushed back {0.0.0} cell] and [stun:rooted for {0.0.1}s], once every {0.cooldownSec}s.',
       stats: { flat: { reachBonus: 70 } },
       triggers: [
         {

@@ -104,7 +104,7 @@ export default defineCharacter({
       id: 'cleaving_frenzy_bloodaxe',
       name: 'Cleaving Frenzy',
       description:
-        'Spins, hitting every enemy next to him for [dmg:{0.0}], and [heal:heals {1.0}]. Then spins again.',
+        'Spins, hitting every enemy next to him for [dmg:{0.0}], and [heal:heals himself for {1.0.amount.pct.value}%] of the damage dealt. Then he spins again.',
       steps: [
         {
           target: {
@@ -185,7 +185,7 @@ export default defineCharacter({
       name: 'Thick Skull',
       role: 'Pain only makes him angrier.',
       description:
-        'Once, under half health: [buff:{0.0.0.buff.stacks} rage stacks]. Each kill: [buff:{1.0.0} mana].',
+        'The first time he drops below {0.hpThreshold%} health each fight, he gains [buff:{0.0.0.buff.stacks} rage stacks]. Each kill fills [buff:{1.0.0.amount.pct.value}% of his mana].',
       triggers: [
         {
           trigger: 'onLowHealth',

@@ -73,7 +73,7 @@ export default defineCharacter({
       id: 'dao_blessing',
       name: 'Blessing of the Way',
       description:
-        'Target: [weak:{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0}s]. Top star ally: [buff:+{1.0.buff.stats.pct.attackDamage}% damage, +{1.0.buff.stats.pct.manaGainMult}% mana gain] for [time:{1.0}s].',
+        'His target attacks [weak:{-0.0.buff.stats.pct.attackSpeed}% slower] for [time:{0.0}s]. The ally with the most stars gains [buff:+{1.0.buff.stats.pct.attackDamage}% attack damage and +{1.0.buff.stats.pct.manaGainMult}% mana gain] for [time:{1.0}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -109,7 +109,7 @@ export default defineCharacter({
       id: 'stilling_word',
       name: 'Stilling Word',
       role: 'Freezes the most dangerous foe as the fight opens.',
-      description: 'At the start, [stun:stuns {0.0.0}s] the enemy with the most stars.',
+      description: 'At the start, [stun:stuns] the enemy with the most stars for [time:{0.0.0}s].',
       triggers: [
         {
           trigger: 'onBattleStart',

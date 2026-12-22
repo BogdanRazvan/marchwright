@@ -90,7 +90,7 @@ export default defineCharacter({
       id: 'pilum_volley',
       name: 'Pilum Volley',
       description:
-        'A pilum through a line of enemies: [dmg:{0.0}] and [buff:{0.1.buff.stats.flat.armor} armor] for [time:{0.1.buff.durationSec}s].',
+        'Throws a pilum in a line through the target. Each enemy hit takes [dmg:{0.0}] and loses [weak:{-0.1.buff.stats.flat.armor} armor] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: {
@@ -130,7 +130,7 @@ export default defineCharacter({
       name: 'Skirmisher',
       role: 'Throws at whoever the line is already fighting.',
       description:
-        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy standing next to one of your other units.',
+        'Deals [dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy that has another of your fighters next to it.',
       stats: {
         flat: {
           vsEngagedPct: 20,

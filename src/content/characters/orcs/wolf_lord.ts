@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'run_them_down_wolf_lord',
       name: 'Run Them Down',
       description:
-        'Rides through the line: [dmg:{0.0}] each, [dmg:bleeding {0.1}/s], lands by the farthest foe. A howl: every orc gains [buff:rage].',
+        'Hits each enemy in line for [dmg:{0.0}], plus [dmg:{0.1.dps.pct.value}% a second as bleed] for [time:{0.1.durationSec}s], then leaps to the farthest enemy. Every orc gains [buff:a rage stack].',
       steps: [
         {
           target: {
@@ -156,7 +156,7 @@ export default defineCharacter({
       name: 'Pack Hunt',
       role: 'Goes for the enemy another of your units is already fighting.',
       description:
-        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy standing next to one of your other units.',
+        'Deals [dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy that has another of your fighters next to it.',
       stats: {
         flat: {
           vsEngagedPct: 35,

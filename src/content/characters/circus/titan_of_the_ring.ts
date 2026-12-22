@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'human_cannonball_titan_of_the_ring',
       name: 'Human Cannonball',
       description:
-        'Throws all foes beside him for [dmg:{0.0}]; a foe that hits another: both take [dmg:{0.1.slam.0}], [stun:{0.1.slam.1}s stun]. [shield:Shield {1.0}].',
+        'Throws enemies next to him back for [dmg:{0.0}]. If one hits another, both take [dmg:{0.1.slam.0.amount.pct.value}%] and a [stun:{0.1.slam.1}s stun]. He [shield:shields himself for {1.0.amount.pct.value}% max health].',
       steps: [
         {
           target: {
@@ -168,8 +168,7 @@ export default defineCharacter({
       id: 'look_at_me',
       name: 'Look at Me!',
       role: 'Calls the enemies around him to fight him.',
-      description:
-        'Every [time:{0.intervalSec}s] he [stun:taunts] the enemies next to him for [time:{0.0.0}s].',
+      description: 'Every [time:{0.intervalSec}s], enemies next to him must [stun:attack him for {0.0.0}s].',
       triggers: [
         {
           trigger: 'onInterval',

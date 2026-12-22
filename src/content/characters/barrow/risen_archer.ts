@@ -70,7 +70,8 @@ export default defineCharacter({
       id: 'risen_archer_note',
       name: 'Risen',
       role: 'Bones with a bow.',
-      description: 'Crumbles: loses [dmg:{stats.flat.decayPct}% of max health] a second; never rises again.',
+      description:
+        'It crumbles, losing [dmg:{stats.flat.decayPct}% of its max health] every second. Once dead, it never rises again.',
       stats: { flat: { decayPct: 5 } },
     },
   },

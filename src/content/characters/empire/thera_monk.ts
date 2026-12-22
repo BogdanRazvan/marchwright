@@ -105,7 +105,7 @@ export default defineCharacter({
       name: 'Unbroken',
       role: 'Turns blows back, hits harder when hurt, and holds the line in death.',
       description:
-        'Blocks the [shield:first attack] from each enemy and returns [dmg:{stats.flat.reflectBlocked}%]; [dmg:up to +{stats.flat.damageWhenHurt}%] as he loses health. Dies into a taunting statue.',
+        'Blocks the [shield:first attack] from each enemy and [dmg:returns {stats.flat.reflectBlocked}% of its damage]. Deals [dmg:up to {stats.flat.damageWhenHurt}% more] as he loses health. Leaves a taunting statue when he dies.',
       stats: {
         flat: {
           blockFirstAttacks: 1,

@@ -92,8 +92,7 @@ export default defineCharacter({
     cast: {
       id: 'moon_slam',
       name: 'Moon Slam',
-      description:
-        'Slams the ground: every enemy next to him takes [dmg:{0.0}] and is knocked back {0.1} cell.',
+      description: 'Slams the ground. Enemies next to him take [dmg:{0.0}] and are knocked back {0.1} cell.',
       steps: [
         {
           target: {
@@ -127,7 +126,7 @@ export default defineCharacter({
       name: 'Unnatural Vigor',
       role: 'Shrugs off blows, not spells.',
       description:
-        'Heals [heal:{0.0.0}] a second, but not for [time:{1.0.0.buff.durationSec}s] after a skill hurts him. Under {wolf.atPct}% he turns wolf, [heal:heals {wolf.healPct}%], hits {wolf.stats.pct.attackDamage}% harder, {wolf.stats.pct.attackSpeed}% faster.',
+        'Heals [heal:{0.0.0}] a second, except for [time:{1.0.0.buff.durationSec}s] after a skill hurts him. Under {wolf.atPct}% HP he turns wolf, [heal:heals {wolf.healPct}%], hits [buff:{wolf.stats.pct.attackDamage}% harder] and [buff:{wolf.stats.pct.attackSpeed}% faster].',
       wolf: {
         atPct: 50,
         healPct: 15,

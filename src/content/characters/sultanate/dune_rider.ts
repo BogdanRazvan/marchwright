@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'sand_volley_dune_rider',
       name: 'Sand Volley',
       description:
-        '{0.target.count} arrows at enemies in reach: [dmg:{0.0}] each, and they [stun:miss {0.1.buff.stats.flat.missChance%} more] for [time:{0.1.buff.durationSec}s].',
+        'Shoots up to {0.target.count} random enemies in reach for [dmg:{0.0}] each. They [weak:miss {0.1.buff.stats.flat.missChance%} of their attacks] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3, reachable: true },
@@ -105,7 +105,7 @@ export default defineCharacter({
       name: 'Hit and Run',
       role: 'Shoots and falls back, never where the enemy runs to.',
       description:
-        'Every {0.everyN}rd hit he rides back until {0.0.0} cells from his target, and [dmg:looses a free shot] as he goes.',
+        'Every {0.everyN}rd hit, he rides back until he is {0.0.0} cells from his target and [dmg:shoots it once more] for free.',
       triggers: [
         {
           trigger: 'onAttackHit',

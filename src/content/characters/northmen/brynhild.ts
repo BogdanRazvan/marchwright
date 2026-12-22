@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'winged_descent_queen',
       name: 'Winged Descent',
       description:
-        'Leaps to the most hurt ally: [shield:shield {0.1}] [time:{0.1.durationSec}s]; enemies beside that ally [stun:stun {1.0}s] + [frost:frost {1.1}/s].',
+        'Leaps to the most hurt ally and gives it a [shield:shield of {0.1}] for [time:{0.1.durationSec}s]. Enemies next to that ally get [stun:stunned for {1.0}s] and [frost:frost ({1.1} damage/s)].',
       steps: [
         {
           // The ally in most danger; nobody hurt: herself (no leap, the shield is hers).
@@ -106,7 +106,7 @@ export default defineCharacter({
       name: 'Chooser of the Slain',
       role: 'Catches the fallen and sets them down beside her.',
       description:
-        'The first {catches} allies to die are [heal:caught at 1 health] and set down with [shield:{onCatch.0.effects.1} shield] and [buff:+{onCatch.0.effects.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{onCatch.0.effects.0}s].',
+        'The first {catches} allies that would die are [heal:caught at 1 health] and set down beside her with a [shield:{onCatch.0.effects.1.amount.pct.value}% health shield] and [buff:+{onCatch.0.effects.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{onCatch.0.effects.0}s].',
       catches: 3,
       onCatch: [
         {

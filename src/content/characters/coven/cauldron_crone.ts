@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'doom_brew',
       name: 'Doom Brew',
       description:
-        'The most hexed enemy in reach bursts now; its [hex:hex stacks] pass to enemies within {0.0.radius} cells. With no Coven tier, that enemy takes [magic:{0.0.otherwise.0}].',
+        'The most hexed enemy in reach bursts: enemies within {0.0.radius} cells get its [hex:hex stacks]. With no Coven bonus, it takes [magic:{0.0.otherwise.0}].',
       steps: [
         {
           target: { kind: 'mostHexed' },
@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'coven_mother',
       name: 'Coven Mother',
       role: 'Every burst on her side feeds her next brew.',
-      description: 'Each time an enemy hexed by her side bursts, she gains [buff:{0.0.0} mana].',
+      description: 'Each time an enemy hexed by her team bursts, she gains [buff:{0.0.0} mana].',
       triggers: [
         {
           trigger: 'onHexBurst',

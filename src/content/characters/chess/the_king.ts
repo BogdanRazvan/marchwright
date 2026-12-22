@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'royal_decree_the_king',
       name: 'Royal Decree',
       description:
-        'Every ally takes a [shield:{0.0} shield] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s].',
+        'He and all allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: {
@@ -142,7 +142,7 @@ export default defineCharacter({
       name: 'Royal Presence',
       role: 'He never strikes a blow. He never has to.',
       description:
-        'He never attacks, and gains {stats.flat.manaRegen} mana a second. Allies within {0.0.target.radius} cells of him have [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage].',
+        'He never attacks, but gains {stats.flat.manaRegen} mana a second. Allies within {0.0.target.radius} cells of him have [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage].',
       piece: {
         kind: 'king',
         noAttack: true,

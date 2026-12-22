@@ -72,7 +72,7 @@ export default defineCharacter({
     cast: {
       id: 'steam_pilot_wrench',
       name: 'Wrench',
-      description: 'Out of his machine: he only fights with his wrench.',
+      description: 'Out of his machine, he has no skill and only attacks with his wrench.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

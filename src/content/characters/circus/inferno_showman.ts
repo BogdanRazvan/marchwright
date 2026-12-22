@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'fire_breath_inferno_showman',
       name: 'Fire Breath',
       description:
-        'Fire through his target to the edge: [magic:{0.0}] and [burn:{0.1.stacks} burns] each; burns pass on at death. Knocks back. Foes beside him burn too.',
+        'Breathes fire in a line for [magic:{0.0}], [burn:{0.1.stacks} burn stacks] and a [stun:push]. Enemies next to him burn too. At death, [burn:burns] pass to nearby enemies.',
       steps: [
         {
           target: {
@@ -161,7 +161,8 @@ export default defineCharacter({
       id: 'hot_coals',
       name: 'Hot Coals',
       role: 'Everything he touches burns.',
-      description: 'His attacks add a [burn:burn stack] ({0.0.0}/s).',
+      description:
+        'Each basic attack adds a [burn:burn stack] that deals [burn:{0.0.0} a second] for [time:{0.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onAttackHit',

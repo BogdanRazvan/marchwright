@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'sand_cloud_the_sandman',
       name: 'Sand Cloud',
       description:
-        'A cloud of sand on his target and the enemies next to it: [magic:{0.0}], and they fall asleep for [time:{0.1.durationSec}s].',
+        'A cloud of sand hits his target and enemies next to it for [magic:{0.0}], and each falls asleep for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

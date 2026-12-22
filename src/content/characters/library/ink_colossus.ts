@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'blot_ink_colossus',
       name: 'Blot',
       description:
-        'Splashes ink on his target and the enemies next to it: [magic:{0.0}], and they miss [buff:{0.1.buff.stats.flat.missChance}] of attacks for [time:{0.1.buff.durationSec}s].',
+        'Splashes ink on his target and enemies next to it for [magic:{0.0}]. They [weak:miss {0.1.buff.stats.flat.missChance%} of their basic attacks] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: {

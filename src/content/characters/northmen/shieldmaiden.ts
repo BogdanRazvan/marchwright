@@ -76,7 +76,7 @@ export default defineCharacter({
       id: 'shield_bash',
       name: 'Shield Bash',
       description:
-        'Adjacent enemies [stun:taunted {0.0}s]; [shield:shield {1.0}] for [time:{1.0.durationSec}s].',
+        '[stun:Taunts] enemies next to her for [time:{0.0}s] and gains a [shield:shield of {1.0}] for [time:{1.0.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -93,7 +93,7 @@ export default defineCharacter({
       name: 'Chooser of the Slain',
       role: 'Catches the fallen and sets them down beside her.',
       description:
-        'The first {catches} ally to die is [heal:caught at 1 health], lifted away, then set down beside her.',
+        'The first ally (not a summoned one) that would die each fight is [heal:caught at 1 health], lifted away, then set down beside her.',
       catches: 1,
     },
   },

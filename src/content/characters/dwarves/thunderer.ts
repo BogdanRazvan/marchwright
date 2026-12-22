@@ -75,7 +75,7 @@ export default defineCharacter({
       id: 'both_barrels',
       name: 'Both Barrels',
       description:
-        'Blasts his target and those beside it: [dmg:{0.0}], pushed {0.1} cell back or [stun:stunned {0.1.stunIfBlocked}s].',
+        'Blasts his target and enemies next to it for [dmg:{0.0}] and pushes them back {0.1} cell. Any that cannot move are [stun:stunned for {0.1.stunIfBlocked}s].',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
@@ -94,7 +94,7 @@ export default defineCharacter({
       id: 'kickback',
       name: 'Kickback',
       role: 'Shoves back whatever comes close.',
-      description: 'Every {0.everyN}th shot pushes the target back {0.0.0} cell.',
+      description: 'Every {0.everyN}th shot that hits pushes the target back {0.0.0} cell.',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'raise_standard_eagle_bearer',
       name: 'Raise the Standard',
       description:
-        'Plants a standard that hastens allies around it and stands in the wall; one already up [heal:heals {0.0.full.0}]. Foes within {1.target.radius}: [stun:stun {1.0}s].',
+        'Plants a standard that [buff:speeds up] and [heal:heals] allies, or [heal:heals hers by {0.0.full.0.amount.pct.value}%] if it stands. [stun:Stuns] enemies within {1.target.radius} cells of her [stun:for {1.0}s].',
       steps: [
         {
           target: {
@@ -142,7 +142,8 @@ export default defineCharacter({
       id: 'rally',
       name: 'Rally',
       role: 'Keeps the men around her in step.',
-      description: 'Every [time:{triggers.0.intervalSec}s], allies next to her gain [buff:{0.0.0} mana].',
+      description:
+        'Every [time:{triggers.0.intervalSec}s], she and allies next to her gain [buff:{0.0.0} mana].',
       triggers: [
         {
           trigger: 'onInterval',

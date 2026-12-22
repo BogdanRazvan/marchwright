@@ -76,7 +76,7 @@ export default defineCharacter({
       id: 'short_fuse_blast',
       name: 'Blasting Charge',
       description:
-        'Sticks a bomb on his target. After [time:{0.0}s], or at once if it dies, it blows up: [dmg:{0.0.effects.0} damage] to enemies within {0.0.radius}.',
+        'Sticks a bomb on his target. After [time:{0.0}s], or at once if the target dies, it blows up for [magic:{0.0.effects.0} damage] to it and enemies next to it.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -96,7 +96,7 @@ export default defineCharacter({
       name: 'Tunnel',
       role: 'Digs under the fight to the farthest enemy and stuns it.',
       description:
-        'Digs to the farthest enemy and pops up, [stun:stunning] it and one beside it for his time underground plus [stun:{0.0.0.steps.0.effects.0}s].',
+        'When the fight starts, he digs to the farthest enemy and [stun:stuns] it and one enemy next to it for the time he spent underground plus [stun:{0.0.0.steps.0.effects.0}s].',
       triggers: [
         {
           trigger: 'onBattleStart',

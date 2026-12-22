@@ -103,7 +103,7 @@ export default defineCharacter({
       id: 'rend_elder_alpha',
       name: 'Rend',
       description:
-        'Rends for [dmg:{0.0}] and {0.1.stacks} wounds bleeding {0.1} a second; every enemy around the target takes [dmg:{1.0}].',
+        'Rends his target for [dmg:{0.0}] and {0.1.stacks} bleeds of {0.1} a second. Then it and enemies next to it take [dmg:{1.0}].',
       steps: [
         {
           target: {
@@ -161,7 +161,7 @@ export default defineCharacter({
       name: 'Lead the Pack',
       role: 'Turns first and takes the pack with him.',
       description:
-        'Under {wolf.atPct}% he turns wolf, [heal:healing {wolf.healPct}%], and every Moonbound turns with him. He frenzies, [buff:{0.1.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.1.0.buff.durationSec}s], again on each wolf kill.',
+        'Under {wolf.atPct}% HP he and every Moonbound ally turn wolf. He [heal:heals {wolf.healPct}%] and attacks [buff:{wolf.stats.pct.attackSpeed}% faster], plus [buff:{0.1.0.buff.stats.pct.attackSpeed}%] for [time:{0.1.0.buff.durationSec}s] on turning and on each kill.',
       wolf: {
         atPct: 70,
         healPct: 15,

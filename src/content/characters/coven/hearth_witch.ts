@@ -75,7 +75,7 @@ export default defineCharacter({
       id: 'black_cat',
       name: 'Black Cat',
       description:
-        'Calls her black cat if it is not standing. The cat pounces on the most hexed enemy in reach, and she curses that enemy for [magic:{1.1}].',
+        'Calls a black cat if she has none. The cat leaps at the most hexed enemy in reach, and she curses that enemy for [magic:{1.1}].',
       steps: [
         {
           target: { kind: 'self' },
@@ -94,7 +94,8 @@ export default defineCharacter({
       id: 'nine_lives',
       name: 'Nine Lives',
       role: 'Her fallen cat comes back.',
-      description: 'When her cat falls, it comes back beside her [time:{0.0.0.delaySec}s] later.',
+      description:
+        'When her cat dies, it comes back next to her after [time:{0.0.0.delaySec}s] if she is still alive.',
       triggers: [
         {
           trigger: 'onSummonDeath',

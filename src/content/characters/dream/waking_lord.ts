@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'rouse_waking_lord',
       name: 'Rouse',
       description:
-        'He takes a [shield:{0.0} shield]. He and allies within {1.target.radius} cells wake: sleep, stun and root end, and they heal [heal:{1.1}].',
+        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. He and allies within {1.target.radius} cells heal [heal:{1.1.amount.pct.value}% of max HP], and any sleep, stun or root on them ends.',
       steps: [
         {
           target: {
@@ -147,7 +147,7 @@ export default defineCharacter({
       name: 'Sleepwalker',
       role: 'He has not slept in years.',
       description:
-        'He never sleeps and never steps into the Dream. Every [time:{0.intervalSec}s] the enemies next to him must attack him for [time:{0.0.0.durationSec}s].',
+        'He never sleeps or enters the Dream, so awake enemies can still attack him. Every [time:{0.intervalSec}s] enemies next to him must attack him for [time:{0.0.0.durationSec}s].',
       dreamer: {
         seesBoth: true,
         wakeful: true,

@@ -62,14 +62,14 @@ export default defineCharacter({
     cast: {
       id: 'cannon_idle',
       name: 'Cannon',
-      description: 'Never moves, casts nothing.',
+      description: 'Never moves and has no skill: it only shoots.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
       id: 'cannonball',
       name: 'Cannonball',
       role: 'Lobs iron at the enemy.',
-      description: 'Shots hit everyone next to the target too. Breaks like any unit.',
+      description: 'Its shells hit the target and all enemies next to it. It can be destroyed like any unit.',
     },
   },
   upgrade: [],

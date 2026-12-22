@@ -99,7 +99,7 @@ export default defineCharacter({
     cast: {
       id: 'pawn_thrust_iron_pawn',
       name: 'Pawn Thrust',
-      description: 'He thrusts through his target and the enemy behind his target: [dmg:{0.0}] to each.',
+      description: 'Thrusts through his target and the enemy right behind it for [dmg:{0.0}] each.',
       steps: [
         {
           target: {
@@ -144,7 +144,7 @@ export default defineCharacter({
       name: 'Promotion',
       role: 'Every pawn carries a crown in his pack.',
       description:
-        "On the enemy's back row he is promoted: he moves as a queen, with {piece.promotePct}% more health and attack damage.",
+        "On the enemy's back row he gains [buff:+{piece.promotePct}% health and attack damage] for the fight. With the Chess Court bonus, he then moves as a queen.",
       piece: {
         kind: 'pawn',
         promotePct: 50,

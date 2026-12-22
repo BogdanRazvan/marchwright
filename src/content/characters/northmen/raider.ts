@@ -76,7 +76,7 @@ export default defineCharacter({
       id: 'hew',
       name: 'Hew',
       description:
-        '[dmg:{0.0} damage]; on a [frost:chilled ({ailment.frost.chilledAt}+ frost)] enemy [dmg:+{0.0.breakChill.bonusPct}%] and its frost ends.',
+        'Strikes his target for [dmg:{0.0} damage]. If it is [frost:chilled ({ailment.frost.chilledAt}+ frost stacks)], he deals [dmg:{0.0.breakChill.bonusPct}% more damage] and removes its frost.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -96,7 +96,7 @@ export default defineCharacter({
       name: 'Shatter',
       role: 'Breaks frozen foes: hits chilled enemies much harder.',
       description:
-        '[dmg:+{stats.flat.vsChilledPct}% damage] to [frost:chilled ({ailment.frost.chilledAt}+ frost)] enemies; every {0.everyN}th hit on one enemy adds {0.0.0.stacks} [frost:frost].',
+        'Deals [dmg:{stats.flat.vsChilledPct}% more damage] to [frost:chilled ({ailment.frost.chilledAt}+ frost stacks)] enemies. Every {0.everyN}th hit in a row on the same enemy adds [frost:{0.0.0.stacks} frost stacks].',
       stats: { flat: { vsChilledPct: 40 } },
       triggers: [
         {

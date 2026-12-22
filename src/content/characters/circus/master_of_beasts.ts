@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'whip_crack_master_of_beasts',
       name: 'Whip Crack',
       description:
-        'Calls his great lion and bear if down; both pounce on his target: [dmg:{2.0.effects.0}] and a [stun:{2.0.effects.1}s stun] each.',
+        'Calls his great lion and bear if either is gone. Each leaps at his target for [dmg:{2.0.effects.0.amount.pct.value}% of its own attack damage] and [stun:stuns it for {2.0.effects.1}s].',
       steps: [
         {
           target: {
@@ -180,7 +180,7 @@ export default defineCharacter({
       id: 'into_the_ring',
       name: 'Into the Ring',
       role: 'Never walks in alone.',
-      description: 'Brings his great lion and his bear into every fight.',
+      description: 'Starts every fight with his great lion and his bear next to him.',
       triggers: [
         {
           trigger: 'onBattleStart',

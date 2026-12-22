@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'noon_ray_high_noon',
       name: 'Noon Ray',
       description:
-        'A beam through his target and {1.target.beyond} cells past: [magic:{0.0}] to each enemy hit, and a [burn:burn] of {0.1}/s.',
+        'A beam hits his target and enemies up to {1.target.beyond} cells behind it for [magic:{0.0}]. Each [burn:burns for {0.1}] a second for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -167,7 +167,7 @@ export default defineCharacter({
       name: 'High Noon',
       role: 'At noon the shadows vanish.',
       description:
-        'Every [time:{0.intervalSec}s] the sun strikes a row of up to {0.0.target.max} enemies for [magic:{0.0.0}].',
+        'Every [time:{0.intervalSec}s] the sun strikes the most hurt enemy and others in its row, up to {0.0.target.max} in all, for [magic:{0.0.0}].',
       triggers: [
         {
           trigger: 'onInterval',

@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'gladius_drill_tesserarius',
       name: 'Gladius Drill',
       description:
-        'Three stabs, [dmg:{0.0}] each, [buff:{0.0.perAdjacentAllyPct}% more] per ally next to him. The last runs through to the foe behind: [dmg:{1.0}].',
+        'Stabs his target three times for [dmg:{0.0}] each, [buff:{0.0.perAdjacentAllyPct}% more] per ally next to him. The last stab also hits the enemy right behind for [dmg:{1.0.amount.pct.value}%].',
       steps: [
         {
           target: {
@@ -165,7 +165,7 @@ export default defineCharacter({
       name: 'Close Ranks',
       role: 'When the man beside him falls, he fights for two.',
       description:
-        'An ally next to him dies: he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s].',
+        'When an ally next to him dies, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s].',
       triggers: [
         {
           trigger: 'onAllyDeath',

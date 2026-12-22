@@ -83,7 +83,8 @@ export default defineCharacter({
     cast: {
       id: 'hurled_axes',
       name: 'Hurled Axe',
-      description: 'Farthest and nearest ranged enemy: [dmg:{0.0} each], [frost:frost {0.1}/s].',
+      description:
+        'Hurls an axe at the farthest enemy and another at the nearest ranged enemy, each for [dmg:{0.0} damage] and [frost:frost ({0.1} damage/s)] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
@@ -100,7 +101,7 @@ export default defineCharacter({
       name: 'Blood Rage',
       role: 'Trades his guard for speed when wounded.',
       description:
-        '[dmg:Up to +{stats.flat.damageWhenHurt}%] as he loses health. Under {0.hpThreshold%} once: [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed], [dmg:{0.0.0.buff.stats.pct.armor}% armor and MR].',
+        'Deals [dmg:up to {stats.flat.damageWhenHurt}% more damage] as he loses health. Once under {0.hpThreshold%} health, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] but loses [dmg:{-0.0.0.buff.stats.pct.armor}% of his armor and magic resist].',
       stats: { flat: { damageWhenHurt: 75 } },
       triggers: [
         {

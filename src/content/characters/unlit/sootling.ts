@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'unlit_snuff',
       name: 'Snuff',
       description:
-        'She cuts her target for [dmg:{0.0}], then slips into stealth for [time:{1.0.durationSec}s].',
+        "Cuts her target for [dmg:{0.0}], then slips into stealth for [time:{1.0.durationSec}s] or until she attacks: enemies can't target her.",
       steps: [
         {
           target: {
@@ -135,7 +135,7 @@ export default defineCharacter({
       name: 'Smoke Step',
       role: 'A miss lets her vanish.',
       description:
-        '[shield:Dodges {stats.flat.dodgeChance%}] of attacks. Each dodge slips her into stealth for [time:{0.0.0.durationSec}s].',
+        "She [shield:dodges {stats.flat.dodgeChance%}] of basic attacks. Each dodge slips her into stealth for [time:{0.0.0.durationSec}s] or until she attacks: enemies can't target her.",
       stats: {
         flat: {
           dodgeChance: 0.07,

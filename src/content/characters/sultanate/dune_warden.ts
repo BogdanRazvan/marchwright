@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'sand_wall_dune_warden',
       name: 'Sand Wall',
       description:
-        'A wall of sand {0.0.width} cells wide in front of him for [time:{0.0}s]: shots across it hit the sand, and the shooter [stun:attacks {0.0.onBlock.0.buff.stats.pct.attackSpeed}% slower].',
+        'Raises a sand wall {0.0.width} cells wide in front of him for [time:{0.0}s]. It [shield:stops enemy ranged attacks], not skills, and the shooter [weak:attacks {-0.0.onBlock.0.buff.stats.pct.attackSpeed}% slower] for [time:{0.0.onBlock.0}s].',
       steps: [
         {
           target: { kind: 'self' },
@@ -108,7 +108,7 @@ export default defineCharacter({
       name: 'Shifting Sands',
       role: 'Holds the front, and sinks away from the worst of it.',
       description:
-        'Every {0.everyN}rd attack he takes, he sinks into the sand: [shield:untouchable] for [time:{0.0.0}s].',
+        'Every {0.everyN}rd attack he takes, he sinks into the sand for [time:{0.0.0}s]: enemies [shield:cannot target or hurt him].',
       triggers: [
         {
           trigger: 'onDamaged',

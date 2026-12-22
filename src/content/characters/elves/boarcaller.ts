@@ -75,7 +75,7 @@ export default defineCharacter({
       id: 'loose_the_boars',
       name: 'Loose the Boars',
       description:
-        '[dmg:{0.0}]. The boars hit [buff:{1.0.buff.stats.pct.attackDamage}% harder] for [time:{1.0}s].',
+        'Shoots his target for [dmg:{0.0}]. All allied summons, boars included, hit [buff:{1.0.buff.stats.pct.attackDamage}% harder] for [time:{1.0}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -107,7 +107,8 @@ export default defineCharacter({
       id: 'tusk_and_thorn',
       name: 'Tusk and Thorn',
       role: 'Two boars hold the line ahead of the bow.',
-      description: 'Starts each fight with {0.0.0} wild boars. They do not come back.',
+      description:
+        'Starts each fight with {0.0.0} wild boars that fight for him. Dead boars do not come back.',
       triggers: [
         {
           trigger: 'onBattleStart',

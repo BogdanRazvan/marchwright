@@ -75,8 +75,7 @@ export default defineCharacter({
     cast: {
       id: 'bind_djinn_lamp_keeper',
       name: 'Bind',
-      description:
-        'Binds a djinn to fight for him. With the djinn standing, he [heal:heals] it to full instead.',
+      description: 'Binds a djinn to fight for him. While it lives, he [heal:heals it to full] instead.',
       steps: [
         {
           target: { kind: 'self' },
@@ -97,7 +96,7 @@ export default defineCharacter({
       name: 'Three Wishes',
       role: 'Each spell grants the next wish: haste, a shield, a blow.',
       description:
-        'Each cast, a wish in turn: [buff:haste], a [shield:shield of {1.0.0}] or [magic:{2.0.0}] on his target. Each makes his djinn [buff:{0.0.1.buff.stats.pct.attackDamage}% stronger].',
+        'Casts grant wishes in turn: [buff:djinn haste], a [shield:djinn shield of {1.0.0.amount.pct.value}% health], or [magic:{2.0.0}] to his target. Each makes his djinn hit [buff:{0.0.1.buff.stats.pct.attackDamage}% harder].',
       triggers: [
         {
           trigger: 'onCast',

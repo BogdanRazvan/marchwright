@@ -11,7 +11,7 @@ export const moonstalk: AbilityDef = {
   id: 'moonstalk',
   name: 'Moonstalk',
   description:
-    'He vanishes for [time:{0.0.durationSec}s] and falls on the enemy with the least health: [dmg:{1.1}], and it takes {1.2.buff.stats.pct.damageTakenMult}% more damage from everyone for [time:{1.2.buff.durationSec}s].',
+    'Vanishes for [time:{0.0.durationSec}s] or until he attacks. He leaps at the enemy with the least health for [dmg:{1.1}]; it takes {1.2.buff.stats.pct.damageTakenMult}% more damage for [time:{1.2.buff.durationSec}s].',
   steps: [
     { target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 1.5 }] },
     {
@@ -42,7 +42,7 @@ export const gorge: AbilityDef = {
   id: 'gorge',
   name: 'Gorge',
   description:
-    'Bites his target for [dmg:{0.1}] and [heal:heals {1.0.amount.pct.value}%] of what it dealt. If it dies within [time:{0.0.buff.durationSec}s], he grows for the rest of the fight.',
+    'Bites his target for [dmg:{0.1}] and [heal:heals for {1.0.amount.pct.value}%] of the damage dealt. If it dies within [time:{0.0.buff.durationSec}s], he gains max HP for the rest of the fight.',
   steps: [
     {
       target: { kind: 'currentTarget' },
@@ -67,7 +67,7 @@ export const hamstring: AbilityDef = {
   id: 'hamstring',
   name: 'Hamstring',
   description:
-    'Leaps on the most hurt enemy: [dmg:{0.2}], rooted for [time:{0.1.durationSec}s], and it is bitten again for [dmg:{1.0}] per other Moonbound beside it.',
+    "Leaps at the most hurt enemy for [dmg:{0.2}], plus [dmg:{1.0}] for each other Moonbound ally next to it. It can't move for [time:{0.1.durationSec}s].",
   steps: [
     {
       target: { kind: 'lowest', team: 'enemies', by: 'hpPct' },
@@ -100,7 +100,7 @@ export const bloodHowl: AbilityDef = {
   id: 'blood_howl',
   name: 'Blood Howl',
   description:
-    'Allies within {0.target.radius} cells [buff:steal {0.0.buff.stats.flat.lifeSteal}% of their damage as health] and attack [buff:{0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.buff.durationSec}s]; enemies next to her freeze in terror for [time:{1.0.durationSec}s].',
+    'Allies within {0.target.radius} cells attack [buff:{0.0.buff.stats.pct.attackSpeed}% faster] and [heal:heal for {0.0.buff.stats.flat.lifeSteal}%] of the damage their attacks deal for [time:{0.0.buff.durationSec}s]. Enemies next to her are [stun:stunned for {1.0.durationSec}s].',
   steps: [
     {
       target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
@@ -128,7 +128,7 @@ export const maul: AbilityDef = {
   id: 'maul',
   name: 'Maul',
   description:
-    'Grabs his target and trades places with it, dragging it into his side: [dmg:{0.1}] and stunned for [time:{0.2.durationSec}s].',
+    'Grabs his target and swaps places with it (bosses stay put). It takes [dmg:{0.1}] and is [stun:stunned for {0.2.durationSec}s].',
   steps: [
     {
       target: { kind: 'currentTarget' },
@@ -150,7 +150,7 @@ export const alphasRoar: AbilityDef = {
   id: 'alphas_roar',
   name: "Alpha's Roar",
   description:
-    "Every Moonbound's next {0.0.buff.charges} hits bite again for [dmg:{0.0.buff.triggers.0.steps.0.effects.0}] and [heal:heal {0.0.buff.triggers.0.steps.1.effects.0.amount.pct.value}%] of it; enemies next to him are cowed, {1.0.buff.stats.pct.armor}% armor, for [time:{1.0.buff.durationSec}s].",
+    'For [time:{0.0.buff.durationSec}s], the next {0.0.buff.charges} hits of each Moonbound ally add [dmg:{0.0.buff.triggers.0.steps.0.effects.0}] and [heal:heal it for {0.0.buff.triggers.0.steps.1.effects.0.amount.pct.value}%] of that. Enemies next to him have [weak:{-1.0.buff.stats.pct.armor}% less armor] for [time:{1.0.buff.durationSec}s].',
   steps: [
     {
       target: { kind: 'all', team: 'allies', faction: 'moonbound' },

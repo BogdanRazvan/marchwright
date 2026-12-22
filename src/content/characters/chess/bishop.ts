@@ -93,7 +93,7 @@ export default defineCharacter({
       id: 'diagonal',
       name: 'Diagonal',
       description:
-        'A beam along both diagonals through his target: [magic:{0.0}] to each enemy on them, and each ally on them heals [heal:{1.0}].',
+        'Beams cross on both diagonals through his target. Enemies on them take [magic:{0.0}], and allies on them heal [heal:{1.0.amount.pct.value}% of max HP].',
       steps: [
         {
           target: {
@@ -137,7 +137,7 @@ export default defineCharacter({
       name: 'Benediction',
       role: 'He blesses whoever stands nearest the edge.',
       description:
-        'Each time he casts, the most hurt ally takes a [shield:{0.0.0} shield] for [time:{0.0.0.durationSec}s].',
+        'Each time he casts, the most hurt ally (himself included) gains a [shield:shield of {0.0.0.amount.pct.value}% of max HP] for [time:{0.0.0.durationSec}s].',
       piece: {
         kind: 'bishop',
       },

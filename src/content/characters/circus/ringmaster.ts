@@ -95,7 +95,8 @@ export default defineCharacter({
     cast: {
       id: 'change_of_act',
       name: 'Change of Act',
-      description: 'The foe farthest back swaps with your front fighter: [magic:{0.1}], [stun:{0.2}s stun].',
+      description:
+        'The farthest enemy swaps places with your ally closest to the enemy, takes [magic:{0.1}] and is [stun:stunned for {0.2}s].',
       steps: [
         {
           target: {
@@ -128,7 +129,7 @@ export default defineCharacter({
       id: 'encore',
       name: 'Encore',
       role: 'Keeps the show going.',
-      description: 'Every {0.everyN}rd skill his side casts, the caster gets {0.0.0} mana back.',
+      description: 'Every {0.everyN}rd skill your team casts, the caster gets [buff:{0.0.0} mana] back.',
       triggers: [
         {
           trigger: 'onTeamCast',

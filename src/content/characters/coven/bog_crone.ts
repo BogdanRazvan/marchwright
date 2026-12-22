@@ -76,7 +76,8 @@ export default defineCharacter({
     cast: {
       id: 'mire',
       name: 'Mire',
-      description: 'Roots every enemy next to her in the bog for [time:{0.0}s].',
+      description:
+        'Roots every enemy next to her for [time:{0.0}s]. Rooted enemies cannot move but can still attack.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -89,7 +90,7 @@ export default defineCharacter({
       name: 'Old Bones',
       role: 'Holds the front; the more an attacker is cursed, the softer its blows.',
       description:
-        'A hexed enemy deals her [shield:{stats.flat.hexGuardPct}% less] damage for each [hex:hex stack] it carries.',
+        'She takes [shield:{stats.flat.hexGuardPct}% less damage] from a hexed enemy for each [hex:hex stack] on it.',
       stats: { flat: { hexGuardPct: 5 } },
     },
   },

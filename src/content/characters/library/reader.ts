@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'the_end',
       name: 'The End',
       description:
-        'Every ally heals [heal:{0.0}]; every enemy takes [magic:{1.0}], and one under {1.0.executeBelowPct}% health dies.',
+        'Heals every ally for [heal:{0.0.amount.pct.value}% of its max HP]. Every enemy takes [magic:{1.0}], and any already under {1.0.executeBelowPct}% health (not a boss) dies.',
       steps: [
         {
           target: {

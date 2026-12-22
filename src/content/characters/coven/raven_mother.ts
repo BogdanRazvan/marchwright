@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'scatter_crows_raven_mother',
       name: 'Scatter Crows',
       description:
-        'Crows peck the {0.target.max} nearest enemies: [magic:{0.0}] each, {0.0.vsHexedMult}× on one already hexed.',
+        'Sends crows at the {0.target.max} nearest enemies, dealing [magic:{0.0}] to each. An enemy that is already hexed takes [magic:{0.0.vsHexedMult} times as much].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 12, team: 'enemies', max: 4 },
@@ -99,7 +99,7 @@ export default defineCharacter({
       name: 'Carrion Eye',
       role: 'A marksman whose darts grow deadlier on the cursed. Kills send ravens on.',
       description:
-        'Her attacks deal [dmg:{stats.flat.perHexStackPct}% more] for each [hex:hex stack] on the target. Each enemy she kills sends a raven at the next nearest: [magic:{triggers.0.steps.0.effects.0}].',
+        'Her basic attacks deal [dmg:{stats.flat.perHexStackPct}% more damage] for each [hex:hex stack] on the target. When she kills, a raven hits the nearest enemy for [magic:{triggers.0.steps.0.effects.0}].',
       stats: { flat: { perHexStackPct: 4 } },
       triggers: [
         {

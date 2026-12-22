@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'sky_dive_sky_lancer',
       name: 'Sky Dive',
       description:
-        'Dives on the enemy with the most mana: [dmg:{0.1}], and it loses all its mana, [stun:stunned] [time:{0.3}s].',
+        'Dives on the enemy with the most mana for [dmg:{0.1}], drains up to {0.2.amount} of its mana and [stun:stuns it for {0.3}s].',
       steps: [
         {
           target: {
@@ -140,7 +140,7 @@ export default defineCharacter({
       name: 'Wyrm Bond',
       role: 'Flies with the dragon.',
       description:
-        'When the egg hatches his mana fills, and for the rest of the fight he attacks [buff:{0.0.1.buff.stats.pct.attackSpeed}% faster].',
+        'When the egg hatches, his mana fills and he attacks [buff:{0.0.1.buff.stats.pct.attackSpeed}% faster] for the rest of the fight.',
       triggers: [
         {
           trigger: 'onEggHatch',

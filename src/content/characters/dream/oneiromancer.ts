@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'lull_oneiromancer',
       name: 'Lull',
       description:
-        'Her target takes [magic:{0.0}] and falls asleep for [time:{0.1.durationSec}s]: into the Dream, where only Dreamwalkers and sleepers reach it.',
+        "Her target takes [magic:{0.0}] and falls asleep for [time:{0.1.durationSec}s]. It can't act, and only Dreamwalkers and area attacks can hit it.",
       steps: [
         {
           target: {
@@ -127,7 +127,7 @@ export default defineCharacter({
       name: 'Heavy Eyes',
       role: 'Her voice makes the eyelids heavy.',
       description:
-        'Each hit makes her target drowsy: [buff:{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.0.buff.durationSec}s], up to {0.0.0.buff.maxStacks} times.',
+        'Each hit makes her target drowsy: [weak:{-0.0.0.buff.stats.pct.attackSpeed}% less attack speed] for [time:{0.0.0.buff.durationSec}s], up to {0.0.0.buff.maxStacks} times at once.',
       dreamer: {
         seesBoth: true,
       },

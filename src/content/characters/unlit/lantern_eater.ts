@@ -94,7 +94,7 @@ export default defineCharacter({
       id: 'unlit_swallow_light',
       name: 'Swallow Light',
       description:
-        'He swallows the light for a [shield:{0.0}] for [time:{0.0.durationSec}s] and draws every enemy within 2 cells to him for [time:{1.0.durationSec}s].',
+        'Swallows the light and gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. Enemies within {1.target.radius} cells must attack him for [time:{1.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -134,7 +134,7 @@ export default defineCharacter({
       name: 'Dim Shell',
       role: 'He wears the dark as a shell.',
       description:
-        'At the start of battle he wears a [shield:{0.0.0}] shield for [time:{0.0.0.durationSec}s].',
+        'At the start of the fight he gains a [shield:shield of {0.0.0}] for [time:{0.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onBattleStart',

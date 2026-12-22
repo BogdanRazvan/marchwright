@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'rivet_thane',
       name: 'Great Rivet',
       description:
-        'Hammers a [shield:{0.0} shield] for [time:{0.0.durationSec}s] onto himself and every ally beside him.',
+        'Hammers a [shield:{0.0} shield] onto himself and every ally next to him for [time:{0.0.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'allies' },
@@ -90,7 +90,7 @@ export default defineCharacter({
       name: 'Shrapnel',
       role: 'His shields bite back when they break.',
       description:
-        'When a shield he made breaks, it bursts: [dmg:{onShieldBreak.0.effects.0} damage] to enemies around the unit that wore it and [stun:stuns them for {onShieldBreak.0.effects.1}s].',
+        'When damage breaks a shield he made, it bursts for [dmg:{onShieldBreak.0.effects.0} damage] to enemies next to the unit that wore it and [stun:stuns them for {onShieldBreak.0.effects.1}s].',
       onShieldBreak: [
         {
           target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },

@@ -86,7 +86,8 @@ export default defineCharacter({
     cast: {
       id: 'winter_cleave',
       name: 'Winter Cleave',
-      description: 'Enemies within {0.target.radius}: [dmg:{0.0} damage], [frost:frost {0.1}/s].',
+      description:
+        'Strikes enemies next to him for [dmg:{0.0} damage] and gives them [frost:frost ({0.1} damage/s)] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -99,7 +100,7 @@ export default defineCharacter({
       name: 'The Long Winter',
       role: 'Grows deadlier as he bleeds, and hardens into ice when brought low.',
       description:
-        '[dmg:Up to +{stats.flat.damageWhenHurt}% damage] as he loses health. Under {0.hpThreshold%} once: [buff:+{0.0.0.buff.stats.pct.armor}% armor and MR].',
+        'His attacks deal [dmg:up to {stats.flat.damageWhenHurt}% more damage] as he loses health. Once under {0.hpThreshold%} health, he gains [buff:+{0.0.0.buff.stats.pct.armor}% armor and magic resist].',
       stats: { flat: { damageWhenHurt: 50 } },
       triggers: [
         {

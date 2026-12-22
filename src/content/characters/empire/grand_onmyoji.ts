@@ -81,7 +81,7 @@ export default defineCharacter({
       id: 'five_point_seal',
       name: 'Five-Point Seal',
       description:
-        'Enemies within {0.target.radius} of his target: [magic:{0.0} magic damage], [stun:stun {0.1}s].',
+        'Strikes his target and enemies next to it for [magic:{0.0} magic damage] and [stun:stuns them for {0.1}s].',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },

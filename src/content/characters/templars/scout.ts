@@ -86,7 +86,8 @@ export default defineCharacter({
       id: 'harry',
       name: 'Harry',
       role: 'Rides down the archers and ties them up.',
-      description: 'Goes for the nearest ranged enemy; each hit [stun:taunts 1.5s] and adds [frost:frost].',
+      description:
+        'Goes for the nearest ranged enemy first. His attacks [stun:taunt] the enemy they hit for [time:{0.0.0}s] and add [frost:frost ({1.0.0} damage/s)].',
       triggers: [
         {
           trigger: 'onAttackHit',

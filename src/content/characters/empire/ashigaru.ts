@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'shove',
       name: 'Shove',
       description:
-        '[dmg:{0.0} damage], steps back to {0.1} cells; the target lets go of the ally it was fighting.',
+        'Strikes his target for [dmg:{0.0} damage], then steps back to {0.1} cells away. If it was attacking an ally, it stops and picks a new target.',
       steps: [
         {
           target: {
@@ -106,7 +106,8 @@ export default defineCharacter({
       id: 'yari_reach',
       name: 'Yari Reach',
       role: 'Strikes from a step away.',
-      description: 'Strikes from 2 cells away; [dmg:+{stats.flat.reachBonus}% damage] at that range.',
+      description:
+        'Can attack from 2 cells away, and deals [dmg:{stats.flat.reachBonus}% more damage] at that distance.',
       stats: {
         flat: {
           reachBonus: 60,

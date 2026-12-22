@@ -91,7 +91,8 @@ export default defineCharacter({
     cast: {
       id: 'run_them_down',
       name: 'Run Them Down',
-      description: 'Rides through the line: [dmg:{0.0}] each, lands by the farthest foe.',
+      description:
+        'Rides through the target, hitting each enemy in line for [dmg:{0.0}], then leaps to the farthest enemy.',
       steps: [
         {
           target: {
@@ -129,7 +130,7 @@ export default defineCharacter({
       name: 'Pack Hunt',
       role: 'Goes for the enemy another of your units is already fighting.',
       description:
-        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy standing next to one of your other units.',
+        'Deals [dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy that has another of your fighters next to it.',
       stats: {
         flat: {
           vsEngagedPct: 25,

@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'sunflare_high_priestess',
       name: 'Sunflare',
       description:
-        "Two rays, through her target and along the most hurt enemy's row: [magic:{0.0}], {0.1.stacks} [burn:burns of {0.1}/s], [stun:blind]. An ally [heal:heals {1.0}].",
+        "Rays hit her target's line and the most hurt enemy's row: [magic:{0.0}], [burn:{0.1.stacks} burns of {0.1}/s], [weak:{0.2.buff.stats.flat.missChance%} misses] for [time:{0.2}s]. The most hurt ally [heal:heals {1.0.amount.pct.value}%].",
       steps: [
         {
           target: { kind: 'line', team: 'enemies' },

@@ -78,7 +78,7 @@ export default defineCharacter({
     cast: {
       id: 'arrow_rain',
       name: 'Arrow Rain',
-      description: '[dmg:{0.0} damage] to his target and everyone around it.',
+      description: 'Rains arrows on his target and enemies next to it for [dmg:{0.0} damage] each.',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
@@ -91,7 +91,7 @@ export default defineCharacter({
       name: 'Long Draw',
       role: 'Picks off the back line from across the field; weak up close.',
       description:
-        '[dmg:+{stats.flat.damagePerCell}% damage] per cell to the target; shoots the farthest enemy. Up close: [dmg:{stats.flat.adjacentDamageBonus}% damage].',
+        'Shoots the farthest enemy in range. He deals [dmg:{stats.flat.damagePerCell}% more damage] per cell of distance, but {-stats.flat.adjacentDamageBonus}% less to enemies next to him.',
       stats: {
         flat: {
           damagePerCell: 5,

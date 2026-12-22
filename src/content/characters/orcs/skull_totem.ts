@@ -82,7 +82,7 @@ export default defineCharacter({
     cast: {
       id: 'skull_totem_idle',
       name: 'Totem',
-      description: 'Never moves, casts nothing.',
+      description: 'It never moves or attacks, and it has no skill to cast.',
       steps: [
         {
           target: {
@@ -104,7 +104,7 @@ export default defineCharacter({
       name: 'Blood Totem',
       role: 'Blood spilled near it feeds the horde twice.',
       description:
-        'Never moves or attacks. A unit dies within {triggers.0.within} cells of it: every orc gains [buff:another rage stack]. Every [time:{triggers.2.intervalSec}s] it [heal:heals allies within {2.0.target.radius} for {2.0.0}].',
+        'When a unit dies within {triggers.0.within} cells, friend or foe, every orc gains [buff:another rage stack]. Every [time:{triggers.2.intervalSec}s] it [heal:heals allies within {2.0.target.radius} cells for {2.0.0}].',
       triggers: [
         {
           trigger: 'onAllyDeath',

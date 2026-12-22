@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'bramble_crushing_vines_2',
       name: 'Crushing Vines',
       description:
-        'Vines [shield:shield him for {0.0}] for [time:{0.0.durationSec}s]; they crush enemies within 1 cell for [dmg:{1.0}] and root them for [time:{1.1.durationSec}s].',
+        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. Vines crush enemies next to him for [dmg:{1.0}] and root them for [time:{1.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -146,7 +146,7 @@ export default defineCharacter({
       name: 'The Thicket',
       role: 'The hedge bites whatever walks close.',
       description:
-        'Every [time:{0.intervalSec}s] enemies within 1 cell take [dmg:{0.0.0}] and bleed for {0.0.1.dps.pct.value}% of his attack a second for [time:{ailment.bleed.durationSec}s].',
+        'Every [time:{0.intervalSec}s] enemies next to him take [dmg:{0.0.0}] and bleed for {0.0.1.dps} a second for [time:{0.0.1.durationSec}s].',
       triggers: [
         {
           trigger: 'onInterval',

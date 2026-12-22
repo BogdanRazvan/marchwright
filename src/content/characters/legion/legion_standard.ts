@@ -81,7 +81,7 @@ export default defineCharacter({
     cast: {
       id: 'legion_standard_idle',
       name: 'Standard',
-      description: 'Never moves, casts nothing.',
+      description: 'It never moves or attacks, and it has no skill to cast.',
       steps: [
         {
           target: {
@@ -103,7 +103,7 @@ export default defineCharacter({
       name: 'Standard',
       role: 'A standard the line forms around.',
       description:
-        'Never moves or attacks. Every [time:{triggers.0.intervalSec}s], allies within {0.0.target.radius} attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster]; it counts as an ally in the shield wall.',
+        'Allies within {0.0.target.radius} cells attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster]. It counts as an ally for Shield Wall.',
       triggers: [
         {
           trigger: 'onInterval',

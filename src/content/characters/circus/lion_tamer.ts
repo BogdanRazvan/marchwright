@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'whip_crack',
       name: 'Whip Crack',
       description:
-        'Calls his lion if down; it pounces on his target: [dmg:{1.0.effects.0}] and a [stun:{1.0.effects.1}s stun].',
+        'Calls a lion if he has none. The lion leaps at his target for [dmg:{1.0.effects.0.amount.pct.value}% of its attack damage] and [stun:stuns it for {1.0.effects.1}s].',
       steps: [
         {
           target: {
@@ -145,7 +145,7 @@ export default defineCharacter({
       id: 'into_the_ring',
       name: 'Into the Ring',
       role: 'Never walks in alone.',
-      description: 'Brings his lion into every fight.',
+      description: 'Starts every fight with his lion next to him.',
       triggers: [
         {
           trigger: 'onBattleStart',

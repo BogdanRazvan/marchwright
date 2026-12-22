@@ -79,7 +79,8 @@ export default defineCharacter({
     cast: {
       id: 'judgement_champion',
       name: 'Judgement',
-      description: '[magic:{0.0} magic damage]; grows with what he took for allies.',
+      description:
+        'Strikes his target for [magic:{0.0.amount.flat} magic damage], plus [magic:{0.0.amount.pct.value}% of the damage] he has taken for allies this fight.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -98,7 +99,7 @@ export default defineCharacter({
       name: "Martyr's Oath",
       role: 'Takes part of every blow aimed at the allies beside him.',
       description:
-        'Takes [shield:{oath.share%}] of hits on allies within {oath.radius}. Once, at {oath.lastStand.atPct%} health: [shield:untouchable {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of what he took.',
+        'Takes [shield:{oath.share%}] of the damage to allies next to him. Once a fight, at {oath.lastStand.atPct%} health, he is [shield:untouchable for {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of what he took.',
       oath: {
         share: 0.4,
         radius: 1,

@@ -74,7 +74,7 @@ export default defineCharacter({
       id: 'overload',
       name: 'Overload',
       description:
-        'A huge shot at the biggest crowd: [dmg:{0.0.effects.0}] in a 3×3, and everyone hit is thrown {0.0.effects.1} cells outward.',
+        'Shells the biggest crowd: enemies in a 3×3 take [dmg:{0.0.effects.0}] and are thrown {0.0.effects.1} cells outward.',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 0, team: 'enemies' },
@@ -101,7 +101,7 @@ export default defineCharacter({
       name: 'Big Bertha',
       role: "Fires along with the dwarves' cannon.",
       description:
-        'When your dwarf cannon fires, he fires too: [dmg:{0.0.0.effects.0}] to everyone in a 3×3. With no cannon, every [time:{1.intervalSec}s].',
+        'When your cannon fires, he shells its target too: [dmg:{0.0.0.effects.0}] to enemies in a 3×3. With no cannon, he shells a random enemy every [time:{1.intervalSec}s].',
       triggers: [
         {
           trigger: 'onCannonFire',

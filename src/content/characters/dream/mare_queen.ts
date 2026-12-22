@@ -97,8 +97,7 @@ export default defineCharacter({
     cast: {
       id: 'night_ride_mare_queen',
       name: 'Night Ride',
-      description:
-        'She strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s].',
+      description: 'Strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

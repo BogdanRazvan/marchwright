@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'sand_volley_horse_lord',
       name: 'Sand Volley',
       description:
-        'Blinding arrows at the target and every enemy beside it: [dmg:{0.0}] each, and they [stun:miss {0.1.buff.stats.flat.missChance%} more] for [time:{0.1.buff.durationSec}s].',
+        'Shoots his target and every enemy next to it for [dmg:{0.0}] each. They [weak:miss {0.1.buff.stats.flat.missChance%} of their attacks] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },
@@ -106,7 +106,7 @@ export default defineCharacter({
       name: 'Hit and Run',
       role: 'Shoots and falls back, never where the enemy runs to.',
       description:
-        'Every {0.everyN}rd hit he rides back until {0.0.0} cells from his target, and [dmg:looses a free shot] as he goes.',
+        'Every {0.everyN}rd hit, he rides back until he is {0.0.0} cells from his target and [dmg:shoots it once more] for free.',
       triggers: [
         {
           trigger: 'onAttackHit',

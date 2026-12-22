@@ -95,7 +95,7 @@ export default defineCharacter({
       id: 'paper_worm',
       name: 'Paper Worm',
       description:
-        'Folds a paper worm that eats enemy buffs ({0.0.count} a cast), at most {0.0.max} at once; with that many out, each gets a [shield:{0.0.full.0} shield].',
+        'Folds {0.0.count} paper worm to fight for him and steal enemy buffs. If he already has {0.0.max}, it gets a [shield:shield worth {0.0.full.0.amount.pct.value}% of its max HP] for [time:{0.0.full.0.durationSec}s] instead.',
       steps: [
         {
           target: {
@@ -128,7 +128,7 @@ export default defineCharacter({
       id: 'bookmark',
       name: 'Bookmark',
       role: 'He never loses his place.',
-      description: 'Each of his worms that falls gives him {0.0.0} mana.',
+      description: 'When one of his paper worms dies, he gains {0.0.0} mana.',
       triggers: [
         {
           trigger: 'onSummonDeath',

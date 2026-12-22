@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'swift_volley_stormbow',
       name: 'Four on the String',
       description:
-        'Four extra arrows at once, each a [dmg:basic attack]. They fly on and hit the enemy behind too.',
+        'Shoots four extra arrows at once at her target, each hitting as a [dmg:basic attack]. They fly on and also hit the first enemy behind it.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -106,7 +106,7 @@ export default defineCharacter({
       name: 'Splitting Storm',
       role: 'At full speed, every third shot splits.',
       description:
-        'Attacks in a row on one enemy: [buff:+{stats.flat.rampAttackSpeed}% attack speed], up to [buff:{stats.flat.rampCap}%]. At full speed, every {0.everyN}rd hit also strikes {0.0.target.count} nearby enemies: [dmg:{0.0.0}].',
+        'Attacks in a row on an enemy give [buff:+{stats.flat.rampAttackSpeed}% attack speed], up to [buff:{stats.flat.rampCap}%]. At full speed, every {0.everyN}rd hit also hits the {0.0.target.count} nearest enemies for [dmg:{0.0.0}].',
       stats: { flat: { rampAttackSpeed: 5, rampCap: 35 } },
       triggers: [
         {

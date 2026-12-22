@@ -78,7 +78,7 @@ export default defineCharacter({
     cast: {
       id: 'swift_volley',
       name: 'Four on the String',
-      description: 'Four extra arrows at once, each hitting as a [dmg:basic attack].',
+      description: 'Shoots four extra arrows at once at her target, each hitting as a [dmg:basic attack].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -96,7 +96,7 @@ export default defineCharacter({
       name: 'Hunting Rhythm',
       role: 'Shoots faster and faster at one prey.',
       description:
-        'Each attack in a row on one enemy: [buff:+{stats.flat.rampAttackSpeed}% attack speed], up to [buff:{stats.flat.rampCap}%].',
+        'Each attack in a row on one enemy gives [buff:+{stats.flat.rampAttackSpeed}% attack speed], up to [buff:{stats.flat.rampCap}%]. A new target resets it.',
       stats: { flat: { rampAttackSpeed: 5, rampCap: 35 } },
     },
   },

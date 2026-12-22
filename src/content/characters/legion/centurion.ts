@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'hold_the_line',
       name: 'Hold the Line',
       description:
-        'Swaps with the most hurt ally beside him, then blocks the next {1.0} attacks aimed at him.',
+        'Swaps places with the most hurt ally next to him, unless he is worse hurt. Then he [shield:blocks the next {1.0} basic attacks] on him.',
       steps: [
         {
           target: {
@@ -131,7 +131,8 @@ export default defineCharacter({
       id: 'vine_staff',
       name: 'Vine Staff',
       role: 'The men beside him fight harder under his eye.',
-      description: 'Allies next to him deal [buff:{0.0.0.buff.stats.pct.attackDamage}% more] attack damage.',
+      description:
+        'He and allies next to him have [buff:{0.0.0.buff.stats.pct.attackDamage}% more attack damage].',
       triggers: [
         {
           trigger: 'onInterval',

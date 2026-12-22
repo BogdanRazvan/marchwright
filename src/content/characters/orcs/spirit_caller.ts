@@ -104,7 +104,7 @@ export default defineCharacter({
       id: 'blood_totem_spirit_caller',
       name: 'Blood Totem',
       description:
-        'Plants a totem: deaths near it feed every orc twice, and it heals those near; one already up [heal:heals {0.0.full.0}].',
+        'Plants a totem that [heal:heals] allies near it; deaths near it give every orc [buff:another rage stack]. If hers stands, [heal:heals it by {0.0.full.0.amount.pct.value}%].',
       steps: [
         {
           target: {
@@ -137,7 +137,7 @@ export default defineCharacter({
       name: 'Dark Tithe',
       role: 'Every death is an offering.',
       description:
-        'Any unit dies: [buff:the caster gains {0.0.0} mana]. Her totem breaks: every orc gains [buff:{2.0.0.buff.stacks} rage stacks].',
+        'When any other unit dies, friend or foe, she gains [buff:{0.0.0} mana]. When her totem breaks, every orc gains [buff:{2.0.0.buff.stacks} rage stacks].',
       triggers: [
         {
           trigger: 'onAllyDeath',

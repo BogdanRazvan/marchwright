@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'sand_volley',
       name: 'Sand Volley',
       description:
-        '{0.target.count} arrows at enemies in reach: [dmg:{0.0}] each, and they [stun:miss {0.1.buff.stats.flat.missChance%} more] for [time:{0.1.buff.durationSec}s].',
+        'Shoots up to {0.target.count} random enemies in reach for [dmg:{0.0}] each. They [weak:miss {0.1.buff.stats.flat.missChance%} of their attacks] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3, reachable: true },
@@ -105,7 +105,7 @@ export default defineCharacter({
       name: 'Hit and Run',
       role: 'Shoots, then rides somewhere new, never where the enemy runs to.',
       description:
-        'Every {0.everyN}rd hit he rides to a random spot still in range of his target, shooting as he goes.',
+        'Every {0.everyN}rd hit, he rides to a random spot still in range of his target, but never next to it, and shoots as he goes.',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'poison_cloud',
       name: 'Poison Cloud',
       description:
-        'Enemies within {0.target.radius} of his target: [poison:poison {0.0}/s] for [time:{0.0.durationSec}s], slowed.',
+        '[poison:Poisons] his target and enemies next to it for [poison:{0.0} damage/s] for [time:{0.0.durationSec}s]. The poison also slows them slightly.',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
@@ -90,7 +90,8 @@ export default defineCharacter({
       id: 'grasping_vines',
       name: 'Grasping Vines',
       role: 'Roots enemies in place with his blows.',
-      description: 'Attacks have a {0.chance%} chance to [stun:root {0.0.0}s].',
+      description:
+        'His attacks have a {0.chance%} chance to [stun:root] the enemy for [time:{0.0.0}s], so it cannot move.',
       triggers: [
         {
           trigger: 'onAttackHit',

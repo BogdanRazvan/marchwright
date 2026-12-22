@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'clockwork_grand',
       name: 'Clockwork Battery',
       description:
-        'Builds {0.0} turrets, at most {0.0.max} at once. With {0.0.max} standing, [heal:repairs] them all instead.',
+        'Builds {0.0} turrets, but never has more than {0.0.max}. With {0.0.max} standing, he [heal:repairs them to full] instead.',
       steps: [
         {
           target: { kind: 'self' },
@@ -99,7 +99,7 @@ export default defineCharacter({
       name: 'Spare Parts',
       role: 'Builds machines to fight and to be shot at.',
       description:
-        'When one of his machines breaks he gains [buff:{0.0.0} mana], and it bursts: [dmg:{0.1.0} damage] to enemies beside it.',
+        'When one of his turrets is destroyed, he gains [buff:{0.0.0} mana] and it bursts for [dmg:{0.1.0} damage] to enemies next to it.',
       triggers: [
         {
           trigger: 'onSummonDeath',

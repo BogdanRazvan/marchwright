@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'rope_of_heaven',
       name: 'Rope of Heaven',
       description:
-        'Enemies within {0.target.radius} [stun:taunted {0.0}s]; [buff:+{1.0.buff.stats.pct.armor}% armor and MR] for [time:{1.0}s].',
+        '[stun:Taunts] enemies within {0.target.radius} cells for [time:{0.0}s] and gains [buff:+{1.0.buff.stats.pct.armor}% armor and magic resist] for [time:{1.0}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
@@ -105,7 +105,7 @@ export default defineCharacter({
       name: 'Shiko',
       role: 'Stamps the ground and slows the foes around him.',
       description:
-        'Every {0.intervalSec}s: adjacent enemies take [dmg:{0.0.0}] and [weak:{0.0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.1}s].',
+        'Every {0.intervalSec}s, enemies next to him take [dmg:{0.0.0} damage] and attack [weak:{-0.0.1.buff.stats.pct.attackSpeed}% slower] for [time:{0.0.1}s].',
       triggers: [
         {
           trigger: 'onInterval',

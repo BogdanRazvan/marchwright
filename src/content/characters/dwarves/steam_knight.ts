@@ -65,7 +65,7 @@ export default defineCharacter({
       id: 'piston_punch',
       name: 'Piston Punch',
       description:
-        'Punches his target [dmg:{0.0}] up to {0.1} cells back. If it slams into another enemy, both take [dmg:{0.1.slam.0}] and are [stun:stunned {0.1.slam.1}s].',
+        'Punches his target up to {0.1} cells back for [dmg:{0.0}]. If it slams into another enemy, both take [dmg:{0.1.slam.0} damage] and are [stun:stunned for {0.1.slam.1}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'eject',
       name: 'Eject',
       role: 'Has to be beaten twice.',
-      description: 'When his machine breaks, the dwarf leaps out and fights on with a wrench, much weaker.',
+      description: 'When his machine is destroyed, he leaps out and fights on with a wrench, much weaker.',
       eject: { unit: 'steam_pilot' },
     },
   },

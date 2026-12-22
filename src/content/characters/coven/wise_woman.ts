@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'wither_wise_woman',
       name: 'Wither',
       description:
-        'A curse on the most hexed enemy in reach and one enemy beside it: [magic:{0.0}], and its attacks [weak:deal {-0.1.buff.stats.pct.attackDamage}% less] for [time:{0.1.buff.durationSec}s].',
+        'Curses the most hexed enemy in reach and one enemy next to it: each takes [magic:{0.0}] and has [weak:{-0.1.buff.stats.pct.attackDamage}% less attack damage] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'mostHexed' },
@@ -125,7 +125,7 @@ export default defineCharacter({
       name: 'Bitter Eye',
       role: 'Hunts the most cursed enemy, and every burst she sets up fills her mana.',
       description:
-        'Wither strikes the enemy in reach with the most [hex:hex stacks]. When an enemy she hexed bursts, she gains {triggers.0.steps.0.effects.0} mana.',
+        'Wither picks the enemy in reach with the most [hex:hex stacks]. If none is hexed, it picks her target. When her hex makes an enemy burst, she gains [buff:{triggers.0.steps.0.effects.0} mana].',
       triggers: [
         {
           trigger: 'onHexBurst',

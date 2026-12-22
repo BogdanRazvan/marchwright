@@ -78,7 +78,8 @@ export default defineCharacter({
     cast: {
       id: 'blizzard_lord',
       name: 'Blizzard',
-      description: '[magic:{0.0} magic damage] to the densest 3×3 enemy group; [frost:frost {0.1}/s].',
+      description:
+        'Strikes the most crowded 3×3 group of enemies for [magic:{0.0} magic damage] and gives them [frost:frost ({0.1} damage/s)] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 1, team: 'enemies' },
@@ -94,7 +95,7 @@ export default defineCharacter({
       name: 'Fimbulwinter',
       role: 'The great winter: chills the enemy rows one by one, front to back.',
       description:
-        'Every [time:{0.intervalSec}s], the next enemy row (front to back) is given [frost:frost {0.0.0.chill}/s].',
+        'Every [time:{0.intervalSec}s], gives the next enemy row [frost:frost ({0.0.0.chill} damage/s)]. He goes row by row from front to back, then starts over.',
       triggers: [
         {
           trigger: 'onInterval',

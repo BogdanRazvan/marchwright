@@ -92,7 +92,7 @@ export default defineCharacter({
     cast: {
       id: 'moonlight',
       name: 'Moonlight',
-      description: 'Moonlight on the most hurt ally: [heal:heals {0.0}].',
+      description: 'Heals the most hurt ally for [heal:{0.0}].',
       steps: [
         {
           target: {
@@ -121,7 +121,7 @@ export default defineCharacter({
       name: 'Howl',
       role: 'Heals as a woman, rallies as a wolf.',
       description:
-        'Under {wolf.atPct}% she turns wolf, [heal:healing {wolf.healPct}%]. Every [time:{0.intervalSec}s] she howls: allies within {0.0.target.radius} cells attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s]; enemies beside her are [stun:stunned] [time:{0.1.0}s].',
+        'Under {wolf.atPct}% HP she turns wolf and [heal:heals {wolf.healPct}%]. Then every [time:{0.intervalSec}s], allies within {0.0.target.radius} cells attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s] and enemies next to her are [stun:stunned for {0.1.0}s].',
       wolf: {
         atPct: 50,
         healPct: 20,

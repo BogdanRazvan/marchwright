@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'whirling_blades_singer',
       name: 'Whirling Blades',
       description:
-        'All adjacent enemies: [dmg:{0.0}]. Dodges [buff:+{1.0.buff.stats.flat.dodgeChance%}] for [time:{1.0.buff.durationSec}s].',
+        'Cuts all adjacent enemies for [dmg:{0.0}] and gains [buff:+{1.0.buff.stats.flat.dodgeChance%} dodge chance] for [time:{1.0.buff.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -110,7 +110,7 @@ export default defineCharacter({
       name: 'Wind Dance',
       role: 'No archer is out of reach.',
       description:
-        '[shield:Dodges {stats.flat.dodgeChance%}] of attacks. A dodged melee attack earns a free strike back; a dodged shot, a [dmg:leap to the shooter and a strike], at most every [time:{1.cooldownSec}s].',
+        '[shield:Dodges {stats.flat.dodgeChance%}] of basic attacks. Each dodge is answered with a [dmg:free strike back], after a leap to the attacker if it was a shot (at most every [time:{1.cooldownSec}s]).',
       stats: { flat: { dodgeChance: 0.3 } },
       triggers: [
         {

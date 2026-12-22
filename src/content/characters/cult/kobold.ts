@@ -111,7 +111,8 @@ export default defineCharacter({
       id: 'shinies',
       name: 'Shinies',
       role: 'Steals for the egg.',
-      description: 'Each of its hits feeds the egg {0.0.0.amount}, and its death {1.0.0.amount}.',
+      description:
+        'Each of its hits feeds the egg {0.0.0.amount} mana. When it dies, it feeds the egg {1.0.0.amount} mana.',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -92,7 +92,8 @@ export default defineCharacter({
     cast: {
       id: 'cleaving_frenzy',
       name: 'Cleaving Frenzy',
-      description: 'Spins, hitting every enemy next to him for [dmg:{0.0}], and [heal:heals {1.0}].',
+      description:
+        'Spins, hitting every enemy next to him for [dmg:{0.0}], and [heal:heals himself for {1.0.amount.pct.value}%] of the damage dealt.',
       steps: [
         {
           target: {
@@ -136,7 +137,8 @@ export default defineCharacter({
       id: 'thick_skull',
       name: 'Thick Skull',
       role: 'Pain only makes him angrier.',
-      description: 'Once, under half health: [buff:{0.0.0.buff.stacks} rage stacks].',
+      description:
+        'The first time he drops below {0.hpThreshold%} health each fight, he gains [buff:{0.0.0.buff.stacks} rage stacks] ({0.0.0.buff.stats.pct.attackDamage}% attack damage, {0.0.0.buff.stats.pct.attackSpeed}% attack speed each).',
       triggers: [
         {
           trigger: 'onLowHealth',

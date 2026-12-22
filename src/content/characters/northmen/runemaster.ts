@@ -88,7 +88,7 @@ export default defineCharacter({
       // now throws the target back first, and the runes land on the way back to the fight, so it must
       // cross them to re-engage.
       description:
-        'Gust: target [stun:{0.0} cells back]. {1.0} runes for [time:{1.0.durationSec}s]: step on one, [stun:root {1.0.step.0}s] + [dmg:{1.0.step.1}]; else [dmg:{1.0.burst.0}] + [frost:{1.0.burst.1.stacks} frost].',
+        'Pushes his target back {0.0} cells and carves {1.0} runes. Stepping on one [stun:roots {1.0.step.0}s] and deals [magic:{1.0.step.1} damage]. After [time:{1.0.durationSec}s], the rest burst for [magic:{1.0.burst.0}] and [frost:{1.0.burst.1.stacks} frost].',
       steps: [
         {
           target: { kind: 'currentTarget' },

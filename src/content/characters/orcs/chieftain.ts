@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'horde_charge',
       name: 'Horde Charge',
       description:
-        'Leaps at the strongest foe: [dmg:{0.1}]. Orcs run [buff:{1.0.buff.stats.pct.moveSpeed}% faster] for [time:{1.0.buff.durationSec}s]; their next hit knocks back.',
+        'Leaps at the enemy with the most stars for [dmg:{0.1}]. For [time:{1.0.buff.durationSec}s], orcs move [buff:{1.0.buff.stats.pct.moveSpeed}% faster] and their next attack [stun:knocks back {1.0.buff.triggers.0.steps.0.effects.0} cell].',
       steps: [
         {
           target: {
@@ -171,7 +171,8 @@ export default defineCharacter({
       id: 'trophies',
       name: 'Trophies',
       role: 'Every head he takes drives the horde wilder.',
-      description: 'Each kill he makes: every orc gains [buff:a rage stack].',
+      description:
+        'When he kills an enemy, every orc gains [buff:a rage stack] ({0.0.0.buff.stats.pct.attackDamage}% attack damage, {0.0.0.buff.stats.pct.attackSpeed}% attack speed).',
       triggers: [
         {
           trigger: 'onKill',

@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'dune_dash_sand_wraith',
       name: 'Dune Dash',
       description:
-        'Dashes to the enemy with the least health and strikes: [dmg:{0.1}], and {0.2.stacks} [dmg:bleed stacks of {0.2}/s].',
+        'Dashes to the enemy with the least health and strikes it for [dmg:{0.1}], plus [dmg:{0.2.stacks} bleed stacks] of {0.2} damage a second for [time:{0.2.durationSec}s].',
       steps: [
         {
           target: { kind: 'lowest', team: 'enemies', by: 'hp' },
@@ -99,7 +99,7 @@ export default defineCharacter({
       name: 'Mirage',
       role: 'Hard to pin down: the first blow finds only sand.',
       description:
-        'An attack on him hits a [shield:sand image]: one at the start, a new one every [time:{1.intervalSec}s]. The attacker is [stun:taunted {2.0.0}s].',
+        'A [shield:sand image] takes the next basic attack on him and [stun:taunts the attacker for {2.0.0}s]. He starts with one and gets a new one every [time:{1.intervalSec}s], but never holds two.',
       triggers: [
         {
           trigger: 'onBattleStart',

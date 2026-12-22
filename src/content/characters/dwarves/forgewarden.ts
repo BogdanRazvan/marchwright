@@ -75,7 +75,7 @@ export default defineCharacter({
       id: 'rivet_forge',
       name: 'Double Rivet',
       description:
-        'Hammers a [shield:{0.0} shield] for [time:{0.0.durationSec}s] onto the most hurt ally beside him and a [shield:{1.0} shield] onto himself.',
+        'Hammers a [shield:{0.0} shield] onto the most hurt ally next to him, if any is hurt, and a [shield:{1.0} shield] onto himself, both for [time:{0.0.durationSec}s].',
       steps: [
         {
           target: {
@@ -96,7 +96,7 @@ export default defineCharacter({
       name: 'Shrapnel',
       role: 'His shields bite back when they break.',
       description:
-        'When a shield he made breaks, it bursts: [dmg:{onShieldBreak.0.effects.0} damage] to enemies around the unit that wore it.',
+        'When damage breaks a shield he made, it bursts for [dmg:{onShieldBreak.0.effects.0} damage] to enemies next to the unit that wore it.',
       onShieldBreak: [
         {
           target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },

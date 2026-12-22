@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'command_shadow_vizier',
       name: 'Whispered Command',
       description:
-        "Steals the strongest enemy's [buff:buffs], then [stun:turns that enemy to fight for you] for [time:{0.1}s].",
+        'Steals the [buff:buffs] of the enemy with the most stars, then makes it [stun:fight for you for {0.1}s]. Bosses cannot be turned.',
       steps: [
         {
           target: { kind: 'mostStars', team: 'enemies' },

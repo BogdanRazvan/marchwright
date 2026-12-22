@@ -95,7 +95,7 @@ export default defineCharacter({
       id: 'bramble_briar_grasp_2',
       name: 'Briar Grasp',
       description:
-        'Thorns burst around her target: [magic:{0.0}] to every enemy within 1 cell, and they are rooted for [time:{0.1.durationSec}s].',
+        "Thorns hit her target and enemies next to it for [magic:{0.0}] and root them for [time:{0.1.durationSec}s]: they can't move.",
       steps: [
         {
           target: {
@@ -129,7 +129,7 @@ export default defineCharacter({
       name: 'Briar Ward',
       role: 'Her thorns cover the most hurt ally.',
       description:
-        'Each time she casts, the most hurt ally gains a [shield:{0.0.0}] shield for [time:{0.0.0.durationSec}s].',
+        'Each time she casts, the most hurt ally gains a [shield:shield of {0.0.0.amount.pct.value}% of max HP] for [time:{0.0.0.durationSec}s]. If nobody is hurt, she gains it.',
       triggers: [
         {
           trigger: 'onCast',

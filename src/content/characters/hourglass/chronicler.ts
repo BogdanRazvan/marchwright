@@ -94,7 +94,7 @@ export default defineCharacter({
     cast: {
       id: 'foretold',
       name: 'Foretold',
-      description: 'Shoots the enemy with the most mana for [dmg:{0.0}]; it loses {0.1.amount} mana.',
+      description: 'Shoots the enemy with the most mana for [dmg:{0.0}], and it loses {0.1.amount} mana.',
       steps: [
         {
           target: {
@@ -126,7 +126,7 @@ export default defineCharacter({
       role: 'He shoots where you will be.',
       sureShot: true,
       description:
-        'His shots can’t be dodged or blocked. Every {0.everyN}rd lands again a second later: [dmg:{0.0.0.effects.0}].',
+        "His basic attacks can't be dodged or blocked. Every {0.everyN}rd hits the same cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}] to an enemy still on it.",
       triggers: [
         {
           trigger: 'onAttackHit',

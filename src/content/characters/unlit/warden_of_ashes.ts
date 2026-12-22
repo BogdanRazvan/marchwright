@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'unlit_last_light',
       name: 'Last Light',
       description:
-        'Allies within 2 cells gain a [shield:{0.0}] shield for [time:{0.0.durationSec}s]; enemies there take [magic:{1.0}] and are silenced for [time:{1.1.durationSec}s].',
+        "He and allies within {0.target.radius} cells gain a [shield:shield of {0.0.amount.pct.value}% of max HP] for [time:{0.0.durationSec}s]. Enemies there take [magic:{1.0}] and can't cast for [time:{1.1.durationSec}s].",
       steps: [
         {
           target: {
@@ -151,7 +151,7 @@ export default defineCharacter({
       name: 'Ash and Embers',
       role: 'Every third blow bursts in embers.',
       description:
-        'Every {0.everyN}rd basic attack that hits him bursts: enemies within 1 cell take [magic:{0.0.0}].',
+        'Every {0.everyN}rd basic attack that hits him sets off a burst of embers: enemies next to him take [magic:{0.0.0}].',
       triggers: [
         {
           trigger: 'onDamaged',

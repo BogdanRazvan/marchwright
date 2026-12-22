@@ -80,7 +80,7 @@ export default defineCharacter({
     cast: {
       id: 'shogun_sweep',
       name: "Shogun's Sweep",
-      description: 'Enemies within {0.target.radius}: [dmg:{0.0} damage], [stun:taunted {0.1}s].',
+      description: 'Strikes enemies next to him for [dmg:{0.0} damage] and [stun:taunts them for {0.1}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -96,7 +96,7 @@ export default defineCharacter({
       name: 'Iron Will',
       role: 'Turns aside the first blow from each foe and grows deadlier as he bleeds.',
       description:
-        'Blocks the [shield:first attack] from each enemy; [dmg:up to +{stats.flat.damageWhenHurt}% damage] as he loses health.',
+        'Blocks the [shield:first attack] from each enemy. His attacks deal [dmg:up to {stats.flat.damageWhenHurt}% more damage] as he loses health.',
       stats: { flat: { blockFirstAttacks: 1, damageWhenHurt: 60 } },
     },
   },

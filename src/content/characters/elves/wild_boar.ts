@@ -71,7 +71,7 @@ export default defineCharacter({
     cast: {
       id: 'boar_tusks',
       name: 'Boar Tusks',
-      description: 'A wild beast: it only fights with its tusks.',
+      description: 'A wild beast with no skill: it only attacks.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },
