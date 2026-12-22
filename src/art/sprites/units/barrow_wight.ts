@@ -9,9 +9,11 @@ export const barrowWight = undead({
   gear: 'helm',
   style: 'melee',
   team: 'sash',
+  trinkets: ['pelt', 'beard'],
   colours: {
     garb: 'grave',
-    trim: 'grave',
+    trim: 'linen',
+    armour: 'umber',
     headwear: 'darkSteel',
   },
 });

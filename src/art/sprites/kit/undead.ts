@@ -55,11 +55,30 @@ export interface UndeadUnit {
   readonly robe?: true;
   /** Plate: `broken` is one shoulder and half a breastplate, `full` both shoulders and greaves. */
   readonly plate?: 'broken' | 'full';
-  readonly offhand?: 'shield' | 'book';
+  readonly offhand?: 'shield' | 'book' | 'lantern';
   /** Bulk of a rotting body, 0 to 3. */
   readonly bulk?: number;
-  /** Things worn: bones strung at the belt, spines along the back, a stole, a quiver of bones. */
-  readonly trinkets?: readonly ('bones' | 'spines' | 'stole' | 'quiver' | 'chains' | 'boils')[];
+  /** How far it bends forward, head first, and how much longer (or shorter) its back is: its own stance. */
+  readonly stoop?: number;
+  readonly tall?: number;
+  /**
+   * Things worn: bones strung at the belt, spines along the back, a stole, a quiver of bones. A `pelt` over the
+   * shoulders and a `jerkin` open over the ribs take the armour colour, a `beard` the trim. A `coffin` is carried
+   * on the back; `arrows` are the ones that killed it.
+   */
+  readonly trinkets?: readonly (
+    | 'bones'
+    | 'spines'
+    | 'stole'
+    | 'quiver'
+    | 'chains'
+    | 'boils'
+    | 'pelt'
+    | 'jerkin'
+    | 'beard'
+    | 'coffin'
+    | 'arrows'
+  )[];
   /** A greatsword's or a scythe's angle at rest (0 up, 90 forward, 180 down). */
   readonly restAngle?: number;
   readonly floats?: true;
@@ -279,6 +298,37 @@ const SHIELD = [
   '...xxyy....',
 ];
 const BOOK = ['LLLL.LLLL', 'LWzzMzzWL', 'LzzzMzzzL', 'LWzzMzWzL', 'LzzzMzzzL', 'MMMMMMMMM'];
+const LANTERN = ['..ss..', '.s..u.', '.YYYZ.', '.YKKZ.', '.YKOZ.', '.YKKZ.', 'YYYZZZ'];
+const COFFIN = [
+  '...LLLLL...',
+  '..LMMMMMN..',
+  '.LMMMYMMMN.',
+  'LMMMMYMMMMN',
+  'LMMYYYYYMMN',
+  'LMMMMYMMMMN',
+  '.LMMMYMMMN.',
+  '.LMMMYMMMN.',
+  '.LMMMYMMMN.',
+  '.LMMMMMMMN.',
+  '..LMMMMMN..',
+  '..LMMMMMN..',
+  '..LMMMMMN..',
+  '..LMMMMMN..',
+  '..LMMMMMN..',
+  '...LMMMN...',
+  '...LMMMN...',
+  '...LMMMN...',
+  '...NNNNN...',
+];
+const BEARD = [
+  'GGGHGGHH..',
+  '.GHGGHGH..',
+  '.GGHGHHI..',
+  '..GHGHI...',
+  '..GGHHI...',
+  '...GHI....',
+  '....H.....',
+];
 const BOLT = ['..a..', '.aba.', 'abWba', '.aba.', '..a..'];
 const SLASH = ['WW....', '..WW..', '...WW.', '....WW', '....WW', '....WW', '...WW.', '..WW..', 'WW....'];
 const ARROW = ['..........k.', 'mk.kkkkkkkkk', '..........k.'];
@@ -359,8 +409,10 @@ class Drawer {
     const dx = p.dx ?? 0;
     const sink = p.sink ?? 0;
     const hip: Pt = [25 + dx, (hover ? 50 : 53) + sink];
-    const lean = (p.lean ?? 0) + (rot ? 4 : 0);
-    const chest: Pt = [hip[0] + lean, hip[1] - (rot ? 11 : 13)];
+    const stoop = k.stoop ?? 0;
+    const lean = (p.lean ?? 0) + (rot ? 4 : 0) + stoop;
+    const back = (rot ? 11 : 13) + (k.tall ?? 0) - Math.round(stoop / 3);
+    const chest: Pt = [hip[0] + lean, hip[1] - back];
     const wide = rot ? 6 + bulk : 6;
     const nearSh: Pt = [chest[0] - wide, chest[1] + 1];
     const farSh: Pt = [chest[0] + wide - 1, chest[1] + 1];
@@ -387,6 +439,8 @@ class Drawer {
         seed: k.unit.length,
       });
     }
+    if (k.trinkets?.includes('coffin'))
+      under.stamp(COFFIN, Math.round(chest[0]) - 17, Math.round(chest[1]) - 6);
     if (k.trinkets?.includes('quiver')) {
       under.limb([chest[0] - 9, chest[1] - 3], [chest[0] - 5, chest[1] + 9], 2, ['L', 'M', 'N']);
       for (const [x, y] of [
@@ -550,7 +604,7 @@ class Drawer {
       } else {
         // Spine and pelvis.
         for (let y = chest[1]; y <= hip[1]; y++) {
-          const x = lerp(chest[0], hip[0], (y - chest[1]) / 13);
+          const x = lerp(chest[0], hip[0], (y - chest[1]) / back);
           under.set(x, y, y % 2 ? 'k' : 'm');
           under.set(x + 1, y, y % 2 ? 'l' : 'n');
         }
@@ -638,6 +692,31 @@ class Drawer {
         seed: 2,
       });
     }
+    if (k.trinkets?.includes('jerkin'))
+      for (const [l0, r0, l1, r1] of [
+        [-7, -4, -7, -3],
+        [3, 6, 2, 6],
+      ] as const)
+        over.cloth({
+          top: chest[1] - 1,
+          bottom: hip[1] + 2,
+          edges: (t) => [
+            lerp(chest[0], hip[0], t) + lerp(l0, l1, t),
+            lerp(chest[0], hip[0], t) + lerp(r0, r1, t),
+          ],
+          tones: PLATE,
+          torn: 3,
+          seed: 4,
+        });
+    if (k.trinkets?.includes('arrows'))
+      for (const [x0, y0, x1, y1] of [
+        [-1, 5, -12, -2],
+        [1, 9, -11, 9],
+        [3, 3, 9, -7],
+      ] as const) {
+        over.limb([chest[0] + x0, chest[1] + y0], [chest[0] + x1, chest[1] + y1], 0.6, ['w', 'w', 'x']);
+        over.stamp(['Wz', 'zW'], Math.round(chest[0] + x1), Math.round(chest[1] + y1) - 1);
+      }
     if (k.trinkets?.includes('stole')) {
       over.limb([chest[0] - 4, chest[1]], [chest[0] - 3, chest[1] + 21], 1.1, TRIM);
       over.limb([chest[0] + 4, chest[1]], [chest[0] + 3, chest[1] + 20], 1.1, TRIM);
@@ -666,12 +745,24 @@ class Drawer {
         over.stamp(['Gb', 'bc'], Math.round(x), Math.round(y));
       }
 
+    if (k.trinkets?.includes('pelt'))
+      // A pelt round the shoulders, its fur in points.
+      over.cloth({
+        top: chest[1] - 3,
+        bottom: chest[1] + 7,
+        edges: (t) => [chest[0] - 8 - Math.sin(t * 3) * 2, chest[0] + 7 + Math.sin(t * 3) * 2],
+        tones: PLATE,
+        torn: 8,
+        seed: 9,
+      });
+
     // Head: the face, then what it wears.
     const [hx, hy] = p.head ?? [0, 0];
-    const headX = Math.round(chest[0]) - 6 + hx + (rot ? 3 : 0);
-    const headY = Math.round(chest[1]) - 12 + hy + (rot ? 2 : 0);
+    const headX = Math.round(chest[0]) - 6 + hx + (rot ? 3 : Math.round(stoop / 2));
+    const headY = Math.round(chest[1]) - 12 + hy + (rot ? 2 : Math.round(stoop / 3));
     if (k.gear === 'hair') over.stamp(GEAR.hair.rows, headX + GEAR.hair.at[0], headY + GEAR.hair.at[1]);
     over.stamp(FACES[k.face], headX, headY);
+    if (k.trinkets?.includes('beard')) over.stamp(BEARD, headX + 2, headY + 9);
     if (k.gear && k.gear !== 'hair') {
       const g = GEAR[k.gear];
       over.stamp(
@@ -706,6 +797,7 @@ class Drawer {
     if (k.plate === 'full')
       over.limb([nearSh[0] - 2, nearSh[1] - 3], [nearSh[0] - 4, nearSh[1] - 7], 0.9, BONE);
     if (k.offhand === 'shield') over.stamp(SHIELD, Math.round(offHand[0]) - 5, Math.round(offHand[1]) - 6);
+    if (k.offhand === 'lantern') over.stamp(LANTERN, Math.round(offHand[0]) - 2, Math.round(offHand[1]) + 1);
     if (k.offhand === 'book') over.stamp(BOOK, Math.round(offHand[0]) - 3, Math.round(offHand[1]) - 5);
 
     if (p.gone) {

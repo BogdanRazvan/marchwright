@@ -5,13 +5,14 @@ export const plagueBearer = undead({
   unit: 'plague_bearer',
   body: 'rot',
   weapon: 'censer',
-  face: 'rot',
-  gear: 'hood',
+  face: 'beak',
+  gear: 'brim',
   style: 'spell',
   team: 'sash',
   bulk: 0,
   colours: {
     garb: 'wood',
     trim: 'grave',
+    headwear: 'umber',
   },
 });

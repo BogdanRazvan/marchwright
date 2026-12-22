@@ -25,6 +25,30 @@ describe('the Barrow Host as undead', () => {
       }
   });
 
+  it('no two share a body: they differ with their weapons left out', () => {
+    // The columns of the head, trunk and legs. The Gravedigger was the Bone Archer with a shovel at 0.17.
+    const [left, right] = [12, 34];
+    const frames = host.map((u) => ({ id: u.id, f: composeFrame(SPRITE_DEFS[u.id]!, 'idle', 0, 'player') }));
+    const close: string[] = [];
+    frames.forEach((a, n) => {
+      for (const b of frames.slice(n + 1)) {
+        let either = 0;
+        let differ = 0;
+        for (let y = 0; y < a.f.h; y++)
+          for (let x = left; x < right; x++) {
+            const i = (y * a.f.w + x) * 4;
+            const [p, q] = [a.f.rgba.subarray(i, i + 4), b.f.rgba.subarray(i, i + 4)];
+            if (!p[3] && !q[3]) continue;
+            either++;
+            const gap = Math.abs(p[0]! - q[0]!) + Math.abs(p[1]! - q[1]!) + Math.abs(p[2]! - q[2]!);
+            if (!p[3] || !q[3] || gap > 90) differ++;
+          }
+        if (differ / either < 0.33) close.push(`${a.id}|${b.id} ${(differ / either).toFixed(2)}`);
+      }
+    });
+    expect(close).toEqual([]);
+  });
+
   it('archers carry bone bows; the reapers carry scythes', () => {
     for (const id of ['bone_archer', 'deadeye', 'wraith_archer', 'risen_archer'])
       expect(kit(id)?.weapon).toBe('bonebow');

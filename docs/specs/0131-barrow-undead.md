@@ -33,6 +33,25 @@ The bone bow is the kit's bow in bone. A unit's frames are drawn the first time 
 | Plague Bearer, Pestilent, Plague Lord       | rot                             | censer                         |
 | Risen Minion, Guard, Archer                 | old grey skeleton               | sickle, spear and shield, bow  |
 
+### Each its own body (2026-12-22, after the user's review)
+
+The Bone Archer and the Gravedigger were one skeleton with two weapons. A Barrow unit now differs from every other
+with its weapon left out (`tests/undead.test.ts`, at least 33% of the body). `stoop` and `tall` give a stance, and
+new wear gives the silhouette:
+
+| Unit          | Now                                                   |
+| ------------- | ----------------------------------------------------- |
+| Bone Archer   | tall, feathered cap, open leather jerkin              |
+| Gravedigger   | bent under a coffin, undertaker's tall hat, lantern   |
+| Barrow Wight  | fur pelt and a long beard under the helm              |
+| Grave Wight   | stag's antlers, grey pelt, bones at the belt, cape    |
+| Plague Bearer | plague doctor's beak and a wide hat                   |
+| Pestilent     | the beak under a coif, a long torn robe               |
+| Risen Minion  | short and bent, the arrows that killed it still in it |
+| Risen Guard   | iron hat, half a boiled leather plate                 |
+| Risen Archer  | wrapped head, green jerkin                            |
+| Wraith Archer | a stone grey shroud, no longer the Shade's green      |
+
 The side's colour is always one cloth: `team` picks the sash, cape, hood or robe. The new `spectre` ramp
 (ghost light and soul fire) is the Host's alone.
 

@@ -6,12 +6,15 @@ export const graveWight = undead({
   body: 'skeleton',
   weapon: 'sickles',
   face: 'skull',
-  gear: 'hood',
+  gear: 'antlers',
   style: 'melee',
-  team: 'sash',
+  team: 'cape',
+  tall: 2,
+  trinkets: ['pelt', 'bones'],
   cape: 'ragged',
   colours: {
     garb: 'grave',
     trim: 'grave',
+    armour: 'stone',
   },
 });

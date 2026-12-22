@@ -248,13 +248,21 @@ describe('sprite pilot', () => {
   });
 });
 
+/** Each unit's first idle frame, drawn once: every unit is compared with every other. */
+const drawn = new Map<string, ReturnType<typeof composeFrame>>();
+const standing = (d: SpriteDef): ReturnType<typeof composeFrame> => {
+  let f = drawn.get(d.unit);
+  if (!f) drawn.set(d.unit, (f = composeFrame(d, 'idle', 0, 'player')));
+  return f;
+};
+
 /**
  * Share of two idle figures that differ, stood on the same feet: pixels only one of them draws, or
  * drawn in clearly different colours, over the pixels either draws.
  */
 function lookDistance(a: SpriteDef, b: SpriteDef): number {
-  const fa = composeFrame(a, 'idle', 0, 'player');
-  const fb = composeFrame(b, 'idle', 0, 'player');
+  const fa = standing(a);
+  const fb = standing(b);
   const at = (def: SpriteDef, f: typeof fa, x: number, y: number): number[] | null => {
     const fx = x + def.anchor.x;
     const fy = y + def.anchor.y;

@@ -8,6 +8,9 @@ export const risenMinion = undead({
   face: 'jawless',
   style: 'melee',
   team: 'sash',
+  stoop: 5,
+  tall: -2,
+  trinkets: ['arrows'],
   colours: {
     garb: 'grave',
     trim: 'grave',

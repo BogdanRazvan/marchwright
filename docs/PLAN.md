@@ -4995,3 +4995,10 @@ rarity, "pure" with copies of its own units.
 - `match-model` rerun: 192 even matches on the new balance.
 
 Open: 1★ Barrow teams of 6 are now below average.
+
+## Change: each Barrow unit has its own body (2026-12-22)
+
+The user saw that the Bone Archer and the Gravedigger were the same skeleton with another weapon (17% apart with the
+weapon left out). Ten Barrow units got a stance and wear of their own (table in spec 0131); the closest two are now 35%
+apart and a test holds them there. Looks only: no stat changed, no balance tool was run. The "no two units read
+as the same figure" test draws each unit once instead of once a pair, so it no longer times out on a busy machine.

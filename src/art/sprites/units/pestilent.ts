@@ -5,10 +5,11 @@ export const pestilent = undead({
   unit: 'pestilent',
   body: 'rot',
   weapon: 'censer',
-  face: 'rot',
+  face: 'beak',
   gear: 'coif',
   style: 'spell',
   team: 'sash',
+  robe: true,
   bulk: 1.5,
   trinkets: ['boils'],
   colours: {

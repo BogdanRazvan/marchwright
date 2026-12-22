@@ -11,7 +11,7 @@ export const wraithArcher = undead({
   team: 'cape',
   cape: 'ragged',
   colours: {
-    garb: 'grave',
+    garb: 'stone',
     trim: 'grave',
     bone: 'spectre',
     headwear: 'darkSteel',
