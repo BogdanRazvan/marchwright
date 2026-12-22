@@ -17,7 +17,8 @@ import '../places.css';
 const BASE_GAMES = {
   pit: {
     title: 'Fighting Pit',
-    rules: 'Draft fighters and items against the pit, one pick and then two each in turn, then your side fights theirs.',
+    rules:
+      'Draft fighters and items against the pit, one pick and then two each in turn, then your side fights theirs.',
   },
   wager: {
     title: 'The Wager Pit',
@@ -195,7 +196,7 @@ export function MinigameScreen() {
   if (setup.game === 'pit') {
     body = <PitDraft ph={ph} />;
   } else if (st.stage === 'playing' && forfeit) {
-    body = <p className="event-text">You walked away mid game. It counts as played.</p>;
+    body = <p className="event-text">You walked away mid-game. It counts as played.</p>;
   } else if (
     (isSkillGame(setup.game) || setup.game === 'bones' || isPlaceGame(setup.game)) &&
     (st.stage === 'playing' || (st.stage === 'done' && (startedHere === here || boardRebuilds(setup.game))))

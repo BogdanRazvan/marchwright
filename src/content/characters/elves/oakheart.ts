@@ -92,7 +92,7 @@ export default defineCharacter({
     passive: {
       id: 'barkskin',
       name: 'Barkskin',
-      role: 'The more blades on it, the harder it gets.',
+      role: 'The more blows it takes, the harder it gets.',
       description:
         'Each attack taken gives [buff:+{0.0.0.buff.stats.flat.armor} armor] for [time:{0.0.0.buff.durationSec}s], building up.',
       headline: 'Hardens under attack',

@@ -48,7 +48,7 @@ describe('the Hourglass Monks trait', () => {
     expect(level(SIX.slice(0, 2))).toBe(0);
     expect(level(SIX.slice(0, 4))).toBe(1);
     expect(level(SIX)).toBe(2);
-    expect(trait.map((t) => t.rewind)).toEqual([{ sec: 3 }, { sec: 5 }, { sec: 6, enemyMana: true }]);
+    expect(trait.map((t) => t.rewind)).toEqual([{ sec: 3 }, { sec: 5 }, { sec: 10, enemyMana: true }]);
   });
 
   it('a member that would die goes back instead, once a fight, and every member goes back with him', () => {

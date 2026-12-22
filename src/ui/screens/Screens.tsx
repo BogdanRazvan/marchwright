@@ -159,7 +159,7 @@ export function PrepareScreen() {
               <span className="pc-warn">Losing to the boss ends the run</span>
             )}
             {mustYield(run) && (
-              <span className="pc-warn">No units, and no gold to hire one: Fight gives this battle up</span>
+              <span className="pc-warn">No units and no gold to hire one: Fight gives up this battle</span>
             )}
             {run.path.length > 0 && hoardAtStake(run, run.path[run.path.length - 1]!) && (
               <span className="pc-warn">Lose this fight and the hoard at the end of this detour is gone</span>
@@ -318,7 +318,7 @@ export function RestScreen() {
           ))}
         </div>
       </div>
-      <p className="dim small">Rearrange who is on the board from the Warband button after resting.</p>
+      <p className="dim small">After resting, use the Warband button to change who is on the board.</p>
     </MapDialog>
   );
 }

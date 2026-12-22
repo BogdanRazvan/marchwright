@@ -91,6 +91,10 @@ export interface SpriteKitLook {
   readonly camel: boolean;
   /** Riding an orc's war wolf (spec 0117), not a horse. */
   readonly wolf: boolean;
+  /** Its faction, from the content files (spec 0130); null for a summon or a hand drawn sprite. */
+  readonly faction: string | null;
+  /** The one silhouette piece its faction wears (spec 0130), e.g. `carved column leg`. */
+  readonly silhouette: string | null;
   /** Ramps of the armour, legs, garb, trim and headwear. */
   readonly ramps: {
     readonly armour: string;

@@ -14,6 +14,7 @@ import type {
   SpriteRole,
 } from '../types';
 import { CAMEL_LIFT, CAMEL_PARTS } from './camel';
+import { FACTION_KIT, factionOf, signatureKeys, signatureParts, type FactionKit } from './factions';
 import { HORSE_PARTS } from './horse';
 import { WOLF_PARTS } from './wolf';
 import { RUN_HIP, RUN_LEGS } from './legs';
@@ -80,6 +81,8 @@ export type Style = 'melee' | 'shoot' | 'spell' | 'throw';
 
 export interface KitUnit {
   readonly unit: string;
+  /** The faction whose silhouette it wears; read from the unit's character file when omitted. */
+  readonly faction?: string;
   readonly build: Build;
   /** The unit's head: rows in kit letters (skin k l m, hair h i j, headwear e f g n). */
   readonly head: string;
@@ -588,9 +591,14 @@ const HORSE_POSE: Record<Legs, readonly [string, number]> = {
   legs_kneel: ['horse_kneel', 10],
 };
 
-function poser(k: KitUnit, headRows: number, held: Held | null): (p?: P) => SpritePlacement[] {
+function poser(
+  k: KitUnit,
+  headRows: number,
+  held: Held | null,
+  sig: FactionKit | undefined,
+): (p?: P) => SpritePlacement[] {
   const b = BUILD[k.build];
-  const stand = standPoser(k, headRows, b, held);
+  const stand = standPoser(k, headRows, b, held, sig);
   if (!k.mount) return stand;
   return (p: P = {}) => {
     const legs = p.legs ?? 'legs';
@@ -640,12 +648,21 @@ function standPoser(
   headRows: number,
   b: (typeof BUILD)[Build],
   held: Held | null,
+  sig: FactionKit | undefined,
 ): (p?: P) => SpritePlacement[] {
   return (p: P = {}) => {
     const legs = p.legs ?? 'legs';
     let legPart: SpritePlacement;
     let sink: number;
-    if (k.build === 'robe') {
+    // A signature that replaces the legs (the Chess Court's column): it slides with the body
+    // instead of walking.
+    const column = !k.mount && sig?.legs !== undefined;
+    if (column) {
+      const [x, , s] = LEGS_AT[legs];
+      // The column stands on the ground line in every pose; the piece above it leans and strikes.
+      legPart = at(sig.legs, x + (p.dx ?? 0), 43 + Math.min(0, p.dy ?? 0));
+      sink = s;
+    } else if (k.build === 'robe') {
       const [id, x, y, s] = SKIRT[legs];
       // a body that rises (a hop, a stride in the air, a spell lifting it) takes its legs along,
       // so the waist never parts
@@ -658,7 +675,7 @@ function standPoser(
     }
     // The run cycle (armoured and light builds): the planted foot on the ground line, the hips
     // carrying the torso, the whole figure riding the cycle's bob.
-    if (p.run !== undefined && k.build !== 'robe') {
+    if (p.run !== undefined && k.build !== 'robe' && !column) {
       const f = RUN_LEGS[p.run] as (typeof RUN_LEGS)[number];
       const top = 56 - f.bottom + f.bob;
       legPart = at(f.part.id, 25 - RUN_HIP[0] + (p.dx ?? 0), top);
@@ -667,6 +684,8 @@ function standPoser(
     const dx = p.dx ?? 0;
     const dy = (p.dy ?? 0) + sink + (k.stout ? STOUT[legs] : 0);
     const out: SpritePlacement[] = [];
+    // A signature base stays on the ground while the figure above it leans and strikes.
+    if (sig?.base !== undefined && !k.mount) out.push(at(sig.base, 6, 52));
     const flow = p.flow === true;
     // To the ankles while it fits the frame; a figure sunk low (a fall, a deep kneel) keeps the short cut.
     const long = (top: number): boolean => top + LONG_BACK_ROWS <= STAND_FLOOR;
@@ -697,6 +716,11 @@ function standPoser(
     if (k.back === 'wings') out.push(at('wings', b.at[0] - 7 + dx, b.at[1] - 6 + dy));
     if (k.back === 'pack') out.push(at('pack', b.at[0] - 5 + dx, b.at[1] - 3 + dy));
     if (k.back === 'quiver') out.push(at('quiver', b.at[0] - 3 + dx, b.at[1] + 1 + dy));
+    // A faction's own back piece (wings, a halo, a book pack) sits behind the body too.
+    if (sig?.back !== undefined) {
+      const [sx, sy] = sig.backAt ?? [0, 0];
+      out.push(at(sig.back, b.at[0] + sx + dx, b.at[1] + sy + dy));
+    }
     // The weapon, then the arm over its grip (the hand closes on it).
     let weaponAt: SpritePlacement[] = [];
     let twoHands = false;
@@ -718,10 +742,27 @@ function standPoser(
     const reachFront = reach && !(k.offhand ?? null);
     out.push(legPart);
     out.push(at(b.torso, b.at[0] + dx, b.at[1] + dy));
+    // A faction's chest and shoulder piece (a cross, an obi, a fur mantle) goes over the torso.
+    if (sig?.body !== undefined) {
+      const [sx, sy] = sig.bodyAt ?? [0, 0];
+      out.push(at(sig.body, b.at[0] + sx + dx, b.at[1] + sy + dy));
+    }
     const [hx0, hy0] = k.headAt ?? [0, 0];
-    out.push(
-      at('head', b.head[0] + hx0 + dx + (p.hx ?? 0), b.head[1] - headRows + 1 + hy0 + dy + (p.hy ?? 0)),
+    const headAt = at(
+      'head',
+      b.head[0] + hx0 + dx + (p.hx ?? 0),
+      b.head[1] - headRows + 1 + hy0 + dy + (p.hy ?? 0),
     );
+    if (sig?.headBack !== undefined) {
+      const [sx, sy] = sig.headBackAt ?? [0, 0];
+      out.push(at(sig.headBack, headAt.x + sx, headAt.y + sy));
+    }
+    out.push(headAt);
+    // A faction's head piece (a nightcap) goes over the head; the head still shows below it.
+    if (sig?.head !== undefined) {
+      const [sx, sy] = sig.headAt ?? [0, 0];
+      out.push(at(sig.head, headAt.x + sx, headAt.y + sy));
+    }
     const off = k.offhand ?? null;
     if (off === 'book' || (off === null && k.build === 'robe' && k.weapon === 'wand')) {
       const [ox, oy] = OFFHAND_AT.book;
@@ -756,8 +797,13 @@ function shift(ps: SpritePlacement[], dx: number, dy: number): SpritePlacement[]
   return ps.map((q) => ({ ...q, x: q.x + dx, y: q.y + dy }));
 }
 
-function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<SpriteRole, SpriteAnim> {
-  const pose = poser(k, headRows, held);
+function animsFor(
+  k: KitUnit,
+  headRows: number,
+  held: Held | null,
+  sig: FactionKit | undefined,
+): Record<SpriteRole, SpriteAnim> {
+  const pose = poser(k, headRows, held, sig);
   const rest = pose();
   const breathe = pose({ dy: 1 });
   const crouch = pose({ legs: 'legs_crouch' });
@@ -957,7 +1003,7 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
     true,
   );
   // A unit with no weapon (a book only) attacks with the book too.
-  return {
+  const out: Record<SpriteRole, SpriteAnim> = {
     stunned,
     idle: anim(
       [
@@ -1032,6 +1078,22 @@ function animsFor(k: KitUnit, headRows: number, held: Held | null): Record<Sprit
       false,
     ),
   };
+  // A fallen figure keeps no signature base or column: the heap on the floor is the whole piece.
+  const sign = new Set(
+    [sig?.body, sig?.head, sig?.headBack, sig?.back, sig?.legs, sig?.base].filter(
+      (id): id is string => id !== undefined,
+    ),
+  );
+  if (sign.size > 0) {
+    out.death = {
+      ...out.death,
+      frames: out.death.frames.map((f) => ({
+        ...f,
+        parts: f.parts.filter((q) => !sign.has(q.part)),
+      })),
+    };
+  }
+  return out;
 }
 
 /** The unit's sprite from the kit. */
@@ -1055,8 +1117,8 @@ function lift(anims: Record<SpriteRole, SpriteAnim>, dy: number): Record<SpriteR
   ) as unknown as Record<SpriteRole, SpriteAnim>;
 }
 
-/** The pieces and ramps of a kit unit, for the faction looks (spec 0035). */
-function kitLook(k: KitUnit): SpriteKitLook {
+/** The pieces and ramps of a kit unit, for the faction looks (spec 0035) and silhouettes (spec 0130). */
+function kitLook(k: KitUnit, faction: string | null, sig: FactionKit | undefined): SpriteKitLook {
   const c = k.colours;
   return {
     build: k.spirit ? 'spirit' : k.build,
@@ -1066,6 +1128,8 @@ function kitLook(k: KitUnit): SpriteKitLook {
     mounted: k.mount !== undefined,
     camel: k.mount?.hump === true,
     wolf: k.mount?.wolf === true,
+    faction,
+    silhouette: sig?.signature ?? null,
     ramps: { armour: c.armour, legs: c.legs, garb: c.garb, trim: c.trim, headwear: c.headwear ?? null },
   };
 }
@@ -1073,11 +1137,13 @@ function kitLook(k: KitUnit): SpriteKitLook {
 export function humanoid(k: KitUnit): SpriteDef {
   const head: SpritePart = part('head', k.head);
   const held = heldFor(k);
+  const faction = k.faction ?? factionOf(k.unit);
+  const sig = faction ? FACTION_KIT[faction] : undefined;
   const off = isOffWeapon(k.offhand) ? k.offhand : null;
   // the off-hand blade points down and forward, the sword flatter so its tip clears the ground
   const offPart = off ? weaponPart(off, off === 'sword' ? 118 : 150, 'off_w') : null;
   if (off && offPart) OFF_GRIP[off] = [offPart.grip[0], offPart.grip[1]];
-  if (k.scale === 2) return giant(k, head, held);
+  if (k.scale === 2) return giant(k, head, held, faction, sig);
   const m = k.mount;
   const room = m ? HEADROOM.mount : HEADROOM.stand;
   const extra = [
@@ -1087,46 +1153,53 @@ export function humanoid(k: KitUnit): SpriteDef {
   ];
   return {
     unit: k.unit,
-    kit: kitLook(k),
-    keys: m
-      ? {
-          ...kitKeys(k.colours),
-          ...group(m.coat, 'cdpq', len(m.coat)),
-          r: { ramp: m.mane, tone: 1 },
-          J: { ramp: m.mane, tone: len(m.mane) - 1 },
-        }
-      : kitKeys(k.colours),
-    parts: m
-      ? [
-          ...KIT_PARTS,
-          ...extra,
-          ...HORSE_PARTS,
-          ...(m.hump ? CAMEL_PARTS : []),
-          ...(m.wolf ? WOLF_PARTS : []),
-          head,
-        ]
-      : [...KIT_PARTS, ...extra, head],
+    kit: kitLook(k, faction, sig),
+    keys: {
+      ...kitKeys(k.colours),
+      ...signatureKeys(faction, SPRITE_RAMPS),
+      ...(m
+        ? {
+            ...group(m.coat, 'cdpq', len(m.coat)),
+            r: { ramp: m.mane, tone: 1 },
+            J: { ramp: m.mane, tone: len(m.mane) - 1 },
+          }
+        : {}),
+    },
+    parts: [
+      ...KIT_PARTS,
+      ...extra,
+      ...signatureParts(faction),
+      ...(m ? [...HORSE_PARTS, ...(m.hump ? CAMEL_PARTS : []), ...(m.wolf ? WOLF_PARTS : [])] : []),
+      head,
+    ],
     size: m ? { w: 120, h: 90 + room } : { w: 88, h: 60 + room },
     anchor: m ? { x: 48, y: 86 + room } : { x: 26, y: 58 + room },
-    anims: lift(animsFor(k, head.rows.length, held), room),
+    anims: lift(animsFor(k, head.rows.length, held, sig), room),
   };
 }
 
 /** A big unit: the kit at twice the size, every placement doubled. */
-function giant(k: KitUnit, head: SpritePart, held: Held | null): SpriteDef {
-  const anims = lift(animsFor(k, head.rows.length, held), HEADROOM.stand);
+function giant(
+  k: KitUnit,
+  head: SpritePart,
+  held: Held | null,
+  faction: string | null,
+  sig: FactionKit | undefined,
+): SpriteDef {
+  const anims = lift(animsFor(k, head.rows.length, held, sig), HEADROOM.stand);
   const double = (a: SpriteAnim): SpriteAnim => ({
     ...a,
     frames: a.frames.map((f) => ({ ...f, parts: f.parts.map((q) => ({ ...q, x: q.x * 2, y: q.y * 2 })) })),
   });
   return {
     unit: k.unit,
-    kit: kitLook(k),
-    keys: kitKeys(k.colours),
+    kit: kitLook(k, faction, sig),
+    keys: { ...kitKeys(k.colours), ...signatureKeys(faction, SPRITE_RAMPS) },
     parts: [
       ...KIT_PARTS,
       ...(held ? [...ARM_PARTS, ...held.parts] : []),
       ...RUN_LEGS.map((f) => f.part),
+      ...signatureParts(faction),
       head,
     ].map(scale2x),
     size: { w: 176, h: 148 },

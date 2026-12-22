@@ -94,7 +94,7 @@ export default defineCharacter({
       name: 'Twin Light',
       headline: 'Heals twice',
       description:
-        'Light on the most hurt ally, [heal:heals {0.0}], and its reflection on a random ally, [heal:heals {1.0}].',
+        'Light on the most hurt ally, [heal:heals {0.0}], and the same light on a random ally, [heal:heals {1.0}].',
       steps: [
         {
           target: {

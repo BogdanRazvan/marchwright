@@ -86,12 +86,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3800,
+    maxHp: 2984,
     armor: 18,
     magicResist: 34,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 212,
+    attackDamage: 166,
     attackSpeed: 0.75,
     range: 3,
     maxMana: 70,
@@ -103,7 +103,7 @@ export default defineCharacter({
       name: 'Twin Light',
       headline: 'Heals twice',
       description:
-        'Light on the most hurt ally, [heal:heals {0.0}], and its reflection on a random ally, [heal:heals {1.0}]. Both get [buff:{0.1.charges} mirror].',
+        'Light on the most hurt ally, [heal:heals {0.0}], and the same light on a random ally, [heal:heals {1.0}]. Both get [buff:{0.1.charges} mirror].',
       steps: [
         {
           target: {

@@ -284,6 +284,40 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     ],
     pending: [],
   },
+  bramble: {
+    signature: 'Briar green, thorn red and wild flower colours',
+    wears:
+      'Briar green, rose-thorn red, bellflower blue, blue-green, violet and ochre clothes over leathers, thorned crowns, hoods, antlers and masks; swords, greatswords, bows, staffs and spears. Never a fur pelt, a quiver or a hand axe.',
+    marks: [
+      {
+        label: 'a bramble ramp',
+        test: wears('bramble', 'brambleThorn', 'brambleBlue', 'brambleTeal', 'brambleViolet', 'brambleOchre'),
+      },
+    ],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+      { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },
+    ],
+    pending: [],
+  },
+  unlit: {
+    signature: 'Soot blue and candle gold',
+    wears:
+      'Soot blue, candle gold, ash grey, indigo, dim ember and violet over leathers, hoods, cowls, masks and dark crowns; blades, bows, staffs and bare hands. Never a fur pelt, a quiver or a hand axe.',
+    marks: [
+      {
+        label: 'an unlit ramp',
+        test: wears('unlit', 'unlitGlow', 'unlitAsh', 'unlitIndigo', 'unlitEmber', 'unlitViolet'),
+      },
+    ],
+    never: [
+      { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
+      { label: 'a quiver of arrows', test: (k) => k.back === 'quiver' },
+      { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },
+    ],
+    pending: [],
+  },
 };
 
 /** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */

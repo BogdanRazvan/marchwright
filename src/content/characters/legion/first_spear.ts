@@ -87,12 +87,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1700,
+    maxHp: 1856,
     armor: 38,
     magicResist: 30,
     moveSpeed: 1.7,
     turnSpeed: 480,
-    attackDamage: 115,
+    attackDamage: 126,
     attackSpeed: 0.9,
     range: 1,
     maxMana: 70,
@@ -104,7 +104,7 @@ export default defineCharacter({
       name: 'Hold the Line',
       headline: 'Takes his place',
       description:
-        'Swaps with the most hurt ally beside him, [shield:blocks {1.0} attacks]. Cuts all foes beside him: [dmg:{2.0}].',
+        'Swaps with the most hurt ally beside him, then blocks the next {1.0} attacks aimed at him. Cuts all foes beside him: [dmg:{2.0}].',
       steps: [
         {
           target: {

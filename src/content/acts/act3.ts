@@ -7,24 +7,24 @@ export const act3: ActDef = {
   id: 'act3',
   name: 'The Frozen North',
   map: {
-    floors: 22,
+    floors: 15,
     columns: 7,
     // The same mix of places as act 2 (spec 0059).
     kinds: {
-      battle: { weight: 46, minFloor: 2, maxFloor: 20 },
-      event: { weight: 14, minFloor: 2, maxFloor: 20 },
-      elite: { weight: 9, minFloor: 5, maxFloor: 20 },
-      minigame: { weight: 22, minFloor: 3, maxFloor: 20 },
-      pit: { weight: 8, minFloor: 2, maxFloor: 20 },
-      rest: { weight: 5, minFloor: 5, maxFloor: 19 },
-      encounter: { weight: 4, minFloor: 3, maxFloor: 20 },
-      quest: { weight: 0, minFloor: 3, maxFloor: 17 },
-      prisoner: { weight: 3, minFloor: 4, maxFloor: 20 },
-      bounty: { weight: 2, minFloor: 4, maxFloor: 18 },
-      siege: { weight: 2, minFloor: 8, maxFloor: 20 },
+      battle: { weight: 46, minFloor: 2, maxFloor: 14 },
+      event: { weight: 14, minFloor: 2, maxFloor: 14 },
+      elite: { weight: 9, minFloor: 5, maxFloor: 14 },
+      minigame: { weight: 22, minFloor: 3, maxFloor: 14 },
+      pit: { weight: 8, minFloor: 2, maxFloor: 14 },
+      rest: { weight: 5, minFloor: 5, maxFloor: 14 },
+      encounter: { weight: 4, minFloor: 3, maxFloor: 14 },
+      quest: { weight: 0, minFloor: 3, maxFloor: 14 },
+      prisoner: { weight: 3, minFloor: 4, maxFloor: 14 },
+      bounty: { weight: 2, minFloor: 4, maxFloor: 14 },
+      siege: { weight: 2, minFloor: 8, maxFloor: 14 },
     },
     // No inns (spec 0118): each sells a board slot, and the board tops out at 13 after act 2's two.
-    fixedFloors: { 1: 'battle', 10: 'treasure', 21: 'rest' },
+    fixedFloors: { 1: 'battle', 10: 'treasure', 14: 'rest' },
     lanes,
     sites,
     tolls: { share: 0.036, health: 10 },
@@ -110,15 +110,14 @@ export const act3: ActDef = {
     'mirror_pool',
   ],
   scaling: {
-    // Team value per floor in unit cost: carries on from act 2's last floor (61). Floor 22 is the boss.
+    // Team value per floor in unit cost: carries on from act 2's last floor (61). Floor 15 is the boss.
     // Tuned with `npm run sim` toward 65% of the runs that reach act 3 surviving it.
     // 2026-12-13, spec 0032: the run pool makes merges common; budgets and stats raised to hold survival per act.
-    battleBudget: [58, 61, 62, 64, 66, 68, 69, 72, 74, 75, 77, 79, 80, 82, 85, 86, 88, 90, 92, 94, 96, 0],
+    // 2026-12-22: the act now starts at run floor 31, not 45, so its budgets are ×0.8, its stats −0.26 and the
+    // boss's stat multiplier 1.13 to 0.88 (`npm run sim`: 25 to 40% whole-run win rate).
+    battleBudget: [46, 49, 50, 51, 53, 54, 55, 58, 59, 60, 62, 63, 64, 66, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
-    enemyStatMult: [
-      1.65, 1.66, 1.67, 1.68, 1.71, 1.72, 1.73, 1.74, 1.75, 1.77, 1.78, 1.79, 1.8, 1.81, 1.82, 1.83, 1.84,
-      1.85, 1.86, 1.87, 1.77, 1.13,
-    ],
+    enemyStatMult: [1.39, 1.4, 1.41, 1.42, 1.45, 1.46, 1.47, 1.48, 1.49, 1.51, 1.52, 1.53, 1.54, 1.55, 0.88],
   },
 };

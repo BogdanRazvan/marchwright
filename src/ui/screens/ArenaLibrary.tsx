@@ -91,7 +91,8 @@ export function ArenaLibrary() {
       <div className="arena-stage plate">
         <ArenaView key={theme} theme={theme} />
         <div className="arena-caption">
-          <b>{t.name}</b> <span className="dim">{t.blurb}</span>
+          <b>{t.name}</b>
+          <div className="dim small">{t.blurb}</div>
         </div>
       </div>
     </div>

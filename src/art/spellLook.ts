@@ -272,6 +272,20 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   noon_ray: { color: '#ffd08a', prop: null, mark: 'sun' },
   yesterday: { color: '#cfe0e8', prop: null, mark: 'bloom' },
   yesterday_idle: { color: '#cfe0e8', prop: null, mark: 'line' },
+  // The Bramble Pact (spec 0128).
+  bramble_thorn_lash: { color: '#7f9a4e', prop: null, mark: 'slash' },
+  bramble_barbed_shot: { color: '#9a7a3e', prop: null, mark: 'line' },
+  bramble_briar_grasp: { color: '#4f6b3a', prop: null, mark: 'bloom' },
+  bramble_rending_cut: { color: '#5c3a2a', prop: null, mark: 'slash' },
+  bramble_thorn_storm: { color: '#8fae5a', prop: null, mark: 'splat' },
+  bramble_crushing_vines: { color: '#3f5a33', prop: null, mark: 'wave' },
+  // The Unlit (spec 0129).
+  unlit_snuff: { color: '#3d4250', prop: null, mark: 'slash' },
+  unlit_douse: { color: '#5a6480', prop: null, mark: 'dashes' },
+  unlit_swallow_light: { color: '#666c7a', prop: null, mark: 'enso' },
+  unlit_quiet_cut: { color: '#262a36', prop: null, mark: 'slash' },
+  unlit_blackout: { color: '#1e212a', prop: null, mark: 'crack' },
+  unlit_last_light: { color: '#cdbb88', prop: null, mark: 'wave' },
   // The Chess Court (spec 0127).
   pawn_thrust: { color: '#ece4d0', prop: null, mark: 'slash' },
   castling: { color: '#7b5432', prop: null, mark: 'wave' },
@@ -348,6 +362,8 @@ const FACTION_SCHOOL: Readonly<Record<string, School>> = {
   hourglass: 'holy',
   dream: 'shadow',
   chess: 'holy',
+  bramble: 'nature',
+  unlit: 'shadow',
   robots: 'tech',
   rangers: 'nature',
 };

@@ -84,12 +84,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3250,
+    maxHp: 3557,
     armor: 48,
     magicResist: 40,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 222,
+    attackDamage: 243,
     attackSpeed: 0.85,
     range: 1,
     maxMana: 70,
@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'pawn_thrust_iron_pawn',
       name: 'Pawn Thrust',
       headline: 'Thrusts through two',
-      description: 'He thrusts through his target and the enemy behind it: [dmg:{0.0}] to each.',
+      description: 'He thrusts through his target and the enemy behind his target: [dmg:{0.0}] to each.',
       steps: [
         {
           target: {

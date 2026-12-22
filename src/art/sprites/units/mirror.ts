@@ -151,7 +151,6 @@ export const prismArcher = humanoid({
   build: 'light',
   weapon: 'bow',
   bowLength: 38,
-  back: 'cape',
   style: 'shoot',
   head: PRISM_ARCHER,
   colours: habit({

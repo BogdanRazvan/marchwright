@@ -81,9 +81,7 @@ export function HistoryScreen() {
             Back
           </button>
         </header>
-        {runs.length === 0 && (
-          <p className="dim">No runs recorded yet. Every run from now on is kept here.</p>
-        )}
+        {runs.length === 0 && <p className="dim">No runs recorded yet. Every new run is kept here.</p>}
         <ul className="hist-runs">
           {runs.map((r) => {
             const won = r.battles.filter((b) => b.won).length;

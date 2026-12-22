@@ -179,7 +179,7 @@ export default defineCharacter({
       role: 'Throws at whoever the line is already fighting.',
       headline: 'Strikes the engaged',
       description:
-        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy that has one of his allies next to it.',
+        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy standing next to one of your other units.',
       stats: {
         flat: {
           vsEngagedPct: 30,

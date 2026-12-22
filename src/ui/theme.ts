@@ -43,6 +43,8 @@ export const factionColors: Record<string, string> = {
   hourglass: '#9a8444',
   dream: '#6c5fa8',
   chess: '#7b5432',
+  bramble: '#6f8a3e',
+  unlit: '#4a5068',
   robots: '#4f9a9c',
   rangers: '#4f8a3c',
   // Classes (spec 0030).

@@ -63,12 +63,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 770, // health
+    maxHp: 918, // health
     armor: 15, // reduces physical damage (basic attacks, bleed)
     magicResist: 10, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 624, // degrees per second
-    attackDamage: 64, // per basic attack
+    attackDamage: 76, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 2, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -78,7 +78,8 @@ export default defineCharacter({
     cast: {
       id: 'shove',
       name: 'Shove',
-      description: '[dmg:{0.0} damage], steps back to {0.1} cells; the target lets go of the ally it fought.',
+      description:
+        '[dmg:{0.0} damage], steps back to {0.1} cells; the target lets go of the ally it was fighting.',
       headline: 'Hit and back off',
       steps: [
         {

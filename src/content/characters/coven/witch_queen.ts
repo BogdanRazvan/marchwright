@@ -63,12 +63,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2900, // health
+    maxHp: 2552, // health
     armor: 22, // reduces physical damage (basic attacks, bleed)
     magicResist: 38, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 420, // degrees per second
-    attackDamage: 215, // per basic attack
+    attackDamage: 189, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
     maxMana: 60, // casts its ability when mana is full (0: no active ability)

@@ -5,7 +5,7 @@
 
 ## Summary
 
-Each act becomes a longer map (22 floors instead of 15) with eight new kinds of place: quest,
+Each act becomes a longer map (15 floors) with eight new kinds of place: quest,
 prisoner, encounter, bounty, siege, caravan, watchtower and minigame (11 games), plus a muster
 battle that gives a board slot on every route. Roads can cost something: toll roads, and a
 ravine that commits you to one side, and the dock shows what each pick gives up. Lives become a
@@ -19,7 +19,7 @@ and committed on its own.
 
 1. [0006-health.md](0006-health.md) (built first): 100 health instead of 3 lives; a loss costs a
    floor base plus the enemy stars left standing.
-2. [0001-map-foundation.md](0001-map-foundation.md): 22 floor acts, muster battles and the new
+2. [0001-map-foundation.md](0001-map-foundation.md): 15 floor acts, muster battles and the new
    board slot rules, toll roads, the ravine and its bridges, "gives up" in the dock, the shared
    framework (place events, battle contexts, streams), and the stretched scaling tables.
 3. [0002-quest-prisoner-encounter.md](0002-quest-prisoner-encounter.md): quests with return
@@ -44,7 +44,7 @@ and committed on its own.
 
 **Acceptance criteria** (each child spec adds its own, numbered by its file):
 
-- **AC-1**: A new run's act has 22 floors (boss on 22). The whole act fits the map screen at
+- **AC-1**: A new run's act has 15 floors (boss on 15). The whole act fits the map screen at
   1920×1080 with no scrolling, and the spec 0058 look holds: icons, no names, the dock. The only
   new marks are those listed in 0001 (tolls, bridges, the ravine band, promise marks, faded
   closures).
@@ -70,7 +70,7 @@ and committed on its own.
 
 **Chosen option**: Option 2: a place framework with longer acts (see `rationale.md`).
 
-Grow each act to 22 floors. Places that are "choose an option, get an outcome" (quest,
+Grow each act to 15 floors. Places that are "choose an option, get an outcome" (quest,
 prisoner, encounter, bounty, caravan, watchtower) are built on the event system with new
 outcome kinds and offers rolled on arrival. Only places with real running state (siege,
 minigames) get their own phase. Fights started by a place carry a context that decides their
@@ -104,7 +104,7 @@ and any promise mark on it. What it holds shows on arrival, unless a watchtower 
 
 Battles, events and elites are 69 of 112 (62%). Minigames come to about 3 to 4 per run.
 
-Fixed floors per act: 1 battle, 7 muster, 10 treasure, 17 muster, 21 rest, 22 boss.
+Fixed floors per act: 1 battle, 7 muster, 9 muster, 10 treasure, 14 rest, 15 boss.
 
 **Place events**: `EventDef` gains `place?: NodeType` and `roll?: RollSpec` (what to roll on
 arrival: quests, a prisoner, a band, contracts). Rolled values are stored in the `event` phase
@@ -138,7 +138,7 @@ notice once.
 | dock "gives up"  | places and marks lost by a pick       | `givesUp(map, from, pick, horizon)` in `src/core/map/reach.ts`          |
 | any place reward | gold, items, units, slots             | `config.places.<kind>` in `src/content/config.ts` and the content files |
 | fight loss       | health lost                           | the rule in 0006 (`config.run.loss`)                                    |
-| floor scaling    | budgets, caps, odds for 22 floor acts | the act tables and `economy.rarityOdds`, stretched as in 0001           |
+| floor scaling    | budgets, caps, odds for 15 floor acts | the act tables and `economy.rarityOdds`, stretched as in 0001           |
 | max board        | 13                                    | `maxBoard(ctx)` (new, `src/core/run/roster.ts`)                         |
 
 **Key invariants**:

@@ -139,7 +139,7 @@ describe('quests (AC-2.1)', () => {
     s = ok(s, { type: 'eventChoose', index: 0, uid: 3 });
     s = ok(s, { type: 'leaveNode' });
     // The camp is two floors on: stand before it and march in.
-    const camp = Object.values(s.map.nodes).find((n) => n.floor === 11)!;
+    const camp = Object.values(s.map.nodes).find((n) => n.floor === 14)!;
     const parent = Object.values(s.map.nodes).find((p) => p.next.includes(camp.id))!;
     s = {
       ...s,
@@ -189,8 +189,8 @@ describe('quests (AC-2.1)', () => {
     s = ok(s, { type: 'leaveNode' });
     const camp = Object.values(s.map.nodes).find((n) => n.floor === 11)!;
     s = { ...s, away: { ...s.away!, camp: camp.id, due: null } };
-    // Somewhere on floor 20, not the camp: still away. Then the rest on floor 21: back, no reward.
-    const f20 = Object.values(s.map.nodes).find((n) => n.floor === 20 && n.id !== s.away?.camp)!;
+    // Somewhere on floor 13, not the camp: still away. Then the rest on floor 14: back, no reward.
+    const f20 = Object.values(s.map.nodes).find((n) => n.floor === 13 && n.id !== s.away?.camp)!;
     const p20 = Object.values(s.map.nodes).find((p) => p.next.includes(f20.id))!;
     s = {
       ...s,
@@ -201,7 +201,7 @@ describe('quests (AC-2.1)', () => {
     expect(s.away).not.toBeNull();
     s = { ...s, phase: { kind: 'map' } };
     const rest = s.map.nodes[f20.next[0]!]!;
-    expect(rest.floor).toBe(21);
+    expect(rest.floor).toBe(14);
     s = ok(s, { type: 'chooseNode', node: rest.id });
     expect(s.away).toBeNull();
     expect(s.evolution).toBeNull();

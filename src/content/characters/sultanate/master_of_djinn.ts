@@ -62,12 +62,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2120, // health
+    maxHp: 1442, // health
     armor: 20, // reduces physical damage (basic attacks, bleed)
     magicResist: 32, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 115, // per basic attack
+    attackDamage: 78, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'bind_djinn_master_of_djinn',
       name: 'Bind',
       description:
-        'Binds a djinn to fight for him, at most {0.0.max} at once. With {0.0.max} standing, [heal:heals] them to full instead.',
+        'Binds a djinn to fight for him, at most {0.0.max} at once. With {0.0.max} standing, he [heal:heals] them to full instead.',
       headline: 'Calls two djinn',
       steps: [
         {

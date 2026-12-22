@@ -93,7 +93,7 @@ export default defineCharacter({
       id: 'fork',
       name: 'Fork',
       headline: 'Leaps behind the line',
-      description: 'He leaps beside the farthest enemy and strikes every enemy next to him for [dmg:{1.0}].',
+      description: 'He leaps beside the farthest enemy, then strikes every enemy around him for [dmg:{1.0}].',
       steps: [
         {
           target: {

@@ -60,12 +60,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1340, // health
+    maxHp: 1609, // health
     armor: 28, // reduces physical damage (basic attacks, bleed)
     magicResist: 14, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.7, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 102, // per basic attack
+    attackDamage: 123, // per basic attack
     attackSpeed: 0.92, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 60, // casts its ability when mana is full (0: no active ability)
@@ -95,7 +95,7 @@ export default defineCharacter({
     passive: {
       id: 'tunnel',
       name: 'Tunnel',
-      role: 'Digs under the fight to their farthest unit and stuns it.',
+      role: 'Digs under the fight to the farthest enemy and stuns it.',
       description:
         'Digs to the farthest enemy and pops up, [stun:stunning] it and one beside it for his time underground plus [stun:{0.0.0.steps.0.effects.0}s].',
       headline: 'Digs to the farthest',

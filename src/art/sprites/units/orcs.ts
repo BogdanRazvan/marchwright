@@ -476,7 +476,8 @@ const BLOODKING = `
 export const chieftain = humanoid({
   unit: 'chieftain',
   build: 'plate',
-  weapon: 'axe2h',
+  weapon: 'spear',
+  offhand: 'shield_round',
   back: 'cape',
   style: 'melee',
   head: CHIEFTAIN,

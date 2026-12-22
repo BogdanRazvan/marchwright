@@ -83,7 +83,7 @@ export default defineCharacter({
       id: 'yari_drive',
       name: 'Yari Drive',
       description:
-        '[dmg:{0.0} damage], [dmg:bleed {0.1}/s], steps back to {0.2} cells; the target lets go of the ally it fought.',
+        '[dmg:{0.0} damage], [dmg:bleed {0.1}/s], steps back to {0.2} cells; the target lets go of the ally it was fighting.',
       headline: 'Thrust and withdraw',
       steps: [
         {

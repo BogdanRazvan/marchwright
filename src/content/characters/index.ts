@@ -383,6 +383,42 @@ import theQueenUnit from './chess/the_queen';
 import princeUnit from './chess/prince';
 import regentUnit from './chess/regent';
 import theKingUnit from './chess/the_king';
+import brambleImpUnit from './bramble/bramble_imp';
+import briarImpUnit from './bramble/briar_imp';
+import thornwardenUnit from './bramble/thornwarden';
+import brambleArcherUnit from './bramble/bramble_archer';
+import thornstalkerUnit from './bramble/thornstalker';
+import thornMarksmanUnit from './bramble/thorn_marksman';
+import briarCroneUnit from './bramble/briar_crone';
+import thornMatriarchUnit from './bramble/thorn_matriarch';
+import motherOfBramblesUnit from './bramble/mother_of_brambles';
+import brambleStalkerUnit from './bramble/bramble_stalker';
+import thornStalkerUnit from './bramble/thorn_stalker';
+import brambleReaperUnit from './bramble/bramble_reaper';
+import thorncallerUnit from './bramble/thorncaller';
+import briarLordUnit from './bramble/briar_lord';
+import briarCrownUnit from './bramble/briar_crown';
+import brambleHeartUnit from './bramble/bramble_heart';
+import briarColossusUnit from './bramble/briar_colossus';
+import thicketThatWalksUnit from './bramble/thicket_that_walks';
+import sootlingUnit from './unlit/sootling';
+import ashlingUnit from './unlit/ashling';
+import emberShadeUnit from './unlit/ember_shade';
+import candleThiefUnit from './unlit/candle_thief';
+import lampThiefUnit from './unlit/lamp_thief';
+import lanternbaneUnit from './unlit/lanternbane';
+import lanternEaterUnit from './unlit/lantern_eater';
+import glareEaterUnit from './unlit/glare_eater';
+import umbralWardenUnit from './unlit/umbral_warden';
+import paleCutthroatUnit from './unlit/pale_cutthroat';
+import paleStalkerUnit from './unlit/pale_stalker';
+import pallidExecutionerUnit from './unlit/pallid_executioner';
+import vesperUnit from './unlit/vesper';
+import vesperaUnit from './unlit/vespera';
+import motherOfEmbersUnit from './unlit/mother_of_embers';
+import wardenOfAshesUnit from './unlit/warden_of_ashes';
+import ashSovereignUnit from './unlit/ash_sovereign';
+import theLongDarkUnit from './unlit/the_long_dark';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
@@ -760,4 +796,40 @@ export const characters: readonly CharacterDef[] = [
   princeUnit,
   regentUnit,
   theKingUnit,
+  brambleImpUnit,
+  briarImpUnit,
+  thornwardenUnit,
+  brambleArcherUnit,
+  thornstalkerUnit,
+  thornMarksmanUnit,
+  briarCroneUnit,
+  thornMatriarchUnit,
+  motherOfBramblesUnit,
+  brambleStalkerUnit,
+  thornStalkerUnit,
+  brambleReaperUnit,
+  thorncallerUnit,
+  briarLordUnit,
+  briarCrownUnit,
+  brambleHeartUnit,
+  briarColossusUnit,
+  thicketThatWalksUnit,
+  sootlingUnit,
+  ashlingUnit,
+  emberShadeUnit,
+  candleThiefUnit,
+  lampThiefUnit,
+  lanternbaneUnit,
+  lanternEaterUnit,
+  glareEaterUnit,
+  umbralWardenUnit,
+  paleCutthroatUnit,
+  paleStalkerUnit,
+  pallidExecutionerUnit,
+  vesperUnit,
+  vesperaUnit,
+  motherOfEmbersUnit,
+  wardenOfAshesUnit,
+  ashSovereignUnit,
+  theLongDarkUnit,
 ];

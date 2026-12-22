@@ -63,6 +63,20 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   chessIvory: ['#fbf6e6', '#e8dfc6', '#c4b892', '#8c8062'],
   /** The Chess Court's other side (spec 0127): polished ebony with a warm sheen. */
   chessEbony: ['#6a5c50', '#43392f', '#2a231c', '#16120e'],
+  /** The Bramble Pact (spec 0128): bright briar green, rose red, bellflower blue, violet, gold and mint. */
+  bramble: ['#d8ff88', '#8ff030', '#3f9a10', '#123a04'],
+  brambleThorn: ['#ffd0e0', '#ff6e96', '#c02058', '#4a0a24'],
+  brambleBlue: ['#c0f4ff', '#40c8ff', '#1070b8', '#04284a'],
+  brambleViolet: ['#e8c8ff', '#b060ff', '#6018b8', '#24044a'],
+  brambleOchre: ['#fff6b0', '#ffe040', '#b89000', '#4a3800'],
+  brambleTeal: ['#b0ffe8', '#20e0a0', '#007a50', '#002a1a'],
+  /** The Unlit (spec 0129): soot blue, pale candle gold, ash pale grey, dim ember, magenta and indigo. */
+  unlit: ['#d0dcff', '#6080ff', '#2030b0', '#080c40'],
+  unlitGlow: ['#fffae0', '#f0d898', '#a88848', '#4a3814'],
+  unlitAsh: ['#f4f0f4', '#beb8c0', '#685e68', '#282028'],
+  unlitEmber: ['#ffb090', '#c84628', '#7a1e0e', '#320a04'],
+  unlitViolet: ['#ffc8ff', '#e050e0', '#881898', '#380848'],
+  unlitIndigo: ['#a0a0d8', '#3c3ca0', '#1c1c60', '#08082a'],
   /** The Orc Warbands (spec 0117): green orc skin, and the dried-blood hide every orc wears. */
   skinOrc: ['#9ab86a', '#6a8f45', '#435c2c'],
   orcHide: ['#c8604a', '#8a2a1a', '#5a1a10', '#300c08'],

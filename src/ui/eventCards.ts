@@ -188,7 +188,9 @@ function omenLine(
       return;
     case 'shopTax':
       if (!risked)
-        pays.push({ text: `Recruits cost ${o.gold} gold more at your next ${o.visits} recruit rows` });
+        pays.push({
+          text: `Recruits cost ${o.gold} gold more at your next ${o.visits === 1 ? 'recruit row' : `${o.visits} recruit rows`}`,
+        });
       return;
   }
 }
@@ -243,7 +245,10 @@ function sortOutcomes(
         break;
       case 'sellPicked':
         pays.push({ text: 'The unit you pick' });
-        gets.push({ text: `Its cost + ${o.bonus} gold (each price shows when you pick)`, icon: 'coin' });
+        gets.push({
+          text: `Its cost plus ${o.bonus} gold (the exact price shows when you pick)`,
+          icon: 'coin',
+        });
         break;
       case 'losePicked':
         pays.push({ text: 'The unit you pick' });
@@ -318,9 +323,10 @@ export function choiceLedger(
       sortOutcomes(o.win, names, loses, wins);
       if (!o.win.every((w) => SAID.has(w.kind))) nestedSaid = false;
       if (o.foe === undefined) lostHealth();
-      else loses.push({ text: 'Your unit is wounded: less health in its next battle' });
+      else loses.push({ text: 'Your unit is wounded and fights its next battle with less health' });
     } else if (o.kind === 'fight') {
-      if (o.context === 'duel') loses.push({ text: 'Your unit is wounded: less health in its next battle' });
+      if (o.context === 'duel')
+        loses.push({ text: 'Your unit is wounded and fights its next battle with less health' });
       else lostHealth();
       nestedSaid = false;
     } else if (o.kind === 'markTarget') {

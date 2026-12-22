@@ -128,10 +128,10 @@ export default defineCharacter({
     passive: {
       id: 'pack_hunt',
       name: 'Pack Hunt',
-      role: 'Goes for the enemy his kin already hold.',
+      role: 'Goes for the enemy another of your units is already fighting.',
       headline: 'Hunts with the pack',
       description:
-        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy that has one of his allies next to it.',
+        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy standing next to one of your other units.',
       stats: {
         flat: {
           vsEngagedPct: 25,

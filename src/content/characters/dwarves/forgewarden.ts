@@ -59,12 +59,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1330, // health
+    maxHp: 1277, // health
     armor: 60, // reduces physical damage (basic attacks, bleed)
     magicResist: 28, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 73, // per basic attack
+    attackDamage: 70, // per basic attack
     attackSpeed: 0.6, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -97,7 +97,7 @@ export default defineCharacter({
       name: 'Shrapnel',
       role: 'His shields bite back when they break.',
       description:
-        'When a shield he made breaks, it bursts: [dmg:{onShieldBreak.0.effects.0} damage] to enemies around it.',
+        'When a shield he made breaks, it bursts: [dmg:{onShieldBreak.0.effects.0} damage] to enemies around the unit that wore it.',
       headline: 'Shields burst when broken',
       onShieldBreak: [
         {

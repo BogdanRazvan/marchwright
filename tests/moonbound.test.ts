@@ -353,7 +353,7 @@ describe('the wolf skills (spec 0121)', () => {
   });
 
   it('Gorge: the bite feeds him, and a kill soon after makes him grow', () => {
-    const r = fight([hurt('farmhand', 3, 3)], [setup('t_striker', 3, 2, { ...still, hpPct: 45 })]);
+    const r = fight([hurt('farmhand', 3, 3)], [setup('t_striker', 3, 2, { ...still, hpPct: 36 })]);
     const uid = uidOf(r, 'farmhand');
     const c = castsAfterTurn(r, 'farmhand')[0]!;
     expect(c.ability).toBe('gorge');

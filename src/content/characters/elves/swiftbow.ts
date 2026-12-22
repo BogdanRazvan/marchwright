@@ -61,12 +61,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 510, // health
+    maxHp: 495, // health
     armor: 10, // reduces physical damage (basic attacks, bleed)
     magicResist: 10, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.9, // cells per second
     turnSpeed: 720, // degrees per second (fast)
-    attackDamage: 28, // per basic attack: small bites
+    attackDamage: 27, // per basic attack: small bites
     // With the passive's full ramp this reaches about 2.7. A ranged shot holds the archer 0.5s (config
     // rangedWindupSec + attackRecoverSec), so past about 2.78 more attack speed does nothing.
     attackSpeed: 2, // attacks per second

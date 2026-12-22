@@ -98,7 +98,8 @@ export default defineCharacter({
       id: 'hold_the_line',
       name: 'Hold the Line',
       headline: 'Takes his place',
-      description: 'Swaps with the most hurt ally beside him, [shield:blocks {1.0} attacks].',
+      description:
+        'Swaps with the most hurt ally beside him, then blocks the next {1.0} attacks aimed at him.',
       steps: [
         {
           target: {

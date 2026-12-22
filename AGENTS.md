@@ -56,6 +56,10 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - Each faction has a visual signature (spec 0035, `FACTION_LOOKS` in `src/art/factionLooks.ts`): a new
   character's sprite shows one of its faction's marks and none of another's; a new faction adds its
   entry. `tests/factionLooks.test.ts` enforces it.
+- Each faction also has one silhouette piece no other faction has (spec 0130, `FACTION_KIT` in
+  `src/art/sprites/kit/factions.ts`): a hood, a mantle, wings, a plinth or a chest mark the sprite
+  engine adds to every frame of its units. A new faction adds its entry; `tests/factionSilhouettes.test.ts`
+  enforces it.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

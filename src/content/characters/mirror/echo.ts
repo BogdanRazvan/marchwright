@@ -132,7 +132,7 @@ export default defineCharacter({
       role: 'Steps out of the glass.',
       headline: 'Answers a reflection',
       description:
-        'When one of his mirrors sends a skill back, he steps out beside the caster and strikes it for [dmg:{0.0.1}].',
+        'When one of his mirrors sends a skill back, he steps out beside the caster and strikes that caster for [dmg:{0.0.1}].',
       triggers: [
         {
           trigger: 'onReflect',

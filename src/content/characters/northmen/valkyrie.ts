@@ -62,12 +62,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2510, // health
+    maxHp: 2869, // health
     armor: 70, // reduces physical damage (basic attacks, bleed)
     magicResist: 50, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 624, // degrees per second (fast)
-    attackDamage: 145, // per basic attack
+    attackDamage: 166, // per basic attack
     attackSpeed: 0.8, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'winged_descent',
       name: 'Winged Descent',
       description:
-        'Leaps to the most hurt ally: [shield:shield {0.1}] for [time:{0.1.durationSec}s]; enemies beside it [stun:stunned {1.0}s].',
+        'Leaps to the most hurt ally: [shield:shield {0.1}] for [time:{0.1.durationSec}s]; enemies beside that ally [stun:stunned {1.0}s].',
       headline: 'Leap to save',
       steps: [
         {

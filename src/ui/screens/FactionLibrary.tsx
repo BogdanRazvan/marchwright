@@ -17,8 +17,8 @@ export function FactionLibrary({ onPickUnit }: { onPickUnit: (id: UnitId) => voi
   return (
     <div className="fl">
       <p className="head-note">
-        Factions count distinct lines on your board (a unit and its evolution count once). Each switches on at
-        its own counts, and the highest tier reached applies.
+        A faction counts distinct lines on your board, and a unit and its evolution count once. Each faction
+        switches on at its own counts, and the highest tier you reach applies.
       </p>
       <div className="fl-grid">
         {factions.map((t) => (
@@ -98,7 +98,8 @@ function TraitCard({
       {!compact && (
         <div className="fl-members">
           <div className="dim small">
-            {commons.length} recruitable 1 star units, {evolved.length} evolved units
+            {commons.length} recruitable 1-star unit{commons.length === 1 ? '' : 's'}, {evolved.length}{' '}
+            evolved unit{evolved.length === 1 ? '' : 's'}
           </div>
           <div className="fl-units">
             {commons.map((u) => (

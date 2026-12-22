@@ -1,0 +1,456 @@
+/**
+ * Faction silhouettes (spec 0130): every faction wears one thing no other faction wears, so a unit
+ * reads as its faction at a glance, not only by its colours. The sprite engine adds the part to every
+ * frame of the faction's units: `body` over the chest, `head` over the head, `back` behind the
+ * shoulders, `legs` in place of the legs, `base` under the feet.
+ *
+ * The Chess Court is the first faction whose legs are a piece: a carved column instead of legs, so a
+ * pawn or a rook reads as a chess piece with a head and arms.
+ *
+ * The `~ ! ? =` keys are the faction's own ramp (`ramp` below); all other letters are the unit's kit
+ * colours, so a signature stays in the unit's own palette.
+ */
+import { characters } from '../../../content/characters';
+import { part } from '../build';
+import type { SpriteKey, SpritePart } from '../types';
+
+/** A faction's one signature piece. */
+export interface FactionKit {
+  /** The look in a few words; it must differ from every other faction's. */
+  readonly signature: string;
+  /** The faction's own ramp for the signature part (`~ ! ? =`). */
+  readonly ramp: string;
+  /** Drawn over the chest and shoulders, after the torso. */
+  readonly body?: string;
+  readonly bodyAt?: readonly [number, number];
+  /** Drawn over the head, after it. */
+  readonly head?: string;
+  readonly headAt?: readonly [number, number];
+  /** Drawn behind the head but over the torso. */
+  readonly headBack?: string;
+  readonly headBackAt?: readonly [number, number];
+  /** Drawn behind the whole figure. */
+  readonly back?: string;
+  readonly backAt?: readonly [number, number];
+  /** Replaces the legs in every pose (a chess piece's column). */
+  readonly legs?: string;
+  /** Drawn at the feet, under everything (a banner pole's stone). */
+  readonly base?: string;
+}
+
+const unitFaction = new Map(characters.map((c) => [c.id, c.faction]));
+
+/** The faction of a sprite's unit, from the content files; null for a summon or a hand drawn sprite. */
+export const factionOf = (unit: string): string | null => unitFaction.get(unit) ?? null;
+
+export const FACTION_KIT: Readonly<Record<string, FactionKit>> = {
+  templars: {
+    signature: 'white badge, crimson cross',
+    ramp: 'crimson',
+    body: 'sig_templar_badge',
+    bodyAt: [7, 3],
+  },
+  empire: {
+    signature: 'wide red obi',
+    ramp: 'trimEmpire',
+    body: 'sig_empire_obi',
+    bodyAt: [2, 8],
+  },
+  northmen: {
+    signature: 'shaggy fur mantle',
+    ramp: 'stone',
+    body: 'sig_north_fur',
+    bodyAt: [0, 0],
+  },
+  barrow: {
+    signature: 'bare ribcage',
+    ramp: 'grave',
+    body: 'sig_barrow_ribs',
+    bodyAt: [5, 3],
+  },
+  elves: {
+    signature: 'pointed leaf mantle',
+    ramp: 'sylvan',
+    body: 'sig_elf_leaves',
+    bodyAt: [-1, -2],
+  },
+  dwarves: {
+    signature: 'brass belt and buckle',
+    ramp: 'brass',
+    body: 'sig_dwarf_belt',
+    bodyAt: [2, 9],
+  },
+  sultanate: {
+    signature: 'turquoise shoulder sash',
+    ramp: 'turquoise',
+    body: 'sig_sultan_sash',
+    bodyAt: [2, 2],
+  },
+  coven: {
+    signature: 'pointed violet hood',
+    ramp: 'coven',
+    headBack: 'sig_coven_hood',
+    headBackAt: [-6, -2],
+  },
+  legion: {
+    signature: 'red pteruges',
+    ramp: 'legion',
+    body: 'sig_legion_strips',
+    bodyAt: [2, 10],
+  },
+  orcs: {
+    signature: 'bone pauldron',
+    ramp: 'orcHide',
+    body: 'sig_orc_bone',
+    bodyAt: [13, 3],
+  },
+  circus: {
+    signature: 'harlequin ruff',
+    ramp: 'circus',
+    body: 'sig_circus_ruff',
+    bodyAt: [-1, 1],
+  },
+  moonbound: {
+    signature: 'wolf pelt hood',
+    ramp: 'moonbound',
+    headBack: 'sig_moon_wolf',
+    headBackAt: [-5, -4],
+  },
+  cult: {
+    signature: 'dragon wings',
+    ramp: 'cult',
+    back: 'sig_cult_wings',
+    backAt: [-4, -7],
+  },
+  mirror: {
+    signature: 'mirror halo',
+    ramp: 'mirror',
+    back: 'sig_mirror_halo',
+    backAt: [2, -14],
+  },
+  library: {
+    signature: 'book pack',
+    ramp: 'vellum',
+    back: 'sig_library_books',
+    backAt: [4, 1],
+  },
+  hourglass: {
+    signature: 'hourglass badge',
+    ramp: 'hourglass',
+    body: 'sig_hourglass_badge',
+    bodyAt: [13, 2],
+  },
+  chess: {
+    signature: 'carved column leg',
+    ramp: 'gold',
+    legs: 'sig_chess_column',
+  },
+  dream: {
+    signature: 'moon nightcap',
+    ramp: 'dreamMoon',
+    head: 'sig_dream_cap',
+    headAt: [2, -6],
+  },
+  bramble: {
+    signature: 'thorn spurs',
+    ramp: 'brambleThorn',
+    body: 'sig_bramble_thorns',
+    bodyAt: [0, 0],
+  },
+  unlit: {
+    signature: 'candle at the shoulder',
+    ramp: 'unlitGlow',
+    body: 'sig_unlit_candle',
+    bodyAt: [16, -4],
+  },
+};
+
+/** The signature parts, keyed by id. */
+export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
+  sig_templar_badge: part(
+    'sig_templar_badge',
+    `
+    ..WWWWW..
+    .WWWWWWW.
+    WWWW~WWWW
+    WWWW~WWWW
+    WWW~~~WWW
+    WWWW~WWWW
+    WWWW~WWWW
+    .WWWWWWW.
+    ..WWWWW..
+  `,
+  ),
+  sig_empire_obi: part(
+    'sig_empire_obi',
+    `
+    .~~~~~~~~~~~~~~~~.
+    .!?!!?!!?!!?!!?!!.
+    .!!!!!!!!!!!!!!!?.
+    .????????????????
+  `,
+  ),
+  sig_north_fur: part(
+    'sig_north_fur',
+    `
+    ...PQQQ.PPQQ.PPQQ....
+    ..PQQPQQPQPQPQPPQQ...
+    .PQQPQPQRQQPQQPPQRR..
+    .PQRPQRQQRQQPQQRQQRS.
+    ..QRRSRQRRQQRQRRQSS..
+    ....S..S...S..S......
+  `,
+  ),
+  sig_barrow_ribs: part(
+    'sig_barrow_ribs',
+    `
+    ...WW....WW...
+    ..W..W..W..W..
+    .W....WW....W.
+    ..W..W..W..W..
+    ...WW....WW...
+    ....W....W....
+    ...WW....WW...
+  `,
+  ),
+  sig_elf_leaves: part(
+    'sig_elf_leaves',
+    `
+    ...~.....~.....~.....~....
+    ..~!~...~!~...~!~...~!~...
+    .~!?!~.~!?!~.~!?!~.~!?!~..
+    ~!?!?!~~!?!?!~~!?!?!~~!?!?
+    .!?!?!..!?!?!..!?!?!..!?!?
+    ..?..?...?..?...?..?...?...
+  `,
+  ),
+  sig_dwarf_belt: part(
+    'sig_dwarf_belt',
+    `
+    .~~~~~~~~~~~~~~~~.
+    .!!~~!!!!!!~~!!!!.
+    .!!~~!~~~~~!~~!!!.
+    .????????????????
+  `,
+  ),
+  sig_sultan_sash: part(
+    'sig_sultan_sash',
+    `
+    ..........~~......
+    .........~~!......
+    ........~~!?......
+    .......~~!?.......
+    ......~~!?........
+    .....~~!?.........
+    ....~~!?..........
+    ...~~!?...........
+  `,
+  ),
+  sig_coven_hood: part(
+    'sig_coven_hood',
+    `
+    .......~............
+    ......~!~...........
+    .....~!?!~..........
+    ....~!?!?!~.........
+    ...~!?!?!?!~........
+    ..~!?!?!?!?!~.......
+    .~!?!~~~~~~~!~......
+    .~!?!.......!?!~....
+    .~!?!.......!?!~....
+    .~!?!.......!?!~....
+    .~!?!.......!?!~....
+    .~!?!.......!?!~....
+    ..~!?!.....!?!~.....
+    ...~!?~~~~~?!~......
+    ....~!?!?!?!~.......
+    .....~!?!?!~........
+    ......~~~~~.........
+  `,
+  ),
+  sig_legion_strips: part(
+    'sig_legion_strips',
+    `
+    .!?!.!?!.!?!.!?!..
+    .!?!.!?!.!?!.!?!..
+    .!?!.!?!.!?!.!?!..
+    .?~?.?~?.?~?.?~?..
+    .~~~.~~~.~~~.~~~..
+  `,
+  ),
+  sig_orc_bone: part(
+    'sig_orc_bone',
+    `
+    .WWo....oWW.
+    .WWWo..oWWW.
+    ..WWWWWWWW..
+    .WWWo..oWWW.
+    .WWo....oWW.
+  `,
+  ),
+  sig_circus_ruff: part(
+    'sig_circus_ruff',
+    `
+    ~...~...~...~...~...~.
+    ~W.~W.~W.~W.~W.~W.~W.
+    ~WWWWWWWWWWWWWWWWWWW~
+    .WWWWWWWWWWWWWWWWWWW.
+    ..~...~...~...~...~...
+  `,
+  ),
+  sig_moon_wolf: part(
+    'sig_moon_wolf',
+    `
+    ..~..........~....
+    .~!~........~!~...
+    .~!?~......~?!~...
+    ..~!?~~~~~~?!?~...
+    ...~!?!?!?!?!?~...
+    ....~!?!?!?!?~....
+    ....~!?!?!?!?~....
+    .....~!?!?!?~.....
+    ......~~~~~~......
+  `,
+  ),
+  sig_cult_wings: part(
+    'sig_cult_wings',
+    `
+    .....!..............!.....
+    ....!?~............~?!....
+    ...!??!~..........~!??!...
+    ..!???!?~........~?!???!..
+    .!????!?!~......~!?!????!.
+    .!????!?!?!~..~!?!?!????!.
+    ..!???!?!?!?~~?!?!?!???!..
+    ...!??!?!?!~!!~!?!?!??!...
+    ....!?!?!?~.~~.~?!?!?!....
+    .....!?!?!~..~?!?!?!.....
+    ......!?!~....~!?!.......
+    .......!~......~!........
+  `,
+  ),
+  sig_mirror_halo: part(
+    'sig_mirror_halo',
+    `
+    ......~~~~~~~~......
+    ....~~!!!!!!!!~~....
+    ...~!!~~~~~~~!!~....
+    ..~!!~.......~!!~...
+    .~!!~.........~!!~..
+    .~!~...........~!~..
+    .~!~...........~!~..
+    .~!!~.........~!!~..
+    ..~!!~.......~!!~...
+    ...~!!~~~~~~~!!~....
+    ....~~!!!!!!!!~~....
+    ......~~~~~~~~......
+  `,
+  ),
+  sig_library_books: part(
+    'sig_library_books',
+    `
+    ...LLL.....
+    ..LMMML....
+    .LMGGGML...
+    .LM~~~ML...
+    .LM!!!ML...
+    .LM~~~ML...
+    .LM???ML...
+    .LLLLLLL...
+  `,
+  ),
+  sig_hourglass_badge: part(
+    'sig_hourglass_badge',
+    `
+    .~~~~~~~~.
+    .!??????!.
+    ..!????!..
+    ...!??!...
+    ...!??!...
+    ..!????!..
+    .!??????!.
+    .~~~~~~~~.
+  `,
+  ),
+  sig_chess_column: part(
+    'sig_chess_column',
+    `
+    ...GGGGGGGG...
+    ..ABBBBBBBBC..
+    ...ABBBBBBC...
+    ....ABBBBC....
+    .....ABBC.....
+    .....ABBC.....
+    .....ABBC.....
+    ....ABBBBC....
+    ....ABBBBC....
+    ...ABBBBBBC...
+    ..ABBBBBBBBC..
+    .AGIIIIIIIIGA.
+    .ABBBBBBBBBBC.
+    .AAAAAAAAAAAA.
+  `,
+  ),
+  sig_dream_cap: part(
+    'sig_dream_cap',
+    `
+    .....~~~~~~~~...
+    ...~~~~~~~~~~~..
+    ..~~~~~~~~~~~~~.
+    .~~~~~~~~~~~~~W.
+    .!!!!!~~~~~~~W..
+    .!!!!!!.........
+    .!!!!!!.........
+    ..?????.........
+  `,
+  ),
+  sig_bramble_thorns: part(
+    'sig_bramble_thorns',
+    `
+    ..~...~....~...~....
+    .~!~.~!~..~!~.~!~..
+    .!?!..?!?...!?!..?!.
+    ..?....?....?....?..
+  `,
+  ),
+  sig_unlit_candle: part(
+    'sig_unlit_candle',
+    `
+    ....~...
+    ....!...
+    ...~!?..
+    ....!...
+    ....W...
+    ....W...
+    ....W...
+    ....W...
+    ....W...
+    ....W...
+    ...LML..
+    ...LLL..
+  `,
+  ),
+};
+
+/** The parts one faction's signature needs. */
+export function signatureParts(faction: string | null): SpritePart[] {
+  const kit = faction ? FACTION_KIT[faction] : undefined;
+  if (!kit) return [];
+  return [kit.body, kit.head, kit.headBack, kit.back, kit.legs, kit.base]
+    .filter((id): id is string => id !== undefined)
+    .map((id) => {
+      const p = SIGNATURE_PARTS[id];
+      if (!p) throw new Error(`no signature part ${id}`);
+      return p;
+    });
+}
+
+/** The `~ ! ? =` keys for a faction's own ramp. */
+export function signatureKeys(
+  faction: string | null,
+  ramps: Readonly<Record<string, readonly string[]>>,
+): Record<string, SpriteKey> {
+  const ramp = (faction ? FACTION_KIT[faction]?.ramp : undefined) ?? 'stone';
+  const n = ramps[ramp]?.length ?? 1;
+  return Object.fromEntries([...'~!?='].map((ch, i) => [ch, { ramp, tone: Math.min(i, n - 1) }]));
+}

@@ -24,8 +24,8 @@ two muster floors (7 and 17), which `collapseFloor` squeezes into one node. On t
 (spec 0059 step 2) drew an empty rounded box in the middle of the map and hatched "bridge" roads that
 nobody could read. Its job, keeping the two halves apart, is what lanes do by construction.
 
-What stays fixed: acts of 22 floors, the fixed floors (1 battle, 7 muster, 10 treasure, 17 muster,
-21 rest, 22 boss), +1 board slot per muster, tolls, promise marks, the gives up line, and spec 0058's
+What stays fixed: acts of 15 floors, the fixed floors (1 battle, 7 muster, 9 muster,
+10 treasure, 14 rest, 15 boss), +1 board slot per muster, tolls, promise marks, the gives up line, and spec 0058's
 sideways, label free map.
 
 ## Requirements
@@ -63,7 +63,7 @@ sideways, label free map.
   own lane and the neighbour lane (same eligibility as a neighbour rejoin, and it counts as a crossing).
   Rows have no room for a split inside a branch (lanes sit on rows 1, 3, 5), so this is the only split.
   A lane place may also open two branches at once (one up, one down), a three way fork.
-- **AC-6**: The layout is a claim grid (7 rows × 22 floors): every place and every crossing claims its
+- **AC-6**: The layout is a claim grid (7 rows × 15 floors): every place and every crossing claims its
   cells (a crossing f to f + 1 claims its middle row on floors f and f + 1). No cell is claimed twice
   and no two roads cross. Crossings are placed first, then branches around them, in one layout pass
   retried up to 30 times on the `map` stream; if all 30 fail, the fallback is lanes with crossings and
@@ -162,7 +162,7 @@ neighbour pair, a new hoard place, and no ravine or collapsed musters.
 You asked for no meeting point, lanes linked only to their neighbours, and branches you choose for
 what they hold ("normal, a big risky fight with big rewards, something mysterious, or a quest").
 Option 1 can only make that likely; Option 2 makes it true on every seed, which is what a map you
-read and plan on needs. Same length branches keep the floor tables, musters and the 22 floor
+read and plan on needs. Same length branches keep the floor tables, musters and the 15 floor
 balance work of spec 0059 untouched, so balance risk is limited to what the places themselves pay.
 
 Three lanes on rows 1, 3, 5 leave rows 0, 2, 4, 6 for branches and crossings, which keeps the

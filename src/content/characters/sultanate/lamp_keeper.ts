@@ -60,12 +60,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1260, // health
+    maxHp: 997, // health
     armor: 16, // reduces physical damage (basic attacks, bleed)
     magicResist: 26, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 76, // per basic attack
+    attackDamage: 60, // per basic attack
     attackSpeed: 0.72, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -75,7 +75,8 @@ export default defineCharacter({
     cast: {
       id: 'bind_djinn_lamp_keeper',
       name: 'Bind',
-      description: 'Binds a djinn to fight for him. With it standing, [heal:heals] it to full instead.',
+      description:
+        'Binds a djinn to fight for him. With the djinn standing, he [heal:heals] it to full instead.',
       headline: 'Calls a djinn',
       steps: [
         {

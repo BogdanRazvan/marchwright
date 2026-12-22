@@ -9,6 +9,7 @@ export const galebow = humanoid({
   unit: 'galebow',
   build: 'light',
   weapon: 'bow',
+  offhand: 'shield_round',
   style: 'shoot',
   bowLength: 36,
   back: 'cape',
@@ -160,6 +161,7 @@ export const briarmage = humanoid({
   unit: 'briarmage',
   build: 'robe',
   weapon: 'staff',
+  offhand: 'book',
   style: 'spell',
   back: 'cape',
   head: `

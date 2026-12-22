@@ -81,17 +81,17 @@ describe('map generation', () => {
     );
   });
 
-  it('has 22 floors, the boss on 22, and every top node links to it (AC-1.1)', () => {
-    for (const a of acts) expect(a.map.floors).toBe(22);
+  it('has 15 floors, the boss on 15, and every top node links to it (AC-1.1)', () => {
+    for (const a of acts) expect(a.map.floors).toBe(15);
     for (const m of maps) {
-      expect(m.floors).toBe(22);
+      expect(m.floors).toBe(15);
       const bosses = nodesOf(m).filter((n) => n.type === 'boss');
       expect(bosses).toHaveLength(1);
-      expect(bosses[0]?.floor).toBe(22);
+      expect(bosses[0]?.floor).toBe(15);
       for (const n of nodesOf(m)) {
         expect(n.col).toBeGreaterThanOrEqual(0);
         expect(n.col).toBeLessThan(7);
-        if (n.floor === 21) expect(n.next).toEqual([m.boss]);
+        if (n.floor === 14) expect(n.next).toEqual([m.boss]);
       }
     }
   });
@@ -134,21 +134,21 @@ describe('map generation', () => {
 
   // Slow when the full suite runs in parallel (three acts since spec 0118).
   it(
-    'runs three lanes on rows 1, 3 and 5, a place on every floor, rows 2 and 4 empty on floor 21 (AC-1)',
+    'runs three lanes on rows 1, 3 and 5, a place on every floor, rows 2 and 4 empty on floor 14 (AC-1)',
     { timeout: 20_000 },
     () => {
       for (const m of maps) {
         expect(m.lanes).toHaveLength(3);
         expect(new Set(m.lanes).size).toBe(3);
         for (let lane = 0; lane < 3; lane++)
-          for (let f = 1; f <= 21; f++) {
+          for (let f = 1; f <= 14; f++) {
             const n = m.nodes[`${f}:${LANE_ROWS[lane]}`];
             expect(n, `${f}:${LANE_ROWS[lane]}`).toBeDefined();
             expect(n!.lane).toBe(lane);
             expect(n!.branch).toBeUndefined();
           }
-        expect(m.nodes['21:2']).toBeUndefined();
-        expect(m.nodes['21:4']).toBeUndefined();
+        expect(m.nodes['14:2']).toBeUndefined();
+        expect(m.nodes['14:4']).toBeUndefined();
         for (const n of nodesOf(m))
           if (!n.branch && !n.twin && n.type !== 'boss') expect(LANE_ROWS).toContain(n.col);
       }
@@ -167,7 +167,7 @@ describe('map generation', () => {
   it('links neighbour lanes 2 or 3 times on legal floors, at least 2 apart, never lanes 1 and 3 (AC-3)', () => {
     for (const m of maps) {
       const fx = fixedOf(m);
-      const legal = (f: number) => f >= 2 && f + 1 <= 20 && fx[f + 1] === undefined && fx[f] !== 'inn';
+      const legal = (f: number) => f >= 2 && f + 1 <= 13 && fx[f + 1] === undefined && fx[f] !== 'inn';
       const all = crossingsOf(m);
       for (const c of all) {
         expect(Math.abs(c.from - c.to)).toBe(1);
@@ -282,7 +282,7 @@ describe('map generation', () => {
       for (const n of nodesOf(m)) {
         const fixed = act.map.fixedFloors[n.floor];
         if (fixed) expect(n.type, n.id).toBe(fixed);
-        else if (n.floor < 22) expect(['treasure', 'inn', 'boss']).not.toContain(n.type);
+        else if (n.floor < 15) expect(['treasure', 'inn', 'boss']).not.toContain(n.type);
       }
   });
 

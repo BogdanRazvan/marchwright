@@ -212,8 +212,8 @@ export function Library() {
         </div>
         {tab === 'units' && (
           <span className="head-note">
-            Every unit in the Marches. 1 star units are recruited (rarer ones more often later in the run);
-            three copies evolve into a unit one star higher.
+            Every unit in the Marches. You recruit 1-star units, and rarer ones turn up more often later in a
+            run. Three copies evolve into the unit one star higher.
           </span>
         )}
         <div className="spacer" />
@@ -281,7 +281,9 @@ export function Library() {
                 </button>
               ))}
             </div>
-            <span className="dim">{shown.length} units</span>
+            <span className="dim">
+              {shown.length} unit{shown.length === 1 ? '' : 's'}
+            </span>
           </div>
           <div className="lib-layout">
             <div className="lib-grid">

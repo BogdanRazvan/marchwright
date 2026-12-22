@@ -1,11 +1,11 @@
 /**
- * The Chess Court (spec 0127): carved pieces come alive, in ivory and in ebony. Each line grows as it rises: a
- * coif or a plume at 2 stars, a helm, a crown or a mitre band at 3. Pawns carry a sword and a round shield, then a
- * spear, then a great sword; rooks wear battlements over a sword, a great sword, then a great axe; knights wear the
- * horse's head; bishops the mitre and a staff; the queens a great sword, then two swords; the princes a sceptre and
- * never a blow.
+ * The Chess Court (spec 0127): carved pieces come alive, in ivory and in ebony. Each face wears a helmet
+ * shaped as its piece, so the piece reads at a glance: a pawn's ball, a rook's battlements, a knight's horse
+ * head, a bishop's mitre, a queen's points, a king's cross. Each line grows as it rises. Pawns carry a sword
+ * and a round shield, then a spear, then a great sword; rooks a sword, a great sword, then a great axe; queens
+ * a great sword, then two swords; the princes a sceptre and never a blow.
  *
- * Heads: skin k l m, hair h i j, headwear e f g n (the ramp set), glowing eyes K O, the outline o.
+ * Heads: skin k l m, helm e f g n (the piece's stone), gold Y Z, glowing eyes K O, the outline o.
  */
 import { humanoid, type KitUnit } from '../kit/humanoid';
 
@@ -37,11 +37,12 @@ const ebony = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
   ...c,
 });
 
-/** A round ivory cap, a plain young face. */
+/** A pawn's ball helmet over a young face. */
 const PAWN = `
-    ....eeeee....
-    ...efffffe...
-    ..efffffffe..
+    ....fffff....
+    ..fffffffff..
+    .fffffffffff.
+    .ffkkkkkkkff.
     ..kllllllllk.
     ..kllKllKllk.
     ..kllllllllk.
@@ -49,111 +50,113 @@ const PAWN = `
     ....kkkkk....
   `;
 
-/** A mail coif, stubble. */
+/** A plumed ball helmet, the chin strap on. */
 const VETERAN_PAWN = `
-    ...eeeeeee...
-    ..eeffffffe..
-    ..efkllllkfe.
-    ..fkKllllKkf.
-    ..fkllllllkf.
-    ..fkhmmmmhkf.
-    ...fkhhhhkf..
-    ....fffff....
-  `;
-
-/** A great helm with a cross for a visor. */
-const IRON_PAWN = `
-    ....eeeee....
-    ...eeeeeee...
-    ..eeeeeeeee..
-    ..effffnfffe.
-    ..eKKKKnKKKe.
-    ..effffnfffe.
-    ..efffffffe..
-    ...eeeeeee...
-  `;
-
-/** A helm with battlements on top, a heavy jaw. */
-const ROOK = `
-    ..e.e.e.e.e..
-    ..eeeeeeeee..
-    ..efffffffe..
+    ......Y......
+    .....fff.....
+    ..fffffffff..
+    .ffkkkkkkkff.
     ..kllllllllk.
     ..kllKllKllk.
     ..kllllllllk.
-    ..kkllmmllkk.
+    ...kllmmllk..
+    ....kkkkk....
+  `;
+
+/** A riveted iron ball helmet, the mouth a slot. */
+const IRON_PAWN = `
+    ....fffff....
+    ..fffffffff..
+    .ffnfffffnff.
+    .ffkkkkkkkff.
+    ..kllKllKllk.
+    ..kllllllllk.
+    ..klllmmlllk.
     ...kkkkkkkk..
   `;
 
-/** A taller battlement helm, a full dark beard. */
+/** A battlement helm, three merlons. */
+const ROOK = `
+    ..ff..ff..ff.
+    .fffffffffff.
+    .ffkkkkkkkff.
+    ..kllllllllk.
+    ..kllKllKllk.
+    ..kllllllllk.
+    ...kllmmllk..
+    ....kkkkk....
+  `;
+
+/** A tall battlement helm, the merlons doubled. */
 const TOWER = `
-    ..e.e.e.e.e..
-    ..eeeeeeeee..
-    ..eeeeeeeee..
-    ..efffffffe..
+    ..ff..ff..ff.
+    ..ff..ff..ff.
+    .fffffffffff.
+    .ffkkkkkkkff.
     ..kllKllKllk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
+    ..kllllllllk.
+    ..klllmmlllk.
+    ...kkkkkkkk..
   `;
 
-/** A keep for a helm, a portcullis for a visor. */
+/** A keep helm, four merlons, the face behind a slit. */
 const CASTLE = `
-    .e.e.e.e.e.e.
-    .eeeeeeeeeee.
-    .eeeeeeeeeee.
-    .efffgggfffe.
-    .efKfgggfKfe.
-    .efffgggfffe.
-    .efffgggfffe.
-    ..eeeeeeeee..
+    .ff.ff.ff.ff.
+    .ff.ff.ff.ff.
+    .fffffffffff.
+    .ffkkkkkkkff.
+    .ffkKlllKkff.
+    .ffklllllkff.
+    ..ffkkkkkff..
+    ...fffffff...
   `;
 
-/** An open helm with a horse's mane for a crest. */
+/** A horse-head helm worn above the face, mane down the back. */
 const COURT_KNIGHT = `
-    ...nnnn......
-    ..nnnnnn.....
-    ..nneeeeee...
-    ..neeeeeeee..
-    ..ekllllllke.
-    ..ekKllllKke.
-    ..ekllllllke.
-    ...kkllmlkk..
+    ...ff..ff....
+    .hhfffffff...
+    .hhfffffffYnf
+    .ffkkkkkkkff.
+    ..kllllllllk.
+    ..kllKllKllk.
+    ..kllllllllk.
+    ...kllmmllk..
     ....kkkkk....
   `;
 
-/** A long plume, long hair under the helm. */
+/** A horse-head helm with a long mane and a gold bridle. */
 const KNIGHT_ERRANT = `
-    .......nn....
-    ......nn.....
-    ....nnn......
-    ...eeeeeee...
-    ..eekllllkee.
-    ..hkKllllKkh.
-    ..hkllllllkh.
-    ..hhkllmlkhh.
-    ..hh.kkkk.hh.
+    ..ff..ff.....
+    hhhfffffff...
+    hhhfffffffYnf
+    hhhkkkkkkff..
+    ..kllllllllk.
+    ..kllKllKllk.
+    ..kllllllllk.
+    ...kllmmllk..
+    ....kkkkk....
   `;
 
-/** A horse's head for a helm, the eyes burning in it. */
+/** A horse-head helm above a face lit by burning eyes. */
 const BLACK_KNIGHT = `
-    ...nnnnn.....
-    ..nnnnnnn....
-    ..eeeeeeeee..
-    .eeeeeeeeeee.
-    .eeOeeeeOeee.
-    .eeeeeeeeeee.
-    ..eeeeegggg..
-    ...eeegggggg.
-    ....eeee.....
+    ...ff..ff....
+    .hhfffffff...
+    .hhfffffffYnf
+    .ffkkkkkkkff.
+    ..kllllllllk.
+    ..klOllllOlk.
+    ..kllllllllk.
+    ...kllmmllk..
+    ....kkkkk....
   `;
 
-/** A mitre with its slit, a tonsured scholar. */
+/** A bishop's mitre helm, the ball at the tip and the slit cut in it. */
 const BISHOP = `
-    .....eee.....
-    ....ee.ee....
-    ...eeefeee...
-    ...eeeeeee...
+    ......Y......
+    .....fff.....
+    ....fffff....
+    ....ffnff....
+    .ffkkkkkkkff.
     ..kllllllllk.
     ..kllKllKllk.
     ..kllllllllk.
@@ -161,106 +164,111 @@ const BISHOP = `
     ....kkkkk....
   `;
 
-/** A taller mitre and a long grey beard. */
+/** A tall mitre helm with a cut slit. */
 const ARCHBISHOP = `
-    .....eee.....
-    ....ee.ee....
-    ....eefee....
-    ...eeeeeee...
+    ......Y......
+    .....fff.....
+    ....fffff....
+    ...fffffff...
+    ..fffffffff..
+    .ffkkkkkkkff.
     ..kllllllllk.
     ..kllKllKllk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-    ....hhhhhh...
-  `;
-
-/** A banded mitre, a forked white beard, shining eyes. */
-const CARDINAL_OF_SQUARES = `
-    .....eee.....
-    ....ee.ee....
-    ...nnnnnnn...
-    ...eeeeeee...
-    ..kllllllllk.
-    ..kllOllOllk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhh..hhh..
-    ...hh....hh..
-  `;
-
-/** A thin circlet, a braid down the back. */
-const QUEENS_GUARD = `
-    ..nnnnnnnnn..
-    ..hhhhhhhhh..
-    ..hkllllllkh.
-    ..hkKllllKkh.
-    ..hkllllllkh.
-    ...hkllmlkh..
-    ...h.kkkk.h..
-    ...h.........
-  `;
-
-/** A pointed circlet, long dark hair to the shoulders. */
-const QUEENS_HAND = `
-    ..nn.nnn.nn..
-    ..hhhhhhhhh..
-    .hhkllllllkhh
-    .hhkKllllKkhh
-    .hhkllllllkhh
-    .hhhkllmlkhhh
-    .hh..kkkk..hh
-    .hh........hh
-  `;
-
-/** A tall open crown over a bun, shining eyes. */
-const THE_QUEEN = `
-    ..n.n.n.n.n..
-    ..nnnnnnnnn..
-    ..nnnnnnnnn..
-    ..hhhhhhhhh..
-    ..hkllllllkh.
-    ..hkOllllOkh.
-    ..hkllllllkh.
-    ...hkllmlkh..
+    ...kllmmllk..
     ....kkkkk....
   `;
 
-/** A gold circlet on short fair hair, a young face. */
-const PRINCE = `
-    ..nnnnnnnnn..
-    ..hhhhhhhhh..
-    ..hkllllllkh.
+/** A gold-banded mitre helm, the eyes shining through the cut. */
+const CARDINAL_OF_SQUARES = `
+    ......Z......
+    .....fff.....
+    ....YfffY....
+    ....ffnff....
+    ..fffffffff..
+    .ffkkkkkkkff.
+    ..klOllllOlk.
+    ..kllllllllk.
+    ...kllmmllk..
+    ....kkkkk....
+  `;
+
+/** A queen's pointed crown helm over a young face. */
+const QUEENS_GUARD = `
+    ..f.f.f.f.f..
+    ..fffffffff..
+    ..fffffffff..
+    .ffkkkkkkkff.
+    ..kllllllllk.
     ..kllKllKllk.
     ..kllllllllk.
     ...kllmmllk..
     ....kkkkk....
   `;
 
-/** A low crown, a pointed goatee. */
-const REGENT = `
-    ..n..n..n..n.
-    ..nnnnnnnnnn.
-    ..hhhhhhhhhh.
-    ..hkllllllkh.
+/** A pointed crown helm with a ball on the top point. */
+const QUEENS_HAND = `
+    ......Y......
+    ..f.f.f.f.f..
+    ..fffffffff..
+    .ffkkkkkkkff.
+    ..kllllllllk.
     ..kllKllKllk.
     ..kllllllllk.
-    ...kllhhllk..
-    .....hhhh....
+    ...kllmmllk..
+    ....kkkkk....
   `;
 
-/** A tall crown with a cross, a long white beard, shining eyes. */
-const THE_KING = `
-    ......n......
-    .....nnn.....
-    ..n.n.n.n.n..
-    ..nnnnnnnnn..
-    ..kllllllllk.
+/** The queen's tall crown helm, her eyes shining under it. */
+const THE_QUEEN = `
+    ......Y......
+    ..f.f.f.f.f..
+    ..fffffffff..
+    ..fffffffff..
+    .ffkkkkkkkff.
     ..kllOllOllk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-    ....hhhhhh...
+    ..kllllllllk.
+    ..klllmmlllk.
+    ...kkkkkkkk..
+  `;
+
+/** A king's crown helm, the cross above a young face. */
+const PRINCE = `
+    ......Y......
+    .....YYY.....
+    ......Y......
+    ..YfffffffY..
+    .ffkkkkkkkff.
+    ..kllllllllk.
+    ..kllKllKllk.
+    ...kllmmllk..
+    ....kkkkk....
+  `;
+
+/** A king's crown helm, side points and a jeweled band. */
+const REGENT = `
+    ......Y......
+    .....YYY.....
+    ......Y......
+    .YfffffffffY.
+    .ffkkkkkkkff.
+    ..kllKllKllk.
+    ..kllllllllk.
+    ...kllmmllk..
+    ....kkkkk....
+  `;
+
+/** The king's tall crown helm, the cross above and the eyes shining. */
+const THE_KING = `
+    ......Y......
+    .....YYY.....
+    ......Y......
+    ..Y.fffff.Y..
+    .YfffffffffY.
+    .ffkkkkkkkff.
+    ..klOllllOlk.
+    ..kllllllllk.
+    ...kllmmllk..
+    ....kkkkk....
   `;
 
 export const pawn = humanoid({
@@ -270,7 +278,7 @@ export const pawn = humanoid({
   offhand: 'shield_round',
   style: 'melee',
   head: PAWN,
-  colours: ivory({ garb: 'chessEbony' }),
+  colours: ivory({ garb: 'chessEbony', headwear: 'chessIvory', heapHead: 'chessIvory' }),
 });
 
 export const veteranPawn = humanoid({
@@ -302,7 +310,14 @@ export const rook = humanoid({
   back: 'cape',
   style: 'melee',
   head: ROOK,
-  colours: ebony({ garb: 'chessIvory', skin: 'skinTan', trim: 'gold', eyes: 'gold', headwear: 'gold' }),
+  colours: ebony({
+    garb: 'chessIvory',
+    skin: 'skinTan',
+    trim: 'gold',
+    eyes: 'gold',
+    headwear: 'chessIvory',
+    heapHead: 'chessIvory',
+  }),
 });
 
 export const tower = humanoid({
@@ -318,7 +333,8 @@ export const tower = humanoid({
     hair: 'hairDark',
     trim: 'gold',
     eyes: 'gold',
-    headwear: 'gold',
+    headwear: 'chessIvory',
+    heapHead: 'chessIvory',
   }),
 });
 
@@ -344,7 +360,7 @@ export const courtKnight = humanoid({
   weapon: 'gsword',
   style: 'melee',
   head: COURT_KNIGHT,
-  colours: ebony({ headwear: 'chessEbony', heapHead: 'chessEbony', skin: 'skinDark', garb: 'chessIvory' }),
+  colours: ebony({ headwear: 'chessIvory', heapHead: 'chessIvory', skin: 'skinDark', garb: 'chessIvory' }),
 });
 
 export const knightErrant = humanoid({
@@ -354,7 +370,7 @@ export const knightErrant = humanoid({
   offhand: 'sword',
   style: 'melee',
   head: KNIGHT_ERRANT,
-  colours: ebony({ skin: 'skinDark', hair: 'hairDark', headwear: 'gold', eyes: 'gold' }),
+  colours: ebony({ skin: 'skinDark', headwear: 'chessIvory', heapHead: 'chessIvory', eyes: 'gold' }),
 });
 
 export const blackKnight = humanoid({
@@ -364,7 +380,13 @@ export const blackKnight = humanoid({
   back: 'cape',
   style: 'melee',
   head: BLACK_KNIGHT,
-  colours: ebony({ headwear: 'chessEbony', heapHead: 'chessEbony', eyes: 'chessIvory', trim: 'gold' }),
+  colours: ebony({
+    headwear: 'chessEbony',
+    heapHead: 'chessEbony',
+    hair: 'chessIvory',
+    eyes: 'chessIvory',
+    trim: 'gold',
+  }),
 });
 
 export const bishop = humanoid({
@@ -373,7 +395,13 @@ export const bishop = humanoid({
   weapon: 'staff',
   style: 'spell',
   head: BISHOP,
-  colours: ivory({ armour: 'chessEbony', trim: 'gold', legs: 'chessIvory' }),
+  colours: ivory({
+    armour: 'chessEbony',
+    trim: 'gold',
+    legs: 'chessIvory',
+    headwear: 'chessIvory',
+    heapHead: 'chessIvory',
+  }),
 });
 
 export const archbishop = humanoid({
@@ -388,8 +416,8 @@ export const archbishop = humanoid({
     garb: 'chessEbony',
     trim: 'gold',
     legs: 'chessIvory',
-    hair: 'hairGrey',
-    heapHead: 'hairGrey',
+    headwear: 'chessIvory',
+    heapHead: 'chessIvory',
   }),
 });
 

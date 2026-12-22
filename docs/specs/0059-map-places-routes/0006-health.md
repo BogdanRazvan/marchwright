@@ -14,7 +14,7 @@ costs or gives health. Built first, so the longer acts are tuned on the new rule
   for elites, rounded up. `survivingEnemyStars` = the sum of `UnitDef.stars` over enemy units with
   `survived: true` in `BattleResult.stats`. A simultaneous wipe counts every enemy as fallen
   (base only).
-- Starting numbers (`config.run.loss`, tuned with sim): `floorBase` 2 rising to 8 over the 22
+- Starting numbers (`config.run.loss`, tuned with sim): `floorBase` 2 rising to 8 over the 15
   floors of an act (act 2 adds 2 to each), `perStar: 2`, `eliteMult: 1.5`.
 - **Boss**: a loss still ends the run (`loss.boss: 'endRun'` stays).
 - **Chosen fights** (a fight a place offers as a choice; see the umbrella spec) can't take you
@@ -59,12 +59,12 @@ Rest's "Full lives" check becomes "already at full health". Run history (`src/ui
 ## Build plan
 
 1. [x] `RunState.health`, the loss rule in `finishBattle`, `healthLostByFloor`, satisfies **AC-6.1**,
-   **AC-6.2**
+       **AC-6.2**
 2. [x] Rest heal, event `health` outcomes and texts, requirement message, satisfies **AC-6.3**
 3. [x] Version bump, drop old saves, title notice, satisfies **AC-6.4**
 4. [x] Top bar health bar, battle result line, run history, satisfies **AC-6.1**
 5. [x] Bot (rest picks heal under 60 health), sim tuning, `docs/PLAN.md`, `npm run check`, commit,
-   satisfies **AC-6.5**
+       satisfies **AC-6.5**
 
 ## Critical test scenarios
 

@@ -51,6 +51,7 @@ export const hedgeWitch = humanoid({
   unit: 'hedge_witch',
   build: 'robe',
   weapon: 'staff',
+  back: 'cape',
   style: 'spell',
   head: HOOD_YOUNG,
   colours: {

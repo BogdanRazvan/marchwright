@@ -2,17 +2,17 @@
 
 ## Summary
 
-Make acts 22 floors long, add a muster battle on two floors per act that gives a board slot win
+Make acts 15 floors long, add a muster battle on two floors per act that gives a board slot win
 or lose, add toll roads and a ravine crossed by bridges, show in the dock what a pick gives up,
 and lay the shared framework the later steps plug into (kind table, place events, battle
-contexts, streams, marks). The scaling tables stretch to 22 floors.
+contexts, streams, marks). The scaling tables fit 15 floors.
 
 ## Requirements
 
-- **AC-1.1**: `act1` and `act2` have `floors: 22`. Fixed floors: 1 battle, 7 muster, 10
-  treasure, 17 muster, 21 rest, 22 boss. Act 2 starts at run floor 23.
+- **AC-1.1**: `act1` and `act2` have `floors: 15`. Fixed floors: 1 battle, 7 muster, 9 muster, 10
+  treasure, 14 rest, 15 boss. Act 2 starts at run floor 16.
 - **AC-1.2**: Every floor indexed table fits the new length: the act tables (`battleBudget`,
-  `enemyStatMult`, `evolvedCap`, `threeStarCap`) have 22 entries; `economy.rarityOdds` has 44
+  `enemyStatMult`, `evolvedCap`, `threeStarCap`) have 15 entries; `economy.rarityOdds` has 44
   rows; content validation (`src/core/content.ts`) checks both.
 - **AC-1.3**: (The collapse into one place is superseded by spec 0060: every lane has its own muster;
   the muster battle and its slot stay.) A muster floor collapses into one place (every road on the floor before leads to
@@ -43,7 +43,7 @@ contexts, streams, marks). The scaling tables stretch to 22 floors.
   battle context, `startPlaceBattle`, the `places` and `minigames` streams, marks). Kinds whose
   step isn't built have weight 0.
 - **AC-1.12**: Spec 0058 is amended: its "nothing else on the map" acceptance allows the marks in
-  AC-1.7, AC-1.9 and AC-1.10. All of them stay readable at the 22 floor column width (about 82px)
+  AC-1.7, AC-1.9 and AC-1.10. All of them stay readable at the 15 floor column width (about 82px)
   in a 1920×1080 screenshot.
 
 ## Design
@@ -85,8 +85,8 @@ toll on 12% of roads, health on 30% of those onto treasure, prisoner or watchtow
    Rests and muster places are never behind a toll.
 
 **Scaling tables**: a one time script stretches each 15 entry act table to 22 by linear
-interpolation (entry `i` of 22 reads position `i × 14 / 21` of the old table), rounding caps
-down; `economy.rarityOdds` stretches the same way per act (rows 1 to 15 → 1 to 22, rows 16 to 30
+interpolation (entry `i` of 15 reads position `i × 14 / 21` of the old table), rounding caps
+down; `economy.rarityOdds` stretches the same way per act (rows 1 to 15 → 1 to 15, rows 16 to 30
 → 23 to 44). `recruit.winGold.everyFloors` goes from 10 to 14; `teamSize.everyFloors` stays 3.
 Then sim tuning.
 
@@ -127,7 +127,7 @@ road that gives up the fewest shops and rests.
        map tests (ravine never crossed and always has a bridge, a toll free road from every node,
        muster single and reachable from all, fixed floors, the 60% share, marks unique), satisfies
        **AC-1.1**, **AC-1.3**, **AC-1.8**, **AC-1.9**, **AC-1.11**
-2. [x] Stretch script and the 22 entry tables, rarity odds, content validation, satisfies **AC-1.2**
+2. [x] Stretch script and the 15 entry tables, rarity odds, content validation, satisfies **AC-1.2**
 3. [x] Slots: `boughtSlots`, `musterSlots`, `maxBoard`, enemy cap, satisfies **AC-1.3** to **AC-1.6**
 4. [x] Tolls in `chooseNode`, satisfies **AC-1.7**
 5. [x] Place event fields, battle context, `startPlaceBattle`, streams (no kind uses them yet),

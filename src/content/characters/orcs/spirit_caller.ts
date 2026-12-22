@@ -139,7 +139,7 @@ export default defineCharacter({
       role: 'Every death is an offering.',
       headline: 'Feeds on death',
       description:
-        'Any unit dies: [buff:{0.0.0} mana]. Her totem breaks: every orc gains [buff:{2.0.0.buff.stacks} rage stacks].',
+        'Any unit dies: [buff:the caster gains {0.0.0} mana]. Her totem breaks: every orc gains [buff:{2.0.0.buff.stacks} rage stacks].',
       triggers: [
         {
           trigger: 'onAllyDeath',

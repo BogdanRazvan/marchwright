@@ -136,7 +136,7 @@ export const dreamKnight = humanoid({
 
 export const somnambulist = humanoid({
   unit: 'somnambulist',
-  build: 'plate',
+  build: 'light',
   weapon: 'sword',
   offhand: 'shield_round',
   back: 'cape',

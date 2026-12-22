@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'command_vizier_of_night',
       name: 'Whispered Command',
       description:
-        "Takes the strongest enemy's [buff:buffs] and turns it to [stun:fight for you until it dies].",
+        "Steals the strongest enemy's [buff:buffs], then [stun:turns that enemy to fight for you until it dies].",
       headline: 'Theirs no longer',
       steps: [
         {

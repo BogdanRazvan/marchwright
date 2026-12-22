@@ -44,7 +44,7 @@ Keep 15 floors and the current generator; add the new types as more weights.
 
 ### Option 2: A place framework with longer acts (chosen)
 
-Grow acts to 22 floors; add per edge road data, a phase per place, battle contexts, two seeded
+Grow acts to 15 floors; add per edge road data, a phase per place, battle contexts, two seeded
 streams, and content files per place kind.
 
 **Pros**:

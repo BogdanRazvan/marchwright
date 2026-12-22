@@ -208,9 +208,30 @@ const factionEmblemArt: Record<string, (c: string) => string> = {
   // The Chess Court (spec 0127): a carved knight's head over a board's corner of squares.
   chess: (c) =>
     shape('path', 'd="M18 70H82V86H18Z"', darken(c, 0.4), 2) +
-    shape('path', 'd="M18 70H34V78H18ZM50 70H66V78H50ZM34 78H50V86H34ZM66 78H82V86H66Z"', lighten(c, 0.6), 1) +
-    shape('path', 'd="M36 66C34 52 38 40 46 30L44 18L54 26C66 28 74 38 72 50L62 48C58 54 54 58 56 66Z"', lighten(c, 0.5), 2) +
+    shape(
+      'path',
+      'd="M18 70H34V78H18ZM50 70H66V78H50ZM34 78H50V86H34ZM66 78H82V86H66Z"',
+      lighten(c, 0.6),
+      1,
+    ) +
+    shape(
+      'path',
+      'd="M36 66C34 52 38 40 46 30L44 18L54 26C66 28 74 38 72 50L62 48C58 54 54 58 56 66Z"',
+      lighten(c, 0.5),
+      2,
+    ) +
     shape('circle', 'cx="58" cy="36" r="2.5"', darken(c, 0.4), 1),
+  // The Bramble Pact (spec 0128): a thorned ring of briars.
+  bramble: (c) =>
+    shape('polygon', `points="${starPoints(8, 50, 50, 44, 30)}"`, lighten(c, 0.45), 2) +
+    shape('circle', 'cx="50" cy="50" r="16"', darken(c, 0.35), 2) +
+    shape('polygon', 'points="50,34 58,50 50,66 42,50"', c, 2),
+  // The Unlit (spec 0129): a snuffed candle under a dark hood.
+  unlit: (c) =>
+    shape('path', 'd="M30 82V44C30 28 38 16 50 16C62 16 70 28 70 44V82Z"', c, 2) +
+    shape('path', 'd="M42 82V42H58V82Z"', lighten(c, 0.55), 2) +
+    shape('circle', 'cx="50" cy="36" r="6"', darken(c, 0.4), 1.5) +
+    shape('path', 'd="M22 82H78"', lighten(c, 0.4), 2),
   // Cog with a glowing core.
   robots: (c) =>
     shape('polygon', `points="${starPoints(10, 50, 50, 44, 33, 0)}"`, c, 2) +

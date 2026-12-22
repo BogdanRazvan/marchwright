@@ -99,7 +99,7 @@ export default defineCharacter({
       name: 'Moonlight',
       headline: 'Heals the hurt',
       description:
-        'Moonlight on the most hurt ally: [heal:heals {0.0}]. The allies around it [heal:heal {1.0}] too.',
+        'Moonlight on the most hurt ally: [heal:heals {0.0}]. The allies around that ally [heal:heal {1.0}] too.',
       steps: [
         {
           target: {

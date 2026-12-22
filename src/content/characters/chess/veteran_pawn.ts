@@ -98,7 +98,7 @@ export default defineCharacter({
       id: 'pawn_thrust_veteran_pawn',
       name: 'Pawn Thrust',
       headline: 'Thrusts through two',
-      description: 'He thrusts through his target and the enemy behind it: [dmg:{0.0}] to each.',
+      description: 'He thrusts through his target and the enemy behind his target: [dmg:{0.0}] to each.',
       steps: [
         {
           target: {

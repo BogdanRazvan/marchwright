@@ -80,12 +80,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1200,
+    maxHp: 1260,
     armor: 20,
     magicResist: 16,
     moveSpeed: 1.9,
     turnSpeed: 480,
-    attackDamage: 104,
+    attackDamage: 109,
     attackSpeed: 0.82,
     range: 4,
     maxMana: 70,
@@ -171,7 +171,7 @@ export default defineCharacter({
       role: 'Throws at whoever the line is already fighting.',
       headline: 'Strikes the engaged',
       description:
-        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy that has one of his allies next to it.',
+        '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy standing next to one of your other units.',
       stats: {
         flat: {
           vsEngagedPct: 25,

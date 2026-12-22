@@ -166,7 +166,7 @@ export function SettingsScreen() {
         <Row label="Effects">
           <Volume label="Effects" value={a.sfx} onChange={(v) => audio.set({ sfx: v })} />
         </Row>
-        <Row label="Which music" hint="Fights only, the calm music outside fights only, or both">
+        <Row label="Which music" hint="Music in fights only, music outside fights only, or both">
           <span className="speed-group" role="radiogroup" aria-label="Which music">
             {(
               [
@@ -240,7 +240,7 @@ export function SettingsScreen() {
         <h3 className="set-section">Graphics</h3>
         <Row
           label="Quality"
-          hint="Auto lowers the detail when frames slow down and raises it again when they recover"
+          hint="Auto lowers detail when frames slow down, and raises it again when they recover"
         >
           <Seg
             label="Quality"

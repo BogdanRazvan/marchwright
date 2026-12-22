@@ -490,7 +490,7 @@ function drawFresh(inp: SceneryInput): Scenery {
         : ok[Math.floor(rng(S + 7)() * ok.length)]) ?? 0;
   const pinned = (x: number): boolean => held >= 0 && (x <= 0 || x >= w);
   const y0 = (lanes[band] ?? h * 0.3) + 26;
-  const y1 = (lanes[band + 1] ?? h * 0.7) - 26;
+  const y1 = (lanes[band + 1] ?? h * 0.7) - 20;
   const rw = version === 'willow' ? 36 : 30;
   const pts: [number, number][] = [];
   for (let x = -30; x <= w + 30; x += 20) {

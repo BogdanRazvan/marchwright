@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'change_of_act',
       name: 'Change of Act',
       headline: 'Swaps the stage',
-      description: 'The foe farthest back swaps with his front fighter: [magic:{0.1}], [stun:{0.2}s stun].',
+      description: 'The foe farthest back swaps with your front fighter: [magic:{0.1}], [stun:{0.2}s stun].',
       steps: [
         {
           target: {

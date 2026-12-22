@@ -93,7 +93,7 @@ export default defineCharacter({
     passive: {
       id: 'tunnel',
       name: 'Tunnel',
-      role: 'Digs under the fight to their farthest unit and stuns it.',
+      role: 'Digs under the fight to the farthest enemy and stuns it.',
       description:
         'Digs to the farthest enemy and pops up beside it, [stun:stunning] it for his time underground plus [stun:{0.0.0.steps.0.effects.0}s].',
       headline: 'Digs to the farthest',

@@ -29,7 +29,7 @@ const SOURCE_LABEL: Record<AmountSource, string> = {
   selfAttackDamage: 'attack damage',
   selfMaxHp: 'max HP',
   selfMaxMana: 'max mana',
-  targetMaxHp: "target's max HP",
+  targetMaxHp: "the target's max HP",
   absorbed: 'damage taken for allies',
   eventDamage: 'damage dealt',
   previousStepDamage: 'damage dealt',

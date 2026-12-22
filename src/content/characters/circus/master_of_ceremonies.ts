@@ -84,12 +84,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4500,
+    maxHp: 4815,
     armor: 42,
     magicResist: 50,
     moveSpeed: 2.0,
     turnSpeed: 480,
-    attackDamage: 205,
+    attackDamage: 219,
     attackSpeed: 0.78,
     range: 3,
     maxMana: 80,
@@ -101,7 +101,7 @@ export default defineCharacter({
       name: 'Change of Act',
       headline: 'Swaps the stage',
       description:
-        'The foe farthest back swaps with his front fighter: [magic:{0.1}], [stun:{0.2}s stun]. Foes by it: [stun:{1.0}s stun]. Allies by it: [shield:{2.0} shield].',
+        'The foe farthest back swaps with your front fighter: [magic:{0.1}], [stun:{0.2}s stun]. Foes by it: [stun:{1.0}s stun]. Allies by it: [shield:{2.0} shield].',
       steps: [
         {
           target: {

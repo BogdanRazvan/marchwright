@@ -50,14 +50,16 @@ describe('content', () => {
     expect(per('dream')).toBe(6);
     // The Chess Court (spec 0127): six lines.
     expect(per('chess')).toBe(6);
-    expect(commons).toHaveLength(111);
+    // The Bramble Pact (spec 0128) and The Unlit (spec 0129): six lines each.
+    expect([per('bramble'), per('unlit')]).toEqual([6, 6]);
+    expect(commons).toHaveLength(123);
     for (const cost of [1, 2, 3, 4]) expect(commons.filter((u) => u.cost === cost).length).toBeGreaterThan(0);
     // Each common upgrades one way, up to 3 stars.
     for (const level of [2, 3])
       expect(
         Object.values(contentDb.units).filter((u) => u.pool === 'player' && u.stars === level),
       ).toHaveLength(commons.length);
-    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(18);
+    expect(Object.values(contentDb.traits).filter((t) => t.kind === 'faction')).toHaveLength(20);
     expect(Object.values(contentDb.events).length).toBeGreaterThanOrEqual(6);
   });
 
@@ -83,6 +85,8 @@ describe('content', () => {
         'hourglass',
         'dream',
         'chess',
+        'bramble',
+        'unlit',
       ].includes(u.faction);
       const top = oneWay ? 3 : 4;
       if (u.stars < top) expect(u.evolvesInto, u.id).toHaveLength(oneWay ? 1 : 2);

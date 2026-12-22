@@ -131,7 +131,7 @@ export default defineCharacter({
       name: 'Dark Tithe',
       role: 'Every death is an offering.',
       headline: 'Feeds on death',
-      description: 'Any unit dies: [buff:{0.0.0} mana].',
+      description: 'Any unit dies: [buff:the caster gains {0.0.0} mana].',
       triggers: [
         {
           trigger: 'onAllyDeath',

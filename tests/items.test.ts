@@ -244,6 +244,7 @@ describe('faction bonuses', () => {
         .sort();
     expect(of('faction')).toEqual([
       'barrow',
+      'bramble',
       'chess',
       'circus',
       'coven',
@@ -261,6 +262,7 @@ describe('faction bonuses', () => {
       'orcs',
       'sultanate',
       'templars',
+      'unlit',
     ]);
     expect(of('class')).toEqual(['blade', 'marksman', 'mystic', 'vanguard']);
   });

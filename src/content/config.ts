@@ -120,10 +120,10 @@ export const config: GameConfig = {
     // Board-wide buffs last this many fights, then wear off (spec 0108, 2026-12-09: permanent was too strong).
     blessingFights: 5,
     // A loss costs the floor base plus perStar for each enemy star still standing (spec 0059 step 1).
-    // The base rises from 3 to 10 over the 22 floors of an act. Tuned with `npm run sim` (2026-12-04):
+    // The base rises from 3 to 10 over the 15 floors of an act. Tuned with `npm run sim` (2026-12-04):
     // the spec's 2 to 8 and 2 per star won 40.8%, up from 29.8% on 3 lives; this wins about the same.
     loss: {
-      floorBase: [3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10],
+      floorBase: [3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 10],
       actAdd: 2,
       perStar: 3,
       // 2026-12-13: one lost fight cost up to 78 (an elite with its whole line standing); capped, and the
@@ -162,61 +162,38 @@ export const config: GameConfig = {
     // Offer weights by rarity [common, rare, unique, legendary] by floor (index 0 = floor 1). The
     // run opens on common and rare only; higher rarities grow likelier as the act goes on. Legendary
     // (the Dao Initiate, spec 0028) is a rare late find: 1% from floor 8, 3% by act 2.
-    // 22 floors per act (spec 0059): stretched from 15, entry i reads position i × 14 / 21 of the old rows.
+    // 15 floors per act (spec 0059): one row per run floor (45).
     rarityOdds: [
       [88, 12, 0, 0],
       [86, 14, 0, 0],
       [84, 16, 0, 0],
-      [82, 18, 0, 0],
       [77, 23, 0, 0],
       [72, 27, 1, 0],
-      [65, 32, 3, 0],
       [62, 34, 4, 0],
       [58, 36, 6, 0],
-      [55, 37, 8, 0],
       [51, 39, 9, 1],
       [47, 41, 11, 1],
-      [44, 42, 13, 1],
       [40, 43, 16, 1],
       [37, 44, 18, 1],
-      [34, 45, 20, 1],
       [30, 45, 23, 2],
       [26, 45, 27, 2],
-      [23, 45, 30, 2],
       [20, 45, 33, 2],
       [18, 45, 35, 2],
-      [18, 45, 35, 2],
-      // Act 2 (floors 23 to 44): uniques keep growing likelier.
       [17, 45, 36, 2],
       [16, 45, 37, 2],
       [16, 45, 37, 2],
-      [16, 45, 37, 2],
       [15, 45, 38, 2],
       [15, 45, 38, 2],
       [13, 45, 39, 3],
       [13, 45, 39, 3],
-      [13, 45, 39, 3],
-      [12, 45, 40, 3],
       [11, 45, 41, 3],
       [11, 45, 41, 3],
-      [11, 45, 41, 3],
-      [10, 45, 42, 3],
       [10, 45, 42, 3],
       [10, 45, 42, 3],
       [9, 45, 43, 3],
       [9, 45, 43, 3],
       [8, 45, 44, 3],
       [8, 45, 44, 3],
-      [8, 45, 44, 3],
-      [7, 45, 45, 3],
-      // Act 3 (spec 0118): one flat row per floor, a little past act 2's last.
-      [5, 45, 46, 4],
-      [5, 45, 46, 4],
-      [5, 45, 46, 4],
-      [5, 45, 46, 4],
-      [5, 45, 46, 4],
-      [5, 45, 46, 4],
-      [5, 45, 46, 4],
       [5, 45, 46, 4],
       [5, 45, 46, 4],
       [5, 45, 46, 4],
@@ -234,7 +211,7 @@ export const config: GameConfig = {
       [5, 45, 46, 4],
     ],
     recruit: {
-      // Extra gold on a win (spec 0037): +2, +3 from floor 15 (every 14 on 22 floor acts, spec 0059). Tuned with `npm run sim` to hold the win rate.
+      // Extra gold on a win (spec 0037): +2, +3 from floor 15 (every 14 on 15 floor acts, spec 0059). Tuned with `npm run sim` to hold the win rate.
       winGold: { base: 2, everyFloors: 14, max: 3 },
       eliteBonus: 1,
       lossGold: 2,

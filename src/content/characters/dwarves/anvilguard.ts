@@ -95,7 +95,7 @@ export default defineCharacter({
       name: 'Shrapnel',
       role: 'His shields bite back when they break.',
       description:
-        'When a shield he made breaks, it bursts: [dmg:{onShieldBreak.0.effects.0} damage] to enemies around it.',
+        'When a shield he made breaks, it bursts: [dmg:{onShieldBreak.0.effects.0} damage] to enemies around the unit that wore it.',
       headline: 'Shields burst when broken',
       onShieldBreak: [
         {

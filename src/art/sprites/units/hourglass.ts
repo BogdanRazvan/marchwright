@@ -164,7 +164,7 @@ export const prophet = humanoid({
 
 export const theForeseer = humanoid({
   unit: 'the_foreseer',
-  build: 'robe',
+  build: 'light',
   weapon: 'bow',
   back: 'cape',
   style: 'shoot',

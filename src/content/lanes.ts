@@ -9,7 +9,7 @@ export const lanes: LanesDef = {
   rejoinNeighbour: 0.3,
   branchSplit: 0.35,
   crossings: [2, 3],
-  maxGap: 3,
+  maxGap: 4,
   forkFightBoost: 2,
   themes: [
     {
@@ -25,7 +25,7 @@ export const lanes: LanesDef = {
       name: 'The Warpath',
       blurb: 'hard fights and bounties',
       kinds: ['elite', 'bounty', 'siege'],
-      boost: 7,
+      boost: 9,
     },
     {
       id: 'wilds',
@@ -44,7 +44,7 @@ export const lanes: LanesDef = {
       interior: { elite: 3, bounty: 1, siege: 2, battle: 2 },
       notOn: 'warpath',
       firstFrom: 5,
-      firstTo: 20,
+      firstTo: 14,
     },
     mystery: {
       id: 'mystery',
@@ -54,7 +54,7 @@ export const lanes: LanesDef = {
       interior: { event: 3, minigame: 3, prisoner: 1 },
       notOn: 'wilds',
       firstFrom: 2,
-      firstTo: 20,
+      firstTo: 14,
     },
     quest: {
       id: 'quest',
@@ -64,7 +64,7 @@ export const lanes: LanesDef = {
       interior: { event: 2, battle: 2, encounter: 1 },
       last: { battle: 2, event: 2, pit: 1, rest: 1 },
       firstFrom: 3,
-      firstTo: 15,
+      firstTo: 14,
     },
     calm: {
       id: 'calm',
@@ -74,7 +74,7 @@ export const lanes: LanesDef = {
       interior: { event: 2, rest: 1 },
       notOn: 'gilded',
       firstFrom: 2,
-      firstTo: 20,
+      firstTo: 14,
     },
   },
 };

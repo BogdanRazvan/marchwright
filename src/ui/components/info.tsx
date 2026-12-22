@@ -351,7 +351,7 @@ export function UnitTooltip({
           />
           {!w && wolfSkill && !inline && (
             <div className="dim small">
-              As a wolf, the {d.name} casts {wolfSkill.name} instead.
+              As a wolf, {d.name} casts {wolfSkill.name} instead.
             </div>
           )}
         </div>
@@ -436,12 +436,12 @@ function UnitLine({ def }: { def: UnitId }) {
     <div className="tt-line small">
       {from.length > 0 && (
         <div>
-          <span className="dim">Downgrade</span> {from.map(name).join(' or ')}
+          <span className="dim">Evolves from</span> {from.map(name).join(' or ')}
         </div>
       )}
       {d.evolvesInto.length > 0 && (
         <div>
-          <span className="dim">Upgrade</span> {d.evolvesInto.map(name).join(' or ')}
+          <span className="dim">Evolves into</span> {d.evolvesInto.map(name).join(' or ')}
         </div>
       )}
     </div>

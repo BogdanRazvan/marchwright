@@ -119,7 +119,7 @@ export default defineCharacter({
       role: 'Gives the weak to the grave so the strong may stand.',
       headline: 'Sacrifice for shields',
       description:
-        'Every {triggers.0.intervalSec}s consumes your weakest summon (or an ally under {0.0.0.belowPct}%): [shield:{0.0.0.shieldPct}% of its health] to the most hurt.',
+        "Every {triggers.0.intervalSec}s he consumes your weakest summon (or an ally under {0.0.0.belowPct}%): the most hurt other ally gets [shield:a shield of {0.0.0.shieldPct}% of that unit's health].",
       triggers: [
         {
           trigger: 'onInterval',

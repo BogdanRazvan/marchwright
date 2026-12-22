@@ -17,7 +17,7 @@ function ok(s: RunState, a: PlayerAction): RunState {
 
 describe('board slots (spec 0059 step 2, spec 0099)', () => {
   it('reaches at most 13: 7 from floors, 2 bought, 4 from inns', () => {
-    expect(innFloors(ctx.content.db.acts)).toEqual([7, 17, 29, 39]);
+    expect(innFloors(ctx.content.db.acts)).toEqual([7, 9, 22, 24]);
     expect(maxBoard(ctx)).toBe(13);
     expect(ctx.config.run.extraSlotPrices).toEqual([6, 10]);
   });

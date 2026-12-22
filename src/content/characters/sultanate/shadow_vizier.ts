@@ -61,12 +61,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2100, // health
+    maxHp: 1777, // health
     armor: 24, // reduces physical damage (basic attacks, bleed)
     magicResist: 38, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 120, // per basic attack
+    attackDamage: 102, // per basic attack
     attackSpeed: 0.72, // attacks per second
     range: 4, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'command_shadow_vizier',
       name: 'Whispered Command',
       description:
-        "Takes the strongest enemy's [buff:buffs] and turns it to [stun:fight for you] for [time:{0.1}s].",
+        "Steals the strongest enemy's [buff:buffs], then [stun:turns that enemy to fight for you] for [time:{0.1}s].",
       headline: 'Takes their blessings',
       steps: [
         {

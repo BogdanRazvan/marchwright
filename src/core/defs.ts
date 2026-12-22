@@ -303,7 +303,15 @@ export interface TraitThreshold {
    * attack after a piece move is a capture: `capturePct`% more damage, and with `checkStunSec` it stuns. With
    * `royalPct`, members have that % more max health and attack damage until the team's last king falls.
    */
-  readonly chess?: { readonly capturePct: number; readonly checkStunSec?: number; readonly royalPct?: number };
+  readonly chess?: {
+    readonly capturePct: number;
+    readonly checkStunSec?: number;
+    readonly royalPct?: number;
+  };
+  /**
+   * The Unlit (spec 0129): an attack made from stealth by one of the trait's units deals `strikePct`% more damage.
+   */
+  readonly veil?: { readonly strikePct: number };
   readonly dream?: {
     readonly openSleepSec: number;
     readonly openCount: number;

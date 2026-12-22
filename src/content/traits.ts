@@ -77,6 +77,26 @@ const moonrise = (sec: number, heal: number, speed: number): TriggeredEffect => 
 const MOONRISE_TEXT =
   'Every [time:{0.intervalSec}s] the moon rises: every Moonbound still human turns into its wolf, and every Moonbound [heal:heals {0.0.1.amount.pct.value}%] of its health and attacks [buff:{0.0.2.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.2.buff.durationSec}s].';
 
+/**
+ * The Bramble Pact (spec 0128): a member hit by a basic attack roots its attacker and leaves a bleed stack worth
+ * `pct`% of the blow a second.
+ */
+const brambleThorns = (rootSec: number, pct: number): TriggeredEffect => ({
+  trigger: 'onDamaged',
+  damageFrom: 'attack',
+  steps: [
+    {
+      target: { kind: 'eventSource' },
+      effects: [
+        { type: 'root', durationSec: rootSec },
+        { type: 'ailment', element: 'bleed', dps: { pct: { of: 'eventDamage', value: pct } } },
+      ],
+    },
+  ],
+});
+const BRAMBLE_TEXT =
+  'An enemy whose basic attack hits a member is rooted for [time:{0.0.0.durationSec}s] and takes a bleed stack worth {0.0.1.dps.pct.value}% of the hit a second for [time:{ailment.bleed.durationSec}s].';
+
 export const traits: Record<string, TraitDef> = {
   templars: {
     id: 'templars',
@@ -111,7 +131,7 @@ export const traits: Record<string, TraitDef> = {
         description:
           'Your units attack {stats.pct.attackSpeed}% faster. Eastern Dynasty units attack {memberStats.pct.attackSpeed}% faster still and dodge {memberStats.flat.dodgeChance%} of attacks.',
         stats: { pct: { attackSpeed: 10 } },
-        memberStats: { pct: { attackSpeed: 30 }, flat: { dodgeChance: 0.15 } },
+        memberStats: { pct: { attackSpeed: 27 }, flat: { dodgeChance: 0.13 } },
       }),
       // Two full triads: the pact holds again at exactly 6.
       tier({
@@ -277,7 +297,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'You get a cannon to drag anywhere on your half. Each skill a dwarf casts takes {cannon.reloadSec}s off its reload.',
-        cannon: { unit: 'dwarf_cannon', reloadSec: 1 },
+        cannon: { unit: 'dwarf_cannon', reloadSec: 1.25 },
       }),
     ],
   },
@@ -307,7 +327,7 @@ export const traits: Record<string, TraitDef> = {
                     buff: {
                       id: 'sandstorm',
                       durationSec: 4,
-                      stats: { flat: { missChance: 0.6 } },
+                      stats: { flat: { missChance: 0.55 } },
                       stacking: 'refresh',
                     },
                   },
@@ -332,7 +352,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. A lone witch hexes {hex.perStackMult}× as hard.',
-        hex: { stacksPerCast: 4, perStackMult: 2 },
+        hex: { stacksPerCast: 4, perStackMult: 2.2 },
       }),
       tier({
         count: 3,
@@ -348,7 +368,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Each skill a witch casts puts [hex:{hex.stacksPerCast} hex] on every enemy it reaches: per stack the enemy heals {ailment.hex.perStack.healingTakenPct}% less and takes {ailment.hex.perStack.damageTakenPct}% more damage, up to {ailment.hex.cap} stacks for [time:{ailment.hex.durationSec}s]. At {ailment.hex.cap} the hex bursts for [magic:{hex.burst.maxHpPct}% of its max health] ({hex.burst.bossMult}× on a boss) and puts {hex.spread.stacks} stacks on every enemy beside it.',
-        hex: { stacksPerCast: 2, burst: { maxHpPct: 16, bossMult: 0.5 }, spread: { stacks: 2, radius: 1 } },
+        hex: { stacksPerCast: 2, burst: { maxHpPct: 13, bossMult: 0.5 }, spread: { stacks: 2, radius: 1 } },
       }),
     ],
   },
@@ -382,7 +402,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Bloodlust: each time any unit dies, every orc gains {triggers.0.steps.0.effects.0.buff.stacks} [buff:rage] stacks: {triggers.0.steps.0.effects.0.buff.stats.pct.attackDamage}% attack damage and {triggers.0.steps.0.effects.0.buff.stats.pct.attackSpeed}% attack speed each, up to {triggers.0.steps.0.effects.0.buff.maxStacks} for the fight.',
-        triggers: bloodlust(2, 10),
+        triggers: bloodlust(3, 10),
       }),
       tier({
         count: 6,
@@ -405,16 +425,16 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'members',
         description:
           'Applause: each dodge, stun or critical hit by a performer fills the crowd by 1. At {applause.need} every performer gets an encore: a full mana bar. Performers dodge {stats.flat.dodgeChance%} and crit {stats.flat.critChance%} more.',
-        applause: { need: 5 },
-        stats: { flat: { dodgeChance: 0.08, critChance: 0.08 } },
+        applause: { need: 20 },
+        stats: { flat: { dodgeChance: 0.23, critChance: 0.23 } },
       }),
       tier({
         count: 5,
         appliesTo: 'members',
         description:
           'Applause: each dodge, stun or critical hit by a performer fills the crowd by 1. At {applause.need} every performer gets an encore: a full mana bar. Performers dodge {stats.flat.dodgeChance%} and crit {stats.flat.critChance%} more.',
-        applause: { need: 5 },
-        stats: { flat: { dodgeChance: 0.08, critChance: 0.08 } },
+        applause: { need: 20 },
+        stats: { flat: { dodgeChance: 0.23, critChance: 0.23 } },
       }),
     ],
   },
@@ -480,15 +500,17 @@ export const traits: Record<string, TraitDef> = {
         count: 3,
         appliesTo: 'members',
         description:
-          'Each member starts the fight with {mirror.charges} mirrors: each sends the next enemy skill that hits it back at the caster, at {mirror.pct}% of its damage.',
-        mirror: { charges: 3, pct: 250 },
+          'Each member starts the fight with {mirror.charges} mirrors: each sends the next enemy skill that hits it back at the caster, at {mirror.pct}% of its damage. Members have {memberStats.pct.maxHp}% more health and attack damage.',
+        mirror: { charges: 5, pct: 250 },
+        memberStats: { pct: { maxHp: 5, attackDamage: 5 } },
       }),
       tier({
         count: 5,
         appliesTo: 'members',
         description:
-          'Each member starts the fight with {mirror.charges} mirrors that send enemy skills back at {mirror.pct}% of their damage. Each member also copies the last skill an enemy cast and uses it as its next cast.',
-        mirror: { charges: 4, pct: 250, copy: true },
+          'Each member starts the fight with {mirror.charges} mirrors that send enemy skills back at {mirror.pct}% of their damage. Members have {memberStats.pct.maxHp}% more health and attack damage. Each member also copies the last skill an enemy cast and uses it as its next cast.',
+        mirror: { charges: 5, pct: 250, copy: true },
+        memberStats: { pct: { maxHp: 5, attackDamage: 5 } },
       }),
     ],
   },
@@ -503,8 +525,9 @@ export const traits: Record<string, TraitDef> = {
         count: 3,
         appliesTo: 'members',
         description:
-          'When a member’s skill lands on an enemy, it copies that enemy’s skill as a page: the next member to cast casts the page too.',
+          'When a member’s skill lands on an enemy, it copies that enemy’s skill as a page: the next member to cast casts the page too. Members have {memberStats.pct.maxHp}% more health and attack damage.',
         ink: { pages: true },
+        memberStats: { pct: { maxHp: 3, attackDamage: 3 } },
       }),
       tier({
         count: 6,
@@ -546,8 +569,9 @@ export const traits: Record<string, TraitDef> = {
         count: 6,
         appliesTo: 'members',
         description:
-          'Once a fight, when a member would die, every member goes back {rewind.sec}s, and every enemy loses the mana it gained since.',
-        rewind: { sec: 6, enemyMana: true },
+          'Once a fight, when a member would die, every member goes back {rewind.sec}s, and every enemy loses the mana it gained since. Members have {memberStats.pct.maxHp}% more health and attack damage.',
+        rewind: { sec: 10, enemyMana: true },
+        memberStats: { pct: { maxHp: 4, attackDamage: 4 } },
       }),
     ],
   },
@@ -605,6 +629,57 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
+  // The Bramble Pact (spec 0128): cut us and the cuts stay.
+  bramble: {
+    id: 'bramble',
+    kind: 'faction',
+    name: 'The Bramble Pact',
+    blurb: 'Cut us and the cuts stay.',
+    thresholds: [
+      tier({
+        count: 2,
+        appliesTo: 'members',
+        description: BRAMBLE_TEXT,
+        triggers: [brambleThorns(1.8, 15)],
+      }),
+      tier({
+        count: 6,
+        appliesTo: 'members',
+        description: BRAMBLE_TEXT,
+        triggers: [brambleThorns(1.9, 20)],
+      }),
+    ],
+  },
+  // The Unlit (spec 0129): every so often the lamps go out, and the ones hidden strike hardest.
+  unlit: {
+    id: 'unlit',
+    kind: 'faction',
+    name: 'The Unlit',
+    blurb: 'You cannot hit what the lamp never finds.',
+    thresholds: [
+      tier({
+        count: 3,
+        match: 'exactly',
+        appliesTo: 'members',
+        description:
+          'Every [time:{0.intervalSec}s] all members slip out of sight for [time:{0.0.0.durationSec}s]. An attack made from stealth deals {veil.strikePct}% more damage.',
+        triggers: [
+          {
+            trigger: 'onInterval',
+            intervalSec: 2.5,
+            teamOnce: true,
+            steps: [
+              {
+                target: { kind: 'all', team: 'allies', faction: 'unlit' },
+                effects: [{ type: 'stealth', durationSec: 2.5 }],
+              },
+            ],
+          },
+        ],
+        veil: { strikePct: 62 },
+      }),
+    ],
+  },
   vanguard: {
     id: 'vanguard',
     kind: 'class',
@@ -640,7 +715,7 @@ export const traits: Record<string, TraitDef> = {
             steps: [
               {
                 target: { kind: 'self' },
-                effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 18 } } }],
+                effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 17 } } }],
               },
             ],
           },
@@ -652,7 +727,7 @@ export const traits: Record<string, TraitDef> = {
             steps: [
               {
                 target: { kind: 'self' },
-                effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 15 } } }],
+                effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 12 } } }],
               },
             ],
           },
@@ -686,14 +761,14 @@ export const traits: Record<string, TraitDef> = {
         triggers: [
           {
             trigger: 'onAttack',
-            chance: 0.22,
+            chance: 0.24,
             steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'extraAttack' }] }],
           },
         ],
         memberTriggers: [
           {
             trigger: 'onAttack',
-            chance: 0.3,
+            chance: 0.36,
             steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'extraAttack' }] }],
           },
         ],
@@ -710,15 +785,15 @@ export const traits: Record<string, TraitDef> = {
         count: 2,
         appliesTo: 'allAllies',
         description: 'Your units have a {stats.flat.doubleCastChance%} chance to cast their skill twice.',
-        stats: { flat: { doubleCastChance: 0.6 } },
+        stats: { flat: { doubleCastChance: 0.7 } },
       }),
       tier({
         count: 4,
         appliesTo: 'allAllies',
         description:
           'Your units have a {stats.flat.doubleCastChance%} chance to cast their skill twice; Mystics {memberStats.flat.doubleCastChance%} more, and start with {memberStats.flat.startingMana} more mana.',
-        stats: { flat: { doubleCastChance: 0.6 } },
-        memberStats: { flat: { doubleCastChance: 0.2, startingMana: 10 } },
+        stats: { flat: { doubleCastChance: 0.7 } },
+        memberStats: { flat: { doubleCastChance: 0.27, startingMana: 13 } },
       }),
     ],
   },
@@ -733,7 +808,7 @@ export const traits: Record<string, TraitDef> = {
         appliesTo: 'allAllies',
         description:
           'Your units deal {stats.flat.damagePerCell}% more attack damage per cell to their target.',
-        stats: { flat: { damagePerCell: 9 } },
+        stats: { flat: { damagePerCell: 8 } },
       }),
       // Volley (2026-12-13): four Marksmen and one tank lost most fights, every arrow into armor.
       tier({

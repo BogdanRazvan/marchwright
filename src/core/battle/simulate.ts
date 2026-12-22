@@ -417,12 +417,29 @@ const MAX_DEPTH = 3;
 
 /** The Chess Court's moves (spec 0127): a knight's eight jumps, the four diagonals and the four straight lines. */
 const KNIGHT_JUMPS: readonly (readonly [number, number])[] = [
-  [1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2],
+  [1, 2],
+  [2, 1],
+  [2, -1],
+  [1, -2],
+  [-1, -2],
+  [-2, -1],
+  [-2, 1],
+  [-1, 2],
 ];
 /** Every this many basic attacks, a member's hit is a capture (spec 0127). */
 const CAPTURE_EVERY = 3;
-const DIAGONALS: readonly (readonly [number, number])[] = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
-const ORTHOGONALS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const DIAGONALS: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+];
+const ORTHOGONALS: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
 
 /** Control effects an untouchable unit shrugs off from enemies (spec 0046). */
 const CONTROL: ReadonlySet<Effect['type']> = new Set(['stun', 'root', 'taunt', 'knockback', 'pull', 'sleep']);
@@ -579,6 +596,14 @@ class Battle {
       fallen: boolean;
     } | null
   > = { player: null, enemy: null };
+  /**
+   * The Unlit (spec 0129): each team's veil rule (the trait with `veil` active): its faction and the bonus a
+   * member's attack from stealth deals.
+   */
+  readonly veil: Record<Team, { readonly faction: string; readonly strikePct: number } | null> = {
+    player: null,
+    enemy: null,
+  };
   /** Whether anyone fell asleep this fight: until then every unit is in the waking world (a fast path). */
   anySleep = false;
   tick = 0;
@@ -796,6 +821,7 @@ class Battle {
     for (const team of ['player', 'enemy'] as const) this.armDream(team);
     for (const team of ['player', 'enemy'] as const) this.openDream(team);
     for (const team of ['player', 'enemy'] as const) this.armChess(team);
+    for (const team of ['player', 'enemy'] as const) this.armVeil(team);
     for (const team of ['player', 'enemy'] as const)
       this.emit({
         type: 'traitsActive',
@@ -1032,6 +1058,20 @@ class Battle {
     if (c) for (const u of this.units) if (u.team === team && u.def.faction === c.faction) u.capture = true;
   }
 
+  /** The Unlit (spec 0129): the team's veil rule, from the tier met. */
+  armVeil(team: Team): void {
+    for (const a of this.traits[team]) {
+      const spec = a.level >= 0 ? this.ctx.content.db.traits[a.trait]?.thresholds[a.level]?.veil : undefined;
+      if (spec) this.veil[team] = { faction: a.trait, strikePct: spec.strikePct };
+    }
+  }
+
+  /** The bonus a team's veil rule gives an attack from stealth by `u` (spec 0129). */
+  veilMult(u: Unit): number {
+    const v = this.veil[u.team];
+    return v && v.faction === u.def.faction ? 1 + v.strikePct / 100 : 1;
+  }
+
   /**
    * A piece move (spec 0127): a member of a team with the chess rule moves as its piece, in the time of one step,
    * when that brings it closer to reach than a step would (a pawn: when a step ahead brings it closer at all). A
@@ -1061,7 +1101,8 @@ class Battle {
     } else if (kind === 'knight') {
       for (const [dx, dy] of KNIGHT_JUMPS) if (open(x + dx, y + dy)) cands.push({ x: x + dx, y: y + dy });
     } else {
-      const rays = kind === 'bishop' ? DIAGONALS : kind === 'rook' ? ORTHOGONALS : [...DIAGONALS, ...ORTHOGONALS];
+      const rays =
+        kind === 'bishop' ? DIAGONALS : kind === 'rook' ? ORTHOGONALS : [...DIAGONALS, ...ORTHOGONALS];
       for (const [dx, dy] of rays)
         for (let i = 1; open(x + dx * i, y + dy * i); i++) {
           // Rough ground stops a slide (spec 0036): mud ends it on that cell.
@@ -1118,21 +1159,37 @@ class Battle {
     u.permMods.push({ pct: { maxHp: pct, attackDamage: pct } });
     this.recompute(u);
     u.hp = Math.min(u.stats.maxHp, u.hp + Math.max(0, u.stats.maxHp - before));
-    this.emit({ type: 'statusApplied', tick: this.tick, uid: u.uid, status: 'promoted', untilTick: -1, source: u.uid });
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: u.uid,
+      status: 'promoted',
+      untilTick: -1,
+      source: u.uid,
+    });
   }
 
   /** Checkmate (spec 0127): the team's last king fell, and its members lose the royal bonus. */
   kingFell(u: Unit): void {
     const c = this.chess[u.team];
     if (!c || c.fallen || c.royalPct <= 0 || u.def.passive?.piece?.kind !== 'king') return;
-    if (this.units.some((o) => o.alive && o !== u && o.team === u.team && o.def.passive?.piece?.kind === 'king'))
+    if (
+      this.units.some((o) => o.alive && o !== u && o.team === u.team && o.def.passive?.piece?.kind === 'king')
+    )
       return;
     c.fallen = true;
     for (const o of this.units)
       if (o.alive && o !== u && o.team === u.team && o.def.faction === c.faction) {
         o.permMods.push({ pct: { maxHp: -c.royalPct, attackDamage: -c.royalPct } });
         this.recompute(o);
-        this.emit({ type: 'statusApplied', tick: this.tick, uid: o.uid, status: 'checkmate', untilTick: -1, source: u.uid });
+        this.emit({
+          type: 'statusApplied',
+          tick: this.tick,
+          uid: o.uid,
+          status: 'checkmate',
+          untilTick: -1,
+          source: u.uid,
+        });
       }
   }
 
@@ -1888,7 +1945,8 @@ class Battle {
   /** A shaped basic attack lands: every enemy hit takes its own roll, crit and dodge (spec 0045). */
   landShot(s: Strike, victims: readonly Unit[]): void {
     const a = s.owner;
-    if (this.tick < a.stealthUntil) {
+    const hidden = this.tick < a.stealthUntil;
+    if (hidden) {
       a.stealthUntil = -1;
       this.emit({ type: 'statusEnded', tick: this.tick, uid: a.uid, status: 'stealth' });
     }
@@ -1915,7 +1973,8 @@ class Battle {
         (dist >= 2 ? 1 + a.stats.reachBonus / 100 : 1) *
         (dist <= 1 ? 1 + a.stats.adjacentDamageBonus / 100 : 1) *
         (1 + (a.stats.damageWhenHurt / 100) * hurt) *
-        ring;
+        ring *
+        (hidden ? this.veilMult(a) : 1);
       const r = this.damage(a, v, amount, a.def.attackDamageType ?? 'physical', 'attack', 0);
       if (r.dodged || !a.alive) continue;
       this.fire(a, 'onAttackHit', { cause: 'item', eventTarget: v, eventDamage: r.dealt, depth: 0 });
@@ -1971,14 +2030,16 @@ class Battle {
       const dist = cheb(h.attacker.cell, h.target.cell);
       const a = h.attacker;
       const hurt = 1 - Math.max(0, a.hp) / this.maxHp(a);
+      const hidden = this.tick < a.stealthUntil;
       const amount =
         (a.stats.attackDamage / (h.extra ? 1 : this.ctx.config.battle.attackTempo)) *
         (1 + (a.stats.damagePerCell / 100) * dist) *
         (dist >= 2 ? 1 + a.stats.reachBonus / 100 : 1) *
         (dist <= 1 ? 1 + a.stats.adjacentDamageBonus / 100 : 1) *
         (1 + (a.stats.damageWhenHurt / 100) * hurt) *
-        (h.capture ? 1 + (this.chess[a.team]?.capturePct ?? 0) / 100 : 1);
-      if (this.tick < h.attacker.stealthUntil) {
+        (h.capture ? 1 + (this.chess[a.team]?.capturePct ?? 0) / 100 : 1) *
+        (hidden ? this.veilMult(a) : 1);
+      if (hidden) {
         h.attacker.stealthUntil = -1;
         this.emit({ type: 'statusEnded', tick: this.tick, uid: h.attacker.uid, status: 'stealth' });
       }
