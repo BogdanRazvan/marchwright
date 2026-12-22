@@ -79,7 +79,6 @@ export default defineCharacter({
       id: 'steady_aim',
       name: 'Steady Aim',
       description: 'Next attack: [dmg:+{0.0.buff.triggers.0.steps.0.effects.0} damage].',
-      headline: 'Aimed shot',
       steps: [
         {
           target: { kind: 'self' },
@@ -120,7 +119,6 @@ export default defineCharacter({
       role: "Keeps blades at arm's length.",
       description:
         'First melee attacker to hurt him: [stun:stun {0.0.0}s], pushed back as far as it goes, [frost:{0.0.2.stacks} frost stacks].',
-      headline: 'Repels melee attackers',
       triggers: [
         {
           trigger: 'onDamaged',

@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'unlit_snuff',
       name: 'Snuff',
-      headline: 'Strikes then slips away',
       description:
         'She cuts her target for [dmg:{0.0}], then slips into stealth for [time:{1.0.durationSec}s].',
       steps: [
@@ -135,7 +134,6 @@ export default defineCharacter({
       id: 'smoke_step',
       name: 'Smoke Step',
       role: 'A miss lets her vanish.',
-      headline: 'Dodges slip into stealth',
       description:
         '[shield:Dodges {stats.flat.dodgeChance%}] of attacks. Each dodge slips her into stealth for [time:{0.0.0.durationSec}s].',
       stats: {

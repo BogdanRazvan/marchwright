@@ -63,7 +63,6 @@ export default defineCharacter({
       id: 'cannon_idle',
       name: 'Cannon',
       description: 'Never moves, casts nothing.',
-      headline: 'Stands still',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
@@ -71,7 +70,6 @@ export default defineCharacter({
       name: 'Cannonball',
       role: 'Lobs iron at the enemy.',
       description: 'Shots hit everyone next to the target too. Breaks like any unit.',
-      headline: 'Splash shots',
     },
   },
   upgrade: [],

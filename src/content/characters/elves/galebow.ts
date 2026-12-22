@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Four on the String',
       description:
         'Four extra arrows at once, each a [dmg:basic attack]. They fly on and hit the enemy behind too.',
-      headline: 'Arrows fly through',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -107,7 +106,6 @@ export default defineCharacter({
       role: 'Shoots faster and faster at one prey.',
       description:
         'Each attack in a row on one enemy: [buff:+{stats.flat.rampAttackSpeed}% attack speed], up to [buff:{stats.flat.rampCap}%].',
-      headline: 'Faster each shot',
       stats: { flat: { rampAttackSpeed: 5, rampCap: 35 } },
     },
   },

@@ -92,7 +92,6 @@ export default defineCharacter({
     cast: {
       id: 'fork',
       name: 'Fork',
-      headline: 'Leaps behind the line',
       description: 'He leaps beside the farthest enemy, then strikes every enemy around him for [dmg:{1.0}].',
       steps: [
         {
@@ -132,7 +131,6 @@ export default defineCharacter({
       id: 'capture_and_ride',
       name: 'Capture and Ride',
       role: 'He takes a piece and is already gone.',
-      headline: 'Kills refill him',
       description: 'Each kill gives him {0.0.0.amount.flat} mana.',
       piece: {
         kind: 'knight',

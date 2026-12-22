@@ -95,7 +95,6 @@ export default defineCharacter({
     cast: {
       id: 'errata',
       name: 'Errata',
-      headline: 'Swaps attack and armor',
       description:
         'Rewrites the strongest enemy: [magic:{0.0}], and its attack damage and armor trade values for [time:{0.1.durationSec}s].',
       steps: [
@@ -127,7 +126,6 @@ export default defineCharacter({
       id: 'strike_out',
       name: 'Strike Out',
       role: 'A line through every word.',
-      headline: 'Hits drain mana',
       description: 'Every {0.everyN}rd hit strikes out {0.0.0} of the target’s mana.',
       triggers: [
         {

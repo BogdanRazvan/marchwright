@@ -91,7 +91,6 @@ export default defineCharacter({
     cast: {
       id: 'castling',
       name: 'Castling',
-      headline: 'Trades places, holds',
       description:
         'He trades places with the most hurt ally, takes a [shield:{1.0} shield] for [time:{1.0.durationSec}s] and taunts the enemies beside him for [time:{2.0.durationSec}s].',
       steps: [
@@ -145,7 +144,6 @@ export default defineCharacter({
       id: 'battering_ram',
       name: 'Battering Ram',
       role: 'A wall that walks, and walls push.',
-      headline: 'Pushes them back',
       description: 'Every {0.everyN}rd hit knocks his target back a cell.',
       piece: {
         kind: 'rook',

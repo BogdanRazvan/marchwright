@@ -78,7 +78,6 @@ export default defineCharacter({
       id: 'grasping_roots',
       name: 'Grasping Roots',
       description: 'Enemies within {0.target.radius} cells are [stun:entangled and taunted {0.0}s].',
-      headline: 'Root and taunt',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
@@ -95,7 +94,6 @@ export default defineCharacter({
       role: 'The more blows it takes, the harder it gets.',
       description:
         'Each attack taken gives [buff:+{0.0.0.buff.stats.flat.armor} armor] for [time:{0.0.0.buff.durationSec}s], building up.',
-      headline: 'Hardens under attack',
       triggers: [
         {
           trigger: 'onDamaged',

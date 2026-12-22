@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'unlit_quiet_cut_3',
       name: 'Quiet Cut',
-      headline: 'Finishes the weakest foe',
       description:
         'She slips her blade into the weakest enemy for [dmg:{0.0}], and [dmg:+{0.0.lowHpBonusPct}%] against a wounded one.',
       steps: [
@@ -127,7 +126,6 @@ export default defineCharacter({
       id: 'throat_finder',
       name: 'Throat Finder',
       role: 'She always finds the gap.',
-      headline: 'Finds the gap',
       description: 'She finds the gap: [dmg:Crits {stats.flat.critChance%} of the time].',
       stats: {
         flat: {

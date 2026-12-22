@@ -94,7 +94,6 @@ export default defineCharacter({
     cast: {
       id: 'paper_worm',
       name: 'Paper Worm',
-      headline: 'Worms eat buffs',
       description:
         'Folds a paper worm that eats enemy buffs ({0.0.count} a cast), at most {0.0.max} at once; with that many out, each gets a [shield:{0.0.full.0} shield].',
       steps: [
@@ -129,7 +128,6 @@ export default defineCharacter({
       id: 'bookmark',
       name: 'Bookmark',
       role: 'He never loses his place.',
-      headline: 'Mana when worms fall',
       description: 'Each of his worms that falls gives him {0.0.0} mana.',
       triggers: [
         {

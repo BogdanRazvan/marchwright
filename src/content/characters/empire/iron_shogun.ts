@@ -81,7 +81,6 @@ export default defineCharacter({
       id: 'shogun_sweep',
       name: "Shogun's Sweep",
       description: 'Enemies within {0.target.radius}: [dmg:{0.0} damage], [stun:taunted {0.1}s].',
-      headline: 'Great sweep',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -98,7 +97,6 @@ export default defineCharacter({
       role: 'Turns aside the first blow from each foe and grows deadlier as he bleeds.',
       description:
         'Blocks the [shield:first attack] from each enemy; [dmg:up to +{stats.flat.damageWhenHurt}% damage] as he loses health.',
-      headline: 'Blocks, then rages',
       stats: { flat: { blockFirstAttacks: 1, damageWhenHurt: 60 } },
     },
   },

@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'slow_time',
       name: 'Slow Time',
-      headline: 'Time slows down',
       description:
         'His target and every enemy next to it take [dmg:{0.0}] and slow down: [buff:{0.1.buff.stats.pct.attackSpeed}% attack and move speed] for [time:{0.1.buff.durationSec}s].',
       steps: [
@@ -142,7 +141,6 @@ export default defineCharacter({
       id: 'last_moment',
       name: 'Between Seconds',
       role: 'He lives between two ticks of the clock.',
-      headline: 'Strikes again',
       description: 'Every {0.everyN}rd hit, he strikes again at once.',
       triggers: [
         {

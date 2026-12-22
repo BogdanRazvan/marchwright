@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Strangleroot',
       description:
         '[stun:Entangles his target for {0.0}s] and adds {0.2.stacks} [poison:poison stacks of {0.2}/s].',
-      headline: 'Roots and venom',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -98,7 +97,6 @@ export default defineCharacter({
       role: 'What dies in the roots feeds them.',
       description:
         'Attacks add [poison:{0.0.0.stacks} poison ({0.0.0}/s)], {1.0.0.stacks} more on an entangled enemy. When an entangled enemy dies, its [stun:roots] and [poison:poison] jump to the nearest enemy.',
-      headline: 'Roots jump on death',
       triggers: [
         {
           trigger: 'onAttackHit',

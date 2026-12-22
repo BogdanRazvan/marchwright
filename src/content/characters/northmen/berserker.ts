@@ -84,7 +84,6 @@ export default defineCharacter({
       id: 'hurled_axes',
       name: 'Hurled Axe',
       description: 'Farthest and nearest ranged enemy: [dmg:{0.0} each], [frost:frost {0.1}/s].',
-      headline: 'Chilling throws',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
@@ -102,7 +101,6 @@ export default defineCharacter({
       role: 'Trades his guard for speed when wounded.',
       description:
         '[dmg:Up to +{stats.flat.damageWhenHurt}%] as he loses health. Under {0.hpThreshold%} once: [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed], [dmg:{0.0.0.buff.stats.pct.armor}% armor and MR].',
-      headline: 'Rage when low',
       stats: { flat: { damageWhenHurt: 75 } },
       triggers: [
         {

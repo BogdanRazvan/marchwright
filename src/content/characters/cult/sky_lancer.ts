@@ -101,7 +101,6 @@ export default defineCharacter({
     cast: {
       id: 'sky_dive_sky_lancer',
       name: 'Sky Dive',
-      headline: 'Dives on casters',
       description:
         'Dives on the enemy with the most mana: [dmg:{0.1}], and it loses all its mana, [stun:stunned] [time:{0.3}s].',
       steps: [
@@ -140,7 +139,6 @@ export default defineCharacter({
       id: 'wyrm_bond',
       name: 'Wyrm Bond',
       role: 'Flies with the dragon.',
-      headline: 'Wakes with the dragon',
       description:
         'When the egg hatches his mana fills, and for the rest of the fight he attacks [buff:{0.0.1.buff.stats.pct.attackSpeed}% faster].',
       triggers: [

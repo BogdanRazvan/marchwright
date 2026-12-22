@@ -96,7 +96,6 @@ export default defineCharacter({
     cast: {
       id: 'somersault_flying_star',
       name: 'Somersault',
-      headline: 'Flips to the back',
       description:
         'Flips onto the farthest enemy for [dmg:{0.1}], untouchable for [time:{1.0}s]. Then {2.0.count} more flips: [dmg:{2.0.steps.0.effects.0}], [stun:{2.0.steps.0.effects.1}s stun] each.',
       steps: [
@@ -173,7 +172,6 @@ export default defineCharacter({
       id: 'riposte',
       name: 'Riposte',
       role: 'Hard to hit, and quick to answer.',
-      headline: 'Dodges and strikes back',
       description:
         'Each time she dodges, she strikes the attacker back at once (at most every [time:{0.cooldownSec}s]).',
       triggers: [

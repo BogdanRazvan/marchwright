@@ -91,7 +91,6 @@ export default defineCharacter({
     cast: {
       id: 'reflection',
       name: 'Reflection',
-      headline: 'Becomes the strongest',
       description:
         'For [time:{0.0.durationSec}s] he copies the strongest enemy’s higher attack, speed and resists, and its look. Then he strikes his target for [dmg:{1.0}].',
       steps: [
@@ -130,7 +129,6 @@ export default defineCharacter({
       id: 'mirror_step',
       name: 'Mirror Step',
       role: 'Steps out of the glass.',
-      headline: 'Answers a reflection',
       description:
         'When one of his mirrors sends a skill back, he steps out beside the caster and strikes that caster for [dmg:{0.0.1}].',
       triggers: [

@@ -94,7 +94,6 @@ export default defineCharacter({
     cast: {
       id: 'lull',
       name: 'Lull',
-      headline: 'Sings a foe asleep',
       description:
         'Her target takes [magic:{0.0}] and falls asleep for [time:{0.1.durationSec}s]: into the Dream, where only Dreamwalkers and sleepers reach it.',
       steps: [
@@ -125,7 +124,6 @@ export default defineCharacter({
       id: 'heavy_eyes',
       name: 'Heavy Eyes',
       role: 'Her voice makes the eyelids heavy.',
-      headline: 'Hits make foes drowsy',
       description:
         'Each hit makes her target drowsy: [buff:{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.0.buff.durationSec}s], up to {0.0.0.buff.maxStacks} times.',
       dreamer: {

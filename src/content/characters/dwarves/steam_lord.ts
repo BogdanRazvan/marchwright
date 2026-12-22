@@ -67,7 +67,6 @@ export default defineCharacter({
       name: 'Piston Punch',
       description:
         'Punches his target [dmg:{0.0}] up to {0.1} cells back. If it slams into another enemy, both take [dmg:{0.1.slam.0}] and are [stun:stunned {0.1.slam.1}s].',
-      headline: 'Punches a target away',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -95,7 +94,6 @@ export default defineCharacter({
       role: 'Has to be beaten twice.',
       description:
         'When his machine breaks, he leaps out with a wrench, weaker, and [stun:stuns] enemies beside him for [stun:{eject.steps.0.effects.0}s].',
-      headline: 'Fights on when broken',
       eject: {
         unit: 'steam_pilot_lord',
         steps: [

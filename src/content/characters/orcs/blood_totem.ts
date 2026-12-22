@@ -82,7 +82,6 @@ export default defineCharacter({
     cast: {
       id: 'blood_totem_idle',
       name: 'Totem',
-      headline: 'Stands still',
       description: 'Never moves, casts nothing.',
       steps: [
         {
@@ -104,7 +103,6 @@ export default defineCharacter({
       id: 'blood_totem_feed',
       name: 'Blood Totem',
       role: 'Blood spilled near it feeds the horde twice.',
-      headline: 'Drinks the blood',
       description:
         'Never moves or attacks. A unit dies within {triggers.0.within} cells of it: every orc gains [buff:another rage stack].',
       triggers: [

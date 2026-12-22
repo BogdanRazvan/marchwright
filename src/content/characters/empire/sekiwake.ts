@@ -77,7 +77,6 @@ export default defineCharacter({
       name: 'Oshidashi',
       description:
         '[dmg:{0.0} damage], pushes {0.1} cells back ([stun:stun {0.1.stunIfBlocked}s] if blocked); enemies beside him [stun:taunted {1.0}s].',
-      headline: 'Push and taunt',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -98,7 +97,6 @@ export default defineCharacter({
       role: 'Digs in when the fight turns against him.',
       description:
         'First time under {0.hpThreshold%} health: [shield:shield {0.0.0}] for [time:{0.0.0.durationSec}s].',
-      headline: 'Low health shield',
       triggers: [
         {
           trigger: 'onLowHealth',

@@ -82,7 +82,6 @@ export default defineCharacter({
     cast: {
       id: 'raise_champion',
       name: 'Raise Champion',
-      headline: 'Raise the mightiest dead',
       description:
         '[magic:{0.0} magic damage]; the strongest fallen (either side) rises for him at [buff:{1.0} strength].',
       steps: [
@@ -117,7 +116,6 @@ export default defineCharacter({
       id: 'phylactery',
       name: 'Phylactery',
       role: 'Kill him and his soul waits in the jar.',
-      headline: 'Returns from the jar',
       description:
         'First death: a phylactery for [time:{reassemble.sec}s]; [heal:returns at {reassemble.hpPct}%] unless hit {reassemble.hits} times.',
       reassemble: {

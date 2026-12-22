@@ -74,7 +74,6 @@ export default defineCharacter({
       name: 'Blessing of the Way',
       description:
         'Target: [weak:{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0}s]. Top star ally: [buff:+{1.0.buff.stats.pct.attackDamage}% damage, +{1.0.buff.stats.pct.manaGainMult}% mana gain] for [time:{1.0}s].',
-      headline: 'Slow and bless',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -111,7 +110,6 @@ export default defineCharacter({
       name: 'Stilling Word',
       role: 'Freezes the most dangerous foe as the fight opens.',
       description: 'At the start, [stun:stuns {0.0.0}s] the enemy with the most stars.',
-      headline: 'Opening stun',
       triggers: [
         {
           trigger: 'onBattleStart',

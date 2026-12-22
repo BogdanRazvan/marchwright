@@ -76,7 +76,6 @@ export default defineCharacter({
       name: 'Loose the Boars',
       description:
         '[dmg:{0.0}]. The boars hit [buff:{1.0.buff.stats.pct.attackDamage}% harder] for [time:{1.0}s].',
-      headline: 'Boars hit harder',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -109,7 +108,6 @@ export default defineCharacter({
       name: 'Tusk and Thorn',
       role: 'Two boars hold the line ahead of the bow.',
       description: 'Starts each fight with {0.0.0} wild boars. They do not come back.',
-      headline: 'Two wild boars',
       triggers: [
         {
           trigger: 'onBattleStart',

@@ -73,7 +73,6 @@ export default defineCharacter({
       id: 'steam_pilot_wrench',
       name: 'Wrench',
       description: 'Out of his machine: he only fights with his wrench.',
-      headline: 'Fights on foot',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

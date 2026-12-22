@@ -99,7 +99,6 @@ export default defineCharacter({
     cast: {
       id: 'unlit_blackout_2',
       name: 'Blackout',
-      headline: 'Silences a cluster',
       description:
         'Darkness drops over her target: [magic:{0.0}] to every enemy within 1 cell, and they are silenced for [time:{0.1.durationSec}s].',
       steps: [
@@ -134,7 +133,6 @@ export default defineCharacter({
       id: 'candle_snuffer',
       name: 'Candle Snuffer',
       role: 'Every third hit snuffs a skill.',
-      headline: 'Silences every third hit',
       description: 'Every {0.everyN}rd hit snuffs her target: silenced for [time:{0.0.0.durationSec}s].',
       triggers: [
         {

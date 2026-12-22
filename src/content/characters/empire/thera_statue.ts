@@ -80,7 +80,6 @@ export default defineCharacter({
       id: 'statue_idle',
       name: 'Stone',
       description: 'Stands still and draws the enemy.',
-      headline: 'Stands still',
       steps: [
         {
           target: {
@@ -103,7 +102,6 @@ export default defineCharacter({
       role: 'A last stand in stone.',
       description:
         '[stun:Taunts] enemies within {0.0.target.radius} for [time:{0.0.0}s]; breaks after {stats.flat.hitsToBreak} attacks.',
-      headline: 'Taunting statue',
       stats: {
         flat: {
           hitsToBreak: 6,

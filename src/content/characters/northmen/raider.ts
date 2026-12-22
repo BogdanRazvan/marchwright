@@ -77,7 +77,6 @@ export default defineCharacter({
       name: 'Hew',
       description:
         '[dmg:{0.0} damage]; on a [frost:chilled ({ailment.frost.chilledAt}+ frost)] enemy [dmg:+{0.0.breakChill.bonusPct}%] and its frost ends.',
-      headline: 'Break the ice',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -98,7 +97,6 @@ export default defineCharacter({
       role: 'Breaks frozen foes: hits chilled enemies much harder.',
       description:
         '[dmg:+{stats.flat.vsChilledPct}% damage] to [frost:chilled ({ailment.frost.chilledAt}+ frost)] enemies; every {0.everyN}th hit on one enemy adds {0.0.0.stacks} [frost:frost].',
-      headline: 'Bonus vs chilled',
       stats: { flat: { vsChilledPct: 40 } },
       triggers: [
         {

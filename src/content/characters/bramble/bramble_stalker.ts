@@ -93,7 +93,6 @@ export default defineCharacter({
     cast: {
       id: 'bramble_rending_cut',
       name: 'Rending Cut',
-      headline: 'Deep cut that bleeds',
       description:
         'She tears into her target for [dmg:{0.0}], more against a wounded one, and leaves a bleed worth {0.1.dps.pct.value}% of her attack a second for [time:{ailment.bleed.durationSec}s].',
       steps: [
@@ -131,7 +130,6 @@ export default defineCharacter({
       id: 'sap_drinker',
       name: 'Sap Drinker',
       role: 'Drinks the sap of what she cuts.',
-      headline: 'Heals from her damage',
       description: 'Heals for {stats.flat.lifeSteal}% of the damage she deals.',
       stats: {
         flat: {

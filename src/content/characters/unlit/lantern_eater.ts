@@ -93,7 +93,6 @@ export default defineCharacter({
     cast: {
       id: 'unlit_swallow_light',
       name: 'Swallow Light',
-      headline: 'Taunts and shields',
       description:
         'He swallows the light for a [shield:{0.0}] for [time:{0.0.durationSec}s] and draws every enemy within 2 cells to him for [time:{1.0.durationSec}s].',
       steps: [
@@ -134,7 +133,6 @@ export default defineCharacter({
       id: 'dim_shell',
       name: 'Dim Shell',
       role: 'He wears the dark as a shell.',
-      headline: 'Starts with a shield',
       description:
         'At the start of battle he wears a [shield:{0.0.0}] shield for [time:{0.0.0.durationSec}s].',
       triggers: [

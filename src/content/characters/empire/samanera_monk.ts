@@ -80,7 +80,6 @@ export default defineCharacter({
       name: 'Flurry',
       description:
         'Next {0.0.buff.charges} attacks [buff:+{0.0.buff.stats.pct.attackSpeed}% faster]; all on one enemy: [stun:stun {0.0.buff.triggers.0.steps.0.effects.0}s].',
-      headline: 'Fast burst, then stun',
       steps: [
         {
           target: {
@@ -131,7 +130,6 @@ export default defineCharacter({
       role: 'Hard to land a blow on one on one.',
       description:
         '[shield:Dodges {stats.flat.dodgeChance%}] of attacks; [shield:+{stats.flat.duelDodge%}] while only one enemy attacks him.',
-      headline: 'Dodges attacks',
       stats: {
         flat: {
           dodgeChance: 0.1,

@@ -83,7 +83,6 @@ export default defineCharacter({
       name: 'Carve Runes',
       description:
         '{0.0} runes beside his target for [time:{0.0.durationSec}s]: stepped on, [stun:root {0.0.step.0}s] + [dmg:{0.0.step.1}]; unstepped, burst [dmg:{0.0.burst.0}] + [frost:{0.0.burst.1.stacks} frost {0.0.burst.1}/s].',
-      headline: 'Trap the ground',
       steps: [
         {
           target: { kind: 'currentTarget' },

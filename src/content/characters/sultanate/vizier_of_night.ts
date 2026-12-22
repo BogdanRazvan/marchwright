@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Whispered Command',
       description:
         "Steals the strongest enemy's [buff:buffs], then [stun:turns that enemy to fight for you until it dies].",
-      headline: 'Theirs no longer',
       steps: [
         {
           target: { kind: 'mostStars', team: 'enemies' },

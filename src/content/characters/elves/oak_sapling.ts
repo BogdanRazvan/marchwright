@@ -72,7 +72,6 @@ export default defineCharacter({
       id: 'sapling_branches',
       name: 'Young Branches',
       description: 'A wild beast: it only fights with what it was born with.',
-      headline: 'Whipping branches',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

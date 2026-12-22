@@ -90,7 +90,6 @@ export default defineCharacter({
     cast: {
       id: 'devour_ghast',
       name: 'Devour',
-      headline: 'Bite and feed',
       description:
         '[dmg:{0.0} damage]; [heal:heals {1.0.amount.pct.value}%] of it, [heal:×{1.0.killMult}] on a kill.',
       steps: [
@@ -131,7 +130,6 @@ export default defineCharacter({
       id: 'reassemble',
       name: 'Reassemble',
       role: 'Falls apart, then pulls itself back together.',
-      headline: 'Rises again once',
       description:
         'First death: a bone pile for [time:{reassemble.sec}s]; [heal:stands at {reassemble.hpPct}%] unless hit {reassemble.hits} times.',
       reassemble: {

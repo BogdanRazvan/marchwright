@@ -74,7 +74,6 @@ export default defineCharacter({
       name: 'Rivet',
       description:
         'Hammers a [shield:{0.0} shield] for [time:{0.0.durationSec}s] onto the most hurt ally beside him, or himself.',
-      headline: 'Shields a neighbour',
       steps: [
         {
           target: {
@@ -96,7 +95,6 @@ export default defineCharacter({
       role: 'His shields bite back when they break.',
       description:
         'When a shield he made breaks, it bursts: [dmg:{onShieldBreak.0.effects.0} damage] to enemies around the unit that wore it.',
-      headline: 'Shields burst when broken',
       onShieldBreak: [
         {
           target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },

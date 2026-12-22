@@ -74,7 +74,6 @@ export default defineCharacter({
       id: 'tachiai',
       name: 'Tachiai',
       description: 'Charges his target: [dmg:{1.0} damage], [stun:stun {1.1}s].',
-      headline: 'Charge and stun',
       steps: [
         { target: { kind: 'currentTarget' }, effects: [{ type: 'dash' }] },
         {
@@ -91,7 +90,6 @@ export default defineCharacter({
       name: 'Tsuppari',
       role: 'Shoves back the fighters who close in.',
       description: 'Hit by a melee enemy: {0.chance%} chance to shove it back {0.0.0} cell.',
-      headline: 'Shoves attackers',
       triggers: [
         {
           trigger: 'onDamaged',

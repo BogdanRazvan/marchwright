@@ -78,7 +78,6 @@ export default defineCharacter({
       name: 'Chain Fuse',
       description:
         'Sticks bombs on his target and an enemy beside it. After [time:{0.0}s], or at once if the carrier dies, each blows up: [dmg:{0.0.effects.0} damage] to enemies within {0.0.radius}.',
-      headline: 'Sticks two bombs',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', max: 2 },
@@ -99,7 +98,6 @@ export default defineCharacter({
       role: 'Digs under the fight to the farthest enemy and stuns it.',
       description:
         'Digs to the farthest enemy, [stun:stuns] it and one beside it for his dig time plus [stun:{0.0.0.steps.0.effects.0}s], and deals [dmg:{0.0.0.steps.1.effects.0}] around him.',
-      headline: 'Digs to the farthest',
       triggers: [
         {
           trigger: 'onBattleStart',

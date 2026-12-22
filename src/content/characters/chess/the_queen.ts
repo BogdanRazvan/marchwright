@@ -101,7 +101,6 @@ export default defineCharacter({
     cast: {
       id: 'royal_charge_the_queen',
       name: 'Royal Charge',
-      headline: 'Charges down the line',
       description:
         'She charges down the line to her target: [dmg:{0.0}] to every enemy on it, then she strikes her target for [dmg:{2.0}].',
       steps: [
@@ -156,7 +155,6 @@ export default defineCharacter({
       id: 'gambit',
       name: 'Gambit',
       role: 'She has never minded losing a piece.',
-      headline: 'Avenges the fallen',
       description:
         'Each time an ally falls she gets [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for the fight, up to {0.0.0.buff.maxStacks} times.',
       piece: {

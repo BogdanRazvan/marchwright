@@ -102,7 +102,6 @@ export default defineCharacter({
     cast: {
       id: 'hayfork_bloodmoon_beast',
       name: 'Hayfork',
-      headline: 'Pinned down',
       description: "A thrust of the hayfork: [dmg:{0.0}], and the target can't move for [time:{0.1}s].",
       steps: [
         {
@@ -133,7 +132,6 @@ export default defineCharacter({
       id: 'hunger',
       name: 'Hunger',
       role: 'Holds the line, then feeds.',
-      headline: 'Turns and feeds',
       description:
         'Under {wolf.atPct}% he turns wolf, [heal:healing {wolf.healPct}%] and the allies beside him [heal:{1.0.0.amount.pct.value}%]. The wolf drinks {wolf.stats.flat.lifeSteal}% of each bite; kills [heal:heal {0.0.0}].',
       wolf: {

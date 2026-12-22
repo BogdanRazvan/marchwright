@@ -80,7 +80,6 @@ export default defineCharacter({
       name: 'Black Cat',
       description:
         'Keeps {0.0.max} black cats at her side. They pounce on the most hexed enemy in reach and [stun:stun it for {1.0.effects.0.durationSec}s], and she curses that enemy for [magic:{1.1}].',
-      headline: 'Her cat pounces',
       steps: [
         {
           target: { kind: 'self' },
@@ -100,7 +99,6 @@ export default defineCharacter({
       name: 'Nine Lives',
       role: 'Her fallen cat comes back.',
       description: 'When one of her cats falls, it comes back beside her [time:{0.0.0.delaySec}s] later.',
-      headline: 'Cats come back',
       triggers: [
         {
           trigger: 'onSummonDeath',

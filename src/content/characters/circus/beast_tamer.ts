@@ -95,7 +95,6 @@ export default defineCharacter({
     cast: {
       id: 'whip_crack_beast_tamer',
       name: 'Whip Crack',
-      headline: 'His beasts pounce',
       description:
         'Calls his great lion if down; it pounces on his target: [dmg:{1.0.effects.0}] and a [stun:{1.0.effects.1}s stun].',
       steps: [
@@ -146,7 +145,6 @@ export default defineCharacter({
       id: 'into_the_ring',
       name: 'Into the Ring',
       role: 'Never walks in alone.',
-      headline: 'Brings his beasts',
       description: 'Brings his great lion into every fight.',
       triggers: [
         {

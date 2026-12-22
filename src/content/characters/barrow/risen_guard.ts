@@ -64,7 +64,6 @@ export default defineCharacter({
       id: 'risen_guard_idle',
       name: 'Restless',
       description: 'No active ability.',
-      headline: 'No active',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
@@ -73,7 +72,6 @@ export default defineCharacter({
       role: 'A fallen ally, back on its feet as bones.',
       description: 'Crumbles: loses [dmg:{stats.flat.decayPct}% of max health] a second; never rises again.',
       stats: { flat: { decayPct: 5 } },
-      headline: 'Never rises again',
     },
   },
   upgrade: [],

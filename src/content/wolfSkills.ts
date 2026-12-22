@@ -10,7 +10,6 @@ import type { TriggeredEffect } from '../core/effects/types';
 export const moonstalk: AbilityDef = {
   id: 'moonstalk',
   name: 'Moonstalk',
-  headline: 'Out of the dark',
   description:
     'He vanishes for [time:{0.0.durationSec}s] and falls on the enemy with the least health: [dmg:{1.1}], and it takes {1.2.buff.stats.pct.damageTakenMult}% more damage from everyone for [time:{1.2.buff.durationSec}s].',
   steps: [
@@ -42,7 +41,6 @@ export const moonstalk: AbilityDef = {
 export const gorge: AbilityDef = {
   id: 'gorge',
   name: 'Gorge',
-  headline: 'Eats his fill',
   description:
     'Bites his target for [dmg:{0.1}] and [heal:heals {1.0.amount.pct.value}%] of what it dealt. If it dies within [time:{0.0.buff.durationSec}s], he grows for the rest of the fight.',
   steps: [
@@ -68,7 +66,6 @@ export const gorge: AbilityDef = {
 export const hamstring: AbilityDef = {
   id: 'hamstring',
   name: 'Hamstring',
-  headline: 'Cuts it down',
   description:
     'Leaps on the most hurt enemy: [dmg:{0.2}], rooted for [time:{0.1.durationSec}s], and it is bitten again for [dmg:{1.0}] per other Moonbound beside it.',
   steps: [
@@ -102,7 +99,6 @@ export const hamstring: AbilityDef = {
 export const bloodHowl: AbilityDef = {
   id: 'blood_howl',
   name: 'Blood Howl',
-  headline: 'Terror and thirst',
   description:
     'Allies within {0.target.radius} cells [buff:steal {0.0.buff.stats.flat.lifeSteal}% of their damage as health] and attack [buff:{0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.buff.durationSec}s]; enemies next to her freeze in terror for [time:{1.0.durationSec}s].',
   steps: [
@@ -131,7 +127,6 @@ export const bloodHowl: AbilityDef = {
 export const maul: AbilityDef = {
   id: 'maul',
   name: 'Maul',
-  headline: 'Into the pack',
   description:
     'Grabs his target and trades places with it, dragging it into his side: [dmg:{0.1}] and stunned for [time:{0.2.durationSec}s].',
   steps: [
@@ -154,7 +149,6 @@ export const maul: AbilityDef = {
 export const alphasRoar: AbilityDef = {
   id: 'alphas_roar',
   name: "Alpha's Roar",
-  headline: 'The pack bites deeper',
   description:
     "Every Moonbound's next {0.0.buff.charges} hits bite again for [dmg:{0.0.buff.triggers.0.steps.0.effects.0}] and [heal:heal {0.0.buff.triggers.0.steps.1.effects.0.amount.pct.value}%] of it; enemies next to him are cowed, {1.0.buff.stats.pct.armor}% armor, for [time:{1.0.buff.durationSec}s].",
   steps: [

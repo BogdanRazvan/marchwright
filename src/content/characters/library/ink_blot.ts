@@ -90,7 +90,6 @@ export default defineCharacter({
     cast: {
       id: 'blot',
       name: 'Blot',
-      headline: 'Blinding ink',
       description:
         'Splashes ink on his target and the enemies next to it: [magic:{0.0}], and they miss [buff:{0.1.buff.stats.flat.missChance}] of attacks for [time:{0.1.buff.durationSec}s].',
       steps: [
@@ -134,7 +133,6 @@ export default defineCharacter({
       id: 'blotting_paper',
       name: 'Blotting Paper',
       role: 'Ink soaks up what it spills.',
-      headline: 'Heals on a kill',
       description: 'Each kill heals him [heal:{0.0.0}].',
       triggers: [
         {

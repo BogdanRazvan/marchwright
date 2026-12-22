@@ -92,7 +92,6 @@ export default defineCharacter({
     cast: {
       id: 'pawn_thrust',
       name: 'Pawn Thrust',
-      headline: 'Thrusts through two',
       description: 'He thrusts through his target and the enemy behind his target: [dmg:{0.0}] to each.',
       steps: [
         {
@@ -137,7 +136,6 @@ export default defineCharacter({
       id: 'promotion',
       name: 'Promotion',
       role: 'Every pawn carries a crown in his pack.',
-      headline: 'Crowned at the end',
       description:
         "On the enemy's back row he is promoted: he moves as a queen, with {piece.promotePct}% more health and attack damage.",
       piece: {

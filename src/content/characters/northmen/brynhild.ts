@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Winged Descent',
       description:
         'Leaps to the most hurt ally: [shield:shield {0.1}] [time:{0.1.durationSec}s]; enemies beside that ally [stun:stun {1.0}s] + [frost:frost {1.1}/s].',
-      headline: 'Leap, shield, freeze',
       steps: [
         {
           // The ally in most danger; nobody hurt: herself (no leap, the shield is hers).
@@ -108,7 +107,6 @@ export default defineCharacter({
       role: 'Catches the fallen and sets them down beside her.',
       description:
         'The first {catches} allies to die are [heal:caught at 1 health] and set down with [shield:{onCatch.0.effects.1} shield] and [buff:+{onCatch.0.effects.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{onCatch.0.effects.0}s].',
-      headline: 'Einherjar',
       catches: 3,
       onCatch: [
         {

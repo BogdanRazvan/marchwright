@@ -75,7 +75,6 @@ export default defineCharacter({
       name: 'Clockwork Turret',
       description:
         'Builds a small turret that fires fast and breaks easily, at most {0.0.max} at once. With {0.0.max} standing, [heal:repairs] them instead.',
-      headline: 'Builds a turret',
       steps: [
         {
           target: { kind: 'self' },
@@ -96,7 +95,6 @@ export default defineCharacter({
       name: 'Spare Parts',
       role: 'Builds machines to fight and to be shot at.',
       description: 'When one of his machines breaks, he gains [buff:{0.0.0} mana].',
-      headline: 'Scrap turns to mana',
       triggers: [
         {
           trigger: 'onSummonDeath',

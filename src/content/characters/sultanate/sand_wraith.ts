@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Dune Dash',
       description:
         'Dashes to the enemy with the least health and strikes: [dmg:{0.1}], and {0.2.stacks} [dmg:bleed stacks of {0.2}/s].',
-      headline: 'Dash to the weakest',
       steps: [
         {
           target: { kind: 'lowest', team: 'enemies', by: 'hp' },
@@ -101,7 +100,6 @@ export default defineCharacter({
       role: 'Hard to pin down: the first blow finds only sand.',
       description:
         'An attack on him hits a [shield:sand image]: one at the start, a new one every [time:{1.intervalSec}s]. The attacker is [stun:taunted {2.0.0}s].',
-      headline: 'Images that taunt',
       triggers: [
         {
           trigger: 'onBattleStart',

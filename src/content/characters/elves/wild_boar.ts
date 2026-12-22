@@ -72,7 +72,6 @@ export default defineCharacter({
       id: 'boar_tusks',
       name: 'Boar Tusks',
       description: 'A wild beast: it only fights with its tusks.',
-      headline: 'Sharp tusks',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

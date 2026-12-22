@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'bramble_barbed_shot_2',
       name: 'Barbed Shot',
-      headline: 'Barbed arrow that bleeds',
       description:
         'A barbed shaft strikes for [dmg:{0.0}] and leaves a bleed worth {0.1.dps.pct.value}% of her attack a second for [time:{ailment.bleed.durationSec}s].',
       steps: [
@@ -134,7 +133,6 @@ export default defineCharacter({
       id: 'bramble_thorn_tips',
       name: 'Thorned Tips',
       role: 'Every arrow opens a small wound.',
-      headline: 'Arrows leave bleeding wounds',
       description:
         'Her basic attacks leave a bleed worth {0.0.0.dps.pct.value}% of her attack a second for [time:{ailment.bleed.durationSec}s].',
       triggers: [

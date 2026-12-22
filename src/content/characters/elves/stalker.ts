@@ -79,7 +79,6 @@ export default defineCharacter({
       id: 'mercy_shot',
       name: 'Mercy Shot',
       description: '[dmg:{0.0}], [dmg:+{0.0.lowHpBonusPct}%] on an enemy under half health.',
-      headline: 'Finish the wounded',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -99,7 +98,6 @@ export default defineCharacter({
       name: 'Scent of Blood',
       role: 'Picks off whoever is closest to death.',
       description: 'Always shoots the enemy in reach with the least health. Each kill gives {0.0.0} mana.',
-      headline: 'Hunts the weakest',
       triggers: [
         {
           trigger: 'onKill',

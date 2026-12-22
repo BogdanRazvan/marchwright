@@ -78,7 +78,6 @@ export default defineCharacter({
       name: 'Whirling Blades',
       description:
         'All adjacent enemies: [dmg:{0.0}]. Dodges [buff:+{1.0.buff.stats.flat.dodgeChance%}] for [time:{1.0.buff.durationSec}s].',
-      headline: 'Spinning cut',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -112,7 +111,6 @@ export default defineCharacter({
       role: 'Slips the blow, then answers it.',
       description:
         '[shield:Dodges {stats.flat.dodgeChance%}] of attacks. Each dodged melee attack earns a free strike back.',
-      headline: 'Dodge and strike back',
       stats: { flat: { dodgeChance: 0.3 } },
       triggers: [
         {

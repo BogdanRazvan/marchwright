@@ -90,7 +90,6 @@ export default defineCharacter({
     cast: {
       id: 'soul_rend_keening_queen',
       name: 'Soul Rend',
-      headline: 'Rend the dying',
       description: '[magic:{0.0} magic damage], [magic:+{0.0.lowHpBonusPct}%] on a target under half health.',
       steps: [
         {
@@ -114,7 +113,6 @@ export default defineCharacter({
       id: 'wail',
       name: 'Wail',
       role: 'A ghost that drifts behind the lines and screams for the dead.',
-      headline: 'Haunts the back line',
       description:
         'Starts beside the farthest enemy, [time:untouchable {0.1.0}s]. An ally dies: [stun:stuns her target {1.0.0}s] (every {triggers.1.cooldownSec}s).',
       triggers: [

@@ -92,7 +92,6 @@ export default defineCharacter({
     cast: {
       id: 'diagonal',
       name: 'Diagonal',
-      headline: 'Burns enemies, mends allies',
       description:
         'A beam along both diagonals through his target: [magic:{0.0}] to each enemy on them, and each ally on them heals [heal:{1.0}].',
       steps: [
@@ -137,7 +136,6 @@ export default defineCharacter({
       id: 'benediction',
       name: 'Benediction',
       role: 'He blesses whoever stands nearest the edge.',
-      headline: 'Shields the hurt',
       description:
         'Each time he casts, the most hurt ally takes a [shield:{0.0.0} shield] for [time:{0.0.0.durationSec}s].',
       piece: {

@@ -83,7 +83,6 @@ export default defineCharacter({
       name: 'Mercy Shot',
       description:
         '[dmg:{0.0}], [dmg:+{0.0.lowHpBonusPct}%] on an enemy under half health. Under {0.0.executeBelowPct}% it [dmg:kills outright].',
-      headline: 'Execute the wounded',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -105,7 +104,6 @@ export default defineCharacter({
       role: 'One kill starts the next.',
       description:
         'Always shoots the enemy in reach with the least health. Each kill refills his mana and looses a [dmg:free shot] at the next weakest.',
-      headline: 'Kills chain on',
       triggers: [
         {
           trigger: 'onKill',

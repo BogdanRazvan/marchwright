@@ -80,7 +80,6 @@ export default defineCharacter({
       id: 'scout_none',
       name: 'Harry',
       description: 'No active ability.',
-      headline: 'No active',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
@@ -88,7 +87,6 @@ export default defineCharacter({
       name: 'Harry',
       role: 'Rides down the archers and ties them up.',
       description: 'Goes for the nearest ranged enemy; each hit [stun:taunts 1.5s] and adds [frost:frost].',
-      headline: 'Hunts archers',
       triggers: [
         {
           trigger: 'onAttackHit',

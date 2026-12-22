@@ -96,7 +96,6 @@ export default defineCharacter({
     cast: {
       id: 'unlit_last_light',
       name: 'Last Light',
-      headline: 'Shields and silences',
       description:
         'Allies within 2 cells gain a [shield:{0.0}] shield for [time:{0.0.durationSec}s]; enemies there take [magic:{1.0}] and are silenced for [time:{1.1.durationSec}s].',
       steps: [
@@ -151,7 +150,6 @@ export default defineCharacter({
       id: 'ash_and_embers',
       name: 'Ash and Embers',
       role: 'Every third blow bursts in embers.',
-      headline: 'Bursts every third blow',
       description:
         'Every {0.everyN}rd basic attack that hits him bursts: enemies within 1 cell take [magic:{0.0.0}].',
       triggers: [

@@ -103,7 +103,6 @@ export default defineCharacter({
     cast: {
       id: 'cleaving_frenzy_bloodaxe',
       name: 'Cleaving Frenzy',
-      headline: 'Spins and feeds',
       description:
         'Spins, hitting every enemy next to him for [dmg:{0.0}], and [heal:heals {1.0}]. Then spins again.',
       steps: [
@@ -185,7 +184,6 @@ export default defineCharacter({
       id: 'thick_skull',
       name: 'Thick Skull',
       role: 'Pain only makes him angrier.',
-      headline: 'Hurts him, angers him',
       description:
         'Once, under half health: [buff:{0.0.0.buff.stacks} rage stacks]. Each kill: [buff:{1.0.0} mana].',
       triggers: [

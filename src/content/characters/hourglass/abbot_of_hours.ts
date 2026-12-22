@@ -102,7 +102,6 @@ export default defineCharacter({
     cast: {
       id: 'quicken_abbot_of_hours',
       name: 'Quicken',
-      headline: 'Allies act sooner',
       description:
         'He and allies within {0.target.radius} cells get [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.buff.durationSec}s] and {0.1.amount.flat} mana.',
       steps: [
@@ -143,7 +142,6 @@ export default defineCharacter({
       id: 'borrowed_time',
       name: 'Borrowed Time',
       role: 'Sand runs back into the glass.',
-      headline: 'Mends the hurt',
       description: 'Every [time:{0.intervalSec}s] the most hurt ally heals [heal:{0.0.0}].',
       triggers: [
         {

@@ -84,7 +84,6 @@ export default defineCharacter({
     cast: {
       id: 'shard_idle',
       name: 'Glass Shard',
-      headline: 'Bursts',
       description: 'Casts nothing.',
       steps: [
         {
@@ -106,7 +105,6 @@ export default defineCharacter({
       id: 'brittle',
       name: 'Brittle',
       role: 'Glass breaks sharp.',
-      headline: 'Bursts when broken',
       description: 'When it breaks, every enemy next to it takes [magic:{0.0.0}].',
       triggers: [
         {

@@ -90,7 +90,6 @@ export default defineCharacter({
     cast: {
       id: 'kobold_idle',
       name: 'Kobold',
-      headline: 'Bites and steals',
       description: 'Casts nothing.',
       steps: [
         {
@@ -112,7 +111,6 @@ export default defineCharacter({
       id: 'shinies',
       name: 'Shinies',
       role: 'Steals for the egg.',
-      headline: 'Feeds the egg',
       description: 'Each of its hits feeds the egg {0.0.0.amount}, and its death {1.0.0.amount}.',
       triggers: [
         {

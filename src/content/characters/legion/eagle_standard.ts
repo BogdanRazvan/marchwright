@@ -81,7 +81,6 @@ export default defineCharacter({
     cast: {
       id: 'eagle_standard_idle',
       name: 'Standard',
-      headline: 'Stands still',
       description: 'Never moves, casts nothing.',
       steps: [
         {
@@ -103,7 +102,6 @@ export default defineCharacter({
       id: 'eagle_standard_aura',
       name: 'Standard',
       role: 'A standard the line forms around.',
-      headline: 'Hastens the line',
       description:
         'Never moves or attacks. Every [time:{triggers.0.intervalSec}s], allies within {0.0.target.radius} attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster]; it counts as an ally in the shield wall. Every [time:{triggers.1.intervalSec}s] it [heal:heals them {1.0.0}].',
       triggers: [

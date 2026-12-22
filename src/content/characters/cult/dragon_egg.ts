@@ -81,7 +81,6 @@ export default defineCharacter({
     cast: {
       id: 'dragon_egg_idle',
       name: 'Egg',
-      headline: 'Waits to hatch',
       description: 'Never moves, never strikes, casts nothing.',
       steps: [
         {
@@ -103,7 +102,6 @@ export default defineCharacter({
       id: 'about_to_hatch',
       name: 'About to Hatch',
       role: 'Hatches when fed.',
-      headline: 'Feed it',
       description:
         'Its mana is how close it is to hatching: each Cult skill feeds it. Broken first, it never hatches.',
     },

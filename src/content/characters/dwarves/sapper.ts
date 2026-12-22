@@ -75,7 +75,6 @@ export default defineCharacter({
       name: 'Short Fuse',
       description:
         'Sticks a bomb on his target. After [time:{0.0}s], or at once if it dies, it blows up: [dmg:{0.0.effects.0} damage] to enemies within {0.0.radius}.',
-      headline: 'Sticks a bomb',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -96,7 +95,6 @@ export default defineCharacter({
       role: 'Digs under the fight to the farthest enemy and stuns it.',
       description:
         'Digs to the farthest enemy and pops up beside it, [stun:stunning] it for his time underground plus [stun:{0.0.0.steps.0.effects.0}s].',
-      headline: 'Digs to the farthest',
       triggers: [
         {
           trigger: 'onBattleStart',

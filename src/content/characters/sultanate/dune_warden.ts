@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Sand Wall',
       description:
         'A wall of sand {0.0.width} cells wide in front of him for [time:{0.0}s]: shots across it hit the sand, and the shooter [stun:attacks {0.0.onBlock.0.buff.stats.pct.attackSpeed}% slower].',
-      headline: 'A wall of sand',
       steps: [
         {
           target: { kind: 'self' },
@@ -110,7 +109,6 @@ export default defineCharacter({
       role: 'Holds the front, and sinks away from the worst of it.',
       description:
         'Every {0.everyN}rd attack he takes, he sinks into the sand: [shield:untouchable] for [time:{0.0.0}s].',
-      headline: 'Sinks out of reach',
       triggers: [
         {
           trigger: 'onDamaged',

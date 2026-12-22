@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'night_ride_mare_queen',
       name: 'Night Ride',
-      headline: 'Strikes, then lulls',
       description:
         'She strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s].',
       steps: [
@@ -128,7 +127,6 @@ export default defineCharacter({
       id: 'feeds_on_fear',
       name: 'Feeds on Fear',
       role: 'She drinks the dreams of the sleeping.',
-      headline: 'Tears into sleepers',
       description: 'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies.',
       dreamer: {
         seesBoth: true,

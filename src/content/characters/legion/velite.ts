@@ -89,7 +89,6 @@ export default defineCharacter({
     cast: {
       id: 'pilum_volley',
       name: 'Pilum Volley',
-      headline: 'Bends their shields',
       description:
         'A pilum through a line of enemies: [dmg:{0.0}] and [buff:{0.1.buff.stats.flat.armor} armor] for [time:{0.1.buff.durationSec}s].',
       steps: [
@@ -130,7 +129,6 @@ export default defineCharacter({
       id: 'skirmisher',
       name: 'Skirmisher',
       role: 'Throws at whoever the line is already fighting.',
-      headline: 'Strikes the engaged',
       description:
         '[dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy standing next to one of your other units.',
       stats: {

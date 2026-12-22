@@ -81,7 +81,6 @@ export default defineCharacter({
     cast: {
       id: 'legion_standard_idle',
       name: 'Standard',
-      headline: 'Stands still',
       description: 'Never moves, casts nothing.',
       steps: [
         {
@@ -103,7 +102,6 @@ export default defineCharacter({
       id: 'legion_standard_aura',
       name: 'Standard',
       role: 'A standard the line forms around.',
-      headline: 'Hastens the line',
       description:
         'Never moves or attacks. Every [time:{triggers.0.intervalSec}s], allies within {0.0.target.radius} attack [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster]; it counts as an ally in the shield wall.',
       triggers: [

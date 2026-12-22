@@ -102,7 +102,6 @@ export default defineCharacter({
     cast: {
       id: 'moon_slam_moon_colossus',
       name: 'Moon Slam',
-      headline: 'Clears the ground',
       description:
         'Slams the ground: every enemy next to him takes [dmg:{0.0}], is [stun:stunned] for [time:{0.1}s] and knocked back {0.2} cell.',
       steps: [
@@ -141,7 +140,6 @@ export default defineCharacter({
       id: 'unnatural_vigor',
       name: 'Unnatural Vigor',
       role: 'Shrugs off blows, not spells.',
-      headline: 'Heals every second',
       description:
         'Heals [heal:{0.0.0}] a second (twice as a wolf), but not for [time:{1.0.0.buff.durationSec}s] after a skill hurts him. Under {wolf.atPct}% he turns wolf, [heal:heals {wolf.healPct}%], hits {wolf.stats.pct.attackDamage}% harder.',
       wolf: {

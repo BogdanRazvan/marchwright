@@ -81,7 +81,6 @@ export default defineCharacter({
       name: 'Piercing Bolt',
       description:
         "[dmg:{0.0} damage], ignores armor; pushes 1 cell back, or [stun:stun 1s] if it can't move.",
-      headline: 'Armor breaker',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -97,7 +96,6 @@ export default defineCharacter({
       name: 'Armor Piercer',
       role: 'Punches through plate.',
       description: 'Attacks ignore [dmg:40% of armor].',
-      headline: 'Pierces armor',
     },
   },
   upgrade: [],

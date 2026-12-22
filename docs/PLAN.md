@@ -4960,7 +4960,7 @@ It is square with an inked mark, where the active skill's tag is round, and has 
 passive gets its tag by itself. Looks only: no balance tool was run.
 
 The bold headline between a skill's name and its description ("Heals on hit") is gone from every ability and
-passive: it repeated the description and read like a second name. The `headline` data stays, unshown.
+passive: it repeated the description and read like a second name. The `headline` field and its texts are deleted.
 
 Weakened enemies get their own mark, `[weak:...]` (a plum ▼), instead of the snowflake or the buff arrow: on Chill
 Touch, the witches' curse and five attack speed slows. `{-path}` prints a number without its minus, so the curse no

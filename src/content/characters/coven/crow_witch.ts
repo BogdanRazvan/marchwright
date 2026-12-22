@@ -78,7 +78,6 @@ export default defineCharacter({
       id: 'scatter_crows',
       name: 'Scatter Crows',
       description: 'Crows peck the {0.target.max} nearest enemies: [magic:{0.0}] each.',
-      headline: 'A murder of crows',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 12, team: 'enemies', max: 3 },
@@ -98,7 +97,6 @@ export default defineCharacter({
       role: 'A marksman whose darts grow deadlier on the cursed.',
       description:
         'Her attacks deal [dmg:{stats.flat.perHexStackPct}% more] for each [hex:hex stack] on the target.',
-      headline: 'Eyes on the cursed',
       stats: { flat: { perHexStackPct: 4 } },
     },
   },

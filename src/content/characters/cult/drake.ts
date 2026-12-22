@@ -91,7 +91,6 @@ export default defineCharacter({
     cast: {
       id: 'drake_breath',
       name: 'Fire Breath',
-      headline: 'Fire down the line',
       description:
         'Fire through its target and {1.target.beyond} cells behind it: [magic:{0.0}] and [burn:{0.1.stacks} burns] to each enemy on the way.',
       steps: [
@@ -159,7 +158,6 @@ export default defineCharacter({
       id: 'newborn_drake',
       name: 'Newborn',
       role: 'Hatched to fight.',
-      headline: 'Just hatched',
       description: "Fresh from the egg: it doesn't count when the battle is decided.",
     },
   },

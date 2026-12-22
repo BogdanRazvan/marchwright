@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Rope of Heaven',
       description:
         'Enemies within {0.target.radius} [stun:taunted {0.0}s]; [buff:+{1.0.buff.stats.pct.armor}% armor and MR] for [time:{1.0}s].',
-      headline: 'Taunt and harden',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
@@ -107,7 +106,6 @@ export default defineCharacter({
       role: 'Stamps the ground and slows the foes around him.',
       description:
         'Every {0.intervalSec}s: adjacent enemies take [dmg:{0.0.0}] and [weak:{0.0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.1}s].',
-      headline: 'Stomp and slow',
       triggers: [
         {
           trigger: 'onInterval',

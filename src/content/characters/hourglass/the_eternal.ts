@@ -101,7 +101,6 @@ export default defineCharacter({
     cast: {
       id: 'yesterday_the_eternal',
       name: 'Yesterday',
-      headline: 'Calls his past self',
       description:
         'Calls his past self to fight beside him ({0.0.count} a cast), at most {0.0.max} at once; with that many out, each heals [heal:{0.0.full.0}].',
       steps: [
@@ -135,7 +134,6 @@ export default defineCharacter({
       id: 'older_each_hour',
       name: 'Older Each Hour',
       role: 'Each cast, a year goes by.',
-      headline: 'Grows with each cast',
       description:
         'Each cast ages him: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.maxHp}% health] for the fight, up to {0.0.0.buff.maxStacks} times.',
       triggers: [

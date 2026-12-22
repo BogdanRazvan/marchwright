@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Clockwork Battery',
       description:
         'Builds {0.0} turrets, at most {0.0.max} at once. With {0.0.max} standing, [heal:repairs] them all instead.',
-      headline: 'Builds two turrets',
       steps: [
         {
           target: { kind: 'self' },
@@ -101,7 +100,6 @@ export default defineCharacter({
       role: 'Builds machines to fight and to be shot at.',
       description:
         'When one of his machines breaks he gains [buff:{0.0.0} mana], and it bursts: [dmg:{0.1.0} damage] to enemies beside it.',
-      headline: 'Broken machines burst',
       triggers: [
         {
           trigger: 'onSummonDeath',

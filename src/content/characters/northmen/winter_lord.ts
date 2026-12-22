@@ -79,7 +79,6 @@ export default defineCharacter({
       id: 'blizzard_lord',
       name: 'Blizzard',
       description: '[magic:{0.0} magic damage] to the densest 3×3 enemy group; [frost:frost {0.1}/s].',
-      headline: 'Freeze a crowd',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 1, team: 'enemies' },
@@ -96,7 +95,6 @@ export default defineCharacter({
       role: 'The great winter: chills the enemy rows one by one, front to back.',
       description:
         'Every [time:{0.intervalSec}s], the next enemy row (front to back) is given [frost:frost {0.0.0.chill}/s].',
-      headline: 'Creeping winter',
       triggers: [
         {
           trigger: 'onInterval',

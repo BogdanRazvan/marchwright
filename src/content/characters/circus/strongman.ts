@@ -91,7 +91,6 @@ export default defineCharacter({
     cast: {
       id: 'human_cannonball',
       name: 'Human Cannonball',
-      headline: 'Throws enemies',
       description:
         'Throws his target for [dmg:{0.0}]; a foe that hits another: both take [dmg:{0.1.slam.0}], [stun:{0.1.slam.1}s stun].',
       steps: [
@@ -139,7 +138,6 @@ export default defineCharacter({
       id: 'look_at_me',
       name: 'Look at Me!',
       role: 'Calls the enemies around him to fight him.',
-      headline: 'Taunts the crowd',
       description:
         'Every [time:{0.intervalSec}s] he [stun:taunts] the enemies next to him for [time:{0.0.0}s].',
       triggers: [

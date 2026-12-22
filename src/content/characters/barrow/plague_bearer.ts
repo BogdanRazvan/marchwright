@@ -86,7 +86,6 @@ export default defineCharacter({
     cast: {
       id: 'plague_flask',
       name: 'Plague Flask',
-      headline: 'Poison a crowd',
       description:
         'Hits the thickest crowd: [magic:{0.0} magic damage] and [poison:poison {0.1}/s] for [time:{0.1.durationSec}s].',
       steps: [
@@ -114,7 +113,6 @@ export default defineCharacter({
       id: 'corpse_burst',
       name: 'Corpse Burst',
       role: 'Every corpse he poisons poisons the next.',
-      headline: 'Plague spreads on death',
       description:
         'Attacks [poison:poison {0.0.0}/s] for [time:{0.0.0.durationSec}s]; a poisoned enemy that dies passes its stacks to enemies within {0.0.0.burst} cell.',
       triggers: [

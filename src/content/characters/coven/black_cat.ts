@@ -70,7 +70,6 @@ export default defineCharacter({
       id: 'cat_claws',
       name: 'Claws',
       description: 'A familiar: it fights with its claws, and leaps where its witch points.',
-      headline: 'Quick and sharp',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

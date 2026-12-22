@@ -77,7 +77,6 @@ export default defineCharacter({
       name: 'Shield Bash',
       description:
         'Adjacent enemies [stun:taunted {0.0}s]; [shield:shield {1.0}] for [time:{1.0.durationSec}s].',
-      headline: 'Taunt and shield',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
@@ -95,7 +94,6 @@ export default defineCharacter({
       role: 'Catches the fallen and sets them down beside her.',
       description:
         'The first {catches} ally to die is [heal:caught at 1 health], lifted away, then set down beside her.',
-      headline: 'Saves the fallen',
       catches: 1,
     },
   },

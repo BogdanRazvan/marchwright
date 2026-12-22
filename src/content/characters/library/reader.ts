@@ -96,7 +96,6 @@ export default defineCharacter({
     cast: {
       id: 'the_end',
       name: 'The End',
-      headline: 'Heals, then ends it',
       description:
         'Every ally heals [heal:{0.0}]; every enemy takes [magic:{1.0}], and one under {1.0.executeBelowPct}% health dies.',
       steps: [
@@ -142,7 +141,6 @@ export default defineCharacter({
       id: 'once_upon_a_time',
       name: 'Once Upon a Time',
       role: 'Every story starts somewhere.',
-      headline: 'Library starts with mana',
       description: 'At the start of the fight, every Library ally gains {0.0.0} mana.',
       triggers: [
         {

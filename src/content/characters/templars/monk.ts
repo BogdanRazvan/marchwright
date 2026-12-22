@@ -77,7 +77,6 @@ export default defineCharacter({
       name: 'Medicine',
       description:
         'Most hurt ally within {0.target.maxDistance}: [heal:heal {0.0}], then [heal:{0.1}/s] for [time:{0.1.durationSec}s].',
-      headline: 'Heal the wounded',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 4 },
@@ -94,7 +93,6 @@ export default defineCharacter({
       role: 'Every blow he lands mends the nearest wound.',
       description:
         'His attacks [heal:heal {0.0.0}] to the most hurt ally within {0.0.target.maxDistance} cells.',
-      headline: 'Attacks heal allies',
       triggers: [
         {
           trigger: 'onAttackHit',

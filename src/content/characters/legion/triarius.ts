@@ -102,7 +102,6 @@ export default defineCharacter({
     cast: {
       id: 'testudo_triarius',
       name: 'Testudo',
-      headline: 'Shields up',
       description:
         'Raises his shield for [time:{0.0.buff.durationSec}s]: [buff:{0.0.buff.stats.pct.damageTakenMult}% damage taken] for him, [buff:{1.0.buff.stats.pct.damageTakenMult}%] for allies within {1.target.radius}. Enemies next to him must [stun:attack him {2.0}s].',
       steps: [
@@ -169,7 +168,6 @@ export default defineCharacter({
       id: 'locked_shields',
       name: 'Locked Shields',
       role: 'The front rank: the first blow of every new foe lands on his shield.',
-      headline: 'Catches the first blow',
       description: 'Each enemy that steps next to him: he [shield:blocks {0.0.0} attack] (once per enemy).',
       triggers: [
         {

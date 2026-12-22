@@ -96,7 +96,6 @@ export default defineCharacter({
     cast: {
       id: 'fire_breath_inferno_showman',
       name: 'Fire Breath',
-      headline: 'A line of fire',
       description:
         'Fire through his target to the edge: [magic:{0.0}] and [burn:{0.1.stacks} burns] each; burns pass on at death. Knocks back. Foes beside him burn too.',
       steps: [
@@ -162,7 +161,6 @@ export default defineCharacter({
       id: 'hot_coals',
       name: 'Hot Coals',
       role: 'Everything he touches burns.',
-      headline: 'Burning attacks',
       description: 'His attacks add a [burn:burn stack] ({0.0.0}/s).',
       triggers: [
         {

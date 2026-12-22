@@ -61,7 +61,6 @@ export default defineCharacter({
       id: 'clockwork_turret_idle',
       name: 'Clockwork',
       description: 'Never moves, casts nothing.',
-      headline: 'Stands still',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
   },

@@ -103,7 +103,6 @@ export default defineCharacter({
     cast: {
       id: 'silver_arrow_moonhunter',
       name: 'Silver Arrow',
-      headline: 'Silver through the line',
       description:
         'An arrow through his target and up to {0.target.beyond} cells behind it: [dmg:{0.0}] to each enemy on the way, and each takes {0.1.buff.stats.pct.damageTakenMult}% more damage for [time:{0.1.buff.durationSec}s].',
       steps: [
@@ -176,7 +175,6 @@ export default defineCharacter({
       id: 'last_quarry',
       name: 'Last Quarry',
       role: 'Shoots silver, then hunts down his mark.',
-      headline: 'Turns and pounces',
       description:
         'Under {wolf.atPct}% he turns wolf, [heal:heals {wolf.healPct}%] and leaps at his quarry: [dmg:{0.0.1}], [stun:stunned] [time:{0.0.2}s]. Wolf bites on silvered prey add [dmg:{1.0.0}].',
       wolf: {

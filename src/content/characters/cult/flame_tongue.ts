@@ -96,7 +96,6 @@ export default defineCharacter({
     cast: {
       id: 'dragons_breath_flame_tongue',
       name: "Dragon's Breath",
-      headline: 'Fire down the line',
       description:
         'Fire through his target and {1.target.beyond} cells behind it: [magic:{0.0}] and [burn:{0.1.stacks} burns] to each enemy on the way.',
       steps: [
@@ -164,7 +163,6 @@ export default defineCharacter({
       id: 'kindled',
       name: 'Kindled',
       role: 'Burns hotter once the dragon is out.',
-      headline: 'Lit by the hatch',
       description:
         'When the egg hatches he catches fire for the rest of the fight: [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster attacks], and each hit adds a [burn:burn stack] ({0.0.0.buff.triggers.0.steps.0.effects.0}/s).',
       triggers: [

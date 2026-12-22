@@ -84,7 +84,6 @@ export default defineCharacter({
     cast: {
       id: 'worm_idle',
       name: 'Paper Worm',
-      headline: 'Eats buffs',
       description: 'Casts nothing.',
       steps: [
         {
@@ -106,7 +105,6 @@ export default defineCharacter({
       id: 'eats_words',
       name: 'Eats Words',
       role: 'Paper eats paper.',
-      headline: 'Steals buffs',
       description: 'Each hit eats the buffs on its target: they move to the worm.',
       triggers: [
         {

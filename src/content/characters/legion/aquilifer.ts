@@ -94,7 +94,6 @@ export default defineCharacter({
     cast: {
       id: 'raise_standard_aquilifer',
       name: 'Raise the Standard',
-      headline: 'The eagle stands',
       description:
         'Plants a standard that hastens allies around it and stands in the wall; one already up [heal:heals {0.0.full.0}].',
       steps: [
@@ -128,7 +127,6 @@ export default defineCharacter({
       id: 'rally',
       name: 'Rally',
       role: 'Keeps the men around her in step.',
-      headline: 'Rallies the line',
       description: 'Every [time:{triggers.0.intervalSec}s], allies next to her gain [buff:{0.0.0} mana].',
       triggers: [
         {

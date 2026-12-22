@@ -79,7 +79,6 @@ export default defineCharacter({
       id: 'swift_volley',
       name: 'Four on the String',
       description: 'Four extra arrows at once, each hitting as a [dmg:basic attack].',
-      headline: 'Arrow burst',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -98,7 +97,6 @@ export default defineCharacter({
       role: 'Shoots faster and faster at one prey.',
       description:
         'Each attack in a row on one enemy: [buff:+{stats.flat.rampAttackSpeed}% attack speed], up to [buff:{stats.flat.rampCap}%].',
-      headline: 'Faster each shot',
       stats: { flat: { rampAttackSpeed: 5, rampCap: 35 } },
     },
   },

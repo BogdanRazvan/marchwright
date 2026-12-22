@@ -78,7 +78,6 @@ export default defineCharacter({
       name: 'Wither',
       description:
         'A curse on the most hexed enemy in reach: [magic:{0.0}], and its attacks [weak:deal {-0.1.buff.stats.pct.attackDamage}% less] for [time:{0.1.buff.durationSec}s].',
-      headline: 'Saps their strength',
       steps: [
         {
           target: { kind: 'mostHexed' },
@@ -102,7 +101,6 @@ export default defineCharacter({
       name: 'Bitter Eye',
       role: 'Hunts the enemy the Coven has cursed the most.',
       description: 'Wither strikes the enemy in reach with the most [hex:hex stacks].',
-      headline: 'She sees the curse',
     },
   },
   upgrade: ['cunning_woman'],

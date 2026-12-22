@@ -81,7 +81,6 @@ export default defineCharacter({
       id: 'mercy_shot_manhunter',
       name: 'Mercy Shot',
       description: '[dmg:{0.0}], [dmg:+{0.0.lowHpBonusPct}%] on an enemy under half health.',
-      headline: 'Finish the wounded',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -102,7 +101,6 @@ export default defineCharacter({
       role: 'One kill starts the next.',
       description:
         'Always shoots the enemy in reach with the least health. Each kill gives {0.0.0} mana and looses a [dmg:free shot] at the next weakest.',
-      headline: 'A kill fires again',
       triggers: [
         {
           trigger: 'onKill',

@@ -103,7 +103,6 @@ export default defineCharacter({
     cast: {
       id: 'horde_charge_warlord',
       name: 'Horde Charge',
-      headline: 'Leads the charge',
       description:
         'Leaps at the strongest foe: [dmg:{0.1}], [stun:stun {0.2}s]. Orcs run [buff:{1.0.buff.stats.pct.moveSpeed}% faster] for [time:{1.0.buff.durationSec}s]; their next hit knocks back.',
       steps: [
@@ -180,7 +179,6 @@ export default defineCharacter({
       id: 'trophies',
       name: 'Trophies',
       role: 'Every head he takes drives the horde wilder.',
-      headline: 'Takes heads',
       description: 'Each kill he makes: every orc gains [buff:a rage stack].',
       triggers: [
         {

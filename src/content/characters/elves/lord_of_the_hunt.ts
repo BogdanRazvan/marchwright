@@ -80,7 +80,6 @@ export default defineCharacter({
       name: 'Loose the Beasts',
       description:
         '[dmg:{0.0}]. The beasts hit [buff:{1.0.buff.stats.pct.attackDamage}% harder] for [time:{1.0}s].',
-      headline: 'Beasts hit harder',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -114,7 +113,6 @@ export default defineCharacter({
       role: 'Each beast that falls drives on the rest.',
       description:
         'Brings {0.0.0} dire boars and a great stag; each first hit [stun:stuns]. When one dies, the rest [heal:heal {1.0.0}] and [buff:attack {1.0.1.buff.stats.pct.attackSpeed}% faster].',
-      headline: 'The pack rages on',
       triggers: [
         {
           trigger: 'onBattleStart',

@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'count_sheep_golden_fleece',
       name: 'Count Sheep',
-      headline: 'Calls dream sheep',
       description:
         'Calls {0.0.count} dream sheep, at most {0.0.max} at once. Their fleece makes enemies next to them drowsy.',
       steps: [
@@ -120,7 +119,6 @@ export default defineCharacter({
       id: 'counted_out',
       name: 'Counted Out',
       role: 'The last sheep jumps the fence.',
-      headline: 'Fallen sheep lull foes',
       description:
         'When one of his sheep falls, the enemies next to it fall asleep for [time:{0.0.0.durationSec}s].',
       dreamer: {

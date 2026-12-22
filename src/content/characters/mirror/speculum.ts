@@ -101,7 +101,6 @@ export default defineCharacter({
     cast: {
       id: 'silver_ward_speculum',
       name: 'Silver Ward',
-      headline: 'Mirrors for the line',
       description:
         'He and allies within a radius of {0.target.radius} get [buff:{0.0.charges} mirror]: the next enemy skill to hurt them goes back. He takes a [shield:{1.0} shield] for [time:{1.0.durationSec}s].',
       steps: [
@@ -143,7 +142,6 @@ export default defineCharacter({
       id: 'polished_plate',
       name: 'Polished Plate',
       role: 'Arrows bounce off him.',
-      headline: 'Sends shots back',
       description: 'Each ranged basic attack that hits him sends [dmg:{0.0.0}] back at the shooter.',
       triggers: [
         {

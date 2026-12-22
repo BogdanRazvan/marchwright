@@ -86,7 +86,6 @@ export default defineCharacter({
     cast: {
       id: 'death_grip_death_knight',
       name: 'Death Grip',
-      headline: 'Drag the back line',
       description: 'Drags the farthest enemy to him: [dmg:{0.1} damage], [stun:stunned {0.2}s].',
       steps: [
         {
@@ -118,7 +117,6 @@ export default defineCharacter({
       id: 'unholy_aura',
       name: 'Unholy Aura',
       role: 'A banner for the risen: the dead fight harder around him.',
-      headline: 'Empowers nearby summons',
       description:
         'Your summons within {triggers.0.steps.0.target.radius} cells: [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] and no decay.',
       triggers: [

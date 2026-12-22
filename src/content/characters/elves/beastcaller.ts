@@ -78,7 +78,6 @@ export default defineCharacter({
       name: 'Loose the Boars',
       description:
         '[dmg:{0.0}]. The boars hit [buff:{1.0.buff.stats.pct.attackDamage}% harder] for [time:{1.0}s].',
-      headline: 'Boars hit harder',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -112,7 +111,6 @@ export default defineCharacter({
       role: 'The boars open the fight at a run.',
       description:
         'Starts each fight with {0.0.0} tusked boars. They charge in, and the first hit of each [stun:stuns].',
-      headline: 'Two charging boars',
       triggers: [
         {
           trigger: 'onBattleStart',

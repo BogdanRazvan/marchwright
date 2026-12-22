@@ -76,7 +76,6 @@ export default defineCharacter({
       id: 'judgement',
       name: 'Judgement',
       description: '[magic:{0.0} magic damage]; grows with what he took for allies.',
-      headline: 'Payback',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -96,7 +95,6 @@ export default defineCharacter({
       role: 'Takes part of every blow aimed at the allies beside him.',
       description:
         'Takes [shield:{oath.share%}] of hits on allies within {oath.radius}. Once, at {oath.lastStand.atPct%} health: [shield:untouchable {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of what he took.',
-      headline: 'Shares the blows',
       oath: {
         share: 0.2,
         radius: 1,

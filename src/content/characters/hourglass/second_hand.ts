@@ -101,7 +101,6 @@ export default defineCharacter({
     cast: {
       id: 'pendulum_second_hand',
       name: 'Pendulum',
-      headline: 'Swings and holds',
       description:
         'Swings for [dmg:{0.0}] at every enemy next to him; they must attack him for [time:{0.1.durationSec}s], and he takes a [shield:{1.0} shield].',
       steps: [
@@ -152,7 +151,6 @@ export default defineCharacter({
       id: 'twelfth_hour',
       name: 'The Twelfth Hour',
       role: 'Every twelve seconds, the clock strikes.',
-      headline: 'Strikes on the hour',
       description: 'Every [time:{0.intervalSec}s] the clock strikes: a blow on his target for [dmg:{0.0.0}].',
       triggers: [
         {

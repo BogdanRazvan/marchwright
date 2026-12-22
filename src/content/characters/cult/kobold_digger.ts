@@ -92,7 +92,6 @@ export default defineCharacter({
     cast: {
       id: 'dig_up',
       name: 'Dig Up',
-      headline: 'Kobolds from the ground',
       description:
         "Digs up {0.0.count} kobold from the hoard tunnels, up to {0.0.max} of his at once. Each kobold's hits feed the egg.",
       steps: [
@@ -116,7 +115,6 @@ export default defineCharacter({
       id: 'tunnel_crew',
       name: 'Tunnel Crew',
       role: 'Never digs alone.',
-      headline: 'Brings his kobolds',
       description: 'Brings {0.0.0.count} kobold into every fight.',
       triggers: [
         {

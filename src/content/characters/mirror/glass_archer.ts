@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'shatter_glass_archer',
       name: 'Shatter',
-      headline: 'Glass bursts',
       description:
         'A glass bolt bursts on his target: [dmg:{0.0}], and [dmg:{1.0}] to each enemy next to it.',
       steps: [
@@ -145,7 +144,6 @@ export default defineCharacter({
       id: 'splinters',
       name: 'Splinters',
       role: 'Every shot shatters.',
-      headline: 'Shots split',
       description: 'Each hit splinters: [dmg:{0.0.0}] to one more enemy next to the target.',
       triggers: [
         {

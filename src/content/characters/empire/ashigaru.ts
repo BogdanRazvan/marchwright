@@ -80,7 +80,6 @@ export default defineCharacter({
       name: 'Shove',
       description:
         '[dmg:{0.0} damage], steps back to {0.1} cells; the target lets go of the ally it was fighting.',
-      headline: 'Hit and back off',
       steps: [
         {
           target: {
@@ -108,7 +107,6 @@ export default defineCharacter({
       name: 'Yari Reach',
       role: 'Strikes from a step away.',
       description: 'Strikes from 2 cells away; [dmg:+{stats.flat.reachBonus}% damage] at that range.',
-      headline: 'Spear reach',
       stats: {
         flat: {
           reachBonus: 60,

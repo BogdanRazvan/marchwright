@@ -80,7 +80,6 @@ export default defineCharacter({
       name: 'Split the Earth',
       description:
         'Two crossing chasms for [time:{0.0}s], uncrossable: [magic:{0.0.effects.0} magic damage], [stun:{0.0.effects.1}s stun]. They slam shut: [magic:{0.0.close.0}] beside them.',
-      headline: 'Two chasms that cross',
       steps: [
         {
           target: { kind: 'self' },
@@ -105,7 +104,6 @@ export default defineCharacter({
       role: 'Every skill his team casts brings the next quake closer.',
       description:
         'Every [buff:{0.everyN}th skill] your team casts: [magic:{0.0.0} magic damage] to all enemies, and [weak:{0.0.1.buff.stats.pct.attackSpeed}% speed] for [time:{0.0.1}s].',
-      headline: 'Team skills bring quakes',
       triggers: [
         {
           trigger: 'onTeamCast',

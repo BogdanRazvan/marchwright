@@ -86,7 +86,6 @@ export default defineCharacter({
     cast: {
       id: 'flame_bite',
       name: 'Flame Bite',
-      headline: 'Bites with fire',
       description: 'Bites its target for [magic:{0.0}] and [burn:{0.1.stacks} burns] ({0.1}/s each).',
       steps: [
         {
@@ -123,7 +122,6 @@ export default defineCharacter({
       id: 'newborn',
       name: 'Newborn',
       role: 'Hatched to fight.',
-      headline: 'Just hatched',
       description: "Fresh from the egg: it doesn't count when the battle is decided.",
     },
   },

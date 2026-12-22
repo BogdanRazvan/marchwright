@@ -99,7 +99,6 @@ export default defineCharacter({
     cast: {
       id: 'bramble_crushing_vines_3',
       name: 'Crushing Vines',
-      headline: 'Roots and shields',
       description:
         'Vines [shield:shield him for {0.0}] for [time:{0.0.durationSec}s]; they crush enemies within 1 cell for [dmg:{1.0}] and root them for [time:{1.1.durationSec}s].',
       steps: [
@@ -150,7 +149,6 @@ export default defineCharacter({
       id: 'thicket_aura',
       name: 'The Thicket',
       role: 'The hedge bites whatever walks close.',
-      headline: 'Thorns bite nearby foes',
       description:
         'Every [time:{0.intervalSec}s] enemies within 1 cell take [dmg:{0.0.0}] and bleed for {0.0.1.dps.pct.value}% of his attack a second for [time:{ailment.bleed.durationSec}s].',
       triggers: [

@@ -90,7 +90,6 @@ export default defineCharacter({
     cast: {
       id: 'sheep_idle',
       name: 'Dream Sheep',
-      headline: 'Grazes beside him',
       description: 'Casts nothing.',
       steps: [
         {
@@ -112,7 +111,6 @@ export default defineCharacter({
       id: 'drowsy_fleece',
       name: 'Drowsy Fleece',
       role: 'Soft as a pillow.',
-      headline: 'Makes foes drowsy',
       description:
         'Every [time:{0.intervalSec}s] the enemies next to it grow drowsy: [buff:{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.0.buff.durationSec}s], up to {0.0.0.buff.maxStacks} times.',
       dreamer: {

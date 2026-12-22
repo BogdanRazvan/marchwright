@@ -95,7 +95,6 @@ export default defineCharacter({
     cast: {
       id: 'inferno',
       name: 'Inferno',
-      headline: 'Burns the crowd',
       description:
         'Breathes on the thickest knot of enemies: [magic:{0.0}] and [burn:{0.1.stacks} burns] to each within {0.target.radius} cell of it.',
       steps: [
@@ -137,7 +136,6 @@ export default defineCharacter({
       id: 'wingbeat',
       name: 'Wingbeat',
       role: 'Hatched to rule.',
-      headline: 'Spreads its wings',
       description:
         'Hatching, it spreads its wings: enemies within {0.0.target.radius} cells take [magic:{0.0.0}] and are knocked back {0.0.1.cells} cell.',
       triggers: [

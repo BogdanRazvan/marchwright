@@ -72,7 +72,6 @@ export default defineCharacter({
       id: 'tusked_boar_tusks',
       name: 'Great Tusks',
       description: 'A wild beast: it only fights with what it was born with.',
-      headline: 'Sharp tusks',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
@@ -80,7 +79,6 @@ export default defineCharacter({
       name: 'Boar Charge',
       role: 'Starts the fight at a run.',
       description: 'Charges the nearest enemy. Its first hit [stun:stuns for {1.0.0}s].',
-      headline: 'Charge and stun',
       triggers: [
         {
           trigger: 'onBattleStart',

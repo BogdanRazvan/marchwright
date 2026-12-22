@@ -84,7 +84,6 @@ export default defineCharacter({
       id: 'thera_none',
       name: 'Unmoving',
       description: 'No active ability; his strength is in his passive.',
-      headline: 'No active',
       steps: [
         {
           target: {
@@ -107,7 +106,6 @@ export default defineCharacter({
       role: 'Turns blows back, hits harder when hurt, and holds the line in death.',
       description:
         'Blocks the [shield:first attack] from each enemy and returns [dmg:{stats.flat.reflectBlocked}%]; [dmg:up to +{stats.flat.damageWhenHurt}%] as he loses health. Dies into a taunting statue.',
-      headline: 'Blocks opening blows',
       stats: {
         flat: {
           blockFirstAttacks: 1,

@@ -100,7 +100,6 @@ export default defineCharacter({
     cast: {
       id: 'hold_the_line_tribune',
       name: 'Hold the Line',
-      headline: 'Takes his place',
       description:
         'Swaps with the most hurt ally beside him and shields that ally for [shield:{1.0}]; he blocks {2.0} attacks. Cuts foes beside him: [dmg:{3.0}].',
       steps: [
@@ -172,7 +171,6 @@ export default defineCharacter({
       id: 'vine_staff',
       name: 'Vine Staff',
       role: 'The men beside him fight harder under his eye.',
-      headline: 'Drives them on',
       description: 'Allies next to him deal [buff:{0.0.0.buff.stats.pct.attackDamage}% more] attack damage.',
       triggers: [
         {

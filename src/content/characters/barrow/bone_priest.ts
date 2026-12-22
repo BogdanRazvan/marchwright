@@ -82,7 +82,6 @@ export default defineCharacter({
     cast: {
       id: 'bone_ward',
       name: 'Bone Ward',
-      headline: 'Shield nearby allies',
       description:
         '[shield:{0.0} shield] on him and allies within {0.target.radius} cell for [time:{0.0.durationSec}s].',
       steps: [
@@ -109,7 +108,6 @@ export default defineCharacter({
       id: 'offering',
       name: 'Offering',
       role: 'Gives the weak to the grave so the strong may stand.',
-      headline: 'Sacrifice for shields',
       description:
         "Every {triggers.0.intervalSec}s he consumes your weakest summon (or an ally under {0.0.0.belowPct}%): the most hurt other ally gets [shield:a shield of {0.0.0.shieldPct}% of that unit's health].",
       triggers: [

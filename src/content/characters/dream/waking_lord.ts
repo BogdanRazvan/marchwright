@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'rouse_waking_lord',
       name: 'Rouse',
-      headline: 'Wakes and mends allies',
       description:
         'He takes a [shield:{0.0} shield]. He and allies within {1.target.radius} cells wake: sleep, stun and root end, and they heal [heal:{1.1}].',
       steps: [
@@ -147,7 +146,6 @@ export default defineCharacter({
       id: 'sleepwalker',
       name: 'Sleepwalker',
       role: 'He has not slept in years.',
-      headline: 'Holds the waking world',
       description:
         'He never sleeps and never steps into the Dream. Every [time:{0.intervalSec}s] the enemies next to him must attack him for [time:{0.0.0.durationSec}s].',
       dreamer: {

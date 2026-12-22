@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Strangleroot',
       description:
         '[stun:Entangles his target for {0.0}s] and adds {0.2.stacks} [poison:poison stacks of {0.2}/s].',
-      headline: 'Roots and venom',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -98,7 +97,6 @@ export default defineCharacter({
       role: 'Held prey drinks the poison faster.',
       description:
         'Attacks add [poison:{0.0.0.stacks} poison ({0.0.0}/s)] for [time:{0.0.0.durationSec}s], {1.0.0.stacks} more on an entangled enemy.',
-      headline: 'Poison builds up',
       triggers: [
         {
           trigger: 'onAttackHit',

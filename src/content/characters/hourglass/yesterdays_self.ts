@@ -89,7 +89,6 @@ export default defineCharacter({
     cast: {
       id: 'yesterday_idle',
       name: "Yesterday's Self",
-      headline: 'Fights beside him',
       description: 'Casts nothing.',
       steps: [
         {
@@ -111,7 +110,6 @@ export default defineCharacter({
       id: 'deja_vu',
       name: 'Déjà Vu',
       role: 'It has fought this fight before.',
-      headline: 'Strikes twice',
       description: 'Every {0.everyN}nd hit, it strikes again at once.',
       triggers: [
         {

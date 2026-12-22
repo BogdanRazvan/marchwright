@@ -102,7 +102,6 @@ export default defineCharacter({
     cast: {
       id: 'run_down_packlord',
       name: 'Run Down',
-      headline: 'On the weakest',
       description:
         'Leaps on the most hurt enemy for [dmg:{0.1}] and pins it [time:{0.2}s]; allies within {1.target.radius} cells attack [buff:{1.0.buff.stats.pct.attackSpeed}% faster] for [time:{1.0.buff.durationSec}s].',
       steps: [
@@ -162,7 +161,6 @@ export default defineCharacter({
       id: 'pack_hunting',
       name: 'Pack Hunting',
       role: 'Bites hardest with the pack around.',
-      headline: 'Hunts in packs',
       description:
         'Each hit bites again for [dmg:{0.0.0}] per other Moonbound beside the prey. Under {wolf.atPct}% he turns wolf, [heal:heals {wolf.healPct}%], {wolf.stats.pct.attackSpeed}% faster.',
       wolf: {

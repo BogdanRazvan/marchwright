@@ -100,7 +100,6 @@ export default defineCharacter({
     cast: {
       id: 'shush_keeper_of_the_closed_stacks',
       name: 'Shush',
-      headline: 'Silence all around',
       description:
         'Every enemy within {0.target.radius} cells is silenced for [time:{0.0.durationSec}s], and he takes a [shield:{1.0} shield] for [time:{1.0.durationSec}s].',
       steps: [
@@ -141,7 +140,6 @@ export default defineCharacter({
       id: 'quiet_please',
       name: 'Quiet, Please',
       role: 'No one speaks in his stacks.',
-      headline: 'Hushes when hurt',
       description:
         'The first time he falls under half health, every enemy next to him is silenced for [time:{0.0.0.durationSec}s] and taunted for [time:{0.0.1.durationSec}s].',
       triggers: [

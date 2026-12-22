@@ -84,7 +84,6 @@ export default defineCharacter({
       name: 'Yari Drive',
       description:
         '[dmg:{0.0} damage], [dmg:bleed {0.1}/s], steps back to {0.2} cells; the target lets go of the ally it was fighting.',
-      headline: 'Thrust and withdraw',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -103,7 +102,6 @@ export default defineCharacter({
       role: 'Keeps every foe at the end of his yari.',
       description:
         'Strikes from 2 cells away, [dmg:+{stats.flat.reachBonus}% damage] at that range. An enemy that steps beside him is [stun:hurled back {0.0.0} cell] and [stun:rooted {0.0.1}s]; once every {0.cooldownSec}s.',
-      headline: 'Holds foes at bay',
       stats: { flat: { reachBonus: 70 } },
       triggers: [
         {

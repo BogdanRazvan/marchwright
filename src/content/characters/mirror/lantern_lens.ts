@@ -102,7 +102,6 @@ export default defineCharacter({
     cast: {
       id: 'focus_beam_lantern_lens',
       name: 'Focus Beam',
-      headline: 'The beam grows',
       description:
         'A beam through his target and {1.target.beyond} cells past: [magic:{0.0}] to each enemy hit. Each beam adds [buff:+{2.0.buff.stats.pct.attackDamage}% attack damage] for the fight, up to {2.0.buff.maxStacks} times.',
       steps: [
@@ -168,7 +167,6 @@ export default defineCharacter({
       id: 'burning_glass',
       name: 'Burning Glass',
       role: 'Light that burns.',
-      headline: 'Every third shot burns',
       description: 'Every {0.everyN}rd hit sets the target alight: a [burn:burn] of {0.0.0}/s.',
       triggers: [
         {

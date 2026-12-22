@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Grasping Roots',
       description:
         'Enemies within {0.target.radius} cells are [stun:entangled and taunted {0.0}s] and drained: [dmg:{0.2}]. It [heal:heals] all the health it drains.',
-      headline: 'Root and drain',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
@@ -101,7 +100,6 @@ export default defineCharacter({
       role: 'Cut it down and three grow.',
       description:
         'Each attack taken gives [buff:+{0.0.0.buff.stats.flat.armor} armor] for [time:{0.0.0.buff.durationSec}s], building up. When it dies, {1.0.0} saplings fight on.',
-      headline: 'Falls, and grows again',
       triggers: [
         {
           trigger: 'onDamaged',

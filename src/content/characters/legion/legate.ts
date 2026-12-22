@@ -95,7 +95,6 @@ export default defineCharacter({
     cast: {
       id: 'form_testudo',
       name: 'Form Testudo',
-      headline: 'Close up!',
       description:
         'The Legion closes up around him; each gets a [shield:shield of {1.0}] per ally beside it for [time:{1.0.durationSec}s].',
       steps: [
@@ -135,7 +134,6 @@ export default defineCharacter({
       id: 'triumph',
       name: 'Triumph',
       role: 'Every fallen enemy is a victory the whole army feels.',
-      headline: 'Shields for every kill',
       description:
         'An enemy dies: every ally gets a [shield:shield of {0.0.0}] for [time:{0.0.0.durationSec}s] (every {triggers.0.cooldownSec}s at most).',
       triggers: [

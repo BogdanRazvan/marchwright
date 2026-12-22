@@ -108,7 +108,6 @@ export default defineCharacter({
     cast: {
       id: 'rend_wolf_king',
       name: 'Rend',
-      headline: 'Deep wounds',
       description:
         'Rends for [dmg:{0.0}] and {0.1.stacks} wounds bleeding {0.1} a second; every enemy around the target takes [dmg:{1.0}].',
       steps: [
@@ -167,7 +166,6 @@ export default defineCharacter({
       id: 'lead_the_pack',
       name: 'Lead the Pack',
       role: 'Turns first and takes the pack with him.',
-      headline: 'The pack follows',
       description:
         'Under {wolf.atPct}% he turns wolf and every Moonbound turns with him, the pack [heal:healing {0.2.0.amount.pct.value}%]. He frenzies, [buff:{0.1.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.1.0.buff.durationSec}s], again on each wolf kill.',
       wolf: {

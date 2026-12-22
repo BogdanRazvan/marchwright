@@ -101,7 +101,6 @@ export default defineCharacter({
     cast: {
       id: 'noon_ray_high_noon',
       name: 'Noon Ray',
-      headline: 'A beam of sun',
       description:
         'A beam through his target and {1.target.beyond} cells past: [magic:{0.0}] to each enemy hit, and a [burn:burn] of {0.1}/s.',
       steps: [
@@ -167,7 +166,6 @@ export default defineCharacter({
       id: 'high_noon',
       name: 'High Noon',
       role: 'At noon the shadows vanish.',
-      headline: 'The sun strikes',
       description:
         'Every [time:{0.intervalSec}s] the sun strikes a row of up to {0.0.target.max} enemies for [magic:{0.0.0}].',
       triggers: [

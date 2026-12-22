@@ -92,7 +92,6 @@ export default defineCharacter({
       id: 'circus_bear_claws',
       name: 'Claws',
       description: 'A trained beast: it fights with what it was born with.',
-      headline: 'Bites and mauls',
       steps: [
         {
           target: {

@@ -81,7 +81,6 @@ export default defineCharacter({
       name: 'Cleaving Arc',
       description:
         '[dmg:{1.0}] to his target, [dmg:{0.0}] to up to 2 beside it; all [dmg:bleed {1.1}/s]. Target knocked back {1.2} cell.',
-      headline: 'Cleave and hurl',
       steps: [
         {
           target: {
@@ -112,7 +111,6 @@ export default defineCharacter({
       name: 'Unbroken',
       role: 'Shrugs off the opening blows, then cleaves.',
       description: 'Blocks the [shield:first 3 attacks] of a fight.',
-      headline: 'Blocks opening blows',
       triggers: [
         {
           trigger: 'onBattleStart',

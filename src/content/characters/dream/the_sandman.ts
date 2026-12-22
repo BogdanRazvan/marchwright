@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'sand_cloud_the_sandman',
       name: 'Sand Cloud',
-      headline: 'Puts a group asleep',
       description:
         'A cloud of sand on his target and the enemies next to it: [magic:{0.0}], and they fall asleep for [time:{0.1.durationSec}s].',
       steps: [
@@ -132,7 +131,6 @@ export default defineCharacter({
       id: 'dreamdust',
       name: 'Dreamdust',
       role: 'Sand in the eyes of the busiest mind.',
-      headline: 'Lulls the busiest mind',
       description:
         'Every [time:{0.intervalSec}s] the enemy with the most mana falls asleep for [time:{0.0.0.durationSec}s].',
       dreamer: {

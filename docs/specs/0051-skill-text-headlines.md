@@ -1,7 +1,7 @@
 # 0051. Skill text: headlines and keyword lines
 
 **Date**: 2026-12-02
-**Status**: Accepted
+**Status**: Accepted (headlines removed 2026-12-22: the text and its `headline` field are gone, the keyword lines stay)
 
 ## Summary
 

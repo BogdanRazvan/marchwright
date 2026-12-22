@@ -85,7 +85,6 @@ export default defineCharacter({
       name: 'Call the Genin',
       maxCasts: 2,
       description: 'Summons {0.0} Genin; up to {maxCasts} times a fight.',
-      headline: 'Summon clones',
       steps: [
         {
           target: {
@@ -107,7 +106,6 @@ export default defineCharacter({
       role: 'Keeps two allies alive past a killing blow.',
       description:
         'At the start, [shield:wards] {0.0.target.count} allies: the first fatal hit leaves them at 1 health.',
-      headline: 'Saves allies once',
       triggers: [
         {
           trigger: 'onBattleStart',

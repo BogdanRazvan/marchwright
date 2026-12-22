@@ -52,7 +52,6 @@ export default defineCharacter({
       id: 'scatter_shot',
       name: 'Scatter Shot',
       description: '{0.target.count} stones at random enemies: [dmg:{0.0} damage] each.',
-      headline: 'Rain of stones',
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3, reachable: true, fill: true },

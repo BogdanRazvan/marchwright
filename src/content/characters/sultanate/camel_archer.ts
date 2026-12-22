@@ -78,7 +78,6 @@ export default defineCharacter({
       name: 'Sand Volley',
       description:
         '{0.target.count} arrows at enemies in reach: [dmg:{0.0}] each, and they [stun:miss {0.1.buff.stats.flat.missChance%} more] for [time:{0.1.buff.durationSec}s].',
-      headline: 'Blinding arrows',
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3, reachable: true },
@@ -107,7 +106,6 @@ export default defineCharacter({
       role: 'Shoots, then rides somewhere new, never where the enemy runs to.',
       description:
         'Every {0.everyN}rd hit he rides to a random spot still in range of his target, shooting as he goes.',
-      headline: 'Keeps his distance',
       triggers: [
         {
           trigger: 'onAttackHit',

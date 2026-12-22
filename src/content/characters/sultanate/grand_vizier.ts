@@ -75,7 +75,6 @@ export default defineCharacter({
       id: 'command',
       name: 'Whispered Command',
       description: 'Whispers to the strongest enemy: that enemy [stun:fights for you] for [time:{0.0}s].',
-      headline: 'Turns their champion',
       steps: [
         {
           target: { kind: 'mostStars', team: 'enemies' },

@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'foretold_prophet',
       name: 'Foretold',
-      headline: 'Stops a spell',
       description: 'Shoots the enemy with the most mana for [dmg:{0.0}]; it loses {0.1.amount} mana.',
       steps: [
         {
@@ -128,7 +127,6 @@ export default defineCharacter({
       id: 'foreseen',
       name: 'Foreseen',
       role: 'He shoots where you will be.',
-      headline: 'Never dodged',
       sureShot: true,
       description:
         'His shots can’t be dodged or blocked. Every {0.everyN}rd lands again a second later: [dmg:{0.0.0.effects.0}].',

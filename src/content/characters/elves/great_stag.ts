@@ -73,7 +73,6 @@ export default defineCharacter({
       id: 'stag_antlers',
       name: 'Antlers',
       description: 'A wild beast: it only fights with what it was born with.',
-      headline: 'Gores the foe',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
@@ -81,7 +80,6 @@ export default defineCharacter({
       name: 'Stag Charge',
       role: 'Starts the fight at a run.',
       description: 'Charges the nearest enemy. Its first hit [stun:stuns for {1.0.0}s].',
-      headline: 'Charge and stun',
       triggers: [
         {
           trigger: 'onBattleStart',

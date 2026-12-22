@@ -80,7 +80,6 @@ export default defineCharacter({
       name: 'Sunflare',
       description:
         "Two rays, through her target and along the most hurt enemy's row: [magic:{0.0}], {0.1.stacks} [burn:burns of {0.1}/s], [stun:blind]. An ally [heal:heals {1.0}].",
-      headline: 'Crossing rays',
       steps: [
         {
           target: { kind: 'line', team: 'enemies' },
@@ -126,7 +125,6 @@ export default defineCharacter({
       role: 'Heals, and what she heals past full stays as a shield.',
       description:
         'Healing she gives past full health becomes a [shield:shield] for [time:{overflowShieldSec}s].',
-      headline: 'Light that lingers',
       overflowShieldSec: 4,
     },
   },

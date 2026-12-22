@@ -91,7 +91,6 @@ export default defineCharacter({
     cast: {
       id: 'jagged_spear',
       name: 'Jagged Spear',
-      headline: 'Opens them up',
       description: 'A jagged spear: [dmg:{0.0}], [dmg:bleeding {0.1}/s].',
       steps: [
         {
@@ -127,7 +126,6 @@ export default defineCharacter({
       id: 'scent_of_blood',
       name: 'Scent of Blood',
       role: 'Throws faster at anything already bleeding.',
-      headline: 'Smells the wound',
       description:
         'Attacking a bleeding enemy: [buff:{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.0.buff.durationSec}s].',
       triggers: [

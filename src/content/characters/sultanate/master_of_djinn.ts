@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Bind',
       description:
         'Binds a djinn to fight for him, at most {0.0.max} at once. With {0.0.max} standing, he [heal:heals] them to full instead.',
-      headline: 'Calls two djinn',
       steps: [
         {
           target: { kind: 'self' },
@@ -101,7 +100,6 @@ export default defineCharacter({
       role: 'Each spell grants the next wish: haste, a shield, a blow.',
       description:
         'Each cast, a wish in turn: [buff:haste], a [shield:shield of {1.0.0}] or [magic:{2.0.0}] on his target. Each makes his djinn [buff:{0.0.1.buff.stats.pct.attackDamage}% stronger].',
-      headline: 'Wishes that grow',
       triggers: [
         {
           trigger: 'onCast',

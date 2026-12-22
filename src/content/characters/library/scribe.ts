@@ -96,7 +96,6 @@ export default defineCharacter({
     cast: {
       id: 'word_of_power',
       name: 'Word of Power',
-      headline: 'Burn, Slow or Fall',
       description:
         'Writes a word on his target for [magic:{0.0}]: Burn, Slow or Fall at random, a [burn:burn], [buff:{1.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{1.1.buff.durationSec}s] or a [stun:{1.2.durationSec}s stun].',
       steps: [
@@ -160,7 +159,6 @@ export default defineCharacter({
       id: 'copywork',
       name: 'Copywork',
       role: 'Every page written is practice.',
-      headline: 'Mana from every cast',
       description: 'When he or an ally casts a skill, he gains {0.0.0} mana.',
       triggers: [
         {

@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'kaleidoscope_kaleidoscope',
       name: 'Kaleidoscope',
-      headline: 'Splits into shards',
       description:
         'Splits off glass shards of itself ({0.0.count} a cast), at most {0.0.max} at once; with that many out, each gets [buff:{0.0.full.0.charges} mirror] instead.',
       steps: [
@@ -126,7 +125,6 @@ export default defineCharacter({
       id: 'prism_heart',
       name: 'Prism Heart',
       role: 'Never alone in the glass.',
-      headline: 'Shards to start',
       description:
         'The fight starts with glass shards beside him ({0.0.0.count}); each shard that breaks gives him [buff:{1.0.0.charges} mirror].',
       triggers: [

@@ -95,7 +95,6 @@ export default defineCharacter({
     cast: {
       id: 'change_of_act_grand_ringmaster',
       name: 'Change of Act',
-      headline: 'Swaps the stage',
       description:
         'The foe farthest back swaps with your front fighter: [magic:{0.1}], [stun:{0.2}s stun]. Allies by it: [shield:{1.0} shield].',
       steps: [
@@ -150,7 +149,6 @@ export default defineCharacter({
       id: 'encore',
       name: 'Encore',
       role: 'Keeps the show going.',
-      headline: 'Mana for his casters',
       description: 'Every {0.everyN}rd skill his side casts, the caster gets {0.0.0} mana back.',
       triggers: [
         {

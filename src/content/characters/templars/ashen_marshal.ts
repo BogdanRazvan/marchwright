@@ -81,7 +81,6 @@ export default defineCharacter({
       name: 'Cinderfall',
       description:
         '[burn:{0.0} damage] to enemies within {0.target.radius} cells of the target it is attacking; [stun:stun {0.1}s].',
-      headline: 'Rain of fire',
       steps: [
         {
           target: {

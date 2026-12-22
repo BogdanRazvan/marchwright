@@ -91,7 +91,6 @@ export default defineCharacter({
     cast: {
       id: 'gladius_drill',
       name: 'Gladius Drill',
-      headline: 'Stab, stab, stab',
       description:
         'Three stabs, [dmg:{0.0}] each, [buff:{0.0.perAdjacentAllyPct}% more] per ally next to him.',
       steps: [
@@ -141,7 +140,6 @@ export default defineCharacter({
       id: 'close_ranks',
       name: 'Close Ranks',
       role: 'When the man beside him falls, he fights for two.',
-      headline: 'Fills the gap',
       description:
         'An ally next to him dies: he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0.0.buff.durationSec}s].',
       triggers: [

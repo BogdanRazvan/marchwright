@@ -101,7 +101,6 @@ export default defineCharacter({
     cast: {
       id: 'twin_light_looking_glass_abbess',
       name: 'Twin Light',
-      headline: 'Heals twice',
       description:
         'Light on the most hurt ally, [heal:heals {0.0}], and the same light on a random ally, [heal:heals {1.0}]. Both get [buff:{0.1.charges} mirror].',
       steps: [
@@ -156,7 +155,6 @@ export default defineCharacter({
       id: 'silvering',
       name: 'Silvering',
       role: 'Silvers the hurt.',
-      headline: 'Every other cast mirrors',
       description: 'Every {0.everyN}nd cast, the most hurt ally gets [buff:{0.0.0.charges} mirror].',
       triggers: [
         {

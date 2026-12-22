@@ -81,7 +81,6 @@ export default defineCharacter({
       name: 'Mire',
       description:
         'Drags enemies within {0.target.radius} cells in beside her, then roots every enemy next to her in the bog for [time:{1.0}s].',
-      headline: 'The bog holds them',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
@@ -99,7 +98,6 @@ export default defineCharacter({
       role: 'Holds the front; the more an attacker is cursed, the softer its blows.',
       description:
         'A hexed enemy deals her [shield:{stats.flat.hexGuardPct}% less] damage for each [hex:hex stack] it carries.',
-      headline: 'Curses blunt the blow',
       stats: { flat: { hexGuardPct: 5 } },
     },
   },

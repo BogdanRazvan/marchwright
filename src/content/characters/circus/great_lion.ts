@@ -91,7 +91,6 @@ export default defineCharacter({
       id: 'great_lion_claws',
       name: 'Claws',
       description: 'A trained beast: it fights with what it was born with.',
-      headline: 'Bites and mauls',
       steps: [
         {
           target: {

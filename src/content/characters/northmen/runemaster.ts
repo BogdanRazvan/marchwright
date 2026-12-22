@@ -89,7 +89,6 @@ export default defineCharacter({
       // cross them to re-engage.
       description:
         'Gust: target [stun:{0.0} cells back]. {1.0} runes for [time:{1.0.durationSec}s]: step on one, [stun:root {1.0.step.0}s] + [dmg:{1.0.step.1}]; else [dmg:{1.0.burst.0}] + [frost:{1.0.burst.1.stacks} frost].',
-      headline: 'Gust and rune traps',
       steps: [
         {
           target: { kind: 'currentTarget' },

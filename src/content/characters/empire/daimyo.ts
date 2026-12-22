@@ -86,7 +86,6 @@ export default defineCharacter({
       name: 'Sweeping Yari',
       description:
         'Every enemy within {0.target.radius} cells: [dmg:{0.0} damage], [dmg:bleed {0.1}/s], hurled back {0.2} cell.',
-      headline: 'Spinning sweep',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
@@ -104,7 +103,6 @@ export default defineCharacter({
       role: 'Each thrust runs through to the foe behind.',
       description:
         'At 2 cells [dmg:+{stats.flat.reachBonus}% damage]. Hits [dmg:bleed {0.0.0}/s] and run through to the foe behind: [dmg:{0.1.0}], same bleed.',
-      headline: 'Thrusts pierce and bleed',
       stats: { flat: { reachBonus: 80 } },
       triggers: [
         {

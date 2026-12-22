@@ -79,7 +79,6 @@ export default defineCharacter({
       name: 'Medicine',
       description:
         'Most hurt ally within {0.target.maxDistance}: [heal:heal {0.0}], then [heal:{0.1}/s] for [time:{0.1.durationSec}s].',
-      headline: 'Heal the wounded',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 5 },
@@ -96,7 +95,6 @@ export default defineCharacter({
       role: 'Burns one foe hotter with every blow.',
       description:
         'Each attack: [burn:fire {0.0.0}/s] for [time:{0.0.0.durationSec}s], up to {0.0.0.cap} stacks.',
-      headline: 'Stacking burn',
       triggers: [
         {
           trigger: 'onAttackHit',

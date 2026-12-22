@@ -84,7 +84,6 @@ export default defineCharacter({
       name: 'Shuriken',
       everyAttacks: 5,
       description: 'Every {everyAttacks}th attack: a shuriken at a random enemy, [dmg:{0.0} damage].',
-      headline: 'Bonus throws',
       steps: [
         {
           target: {
@@ -113,7 +112,6 @@ export default defineCharacter({
       role: 'Speeds up while he stays on one foe.',
       description:
         'Each attack in a row on one enemy: [buff:+{stats.flat.rampAttackSpeed}% attack speed], up to [buff:{stats.flat.rampCap}%].',
-      headline: 'Faster each hit',
       stats: {
         flat: {
           rampAttackSpeed: 12,

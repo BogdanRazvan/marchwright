@@ -97,7 +97,6 @@ export default defineCharacter({
     cast: {
       id: 'unlit_douse_2',
       name: 'Douse',
-      headline: 'Snuffs a skill',
       description:
         'She snuffs her target: [magic:{0.0}] and leaves them silenced for [time:{0.1.durationSec}s].',
       steps: [
@@ -128,7 +127,6 @@ export default defineCharacter({
       id: 'brisk',
       name: 'Brisk',
       role: 'A kill puts a spring in her step.',
-      headline: 'Kills quicken her shots',
       description:
         'A kill puts a spring in her step: [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.0.buff.durationSec}s].',
       triggers: [
