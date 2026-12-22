@@ -2384,8 +2384,9 @@ h3 {
   border-top: 1px solid var(--gilt-faint);
   padding-top: 8px;
 }
-/* the ability's school and shape, in its battle colour */
+/* what the ability deals and its shape, in the colour of its damage or element */
 .spell-tag {
+  --sc: #a8321f;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2408,6 +2409,30 @@ h3 {
   border-radius: 50%;
   background: var(--sc);
   box-shadow: 0 0 6px var(--sc);
+}
+.sk-magic {
+  --sc: #6a3fb0;
+}
+.sk-true {
+  --sc: #8a5a10;
+}
+.sk-fire {
+  --sc: #d06a14;
+}
+.sk-frost {
+  --sc: #3a92c8;
+}
+.sk-poison {
+  --sc: #5f9422;
+}
+.sk-bleed {
+  --sc: #8e1c34;
+}
+.sk-hex {
+  --sc: #8a3fc0;
+}
+.sk-support {
+  --sc: #2f7a6a;
 }
 /* a passive and what sets it off: a square label with an inked mark, one colour per family */
 .passive-tag {

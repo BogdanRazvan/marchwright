@@ -4966,6 +4966,10 @@ Weakened enemies get their own mark, `[weak:...]` (a plum ▼), instead of the s
 Touch, the witches' curse and five attack speed slows. `{-path}` prints a number without its minus, so the curse no
 longer reads "-25% less". Text only: no stat changed.
 
+The round tag on an active skill (`SpellTag`) now names what the skill really deals ("Physical · strike"), read from its
+effects by `src/ui/skillKind.ts`. It used to name the battle colours, so Chill Touch said "Frost" and applied none. A
+skill without damage says what it does ("Taunt + shield"). Battle colours are unchanged.
+
 ## Change: Barrow skeletons grow with stars (2026-12-22)
 
 Your call: bring 1★ down first, then lift 3★. Spec 0132. Skeletons had fixed stats at every star, so they

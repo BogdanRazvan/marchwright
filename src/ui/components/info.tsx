@@ -21,13 +21,14 @@ import {
 import { MarkedText, SkillText } from './SkillText';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { assetUrl } from '../../assets/manifest';
-import { spellLook, type Delivery, type School } from '../../art/spellLook';
+import { spellLook, type Delivery } from '../../art/spellLook';
 import { unitStage } from '../../render3d/unitStage';
 import { attachSprite, hasSprite } from '../spriteStage';
 import type { SpriteRole } from '../../art/sprites/types';
 import { WOLF_FORMS } from '../../art/sprites/units/moonbound';
 import { holdUnit } from '../hold';
 import { attackNote, formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
+import { skillKind } from '../skillKind';
 import { gameCtx as ctx } from '../store';
 import { parentsOf, useHoverLine } from '../hoverLine';
 import { factionColors, rarityColors, tierColors, tierNames } from '../theme';
@@ -989,24 +990,11 @@ export function RarityRibbon({ def }: { def: UnitId }) {
   return <span className="rc-rarity">{RARITY_NAME[r - 1]}</span>;
 }
 
-const SCHOOL_NAME: Readonly<Record<School, string>> = {
-  arcane: 'Arcane',
-  fire: 'Fire',
-  frost: 'Frost',
-  poison: 'Poison',
-  nature: 'Nature',
-  holy: 'Holy',
-  shadow: 'Shadow',
-  blood: 'Blood',
-  tech: 'Tech',
-  wind: 'Wind',
-  earth: 'Earth',
-};
 const DELIVERY_NAME: Readonly<Record<Delivery, string>> = {
   missile: 'missile',
   beam: 'beam',
   meteor: 'rain from above',
-  smite: 'smite',
+  smite: 'strike',
   nova: 'burst around self',
   ground: 'area at target',
   dash: 'dash strike',
@@ -1022,16 +1010,22 @@ const DELIVERY_NAME: Readonly<Record<Delivery, string>> = {
   siege: 'marked strike',
 };
 
+const NO_BLOW: ReadonlySet<Delivery> = new Set(['guard', 'buff', 'rally', 'summon', 'veil']);
+
 /**
- * The ability's school and shape, in the colour it has in battle, so a player learns to spot it
- * on the field ("Frost · area at target").
+ * What the skill deals and its shape ("Physical · strike"). The words and colour come from its effects, so an
+ * element shows only when the skill applies it, whatever colours it has in battle.
  */
 export function SpellTag({ ability, faction }: { ability: AbilityDef; faction: string }) {
-  const look = spellLook(ability, faction);
+  const kind = skillKind(ability);
+  const { delivery } = spellLook(ability, faction);
+  // A shape that only fits a skill without damage ("self buff") would contradict the damage named before it.
+  const shape = kind.tone === 'support' || NO_BLOW.has(delivery) ? '' : ` · ${DELIVERY_NAME[delivery]}`;
   return (
-    <span className="spell-tag" style={{ '--sc': look.glow } as CSSVars}>
+    <span className={`spell-tag sk-${kind.tone}`}>
       <i aria-hidden="true" />
-      {SCHOOL_NAME[look.school]} · {DELIVERY_NAME[look.delivery]}
+      {kind.label}
+      {shape}
     </span>
   );
 }
