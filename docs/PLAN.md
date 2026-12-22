@@ -5016,3 +5016,29 @@ Acrobat's riposte (melee attacks only), the Hastatus's Testudo (75% less in tota
 drain (up to 100 mana).
 
 Open: the longest skills leave out some durations. The saved even matches need `npm run match-model` again.
+
+## Change: Barrow skills stop blocking each other (2026-12-22)
+
+Your call: build the three fixes. Spec 0133. In 400 fights per star with all nine Barrow lines, Dig did nothing in
+66% / 25% / 16% of tries (1★ / 2★ / 3★), and half of all Raise Champion casts destroyed a living champion.
+
+- **Dig** at the limit: his most hurt minion bursts (50 / 90 / 120 damage to enemies next to it) and a fresh one
+  rises. A Dig is no longer wasted for being at the limit.
+- **Raise Champion**: a living champion stronger than every corpse stays and heals fully.
+- **Offering** never consumes a raised champion.
+- To keep 1★ level, the 1★ Necromancer's champion has 30% strength (was 50%).
+
+Same tournaments as "Barrow skeletons grow with stars" (three per star, 3,800 fights each):
+
+| Barrow win rate | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Mixed, before | 62.9% | 62.4% | 58.1% |
+| Mixed, after | 61.5% | 65.5% | 60.8% |
+| Pure, before | 72.0% | 73.7% | 68.7% |
+| Pure, after | 71.4% | 75.0% | 69.3% |
+
+- With the champion still at 50%, mixed 1★ was 66.2%.
+- `sim --runs 500`: 25.8% → 25.6% (band 25 to 40%). `evolutions`: all paths evenly matched.
+- `factions`: 3+ 2.3% → 2.2% a slot, 7+ 2.9% → 2.8%, both still WEAK (the known cost in spec 0132).
+
+Open: Grave Robber still does nothing at the limit, in 44% / 27% / 23% of the deaths near him.

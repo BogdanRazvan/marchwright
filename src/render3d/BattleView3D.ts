@@ -4848,6 +4848,22 @@ export class BattleView3D {
         this.fx.ring(u.group.position.clone(), 0.2, 1.6, '#6fae3c', now, 0.6);
         return;
       }
+      case 'boneBurst': {
+        // Dig at the cap (spec 0133): the old minion flies apart, bones over every cell it hits.
+        const u = this.units.get(e.uid);
+        if (!u || !fx) return;
+        this.fx.particlesAt(this.chest(u), '#e4dcc6', now, {
+          count: 26,
+          spread: 0.3,
+          speed: 1.5,
+          rise: 0.6,
+          gravity: 2,
+          life: 0.8,
+          size: 0.13,
+        });
+        this.fx.ring(u.group.position.clone(), 0.2, e.radius + 0.6, '#d8d0bc', now, 0.45);
+        return;
+      }
       case 'shattered': {
         // The Fimbul King's winter (spec 0049): the chilled enemy breaks like ice.
         const u = this.units.get(e.uid);

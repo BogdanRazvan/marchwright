@@ -186,4 +186,54 @@ describe('Raise Champion', () => {
     expect(defOf(r, champ!.uid)).toBe('t_frail');
     expect(eventsOf(r, 'unitSpawned').find((e) => e.uid === champ!.uid)?.team).toBe('player');
   });
+
+  // Casts often, with a dummy that never dies in front of him.
+  const caster = setup('necromancer', 3, 6, {
+    bonus: { flat: { startingMana: 90, maxMana: -60, moveSpeed: -100 } },
+  });
+  const raisedBy = (r: BattleResult) => {
+    const me = uidOf(r, 'necromancer');
+    return eventsOf(r, 'risen').filter((e) => e.from === me);
+  };
+
+  it('a living champion stronger than every corpse stays and heals (spec 0133)', () => {
+    // The Dread Knight falls first and rises; the frail ally that falls later is no match for him.
+    const r = battle(
+      [
+        caster,
+        setup('dread_knight', 3, 4, { bonus: { flat: { maxHp: -100000 } } }),
+        setup('t_frail', 0, 4, { bonus: { flat: { maxHp: 300 } } }),
+      ],
+      [setup('t_striker', 3, 3, still), setup('t_striker', 0, 3, still), setup('t_dummy', 7, 0, still)],
+    );
+    const raised = raisedBy(r);
+    const first = raised.find((e) => defOf(r, e.uid) === 'dread_knight')!;
+    expect(first).toBeDefined();
+    const died = eventsOf(r, 'unitDied').find((e) => e.uid === first.uid)?.tick ?? Infinity;
+    const frail = eventsOf(r, 'unitDied').find((e) => defOf(r, e.uid) === 't_frail')!;
+    expect(frail.tick).toBeLessThan(died);
+    // Nobody replaces him while he lives, and he is healed with that corpse on the field.
+    expect(raised.filter((e) => e.tick > first.tick && e.tick <= died && e.uid !== first.uid)).toEqual([]);
+    const me = uidOf(r, 'necromancer');
+    expect(
+      eventsOf(r, 'heal').some(
+        (e) => e.source === me && e.target === first.uid && e.tick > frail.tick && e.tick < died,
+      ),
+    ).toBe(true);
+  });
+
+  it('the Bone Priest never consumes a champion (spec 0133)', () => {
+    const r = battle(
+      [
+        caster,
+        setup('bone_priest', 5, 7, { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } }),
+        setup('t_frail', 3, 4),
+      ],
+      [setup('t_striker', 3, 3, still)],
+    );
+    const champs = new Set(raisedBy(r).map((e) => e.uid));
+    expect(champs.size).toBeGreaterThan(0);
+    const offered = eventsOf(r, 'statusApplied').filter((e) => e.status === 'offered');
+    expect(offered.filter((e) => champs.has(e.uid))).toEqual([]);
+  });
 });

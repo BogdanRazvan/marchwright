@@ -159,6 +159,50 @@ describe('Grave Robber', () => {
   });
 });
 
+describe('Dig at the limit (spec 0133)', () => {
+  // Digs again and again beside a dummy that never dies and never hits.
+  const fight = (id: string) =>
+    battle(
+      [setup(id, 3, 5, { bonus: { flat: { startingMana: 80, maxMana: -40, moveSpeed: -100 } } })],
+      [setup('t_dummy', 3, 4, still)],
+    );
+
+  it.each([
+    ['gravedigger', 1],
+    ['bone_collector', 2],
+    ['ossuary_keeper', 4],
+  ])('%s bursts an old minion for a fresh one and never passes %i', (id, cap) => {
+    const r = fight(id);
+    const me = uidOf(r, id);
+    const bursts = eventsOf(r, 'boneBurst');
+    expect(bursts.length).toBeGreaterThan(0);
+    const alive = new Set<number>();
+    let most = 0;
+    for (const e of r.events) {
+      if (e.type === 'risen' && e.from === me) alive.add(e.uid);
+      if (e.type === 'unitDied') alive.delete(e.uid);
+      most = Math.max(most, alive.size);
+    }
+    expect(most).toBe(cap);
+    for (const b of bursts) {
+      expect(defOf(r, b.uid)).toBe('risen_minion');
+      expect(eventsOf(r, 'unitDied').some((e) => e.uid === b.uid && e.tick === b.tick)).toBe(true);
+      expect(eventsOf(r, 'risen').some((e) => e.from === me && e.tick === b.tick)).toBe(true);
+      // Never one this same Dig raised.
+      expect(eventsOf(r, 'risen').find((e) => e.uid === b.uid)!.tick).toBeLessThan(b.tick);
+    }
+  });
+
+  it('the burst hurts an enemy next to the minion, credited to the Gravedigger', () => {
+    const r = fight('gravedigger');
+    const me = uidOf(r, 'gravedigger');
+    const ticks = new Set(eventsOf(r, 'boneBurst').map((e) => e.tick));
+    expect(
+      eventsOf(r, 'damage').some((e) => e.source === me && e.cause === 'ability' && ticks.has(e.tick)),
+    ).toBe(true);
+  });
+});
+
 describe('Grave Mark', () => {
   it('a marked enemy that dies rises as an archer on his side', () => {
     const r = battle([setup('bone_archer', 3, 6, noMana)], [setup('t_striker', 3, 3, still)]);

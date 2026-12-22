@@ -66,12 +66,14 @@ export default defineCharacter({
       id: 'dig_keeper',
       name: 'Dig',
       description:
-        'Digs up {0.0.count} skeleton minions nearby to fight for him. He can have {0.0.max} alive at once, from Dig or Grave Robber.',
+        'Digs up {0.0.count} skeleton minions nearby. For each over his limit of {0.0.max}, his most hurt one bursts first: [dmg:{0.0.burst.damage} damage] to enemies next to it.',
       // The cap is Grave Robber's; `max` repeats it so the text can name it.
       steps: [
         {
           target: { kind: 'self' },
-          effects: [{ type: 'summon', unit: 'risen_minion', count: 2, max: 4 }],
+          effects: [
+            { type: 'summon', unit: 'risen_minion', count: 2, max: 4, burst: { damage: 120, radius: 1 } },
+          ],
         },
       ],
     },

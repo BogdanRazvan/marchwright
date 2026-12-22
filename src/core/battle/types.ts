@@ -123,6 +123,13 @@ export type BattleEvent =
     }
   /** A plague corpse burst (spec 0052), spreading its poison to the units around it. */
   | { readonly type: 'plagueBurst'; readonly tick: number; readonly uid: BattleUid }
+  /** A Gravedigger's old minion burst to make room for a new one (spec 0133). */
+  | {
+      readonly type: 'boneBurst';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly radius: number;
+    }
   /** A chilled enemy under the Fimbul King's threshold shattered and dies (spec 0049). */
   | { readonly type: 'shattered'; readonly tick: number; readonly uid: BattleUid; readonly by: BattleUid }
   | {

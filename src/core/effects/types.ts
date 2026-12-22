@@ -140,6 +140,12 @@ export interface BuffSpec {
   readonly atCap?: StatMods;
 }
 
+/** A minion that bursts (spec 0133): physical `damage` to every enemy within `radius` cells of it. */
+export interface MinionBurst {
+  readonly damage: Scalar;
+  readonly radius: number;
+}
+
 export type Effect =
   | {
       readonly type: 'damage';
@@ -265,7 +271,7 @@ export type Effect =
   | { readonly type: 'untouchable'; readonly durationSec: Scalar }
   /**
    * Offering (spec 0052, the Bone Priest): the owner consumes its team's weakest summon, else its weakest
-   * ally under `belowPct`% health (never itself or a boss). The most hurt other ally (else the owner) gets
+   * ally under `belowPct`% health (never itself, a boss or a raised champion). The most hurt other ally (else the owner) gets
    * a shield of the consumed unit's max health × `shieldPct`% for `durationSec`.
    */
   | {
@@ -277,7 +283,8 @@ export type Effect =
   /**
    * Raise Champion (spec 0052, the Lich): the strongest dead unit of either side (never a boss, statue,
    * summon or risen unit, never one this owner raised before) rises on the owner's team at `statPct`% of
-   * its health and attack damage. A living champion of the owner's crumbles first.
+   * its health and attack damage. A living champion of the owner's crumbles first, unless it is stronger
+   * than every such corpse: then it stays and heals fully (spec 0133).
    */
   | { readonly type: 'raiseChampion'; readonly statPct: Scalar }
   | { readonly type: 'extraAttack' } // immediate additional basic attack on the target
@@ -289,6 +296,8 @@ export type Effect =
       readonly count: Scalar;
       /** At most this many of the owner's own standing at once (spec 0112, the Tinkerer's machines). */
       readonly max?: Scalar;
+      /** A Gravedigger's Dig at his cap (spec 0133): his most hurt minion bursts and makes room. */
+      readonly burst?: MinionBurst;
       /** With `max` standing already: these land on each of them instead. */
       readonly full?: readonly Effect[];
       /** Placed this many seconds later instead of now, if the owner still stands (spec 0115, Nine Lives). */

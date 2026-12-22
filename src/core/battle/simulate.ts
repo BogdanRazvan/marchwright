@@ -8,6 +8,7 @@ import {
   type DamageType,
   type Effect,
   type EffectStep,
+  type MinionBurst,
   type TargetSelector,
   type Trigger,
   type TriggeredEffect,
@@ -3898,20 +3899,62 @@ class Battle {
       }
       count = Math.min(count, room);
     }
-    this.summon(owner, e.unit, count);
+    this.summon(owner, e.unit, count, e.burst, pc);
   }
 
-  summon(owner: Unit, unit: UnitId, count: number): void {
+  /** The one with the lowest share of its health left (ties: the first on the field), or null. */
+  mostHurt(list: readonly Unit[]): Unit | null {
+    let worst: Unit | null = null;
+    for (const o of list) if (!worst || o.hp / this.maxHp(o) < worst.hp / this.maxHp(worst)) worst = o;
+    return worst;
+  }
+
+  /** A minion bursts for good (spec 0133): damage from its raiser to every enemy within the radius. */
+  burstMinion(owner: Unit, minion: Unit, burst: MinionBurst, depth: number): void {
+    const cell = { ...minion.cell };
+    this.emit({ type: 'boneBurst', tick: this.tick, uid: minion.uid, radius: burst.radius });
+    this.killOff(minion);
+    const flat = atLevel(burst.damage, owner.level);
+    for (const o of this.units.slice())
+      if (o.alive && o.team !== owner.team && !this.lifted(o) && cheb(o.cell, cell) <= burst.radius)
+        this.apply(
+          owner,
+          o,
+          { type: 'damage', damageType: 'physical', amount: { flat } },
+          { cause: 'ability', depth },
+          0,
+        );
+  }
+
+  /** Used up for good: no catch, no ward, no bone pile. */
+  killOff(u: Unit): void {
+    u.ward = false;
+    u.hp = 0;
+    u.downUsed = true;
+    u.caught = true;
+    this.die(u, null);
+  }
+
+  summon(owner: Unit, unit: UnitId, count: number, burst?: MinionBurst, pc?: ProcCtx): void {
     if (!owner.alive) return;
-    // A Gravedigger's Dig (spec 0050): his own minions, under his Grave Robber cap.
+    // A Gravedigger's Dig (spec 0050): his own minions, under his Grave Robber cap. At the cap his most hurt
+    // one bursts to make room (spec 0133), never one this same Dig raised.
     const gr = owner.def.passive?.graveRobber;
     if (gr && gr.unit === unit) {
       const cap = Math.round(atLevel(gr.maxMinions, owner.level));
+      const fresh = new Set<Unit>();
       for (let i = 0; i < count; i++) {
-        if (this.units.filter((o) => o.alive && o.riser === owner).length >= cap) return;
+        const mine = this.units.filter((o) => o.alive && o.riser === owner);
+        if (mine.length >= cap) {
+          const old = this.mostHurt(mine.filter((o) => !fresh.has(o)));
+          if (!burst || !old) return;
+          this.burstMinion(owner, old, burst, pc?.depth ?? 0);
+          if (old.alive || !owner.alive) return;
+        }
         const s = this.raise(owner.team, unit, owner.cell, owner);
         if (!s) return;
         s.riser = owner;
+        fresh.add(s);
       }
       return;
     }
@@ -5059,10 +5102,12 @@ class Battle {
 
   /**
    * Offering (spec 0052): consume the team's weakest summon, else its weakest ally under the threshold,
-   * and shield the most hurt other ally with a share of the consumed unit's max health.
+   * never a raised champion (spec 0133), and shield the most hurt other ally with a share of the consumed unit's max health.
    */
   offering(owner: Unit, e: Extract<Effect, { type: 'offering' }>): void {
-    const allies = this.alliesOf(owner).filter((a) => a !== owner && !this.lifted(a) && !this.down(a));
+    const allies = this.alliesOf(owner).filter(
+      (a) => a !== owner && !this.lifted(a) && !this.down(a) && a.riser?.champion !== a,
+    );
     const weakest = (list: Unit[]): Unit | null =>
       list.reduce<Unit | null>(
         (b, a) => (!b || a.hp < b.hp || (a.hp === b.hp && a.uid < b.uid) ? a : b),
@@ -5087,12 +5132,7 @@ class Battle {
       untilTick: null,
       source: owner.uid,
     });
-    victim.ward = false;
-    victim.hp = 0;
-    // Consumed for good: no catch, no ward, no bone pile.
-    victim.downUsed = true;
-    victim.caught = true;
-    this.die(victim, null);
+    this.killOff(victim);
     const rest = this.alliesOf(owner).filter((a) => a !== victim && !this.lifted(a) && !this.down(a));
     let to: Unit = owner;
     for (const a of rest)
@@ -5112,7 +5152,8 @@ class Battle {
 
   /**
    * Raise Champion (spec 0052): the strongest fallen unit of either side rises on the owner's team at
-   * `pct`% of its health and attack damage; the owner's living champion crumbles first.
+   * `pct`% of its health and attack damage; the owner's living champion crumbles first. A living champion
+   * stronger than every corpse stays, and heals fully (spec 0133).
    */
   raiseChampion(owner: Unit, pct: number): void {
     const dead = this.units.filter(
@@ -5125,12 +5166,17 @@ class Battle {
         o.stats.hitsToBreak <= 0 &&
         !this.bossIds.has(o.def.id),
     );
-    if (dead.length === 0) return;
     // Most stars, then the highest cost, then the first to die (lowest uid as the stable tiebreak).
-    dead.sort((a, b) => b.level - a.level || b.def.cost - a.def.cost || a.uid - b.uid);
-    const corpse = dead[0] as Unit;
+    const rank = (a: Unit, b: Unit): number => b.level - a.level || b.def.cost - a.def.cost;
+    dead.sort((a, b) => rank(a, b) || a.uid - b.uid);
+    const corpse = dead[0];
     const old = owner.champion;
-    if (old && old.alive) {
+    if (old?.alive && (!corpse || rank(old, corpse) < 0)) {
+      if (!this.down(old)) this.heal(owner, old, this.maxHp(old));
+      return;
+    }
+    if (!corpse) return;
+    if (old?.alive) {
       old.hp = 0;
       old.downUsed = true;
       this.die(old, null);

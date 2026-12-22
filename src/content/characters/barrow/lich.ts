@@ -87,7 +87,7 @@ export default defineCharacter({
       id: 'raise_champion_lich',
       name: 'Raise Champion',
       description:
-        'Deals [magic:{0.0} magic damage] to his target. The strongest fallen friend or foe rises for him at [buff:{1.0} strength], and the last one he raised crumbles.',
+        'Deals [magic:{0.0} magic damage]. The strongest fallen friend or foe rises as his one champion at [buff:{1.0} strength]. A stronger living champion [heal:heals fully] instead.',
       steps: [
         {
           target: {
