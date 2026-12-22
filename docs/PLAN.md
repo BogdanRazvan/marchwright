@@ -5066,3 +5066,11 @@ own practice misses used to push them out. Rerun: 182 even matches on the new ba
 Your question: is it a crow mask? It was meant as a plague doctor's beak, but looked like a pale snout with a bandit's
 band. Redrawn for Plague Bearer and Pestilent (one shared face): dark stitched leather, tapering and hooked like a
 crow's, one green glass lens in brass, a strap round the skull. Plague Lord wears no mask. Looks only.
+
+## Change: Wail and Soul Rend say it plainly (2026-12-23)
+
+Your wording, on all three stars (Shade, Banshee, Keening Queen): "When combat begins, leaps to the farthest enemy and
+becomes untouchable", and Soul Rend gives the full damage under half health (160 or 320, 320 or 640, 600 or 1200)
+where it said "100% more". The new token `{0.0.lowHpAmount}` works it out from the data. Text only.
+
+Open: the saved even matches need `npm run match-model` again after the last wording change.

@@ -30,6 +30,17 @@ describe('skill text', () => {
     expect(skills.find((s) => s.who === 'barrow_wight chill_touch')?.line).toContain('20% less damage');
   });
 
+  it('gives the full damage against a target under half health, not a percentage on top', () => {
+    for (const [who, base, low] of [
+      ['shade', 160, 320],
+      ['banshee', 320, 640],
+      ['keening_queen', 600, 1200],
+    ] as const)
+      expect(plainSkill(skills.find((s) => s.who.startsWith(`${who} soul_rend`))!.line)).toBe(
+        `Strikes her target for ${base} magic damage, or ${low} magic damage if it is under half health.`,
+      );
+  });
+
   it('keeps the frost mark for frost, not for any weaker stat', () => {
     for (const s of skills) expect(s.raw, s.who).not.toMatch(/\[frost:[^\]]*\.stats\./);
   });

@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'soul_rend_keening_queen',
       name: 'Soul Rend',
       description:
-        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpBonusPct}% more] if it is under half health.',
+        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpAmount} magic damage] if it is under half health.',
       steps: [
         {
           target: {
@@ -115,7 +115,7 @@ export default defineCharacter({
       name: 'Wail',
       role: 'A ghost that drifts behind the lines and screams for the dead.',
       description:
-        'At the start, leaps to the farthest enemy and is [time:untouchable for {0.1.0}s]. When an ally dies, [stun:stuns her target for {1.0.0}s], at most once every {1.cooldownSec}s.',
+        'When combat begins, leaps to the farthest enemy and becomes [time:untouchable for {0.1.0}s]. When an ally dies, [stun:stuns her target for {1.0.0}s], at most once every {1.cooldownSec}s.',
       triggers: [
         {
           trigger: 'onBattleStart',

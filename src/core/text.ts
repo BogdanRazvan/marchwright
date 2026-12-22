@@ -12,6 +12,7 @@ import { atLevel } from './scalar';
  *   {-path}    a number without its minus, for words that already say "less" (-20 -> 20)
  *   {ailment.frost.cap}  an element's rule from config (spec 0055): cap, durationSec,
  *              perStack.attackSpeed, perStack.moveSpeed (shown without the minus), movingMult, chilledAt
+ *   {0.0.lowHpAmount}  a damage effect's full amount against a target under half health (lowHpBonusPct added)
  *
  * Shorthands (leading numbers): on an ability `{s}` = steps.s and `{s.e}` = steps.s.effects.e;
  * on an item or trait threshold `{t}` = triggers.t, `{t.s}` = triggers.t.steps.s and
@@ -160,6 +161,13 @@ function absScalar(v: unknown): unknown {
   return typeof v === 'number' ? Math.abs(v) : v;
 }
 
+function scaleAmount(a: Amount, by: number, level: number): Amount {
+  return {
+    ...(a.flat !== undefined ? { flat: atLevel(a.flat, level) * by } : {}),
+    ...(a.pct ? { pct: { ...a.pct, value: atLevel(a.pct.value, level) * by } } : {}),
+  };
+}
+
 function resolvePath(root: unknown, path: string, o?: TextOpts): unknown {
   let cur: unknown = root;
   for (const seg of path.split('.')) {
@@ -172,6 +180,16 @@ function resolvePath(root: unknown, path: string, o?: TextOpts): unknown {
     // An ailment effect also answers with its element's rule (spec 0055): {0.1.durationSec}, {0.1.cap}.
     if (!(seg in rec) && o && isEffect(cur) && cur.type === 'ailment') {
       cur = (o.ailments[cur.element] as unknown as Record<string, unknown>)[seg];
+      continue;
+    }
+    if (
+      seg === 'lowHpAmount' &&
+      o &&
+      isEffect(cur) &&
+      cur.type === 'damage' &&
+      cur.lowHpBonusPct !== undefined
+    ) {
+      cur = scaleAmount(cur.amount, 1 + atLevel(cur.lowHpBonusPct, o.level) / 100, o.level);
       continue;
     }
     cur = rec[seg];
