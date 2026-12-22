@@ -120,6 +120,19 @@ describe('Drain', () => {
 });
 
 describe('Grave Robber', () => {
+  it("Dig's text names the same limit Grave Robber keeps", () => {
+    const limits = ['gravedigger', 'bone_collector', 'ossuary_keeper'].map((id) => {
+      const u = ctx.content.db.units[id]!;
+      const dig = JSON.stringify(ctx.content.db.abilities[u.ability]!.steps);
+      return [u.passive!.graveRobber!.maxMinions, Number(/"max":(\d+)/.exec(dig)?.[1] ?? 1)];
+    });
+    expect(limits).toEqual([
+      [1, 1],
+      [2, 2],
+      [4, 4],
+    ]);
+  });
+
   it('a death near the Gravedigger raises his minion, never more than his cap', () => {
     const r = battle(
       [

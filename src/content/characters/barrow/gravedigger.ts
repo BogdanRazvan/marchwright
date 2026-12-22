@@ -65,7 +65,7 @@ export default defineCharacter({
       id: 'dig',
       name: 'Dig',
       description:
-        'Digs up a skeleton minion beside him to fight for you. Does nothing while he is at his Grave Robber limit.',
+        'Digs up a skeleton minion beside him to fight for him. Does nothing while he has a living minion, from Dig or Grave Robber.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'risen_minion', count: 1 }] }],
     },
     passive: {
@@ -73,7 +73,7 @@ export default defineCharacter({
       name: 'Grave Robber',
       role: 'Every death near him is another body for the Host.',
       description:
-        'When any ally or enemy dies within {graveRobber.radius} cells, he raises a skeleton minion there to fight for you. Only {graveRobber.maxMinions} at a time. Dead summons do not count.',
+        'When a friend or foe (not a summoned one) dies within {graveRobber.radius} cells, a skeleton minion rises to fight for him. He cannot raise another while it lives.',
       graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 1 },
     },
   },
