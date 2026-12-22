@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'devour_ghast',
       name: 'Devour',
       description:
-        '[dmg:{0.0} damage]; [heal:heals {1.0.amount.pct.value}%] of it, [heal:×{1.0.killMult}] on a kill.',
+        'Bites his target for [dmg:{0.0} damage] and [heal:heals himself for {1.0.amount.pct.value}%] of the damage dealt. If the bite kills, he [heal:heals {1.0.killMult} times as much].',
       steps: [
         {
           target: {
@@ -131,7 +131,7 @@ export default defineCharacter({
       name: 'Reassemble',
       role: 'Falls apart, then pulls itself back together.',
       description:
-        'First death: a bone pile for [time:{reassemble.sec}s]; [heal:stands at {reassemble.hpPct}%] unless hit {reassemble.hits} times.',
+        'The first time he dies each fight, he becomes a bone pile. He [heal:gets up with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit the pile {reassemble.hits} times first.',
       reassemble: {
         hits: 5,
         sec: 4,
