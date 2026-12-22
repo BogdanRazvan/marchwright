@@ -1,33 +1,22 @@
-/** Archlich (barrow): a crowned violet hat, a staff and book, a cape over violet plate. */
-import { humanoid } from '../kit/humanoid';
+/** Archlich (barrow): the crowned lich, afloat over the ground, chained in gold. */
+import { undead } from '../kit/undead';
 
-export const archlich = humanoid({
+export const archlich = undead({
   unit: 'archlich',
-  build: 'plate',
-  weapon: 'staff',
-  offhand: 'book',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'skullstaff',
+  face: 'skull',
+  gear: 'cowlcrown',
   style: 'spell',
-  head: `
-    ...n.ee.n...
-    ..nnefffgnn.
-    ..effffffgg.
-    .gggggggggg.
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'cape',
+  robe: true,
+  cape: 'long',
+  floats: true,
+  offhand: 'book',
+  trinkets: ['chains'],
   colours: {
-    armour: 'trimMages',
-    legs: 'night',
-    feet: 'umber',
-    garb: 'magic',
+    garb: 'trimMages',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
+    haft: 'linen',
   },
 });

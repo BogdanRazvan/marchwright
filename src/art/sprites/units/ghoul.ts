@@ -1,31 +1,19 @@
-/** Ghoul (barrow): a bare skull, a spear, bone white plate over umber rags. */
-import { humanoid } from '../kit/humanoid';
+/** Ghoul (barrow): heavier and hungrier, bone spines through its back, longer claws. */
+import { undead } from '../kit/undead';
 
-export const ghoul = humanoid({
+export const ghoul = undead({
   unit: 'ghoul',
-  build: 'plate',
-  weapon: 'spear',
+  body: 'rot',
+  weapon: 'claws',
+  face: 'rot',
+  gear: 'spikes',
   style: 'melee',
-  head: `
-    ...kkkkkk...
-    ..kllllllk..
-    .kllllllllk.
-    .kloollool.k
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
+  bulk: 1.5,
+  trinkets: ['spines'],
   colours: {
-    armour: 'linen',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'umber',
+    garb: 'leather',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'linen',
-    heapHead: 'grave',
+    flesh: 'grave',
   },
 });

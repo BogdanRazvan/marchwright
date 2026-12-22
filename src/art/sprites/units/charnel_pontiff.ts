@@ -1,33 +1,21 @@
-/** Charnel Pontiff (barrow): a gilded mitre, a staff and book, a gold robe. */
-import { humanoid } from '../kit/humanoid';
+/** Charnel Pontiff (barrow): the triple crown, a skull staff, the book of rites. */
+import { undead } from '../kit/undead';
 
-export const charnelPontiff = humanoid({
+export const charnelPontiff = undead({
   unit: 'charnel_pontiff',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'book',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'skullstaff',
+  face: 'skull',
+  gear: 'pontiff',
   style: 'spell',
-  head: `
-    ...n.nn.n...
-    ...nffffn...
-    ...efgffe...
-    ..kllllllk..
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'cape',
+  robe: true,
+  cape: 'long',
+  offhand: 'book',
+  trinkets: ['stole'],
   colours: {
-    armour: 'grave',
-    legs: 'grave',
-    feet: 'umber',
-    garb: 'gold',
-    trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
+    garb: 'grave',
+    trim: 'gold',
+    headwear: 'grave',
   },
 });

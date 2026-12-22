@@ -1,32 +1,19 @@
-/** Bone Bishop (barrow): a mitre, a spell cast from the bare hand, a cape. */
-import { humanoid } from '../kit/humanoid';
+/** Bone Bishop (barrow): a mitred skeleton, a skull staff and a stole. */
+import { undead } from '../kit/undead';
 
-export const boneBishop = humanoid({
+export const boneBishop = undead({
   unit: 'bone_bishop',
-  build: 'light',
-  weapon: 'hand',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'skullstaff',
+  face: 'skull',
+  gear: 'mitre',
   style: 'spell',
-  head: `
-    ....eeee....
-    ...effffe...
-    ...efgffe...
-    ..kllllllk..
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
+  robe: true,
+  trinkets: ['stole'],
   colours: {
-    armour: 'cloth',
-    legs: 'cloth',
-    feet: 'umber',
     garb: 'linen',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
     headwear: 'linen',
-    heapHead: 'grave',
   },
 });

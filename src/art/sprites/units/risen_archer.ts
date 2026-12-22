@@ -1,31 +1,19 @@
-/** Risen Archer (barrow): a bare skull and a bow, a scrap of grave green shroud. */
-import { humanoid } from '../kit/humanoid';
+/** Risen Archer (barrow): old grey bones with a bow of bone. */
+import { undead } from '../kit/undead';
 
-export const risenArcher = humanoid({
+export const risenArcher = undead({
   unit: 'risen_archer',
-  build: 'robe',
-  weapon: 'bow',
+  body: 'skeleton',
+  weapon: 'bonebow',
+  face: 'jawless',
+  gear: 'helm',
   style: 'shoot',
-  head: `
-    ...eeeeee...
-    ..effffffg..
-    .efffffffffg
-    .ggggggggggg
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
   colours: {
-    armour: 'stone',
-    legs: 'stone',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'darkSteel',
-    heapHead: 'grave',
+    headwear: 'umber',
+    haft: 'linen',
+    bone: 'stone',
   },
 });

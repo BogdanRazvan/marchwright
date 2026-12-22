@@ -1,31 +1,20 @@
-/** Keening Queen (barrow): a gilded crown over a hood, a greatsword, a cape. */
-import { humanoid } from '../kit/humanoid';
+/** Keening Queen (barrow): the crowned reaper: a great scythe, a cape of rags. */
+import { undead } from '../kit/undead';
 
-export const keeningQueen = humanoid({
+export const keeningQueen = undead({
   unit: 'keening_queen',
-  build: 'light',
-  weapon: 'gsword',
-  back: 'cape',
+  body: 'ghost',
+  weapon: 'greatscythe',
+  face: 'wail',
+  gear: 'cowlcrown',
   style: 'melee',
-  head: `
-    .n..n..n..n.
-    .nnnnnnnnnn.
-    .efffffffffe
-    .ekloolloke.
-    .eklllllllke
-    .ekllmmllke.
-    ..eklmlmlke.
-    ...eekkkee..
-  `,
+  team: 'cape',
+  cape: 'long',
   colours: {
-    armour: 'grave',
-    legs: 'linen',
-    feet: 'umber',
-    garb: 'linen',
+    garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
+    bone: 'spectre',
+    haft: 'linen',
+    eyes: 'ember',
   },
 });

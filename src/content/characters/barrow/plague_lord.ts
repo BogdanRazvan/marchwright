@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): the plague lord, gilded, reading the rot from his book. */
+/** The Barrow Host (spec 0052): the plague lord, gilded, the rot pouring from his censer. */
 export default defineCharacter({
   id: 'plague_lord',
   name: 'Plague Lord',

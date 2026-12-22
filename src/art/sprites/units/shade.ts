@@ -1,30 +1,17 @@
-/** Shade (barrow): a grave hood, a ghostly sword, frost pale rags. */
-import { humanoid } from '../kit/humanoid';
+/** Shade (barrow): a small hooded ghost with a sickle. */
+import { undead } from '../kit/undead';
 
-export const shade = humanoid({
+export const shade = undead({
   unit: 'shade',
-  build: 'light',
-  weapon: 'sword',
+  body: 'ghost',
+  weapon: 'sickle',
+  face: 'skull',
+  gear: 'hood',
   style: 'melee',
-  head: `
-    ...eeeeee...
-    ..effffffe..
-    .efffffffffe
-    .ekloolloke.
-    .eklllllllke
-    .ekllmmllke.
-    ..eklmlmlke.
-    ...eekkkee..
-  `,
+  team: 'hood',
   colours: {
-    armour: 'frost',
-    legs: 'frost',
-    feet: 'umber',
-    garb: 'frost',
+    garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'grave',
-    heapHead: 'grave',
+    bone: 'spectre',
   },
 });

@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a broad ghoul with a long spear. */
+/** The Barrow Host (spec 0052): a broad ghoul with long claws, bone spines through its back. */
 export default defineCharacter({
   id: 'ghoul',
   name: 'Ghoul',

@@ -1,31 +1,18 @@
-/** Bone Collector (barrow): a hooded skull, a spade, bones strung at the belt. */
-import { humanoid } from '../kit/humanoid';
+/** Bone Collector (barrow): a cowled gatherer, a sickle to cut and bones at the belt. */
+import { undead } from '../kit/undead';
 
-export const boneCollector = humanoid({
+export const boneCollector = undead({
   unit: 'bone_collector',
-  build: 'plate',
-  weapon: 'shovel',
+  body: 'skeleton',
+  weapon: 'sickle',
+  face: 'jawless',
+  gear: 'hood',
   style: 'spell',
-  head: `
-    ...gggggg...
-    ..gggggggg..
-    .ggkkkkkkgg.
-    .gklllllllg.
-    .gkloolloolg
-    .gklllllllg.
-    .ggklmmlkgg.
-    ..gkmlmlkg..
-    ...gggggg...
-  `,
+  team: 'hood',
+  trinkets: ['bones'],
+  cape: 'ragged',
   colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'grave',
-    heapHead: 'grave',
   },
 });

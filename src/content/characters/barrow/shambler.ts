@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a hunched, shambling corpse with a rusted spear. */
+/** The Barrow Host (spec 0052): a hunched, shambling corpse with clawed hands. */
 export default defineCharacter({
   id: 'shambler',
   name: 'Shambler',

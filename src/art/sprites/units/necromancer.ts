@@ -1,31 +1,18 @@
-/** Necromancer (barrow): a pointed leather hat, a staff, a brown robe. */
-import { humanoid } from '../kit/humanoid';
+/** Necromancer (barrow): a wide hat over a bare skull, a skull staff, a leather robe. */
+import { undead } from '../kit/undead';
 
-export const necromancer = humanoid({
+export const necromancer = undead({
   unit: 'necromancer',
-  build: 'robe',
-  weapon: 'staff',
+  body: 'skeleton',
+  weapon: 'skullstaff',
+  face: 'skull',
+  gear: 'widehat',
   style: 'spell',
-  head: `
-    ....eeff....
-    ...efffg....
-    ..effffgg...
-    .gggggggggg.
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
+  robe: true,
   colours: {
-    armour: 'leather',
-    legs: 'leather',
-    feet: 'umber',
     garb: 'leather',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
     headwear: 'leather',
-    heapHead: 'grave',
   },
 });

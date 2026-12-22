@@ -1,31 +1,19 @@
-/** Plague Lord (barrow): a gilded crown over a hood, flasks from the hand, leather plate and a cape. */
-import { humanoid } from '../kit/humanoid';
+/** Plague Lord (barrow): a bloated lord in an iron crown, a long rotting cape. */
+import { undead } from '../kit/undead';
 
-export const plagueLord = humanoid({
+export const plagueLord = undead({
   unit: 'plague_lord',
-  build: 'plate',
-  weapon: 'none',
-  back: 'cape',
+  body: 'rot',
+  weapon: 'censer',
+  face: 'rot',
+  gear: 'cowlcrown',
   style: 'spell',
-  head: `
-    .n..n..n..n.
-    .nnnnnnnnnn.
-    .efffffffffe
-    .ekloolloke.
-    .eklllllllke
-    .ekllmmllke.
-    ..eklmlmlke.
-    ...eekkkee..
-  `,
+  team: 'cape',
+  bulk: 3,
+  trinkets: ['boils'],
+  cape: 'long',
   colours: {
-    armour: 'leather',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'wood',
+    garb: 'leather',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
   },
 });

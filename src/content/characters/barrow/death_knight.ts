@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a death knight with a great axe, the risen gathered round him. */
+/** The Barrow Host (spec 0052): a death knight with a scythe, the risen gathered round him. */
 export default defineCharacter({
   id: 'death_knight',
   name: 'Death Knight',

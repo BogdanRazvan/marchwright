@@ -1,32 +1,18 @@
-/** Lich (barrow): a violet hat, a staff, a violet robe and cape. */
-import { humanoid } from '../kit/humanoid';
+/** Lich (barrow): a violet cowl, a skull staff, a torn robe and cape. */
+import { undead } from '../kit/undead';
 
-export const lich = humanoid({
+export const lich = undead({
   unit: 'lich',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'skullstaff',
+  face: 'jawless',
+  gear: 'hood',
   style: 'spell',
-  head: `
-    ....eeff....
-    ...efffg....
-    ..effffgg...
-    .gggggggggg.
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
+  robe: true,
+  cape: 'ragged',
   colours: {
-    armour: 'trimMages',
-    legs: 'trimMages',
-    feet: 'umber',
     garb: 'trimMages',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'trimMages',
-    heapHead: 'grave',
   },
 });

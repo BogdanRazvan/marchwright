@@ -1,31 +1,18 @@
-/** Bone Archer (barrow): a hooded skull, a bow, a grave green shroud. */
-import { humanoid } from '../kit/humanoid';
+/** Bone Archer (barrow): a hooded skeleton with a bow of bone. */
+import { undead } from '../kit/undead';
 
-export const boneArcher = humanoid({
+export const boneArcher = undead({
   unit: 'bone_archer',
-  build: 'light',
-  weapon: 'bow',
+  body: 'skeleton',
+  weapon: 'bonebow',
+  face: 'skull',
+  gear: 'hood',
   style: 'shoot',
-  head: `
-    ...gggggg...
-    ..gggggggg..
-    .ggkkkkkkgg.
-    .gklllllllg.
-    .gkloolloolg
-    .gklllllllg.
-    .ggklmmlkgg.
-    ..gkmlmlkg..
-    ...gggggg...
-  `,
+  team: 'sash',
+  trinkets: ['quiver'],
   colours: {
-    armour: 'stone',
-    legs: 'stone',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'grave',
-    heapHead: 'grave',
+    haft: 'linen',
   },
 });

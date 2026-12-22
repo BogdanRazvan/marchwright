@@ -443,3 +443,75 @@ export function handCannonPart(
   set(-2, -6, 'K');
   return toPart(id, px);
 }
+
+/** Weapons cut from curves instead of straight pieces: the reaper's blades and the dead's staff. */
+export type CurvedKind = 'scythe' | 'greatscythe' | 'sickle' | 'skullstaff';
+
+/** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
+type Shape = (t: number, s: number) => string;
+
+const haft = (t: number, s: number, from: number, to: number): string => {
+  if (t < from || t > to || s < -0.95 || s > 0.95) return '';
+  // Bindings where the two hands close.
+  if (Math.abs(t - 1) < 1.2 || Math.abs(t + 7) < 1.2) return 'M';
+  return s < 0 ? 'w' : 'x';
+};
+
+/** A scythe: a long haft and a blade as long as an arm, bowed forward and down, keen on its inner edge. */
+const scythe =
+  (top: number, reach: number, deep: number): Shape =>
+  (t, s) => {
+    if (s > -2 && s < reach) {
+      const back = top - (s * s) / (reach * 1.7);
+      const keen = back - deep * Math.sqrt(1 - Math.max(0, s) / reach);
+      if (t <= back && t >= keen) return t > back - 1.1 ? 'u' : t < keen + 1.3 ? 's' : 't';
+    }
+    return haft(t, s, -13, top - 1);
+  };
+
+/** A sickle: a short grip and a hooked crescent. */
+const sickle: Shape = (t, s) => {
+  const outer = Math.hypot(t - 11, s - 3);
+  const inner = Math.hypot(t - 9, s - 4);
+  if (outer <= 7.6 && inner >= 6.1 && !(s > 4 && t < 8)) return outer > 6.6 ? 'u' : inner < 7.2 ? 's' : 't';
+  return haft(t, s, -3, 5);
+};
+
+const SHAPE: Record<CurvedKind, Shape> = {
+  scythe: scythe(27, 17, 5),
+  greatscythe: scythe(30, 22, 7),
+  sickle,
+  skullstaff: (t, s) => haft(t, s, -14, 24),
+};
+
+/** The skull on a staff stands upright whatever the staff's angle, its sockets alight. */
+const STAFF_SKULL = ['.kkkk.', 'kkkkkl', 'kKokKo', 'loolol', '.lkkm.', '.mlm..'];
+
+/** A curved weapon turned to `angle`, sampled pixel by pixel so its edge stays clean at any turn. */
+export function curvedPart(
+  kind: CurvedKind,
+  angle: number,
+  id: string,
+): { part: SpritePart; grip: readonly [number, number] } {
+  const a = (angle * Math.PI) / 180;
+  const sin = Math.sin(a);
+  const cos = Math.cos(a);
+  const px: Pixels = { at: new Map() };
+  const shape = SHAPE[kind];
+  for (let y = -36; y <= 36; y++) {
+    for (let x = -36; x <= 36; x++) {
+      const ch = shape(x * sin - y * cos, x * cos + y * sin);
+      if (ch) put(px, x, y, ch);
+    }
+  }
+  if (kind === 'skullstaff') {
+    const cx = Math.round(sin * 26) - 3;
+    const cy = Math.round(-cos * 26) - 3;
+    STAFF_SKULL.forEach((row, y) =>
+      [...row].forEach((ch, x) => {
+        if (ch !== '.') put(px, cx + x, cy + y, ch);
+      }),
+    );
+  }
+  return toPart(id, px);
+}

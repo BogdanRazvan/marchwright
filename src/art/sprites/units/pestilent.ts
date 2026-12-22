@@ -1,30 +1,19 @@
-/** Pestilent (barrow): a hood, flasks from the hand, moss rags over umber. */
-import { humanoid } from '../kit/humanoid';
+/** Pestilent (barrow): swollen with boils, the censer pouring smoke. */
+import { undead } from '../kit/undead';
 
-export const pestilent = humanoid({
+export const pestilent = undead({
   unit: 'pestilent',
-  build: 'light',
-  weapon: 'none',
+  body: 'rot',
+  weapon: 'censer',
+  face: 'rot',
+  gear: 'coif',
   style: 'spell',
-  head: `
-    ...eeeeee...
-    ..effffffe..
-    .efffffffffe
-    .ekloolloke.
-    .eklllllllke
-    .ekllmmllke.
-    ..eklmlmlke.
-    ...eekkkee..
-  `,
+  team: 'sash',
+  bulk: 1.5,
+  trinkets: ['boils'],
   colours: {
-    armour: 'moss',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'moss',
+    garb: 'umber',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'umber',
-    heapHead: 'grave',
+    flesh: 'grave',
   },
 });

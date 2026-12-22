@@ -28,8 +28,9 @@ describe('sprite ramps (spec 0026)', () => {
     // the Legion and the Orc Warbands (specs 0115 to 0117) 160; the Dragon Cult's ember (spec 0122) 172; the Mirror Order's silver (spec 0123) 176;
     // the Living Library's vellum (spec 0124) 180; the Hourglass Monks' ochre (spec 0125) 184; the Dreamwalkers'
     // mauve and moon (spec 0126) 191; the Chess Court's ivory and ebony (spec 0127) 199;
-    // the Bramble Pact's six ramps and The Unlit's six (specs 0128 and 0129) 247
-    expect(n).toBeLessThan(251);
+    // the Bramble Pact's six ramps and The Unlit's six (specs 0128 and 0129) 247;
+    // the Barrow Host's ghost light (spec 0131) 251
+    expect(n).toBeLessThan(255);
   });
 
   it('build the team ramps around the team colours', () => {

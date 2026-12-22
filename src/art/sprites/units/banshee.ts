@@ -1,31 +1,17 @@
-/** Banshee (barrow): a pale hood, a sword, a cape of violet mist. */
-import { humanoid } from '../kit/humanoid';
+/** Banshee (barrow): a wailing ghost, hair streaming, a scythe in both hands. */
+import { undead } from '../kit/undead';
 
-export const banshee = humanoid({
+export const banshee = undead({
   unit: 'banshee',
-  build: 'light',
-  weapon: 'sword',
-  back: 'cape',
+  body: 'ghost',
+  weapon: 'scythe',
+  face: 'wail',
+  gear: 'hair',
   style: 'melee',
-  head: `
-    ...eeeeee...
-    ..effffffe..
-    .efffffffffe
-    .ekloolloke.
-    .eklllllllke
-    .ekllmmllke.
-    ..eklmlmlke.
-    ...eekkkee..
-  `,
+  team: 'sash',
   colours: {
-    armour: 'linen',
-    legs: 'linen',
-    feet: 'umber',
-    garb: 'magic',
+    garb: 'spectre',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'linen',
-    heapHead: 'grave',
+    bone: 'linen',
   },
 });

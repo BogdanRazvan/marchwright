@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a bone bishop with an open book of rites. */
+/** The Barrow Host (spec 0052): a bone bishop with a skull staff. */
 export default defineCharacter({
   id: 'bone_bishop',
   name: 'Bone Bishop',

@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a hunched plague bearer with a satchel of foul flasks. */
+/** The Barrow Host (spec 0052): a hunched plague bearer with a smoking censer. */
 export default defineCharacter({
   id: 'plague_bearer',
   name: 'Plague Bearer',

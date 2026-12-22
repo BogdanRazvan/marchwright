@@ -1,31 +1,16 @@
-/** Gravedigger (barrow): a bare skull, a spade over the shoulder, a dirty grave green smock. */
-import { humanoid } from '../kit/humanoid';
+/** Gravedigger (barrow): a skeleton in rags, still carrying his shovel. */
+import { undead } from '../kit/undead';
 
-export const gravedigger = humanoid({
+export const gravedigger = undead({
   unit: 'gravedigger',
-  build: 'light',
+  body: 'skeleton',
   weapon: 'shovel',
+  face: 'skull',
+  gear: 'hood',
   style: 'spell',
-  head: `
-    ...kkkkkk...
-    ..kllllllk..
-    .kllllllllk.
-    .kloollool.k
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
   colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'umber',
-    heapHead: 'grave',
   },
 });

@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a pale shade with a grave sword, drifting where the living stand. */
+/** The Barrow Host (spec 0052): a pale shade with a sickle, drifting where the living stand. */
 export default defineCharacter({
   id: 'shade',
   name: 'Shade',

@@ -1,32 +1,18 @@
-/** Deadeye (barrow): a bare skull with green fire in its sockets, a bow, a tattered cape. */
-import { humanoid } from '../kit/humanoid';
+/** Deadeye (barrow): a bareheaded marksman, one brass lens over a dead socket. */
+import { undead } from '../kit/undead';
 
-export const deadeye = humanoid({
+export const deadeye = undead({
   unit: 'deadeye',
-  build: 'light',
-  weapon: 'bow',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'bonebow',
+  face: 'goggles',
   style: 'shoot',
-  head: `
-    ...kkkkkk...
-    ..kllllllk..
-    .kllllllllk.
-    .klggllggl.k
-    .klggllggll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'cape',
+  cape: 'ragged',
+  trinkets: ['quiver'],
   colours: {
-    armour: 'darkSteel',
-    legs: 'darkSteel',
-    feet: 'umber',
-    garb: 'grave',
+    garb: 'leather',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'darkSteel',
-    heapHead: 'grave',
+    haft: 'umber',
   },
 });

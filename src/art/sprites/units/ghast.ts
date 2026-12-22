@@ -1,31 +1,22 @@
-/** Ghast (barrow): a gilded crown on a skull, a spear, a bone white cape over stone grey plate. */
-import { humanoid } from '../kit/humanoid';
+/** Ghast (barrow): a hulking corpse crowned with its own bones, grave rags on its back. */
+import { undead } from '../kit/undead';
 
-export const ghast = humanoid({
+export const ghast = undead({
   unit: 'ghast',
-  build: 'plate',
-  weapon: 'spear',
-  back: 'cape',
+  body: 'rot',
+  weapon: 'claws',
+  face: 'rot',
+  gear: 'ironcrown',
   style: 'melee',
-  head: `
-    .n..n..n..n.
-    .nnnnnnnnnn.
-    .kllllllllk.
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
+  bulk: 3,
+  trinkets: ['spines', 'boils'],
+  cape: 'ragged',
   colours: {
-    armour: 'stone',
-    legs: 'moss',
-    feet: 'umber',
-    garb: 'linen',
+    garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
+    flesh: 'stone',
+    headwear: 'linen',
+    eyes: 'ember',
   },
 });

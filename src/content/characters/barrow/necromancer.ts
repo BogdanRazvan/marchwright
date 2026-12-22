@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a necromancer with a bone staff and a book, reading the names of the dead. */
+/** The Barrow Host (spec 0052): a necromancer with a skull staff, reading the names of the dead. */
 export default defineCharacter({
   id: 'necromancer',
   name: 'Necromancer',

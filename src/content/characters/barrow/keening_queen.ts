@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): the keening queen, gilded and grieving, with a greatsword, whose scream stops the living. */
+/** The Barrow Host (spec 0052): the keening queen, gilded and grieving, with a great scythe, whose scream stops the living. */
 export default defineCharacter({
   id: 'keening_queen',
   name: 'Keening Queen',

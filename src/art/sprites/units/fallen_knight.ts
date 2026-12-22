@@ -1,31 +1,22 @@
-/** Fallen Knight (barrow): a rusted helm, a greatsword, umber plate. */
-import { humanoid } from '../kit/humanoid';
+/** Fallen Knight (barrow): a skeleton in half its plate, dragging a notched greatsword. */
+import { undead } from '../kit/undead';
 
-export const fallenKnight = humanoid({
+export const fallenKnight = undead({
   unit: 'fallen_knight',
-  build: 'plate',
+  body: 'skeleton',
   weapon: 'gsword',
+  face: 'skull',
+  gear: 'helm',
   style: 'melee',
-  head: `
-    ...eeeeee...
-    ..effffffg..
-    .efffffffffg
-    .ggggggggggg
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
+  plate: 'broken',
+  restAngle: 122,
   colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'stone',
+    garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
+    armour: 'umber',
     headwear: 'umber',
-    heapHead: 'grave',
+    blade: 'stone',
+    eyes: 'ember',
   },
 });

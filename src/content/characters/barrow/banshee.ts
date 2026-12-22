@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a wailing banshee with a grave sword. */
+/** The Barrow Host (spec 0052): a wailing banshee with a scythe. */
 export default defineCharacter({
   id: 'banshee',
   name: 'Banshee',

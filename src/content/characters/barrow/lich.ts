@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a lich bearing its phylactery in a lantern. */
+/** The Barrow Host (spec 0052): a lich with a skull staff. */
 export default defineCharacter({
   id: 'lich',
   name: 'Lich',

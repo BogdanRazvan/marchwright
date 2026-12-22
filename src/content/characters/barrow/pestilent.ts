@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a pestilent alchemist, flasks strapped across his chest. */
+/** The Barrow Host (spec 0052): a pestilent corpse swollen with boils, swinging a censer. */
 export default defineCharacter({
   id: 'pestilent',
   name: 'Pestilent',

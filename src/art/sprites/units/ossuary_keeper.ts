@@ -1,31 +1,19 @@
-/** Ossuary Keeper (barrow): a gilded crowned skull, a staff, a cloak of shrouds. */
-import { humanoid } from '../kit/humanoid';
+/** Ossuary Keeper (barrow): the crowned keeper of the bones, a scythe and a robe of rags. */
+import { undead } from '../kit/undead';
 
-export const ossuaryKeeper = humanoid({
+export const ossuaryKeeper = undead({
   unit: 'ossuary_keeper',
-  build: 'light',
-  weapon: 'shovel',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'scythe',
+  face: 'skull',
+  gear: 'spikes',
   style: 'spell',
-  head: `
-    .n..n..n..n.
-    .nnnnnnnnnn.
-    .kllllllllk.
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'robe',
+  robe: true,
+  trinkets: ['bones', 'spines'],
   colours: {
-    armour: 'linen',
-    legs: 'linen',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
+    haft: 'linen',
   },
 });

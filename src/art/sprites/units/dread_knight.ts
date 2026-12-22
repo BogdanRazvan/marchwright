@@ -1,32 +1,22 @@
-/** Dread Knight (barrow): a crowned helm, a greatsword, a cape over grave plate. */
-import { humanoid } from '../kit/humanoid';
+/** Dread Knight (barrow): horned helm and black plate, a greatsword held high, a long cape. */
+import { undead } from '../kit/undead';
 
-export const dreadKnight = humanoid({
+export const dreadKnight = undead({
   unit: 'dread_knight',
-  build: 'plate',
+  body: 'skeleton',
   weapon: 'gsword',
-  back: 'cape',
+  face: 'skull',
+  gear: 'horned',
   style: 'melee',
-  head: `
-    .n..n..n..n.
-    .nnnnnnnnnn.
-    .efffffffffg
-    .ggggggggggg
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'cape',
+  plate: 'full',
+  cape: 'long',
+  restAngle: 14,
   colours: {
-    armour: 'grave',
-    legs: 'night',
-    feet: 'umber',
-    garb: 'darkSteel',
+    garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
+    armour: 'darkSteel',
+    headwear: 'darkSteel',
+    eyes: 'ember',
   },
 });

@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0052): a skeletal priest with a bone staff, who offers the weak to the grave. */
+/** The Barrow Host (spec 0052): a skeletal priest with a skull staff, who offers the weak to the grave. */
 export default defineCharacter({
   id: 'bone_priest',
   name: 'Bone Priest',

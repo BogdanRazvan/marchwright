@@ -28,6 +28,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   moss: ['#7a8a48', '#4a5a30', '#2c361e'],
   // The Barrow Host (spec 0050): a pale grave green shroud, theirs alone.
   grave: ['#b4c49a', '#86a070', '#5a7450', '#384a32'],
+  // The Barrow Host's ghosts and soul fire (spec 0131), theirs alone.
+  spectre: ['#e4fff2', '#a4e4cc', '#569c8c', '#28504e'],
   // The Elves' leaf green, theirs alone.
   sylvan: ['#a8dc7a', '#62a548', '#3a7038', '#1f4428'],
   // The Deepforge Dwarves' brass, theirs alone (spec 0112).

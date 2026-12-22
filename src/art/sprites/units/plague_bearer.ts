@@ -1,30 +1,17 @@
-/** Plague Bearer (barrow): a hood, flasks thrown from the hand, a brown robe. */
-import { humanoid } from '../kit/humanoid';
+/** Plague Bearer (barrow): a hooded corpse swinging a smoking censer. */
+import { undead } from '../kit/undead';
 
-export const plagueBearer = humanoid({
+export const plagueBearer = undead({
   unit: 'plague_bearer',
-  build: 'robe',
-  weapon: 'hand',
+  body: 'rot',
+  weapon: 'censer',
+  face: 'rot',
+  gear: 'hood',
   style: 'spell',
-  head: `
-    ...eeeeee...
-    ..effffffe..
-    .efffffffffe
-    .ekloolloke.
-    .eklllllllke
-    .ekllmmllke.
-    ..eklmlmlke.
-    ...eekkkee..
-  `,
+  team: 'sash',
+  bulk: 0,
   colours: {
-    armour: 'moss',
-    legs: 'moss',
-    feet: 'umber',
     garb: 'wood',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'moss',
-    heapHead: 'grave',
   },
 });

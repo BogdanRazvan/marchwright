@@ -1,31 +1,17 @@
-/** Risen Minion (barrow): a small skull and bare claws, a rag of grave green. */
-import { humanoid } from '../kit/humanoid';
+/** Risen Minion (barrow): old grey bones and a rusted sickle, called up for one fight. */
+import { undead } from '../kit/undead';
 
-export const risenMinion = humanoid({
+export const risenMinion = undead({
   unit: 'risen_minion',
-  build: 'robe',
-  weapon: 'hand',
+  body: 'skeleton',
+  weapon: 'sickle',
+  face: 'jawless',
   style: 'melee',
-  head: `
-    ...kkkkkk...
-    ..kllllllk..
-    .kllllllllk.
-    .kloollool.k
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
   colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'umber',
-    heapHead: 'grave',
+    blade: 'rust',
+    bone: 'stone',
   },
 });

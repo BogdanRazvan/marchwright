@@ -66,7 +66,7 @@ export const FACTION_KIT: Readonly<Record<string, FactionKit>> = {
     signature: 'bare ribcage',
     ramp: 'grave',
     body: 'sig_barrow_ribs',
-    bodyAt: [5, 3],
+    bodyAt: [-5, 1],
   },
   elves: {
     signature: 'pointed leaf mantle',
@@ -201,16 +201,18 @@ export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
     ....S..S...S..S......
   `,
   ),
+  // `=` is the hollow behind the ribs: dark in a skeleton, dim light in a ghost, raw flesh in a ghoul.
   sig_barrow_ribs: part(
     'sig_barrow_ribs',
     `
-    ...WW....WW...
-    ..W..W..W..W..
-    .W....WW....W.
-    ..W..W..W..W..
-    ...WW....WW...
-    ....W....W....
-    ...WW....WW...
+    .~~~~!~~~~.
+    ~!===!===!!
+    ~=~~~!~~~=!
+    .~===!===!.
+    ~=~~~!~~~=!
+    .~===!===!.
+    .=~~!?~~!=.
+    ..!==?==?..
   `,
   ),
   sig_elf_leaves: part(

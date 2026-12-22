@@ -98,8 +98,18 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   barrow: {
     signature: 'Bones and grave green',
     wears:
-      'Bare bone under rotting grave green shrouds and rusted iron, hoods and helms over empty skulls; claws, spades, bows and old swords.',
-    marks: [{ label: 'a grave green shroud', test: wears('grave') }],
+      'Bare skeletons, floating ghosts and hunched corpses (spec 0131) under rotting grave green shrouds and rusted iron, light in the sockets of the skulls. Scythes, sickles, bone bows, skull staves, claws and censers.',
+    marks: [
+      { label: 'a grave green shroud', test: wears('grave') },
+      { label: 'a dead body', test: (k) => ['skeleton', 'ghost', 'rot'].includes(k.build) },
+      {
+        label: 'a scythe, a sickle, a bone bow, a skull staff, claws or a censer',
+        test: (k) =>
+          ['scythe', 'greatscythe', 'sickle', 'sickles', 'bonebow', 'skullstaff', 'claws', 'censer'].includes(
+            k.weapon,
+          ),
+      },
+    ],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
       { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },

@@ -1,32 +1,21 @@
-/** Death Knight (barrow): an umber helm, a great axe, a crimson cape over stone plate. */
-import { humanoid } from '../kit/humanoid';
+/** Death Knight (barrow): full rusted plate over bone, a scythe, a torn cape. */
+import { undead } from '../kit/undead';
 
-export const deathKnight = humanoid({
+export const deathKnight = undead({
   unit: 'death_knight',
-  build: 'plate',
-  weapon: 'axe2h',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'scythe',
+  face: 'skull',
+  gear: 'helm',
   style: 'melee',
-  head: `
-    ...eeeeee...
-    ..effffffg..
-    .efffffffffg
-    .ggggggggggg
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'cape',
+  plate: 'full',
+  cape: 'ragged',
   colours: {
-    armour: 'stone',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'crimson',
+    garb: 'leather',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'umber',
-    heapHead: 'grave',
+    armour: 'stone',
+    headwear: 'stone',
+    eyes: 'ember',
   },
 });

@@ -1,31 +1,16 @@
-/** Shambler (barrow): a bare skull, a rusted spear, leather rags. */
-import { humanoid } from '../kit/humanoid';
+/** Shambler (barrow): a fresh corpse, bent and slack, ribs torn open, clawed hands. */
+import { undead } from '../kit/undead';
 
-export const shambler = humanoid({
+export const shambler = undead({
   unit: 'shambler',
-  build: 'light',
-  weapon: 'spear',
+  body: 'rot',
+  weapon: 'claws',
+  face: 'rot',
   style: 'melee',
-  head: `
-    ...kkkkkk...
-    ..kllllllk..
-    .kllllllllk.
-    .kloollool.k
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
+  bulk: 0,
   colours: {
-    armour: 'stone',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'leather',
+    garb: 'umber',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'stone',
-    heapHead: 'grave',
   },
 });

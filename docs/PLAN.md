@@ -4943,3 +4943,11 @@ The Dream Knight needed no change: `power` puts it at −0.06 against its peers.
 6.7% of runs, mid-pack among 1★ commons (0 to 14%), and its evolutions Somnambulist and Lucid win 27% and 35%.
 Its earlier 4.3% was the whole run being too hard. `npm run match-model` was not run (its file holds the
 other session's uncommitted edits).
+
+## Change: the Barrow Host drawn as the dead (2026-12-22)
+
+Spec 0131. The 30 Barrow units leave the shared human body for their own builder (`kit/undead.ts`):
+skeletons, floating ghosts and rotting corpses, with scythes, sickles, bone bows, skull staves, claws and
+censers. Skeletons fall into a heap of bones, ghosts come apart. Looks only: no stat or ability changed, so
+no balance tool was run. `npm run typecheck`, `npm run lint` and all tests pass, and a 27-unit practice fight
+was watched in the browser.

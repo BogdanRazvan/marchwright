@@ -1,6 +1,6 @@
 import { defineCharacter } from '../define';
 
-/** The Barrow Host (spec 0050): a helmed wight from the old barrows that drains the living. */
+/** The Barrow Host (spec 0050): a helmed wight with a sickle, from the old barrows that drains the living. */
 export default defineCharacter({
   id: 'barrow_wight',
   name: 'Barrow Wight',

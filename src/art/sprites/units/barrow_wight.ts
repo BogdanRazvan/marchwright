@@ -1,31 +1,17 @@
-/** Barrow Wight (barrow): a helmed skull, a rusted sword, a grave green shroud over rusted mail. */
-import { humanoid } from '../kit/humanoid';
+/** Barrow Wight (barrow): a helmed skeleton with a rusted sickle. */
+import { undead } from '../kit/undead';
 
-export const barrowWight = humanoid({
+export const barrowWight = undead({
   unit: 'barrow_wight',
-  build: 'light',
-  weapon: 'sword',
+  body: 'skeleton',
+  weapon: 'sickle',
+  face: 'skull',
+  gear: 'helm',
   style: 'melee',
-  head: `
-    ...eeeeee...
-    ..effffffg..
-    .efffffffffg
-    .ggggggggggg
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
   colours: {
-    armour: 'darkSteel',
-    legs: 'darkSteel',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
     headwear: 'darkSteel',
-    heapHead: 'grave',
   },
 });

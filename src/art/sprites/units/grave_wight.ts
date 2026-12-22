@@ -1,32 +1,17 @@
-/** Grave Wight (barrow): a hooded skull, a rusted sword, a long grave cloak. */
-import { humanoid } from '../kit/humanoid';
+/** Grave Wight (barrow): a cowled skeleton, a sickle in each hand. */
+import { undead } from '../kit/undead';
 
-export const graveWight = humanoid({
+export const graveWight = undead({
   unit: 'grave_wight',
-  build: 'robe',
-  weapon: 'sword',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'sickles',
+  face: 'skull',
+  gear: 'hood',
   style: 'melee',
-  head: `
-    ...gggggg...
-    ..gggggggg..
-    .ggkkkkkkgg.
-    .gklllllllg.
-    .gkloolloolg
-    .gklllllllg.
-    .ggklmmlkgg.
-    ..gkmlmlkg..
-    ...gggggg...
-  `,
+  team: 'sash',
+  cape: 'ragged',
   colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'grave',
-    heapHead: 'grave',
   },
 });

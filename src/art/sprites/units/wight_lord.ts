@@ -1,31 +1,20 @@
-/** Wight Lord (barrow): a gilded crown on a skull, a rusted sword, a long grave cloak over old mail. */
-import { humanoid } from '../kit/humanoid';
+/** Wight Lord (barrow): a horned barrow king in broken plate, paired sickles, a long cape. */
+import { undead } from '../kit/undead';
 
-export const wightLord = humanoid({
+export const wightLord = undead({
   unit: 'wight_lord',
-  build: 'plate',
-  weapon: 'sword',
-  back: 'cape',
+  body: 'skeleton',
+  weapon: 'sickles',
+  face: 'skull',
+  gear: 'horned',
   style: 'melee',
-  head: `
-    .n..n..n..n.
-    .nnnnnnnnnn.
-    .kllllllllk.
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'cape',
+  cape: 'long',
+  plate: 'broken',
   colours: {
-    armour: 'grave',
-    legs: 'grave',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
+    armour: 'leather',
+    headwear: 'leather',
   },
 });

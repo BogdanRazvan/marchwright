@@ -1,32 +1,19 @@
-/** Risen Guard (barrow): an old rusted helm on a skull, spear and round shield, a grave green shroud. */
-import { humanoid } from '../kit/humanoid';
+/** Risen Guard (barrow): old grey bones behind a cracked shield and a spear. */
+import { undead } from '../kit/undead';
 
-export const risenGuard = humanoid({
+export const risenGuard = undead({
   unit: 'risen_guard',
-  build: 'plate',
+  body: 'skeleton',
   weapon: 'spear',
-  offhand: 'shield_round',
+  face: 'skull',
+  gear: 'helm',
   style: 'melee',
-  head: `
-    ...eeeeee...
-    ..effffffg..
-    .efffffffffg
-    .ggggggggggg
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'sash',
+  offhand: 'shield',
   colours: {
-    armour: 'stone',
-    legs: 'stone',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
+    bone: 'stone',
     headwear: 'darkSteel',
-    heapHead: 'grave',
   },
 });

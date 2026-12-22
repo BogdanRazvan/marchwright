@@ -1,32 +1,20 @@
-/** Wraith Archer (barrow): a gilded crown on a skull, a long war bow, a shroud cape. */
-import { humanoid } from '../kit/humanoid';
+/** Wraith Archer (barrow): an archer with no legs left, crowned in iron, a bow of pale bone. */
+import { undead } from '../kit/undead';
 
-export const wraithArcher = humanoid({
+export const wraithArcher = undead({
   unit: 'wraith_archer',
-  build: 'light',
-  weapon: 'bow',
-  back: 'cape',
+  body: 'ghost',
+  weapon: 'bonebow',
+  face: 'skull',
+  gear: 'ironcrown',
   style: 'shoot',
-  bowLength: 38,
-  head: `
-    .n..n..n..n.
-    .nnnnnnnnnn.
-    .kllllllllk.
-    .kloollooll.
-    .kllllllllk.
-    ..kllmmllk..
-    ..klmlmlmk..
-    ...kkkkkk...
-  `,
+  team: 'cape',
+  cape: 'ragged',
   colours: {
-    armour: 'stone',
-    legs: 'stone',
-    feet: 'umber',
     garb: 'grave',
     trim: 'grave',
-    skin: 'linen',
-    hair: 'stone',
-    headwear: 'gold',
-    heapHead: 'grave',
+    bone: 'spectre',
+    headwear: 'darkSteel',
+    haft: 'linen',
   },
 });
