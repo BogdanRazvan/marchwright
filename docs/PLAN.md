@@ -5060,3 +5060,9 @@ after): 1★ 61.0% → 61.0%, 2★ 64.5% → 65.0%, 3★ 61.0% → 61.3%. `sim -
 
 `npm run match-model` now keeps every fight you saved: it takes them from the file again at the end, where its
 own practice misses used to push them out. Rerun: 182 even matches on the new balance, all saved misses kept.
+
+## Change: the Plague Bearer's beak reads as a mask (2026-12-23)
+
+Your question: is it a crow mask? It was meant as a plague doctor's beak, but looked like a pale snout with a bandit's
+band. Redrawn for Plague Bearer and Pestilent (one shared face): dark stitched leather, tapering and hooked like a
+crow's, one green glass lens in brass, a strap round the skull. Plague Lord wears no mask. Looks only.
