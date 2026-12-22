@@ -140,7 +140,7 @@ export default defineCharacter({
       name: 'Dim Shell',
       role: 'He wears the dark as a shell.',
       description:
-        'At the start of the fight he gains a [shield:shield of {0.0.0}] for [time:{0.0.0.durationSec}s].',
+        'When combat begins, he gains a [shield:shield of {0.0.0}] for [time:{0.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onBattleStart',

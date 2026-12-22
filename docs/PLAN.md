@@ -5074,3 +5074,9 @@ becomes untouchable", and Soul Rend gives the full damage under half health (160
 where it said "100% more". The new token `{0.0.lowHpAmount}` works it out from the data. Text only.
 
 Open: the saved even matches need `npm run match-model` again after the last wording change.
+
+## Change: the same plain wording on seven more units (2026-12-23)
+
+"When combat begins" on Master of Mines, Lantern Eater, Glare Eater and Umbral Warden. Stalker, Manhunter and Pale
+Hunter give the full number under half health (150% of attack damage, or 300%) where they said "100% more". The
+`game-text` skill has the rules. Text only; `npm run match-model` is still due after the last wording change.

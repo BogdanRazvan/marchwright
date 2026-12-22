@@ -21,6 +21,10 @@ Write for a player who has never seen the unit.
      effect: "Only 1 can live at once".
    - **The effect, not just its name.** "Puts his Grave Mark on them" sends the player to
      another text. Say what happens: "Survivors that die within 4s rise".
+   - **When it starts.** Not "At the start", but "When combat begins".
+   - **A change of state.** Not "and is untouchable", but "and becomes untouchable".
+   - **The final number.** Not "or 100% more", but "or 320 magic damage". For damage under half
+     health, use the token `{0.0.lowHpAmount}`.
 3. Each text stands alone. If two skills share a limit, both state it. If a text can't reach the
    number, add it to that skill's data, with a test that the two match.
 4. Say "20% less damage", not "-20% damage": `{-path}` drops the minus.

@@ -97,7 +97,7 @@ export default defineCharacter({
       name: 'Tunnel',
       role: 'Digs under the fight to the farthest enemy and stuns it.',
       description:
-        'At the start he digs to the farthest enemy, [stun:stuns] it and one next to it for his dig time plus [stun:{0.0.0.steps.0.effects.0}s], and deals [magic:{0.0.0.steps.1.effects.0} damage] around him.',
+        'When combat begins, he digs to the farthest enemy, [stun:stuns] it and one next to it for his dig time plus [stun:{0.0.0.steps.0.effects.0}s], and deals [magic:{0.0.0.steps.1.effects.0} damage] around him.',
       triggers: [
         {
           trigger: 'onBattleStart',

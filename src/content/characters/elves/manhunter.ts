@@ -81,7 +81,7 @@ export default defineCharacter({
       id: 'mercy_shot_manhunter',
       name: 'Mercy Shot',
       description:
-        'Shoots his target for [dmg:{0.0}], and [dmg:{0.0.lowHpBonusPct}% more] if it is under half health.',
+        'Shoots his target for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health.',
       steps: [
         {
           target: { kind: 'currentTarget' },

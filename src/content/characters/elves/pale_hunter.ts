@@ -82,7 +82,7 @@ export default defineCharacter({
       id: 'mercy_shot_pale',
       name: 'Mercy Shot',
       description:
-        'Shoots his target for [dmg:{0.0}], and [dmg:{0.0.lowHpBonusPct}% more] if it is under half health. Under {0.0.executeBelowPct}% health, it [dmg:dies outright] unless it is a boss.',
+        'Shoots his target for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health. Under {0.0.executeBelowPct}% health, it [dmg:dies outright] unless it is a boss.',
       steps: [
         {
           target: { kind: 'currentTarget' },

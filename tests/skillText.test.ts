@@ -41,6 +41,15 @@ describe('skill text', () => {
       );
   });
 
+  it('gives the full share of attack damage under half health on the Stalker line', () => {
+    const shots = skills.filter((s) => s.who.includes(' mercy_shot'));
+    expect(shots).toHaveLength(3);
+    for (const s of shots)
+      expect(plainSkill(s.line), s.who).toContain(
+        'for 150% of attack damage, or 300% if it is under half health.',
+      );
+  });
+
   it('keeps the frost mark for frost, not for any weaker stat', () => {
     for (const s of skills) expect(s.raw, s.who).not.toMatch(/\[frost:[^\]]*\.stats\./);
   });
