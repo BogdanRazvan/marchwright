@@ -11,6 +11,7 @@ import {
 import type { UnitInspect } from '../../render3d/types';
 import { statLines } from '../format';
 import { gameCtx as ctx } from '../store';
+import { PassiveTag } from './PassiveTag';
 import { ItemIcon, RarityTag, SpellTag, StarTag, TraitBadge, UnitPortrait } from './info';
 
 /** Crowd control and damage over time, by status id: what the panel calls them and their colour. */
@@ -151,10 +152,9 @@ export function UnitInspector({
         {d.passive && (
           <div className="tt-ability tt-passive">
             <b className="tt-ability-name">
-              {d.passive.name} <span className="dim small">passive</span>
+              {d.passive.name} <PassiveTag passive={d.passive} />
             </b>
             <SkillText
-              headline={d.passive.headline}
               line={describe(d.passive.description, d.passive, 'triggers', {
                 level: d.stars,
                 ailments: ctx.config.ailments,
@@ -168,7 +168,6 @@ export function UnitInspector({
               {ab.name} <SpellTag ability={ab} faction={d.faction} />
             </b>
             <SkillText
-              headline={ab.headline}
               line={describe(ab.description, ab, 'ability', {
                 level: d.stars,
                 ailments: ctx.config.ailments,

@@ -32,6 +32,7 @@ import { gameCtx as ctx } from '../store';
 import { parentsOf, useHoverLine } from '../hoverLine';
 import { factionColors, rarityColors, tierColors, tierNames } from '../theme';
 import { Gold } from './Icon';
+import { PassiveTag } from './PassiveTag';
 import { Tip } from './Tip';
 
 // ---------- small visual atoms ----------
@@ -326,10 +327,9 @@ export function UnitTooltip({
       {d.passive && (
         <div className="tt-ability tt-passive">
           <b className="tt-ability-name">
-            {d.passive.name} <span className="dim small">passive</span>
+            {d.passive.name} <PassiveTag passive={d.passive} />
           </b>
           <SkillText
-            headline={d.passive.headline}
             line={describe(d.passive.description, d.passive, 'triggers', {
               level: d.stars,
               ailments: ctx.config.ailments,
@@ -343,7 +343,6 @@ export function UnitTooltip({
             {ab.name} <SpellTag ability={ab} faction={d.faction} />
           </b>
           <SkillText
-            headline={ab.headline}
             line={describe(ab.description, ab, 'ability', {
               level: d.stars,
               ailments: ctx.config.ailments,
@@ -378,7 +377,6 @@ export function UnitTooltip({
                 <span className="dim small">wolf skill</span>
               </b>
               <SkillText
-                headline={wolfSkill.headline}
                 line={describe(wolfSkill.description, wolfSkill, 'ability', {
                   level: d.stars,
                   ailments: ctx.config.ailments,

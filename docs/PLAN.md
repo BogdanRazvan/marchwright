@@ -4952,6 +4952,20 @@ censers. Skeletons fall into a heap of bones, ghosts come apart. Looks only: no 
 no balance tool was run. `npm run typecheck`, `npm run lint` and all tests pass, and a 27-unit practice fight
 was watched in the browser.
 
+## Change: passive tags (2026-12-22)
+
+The plain word "passive" beside a passive's name is now a tag that says what sets it off ("Passive · on hit").
+It is square with an inked mark, where the active skill's tag is round, and has one colour and mark for each of
+11 families (`src/ui/passiveKind.ts`, `PassiveTag.tsx`). The moment is read from the passive's data, so a new
+passive gets its tag by itself. Looks only: no balance tool was run.
+
+The bold headline between a skill's name and its description ("Heals on hit") is gone from every ability and
+passive: it repeated the description and read like a second name. The `headline` data stays, unshown.
+
+Weakened enemies get their own mark, `[weak:...]` (a plum ▼), instead of the snowflake or the buff arrow: on Chill
+Touch, the witches' curse and five attack speed slows. `{-path}` prints a number without its minus, so the curse no
+longer reads "-25% less". Text only: no stat changed.
+
 ## Change: Barrow skeletons grow with stars (2026-12-22)
 
 Your call: bring 1★ down first, then lift 3★. Spec 0132. Skeletons had fixed stats at every star, so they

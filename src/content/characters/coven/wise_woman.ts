@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'wither_wise_woman',
       name: 'Wither',
       description:
-        'A curse on the most hexed enemy in reach and one enemy beside it: [magic:{0.0}], and its attacks [buff:deal {0.1.buff.stats.pct.attackDamage}% less] for [time:{0.1.buff.durationSec}s].',
+        'A curse on the most hexed enemy in reach and one enemy beside it: [magic:{0.0}], and its attacks [weak:deal {-0.1.buff.stats.pct.attackDamage}% less] for [time:{0.1.buff.durationSec}s].',
       headline: 'Saps their strength',
       steps: [
         {

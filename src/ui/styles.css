@@ -2409,6 +2409,69 @@ h3 {
   background: var(--sc);
   box-shadow: 0 0 6px var(--sc);
 }
+/* a passive and what sets it off: a square label with an inked mark, one colour per family */
+.passive-tag {
+  --pc: var(--pm-ink-hi);
+  display: inline-flex;
+  align-items: stretch;
+  margin-left: 6px;
+  border: 1px solid color-mix(in srgb, var(--pc) 60%, transparent);
+  border-radius: 3px;
+  overflow: hidden;
+  vertical-align: -4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--pc) 75%, var(--pm-ink));
+  background: color-mix(in srgb, var(--pc) 9%, var(--pm-paper-hi));
+}
+.passive-tag svg {
+  flex: none;
+  align-self: stretch;
+  height: auto;
+  padding: 2px;
+  background: var(--pc);
+  fill: none;
+  stroke: var(--pm-paper-hi);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.passive-tag span {
+  padding: 0 7px;
+}
+.pk-start {
+  --pc: #96600f;
+}
+.pk-time {
+  --pc: #2f6d73;
+}
+.pk-strike {
+  --pc: #a3401f;
+}
+.pk-guard {
+  --pc: #3d5c8a;
+}
+.pk-wounded {
+  --pc: #a02344;
+}
+.pk-death {
+  --pc: #54465f;
+}
+.pk-cast {
+  --pc: #6d45a0;
+}
+.pk-nearby {
+  --pc: #566b2a;
+}
+.pk-moon {
+  --pc: #37447a;
+}
+.pk-fire {
+  --pc: #b04e0c;
+}
 .tt-ability-name {
   font-family: var(--font-display);
   font-weight: 400;
@@ -5852,12 +5915,7 @@ h3 {
   font-size: 15px;
 }
 
-/* Skill text (spec 0051): a bold headline and a line of typed keywords (icon + colour + word). */
-.skill-head {
-  font-weight: 800;
-  color: var(--parchment);
-  margin: 1px 0 2px;
-}
+/* Skill text (spec 0051): a line of typed keywords (icon + colour + word). */
 .skill-line {
   line-height: 1.45;
 }
@@ -5899,6 +5957,10 @@ h3 {
 }
 .kw-buff {
   color: #8a5a10;
+}
+/* an enemy's stat brought down */
+.kw-weak {
+  color: #7a4560;
 }
 .kw-time {
   color: var(--parchment);

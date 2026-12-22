@@ -42,6 +42,15 @@ describe('skill text', () => {
     }
   });
 
+  it('never says a negative number of "less"', () => {
+    for (const s of skills) expect(plainSkill(s.line), s.who).not.toMatch(/-\d[\d.]*% less/);
+    expect(skills.find((s) => s.who === 'barrow_wight chill_touch')?.line).toContain('20% less damage');
+  });
+
+  it('keeps the frost mark for frost, not for any weaker stat', () => {
+    for (const s of skills) expect(s.raw, s.who).not.toMatch(/\[frost:[^\]]*\.stats\./);
+  });
+
   it('every line is short, fully resolved, with known keyword kinds', () => {
     for (const s of skills) {
       expect(s.line, s.who).not.toMatch(/[{}]/);

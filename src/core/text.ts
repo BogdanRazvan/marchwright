@@ -9,6 +9,7 @@ import { atLevel } from './scalar';
  *
  *   {path}     dot path into the definition, e.g. {steps.0.effects.1.durationSec}
  *   {path%}    same, shown as a percentage (0.25 -> 25%)
+ *   {-path}    a number without its minus, for words that already say "less" (-20 -> 20)
  *   {ailment.frost.cap}  an element's rule from config (spec 0055): cap, durationSec,
  *              perStack.attackSpeed, perStack.moveSpeed (shown without the minus), movingMult, chilledAt
  *
@@ -155,6 +156,7 @@ function expandShorthand(path: string, kind: 'ability' | 'triggers'): string {
 
 /** Config slows are negative; tooltips say "slows by", so show their size. */
 function absScalar(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(absScalar);
   return typeof v === 'number' ? Math.abs(v) : v;
 }
 
@@ -189,10 +191,12 @@ export function renderTemplate(
   let error: string | null = null;
   const text = template.replace(/\{([^}]+)\}/g, (_m, raw: string) => {
     const percent = raw.endsWith('%');
-    const token = percent ? raw.slice(0, -1) : raw;
-    const v = token.startsWith('ailment.')
+    const unsigned = raw.startsWith('-');
+    const token = raw.slice(unsigned ? 1 : 0, percent ? -1 : undefined);
+    const found = token.startsWith('ailment.')
       ? absScalar(resolvePath(o.ailments, token.slice('ailment.'.length)))
       : resolvePath(root, expandShorthand(token, kind), o);
+    const v = unsigned ? absScalar(found) : found;
     if (v === undefined) {
       error ??= `unresolved token {${raw}}`;
       return `{${raw}}`;
@@ -227,6 +231,7 @@ export const MARK_KINDS = [
   'shield',
   'stun',
   'buff',
+  'weak', // a stat of an enemy brought down (attack damage, attack speed), whatever the element
   'time',
 ] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];

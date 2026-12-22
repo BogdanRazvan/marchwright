@@ -104,7 +104,7 @@ export default defineCharacter({
       name: 'Aftershock',
       role: 'Every skill his team casts brings the next quake closer.',
       description:
-        'Every [buff:{0.everyN}th skill] your team casts: [magic:{0.0.0} magic damage] to all enemies, and [frost:{0.0.1.buff.stats.pct.attackSpeed}% speed] for [time:{0.0.1}s].',
+        'Every [buff:{0.everyN}th skill] your team casts: [magic:{0.0.0} magic damage] to all enemies, and [weak:{0.0.1.buff.stats.pct.attackSpeed}% speed] for [time:{0.0.1}s].',
       headline: 'Team skills bring quakes',
       triggers: [
         {

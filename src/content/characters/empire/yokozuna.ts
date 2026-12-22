@@ -106,7 +106,7 @@ export default defineCharacter({
       name: 'Shiko',
       role: 'Stamps the ground and slows the foes around him.',
       description:
-        'Every {0.intervalSec}s: adjacent enemies take [dmg:{0.0.0}] and [frost:{0.0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.1}s].',
+        'Every {0.intervalSec}s: adjacent enemies take [dmg:{0.0.0}] and [weak:{0.0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.1}s].',
       headline: 'Stomp and slow',
       triggers: [
         {

@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'chill_touch_lord',
       name: 'Chill Touch',
       description:
-        '[dmg:{0.0} damage]; target deals [frost:{0.1.buff.stats.pct.attackDamage}% damage] for [time:{0.1.buff.durationSec}s].',
+        "Strikes his target for [dmg:{0.0} damage]. For [time:{0.1.buff.durationSec}s], that enemy's attacks deal [weak:{-0.1.buff.stats.pct.attackDamage}% less damage].",
       headline: 'Weakening hit',
       steps: [
         {
