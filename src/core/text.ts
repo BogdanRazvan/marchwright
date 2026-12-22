@@ -12,7 +12,7 @@ import { atLevel } from './scalar';
  *   {-path}    a number without its minus, for words that already say "less" (-20 -> 20)
  *   {ailment.frost.cap}  an element's rule from config (spec 0055): cap, durationSec,
  *              perStack.attackSpeed, perStack.moveSpeed (shown without the minus), movingMult, chilledAt
- *   {0.0.lowHpAmount}  a damage effect's full amount against a target under half health (lowHpBonusPct added)
+ *   {0.0.lowHpAmount}  a damage effect's full amount against a target under half health (lowHpBonusPct added, a share to the whole percent)
  *
  * Shorthands (leading numbers): on an ability `{s}` = steps.s and `{s.e}` = steps.s.effects.e;
  * on an item or trait threshold `{t}` = triggers.t, `{t.s}` = triggers.t.steps.s and
@@ -164,7 +164,7 @@ function absScalar(v: unknown): unknown {
 function scaleAmount(a: Amount, by: number, level: number): Amount {
   return {
     ...(a.flat !== undefined ? { flat: atLevel(a.flat, level) * by } : {}),
-    ...(a.pct ? { pct: { ...a.pct, value: atLevel(a.pct.value, level) * by } } : {}),
+    ...(a.pct ? { pct: { ...a.pct, value: Math.round(atLevel(a.pct.value, level) * by) } } : {}),
   };
 }
 

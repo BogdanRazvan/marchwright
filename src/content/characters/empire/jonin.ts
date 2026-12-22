@@ -106,7 +106,7 @@ export default defineCharacter({
       name: 'Shadow Ward',
       role: 'Keeps two allies alive past a killing blow.',
       description:
-        'At the start, [shield:wards] {0.0.target.count} random allies. The first hit that would kill a warded ally leaves it at 1 health instead.',
+        'When combat begins, [shield:wards] {0.0.target.count} random allies. The first hit that would kill a warded ally leaves it at 1 health instead.',
       triggers: [
         {
           trigger: 'onBattleStart',

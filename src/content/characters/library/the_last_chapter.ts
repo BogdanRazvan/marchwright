@@ -141,7 +141,7 @@ export default defineCharacter({
       id: 'once_upon_a_time',
       name: 'Once Upon a Time',
       role: 'Every story starts somewhere.',
-      description: 'At the start of the fight, every Library ally gains {0.0.0} mana.',
+      description: 'When combat begins, every Library ally gains {0.0.0} mana.',
       triggers: [
         {
           trigger: 'onBattleStart',

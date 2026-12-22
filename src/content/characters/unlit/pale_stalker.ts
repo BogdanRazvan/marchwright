@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'unlit_quiet_cut_2',
       name: 'Quiet Cut',
       description:
-        'Cuts the enemy with the least health, however far, for [dmg:{0.0}], and deals [dmg:{0.0.lowHpBonusPct}% more] if it is below half health.',
+        'Cuts the enemy with the least health, however far, for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health.',
       steps: [
         {
           target: {

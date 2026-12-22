@@ -5080,3 +5080,9 @@ Open: the saved even matches need `npm run match-model` again after the last wor
 "When combat begins" on Master of Mines, Lantern Eater, Glare Eater and Umbral Warden. Stalker, Manhunter and Pale
 Hunter give the full number under half health (150% of attack damage, or 300%) where they said "100% more". The
 `game-text` skill has the rules. Text only; `npm run match-model` is still due after the last wording change.
+
+## Change: plain wording everywhere, and poison says it stacks (2026-12-23)
+
+Your call. "When combat begins" on the last seven units, Briar Bastion and the Vanguard bonus; the full number under half
+health on the Pale Stalker and Bramble Stalker lines. Plague Flask "adds 1 poison stack" on all three stars, and the
+passive says "up to 12 stacks": both skills add to the same poison. Text only: no rule or stat changed.

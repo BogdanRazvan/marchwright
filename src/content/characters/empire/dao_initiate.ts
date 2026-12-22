@@ -109,7 +109,7 @@ export default defineCharacter({
       id: 'stilling_word',
       name: 'Stilling Word',
       role: 'Freezes the most dangerous foe as the fight opens.',
-      description: 'At the start, [stun:stuns] the enemy with the most stars for [time:{0.0.0}s].',
+      description: 'When combat begins, [stun:stuns] the enemy with the most stars for [time:{0.0.0}s].',
       triggers: [
         {
           trigger: 'onBattleStart',

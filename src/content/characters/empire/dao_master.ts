@@ -108,7 +108,7 @@ export default defineCharacter({
       name: 'Five Phases',
       role: 'Every foe starts the fight poisoned, frozen or burning.',
       description:
-        'At the start, all enemies get the same ailment, picked at random: [poison:poison ({0.0.0} damage/s)], [frost:frost ({0.0.1} damage/s)] or [burn:fire ({0.0.2} damage/s)].',
+        'When combat begins, all enemies get the same ailment, picked at random: [poison:poison ({0.0.0} damage/s)], [frost:frost ({0.0.1} damage/s)] or [burn:fire ({0.0.2} damage/s)].',
       triggers: [
         {
           trigger: 'onBattleStart',

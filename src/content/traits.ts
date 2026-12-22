@@ -695,7 +695,7 @@ export const traits: Record<string, TraitDef> = {
       tier({
         count: 2,
         appliesTo: 'allAllies',
-        description: 'At the start of battle, your units gain a shield of {0.0.0} of their max health.',
+        description: 'When combat begins, your units gain a shield of {0.0.0} of their max health.',
         triggers: [
           {
             trigger: 'onBattleStart',
@@ -713,7 +713,7 @@ export const traits: Record<string, TraitDef> = {
         count: 4,
         appliesTo: 'allAllies',
         description:
-          'At the start of battle, your units gain a shield of {0.0.0} of their max health; Vanguards gain {memberTriggers.0.steps.0.effects.0} more.',
+          'When combat begins, your units gain a shield of {0.0.0} of their max health; Vanguards gain {memberTriggers.0.steps.0.effects.0} more.',
         triggers: [
           {
             trigger: 'onBattleStart',

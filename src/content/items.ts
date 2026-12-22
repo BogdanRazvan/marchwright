@@ -477,7 +477,7 @@ export const forgedItems = [
     'briar_bastion',
     'Briar Bastion',
     ['thorn_gauntlet', 'iron_plate', 'heartstone'],
-    'At the start of battle, taunts up to {0.0.target.max} enemies within {0.0.target.radius} cells for {0.0.0.durationSec}s. Reflects {1.0.0} back at attackers.',
+    'When combat begins, taunts up to {0.0.target.max} enemies within {0.0.target.radius} cells for {0.0.0.durationSec}s. Reflects {1.0.0} back at attackers.',
     {
       stats: { flat: { maxHp: 50 } },
       triggers: [

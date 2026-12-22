@@ -91,7 +91,7 @@ export default defineCharacter({
       id: 'plague_flask_pestilent',
       name: 'Plague Flask',
       description:
-        'Hits the thickest crowd of enemies for [magic:{0.0} magic damage] and [poison:poisons them for {0.1} damage/s] for [time:{0.1.durationSec}s].',
+        'Hits the thickest crowd of enemies for [magic:{0.0} magic damage] and adds [poison:{0.1.stacks} poison stack ({0.1} damage/s)] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -118,7 +118,7 @@ export default defineCharacter({
       name: 'Corpse Burst',
       role: 'Every corpse he poisons poisons the next.',
       description:
-        'His attacks add [poison:{0.0.0.stacks} poison stack ({0.0.0} damage/s)] for [time:{0.0.0.durationSec}s]. When an enemy he poisoned dies, its stacks pass to enemies next to it.',
+        'His attacks add [poison:{0.0.0.stacks} poison stack ({0.0.0} damage/s, up to {0.0.0.cap} stacks)] for [time:{0.0.0.durationSec}s]. When an enemy he poisoned dies, its stacks pass to enemies next to it.',
       triggers: [
         {
           trigger: 'onAttackHit',
