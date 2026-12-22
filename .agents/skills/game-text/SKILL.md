@@ -8,7 +8,8 @@ description: 'Write or improve any text a player reads in Marchwright: skills, p
 Write for a player who has never seen the unit.
 
 1. Read what the code does first: the data, then its effect in `src/core/battle/simulate.ts`.
-   Find who it affects, when, the limit, and what does not count.
+   Find who it affects, when, the limit, what does not count, and the order: an enemy killed
+   by the hit itself can miss an effect that lands after the damage.
 2. Say these in plain sentences:
    - **When and who.** "A unit dies" hides that enemies count: "When a friend or foe dies".
    - **What the player gets.** "a skeleton minion rises to fight for him".
@@ -16,6 +17,10 @@ Write for a player who has never seen the unit.
      "He cannot raise another while it lives".
    - **Exceptions, next to the word they limit.** Not "Dead summons do not count" at the end,
      but "a friend or foe (not a summoned one)".
+   - **All of them or only some.** When a skill hits several units, say how many get the
+     effect: "Only 1 can live at once".
+   - **The effect, not just its name.** "Puts his Grave Mark on them" sends the player to
+     another text. Say what happens: "Survivors that die within 4s rise".
 3. Each text stands alone. If two skills share a limit, both state it. If a text can't reach the
    number, add it to that skill's data, with a test that the two match.
 4. Say "20% less damage", not "-20% damage": `{-path}` drops the minus.
@@ -29,8 +34,9 @@ Show the user the old and new text with the numbers filled in. Then run
 Any change to a unit, item or faction text makes the saved even matches outdated. Run
 `npm run match-model` once, after the last wording change.
 
-## Example: Dig (Gravedigger, 1★)
+## Example: Volley of Bones (Bone Archer, 1★)
 
-- Before: "Digs up a skeleton minion beside him (counts toward his cap)."
-- After: "Digs up a skeleton minion nearby to fight for him. Does nothing while he has a living
-  minion, from Dig or Grave Robber."
+- Before: "Shoots the 3 nearest enemies for 70 damage each and puts his Grave Mark on them
+  for 4s."
+- After: "Shoots the 3 nearest enemies for 70 damage each. Survivors (not summoned) that die
+  within 4s rise as his skeleton archers. Only 1 can live at once."
