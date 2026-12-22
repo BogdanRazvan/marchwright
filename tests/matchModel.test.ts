@@ -16,6 +16,8 @@ import {
   parseBank,
   parseModel,
   predict,
+  TRAINER,
+  withSavedMisses,
 } from '../src/ui/matchModel';
 import {
   EMPTY_SETUP,
@@ -142,4 +144,29 @@ describe('match model (spec 0078)', () => {
       if (simulate(toBattleInput(setup, 50_000 + i), ctx).winner === 'player') wins++;
     expect(Math.abs(wins / 100 - 0.5)).toBeLessThanOrEqual(0.25);
   }, 30_000);
+});
+
+describe('the trainer', () => {
+  it('keeps every fight the user saved, and none of its own, however many rounds it misses', () => {
+    const miss = (at: string) => ({
+      at,
+      predicted: 0.9,
+      measured: 0.1,
+      fights: 40,
+      reason: '',
+      player: [],
+      enemy: [],
+    });
+    const mine = Array.from({ length: 30 }, (_, i) => miss(`2026-12-22 fight ${i}`));
+    const saved = { ...DEFAULT_MODEL, misses: [miss(`${TRAINER} round 1`), ...mine] };
+    // 60 misses of its own have pushed all of the user's out of the list.
+    const trained = {
+      ...DEFAULT_MODEL,
+      learned: 300,
+      misses: Array.from({ length: 60 }, (_, i) => miss(`${TRAINER} round ${i}`)),
+    };
+    const out = withSavedMisses(trained, saved);
+    expect(out.misses).toEqual(mine);
+    expect(out.learned).toBe(300);
+  });
 });

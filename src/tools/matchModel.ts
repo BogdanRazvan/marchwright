@@ -5,7 +5,7 @@
  * Each round builds a match (half of them the model's even match, half plain random teams, so the win
  * curve's steepness learns too), fights it, and learns from the result. Prints how far off the
  * predictions were, block by block, and writes docs/playtest/match-model.json, which the testing area
- * loads and keeps learning into.
+ * loads and keeps learning into. The fights the user saved there (`misses`) are always kept, also with --fresh.
  *
  * Then, for 1 to 8 a side, with items and without, it tries the model's even matches until `--bank` of them per size are proven
  * close (40 to 60% over 100 fights) on the current balance, and writes docs/playtest/even-matches.json:
@@ -29,6 +29,8 @@ import {
   type MatchBank,
   predict,
   type MatchModel,
+  TRAINER,
+  withSavedMisses,
 } from '../ui/matchModel';
 import { addResult, finish, newTally, randomTeam, type TestSetup } from '../ui/testing';
 
@@ -46,10 +48,9 @@ const perSize = num('--bank', 12);
 const ctx = createGameCtx();
 const rng = createRng(num('--seed', 7));
 const rand = (): number => rng.next();
-let model: MatchModel =
-  !args.includes('--fresh') && existsSync(FILE)
-    ? parseModel(JSON.parse(readFileSync(FILE, 'utf8')))
-    : DEFAULT_MODEL;
+const onDisk = (): MatchModel =>
+  existsSync(FILE) ? parseModel(JSON.parse(readFileSync(FILE, 'utf8'))) : DEFAULT_MODEL;
+let model: MatchModel = args.includes('--fresh') ? DEFAULT_MODEL : onDisk();
 
 const BLOCK = 50;
 let errSum = 0;
@@ -71,7 +72,7 @@ for (let r = 1; r <= rounds; r++) {
     evenErr += Math.abs(measured - 0.5);
     evenN++;
   }
-  model = learn(ctx, model, setup, summary, `trainer round ${r}`).model;
+  model = learn(ctx, model, setup, summary, `${TRAINER} round ${r}`).model;
   if (r % BLOCK === 0 || r === rounds) {
     const n = r % BLOCK === 0 ? BLOCK : r % BLOCK;
     console.log(
@@ -82,8 +83,8 @@ for (let r = 1; r <= rounds; r++) {
     evenN = 0;
   }
 }
-// The trainer's misses are its own practice, not the user's fights: keep only those from the game.
-model = { ...model, misses: model.misses.filter((m) => !m.at.startsWith('trainer')) };
+// Read again now: the user may have saved fights from the game while this trained.
+model = withSavedMisses(model, onDisk());
 writeFileSync(FILE, `${JSON.stringify(model, null, 2)}\n`);
 console.log(
   `wrote ${FILE}: ${Object.keys(model.units).length} unit and ${Object.keys(model.items).length} item factors, learned from ${model.learned} batches`,

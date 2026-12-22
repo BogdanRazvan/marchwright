@@ -353,6 +353,17 @@ export function parseModel(raw: unknown): MatchModel {
   };
 }
 
+/** A trainer round's name in `at` starts so; anything else is a fight the user saved from the game. */
+export const TRAINER = 'trainer';
+
+/**
+ * `trained` with the misses of `saved` that came from the game. The trainer's own misses are practice, and
+ * they push the user's out of the short list while it learns, so the list is taken from the file instead.
+ */
+export function withSavedMisses(trained: MatchModel, saved: MatchModel): MatchModel {
+  return { ...trained, misses: saved.misses.filter((m) => !m.at.startsWith(TRAINER)) };
+}
+
 /** Runs `fights` fights of a setup (seeds from `seed`) into a summary: for the trainer and the tests. */
 export function measure(
   ctx: GameCtx,
