@@ -65,7 +65,7 @@ export default defineCharacter({
       id: 'dig',
       name: 'Dig',
       description:
-        'Digs up a skeleton minion beside him to fight for him. Does nothing while he has a living minion, from Dig or Grave Robber.',
+        'Digs up a skeleton minion nearby to fight for him. Does nothing while he has a living minion, from Dig or Grave Robber.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'risen_minion', count: 1 }] }],
     },
     passive: {

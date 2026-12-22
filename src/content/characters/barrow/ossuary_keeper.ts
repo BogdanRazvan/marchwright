@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'dig_keeper',
       name: 'Dig',
       description:
-        'Digs up {0.0.count} skeleton minions beside him to fight for him. He can have {0.0.max} alive at once, from Dig or Grave Robber.',
+        'Digs up {0.0.count} skeleton minions nearby to fight for him. He can have {0.0.max} alive at once, from Dig or Grave Robber.',
       // The cap is Grave Robber's; `max` repeats it so the text can name it.
       steps: [
         {

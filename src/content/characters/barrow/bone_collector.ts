@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'dig_collector',
       name: 'Dig',
       description:
-        'Digs up a skeleton minion beside him to fight for him. Does nothing while he has {0.0.max} alive, from Dig or Grave Robber.',
+        'Digs up a skeleton minion nearby to fight for him. Does nothing while he has {0.0.max} alive, from Dig or Grave Robber.',
       // The cap is Grave Robber's; `max` repeats it so the text can name it.
       steps: [
         {
