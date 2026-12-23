@@ -21,7 +21,7 @@ is the worked example; copy its shape.
 - Mix the classes, but lean into the faction's specialty:
   - Templars: strong physical defence and physical ranged damage.
   - Eastern Empire: ninjas, stealth and tricks.
-  - Northmen: raw damage and frost.
+  - The Frostborn (`northmen`): raw damage and frost.
 - A new line sharpens its faction's shape (rarity mix, trait, fight pattern); it never copies
   another faction's specialty.
 
