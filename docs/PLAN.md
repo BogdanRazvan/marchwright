@@ -5154,3 +5154,18 @@ hits the 3 nearest enemies and chains them for 5s; what one loses, the others ta
 - `power`, against cost peers: Necromancer −0.03 → +0.06, Lich +0.32 → +0.08, Archlich +0.25 → −0.12 (limit 0.25).
 - `sim`, the same four seeds, 2,000 runs: 26.0% → 26.2% (before the Necromancer's trim). `evolutions`: even.
 - `factions`: Barrow 3+ 2.5%, 7+ 2.7%, unchanged, both still WEAK (the known cost in spec 0132).
+
+## Change: Northmen frost grows with stars, the Harpooner line at rare strength (spec 0138, 2026-12-23)
+
+Your call after testing the six Northmen lines. Frost dealt the same at every star, and Whaler and Sea Wolf Jarl, both rare, had
+common prices, so `power` never showed how weak they were.
+
+- Frost a second per stack, 1★ / 2★ / 3★ attacker: 2 / 5 / 10, 15 / 35 / 70 and 20 / 45 / 90 with 2, 4 and 6 (was 2, 15, 20).
+- Wins against random teams of the same rarities, 720 fights each: 4 Northmen 82 / 61 / 55% → 82 / 74 / 73%, 6 Northmen
+  80 / 67 / 69% → 80 / 78 / 80%.
+- Harpoon costs 65 mana (was 80) and hits harder; Whaler cost 4 → 6, Jarl 12 → 16, both with more health and attack.
+- Against a random rare in his place, 7v7: −3.7 / −11.2 / −12.9 → 0.0 / −0.7 / −0.6 points.
+- Runs that start with one, 450 each: Harpooner 34.2 → 40.0%, Whaler 53.3 → 67.1%, Jarl 85.6 → 96.4%.
+- `power`, against cost peers: Harpooner +0.23, Whaler −0.03, Jarl +0.09 (limit 0.25; the last two now against rares).
+- `factions`: Northmen 2 / 4 / 6 at 5.3 / 3.9 / 5.0% → 5.3 / 4.2 / 4.6%, all ok (4 was WEAK). `evolutions`: even.
+- `sim`, about 2,000 runs on the same four seeds: 26.2% → 26.9% (band 25 to 40%).

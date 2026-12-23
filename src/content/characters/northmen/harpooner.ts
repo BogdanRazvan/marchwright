@@ -74,7 +74,7 @@ export default defineCharacter({
     attackDamage: 74, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
-    maxMana: 80, // casts its ability when mana is full (0: no active ability)
+    maxMana: 65, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
   },
   abilities: {
@@ -88,7 +88,7 @@ export default defineCharacter({
           target: { kind: 'farthest', team: 'enemies' },
           effects: [
             { type: 'damage', damageType: 'physical', amount: { flat: 120 } },
-            bleed(30),
+            bleed(40),
             { type: 'pull', cells: 2 },
           ],
         },

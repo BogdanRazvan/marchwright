@@ -10,7 +10,7 @@ export default defineCharacter({
   styles: ['dps', 'disabler'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
-  cost: 4,
+  cost: 6,
   unlocked: true,
   looks: {
     // An iron cap, a walrus-tusk necklace, a coil of rope over a grey seal pelt and a harpoon.
@@ -69,15 +69,15 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1750, // health
+    maxHp: 2050, // health
     armor: 26, // reduces physical damage (basic attacks, bleed)
     magicResist: 18, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 480, // degrees per second
-    attackDamage: 133, // per basic attack
+    attackDamage: 150, // per basic attack
     attackSpeed: 0.8, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
-    maxMana: 80, // casts its ability when mana is full (0: no active ability)
+    maxMana: 65, // casts its ability when mana is full (0: no active ability)
     startingMana: 0, // mana at the start of a battle
   },
   abilities: {
@@ -90,8 +90,8 @@ export default defineCharacter({
         {
           target: { kind: 'farthest', team: 'enemies' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 260 } },
-            bleed(55),
+            { type: 'damage', damageType: 'physical', amount: { flat: 390 } },
+            bleed(85),
             { type: 'pull', cells: 3 },
           ],
         },

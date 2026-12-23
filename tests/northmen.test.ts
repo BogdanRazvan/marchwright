@@ -38,6 +38,27 @@ describe('Northmen trait', () => {
     expect(chills.length).toBeGreaterThan(0);
   });
 
+  it('frost deals more from an attacker with more stars (spec 0138)', () => {
+    for (const th of ctx.content.db.traits.northmen!.thresholds) {
+      const e = th.triggers![0]!.steps[0]!.effects[0]!;
+      if (e.type !== 'ailment') throw new Error('no frost');
+      const dps = e.dps.flat as readonly number[];
+      expect(dps).toHaveLength(3);
+      expect(dps[1]).toBeGreaterThan(dps[0]!);
+      expect(dps[2]).toBeGreaterThan(dps[1]!);
+    }
+    // One 2 star Northman and one 3 star: the same single target, hit by one of them at a time.
+    const first = (attacker: string, other: string): number => {
+      const idle = { bonus: { flat: { moveSpeed: -100, attackDamage: -100000, maxMana: 100000 } } };
+      const r = battle(
+        [setup(attacker, 3, 3, idle), setup(other, 7, 7, idle)],
+        [setup('t_dummy', 3, 2, { bonus: { pct: { maxHp: 2000 }, flat: { moveSpeed: -100 } } })],
+      );
+      return eventsOf(r, 'damage').find((e) => e.cause === 'dot')!.amount;
+    };
+    expect(first('frostbane', 'harpooner')).toBeGreaterThan(first('raider', 'harpooner'));
+  });
+
   it('does not chill at an odd count', () => {
     const r = battle([setup('t_striker', 3, 3, tough)], [setup('t_dummy', 3, 4, tough)]);
     const dummy = uidOf(r, 't_dummy', 'enemy');

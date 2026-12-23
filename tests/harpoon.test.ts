@@ -22,7 +22,8 @@ describe('harpoon line roster', () => {
         true,
       ]);
     }
-    expect(units.harpooner?.cost).toBe(2);
+    // Priced as every other rare line but six (spec 0138).
+    expect(LINE.map((id) => units[id]?.cost)).toEqual([2, 6, 16]);
   });
 });
 

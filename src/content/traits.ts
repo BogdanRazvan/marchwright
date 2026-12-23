@@ -15,7 +15,8 @@ const tier = (t: TraitThreshold): TraitThreshold => t;
  * The Northmen's chill (spec 0033, 0055): each basic attack adds one frost stack; higher tiers only
  * raise each stack's damage.
  */
-const chill = (dps: number): TriggeredEffect => ({
+/** Northmen frost (spec 0138): damage a second by the attacker's stars, so it keeps up with health. */
+const chill = (dps: readonly [number, number, number]): TriggeredEffect => ({
   trigger: 'onAttackHit',
   steps: [
     { target: { kind: 'eventTarget' }, effects: [{ type: 'ailment', element: 'frost', dps: { flat: dps } }] },
@@ -45,7 +46,7 @@ const bloodlust = (stacks: number, cap: number, atCap?: StatMods): TriggeredEffe
   }));
 
 const CHILL_TEXT =
-  'Each basic attack adds a [frost:frost] stack: {0.0.0} damage a second each, up to {ailment.frost.cap} for [time:{ailment.frost.durationSec}s]; each slows attacks {ailment.frost.perStack.attackSpeed}% and movement {ailment.frost.perStack.moveSpeed}%.';
+  'Each basic attack adds a [frost:frost] stack: {0.0.0.dps.flat.0} / {0.0.0.dps.flat.1} / {0.0.0.dps.flat.2} damage a second each from a 1★ / 2★ / 3★ attacker, up to {ailment.frost.cap} for [time:{ailment.frost.durationSec}s]; each slows attacks {ailment.frost.perStack.attackSpeed}% and movement {ailment.frost.perStack.moveSpeed}%.';
 
 /**
  * Moonrise (spec 0120): every `sec` seconds, once per team, every living Moonbound turns into its wolf form
@@ -187,21 +188,21 @@ export const traits: Record<string, TraitDef> = {
         match: 'exactly',
         appliesTo: 'allAllies',
         description: CHILL_TEXT,
-        triggers: [chill(2)],
+        triggers: [chill([2, 5, 10])],
       }),
       tier({
         count: 4,
         match: 'exactly',
         appliesTo: 'allAllies',
         description: CHILL_TEXT,
-        triggers: [chill(15)],
+        triggers: [chill([15, 35, 70])],
       }),
       tier({
         count: 6,
         match: 'exactly',
         appliesTo: 'allAllies',
         description: `${CHILL_TEXT} Northmen deal {memberStats.pct.attackDamage}% more attack damage.`,
-        triggers: [chill(20)],
+        triggers: [chill([20, 45, 90])],
         memberStats: { pct: { attackDamage: 15 } },
       }),
     ],
