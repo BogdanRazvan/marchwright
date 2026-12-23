@@ -270,6 +270,7 @@
   white-space: normal;
 }
 .btn.wager-side .place-row {
+  border-bottom: 0;
   flex-wrap: nowrap;
   gap: 6px;
   margin-top: 10px;

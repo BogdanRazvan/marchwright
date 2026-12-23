@@ -51,7 +51,6 @@ export type MinigameSetup =
   | {
       readonly game: 'wager';
       readonly sides: readonly (readonly BattleUnitSetup[])[];
-      readonly power: readonly number[];
     }
   /**
    * The Fighting Pit (spec 0105): one table of fighters and items both sides draft from, and who picks

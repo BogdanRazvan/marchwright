@@ -204,7 +204,7 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     const num = (e: unknown): boolean => typeof e === 'number' && Number.isFinite(e);
     const team = (e: unknown): boolean => list(e, (u) => isObj(u) && !!ctx.content.db.units[String(u.def)]);
     const fine: Record<string, () => boolean> = {
-      wager: () => list(su.sides, team) && list(su.power, num),
+      wager: () => list(su.sides, team),
       pit: () =>
         list(su.fighters, (u) => !!ctx.content.db.units[String(u)]) &&
         list(su.items, (i) => !!ctx.content.db.items[String(i)]) &&

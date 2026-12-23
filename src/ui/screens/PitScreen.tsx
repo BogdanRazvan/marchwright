@@ -65,7 +65,7 @@ export function PitChooseScreen() {
       risk: `If you lose: your bet, and the purse pays only ${pit.purse.loss} gold`,
     },
     {
-      label: `Wager: two bands fight while you watch. Back one with ${list(wager.bets)} gold; the weaker band pays more`,
+      label: `Wager: two evenly matched bands fight while you watch. Back one with ${list(wager.bets)} gold; a win pays ${wager.payMult}x your bet`,
       result: '',
       outcomes: [{ kind: 'gamble', chance: 0.5, win: [], lose: [] }],
     },

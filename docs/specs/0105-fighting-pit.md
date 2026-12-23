@@ -45,8 +45,8 @@ shop removes a gold sink and a unit source, so the run's economy shifts and must
 - **AC-2**: Entering a pit shows two choices: "Join in the fun" and "Wager", each with a short line saying
   what it does. Join needs at least the smallest bet (3 gold); under that it is disabled and says why.
   Leaving is allowed until the bet is placed. A save made during the draft resumes it.
-- **AC-3**: Wager runs today's wager game (two computer teams, bets 5, 10 or 15, its payout rule), with
-  one change: the band you back always fights on your (blue) half, mirrored there if needed. `wager` is
+- **AC-3**: Wager runs today's wager game (two computer teams, bets 5, 10 or 15), with
+  one change (since 2026-12-23 the bands are evened out by trial fights and a win pays double on either): the band you back always fights on your (blue) half, mirrored there if needed. `wager` is
   no longer rolled by the minigame place (`MINIGAMES` drops it).
 - **AC-4**: Join rolls the table once on entry: an even number of fighters from 6 to 16 and an even
   number of items from 2 to 8, each count seeded random per visit. No fighter appears more than twice on

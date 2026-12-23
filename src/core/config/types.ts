@@ -353,9 +353,20 @@ export interface MinigameConfig {
   readonly wager: {
     /** Bets on offer, at most your gold. */
     readonly bets: readonly number[];
-    /** A won bet pays bet × (1 + other side's power / your side's power), clamped to these. */
-    readonly multMin: number;
-    readonly multMax: number;
+    /** A won bet pays back bet × this, on either band. */
+    readonly payMult: number;
+    /**
+     * How the two bands are evened out: `trials` fights a pair find the percent of health and attack the
+     * weaker one needs, moving by `step` at first, then `checks` fresh fights measure the split. Up to
+     * `pairs` are rolled until one is `within` of even (0.1: 40 to 60%), else the closest is taken.
+     */
+    readonly match: {
+      readonly pairs: number;
+      readonly trials: number;
+      readonly step: number;
+      readonly checks: number;
+      readonly within: number;
+    };
   };
   /**
    * Bones (spec 0110): each face adds gold and bones; `bust` bones lose the pot; the pot pays up to `maxGold`

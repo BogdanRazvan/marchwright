@@ -5175,3 +5175,13 @@ common prices, so `power` never showed how weak they were.
 Your pick: the old name said where they come from, not what they do. Only the text players see changed; the id, the files
 and older entries here keep `northmen`, so saved runs and saved fights still load. After a count or "Your", faction names now
 drop their "The" ("2 Frostborn on the board"), which also fixes The Barrow Host and the others.
+
+## Change: the Wager Pit's bands are even (2026-12-23)
+
+Your call: two even teams, and you only pick which one to bet on. The cards no longer show power or a payout; a win pays
+double on either band (was 1.2 to 3 times, by power).
+
+- Equal power did not mean even fights, so trial fights now set it: 40 find the health and attack bonus the weaker band
+  needs, 30 fresh ones check the split, up to 3 pairs (`wager.match` in `src/content/minigames.ts`).
+- Measured on 72 wagers (floors 3 to 36, 200 fights each): the first band wins 32 to 68%, most within 40 to 60%.
+- Entering the wager takes about 0.2 to 1 second for the trials, up to 2.5 seconds measured with six runs at once.

@@ -522,7 +522,7 @@ function placeStep(ctx: GameCtx, s: RunState): RunState {
   return choose(fight);
 }
 
-/** A minigame (spec 0059 step 5). Wager: 5 on the side with more team power. */
+/** A minigame (spec 0059 step 5). Wager: 5 on the near band; the two are even. */
 function minigameStep(ctx: GameCtx, s: RunState): RunState {
   const ph = s.phase;
   if (ph.kind !== 'minigame') return s;
@@ -546,7 +546,7 @@ function minigameStep(ctx: GameCtx, s: RunState): RunState {
   let next = s;
   if (setup.game === 'wager') {
     const bet = ctx.config.places.minigame.wager.bets[0] ?? 5;
-    if (s.gold >= bet) next = play({ side: (setup.power[0] ?? 0) >= (setup.power[1] ?? 0) ? 0 : 1, bet });
+    if (s.gold >= bet) next = play({ side: 0, bet });
   }
   return next === s ? leave() : next;
 }

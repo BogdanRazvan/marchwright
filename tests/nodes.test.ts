@@ -200,7 +200,7 @@ describe('random walks', () => {
         if ('node' in ph) met.add(s.map.nodes[ph.node]!.type);
         if (s.site) met.add('excursion');
         if (ph.kind === 'prepare' && rnd() < 0.4) s = arrangeBoard(ctx, s);
-        const next = moves(s, rnd)
+        const ranked = moves(s, rnd)
           .map((a) => ({
             a,
             // Mostly down a risky branch where there is one, as a hoard waits at the end of few roads.
@@ -209,10 +209,16 @@ describe('random walks', () => {
                 ? rnd() - 0.7
                 : rnd(),
           }))
-          .sort((a, b) => a.at - b.at)
-          .map(({ a }) => applyAction(ctx, s, a))
-          .find((r) => r.ok);
-        s = next?.ok ? next.state : botStep(ctx, s, { picks: [] });
+          .sort((a, b) => a.at - b.at);
+        // The first move that works; the rest are not run, as some are slow (a wager's trial fights).
+        let next: RunState | null = null;
+        for (const { a } of ranked) {
+          const r = applyAction(ctx, s, a);
+          if (!r.ok) continue;
+          next = r.state;
+          break;
+        }
+        s = next ?? botStep(ctx, s, { picks: [] });
         const back = loadSave(ctx, serializeSave(s, 1));
         if (!back.ok) throw new Error(`seed ${seed}, ${ph.kind}: ${back.reason}`);
       }

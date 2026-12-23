@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BattleUnitSetup, GameCtx, MinigamePhase } from '../../core';
-import { isPlaceGame, isSkillGame, playBlocked, rulesOf, scoreRange, wagerPayout } from '../../core';
+import { isPlaceGame, isSkillGame, playBlocked, rulesOf, scoreRange } from '../../core';
 import { PLACE_UI } from '../minigames/registry';
 import { Gold, Icon } from '../components/Icon';
 import { CarriedItems, ItemIcon, RarityRibbon, UnitPortrait, rarityVars } from '../components/info';
@@ -22,7 +22,7 @@ const BASE_GAMES = {
   },
   wager: {
     title: 'The Wager Pit',
-    rules: 'Two bands fight it out. Back one: the weaker side pays more if it wins.',
+    rules: 'Two evenly matched bands fight it out. Pick one and bet on it: a win pays double.',
   },
   bones: {
     title: 'Bones',
@@ -345,12 +345,7 @@ export function MinigameScreen() {
             onClick={() => setSide(k)}
           >
             <b>{k === 0 ? 'The near band' : 'The far band'}</b>
-            <span className="dim small">Power {setup.power[k]}</span>
             {line(setup.sides[k] ?? [], 44)}
-            <span className="small">
-              A win on {bets[0]} pays{' '}
-              <Gold amount={wagerPayout(ctx, setup.power, k, bets[0] ?? 5)} size={14} />
-            </span>
           </button>
         ))}
       </div>

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { MINIGAMES } from '../src/core/minigames';
 import { isSkillGame, PANEL_GAMES, scoreRange, SKILL_GAMES, skillReward } from '../src/core/minigames/panel';
 import { noWinner, wagerPayout } from '../src/core/minigames/wager';
-import { isPlayerCell } from '../src/core/board';
+import { simulate } from '../src/core/battle/simulate';
+import type { BattleUnitSetup } from '../src/core/battle/types';
+import { BOARD_H, isPlayerCell } from '../src/core/board';
 import { applyAction, newRun } from '../src/core/run/run';
 import { loadSave, serializeSave } from '../src/core/run/save';
 import type { MinigameKind, MinigameSetup, OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
@@ -93,19 +95,12 @@ describe('the minigame place (AC-4.1)', () => {
 
   it('every reward table stays within the cap', () => {
     expect(cfg.bones.maxGold).toBeLessThanOrEqual(cfg.maxGold);
-    for (const bet of cfg.wager.bets)
-      for (const power of [
-        [1, 100],
-        [100, 1],
-        [10, 10],
-      ])
-        for (const side of [0, 1] as const)
-          expect(wagerPayout(ctx, power, side, bet) - bet).toBeLessThanOrEqual(cfg.maxGold);
+    for (const bet of cfg.wager.bets) expect(wagerPayout(ctx, bet) - bet).toBeLessThanOrEqual(cfg.maxGold);
   });
 });
 
 describe('the wager (AC-4.2)', () => {
-  it('wager: the bet is taken, a win pays by the powers, clamped, and health is never touched', () => {
+  it('wager: the bet is taken, a win pays double, and health is never touched', () => {
     let s = arrive('wager', [strong(1, 3)]);
     if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'wager') throw new Error('expected wager');
     // Make the near band sure to win.
@@ -120,7 +115,8 @@ describe('the wager (AC-4.2)', () => {
     if (s.phase.kind !== 'battle') throw new Error('expected battle');
     expect(s.phase.won).toBe(true);
     expect(s.phase.loss).toBeNull();
-    const pays = wagerPayout(ctx, setup.power, 0, 10);
+    const pays = wagerPayout(ctx, 10);
+    expect(pays).toBe(20);
     expect(s.phase.reward.gold).toBe(pays);
     s = ok(s, { type: 'finishBattle' });
     expect(s.gold).toBe(gold - 10 + pays);
@@ -129,9 +125,7 @@ describe('the wager (AC-4.2)', () => {
     expect(ok(s, { type: 'minigameChoose', choice: 'leave' }).phase.kind).toBe('map');
   });
 
-  it('wager: backing the stronger side pays less, and a losing bet pays nothing', () => {
-    expect(wagerPayout(ctx, [30, 10], 0, 10)).toBeLessThan(wagerPayout(ctx, [30, 10], 1, 10));
-    expect(wagerPayout(ctx, [10, 10], 0, 5)).toBe(5 + Math.round(5 * 1));
+  it('wager: a losing bet pays nothing', () => {
     let s = arrive('wager', [strong(1, 3)]);
     if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'wager') throw new Error('expected wager');
     const setup = s.phase.setup;
@@ -172,6 +166,29 @@ describe('the wager (AC-4.2)', () => {
     expect(s.gold).toBeGreaterThan(gold);
   });
 
+  it('wager: the two bands are evenly matched, whichever one you back', () => {
+    const flip = (band: readonly BattleUnitSetup[]) =>
+      band.map((u) => ({ ...u, cell: { x: u.cell.x, y: BOARD_H - 1 - u.cell.y } }));
+    const rates = [11, 12, 13, 14].map((seed) => {
+      const s = arrive('wager', [strong(1, 3)], { seed });
+      if (s.phase.kind !== 'minigame' || s.phase.setup.game !== 'wager') throw new Error('expected wager');
+      const [a = [], b = []] = s.phase.setup.sides;
+      let wins = 0;
+      const fights = 60;
+      for (let i = 0; i < fights; i++) {
+        const near = i % 2 === 0;
+        const input = near
+          ? { seed: 5000 + i, player: a, enemy: b }
+          : { seed: 5000 + i, player: flip(b), enemy: flip(a) };
+        if ((simulate(input, ctx).winner === 'player') === near) wins++;
+      }
+      return wins / fights;
+    });
+    const off = rates.map((r) => Math.abs(r - 0.5));
+    expect(Math.max(...off), rates.join(' ')).toBeLessThanOrEqual(0.25);
+    expect(off.reduce((n, x) => n + x, 0) / off.length, rates.join(' ')).toBeLessThanOrEqual(0.15);
+  }, 60_000);
+
   it('a minigame in progress saves and loads', () => {
     const s = arrive('wager', [strong(1, 3)]);
     expect(loadSave(ctx, serializeSave(s, 0)).ok).toBe(true);
@@ -197,7 +214,9 @@ describe('the bot (AC-4.3, AC-5.4)', () => {
       expect(s.phase.kind).toBe('ended');
     }
     expect([...met].sort()).toEqual([...MINIGAMES].sort());
-    expect([...played]).toEqual(expect.arrayContaining(MINIGAMES.filter((g) => g !== 'memory' && g !== 'pigs' && g !== 'auction')));
+    expect([...played]).toEqual(
+      expect.arrayContaining(MINIGAMES.filter((g) => g !== 'memory' && g !== 'pigs' && g !== 'auction')),
+    );
   }, 120_000);
 });
 

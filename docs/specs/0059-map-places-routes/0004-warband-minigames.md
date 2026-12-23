@@ -23,7 +23,7 @@ counts separately (top results only).
 
 ## The four games
 
-- **Wager pit** (`context: 'wager'`, no player units): two AI teams of the floor's budget
+- **Wager pit** (superseded 2026-12-23: even bands, a win pays double, see `docs/PLAN.md`; `context: 'wager'`, no player units): two AI teams of the floor's budget
   (`enemies` stream). You see both lines and their team power, pick a side and a bet (5, 10 or
   15, at most your gold). Payout if your side wins: bet × `1 + other / picked` (team powers),
   clamped to 1.2 to 3, so backing the stronger side pays less. A simultaneous wipe refunds the bet.

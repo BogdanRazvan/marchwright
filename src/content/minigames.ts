@@ -3,7 +3,11 @@ import type { MinigameConfig } from '../core/config/types';
 /** The minigames' numbers (spec 0059 steps 5 and 6, spec 0110). Every payout stays within `maxGold` (a test checks it). */
 export const minigameConfig: MinigameConfig = {
   maxGold: 18,
-  wager: { bets: [5, 10, 15], multMin: 1.2, multMax: 3 },
+  wager: {
+    bets: [5, 10, 15],
+    payMult: 2,
+    match: { pairs: 3, trials: 40, step: 10, checks: 30, within: 0.1 },
+  },
   // Spec 0110: the four panel games.
   bones: {
     faces: [{ gold: 1 }, { gold: 2 }, { gold: 2 }, { bones: 1 }, { gold: 3, bones: 1 }, { bones: 2 }],
@@ -26,7 +30,27 @@ export const minigameConfig: MinigameConfig = {
   auction: { lots: 3, itemTier: 1, itemValue: [0, 5, 9], bidLow: 0.4, bidHigh: 1 },
   dig: { size: 6, digs: 6, chestGold: 8, coins: 5, coinGold: 1, traps: 5, trapGold: [1, 2] },
   tower: { stones: 12, gold: 1, baseWidth: 0.28, periodMs: 1250, speedUpMs: 65, minWidth: 0.04 },
-  mirrors: { size: 6, towers: 3, gold: 3, seconds: 30, mirrors: 8, walls: 5, minTurns: 4, maxTurns: 6, spare: 1 },
+  mirrors: {
+    size: 6,
+    towers: 3,
+    gold: 3,
+    seconds: 30,
+    mirrors: 8,
+    walls: 5,
+    minTurns: 4,
+    maxTurns: 6,
+    spare: 1,
+  },
   stars: { count: 9, decoys: 9, showMs: 2000, gold: 1, allGold: 4 },
-  maze: { seconds: 30, size: 7, coinGold: 1, exitGold: 5, walls: 12, coins: 3, minTilts: 3, maxTilts: 7, spare: 2 },
+  maze: {
+    seconds: 30,
+    size: 7,
+    coinGold: 1,
+    exitGold: 5,
+    walls: 12,
+    coins: 3,
+    minTilts: 3,
+    maxTilts: 7,
+    spare: 2,
+  },
 };
