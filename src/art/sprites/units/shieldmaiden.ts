@@ -1,36 +1,23 @@
-/** Shieldmaiden (northmen): a feathered iron cap, blond braids, a fur collar, a spear and a round shield. */
-import { humanoid } from '../kit/humanoid';
+/** Shieldmaiden (the Frostborn): an iron cap over a long fair braid, a mail skirt, a spear and a painted shield. */
+import { frostborn } from '../kit/frostborn';
 
-export const shieldmaiden = humanoid({
+export const shieldmaiden = frostborn({
   unit: 'shieldmaiden',
-  build: 'light',
+  body: 'maiden',
   weapon: 'spear',
-  offhand: 'shield_round',
-  back: 'pelt',
+  offhand: 'shield',
   style: 'melee',
-  head: `
-    .....nn......
-    ....eeeee....
-    ..eeffffffg..
-    .efffffffffg.
-    .ggggggggggg.
-    hhkllllllllh.
-    hhkllmmmmll..
-    hikklllolloll
-    hikllllllllll
-    hi.kllmmlll..
-    hi..klllll...
-    .i...........
-  `,
+  face: 'woman',
+  hair: 'braid',
+  gear: 'cap',
+  chest: 'mail',
+  team: 'kilt',
+  back: 'pelt',
   colours: {
+    fur: 'umber',
     armour: 'darkSteel',
-    legs: 'leather',
-    feet: 'leather',
-    garb: 'umber',
-    trim: 'darkSteel',
-    skin: 'skinLight',
+    trim: 'gold',
     hair: 'hairBlond',
-    headwear: 'darkSteel',
-    heapHead: 'darkSteel',
+    headwear: 'steel',
   },
 });

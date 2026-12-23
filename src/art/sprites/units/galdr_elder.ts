@@ -1,41 +1,26 @@
-/** Galdr Elder (northmen): antlers, frost-lit eyes, long white hair and braided beard, a dark robe under a white fur pelt, a rune staff. */
-import { humanoid } from '../kit/humanoid';
+/** Galdr Elder (the Frostborn): a blind seer under a stag's skull, a white beard to his belt, bent on a forked bough, rune stones in the air around him. */
+import { frostborn } from '../kit/frostborn';
 
-export const galdrElder = humanoid({
+export const galdrElder = frostborn({
   unit: 'galdr_elder',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'pelt',
+  body: 'seer',
+  weapon: 'gnarlstaff',
   style: 'spell',
-  head: `
-    e.e.....e.e..
-    .ee.....ee...
-    ..eehhhhee...
-    ..hhhhhhhhi..
-    .hhhhhhhhhhi.
-    hhhkllllllkh.
-    hhklKKmKKll..
-    hikklllolloll
-    hikllllllllll
-    hihhhhhhhhhl.
-    hi.hhihhhh...
-    hi..hhihh....
-    ji...hih.....
-    j.....hi.....
-    ......j......
-  `,
+  face: 'blind',
+  hair: 'old',
+  beard: 'long',
+  gear: 'stagskull',
+  chest: 'robe',
+  team: 'robe',
+  back: 'cloak',
+  stoop: 5,
+  trinkets: ['stones', 'tooled'],
   colours: {
+    fur: 'linen',
     armour: 'hairDark',
-    legs: 'hairDark',
-    feet: 'leather',
-    // A white fur pelt.
-    garb: 'linen',
     trim: 'gold',
-    skin: 'skinLight',
     hair: 'hairGrey',
-    // Bone antlers.
-    headwear: 'cloth',
-    eyes: 'frost',
-    heapHead: 'hairGrey',
+    headwear: 'linen',
+    legs: 'stone',
   },
 });

@@ -30,6 +30,9 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   grave: ['#b4c49a', '#86a070', '#5a7450', '#384a32'],
   // The Barrow Host's ghosts and soul fire (spec 0131), theirs alone.
   spectre: ['#e4fff2', '#a4e4cc', '#569c8c', '#28504e'],
+  // The Frostborn (spec 0139), theirs alone: snow fur, and the blue skin of those the frost has taken.
+  snow: ['#ffffff', '#dbe6f0', '#a4b8cc', '#64788e'],
+  skinFrost: ['#b4d8ec', '#7aa8ca', '#4a7298'],
   // The Elves' leaf green, theirs alone.
   sylvan: ['#a8dc7a', '#62a548', '#3a7038', '#1f4428'],
   // The Deepforge Dwarves' brass, theirs alone (spec 0112).

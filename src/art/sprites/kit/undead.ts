@@ -10,21 +10,30 @@
  * frame size, ground line and timings as the humanoid kit. The side's colour is always one cloth: the
  * sash, the cape or the hood.
  */
-import { anim, at, frame } from '../build';
+import { at, frame } from '../build';
 import { SPRITE_RAMPS } from '../ramps';
-import type {
-  SpriteAnim,
-  SpriteDef,
-  SpriteFrame,
-  SpriteKey,
-  SpritePart,
-  SpritePlacement,
-  SpriteRole,
-} from '../types';
+import type { SpriteDef, SpriteKey, SpritePart, SpritePlacement } from '../types';
 import { FACTION_KIT, factionOf, SIGNATURE_PARTS } from './factions';
 import { Ink, scatter, type Pt, type Tones } from './ink';
+import {
+  add,
+  ANCHOR,
+  ARROW,
+  BOLT,
+  FLOOR,
+  H,
+  joint,
+  jointAnims,
+  lerp,
+  SLASH,
+  W,
+  weaponAt,
+  type Beat,
+  type Hold,
+  type Pose,
+  type Rig,
+} from './joints';
 import { FACES, GEAR, type Face, type Gear } from './undeadHeads';
-import { bowPart, curvedPart, weaponPart, type CurvedKind, type WeaponKind } from './weapons';
 
 export type UndeadBody = 'skeleton' | 'ghost' | 'rot';
 export type UndeadWeapon =
@@ -96,12 +105,6 @@ export interface UndeadUnit {
   };
 }
 
-const W = 88;
-const H = 74;
-/** The lowest drawn row; the outline sits under it, on the ground line. */
-const FLOOR = 70;
-const ANCHOR = { x: 26, y: 72 } as const;
-
 const BONE: Tones = ['k', 'l', 'm'];
 const FAR_BONE: Tones = ['l', 'm', 'n'];
 const FLESH: Tones = ['1', '2', '3'];
@@ -147,38 +150,6 @@ function keysOf(k: UndeadUnit): Record<string, SpriteKey> {
     '=': hollow,
   };
 }
-
-interface Pose {
-  /** Body shift, and how far the hips sink. */
-  readonly dx?: number;
-  readonly sink?: number;
-  /** Shoulders ahead of the hips. */
-  readonly lean?: number;
-  readonly head?: Pt;
-  /** Near and far foot from where they stand. */
-  readonly near?: Pt;
-  readonly far?: Pt;
-  /** The weapon hand and the other hand, from between the shoulders. */
-  readonly main: Pt;
-  readonly off?: Pt;
-  readonly angle: number;
-  readonly offAngle?: number;
-  readonly drawn?: boolean;
-  /** Where the hanging cloth is in its sway, and how hard it streams behind. */
-  readonly wave?: number;
-  readonly flow?: number;
-  readonly fx?: readonly SpritePlacement[];
-  readonly gone?: number;
-}
-
-interface Hold {
-  readonly main: Pt;
-  readonly off?: Pt;
-  readonly angle: number;
-  readonly offAngle?: number;
-  readonly drawn?: boolean;
-}
-type Beat = 'rest' | 'up' | 'fwd' | 'strike';
 
 const REAPER: Record<Beat, Hold> = {
   rest: { main: [9, 9], angle: 6 },
@@ -249,41 +220,6 @@ const HOLDS: Record<UndeadWeapon, Record<Beat, Hold>> = {
 /** Held in both hands: the other hand closes on the haft this far below the first. */
 const TWO_HANDS: Partial<Record<UndeadWeapon, number>> = { scythe: 9, greatscythe: 9, gsword: 5 };
 
-/** Weapons repeat their angles across frames and units, so each turn is drawn once. */
-const turned = new Map<string, { part: SpritePart; grip: Pt }>();
-function weaponAt(
-  kind: CurvedKind | WeaponKind | 'bow',
-  angle: number,
-  draw: Pt | null,
-): { part: SpritePart; grip: Pt } {
-  const id = `${kind}@${angle}${draw ? `:${draw.join(',')}` : ''}`;
-  let w = turned.get(id);
-  if (!w) {
-    w =
-      kind === 'bow'
-        ? bowPart(34, angle, id, draw)
-        : kind === 'scythe' || kind === 'greatscythe' || kind === 'sickle' || kind === 'skullstaff'
-          ? curvedPart(kind, angle, id)
-          : weaponPart(kind, angle, id);
-    turned.set(id, w);
-  }
-  return w;
-}
-
-/** The elbow or knee of a two-bone limb; `side` picks which way it bends. */
-function joint(a: Pt, b: Pt, upper: number, lower: number, side: 1 | -1): Pt {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const d = Math.max(0.01, Math.hypot(dx, dy));
-  const reach = Math.min(d, upper + lower - 0.01);
-  const along = (upper * upper - lower * lower + reach * reach) / (2 * reach);
-  const out = Math.sqrt(Math.max(0, upper * upper - along * along)) * side;
-  return [a[0] + (dx / d) * along - (dy / d) * out, a[1] + (dy / d) * along + (dx / d) * out];
-}
-
-const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
-const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
-
 const SHIELD = [
   '...xxxxx...',
   '..xwwwwxx..',
@@ -329,9 +265,6 @@ const BEARD = [
   '...GHI....',
   '....H.....',
 ];
-const BOLT = ['..a..', '.aba.', 'abWba', '.aba.', '..a..'];
-const SLASH = ['WW....', '..WW..', '...WW.', '....WW', '....WW', '....WW', '...WW.', '..WW..', 'WW....'];
-const ARROW = ['..........k.', 'mk.kkkkkkkkk', '..........k.'];
 const HEAP = [
   '............kkkkk.........',
   '......k....kkkkkkl..k.....',
@@ -823,209 +756,41 @@ class Drawer {
   }
 }
 
-function animsFor(k: UndeadUnit, d: Drawer): Record<SpriteRole, SpriteAnim> {
-  const holds = HOLDS[k.weapon];
-  const hold = (b: Beat): Hold =>
-    b === 'rest' && k.restAngle !== undefined ? { ...holds.rest, angle: k.restAngle } : holds[b];
-  const pose = (b: Beat, p: Partial<Pose> = {}): SpritePlacement[] => d.draw({ ...hold(b), ...p });
-  const hover = k.body === 'ghost' || k.floats === true;
-  const rest = pose('rest');
+/** The arc of a blow lands just past the weapon's reach. */
+const REACH: Partial<Record<UndeadWeapon, number>> = { claws: 53, sickle: 58, sickles: 58, spear: 79 };
+
+function rigOf(k: UndeadUnit, d: Drawer): Rig {
+  const rest = { ...HOLDS[k.weapon].rest, ...(k.restAngle !== undefined ? { angle: k.restAngle } : {}) };
   const wide = { near: [-3, 0], far: [3, 0] } as const;
   const lunge = { near: [-6, 0], far: [6, 0] } as const;
-  const crouch: Partial<Pose> = { sink: 2, ...wide };
-
-  const idle = hover
-    ? [0, 1, 2, 3, 4, 5].map((i) =>
-        frame(
-          i === 0 ? rest : pose('rest', { sink: [0, -1, -2, -2, -2, -1][i] as number, wave: i * 1.05 }),
-          3,
-        ),
-      )
-    : [
-        frame(rest, 3),
-        frame(pose('rest', { wave: 0.8 }), 2),
-        frame(pose('rest', { sink: 1, wave: 1.6, head: [0, 0] }), 3),
-        frame(pose('rest', { sink: 1, wave: 2.4, head: [1, 0] }), 3),
-        frame(pose('rest', { sink: 1, wave: 1.6 }), 2),
-        frame(pose('rest', { wave: 0.8 }), 2),
-      ];
-
-  // Eight steps: each foot planted and drawn back for half the cycle, lifted and swung for the rest.
-  const step = (phase: number): Pt => {
-    const t = (phase % 8) / 8;
-    return t < 0.5 ? [8 - t * 32, 0] : [-8 + (t - 0.5) * 32, -Math.sin((t - 0.5) * Math.PI * 2) * 6];
-  };
-  const run = Array.from({ length: 8 }, (_, i): SpriteFrame => {
-    const [nx, ny] = step(i);
-    const [fx, fy] = step(i + 4);
-    const swing = Math.sin((i / 8) * Math.PI * 2);
-    return frame(
-      pose('rest', {
-        dx: 1,
-        lean: hover ? 5 : 3,
-        sink: hover ? -1 + Math.round(swing) : i % 4 === 1 ? 2 : i % 4 === 3 ? 0 : 1,
-        near: [nx + 3, ny],
-        far: [fx - 3, fy],
-        wave: i * 0.79,
-        flow: hover ? 3 : 2.5,
-        main: add(hold('rest').main, [Math.round(-swing), 0]),
-        ...(TWO_HANDS[k.weapon] === undefined && k.offhand === undefined
-          ? { off: add(hold('rest').off ?? [-5, 13], [Math.round(swing * 3), -Math.round(Math.abs(swing))]) }
-          : {}),
-      }),
-    );
-  });
-
-  // The arc of the blow lands just past the weapon's reach.
-  const reach: Partial<Record<UndeadWeapon, number>> = { claws: 53, sickle: 58, sickles: 58, spear: 79 };
-  const slash = [at('slash', reach[k.weapon] ?? 68, 46)];
-  const shot = [at('arrow', 58, 40)];
-  const bolt = (x: number, y: number): SpritePlacement[] => [at('bolt', x, y)];
-  const attack: SpriteFrame[] =
-    k.style === 'shoot'
-      ? [
-          frame(rest),
-          frame(pose('up', { ...wide })),
-          frame(pose('fwd', { ...crouch }), 2),
-          frame(pose('fwd', { ...crouch, lean: -1, head: [0, 0] }), 2),
-          frame(pose('strike', { ...crouch, lean: -1, fx: shot }), 2),
-          frame(pose('strike', { ...crouch, lean: -1 })),
-          frame(pose('up', { ...wide })),
-          frame(rest, 2),
-        ]
-      : k.style === 'spell'
+  return {
+    holds: { ...HOLDS[k.weapon], rest },
+    style: k.style,
+    hover: k.body === 'ghost' || k.floats === true,
+    armBusy: TWO_HANDS[k.weapon] !== undefined || k.offhand !== undefined,
+    shield: k.offhand === 'shield',
+    slashX: REACH[k.weapon] ?? 68,
+    draw: (p) => d.draw(p),
+    fall: (reel, pose) => {
+      const heap = k.body === 'rot' ? at('corpse', 12, FLOOR - 5) : at('heap', 12, FLOOR - 8);
+      return k.body === 'ghost'
         ? [
-            frame(rest),
-            frame(pose('up', { lean: -1, wave: 1 })),
-            frame(pose('up', { lean: -2, wave: 2, fx: bolt(37, 6) }), 2),
-            frame(pose('fwd', { ...wide, dx: 1, lean: 2, flow: 1 })),
-            frame(pose('strike', { ...lunge, dx: 2, sink: 1, lean: 3, flow: 1.5, fx: bolt(68, 40) }), 2),
-            frame(pose('strike', { ...lunge, dx: 2, sink: 1, lean: 3 })),
-            frame(pose('fwd', { ...wide, dx: 1 })),
-            frame(rest, 2),
+            frame(d.draw({ ...rest, ...reel }, true)),
+            frame(pose('up', { ...reel, sink: -2, wave: 1, gone: 0.15 }), 2),
+            frame(pose('up', { ...reel, sink: -4, wave: 2, gone: 0.4 }), 2),
+            frame([at('rags', 14, FLOOR - 4), ...pose('up', { ...reel, sink: -6, wave: 3, gone: 0.7 })], 2),
+            frame([...d.dropped(), at('rags', 14, FLOOR - 4), at('bolt', 24, 48), at('bolt', 31, 38)], 2),
+            frame([...d.dropped(), at('rags', 14, FLOOR - 4)], 6),
           ]
         : [
-            frame(rest),
-            frame(pose('up', { ...crouch, dx: -1, lean: -1 })),
-            frame(pose('up', { ...wide, dx: -2, lean: -3, head: [-1, 0], wave: 1 }), 2),
-            frame(pose('fwd', { ...wide, dx: 1, lean: 3, flow: 1.5 })),
-            frame(pose('strike', { ...lunge, dx: 3, sink: 3, lean: 4, flow: 2, fx: slash }), 2),
-            frame(pose('strike', { ...lunge, dx: 2, sink: 3, lean: 4, flow: 1 }), 2),
-            frame(pose('rest', { ...crouch, dx: 1, lean: 1 })),
-            frame(rest, 2),
+            frame(d.draw({ ...rest, ...reel }, true)),
+            frame(d.draw({ ...rest, ...reel, ...wide, sink: 4, head: [-3, 2] }, true)),
+            frame(d.draw({ ...rest, ...lunge, sink: 9, lean: 2, head: [2, 3] }, true), 2),
+            frame([heap, ...d.draw({ ...rest, ...lunge, sink: 13, lean: 4, head: [4, 6] }, true)], 2),
+            frame([...d.dropped(), { ...heap, y: heap.y - 1 }]),
+            frame([...d.dropped(), heap], 6),
           ];
-
-  // Soul fire gathers and rises, then leaves with the blow or the spell.
-  const rise = (n: number): SpritePlacement[] =>
-    [4, 11, 46].map((x, i) => at('bolt', x, 60 - n * 7 - (i % 2) * 6));
-  const cast: SpriteFrame[] = [
-    frame(pose('rest', crouch)),
-    frame(pose('up', { ...wide, wave: 1, fx: rise(0) })),
-    frame(pose('up', { ...wide, sink: -1, wave: 2, fx: rise(1) })),
-    frame(pose('up', { ...wide, sink: -1, wave: 3, head: [0, -1], fx: rise(2) }), 2),
-    frame(
-      pose(k.style === 'spell' ? 'up' : 'strike', {
-        ...(k.style === 'spell' ? wide : lunge),
-        sink: k.style === 'spell' ? -1 : 2,
-        lean: k.style === 'spell' ? 0 : 3,
-        wave: 4,
-        fx: [...rise(3), ...(k.style === 'melee' ? slash : k.style === 'shoot' ? shot : bolt(37, 6))],
-      }),
-      2,
-    ),
-    frame(pose(k.style === 'spell' ? 'fwd' : 'strike', { ...wide, lean: 1, wave: 5, fx: rise(4) }), 2),
-    frame(pose('rest', { ...crouch, wave: 1 })),
-    frame(rest, 2),
-  ];
-
-  const shield = k.offhand === 'shield';
-  const brace = (p: Partial<Pose>): SpritePlacement[] =>
-    shield ? pose('rest', { ...p, off: [7, 4] }) : pose('fwd', p);
-  const guard = [
-    frame(pose('rest', crouch)),
-    frame(brace({ ...crouch, dx: -1 })),
-    frame(brace({ ...crouch, dx: -2, lean: -1 }), 2),
-    frame(brace({ ...crouch, dx: -3, lean: -2 }), 2),
-    frame(brace({ ...crouch, dx: -2, lean: -1 }), 2),
-    frame(pose('rest', crouch)),
-  ];
-
-  const reel: Partial<Pose> = { dx: -2, lean: -3, head: [-2, 1] };
-  const heap = k.body === 'rot' ? at('corpse', 12, FLOOR - 5) : at('heap', 12, FLOOR - 8);
-  const fall: SpriteFrame[] =
-    k.body === 'ghost'
-      ? [
-          frame(d.draw({ ...hold('rest'), ...reel }, true)),
-          frame(pose('up', { ...reel, sink: -2, wave: 1, gone: 0.15 }), 2),
-          frame(pose('up', { ...reel, sink: -4, wave: 2, gone: 0.4 }), 2),
-          frame([at('rags', 14, FLOOR - 4), ...pose('up', { ...reel, sink: -6, wave: 3, gone: 0.7 })], 2),
-          frame([...d.dropped(), at('rags', 14, FLOOR - 4), at('bolt', 24, 48), at('bolt', 31, 38)], 2),
-          frame([...d.dropped(), at('rags', 14, FLOOR - 4)], 6),
-        ]
-      : [
-          frame(d.draw({ ...hold('rest'), ...reel }, true)),
-          frame(d.draw({ ...hold('rest'), ...reel, ...wide, sink: 4, head: [-3, 2] }, true)),
-          frame(d.draw({ ...hold('rest'), ...lunge, sink: 9, lean: 2, head: [2, 3] }, true), 2),
-          frame([heap, ...d.draw({ ...hold('rest'), ...lunge, sink: 13, lean: 4, head: [4, 6] }, true)], 2),
-          frame([...d.dropped(), { ...heap, y: heap.y - 1 }]),
-          frame([...d.dropped(), heap], 6),
-        ];
-
-  return {
-    idle: anim(idle, true),
-    run: anim(run, true),
-    attack: anim(attack, false, 4),
-    cast: anim(cast, false, 4),
-    hit: anim(
-      [
-        frame(pose('rest', reel), 1, true),
-        frame(pose('rest', reel)),
-        frame(pose('rest', { ...crouch, dx: -2, lean: -2, head: [-1, 0] }), 2),
-        frame(pose('rest', { ...crouch, dx: -1, lean: -1 })),
-        frame(pose('rest', { dx: -1 })),
-        frame(rest),
-      ],
-      false,
-    ),
-    guard: anim(guard, false),
-    death: anim(fall, false),
-    dodge: anim(
-      [
-        frame(pose('rest', crouch)),
-        frame(pose('rest', { ...crouch, dx: -2, lean: -2 })),
-        frame(pose('rest', { dx: -4, sink: -2, near: [2, -4], far: [-1, -3], lean: -2, flow: -1 })),
-        frame(pose('rest', { ...crouch, dx: -3 })),
-        frame(pose('rest', { ...crouch, dx: -1 })),
-        frame(rest),
-      ],
-      false,
-    ),
-    victory: anim(
-      [
-        frame(rest),
-        frame(pose('rest', crouch)),
-        frame(pose('up', { wave: 1 }), 2),
-        frame(pose('up', { sink: -1, head: [0, -1], wave: 2 }), 2),
-        frame(pose('up', { wave: 3 }), 2),
-        frame(pose('up', { sink: -1, head: [0, -1], wave: 4 }), 3),
-      ],
-      false,
-    ),
-    stunned: anim(
-      (
-        [
-          [0, 1, 1],
-          [-1, 0, 2],
-          [-1, -1, 1],
-          [0, 0, 2],
-          [1, 1, 1],
-          [1, 0, 2],
-        ] as const
-      ).map(([dx, hx, hy], i) =>
-        frame(pose('rest', { ...crouch, dx, lean: hx, head: [hx, hy], wave: i }), 3),
-      ),
-      true,
-    ),
+    },
   };
 }
 
@@ -1036,7 +801,7 @@ export function undead(k: UndeadUnit): SpriteDef {
   const draw = (): Pick<SpriteDef, 'parts' | 'anims'> => {
     if (!drawn) {
       const drawer = new Drawer(k);
-      const anims = animsFor(k, drawer);
+      const anims = jointAnims(rigOf(k, drawer));
       drawn = { anims, parts: [...drawer.parts.values()] };
     }
     return drawn;

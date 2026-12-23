@@ -1,40 +1,26 @@
-/** Sea Wolf Jarl (northmen): a whale-bone crown, long white hair and beard, mail under a dark bull-seal pelt, a harpoon. */
-import { humanoid } from '../kit/humanoid';
+/** Sea Wolf Jarl (the Frostborn): a walrus skull for a helm, a whale's ribs on his back, a long grey beard, a barbed trident. */
+import { frostborn } from '../kit/frostborn';
 
-export const seaWolfJarl = humanoid({
+export const seaWolfJarl = frostborn({
   unit: 'sea_wolf_jarl',
-  build: 'light',
-  weapon: 'spear',
-  back: 'pelt',
+  body: 'warrior',
+  weapon: 'trident',
   style: 'throw',
-  head: `
-    .e.e.e.e.e...
-    .efefefefeg..
-    .fffffffffg..
-    hhhhhhhhhhhi.
-    hhkllllllllh.
-    hhkllmmmmll..
-    hikklllolloll
-    hikllllllllll
-    hihhhhhhhhhl.
-    hihhhihhhhhh.
-    hihhhihhhhhh.
-    .jhhihhhhhh..
-    ..jhhihhhh...
-    ...jhhihh....
-    ....jjii.....
-  `,
+  face: 'man',
+  beard: 'long',
+  gear: 'walrus',
+  chest: 'mail',
+  team: 'kilt',
+  back: 'cloak',
+  bulk: 2,
+  tall: 1,
+  trinkets: ['ribs', 'rope'],
   colours: {
+    fur: 'horseDark',
     armour: 'darkSteel',
-    legs: 'leather',
-    feet: 'leather',
-    // A dark bull-seal pelt.
-    garb: 'horseDark',
     trim: 'gold',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    // Whale bone.
+    hair: 'stone',
     headwear: 'linen',
-    heapHead: 'hairGrey',
+    litEyes: true,
   },
 });

@@ -1,37 +1,24 @@
-/** Whaler (northmen): an iron cap, a full black beard, a tusk necklace, a pale seal pelt and a harpoon. */
-import { humanoid } from '../kit/humanoid';
+/** Whaler (the Frostborn): a barrel of a man in a knitted hat with a bobble, a huge black beard, a string of teeth, a barbed harpoon and its line. */
+import { frostborn } from '../kit/frostborn';
 
-export const whaler = humanoid({
+export const whaler = frostborn({
   unit: 'whaler',
-  build: 'light',
-  weapon: 'spear',
-  back: 'pelt',
+  body: 'warrior',
+  weapon: 'harpoon',
   style: 'throw',
-  head: `
-    ....eeeeee...
-    ..eeffffffg..
-    .efffffffffg.
-    .ggggggggggg.
-    hhkllllllllh.
-    hhkllmmmmll..
-    hikklllolloll
-    hikllllllllll
-    hihhhhhhhhhl.
-    .ihhhhhhhhhh.
-    ..WhWhWhWhh..
-    ...jhhihhh...
-    .....jji.....
-  `,
+  face: 'man',
+  beard: 'bushy',
+  gear: 'woolhat',
+  chest: 'leather',
+  team: 'kilt',
+  back: 'pelt',
+  bulk: 3,
+  trinkets: ['rope', 'teeth'],
   colours: {
-    armour: 'darkSteel',
-    legs: 'leather',
-    feet: 'leather',
-    // A pale harp-seal pelt.
-    garb: 'horseGrey',
-    trim: 'darkSteel',
-    skin: 'skinTan',
+    fur: 'stone',
+    armour: 'umber',
+    trim: 'steel',
     hair: 'hairDark',
-    headwear: 'darkSteel',
-    heapHead: 'darkSteel',
+    skin: 'skinTan',
   },
 });

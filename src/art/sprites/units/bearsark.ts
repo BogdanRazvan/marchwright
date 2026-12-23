@@ -1,38 +1,23 @@
-/** Bearsark (northmen): a wild red mane and forked beard, bare chested under a bear pelt, two hand axes. */
-import { humanoid } from '../kit/humanoid';
+/** Bearsark (the Frostborn): a brown bear's head for a hood, a red forked beard, bare chested, two hand axes. */
+import { frostborn } from '../kit/frostborn';
 
-export const bearsark = humanoid({
+export const bearsark = frostborn({
   unit: 'bearsark',
-  build: 'light',
+  body: 'warrior',
   weapon: 'axe',
   offhand: 'axe',
-  back: 'pelt',
   style: 'melee',
-  head: `
-    .h.hh.hh.h...
-    hhhhhhhhhhih.
-    .hhhhhhhhhhih
-    hhhkkkkkkhhi.
-    hhkllllllkhh.
-    .hkllmmmmll..
-    hikklllolloll
-    hikllllllllll
-    .ihhhhhhhhhl.
-    ..ihhh.hhhh..
-    ..jhh...hhi..
-    ..jh.....hi..
-    ...j.....j...
-  `,
+  face: 'man',
+  beard: 'forked',
+  gear: 'bearhead',
+  chest: 'bare',
+  team: 'kilt',
+  back: 'cloak',
+  bulk: 1,
   colours: {
-    // Bare chested: the torso in skin.
-    armour: 'skinLight',
-    legs: 'leather',
-    feet: 'leather',
-    // A brown bear pelt.
-    garb: 'umber',
-    trim: 'darkSteel',
-    skin: 'skinLight',
+    fur: 'umber',
+    armour: 'leather',
+    trim: 'gold',
     hair: 'rust',
-    heapHead: 'rust',
   },
 });

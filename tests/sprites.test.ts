@@ -29,8 +29,8 @@ describe('sprite ramps (spec 0026)', () => {
     // the Living Library's vellum (spec 0124) 180; the Hourglass Monks' ochre (spec 0125) 184; the Dreamwalkers'
     // mauve and moon (spec 0126) 191; the Chess Court's ivory and ebony (spec 0127) 199;
     // the Bramble Pact's six ramps and The Unlit's six (specs 0128 and 0129) 247;
-    // the Barrow Host's ghost light (spec 0131) 251
-    expect(n).toBeLessThan(255);
+    // the Barrow Host's ghost light (spec 0131) 251; the Frostborn's snow and blue skin (spec 0139) 258
+    expect(n).toBeLessThan(262);
   });
 
   it('build the team ramps around the team colours', () => {

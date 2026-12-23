@@ -1,36 +1,24 @@
-/** Valkyrie (northmen): a winged steel helm, long golden hair, white wings, a spear and a round shield. */
-import { humanoid } from '../kit/humanoid';
+/** Valkyrie (the Frostborn): a winged helm, golden hair loose in the wind, great white wings, a spear and a painted shield. */
+import { frostborn } from '../kit/frostborn';
 
-export const valkyrie = humanoid({
+export const valkyrie = frostborn({
   unit: 'valkyrie',
-  build: 'light',
+  body: 'maiden',
   weapon: 'spear',
-  offhand: 'shield_round',
-  back: 'wings',
+  offhand: 'shield',
   style: 'melee',
-  head: `
-    n...........n
-    nn..eeeee..nn
-    .neeffffffgn.
-    .efffffffffg.
-    .ggggggggggg.
-    hhkllllllllhh
-    hhkllmmmmllhh
-    hikklllollolh
-    hikllllllllli
-    hih.kllmmll.i
-    hih..kllll..i
-    hih.........i
-  `,
+  face: 'woman',
+  hair: 'flowing',
+  gear: 'winghelm',
+  chest: 'mail',
+  team: 'kilt',
+  back: 'wings',
+  tall: 1,
   colours: {
+    fur: 'snow',
     armour: 'darkSteel',
-    legs: 'leather',
-    feet: 'leather',
-    garb: 'white',
     trim: 'steel',
-    skin: 'skinLight',
     hair: 'hairBlond',
     headwear: 'steel',
-    heapHead: 'white',
   },
 });

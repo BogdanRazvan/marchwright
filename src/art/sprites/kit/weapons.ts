@@ -445,7 +445,19 @@ export function handCannonPart(
 }
 
 /** Weapons cut from curves instead of straight pieces: the reaper's blades and the dead's staff. */
-export type CurvedKind = 'scythe' | 'greatscythe' | 'sickle' | 'skullstaff';
+export type CurvedKind =
+  | 'scythe'
+  | 'greatscythe'
+  | 'sickle'
+  | 'skullstaff'
+  // The Frostborn's (spec 0139).
+  | 'harpoon'
+  | 'trident'
+  | 'iceaxe'
+  | 'icestaff'
+  | 'kingstaff'
+  | 'runestaff'
+  | 'gnarlstaff';
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -477,15 +489,114 @@ const sickle: Shape = (t, s) => {
   return haft(t, s, -3, 5);
 };
 
+/** How far (t, s) is from the line between two points on the weapon. */
+const near = (t: number, s: number, t0: number, s0: number, t1: number, s1: number): number => {
+  const [dt, ds] = [t1 - t0, s1 - s0];
+  const k = Math.max(0, Math.min(1, ((t - t0) * dt + (s - s0) * ds) / (dt * dt + ds * ds)));
+  return Math.hypot(t - t0 - dt * k, s - s0 - ds * k);
+};
+
+/** A whaler's harpoon: one long iron tooth with two barbs, its line lashed below the head. */
+const harpoon: Shape = (t, s) => {
+  if (t >= 27 && t <= 37 && Math.abs(s) <= (t > 33 ? 0.6 : 1)) return s < 0 ? 's' : 't';
+  for (const side of [-1, 1]) if (near(t, s, 35, 0, 29.5, side * 3.6) < 0.75) return side < 0 ? 's' : 'u';
+  if (t > 19 && t < 25 && Math.abs(s) <= 1.3) return Math.floor(t) % 2 ? 'W' : 'z';
+  return haft(t, s, -14, 27);
+};
+
+/** The Sea Wolf's: three barbed tines. */
+const trident: Shape = (t, s) => {
+  if (t >= 24 && t <= 26 && Math.abs(s) <= 5.6) return t > 25 ? 'G' : 'H';
+  for (const [at, tip] of [
+    [-5, 33],
+    [0, 36],
+    [5, 33],
+  ] as const) {
+    if (t >= 25 && t <= tip && Math.abs(s - at) <= (t > tip - 3 ? 0.6 : 1)) return s < at ? 's' : 't';
+    if (near(t, s, tip - 1, at, tip - 5, at + (at > 0 ? 2.4 : -2.4)) < 0.7) return 'u';
+  }
+  if (t > 16 && t < 21 && Math.abs(s) <= 1.3) return Math.floor(t) % 2 ? 'W' : 'z';
+  return haft(t, s, -14, 24);
+};
+
+/** A greataxe whose blade is one slab of clear ice, with a spike of it behind. */
+const iceaxe: Shape = (t, s) => {
+  const d = Math.abs(t - 20);
+  const edge = 11 - (d * d) / 14;
+  if (s >= 1 && s <= edge && d <= 2.5 + s * 0.75) {
+    if (s > edge - 1.4) return 'W';
+    const facet = (t - 20) * 0.6 + s;
+    return facet < 3.4 ? 'c' : facet < 6.6 ? 'b' : 'a';
+  }
+  if (s < -0.5 && s >= -7 && d <= (7 + s) * 0.55) return t > 20 ? 'a' : 'b';
+  if (t > 27 && t < 33 && Math.abs(s) <= (33 - t) * 0.35) return s < 0 ? 'a' : 'b';
+  return haft(t, s, -13, 28);
+};
+
+/** Ice crystals grown out of a staff's head: [foot, sideways, tip, sideways, half width]. */
+const crystals =
+  (top: number, all: readonly (readonly [number, number, number, number, number])[]): Shape =>
+  (t, s) => {
+    for (const [t0, s0, t1, s1, half] of all) {
+      const len = Math.hypot(t1 - t0, s1 - s0);
+      const along = ((t - t0) * (t1 - t0) + (s - s0) * (s1 - s0)) / len;
+      const off = ((s - s0) * (t1 - t0) - (t - t0) * (s1 - s0)) / len;
+      if (along < 0 || along > len) continue;
+      // Widest a third of the way up, then drawn out to a point.
+      const w =
+        along < len * 0.35 ? half * (0.55 + (along / len) * 1.3) : (half * (len - along)) / (len * 0.65);
+      if (Math.abs(off) <= Math.max(0.5, w)) return off < -w * 0.25 ? 'W' : off < w * 0.35 ? 'a' : 'b';
+    }
+    return haft(t, s, -14, top);
+  };
+
+/** A bough of old wood that ends in a fork, a rune stone hung in it. */
+const gnarl: Shape = (t, s) => {
+  const bend = Math.sin(t * 0.35) * 1.3;
+  if (t >= -14 && t <= 22 && Math.abs(s - bend) <= 1.2) return s < bend ? 'w' : 'x';
+  for (const [t0, s0, t1, s1] of [
+    [21, 1, 27, -5],
+    [27, -5, 33, -3],
+    [21, 1, 26, 6],
+    [26, 6, 32, 5],
+    [26, 6, 28, 9],
+  ] as const)
+    if (near(t, s, t0, s0, t1, s1) < 1) return s < (s0 + s1) / 2 ? 'w' : 'x';
+  if (Math.hypot(t - 27, s - 0.7) <= 2.6) return Math.hypot(t - 27.5, s) < 1.2 ? 'W' : s < 1 ? 'a' : 'b';
+  return '';
+};
+
 const SHAPE: Record<CurvedKind, Shape> = {
+  harpoon,
+  trident,
+  iceaxe,
+  icestaff: crystals(24, [
+    [22, 0, 36, 0, 2.8],
+    [22, -1, 29, -5, 1.5],
+    [22, 1, 30, 5, 1.5],
+  ]),
+  kingstaff: crystals(22, [
+    [19, 0, 36, 0, 4],
+    [20, -1, 32, -6, 2.2],
+    [20, 1, 31, 7, 2.2],
+    [20, -1, 23, -8, 1.5],
+    [20, 1, 22, 8, 1.5],
+  ]),
+  runestaff: (t, s) => haft(t, s, -14, 24),
+  gnarlstaff: gnarl,
   scythe: scythe(27, 17, 5),
   greatscythe: scythe(30, 22, 7),
   sickle,
   skullstaff: (t, s) => haft(t, s, -14, 24),
 };
 
+export const isCurved = (kind: string): kind is CurvedKind => kind in SHAPE;
+
 /** The skull on a staff stands upright whatever the staff's angle, its sockets alight. */
 const STAFF_SKULL = ['.kkkk.', 'kkkkkl', 'kKokKo', 'loolol', '.lkkm.', '.mlm..'];
+
+/** A standing stone in small, a rune cut through it and lit; upright like the skull. */
+const RUNE_STONE = ['..556..', '.55566.', '.5a66a7', '55a6a67', '55aa667', '55a6a67', '.5a66a7', '.66677.'];
 
 /** A curved weapon turned to `angle`, sampled pixel by pixel so its edge stays clean at any turn. */
 export function curvedPart(
@@ -504,10 +615,11 @@ export function curvedPart(
       if (ch) put(px, x, y, ch);
     }
   }
-  if (kind === 'skullstaff') {
+  const head = kind === 'skullstaff' ? STAFF_SKULL : kind === 'runestaff' ? RUNE_STONE : null;
+  if (head) {
     const cx = Math.round(sin * 26) - 3;
     const cy = Math.round(-cos * 26) - 3;
-    STAFF_SKULL.forEach((row, y) =>
+    head.forEach((row, y) =>
       [...row].forEach((ch, x) => {
         if (ch !== '.') put(px, cx + x, cy + y, ch);
       }),

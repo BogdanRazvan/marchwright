@@ -1,37 +1,26 @@
-/** Brynhild (northmen): a gold crowned winged helm, silver hair, spread white wings, frost lit spear and shield. */
-import { humanoid } from '../kit/humanoid';
+/** Brynhild (the Frostborn): a gold crown of ice and wings, silver hair, wings wider than she is tall, gold mail, a frost lit spear and a sun shield. */
+import { frostborn } from '../kit/frostborn';
 
-export const brynhild = humanoid({
+export const brynhild = frostborn({
   unit: 'brynhild',
-  build: 'light',
+  body: 'maiden',
   weapon: 'spear',
-  offhand: 'shield_round',
-  back: 'wings',
+  offhand: 'shield',
   style: 'melee',
-  head: `
-    n...n.n.n...n
-    nn..eeeee..nn
-    nneeffffffgnn
-    .efffffffffg.
-    .gggogggoggg.
-    hhkllllllllhh
-    hhkllmmmmllhh
-    hikklllollolh
-    hikllllllllli
-    hih.kllmmll.i
-    hih..kllll..i
-    hih.........i
-    .i..........i
-  `,
+  face: 'woman',
+  hair: 'flowing',
+  gear: 'wingcrown',
+  chest: 'mail',
+  team: 'kilt',
+  back: 'greatwings',
+  tall: 1,
   colours: {
-    armour: 'frost',
-    legs: 'steel',
-    feet: 'steel',
-    garb: 'white',
+    fur: 'snow',
+    armour: 'gold',
     trim: 'gold',
-    skin: 'skinLight',
     hair: 'hairGrey',
     headwear: 'gold',
-    heapHead: 'white',
+    blade: 'frost',
+    litEyes: true,
   },
 });

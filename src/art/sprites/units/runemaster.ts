@@ -1,38 +1,25 @@
-/** Runemaster (northmen): a grey hood, frost-lit eyes and a forked brown beard, a slate robe under a grey pelt, a rune staff. */
-import { humanoid } from '../kit/humanoid';
+/** Runemaster (the Frostborn): a deep cowl edged in silver, a raven on his shoulder, rune stones in the air around him, a rune staff. */
+import { frostborn } from '../kit/frostborn';
 
-export const runemaster = humanoid({
+export const runemaster = frostborn({
   unit: 'runemaster',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'pelt',
+  body: 'seer',
+  weapon: 'runestaff',
   style: 'spell',
-  head: `
-    ....eeeeee...
-    ..eeffffffg..
-    .efffffffffg.
-    .effkkkkkkfg.
-    effkllllllkg.
-    efkllKKmKKl..
-    efkklllolloll
-    efkllllllllll
-    effhhhhhhhhl.
-    .ffhhhhhhhhh.
-    ..fhhh.hhhh..
-    ...hh...hh...
-    ...h.....h...
-  `,
+  face: 'man',
+  beard: 'forked',
+  gear: 'cowl',
+  chest: 'robe',
+  team: 'kilt',
+  back: 'cloak',
+  trinkets: ['raven', 'stones', 'stole'],
   colours: {
+    fur: 'horseGrey',
     armour: 'darkSteel',
-    legs: 'darkSteel',
-    feet: 'leather',
-    // A grey wolf pelt.
-    garb: 'stone',
     trim: 'steel',
-    skin: 'skinLight',
     hair: 'hairBrown',
     headwear: 'hairDark',
-    eyes: 'frost',
-    heapHead: 'hairDark',
+    legs: 'stone',
+    litEyes: true,
   },
 });

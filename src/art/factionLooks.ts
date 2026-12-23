@@ -81,7 +81,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   northmen: {
     signature: 'Fur, iron and frost',
     wears:
-      'Fur pelts over leather and dark mail, braids and beards, hand axes, greataxes and round shields. Frost blue lives in their magic, not their cloth.',
+      'Shaggy fur mantles over bare chests, leather and dark mail, braids and beards, beast heads and horned helms, axes, harpoons and round shields (spec 0139). The frost takes more of them with each star: rime, then blue skin and ice growing from the shoulders.',
     marks: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
       { label: 'a hand axe', test: (k) => k.weapon === 'axe' || k.offhand === 'axe' },

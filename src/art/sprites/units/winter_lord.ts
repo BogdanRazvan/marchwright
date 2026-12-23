@@ -1,36 +1,29 @@
-/** Winter Lord (northmen): a circlet of rime on pale braids, a forked frost beard, rimed mail under an ice blue cloak, a staff and a book of winter runes. */
-import { humanoid } from '../kit/humanoid';
+/** Winter Lord (the Frostborn): blue skinned, a ring of ice grown from his brow, a forked white beard, a dark robe frozen at the hem, a staff and a book of winter runes. */
+import { frostborn } from '../kit/frostborn';
 
-export const winterLord = humanoid({
+export const winterLord = frostborn({
   unit: 'winter_lord',
-  build: 'light',
-  weapon: 'staff',
+  body: 'seer',
+  weapon: 'icestaff',
   offhand: 'book',
-  back: 'pelt',
   style: 'spell',
-  head: `
-    ............
-    ..nnnnnnnnn.
-    .hhhhhhhhhhh
-    .hkllllllkhh
-    hhkllmmmmlhh
-    hhkllolloolh
-    hhkllllllllh
-    hihhh.hhhhih
-    hi.hh..hhh.i
-    hi.hh..hhh.i
-    .i.hh..hh..i
-    ...hh..hh...
-  `,
+  face: 'man',
+  hair: 'old',
+  beard: 'forked',
+  gear: 'icecrown',
+  chest: 'robe',
+  team: 'robe',
+  back: 'cloak',
+  ice: 2,
+  tall: 1,
   colours: {
+    fur: 'snow',
     armour: 'darkSteel',
-    legs: 'leather',
-    feet: 'leather',
-    garb: 'frost',
-    trim: 'frost',
-    skin: 'skinLight',
+    trim: 'steel',
     hair: 'hairGrey',
-    headwear: 'frost',
-    heapHead: 'white',
+    skin: 'skinFrost',
+    headwear: 'steel',
+    legs: 'stone',
+    litEyes: true,
   },
 });

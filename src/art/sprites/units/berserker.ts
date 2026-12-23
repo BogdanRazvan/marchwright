@@ -1,39 +1,27 @@
-/** Berserker (northmen): a red mohawk, braided beard and blue war paint, bare chested under a grey wolf pelt, two hand axes. */
-import { humanoid } from '../kit/humanoid';
+/** Berserker (the Frostborn): a red mohawk, blue war paint on bare skin, bent for the charge, two hand axes and more on his back. */
+import { frostborn } from '../kit/frostborn';
 
-export const berserker = humanoid({
+export const berserker = frostborn({
   unit: 'berserker',
-  build: 'light',
+  body: 'warrior',
   weapon: 'axe',
   offhand: 'axe',
-  back: 'pelt',
   style: 'melee',
-  head: `
-    .....hhhh....
-    ....hhhhhi...
-    ....hhhhhi...
-    ..kkkhhhhkk..
-    .kkllllllllk.
-    .kllnnnnnnl..
-    .kklllolloll.
-    .kkllllllllll
-    ..khhhhhhhhl.
-    ..ihhhihhhh..
-    ...jhhihhhi..
-    ....jhhihh...
-    .....jjii....
-  `,
+  face: 'man',
+  hair: 'mohawk',
+  beard: 'bushy',
+  chest: 'bare',
+  team: 'kilt',
+  back: 'pelt',
+  bulk: 1,
+  stoop: 4,
+  paint: 'stripes',
+  trinkets: ['axes', 'teeth'],
   colours: {
-    armour: 'skinTan',
-    legs: 'leather',
-    feet: 'leather',
-    // A grey wolf pelt.
-    garb: 'stone',
+    fur: 'stone',
+    armour: 'leather',
     trim: 'darkSteel',
-    skin: 'skinTan',
     hair: 'rust',
-    // War paint across the eyes.
-    headwear: 'frost',
-    heapHead: 'rust',
+    skin: 'skinTan',
   },
 });

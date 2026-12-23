@@ -1,36 +1,24 @@
-/** Ice Priest (northmen): long grey hair and a long frosted beard, a pale robe under a white fox pelt, a staff of frozen wood. */
-import { humanoid } from '../kit/humanoid';
+/** Ice Priest (the Frostborn): a tall white hood lined in the side's colour, a frosted beard, a snow robe, a staff of ice crystals. */
+import { frostborn } from '../kit/frostborn';
 
-export const icePriest = humanoid({
+export const icePriest = frostborn({
   unit: 'ice_priest',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'pelt',
+  body: 'seer',
+  weapon: 'icestaff',
   style: 'spell',
-  head: `
-    ...hhhhhh...
-    ..hhhhhhhhh.
-    .hhkkkkkkhhh
-    .hkllllllkhh
-    hhkllmmmmlhh
-    hhkllolloolh
-    hhkllllllllh
-    hihhhhhhhhih
-    hi.hhhhhhh.i
-    hi.hhhhhhh.i
-    .i..hhhhh..i
-    ....hhhhh...
-    .....hhh....
-  `,
+  face: 'man',
+  beard: 'long',
+  gear: 'frosthood',
+  chest: 'robe',
+  team: 'kilt',
+  back: 'pelt',
+  trinkets: ['tooled'],
   colours: {
-    armour: 'frost',
-    legs: 'leather',
-    feet: 'leather',
-    garb: 'white',
+    fur: 'snow',
+    armour: 'snow',
     trim: 'frost',
-    skin: 'skinLight',
     hair: 'hairGrey',
-    headwear: 'frost',
-    heapHead: 'white',
+    headwear: 'snow',
+    legs: 'stone',
   },
 });

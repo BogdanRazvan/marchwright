@@ -1,41 +1,30 @@
-/** The Frost Jarl (northmen, act 3's boss): a horned crown of black iron, a white braided beard, frost-lit eyes, a white bear pelt and a greataxe. Twice a human's size. */
-import { humanoid } from '../kit/humanoid';
+/** The Frost Jarl (the Frostborn): act 3's boss, twice a human's size: blue skinned, black iron and mammoth tusks on his head, a ridge of ice, ice on his shoulders, a greataxe of ice. */
+import { frostborn } from '../kit/frostborn';
 
-export const frostJarl = humanoid({
+export const frostJarl = frostborn({
   unit: 'frost_jarl',
-  build: 'light',
-  weapon: 'axe2h',
-  back: 'pelt',
-  scale: 2,
+  body: 'warrior',
+  weapon: 'iceaxe',
   style: 'melee',
-  head: `
-    e...........e
-    ef..ssssss.fe
-    .fgsttttttsg.
-    ..ssssssssss.
-    hhhkllllllkh.
-    hhkllKKmKKl..
-    hikklllolloll
-    hikllllllllll
-    hihhhhhhhhhl.
-    hihhhi.hhhhh.
-    .jhhh...hhhh.
-    .jhh.....hh..
-    ..j.......j..
-  `,
+  face: 'man',
+  beard: 'braided',
+  gear: 'jarlhelm',
+  chest: 'mail',
+  team: 'kilt',
+  back: 'cloak',
+  bulk: 3,
+  stoop: 3,
+  tall: -3,
+  restAngle: 40,
+  ice: 3,
+  scale: 2,
   colours: {
-    // Dark mail under the pelt.
+    fur: 'snow',
     armour: 'darkSteel',
-    legs: 'leather',
-    feet: 'leather',
-    // A white bear pelt.
-    garb: 'white',
-    trim: 'frost',
-    skin: 'skinLight',
-    hair: 'white',
-    // Black iron horns.
+    trim: 'gold',
+    hair: 'hairGrey',
+    skin: 'skinFrost',
     headwear: 'darkSteel',
-    eyes: 'frost',
-    heapHead: 'darkSteel',
+    litEyes: true,
   },
 });

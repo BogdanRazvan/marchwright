@@ -193,12 +193,13 @@ export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
   sig_north_fur: part(
     'sig_north_fur',
     `
-    ...PQQQ.PPQQ.PPQQ....
-    ..PQQPQQPQPQPQPPQQ...
-    .PQQPQPQRQQPQQPPQRR..
-    .PQRPQRQQRQQPQQRQQRS.
-    ..QRRSRQRRQQRQRRQSS..
-    ....S..S...S..S......
+    ....PPQQ.PPQQ.PPQ....
+    ..PPPQQPPPQQPPPQQQR..
+    .PPQPPQQPPQPPQPQQRQR.
+    PPQRPPQRPPQRPQRPQRQRR
+    .QRSPQRSPQRSPQRSQRSR.
+    ..S..QRS.QRS.QRS.S...
+    ......S...S...S......
   `,
   ),
   // `=` is the hollow behind the ribs: dark in a skeleton, dim light in a ghost, raw flesh in a ghoul.

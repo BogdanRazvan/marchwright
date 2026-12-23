@@ -1,35 +1,25 @@
-/** Rune Carver (northmen): a shaved head and fair goatee, a stone-grey robe under a fur pelt, a rune staff. */
-import { humanoid } from '../kit/humanoid';
+/** Rune Carver (the Frostborn): a shaved head inked with runes, a leather apron, bent under a rune stone, a rune staff. */
+import { frostborn } from '../kit/frostborn';
 
-export const runeCarver = humanoid({
+export const runeCarver = frostborn({
   unit: 'rune_carver',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'pelt',
+  body: 'seer',
+  weapon: 'runestaff',
   style: 'spell',
-  head: `
-    ....kkkkkk...
-    ..kkkkkkkkl..
-    .kkllllllllk.
-    .klllllllllk.
-    kkllmmmmllll.
-    kklllllollll.
-    kklllllllllll
-    .kllllllllll.
-    ..lllhhhhll..
-    ...llhhhhl...
-    .....hhh.....
-    ......h......
-  `,
+  face: 'man',
+  beard: 'goatee',
+  chest: 'robe',
+  team: 'robe',
+  back: 'pelt',
+  stoop: 3,
+  tall: -1,
+  paint: 'runes',
+  trinkets: ['slab', 'apron'],
   colours: {
+    fur: 'umber',
     armour: 'stone',
-    legs: 'stone',
-    feet: 'leather',
-    // A brown fur pelt.
-    garb: 'umber',
     trim: 'darkSteel',
-    skin: 'skinLight',
     hair: 'hairBlond',
-    heapHead: 'hairBlond',
+    legs: 'stone',
   },
 });

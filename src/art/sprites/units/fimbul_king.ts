@@ -1,37 +1,29 @@
-/** Fimbul King (northmen): a crown of ice on wild white hair, a braided frost beard to his belt, an ice blue mantle, the winter staff. */
-import { humanoid } from '../kit/humanoid';
+/** Fimbul King (the Frostborn): a frost giant's blood: a glacier for a crown, a beard of icicles, ice on his shoulders, a great staff of ice. */
+import { frostborn } from '../kit/frostborn';
 
-export const fimbulKing = humanoid({
+export const fimbulKing = frostborn({
   unit: 'fimbul_king',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'pelt',
+  body: 'seer',
+  weapon: 'kingstaff',
   style: 'spell',
-  head: `
-    n..n.n.n..n.
-    nn.nnnnnnn.n
-    .nnnnnnnnnn.
-    hhhhhhhhhhhh
-    hhkllllllkhh
-    hhkllmmmmlhh
-    hhkllolloolh
-    hhhhhhhhhhhh
-    hihhhhhhhhih
-    hi.hhhhhhh.i
-    hi..hhhhh..i
-    .i..hhhhh..i
-    ....hhhhh...
-    .....hhh....
-  `,
+  face: 'man',
+  hair: 'old',
+  beard: 'icicles',
+  gear: 'spires',
+  chest: 'robe',
+  team: 'kilt',
+  back: 'cloak',
+  bulk: 2,
+  ice: 3,
+  trinkets: ['stole'],
   colours: {
-    armour: 'frost',
-    legs: 'leather',
-    feet: 'leather',
-    garb: 'frost',
-    trim: 'frost',
-    skin: 'skinLight',
+    fur: 'snow',
+    armour: 'darkSteel',
+    trim: 'gold',
     hair: 'hairGrey',
-    headwear: 'frost',
-    heapHead: 'frost',
+    skin: 'skinFrost',
+    headwear: 'gold',
+    legs: 'stone',
+    litEyes: true,
   },
 });

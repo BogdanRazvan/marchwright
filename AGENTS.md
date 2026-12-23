@@ -62,6 +62,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   enforces it.
 - The Barrow Host's sprites come from `undead()` (spec 0131, `src/art/sprites/kit/undead.ts`), not
   `humanoid()`: a `skeleton`, `ghost` or `rot` body posed from joints. A new Barrow unit uses it.
+- The Frostborn's (`northmen`) sprites come from `frostborn()` (spec 0139, `src/art/sprites/kit/frostborn.ts`):
+  a `warrior`, `maiden` or `seer` body. The pose and animation code both kits share is `kit/joints.ts`; a
+  new faction kit builds on it. No two units may share a body (`tests/spriteBodies.ts`).
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

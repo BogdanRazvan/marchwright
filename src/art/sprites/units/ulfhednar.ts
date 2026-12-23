@@ -1,40 +1,26 @@
-/** Ulfhednar (northmen): a horned iron cap, long dark hair and forked beard, frost-lit eyes, a leather jerkin under a black wolf pelt, a bearded greataxe. */
-import { humanoid } from '../kit/humanoid';
+/** Ulfhednar (the Frostborn): a dark wolf's head with burning eyes for a hood, crouched like the beast, throwing axes on his back, a greataxe. */
+import { frostborn } from '../kit/frostborn';
 
-export const ulfhednar = humanoid({
+export const ulfhednar = frostborn({
   unit: 'ulfhednar',
-  build: 'light',
+  body: 'warrior',
   weapon: 'axe2h',
-  back: 'pelt',
   style: 'melee',
-  head: `
-    e...........e
-    ef..ssssss.fe
-    .fgsttttttsg.
-    ..ssssssssss.
-    hhhkllllllkh.
-    hhkllKKmKKl..
-    hikklllolloll
-    hikllllllllll
-    hihhhhhhhhhl.
-    hihhhi.hhhhh.
-    .jhhh...hhhh.
-    .jhh.....hh..
-    ..j.......j..
-  `,
+  face: 'man',
+  beard: 'forked',
+  gear: 'wolfhead',
+  chest: 'bare',
+  team: 'kilt',
+  back: 'cloak',
+  bulk: 2,
+  stoop: 6,
+  paint: 'runes',
+  trinkets: ['axes', 'teeth'],
   colours: {
-    // A hardened leather jerkin.
+    fur: 'hairDark',
     armour: 'leather',
-    legs: 'leather',
-    feet: 'leather',
-    // A black wolf pelt.
-    garb: 'hairDark',
     trim: 'gold',
-    skin: 'skinLight',
     hair: 'hairDark',
-    // Bone horns on the cap.
-    headwear: 'linen',
-    eyes: 'frost',
-    heapHead: 'darkSteel',
+    litEyes: true,
   },
 });

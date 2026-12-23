@@ -5195,3 +5195,11 @@ units still move only in the Warband panel and before a fight. The count now rea
 The synergies are the same chips as in the fight's left column (your follow up, same day), and the
 Warband panel shows them too; the old rows with numbered boxes are gone.
 The units stand on squares where they are placed (your half, front row on top, then the bench's 8), not in a list of names.
+
+## Change: the Frostborn have their own bodies (spec 0139, 2026-12-24)
+
+Your ask: the Frostborn looked alike; give them what the Barrow Host got. All 19 are redrawn from joints with three bodies
+(warrior, maiden, seer) and a silhouette each: a bear's head, a wolf's head, a walrus skull, a sealskin hood, a stag's skull,
+spread wings. The frost takes more of them with each star: rime, then blue skin, then ice growing from the shoulders. The
+pose and animation code is now shared (`src/art/sprites/kit/joints.ts`), so a future faction only draws its body. Looks only,
+so no balance change.

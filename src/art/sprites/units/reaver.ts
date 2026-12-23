@@ -1,36 +1,26 @@
-/** Reaver (northmen): pale braids and a braided beard, rime on his mail, a white wolf pelt, axe and round shield. */
-import { humanoid } from '../kit/humanoid';
+/** Reaver (the Frostborn): a spectacle helm with a mail veil, a braided white beard, rime on his shoulder, a snow fur, axe and round shield. */
+import { frostborn } from '../kit/frostborn';
 
-export const reaver = humanoid({
+export const reaver = frostborn({
   unit: 'reaver',
-  build: 'light',
+  body: 'warrior',
   weapon: 'axe',
-  offhand: 'shield_round',
-  back: 'pelt',
+  offhand: 'shield',
   style: 'melee',
-  head: `
-    ...hhhhhhh...
-    ..hhhhhhhhhh.
-    .hhkkkkkkkhh.
-    hhkllllllllkh
-    hhkllmmmmllkh
-    hikklllolloih
-    hikllllllllih
-    hiihmmmmmmhih
-    hi.hhhhhhh.ih
-    hi..hhihh..ih
-    .i...hih...i.
-    .....hih.....
-  `,
+  face: 'man',
+  beard: 'braided',
+  gear: 'spectacle',
+  chest: 'mail',
+  team: 'kilt',
+  back: 'pelt',
+  bulk: 1,
+  ice: 1,
   colours: {
-    armour: 'frost',
-    legs: 'leather',
-    feet: 'leather',
-    garb: 'white',
-    trim: 'darkSteel',
-    skin: 'skinLight',
+    fur: 'snow',
+    armour: 'darkSteel',
+    trim: 'gold',
     hair: 'hairGrey',
-    headwear: 'darkSteel',
-    heapHead: 'white',
+    headwear: 'steel',
+    litEyes: true,
   },
 });

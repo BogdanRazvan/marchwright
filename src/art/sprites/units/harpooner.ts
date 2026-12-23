@@ -1,36 +1,24 @@
-/** Harpooner (northmen): black braids and stubble, a grey seal-skin pelt and a harpoon to throw. */
-import { humanoid } from '../kit/humanoid';
+/** Harpooner (the Frostborn): a sealskin parka with a thick fur hood, a barbed harpoon and its line coiled at the hip. */
+import { frostborn } from '../kit/frostborn';
 
-export const harpooner = humanoid({
+export const harpooner = frostborn({
   unit: 'harpooner',
-  build: 'light',
-  weapon: 'spear',
-  back: 'pelt',
+  body: 'warrior',
+  weapon: 'harpoon',
   style: 'throw',
-  head: `
-    ....hhhhhh...
-    ..hhhhhhhhi..
-    .hhhhhhhhhhi.
-    .hhkkkkkkkhi.
-    hhkllllllllh.
-    hikllmmmmll..
-    hikklllolloll
-    hikllllllllll
-    hiklmlmlmlml.
-    hi.lmmmmmml..
-    hi...........
-    ji...........
-    j............
-  `,
+  face: 'man',
+  beard: 'stubble',
+  gear: 'parka',
+  chest: 'leather',
+  team: 'tunic',
+  back: 'pelt',
+  trinkets: ['rope'],
+  tall: -1,
   colours: {
+    fur: 'linen',
     armour: 'leather',
-    legs: 'leather',
-    feet: 'leather',
-    // A grey seal pelt.
-    garb: 'stone',
     trim: 'darkSteel',
-    skin: 'skinLight',
     hair: 'hairDark',
-    heapHead: 'hairDark',
+    legs: 'umber',
   },
 });
