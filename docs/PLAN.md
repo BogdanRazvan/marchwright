@@ -5103,3 +5103,17 @@ Oath 19% / 10% → 17% / 9%, Runed Aegis 12% → 11%. 8v8 against the same cost 
 - `sim --runs 500`: 26.0% → 25.2% (band 25 to 40%). `evolutions`: even. `comps`: tanks still not rewarded.
 - `factions`: Vanguard 2+ 4.6% → 4.8%, 4+ 5.0% → 5.0%. Weak before and after: Barrow 3+ and 7+, Northmen 4.
 - `power`: 5 units beyond ±0.25, was 4. New by a hair: Mirror Saint −0.28, Lich +0.28, Archlich +0.27.
+
+## Change: Death Grip reaches him, the bone pile gets up (spec 0135, 2026-12-23)
+
+Testing the last five Barrow lines, each skill switched off in the same 8v8 fights, showed two that mostly failed. Death
+Grip now drags past anyone in the way (moved the enemy in 24 to 29% of casts, about 90% in the trial). Shambler, Ghoul
+and Ghast get up after 2s, and the pile takes 2 more hits: up after 5 / 9 / 16% of falls before, 37 / 51 / 56% in the trial.
+
+- `power`, against cost peers: Shambler −0.13 → +0.13, Ghoul −0.07 → +0.12, Ghast −0.01 → +0.19; Fallen Knight −0.06 →
+  +0.02, Death Knight −0.01 → −0.06, Dread Knight −0.11 → −0.02. All inside ±0.25.
+- Barrow in one mixed 9 unit tournament: 67 → 65% / 70 → 72% / 68 → 69% at 1★ / 2★ / 3★.
+- `sim`: seed 1, 500 runs 25.2% → 23.0%; four other seeds, 2,000 runs 29.2% → 27.7% (band 25 to 40%).
+- `factions`: Barrow 3+ 2.2% → 2.1%, 7+ 2.8% → 2.8%, both still WEAK (the known cost in spec 0132). `evolutions`: even.
+
+Open: Barrow Wight's two skills barely matter; a new passive is to be chosen.

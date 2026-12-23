@@ -11,7 +11,7 @@ const defOf = (r: BattleResult, uid: number): string | undefined =>
 
 describe('Reassemble', () => {
   it('the first death leaves a bone pile that stands up at 40% if nobody breaks it', () => {
-    // One slow, heavy striker: it fells the Shambler, then can't land 3 blows in 4 seconds.
+    // One slow, heavy striker: it fells the Shambler, then can't land 5 blows in 2 seconds.
     const r = battle(
       [setup('shambler', 3, 4, noMana)],
       [setup('t_striker', 3, 3, { bonus: { flat: { attackDamage: 5000, attackSpeed: -0.85 } } })],
@@ -109,6 +109,18 @@ describe('Death Grip', () => {
     expect(
       eventsOf(r, 'statusApplied').some((e) => e.uid === far && e.status === 'stun' && e.source === knight),
     ).toBe(true);
+  });
+
+  it('drags it past a full row in the way, to the free cell next to him', () => {
+    const row = Array.from({ length: 8 }, (_, x) => setup('t_dummy', x, 3, still));
+    const r = battle(
+      [setup('fallen_knight', 3, 6, { bonus: { flat: { maxMana: -85, moveSpeed: -100 } } })],
+      [...row, setup('t_archer', 3, 0)],
+    );
+    const far = eventsOf(r, 'unitSpawned').find((e) => e.def === 't_archer')!.uid;
+    const drag = eventsOf(r, 'unitMoved').find((e) => e.uid === far && e.forced)!;
+    expect(drag).toBeDefined();
+    expect(Math.max(Math.abs(drag.to.x - 3), Math.abs(drag.to.y - 6))).toBe(1);
   });
 });
 

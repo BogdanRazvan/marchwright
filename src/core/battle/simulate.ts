@@ -3647,6 +3647,7 @@ class Battle {
         return 0;
       }
       case 'pull':
+        if (e.over && this.haul(target, owner)) return 0;
         this.slide(target, owner, Math.round(atLevel(e.cells, owner.level)), true, true);
         return 0;
       case 'root':
@@ -3997,6 +3998,32 @@ class Battle {
       path.push(to);
     }
     if (to === from) return false;
+    this.shove(target, to, path, forced);
+    return true;
+  }
+
+  /**
+   * Death Grip (spec 0135): `mover` lands on the free cell next to `by` that is nearest to it, whoever stands
+   * between. False when it is held, already next to him, or no such cell is free; never over the siege wall.
+   */
+  haul(mover: Unit, by: Unit): boolean {
+    if (!mover.alive || mover.stats.moveSpeed <= 0 || cheb(mover.cell, by.cell) <= 1) return false;
+    let best: Cell | null = null;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const to = { x: by.cell.x + dx, y: by.cell.y + dy };
+        if (!inBounds(to.x, to.y) || this.grid.has(cellKey(to)) || this.blocked(to.x, to.y)) continue;
+        if (this.crossesWall(mover.cell, to)) continue;
+        if (!best || cheb(to, mover.cell) < cheb(best, mover.cell)) best = to;
+      }
+    if (!best) return false;
+    this.shove(mover, best, [best], true);
+    return true;
+  }
+
+  /** Put `target` on `to` at once, having entered the cells of `path` on the way. */
+  shove(target: Unit, to: Cell, path: readonly Cell[], forced: boolean): void {
+    const from = target.cell;
     this.grid.delete(cellKey(from));
     target.cell = to;
     this.grid.set(cellKey(to), target);
@@ -4016,7 +4043,6 @@ class Battle {
     this.updateCover(target);
     this.moved(target, arrive);
     this.entered(target, path);
-    return true;
   }
 
   /**

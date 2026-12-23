@@ -125,8 +125,8 @@ export default defineCharacter({
       description:
         'The first time he dies each fight, he becomes a bone pile. He [heal:gets up with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit the pile {reassemble.hits} times first.',
       reassemble: {
-        hits: 3,
-        sec: 4,
+        hits: 5,
+        sec: 2,
         hpPct: 40,
         look: 'pile',
       },

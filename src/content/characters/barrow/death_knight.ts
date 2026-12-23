@@ -87,7 +87,7 @@ export default defineCharacter({
       id: 'death_grip_death_knight',
       name: 'Death Grip',
       description:
-        'Drags the farthest enemy to him, deals [dmg:{0.1} damage] to it and [stun:stuns it for {0.2}s].',
+        'Drags the farthest enemy to him, past anyone in the way. It takes [dmg:{0.1} damage] and is [stun:stunned for {0.2}s].',
       steps: [
         {
           target: {
@@ -98,6 +98,7 @@ export default defineCharacter({
             {
               type: 'pull',
               cells: 8,
+              over: true,
             },
             {
               type: 'damage',

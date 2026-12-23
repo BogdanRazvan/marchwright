@@ -339,8 +339,9 @@ export type Effect =
   /**
    * Drag the target up to `cells` cells straight toward the owner, through free cells, stopping at the
    * first one taken (the Harpooner's harpoon, spec 0039). A bleeding target bleeds for each cell.
+   * `over` (Death Grip, spec 0135): past whoever is in the way, onto the free cell next to the owner nearest to it.
    */
-  | { readonly type: 'pull'; readonly cells: Scalar }
+  | { readonly type: 'pull'; readonly cells: Scalar; readonly over?: boolean }
   /**
    * Carve `count` runes on the free cells nearest the target, the side facing the owner first (the
    * Rune Carver, spec 0040). An enemy that steps onto one (on foot, pushed or dragged across) takes
