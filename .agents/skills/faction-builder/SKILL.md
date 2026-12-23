@@ -60,3 +60,18 @@ every tier says `ok`. If you change a band, change it in `budgetBand` and here t
   (src/art/look3d.ts), and units: commons in `src/content/units.ts` and evolutions via
   `src/content/evolutions.ts`.
 - Check the Factions tab of the library (`L`) shows the rule and ladder as intended.
+
+## 5. Give it its own bodies
+
+A faction must read at a glance with its colours and weapons ignored. Worked examples: the Barrow
+Host (spec 0131, `kit/undead.ts`) and the Frostborn (spec 0139, `kit/frostborn.ts`).
+
+- Write its own kit, `src/art/sprites/kit/<faction>.ts`, on `kit/joints.ts` (poses and all
+  animations) and `kit/ink.ts` (drawing). Don't dress the shared `humanoid()` in new colours.
+- Pick 2 or 3 body types, and one idea that grows with the stars (the Frostborn turn to ice).
+- Each unit gets its own silhouette: headgear, stance, bulk, something on its back. A new hat or
+  colour on the same body is not enough.
+- The side's colour is one large cloth. Furs and cloth need 3 or 4 tones; pure white looks flat.
+- Add a test that calls `sameBodies` (`tests/spriteBodies.ts`) on the faction's units.
+- Look at idle, run, attack, cast and death of every unit, then at a real fight in the testing
+  area. Check nothing covers the face or is cut off at the frame's edge.
