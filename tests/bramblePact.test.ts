@@ -87,7 +87,9 @@ describe('the Bramble Archer line', () => {
   it('basic attacks bleed the target', () => {
     const r = fight([setup('bramble_archer', 3, 5, quiet)], [dummy(3, 2)]);
     expect(
-      eventsOf(r, 'statusApplied').some((e) => e.uid === uidOf(r, 't_dummy', 'enemy') && e.status === 'bleed'),
+      eventsOf(r, 'statusApplied').some(
+        (e) => e.uid === uidOf(r, 't_dummy', 'enemy') && e.status === 'bleed',
+      ),
     ).toBe(true);
   });
 
@@ -104,10 +106,7 @@ describe('the Bramble Archer line', () => {
 
 describe('the Briar Crone line', () => {
   it('Briar Grasp roots every enemy around its target', () => {
-    const r = fight(
-      [setup('briar_crone', 3, 5, mana)],
-      [dummy(3, 2), dummy(4, 2), dummy(0, 0)],
-    );
+    const r = fight([setup('briar_crone', 3, 5, mana)], [dummy(3, 2), dummy(4, 2), dummy(0, 0)]);
     const cast = casts(r, 'briar_crone')[0]!;
     const rooted = eventsOf(r, 'statusApplied').filter(
       (e) => e.status === 'root' && e.tick === cast.tick && e.uid !== uidOf(r, 'briar_crone'),
@@ -133,7 +132,9 @@ describe('the Bramble Stalker line', () => {
     const target = uidOf(r, 't_dummy', 'enemy');
     const me = uidOf(r, 'bramble_stalker');
     expect(
-      eventsOf(r, 'statusApplied').some((e) => e.uid === target && e.status === 'bleed' && e.tick === cast.tick),
+      eventsOf(r, 'statusApplied').some(
+        (e) => e.uid === target && e.status === 'bleed' && e.tick === cast.tick,
+      ),
     ).toBe(true);
     expect(eventsOf(r, 'heal').some((e) => e.target === me && e.tick >= cast.tick)).toBe(true);
   });
@@ -141,10 +142,7 @@ describe('the Bramble Stalker line', () => {
 
 describe('the Thorncaller line', () => {
   it('Thorn Storm bleeds every enemy around its target', () => {
-    const r = fight(
-      [setup('thorncaller', 3, 5, mana)],
-      [dummy(3, 2), dummy(4, 2), dummy(0, 0)],
-    );
+    const r = fight([setup('thorncaller', 3, 5, mana)], [dummy(3, 2), dummy(4, 2), dummy(0, 0)]);
     const cast = casts(r, 'thorncaller')[0]!;
     const bled = eventsOf(r, 'statusApplied').filter(
       (e) => e.status === 'bleed' && e.tick === cast.tick && e.uid !== uidOf(r, 'thorncaller'),
@@ -170,9 +168,7 @@ describe('the Bramble Heart line', () => {
     const me = uidOf(r, 'bramble_heart');
     expect(eventsOf(r, 'shield').some((e) => e.target === me && e.tick === cast.tick)).toBe(true);
     expect(
-      eventsOf(r, 'statusApplied').some(
-        (e) => e.status === 'root' && e.tick === cast.tick && e.uid !== me,
-      ),
+      eventsOf(r, 'statusApplied').some((e) => e.status === 'root' && e.tick === cast.tick && e.uid !== me),
     ).toBe(true);
   });
 
@@ -183,5 +179,16 @@ describe('the Bramble Heart line', () => {
       (e) => e.source === me && e.status === 'bleed' && e.tick > 0,
     );
     expect(new Set(bled.map((e) => e.uid)).size).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('life steal', () => {
+  it('heals the Bramble Stalker from her blows', () => {
+    const r = fight(
+      [setup('bramble_stalker', 3, 3, { bonus: { flat: { maxMana: 100000 } } })],
+      [setup('t_striker', 3, 2, still)],
+    );
+    const me = uidOf(r, 'bramble_stalker');
+    expect(eventsOf(r, 'heal').some((e) => e.source === me && e.target === me)).toBe(true);
   });
 });

@@ -5116,4 +5116,12 @@ and Ghast get up after 2s, and the pile takes 2 more hits: up after 5 / 9 / 16% 
 - `sim`: seed 1, 500 runs 25.2% → 23.0%; four other seeds, 2,000 runs 29.2% → 27.7% (band 25 to 40%).
 - `factions`: Barrow 3+ 2.2% → 2.1%, 7+ 2.8% → 2.8%, both still WEAK (the known cost in spec 0132). `evolutions`: even.
 
-Open: Barrow Wight's two skills barely matter; a new passive is to be chosen.
+## Change: Stolen Strength for the Barrow Wight line (spec 0136, 2026-12-23)
+
+Your pick. The attack damage Chill Touch takes becomes his until combat ends, in place of Drain. Chill Touch weakens
+by 30% (was 20%), costs 40 mana (was 70) and hits half as hard; about 6% less health.
+
+- Worth in mixed 8v8, 1,500 fights a star, before the health cut: passive about 1 / 1 / 0 → 1.7 / 3.7 / 2.6 points, skill 1 / 4 / 1 → 6.1 / 6.8 / 5.4.
+- `power`, against cost peers: −0.08 / −0.12 / −0.05 → +0.20 / +0.17 / +0.16 (limit 0.25).
+- `sim`, the same four seeds, 2,000 runs: 27.7% → 26.4% (band 25 to 40%). `evolutions`: even.
+- `factions`: Barrow 3+ 2.1% → 2.5%, 7+ 2.8% → 2.6%, both still WEAK (the known cost in spec 0132).

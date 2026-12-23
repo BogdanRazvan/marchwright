@@ -3397,7 +3397,13 @@ class Battle {
         return 0;
       }
       case 'buff':
-        this.applyBuff(owner, target, e.buff);
+        if (
+          owner.def.passive?.stolenStrength &&
+          target.team !== owner.team &&
+          e.buff.stats?.pct?.attackDamage
+        )
+          this.stealStrength(owner, target, e.buff);
+        else this.applyBuff(owner, target, e.buff);
         return 0;
       case 'ailment': {
         if (!target.alive) return 0;
@@ -4407,6 +4413,26 @@ class Battle {
         untilTick: until,
         source: owner.uid,
       });
+  }
+
+  /** Weakens `target` and gives `owner` the attack damage it lost (spec 0136, Stolen Strength). */
+  stealStrength(owner: Unit, target: Unit, spec: BuffSpec): void {
+    if (!target.alive) return;
+    // Already weakened by this: lift it first, so a renewed theft takes the full amount again.
+    const old = spec.stacking === 'refresh' ? target.statuses.find((s) => s.id === spec.id) : undefined;
+    if (old) {
+      this.removeStatus(target, old);
+      this.recompute(target);
+    }
+    const before = target.stats.attackDamage;
+    this.applyBuff(owner, target, spec);
+    const taken = before - target.stats.attackDamage;
+    if (taken <= 0) return;
+    this.applyBuff(owner, owner, {
+      id: 'stolen_strength',
+      stacking: 'stack',
+      stats: { flat: { attackDamage: taken } },
+    });
   }
 
   /**

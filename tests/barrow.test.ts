@@ -111,14 +111,6 @@ describe('skeleton strength (spec 0132)', () => {
   });
 });
 
-describe('Drain', () => {
-  it('heals the Wight from his blows', () => {
-    const r = battle([setup('barrow_wight', 3, 4, noMana)], [setup('t_striker', 3, 3, still)]);
-    const me = uidOf(r, 'barrow_wight');
-    expect(eventsOf(r, 'heal').some((e) => e.source === me && e.target === me)).toBe(true);
-  });
-});
-
 describe('Grave Robber', () => {
   it("Dig's text names the same limit Grave Robber keeps", () => {
     const limits = ['gravedigger', 'bone_collector', 'ossuary_keeper'].map((id) => {

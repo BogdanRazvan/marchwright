@@ -78,6 +78,7 @@ export function passiveMoments(p: PassiveDef): readonly Moment[] {
     else if (p.onShieldBreak) out.push({ kind: 'guard', label: 'shield breaks' });
     else if (p.hoard) out.push(TRIGGER_MOMENT.onEggHatch);
     else if (p.wolf) out.push(TRIGGER_MOMENT.onTransform);
+    else if (p.stolenStrength) out.push(TRIGGER_MOMENT.onCast);
     else if (p.overflowShieldSec !== undefined) out.push({ kind: 'cast', label: 'on healing' });
     else if (p.dreamer?.vsSleepersPct !== undefined) out.push(TRIGGER_MOMENT.onAttackHit);
     else if (p.piece?.promotePct !== undefined) out.push({ kind: 'nearby', label: 'enemy back row' });

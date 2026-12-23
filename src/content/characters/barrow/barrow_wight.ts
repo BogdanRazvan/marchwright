@@ -49,7 +49,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 750, // health
+    maxHp: 700, // health
     armor: 12, // reduces physical damage (basic attacks, bleed)
     magicResist: 15, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -57,8 +57,8 @@ export default defineCharacter({
     attackDamage: 68, // per basic attack
     attackSpeed: 0.9, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
-    maxMana: 70, // casts its ability when mana is full (0: no active ability)
-    startingMana: 0, // mana at the start of a battle
+    maxMana: 40, // casts its ability when mana is full (0: no active ability)
+    startingMana: 20, // mana at the start of a battle
   },
   abilities: {
     cast: {
@@ -70,14 +70,14 @@ export default defineCharacter({
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 90 } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 45 } },
             {
               type: 'buff',
               buff: {
                 id: 'chill_touch',
                 durationSec: 3,
                 stacking: 'refresh',
-                stats: { pct: { attackDamage: -20 } },
+                stats: { pct: { attackDamage: -30 } },
               },
             },
           ],
@@ -85,12 +85,12 @@ export default defineCharacter({
       ],
     },
     passive: {
-      id: 'drain',
-      name: 'Drain',
-      role: 'Feeds on the living: heals from every blow.',
+      id: 'stolen_strength',
+      name: 'Stolen Strength',
+      role: 'The stronger his victim, the harder he strikes.',
       description:
-        'His attacks [heal:heal him for {stats.flat.lifeSteal}%] of the damage they deal, or twice as much against enemies under half health.',
-      stats: { flat: { lifeSteal: 15 } },
+        'The attack damage his Chill Touch takes from an enemy [buff:becomes his] until combat ends. The stronger the enemy, the more he gains.',
+      stolenStrength: true,
     },
   },
   upgrade: ['grave_wight'],

@@ -124,6 +124,27 @@ describe('Death Grip', () => {
   });
 });
 
+describe('Stolen Strength', () => {
+  it('takes the attack damage Chill Touch removes, and keeps it until combat ends', () => {
+    const r = battle(
+      [setup('barrow_wight', 3, 4, { bonus: { flat: { maxHp: 50000, maxMana: -30 } } })],
+      [setup('t_striker', 3, 3, { bonus: { flat: { maxHp: 50000, attackDamage: 150 } } })],
+    );
+    const me = uidOf(r, 'barrow_wight');
+    const foe = uidOf(r, 't_striker', 'enemy');
+    const ad = (uid: number) => r.statLog.filter((s) => s.uid === uid).map((s) => s.stats.attackDamage);
+    const start = { me: ad(me)[0]!, foe: ad(foe)[0]! };
+    const thefts = eventsOf(r, 'statusApplied').filter((e) => e.uid === me && e.status === 'stolen_strength');
+    expect(thefts.length).toBeGreaterThan(1);
+    expect(thefts.every((e) => e.untilTick === null)).toBe(true);
+    const loss = start.foe * 0.3;
+    expect(Math.min(...ad(foe))).toBeCloseTo(start.foe - loss);
+    // Every theft adds the full loss, a renewed one too, and none of it runs out.
+    expect(Math.max(...ad(me))).toBeCloseTo(start.me + loss * thefts.length);
+    expect(ad(me).at(-1)).toBeCloseTo(start.me + loss * thefts.length);
+  });
+});
+
 describe('Ethereal and Wail', () => {
   it('starts beside the farthest enemy, untouchable', () => {
     const r = battle(
@@ -201,7 +222,7 @@ describe('Raise Champion', () => {
 
   // Casts often, with a dummy that never dies in front of him.
   const caster = setup('necromancer', 3, 6, {
-    bonus: { flat: { startingMana: 90, maxMana: -60, moveSpeed: -100 } },
+    bonus: { flat: { startingMana: 90, maxMana: -30, moveSpeed: -100 } },
   });
   const raisedBy = (r: BattleResult) => {
     const me = uidOf(r, 'necromancer');

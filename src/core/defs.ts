@@ -143,6 +143,11 @@ export interface PassiveDef {
    * percent of its health dies at once. Never bosses or statues.
    */
   readonly shatterBelowPct?: number;
+  /**
+   * Stolen Strength (spec 0136, the Barrow Wight): the attack damage its own weakening buffs take from an enemy
+   * is added to its own until the battle ends. Each theft counts apart.
+   */
+  readonly stolenStrength?: true;
   /** Noon (spec 0114, the Sun Priestess): healing she gives past full health becomes a shield for this long. */
   readonly overflowShieldSec?: number;
   /**

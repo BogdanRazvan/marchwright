@@ -17,7 +17,8 @@ describe('passive tag', () => {
   it('covers passives with their own rule, special stats, and neither', () => {
     expect(labels('shambler')).toEqual(['on death']);
     expect(labels('oathsworn')).toEqual(['guards allies']);
-    expect(labels('barrow_wight')).toEqual(['on hit']);
+    expect(labels('barrow_wight')).toEqual(['on cast']);
+    expect(labels('bramble_stalker')).toEqual(['on hit']);
     expect(labels('iron_shogun')).toEqual(['on block', 'as health falls']);
     expect(labels('dwarf_cannon')).toEqual(['always on']);
   });

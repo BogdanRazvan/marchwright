@@ -27,7 +27,7 @@ const skills = units.flatMap((u) => {
 describe('skill text', () => {
   it('never says a negative number of "less"', () => {
     for (const s of skills) expect(plainSkill(s.line), s.who).not.toMatch(/-\d[\d.]*% less/);
-    expect(skills.find((s) => s.who === 'barrow_wight chill_touch')?.line).toContain('20% less damage');
+    expect(skills.find((s) => s.who === 'barrow_wight chill_touch')?.line).toContain('30% less damage');
   });
 
   it('gives the full damage against a target under half health, not a percentage on top', () => {
