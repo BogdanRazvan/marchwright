@@ -25,15 +25,23 @@ Write for a player who has never seen the unit.
    - **A change of state.** Not "and is untouchable", but "and becomes untouchable".
    - **The final number.** Not "or 100% more", but "or 320 magic damage". For damage under half
      health, use the token `{0.0.lowHpAmount}`.
+   - **Damage over time as damage, not stacks.** Not "2 frost", but "40 frost/s": use the token
+     `{path.totalDps}` (damage a second times stacks). Or give both: "2 burns of 22%/s". Only
+     stacks that deal no damage may be a bare count.
+   - **What happens, not the skill's name as a verb.** Not "Harpoons the farthest enemy", but
+     "Throws a harpoon at the farthest enemy".
+   - **What an object does when it goes off.** Not "the rest hit enemies", but "the runes
+     explode and hit enemies next to them".
 3. Each text stands alone. If two skills share a limit, both state it. If a text can't reach the
    number, add it to that skill's data, with a test that the two match.
 4. Say "20% less damage", not "-20% damage": `{-path}` drops the minus.
 5. Update every star of the line, and check that each reads right with its own numbers.
 6. Skill texts are at most 150 characters once numbers are filled in. Cut words, not facts.
 7. Never "they" for one character: use he, she or the name.
+8. Show any text with `[kind:words]` marks through `MarkedText`, or the player sees the raw code.
 
 Show the user the old and new text with the numbers filled in. Then run
-`npx vitest run tests/skillText.test.ts tests/content.test.ts`.
+`npx vitest run tests/skillText.test.ts tests/traitText.test.ts tests/content.test.ts`.
 
 Any change to a unit, item or faction text makes the saved even matches outdated. Run
 `npm run match-model` once, after the last wording change.
