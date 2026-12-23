@@ -13,6 +13,7 @@ import { atLevel } from './scalar';
  *   {ailment.frost.cap}  an element's rule from config (spec 0055): cap, durationSec,
  *              perStack.attackSpeed, perStack.moveSpeed (shown without the minus), movingMult, chilledAt
  *   {0.0.lowHpAmount}  a damage effect's full amount against a target under half health (lowHpBonusPct added, a share to the whole percent)
+ *   {0.0.totalDps}  an ailment effect's damage a second for all the stacks it adds (2 stacks of 20 -> 40)
  *
  * Shorthands (leading numbers): on an ability `{s}` = steps.s and `{s.e}` = steps.s.effects.e;
  * on an item or trait threshold `{t}` = triggers.t, `{t.s}` = triggers.t.steps.s and
@@ -174,6 +175,10 @@ function resolvePath(root: unknown, path: string, o?: TextOpts): unknown {
     const rec = cur as Record<string, unknown>;
     if (seg === 'stacks' && isEffect(cur) && cur.type === 'ailment' && cur.stacks === undefined) {
       cur = 1;
+      continue;
+    }
+    if (seg === 'totalDps' && o && isEffect(cur) && cur.type === 'ailment') {
+      cur = scaleAmount(cur.dps, atLevel(cur.stacks ?? 1, o.level), o.level);
       continue;
     }
     // An ailment effect also answers with its element's rule (spec 0055): {0.1.durationSec}, {0.1.cap}.

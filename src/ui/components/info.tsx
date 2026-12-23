@@ -417,7 +417,9 @@ function TraitNote({ id, count }: { id: TraitId; count: number }) {
       {t.thresholds.map((th, i) => (
         <div key={th.count} className={`threshold small ${level === i ? 'active' : ''}`}>
           <b>({thresholdLabel(th)})</b>{' '}
-          {describe(th.description, th, 'triggers', { level: 1, ailments: ctx.config.ailments })}
+          <MarkedText
+            line={describe(th.description, th, 'triggers', { level: 1, ailments: ctx.config.ailments })}
+          />
         </div>
       ))}
     </div>
@@ -598,10 +600,12 @@ export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number })
         return (
           <div key={th.count} className={`threshold ${active ? 'active' : ''}`}>
             <b>({thresholdLabel(th)})</b>{' '}
-            {describe(th.description, th, 'triggers', {
-              level: 1,
-              ailments: ctx.config.ailments,
-            })}
+            <MarkedText
+              line={describe(th.description, th, 'triggers', {
+                level: 1,
+                ailments: ctx.config.ailments,
+              })}
+            />
             {mods.length > 0 && <span className="dim"> {mods.join(', ')}</span>}
             <span className="dim small">
               {' '}

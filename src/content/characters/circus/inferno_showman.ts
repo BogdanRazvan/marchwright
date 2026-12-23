@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'fire_breath_inferno_showman',
       name: 'Fire Breath',
       description:
-        'Breathes fire in a line for [magic:{0.0}], [burn:{0.1.stacks} burn stacks] and a [stun:push]. Enemies next to him burn too. At death, [burn:burns] pass to nearby enemies.',
+        'Breathes fire in a line for [magic:{0.0}], [burn:{0.1.stacks} burns of {0.1.dps.pct.value}%/s] and a [stun:push]. Enemies next to him burn too. At death, [burn:burns] pass to nearby enemies.',
       steps: [
         {
           target: {

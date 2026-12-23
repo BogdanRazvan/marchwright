@@ -90,7 +90,7 @@ export default defineCharacter({
       id: 'fire_breath',
       name: 'Fire Breath',
       description:
-        'Breathes fire in a line for [magic:{0.0}] and [burn:{0.1.stacks} burn stacks]. When a burning enemy dies, its [burn:burns] pass to enemies next to it.',
+        'Breathes fire in a line for [magic:{0.0}] and [burn:{0.1.stacks} burns of {0.1.dps.pct.value}%/s]. When a burning enemy dies, its [burn:burns] pass to enemies next to it.',
       steps: [
         {
           target: {
