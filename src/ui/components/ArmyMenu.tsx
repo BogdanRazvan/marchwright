@@ -4,14 +4,14 @@ import { stars } from '../format';
 import { keyLabel, useKeys } from '../keys';
 import { useGame } from '../store';
 import { Icon } from './Icon';
-import { CarriedItems, TraitPanel, UnitPortrait, UnitTooltip } from './info';
+import { CarriedItems, TraitChips, UnitPortrait, UnitTooltip } from './info';
 import { Tip } from './Tip';
 import { WarbandNotes } from './WarbandNotes';
 
 /**
  * Your army and its synergies, dropped down from the team count in the run's status, so they can be read
  * from the map and inside every place (an inn, an event, a treasure). Read only: the map's Warband panel
- * and the board before a fight are where units move.
+ * and the board before a fight are where units move. The synergies are the fight's own chips.
  */
 export function ArmyMenu() {
   const { ctx, run, overlay, setOverlay } = useGame();
@@ -84,7 +84,7 @@ export function ArmyMenu() {
         <section className="army-drop plate" aria-label="Your army and synergies">
           <div className="army-traits">
             {traits.length > 0 ? (
-              <TraitPanel traits={traits} title="Synergies" />
+              <TraitChips traits={traits} label="Your synergies" side="player" named />
             ) : (
               <>
                 <div className="panel-title">Synergies</div>
