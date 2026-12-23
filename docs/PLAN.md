@@ -5169,3 +5169,9 @@ common prices, so `power` never showed how weak they were.
 - `power`, against cost peers: Harpooner +0.23, Whaler −0.03, Jarl +0.09 (limit 0.25; the last two now against rares).
 - `factions`: Northmen 2 / 4 / 6 at 5.3 / 3.9 / 5.0% → 5.3 / 4.2 / 4.6%, all ok (4 was WEAK). `evolutions`: even.
 - `sim`, about 2,000 runs on the same four seeds: 26.2% → 26.9% (band 25 to 40%).
+
+## Change: the Northmen are now The Frostborn (2026-12-23)
+
+Your pick: the old name said where they come from, not what they do. Only the text players see changed; the id, the files
+and older entries here keep `northmen`, so saved runs and saved fights still load. After a count or "Your", faction names now
+drop their "The" ("2 Frostborn on the board"), which also fixes The Barrow Host and the others.

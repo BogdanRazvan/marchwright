@@ -73,7 +73,7 @@ export function GainLoss({ result, empty }: { result: EventResult; empty?: strin
     );
   result.blessed?.forEach((b, i) => {
     const who = db.traits[b.who]?.name
-      ? `Your ${db.traits[b.who]?.name}`
+      ? `Your ${db.traits[b.who]?.name.replace(/^The /, '')}`
       : (db.units[b.who]?.name ?? 'Your unit');
     got.push(
       row(

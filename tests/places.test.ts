@@ -400,7 +400,7 @@ describe('encounters (AC-2.4)', () => {
 
   it('lets one join only with two of your board in its faction', () => {
     let s = meet('northmen_raiders', [board(1, 'squire', 3)]);
-    expect(err(s, { type: 'eventChoose', index: 3 })).toMatch(/Needs 2 Northmen/);
+    expect(err(s, { type: 'eventChoose', index: 3 })).toMatch(/Needs 2 Frostborn/);
     s = meet('northmen_raiders', [board(1, 'raider', 3), board(2, 'bearsark', 4)]);
     s = ok(s, { type: 'eventChoose', index: 3 });
     expect(s.units.filter((u) => u.def === 'raider')).toHaveLength(2);

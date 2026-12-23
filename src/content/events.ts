@@ -529,7 +529,7 @@ export const events: Record<string, EventDef> = {
     text: 'A dragon-prowed longship lies on its side in the shallows, its crew long gone.',
     choices: [
       {
-        label: 'Haul it to water (2 Northmen on your board): your Northmen gain 15% attack speed',
+        label: 'Haul it to water (2 Frostborn on your board): your Frostborn gain 15% attack speed',
         result:
           'Your raiders put their backs into it and sing the old songs. The ship floats, and so do their spirits.',
         requires: onBoard('northmen', 2),
@@ -912,7 +912,7 @@ export const events: Record<string, EventDef> = {
         outcomes: [gold(-4), { kind: 'randomUnit', cost: 2 }],
       },
       {
-        label: 'Drink with them (2 Northmen on your board): heal 8 health, your units gain 10% health',
+        label: 'Drink with them (2 Frostborn on your board): heal 8 health, your units gain 10% health',
         result: 'Mead, boasting, and one broken table. Friends by morning.',
         requires: onBoard('northmen', 2),
         outcomes: [health(8), { kind: 'boardStats', stats: { pct: { maxHp: 10 } } }],

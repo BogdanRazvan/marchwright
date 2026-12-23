@@ -9,7 +9,7 @@ import { formatMods } from './format';
 export interface ChoiceCard {
   readonly title: string;
   readonly detail: string;
-  /** The bracketed cost or need, without its brackets ("5 gold", "2 Northmen on your board"). */
+  /** The bracketed cost or need, without its brackets ("5 gold", "2 Frostborn on your board"). */
   readonly note: string | null;
   readonly kind: string;
   readonly icon: IconName;

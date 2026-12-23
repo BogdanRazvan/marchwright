@@ -178,7 +178,7 @@ export const traits: Record<string, TraitDef> = {
   northmen: {
     id: 'northmen',
     kind: 'faction',
-    name: 'Northmen',
+    name: 'The Frostborn',
     blurb: "The cold doesn't kill you. We do, while you're still shivering.",
     // Parity (spec 0033): only an even count of Northmen holds the warband together. The 4 and 6 tiers
     // can't be measured until the faction has 6 lines (`npm run factions`); they step up from the 2.
@@ -201,7 +201,7 @@ export const traits: Record<string, TraitDef> = {
         count: 6,
         match: 'exactly',
         appliesTo: 'allAllies',
-        description: `${CHILL_TEXT} Northmen deal {memberStats.pct.attackDamage}% more attack damage.`,
+        description: `${CHILL_TEXT} Frostborn deal {memberStats.pct.attackDamage}% more attack damage.`,
         triggers: [chill([20, 45, 90])],
         memberStats: { pct: { attackDamage: 15 } },
       }),

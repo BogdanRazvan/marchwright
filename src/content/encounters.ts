@@ -8,7 +8,7 @@ import type { BandDef } from '../core/defs';
 export const bands: Record<string, BandDef> = {
   northmen_raiders: {
     id: 'northmen_raiders',
-    name: 'Northmen raiders',
+    name: 'Frostborn raiders',
     text: 'Raiders back from a burned village, loud and laden.',
     faction: 'northmen',
     members: ['raider', 'bearsark', 'harpooner'],

@@ -42,7 +42,9 @@ const actFloor = (ctx: GameCtx, s: State, runFloor: number): number =>
   localFloor(ctx, actOf(ctx, s).id, runFloor);
 
 const unitName = (ctx: GameCtx, id: UnitId): string => ctx.content.db.units[id]?.name ?? id;
-const traitName = (ctx: GameCtx, id: TraitId): string => ctx.content.db.traits[id]?.name ?? id;
+/** A trait's name after a count ("2 Frostborn"), so without its leading "The". */
+const traitName = (ctx: GameCtx, id: TraitId): string =>
+  (ctx.content.db.traits[id]?.name ?? id).replace(/^The /, '');
 
 // ---------------------------------------------------------------- arrival
 

@@ -163,7 +163,7 @@ export function ChoiceHand({
                         className="hand-need-icons"
                         role="img"
                         title={needName}
-                        aria-label={`${need.count} ${needName}`}
+                        aria-label={`${need.count} ${needName.replace(/^The /, '')}`}
                       >
                         {need.count > 4 && <b>{need.count}×</b>}
                         {Array.from({ length: need.count > 4 ? 1 : need.count }, (_, k) => (
