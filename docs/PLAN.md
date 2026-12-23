@@ -5194,3 +5194,4 @@ It works on the map and in every place; W opens it inside a place (on the map W 
 units still move only in the Warband panel and before a fight. The count now reads fielded out of allowed ("Team 5/6").
 The synergies are the same chips as in the fight's left column (your follow up, same day), and the
 Warband panel shows them too; the old rows with numbered boxes are gone.
+The units stand on squares where they are placed (your half, front row on top, then the bench's 8), not in a list of names.

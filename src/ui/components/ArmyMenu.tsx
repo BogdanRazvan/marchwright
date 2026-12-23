@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { boardTraits, teamSize, type OwnedUnit } from '../../core';
+import { BOARD_W, boardTraits, PLAYER_ROWS, teamSize, type OwnedUnit } from '../../core';
 import { stars } from '../format';
 import { keyLabel, useKeys } from '../keys';
 import { useGame } from '../store';
@@ -41,32 +41,25 @@ export function ArmyMenu() {
   const bench = run.units.filter((u) => u.slot.kind === 'bench');
   const traits = boardTraits(ctx, run);
   const max = teamSize(ctx, run);
+  const { benchSize } = ctx.config.run;
   // On the map the Warband key opens the full board instead.
   const hint = run.phase.kind === 'map' ? '' : ` (${keyLabel(keys.warband)})`;
 
-  const list = (units: readonly OwnedUnit[]) => (
-    <ul className="army-units">
-      {units.map((u) => {
-        const def = ctx.content.db.units[u.def];
-        return (
-          <li key={u.uid}>
-            <Tip content={<UnitTooltip def={u.def} items={u.items} bonus={u.bonus} traits={traits} />}>
-              <span className="army-unit">
-                <UnitPortrait def={u.def} size={48} animate={false} />
-                <span className="army-unit-text">
-                  <b>{def?.name ?? u.def}</b>
-                  <span className="army-unit-sub">
-                    {stars(def?.stars ?? 1)}
-                    <CarriedItems items={u.items} />
-                  </span>
-                </span>
-              </span>
-            </Tip>
-          </li>
-        );
-      })}
-    </ul>
-  );
+  /** One square of the board or the bench: its unit, with its stars and items, the full card on hover. */
+  const cell = (key: string, side: 'player' | 'bench', u: OwnedUnit | undefined) => {
+    const n = u ? (ctx.content.db.units[u.def]?.stars ?? 1) : 1;
+    return (
+      <div key={key} className={`army-cell ${side}`}>
+        {u && (
+          <Tip content={<UnitTooltip def={u.def} items={u.items} bonus={u.bonus} traits={traits} />}>
+            <UnitPortrait def={u.def} size={58} animate={false} />
+            {n > 1 && <span className="army-cell-stars">{stars(n)}</span>}
+            <CarriedItems items={u.items} size={20} />
+          </Tip>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="army-menu" ref={root}>
@@ -96,13 +89,30 @@ export function ArmyMenu() {
             <div className="panel-title">
               On the board · {board.length} of {max}
             </div>
-            {board.length > 0 ? list(board) : <p className="army-none">Nobody yet.</p>}
-            {bench.length > 0 && (
-              <>
-                <div className="panel-title">On the bench · {bench.length}</div>
-                {list(bench)}
-              </>
-            )}
+            {/* Your half as it stands in a fight: the front row on top. */}
+            <div className="army-grid">
+              {PLAYER_ROWS.flatMap((y) =>
+                Array.from({ length: BOARD_W }, (_, x) =>
+                  cell(
+                    `${x},${y}`,
+                    'player',
+                    board.find((u) => u.slot.kind === 'board' && u.slot.x === x && u.slot.y === y),
+                  ),
+                ),
+              )}
+            </div>
+            <div className="panel-title">
+              On the bench · {bench.length} of {benchSize}
+            </div>
+            <div className="army-grid">
+              {Array.from({ length: benchSize }, (_, i) =>
+                cell(
+                  `b${i}`,
+                  'bench',
+                  bench.find((u) => u.slot.kind === 'bench' && u.slot.index === i),
+                ),
+              )}
+            </div>
             <WarbandNotes />
           </div>
         </section>
