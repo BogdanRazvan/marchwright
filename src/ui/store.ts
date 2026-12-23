@@ -22,6 +22,8 @@ const SAVE_SLOT = 'run';
 
 export type Overlay =
   | 'warband'
+  /** Your army and synergies, read only, under the run's status on the map and in every place. */
+  | 'army'
   | 'recipes'
   | 'library'
   | 'menu'

@@ -32,7 +32,7 @@ export const KEY_GROUPS: readonly KeyGroup[] = ['Anywhere', 'On a run', 'Battle'
 export const KEY_ACTIONS: readonly KeyActionDef[] = [
   { id: 'library', label: 'Character library', group: 'Anywhere', key: 'l' },
   { id: 'mute', label: 'Mute and unmute', group: 'Anywhere', key: 'm' },
-  { id: 'warband', label: 'Warband', group: 'On a run', key: 'w' },
+  { id: 'warband', label: 'Warband, or your army inside a place', group: 'On a run', key: 'w' },
   { id: 'recipes', label: 'Item recipes', group: 'On a run', key: 'r' },
   { id: 'fight', label: 'Fight (when your line is ready)', group: 'On a run', key: 'enter' },
   { id: 'speedNormal', label: 'Normal speed (1×)', group: 'Battle', key: '1' },

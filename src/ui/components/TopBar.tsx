@@ -1,7 +1,8 @@
-import { activeFloor, currentAct, teamSize } from '../../core';
+import { activeFloor, currentAct } from '../../core';
 import { omenGood, omenText } from '../omens';
 import { formatMods } from '../format';
 import { useGame } from '../store';
+import { ArmyMenu } from './ArmyMenu';
 import { Gold, Icon } from './Icon';
 import { assetUrl } from '../../assets/manifest';
 
@@ -63,7 +64,7 @@ export function ActFloor() {
   );
 }
 
-/** Health, gold and team size. */
+/** Health, gold and the team, which drops down your army and synergies. */
 export function RunStats() {
   const { ctx, run } = useGame();
   if (!run) return null;
@@ -88,9 +89,7 @@ export function RunStats() {
       <div className="gold" title="Gold">
         <Gold amount={run.gold} size={24} />
       </div>
-      <div className="tb-team" title="Units allowed on the board">
-        <Icon name="banner" size={20} /> Team {teamSize(ctx, run)}
-      </div>
+      <ArmyMenu />
       <RunFactions />
       {run.blessings && run.blessings.length > 0 && (
         <div

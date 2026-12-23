@@ -5185,3 +5185,10 @@ double on either band (was 1.2 to 3 times, by power).
   needs, 30 fresh ones check the split, up to 3 pairs (`wager.match` in `src/content/minigames.ts`).
 - Measured on 72 wagers (floors 3 to 36, 200 fights each): the first band wins 32 to 68%, most within 40 to 60%.
 - Entering the wager takes about 0.2 to 1 second for the trials, up to 2.5 seconds measured with six runs at once.
+
+## Change: your army and synergies from anywhere (2026-12-23)
+
+Your ask: inside a place, like the inn, there was no way to see your army. The team count in the run's status is now a button
+that drops down your synergies, the units on the board and on the bench, with their stars, items and full cards on hover.
+It works on the map and in every place; W opens it inside a place (on the map W still opens the Warband panel). Read only:
+units still move only in the Warband panel and before a fight. The count now reads fielded out of allowed ("Team 5/6").

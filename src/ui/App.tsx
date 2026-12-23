@@ -148,6 +148,9 @@ function useHotkeys(): void {
         // The menu holds the game: no other hotkeys behind it.
       } else if (pressed(e, 'warband') && g.run.phase.kind === 'map')
         g.setOverlay(g.overlay === 'warband' ? null : 'warband');
+      // Inside a place the board can't change: the army drops down to be read instead.
+      else if (pressed(e, 'warband') && g.run.phase.kind !== 'battle' && g.run.phase.kind !== 'prepare')
+        g.setOverlay(g.overlay === 'army' ? null : 'army');
       else if (pressed(e, 'library') && g.run.phase.kind !== 'battle')
         g.setOverlay(g.overlay === 'library' ? null : 'library');
       else if (pressed(e, 'recipes') && g.run.phase.kind !== 'battle')
