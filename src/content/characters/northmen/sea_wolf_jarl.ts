@@ -84,7 +84,7 @@ export default defineCharacter({
       id: 'harpoon_jarl',
       name: 'Harpoon',
       description:
-        'Drags the farthest enemy {0.2} cells closer: [dmg:{0.0} damage] and [dmg:bleeding ({0.1} damage/s)]. Up to {1.target.max} enemies next to it take [dmg:{1.0} damage] and [frost:frost ({1.1} damage/s)].',
+        'Throws a harpoon at the farthest enemy: [dmg:{0.0} damage], [dmg:{0.1} bleed/s], dragged {0.2} cells closer. Up to {1.target.max} enemies next to it take [dmg:{1.0} damage] and [frost:{1.1} frost/s].',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },
