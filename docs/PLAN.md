@@ -5199,7 +5199,10 @@ The units stand on squares where they are placed (your half, front row on top, t
 ## Change: the Frostborn have their own bodies (spec 0139, 2026-12-24)
 
 Your ask: the Frostborn looked alike; give them what the Barrow Host got. All 19 are redrawn from joints with three bodies
-(warrior, maiden, seer) and a silhouette each: a bear's head, a wolf's head, a walrus skull, a sealskin hood, a stag's skull,
+(warrior, maiden, seer) and a silhouette each: a bear's head, a wolf's head, an orca's head, a sealskin hood, a stag's skull,
 spread wings. The frost takes more of them with each star: rime, then blue skin, then ice growing from the shoulders. The
 pose and animation code is now shared (`src/art/sprites/kit/joints.ts`), so a future faction only draws its body. Looks only,
 so no balance change.
+Your follow up, same day: better still, the Ice Priest line most. The Priest is a hermit with only lit eyes in a long bent hood,
+a white fox on his shoulder and a crook; the Winter Lord has a fan of ice behind his head, a floating book and a snowflake staff;
+the Fimbul King rises out of a glacier. All 19 gained cast shadows, the robes pleats, the warriors longer legs.

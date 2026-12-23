@@ -1,21 +1,20 @@
-/** Winter Lord (the Frostborn): blue skinned, a ring of ice grown from his brow, a forked white beard, a dark robe frozen at the hem, a staff and a book of winter runes. */
+/** Winter Lord (the Frostborn): tall and blue skinned, a high fan of ice behind his head, a trimmed white beard, a black robe with silver edges, a snowflake staff and a book of winter runes open in the air. */
 import { frostborn } from '../kit/frostborn';
 
 export const winterLord = frostborn({
   unit: 'winter_lord',
   body: 'seer',
-  weapon: 'icestaff',
+  weapon: 'flakestaff',
   offhand: 'book',
   style: 'spell',
   face: 'man',
-  hair: 'old',
-  beard: 'forked',
-  gear: 'icecrown',
+  beard: 'pointed',
+  gear: 'circlet',
   chest: 'robe',
-  team: 'robe',
+  team: 'kilt',
   back: 'cloak',
-  ice: 2,
-  tall: 1,
+  tall: 3,
+  trinkets: ['collar', 'stole'],
   colours: {
     fur: 'snow',
     armour: 'darkSteel',

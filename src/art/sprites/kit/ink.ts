@@ -45,6 +45,18 @@ export class Ink {
     this.px[y * this.w + x] = ch;
   }
 
+  /** The letter at x, y, or '' where nothing is drawn. */
+  get(x: number, y: number): string {
+    return x < 0 || y < 0 || x >= this.w || y >= this.h ? '' : (this.px[y * this.w + x] as string);
+  }
+
+  /** Every drawn pixel. */
+  each(visit: (x: number, y: number, ch: string) => void): void {
+    this.px.forEach((ch, i) => {
+      if (ch) visit(i % this.w, Math.floor(i / this.w), ch);
+    });
+  }
+
   /** A limb from a to b, `r` its half width. */
   limb(a: Pt, b: Pt, r: number, [lit, body, dark]: Tones): void {
     const dx = b[0] - a[0];

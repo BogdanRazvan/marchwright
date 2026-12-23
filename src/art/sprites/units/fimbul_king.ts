@@ -1,4 +1,4 @@
-/** Fimbul King (the Frostborn): a frost giant's blood: a glacier for a crown, a beard of icicles, ice on his shoulders, a great staff of ice. */
+/** Fimbul King (the Frostborn): a frost giant rising out of a glacier: a crown of ice spires, a beard like an ice fall, ice on both shoulders, a great staff of ice. */
 import { frostborn } from '../kit/frostborn';
 
 export const fimbulKing = frostborn({
@@ -8,14 +8,14 @@ export const fimbulKing = frostborn({
   style: 'spell',
   face: 'man',
   hair: 'old',
-  beard: 'icicles',
+  beard: 'glacier',
   gear: 'spires',
   chest: 'robe',
-  team: 'kilt',
+  team: 'robe',
   back: 'cloak',
-  bulk: 2,
+  bulk: 3,
   ice: 3,
-  trinkets: ['stole'],
+  trinkets: ['floe'],
   colours: {
     fur: 'snow',
     armour: 'darkSteel',

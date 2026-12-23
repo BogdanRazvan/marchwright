@@ -456,6 +456,8 @@ export type CurvedKind =
   | 'iceaxe'
   | 'icestaff'
   | 'kingstaff'
+  | 'flakestaff'
+  | 'crook'
   | 'runestaff'
   | 'gnarlstaff';
 
@@ -566,7 +568,39 @@ const gnarl: Shape = (t, s) => {
   return '';
 };
 
+/** A slim staff that ends in one great snowflake, set in a plate of darker ice so it reads as one shape. */
+const flakestaff: Shape = (t, s) => {
+  const [u, v] = [t - 28, s];
+  if (Math.hypot(u, v) < 1.5) return 'W';
+  let rim = 0;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    const along = u * Math.cos(a) + v * Math.sin(a);
+    const off = Math.abs(v * Math.cos(a) - u * Math.sin(a));
+    rim = Math.max(rim, along);
+    if (along <= 0 || along > 8) continue;
+    if (off < 0.6) return 'W';
+    // One pair of barbs on each arm.
+    if (along > 4 && along < 6.4 && Math.abs(off - (along - 3.6)) < 0.6) return 'a';
+  }
+  if (rim <= 6.2) return rim > 5 ? 'b' : 'c';
+  if (t > 18 && t < 20 && Math.abs(s) <= 1.5) return 'G';
+  return haft(t, s, -14, 22);
+};
+
+/** A hermit's crook of frozen wood, one long icicle hanging from its hook. */
+const crook: Shape = (t, s) => {
+  const [u, v] = [t - 25, s - 5.4];
+  const d = Math.hypot(u, v);
+  if (Math.abs(d - 5.4) < 1.1 && !(v > -3 && u < 0.5)) return d > 5.5 ? 'a' : v < 2 ? 'w' : 'x';
+  const drop = 25.5 - t;
+  if (drop >= 0 && drop <= 8 && Math.abs(s - 10.4) <= 1.7 * (1 - drop / 8) + 0.2) return s < 10.4 ? 'W' : 'b';
+  return haft(t, s, -14, 25);
+};
+
 const SHAPE: Record<CurvedKind, Shape> = {
+  flakestaff,
+  crook,
   harpoon,
   trident,
   iceaxe,

@@ -22,15 +22,19 @@ One idea runs through the faction: **the frost takes more of them with each star
 (`skinFrost`) and ice growing from the shoulders (`ice` 0 to 3). `kit/frostHeads.ts` holds the faces, hair, beards and
 headgear; `curvedPart` in `kit/weapons.ts` the new weapons.
 
-| Line                                 | Body    | What sets each star apart                                                                    |
-| ------------------------------------ | ------- | -------------------------------------------------------------------------------------------- |
-| Raider, Reaver, Frostbane            | warrior | topknot; spectacle helm and rime; blue skin, ice horns, a greataxe of ice                    |
-| Bearsark, Berserker, Ulfhednar       | warrior | a bear's head for a hood; mohawk and war paint; a dark wolf's head, crouched                 |
-| Shieldmaiden, Valkyrie, Brynhild     | maiden  | iron cap and braid; winged helm and white wings; gold mail, crown and wider wings            |
-| Harpooner, Whaler, Sea Wolf Jarl     | warrior | sealskin parka; bobble hat, huge beard and belly; walrus skull, whale ribs, a barbed trident |
-| Ice Priest, Winter Lord, Fimbul King | seer    | tall white hood; blue skin and a ring of ice; a glacier for a crown and the great ice staff  |
-| Rune Carver, Runemaster, Galdr Elder | seer    | inked scalp and a rune stone on his back; cowl and raven; blind under a stag's skull         |
-| The Frost Jarl (boss)                | warrior | twice the size: black iron, mammoth tusks, a greataxe of ice                                 |
+| Line                                 | Body    | What sets each star apart                                                                            |
+| ------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------- |
+| Raider, Reaver, Frostbane            | warrior | topknot; spectacle helm and rime; blue skin, ice horns, a greataxe of ice                            |
+| Bearsark, Berserker, Ulfhednar       | warrior | a bear's head for a hood; mohawk and war paint; a dark wolf's head, crouched                         |
+| Shieldmaiden, Valkyrie, Brynhild     | maiden  | iron cap and braid; winged helm and white wings; gold mail, crown and wider wings                    |
+| Harpooner, Whaler, Sea Wolf Jarl     | warrior | sealskin parka; bobble hat, huge beard and belly; orca hood, whale ribs, a barbed trident            |
+| Ice Priest, Winter Lord, Fimbul King | seer    | bent white hood, shadowed face, fox, crook; a fan of ice, book, snowflake staff; a king in a glacier |
+| Rune Carver, Runemaster, Galdr Elder | seer    | inked scalp and a rune stone on his back; cowl and raven; blind under a stag's skull                 |
+| The Frost Jarl (boss)                | warrior | twice the size: black iron, mammoth tusks, a greataxe of ice                                         |
+
+Second pass (same day): the head, arms, weapon, shield and shoulders each cast a shadow on what lies behind them (`raise` in
+`frostborn.ts`), robes hang in pleats, and warriors stand on longer legs. A caster's free hand opens to the side as he
+casts, so his face always shows.
 
 The side's colour is always one large cloth (kilt, tunic, robe or front panel), and the shields are painted in it.
 The faction's silhouette piece stays the shaggy fur mantle (spec 0130), redrawn fuller. Two new ramps, theirs alone:

@@ -51,6 +51,8 @@ export type FrostWeapon =
   | 'trident'
   | 'icestaff'
   | 'kingstaff'
+  | 'flakestaff'
+  | 'crook'
   | 'runestaff'
   | 'gnarlstaff';
 
@@ -81,7 +83,19 @@ export interface FrostUnit {
   readonly ice?: number;
   readonly paint?: 'stripes' | 'runes';
   readonly trinkets?: readonly (
-    'rope' | 'teeth' | 'slab' | 'raven' | 'stones' | 'ribs' | 'axes' | 'stole' | 'apron' | 'tooled'
+    | 'rope'
+    | 'teeth'
+    | 'slab'
+    | 'raven'
+    | 'stones'
+    | 'ribs'
+    | 'axes'
+    | 'stole'
+    | 'apron'
+    | 'tooled'
+    | 'fox'
+    | 'collar'
+    | 'floe'
   )[];
   /** Drawn at twice the size (a boss). */
   readonly scale?: 2;
@@ -99,6 +113,27 @@ export interface FrostUnit {
   };
 }
 
+/** Each letter a step deeper into its own ramp: what a shadow does. */
+const RAMPS = [
+  'klm',
+  'hij',
+  'PQRS',
+  'ABCD',
+  'GHI',
+  'efg',
+  '123',
+  'TUVX',
+  'LMN',
+  'wxy',
+  'stuv',
+  'abc',
+  '567',
+  'Wz',
+  'YZ',
+];
+const DEEPER = new Map(
+  RAMPS.flatMap((r) => [...r].slice(1).map((ch, i): [string, string] => [r.charAt(i), ch])),
+);
 const SKIN: Tones = ['k', 'l', 'm'];
 const FAR_SKIN: Tones = ['l', 'm', 'm'];
 const FUR: Tones = ['P', 'Q', 'R'];
@@ -133,7 +168,7 @@ function keysOf(k: FrostUnit): Record<string, SpriteKey> {
     ...group(c.trim, 'GHI'),
     ...group(c.headwear ?? 'darkSteel', 'efg'),
     ...group(c.legs ?? 'leather', '123'),
-    ...group('team', 'TUV'),
+    ...group('team', 'TUVX'),
     ...group('leather', 'LMN'),
     ...group('wood', 'wxy'),
     ...group(c.blade ?? 'steel', 'stuv'),
@@ -146,7 +181,8 @@ function keysOf(k: FrostUnit): Record<string, SpriteKey> {
 
 const CASTER: Record<Beat, Hold> = {
   rest: { main: [12, 12], off: [-5, 13], angle: 0 },
-  up: { main: [9, -1], off: [-8, -5], angle: 8 },
+  // The free hand opens to the side: raised, its sleeve would cross his face.
+  up: { main: [12, 1], off: [-15, 6], angle: 8 },
   fwd: { main: [14, 5], off: [9, 6], angle: 48 },
   strike: { main: [15, 5], off: [10, 4], angle: 62 },
 };
@@ -180,12 +216,24 @@ const HOLDS: Record<FrostWeapon, Record<Beat, Hold>> = {
   harpoon: THROWER,
   trident: THROWER,
   icestaff: CASTER,
-  kingstaff: CASTER,
+  // Held wide of his crown.
+  kingstaff: { ...CASTER, rest: { main: [19, 14], off: [-6, 13], angle: 0 } },
+  // The book stays open at his side on every beat, and the great flake stays inside the frame.
+  flakestaff: {
+    rest: { main: [15, 13], off: [-12, 13], angle: 0 },
+    up: { main: [14, 7], off: [-14, 9], angle: 8 },
+    fwd: { main: [14, 6], off: [-13, 11], angle: 48 },
+    strike: { main: [15, 6], off: [-12, 12], angle: 62 },
+  },
+  crook: CASTER,
   runestaff: CASTER,
   gnarlstaff: CASTER,
 };
 /** Held in both hands: the other hand closes on the haft this far below the first. */
 const TWO_HANDS: Partial<Record<FrostWeapon, number>> = { axe2h: 9, iceaxe: 9 };
+
+/** How much longer a warrior's legs are than a robe's height shows. */
+const RISE = 3;
 
 const FLAKE = ['...a...', '.a.a.a.', '..aba..', 'aabWbaa', '..aba..', '.a.a.a.', '...a...'];
 const FLIGHT = ['..............s....', 'zWz.wwwwwwwwwwsstts', '..............u....'];
@@ -210,6 +258,17 @@ const RAVEN = [
   '...uvvuvvv',
   '....vvvvvv',
   '....Y..vvv',
+];
+/** A white fox asleep round his neck: its head on the shoulder. */
+const FOX = [
+  'P.....P...',
+  'PP...PP...',
+  'PkPPPkP...',
+  'PPPPPPPQ..',
+  'PoPPPoPPQ.',
+  '.PPPPPPPQ.',
+  '..PPWPPQ..',
+  '...WoWQ...',
 ];
 const SLAB = [
   '...5556...',
@@ -301,6 +360,28 @@ class Drawer {
     }
   }
 
+  /** A long robe in pleats that open toward the hem. */
+  private robe(
+    ink: Ink,
+    top: number,
+    bottom: number,
+    edges: (t: number) => Pt,
+    tones: string,
+    wave: number,
+  ): void {
+    for (let y = Math.round(top); y <= bottom; y++) {
+      const t = (y - top) / Math.max(1, bottom - top);
+      const [l, r] = edges(t).map(Math.round) as [number, number];
+      for (let x = l; x <= r; x++) {
+        const u = (x - l) / Math.max(1, r - l);
+        // Lit from the left, darker round the far side, a crease between pleats.
+        const pleat = Math.sin(u * 15 + Math.sin(t * 2 + wave) * 0.5 + 0.6) * Math.min(1, 0.25 + t);
+        const shade = u * 2.5 - 0.35 - pleat * 0.85;
+        ink.set(x, y, tones.charAt(Math.max(0, Math.min(3, Math.round(shade)))));
+      }
+    }
+  }
+
   /** A crystal of ice from its foot, `angle` as the weapons (0 up). */
   private shard(ink: Ink, foot: Pt, angle: number, len: number, half: number): void {
     const a = (angle * Math.PI) / 180;
@@ -371,7 +452,8 @@ class Drawer {
     const over = new Ink(W, H, FLOOR);
     const dx = p.dx ?? 0;
     const stoop = k.stoop ?? 0;
-    const hip: Pt = [25 + dx, 53 + (p.sink ?? 0)];
+    const rise = k.body === 'warrior' ? RISE : 0;
+    const hip: Pt = [25 + dx, 53 - rise + (p.sink ?? 0)];
     const back = 14 + (k.tall ?? 0) - Math.round(stoop / 3);
     const chest: Pt = [hip[0] + (p.lean ?? 0) + stoop, hip[1] - back];
     const wide = (maiden ? 5.5 : seer ? 6.5 : 8) + bulk;
@@ -422,6 +504,12 @@ class Drawer {
         const w = weaponAt('axe', a, null);
         under.stamp(w.part.rows, Math.round(chest[0]) + x - w.grip[0], Math.round(chest[1]) + y - w.grip[1]);
       }
+    if (has('floe'))
+      for (const [x, a, len] of [
+        [wide - 2, 34, 13],
+        [wide - 5, 12, 11],
+      ] as const)
+        this.shard(under, [chest[0] + x, chest[1] + 4], a, len, 2.6);
     if (ice >= 3)
       for (const [x, a, len] of [
         [-wide, -38, 15],
@@ -497,7 +585,7 @@ class Drawer {
       [add(hip, [3.5, 1]), farFoot, true],
       [add(hip, [-3.5, 1]), nearFoot, false],
     ] as const) {
-      const knee = joint(from, foot, 8.8, 8.8, -1);
+      const knee = joint(from, foot, 8.8 + rise / 2, 8.8 + rise / 2, -1);
       const top: Pt = [lerp(knee[0], foot[0], 0.2), lerp(knee[1], foot[1], 0.2)];
       under.limb(from, knee, thigh, far ? FAR_LEGS : LEGS);
       if (maiden) {
@@ -550,21 +638,20 @@ class Drawer {
 
     if (seer) {
       // The robe falls to the ground in folds, its hem frosted or trimmed.
-      const cloth = k.team === 'robe' ? TEAM : ARMOUR;
       // It is as wide as his stride.
       const left = Math.min(nearFoot[0], farFoot[0]) - (19 + dx);
       const right = Math.max(nearFoot[0], farFoot[0]) - (28 + dx);
-      under.cloth({
-        top: hip[1] - 2,
-        bottom: FLOOR - 1,
-        edges: (t) => {
+      this.robe(
+        under,
+        hip[1] - 2,
+        FLOOR - 1,
+        (t) => {
           const m = lerp(hip[0], hip[0] + 0.5, t) - flow * t * 2 + sway(t);
           return [m - 6 - t * (4.5 - left), m + 5.5 + t * (4.5 + right)];
         },
-        tones: cloth,
-        torn: 0,
-        seed: k.unit.length,
-      });
+        k.team === 'robe' ? 'TUVX' : 'ABCD',
+        wave,
+      );
       const s = Math.round(sway(1) - flow * 2);
       const rime = ice > 0 ? ICE : TRIM;
       for (let x = Math.round(left) - 10; x <= right + 10; x++) {
@@ -602,6 +689,19 @@ class Drawer {
     under.limb([hip[0] - waist, by], [hip[0] + waist - 1, by], 1.4, LEATHER);
     under.stamp(['GGG', 'GoH', 'HHI'], Math.round(hip[0]) - 1, by - 1);
 
+    if (has('floe')) {
+      // He rises out of a glacier: crystals round the hem, the tallest at the sides.
+      for (const [x, a, len, half] of [
+        [-8, -34, 19, 3.4],
+        [11, 32, 17, 3.2],
+        [-11, -58, 13, 2.8],
+        [14, 56, 11, 2.6],
+        [-4, -14, 13, 3],
+        [7, 14, 12, 2.8],
+        [2, 2, 8, 2.8],
+      ] as const)
+        this.shard(under, [hip[0] + x * 0.8 - flow * 1.5, FLOOR + 1], a, len, half);
+    }
     if (has('apron'))
       this.form(
         under,
@@ -632,7 +732,46 @@ class Drawer {
         }
     }
 
+    // What lies over the body throws a shadow down and to the right of it, `deep` pixels long.
+    const mantle = SIGNATURE_PARTS['sig_north_fur']?.rows ?? [];
+    const beneath = (x: number, y: number): string => {
+      const fur = mantle[y - cy + 2]?.[x - cx + 10];
+      return over.get(x, y) || (fur && fur !== '.' ? fur : under.get(x, y));
+    };
+    const raise = (deep: number, draw: (ink: Ink) => void): void => {
+      const top = new Ink(W, H, FLOOR);
+      draw(top);
+      const dark = new Map<string, [number, number, string]>();
+      const cast: Pt[] = [
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ];
+      if (deep > 1) cast.push([0, 2]);
+      top.each((x, y) => {
+        for (const [sx, sy] of cast) {
+          const to = top.get(x + sx, y + sy) ? undefined : DEEPER.get(beneath(x + sx, y + sy));
+          if (to) dark.set(`${x + sx},${y + sy}`, [x + sx, y + sy, to]);
+        }
+      });
+      for (const [x, y, ch] of dark.values()) over.set(x, y, ch);
+      top.each((x, y, ch) => over.set(x, y, ch));
+    };
+
     // Over the mantle.
+    if (has('collar'))
+      // A fan of ice stands behind his head.
+      for (const [a, len] of [
+        [-80, 17],
+        [80, 15],
+        [-58, 20],
+        [58, 19],
+        [-36, 22],
+        [36, 22],
+        [-13, 23],
+        [13, 23],
+      ] as const)
+        this.shard(over, [cx, cy + 2], a, len, 3.4);
     if (has('teeth'))
       for (let i = 0; i < 6; i++) {
         const x = cx - 5 + i * 2;
@@ -646,13 +785,15 @@ class Drawer {
     const [hx, hy] = p.head ?? [0, 0];
     const headX = cx - 6 + hx + Math.round(stoop / 2);
     const headY = cy - 11 + hy + Math.round(stoop / 3);
-    const put = (w: Worn): void => over.stamp(w.rows, headX + w.at[0], headY + w.at[1]);
-    over.stamp(FROST_FACES[k.face], headX, headY);
-    if (k.paint === 'stripes') over.stamp(['.bbbbbbbbbb..'], headX, headY + 6);
-    if (k.paint === 'runes') over.stamp(['a.a.a', '.a.aa', 'a.a.a'], headX + 3, headY + 1);
-    if (k.hair) put(HAIR[k.hair]);
-    if (k.beard) put(BEARDS[k.beard]);
-    if (k.gear) put(FROST_GEAR[k.gear]);
+    const put = (ink: Ink, w: Worn): void => ink.stamp(w.rows, headX + w.at[0], headY + w.at[1]);
+    raise(2, (ink) => {
+      ink.stamp(FROST_FACES[k.face], headX, headY);
+      if (k.paint === 'stripes') ink.stamp(['.bbbbbbbbbb..'], headX, headY + 6);
+      if (k.paint === 'runes') ink.stamp(['a.a.a', '.a.aa', 'a.a.a'], headX + 3, headY + 1);
+      if (k.hair) put(ink, HAIR[k.hair]);
+      if (k.beard) put(ink, BEARDS[k.beard]);
+      if (k.gear) put(ink, FROST_GEAR[k.gear]);
+    });
 
     const span = TWO_HANDS[k.weapon];
     const turn = (p.angle * Math.PI) / 180;
@@ -661,23 +802,48 @@ class Drawer {
         ? [hand[0] - Math.sin(turn) * span, hand[1] + Math.cos(turn) * span]
         : add(chest, p.off ?? [-5, 13]);
     if (inFront) {
-      arm(over, farSh, hand, true);
-      wield(over);
-      fist(over, hand, true);
+      raise(1, (ink) => {
+        arm(ink, farSh, hand, true);
+        wield(ink);
+        fist(ink, hand, true);
+      });
     }
     if (k.offhand === 'axe') {
       const w = weaponAt('axe', p.offAngle ?? 0, null);
-      over.stamp(w.part.rows, Math.round(offHand[0]) - w.grip[0], Math.round(offHand[1]) - w.grip[1]);
+      raise(1, (ink) =>
+        ink.stamp(w.part.rows, Math.round(offHand[0]) - w.grip[0], Math.round(offHand[1]) - w.grip[1]),
+      );
     }
-    arm(over, nearSh, offHand, false);
-    fist(over, offHand, false);
+    raise(1, (ink) => {
+      arm(ink, nearSh, offHand, false);
+      fist(ink, offHand, false);
+    });
     // The mantle covers the shoulder the arm hangs from.
-    for (const [x, y, r] of [
-      [0, -1, 3.2 + bulk * 0.4],
-      [-1.5, 1, 2.4],
-    ] as const)
-      over.blob(nearSh[0] + x, nearSh[1] + y, r + 0.8, r, FUR);
-    over.stamp(['Q.R.Q', '.S...'], Math.round(nearSh[0]) - 3, Math.round(nearSh[1]) + 3);
+    raise(1, (ink) => {
+      for (const [x, y, r] of [
+        [0, -1, 3.2 + bulk * 0.4],
+        [-1.5, 1, 2.4],
+      ] as const)
+        ink.blob(nearSh[0] + x, nearSh[1] + y, r + 0.8, r, FUR);
+      ink.stamp(['Q.R.Q', '.S...'], Math.round(nearSh[0]) - 3, Math.round(nearSh[1]) + 3);
+    });
+    if (has('fox'))
+      raise(1, (ink) => {
+        // Its tail hangs down his front.
+        ink.limb([cx + 3, cy + 2], [cx + 5, cy + 9], 2.2, FUR);
+        ink.limb([cx + 5, cy + 9], [cx + 4 + Math.sin(wave) * 0.8, cy + 14], 1.6, FAR_FUR);
+        // Edged in shadow, or white on white would swallow it.
+        const [fx0, fy0] = [Math.round(nearSh[0]) - 6, Math.round(nearSh[1]) - 5];
+        const edge = Object.fromEntries([...'PQRSWko'].map((ch) => [ch, 'S']));
+        for (const [ex, ey] of [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+        ] as const)
+          ink.stamp(FOX, fx0 + ex, fy0 + ey, edge);
+        ink.stamp(FOX, fx0, fy0);
+      });
     if (ice >= 1) this.shard(over, [nearSh[0] - 1, nearSh[1] + 1], -30, 6 + ice * 1.6, 1.4 + ice * 0.35);
     if (ice >= 2) {
       this.shard(over, [nearSh[0] + 2, nearSh[1]], -8, 5 + ice, 1.7);
@@ -694,8 +860,10 @@ class Drawer {
           Math.round(chest[1] - 9 + i * 11 + Math.sin(wave + i * 2) * 1.6),
         );
       });
-    if (k.offhand === 'shield') this.shield(over, [offHand[0] + 1, offHand[1]]);
-    if (k.offhand === 'book') over.stamp(BOOK, Math.round(offHand[0]) - 3, Math.round(offHand[1]) - 5);
+    if (k.offhand === 'shield') raise(2, (ink) => this.shield(ink, [offHand[0] + 1, offHand[1]]));
+    if (k.offhand === 'book')
+      // It hangs open in the air over his palm.
+      over.stamp(BOOK, Math.round(offHand[0]) - 5, Math.round(offHand[1] - 8 + Math.sin(wave) * 1.2));
 
     return [...this.add(under, `${id}u`), at('sig_north_fur', cx - 10, cy - 2), ...this.add(over, `${id}o`)];
   }
@@ -737,7 +905,7 @@ function rigOf(k: FrostUnit, d: Drawer): Rig {
     ...all,
     rest: {
       ...all.rest,
-      main: add(all.rest.main, [0, Math.max(0, k.tall ?? 0)]),
+      main: add(all.rest.main, [0, Math.max(0, k.tall ?? 0) + (k.body === 'warrior' ? RISE - 1 : 0)]),
       angle: k.restAngle ?? all.rest.angle,
     },
   };
