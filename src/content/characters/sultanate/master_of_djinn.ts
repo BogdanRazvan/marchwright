@@ -134,7 +134,7 @@ export default defineCharacter({
             {
               target: { kind: 'area', center: 'self', radius: 10, team: 'allies', ownSummons: true },
               effects: [
-                { type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 35 } }, durationSec: 6 },
+                { type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 30 } }, durationSec: 6 },
                 {
                   type: 'buff',
                   buff: { id: 'lamp', stats: { pct: { attackDamage: 12, maxHp: 8 } }, stacking: 'stack' },

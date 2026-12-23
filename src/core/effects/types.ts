@@ -190,6 +190,8 @@ export type Effect =
       readonly perAdjacentAlly?: boolean;
       /** Bellow (spec 0117): times the number of targets the previous step had (at least 1). */
       readonly perPreviousTarget?: boolean;
+      /** Part of another shield (the Vanguards' share): never cut for landing on one (spec 0134). */
+      readonly whole?: boolean;
     }
   /**
    * The target's next `attacks` basic attacks taken deal nothing (they are blocked). `refill` (spec 0114,

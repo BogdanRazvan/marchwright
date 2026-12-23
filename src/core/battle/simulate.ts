@@ -3356,9 +3356,7 @@ class Battle {
         );
         if (amt <= 0) return 0;
         const until = e.durationSec !== undefined ? t + this.sec(atLevel(e.durationSec, owner.level)) : null;
-        target.shields.push({ amount: amt, until, caster: owner, onBreak: e.onBreak });
-        const total = target.shields.reduce((s, x) => s + x.amount, 0);
-        this.emit({ type: 'shield', tick: t, source: owner.uid, target: target.uid, amount: amt, total });
+        this.addShield(owner, target, amt, until, e.onBreak, e.whole);
         return 0;
       }
       case 'stun': {
@@ -5419,6 +5417,26 @@ class Battle {
     return 0;
   }
 
+  /**
+   * Shield `target` (spec 0134): on a unit that still has a shield the new one adds only a share of itself,
+   * so many shielders on one team do not pile up. `whole` skips that.
+   */
+  addShield(
+    src: Unit,
+    target: Unit,
+    raw: number,
+    until: number | null,
+    onBreak: Shield['onBreak'],
+    whole = false,
+  ): void {
+    const held = target.shields.some((s) => s.amount > 0 && (s.until === null || this.tick < s.until));
+    const amount = held && !whole ? Math.round(raw * this.ctx.config.battle.shieldOnShieldMult) : raw;
+    if (amount <= 0) return;
+    target.shields.push({ amount, until, caster: src, onBreak });
+    const total = target.shields.reduce((sum, s) => sum + s.amount, 0);
+    this.emit({ type: 'shield', tick: this.tick, source: src.uid, target: target.uid, amount, total });
+  }
+
   heal(src: Unit, target: Unit, raw: number): void {
     if (!target.alive) return;
     // A hex (spec 0115) cuts healing, and the Noon shield made from it.
@@ -5427,21 +5445,7 @@ class Battle {
     const over = Math.round(raw) - (this.maxHp(target) - target.hp);
     const noon = src.def.passive?.overflowShieldSec;
     if (noon && over > 0) {
-      target.shields.push({
-        amount: over,
-        until: this.tick + this.sec(noon),
-        caster: src,
-        onBreak: undefined,
-      });
-      const total = target.shields.reduce((x, sh) => x + sh.amount, 0);
-      this.emit({
-        type: 'shield',
-        tick: this.tick,
-        source: src.uid,
-        target: target.uid,
-        amount: over,
-        total,
-      });
+      this.addShield(src, target, over, this.tick + this.sec(noon), undefined);
     }
     const amount = Math.min(Math.round(raw), this.maxHp(target) - target.hp);
     if (amount <= 0) return;

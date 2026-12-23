@@ -76,8 +76,8 @@ describe('item effects', () => {
     );
     const shields = eventsOf(r, 'shield').filter((s) => s.tick === 0);
     const maxHp = stats('t_striker', ['guardians_oath']).maxHp;
-    expect(shields.find((s) => s.target === uidOf(r, 't_striker'))?.amount).toBe(Math.round(maxHp * 0.19));
-    expect(shields.find((s) => s.target === uidOf(r, 't_dummy'))?.amount).toBe(Math.round(maxHp * 0.1));
+    expect(shields.find((s) => s.target === uidOf(r, 't_striker'))?.amount).toBe(Math.round(maxHp * 0.17));
+    expect(shields.find((s) => s.target === uidOf(r, 't_dummy'))?.amount).toBe(Math.round(maxHp * 0.09));
     expect(shields.find((s) => s.target === uidOf(r, 't_archer'))).toBeUndefined();
   });
 
@@ -102,7 +102,7 @@ describe('item effects', () => {
     const { maxHp } = stats('t_caster', ['runed_aegis']);
     expect(
       eventsOf(r, 'shield').some(
-        (s) => s.target === me && s.tick === cast && s.amount === Math.round(maxHp * 0.12),
+        (s) => s.target === me && s.tick === cast && s.amount === Math.round(maxHp * 0.11),
       ),
     ).toBe(true);
   });

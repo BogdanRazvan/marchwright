@@ -5086,3 +5086,20 @@ Hunter give the full number under half health (150% of attack damage, or 300%) w
 Your call. "When combat begins" on the last seven units, Briar Bastion and the Vanguard bonus; the full number under half
 health on the Pale Stalker and Bramble Stalker lines. Plague Flask "adds 1 poison stack" on all three stars, and the
 passive says "up to 12 stacks": both skills add to the same poison. Text only: no rule or stat changed.
+
+## Change: a shield on a shield adds half (spec 0134, 2026-12-23)
+
+Your question: are shields too strong? One by one no, several team shielders yes. A new shield on a unit that still has
+one now adds half. 3★ team shields are a bit smaller and 1★ ones a bit bigger, to land each star near even. Guardian's
+Oath 19% / 10% → 17% / 9%, Runed Aegis 12% → 11%. 8v8 against the same cost and role, 2,500 fights each:
+
+| Team shielders | 1★            | 2★            | 3★            |
+| -------------- | ------------- | ------------- | ------------- |
+| 1              | 52.9% → 52.1% | 54.5% → 51.6% | 56.4% → 50.9% |
+| 2              | 51.5% → 50.1% | 57.1% → 51.3% | 60.7% → 53.6% |
+| 4              | 54.1% → 46.5% | 64.6% → 49.8% | 70.7% → 56.3% |
+
+- `items`, against the tier: Runed Aegis +0.21 → +0.07, Guardian's Oath +0.20 → +0.12 (limit 0.15).
+- `sim --runs 500`: 26.0% → 25.2% (band 25 to 40%). `evolutions`: even. `comps`: tanks still not rewarded.
+- `factions`: Vanguard 2+ 4.6% → 4.8%, 4+ 5.0% → 5.0%. Weak before and after: Barrow 3+ and 7+, Northmen 4.
+- `power`: 5 units beyond ±0.25, was 4. New by a hair: Mirror Saint −0.28, Lich +0.28, Archlich +0.27.

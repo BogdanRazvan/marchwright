@@ -194,11 +194,11 @@ export const combinedItems = [
           steps: [
             {
               target: { kind: 'self' },
-              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 19 } }, durationSec: 8 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 17 } }, durationSec: 8 }],
             },
             {
               target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: false },
-              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 10 } }, durationSec: 8 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 9 } }, durationSec: 8 }],
             },
           ],
         },
@@ -232,7 +232,7 @@ export const combinedItems = [
           steps: [
             {
               target: { kind: 'self' },
-              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 12 } }, durationSec: 4 }],
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 11 } }, durationSec: 4 }],
             },
           ],
         },

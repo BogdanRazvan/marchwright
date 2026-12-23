@@ -85,7 +85,7 @@ export default defineCharacter({
             hurtOnly: true,
             fallbackSelf: true,
           },
-          effects: [{ type: 'shield', amount: { flat: 125 }, durationSec: 6 }],
+          effects: [{ type: 'shield', amount: { flat: 145 }, durationSec: 6 }],
         },
       ],
     },

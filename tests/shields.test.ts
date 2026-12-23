@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { contentDb } from '../src/content';
+import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
+
+/** Spec 0134: a shield landing on a unit that still has one adds only half. */
+describe('shields on shields', () => {
+  it('adds half while the first one holds', () => {
+    const r = battle(
+      [
+        setup('t_striker', 2, 4, { items: ['guardians_oath'] }),
+        setup('t_dummy', 3, 4, { items: ['guardians_oath'] }),
+      ],
+      [setup('t_dummy', 2, 0)],
+    );
+    const on = eventsOf(r, 'shield').filter((s) => s.tick === 0 && s.target === uidOf(r, 't_striker'));
+    expect(on).toHaveLength(2);
+    const hp = (id: string) => eventsOf(r, 'unitSpawned').find((e) => e.uid === uidOf(r, id))!.maxHp;
+    const own = Math.round(hp('t_striker') * 0.17);
+    const other = Math.round(
+      eventsOf(r, 'unitSpawned').find((e) => e.def === 't_dummy' && e.team === 'player')!.maxHp * 0.09,
+    );
+    expect(on[0]!.amount).toBe(own);
+    expect(on[1]!.amount).toBe(Math.round(other * ctx.config.battle.shieldOnShieldMult));
+    expect(on[1]!.total).toBe(on[0]!.amount + on[1]!.amount);
+  });
+
+  it("never cuts the Vanguards' own share of their bonus", () => {
+    const four = contentDb.traits.vanguard!.thresholds.find((t) => t.count === 4)!;
+    expect(four.memberTriggers![0]!.steps[0]!.effects[0]).toMatchObject({ type: 'shield', whole: true });
+    const ids = Object.values(contentDb.units)
+      .filter(
+        (u) =>
+          u.pool === 'player' &&
+          u.stars === 1 &&
+          u.class === 'vanguard' &&
+          !JSON.stringify(u.passive ?? {}).includes('onBattleStart'),
+      )
+      .slice(0, 4)
+      .map((u) => u.id);
+    const r = battle(
+      ids.map((id, i) => setup(id, i, 5)),
+      [setup('t_dummy', 2, 0)],
+    );
+    const spawn = eventsOf(r, 'unitSpawned').find((e) => e.def === ids[0])!;
+    const got = eventsOf(r, 'shield').filter((s) => s.tick === 0 && s.target === spawn.uid);
+    expect(got.map((s) => s.amount)).toEqual([
+      Math.round(spawn.maxHp * 0.17),
+      Math.round(spawn.maxHp * 0.12),
+    ]);
+  });
+});

@@ -733,7 +733,7 @@ export const traits: Record<string, TraitDef> = {
             steps: [
               {
                 target: { kind: 'self' },
-                effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 12 } } }],
+                effects: [{ type: 'shield', whole: true, amount: { pct: { of: 'selfMaxHp', value: 12 } } }],
               },
             ],
           },

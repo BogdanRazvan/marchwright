@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SkillText } from './SkillText';
+import { SHIELD_HINT, SkillText } from './SkillText';
 import {
   describe,
   startingStats,
@@ -99,7 +99,7 @@ export function UnitInspector({
 
         {now.alive ? (
           <div className="ui-bars">
-            <div className="ui-bar hp" title="Health and shield">
+            <div className="ui-bar hp" title={`Health and shield. ${SHIELD_HINT}`}>
               <i style={{ width: pct(now.hp, hpTotal) }} />
               <b style={{ left: pct(now.hp, hpTotal), width: pct(now.shield, hpTotal) }} />
               <span>

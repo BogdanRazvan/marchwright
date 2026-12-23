@@ -13,6 +13,7 @@ export const config: GameConfig = {
     armorConstant: 100,
     manaPerAttack: 10,
     attackTempo: 0.72,
+    shieldOnShieldMult: 0.5,
     meleeWindupSec: 0.35,
     rangedWindupSec: 0.3,
     projectileSecPerCell: 0.07,

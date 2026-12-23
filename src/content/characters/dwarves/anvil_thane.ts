@@ -81,7 +81,7 @@ export default defineCharacter({
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'allies' },
-          effects: [{ type: 'shield', amount: { flat: 520 }, durationSec: 6 }],
+          effects: [{ type: 'shield', amount: { flat: 450 }, durationSec: 6 }],
         },
       ],
     },

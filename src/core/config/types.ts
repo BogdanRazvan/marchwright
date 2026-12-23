@@ -20,6 +20,8 @@ export interface GameConfig {
      * Below 1 means fewer, heavier blows.
      */
     readonly attackTempo: number;
+    /** What a new shield adds on a unit that still has one (spec 0134): 0.5 is half. 1 turns the rule off. */
+    readonly shieldOnShieldMult: number;
     /** Seconds from the start of a melee swing to the hit. */
     readonly meleeWindupSec: number;
     /** Seconds from the start of a ranged shot to release, then travel time per cell. */
