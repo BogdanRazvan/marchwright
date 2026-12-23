@@ -6,7 +6,7 @@ export default defineCharacter({
   name: 'Lich',
   faction: 'barrow',
   class: 'mystic',
-  styles: ['summoner', 'dps'],
+  styles: ['dps', 'disabler'],
   pool: 'player',
   /** Price in recruit points (commons), or worth for selling and enemy budgets (evolved). */
   cost: 8,
@@ -79,39 +79,22 @@ export default defineCharacter({
     attackDamage: 150, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 3, // 1 = melee, else how many cells away it can attack
-    maxMana: 90, // casts its ability when mana is full (0: no active ability)
+    maxMana: 75, // casts its ability when mana is full (0: no active ability)
     startingMana: 20, // mana at the start of a battle
   },
   abilities: {
     cast: {
-      id: 'raise_champion_lich',
-      name: 'Raise Champion',
+      id: 'soul_chains_lich',
+      name: 'Soul Chains',
       description:
-        'Deals [magic:{0.0} magic damage]. The strongest fallen friend or foe rises as his one champion at [buff:{1.0} strength]. A stronger living champion [heal:heals fully] instead.',
+        'Chains the {0.target.max} nearest enemies for [time:{0.1}s] and deals [magic:{0.0} magic damage] to each. When one is hurt, the others take [dmg:{0.1.sharePct}% of that damage].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                flat: 200,
-              },
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'raiseChampion',
-              statPct: 70,
-            },
+            // The hit first, so it never runs along its own new chain.
+            { type: 'damage', damageType: 'magic', amount: { flat: 180 } },
+            { type: 'soulChain', durationSec: 5, sharePct: 45 },
           ],
         },
       ],

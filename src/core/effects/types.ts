@@ -273,7 +273,7 @@ export type Effect =
   | { readonly type: 'untouchable'; readonly durationSec: Scalar }
   /**
    * Offering (spec 0052, the Bone Priest): the owner consumes its team's weakest summon, else its weakest
-   * ally under `belowPct`% health (never itself, a boss, a raised champion, or the Cult's egg or dragon). The most hurt other ally (else the owner) gets
+   * ally under `belowPct`% health (never itself, a boss, or the Cult's egg or dragon). The most hurt other ally (else the owner) gets
    * a shield of the consumed unit's max health × `shieldPct`% for `durationSec`.
    */
   | {
@@ -283,12 +283,10 @@ export type Effect =
       readonly durationSec: Scalar;
     }
   /**
-   * Raise Champion (spec 0052, the Lich): the strongest dead unit of either side (never a boss, statue,
-   * summon or risen unit, never one this owner raised before) rises on the owner's team at `statPct`% of
-   * its health and attack damage. A living champion of the owner's crumbles first, unless it is stronger
-   * than every such corpse: then it stays and heals fully (spec 0133).
+   * Soul Chains (spec 0137, the Lich): the skill's targets are chained together for `durationSec`. When one
+   * loses health or shield, each of the others takes `sharePct`% of it as pure damage.
    */
-  | { readonly type: 'raiseChampion'; readonly statPct: Scalar }
+  | { readonly type: 'soulChain'; readonly durationSec: Scalar; readonly sharePct: Scalar }
   | { readonly type: 'extraAttack' } // immediate additional basic attack on the target
   | { readonly type: 'revive'; readonly hpPct: number }
   /** Place `count` copies of a unit on the free cells nearest the owner, on its team. */

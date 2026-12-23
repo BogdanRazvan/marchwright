@@ -40,7 +40,17 @@ import {
 export { BOARD_H, BOARD_W };
 
 type DamageCause =
-  'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared' | 'weather' | 'battery';
+  | 'attack'
+  | 'ability'
+  | 'item'
+  | 'trait'
+  | 'dot'
+  | 'reflect'
+  | 'overtime'
+  | 'shared'
+  | 'chained'
+  | 'weather'
+  | 'battery';
 type ProcCause = 'ability' | 'item' | 'trait';
 
 interface StatusInst {
@@ -229,9 +239,10 @@ interface Unit {
   downUsed: boolean;
   /** Ethereal (spec 0052): hidden from enemies until this tick. */
   etherealUntil: number;
-  /** A Lich raised it as a champion (its corpse), or it is the Lich's living champion (spec 0052). */
-  raised: boolean;
-  champion: Unit | null;
+  /** Soul Chains (spec 0137): the Lich who chained it, until when, and the share it takes of the others' hurt. */
+  soulChain: { readonly by: Unit; readonly until: number; readonly sharePct: number } | null;
+  /** The tick of his latest Soul Chains cast: a new one lets the old chain go. */
+  chainedAt: number;
   readyAt: number;
   busyUntil: number;
   /** Degrees: 0 faces +y (toward the player's side), 90 faces +x. Turning takes time. */
@@ -1494,8 +1505,8 @@ class Battle {
       downHits: 0,
       downUsed: false,
       etherealUntil: -1,
-      raised: false,
-      champion: null,
+      soulChain: null,
+      chainedAt: -1,
       readyAt: 0,
       busyUntil: 0,
       // Each side starts facing the other.
@@ -1809,6 +1820,7 @@ class Battle {
         this.turned(u);
         this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'charmed' });
       }
+      if (u.soulChain && t >= u.soulChain.until) this.unchain(u);
       // Lifted after a catch (spec 0044): it lands when the lift ends; until then its clocks stand still.
       if (u.tunnel) this.dig(u, u.tunnel);
       else if (u.liftedUntil === t && u.liftedBy) this.land(u);
@@ -3497,8 +3509,8 @@ class Battle {
       case 'offering':
         if (owner.alive) this.offering(owner, e);
         return 0;
-      case 'raiseChampion':
-        if (owner.alive) this.raiseChampion(owner, atLevel(e.statPct, owner.level));
+      case 'soulChain':
+        this.chainSoul(owner, target, e);
         return 0;
       case 'extraAttack':
         if (target.alive && owner.alive)
@@ -4509,6 +4521,43 @@ class Battle {
     });
   }
 
+  /**
+   * Soul Chains (spec 0137): the target joins the owner's chain. The first target of a new cast lets his
+   * old chain go; a unit already on another Lich's chain changes to this one.
+   */
+  chainSoul(owner: Unit, target: Unit, e: Extract<Effect, { type: 'soulChain' }>): void {
+    if (!target.alive || target.team === owner.team) return;
+    if (owner.chainedAt !== this.tick) {
+      owner.chainedAt = this.tick;
+      for (const u of this.units) if (u.soulChain?.by === owner) this.unchain(u);
+    }
+    const until = this.tick + this.sec(atLevel(e.durationSec, owner.level));
+    target.soulChain = { by: owner, until, sharePct: atLevel(e.sharePct, owner.level) };
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: target.uid,
+      status: 'soul_chain',
+      untilTick: until,
+      source: owner.uid,
+    });
+  }
+
+  unchain(u: Unit): void {
+    u.soulChain = null;
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'soul_chain' });
+  }
+
+  /**
+   * What a chained unit just lost, health and shield, hurts the others on its chain for their share: past
+   * armor (it was already counted), as the Lich's damage, and never passed on again.
+   */
+  passChain(chain: NonNullable<Unit['soulChain']>, from: Unit, lost: number, depth: number): void {
+    for (const u of this.units.filter((o) => o !== from && o.alive && o.soulChain?.by === chain.by))
+      if (u.team !== chain.by.team)
+        this.damage(chain.by, u, (lost * chain.sharePct) / 100, 'true', 'chained', depth + 1);
+  }
+
   /** A unit changed sides: it drops its target and charge, and its new allies stop fighting it. */
   turned(u: Unit): void {
     u.target = null;
@@ -4790,7 +4839,13 @@ class Battle {
     // Old Bones (spec 0115): a hexed enemy's blows land softer on her, per stack it carries.
     if (src && src.team !== target.team && target.stats.hexGuardPct > 0 && src.piles.hex)
       dmg *= Math.max(0, 1 - (target.stats.hexGuardPct * src.piles.hex.stacks.length) / 100);
-    if (cause !== 'dot' && cause !== 'overtime' && cause !== 'weather' && cause !== 'battery')
+    if (
+      cause !== 'dot' &&
+      cause !== 'overtime' &&
+      cause !== 'weather' &&
+      cause !== 'battery' &&
+      cause !== 'chained'
+    )
       dmg -= target.stats.damageReductionFlat;
     // A hex (spec 0115): every source hits harder, after armor, resists and flat reduction.
     if (target.stats.damageTakenMult !== 1) dmg *= Math.max(0, target.stats.damageTakenMult);
@@ -4850,6 +4905,8 @@ class Battle {
       if (caughtBy) hpLoss = Math.max(0, target.hp - 1);
     }
     const hpBefore = target.hp;
+    // Read now: the blow may kill it, which takes it off the chain (spec 0137).
+    const chain = cause === 'chained' || cause === 'overtime' ? null : target.soulChain;
     target.hp -= hpLoss;
     if (cause === 'shared')
       target.absorbed = Math.min(this.ctx.config.battle.oathAbsorbedCap, target.absorbed + hpLoss);
@@ -4958,6 +5015,7 @@ class Battle {
         this.die(target, src);
       }
     }
+    if (chain) this.passChain(chain, target, absorbed + Math.min(hpLoss, hpBefore), depth);
     return { dealt: dmg, dodged: false };
   }
 
@@ -5025,6 +5083,7 @@ class Battle {
     }
     if (this.collapse(u)) return;
     u.alive = false;
+    u.soulChain = null;
     if (!u.tunnel) this.grid.delete(cellKey(u.cell));
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.kingFell(u);
@@ -5152,19 +5211,13 @@ class Battle {
 
   /**
    * Offering (spec 0052): consume the team's weakest summon, else its weakest ally under the threshold,
-   * never a raised champion (spec 0133), and shield the most hurt other ally with a share of the consumed unit's max health.
+   * never the Dragon Cult's egg or dragon, and shield the most hurt other ally with a share of the consumed unit's max health.
    */
   offering(owner: Unit, e: Extract<Effect, { type: 'offering' }>): void {
     // Never the Dragon Cult's egg or the dragon it hatched into: they are the whole of that bonus.
     const brood = this.eggs[owner.team];
     const allies = this.alliesOf(owner).filter(
-      (a) =>
-        a !== owner &&
-        a !== brood?.unit &&
-        a !== brood?.dragon &&
-        !this.lifted(a) &&
-        !this.down(a) &&
-        a.riser?.champion !== a,
+      (a) => a !== owner && a !== brood?.unit && a !== brood?.dragon && !this.lifted(a) && !this.down(a),
     );
     const weakest = (list: Unit[]): Unit | null =>
       list.reduce<Unit | null>(
@@ -5206,45 +5259,6 @@ class Battle {
       { cause: 'ability', depth: 1 },
       0,
     );
-  }
-
-  /**
-   * Raise Champion (spec 0052): the strongest fallen unit of either side rises on the owner's team at
-   * `pct`% of its health and attack damage; the owner's living champion crumbles first. A living champion
-   * stronger than every corpse stays, and heals fully (spec 0133).
-   */
-  raiseChampion(owner: Unit, pct: number): void {
-    const dead = this.units.filter(
-      (o) =>
-        !o.alive &&
-        !o.summoned &&
-        !o.risen &&
-        !o.raised &&
-        !o.def.passive?.eject &&
-        o.stats.hitsToBreak <= 0 &&
-        !this.bossIds.has(o.def.id),
-    );
-    // Most stars, then the highest cost, then the first to die (lowest uid as the stable tiebreak).
-    const rank = (a: Unit, b: Unit): number => b.level - a.level || b.def.cost - a.def.cost;
-    dead.sort((a, b) => rank(a, b) || a.uid - b.uid);
-    const corpse = dead[0];
-    const old = owner.champion;
-    if (old?.alive && (!corpse || rank(old, corpse) < 0)) {
-      if (!this.down(old)) this.heal(owner, old, this.maxHp(old));
-      return;
-    }
-    if (!corpse) return;
-    if (old?.alive) {
-      old.hp = 0;
-      old.downUsed = true;
-      this.die(old, null);
-    }
-    const share = pct - 100;
-    const s = this.raiseAt(owner.team, corpse.def.id, corpse.cell, owner, share);
-    if (!s) return;
-    corpse.raised = true;
-    s.riser = owner;
-    owner.champion = s;
   }
 
   /**
@@ -5309,7 +5323,7 @@ class Battle {
     return best;
   }
 
-  /** `raise` with an explicit health and attack damage change in % (spec 0052: a Lich's champion). */
+  /** `raise` with an explicit health and attack damage change in %. */
   raiseAt(team: Team, def: UnitId, at: Cell, from: Unit, pct: number): Unit | null {
     const best = this.freeNear(at);
     if (!best) return null;

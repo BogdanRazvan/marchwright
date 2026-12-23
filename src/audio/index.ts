@@ -17,7 +17,7 @@ export function battleSfx(e: BattleEvent): { id: SfxId; gain: number } | null {
       return e.ranged ? { id: 'shoot', gain: 0.55 } : { id: 'swing', gain: 0.5 };
     case 'damage':
       // Damage over time and overtime ticks stay quiet: they would drown everything else.
-      if (e.cause === 'dot' || e.cause === 'overtime') return null;
+      if (e.cause === 'dot' || e.cause === 'chained' || e.cause === 'overtime') return null;
       if (e.blocked) return { id: 'block', gain: 0.8 };
       if (e.crit) return { id: 'crit', gain: 1 };
       if (e.amount + e.absorbed <= 0) return null;

@@ -13,7 +13,17 @@ import { SCHOOL_COLORS, type School } from './spellLook';
 export type HitTier = 'graze' | 'hit' | 'heavy' | 'guard' | 'kill';
 
 export type DamageCause =
-  'attack' | 'ability' | 'item' | 'trait' | 'dot' | 'reflect' | 'overtime' | 'shared' | 'weather' | 'battery';
+  | 'attack'
+  | 'ability'
+  | 'item'
+  | 'trait'
+  | 'dot'
+  | 'reflect'
+  | 'overtime'
+  | 'shared'
+  | 'chained'
+  | 'weather'
+  | 'battery';
 
 export interface Blow {
   /** Damage to health. */
@@ -83,7 +93,7 @@ export function hitTier(b: Blow): HitTier {
   if (b.lethal) return 'kill';
   if (b.blocked) return 'guard';
   // Ticks from within (a burn, poison, overtime) never raise a guard, even when a shield eats them.
-  if (b.cause === 'dot' || b.cause === 'overtime') return 'graze';
+  if (b.cause === 'dot' || b.cause === 'chained' || b.cause === 'overtime') return 'graze';
   if (b.amount <= 0) return b.absorbed > 0 ? 'guard' : 'graze';
   const share = b.amount / Math.max(1, b.maxHp);
   if (share >= HEAVY_SHARE) return 'heavy';
@@ -104,8 +114,8 @@ export function planHit(b: Blow): HitPlan {
   const sin = b.bearing === null ? 0 : Math.sin(bearing);
   const cos = b.bearing === null ? 1 : Math.cos(bearing);
   const clip = tier === 'graze' ? null : tier === 'guard' ? 'guard' : tier === 'hit' ? 'hit' : 'hitHeavy';
-  if (b.cause === 'dot') {
-    // A burn, poison or bleed tick hurts from within: the body hunches a little, nothing pushes it.
+  if (b.cause === 'dot' || b.cause === 'chained') {
+    // A burn, poison or bleed tick, or a soul chain's share, hurts from within: the body hunches a little, nothing pushes it.
     return { ...base(tier, clip), knock: 0, pitch: amp * 0.7, roll: 0, twist: 0, shake: 0, hold: 0 };
   }
   return {
@@ -166,7 +176,7 @@ const DEATH_B_SEC = 2.63;
  * or with nobody to blame (damage over time, overtime), crumple forward.
  */
 export function planDeath(bearing: number | null, cause: DamageCause | null): DeathPlan {
-  const noBlow = bearing === null || cause === 'dot' || cause === 'overtime';
+  const noBlow = bearing === null || cause === 'dot' || cause === 'chained' || cause === 'overtime';
   const fromFront = !noBlow && Math.abs(wrap(bearing)) <= (100 * Math.PI) / 180;
   if (fromFront) {
     return {
@@ -233,6 +243,8 @@ export function schoolGlow(school: School): string {
   return SCHOOL_COLORS[school].glow;
 }
 
+/** Colour of a soul chain and of the share it passes on (spec 0137). */
+export const SOUL_CHAIN_COLOR = '#9a78dc';
 /** Colour of the shield taking a blow. */
 export const GUARD_COLOR = '#9fd0ff';
 /** Colour of a blow with no attacker and no element (overtime). */

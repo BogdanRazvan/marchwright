@@ -19,6 +19,7 @@ const CONTROL: Readonly<Record<string, { name: string; color: string }>> = {
   stun: { name: 'Stunned', color: '#f1c94b' },
   root: { name: 'Rooted', color: '#7fae4a' },
   taunt: { name: 'Taunted', color: '#d65a4a' },
+  soul_chain: { name: 'Chained', color: '#9a78dc' },
   fire: { name: 'Burning', color: '#f0803a' },
   poison: { name: 'Poisoned', color: '#8fd14f' },
   bleed: { name: 'Bleeding', color: '#c2312b' },

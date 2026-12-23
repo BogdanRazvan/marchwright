@@ -5140,3 +5140,17 @@ hatches in 53 / 51 / 82% of fights → 99 / 89 / 85%, and the 1★ team wins 50%
   44.4%, Bone Bishop 60.2 → 63.8% (each alone within chance, all four up).
 - `sim`, the same four seeds, 2,000 runs: 26.4% → 26.0% (band 25 to 40%). `evolutions`: even.
 - `power`, against cost peers: Shade +0.20, Keening Queen +0.12, Necromancer −0.03, Bone Bishop +0.04 (limit 0.25).
+
+## Change: Soul Chains for the Necromancer line (spec 0137, 2026-12-23)
+
+Your pick, in place of Raise Champion, which needed a body: in 46% of run fights the Lich's first cast raised nobody. He now
+hits the 3 nearest enemies and chains them for 5s; what one loses, the others take a share of. Damage 80 / 180 / 420, share
+35 / 45 / 50%, 75 mana (was 90).
+
+- 1,009 run fights, each 2★ legendary in the same slot: Lich −2.1 → +3.5 points against the mean of the others (at 210
+  damage, before the trim to 180).
+- Runs that start with one, 600 each: Necromancer 42.7 → 56.5% (at a 40% share and against the 30% champion, before the trim to
+  35%; 1★ legendaries average 48%), Lich 80.0 → 86.0%, Archlich 96.8 → 99.0%.
+- `power`, against cost peers: Necromancer −0.03 → +0.06, Lich +0.32 → +0.08, Archlich +0.25 → −0.12 (limit 0.25).
+- `sim`, the same four seeds, 2,000 runs: 26.0% → 26.2% (before the Necromancer's trim). `evolutions`: even.
+- `factions`: Barrow 3+ 2.5%, 7+ 2.7%, unchanged, both still WEAK (the known cost in spec 0132).

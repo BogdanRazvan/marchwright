@@ -176,7 +176,7 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   bone_ward: { color: '#8f7f58', prop: null, mark: 'enso' },
   soul_rend: { color: '#6a4a9a', prop: null, mark: 'wave' },
   plague_flask: { color: '#6f9a1e', prop: 'flask', mark: 'splat' },
-  raise_champion: { color: '#4a3570', prop: null, mark: 'rune' },
+  soul_chains: { color: '#4a3570', prop: null, mark: 'rune' },
   // Elves.
   grasping_roots: { color: '#5e4a36', prop: null, mark: 'crack' },
   whirling_blades: { color: '#6aa83a', prop: null, mark: 'enso' },

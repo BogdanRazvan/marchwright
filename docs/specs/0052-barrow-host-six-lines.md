@@ -54,7 +54,7 @@ legendary. Every line feeds on death or on summons.
   (starting 80 / 160 / 300) and `plague` for 5s.
 - **AC-12 Phylactery (Lich).** The same mechanism as Reassemble, shown as a phylactery instead of a
   bone pile: 4 / 5 / 6 hits, 6s, back at 50% health.
-- **AC-13 Raise Champion.** He raises the strongest dead unit (most stars, then highest cost, then
+- **AC-13 Raise Champion** (replaced by Soul Chains, spec 0137)**.** He raises the strongest dead unit (most stars, then highest cost, then
   first to die) on his side as a summon at 50 / 70 / 100% of its health and attack damage, at its own
   level. Either side's dead count. A boss, a statue, a summon, a risen unit or one he already raised
   never counts. Only one champion at a time: a living champion of his crumbles first. The cast also

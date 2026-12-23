@@ -94,6 +94,7 @@ import {
   dotSchool,
   GUARD_COLOR,
   PLAIN_COLOR,
+  SOUL_CHAIN_COLOR,
   planDeath,
   planHit,
   schoolGlow,
@@ -297,6 +298,8 @@ const CONTROL_STATUSES = new Set([
   'stun',
   // Silenced by the Living Library (spec 0124): can't cast.
   'silence',
+  // On a Lich's soul chain (spec 0137).
+  'soul_chain',
   // Asleep in the Dream (spec 0126).
   'asleep',
   'root',
@@ -404,6 +407,8 @@ interface Unit {
   alive: boolean;
   deadAt: number;
   readonly statuses: Set<string>;
+  /** The Lich whose soul chain it is on (spec 0137), while it has that status. */
+  chainedBy: number | null;
   /** Ailment stack counts by element (spec 0055). */
   readonly stacks: Map<string, number>;
   /** Procedural spine / chest / head layer (null if the model lacks the bones). */
@@ -540,6 +545,8 @@ const STATUS_COLOR: Record<string, string> = {
   prey: '#62a548',
   /** Turned to the other side (spec 0114, the Grand Vizier). */
   charmed: '#b070e0',
+  /** On a Lich's chain (spec 0137). */
+  soul_chain: SOUL_CHAIN_COLOR,
   /** The Coven's hex (spec 0115). */
   hex: HEX_COLOR,
 };
@@ -3437,6 +3444,22 @@ export class BattleView3D {
   }
 
   /**
+   * Soul Chains (spec 0137): chain links from the unit just chained to each one already on that Lich's
+   * chain. They follow both and go when either falls or comes off it.
+   */
+  private drawSoulChain(u: Unit, e: Extract<BattleEvent, { type: 'statusApplied' }>, now: number): void {
+    u.chainedBy = e.source;
+    const dur = e.untilTick === null ? 5 : (e.untilTick - e.tick) / this.tps;
+    const on = (o: Unit): boolean => o.alive && o.statuses.has('soul_chain') && o.chainedBy === e.source;
+    this.fx.ring(u.group.position.clone(), 0.2, 0.7, SOUL_CHAIN_COLOR, now, 0.5);
+    for (const o of this.units.values()) {
+      if (o === u || !on(o)) continue;
+      const at = (x: Unit) => () => (on(u) && on(o) && x.group.visible ? this.chest(x) : null);
+      this.sfx.strand(at(o), at(u), 'chain', SOUL_CHAIN_COLOR, this.fxSec, { dur, reach: 0.2 });
+    }
+  }
+
+  /**
    * Colour a blow glows in: a shield's blue when the shield took it, the element of a damage tick,
    * the school of the caster's latest spell, else the attacker's faction impact colour.
    */
@@ -3446,6 +3469,7 @@ export class BattleView3D {
       const school = dotSchool(u.statuses);
       return school ? schoolGlow(school) : PLAIN_COLOR;
     }
+    if (cause === 'chained') return SOUL_CHAIN_COLOR;
     if (cause === 'ability' && src) {
       const c = this.castSchool.get(src.uid);
       if (c && this.fxSec - c.at < 2) return schoolGlow(c.school);
@@ -3740,6 +3764,7 @@ export class BattleView3D {
       alive: true,
       deadAt: -1,
       statuses: new Set(),
+      chainedBy: null,
       stacks: new Map(),
       rig: BodyRig.create(model.root, vary(e.uid, 1) * Math.PI * 2),
       rigIn: restDrive(),
@@ -4291,7 +4316,7 @@ export class BattleView3D {
         u.lastFrom = src && src !== u ? src.uid : null;
         if (!fx) return;
         const amount = Math.round(e.amount);
-        const minor = e.cause === 'dot' || e.cause === 'overtime';
+        const minor = e.cause === 'dot' || e.cause === 'chained' || e.cause === 'overtime';
         const color =
           e.damageType === 'magic' ? '#c9a8ff' : e.damageType === 'true' ? palette.gold : '#ffffff';
         // A critical hit (spec 0034): large, yellow, with a '!'.
@@ -4600,6 +4625,7 @@ export class BattleView3D {
             size: 0.09,
           });
         else if (e.status === 'root') this.fx.ring(u.group.position.clone(), 0.7, 0.35, '#7fae4a', now, 0.5);
+        else if (e.status === 'soul_chain') this.drawSoulChain(u, e, now);
         else if (e.status === 'charmed') {
           this.fx.ring(u.group.position.clone(), 0.2, 0.8, '#b070e0', now, 0.6);
           this.label(u, 'Turned', '#b070e0');

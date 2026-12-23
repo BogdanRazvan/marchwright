@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { battle, eventsOf, setup, uidOf } from './helpers';
+import { ctx, battle, eventsOf, setup, uidOf } from './helpers';
 import type { BattleResult } from '../src/core/battle/types';
 
 /** The Barrow Host's later lines (spec 0052): their engine pieces. */
@@ -204,74 +204,64 @@ describe('Corpse Burst', () => {
   });
 });
 
-describe('Raise Champion', () => {
-  it('the strongest fallen rises on the Necromancer side', () => {
-    const r = battle(
-      [
-        setup('necromancer', 3, 7, { bonus: { flat: { maxMana: -85, moveSpeed: -100 } } }),
-        setup('t_frail', 3, 5),
-      ],
-      [setup('t_striker', 3, 4, still)],
+describe('Soul Chains (spec 0137)', () => {
+  /** Casts once at the start, never attacks to any effect. */
+  const lich = setup('necromancer', 3, 5, {
+    bonus: { flat: { startingMana: 1000, manaRegen: -1000, attackDamage: -100000, moveSpeed: -100 } },
+  });
+  const foes = () => [
+    setup('t_dummy', 3, 3, still),
+    setup('t_dummy', 4, 3, still),
+    setup('t_dummy', 2, 3, still),
+    setup('t_dummy', 0, 0, still),
+  ];
+  const chained = (r: BattleResult) =>
+    eventsOf(r, 'statusApplied').filter(
+      (e) => e.status === 'soul_chain' && e.source === uidOf(r, 'necromancer'),
     );
-    const me = uidOf(r, 'necromancer');
-    const champ = eventsOf(r, 'risen').find((e) => e.from === me);
-    expect(champ).toBeDefined();
-    expect(defOf(r, champ!.uid)).toBe('t_frail');
-    expect(eventsOf(r, 'unitSpawned').find((e) => e.uid === champ!.uid)?.team).toBe('player');
+
+  it('chains the 3 nearest enemies and hits each once, with no body on the field', () => {
+    const r = battle([lich], foes());
+    const first = chained(r).filter((e) => e.tick === chained(r)[0]!.tick);
+    const all = eventsOf(r, 'unitSpawned').filter((e) => e.def === 't_dummy');
+    const far = all.find((e) => e.cell.x === 0 && e.cell.y === 0)!;
+    expect(first).toHaveLength(3);
+    expect(first.map((e) => e.uid)).not.toContain(far.uid);
+    // The cast's own hits don't run along the chain they start.
+    expect(eventsOf(r, 'damage').some((e) => e.cause === 'chained' && e.tick === first[0]!.tick)).toBe(false);
   });
 
-  // Casts often, with a dummy that never dies in front of him.
-  const caster = setup('necromancer', 3, 6, {
-    bonus: { flat: { startingMana: 90, maxMana: -30, moveSpeed: -100 } },
-  });
-  const raisedBy = (r: BattleResult) => {
-    const me = uidOf(r, 'necromancer');
-    return eventsOf(r, 'risen').filter((e) => e.from === me);
-  };
-
-  it('a living champion stronger than every corpse stays and heals (spec 0133)', () => {
-    // The Dread Knight falls first and rises; the frail ally that falls later is no match for him.
-    const r = battle(
-      [
-        caster,
-        setup('dread_knight', 3, 4, { bonus: { flat: { maxHp: -100000 } } }),
-        setup('t_frail', 0, 4, { bonus: { flat: { maxHp: 300 } } }),
-      ],
-      // The first striker is too tough for the champion to kill, so he keeps getting hurt.
-      [
-        setup('t_striker', 3, 3, { bonus: { flat: { moveSpeed: -100, maxHp: 20000 } } }),
-        setup('t_striker', 0, 3, still),
-        setup('t_dummy', 7, 0, still),
-      ],
-    );
-    const raised = raisedBy(r);
-    const first = raised.find((e) => defOf(r, e.uid) === 'dread_knight')!;
-    expect(first).toBeDefined();
-    const died = eventsOf(r, 'unitDied').find((e) => e.uid === first.uid)?.tick ?? Infinity;
-    const frail = eventsOf(r, 'unitDied').find((e) => defOf(r, e.uid) === 't_frail')!;
-    expect(frail.tick).toBeLessThan(died);
-    // Nobody replaces him while he lives, and he is healed with that corpse on the field.
-    expect(raised.filter((e) => e.tick > first.tick && e.tick <= died && e.uid !== first.uid)).toEqual([]);
-    const me = uidOf(r, 'necromancer');
-    expect(
-      eventsOf(r, 'heal').some(
-        (e) => e.source === me && e.target === first.uid && e.tick > frail.tick && e.tick < died,
-      ),
-    ).toBe(true);
+  it('passes a share of what one loses to the others, once, and stops when the chain ends', () => {
+    const r = battle([lich, setup('t_striker', 3, 4, still)], foes());
+    const cast = chained(r)[0]!;
+    const on = new Set(chained(r).map((e) => e.uid));
+    const step = ctx.content.db.abilities.soul_chains!.steps[0]!.effects[1]!;
+    if (step.type !== 'soulChain') throw new Error('no chain');
+    const blow = eventsOf(r, 'damage').find(
+      (e) => e.cause === 'attack' && on.has(e.target) && e.amount > 0 && e.tick > cast.tick,
+    )!;
+    expect(blow.tick).toBeLessThan(cast.untilTick!);
+    const shares = eventsOf(r, 'damage').filter((e) => e.cause === 'chained' && e.tick === blow.tick);
+    expect(shares).toHaveLength(2);
+    for (const s of shares) {
+      expect(s.target).not.toBe(blow.target);
+      expect(s.source).toBe(uidOf(r, 'necromancer'));
+      expect(s.amount).toBe(Math.round((blow.amount * (step.sharePct as number)) / 100));
+    }
+    const last = Math.max(...chained(r).map((e) => e.untilTick!));
+    expect(eventsOf(r, 'statusEnded').some((e) => e.status === 'soul_chain')).toBe(true);
+    expect(eventsOf(r, 'damage').some((e) => e.cause === 'chained' && e.tick > last)).toBe(false);
   });
 
-  it('the Bone Priest never consumes a champion (spec 0133)', () => {
-    const r = battle(
-      [
-        caster,
-        setup('bone_priest', 5, 7, { bonus: { flat: { maxMana: 100000, moveSpeed: -100 } } }),
-        setup('t_frail', 3, 4),
-      ],
-      [setup('t_striker', 3, 3, still)],
-    );
-    const champs = new Set(raisedBy(r).map((e) => e.uid));
-    expect(champs.size).toBeGreaterThan(0);
-    const offered = eventsOf(r, 'statusApplied').filter((e) => e.status === 'offered');
-    expect(offered.filter((e) => champs.has(e.uid))).toEqual([]);
+  it('a new cast lets the old chain go', () => {
+    const often = setup('necromancer', 3, 5, {
+      bonus: { flat: { startingMana: 1000, manaRegen: 60, attackDamage: -100000, moveSpeed: -100 } },
+    });
+    const r = battle([often], foes());
+    const casts = [...new Set(chained(r).map((e) => e.tick))];
+    expect(casts.length).toBeGreaterThan(1);
+    expect(casts[1]! - casts[0]!).toBeLessThan(5 * 20);
+    const ended = eventsOf(r, 'statusEnded').filter((e) => e.status === 'soul_chain' && e.tick === casts[1]);
+    expect(ended).toHaveLength(3);
   });
 });

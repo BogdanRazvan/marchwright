@@ -161,7 +161,10 @@ export type BattleEvent =
       /** The whole hit was blocked (block effect): nothing reached shield or health. */
       readonly blocked?: boolean;
       readonly damageType: DamageType;
-      /** `shared`: the part of a blow on an ally a Paladin took for it (spec 0046). */
+      /**
+       * `shared`: the part of a blow on an ally a Paladin took for it (spec 0046). `chained`: its share of a
+       * blow on another unit of its soul chain (spec 0137).
+       */
       readonly cause:
         | 'attack'
         | 'ability'
@@ -171,6 +174,7 @@ export type BattleEvent =
         | 'reflect'
         | 'overtime'
         | 'shared'
+        | 'chained'
         | 'weather'
         | 'battery';
       readonly hp: number; // after
