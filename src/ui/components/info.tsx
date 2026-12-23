@@ -626,55 +626,8 @@ export function TraitTooltip({ id, count = 0 }: { id: TraitId; count?: number })
   );
 }
 
-/** Synergy panel: active and partial traits for a team. */
-export function TraitPanel({
-  traits,
-  title,
-  side,
-}: {
-  traits: readonly ActiveTrait[];
-  title?: string;
-  side?: 'player' | 'enemy';
-}) {
-  // No synergy: no panel, so no title over an empty box.
-  if (traits.length === 0) return null;
-  return (
-    <div className={`trait-panel plate ${side ?? ''}`}>
-      {title && <div className="panel-title">{title}</div>}
-      {traits.map((t) => {
-        const def = ctx.content.db.traits[t.trait];
-        if (!def) return null;
-        const color = factionColors[t.trait];
-        return (
-          <Tip key={t.trait} content={<TraitTooltip id={t.trait} count={t.count} />}>
-            <div
-              className={`trait-row ${t.level >= 0 ? 'active' : ''}`}
-              style={color ? ({ '--tc': color } as CSSVars) : undefined}
-            >
-              <img src={assetUrl('trait', t.trait)} width={30} height={30} alt="" draggable={false} />
-              <span className="trait-count">{t.count}</span>
-              <span className="trait-name">{def.name}</span>
-              <span className="trait-steps">
-                {def.thresholds.map((th, i) => (
-                  <i
-                    key={th.count}
-                    className={`${i === t.level ? 'on cur' : i < t.level && th.match !== 'exactly' ? 'on' : ''} ${th.match === 'exactly' ? 'exact' : ''}`}
-                    title={th.match === 'exactly' ? `Exactly ${th.count}` : `${th.count} or more`}
-                  >
-                    {th.count}
-                  </i>
-                ))}
-              </span>
-            </div>
-          </Tip>
-        );
-      })}
-    </div>
-  );
-}
-
 /**
- * Compact synergies for the battle view: one small icon chip per trait with its units as tier dots; hover a chip for the full trait. Active traits come first, lit in their colour.
+ * A team's synergies, the same in the fight, the Warband panel and the army menu: one small icon chip per trait with its units as tier dots; hover a chip for the full trait. Active traits come first, lit in their colour.
  */
 export function TraitChips({
   traits,

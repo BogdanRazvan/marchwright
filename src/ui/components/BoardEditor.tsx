@@ -47,7 +47,6 @@ import {
   StyleTags,
   TraitBadge,
   TraitChips,
-  TraitPanel,
   UnitFigure,
   UnitTooltip,
   UnitTraitIcons,
@@ -915,8 +914,8 @@ export function BoardEditor({
     <div className={`board-editor ${enemy ? 'with-enemy' : ''}`}>
       {showTraits && (
         <div className="side-col left">
-          <TraitPanel traits={traits} title="Your synergies" side="player" />
-          {enemy && <TraitPanel traits={enemyTraits} title="Enemy synergies" side="enemy" />}
+          <TraitChips traits={traits} label="Your synergies" side="player" named />
+          {enemy && <TraitChips traits={enemyTraits} label="Enemy synergies" side="enemy" named />}
         </div>
       )}
 

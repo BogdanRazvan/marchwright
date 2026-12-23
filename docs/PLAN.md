@@ -5192,4 +5192,5 @@ Your ask: inside a place, like the inn, there was no way to see your army. The t
 that drops down your synergies, the units on the board and on the bench, with their stars, items and full cards on hover.
 It works on the map and in every place; W opens it inside a place (on the map W still opens the Warband panel). Read only:
 units still move only in the Warband panel and before a fight. The count now reads fielded out of allowed ("Team 5/6").
-The synergies are the same chips as in the fight's left column (your follow up, same day).
+The synergies are the same chips as in the fight's left column (your follow up, same day), and the
+Warband panel shows them too; the old rows with numbered boxes are gone.
