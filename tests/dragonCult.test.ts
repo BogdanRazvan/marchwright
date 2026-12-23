@@ -59,6 +59,28 @@ describe('the Dragon Cult trait', () => {
     }
   });
 
+  it("the Bone Priest's Offering never kills the egg or the dragon (it takes other summons)", () => {
+    const offered = (r: BattleResult) =>
+      eventsOf(r, 'statusApplied')
+        .filter((e) => e.status === 'offered')
+        .map((e) => e.uid);
+    // The egg, waiting: no cultist casts.
+    const waiting = fight(
+      [setup('acolyte', 1, 5, quiet), setup('scale_guard', 2, 5, quiet), setup('bone_priest', 5, 5, quiet)],
+      [setup('t_dummy', 3, 2, still)],
+    );
+    expect(waiting.ticks).toBeGreaterThan(5 * 20);
+    expect(offered(waiting)).not.toContain(uidOf(waiting, 'dragon_egg'));
+    // Hatched: the dragon is the only summon on the board.
+    const hatched = fight(
+      [setup('acolyte', 1, 5, caster), setup('scale_guard', 2, 5, caster), setup('bone_priest', 5, 5, quiet)],
+      [dummy()],
+    );
+    const dragon = spawned(hatched, 'dragon_whelp')[0]!;
+    expect(hatched.ticks).toBeGreaterThan(dragon.tick + 5 * 20);
+    expect(offered(hatched)).toEqual([]);
+  });
+
   it('a cultist cast feeds the egg the tier amount; nothing else does', () => {
     const r = fight([setup('acolyte', 1, 5, quiet), setup('scale_guard', 2, 5, caster)], [dummy()]);
     const first = casts(r, 'scale_guard')[0]!.tick;

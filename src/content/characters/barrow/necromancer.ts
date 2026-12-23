@@ -106,7 +106,7 @@ export default defineCharacter({
           effects: [
             {
               type: 'raiseChampion',
-              statPct: 30,
+              statPct: 45,
             },
           ],
         },

@@ -5155,8 +5155,16 @@ class Battle {
    * never a raised champion (spec 0133), and shield the most hurt other ally with a share of the consumed unit's max health.
    */
   offering(owner: Unit, e: Extract<Effect, { type: 'offering' }>): void {
+    // Never the Dragon Cult's egg or the dragon it hatched into: they are the whole of that bonus.
+    const brood = this.eggs[owner.team];
     const allies = this.alliesOf(owner).filter(
-      (a) => a !== owner && !this.lifted(a) && !this.down(a) && a.riser?.champion !== a,
+      (a) =>
+        a !== owner &&
+        a !== brood?.unit &&
+        a !== brood?.dragon &&
+        !this.lifted(a) &&
+        !this.down(a) &&
+        a.riser?.champion !== a,
     );
     const weakest = (list: Unit[]): Unit | null =>
       list.reduce<Unit | null>(

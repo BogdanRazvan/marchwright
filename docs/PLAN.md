@@ -5125,3 +5125,18 @@ by 30% (was 20%), costs 40 mana (was 70) and hits half as hard; about 6% less he
 - `power`, against cost peers: −0.08 / −0.12 / −0.05 → +0.20 / +0.17 / +0.16 (limit 0.25).
 - `sim`, the same four seeds, 2,000 runs: 27.7% → 26.4% (band 25 to 40%). `evolutions`: even.
 - `factions`: Barrow 3+ 2.1% → 2.5%, 7+ 2.8% → 2.6%, both still WEAK (the known cost in spec 0132).
+
+## Change: Offering spares the dragon, four Barrow units tuned (2026-12-23)
+
+Testing each Barrow unit in the other factions' teams showed a bug: the Bone Priest's Offering killed the Dragon Cult's egg,
+then the dragon it hatched into, because both count as summons. It now never picks either. With him in a 4 Cult team the egg
+hatches in 53 / 51 / 82% of fights → 99 / 89 / 85%, and the 1★ team wins 50% → 69% (71% with no Offering at all).
+
+- Shade: health 780 → 880, Soul Rend 160 → 200. Keening Queen: health 3643 → 4100, Soul Rend 600 → 700.
+- Necromancer: his champion rises at 30% → 45% strength. Bone Bishop: health 2490 → 2600, Bone Ward 300 → 350.
+- Win rate against a random non-Barrow unit of the same rarity in his place, 7v7:
+  Shade −4.8 → −0.2 points, Keening Queen −4.8 → −0.8, Necromancer −6.9 → −1.5, Bone Bishop +1.5 → +3.7.
+- Runs that start with one of them, 480 each, finished: Shade 38.5 → 41.5%, Keening Queen 92.5 → 94.4%, Necromancer 41.5 →
+  44.4%, Bone Bishop 60.2 → 63.8% (each alone within chance, all four up).
+- `sim`, the same four seeds, 2,000 runs: 26.4% → 26.0% (band 25 to 40%). `evolutions`: even.
+- `power`, against cost peers: Shade +0.20, Keening Queen +0.12, Necromancer −0.03, Bone Bishop +0.04 (limit 0.25).

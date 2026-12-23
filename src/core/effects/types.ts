@@ -273,7 +273,7 @@ export type Effect =
   | { readonly type: 'untouchable'; readonly durationSec: Scalar }
   /**
    * Offering (spec 0052, the Bone Priest): the owner consumes its team's weakest summon, else its weakest
-   * ally under `belowPct`% health (never itself, a boss or a raised champion). The most hurt other ally (else the owner) gets
+   * ally under `belowPct`% health (never itself, a boss, a raised champion, or the Cult's egg or dragon). The most hurt other ally (else the owner) gets
    * a shield of the consumed unit's max health × `shieldPct`% for `durationSec`.
    */
   | {

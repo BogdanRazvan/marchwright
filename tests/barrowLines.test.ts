@@ -237,7 +237,12 @@ describe('Raise Champion', () => {
         setup('dread_knight', 3, 4, { bonus: { flat: { maxHp: -100000 } } }),
         setup('t_frail', 0, 4, { bonus: { flat: { maxHp: 300 } } }),
       ],
-      [setup('t_striker', 3, 3, still), setup('t_striker', 0, 3, still), setup('t_dummy', 7, 0, still)],
+      // The first striker is too tough for the champion to kill, so he keeps getting hurt.
+      [
+        setup('t_striker', 3, 3, { bonus: { flat: { moveSpeed: -100, maxHp: 20000 } } }),
+        setup('t_striker', 0, 3, still),
+        setup('t_dummy', 7, 0, still),
+      ],
     );
     const raised = raisedBy(r);
     const first = raised.find((e) => defOf(r, e.uid) === 'dread_knight')!;
