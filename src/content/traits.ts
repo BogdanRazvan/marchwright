@@ -108,21 +108,21 @@ export const traits: Record<string, TraitDef> = {
   templars: {
     id: 'templars',
     kind: 'faction',
-    name: 'The Shield Wall',
+    name: 'The Oathbound',
     blurb: 'Plate and faith: they hold the line while the crossbows punch through.',
     thresholds: [
       tier({
         count: 2,
         appliesTo: 'allAllies',
         description:
-          'All your units, not only the Shield Wall, gain [buff:+{stats.flat.armor} armor and +{stats.flat.magicResist} magic resist].',
+          'All your units, not only Oathbound, gain [buff:+{stats.flat.armor} armor and +{stats.flat.magicResist} magic resist].',
         stats: { flat: { armor: 23, magicResist: 17 } },
       }),
       tier({
         count: 4,
         appliesTo: 'allAllies',
         description:
-          'All your units, not only the Shield Wall, gain [buff:+{stats.flat.armor} armor and +{stats.flat.magicResist} magic resist].',
+          'All your units, not only Oathbound, gain [buff:+{stats.flat.armor} armor and +{stats.flat.magicResist} magic resist].',
         stats: { flat: { armor: 45, magicResist: 35 } },
       }),
     ],

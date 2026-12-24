@@ -65,7 +65,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Frostborn's (`northmen`) sprites come from `frostborn()` (spec 0139, `src/art/sprites/kit/frostborn.ts`):
   a `warrior`, `maiden` or `seer` body. The pose and animation code both kits share is `kit/joints.ts`; a
   new faction kit builds on it. No two units may share a body (`tests/spriteBodies.ts`).
-- The Shield Wall's (`templars`) sprites come from `templar()` (spec 0140, `src/art/sprites/kit/templar.ts`): a `knight`, `yeoman`
+- The Oathbound's (`templars`) sprites come from `templar()` (spec 0140, `src/art/sprites/kit/templar.ts`): a `knight`, `yeoman`
   or `cleric` body, on foot or on a horse (`kit/warhorse.ts` dresses it). Their
   siege engines come from `siege()` (spec 0141, `kit/siege.ts`); only the shots in flight are still forged.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:

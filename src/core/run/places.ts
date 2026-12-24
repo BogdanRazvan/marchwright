@@ -559,7 +559,7 @@ function bandChoices(
   return out;
 }
 
-/** "2 Shield Wall on the board, 5 units": what a choice needs, in words. Empty when nothing. */
+/** "2 Oathbound on the board, 5 units": what a choice needs, in words. Empty when nothing. */
 export function needsText(ctx: GameCtx, n: ChoiceNeeds | undefined): string {
   if (!n) return '';
   const parts: string[] = [];

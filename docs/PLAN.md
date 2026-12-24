@@ -5237,7 +5237,8 @@ a horn and a plume. The Ballista, Catapult and Trebuchet are now pixel art like 
 the light grows along the line: plain oak, then gilt and a lion's head, then a sun and a lit chapel for a counterweight.
 Looks only, so no balance change.
 
-## Change: the Templars are now The Shield Wall (2026-12-24)
+## Change: the Templars are now The Oathbound (2026-12-24)
 
-Your pick. Only the text players see changed; the id, the files and older entries here keep `templars`, so saved runs and saved
-fights still load. The Legion's bonus and the Squire's and Marshal's passive were already called Shield Wall and still are.
+Your pick, after a short try as "The Shield Wall", which the Legion's bonus and the Squire's and Marshal's passive already use.
+Only the text players see changed; the id, the files and older entries here keep `templars`, so saved runs and saved fights
+still load.

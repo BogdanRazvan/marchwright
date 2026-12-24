@@ -107,7 +107,7 @@ highest one met applies. Most bonuses reach the whole team; some give the trait'
 
 | Trait           | Kind    | Rule      | Bonus                                                              |
 | --------------- | ------- | --------- | ------------------------------------------------------------------ |
-| The Shield Wall | faction | 2+, 4+    | armor and magic resist for all your units                          |
+| The Oathbound   | faction | 2+, 4+    | armor and magic resist for all your units                          |
 | Eastern Dynasty | faction | exactly 3 | attack speed for all; more, plus dodge, for its own units          |
 | Vanguard        | class   | 2+, 4+    | a shield at battle start for all; Vanguards get more at 4          |
 | Blade           | class   | 2+, 4+    | a chance to strike again for all; Blades roll a second chance at 4 |

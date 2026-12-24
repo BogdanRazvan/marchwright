@@ -19,7 +19,7 @@ is the worked example; copy its shape.
 - A faction has 6 lines (exceptions are fine when asked for) and at least 1 common (cost 1), so a
   run can start on it. Count the faction's lines and commons before proposing a new one.
 - Mix the classes, but lean into the faction's specialty:
-  - Templars: strong physical defence and physical ranged damage.
+  - The Oathbound: strong physical defence and physical ranged damage.
   - Eastern Empire: ninjas, stealth and tricks.
   - The Frostborn (`northmen`): raw damage and frost.
 - A new line sharpens its faction's shape (rarity mix, trait, fight pattern); it never copies
