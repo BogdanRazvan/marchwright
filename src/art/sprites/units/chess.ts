@@ -1,515 +1,233 @@
 /**
- * The Chess Court (spec 0127): carved pieces come alive, in ivory and in ebony. Each face wears a helmet
- * shaped as its piece, so the piece reads at a glance: a pawn's ball, a rook's battlements, a knight's horse
- * head, a bishop's mitre, a queen's points, a king's cross. Each line grows as it rises. Pawns carry a sword
- * and a round shield, then a spear, then a great sword; rooks a sword, a great sword, then a great axe; queens
- * a great sword, then two swords; the princes a sceptre and never a blow.
- *
- * Heads: skin k l m, helm e f g n (the piece's stone), gold Y Z, glowing eyes K O, the outline o.
+ * The Chess Court (specs 0127 and 0158): six lines, a body to each, drawn by `courtfolk()`. Pawns, bishops and queens are
+ * carved in ivory; rooks, knights and kings in ebony. The piece takes over with each star.
  */
-import { humanoid, type KitUnit } from '../kit/humanoid';
+import { courtfolk } from '../kit/courtfolk';
 
-/** An ivory piece: ivory over ebony, walnut-brown leather. */
-const ivory = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
-  armour: 'chessIvory',
-  legs: 'chessEbony',
-  feet: 'leather',
-  garb: 'chessIvory',
-  trim: 'leather',
-  skin: 'skinLight',
-  hair: 'hairDark',
-  heapHead: 'hairDark',
-  eyes: 'chessEbony',
-  ...c,
-});
+// ---------- the Pawn's line: one square at a time ----------
 
-/** An ebony piece: ebony over ebony, ivory at the trim. */
-const ebony = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
-  armour: 'chessEbony',
-  legs: 'chessEbony',
-  feet: 'leather',
-  garb: 'chessEbony',
-  trim: 'chessIvory',
-  skin: 'skinLight',
-  hair: 'hairDark',
-  heapHead: 'hairDark',
-  eyes: 'chessIvory',
-  ...c,
-});
-
-/** A pawn's ball helmet over a young face. */
-const PAWN = `
-    ....fffff....
-    ..fffffffff..
-    .fffffffffff.
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A plumed ball helmet, the chin strap on. */
-const VETERAN_PAWN = `
-    ......Y......
-    .....fff.....
-    ..fffffffff..
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A riveted iron ball helmet, the mouth a slot. */
-const IRON_PAWN = `
-    ....fffff....
-    ..fffffffff..
-    .ffnfffffnff.
-    .ffkkkkkkkff.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ..klllmmlllk.
-    ...kkkkkkkk..
-  `;
-
-/** A battlement helm, three merlons. */
-const ROOK = `
-    ..ff..ff..ff.
-    .fffffffffff.
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A tall battlement helm, the merlons doubled. */
-const TOWER = `
-    ..ff..ff..ff.
-    ..ff..ff..ff.
-    .fffffffffff.
-    .ffkkkkkkkff.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ..klllmmlllk.
-    ...kkkkkkkk..
-  `;
-
-/** A keep helm, four merlons, the face behind a slit. */
-const CASTLE = `
-    .ff.ff.ff.ff.
-    .ff.ff.ff.ff.
-    .fffffffffff.
-    .ffkkkkkkkff.
-    .ffkKlllKkff.
-    .ffklllllkff.
-    ..ffkkkkkff..
-    ...fffffff...
-  `;
-
-/** A horse-head helm worn above the face, mane down the back. */
-const COURT_KNIGHT = `
-    ...ff..ff....
-    .hhfffffff...
-    .hhfffffffYnf
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A horse-head helm with a long mane and a gold bridle. */
-const KNIGHT_ERRANT = `
-    ..ff..ff.....
-    hhhfffffff...
-    hhhfffffffYnf
-    hhhkkkkkkff..
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A horse-head helm above a face lit by burning eyes. */
-const BLACK_KNIGHT = `
-    ...ff..ff....
-    .hhfffffff...
-    .hhfffffffYnf
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..klOllllOlk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A bishop's mitre helm, the ball at the tip and the slit cut in it. */
-const BISHOP = `
-    ......Y......
-    .....fff.....
-    ....fffff....
-    ....ffnff....
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A tall mitre helm with a cut slit. */
-const ARCHBISHOP = `
-    ......Y......
-    .....fff.....
-    ....fffff....
-    ...fffffff...
-    ..fffffffff..
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A gold-banded mitre helm, the eyes shining through the cut. */
-const CARDINAL_OF_SQUARES = `
-    ......Z......
-    .....fff.....
-    ....YfffY....
-    ....ffnff....
-    ..fffffffff..
-    .ffkkkkkkkff.
-    ..klOllllOlk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A queen's pointed crown helm over a young face. */
-const QUEENS_GUARD = `
-    ..f.f.f.f.f..
-    ..fffffffff..
-    ..fffffffff..
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A pointed crown helm with a ball on the top point. */
-const QUEENS_HAND = `
-    ......Y......
-    ..f.f.f.f.f..
-    ..fffffffff..
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** The queen's tall crown helm, her eyes shining under it. */
-const THE_QUEEN = `
-    ......Y......
-    ..f.f.f.f.f..
-    ..fffffffff..
-    ..fffffffff..
-    .ffkkkkkkkff.
-    ..kllOllOllk.
-    ..kllllllllk.
-    ..klllmmlllk.
-    ...kkkkkkkk..
-  `;
-
-/** A king's crown helm, the cross above a young face. */
-const PRINCE = `
-    ......Y......
-    .....YYY.....
-    ......Y......
-    ..YfffffffY..
-    .ffkkkkkkkff.
-    ..kllllllllk.
-    ..kllKllKllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** A king's crown helm, side points and a jeweled band. */
-const REGENT = `
-    ......Y......
-    .....YYY.....
-    ......Y......
-    .YfffffffffY.
-    .ffkkkkkkkff.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-/** The king's tall crown helm, the cross above and the eyes shining. */
-const THE_KING = `
-    ......Y......
-    .....YYY.....
-    ......Y......
-    ..Y.fffff.Y..
-    .YfffffffffY.
-    .ffkkkkkkkff.
-    ..klOllllOlk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-export const pawn = humanoid({
+export const pawn = courtfolk({
   unit: 'pawn',
-  build: 'light',
-  weapon: 'sword',
-  offhand: 'shield_round',
-  style: 'melee',
-  head: PAWN,
-  colours: ivory({ garb: 'chessEbony', headwear: 'chessIvory', heapHead: 'chessIvory' }),
+  star: 1,
+  body: 'pawn',
+  side: 'ivory',
+  weapon: 'pawnsword',
+  face: 'recruit',
+  gear: 'bare',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const veteranPawn = humanoid({
+export const veteranPawn = courtfolk({
   unit: 'veteran_pawn',
-  build: 'plate',
-  weapon: 'spear',
-  offhand: 'shield_round',
-  back: 'cape',
-  style: 'melee',
-  head: VETERAN_PAWN,
-  colours: ivory({ headwear: 'chessIvory', heapHead: 'chessIvory', hair: 'hairBrown', garb: 'chessEbony' }),
+  star: 2,
+  body: 'pawn',
+  side: 'ivory',
+  weapon: 'pawnpike',
+  face: 'veteran',
+  gear: 'bare',
+  skin: 'skinTan',
+  hair: 'hairGrey',
 });
 
-export const ironPawn = humanoid({
+export const ironPawn = courtfolk({
   unit: 'iron_pawn',
-  build: 'plate',
-  weapon: 'gsword',
-  back: 'cape',
-  style: 'melee',
-  head: IRON_PAWN,
-  colours: ivory({ headwear: 'chessIvory', heapHead: 'chessIvory', garb: 'gold', trim: 'gold' }),
+  star: 3,
+  body: 'pawn',
+  side: 'ivory',
+  weapon: 'pawngreat',
+  face: 'ironball',
+  gear: 'crownatop',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const rook = humanoid({
+// ---------- the Rook's line: a wall that walks ----------
+
+export const rook = courtfolk({
   unit: 'rook',
-  build: 'plate',
-  weapon: 'sword',
-  offhand: 'shield_round',
-  back: 'cape',
-  style: 'melee',
-  head: ROOK,
-  colours: ebony({
-    garb: 'chessIvory',
-    skin: 'skinTan',
-    trim: 'gold',
-    eyes: 'gold',
-    headwear: 'chessIvory',
-    heapHead: 'chessIvory',
-  }),
+  star: 1,
+  body: 'rook',
+  side: 'ebony',
+  weapon: 'rookmace',
+  face: 'doorman',
+  gear: 'crenels',
+  skin: 'skinLight',
+  hair: 'hairDark',
 });
 
-export const tower = humanoid({
+export const tower = courtfolk({
   unit: 'tower',
-  build: 'plate',
-  weapon: 'gsword',
-  style: 'melee',
-  head: TOWER,
-  colours: ebony({
-    armour: 'gold',
-    garb: 'chessEbony',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    trim: 'gold',
-    eyes: 'gold',
-    headwear: 'chessIvory',
-    heapHead: 'chessIvory',
-  }),
+  star: 2,
+  body: 'rook',
+  side: 'ebony',
+  weapon: 'gatehammer',
+  face: 'watchman',
+  gear: 'bare',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const castle = humanoid({
+export const castle = courtfolk({
   unit: 'castle',
-  build: 'plate',
-  weapon: 'axe2h',
-  back: 'cape',
-  style: 'melee',
-  head: CASTLE,
-  colours: ebony({
-    headwear: 'chessEbony',
-    heapHead: 'chessEbony',
-    eyes: 'gold',
-    garb: 'gold',
-    trim: 'gold',
-  }),
+  star: 3,
+  body: 'rook',
+  side: 'ebony',
+  weapon: 'castlemaul',
+  face: 'none',
+  gear: 'bare',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const courtKnight = humanoid({
+// ---------- the Court Knight's line: two up, one across ----------
+
+export const courtKnight = courtfolk({
   unit: 'court_knight',
-  build: 'light',
-  weapon: 'gsword',
-  style: 'melee',
-  head: COURT_KNIGHT,
-  colours: ebony({ headwear: 'chessIvory', heapHead: 'chessIvory', skin: 'skinDark', garb: 'chessIvory' }),
+  star: 1,
+  body: 'knight',
+  side: 'ebony',
+  weapon: 'courtsabre',
+  face: 'dashing',
+  gear: 'feather',
+  skin: 'skinDark',
+  hair: 'hairDark',
 });
 
-export const knightErrant = humanoid({
+export const knightErrant = courtfolk({
   unit: 'knight_errant',
-  build: 'plate',
-  weapon: 'sword',
-  offhand: 'sword',
-  style: 'melee',
-  head: KNIGHT_ERRANT,
-  colours: ebony({ skin: 'skinDark', headwear: 'chessIvory', heapHead: 'chessIvory', eyes: 'gold' }),
+  star: 2,
+  body: 'knight',
+  side: 'ebony',
+  weapon: 'errantlance',
+  face: 'questing',
+  gear: 'horsecrest',
+  skin: 'skinDark',
+  hair: 'hairDark',
 });
 
-export const blackKnight = humanoid({
+export const blackKnight = courtfolk({
   unit: 'black_knight',
-  build: 'plate',
-  weapon: 'gsword',
-  back: 'cape',
-  style: 'melee',
-  head: BLACK_KNIGHT,
-  colours: ebony({
-    headwear: 'chessEbony',
-    heapHead: 'chessEbony',
-    hair: 'chessIvory',
-    eyes: 'chessIvory',
-    trim: 'gold',
-  }),
+  star: 3,
+  body: 'knight',
+  side: 'ebony',
+  weapon: 'ebonblade',
+  face: 'blackhelm',
+  gear: 'blackplume',
+  skin: 'skinLight',
+  hair: 'hairDark',
 });
 
-export const bishop = humanoid({
+// ---------- the Bishop's line: never straight at you ----------
+
+export const bishop = courtfolk({
   unit: 'bishop',
-  build: 'robe',
-  weapon: 'staff',
-  style: 'spell',
-  head: BISHOP,
-  colours: ivory({
-    armour: 'chessEbony',
-    trim: 'gold',
-    legs: 'chessIvory',
-    headwear: 'chessIvory',
-    heapHead: 'chessIvory',
-  }),
+  star: 1,
+  body: 'bishop',
+  side: 'ivory',
+  weapon: 'slantcrook',
+  face: 'mild',
+  gear: 'roundmitre',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-export const archbishop = humanoid({
+export const archbishop = courtfolk({
   unit: 'archbishop',
-  build: 'light',
-  weapon: 'staff',
-  offhand: 'book',
-  back: 'cape',
-  style: 'spell',
-  head: ARCHBISHOP,
-  colours: ivory({
-    garb: 'chessEbony',
-    trim: 'gold',
-    legs: 'chessIvory',
-    headwear: 'chessIvory',
-    heapHead: 'chessIvory',
-  }),
+  star: 2,
+  body: 'bishop',
+  side: 'ivory',
+  weapon: 'archcrook',
+  face: 'severe',
+  gear: 'highmitre',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-export const cardinalOfSquares = humanoid({
+export const cardinalOfSquares = courtfolk({
   unit: 'cardinal_of_squares',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'shield_round',
-  style: 'spell',
-  head: CARDINAL_OF_SQUARES,
-  colours: ivory({
-    garb: 'chessEbony',
-    trim: 'gold',
-    headwear: 'gold',
-    hair: 'hairGrey',
-    heapHead: 'hairGrey',
-    eyes: 'gold',
-  }),
+  star: 3,
+  body: 'bishop',
+  side: 'ivory',
+  weapon: 'squarestaff',
+  face: 'cardinal',
+  gear: 'galero',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-export const queensGuard = humanoid({
+// ---------- the Queen's Guard's line: wherever she likes ----------
+
+export const queensGuard = courtfolk({
   unit: 'queens_guard',
-  build: 'light',
-  weapon: 'gsword',
-  style: 'melee',
-  head: QUEENS_GUARD,
-  colours: ivory({ headwear: 'gold', garb: 'chessEbony' }),
+  star: 1,
+  body: 'queen',
+  side: 'ivory',
+  weapon: 'guardglaive',
+  face: 'lady',
+  gear: 'coronet',
+  skin: 'skinLight',
+  hair: 'hairBlond',
 });
 
-export const queensHand = humanoid({
+export const queensHand = courtfolk({
   unit: 'queens_hand',
-  build: 'plate',
-  weapon: 'sword',
-  offhand: 'sword',
-  back: 'cape',
-  style: 'melee',
-  head: QUEENS_HAND,
-  colours: ivory({ headwear: 'chessIvory', trim: 'gold' }),
+  star: 2,
+  body: 'queen',
+  side: 'ivory',
+  weapon: 'handrapier',
+  face: 'duellist',
+  gear: 'sweptbun',
+  skin: 'skinTan',
+  hair: 'hairDark',
 });
 
-export const theQueen = humanoid({
+export const theQueen = courtfolk({
   unit: 'the_queen',
-  build: 'robe',
-  weapon: 'sword',
-  offhand: 'sword',
-  back: 'cape',
-  style: 'melee',
-  head: THE_QUEEN,
-  colours: ivory({ headwear: 'gold', trim: 'gold', eyes: 'gold' }),
+  star: 3,
+  body: 'queen',
+  side: 'ivory',
+  weapon: 'queenblade',
+  face: 'queen',
+  gear: 'greatcrown',
+  skin: 'skinLight',
+  hair: 'hairDark',
 });
 
-export const prince = humanoid({
+// ---------- the Prince's line: never strikes a blow ----------
+
+export const prince = courtfolk({
   unit: 'prince',
-  build: 'light',
-  weapon: 'staff',
-  offhand: 'shield_round',
-  style: 'spell',
-  head: PRINCE,
-  colours: ebony({ headwear: 'gold', hair: 'hairBlond', heapHead: 'hairBlond', armour: 'gold' }),
+  star: 1,
+  body: 'royal',
+  side: 'ebony',
+  weapon: 'princerod',
+  face: 'princeling',
+  gear: 'bigcrown',
+  skin: 'skinLight',
+  hair: 'hairBlond',
 });
 
-export const regent = humanoid({
+export const regent = courtfolk({
   unit: 'regent',
-  build: 'plate',
-  weapon: 'staff',
-  style: 'spell',
-  head: REGENT,
-  colours: ebony({
-    armour: 'gold',
-    garb: 'chessEbony',
-    headwear: 'gold',
-    hair: 'hairBrown',
-    heapHead: 'hairBrown',
-    trim: 'gold',
-    eyes: 'gold',
-  }),
+  star: 2,
+  body: 'royal',
+  side: 'ebony',
+  weapon: 'regentmace',
+  face: 'regent',
+  gear: 'circlet',
+  skin: 'skinTan',
+  hair: 'hairDark',
 });
 
-export const theKing = humanoid({
+export const theKing = courtfolk({
   unit: 'the_king',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
-  style: 'spell',
-  head: THE_KING,
-  colours: ebony({
-    armour: 'gold',
-    garb: 'chessEbony',
-    headwear: 'gold',
-    hair: 'hairGrey',
-    heapHead: 'hairGrey',
-    trim: 'gold',
-    eyes: 'gold',
-  }),
+  star: 3,
+  body: 'royal',
+  side: 'ebony',
+  weapon: 'kingsceptre',
+  face: 'king',
+  gear: 'crosscrown',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });

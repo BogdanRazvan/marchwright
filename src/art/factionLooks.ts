@@ -284,7 +284,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   chess: {
     signature: 'Carved ivory and ebony',
     wears:
-      'Carved ivory or polished ebony plate and robes, walnut leather, gold for the royals; pawns with a sword and a round shield (a spear, a great sword as they rise), rooks in battlement helms with a sword, a great sword or a great axe, knights in horse-head helms, bishops in mitres with a staff, queens with a great sword or two swords, princes with a sceptre. No fur pelt, no quiver, no bow, no hand axe.',
+      'Ivory or ebony, on the turned foot of a chess piece, with chequers and gold: pawns behind a chessboard shield, rooks who turn into a tower and a castle, knights on a carved horse, bishops in a slit mitre with a crook, queens in a chequered gown with swords, a prince, a regent and a king on his throne. No fur pelt, no quiver, no bow, no hand axe.',
     marks: [{ label: 'chess ivory or ebony', test: wears('chessIvory', 'chessEbony') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

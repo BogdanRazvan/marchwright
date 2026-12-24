@@ -5361,3 +5361,11 @@ as tall as the old man. Each line now has its own: knights behind a clock face, 
 archers who end up cross-legged in the rings of the sky; sand monks whose glass outgrows them; real moths with clocks on their wings;
 priests of noon, the last in front of the sun; and a boy, an old man with a beard to the floor, and The Eternal, who is half of each.
 The clocks run while they stand. Looks only, so no balance change.
+
+## Change: the Chess Court has its own bodies (spec 0158, 2026-12-24)
+
+Your ask: improve the Chess Court. All 18 were one body on a pedestal: a castle that was a man with an axe, knights without horses. Each
+line now has its own: pawns behind a chessboard shield, the last in iron with the crown out of his pack; rooks who become a tower with a
+watchman and then a castle with a gate; knights on a hobby horse, a carved horse and a great horse's head; bishops with the cut in the
+mitre and both diagonals behind the last; queens in chequered gowns, with a fan of swords at three; and a prince under a crown too big
+for him, a regent holding it for somebody, and a king who does not leave his throne. Looks only, so no balance change.

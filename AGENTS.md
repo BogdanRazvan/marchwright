@@ -105,6 +105,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Hourglass Monks' (`hourglass`) sprites come from `hourfolk()` (spec 0157, `src/art/sprites/kit/hourfolk.ts`): a `clock`, `seer`,
   `sand`, `moth`, `dial`, `age` or `shade` body, and `star` 1 to 3. Clock faces are `dial()`, glasses `hourglass()` and moth wings
   `mothWing()` (`kit/hourHeads.ts`).
+- The Chess Court's (`chess`) sprites come from `courtfolk()` (spec 0158, `src/art/sprites/kit/courtfolk.ts`): a `pawn`, `rook`, `knight`,
+  `bishop`, `queen` or `royal` body, `star` 1 to 3, and a `side`, ivory or ebony. Turned pieces are `turned()`, squares `checkered()`, carved
+  horses `horseHead()` and battlements `crenels()` (`kit/courtHeads.ts`).
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.
