@@ -101,7 +101,7 @@ export default defineCharacter({
     },
     passive: {
       id: 'iron_wall',
-      name: 'Shield Wall',
+      name: 'Sworn Shield',
       role: 'Holds the line and shields the allies beside him.',
       description:
         'Allies directly beside, in front of or behind him have [buff:+{0.0.0.buff.stats.flat.armor} armor] while they stay there.',

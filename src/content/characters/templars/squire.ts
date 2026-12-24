@@ -74,13 +74,13 @@ export default defineCharacter({
     // Passive only: no mana, so this placeholder (every unit names an ability) is never cast.
     cast: {
       id: 'squire_none',
-      name: 'Shield Wall',
+      name: 'Sworn Shield',
       description: 'No active ability.',
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
     },
     passive: {
       id: 'shield_wall',
-      name: 'Shield Wall',
+      name: 'Sworn Shield',
       role: 'Holds the line and shields the allies beside him.',
       description:
         'Allies directly beside, in front of or behind him have [buff:+{0.0.0.buff.stats.flat.armor} armor] while they stay there.',

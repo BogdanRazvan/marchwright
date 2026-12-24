@@ -5242,3 +5242,7 @@ Looks only, so no balance change.
 Your pick, after a short try as "The Shield Wall", which the Legion's bonus and the Squire's and Marshal's passive already use.
 Only the text players see changed; the id, the files and older entries here keep `templars`, so saved runs and saved fights
 still load.
+
+## Change: the Squire's and Marshal's passive is now Sworn Shield (2026-12-24)
+
+Your pick: it shared the name Shield Wall with the Legion's bonus, which keeps it. Words only, so no balance change.
