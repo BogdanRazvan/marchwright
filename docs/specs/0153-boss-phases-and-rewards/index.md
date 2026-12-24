@@ -84,7 +84,7 @@ common item. Floors 1 to 14 of acts 2 and 3 are harder, to make up for both.
 
 ## The bosses
 
-Every number here is a first value, and tuning may change it. "Marked" means the ground is shown first and the blow
+The skill numbers are the tuned ones (2026-12-24), and later tuning may change them. "Marked" means the ground is shown first and the blow
 lands 1.2 seconds later, on whoever stands there. "Every" is the time between uses.
 
 ### Act 1, The Ember Marches
@@ -115,9 +115,9 @@ Escort: 2 Chūnin, Gokenin, Bhikkhu Monk.
 
 | Skill | Every | What it does |
 |---|---|---|
-| Blink Cut | 7s | Leaps to 3 enemies in a row, 120 physical damage each |
+| Blink Cut | 7s | Leaps to 3 enemies in a row, 140 physical damage each |
 | Smoke Step | 8s | Vanishes for 1.5s and leaps to the farthest enemy |
-| First Draw | 6s | Marks the cell of the enemy with the most stars: 350 physical damage. Moving off it dodges the blow |
+| First Draw | 6s | Marks the cell of the enemy with the most stars: 420 physical damage. Moving off it dodges the blow |
 | Still Water | 7s | Blocks the next 3 basic attacks |
 | Caltrops | 6s | Drops 3 traps near his target. Stepping on one bleeds and roots for 1s |
 
@@ -128,8 +128,8 @@ Escort: 2 Chūnin, Gokenin, Bhikkhu Monk.
 | Skill | Every | What it does |
 |---|---|---|
 | The Duel | 10s | Drags the enemy with the most stars next to him. For 4s the two can only attack each other |
-| Iron Storm | 4s | 180 physical damage to every enemy next to him, pushed back 1 cell |
-| Shogun's Sweep | 7s | 280 physical damage to every enemy next to him, taunted for 2s |
+| Iron Storm | 4s | 290 physical damage to every enemy next to him, pushed back 1 cell |
+| Shogun's Sweep | 7s | 450 physical damage to every enemy next to him, taunted for 2s |
 | Banner Guard | 8s | He and all allies attack 30% faster for 4s |
 | Mirror Stance | 9s | Sends the next enemy skill that would hurt him back at its caster |
 
@@ -139,9 +139,9 @@ Escort: Death Knight, Bone Bishop, Grave Wight, Deadeye.
 | Skill | Every | What it does |
 |---|---|---|
 | Soul Chains | 8s | Chains 3 random enemies for 4s: each takes 30% of what the others lose |
-| Bone Runes | 6s | Carves 3 runes near her target: 160 magic damage to whoever steps on one, or to all beside it after 3s |
+| Bone Runes | 6s | Carves 3 runes near her target: 380 magic damage to whoever steps on one, or to all beside it after 3s |
 | Stolen Crown | 8s | Takes every buff from the enemy with the most stars and stuns it for 1s |
-| Life Tithe | 6s | 150 magic damage to 2 random enemies, and heals her for 4% of her max health |
+| Life Tithe | 6s | 350 magic damage to 2 random enemies, and heals her for 4% of her max health |
 | Unquiet Court | 9s | 1 Risen Guard and 1 Risen Archer rise beside her, at most 2 of each standing |
 
 **The Fallen Grandmaster** (Templars, new). A broken paladin who still leads his men well.
@@ -149,7 +149,7 @@ Escort: Knight, Priest, Marshal, Longbowmen.
 
 | Skill | Every | What it does |
 |---|---|---|
-| Judgement | 6s | Marks the most crowded spot of enemies (radius 1): 240 magic damage |
+| Judgement | 6s | Marks the most crowded spot of enemies (radius 1): 380 magic damage |
 | Bulwark | 9s | He and all allies get a shield of 12% of their max health |
 | Hold the Line | 7s | Trades places with his most hurt ally and taunts enemies next to him for 2s |
 | Censure | 6s | Drains 40 mana from the enemy with the most mana and silences it for 2s |
@@ -162,10 +162,10 @@ Escort: Knight, Priest, Marshal, Longbowmen.
 | Skill | Every | What it does |
 |---|---|---|
 | Marching Winter | 3s | Frost and a 0.6s stun on the next row of enemies, front to back, then from the front again |
-| Avalanche | 4s | Marks 3 random enemies (radius 1): 220 magic damage |
-| Winter Cleave | 6s | 360 physical damage and frost to every enemy next to him |
+| Avalanche | 4s | Marks 3 random enemies (radius 1): 400 magic damage |
+| Winter Cleave | 6s | 650 physical damage and frost to every enemy next to him |
 | Rime Hide | 9s | +40% armor and magic resist for 5s. Melee attackers take frost meanwhile |
-| Hew the Ice | 5s | 260 physical damage to his target, 80% more if it is chilled, which ends the chill |
+| Hew the Ice | 5s | 470 physical damage to his target, 80% more if it is chilled, which ends the chill |
 
 **The Red Warchief** (Orc Warbands, new). The longer he lives, the angrier the horde.
 Escort: Warlord, 2 Ravagers, Skull Hurler.
@@ -173,7 +173,7 @@ Escort: Warlord, 2 Ravagers, Skull Hurler.
 | Skill | Every | What it does |
 |---|---|---|
 | War Cry | 6s | 3 stacks of bloodlust on himself and every ally |
-| Skullsplitter | 5s | 300 physical damage to his target, 50% more if it is under half health |
+| Skullsplitter | 5s | 540 physical damage to his target, 50% more if it is under half health |
 | Stampede | 7s | Charges the farthest enemy, and pushes every enemy next to him back 2 cells |
 | Meat Hook | 7s | Drags the farthest enemy next to him and makes it bleed |
 | Blood Feast | 9s | For 4s, his basic attacks heal him for 40% of what they deal |
@@ -183,10 +183,10 @@ Escort: 2 First Spears, 2 Pilum Hurlers.
 
 | Skill | Every | What it does |
 |---|---|---|
-| Pilum Volley | 5s | Marks the cells of 3 random enemies: 200 physical damage and 30% less armor for 4s |
+| Pilum Volley | 5s | Marks the cells of 3 random enemies: 480 physical damage and 30% less armor for 4s |
 | Form Testudo | 8s | Allies close in on him and get a shield, bigger for each ally beside him |
-| Decimate | 7s | 200 physical damage to the most hurt enemy, or death if it is under 12% health |
-| Shield Bash | 6s | 150 physical damage and a 1s stun on every enemy next to him |
+| Decimate | 7s | 480 physical damage to the most hurt enemy, or death if it is under 12% health |
+| Shield Bash | 6s | 370 physical damage and a 1s stun on every enemy next to him |
 | Order to Strike | 6s | Every ally makes one extra basic attack at once |
 
 ### The relics
