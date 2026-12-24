@@ -68,13 +68,13 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   chessIvory: ['#fbf6e6', '#e8dfc6', '#c4b892', '#8c8062'],
   /** The Chess Court's other side (spec 0127): polished ebony with a warm sheen. */
   chessEbony: ['#6a5c50', '#43392f', '#2a231c', '#16120e'],
-  /** The Bramble Pact (spec 0128): bright briar green, rose red, bellflower blue, violet, gold and mint. */
-  bramble: ['#d8ff88', '#8ff030', '#3f9a10', '#123a04'],
-  brambleThorn: ['#ffd0e0', '#ff6e96', '#c02058', '#4a0a24'],
-  brambleBlue: ['#c0f4ff', '#40c8ff', '#1070b8', '#04284a'],
-  brambleViolet: ['#e8c8ff', '#b060ff', '#6018b8', '#24044a'],
-  brambleOchre: ['#fff6b0', '#ffe040', '#b89000', '#4a3800'],
-  brambleTeal: ['#b0ffe8', '#20e0a0', '#007a50', '#002a1a'],
+  /** The Bramble Pact (specs 0128 and 0143): hedge green, briar rose, nightshade blue, thistle, dog rose yellow, moss green skin. */
+  bramble: ['#b4cc5e', '#6c8f34', '#3e5e26', '#1f3618'],
+  brambleThorn: ['#ffb4c4', '#e2486e', '#98204a', '#4c1028'],
+  brambleBlue: ['#c4d0ff', '#6c80dc', '#40489c', '#20245a'],
+  brambleViolet: ['#ecc4f4', '#ac68c4', '#6c3888', '#361a4a'],
+  brambleOchre: ['#fff0b0', '#eec250', '#a87c26', '#563e10'],
+  brambleTeal: ['#c2e0b0', '#86b088', '#4e7a62', '#264438'],
   /** The Unlit (spec 0129): soot blue, pale candle gold, ash pale grey, dim ember, magenta and indigo. */
   unlit: ['#d0dcff', '#6080ff', '#2030b0', '#080c40'],
   unlitGlow: ['#fffae0', '#f0d898', '#a88848', '#4a3814'],

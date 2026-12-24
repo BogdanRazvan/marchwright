@@ -5253,3 +5253,9 @@ Your ask: improve the Eastern Dynasty, as the Barrow Host, the Frostborn and the
 with six bodies (shinobi, samurai, robe, monk, wrestler, fox) and a silhouette each: a horned demon's mask, a crescent moon on a
 helm, a ring of prayer beads, the two halves of the world, a dragon of light, a paper fox on four legs. The spirit grows with the
 stars. New weapons: naginata, moon spade, war fan, whisk, great brush and more. Looks only, so no balance change.
+
+## Change: the Bramble Pact has its own bodies (spec 0143, 2026-12-24)
+
+Your ask: improve the Bramble Pact. All 18 are redrawn from joints with one body to a line (imp, dryad, crone, stalker, lord,
+hedge). The briar grows with the stars: in bud, all thorns, in full bloom. The neon colours became hedge green, bark and roses, the
+silhouette piece is a garland of briar roses, and every unit now wears its side's colour. Looks only, so no balance change.

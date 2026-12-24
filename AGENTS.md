@@ -70,6 +70,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   siege engines come from `siege()` (spec 0141, `kit/siege.ts`); only the shots in flight are still forged.
 - The Eastern Dynasty's (`empire`) sprites come from `dynasty()` (spec 0142, `src/art/sprites/kit/dynasty.ts`): a `shinobi`,
   `samurai`, `robe`, `monk`, `wrestler` or `fox` body.
+- The Bramble Pact's (`bramble`) sprites come from `bramble()` (spec 0143, `src/art/sprites/kit/bramble.ts`): an `imp`,
+  `dryad`, `crone`, `stalker`, `lord` or `hedge` body, and `bloom` 1 to 3 for the star.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

@@ -1,405 +1,209 @@
 /**
- * The Bramble Pact (spec 0128): the kits of its six lines.
+ * The Bramble Pact (specs 0128 and 0143): its six lines, in bud, in thorn and in bloom.
  */
-import { humanoid } from '../kit/humanoid';
+import { bramble } from '../kit/bramble';
 
-export const brambleImp = humanoid({
+/** A squat imp in an acorn's cup behind a slab of bark. */
+export const brambleImp = bramble({
   unit: 'bramble_imp',
-  build: 'plate',
-  head: '\n    ...e.e.e.e...\n    ...eeeeeee...\n    ..hhhhhhhhh..\n    ..hklmllllkh.\n    ..hkllllllkh.\n    ..hhkllmllhh.\n    ...hkkkkkh...\n    ....ooo.o....\n  ',
-  weapon: 'sword',
-  offhand: 'shield_round',
+  body: 'imp',
+  bloom: 1,
+  weapon: 'thornclub',
   style: 'melee',
-  colours: {
-    armour: 'bramble',
-    legs: 'brambleBlue',
-    feet: 'leather',
-    garb: 'brambleThorn',
-    trim: 'bramble',
-    skin: 'skinLight',
-    hair: 'hairDark',
-    headwear: 'brambleTeal',
-    tabard: 'bramble',
-    heapHead: 'hairDark',
-    eyes: 'ember',
-  },
+  face: 'imp',
+  colours: { skin: 'wood', hair: 'umber', flower: 'brambleThorn', light: 'ember' },
 });
 
-export const briarImp = humanoid({
+/** A thistle for hair, spikes round his shield. */
+export const briarImp = bramble({
   unit: 'briar_imp',
-  build: 'plate',
-  head: '\n    ...eeeeeee...\n    ..eeeeeeeee..\n    ..eekllllkee.\n    ..ekllllllke.\n    ..eklKllKlle.\n    ..ekllmmllke.\n    ...ekkkkkke..\n    ....e.....e..\n  ',
-  weapon: 'sword',
-  offhand: 'shield_round',
-  back: 'cape',
+  body: 'imp',
+  bloom: 2,
+  weapon: 'thornclub',
   style: 'melee',
-  colours: {
-    armour: 'brambleBlue',
-    legs: 'brambleViolet',
-    feet: 'leather',
-    garb: 'brambleTeal',
-    trim: 'brambleBlue',
-    skin: 'skinTan',
-    hair: 'hairBrown',
-    headwear: 'brambleOchre',
-    tabard: 'brambleBlue',
-    heapHead: 'hairBrown',
-    eyes: 'ember',
-  },
+  face: 'imp',
+  colours: { skin: 'wood', hair: 'umber', flower: 'brambleViolet', light: 'ember' },
 });
 
-export const thornwarden = humanoid({
+/** A horned helm of bark and a gate of woven briar. */
+export const thornwarden = bramble({
   unit: 'thornwarden',
-  build: 'plate',
-  head: '\n    ..e.......e..\n    ..ee.eee.ee..\n    ..ehhhhhhhe..\n    ..hklmllllkh.\n    ..hkllKlllkh.\n    ..hhkllmllhh.\n    ...hkkkkkh...\n    ....h...h....\n  ',
-  weapon: 'gsword',
-  offhand: 'shield_round',
-  back: 'cape',
+  body: 'imp',
+  bloom: 3,
+  weapon: 'thornclub',
   style: 'melee',
-  colours: {
-    armour: 'brambleViolet',
-    legs: 'brambleOchre',
-    feet: 'leather',
-    garb: 'brambleTeal',
-    trim: 'brambleViolet',
-    skin: 'skinDark',
-    hair: 'hairGrey',
-    headwear: 'brambleThorn',
-    tabard: 'brambleViolet',
-    heapHead: 'hairGrey',
-    eyes: 'ember',
-  },
+  face: 'imp',
+  colours: { skin: 'wood', hair: 'umber', flower: 'brambleOchre', light: 'ember' },
 });
 
-export const brambleArcher = humanoid({
+/** A dryad under a closed bud. */
+export const brambleArcher = bramble({
   unit: 'bramble_archer',
-  build: 'light',
-  head: '\n    ...hhhhhhh...\n    ..hhhhhhhhh..\n    ..hkkkkkkkh..\n    ..kKlllllKk..\n    ..kllmmmllk..\n    ...kkkkkkk...\n    ....kkkkk....\n    ....o...o....\n  ',
+  body: 'dryad',
+  bloom: 1,
   weapon: 'bow',
-  bowLength: 28,
   style: 'shoot',
-  colours: {
-    armour: 'brambleOchre',
-    legs: 'brambleViolet',
-    feet: 'leather',
-    garb: 'brambleBlue',
-    trim: 'brambleOchre',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'bramble',
-    tabard: 'brambleOchre',
-    heapHead: 'hairGrey',
-    eyes: 'ember',
-  },
+  face: 'maiden',
+  colours: { skin: 'skinLight', hair: 'hairBrown', flower: 'brambleOchre', light: 'gold' },
 });
 
-export const thornstalker = humanoid({
+/** The bud half open, her bow in leaf. */
+export const thornstalker = bramble({
   unit: 'thornstalker',
-  build: 'light',
-  head: '\n    ...eeeeeee...\n    ..eeeffffee..\n    ..effllllffe.\n    ..efkllllkfe.\n    ..eflKllKlle.\n    ..efkllmllfe.\n    ...efkkkkfe..\n    ....e....e...\n  ',
+  body: 'dryad',
+  bloom: 2,
   weapon: 'bow',
-  back: 'cape',
-  bowLength: 34,
   style: 'shoot',
-  colours: {
-    armour: 'brambleThorn',
-    legs: 'brambleOchre',
-    feet: 'leather',
-    garb: 'brambleTeal',
-    trim: 'brambleThorn',
-    skin: 'skinDark',
-    hair: 'hairBlond',
-    headwear: 'bramble',
-    tabard: 'brambleThorn',
-    heapHead: 'hairBlond',
-    eyes: 'ember',
-  },
+  face: 'maiden',
+  colours: { skin: 'skinTan', hair: 'rust', flower: 'brambleViolet', light: 'gold' },
 });
 
-export const thornMarksman = humanoid({
+/** A flower wider than her shoulders, a cloak of petals. */
+export const thornMarksman = bramble({
   unit: 'thorn_marksman',
-  build: 'light',
-  head: '\n    ...h.....h...\n    ..hh.eee.hh..\n    ..hhhhhhhhh..\n    ..hklmllllkh.\n    ..hkllllllkh.\n    ..hhklmmllhh.\n    ...hkkkkkh...\n    ....h....h...\n  ',
+  body: 'dryad',
+  bloom: 3,
   weapon: 'bow',
-  back: 'cape',
-  bowLength: 40,
   style: 'shoot',
-  colours: {
-    armour: 'brambleTeal',
-    legs: 'bramble',
-    feet: 'leather',
-    garb: 'brambleViolet',
-    trim: 'brambleTeal',
-    skin: 'skinLight',
-    hair: 'hairDark',
-    headwear: 'brambleBlue',
-    tabard: 'brambleTeal',
-    heapHead: 'hairDark',
-    eyes: 'ember',
-  },
+  face: 'maiden',
+  colours: { skin: 'brambleTeal', hair: 'hairBlond', flower: 'brambleOchre', light: 'gold' },
 });
 
-export const briarCrone = humanoid({
+/** Bent under the thicket she carries. */
+export const briarCrone = bramble({
   unit: 'briar_crone',
-  build: 'robe',
-  head: '\n    ...e.e.e.e...\n    ...eeeeeee...\n    ..hhhhhhhhh..\n    ..hklmllllkh.\n    ..hkllllllkh.\n    ..hhkllmllhh.\n    ...hkkkkkh...\n    ....ooo.o....\n  ',
-  weapon: 'staff',
+  body: 'crone',
+  bloom: 1,
+  weapon: 'budstaff',
   style: 'spell',
-  colours: {
-    armour: 'brambleBlue',
-    legs: 'bramble',
-    feet: 'leather',
-    garb: 'brambleTeal',
-    trim: 'brambleBlue',
-    skin: 'skinDark',
-    hair: 'hairDark',
-    headwear: 'brambleOchre',
-    tabard: 'brambleBlue',
-    heapHead: 'hairDark',
-    eyes: 'ember',
-  },
+  face: 'crone',
+  colours: { skin: 'skinTan', hair: 'hairGrey', flower: 'brambleThorn', light: 'gold' },
 });
 
-export const thornMatriarch = humanoid({
+/** Upright, briars risen behind her like a collar. */
+export const thornMatriarch = bramble({
   unit: 'thorn_matriarch',
-  build: 'robe',
-  head: '\n    ...eeeeeee...\n    ..eeeeeeeee..\n    ..eekllllkee.\n    ..ekllllllke.\n    ..eklKllKlle.\n    ..ekllmmllke.\n    ...ekkkkkke..\n    ....e.....e..\n  ',
-  weapon: 'staff',
-  back: 'cape',
+  body: 'crone',
+  bloom: 2,
+  weapon: 'thornstaff',
   style: 'spell',
-  colours: {
-    armour: 'brambleOchre',
-    legs: 'brambleThorn',
-    feet: 'leather',
-    garb: 'brambleViolet',
-    trim: 'brambleOchre',
-    skin: 'skinLight',
-    hair: 'hairBrown',
-    headwear: 'brambleBlue',
-    tabard: 'brambleOchre',
-    heapHead: 'hairBrown',
-    eyes: 'ember',
-  },
+  face: 'mother',
+  colours: { skin: 'skinLight', hair: 'hairGrey', flower: 'brambleViolet', light: 'gold' },
 });
 
-export const motherOfBrambles = humanoid({
+/** Her gown is a rose the size of a barrel. */
+export const motherOfBrambles = bramble({
   unit: 'mother_of_brambles',
-  build: 'robe',
-  head: '\n    ..e.......e..\n    ..ee.eee.ee..\n    ..ehhhhhhhe..\n    ..hklmllllkh.\n    ..hkllKlllkh.\n    ..hhkllmllhh.\n    ...hkkkkkh...\n    ....h...h....\n  ',
-  weapon: 'staff',
-  back: 'cape',
+  body: 'crone',
+  bloom: 3,
+  weapon: 'rosestaff',
   style: 'spell',
-  colours: {
-    armour: 'bramble',
-    legs: 'brambleBlue',
-    feet: 'leather',
-    garb: 'brambleOchre',
-    trim: 'bramble',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'brambleTeal',
-    tabard: 'bramble',
-    heapHead: 'hairGrey',
-    eyes: 'ember',
-  },
+  face: 'mother',
+  colours: { skin: 'brambleTeal', hair: 'crimson', flower: 'brambleThorn', light: 'gold' },
 });
 
-export const brambleStalker = humanoid({
+/** A hooded hunter behind a mask of bark, a hooked thorn in hand. */
+export const brambleStalker = bramble({
   unit: 'bramble_stalker',
-  build: 'light',
-  head: '\n    ...hhhhhhh...\n    ..hhhhhhhhh..\n    ..hkkkkkkkh..\n    ..kKlllllKk..\n    ..kllmmmllk..\n    ...kkkkkkk...\n    ....kkkkk....\n    ....o...o....\n  ',
-  weapon: 'sword',
+  body: 'stalker',
+  bloom: 1,
+  weapon: 'thornknife',
   style: 'melee',
-  colours: {
-    armour: 'brambleViolet',
-    legs: 'brambleBlue',
-    feet: 'leather',
-    garb: 'brambleOchre',
-    trim: 'brambleViolet',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    headwear: 'bramble',
-    tabard: 'brambleViolet',
-    heapHead: 'hairGrey',
-    eyes: 'ember',
-  },
+  face: 'mask',
+  colours: { skin: 'skinDark', hair: 'hairDark', flower: 'brambleThorn', light: 'gold' },
 });
 
-export const thornStalker = humanoid({
+/** A thorn in each hand, a mane of red leaves. */
+export const thornStalker = bramble({
   unit: 'thorn_stalker',
-  build: 'light',
-  head: '\n    ...eeeeeee...\n    ..eeeffffee..\n    ..effllllffe.\n    ..efkllllkfe.\n    ..eflKllKlle.\n    ..efkllmllfe.\n    ...efkkkkfe..\n    ....e....e...\n  ',
-  weapon: 'sword',
-  offhand: 'sword',
-  back: 'cape',
+  body: 'stalker',
+  bloom: 2,
+  weapon: 'thornknife',
+  pair: true,
   style: 'melee',
-  colours: {
-    armour: 'bramble',
-    legs: 'brambleTeal',
-    feet: 'leather',
-    garb: 'brambleOchre',
-    trim: 'bramble',
-    skin: 'skinTan',
-    hair: 'hairBlond',
-    headwear: 'brambleBlue',
-    tabard: 'bramble',
-    heapHead: 'hairBlond',
-    eyes: 'ember',
-  },
+  face: 'mask',
+  colours: { skin: 'skinDark', hair: 'rust', flower: 'brambleThorn', garb: 'moss', light: 'ember' },
 });
 
-export const brambleReaper = humanoid({
+/** Horned, a cloak of living briars, a scythe that is one great thorn. */
+export const brambleReaper = bramble({
   unit: 'bramble_reaper',
-  build: 'light',
-  head: '\n    ...h.....h...\n    ..hh.eee.hh..\n    ..hhhhhhhhh..\n    ..hklmllllkh.\n    ..hkllllllkh.\n    ..hhklmmllhh.\n    ...hkkkkkh...\n    ....h....h...\n  ',
-  weapon: 'gsword',
-  offhand: 'sword',
-  back: 'cape',
+  body: 'stalker',
+  bloom: 3,
+  weapon: 'thornscythe',
   style: 'melee',
-  colours: {
-    armour: 'brambleBlue',
-    legs: 'brambleViolet',
-    feet: 'leather',
-    garb: 'bramble',
-    trim: 'brambleBlue',
-    skin: 'skinDark',
-    hair: 'hairDark',
-    headwear: 'brambleOchre',
-    tabard: 'brambleBlue',
-    heapHead: 'hairDark',
-    eyes: 'ember',
-  },
+  face: 'mask',
+  colours: { skin: 'skinDark', hair: 'umber', flower: 'brambleThorn', garb: 'plum', light: 'ember' },
 });
 
-export const thorncaller = humanoid({
+/** A young fey, his antlers still twigs. */
+export const thorncaller = bramble({
   unit: 'thorncaller',
-  build: 'robe',
-  head: '\n    ...e.e.e.e...\n    ...eeeeeee...\n    ..hhhhhhhhh..\n    ..hklmllllkh.\n    ..hkllllllkh.\n    ..hhkllmllhh.\n    ...hkkkkkh...\n    ....ooo.o....\n  ',
-  weapon: 'staff',
+  body: 'lord',
+  bloom: 1,
+  weapon: 'nightstaff',
   style: 'spell',
-  colours: {
-    armour: 'brambleThorn',
-    legs: 'brambleViolet',
-    feet: 'leather',
-    garb: 'brambleOchre',
-    trim: 'brambleThorn',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'brambleBlue',
-    tabard: 'brambleThorn',
-    heapHead: 'hairDark',
-    eyes: 'ember',
-  },
+  face: 'fey',
+  colours: { skin: 'brambleTeal', hair: 'umber', flower: 'brambleBlue', garb: 'umber', light: 'frost' },
 });
 
-export const briarLord = humanoid({
+/** A stag's full spread of antlers, flowers at their roots. */
+export const briarLord = bramble({
   unit: 'briar_lord',
-  build: 'robe',
-  head: '\n    ...eeeeeee...\n    ..eeeeeeeee..\n    ..eekllllkee.\n    ..ekllllllke.\n    ..eklKllKlle.\n    ..ekllmmllke.\n    ...ekkkkkke..\n    ....e.....e..\n  ',
-  weapon: 'staff',
-  back: 'cape',
+  body: 'lord',
+  bloom: 2,
+  weapon: 'nightstaff',
   style: 'spell',
-  colours: {
-    armour: 'brambleViolet',
-    legs: 'brambleOchre',
-    feet: 'leather',
-    garb: 'bramble',
-    trim: 'brambleViolet',
-    skin: 'skinDark',
-    hair: 'hairBrown',
-    headwear: 'brambleTeal',
-    tabard: 'brambleViolet',
-    heapHead: 'hairBrown',
-    eyes: 'ember',
-  },
+  face: 'fey',
+  colours: { skin: 'brambleTeal', hair: 'hairGrey', flower: 'brambleViolet', garb: 'moss', light: 'magic' },
 });
 
-export const briarCrown = humanoid({
+/** He floats on his roots before a turning wreath of thorns. */
+export const briarCrown = bramble({
   unit: 'briar_crown',
-  build: 'robe',
-  head: '\n    ..e.......e..\n    ..ee.eee.ee..\n    ..ehhhhhhhe..\n    ..hklmllllkh.\n    ..hkllKlllkh.\n    ..hhkllmllhh.\n    ...hkkkkkh...\n    ....h...h....\n  ',
-  weapon: 'staff',
-  back: 'cape',
+  body: 'lord',
+  bloom: 3,
+  weapon: 'hand',
   style: 'spell',
+  face: 'fey',
   colours: {
-    armour: 'brambleTeal',
-    legs: 'bramble',
-    feet: 'leather',
-    garb: 'brambleThorn',
-    trim: 'brambleTeal',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    headwear: 'brambleOchre',
-    tabard: 'brambleTeal',
-    heapHead: 'hairGrey',
-    eyes: 'ember',
+    skin: 'brambleTeal',
+    hair: 'umber',
+    flower: 'brambleBlue',
+    garb: 'brambleViolet',
+    light: 'magic',
   },
 });
 
-export const brambleHeart = humanoid({
+/** A hedge that got up, a rose burning in its ribs. */
+export const brambleHeart = bramble({
   unit: 'bramble_heart',
-  build: 'plate',
-  head: '\n    ...hhhhhhh...\n    ..hhhhhhhhh..\n    ..hkkkkkkkh..\n    ..kKlllllKk..\n    ..kllmmmllk..\n    ...kkkkkkk...\n    ....kkkkk....\n    ....o...o....\n  ',
-  weapon: 'gsword',
-  offhand: 'shield_round',
+  body: 'hedge',
+  bloom: 1,
+  weapon: 'fists',
   style: 'melee',
-  colours: {
-    armour: 'brambleTeal',
-    legs: 'brambleThorn',
-    feet: 'leather',
-    garb: 'bramble',
-    trim: 'brambleTeal',
-    skin: 'skinDark',
-    hair: 'hairGrey',
-    headwear: 'brambleBlue',
-    tabard: 'brambleTeal',
-    heapHead: 'hairGrey',
-    eyes: 'ember',
-  },
+  face: 'hollow',
+  colours: { skin: 'umber', hair: 'umber', flower: 'brambleThorn', light: 'gold' },
 });
 
-export const briarColossus = humanoid({
+/** Slabs of bark, boughs over its shoulders. */
+export const briarColossus = bramble({
   unit: 'briar_colossus',
-  build: 'plate',
-  head: '\n    ...eeeeeee...\n    ..eeeffffee..\n    ..effllllffe.\n    ..efkllllkfe.\n    ..eflKllKlle.\n    ..efkllmllfe.\n    ...efkkkkfe..\n    ....e....e...\n  ',
-  weapon: 'gsword',
-  offhand: 'shield_round',
-  back: 'cape',
+  body: 'hedge',
+  bloom: 2,
+  weapon: 'fists',
   style: 'melee',
-  colours: {
-    armour: 'brambleOchre',
-    legs: 'brambleBlue',
-    feet: 'leather',
-    garb: 'brambleThorn',
-    trim: 'brambleOchre',
-    skin: 'skinLight',
-    hair: 'hairBlond',
-    headwear: 'brambleViolet',
-    tabard: 'brambleOchre',
-    heapHead: 'hairBlond',
-    eyes: 'ember',
-  },
+  face: 'hollow',
+  colours: { skin: 'umber', hair: 'umber', flower: 'brambleViolet', light: 'ember' },
 });
 
-export const thicketThatWalks = humanoid({
+/** The whole thicket, in flower. */
+export const thicketThatWalks = bramble({
   unit: 'thicket_that_walks',
-  build: 'plate',
-  head: '\n    ...h.....h...\n    ..hh.eee.hh..\n    ..hhhhhhhhh..\n    ..hklmllllkh.\n    ..hkllllllkh.\n    ..hhklmmllhh.\n    ...hkkkkkh...\n    ....h....h...\n  ',
-  weapon: 'gsword',
-  offhand: 'shield_round',
-  back: 'cape',
+  body: 'hedge',
+  bloom: 3,
+  weapon: 'fists',
   style: 'melee',
-  colours: {
-    armour: 'brambleThorn',
-    legs: 'brambleTeal',
-    feet: 'leather',
-    garb: 'brambleBlue',
-    trim: 'brambleThorn',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'bramble',
-    tabard: 'brambleThorn',
-    heapHead: 'hairDark',
-    eyes: 'ember',
-  },
+  face: 'hollow',
+  colours: { skin: 'umber', hair: 'umber', flower: 'brambleOchre', light: 'gold' },
 });

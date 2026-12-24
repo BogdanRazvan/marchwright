@@ -477,7 +477,15 @@ export type CurvedKind =
   | 'dragonstaff'
   | 'brush'
   | 'gohei'
-  | 'fan';
+  | 'fan'
+  // The Bramble Pact's (spec 0143).
+  | 'thornclub'
+  | 'thornknife'
+  | 'thornscythe'
+  | 'budstaff'
+  | 'thornstaff'
+  | 'rosestaff'
+  | 'nightstaff';
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -791,7 +799,121 @@ const fan: Shape = (t, s) => {
   return Math.abs(s) <= 1 && t > -4 && t <= 5 ? 'M' : '';
 };
 
+/** A living stem from the grip up, winding a little, thorns to both sides. */
+const briar = (t: number, s: number, from: number, to: number): string => {
+  if (t < from || t > to) return '';
+  const mid = Math.sin(t * 0.32) * 1.2;
+  const off = s - mid;
+  if (Math.abs(off) <= 1.1) return off < 0 ? 'w' : 'x';
+  // Every sixth pixel a thorn, left and right by turns.
+  const n = Math.round(t / 6);
+  const side = n % 2 ? 1 : -1;
+  return t > 4 &&
+    Math.abs(t - n * 6) < 1.3 - (Math.abs(off) - 1) * 0.4 &&
+    off * side > 0 &&
+    Math.abs(off) < 3.4
+    ? 'W'
+    : '';
+};
+
+/** A knot of briar root, spiked all round. */
+const thornclub: Shape = (t, s) => {
+  const [u, v] = [t - 15, s];
+  const d = Math.hypot(u * 0.72, v);
+  if (d <= 4.3) return v < -1.4 ? 'w' : v > 1.8 ? 'y' : 'x';
+  const a = Math.atan2(v, u * 0.72);
+  if (d <= 7.4 && Math.abs(Math.sin(a * 4)) < (7.4 - d) * 0.24) return d > 5.8 ? 'W' : 'z';
+  return t < 12 && t > -4 && Math.abs(s) <= 1.1 ? (s < 0 ? 'w' : 'x') : '';
+};
+
+/** One great thorn, hooked, on a wrapped stem. */
+const thornblade =
+  (long: number, deep: number): Shape =>
+  (t, s) => {
+    if (t > 1 && t <= long) {
+      const k = (t - 1) / (long - 1);
+      const mid = k * k * deep;
+      const half = 2.6 * (1 - k) + 0.4;
+      const off = s - mid;
+      if (Math.abs(off) <= half)
+        return k > 0.7 ? (off < 0 ? 'W' : 'z') : off < -half * 0.2 ? '~' : off < half * 0.5 ? '!' : '?';
+    }
+    return t >= -5 && t <= 1.6 && Math.abs(s) <= 1.1 ? (Math.floor(t) % 2 ? 'M' : 'L') : '';
+  };
+
+/** A long stem that ends in one thorn as big as its reaper's arm. */
+const thornscythe: Shape = (t, s) => {
+  if (s > -4 && s < 22) {
+    const k = Math.max(0, s) / 22;
+    const back = 29 - s * s * 0.036;
+    const keen = back - 6.4 * (1 - k) - 0.6;
+    if (t <= back + (s < 0 ? s * 0.8 : 0) && t >= keen)
+      return k > 0.68 ? 'W' : t > back - 1.8 ? '?' : t < keen + 1.8 ? '~' : '!';
+  }
+  if (Math.hypot(t - 26, s + 1) < 2.2) return 'x';
+  return briar(t, s, -14, 27);
+};
+
+/** A rose seen from the side, petals wrapped round each other. */
+const rose = (u: number, v: number, r: number): string => {
+  const d = Math.hypot(u, v);
+  if (d > r + Math.cos(Math.atan2(v, u) * 5) * 0.6) return '';
+  const spiral = Math.sin(d * 2.1 - Math.atan2(v, u) * 1);
+  return spiral > 0.45 ? '~' : spiral < -0.6 ? '?' : '!';
+};
+
+/** A crook of briar with a bud hung in its curl. */
+const budstaff: Shape = (t, s) => {
+  const [u, v] = [t - 24, s - 4];
+  const d = Math.hypot(u, v);
+  if (d <= 2.4) return v < 0 ? '~' : '!';
+  if (d >= 4.4 && d <= 6.4 && !(v > 1 && u < -1)) return d > 5.5 ? 'x' : 'w';
+  return briar(t, s, -14, 23);
+};
+
+/** Three stems plaited into a fork of thorns. */
+const thornstaff: Shape = (t, s) => {
+  for (const [t0, s0, t1, s1] of [
+    [20, 0, 27, -5.5],
+    [27, -5.5, 35, -3],
+    [20, 0, 27, 5.5],
+    [27, 5.5, 35, 3],
+  ] as const)
+    if (near(t, s, t0, s0, t1, s1) < 1.1) return t > 32 ? 'W' : s < (s0 + s1) / 2 ? 'w' : 'x';
+  return rose(t - 27.5, s, 3.2) || briar(t, s, -14, 22);
+};
+
+/** The mother's: a full rose as wide as a face, leaves under it. */
+const rosestaff: Shape = (t, s) => {
+  const r = rose(t - 28, s, 6.4);
+  if (r) return r;
+  for (const side of [-1, 1]) {
+    const d = near(t, s, 20, 0, 25, side * 7);
+    if (d < 1.9) return d < 0.6 ? 'P' : s < 0 ? 'Q' : 'R';
+  }
+  return briar(t, s, -14, 23);
+};
+
+/** Black thorns closed like fingers round a light. */
+const nightstaff: Shape = (t, s) => {
+  const d = Math.hypot(t - 27, s);
+  if (d <= 2.9) return d < 1.3 ? 'W' : s < 0.6 ? 'a' : 'b';
+  for (const side of [-1, 1]) {
+    if (near(t, s, 20, side, 25, side * 5) < 1.1 || near(t, s, 25, side * 5, 34, side * 2.6) < 0.95)
+      return t > 31 ? 'W' : side < 0 ? 'w' : 'y';
+    if (near(t, s, 25, side * 5, 27, side * 8.4) < 0.7) return 'z';
+  }
+  return briar(t, s, -14, 21);
+};
+
 const SHAPE: Record<CurvedKind, Shape> = {
+  thornclub,
+  thornknife: thornblade(17, 4),
+  thornscythe,
+  budstaff,
+  thornstaff,
+  rosestaff,
+  nightstaff,
   ninjato: blade(-5, 3, 23, 1.2, 900),
   kunai,
   knife,

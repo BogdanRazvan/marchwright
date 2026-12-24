@@ -295,13 +295,17 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     pending: [],
   },
   bramble: {
-    signature: 'Briar green, thorn red and wild flower colours',
+    signature: 'Living briar: bark, thorns and roses',
     wears:
-      'Briar green, rose-thorn red, bellflower blue, blue-green, violet and ochre clothes over leathers, thorned crowns, hoods, antlers and masks; swords, greatswords, bows, staffs and spears. Never a fur pelt, a quiver or a hand axe.',
+      'Hedge green leaves, bark, pale thorns and a garland of briar roses, one large cloth in the side’s colour. Imps with thorned backs and bark shields; dryads in petals with living bows; crones under thickets and rose gowns; stalkers in bark masks with blades of thorn; antlered fey lords; walking hedges with a rose for a heart. With each star the briar grows: in bud, all thorns, in full bloom. Never a fur pelt, a quiver or a hand axe.',
     marks: [
       {
         label: 'a bramble ramp',
         test: wears('bramble', 'brambleThorn', 'brambleBlue', 'brambleTeal', 'brambleViolet', 'brambleOchre'),
+      },
+      {
+        label: 'a bramble body',
+        test: (k) => ['imp', 'dryad', 'crone', 'stalker', 'hedge'].includes(k.build),
       },
     ],
     never: [

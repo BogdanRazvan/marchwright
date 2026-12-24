@@ -152,7 +152,7 @@ export const FACTION_KIT: Readonly<Record<string, FactionKit>> = {
     headAt: [2, -6],
   },
   bramble: {
-    signature: 'thorn spurs',
+    signature: 'garland of briar roses',
     ramp: 'brambleThorn',
     body: 'sig_bramble_thorns',
     bodyAt: [0, 0],
@@ -414,10 +414,13 @@ export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
   sig_bramble_thorns: part(
     'sig_bramble_thorns',
     `
-    ..~...~....~...~....
-    .~!~.~!~..~!~.~!~..
-    .!?!..?!?...!?!..?!.
-    ..?....?....?....?..
+    .~!...........~!.
+    ~!?!P.......P~!?!
+    .!?PQ.......PQ!?.
+    ..PQ.PQ.~~.PQ.Q..
+    ....QQP~!!!PQQ...
+    .....Q.!?!?.Q....
+    ........??.......
   `,
   ),
   sig_unlit_candle: part(
