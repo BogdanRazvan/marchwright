@@ -1,6 +1,6 @@
 # 0153. Nine act bosses, with rolled skills, phases and rewards
 
-**Date**: 2026-12-24, updated 2026-12-25 (AC-18 reworded, AC-19 added)
+**Date**: 2026-12-24, updated 2026-12-25 (AC-18 reworded, AC-19 added, Offering and the drag rule corrected)
 **Status**: Accepted
 
 ## Summary
@@ -106,7 +106,7 @@ Escort: Grave Wight, Deadeye, Ghoul, Bone Bishop.
 |---|---|---|
 | Grave Call | 8s | 2 Risen Minions rise beside him, at most 4 standing |
 | Death Grip | 7s | Drags the farthest enemy next to him and roots it for 1.5s |
-| Offering | 8s | Consumes his weakest summon, or an ally under 40% health, for a shield of its max health |
+| Offering | 8s | Consumes his weakest summon, else his weakest ally under 40% health. The most hurt of him and his allies gets a shield of the consumed unit's max health for 8s |
 | Rot Mist | 6s | Poisons enemies within 2 cells. A unit that dies with it spreads it to allies beside it |
 | Dread Wail | 7s | Silences enemies within 2 cells for 2s and deals 100 magic damage |
 
@@ -191,16 +191,16 @@ Escort: 2 First Spears, 2 Pilum Hurlers.
 
 ### The relics
 
-All are tier 3 in cost terms. Their card and tooltip say "Relic" where other items show a tier.
+The numbers are the tuned ones (2026-12-24). All are tier 3 in cost terms. Their card and tooltip say "Relic" where other items show a tier.
 
 | Relic | From | Stats | What it does |
 |---|---|---|---|
-| Cinder Standard | Ashen Marshal | +300 health | First fall under 50% health: 2 Cinder Husks rise beside the holder |
-| Gravebinder's Ring | Hollow King | +20 armor | First fall under 50% health: drags in the farthest enemy and roots it for 2s |
-| Masterless Edge | Masterless Blade | +15 attack damage | Every 8s, blocks the next 2 basic attacks on the holder |
-| Duelist's Cord | Iron Shogun | +25 armor | First fall under 50% health: a 3s duel with the enemy with the most stars, and a shield of 20% of max health |
-| Empress's Locket | Pale Empress | +20 magic resist | First fall under 50% health: chains 3 random enemies for 4s, sharing 30% |
-| Broken Oath | Fallen Grandmaster | +200 health | At the start of battle, allies next to the holder get a shield of 12% of their max health |
+| Cinder Standard | Ashen Marshal | +100 health | First fall under 50% health: 2 Cinder Husks rise beside the holder |
+| Gravebinder's Ring | Hollow King | +30 armor, +350 health, +15 attack damage | First fall under 50% health: drags in the farthest enemy and roots it for 2s |
+| Masterless Edge | Masterless Blade | +35 attack damage, +0.15 attack speed | Every 6s, blocks the next 2 basic attacks on the holder |
+| Duelist's Cord | Iron Shogun | +30 armor, +250 health, +15 attack damage | First fall under 50% health: a 3s duel with the enemy with the most stars, and a shield of 20% of max health |
+| Empress's Locket | Pale Empress | +30 magic resist, +300 health, +15 starting mana | First fall under 50% health: chains 3 random enemies for 4s, sharing 40% |
+| Broken Oath | Fallen Grandmaster | +420 health, +18 armor | At the start of battle, allies next to the holder get a shield of 20% of their max health |
 
 ## Decision
 
@@ -282,8 +282,10 @@ given to its strongest tank with a free slot, else to its strongest unit with on
 | Any skill | damage | flat, as listed. The floor's stat multiplier covers only health and attack damage, as today |
 | Summons | cells and stats | the `summon` effect's rules: free cells nearest the owner, the summon's own stats, not the boss's bonus |
 | Cinder Husk | stats | 700 health, 45 attack damage, 0.7 attack speed, 2 move speed, range 1, 15 armor, 15 magic resist, no skill. It counts for no faction and gets no trait bonus, on either side |
-| Random or tied targets | who | the battle's seeded random |
-| Death Grip, Meat Hook, The Duel | landing cell | the `over` pull's rule. With no free cell, or a target that can't move, no drag, and the rest still happens |
+| Random targets, or a tie for most stars | who | the battle's seeded random. Other ties go by a fixed order, so a replay is always the same |
+| Death Grip, Meat Hook, The Duel, Gravebinder's Ring | landing cell | the `over` pull's rule (spec 0135): the free cell beside the boss (or the ring's holder) nearest to the target. With none free, it is pulled in a line toward him until something is in the way. A target that can't move, or is already beside him, stays put. The rest of the skill still happens, except that an untouchable target is neither dragged nor rooted |
+| Offering | who is consumed | the summon with the least health, else the ally with the least health among those under 40% (never a boss). With none, nothing happens |
+| Offering | who gets the shield | the lowest share of health left, him included, after the consumed unit is gone |
 | New bosses | stats | the act's existing boss, shifted by at most 15% for role, then tuned |
 | Boss bar | health and shield | the battle playback state the unit bars use |
 | Boss bar | which unit, notches | the first enemy with `bossSkills`, and `bossPhasesPct` |

@@ -38,7 +38,9 @@ Run `npm run dev` and open the app.
 - [ ] Summons: with a full board around the boss they take the nearest free cells, with their own stats → AC-8
 - [ ] Cinder Husk: 700 health and 45 attack damage, counts for no faction and gets no trait bonus → AC-8
 - [ ] Random or tied targets: replay one battle seed twice, the same units are hit → AC-8
-- [ ] Death Grip, Meat Hook and The Duel with no free cell beside the boss: no drag, the rest still happens → AC-8
+- [ ] Death Grip, Meat Hook and The Duel with no free cell beside the boss: the target is pulled in a line until
+      something is in the way, one that can't move stays put, and the rest still happens → AC-8
+- [ ] Offering: with an ally more hurt than the Hollow King, the ally gets the shield. With him the most hurt, he does → AC-8
 - [ ] New bosses' stats: read `hiddenSkills` units in `src/content/characters`; the results are what counts, below → AC-16
 - [ ] Boss bar: it reads the same health and shield as the boss's own bar, and follows the first enemy with
       boss skills → AC-10

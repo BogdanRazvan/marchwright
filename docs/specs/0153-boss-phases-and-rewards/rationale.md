@@ -81,3 +81,12 @@ the harder floors were tuned with it in place. The result is 38.5% for act 2 and
 So AC-18 no longer measures the prize alone. It measures the whole package against the new bosses without
 the prize, the items or the harder floors (not against the game before this spec, where the bot won 26% of runs). The prize by
 itself is still worth far more than 5 points, on purpose.
+
+### Update, 2026-12-25: Offering and the drag rule
+
+`/check verify` found two places where this spec and the game said different things. In both the game was right:
+
+- **Drags with no free cell.** This spec said no drag. But it also named the `over` pull's rule, and spec 0135 says that
+  pull falls back to a line. One rule for every drag is easier to learn than a second one only for bosses.
+- **Offering's shield.** The line read as if the Hollow King always got it. He shares the effect with the Bone Priest,
+  which shields the most hurt, and the skill's text in the game says so.
