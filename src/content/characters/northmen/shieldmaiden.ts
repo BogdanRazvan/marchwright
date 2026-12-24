@@ -91,9 +91,9 @@ export default defineCharacter({
     passive: {
       id: 'chooser_of_the_slain',
       name: 'Chooser of the Slain',
-      role: 'Catches the fallen and sets them down beside her.',
+      role: 'Saves dying allies and sets them down beside her.',
       description:
-        'The first ally (not a summoned one) that would die each fight is [heal:caught at 1 health], lifted away, then set down beside her.',
+        'Each fight, the first ally (not a summoned one) that would die is [heal:saved at 1 health]. It is lifted out of reach, then set down beside her.',
       catches: 1,
     },
   },

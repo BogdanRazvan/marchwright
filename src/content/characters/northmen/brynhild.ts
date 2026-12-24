@@ -104,9 +104,9 @@ export default defineCharacter({
     passive: {
       id: 'chooser_of_the_slain',
       name: 'Chooser of the Slain',
-      role: 'Catches the fallen and sets them down beside her.',
+      role: 'Saves dying allies and sets them down beside her.',
       description:
-        'The first {catches} allies that would die are [heal:caught at 1 health] and set down beside her with a [shield:{onCatch.0.effects.1.amount.pct.value}% health shield] and [buff:+{onCatch.0.effects.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{onCatch.0.effects.0}s].',
+        'The first {catches} allies (not summoned) that would die are [heal:saved at 1 health] and set down beside her with a [shield:{onCatch.0.effects.1.amount.pct.value}% health shield] and [buff:+{onCatch.0.effects.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{onCatch.0.effects.0}s].',
       catches: 3,
       onCatch: [
         {
