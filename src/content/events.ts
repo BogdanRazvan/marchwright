@@ -393,7 +393,8 @@ export const events: Record<string, EventDef> = {
         ],
       },
       {
-        label: 'Walk with them (2 Templars on your board): heal 15 health, your Templars gain 10% health',
+        label:
+          'Walk with them (2 Shield Wall units on your board): heal 15 health, your Shield Wall units gain 10% health',
         result: 'Hymns on the road. Your knights stand straighter for days.',
         requires: onBoard('templars', 2),
         outcomes: [health(15), { kind: 'bless', stats: { pct: { maxHp: 10 } }, trait: 'templars' }],
@@ -596,7 +597,8 @@ export const events: Record<string, EventDef> = {
         outcomes: [gold(-5), { kind: 'gamble', chance: 0.6, win: [gold(10)], lose: [] }],
       },
       {
-        label: 'Squire for a knight (2 Templars on your board): your Templars gain 15% armour',
+        label:
+          'Squire for a knight (2 Shield Wall units on your board): your Shield Wall units gain 15% armour',
         result: 'Your knights polish, mend and learn. Their armour sits better for it.',
         requires: onBoard('templars', 2),
         outcomes: [{ kind: 'bless', stats: { pct: { armor: 15 } }, trait: 'templars' }],
@@ -723,7 +725,7 @@ export const events: Record<string, EventDef> = {
         outcomes: [{ kind: 'randomUnit', cost: 1 }],
       },
       {
-        label: 'Leave them with your priest (a Templar on your board): heal 10 health, gain 4 gold',
+        label: 'Leave them with your priest (a Shield Wall unit on your board): heal 10 health, gain 4 gold',
         result: 'Your priest finds the child’s kin on the road, and the kin are generous.',
         requires: onBoard('templars', 1),
         outcomes: [health(10), gold(4)],
@@ -931,7 +933,7 @@ export const events: Record<string, EventDef> = {
         outcomes: [combined, { kind: 'omen', omen: { kind: 'tithe', health: -3, fights: 3 } }],
       },
       {
-        label: 'Pray over him (a Templar on your board): your units gain 10% armour',
+        label: 'Pray over him (a Shield Wall unit on your board): your units gain 10% armour',
         result: 'Your knight kneels a long time. When she stands, the whole warband stands straighter.',
         requires: onBoard('templars', 1),
         outcomes: [{ kind: 'boardStats', stats: { pct: { armor: 10 } } }],

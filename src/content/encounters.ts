@@ -17,7 +17,7 @@ export const bands: Record<string, BandDef> = {
   },
   templar_penitents: {
     id: 'templar_penitents',
-    name: 'Templar penitents',
+    name: 'Shield Wall penitents',
     text: 'Penitents walking barefoot to atone. Their knights watch you closely.',
     faction: 'templars',
     members: ['squire', 'foot_archer', 'monk', 'scout'],

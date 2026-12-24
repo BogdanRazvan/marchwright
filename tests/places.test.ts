@@ -286,7 +286,7 @@ describe('prisoners (AC-2.3)', () => {
 
   it('frees the prisoner for its ransom by rarity', () => {
     let s = prisoner([board(1, 'genin', 3)], { gold: 20 });
-    expect(err(s, { type: 'eventChoose', index: 0 })).toMatch(/Needs 2 Templars/);
+    expect(err(s, { type: 'eventChoose', index: 0 })).toMatch(/Needs 2 Shield Wall/);
     s = ok(s, { type: 'eventChoose', index: 1 });
     expect(s.gold).toBe(20 - ctx.config.places.prisoner.ransom[2]!);
     expect(s.units.some((u) => u.def === 'ofuda_scribe')).toBe(true);
