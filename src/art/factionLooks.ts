@@ -212,7 +212,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   circus: {
     signature: 'Harlequin rose and gold braid',
     wears:
-      'Rose red and cream motley, gold braid and sashes, painted faces, pointed caps, top hats for the tamers and the ringmaster, knives, wands and whips. No plate, no fur, no quiver.',
+      "Rose red against the side's colour in diamonds and stripes, a white ruff edged in rose, painted faces, jester caps and top hats, gold braid, knives, whips and torches. With each star more of the show: a unicycle, a trapeze on balloons, a hoop of fire, a whole stage. No plate, no fur, no quiver.",
     marks: [{ label: 'carnival rose', test: wears('circus') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

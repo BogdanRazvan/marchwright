@@ -107,7 +107,7 @@ export function drawWolf(ink: Ink, p: Pose, star: 1 | 2 | 3, floor: number): voi
       ink.limb(hock, foot, 2.1, t);
     }
     ink.limb([foot[0] - 0.4, foot[1]], [foot[0] + 4, foot[1] + 0.4], 2.1, t);
-    for (const c of [2, 4, 6]) ink.set(foot[0] + c, floor, star === 3 ? 'b' : 'W');
+    for (const c of [2, 4, 6]) ink.set(foot[0] + c, foot[1] + 1.6, star === 3 ? 'b' : 'W');
   };
 
   leg([hind[0] + 4, hind[1] + 3], 27, false, true);

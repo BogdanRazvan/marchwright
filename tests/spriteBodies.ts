@@ -6,10 +6,10 @@ const MIN = 0.33;
 
 /**
  * Pairs that read as one body with two weapons: only the columns of the head, trunk and legs are compared,
- * so the weapon does not count. For kits drawn from joints, which share one frame size.
+ * so the weapon does not count (`left` is where they start). For kits drawn from joints, which share one frame size.
  */
-export function sameBodies(ids: readonly string[]): string[] {
-  const [left, right] = [12, 34];
+export function sameBodies(ids: readonly string[], left = 12): string[] {
+  const right = left + 22;
   const frames = ids.map((id) => ({ id, f: composeFrame(SPRITE_DEFS[id]!, 'idle', 0, 'player') }));
   const close: string[] = [];
   frames.forEach((a, n) => {

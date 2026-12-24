@@ -5312,3 +5312,12 @@ Your ask: improve the Orc Warbands. Each line now has its own body: hunched reav
 on war wolves larger than they are, bent shamans under a hump of hides, brutes that are mostly stomach (the third star grows rock),
 and chieftains with banners on their backs, the Bloodking a head taller than the rest. The two totems are redrawn. Every orc wears a
 horned skull on the shoulder. More trophies at two stars, burning blood at three. Looks only, so no balance change.
+
+## Change: the Grand Carnival has its own bodies (spec 0151, 2026-12-24)
+
+Your ask: improve the Grand Carnival. All 18 performers were one body with different hats, and the Dancing Bear was a recoloured
+boar. Each line now has its own body: jugglers who really juggle (on foot, on a unicycle, on a ball), strongmen with more iron each
+star, acrobats (the second on a trapeze hung from balloons, the third on a falling star), fire eaters who breathe it, tamers with a
+moving whip, and ringmasters, the last under his own stage arch. The two lions are redrawn and the bear dances on its hind legs.
+Library cards show the tall acts whole. The orcs' wolves no longer leave their claws on the ground when they run. Looks only, so no
+balance change.

@@ -314,11 +314,12 @@ export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
   sig_circus_ruff: part(
     'sig_circus_ruff',
     `
-    ~...~...~...~...~...~.
-    ~W.~W.~W.~W.~W.~W.~W.
-    ~WWWWWWWWWWWWWWWWWWW~
-    .WWWWWWWWWWWWWWWWWWW.
-    ..~...~...~...~...~...
+    ...!..!..!..!..!...
+    .!WW!WW!WW!WW!WW!..
+    !WWzWWzWWzWWzWWzWW!
+    !WzWWzWWzWWzWWzWWz!
+    .!z!!zW!!zW!!zW!z!.
+    ..!..!!..!!..!!.!..
   `,
   ),
   sig_moon_wolf: part(
