@@ -5298,3 +5298,10 @@ Your ask: improve the Coven. All 15 witches were one violet body with different 
 keeps: brooms that fly, feather cloaks on bird legs with crows about them, swamp hags with a bog on their backs, cats (the third
 star rides one), and cauldrons that walk. The Black Cat is redrawn too. The hex grows with each star. Looks only, so no balance
 change.
+
+## Change: the Legion has its own bodies (spec 0149, 2026-12-24)
+
+Your ask: improve the Legion. All 18 soldiers were one body with different helmets. Each line now has its own: tower shields,
+javelin throwers with a fan of pila, centurions with the crest from ear to ear, a sword drill that ends in blades of light,
+standard bearers in long gowns, and generals, the last carried on a shield by two of his men. The three planted standards are
+redrawn and fly their side's colour. Iron at one star, gold at two, light at three. Looks only, so no balance change.

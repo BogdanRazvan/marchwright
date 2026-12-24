@@ -187,9 +187,9 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     pending: [],
   },
   legion: {
-    signature: 'Oxblood shields and crested helms',
+    signature: 'Oxblood belt strips and crested helms',
     wears:
-      'Oxblood red tunics and round shields, crested helms, gold and steel scale, short swords and pila, a red cape from the veterans up, a standard for the bearers. No fur, no kite or badge shield, no quiver.',
+      'Red belt strips over a short tunic, bare arms and legs, crested helms, tower shields, short swords and pila, banded iron that turns to gold, a standard for the bearers. No fur, no kite or badge shield, no quiver.',
     marks: [{ label: 'legion oxblood', test: wears('legion') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

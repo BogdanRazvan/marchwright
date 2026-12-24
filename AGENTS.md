@@ -84,6 +84,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   `drawSpirit()` (`kit/jinn.ts`).
 - The Coven's (`coven`) sprites come from `witch()` (spec 0148, `src/art/sprites/kit/witches.ts`): a `broom`, `crow`, `hag`, `cats` or
   `cauldron` body, and `star` 1 to 3. Cats, crows and the toad are drawn in `kit/familiars.ts`; the Black Cat is `familiarCat()`.
+- The Legion's (`legion`) sprites come from `legionary()` (spec 0149, `src/art/sprites/kit/legion.ts`): a `wall`, `thrower`, `officer`,
+  `blade`, `bearer` or `general` body, and `star` 1 to 3. The standards they plant are `plantedStandard()`.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.
