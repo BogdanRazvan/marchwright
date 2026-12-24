@@ -202,7 +202,7 @@ export class SpriteCard {
         break;
       }
     }
-    this.height = (def.anchor.y - top) * PIXEL.worldPerPixel;
+    this.height = (def.anchor.y - top) * PIXEL.worldPerSpritePixel;
     const material = new ShaderMaterial({
       uniforms: {
         tAtlas: { value: this.atlas.texture },
@@ -248,7 +248,8 @@ export class SpriteCard {
     });
     this.shadow = new Mesh(new CircleGeometry(0.5, 20), shadowMat);
     this.shadow.rotation.x = -Math.PI / 2;
-    this.shadow.scale.set(SHADOW.w, SHADOW.d, 1);
+    const fit = PIXEL.worldPerSpritePixel / PIXEL.worldPerPixel;
+    this.shadow.scale.set(SHADOW.w * fit, SHADOW.d * fit, 1);
     this.shadow.castShadow = false;
     this.shadow.receiveShadow = false;
     this.setVisible(false);
@@ -330,12 +331,12 @@ export class SpriteCard {
     this.uni.uFlip.value = this.facing < 0 ? 1 : 0;
     // Positive lean tips the top the way the figure faces (sprite pixels per row).
     this.uni.uLean.value = (motion.lean ?? 0) * this.facing;
-    const px = PIXEL.worldPerPixel;
+    const px = PIXEL.worldPerSpritePixel;
     const { w, h } = this.def.size;
     // The anchor onto the pixel grid (the camera is snapped so pixel edges sit on multiples of the
     // screen pixel). Snapping to whole screen pixels rather than whole sprite pixels (spec 0070 B)
     // moves a figure smoothly while its art stays in square blocks.
-    const snap = motion.snap ?? px;
+    const snap = motion.snap ?? PIXEL.worldPerPixel;
     const a = this.at.copy(anchor).addScaledVector(up, (motion.bob ?? 0) * px);
     const r = a.dot(right);
     const u = a.dot(up);

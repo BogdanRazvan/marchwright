@@ -5410,3 +5410,9 @@ thieves with a sack of candles, a belt of street lamps and at last a lamppost fo
 walking mouth with a lantern for a lure; pale killers, one on four long legs, one with her own guillotine; ladies of the evening, up to a
 mother with a stove for a skirt and three ember children; and the last watch, ending in an open cloak with the night sky in it. All keep
 a candle at the shoulder, and the fallen leave a thread of smoke. Looks only, so no balance change.
+
+## Change: characters 10% smaller on the board (2026-12-25)
+
+Your ask: the characters take too much space. On the battlefield every character, boss and pixel art shot is drawn at 0.9 of its old size
+(`PIXEL.worldPerSpritePixel`), and so is the figure held while dragging. The board, the camera and the zoom levels stay as they were, and so
+do the figures on cards and in the library. Looks only, so no balance change.

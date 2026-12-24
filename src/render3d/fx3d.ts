@@ -932,7 +932,7 @@ export class Fx3D {
     const { tex, w, h } = this.arrow ?? (this.arrow = arrowTexture());
     const mat = new SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.5, depthWrite: false });
     const card = new Sprite(mat);
-    card.scale.set(w * PIXEL.worldPerPixel, h * PIXEL.worldPerPixel, 1);
+    card.scale.set(w * PIXEL.worldPerSpritePixel, h * PIXEL.worldPerSpritePixel, 1);
     root.add(card);
     const shot = this.newShot('bolt', root, mat, null, new Trail('#fff4dc', 0.1, 1, 0.6));
     shot.card = card;
@@ -957,7 +957,7 @@ export class Fx3D {
     const card = new Sprite(mat);
     // Props are small things drawn at twice the art scale, so a flask or a hook reads at a glance.
     const k = isProp(kind) ? 2 : 1;
-    card.scale.set(art.w * PIXEL.worldPerPixel * k, art.h * PIXEL.worldPerPixel * k, 1);
+    card.scale.set(art.w * PIXEL.worldPerSpritePixel * k, art.h * PIXEL.worldPerSpritePixel * k, 1);
     root.add(card);
     const trail = new Trail(kind === 'harpoon' ? '#c9b48a' : '#fff4dc', 0.08, 1, 0.5);
     const shot = this.newShot(kind, root, mat, null, trail);
@@ -972,7 +972,7 @@ export class Fx3D {
       this.shurikenArt ?? (this.shurikenArt = pixelTexture(SHURIKEN_ROWS, SHURIKEN_COLORS));
     const mat = new SpriteMaterial({ map: tex, transparent: true, alphaTest: 0.5, depthWrite: false });
     const card = new Sprite(mat);
-    card.scale.set(w * PIXEL.worldPerPixel, h * PIXEL.worldPerPixel, 1);
+    card.scale.set(w * PIXEL.worldPerSpritePixel, h * PIXEL.worldPerSpritePixel, 1);
     root.add(card);
     const shot = this.newShot('shuriken', root, mat, null, new Trail('#fff4dc', 0.08, 1, 0.5));
     shot.card = card;

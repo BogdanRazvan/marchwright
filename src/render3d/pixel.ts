@@ -12,9 +12,14 @@ import { TEAM_COLOR } from './types';
 export const PIXEL = {
   /**
    * World units per scene pixel across the camera plane: 55 scene pixels per world unit (a board cell),
-   * so a 44 pixel sprite stands about 0.8 of a cell tall (40 drew them crowding their cells).
+   * the grid the camera snaps to and the zoom levels are counted in.
    */
   worldPerPixel: 1 / 55,
+  /**
+   * World units per sprite pixel: characters and the shots drawn in their scale stand at 0.9 of the
+   * scene grid, so a 44 pixel sprite is about 0.72 of a cell tall and the board has room around it.
+   */
+  worldPerSpritePixel: 0.9 / 55,
   /** Zoom levels: whole number scales from this many below to this many above the default. */
   zoomBelow: 1,
   zoomAbove: 3,

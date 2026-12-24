@@ -3690,7 +3690,10 @@ export class BattleView3D {
       group.add(ring);
     }
     // The castle's lord (spec 0104) wears a gold crown over his head.
-    if (e.lord) group.add(lordCrown(model.height * Math.min(1.4, look.scale)));
+    if (e.lord) {
+      const fit = sprite ? PIXEL.worldPerSpritePixel / PIXEL.worldPerPixel : 1;
+      group.add(lordCrown(model.height * Math.min(1.4, look.scale) * fit));
+    }
     this.scene.add(group);
     const aura = createAura(look, model.height);
     if (aura) this.fxScene.add(aura.group);
