@@ -10,6 +10,7 @@
  */
 import type { SpritePart } from '../types';
 import { DWARF_SHAPES, type DwarfWeapon } from './dwarfArms';
+import { SULTAN_SHAPES, type SultanWeapon } from './sultanArms';
 
 export type WeaponKind =
   | 'sword'
@@ -495,7 +496,9 @@ export type CurvedKind =
   | 'podstaff'
   | 'rootstaff'
   // The Deepforge Dwarves' (spec 0146).
-  | DwarfWeapon;
+  | DwarfWeapon
+  // The Sun Sultanate's (spec 0147).
+  | SultanWeapon;
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -998,6 +1001,7 @@ const rootstaff: Shape = (t, s) => {
 
 const SHAPE: Record<CurvedKind, Shape> = {
   ...DWARF_SHAPES,
+  ...SULTAN_SHAPES,
   leafblade: leafblade(22, 1.9),
   songblade: leafblade(29, 2.1),
   moonsickle,

@@ -5284,3 +5284,10 @@ Your ask: improve the Deepforge Dwarves. All 21 dwarves were one body with diffe
 miner, gunner, tinker, king, bombardier, pilot), every dwarf his own beard, and what he carries on his back says his trade. The
 Steam Knights are walking boilers with a face, the turrets have one glass eye, and the cannon's muzzle is a roaring dwarf. The
 forge burns hotter with each star. Library cards show a machine's driver whole. Looks only, so no balance change.
+
+## Change: the Sun Sultanate has its own bodies (spec 0147, 2026-12-24)
+
+Your ask: improve the Sun Sultanate. All 18 people were one body in different turbans, on horses with a hump added. Each line now
+has its own (rider, runner, warden, priestess, binder, vizier, djinn): real camels, long scarves, shields like the sun, a sun rising
+behind the priestesses, flying carpets, a vizier whose shadow has eyes. The desert answers more with each star. Looks only, so no
+balance change.

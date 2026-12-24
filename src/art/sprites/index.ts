@@ -151,25 +151,27 @@ import { runemaster } from './units/runemaster';
 import { galdrElder } from './units/galdr_elder';
 import {
   camelArcher,
+  djinn,
   djinnBinder,
   duneRider,
   duneRunner,
   duneStalker,
   duneWarden,
+  grandDjinn,
   grandVizier,
   highPriestess,
   horseLord,
+  lampDjinn,
   lampKeeper,
   masterOfDjinn,
-  sandstormLord,
   sandWarden,
   sandWraith,
+  sandstormLord,
   shadowVizier,
   solarOracle,
   sunPriestess,
   vizierOfNight,
 } from './units/sultanate';
-import { djinn, grandDjinn, lampDjinn } from './units/sultanate_djinn';
 import {
   bogCrone,
   crowWitch,

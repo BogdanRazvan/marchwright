@@ -79,6 +79,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Deepforge Dwarves' (`dwarves`) people come from `dwarven()` (spec 0146, `src/art/sprites/kit/dwarven.ts`): a `smith`, `miner`,
   `gunner`, `tinker`, `king`, `bombardier` or `pilot` body, each with its own beard. Their machines come from `walker()`,
   `turret()` and `greatCannon()` (`kit/dwarfWorks.ts`); a machine's driver and the pilot who climbs out of it share one head.
+- The Sun Sultanate's (`sultanate`) sprites come from `sultan()` (spec 0147, `src/art/sprites/kit/sultan.ts`): a `rider`, `runner`,
+  `warden`, `priestess`, `binder`, `vizier` or `djinn` body, and `star` 1 to 3. Camels are `drawCamel()` (`kit/dromedary.ts`), spirits
+  `drawSpirit()` (`kit/jinn.ts`).
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

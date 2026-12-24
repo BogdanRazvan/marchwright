@@ -13,7 +13,6 @@ import type {
   SpritePlacement,
   SpriteRole,
 } from '../types';
-import { CAMEL_LIFT, CAMEL_PARTS } from './camel';
 import { FACTION_KIT, factionOf, signatureKeys, signatureParts, type FactionKit } from './factions';
 import { HORSE_PARTS } from './horse';
 import { WOLF_PARTS } from './wolf';
@@ -98,16 +97,10 @@ export interface KitUnit {
   readonly scale?: 2;
   /** A dwarf (spec 0112): the body sits low over the legs, so he stands short and broad. */
   readonly stout?: true;
-  /**
-   * A djinn (spec 0114): smoke below the waist, the build only a frame for the chest and arms. Its look
-   * reports the build as `spirit`, so a wrestler's frame carries no wrestler's mark.
-   */
-  readonly spirit?: true;
-  /** A rider: the mount's coat and mane ramps; `hump` for a camel (spec 0114), `wolf` for an orc's war wolf (spec 0117). */
+  /** A rider: the mount's coat and mane ramps; `wolf` for an orc's war wolf (spec 0117). */
   readonly mount?: {
     readonly coat: string;
     readonly mane: string;
-    readonly hump?: true;
     readonly wolf?: true;
   };
   /** Ramps per letter group. */
@@ -603,7 +596,7 @@ function poser(
   return (p: P = {}) => {
     const legs = p.legs ?? 'legs';
     const gait = p.gait;
-    const [horse, gaitBob] =
+    const [horse, bob] =
       gait !== undefined
         ? ([`horse_g${gait + 1}`, GALLOP_LIFT[gait] ?? 0] as const)
         : legs === 'legs_stride' && p.flip
@@ -614,9 +607,6 @@ function poser(
     const { run: _run, ...seat } = p;
     const rider = stand({ ...seat, legs: 'legs', flip: false });
     const legIndex = rider.findIndex((q) => q.part === 'legs');
-    // A camel (spec 0114) carries the saddle on its hump, higher than a horse's back.
-    const camel = k.mount?.hump === true;
-    const bob = gaitBob - (camel ? CAMEL_LIFT : 0);
     const seatY = RIDER.dy + SEAT[k.build] + bob;
     const seated = rider
       .filter((q, i) => i !== legIndex && q.part !== 'cape_inner' && q.part !== 'pelt_inner')
@@ -632,11 +622,7 @@ function poser(
     seated.splice(torsoIndex + 1, 0, leg);
     // A cape is behind the rider but over the horse's back.
     return [
-      at(
-        camel ? horse.replace('horse_', 'camel_') : k.mount?.wolf ? horse.replace('horse_', 'wolf_') : horse,
-        HORSE_AT[0],
-        HORSE_AT[1],
-      ),
+      at(k.mount?.wolf ? horse.replace('horse_', 'wolf_') : horse, HORSE_AT[0], HORSE_AT[1]),
       at('horse_cloth', RIDER.cloth[0], RIDER.cloth[1] + bob),
       ...seated,
     ];
@@ -812,7 +798,7 @@ function animsFor(
   const heapId = k.build === 'robe' ? 'heap_robe' : lightish ? 'heap_light' : 'heap_plate';
   const heap = k.mount
     ? [
-        at(k.mount.hump ? 'camel_heap' : k.mount.wolf ? 'wolf_heap' : 'horse_heap', HORSE_AT[0], HORSE_AT[1]),
+        at(k.mount.wolf ? 'wolf_heap' : 'horse_heap', HORSE_AT[0], HORSE_AT[1]),
         at(heapId, 2, lightish ? 80 : 77),
       ]
     : [at(heapId, k.build === 'robe' ? 12 : 10, lightish ? 51 : k.build === 'robe' ? 50 : 48)];
@@ -1121,12 +1107,12 @@ function lift(anims: Record<SpriteRole, SpriteAnim>, dy: number): Record<SpriteR
 function kitLook(k: KitUnit, faction: string | null, sig: FactionKit | undefined): SpriteKitLook {
   const c = k.colours;
   return {
-    build: k.spirit ? 'spirit' : k.build,
+    build: k.build,
     weapon: k.weapon,
     offhand: k.offhand ?? null,
     back: k.back ?? null,
     mounted: k.mount !== undefined,
-    camel: k.mount?.hump === true,
+    camel: false,
     wolf: k.mount?.wolf === true,
     faction,
     silhouette: sig?.signature ?? null,
@@ -1169,7 +1155,7 @@ export function humanoid(k: KitUnit): SpriteDef {
       ...KIT_PARTS,
       ...extra,
       ...signatureParts(faction),
-      ...(m ? [...HORSE_PARTS, ...(m.hump ? CAMEL_PARTS : []), ...(m.wolf ? WOLF_PARTS : [])] : []),
+      ...(m ? [...HORSE_PARTS, ...(m.wolf ? WOLF_PARTS : [])] : []),
       head,
     ],
     size: m ? { w: 120, h: 90 + room } : { w: 88, h: 60 + room },

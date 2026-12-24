@@ -161,7 +161,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   sultanate: {
     signature: 'Sand, sun and turquoise',
     wears:
-      'Flowing sand coloured robes and wraps, turquoise trim and sashes, gold at the throat and on the turban, a veil over the face of the riders and runners. Scimitars, bows from camelback, sun staves.',
+      'Sand coloured robes and wraps, turquoise trim and a turquoise sash from shoulder to hip, gold that grows with rank, turbans, cowls and veils. Curved blades, bows from camelback, sun staves, oil lamps.',
     marks: [
       { label: 'desert sand robes', test: wears('sand') },
       { label: 'sultanate turquoise', test: wears('turquoise') },
