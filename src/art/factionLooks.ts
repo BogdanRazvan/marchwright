@@ -330,7 +330,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   unlit: {
     signature: 'Soot blue and candle gold',
     wears:
-      'Soot blue, candle gold, ash grey, indigo, dim ember and violet over leathers, hoods, cowls, masks and dark crowns; blades, bows, staffs and bare hands. Never a fur pelt, a quiver or a hand axe.',
+      'Soot, ash grey, indigo dusk, violet and dim ember under sweeps’ caps, top hats, pot lids, veils and burnt crowns, with stolen candles and lanterns; brushes, bows, ladles, razors and candle snuffers. Never a fur pelt, a quiver or a hand axe.',
     marks: [
       {
         label: 'an unlit ramp',

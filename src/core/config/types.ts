@@ -192,6 +192,9 @@ export interface GameConfig {
     readonly eliteGold: number;
     /** The tier of the item an elite win gives; a site's lord gives `lordTierBonus` more (spec 0071). */
     readonly eliteItemTier: number;
+    /** On the march, every this many won plain battles one also gives an item of `battleItemTier`; 0: never. */
+    readonly battleItemEvery: number;
+    readonly battleItemTier: number;
     /** Gold for beating each act's boss (spec 0153), by act; the last act's pays none. */
     readonly bossGold: readonly number[];
     /** The tier of the item on each act's boss prize (spec 0153); 0: no prize screen. */

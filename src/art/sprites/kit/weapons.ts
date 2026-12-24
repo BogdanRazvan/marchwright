@@ -14,6 +14,7 @@ import { DWARF_SHAPES, type DwarfWeapon } from './dwarfArms';
 import { LEGION_SHAPES, type LegionWeapon } from './legionArms';
 import { CULT_SHAPES, type CultWeapon } from './cultArms';
 import { COURT_SHAPES, type CourtWeapon } from './courtArms';
+import { SNUFF_SHAPES, type SnuffWeapon } from './snuffArms';
 import { DREAM_SHAPES, type DreamWeapon } from './dreamArms';
 import { HOUR_SHAPES, type HourWeapon } from './hourArms';
 import { LIBRARY_SHAPES, type LibraryWeapon } from './libraryArms';
@@ -521,7 +522,8 @@ export type CurvedKind =
   | LibraryWeapon
   | HourWeapon
   | CourtWeapon
-  | DreamWeapon;
+  | DreamWeapon
+  | SnuffWeapon;
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -1036,6 +1038,7 @@ const SHAPE: Record<CurvedKind, Shape> = {
   ...HOUR_SHAPES,
   ...COURT_SHAPES,
   ...DREAM_SHAPES,
+  ...SNUFF_SHAPES,
   leafblade: leafblade(22, 1.9),
   songblade: leafblade(29, 2.1),
   moonsickle,

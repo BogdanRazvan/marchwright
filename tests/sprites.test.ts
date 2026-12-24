@@ -143,8 +143,8 @@ describe.each(defs.map((d) => [d.unit, d] as [string, SpriteDef]))('sprite %s', 
               [contentDb.units[def.unit]?.faction === 'dwarves' ? 33 : 36, 58]
             : def.size.h <= 102
               ? [50, 92]
-              : // The Iron Shogun's horns (spec 0142) stand well over his head.
-                [70, def.unit === 'iron_shogun' ? 122 : 100];
+              : // An act boss (spec 0153) wears a crown, a crest, horns or a halo well over its head.
+                [70, contentDb.units[def.unit]?.bossSkills ? 122 : 100];
     expect(bottom - top + 1).toBeGreaterThanOrEqual(lo);
     expect(bottom - top + 1).toBeLessThanOrEqual(hi);
   });

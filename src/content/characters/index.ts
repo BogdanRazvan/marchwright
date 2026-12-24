@@ -27,6 +27,12 @@ import sekiwake from './empire/sekiwake';
 import yokozuna from './empire/yokozuna';
 import ashenMarshal from './templars/ashen_marshal';
 import cinderHusk from './templars/cinder_husk';
+import hollowKing from './barrow/hollow_king';
+import masterlessBlade from './empire/masterless_blade';
+import paleEmpress from './barrow/pale_empress';
+import fallenGrandmaster from './templars/fallen_grandmaster';
+import redWarchief from './orcs/red_warchief';
+import ironPraetor from './legion/iron_praetor';
 import cardinal from './templars/cardinal';
 import ballista from './templars/ballista';
 import catapult from './templars/catapult';
@@ -424,6 +430,12 @@ import theLongDarkUnit from './unlit/the_long_dark';
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
   cinderHusk,
+  hollowKing,
+  masterlessBlade,
+  paleEmpress,
+  fallenGrandmaster,
+  redWarchief,
+  ironPraetor,
   cardinal,
   crossbowmen,
   crusader,

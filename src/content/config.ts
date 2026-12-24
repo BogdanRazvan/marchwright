@@ -163,6 +163,9 @@ export const config: GameConfig = {
     battleGold: 4,
     eliteGold: 8,
     eliteItemTier: 1,
+    // 2026-12-24, the user's ask: more items in a run. Every second won battle leaves a common item.
+    battleItemEvery: 2,
+    battleItemTier: 1,
     // Spec 0153: by act. The last act's boss wins the run instead.
     bossGold: [15, 20, 0],
     bossItemTier: [3, 4, 0],

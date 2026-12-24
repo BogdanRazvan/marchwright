@@ -26,11 +26,16 @@ const cleared = new Array<number>(acts.length).fill(0);
 
 let wins = 0;
 let minigames = 0;
+/** Common items the run ended with, a fused one counted by the commons in it. */
+let commons = 0;
 const siegeFights: { tries: number; wins: number }[] = [];
 const reached = new Array<number>(floors + 1).fill(0);
 const healthLost = new Array<number>(floors + 1).fill(0);
 const unitPicks = new Map<string, number>();
 const unitRuns = new Map<string, { runs: number; wins: number }>();
+/** How many commons went into an item. */
+const commonsIn = (id: string): number =>
+  ctx.content.db.recipes.find((r) => r.output === id)?.inputs.reduce((n, i) => n + commonsIn(i), 0) ?? 1;
 const itemRuns = new Map<string, { runs: number; wins: number }>();
 // Spec 0032: runs and wins per faction in the run pool, and stars on the final board.
 const factionRuns = new Map<string, { runs: number; wins: number }>();
@@ -62,6 +67,7 @@ for (let r = 0; r < runs; r++) {
     if (won) e.wins++;
     unitRuns.set(id, e);
   }
+  for (const id of [...final.inventory, ...final.units.flatMap((u) => u.items)]) commons += commonsIn(id);
   for (const f of final.pool.factions) {
     const e = factionRuns.get(f) ?? { runs: 0, wins: 0 };
     e.runs++;
@@ -97,6 +103,7 @@ acts.forEach((act, i) => {
     `  ${act.name}: cleared by ${pct(cleared[i] ?? 0, runs)} of runs, ${pct(cleared[i] ?? 0, Math.max(1, before))} of those that reached it`,
   );
 });
+console.log(`  Items held at the end, in commons: ${(commons / runs).toFixed(1)} a run`);
 console.log(`  Minigame visits: ${(minigames / runs).toFixed(2)} a run`);
 // Siege fights won over fights fought, and sieges won outright (spec 0104).
 const STAGE_NAMES = ['wall', 'courtyard', 'keep'];

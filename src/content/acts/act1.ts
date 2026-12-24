@@ -78,6 +78,18 @@ export const act1: ActDef = {
       items: ['titan_heart'],
       relic: 'cinder_standard',
     },
+    {
+      unit: 'hollow_king',
+      escort: ['grave_wight', 'deadeye', 'ghoul', 'bone_bishop'],
+      items: ['titan_heart'],
+      relic: 'gravebinders_ring',
+    },
+    {
+      unit: 'masterless_blade',
+      escort: ['chunin', 'chunin', 'gokenin', 'bhikkhu_monk'],
+      items: ['titan_heart'],
+      relic: 'masterless_edge',
+    },
   ],
   // Spec 0109: one shared pool of 37 events.
   eventPool: [
@@ -134,7 +146,8 @@ export const act1: ActDef = {
     battleBudget: [4, 9, 10, 16, 15, 16, 18, 19, 20, 22, 25, 26, 29, 31, 0],
     eliteBudgetMult: 1.15,
     eliteItems: 2,
-    enemyStatMult: [1.08, 1.08, 1.08, 1.08, 1.09, 1.11, 1.12, 1.14, 1.16, 1.17, 1.18, 1.2, 1.21, 1.23, 0.75],
+    // 2026-12-24, spec 0153: the boss's stat multiplier went 0.75 to 0.78 (`npm run bosses`).
+    enemyStatMult: [1.08, 1.08, 1.08, 1.08, 1.09, 1.11, 1.12, 1.14, 1.16, 1.17, 1.18, 1.2, 1.21, 1.23, 0.78],
     // Star caps (2026-12-01): early enemies fielded more 2★ units than a fresh warband can own (fight 2
     // the wall, early elites near hopeless). Tuned with `npm run sim`. 2026-12-02: raised a floor or two
     // sooner from floor 4 (a run with a 3★ by floor 7 won every fight); floor 2 stays 1★ only.

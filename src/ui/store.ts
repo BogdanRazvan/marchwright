@@ -251,6 +251,9 @@ export const useGame = create<GameStore>((set, get) => ({
     // Spec 0095: the traveler you sent off was beaten, and his purse is yours.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.traveler)
       get().showToast(`You beat the traveler: +${run.phase.reward.traveler} gold`);
+    // An item the beaten enemy left (an elite, or every second battle).
+    if (run.phase.kind === 'battle' && r.state.phase.kind === 'map' && run.phase.reward.item)
+      get().showToast(`The enemy left an item: ${ctx.content.db.items[run.phase.reward.item]?.name}`);
     // Spec 0098: a second loss in a row pays a little more.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.lossStreak)
       get().showToast(`Loss streak: +${run.phase.reward.lossStreak} gold`);

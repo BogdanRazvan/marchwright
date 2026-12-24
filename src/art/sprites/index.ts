@@ -14,6 +14,12 @@ import { trebuchet } from './units/trebuchet';
 import { knightBrother } from './units/knight_brother';
 import { ashenMarshal } from './units/ashen_marshal';
 import { cinderHusk } from './units/cinder_husk';
+import { hollowKing } from './units/hollow_king';
+import { masterlessBlade } from './units/masterless_blade';
+import { paleEmpress } from './units/pale_empress';
+import { fallenGrandmaster } from './units/fallen_grandmaster';
+import { redWarchief } from './units/red_warchief';
+import { ironPraetor } from './units/iron_praetor';
 import { marshal } from './units/marshal';
 import { ashigaru } from './units/ashigaru';
 import { bhikkhuMonk } from './units/bhikkhu_monk';
@@ -466,6 +472,12 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   ashigaru: ashigaru,
   ashen_marshal: ashenMarshal,
   cinder_husk: cinderHusk,
+  hollow_king: hollowKing,
+  masterless_blade: masterlessBlade,
+  pale_empress: paleEmpress,
+  fallen_grandmaster: fallenGrandmaster,
+  red_warchief: redWarchief,
+  iron_praetor: ironPraetor,
   knight_brother: knightBrother,
   scout: scout,
   knight: knight,

@@ -6,6 +6,7 @@
  *
  *   --runs 800         exactly this many runs, however many teams that gives (to compare prizes, same seeds)
  *   --no-prize         a beaten boss pays no gold and no card
+ *   --no-card          it pays its gold, but no card
  *   --prize relic      the bot always takes this card: item, unit or relic
  *   --bank teams.json  fight the warbands saved there (made on the first use): quick checks while tuning
  */
@@ -45,6 +46,7 @@ const seed0 = num('seed', 1);
 const exactRuns = num('runs', 0);
 const prize = text('prize');
 const noPrize = args.includes('--no-prize');
+const noCard = noPrize || args.includes('--no-card');
 const bankPath = text('bank');
 /** Runs played at most while looking for teams: a boss nobody reaches must not run for ever. */
 const MAX_RUNS = 12000;
@@ -128,10 +130,13 @@ if (process.send) {
   // A worker: jobs in, results out.
   const none = config.economy.bossGold.map(() => 0);
   const base = createGameCtx();
-  const ctx: GameCtx = noPrize
+  const ctx: GameCtx = noCard
     ? {
         ...base,
-        config: { ...base.config, economy: { ...base.config.economy, bossGold: none, bossItemTier: none } },
+        config: {
+          ...base.config,
+          economy: { ...base.config.economy, ...(noPrize ? { bossGold: none } : {}), bossItemTier: none },
+        },
       }
     : base;
   process.on('message', (job: Job) => {
@@ -218,7 +223,7 @@ if (process.send) {
     }
     teams = runs.flatMap((p) => p.teams);
     console.log(
-      `\n${runs.length} bot runs from seed ${seed0}${noPrize ? ', no prize' : ''}${prize ? `, always the ${prize}` : ''}`,
+      `\n${runs.length} bot runs from seed ${seed0}${noPrize ? ', no prize' : noCard ? ', no card' : ''}${prize ? `, always the ${prize}` : ''}`,
     );
     acts.forEach((act, a) => {
       const reached = met(runs, a);

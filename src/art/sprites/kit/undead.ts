@@ -20,6 +20,7 @@ import {
   ANCHOR,
   ARROW,
   BOLT,
+  drawnOnce,
   FLOOR,
   H,
   joint,
@@ -90,6 +91,8 @@ export interface UndeadUnit {
   /** A greatsword's or a scythe's angle at rest (0 up, 90 forward, 180 down). */
   readonly restAngle?: number;
   readonly floats?: true;
+  /** An act boss stands twice as large. */
+  readonly scale?: 2;
   readonly colours: {
     readonly garb: string;
     readonly trim: string;
@@ -796,15 +799,11 @@ function rigOf(k: UndeadUnit, d: Drawer): Rig {
 /** The unit's sprite, drawn from joints. */
 export function undead(k: UndeadUnit): SpriteDef {
   // Drawn when first shown: a page that never meets the Barrow Host never pays for its thirty units.
-  let drawn: Pick<SpriteDef, 'parts' | 'anims'> | undefined;
-  const draw = (): Pick<SpriteDef, 'parts' | 'anims'> => {
-    if (!drawn) {
-      const drawer = new Drawer(k);
-      const anims = jointAnims(rigOf(k, drawer));
-      drawn = { anims, parts: [...drawer.parts.values()] };
-    }
-    return drawn;
-  };
+  const lazy = drawnOnce(k.scale ?? 1, { w: W, h: H }, ANCHOR, () => {
+    const drawer = new Drawer(k);
+    const anims = jointAnims(rigOf(k, drawer));
+    return { anims, parts: [...drawer.parts.values()] };
+  });
   const faction = factionOf(k.unit);
   const c = k.colours;
   return {
@@ -829,12 +828,12 @@ export function undead(k: UndeadUnit): SpriteDef {
     },
     keys: keysOf(k),
     get parts() {
-      return draw().parts;
+      return lazy.parts;
     },
     get anims() {
-      return draw().anims;
+      return lazy.anims;
     },
-    size: { w: W, h: H },
-    anchor: ANCHOR,
+    size: lazy.size,
+    anchor: lazy.anchor,
   };
 }

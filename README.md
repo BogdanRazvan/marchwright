@@ -29,6 +29,7 @@ npm run dev          # http://localhost:5173
 | `npm run check`                         | typecheck + lint + tests                                                  |
 | `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--json out.json`)  |
 | `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                  |
+| `npm run bosses`                        | Act bosses: win rate per boss and per skill, runs that clear each act     |
 | `npm run pit -- --runs 500`             | Fighting Pit: a greedy drafter's win rate against the pit's opponent      |
 | `npm run factions [-- --trait ember]`   | Faction power report: each tier as team power %, checked against budget   |
 | `npm run evolutions [-- --seeds 40]`    | Evolution balance: each line's two paths in mirror matches                |

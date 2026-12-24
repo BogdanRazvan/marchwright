@@ -18,7 +18,7 @@ const drawnIn = (id: string): number => {
 
 describe('the Eastern Dynasty', () => {
   it('every unit has a Dynasty body', () => {
-    expect(units.length).toBe(22);
+    expect(units.length).toBe(23);
     for (const u of units)
       expect(['shinobi', 'samurai', 'robe', 'monk', 'wrestler', 'fox'], u.id).toContain(def(u.id).kit?.build);
   });

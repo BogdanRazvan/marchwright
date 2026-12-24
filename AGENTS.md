@@ -30,6 +30,7 @@ npm run comps                    # teams by number of tanks: stacking tanks must
 npm run power                    # each unit's power in mixed teams against its cost peers
 npm run items                    # each item by holder role, against its tier: within ±0.15, tiers in order
 npm run battle -- --seed 3       # one headless battle
+npm run bosses                   # act bosses per skill: the bot wins 70, 60 and 50% (acts 1 to 3), each boss within 8
 npm run pit -- --runs 500        # Fighting Pit: greedy drafter against the opponent, 45 to 55%
 ```
 
@@ -111,6 +112,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Dreamwalkers' (`dream`) sprites come from `dreamfolk()` (spec 0159, `src/art/sprites/kit/dreamfolk.ts`): a `drowser`, `waker`, `mare`,
   `flock`, `dune`, `vigil` or `woolly` body, and `star` 1 to 3. Wool is `wool()`, horns `ramHorn()`, patchwork `patches()`, cushions
   `pillow()` and open eyes `openEye()` (`kit/dreamHeads.ts`). They all wear the nightcap.
+- The Unlit's (`unlit`) sprites come from `snufffolk()` (spec 0160, `src/art/sprites/kit/snufffolk.ts`): a `soot`, `thief`, `maw`, `pale`,
+  `dusk` or `ashen` body, and `star` 1 to 3. Candles are `candle()`, lanterns `lantern()`, smoke `smoke()`, mouths `gullet()` and night skies
+  `farStars()` (`kit/snuffHeads.ts`). They all keep a candle at the shoulder.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.
@@ -122,6 +126,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   into a description by hand.
 - Ailment damage reads one way everywhere: `[frost:{0.1.perSec}] for [time:{0.1.durationSec}s]` gives "40 frost/s for 3s"
   (`burn`, `poison` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
+- An act has exactly three bosses (spec 0153): units with five `bossSkills` and `hiddenSkills(id)` as their skill, drawn at `scale: 2`. No
+  text outside the fight names a boss's skills. The boss floor is the last entry of the act's `enemyStatMult`; tune with `npm run bosses`.
 - Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,
   spec 0078) and the `misses` in `docs/playtest/match-model.json`. After a balance change, run
   `npm run match-model`: the even-match bank only keeps matches measured on the current balance.

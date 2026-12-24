@@ -81,6 +81,18 @@ export const act2: ActDef = {
       items: ['titan_heart'],
       relic: 'duelists_cord',
     },
+    {
+      unit: 'pale_empress',
+      escort: ['death_knight', 'bone_bishop', 'grave_wight', 'deadeye'],
+      items: ['titan_heart'],
+      relic: 'empresss_locket',
+    },
+    {
+      unit: 'fallen_grandmaster',
+      escort: ['knight', 'priest', 'marshal', 'longbowmen'],
+      items: ['titan_heart'],
+      relic: 'broken_oath',
+    },
   ],
   // Spec 0109: one shared pool of 37 events.
   eventPool: [
@@ -137,6 +149,7 @@ export const act2: ActDef = {
     battleBudget: [27, 30, 31, 34, 35, 38, 42, 43, 46, 48, 50, 55, 57, 60, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
-    enemyStatMult: [1.12, 1.13, 1.15, 1.16, 1.17, 1.2, 1.21, 1.22, 1.24, 1.25, 1.26, 1.29, 1.3, 1.31, 0.88],
+    // 2026-12-24, spec 0153: the boss's stat multiplier went 0.88 to 1.98, and floors 1 to 14 rose by 0.49 to pay for the boss prize and the extra items (`npm run bosses`).
+    enemyStatMult: [1.61, 1.62, 1.64, 1.65, 1.66, 1.69, 1.7, 1.71, 1.73, 1.74, 1.75, 1.78, 1.79, 1.8, 1.98],
   },
 };

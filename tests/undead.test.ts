@@ -12,7 +12,7 @@ const kit = (id: string) => SPRITE_DEFS[id]?.kit;
 
 describe('the Barrow Host as undead', () => {
   it('every unit has a dead body', () => {
-    expect(host.length).toBe(30);
+    expect(host.length).toBe(32);
     for (const u of host) expect(['skeleton', 'ghost', 'rot'], u.id).toContain(kit(u.id)?.build);
   });
 
@@ -28,7 +28,8 @@ describe('the Barrow Host as undead', () => {
 
   it('no two share a body: they differ with their weapons left out', () => {
     // The Gravedigger was the Bone Archer with a shovel at 0.17.
-    const close = sameBodies(host.map((u) => u.id));
+    // The act bosses are drawn at twice the size.
+    const close = sameBodies(host.filter((u) => SPRITE_DEFS[u.id]!.size.w === 88).map((u) => u.id));
     expect(close).toEqual([]);
   });
 

@@ -326,7 +326,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
   db.acts.forEach((act, i) => {
     const w = `act ${act.id}`;
     // The act's bosses (spec 0153): one relic each where the prize is paid.
-    if (act.bosses.length === 0) p.push(`${w}: no boss`);
+    if (act.bosses.length !== 3) p.push(`${w}: ${act.bosses.length} bosses, needs 3`);
     const prize = (config.economy.bossItemTier[i] ?? 0) > 0;
     if (prize && itemsOfTier(db, config.economy.bossItemTier[i] ?? 0) < 2)
       p.push(`${w}: the boss prize needs two items of its tier`);

@@ -686,14 +686,14 @@ export const relics = [
   relic(
     'cinder_standard',
     'Cinder Standard',
-    { flat: { maxHp: 300 } },
+    { flat: { maxHp: 100 } },
     'The first time below {0.hpThreshold%} HP: {0.0.0} Cinder Husks rise beside the holder.',
     atHalf({ target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'cinder_husk', count: 2 }] }),
   ),
   relic(
     'gravebinders_ring',
     "Gravebinder's Ring",
-    { flat: { armor: 20 } },
+    { flat: { armor: 30, maxHp: 350, attackDamage: 15 } },
     'The first time below {0.hpThreshold%} HP: drags the farthest enemy next to the holder and [stun:roots it for {0.0.1}s].',
     atHalf({
       target: { kind: 'farthest', team: 'enemies' },
@@ -706,18 +706,18 @@ export const relics = [
   relic(
     'masterless_edge',
     'Masterless Edge',
-    { flat: { attackDamage: 15 } },
+    { flat: { attackDamage: 35, attackSpeed: 0.15 } },
     'Every {0.intervalSec}s, blocks the next [shield:{0.0.0} basic attacks] on the holder.',
     {
       trigger: 'onInterval',
-      intervalSec: 8,
+      intervalSec: 6,
       steps: [{ target: { kind: 'self' }, effects: [{ type: 'block', attacks: 2, refill: true }] }],
     },
   ),
   relic(
     'duelists_cord',
     "Duelist's Cord",
-    { flat: { armor: 25 } },
+    { flat: { armor: 30, maxHp: 250, attackDamage: 15 } },
     'The first time below {0.hpThreshold%} HP: gains a [shield:shield of {0.0.0}] and duels the enemy with the most stars. For [time:{0.1.0}s] the two can only attack each other.',
     atHalf(
       {
@@ -733,24 +733,24 @@ export const relics = [
   relic(
     'empresss_locket',
     "Empress's Locket",
-    { flat: { magicResist: 20 } },
+    { flat: { magicResist: 30, maxHp: 300, startingMana: 15 } },
     'The first time below {0.hpThreshold%} HP: chains {0.0.target.count} random enemies for [time:{0.0.0}s]. Each takes [dmg:{0.0.0.sharePct}% of the damage] the others take.',
     atHalf({
       target: { kind: 'random', team: 'enemies', count: 3 },
-      effects: [{ type: 'soulChain', durationSec: 4, sharePct: 30 }],
+      effects: [{ type: 'soulChain', durationSec: 4, sharePct: 40 }],
     }),
   ),
   relic(
     'broken_oath',
     'Broken Oath',
-    { flat: { maxHp: 200 } },
+    { flat: { maxHp: 420, armor: 18 } },
     'At the start of battle, allies next to the holder gain a [shield:shield of {0.0.0.amount.pct.value}% of their max health].',
     {
       trigger: 'onBattleStart',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: false },
-          effects: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 12 } } }],
+          effects: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 20 } } }],
         },
       ],
     },

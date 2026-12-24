@@ -5370,6 +5370,29 @@ watchman and then a castle with a gate; knights on a hobby horse, a carved horse
 mitre and both diagonals behind the last; queens in chequered gowns, with a fan of swords at three; and a prince under a crown too big
 for him, a regent holding it for somebody, and a king who does not leave his throne. Looks only, so no balance change.
 
+## Change: act bosses with hidden skills, a prize, and more items in a run (spec 0153, 2026-12-24)
+
+Your ask: the act bosses were too easy and dull. Each act now has three bosses, one per run, and each boss has five skills. A fight rolls
+three of them: one from the start, one more at 66% health and one at 33%. New: the Hollow King and the Masterless Blade (act 1), the Pale
+Empress and the Fallen Grandmaster (act 2), the Red Warchief and the Iron Praetor (act 3). The act 1 and 2 bosses pay 15 and 20 gold and a pick
+of an item, a unit or their own relic.
+
+- **Harder**: skills of the act 2 and 3 bosses hit 1.6 to 2.4 times as hard as first written, so fights end near 30 seconds, when
+  overtime starts, and not on health alone. The boss floor's stat multiplier went 0.75, 0.88, 0.88 to 0.78, 1.98, 2.99.
+- **The prize was worth too much**: against the same runs without it, 20 points more runs cleared act 2 and 12 more cleared act 3 (the limit
+  was 5). You chose to keep the gold and balance the acts another way: floors 1 to 14 rose by 0.49 in act 2 and 0.3 in act 3.
+- **More items, your ask**: every second won battle now leaves a common item (`economy.battleItemEvery`). A run ends with 8.9 commons' worth, from 5.8.
+- **Relics**: five of the six were far below their tier (0.24 to 0.39 against about 0.9); all are now within 0.12 of tier 3.
+
+| `npm run bosses`, bot win rate | Before | After | Target |
+|---|---|---|---|
+| Act 1: Marshal, Hollow King, Blade | 83 (Marshal) | 65, 72, 75: average 71 | 70 |
+| Act 2: Shogun, Empress, Grandmaster | 94 (Shogun) | 58, 61, 58: average 59 | 60 |
+| Act 3: Jarl, Warchief, Praetor | 100 (Jarl) | 47, 50, 50: average 49 | 50 |
+| Runs that clear act 2, of those that begin it (no prize, old floors: 33.8) | | 38.5 | at most 38.8 |
+| Runs that clear act 3, of those that begin it (no prize, old floors: 40.8) | | 44.0 | at most 45.8 |
+| Whole runs won (`npm run sim`, 500 runs) | 26 | 8.4 | near 7 |
+
 ## Change: the Dreamwalkers have their own bodies (spec 0159, 2026-12-24)
 
 Your ask: improve the Dreamwalkers. All 18 were one body in mauve, and the sheep stood on two legs. Each line now has its own: sleepers,
@@ -5377,3 +5400,11 @@ the last in a bed that walks; knights in armour over pyjamas, up to a lord with 
 shadow and end half mare; a shepherd boy, a man in horns and fleece, and an old one asleep on a golden ram; sandmen with a sack, a
 dustbin and at last a whole giant of sand; and those who can't sleep, growing eyes. All wear the nightcap with the moon on it, and the
 fallen are tucked up under a quilt. Looks only, so no balance change.
+
+## Change: the Unlit have their own bodies (spec 0160, 2026-12-24)
+
+Your ask: improve the Unlit. All 18 were one body in soot blue. Each line now has its own: a chimney sweep who ends as smoke and embers;
+thieves with a sack of candles, a belt of street lamps and at last a lamppost for a bow; eaters of light, from a stove for a belly to a
+walking mouth with a lantern for a lure; pale killers, one on four long legs, one with her own guillotine; ladies of the evening, up to a
+mother with a stove for a skirt and three ember children; and the last watch, ending in an open cloak with the night sky in it. All keep
+a candle at the shoulder, and the fallen leave a thread of smoke. Looks only, so no balance change.

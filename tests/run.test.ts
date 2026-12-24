@@ -345,6 +345,25 @@ describe('recruiting before the battle (spec 0037)', () => {
     expect(s.phase.kind).toBe('map');
     expect(s.gold).toBe(gold + ctx.config.economy.battleGold + rc.winGold.base);
   });
+
+  it('every second won battle leaves a common item, and the count starts over', () => {
+    const { battleItemEvery: every, battleItemTier: tier } = ctx.config.economy;
+    const fight = (dryWins: number) => {
+      let s = withRoster([unit('squire', { kind: 'board', x: 0, y: 6 })], { dryWins });
+      s = ok(s, { type: 'chooseNode', node: s.map.start[0]! });
+      if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
+      s = ok({ ...s, phase: { ...s.phase, enemy: [] } }, { type: 'startBattle' });
+      return { before: s, after: ok(s, { type: 'finishBattle' }) };
+    };
+    const first = fight(every - 2);
+    expect(first.after.inventory).toEqual(first.before.inventory);
+    expect(first.after.dryWins).toBe(every - 1);
+    const second = fight(every - 1);
+    const got = second.after.inventory.slice(second.before.inventory.length);
+    expect(got).toHaveLength(1);
+    expect(ctx.content.db.items[got[0]!]?.tier).toBe(tier);
+    expect(second.after.dryWins).toBeUndefined();
+  });
 });
 
 describe('evolution', () => {

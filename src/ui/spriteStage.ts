@@ -129,7 +129,7 @@ const WHOLE: ReadonlySet<string> = new Set([
  * A cultist's top is his horns and wings, the mark of his star (spec 0154); a Mirror Order member's is what the
  * glass has made of him (spec 0155), and a Living Library member's what he reads (spec 0156);
  * the Hourglass Monks have their clocks (spec 0157), the Chess Court their crowns and towers (spec 0158),
- * and the Dreamwalkers their nightcaps and what they dream (spec 0159).
+ * the Dreamwalkers their nightcaps and what they dream (spec 0159), and the Unlit their hats and lamps (spec 0160).
  */
 const WHOLE_FACTIONS: ReadonlySet<string> = new Set([
   'moonbound',
@@ -139,6 +139,7 @@ const WHOLE_FACTIONS: ReadonlySet<string> = new Set([
   'hourglass',
   'chess',
   'dream',
+  'unlit',
 ]);
 const cropOf = (def: SpriteDef): number =>
   WHOLE.has(def.kit?.build ?? '') || WHOLE_FACTIONS.has(def.kit?.faction ?? '') ? 0 : TOP_CROP;

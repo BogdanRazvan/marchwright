@@ -556,6 +556,8 @@ export interface RunState {
   readonly lastFightEvent?: FightEventKind;
   /** Losses in a row on the march's own fights (spec 0098); a win clears it. Absent means none. */
   readonly lossStreak?: number;
+  /** Won battles on the march since the last one that left an item (`battleItemEvery`). Absent means none. */
+  readonly dryWins?: number;
   /**
    * Board blessings (spec 0108): stats every unit on the board fights with, each for `fights` more
    * fights. Absent means none.

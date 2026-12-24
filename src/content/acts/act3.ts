@@ -71,6 +71,16 @@ export const act3: ActDef = {
       escort: ['valkyrie', 'warlord', 'first_spear', 'runemaster'],
       items: ['titan_heart'],
     },
+    {
+      unit: 'red_warchief',
+      escort: ['warlord', 'ravager', 'ravager', 'skull_hurler'],
+      items: ['titan_heart'],
+    },
+    {
+      unit: 'iron_praetor',
+      escort: ['first_spear', 'first_spear', 'pilum_hurler', 'pilum_hurler'],
+      items: ['titan_heart'],
+    },
   ],
   // Spec 0109: one shared pool of 37 events.
   eventPool: [
@@ -121,6 +131,7 @@ export const act3: ActDef = {
     battleBudget: [46, 49, 50, 51, 53, 54, 55, 58, 59, 60, 62, 63, 64, 66, 0],
     eliteBudgetMult: 1.35,
     eliteItems: 2,
-    enemyStatMult: [1.39, 1.4, 1.41, 1.42, 1.45, 1.46, 1.47, 1.48, 1.49, 1.51, 1.52, 1.53, 1.54, 1.55, 0.88],
+    // 2026-12-24, spec 0153: the boss's stat multiplier went 0.88 to 2.99, and floors 1 to 14 rose by 0.3 to pay for the boss prize and the extra items (`npm run bosses`).
+    enemyStatMult: [1.69, 1.7, 1.71, 1.72, 1.75, 1.76, 1.77, 1.78, 1.79, 1.81, 1.82, 1.83, 1.84, 1.85, 2.99],
   },
 };

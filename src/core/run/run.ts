@@ -905,7 +905,19 @@ function battleReward(
     const extra = pool.length ? stream(s, 'rewards', (r) => r.pick(pool)) : null;
     return { gold, item, bounty: { gold: b.gold, item: extra } };
   }
-  return { gold, item };
+  return { gold, item: item ?? battleFind(ctx, s, node, context) };
+}
+
+/** What a won plain battle on the march leaves: an item every `battleItemEvery` wins, else nothing. */
+function battleFind(
+  ctx: GameCtx,
+  s: Draft,
+  node: MapNode,
+  context: BattleContext | undefined,
+): ItemId | null {
+  const { battleItemEvery: every, battleItemTier: tier } = ctx.config.economy;
+  if (context || node.type !== 'battle' || every <= 0 || (s.dryWins ?? 0) + 1 < every) return null;
+  return stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r, tier))[0] ?? null;
 }
 
 /** The health a lost fight takes: its loss, or all of it at a boss that ends the run. */
@@ -955,6 +967,10 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   }
   // The loss streak (spec 0098) counts the march's own fights only: battle, elite and boss nodes.
   if (!prev?.context) {
+    if (won && node.type === 'battle') {
+      if (prev?.reward.item) delete s.dryWins;
+      else s.dryWins = (s.dryWins ?? 0) + 1;
+    }
     if (won) delete s.lossStreak;
     else s.lossStreak = (s.lossStreak ?? 0) + 1;
   }

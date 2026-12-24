@@ -51,6 +51,8 @@ export interface OrcUnit {
   /** Hair, and a rider's wolf. */
   readonly hair?: string;
   readonly coat?: string;
+  /** An act boss stands twice as large. */
+  readonly scale?: 2;
 }
 
 const DEEPER = deeper([
@@ -846,7 +848,7 @@ function rigOf(k: OrcUnit, d: Drawer): Rig {
 /** The unit's sprite, drawn from joints the first time it is shown. */
 export function orcish(k: OrcUnit): SpriteDef {
   const stage = stageOf(k);
-  const lazy = drawnOnce(1, { w: stage.w, h: stage.h }, stage.anchor, () => {
+  const lazy = drawnOnce(k.scale ?? 1, { w: stage.w, h: stage.h }, stage.anchor, () => {
     const drawer = new Drawer(k);
     const anims = jointAnims(rigOf(k, drawer));
     return { anims, parts: [...drawer.parts.values()] };

@@ -15,6 +15,8 @@ const LINES = [
   ['gut', 'pit_brute', 'gorebelly', 'mountainhide'],
   ['boss', 'chieftain', 'warlord', 'bloodking'],
 ] as const;
+/** Act 3's boss (spec 0153), drawn at twice the size. */
+const BOSS = 'red_warchief';
 const TOTEMS = ['blood_totem', 'skull_totem'];
 
 /** The letters of the first idle frame, one per drawn pixel. */
@@ -29,7 +31,10 @@ const letters = (id: string): string[] => {
 describe('the Orc Warbands', () => {
   it('each line has its body, and every orc is in a line', () => {
     for (const [body, ...ids] of LINES) for (const id of ids) expect(def(id).kit?.build, id).toBe(body);
-    expect([...LINES.flatMap(([, ...ids]) => ids), ...TOTEMS].sort()).toEqual(units.map((u) => u.id).sort());
+    expect(def(BOSS).kit?.build).toBe('boss');
+    expect([...LINES.flatMap(([, ...ids]) => ids), ...TOTEMS, BOSS].sort()).toEqual(
+      units.map((u) => u.id).sort(),
+    );
   });
 
   it('no two share a body: they differ with their weapons left out', () => {

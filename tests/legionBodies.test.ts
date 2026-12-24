@@ -15,6 +15,8 @@ const LINES = [
   ['bearer', 'signifer', 'aquilifer', 'eagle_bearer'],
   ['general', 'legate', 'consul', 'imperator'],
 ] as const;
+/** Act 3's boss (spec 0153), drawn at twice the size. */
+const BOSS = 'iron_praetor';
 const STANDARDS = ['legion_standard', 'aquila_standard', 'eagle_standard'];
 
 /** The letters of the first idle frame, one per drawn pixel. */
@@ -30,7 +32,8 @@ describe('the Legion', () => {
   it('each line has its body, and every soldier is in a line', () => {
     for (const [body, ...ids] of LINES)
       for (const id of ids) expect(def(id).kit?.build, id).toBe(id === 'imperator' ? 'borne' : body);
-    expect([...LINES.flatMap(([, ...ids]) => ids), ...STANDARDS].sort()).toEqual(
+    expect(def(BOSS).kit?.build).toBe('general');
+    expect([...LINES.flatMap(([, ...ids]) => ids), ...STANDARDS, BOSS].sort()).toEqual(
       units.map((u) => u.id).sort(),
     );
   });

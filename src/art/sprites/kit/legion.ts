@@ -58,6 +58,8 @@ export interface LegionUnit {
   /** Horsehair: two feathers, a brush from brow to nape, a tall plume, or a fan from ear to ear. */
   readonly crest?: 'feathers' | 'brush' | 'plume' | 'fan';
   readonly chest: 'mail' | 'bands' | 'muscle' | 'bare' | 'toga';
+  /** An act boss stands twice as large. */
+  readonly scale?: 2;
   readonly colours: LegionColours;
 }
 
@@ -851,7 +853,7 @@ function rigOf(k: LegionUnit, d: Drawer): Rig {
 /** The unit's sprite, drawn from joints the first time it is shown. */
 export function legionary(k: LegionUnit): SpriteDef {
   const up = k.body === 'general' && k.star === 3 ? UP : 0;
-  const lazy = drawnOnce(1, { w: W, h: H + up }, { x: ANCHOR.x + IN, y: ANCHOR.y + up }, () => {
+  const lazy = drawnOnce(k.scale ?? 1, { w: W, h: H + up }, { x: ANCHOR.x + IN, y: ANCHOR.y + up }, () => {
     const drawer = new Drawer(k);
     const anims = jointAnims(rigOf(k, drawer));
     return { anims, parts: [...drawer.parts.values()] };

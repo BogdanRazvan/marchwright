@@ -391,7 +391,7 @@ describe("the Iron Shogun's skills (AC-8)", () => {
 
   it("Shogun's Sweep strikes and taunts for 2 seconds", () => {
     const { r, use, hits, ticks } = opens('iron_shogun', 'shogun_sweep', line());
-    expect(hits.filter((e) => e.tick === use.tick).map((e) => e.amount)).toEqual([280, 280]);
+    expect(hits.filter((e) => e.tick === use.tick).map((e) => e.amount)).toEqual([450, 450]);
     const taunts = eventsOf(r, 'statusApplied').filter((e) => e.status === 'taunt' && e.tick === use.tick);
     expect(taunts.map((e) => e.untilTick)).toEqual([ticks(2), ticks(2)]);
   });
@@ -445,12 +445,12 @@ describe("the Frost Jarl's skills (AC-8)", () => {
     const { r, use, hits, ticks } = opens('frost_jarl', 'avalanche', line());
     expect(eventsOf(r, 'strikeMarked').filter((e) => e.tick === use.tick)).toHaveLength(3);
     expect(hits[0]?.tick).toBe(ticks(1.2));
-    expect(hits[0]?.amount).toBe(220);
+    expect(hits[0]?.amount).toBe(400);
   });
 
   it('Winter Cleave strikes and freezes everyone next to him', () => {
     const { r, use, hits } = opens('frost_jarl', 'winter_cleave', line());
-    expect(hits.filter((e) => e.tick === use.tick).map((e) => e.amount)).toEqual([360, 360]);
+    expect(hits.filter((e) => e.tick === use.tick).map((e) => e.amount)).toEqual([650, 650]);
     expect(
       eventsOf(r, 'statusApplied').filter((e) => e.tick === use.tick && e.status === 'frost'),
     ).toHaveLength(2);
@@ -468,7 +468,416 @@ describe("the Frost Jarl's skills (AC-8)", () => {
 
   it('Hew the Ice hits harder on a chilled target, and ends the chill', () => {
     const { hits } = opens('frost_jarl', 'hew_the_ice', [setup('t_dummy', 3, 4)]);
-    expect(hits[0]?.amount).toBe(260);
+    expect(hits[0]?.amount).toBe(470);
+  });
+});
+
+/** What a use gave: the statuses of one kind that landed on its tick. */
+const landed = (o: ReturnType<typeof opens>, status: string) =>
+  eventsOf(o.r, 'statusApplied').filter((e) => e.status === status && e.tick === o.use.tick);
+const movedAt = (o: ReturnType<typeof opens>) =>
+  eventsOf(o.r, 'unitMoved').filter((e) => e.tick === o.use.tick);
+const beside = (c: { x: number; y: number }, x = 3, y = 3): boolean =>
+  Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) === 1;
+/** An ally of the boss that never moves or hits. */
+const mate = (x: number, y: number, extra: Partial<BattleUnitSetup> = {}): BattleUnitSetup =>
+  setup('t_dummy', x, y, { bonus: still, ...extra });
+
+describe("the Hollow King's skills (AC-8)", () => {
+  it('Grave Call raises 2 minions, never more than 4 standing', () => {
+    const { r } = opens('hollow_king', 'grave_call', line());
+    const risen = eventsOf(r, 'unitSpawned').filter((e) => e.def === 'risen_minion');
+    expect(risen.slice(0, 2).map((e) => e.tick)).toEqual([risen[0]!.tick, risen[0]!.tick]);
+    // They crumble on their own, so count the ones standing at each call.
+    const fell = new Map(eventsOf(r, 'unitDied').map((e) => [e.uid, e.tick]));
+    for (const at of risen.map((e) => e.tick)) {
+      const standing = risen.filter((e) => e.tick <= at && (fell.get(e.uid) ?? Infinity) > at);
+      expect(standing.length).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('Death Grip drags the farthest enemy next to him and roots it', () => {
+    const o = opens('hollow_king', 'death_grip', [
+      setup('t_dummy', 3, 4, { bonus: still }),
+      setup('t_dummy', 7, 7, { bonus: still }),
+    ]);
+    const dragged = movedAt(o).find((e) => e.forced)!;
+    expect(beside(dragged.to)).toBe(true);
+    const [root] = landed(o, 'root');
+    expect(root?.uid).toBe(dragged.uid);
+    expect(root?.untilTick).toBe(o.ticks(1.5));
+  });
+
+  it('Offering consumes his weakest summon for a shield of its max health; with none to take, nothing', () => {
+    // The blow that brings Offering in lands after Grave Call: he walks six cells to the only enemy.
+    const hitter = setup('t_striker', 3, 7, {
+      bonus: { flat: { attackDamage: 2700, maxHp: 90000, moveSpeed: -1.59 } },
+    });
+    const skills = ['grave_call', 'kings_offering', 'dread_wail'];
+    const r = battle([hitter], [setup('hollow_king', 3, 0, { skills })], 1, exactCtx());
+    const uid = uidOf(r, 'hollow_king', 'enemy');
+    const given = eventsOf(r, 'statusApplied').find((e) => e.status === 'offered');
+    expect(given?.source).toBe(uid);
+    const shield = eventsOf(r, 'shield').find((e) => e.tick === given!.tick);
+    expect(shield?.amount).toBe(units.risen_minion!.stats.maxHp);
+    const alone = opens('hollow_king', 'kings_offering', line(), { allies: [mate(0, 0)] });
+    expect(eventsOf(alone.r, 'statusApplied').some((e) => e.status === 'offered' && sec(e.tick) < 20)).toBe(
+      false,
+    );
+  });
+
+  it('Rot Mist poisons those within 2 cells, and jumps to the neighbour of one that dies', () => {
+    const o = opens('hollow_king', 'rot_mist', [
+      setup('t_dummy', 3, 4, { bonus: { flat: { moveSpeed: -1.59, maxHp: -98200 } } }),
+      setup('t_dummy', 3, 5, { bonus: still }),
+      setup('t_dummy', 7, 7, { bonus: still }),
+    ]);
+    expect(new Set(landed(o, 'poison').map((e) => e.uid)).size).toBe(2);
+    const all = eventsOf(o.r, 'statusApplied').filter((e) => e.status === 'poison');
+    const died = eventsOf(o.r, 'unitDied')[0]!;
+    const next = all.filter((e) => e.tick >= died.tick && e.tick <= died.tick + 1).map((e) => e.uid);
+    expect(next.length).toBeGreaterThan(0);
+    expect(next).not.toContain(died.uid);
+  });
+
+  it('Dread Wail hurts and silences those within 2 cells', () => {
+    const o = opens('hollow_king', 'dread_wail', line());
+    expect(o.hits.filter((e) => e.tick === o.use.tick).map((e) => e.amount)).toEqual([100, 100]);
+    expect(landed(o, 'silence').map((e) => e.untilTick)).toEqual([o.ticks(2), o.ticks(2)]);
+  });
+});
+
+describe("the Masterless Blade's skills (AC-8)", () => {
+  it('Blink Cut strikes 3 different enemies in a row', () => {
+    const { hits, use, ticks } = opens('masterless_blade', 'blink_cut', line());
+    const cuts = hits.filter((e) => e.tick <= ticks(1));
+    expect(cuts.map((e) => e.amount)).toEqual([140, 140, 140]);
+    expect(new Set(cuts.map((e) => e.target)).size).toBe(3);
+    expect(cuts[0]?.tick).toBe(use.tick);
+  });
+
+  it('Smoke Step takes him to the farthest enemy, out of sight', () => {
+    const o = opens('masterless_blade', 'smoke_step', [
+      setup('t_dummy', 3, 4, { bonus: still }),
+      setup('t_dummy', 7, 7, { bonus: still }),
+    ]);
+    const step = movedAt(o).find((e) => e.uid === o.uid)!;
+    // It had one step to take towards him, so it stands within a cell of (7, 7).
+    expect(Math.min(step.to.x, step.to.y)).toBeGreaterThanOrEqual(5);
+    expect(landed(o, 'stealth')[0]?.untilTick).toBe(o.ticks(1.5));
+  });
+
+  it('First Draw hits only the cell it marked, 1.2 seconds later', () => {
+    const knight = (moveSpeed: number) =>
+      setup('knight', 0, 7, { bonus: { flat: { maxHp: 90000, moveSpeed } } });
+    const o = opens('masterless_blade', 'first_draw', [mate(3, 4), knight(-1.59)]);
+    const foe = uidOf(o.r, 'knight');
+    expect(o.hits[0]?.target).toBe(foe);
+    expect(o.hits[0]?.tick).toBe(o.ticks(1.2));
+    expect(o.hits.filter((e) => e.tick === o.ticks(1.2))).toHaveLength(1);
+    // One that walks off the mark in time takes nothing.
+    const walks = opens('masterless_blade', 'first_draw', [mate(0, 4), knight(6)], { at: [7, 0] });
+    const mark = eventsOf(walks.r, 'strikeMarked')[0]!;
+    const cell = eventsOf(walks.r, 'unitMoved').filter(
+      (e) => e.uid === uidOf(walks.r, 'knight') && e.tick <= mark.landTick,
+    );
+    if (cell.some((e) => e.tick > mark.tick))
+      expect(walks.hits.some((e) => e.tick === mark.landTick)).toBe(false);
+  });
+
+  it('Still Water blocks the next 3 basic attacks', () => {
+    const striker = setup('t_striker', 3, 4, { bonus: { flat: { maxHp: 90000 } } });
+    const { r, uid, use, ticks } = opens('masterless_blade', 'still_water', [striker]);
+    const blows = eventsOf(r, 'damage').filter(
+      (e) => e.target === uid && e.cause === 'attack' && e.tick > use.tick && e.tick < ticks(7),
+    );
+    expect(blows.slice(0, 3).every((e) => e.amount === 0)).toBe(true);
+    expect(blows[3]?.amount).toBeGreaterThan(0);
+  });
+
+  it('Caltrops lays 3 traps; stepping on one roots and bleeds, and one left alone just fades', () => {
+    const o = opens('masterless_blade', 'caltrops', line());
+    expect(eventsOf(o.r, 'runePlaced').filter((e) => e.tick === o.use.tick)).toHaveLength(3);
+    expect(o.hits.filter((e) => sec(e.tick) < 30)).toHaveLength(0);
+    // He holds his ground here, so the traps lie in the way of the one still walking up.
+    const walker = setup('t_striker', 3, 7, { bonus: { flat: { maxHp: 90000, moveSpeed: -0.8 } } });
+    const skills = ['caltrops', 'still_water', 'first_draw'];
+    const boss = setup('masterless_blade', 3, 0, { skills, bonus: { flat: { moveSpeed: -1.79 } } });
+    const w = { r: battle([walker], [boss], 1, exactCtx()) };
+    const foe = uidOf(w.r, 't_striker');
+    const root = eventsOf(w.r, 'statusApplied').find((e) => e.status === 'root' && e.uid === foe);
+    expect(root).toBeDefined();
+    expect(root!.untilTick! - root!.tick).toBe(TPS);
+    expect(eventsOf(w.r, 'statusApplied').some((e) => e.status === 'bleed' && e.uid === foe)).toBe(true);
+  });
+});
+
+describe("the Pale Empress's skills (AC-8)", () => {
+  it('Soul Chains ties 3 enemies: each takes 30% of what another loses', () => {
+    const o = opens('pale_empress', 'empress_chains', line());
+    const tied = eventsOf(o.r, 'statusApplied').filter((e) => e.tick === o.use.tick && e.source === o.uid);
+    expect(new Set(tied.map((e) => e.uid)).size).toBe(3);
+    const ends = o.ticks(4);
+    const shared = eventsOf(o.r, 'damage').filter(
+      (e) => e.damageType === 'true' && e.tick > o.use.tick && e.tick <= ends && e.amount > 0,
+    );
+    // Her own basic attacks on a chained enemy run along the chain.
+    expect(shared.length).toBeGreaterThan(0);
+    for (const e of shared) {
+      const blow = eventsOf(o.r, 'damage').find((d) => d.tick === e.tick && d.cause === 'attack')!;
+      expect(Math.abs(e.amount - blow.amount * 0.3)).toBeLessThan(1);
+    }
+  });
+
+  it('Bone Runes carves 3, which burst after 3 seconds on those beside them', () => {
+    const { r, use, hits, ticks } = opens('pale_empress', 'bone_runes', line());
+    expect(eventsOf(r, 'runePlaced').filter((e) => e.tick === use.tick)).toHaveLength(3);
+    expect(hits[0]?.tick).toBe(ticks(3));
+    expect(hits[0]?.amount).toBe(380);
+  });
+
+  it('Stolen Crown takes the best fighter’s buffs for herself and stuns it', () => {
+    const blessed: ContentDb = {
+      ...testDb,
+      items: {
+        ...testDb.items,
+        t_charm: {
+          ...testDb.items.titan_heart!,
+          id: 't_charm',
+          tier: 3,
+          relic: true,
+          stats: {},
+          triggers: [
+            {
+              trigger: 'onBattleStart',
+              steps: [
+                {
+                  target: { kind: 'self' },
+                  effects: [
+                    {
+                      type: 'buff',
+                      buff: { id: 't_might', stats: { pct: { attackDamage: 50 } }, stacking: 'refresh' },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    const r = battle(
+      [mate(3, 4), setup('knight', 0, 7, { items: ['t_charm'], bonus: { flat: { maxHp: 90000 } } })],
+      [setup('pale_empress', 3, 3, { skills: ['stolen_crown', 'life_tithe', 'bone_runes'] })],
+      1,
+      exactCtx(blessed),
+    );
+    const uid = uidOf(r, 'pale_empress', 'enemy');
+    const use = eventsOf(r, 'bossSkill').find((e) => e.skill === 'stolen_crown')!;
+    const now = eventsOf(r, 'statusApplied').filter((e) => e.tick === use.tick);
+    expect(now.some((e) => e.uid === uid && e.status === 't_might')).toBe(true);
+    const stun = now.find((e) => e.status === 'stun');
+    expect(stun?.uid).toBe(uidOf(r, 'knight'));
+    expect(stun?.untilTick).toBe(use.tick + TPS);
+  });
+
+  it('Life Tithe hurts 2 enemies and heals her for 4% of her max health', () => {
+    const hitter = setup('t_striker', 3, 4, { bonus: { flat: { attackDamage: 1000, maxHp: 90000 } } });
+    const { r, uid, use, hits } = opens('pale_empress', 'life_tithe', [hitter, mate(0, 7), mate(7, 7)]);
+    const paid = hits.filter((e) => e.tick === use.tick);
+    expect(paid.map((e) => e.amount)).toEqual([350, 350]);
+    expect(new Set(paid.map((e) => e.target)).size).toBe(2);
+    const heal = eventsOf(r, 'heal').find((e) => e.target === uid && e.tick === use.tick);
+    expect(heal?.amount).toBeCloseTo(units.pale_empress!.stats.maxHp * 0.04, 0);
+  });
+
+  it('Unquiet Court raises a guard and an archer, at most 2 of each standing', () => {
+    const { r, use } = opens('pale_empress', 'unquiet_court', line());
+    const rose = eventsOf(r, 'unitSpawned').filter((e) => /^risen_(guard|archer)$/.test(e.def));
+    expect(rose.filter((e) => e.tick === use.tick).map((e) => e.def)).toEqual([
+      'risen_guard',
+      'risen_archer',
+    ]);
+    for (const def of ['risen_guard', 'risen_archer'])
+      expect(rose.filter((e) => e.def === def && sec(e.tick) < 30).length, def).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("the Fallen Grandmaster's skills (AC-8)", () => {
+  it('Judgement marks the most crowded spot and lands 1.2 seconds later', () => {
+    const { r, use, hits, ticks } = opens('fallen_grandmaster', 'grandmaster_judgement', [
+      mate(3, 4),
+      mate(6, 6),
+      mate(7, 6),
+      mate(6, 7),
+    ]);
+    expect(eventsOf(r, 'strikeMarked').filter((e) => e.tick === use.tick)).toHaveLength(1);
+    expect(hits.map((e) => [e.tick, e.amount]).slice(0, 3)).toEqual([
+      [ticks(1.2), 380],
+      [ticks(1.2), 380],
+      [ticks(1.2), 380],
+    ]);
+  });
+
+  it('Bulwark shields him and every ally for 12% of their own max health', () => {
+    const { r, uid, use } = opens('fallen_grandmaster', 'grandmaster_bulwark', line(), {
+      allies: [setup('t_dummy', 0, 0)],
+    });
+    const given = eventsOf(r, 'shield').filter((e) => e.tick === use.tick);
+    expect(given).toHaveLength(2);
+    for (const g of given) {
+      const max = eventsOf(r, 'unitSpawned').find((e) => e.uid === g.target)!.maxHp;
+      expect(g.amount).toBeCloseTo(max * 0.12, 0);
+    }
+    expect(given.some((g) => g.target === uid)).toBe(true);
+  });
+
+  it('Hold the Line trades places with his most hurt ally and taunts around him', () => {
+    const hurt = setup('t_dummy', 0, 3, { bonus: { flat: { moveSpeed: -1.59, maxHp: 5000 } } });
+    const o = opens(
+      'fallen_grandmaster',
+      'grandmaster_line',
+      [setup('t_striker', 0, 4, { bonus: { flat: { maxHp: 90000, moveSpeed: -1.59 } } })],
+      { allies: [hurt], at: [6, 3] },
+    );
+    const step = movedAt(o).find((e) => e.uid === o.uid);
+    expect(step?.to).toEqual({ x: 0, y: 3 });
+    expect(landed(o, 'taunt').map((e) => e.untilTick)).toEqual([o.ticks(2)]);
+  });
+
+  it('Censure drains 40 mana from the fullest enemy and silences it', () => {
+    const caster = setup('t_zapper', 0, 7, {
+      bonus: { flat: { maxMana: 400, startingMana: 90, attackSpeed: -0.9, maxHp: 90000 } },
+    });
+    const o = opens('fallen_grandmaster', 'censure', [mate(3, 4), caster]);
+    const foe = uidOf(o.r, 't_zapper');
+    const [hush] = landed(o, 'silence');
+    expect(hush?.uid).toBe(foe);
+    expect(hush?.untilTick).toBe(o.ticks(2));
+    const mana = eventsOf(o.r, 'mana').filter((e) => e.uid === foe);
+    const before = mana.filter((e) => e.tick < o.use.tick).at(-1)?.mana ?? 90;
+    const after = mana.find((e) => e.tick === o.use.tick)!.mana;
+    expect(before - after).toBeCloseTo(40, 0);
+  });
+
+  it('Last Rites heals him and allies within 2 cells, 3% of their max health a second for 4 seconds', () => {
+    const hitter = setup('t_striker', 3, 4, { bonus: { flat: { attackDamage: 900, maxHp: 90000 } } });
+    const { r, uid, use, ticks } = opens('fallen_grandmaster', 'last_rites', [hitter]);
+    const mine = eventsOf(r, 'heal').filter(
+      (e) => e.target === uid && e.tick > use.tick && e.tick <= ticks(4) + 1,
+    );
+    // Half second pulses of half the rate.
+    expect(mine.length).toBeGreaterThanOrEqual(7);
+    for (const e of mine) expect(e.amount).toBeCloseTo(units.fallen_grandmaster!.stats.maxHp * 0.015, 0);
+  });
+});
+
+describe("the Red Warchief's skills (AC-8)", () => {
+  it('War Cry gives himself and every ally 3 stacks of bloodlust', () => {
+    const o = opens('red_warchief', 'red_war_cry', line(), { allies: [mate(0, 0)] });
+    const rage = landed(o, 'bloodlust');
+    expect(new Set(rage.map((e) => e.uid)).size).toBe(2);
+    expect(Math.max(...rage.map((e) => e.stacks ?? 1))).toBe(3);
+  });
+
+  it('Skullsplitter hits harder under half health', () => {
+    const { hits } = opens('red_warchief', 'skullsplitter', [
+      setup('t_dummy', 3, 4, { bonus: { flat: { maxHp: -96000 } } }),
+    ]);
+    expect(hits[0]?.amount).toBe(540);
+    expect(hits.slice(1).some((e) => e.amount === 810)).toBe(true);
+  });
+
+  it('Stampede charges the farthest enemy and scatters those next to it when he arrives', () => {
+    const { r, uid, use, ticks } = opens('red_warchief', 'stampede', [mate(0, 1), mate(6, 5), mate(5, 6)], {
+      at: [0, 0],
+    });
+    const pushed = eventsOf(r, 'unitMoved').filter(
+      (e) => e.forced && e.uid !== uid && e.tick >= use.tick && e.tick < ticks(4),
+    );
+    expect(pushed.length).toBeGreaterThan(0);
+    // The one he left behind stays put.
+    const first = eventsOf(r, 'unitSpawned').find((e) => e.team === 'player')!.uid;
+    expect(pushed.some((e) => e.uid === first)).toBe(false);
+  });
+
+  it('Meat Hook drags the farthest enemy in, bleeding', () => {
+    const o = opens('red_warchief', 'red_meat_hook', [mate(3, 4), mate(7, 7)]);
+    const dragged = movedAt(o).find((e) => e.forced)!;
+    expect(beside(dragged.to)).toBe(true);
+    expect(landed(o, 'bleed').some((e) => e.uid === dragged.uid)).toBe(true);
+  });
+
+  it('Blood Feast heals him for 40% of his basic attacks, for 4 seconds only', () => {
+    const tough = setup('t_striker', 3, 4, { bonus: { flat: { attackDamage: 1500, maxHp: 90000 } } });
+    const { r, uid, use, ticks } = opens('red_warchief', 'blood_feast', [tough]);
+    const heals = eventsOf(r, 'heal').filter((e) => e.target === uid && e.tick < ticks(9));
+    expect(heals.length).toBeGreaterThan(0);
+    expect(heals.every((e) => e.tick > use.tick && e.tick <= ticks(4) + 1)).toBe(true);
+    const blow = eventsOf(r, 'damage').find((e) => e.source === uid && e.tick === heals[0]!.tick)!;
+    expect(heals[0]!.amount).toBeCloseTo(blow.amount * 0.4, 0);
+  });
+});
+
+describe("the Iron Praetor's skills (AC-8)", () => {
+  it('Pilum Volley marks 3 enemies, then hurts them and strips 30% of their armor', () => {
+    const { r, use, hits, ticks } = opens('iron_praetor', 'praetor_volley', line());
+    expect(eventsOf(r, 'strikeMarked').filter((e) => e.tick === use.tick)).toHaveLength(3);
+    expect(hits.slice(0, 3).map((e) => [e.tick, e.amount])).toEqual([
+      [ticks(1.2), 480],
+      [ticks(1.2), 480],
+      [ticks(1.2), 480],
+    ]);
+    const bare = eventsOf(r, 'statusApplied')
+      .filter((e) => e.status === 'pierced_shield')
+      .slice(0, 3);
+    expect(bare.map((e) => e.untilTick)).toEqual([ticks(5.2), ticks(5.2), ticks(5.2)]);
+  });
+
+  it('Form Testudo pulls the Legion in and shields each by the allies beside it', () => {
+    const { r, uid, use } = opens('iron_praetor', 'praetor_testudo', line(), {
+      allies: [setup('hastatus', 7, 0, { bonus: still }), setup('hastatus', 0, 0, { bonus: still })],
+    });
+    expect(eventsOf(r, 'unitMoved').filter((e) => e.tick === use.tick)).toHaveLength(2);
+    const mine = eventsOf(r, 'shield').find((e) => e.target === uid && e.tick === use.tick)!;
+    // Two beside him: twice the 4%.
+    expect(mine.amount / units.iron_praetor!.stats.maxHp).toBeCloseTo(0.08, 1);
+  });
+
+  it('Decimate strikes the most hurt enemy, and finishes one under 12%', () => {
+    // An ally's one blow leaves the far dummy at 10%, long before the boss reaches it.
+    const once = setup('t_striker', 7, 6, {
+      bonus: { flat: { attackDamage: 7150, attackSpeed: -0.95, moveSpeed: -1.59, maxHp: 90000 } },
+    });
+    const { hits, use } = opens(
+      'iron_praetor',
+      'decimate',
+      [mate(3, 4), setup('t_dummy', 7, 7, { bonus: { flat: { moveSpeed: -1.59, maxHp: -89000 } } })],
+      { allies: [once] },
+    );
+    expect(hits[0]?.tick).toBe(use.tick);
+    expect(hits[0]?.hp).toBe(0);
+    expect(hits[0]?.amount).toBeGreaterThan(480);
+    expect(opens('iron_praetor', 'decimate', [mate(3, 4)]).hits[0]?.amount).toBe(480);
+  });
+
+  it('Shield Bash hurts and stuns everyone next to him', () => {
+    const o = opens('iron_praetor', 'praetor_bash', line());
+    expect(o.hits.filter((e) => e.tick === o.use.tick).map((e) => e.amount)).toEqual([370, 370]);
+    expect(landed(o, 'stun').map((e) => e.untilTick)).toEqual([o.ticks(1), o.ticks(1)]);
+  });
+
+  it('Order to Strike gives every ally in reach of an enemy one extra attack, once', () => {
+    const slow = { flat: { attackSpeed: -0.9, attackDamage: 0, maxHp: 90000, moveSpeed: -1.59 } };
+    const { r, use } = opens('iron_praetor', 'order_to_strike', [mate(3, 4), mate(0, 4)], {
+      allies: [setup('t_striker', 0, 3, { bonus: slow }), setup('t_striker', 7, 0, { bonus: slow })],
+    });
+    const [near, far] = eventsOf(r, 'unitSpawned')
+      .filter((e) => e.def === 't_striker')
+      .map((e) => e.uid);
+    const extra = eventsOf(r, 'damage').filter((e) => e.cause === 'attack' && e.tick === use.tick + 1);
+    expect(extra.map((e) => e.source)).toEqual([near]);
+    expect(extra.map((e) => e.source)).not.toContain(far);
   });
 });
 
@@ -617,7 +1026,7 @@ describe('relics (AC-13)', () => {
     expect(eventsOf(r, 'unitMoved').some((e) => e.uid === far && e.forced)).toBe(true);
     expect(eventsOf(r, 'statusApplied').some((e) => e.uid === far && e.status === 'root')).toBe(true);
   });
-  it('Masterless Edge blocks 2 basic attacks every 8 seconds', () => {
+  it('Masterless Edge blocks 2 basic attacks every 6 seconds', () => {
     const r = wears('masterless_edge', [
       setup('t_striker', 3, 3, { bonus: { flat: { attackDamage: -40, maxHp: 90000 } } }),
     ]);
@@ -625,8 +1034,8 @@ describe('relics (AC-13)', () => {
       .filter((e) => e.blocked)
       .map((e) => sec(e.tick));
     expect(blocked.length).toBeGreaterThanOrEqual(4);
-    expect(blocked[0]).toBeGreaterThanOrEqual(8);
-    expect(blocked[2]).toBeGreaterThanOrEqual(16);
+    expect(blocked[0]).toBeGreaterThanOrEqual(6);
+    expect(blocked[2]).toBeGreaterThanOrEqual(12);
   });
   it("Duelist's Cord starts a duel with a shield, once", () => {
     const r = wears('duelists_cord');
@@ -653,6 +1062,6 @@ describe('relics (AC-13)', () => {
       eventsOf(r, 'shield')
         .filter((e) => e.tick === 0)
         .map((e) => e.amount),
-    ).toEqual([120]);
+    ).toEqual([200]);
   });
 });
