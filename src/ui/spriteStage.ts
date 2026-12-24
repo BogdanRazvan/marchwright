@@ -124,7 +124,9 @@ const WHOLE: ReadonlySet<string> = new Set([
   'master',
   'stage',
 ]);
-const cropOf = (def: SpriteDef): number => (WHOLE.has(def.kit?.build ?? '') ? 0 : TOP_CROP);
+/** The Moonbound stand next to their wolves, which are shown whole: so are they, moon and crown (spec 0152). */
+const cropOf = (def: SpriteDef): number =>
+  WHOLE.has(def.kit?.build ?? '') || def.kit?.faction === 'moonbound' ? 0 : TOP_CROP;
 /** Share of the canvas height a standing figure fills, unless a caller asks for another. */
 const DEFAULT_FILL = 0.84;
 

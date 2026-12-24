@@ -39,7 +39,7 @@ The factions:
 | Legion            | red pteruges                     |
 | Orc Warbands      | horned skull on the shoulder     |
 | Grand Carnival    | harlequin ruff                   |
-| Moonbound         | wolf pelt hood                   |
+| Moonbound         | crescent moon behind shoulder    |
 | Dragon Cult       | dragon wings                     |
 | Mirror Order      | mirror halo                      |
 | Living Library    | book pack                        |

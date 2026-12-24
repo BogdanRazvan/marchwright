@@ -224,7 +224,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   moonbound: {
     signature: 'Moonlit slate homespun',
     wears:
-      'Rough homespun and patched cloaks in moonlit slate, leather, silver charms; hunting bows without a quiver, hayforks, short swords, staffs, bare fists, a greatsword. No plate, no fur pelt (the fur is their own), no quiver.',
+      'Rough homespun and patched cloaks in moonlit slate, leather, silver charms; hunting bows without a quiver, hayforks, knives, moon staffs, broken chains, a greatsword and a great axe, and the moon behind them. No plate, no fur pelt (the fur is their own), no quiver.',
     marks: [{ label: 'moonlit slate', test: wears('moonbound') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

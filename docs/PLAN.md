@@ -5321,3 +5321,11 @@ star, acrobats (the second on a trapeze hung from balloons, the third on a falli
 moving whip, and ringmasters, the last under his own stage arch. The two lions are redrawn and the bear dances on its hind legs.
 Library cards show the tall acts whole. The orcs' wolves no longer leave their claws on the ground when they run. Looks only, so no
 balance change.
+
+## Change: the Moonbound have their own bodies (spec 0152, 2026-12-24)
+
+Your ask: improve the Moonbound. All 18 were one body with different hats, and their wolves were that body with a wolf's head. Each
+line now has its own: hooded hunters, a farmhand whose hayfork gets worse, barefoot knife runners, moon priestesses, brutes in broken
+chains (the third is moonstone), and the Alphas in greatcloaks. All 18 wolves are redrawn as proper werewolves in what is left of
+their clothes; the Colossus is a giant. A crescent moon behind the shoulder replaces the wolf hood, and is full at three stars. Looks
+only, so no balance change.

@@ -91,6 +91,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Grand Carnival's (`circus`) sprites come from `carnival()` (spec 0151, `src/art/sprites/kit/carnival.ts`): a `clown`, `strong`,
   `flyer`, `fire`, `tamer` or `master` body, and `star` 1 to 3. Lions and the bear are `performingLion()` and `dancingBear()`
   (`kit/carnivalBeasts.ts`).
+- The Moonbound's (`moonbound`) sprites come from `moonfolk()` (spec 0152, `src/art/sprites/kit/moonfolk.ts`): a `hunter`, `farm`, `runner`,
+  `seer`, `brute` or `alpha` body, and `star` 1 to 3. What each turns into (`WOLF_FORMS`) comes from `werewolf()` (`kit/werewolf.ts`).
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.
