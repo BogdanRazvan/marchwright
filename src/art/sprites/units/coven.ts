@@ -1,516 +1,182 @@
 /**
- * The Coven's witches (spec 0115): deep violet hoods and hats, bone charms, crooked staffs. Each line ages
- * as it rises: a young hedge witch, a cunning woman under a pointed hat, a grey wise woman under twigs.
+ * The Coven (specs 0115 and 0148): five lines of witches, a body to each, drawn by `witch()`, and the black cat.
+ * A first star wears the hex's charms, a second lights it, and round a third it turns in rings.
  */
-import { humanoid } from '../kit/humanoid';
+import { familiarCat, witch } from '../kit/witches';
 
-/** A young witch's violet hood, a fringe of brown hair. */
-const HOOD_YOUNG = `
-    ....eeeee....
-    ...effffee...
-    ..efffffffe..
-    .effhhhhhffe.
-    .efhklllkhfe.
-    .efkloololfe.
-    .eekllllllke.
-    ..ekllmmlke..
-    ...eklllke...
-    ....eeeee....
-  `;
-/** A tall pointed hat over the hood, a hooked nose. */
-const POINTED_HAT = `
-    .......e.....
-    ......ef.....
-    .....eff.....
-    ....efffe....
-    ...effffe....
-    ..efffffffe..
-    eeeeeeeeeeeee
-    .hhkllllkhh..
-    .hkloololll..
-    .hklllllmll..
-    .hhkllmmlkh..
-    ..hkkllkkh...
-    ...hh..hh....
-  `;
-/** A crown of twigs over long grey hair, eyes that glow. */
-const TWIG_CROWN = `
-    .e..e...e..e.
-    .ef.ef.fe.fe.
-    ..efffffffe..
-    .hhhhhhhhhhh.
-    hhkllllllkhh.
-    hhkKllllKlhh.
-    hhklllmllkhh.
-    hh.kllmmlkhh.
-    hh..klllk.hh.
-    .h...kkk...h.
-  `;
+// ---------- the Hedge Witch's line: brooms ----------
 
-export const hedgeWitch = humanoid({
+export const hedgeWitch = witch({
   unit: 'hedge_witch',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
+  star: 1,
+  body: 'broom',
+  weapon: 'hand',
   style: 'spell',
-  head: HOOD_YOUNG,
-  colours: {
-    armour: 'linen',
-    legs: 'coven',
-    feet: 'leather',
-    garb: 'coven',
-    trim: 'linen',
-    skin: 'skinLight',
-    hair: 'hairBrown',
-    headwear: 'coven',
-    heapHead: 'coven',
-  },
+  face: 'girl',
+  gear: 'crooked',
+  colours: { garb: 'linen', hair: 'hairBrown', skin: 'skinLight' },
 });
 
-export const cunningWoman = humanoid({
+export const cunningWoman = witch({
   unit: 'cunning_woman',
-  build: 'light',
-  weapon: 'staff',
-  back: 'cape',
+  star: 2,
+  body: 'broom',
+  weapon: 'hand',
   style: 'spell',
-  head: POINTED_HAT,
-  colours: {
-    armour: 'coven',
-    legs: 'night',
-    feet: 'leather',
-    garb: 'plum',
-    trim: 'linen',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'coven',
-    heapHead: 'coven',
-  },
+  face: 'keen',
+  gear: 'widebrim',
+  colours: { garb: 'plum', hair: 'hairDark', skin: 'skinTan' },
 });
 
-export const wiseWoman = humanoid({
+export const wiseWoman = witch({
   unit: 'wise_woman',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'book',
+  star: 3,
+  body: 'broom',
+  weapon: 'hand',
   style: 'spell',
-  head: TWIG_CROWN,
-  colours: {
-    armour: 'linen',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'coven',
-    trim: 'plum',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'wood',
-    heapHead: 'hairGrey',
-    eyes: 'magic',
-  },
+  face: 'elder',
+  gear: 'moonhat',
+  colours: { garb: 'coven', hair: 'hairGrey', skin: 'skinTan' },
 });
 
-/** A violet hood with black crow feathers, a long beak mask. */
-const CROW_HOOD = `
-    ...eeeeee....
-    ..effffffe...
-    .effnnnnffe..
-    .efnhhhhnfe..
-    .efkKllKkfe..
-    .eekllllllooo
-    ..eklllllooo.
-    ...ekllllke..
-    ....eeeee....
-  `;
-/** A rook feather crest, a dark beak. */
-const ROOK_CREST = `
-    ..e.e.e.e....
-    ..efefefe....
-    ..eeeeeee....
-    .hhhhhhhhh...
-    .hkKllKlkhh..
-    .hklllllloooo
-    .hhklllloooo.
-    ..hkllllkh...
-    ...hhkkhh....
-  `;
-/** A bone mask under a raven crest, long black hair. */
-const RAVEN_MASK = `
-    ...e.e.e.....
-    ..eefefee....
-    .eeffffffe...
-    .hhhhhhhhhh..
-    hhzzzzzzzzh..
-    hhzKzzzKzzhh.
-    hhzzzzzzzzhh.
-    hh.zzzzzzhh..
-    hh..zzzz..hh.
-    .h.........h.
-  `;
+// ---------- the Crow Witch's line: feathers ----------
 
-export const crowWitch = humanoid({
+export const crowWitch = witch({
   unit: 'crow_witch',
-  build: 'light',
+  star: 1,
+  body: 'crow',
   weapon: 'hand',
-  style: 'throw',
-  head: CROW_HOOD,
-  colours: {
-    armour: 'coven',
-    legs: 'night',
-    feet: 'leather',
-    garb: 'linen',
-    trim: 'linen',
-    skin: 'skinLight',
-    hair: 'hairDark',
-    headwear: 'coven',
-    heapHead: 'coven',
-  },
+  style: 'spell',
+  face: 'beak',
+  gear: 'crowhood',
+  colours: { garb: 'coven', hair: 'hairDark', skin: 'skinTan' },
 });
 
-export const rookWitch = humanoid({
+export const rookWitch = witch({
   unit: 'rook_witch',
-  build: 'light',
-  weapon: 'hand',
-  back: 'cape',
-  style: 'throw',
-  head: ROOK_CREST,
-  colours: {
-    armour: 'plum',
-    legs: 'night',
-    feet: 'leather',
-    garb: 'coven',
-    trim: 'linen',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'coven',
-    heapHead: 'hairDark',
-  },
+  star: 2,
+  body: 'crow',
+  weapon: 'perch',
+  style: 'spell',
+  face: 'rook',
+  gear: 'rookcrest',
+  colours: { garb: 'coven', hair: 'hairDark', skin: 'skinLight' },
 });
 
-export const ravenMother = humanoid({
+export const ravenMother = witch({
   unit: 'raven_mother',
-  build: 'robe',
-  weapon: 'hand',
-  back: 'cape',
-  style: 'throw',
-  head: RAVEN_MASK,
-  colours: {
-    armour: 'linen',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'coven',
-    trim: 'linen',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'umber',
-    heapHead: 'hairDark',
-    eyes: 'magic',
-  },
+  star: 3,
+  body: 'crow',
+  weapon: 'ravenstaff',
+  style: 'spell',
+  face: 'pale',
+  gear: 'ravenhair',
+  colours: { garb: 'coven', hair: 'hairDark', skin: 'linen' },
 });
 
-/** A crone's violet hood over a broad, warty green face. */
-const BOG_HOOD = `
-    ....eeeee....
-    ..eefffffee..
-    .effffffffe..
-    .efhhhhhhhfe.
-    .ehkllllllkh.
-    .ehklolloll..
-    .eekllmmlllk.
-    ..eklmmmmlk..
-    ...ekllllk...
-    ....eeeee....
-  `;
-/** A cowl and a bone mask, reeds sticking out. */
-const MIRE_COWL = `
-    ..h..h..h....
-    ..heeeeeh....
-    .eefffffee...
-    .effffffffe..
-    .efzzzzzzfe..
-    .efzKzzKzzfe.
-    .eezzzzzzzze.
-    ..ezzzmmzze..
-    ...ekllllk...
-    ....eeeee....
-  `;
-/** Curling horns over a bone skull. */
-const FEN_HORNS = `
-    ee.......ee..
-    .ee.....ee...
-    ..eehhhhee...
-    .hhkkkkkkhh..
-    .hkkkkkkkkh..
-    .hkoookoook..
-    .hkkkkkkkkh..
-    .hhkkkmmkkh..
-    ..hkmkmkmkh..
-    ...hkkkkkh...
-  `;
+// ---------- the Bog Crone's line: the swamp on her back ----------
 
-export const bogCrone = humanoid({
+export const bogCrone = witch({
   unit: 'bog_crone',
-  build: 'light',
-  weapon: 'spear',
+  star: 1,
+  body: 'hag',
+  weapon: 'femur',
   style: 'melee',
-  head: BOG_HOOD,
-  colours: {
-    armour: 'moss',
-    legs: 'moss',
-    feet: 'leather',
-    garb: 'coven',
-    trim: 'linen',
-    skin: 'moss',
-    hair: 'hairDark',
-    headwear: 'coven',
-    heapHead: 'coven',
-  },
+  face: 'hag',
+  gear: 'lilypad',
+  colours: { garb: 'umber', hair: 'moss', skin: 'grave' },
 });
 
-export const mireHag = humanoid({
+export const mireHag = witch({
   unit: 'mire_hag',
-  build: 'light',
-  weapon: 'axe2h',
-  back: 'cape',
+  star: 2,
+  body: 'hag',
+  weapon: 'billhook',
   style: 'melee',
-  head: MIRE_COWL,
-  colours: {
-    armour: 'moss',
-    legs: 'moss',
-    feet: 'umber',
-    garb: 'coven',
-    trim: 'linen',
-    skin: 'moss',
-    hair: 'moss',
-    headwear: 'coven',
-    heapHead: 'coven',
-  },
+  face: 'hag',
+  gear: 'cattails',
+  colours: { garb: 'plum', hair: 'moss', skin: 'stone' },
 });
 
-export const fenMother = humanoid({
+export const fenMother = witch({
   unit: 'fen_mother',
-  build: 'robe',
-  weapon: 'axe2h',
-  back: 'cape',
+  star: 3,
+  body: 'hag',
+  weapon: 'skullflail',
   style: 'melee',
-  head: FEN_HORNS,
-  colours: {
-    armour: 'coven',
-    legs: 'moss',
-    feet: 'umber',
-    garb: 'moss',
-    trim: 'linen',
-    skin: 'linen',
-    hair: 'moss',
-    headwear: 'linen',
-    heapHead: 'linen',
-    eyes: 'magic',
-  },
+  face: 'cattle',
+  gear: 'drownedhorns',
+  colours: { garb: 'coven', hair: 'moss', skin: 'grave' },
 });
 
-/** Bare red hair parted in the middle, a long braid down one side. */
-const HEARTH_BRAID = `
-    ...hhhhhh....
-    ..hhiiiihh...
-    .hhikkkkihh..
-    .hiklllllkh..
-    .hkloololkh..
-    .hklllllllh..
-    .hhkllmmlkh..
-    ..hhklllkhh..
-    ...hhkkkh.h..
-    .........hh..
-    .........ih..
-    ..........h..
-  `;
-/** A deep cowl, the face in its shadow, slit eyes. */
-const HOLLOW_COWL = `
-    ....eeeee....
-    ...efffffe...
-    ..efffffffe..
-    .effgggggffe.
-    .efgkkkkkgfe.
-    .efgKkkkKgfe.
-    .efgkllllgfe.
-    .effgkmmkgfe.
-    ..effgkkgffe.
-    ...eeffffe...
-    ....eeeee....
-  `;
-/** A bone crown over long white hair, eyes that glow like her cats'. */
-const BONE_CROWN = `
-    ..e.e.e.e.e..
-    ..efefefefe..
-    ..eeeeeeeee..
-    .hhhhhhhhhhh.
-    hhhkllllkhhh.
-    hhkKllllKkhh.
-    hhkllllllkhh.
-    hhhkllmmlkhh.
-    hh.hkllllkhh.
-    hh..hkkkh.hh.
-    .h.........h.
-  `;
+// ---------- the Hearth Witch's line: cats ----------
 
-export const hearthWitch = humanoid({
+export const hearthWitch = witch({
   unit: 'hearth_witch',
-  build: 'robe',
+  star: 1,
+  body: 'cats',
   weapon: 'hand',
   style: 'spell',
-  head: HEARTH_BRAID,
-  colours: {
-    armour: 'linen',
-    legs: 'coven',
-    feet: 'leather',
-    garb: 'plum',
-    trim: 'coven',
-    skin: 'skinLight',
-    hair: 'rust',
-    headwear: 'coven',
-    heapHead: 'coven',
-  },
+  face: 'girl',
+  gear: 'cathood',
+  colours: { garb: 'linen', hair: 'rust', skin: 'skinLight' },
 });
 
-export const hollowWitch = humanoid({
+export const hollowWitch = witch({
   unit: 'hollow_witch',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
-  style: 'spell',
-  head: HOLLOW_COWL,
-  colours: {
-    armour: 'coven',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'coven',
-    trim: 'linen',
-    skin: 'skinTan',
-    hair: 'rust',
-    headwear: 'coven',
-    heapHead: 'coven',
-    eyes: 'magic',
-  },
-});
-
-export const motherOfCats = humanoid({
-  unit: 'mother_of_cats',
-  build: 'robe',
+  star: 2,
+  body: 'cats',
   weapon: 'hand',
-  back: 'cape',
   style: 'spell',
-  head: BONE_CROWN,
-  colours: {
-    armour: 'coven',
-    legs: 'coven',
-    feet: 'umber',
-    garb: 'coven',
-    trim: 'linen',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'linen',
-    heapHead: 'hairGrey',
-    eyes: 'magic',
-  },
+  face: 'cowl',
+  gear: 'catcowl',
+  colours: { garb: 'coven', hair: 'hairDark', skin: 'skinTan' },
 });
 
-/** A moss hood pulled low, grey wisps, a long hooked nose. */
-const CRONE_HOOD = `
-    ....eeeee....
-    ...effffee...
-    ..effffffee..
-    .effhhhhhffe.
-    .efhkllllhfe.
-    .efkOllOlkfe.
-    .eekllllllle.
-    .eehklllmlke.
-    ..ehkkmmkhe..
-    ...hhkkkhh...
-    ....h...h....
-  `;
-/** A violet crown of thorns over grey hair, eyes that glow. */
-const THORN_CROWN = `
-    .e.e..e..e.e.
-    .efe.efe.efe.
-    ..efffffffe..
-    .hhhhhhhhhhh.
-    hhkllllllkhh.
-    hhkKllllKlhh.
-    hhklllllllhh.
-    hh.kllmmlkhh.
-    hh..klllk.hh.
-    .h...kkk...h.
-  `;
-/** A black crown over a bare skull face, long white hair. */
-const SKULL_CROWN = `
-    ..e..e..e..e.
-    ..ee.ee.ee.e.
-    ..eeeeeeeeee.
-    .hhkkkkkkkkh.
-    hhkllllllllhh
-    hhkOOllllOOhh
-    hhkOKllllKOhh
-    hhklllmllllhh
-    hh.klmlmlmkhh
-    hh..kllllk.hh
-    .h...kkkk...h
-  `;
+export const motherOfCats = witch({
+  unit: 'mother_of_cats',
+  star: 3,
+  body: 'cats',
+  weapon: 'hand',
+  style: 'spell',
+  face: 'pale',
+  gear: 'bonecrown',
+  colours: { garb: 'coven', hair: 'hairGrey', skin: 'skinTan' },
+});
 
-export const cauldronCrone = humanoid({
+export const blackCat = familiarCat('black_cat');
+
+// ---------- the Cauldron Crone's line: the pot ----------
+
+export const cauldronCrone = witch({
   unit: 'cauldron_crone',
-  build: 'light',
-  weapon: 'staff',
-  back: 'pack',
+  star: 1,
+  body: 'cauldron',
+  weapon: 'ladle',
   style: 'spell',
-  head: CRONE_HOOD,
-  colours: {
-    armour: 'moss',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'moss',
-    trim: 'coven',
-    skin: 'moss',
-    hair: 'hairGrey',
-    headwear: 'moss',
-    heapHead: 'moss',
-  },
+  face: 'hag',
+  gear: 'headscarf',
+  colours: { garb: 'umber', hair: 'hairGrey', skin: 'skinLight' },
 });
 
-export const witchQueen = humanoid({
+export const witchQueen = witch({
   unit: 'witch_queen',
-  build: 'robe',
-  weapon: 'shovel',
-  back: 'cape',
+  star: 2,
+  body: 'cauldron',
+  weapon: 'bonespoon',
   style: 'spell',
-  head: THORN_CROWN,
-  colours: {
-    armour: 'moss',
-    legs: 'coven',
-    feet: 'umber',
-    garb: 'coven',
-    trim: 'moss',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'coven',
-    heapHead: 'hairDark',
-    eyes: 'grave',
-  },
+  face: 'pale',
+  gear: 'thorncrown',
+  colours: { garb: 'coven', hair: 'hairDark', skin: 'skinLight' },
 });
 
-export const queenOfHollows = humanoid({
+export const queenOfHollows = witch({
   unit: 'queen_of_hollows',
-  build: 'robe',
-  weapon: 'shovel',
-  back: 'pack',
+  star: 3,
+  body: 'cauldron',
+  weapon: 'soulspoon',
   style: 'spell',
-  head: SKULL_CROWN,
-  colours: {
-    armour: 'coven',
-    legs: 'coven',
-    feet: 'umber',
-    garb: 'coven',
-    trim: 'moss',
-    skin: 'linen',
-    hair: 'hairGrey',
-    headwear: 'coven',
-    heapHead: 'hairGrey',
-    eyes: 'grave',
-  },
+  face: 'skull',
+  gear: 'hollowcrown',
+  colours: { garb: 'plum', hair: 'hairGrey', skin: 'linen' },
 });

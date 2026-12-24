@@ -5291,3 +5291,10 @@ Your ask: improve the Sun Sultanate. All 18 people were one body in different tu
 has its own (rider, runner, warden, priestess, binder, vizier, djinn): real camels, long scarves, shields like the sun, a sun rising
 behind the priestesses, flying carpets, a vizier whose shadow has eyes. The desert answers more with each star. Looks only, so no
 balance change.
+
+## Change: the Coven has its own bodies (spec 0148, 2026-12-24)
+
+Your ask: improve the Coven. All 15 witches were one violet body with different hats. Each line now has its own and the company it
+keeps: brooms that fly, feather cloaks on bird legs with crows about them, swamp hags with a bog on their backs, cats (the third
+star rides one), and cauldrons that walk. The Black Cat is redrawn too. The hex grows with each star. Looks only, so no balance
+change.

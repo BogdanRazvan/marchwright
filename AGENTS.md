@@ -82,6 +82,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Sun Sultanate's (`sultanate`) sprites come from `sultan()` (spec 0147, `src/art/sprites/kit/sultan.ts`): a `rider`, `runner`,
   `warden`, `priestess`, `binder`, `vizier` or `djinn` body, and `star` 1 to 3. Camels are `drawCamel()` (`kit/dromedary.ts`), spirits
   `drawSpirit()` (`kit/jinn.ts`).
+- The Coven's (`coven`) sprites come from `witch()` (spec 0148, `src/art/sprites/kit/witches.ts`): a `broom`, `crow`, `hag`, `cats` or
+  `cauldron` body, and `star` 1 to 3. Cats, crows and the toad are drawn in `kit/familiars.ts`; the Black Cat is `familiarCat()`.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

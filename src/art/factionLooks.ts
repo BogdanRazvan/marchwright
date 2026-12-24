@@ -175,9 +175,9 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
     pending: [],
   },
   coven: {
-    signature: 'Violet hoods and bone charms',
+    signature: 'Violet shawls and bone charms',
     wears:
-      'Deep violet hooded cloaks and ragged robes, bone charms on cords, crooked staffs and brooms, a cauldron for the eldest. No plate, no steel, no furs.',
+      'A ragged violet shawl hung with bones, over gowns, feathers or swamp. Brooms, crows, cats and walking cauldrons keep them company. No plate, no steel, no furs.',
     marks: [{ label: 'coven violet', test: wears('coven') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

@@ -35,7 +35,7 @@ The factions:
 | Elves             | pointed leaf mantle              |
 | Deepforge Dwarves | brass belt and buckle            |
 | Sun Sultanate     | turquoise shoulder sash          |
-| Witch Coven       | pointed violet hood              |
+| Witch Coven       | ragged violet shawl with bones   |
 | Legion            | red pteruges                     |
 | Orc Warbands      | bone pauldron                    |
 | Grand Carnival    | harlequin ruff                   |

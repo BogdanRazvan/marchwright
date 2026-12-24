@@ -33,7 +33,6 @@ import { boarcaller } from './units/boarcaller';
 import { bladedancer } from './units/bladedancer';
 import { elderOak, oakheart, oakSapling, worldTree } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
-import { blackCat } from './units/black_cat';
 import { direBoar, tuskedBoar } from './units/elf_beasts';
 import {
   beastcaller,
@@ -173,21 +172,22 @@ import {
   vizierOfNight,
 } from './units/sultanate';
 import {
+  blackCat,
   bogCrone,
+  cauldronCrone,
   crowWitch,
   cunningWoman,
   fenMother,
   hearthWitch,
-  hollowWitch,
-  motherOfCats,
-  cauldronCrone,
-  witchQueen,
-  queenOfHollows,
   hedgeWitch,
+  hollowWitch,
   mireHag,
+  motherOfCats,
+  queenOfHollows,
   ravenMother,
   rookWitch,
   wiseWoman,
+  witchQueen,
 } from './units/coven';
 import {
   bloodShaman,
