@@ -1,626 +1,345 @@
 /**
- * The Deepforge Dwarves (spec 0112): short and broad (`stout`), huge beards, brass fittings. The
- * Anvilguards carry a hammer and a tower shield with an anvil on it, the Sappers a pick, the Thunderers a blunderbuss.
+ * The Deepforge Dwarves (specs 0112 and 0146): a body to each line, a beard to each dwarf, and a forge that burns
+ * hotter with each star. Their machines are in `dwarf_works.ts`.
  */
-import { humanoid, type KitUnit } from '../kit/humanoid';
+import { dwarven } from '../kit/dwarven';
 
-/** The face rows every dwarf shares: 14 wide, the nose to the right, the beard growing from the cheeks. */
-const FACE = `
-  hhklhhhllhhh..
-  hhklllolllolm.
-  hhikllolllolmm
-  hhiikllllkklm.
-`;
-const FULL = `
-  hhihhhhkkkkhh.
-  .hhhhhhhmmhhhh
-  .hhhihhhhhhhhh
-  .ihhhhihhhhhhi
-  ..ihhihhihhhi.
-  ..iihhhihhhii.
-  ...iihhiihii..
-  ....ijjiijj...
-`;
-const BRAIDED = `
-  hhihhhhkkkkhh.
-  .hhhhhhhmmhhhh
-  .ihhihhhhhhihh
-  ..iihhiihhii..
-  ..GG.hhhh.GG..
-  ..hh.ihhi.hh..
-  ..ih.HGGH.ih..
-  ..hi..hh..hi..
-  .......i......
-`;
-const LONG = `
-  hhihhhhkkkkhh.
-  hhhhhhhhmmhhhh
-  hhhihhhhhhhhhh
-  ihhhhihhhhhhih
-  ihhihhhihhhhhi
-  .ihhhihhhihhi.
-  .iihhhihhhhii.
-  ..ihhhihhihi..
-  ...iihhihhi...
-  ....ihhihj....
-  .....ijij.....
-`;
-const SINGED = `
-  hhiklllkkkkhm.
-  .hikllllmmhhh.
-  ..ihihhhhhhih.
-  ...hj.ihhj.h..
-  ......jhj.....
-`;
-const FORKED = `
-  hhihhhhkkkkhh.
-  .hhhhhhhmmhhhh
-  .ihhhihhhhhihh
-  ..ihhii.iihhi.
-  ..ihhi...hhhi.
-  ...hhi...hhi..
-  ...ij.....ij..
-`;
-const MUSTACHE = `
-  hhikhhhhkkhhhh
-  .hhhhhhhhhhhhhh
-  hhhi.klmml.ihhh
-  hi...mllm....hi
-  h.....mm......h
-`;
-
-const BALD = `
-  ....kkkkkk....
-  ..kkkkllllll..
-  .kkklllllllll.
-  .kklllllllllm.
-`;
-const CAP = `
-  .....eeff.....
-  ...eeeffffff..
-  ..eeefffffffg.
-  .eeeffffffffgg
-  .GGGGGGGGGGGHH
-`;
-const HORNS = `
-  zz.........zz.
-  zzz..eeff..zzz
-  .zzeeefffffzz.
-  ..zeefffffffz.
-  .eeeffYffffggg
-  .GGGGGYGGGGGHH
-`;
-/** Wild hair, goggles pushed up on the brow. */
-const GOGGLES = `
-  .h..hh..h..h..
-  .hhhhhhhhhhh..
-  hhihhhihhhhhh.
-  hMMMMMMMMMMMM.
-  hMGaaHMGaaHMM.
-  hiGaFHMGaFHM..
-`;
-/** A miner's helmet with a lit candle. */
-const CANDLE = `
-  .........K....
-  .........O....
-  .....eeefzf...
-  ...eeeffffff..
-  ..eeffffffffg.
-  .HHHHHHHHHHHHH
-`;
-const BANDANA = `
-  .....eeeff....
-  ...eeeffffff..
-  ..eefffffffgg.
-  eeeffffffffggg
-  eegggggggggggg
-  ee.kkklllllll.
-`;
-const HAT = `
-  ....eeefff....
-  ...eeffffffg..
-  ...effffffgg..
-  ..eGGGGGGGGHg.
-  eeeffffffffggg
-  .ggggggggggggn
-`;
-const CREST = `
-  ....TTTTTT....
-  ..TTTUUUUTTT..
-  ..eeeUUUUfff..
-  .eeeffffffffg.
-  .eefffffffffgg
-  .GGGGGGGGGGGHH
-`;
-
-/** A head from its rows, the mouth line on the neck: `beard` rows hang below it over the chest. */
-function head(top: string, beard: string, face = FACE): { head: string; headAt: readonly [number, number] } {
-  const below = beard.trim().split('\n').length;
-  return { head: top + face + beard, headAt: [0, Math.max(0, below - 2)] };
-}
-
-/** The Tinkerer's magnifying lenses, big and round over his eyes. */
-const LENSES = `
-  hhklllGGGlGGG.
-  hhkllGWaHGWaHm
-  hhikkGaEHGaEHm
-  hhiiklGHkkGHm.
-`;
-/** Eyes alight, for the Worldbreaker. */
-const EMBERS = `
-  hhklllhhllhhh.
-  hhkllOKllOKlm.
-  hhikllolllolmm
-  hhiikllllkklm.
-`;
-const WILD = `
-  h..hh..hh..h..
-  .h.hhh.hhh.hh.
-  hhhhhihhhhhhh.
-  .hhihhhhhihhhh
-  hhhkkhllhllhh.
-`;
-const FLIGHT = `
-  ....eeffff....
-  ..eeefffffgg..
-  .eeeffffffffg.
-  .eeHGGHfHGGHgg
-  .eeGWaGGGWaGgg
-  .eeHGGHfHGGHgg
-  eeekklllllllg.
-`;
-/** A tall hat, a cog pinned to its front. */
-const TOPHAT = `
-  ...eefffffg...
-  ...eefGfGfg...
-  ...eeGGGGGg...
-  ...eefG.Gfg...
-  ...eeGGGGGg...
-  ...HHHGHGHH...
-  eeeffffffffggg
-`;
-
-/** The Mountain King's crown, then the High King's taller one, then the Worldbreaker's horns of iron. */
-const CROWN = `
-  ..Y..Y..Y..Y..
-  ..YY.Y..Y.YY..
-  ..YYYYYYYYYZ..
-  ..YYKYYKYYKZ..
-  .hZZZZZZZZZZh.
-  hhhkkllllllhh.
-`;
-const HIGHCROWN = `
-  ......YY......
-  .Y..Y.YY.Y..Y.
-  .YY.YYYYYY.YZ.
-  .YYYYYYYYYYYZ.
-  .YYaYYKKYYaYZ.
-  .ZZZZZZZZZZZZ.
-  hhhkkllllllhh.
-`;
-const WORLDHELM = `
-  K............K
-  ee....ff....ff
-  eee..eeff..fff
-  .eeeeeeffffff.
-  ..eeeeffffff..
-  .eeeKeffKffgg.
-  .YYYYYYYYYYYZ.
-`;
-
-/** An eyepatch, its strap over the brow. */
-const PATCH = `
-  hhklhhhllooo..
-  hhkllloolooom.
-  hhikllolllolmm
-  hhiikllllkkkm.
-`;
-const BICORNE = `
-  ......ee......
-  ....eeefff....
-  ..eeeeYYffff..
-  eeeeefYYffffgg
-  eeGGGGGGGGGGHH
-  .hkkklllllllh.
-`;
-/** A mortar's mouth for a helmet, lit from inside. */
-const MORTAR = `
-  ...HGGGGGGI...
-  ....oKOOKo....
-  ....GGGGGH....
-  .....eeff.....
-  ...eeefffff...
-  ..eeeffffffgg.
-  .GGGGGGGGGGGHH
-`;
-
-type Colours = KitUnit['colours'];
-const dwarf = (k: Omit<KitUnit, 'stout'>) => humanoid({ ...k, stout: true });
-const base: Pick<Colours, 'feet' | 'trim'> = { feet: 'leather', trim: 'brass' };
-
-export const anvilguard = dwarf({
+/** Anvilguard: a bald smith in an apron, behind planks. */
+export const anvilguard = dwarven({
   unit: 'anvilguard',
-  build: 'plate',
-  weapon: 'hammer',
-  offhand: 'shield_anvil',
+  body: 'smith',
+  weapon: 'forgehammer',
   style: 'melee',
-  ...head(BALD, FULL),
-  colours: {
-    ...base,
-    armour: 'leather',
-    legs: 'umber',
-    garb: 'umber',
-    skin: 'skinLight',
-    hair: 'hairBrown',
-    heapHead: 'hairBrown',
-  },
+  shield: 1,
+  face: 'plain',
+  beard: { cut: 'full', long: 15, wide: 8.5 },
+  team: 'apron',
+  bare: true,
+  colours: { garb: 'linen', hair: 'hairBrown', legs: 'umber' },
 });
 
-export const forgewarden = dwarf({
+/** Forgewarden: a welder's mask, boiler plate, and a stove pipe up his back. */
+export const forgewarden = dwarven({
   unit: 'forgewarden',
-  build: 'plate',
-  weapon: 'hammer',
-  offhand: 'shield_anvil',
+  body: 'smith',
+  weapon: 'sledge',
   style: 'melee',
-  ...head(CAP, BRAIDED),
-  colours: {
-    ...base,
-    armour: 'stone',
-    legs: 'stone',
-    garb: 'stone',
-    skin: 'skinTan',
-    hair: 'rust',
-    headwear: 'brass',
-    heapHead: 'brass',
-  },
+  shield: 2,
+  face: 'mask',
+  beard: { cut: 'braids', long: 17, wide: 7.5, rings: true },
+  team: 'apron',
+  plates: 1,
+  bulk: 1,
+  trinkets: ['pipe'],
+  colours: { garb: 'umber', armour: 'darkSteel', hair: 'rust', headwear: 'stone', legs: 'umber' },
 });
 
-export const anvilThane = dwarf({
+/** Anvil Thane: ram's horns, brass from crown to heel, and a furnace door for a shield. */
+export const anvilThane = dwarven({
   unit: 'anvil_thane',
-  build: 'plate',
-  weapon: 'hammer',
-  offhand: 'shield_anvil',
-  back: 'cape',
+  body: 'smith',
+  weapon: 'thanehammer',
   style: 'melee',
-  ...head(HORNS, LONG),
-  colours: {
-    ...base,
-    armour: 'brass',
-    legs: 'umber',
-    garb: 'brass',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'brass',
-    heapHead: 'brass',
-  },
+  shield: 3,
+  face: 'plain',
+  gear: 'greathelm',
+  beard: { cut: 'square', long: 20, wide: 9 },
+  team: 'apron',
+  cape: true,
+  plates: 3,
+  bulk: 2,
+  tall: 1,
+  colours: { garb: 'brass', hair: 'hairGrey', skin: 'skinTan', legs: 'darkSteel' },
 });
 
-export const sapper = dwarf({
+/** Sapper: what is left of a beard, goggles, a sack of bombs. */
+export const sapper = dwarven({
   unit: 'sapper',
-  build: 'light',
-  weapon: 'pick',
+  body: 'miner',
+  weapon: 'minerpick',
   style: 'melee',
-  ...head(GOGGLES, SINGED),
-  colours: {
-    ...base,
-    armour: 'leather',
-    legs: 'umber',
-    garb: 'umber',
-    skin: 'skinLight',
-    hair: 'hairDark',
-    heapHead: 'hairDark',
-  },
+  face: 'plain',
+  gear: 'singed',
+  beard: { cut: 'singed', long: 8, wide: 7 },
+  team: 'apron',
+  bare: true,
+  trinkets: ['bombs'],
+  colours: { garb: 'cloth', hair: 'hairDark', legs: 'umber' },
 });
 
-export const blastminer = dwarf({
+/** Blastminer: a lamp on his helmet, dynamite on his chest, a lit keg on his back. */
+export const blastminer = dwarven({
   unit: 'blastminer',
-  build: 'light',
-  weapon: 'pick',
+  body: 'miner',
+  weapon: 'mattock',
   style: 'melee',
-  ...head(CANDLE, FORKED),
-  colours: {
-    ...base,
-    armour: 'moss',
-    legs: 'darkSteel',
-    garb: 'moss',
-    skin: 'skinTan',
-    hair: 'rust',
-    headwear: 'brass',
-    heapHead: 'brass',
-  },
+  face: 'plain',
+  gear: 'lamp',
+  beard: { cut: 'fork', long: 15, wide: 8, rings: true },
+  team: 'coat',
+  trinkets: ['keg', 'dynamite'],
+  colours: { garb: 'leather', hair: 'rust', skin: 'skinTan', headwear: 'darkSteel', legs: 'darkSteel' },
 });
 
-export const masterOfMines = dwarf({
+/** Master of Mines: crystal through his helm, a hoard of it on his back, a steam drill. */
+export const masterOfMines = dwarven({
   unit: 'master_of_mines',
-  build: 'plate',
-  weapon: 'pick',
-  offhand: null,
-  back: 'cape',
+  body: 'miner',
+  weapon: 'drill',
   style: 'melee',
-  ...head(BANDANA, BRAIDED),
+  face: 'goggles',
+  gear: 'gemhelm',
+  beard: { cut: 'braids', long: 18, wide: 8, rings: true },
+  team: 'apron',
+  plates: 2,
+  bulk: 1,
+  trinkets: ['gems'],
   colours: {
-    ...base,
-    armour: 'umber',
-    legs: 'darkSteel',
-    garb: 'brass',
-    skin: 'skinTan',
+    garb: 'umber',
     hair: 'hairDark',
-    headwear: 'ember',
-    heapHead: 'hairDark',
+    skin: 'skinTan',
+    headwear: 'darkSteel',
+    legs: 'darkSteel',
+    light: 'jade',
   },
 });
 
-export const thunderer = dwarf({
+/** Thunderer: a broad hat, a long coat, a blunderbuss. */
+export const thunderer = dwarven({
   unit: 'thunderer',
-  build: 'light',
-  weapon: 'gun',
+  body: 'gunner',
+  weapon: 'blunderbuss',
   style: 'shoot',
-  ...head(HAT, FULL),
-  colours: {
-    ...base,
-    armour: 'umber',
-    legs: 'leather',
-    garb: 'linen',
-    skin: 'skinDark',
-    hair: 'hairDark',
-    headwear: 'leather',
-    heapHead: 'leather',
-  },
+  face: 'plain',
+  gear: 'brimhat',
+  beard: { cut: 'point', long: 17, wide: 8 },
+  team: 'coat',
+  colours: { garb: 'leather', hair: 'hairDark', skin: 'skinDark', headwear: 'leather', legs: 'umber' },
 });
 
-export const boomgunner = dwarf({
+/** Boomgunner: a moustache as wide as his shoulders, two barrels, shells enough for both. */
+export const boomgunner = dwarven({
   unit: 'boomgunner',
-  build: 'plate',
-  weapon: 'gun',
+  body: 'gunner',
+  weapon: 'doublegun',
   style: 'shoot',
-  ...head(CAP, MUSTACHE),
+  face: 'plain',
+  gear: 'cap',
+  beard: { cut: 'whiskers', long: 9, wide: 10 },
+  team: 'apron',
+  plates: 2,
+  bulk: 1,
+  trinkets: ['cartridges'],
   colours: {
-    ...base,
+    garb: 'umber',
     armour: 'stone',
-    legs: 'umber',
-    garb: 'stone',
+    hair: 'saffron',
     skin: 'skinDark',
-    hair: 'hairBlond',
-    headwear: 'stone',
-    heapHead: 'hairBlond',
+    headwear: 'darkSteel',
+    legs: 'umber',
   },
 });
 
-export const thunderlord = dwarf({
+/** Thunderlord: a crest, a forked white beard, and the storm caught between two brass posts. */
+export const thunderlord = dwarven({
   unit: 'thunderlord',
-  build: 'plate',
-  weapon: 'gun',
-  back: 'cape',
+  body: 'gunner',
+  weapon: 'stormgun',
   style: 'shoot',
-  ...head(CREST, FORKED),
-  colours: {
-    ...base,
-    armour: 'brass',
-    legs: 'darkSteel',
-    garb: 'brass',
-    skin: 'skinDark',
-    hair: 'hairGrey',
-    headwear: 'brass',
-    heapHead: 'brass',
-  },
+  face: 'plain',
+  gear: 'crest',
+  beard: { cut: 'fork', long: 19, wide: 9, rings: true },
+  team: 'coat',
+  plates: 2,
+  bulk: 1,
+  tall: 1,
+  trinkets: ['coils'],
+  colours: { garb: 'brass', hair: 'hairGrey', skin: 'skinDark', legs: 'darkSteel' },
 });
 
-export const tinkerer = dwarf({
+/** Tinkerer: wild hair, lenses like saucers, a whole workbench on his back. */
+export const tinkerer = dwarven({
   unit: 'tinkerer',
-  build: 'light',
-  weapon: 'wrench',
-  back: 'pack',
+  body: 'tinker',
+  weapon: 'spanner',
   style: 'throw',
-  ...head(WILD, MUSTACHE, LENSES),
-  colours: {
-    ...base,
-    armour: 'linen',
-    legs: 'umber',
-    garb: 'leather',
-    skin: 'skinLight',
-    hair: 'rust',
-    heapHead: 'rust',
-  },
+  face: 'lenses',
+  gear: 'wild',
+  beard: { cut: 'whiskers', long: 7, wide: 7.5 },
+  team: 'overalls',
+  bare: true,
+  trinkets: ['tools'],
+  colours: { garb: 'linen', hair: 'rust', legs: 'umber' },
 });
 
-export const machinist = dwarf({
+/** Machinist: a flying cap, a gripping claw, and a third arm to hold the lamp. */
+export const machinist = dwarven({
   unit: 'machinist',
-  build: 'light',
-  weapon: 'wrench',
-  back: 'pack',
+  body: 'tinker',
+  weapon: 'gripper',
   style: 'throw',
-  ...head(FLIGHT, FULL),
-  colours: {
-    ...base,
-    armour: 'leather',
-    legs: 'stone',
-    garb: 'umber',
-    skin: 'skinTan',
-    hair: 'rust',
-    headwear: 'leather',
-    heapHead: 'leather',
-  },
+  face: 'goggles',
+  gear: 'flightcap',
+  beard: { cut: 'full', long: 14, wide: 8 },
+  team: 'apron',
+  trinkets: ['crane', 'gauge'],
+  colours: { garb: 'leather', hair: 'hairBlond', skin: 'skinTan', headwear: 'umber', legs: 'stone' },
 });
 
-export const grandArtificer = dwarf({
+/** Grand Artificer: a top hat, four brass arms, a staff with a turning cog. */
+export const grandArtificer = dwarven({
   unit: 'grand_artificer',
-  build: 'plate',
-  weapon: 'wrench',
-  back: 'cape',
+  body: 'tinker',
+  weapon: 'cogstaff',
   style: 'throw',
-  ...head(TOPHAT, LONG, LENSES),
-  colours: {
-    ...base,
-    armour: 'brass',
-    legs: 'umber',
-    garb: 'linen',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    headwear: 'umber',
-    heapHead: 'umber',
-  },
+  face: 'lenses',
+  gear: 'tophat',
+  beard: { cut: 'point', long: 22, wide: 9 },
+  team: 'coat',
+  trinkets: ['spider'],
+  colours: { garb: 'umber', hair: 'hairGrey', headwear: 'umber', legs: 'umber' },
 });
 
-export const steamPilot = dwarf({
-  unit: 'steam_pilot',
-  build: 'light',
-  weapon: 'wrench',
-  style: 'melee',
-  ...head(BANDANA, MUSTACHE),
-  colours: {
-    ...base,
-    armour: 'umber',
-    legs: 'darkSteel',
-    garb: 'leather',
-    skin: 'skinLight',
-    hair: 'hairBrown',
-    headwear: 'crimson',
-    heapHead: 'hairBrown',
-  },
-});
-
-export const steamPilotLord = dwarf({
-  unit: 'steam_pilot_lord',
-  build: 'light',
-  weapon: 'wrench',
-  style: 'melee',
-  ...head(CAP, FULL),
-  colours: {
-    ...base,
-    armour: 'leather',
-    legs: 'darkSteel',
-    garb: 'leather',
-    skin: 'skinTan',
-    hair: 'rust',
-    headwear: 'steel',
-    heapHead: 'steel',
-  },
-});
-
-export const steamPilotIron = dwarf({
-  unit: 'steam_pilot_iron',
-  build: 'light',
-  weapon: 'wrench',
-  style: 'melee',
-  ...head(CREST, LONG),
-  colours: {
-    ...base,
-    armour: 'brass',
-    legs: 'darkSteel',
-    garb: 'leather',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'brass',
-    heapHead: 'brass',
-  },
-});
-
-export const mountainKing = dwarf({
+/** Mountain King: a gold crown and a hammer cut from the hill. */
+export const mountainKing = dwarven({
   unit: 'mountain_king',
-  build: 'plate',
-  weapon: 'warhammer',
-  back: 'cape',
-  style: 'melee',
-  ...head(CROWN, LONG),
-  colours: {
-    ...base,
-    armour: 'stone',
-    legs: 'darkSteel',
-    garb: 'umber',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    heapHead: 'gold',
-  },
+  body: 'king',
+  weapon: 'stonehammer',
+  style: 'spell',
+  face: 'plain',
+  gear: 'crown',
+  mane: true,
+  beard: { cut: 'full', long: 20, wide: 9.5 },
+  team: 'robe',
+  cape: true,
+  colours: { garb: 'umber', armour: 'stone', hair: 'hairGrey', legs: 'umber', light: 'ember' },
 });
 
-export const highKing = dwarf({
+/** High King: a peak in his crown for every hall, and the halls' great cog turning behind him. */
+export const highKing = dwarven({
   unit: 'high_king',
-  build: 'plate',
-  weapon: 'warhammer',
-  back: 'cape',
-  style: 'melee',
-  ...head(HIGHCROWN, BRAIDED),
-  colours: {
-    ...base,
-    armour: 'brass',
-    legs: 'stone',
-    garb: 'crimson',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    heapHead: 'gold',
-  },
+  body: 'king',
+  weapon: 'crownhammer',
+  style: 'spell',
+  face: 'plain',
+  gear: 'highcrown',
+  mane: true,
+  beard: { cut: 'braids', long: 22, wide: 9, rings: true },
+  team: 'robe',
+  plates: 2,
+  bulk: 1,
+  trinkets: ['cog'],
+  colours: { garb: 'brass', hair: 'hairGrey', skin: 'skinTan', legs: 'umber', light: 'ember' },
 });
 
-export const worldbreaker = dwarf({
+/** Worldbreaker: the mountain wearing a king: cracked rock, iron horns, a beard of fire. */
+export const worldbreaker = dwarven({
   unit: 'worldbreaker',
-  build: 'plate',
-  weapon: 'warhammer',
-  back: 'cape',
-  style: 'melee',
-  ...head(WORLDHELM, LONG, EMBERS),
+  body: 'king',
+  weapon: 'magmahammer',
+  style: 'spell',
+  face: 'ember',
+  gear: 'worldhorns',
+  beard: { cut: 'flame', long: 22, wide: 9 },
+  team: 'robe',
+  plates: 3,
+  bulk: 2,
+  tall: 1,
+  trinkets: ['rocks', 'cracks'],
   colours: {
-    ...base,
-    armour: 'umber',
-    legs: 'darkSteel',
-    garb: 'ember',
-    skin: 'skinTan',
+    garb: 'darkSteel',
+    armour: 'darkSteel',
     hair: 'ember',
     headwear: 'darkSteel',
-    heapHead: 'darkSteel',
+    legs: 'darkSteel',
+    light: 'ember',
   },
 });
 
-export const masterBombardier = dwarf({
+/** Master Bombardier: one eye, wild hair, a mortar in his arms and the shot for it on his belt. */
+export const masterBombardier = dwarven({
   unit: 'master_bombardier',
-  build: 'light',
-  weapon: 'handcannon',
+  body: 'bombardier',
+  weapon: 'handmortar',
   style: 'shoot',
-  ...head(WILD, FORKED, PATCH),
-  colours: {
-    ...base,
-    armour: 'leather',
-    legs: 'darkSteel',
-    garb: 'crimson',
-    skin: 'skinTan',
-    hair: 'hairBrown',
-    heapHead: 'hairBrown',
-  },
+  face: 'patch',
+  gear: 'wild',
+  beard: { cut: 'fork', long: 16, wide: 8.5 },
+  team: 'overalls',
+  bare: true,
+  trinkets: ['shot'],
+  colours: { garb: 'linen', hair: 'hairBrown', skin: 'skinTan', legs: 'darkSteel' },
 });
 
-export const siegewright = dwarf({
+/** Siegewright: a bicorne, an officer's coat, powder and ramrod on his back, a field gun off its wheels. */
+export const siegewright = dwarven({
   unit: 'siegewright',
-  build: 'plate',
-  weapon: 'handcannon',
-  back: 'cape',
+  body: 'bombardier',
+  weapon: 'siegegun',
   style: 'shoot',
-  ...head(BICORNE, FULL, PATCH),
-  colours: {
-    ...base,
-    armour: 'leather',
-    legs: 'umber',
-    garb: 'crimson',
-    skin: 'skinTan',
-    hair: 'hairBrown',
-    headwear: 'crimson',
-    heapHead: 'crimson',
-  },
+  face: 'patch',
+  gear: 'bicorne',
+  beard: { cut: 'square', long: 14, wide: 8.5 },
+  team: 'coat',
+  bulk: 1,
+  trinkets: ['kegs'],
+  colours: { garb: 'brass', hair: 'hairDark', skin: 'skinTan', headwear: 'darkSteel', legs: 'linen' },
 });
 
-export const doomcannon = dwarf({
+/** Doomcannon: a furnace for a helmet, a burning mortar on his back, a dragon cast in brass. */
+export const doomcannon = dwarven({
   unit: 'doomcannon',
-  build: 'plate',
-  weapon: 'handcannon',
-  back: 'cape',
+  body: 'bombardier',
+  weapon: 'dragongun',
   style: 'shoot',
-  ...head(MORTAR, LONG),
-  colours: {
-    ...base,
-    armour: 'brass',
-    legs: 'darkSteel',
-    garb: 'crimson',
-    skin: 'skinTan',
-    hair: 'rust',
-    headwear: 'darkSteel',
-    heapHead: 'darkSteel',
-  },
+  face: 'furnace',
+  gear: 'mortar',
+  beard: { cut: 'point', long: 15, wide: 8.5 },
+  team: 'apron',
+  plates: 3,
+  bulk: 2,
+  tall: 1,
+  trinkets: ['stack'],
+  colours: { garb: 'umber', armour: 'darkSteel', hair: 'rust', legs: 'darkSteel' },
+});
+
+/** The pilots: the same men who sat in the machines, on their own feet. */
+export const steamPilot = dwarven({
+  unit: 'steam_pilot',
+  body: 'pilot',
+  weapon: 'spanner',
+  style: 'melee',
+  face: 'plain',
+  gear: 'pilotcap',
+  beard: { cut: 'whiskers', long: 6, wide: 7 },
+  team: 'overalls',
+  bare: true,
+  colours: { garb: 'cloth', hair: 'hairBrown', headwear: 'leather', legs: 'umber' },
+});
+
+export const steamPilotLord = dwarven({
+  unit: 'steam_pilot_lord',
+  body: 'pilot',
+  weapon: 'spanner',
+  style: 'melee',
+  face: 'plain',
+  gear: 'steelcap',
+  beard: { cut: 'square', long: 12, wide: 8 },
+  team: 'overalls',
+  trinkets: ['gauge'],
+  colours: { garb: 'leather', hair: 'rust', skin: 'skinTan', headwear: 'steel', legs: 'darkSteel' },
+});
+
+export const steamPilotIron = dwarven({
+  unit: 'steam_pilot_iron',
+  body: 'pilot',
+  weapon: 'spanner',
+  style: 'melee',
+  face: 'goggles',
+  gear: 'coronet',
+  mane: true,
+  beard: { cut: 'point', long: 18, wide: 8.5 },
+  team: 'overalls',
+  plates: 2,
+  colours: { garb: 'umber', hair: 'hairGrey', skin: 'skinTan', legs: 'darkSteel' },
 });

@@ -78,6 +78,7 @@ export const FACTION_KIT: Readonly<Record<string, FactionKit>> = {
     signature: 'brass belt and buckle',
     ramp: 'brass',
     body: 'sig_dwarf_belt',
+    // As wide as a dwarf: a plate at each hip and an anvil on the buckle (spec 0146).
     bodyAt: [2, 9],
   },
   sultanate: {
@@ -234,10 +235,12 @@ export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
   sig_dwarf_belt: part(
     'sig_dwarf_belt',
     `
-    .~~~~~~~~~~~~~~~~.
-    .!!~~!!!!!!~~!!!!.
-    .!!~~!~~~~~!~~!!!.
-    .????????????????
+    ........~~~~~~~......
+    ~~!~~~!~~!!!!!?~!~~~!
+    ~!!!!!!!~=====?!!!!!?
+    !!?!!!?!~!===!?!!?!!?
+    ????????~=====???????
+    ........???????......
   `,
   ),
   sig_sultan_sash: part(

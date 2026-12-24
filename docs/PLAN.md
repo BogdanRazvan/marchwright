@@ -5277,3 +5277,10 @@ white one under a golden dome with a light in its heart. Looks only, so no balan
 
 Your pick, to go with their autumn look. Only the text players see changed; the id, the files and older entries here keep
 `elves`, so saved runs and saved fights still load.
+
+## Change: the Deepforge Dwarves have their own bodies (spec 0146, 2026-12-24)
+
+Your ask: improve the Deepforge Dwarves. All 21 dwarves were one body with different hats. Each line now has its own (smith,
+miner, gunner, tinker, king, bombardier, pilot), every dwarf his own beard, and what he carries on his back says his trade. The
+Steam Knights are walking boilers with a face, the turrets have one glass eye, and the cannon's muzzle is a roaring dwarf. The
+forge burns hotter with each star. Library cards show a machine's driver whole. Looks only, so no balance change.

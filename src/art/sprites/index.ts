@@ -72,9 +72,15 @@ import {
   siegewright,
   doomcannon,
 } from './units/dwarves';
-import { clockworkTurret, grandTurret, repeaterTurret } from './units/turrets';
-import { ironJuggernaut, steamKnight, steamLord } from './units/steam_knights';
-import { dwarfCannon } from './units/dwarf_cannon';
+import {
+  clockworkTurret,
+  dwarfCannon,
+  grandTurret,
+  ironJuggernaut,
+  repeaterTurret,
+  steamKnight,
+  steamLord,
+} from './units/dwarf_works';
 import { swiftbow } from './units/swiftbow';
 import { footArcher } from './units/foot_archer';
 import { longbowmen } from './units/longbowmen';

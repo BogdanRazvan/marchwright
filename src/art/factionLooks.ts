@@ -131,13 +131,25 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   dwarves: {
     signature: 'Brass and beards',
     wears:
-      'Short and broad under huge beards, brass fittings on leather and iron, goggles and helmets. Hammers, picks, wrenches, blunderbusses and tower shields with an anvil on them.',
+      'As wide as they are tall: great boots, a big nose, a beard that is never the same twice, brass on leather and iron. An apron, long coat, robe or cape in the side’s colour. Tower shields with an anvil on them, hammers, picks, a steam drill, blunderbusses, cannons held in the arms, cogs and wrenches, and a trade carried on the back. They build walking boilers with a face, one-eyed turrets and a roaring cannon. With each star the forge burns hotter: tools, then brass and stove pipes, then open fire.',
     marks: [
       { label: 'dwarven brass', test: wears('brass') },
       { label: 'an anvil tower shield', test: (k) => k.offhand === 'shield_anvil' },
       {
-        label: 'a hammer, pick, gun or wrench',
-        test: (k) => ['hammer', 'warhammer', 'pick', 'gun', 'handcannon', 'wrench'].includes(k.weapon),
+        label: 'a dwarven body or machine',
+        test: (k) =>
+          [
+            'smith',
+            'miner',
+            'gunner',
+            'tinker',
+            'king',
+            'bombardier',
+            'pilot',
+            'walker',
+            'turret',
+            'cannon',
+          ].includes(k.build),
       },
     ],
     never: [
@@ -346,13 +358,6 @@ export const HAND_DRAWN: ReadonlySet<string> = new Set([
   'great_lion',
   'circus_bear',
   'great_stag',
-  'dwarf_cannon',
-  'steam_knight',
-  'steam_lord',
-  'iron_juggernaut',
-  'clockwork_turret',
-  'repeater_turret',
-  'grand_turret',
   'blood_totem',
   'skull_totem',
   'legion_standard',

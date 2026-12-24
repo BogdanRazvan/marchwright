@@ -104,8 +104,9 @@ interface Live {
 const REFERENCE = { w: 50, h: 44 } as const;
 /** Share of a tall figure's top (a raised spear, a rider's lance) that may leave the canvas. */
 const TOP_CROP = 0.3;
-/** A walking tree's top is its crown, not a raised weapon, so it always shows whole (spec 0145). */
-const cropOf = (def: SpriteDef): number => (def.kit?.build === 'tree' ? 0 : TOP_CROP);
+/** Bodies whose top is their head, not a raised weapon: a tree's crown (spec 0145), a machine's driver (spec 0146). */
+const WHOLE: ReadonlySet<string> = new Set(['tree', 'walker']);
+const cropOf = (def: SpriteDef): number => (WHOLE.has(def.kit?.build ?? '') ? 0 : TOP_CROP);
 /** Share of the canvas height a standing figure fills, unless a caller asks for another. */
 const DEFAULT_FILL = 0.84;
 

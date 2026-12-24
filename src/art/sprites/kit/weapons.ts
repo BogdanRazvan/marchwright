@@ -9,6 +9,7 @@
  * dark), w x y wood, L M leather, G H gold, a gem, z string.
  */
 import type { SpritePart } from '../types';
+import { DWARF_SHAPES, type DwarfWeapon } from './dwarfArms';
 
 export type WeaponKind =
   | 'sword'
@@ -492,7 +493,9 @@ export type CurvedKind =
   | 'moonsickle'
   | 'fernstaff'
   | 'podstaff'
-  | 'rootstaff';
+  | 'rootstaff'
+  // The Deepforge Dwarves' (spec 0146).
+  | DwarfWeapon;
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -994,6 +997,7 @@ const rootstaff: Shape = (t, s) => {
 };
 
 const SHAPE: Record<CurvedKind, Shape> = {
+  ...DWARF_SHAPES,
   leafblade: leafblade(22, 1.9),
   songblade: leafblade(29, 2.1),
   moonsickle,

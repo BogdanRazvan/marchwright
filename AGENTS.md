@@ -76,6 +76,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   `ranger`, `dancer`, `weaver`, `hunter` or `stag` body, and `wild` 1 to 3 for the star. Their oaks come from
   `oaken()` (spec 0145, `kit/oaken.ts`); their boars are drawn apart. Elves wear autumn amber and pale birch leather, never
   green or brown leather: those are the Bramble Pact's.
+- The Deepforge Dwarves' (`dwarves`) people come from `dwarven()` (spec 0146, `src/art/sprites/kit/dwarven.ts`): a `smith`, `miner`,
+  `gunner`, `tinker`, `king`, `bombardier` or `pilot` body, each with its own beard. Their machines come from `walker()`,
+  `turret()` and `greatCannon()` (`kit/dwarfWorks.ts`); a machine's driver and the pilot who climbs out of it share one head.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.
