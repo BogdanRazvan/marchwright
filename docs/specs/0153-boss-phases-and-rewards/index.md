@@ -1,7 +1,7 @@
 # 0153. Nine act bosses, with rolled skills, phases and rewards
 
 **Date**: 2026-12-24
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
