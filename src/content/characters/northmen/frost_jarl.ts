@@ -87,7 +87,7 @@ export default defineCharacter({
       id: 'winter_cleave',
       name: 'Winter Cleave',
       description:
-        'Strikes enemies next to him for [dmg:{0.0} damage] and gives them [frost:frost ({0.1} damage/s)] for [time:{0.1.durationSec}s].',
+        'Strikes enemies next to him for [dmg:{0.0} damage] and [frost:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },

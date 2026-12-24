@@ -102,7 +102,7 @@ export default defineCharacter({
       id: 'jagged_spear_bonebreaker',
       name: 'Jagged Spear',
       description:
-        'Throws a spear for [dmg:{0.0}], plus [dmg:{0.1.dps.pct.value}% a second as bleed] for [time:{0.1.durationSec}s]. It bounces once. A dying enemy passes its bleed to the enemy nearest it.',
+        'Throws a spear for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. It bounces once. A dying enemy passes its bleed to the enemy nearest it.',
       steps: [
         {
           target: {

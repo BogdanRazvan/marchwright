@@ -76,7 +76,7 @@ export default defineCharacter({
       id: 'dune_dash_dune_stalker',
       name: 'Dune Dash',
       description:
-        'Dashes to the enemy with the least health and strikes it for [dmg:{0.1}], plus [dmg:{0.2.stacks} bleed stacks] of {0.2} damage a second for [time:{0.2.durationSec}s].',
+        'Dashes to the enemy with the least health and strikes it for [dmg:{0.1}] and [bleed:{0.2.perSec}] for [time:{0.2.durationSec}s].',
       steps: [
         {
           target: { kind: 'lowest', team: 'enemies', by: 'hp' },

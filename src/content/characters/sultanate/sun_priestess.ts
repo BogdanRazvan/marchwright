@@ -77,7 +77,7 @@ export default defineCharacter({
       id: 'sunflare',
       name: 'Sunflare',
       description:
-        'A ray hits all enemies in line with her target for [magic:{0.0}] and [burn:{0.1.stacks} burns of {0.1}/s]. The most hurt ally [heal:heals {1.0}].',
+        'A ray hits all enemies in line with her target for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s]. The most hurt ally [heal:heals {1.0}].',
       steps: [
         {
           target: { kind: 'line', team: 'enemies' },

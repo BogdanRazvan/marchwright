@@ -94,7 +94,7 @@ export default defineCharacter({
       name: 'Searing Faith',
       role: 'Burns one foe hotter with every blow.',
       description:
-        'His attacks set the target on [burn:fire for {0.0.0} damage/s] for [time:{0.0.0.durationSec}s]. The fire stacks up to {0.0.0.cap} times.',
+        'His attacks add [burn:{0.0.0.perSec}] for [time:{0.0.0.durationSec}s], stacking up to {0.0.0.cap} times.',
       triggers: [
         {
           trigger: 'onAttackHit',

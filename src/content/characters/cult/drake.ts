@@ -92,7 +92,7 @@ export default defineCharacter({
       id: 'drake_breath',
       name: 'Fire Breath',
       description:
-        'Breathes fire on its target and any enemy up to {1.target.beyond} cells behind it for [magic:{0.0}] and [burn:{0.1.stacks} burns], each {0.1} a second for [time:{0.1.durationSec}s].',
+        'Breathes fire on its target and any enemy up to {1.target.beyond} cells behind it for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

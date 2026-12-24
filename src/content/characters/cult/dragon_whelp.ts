@@ -87,7 +87,7 @@ export default defineCharacter({
       id: 'flame_bite',
       name: 'Flame Bite',
       description:
-        'Bites its target for [magic:{0.0}] and [burn:{0.1.stacks} burns], each {0.1} a second for [time:{0.1.durationSec}s].',
+        'Bites its target for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

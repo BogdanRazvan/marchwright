@@ -377,7 +377,7 @@ export const combinedItems = [
     'frost_sigil',
     'Frost Sigil',
     ['focus_shard', 'mana_vial'],
-    'Ability hits add {0.0.0.stacks} [frost:frost] stacks, each slowing attacks {ailment.frost.perStack.attackSpeed}%.',
+    'Ability hits add [frost:{0.0.0.stacks} frost stacks], each slowing attacks {ailment.frost.perStack.attackSpeed}%.',
     {
       triggers: [
         {
@@ -509,7 +509,7 @@ export const forgedItems = [
     'rimelight_lantern',
     'Rimelight Lantern',
     ['frost_sigil', 'focus_shard'],
-    'Every {0.intervalSec}s, freezes the nearest enemy for {0.0.0.durationSec}s and gives it {0.0.1.stacks} frost.',
+    'Every {0.intervalSec}s, freezes the nearest enemy for {0.0.0.durationSec}s and gives it [frost:{0.0.1.stacks} frost stacks].',
     {
       triggers: [
         {

@@ -5214,3 +5214,10 @@ them on horses, and a silhouette each: a war hat too big for the Squire, the Cro
 to the knees, the Knight Brother's frames of feathers, the Cardinal's sunburst, the Holy Champion's wings. The light grows with
 the stars: plain, then gilded, then shining. The fallen now lie under their own head or helm. The siege machines are untouched.
 Looks only, so no balance change.
+
+## Change: ailment damage reads one way everywhere (2026-12-24)
+
+Your ask: "frost (20 damage/s)" and "40 frost/s" said the same thing in two ways. Every skill, passive and faction bonus now
+says "40 frost/s for 3s", and the same for burn, poison and bleed, with all the stacks a hit adds counted together (2 burns of
+40 is "80 burn/s"). A share reads "20% burn/s", of attack damage. Bleed has its own mark and colour, and the skill tag
+says "burn", not "fire". One token (`perSec`) writes it, and a test fails on any other wording. Words only, so no balance change.

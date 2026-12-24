@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'winged_descent_queen',
       name: 'Winged Descent',
       description:
-        'Leaps to the most hurt ally and gives it a [shield:shield of {0.1}] for [time:{0.1.durationSec}s]. Enemies next to that ally get [stun:stunned for {1.0}s] and [frost:frost ({1.1} damage/s)].',
+        'Leaps to the most hurt ally and gives it a [shield:shield of {0.1}] for [time:{0.1.durationSec}s]. Enemies next to that ally get [frost:{1.1.perSec}] for [time:{1.1.durationSec}s] and are [stun:stunned for {1.0}s].',
       steps: [
         {
           // The ally in most danger; nobody hurt: herself (no leap, the shield is hers).

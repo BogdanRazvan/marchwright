@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'strangleroot_king',
       name: 'Strangleroot',
       description:
-        '[stun:Entangles his target and enemies next to it for {0.0}s]: they cannot move. Each gets [poison:{0.2.stacks} poison stacks] of {0.2} damage a second for [time:{0.2.durationSec}s].',
+        '[stun:Entangles his target and enemies next to it for {0.0}s]: they cannot move. Each gets [poison:{0.2.perSec}] for [time:{0.2.durationSec}s].',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
@@ -97,7 +97,7 @@ export default defineCharacter({
       name: 'Crown of Thorns',
       role: 'What dies in the roots feeds them.',
       description:
-        'Attacks add [poison:{0.0.0.stacks} poison] ({0.0.0} damage/s), {1.0.0.stacks} more if the enemy is entangled. When an entangled enemy dies, its [stun:roots] and [poison:poison] jump to the nearest enemy.',
+        'Attacks add [poison:{0.0.0.perSec}] for [time:{0.0.0.durationSec}s], plus [poison:{1.0.0.perSec}] on an entangled enemy. When one dies, its [stun:roots] and [poison:poison] jump to the nearest enemy.',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -1,4 +1,5 @@
 import type { AbilityDef, AilmentElement, DamageType, Effect } from '../core';
+import { AILMENT_WORD } from '../core/text';
 
 /** What a skill's tag says before its shape: the damage and elements it really deals, never its battle colour. */
 export interface SkillKind {
@@ -53,7 +54,7 @@ export function skillKind(ability: AbilityDef): SkillKind {
   };
   walk(ability.steps);
 
-  const dealt = [...[...damage].map((d) => DAMAGE_NAME[d]), ...elements];
+  const dealt = [...[...damage].map((d) => DAMAGE_NAME[d]), ...[...elements].map((e) => AILMENT_WORD[e])];
   const tone = [...elements][0] ?? [...damage][0];
   if (tone !== undefined) return { label: capital(dealt.join(' + ')), tone };
   const does = new Set(SUPPORT_NAME.filter(([t]) => types.has(t)).map(([, name]) => name));

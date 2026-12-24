@@ -85,7 +85,7 @@ export default defineCharacter({
       id: 'sweeping_yari',
       name: 'Sweeping Yari',
       description:
-        'Strikes enemies within {0.target.radius} cells for [dmg:{0.0} damage], makes them [dmg:bleed for {0.1} damage/s] for [time:{0.1.durationSec}s] and pushes them back {0.2} cell.',
+        'Strikes enemies within {0.target.radius} cells for [dmg:{0.0} damage] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s], and pushes them back {0.2} cell.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
@@ -102,7 +102,7 @@ export default defineCharacter({
       name: 'Piercing Yari',
       role: 'Each thrust runs through to the foe behind.',
       description:
-        'Deals [dmg:{stats.flat.reachBonus}% more damage] from 2 cells away. His attacks also hit the enemy behind for [dmg:{0.1.0}], and both [dmg:bleed for {0.0.0} damage/s].',
+        'Deals [dmg:{stats.flat.reachBonus}% more damage] from 2 cells away. His attacks add [bleed:{0.0.0.perSec}] for [time:{0.0.0.durationSec}s], and also hit the enemy behind for [dmg:{0.1.0}] and the same bleed.',
       stats: { flat: { reachBonus: 80 } },
       triggers: [
         {

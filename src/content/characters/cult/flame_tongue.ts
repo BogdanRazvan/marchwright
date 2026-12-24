@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'dragons_breath_flame_tongue',
       name: "Dragon's Breath",
       description:
-        'Breathes fire on his target and any enemy up to {1.target.beyond} cells behind it for [magic:{0.0}] and [burn:{0.1.stacks} burns], each {0.1} a second for [time:{0.1.durationSec}s].',
+        'Breathes fire on his target and any enemy up to {1.target.beyond} cells behind it for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {
@@ -164,7 +164,7 @@ export default defineCharacter({
       name: 'Kindled',
       role: 'Burns hotter once the dragon is out.',
       description:
-        'When the egg hatches, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for the rest of the fight and each hit adds a [burn:burn] of {0.0.0.buff.triggers.0.steps.0.effects.0} a second for [time:{0.0.0.buff.triggers.0.steps.0.effects.0.durationSec}s].',
+        'When the egg hatches, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for the rest of the fight and each hit adds [burn:{0.0.0.buff.triggers.0.steps.0.effects.0.perSec}] (of attack damage) for [time:{0.0.0.buff.triggers.0.steps.0.effects.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onEggHatch',

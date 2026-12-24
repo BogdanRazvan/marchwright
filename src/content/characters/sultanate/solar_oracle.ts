@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'sunflare_solar_oracle',
       name: 'Sunflare',
       description:
-        'A ray hits enemies in line with her target: [magic:{0.0}], [burn:{0.1.stacks} burns of {0.1}/s], [weak:{0.2.buff.stats.flat.missChance%} misses] for [time:{0.2}s]. The most hurt ally [heal:heals {1.0.amount.pct.value}%].',
+        'A ray hits enemies in line with her target: [magic:{0.0}], [burn:{0.1.perSec}] for [time:{0.1.durationSec}s], [weak:{0.2.buff.stats.flat.missChance%} misses] for [time:{0.2}s]. The most hurt ally [heal:heals {1.0.amount.pct.value}%].',
       steps: [
         {
           target: { kind: 'line', team: 'enemies' },

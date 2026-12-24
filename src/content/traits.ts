@@ -46,7 +46,7 @@ const bloodlust = (stacks: number, cap: number, atCap?: StatMods): TriggeredEffe
   }));
 
 const CHILL_TEXT =
-  'Each basic attack adds a [frost:frost] stack: {0.0.0.dps.flat.0} / {0.0.0.dps.flat.1} / {0.0.0.dps.flat.2} damage a second each from a 1★ / 2★ / 3★ attacker, up to {ailment.frost.cap} for [time:{ailment.frost.durationSec}s]; each slows attacks {ailment.frost.perStack.attackSpeed}% and movement {ailment.frost.perStack.moveSpeed}%.';
+  'Each basic attack adds [frost:{0.0.0.dps.flat.0} / {0.0.0.dps.flat.1} / {0.0.0.dps.flat.2} frost/s] for [time:{ailment.frost.durationSec}s] from a 1★ / 2★ / 3★ attacker. Up to {ailment.frost.cap} stacks, each slowing attacks {ailment.frost.perStack.attackSpeed}% and movement {ailment.frost.perStack.moveSpeed}%.';
 
 /**
  * Moonrise (spec 0120): every `sec` seconds, once per team, every living Moonbound turns into its wolf form
@@ -96,7 +96,7 @@ const brambleThorns = (rootSec: number, pct: number): TriggeredEffect => ({
   ],
 });
 const BRAMBLE_TEXT =
-  'An enemy whose basic attack hits a member is rooted for [time:{0.0.0.durationSec}s] and takes a bleed stack worth {0.0.1.dps.pct.value}% of the hit a second for [time:{ailment.bleed.durationSec}s].';
+  'An enemy whose basic attack hits a member is rooted for [time:{0.0.0.durationSec}s] and takes [bleed:{0.0.1.perSec}] (of the hit) for [time:{ailment.bleed.durationSec}s].';
 
 /**
  * Barrow Host skeletons: extra health and attack damage by the stars of whoever raised them (spec 0132).

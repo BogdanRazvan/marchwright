@@ -82,7 +82,7 @@ export default defineCharacter({
       id: 'rune_carver_runes',
       name: 'Carve Runes',
       description:
-        'Carves {0.0} runes by his target. Stepping on one [stun:roots {0.0.step.0}s] and deals [magic:{0.0.step.1}]. After [time:{0.0.durationSec}s], they explode and hit enemies next to them for [magic:{0.0.burst.0}] and [frost:{0.0.burst.1.totalDps} frost/s].',
+        'Carves {0.0} runes by his target. Stepping on one [stun:roots {0.0.step.0}s] and deals [magic:{0.0.step.1}]. After [time:{0.0.durationSec}s], they explode and hit enemies nearby for [magic:{0.0.burst.0}] and [frost:{0.0.burst.1.perSec}] for [time:{0.0.burst.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },

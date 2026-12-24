@@ -97,8 +97,7 @@ export default defineCharacter({
     cast: {
       id: 'rend',
       name: 'Rend',
-      description:
-        'Rends his target for [dmg:{0.0}] and {0.1.stacks} bleeds of {0.1} a second for [time:{0.1.durationSec}s].',
+      description: 'Rends his target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

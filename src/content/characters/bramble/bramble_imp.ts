@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'bramble_thorn_lash',
       name: 'Thorn Lash',
       description:
-        'Lashes his target for [dmg:{0.0}]. It bleeds for {0.1.dps} a second for [time:{0.1.durationSec}s], or {ailment.bleed.movingMult} times that while it moves.',
+        'Lashes his target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. Moving targets bleed {ailment.bleed.movingMult} times as much.',
       steps: [
         {
           target: {

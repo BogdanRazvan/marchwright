@@ -100,7 +100,7 @@ export default defineCharacter({
       id: 'run_them_down_wolf_lord',
       name: 'Run Them Down',
       description:
-        'Hits each enemy in line for [dmg:{0.0}], plus [dmg:{0.1.dps.pct.value}% a second as bleed] for [time:{0.1.durationSec}s], then leaps to the farthest enemy. Every orc gains [buff:a rage stack].',
+        'Hits each enemy in line for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s], then leaps to the farthest enemy. Every orc gains [buff:a rage stack].',
       steps: [
         {
           target: {

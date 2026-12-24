@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'bramble_thorn_storm',
       name: 'Thorn Storm',
       description:
-        'Thorns burst over his target and enemies next to it for [magic:{0.0}]. Each bleeds for {0.1.dps} a second for [time:{0.1.durationSec}s].',
+        'Thorns burst over his target and enemies next to it for [magic:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

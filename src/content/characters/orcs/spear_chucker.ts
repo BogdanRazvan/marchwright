@@ -92,7 +92,7 @@ export default defineCharacter({
       id: 'jagged_spear',
       name: 'Jagged Spear',
       description:
-        'Throws a jagged spear at the target for [dmg:{0.0}], plus [dmg:{0.1.dps.pct.value}% a second as bleed] for [time:{0.1.durationSec}s].',
+        'Throws a jagged spear at the target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

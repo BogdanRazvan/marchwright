@@ -96,7 +96,7 @@ export default defineCharacter({
       id: 'inferno',
       name: 'Inferno',
       description:
-        'Breathes fire on the most crowded enemy and enemies next to it for [magic:{0.0}] and [burn:{0.1.stacks} burns], each {0.1} a second for [time:{0.1.durationSec}s].',
+        'Breathes fire on the most crowded enemy and enemies next to it for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

@@ -109,7 +109,7 @@ export default defineCharacter({
       id: 'rend_wolf_king',
       name: 'Rend',
       description:
-        'Rends his target for [dmg:{0.0}] and {0.1.stacks} bleeds of {0.1} a second. Then it and enemies next to it take [dmg:{1.0}].',
+        'Rends his target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. Then it and enemies next to it take [dmg:{1.0}].',
       steps: [
         {
           target: {

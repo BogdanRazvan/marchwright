@@ -76,7 +76,7 @@ export default defineCharacter({
       id: 'both_barrels_thunder',
       name: 'Dragon Barrels',
       description:
-        'Blasts his target and enemies next to it for [dmg:{0.0}] and [burn:{0.2.stacks} burns of {0.2}/s]. Pushes them back {0.1} cell; any that cannot move are [stun:stunned {0.1.stunIfBlocked}s].',
+        'Blasts his target and enemies next to it for [dmg:{0.0}] and [burn:{0.2.perSec}] for [time:{0.2.durationSec}s]. Pushes them back {0.1} cell; any that cannot move are [stun:stunned {0.1.stunIfBlocked}s].',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },

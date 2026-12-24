@@ -99,7 +99,7 @@ export default defineCharacter({
       id: 'bramble_rending_cut_2',
       name: 'Rending Cut',
       description:
-        'Cuts her target for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health. It bleeds for {0.1.dps} a second for [time:{0.1.durationSec}s].',
+        'Cuts her target for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health, and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

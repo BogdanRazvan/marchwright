@@ -83,7 +83,7 @@ export default defineCharacter({
       id: 'yari_drive',
       name: 'Yari Drive',
       description:
-        'Deals [dmg:{0.0} damage], makes his target [dmg:bleed for {0.1} damage/s] and steps back to {0.2} cells away. If it was attacking an ally, it picks a new target.',
+        'Deals [dmg:{0.0} damage] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s] to his target, then steps back to {0.2} cells away. If it was attacking an ally, it picks a new target.',
       steps: [
         {
           target: { kind: 'currentTarget' },

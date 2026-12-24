@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'poison_cloud',
       name: 'Poison Cloud',
       description:
-        '[poison:Poisons] his target and enemies next to it for [poison:{0.0} damage/s] for [time:{0.0.durationSec}s]. The poison also slows them slightly.',
+        'Gives his target and enemies next to it [poison:{0.0.perSec}] for [time:{0.0.durationSec}s]. The poison also slows them slightly.',
       steps: [
         {
           target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },

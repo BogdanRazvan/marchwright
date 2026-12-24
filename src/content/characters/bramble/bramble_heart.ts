@@ -150,7 +150,7 @@ export default defineCharacter({
       name: 'The Thicket',
       role: 'The hedge bites whatever walks close.',
       description:
-        'Every [time:{0.intervalSec}s] enemies next to him take [dmg:{0.0.0}] and bleed for {0.0.1.dps} a second for [time:{0.0.1.durationSec}s].',
+        'Every [time:{0.intervalSec}s] enemies next to him take [dmg:{0.0.0}] and [bleed:{0.0.1.perSec}] for [time:{0.0.1.durationSec}s].',
       triggers: [
         {
           trigger: 'onInterval',

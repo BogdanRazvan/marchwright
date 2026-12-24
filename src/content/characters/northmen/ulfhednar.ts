@@ -87,7 +87,7 @@ export default defineCharacter({
       id: 'hurled_axes_storm',
       name: 'Hurled Axe',
       description:
-        'Hurls axes at the farthest enemy, the nearest ranged enemy and a random enemy, each for [dmg:{0.0} damage] and [frost:frost ({0.1} damage/s)] for [time:{0.1.durationSec}s].',
+        'Hurls axes at the farthest enemy, the nearest ranged enemy and a random enemy, each for [dmg:{0.0} damage] and [frost:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },

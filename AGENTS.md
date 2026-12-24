@@ -76,6 +76,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   classes in `src/ui/styles.css`; no dark panels, black shadows or gold buttons.
 - Tooltip numbers come from tokens like `{0.0}` that resolve against the data; never type a number
   into a description by hand.
+- Ailment damage reads one way everywhere: `[frost:{0.1.perSec}] for [time:{0.1.durationSec}s]` gives "40 frost/s for 3s"
+  (`burn`, `poison` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
 - Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,
   spec 0078) and the `misses` in `docs/playtest/match-model.json`. After a balance change, run
   `npm run match-model`: the even-match bank only keeps matches measured on the current balance.

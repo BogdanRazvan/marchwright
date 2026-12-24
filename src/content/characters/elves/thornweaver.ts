@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'strangleroot',
       name: 'Strangleroot',
       description:
-        '[stun:Entangles his target for {0.0}s]: it cannot move. Adds [poison:{0.2.stacks} poison stacks], each dealing {0.2} damage a second for [time:{0.2.durationSec}s].',
+        '[stun:Entangles his target for {0.0}s]: it cannot move. Adds [poison:{0.2.perSec}] for [time:{0.2.durationSec}s].',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -96,7 +96,7 @@ export default defineCharacter({
       name: 'Venom Thorns',
       role: 'Held prey drinks the poison faster.',
       description:
-        'Attacks add [poison:{0.0.0.stacks} poison stack] of {0.0.0} damage a second for [time:{0.0.0.durationSec}s], and [poison:{1.0.0.stacks} more] on an entangled enemy.',
+        'Attacks add [poison:{0.0.0.perSec}] for [time:{0.0.0.durationSec}s], plus [poison:{1.0.0.perSec}] on an entangled enemy.',
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -82,7 +82,7 @@ export default defineCharacter({
       id: 'hurled_axe',
       name: 'Hurled Axe',
       description:
-        'Hurls an axe at the farthest enemy for [dmg:{0.0} damage] and [frost:frost ({0.1} damage/s)] for [time:{0.1.durationSec}s].',
+        'Hurls an axe at the farthest enemy for [dmg:{0.0} damage] and [frost:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'farthest', team: 'enemies' },

@@ -26,34 +26,57 @@ const skills = units.flatMap((u) => {
   return out;
 });
 
-/** Every damaging ailment inside a skill (steps, runes, bombs, summons' bursts): its numbers at the unit's stars. */
-const ailmentsIn = (v: unknown, level: number): { element: string; per: number; total: number }[] => {
+/** Every damaging ailment inside a text's data (steps, runes, buffs): "40 frost/s" at the unit's stars, all stacks. */
+const perSecIn = (v: unknown, level: number): string[] => {
   if (typeof v !== 'object' || v === null) return [];
-  const own: { element: string; per: number; total: number }[] = [];
+  const own: string[] = [];
   if ('type' in v && v.type === 'ailment') {
     const e = v as Extract<Effect, { type: 'ailment' }>;
-    const per = atLevel(e.dps.flat ?? e.dps.pct?.value ?? 0, level);
-    if (per > 0) own.push({ element: e.element, per, total: per * atLevel(e.stacks ?? 1, level) });
+    const total = atLevel(e.dps.flat ?? e.dps.pct?.value ?? 0, level) * atLevel(e.stacks ?? 1, level);
+    const word = e.element === 'fire' ? 'burn' : e.element;
+    if (total > 0) own.push(`[${word}:${total}${e.dps.pct ? '%' : ''} ${word}/s]`);
   }
-  return [...own, ...Object.values(v).flatMap((x) => ailmentsIn(x, level))];
+  return [...own, ...Object.values(v).flatMap((x) => perSecIn(x, level))];
 };
 
-describe('skill text', () => {
-  it('says the damage of every burn, frost, poison and bleed, not only its stacks', () => {
+/** Any other way to say an ailment's damage. Healing over time ("20 health/s") is not one. */
+const OTHER_WORDING =
+  /damage\/s|(damage|bleeds?|burns?|poison|frost|\d%?\]?) (a|per) second|\b(burns|bleeds|stacks?) of|\bbleeds? for|\d%?\/s/;
+
+describe('ailment damage', () => {
+  it('reads the same on every skill and passive: "40 frost/s", marked, with all its stacks', () => {
     for (const u of units) {
       const a = contentDb.abilities[u.ability]!;
       for (const s of [a, ...(u.passive ? [u.passive] : [])]) {
-        const line = plainSkill(skills.find((k) => k.who === `${u.id} ${s.id}`)!.line);
-        const numbers = (line.match(/\d+(\.\d+)?/g) ?? []).map(Number);
-        for (const x of ailmentsIn(s, u.stars))
-          expect(
-            numbers.includes(x.per) || numbers.includes(x.total),
-            `${u.id} ${s.id}: ${x.element} of ${x.per} a stack, ${x.total} in all, is missing from "${line}"`,
-          ).toBe(true);
+        const { line } = skills.find((k) => k.who === `${u.id} ${s.id}`)!;
+        for (const text of perSecIn(s, u.stars)) expect(line, `${u.id} ${s.id}`).toContain(text);
       }
     }
   });
 
+  it('has no second wording on any skill, faction or item', () => {
+    const lv = { level: 1, ailments: config.ailments };
+    const lines = [
+      ...skills,
+      ...Object.entries(contentDb.traits).flatMap(([who, t]) =>
+        t.thresholds.map((th) => ({ who, line: render(th.description, th, 'triggers', lv) })),
+      ),
+      ...Object.entries(contentDb.items).map(([who, i]) => ({
+        who,
+        line: render(i.description, i, 'triggers', lv),
+      })),
+    ];
+    for (const s of lines) expect(s.line, s.who).not.toMatch(OTHER_WORDING);
+  });
+
+  it('says what a share is of', () => {
+    for (const s of skills)
+      if (/\d% (burn|frost|poison|bleed)\/s/.test(s.line))
+        expect(s.line, s.who).toContain('of attack damage');
+  });
+});
+
+describe('skill text', () => {
   it('never says a negative number of "less"', () => {
     for (const s of skills) expect(plainSkill(s.line), s.who).not.toMatch(/-\d[\d.]*% less/);
     expect(skills.find((s) => s.who === 'barrow_wight chill_touch')?.line).toContain('30% less damage');

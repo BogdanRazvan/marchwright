@@ -162,7 +162,7 @@ export default defineCharacter({
       name: 'Burning Glass',
       role: 'Light that burns.',
       description:
-        'Every {0.everyN}rd hit adds a [burn:burn] of {0.0.0} a second for [time:{0.0.0.durationSec}s].',
+        'Every {0.everyN}rd hit adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onAttackHit',

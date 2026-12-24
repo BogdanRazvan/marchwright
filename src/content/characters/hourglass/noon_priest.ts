@@ -97,7 +97,7 @@ export default defineCharacter({
       id: 'noon_ray_noon_priest',
       name: 'Noon Ray',
       description:
-        'A beam hits his target and enemies up to {1.target.beyond} cells behind it for [magic:{0.0}]. Each [burn:burns for {0.1}] a second for [time:{0.1.durationSec}s].',
+        'A beam hits his target and enemies up to {1.target.beyond} cells behind it for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: {

@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'fire_talisman',
       name: 'Fire Talisman',
       description:
-        'Deals [magic:{0.0} magic damage] to his target and sets it on [burn:fire for {0.1} damage/s] for [time:{0.1.durationSec}s]. The enemy nearest to it catches the same fire.',
+        'Deals [magic:{0.0} magic damage] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s] to his target. The enemy nearest to it catches the same burn.',
       steps: [
         { target: { kind: 'currentTarget' }, effects: [hit('magic', 120), fire(35)] },
         {

@@ -80,7 +80,7 @@ export default defineCharacter({
       id: 'cleaving_arc',
       name: 'Cleaving Arc',
       description:
-        'Strikes his target for [dmg:{1.0} damage] and pushes it back {1.2} cell. Up to {0.target.max} enemies next to it take [dmg:{0.0}]. All [dmg:bleed for {1.1} damage/s] for [time:{1.1.durationSec}s].',
+        'Strikes his target for [dmg:{1.0} damage] and pushes it back {1.2} cell. Up to {0.target.max} enemies next to it take [dmg:{0.0} damage]. All get [bleed:{1.1.perSec}] for [time:{1.1.durationSec}s].',
       steps: [
         {
           target: {
