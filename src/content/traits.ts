@@ -209,18 +209,18 @@ export const traits: Record<string, TraitDef> = {
       }),
     ],
   },
-  // The Elves hunt as a pack: their attacks mark prey and the whole team brings it down.
+  // The Amberwood (`elves`) hunts as a pack: their attacks mark prey and the whole team brings it down.
   elves: {
     id: 'elves',
     kind: 'faction',
-    name: 'Elves',
+    name: 'The Amberwood',
     blurb: 'They choose one prey, and the whole pack brings it down.',
     thresholds: [
       tier({
         count: 2,
         appliesTo: 'allAllies',
         description:
-          'Elven attacks mark prey for {memberTriggers.0.steps.0.effects.0.buff.durationSec}s. Your attacks on prey deal {0.0.0} extra.',
+          'Amberwood attacks mark prey for {memberTriggers.0.steps.0.effects.0.buff.durationSec}s. Your attacks on prey deal {0.0.0} extra.',
         triggers: [
           {
             trigger: 'onAttackHit',
@@ -255,7 +255,7 @@ export const traits: Record<string, TraitDef> = {
         count: 4,
         appliesTo: 'allAllies',
         description:
-          'Elven attacks mark prey for {memberTriggers.0.steps.0.effects.0.buff.durationSec}s. Your attacks on prey deal {0.0.0} extra.',
+          'Amberwood attacks mark prey for {memberTriggers.0.steps.0.effects.0.buff.durationSec}s. Your attacks on prey deal {0.0.0} extra.',
         triggers: [
           {
             trigger: 'onAttackHit',

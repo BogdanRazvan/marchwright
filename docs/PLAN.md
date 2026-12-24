@@ -5272,3 +5272,8 @@ Your ask: Oakheart still had the old drawing, and the Bramble Pact and the Elves
 so the Elves now wear amber and russet leaf over pale birch leather, and the Bramble Pact keeps the green. Oakheart, Elder Oak,
 World Tree and the Oak Sapling are redrawn from joints: a windblown young oak, a black one with an owl and a beard of lichen, a
 white one under a golden dome with a light in its heart. Looks only, so no balance change.
+
+## Change: the Elves are now The Amberwood (2026-12-24)
+
+Your pick, to go with their autumn look. Only the text players see changed; the id, the files and older entries here keep
+`elves`, so saved runs and saved fights still load.
