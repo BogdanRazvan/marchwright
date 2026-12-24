@@ -52,7 +52,7 @@ export default defineCharacter({
       id: 'pinning_bolt',
       name: 'Pinning Bolt',
       description:
-        "Fires a bolt to the board's edge for [dmg:{0.0} damage] to every enemy in its path. The nearest one is [stun:rooted for {1.0}s] and cannot move.",
+        "Fires a bolt through its target to the board's edge for [dmg:{0.0} damage] to every enemy in its path. The nearest one [stun:cannot move for {1.0}s].",
       steps: [
         {
           target: { kind: 'line', team: 'enemies' },

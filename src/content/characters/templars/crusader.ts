@@ -110,7 +110,8 @@ export default defineCharacter({
       id: 'unbroken',
       name: 'Unbroken',
       role: 'Shrugs off the opening blows, then cleaves.',
-      description: 'Blocks the [shield:first {0.0.0} attacks] against him each fight.',
+      description:
+        'Each fight, [shield:blocks the first {0.0.0} basic attacks] against him and takes no damage from them. Skills still hurt him.',
       triggers: [
         {
           trigger: 'onBattleStart',

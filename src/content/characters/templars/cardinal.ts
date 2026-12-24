@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'benediction',
       name: 'Benediction',
       description:
-        "[heal:Heals {0.0}], split between up to {0.target.max} allies in the most hurt ally's row. They gain [buff:+{0.1.buff.stats.flat.armor} armor and +{0.1.buff.stats.flat.magicResist} magic resist] for [time:{0.1}s].",
+        "Heals up to {0.target.max} allies in the most hurt ally's row, splitting [heal:{0.0} health] evenly. They gain [buff:+{0.1.buff.stats.flat.armor} armor and +{0.1.buff.stats.flat.magicResist} magic resist] for [time:{0.1}s].",
       steps: [
         {
           target: { kind: 'row', team: 'allies', maxDistance: 6, max: 3 },
@@ -103,7 +103,7 @@ export default defineCharacter({
       name: 'Shepherd',
       role: 'Never strikes: every attack mends the front line.',
       description:
-        'His attacks [heal:heal an ally] in range instead of hitting enemies. He heals hurt melee allies first.',
+        'His attacks never hit enemies. They [heal:heal an ally] in range instead, hurt melee allies first.',
     },
   },
   upgrade: [],

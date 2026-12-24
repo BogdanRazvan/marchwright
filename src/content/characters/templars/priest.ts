@@ -78,7 +78,7 @@ export default defineCharacter({
       id: 'holy_medicine',
       name: 'Medicine',
       description:
-        'Heals the most hurt ally within {0.target.maxDistance} cells for [heal:{0.0} health], then for another [heal:{0.1} health/s] for [time:{0.1.durationSec}s].',
+        'Heals the most hurt ally within {0.target.maxDistance} cells for [heal:{0.0} health], plus [heal:{0.1} health/s] for [time:{0.1.durationSec}s].',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', maxDistance: 5 },

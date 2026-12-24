@@ -98,7 +98,7 @@ export default defineCharacter({
       name: 'Sworn Duel',
       role: 'Locks one foe in a duel and ignores the rest.',
       description:
-        'His attacks [stun:taunt] the enemy they hit for [time:{0.0.0}s], forcing it to attack him. He takes only [shield:55% damage] from anyone but his target.',
+        'His attacks [stun:taunt] the enemy they hit for [time:{0.0.0}s], forcing it to attack him. He takes [shield:45% less damage] from everyone but his target.',
       triggers: [
         {
           trigger: 'onAttackHit',

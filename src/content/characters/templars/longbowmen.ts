@@ -91,7 +91,7 @@ export default defineCharacter({
       name: 'Long Draw',
       role: 'Picks off the back line from across the field; weak up close.',
       description:
-        'Shoots the farthest enemy in range. He deals [dmg:{stats.flat.damagePerCell}% more damage] per cell of distance, but {-stats.flat.adjacentDamageBonus}% less to enemies next to him.',
+        'Shoots the farthest enemy in range. His attacks deal [dmg:{stats.flat.damagePerCell}% more damage] for each cell of distance, but {-stats.flat.adjacentDamageBonus}% less to enemies next to him.',
       stats: {
         flat: {
           damagePerCell: 5,

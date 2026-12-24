@@ -114,13 +114,15 @@ export const traits: Record<string, TraitDef> = {
       tier({
         count: 2,
         appliesTo: 'allAllies',
-        description: 'Your units gain {stats.flat.armor} armor and {stats.flat.magicResist} magic resist.',
+        description:
+          'All your units, not only Templars, gain [buff:+{stats.flat.armor} armor and +{stats.flat.magicResist} magic resist].',
         stats: { flat: { armor: 23, magicResist: 17 } },
       }),
       tier({
         count: 4,
         appliesTo: 'allAllies',
-        description: 'Your units gain {stats.flat.armor} armor and {stats.flat.magicResist} magic resist.',
+        description:
+          'All your units, not only Templars, gain [buff:+{stats.flat.armor} armor and +{stats.flat.magicResist} magic resist].',
         stats: { flat: { armor: 45, magicResist: 35 } },
       }),
     ],

@@ -106,6 +106,16 @@ describe('skill text', () => {
     for (const s of skills) expect(s.raw, s.who).not.toMatch(/\[frost:[^\]]*\.stats\./);
   });
 
+  it('matches the numbers a passive takes from its unit stats', () => {
+    const pierce = contentDb.units.crossbowmen!;
+    expect(pierce.passive?.description).toContain(
+      `${(pierce.stats.armorPen ?? 0) * 100}% of the target's armor`,
+    );
+    const duel = contentDb.units.knight_brother!;
+    const less = Math.round((1 - (duel.stats.damageTakenFromOthers ?? 1)) * 100);
+    expect(duel.passive?.description).toContain(`${less}% less damage`);
+  });
+
   it('every line is short, fully resolved, with known keyword kinds', () => {
     for (const s of skills) {
       expect(s.line, s.who).not.toMatch(/[{}]/);

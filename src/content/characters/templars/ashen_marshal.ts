@@ -80,7 +80,7 @@ export default defineCharacter({
       id: 'cinderfall',
       name: 'Cinderfall',
       description:
-        'Burns his target and enemies within {0.target.radius} cells of it for [magic:{0.0} magic damage] and [stun:stuns them for {0.1}s].',
+        'Engulfs his target and enemies within {0.target.radius} cells of it in flames for [magic:{0.0} magic damage] and [stun:stuns them for {0.1}s].',
       steps: [
         {
           target: {

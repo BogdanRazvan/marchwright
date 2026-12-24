@@ -52,7 +52,7 @@ export default defineCharacter({
       id: 'scatter_shot',
       name: 'Scatter Shot',
       description:
-        'Hurls {0.target.count} stones at random enemies in range for [dmg:{0.0} damage] each. If there are too few enemies, some are hit more than once.',
+        'Hurls {0.target.count} stones at random enemies in range for [dmg:{0.0} damage] each. If fewer than {0.target.count} are in range, some are hit more than once.',
       steps: [
         {
           target: { kind: 'random', team: 'enemies', count: 3, reachable: true, fill: true },

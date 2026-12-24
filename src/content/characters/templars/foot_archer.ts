@@ -118,7 +118,7 @@ export default defineCharacter({
       name: 'Stand Off',
       role: "Keeps blades at arm's length.",
       description:
-        'The first melee enemy to hurt him each fight is [stun:stunned for {0.0.0}s], thrown back as far as it can go and given [frost:{0.0.2.stacks} frost stacks].',
+        'The first melee enemy to hurt him each fight is [stun:stunned {0.0.0}s], thrown back as far as it can go and given [frost:{0.0.2.stacks} frost stacks], each slowing it {ailment.frost.perStack.moveSpeed}% for [time:{0.0.2.durationSec}s].',
       triggers: [
         {
           trigger: 'onDamaged',

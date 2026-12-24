@@ -95,7 +95,7 @@ export default defineCharacter({
       name: "Martyr's Oath",
       role: 'Takes part of every blow aimed at the allies beside him.',
       description:
-        'Takes [shield:{oath.share%}] of the damage to allies next to him. Once a fight, at {oath.lastStand.atPct%} health, he is [shield:untouchable for {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of what he took.',
+        'Takes [shield:{oath.share%} of damage] to non-summoned allies next to him. Once a fight, at {oath.lastStand.atPct%} health, becomes [shield:untouchable for {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of what he took.',
       oath: {
         share: 0.2,
         radius: 1,

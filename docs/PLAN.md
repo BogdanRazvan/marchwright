@@ -5221,3 +5221,10 @@ Your ask: "frost (20 damage/s)" and "40 frost/s" said the same thing in two ways
 says "40 frost/s for 3s", and the same for burn, poison and bleed, with all the stacks a hit adds counted together (2 burns of
 40 is "80 burn/s"). A share reads "20% burn/s", of attack damage. Bleed has its own mark and colour, and the skill tag
 says "burn", not "fire". One token (`perSec`) writes it, and a test fails on any other wording. Words only, so no balance change.
+
+## Change: Templar texts reworded (2026-12-24)
+
+Your ask: make the Templars' texts clear. Every skill, passive and faction bonus was checked against what the code does. New facts
+in the texts: Martyr's Oath does not cover summoned allies, Unbroken blocks basic attacks but not skills, the Foot Archer's
+frost says how much it slows, and the faction bonus says it is for all your units. The Knight Brother now reads "45% less
+damage" instead of "only 55% damage". Words only, so no balance change.

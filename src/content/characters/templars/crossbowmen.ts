@@ -80,7 +80,7 @@ export default defineCharacter({
       id: 'piercing_bolt',
       name: 'Piercing Bolt',
       description:
-        'Shoots his target for [dmg:{0.0} damage], ignoring armor, and pushes it {0.1} cell back. If it cannot move, it is [stun:stunned for {0.1.stunIfBlocked}s] instead.',
+        'Shoots his target for [dmg:{0.0} damage], ignoring armor, and pushes it back {0.1} cell. If there is no room behind it, it is [stun:stunned for {0.1.stunIfBlocked}s] instead.',
       steps: [
         {
           target: { kind: 'currentTarget' },
