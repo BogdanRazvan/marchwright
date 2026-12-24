@@ -1,37 +1,11 @@
-/** Thornweaver (elves): dark hair under a wreath of leaves, a long pointed ear, a leaf green robe with bark brown sleeves and a staff. */
-import { humanoid } from '../kit/humanoid';
+import { elven } from '../kit/elven';
 
-export const thornweaver = humanoid({
+/** A narrow robe with a root climbing it, a staff that is a curled fern. */
+export const thornweaver = elven({
   unit: 'thornweaver',
-  build: 'robe',
-  weapon: 'staff',
-  style: 'spell',
-  head: `
-    .....e...e..e..
-    ....feefeefee..
-    kk.hfffffffffe.
-    .kkkhhhhhhhhhh.
-    ..klkkikllllll.
-    ...klkkllmmll..
-    ....kkkllllolol
-    ....hkkllllllll
-    ...hhikllllll..
-    ...hhikllmml...
-    ...hhi.kllll...
-    ...ihi.........
-    ...hh..........
-    ....i..........
-  `,
-  headAt: [-2, 0],
-  colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'leather',
-    garb: 'sylvan',
-    trim: 'sylvan',
-    skin: 'skinTan',
-    hair: 'hairBrown',
-    headwear: 'sylvan',
-    heapHead: 'hairBrown',
-  },
+  body: 'weaver',
+  wild: 1,
+  weapon: 'fernstaff',
+  face: 'lord',
+  colours: { skin: 'skinTan', hair: 'hairBrown', garb: 'umber', legs: 'umber', light: 'gold' },
 });

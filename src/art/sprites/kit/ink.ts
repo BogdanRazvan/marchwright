@@ -104,6 +104,23 @@ export class Ink {
     }
   }
 
+  /** A pointed leaf from its stalk to its tip, a rib down the middle. */
+  leaf(a: Pt, b: Pt, wide: number, [lit, body, dark]: Tones): void {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    for (let t = 0; t <= len; t += 0.4) {
+      const w = Math.sin(Math.min(1, (t / len) * 1.15 + 0.12) * Math.PI) * wide;
+      for (let s = -w; s <= w; s += 0.4) {
+        const up = (ux * s < 0 ? 1 : ux * s > 0 ? -1 : 0) + (uy * s > 0 ? 0.5 : 0);
+        this.set(
+          a[0] + ux * t - uy * s,
+          a[1] + uy * t + ux * s,
+          Math.abs(s) < 0.4 ? dark : up > 0 ? lit : body,
+        );
+      }
+    }
+  }
+
   /** Hanging cloth in folds, its hem torn to rags. */
   cloth(c: Cloth): void {
     const seed = c.seed ?? 0;

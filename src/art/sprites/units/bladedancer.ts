@@ -1,40 +1,11 @@
-/** Bladedancer (elves): long silver hair under a leaf green circlet, a pointed ear, leaf green leathers, two swords. */
-import { humanoid } from '../kit/humanoid';
+import { elven } from '../kit/elven';
 
-export const bladedancer = humanoid({
+/** On her toes, two slim swords, silk from her belt. */
+export const bladedancer = elven({
   unit: 'bladedancer',
-  build: 'light',
-  weapon: 'sword',
-  offhand: 'sword',
-  style: 'melee',
-  head: `
-    ......hhhhh....
-    ....hhhhhhhhh..
-    ...hhhhhhhhhhi.
-    kkheeeeeeeeeef.
-    .kkkiihklllhll.
-    hhklkkihllllll.
-    hhhklkkkllmmll.
-    hhhikkkllllolol
-    hhhihkkllllllll
-    hhhi.kllllll...
-    .hhi.kkllmml...
-    hhhi...kkllll..
-    .hhi...........
-    hhi............
-    .hhi...........
-    ..h............
-  `,
-  headAt: [-2, 2],
-  colours: {
-    armour: 'sylvan',
-    legs: 'sylvan',
-    feet: 'leather',
-    garb: 'linen',
-    trim: 'gold',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    headwear: 'sylvan',
-    heapHead: 'hairGrey',
-  },
+  body: 'dancer',
+  wild: 1,
+  weapon: 'leafblade',
+  face: 'dancer',
+  colours: { skin: 'skinTan', hair: 'hairDark', garb: 'sylvan', legs: 'cloth', light: 'gold' },
 });

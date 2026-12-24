@@ -34,7 +34,7 @@ import { bladedancer } from './units/bladedancer';
 import { oakheart } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
 import { blackCat } from './units/black_cat';
-import { direBoar, elderOak, greatStag, oakSapling, tuskedBoar, worldTree } from './units/elf_beasts';
+import { direBoar, elderOak, oakSapling, tuskedBoar, worldTree } from './units/elf_beasts';
 import {
   beastcaller,
   briarmage,
@@ -46,6 +46,7 @@ import {
   stormbow,
   swordsinger,
   thornking,
+  greatStag,
 } from './units/elf_evolutions';
 import { thornweaver } from './units/thornweaver';
 import {

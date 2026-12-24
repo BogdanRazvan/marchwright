@@ -5259,3 +5259,9 @@ stars. New weapons: naginata, moon spade, war fan, whisk, great brush and more. 
 Your ask: improve the Bramble Pact. All 18 are redrawn from joints with one body to a line (imp, dryad, crone, stalker, lord,
 hedge). The briar grows with the stars: in bud, all thorns, in full bloom. The neon colours became hedge green, bark and roses, the
 silhouette piece is a garland of briar roses, and every unit now wears its side's colour. Looks only, so no balance change.
+
+## Change: the Elves have their own bodies (spec 0144, 2026-12-24)
+
+Your ask: improve the Elves. The 15 people and the Great Stag are redrawn from joints with one body to a line (archer, ranger,
+dancer, weaver, hunter). The wild answers with each star: storm arrows, a ghost wolf, the full moon, roots with jaws, great
+antlers. The oaks and boars keep their drawings. Looks only, so no balance change.

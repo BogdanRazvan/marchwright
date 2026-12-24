@@ -222,23 +222,6 @@ class Drawer {
     }
   }
 
-  /** A pointed leaf from its stalk to its tip, a rib down the middle. */
-  private leaf(ink: Ink, a: Pt, b: Pt, wide: number, [lit, body, dark]: Tones): void {
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
-    for (let t = 0; t <= len; t += 0.4) {
-      const w = Math.sin(Math.min(1, (t / len) * 1.15 + 0.12) * Math.PI) * wide;
-      for (let s = -w; s <= w; s += 0.4) {
-        const up = (ux * s < 0 ? 1 : ux * s > 0 ? -1 : 0) + (uy * s > 0 ? 0.5 : 0);
-        ink.set(
-          a[0] + ux * t - uy * s,
-          a[1] + uy * t + ux * s,
-          Math.abs(s) < 0.4 ? dark : up > 0 ? lit : body,
-        );
-      }
-    }
-  }
-
   /** A rose, its petals wound about each other. */
   private rose(ink: Ink, x: number, y: number, r: number, t: Tones = ROSE): void {
     for (let v = -r - 1; v <= r + 1; v++)
@@ -298,8 +281,7 @@ class Drawer {
       for (let i = 0; i < count; i++) {
         const f = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
         const sway = Math.sin(wave + i * 0.8) * 0.9 - flow * 1.6;
-        this.leaf(
-          ink,
+        ink.leaf(
           [m[0] + f * half * 0.8, m[1] - 1],
           [m[0] + f * (half + spread) + sway, m[1] + long - Math.abs(f) * long * 0.22 - (back ? 0 : 1.5)],
           Math.max(1.8, ((half + spread) / count) * 1.5),
@@ -336,8 +318,8 @@ class Drawer {
     if (k.body !== 'hedge') {
       const face = BRAMBLE_FACES[k.face];
       const y = 38 - face.length;
-      this.leaf(ink, [38, 30], [47, 25], 2, HAIR);
-      this.leaf(ink, [38, 33], [48, 33], 2.2, HAIR);
+      ink.leaf([38, 30], [47, 25], 2, HAIR);
+      ink.leaf([38, 33], [48, 33], 2.2, HAIR);
       ink.stamp(face, 29, y);
     } else ink.stamp(['oooooooo', 'ocooooco', 'oocooco.'], 26, 31);
     if (k.bloom === 1) this.rose(ink, 16, 38 - h * 1.5, 2);
@@ -478,8 +460,7 @@ class Drawer {
         for (const [i, a] of [-2.7, -2.25, -1.8, -1.35].entries()) {
           const len = 24 - i * 1.5;
           const w = a - flow * 0.06 + Math.sin(wave + i) * 0.05;
-          this.leaf(
-            under,
+          under.leaf(
             [cx - 2, cy + 1],
             [cx - 2 + Math.sin(w) * len, cy + 1 - Math.cos(w) * len],
             4.6,
@@ -488,8 +469,7 @@ class Drawer {
         }
       for (let i = 0; i < 4 + bloom; i++) {
         const l = 13 + bloom * 3 - i * 1.7;
-        this.leaf(
-          under,
+        under.leaf(
           [mid[0] - 2 - i * 0.6, mid[1] - 3 + i],
           [mid[0] - 6 - i * 1.3 - flow * 2 + sway(1), mid[1] + l],
           1.9,
@@ -698,7 +678,7 @@ class Drawer {
         const t = lord ? (far ? FAR_GARB : GARB) : far ? FAR_LEAF : LEAF;
         ink.limb(from, elbow, 2.7, t);
         ink.limb(elbow, wrist, 2.5, t);
-        this.leaf(ink, cuff, [wrist[0] - 1 - flow + sway(0.6), wrist[1] + 9 + bloom], 3, t);
+        ink.leaf(cuff, [wrist[0] - 1 - flow + sway(0.6), wrist[1] + 9 + bloom], 3, t);
         ink.limb([wrist[0], wrist[1] - 2], [wrist[0], wrist[1] + 2.4], 0.7, far ? FAR_PETAL : PETAL);
         return;
       }
@@ -736,7 +716,7 @@ class Drawer {
         for (const s of [-1, 1]) {
           const q: Pt = [to[0] + Math.sin(a) * 15 * s, to[1] - Math.cos(a) * 15 * s];
           if (bloom === 3) this.flower(ink, q[0], q[1], 3);
-          else this.leaf(ink, q, [q[0] + 5, q[1] - s * 3], 1.7, LEAF);
+          else ink.leaf(q, [q[0] + 5, q[1] - s * 3], 1.7, LEAF);
         }
       }
     };
@@ -789,13 +769,7 @@ class Drawer {
         under.limb(from, knee, imp ? 3 : dryad ? 2.3 : 2.5, t);
         under.limb(knee, foot, imp ? 2.4 : 1.7, t);
         if (dryad)
-          this.leaf(
-            under,
-            [foot[0] - 0.5, foot[1] + 1],
-            [knee[0] + 0.5, knee[1] + 1],
-            2,
-            far ? FAR_LEAF : LEAF,
-          );
+          under.leaf([foot[0] - 0.5, foot[1] + 1], [knee[0] + 0.5, knee[1] + 1], 2, far ? FAR_LEAF : LEAF);
         if (stalker)
           under.limb(
             [knee[0], knee[1]],
@@ -871,13 +845,7 @@ class Drawer {
           for (let i = 0; i < n; i++) {
             const x = lerp(l + 1, r - 1, i / (n - 1));
             const y = lerp(hip[1], FLOOR - 1, t);
-            this.leaf(
-              under,
-              [x, y - 7],
-              [x + (i - n / 2) * 0.4, y + 0.5],
-              1.9,
-              i > n * 0.55 ? FAR_LEAF : LEAF,
-            );
+            under.leaf([x, y - 7], [x + (i - n / 2) * 0.4, y + 0.5], 1.9, i > n * 0.55 ? FAR_LEAF : LEAF);
           }
         }
       }
@@ -981,8 +949,7 @@ class Drawer {
     raise(2, (ink) => {
       // Ears and hair behind the face, the face, then what grows on it.
       const ear = (side: 1 | -1, len: number, up: number, t: Tones): void =>
-        this.leaf(
-          ink,
+        ink.leaf(
           [mid[0] + side * 4.6, mid[1] + 1],
           [mid[0] + side * len, mid[1] - up + sway(0.3)],
           imp ? 2.8 : 1.7,
@@ -1031,18 +998,17 @@ class Drawer {
           for (const x of [-3, 0, 3])
             ink.limb([sx + x, sy - 3], [sx + x * 1.4 - 1, sy - 6 - bloom * 0.5], 0.7, THORN);
         }
-      } else if (stalker) this.leaf(ink, [sx + 4, sy - 2], [sx - 4 - bloom, sy + 5], 3.2, TEAM);
+      } else if (stalker) ink.leaf([sx + 4, sy - 2], [sx - 4 - bloom, sy + 5], 3.2, TEAM);
       else if (lord || crone) {
         // A mantle of leaves.
         for (const x of [3, 0, -3])
-          this.leaf(
-            ink,
+          ink.leaf(
             [sx + x + 1, sy - 2],
             [sx + x - 2, sy + 6],
             2,
             crone ? (HAIR.map((_, i) => LEAF[i]) as unknown as Tones) : LEAF,
           );
-      } else this.leaf(ink, [sx + 2, sy - 1], [sx - 3, sy + 4], 2, bloom === 3 ? PETAL : LEAF);
+      } else ink.leaf([sx + 2, sy - 1], [sx - 3, sy + 4], 2, bloom === 3 ? PETAL : LEAF);
     });
 
     if (bloom === 3 && !imp)
@@ -1095,14 +1061,13 @@ class Drawer {
       ink.limb([x - 6, y - 3], [x - 6, y + 5], 1.2, HAIR);
       if (bloom === 1) {
         // A bud closed over her head, its leaves folded back.
-        this.leaf(ink, [x, y - 2], [x - 1, y - 16], 5.4, PETAL);
+        ink.leaf([x, y - 2], [x - 1, y - 16], 5.4, PETAL);
         for (const s of [-1, 1])
-          this.leaf(ink, [x + s * 6, y - 2], [x + s * 3, y - 11], 2.4, s < 0 ? LEAF : FAR_LEAF);
+          ink.leaf([x + s * 6, y - 2], [x + s * 3, y - 11], 2.4, s < 0 ? LEAF : FAR_LEAF);
       } else if (bloom === 2) {
         // Half open: petals flung up like a jester's cap.
         for (const [i, a] of [-1.25, 1.2, -0.65, 0.6, 0].entries())
-          this.leaf(
-            ink,
+          ink.leaf(
             [x + a * 3, y - 3],
             [x + Math.sin(a) * 14, y - 4 - Math.cos(a) * 11],
             2.9,
@@ -1117,8 +1082,7 @@ class Drawer {
             const a = (i / 9) * Math.PI * 2 + (back ? 0.35 : 0) - Math.PI / 2;
             const [px, py] = [Math.cos(a) * (back ? 16.5 : 15), Math.sin(a) * (back ? 8.4 : 6.6)];
             // The petals over her brow droop less, to leave the face clear.
-            this.leaf(
-              ink,
+            ink.leaf(
               [c[0] + px * 0.2, c[1] + py * 0.2],
               [c[0] + px, c[1] + py * (py > 0 ? 0.45 : 1)],
               2.5,
@@ -1161,12 +1125,12 @@ class Drawer {
       if (bloom === 1) {
         ink.blob(x - 1, y - 4, 7.4, 4.4, LEAF);
         ink.limb([x - 7, y - 2], [x - 6, y + 6], 1.7, LEAF);
-        this.leaf(ink, [x - 1, y - 5], [x - 13, y - 9], 3.4, LEAF);
+        ink.leaf([x - 1, y - 5], [x - 13, y - 9], 3.4, LEAF);
       } else {
         for (let i = 0; i < 7; i++) {
           const a = -1.75 + i * 0.36;
           const len = (bloom === 2 ? 11 : 9) + (i % 2) * 2;
-          this.leaf(ink, [x - 2, y - 2], [x - 2 + Math.sin(a) * len, y - 2 - Math.cos(a) * len], 1.8, HAIR);
+          ink.leaf([x - 2, y - 2], [x - 2 + Math.sin(a) * len, y - 2 - Math.cos(a) * len], 1.8, HAIR);
         }
         if (bloom === 3)
           for (const s of [-1, 1]) {
@@ -1202,7 +1166,7 @@ class Drawer {
         );
         if (grown) ink.limb([x + s * 11, y - 13], [x + s * 17, y - 15], 0.8, t);
         if (grown) this.flower(ink, x + s * 9.5, y - 9.6, 3, PETAL);
-        else this.leaf(ink, c, [c[0] + s * 4, c[1] + 1], 1.4, LEAF);
+        else ink.leaf(c, [c[0] + s * 4, c[1] + 1], 1.4, LEAF);
       }
       ink.limb([x - 6, y - 4], [x + 6, y - 4], 0.9, LEAF);
     } else {
@@ -1211,13 +1175,7 @@ class Drawer {
       if (bloom === 1) {
         // Two shoots, just out.
         for (const s of [-1, 1])
-          this.leaf(
-            ink,
-            [x, top - 3],
-            [x + s * 5, top - 9 + Math.sin(wave) * 0.5],
-            2,
-            s < 0 ? LEAF : FAR_LEAF,
-          );
+          ink.leaf([x, top - 3], [x + s * 5, top - 9 + Math.sin(wave) * 0.5], 2, s < 0 ? LEAF : FAR_LEAF);
       } else if (bloom === 2)
         for (const s of [-1.6, -0.6, 0.6, 1.6])
           this.stem(ink, (t) => [x + s * (3 + t * 3), top - 2 - t * 8], 1.2, BARK, 4, 2);

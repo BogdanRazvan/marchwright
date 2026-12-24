@@ -1,40 +1,11 @@
-/** Boarcaller (elves): a long auburn braid, a pointed ear, a boar-tusk necklace, a leaf green tunic and a longbow. */
-import { humanoid } from '../kit/humanoid';
+import { elven } from '../kit/elven';
 
-export const boarcaller = humanoid({
+/** Hair cut like a boar's crest, tusks at his neck, a horn at his hip. */
+export const boarcaller = elven({
   unit: 'boarcaller',
-  build: 'light',
+  body: 'hunter',
+  wild: 1,
   weapon: 'bow',
-  style: 'shoot',
-  bowLength: 38,
-  head: `
-    ......hhhhh....
-    ....hhhhhhhhh..
-    ...hhhhhhhhhhh.
-    kkhhhhhhhhhhhh.
-    .kkkihhkklhllh.
-    .hklkkihllllll.
-    .hhklkkkllmmll.
-    hhi.kkkllllolol
-    hhi.hkkllllllll
-    hih..kllllll...
-    .hi..kkllmml...
-    hhi...kkllll...
-    hih............
-    .hh............
-    .zz..N....N....
-    .hh..zNzNzN....
-    ..h....z.z.....
-  `,
-  headAt: [-2, 2],
-  colours: {
-    armour: 'sylvan',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'sylvan',
-    trim: 'linen',
-    skin: 'skinLight',
-    hair: 'rust',
-    heapHead: 'rust',
-  },
+  face: 'lord',
+  colours: { skin: 'skinTan', hair: 'rust', garb: 'umber', legs: 'leather', light: 'gold' },
 });

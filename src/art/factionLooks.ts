@@ -119,7 +119,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   elves: {
     signature: 'Leaf and bow',
     wears:
-      'Leaf green cloth and light leathers over a slight build, long pale hair and pointed ears, circlets, gold fittings. Bows first; no heavy plate and no furs.',
+      'Leaf green cloth and light leathers over a slight build, long hair in the wind, pointed ears and a mantle of pointed leaves, one large cloth in the side’s colour. Bows that curl at their tips, willow leaf swords, crescent blades, staffs that are living plants. With each star the wild answers: an elf alone, then the wild’s marks (feathers, pitcher plants, a boar’s skull), then its spirit behind them (storm arrows, a ghost wolf, the full moon, old roots with jaws). No heavy plate and no furs.',
     marks: [{ label: 'elven leaf green', test: wears('sylvan') }],
     never: [
       { label: 'plate armour', test: (k) => k.build === 'plate' },

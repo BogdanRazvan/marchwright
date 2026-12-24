@@ -1,36 +1,11 @@
-/** Swiftbow (elves): pale hair under a leaf green circlet, a long pointed ear, leaf green leathers, a light bow. */
-import { humanoid } from '../kit/humanoid';
+import { elven } from '../kit/elven';
 
-export const swiftbow = humanoid({
+/** Fair hair in the wind, a tunic of long leaves, a light bow that curls at its tips. */
+export const swiftbow = elven({
   unit: 'swiftbow',
-  build: 'light',
+  body: 'archer',
+  wild: 1,
   weapon: 'bow',
-  style: 'shoot',
-  head: `
-    ......hhhhh....
-    ....hhhhhhhhh..
-    kk.hhhhhhhhhhh.
-    .kkkheeeeeeeee.
-    ..klkkikllllll.
-    ...klkkllmmll..
-    ....kkkllllolol
-    ....hkkllllllll
-    ...hhikllllll..
-    ...hhikllmml...
-    ...hhi.kllll...
-    ...hhi.........
-    ...hi..........
-  `,
-  headAt: [-2, 0],
-  colours: {
-    armour: 'sylvan',
-    legs: 'umber',
-    feet: 'leather',
-    garb: 'sylvan',
-    trim: 'gold',
-    skin: 'skinLight',
-    hair: 'hairBlond',
-    headwear: 'sylvan',
-    heapHead: 'hairBlond',
-  },
+  face: 'maid',
+  colours: { skin: 'skinLight', hair: 'hairBlond', garb: 'sylvan', legs: 'umber', light: 'gold' },
 });

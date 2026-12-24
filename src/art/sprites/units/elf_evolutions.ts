@@ -1,397 +1,136 @@
 /**
- * The elves' 2 and 3 star people: every one keeps its line's face, weapon and leaf green, and grows
- * into capes, gold and crowns.
+ * The Elves' 2 and 3 star people and the stag of the Hunt (specs 0113 and 0144): the second star wears the wild's
+ * marks, behind the third stands its spirit.
  */
-import { humanoid } from '../kit/humanoid';
+import { elven } from '../kit/elven';
 
-/** Swiftbow's second star: a braid, a white feather, linen over leaf green. */
-export const galebow = humanoid({
+/** Hawk's feathers at her brow and shoulder, the gale curling about her. */
+export const galebow = elven({
   unit: 'galebow',
-  build: 'light',
+  body: 'archer',
+  wild: 2,
   weapon: 'bow',
-  offhand: 'shield_round',
-  style: 'shoot',
-  bowLength: 36,
-  back: 'cape',
-  head: `
-    .Wz............
-    .WWz...........
-    ..WWz.hhhhh....
-    ...Whhhhhhhhh..
-    kk.hhhhhhhhhhh.
-    .kkkheeeeeeeee.
-    ..klkkikllllll.
-    ...klkkllmmll..
-    ....kkkllllolol
-    ....hkkllllllll
-    ...hhikllllll..
-    ..hhi.kllmml...
-    ..hi...kllll...
-    ..YY...........
-    ..hi...........
-  `,
-  headAt: [-2, 1],
-  colours: {
-    armour: 'linen',
-    legs: 'sylvan',
-    feet: 'leather',
-    garb: 'sylvan',
-    trim: 'gold',
-    skin: 'skinLight',
-    hair: 'hairBlond',
-    headwear: 'sylvan',
-    heapHead: 'hairBlond',
-  },
+  face: 'maid',
+  colours: { skin: 'skinLight', hair: 'rust', garb: 'sylvan', legs: 'linen', haft: 'linen', light: 'frost' },
 });
 
-/** Swiftbow's third star: a gold crown, long hair, a great gold bow. */
-export const stormbow = humanoid({
+/** A fan of arrows made of storm behind her, a diadem of gold feathers. */
+export const stormbow = elven({
   unit: 'stormbow',
-  build: 'light',
+  body: 'archer',
+  wild: 3,
   weapon: 'bow',
-  style: 'shoot',
-  bowLength: 41,
-  back: 'cape',
-  head: `
-    ....Y..Y..Y....
-    ....YY.YY.YY...
-    ....YZYYZYYZY..
-    kk.hYYYYYYYYYY.
-    .kkkhhhhhhhhhh.
-    ..klkkhhllllll.
-    h..klkkllmmll..
-    hh..kkkllllolol
-    hhhhhkkllllllll
-    .hhhhikllllll..
-    hhhhhikllmml...
-    .hhhhi.kllll...
-    hhh.hi.........
-    .hh............
-  `,
-  headAt: [-2, 1],
-  colours: {
-    armour: 'gold',
-    legs: 'sylvan',
-    feet: 'umber',
-    garb: 'sylvan',
-    trim: 'linen',
-    skin: 'skinLight',
-    hair: 'hairBlond',
-    headwear: 'gold',
-    heapHead: 'gold',
-  },
+  face: 'maid',
+  colours: { skin: 'skinTan', hair: 'hairGrey', garb: 'sylvan', legs: 'linen', haft: 'gold', light: 'frost' },
 });
 
-/** Stalker's second star: a leaf green hood over the mask. */
-export const manhunter = humanoid({
+/** A hunting bird's mask, crow feathers on hood and shoulder. */
+export const manhunter = elven({
   unit: 'manhunter',
-  build: 'light',
+  body: 'ranger',
+  wild: 2,
   weapon: 'bow',
-  style: 'shoot',
-  bowLength: 40,
-  back: 'cape',
-  head: `
-    ....eeeee......
-    ..eeeefffff....
-    .eeeffffffff...
-    .eeffffffffff..
-    .eefffgggggggg.
-    eeffggolloollo.
-    eeffggllmmllmm.
-    eefffghhhhhhhh.
-    .eeffghhhiiii..
-    .eefffghiii....
-    ..eefffgg......
-    ...eeff........
-  `,
-  headAt: [-2, 1],
+  face: 'beaked',
   colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'hairDark',
-    garb: 'sylvan',
-    trim: 'leather',
-    skin: 'skinLight',
+    skin: 'skinTan',
     hair: 'hairDark',
-    headwear: 'sylvan',
-    heapHead: 'sylvan',
-  },
-});
-
-/** Stalker's third star: a pale bone mask under a linen hood, white hair down the chest. */
-export const paleHunter = humanoid({
-  unit: 'pale_hunter',
-  build: 'light',
-  weapon: 'bow',
-  style: 'shoot',
-  bowLength: 41,
-  back: 'cape',
-  head: `
-    .....eeee......
-    ...eeeeffff....
-    ..eeeffffffff..
-    .eeefffffffffg.
-    .eefffggggggggg
-    .eeffgzzzzzzzz.
-    eeeffgzzoozzoo.
-    eeffggzzzzzzzz.
-    eeffhhzzzozz...
-    eeffhhhzzzzz...
-    .effhhh.zzz....
-    .efhhhh........
-    ...hhh.........
-    ...hh..........
-  `,
-  headAt: [-2, 1],
-  colours: {
-    armour: 'linen',
-    legs: 'hairDark',
-    feet: 'hairDark',
-    garb: 'sylvan',
-    trim: 'sylvan',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    headwear: 'linen',
-    heapHead: 'linen',
-  },
-});
-
-/** Thornweaver's second star: wild hair in a crown of briars. */
-export const briarmage = humanoid({
-  unit: 'briarmage',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'book',
-  style: 'spell',
-  back: 'cape',
-  head: `
-    .e.....e....e..
-    ..e.e..ee..e...
-    h.eeefeefeee.e.
-    hhffffeffffffe.
-    .hhhhfhhhfhhhh.
-    hhkkhhhhhhhhhh.
-    .hhkkkikllllll.
-    hhhklkkllmmll..
-    .hh.kkkllllKlK.
-    hhhihkkllllllll
-    .hhhhikllllll..
-    hhhihikllmml...
-    .hhhhi.kllll...
-    hh.hhi.........
-    .h..h..........
-  `,
-  headAt: [-2, 1],
-  colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'leather',
-    garb: 'sylvan',
-    trim: 'linen',
-    skin: 'skinTan',
-    hair: 'hairBrown',
-    headwear: 'moss',
-    heapHead: 'hairBrown',
-    eyes: 'sylvan',
-  },
-});
-
-/** Thornweaver's third star: a tall crown of gold thorns over a grey beard. */
-export const thornking = humanoid({
-  unit: 'thornking',
-  build: 'robe',
-  weapon: 'staff',
-  style: 'spell',
-  back: 'cape',
-  head: `
-    ..Y...Y...Y...Y
-    ..YY..YY..YY..Y
-    ...YZ.YZY.YZYY.
-    ...YYZYYYZYYYY.
-    kk.YZYYYZYYYZY.
-    .kkkhhhhhhhhhh.
-    ..klkkhhllllll.
-    h..klkkllmmll..
-    hh.hkkkllllKlK.
-    hhhhhkkllllllll
-    .hhhhhkllhhhhh.
-    hhhhhihhhhhhhh.
-    .hhhhihhhhhhh..
-    ..hh..ihhhhhh..
-    .......ihhhh...
-    ........hhh....
-  `,
-  headAt: [-2, 4],
-  colours: {
-    armour: 'sylvan',
-    legs: 'umber',
-    feet: 'umber',
-    garb: 'moss',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'gold',
-    heapHead: 'gold',
-    eyes: 'sylvan',
-  },
-});
-
-/** Bladedancer's second star: a long silver braid, linen and gold. */
-export const swordsinger = humanoid({
-  unit: 'swordsinger',
-  build: 'light',
-  weapon: 'sword',
-  offhand: 'sword',
-  style: 'melee',
-  back: 'cape',
-  head: `
-    ......hhhhh....
-    ....hhhhhhhhh..
-    ...hhhhhhhhhhi.
-    kkhYYYYYYYYYYY.
-    .kkkiihklllhll.
-    hhklkkihllllll.
-    hhhklkkkllmmll.
-    .hi.kkkllllolol
-    hhi.hkkllllllll
-    .hh..kllllll...
-    hhi..kkllmml...
-    .hh....kllll...
-    .YY............
-    hhi............
-    .hi............
-    .h.............
-  `,
-  headAt: [-2, 3],
-  colours: {
-    armour: 'linen',
-    legs: 'sylvan',
-    feet: 'leather',
-    garb: 'sylvan',
-    trim: 'gold',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    headwear: 'gold',
-    heapHead: 'hairGrey',
-  },
-});
-
-/** Bladedancer's third star: white hair, a moon pale crown, gold plates and two long swords. */
-export const moonblade = humanoid({
-  unit: 'moonblade',
-  build: 'light',
-  weapon: 'gsword',
-  offhand: 'sword',
-  style: 'melee',
-  back: 'cape',
-  head: `
-    ........E......
-    ......E.a.E....
-    ....E.aEaEa.E..
-    ...hEaaaaaaaEh.
-    kkhEEaEEaEEaEE.
-    .kkkhhhllllhll.
-    hhklkkhhllllll.
-    hhhklkkkllmmll.
-    hhhhkkkllllFlF.
-    hhhhhkkllllllll
-    .hhhhhkllllll..
-    hhhhhhkkllmml..
-    .hhhhh..kllll..
-    hhhhh..........
-    .hhhh..........
-    ..hh...........
-  `,
-  headAt: [-2, 3],
-  colours: {
-    armour: 'sylvan',
-    legs: 'linen',
-    feet: 'umber',
-    garb: 'trimMages',
-    trim: 'magic',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    headwear: 'magic',
-    heapHead: 'hairGrey',
-  },
-});
-
-/** Boarcaller's second star: loose auburn hair under a leaf green band, a tusk necklace. */
-export const beastcaller = humanoid({
-  unit: 'beastcaller',
-  build: 'light',
-  weapon: 'bow',
-  style: 'shoot',
-  bowLength: 40,
-  head: `
-    ...hh.hhhh.h...
-    ..hhhhhhhhhhh..
-    .hhhhhhhhhhhhh.
-    kkheeeeeeeeeeee
-    .kkkffffffffff.
-    hhklkkihllllll.
-    hhhklkkkllmmll.
-    hhhhkkkllllolol
-    hhhihkkllllllll
-    hhhhhkllllll...
-    hhihhkkllmml...
-    .hhhh..kllll...
-    hhhh...........
-    .hz..N....N....
-    .h...zNzNzN....
-    .......z.z.....
-  `,
-  headAt: [-2, 3],
-  colours: {
-    armour: 'sylvan',
-    legs: 'cloth',
-    feet: 'leather',
-    garb: 'moss',
-    trim: 'linen',
-    skin: 'skinLight',
-    hair: 'rust',
-    headwear: 'sylvan',
-    heapHead: 'rust',
-  },
-});
-
-/** Boarcaller's third star: a crown of antlers and a full auburn beard. */
-export const lordOfTheHunt = humanoid({
-  unit: 'lord_of_the_hunt',
-  build: 'light',
-  weapon: 'bow',
-  style: 'shoot',
-  bowLength: 41,
-  back: 'cape',
-  head: `
-    z..z.......z..z
-    z.zz.z...z.zz.z
-    zzz.zz...zz.zzz
-    .zz.z.....z.zz.
-    ..zzz.....zzz..
-    ...zzYYYYYzz...
-    kkhhYYYYYYYYhh.
-    .kkkhhhhhhhhhh.
-    hhklkkihllllll.
-    hhhklkkkllmmll.
-    hhhhkkkllllolol
-    hhhhhkkllllllll
-    hhihhhkkhhhhhh.
-    hhhhhhhhhhhhhh.
-    .hhh.ihhhhhhh..
-    .hh...ihhhhh...
-    .......ihhh....
-  `,
-  headAt: [-2, 4],
-  colours: {
-    armour: 'sylvan',
-    legs: 'umber',
-    feet: 'umber',
     garb: 'umber',
-    trim: 'gold',
+    legs: 'hairDark',
+    haft: 'umber',
+    light: 'ember',
+  },
+});
+
+/** White hooded and bloodless, a wolf's ghost at his shoulder. */
+export const paleHunter = elven({
+  unit: 'pale_hunter',
+  body: 'ranger',
+  wild: 3,
+  weapon: 'bow',
+  face: 'pale',
+  colours: {
     skin: 'skinLight',
-    hair: 'rust',
-    headwear: 'linen',
-    heapHead: 'rust',
+    hair: 'hairGrey',
+    garb: 'linen',
+    legs: 'stone',
+    haft: 'linen',
+    light: 'frost',
+  },
+});
+
+/** Longer blades, silver chimes in white hair. */
+export const swordsinger = elven({
+  unit: 'swordsinger',
+  body: 'dancer',
+  wild: 2,
+  weapon: 'songblade',
+  face: 'dancer',
+  colours: { skin: 'skinLight', hair: 'hairGrey', garb: 'linen', legs: 'linen', light: 'frost' },
+});
+
+/** The full moon behind her, a crescent in each hand. */
+export const moonblade = elven({
+  unit: 'moonblade',
+  body: 'dancer',
+  wild: 3,
+  weapon: 'moonsickle',
+  face: 'dancer',
+  colours: { skin: 'skinDark', hair: 'hairDark', garb: 'sylvan', legs: 'linen', light: 'frost' },
+});
+
+/** Pitcher plants nodding over his brow, spores on the air. */
+export const briarmage = elven({
+  unit: 'briarmage',
+  body: 'weaver',
+  wild: 2,
+  weapon: 'podstaff',
+  face: 'lord',
+  colours: { skin: 'skinDark', hair: 'hairDark', garb: 'moss', legs: 'umber', light: 'magic' },
+});
+
+/** Two old roots risen beside him, each with a jaw of leaves, and a crown of gold thorns. */
+export const thornking = elven({
+  unit: 'thornking',
+  body: 'weaver',
+  wild: 3,
+  weapon: 'rootstaff',
+  face: 'lord',
+  colours: { skin: 'skinLight', hair: 'hairGrey', garb: 'umber', legs: 'umber', light: 'magic' },
+});
+
+/** A boar's skull on his shoulder, a bow of antler. */
+export const beastcaller = elven({
+  unit: 'beastcaller',
+  body: 'hunter',
+  wild: 2,
+  weapon: 'bow',
+  face: 'lord',
+  colours: { skin: 'skinDark', hair: 'rust', garb: 'moss', legs: 'leather', haft: 'linen', light: 'ember' },
+});
+
+/** Antlers broad as a door, a red beard, a lord's cloak. */
+export const lordOfTheHunt = elven({
+  unit: 'lord_of_the_hunt',
+  body: 'hunter',
+  wild: 3,
+  weapon: 'bow',
+  face: 'lord',
+  colours: { skin: 'skinLight', hair: 'rust', garb: 'sylvan', legs: 'umber', haft: 'gold', light: 'gold' },
+});
+
+/** Pale as birch, its antlers alight and still in leaf. */
+export const greatStag = elven({
+  unit: 'great_stag',
+  body: 'stag',
+  wild: 3,
+  weapon: 'antlers',
+  face: 'lord',
+  colours: {
+    skin: 'skinTan',
+    hair: 'hairDark',
+    garb: 'cloth',
+    legs: 'darkSteel',
+    haft: 'wood',
+    light: 'gold',
   },
 });

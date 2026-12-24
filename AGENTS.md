@@ -72,6 +72,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   `samurai`, `robe`, `monk`, `wrestler` or `fox` body.
 - The Bramble Pact's (`bramble`) sprites come from `bramble()` (spec 0143, `src/art/sprites/kit/bramble.ts`): an `imp`,
   `dryad`, `crone`, `stalker`, `lord` or `hedge` body, and `bloom` 1 to 3 for the star.
+- The Elves' (`elves`) people and Great Stag come from `elven()` (spec 0144, `src/art/sprites/kit/elven.ts`): an `archer`,
+  `ranger`, `dancer`, `weaver`, `hunter` or `stag` body, and `wild` 1 to 3 for the star. Their oaks and boars are drawn apart.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

@@ -485,7 +485,14 @@ export type CurvedKind =
   | 'budstaff'
   | 'thornstaff'
   | 'rosestaff'
-  | 'nightstaff';
+  | 'nightstaff'
+  // The Elves' (spec 0144).
+  | 'leafblade'
+  | 'songblade'
+  | 'moonsickle'
+  | 'fernstaff'
+  | 'podstaff'
+  | 'rootstaff';
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -906,7 +913,93 @@ const nightstaff: Shape = (t, s) => {
   return briar(t, s, -14, 21);
 };
 
+/** An elven sword: slim, bowed back, widest near its point like a willow leaf. */
+const leafblade =
+  (long: number, wide: number): Shape =>
+  (t, s) => {
+    if (t > 1.5 && t <= long) {
+      const k = (t - 1.5) / (long - 1.5);
+      const mid = -k * k * 4.5 + k * 1.2;
+      const half = k < 0.65 ? wide * (0.5 + k * 0.7) : (wide * 0.96 * (1 - k)) / 0.35 + 0.35;
+      const off = s - mid;
+      if (Math.abs(off) <= half) return off > half * 0.25 ? 's' : off > -half * 0.4 ? 't' : 'u';
+    }
+    // The guard is a curled leaf.
+    if (near(t, s, 0.5, -2, 1.5, 2.6) < 0.8) return s < 0 ? 'Y' : 'Z';
+    return t >= -5 && t <= 1 && Math.abs(s) <= 0.9 ? (Math.floor(t) % 2 ? 'M' : 'L') : '';
+  };
+
+/** The moon's own blade: a crescent held by its back. */
+const moonsickle: Shape = (t, s) => {
+  if (Math.hypot(t - 5, s - 2) <= 12 && Math.hypot(t - 3.5, s + 3) > 11.4) {
+    const rim = Math.hypot(t - 5, s - 2);
+    return rim > 10.6 ? 'W' : s > 7 ? 'a' : 'b';
+  }
+  if (near(t, s, 0, 0, 4, 8) < 0.9) return 'Z';
+  return Math.abs(t) <= 3.4 && Math.abs(s) <= 1 ? 'M' : '';
+};
+
+/** A young fern's head, still curled up. */
+const fernstaff: Shape = (t, s) => {
+  const [u, v] = [t - 25, s - 3.6];
+  const d = Math.hypot(u, v);
+  if (d <= 6.6) {
+    const coil = (d + (Math.atan2(v, u) / 6.283) * 3.3 + 9.9) % 3.3;
+    if (coil < 2) return coil < 0.9 ? 'P' : v > 1 ? 'R' : 'Q';
+  }
+  if (t > 6 && t < 19 && Math.abs(Math.abs(s) - 2) < 0.9 && Math.floor(t) % 4 < 2) return s < 0 ? 'P' : 'Q';
+  return t >= -14 && t <= 20 && Math.abs(s - Math.sin(t * 0.2) * 0.8) <= 1 ? (s < 0 ? 'w' : 'x') : '';
+};
+
+/** A pitcher plant on a stalk, its mouth full of light. */
+const podstaff: Shape = (t, s) => {
+  if (t > 19 && t <= 31) {
+    const k = (t - 19) / 12;
+    const half = 1.4 + Math.sin(k * 2.5) * 3.2;
+    if (Math.abs(s) <= half)
+      return k > 0.86
+        ? 'a'
+        : k > 0.72
+          ? 'b'
+          : (t + s) % 4 < 1
+            ? 'c'
+            : s < -half * 0.3
+              ? 'P'
+              : s < half * 0.4
+                ? 'Q'
+                : 'R';
+  }
+  if (near(t, s, 29, -4, 35, 1) < 1.3) return s < -1 ? 'P' : 'Q';
+  for (const side of [-1, 1]) if (near(t, s, 14, 0, 18, side * 4.6) < 1) return side < 0 ? 'P' : 'R';
+  return t >= -14 && t <= 20 && Math.abs(s - Math.sin(t * 0.3) * 0.9) <= 1 ? (s < 0 ? 'w' : 'x') : '';
+};
+
+/** A jaw of leaves on a root as old as the wood, toothed and half open. */
+const rootstaff: Shape = (t, s) => {
+  for (const side of [-1, 1]) {
+    const d = near(t, s, 21, side * 1.4, 32, side * 6);
+    if (d < 2.7 * Math.min(1, (35 - t) / 7)) {
+      if (s * side < 2.4 + (t - 21) * 0.32) return 'b';
+      return side < 0 ? 'P' : 'R';
+    }
+    for (const at of [25, 28.5, 32])
+      if (
+        near(t, s, at, side * (1.6 + (at - 21) * 0.3), at + 1.2, side * 0.6 + side * (at - 25) * 0.25) < 0.55
+      )
+        return 'W';
+  }
+  if (Math.hypot(t - 27, s) < 1.7) return 'a';
+  if (Math.abs(s - Math.sin(t * 0.5) * 2) < 0.75 && t > -10 && t < 20) return 'Q';
+  return t >= -14 && t <= 22 && Math.abs(s - Math.sin(t * 0.25)) <= 1.4 ? (s < 0 ? 'w' : 'x') : '';
+};
+
 const SHAPE: Record<CurvedKind, Shape> = {
+  leafblade: leafblade(22, 1.9),
+  songblade: leafblade(29, 2.1),
+  moonsickle,
+  fernstaff,
+  podstaff,
+  rootstaff,
   thornclub,
   thornknife: thornblade(17, 4),
   thornscythe,
