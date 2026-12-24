@@ -462,7 +462,22 @@ export type CurvedKind =
   | 'gnarlstaff'
   // The Templars' (spec 0140).
   | 'mace'
-  | 'crossstaff';
+  | 'crossstaff'
+  // The Eastern Dynasty's (spec 0142).
+  | 'ninjato'
+  | 'kunai'
+  | 'knife'
+  | 'odachi'
+  | 'yari'
+  | 'naginata'
+  | 'jumonji'
+  | 'spade'
+  | 'gourdstaff'
+  | 'whisk'
+  | 'dragonstaff'
+  | 'brush'
+  | 'gohei'
+  | 'fan';
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -630,7 +645,167 @@ const crossstaff: Shape = (t, s) => {
   return haft(t, s, -14, 21);
 };
 
+/** A grip bound in crossed cords, dark and light. */
+const corded = (t: number, s: number, from: number, to: number): string =>
+  t < from || t > to || Math.abs(s) > 0.95 ? '' : (Math.floor(t) + (s < 0 ? 0 : 1)) % 3 === 0 ? 'W' : 'M';
+
+/** A single edged blade from `from` to `to`, bowed back by `bow`, `half` its half width, behind a round guard. */
+const blade =
+  (grip: number, from: number, to: number, half: number, bow: number): Shape =>
+  (t, s) => {
+    const mid = -((t - from) * (t - from)) / bow;
+    // The point is cut on the slant of the edge.
+    const reach = to - Math.max(0, s - mid + half) * 1.6;
+    if (t > from && t <= reach && Math.abs(s - mid) <= half)
+      return s - mid > half * 0.25 ? 's' : s - mid > -half * 0.4 ? 't' : 'u';
+    if (t > from - 1.6 && t <= from && Math.abs(s) <= half + 1.7) return s < 0 ? 'G' : 'H';
+    return corded(t, s, grip, from - 1.6);
+  };
+
+/** A leaf blade, widest a third of the way up. */
+const leaf = (t: number, s: number, from: number, to: number, half: number): string => {
+  if (t < from || t > to) return '';
+  const k = (t - from) / (to - from);
+  const w = k < 0.3 ? half * (0.5 + k * 1.7) : (half * (1 - k)) / 0.7;
+  return Math.abs(s) <= Math.max(0.5, w) ? (Math.abs(s) < 0.5 ? 't' : s < 0 ? 's' : 'u') : '';
+};
+
+const kunai: Shape = (t, s) =>
+  leaf(t, s, 1, 12, 2.6) || (Math.abs(Math.hypot(t + 6, s) - 1.6) < 0.7 ? 'u' : '') || corded(t, s, -4.5, 1);
+
+/** A butterfly knife: one broad cleaver blade and a bow over the knuckles. */
+const knife: Shape = (t, s) => {
+  if (t > 2 && t < 14 - Math.max(0, -s) * 1.5 && s > -1.6 && s < 2.6)
+    return s > 1.6 ? 's' : s < -0.6 ? 'u' : 't';
+  if (near(t, s, 2, 3, -4, 3) < 0.7 || (t > 0.8 && t <= 2 && s > -2 && s < 3.4)) return 'H';
+  return corded(t, s, -4, 1);
+};
+
+/** The tassel under a spearhead, in the dynasty's red. */
+const tassel = (t: number, s: number, top: number): string =>
+  t < top && t > top - 5 && Math.abs(s) <= 1 + (top - t) * 0.35 ? (s < 0 ? '!' : '?') : '';
+
+const yari: Shape = (t, s) => leaf(t, s, 26, 36, 2) || tassel(t, s, 26) || haft(t, s, -14, 26);
+
+/** A broad blade on a long haft. */
+const naginata: Shape = (t, s) => {
+  const mid = -((t - 20) * (t - 20)) / 70 + 0.6;
+  if (t > 20 && t <= 36 - Math.max(0, s - mid + 2) * 1.3 && Math.abs(s - mid) <= 2)
+    return s - mid > 0.7 ? 's' : s - mid > -0.9 ? 't' : 'u';
+  if (t > 18.4 && t <= 20 && Math.abs(s) <= 2.6) return s < 0 ? 'G' : 'H';
+  return tassel(t, s, 18.4) || haft(t, s, -14, 20);
+};
+
+/** The lord's spear: a cross of three blades. */
+const jumonji: Shape = (t, s) => {
+  const main = leaf(t, s, 25, 36, 1.8);
+  if (main) return main;
+  for (const side of [-1, 1]) if (near(t, s, 26, 0, 29.5, side * 6.5) < 1.1) return side < 0 ? 's' : 't';
+  if (t > 22.5 && t <= 25 && Math.abs(s) <= 1.6) return s < 0 ? 'Y' : 'Z';
+  return tassel(t, s, 22.5) || haft(t, s, -14, 23);
+};
+
+/** The monk's spade: a crescent moon at one end, a flat spade at the other. */
+const spade: Shape = (t, s) => {
+  if (Math.hypot(t - 31, s) <= 7.4 && Math.hypot(t - 35, s) >= 6.4 && t < 35)
+    return Math.hypot(t - 35, s) < 7.6 ? 's' : s < 0 ? 't' : 'u';
+  if (t < -11 && t > -19 && Math.abs(s) <= 2 + (-11 - t) * 0.35) return t < -17.5 ? 's' : s < 0 ? 't' : 'u';
+  if (t > 21 && t < 24 && Math.abs(s) <= 1.6) return s < 0 ? 'Y' : 'Z';
+  return haft(t, s, -12, 24);
+};
+
+/** A bent bough with a gourd and a red cord tied to it. */
+const gourdstaff: Shape = (t, s) => {
+  const bend = Math.sin(t * 0.22) * 1.2;
+  if (Math.hypot(t - 17, s - 4.6) <= 3) return s < 4 ? 'Y' : 'Z';
+  if (Math.hypot(t - 21, s - 4.4) <= 1.9) return s < 4.4 ? 'Y' : 'Z';
+  if (near(t, s, 26, bend, 22.5, 4.4) < 0.7) return '!';
+  if (near(t, s, 25, 0, 31, -4) < 1.1) return s < -2 ? 'w' : 'x';
+  return t >= -14 && t <= 29 && Math.abs(s - bend) <= 1.1 ? (s < bend ? 'w' : 'x') : '';
+};
+
+/** A horsetail whisk: a short jade handle and a long fall of white hair. */
+const whisk: Shape = (t, s) => {
+  for (const [t1, s1] of [
+    [15, 8],
+    [10, 11],
+    [4, 11.5],
+  ] as const) {
+    const d = near(t, s, 12, 1, t1, s1);
+    if (d < 2) return d < 0.7 ? 'W' : s > 7 ? 'd' : 'z';
+  }
+  if (t > 9 && t < 13 && Math.abs(s) <= 1.6) return s < 0 ? 'Y' : 'Z';
+  return haft(t, s, -5, 10);
+};
+
+/** A dragon's neck and jaws in gold, a pearl of light between its teeth. */
+const dragonstaff: Shape = (t, s) => {
+  if (Math.hypot(t - 29, s - 6.4) <= 2.7)
+    return Math.hypot(t - 29.8, s - 5.6) < 1.1 ? 'W' : s < 7 ? 'a' : 'b';
+  for (const [t0, s0, t1, s1, w] of [
+    [20, 0, 26, -3, 1.5],
+    [26, -3, 32, -1, 1.9],
+    [32, -1, 34, 4, 1.7],
+    [30, -2, 25.5, 3.4, 1.1],
+    [33, -2, 36, -6, 0.8],
+    [27, -4, 28, -7, 0.8],
+  ] as const) {
+    const d = near(t, s, t0, s0, t1, s1);
+    if (d < w) return d < w * 0.45 ? 'Y' : 'Z';
+  }
+  if (Math.abs(s - Math.sin(t * 0.7) * 1.7) < 0.7 && t > 2 && t < 20) return 'Y';
+  return haft(t, s, -14, 21);
+};
+
+/** A brush as tall as its writer, its tip black with ink. */
+const brush: Shape = (t, s) => {
+  if (t > 21 && t <= 34) {
+    const k = (t - 21) / 13;
+    const w = k < 0.35 ? 2 + k * 5 : (3.9 * (1 - k)) / 0.65;
+    if (Math.abs(s) <= w) return k > 0.45 ? 'o' : s < -0.6 ? 'W' : s < 1.4 ? 'z' : 'd';
+  }
+  if (t > 18.6 && t <= 21 && Math.abs(s) <= 2) return s < 0 ? '!' : '?';
+  return haft(t, s, -14, 19);
+};
+
+/** A purifying wand: two zigzags of folded paper on a short stick. */
+const gohei: Shape = (t, s) => {
+  for (const side of [-1, 1]) {
+    const u = s * side;
+    for (let i = 0; i < 3; i++)
+      if (t <= 16 - i * 4 && t > 11.6 - i * 4 && u > 0.8 + i * 1.7 && u < 5 + i * 1.7)
+        return u < 1.8 + i * 1.7 ? 'd' : i % 2 ? 'z' : 'W';
+  }
+  return haft(t, s, -6, 18);
+};
+
+/** A war fan open wide: gilt, a red sun on it, dark ribs. */
+const fan: Shape = (t, s) => {
+  const d = Math.hypot(t, s);
+  const a = (Math.atan2(s, t) * 180) / Math.PI;
+  if (Math.abs(a) <= 66 && d > 4 && d <= 17) {
+    if (Math.hypot(t - 11.5, s) <= 3.6) return s < 0 ? '~' : '!';
+    if (d > 15.6) return a < 0 ? 'W' : 'z';
+    return Math.abs((((a + 66) % 22) + 22) % 22) < 3.5 ? 'I' : a < -10 ? 'Y' : a < 40 ? 'Z' : 'I';
+  }
+  return Math.abs(s) <= 1 && t > -4 && t <= 5 ? 'M' : '';
+};
+
 const SHAPE: Record<CurvedKind, Shape> = {
+  ninjato: blade(-5, 3, 23, 1.2, 900),
+  kunai,
+  knife,
+  odachi: blade(-10, 4, 36, 2, 150),
+  yari,
+  naginata,
+  jumonji,
+  spade,
+  gourdstaff,
+  whisk,
+  dragonstaff,
+  brush,
+  gohei,
+  fan,
   mace,
   crossstaff,
   flakestaff,

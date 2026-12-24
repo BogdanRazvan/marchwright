@@ -60,20 +60,20 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   empire: {
     signature: 'Lacquer, silk and the Way',
     wears:
-      'Dark lacquered plate with crimson cords, red lacquer on the foot soldiers, shinobi in night black, monks in saffron and rust, daoists in jade, onmyoji in indigo, sumo wrestlers in a mawashi. Spears, paired blades, knives, shuriken, the bo, wands and talisman books.',
+      'Dark lacquered plate with crimson cords, red lacquer on the foot soldiers, shinobi in night black, monks in saffron and rust, daoists in jade, onmyoji in indigo, sumo wrestlers in a mawashi. Laced shoulder guards, crested helms, banners, scarf tails. The yari and naginata, paired knives, throwing stars, the bo, a moon spade, a war fan and a brush as tall as its writer. With each star the spirit grows: cords and gilding, then a spirit behind the fighter.',
     marks: [
-      { label: 'dark lacquered plate', test: (k) => k.build === 'plate' && k.ramps.armour === 'darkSteel' },
+      { label: 'dark lacquered plate', test: (k) => k.build === 'samurai' && k.ramps.armour === 'darkSteel' },
       { label: 'red lacquer armour', test: (k) => k.ramps.armour === 'crimson' && k.build !== 'robe' },
       { label: 'shinobi black', test: wears('night') },
       { label: 'monk saffron or rust', test: wears('saffron', 'rust') },
       { label: 'daoist jade or onmyoji indigo', test: wears('jade', 'jadeDeep', 'indigo') },
       { label: 'dynasty red trim', test: wears('trimEmpire') },
-      { label: 'a sumo build', test: (k) => k.build.startsWith('sumo') },
+      { label: 'a sumo build', test: (k) => k.build === 'wrestler' },
       {
-        label: 'shuriken, bo, wand or knife',
-        test: (k) => ['shuriken', 'bo', 'wand', 'dagger'].includes(k.weapon),
+        label: 'throwing star, bo, war fan, whisk or great brush',
+        test: (k) => ['star', 'bo', 'fan', 'whisk', 'brush'].includes(k.weapon),
       },
-      { label: 'a second knife', test: (k) => k.offhand === 'dagger' },
+      { label: 'a second knife', test: (k) => k.offhand === 'kunai' || k.offhand === 'knife' },
     ],
     never: [{ label: 'a fur pelt', test: (k) => k.back === 'pelt' }],
     pending: [],

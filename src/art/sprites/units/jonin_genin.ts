@@ -1,33 +1,14 @@
-/** Summoned Genin (empire): a dark cowl and cloth mask, eyes glowing blue, dark wraps and a sword. */
-import { humanoid } from '../kit/humanoid';
+/** Summoned Genin (empire): a copy made of smoke: two lights in an empty hood, and no legs under it. */
+import { dynasty } from '../kit/dynasty';
 
-export const joninGenin = humanoid({
+export const joninGenin = dynasty({
   unit: 'jonin_genin',
-  build: 'light',
-  weapon: 'sword',
+  body: 'shinobi',
+  weapon: 'ninjato',
   style: 'melee',
-  head: `
-    ...eeeeee...
-    ..efffffffg.
-    .efffffffffg
-    .effkkkkkkfg
-    effkKlllKlfg
-    effGGGGGGGGg
-    effGHHHHHHHg
-    .ffGHHHHHHf.
-    .ggGIIIIIIg.
-    ..gggggggg..
-  `,
-  colours: {
-    armour: 'night',
-    legs: 'night',
-    feet: 'night',
-    garb: 'night',
-    trim: 'night',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'night',
-    heapHead: 'night',
-    eyes: 'frost',
-  },
+  face: 'shade',
+  gear: 'shadehood',
+  team: 'scarf',
+  trinkets: ['smoke', 'scarf'],
+  colours: { garb: 'night', trim: 'night', headwear: 'night', light: 'frost' },
 });

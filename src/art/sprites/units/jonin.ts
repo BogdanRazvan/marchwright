@@ -1,33 +1,17 @@
-/** Jōnin (empire): a dark hood, a red oni mask with fangs, dark wraps, a cape, and a shuriken in the hand that he throws. */
-import { humanoid } from '../kit/humanoid';
+/** Jonin (empire): a horned demon's mask in a black hood, a throwing star as wide as his back, stars in his hand. */
+import { dynasty } from '../kit/dynasty';
 
-export const jonin = humanoid({
+export const jonin = dynasty({
   unit: 'jonin',
-  build: 'light',
-  weapon: 'shuriken',
-  back: 'cape',
+  body: 'shinobi',
+  weapon: 'star',
   style: 'throw',
-  head: `
-    ...eeeeee...
-    ..efffffffg.
-    .efffffffffg
-    .effGGGGGGfg
-    effGHoHHoHgg
-    effGHHHHHHHg
-    effGHWHWHHg.
-    .ffGHHHHHHf.
-    .ggGIIIIIIg.
-    ..gggggggg..
-  `,
-  colours: {
-    armour: 'night',
-    legs: 'night',
-    feet: 'night',
-    garb: 'night',
-    trim: 'crimson',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'night',
-    heapHead: 'night',
-  },
+  flight: 'star',
+  face: 'man',
+  gear: 'oni',
+  team: 'scarf',
+  tall: 2,
+  bulk: 0.5,
+  trinkets: ['greatstar', 'scarf'],
+  colours: { garb: 'night', trim: 'gold', headwear: 'night' },
 });

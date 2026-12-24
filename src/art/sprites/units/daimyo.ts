@@ -1,36 +1,16 @@
-/** Daimyo (empire): a black kabuto with a gold crest, a red menpo and forked beard, lacquered plate, a yari and a cape. */
-import { humanoid } from '../kit/humanoid';
+/** Daimyo (empire): a crescent moon of gold on his helm, an iron mask, black lacquer, a banner behind him and a cross bladed spear. */
+import { dynasty } from '../kit/dynasty';
 
-export const daimyo = humanoid({
+export const daimyo = dynasty({
   unit: 'daimyo',
-  build: 'plate',
-  weapon: 'spear',
-  back: 'cape',
+  body: 'samurai',
+  weapon: 'jumonji',
   style: 'melee',
-  head: `
-    ..Y.....Y...
-    ..YZ...ZY...
-    ...YeeeY....
-    ..efffffg...
-    .efffffffgg.
-    eeeeeeeeeegg
-    gfgkkkkkkgfg
-    gfklllloloff
-    .fGGGGGGGGf.
-    .fGHHGHHGHf.
-    ..GHHHHHHH..
-    ...hh..hh...
-    ...h....h...
-  `,
-  colours: {
-    armour: 'darkSteel',
-    legs: 'darkSteel',
-    feet: 'darkSteel',
-    garb: 'crimson',
-    trim: 'crimson',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'darkSteel',
-    heapHead: 'darkSteel',
-  },
+  face: 'proud',
+  gear: 'crescent',
+  team: 'plates',
+  bulk: 1,
+  tall: -1,
+  trinkets: ['banner'],
+  colours: { garb: 'crimson', armour: 'darkSteel', trim: 'crimson', headwear: 'darkSteel', legs: 'crimson' },
 });

@@ -5246,3 +5246,10 @@ still load.
 ## Change: the Squire's and Marshal's passive is now Sworn Shield (2026-12-24)
 
 Your pick: it shared the name Shield Wall with the Legion's bonus, which keeps it. Words only, so no balance change.
+
+## Change: the Eastern Dynasty has its own bodies (spec 0142, 2026-12-24)
+
+Your ask: improve the Eastern Dynasty, as the Barrow Host, the Frostborn and the Oathbound were. All 22 are redrawn from joints
+with six bodies (shinobi, samurai, robe, monk, wrestler, fox) and a silhouette each: a horned demon's mask, a crescent moon on a
+helm, a ring of prayer beads, the two halves of the world, a dragon of light, a paper fox on four legs. The spirit grows with the
+stars. New weapons: naginata, moon spade, war fan, whisk, great brush and more. Looks only, so no balance change.

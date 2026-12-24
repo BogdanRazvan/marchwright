@@ -3995,6 +3995,12 @@ export class BattleView3D {
       if (!u.alive || !u.group.visible) continue;
       head.set(u.group.position.x, u.group.position.y + this.heightOf(u) + 0.3, u.group.position.z);
       const s = this.project(head);
+      if (u.sprite) {
+        // A sprite faces the camera, so a tall one reaches higher on screen than its height above the ground
+        // does: keep the bar over its top (the Iron Shogun's horns, spec 0142).
+        const top = head.copy(u.group.position).addScaledVector(this.camUp, u.sprite.height + 0.04);
+        s.y = Math.min(s.y, this.project(top).y);
+      }
       // Moved with a transform (no layout), on whole pixels so the bar's edges stay crisp.
       u.el.style.transform = `translate3d(${Math.round(s.x)}px,${Math.round(s.y)}px,0) translate(-50%,-100%)`;
     }

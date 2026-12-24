@@ -1,37 +1,14 @@
-/**
- * Genin (empire): hooded and masked, all in black (no team tabard), a straight
- * blade. Rebuilt on the shared kit (spec 0027) like the rest of the Eastern Dynasty, in place of the
- * hand drawn pilot of spec 0026, so his head, body and limbs match the others in size and motion.
- */
-import { humanoid } from './kit/humanoid';
+/** Genin (empire): a young shinobi wrapped to the eyes, an iron plate at his brow, a long scarf and a straight short sword. */
+import { dynasty } from './kit/dynasty';
 
-export const genin = humanoid({
+export const genin = dynasty({
   unit: 'genin',
-  build: 'light',
-  weapon: 'sword',
+  body: 'shinobi',
+  weapon: 'ninjato',
   style: 'melee',
-  head: `
-    ....eeeee...
-    ..eefffffg..
-    .efffffffffg
-    .effkkkkkkfg
-    effkllolloog
-    effGGGGGGGGg
-    .ffGHHHHHHHg
-    .ffGHHHHHHf.
-    ..gGIIIIIIg.
-    ...gggggg...
-  `,
-  colours: {
-    armour: 'night',
-    legs: 'night',
-    feet: 'night',
-    garb: 'night',
-    trim: 'night',
-    tabard: 'night',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'night',
-    heapHead: 'night',
-  },
+  face: 'youth',
+  gear: 'cowl',
+  team: 'scarf',
+  trinkets: ['scarf'],
+  colours: { garb: 'night', trim: 'night', headwear: 'night', skin: 'skinLight' },
 });

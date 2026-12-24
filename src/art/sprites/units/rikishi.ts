@@ -1,35 +1,14 @@
-/** Rikishi (empire, spec 0031): a young wrestler, a black topknot, bare skin, a dark mawashi, bare hands. */
-import { humanoid } from '../kit/humanoid';
+/** Rikishi (empire): a young wrestler, a plain knot of hair, a dark belt with its cords hanging. */
+import { dynasty } from '../kit/dynasty';
 
-export const rikishi = humanoid({
+export const rikishi = dynasty({
   unit: 'rikishi',
-  build: 'sumo',
-  weapon: 'hand',
+  body: 'wrestler',
+  weapon: 'palm',
   style: 'melee',
-  head: `
-    ....hh......
-    ...hiih.....
-    ....hh......
-    ..hhhhhhh...
-    .hhiiiiihh..
-    .hikllllll..
-    .hkllllllll.
-    .kllmmmmlll.
-    .klllllolll.
-    .mklllllllll
-    .mkllllllllm
-    ..mkllllllm.
-    ...mmlllmm..
-  `,
-  colours: {
-    armour: 'skinLight',
-    legs: 'skinLight',
-    feet: 'skinLight',
-    garb: 'night',
-    trim: 'night',
-    skin: 'skinLight',
-    hair: 'hairDark',
-    heapHead: 'hairDark',
-    tabard: 'skinLight',
-  },
+  face: 'round',
+  gear: 'chonmage',
+  team: 'apron',
+  bulk: -1,
+  colours: { garb: 'night', trim: 'night', skin: 'skinLight' },
 });

@@ -1,36 +1,16 @@
-/** Dao Master (empire, spec 0028): an old sage, white hair and a long white beard under a gold crown, deep jade robe, staff and book. */
-import { humanoid } from '../kit/humanoid';
+/** Dao Master (empire): white hair and beard to the belt under a gold phoenix, the two halves of the world turning behind him, a dragon staff. */
+import { dynasty } from '../kit/dynasty';
 
-export const daoMaster = humanoid({
+export const daoMaster = dynasty({
   unit: 'dao_master',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'book',
-  back: 'cape',
+  body: 'robe',
+  weapon: 'dragonstaff',
   style: 'spell',
-  head: `
-    ....eYeYe...
-    ....efffg...
-    ...hhhhhhh..
-    ..hhhhhhhhh.
-    .hhikllllll.
-    .hhkllhhhhll
-    .hikllllolll
-    .hikllllllll
-    .hi.mhhhhhhm
-    .hi..hhhhhh.
-    .ii..hhhhh..
-    ......hhh...
-  `,
-  colours: {
-    armour: 'jade',
-    legs: 'jade',
-    feet: 'leather',
-    garb: 'jade',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'gold',
-    heapHead: 'hairGrey',
-  },
+  face: 'elder',
+  beard: 'sage',
+  gear: 'phoenix',
+  team: 'robe',
+  tall: 2,
+  trinkets: ['taiji'],
+  colours: { garb: 'jadeDeep', trim: 'gold', hair: 'hairGrey', skin: 'skinTan', light: 'jade' },
 });

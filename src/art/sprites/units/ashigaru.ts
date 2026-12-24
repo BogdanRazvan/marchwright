@@ -1,34 +1,15 @@
-/** Ashigaru (empire): a conical jingasa hat over a gaunt, stubbled face, light lacquered armour, a spear. */
-import { humanoid } from '../kit/humanoid';
+/** Ashigaru (empire): a foot soldier under a lacquered hat wider than his shoulders, a banner on his back, a yari. */
+import { dynasty } from '../kit/dynasty';
 
-export const ashigaru = humanoid({
+export const ashigaru = dynasty({
   unit: 'ashigaru',
-  build: 'light',
-  weapon: 'spear',
+  body: 'samurai',
+  weapon: 'yari',
   style: 'melee',
-  head: `
-    .....eeee.....
-    ...eeffffgg...
-    .eeffffffffgn.
-    eeeeeeeeeeeeggn
-    .gggggggggggnn.
-    ...hkkkkkkl....
-    ...kllllllll...
-    ...kllmmlolll..
-    ...kllllllllll.
-    ...mlmlmlmlm...
-    ...mlmmmmmll...
-    ....mmmmmmm....
-  `,
-  colours: {
-    armour: 'crimson',
-    legs: 'night',
-    feet: 'leather',
-    garb: 'crimson',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'darkSteel',
-    heapHead: 'darkSteel',
-  },
+  face: 'youth',
+  gear: 'jingasa',
+  team: 'plates',
+  bulk: -1,
+  trinkets: ['banner'],
+  colours: { garb: 'umber', armour: 'crimson', trim: 'cloth', headwear: 'darkSteel', legs: 'umber' },
 });

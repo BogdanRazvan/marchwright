@@ -1,33 +1,15 @@
-/** Stone Statue (empire): a monk carved in stone, hair in a bun, eyes aglow, a two-handed axe. */
-import { humanoid } from '../kit/humanoid';
+/** Stone Statue (empire): a temple guardian in cracked stone, moss on his shoulders, light in his eyes, a moon spade. */
+import { dynasty } from '../kit/dynasty';
 
-export const theraStatue = humanoid({
+export const theraStatue = dynasty({
   unit: 'thera_statue',
-  build: 'light',
-  weapon: 'axe2h',
+  body: 'monk',
+  weapon: 'spade',
   style: 'melee',
-  head: `
-    ....hhh.....
-    ...hhhhh....
-    ..hkkkkkkk..
-    .kkkkkkkkkl.
-    .kklllllllll
-    lklmmmmmmmml
-    mmkllKllKlll
-    mmklllllllll
-    .mkllllllllm
-    .mklmmmmmlm.
-    ..mmllllllm.
-    ...mmmmmmm..
-  `,
-  colours: {
-    armour: 'stone',
-    legs: 'stone',
-    feet: 'stone',
-    garb: 'stone',
-    trim: 'stone',
-    skin: 'stone',
-    hair: 'stone',
-    heapHead: 'stone',
-  },
+  face: 'stone',
+  gear: 'curls',
+  team: 'shawl',
+  bulk: 2,
+  trinkets: ['moss'],
+  colours: { garb: 'stone', armour: 'moss', trim: 'trimEmpire', skin: 'stone', hair: 'stone', legs: 'stone' },
 });

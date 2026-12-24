@@ -1,34 +1,15 @@
-/** Gokenin (empire): a dark kabuto, a mustache, a scar and a square jaw, red lacquered plate, a yari and a cape. */
-import { humanoid } from '../kit/humanoid';
+/** Gokenin (empire): a samurai in red laced plate, winged helm and drooping mustache, a naginata, his sword at his belt. */
+import { dynasty } from '../kit/dynasty';
 
-export const gokenin = humanoid({
+export const gokenin = dynasty({
   unit: 'gokenin',
-  build: 'plate',
-  weapon: 'spear',
-  back: 'cape',
+  body: 'samurai',
+  weapon: 'naginata',
   style: 'melee',
-  head: `
-    ....eeee....
-    ..efffffeg..
-    .effffffffg.
-    eeeeeeeeeegg
-    gfhkkkkkkkgf
-    gfkllllmmlgf
-    .fklmlllolll
-    ..kllllllllll
-    ..klhhhhhlm.
-    ..mllllllm..
-    ...mmmmmm...
-  `,
-  colours: {
-    armour: 'crimson',
-    legs: 'night',
-    feet: 'darkSteel',
-    garb: 'crimson',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'darkSteel',
-    heapHead: 'darkSteel',
-  },
+  face: 'proud',
+  beard: 'thin',
+  gear: 'kabuto',
+  team: 'plates',
+  trinkets: ['katana'],
+  colours: { garb: 'night', armour: 'crimson', trim: 'gold', headwear: 'darkSteel', legs: 'night' },
 });

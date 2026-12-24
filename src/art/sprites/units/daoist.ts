@@ -1,35 +1,17 @@
-/** Daoist (empire, spec 0028): a gold circlet over a black topknot, a thin goatee, a dark jade robe, a cape and a staff. */
-import { humanoid } from '../kit/humanoid';
+/** Daoist (empire): a lotus crown with long ribbons, black hair to the waist, a cape in his side's colour, a horsetail whisk. */
+import { dynasty } from '../kit/dynasty';
 
-export const daoist = humanoid({
+export const daoist = dynasty({
   unit: 'daoist',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
+  body: 'robe',
+  weapon: 'whisk',
   style: 'spell',
-  head: `
-    .....efe....
-    ....effgg...
-    ...hhhhhhh..
-    ..hhiiiiihh.
-    ..hikllllll.
-    .hkllmmmmlll
-    .mkllllolll.
-    .mklllllllll
-    ..mkllllllm.
-    ...mlmmmmhi.
-    ....mmllhi..
-    .....mmhh...
-  `,
-  colours: {
-    armour: 'jadeDeep',
-    legs: 'jadeDeep',
-    feet: 'leather',
-    garb: 'jadeDeep',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'gold',
-    heapHead: 'gold',
-  },
+  face: 'man',
+  beard: 'goatee',
+  gear: 'daocrown',
+  team: 'cape',
+  cape: true,
+  tall: 1,
+  trinkets: ['charms'],
+  colours: { garb: 'jadeDeep', trim: 'gold', light: 'jade' },
 });

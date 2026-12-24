@@ -68,6 +68,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Oathbound's (`templars`) sprites come from `templar()` (spec 0140, `src/art/sprites/kit/templar.ts`): a `knight`, `yeoman`
   or `cleric` body, on foot or on a horse (`kit/warhorse.ts` dresses it). Their
   siege engines come from `siege()` (spec 0141, `kit/siege.ts`); only the shots in flight are still forged.
+- The Eastern Dynasty's (`empire`) sprites come from `dynasty()` (spec 0142, `src/art/sprites/kit/dynasty.ts`): a `shinobi`,
+  `samurai`, `robe`, `monk`, `wrestler` or `fox` body.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

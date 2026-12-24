@@ -1,34 +1,17 @@
-/** Thera Monk (empire): an elder, bald with big ears and a long white beard, eyes aglow, rust robes and a two-handed axe. */
-import { humanoid } from '../kit/humanoid';
+/** Thera Monk (empire): an elder with a third eye open, a white beard to his belt, a ring of great beads turning about him, a moon spade. */
+import { dynasty } from '../kit/dynasty';
 
-export const theraMonk = humanoid({
+export const theraMonk = dynasty({
   unit: 'thera_monk',
-  build: 'robe',
-  weapon: 'axe2h',
+  body: 'robe',
+  weapon: 'spade',
   style: 'melee',
-  head: `
-    ...kkkkkkk...
-    .kkkkkkkkkll.
-    .kkllllllllll
-    lkllmmmmmmmml
-    mmkllKlllKlll
-    mmklllllllllll
-    .mkhhhhhhhhl.
-    .mhhhihhhhhh.
-    ..jhhihhhhhh.
-    ..jiihhhhhh..
-    ...jiihhhh...
-    ....jiihh....
-    .....jji.....
-  `,
-  colours: {
-    armour: 'rust',
-    legs: 'rust',
-    feet: 'leather',
-    garb: 'rust',
-    trim: 'gold',
-    skin: 'skinDark',
-    hair: 'hairGrey',
-    heapHead: 'skinDark',
-  },
+  face: 'elder',
+  beard: 'long',
+  gear: 'thirdeye',
+  team: 'shawl',
+  bulk: 1,
+  tall: 1,
+  trinkets: ['beadring'],
+  colours: { garb: 'rust', trim: 'gold', skin: 'skinDark', hair: 'hairGrey' },
 });

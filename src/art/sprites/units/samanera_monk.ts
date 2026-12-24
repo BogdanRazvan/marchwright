@@ -1,32 +1,14 @@
-/** Samanera Monk (empire): a young novice, shaved head and big ears, saffron robe, a bo staff. */
-import { humanoid } from '../kit/humanoid';
+/** Samanera Monk (empire): a shaved novice in saffron, a straw hat hung on his back, a staff taller than he is. */
+import { dynasty } from '../kit/dynasty';
 
-export const samaneraMonk = humanoid({
+export const samaneraMonk = dynasty({
   unit: 'samanera_monk',
-  build: 'robe',
+  body: 'robe',
   weapon: 'bo',
   style: 'melee',
-  head: `
-    ....hhhhh...
-    ..hhkkkkkh..
-    .hkkkkkkkkh.
-    .kkllllllll.
-    lklllmmmmlll
-    mmkllllolll.
-    mmklllllllll
-    .mkllllllm..
-    ..mlmmmmll..
-    ...mmllll...
-    ....mmmm....
-  `,
-  colours: {
-    armour: 'saffron',
-    legs: 'saffron',
-    feet: 'leather',
-    garb: 'saffron',
-    trim: 'gold',
-    skin: 'skinLight',
-    hair: 'hairDark',
-    heapHead: 'skinLight',
-  },
+  face: 'youth',
+  gear: 'shaved',
+  team: 'shawl',
+  trinkets: ['strawhat', 'beads'],
+  colours: { garb: 'saffron', trim: 'rust', skin: 'skinLight' },
 });

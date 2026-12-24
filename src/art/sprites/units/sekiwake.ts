@@ -1,35 +1,15 @@
-/** Sekiwake (empire, spec 0031): a ranked wrestler, a heavy brow and a scar, a crimson mawashi, bare hands. */
-import { humanoid } from '../kit/humanoid';
+/** Sekiwake (empire): a ranked wrestler, hair folded like a leaf, an embroidered apron fringed in gold. */
+import { dynasty } from '../kit/dynasty';
 
-export const sekiwake = humanoid({
+export const sekiwake = dynasty({
   unit: 'sekiwake',
-  build: 'sumo2',
-  weapon: 'hand',
+  body: 'wrestler',
+  weapon: 'palm',
   style: 'melee',
-  head: `
-    ....hh......
-    ...hiih.....
-    ....hh......
-    ..hhhhhhh...
-    .hhiiiiihh..
-    .himmmmmmm..
-    .hkllllllll.
-    .kllmmmmlll.
-    .kllmllolll.
-    .mklllmlllll
-    .mkllllllllm
-    ..mkllllllm.
-    ...mmlllmm..
-  `,
-  colours: {
-    armour: 'skinTan',
-    legs: 'skinTan',
-    feet: 'skinTan',
-    garb: 'crimson',
-    trim: 'crimson',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    heapHead: 'hairDark',
-    tabard: 'skinTan',
-  },
+  face: 'round',
+  gear: 'oicho',
+  team: 'apron',
+  bulk: 1,
+  trinkets: ['apron'],
+  colours: { garb: 'crimson', trim: 'gold', skin: 'skinTan' },
 });

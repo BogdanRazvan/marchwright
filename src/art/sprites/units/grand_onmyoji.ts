@@ -1,38 +1,16 @@
-/** Grand Onmyōji (empire, spec 0029): a gold eboshi over long white hair and a long white beard, glowing eyes, a black robe and gold cape, a wand and a book. */
-import { humanoid } from '../kit/humanoid';
+/** Grand Onmyoji (empire): a gilt cap winged with paper, a white beard, a five pointed seal burning behind him, a war fan. */
+import { dynasty } from '../kit/dynasty';
 
-export const grandOnmyoji = humanoid({
+export const grandOnmyoji = dynasty({
   unit: 'grand_onmyoji',
-  build: 'robe',
-  weapon: 'wand',
-  offhand: 'book',
-  back: 'cape',
+  body: 'robe',
+  weapon: 'fan',
   style: 'spell',
-  head: `
-    ......ee....
-    .....efg....
-    .....efg....
-    ....eeffg...
-    ...hhhhhhh..
-    ..hhhhhhhhh.
-    .hhikllllll.
-    .hhkllhhhhll
-    .hikllllKlll
-    .hikllllllll
-    .hi.mhhhhhhm
-    .hi..hhhhhh.
-    .ii..hhhhh..
-    ......hhh...
-  `,
-  colours: {
-    armour: 'gold',
-    legs: 'night',
-    feet: 'leather',
-    garb: 'night',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairGrey',
-    headwear: 'gold',
-    heapHead: 'hairGrey',
-  },
+  face: 'elder',
+  beard: 'long',
+  gear: 'highcourt',
+  team: 'robe',
+  bulk: 0.6,
+  trinkets: ['seal'],
+  colours: { garb: 'night', trim: 'gold', headwear: 'gold', hair: 'hairGrey' },
 });

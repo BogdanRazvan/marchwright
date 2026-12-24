@@ -1,35 +1,16 @@
-/** Chūnin (empire): a topknot over a dark bandana, a black half mask, dark wraps and a knife in each hand. */
-import { humanoid } from '../kit/humanoid';
+/** Chunin (empire): a tail of black hair, a cloth over his mouth, a coat in his side's colour and a kunai in each hand. */
+import { dynasty } from '../kit/dynasty';
 
-export const chunin = humanoid({
+export const chunin = dynasty({
   unit: 'chunin',
-  build: 'light',
-  weapon: 'dagger',
-  offhand: 'dagger',
+  body: 'shinobi',
+  weapon: 'kunai',
+  pair: true,
   style: 'melee',
-  head: `
-    ....hh......
-    ...hhh......
-    ..eeeeeeee..
-    .efffffffeg.
-    efffffffffgg
-    efkkkkkkkkgf
-    .kllllmmmlo.
-    .kllllolllll
-    .GGGGGGGGGG.
-    .GHHGHHGHHG.
-    ..GHHHHHHI..
-    ...IIIIII...
-  `,
-  colours: {
-    armour: 'night',
-    legs: 'night',
-    feet: 'night',
-    garb: 'night',
-    trim: 'night',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    headwear: 'night',
-    heapHead: 'night',
-  },
+  face: 'man',
+  gear: 'topknot',
+  team: 'coat',
+  tall: 1,
+  trinkets: ['katana'],
+  colours: { garb: 'night', trim: 'crimson', headwear: 'night', legs: 'night' },
 });

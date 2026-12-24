@@ -1,36 +1,24 @@
-/** The Iron Shogun (empire, legendary): a black kabuto with great gold horns, an oni mask, red glowing eyes, dark plate, a greatsword and cape. Twice a human's size. */
-import { humanoid } from '../kit/humanoid';
+/** The Iron Shogun (empire): a lord in black iron, horns wider than his shoulders, fire behind a full mask, a blade as long as a man. Twice a human's size. */
+import { dynasty } from '../kit/dynasty';
 
-export const ironShogun = humanoid({
+export const ironShogun = dynasty({
   unit: 'iron_shogun',
-  build: 'plate',
-  weapon: 'gsword',
-  back: 'cape',
-  scale: 2,
+  body: 'samurai',
+  weapon: 'odachi',
   style: 'melee',
-  head: `
-    Y..........Y
-    YY........YY
-    .YY.eeee.YY.
-    ..Yefffffg..
-    .efffffffgg.
-    eeeeeeeeeegg
-    gfGGGGGGGGgf
-    gfGKKGGKKHgf
-    .fGHHHHHHHf.
-    .fGHWHHWHHf.
-    ..GIIIIIII..
-    ...IIIIII...
-  `,
+  face: 'proud',
+  gear: 'warlord',
+  team: 'cape',
+  cape: true,
+  bulk: 2,
+  scale: 2,
+  trinkets: ['embers'],
   colours: {
-    armour: 'darkSteel',
-    legs: 'darkSteel',
-    feet: 'darkSteel',
     garb: 'crimson',
+    armour: 'darkSteel',
     trim: 'crimson',
-    skin: 'skinTan',
-    hair: 'hairDark',
     headwear: 'darkSteel',
-    heapHead: 'darkSteel',
+    legs: 'night',
+    light: 'ember',
   },
 });

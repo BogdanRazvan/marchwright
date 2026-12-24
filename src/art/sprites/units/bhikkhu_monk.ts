@@ -1,33 +1,16 @@
-/** Bhikkhu Monk (empire): bald, big ears, a scar and a strong jaw, saffron robes and beads, a knife in each hand. */
-import { humanoid } from '../kit/humanoid';
+/** Bhikkhu Monk (empire): bare chested, six marks burned on his crown, beads like plums, a butterfly knife in each hand. */
+import { dynasty } from '../kit/dynasty';
 
-export const bhikkhuMonk = humanoid({
+export const bhikkhuMonk = dynasty({
   unit: 'bhikkhu_monk',
-  build: 'light',
-  weapon: 'dagger',
-  offhand: 'dagger',
+  body: 'monk',
+  weapon: 'knife',
+  pair: true,
   style: 'melee',
-  head: `
-    ....kkkkk...
-    ..kkkkkkkkl.
-    .kkkkklllll.
-    .kklllmllll.
-    lklllmlmmmml
-    mmklllllolll
-    mmkllllllllll
-    .mklllllllm.
-    .mklmmmmmlm.
-    ..mmlllllm..
-    ...mmmmmm...
-  `,
-  colours: {
-    armour: 'saffron',
-    legs: 'saffron',
-    feet: 'leather',
-    garb: 'saffron',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairDark',
-    heapHead: 'skinTan',
-  },
+  face: 'proud',
+  gear: 'ears',
+  team: 'shawl',
+  bulk: 1.4,
+  trinkets: ['greatbeads'],
+  colours: { garb: 'saffron', trim: 'gold', legs: 'rust' },
 });

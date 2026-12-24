@@ -1,38 +1,15 @@
-/**
- * Ofuda Scribe (empire, spec 0029): black hair under a white headband, an apprentice's grey robe
- * with red trim (the white one comes with the Onmyōji), a brush and a book of talismans. Grey and
- * the bare black hair keep him apart from the Priest's white robe and red skullcap.
- */
-import { humanoid } from '../kit/humanoid';
+/** Ofuda Scribe (empire): an apprentice with a chest of scrolls on his back, a charm in his headband, a brush as tall as he is. */
+import { dynasty } from '../kit/dynasty';
 
-export const ofudaScribe = humanoid({
+export const ofudaScribe = dynasty({
   unit: 'ofuda_scribe',
-  build: 'robe',
-  weapon: 'wand',
-  offhand: 'book',
+  body: 'robe',
+  weapon: 'brush',
   style: 'throw',
-  head: `
-    ....ijjj....
-    ...ijjjjji..
-    ..eeeeeeeeg.
-    ..jfffffffg.
-    ..jjkllllll.
-    .jkllmmmmlll
-    .mkllllolll.
-    .mklllllllll
-    ..mkllllllm.
-    ...mlmmmmll.
-    ....mmllll..
-  `,
-  colours: {
-    armour: 'crimson',
-    legs: 'linen',
-    feet: 'leather',
-    garb: 'stone',
-    trim: 'trimEmpire',
-    skin: 'skinLight',
-    hair: 'hairDark',
-    headwear: 'linen',
-    heapHead: 'hairDark',
-  },
+  flight: 'charm',
+  face: 'youth',
+  gear: 'band',
+  team: 'robe',
+  trinkets: ['scrolls'],
+  colours: { garb: 'stone', trim: 'trimEmpire', skin: 'skinLight' },
 });

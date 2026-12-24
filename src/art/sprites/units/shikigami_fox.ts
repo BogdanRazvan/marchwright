@@ -1,32 +1,12 @@
-/** Paper Fox (empire, spec 0029): a white paper fox spirit, pointed ears, a long snout, glowing eyes, a red scarf and a claw in each hand. */
-import { humanoid } from '../kit/humanoid';
+/** Paper Fox (empire): a fox folded from white paper, on four legs, its face painted red, three tails that end in foxfire. */
+import { dynasty } from '../kit/dynasty';
 
-export const shikigamiFox = humanoid({
+export const shikigamiFox = dynasty({
   unit: 'shikigami_fox',
-  build: 'light',
-  weapon: 'dagger',
-  offhand: 'dagger',
+  body: 'fox',
+  weapon: 'palm',
   style: 'melee',
-  head: `
-    ..i....i....
-    ..hi..hi....
-    ..hhhhhh....
-    .hkllllllh..
-    .kllllllll..
-    .klllllKlll.
-    .mklllllllll
-    ..mklllllllm
-    ...mkllllo..
-    ....mmmm....
-  `,
-  colours: {
-    armour: 'linen',
-    legs: 'linen',
-    feet: 'linen',
-    garb: 'crimson',
-    trim: 'crimson',
-    skin: 'linen',
-    hair: 'linen',
-    heapHead: 'linen',
-  },
+  face: 'man',
+  team: 'coat',
+  colours: { garb: 'linen', trim: 'trimEmpire', light: 'frost' },
 });

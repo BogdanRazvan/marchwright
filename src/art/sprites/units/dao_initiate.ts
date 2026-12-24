@@ -1,34 +1,14 @@
-/** Dao Initiate (empire, spec 0028): a young caster, black hair in a bun, a plain jade robe and a staff. */
-import { humanoid } from '../kit/humanoid';
+/** Dao Initiate (empire): a bun held by a stick, a plain jade robe, a bent bough with a gourd tied to it. */
+import { dynasty } from '../kit/dynasty';
 
-export const daoInitiate = humanoid({
+export const daoInitiate = dynasty({
   unit: 'dao_initiate',
-  build: 'robe',
-  weapon: 'staff',
+  body: 'robe',
+  weapon: 'gourdstaff',
   style: 'spell',
-  head: `
-    .....hhh....
-    ....hiiih...
-    .....hih....
-    ...hhhhhhh..
-    ..hhiiiiihh.
-    ..hikllllll.
-    .hkllmmmmlll
-    .mkllllolll.
-    .mklllllllll
-    ..mkllllllm.
-    ...mlmmmmll.
-    ....mmllll..
-    .....mmmm...
-  `,
-  colours: {
-    armour: 'jade',
-    legs: 'jade',
-    feet: 'leather',
-    garb: 'jade',
-    trim: 'night',
-    skin: 'skinLight',
-    hair: 'hairDark',
-    heapHead: 'hairDark',
-  },
+  face: 'youth',
+  gear: 'bun',
+  team: 'shawl',
+  trinkets: ['gourd'],
+  colours: { garb: 'jade', trim: 'cloth', skin: 'skinLight', light: 'jade' },
 });
