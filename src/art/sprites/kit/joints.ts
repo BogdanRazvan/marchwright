@@ -3,8 +3,8 @@
  * turned to an angle, and the animations. A kit (`undead.ts`, `frostborn.ts`) draws one pose of its body;
  * `jointAnims` turns that into every animation the battle plays.
  */
-import { anim, at, frame } from '../build';
-import type { SpriteAnim, SpriteFrame, SpritePart, SpritePlacement, SpriteRole } from '../types';
+import { anim, at, frame, scale2x } from '../build';
+import type { SpriteAnim, SpriteDef, SpriteFrame, SpritePart, SpritePlacement, SpriteRole } from '../types';
 import type { Pt } from './ink';
 import { bowPart, curvedPart, isCurved, weaponPart, type CurvedKind, type WeaponKind } from './weapons';
 
@@ -36,6 +36,8 @@ export interface Pose {
   readonly flow?: number;
   readonly fx?: readonly SpritePlacement[];
   readonly gone?: number;
+  /** The step of the run, 0 to 7: what a horse under the body gallops by. */
+  readonly gait?: number;
   /** The weapon has left the hand. */
   readonly thrown?: boolean;
 }
@@ -81,7 +83,6 @@ export function joint(a: Pt, b: Pt, upper: number, lower: number, side: 1 | -1):
   return [a[0] + (dx / d) * along - (dy / d) * out, a[1] + (dy / d) * along + (dx / d) * out];
 }
 
-export const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 export const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 
 export const BOLT = ['..a..', '.aba.', 'abWba', '.aba.', '..a..'];
@@ -160,6 +161,7 @@ export function jointAnims(rig: Rig): Record<SpriteRole, SpriteAnim> {
         near: [nx + 3, ny],
         far: [fx - 3, fy],
         wave: i * 0.79,
+        gait: i,
         flow: hover ? 3 : 2.5,
         main: add(holds.rest.main, [Math.round(-swing), 0]),
         ...(!rig.armBusy
@@ -323,5 +325,51 @@ export function jointAnims(rig: Rig): Record<SpriteRole, SpriteAnim> {
       ),
       true,
     ),
+  };
+}
+
+type Drawn = Pick<SpriteDef, 'parts' | 'anims'>;
+
+/** A sprite drawn from joints the first time it is shown, at `scale` times its size (2 for a boss). */
+export function drawnOnce(
+  scale: 1 | 2,
+  size: SpriteDef['size'],
+  anchor: SpriteDef['anchor'],
+  draw: () => Drawn,
+): Pick<SpriteDef, 'parts' | 'anims' | 'size' | 'anchor'> {
+  let drawn: Drawn | undefined;
+  const get = (): Drawn => {
+    if (drawn) return drawn;
+    const { parts, anims } = draw();
+    drawn =
+      scale === 1
+        ? { parts, anims }
+        : {
+            parts: parts.map(scale2x),
+            anims: Object.fromEntries(
+              Object.entries(anims).map(([role, a]) => [
+                role,
+                {
+                  ...a,
+                  frames: a.frames.map((f) => ({
+                    ...f,
+                    // One pixel lower: the outline stays one pixel thick, so the feet would hang over the ground.
+                    parts: f.parts.map((p) => ({ ...p, x: p.x * 2, y: p.y * 2 + 1 })),
+                  })),
+                },
+              ]),
+            ) as unknown as SpriteDef['anims'],
+          };
+    return drawn;
+  };
+  return {
+    get parts() {
+      return get().parts;
+    },
+    get anims() {
+      return get().anims;
+    },
+    size: { w: size.w * scale, h: size.h * scale },
+    anchor: { x: anchor.x * scale, y: anchor.y * scale },
   };
 }

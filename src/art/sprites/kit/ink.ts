@@ -15,6 +15,12 @@ export const scatter = (n: number): number => {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
 
+/** Each letter a step deeper into its own ramp: what a shadow does. One string per ramp, lit to dark. */
+export const deeper = (ramps: readonly string[]): ReadonlyMap<string, string> =>
+  new Map(ramps.flatMap((r) => [...r].slice(1).map((ch, i): [string, string] => [r.charAt(i), ch])));
+
+export const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+
 export interface Cloth {
   readonly top: number;
   readonly bottom: number;
@@ -121,6 +127,93 @@ export class Ink {
         this.set(l + i, y, ch);
       }
     }
+  }
+
+  /** A smooth solid form between two edges, lit from the left. */
+  form(top: number, bottom: number, edges: (t: number) => Pt, tones: Tones): void {
+    const height = Math.max(1, bottom - top);
+    for (let y = Math.round(top); y <= bottom; y++) {
+      const [l, r] = edges((y - top) / height).map(Math.round) as [number, number];
+      for (let x = l; x <= r; x++) {
+        const u = (x - l) / Math.max(1, r - l);
+        this.set(x, y, u < 0.28 ? tones[0] : u > 0.72 ? tones[2] : tones[1]);
+      }
+    }
+  }
+
+  /** A long robe in pleats that open toward the hem. */
+  pleats(top: number, bottom: number, edges: (t: number) => Pt, tones: string, wave: number): void {
+    for (let y = Math.round(top); y <= bottom; y++) {
+      const t = (y - top) / Math.max(1, bottom - top);
+      const [l, r] = edges(t).map(Math.round) as [number, number];
+      for (let x = l; x <= r; x++) {
+        const u = (x - l) / Math.max(1, r - l);
+        // Lit from the left, darker round the far side, a crease between pleats.
+        const pleat = Math.sin(u * 15 + Math.sin(t * 2 + wave) * 0.5 + 0.6) * Math.min(1, 0.25 + t);
+        const shade = u * 2.5 - 0.35 - pleat * 0.85;
+        this.set(x, y, tones.charAt(Math.max(0, Math.min(3, Math.round(shade)))));
+      }
+    }
+  }
+
+  /** A wing: long feathers fanned from the shoulder, shorter ones over their roots. */
+  wing(
+    root: Pt,
+    dir: 1 | -1,
+    size: number,
+    open: number,
+    long: Tones = ['P', 'Q', 'R'],
+    short: Tones = ['W', 'W', 'Q'],
+    tipped = 'c',
+  ): void {
+    const wrist: Pt = [root[0] + dir * size * 0.42, root[1] - size * (0.3 + open * 0.25)];
+    const plume = (from: Pt, angle: number, len: number, r: number, t: Tones): void => {
+      const a = (angle * Math.PI) / 180;
+      const tip: Pt = [from[0] + dir * Math.sin(a) * len, from[1] - Math.cos(a) * len];
+      this.limb(from, tip, r, t);
+      this.set(tip[0], tip[1], tipped);
+    };
+    const n = 7;
+    for (let i = n; i >= 0; i--) {
+      const f = i / n;
+      const from: Pt = [lerp(wrist[0], root[0], f), lerp(wrist[1], root[1], f)];
+      plume(from, lerp(18 - open * 9, 160, f), size * lerp(0.78, 0.5, f), 2.3, long);
+    }
+    for (let i = 5; i >= 0; i--) {
+      const f = i / 5;
+      const from: Pt = [lerp(wrist[0], root[0], f), lerp(wrist[1], root[1], f)];
+      plume(from, lerp(28 - open * 10, 160, f), size * 0.4, 1.8, short);
+    }
+    this.limb(root, wrist, 1.7, [short[0], long[0], long[1]]);
+  }
+
+  /**
+   * Draws something that lies over the rest: it throws a shadow down and to its right, `deep` pixels long, on
+   * what is `beneath` it. `deep` maps each letter to the one a step darker (`deeper`).
+   */
+  raise(
+    deep: number,
+    draw: (ink: Ink) => void,
+    beneath: (x: number, y: number) => string,
+    darker: ReadonlyMap<string, string>,
+  ): void {
+    const top = new Ink(this.w, this.h, this.floor);
+    draw(top);
+    const dark = new Map<string, [number, number, string]>();
+    const cast: Pt[] = [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ];
+    if (deep > 1) cast.push([0, 2]);
+    top.each((x, y) => {
+      for (const [sx, sy] of cast) {
+        const to = top.get(x + sx, y + sy) ? undefined : darker.get(beneath(x + sx, y + sy));
+        if (to) dark.set(`${x + sx},${y + sy}`, [x + sx, y + sy, to]);
+      }
+    });
+    for (const [x, y, ch] of dark.values()) this.set(x, y, ch);
+    top.each((x, y, ch) => this.set(x, y, ch));
   }
 
   stamp(rows: readonly string[], x: number, y: number, map?: Readonly<Record<string, string>>): void {

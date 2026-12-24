@@ -1,35 +1,22 @@
-/** Crossbowmen (templars): a brimmed steel helm, goatee and square jaw, plate over a tabard, crossbow. */
-import { humanoid } from '../kit/humanoid';
+/** Crossbowmen (templars): a war hat, a goatee, half plate, and a pavise as tall as his body on his back. */
+import { templar } from '../kit/templar';
 
-export const crossbowmen = humanoid({
+export const crossbowmen = templar({
   unit: 'crossbowmen',
-  build: 'plate',
+  body: 'knight',
   weapon: 'xbow',
   style: 'shoot',
-  head: `
-    ....eeeeee....
-    ...efffffffg..
-    ..efffffffffg.
-    ..effffffffgg.
-    .eeeeeeeeeeeeg
-    .ggggggggggggn
-    ...hkkkkkkkl..
-    ...kllllllll..
-    ...kllmmlollo.
-    ...kllllllllll
-    ...mlllhhhhlm.
-    ...mllhiihll..
-    ....mmhiihm...
-  `,
+  face: 'man',
+  beard: 'goatee',
+  gear: 'kettle',
+  team: 'surcoat',
+  trinkets: ['pavise'],
   colours: {
-    armour: 'steel',
-    legs: 'umber',
-    feet: 'leather',
     garb: 'crimson',
+    armour: 'steel',
     trim: 'gold',
-    skin: 'skinTan',
     hair: 'hairDark',
+    skin: 'skinTan',
     headwear: 'steel',
-    heapHead: 'steel',
   },
 });

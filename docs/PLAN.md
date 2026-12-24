@@ -5206,3 +5206,11 @@ so no balance change.
 Your follow up, same day: better still, the Ice Priest line most. The Priest is a hermit with only lit eyes in a long bent hood,
 a white fox on his shoulder and a crook; the Winter Lord has a fan of ice behind his head, a floating book and a snowflake staff;
 the Fimbul King rises out of a glacier. All 19 gained cast shadows, the robes pleats, the warriors longer legs.
+
+## Change: the Templars have their own bodies (spec 0140, 2026-12-24)
+
+Your ask: the Templars next. All 16 people are redrawn from joints with three bodies (knight, yeoman, cleric), three of
+them on horses, and a silhouette each: a war hat too big for the Squire, the Crossbowmen's pavise, the Knight's horse in cloth
+to the knees, the Knight Brother's frames of feathers, the Cardinal's sunburst, the Holy Champion's wings. The light grows with
+the stars: plain, then gilded, then shining. The fallen now lie under their own head or helm. The siege machines are untouched.
+Looks only, so no balance change.

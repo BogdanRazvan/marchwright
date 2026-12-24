@@ -14,7 +14,7 @@ import { at, frame } from '../build';
 import { SPRITE_RAMPS } from '../ramps';
 import type { SpriteDef, SpriteKey, SpritePart, SpritePlacement } from '../types';
 import { FACTION_KIT, factionOf, SIGNATURE_PARTS } from './factions';
-import { Ink, scatter, type Pt, type Tones } from './ink';
+import { Ink, scatter, type Pt, type Tones, lerp } from './ink';
 import {
   add,
   ANCHOR,
@@ -24,7 +24,6 @@ import {
   H,
   joint,
   jointAnims,
-  lerp,
   SLASH,
   W,
   weaponAt,

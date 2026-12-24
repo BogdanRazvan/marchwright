@@ -9,7 +9,7 @@
  * Every one wears the shaggy fur mantle. With each star the frost takes more of them: rime, then blue skin,
  * and `ice` growing out of the shoulders. The side's colour is always one large cloth.
  */
-import { at, frame, scale2x } from '../build';
+import { at, frame } from '../build';
 import { SPRITE_RAMPS } from '../ramps';
 import type { SpriteDef, SpriteKey, SpritePart, SpritePlacement } from '../types';
 import { FACTION_KIT, factionOf, SIGNATURE_PARTS } from './factions';
@@ -24,15 +24,15 @@ import {
   type Hair,
   type Worn,
 } from './frostHeads';
-import { Ink, scatter, type Pt, type Tones } from './ink';
+import { deeper, Ink, scatter, type Pt, type Tones, lerp } from './ink';
 import {
   add,
   ANCHOR,
+  drawnOnce,
   FLOOR,
   H,
   joint,
   jointAnims,
-  lerp,
   SLASH,
   W,
   weaponAt,
@@ -131,9 +131,7 @@ const RAMPS = [
   'Wz',
   'YZ',
 ];
-const DEEPER = new Map(
-  RAMPS.flatMap((r) => [...r].slice(1).map((ch, i): [string, string] => [r.charAt(i), ch])),
-);
+const DEEPER = deeper(RAMPS);
 const SKIN: Tones = ['k', 'l', 'm'];
 const FAR_SKIN: Tones = ['l', 'm', 'm'];
 const FUR: Tones = ['P', 'Q', 'R'];
@@ -348,40 +346,6 @@ class Drawer {
     }
   }
 
-  /** A smooth solid form between two edges, lit from the left. */
-  private form(ink: Ink, top: number, bottom: number, edges: (t: number) => Pt, tones: Tones): void {
-    const height = Math.max(1, bottom - top);
-    for (let y = Math.round(top); y <= bottom; y++) {
-      const [l, r] = edges((y - top) / height).map(Math.round) as [number, number];
-      for (let x = l; x <= r; x++) {
-        const u = (x - l) / Math.max(1, r - l);
-        ink.set(x, y, u < 0.28 ? tones[0] : u > 0.72 ? tones[2] : tones[1]);
-      }
-    }
-  }
-
-  /** A long robe in pleats that open toward the hem. */
-  private robe(
-    ink: Ink,
-    top: number,
-    bottom: number,
-    edges: (t: number) => Pt,
-    tones: string,
-    wave: number,
-  ): void {
-    for (let y = Math.round(top); y <= bottom; y++) {
-      const t = (y - top) / Math.max(1, bottom - top);
-      const [l, r] = edges(t).map(Math.round) as [number, number];
-      for (let x = l; x <= r; x++) {
-        const u = (x - l) / Math.max(1, r - l);
-        // Lit from the left, darker round the far side, a crease between pleats.
-        const pleat = Math.sin(u * 15 + Math.sin(t * 2 + wave) * 0.5 + 0.6) * Math.min(1, 0.25 + t);
-        const shade = u * 2.5 - 0.35 - pleat * 0.85;
-        ink.set(x, y, tones.charAt(Math.max(0, Math.min(3, Math.round(shade)))));
-      }
-    }
-  }
-
   /** A crystal of ice from its foot, `angle` as the weapons (0 up). */
   private shard(ink: Ink, foot: Pt, angle: number, len: number, half: number): void {
     const a = (angle * Math.PI) / 180;
@@ -394,29 +358,6 @@ class Drawer {
           s < -w * 0.2 ? 'a' : s < w * 0.5 ? 'b' : 'c',
         );
     }
-  }
-
-  /** A wing: long feathers fanned from the shoulder, shorter ones over their roots. */
-  private wing(ink: Ink, root: Pt, dir: 1 | -1, size: number, open: number): void {
-    const wrist: Pt = [root[0] + dir * size * 0.42, root[1] - size * (0.3 + open * 0.25)];
-    const plume = (from: Pt, angle: number, len: number, r: number, t: Tones): void => {
-      const a = (angle * Math.PI) / 180;
-      const tip: Pt = [from[0] + dir * Math.sin(a) * len, from[1] - Math.cos(a) * len];
-      ink.limb(from, tip, r, t);
-      ink.set(tip[0], tip[1], 'c');
-    };
-    const n = 7;
-    for (let i = n; i >= 0; i--) {
-      const f = i / n;
-      const from: Pt = [lerp(wrist[0], root[0], f), lerp(wrist[1], root[1], f)];
-      plume(from, lerp(18 - open * 9, 160, f), size * lerp(0.78, 0.5, f), 2.3, ['P', 'Q', 'R']);
-    }
-    for (let i = 5; i >= 0; i--) {
-      const f = i / 5;
-      const from: Pt = [lerp(wrist[0], root[0], f), lerp(wrist[1], root[1], f)];
-      plume(from, lerp(28 - open * 10, 160, f), size * 0.4, 1.8, ['W', 'W', 'Q']);
-    }
-    ink.limb(root, wrist, 1.7, ['W', 'P', 'Q']);
   }
 
   /** A round shield: painted quarters, an iron rim and boss; the frost whitens it, gold rays crown it. */
@@ -468,8 +409,8 @@ class Drawer {
         0,
         Math.min(1.4, 0.35 + Math.sin(wave) * 0.25 + flow * 0.2 + (p.angle < 0 ? 0.5 : 0)),
       );
-      this.wing(under, [chest[0] + 2, chest[1] + 3], 1, size * 0.8, open);
-      this.wing(under, [chest[0] - 3, chest[1] + 3], -1, Math.min(size, 21), open);
+      under.wing([chest[0] + 2, chest[1] + 3], 1, size * 0.8, open);
+      under.wing([chest[0] - 3, chest[1] + 3], -1, Math.min(size, 21), open);
     } else {
       const long = k.back === 'cloak';
       const hem = (long ? 69 : 61) - flow * 1.5;
@@ -606,8 +547,7 @@ class Drawer {
     const waist = maiden ? 4.2 : seer ? 6 : 5.8 + bulk * 0.9;
     const trunk = k.chest === 'bare' ? SKIN : k.team === 'tunic' || k.team === 'robe' ? TEAM : ARMOUR;
     const mid = (y: number): number => lerp(chest[0], hip[0], (y - chest[1]) / back);
-    this.form(
-      under,
+    under.form(
       chest[1],
       hip[1] + 1,
       (t) => {
@@ -641,8 +581,7 @@ class Drawer {
       // It is as wide as his stride.
       const left = Math.min(nearFoot[0], farFoot[0]) - (19 + dx);
       const right = Math.max(nearFoot[0], farFoot[0]) - (28 + dx);
-      this.robe(
-        under,
+      under.pleats(
         hip[1] - 2,
         FLOOR - 1,
         (t) => {
@@ -662,8 +601,7 @@ class Drawer {
       if (k.team === 'kilt') this.panel(under, hip, 4, FLOOR - 3, sway, flow);
     } else if (maiden) {
       // A skirt of mail, a tabard over it.
-      this.form(
-        under,
+      under.form(
         hip[1] - 1,
         hip[1] + 8,
         (t) => [hip[0] - 5 - t * 4 - flow * t + sway(t), hip[0] + 4 + t * 4 - flow * t + sway(t)],
@@ -676,8 +614,7 @@ class Drawer {
       this.panel(under, hip, waist - 0.5, hip[1] + 7, sway, flow);
     } else {
       // The tunic's skirt.
-      this.form(
-        under,
+      under.form(
         hip[1],
         hip[1] + 5,
         (t) => [hip[0] - waist - t * 2 - flow * t + sway(t), hip[0] + waist - 1 + t * 2 - flow * t + sway(t)],
@@ -703,13 +640,7 @@ class Drawer {
         this.shard(under, [hip[0] + x * 0.8 - flow * 1.5, FLOOR + 1], a, len, half);
     }
     if (has('apron'))
-      this.form(
-        under,
-        chest[1] + 5,
-        hip[1] + 11,
-        (t) => [mid(chest[1] + 5) - 4 - t, hip[0] + 4 + t],
-        LEATHER,
-      );
+      under.form(chest[1] + 5, hip[1] + 11, (t) => [mid(chest[1] + 5) - 4 - t, hip[0] + 4 + t], LEATHER);
     if (has('stole'))
       for (const x of [-4, 3]) {
         under.limb([chest[0] + x, chest[1] + 3], [hip[0] + x * 1.2, hip[1] + 13], 1.3, TRIM);
@@ -738,25 +669,7 @@ class Drawer {
       const fur = mantle[y - cy + 2]?.[x - cx + 10];
       return over.get(x, y) || (fur && fur !== '.' ? fur : under.get(x, y));
     };
-    const raise = (deep: number, draw: (ink: Ink) => void): void => {
-      const top = new Ink(W, H, FLOOR);
-      draw(top);
-      const dark = new Map<string, [number, number, string]>();
-      const cast: Pt[] = [
-        [1, 0],
-        [0, 1],
-        [1, 1],
-      ];
-      if (deep > 1) cast.push([0, 2]);
-      top.each((x, y) => {
-        for (const [sx, sy] of cast) {
-          const to = top.get(x + sx, y + sy) ? undefined : DEEPER.get(beneath(x + sx, y + sy));
-          if (to) dark.set(`${x + sx},${y + sy}`, [x + sx, y + sy, to]);
-        }
-      });
-      for (const [x, y, ch] of dark.values()) over.set(x, y, ch);
-      top.each((x, y, ch) => over.set(x, y, ch));
-    };
+    const raise = (deep: number, draw: (ink: Ink) => void): void => over.raise(deep, draw, beneath, DEEPER);
 
     // Over the mantle.
     if (has('collar'))
@@ -946,34 +859,11 @@ function rigOf(k: FrostUnit, d: Drawer): Rig {
 
 /** The unit's sprite, drawn from joints the first time it is shown. */
 export function frostborn(k: FrostUnit): SpriteDef {
-  const size = k.scale ?? 1;
-  let drawn: Pick<SpriteDef, 'parts' | 'anims'> | undefined;
-  const draw = (): Pick<SpriteDef, 'parts' | 'anims'> => {
-    if (drawn) return drawn;
+  const lazy = drawnOnce(k.scale ?? 1, { w: W, h: H }, ANCHOR, () => {
     const drawer = new Drawer(k);
     const anims = jointAnims(rigOf(k, drawer));
-    const parts = [...drawer.parts.values()];
-    drawn =
-      size === 1
-        ? { anims, parts }
-        : {
-            parts: parts.map(scale2x),
-            anims: Object.fromEntries(
-              Object.entries(anims).map(([role, a]) => [
-                role,
-                {
-                  ...a,
-                  frames: a.frames.map((f) => ({
-                    ...f,
-                    // One pixel lower: the outline stays one pixel thick, so the feet would hang over the ground.
-                    parts: f.parts.map((p) => ({ ...p, x: p.x * 2, y: p.y * 2 + 1 })),
-                  })),
-                },
-              ]),
-            ) as unknown as SpriteDef['anims'],
-          };
-    return drawn;
-  };
+    return { anims, parts: [...drawer.parts.values()] };
+  });
   const faction = factionOf(k.unit);
   const c = k.colours;
   return {
@@ -998,12 +888,12 @@ export function frostborn(k: FrostUnit): SpriteDef {
     },
     keys: keysOf(k),
     get parts() {
-      return draw().parts;
+      return lazy.parts;
     },
     get anims() {
-      return draw().anims;
+      return lazy.anims;
     },
-    size: { w: W * size, h: H * size },
-    anchor: { x: ANCHOR.x * size, y: ANCHOR.y * size },
+    size: lazy.size,
+    anchor: lazy.anchor,
   };
 }

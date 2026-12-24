@@ -1,34 +1,16 @@
-/** Oathsworn (templars): a nasal helm over long fair hair, bright plate, a white tabard, sword and badge shield. */
-import { humanoid } from '../kit/humanoid';
+/** Oathsworn (templars): long fair hair under a nasal helm, vows on parchment pinned to a crimson surcoat, a banner on his back, sword and shield. */
+import { templar } from '../kit/templar';
 
-export const oathsworn = humanoid({
+export const oathsworn = templar({
   unit: 'oathsworn',
-  build: 'plate',
+  body: 'knight',
   weapon: 'sword',
   offhand: 'shield_badge',
   style: 'melee',
-  head: `
-    ....eeeee...
-    ..eeffffffg.
-    .effffffffgg
-    .gggggfgggg.
-    hhkllllllhhh
-    hhkllmmmmlhh
-    hikklllollhh
-    hikllllllllh
-    hih.kllmmlhh
-    hih..kllllih
-    .i.....kk..i
-  `,
-  colours: {
-    armour: 'steel',
-    legs: 'steel',
-    feet: 'steel',
-    garb: 'linen',
-    trim: 'trimTemplars',
-    skin: 'skinLight',
-    hair: 'hairBlond',
-    headwear: 'steel',
-    heapHead: 'steel',
-  },
+  face: 'youth',
+  hair: 'long',
+  gear: 'nasal',
+  team: 'cape',
+  trinkets: ['banner', 'oaths'],
+  colours: { garb: 'crimson', armour: 'steel', trim: 'trimTemplars', hair: 'hairBlond', headwear: 'steel' },
 });

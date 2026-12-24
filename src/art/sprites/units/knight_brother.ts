@@ -1,37 +1,17 @@
-/** Knight Brother (templars): a mail coif, tonsure and long grey beard, plate and a black tabard, a lance with a pennant, on a grey horse. */
-import { humanoid } from '../kit/humanoid';
+/** Knight Brother (templars): an old man with a white beard to his belt, two tall frames of white feathers over his back, a lance, on a grey horse in full plate. */
+import { templar } from '../kit/templar';
 
-export const knightBrother = humanoid({
+export const knightBrother = templar({
   unit: 'knight_brother',
-  build: 'plate',
+  body: 'knight',
   weapon: 'lance',
   style: 'melee',
-  mount: { coat: 'horseGrey', mane: 'linen' },
-  head: `
-    ...eeeeee...
-    ..efffffffg.
-    .effffffffgg
-    .effkkkkkfg.
-    effklllllll.
-    efklmmmmmmll
-    efkllllollll
-    effklllllllll
-    effhhhhhhhhl
-    .fhhhihhhhhh
-    .ghihhhhhhh.
-    ..ghiihhhhh.
-    ...gjiihhi..
-    ....jjiii...
-  `,
-  colours: {
-    armour: 'steel',
-    legs: 'steel',
-    feet: 'steel',
-    garb: 'linen',
-    trim: 'gold',
-    skin: 'skinLight',
-    hair: 'hairGrey',
-    headwear: 'steel',
-    heapHead: 'steel',
-  },
+  face: 'man',
+  hair: 'white',
+  beard: 'white',
+  gear: 'circlet',
+  team: 'surcoat',
+  trinkets: ['feathers'],
+  mount: { coat: 'horseGrey', mane: 'hairGrey', tack: 'barding' },
+  colours: { garb: 'linen', armour: 'steel', trim: 'gold', hair: 'hairGrey', headwear: 'steel' },
 });

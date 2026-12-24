@@ -5,12 +5,12 @@
  * the Northmen drawn from the start (spec 0033).
  */
 import { genin } from './genin';
-import { marshal } from './marshal';
 import type { SpriteDef } from './types';
 import { knight } from './units/knight';
 import { scout } from './units/scout';
 import { knightBrother } from './units/knight_brother';
 import { ashenMarshal } from './units/ashen_marshal';
+import { marshal } from './units/marshal';
 import { ashigaru } from './units/ashigaru';
 import { bhikkhuMonk } from './units/bhikkhu_monk';
 import { chunin } from './units/chunin';

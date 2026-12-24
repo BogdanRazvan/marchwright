@@ -459,7 +459,10 @@ export type CurvedKind =
   | 'flakestaff'
   | 'crook'
   | 'runestaff'
-  | 'gnarlstaff';
+  | 'gnarlstaff'
+  // The Templars' (spec 0140).
+  | 'mace'
+  | 'crossstaff';
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -598,7 +601,38 @@ const crook: Shape = (t, s) => {
   return haft(t, s, -14, 25);
 };
 
+/** A flanged mace: a short haft and a heavy head of steel ribs. */
+const mace: Shape = (t, s) => {
+  if (t > 13 && t < 23) {
+    const half = 1.6 + 3.2 * Math.sin(((t - 13) / 10) * Math.PI);
+    if (Math.abs(s) <= half) {
+      const rib = Math.abs(s) < 0.8 || Math.abs(Math.abs(s) - half) < 1.1;
+      return rib ? (s < 1 ? 's' : 't') : s < 0 ? 't' : 'u';
+    }
+  }
+  if (t >= 23 && t < 25 && Math.abs(s) <= 0.8) return 'G';
+  if (t > 11.5 && t <= 13 && Math.abs(s) <= 1.8) return s < 0 ? 'G' : 'H';
+  return haft(t, s, -5, 12);
+};
+
+/** The processional cross: gold, its arms budded. */
+const crossstaff: Shape = (t, s) => {
+  const [u, v] = [t - 28, s];
+  const [x, y] = [Math.abs(v), Math.abs(u)];
+  for (const [bx, by] of [
+    [0, 8],
+    [7, 0],
+  ] as const)
+    if (Math.hypot(x - bx, y - by) < 1.3) return v + -u < 0 ? 'Y' : 'G';
+  if ((x < 1.2 && y < 8) || (y < 1.2 && x < 7))
+    return Math.hypot(u, v) < 1 ? 'W' : v < 0 || u > 0.5 ? 'Y' : 'H';
+  if (t > 17 && t < 20 && Math.abs(s) <= 1.6) return s < 0 ? 'G' : 'H';
+  return haft(t, s, -14, 21);
+};
+
 const SHAPE: Record<CurvedKind, Shape> = {
+  mace,
+  crossstaff,
   flakestaff,
   crook,
   harpoon,

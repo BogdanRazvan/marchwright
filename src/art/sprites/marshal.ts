@@ -1,4 +1,4 @@
-/** Marshal (templars): bare shaved head, full beard, heavy plate, spiked pauldrons, mace and shield. */
+/** The first Marshal sprite. The Marshal himself is drawn by `units/marshal.ts` now; `kit/parts.ts` still cuts the shared plate parts from this one. */
 import { anim, at, frame, part, tones } from './build';
 import type { SpriteDef, SpritePlacement } from './types';
 

@@ -1,35 +1,15 @@
-/** Priest (templars): crimson skullcap, bald and gaunt with big ears, a linen robe and a book; he casts from his bare hand. */
-import { humanoid } from '../kit/humanoid';
+/** Priest (templars): gaunt and tall in white, a crimson skullcap and stole, a processional cross of gold. */
+import { templar } from '../kit/templar';
 
-export const priest = humanoid({
+export const priest = templar({
   unit: 'priest',
-  build: 'robe',
-  weapon: 'hand',
-  offhand: 'book',
+  body: 'cleric',
+  weapon: 'crossstaff',
   style: 'spell',
-  head: `
-    ...eeeee....
-    ..efffffg...
-    .efffffffg..
-    .kkgggggggk.
-    kkklllllllll
-    klmklmmmmlll
-    mlmmllllolll
-    .mmklllllllll
-    ..mklllllllm
-    ..mkllllmmm.
-    ...mmlllll..
-    ....mmmmm...
-  `,
-  colours: {
-    armour: 'linen',
-    legs: 'linen',
-    feet: 'leather',
-    garb: 'linen',
-    trim: 'crimson',
-    skin: 'skinLight',
-    hair: 'skinLight',
-    headwear: 'crimson',
-    heapHead: 'crimson',
-  },
+  face: 'gaunt',
+  gear: 'skullcap',
+  team: 'panel',
+  tall: 2,
+  trinkets: ['stole'],
+  colours: { garb: 'linen', armour: 'linen', trim: 'trimTemplars', hair: 'hairGrey', headwear: 'crimson' },
 });

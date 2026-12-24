@@ -1,39 +1,25 @@
-/** Cardinal (templars): a tall crimson mitre trimmed in gold, white hair and a heavy jaw, crimson robe and a book; he casts from his bare hand. */
-import { humanoid } from '../kit/humanoid';
+/** Cardinal (templars): a tall crimson mitre before a sunburst of holy light, a crimson cope, light in his bare hand and an open book. */
+import { templar } from '../kit/templar';
 
-export const cardinal = humanoid({
+export const cardinal = templar({
   unit: 'cardinal',
-  build: 'robe',
+  body: 'cleric',
   weapon: 'hand',
   offhand: 'book',
   style: 'spell',
-  head: `
-    .....ee.....
-    ....effg....
-    ...efGffg...
-    ...efGGfg...
-    ..effGffng..
-    ..effGfffg..
-    ..eGGGGGGGg.
-    ..ghhkkkkkg.
-    .hhhkllllll.
-    .hikllmmmmlll
-    .hikllllolll.
-    .iiklllllllll
-    .imkllllllllm
-    ..mklllmmmml.
-    ..mmmlllllm..
-    ...mmmmmmm...
-  `,
+  face: 'man',
+  beard: 'white',
+  gear: 'mitre',
+  team: 'panel',
+  back: 'cape',
+  bulk: 1,
+  trinkets: ['sunburst', 'stole'],
   colours: {
-    armour: 'crimson',
-    legs: 'crimson',
-    feet: 'leather',
     garb: 'crimson',
+    armour: 'linen',
     trim: 'gold',
-    skin: 'skinTan',
     hair: 'hairGrey',
+    skin: 'skinTan',
     headwear: 'crimson',
-    heapHead: 'crimson',
   },
 });

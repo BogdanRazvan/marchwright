@@ -1,38 +1,17 @@
-/** Longbowmen (templars): green hood, braided red hair and full beard, leather and a longbow. */
-import { humanoid } from '../kit/humanoid';
+/** Longbowmen (templars): a stout man in a deep green hood, a plaited red beard, a bow as tall as he is and a sheaf of arrows. */
+import { templar } from '../kit/templar';
 
-export const longbowmen = humanoid({
+export const longbowmen = templar({
   unit: 'longbowmen',
-  build: 'light',
-  weapon: 'bow',
-  back: 'quiver',
+  body: 'yeoman',
+  weapon: 'longbow',
   style: 'shoot',
-  bowLength: 38,
-  head: `
-    ....eeeeee...
-    ..eeffffffg..
-    .efffffffffg.
-    .effffkkkkfg.
-    efffkkllllkg.
-    effkllmmmmll.
-    efkklllollol.
-    effklllllllll
-    effhhhhhhhhl.
-    .fhhhihhhhhh.
-    .ghihhhhhhhh.
-    .ghhiihhhhh..
-    ..gijiihhhi..
-    ...gjjiiii...
-  `,
-  colours: {
-    armour: 'leather',
-    legs: 'moss',
-    feet: 'leather',
-    garb: 'moss',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairBrown',
-    headwear: 'moss',
-    heapHead: 'moss',
-  },
+  face: 'man',
+  beard: 'red',
+  gear: 'greenhood',
+  team: 'surcoat',
+  back: 'quiver',
+  bulk: 2,
+  tall: -1,
+  colours: { garb: 'moss', armour: 'leather', trim: 'gold', hair: 'rust', headwear: 'moss', legs: 'umber' },
 });

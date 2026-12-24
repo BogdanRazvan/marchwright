@@ -1,37 +1,17 @@
-/** Knight (templars): a steel great helm, plate and tabard, sword and badge shield, on a dark horse. */
-import { humanoid } from '../kit/humanoid';
+/** Knight (templars): a flat topped great helm with a brass cross, sword and shield, on a dark horse in a caparison to the knees. */
+import { templar } from '../kit/templar';
 
-export const knight = humanoid({
+export const knight = templar({
   unit: 'knight',
-  build: 'plate',
+  body: 'knight',
   weapon: 'sword',
   offhand: 'shield_badge',
-  back: 'cape',
   style: 'melee',
-  mount: { coat: 'horseDark', mane: 'hairDark' },
-  head: `
-    ...eeeeee...
-    ..efffffffg.
-    .efffffffffg
-    .effffffffgg
-    effffffffffg
-    efffoooooooo
-    effffffffffg
-    efffgfffgffg
-    effffffffffn
-    .gfffffffffn
-    .ggffffffgn.
-    ..gnnnnnnn..
-  `,
-  colours: {
-    armour: 'steel',
-    legs: 'steel',
-    feet: 'steel',
-    garb: 'linen',
-    trim: 'trimTemplars',
-    skin: 'skinLight',
-    hair: 'hairBrown',
-    headwear: 'steel',
-    heapHead: 'steel',
-  },
+  face: 'man',
+  gear: 'greathelm',
+  team: 'cape',
+  back: 'cape',
+  trinkets: ['plume'],
+  mount: { coat: 'horseDark', mane: 'hairDark', tack: 'caparison' },
+  colours: { garb: 'linen', armour: 'steel', trim: 'trimTemplars', headwear: 'steel' },
 });

@@ -1,34 +1,18 @@
-/** Squire (templars): a young, round-faced recruit in plate and a linen tabard, sword and round shield. */
-import { humanoid } from '../kit/humanoid';
+/** Squire (templars): a boy under his master's war hat, too big for him, a blanket roll and a spare sword on his back, a wooden round shield. */
+import { templar } from '../kit/templar';
 
-export const squire = humanoid({
+export const squire = templar({
   unit: 'squire',
-  build: 'plate',
+  body: 'knight',
   weapon: 'sword',
   offhand: 'shield_round',
   style: 'melee',
-  head: `
-    ...hhhhhh...
-    ..hhhhhhhhi.
-    .hhhhhhhhhii
-    .hiihkkkkkhi
-    hiikkllllllk
-    hiklllmmmlll
-    iiklllllolll
-    .iklllllollll
-    .mkllllllllm
-    ..mlllllmmll
-    ..mmllllllm.
-    ...mmmmmmm..
-  `,
-  colours: {
-    armour: 'steel',
-    legs: 'steel',
-    feet: 'steel',
-    garb: 'linen',
-    trim: 'trimTemplars',
-    skin: 'skinLight',
-    hair: 'hairBrown',
-    heapHead: 'hairBrown',
-  },
+  face: 'youth',
+  hair: 'mop',
+  gear: 'bigkettle',
+  team: 'surcoat',
+  tall: -2,
+  bulk: -1,
+  trinkets: ['bedroll'],
+  colours: { garb: 'umber', armour: 'steel', trim: 'trimTemplars', hair: 'hairBrown', headwear: 'steel' },
 });

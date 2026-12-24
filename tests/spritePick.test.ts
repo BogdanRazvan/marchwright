@@ -32,8 +32,8 @@ describe('sprite frame picking (spec 0026)', () => {
 
   it('walks loops through their holds and wraps with the clip', () => {
     const n = totalTicks(marshal, 'idle');
-    // Idle holds: 3, 2, 2, 3, 2, 2.
-    expect(n).toBe(14);
+    // Idle holds: 3, 2, 3, 3, 2, 2.
+    expect(n).toBe(15);
     expect(frameAtTicks(marshal, 'idle', 0)).toBe(0);
     expect(frameAtTicks(marshal, 'idle', 2)).toBe(0);
     expect(frameAtTicks(marshal, 'idle', 3)).toBe(1);

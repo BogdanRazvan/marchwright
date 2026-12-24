@@ -170,15 +170,15 @@ export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
   sig_templar_badge: part(
     'sig_templar_badge',
     `
-    ..WWWWW..
-    .WWWWWWW.
+    WWWW~WWWW
+    WWWW!WWWW
+    W~~~~~~~W
+    W!!!~!!!W
     WWWW~WWWW
     WWWW~WWWW
-    WWW~~~WWW
-    WWWW~WWWW
-    WWWW~WWWW
-    .WWWWWWW.
-    ..WWWWW..
+    .WWW~WWW.
+    ..WW!WW..
+    ...WWW...
   `,
   ),
   sig_empire_obi: part(

@@ -1,35 +1,16 @@
-/** Crusader (templars): gilded great helm, plate and linen tabard, a two-handed greatsword and cape. */
-import { humanoid } from '../kit/humanoid';
+/** Crusader (templars): a gilded, crowned great helm with a white cross for a face and light behind the slit, a plume and a cape to the heels, a greatsword that shines. */
+import { templar } from '../kit/templar';
 
-export const crusader = humanoid({
+export const crusader = templar({
   unit: 'crusader',
-  build: 'plate',
+  body: 'knight',
   weapon: 'gsword',
-  back: 'cape',
   style: 'melee',
-  head: `
-    ...eeeeee...
-    ..efffffffg.
-    .efffffffffg
-    .effffffffgg
-    effffffffffg
-    effffoooooog
-    efffffffgffg
-    effffffgggfg
-    efffffffgffn
-    .gfffffffffn
-    .ggffffffgn.
-    ..gnnnnnnn..
-  `,
-  colours: {
-    armour: 'steel',
-    legs: 'steel',
-    feet: 'steel',
-    garb: 'linen',
-    trim: 'gold',
-    skin: 'skinLight',
-    hair: 'hairBrown',
-    headwear: 'gold',
-    heapHead: 'gold',
-  },
+  face: 'man',
+  gear: 'crossedhelm',
+  team: 'cape',
+  back: 'cape',
+  bulk: 1,
+  trinkets: ['plume'],
+  colours: { garb: 'linen', armour: 'steel', trim: 'gold', headwear: 'gold', blade: 'light' },
 });

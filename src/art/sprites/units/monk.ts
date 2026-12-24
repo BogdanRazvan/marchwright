@@ -1,33 +1,17 @@
-/** Monk (templars): tonsured round head with stubble, a brown robe, beads and a book. */
-import { humanoid } from '../kit/humanoid';
+/** Monk (templars): round and merry, tonsured, a brown habit tied with rope, a lantern at his hip, reading from an open book. */
+import { templar } from '../kit/templar';
 
-export const monk = humanoid({
+export const monk = templar({
   unit: 'monk',
-  build: 'robe',
-  weapon: 'none',
+  body: 'cleric',
+  weapon: 'hand',
   offhand: 'book',
   style: 'spell',
-  head: `
-    ...hhhhhh...
-    ..hkkkkkkh..
-    .hkkkkkkkkh.
-    .hkklllllkl.
-    hhkllllmmlll
-    hiklllllolll
-    iikllllllllll
-    .iklllllllm.
-    .mlmmmlmmml.
-    ..mmllllmm..
-    ...mmmmmm...
-  `,
-  colours: {
-    armour: 'umber',
-    legs: 'umber',
-    feet: 'leather',
-    garb: 'umber',
-    trim: 'gold',
-    skin: 'skinTan',
-    hair: 'hairBrown',
-    heapHead: 'hairBrown',
-  },
+  face: 'round',
+  hair: 'tonsure',
+  team: 'panel',
+  bulk: 3,
+  tall: -2,
+  trinkets: ['rope', 'lantern'],
+  colours: { garb: 'umber', armour: 'umber', trim: 'gold', hair: 'hairBrown', skin: 'skinTan' },
 });

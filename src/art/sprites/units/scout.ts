@@ -1,35 +1,25 @@
-/** Scout (templars): a mail coif over a gaunt, stubbled face, a light jerkin and spear, on a chestnut horse. */
-import { humanoid } from '../kit/humanoid';
+/** Scout (templars): a mail coif round a hollow face, a short cloak, a horn at his hip and a spear, on a chestnut horse. */
+import { templar } from '../kit/templar';
 
-export const scout = humanoid({
+export const scout = templar({
   unit: 'scout',
-  build: 'light',
+  body: 'yeoman',
   weapon: 'spear',
   style: 'melee',
-  mount: { coat: 'horseChestnut', mane: 'horseChestnut' },
-  head: `
-    ...eeeeee...
-    ..efffffffg.
-    .effffffffgg
-    .effkkkkkfg.
-    effkllllllk.
-    efklllmmmmll
-    efklllllolll
-    efklllllllll
-    efflmmllllm.
-    .ffmlmmmmml.
-    .gfgmmmmmm..
-    ..gggnnnn...
-  `,
+  face: 'gaunt',
+  beard: 'stubble',
+  gear: 'coif',
+  team: 'cape',
+  back: 'cloak',
+  trinkets: ['horn'],
+  mount: { coat: 'horseChestnut', mane: 'horseDark', tack: 'blanket' },
   colours: {
-    armour: 'leather',
-    legs: 'umber',
-    feet: 'leather',
     garb: 'crimson',
+    armour: 'steel',
     trim: 'gold',
-    skin: 'skinTan',
     hair: 'hairDark',
+    skin: 'skinTan',
     headwear: 'steel',
-    heapHead: 'steel',
+    legs: 'umber',
   },
 });

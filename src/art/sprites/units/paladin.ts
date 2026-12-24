@@ -1,35 +1,26 @@
-/** Paladin (templars): a silver circlet on short dark hair, bright plate, a white cape, sword and badge shield. */
-import { humanoid } from '../kit/humanoid';
+/** Paladin (templars): bright bare plate, a gold circlet on dark hair, a goatee, a ring of light behind his head, a cape and a shining sword. */
+import { templar } from '../kit/templar';
 
-export const paladin = humanoid({
+export const paladin = templar({
   unit: 'paladin',
-  build: 'plate',
+  body: 'knight',
   weapon: 'sword',
   offhand: 'shield_badge',
-  back: 'cape',
   style: 'melee',
-  head: `
-    ............
-    ..nnnnnnnnn.
-    .hhhhhhhhhhh
-    .hkllllllllh
-    hkllllllllll
-    hkllmmmmllll
-    kklllolloll.
-    kkllllllllll
-    .kllliilllk.
-    ..kiiiiiik..
-    ...kkiikk...
-  `,
+  face: 'man',
+  beard: 'goatee',
+  hair: 'short',
+  gear: 'circlet',
+  team: 'cape',
+  back: 'cape',
+  bulk: 1,
+  trinkets: ['gorget', 'halo'],
   colours: {
+    garb: 'steel',
     armour: 'steel',
-    legs: 'steel',
-    feet: 'steel',
-    garb: 'linen',
-    trim: 'trimTemplars',
-    skin: 'skinLight',
+    trim: 'gold',
     hair: 'hairDark',
     headwear: 'steel',
-    heapHead: 'steel',
+    blade: 'light',
   },
 });

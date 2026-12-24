@@ -1,35 +1,24 @@
-/** Holy Champion (templars): a golden crown, a full white beard, gilded plate, a white cape, sword and kite shield. */
-import { humanoid } from '../kit/humanoid';
+/** Holy Champion (templars): gilded from crown to heel, a white beard to his belt, wings of holy light, a kite shield and a sword. */
+import { templar } from '../kit/templar';
 
-export const holyChampion = humanoid({
+export const holyChampion = templar({
   unit: 'holy_champion',
-  build: 'plate',
+  body: 'knight',
   weapon: 'sword',
   offhand: 'shield_kite',
-  back: 'cape',
   style: 'melee',
-  head: `
-    ..n.n.n.n...
-    ..nnnnnnnnn.
-    .hhhhhhhhhhh
-    .hkllllllllh
-    hkllllllllll
-    hkllmmmmllll
-    kklllolloll.
-    kkhhhhhhhhhh
-    .hhhhhhhhhh.
-    ..hhhhhhhh..
-    ...hhhhhh...
-  `,
+  face: 'man',
+  hair: 'white',
+  beard: 'white',
+  gear: 'crown',
+  team: 'surcoat',
+  bulk: 2,
+  trinkets: ['lightwings'],
   colours: {
-    armour: 'gold',
-    legs: 'steel',
-    feet: 'steel',
     garb: 'linen',
+    armour: 'gold',
     trim: 'trimTemplars',
-    skin: 'skinLight',
     hair: 'hairGrey',
     headwear: 'gold',
-    heapHead: 'gold',
   },
 });

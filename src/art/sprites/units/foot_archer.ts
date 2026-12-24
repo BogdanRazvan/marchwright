@@ -1,36 +1,25 @@
-/** Foot Archer (templars): wide-brimmed hat, long dark hair and mustache, leather jerkin, bow and quiver. */
-import { humanoid } from '../kit/humanoid';
+/** Foot Archer (templars): lean and dark, a feather in a wide hat, a moustache, a short bow. */
+import { templar } from '../kit/templar';
 
-export const footArcher = humanoid({
+export const footArcher = templar({
   unit: 'foot_archer',
-  build: 'light',
+  body: 'yeoman',
   weapon: 'bow',
-  back: 'quiver',
   style: 'shoot',
-  head: `
-    .....eeeee.....
-    ....effffff....
-    ...efffffffg...
-    .eeeeeeeeeeeeg.
-    eggggggggggggnn
-    ...hhkkkkkk....
-    ..hhkllllllk...
-    ..hikllmmlll...
-    ..hikllllolll..
-    ..iikllllllll..
-    ...ikmhhhhhm...
-    ...ikllllllm...
-    ....mmlllmm....
-  `,
+  face: 'man',
+  hair: 'short',
+  beard: 'moustache',
+  gear: 'featherhat',
+  team: 'surcoat',
+  back: 'quiver',
+  tall: 1,
   colours: {
-    armour: 'leather',
-    legs: 'umber',
-    feet: 'leather',
     garb: 'umber',
+    armour: 'leather',
     trim: 'gold',
-    skin: 'skinTan',
     hair: 'hairDark',
-    headwear: 'hairDark',
-    heapHead: 'hairDark',
+    skin: 'skinTan',
+    headwear: 'umber',
+    legs: 'umber',
   },
 });
