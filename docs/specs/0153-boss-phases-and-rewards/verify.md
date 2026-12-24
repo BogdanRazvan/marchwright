@@ -24,8 +24,8 @@ Run `npm run dev` and open the app.
 - [ ] Pick the relic and equip it: it fills one item slot, and its card and tooltip say "Relic" → AC-13
 - [ ] Beat the act 3 boss: the run is won, with no gold and no prize screen → AC-14
 - [ ] Reload the page during a boss fight, then on the prize screen: same boss, skills and cards → AC-15
-- [ ] Win two battles in a row that are not boss fights: the second leaves a common item, with a toast naming it
-      → your decision of 2026-12-24 (more items), not in the spec
+- [ ] Win two plain battles (not elites, bosses or event fights): the second leaves a common item, with a toast naming it
+      → AC-19
 
 ## Value sources
 
@@ -54,13 +54,14 @@ Run `npm run dev` and open the app.
       rules, relic gate, prize → AC-1, AC-3 to AC-9, AC-11 to AC-15
 - [ ] `npm run bosses` → act averages 70, 60 and 50% within 5 points, each boss within 8, each skill within 10 of
       its boss (last run: 70.7, 58.8, 48.7) → AC-16, AC-17
-- [ ] `npm run bosses` against `npm run bosses -- --no-prize`, same seeds → the prize adds at most 5 points to acts
-      2 and 3 (last run: +4.7 and +3.2) → AC-18
+- [ ] `npm run bosses -- --runs 1700 --fights 1 --seed 40000` → at most 38.8% of the runs that begin act 2 clear it, and
+      45.8% for act 3 (last run: 38.5 and 44.0). Do not compare with `--no-prize`: it keeps the harder floors, and the
+      baseline (33.8 and 40.8) was measured on the old ones → AC-18
+- [ ] `npx vitest run tests/run.test.ts` → passes, with the test for the item from every second won battle → AC-19
 
 ## Acceptance-criteria coverage
 
 - AC-1, AC-2 map steps · AC-3, AC-4 skill timing · AC-5 to AC-8 `tests/bosses.test.ts` and value sources ·
   AC-9 tooltip and inspector · AC-10 bar and banner · AC-11 to AC-14 prize steps · AC-15 reload ·
-  AC-16 to AC-18 `npm run bosses`
-- AC-18 also says no table for floors 1 to 14 changes. You overrode that on 2026-12-24: those floors rose in acts 2
-  and 3 so the gold could stay at 15 and 20. Do not fail the build on it. The spec text still needs updating.
+  AC-16 to AC-18 `npm run bosses` · AC-19 `tests/run.test.ts` and the two battles step
+  (not tested yet: a loss in between, an item an event promised, the next act, an older save)

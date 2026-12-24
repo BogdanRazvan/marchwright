@@ -64,3 +64,20 @@ The choices below were left to this spec:
 
 Whole run wins will fall. With today's normal floors, 70/60/50% bosses put them near **7%** before the prize
 helps (0.83 × 0.70 × 0.66 × 0.60 × 0.61 × 0.50). You chose to let the run get harder.
+
+### Update, 2026-12-25: the prize, the floors and more items
+
+The first AC-18 let the prize add at most 5 points to the next act's clear rate, and kept floors 1 to 14 as they were.
+Measured over 1700 bot runs, the prize added about 20 points in act 2 (53.7% against 33.8%) and 12 in act 3 (52.7%
+against 40.8%). The ways to fix it:
+
+- **Pay less gold.** Rejected by you: the gold should stay at 15 and 20.
+- **Harder floors in acts 2 and 3 (chosen).** The prize stays worth having, and the next act grows to match it. The
+  cost is that a run without a good prize feels the harder floors in full.
+
+You also asked for more items in a run. A common item from every second won battle is steady and easy to notice, and
+the harder floors were tuned with it in place. The result is 38.5% for act 2 and 44.0% for act 3, inside the limits.
+
+So AC-18 no longer measures the prize alone. It measures the whole package against the new bosses without
+the prize, the items or the harder floors (not against the game before this spec, where the bot won 26% of runs). The prize by
+itself is still worth far more than 5 points, on purpose.

@@ -1,6 +1,6 @@
 # 0153. Nine act bosses, with rolled skills, phases and rewards
 
-**Date**: 2026-12-24
+**Date**: 2026-12-24, updated 2026-12-25 (AC-18 reworded, AC-19 added)
 **Status**: Accepted
 
 ## Summary
@@ -8,7 +8,8 @@
 Each act gets three possible bosses, and each run meets one of them. Every boss has five skills and fights with
 three of them, picked at random: one from the start, one more at 66% health and the last at 33%. Bosses are
 retuned to beat the bot more often. Beating the act 1 or act 2 boss pays a little gold and a pick of an item, a
-unit or that boss's relic (a special item found nowhere else).
+unit or that boss's relic (a special item found nowhere else). Every second plain battle you win also leaves a
+common item. Floors 1 to 14 of acts 2 and 3 are harder, to make up for both.
 
 ## Requirements
 
@@ -16,6 +17,7 @@ unit or that boss's relic (a special item found nowhere else).
 - As a player, I want a different boss with different skills each run, so that the end of an act stays fresh.
 - As a player, I want a boss fight to change as the boss gets hurt, so that it feels like the peak of the act.
 - As a player, I want a boss win to pay something special, so that beating it matters.
+- As a player, I want to find more items during a run, so that my warband has more to build with.
 
 **Acceptance criteria**:
 
@@ -60,14 +62,25 @@ unit or that boss's relic (a special item found nowhere else).
 - **AC-15**: A game saved in a boss fight or on the prize screen loads with the same boss, skills and cards. Older
   saves still load. A save already in an act may show a different boss than before.
 
+*Items during a run*
+- **AC-19**: Every second plain battle you win on the march leaves one random tier 1 item, and a message names it.
+  Only the own fight of a `battle` place on the map counts, inside sites too. Elites, bosses, siege waves, duels,
+  encounters, prisoner, event and minigame fights don't count and never leave this item. A loss neither adds to the
+  count nor resets it. If an event promised an item for this battle, you get that item only, and the count starts
+  over. If the same battle also pays a beaten traveler's gold, one message shows both. The count is kept in the save
+  and carries into the next act. Older saves start at zero.
+
 *Balance*
 - **AC-16**: Over at least 400 bot teams per act, the average win rate over the act's three bosses is 70%, 60% and
   50% (acts 1, 2 and 3), each within 5 points. Each single boss is within 8 points of its act's target.
 - **AC-17**: For each boss, the win rate of the fights that include a given skill is within 10 points of that
   boss's average.
-- **AC-18**: The prize raises the share of runs that clear the next act, of runs that reach it, by at most 5 points
-  against the same seeds with no prize (no gold and no card), over at least 400 teams on each side. No budget or
-  stat table for floors 1 to 14 changes.
+- **AC-18**: The prize and the items of AC-19 are paid for by harder floors 1 to 14 in acts 2 and 3. Of the bot runs
+  that begin act 2, at most 38.8% clear it, and of those that begin act 3, at most 45.8%. Check it with
+  `npm run bosses -- --runs 1700 --fights 1 --seed 40000`. The limits are fixed: they are 5 points above what the new
+  bosses gave on 2026-12-24 without the prize, the items or the harder floors (33.8% and 40.8%). Boss gold stays at
+  15 and 20. Act 1's floors 1 to 14 do not change: the items make act 1 a little easier, which is intended and has
+  no limit.
 
 ## The bosses
 
@@ -196,6 +209,10 @@ All are tier 3 in cost terms. Their card and tooltip say "Relic" where other ite
 **Implementation skills**: `character-builder` (`.agents/skills/character-builder/`), for the six new bosses and
 the Cinder Husk.
 
+## Rationale
+
+The context, the options and the reasoning are in [rationale.md](./rationale.md).
+
 ## Feature design
 
 **Data model sketch**:
@@ -222,6 +239,9 @@ interface ActBoss {
 // config.battle:           bossControlMult 0.5, bossPhasesPct [66, 33], bossFirstUseSec 3
 // config.economy.bossGold: readonly number[]                             // was a number: [15, 20, 0]
 // config.economy.bossItemTier: readonly number[]                         // [3, 4, 0]
+// config.economy.battleItemEvery: number                                 // 2; 0 means never
+// config.economy.battleItemTier: number                                  // 1
+// RunState:                readonly dryWins?: number;                    // plain wins since a plain battle last left an item
 // Phase: { kind: 'bossPrize'; node; gold; cards }                        // cards: SiegePrizeCard[]
 // PlayerAction: { type: 'bossPrize'; index }
 // BattleEvent: { type: 'bossSkill'; tick; uid; skill; joined: boolean }  // each use; joined on its first
@@ -271,6 +291,9 @@ given to its strongest tank with a free slot, else to its strongest unit with on
 | Prize | item | `itemPool` at `economy.bossItemTier[act]` |
 | Prize | unit | the unit half of `rollSiegePrize`, moved to a shared function |
 | Prize | relic | `relic` of the `ActBoss` that was fought |
+| Won plain battle | whether it leaves an item | `dryWins` in the run, against `economy.battleItemEvery` |
+| Won plain battle | which item | one roll of the usual item offer at `economy.battleItemTier`, from the run's `rewards` stream |
+| Floors 1 to 14 | the rise | each act's `enemyStatMult`: 0.49 added in act 2, 0.3 in act 3 |
 | Prize | randomness | `hashSeed(seed, 'bossPrize', act)`, so the prize never shifts other rolls |
 
 **Key invariants**:
@@ -298,6 +321,7 @@ phase like `siegePrize`, and that a boss's saved skills are three of its five.
 - Win act 1's boss, pick each kind of card, reach act 2; a full warband gets two items; **AC-11**, **AC-12**.
 - 1000 rolls of every item source give no relic; **AC-13**.
 - Save and load in a boss fight and on the prize screen; **AC-15**.
+- Win two plain battles: the first leaves nothing, the second a tier 1 item, and the count starts over; **AC-19**.
 
 ## Build plan
 
@@ -317,7 +341,7 @@ three bosses that already have art. The six new bosses then land one at a time.
 6. `npm run bosses`: parallel workers play bot runs until each act's boss has met 400 teams. Each team fights all three
    bosses of the act, 10 times each on different seeds and skill rolls, and the run goes on by its own boss's first
    result. It prints win rate per boss and per skill, and fight length. `--no-prize` drops the gold and the card, and
-   `--prize item|unit|relic` forces one kind. Do a first tuning pass. Satisfies **AC-16**, **AC-17**, **AC-18**
+   `--prize item|unit|relic` forces one kind, and `--runs` plays an exact number of runs. Do a first tuning pass. Satisfies **AC-16**, **AC-17**, **AC-18**
 7. Act 1's new bosses, the Hollow King and the Masterless Blade: character, sprite, skills, relic, icon.
    Satisfies **AC-1**, **AC-8**, **AC-13**
 8. Act 2's, the Pale Empress and the Fallen Grandmaster, the same way. Satisfies **AC-1**, **AC-8**, **AC-13**
@@ -325,6 +349,8 @@ three bosses that already have art. The six new bosses then land one at a time.
 10. Final tuning, in this order: the boss floor's `enemyStatMult` for the act average, each boss's own stats, then skill
     numbers. Run `sim` and `items` before and after, then `match-model`, and record it in `docs/PLAN.md`.
     Satisfies **AC-16**, **AC-17**, **AC-18**
+11. Items from battles: the two config values, the count in the run, the item in the battle reward and its message. Then
+    raise floors 1 to 14 of acts 2 and 3 until AC-18 holds. Satisfies **AC-18**, **AC-19**
 
 ## Consequences
 
@@ -332,9 +358,11 @@ three bosses that already have art. The six new bosses then land one at a time.
 - 27 combinations of bosses in a run, and 10 sets of skills for each boss.
 - Seeing the boss on the map gives the whole act something to prepare for.
 - A new skill or boss is data plus art.
+- A bot run ends with the worth of 8.9 common items, up from 5.8.
 
 **Negative / tradeoffs**:
-- Far fewer runs are won: near 7% for the bot, from 26%. A person plays better than the bot, but will feel it.
+- Far fewer runs are won: 8.4% for the bot, from 26%. A person plays better than the bot, but will feel it.
+- Acts 2 and 3 are harder on every floor, so a run that misses its prize or its items falls behind faster.
 - Some rolls are harder than others. AC-17 limits this but can't remove it.
 - Hidden skills plus a loss that ends the run can feel unfair.
 - A lot of content: six new bosses with their own sprites, 45 skills, six relics with icons and one summon.
@@ -348,7 +376,9 @@ three bosses that already have art. The six new bosses then land one at a time.
 
 ## Follow-up
 
+- [ ] Show the traveler's gold and the item in one message (AC-19). Today the item's message replaces the gold's at
+      once (`src/ui/store.ts`). A small fix for `/develop`.
 - [ ] A reward for beating the act 3 boss that lasts between runs (such as an unlock). You asked for this. It needs
       its own spec: what unlocks, where it is saved and how it is shown.
-- [ ] After some real play, check whether 7% feels right. If not, easing floors 1 to 14 is the first lever.
+- [ ] After some real play, check whether 8.4% feels right. If not, easing floors 1 to 14 is the first lever.
 - [ ] README says two acts are playable. There are three.
