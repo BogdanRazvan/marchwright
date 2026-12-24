@@ -1,551 +1,226 @@
 /**
- * The Hourglass Monks (spec 0125): dusk ochre robes over umber and leather, gold at the top. Each line grows
- * grander as it rises: a helm or a hood at 2 stars, a crest, a halo or burning eyes at 3. The Clock Knights wear
- * gold plate; the Moth line is grey-winged and pale; the Child line ages from a boy to an old man to the Eternal.
- *
- * Heads: skin k l m, hair h i j, headwear e f g n (the ramp set), glowing eyes K O, the outline o.
+ * The Hourglass Monks (specs 0125 and 0157): six lines, a body to each, drawn by `hourfolk()`, and the self that the Child
+ * of Yesterday's line calls back. Time gets hold of them with each star.
  */
-import { humanoid, type KitUnit } from '../kit/humanoid';
+import { hourfolk } from '../kit/hourfolk';
 
-/** Every member: a dusk ochre robe over umber, the line's own touches on top. */
-const robe = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
-  armour: 'hourglass',
-  legs: 'umber',
-  feet: 'leather',
-  garb: 'hourglass',
-  trim: 'gold',
+// ---------- the Clock Knight's line: more clock than knight, in the end ----------
+
+export const clockKnight = hourfolk({
+  unit: 'clock_knight',
+  star: 1,
+  body: 'clock',
+  weapon: 'minutehand',
+  face: 'guard',
+  gear: 'twinbells',
+  skin: 'skinLight',
+  hair: 'hairDark',
+});
+
+export const pendulumKnight = hourfolk({
+  unit: 'pendulum_knight',
+  star: 2,
+  body: 'clock',
+  weapon: 'greatpendulum',
+  face: 'casement',
+  gear: 'longcase',
   skin: 'skinLight',
   hair: 'hairBrown',
-  heapHead: 'hairBrown',
-  ...c,
 });
 
-// --- The Clock Knight line: gold plate, a shield, then the great sword of the second hand ------------------
-
-/** A close mail coif, a square jaw. */
-const CLOCK_KNIGHT = `
-    ...eeeeeee...
-    ..eeffffffe..
-    ..efkllllkfe.
-    ..fkKllllKkf.
-    ..fkllllllkf.
-    ..fkllmmllkf.
-    ...fkkmmkkf..
-    ....fffff....
-  `;
-/** A great helm with a round dial on the brow, a slit for the eyes. */
-const PENDULUM_KNIGHT = `
-    ....nnnnn....
-    ...ennennne..
-    ..eeeeeeeeee.
-    ..efffffffe..
-    ..eKKfffKKe..
-    ..efffffffe..
-    ..efgggggfe..
-    ...eeeeeee...
-  `;
-/** A gold crest like a clock hand over a bare head, a full beard, burning eyes. */
-const SECOND_HAND = `
-    ......n......
-    ......n......
-    .....nnn.....
-    ..kllllllllk.
-    ..klOllllOlk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-    ....hhhhhh...
-  `;
-
-export const clockKnight = humanoid({
-  unit: 'clock_knight',
-  build: 'plate',
-  weapon: 'sword',
-  offhand: 'shield_round',
-  style: 'melee',
-  head: CLOCK_KNIGHT,
-  colours: robe({ armour: 'gold', headwear: 'umber', heapHead: 'umber', hair: 'hairDark' }),
-});
-
-export const pendulumKnight = humanoid({
-  unit: 'pendulum_knight',
-  build: 'plate',
-  weapon: 'staff',
-  offhand: 'shield_round',
-  back: 'cape',
-  style: 'melee',
-  head: PENDULUM_KNIGHT,
-  colours: robe({
-    armour: 'hourglass',
-    garb: 'umber',
-    headwear: 'gold',
-    heapHead: 'gold',
-    trim: 'umber',
-    eyes: 'saffron',
-  }),
-});
-
-export const secondHand = humanoid({
+export const secondHand = hourfolk({
   unit: 'second_hand',
-  build: 'plate',
-  weapon: 'gsword',
-  style: 'melee',
-  head: SECOND_HAND,
-  colours: robe({
-    armour: 'white',
-    garb: 'hourglass',
-    trim: 'gold',
-    headwear: 'gold',
-    heapHead: 'hairGrey',
-    hair: 'hairGrey',
-    eyes: 'frost',
-  }),
+  star: 3,
+  body: 'clock',
+  weapon: 'secondsword',
+  face: 'greybeard',
+  gear: 'secondcrown',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-// --- The Chronicler line: a bow with no quiver, the arrows written before they fly --------------------------
+// ---------- the Chronicler's line: he has already written that he hit ----------
 
-/** A monk's tonsure, a narrow face. */
-const CHRONICLER = `
-    ...hhhhhhh...
-    ..hh.....hh..
-    ..hkllllllkh.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...klllmllk..
-    ....kmmmmk...
-    .....kkkk....
-  `;
-/** A deep hood, a grey goatee. */
-const PROPHET = `
-    ....eeeee....
-    ...efffffe...
-    ..effffffffe.
-    ..efkllllkfe.
-    ..fkllKlKllf.
-    ..fkllllllkf.
-    ..fkkhmmhkkf.
-    ...f.hhhh.f..
-    ......hh.....
-  `;
-/** A veil over the eyes, a gold circlet, a long white beard. */
-const THE_FORESEER = `
-    ..nnnnnnnnn..
-    ..kllllllllk.
-    ..eeeeeeeeee.
-    ..eOeeeeeeOe.
-    ..kllllllllk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-    ....hhhhhh...
-  `;
-
-export const chronicler = humanoid({
+export const chronicler = hourfolk({
   unit: 'chronicler',
-  build: 'light',
+  star: 1,
+  body: 'seer',
   weapon: 'bow',
-  back: 'pack',
-  style: 'shoot',
-  bowLength: 30,
-  head: CHRONICLER,
-  colours: robe({ armour: 'hourglass', garb: 'umber', hair: 'hairBrown' }),
+  face: 'scribbling',
+  gear: 'tonsure',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const prophet = humanoid({
+export const prophet = hourfolk({
   unit: 'prophet',
-  build: 'robe',
+  star: 2,
+  body: 'seer',
   weapon: 'bow',
-  back: 'cape',
-  style: 'shoot',
-  bowLength: 34,
-  head: PROPHET,
-  colours: robe({ headwear: 'hourglass', heapHead: 'hourglass', hair: 'hairGrey', trim: 'umber' }),
+  face: 'blind',
+  gear: 'eyehood',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-export const theForeseer = humanoid({
+export const theForeseer = hourfolk({
   unit: 'the_foreseer',
-  build: 'light',
+  star: 3,
+  body: 'seer',
   weapon: 'bow',
-  back: 'cape',
-  style: 'shoot',
-  bowLength: 38,
-  head: THE_FORESEER,
-  colours: robe({
-    armour: 'white',
-    garb: 'hourglass',
-    headwear: 'linen',
-    heapHead: 'hairGrey',
-    hair: 'hairGrey',
-    eyes: 'saffron',
-  }),
+  face: 'foreseeing',
+  gear: 'whitemane',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-// --- The Sand Novice line: a staff with a glass on top, then a lantern of hours ----------------------------
+// ---------- the Sand Novice's line: do not drop it ----------
 
-/** A shaved head, a round young face. */
-const SAND_NOVICE = `
-    .....iii.....
-    ...kllllll...
-    ..kllllllllk.
-    ..klKllllKlk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kmmmk....
-  `;
-/** A skullcap, a drooping moustache. */
-const TIME_MONK = `
-    ....eeeee....
-    ...efffffe...
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ..khhhhhhhhk.
-    ..h.kmmmmk.h.
-    ....kkkkk....
-  `;
-/** A tall gold mitre, a long beard, shining eyes. */
-const ABBOT_OF_HOURS = `
-    .....nnn.....
-    ....nnnnn....
-    ...ennnnne...
-    ..efffffffe..
-    ..kllllllllk.
-    ..kllOllOllk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-  `;
-
-export const sandNovice = humanoid({
+export const sandNovice = hourfolk({
   unit: 'sand_novice',
-  build: 'light',
-  weapon: 'staff',
-  back: 'pack',
-  style: 'spell',
-  head: SAND_NOVICE,
-  colours: robe({ armour: 'linen', garb: 'hourglass', hair: 'hairBrown', trim: 'gold' }),
+  star: 1,
+  body: 'sand',
+  weapon: 'hand',
+  face: 'novice',
+  gear: 'topknot',
+  skin: 'skinLight',
+  hair: 'hairDark',
 });
 
-export const timeMonk = humanoid({
+export const timeMonk = hourfolk({
   unit: 'time_monk',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'book',
-  back: 'pack',
-  style: 'spell',
-  head: TIME_MONK,
-  colours: robe({
-    armour: 'hourglass',
-    garb: 'umber',
-    trim: 'umber',
-    headwear: 'umber',
-    heapHead: 'umber',
-    hair: 'hairDark',
-  }),
+  star: 2,
+  body: 'sand',
+  weapon: 'glassstaff',
+  face: 'patient',
+  gear: 'skullcap',
+  skin: 'skinTan',
+  hair: 'hairDark',
 });
 
-export const abbotOfHours = humanoid({
+export const abbotOfHours = hourfolk({
   unit: 'abbot_of_hours',
-  build: 'robe',
-  weapon: 'staff',
-  style: 'spell',
-  head: ABBOT_OF_HOURS,
-  colours: robe({
-    armour: 'umber',
-    garb: 'gold',
-    trim: 'hourglass',
-    headwear: 'gold',
-    heapHead: 'gold',
-    hair: 'hairGrey',
-    eyes: 'saffron',
-  }),
+  star: 3,
+  body: 'sand',
+  weapon: 'hourcrozier',
+  face: 'abbot',
+  gear: 'mitre',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-// --- The Moth of Hours line: two short blades, wild grey hair, wings of dusk (a cape) ----------------------
+// ---------- the Moth of Hours' line: a day is a long time ----------
 
-/** Wild moth-grey hair, a cloth over the mouth, hollow eyes. */
-const MOTH_OF_HOURS = `
-    ..h.hhhhh.h..
-    ..hhhhhhhhh..
-    ..hkllllllkh.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ..effffffffe.
-    ...eeeeeeee..
-  `;
-/** Two feathered feelers, a pale narrow face, glowing eyes. */
-const DUSK_MOTH = `
-    ..n.......n..
-    ...n.....n...
-    ....hhhhh....
-    ..hhhhhhhhh..
-    ..hkllllllkh.
-    ..kllOllOllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-/** Great gold feelers, a mane of pale hair, burning eyes. */
-const LAST_MOMENT = `
-    .nn.......nn.
-    ...n.....n...
-    ..hhhhhhhhh..
-    .hhhhhhhhhhh.
-    .hkllllllllkh
-    .hkOOllllOOkh
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-export const mothOfHours = humanoid({
+export const mothOfHours = hourfolk({
   unit: 'moth_of_hours',
-  build: 'light',
-  weapon: 'sword',
-  offhand: 'sword',
-  style: 'melee',
-  head: MOTH_OF_HOURS,
-  colours: robe({
-    hair: 'hairGrey',
-    heapHead: 'hairGrey',
-    headwear: 'umber',
-    armour: 'hourglass',
-    garb: 'linen',
-  }),
+  star: 1,
+  body: 'moth',
+  weapon: 'dustblade',
+  face: 'masked',
+  gear: 'feelers',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-export const duskMoth = humanoid({
+export const duskMoth = hourfolk({
   unit: 'dusk_moth',
-  build: 'light',
-  weapon: 'gsword',
-  style: 'melee',
-  head: DUSK_MOTH,
-  colours: robe({
-    hair: 'hairGrey',
-    heapHead: 'hairGrey',
-    headwear: 'umber',
-    armour: 'hourglass',
-    garb: 'umber',
-    trim: 'gold',
-    eyes: 'saffron',
-  }),
+  star: 2,
+  body: 'moth',
+  weapon: 'duskblade',
+  face: 'dusty',
+  gear: 'feathers',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-export const lastMoment = humanoid({
+export const lastMoment = hourfolk({
   unit: 'last_moment',
-  build: 'light',
-  weapon: 'gsword',
-  back: 'cape',
-  style: 'melee',
-  head: LAST_MOMENT,
-  colours: robe({
-    hair: 'hairBlond',
-    heapHead: 'hairBlond',
-    headwear: 'gold',
-    armour: 'white',
-    garb: 'hourglass',
-    eyes: 'frost',
-  }),
+  star: 3,
+  body: 'moth',
+  weapon: 'momentblade',
+  face: 'burning',
+  gear: 'dawnfeathers',
+  skin: 'skinLight',
+  hair: 'hairBlond',
 });
 
-// --- The Sundial Keeper line: a wide brim against the sun, then a turban, then a halo of noon ---------------
+// ---------- the Sundial Keeper's line: noon, and what is left at noon ----------
 
-/** A wide sun hat, a topknot under it, a broad face. */
-const SUNDIAL_KEEPER = `
-    .....eee.....
-    ....effffe...
-    eeeeeeeeeeeee
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kmmmk....
-  `;
-/** A pale turban, a forked beard. */
-const NOON_PRIEST = `
-    ...eeeeeee...
-    ..efffffffe..
-    ..eggggggge..
-    ..kllllllllk.
-    ..kllKllKllk.
-    ..khhllllhhk.
-    ...hhhmmhhh..
-    ...hh....hh..
-  `;
-/** A halo like the sun at its height, a braided beard, shining eyes. */
-const HIGH_NOON = `
-    ..n.n.n.n.n..
-    ...nnnnnnn...
-    .n.........n.
-    ..kllllllllk.
-    ..kllOllOllk.
-    ..kllllllllk.
-    ..khhhmmhhhk.
-    ....hhhhh....
-    .....hhh.....
-  `;
-
-export const sundialKeeper = humanoid({
+export const sundialKeeper = hourfolk({
   unit: 'sundial_keeper',
-  build: 'light',
+  star: 1,
+  body: 'dial',
   weapon: 'hand',
-  back: 'pack',
-  style: 'spell',
-  head: SUNDIAL_KEEPER,
-  colours: robe({
-    skin: 'skinTan',
-    armour: 'hourglass',
-    garb: 'linen',
-    headwear: 'linen',
-    heapHead: 'linen',
-    hair: 'hairDark',
-  }),
+  face: 'squinting',
+  gear: 'strawhat',
+  skin: 'skinTan',
+  hair: 'hairDark',
 });
 
-export const noonPriest = humanoid({
+export const noonPriest = hourfolk({
   unit: 'noon_priest',
-  build: 'light',
-  weapon: 'staff',
-  style: 'spell',
-  head: NOON_PRIEST,
-  colours: robe({
-    skin: 'skinTan',
-    armour: 'ember',
-    garb: 'hourglass',
-    headwear: 'linen',
-    heapHead: 'linen',
-    hair: 'hairDark',
-    trim: 'umber',
-  }),
+  star: 2,
+  body: 'dial',
+  weapon: 'middaystaff',
+  face: 'sunburnt',
+  gear: 'dialhat',
+  skin: 'skinTan',
+  hair: 'hairDark',
 });
 
-export const highNoon = humanoid({
+export const highNoon = hourfolk({
   unit: 'high_noon',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
-  style: 'spell',
-  head: HIGH_NOON,
-  colours: robe({
-    skin: 'skinTan',
-    armour: 'gold',
-    garb: 'ember',
-    trim: 'hourglass',
-    headwear: 'gold',
-    heapHead: 'gold',
-    hair: 'hairDark',
-    eyes: 'ember',
-  }),
+  star: 3,
+  body: 'dial',
+  weapon: 'zenith',
+  face: 'noonface',
+  gear: 'raycrown',
+  skin: 'skinTan',
+  hair: 'hairDark',
 });
 
-// --- The Child of Yesterday line: a boy, an old man, then the one who is every age ---------------------------
+// ---------- the Child of Yesterday's line: older each hour ----------
 
-/** A small skullcap, a round child's face. */
-const CHILD_OF_YESTERDAY = `
-    ......n......
-    ....eeeee....
-    ...efffffe...
-    ...kllllllk..
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...klllmllk..
-    ....kkkkk....
-  `;
-/** A pointed hat, a long white beard, a stooped old face. */
-const OLD_MAN_OF_TOMORROW = `
-    ......e......
-    .....eee.....
-    ....effffe...
-    ..eeeeeeeeee.
-    ..kllllllllk.
-    ..khKllllKhk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-  `;
-/** A halo, a mane of light, a calm ageless face, shining eyes. */
-const THE_ETERNAL = `
-    ..nnnnnnnnn..
-    .n.........n.
-    .n.hhhhhhh.n.
-    ..hkllllllkh.
-    ..hkOllllOkh.
-    ..hkllllllkh.
-    ..h.kllmlk.h.
-    ....kkkkk....
-  `;
-/** The child as he was yesterday: the same face, paler, the cap gone. */
-const YESTERDAYS_SELF = `
-    ....hhhhh....
-    ...hhhhhhh...
-    ...kllllllk..
-    ..kllKllKllk.
-    ..kllllllllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-
-export const childOfYesterday = humanoid({
+export const childOfYesterday = hourfolk({
   unit: 'child_of_yesterday',
-  build: 'robe',
-  weapon: 'hand',
-  style: 'spell',
-  head: CHILD_OF_YESTERDAY,
-  colours: robe({
-    armour: 'linen',
-    garb: 'hourglass',
-    headwear: 'hourglass',
-    heapHead: 'hourglass',
-    hair: 'hairBlond',
-  }),
+  star: 1,
+  body: 'age',
+  weapon: 'watchchain',
+  face: 'small',
+  gear: 'cowlick',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const oldManOfTomorrow = humanoid({
+export const oldManOfTomorrow = hourfolk({
   unit: 'old_man_of_tomorrow',
-  build: 'robe',
-  weapon: 'hand',
-  back: 'cape',
-  style: 'spell',
-  head: OLD_MAN_OF_TOMORROW,
-  colours: robe({
-    armour: 'hourglass',
-    garb: 'umber',
-    headwear: 'hourglass',
-    heapHead: 'hourglass',
-    hair: 'hairGrey',
-  }),
+  star: 2,
+  body: 'age',
+  weapon: 'oldcane',
+  face: 'ancient',
+  gear: 'baldpate',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-export const theEternal = humanoid({
+export const theEternal = hourfolk({
   unit: 'the_eternal',
-  build: 'robe',
-  weapon: 'hand',
-  back: 'cape',
-  style: 'spell',
-  head: THE_ETERNAL,
-  colours: robe({
-    armour: 'white',
-    garb: 'gold',
-    trim: 'hourglass',
-    headwear: 'gold',
-    heapHead: 'gold',
-    hair: 'hairBlond',
-    eyes: 'frost',
-  }),
+  star: 3,
+  body: 'age',
+  weapon: 'eternalstaff',
+  face: 'both',
+  gear: 'halfhair',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-export const yesterdaysSelf = humanoid({
+// ---------- again ----------
+
+export const yesterdaysSelf = hourfolk({
   unit: 'yesterdays_self',
-  build: 'light',
-  weapon: 'hand',
-  style: 'melee',
-  head: YESTERDAYS_SELF,
-  colours: robe({
-    armour: 'white',
-    garb: 'hourglass',
-    trim: 'frost',
-    hair: 'hairBlond',
-    heapHead: 'hairBlond',
-    skin: 'frost',
-  }),
+  star: 1,
+  body: 'shade',
+  weapon: 'shadehand',
+  face: 'shade',
+  gear: 'shadelock',
 });

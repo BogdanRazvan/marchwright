@@ -5353,3 +5353,11 @@ its own: scribes with quills as tall as they are (the second has four arms), lib
 whole bookcase, the small print (a tiny footnote, a knight on a snail, a man struck out in red), a boy who reads until he is a dragon of
 folded paper, ink that stands up out of its puddle, and storytellers whose story unfolds behind them. A book in hand at one star, its
 pages in them at two, inside it at three. Looks only, so no balance change.
+
+## Change: the Hourglass Monks have their own bodies (spec 0157, 2026-12-24)
+
+Your ask: improve the Hourglass Monks. All 18 were one body in ochre: moths without wings, a sundial keeper without a sundial, a child
+as tall as the old man. Each line now has its own: knights behind a clock face, then inside a longcase clock, then before a great dial;
+archers who end up cross-legged in the rings of the sky; sand monks whose glass outgrows them; real moths with clocks on their wings;
+priests of noon, the last in front of the sun; and a boy, an old man with a beard to the floor, and The Eternal, who is half of each.
+The clocks run while they stand. Looks only, so no balance change.

@@ -423,14 +423,19 @@ export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
   sig_hourglass_badge: part(
     'sig_hourglass_badge',
     `
-    .~~~~~~~~.
-    .!??????!.
-    ..!????!..
-    ...!??!...
-    ...!??!...
-    ..!????!..
-    .!??????!.
-    .~~~~~~~~.
+    .YYYYYYYYYG.
+    .GGGGGGGGGH.
+    ..!W~~~~=!..
+    ..!Wabbb=!..
+    ..!.Wabb.!..
+    ..!..ab..!..
+    ..!..a...!..
+    ..!.Wa=..!..
+    ..!W~a~=.!..
+    ..!Waabb=!..
+    ..!aabbb=!..
+    .YYYYYYYYYG.
+    .GGGGGGGGGH.
   `,
   ),
   sig_chess_column: part(

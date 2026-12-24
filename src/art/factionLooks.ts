@@ -272,7 +272,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   hourglass: {
     signature: 'Dusk ochre robes and the hours',
     wears:
-      'Dusk ochre robes over umber and leather, gold at the top; the Clock Knights in gold plate with a round shield or a greatsword, bows without a quiver, staffs and books. The Moth line has moth-grey hair and glowing eyes. No fur pelt, no quiver, no hand axe.',
+      'Dusk ochre robes over umber, gold and white at the top; clock faces, pendulums, hourglasses and sundials worn or carried, blades shaped like clock hands, bows without a quiver. The Moth line has moth wings and feelers. No fur pelt, no quiver, no hand axe.',
     marks: [{ label: 'hourglass ochre', test: wears('hourglass') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
