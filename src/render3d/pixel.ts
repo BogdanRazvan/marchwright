@@ -16,10 +16,10 @@ export const PIXEL = {
    */
   worldPerPixel: 1 / 55,
   /**
-   * World units per sprite pixel: characters and the shots drawn in their scale stand at 0.9 of the
-   * scene grid, so a 44 pixel sprite is about 0.72 of a cell tall and the board has room around it.
+   * World units per sprite pixel: characters and the shots drawn in their scale stand at 0.855 of the
+   * scene grid, so a 44 pixel sprite is about 0.68 of a cell tall and the board has room around it.
    */
-  worldPerSpritePixel: 0.9 / 55,
+  worldPerSpritePixel: 0.855 / 55,
   /** Zoom levels: whole number scales from this many below to this many above the default. */
   zoomBelow: 1,
   zoomAbove: 3,

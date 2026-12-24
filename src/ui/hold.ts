@@ -41,7 +41,7 @@ export const releaseUnit = (): void => {
 /** The hanging figure's tuning (spec 0066). Pixels are client pixels (stage pixels for sizes). */
 export const HOLD = {
   /** Figure size (stage pixels). */
-  size: 135,
+  size: 128,
   /** A 3D model figure's head top and feet (shares of the size); sprites measure their own. */
   top: 0.08,
   bottom: 0.92,
