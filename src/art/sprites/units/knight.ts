@@ -1,4 +1,4 @@
-/** Knight (templars): a flat topped great helm with a brass cross, sword and shield, on a dark horse in a caparison to the knees. */
+/** Knight (templars): a flat topped great helm with a brass cross, sword and shield, on a dark horse hooded and draped in cloth to the knees. */
 import { templar } from '../kit/templar';
 
 export const knight = templar({

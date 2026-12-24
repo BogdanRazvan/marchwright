@@ -5228,3 +5228,11 @@ Your ask: make the Templars' texts clear. Every skill, passive and faction bonus
 in the texts: Martyr's Oath does not cover summoned allies, Unbroken blocks basic attacks but not skills, the Foot Archer's
 frost says how much it slows, and the faction bonus says it is for all your units. The Knight Brother now reads "45% less
 damage" instead of "only 55% damage". Words only, so no balance change.
+
+## Change: Templar horses dressed, siege engines drawn (spec 0141, 2026-12-24)
+
+Your ask: better designs for the horse line and the Ballista line. The Scout's horse has a white blaze, socks and a proper saddle
+cloth, and his spear a pennon; the Knight's horse wears a cloth hood; the Knight Brother rides a white horse in gilded plate with
+a horn and a plume. The Ballista, Catapult and Trebuchet are now pixel art like everyone else, in place of small 3D models, and
+the light grows along the line: plain oak, then gilt and a lion's head, then a sun and a lit chapel for a counterweight.
+Looks only, so no balance change.

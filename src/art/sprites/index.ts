@@ -8,6 +8,9 @@ import { genin } from './genin';
 import type { SpriteDef } from './types';
 import { knight } from './units/knight';
 import { scout } from './units/scout';
+import { ballista } from './units/ballista';
+import { catapult } from './units/catapult';
+import { trebuchet } from './units/trebuchet';
 import { knightBrother } from './units/knight_brother';
 import { ashenMarshal } from './units/ashen_marshal';
 import { marshal } from './units/marshal';
@@ -844,6 +847,9 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   warden_of_ashes: wardenOfAshes,
   ash_sovereign: ashSovereign,
   the_long_dark: theLongDark,
+  ballista: ballista,
+  catapult: catapult,
+  trebuchet: trebuchet,
 };
 
 /**

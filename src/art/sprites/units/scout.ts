@@ -1,4 +1,4 @@
-/** Scout (templars): a mail coif round a hollow face, a short cloak, a horn at his hip and a spear, on a chestnut horse. */
+/** Scout (templars): a mail coif round a hollow face, a short cloak, a horn at his hip and a spear with a pennon, on a chestnut horse with a white blaze and socks. */
 import { templar } from '../kit/templar';
 
 export const scout = templar({
@@ -11,7 +11,7 @@ export const scout = templar({
   gear: 'coif',
   team: 'cape',
   back: 'cloak',
-  trinkets: ['horn'],
+  trinkets: ['horn', 'pennon', 'saddlebag'],
   mount: { coat: 'horseChestnut', mane: 'horseDark', tack: 'blanket' },
   colours: {
     garb: 'crimson',

@@ -5,7 +5,10 @@ import { characters } from '../src/content/characters';
 import { sameBodies } from './spriteBodies';
 
 /** The Templars have their own bodies, and the holy light grows with each star (spec 0140). */
-const people = characters.filter((c) => c.faction === 'templars' && SPRITE_DEFS[c.id]);
+const engines = ['ballista', 'catapult', 'trebuchet'];
+const people = characters.filter(
+  (c) => c.faction === 'templars' && SPRITE_DEFS[c.id] && !engines.includes(c.id),
+);
 const def = (id: string) => SPRITE_DEFS[id]!;
 const riders = ['scout', 'knight', 'knight_brother'];
 
@@ -62,6 +65,7 @@ describe('the Templars', () => {
       ['scout', 'knight_brother'],
       ['monk', 'cardinal'],
       ['oathsworn', 'holy_champion'],
+      ['ballista', 'trebuchet'],
     ] as const)
       expect(lightOf(third), third).toBeGreaterThan(lightOf(first));
   });
@@ -80,6 +84,33 @@ describe('the Templars', () => {
           if (white && f.rgba[i + 4]! < 40 && f.rgba[i + 5]! < 40) eyes++;
         }
       expect(eyes, id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('the siege engines are drawn as engines, and wear the badge in every pose they fight in (spec 0141)', () => {
+    for (const id of engines) {
+      const d = def(id);
+      expect(d.kit?.build, id).toBe('engine');
+      for (const role of ['idle', 'run', 'attack', 'cast', 'hit'] as const)
+        for (const f of d.anims[role].frames)
+          expect(
+            f.parts.some((p) => p.part === 'sig_templar_badge'),
+            `${id} ${role}`,
+          ).toBe(true);
+    }
+  });
+
+  it('every frame of an engine and of a rider can be drawn, to the last of its fall (spec 0141)', () => {
+    for (const id of [...engines, ...riders]) {
+      const d = def(id);
+      for (const [role, a] of Object.entries(d.anims))
+        a.frames.forEach((_, i) => {
+          const f = composeFrame(d, role as keyof typeof d.anims, i);
+          expect(
+            f.rgba.some((v) => v > 0),
+            `${id} ${role}[${i}]`,
+          ).toBe(true);
+        });
     }
   });
 });

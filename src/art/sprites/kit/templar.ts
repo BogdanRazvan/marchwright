@@ -44,7 +44,7 @@ import {
   type TemplarHair,
 } from './templarHeads';
 import { bowPart, crossbowPart } from './weapons';
-import { horseIn, type Tack } from './warhorse';
+import { horseEye, horseIn, type Tack } from './warhorse';
 
 export type TemplarWeapon =
   'sword' | 'gsword' | 'mace' | 'bow' | 'longbow' | 'xbow' | 'spear' | 'lance' | 'hand' | 'crossstaff';
@@ -56,6 +56,8 @@ export type TemplarTrinket =
   | 'oaths'
   | 'pavise'
   | 'horn'
+  | 'pennon'
+  | 'saddlebag'
   | 'feathers'
   | 'lantern'
   | 'rope'
@@ -636,6 +638,22 @@ class Drawer {
     const offAt = add(chest, p.off ?? [-6, 12]);
     const wield = (ink: Ink): void => {
       const w = held(k.weapon, p.angle, p.drawn ? [offAt[0] - hand[0], offAt[1] - hand[1]] : null);
+      if (w && has('pennon')) {
+        // A swallow tail under the spearhead, streaming behind it.
+        const a = (p.angle * Math.PI) / 180;
+        const tie: Pt = [hand[0] + Math.sin(a) * 32, hand[1] - Math.cos(a) * 32];
+        for (let i = 0; i <= 11; i++) {
+          const y = tie[1] + Math.sin(i * 0.5 - wave * 1.2) * (i / 9) + (i * (2 - flow)) / 9;
+          for (let j = 0; j <= 6; j++) {
+            if (i > 7 && Math.abs(j - 3) < i - 7) continue;
+            ink.set(
+              tie[0] - 1 - i,
+              y + j,
+              j === 0 || j === 6 ? 'H' : j === 3 || i === 4 ? 'W' : i % 5 < 2 ? 'T' : 'U',
+            );
+          }
+        }
+      }
       if (w) ink.stamp(w.part.rows, Math.round(hand[0]) - w.grip[0], Math.round(hand[1]) - w.grip[1]);
       // A preacher's bare hand holds the light itself.
       else if (p.main[0] >= 12)
@@ -719,6 +737,7 @@ class Drawer {
         under.limb([f[0] + 1, FLOOR], [f[0] + 4, FLOOR], 0.9, far ? FAR_LEATHER : LEATHER);
       if (k.team === 'panel') this.flap(under, hip, 4.4, FLOOR - 3, 'TUVX', sway, flow, wave);
     } else if (steed) {
+      this.tack(under, steed.id, hip, add(chest, p.off ?? [-6, 12]), wave, flow);
       // Seated: the skirt spreads over the saddle, the near leg down the horse's side.
       const knee: Pt = [hip[0] + 7, hip[1] + 6];
       const foot: Pt = [hip[0] + 5, hip[1] + 17];
@@ -730,7 +749,7 @@ class Drawer {
         coat,
         wave,
       );
-      for (let x = -waist - 4 - flow; x <= 6; x++) under.set(hip[0] + x, hip[1] + 6, 'G');
+      for (let x = -waist - 4 - flow; x <= 6; x++) under.set(hip[0] + x, hip[1] + 6, x < 0 ? 'G' : 'H');
     } else {
       // The coat's skirt: long and split before a knight's legs, short on an archer.
       const drop = knight ? 13 : 7;
@@ -775,9 +794,10 @@ class Drawer {
     }
     if (has('horn')) {
       under.limb([cx + 5, cy + 3], [hip[0] - 6, by], 0.6, LEATHER);
-      under.limb([hip[0] - 9, by + 1], [hip[0] - 5, by + 5], 1.8, ['W', 'z', 'd']);
-      under.limb([hip[0] - 5, by + 5], [hip[0] - 1, by + 4], 1, ['z', 'd', 'd']);
-      under.limb([hip[0] - 10, by - 1], [hip[0] - 7, by + 1], 0.7, TRIM);
+      under.limb([hip[0] - 7, by + 1], [hip[0] - 4, by + 4], 1.8, ['w', 'x', 'y']);
+      under.limb([hip[0] - 4, by + 4], [hip[0], by + 3], 1, ['w', 'x', 'y']);
+      under.limb([hip[0] - 8, by - 1], [hip[0] - 5, by + 1], 0.8, TRIM);
+      under.set(hip[0], by + 3, 'G');
     }
     if (has('stole'))
       for (const x of [-5, 5]) {
@@ -915,18 +935,62 @@ class Drawer {
       }
 
     return [
-      ...(steed
-        ? [
-            at(steed.id, HORSE[0], HORSE[1]),
-            ...(k.mount?.tack === 'blanket' || k.mount?.tack === 'barding'
-              ? [at('horse_cloth', 31, 62 + steed.lift)]
-              : []),
-          ]
-        : []),
+      ...(steed ? [at(steed.id, HORSE[0], HORSE[1])] : []),
       ...this.add(under, `${id}u`),
       at('sig_templar_badge', bx, byy),
       ...this.add(over, `${id}o`),
     ];
+  }
+
+  /** What stands off the horse: its reins, the saddle and its cloth, and on a plated one a horn and a plume. */
+  private tack(ink: Ink, horse: string, hip: Pt, rein: Pt, wave: number, flow: number): void {
+    const { k } = this;
+    const eye = add(horseEye(horse), HORSE);
+    const kind = k.mount?.tack;
+    if (kind === 'blanket') {
+      // A square cloth with a gilt border, a cross in its corner; the saddle's edge over it.
+      const [x0, y0] = [Math.round(hip[0]) - 14, Math.round(hip[1]) + 3];
+      for (let y = 0; y <= 13; y++)
+        for (let x = 0; x <= 23; x++) {
+          const rim = y >= 12 || x === 0 || x === 23;
+          const cross = (x === 12 && y > 2 && y < 10) || (y === 5 && x > 9 && x < 15);
+          const fold = 'TUVX'.charAt(
+            Math.max(0, Math.min(3, Math.round(Math.sin(x * 0.9 + wave * 0.5) * 0.6 + x / 11))),
+          );
+          ink.set(x0 + x - (y * flow) / 14, y0 + y, rim ? (x + y < 16 ? 'G' : 'H') : cross ? 'W' : fold);
+        }
+      ink.limb([hip[0] - 11, hip[1] + 3], [hip[0] + 8, hip[1] + 3], 1.2, LEATHER);
+    }
+    if (k.trinkets?.includes('saddlebag')) {
+      ink.limb([hip[0] - 15, hip[1] + 1], [hip[0] - 9, hip[1] + 1], 2.4, ['W', 'z', 'd']);
+      ink.limb([hip[0] - 13, hip[1] + 6], [hip[0] - 11, hip[1] + 9], 3, LEATHER);
+      ink.limb([hip[0] - 15, hip[1] + 5], [hip[0] - 9, hip[1] + 5], 0.8, ['M', 'N', 'N']);
+      ink.set(hip[0] - 12, hip[1] + 7, 'G');
+    }
+    // The reins, slack, from the bit to his hand.
+    const bit = add(eye, [4, 6]);
+    const hand: Pt = [Math.max(rein[0], hip[0] + 6), Math.min(rein[1], hip[1] - 1)];
+    const curve = (t: number): Pt => [
+      lerp(bit[0], hand[0], t),
+      lerp(bit[1], hand[1], t) + Math.sin(t * Math.PI) * (3 + Math.sin(wave)),
+    ];
+    const strap: Tones = kind === 'blanket' ? ['M', 'N', 'N'] : ['H', 'I', 'I'];
+    for (let i = 0; i < 12; i++) ink.limb(curve(i / 12), curve((i + 1) / 12), 0.5, strap);
+    if (kind !== 'barding') return;
+    // A tuft in the side's colour behind the ears, and a gilt horn on the brow.
+    let from = add(eye, [-4, -5]);
+    for (let i = 0; i < 6; i++) {
+      const to: Pt = [
+        from[0] - 1.6 - flow * 0.4,
+        from[1] + (i < 2 ? -1.6 : i * 0.5) + Math.sin(wave + i * 0.7) * 0.4,
+      ];
+      ink.limb(from, to, 1.4 + Math.sin(((i + 1) / 7) * Math.PI), TEAM);
+      from = to;
+    }
+    for (let i = 0; i <= 9; i++) {
+      const c = add(eye, [3 + i * 0.75, -1 - i]);
+      ink.limb(c, c, i < 3 ? 1.1 : 0.5, i % 3 === 2 ? ['H', 'I', 'I'] : ['a', 'a', 'G']);
+    }
   }
 
   /** The cloth down a robe's front. */
@@ -972,14 +1036,13 @@ const REACH: Partial<Record<TemplarWeapon, number>> = {
 
 function rigOf(k: TemplarUnit, d: Drawer): Rig {
   const all = HOLDS[k.weapon];
+  // In the saddle a sword is carried upright, clear of the horse's neck.
+  const rest: Hold = k.mount && k.weapon === 'sword' ? { ...all.rest, main: [13, 8], angle: 10 } : all.rest;
   const holds: Record<Beat, Hold> = {
     ...all,
     rest: {
-      ...all.rest,
-      main: add(all.rest.main, [
-        0,
-        Math.max(0, k.tall ?? 0) + (k.body === 'knight' && !k.mount ? RISE - 1 : 0),
-      ]),
+      ...rest,
+      main: add(rest.main, [0, Math.max(0, k.tall ?? 0) + (k.body === 'knight' && !k.mount ? RISE - 1 : 0)]),
     },
   };
   const wide = { near: [-3, 0], far: [3, 0] } as const;

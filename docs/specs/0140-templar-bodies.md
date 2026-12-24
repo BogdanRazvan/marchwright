@@ -33,7 +33,7 @@ The fallen lie under their own head, so it is known who died. Drawing code the F
 
 ## Not changed
 
-The Ballista, Catapult and Trebuchet, which are forged machines, and the hidden 3D models behind the sprites. Every other
+The Ballista, Catapult and Trebuchet, which were forged machines until spec 0141 drew them, and the hidden 3D models behind the sprites. Every other
 faction's sprites are the same pixels as before.
 
 ## Checks

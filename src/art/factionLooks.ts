@@ -38,7 +38,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   templars: {
     signature: 'Plate and faith',
     wears:
-      'Bright steel plate under surcoats and capes in the side’s colour, white linen and crimson, gold trim. Shields (kite, badge, round), a pavise, crossbows, longbows with quivers, lances, and horses in blanket, caparison or plate. The clergy wear linen, crimson and brown robes, a book or a cross in hand. With each star the holy light grows: gilding, then a halo, a sunburst, wings.',
+      'Bright steel plate under surcoats and capes in the side’s colour, white linen and crimson, gold trim. Shields (kite, badge, round), a pavise, crossbows, longbows with quivers, lances, and horses in saddle cloth, caparison or gilded plate. Siege engines of oak and iron hung with the side’s cloth and the badge. The clergy wear linen, crimson and brown robes, a book or a cross in hand. With each star the holy light grows: gilding, then a halo, a sunburst, wings.',
     marks: [
       { label: 'bright steel plate', test: (k) => k.ramps.armour === 'steel' },
       {

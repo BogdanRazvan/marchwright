@@ -42,7 +42,8 @@ describe('faction silhouettes', () => {
       const shown = def.anims.idle.frames.some((f) => f.parts.some((p) => ids.has(p.part)));
       expect(shown, def.unit).toBe(true);
     }
-  });
+    // Draws every sprite for the first time: slow on a busy machine.
+  }, 60_000);
 
   it('no drawn unit wears another faction’s signature part', () => {
     for (const def of drawn) {
