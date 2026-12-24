@@ -376,7 +376,7 @@ three bosses that already have art. The six new bosses then land one at a time.
 
 ## Follow-up
 
-- [ ] Show the traveler's gold and the item in one message (AC-19). Today the item's message replaces the gold's at
+- [x] Show the traveler's gold and the item in one message (AC-19). Today the item's message replaces the gold's at
       once (`src/ui/store.ts`). A small fix for `/develop`.
 - [ ] A reward for beating the act 3 boss that lasts between runs (such as an unlock). You asked for this. It needs
       its own spec: what unlocks, where it is saved and how it is shown.

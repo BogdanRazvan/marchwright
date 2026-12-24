@@ -5382,6 +5382,8 @@ of an item, a unit or their own relic.
 - **The prize was worth too much**: against the same runs without it, 20 points more runs cleared act 2 and 12 more cleared act 3 (the limit
   was 5). You chose to keep the gold and balance the acts another way: floors 1 to 14 rose by 0.49 in act 2 and 0.3 in act 3.
 - **More items, your ask**: every second won battle now leaves a common item (`economy.battleItemEvery`). A run ends with 8.9 commons' worth, from 5.8.
+- **One message** (2026-12-25): a beaten traveler's gold and the item found in the same battle now show together
+  (`src/ui/spoils.ts`). The item's message used to replace the gold's at once.
 - **Relics**: five of the six were far below their tier (0.24 to 0.39 against about 0.9); all are now within 0.12 of tier 3.
 
 | `npm run bosses`, bot win rate | Before | After | Target |

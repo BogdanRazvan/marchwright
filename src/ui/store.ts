@@ -15,6 +15,7 @@ import {
 } from '../core';
 import { audio } from '../audio';
 import { recordAbandon, recordStep, startRecord } from './history';
+import { spoilsText } from './spoils';
 import { createGameCtx } from '../content';
 import { getPlatform } from '../platform';
 
@@ -248,12 +249,15 @@ export const useGame = create<GameStore>((set, get) => ({
       (u) => u.wounded !== undefined && run.units.find((x) => x.uid === u.uid)?.wounded === undefined,
     );
     if (hurt) get().showToast(`${name(hurt.def)} is wounded`);
-    // Spec 0095: the traveler you sent off was beaten, and his purse is yours.
-    if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.traveler)
-      get().showToast(`You beat the traveler: +${run.phase.reward.traveler} gold`);
-    // An item the beaten enemy left (an elite, or every second battle).
-    if (run.phase.kind === 'battle' && r.state.phase.kind === 'map' && run.phase.reward.item)
-      get().showToast(`The enemy left an item: ${ctx.content.db.items[run.phase.reward.item]?.name}`);
+    // What the beaten enemy left: a traveler's purse, an item (an elite, or every second battle), or both.
+    if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle') {
+      const { traveler, item } = run.phase.reward;
+      const spoils = spoilsText(
+        { ...(traveler ? { traveler } : {}), item: r.state.phase.kind === 'map' ? item : null },
+        (id) => ctx.content.db.items[id]?.name ?? id,
+      );
+      if (spoils) get().showToast(spoils);
+    }
     // Spec 0098: a second loss in a row pays a little more.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.lossStreak)
       get().showToast(`Loss streak: +${run.phase.reward.lossStreak} gold`);
