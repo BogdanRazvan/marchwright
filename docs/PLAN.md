@@ -5265,3 +5265,10 @@ silhouette piece is a garland of briar roses, and every unit now wears its side'
 Your ask: improve the Elves. The 15 people and the Great Stag are redrawn from joints with one body to a line (archer, ranger,
 dancer, weaver, hunter). The wild answers with each star: storm arrows, a ghost wolf, the full moon, roots with jaws, great
 antlers. The oaks and boars keep their drawings. Looks only, so no balance change.
+
+## Change: the Elves wear autumn, and the oaks have their own bodies (spec 0145, 2026-12-24)
+
+Your ask: Oakheart still had the old drawing, and the Bramble Pact and the Elves looked too similar. Both wore green over brown,
+so the Elves now wear amber and russet leaf over pale birch leather, and the Bramble Pact keeps the green. Oakheart, Elder Oak,
+World Tree and the Oak Sapling are redrawn from joints: a windblown young oak, a black one with an owl and a beard of lichen, a
+white one under a golden dome with a light in its heart. Looks only, so no balance change.

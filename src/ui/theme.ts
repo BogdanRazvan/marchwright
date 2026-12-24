@@ -29,7 +29,7 @@ export const factionColors: Record<string, string> = {
   empire: '#c0392b',
   northmen: '#5fa8d3',
   barrow: '#8fa874',
-  elves: '#62a548',
+  elves: '#e07b1f',
   dwarves: '#c9853e',
   sultanate: '#e3b23c',
   coven: '#7a3fb0',

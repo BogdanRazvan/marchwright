@@ -10,7 +10,7 @@
  *   stag      the stag of the Wild Hunt
  *
  * One idea grows with the stars: the wild answers. A first star is an elf alone, a second wears the wild's marks,
- * and behind a third stands its spirit. All wear the pointed leaf mantle. The side's colour is one large cloth.
+ * and behind a third stands its spirit. All wear the pointed leaf mantle, in autumn colours (spec 0145). The side's colour is one large cloth.
  */
 import { at, frame } from '../build';
 import { SPRITE_RAMPS } from '../ramps';
@@ -117,7 +117,8 @@ function keysOf(k: ElfUnit): Record<string, SpriteKey> {
     ...group(c.garb, 'ABCD'),
     ...group(c.legs, '123'),
     ...group('team', 'TUVX'),
-    ...group('leather', 'LMN'),
+    // Pale as birch bark: brown leather is the Bramble Pact's bark (spec 0145).
+    ...group('cloth', 'LMN'),
     ...group(c.haft ?? 'wood', 'wxy'),
     ...group('linen', 'Wzd'),
     ...group('steel', 'stuv'),

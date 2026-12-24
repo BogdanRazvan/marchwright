@@ -104,6 +104,8 @@ interface Live {
 const REFERENCE = { w: 50, h: 44 } as const;
 /** Share of a tall figure's top (a raised spear, a rider's lance) that may leave the canvas. */
 const TOP_CROP = 0.3;
+/** A walking tree's top is its crown, not a raised weapon, so it always shows whole (spec 0145). */
+const cropOf = (def: SpriteDef): number => (def.kit?.build === 'tree' ? 0 : TOP_CROP);
 /** Share of the canvas height a standing figure fills, unless a caller asks for another. */
 const DEFAULT_FILL = 0.84;
 
@@ -147,7 +149,7 @@ function draw(l: Live, now: number): void {
 }
 
 /** The art pixel size a figure is drawn at on a `cw`×`ch` canvas. */
-function pixelSize(box: Box, cw: number, ch: number, fill: number, crop = TOP_CROP): number {
+function pixelSize(box: Box, cw: number, ch: number, fill: number, crop: number): number {
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
   // Every unit at one pixel size, the one a standing figure fills the canvas at, so a rider or a
@@ -155,7 +157,9 @@ function pixelSize(box: Box, cw: number, ch: number, fill: number, crop = TOP_CR
   // drops a step; whole numbers when they fit (square pixels), tiny portraits fall back to a fraction.
   const whole = (v: number): number => (v >= 1 ? Math.floor(v) : v);
   const shared = whole(Math.min((ch * fill) / REFERENCE.h, (cw * 0.92) / REFERENCE.w));
-  const roomy = whole(Math.min((ch * 0.98) / (bh * (1 - crop)), (cw * 0.98) / bw));
+  // Nothing may be lost: the room is what stands above the feet.
+  const high = crop > 0 ? (ch * 0.98) / (bh * (1 - crop)) : (ch * (0.5 + fill / 2)) / bh;
+  const roomy = whole(Math.min(high, (cw * 0.98) / bw));
   return Math.min(shared, roomy);
 }
 
@@ -170,7 +174,7 @@ export function spriteSpan(unit: string, size: number): { top: number; bottom: n
   const dpr = window.devicePixelRatio || 1;
   const c = Math.max(1, Math.round(size * dpr));
   const box = idleBox(def);
-  const s = pixelSize(box, c, c, DEFAULT_FILL);
+  const s = pixelSize(box, c, c, DEFAULT_FILL, cropOf(def));
   const oy = Math.round(c * (0.5 + DEFAULT_FILL / 2) - box.y1 * s);
   return { top: Math.max(0, (oy + box.y0 * s) / dpr), bottom: Math.min(c, oy + box.y1 * s) / dpr };
 }
@@ -198,7 +202,7 @@ export function attachSprite(
     start: performance.now(),
     animate: opts.animate ?? true,
     fill: opts.fill ?? DEFAULT_FILL,
-    crop: opts.whole ? 0 : TOP_CROP,
+    crop: opts.whole ? 0 : cropOf(def),
     drawnKey: '',
     w: -1,
     h: -1,

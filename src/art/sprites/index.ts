@@ -31,10 +31,10 @@ import { crusader } from './units/crusader';
 import { stalker } from './units/stalker';
 import { boarcaller } from './units/boarcaller';
 import { bladedancer } from './units/bladedancer';
-import { oakheart } from './units/oakheart';
+import { elderOak, oakheart, oakSapling, worldTree } from './units/oakheart';
 import { wildBoar } from './units/wild_boar';
 import { blackCat } from './units/black_cat';
-import { direBoar, elderOak, oakSapling, tuskedBoar, worldTree } from './units/elf_beasts';
+import { direBoar, tuskedBoar } from './units/elf_beasts';
 import {
   beastcaller,
   briarmage,

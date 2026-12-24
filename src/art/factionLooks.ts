@@ -119,8 +119,8 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   elves: {
     signature: 'Leaf and bow',
     wears:
-      'Leaf green cloth and light leathers over a slight build, long hair in the wind, pointed ears and a mantle of pointed leaves, one large cloth in the side’s colour. Bows that curl at their tips, willow leaf swords, crescent blades, staffs that are living plants. With each star the wild answers: an elf alone, then the wild’s marks (feathers, pitcher plants, a boar’s skull), then its spirit behind them (storm arrows, a ghost wolf, the full moon, old roots with jaws). No heavy plate and no furs.',
-    marks: [{ label: 'elven leaf green', test: wears('sylvan') }],
+      'Autumn leaf, amber to russet, over birch pale leathers and a slight build, long hair in the wind, pointed ears and a mantle of pointed leaves, one large cloth in the side’s colour. Bows that curl at their tips, willow leaf swords, crescent blades, staffs that are living plants. With each star the wild answers: an elf alone, then the wild’s marks (feathers, pitcher plants, a boar’s skull), then its spirit behind them (storm arrows, a ghost wolf, the full moon, old roots with jaws). Their walking oaks wear autumn crowns and wish ribbons. No green, which is the Bramble Pact’s, no brown leather, no heavy plate and no furs.',
+    marks: [{ label: 'elven autumn leaf', test: wears('sylvan') }],
     never: [
       { label: 'plate armour', test: (k) => k.build === 'plate' },
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
@@ -334,16 +334,12 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   },
 };
 
-/** Hand made sprites (the spec 0026 pilots, the four legged boar, the walking oak): no kit look to check. */
+/** Hand made sprites (the spec 0026 pilots, the four legged boar): no kit look to check. */
 export const HAND_DRAWN: ReadonlySet<string> = new Set([
   'genin',
   'marshal',
   'wild_boar',
   'black_cat',
-  'oakheart',
-  'elder_oak',
-  'world_tree',
-  'oak_sapling',
   'tusked_boar',
   'dire_boar',
   'circus_lion',

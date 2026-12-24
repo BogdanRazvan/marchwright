@@ -11,7 +11,14 @@ export const galebow = elven({
   wild: 2,
   weapon: 'bow',
   face: 'maid',
-  colours: { skin: 'skinLight', hair: 'rust', garb: 'sylvan', legs: 'linen', haft: 'linen', light: 'frost' },
+  colours: {
+    skin: 'skinLight',
+    hair: 'hairDark',
+    garb: 'sylvan',
+    legs: 'cloth',
+    haft: 'linen',
+    light: 'frost',
+  },
 });
 
 /** A fan of arrows made of storm behind her, a diadem of gold feathers. */
@@ -85,7 +92,7 @@ export const briarmage = elven({
   wild: 2,
   weapon: 'podstaff',
   face: 'lord',
-  colours: { skin: 'skinDark', hair: 'hairDark', garb: 'moss', legs: 'umber', light: 'magic' },
+  colours: { skin: 'skinDark', hair: 'hairDark', garb: 'horseDark', legs: 'umber', light: 'magic' },
 });
 
 /** Two old roots risen beside him, each with a jaw of leaves, and a crown of gold thorns. */
@@ -95,7 +102,7 @@ export const thornking = elven({
   wild: 3,
   weapon: 'rootstaff',
   face: 'lord',
-  colours: { skin: 'skinLight', hair: 'hairGrey', garb: 'umber', legs: 'umber', light: 'magic' },
+  colours: { skin: 'skinLight', hair: 'hairGrey', garb: 'linen', legs: 'umber', light: 'magic' },
 });
 
 /** A boar's skull on his shoulder, a bow of antler. */
@@ -105,7 +112,7 @@ export const beastcaller = elven({
   wild: 2,
   weapon: 'bow',
   face: 'lord',
-  colours: { skin: 'skinDark', hair: 'rust', garb: 'moss', legs: 'leather', haft: 'linen', light: 'ember' },
+  colours: { skin: 'skinDark', hair: 'rust', garb: 'umber', legs: 'leather', haft: 'linen', light: 'ember' },
 });
 
 /** Antlers broad as a door, a red beard, a lord's cloak. */

@@ -7,5 +7,5 @@ export const stalker = elven({
   wild: 1,
   weapon: 'bow',
   face: 'hooded',
-  colours: { skin: 'skinTan', hair: 'hairDark', garb: 'moss', legs: 'umber', light: 'gold' },
+  colours: { skin: 'skinTan', hair: 'hairDark', garb: 'cloth', legs: 'umber', light: 'gold' },
 });

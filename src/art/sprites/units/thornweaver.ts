@@ -7,5 +7,5 @@ export const thornweaver = elven({
   wild: 1,
   weapon: 'fernstaff',
   face: 'lord',
-  colours: { skin: 'skinTan', hair: 'hairBrown', garb: 'umber', legs: 'umber', light: 'gold' },
+  colours: { skin: 'skinTan', hair: 'hairBrown', garb: 'cloth', legs: 'umber', light: 'gold' },
 });

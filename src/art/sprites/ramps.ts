@@ -33,8 +33,8 @@ export const SPRITE_RAMPS: Readonly<Record<string, readonly string[]>> = {
   // The Frostborn (spec 0139), theirs alone: snow fur, and the blue skin of those the frost has taken.
   snow: ['#ffffff', '#dbe6f0', '#a4b8cc', '#64788e'],
   skinFrost: ['#b4d8ec', '#7aa8ca', '#4a7298'],
-  // The Elves' leaf green, theirs alone.
-  sylvan: ['#a8dc7a', '#62a548', '#3a7038', '#1f4428'],
+  // The Elves' autumn leaf, amber to russet, theirs alone (spec 0145: green is the Bramble Pact's).
+  sylvan: ['#ffd070', '#e8942e', '#b4541e', '#6a2a16'],
   // The Deepforge Dwarves' brass, theirs alone (spec 0112).
   brass: ['#f2c98a', '#c9853e', '#8a5324', '#4f2e14'],
   /** The Sun Sultanate (spec 0114): desert robes, turquoise trim and a camel's coat. */
