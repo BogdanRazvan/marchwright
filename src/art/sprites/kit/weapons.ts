@@ -11,6 +11,7 @@
 import type { SpritePart } from '../types';
 import { DWARF_SHAPES, type DwarfWeapon } from './dwarfArms';
 import { LEGION_SHAPES, type LegionWeapon } from './legionArms';
+import { ORC_SHAPES, type OrcWeapon } from './orcArms';
 import { SULTAN_SHAPES, type SultanWeapon } from './sultanArms';
 import { WITCH_SHAPES, type WitchWeapon } from './witchArms';
 
@@ -503,7 +504,8 @@ export type CurvedKind =
   | SultanWeapon
   // The Coven's (spec 0148).
   | WitchWeapon
-  | LegionWeapon;
+  | LegionWeapon
+  | OrcWeapon;
 
 /** The letter at `t` along the haft and `s` across it (+ forward), or '' where the weapon is not. */
 type Shape = (t: number, s: number) => string;
@@ -1009,6 +1011,7 @@ const SHAPE: Record<CurvedKind, Shape> = {
   ...SULTAN_SHAPES,
   ...WITCH_SHAPES,
   ...LEGION_SHAPES,
+  ...ORC_SHAPES,
   leafblade: leafblade(22, 1.9),
   songblade: leafblade(29, 2.1),
   moonsickle,

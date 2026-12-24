@@ -15,7 +15,6 @@ import type {
 } from '../types';
 import { FACTION_KIT, factionOf, signatureKeys, signatureParts, type FactionKit } from './factions';
 import { HORSE_PARTS } from './horse';
-import { WOLF_PARTS } from './wolf';
 import { RUN_HIP, RUN_LEGS } from './legs';
 import { ARM_PARTS, KIT_PARTS } from './parts';
 import {
@@ -97,11 +96,10 @@ export interface KitUnit {
   readonly scale?: 2;
   /** A dwarf (spec 0112): the body sits low over the legs, so he stands short and broad. */
   readonly stout?: true;
-  /** A rider: the mount's coat and mane ramps; `wolf` for an orc's war wolf (spec 0117). */
+  /** A rider: the mount's coat and mane ramps. */
   readonly mount?: {
     readonly coat: string;
     readonly mane: string;
-    readonly wolf?: true;
   };
   /** Ramps per letter group. */
   readonly colours: {
@@ -622,7 +620,7 @@ function poser(
     seated.splice(torsoIndex + 1, 0, leg);
     // A cape is behind the rider but over the horse's back.
     return [
-      at(k.mount?.wolf ? horse.replace('horse_', 'wolf_') : horse, HORSE_AT[0], HORSE_AT[1]),
+      at(horse, HORSE_AT[0], HORSE_AT[1]),
       at('horse_cloth', RIDER.cloth[0], RIDER.cloth[1] + bob),
       ...seated,
     ];
@@ -797,10 +795,7 @@ function animsFor(
   const lightish = k.build === 'light' || k.build.startsWith('sumo');
   const heapId = k.build === 'robe' ? 'heap_robe' : lightish ? 'heap_light' : 'heap_plate';
   const heap = k.mount
-    ? [
-        at(k.mount.wolf ? 'wolf_heap' : 'horse_heap', HORSE_AT[0], HORSE_AT[1]),
-        at(heapId, 2, lightish ? 80 : 77),
-      ]
+    ? [at('horse_heap', HORSE_AT[0], HORSE_AT[1]), at(heapId, 2, lightish ? 80 : 77)]
     : [at(heapId, k.build === 'robe' ? 12 : 10, lightish ? 51 : k.build === 'robe' ? 50 : 48)];
   // The tip of the weapon at contact, for the spark or shot.
   const tip: Record<Style, SpritePlacement[]> = {
@@ -1113,7 +1108,7 @@ function kitLook(k: KitUnit, faction: string | null, sig: FactionKit | undefined
     back: k.back ?? null,
     mounted: k.mount !== undefined,
     camel: false,
-    wolf: k.mount?.wolf === true,
+    wolf: false,
     faction,
     silhouette: sig?.signature ?? null,
     ramps: { armour: c.armour, legs: c.legs, garb: c.garb, trim: c.trim, headwear: c.headwear ?? null },
@@ -1151,13 +1146,7 @@ export function humanoid(k: KitUnit): SpriteDef {
           }
         : {}),
     },
-    parts: [
-      ...KIT_PARTS,
-      ...extra,
-      ...signatureParts(faction),
-      ...(m ? [...HORSE_PARTS, ...(m.wolf ? WOLF_PARTS : [])] : []),
-      head,
-    ],
+    parts: [...KIT_PARTS, ...extra, ...signatureParts(faction), ...(m ? HORSE_PARTS : []), head],
     size: m ? { w: 120, h: 90 + room } : { w: 88, h: 60 + room },
     anchor: m ? { x: 48, y: 86 + room } : { x: 26, y: 58 + room },
     anims: lift(animsFor(k, head.rows.length, held, sig), room),

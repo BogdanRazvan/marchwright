@@ -37,7 +37,7 @@ The factions:
 | Sun Sultanate     | turquoise shoulder sash          |
 | Witch Coven       | ragged violet shawl with bones   |
 | Legion            | red pteruges                     |
-| Orc Warbands      | bone pauldron                    |
+| Orc Warbands      | horned skull on the shoulder     |
 | Grand Carnival    | harlequin ruff                   |
 | Moonbound         | wolf pelt hood                   |
 | Dragon Cult       | dragon wings                     |
@@ -58,14 +58,14 @@ that stands on the ground. There is no separate plinth.
 A column alone did not make a pawn a pawn. Each Chess Court face wears a helmet shaped as the piece
 it plays (`src/art/sprites/units/chess.ts`), so the six shapes read at a glance:
 
-| Piece  | Helm                                                                    |
-| ------ | ----------------------------------------------------------------------- |
-| Pawn   | a carved ball; plumed at 2 stars, bolted in iron at 3                   |
-| Rook   | three square battlements; double at 2 stars, a four-merlon keep at 3    |
-| Knight | a horse head: two ears, a muzzle to the front, a dark mane to the back   |
-| Bishop | a pointed mitre with a gold ball at the tip and a slit cut in it        |
-| Queen  | a crown of points, with a ball at 2 stars and jewels at 3               |
-| King   | a crown with a cross above it, gold points and jewels as stars rise     |
+| Piece  | Helm                                                                   |
+| ------ | ---------------------------------------------------------------------- |
+| Pawn   | a carved ball; plumed at 2 stars, bolted in iron at 3                  |
+| Rook   | three square battlements; double at 2 stars, a four-merlon keep at 3   |
+| Knight | a horse head: two ears, a muzzle to the front, a dark mane to the back |
+| Bishop | a pointed mitre with a gold ball at the tip and a slit cut in it       |
+| Queen  | a crown of points, with a ball at 2 stars and jewels at 3              |
+| King   | a crown with a cross above it, gold points and jewels as stars rise    |
 
 Helm stone comes from the unit's `headwear` ramp: ivory, ebony or gold. The gold keys `Y Z` add
 finials, bridles and jewels. Every face keeps skin (`k l m`), eyes (`K O`) and a shadowed mouth, so

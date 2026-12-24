@@ -328,6 +328,54 @@ export function jointAnims(rig: Rig): Record<SpriteRole, SpriteAnim> {
   };
 }
 
+/**
+ * Every animation of a thing stuck in the ground (a standard, a totem): it stirs, shudders when hit and falls,
+ * and never moves or strikes. `upright` draws step `n` (0 to 5) of its stirring, leaning by `tilt`.
+ */
+export function plantedAnims(
+  upright: (n: number, tilt?: number) => SpritePlacement[],
+  down: SpritePlacement[],
+): Record<SpriteRole, SpriteAnim> {
+  const steps = [0, 1, 2, 3, 4, 5];
+  const slow = steps.map((n) => frame(upright(n), 3));
+  const quick = steps.map((n) => frame(upright(n)));
+  const idle = anim(slow, true);
+  const once = anim(slow, false);
+  const act = anim(quick, false, 2);
+  return {
+    idle,
+    run: idle,
+    attack: act,
+    cast: act,
+    hit: anim(
+      [
+        frame(upright(2, -3), 1, true),
+        frame(upright(2, -3), 2),
+        frame(upright(3, 2)),
+        frame(upright(4, -1)),
+        frame(upright(5)),
+        frame(upright(0)),
+      ],
+      false,
+    ),
+    guard: once,
+    death: anim(
+      [
+        frame(upright(2, -3)),
+        frame(upright(3, 4)),
+        frame(upright(4, 8), 2),
+        frame(down, 2),
+        frame(down, 3),
+        frame(down, 4),
+      ],
+      false,
+    ),
+    dodge: once,
+    victory: once,
+    stunned: idle,
+  };
+}
+
 type Drawn = Pick<SpriteDef, 'parts' | 'anims'>;
 
 /** A sprite drawn from joints the first time it is shown, at `scale` times its size (2 for a boss). */

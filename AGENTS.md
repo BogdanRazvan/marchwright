@@ -86,6 +86,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   `cauldron` body, and `star` 1 to 3. Cats, crows and the toad are drawn in `kit/familiars.ts`; the Black Cat is `familiarCat()`.
 - The Legion's (`legion`) sprites come from `legionary()` (spec 0149, `src/art/sprites/kit/legion.ts`): a `wall`, `thrower`, `officer`,
   `blade`, `bearer` or `general` body, and `star` 1 to 3. The standards they plant are `plantedStandard()`.
+- The Orc Warbands' (`orcs`) sprites come from `orcish()` (spec 0150, `src/art/sprites/kit/orcish.ts`): a `reaver`, `hurler`, `rider`,
+  `shaman`, `gut` or `boss` body, and `star` 1 to 3. War wolves are `drawWolf()` (`kit/warwolf.ts`), the totems `totem()`.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

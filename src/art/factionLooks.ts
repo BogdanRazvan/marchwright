@@ -200,7 +200,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   orcs: {
     signature: 'Green hide and dried blood',
     wears:
-      'Green skin under dried-blood hide and leather, bone trophies, crude cleavers, great axes and spears. No bright steel plate, no hand axe, no fur pelt.',
+      'Green skin under dried-blood hide and leather, skulls and teeth for trophies, a horned skull on the shoulder, crude cleavers, great axes and spears, great war wolves. With each star more trophies, then burning blood. No bright steel plate, no hand axe, no fur pelt.',
     marks: [{ label: 'orc blood hide', test: wears('orcHide') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

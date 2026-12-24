@@ -12,9 +12,9 @@
  * One idea grows with the stars: the eagle's gold. A first star has iron, a second is gilded, and by a third the
  * gold has turned to light. The side's colour is the tunic, the shield and the cloak.
  */
-import { anim, at, frame } from '../build';
+import { at, frame } from '../build';
 import { SPRITE_RAMPS } from '../ramps';
-import type { SpriteDef, SpriteFrame, SpriteKey, SpritePart, SpritePlacement } from '../types';
+import type { SpriteDef, SpriteKey, SpritePart, SpritePlacement } from '../types';
 import { FACTION_KIT, factionOf, signatureKeys, SIGNATURE_PARTS } from './factions';
 import { deeper, Ink, lerp, type Pt, type Tones } from './ink';
 import {
@@ -26,6 +26,7 @@ import {
   H,
   joint,
   jointAnims,
+  plantedAnims,
   SLASH,
   W,
   weaponAt,
@@ -993,40 +994,7 @@ export function plantedStandard(unit: string, star: 1 | 2 | 3): SpriteDef {
     lying.blob(45, floor - 3, 3, 3, GOLD);
     mound(lying);
     const down = keep(lying, 'lying');
-    const sway = [0, 1, 2, 3, 4, 5].map((n) => frame(upright(n), 3));
-    const still = [0, 1, 2, 3, 4, 5].map((n) => frame(upright(n)));
-    const shaken: SpriteFrame[] = [
-      frame(upright(2, -3), 1, true),
-      frame(upright(2, -3), 2),
-      frame(upright(3, 2)),
-      frame(upright(4, -1)),
-      frame(upright(5)),
-      frame(upright(0)),
-    ];
-    const idle = anim(sway, true);
-    const once = anim(sway, false);
-    const anims = {
-      idle,
-      run: idle,
-      attack: anim(still, false, 2),
-      cast: anim(still, false, 2),
-      hit: anim(shaken, false),
-      guard: once,
-      death: anim(
-        [
-          frame(upright(2, -3)),
-          frame(upright(3, 4)),
-          frame(upright(4, 8), 2),
-          frame(down, 2),
-          frame(down, 3),
-          frame(down, 4),
-        ],
-        false,
-      ),
-      dodge: once,
-      victory: once,
-      stunned: idle,
-    };
+    const anims = plantedAnims(upright, down);
     return { anims, parts: [...parts.values()] };
   });
   return {

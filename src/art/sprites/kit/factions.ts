@@ -100,10 +100,10 @@ export const FACTION_KIT: Readonly<Record<string, FactionKit>> = {
     bodyAt: [2, 10],
   },
   orcs: {
-    signature: 'bone pauldron',
+    signature: 'horned skull on the shoulder',
     ramp: 'orcHide',
-    body: 'sig_orc_bone',
-    bodyAt: [13, 3],
+    body: 'sig_orc_skull',
+    bodyAt: [-2, 0],
   },
   circus: {
     signature: 'harlequin ruff',
@@ -295,14 +295,20 @@ export const SIGNATURE_PARTS: Readonly<Record<string, SpritePart>> = {
     .~~~.~~~.~~~.~~~..
   `,
   ),
-  sig_orc_bone: part(
-    'sig_orc_bone',
+  sig_orc_skull: part(
+    'sig_orc_skull',
     `
-    .WWo....oWW.
-    .WWWo..oWWW.
-    ..WWWWWWWW..
-    .WWWo..oWWW.
-    .WWo....oWW.
+    W..........W
+    WW........zW
+    .WWWWWWWWzz.
+    ..WWWWWWzz..
+    ..WFFWWFFd..
+    ..WFFWWFFd..
+    ..zWWFFWzd..
+    ...WzWzWd...
+    ..~~!~!!?!..
+    .~!.~!?.!?..
+    ..!..?..?...
   `,
   ),
   sig_circus_ruff: part(

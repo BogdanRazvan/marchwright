@@ -5305,3 +5305,10 @@ Your ask: improve the Legion. All 18 soldiers were one body with different helme
 javelin throwers with a fan of pila, centurions with the crest from ear to ear, a sword drill that ends in blades of light,
 standard bearers in long gowns, and generals, the last carried on a shield by two of his men. The three planted standards are
 redrawn and fly their side's colour. Iron at one star, gold at two, light at three. Looks only, so no balance change.
+
+## Change: the Orc Warbands have their own bodies (spec 0150, 2026-12-24)
+
+Your ask: improve the Orc Warbands. Each line now has its own body: hunched reavers with two choppers, lanky spear throwers, riders
+on war wolves larger than they are, bent shamans under a hump of hides, brutes that are mostly stomach (the third star grows rock),
+and chieftains with banners on their backs, the Bloodking a head taller than the rest. The two totems are redrawn. Every orc wears a
+horned skull on the shoulder. More trophies at two stars, burning blood at three. Looks only, so no balance change.
