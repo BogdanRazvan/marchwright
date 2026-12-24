@@ -25,9 +25,11 @@ Write for a player who has never seen the unit.
    - **A change of state.** Not "and is untouchable", but "and becomes untouchable".
    - **The final number.** Not "or 100% more", but "or 320 magic damage". For damage under half
      health, use the token `{0.0.lowHpAmount}`.
-   - **Damage over time as damage, not stacks.** Not "2 frost", but "40 frost/s": use the token
-     `{path.totalDps}` (damage a second times stacks). Or give both: "2 burns of 22%/s". Only
-     stacks that deal no damage may be a bare count.
+   - **Damage over time, always the same way.** Not "2 frost", "frost (20 damage/s)" or "2 burns of
+     22%/s", but "40 frost/s for 3s": write `[frost:{path.perSec}] for [time:{path.durationSec}s]`,
+     and the same for `burn`, `poison` and `bleed`. It adds up all the stacks. If it shows a %, the
+     text must say "of attack damage". Only stacks that deal no damage may be a bare count:
+     "3 frost stacks".
    - **What happens, not the skill's name as a verb.** Not "Harpoons the farthest enemy", but
      "Throws a harpoon at the farthest enemy".
    - **What an object does when it goes off.** Not "the rest hit enemies", but "the runes
