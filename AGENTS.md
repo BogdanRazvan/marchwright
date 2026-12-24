@@ -61,8 +61,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   `src/art/sprites/kit/factions.ts`): a hood, a mantle, wings, a plinth or a chest mark the sprite
   engine adds to every frame of its units. A new faction adds its entry; `tests/factionSilhouettes.test.ts`
   enforces it.
-- The Barrow Host's sprites come from `undead()` (spec 0131, `src/art/sprites/kit/undead.ts`), not
-  `humanoid()`: a `skeleton`, `ghost` or `rot` body posed from joints. A new Barrow unit uses it.
+- The Barrow Host's sprites come from `undead()` (spec 0131, `src/art/sprites/kit/undead.ts`):
+  a `skeleton`, `ghost` or `rot` body posed from joints. A new Barrow unit uses it.
 - The Frostborn's (`northmen`) sprites come from `frostborn()` (spec 0139, `src/art/sprites/kit/frostborn.ts`):
   a `warrior`, `maiden` or `seer` body. The pose and animation code both kits share is `kit/joints.ts`; a
   new faction kit builds on it. No two units may share a body (`tests/spriteBodies.ts`).

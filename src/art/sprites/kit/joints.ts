@@ -117,7 +117,7 @@ export interface Rig {
 export type Posed = (b: Beat, p?: Partial<Pose>) => SpritePlacement[];
 
 /**
- * Every animation of a jointed body, on the same frame counts and timings as the humanoid kit. The body
+ * Every animation of a jointed body, on the same frame counts and timings for every kit. The body
  * supplies parts named `bolt`, `slash` and `arrow` for the effects.
  */
 export function jointAnims(rig: Rig): Record<SpriteRole, SpriteAnim> {

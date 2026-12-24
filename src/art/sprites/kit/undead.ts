@@ -1,13 +1,13 @@
 /**
- * The Barrow Host's body builder (spec 0131). The shared humanoid kit dresses a living body: thick
- * arms, trousers, boots. The dead are drawn from joints instead, so bone reads as bone:
+ * The Barrow Host's body builder (spec 0131). The dead are drawn from joints, so bone reads as
+ * bone:
  *
  *   skeleton  thin limbs with knuckles, a spine and pelvis, bare feet; it falls into a heap of bones
  *   ghost     no legs: a shroud that narrows to rags and floats; it comes apart when it dies
  *   rot       a hunched, long armed corpse with the ribs torn open; it drops where it stood
  *
  * Every frame is a pose (hips, lean, hands, feet, weapon angle) drawn onto a letter canvas, on the same
- * frame size, ground line and timings as the humanoid kit. The side's colour is always one cloth: the
+ * frame size, ground line and timings as the other kits. The side's colour is always one cloth: the
  * sash, the cape or the hood.
  */
 import { at, frame } from '../build';
