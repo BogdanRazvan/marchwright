@@ -127,9 +127,9 @@ const WHOLE: ReadonlySet<string> = new Set([
 /**
  * The Moonbound stand next to their wolves, which are shown whole: so are they, moon and crown (spec 0152).
  * A cultist's top is his horns and wings, the mark of his star (spec 0154); a Mirror Order member's is what the
- * glass has made of him (spec 0155).
+ * glass has made of him (spec 0155), and a Living Library member's what he reads (spec 0156).
  */
-const WHOLE_FACTIONS: ReadonlySet<string> = new Set(['moonbound', 'cult', 'mirror']);
+const WHOLE_FACTIONS: ReadonlySet<string> = new Set(['moonbound', 'cult', 'mirror', 'library']);
 const cropOf = (def: SpriteDef): number =>
   WHOLE.has(def.kit?.build ?? '') || WHOLE_FACTIONS.has(def.kit?.faction ?? '') ? 0 : TOP_CROP;
 /** Share of the canvas height a standing figure fills, unless a caller asks for another. */

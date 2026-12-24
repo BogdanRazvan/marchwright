@@ -260,7 +260,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   library: {
     signature: 'Vellum robes and books',
     wears:
-      'Pale vellum robes over umber and leather, rubric red trim, gold at the top; staffs, spears and books, a pack of scrolls. The Ink Blot line is living ink, black skin. No fur pelt, no quiver, no bow.',
+      'Pale vellum and printed paper, rubric red trim, gold at the top; giant quills, nibs and books, a strapped stack of books on the back. The Ink Blot line is living ink, the Bookworm line turns into folded paper. No fur pelt, no quiver, no bow.',
     marks: [{ label: 'library vellum', test: wears('vellum') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

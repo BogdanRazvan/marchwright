@@ -5345,3 +5345,11 @@ now has its own body: wardens behind a looking glass that grows with them, throw
 bent under his bench who ends as one great burning eye, nuns with two lights, masked twin blades who turn into whoever they copy, and
 the Kaleidoscope's line, who float and come to pieces. A mirror at one star, silver getting in at two, glass at three. Looks only, so
 no balance change.
+
+## Change: the Living Library has its own bodies (spec 0156, 2026-12-24)
+
+Your ask: improve the Living Library. All 18 were one body in pale robes, the dragon and the ink creatures included. Each line now has
+its own: scribes with quills as tall as they are (the second has four arms), librarians behind a locked book, a cabinet and at last a
+whole bookcase, the small print (a tiny footnote, a knight on a snail, a man struck out in red), a boy who reads until he is a dragon of
+folded paper, ink that stands up out of its puddle, and storytellers whose story unfolds behind them. A book in hand at one star, its
+pages in them at two, inside it at three. Looks only, so no balance change.
