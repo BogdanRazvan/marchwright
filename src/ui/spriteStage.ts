@@ -124,9 +124,14 @@ const WHOLE: ReadonlySet<string> = new Set([
   'master',
   'stage',
 ]);
-/** The Moonbound stand next to their wolves, which are shown whole: so are they, moon and crown (spec 0152). */
+/**
+ * The Moonbound stand next to their wolves, which are shown whole: so are they, moon and crown (spec 0152).
+ * A cultist's top is his horns and wings, the mark of his star: shown whole too (spec 0154).
+ */
 const cropOf = (def: SpriteDef): number =>
-  WHOLE.has(def.kit?.build ?? '') || def.kit?.faction === 'moonbound' ? 0 : TOP_CROP;
+  WHOLE.has(def.kit?.build ?? '') || def.kit?.faction === 'moonbound' || def.kit?.faction === 'cult'
+    ? 0
+    : TOP_CROP;
 /** Share of the canvas height a standing figure fills, unless a caller asks for another. */
 const DEFAULT_FILL = 0.84;
 

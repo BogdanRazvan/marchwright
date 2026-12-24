@@ -24,16 +24,20 @@ const POUNCE: Record<Beat, Hold> = {
   strike: { main: [20, 4], off: [-6, 12], angle: 0 },
 };
 
-type Beast = {
+export type Beast = {
   w: number;
   h: number;
   floor: number;
   anchor: Pt;
   draw: (ink: Ink, p: Pose) => void;
   down: (ink: Ink) => void;
+  /** Where effects sit from where a person's would, and where the arc of a blow lands. */
+  fx?: Pt;
+  slashX?: number;
 };
 
-function beast(unit: string, keys: SpriteDef['keys'], b: Beast): SpriteDef {
+export function beast(unit: string, keys: SpriteDef['keys'], b: Beast): SpriteDef {
+  const fxAt = b.fx ?? [14, -6];
   const lazy = drawnOnce(1, { w: b.w, h: b.h }, { x: b.anchor[0], y: b.anchor[1] }, () => {
     const parts = new Map<string, SpritePart>([
       ['bolt', { id: 'bolt', rows: BOLT }],
@@ -53,7 +57,10 @@ function beast(unit: string, keys: SpriteDef['keys'], b: Beast): SpriteDef {
       const key = JSON.stringify(shape);
       let body = seen.get(key);
       if (!body) seen.set(key, (body = cut(`p${seen.size}`, (ink) => b.draw(ink, p))));
-      return [...body, ...fx.map((f) => ({ ...f, x: Math.min(f.x + 14, b.w - 9), y: Math.max(2, f.y - 6) }))];
+      return [
+        ...body,
+        ...fx.map((f) => ({ ...f, x: Math.min(f.x + fxAt[0], b.w - 9), y: Math.max(2, f.y + fxAt[1]) })),
+      ];
     };
     const anims = jointAnims({
       holds: POUNCE,
@@ -61,7 +68,7 @@ function beast(unit: string, keys: SpriteDef['keys'], b: Beast): SpriteDef {
       hover: false,
       armBusy: false,
       shield: false,
-      slashX: 70,
+      slashX: b.slashX ?? 70,
       draw,
       fall: (reel, pose) => {
         const down = cut('fallen', b.down);

@@ -236,7 +236,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   cult: {
     signature: 'Ember robes and hoard gold',
     wears:
-      'Ember red robes and tabards over ash grey, hoard gold beads, horns and crowns; staffs, scaled shields, spears, bare fists. No fur pelt, no quiver, no bow.',
+      'Ember red robes and tabards over ash grey, hoard gold beads, horns, scales and skin wings; fire on staffs, shields with a face, wyverns, bare fists alight. No fur pelt, no quiver, no bow.',
     marks: [{ label: 'cult ember', test: wears('cult') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

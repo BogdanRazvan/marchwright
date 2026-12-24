@@ -93,6 +93,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   (`kit/carnivalBeasts.ts`).
 - The Moonbound's (`moonbound`) sprites come from `moonfolk()` (spec 0152, `src/art/sprites/kit/moonfolk.ts`): a `hunter`, `farm`, `runner`,
   `seer`, `brute` or `alpha` body, and `star` 1 to 3. What each turns into (`WOLF_FORMS`) comes from `werewolf()` (`kit/werewolf.ts`).
+- The Dragon Cult's (`cult`) sprites come from `cultist()` (spec 0154, `src/art/sprites/kit/cultists.ts`): a `votary`, `scale`, `breath`,
+  `kobold`, `cart`, `hoard` or `rider` body, and `star` 1 to 3. Dragons, the riders' wyverns, skin wings, fire and the egg are drawn in
+  `kit/dragons.ts` (`drawDragon()`, `skinWing()`, `flame()`, `breath()`).
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

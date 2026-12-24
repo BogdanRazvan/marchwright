@@ -5329,3 +5329,11 @@ line now has its own: hooded hunters, a farmhand whose hayfork gets worse, baref
 chains (the third is moonstone), and the Alphas in greatcloaks. All 18 wolves are redrawn as proper werewolves in what is left of
 their clothes; the Colossus is a giant. A crescent moon behind the shoulder replaces the wolf hood, and is full at three stars. Looks
 only, so no balance change.
+
+## Change: the Dragon Cult has its own bodies (spec 0154, 2026-12-24)
+
+Your ask: improve the Dragon Cult. All 18 cultists were one body in red, the riders had nothing to ride and the dragons were one low
+beast. Each line now has its own body: priests with fire on their staffs, guards behind shields with a face, monks with burning fists
+who breathe fire, kobolds as small lizard folk (the king in a mine cart of gold), keepers under their hoard, and riders on real wyverns.
+The three dragons are redrawn, the drake and the great dragon much larger, and the egg sits on its gold and cracks open with light.
+Horns at two stars, wings at three. Looks only, so no balance change.
