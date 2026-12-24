@@ -5369,3 +5369,11 @@ line now has its own: pawns behind a chessboard shield, the last in iron with th
 watchman and then a castle with a gate; knights on a hobby horse, a carved horse and a great horse's head; bishops with the cut in the
 mitre and both diagonals behind the last; queens in chequered gowns, with a fan of swords at three; and a prince under a crown too big
 for him, a regent holding it for somebody, and a king who does not leave his throne. Looks only, so no balance change.
+
+## Change: the Dreamwalkers have their own bodies (spec 0159, 2026-12-24)
+
+Your ask: improve the Dreamwalkers. All 18 were one body in mauve, and the sheep stood on two legs. Each line now has its own: sleepers,
+the last in a bed that walks; knights in armour over pyjamas, up to a lord with a cock's tail and a bell; nightmares who grow arms of
+shadow and end half mare; a shepherd boy, a man in horns and fleece, and an old one asleep on a golden ram; sandmen with a sack, a
+dustbin and at last a whole giant of sand; and those who can't sleep, growing eyes. All wear the nightcap with the moon on it, and the
+fallen are tucked up under a quilt. Looks only, so no balance change.

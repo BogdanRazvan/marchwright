@@ -108,6 +108,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Chess Court's (`chess`) sprites come from `courtfolk()` (spec 0158, `src/art/sprites/kit/courtfolk.ts`): a `pawn`, `rook`, `knight`,
   `bishop`, `queen` or `royal` body, `star` 1 to 3, and a `side`, ivory or ebony. Turned pieces are `turned()`, squares `checkered()`, carved
   horses `horseHead()` and battlements `crenels()` (`kit/courtHeads.ts`).
+- The Dreamwalkers' (`dream`) sprites come from `dreamfolk()` (spec 0159, `src/art/sprites/kit/dreamfolk.ts`): a `drowser`, `waker`, `mare`,
+  `flock`, `dune`, `vigil` or `woolly` body, and `star` 1 to 3. Wool is `wool()`, horns `ramHorn()`, patchwork `patches()`, cushions
+  `pillow()` and open eyes `openEye()` (`kit/dreamHeads.ts`). They all wear the nightcap.
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

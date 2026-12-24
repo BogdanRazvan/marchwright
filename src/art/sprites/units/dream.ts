@@ -1,475 +1,228 @@
 /**
- * The Dreamwalkers (spec 0126): dusk mauve robes, moon-pale lilac at the trim. Each line grows
- * stranger as it rises: a circlet or a hood at 2 stars, a halo, horns or a crown at 3. The Sleepers sing with
- * their eyes half shut; the Dream Knights stand awake in violet plate; the Nightmares are grey and wild-haired;
- * the shepherds wear their flock's wool; the Sandmen are old and bearded; the Insomniacs stare with wide eyes.
- *
- * Heads: skin k l m, hair h i j, headwear e f g n (the ramp set), glowing eyes K O, the outline o.
+ * The Dreamwalkers (specs 0126 and 0159): six lines and their sheep, a body to each, drawn by `dreamfolk()`. Dusk mauve and
+ * moon-pale lilac, and a nightcap with the moon on it. The dream gets deeper with each star.
  */
-import { humanoid, type KitUnit } from '../kit/humanoid';
+import { dreamfolk } from '../kit/dreamfolk';
 
-/** Every member: a dusk mauve robe, moon-pale trim, the line's own touches on top. */
-const robe = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
-  armour: 'dream',
-  legs: 'dream',
-  feet: 'leather',
-  garb: 'dream',
-  trim: 'dreamMoon',
+// ---------- the Sleeper's line: do not wake her ----------
+
+export const sleeper = dreamfolk({
+  unit: 'sleeper',
+  star: 1,
+  body: 'drowser',
+  weapon: 'moonlamp',
+  face: 'asleep',
+  gear: 'braids',
   skin: 'skinLight',
   hair: 'hairDark',
-  heapHead: 'hairDark',
-  eyes: 'dreamMoon',
-  ...c,
 });
 
-// --- The Sleeper line: a singer with heavy eyelids, a staff with a moon on top ------------------------------
-
-/** Long dark hair, eyes half shut. */
-const SLEEPER = `
-    ...hhhhhhh...
-    ..hhhhhhhhh..
-    ..hkllllllkh.
-    ..hkmmllmmkh.
-    ..hkllllllkh.
-    ..hhkllmllhh.
-    ..hh.kkkk.hh.
-    ..h.......h..
-  `;
-/** A pale circlet, the eyes open now and glowing. */
-const LUCID = `
-    ..nnnnnnnnn..
-    ..hhhhhhhhh..
-    ..hkllllllkh.
-    ..hkKllllKkh.
-    ..hkllllllkh.
-    ..hhkllmllhh.
-    ..hh.kkkk.hh.
-    ..hh......hh.
-  `;
-/** A halo of sleep rose, white hair in a bun. */
-const ONEIROMANCER = `
-    ...eeeeeee...
-    ..e.......e..
-    ...hhhhhhh...
-    ..hkllllllkh.
-    ..hkKllllKkh.
-    ..hkllllllkh.
-    ...kkllmlkk..
-    ....kkkkk....
-  `;
-
-export const sleeper = humanoid({
-  unit: 'sleeper',
-  build: 'robe',
-  weapon: 'staff',
-  style: 'spell',
-  head: SLEEPER,
-  colours: robe({}),
-});
-
-export const lucid = humanoid({
+export const lucid = dreamfolk({
   unit: 'lucid',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
-  style: 'spell',
-  head: LUCID,
-  colours: robe({ headwear: 'white', heapHead: 'white', hair: 'hairBlond', garb: 'dreamMoon' }),
+  star: 2,
+  body: 'drowser',
+  weapon: 'moonwand',
+  face: 'oneeye',
+  gear: 'cloudhair',
+  skin: 'skinTan',
+  hair: 'hairBlond',
 });
 
-export const oneiromancer = humanoid({
+export const oneiromancer = dreamfolk({
   unit: 'oneiromancer',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
-  style: 'spell',
-  head: ONEIROMANCER,
-  colours: robe({ headwear: 'dreamMoon', hair: 'white', heapHead: 'white', armour: 'white' }),
+  star: 3,
+  body: 'drowser',
+  weapon: 'moonmobile',
+  face: 'dreamer',
+  gear: 'starhair',
+  skin: 'skinLight',
+  hair: 'night',
 });
 
-// --- The Dream Knight line: violet plate, never asleep --------------------------------------------------
+// ---------- the Dream Knight's line: somebody has to stay up ----------
 
-/** A mail coif, dark rings under wide eyes. */
-const DREAM_KNIGHT = `
-    ...eeeeeee...
-    ..eeffffffe..
-    ..efkllllkfe.
-    ..fkKllllKkf.
-    ..fkmmllmmkf.
-    ..fkllllllkf.
-    ...fkkmmkkf..
-    ....fffff....
-  `;
-/** A great helm with eye slits that glow, a crest of rose. */
-const SOMNAMBULIST = `
-    ......G......
-    ....eeGee....
-    ..eeeeeeeee..
-    ..efffffffe..
-    ..eKKfffKKe..
-    ..efffffffe..
-    ..efgggggfe..
-    ...eeeeeee...
-  `;
-/** A rose crown on white hair, a full white beard, burning eyes. */
-const WAKING_LORD = `
-    ..e.e.e.e.e..
-    ..eeeeeeeee..
-    ..hhhhhhhhh..
-    ..kllllllllk.
-    ..klOllllOlk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-    ....hhhhhh...
-  `;
-
-export const dreamKnight = humanoid({
+export const dreamKnight = dreamfolk({
   unit: 'dream_knight',
-  build: 'plate',
-  weapon: 'sword',
-  offhand: 'shield_round',
-  style: 'melee',
-  head: DREAM_KNIGHT,
-  colours: robe({ headwear: 'white', heapHead: 'white', garb: 'dreamMoon' }),
+  star: 1,
+  body: 'waker',
+  weapon: 'wakesword',
+  face: 'tired',
+  gear: 'plain',
+  skin: 'skinTan',
+  hair: 'hairDark',
 });
 
-export const somnambulist = humanoid({
+export const somnambulist = dreamfolk({
   unit: 'somnambulist',
-  build: 'light',
-  weapon: 'sword',
-  offhand: 'shield_round',
-  back: 'cape',
-  style: 'melee',
-  head: SOMNAMBULIST,
-  colours: robe({ headwear: 'dream', heapHead: 'dream', garb: 'white' }),
+  star: 2,
+  body: 'waker',
+  weapon: 'morningstar',
+  face: 'visor',
+  gear: 'plain',
+  skin: 'skinLight',
+  hair: 'hairDark',
 });
 
-export const wakingLord = humanoid({
+export const wakingLord = dreamfolk({
   unit: 'waking_lord',
-  build: 'plate',
-  weapon: 'gsword',
-  back: 'cape',
-  style: 'melee',
-  head: WAKING_LORD,
-  colours: robe({ headwear: 'dreamMoon', hair: 'white', heapHead: 'white', armour: 'white', garb: 'dream' }),
+  star: 3,
+  body: 'waker',
+  weapon: 'dawnblade',
+  face: 'cockcrow',
+  gear: 'plain',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });
 
-// --- The Nightmare line: grey, wild and hunched, two blades ---------------------------------------------
+// ---------- the Nightmare's line: she sits on your chest ----------
 
-/** Wild black hair, a sharp grey face, glowing eyes. */
-const NIGHTMARE = `
-    .h.hhhhhhh.h.
-    ..hhhhhhhhh..
-    .hhkllllllkhh
-    ..hkOllllOkh.
-    ..hkllllllkh.
-    ...kllmmllk..
-    .h..kkmmkk..h
-    ....h....h...
-  `;
-/** Pointed ears, white hair that stands on end, hollow eyes. */
-const NIGHT_HAG = `
-    h.hhhhhhhhh.h
-    .hhhhhhhhhhh.
-    .khkllllllkhk
-    .khkOllllOkhk
-    ..hkllllllkh.
-    ...kllmmllk..
-    ....kkmmkk...
-    ....h....h...
-  `;
-/** Rose horns, a black mane down the back. */
-const MARE_QUEEN = `
-    .e.........e.
-    .ee.......ee.
-    ..eehhhhhee..
-    ..hhhhhhhhhh.
-    ..hkllllllkh.
-    ..hkOllllOkh.
-    ..hkllllllkh.
-    ..hhkllmllhh.
-    ..hhhkkkkhhh.
-  `;
-
-export const nightmare = humanoid({
+export const nightmare = dreamfolk({
   unit: 'nightmare',
-  build: 'light',
-  weapon: 'sword',
-  offhand: 'sword',
-  style: 'melee',
-  head: NIGHTMARE,
-  colours: robe({ skin: 'stone', hair: 'hairDark', eyes: 'dreamMoon' }),
+  star: 1,
+  body: 'mare',
+  weapon: 'duskclaw',
+  face: 'grey',
+  gear: 'wildhair',
+  skin: 'stone',
+  hair: 'night',
 });
 
-export const nightHag = humanoid({
+export const nightHag = dreamfolk({
   unit: 'night_hag',
-  build: 'robe',
-  weapon: 'sword',
-  offhand: 'sword',
-  back: 'cape',
-  style: 'melee',
-  head: NIGHT_HAG,
-  colours: robe({ skin: 'stone', hair: 'white', heapHead: 'white', garb: 'dreamMoon', eyes: 'frost' }),
+  star: 2,
+  body: 'mare',
+  weapon: 'hagneedle',
+  face: 'hag',
+  gear: 'haghair',
+  skin: 'stone',
+  hair: 'hairGrey',
 });
 
-export const mareQueen = humanoid({
+export const mareQueen = dreamfolk({
   unit: 'mare_queen',
-  build: 'light',
-  weapon: 'gsword',
-  back: 'cape',
-  style: 'melee',
-  head: MARE_QUEEN,
-  colours: robe({ skin: 'stone', headwear: 'dreamMoon', hair: 'hairDark', armour: 'dreamMoon' }),
+  star: 3,
+  body: 'mare',
+  weapon: 'marereaper',
+  face: 'mare',
+  gear: 'marehorns',
+  skin: 'stone',
+  hair: 'night',
 });
 
-// --- The Counting Sheep line: a shepherd's crook, then the flock's own wool -----------------------------
+// ---------- the Counting Sheep's line: up to a thousand ----------
 
-/** A wide-brimmed hat, a round young face with freckles. */
-const COUNTING_SHEEP = `
-    ....eeeee....
-    ...efffffe...
-    .eeeeeeeeeee.
-    ..kllllllllk.
-    ..klKllllKlk.
-    ..kllmllmllk.
-    ...kllmmllk..
-    ....kkkkk....
-  `;
-/** Curled ram horns over white wool. */
-const RAM_OF_DREAMS = `
-    .ee.......ee.
-    e..e.hhh.e..e
-    e..ehhhhhe..e
-    .eehkllllkhee
-    ...kKllllKk..
-    ...kllllllk..
-    ....kllmlk...
-    .....kkkk....
-  `;
-/** Golden horns and a golden fleece mane. */
-const GOLDEN_FLEECE = `
-    .nn.......nn.
-    n..n.hhh.n..n
-    n..nhhhhhn..n
-    .nnhkllllkhnn
-    .hhkOllllOkh.
-    .hhkllllllkh.
-    .hhhkllmlkhh.
-    ..hhhkkkkhh..
-  `;
-
-export const countingSheep = humanoid({
+export const countingSheep = dreamfolk({
   unit: 'counting_sheep',
-  build: 'light',
-  weapon: 'staff',
-  style: 'spell',
-  head: COUNTING_SHEEP,
-  colours: robe({ headwear: 'dream', heapHead: 'dream', hair: 'hairBlond', garb: 'linen' }),
+  star: 1,
+  body: 'flock',
+  weapon: 'lambcrook',
+  face: 'yawning',
+  gear: 'bedhead',
+  skin: 'skinLight',
+  hair: 'hairBlond',
 });
 
-export const ramOfDreams = humanoid({
+export const ramOfDreams = dreamfolk({
   unit: 'ram_of_dreams',
-  build: 'robe',
-  weapon: 'staff',
-  style: 'spell',
-  head: RAM_OF_DREAMS,
-  colours: robe({ headwear: 'white', heapHead: 'white', hair: 'white', garb: 'white' }),
+  star: 2,
+  body: 'flock',
+  weapon: 'bellcrook',
+  face: 'ramface',
+  gear: 'ramhorns',
+  skin: 'skinDark',
+  hair: 'hairGrey',
 });
 
-export const goldenFleece = humanoid({
+export const goldenFleece = dreamfolk({
   unit: 'golden_fleece',
-  build: 'robe',
-  weapon: 'sword',
-  back: 'cape',
-  style: 'spell',
-  head: GOLDEN_FLEECE,
-  colours: robe({
-    headwear: 'gold',
-    heapHead: 'gold',
-    hair: 'gold',
-    armour: 'gold',
-    garb: 'dream',
-    trim: 'dreamMoon',
-  }),
+  star: 3,
+  body: 'flock',
+  weapon: 'fleececrook',
+  face: 'dozing',
+  gear: 'plain',
+  skin: 'skinTan',
+  hair: 'hairGrey',
 });
 
-// --- The Sandman line: an old man with a pointed cap, sand cast from the bare hand -------------------------
+// ---------- the Sandman's line: a little something for the eyes ----------
 
-/** A tall pointed cap, slit eyes, a long white beard. */
-const SANDMAN = `
-    ......e......
-    .....eef.....
-    ....eefff....
-    ...eeeffff...
-    ..kllllllllk.
-    ..kmmllllmmk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-    ....hhhhhh...
-  `;
-/** A deep hood, a forked beard. */
-const DUSTMAN = `
-    ....eeeee....
-    ...efffffe...
-    ..effffffffe.
-    ..efkllllkfe.
-    ..fkmmllmmkf.
-    ..fkhhllhhkf.
-    ..fhhhmmhhhf.
-    ...hhh..hhh..
-    ...hh....hh..
-  `;
-/** A crown of pale points, a long beard down to the chest. */
-const THE_SANDMAN = `
-    ..n.n.n.n.n..
-    ..nnnnnnnnn..
-    ..kllllllllk.
-    ..klOllllOlk.
-    ..khhllllhhk.
-    ..hhhhmmhhhh.
-    ...hhhhhhhh..
-    ....hhhhhh...
-    .....hhhh....
-  `;
-
-export const sandman = humanoid({
+export const sandman = dreamfolk({
   unit: 'sandman',
-  build: 'robe',
+  star: 1,
+  body: 'dune',
   weapon: 'hand',
-  style: 'spell',
-  head: SANDMAN,
-  colours: robe({ headwear: 'dream', heapHead: 'dream', hair: 'white', garb: 'dreamMoon' }),
+  face: 'twinkle',
+  gear: 'plain',
+  skin: 'skinTan',
+  hair: 'hairGrey',
 });
 
-export const dustman = humanoid({
+export const dustman = dreamfolk({
   unit: 'dustman',
-  build: 'robe',
-  weapon: 'hand',
-  back: 'cape',
-  style: 'spell',
-  head: DUSTMAN,
-  colours: robe({
-    headwear: 'dreamMoon',
-    heapHead: 'dreamMoon',
-    hair: 'hairGrey',
-    armour: 'dreamMoon',
-    garb: 'dream',
-  }),
+  star: 2,
+  body: 'dune',
+  weapon: 'dustshovel',
+  face: 'hooded',
+  gear: 'deephood',
+  skin: 'skinTan',
+  hair: 'hairGrey',
 });
 
-export const theSandman = humanoid({
+export const theSandman = dreamfolk({
   unit: 'the_sandman',
-  build: 'robe',
+  star: 3,
+  body: 'dune',
   weapon: 'hand',
-  back: 'cape',
-  style: 'spell',
-  head: THE_SANDMAN,
-  colours: robe({ headwear: 'white', heapHead: 'white', hair: 'white', garb: 'white' }),
+  face: 'sandface',
+  gear: 'plain',
+  skin: 'sand',
+  hair: 'hairGrey',
 });
 
-// --- The Insomniac line: wide red-rimmed eyes, a bow with no quiver ---------------------------------------
+// ---------- the Insomniac's line: wide awake ----------
 
-/** Wild hair, wide staring eyes with dark rings. */
-const INSOMNIAC = `
-    ..h.hhhhh.h..
-    ..hhhhhhhhh..
-    ..hkllllllkh.
-    ..kmOOllOOmk.
-    ..kmmllllmmk.
-    ..kllllllllk.
-    ...klmmmmlk..
-    ....kkkkk....
-  `;
-/** A cowl, a goatee, the eyes still wide. */
-const WATCHER = `
-    ....eeeee....
-    ...efffffe...
-    ..effffffffe.
-    ..efkllllkfe.
-    ..fkOOllOOkf.
-    ..fkmmllmmkf.
-    ..fkllhhllkf.
-    ...f.hhhh.f..
-  `;
-/** A circlet with an open eye, long pale hair, eyes that burn. */
-const THE_UNSLEEPING = `
-    ......n......
-    ..nnnnOnnnn..
-    ..hhhhhhhhh..
-    .hhkllllllkhh
-    .hhkOOllOOkhh
-    .hhkllllllkhh
-    .hh.kllhlk.hh
-    .h...khhk...h
-  `;
-
-export const insomniac = humanoid({
+export const insomniac = dreamfolk({
   unit: 'insomniac',
-  build: 'light',
+  star: 1,
+  body: 'vigil',
   weapon: 'bow',
-  style: 'shoot',
-  bowLength: 30,
-  head: INSOMNIAC,
-  colours: robe({ hair: 'hairBrown', heapHead: 'hairBrown', eyes: 'ember' }),
+  face: 'staring',
+  gear: 'bedhead',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const watcher = humanoid({
+export const watcher = dreamfolk({
   unit: 'watcher',
-  build: 'light',
+  star: 2,
+  body: 'vigil',
   weapon: 'bow',
-  back: 'cape',
-  style: 'shoot',
-  bowLength: 34,
-  head: WATCHER,
-  colours: robe({
-    headwear: 'dream',
-    heapHead: 'dream',
-    hair: 'hairBrown',
-    garb: 'dreamMoon',
-    eyes: 'ember',
-  }),
+  face: 'keen',
+  gear: 'plain',
+  skin: 'skinTan',
+  hair: 'hairBrown',
 });
 
-export const theUnsleeping = humanoid({
+export const theUnsleeping = dreamfolk({
   unit: 'the_unsleeping',
-  build: 'robe',
+  star: 3,
+  body: 'vigil',
   weapon: 'bow',
-  back: 'cape',
-  style: 'shoot',
-  bowLength: 38,
-  head: THE_UNSLEEPING,
-  colours: robe({ headwear: 'gold', heapHead: 'white', hair: 'white', armour: 'white', eyes: 'frost' }),
+  face: 'owl',
+  gear: 'owltufts',
+  skin: 'linen',
+  hair: 'hairGrey',
 });
 
-// --- The dream sheep: a woolly head on a soft body ------------------------------------------------------
+// ---------- what they count ----------
 
-/** A sheep's face in a cloud of wool, floppy ears. */
-const DREAM_SHEEP = `
-    ..h.hhhhh.h..
-    ...hhhhhhh...
-    ..hhhhhhhhh..
-    .hhhkkkkkhhh.
-    kkhkKkkkKkhkk
-    ...kkkkkkk...
-    ....kkmkk....
-    .....kkk.....
-  `;
-
-export const dreamSheep = humanoid({
+export const dreamSheep = dreamfolk({
   unit: 'dream_sheep',
-  build: 'robe',
+  star: 1,
+  body: 'woolly',
   weapon: 'hand',
-  style: 'melee',
-  head: DREAM_SHEEP,
-  colours: robe({
-    skin: 'dream',
-    hair: 'white',
-    heapHead: 'white',
-    armour: 'white',
-    garb: 'white',
-    legs: 'dream',
-    eyes: 'dreamMoon',
-  }),
+  face: 'sheep',
+  gear: 'plain',
+  skin: 'skinLight',
+  hair: 'hairGrey',
 });

@@ -297,7 +297,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   dream: {
     signature: 'Dusk mauve robes and moon-pale trim',
     wears:
-      'Dusk mauve robes and plate, moon-pale lilac at the trim; staves with the moon on top, swords, bows without a quiver, sand from the bare hand. The Nightmares are grey-skinned and wild-haired; the shepherds wear their flock’s wool. No fur pelt, no quiver, no hand axe.',
+      'Dusk mauve and moon-pale lilac over nightclothes, and a nightcap with a gold moon on it: sleepers with a moon on a staff, the last in a walking bed, knights in armour over pyjamas, grey Nightmares with shadow for legs, the last half mare, shepherds in wool, sandmen with a sack, a dustbin or made of sand, archers with too many eyes. No fur pelt, no quiver, no hand axe.',
     marks: [{ label: 'dream mauve', test: wears('dream') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },
