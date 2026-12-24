@@ -287,8 +287,8 @@ export const events: Record<string, EventDef> = {
         ],
       },
       {
-        label: 'Watch the tables: see the boss of this act now',
-        result: 'The travellers talk of the one who waits at the end of the road. You listen.',
+        label: 'Watch the tables: see who fights beside the boss of this act',
+        result: 'The travellers talk of the guards at the end of the road. You listen.',
         outcomes: [{ kind: 'scoutBoss' }],
       },
     ],
@@ -409,10 +409,10 @@ export const events: Record<string, EventDef> = {
   seer: {
     id: 'seer',
     title: 'The Seer',
-    text: 'A blind woman by a dead fire turns her face to you before you speak. She knows the name of the one who waits at the end of this road.',
+    text: 'A blind woman by a dead fire turns her face to you before you speak. She knows who stands guard at the end of this road.',
     choices: [
       {
-        label: 'Ask about the end (3 gold): see the boss of this act now',
+        label: 'Ask about the end (3 gold): see who fights beside the boss of this act',
         result: 'She describes them one by one. You start to plan.',
         requires: { gold: 3 },
         outcomes: [gold(-3), { kind: 'scoutBoss' }],
@@ -679,8 +679,8 @@ export const events: Record<string, EventDef> = {
         outcomes: [health(-10), { kind: 'recruit', unit: 'ballista' }],
       },
       {
-        label: 'Read the orders: see the boss of this act now',
-        result: 'The captain’s orders name the enemy, and what it fields. You read them twice.',
+        label: 'Read the orders: see who fights beside the boss of this act',
+        result: 'The captain’s orders name every guard at the end of the road. You read them twice.',
         outcomes: [{ kind: 'scoutBoss' }],
       },
     ],
@@ -791,8 +791,9 @@ export const events: Record<string, EventDef> = {
     text: 'In a roadside shrine, a tortoise shell lies cracked over cold coals, carved with questions nobody answered.',
     choices: [
       {
-        label: 'Read the bones (a Mystic on your board): see the boss of this act, and heal 6 health',
-        result: 'Your mystic reads the cracks aloud: a name, a number, a weakness.',
+        label:
+          'Read the bones (a Mystic on your board): see who fights beside the boss of this act, and heal 6 health',
+        result: 'Your mystic reads the cracks aloud: names, numbers, places in a line.',
         requires: onBoard('mystic', 1),
         outcomes: [{ kind: 'scoutBoss' }, health(6)],
       },

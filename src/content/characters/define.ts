@@ -6,7 +6,7 @@
 import type { Figure } from '../../art/figure';
 import type { Body, Clips, Feel, Mount, Projectile } from '../../art/look3d';
 import type { MachineId } from '../../forge/machines/types';
-import type { AbilityDef, BattleStyle, PassiveDef, UnitDef } from '../../core/defs';
+import type { AbilityDef, BattleStyle, BossSkill, PassiveDef, UnitDef } from '../../core/defs';
 import type { Stats } from '../../core/stats';
 
 /** How likely a character is to be offered; names follow `config.units.rarities`. */
@@ -85,6 +85,10 @@ export interface CharacterDef {
   readonly unlocked: boolean;
   readonly looks: CharacterLooks;
   readonly stats: CharacterStats;
+  /** An act boss's five skills (spec 0153); it then casts nothing else (`hiddenSkills`) and has no mana. */
+  readonly bossSkills?: readonly BossSkill[];
+  /** Counts for no faction and gets no trait bonus (spec 0153). */
+  readonly unaligned?: true;
   readonly abilities: {
     /** Cast whenever its mana is full. Numbers given as lists are per star (1 to 4). */
     readonly cast: AbilityDef;
@@ -114,6 +118,14 @@ export interface CharacterDef {
    */
   readonly attackDamageType?: UnitDef['attackDamageType'];
 }
+
+/** What a boss with `bossSkills` has in place of a skill (spec 0153): it names none of them. */
+export const hiddenSkills = (boss: string): AbilityDef => ({
+  id: `${boss}_hidden`,
+  name: 'Hidden skills',
+  description: 'Fights with three hidden skills.',
+  steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 0 } }] }],
+});
 
 /** Type-checks a character file. */
 export const defineCharacter = (c: CharacterDef): CharacterDef => c;

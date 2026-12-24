@@ -222,7 +222,7 @@ export function TestingArea() {
   const onCell = (x: number, y: number): void => {
     const at = unitAt(setup, x, y);
     if (pick?.kind === 'def') {
-      if (at >= 0) edit(update(setup, at, (u) => ({ ...u, def: pick.def })));
+      if (at >= 0) edit(update(setup, at, ({ skills: _s, ...u }) => ({ ...u, def: pick.def })));
       else edit(place(setup, pick.def, x, y));
       return;
     }
@@ -240,7 +240,7 @@ export function TestingArea() {
     dragging = null;
     if (what?.kind === 'def') {
       const at = unitAt(setup, x, y);
-      if (at >= 0) edit(update(setup, at, (u) => ({ ...u, def: what.def })));
+      if (at >= 0) edit(update(setup, at, ({ skills: _s, ...u }) => ({ ...u, def: what.def })));
       else edit(place(setup, what.def, x, y));
       setPick(null);
     } else if (what?.kind === 'unit') {
@@ -638,6 +638,8 @@ export function TestingArea() {
               team={sideOf(chosen.y)}
               items={chosen.items}
               onItems={(items) => edit(update(setup, pick.index, (u) => ({ ...u, items })))}
+              {...(chosen.skills ? { skills: chosen.skills } : {})}
+              onSkills={(skills) => edit(update(setup, pick.index, (u) => ({ ...u, skills })))}
               onRemove={() => {
                 edit(remove(setup, pick.index));
                 setPick(null);
@@ -895,17 +897,25 @@ function UnitEditor({
   team,
   items,
   onItems,
+  skills,
+  onSkills,
   onRemove,
 }: {
   def: UnitId;
   team: Team;
   items: readonly ItemId[];
   onItems: (items: readonly ItemId[]) => void;
+  /** An act boss's three skills, in the order they join (spec 0153). */
+  skills?: readonly string[];
+  onSkills: (skills: readonly string[]) => void;
   onRemove: () => void;
 }) {
   const { ctx } = useGame();
   const d = ctx.content.db.units[def];
   const slots = ctx.config.run.itemSlots;
+  const phases = ctx.config.battle.bossPhasesPct;
+  const own = d?.bossSkills ?? [];
+  const three = skills ?? own.slice(0, phases.length + 1).map((k) => k.id);
   return (
     <div className="ta-editor plate">
       <div className="ta-editor-head">
@@ -941,6 +951,29 @@ function UnitEditor({
           );
         })}
       </div>
+      {own.length > 0 && (
+        <div className="ta-filter-row">
+          {three.map((id, k) => (
+            <select
+              key={k}
+              value={id}
+              aria-label={`Skill ${k + 1}`}
+              title={k === 0 ? 'From the start' : `Joins at ${phases[k - 1]}% health`}
+              onChange={(e) => {
+                // Picking one already in the list swaps the two: always three different ones.
+                const to = e.target.value;
+                onSkills(three.map((x, j) => (j === k ? to : x === to ? id : x)));
+              }}
+            >
+              {own.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

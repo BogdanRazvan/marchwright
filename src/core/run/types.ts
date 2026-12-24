@@ -259,8 +259,8 @@ export interface SiegeState {
   readonly lost?: true;
 }
 
-/** A card on the siege's prize (spec 0104): a tier 3 item or a unit for your team. */
-export type SiegePrizeCard =
+/** A card on a siege's prize (spec 0104) or an act boss's (spec 0153): an item or a unit for your team. */
+export type PrizeCard =
   { readonly kind: 'item'; readonly id: ItemId } | { readonly kind: 'unit'; readonly id: UnitId };
 
 /** A unit away on a quest (spec 0059 step 3): off the board and bench until it returns. */
@@ -438,7 +438,14 @@ export type Phase =
       readonly kind: 'siegePrize';
       readonly node: NodeId;
       readonly gold: number;
-      readonly cards: readonly SiegePrizeCard[];
+      readonly cards: readonly PrizeCard[];
+    }
+  /** An act's boss beaten (spec 0153): the gold is paid; pick one card, then the act cleared screen. */
+  | {
+      readonly kind: 'bossPrize';
+      readonly node: NodeId;
+      readonly gold: number;
+      readonly cards: readonly PrizeCard[];
     }
   /** A Fighting Pit (spec 0105) before you choose: join the draft, or wager on two AI teams. */
   | { readonly kind: 'pit'; readonly node: NodeId }
@@ -638,6 +645,8 @@ export type PlayerAction =
   | { readonly type: 'siegeNext' }
   /** The siege's prize (spec 0104): take one of its cards. */
   | { readonly type: 'siegePrize'; readonly index: number }
+  /** Take one card of the act boss's prize (spec 0153). */
+  | { readonly type: 'bossPrize'; readonly index: number }
   /**
    * A minigame (spec 0059 step 5): `play` from the intro (a wager names `side` and `bet`), `leave` from the
    * intro or when it is over.

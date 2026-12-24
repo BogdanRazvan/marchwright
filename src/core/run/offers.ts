@@ -26,9 +26,10 @@ export function playerUnitPool(
     .sort();
 }
 
+/** Every item of a tier that can be rolled: never a relic (spec 0153), the one gate for all item sources. */
 export function itemPool(ctx: GameCtx, tier: number): ItemId[] {
   return Object.values(ctx.content.db.items)
-    .filter((i) => i.unlocked && i.tier === tier)
+    .filter((i) => i.unlocked && i.tier === tier && !i.relic)
     .map((i) => i.id)
     .sort();
 }

@@ -8,7 +8,8 @@ const label = (unit: string) => skillKind(contentDb.abilities[contentDb.units[un
 describe('skill tag', () => {
   it('names the damage a skill deals, not its battle colours', () => {
     expect(label('barrow_wight')).toBe('Physical');
-    expect(label('frost_jarl')).toBe('Physical + frost');
+    const cleave = contentDb.units.frost_jarl!.bossSkills!.find((k) => k.id === 'winter_cleave')!;
+    expect(skillKind(cleave).label).toBe('Physical + frost');
     expect(label('rune_carver')).toContain('frost');
   });
 

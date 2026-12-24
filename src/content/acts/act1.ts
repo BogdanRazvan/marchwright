@@ -70,11 +70,15 @@ export const act1: ActDef = {
   ],
   // Board themes (2026-12-03): one of these for the whole act, picked by the run's seed.
   arenas: ['dungeon', 'cathedral', 'ember_pit'],
-  boss: {
-    unit: 'ashen_marshal',
-    escort: ['marshal', 'longbowmen', 'priest', 'chunin'],
-    items: ['titan_heart'],
-  },
+  // One of these per run (spec 0153).
+  bosses: [
+    {
+      unit: 'ashen_marshal',
+      escort: ['marshal', 'longbowmen', 'priest', 'chunin'],
+      items: ['titan_heart'],
+      relic: 'cinder_standard',
+    },
+  ],
   // Spec 0109: one shared pool of 37 events.
   eventPool: [
     'wayside_shrine',

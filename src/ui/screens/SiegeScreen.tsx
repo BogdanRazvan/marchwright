@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { boardUnits, hoardAtStake, siegeGoesOn } from '../../core';
+import { boardUnits, bossOf, hoardAtStake, siegeGoesOn, type PrizeCard } from '../../core';
 import { Icon } from '../components/Icon';
 import {
   ItemIcon,
@@ -125,52 +125,79 @@ export function SiegeScreen() {
   );
 }
 
+/** A prize's cards (specs 0104 and 0153): pick one, an item or a unit for your team. */
+function PrizeCards({ cards, onPick }: { cards: readonly PrizeCard[]; onPick: (index: number) => void }) {
+  const { ctx } = useGame();
+  const db = ctx.content.db;
+  return (
+    <div className="offers treasure-offers">
+      {cards.map((c, i) =>
+        c.kind === 'item' ? (
+          <Tip key={`i${c.id}${i}`} content={<ItemTooltip id={c.id} />}>
+            <button
+              className={`item-card t${db.items[c.id]?.tier ?? 1}`}
+              style={{ '--i': i } as CSSProperties}
+              onClick={() => onPick(i)}
+            >
+              <span className="ic-setting">
+                <ItemIcon id={c.id} size={84} tip={false} />
+              </span>
+              <span className="card-name">{db.items[c.id]?.name}</span>
+              <span className="ic-kind">
+                {db.items[c.id]?.relic ? 'Relic' : `Tier ${db.items[c.id]?.tier}`}
+              </span>
+            </button>
+          </Tip>
+        ) : (
+          <Tip key={`u${c.id}`} content={<UnitTooltip def={c.id} />}>
+            <button
+              className="item-card prize-unit"
+              style={{ '--i': i, ...rarityVars(c.id) } as CSSProperties}
+              onClick={() => onPick(i)}
+            >
+              <RarityRibbon def={c.id} />
+              <span className="ic-setting">
+                <UnitPortrait def={c.id} size={84} animate={false} />
+              </span>
+              <span className="card-name">{db.units[c.id]?.name}</span>
+              <span className="ic-kind">Joins your warband</span>
+            </button>
+          </Tip>
+        ),
+      )}
+    </div>
+  );
+}
+
 /** The castle is taken (spec 0104): the gold is paid; pick a strong item or a unit for your team. */
 export function SiegePrizeScreen() {
-  const { ctx, run, dispatch } = useGame();
+  const { run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'siegePrize') return null;
   const ph = run.phase;
-  const db = ctx.content.db;
   return (
     <MapDialog
       title="The castle is taken"
       lede={`Its lord has fallen. You take ${ph.gold} gold from the treasury, and one more thing.`}
       className="siege-prize"
     >
-      <div className="offers treasure-offers">
-        {ph.cards.map((c, i) =>
-          c.kind === 'item' ? (
-            <Tip key={`i${c.id}${i}`} content={<ItemTooltip id={c.id} />}>
-              <button
-                className={`item-card t${db.items[c.id]?.tier ?? 1}`}
-                style={{ '--i': i } as CSSProperties}
-                onClick={() => dispatch({ type: 'siegePrize', index: i })}
-              >
-                <span className="ic-setting">
-                  <ItemIcon id={c.id} size={84} tip={false} />
-                </span>
-                <span className="card-name">{db.items[c.id]?.name}</span>
-                <span className="ic-kind">Tier {db.items[c.id]?.tier}</span>
-              </button>
-            </Tip>
-          ) : (
-            <Tip key={`u${c.id}`} content={<UnitTooltip def={c.id} />}>
-              <button
-                className="item-card prize-unit"
-                style={{ '--i': i, ...rarityVars(c.id) } as CSSProperties}
-                onClick={() => dispatch({ type: 'siegePrize', index: i })}
-              >
-                <RarityRibbon def={c.id} />
-                <span className="ic-setting">
-                  <UnitPortrait def={c.id} size={84} animate={false} />
-                </span>
-                <span className="card-name">{db.units[c.id]?.name}</span>
-                <span className="ic-kind">Joins your warband</span>
-              </button>
-            </Tip>
-          ),
-        )}
-      </div>
+      <PrizeCards cards={ph.cards} onPick={(index) => dispatch({ type: 'siegePrize', index })} />
+    </MapDialog>
+  );
+}
+
+/** An act's boss is beaten (spec 0153): the gold is paid; pick an item, a unit or the boss's relic. */
+export function BossPrizeScreen() {
+  const { ctx, run, dispatch } = useGame();
+  if (!run || run.phase.kind !== 'bossPrize') return null;
+  const ph = run.phase;
+  const boss = ctx.content.db.units[bossOf(ctx, run.seed, run.act).boss.unit];
+  return (
+    <MapDialog
+      title={`${boss?.name ?? 'The boss'} has fallen`}
+      lede={`You take ${ph.gold} gold, and one more thing.`}
+      className="siege-prize"
+    >
+      <PrizeCards cards={ph.cards} onPick={(index) => dispatch({ type: 'bossPrize', index })} />
     </MapDialog>
   );
 }

@@ -11,11 +11,14 @@ import {
   type AbilityDef,
   type ActiveTrait,
   type BattleStyle,
+  type BossSkill,
   type IntoTree,
+  type ItemDef,
   type ItemId,
   type RecipeTree,
   type StatMods,
   type TraitId,
+  type UnitDef,
   type UnitId,
 } from '../../core';
 import { MarkedText, SkillText } from './SkillText';
@@ -356,6 +359,7 @@ export function UnitTooltip({
           )}
         </div>
       )}
+      {d.bossSkills && <HiddenSkills def={d} />}
       {inline && !w && d.passive?.wolf && (
         <div className="tt-ability tt-werewolf">
           <div className="tt-werewolf-head">
@@ -404,6 +408,33 @@ export function UnitTooltip({
   );
 }
 
+/**
+ * An act boss's skills (spec 0153): only that they are hidden, until one is used in the fight on screen
+ * (`used`), which then reads like any skill.
+ */
+export function HiddenSkills({ def, used = [] }: { def: UnitDef; used?: readonly BossSkill[] }) {
+  const left = ctx.config.battle.bossPhasesPct.length + 1 - used.length;
+  const hidden = used.length
+    ? `${left} more skill${left === 1 ? '' : 's'} still hidden.`
+    : ctx.content.db.abilities[def.ability]?.description;
+  return (
+    <>
+      {used.map((k) => (
+        <div key={k.id} className="tt-ability">
+          <b className="tt-ability-name">
+            {k.name} <SpellTag ability={k} faction={def.faction} />
+          </b>
+          <SkillText
+            line={describe(k.description, k, 'ability', { level: def.stars, ailments: ctx.config.ailments })}
+          />
+          <div className="dim small">Every {k.everySec}s.</div>
+        </div>
+      ))}
+      {left > 0 && <div className="tt-ability dim">{hidden}</div>}
+    </>
+  );
+}
+
 /** A unit's faction or class trait in its tooltip: what each count of it does, the reached one lit. */
 function TraitNote({ id, count }: { id: TraitId; count: number }) {
   const t = ctx.content.db.traits[id];
@@ -449,6 +480,10 @@ function UnitLine({ def }: { def: UnitId }) {
   );
 }
 
+/** Its tier's name; a relic (spec 0153) says so instead. */
+const itemKind = (it: ItemDef): string =>
+  it.relic ? 'Relic' : it.tier === 1 ? 'Component' : (tierNames[it.tier - 1] ?? `Tier ${it.tier}`);
+
 export function ItemTooltip({
   id,
   recipes = true,
@@ -469,7 +504,7 @@ export function ItemTooltip({
       <div className="tt-head">
         <span className="tt-title">{it.name}</span>
         <span className="tier" style={{ color: tierColors[it.tier - 1] }}>
-          {it.tier === 1 ? 'Component' : (tierNames[it.tier - 1] ?? `Tier ${it.tier}`)}
+          {itemKind(it)}
         </span>
       </div>
       {mods.length > 0 && (
@@ -505,7 +540,7 @@ export function ItemFacts({ id }: { id: ItemId }) {
         <span className="item-facts-id">
           <b>{it.name}</b>
           <span className="tier" style={{ color: tierColors[it.tier - 1] }}>
-            {it.tier === 1 ? 'Component' : (tierNames[it.tier - 1] ?? `Tier ${it.tier}`)}
+            {itemKind(it)}
           </span>
         </span>
       </span>
@@ -973,7 +1008,13 @@ const NO_BLOW: ReadonlySet<Delivery> = new Set(['guard', 'buff', 'rally', 'summo
  * What the skill deals and its shape ("Physical · strike"). The words and colour come from its effects, so an
  * element shows only when the skill applies it, whatever colours it has in battle.
  */
-export function SpellTag({ ability, faction }: { ability: AbilityDef; faction: string }) {
+export function SpellTag({
+  ability,
+  faction,
+}: {
+  ability: Pick<AbilityDef, 'id' | 'steps'>;
+  faction: string;
+}) {
   const kind = skillKind(ability);
   const { delivery } = spellLook(ability, faction);
   // A shape that only fits a skill without damage ("self buff") would contradict the damage named before it.

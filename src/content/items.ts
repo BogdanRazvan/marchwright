@@ -1,5 +1,5 @@
 import type { ItemDef } from '../core/defs';
-import type { TriggeredEffect } from '../core/effects/types';
+import type { EffectStep, TriggeredEffect } from '../core/effects/types';
 import { addMods } from '../core/scalar';
 import type { StatMods } from '../core/stats';
 
@@ -665,8 +665,100 @@ export const forgedItems = [
   ),
 ];
 
+/** What a boss drops (spec 0153): worth a tier 3 item, in no recipe and never rolled. */
+const relic = (
+  id: string,
+  name: string,
+  stats: StatMods,
+  description: string,
+  trigger: TriggeredEffect,
+): ItemDef => ({ id, name, tier: 3, relic: true, stats, description, unlocked: true, triggers: [trigger] });
+
+/** The first fall under half health, once a battle. */
+const atHalf = (...steps: EffectStep[]): TriggeredEffect => ({
+  trigger: 'onLowHealth',
+  hpThreshold: 0.5,
+  oncePerBattle: true,
+  steps,
+});
+
+export const relics = [
+  relic(
+    'cinder_standard',
+    'Cinder Standard',
+    { flat: { maxHp: 300 } },
+    'The first time below {0.hpThreshold%} HP: {0.0.0} Cinder Husks rise beside the holder.',
+    atHalf({ target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'cinder_husk', count: 2 }] }),
+  ),
+  relic(
+    'gravebinders_ring',
+    "Gravebinder's Ring",
+    { flat: { armor: 20 } },
+    'The first time below {0.hpThreshold%} HP: drags the farthest enemy next to the holder and [stun:roots it for {0.0.1}s].',
+    atHalf({
+      target: { kind: 'farthest', team: 'enemies' },
+      effects: [
+        { type: 'pull', cells: 99, over: true },
+        { type: 'root', durationSec: 2 },
+      ],
+    }),
+  ),
+  relic(
+    'masterless_edge',
+    'Masterless Edge',
+    { flat: { attackDamage: 15 } },
+    'Every {0.intervalSec}s, blocks the next [shield:{0.0.0} basic attacks] on the holder.',
+    {
+      trigger: 'onInterval',
+      intervalSec: 8,
+      steps: [{ target: { kind: 'self' }, effects: [{ type: 'block', attacks: 2, refill: true }] }],
+    },
+  ),
+  relic(
+    'duelists_cord',
+    "Duelist's Cord",
+    { flat: { armor: 25 } },
+    'The first time below {0.hpThreshold%} HP: gains a [shield:shield of {0.0.0}] and duels the enemy with the most stars. For [time:{0.1.0}s] the two can only attack each other.',
+    atHalf(
+      {
+        target: { kind: 'self' },
+        effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 20 } } }],
+      },
+      {
+        target: { kind: 'mostStars', team: 'enemies', duellable: true },
+        effects: [{ type: 'duel', durationSec: 3 }],
+      },
+    ),
+  ),
+  relic(
+    'empresss_locket',
+    "Empress's Locket",
+    { flat: { magicResist: 20 } },
+    'The first time below {0.hpThreshold%} HP: chains {0.0.target.count} random enemies for [time:{0.0.0}s]. Each takes [dmg:{0.0.0.sharePct}% of the damage] the others take.',
+    atHalf({
+      target: { kind: 'random', team: 'enemies', count: 3 },
+      effects: [{ type: 'soulChain', durationSec: 4, sharePct: 30 }],
+    }),
+  ),
+  relic(
+    'broken_oath',
+    'Broken Oath',
+    { flat: { maxHp: 200 } },
+    'At the start of battle, allies next to the holder gain a [shield:shield of {0.0.0.amount.pct.value}% of their max health].',
+    {
+      trigger: 'onBattleStart',
+      steps: [
+        {
+          target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: false },
+          effects: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 12 } } }],
+        },
+      ],
+    },
+  ),
+];
+
 export const items: Record<string, ItemDef> = Object.fromEntries(
-  [...Object.values(components), ...combinedItems, ...forgedItems].map((it) => {
+  [...Object.values(components), ...combinedItems, ...forgedItems, ...relics].map((it) => {
     const { inputs: _inputs, ...def } = it as ItemDef & { inputs?: unknown };
     return [it.id, def];
   }),

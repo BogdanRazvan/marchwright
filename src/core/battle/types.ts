@@ -19,6 +19,8 @@ export interface BattleUnitSetup {
   readonly traveler?: true;
   /** The lord of a besieged castle (spec 0104): wears a crown; his stat bonus is in `bonus`. */
   readonly lord?: true;
+  /** A boss's three skill ids, in the order they join (spec 0153); absent: the first three of its five. */
+  readonly skills?: readonly string[];
 }
 
 /** The three fights of a siege (spec 0104). */
@@ -150,6 +152,15 @@ export type BattleEvent =
       readonly ability: AbilityId;
       readonly targets: readonly BattleUid[];
       readonly echo: boolean;
+    }
+  /** A boss used one of its skills (spec 0153); `joined` on the first use of it this fight. */
+  | {
+      readonly type: 'bossSkill';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly skill: string;
+      readonly joined: boolean;
+      readonly targets: readonly BattleUid[];
     }
   | {
       readonly type: 'damage';

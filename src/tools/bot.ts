@@ -27,6 +27,7 @@ import {
   isPlaceGame,
   rulesOf,
   type PhaseOf,
+  type PrizeCard,
   scoreRange,
   createRng,
   hashSeed,
@@ -179,9 +180,38 @@ export function arrangeBoard(ctx: GameCtx, s: RunState): RunState {
   return st;
 }
 
+/** The prize's unit card, when it would beat the weakest unit on the board. */
+function prizeUnitAt(ctx: GameCtx, s: RunState, cards: readonly PrizeCard[]): number | undefined {
+  const at = cards.findIndex((c) => c.kind === 'unit');
+  const card = cards[at];
+  if (!card) return undefined;
+  const weakest = Math.min(...boardUnits(s).map((u) => power(ctx, u)));
+  const fresh = power(ctx, {
+    uid: -1,
+    def: card.id,
+    items: [],
+    bonus: {},
+    slot: { kind: 'bench', index: 0 },
+  });
+  return fresh > weakest ? at : undefined;
+}
+
+/** A relic in the inventory goes to the strongest tank with a free slot, else the strongest unit with one. */
+function wearRelic(ctx: GameCtx, s: RunState): RunState {
+  const db = ctx.content.db;
+  const at = s.inventory.findIndex((id) => db.items[id]?.relic);
+  const relic = s.inventory[at];
+  if (relic === undefined) return s;
+  const free = boardUnits(s)
+    .filter((u) => previewEquip(ctx, s, relic, u.uid).kind === 'equip')
+    .sort((a, b) => power(ctx, b) - power(ctx, a) || a.uid - b.uid);
+  const u = free.find((x) => db.units[x.def]?.styles.includes('tank')) ?? free[0];
+  return u ? act(ctx, s, { type: 'equipItem', inventoryIndex: at, uid: u.uid, fuseWith: null }) : s;
+}
+
 /** Equip every inventory item: fuse if possible, else strongest unit with a free slot. */
 export function equipGreedy(ctx: GameCtx, s: RunState): RunState {
-  let st = s;
+  let st = wearRelic(ctx, s);
   for (let guard = 0; guard < 32 && st.inventory.length > 0; guard++) {
     const item = st.inventory[0] as string;
     const board = st.units
@@ -426,21 +456,15 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
       // All or nothing (spec 0104): on to the next fight.
       return act(ctx, s, { type: 'siegeNext' });
     case 'siegePrize': {
-      // The unit when it would beat the weakest unit on the board, else the item.
-      const at = ph.cards.findIndex((c) => c.kind === 'unit');
-      const card = ph.cards[at];
-      const weakest = Math.min(...boardUnits(s).map((u) => power(ctx, u)));
-      const fresh = card
-        ? power(ctx, { uid: -1, def: card.id, items: [], bonus: {}, slot: { kind: 'bench', index: 0 } })
-        : 0;
-      const pick =
-        card && fresh > weakest
-          ? at
-          : Math.max(
-              0,
-              ph.cards.findIndex((c) => c.kind === 'item'),
-            );
-      return act(ctx, s, { type: 'siegePrize', index: pick });
+      const unit = prizeUnitAt(ctx, s, ph.cards);
+      const item = ph.cards.findIndex((c) => c.kind === 'item');
+      return act(ctx, s, { type: 'siegePrize', index: unit ?? Math.max(0, item) });
+    }
+    case 'bossPrize': {
+      // The unit by the siege's rule, else the relic (spec 0153), worn by the strongest tank with a free slot.
+      const items = ctx.content.db.items;
+      const relic = ph.cards.findIndex((c) => c.kind === 'item' && items[c.id]?.relic);
+      return act(ctx, s, { type: 'bossPrize', index: prizeUnitAt(ctx, s, ph.cards) ?? Math.max(0, relic) });
     }
     case 'ended':
       return s;

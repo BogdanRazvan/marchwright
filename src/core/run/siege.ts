@@ -8,7 +8,6 @@
 import type { Battery, BattleInput, BattleUnitSetup, SiegeRules, SiegeStage } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
-import type { UnitId } from '../ids';
 import type { MapNode } from '../map/types';
 import { createRng, hashSeed, type Rng } from '../rng';
 import type { StatMods } from '../stats';
@@ -16,12 +15,12 @@ import { unitValue } from '../units';
 import { localFloor } from './acts';
 import { type Draft, fail } from './draft';
 import { generateEnemies, scalingBonus } from './enemies';
-import { itemPool, playerUnitPool } from './offers';
 import { battleBonus } from './places';
-import { boardUnits, canJoin } from './roster';
+import { itemAndUnit } from './prize';
+import { boardUnits } from './roster';
 import { formation, LORD_CELL, ringPlace } from './siegeLayout';
 import { mut, stream } from './stream';
-import type { Phase, RunState, SiegeFight, SiegePrizeCard, SiegeState } from './types';
+import type { Phase, PrizeCard, RunState, SiegeFight, SiegeState } from './types';
 
 /** The three fights, in order. */
 export const SIEGE_STAGES: readonly SiegeStage[] = ['wall', 'courtyard', 'keep'];
@@ -183,67 +182,19 @@ export function siegeInput(
 /** True while the siege goes on: not lost, and a fight left. */
 export const siegeGoesOn = (siege: SiegeState): boolean => !siege.lost && siege.fight < siege.fights.length;
 
-/** The faction you field most; ties go to the faction of your costliest unit (spec 0104, AC-17). */
-function mainFaction(ctx: GameCtx, s: RunState | Draft): string | null {
-  const count = new Map<string, number>();
-  let best: { faction: string; cost: number } | null = null;
-  for (const u of boardUnits(s)) {
-    const d = ctx.content.db.units[u.def];
-    if (!d) continue;
-    count.set(d.faction, (count.get(d.faction) ?? 0) + 1);
-    if (!best || d.cost > best.cost) best = { faction: d.faction, cost: d.cost };
-  }
-  const most = Math.max(0, ...count.values());
-  const tied = [...count.entries()].filter(([, n]) => n === most).map(([f]) => f);
-  if (!tied.length) return null;
-  return best && tied.includes(best.faction) ? best.faction : (tied.sort()[0] ?? null);
-}
-
-/**
- * The rarity the prize steps up from: the lowest one you can't recruit on this floor (its odds are 0), never
- * Legendary in act 1; with every allowed rarity open, the highest allowed.
- */
-function prizeBaseRarity(
-  ctx: GameCtx,
-  act: number,
-  runFloor: number,
-  lines: readonly UnitId[] | undefined,
-): number {
-  const odds = ctx.config.economy.rarityOdds;
-  const row = odds[Math.max(0, Math.min(odds.length - 1, runFloor - 1))] ?? [];
-  const rarities = ctx.config.units.rarities.length;
-  const top = act === 0 ? rarities - 1 : rarities;
-  const has = (r: number): boolean => playerUnitPool(ctx, { rarity: r, lines }).length > 0;
-  for (let r = 1; r <= top; r++) if ((row[r - 1] ?? 0) === 0 && has(r)) return r;
-  for (let r = top; r >= 1; r--) if (has(r)) return r;
-  return 1;
-}
-
 /**
  * The prize's two cards (spec 0104, AC-4 and AC-17): a tier 3 item, and a unit of your main faction one
  * rarity above what the floor offers (the nearest rarity that has one). No room for a unit: a second item instead.
  */
-export function rollSiegePrize(ctx: GameCtx, s: Draft, node: MapNode): SiegePrizeCard[] {
-  const cfg = ctx.config.places.siege;
-  const items = itemPool(ctx, cfg.itemTier);
-  const picked = items.length ? stream(s, 'rewards', (r) => r.shuffle(items).slice(0, 2)) : [];
-  const cards: SiegePrizeCard[] = picked.slice(0, 1).map((id) => ({ kind: 'item' as const, id }));
-  const top = ctx.config.units.rarities.length;
-  const want = Math.min(top, prizeBaseRarity(ctx, s.act, node.floor, s.pool.lines) + 1);
-  const faction = mainFaction(ctx, s);
-  const poolAt = (rarity: number): UnitId[] => {
-    const all = playerUnitPool(ctx, { rarity, lines: s.pool.lines });
-    const mine = all.filter((id) => ctx.content.db.units[id]?.faction === faction);
-    return faction && mine.length ? mine : all;
-  };
-  // The wanted rarity, else the nearest one that has a unit (lower first on a tie).
-  let pool: UnitId[] = [];
-  for (let d = 0; d <= top && !pool.length; d++)
-    for (const r of [want - d, want + d]) if (r >= 1 && r <= top && !pool.length) pool = poolAt(r);
-  const unit = pool.length ? stream(s, 'places', (r) => r.pick(pool)) : null;
-  if (unit && canJoin(ctx, s, unit)) cards.push({ kind: 'unit', id: unit });
-  else if (picked[1]) cards.push({ kind: 'item', id: picked[1] });
-  return cards;
+export function rollSiegePrize(ctx: GameCtx, s: Draft, node: MapNode): PrizeCard[] {
+  return itemAndUnit(
+    ctx,
+    s,
+    node.floor,
+    ctx.config.places.siege.itemTier,
+    (fn) => stream(s, 'rewards', fn),
+    (fn) => stream(s, 'places', fn),
+  );
 }
 
 /** Bring an old style siege (three waves, spec 0059) into the three fights (spec 0104, AC-19). */

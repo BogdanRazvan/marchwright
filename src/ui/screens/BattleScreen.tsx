@@ -8,6 +8,7 @@ import { landKey } from '../../render3d/landSpot';
 import { arenaTheme } from '../../render3d/arenaThemes';
 import { BattleView3D } from '../../render3d/BattleView3D';
 import type { BattleSpeed } from '../../render3d/types';
+import { BossBanner, BossBar, bossOfFight, updateBossBar, useBanners } from '../components/BossBar';
 import { DamageMeter } from '../components/DamageMeter';
 import { MenuButton } from '../components/MenuButton';
 import { SoundControl } from '../components/SoundControl';
@@ -61,6 +62,8 @@ export function BattleScreen() {
   // Team strength changes many times a second: it is written straight to the DOM through a ref, so
   // the screen (and its synergy chips) doesn't re-render on every tick.
   const teamBars = useRef<HTMLDivElement>(null);
+  const bossBar = useRef<HTMLDivElement>(null);
+  const { shown: banner, push: pushBanner, clear: clearBanners } = useBanners();
   // The damage report follows the playback tick through its own listeners (it re-renders a few times
   // a second, not the whole screen every tick).
   const [showMeter, setShowMeter] = useState(() => getSettings().showDamageReport);
@@ -122,6 +125,7 @@ export function BattleScreen() {
       bv.showNumbers = st.damageNumbers;
       bv.setSpeed(st.battleSpeed);
       bv.onTeams = (player, enemy) => updateTeamBars(teamBars.current, player, enemy);
+      bv.onBoss = (hp, max, shield) => updateBossBar(bossBar.current, hp, max, shield);
       bv.onSelect = setPicked;
       // The lineups stand on the board while the fight is simulated (spec 0070 E).
       const input = inputRef.current;
@@ -145,10 +149,14 @@ export function BattleScreen() {
     bv.onProgress = (t) => {
       for (const fn of meterListeners.current) fn(t);
     };
+    bv.onBossSkill = (_uid, id) => {
+      const name = bossOfFight(result)?.bossSkills?.find((k) => k.id === id)?.name;
+      if (name) pushBanner(name);
+    };
     bv.setTerrain(battleTerrain);
     // Playing clears any picked unit (the view reports it through onSelect).
     bv.play(result);
-  }, [viewKey, result, ctx, battleTerrain]);
+  }, [viewKey, result, ctx, battleTerrain, pushBanner]);
 
   // A new stage scale changes the canvas's size on screen, not its layout size: refit the resolution.
   useEffect(() => {
@@ -156,6 +164,11 @@ export function BattleScreen() {
     if (el) view.current?.resize(el.clientWidth, el.clientHeight);
   }, [scale]);
 
+  /** To the end at once: no banner of a skill joining along the way (spec 0153). */
+  const skip = useCallback(() => {
+    clearBanners();
+    view.current?.skipToEnd();
+  }, [clearBanners]);
   useEffect(() => view.current?.setSpeed(speed), [speed]);
   // The game menu pauses the fight (spec 0042).
   const overlay = useGame((g) => g.overlay);
@@ -183,12 +196,12 @@ export function BattleScreen() {
         setShowMeter((m) => !m);
       } else if (pressed(e, 'continue') || pressed(e, 'skip')) {
         if (done) dispatch({ type: 'finishBattle' });
-        else view.current?.skipToEnd();
+        else skip();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [done, dispatch, closeInspector]);
+  }, [done, dispatch, closeInspector, skip]);
 
   const traits = useMemo(
     () =>
@@ -227,6 +240,8 @@ export function BattleScreen() {
     );
     return () => window.clearTimeout(t);
   }, [done, menuOpen, dispatch, hoardLost]);
+
+  const boss = useMemo(() => bossOfFight(result), [result]);
 
   if (!run || !phase || !traits) return null;
 
@@ -292,7 +307,7 @@ export function BattleScreen() {
               <PauseGlyph paused={paused} />
             </button>
             {!done && (
-              <button className="btn bc-skip" onClick={() => view.current?.skipToEnd()}>
+              <button className="btn bc-skip" onClick={skip}>
                 Skip
               </button>
             )}
@@ -301,6 +316,8 @@ export function BattleScreen() {
           <MenuButton />
           <SoundControl />
         </div>
+        {boss && <BossBar ref={bossBar} def={boss} />}
+        {banner && <BossBanner key={banner.id} text={banner.text} />}
         <div className="battle-synergies player">
           <TraitChips traits={traits.player} label="Your synergies" side="player" named />
         </div>

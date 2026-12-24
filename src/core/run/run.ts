@@ -52,7 +52,9 @@ import {
 } from '../minigames';
 import { pitBet, pitFight, pitPick } from '../minigames/pit';
 import { enterSiege, rollSiegePrize, siegeAfter, siegeGoesOn, siegeInput, siegeRules } from './siege';
+import { bossOf } from './boss';
 import { autoPlace, generateEnemies } from './enemies';
+import { rollBossPrize } from './prize';
 import { firstFreePlayerCell, rollTerrain, settleBoard } from './terrain';
 import { rollFightEvent, travelerSetup } from './fightEvents';
 import { craftItem, equipItem, fuseInventory, unequipItem } from './items';
@@ -82,6 +84,7 @@ import {
   type HeldOmen,
   MINIGAME_CONTEXTS,
   type PlaceReturn,
+  type PrizeCard,
   type RecruitOffer,
   RUN_STATE_VERSION,
   type RunState,
@@ -391,12 +394,15 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
 
     case 'siegePrize': {
       if (ph.kind !== 'siegePrize') fail('No siege prize');
-      const card = ph.cards[a.index];
-      if (!card) fail('No such card');
-      if (card.kind === 'item') s.inventory.push(card.id);
-      else if (canJoin(ctx, s, card.id)) joinUnit(ctx, s, card.id);
-      else fail('No room in your warband');
+      takePrize(ctx, s, ph.cards[a.index]);
       s.phase = { kind: 'map' };
+      return;
+    }
+
+    case 'bossPrize': {
+      if (ph.kind !== 'bossPrize') fail('No boss prize');
+      takePrize(ctx, s, ph.cards[a.index]);
+      s.phase = { kind: 'actCleared', act: s.act };
       return;
     }
 
@@ -684,6 +690,26 @@ export function startPlaceBattle(
   });
 }
 
+/** The card taken from a prize: an item to the inventory, a unit to the warband. */
+function takePrize(ctx: GameCtx, s: Draft, card: PrizeCard | undefined): void {
+  if (!card) fail('No such card');
+  if (card.kind === 'item') s.inventory.push(card.id);
+  else if (canJoin(ctx, s, card.id)) joinUnit(ctx, s, card.id);
+  else fail('No room in your warband');
+}
+
+/** The act's boss team for this run (spec 0153): the boss its seed picked, with its skills, and the escort. */
+function rollBossTeam(
+  ctx: GameCtx,
+  s: Draft,
+  act: ActDef,
+  node: MapNode,
+  terrain: TerrainGrid | undefined,
+): BattleUnitSetup[] {
+  const boss = bossOf(ctx, s.seed, s.act);
+  return stream(s, 'enemies', (r) => mut(generateEnemies(ctx, act, node, r, terrain, { boss })));
+}
+
 function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
   const node = s.map.nodes[id] as MapNode | undefined;
   if (!node) fail('Unknown node');
@@ -721,19 +747,26 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
       }
       const harder = node.type !== 'boss' ? heldOmen(s, 'harder', (o) => o.on === node.type && !o.at) : null;
       if (harder) markOmen(s, harder, id);
+      // A team scouted in a save from before spec 0153 may hold another boss than the one on the map.
+      const stale =
+        node.type === 'boss' &&
+        seen?.kind === 'enemy' &&
+        !seen.team.some((u) => u.def === bossOf(ctx, s.seed, s.act).boss.unit);
       const enemy =
-        seen?.kind === 'enemy'
+        seen?.kind === 'enemy' && !stale
           ? mut([...seen.team])
-          : stream(s, 'enemies', (r) =>
-              generateEnemies(
-                ctx,
-                act,
-                node,
-                r,
-                ground?.terrain,
-                harder ? { budgetMult: harder.budgetMult } : {},
-              ),
-            );
+          : node.type === 'boss'
+            ? rollBossTeam(ctx, s, act, node, ground?.terrain)
+            : stream(s, 'enemies', (r) =>
+                generateEnemies(
+                  ctx,
+                  act,
+                  node,
+                  r,
+                  ground?.terrain,
+                  harder ? { budgetMult: harder.budgetMult } : {},
+                ),
+              );
       omensOnEnemy(ctx, s, act, node, enemy, ground?.terrain);
       s.phase = mut<Phase>({
         kind: 'prepare',
@@ -847,7 +880,7 @@ function battleReward(
     const streak = !context && (s.lossStreak ?? 0) > 0 ? rc.lossStreakGold : 0;
     return { gold: base + rc.lossGold + streak, item: null, ...(streak > 0 ? { lossStreak: streak } : {}) };
   }
-  if (node.type === 'boss') return { gold: econ.bossGold, item: null };
+  if (node.type === 'boss') return { gold: econ.bossGold[s.act] ?? 0, item: null };
   // An elite win also gives one component, picked for you; a site's lord an item a tier better (spec 0071).
   const lord = isLord(s, nodeId) ? currentAct(ctx, s).map.sites : undefined;
   const item = lord
@@ -955,11 +988,16 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
     }
     if (back) return backToPlace(ctx, s, back, prev?.context, true, prev?.reward, 0);
     if (node.type === 'boss') {
-      // Another act follows: the act cleared screen, then its map (spec 0014). The last act wins the run.
-      s.phase =
-        s.act + 1 < ctx.content.db.acts.length
-          ? { kind: 'actCleared', act: s.act }
-          : { kind: 'ended', outcome: 'victory' };
+      // The last act wins the run. Else the boss's prize (spec 0153), the act cleared screen, then the next
+      // act's map (spec 0014).
+      if (s.act + 1 >= ctx.content.db.acts.length) {
+        s.phase = { kind: 'ended', outcome: 'victory' };
+        return;
+      }
+      const cards = rollBossPrize(ctx, s, currentAct(ctx, s), node, prev?.input.enemy ?? []);
+      s.phase = cards.length
+        ? mut<Phase>({ kind: 'bossPrize', node: nodeId, gold: prev?.reward.gold ?? 0, cards })
+        : { kind: 'actCleared', act: s.act };
       return;
     }
     s.phase = { kind: 'map' };
@@ -1307,7 +1345,7 @@ function applyOutcome(ctx: GameCtx, s: Draft, o: EventOutcome, back?: PlaceRetur
       if (!boss || s.scouted[boss.id]) return;
       const act = currentAct(ctx, s);
       const ground = rollTerrain(ctx, act, s.seed, boss, boss.id);
-      const team = stream(s, 'enemies', (r) => generateEnemies(ctx, act, boss, r, ground?.terrain));
+      const team = rollBossTeam(ctx, s, act, boss, ground?.terrain);
       s.scouted[boss.id] = mut({ kind: 'enemy' as const, team });
       return;
     }

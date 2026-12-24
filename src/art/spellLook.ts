@@ -123,6 +123,19 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   // Templars.
   arrow_rain: { color: '#2f8a6e', prop: 'arrows', mark: 'dashes' },
   cinderfall: { color: '#e0561b', prop: null, mark: 'splat' },
+  // The act bosses' skills (spec 0153).
+  raise_the_fallen: { color: '#8a3a1a', prop: null, mark: 'hanko' },
+  the_pyre: { color: '#e0561b', prop: null, mark: 'sun' },
+  martyrs_flame: { color: '#d9741a', prop: null, mark: 'enso' },
+  ashen_brand: { color: '#b03a10', prop: null, mark: 'rune' },
+  the_duel: { color: '#8c1f2a', prop: null, mark: 'line' },
+  iron_storm: { color: '#4a4a52', prop: null, mark: 'crack' },
+  banner_guard: { color: '#a3322a', prop: null, mark: 'wave' },
+  mirror_stance: { color: '#7d94a8', prop: null, mark: 'enso' },
+  marching_winter: { color: '#8fc8e8', prop: null, mark: 'frost' },
+  avalanche: { color: '#6fa8c8', prop: null, mark: 'crack' },
+  rime_hide: { color: '#a8d4ea', prop: null, mark: 'frost' },
+  hew_the_ice: { color: '#4f8fb8', prop: null, mark: 'slash' },
   benediction: { color: '#d9a21a', prop: null, mark: 'bloom' },
   piercing_bolt: { color: '#4f6f96', prop: 'quarrel', mark: 'line' },
   cleaving_arc: { color: '#b0242a', prop: null, mark: 'slash' },
@@ -458,7 +471,7 @@ const OVERRIDES: Readonly<Record<string, Partial<Pick<SpellLook, 'school' | 'del
   arcane_barrier: { school: 'arcane' },
 };
 
-export function spellLook(ability: AbilityDef | undefined, faction: string): SpellLook {
+export function spellLook(ability: Pick<AbilityDef, 'id' | 'steps'> | undefined, faction: string): SpellLook {
   let damage = false;
   let damageTrue = false;
   let dash = false;

@@ -4,7 +4,10 @@ import { contentDb } from '../src/content';
 
 const casterFaction = (abilityId: string): string =>
   Object.values(contentDb.units).find((u) => u.ability === abilityId)?.faction ?? 'none';
-const look = (id: string) => spellLook(contentDb.abilities[id], casterFaction(id));
+/** An act boss's skill (spec 0153) lives on its unit, not among the abilities. */
+const bossSkills = Object.values(contentDb.units).flatMap((u) => u.bossSkills ?? []);
+const look = (id: string) =>
+  spellLook(contentDb.abilities[id] ?? bossSkills.find((k) => k.id === id), casterFaction(id));
 
 describe('spell looks', () => {
   it('gives every ability a school with colours and a delivery', () => {
@@ -65,6 +68,10 @@ describe('spell looks', () => {
       expect(signOf(id), id).not.toBeNull();
       expect(look(id).color, id).toMatch(/^#[0-9a-f]{6}$/);
     }
+  });
+
+  it('gives every act boss skill a sign of its own (spec 0153)', () => {
+    for (const k of bossSkills) expect(signOf(k.id), k.id).not.toBeNull();
   });
 
   it('shares a sign only within a line', () => {

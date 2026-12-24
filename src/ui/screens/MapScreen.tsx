@@ -10,6 +10,7 @@ import {
 import {
   actArena,
   actNodes,
+  bossOf,
   choices,
   givesUp,
   floorsWalked,
@@ -19,6 +20,7 @@ import {
   type RunState,
   type Scouted,
   type Toll,
+  type UnitDef,
 } from '../../core';
 import { ItemIcon, UnitPortrait } from '../components/info';
 import { nodeColors } from '../theme';
@@ -142,6 +144,8 @@ export function MapScreen() {
   };
 
   if (!run) return null;
+  // Who waits at the end of the act (spec 0153): known from its start, by name and face.
+  const boss = ctx.content.db.units[bossOf(ctx, run.seed, run.act).boss.unit];
   const map = run.map;
   const first = map.firstFloor ?? 1;
   const floorNow = floorsWalked(run);
@@ -316,6 +320,7 @@ export function MapScreen() {
               ) : (
                 <PaperPlace id={n.id} type={n.type} r={r} raised={done} />
               )}
+              {n.type === 'boss' && boss && <BossMark r={r} def={boss} />}
               {n.mark?.kind === 'bounty' && <TargetRing r={r} held={run.bounty?.target === n.id} />}
               {run.scouted[n.id] && <SeenMark r={r} />}
               {taken.has(n.id) && <TakenMark r={r} />}
@@ -325,7 +330,7 @@ export function MapScreen() {
                   <button
                     type="button"
                     className="node-hit"
-                    aria-label={`${nodeLabel[n.type]}, floor ${n.floor}: ${say(n.type)}${
+                    aria-label={`${n.type === 'boss' && boss ? boss.name : nodeLabel[n.type]}, floor ${n.floor}: ${say(n.type)}${
                       tollTo(run, n.id) ? ` Toll: ${tollLabel(tollTo(run, n.id) as Toll)}.` : ''
                     }`}
                     aria-disabled={blockedWhy(n.id) !== null}
@@ -368,7 +373,12 @@ export function MapScreen() {
             ...(shownAt.x > W * 0.6 ? { right: W - shownAt.x + 48 } : { left: shownAt.x + 48 }),
           }}
         >
-          <ScoutHead name={nodeLabel[shownNode.type] ?? shownNode.type} note={statusOf(shownNode)} />
+          <ScoutHead
+            name={
+              shownNode.type === 'boss' && boss ? boss.name : (nodeLabel[shownNode.type] ?? shownNode.type)
+            }
+            note={statusOf(shownNode)}
+          />
           <p className="scout-quote">“{say(shownNode.type)}”</p>
           <PlaceChips type={shownNode.type} />
           {shownSite && (
@@ -655,6 +665,22 @@ function TargetRing({ r, held }: { r: number; held: boolean }) {
       <title>{title}</title>
       <circle r={r + 9} />
       <circle r={r + 13} />
+    </g>
+  );
+}
+
+/** The act's boss at its place (spec 0153): a portrait on the seal, and the name under it, which ends at the
+ * seal's edge: the place stands at the map's right border. */
+function BossMark({ r, def }: { r: number; def: UnitDef }) {
+  const size = r * 1.5;
+  return (
+    <g className="map-mark boss-mark">
+      <foreignObject x={-size / 2} y={-size / 2} width={size} height={size}>
+        <UnitPortrait def={def.id} size={size} animate={false} />
+      </foreignObject>
+      <text x={r} y={r + 24}>
+        {def.name}
+      </text>
     </g>
   );
 }

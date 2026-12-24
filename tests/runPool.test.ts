@@ -242,7 +242,8 @@ describe('enemies come only from unlocked factions', () => {
       for (let seed = 1; seed <= 40; seed++) {
         const node = { id: `${floor}:1`, floor, col: 1, type, next: [] };
         for (const u of generateEnemies(some, act3, node, createRng(seed)))
-          if (u.def !== act3.boss.unit) expect(locked.has(some.content.db.units[u.def]!.faction)).toBe(false);
+          if (u.def !== act3.bosses[0]!.unit)
+            expect(locked.has(some.content.db.units[u.def]!.faction)).toBe(false);
       }
   });
 

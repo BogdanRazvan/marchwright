@@ -84,6 +84,13 @@ export interface UnitDef {
   /** Evolved units' path: an innate passive (stats and triggered effects) on top of the ability. */
   readonly passive?: PassiveDef;
   /**
+   * An act boss's skills (spec 0153): exactly five. A fight uses three of them (`BattleUnitSetup.skills`), one
+   * more at each health mark. A boss with skills has no mana, no other cast and no passive.
+   */
+  readonly bossSkills?: readonly BossSkill[];
+  /** Counts for no faction and gets no trait bonus, on either side (spec 0153, the Cinder Husk). */
+  readonly unaligned?: true;
+  /**
    * 'enemy' = never offered to the player (bosses, act-specific monsters).
    * 'summon' = only created mid-battle by a summon effect (turrets); never offered or bought.
    */
@@ -197,6 +204,29 @@ export interface PassiveDef {
     readonly radius: number;
     readonly lastStand: { readonly atPct: number; readonly durationSec: Scalar; readonly healShare: Scalar };
   };
+}
+
+/** One of a boss's five skills (spec 0153): used on its own timer once it has joined the fight. */
+export interface BossSkill {
+  /** Unique on the unit. */
+  readonly id: string;
+  /** The banner and the inspector show it, once used. */
+  readonly name: string;
+  /** Same template rules as an ability's. */
+  readonly description: string;
+  /** Seconds between uses. */
+  readonly everySec: number;
+  /** One use. */
+  readonly steps: readonly EffectStep[];
+}
+
+/** One of an act's bosses (spec 0153), with who fights beside it and what beating it can give. */
+export interface ActBoss {
+  readonly unit: UnitId;
+  readonly escort: readonly UnitId[];
+  readonly items: readonly ItemId[];
+  /** The item only this boss's prize offers (acts 1 and 2). */
+  readonly relic?: ItemId;
 }
 
 export interface AbilityDef {
@@ -345,6 +375,8 @@ export interface ItemDef {
   readonly triggers?: readonly TriggeredEffect[];
   readonly description: string;
   readonly unlocked: boolean;
+  /** Won from one boss only (spec 0153): no recipe, part of none, never rolled (`itemPool` skips it). */
+  readonly relic?: true;
 }
 
 /** Unordered pair: [a, b] and [b, a] are the same recipe. Inputs may be any tier. */
@@ -715,12 +747,8 @@ export interface ActDef {
   /** Commons enemies are bought from; they evolve along the units' own evolution choices. */
   readonly enemyPool: readonly UnitId[];
   readonly elitePool: readonly UnitId[];
-  /** Boss: a single-cell unit like any other, fielded with an escort. */
-  readonly boss: {
-    readonly unit: UnitId;
-    readonly escort: readonly UnitId[];
-    readonly items: readonly ItemId[];
-  };
+  /** The act's possible bosses (spec 0153): a run meets one of them, picked by its seed (`bossOf`). */
+  readonly bosses: readonly ActBoss[];
   readonly eventPool: readonly EventId[];
   /** Battlefield terrain (spec 0036): the layouts its battles may use (default: every layout). */
   readonly terrain?: { readonly layouts: readonly string[] };

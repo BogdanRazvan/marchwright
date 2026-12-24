@@ -26,6 +26,7 @@ import rikishi from './empire/rikishi';
 import sekiwake from './empire/sekiwake';
 import yokozuna from './empire/yokozuna';
 import ashenMarshal from './templars/ashen_marshal';
+import cinderHusk from './templars/cinder_husk';
 import cardinal from './templars/cardinal';
 import ballista from './templars/ballista';
 import catapult from './templars/catapult';
@@ -422,6 +423,7 @@ import theLongDarkUnit from './unlit/the_long_dark';
 
 export const characters: readonly CharacterDef[] = [
   ashenMarshal,
+  cinderHusk,
   cardinal,
   crossbowmen,
   crusader,

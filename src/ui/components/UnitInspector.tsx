@@ -11,8 +11,9 @@ import {
 import type { UnitInspect } from '../../render3d/types';
 import { statLines } from '../format';
 import { gameCtx as ctx } from '../store';
+import { usedSkills } from './BossBar';
 import { PassiveTag } from './PassiveTag';
-import { ItemIcon, RarityTag, SpellTag, StarTag, TraitBadge, UnitPortrait } from './info';
+import { HiddenSkills, ItemIcon, RarityTag, SpellTag, StarTag, TraitBadge, UnitPortrait } from './info';
 
 /** Crowd control and damage over time, by status id: what the panel calls them and their colour. */
 const CONTROL: Readonly<Record<string, { name: string; color: string }>> = {
@@ -163,6 +164,7 @@ export function UnitInspector({
             />
           </div>
         )}
+        {d.bossSkills && <HiddenSkills def={d} used={usedSkills(result, uid, d, now.tick)} />}
         {ab && d.stats.maxMana > 0 && (
           <div className="tt-ability">
             <b className="tt-ability-name">

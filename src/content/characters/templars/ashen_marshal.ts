@@ -1,4 +1,5 @@
-import { defineCharacter } from '../define';
+import { defineCharacter, hiddenSkills } from '../define';
+import { fire, hit, spreadingFire } from '../../elements';
 
 export default defineCharacter({
   id: 'ashen_marshal',
@@ -72,40 +73,80 @@ export default defineCharacter({
     attackDamage: 85, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
-    maxMana: 100, // casts its ability when mana is full
-    startingMana: 20, // mana at the start of a battle
+    maxMana: 0, // its skills run on timers
+    startingMana: 0,
   },
-  abilities: {
-    cast: {
+  abilities: { cast: hiddenSkills('ashen_marshal') },
+  bossSkills: [
+    {
       id: 'cinderfall',
       name: 'Cinderfall',
       description:
         'Engulfs his target and enemies within {0.target.radius} cells of it in flames for [magic:{0.0} magic damage] and [stun:stuns them for {0.1}s].',
+      everySec: 6,
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 2,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 2, team: 'enemies' },
+          effects: [hit('magic', 180), { type: 'stun', durationSec: 1 }],
+        },
+      ],
+    },
+    {
+      id: 'raise_the_fallen',
+      name: 'Raise the Fallen',
+      description: 'Raises {0.0} Cinder Husks beside him, at most {0.0.max} standing.',
+      everySec: 9,
+      steps: [
+        { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'cinder_husk', count: 2, max: 3 }] },
+      ],
+    },
+    {
+      id: 'the_pyre',
+      name: 'The Pyre',
+      description:
+        'Marks the ground under {0.target.count} random enemies. After [time:{0.0}s], fire deals [magic:{0.0.effects.0} magic damage] on and next to each mark, plus [burn:{0.0.effects.1.perSec}] for [time:{0.0.effects.1.durationSec}s].',
+      everySec: 4,
+      steps: [
+        {
+          target: { kind: 'random', team: 'enemies', count: 2 },
+          effects: [{ type: 'strike', radius: 1, delaySec: 1.2, effects: [hit('magic', 140), fire(20, 2)] }],
+        },
+      ],
+    },
+    {
+      id: 'martyrs_flame',
+      name: "Martyr's Flame",
+      description:
+        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. When it breaks, enemies within {0.0.onBreak.0.target.radius} cells take [burn:{0.0.onBreak.0.effects.0.perSec}] for [time:{0.0.onBreak.0.effects.0.durationSec}s].',
+      everySec: 9,
+      steps: [
+        {
+          target: { kind: 'self' },
           effects: [
             {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                flat: 260,
-              },
-            },
-            {
-              type: 'stun',
-              durationSec: 1,
+              type: 'shield',
+              amount: { pct: { of: 'selfMaxHp', value: 10 } },
+              durationSec: 9,
+              onBreak: [
+                {
+                  target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
+                  effects: [fire(25, 3)],
+                },
+              ],
             },
           ],
         },
       ],
     },
-  },
+    {
+      id: 'ashen_brand',
+      name: 'Ashen Brand',
+      description:
+        'Brands the enemy with the most stars for [burn:{0.0.perSec}] for [time:{0.0.durationSec}s]. If that enemy dies burning, the burn jumps to its nearest ally.',
+      everySec: 7,
+      steps: [{ target: { kind: 'mostStars', team: 'enemies' }, effects: [spreadingFire(35, 4)] }],
+    },
+  ],
   upgrade: [],
   stars: 4,
   rarity: 'legendary',

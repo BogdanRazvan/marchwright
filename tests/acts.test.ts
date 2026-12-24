@@ -42,7 +42,7 @@ describe('acts', () => {
   it('has a second act with its own name and boss', () => {
     expect(act1?.name).toBeDefined();
     expect(act2?.name).not.toBe(act1?.name);
-    expect(act2?.boss.unit).toBe('iron_shogun');
+    expect(act2?.bosses.map((b) => b.unit)).toContain('iron_shogun');
     expect(ctx.content.db.units.iron_shogun?.pool).toBe('enemy');
   });
 
@@ -126,13 +126,13 @@ describe('act 3', () => {
     if (!act3) throw new Error('no act 3');
     expect(ctx.content.db.acts).toHaveLength(3);
     expect(new Set([act1?.name, act2?.name, act3.name]).size).toBe(3);
-    expect(act3.boss.unit).toBe('frost_jarl');
+    expect(act3.bosses[0]?.unit).toBe('frost_jarl');
     const boss = units.frost_jarl;
     expect(boss?.pool).toBe('enemy');
     expect(boss?.faction).toBe('northmen');
     // The hardest boss so far.
     expect(boss?.stats.maxHp).toBeGreaterThan(units.iron_shogun?.stats.maxHp ?? 0);
-    for (const id of act3.boss.escort) expect(units[id], id).toBeDefined();
+    for (const id of act3.bosses[0]!.escort) expect(units[id], id).toBeDefined();
     expect(act3.arenas).toHaveLength(3);
   });
 
@@ -214,7 +214,7 @@ describe('act 3', () => {
     const team = generateEnemies(ctx, act3, node, createRng(1));
     const ids = team.map((u) => u.def);
     expect(ids).toContain('frost_jarl');
-    for (const id of act3.boss.escort) expect(ids).toContain(id);
+    for (const id of act3.bosses[0]!.escort) expect(ids).toContain(id);
   });
 
   it('saves and loads a run in act 3, and no act follows it', () => {

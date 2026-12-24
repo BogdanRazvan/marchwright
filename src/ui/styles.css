@@ -3352,6 +3352,112 @@ h3 {
   color: var(--dust);
   white-space: nowrap;
 }
+/* The act's boss on the map (spec 0153): a face without its frame on the seal, its name in the map's ink. */
+.map-mark.boss-mark {
+  pointer-events: none;
+}
+.map-mark.boss-mark text {
+  fill: var(--pm-red);
+  stroke: var(--pm-paper-hi);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  text-anchor: end;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+/* An act boss's health (spec 0153): one wide bar under the rail, notched where its next skills join. */
+.boss-bar {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  width: 720px;
+  padding: 6px 16px 10px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.boss-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  color: var(--pm-ink);
+}
+.boss-bar-head b {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+}
+.boss-bar-hp {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.boss-bar-track {
+  position: relative;
+  height: 16px;
+  overflow: hidden;
+  border: 1.5px solid var(--pm-ink);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pm-ink) 14%, var(--pm-paper-hi));
+}
+.boss-bar-fill,
+.boss-bar-shield {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transition: width 0.12s linear;
+}
+.boss-bar-fill {
+  left: 0;
+  background: var(--pm-red);
+}
+.boss-bar-shield {
+  background: #7d94a8;
+}
+.boss-bar-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--pm-ink);
+  box-shadow: 0 0 0 1px var(--pm-paper-hi);
+}
+/* A boss's skill joins: its name, for a moment. It moves only when motion is welcome. */
+.boss-banner {
+  position: absolute;
+  top: 158px;
+  left: 50%;
+  padding: 8px 40px 10px;
+  transform: translateX(-50%);
+  border-color: var(--pm-red);
+  color: var(--pm-red);
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .boss-banner {
+    animation: boss-banner 1.5s ease-out both;
+  }
+}
+@keyframes boss-banner {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-14px);
+  }
+  12%,
+  82% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+}
 /* who is winning: both sides' remaining strength, meeting at "vs" */
 .team-bars {
   position: absolute;

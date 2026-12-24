@@ -58,7 +58,7 @@ export function teamTraits(ix: ContentIndex, defs: readonly UnitId[]): ActiveTra
   for (const id of defs) {
     const def = ix.db.units[id];
     if (!def) continue;
-    if (def.pool === 'summon') continue;
+    if (def.pool === 'summon' || def.unaligned) continue;
     for (const trait of traitsOf(def)) {
       const set = members.get(trait) ?? new Set<UnitId>();
       set.add(ix.lineRoot.get(id) ?? id);
@@ -81,6 +81,7 @@ export function traitEffectsFor(
   traits: readonly ActiveTrait[],
 ): { trait: TraitId; threshold: TraitThreshold; member: boolean }[] {
   const out: { trait: TraitId; threshold: TraitThreshold; member: boolean }[] = [];
+  if (def.unaligned) return out;
   const own = traitsOf(def);
   for (const at of traits) {
     if (at.level < 0) continue;

@@ -9,6 +9,10 @@ export const config: GameConfig = {
     overtimeDamageBase: 40,
     overtimeDamageGrowth: 1.3,
     hardCapSec: 120,
+    // Spec 0153: act bosses.
+    bossControlMult: 0.5,
+    bossPhasesPct: [66, 33],
+    bossFirstUseSec: 3,
     rangeModsAffectMelee: false,
     armorConstant: 100,
     manaPerAttack: 10,
@@ -159,7 +163,9 @@ export const config: GameConfig = {
     battleGold: 4,
     eliteGold: 8,
     eliteItemTier: 1,
-    bossGold: 0,
+    // Spec 0153: by act. The last act's boss wins the run instead.
+    bossGold: [15, 20, 0],
+    bossItemTier: [3, 4, 0],
     // Offer weights by rarity [common, rare, unique, legendary] by floor (index 0 = floor 1). The
     // run opens on common and rare only; higher rarities grow likelier as the act goes on. Legendary
     // (the Dao Initiate, spec 0028) is a rare late find: 1% from floor 8, 3% by act 2.

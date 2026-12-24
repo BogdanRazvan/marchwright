@@ -64,11 +64,14 @@ export const act3: ActDef = {
   ],
   // A hall of ice, the orcs' ember pit and a captured keep.
   arenas: ['frost_hall', 'ember_pit', 'dungeon'],
-  boss: {
-    unit: 'frost_jarl',
-    escort: ['valkyrie', 'warlord', 'first_spear', 'runemaster'],
-    items: ['titan_heart'],
-  },
+  // One of these per run (spec 0153).
+  bosses: [
+    {
+      unit: 'frost_jarl',
+      escort: ['valkyrie', 'warlord', 'first_spear', 'runemaster'],
+      items: ['titan_heart'],
+    },
+  ],
   // Spec 0109: one shared pool of 37 events.
   eventPool: [
     'wayside_shrine',

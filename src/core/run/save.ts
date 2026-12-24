@@ -78,6 +78,7 @@ const PHASES = new Set([
   'detour',
   'siege',
   'siegePrize',
+  'bossPrize',
   'minigame',
   'ended',
 ]);
@@ -239,19 +240,39 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     if (!Array.isArray(sg.fights) || sg.fights.some((f) => !isObj(f) || !Array.isArray(f.enemy)))
       return 'siege fights';
   }
+  // Spec 0153: a boss about to fight, or fighting, has three different skills of its five. None is an older save.
+  const foes: unknown[] = [];
+  const add = (team: unknown): void => {
+    if (Array.isArray(team)) for (const u of team as unknown[]) foes.push(u);
+  };
+  if (isObj(v.phase)) {
+    add(v.phase.enemy);
+    if (isObj(v.phase.input)) add(v.phase.input.enemy);
+  }
+  for (const seen of Object.values(v.scouted)) if (isObj(seen)) add(seen.team);
+  const want = ctx.config.battle.bossPhasesPct.length + 1;
+  for (const u of foes) {
+    if (!isObj(u) || u.skills === undefined) continue;
+    const own = ctx.content.db.units[String(u.def)]?.bossSkills?.map((k) => k.id) ?? [];
+    const ids: unknown[] = Array.isArray(u.skills) ? u.skills : [];
+    if (ids.length !== want || new Set(ids).size !== want || ids.some((k) => !own.includes(String(k))))
+      return 'boss skills';
+  }
   if (isObj(v.phase) && v.phase.kind === 'treasure') {
     const t = v.phase;
     if (typeof t.rarity !== 'number' || typeof t.gold !== 'number' || !Array.isArray(t.items))
       return 'treasure';
   }
-  if (isObj(v.phase) && v.phase.kind === 'siegePrize') {
+  if (isObj(v.phase) && (v.phase.kind === 'siegePrize' || v.phase.kind === 'bossPrize')) {
     const cards = v.phase.cards;
-    if (typeof v.phase.gold !== 'number' || !Array.isArray(cards)) return 'siege prize';
+    if (typeof v.phase.gold !== 'number' || !Array.isArray(cards) || !cards.length) return 'prize';
+    // A boss's prize leads to the next act (spec 0153).
+    if (v.phase.kind === 'bossPrize' && !ctx.content.db.acts[(v.act as number) + 1]) return 'prize act';
     const known = (c: unknown): boolean =>
       isObj(c) &&
       ((c.kind === 'item' && typeof c.id === 'string' && !!ctx.content.db.items[c.id]) ||
         (c.kind === 'unit' && typeof c.id === 'string' && !!ctx.content.db.units[c.id]));
-    if (!cards.every(known)) return 'siege prize cards';
+    if (!cards.every(known)) return 'prize cards';
   }
   if (
     isObj(v.phase) &&

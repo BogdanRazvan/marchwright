@@ -17,7 +17,7 @@ import { BattleScreen } from './screens/BattleScreen';
 import { MapScreen } from './screens/MapScreen';
 import { RecipeBook, WarbandOverlay } from './screens/Overlays';
 import { EventScreen } from './screens/EventScreen';
-import { SiegePrizeScreen, SiegeScreen } from './screens/SiegeScreen';
+import { BossPrizeScreen, SiegePrizeScreen, SiegeScreen } from './screens/SiegeScreen';
 import { DetourDialog } from './components/DetourDialog';
 import { MinigameScreen } from './screens/MinigameScreen';
 import {
@@ -77,6 +77,8 @@ function PhaseScreen() {
       return overMap(<SiegeScreen />);
     case 'siegePrize':
       return overMap(<SiegePrizeScreen />);
+    case 'bossPrize':
+      return overMap(<BossPrizeScreen />);
     case 'minigame':
       return overMap(<MinigameScreen />);
     case 'rest':

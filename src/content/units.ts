@@ -32,6 +32,8 @@ function toUnit(c: CharacterDef): UnitDef {
     unlocked: c.unlocked,
     pool: c.pool,
     ...(c.abilities.passive ? { passive: withWolfSkill(c) } : {}),
+    ...(c.bossSkills ? { bossSkills: c.bossSkills } : {}),
+    ...(c.unaligned ? { unaligned: true as const } : {}),
     ...(c.targeting ? { targeting: c.targeting } : {}),
     ...(c.attackShape ? { attackShape: c.attackShape } : {}),
     // Mystics attack with magic unless the file says otherwise (spec 0054).

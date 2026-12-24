@@ -13,6 +13,7 @@ import { catapult } from './units/catapult';
 import { trebuchet } from './units/trebuchet';
 import { knightBrother } from './units/knight_brother';
 import { ashenMarshal } from './units/ashen_marshal';
+import { cinderHusk } from './units/cinder_husk';
 import { marshal } from './units/marshal';
 import { ashigaru } from './units/ashigaru';
 import { bhikkhuMonk } from './units/bhikkhu_monk';
@@ -464,6 +465,7 @@ export const SPRITE_DEFS: Readonly<Record<string, SpriteDef>> = {
   bhikkhu_monk: bhikkhuMonk,
   ashigaru: ashigaru,
   ashen_marshal: ashenMarshal,
+  cinder_husk: cinderHusk,
   knight_brother: knightBrother,
   scout: scout,
   knight: knight,

@@ -37,7 +37,7 @@ const SUPPORT_NAME: readonly (readonly [Effect['type'], string])[] = [
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function skillKind(ability: AbilityDef): SkillKind {
+export function skillKind(ability: Pick<AbilityDef, 'steps'>): SkillKind {
   const damage = new Set<DamageType>();
   const elements = new Set<AilmentElement>();
   const types = new Set<string>();

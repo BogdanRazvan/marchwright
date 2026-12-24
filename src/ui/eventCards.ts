@@ -218,7 +218,7 @@ function sortOutcomes(
         break;
       }
       case 'scoutBoss':
-        gets.push({ text: "A look at this act's boss, now" });
+        gets.push({ text: "A look at the boss's escort, now" });
         break;
       case 'peek':
         gets.push({ text: 'A look inside one crate' });

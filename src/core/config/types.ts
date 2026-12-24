@@ -4,6 +4,12 @@ import type { Stats } from '../stats';
 /** Every tunable number not owned by a specific content entry. One instance in src/content/config.ts. */
 export interface GameConfig {
   readonly battle: {
+    /** Stun, sleep, root and silence last this many times as long on a boss (spec 0153). */
+    readonly bossControlMult: number;
+    /** Health marks (% of max) at which a boss's second and third skills join (spec 0153). */
+    readonly bossPhasesPct: readonly number[];
+    /** Seconds into the fight a boss first uses its opening skill (spec 0153). */
+    readonly bossFirstUseSec: number;
     readonly ticksPerSecond: number; // 20
     readonly overtimeStartSec: number; // 30
     /** Overtime damage per second = base * growth^(seconds into overtime), true damage. */
@@ -186,7 +192,10 @@ export interface GameConfig {
     readonly eliteGold: number;
     /** The tier of the item an elite win gives; a site's lord gives `lordTierBonus` more (spec 0071). */
     readonly eliteItemTier: number;
-    readonly bossGold: number;
+    /** Gold for beating each act's boss (spec 0153), by act; the last act's pays none. */
+    readonly bossGold: readonly number[];
+    /** The tier of the item on each act's boss prize (spec 0153); 0: no prize screen. */
+    readonly bossItemTier: readonly number[];
     /**
      * Offer odds per floor index (0-based): weights by rarity, index = rarity - 1 (one weight per
      * entry of `units.rarities`). Each offered slot rolls a rarity, then a 1 star character of it;

@@ -118,7 +118,7 @@ describe('Carve Runes', () => {
     expect(bursts).toHaveLength(3);
   });
 
-  it('content check: a rune needs both step and burst effects', () => {
+  it('content check: a rune needs step effects (an empty burst is a trap that fades, spec 0153)', () => {
     const u = contentDb.units.rune_carver!;
     const ability = contentDb.abilities[u.ability]!;
     const step = ability.steps[0]!;
@@ -128,9 +128,9 @@ describe('Carve Runes', () => {
       ...contentDb,
       abilities: {
         ...contentDb.abilities,
-        [ability.id]: { ...ability, steps: [{ ...step, effects: [{ ...rune, burst: [] }] }] },
+        [ability.id]: { ...ability, steps: [{ ...step, effects: [{ ...rune, step: [] }] }] },
       },
     };
-    expect(() => buildContentIndex(bad, config)).toThrow('rune needs step and burst effects');
+    expect(() => buildContentIndex(bad, config)).toThrow('rune needs step effects');
   });
 });

@@ -1,4 +1,5 @@
-import { defineCharacter } from '../define';
+import { defineCharacter, hiddenSkills } from '../define';
+import { hit } from '../../elements';
 
 /** Act 2's boss (spec 0014): a lord in iron with a great blade. */
 export default defineCharacter({
@@ -73,33 +74,82 @@ export default defineCharacter({
     attackDamage: 135, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
-    maxMana: 100, // casts its ability when mana is full
-    startingMana: 20, // mana at the start of a battle
+    maxMana: 0, // its skills run on timers
+    startingMana: 0,
   },
-  abilities: {
-    cast: {
-      id: 'shogun_sweep',
-      name: "Shogun's Sweep",
-      description: 'Strikes enemies next to him for [dmg:{0.0} damage] and [stun:taunts them for {0.1}s].',
+  abilities: { cast: hiddenSkills('iron_shogun') },
+  bossSkills: [
+    {
+      id: 'the_duel',
+      name: 'The Duel',
+      description:
+        'Drags the enemy with the most stars next to him. For [time:{0.1}s] the two can only attack each other.',
+      everySec: 10,
       steps: [
         {
-          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          target: { kind: 'mostStars', team: 'enemies', duellable: true },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 320 } },
-            { type: 'taunt', durationSec: 3 },
+            { type: 'pull', cells: 99, over: true },
+            { type: 'duel', durationSec: 4 },
           ],
         },
       ],
     },
-    passive: {
-      id: 'iron_will',
-      name: 'Iron Will',
-      role: 'Turns aside the first blow from each foe and grows deadlier as he bleeds.',
-      description:
-        'Blocks the [shield:first attack] from each enemy. His attacks deal [dmg:up to {stats.flat.damageWhenHurt}% more damage] as he loses health.',
-      stats: { flat: { blockFirstAttacks: 1, damageWhenHurt: 60 } },
+    {
+      id: 'iron_storm',
+      name: 'Iron Storm',
+      description: 'Strikes enemies next to him for [dmg:{0.0} damage] and pushes them back {0.1} cell.',
+      everySec: 4,
+      steps: [
+        {
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          effects: [hit('physical', 180), { type: 'knockback', cells: 1 }],
+        },
+      ],
     },
-  },
+    {
+      id: 'shogun_sweep',
+      name: "Shogun's Sweep",
+      description: 'Strikes enemies next to him for [dmg:{0.0} damage] and [stun:taunts them for {0.1}s].',
+      everySec: 7,
+      steps: [
+        {
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          effects: [hit('physical', 280), { type: 'taunt', durationSec: 2 }],
+        },
+      ],
+    },
+    {
+      id: 'banner_guard',
+      name: 'Banner Guard',
+      description:
+        'He and all his allies attack [buff:{0.0.buff.stats.pct.attackSpeed}% faster] for [time:{0.0}s].',
+      everySec: 8,
+      steps: [
+        {
+          target: { kind: 'all', team: 'allies' },
+          effects: [
+            {
+              type: 'buff',
+              buff: {
+                id: 'banner_guard',
+                durationSec: 4,
+                stats: { pct: { attackSpeed: 30 } },
+                stacking: 'refresh',
+              },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'mirror_stance',
+      name: 'Mirror Stance',
+      description: 'Sends the next [shield:enemy skill] that would hurt him back at its caster.',
+      everySec: 9,
+      steps: [{ target: { kind: 'self' }, effects: [{ type: 'mirror', charges: 1 }] }],
+    },
+  ],
   upgrade: [],
   stars: 4,
   rarity: 'legendary',

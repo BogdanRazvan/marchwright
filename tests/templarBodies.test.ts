@@ -23,7 +23,7 @@ const lightOf = (id: string): number => {
 
 describe('the Templars', () => {
   it('every person has a Templar body', () => {
-    expect(people.length).toBe(16);
+    expect(people.length).toBe(17);
     for (const u of people) expect(['knight', 'yeoman', 'cleric'], u.id).toContain(def(u.id).kit?.build);
   });
 

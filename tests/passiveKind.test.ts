@@ -19,7 +19,16 @@ describe('passive tag', () => {
     expect(labels('oathsworn')).toEqual(['guards allies']);
     expect(labels('barrow_wight')).toEqual(['on cast']);
     expect(labels('bramble_stalker')).toEqual(['on hit']);
-    expect(labels('iron_shogun')).toEqual(['on block', 'as health falls']);
+    // On their own, with no trigger beside them to name first (the act bosses had both until spec 0153).
+    expect(
+      passiveMoments({
+        id: 't',
+        name: 't',
+        role: 't',
+        description: 't',
+        stats: { flat: { blockFirstAttacks: 1, damageWhenHurt: 60 } },
+      }).map((m) => m.label),
+    ).toEqual(['on block', 'as health falls']);
     expect(labels('dwarf_cannon')).toEqual(['always on']);
   });
 

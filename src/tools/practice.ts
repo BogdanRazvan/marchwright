@@ -209,6 +209,7 @@ export function practiceFight(
     def: u.def,
     items: [...u.items],
     cell: { x: u.x, y: u.y },
+    ...(u.skills ? { skills: u.skills } : {}),
   }));
   const base: RunState = {
     ...s,

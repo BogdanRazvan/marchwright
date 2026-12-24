@@ -29,6 +29,7 @@
     "history": "tsx src/tools/history.ts",
     "assets": "tsx src/tools/genAssets.ts",
     "pit": "tsx src/tools/pit.ts",
+    "bosses": "tsx src/tools/bosses.ts",
     "item-art": "tsx src/tools/genAssets.ts --only items --force",
     "sprites": "tsx src/tools/sprites.ts",
     "check": "npm run typecheck && npm run lint && npm test"

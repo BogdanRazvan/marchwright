@@ -99,7 +99,13 @@ export type TargetSelector =
    * The unit with the most stars (the most powerful); a random one of them when several tie.
    * `excludeSelf` (allies only) never picks the owner.
    */
-  | { readonly kind: 'mostStars'; readonly team: TeamRel; readonly excludeSelf?: boolean }
+  | {
+      readonly kind: 'mostStars';
+      readonly team: TeamRel;
+      readonly excludeSelf?: boolean;
+      /** Only units a duel may pick (spec 0153): never a boss, a statue, an egg, a cannon or a summon. */
+      readonly duellable?: boolean;
+    }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
   /** The unit with the most mana (spec 0122); ties go to the nearest, then the lowest uid. */
@@ -268,7 +274,17 @@ export type Effect =
    * Fimbulwinter (spec 0049): chill the next row of living enemies, front to back as they stand, wrapping
    * to the front after the last; each enemy in it takes `chill`.
    */
-  | { readonly type: 'winterPulse'; readonly chill: Effect }
+  | {
+      readonly type: 'winterPulse';
+      readonly chill: Effect;
+      /** On the same row, after the chill (spec 0153, Marching Winter). */
+      readonly also?: readonly Effect[];
+    }
+  /**
+   * A duel (spec 0153): for `durationSec` the owner and the target can only attack each other. No taunt
+   * breaks it; it ends early when either dies.
+   */
+  | { readonly type: 'duel'; readonly durationSec: Scalar }
   /** Ethereal (spec 0052): the target is untouchable and hidden from enemies for a while. */
   | { readonly type: 'untouchable'; readonly durationSec: Scalar }
   /**
@@ -344,7 +360,7 @@ export type Effect =
    * Carve `count` runes on the free cells nearest the target, the side facing the owner first (the
    * Rune Carver, spec 0040). An enemy that steps onto one (on foot, pushed or dragged across) takes
    * `step`; a rune nobody steps on bursts after `durationSec`, giving `burst` to every enemy on or next
-   * to it. Runes fade when their carver dies.
+   * to it (an empty `burst` is a trap that just fades). Runes fade when their carver dies.
    */
   | {
       readonly type: 'rune';

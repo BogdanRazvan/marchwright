@@ -1,5 +1,5 @@
 import type { GameCtx } from '../context';
-import type { AbilityDef, PieceKind, TraitThreshold, UnitDef } from '../defs';
+import type { AbilityDef, BossSkill, PieceKind, TraitThreshold, UnitDef } from '../defs';
 import {
   AILMENT_ELEMENTS,
   type AilmentElement,
@@ -241,6 +241,10 @@ interface Unit {
   etherealUntil: number;
   /** Soul Chains (spec 0137): the Lich who chained it, until when, and the share it takes of the others' hurt. */
   soulChain: { readonly by: Unit; readonly until: number; readonly sharePct: number } | null;
+  /** A duel (spec 0153): the one enemy it may attack, until when. */
+  duel: { readonly foe: Unit; readonly until: number } | null;
+  /** An act boss's skills (spec 0153), or null. */
+  readonly boss: BossState | null;
   /** The tick of his latest Soul Chains cast: a new one lets the old chain go. */
   chainedAt: number;
   readyAt: number;
@@ -276,6 +280,16 @@ interface Unit {
   dmgDealt: number;
   dmgTaken: number;
   healing: number;
+}
+
+/** A boss's three skills for this fight (spec 0153), in the order they join. */
+interface BossState {
+  readonly skills: readonly BossSkill[];
+  /** How many have joined: one from the start, one more at each health mark. */
+  joined: number;
+  /** The tick of each skill's next use; only read once it has joined. */
+  readonly nextAt: number[];
+  readonly used: boolean[];
 }
 
 /** Leaps still to come (the Moonblade). */
@@ -490,6 +504,8 @@ class Battle {
   readonly statLog: StatSnapshot[] = [];
   private readonly loggedStats = new Map<BattleUid, Stats>();
   readonly units: Unit[] = [];
+  /** The units with boss skills (spec 0153). */
+  readonly bosses: Unit[] = [];
   /** Order stacks landed in (spec 0055). */
   private stackSeq = 0;
   /** Unrest per team (spec 0050): the active rule, and rises left this fight. */
@@ -519,10 +535,10 @@ class Battle {
   private laterSummons: { at: number; owner: Unit; e: Extract<Effect, { type: 'summon' }>; pc: ProcCtx }[] =
     [];
 
-  /** Every act's boss (spec 0049: a boss never shatters). */
+  /** Every boss of every act (spec 0049: a boss never shatters). */
   private bossCache: ReadonlySet<string> | null = null;
   get bossIds(): ReadonlySet<string> {
-    this.bossCache ??= new Set(Object.values(this.ctx.content.db.acts).map((a) => a.boss.unit));
+    this.bossCache ??= new Set(this.ctx.content.db.acts.flatMap((a) => a.bosses.map((b) => b.unit)));
     return this.bossCache;
   }
   private oathCache: Unit[] | null = null;
@@ -766,6 +782,133 @@ class Battle {
 
   emit(e: BattleEvent): void {
     this.events.push(e);
+  }
+
+  // ---------- act bosses (spec 0153) ----------
+
+  /** How long a stun, sleep, root or silence of `ticks` lasts on `u`: shorter on a boss. */
+  controlTicks(u: Unit, ticks: number): number {
+    return this.bossIds.has(u.def.id)
+      ? Math.max(1, Math.round(ticks * this.ctx.config.battle.bossControlMult))
+      : ticks;
+  }
+
+  /** The boss's three skills: the setup's, else the first three of its five. Null for everyone else. */
+  bossState(def: UnitDef, picked: readonly string[] | undefined): BossState | null {
+    const all = def.bossSkills;
+    if (!all) return null;
+    const marks = this.ctx.config.battle.bossPhasesPct.length;
+    const skills = picked
+      ? picked.map((id) => {
+          const k = all.find((x) => x.id === id);
+          if (!k) throw new Error(`battle: ${def.id} has no skill ${id}`);
+          return k;
+        })
+      : all.slice(0, marks + 1);
+    return {
+      skills,
+      joined: 1,
+      nextAt: skills.map(() => this.tick + this.sec(this.ctx.config.battle.bossFirstUseSec)),
+      used: skills.map(() => false),
+    };
+  }
+
+  /** The health at which the boss's next skill joins; 0 when all have, or for anyone else. */
+  nextMark(u: Unit): number {
+    const b = u.boss;
+    if (!b || b.joined >= b.skills.length) return 0;
+    return Math.ceil(((this.ctx.config.battle.bossPhasesPct[b.joined - 1] ?? 0) * this.maxHp(u)) / 100);
+  }
+
+  /**
+   * Every boss at or under its next mark gains its next skill and uses it at once, stunned or silenced or
+   * not. Called between blows, never inside one: a blow resolves in full first.
+   */
+  startPhases(): void {
+    for (const u of this.bosses)
+      while (u.alive && u.hp > 0 && u.boss && !this.lifted(u) && u.hp <= this.nextMark(u))
+        this.useSkill(u, u.boss, u.boss.joined++);
+  }
+
+  /** The skills due now. A silence holds back a repeat until it ends; nothing else does. */
+  runSkills(u: Unit, b: BossState): void {
+    for (let i = 0; i < b.joined && u.alive; i++) {
+      if (this.tick < (b.nextAt[i] ?? 0)) continue;
+      if (b.used[i] && this.tick < u.silenceUntil) continue;
+      this.useSkill(u, b, i);
+    }
+  }
+
+  useSkill(u: Unit, b: BossState, i: number): void {
+    const k = b.skills[i];
+    if (!k) return;
+    const joined = !b.used[i];
+    b.used[i] = true;
+    b.nextAt[i] = this.tick + this.sec(k.everySec);
+    // Between targets: a skill aimed at one picks the next now.
+    if (!u.target || !u.target.alive || u.target.team === u.team) u.target = this.pickTarget(u);
+    const pc: ProcCtx = { cause: 'ability', depth: 0, castId: this.castSeq++ };
+    const first = k.steps[0];
+    const firstTargets = first ? this.select(u, first.target, pc, []) : [];
+    const targets = firstTargets.map((x) => x.uid);
+    this.emit({ type: 'bossSkill', tick: this.tick, uid: u.uid, skill: k.id, joined, targets });
+    this.reveal(u);
+    this.runSteps(u, k.steps, pc, firstTargets);
+    this.burstHexes();
+  }
+
+  /** Whether a duel may pick `u`: a fighter of its own, never a boss, a statue or anything summoned. */
+  duellable(u: Unit): boolean {
+    return (
+      u.alive && !u.summoned && u.stats.hitsToBreak <= 0 && !this.bossIds.has(u.def.id) && !this.isEgg(u)
+    );
+  }
+
+  /** Owner and target can only attack each other for `sec` seconds; either's older duel ends. */
+  startDuel(owner: Unit, target: Unit, sec: number): void {
+    if (!owner.alive || owner.team === target.team || !this.duellable(target)) return;
+    this.endDuel(owner);
+    this.endDuel(target);
+    const until = this.tick + this.sec(sec);
+    this.reveal(owner);
+    for (const [a, foe] of [
+      [owner, target],
+      [target, owner],
+    ] as const) {
+      a.duel = { foe, until };
+      a.charge = null;
+      if (a.def.targeting !== 'allies') a.target = foe;
+      this.emit({
+        type: 'statusApplied',
+        tick: this.tick,
+        uid: a.uid,
+        status: 'duel',
+        untilTick: until,
+        source: owner.uid,
+      });
+    }
+  }
+
+  /** The duel `u` is in ends, for both. */
+  endDuel(u: Unit): void {
+    const d = u.duel;
+    if (!d) return;
+    for (const a of [u, d.foe]) {
+      if (a.duel?.foe !== (a === u ? d.foe : u)) continue;
+      a.duel = null;
+      if (a.alive) this.emit({ type: 'statusEnded', tick: this.tick, uid: a.uid, status: 'duel' });
+    }
+  }
+
+  duelStands(d: NonNullable<Unit['duel']>, u: Unit): boolean {
+    return this.tick < d.until && u.alive && d.foe.alive && d.foe.team !== u.team;
+  }
+
+  /** Who `u` must fight: its living duel foe. A healer goes on healing. */
+  duelFoe(u: Unit): Unit | null {
+    const d = u.duel;
+    if (!d || u.def.targeting === 'allies') return null;
+    return this.duelStands(d, u) ? d.foe : null;
   }
 
   // ---------- setup ----------
@@ -1253,7 +1396,7 @@ class Battle {
     if (!target.alive || sec <= 0 || this.isEgg(target)) return;
     const w = target.def.passive?.dreamer;
     if (w?.wakeful) return;
-    const until = this.tick + this.sec(sec);
+    const until = this.tick + this.controlTicks(target, this.sec(sec));
     if (until <= target.sleepUntil) return;
     target.sleepUntil = until;
     this.anySleep = true;
@@ -1506,6 +1649,8 @@ class Battle {
       downUsed: false,
       etherealUntil: -1,
       soulChain: null,
+      duel: null,
+      boss: this.bossState(def, setup.skills),
       chainedAt: -1,
       readyAt: 0,
       busyUntil: 0,
@@ -1532,6 +1677,7 @@ class Battle {
       healing: 0,
     };
     this.units.push(u);
+    if (u.boss) this.bosses.push(u);
     this.grid.set(cellKey(u.cell), u);
     this.logStats(u);
     this.emit({
@@ -1738,8 +1884,13 @@ class Battle {
       const t = this.tick;
       this.resolvePending();
       this.resolveStrikes();
-      for (const b of this.bombs.filter((x) => x.at <= t)) this.burstBomb(b);
+      this.startPhases();
+      for (const b of this.bombs.filter((x) => x.at <= t)) {
+        this.burstBomb(b);
+        this.startPhases();
+      }
       this.upkeep();
+      this.startPhases();
       this.updateDreams();
       this.notePast();
       if (t === overtimeAt) this.emit({ type: 'overtimeStarted', tick: t });
@@ -1748,8 +1899,13 @@ class Battle {
         overtimeDamage *= cfg.overtimeDamageGrowth;
       }
       if (this.input.weather === 'storm') this.storm(t);
-      for (const u of this.units) if (u.alive) this.act(u);
+      this.startPhases();
+      for (const u of this.units) {
+        if (u.alive) this.act(u);
+        this.startPhases();
+      }
       this.batteries();
+      this.startPhases();
       this.reportWalls();
       winner = this.winner();
       if (winner === null && t >= hardCap) winner = 'enemy';
@@ -1813,7 +1969,9 @@ class Battle {
     for (const c of this.chasms.slice()) if (t >= c.until) this.closeChasm(c);
     for (const w of this.walls.slice()) if (t >= w.until || !w.owner.alive) this.dropWall(w);
     for (const u of this.units) {
+      this.startPhases();
       if (!u.alive) continue;
+      if (u.duel && !this.duelStands(u.duel, u)) this.endDuel(u);
       if (u.charm && u.charm.until !== null && t >= u.charm.until) {
         u.team = u.charm.home;
         u.charm = null;
@@ -1914,6 +2072,7 @@ class Battle {
         r.nextTick += this.sec(r.te.intervalSec ?? 1);
         this.fireReg(u, r, { cause: this.causeOf(r), depth: 0 });
       }
+      if (u.boss && u.alive) this.runSkills(u, u.boss);
     }
   }
 
@@ -1939,6 +2098,7 @@ class Battle {
     if (due.length === 0) return;
     this.strikes = this.strikes.filter((s) => s.landTick > this.tick);
     for (const s of due) {
+      this.startPhases();
       if (s.marked) this.emit({ type: 'strikeLanded', tick: this.tick, id: s.id, uid: s.owner.uid });
       // A lifted unit (spec 0044) is out of reach of a strike too.
       const victims = this.units.filter(
@@ -2032,6 +2192,7 @@ class Battle {
     if (now.length === 0) return;
     this.pending = this.pending.filter((h) => h.at > this.tick);
     for (const h of now) {
+      this.startPhases();
       if (!h.target.alive || !h.attacker.alive) continue;
       // A blow in flight at a unit lifted after a catch (spec 0044) comes to nothing.
       if (this.lifted(h.target) || this.lifted(h.attacker)) continue;
@@ -2106,7 +2267,10 @@ class Battle {
       u.taunt?.by.alive &&
       (u.stats.minRange <= 0 || this.canHit(u, u.taunt.by)) &&
       this.sameWorld(u, u.taunt.by);
-    if (u.taunt && tauntHolds && !healer) u.target = u.taunt.by;
+    // A duel (spec 0153) comes before any taunt: its foe or nobody.
+    const foe = this.duelFoe(u);
+    if (foe) u.target = this.canBeAttacked(u, foe) ? foe : null;
+    else if (u.taunt && tauntHolds && !healer) u.target = u.taunt.by;
     else if (
       u.def.targeting === 'lowestHp' || // health changes all the time: look again at every act
       !u.target ||
@@ -2123,6 +2287,7 @@ class Battle {
     }
     const target = u.target;
     if (!target) {
+      if (foe) return;
       // Every enemy left is hidden in forest (spec 0036): walk at the nearest one to find it.
       if (!healer && t >= u.rootUntil && u.stats.moveSpeed > 0) {
         const lurker = this.nearestOf(
@@ -2133,7 +2298,9 @@ class Battle {
       }
       return;
     }
-    const inRange = this.canHit(u, target);
+    // In a duel, a foe too close to aim at is not swapped for another: it is not attacked at all.
+    const blind = foe !== null && cheb(u.cell, target.cell) < u.stats.minRange;
+    const inRange = !blind && this.canHit(u, target);
 
     const castsLeft = u.ability.maxCasts === undefined || u.casts < u.ability.maxCasts;
     const silenced = t < u.silenceUntil;
@@ -2158,6 +2325,10 @@ class Battle {
     }
     // Still riding (reposition, which keeps attacking on the way): no new walk until it arrives.
     if (t < u.rootUntil || u.stats.moveSpeed <= 0 || t < u.travelUntil) return;
+    if (foe) {
+      if (!blind) this.moveToward(u, foe, 1, u.stats.range);
+      return;
+    }
     // A healer walks until its ally is in reach, a unit hunting ranged enemies walks at its prey;
     // everyone else walks into range of any enemy (or does, when the way to its pick is blocked).
     const chase = healer || u.def.targeting === 'rangedFirst';
@@ -2229,6 +2400,7 @@ class Battle {
     }
     for (const s of u.shields) if (s.until !== null) s.until = later(s.until);
     for (const r of u.regs) if (r.te.trigger === 'onInterval') r.nextTick = later(r.nextTick);
+    if (u.boss) u.boss.nextAt.forEach((at, i, all) => (all[i] = later(at)));
   }
 
   /** Lifted after a catch (spec 0044): out of reach, idle, untouchable. */
@@ -2258,7 +2430,7 @@ class Battle {
   }
 
   /** Fimbulwinter (spec 0049): the next row of living enemies, front to back, takes the chill. */
-  winterPulse(owner: Unit, chill: Effect, pc: ProcCtx): void {
+  winterPulse(owner: Unit, effects: readonly Effect[], pc: ProcCtx): void {
     const foes = this.enemiesOf(owner).filter((u) => !this.untouchable(u));
     if (foes.length === 0) return;
     // Front first: the enemy rows nearest the owner's half (the player's half is the high rows).
@@ -2268,7 +2440,8 @@ class Battle {
     const next = last === null ? rows[0] : (rows.find((r) => (r - last) * front > 0) ?? rows[0]);
     if (next === undefined) return;
     owner.winterLastRow = next;
-    for (const u of foes) if (u.cell.y === next && u.alive) this.apply(owner, u, chill, pc, 0);
+    for (const u of foes.filter((o) => o.cell.y === next))
+      for (const e of effects) if (u.alive) this.apply(owner, u, e, pc, 0);
   }
 
   /** Chilled (spec 0048, 0055): carries at least config `chilledAt` frost stacks. */
@@ -2305,6 +2478,7 @@ class Battle {
     for (const [src, v] of order) {
       if (!u.alive) return;
       this.damage(src, u, v.amount * mult, rule.damageType, 'dot', 0);
+      this.startPhases();
     }
   }
 
@@ -3163,7 +3337,8 @@ class Battle {
         return best ? [best] : [];
       }
       case 'mostStars': {
-        const cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
+        let cands = sel.excludeSelf ? pick(sel.team).filter((u) => u !== owner) : pick(sel.team);
+        if (sel.duellable) cands = cands.filter((u) => this.duellable(u));
         if (cands.length === 0) return [];
         const top = Math.max(...cands.map((u) => u.level));
         const tied = cands.filter((u) => u.level === top);
@@ -3375,8 +3550,10 @@ class Battle {
         if (!target.alive) return 0;
         const until =
           t +
-          this.sec(atLevel(e.durationSec, owner.level)) +
-          (e.plusUnderground ? owner.undergroundTicks : 0);
+          this.controlTicks(
+            target,
+            this.sec(atLevel(e.durationSec, owner.level)) + (e.plusUnderground ? owner.undergroundTicks : 0),
+          );
         if (until > target.stunUntil) {
           target.stunUntil = until;
           this.emit({
@@ -3445,7 +3622,10 @@ class Battle {
         this.dash(owner, target, pc);
         return 0;
       case 'winterPulse':
-        if (owner.alive) this.winterPulse(owner, e.chill, pc);
+        if (owner.alive) this.winterPulse(owner, [e.chill, ...(e.also ?? [])], pc);
+        return 0;
+      case 'duel':
+        this.startDuel(owner, target, atLevel(e.durationSec, owner.level));
         return 0;
       case 'leap':
         this.leap(owner, target);
@@ -3671,7 +3851,8 @@ class Battle {
       case 'root':
       case 'stealth': {
         if (!target.alive) return 0;
-        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        const ticks = this.sec(atLevel(e.durationSec, owner.level));
+        const until = t + (e.type === 'root' ? this.controlTicks(target, ticks) : ticks);
         if (e.type === 'root') {
           if (until <= target.rootUntil) return 0;
           target.rootUntil = until;
@@ -3882,7 +4063,8 @@ class Battle {
 
   /** The next leap of a chain (the Moonblade), when it is due. */
   nextLeap(u: Unit, c: LeapChain): void {
-    if (this.tick < u.stunUntil) u.leapChain = null;
+    // A stun ends it, but never a boss's skill (spec 0153).
+    if (this.tick < u.stunUntil && !u.boss) u.leapChain = null;
     if (u.leapChain !== c || this.tick < c.nextAt) return;
     const next = this.nearestOf(
       u,
@@ -4191,7 +4373,8 @@ class Battle {
   /** The rune bursts: every enemy of its carver on or next to it takes the burst. */
   burstRune(r: Rune): void {
     if (!this.runes.includes(r)) return;
-    this.endRune(r, 'burst');
+    // A trap has nothing to burst (spec 0153): it fades.
+    this.endRune(r, r.spec.burst.length > 0 ? 'burst' : 'faded');
     const pc: ProcCtx = { cause: 'ability', depth: r.depth };
     const hit = this.units.filter((o) => o.alive && o.team !== r.owner.team && cheb(o.cell, r.cell) <= 1);
     for (const o of hit) for (const eff of r.spec.burst) this.apply(r.owner, o, eff, pc, 0);
@@ -4469,7 +4652,7 @@ class Battle {
   /** The target can't cast for `sec` seconds (spec 0124); a longer silence already on it stays. */
   silence(owner: Unit, target: Unit, sec: number): void {
     if (!target.alive || sec <= 0) return;
-    const until = this.tick + this.sec(sec);
+    const until = this.tick + this.controlTicks(target, this.sec(sec));
     if (until <= target.silenceUntil) return;
     target.silenceUntil = until;
     this.emit({
@@ -4637,7 +4820,8 @@ class Battle {
       const pct = (src.def.passive?.dreamer?.vsSleepersPct ?? 0) + (member ? d.vsSleepersPct : 0);
       if (pct > 0) raw *= 1 + pct / 100;
       const ws = d?.wakeStunSec ?? 0;
-      if (ws > 0 && this.dreaming(src)) target.wakeStun = Math.max(target.wakeStun, this.sec(ws));
+      if (ws > 0 && this.dreaming(src))
+        target.wakeStun = Math.max(target.wakeStun, this.controlTicks(target, this.sec(ws)));
     }
     // Rain (spec 0095): wet strings and arrows, ranged attacks land softer.
     if (this.input.weather === 'rain' && cause === 'attack' && src && src.stats.range > 1)
@@ -4873,6 +5057,12 @@ class Battle {
     }
     target.shields = target.shields.filter((s) => s.amount > 0);
     let hpLoss = dmg - absorbed;
+    // A boss holds at its next health mark (spec 0153): the rest of the blow is lost, and counts for nothing.
+    const mark = this.nextMark(target);
+    if (mark > 0 && target.hp - hpLoss < mark) {
+      hpLoss = Math.max(0, target.hp - mark);
+      dmg = absorbed + hpLoss;
+    }
     let saved = false;
     if (target.ward && hpLoss >= target.hp) {
       // Death ward (Jonin): this hit leaves it standing at 1.

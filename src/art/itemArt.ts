@@ -272,6 +272,48 @@ export const ITEM_LOOKS: Readonly<Record<string, Look>> = {
       '<path class="m" d="M11 7H53V34Q53 52 32 61Q11 52 11 34Z"/><path class="b" d="M16 12H48V34Q48 48 32 56Q16 48 16 34Z"/><path class="a" d="M32 17Q20 15 20 25Q13 29 21 34Q23 40 32 36Q41 40 43 34Q51 29 44 25Q44 15 32 17Z"/><path class="k" d="M30 34h4v10h-4z"/><path class="o" d="M32 44Q26 48 22 53M32 44Q38 48 42 53M32 44V55"/>',
     stars: [[24, 14, 0.8]],
   },
+  // Boss relics (spec 0153).
+  cinder_standard: {
+    a: '#b03a10',
+    b: '#4a3a34',
+    motif:
+      '<path class="m" d="M13 3h5v58h-5z"/><circle class="m" cx="15.5" cy="5" r="4"/><path class="b" d="M18 9H58L50 24L58 41H18Z"/><path class="a" d="M35 12Q46 22 42 30Q41 38 33 38Q25 37 25 29Q26 24 30 22Q31 27 34 26Q36 20 35 12Z"/><path class="y nl" d="M34 26Q39 31 36 35Q32 37 30 33Q30 30 34 26Z"/><path class="o" d="M52 45L48 50M44 46L41 54M34 45L36 52"/>',
+    stars: [[52, 14, 0.8]],
+  },
+  gravebinders_ring: {
+    a: '#7f9a6a',
+    b: '#e8e2cf',
+    motif:
+      '<circle class="m" cx="32" cy="41" r="20"/><circle class="b" cx="32" cy="41" r="12"/><path class="b" d="M20 14Q20 3 32 3Q44 3 44 14Q44 20 40 22V27H24V22Q20 20 20 14Z"/><circle class="a" cx="27" cy="14" r="3.4"/><circle class="a" cx="37" cy="14" r="3.4"/><path class="o" d="M29 22v5M32 22v5M35 22v5"/><path class="rn" d="M17 48l4 3M43 51l4-3"/>',
+    stars: [[49, 30, 0.8]],
+  },
+  masterless_edge: {
+    a: '#8c1f2a',
+    b: '#dfe6ea',
+    motif:
+      '<path class="b" d="M58 4Q50 26 24 46L18 40Q42 24 58 4Z"/><path class="m" d="M14 36L28 50L24 54L10 40Z"/><path class="a" d="M17 46L6 57L9 60L20 49Z"/><path class="o" d="M13 50l4 4M9 54l4 4"/><path class="a" d="M20 52Q34 52 38 61Q28 59 20 52Z"/>',
+    stars: [[46, 15, 1]],
+  },
+  duelists_cord: {
+    a: '#a3322a',
+    b: '#e8c46a',
+    motif:
+      '<path class="a" d="M4 20Q18 12 30 26L38 34Q48 44 60 38V47Q46 52 34 40L25 31Q16 22 4 29Z"/><path class="a" d="M4 46Q18 52 30 38L38 30Q48 20 60 26V17Q46 12 34 24L25 33Q16 42 4 37Z"/><circle class="b" cx="32" cy="32" r="8"/><path class="b" d="M26 43L22 60H30L32 46ZM38 43L42 60H34L32 46Z"/>',
+    stars: [[33, 30, 0.8]],
+  },
+  empresss_locket: {
+    a: '#7d5bc4',
+    b: '#cfe0d2',
+    motif:
+      '<path class="o" d="M10 3Q14 20 32 22Q50 20 54 3"/><circle class="m" cx="32" cy="23" r="4"/><path class="m" d="M32 26Q52 28 50 44Q46 58 32 62Q18 58 14 44Q12 28 32 26Z"/><path class="b" d="M32 32Q45 33 44 44Q41 53 32 56Q23 53 20 44Q19 33 32 32Z"/><path class="a" d="M32 36L38 44L32 52L26 44Z"/>',
+    stars: [[24, 36, 0.8]],
+  },
+  broken_oath: {
+    a: '#f0e6cc',
+    b: '#b3262d',
+    motif:
+      '<path class="a" d="M10 6H34L28 20L35 32L26 44L31 58H10Z"/><path class="a" d="M39 8H55V60H36L31 46L40 33L33 21Z"/><path class="o" d="M15 15H25M15 23H24M15 31H27M44 17H50M43 25H50M45 33H50"/><circle class="b" cx="44" cy="48" r="7"/><path class="g nl" d="M43 43h2.4v4h4v2.4h-4v4H43v-4h-4V47h4z"/>',
+  },
 };
 
 /** The tier's backdrop: light centre, mid, deep edge, and the inner ring colour. */

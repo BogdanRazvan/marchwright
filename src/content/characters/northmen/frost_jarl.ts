@@ -1,5 +1,5 @@
-import { defineCharacter } from '../define';
-import { frost } from '../../elements';
+import { defineCharacter, hiddenSkills } from '../define';
+import { frost, hit } from '../../elements';
 
 /** Act 3's boss (spec 0118): a giant jarl of the far north, rime in his beard, a greataxe of black iron. */
 export default defineCharacter({
@@ -79,53 +79,97 @@ export default defineCharacter({
     attackDamage: 170, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
-    maxMana: 100, // casts its ability when mana is full
-    startingMana: 20, // mana at the start of a battle
+    maxMana: 0, // its skills run on timers
+    startingMana: 0,
   },
-  abilities: {
-    cast: {
+  abilities: { cast: hiddenSkills('frost_jarl') },
+  bossSkills: [
+    {
+      id: 'marching_winter',
+      name: 'Marching Winter',
+      description:
+        'Winter falls on the next row of enemies, front to back: [frost:{0.0.chill.perSec}] for [time:{0.0.chill.durationSec}s], and [stun:stunned for {0.0.also.0}s].',
+      everySec: 3,
+      steps: [
+        {
+          target: { kind: 'self' },
+          effects: [{ type: 'winterPulse', chill: frost(40), also: [{ type: 'stun', durationSec: 0.6 }] }],
+        },
+      ],
+    },
+    {
+      id: 'avalanche',
+      name: 'Avalanche',
+      description:
+        'Marks the ground under {0.target.count} random enemies. After [time:{0.0}s], ice deals [magic:{0.0.effects.0} magic damage] on and next to each mark.',
+      everySec: 4,
+      steps: [
+        {
+          target: { kind: 'random', team: 'enemies', count: 3 },
+          effects: [{ type: 'strike', radius: 1, delaySec: 1.2, effects: [hit('magic', 220)] }],
+        },
+      ],
+    },
+    {
       id: 'winter_cleave',
       name: 'Winter Cleave',
       description:
         'Strikes enemies next to him for [dmg:{0.0} damage] and [frost:{0.1.perSec}] for [time:{0.1.durationSec}s].',
+      everySec: 6,
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
-          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 360 } }, frost(120)],
+          effects: [hit('physical', 360), frost(120)],
         },
       ],
     },
-    passive: {
-      id: 'long_winter',
-      name: 'The Long Winter',
-      role: 'Grows deadlier as he bleeds, and hardens into ice when brought low.',
+    {
+      id: 'rime_hide',
+      name: 'Rime Hide',
       description:
-        'His attacks deal [dmg:up to {stats.flat.damageWhenHurt}% more damage] as he loses health. Once under {0.hpThreshold%} health, he gains [buff:+{0.0.0.buff.stats.pct.armor}% armor and magic resist].',
-      stats: { flat: { damageWhenHurt: 50 } },
-      triggers: [
+        'Gains [buff:+{0.0.buff.stats.pct.armor}% armor and magic resist] for [time:{0.0}s]. Meanwhile, melee attackers take [frost:{0.0.buff.triggers.0.steps.0.effects.0.perSec}] for [time:{0.0.buff.triggers.0.steps.0.effects.0.durationSec}s].',
+      everySec: 9,
+      steps: [
         {
-          trigger: 'onLowHealth',
-          hpThreshold: 0.5,
-          oncePerBattle: true,
-          steps: [
+          target: { kind: 'self' },
+          effects: [
             {
-              target: { kind: 'self' },
-              effects: [
-                {
-                  type: 'buff',
-                  buff: {
-                    id: 'rime_hide',
-                    stats: { pct: { armor: 40, magicResist: 40 } },
-                    stacking: 'ignore',
+              type: 'buff',
+              buff: {
+                id: 'rime_hide',
+                durationSec: 5,
+                stats: { pct: { armor: 40, magicResist: 40 } },
+                triggers: [
+                  {
+                    trigger: 'onDamaged',
+                    damageFrom: 'attack',
+                    fromMelee: true,
+                    steps: [{ target: { kind: 'eventSource' }, effects: [frost(30)] }],
                   },
-                },
-              ],
+                ],
+                stacking: 'refresh',
+              },
             },
           ],
         },
       ],
     },
-  },
+    {
+      id: 'hew_the_ice',
+      name: 'Hew the Ice',
+      description:
+        'Hews his target for [dmg:{0.0} damage], [dmg:{0.0.breakChill.bonusPct}% more] if it carries frost, which ends the frost.',
+      everySec: 5,
+      steps: [
+        {
+          target: { kind: 'currentTarget' },
+          effects: [
+            { type: 'damage', damageType: 'physical', amount: { flat: 260 }, breakChill: { bonusPct: 80 } },
+          ],
+        },
+      ],
+    },
+  ],
   upgrade: [],
   stars: 4,
   rarity: 'legendary',

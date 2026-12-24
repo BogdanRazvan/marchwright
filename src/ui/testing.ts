@@ -49,6 +49,8 @@ export interface TestUnit {
   /** Absolute board cell: rows 0..HALF-1 are the enemy's, HALF.. the player's. */
   readonly x: number;
   readonly y: number;
+  /** An act boss's three skills, in order (spec 0153); absent: its first three. */
+  readonly skills?: readonly string[];
 }
 
 export interface TestSetup {
@@ -140,6 +142,7 @@ export function toBattleInput(s: TestSetup, seed: number): BattleInput {
     def: u.def,
     items: u.items,
     cell: { x: u.x, y: u.y },
+    ...(u.skills ? { skills: u.skills } : {}),
   });
   return { seed, player: teamOf(s, 'player').map(setup), enemy: teamOf(s, 'enemy').map(setup) };
 }
@@ -168,7 +171,12 @@ export function sanitize(ctx: GameCtx, raw: unknown): TestSetup {
     const items = (Array.isArray(r.items) ? r.items : [])
       .filter((it): it is ItemId => typeof it === 'string' && db.items[it] !== undefined)
       .slice(0, ctx.config.run.itemSlots);
-    s = update(next, next.units.length - 1, (u) => ({ ...u, items }));
+    const own = db.units[def]?.bossSkills?.map((k) => k.id) ?? [];
+    const skills = (Array.isArray(r.skills) ? (r.skills as unknown[]) : []).filter(
+      (k): k is string => typeof k === 'string' && own.includes(k),
+    );
+    const picked = new Set(skills).size === ctx.config.battle.bossPhasesPct.length + 1 ? { skills } : {};
+    s = update(next, next.units.length - 1, (u) => ({ ...u, items, ...picked }));
   }
   return withBench(s, bench);
 }
@@ -280,7 +288,7 @@ export function randomTeam(
 ): TestUnit[] {
   const db = ctx.content.db;
   const pool = Object.values(db.units).filter((u) => u.pool === 'player' && u.stars <= 2);
-  const items = Object.values(db.items).filter((it) => it.tier > 1);
+  const items = Object.values(db.items).filter((it) => it.tier > 1 && !it.relic);
   const pickOf = <T>(list: readonly T[]): T => list[Math.floor(rand() * list.length)] as T;
   return placeTeam(
     ctx,

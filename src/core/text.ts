@@ -125,6 +125,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'charm':
       return round1(atLevel(e.durationSec, o.level));
     case 'untouchable':
+    case 'duel':
     case 'soulChain':
     case 'chasm':
     case 'offering':

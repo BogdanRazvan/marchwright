@@ -59,7 +59,7 @@ import { look3d, pickAttack, type Feel, type Look3D } from '../art/look3d';
 import { SPRITE_DEFS, SPRITE_PILOT } from '../art/sprites';
 import { WOLF_FORMS } from '../art/sprites/units/moonbound';
 import type { SpriteDef } from '../art/sprites/types';
-import type { BattleEvent, BattleInput, BattleResult, TerrainKind, UnitDef } from '../core';
+import type { AbilityDef, BattleEvent, BattleInput, BattleResult, TerrainKind, UnitDef } from '../core';
 import { BOARD_H, BOARD_W, HALF } from '../core';
 import {
   PREP_SEC,
@@ -648,6 +648,8 @@ const PLAYBACK_PACE = 0.9;
 export class BattleView3D {
   onProgress: ((tick: number, totalTicks: number) => void) | null = null;
   onEnd: (() => void) | null = null;
+  /** An act boss used a skill for the first time this fight (spec 0153); never while skipping. */
+  onBossSkill: ((uid: number, skill: string) => void) | null = null;
   /** Settings (spec 0042): camera shake on heavy blows, and the floating damage and heal numbers. */
   shakeScale = 1;
   showNumbers = true;
@@ -655,6 +657,8 @@ export class BattleView3D {
   onCue: ((e: BattleEvent, pan: number) => void) | null = null;
   /** Each team's remaining strength (health plus shields over total health, 0..1), a few times a second. */
   onTeams: ((player: number, enemy: number) => void) | null = null;
+  /** The enemy's act boss (spec 0153): health, most health and shield, at the same pace. */
+  onBoss: ((hp: number, maxHp: number, shield: number) => void) | null = null;
   /**
    * A click on a unit (its uid) or on empty ground (null). While set, units can be picked: the
    * cursor shows a hand over them and the picked one wears a gold ring.
@@ -1634,9 +1638,11 @@ export class BattleView3D {
     if (this.lineup && this.opts.focus !== 'player' && this.pixelK > 0)
       lineupLeft = { orbit: { ...this.camGoal }, k: this.pixelK, inset: this.insetShare() };
     this.onEnd = null;
+    this.onBossSkill = null;
     this.onCue = null;
     this.onProgress = null;
     this.onTeams = null;
+    this.onBoss = null;
     cancelAnimationFrame(this.raf);
     if (this.counted) liveViews--;
     this.counted = false;
@@ -2352,6 +2358,8 @@ export class BattleView3D {
       }
       const f = (x: number[]): number => ((x[1] ?? 0) > 0 ? Math.min(1, (x[0] ?? 0) / (x[1] ?? 1)) : 0);
       this.onTeams(f(sum.player), f(sum.enemy));
+      const boss = [...this.units.values()].find((u) => u.team === 'enemy' && u.def.bossSkills);
+      if (boss) this.onBoss?.(boss.alive ? boss.hp : 0, boss.maxHp, boss.alive ? boss.shield : 0);
     }
 
     if (r && !this.ended) {
@@ -4155,6 +4163,47 @@ export class BattleView3D {
 
   // ----------------------------------------------------------------------------- events
 
+  /** A cast on screen: the caster turns to it, its name rises and the skill's look plays (`fx` off: seeking). */
+  private showCast(
+    u: Unit,
+    ability: Pick<AbilityDef, 'id' | 'steps'> | undefined,
+    label: string,
+    targetIds: readonly number[],
+    tick: number,
+    fx: boolean,
+  ): void {
+    u.castUntil = tick / this.tps + 0.6;
+    const watch = targetIds.find((id) => id !== u.uid);
+    if (watch !== undefined) u.focus = watch;
+    if (!fx) return;
+    const now = this.fxSec;
+    this.nudgeToward(u);
+    const look = spellLook(ability, u.def.faction);
+    this.castSchool.set(u.uid, { school: look.school, at: now });
+    this.label(u, label, look.glow);
+    const targets = targetIds.flatMap((id) => {
+      const t = this.units.get(id);
+      return t ? [t] : [];
+    });
+    playCast(
+      {
+        fx: this.fx,
+        sfx: this.sfx,
+        now,
+        tick,
+        tps: this.tps,
+        chest: (c) => this.chest(c as Unit),
+        groundY: (z) => this.groundY(z),
+        shake: (k) => {
+          this.kick(k);
+        },
+      },
+      look,
+      u,
+      targets,
+    );
+  }
+
   private apply(e: BattleEvent, fx: boolean): void {
     const now = this.fxSec;
     if (fx && this.onCue) this.onCue(e, this.panOf(e));
@@ -4280,35 +4329,17 @@ export class BattleView3D {
         const u = this.units.get(e.uid);
         if (!u) return;
         const ability = this.opts.ctx.content.db.abilities[e.ability];
-        u.castUntil = e.tick / this.tps + 0.6;
-        const watch = e.targets.find((id) => id !== u.uid);
-        if (watch !== undefined) u.focus = watch;
-        if (!fx) return;
-        this.nudgeToward(u);
-        const look = spellLook(ability, u.def.faction);
-        this.castSchool.set(u.uid, { school: look.school, at: now });
-        this.label(u, ability ? (e.echo ? `${ability.name} ×2` : ability.name) : e.ability, look.glow);
-        const targets = e.targets.flatMap((id) => {
-          const t = this.units.get(id);
-          return t ? [t] : [];
-        });
-        playCast(
-          {
-            fx: this.fx,
-            sfx: this.sfx,
-            now,
-            tick: e.tick,
-            tps: this.tps,
-            chest: (c) => this.chest(c as Unit),
-            groundY: (z) => this.groundY(z),
-            shake: (k) => {
-              this.kick(k);
-            },
-          },
-          look,
-          u,
-          targets,
-        );
+        const name = ability?.name ?? e.ability;
+        this.showCast(u, ability, e.echo ? `${name} ×2` : name, e.targets, e.tick, fx);
+        return;
+      }
+      case 'bossSkill': {
+        // An act boss's skill (spec 0153) shows as a cast; its name joins the banner on its first use.
+        const u = this.units.get(e.uid);
+        const skill = u?.def.bossSkills?.find((k) => k.id === e.skill);
+        if (!u || !skill) return;
+        this.showCast(u, skill, skill.name, e.targets, e.tick, fx);
+        if (fx && e.joined) this.onBossSkill?.(e.uid, skill.id);
         return;
       }
       case 'damage': {

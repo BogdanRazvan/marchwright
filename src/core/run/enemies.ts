@@ -8,6 +8,7 @@ import type { MapNode } from '../map/types';
 import type { Rng } from '../rng';
 import type { StatMods } from '../stats';
 import { isRanged, unitValue } from '../units';
+import type { BossPick } from './boss';
 import { unlockedFoes } from './pool';
 import { itemPool } from './offers';
 import { teamSizeAt } from './roster';
@@ -69,7 +70,12 @@ export function generateEnemies(
   rng: Rng,
   terrain?: TerrainGrid,
   /** A place's own fight (spec 0059): units drawn from `pool` instead of the act's, budget times `budgetMult`. */
-  opts: { readonly pool?: readonly UnitId[]; readonly budgetMult?: number } = {},
+  opts: {
+    readonly pool?: readonly UnitId[];
+    readonly budgetMult?: number;
+    /** At a boss (spec 0153): which one and its skills (default: the act's first, with its first three). */
+    readonly boss?: BossPick;
+  } = {},
 ): BattleUnitSetup[] {
   const cfg = ctx.config;
   // The act's own tables are indexed by its local floor; team size grows with the run floor.
@@ -78,9 +84,12 @@ export function generateEnemies(
   const withBonus = (s: Omit<BattleUnitSetup, 'bonus'>): BattleUnitSetup => (bonus.pct ? { ...s, bonus } : s);
 
   if (node.type === 'boss') {
-    const list: { def: UnitId; items: readonly ItemId[] }[] = [
-      { def: act.boss.unit, items: act.boss.items },
-      ...unlockedFoes(ctx, act.boss.escort).map((def) => ({ def, items: [] as ItemId[] })),
+    const boss = opts.boss?.boss ?? act.bosses[0];
+    if (!boss) throw new Error(`act ${act.id} has no boss`);
+    const skills = opts.boss?.skills;
+    const list: { def: UnitId; items: readonly ItemId[]; skills?: readonly string[] }[] = [
+      { def: boss.unit, items: boss.items, ...(skills ? { skills } : {}) },
+      ...unlockedFoes(ctx, boss.escort).map((def) => ({ def, items: [] as ItemId[] })),
     ];
     const cells = autoPlace(
       ctx,
@@ -88,7 +97,7 @@ export function generateEnemies(
       'enemy',
       terrain,
     );
-    return list.map((l, i) => withBonus({ def: l.def, items: l.items, cell: cells[i] as Cell }));
+    return list.map((l, i) => withBonus({ ...l, cell: cells[i] as Cell }));
   }
 
   const elite = node.type === 'elite';

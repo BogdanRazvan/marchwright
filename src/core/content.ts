@@ -66,8 +66,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
         if (e.type === 'tunnel') checkSteps(`${where} step ${i} tunnel`, e.steps);
         if (e.type === 'chainLeap') checkSteps(`${where} step ${i} chainLeap`, e.steps);
-        if (e.type === 'rune' && (e.step.length === 0 || e.burst.length === 0))
-          p.push(`${where}: step ${i} rune needs step and burst effects`);
+        if (e.type === 'rune' && e.step.length === 0) p.push(`${where}: step ${i} rune needs step effects`);
         if (e.type === 'rune' && [...e.step, ...e.burst].some((x) => x.type === 'rune'))
           p.push(`${where}: step ${i} a rune cannot carve runes`);
         if (e.type === 'chasm' && (e.effects.length === 0 || !(atLevel(e.durationSec, 1) > 0)))
@@ -141,7 +140,25 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     });
   }
 
+  // An act boss's skills (spec 0153): five different ones, each on a timer, and nothing else to cast.
+  const checkBoss = (key: string, u: UnitDef): void => {
+    const skills = u.bossSkills ?? [];
+    if (skills.length !== 5) p.push(`unit ${key}: a boss needs exactly 5 skills, has ${skills.length}`);
+    if (new Set(skills.map((k) => k.id)).size !== skills.length)
+      p.push(`unit ${key}: two boss skills share an id`);
+    if (u.stats.maxMana > 0) p.push(`unit ${key}: a boss with skills has no mana`);
+    if (u.passive) p.push(`unit ${key}: a boss with skills has no passive`);
+    for (const k of skills) {
+      const w = `unit ${key} boss skill ${k.id}`;
+      if (!(k.everySec > 0)) p.push(`${w}: everySec must be above 0`);
+      checkSteps(w, k.steps);
+      const r = renderTemplate(k.description, k, 'ability', opts);
+      if (!r.ok) p.push(`${w}: ${r.error}`);
+      for (const m of unknownMarks(k.description)) p.push(`${w}: unknown keyword mark [${m}:]`);
+    }
+  };
   const checkUnit = (key: string, u: UnitDef): void => {
+    if (u.bossSkills) checkBoss(key, u);
     if (u.id !== key) p.push(`unit ${key}: id mismatch`);
     if (!db.abilities[u.ability]) p.push(`unit ${key}: unknown ability ${u.ability}`);
     const wolfSkill = u.passive?.wolf?.ability;
@@ -242,7 +259,10 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     }
   }
   for (const it of Object.values(db.items))
-    if (it.tier > 1 && !buildsFrom.has(it.id)) p.push(`item ${it.id}: tier ${it.tier} item has no recipe`);
+    if (it.relic) {
+      if (buildsFrom.has(it.id) || buildsInto.has(it.id)) p.push(`item ${it.id}: a relic is in a recipe`);
+    } else if (it.tier > 1 && !buildsFrom.has(it.id))
+      p.push(`item ${it.id}: tier ${it.tier} item has no recipe`);
 
   for (const [key, ev] of Object.entries(db.events)) {
     if (ev.id !== key) p.push(`event ${key}: id mismatch`);
@@ -303,12 +323,32 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
   }
 
   if (db.acts.length === 0) p.push('no acts');
+  db.acts.forEach((act, i) => {
+    const w = `act ${act.id}`;
+    // The act's bosses (spec 0153): one relic each where the prize is paid.
+    if (act.bosses.length === 0) p.push(`${w}: no boss`);
+    const prize = (config.economy.bossItemTier[i] ?? 0) > 0;
+    if (prize && itemsOfTier(db, config.economy.bossItemTier[i] ?? 0) < 2)
+      p.push(`${w}: the boss prize needs two items of its tier`);
+    for (const b of act.bosses) {
+      if (!db.units[b.unit]?.bossSkills) p.push(`${w}: boss ${b.unit} has no skills`);
+      if (prize && (b.relic === undefined || !db.items[b.relic]?.relic))
+        p.push(`${w}: boss ${b.unit} needs a relic`);
+    }
+    if (new Set(act.bosses.map((b) => b.relic ?? b.unit)).size !== act.bosses.length)
+      p.push(`${w}: two bosses share a relic`);
+  });
   for (const act of db.acts) {
     const w = `act ${act.id}`;
     const m = act.map;
-    for (const id of [...act.enemyPool, ...act.elitePool, act.boss.unit, ...act.boss.escort])
+    for (const id of [
+      ...act.enemyPool,
+      ...act.elitePool,
+      ...act.bosses.flatMap((b) => [b.unit, ...b.escort]),
+    ])
       if (!db.units[id]) p.push(`${w}: unknown unit ${id}`);
-    for (const id of act.boss.items) if (!db.items[id]) p.push(`${w}: unknown boss item ${id}`);
+    for (const id of act.bosses.flatMap((b) => b.items))
+      if (!db.items[id]) p.push(`${w}: unknown boss item ${id}`);
     for (const id of act.eventPool) if (!db.events[id]) p.push(`${w}: unknown event ${id}`);
     if (act.enemyPool.length === 0 || act.elitePool.length === 0) p.push(`${w}: empty enemy pool`);
     for (const [f, kind] of Object.entries(m.fixedFloors)) {
@@ -368,7 +408,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (tr.gold.some((x) => !(x >= 0))) p.push('config treasure gold must be >= 0');
     if (!(tr.choices >= 1)) p.push('config treasure choices must be at least 1');
     tr.rarityWeights.forEach((w, i) => {
-      const n = Object.values(db.items).filter((it) => it.unlocked && it.tier === i + 1).length;
+      const n = Object.values(db.items).filter((it) => it.unlocked && !it.relic && it.tier === i + 1).length;
       if (w > 0 && n < tr.choices)
         p.push(`config treasure rarity ${i + 1} has ${n} unlocked items, needs ${tr.choices}`);
     });
@@ -378,7 +418,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (weights.some((x) => !(x >= 0)) || !weights.some((x) => x > 0))
       p.push('config hoard prizeWeights must be >= 0 with one above 0');
     if (!(h.itemChoices >= 1)) p.push('config hoard itemChoices must be at least 1');
-    if (h.prizeWeights.item > 0 && !Object.values(db.items).some((i) => i.unlocked && i.tier === h.itemTier))
+    if (h.prizeWeights.item > 0 && itemsOfTier(db, h.itemTier) === 0)
       p.push(`config hoard itemTier ${h.itemTier} has no unlocked items`);
     if (!(h.gold >= 0 && h.goldPerFloor >= 0)) p.push('config hoard gold must be >= 0');
     const odds = config.economy.rarityOdds;
@@ -460,7 +500,7 @@ export function intoTree(ix: ContentIndex, item: ItemId, depth = 0): readonly In
 }
 
 function itemsOfTier(db: ContentDb, tier: number): number {
-  return Object.values(db.items).filter((i) => i.tier === tier && i.unlocked).length;
+  return Object.values(db.items).filter((i) => i.tier === tier && i.unlocked && !i.relic).length;
 }
 
 /** An event outcome's ids and pools (spec 0109), and those of the outcomes inside it. */
