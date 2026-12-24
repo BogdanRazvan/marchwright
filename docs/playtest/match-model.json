@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "k": 2.381,
+  "k": 2.566,
   "units": {
     "marshal": 3.003,
     "bone_collector": 1.315,
@@ -154,7 +154,7 @@
     "rook": 0.659,
     "bishop": 0.259,
     "court_knight": 0.429,
-    "queens_guard": 0.2,
+    "queens_guard": 0.218,
     "prince": 0.271,
     "sundial_keeper": 0.204,
     "mirror_saint": 1.204,
@@ -165,21 +165,21 @@
     "lucid": 0.527,
     "lantern_lens": 0.856,
     "sky_lancer": 2.203,
-    "ember_monk": 0.539,
+    "ember_monk": 0.376,
     "sand_novice": 0.353,
-    "hoard_keeper": 0.626,
+    "hoard_keeper": 0.422,
     "noon_priest": 0.908,
     "old_man_of_tomorrow": 0.427,
     "flamebreather": 1.258,
     "scribe": 0.636,
     "dustman": 5,
-    "acolyte": 0.27,
+    "acolyte": 0.239,
     "doppel": 0.33,
     "mirror_monk": 0.322,
-    "kobold_digger": 0.304,
+    "kobold_digger": 0.275,
     "child_of_yesterday": 0.296,
     "archivist": 0.2,
-    "wyvern_rider": 1.484,
+    "wyvern_rider": 0.603,
     "ram_of_dreams": 1.658,
     "gold_warden": 1.463,
     "prophet": 1.111,
@@ -223,7 +223,7 @@
     "knight_errant": 0.935,
     "moth_of_hours": 0.2,
     "iron_strongman": 1.893,
-    "scale_guard": 0.311,
+    "scale_guard": 0.263,
     "wyrm_guard": 1.016,
     "knife_juggler": 0.233,
     "shard_thrower": 0.2,
@@ -237,21 +237,22 @@
     "briar_colossus": 1.008,
     "thornstalker": 0.73,
     "vespera": 1.229,
-    "bramble_stalker": 0.235,
-    "briar_crone": 0.551,
-    "bramble_imp": 0.27,
-    "bramble_archer": 0.263,
+    "bramble_stalker": 0.28,
+    "briar_crone": 0.724,
+    "bramble_imp": 0.315,
+    "bramble_archer": 0.304,
     "thorn_stalker": 3.324,
     "ashling": 0.776,
     "pale_stalker": 1.417,
     "thorn_matriarch": 1.911,
     "lamp_thief": 0.747,
     "ash_sovereign": 5,
-    "bramble_heart": 0.671,
+    "bramble_heart": 1.215,
     "briar_imp": 0.483,
     "briar_lord": 3.174,
-    "thorncaller": 0.554,
-    "glare_eater": 1.757
+    "thorncaller": 0.867,
+    "glare_eater": 1.757,
+    "mother_of_brambles": 1.196
   },
   "items": {
     "riposte_buckler": 1.302,
@@ -285,7 +286,7 @@
     "stormcaller_pike": 2.177,
     "iron_plate": 1.023
   },
-  "learned": 12625,
+  "learned": 12632,
   "misses": [
     {
       "at": "2026-12-18T15:34:08.247Z",
@@ -1339,6 +1340,149 @@
         "Thorncaller ★",
         "Bramble Heart ★",
         "Bramble Archer ★"
+      ]
+    },
+    {
+      "at": "2026-12-24T22:48:53.728Z",
+      "predicted": 0.255,
+      "measured": 0,
+      "fights": 50,
+      "reason": "Predicted you win 26%, measured 0%. The model underrated the enemy side. Underrated: Bramble Stalker ★ (3.3× its expected share), Bramble Archer ★ (3.2× its expected share). Overrated: Wyvern Rider ★ (0.5×).",
+      "player": [
+        "Hoard Keeper ★",
+        "Ember Monk ★",
+        "Wyvern Rider ★",
+        "Kobold Digger ★",
+        "Scale Guard ★",
+        "Acolyte ★"
+      ],
+      "enemy": [
+        "Bramble Stalker ★",
+        "Bramble Imp ★",
+        "Briar Crone ★",
+        "Thorncaller ★",
+        "Bramble Heart ★",
+        "Bramble Archer ★",
+        "Mother of Brambles ★★★"
+      ]
+    },
+    {
+      "at": "2026-12-24T22:49:08.770Z",
+      "predicted": 0.687,
+      "measured": 0.16,
+      "fights": 50,
+      "reason": "Predicted you win 69%, measured 16%. The model underrated the enemy side. Underrated: Bramble Archer ★ (2.4× its expected share), Bramble Imp ★ (1.6× its expected share). Overrated: Wyvern Rider ★ (0.5×).",
+      "player": [
+        "Hoard Keeper ★",
+        "Ember Monk ★",
+        "Wyvern Rider ★",
+        "Kobold Digger ★",
+        "Scale Guard ★",
+        "Acolyte ★"
+      ],
+      "enemy": [
+        "Bramble Stalker ★",
+        "Bramble Imp ★",
+        "Briar Crone ★",
+        "Thorncaller ★",
+        "Bramble Heart ★",
+        "Bramble Archer ★"
+      ]
+    },
+    {
+      "at": "2026-12-24T22:51:26.874Z",
+      "predicted": 0.46,
+      "measured": 0.06,
+      "fights": 50,
+      "reason": "Predicted you win 46%, measured 6%. The model underrated the enemy side. Underrated: Bramble Archer ★ (2.4× its expected share), Bramble Stalker ★ (1.9× its expected share). Overrated: Wyvern Rider ★ (0.6×).",
+      "player": [
+        "Hoard Keeper ★",
+        "Ember Monk ★",
+        "Wyvern Rider ★",
+        "Kobold Digger ★",
+        "Scale Guard ★",
+        "Acolyte ★"
+      ],
+      "enemy": [
+        "Bramble Stalker ★",
+        "Bramble Imp ★",
+        "Briar Crone ★",
+        "Thorncaller ★",
+        "Bramble Heart ★",
+        "Bramble Archer ★",
+        "Queen's Guard ★"
+      ]
+    },
+    {
+      "at": "2026-12-24T22:51:32.451Z",
+      "predicted": 0.34,
+      "measured": 0.12,
+      "fights": 50,
+      "reason": "Predicted you win 34%, measured 12%. The model underrated the enemy side. Underrated: Queen's Guard ★ (2.2× its expected share), Bramble Stalker ★ (1.9× its expected share). Overrated: Wyvern Rider ★ (0.7×).",
+      "player": [
+        "Hoard Keeper ★",
+        "Ember Monk ★",
+        "Wyvern Rider ★",
+        "Kobold Digger ★",
+        "Scale Guard ★",
+        "Acolyte ★"
+      ],
+      "enemy": [
+        "Bramble Stalker ★",
+        "Bramble Imp ★",
+        "Briar Crone ★",
+        "Thorncaller ★",
+        "Bramble Heart ★",
+        "Bramble Archer ★",
+        "Queen's Guard ★"
+      ]
+    },
+    {
+      "at": "2026-12-24T22:51:35.168Z",
+      "predicted": 0.276,
+      "measured": 0.08,
+      "fights": 50,
+      "reason": "Predicted you win 28%, measured 8%. The model underrated the enemy side. Underrated: Queen's Guard ★ (2.4× its expected share), Bramble Stalker ★ (2.0× its expected share). Overrated: Wyvern Rider ★ (0.8×).",
+      "player": [
+        "Hoard Keeper ★",
+        "Ember Monk ★",
+        "Wyvern Rider ★",
+        "Kobold Digger ★",
+        "Scale Guard ★",
+        "Acolyte ★"
+      ],
+      "enemy": [
+        "Bramble Stalker ★",
+        "Bramble Imp ★",
+        "Briar Crone ★",
+        "Thorncaller ★",
+        "Bramble Heart ★",
+        "Bramble Archer ★",
+        "Queen's Guard ★"
+      ]
+    },
+    {
+      "at": "2026-12-24T22:51:37.783Z",
+      "predicted": 0.221,
+      "measured": 0.08,
+      "fights": 50,
+      "reason": "Predicted you win 22%, measured 8%. The model underrated the enemy side. Underrated: Queen's Guard ★ (2.4× its expected share), Bramble Stalker ★ (2.2× its expected share).",
+      "player": [
+        "Hoard Keeper ★",
+        "Ember Monk ★",
+        "Wyvern Rider ★",
+        "Kobold Digger ★",
+        "Scale Guard ★",
+        "Acolyte ★"
+      ],
+      "enemy": [
+        "Bramble Stalker ★",
+        "Bramble Imp ★",
+        "Briar Crone ★",
+        "Thorncaller ★",
+        "Bramble Heart ★",
+        "Bramble Archer ★",
+        "Queen's Guard ★"
       ]
     }
   ]
