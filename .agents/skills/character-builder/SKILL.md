@@ -72,8 +72,8 @@ the stat default in `src/content/config.ts` and a test. Record each one in the s
 - `looks`: KayKit `body`, `props`, `clips`, hues, and `looks.figure` with its own build, head and
   garb per star (`tests/figures.test.ts` fails on a repeat). New hair or headwear needs a mapping
   in `src/art/human.ts`. Show growth across stars (cape, circlet, crown, longer beard).
-- Pixel sprite: `src/art/sprites/units/<id>.ts` (use the faction's own kit if it has one: `undead()` for the Barrow Host, `frostborn()` for the
-  Frostborn; else copy a `humanoid` one). It needs its own silhouette, not a new hat on a shared body, add to
+- Pixel sprite: `src/art/sprites/units/<id>.ts` (use the faction's own kit, listed in `AGENTS.md`; a new
+  faction writes its own, see faction-builder). It needs its own silhouette, not a new hat on a shared body, add to
   `src/art/sprites/index.ts`, new colours as a ramp in `src/art/sprites/ramps.ts`, then
   `npm run sprites` and look at `docs/sprites/<id>.png`.
 - A new rarity in a faction or roster count change: update `rarityOdds` in `config.ts` if that
