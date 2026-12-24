@@ -96,6 +96,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
 - The Dragon Cult's (`cult`) sprites come from `cultist()` (spec 0154, `src/art/sprites/kit/cultists.ts`): a `votary`, `scale`, `breath`,
   `kobold`, `cart`, `hoard` or `rider` body, and `star` 1 to 3. Dragons, the riders' wyverns, skin wings, fire and the egg are drawn in
   `kit/dragons.ts` (`drawDragon()`, `skinWing()`, `flame()`, `breath()`).
+- The Mirror Order's (`mirror`) sprites come from `mirrorfolk()` (spec 0155, `src/art/sprites/kit/mirrorfolk.ts`): a `ward`, `shard`, `lens`,
+  `sister`, `echo`, `glass` or `sliver` body, and `star` 1 to 3. Mirrors are `looking()`, cut glass `crystal()` and the split light's colours
+  `PANES` (`kit/mirrorHeads.ts`).
 - The forge (spec 0024, `src/forge/`, drawn by `src/render3d/forge.ts`) is the own character engine:
   distance-field modelling, its mesher, paint, skeleton and keyed motion. Only the units in
   `SCULPT_PILOT` (`src/art/sculpt.ts`) use it so far.

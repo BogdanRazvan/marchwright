@@ -5337,3 +5337,11 @@ beast. Each line now has its own body: priests with fire on their staffs, guards
 who breathe fire, kobolds as small lizard folk (the king in a mine cart of gold), keepers under their hoard, and riders on real wyverns.
 The three dragons are redrawn, the drake and the great dragon much larger, and the egg sits on its gold and cracks open with light.
 Horns at two stars, wings at three. Looks only, so no balance change.
+
+## Change: the Mirror Order has its own bodies (spec 0155, 2026-12-24)
+
+Your ask: improve the Mirror Order. All 18 were one blue body with a ring over it, and the folk made of glass did not look it. Each line
+now has its own body: wardens behind a looking glass that grows with them, throwers and archers hung with broken glass, a lens grinder
+bent under his bench who ends as one great burning eye, nuns with two lights, masked twin blades who turn into whoever they copy, and
+the Kaleidoscope's line, who float and come to pieces. A mirror at one star, silver getting in at two, glass at three. Looks only, so
+no balance change.

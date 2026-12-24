@@ -248,7 +248,7 @@ export const FACTION_LOOKS: Readonly<Record<string, FactionLook>> = {
   mirror: {
     signature: 'Silvered glass habits',
     wears:
-      'Silver glass blue habits over steel grey, mirror hoods and helms, gold trim at the top; mirror shields, bows of glass, lenses on staffs, twin blades. Glass folk have frost blue skin. No plate, no fur pelt, no quiver.',
+      'Silver glass blue habits, a round looking glass behind the head; standing mirrors for shields, bows of glass, lenses on staffs, twin blades. The glass gets in with each star: a mirror carried, a part of him silvered, then glass skin and gold. The Kaleidoscope line is glass from the start and ends in pieces. No fur pelt, no quiver.',
     marks: [{ label: 'mirror silver', test: wears('mirror') }],
     never: [
       { label: 'a fur pelt', test: (k) => k.back === 'pelt' },

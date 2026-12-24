@@ -1,459 +1,198 @@
 /**
- * The Mirror Order (spec 0123): silvered glass blue habits over steel grey, gold trim at the top. Each
- * line grows grander as it rises: a hood or a circlet at 2 stars, a halo of glass or a crown and
- * shining eyes at 3. The Kaleidoscope line and its shards are made of glass: frost blue skin.
- *
- * Heads: skin k l m, hair h i j, headwear e f g n (mirror silver, or gold where set), glowing eyes K O, the outline o.
+ * The Mirror Order (specs 0123 and 0155): six lines, a body to each, drawn by `mirrorfolk()`, and the glass shards
+ * the Kaleidoscope's line splits off. The glass gets into them with each star.
  */
-import { humanoid, type KitUnit } from '../kit/humanoid';
+import { mirrorfolk } from '../kit/mirrorfolk';
 
-/** Every member: a silvered habit over grey, the line's own touches on top. */
-const habit = (c: Partial<KitUnit['colours']>): KitUnit['colours'] => ({
-  armour: 'mirror',
-  legs: 'darkSteel',
-  feet: 'leather',
-  garb: 'mirror',
-  trim: 'darkSteel',
+// ---------- the Glass Novice's line: something to stand behind ----------
+
+export const glassNovice = mirrorfolk({
+  unit: 'glass_novice',
+  star: 1,
+  body: 'ward',
+  weapon: 'glassblade',
+  face: 'boy',
+  gear: 'crop',
+  skin: 'skinLight',
+  hair: 'hairBrown',
+});
+
+export const mirrorMonk = mirrorfolk({
+  unit: 'mirror_monk',
+  star: 2,
+  body: 'ward',
+  weapon: 'silverstaff',
+  face: 'calm',
+  gear: 'cowl',
+  skin: 'skinLight',
+  hair: 'hairBrown',
+});
+
+export const speculum = mirrorfolk({
+  unit: 'speculum',
+  star: 3,
+  body: 'ward',
+  weapon: 'glasspike',
+  gear: 'speculum',
+});
+
+// ---------- the Shard Thrower's line: broken on purpose ----------
+
+export const shardThrower = mirrorfolk({
+  unit: 'shard_thrower',
+  star: 1,
+  body: 'shard',
+  weapon: 'splinter',
+  face: 'grin',
+  gear: 'fringe',
+  skin: 'skinTan',
+  hair: 'hairBlond',
+});
+
+export const glassArcher = mirrorfolk({
+  unit: 'glass_archer',
+  star: 2,
+  body: 'shard',
+  weapon: 'glassbow',
+  face: 'sharp',
+  gear: 'braid',
   skin: 'skinLight',
   hair: 'hairDark',
-  heapHead: 'hairDark',
-  ...c,
 });
 
-// --- The Glass Novice line: a mirror shield, a short sword, a light habit -------------------------------
-
-/** Cropped hair, a young round face. */
-const GLASS_NOVICE = `
-    ...hhhhhhh...
-    ..hhhhhhhhh..
-    ..hkllllllh..
-    ..kllllllll..
-    ..kllKllKll..
-    ..kllllllll..
-    ...kllmmll...
-    ....kmmmk....
-  `;
-/** A silver hood framing a shaven face, a calm mouth. */
-const MIRROR_MONK = `
-    ....eeeee....
-    ...efffffe...
-    ..effffffffe.
-    ..efkllllkfe.
-    ..fkllllllkf.
-    ..fkllKllKlf.
-    ..fkllllllkf.
-    ...fkmmmmkf..
-    ....fffff....
-  `;
-/** A tall mirrored helm with a slit, two shining eyes, a gorget. */
-const SPECULUM = `
-    .....nnn.....
-    ....ennne....
-    ...efffffe...
-    ..efffffffe..
-    ..effffffffe.
-    ..ggOgggOggg.
-    ..efffffffe..
-    ..effffffffe.
-    ...eeeeeee...
-  `;
-
-export const glassNovice = humanoid({
-  unit: 'glass_novice',
-  build: 'light',
-  weapon: 'sword',
-  offhand: 'shield_round',
-  style: 'melee',
-  head: GLASS_NOVICE,
-  colours: habit({ garb: 'linen', hair: 'hairBrown', heapHead: 'hairBrown' }),
-});
-
-export const mirrorMonk = humanoid({
-  unit: 'mirror_monk',
-  build: 'light',
-  weapon: 'staff',
-  style: 'melee',
-  head: MIRROR_MONK,
-  colours: habit({ armour: 'darkSteel', legs: 'mirror', headwear: 'mirror', heapHead: 'mirror' }),
-});
-
-export const speculum = humanoid({
-  unit: 'speculum',
-  build: 'light',
-  weapon: 'spear',
-  offhand: 'shield_round',
-  back: 'cape',
-  style: 'melee',
-  head: SPECULUM,
-  colours: habit({ garb: 'plum', headwear: 'mirror', trim: 'gold', heapHead: 'mirror', eyes: 'frost' }),
-});
-
-// --- The Shard Thrower line: glass shards flung, then a bow of glass -----------------------------------
-
-/** A messy fringe over one eye, a grin. */
-const SHARD_THROWER = `
-    ..hhhhhhhh...
-    .hhhhhhhhhh..
-    .hhhhhllllh..
-    ..hhkllllll..
-    ..hkllllKll..
-    ..kllllllll..
-    ...klmmmmll..
-    ....kmmmk....
-  `;
-/** A silver headband, a long braid behind, sharp eyes. */
-const GLASS_ARCHER = `
-    ...hhhhhhh...
-    ..hhhhhhhhh..
-    ..eeeeeeeee..
-    ..hkllllllkh.
-    ..kllKlllKll.
-    ..kllllllllh.
-    ...kllmmll.h.
-    ....kmmmk..h.
-  `;
-/** A prism circlet of gold points, long pale hair, shining eyes. */
-const PRISM_ARCHER = `
-    ..n..n..n....
-    ..nnnnnnnn...
-    ..hhhhhhhhh..
-    .hhkllllllkh.
-    .hkllOlllOlh.
-    .hkllllllllh.
-    .hhkllmmllkh.
-    .hh.kmmmk.hh.
-    .hh.......hh.
-  `;
-
-export const shardThrower = humanoid({
-  unit: 'shard_thrower',
-  build: 'light',
-  weapon: 'hand',
-  back: 'cape',
-  style: 'spell',
-  head: SHARD_THROWER,
-  colours: habit({ garb: 'frost', hair: 'hairBlond', heapHead: 'hairBlond' }),
-});
-
-export const glassArcher = humanoid({
-  unit: 'glass_archer',
-  build: 'robe',
-  weapon: 'bow',
-  bowLength: 30,
-  back: 'cape',
-  style: 'shoot',
-  head: GLASS_ARCHER,
-  colours: habit({ garb: 'stone', headwear: 'mirror', hair: 'hairDark', heapHead: 'hairDark' }),
-});
-
-export const prismArcher = humanoid({
+export const prismArcher = mirrorfolk({
   unit: 'prism_archer',
-  build: 'light',
-  weapon: 'bow',
-  bowLength: 38,
-  style: 'shoot',
-  head: PRISM_ARCHER,
-  colours: habit({
-    garb: 'white',
-    headwear: 'gold',
-    trim: 'gold',
-    hair: 'hairGrey',
-    heapHead: 'hairGrey',
-    eyes: 'frost',
-  }),
+  star: 3,
+  body: 'shard',
+  weapon: 'glassbow',
+  face: 'clear',
+  gear: 'prisms',
 });
 
-// --- The Lens Grinder line: a lens on a staff, a beam -------------------------------------------------
+// ---------- the Lens Grinder's line: a matter of focus ----------
 
-/** A bald head, a jeweller's loupe over one eye, a short beard. */
-const LENS_GRINDER = `
-    ....kllll....
-    ...kllllll...
-    ..kllllllll..
-    ..kllllllll..
-    ..kllnnnllll.
-    ..kllnKnllll.
-    ..kllnnnllll.
-    ..hhhllllhhh.
-    ...hhhhhhh...
-  `;
-/** A brimmed lantern hood, round spectacles. */
-const LANTERN_LENS = `
-    .....eee.....
-    ....efffe....
-    ..eeeeeeeee..
-    .ggggggggggg.
-    ..kllllllll..
-    ..knnnllnnnl.
-    ..knKnllnKnl.
-    ..knnnllnnnl.
-    ...kllmmll...
-    ....kmmmk....
-  `;
-/** A great sun disc behind the head, gold rays, burning eyes. */
-const SUN_LENS = `
-    .n...nnn...n.
-    ..n.nnnnn.n..
-    ...nnnnnnn...
-    .nnnkllllknn.
-    ..nkllllllkn.
-    ..nkOllllOkn.
-    ..nkllllllkn.
-    ...kllmmllk..
-    .n..kmmmmk..n
-  `;
-
-export const lensGrinder = humanoid({
+export const lensGrinder = mirrorfolk({
   unit: 'lens_grinder',
-  build: 'light',
-  weapon: 'spear',
-  back: 'pack',
-  style: 'spell',
-  head: LENS_GRINDER,
-  colours: habit({ armour: 'leather', headwear: 'gold', hair: 'hairGrey', heapHead: 'hairGrey' }),
+  star: 1,
+  body: 'lens',
+  weapon: 'lensstaff',
+  face: 'old',
+  gear: 'loupe',
+  skin: 'skinTan',
+  hair: 'hairGrey',
 });
 
-export const lanternLens = humanoid({
+export const lanternLens = mirrorfolk({
   unit: 'lantern_lens',
-  build: 'robe',
-  weapon: 'staff',
-  style: 'spell',
-  head: LANTERN_LENS,
-  colours: habit({ garb: 'frost', headwear: 'mirror', heapHead: 'mirror' }),
+  star: 2,
+  body: 'lens',
+  weapon: 'lanternpole',
+  face: 'spectacled',
+  gear: 'lamphat',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const sunLens = humanoid({
+export const sunLens = mirrorfolk({
   unit: 'sun_lens',
-  build: 'robe',
-  weapon: 'staff',
-  back: 'cape',
-  offhand: 'book',
-  style: 'spell',
-  head: SUN_LENS,
-  colours: habit({ armour: 'gold', headwear: 'gold', trim: 'gold', heapHead: 'gold', eyes: 'saffron' }),
+  star: 3,
+  body: 'lens',
+  weapon: 'burningstaff',
+  gear: 'sunlens',
 });
 
-// --- The Silvered Sister line: a book, healing hands --------------------------------------------------
+// ---------- the Silvered Sister's line: two lights ----------
 
-/** A short wimple, a kind face. */
-const SILVERED_SISTER = `
-    ...eeeeeee...
-    ..efffffffe..
-    ..efkllllkfe.
-    ..fkllllllkf.
-    ..fkllKlKllf.
-    ..fkllllllkf.
-    ..ffkllmlkff.
-    ..fff.kk.fff.
-  `;
-/** A long silver veil, a gold circlet across the brow. */
-const MIRROR_SAINT = `
-    ....eeeee....
-    ...efffffe...
-    ..ennnnnnnne.
-    ..efkllllkfe.
-    .efkllKlKllfe
-    .efkllllllkfe
-    .effkllmlkffe
-    .eff..kk..ffe
-    .ee.......ee.
-  `;
-/** A tall mirror headdress, a gold halo ring, shining eyes. */
-const LOOKING_GLASS_ABBESS = `
-    ...nnnnnnn...
-    ..n.eeeee.n..
-    ..n.efffe.n..
-    ...efffffe...
-    ..efkllllkfe.
-    ..fkllOlOllf.
-    ..fkllllllkf.
-    ..ffkllmlkff.
-    .ffff.kk.ffff
-  `;
-
-export const silveredSister = humanoid({
+export const silveredSister = mirrorfolk({
   unit: 'silvered_sister',
-  build: 'robe',
-  weapon: 'hand',
-  style: 'spell',
-  head: SILVERED_SISTER,
-  colours: habit({ armour: 'white', headwear: 'mirror', heapHead: 'mirror' }),
+  star: 1,
+  body: 'sister',
+  weapon: 'handglass',
+  face: 'kind',
+  gear: 'wimple',
+  skin: 'skinLight',
 });
 
-export const mirrorSaint = humanoid({
+export const mirrorSaint = mirrorfolk({
   unit: 'mirror_saint',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'book',
-  style: 'spell',
-  head: MIRROR_SAINT,
-  colours: habit({ garb: 'linen', headwear: 'mirror', heapHead: 'mirror' }),
+  star: 2,
+  body: 'sister',
+  weapon: 'twinstaff',
+  face: 'serene',
+  gear: 'veil',
+  skin: 'skinLight',
 });
 
-export const lookingGlassAbbess = humanoid({
+export const lookingGlassAbbess = mirrorfolk({
   unit: 'looking_glass_abbess',
-  build: 'robe',
-  weapon: 'staff',
-  offhand: 'book',
-  back: 'cape',
-  style: 'spell',
-  head: LOOKING_GLASS_ABBESS,
-  colours: habit({ garb: 'white', headwear: 'mirror', trim: 'gold', heapHead: 'mirror', eyes: 'frost' }),
+  star: 3,
+  body: 'sister',
+  weapon: 'glasscrozier',
+  face: 'abbess',
+  gear: 'mooncrown',
 });
 
-// --- The Echo line: two blades, a face that copies -----------------------------------------------------
+// ---------- the Echo's line: whoever you are ----------
 
-/** A smooth blank mask, two eye holes, a hood. */
-const ECHO = `
-    ...eeeeeee...
-    ..efffffffe..
-    ..efnnnnnfe..
-    ..fnnnnnnnf..
-    ..fnoonoonf..
-    ..fnnnnnnnf..
-    ..fnnnonnnf..
-    ...fnnnnnf...
-    ....fffff....
-  `;
-/** Half a mask, half a face: the copy half done. */
-const DOPPEL = `
-    ...hhheeee...
-    ..hhhhffffe..
-    ..hklllnnnf..
-    ..kllllnnnnf.
-    ..kllKlnoonf.
-    ..kllllnnnnf.
-    ...kllmnnnf..
-    ....kmmnnf...
-  `;
-/** A cracked mirror mask, gold seams, shining eyes. */
-const PERFECT_COPY = `
-    ....eeeee....
-    ...efffffe...
-    ..ennnnnnne..
-    ..nnngnnnnn..
-    ..nOnngnnOn..
-    ..nnnnngnnn..
-    ..nnngnnnnn..
-    ...nnnngnn...
-    ....nnnnn....
-  `;
-
-export const echo = humanoid({
+export const echo = mirrorfolk({
   unit: 'echo',
-  build: 'light',
-  weapon: 'gsword',
-  style: 'melee',
-  head: ECHO,
-  colours: habit({ garb: 'stone', headwear: 'mirror', heapHead: 'mirror' }),
+  star: 1,
+  body: 'echo',
+  weapon: 'echoblade',
+  face: 'mask',
+  gear: 'hood',
+  skin: 'skinLight',
 });
 
-export const doppel = humanoid({
+export const doppel = mirrorfolk({
   unit: 'doppel',
-  build: 'light',
-  weapon: 'axe2h',
-  style: 'melee',
-  head: DOPPEL,
-  colours: habit({ garb: 'ember', headwear: 'mirror', hair: 'hairBrown', heapHead: 'hairBrown' }),
+  star: 2,
+  body: 'echo',
+  weapon: 'doppelblade',
+  face: 'half',
+  gear: 'halfhood',
+  skin: 'skinLight',
+  hair: 'hairBrown',
 });
 
-export const perfectCopy = humanoid({
+export const perfectCopy = mirrorfolk({
   unit: 'perfect_copy',
-  build: 'light',
-  weapon: 'gsword',
-  back: 'cape',
-  style: 'melee',
-  head: PERFECT_COPY,
-  colours: habit({
-    armour: 'gold',
-    garb: 'white',
-    headwear: 'mirror',
-    trim: 'gold',
-    heapHead: 'mirror',
-    eyes: 'frost',
-  }),
+  star: 3,
+  body: 'echo',
+  weapon: 'truecopy',
+  face: 'copy',
+  gear: 'glasscrown',
 });
 
-// --- The Kaleidoscope line: glass folk, frost blue skin ------------------------------------------------
+// ---------- the Kaleidoscope Child's line: what light does in the dark ----------
 
-/** A small faceted glass head, big eyes. */
-const KALEIDOSCOPE_CHILD = `
-    .....kk......
-    ....kllk.....
-    ...kllllk....
-    ..kllllllk...
-    ..kKllllKk...
-    ..kllllllk...
-    ...kllllk....
-    ....kmmk.....
-  `;
-/** A turning wheel of coloured panes around a glass face. */
-const KALEIDOSCOPE = `
-    ..e.n.e.n.e..
-    ...enenene...
-    ..nkllllllkn.
-    ..ekllllllke.
-    ..nkKllllKkn.
-    ..ekllllllke.
-    ...kllmmllk..
-    ...e.kmmk.e..
-  `;
-/** A head of broken glass, shards floating apart, one burning eye. */
-const THE_SHATTERED_ONE = `
-    .k...kk...k..
-    ...kllk.kl...
-    .k.kll.kllk..
-    ..kll..llllk.
-    ..kOl.llllk..
-    ...kll.lllk.k
-    ..k.kll.lk...
-    ....km.mk..k.
-  `;
-/** A floating shard of glass: no face, a glint. */
-const GLASS_SHARD = `
-    ......k......
-    .....klk.....
-    ....kllk.....
-    ....kllKk....
-    ...kllllk....
-    ...klllk.....
-    ....kmk......
-  `;
-
-export const kaleidoscopeChild = humanoid({
+export const kaleidoscopeChild = mirrorfolk({
   unit: 'kaleidoscope_child',
-  build: 'light',
+  star: 1,
+  body: 'glass',
   weapon: 'hand',
-  back: 'pack',
-  style: 'spell',
-  head: KALEIDOSCOPE_CHILD,
-  colours: habit({ garb: 'magic', skin: 'frost', heapHead: 'frost' }),
+  face: 'child',
+  gear: 'crystals',
 });
 
-export const kaleidoscope = humanoid({
+export const kaleidoscope = mirrorfolk({
   unit: 'kaleidoscope',
-  build: 'robe',
-  weapon: 'sword',
-  style: 'spell',
-  head: KALEIDOSCOPE,
-  colours: habit({ garb: 'plum', skin: 'frost', headwear: 'gold', heapHead: 'frost' }),
+  star: 2,
+  body: 'glass',
+  weapon: 'hand',
+  face: 'pane',
+  gear: 'panes',
 });
 
-export const theShatteredOne = humanoid({
+export const theShatteredOne = mirrorfolk({
   unit: 'the_shattered_one',
-  build: 'robe',
+  star: 3,
+  body: 'glass',
   weapon: 'hand',
-  back: 'cape',
-  style: 'spell',
-  head: THE_SHATTERED_ONE,
-  colours: habit({ armour: 'plum', skin: 'frost', trim: 'gold', heapHead: 'frost', eyes: 'magic' }),
+  face: 'broken',
+  gear: 'adrift',
 });
 
-export const glassShard = humanoid({
-  unit: 'glass_shard',
-  build: 'light',
-  weapon: 'hand',
-  style: 'melee',
-  head: GLASS_SHARD,
-  colours: habit({ skin: 'frost', armour: 'mirror', legs: 'mirror', feet: 'mirror', heapHead: 'frost' }),
-});
+// ---------- a piece ----------
+
+export const glassShard = mirrorfolk({ unit: 'glass_shard', star: 1, body: 'sliver', weapon: 'hand' });
