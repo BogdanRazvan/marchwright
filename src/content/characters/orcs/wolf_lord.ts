@@ -84,7 +84,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4200,
+    maxHp: 4300,
     armor: 34,
     magicResist: 26,
     moveSpeed: 2.0,
@@ -154,14 +154,28 @@ export default defineCharacter({
     passive: {
       id: 'pack_hunt',
       name: 'Pack Hunt',
-      role: 'Goes for the enemy another of your units is already fighting.',
+      role: 'His wolf bites whatever the pack bites.',
       description:
-        'Deals [dmg:{stats.flat.vsEngagedPct}% more damage] to an enemy that has another of your fighters next to it.',
-      stats: {
-        flat: {
-          vsEngagedPct: 35,
+        "When an ally's attack hits the enemy he is fighting, his wolf bites it too for [dmg:{0.0.0}], at most once every {0.cooldownSec}s.",
+      triggers: [
+        {
+          trigger: 'onAllyHit',
+          onMyTarget: true,
+          cooldownSec: 1,
+          steps: [
+            {
+              target: { kind: 'eventTarget' },
+              effects: [
+                {
+                  type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 45 } },
+                  damageType: 'physical',
+                },
+              ],
+            },
+          ],
         },
-      },
+      ],
     },
   },
   upgrade: [],

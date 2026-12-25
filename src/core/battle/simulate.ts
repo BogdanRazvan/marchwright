@@ -302,6 +302,8 @@ interface Unit {
   rootLeaves: { readonly by: Unit; readonly spec: RuneEffect; readonly depth: number } | null;
   /** Damage its thorns dealt since its last release (spec 0166, the Bramble Imp). */
   stored: number;
+  /** Knives thrown this fight (spec 0166, the Knife Juggler's torches). */
+  knives: number;
   /** Sprinting to a dash target; the ability's remaining steps run on arrival. */
   charge: Charge | null;
   /** Untargetable by enemies until this tick, or until it lands a basic attack. */
@@ -1900,6 +1902,7 @@ class Battle {
       kills: 0,
       rootLeaves: null,
       stored: 0,
+      knives: 0,
       swallow: null,
       past: [],
       sleepUntil: -1,
@@ -2929,6 +2932,39 @@ class Battle {
     return best;
   }
 
+  /** The enemy of `owner` nearest `from` that can be hit and passes `ok` (ties by uid). */
+  nearestFoe(owner: Unit, from: Cell, ok: (o: Unit) => boolean): Unit | null {
+    let best: Unit | null = null;
+    for (const o of this.enemiesOf(owner)) {
+      if (!o.alive || this.lifted(o) || !ok(o)) continue;
+      const d = cheb(o.cell, from) - (best ? cheb(best.cell, from) : Infinity);
+      if (d < 0 || (d === 0 && best !== null && o.uid < best.uid)) best = o;
+    }
+    return best;
+  }
+
+  /** A Hew that broke the ice goes on from one chilled enemy to the next within `reach`, once each (Frostbane). */
+  hewOn(
+    owner: Unit,
+    first: Unit,
+    e: Extract<Effect, { type: 'damage' }>,
+    reach: number,
+    pc: ProcCtx,
+    prevDamage: number,
+  ): number {
+    const blow: Effect = { ...e, breakChill: { bonusPct: e.breakChill?.bonusPct ?? 0 } };
+    const seen = new Set([first]);
+    let dealt = 0;
+    for (let from: Unit | null = first; from && owner.alive;) {
+      const at: Cell = from.cell;
+      from = this.nearestFoe(owner, at, (o) => !seen.has(o) && cheb(o.cell, at) <= reach && this.chilled(o));
+      if (!from) break;
+      seen.add(from);
+      dealt += this.apply(owner, from, blow, pc, prevDamage);
+    }
+    return dealt;
+  }
+
   /** The last stand ends (spec 0046): every ally beside it is healed by a share of what it took for them. */
   endLastStand(u: Unit): void {
     const t = this.tick;
@@ -2936,6 +2972,7 @@ class Battle {
     this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'untouchable' });
     const oath = u.def.passive?.oath;
     if (!oath || !u.alive || this.lifted(u)) return;
+    this.fire(u, 'onStandEnd', { cause: 'item', depth: 0 });
     const amount = u.absorbed * atLevel(oath.lastStand.healShare, u.level);
     if (amount <= 0) return;
     for (const a of this.alliesOf(u))
@@ -4249,6 +4286,16 @@ class Battle {
         );
         if (iced && r.dealt > 0 && target.alive) this.breakChill(target);
         if (e.store) owner.stored += r.dealt;
+        let on = 0;
+        if (e.torch && ++owner.knives % e.torch.every === 0 && target.alive)
+          this.apply(owner, target, e.torch.effect, pc, prevDamage);
+        if (iced && e.breakChill?.jumps)
+          on += this.hewOn(owner, target, e, e.breakChill.jumps, pc, prevDamage);
+        if (e.again && !target.alive && owner.alive) {
+          const { again: _, ...last } = e;
+          const next = this.nearestFoe(owner, target.cell, () => true);
+          if (next) on += this.apply(owner, next, last, pc, prevDamage);
+        }
         if (pc.cause === 'ability' && r.dealt > 0 && owner.alive)
           this.fire(owner, 'onAbilityHit', {
             cause: 'item',
@@ -4256,7 +4303,7 @@ class Battle {
             eventDamage: r.dealt,
             depth: pc.depth + 1,
           });
-        return r.dealt;
+        return r.dealt + on;
       }
       case 'heal':
         this.heal(
@@ -6999,6 +7046,16 @@ class Battle {
       if (
         r.te.minDistance !== undefined &&
         !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) >= r.te.minDistance)
+      )
+        continue;
+      if (
+        r.te.onMyTarget &&
+        !(
+          pc.eventSource !== u &&
+          pc.eventTarget &&
+          pc.eventTarget === u.target &&
+          cheb(u.cell, pc.eventTarget.cell) <= u.stats.range
+        )
       )
         continue;
       if (r.te.targetHas !== undefined) {

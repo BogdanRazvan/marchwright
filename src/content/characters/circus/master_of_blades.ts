@@ -97,42 +97,43 @@ export default defineCharacter({
       id: 'knife_cascade_master_of_blades',
       name: 'Knife Cascade',
       description:
-        'Throws a knife at his target for [dmg:{0.0}]. It bounces to the {1.target.count} nearest enemies for [dmg:{1.0}] each.',
+        'Throws a knife for [dmg:{0.0}], and {1.target.count} bounces for [dmg:{1.0}]. A kill bounces once more. Every {0.0.torch.every}rd knife burns: [burn:{0.0.torch.effect.perSec}] for [time:{0.0.torch.effect.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 150 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 150,
+              torch: {
+                every: 3,
+                effect: {
+                  type: 'ailment',
+                  element: 'fire',
+                  dps: { pct: { of: 'selfAttackDamage', value: 10 } },
                 },
               },
+              again: true,
             },
           ],
         },
         {
-          target: {
-            kind: 'nearestTo',
-            origin: 'currentTarget',
-            team: 'enemies',
-            count: 3,
-          },
+          target: { kind: 'nearestTo', origin: 'currentTarget', team: 'enemies', count: 3 },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 100 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 100,
+              torch: {
+                every: 3,
+                effect: {
+                  type: 'ailment',
+                  element: 'fire',
+                  dps: { pct: { of: 'selfAttackDamage', value: 10 } },
                 },
               },
+              again: true,
             },
           ],
         },
@@ -143,28 +144,28 @@ export default defineCharacter({
       name: 'Stray Knife',
       role: 'A knife for the back row now and then.',
       description:
-        'Every {0.everyN}rd attack, he also throws a knife at a random enemy, at any distance, for [dmg:{0.0.0}].',
+        'Every {0.everyN}rd attack, he also throws a knife at a random enemy for [dmg:{0.0.0}]. Every {0.0.0.torch.every}rd knife burns: [burn:{0.0.0.torch.effect.perSec}] for [time:{0.0.0.torch.effect.durationSec}s].',
       triggers: [
         {
           trigger: 'onAttack',
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'random',
-                team: 'enemies',
-                count: 1,
-              },
+              target: { kind: 'random', team: 'enemies', count: 1 },
               effects: [
                 {
                   type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 90 } },
                   damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 90,
+                  torch: {
+                    every: 3,
+                    effect: {
+                      type: 'ailment',
+                      element: 'fire',
+                      dps: { pct: { of: 'selfAttackDamage', value: 10 } },
                     },
                   },
+                  again: true,
                 },
               ],
             },

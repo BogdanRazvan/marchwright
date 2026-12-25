@@ -16,7 +16,7 @@ describe('skill tag', () => {
   it('says what a skill without damage does', () => {
     expect(label('tinkerer')).toBe('Summon + heal');
     expect(label('gravedigger')).toBe('Summon');
-    expect(label('shieldmaiden')).toBe('Taunt + shield');
+    expect(label('shieldmaiden')).toBe('Shield');
   });
 
   it('names frost only on a skill that applies it', () => {

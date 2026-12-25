@@ -81,24 +81,23 @@ describe('Chooser of the Slain', () => {
   });
 });
 
-describe('Shield Bash', () => {
-  it('taunts the enemies next to her and shields her', () => {
-    const r = battle([setup('shieldmaiden', 3, 4, mana)], [setup('t_dummy', 3, 3)]);
-    const maiden = uidOf(r, 'shieldmaiden');
-    const dummy = uidOf(r, 't_dummy', 'enemy');
-    const cast = eventsOf(r, 'abilityCast').find((e) => e.uid === maiden)!;
-    expect(
-      eventsOf(r, 'statusApplied').some(
-        (e) => e.uid === dummy && e.status === 'taunt' && e.tick === cast.tick,
-      ),
-    ).toBe(true);
-    expect(
-      eventsOf(r, 'shield').some((e) => e.target === maiden && e.tick === cast.tick && e.amount > 0),
-    ).toBe(true);
-  });
-});
-
 describe('Winged Descent', () => {
+  it('the Shieldmaiden leaps and shields too, but stuns nobody', () => {
+    const r = battle(
+      [setup('shieldmaiden', 0, 7, mana), setup('t_dummy', 4, 4)],
+      [setup('t_striker', 4, 3, tough), setup('t_striker', 5, 3, tough)],
+    );
+    const maiden = uidOf(r, 'shieldmaiden');
+    const ally = uidOf(r, 't_dummy');
+    const cast = eventsOf(r, 'abilityCast').find((e) => e.uid === maiden && e.targets[0] === ally)!;
+    expect(cast).toBeDefined();
+    expect(
+      eventsOf(r, 'unitMoved').some((e) => e.uid === maiden && e.leap === true && e.tick === cast.tick),
+    ).toBe(true);
+    expect(eventsOf(r, 'shield').some((e) => e.target === ally && e.tick === cast.tick)).toBe(true);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.source === maiden && e.status === 'stun')).toBe(false);
+  });
+
   it('leaps beside the most hurt ally, shields it and stuns the enemies next to it', () => {
     const r = battle(
       [setup('valkyrie', 0, 7, mana), setup('t_dummy', 4, 4)],

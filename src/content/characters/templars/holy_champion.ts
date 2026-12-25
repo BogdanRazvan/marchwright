@@ -64,12 +64,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 6530, // health
+    maxHp: 6150, // health
     armor: 110, // reduces physical damage (basic attacks, bleed)
     magicResist: 65, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
     turnSpeed: 480, // degrees per second (normal)
-    attackDamage: 312, // per basic attack
+    attackDamage: 290, // per basic attack
     attackSpeed: 0.7, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 80, // casts its ability when mana is full (0: no active ability)
@@ -80,7 +80,7 @@ export default defineCharacter({
       id: 'judgement_champion',
       name: 'Judgement',
       description:
-        'Strikes his target for [magic:{0.0.amount.flat} magic damage], plus [magic:{0.0.amount.pct.value}% of the damage] he has taken for allies this fight.',
+        'Hits his target for [magic:{0.0.amount.flat}] plus [magic:{0.0.amount.pct.value}% of the damage] he took for allies, and heals the most hurt ally for [heal:{1.0.amount.pct.value}%] of what he dealt.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -88,9 +88,13 @@ export default defineCharacter({
             {
               type: 'damage',
               damageType: 'magic',
-              amount: { flat: 700, pct: { of: 'absorbed', value: 100 } },
+              amount: { flat: 600, pct: { of: 'absorbed', value: 80 } },
             },
           ],
+        },
+        {
+          target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: false, hurtOnly: true },
+          effects: [{ type: 'heal', amount: { pct: { of: 'previousStepDamage', value: 30 } } }],
         },
       ],
     },
@@ -99,12 +103,25 @@ export default defineCharacter({
       name: "Martyr's Oath",
       role: 'Takes part of every blow aimed at the allies beside him.',
       description:
-        'Takes [shield:{oath.share%} of damage] to non-summoned allies next to him. Once a fight, at {oath.lastStand.atPct%} health, becomes [shield:untouchable for {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of what he took.',
-      oath: {
-        share: 0.4,
-        radius: 1,
-        lastStand: { atPct: 0.3, durationSec: 2, healShare: 0.5 },
-      },
+        'Takes [shield:{oath.share%} of damage] to allies next to him. Once, at {oath.lastStand.atPct%} health: [shield:untouchable for {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of it and Judgement hits all next to him.',
+      oath: { share: 0.4, radius: 1, lastStand: { atPct: 0.3, durationSec: 2, healShare: 0.45 } },
+      triggers: [
+        {
+          trigger: 'onStandEnd',
+          steps: [
+            {
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+              effects: [
+                {
+                  type: 'damage',
+                  damageType: 'magic',
+                  amount: { flat: 450, pct: { of: 'absorbed', value: 60 } },
+                },
+              ],
+            },
+          ],
+        },
+      ],
     },
   },
   upgrade: [],

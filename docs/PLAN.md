@@ -5800,3 +5800,27 @@ seeds 1 to 500: 9.0% > 9.6%. Stars: no step under the floor, no rarity breaks.
 Faction bonus a slot (band 3 to 5.5%): 4.6% at two as before, 5.3% > 5.1% at four, 5.5% > 5.3% at six. Bot runs won, seeds 1 to 500: 9.6% both times.
 Stars: no rarity breaks. The Gold Warden's step was +94%, so it got 205 health after these runs (+100%). The Kaleidoscope, the Speculum and the Mirror Monk
 lost a little health.
+
+## Change: distinct abilities, the single lines (spec 0166 batch 10, 2026-12-25)
+
+- **Shieldmaiden**: Shield Bash is now a Winged Descent without the stun: she leaps to the most hurt ally and shields it. More health, attack and shield to
+  keep her worth her price.
+- **Wolf Rider** (all stars): Pack Hunt no longer adds damage; when an ally hits his target, the wolf bites it too, at most once a second.
+- **Oathsworn**: Judgement heals the most hurt ally from 2 stars; at 3 stars he strikes every enemy next to him when he can be hurt again. Paid for with
+  health, attack and the damage of the Holy Champion's Judgement.
+- **Raider**: a Hew that kills spreads frost from 2 stars; at 3 stars a Hew on a chilled enemy jumps to the next chilled one.
+- **Juggler**: every third knife burns from 2 stars; at 3 stars a knife that kills bounces once more.
+- **Engine**: `damage.torch`, `damage.again`, `breakChill.jumps`, trigger `onStandEnd`, filter `onMyTarget`.
+- **Test**: `tests/distinctAbilities.test.ts` compares every unit's ability data without its numbers and fails on a repeat. It lists the 13 upgrades that
+  still only raise numbers; the other upgrade of each of those lines changes something.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Oathsworn | 0.24 > 0.20 | 0.10 > 0.07 | 0.07 > 0.18 |
+| Shieldmaiden | -0.23 > -0.09 | 0.07 > 0.07 | -0.08 > -0.09 |
+| Raider | -0.04 > -0.06 | -0.04 > -0.03 | -0.14 > -0.10 |
+| Juggler | 0.06 > 0.10 | -0.02 > -0.03 | 0.04 > 0.09 |
+| Wolf Rider | 0.15 > 0.07 | -0.15 > -0.09 | -0.24 > -0.25 |
+
+Faction bonuses all in their bands: Oathbound 4.6 and 4.7%, Frostborn 5.0, 4.2 and 4.5%, Carnival 2.8% > 3.1% and 4.9%, Orcs 3.6 and 4.5%. Bot runs won, seeds
+1 to 500: 9.6% > 9.4%. Stars: no step under the floor in the Oathbound and the Frostborn, no rarity breaks.

@@ -106,3 +106,39 @@ describe('Judgement', () => {
     expect(grown!.amount + grown!.absorbed).toBeGreaterThan(base.amount + base.absorbed);
   });
 });
+
+const still = { bonus: { flat: { moveSpeed: -100 } } };
+
+describe('what each star adds to Judgement (spec 0166)', () => {
+  it('the Paladin heals the most hurt ally for part of what he dealt', () => {
+    const run = (unit: string) => {
+      const r = battle(
+        [setup(unit, 3, 4), setup('t_dummy', 6, 4)],
+        [setup('t_dummy', 3, 3), setup('t_striker', 6, 3, { bonus: { flat: { attackDamage: 300 } } })],
+      );
+      const me = uidOf(r, unit);
+      const ticks = eventsOf(r, 'abilityCast')
+        .filter((e) => e.uid === me)
+        .map((e) => e.tick);
+      return eventsOf(r, 'heal').filter((e) => e.source === me && ticks.includes(e.tick));
+    };
+    expect(run('paladin').length).toBeGreaterThan(0);
+    expect(run('oathsworn')).toEqual([]);
+  });
+
+  it('back from being untouchable, the Holy Champion strikes every enemy next to him', () => {
+    const run = (unit: string) => {
+      const r = battle(
+        [setup(unit, 3, 4, noMana)],
+        [setup('t_striker', 3, 3, deadly), setup('t_dummy', 4, 3, still), setup('t_dummy', 6, 0, still)],
+      );
+      const me = uidOf(r, unit);
+      const end = eventsOf(r, 'statusEnded').find((e) => e.uid === me && e.status === 'untouchable')!;
+      return eventsOf(r, 'damage').filter(
+        (e) => e.source === me && e.tick === end.tick && e.damageType === 'magic',
+      ).length;
+    };
+    expect(run('holy_champion')).toBe(2);
+    expect(run('paladin')).toBe(0);
+  });
+});

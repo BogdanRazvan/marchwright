@@ -192,7 +192,12 @@ export type Effect =
        * Break the ice (Hew, spec 0048): on a chilled target this blow deals `bonusPct`% more, and if it
        * deals damage every chill on the target ends.
        */
-      readonly breakChill?: { readonly bonusPct: Scalar };
+      /** `jumps` (Frostbane, spec 0166): the blow then goes on to the nearest chilled enemy within this many cells, once each. */
+      readonly breakChill?: { readonly bonusPct: Scalar; readonly jumps?: number };
+      /** Every Nth knife the owner throws, skill and passive counted together, also does this (spec 0166, the Knife Juggler). */
+      readonly torch?: { readonly every: number; readonly effect: Effect };
+      /** If this kills, it lands once more on the enemy nearest the victim (spec 0166, the Master of Blades). */
+      readonly again?: true;
       /** Soul Rend (spec 0052): this % more on a target under half health. */
       readonly lowHpBonusPct?: Scalar;
       /** Rook Witch (spec 0115): times this on a target already hexed. */
@@ -736,6 +741,7 @@ export type Trigger =
   | 'onTransform' // the owner just turned into its wolf form (spec 0120)
   | 'onGiftReflect' // a mirror the owner gave sent a skill back (spec 0166): eventTarget its holder, eventSource the caster
   | 'onReflect' // one of the owner's mirrors just sent a skill back (spec 0123); eventSource: the caster
+  | 'onStandEnd' // the owner's last stand is over and it can be hurt again (spec 0166, the Holy Champion)
   | 'onHexBurst' // an enemy hexed by the owner's team burst (spec 0115); the hexer is the source, the enemy the target
   | 'onEggHatch'; // the team's dragon egg just hatched (spec 0122); the dragon is the event target
 
@@ -785,6 +791,8 @@ export interface TriggeredEffect {
    * spends a charge, even the ones that don't fire.
    */
   readonly consumesCharge?: boolean;
+  /** onAllyHit filter: only when an ally, not the owner, hits the enemy the owner is fighting within its own reach (spec 0166). */
+  readonly onMyTarget?: true;
   /** onHexBurst filter: only when the owner put the last stacks on the enemy that burst (spec 0115). */
   readonly mineOnly?: boolean;
   /** onAllyDeath / onEnemyDeath filter: only when the event target is within this many cells of the owner (spec 0116, 0117). */

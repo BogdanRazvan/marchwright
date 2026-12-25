@@ -36,7 +36,7 @@ hurt), Velite (bonus beside an ally), Tinkerer (mana when a summon dies), Bishop
 
 | 1 star unit | Replaces | New version |
 | --- | --- | --- |
-| Shieldmaiden | Shield Bash | Leaps to the most hurt ally and shields it. The 2 star adds the stun it already has. |
+| Shieldmaiden | Shield Bash | Leaps to the most hurt ally and shields it. The 2 star adds the stun it already has. The skill is now called Winged Descent at 1 star too. |
 | Wolf Rider (all stars) | Pack Hunt | When an ally hits the rider's target, the wolf bites it too, at most once a second. |
 | Silvered Sister (all stars) | Twin Light | Links the most hurt ally and a random one for a few seconds: healing either heals both. |
 | Lantern Eater | Swallow Light | For a few seconds, swallows the next enemy skill cast within 2 cells: it does nothing and heals him. |
@@ -160,8 +160,8 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 | Line | 2 star adds | 3 star adds |
 | --- | --- | --- |
 | Oathsworn (Oathbound) | Judgement heals the most hurt ally for part of its damage. | When he returns from being untouchable, Judgement strikes every enemy next to him. |
-| Raider (Frostborn) | A Hew that kills spreads frost to enemies next to the victim. | A Hew on a chilled enemy jumps on to the next chilled enemy, once each. |
-| Juggler (Carnival) | Every third knife is a torch and burns. | A knife that kills bounces once more. |
+| Raider (Frostborn) | A Hew that kills spreads frost to enemies next to the victim. | A Hew on a chilled enemy jumps on to the next chilled enemy within 3 cells, once each. |
+| Juggler (Carnival) | Every third knife is a torch and burns, Stray Knife's counted too. | A knife that kills bounces once more. |
 
 ## How it gets built
 

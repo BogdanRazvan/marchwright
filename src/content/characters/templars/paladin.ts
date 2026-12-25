@@ -64,7 +64,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2840, // health
+    maxHp: 2740, // health
     armor: 80, // reduces physical damage (basic attacks, bleed)
     magicResist: 45, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
@@ -80,7 +80,7 @@ export default defineCharacter({
       id: 'judgement_paladin',
       name: 'Judgement',
       description:
-        'Strikes his target for [magic:{0.0.amount.flat} magic damage], plus [magic:{0.0.amount.pct.value}% of the damage] he has taken for allies this fight.',
+        'Hits his target for [magic:{0.0.amount.flat}] plus [magic:{0.0.amount.pct.value}% of the damage] he took for allies, and heals the most hurt ally for [heal:{1.0.amount.pct.value}%] of what he dealt.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -92,6 +92,10 @@ export default defineCharacter({
             },
           ],
         },
+        {
+          target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: false, hurtOnly: true },
+          effects: [{ type: 'heal', amount: { pct: { of: 'previousStepDamage', value: 35 } } }],
+        },
       ],
     },
     passive: {
@@ -100,11 +104,7 @@ export default defineCharacter({
       role: 'Takes part of every blow aimed at the allies beside him.',
       description:
         'Takes [shield:{oath.share%} of damage] to non-summoned allies next to him. Once a fight, at {oath.lastStand.atPct%} health, becomes [shield:untouchable for {oath.lastStand.durationSec}s], then [heal:heals them {oath.lastStand.healShare%}] of what he took.',
-      oath: {
-        share: 0.3,
-        radius: 1,
-        lastStand: { atPct: 0.3, durationSec: 2, healShare: 0.4 },
-      },
+      oath: { share: 0.3, radius: 1, lastStand: { atPct: 0.3, durationSec: 2, healShare: 0.4 } },
     },
   },
   upgrade: ['holy_champion'],

@@ -205,7 +205,6 @@ export const SIGNS: Readonly<Record<string, Sign>> = {
   rune_carver_runes: RUNES,
   runemaster_runes: RUNES,
   galdr_elder_runes: RUNES,
-  shield_bash: { color: '#5c7290', prop: null, mark: 'enso' },
   winged_descent: { color: '#c9a640', prop: 'feather', mark: 'crack' },
   hew: { color: '#3d6f9a', prop: null, mark: 'slash' },
   blizzard: { color: '#4aa6dc', prop: null, mark: 'frost' },

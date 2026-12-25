@@ -75,3 +75,52 @@ describe('Hew', () => {
     expect(hew.amount).toBe(90);
   });
 });
+
+describe('what each star adds to Hew (spec 0166)', () => {
+  const frosts = (r: ReturnType<typeof battle>, by: string) =>
+    eventsOf(r, 'statusApplied').filter((e) => e.status === 'frost' && e.source === uidOf(r, by));
+  const mute = { bonus: { flat: { moveSpeed: -100, attackDamage: -100000 } } };
+
+  it("a kill puts frost on the enemies next to the Reaver's victim", () => {
+    const run = (unit: string) =>
+      battle([setup(unit, 3, 4, mana)], [setup('t_frail', 3, 3, mute), setup('t_dummy', 4, 2, still)]);
+    const r = run('reaver');
+    const dead = eventsOf(r, 'unitDied').find((e) => e.uid === uidOf(r, 't_frail', 'enemy'))!;
+    expect(
+      frosts(r, 'reaver').some((e) => e.tick === dead.tick && e.uid === uidOf(r, 't_dummy', 'enemy')),
+    ).toBe(true);
+    const plain = run('raider');
+    const fell = eventsOf(plain, 'unitDied').find((e) => e.uid === uidOf(plain, 't_frail', 'enemy'))!;
+    expect(frosts(plain, 'raider').some((e) => e.tick === fell.tick)).toBe(false);
+  });
+
+  it("the Frostbane's blow jumps from a chilled enemy to the next, once each", () => {
+    // Raiders beside him keep both enemies chilled.
+    const run = (unit: string) =>
+      battle(
+        [
+          setup(unit, 3, 4),
+          setup('raider', 2, 4, noMana),
+          setup('raider', 5, 4, noMana),
+          setup('raider', 6, 4, noMana),
+        ],
+        [setup('t_dummy', 3, 3, still), setup('t_dummy', 5, 3, still)],
+      );
+    const most = (r: ReturnType<typeof battle>, unit: string) => {
+      const me = uidOf(r, unit);
+      return Math.max(
+        ...eventsOf(r, 'abilityCast')
+          .filter((c) => c.uid === me)
+          .map((c) => {
+            const hit = eventsOf(r, 'damage').filter(
+              (e) => e.source === me && e.cause === 'ability' && e.tick === c.tick,
+            );
+            expect(new Set(hit.map((e) => e.target)).size).toBe(hit.length);
+            return hit.length;
+          }),
+      );
+    };
+    expect(most(run('frostbane'), 'frostbane')).toBe(2);
+    expect(most(run('reaver'), 'reaver')).toBe(1);
+  });
+});

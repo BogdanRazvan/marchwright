@@ -60,12 +60,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 961, // health
+    maxHp: 1080, // health
     armor: 35, // reduces physical damage (basic attacks, bleed)
     magicResist: 30, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
     turnSpeed: 624, // degrees per second (fast)
-    attackDamage: 49, // per basic attack
+    attackDamage: 52, // per basic attack
     attackSpeed: 0.75, // attacks per second
     range: 1, // 1 = melee, else how many cells away it can attack
     maxMana: 70, // casts its ability when mana is full (0: no active ability)
@@ -73,18 +73,21 @@ export default defineCharacter({
   },
   abilities: {
     cast: {
-      id: 'shield_bash',
-      name: 'Shield Bash',
+      id: 'winged_descent_maiden',
+      name: 'Winged Descent',
       description:
-        '[stun:Taunts] enemies next to her for [time:{0.0}s] and gains a [shield:shield of {1.0}] for [time:{1.0.durationSec}s].',
+        'Leaps to the most hurt ally and gives it a [shield:shield of {0.1}] for [time:{0.1.durationSec}s]. With nobody hurt, she shields herself.',
       steps: [
         {
-          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
-          effects: [{ type: 'taunt', durationSec: 2 }],
-        },
-        {
-          target: { kind: 'self' },
-          effects: [{ type: 'shield', amount: { flat: 350 }, durationSec: 4 }],
+          target: {
+            kind: 'lowest',
+            team: 'allies',
+            by: 'hpPct',
+            includeSelf: false,
+            hurtOnly: true,
+            fallbackSelf: true,
+          },
+          effects: [{ type: 'leap' }, { type: 'shield', amount: { flat: 540 }, durationSec: 4 }],
         },
       ],
     },

@@ -124,14 +124,26 @@ describe('the Wolf Rider line', () => {
     );
   });
 
-  it('Pack Hunt: more damage on an enemy an ally already holds', () => {
-    const hit = (r: BattleResult) =>
-      eventsOf(r, 'damage').find((e) => e.source === uidOf(r, 'wolf_rider') && e.cause === 'attack')!.amount;
+  it('Pack Hunt: his wolf bites what an ally hits, only on his own target and at most once a second', () => {
     const q = { bonus: { flat: { moveSpeed: -100, maxMana: 100000 } } };
-    const alone = fight([setup('wolf_rider', 3, 3, q)], [dummy(3, 2)]);
-    const held = fight([setup('wolf_rider', 3, 3, q), setup('t_archer', 4, 3, still)], [dummy(3, 2)]);
-    const v = ctx.content.db.units.wolf_rider!.passive!.stats!.flat!.vsEngagedPct!;
-    expect(hit(held) / hit(alone)).toBeCloseTo(1 + v / 100, 1);
+    const bites = (r: BattleResult) =>
+      eventsOf(r, 'damage').filter((e) => e.source === uidOf(r, 'wolf_rider') && e.cause === 'trait');
+    const pack = fight([setup('wolf_rider', 3, 3, q), setup('t_archer', 4, 3, still)], [dummy(3, 2)]);
+    const got = bites(pack);
+    expect(got.length).toBeGreaterThan(2);
+    const second = ctx.config.battle.ticksPerSecond;
+    for (let i = 1; i < got.length; i++)
+      expect(got[i]!.tick - got[i - 1]!.tick).toBeGreaterThanOrEqual(second);
+    const archer = uidOf(pack, 't_archer');
+    for (const b of got)
+      expect(eventsOf(pack, 'damage').some((e) => e.source === archer && e.tick === b.tick)).toBe(true);
+    // His own hits don't call the wolf, nor do an ally's on somebody else.
+    expect(bites(fight([setup('wolf_rider', 3, 3, q)], [dummy(3, 2)]))).toEqual([]);
+    const apart = fight(
+      [setup('wolf_rider', 0, 4, q), setup('t_archer', 7, 4, still)],
+      [dummy(0, 3), dummy(7, 3)],
+    );
+    expect(bites(apart)).toEqual([]);
   });
 
   it('the Wolf Lord howls: every orc gains rage', () => {

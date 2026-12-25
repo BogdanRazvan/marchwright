@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'hew_frostbane',
       name: 'Hew',
       description:
-        'Strikes his target for [dmg:{0.0} damage]. If it is [frost:chilled ({ailment.frost.chilledAt}+ frost stacks)], he deals [dmg:{0.0.breakChill.bonusPct}% more damage] and removes its frost.',
+        'Strikes for [dmg:{0.0}]. A [frost:chilled] target takes [dmg:{0.0.breakChill.bonusPct}% more], loses its frost, and the blow jumps to the next one. A kill puts [frost:{1.0.stacks} frost] on enemies by it.',
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -88,9 +88,14 @@ export default defineCharacter({
               type: 'damage',
               damageType: 'physical',
               amount: { flat: 340 },
-              breakChill: { bonusPct: 100 },
+              breakChill: { bonusPct: 100, jumps: 3 },
             },
           ],
+        },
+        {
+          target: { kind: 'area', center: 'previous', radius: 1, team: 'enemies' },
+          needs: { kill: true },
+          effects: [{ type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 3 }],
         },
       ],
     },

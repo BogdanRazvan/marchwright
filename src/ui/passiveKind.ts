@@ -49,6 +49,7 @@ const TRIGGER_MOMENT: Readonly<Record<Trigger, Moment>> = {
   onTransform: { kind: 'moon', label: 'on turning' },
   onCannonFire: { kind: 'fire', label: 'cannon fires' },
   onHexBurst: { kind: 'cast', label: 'hex bursts' },
+  onStandEnd: { kind: 'wounded', label: 'last stand ends' },
   onEggHatch: { kind: 'fire', label: 'egg hatches' },
 };
 
@@ -70,7 +71,7 @@ const STAT_MOMENT: readonly (readonly [keyof NonNullable<StatMods['flat']>, Mome
 
 /** The moments a passive acts on, in the order its data lists them; `always` when nothing sets it off. */
 export function passiveMoments(p: PassiveDef): readonly Moment[] {
-  const out: Moment[] = [];
+  const out: Moment[] = p.oath ? [{ kind: 'guard', label: 'guards allies' }] : [];
   for (const t of p.triggers ?? []) {
     const m = TRIGGER_MOMENT[t.trigger];
     if (!out.includes(m)) out.push(m);
@@ -80,7 +81,6 @@ export function passiveMoments(p: PassiveDef): readonly Moment[] {
     if (p.eject || p.reassemble) out.push(TRIGGER_MOMENT.onDeath);
     else if (p.catches !== undefined) out.push(TRIGGER_MOMENT.onAllyDeath);
     else if (p.graveRobber) out.push({ kind: 'death', label: 'near deaths' });
-    else if (p.oath) out.push({ kind: 'guard', label: 'guards allies' });
     else if (p.onShieldBreak) out.push({ kind: 'guard', label: 'shield breaks' });
     else if (p.hoard) out.push(TRIGGER_MOMENT.onEggHatch);
     else if (p.wolf) out.push(TRIGGER_MOMENT.onTransform);

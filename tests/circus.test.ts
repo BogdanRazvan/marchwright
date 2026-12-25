@@ -55,11 +55,15 @@ describe('the Carnival trait', () => {
 
   it('a lone performer gets no applause', () => {
     const r = fight([critter()], [dummy(3, 4)]);
-    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'applause' || e.status === 'encore')).toBe(false);
+    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'applause' || e.status === 'encore')).toBe(
+      false,
+    );
   });
 
   it('a dodge counts', () => {
-    const acro = setup('acrobat', 3, 3, { bonus: { flat: { moveSpeed: -100, dodgeChance: 1, maxMana: 100000 } } });
+    const acro = setup('acrobat', 3, 3, {
+      bonus: { flat: { moveSpeed: -100, dodgeChance: 1, maxMana: 100000 } },
+    });
     const r = fight([acro, setup('strongman', 7, 7, quiet)], [setup('t_striker', 3, 2, still)]);
     const a = uidOf(r, 'acrobat');
     expect(eventsOf(r, 'dodge').filter((e) => e.uid === a).length).toBeGreaterThan(0);
@@ -105,7 +109,9 @@ describe('the Juggler line', () => {
     const cast = casts(r, 'master_of_blades')[0]!;
     const hit = new Set(
       eventsOf(r, 'damage')
-        .filter((e) => e.source === uidOf(r, 'master_of_blades') && e.cause === 'ability' && e.tick === cast.tick)
+        .filter(
+          (e) => e.source === uidOf(r, 'master_of_blades') && e.cause === 'ability' && e.tick === cast.tick,
+        )
         .map((e) => e.target),
     );
     expect(hit.size).toBe(4);
@@ -134,9 +140,9 @@ describe('the Strongman line', () => {
 
   it('Look at Me!: taunts the enemies next to him', () => {
     const r = fight([setup('strongman', 3, 5, quiet)], [setup('t_striker', 3, 4, still)]);
-    expect(eventsOf(r, 'statusApplied').some((e) => e.status === 'taunt' && e.source === uidOf(r, 'strongman'))).toBe(
-      true,
-    );
+    expect(
+      eventsOf(r, 'statusApplied').some((e) => e.status === 'taunt' && e.source === uidOf(r, 'strongman')),
+    ).toBe(true);
   });
 
   it('Iron Strongman: the throw shields him', () => {
@@ -147,7 +153,11 @@ describe('the Strongman line', () => {
 
   it('Titan of the Ring: throws every enemy next to him', () => {
     const r = fight([setup('titan_of_the_ring', 3, 5, ready)], [loose(2, 4), loose(4, 4), loose(3, 4)]);
-    const thrown = new Set(eventsOf(r, 'unitMoved').filter((e) => e.forced).map((e) => e.uid));
+    const thrown = new Set(
+      eventsOf(r, 'unitMoved')
+        .filter((e) => e.forced)
+        .map((e) => e.uid),
+    );
     expect(thrown.size).toBe(3);
   });
 });
@@ -161,7 +171,9 @@ describe('the Acrobat line', () => {
   });
 
   it('Riposte: a dodge strikes the attacker back at once', () => {
-    const acro = setup('acrobat', 3, 3, { bonus: { flat: { moveSpeed: -100, dodgeChance: 1, maxMana: 100000 } } });
+    const acro = setup('acrobat', 3, 3, {
+      bonus: { flat: { moveSpeed: -100, dodgeChance: 1, maxMana: 100000 } },
+    });
     const r = fight([acro], [setup('t_striker', 3, 2, still)]);
     const me = uidOf(r, 'acrobat');
     const dodge = eventsOf(r, 'dodge').find((e) => e.uid === me)!;
@@ -169,7 +181,10 @@ describe('the Acrobat line', () => {
   });
 
   it('Flying Star: flips on to two more enemies and stuns each', () => {
-    const r = fight([setup('flying_star', 3, 6, ready)], [dummy(3, 5), dummy(0, 0), dummy(1, 2), dummy(6, 1)]);
+    const r = fight(
+      [setup('flying_star', 3, 6, ready)],
+      [dummy(3, 5), dummy(0, 0), dummy(1, 2), dummy(6, 1)],
+    );
     const me = uidOf(r, 'flying_star');
     const stunned = new Set(
       eventsOf(r, 'statusApplied')
@@ -240,10 +255,7 @@ describe('the Ringmaster line', () => {
   });
 
   it('Encore: every third skill his side casts gives the caster mana back', () => {
-    const r = fight(
-      [setup('ringmaster', 3, 7, quiet), setup('t_caster', 3, 5, still)],
-      [dummy(3, 4)],
-    );
+    const r = fight([setup('ringmaster', 3, 7, quiet), setup('t_caster', 3, 5, still)], [dummy(3, 4)]);
     const caster = uidOf(r, 't_caster');
     const castTicks = eventsOf(r, 'abilityCast')
       .filter((e) => e.uid === caster)
@@ -255,7 +267,11 @@ describe('the Ringmaster line', () => {
 
   it('Grand Ringmaster: his fighters around the newcomer get a shield', () => {
     const r = fight(
-      [setup('grand_ringmaster', 3, 7, ready), setup('strongman', 3, 4, quiet), setup('juggler', 2, 5, quiet)],
+      [
+        setup('grand_ringmaster', 3, 7, ready),
+        setup('strongman', 3, 4, quiet),
+        setup('juggler', 2, 5, quiet),
+      ],
       [setup('t_striker', 3, 3, still), setup('t_archer', 6, 0, still)],
     );
     const j = uidOf(r, 'juggler');
@@ -270,7 +286,43 @@ describe('the Ringmaster line', () => {
     const striker = uidOf(r, 't_striker', 'enemy');
     const cast = casts(r, 'master_of_ceremonies')[0]!;
     expect(
-      eventsOf(r, 'statusApplied').some((e) => e.uid === striker && e.status === 'stun' && e.tick === cast.tick),
+      eventsOf(r, 'statusApplied').some(
+        (e) => e.uid === striker && e.status === 'stun' && e.tick === cast.tick,
+      ),
     ).toBe(true);
+  });
+});
+
+describe('what each star adds to the knives (spec 0166)', () => {
+  const sure = { bonus: { flat: { moveSpeed: -100, startingMana: 1000, attackDamage: 1000 } } };
+
+  it("every third of the Knife Juggler's knives burns", () => {
+    const burnt = (unit: string) => {
+      const r = fight([setup(unit, 3, 6, ready)], [dummy(3, 3), dummy(4, 2), dummy(2, 2)]);
+      const me = uidOf(r, unit);
+      const at = casts(r, unit)[0]!.tick;
+      return eventsOf(r, 'statusApplied').filter(
+        (e) => e.source === me && e.status === 'fire' && e.tick === at,
+      ).length;
+    };
+    // Three knives a cast at 2 stars: one of them is the torch.
+    expect(burnt('knife_juggler')).toBe(1);
+    expect(burnt('juggler')).toBe(0);
+  });
+
+  it("a knife of the Master of Blades' that kills bounces once more", () => {
+    const struck = (unit: string) => {
+      const r = fight(
+        [setup(unit, 3, 6, sure)],
+        [setup('t_frail', 3, 3), dummy(4, 2), dummy(2, 2), dummy(5, 3), dummy(0, 0)],
+      );
+      const me = uidOf(r, unit);
+      const at = casts(r, unit)[0]!.tick;
+      return eventsOf(r, 'damage').filter((e) => e.source === me && e.cause === 'ability' && e.tick === at)
+        .length;
+    };
+    // The target and three bounces, and one more for the kill; the Knife Juggler has two bounces and no more.
+    expect(struck('master_of_blades')).toBe(5);
+    expect(struck('knife_juggler')).toBe(3);
   });
 });
