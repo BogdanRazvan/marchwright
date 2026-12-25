@@ -103,44 +103,18 @@ export default defineCharacter({
         'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. Vines crush enemies next to him for [dmg:{1.0}] and root them for [time:{1.1.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 15,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 15 } }, durationSec: 4 }],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 115,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 115 } },
               damageType: 'physical',
             },
-            {
-              type: 'root',
-              durationSec: 1.2,
-            },
+            { type: 'root', durationSec: 1.2 },
           ],
         },
       ],
@@ -157,33 +131,14 @@ export default defineCharacter({
           intervalSec: 2,
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 1,
-                team: 'enemies',
-              },
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
               effects: [
                 {
                   type: 'damage',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 26,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 26 } },
                   damageType: 'physical',
                 },
-                {
-                  type: 'ailment',
-                  element: 'bleed',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 4,
-                    },
-                  },
-                },
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 4 } } },
               ],
             },
           ],

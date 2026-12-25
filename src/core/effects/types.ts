@@ -20,6 +20,7 @@ export type AmountSource =
   | 'targetMaxHp'
   | 'eventDamage' // damage dealt (onAttackHit/onAbilityHit) or taken (onDamaged)
   | 'previousStepDamage' // total damage dealt by the previous step
+  | 'stored' // what the owner's thorns have stored since its last release (spec 0166, the Bramble Imp)
   | 'absorbed'; // what the owner took for allies through Martyr's Oath this fight (spec 0046)
 
 export interface Amount {
@@ -110,6 +111,8 @@ export type TargetSelector =
     }
   /** Units within `radius` of the owner, or of an ally of the owner that carries `status` (spec 0166, the Ash Sovereign). */
   | { readonly kind: 'around'; readonly team: TeamRel; readonly status: StatusId; readonly radius: number }
+  /** The enemy with the most of this ailment left to deal (spec 0166, the Thorn Stalker); none has any: the current target. */
+  | { readonly kind: 'mostAilment'; readonly element: AilmentElement }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
   /** The unit with the most mana (spec 0122); ties go to the nearest, then the lowest uid. */
@@ -187,6 +190,41 @@ export type Effect =
        * target; none, no damage.
        */
       readonly perPackmate?: boolean;
+      /** What this deals is added to the owner's store (spec 0166, the Bramble Imp's thorns). */
+      readonly store?: true;
+    }
+  /** The owner's store is emptied (spec 0166): after a release. */
+  | { readonly type: 'emptyStore' }
+  /**
+   * Tear out an ailment (spec 0166, the Bramble Stalker): all the damage it still had to deal lands now, at once,
+   * and the ailment ends. The owner heals `healPct`% of it.
+   */
+  | { readonly type: 'detonate'; readonly element: AilmentElement; readonly healPct?: Scalar }
+  /**
+   * A tie (spec 0166, the Bramble Archer): the target and the enemy nearest it are bound for `durationSec`. Each
+   * cell one of them moves away from the other, `effects` land on both. A new tie replaces the owner's old one.
+   */
+  | {
+      readonly type: 'tie';
+      readonly durationSec: Scalar;
+      readonly effects: readonly Effect[];
+      /** An enemy that steps between two of them is bound in, and takes `effects`. */
+      readonly catches?: true;
+      /** When one dies, the others are dragged to where it fell and bound to the enemy nearest them. */
+      readonly drags?: true;
+    }
+  /**
+   * Ground that hurts (spec 0166): every enemy of the owner within `radius` of the target's cell takes `effects`
+   * now and then each `everySec`, `pulses` times in all, even if the owner has died. `follows`: it moves with the
+   * target while that lives, and stays where it fell.
+   */
+  | {
+      readonly type: 'zone';
+      readonly radius: number;
+      readonly pulses: Scalar;
+      readonly everySec: number;
+      readonly effects: readonly Effect[];
+      readonly follows?: true;
     }
   | {
       readonly type: 'heal';
@@ -367,7 +405,8 @@ export type Effect =
    * first one taken (the Harpooner's harpoon, spec 0039). A bleeding target bleeds for each cell.
    * `over` (Death Grip, spec 0135): past whoever is in the way, onto the free cell next to the owner nearest to it.
    */
-  | { readonly type: 'pull'; readonly cells: Scalar; readonly over?: boolean }
+  /** `toTarget` (spec 0166, the Mother of Brambles): toward the owner's current target instead. */
+  | { readonly type: 'pull'; readonly cells: Scalar; readonly over?: boolean; readonly toTarget?: true }
   /**
    * Carve `count` runes on the free cells nearest the target, the side facing the owner first (the
    * Rune Carver, spec 0040). An enemy that steps onto one (on foot, pushed or dragged across) takes
@@ -445,7 +484,12 @@ export type Effect =
    */
   | { readonly type: 'drainMana'; readonly amount: Scalar; readonly feed?: boolean }
   /** Entangle: the target cannot move (it can still attack and cast). */
-  | { readonly type: 'root'; readonly durationSec: Scalar }
+  /** `leaves` (spec 0166): when the root ends, this trap is left on the cell the target stands on. */
+  | {
+      readonly type: 'root';
+      readonly durationSec: Scalar;
+      readonly leaves?: Extract<Effect, { type: 'rune' }>;
+    }
   /** Enemies cannot pick the target until it expires or the target lands a basic attack. */
   | { readonly type: 'stealth'; readonly durationSec: Scalar }
   /** The first hit that would kill the target leaves it at 1 health instead (once). */
@@ -521,6 +565,7 @@ export type Trigger =
   | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
   | 'onTeamCast' // the owner or an ally cast its skill (spec 0112, Aftershock)
   | 'onCannonFire' // the team's faction cannon fired (spec 0112)
+  | 'onAllyHit' // the owner or an ally landed a basic attack (spec 0166): eventSource the ally, eventTarget the enemy
   | 'onAllyAttacked' // an ally (not the owner) was hit by an enemy's basic attack
   | 'onBlock' // one of the owner's blocks stopped a basic attack (spec 0114); the attacker is the event source
   | 'onTransform' // the owner just turned into its wolf form (spec 0120)
@@ -562,7 +607,7 @@ export interface TriggeredEffect {
   readonly minDistance?: number;
   /**
    * onAttack / onAttackHit / onAbilityHit / onEnemyDeath / onAllyDeath filter: only when the event target carries this status or
-   * damage over time (e.g. 'frost'). Spec 0033; no unit uses it since the raider line left.
+   * damage over time (e.g. 'frost'), or is rooted ('root'). Spec 0033, 0166.
    */
   readonly targetHas?: StatusId;
   /** Seconds before it can fire again. */
@@ -582,6 +627,10 @@ export interface TriggeredEffect {
   readonly form?: 'human' | 'wolf';
   /** Fires only while the owner does not carry this status (spec 0120, Unnatural Vigor). */
   readonly selfLacks?: StatusId;
+  /** Fires only while the owner carries this status (spec 0166, the Thicket). */
+  readonly selfHas?: StatusId;
   /** onAllyAttacked filter: only when the ally hit is the team's dragon egg (spec 0122). */
   readonly allyEgg?: boolean;
+  /** onAllyAttacked filter: only when the ally hit is of this faction (spec 0166). */
+  readonly allyFaction?: string;
 }

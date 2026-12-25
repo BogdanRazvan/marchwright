@@ -102,34 +102,10 @@ export default defineCharacter({
         'Thorns burst over his target and enemies next to it for [magic:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 110,
-                },
-              },
-              damageType: 'magic',
-            },
-            {
-              type: 'ailment',
-              element: 'bleed',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 10,
-                },
-              },
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 110 } }, damageType: 'magic' },
+            { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 10 } } },
           ],
         },
       ],
@@ -146,20 +122,8 @@ export default defineCharacter({
           within: 2,
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'heal',
-                  amount: {
-                    pct: {
-                      of: 'selfMaxHp',
-                      value: 8,
-                    },
-                  },
-                },
-              ],
+              target: { kind: 'self' },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 8 } } }],
             },
           ],
         },

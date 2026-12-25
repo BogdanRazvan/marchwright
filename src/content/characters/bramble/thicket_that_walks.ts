@@ -103,44 +103,21 @@ export default defineCharacter({
         'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. Vines crush enemies next to him for [dmg:{1.0}] and root them for [time:{1.1.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'self' },
           effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 27,
-                },
-              },
-              durationSec: 4,
-            },
+            { type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 26 } }, durationSec: 4 },
+            { type: 'buff', buff: { id: 'wide_thicket', stacking: 'ignore' } },
           ],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 180 } },
               damageType: 'physical',
             },
-            {
-              type: 'root',
-              durationSec: 1.6,
-            },
+            { type: 'root', durationSec: 1.6 },
           ],
         },
       ],
@@ -150,39 +127,63 @@ export default defineCharacter({
       name: 'The Thicket',
       role: 'The hedge bites whatever walks close.',
       description:
-        'Every [time:{0.intervalSec}s] enemies next to him take [dmg:{0.0.0}] and [bleed:{0.0.1.perSec}] for [time:{0.0.1.durationSec}s].',
+        'Every [time:{0.intervalSec}s] enemies next to him ({1.steps.0.target.radius} cells once he has cast) take [dmg:{0.0.0}] and [bleed:{0.0.1.perSec}] for [time:{0.0.1.durationSec}s]. It bites {2.0.0} more times after his death.',
       triggers: [
         {
           trigger: 'onInterval',
           intervalSec: 2,
+          selfLacks: 'wide_thicket',
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 1,
-                team: 'enemies',
-              },
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
               effects: [
                 {
                   type: 'damage',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 48,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 38 } },
                   damageType: 'physical',
                 },
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 6 } } },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onInterval',
+          intervalSec: 2,
+          selfHas: 'wide_thicket',
+          steps: [
+            {
+              target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
+              effects: [
                 {
-                  type: 'ailment',
-                  element: 'bleed',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 8,
+                  type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 38 } },
+                  damageType: 'physical',
+                },
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 6 } } },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onDeath',
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [
+                {
+                  type: 'zone',
+                  radius: 2,
+                  pulses: 4,
+                  everySec: 2,
+                  effects: [
+                    {
+                      type: 'damage',
+                      amount: { pct: { of: 'selfAttackDamage', value: 38 } },
+                      damageType: 'physical',
                     },
-                  },
+                    { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 6 } } },
+                  ],
                 },
               ],
             },

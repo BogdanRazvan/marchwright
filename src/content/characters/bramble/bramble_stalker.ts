@@ -94,36 +94,20 @@ export default defineCharacter({
       id: 'bramble_rending_cut',
       name: 'Rending Cut',
       description:
-        'Cuts her target for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health, and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
+        'Cuts her target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. All bleed on it bursts and [heal:heals her {1.0}%] of it.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 165,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 143 } },
               damageType: 'physical',
-              lowHpBonusPct: 25,
             },
-            {
-              type: 'ailment',
-              element: 'bleed',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 18,
-                },
-              },
-            },
+            { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 18 } } },
           ],
         },
+        { target: { kind: 'previous' }, effects: [{ type: 'detonate', element: 'bleed', healPct: 40 }] },
       ],
     },
     passive: {
@@ -132,11 +116,7 @@ export default defineCharacter({
       role: 'Drinks the sap of what she cuts.',
       description:
         'Her basic attacks [heal:heal her for {stats.flat.lifeSteal}%] of the damage they deal, or twice that if the target is below half health.',
-      stats: {
-        flat: {
-          lifeSteal: 10,
-        },
-      },
+      stats: { flat: { lifeSteal: 10 } },
     },
   },
   upgrade: ['thorn_stalker'],

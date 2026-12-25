@@ -293,6 +293,15 @@ export type BattleEvent =
       readonly cells: readonly Cell[];
       readonly slam: boolean;
     }
+  /** Ground that hurts pulsed (spec 0166); it pulses again at `untilTick`, or this was its last when that is now. */
+  | {
+      readonly type: 'zonePulsed';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly cell: Cell;
+      readonly radius: number;
+      readonly untilTick: number;
+    }
   /** A rune carved on a cell (spec 0040). */
   | {
       readonly type: 'runePlaced';

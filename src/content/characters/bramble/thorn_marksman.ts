@@ -93,34 +93,26 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'bramble_barbed_shot_3',
-      name: 'Barbed Shot',
+      name: 'Barbed Tie',
       description:
-        'Shoots her target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. Moving targets bleed {ailment.bleed.movingMult} times as much.',
+        'Shoots her target for [dmg:{0.1}] and ties it to the nearest enemy for [time:{0.0.durationSec}s]. Each cell they move apart, both take [bleed:{0.0.effects.0.perSec}] for [time:{0.0.effects.0.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 190,
-                },
-              },
-              damageType: 'physical',
+              type: 'tie',
+              durationSec: 5,
+              effects: [
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 20 } } },
+              ],
+              catches: true,
+              drags: true,
             },
             {
-              type: 'ailment',
-              element: 'bleed',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 20,
-                },
-              },
+              type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 185 } },
+              damageType: 'physical',
             },
           ],
         },
@@ -131,26 +123,15 @@ export default defineCharacter({
       name: 'Thorned Tips',
       role: 'Every arrow opens a small wound.',
       description:
-        'Her basic attacks add [bleed:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. Moving targets bleed {ailment.bleed.movingMult} times as much.',
+        'Her basic attacks add [bleed:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. Enemies between tied ones join. If one dies, the rest are dragged there and tied anew.',
       triggers: [
         {
           trigger: 'onAttackHit',
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
+              target: { kind: 'eventTarget' },
               effects: [
-                {
-                  type: 'ailment',
-                  element: 'bleed',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 12,
-                    },
-                  },
-                },
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 12 } } },
               ],
             },
           ],

@@ -99,35 +99,23 @@ export default defineCharacter({
       id: 'bramble_rending_cut_3',
       name: 'Rending Cut',
       description:
-        'Cuts her target for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health, and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
+        'Leaps to the most bleeding enemy and deals [dmg:{1.0}] and [bleed:{1.1.perSec}] for [time:{1.1.durationSec}s]. All bleed on and by it bursts and [heal:heals her {2.0}%] of it.',
       steps: [
+        { target: { kind: 'mostAilment', element: 'bleed' }, effects: [{ type: 'leap' }] },
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'previous' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 265,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 215 } },
               damageType: 'physical',
-              lowHpBonusPct: 25,
             },
-            {
-              type: 'ailment',
-              element: 'bleed',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 30,
-                },
-              },
-            },
+            { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 30 } } },
           ],
+        },
+        {
+          target: { kind: 'area', center: 'previous', radius: 1, team: 'enemies' },
+          effects: [{ type: 'detonate', element: 'bleed', healPct: 40 }],
         },
       ],
     },
@@ -137,11 +125,7 @@ export default defineCharacter({
       role: 'Drinks the sap of what she cuts.',
       description:
         'Her basic attacks [heal:heal her for {stats.flat.lifeSteal}%] of the damage they deal, or twice that if the target is below half health.',
-      stats: {
-        flat: {
-          lifeSteal: 17,
-        },
-      },
+      stats: { flat: { lifeSteal: 17 } },
     },
   },
   upgrade: [],

@@ -35,6 +35,7 @@ const SOURCE_LABEL: Record<AmountSource, string> = {
   selfMaxMana: 'max mana',
   targetMaxHp: "the target's max HP",
   absorbed: 'damage taken for allies',
+  stored: 'the stored damage',
   eventDamage: 'damage dealt',
   previousStepDamage: 'damage dealt',
 };
@@ -104,6 +105,10 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'root':
     case 'stealth':
       return round1(atLevel(e.durationSec, o.level));
+    case 'zone':
+      return round1(atLevel(e.pulses, o.level));
+    case 'detonate':
+      return e.healPct !== undefined ? round1(atLevel(e.healPct, o.level)) : '';
     case 'summon':
     case 'chainLeap':
     case 'rune':
@@ -131,6 +136,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'offering':
     case 'sandWall':
     case 'swallow':
+    case 'tie':
       return round1(atLevel(e.durationSec, o.level));
     case 'dash':
     case 'leap':
@@ -154,6 +160,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'rewrite':
     case 'drainMana':
     case 'rouse':
+    case 'emptyStore':
       return '';
     case 'sleep':
       return round1(atLevel(e.durationSec, o.level));

@@ -97,37 +97,23 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'bramble_thorn_lash_2',
-      name: 'Thorn Lash',
+      name: 'Thorn Burst',
       description:
-        'Lashes his target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. Moving targets bleed {ailment.bleed.movingMult} times as much.',
+        'Bursts on enemies next to him for [dmg:{0.0}] plus [dmg:{0.1.amount.pct.value}%] of what his thorns dealt since his last cast, and roots them for [time:{0.2.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 170,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 95 } },
               damageType: 'physical',
             },
-            {
-              type: 'ailment',
-              element: 'bleed',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 15,
-                },
-              },
-            },
+            { type: 'damage', amount: { pct: { of: 'stored', value: 100 } }, damageType: 'physical' },
+            { type: 'root', durationSec: 1 },
           ],
         },
+        { target: { kind: 'self' }, effects: [{ type: 'emptyStore' }] },
       ],
     },
     passive: {
@@ -142,19 +128,13 @@ export default defineCharacter({
           damageFrom: 'attack',
           steps: [
             {
-              target: {
-                kind: 'eventSource',
-              },
+              target: { kind: 'eventSource' },
               effects: [
                 {
                   type: 'damage',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 27,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 27 } },
                   damageType: 'physical',
+                  store: true,
                 },
               ],
             },

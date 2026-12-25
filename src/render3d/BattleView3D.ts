@@ -293,6 +293,9 @@ const easeOut = (u: number): number => 1 - (1 - u) ** 3;
 const easeIn = (u: number): number => u ** 2.2;
 const recoverCurve = (v: number): number => 1 - (1 - v) ** 2.2;
 
+/** The Bramble Pact's briars, thorn traps and thickets (spec 0166). */
+const BRIAR_COLOR = '#7f9a4e';
+
 /** Crowd control, damage over time and stealth; anything else a unit puts on itself is a buff. */
 const CONTROL_STATUSES = new Set([
   'stun',
@@ -302,8 +305,9 @@ const CONTROL_STATUSES = new Set([
   'unlit_candle',
   'unlit_smoke',
   'unlit_cut_off',
-  // On a Lich's soul chain (spec 0137).
+  // On a Lich's soul chain (spec 0137), or bound by a Bramble Archer (spec 0166).
   'soul_chain',
+  'tied',
   // Asleep in the Dream (spec 0126).
   'asleep',
   'root',
@@ -413,6 +417,8 @@ interface Unit {
   readonly statuses: Set<string>;
   /** The Lich whose soul chain it is on (spec 0137), while it has that status. */
   chainedBy: number | null;
+  /** The Bramble Archer whose briar binds it (spec 0166). */
+  tiedBy: number | null;
   /** Ailment stack counts by element (spec 0055). */
   readonly stacks: Map<string, number>;
   /** Procedural spine / chest / head layer (null if the model lacks the bones). */
@@ -553,6 +559,8 @@ const STATUS_COLOR: Record<string, string> = {
   charmed: '#b070e0',
   /** On a Lich's chain (spec 0137). */
   soul_chain: SOUL_CHAIN_COLOR,
+  /** Bound to another by a briar (spec 0166, the Bramble Archer). */
+  tied: BRIAR_COLOR,
   /** The Coven's hex (spec 0115). */
   hex: HEX_COLOR,
 };
@@ -3459,17 +3467,23 @@ export class BattleView3D {
 
   /**
    * Soul Chains (spec 0137): chain links from the unit just chained to each one already on that Lich's
-   * chain. They follow both and go when either falls or comes off it.
+   * chain. They follow both and go when either falls or comes off it. A Bramble Archer's briar (spec 0166)
+   * is a rope between those she tied.
    */
-  private drawSoulChain(u: Unit, e: Extract<BattleEvent, { type: 'statusApplied' }>, now: number): void {
-    u.chainedBy = e.source;
+  private drawBond(u: Unit, e: Extract<BattleEvent, { type: 'statusApplied' }>, now: number): void {
+    const by = e.status === 'tied' ? 'tiedBy' : 'chainedBy';
+    const color = e.status === 'tied' ? BRIAR_COLOR : SOUL_CHAIN_COLOR;
+    u[by] = e.source;
     const dur = e.untilTick === null ? 5 : (e.untilTick - e.tick) / this.tps;
-    const on = (o: Unit): boolean => o.alive && o.statuses.has('soul_chain') && o.chainedBy === e.source;
-    this.fx.ring(u.group.position.clone(), 0.2, 0.7, SOUL_CHAIN_COLOR, now, 0.5);
+    const on = (o: Unit): boolean => o.alive && o.statuses.has(e.status) && o[by] === e.source;
+    this.fx.ring(u.group.position.clone(), 0.2, 0.7, color, now, 0.5);
     for (const o of this.units.values()) {
       if (o === u || !on(o)) continue;
       const at = (x: Unit) => () => (on(u) && on(o) && x.group.visible ? this.chest(x) : null);
-      this.sfx.strand(at(o), at(u), 'chain', SOUL_CHAIN_COLOR, this.fxSec, { dur, reach: 0.2 });
+      this.sfx.strand(at(o), at(u), e.status === 'tied' ? 'rope' : 'chain', color, this.fxSec, {
+        dur,
+        reach: 0.2,
+      });
     }
   }
 
@@ -3782,6 +3796,7 @@ export class BattleView3D {
       deadAt: -1,
       statuses: new Set(),
       chainedBy: null,
+      tiedBy: null,
       stacks: new Map(),
       rig: BodyRig.create(model.root, vary(e.uid, 1) * Math.PI * 2),
       rigIn: restDrive(),
@@ -4676,7 +4691,7 @@ export class BattleView3D {
           this.fx.ring(u.group.position.clone(), 1.6, 0.3, '#262a36', now, 0.7);
         else if (e.status === 'unlit_candle')
           this.fx.ring(u.group.position.clone(), 0.2, 0.6, '#cdbb88', now, 0.6);
-        else if (e.status === 'soul_chain') this.drawSoulChain(u, e, now);
+        else if (e.status === 'soul_chain' || e.status === 'tied') this.drawBond(u, e, now);
         else if (e.status === 'charmed') {
           this.fx.ring(u.group.position.clone(), 0.2, 0.8, '#b070e0', now, 0.6);
           this.label(u, 'Turned', '#b070e0');
@@ -5063,13 +5078,29 @@ export class BattleView3D {
         }
         return;
       }
+      case 'zonePulsed': {
+        // Thorns shoot up over the whole patch (spec 0166, the Bramble Pact's storm and thicket).
+        if (!fx) return;
+        const at = this.cellToWorld(e.cell.x, e.cell.y, new Vector3());
+        const r = e.radius + 0.5;
+        this.sfx.spikes(at, 'thorn', now, {
+          count: 6 + 5 * e.radius,
+          radius: r,
+          height: 0.5,
+          inner: true,
+          dur: 0.8,
+        });
+        this.fx.ring(at, 0.3, r, BRIAR_COLOR, now, 0.5);
+        return;
+      }
       case 'runePlaced': {
         // A frost-blue ring with a glyph bar, flat on the cell, until it goes off (spec 0040).
+        const color = this.units.get(e.owner)?.def.faction === 'bramble' ? BRIAR_COLOR : RUNE_COLOR;
         const g = new RingGeometry(0.18, 0.34, 6, 1);
         const m = new Mesh(
           g,
           new MeshBasicMaterial({
-            color: RUNE_COLOR,
+            color,
             transparent: true,
             opacity: 0.75,
             blending: AdditiveBlending,
@@ -5082,17 +5113,18 @@ export class BattleView3D {
         m.position.set(at.x, this.groundY(at.z) + 0.03, at.z);
         this.scene.add(m);
         this.runeMarks.set(e.id, m);
-        if (fx) this.fx.ring(at, 0.1, 0.5, RUNE_COLOR, now, 0.35);
+        if (fx) this.fx.ring(at, 0.1, 0.5, color, now, 0.35);
         return;
       }
       case 'runeEnded': {
         const m = this.runeMarks.get(e.id);
+        const color = m ? `#${(m.material as MeshBasicMaterial).color.getHexString()}` : RUNE_COLOR;
         if (m) disposeMesh(m);
         this.runeMarks.delete(e.id);
         if (fx && e.how !== 'faded') {
           const at = this.cellToWorld(e.cell.x, e.cell.y, new Vector3());
-          this.fx.ring(at, 0.2, e.how === 'burst' ? 1.5 : 0.9, RUNE_COLOR, now, 0.45);
-          this.fx.particlesAt(at, RUNE_COLOR, now);
+          this.fx.ring(at, 0.2, e.how === 'burst' ? 1.5 : 0.9, color, now, 0.45);
+          this.fx.particlesAt(at, color, now);
         }
         return;
       }

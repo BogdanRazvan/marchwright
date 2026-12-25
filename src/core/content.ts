@@ -66,6 +66,14 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
         if (e.type === 'swallow') checkSteps(`${where} step ${i} swallow`, e.steps);
         if (e.type === 'silence' && e.onFull) checkSteps(`${where} step ${i} onFull`, e.onFull);
+        if (e.type === 'tie' && e.effects.length === 0) p.push(`${where}: step ${i} tie needs effects`);
+        if (
+          e.type === 'zone' &&
+          (e.effects.length === 0 || !(atLevel(e.pulses, 1) >= 1) || !(e.everySec > 0))
+        )
+          p.push(`${where}: step ${i} zone needs effects, pulses and everySec above 0`);
+        if (e.type === 'root' && e.leaves && e.leaves.step.length === 0)
+          p.push(`${where}: step ${i} the trap a root leaves needs step effects`);
         if (e.type === 'tunnel') checkSteps(`${where} step ${i} tunnel`, e.steps);
         if (e.type === 'chainLeap') checkSteps(`${where} step ${i} chainLeap`, e.steps);
         if (e.type === 'rune' && e.step.length === 0) p.push(`${where}: step ${i} rune needs step effects`);
@@ -99,6 +107,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         p.push(
           `${where} trigger ${i}: fromMelee and allyRanged filter onDamaged, onAllyAttacked or (fromMelee) onDodge only`,
         );
+      if (t.allyFaction !== undefined && t.trigger !== 'onAllyAttacked')
+        p.push(`${where} trigger ${i}: allyFaction filters onAllyAttacked only`);
       if (t.sameTarget && !t.everyN) p.push(`${where} trigger ${i}: sameTarget needs everyN`);
       if (
         t.targetHas !== undefined &&
@@ -106,10 +116,11 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         t.trigger !== 'onAttackHit' &&
         t.trigger !== 'onAbilityHit' &&
         t.trigger !== 'onEnemyDeath' &&
+        t.trigger !== 'onAllyHit' &&
         t.trigger !== 'onAllyDeath'
       )
         p.push(
-          `${where} trigger ${i}: targetHas filters onAttack, onAttackHit, onAbilityHit, onEnemyDeath or onAllyDeath only`,
+          `${where} trigger ${i}: targetHas filters onAttack, onAttackHit, onAbilityHit, onAllyHit, onEnemyDeath or onAllyDeath only`,
         );
     });
   };

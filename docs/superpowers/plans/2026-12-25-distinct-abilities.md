@@ -14,7 +14,7 @@
 ## Batches
 
 - [x] 1. The Unlit
-- [ ] 2. The Bramble Pact
+- [x] 2. The Bramble Pact
 - [ ] 3. The Chess Court
 - [ ] 4. The Dreamwalkers
 - [ ] 5. The Hourglass Monks

@@ -32,6 +32,7 @@ const TRIGGER_MOMENT: Readonly<Record<Trigger, Moment>> = {
   onStealth: { kind: 'guard', label: 'on vanishing' },
   onBlock: { kind: 'guard', label: 'on block' },
   onReflect: { kind: 'guard', label: 'on reflect' },
+  onAllyHit: { kind: 'strike', label: 'on ally hit' },
   onAllyAttacked: { kind: 'guard', label: 'ally attacked' },
   onMiss: { kind: 'strike', label: 'on miss' },
   onLowHealth: { kind: 'wounded', label: 'low health' },

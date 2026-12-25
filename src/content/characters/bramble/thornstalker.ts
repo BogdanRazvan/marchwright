@@ -96,34 +96,25 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'bramble_barbed_shot_2',
-      name: 'Barbed Shot',
+      name: 'Barbed Tie',
       description:
-        'Shoots her target for [dmg:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s]. Moving targets bleed {ailment.bleed.movingMult} times as much.',
+        'Shoots her target for [dmg:{0.1}] and ties it to the nearest enemy for [time:{0.0.durationSec}s]. Each cell they move apart, both take [bleed:{0.0.effects.0.perSec}] for [time:{0.0.effects.0.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 160,
-                },
-              },
-              damageType: 'physical',
+              type: 'tie',
+              durationSec: 5,
+              effects: [
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 16 } } },
+              ],
+              catches: true,
             },
             {
-              type: 'ailment',
-              element: 'bleed',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 16,
-                },
-              },
+              type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 160 } },
+              damageType: 'physical',
             },
           ],
         },
@@ -134,26 +125,15 @@ export default defineCharacter({
       name: 'Thorned Tips',
       role: 'Every arrow opens a small wound.',
       description:
-        'Her basic attacks add [bleed:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. Moving targets bleed {ailment.bleed.movingMult} times as much.',
+        'Her basic attacks add [bleed:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. An enemy that steps between two she tied is tied in.',
       triggers: [
         {
           trigger: 'onAttackHit',
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
+              target: { kind: 'eventTarget' },
               effects: [
-                {
-                  type: 'ailment',
-                  element: 'bleed',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 9,
-                    },
-                  },
-                },
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 9 } } },
               ],
             },
           ],

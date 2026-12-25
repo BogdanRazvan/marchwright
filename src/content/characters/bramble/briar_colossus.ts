@@ -99,44 +99,21 @@ export default defineCharacter({
         'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. Vines crush enemies next to him for [dmg:{1.0}] and root them for [time:{1.1.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'self' },
           effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 22,
-                },
-              },
-              durationSec: 4,
-            },
+            { type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 22 } }, durationSec: 4 },
+            { type: 'buff', buff: { id: 'wide_thicket', stacking: 'ignore' } },
           ],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 160,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 145 } },
               damageType: 'physical',
             },
-            {
-              type: 'root',
-              durationSec: 1.4,
-            },
+            { type: 'root', durationSec: 1.4 },
           ],
         },
       ],
@@ -146,40 +123,40 @@ export default defineCharacter({
       name: 'The Thicket',
       role: 'The hedge bites whatever walks close.',
       description:
-        'Every [time:{0.intervalSec}s] enemies next to him take [dmg:{0.0.0}] and [bleed:{0.0.1.perSec}] for [time:{0.0.1.durationSec}s].',
+        'Every [time:{0.intervalSec}s] enemies next to him ({1.steps.0.target.radius} cells once he has cast) take [dmg:{0.0.0}] and [bleed:{0.0.1.perSec}] for [time:{0.0.1.durationSec}s].',
       triggers: [
         {
           trigger: 'onInterval',
           intervalSec: 2,
+          selfLacks: 'wide_thicket',
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 1,
-                team: 'enemies',
-              },
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
               effects: [
                 {
                   type: 'damage',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 38,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 32 } },
                   damageType: 'physical',
                 },
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 5 } } },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onInterval',
+          intervalSec: 2,
+          selfHas: 'wide_thicket',
+          steps: [
+            {
+              target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
+              effects: [
                 {
-                  type: 'ailment',
-                  element: 'bleed',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 6,
-                    },
-                  },
+                  type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 32 } },
+                  damageType: 'physical',
                 },
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 5 } } },
               ],
             },
           ],

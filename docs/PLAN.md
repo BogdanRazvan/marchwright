@@ -5604,3 +5604,28 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
 | Warden of Ashes | -0.07 > -0.05 | -0.09 > -0.16 | -0.01 > -0.03 |
 
 Pact of three: 4.8% > 5.9% a slot (band 4 to 7%). Bot runs won, seeds 1 to 500: 7.6% > 8.2%. Stars: no step under the floor, no rarity breaks.
+
+## Change: distinct abilities, The Bramble Pact (spec 0166 batch 2, 2026-12-25)
+
+- **New at 1 star**: the Bramble Imp gives back what his thorns dealt, the Bramble Archer ties two enemies that bleed when they move apart, the
+  Briar Crone heals allies that hit a rooted enemy, and the Bramble Stalker deals all the bleed on her target at once and heals from it.
+- **New at 2 and 3 stars** in all six lines: roots and thorns for his neighbours (Imp), ties that catch and drag (Archer), traps and a drag (Crone),
+  a leap to the enemy that bleeds most and a wider burst (Stalker), thorny deaths and a storm that follows (Thorncaller), a Thicket that grows
+  and outlives him (Heart).
+- **Engine**: effects `tie`, `zone` (ground that pulses, on a cell or under a unit), `detonate` and `emptyStore`, `store` on damage with the
+  amount `stored`, `root.leaves` (a trap), `pull.toTarget`, target `mostAilment`, trigger `onAllyHit`, filters `selfHas` and `allyFaction`,
+  and `targetHas: 'root'`. New battle event `zonePulsed`.
+- **Faction bonus**: the root goes from 1.8s to 1.6s at two members and from 1.9s to 1.7s at six, the bleed at six from 20% to 16% of the hit, because
+  rooted enemies now also heal the team.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Bramble Imp | 0.02 > 0.12 | -0.12 > 0.03 | -0.11 > -0.10 |
+| Bramble Archer | -0.03 > -0.06 | 0.12 > 0.09 | -0.01 > 0.14 |
+| Briar Crone | -0.21 > -0.24 | -0.15 > -0.22 | -0.21 > -0.10 |
+| Bramble Stalker | 0.07 > 0.14 | -0.01 > 0.17 | -0.21 > -0.10 |
+| Thorncaller | 0.06 > 0.04 | 0.04 > 0.08 | -0.02 > 0.12 |
+| Bramble Heart | 0.04 > 0.07 | 0.01 > 0.02 | -0.05 > 0.10 |
+
+Faction bonus a slot (band 3 to 5.5%): 3.8% > 4.1% at two, 4.6% > 5.1% at six. Bot runs won, seeds 1 to 500: 8.0% > 9.0%. Stars: no step under the
+floor, no rarity breaks.

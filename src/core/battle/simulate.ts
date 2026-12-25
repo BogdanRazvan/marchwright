@@ -265,6 +265,10 @@ interface Unit {
   taunt: { by: Unit; until: number } | null;
   /** Entangled until this tick: no moving. */
   rootUntil: number;
+  /** The trap its root leaves under it when it ends (spec 0166), and who set it. */
+  rootLeaves: { readonly by: Unit; readonly spec: RuneEffect; readonly depth: number } | null;
+  /** Damage its thorns dealt since its last release (spec 0166, the Bramble Imp). */
+  stored: number;
   /** Sprinting to a dash target; the ability's remaining steps run on arrival. */
   charge: Charge | null;
   /** Untargetable by enemies until this tick, or until it lands a basic attack. */
@@ -329,6 +333,29 @@ interface Rune {
   readonly cell: Cell;
   readonly until: number;
   readonly spec: RuneEffect;
+  readonly depth: number;
+}
+
+type TieEffect = Extract<Effect, { type: 'tie' }>;
+type ZoneEffect = Extract<Effect, { type: 'zone' }>;
+
+/** Enemies bound together (spec 0166, the Bramble Archer), and where each stood when last looked at. */
+interface Tie {
+  readonly owner: Unit;
+  readonly spec: TieEffect;
+  readonly at: Map<Unit, Cell>;
+  until: number;
+  readonly depth: number;
+}
+
+/** Ground that hurts (spec 0166): it pulses where it lies, or under the unit it follows. */
+interface Zone {
+  readonly owner: Unit;
+  readonly on: Unit | null;
+  readonly cell: Cell;
+  readonly spec: ZoneEffect;
+  left: number;
+  nextAt: number;
   readonly depth: number;
 }
 
@@ -496,6 +523,15 @@ export const cheb = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), 
 /** Whether a unit carries a status or an ailment pile with this id (`targetHas`). */
 const carries = (u: Unit, id: StatusId): boolean =>
   u.statuses.some((s) => s.id === id) || (u.piles[id as AilmentElement]?.stacks.length ?? 0) > 0;
+/** Whether `c` lies on the straight way between `a` and `b`, neither of them (spec 0166, a tie). */
+const between = (c: Cell, a: Cell, b: Cell): boolean => {
+  const [x, y] = [b.x - a.x, b.y - a.y];
+  const [px, py] = [c.x - a.x, c.y - a.y];
+  const len = x * x + y * y;
+  const along = px * x + py * y;
+  const off = px * y - py * x;
+  return along > 0 && along < len && 4 * off * off <= len;
+};
 const cellKey = (c: Cell): number => c.y * BOARD_W + c.x;
 const inBounds = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < BOARD_W && y < BOARD_H;
 
@@ -654,6 +690,9 @@ class Battle {
   readonly warlord: WarlordDef | undefined;
   /** Runes on the ground (spec 0040), oldest first. */
   runes: Rune[] = [];
+  /** Ties between enemies, and ground that hurts (spec 0166). */
+  ties: Tie[] = [];
+  zones: Zone[] = [];
   nextRune = 1;
   /** Chasms open now (spec 0112), and the cells they cover. */
   chasms: Chasm[] = [];
@@ -1672,6 +1711,8 @@ class Battle {
       copied: null,
       silenceUntil: -1,
       choke: null,
+      rootLeaves: null,
+      stored: 0,
       swallow: null,
       past: [],
       sleepUntil: -1,
@@ -1963,6 +2004,11 @@ class Battle {
         this.burstBomb(b);
         this.startPhases();
       }
+      for (const z of this.zones.slice())
+        if (t >= z.nextAt) {
+          this.pulseZone(z);
+          this.startPhases();
+        }
       this.upkeep();
       this.startPhases();
       this.updateDreams();
@@ -2041,6 +2087,7 @@ class Battle {
     }
     for (const r of this.runes.slice()) if (t >= r.until) this.burstRune(r);
     for (const c of this.chasms.slice()) if (t >= c.until) this.closeChasm(c);
+    for (const tie of this.ties.slice()) if (t >= tie.until) this.untie(tie);
     for (const w of this.walls.slice()) if (t >= w.until || !w.owner.alive) this.dropWall(w);
     for (const u of this.units) {
       this.startPhases();
@@ -2095,7 +2142,10 @@ class Battle {
         u.taunt = null;
         this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'taunt' });
       }
-      if (u.rootUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'root' });
+      if (u.rootUntil === t) {
+        this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'root' });
+        this.leaveTrap(u);
+      }
       if (u.stealthUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'stealth' });
       // heal over time
       for (const d of u.dots.slice()) {
@@ -2230,6 +2280,7 @@ class Battle {
       const r = this.damage(a, v, amount, a.def.attackDamageType ?? 'physical', 'attack', 0);
       if (r.dodged || !a.alive) continue;
       this.fire(a, 'onAttackHit', { cause: 'item', eventTarget: v, eventDamage: r.dealt, depth: 0 });
+      this.allyHit(a, v, r.dealt);
     }
   }
 
@@ -2322,7 +2373,20 @@ class Battle {
         eventDamage: r.dealt,
         depth: 0,
       });
+      this.allyHit(a, h.target, r.dealt);
     }
+  }
+
+  /** A basic attack landed: the attacker's whole team hears it (spec 0166, Drink the Snare). */
+  allyHit(attacker: Unit, target: Unit, dealt: number): void {
+    for (const o of this.alliesOf(attacker))
+      this.fire(o, 'onAllyHit', {
+        cause: 'item',
+        eventSource: attacker,
+        eventTarget: target,
+        eventDamage: dealt,
+        depth: 0,
+      });
   }
 
   // ---------- unit behaviour ----------
@@ -2958,6 +3022,173 @@ class Battle {
   moved(u: Unit, arrive: number): void {
     u.travelUntil = Math.max(u.travelUntil, arrive);
     if (u.piece === 'pawn') this.promote(u);
+    if (this.ties.length > 0) this.strainTies(u);
+  }
+
+  // ---------- ties, zones and traps (spec 0166) ----------
+
+  /** Bind `target` to the enemy of `owner` nearest it; with nobody there, nothing. */
+  tie(owner: Unit, target: Unit, spec: TieEffect, depth: number): void {
+    if (!target.alive || target.team === owner.team) return;
+    const next = this.tieable(owner, target, []);
+    if (!next) return;
+    for (const old of this.ties.filter((x) => x.owner === owner)) this.untie(old);
+    const until = this.tick + this.sec(atLevel(spec.durationSec, owner.level));
+    const tie: Tie = { owner, spec, at: new Map(), until, depth: depth + 1 };
+    this.ties.push(tie);
+    this.bind(tie, target);
+    this.bind(tie, next);
+  }
+
+  /** The unit nearest `to` on its side that `owner` can see and that is not in `out`. */
+  tieable(owner: Unit, to: Unit, out: readonly Unit[]): Unit | null {
+    return this.nearestOf(
+      to,
+      this.units.filter(
+        (o) =>
+          o.alive &&
+          o !== to &&
+          o.team === to.team &&
+          !out.includes(o) &&
+          !this.lifted(o) &&
+          !this.down(o) &&
+          !this.hiddenFrom(owner, o),
+      ),
+    );
+  }
+
+  bind(tie: Tie, u: Unit): void {
+    tie.at.set(u, u.cell);
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: u.uid,
+      status: 'tied',
+      untilTick: tie.until,
+      source: tie.owner.uid,
+    });
+  }
+
+  untie(tie: Tie): void {
+    this.ties = this.ties.filter((x) => x !== tie);
+    for (const u of tie.at.keys())
+      if (u.alive && !this.ties.some((x) => x.at.has(u)))
+        this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'tied' });
+  }
+
+  /** `u` changed cells: its ties hurt for each cell it went away, and a tie it stepped into catches it. */
+  strainTies(u: Unit): void {
+    for (const tie of this.ties.slice()) {
+      const pc: ProcCtx = { cause: 'ability', depth: tie.depth };
+      const hurt = (o: Unit): void => {
+        if (o.team !== tie.owner.team) for (const e of tie.spec.effects) this.apply(tie.owner, o, e, pc, 0);
+      };
+      const from = tie.at.get(u);
+      const others = [...tie.at.keys()].filter((o) => o !== u && o.alive);
+      if (from) {
+        tie.at.set(u, u.cell);
+        for (const o of others) {
+          const cells = cheb(u.cell, o.cell) - cheb(from, o.cell);
+          for (let i = 0; i < cells; i++) {
+            hurt(u);
+            hurt(o);
+          }
+        }
+      } else if (
+        tie.spec.catches &&
+        u.alive &&
+        u.team !== tie.owner.team &&
+        others.some((a) => others.some((b) => a.uid < b.uid && between(u.cell, a.cell, b.cell)))
+      ) {
+        this.bind(tie, u);
+        hurt(u);
+      }
+    }
+  }
+
+  /** A bound unit fell: the tie loosens, or drags the others to it and takes the next enemy. */
+  tiedDied(u: Unit): void {
+    for (const tie of this.ties.filter((x) => x.at.has(u))) {
+      tie.at.delete(u);
+      const left = [...tie.at.keys()].filter((o) => o.alive && o.team !== tie.owner.team);
+      const first = left[0];
+      if (tie.spec.drags && first) {
+        for (const o of left)
+          if (!this.untouchable(o) && !this.down(o)) this.slide(o, u, BOARD_H + BOARD_W, true, true);
+        const next = this.tieable(tie.owner, first, left);
+        if (next) {
+          tie.until = this.tick + this.sec(atLevel(tie.spec.durationSec, tie.owner.level));
+          for (const o of [...left, next]) this.bind(tie, o);
+        }
+      }
+      if (tie.at.size < 2) this.untie(tie);
+    }
+  }
+
+  openZone(owner: Unit, target: Unit, spec: ZoneEffect, depth: number): void {
+    const zone: Zone = {
+      owner,
+      on: spec.follows ? target : null,
+      cell: { ...target.cell },
+      spec,
+      left: Math.round(atLevel(spec.pulses, owner.level)),
+      nextAt: this.tick,
+      depth: depth + 1,
+    };
+    this.zones.push(zone);
+    this.pulseZone(zone);
+  }
+
+  pulseZone(z: Zone): void {
+    z.left -= 1;
+    z.nextAt = this.tick + this.sec(z.spec.everySec);
+    if (z.left <= 0) this.zones = this.zones.filter((x) => x !== z);
+    const cell = { ...(z.on ? z.on.cell : z.cell) };
+    this.emit({
+      type: 'zonePulsed',
+      tick: this.tick,
+      uid: z.owner.uid,
+      cell,
+      radius: z.spec.radius,
+      untilTick: z.left > 0 ? z.nextAt : this.tick,
+    });
+    const pc: ProcCtx = { cause: 'ability', depth: z.depth };
+    const hit = this.units.filter(
+      (o) => o.alive && o.team !== z.owner.team && !this.lifted(o) && cheb(o.cell, cell) <= z.spec.radius,
+    );
+    for (const o of hit) for (const e of z.spec.effects) if (o.alive) this.apply(z.owner, o, e, pc, 0);
+  }
+
+  /** A root that leaves a trap ended (the Thorn Matriarch): the trap stays where `u` stands. */
+  leaveTrap(u: Unit): void {
+    const trap = u.rootLeaves;
+    u.rootLeaves = null;
+    if (!trap || !trap.by.alive || trap.by.team === u.team) return;
+    if (this.runes.some((r) => cellKey(r.cell) === cellKey(u.cell))) return;
+    this.placeRune(trap.by, u.cell, trap.spec, trap.depth);
+  }
+
+  /** All the damage an ailment still had to deal, now (the Bramble Stalker). */
+  detonate(owner: Unit, target: Unit, e: Extract<Effect, { type: 'detonate' }>, pc: ProcCtx): number {
+    const pile = target.piles[e.element];
+    if (!target.alive || !pile) return 0;
+    const total = this.pileLeft(target, e.element);
+    delete target.piles[e.element];
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: target.uid, status: e.element });
+    this.recompute(target);
+    const damageType = this.ctx.config.ailments[e.element].damageType;
+    const dealt = this.apply(owner, target, { type: 'damage', amount: { flat: total }, damageType }, pc, 0);
+    if (e.healPct !== undefined && dealt > 0)
+      this.heal(owner, owner, (dealt * atLevel(e.healPct, owner.level)) / 100);
+    return dealt;
+  }
+
+  /** What an ailment on `u` still has to deal if it stands still. */
+  pileLeft(u: Unit, el: AilmentElement): number {
+    const pile = u.piles[el];
+    if (!pile) return 0;
+    const pulses = Math.max(0, Math.ceil((pile.until - Math.max(this.tick, pile.nextPulse)) / this.sec(0.5)));
+    return pile.stacks.reduce((n, s) => n + s.perPulse, 0) * pulses;
   }
 
   nearestEnemy(u: Unit): Unit | null {
@@ -3463,6 +3694,18 @@ class Battle {
       }
       case 'sleepers':
         return pick(sel.team).filter((u) => this.asleep(u));
+      case 'mostAilment': {
+        let best: Unit | null = null;
+        let most = 0;
+        for (const u of pick('enemies')) {
+          const left = this.pileLeft(u, sel.element);
+          if (left > most) {
+            best = u;
+            most = left;
+          }
+        }
+        return live(best ?? owner.target ?? this.nearestEnemy(owner));
+      }
       case 'mostMana': {
         let best: Unit | null = null;
         for (const c of pick(sel.team)) {
@@ -3517,7 +3760,9 @@ class Battle {
                   ? (pc.eventDamage ?? 0)
                   : a.pct.of === 'absorbed'
                     ? owner.absorbed
-                    : prevDamage;
+                    : a.pct.of === 'stored'
+                      ? owner.stored
+                      : prevDamage;
       v += (atLevel(a.pct.value, owner.level) / 100) * src;
     }
     if (a.split && pc.share !== undefined && pc.share > 1) v /= pc.share;
@@ -3565,6 +3810,7 @@ class Battle {
           pc.depth,
         );
         if (iced && r.dealt > 0 && target.alive) this.breakChill(target);
+        if (e.store) owner.stored += r.dealt;
         if (pc.cause === 'ability' && r.dealt > 0 && owner.alive)
           this.fire(owner, 'onAbilityHit', {
             cause: 'item',
@@ -3857,6 +4103,7 @@ class Battle {
         if (t < target.rootUntil) {
           target.rootUntil = t;
           this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'root' });
+          this.leaveTrap(target);
         }
         return 0;
       }
@@ -3895,6 +4142,17 @@ class Battle {
       }
       case 'rune':
         if (owner.alive) this.carveRunes(owner, target, e, pc);
+        return 0;
+      case 'emptyStore':
+        owner.stored = 0;
+        return 0;
+      case 'detonate':
+        return this.detonate(owner, target, e, pc);
+      case 'tie':
+        this.tie(owner, target, e, pc.depth);
+        return 0;
+      case 'zone':
+        this.openZone(owner, target, e, pc.depth);
         return 0;
       case 'chasm':
         this.openChasm(owner, e, pc);
@@ -3949,7 +4207,14 @@ class Battle {
       }
       case 'pull':
         if (e.over && this.haul(target, owner)) return 0;
-        this.slide(target, owner, Math.round(atLevel(e.cells, owner.level)), true, true);
+        if (e.toTarget && (!owner.target || owner.target === target)) return 0;
+        this.slide(
+          target,
+          e.toTarget && owner.target ? owner.target : owner,
+          Math.round(atLevel(e.cells, owner.level)),
+          true,
+          true,
+        );
         return 0;
       case 'root':
       case 'stealth': {
@@ -3958,6 +4223,7 @@ class Battle {
         const until = t + (e.type === 'root' ? this.controlTicks(target, ticks) : ticks);
         const slips = e.type === 'stealth' && t >= target.stealthUntil;
         if (e.type === 'root') {
+          if (e.leaves) target.rootLeaves = { by: owner, spec: e.leaves, depth: pc.depth };
           if (until <= target.rootUntil) return 0;
           target.rootUntil = until;
         } else {
@@ -4453,12 +4719,14 @@ class Battle {
         if (!this.grid.has(k) && !this.blocked(x, y) && !taken.has(k)) free.push({ x, y });
       }
     free.sort((a, b) => cheb(near.cell, a) - cheb(near.cell, b) || cheb(owner.cell, a) - cheb(owner.cell, b));
-    const until = this.tick + this.sec(atLevel(e.durationSec, owner.level));
-    for (const cell of free.slice(0, count)) {
-      const r: Rune = { id: this.nextRune++, owner, cell, until, spec: e, depth: pc.depth + 1 };
-      this.runes.push(r);
-      this.emit({ type: 'runePlaced', tick: this.tick, id: r.id, owner: owner.uid, cell, untilTick: until });
-    }
+    for (const cell of free.slice(0, count)) this.placeRune(owner, cell, e, pc.depth);
+  }
+
+  placeRune(owner: Unit, cell: Cell, spec: RuneEffect, depth: number): void {
+    const until = this.tick + this.sec(atLevel(spec.durationSec, owner.level));
+    const r: Rune = { id: this.nextRune++, owner, cell, until, spec, depth: depth + 1 };
+    this.runes.push(r);
+    this.emit({ type: 'runePlaced', tick: this.tick, id: r.id, owner: owner.uid, cell, untilTick: until });
   }
 
   /** A unit came onto these cells, in order: the first enemy rune among them goes off under it. */
@@ -5401,6 +5669,7 @@ class Battle {
       if (live.length > 0 && pile.burst > 0) this.burstPile(u, el, live, pile.burst);
     }
     this.passMarks(u);
+    if (this.ties.length > 0) this.tiedDied(u);
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
     if (u.maker?.alive)
       this.fire(u.maker, 'onSummonDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
@@ -5889,6 +6158,7 @@ class Battle {
       if (trigger === 'onAllyAttacked') {
         if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
         if (r.te.allyRanged && !(pc.eventTarget && pc.eventTarget.stats.range > 1)) continue;
+        if (r.te.allyFaction !== undefined && pc.eventTarget?.def.faction !== r.te.allyFaction) continue;
         if (r.te.allyEgg && !(pc.eventTarget && this.isEgg(pc.eventTarget))) continue;
       }
       if (
@@ -5896,8 +6166,11 @@ class Battle {
         !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) >= r.te.minDistance)
       )
         continue;
-      if (r.te.targetHas !== undefined && !(pc.eventTarget && carries(pc.eventTarget, r.te.targetHas)))
-        continue;
+      if (r.te.targetHas !== undefined) {
+        const on = pc.eventTarget;
+        const rooted = r.te.targetHas === 'root' && !!on && this.tick < on.rootUntil;
+        if (!on || !(rooted || carries(on, r.te.targetHas))) continue;
+      }
       if (r.te.mineOnly && pc.eventSource !== u) continue;
       if (r.te.within !== undefined && !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) <= r.te.within))
         continue;
@@ -5911,6 +6184,7 @@ class Battle {
     // Form and status gates (spec 0120): checked before anything counts.
     if (te.form !== undefined && (te.form === 'wolf') !== u.wolf) return;
     if (te.selfLacks !== undefined && carries(u, te.selfLacks)) return;
+    if (te.selfHas !== undefined && !carries(u, te.selfHas)) return;
     if (te.cooldownSec !== undefined && this.tick < r.readyAt) return;
     // The other unit: the attacker for onAllyAttacked (the target is the ally hit), else the event target.
     const other =

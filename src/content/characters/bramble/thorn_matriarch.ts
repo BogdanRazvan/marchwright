@@ -79,7 +79,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1560,
+    maxHp: 1720,
     armor: 22,
     magicResist: 32,
     moveSpeed: 1.8,
@@ -95,30 +95,35 @@ export default defineCharacter({
       id: 'bramble_briar_grasp_2',
       name: 'Briar Grasp',
       description:
-        "Thorns hit her target and enemies next to it for [magic:{0.0}] and root them for [time:{0.1.durationSec}s]: they can't move.",
+        'Hits her target and enemies next to it for [magic:{0.0}] and roots them for [time:{0.1.durationSec}s]. The roots leave thorn traps ([magic:{0.1.leaves.step.0.amount.pct.value}%]).',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 155,
-                },
-              },
-              damageType: 'magic',
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 175 } }, damageType: 'magic' },
             {
               type: 'root',
-              durationSec: 1.4,
+              durationSec: 1.5,
+              leaves: {
+                type: 'rune',
+                count: 1,
+                durationSec: 3,
+                step: [
+                  {
+                    type: 'damage',
+                    amount: { pct: { of: 'selfAttackDamage', value: 90 } },
+                    damageType: 'magic',
+                  },
+                  { type: 'root', durationSec: 0.8 },
+                ],
+                burst: [
+                  {
+                    type: 'damage',
+                    amount: { pct: { of: 'selfAttackDamage', value: 90 } },
+                    damageType: 'magic',
+                  },
+                ],
+              },
             },
           ],
         },
@@ -126,34 +131,18 @@ export default defineCharacter({
     },
     passive: {
       id: 'briar_ward',
-      name: 'Briar Ward',
-      role: 'Her thorns cover the most hurt ally.',
+      name: 'Drink the Snare',
+      role: 'Whoever strikes the snared drinks from them.',
       description:
-        'Each time she casts, the most hurt ally gains a [shield:shield of {0.0.0.amount.pct.value}% of max HP] for [time:{0.0.0.durationSec}s]. If nobody is hurt, she gains it.',
+        'When an ally hits a rooted enemy with a basic attack, that ally [heal:heals {0.0.0.amount.pct.value}% of her attack damage].',
       triggers: [
         {
-          trigger: 'onCast',
+          trigger: 'onAllyHit',
+          targetHas: 'root',
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                hurtOnly: true,
-                fallbackSelf: true,
-              },
-              effects: [
-                {
-                  type: 'shield',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 16,
-                    },
-                  },
-                  durationSec: 4,
-                },
-              ],
+              target: { kind: 'eventSource' },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 60 } } }],
             },
           ],
         },

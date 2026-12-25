@@ -74,12 +74,12 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 
 | Line | 2 star adds | 3 star adds |
 | --- | --- | --- |
-| Bramble Imp | The release also roots. | Stores the thorn damage of Bramble allies next to him too. |
+| Bramble Imp | The release also roots. | His thorns also strike back for Bramble allies next to him, and that is stored too. |
 | Bramble Archer | An enemy that walks between the tied pair is tied in. | When one of the pair dies, the other is dragged to it and tied to a new enemy. |
 | Briar Crone | When the roots end, they leave a thorn trap on the cell. | Drags the caught enemies together before rooting them. |
 | Bramble Stalker | Leaps to the enemy that bleeds most before she cuts. | Also bursts the bleed on enemies next to the target. |
 | Thorncaller | An enemy that dies near him bursts into thorns. | The storm follows its target and strikes three times. |
-| Bramble Heart | The Thicket reaches one cell further after the first cast. | When he dies, the Thicket stays and keeps hurting enemies for a few seconds. |
+| Bramble Heart | The Thicket reaches one cell further after the first cast. | When he dies, the Thicket stays and strikes a few more times. |
 
 ### The Chess Court
 

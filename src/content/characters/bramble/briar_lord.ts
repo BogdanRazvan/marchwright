@@ -100,34 +100,10 @@ export default defineCharacter({
         'Thorns burst over his target and enemies next to it for [magic:{0.0}] and [bleed:{0.1.perSec}] for [time:{0.1.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 135,
-                },
-              },
-              damageType: 'magic',
-            },
-            {
-              type: 'ailment',
-              element: 'bleed',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 12,
-                },
-              },
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 130 } }, damageType: 'magic' },
+            { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 12 } } },
           ],
         },
       ],
@@ -137,25 +113,23 @@ export default defineCharacter({
       name: 'Briar Bloom',
       role: 'Feeds on the fall of the fallen.',
       description:
-        'When an enemy dies within {0.within} cells of him (even a summoned one), he [heal:heals {0.0.0}].',
+        'When an enemy dies within {0.within} cells of him, he [heal:heals {0.0.0}] and it bursts into thorns: enemies next to it take [magic:{0.1.0}].',
       triggers: [
         {
           trigger: 'onEnemyDeath',
           within: 2,
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'self' },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 10 } } }],
+            },
+            {
+              target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },
               effects: [
                 {
-                  type: 'heal',
-                  amount: {
-                    pct: {
-                      of: 'selfMaxHp',
-                      value: 10,
-                    },
-                  },
+                  type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 60 } },
+                  damageType: 'magic',
                 },
               ],
             },

@@ -83,7 +83,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 680,
+    maxHp: 800,
     armor: 12,
     magicResist: 24,
     moveSpeed: 1.8,
@@ -102,62 +102,28 @@ export default defineCharacter({
         "Thorns hit her target and enemies next to it for [magic:{0.0}] and root them for [time:{0.1.durationSec}s]: they can't move.",
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 115,
-                },
-              },
-              damageType: 'magic',
-            },
-            {
-              type: 'root',
-              durationSec: 1.3,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 150 } }, damageType: 'magic' },
+            { type: 'root', durationSec: 1.4 },
           ],
         },
       ],
     },
     passive: {
       id: 'briar_ward',
-      name: 'Briar Ward',
-      role: 'Her thorns cover the most hurt ally.',
+      name: 'Drink the Snare',
+      role: 'Whoever strikes the snared drinks from them.',
       description:
-        'Each time she casts, the most hurt ally gains a [shield:shield of {0.0.0.amount.pct.value}% of max HP] for [time:{0.0.0.durationSec}s]. If nobody is hurt, she gains it.',
+        'When an ally hits a rooted enemy with a basic attack, that ally [heal:heals {0.0.0.amount.pct.value}% of her attack damage].',
       triggers: [
         {
-          trigger: 'onCast',
+          trigger: 'onAllyHit',
+          targetHas: 'root',
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                hurtOnly: true,
-                fallbackSelf: true,
-              },
-              effects: [
-                {
-                  type: 'shield',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 13,
-                    },
-                  },
-                  durationSec: 4,
-                },
-              ],
+              target: { kind: 'eventSource' },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 65 } } }],
             },
           ],
         },
