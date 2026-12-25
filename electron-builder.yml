@@ -1,0 +1,24 @@
+# The desktop build (spec 0165): a plain folder for Steam to install, with no installer and no updater of its own.
+productName: Marchwright
+directories:
+  output: release
+icon: electron/icon.png
+files:
+  - dist
+  - dist-electron/*.cjs
+  - electron/icon.png
+  - package.json
+  # Vite has already put the packages into dist and dist-electron.
+  - '!node_modules'
+extraFiles:
+  - from: dist-electron/licences
+    to: licences
+electronLanguages: en-US
+npmRebuild: false
+publish: null
+win:
+  target: dir
+linux:
+  target: dir
+  executableName: marchwright
+  category: Game

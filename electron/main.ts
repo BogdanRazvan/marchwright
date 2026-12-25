@@ -2,7 +2,8 @@
  * The desktop shell (spec 0165): one window that shows the built game. The page is locked down; whatever
  * touches the computer happens here, and the page asks for it through `preload.ts`.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -24,6 +25,7 @@ import {
   type WindowMode,
 } from '../src/platform/desktop';
 import { fileFor, PAGE, POLICY, SCHEME } from './page';
+import { smokeTest } from './smoke';
 import {
   isSwitchKey,
   MIN_HEIGHT,
@@ -44,8 +46,12 @@ const CHANNELS: DesktopChannels = {
 const devServer = app.isPackaged ? undefined : process.env['MARCHWRIGHT_DEV_URL'];
 const page = devServer ?? PAGE;
 
+/** The build's own check: it starts hidden, in an empty folder, and says with its exit code whether the game opens. */
+const smoke = process.argv.includes('--smoke');
+
 // Runs from the repo keep their own folder (and so their own lock), apart from an installed game's saves.
-if (!app.isPackaged) app.setPath('userData', `${app.getPath('userData')}-dev`);
+if (smoke) app.setPath('userData', mkdtempSync(join(tmpdir(), 'marchwright-smoke-')));
+else if (!app.isPackaged) app.setPath('userData', `${app.getPath('userData')}-dev`);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -117,9 +123,10 @@ function openWindow(): BrowserWindow {
     ...place,
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
-    fullscreen: mode === 'fullscreen',
+    fullscreen: mode === 'fullscreen' && !smoke,
     show: false,
     title: 'Marchwright',
+    icon: join(app.getAppPath(), 'electron', 'icon.png'),
     backgroundColor: '#0c0b08',
     webPreferences: {
       preload: join(app.getAppPath(), 'dist-electron', 'preload.cjs'),
@@ -153,7 +160,7 @@ function openWindow(): BrowserWindow {
   w.on('closed', () => {
     win = null;
   });
-  w.once('ready-to-show', () => w.show());
+  if (!smoke) w.once('ready-to-show', () => w.show());
 
   w.webContents.on('before-input-event', (e, input) => {
     if (isSwitchKey(input)) {
@@ -206,6 +213,11 @@ async function start(): Promise<void> {
     win?.webContents.reload();
   });
   await win.loadURL(page);
+  if (smoke) {
+    await smokeTest(win.webContents);
+    console.log(`Marchwright ${app.getVersion()} opens and saves`);
+    app.exit(0);
+  }
 }
 
 if (app.requestSingleInstanceLock()) {
@@ -217,7 +229,9 @@ if (app.requestSingleInstanceLock()) {
   });
   app.on('window-all-closed', () => app.quit());
   start().catch((e: unknown) => {
-    dialog.showErrorBox('Marchwright could not start', e instanceof Error ? e.message : String(e));
+    const why = e instanceof Error ? e.message : String(e);
+    if (smoke) console.error(`smoke test failed: ${why}`);
+    else dialog.showErrorBox('Marchwright could not start', why);
     app.exit(1);
   });
 } else {

@@ -11,7 +11,7 @@ const SHELL_ONLY = {
 };
 
 export default tseslint.config(
-  { ignores: ['dist', 'dist-electron', 'node_modules', 'coverage'] },
+  { ignores: ['dist', 'dist-electron', 'release', 'node_modules', 'coverage'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {

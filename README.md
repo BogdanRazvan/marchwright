@@ -22,6 +22,7 @@ npm run dev          # http://localhost:5173
 | --------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `npm run dev`                           | Vite dev server                                                                           |
 | `npm run desktop`                       | The dev server in the desktop window (Electron); `-- --built` shows the production build  |
+| `npm run desktop:build`                 | The packaged game for this system in `release/`; `--smoke` makes it check itself and exit |
 | `npm run build`                         | Typecheck (TypeScript 7) and production build to `dist/`                                  |
 | `npm test`                              | Vitest: core rules, content, map, battles, items, traits, saves, assets                   |
 | `npm run typecheck`                     | `tsc` from TypeScript 7 (see "TypeScript versions" below)                                 |

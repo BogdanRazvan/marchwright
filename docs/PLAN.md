@@ -5536,3 +5536,10 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
   120px canvas at the shared pixel size. The canvas of a recruit card's figure is now a third wider than its box (`CARD_WIDE`), and that of
   a unit carried in a drag half wider (`HOLD.wide`), so a held out prop may cross the card's edge. The card and its layout keep their size.
 - Units too tall or wider still, like the Camel Archer and the Wolf Rider, are drawn a step smaller as before.
+
+## Change: desktop packages (spec 0165 task 3, 2026-12-25)
+
+- **`npm run desktop:build`** packs the game for the system it runs on into `release/`: a plain folder with no installer (`electron-builder.yml`),
+  about 330 MB on Linux and 370 MB on Windows, most of it Electron.
+- Each package has a `licences` folder: the art credits (`electron/credits.txt`), the models' files and every bundled library and font.
+- Started with `--smoke`, the game opens its title in a hidden window, writes a save, and exits with 0 or 1.

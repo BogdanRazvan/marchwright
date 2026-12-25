@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "desktop": "tsx src/tools/desktop.ts",
+    "desktop:build": "npm run build && vite build -c vite.electron.config.ts && tsx src/tools/licences.ts && electron-builder --dir --x64",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "node node_modules/typescript7/bin/tsc -p tsconfig.json",
@@ -53,6 +54,7 @@
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.0",
     "electron": "45.8.2",
+    "electron-builder": "26.18.0",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-react-hooks": "7.1.1",

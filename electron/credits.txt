@@ -1,0 +1,12 @@
+MARCHWRIGHT: ART CREDITS
+
+Map icons
+  Game-icons.net (https://game-icons.net), by Lorc, Delapouite and contributors.
+  Licensed CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Recoloured and resized.
+
+3D models, all CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  KayKit Adventurers, Skeletons, Fantasy Weapons Bits and Dungeon Remastered, by Kay Lousberg.
+  Universal humans and LowPoly Animated Animals, by Quaternius.
+
+Fonts, code libraries and the models' own licence texts are in the files next to this one.
+Electron's and Chromium's licences are in LICENSE.electron.txt and LICENSES.chromium.html.
