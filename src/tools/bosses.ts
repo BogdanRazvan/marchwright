@@ -8,6 +8,7 @@
  *   --no-prize         a beaten boss pays no gold and no card
  *   --no-card          it pays its gold, but no card
  *   --prize relic      the bot always takes this card: item, unit or relic
+ *   --trial 6          the boss fights go by this trial's rules (spec 0162); the runs stay at Trial 0
  *   --bank teams.json  fight the warbands saved there (made on the first use): quick checks while tuning
  */
 import { fork } from 'node:child_process';
@@ -16,6 +17,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
   applyAction,
+  atTrial,
   createRng,
   generateEnemies,
   hashSeed,
@@ -47,6 +49,7 @@ const exactRuns = num('runs', 0);
 const prize = text('prize');
 const noPrize = args.includes('--no-prize');
 const noCard = noPrize || args.includes('--no-card');
+const trial = num('trial', 0);
 const bankPath = text('bank');
 /** Runs played at most while looking for teams: a boss nobody reaches must not run for ever. */
 const MAX_RUNS = 12000;
@@ -143,7 +146,7 @@ if (process.send) {
     const done: Done =
       job.kind === 'runs'
         ? { id: job.id, played: job.seeds.map((n) => playOne(ctx, n)) }
-        : { id: job.id, fights: job.teams.flatMap((t) => fightAll(ctx, t)) };
+        : { id: job.id, fights: job.teams.flatMap((t) => fightAll(atTrial(ctx, trial), t)) };
     process.send?.(done);
   });
 } else {

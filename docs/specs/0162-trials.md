@@ -20,25 +20,28 @@ name Trials: the first run is Trial 0, the normal game, and each win opens the n
 - **AC-6**: Old saves load as normal runs. A win already in the run history opens Trial 1.
 - **AC-7**: A fight replays the same from its input, whatever trial it was fought at.
 - **AC-8**: Practice runs from the testing area open nothing.
-- **AC-9**: For the bot, no trial reaches a higher average floor than the one before it.
+- **AC-9**: For the bot, no trial reaches a higher average floor than the one before it, over 1000 runs.
 
 ## The ten
 
 You chose the first two, less health and less gold. _Assumed_: how much less, the other eight, and ten rather than Slay the
 Spire's twenty.
 
-| Trial | Name            | Twist                                               | Before          |
-| ----- | --------------- | --------------------------------------------------- | --------------- |
-| 1     | Weary Start     | start with 90 of 100 health                         | 100             |
-| 2     | Light Purse     | start with 8 gold                                   | 10              |
-| 3     | Veteran Elites  | elites have 10% more health and attack damage       |                 |
-| 4     | Short Rests     | resting heals 12                                    | 20              |
-| 5     | Early Storm     | overtime starts at 22 seconds                       | 30              |
-| 6     | Restless Bosses | next boss skills at 80% and 50% health              | 66%, 33%        |
-| 7     | Thin Spoils     | elites show 2 items; an item every third battle won | 3; every second |
-| 8     | Bitter Defeats  | 4 health per enemy star standing, at most 32        | 3, 25           |
-| 9     | Hardened Foes   | every enemy has 5% more health and attack damage    |                 |
-| 10    | Full Fury       | a fourth boss skill, joining at 80%, 55% and 30%    | three skills    |
+| Trial | Name           | Twist                                                         | Before             |
+| ----- | -------------- | ------------------------------------------------------------- | ------------------ |
+| 1     | Weary Start    | start with 90 of 100 health                                   | 100                |
+| 2     | Light Purse    | start with 8 gold                                             | 10                 |
+| 3     | Veteran Elites | elites have 10% more health and attack damage                 |                    |
+| 4     | Short Rests    | resting heals 12                                              | 20                 |
+| 5     | Costly Ranks   | extra board slots cost 7, then 11 gold                        | 6, 10              |
+| 6     | Mighty Bosses  | act bosses and escorts have 10% more health and attack damage |                    |
+| 7     | Thin Spoils    | elites show 2 items; an item every third battle won           | 3; every second    |
+| 8     | Bitter Defeats | 4 health per enemy star standing, at most 32                  | 3, 25              |
+| 9     | Hardened Foes  | every enemy has 5% more health and attack damage              |                    |
+| 10    | Full Fury      | a fourth boss skill, joining at 75%, 50% and 25% health       | three, at 66%, 33% |
+
+Dropped after you read the list (2026-12-25): overtime from 22 seconds, as it hurts both sides alike, and boss skills joining at 80%
+and 50%, which cost the player only about 2 points of boss wins. A twist must only ever hurt the player.
 
 ## Decision
 

@@ -5458,13 +5458,23 @@ not move.
 | 2 | 6.9 | 20.8 | 46.3 | 13.5 |
 | 3 | 4.6 | 19.8 | 44.2 | 10.9 |
 | 4 | 4.7 | 19.4 | 43.5 | 10.4 |
-| 5 | 2.8 | 18.6 | 40.0 | 7.4 |
-| 6 | 2.8 | 18.4 | 38.7 | 6.9 |
-| 7 | 1.7 | 18.3 | 39.9 | 6.1 |
-| 8 | 1.7 | 16.0 | 31.8 | 5.0 |
-| 9 | 0.8 | 14.4 | 22.6 | 3.3 |
-| 10 | 0.7 | 14.3 | 21.7 | 3.0 |
+| 5 | 2.4 | 18.3 | 40.5 | 7.4 |
+| 6 | 1.6 | 17.9 | 36.0 | 6.2 |
+| 7 | 0.9 | 17.6 | 36.4 | 4.6 |
+| 8 | 1.0 | 15.2 | 28.5 | 3.9 |
+| 9 | 0.3 | 13.8 | 21.6 | 1.8 |
+| 10 | 0.3 | 13.8 | 20.1 | 1.4 |
 
 `npm run sim -- --runs 500 --trial N`, the mean of seeds 1 to 500 and 5001 to 5500. Win rates this low move by a point or two by chance;
-the average floor is the steadier measure, and never rises from one trial to the next in either set. The boss twists (6 and 10) move
-the bot least, as few of its runs reach the later bosses.
+the average floor is the steadier measure, and falls or holds at every step.
+
+| The same 300 warbands against the bosses, won % | Act 1 | Act 2 | Act 3 |
+|---|---|---|---|
+| Trial 5 | 74.7 | 62.9 | 48.2 |
+| Trial 6 | 68.2 | 50.8 | 35.5 |
+| Trial 9 | 64.5 | 44.8 | 29.8 |
+| Trial 10 | 61.9 | 41.4 | 28.9 |
+
+Two twists went the same day, on your word: Early Storm (overtime from 22 seconds) hurt both sides alike, and Restless Bosses (skills at
+80% and 50% health) was weak: the same warbands beat bosses about 2 points less often. Trial 5 now makes board slots dearer and
+Trial 6 makes bosses 10% tougher. `npm run bosses` takes `--trial N` to measure boss fights at a trial's rules.

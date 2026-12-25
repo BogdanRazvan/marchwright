@@ -3,6 +3,7 @@ import type { TrialDef } from '../core/config/types';
 /**
  * The trials in order (spec 0162). A run at trial n plays with the first n of them, so each only
  * states its own twist. Numbers in a text come from the config: `{path}` with the twist, `{was:path}` before it.
+ * A twist only ever hurts the player: nothing that touches both sides alike (your call, 2026-12-25).
  */
 export const trials: readonly TrialDef[] = [
   {
@@ -26,14 +27,14 @@ export const trials: readonly TrialDef[] = [
     patch: { rest: { heal: 12 } },
   },
   {
-    name: 'Early Storm',
-    text: 'Overtime starts {battle.overtimeStartSec} seconds into a fight, not {was:battle.overtimeStartSec}.',
-    patch: { battle: { overtimeStartSec: 22 } },
+    name: 'Costly Ranks',
+    text: 'Extra board slots cost {run.extraSlotPrices.0} and then {run.extraSlotPrices.1} gold, not {was:run.extraSlotPrices.0} and {was:run.extraSlotPrices.1}. Inns keep their price.',
+    patch: { run: { extraSlotPrices: [7, 11] } },
   },
   {
-    name: 'Restless Bosses',
-    text: 'Act bosses gain their next skills at {battle.bossPhasesPct} health, not {was:battle.bossPhasesPct}.',
-    patch: { battle: { bossPhasesPct: [80, 50] } },
+    name: 'Mighty Bosses',
+    text: 'Act bosses and their escorts have {run.enemyPct.boss}% more health and attack damage.',
+    patch: { run: { enemyPct: { boss: 10 } } },
   },
   {
     name: 'Thin Spoils',
@@ -52,7 +53,7 @@ export const trials: readonly TrialDef[] = [
   },
   {
     name: 'Full Fury',
-    text: 'Act bosses fight with a fourth skill, and gain their next ones at {battle.bossPhasesPct} health.',
-    patch: { battle: { bossPhasesPct: [80, 55, 30] } },
+    text: 'Act bosses fight with a fourth skill. The next ones join at {battle.bossPhasesPct.0}%, {battle.bossPhasesPct.1}% and {battle.bossPhasesPct.2}% health, not {was:battle.bossPhasesPct.0}% and {was:battle.bossPhasesPct.1}%.',
+    patch: { battle: { bossPhasesPct: [75, 50, 25] } },
   },
 ];

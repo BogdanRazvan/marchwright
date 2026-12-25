@@ -81,8 +81,9 @@ export function generateEnemies(
   // The act's own tables are indexed by its local floor; team size grows with the run floor.
   const floor = localFloor(ctx, act.id, node.floor);
   // Trials toughen enemies on top of everything else (spec 0162).
-  const { all, elite: elitePct } = cfg.run.enemyPct;
-  const tougher = (1 + all / 100) * (node.type === 'elite' ? 1 + elitePct / 100 : 1);
+  const { all, elite: elitePct, boss: bossExtra } = cfg.run.enemyPct;
+  const own = node.type === 'elite' ? elitePct : node.type === 'boss' ? bossExtra : 0;
+  const tougher = (1 + all / 100) * (1 + own / 100);
   const toughen = (pct: number): number => Math.round((100 + pct) * tougher - 100);
   const bossPct = toughen(scalingBonus(act, floor).pct?.maxHp ?? 0);
   const bonus: StatMods = bossPct === 0 ? {} : { pct: { maxHp: bossPct, attackDamage: bossPct } };

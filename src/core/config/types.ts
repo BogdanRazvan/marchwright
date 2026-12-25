@@ -150,8 +150,8 @@ export interface GameConfig {
     readonly health: number; // 100
     /** Health a run opens with (spec 0162); `health` stays the most it can hold. */
     readonly startingHealth: number;
-    /** Extra percent of health and attack damage on generated enemies (spec 0162): all of them, and elites. */
-    readonly enemyPct: { readonly all: number; readonly elite: number };
+    /** Extra percent of health and attack damage on generated enemies (spec 0162): all of them, elites, and act bosses with their escorts. */
+    readonly enemyPct: { readonly all: number; readonly elite: number; readonly boss: number };
     /** Fights a board blessing lasts (a shrine, a drill, the rest site's Drill), spec 0108. */
     readonly blessingFights: number;
     /**

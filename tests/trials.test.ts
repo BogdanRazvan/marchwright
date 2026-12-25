@@ -35,7 +35,8 @@ describe('trials (spec 0162)', () => {
       expect(trialText(ctx, n)).not.toMatch(/[{}]|undefined|NaN/);
     }
     expect(trialText(ctx, 4)).toBe('Resting heals 12 health, not 20.');
-    expect(trialText(ctx, 6)).toContain('80% and 50% health, not 66% and 33%');
+    expect(trialText(ctx, 5)).toContain('cost 7 and then 11 gold, not 6 and 10');
+    expect(trialText(ctx, 10)).toContain('75%, 50% and 25% health, not 66% and 33%');
   });
 
   it('a normal run is the run it always was, and carries no trial', () => {
@@ -50,15 +51,21 @@ describe('trials (spec 0162)', () => {
     expect(top.map).toEqual(newRun(ctx, 7).map);
   });
 
-  it('elites are tougher at 3, everyone at 9', () => {
+  it('a twist never touches both sides alike: overtime stays put', () => {
+    expect(atTrial(ctx, max).config.battle.overtimeStartSec).toBe(ctx.config.battle.overtimeStartSec);
+  });
+
+  it('elites are tougher at 3, bosses at 6, everyone at 9', () => {
     const run = newRun(ctx, 7);
     const act = ctx.content.db.acts[0]!;
-    const hp = (n: number, type: 'battle' | 'elite'): number => {
+    const hp = (n: number, type: 'battle' | 'elite' | 'boss'): number => {
       const node = { ...Object.values(run.map.nodes).find((x) => x.floor === 8)!, type };
       return generateEnemies(atTrial(ctx, n), act, node, createRng(3))[0]!.bonus?.pct?.maxHp ?? 0;
     };
     expect(hp(3, 'battle')).toBe(hp(0, 'battle'));
     expect(hp(3, 'elite')).toBe(Math.round((100 + hp(0, 'elite')) * 1.1 - 100));
+    expect(hp(5, 'boss')).toBe(hp(0, 'boss'));
+    expect(hp(6, 'boss')).toBe(Math.round((100 + hp(0, 'boss')) * 1.1 - 100));
     expect(hp(9, 'battle')).toBe(Math.round((100 + hp(0, 'battle')) * 1.05 - 100));
   });
 

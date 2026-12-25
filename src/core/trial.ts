@@ -43,12 +43,16 @@ export function atTrial(ctx: GameCtx, n: number): GameCtx {
 export const fightTrial = (ctx: GameCtx): { readonly trial?: number } =>
   ctx.trial ? { trial: ctx.trial } : {};
 
+/** The number at `path`; a list's entries go by index, as in `run.extraSlotPrices.0`. */
 function read(config: GameConfig, path: string): string {
-  const v = path.split('.').reduce<unknown>((o, k) => (isObj(o) ? o[k] : undefined), config);
-  if (typeof v === 'number') return String(v);
-  if (!Array.isArray(v)) throw new Error(`trial text: no number at ${path}`);
-  const all = v.map((x) => `${String(x)}%`);
-  return all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1] ?? ''}` : (all[0] ?? '');
+  const v = path
+    .split('.')
+    .reduce<unknown>(
+      (o, k) => (typeof o === 'object' && o !== null ? (o as Record<string, unknown>)[k] : undefined),
+      config,
+    );
+  if (typeof v !== 'number') throw new Error(`trial text: no number at ${path}`);
+  return String(v);
 }
 
 /** Trial `n`'s twist in words: `{path}` reads the config with it, `{was:path}` the config before it. */
