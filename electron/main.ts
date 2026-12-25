@@ -25,8 +25,10 @@ import {
   type DesktopChannels,
   type WindowMode,
 } from '../src/platform/desktop';
-import { pageMayWrite } from '../src/platform/files';
+import { achievements as known } from '../src/content/achievements';
+import { ACHIEVEMENTS, pageMayWrite } from '../src/platform/files';
 import { openAccount } from './account';
+import { keepAchievements, type Achievements } from './achievements';
 import { codeOf, SaveFiles } from './files';
 import { fileFor, PAGE, POLICY, SCHEME } from './page';
 import { smokeTest } from './smoke';
@@ -45,6 +47,7 @@ const CHANNELS: DesktopChannels = {
   boot: 'desktop:boot',
   write: 'desktop:write',
   flush: 'desktop:flush',
+  unlock: 'desktop:unlock',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
 };
@@ -211,7 +214,7 @@ function fromGame(e: IpcMainInvokeEvent): boolean {
   );
 }
 
-function answerPage(files: SaveFiles, leftRun: boolean, steam: boolean): void {
+function answerPage(files: SaveFiles, achievements: Achievements, leftRun: boolean, steam: boolean): void {
   ipcMain.handle(CHANNELS.boot, (e): DesktopBoot => {
     if (!fromGame(e) || !win) throw new Error('refused');
     return {
@@ -238,6 +241,17 @@ function answerPage(files: SaveFiles, leftRun: boolean, steam: boolean): void {
     if (!fromGame(e)) throw new Error('refused');
     await files.flush();
   });
+  ipcMain.handle(CHANNELS.unlock, async (e, id: unknown) => {
+    const def = fromGame(e) ? known.find((a) => a.id === id) : undefined;
+    if (!def) {
+      console.error('refused to unlock an achievement');
+      throw new Error('refused');
+    }
+    const failed = await achievements.unlock(def.id).then(() => null, codeOf);
+    if (failed === null) return;
+    console.error(`could not save ${ACHIEVEMENTS} (${failed})`);
+    throw new Error('not saved');
+  });
   ipcMain.handle(CHANNELS.window, (e, command: unknown) => {
     if (!fromGame(e) || !win) throw new Error('refused');
     if (command === 'quit') win.close();
@@ -255,7 +269,8 @@ async function start(steam: Steam | null): Promise<void> {
   const account = await openAccount(root, steam?.id ?? null);
   const local = join(root, 'local');
   const files = await SaveFiles.open(account.dir, local);
-  answerPage(files, account.leftRun, steam !== null);
+  const achievements = keepAchievements(files, steam);
+  answerPage(files, achievements, account.leftRun, steam !== null);
   // Once more here, for a window that went without asking.
   app.on('window-all-closed', () => void beforeClosing(files.flush()).then(() => app.quit()));
   win = openWindow();
@@ -266,6 +281,7 @@ async function start(steam: Steam | null): Promise<void> {
     win?.webContents.reload();
   });
   await win.loadURL(page);
+  achievements.sendAll();
   if (smoke) {
     await smokeTest(win.webContents, async () => (await SaveFiles.open(account.dir, local)).all());
     console.log(`Marchwright ${app.getVersion()} opens and saves`);

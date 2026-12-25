@@ -50,7 +50,8 @@ export interface Platform {
   readonly id: 'browser' | 'electron';
   readonly store: Store;
   readonly achievements: {
-    unlock(id: string): Promise<void>;
+    /** Keeps it for good. True when it is new and Steam won't tell the player, so the game should. */
+    unlock(id: string): boolean;
   };
   /** Wall clock for save timestamps; the core never calls this. */
   now(): number;

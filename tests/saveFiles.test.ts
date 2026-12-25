@@ -203,7 +203,11 @@ describe('the page side', () => {
     const write = vi.fn((_file: string, _text: string | null) => Promise.resolve());
     const trouble = vi.fn();
     const run = `run.v${RUN_STATE_VERSION}.json`;
-    const { store } = createDesktopPlatform({ write }, { [run]: '1', 'run.v1.json': 'old' }, trouble);
+    const { store } = createDesktopPlatform(
+      { write, unlock: () => Promise.resolve() },
+      { files: { [run]: '1', 'run.v1.json': 'old' }, steam: false },
+      trouble,
+    );
     expect(store.get('run')).toBe('1');
     expect(store.set('trial', '2')).toBe(true);
     store.remove('run');

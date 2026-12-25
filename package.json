@@ -31,6 +31,7 @@
     "terrain": "tsx src/tools/terrain.ts",
     "history": "tsx src/tools/history.ts",
     "save-example": "tsx src/tools/saveExample.ts",
+    "steam:achievements": "tsx src/tools/achievements.ts",
     "assets": "tsx src/tools/genAssets.ts",
     "pit": "tsx src/tools/pit.ts",
     "bosses": "tsx src/tools/bosses.ts",

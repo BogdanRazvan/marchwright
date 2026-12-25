@@ -3,7 +3,7 @@
  * Plays full act-1 runs with the naive bot and prints win rate, floor reached, health lost per
  * floor, and per-unit / per-item pick and win rates.
  */
-import { newRun } from '../core';
+import { earned, newRun } from '../core';
 import { createGameCtx } from '../content';
 import { playRun } from './bot';
 
@@ -45,10 +45,21 @@ const factionRuns = new Map<string, { runs: number; wins: number }>();
 let twoStars = 0;
 let threeStars = 0;
 let threeStarWins = 0;
+/** Runs that earned each achievement (spec 0165). */
+const achieved = new Map<string, number>();
 const t0 = performance.now();
 
 for (let r = 0; r < runs; r++) {
-  const { final, log } = playRun(ctx, newRun(ctx, seed0 + r, 0, trial, warlord));
+  const got = new Set<string>();
+  const { final, log } = playRun(
+    ctx,
+    newRun(ctx, seed0 + r, 0, trial, warlord),
+    undefined,
+    (before, after) => {
+      for (const id of earned(ctx, before, after, {})) got.add(id);
+    },
+  );
+  for (const id of got) achieved.set(id, (achieved.get(id) ?? 0) + 1);
   const won = final.phase.kind === 'ended' && final.phase.outcome === 'victory';
   if (won) wins++;
   // An act is cleared when the run moved past it, or won with it as the last.
@@ -131,6 +142,10 @@ for (let f = 1; f <= floors; f++) {
 console.log(
   `\nFinal board: ${(twoStars / runs).toFixed(2)} at 2 stars, ${(threeStars / runs).toFixed(2)} at 3 stars or more a run; a 3 star in ${pct(threeStarWins, wins)} of won runs`,
 );
+console.log('\nAchievements earned (no dailies here)   of runs');
+for (const a of ctx.config.achievements)
+  if (a.rule.kind !== 'dailies')
+    console.log(`  ${pad(a.id, 24)}${rpad(pct(achieved.get(a.id) ?? 0, runs), 16)}`);
 console.log('\nFactions in the run pool   runs   win rate');
 for (const [f, e] of [...factionRuns].sort((a, b) => a[1].wins / a[1].runs - b[1].wins / b[1].runs))
   console.log(

@@ -66,9 +66,9 @@ describe('the daily run (spec 0164)', () => {
 
 describe('daily scores', () => {
   it('keep the best try and count them all, for 30 days', () => {
-    let s = endTry(startTry({}, DAY), DAY, 120);
-    s = endTry(startTry(s, DAY), DAY, 90);
-    expect(s[DAY]).toEqual({ best: 120, tries: 2 });
+    let s = endTry(startTry({}, DAY), DAY, 120, true);
+    s = endTry(startTry(s, DAY), DAY, 90, false);
+    expect(s[DAY]).toEqual({ best: 120, tries: 2, finished: true });
     expect(readScores(JSON.stringify(s))).toEqual(s);
     expect(readScores('junk')).toEqual({});
     expect(readScores('{"x":{"tries":1},"2026-01-01":null}')).toEqual({});
@@ -144,7 +144,7 @@ describe('the daily run in the store', () => {
     expect(g().run?.phase.kind).toBe('ended');
     const { total } = dailyScore(ctx, g().run!);
     expect(g()).toMatchObject({ dailyBest: true, dailySave: null });
-    expect(g().dailyScores[DAY]).toEqual({ best: total, tries: 1 });
+    expect(g().dailyScores[DAY]).toEqual({ best: total, tries: 1, finished: true });
     g().init();
     expect(g().dailySave).toBeNull();
     expect(g().dailyScores[DAY]?.best).toBe(total);

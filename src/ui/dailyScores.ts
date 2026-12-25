@@ -7,6 +7,8 @@ export interface DayScore {
   /** Null until a try ends. */
   readonly best: number | null;
   readonly tries: number;
+  /** A try was played to its end, won or lost, and not given up (spec 0165). */
+  readonly finished?: true;
 }
 export type DailyScores = Readonly<Record<string, DayScore>>;
 
@@ -36,7 +38,16 @@ export function readScores(raw: string | null): DailyScores {
       Object.entries(v as Record<string, Partial<Record<keyof DayScore, unknown>> | null>).flatMap(
         ([day, s]) =>
           isDay(day) && s && count(s.tries)
-            ? [[day, { best: count(s.best) ? s.best : null, tries: s.tries }]]
+            ? [
+                [
+                  day,
+                  {
+                    best: count(s.best) ? s.best : null,
+                    tries: s.tries,
+                    ...(s.finished === true ? { finished: true as const } : {}),
+                  },
+                ],
+              ]
             : [],
       ),
     );
@@ -53,9 +64,15 @@ const withDay = (all: DailyScores, day: string, s: DayScore): DailyScores =>
   );
 
 export const startTry = (all: DailyScores, day: string): DailyScores =>
-  withDay(all, day, { best: all[day]?.best ?? null, tries: (all[day]?.tries ?? 0) + 1 });
+  withDay(all, day, { ...all[day], best: all[day]?.best ?? null, tries: (all[day]?.tries ?? 0) + 1 });
 
-export function endTry(all: DailyScores, day: string, score: number): DailyScores {
+/** `finished`: played to its end, not given up. */
+export function endTry(all: DailyScores, day: string, score: number, finished: boolean): DailyScores {
   const had = all[day];
-  return withDay(all, day, { best: Math.max(score, had?.best ?? 0), tries: Math.max(1, had?.tries ?? 0) });
+  return withDay(all, day, {
+    ...had,
+    best: Math.max(score, had?.best ?? 0),
+    tries: Math.max(1, had?.tries ?? 0),
+    ...(finished ? { finished: true } : {}),
+  });
 }

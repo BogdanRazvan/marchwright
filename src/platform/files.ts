@@ -17,6 +17,22 @@ const PLAYER = [
 /** Written by the shell alone, when something is unlocked. */
 export const ACHIEVEMENTS = 'achievements.json';
 
+/** The ids in the list. Also what a newer version may have put there, so that it is written back. */
+export function readAchievements(text: string | null): unknown[] {
+  try {
+    const list: unknown = JSON.parse(text ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The list with `id` in it, or null when it was there. */
+export function withAchievement(text: string | null, id: string): string | null {
+  const list = readAchievements(text);
+  return list.includes(id) ? null : JSON.stringify([...list, id]);
+}
+
 /** A run's file carries its save version, so a newer game leaves an older run alone. */
 const RUNS = /^(run|daily)\.v\d{1,6}\.json$/;
 /** A run that couldn't be loaded, kept aside. A second one gets a number. */

@@ -672,11 +672,21 @@ function panelStep(ctx: GameCtx, s: RunState): RunState {
   return act(ctx, s, { type: 'minigameFinish', score });
 }
 
-export function playRun(game: GameCtx, start: RunState, maxSteps = 5000): { final: RunState; log: BotLog } {
+/** `onStep` sees the run before and after each step. */
+export function playRun(
+  game: GameCtx,
+  start: RunState,
+  maxSteps = 5000,
+  onStep?: (before: RunState, after: RunState) => void,
+): { final: RunState; log: BotLog } {
   const ctx = forRun(game, start);
   const log: BotLog = { picks: [] };
   let s = start;
-  for (let i = 0; i < maxSteps && s.phase.kind !== 'ended'; i++) s = botStep(ctx, s, log);
+  for (let i = 0; i < maxSteps && s.phase.kind !== 'ended'; i++) {
+    const before = s;
+    s = botStep(ctx, s, log);
+    onStep?.(before, s);
+  }
   if (s.phase.kind !== 'ended') throw new Error('bot run did not finish');
   return { final: s, log };
 }

@@ -5629,3 +5629,15 @@ Pact of three: 4.8% > 5.9% a slot (band 4 to 7%). Bot runs won, seeds 1 to 500: 
 
 Faction bonus a slot (band 3 to 5.5%): 3.8% > 4.1% at two, 4.6% > 5.1% at six. Bot runs won, seeds 1 to 500: 8.0% > 9.0%. Stars: no step under the
 floor, no rarity breaks.
+
+## Change: achievements (spec 0165 task 8, 2026-12-25)
+
+- **25 achievements**, each a rule in `src/content/achievements.ts`. `earned` (`src/core/achievements.ts`) is pure and compares the run before and
+  after an action; a won fight is played again only to see who still stands. Practice runs earn nothing.
+- **The file comes first, then Steam.** The shell adds the id to `achievements.json` and tells Steam, and each start with Steam sends the whole list
+  again, so what was earned offline arrives then. The game shows a toast only without Steam, which has its own popup.
+- **A daily played to its end is marked `finished`** in the daily scores; one given up is not.
+- `npm run steam:achievements` prints the list, and `npm run sim` now ends with how many bot runs earn each.
+
+Bot, 400 runs (seeds 1 to 400), normal game with no warlord: ACT_1 57%, ACT_2 21%, RUN_WON 9%, THREE_STARS 12%, ITEM_BUILT 69%, RELIC 23%, FULL_FACTION 20%,
+BOSS_NO_LOSS 23%, NO_DEFEAT 1.5%, HOARD 0.25%, FOUR_VETERANS and LAST_LEGS never. The bot spends its gold and heals early, so real runs should say more.

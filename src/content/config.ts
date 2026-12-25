@@ -1,4 +1,5 @@
 import type { GameConfig } from '../core/config/types';
+import { achievements } from './achievements';
 import { trials } from './trials';
 import { warlords } from './warlords';
 import { minigameConfig } from './minigames';
@@ -7,6 +8,7 @@ import { minigameConfig } from './minigames';
 export const config: GameConfig = {
   trials,
   warlords,
+  achievements,
   battle: {
     ticksPerSecond: 20,
     overtimeStartSec: 30,

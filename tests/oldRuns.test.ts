@@ -45,7 +45,13 @@ function start(files: Record<string, string>): void {
     else disk[name] = text;
     return Promise.resolve();
   };
-  setPlatform(createDesktopPlatform({ write }, files, () => undefined));
+  setPlatform(
+    createDesktopPlatform(
+      { write, unlock: () => Promise.resolve() },
+      { files, steam: false },
+      () => undefined,
+    ),
+  );
   useGame.setState({ run: null, hasSave: false, dailySave: null, notice: null });
 }
 

@@ -27,6 +27,8 @@ export interface DesktopBridge {
   write(file: string, text: string | null): Promise<void>;
   /** Done once every write is on disk. The shell calls it itself before the window closes. */
   flush(): Promise<void>;
+  /** Keeps an achievement and tells Steam. Fails when it didn't reach the disk. */
+  unlock(id: string): Promise<void>;
   window(command: WindowCommand): Promise<void>;
   /** Called after every change of mode, also from F11. Returns how to stop listening. */
   onWindowChanged(fn: (mode: WindowMode) => void): () => void;
@@ -37,6 +39,7 @@ export interface DesktopChannels {
   readonly boot: 'desktop:boot';
   readonly write: 'desktop:write';
   readonly flush: 'desktop:flush';
+  readonly unlock: 'desktop:unlock';
   readonly window: 'desktop:window';
   readonly windowChanged: 'desktop:windowChanged';
 }
@@ -67,7 +70,7 @@ export async function bootDesktop(): Promise<void> {
   const boot = await bridge.boot();
   mode = boot.windowMode;
   leftRun = boot.leftRun;
-  setPlatform(createDesktopPlatform(bridge, boot.files, () => trouble()));
+  setPlatform(createDesktopPlatform(bridge, boot, () => trouble()));
 }
 
 let trouble = (): void => undefined;

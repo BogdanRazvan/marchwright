@@ -7,7 +7,7 @@ export type DeepPartial<T> = T extends readonly unknown[]
   : T extends object
     ? { readonly [K in keyof T]?: DeepPartial<T[K]> }
     : T;
-export type ConfigPatch = DeepPartial<Omit<GameConfig, 'trials' | 'warlords'>>;
+export type ConfigPatch = DeepPartial<Omit<GameConfig, 'trials' | 'warlords' | 'achievements'>>;
 
 /** One trial (spec 0162): its twist as a config patch, and the twist in words. */
 export interface TrialDef {
@@ -43,11 +43,46 @@ export interface WarlordDef {
   readonly traits?: TraitRule;
 }
 
+/** When an achievement is earned (spec 0165). Every part given must hold. */
+export type AchievementRule =
+  /** The boss of `act` (counted from 1), or of any; begun at `health` or less; with all you fielded still up. */
+  | {
+      readonly kind: 'bossBeaten';
+      readonly act?: number;
+      readonly health?: number;
+      readonly allStanding?: true;
+    }
+  | {
+      readonly kind: 'runWon';
+      readonly warlord?: WarlordId;
+      readonly trial?: number;
+      readonly noLoss?: true;
+    }
+  | { readonly kind: 'unitStars'; readonly stars: number }
+  /** A won fight with `units` of at least `stars` still standing. */
+  | { readonly kind: 'veterans'; readonly units: number; readonly stars: number }
+  | { readonly kind: 'itemBuilt'; readonly tier: number }
+  | { readonly kind: 'relic' }
+  | { readonly kind: 'fullFaction' }
+  | { readonly kind: 'gold'; readonly gold: number }
+  /** Daily runs played to the end, on this many days. */
+  | { readonly kind: 'dailies'; readonly days: number };
+
+export interface AchievementDef {
+  /** Steam's name for it: permanent. */
+  readonly id: string;
+  readonly name: string;
+  /** With tokens, see `achievementText`. */
+  readonly description: string;
+  readonly rule: AchievementRule;
+}
+
 /** Every tunable number not owned by a specific content entry. One instance in src/content/config.ts. */
 export interface GameConfig {
   /** In order: trial n plays with the first n (spec 0162). */
   readonly trials: readonly TrialDef[];
   readonly warlords: readonly WarlordDef[];
+  readonly achievements: readonly AchievementDef[];
   readonly battle: {
     /** Stun, sleep, root and silence last this many times as long on a boss (spec 0153). */
     readonly bossControlMult: number;

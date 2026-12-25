@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   applyAction,
   dailyScore,
+  earned,
   eventChoices,
   forRun,
   maxTrial,
@@ -138,6 +139,15 @@ function persist(run: RunState): void {
   const platform = getPlatform();
   if (run.phase.kind === 'ended') platform.store.remove(slotOf(run));
   else platform.store.set(slotOf(run), serializeSave(run, platform.now()));
+}
+
+/** Keeps the achievements earned (spec 0165), and tells the player of new ones where Steam doesn't. */
+function unlock(ids: readonly string[], toast: (msg: string) => void): void {
+  const { achievements } = getPlatform();
+  const fresh = ids.filter((id) => achievements.unlock(id));
+  const names = ctx.config.achievements.filter((a) => fresh.includes(a.id)).map((a) => a.name);
+  // Once the action is through, or what else it has to say would take the toast's place.
+  if (names.length > 0) queueMicrotask(() => toast(`Achievement: ${names.join(', ')}`));
 }
 
 /** Shown once, on the first start with Steam when the account already had saves (spec 0165). */
@@ -297,7 +307,7 @@ export const useGame = create<GameStore>((set, get) => ({
       getPlatform().store.remove(slotOf(run));
       // A daily given up counts for what it reached (spec 0164).
       if (run.daily !== undefined) {
-        const dailyScores = endTry(get().dailyScores, run.daily, dailyScore(ctx, run).total);
+        const dailyScores = endTry(get().dailyScores, run.daily, dailyScore(ctx, run).total, false);
         saveScores(dailyScores);
         set({ dailyScores, dailySave: null });
       } else set({ hasSave: false });
@@ -323,7 +333,7 @@ export const useGame = create<GameStore>((set, get) => ({
       if (r.state.daily !== undefined && r.state.phase.kind === 'ended' && run.phase.kind !== 'ended') {
         const had = get().dailyScores;
         const { total } = dailyScore(ctx, r.state);
-        const dailyScores = endTry(had, r.state.daily, total);
+        const dailyScores = endTry(had, r.state.daily, total, true);
         saveScores(dailyScores);
         set({ dailyScores, dailySave: null, dailyBest: total > (had[r.state.daily]?.best ?? 0) });
       }
@@ -333,6 +343,7 @@ export const useGame = create<GameStore>((set, get) => ({
         saveTrial(next);
         set({ trial: next, openedTrial: next.unlocked > had.unlocked ? next.unlocked : null });
       }
+      unlock(earned(ctx, run, r.state, get().dailyScores), get().showToast);
     }
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
     // An inn's board slot (spec 0099).

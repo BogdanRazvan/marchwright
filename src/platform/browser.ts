@@ -1,3 +1,4 @@
+import { withAchievement } from './files';
 import { STORED, type Platform, type Store, type StoreName } from './Platform';
 
 /** Where each name lives in localStorage. These are the keys from before the store, so nothing kept is lost. */
@@ -67,10 +68,9 @@ export function createBrowserPlatform(): Platform {
     store,
     achievements: {
       unlock: (id) => {
-        const raw = store.get('achievements');
-        const list = raw ? (JSON.parse(raw) as string[]) : [];
-        if (!list.includes(id)) store.set('achievements', JSON.stringify([...list, id]));
-        return Promise.resolve();
+        const text = withAchievement(store.get('achievements'), id);
+        if (text !== null) store.set('achievements', text);
+        return text !== null;
       },
     },
     now: () => Date.now(),

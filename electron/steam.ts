@@ -69,6 +69,8 @@ export function relaunches(sdk: SteamworksSDK, appId: number, installed = steamI
 export interface Steam {
   /** The player's Steam ID. Never logged. */
   readonly id: string;
+  /** Steam shows a popup the first time, and ignores it after that. */
+  unlock(achievement: string): void;
   close(): void;
 }
 
@@ -84,6 +86,11 @@ export function connectSteam(sdk: SteamworksSDK, appId: number): Steam | null {
     const timer = setInterval(() => sdk.runCallbacks(), CALLBACKS_MS);
     return {
       id,
+      unlock: (achievement) => {
+        sdk.achievements
+          .unlockAchievement(achievement)
+          .catch((e: unknown) => complain('could not unlock an achievement', e));
+      },
       close: () => {
         clearInterval(timer);
         sdk.shutdown();

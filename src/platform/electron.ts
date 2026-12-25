@@ -1,5 +1,6 @@
 import { RUN_STATE_VERSION } from '../core/run/types';
-import type { DesktopBridge } from './desktop';
+import type { DesktopBoot, DesktopBridge } from './desktop';
+import { ACHIEVEMENTS, withAchievement } from './files';
 import { STORED, type Platform, type RunSlot, type Store, type StoreName } from './Platform';
 
 const runFile = (slot: RunSlot, version: number | null): string =>
@@ -67,15 +68,24 @@ function fileStore(
 
 /** The desktop implementation: saves are files that the shell writes. */
 export function createDesktopPlatform(
-  bridge: Pick<DesktopBridge, 'write'>,
-  files: Readonly<Record<string, string>>,
+  bridge: Pick<DesktopBridge, 'write' | 'unlock'>,
+  { files, steam }: Pick<DesktopBoot, 'files' | 'steam'>,
   onTrouble: () => void,
 ): Platform {
+  let achievements = files[ACHIEVEMENTS] ?? null;
   return {
     id: 'electron',
     store: fileStore((file, text) => bridge.write(file, text), files, onTrouble),
-    // The shell keeps the list and tells Steam; both come with the achievements (spec 0165 task 8).
-    achievements: { unlock: () => Promise.resolve() },
+    achievements: {
+      unlock(id) {
+        const next = withAchievement(achievements, id);
+        if (next === null) return false;
+        achievements = next;
+        // The shell writes the file and tells Steam, which shows its own popup.
+        bridge.unlock(id).catch(onTrouble);
+        return !steam;
+      },
+    },
     now: () => Date.now(),
   };
 }
