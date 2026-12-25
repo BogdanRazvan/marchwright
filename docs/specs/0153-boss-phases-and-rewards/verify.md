@@ -51,7 +51,7 @@ Run `npm run dev` and open the app.
 
 ## Commands
 
-- [ ] `npm run check` → typecheck, lint and all tests pass → all
+- [x] `npm run check` → typecheck, lint and all tests pass → all
 - [x] `npx vitest run tests/bosses.test.ts` → passes: every skill, phase marks, control halved, silence and stun
       rules, relic gate, prize → AC-1, AC-3 to AC-9, AC-11 to AC-15
 - [x] `npm run bosses` → act averages 70, 60 and 50% within 5 points, each boss within 8, each skill within 10 of
@@ -66,4 +66,4 @@ Run `npm run dev` and open the app.
 - AC-1, AC-2 map steps · AC-3, AC-4 skill timing · AC-5 to AC-8 `tests/bosses.test.ts` and value sources ·
   AC-9 tooltip and inspector · AC-10 bar and banner · AC-11 to AC-14 prize steps · AC-15 reload ·
   AC-16 to AC-18 `npm run bosses` · AC-19 `tests/run.test.ts` and the two battles step
-  (not tested yet: a loss in between, an item an event promised, the next act, an older save)
+  (not tested yet: the fights that never count, such as encounters, duels and siege waves, and battles inside sites)
