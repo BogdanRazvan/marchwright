@@ -98,30 +98,31 @@ export default defineCharacter({
       id: 'sand_cloud_dustman',
       name: 'Sand Cloud',
       description:
-        'A cloud of sand hits his target and enemies next to it for [magic:{0.0}], and each falls asleep for [time:{0.1.durationSec}s].',
+        'Sand hits his target and enemies next to it for [magic:{0.0}]. They sleep [time:{0.1.durationSec}s], and wake missing {0.1.wakes.0.effects.0.buff.stats.flat.missChance%} of attacks for [time:{0.1.wakes.0.effects.0.buff.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 150,
-                },
-              },
-              damageType: 'magic',
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 165 } }, damageType: 'magic' },
             {
               type: 'sleep',
-              durationSec: 2.5,
+              durationSec: 2.25,
+              wakes: [
+                {
+                  target: { kind: 'eventTarget' },
+                  effects: [
+                    {
+                      type: 'buff',
+                      buff: {
+                        id: 'sand_in_eyes',
+                        durationSec: 2,
+                        stacking: 'refresh',
+                        stats: { flat: { missChance: 0.3 } },
+                      },
+                    },
+                  ],
+                },
+              ],
             },
           ],
         },
@@ -133,26 +134,13 @@ export default defineCharacter({
       role: 'Sand in the eyes of the busiest mind.',
       description:
         'Every [time:{0.intervalSec}s] the enemy with the most mana falls asleep for [time:{0.0.0.durationSec}s].',
-      dreamer: {
-        seesBoth: true,
-      },
+      dreamer: { seesBoth: true },
       triggers: [
         {
           trigger: 'onInterval',
           intervalSec: 9,
           steps: [
-            {
-              target: {
-                kind: 'mostMana',
-                team: 'enemies',
-              },
-              effects: [
-                {
-                  type: 'sleep',
-                  durationSec: 2,
-                },
-              ],
-            },
+            { target: { kind: 'mostMana', team: 'enemies' }, effects: [{ type: 'sleep', durationSec: 2 }] },
           ],
         },
       ],

@@ -5662,3 +5662,25 @@ BOSS_NO_LOSS 23%, NO_DEFEAT 1.5%, HOARD 0.25%, FOUR_VETERANS and LAST_LEGS never
 
 Faction bonus a slot (band 3 to 5.5%): unchanged at 5.3% at two, 3.7% at four, 5.2% at six. Bot runs won, seeds 1 to 500: 9.0% > 8.2%. Stars: no step
 under the floor, no rarity breaks.
+
+## Change: distinct abilities, The Dreamwalkers (spec 0166 batch 4, 2026-12-25)
+
+- **New at 1 star**: each stun, sleep or root the Dream Knight's Rouse ends lands on the nearest enemy. It replaces his taunt.
+- **New at 2 and 3 stars** in all six lines: full drowsiness is sleep, and sleep that moves on (Sleeper), a shield whose breaker falls asleep and allies
+  that can't be controlled (Dream Knight), kills that lull the next enemy and a hiding place in the sleeper's dream (Nightmare), sheep that jump and a
+  fourth sheep that lulls (Counting Sheep), sand in the eyes and a cloud that stays (Sandman), shots through sleepers and damage that lands again on
+  waking (Insomniac).
+- **Engine**: `sleep.wakes`, `rouse.passMinSec`, effect `refuge`, zones with `once`, target `strongestAwake`, `nearestTo.awake`, buff rule `steady`,
+  passive `dreamer.echoPct`, trigger `onSummoned`, `targetHas: 'asleep'` with `targetStacks`, and the shield's breaker as `onBreak`'s event source.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Dream Knight | -0.13 > 0.02 | 0.17 > 0.11 | -0.06 > -0.02 |
+| Counting Sheep | -0.06 > -0.05 | -0.14 > -0.03 | -0.10 > -0.01 |
+| Sandman | -0.07 > -0.07 | -0.06 > 0.03 | 0.10 > 0.08 |
+| Nightmare | -0.05 > -0.07 | -0.03 > 0.04 | -0.14 > -0.05 |
+| Insomniac | 0.00 > 0.00 | -0.09 > -0.09 | -0.08 > -0.01 |
+| Sleeper | -0.11 > -0.11 | -0.01 > -0.06 | 0.10 > 0.12 |
+
+Faction bonus a slot (band 3 to 5.5%): 3.7% > 4.1% at three, 5.2% > 5.4% at six. Bot runs won, seeds 1 to 500: 8.2% > 8.4%. Stars: no step under the
+floor, no rarity breaks.

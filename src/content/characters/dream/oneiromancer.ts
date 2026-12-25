@@ -97,26 +97,27 @@ export default defineCharacter({
       id: 'lull_oneiromancer',
       name: 'Lull',
       description:
-        "Her target takes [magic:{0.0}] and falls asleep for [time:{0.1.durationSec}s]. It can't act, and only Dreamwalkers and area attacks can hit it.",
+        'Her target takes [magic:{0.0}] and sleeps for [time:{0.1.durationSec}s]. When it wakes or dies, the nearest awake enemy falls asleep for [time:{0.1.wakes.0.effects.0.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 190,
-                },
-              },
-              damageType: 'magic',
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 170 } }, damageType: 'magic' },
             {
               type: 'sleep',
-              durationSec: 3.5,
+              durationSec: 3,
+              wakes: [
+                {
+                  target: {
+                    kind: 'nearestTo',
+                    origin: 'eventTarget',
+                    team: 'enemies',
+                    count: 1,
+                    awake: true,
+                  },
+                  effects: [{ type: 'sleep', durationSec: 1.5 }],
+                },
+              ],
             },
           ],
         },
@@ -127,33 +128,39 @@ export default defineCharacter({
       name: 'Heavy Eyes',
       role: 'Her voice makes the eyelids heavy.',
       description:
-        'Each hit makes her target drowsy: [weak:{-0.0.0.buff.stats.pct.attackSpeed}% less attack speed] for [time:{0.0.0.buff.durationSec}s], up to {0.0.0.buff.maxStacks} times at once.',
-      dreamer: {
-        seesBoth: true,
-      },
+        'Each hit makes her target [weak:{-0.0.0.buff.stats.pct.attackSpeed}% slower to attack] for [time:{0.0.0.buff.durationSec}s]. At {0.0.0.buff.maxStacks} stacks it falls asleep for [time:{1.0.0.durationSec}s], and they end.',
+      dreamer: { seesBoth: true },
       triggers: [
         {
           trigger: 'onAttackHit',
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
+              target: { kind: 'eventTarget' },
               effects: [
                 {
                   type: 'buff',
                   buff: {
                     id: 'drowsy',
-                    durationSec: 3,
+                    durationSec: 6,
                     stacking: 'stack',
-                    maxStacks: 5,
-                    stats: {
-                      pct: {
-                        attackSpeed: -10,
-                      },
-                    },
+                    maxStacks: 4,
+                    stats: { pct: { attackSpeed: -6 } },
                   },
                 },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onAttackHit',
+          targetHas: 'drowsy',
+          targetStacks: 4,
+          steps: [
+            {
+              target: { kind: 'eventTarget' },
+              effects: [
+                { type: 'sleep', durationSec: 1.5 },
+                { type: 'endBuff', id: 'drowsy' },
               ],
             },
           ],

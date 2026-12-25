@@ -97,27 +97,19 @@ export default defineCharacter({
     cast: {
       id: 'night_ride_mare_queen',
       name: 'Night Ride',
-      description: 'Strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s].',
+      description:
+        'Strikes her target for [dmg:{0.1}], and it falls asleep for [time:{0.2.durationSec}s]. If it was already asleep, nothing can hurt her until it wakes.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
+            { type: 'refuge' },
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 290,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 270 } },
               damageType: 'physical',
             },
-            {
-              type: 'sleep',
-              durationSec: 2.5,
-            },
+            { type: 'sleep', durationSec: 2.5 },
           ],
         },
       ],
@@ -126,11 +118,21 @@ export default defineCharacter({
       id: 'feeds_on_fear',
       name: 'Feeds on Fear',
       role: 'She drinks the dreams of the sleeping.',
-      description: 'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies.',
-      dreamer: {
-        seesBoth: true,
-        vsSleepersPct: 100,
-      },
+      description:
+        'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies. When she kills one, the enemy nearest it falls asleep for [time:{0.0.0.durationSec}s].',
+      dreamer: { seesBoth: true, vsSleepersPct: 85 },
+      triggers: [
+        {
+          trigger: 'onKill',
+          targetHas: 'asleep',
+          steps: [
+            {
+              target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 1, awake: true },
+              effects: [{ type: 'sleep', durationSec: 2 }],
+            },
+          ],
+        },
+      ],
     },
   },
   upgrade: [],

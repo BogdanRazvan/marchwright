@@ -98,46 +98,25 @@ export default defineCharacter({
       id: 'rouse_waking_lord',
       name: 'Rouse',
       description:
-        'Gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. He and allies within {1.target.radius} cells heal [heal:{1.1.amount.pct.value}% of max HP], and any sleep, stun or root on them ends.',
+        "Gains a [shield:shield of {0.0}]; its breaker sleeps [time:{0.0.onBreak.0.effects.0.durationSec}s]. Allies near him heal [heal:{1.1.amount.pct.value}% of max HP], wake, and can't be stunned, rooted or lulled for [time:{1.2.buff.durationSec}s].",
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'self' },
           effects: [
             {
               type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 18,
-                },
-              },
+              amount: { pct: { of: 'selfMaxHp', value: 17 } },
               durationSec: 4,
+              onBreak: [{ target: { kind: 'eventSource' }, effects: [{ type: 'sleep', durationSec: 2.5 }] }],
             },
           ],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'allies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
           effects: [
-            {
-              type: 'rouse',
-            },
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 10,
-                },
-              },
-            },
+            { type: 'rouse', passMinSec: 1 },
+            { type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 9 } } },
+            { type: 'buff', buff: { id: 'wide_awake', durationSec: 3, stacking: 'refresh', steady: true } },
           ],
         },
       ],
@@ -147,33 +126,8 @@ export default defineCharacter({
       name: 'Sleepwalker',
       role: 'He has not slept in years.',
       description:
-        'He never sleeps or enters the Dream, so awake enemies can still attack him. Every [time:{0.intervalSec}s] enemies next to him must attack him for [time:{0.0.0.durationSec}s].',
-      dreamer: {
-        seesBoth: true,
-        wakeful: true,
-      },
-      triggers: [
-        {
-          trigger: 'onInterval',
-          intervalSec: 6,
-          steps: [
-            {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 1,
-                team: 'enemies',
-              },
-              effects: [
-                {
-                  type: 'taunt',
-                  durationSec: 1.5,
-                },
-              ],
-            },
-          ],
-        },
-      ],
+        'He never sleeps or enters the Dream. Each sleep, stun or root that his Rouse ends lands on the enemy nearest that ally, for the time it had left.',
+      dreamer: { seesBoth: true, wakeful: true },
     },
   },
   upgrade: [],

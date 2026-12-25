@@ -98,19 +98,14 @@ export default defineCharacter({
       id: 'count_sheep_ram_of_dreams',
       name: 'Count Sheep',
       description:
-        'Calls {0.0.count} dream sheep to fight for him, up to {0.0.max} at once. Each sheep slows the enemies next to it. Does nothing if {0.0.max} already stand.',
+        'Calls {0.0.count} dream sheep, up to {0.0.max} at once. His target takes [magic:{1.0}], and all his sheep jump at it, each knocking it back {1.1.effects.0.cells} cell.',
       steps: [
+        { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'dream_sheep', count: 1, max: 3 }] },
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
-            {
-              type: 'summon',
-              unit: 'dream_sheep',
-              count: 1,
-              max: 3,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 42 } }, damageType: 'magic' },
+            { type: 'pounce', unit: 'dream_sheep', effects: [{ type: 'knockback', cells: 1 }] },
           ],
         },
       ],
@@ -121,26 +116,14 @@ export default defineCharacter({
       role: 'The last sheep jumps the fence.',
       description:
         'When one of his sheep dies, the enemies next to it fall asleep for [time:{0.0.0.durationSec}s].',
-      dreamer: {
-        seesBoth: true,
-      },
+      dreamer: { seesBoth: true },
       triggers: [
         {
           trigger: 'onSummonDeath',
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'eventTarget',
-                radius: 1,
-                team: 'enemies',
-              },
-              effects: [
-                {
-                  type: 'sleep',
-                  durationSec: 2,
-                },
-              ],
+              target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },
+              effects: [{ type: 'sleep', durationSec: 1.5 }],
             },
           ],
         },

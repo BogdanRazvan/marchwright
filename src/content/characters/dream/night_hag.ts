@@ -98,24 +98,14 @@ export default defineCharacter({
       description: 'Strikes her target for [dmg:{0.0}], and it falls asleep for [time:{0.1.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 230,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 220 } },
               damageType: 'physical',
             },
-            {
-              type: 'sleep',
-              durationSec: 2,
-            },
+            { type: 'sleep', durationSec: 2 },
           ],
         },
       ],
@@ -124,11 +114,21 @@ export default defineCharacter({
       id: 'feeds_on_fear',
       name: 'Feeds on Fear',
       role: 'She drinks the dreams of the sleeping.',
-      description: 'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies.',
-      dreamer: {
-        seesBoth: true,
-        vsSleepersPct: 100,
-      },
+      description:
+        'She deals {dreamer.vsSleepersPct}% more damage to sleeping enemies. When she kills one, the enemy nearest it falls asleep for [time:{0.0.0.durationSec}s].',
+      dreamer: { seesBoth: true, vsSleepersPct: 90 },
+      triggers: [
+        {
+          trigger: 'onKill',
+          targetHas: 'asleep',
+          steps: [
+            {
+              target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 1, awake: true },
+              effects: [{ type: 'sleep', durationSec: 1.5 }],
+            },
+          ],
+        },
+      ],
     },
   },
   upgrade: ['mare_queen'],

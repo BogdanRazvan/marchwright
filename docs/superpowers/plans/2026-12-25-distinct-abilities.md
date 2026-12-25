@@ -16,7 +16,7 @@
 - [x] 1. The Unlit
 - [x] 2. The Bramble Pact
 - [x] 3. The Chess Court
-- [ ] 4. The Dreamwalkers
+- [x] 4. The Dreamwalkers
 - [ ] 5. The Hourglass Monks
 - [ ] 6. The Living Library
 - [ ] 7. The Mirror Order, with Silvered Sister

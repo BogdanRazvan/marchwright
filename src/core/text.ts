@@ -163,6 +163,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'emptyStore':
     case 'cleanse':
     case 'endBuff':
+    case 'refuge':
       return '';
     case 'rally':
       return round1(e.radius);
@@ -218,6 +219,11 @@ function resolvePath(root: unknown, path: string, o?: TextOpts): unknown {
     // An ailment effect also answers with its element's rule (spec 0055): {0.1.durationSec}, {0.1.cap}.
     if (!(seg in rec) && o && isEffect(cur) && cur.type === 'ailment') {
       cur = (o.ailments[cur.element] as unknown as Record<string, unknown>)[seg];
+      continue;
+    }
+    // How long a zone lies there, from its first pulse to its last (spec 0166).
+    if (seg === 'lastsSec' && isEffect(cur) && cur.type === 'zone') {
+      cur = (atLevel(cur.pulses, o?.level ?? 1) - 1) * cur.everySec;
       continue;
     }
     if (

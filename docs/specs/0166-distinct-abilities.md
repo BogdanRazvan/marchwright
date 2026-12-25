@@ -41,7 +41,7 @@ hurt), Velite (bonus beside an ally), Tinkerer (mana when a summon dies), Bishop
 | Silvered Sister (all stars) | Twin Light | Links the most hurt ally and a random one for a few seconds: healing either heals both. |
 | Lantern Eater | Swallow Light | For a few seconds, swallows the next enemy skill cast within 2 cells: it does nothing and heals him. |
 | Clock Knight | Pendulum | Damage taken is held until the clock strikes. Then half lands on him and half on enemies next to him. |
-| Dream Knight | Sleepwalker's taunt | Each stun, sleep or root that Rouse ends jumps to the nearest enemy. |
+| Dream Knight | Sleepwalker's taunt | Each stun, sleep or root that Rouse ends lands on the enemy nearest that ally, for the time it had left (at least 1 second). |
 | Ember Monk | Dragon's Breath | Leaves the line of cells burning. Each enemy burnt there feeds the egg. |
 | Lens Grinder | Focus Beam | The beam also bounces off the nearest ally holding a mirror, to the enemy nearest that ally. |
 | Sundial Keeper | Noon Ray | A beam sweeps once around him like a clock hand and hits each enemy it passes. |
@@ -99,9 +99,9 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 | Sleeper | An enemy at full drowsiness falls asleep. | When a sleeper of hers wakes or dies, the sleep passes to the nearest awake enemy, once a cast. |
 | Dream Knight | Whoever breaks his shield falls asleep. | Allies he rouses can't be stunned, rooted or put to sleep for a few seconds. |
 | Nightmare | When she kills a sleeper, the nearest enemy falls asleep. | If her target is already asleep, she can't be hurt until it wakes. |
-| Counting Sheep | On each cast his sheep jump onto the target and knock it back. | Each fourth sheep counted puts the strongest awake enemy to sleep. |
+| Counting Sheep | On each cast his sheep jump onto the target and knock it back. | Every fourth sheep he calls puts the awake enemy with the most attack damage to sleep. |
 | Sandman | Enemies that wake from his sand miss some attacks. | The cloud stays: enemies that walk into it fall asleep. |
-| Insomniac | His shots pass through a sleeper and hit the enemy behind it. | Part of his damage to a sleeper is stored and hits it again when it wakes. |
+| Insomniac | His attacks on a sleeper pass through it and hit up to 2 cells behind it. | Part of his damage to a sleeper is stored and hits it again when it wakes. |
 
 ### The Hourglass Monks
 

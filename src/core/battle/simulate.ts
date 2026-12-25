@@ -175,6 +175,12 @@ interface Unit {
   past: { readonly tick: number; readonly hp: number; readonly mana: number; readonly cell: Cell }[];
   /** Asleep, in the Dream, until this tick (spec 0126), or -1. */
   sleepUntil: number;
+  /** What its sleep's owner does when it wakes or dies asleep (spec 0166). */
+  sleepWakes: { readonly by: Unit; readonly steps: readonly EffectStep[]; readonly depth: number } | null;
+  /** Damage waiting for it when it wakes, by who dealt it (spec 0166, The Unsleeping). */
+  echoes: Map<Unit, number>;
+  /** The sleeper whose dream it hides in (spec 0166, the Mare Queen): untouchable until that one wakes. */
+  refuge: Unit | null;
   /** Ticks of stun waiting for it when it wakes (spec 0126: hit in the Dream by a team with `wakeStunSec`). */
   wakeStun: number;
   /** The piece it moves as (spec 0127, the Chess Court), or null; a promoted pawn becomes a queen. */
@@ -356,6 +362,8 @@ interface Zone {
   readonly on: Unit | null;
   readonly cell: Cell;
   readonly spec: ZoneEffect;
+  /** With `once`: who already took it. */
+  readonly seen: Set<Unit>;
   left: number;
   nextAt: number;
   readonly depth: number;
@@ -1512,13 +1520,14 @@ class Battle {
    * `target` falls asleep for `sec` (spec 0126): into the Dream. A unit that never sleeps (`wakeful`),
    * an egg, or one untouchable shrugs it off. The Dream of the sleeper's enemies opens at once.
    */
-  sleep(owner: Unit, target: Unit, sec: number): void {
-    if (!target.alive || sec <= 0 || this.isEgg(target)) return;
+  sleep(owner: Unit, target: Unit, sec: number, wakes?: readonly EffectStep[], depth = 0): void {
+    if (!target.alive || sec <= 0 || this.isEgg(target) || this.steady(target)) return;
     const w = target.def.passive?.dreamer;
     if (w?.wakeful) return;
     const until = this.tick + this.controlTicks(target, this.sec(sec));
     if (until <= target.sleepUntil) return;
     target.sleepUntil = until;
+    if (wakes) target.sleepWakes = { by: owner, steps: wakes, depth: depth + 1 };
     this.anySleep = true;
     this.emit({
       type: 'statusApplied',
@@ -1529,6 +1538,45 @@ class Battle {
       source: owner.uid,
     });
     this.updateDreams();
+  }
+
+  /** Whether `u` can't be stunned, rooted or put to sleep now (spec 0166, the Waking Lord). */
+  steady(u: Unit): boolean {
+    return u.statuses.some((s) => s.spec?.steady);
+  }
+
+  /** A sleep ended, by waking or by death (spec 0166): who sent it there gets to answer. */
+  sleepEnded(u: Unit): void {
+    const w = u.sleepWakes;
+    u.sleepWakes = null;
+    if (w?.by.alive && w.depth <= MAX_DEPTH)
+      this.runSteps(w.by, w.steps, { cause: 'ability', eventTarget: u, depth: w.depth });
+  }
+
+  /** The owner hides in `target`'s dream (spec 0166, the Mare Queen). */
+  hideInDream(owner: Unit, target: Unit): void {
+    if (!owner.alive || !this.asleep(target)) return;
+    owner.refuge = target;
+    owner.untouchableUntil = Infinity;
+    owner.etherealUntil = Infinity;
+    for (const o of this.units) if (o.team !== owner.team && o.target === owner) o.target = null;
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: owner.uid,
+      status: 'ethereal',
+      untilTick: null,
+      source: owner.uid,
+    });
+  }
+
+  /** Out of the dream she hid in, once its sleeper woke or died. */
+  leaveDream(u: Unit): void {
+    if (!u.refuge || (u.refuge.alive && this.asleep(u.refuge))) return;
+    u.refuge = null;
+    u.untouchableUntil = this.tick;
+    u.etherealUntil = this.tick;
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'ethereal' });
   }
 
   /** A sleeper wakes (spec 0126): at its sleep's end, or roused. A wake stun waiting for it lands now. */
@@ -1549,6 +1597,10 @@ class Battle {
       });
     }
     this.updateDreams();
+    this.sleepEnded(u);
+    const echoes = [...u.echoes];
+    u.echoes.clear();
+    for (const [by, amount] of echoes) if (u.alive) this.damage(by, u, amount, 'true', 'ability', MAX_DEPTH);
   }
 
   /**
@@ -1730,6 +1782,9 @@ class Battle {
       past: [],
       sleepUntil: -1,
       wakeStun: 0,
+      sleepWakes: null,
+      echoes: new Map(),
+      refuge: null,
       piece: def.passive?.piece?.kind ?? null,
       capture: false,
       meleeLocked,
@@ -2151,6 +2206,7 @@ class Battle {
         this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'swallow' });
       }
       if (u.sleepUntil === t) this.wake(u, false);
+      if (u.refuge) this.leaveDream(u);
       if (u.taunt && (t >= u.taunt.until || !u.taunt.by.alive)) {
         u.taunt = null;
         this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'taunt' });
@@ -3144,6 +3200,7 @@ class Battle {
       on: spec.follows ? target : null,
       cell: { ...target.cell },
       spec,
+      seen: new Set(),
       left: Math.round(atLevel(spec.pulses, owner.level)),
       nextAt: this.tick,
       depth: depth + 1,
@@ -3173,6 +3230,8 @@ class Battle {
         : cheb(c, cell) <= z.spec.radius;
     const hit = this.units.filter((o) => o.alive && !this.lifted(o) && inside(o.cell));
     for (const o of hit) {
+      if (z.spec.once && z.seen.has(o)) continue;
+      z.seen.add(o);
       const effects = o.team === z.owner.team ? (z.spec.allies ?? []) : z.spec.effects;
       for (const e of effects) if (o.alive) this.apply(z.owner, o, e, pc, 0);
     }
@@ -3770,12 +3829,17 @@ class Battle {
         const centers = this.alliesOf(owner).filter((a) => a === owner || carries(a, sel.status));
         return pool(sel.team).filter((u) => centers.some((c) => cheb(c.cell, u.cell) <= sel.radius));
       }
+      case 'strongestAwake':
+        return pick(sel.team)
+          .filter((u) => !this.asleep(u))
+          .sort((a, b) => b.stats.attackDamage - a.stats.attackDamage || a.uid - b.uid)
+          .slice(0, 1);
       case 'nearestTo': {
         const origin = sel.origin === 'eventTarget' ? pc.eventTarget : owner.target;
         if (!origin) return [];
         const n = Math.round(atLevel(sel.count, owner.level));
         return pick(sel.team)
-          .filter((u) => u !== origin)
+          .filter((u) => u !== origin && !(sel.awake && this.asleep(u)))
           .sort((a, b) => cheb(origin.cell, a.cell) - cheb(origin.cell, b.cell) || a.uid - b.uid)
           .slice(0, n);
       }
@@ -3812,6 +3876,7 @@ class Battle {
     const t = this.tick;
     // Untouchable (spec 0046): no control from enemies.
     if (owner.team !== target.team && this.untouchable(target) && CONTROL.has(e.type)) return 0;
+    if ((e.type === 'stun' || e.type === 'root') && this.steady(target)) return 0;
     // Down as a bone pile (spec 0052): only blows reach it.
     if (this.down(target) && e.type !== 'damage') return 0;
     switch (e.type) {
@@ -4129,10 +4194,17 @@ class Battle {
         return 0;
       }
       case 'sleep':
-        this.sleep(owner, target, atLevel(e.durationSec, owner.level));
+        this.sleep(owner, target, atLevel(e.durationSec, owner.level), e.wakes, pc.depth);
+        return 0;
+      case 'refuge':
+        this.hideInDream(owner, target);
         return 0;
       case 'rouse': {
         if (!target.alive) return 0;
+        const left = (['sleep', 'stun', 'root'] as const).map((type) => ({
+          type,
+          ticks: { sleep: target.sleepUntil, stun: target.stunUntil, root: target.rootUntil }[type] - t,
+        }));
         if (this.asleep(target)) this.wake(target, true);
         if (t < target.stunUntil) {
           target.stunUntil = t;
@@ -4143,6 +4215,20 @@ class Battle {
           this.emit({ type: 'statusEnded', tick: t, uid: target.uid, status: 'root' });
           this.leaveTrap(target);
         }
+        const near = { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 1 } as const;
+        const foe =
+          e.passMinSec === undefined
+            ? undefined
+            : this.select(owner, near, { ...pc, eventTarget: target }, [])[0];
+        for (const c of left)
+          if (foe && c.ticks > 0 && e.passMinSec !== undefined)
+            this.apply(
+              owner,
+              foe,
+              { type: c.type, durationSec: Math.max(e.passMinSec, c.ticks / this.tps) },
+              pc,
+              0,
+            );
         return 0;
       }
       case 'rewrite':
@@ -4595,6 +4681,7 @@ class Battle {
       const s = this.makeUnit(owner.team, { def: unit, items: [], cell }, true);
       s.maker = owner;
       this.fire(s, 'onBattleStart', { cause: 'item', depth: 1 });
+      this.fire(owner, 'onSummoned', { cause: 'item', eventTarget: s, depth: 1 });
     }
   }
 
@@ -5595,11 +5682,17 @@ class Battle {
       }
     }
 
+    // The Unsleeping (spec 0166): part of a blow on a sleeper waits for it to wake.
+    const echo = src?.def.passive?.dreamer?.echoPct;
+    if (src && echo && this.asleep(target))
+      target.echoes.set(src, (target.echoes.get(src) ?? 0) + (dmg * echo) / 100);
+
     // A shield that bursts when it breaks (Marshal) does so now, around its caster; an Anvilguard's bursts
     // around whoever wore it (spec 0112).
     for (const s of broken) {
       if (!s.caster?.alive || depth >= MAX_DEPTH) continue;
-      if (s.onBreak) this.runSteps(s.caster, s.onBreak, { cause: 'ability', depth: depth + 1 });
+      if (s.onBreak)
+        this.runSteps(s.caster, s.onBreak, { cause: 'ability', eventSource: src, depth: depth + 1 });
       const burst = s.caster.def.passive?.onShieldBreak;
       if (burst) this.runSteps(s.caster, burst, { cause: 'trait', eventTarget: target, depth: depth + 1 });
     }
@@ -5727,6 +5820,7 @@ class Battle {
       if (live.length > 0 && pile.burst > 0) this.burstPile(u, el, live, pile.burst);
     }
     this.passMarks(u);
+    if (u.sleepWakes) this.sleepEnded(u);
     if (this.ties.length > 0) this.tiedDied(u);
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
     if (u.maker?.alive)
@@ -6227,7 +6321,10 @@ class Battle {
       if (r.te.targetHas !== undefined) {
         const on = pc.eventTarget;
         const rooted = r.te.targetHas === 'root' && !!on && this.tick < on.rootUntil;
-        if (!on || !(rooted || carries(on, r.te.targetHas))) continue;
+        const asleep = r.te.targetHas === 'asleep' && !!on && this.asleep(on);
+        if (!on || !(rooted || asleep || carries(on, r.te.targetHas))) continue;
+        const id = r.te.targetHas;
+        if ((r.te.targetStacks ?? 0) > on.statuses.filter((s) => s.id === id).length) continue;
       }
       if (r.te.mineOnly && pc.eventSource !== u) continue;
       if (r.te.within !== undefined && !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) <= r.te.within))

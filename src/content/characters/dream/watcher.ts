@@ -105,36 +105,21 @@ export default defineCharacter({
         'Shoots his target for [dmg:{0.0}], then every sleeping enemy (his target too, if asleep) for [dmg:{1.0}].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 290,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 275 } },
               damageType: 'physical',
             },
           ],
         },
         {
-          target: {
-            kind: 'sleepers',
-            team: 'enemies',
-          },
+          target: { kind: 'sleepers', team: 'enemies' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 190 } },
               damageType: 'physical',
             },
           ],
@@ -146,12 +131,26 @@ export default defineCharacter({
       name: 'Unsleeping',
       role: 'His eyes never close.',
       description:
-        'He never sleeps or enters the Dream, so awake enemies can still attack him. He deals {dreamer.vsSleepersPct}% more damage to sleeping enemies.',
-      dreamer: {
-        seesBoth: true,
-        wakeful: true,
-        vsSleepersPct: 25,
-      },
+        'Never sleeps or enters the Dream. Deals {dreamer.vsSleepersPct}% more to sleepers; his attacks on one also hit {0.0.target.beyond} cells behind it for [dmg:{0.0.0}].',
+      dreamer: { seesBoth: true, wakeful: true, vsSleepersPct: 25 },
+      triggers: [
+        {
+          trigger: 'onAttackHit',
+          targetHas: 'asleep',
+          steps: [
+            {
+              target: { kind: 'line', team: 'enemies', beyond: 2 },
+              effects: [
+                {
+                  type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 60 } },
+                  damageType: 'physical',
+                },
+              ],
+            },
+          ],
+        },
+      ],
     },
   },
   upgrade: ['the_unsleeping'],

@@ -98,19 +98,14 @@ export default defineCharacter({
       id: 'count_sheep_golden_fleece',
       name: 'Count Sheep',
       description:
-        'Calls {0.0.count} dream sheep to fight for him, up to {0.0.max} at once. Each sheep slows the enemies next to it. Does nothing if {0.0.max} already stand.',
+        'Calls {0.0.count} dream sheep, up to {0.0.max} at once. His target takes [magic:{1.0}], and all his sheep jump at it, each knocking it back {1.1.effects.0.cells} cell.',
       steps: [
+        { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'dream_sheep', count: 2, max: 4 }] },
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
-            {
-              type: 'summon',
-              unit: 'dream_sheep',
-              count: 2,
-              max: 4,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 75 } }, damageType: 'magic' },
+            { type: 'pounce', unit: 'dream_sheep', effects: [{ type: 'knockback', cells: 1 }] },
           ],
         },
       ],
@@ -120,27 +115,25 @@ export default defineCharacter({
       name: 'Counted Out',
       role: 'The last sheep jumps the fence.',
       description:
-        'When one of his sheep dies, the enemies next to it fall asleep for [time:{0.0.0.durationSec}s].',
-      dreamer: {
-        seesBoth: true,
-      },
+        'When a sheep of his dies, enemies next to it sleep for [time:{0.0.0.durationSec}s]. Every {1.everyN}th he calls puts the awake enemy with the most attack damage to sleep for [time:{1.0.0.durationSec}s].',
+      dreamer: { seesBoth: true },
       triggers: [
         {
           trigger: 'onSummonDeath',
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'eventTarget',
-                radius: 1,
-                team: 'enemies',
-              },
-              effects: [
-                {
-                  type: 'sleep',
-                  durationSec: 2.5,
-                },
-              ],
+              target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },
+              effects: [{ type: 'sleep', durationSec: 1.75 }],
+            },
+          ],
+        },
+        {
+          trigger: 'onSummoned',
+          everyN: 4,
+          steps: [
+            {
+              target: { kind: 'strongestAwake', team: 'enemies' },
+              effects: [{ type: 'sleep', durationSec: 2 }],
             },
           ],
         },

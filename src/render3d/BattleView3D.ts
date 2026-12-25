@@ -295,6 +295,8 @@ const recoverCurve = (v: number): number => 1 - (1 - v) ** 2.2;
 
 /** The Chess Court's beams that stay (spec 0166). */
 const BEAM_COLOR = '#f4ecd4';
+/** The Sandman's cloud (spec 0166). */
+const SAND_COLOR = '#e6c987';
 /** The Bramble Pact's briars, thorn traps and thickets (spec 0166). */
 const BRIAR_COLOR = '#7f9a4e';
 
@@ -307,6 +309,8 @@ const CONTROL_STATUSES = new Set([
   'unlit_candle',
   'unlit_smoke',
   'unlit_cut_off',
+  // Woken with the Sandman's sand in the eyes (spec 0166).
+  'sand_in_eyes',
   // On a Lich's soul chain (spec 0137), or bound by a Bramble Archer (spec 0166).
   'soul_chain',
   'tied',
@@ -5100,6 +5104,19 @@ export class BattleView3D {
                 size: 0.1,
               });
             }
+          return;
+        }
+        if (this.units.get(e.uid)?.def.faction === 'dream') {
+          // The Sandman's cloud (spec 0166): sand drifts down over the patch for as long as it lies there.
+          this.fx.particlesAt(at, SAND_COLOR, now, {
+            count: 14,
+            spread: e.radius + 0.4,
+            speed: 0.25,
+            rise: 0.5,
+            life: 0.9,
+            size: 0.12,
+          });
+          this.fx.ring(at, e.radius + 0.3, e.radius + 0.5, SAND_COLOR, now, 0.6);
           return;
         }
         // Thorns shoot up over the whole patch (spec 0166, the Bramble Pact's storm and thicket).

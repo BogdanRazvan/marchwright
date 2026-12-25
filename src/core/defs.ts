@@ -181,7 +181,13 @@ export interface PassiveDef {
    * (every Dreamwalker: they walk between the worlds); `wakeful` never sleeps and never steps into the Dream (the
    * Dream Knight and the Insomniac stay in the waking world); `vsSleepersPct`, this % more damage on a sleeping enemy.
    */
-  readonly dreamer?: { readonly seesBoth?: true; readonly wakeful?: true; readonly vsSleepersPct?: number };
+  /** `echoPct` (spec 0166, The Unsleeping): this % of what it deals to a sleeper lands again, as pure damage, on waking. */
+  readonly dreamer?: {
+    readonly seesBoth?: true;
+    readonly wakeful?: true;
+    readonly vsSleepersPct?: number;
+    readonly echoPct?: number;
+  };
   /**
    * The Chess Court (spec 0127): the piece it moves as while its team's `chess` trait is active. A pawn with
    * `promotePct` is promoted when it reaches the enemy's back row (trait or not): it moves as a queen from then on,

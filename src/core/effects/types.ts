@@ -140,7 +140,11 @@ export type TargetSelector =
       readonly origin: 'eventTarget' | 'currentTarget';
       readonly team: TeamRel;
       readonly count: Scalar;
-    };
+      /** Only units that aren't asleep (spec 0166). */
+      readonly awake?: true;
+    }
+  /** The unit with the most attack damage that isn't asleep (spec 0166, the Golden Fleece). */
+  | { readonly kind: 'strongestAwake'; readonly team: TeamRel };
 
 /** A timed modifier on a unit. Negative stats = debuff (e.g. chill). */
 export interface BuffSpec {
@@ -164,6 +168,8 @@ export interface BuffSpec {
   readonly shortSight?: true;
   /** Healing on its bearer goes to whoever put this on it, while they live (spec 0166, the Pale Cutthroat). */
   readonly healsCaster?: true;
+  /** Its bearer can't be stunned, rooted or put to sleep (spec 0166, the Waking Lord). */
+  readonly steady?: true;
 }
 
 /** A minion that bursts (spec 0133): physical `damage` to every enemy within `radius` cells of it. */
@@ -232,6 +238,8 @@ export type Effect =
       readonly follows?: true;
       /** `diagonals` (the Cardinal of Squares): the two diagonals through the cell, the whole board long. */
       readonly shape?: 'diagonals';
+      /** Each enemy takes `effects` once: when it lands, or when it first stands in it (The Sandman's cloud). */
+      readonly once?: true;
       /** What the owner's allies standing in it take. */
       readonly allies?: readonly Effect[];
     }
@@ -485,9 +493,13 @@ export type Effect =
    * The target falls asleep for `durationSec` (spec 0126, the Dreamwalkers): it is in the Dream, where only units in
    * the Dream and Dreamwalkers can pick it (areas still reach it). It doesn't act; its mana still fills.
    */
-  | { readonly type: 'sleep'; readonly durationSec: Scalar }
+  /** `wakes` (spec 0166): run by the owner when this sleep ends, or the sleeper dies in it; the sleeper is the event target. */
+  | { readonly type: 'sleep'; readonly durationSec: Scalar; readonly wakes?: readonly EffectStep[] }
+  /** If the target is asleep, nothing can touch the owner until it wakes or dies (spec 0166, the Mare Queen). */
+  | { readonly type: 'refuge' }
   /** The target wakes (spec 0126, the Dream Knight's Rouse): its sleep, stun and root end now. */
-  | { readonly type: 'rouse' }
+  /** `passMinSec` (spec 0166): each one ended lands on the enemy nearest the target, for its time left, at least this long. */
+  | { readonly type: 'rouse'; readonly passMinSec?: number }
   /**
    * Errata (spec 0124): the target's attack damage and armor trade values for `durationSec`, as they stand when
    * it lands (a timed `rewritten` status).
@@ -583,6 +595,7 @@ export type Trigger =
   | 'onKill'
   | 'onEnemyDeath' // an enemy died for real, whoever killed it (the Briarmage)
   | 'onAllyDeath' // an ally (not the owner) died for real (spec 0052)
+  | 'onSummoned' // the owner called a unit to the board (spec 0166); it is the event target
   | 'onSummonDeath' // a unit the owner summoned broke or died (spec 0112, Spare Parts)
   | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
   | 'onTeamCast' // the owner or an ally cast its skill (spec 0112, Aftershock)
@@ -629,9 +642,11 @@ export interface TriggeredEffect {
   readonly minDistance?: number;
   /**
    * onAttack / onAttackHit / onAbilityHit / onEnemyDeath / onAllyDeath filter: only when the event target carries this status or
-   * damage over time (e.g. 'frost'), or is rooted ('root'). Spec 0033, 0166.
+   * damage over time (e.g. 'frost'), or is rooted ('root') or asleep ('asleep'); onKill too. Spec 0033, 0166.
    */
   readonly targetHas?: StatusId;
+  /** With `targetHas`: at least this many stacks of it (spec 0166, the Lucid). */
+  readonly targetStacks?: number;
   /** Seconds before it can fire again. */
   readonly cooldownSec?: number;
   /**

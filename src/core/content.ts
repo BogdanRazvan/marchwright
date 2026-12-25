@@ -67,6 +67,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
         if (e.type === 'swallow') checkSteps(`${where} step ${i} swallow`, e.steps);
         if (e.type === 'silence' && e.onFull) checkSteps(`${where} step ${i} onFull`, e.onFull);
+        if (e.type === 'sleep' && e.wakes) checkSteps(`${where} step ${i} wakes`, e.wakes);
         if (e.type === 'tie' && e.effects.length === 0) p.push(`${where}: step ${i} tie needs effects`);
         if (
           e.type === 'zone' &&
@@ -118,10 +119,11 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         t.trigger !== 'onAbilityHit' &&
         t.trigger !== 'onEnemyDeath' &&
         t.trigger !== 'onAllyHit' &&
+        t.trigger !== 'onKill' &&
         t.trigger !== 'onAllyDeath'
       )
         p.push(
-          `${where} trigger ${i}: targetHas filters onAttack, onAttackHit, onAbilityHit, onAllyHit, onEnemyDeath or onAllyDeath only`,
+          `${where} trigger ${i}: targetHas filters onAttack, onAttackHit, onAbilityHit, onAllyHit, onKill, onEnemyDeath or onAllyDeath only`,
         );
     });
   };
