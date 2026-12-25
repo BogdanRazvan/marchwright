@@ -698,6 +698,10 @@ h3 {
   vector-effect: non-scaling-stroke;
   opacity: 0.75;
 }
+/* The desktop game's Quit makes one place more (spec 0165): room for them all in one row. */
+.title-road.with-quit {
+  max-width: 1440px;
+}
 .title-place {
   position: relative;
   display: flex;

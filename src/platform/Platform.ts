@@ -1,6 +1,6 @@
 /**
  * Everything platform-specific goes through here. Today: BrowserPlatform (localStorage).
- * Later: ElectronPlatform (fs saves + Steamworks achievements / cloud) with the same interface.
+ * The desktop window and Quit are in `desktop.ts`. Later: ElectronPlatform (fs saves + Steamworks achievements / cloud) with the same interface.
  */
 export interface Platform {
   readonly id: 'browser' | 'electron';

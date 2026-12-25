@@ -6,6 +6,7 @@ import { roadPath } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { placeAt, sceneryInput, W0, H0 } from '../mapLand';
 import { MapRoad, PaperPlace } from './MapScreen';
+import { desktopWindow, onDesktop } from '../../platform/desktop';
 import '../scenery.css';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
@@ -80,6 +81,7 @@ const GLYPH = {
   scales: 'M12 3v18M7 21h10M4 7h16M4 7l-3 6h6zM20 7l-3 6h6z',
   glass: 'M6 3h12M6 21h12M7 3c0 6 10 5 10 9s-10 3-10 9M17 3c0 6-10 5-10 9s10 3 10 9',
   day: 'M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5M9 15.5l2 2 4-4',
+  door: 'M5 21V3h9v18M3 21h18M11 12h.01M17 9l3 3-3 3M14 12h6',
   gear: 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
 } as const;
 
@@ -262,7 +264,7 @@ export function TitleScreen() {
         <h1 className="title">Marchwright</h1>
         {notice && <p className="title-notice">{notice}</p>}
       </header>
-      <nav className="title-road" aria-label="Main menu">
+      <nav className={`title-road ${onDesktop() ? 'with-quit' : ''}`} aria-label="Main menu">
         <svg className="title-track" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
           <path d="M40 70 C 180 10, 260 120, 400 60 S 640 20, 760 70 S 900 110, 960 60" />
         </svg>
@@ -336,6 +338,15 @@ export function TitleScreen() {
           glyph="gear"
           onClick={() => setOverlay('settings')}
         />
+        {onDesktop() && (
+          <MenuPlace
+            id="t-quit"
+            name="Quit"
+            color="#a8705f"
+            glyph="door"
+            onClick={() => desktopWindow('quit')}
+          />
+        )}
       </nav>
       {daily && <DailyPanel close={() => setDaily(false)} />}
       {confirm && (

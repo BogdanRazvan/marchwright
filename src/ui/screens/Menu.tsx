@@ -19,6 +19,8 @@ import {
 import { ASPECTS, frameIn, resolutionSize, type Resolution } from '../../render3d/graphics';
 import { DEFAULT_SETTINGS, setSettings, useSettings } from '../settings';
 import { useWindowFrame } from '../Stage';
+import { desktopWindow, onDesktop } from '../../platform/desktop';
+import { setFullscreen, useFullscreen } from '../fullscreen';
 import { useGame } from '../store';
 
 /** The pause menu over a run. */
@@ -58,6 +60,11 @@ export function GameMenu() {
             <button className="btn menu-btn danger" onClick={() => setConfirm(true)}>
               Abandon run
             </button>
+            {onDesktop() && (
+              <button className="btn menu-btn" onClick={() => desktopWindow('quit')}>
+                Quit game
+              </button>
+            )}
             <p className="dim small menu-note">Your run saves after every step.</p>
           </>
         ) : (
@@ -131,12 +138,7 @@ export function SettingsScreen() {
   const { run, setOverlay } = useGame();
   const s = useSettings();
   const a = useAudioSettings();
-  const [full, setFull] = useState(() => document.fullscreenElement !== null);
-  useEffect(() => {
-    const on = (): void => setFull(document.fullscreenElement !== null);
-    document.addEventListener('fullscreenchange', on);
-    return () => document.removeEventListener('fullscreenchange', on);
-  }, []);
+  const full = useFullscreen();
   const back = (): void => setOverlay(run ? 'menu' : null);
   const frame = useWindowFrame();
   return (
@@ -226,15 +228,8 @@ export function SettingsScreen() {
         <Row label="Screen shake">
           <Toggle label="Screen shake" on={s.screenShake} onChange={(v) => setSettings({ screenShake: v })} />
         </Row>
-        <Row label="Fullscreen">
-          <Toggle
-            label="Fullscreen"
-            on={full}
-            onChange={(v) => {
-              if (v) void document.documentElement.requestFullscreen?.();
-              else if (document.fullscreenElement) void document.exitFullscreen();
-            }}
-          />
+        <Row label="Fullscreen" {...(onDesktop() ? { hint: 'F11 or Alt+Enter also switches' } : {})}>
+          <Toggle label="Fullscreen" on={full} onChange={setFullscreen} />
         </Row>
 
         <h3 className="set-section">Graphics</h3>

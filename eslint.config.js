@@ -4,8 +4,14 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+/** Only the desktop shell may touch Electron and Steam (spec 0165). */
+const SHELL_ONLY = {
+  regex: '^(electron|steamworks-ffi-node)(/|$)',
+  message: 'only electron/ may import this',
+};
+
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'coverage'] },
+  { ignores: ['dist', 'dist-electron', 'node_modules', 'coverage'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {
@@ -19,6 +25,11 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
       ],
     },
+  },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    ignores: ['electron/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [SHELL_ONLY] }] },
   },
   { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
   {
@@ -36,6 +47,7 @@ export default tseslint.config(
         'error',
         {
           patterns: [
+            SHELL_ONLY,
             {
               group: ['react', 'react-dom', 'react/*', 'zustand', 'three', 'three/*'],
               message: 'core must stay headless',

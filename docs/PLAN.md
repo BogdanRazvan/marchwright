@@ -5521,3 +5521,11 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
 - **Daily run** on the title: one run a day, the same map, recruits, warlord and dice for everyone, at Trial 0. It is saved apart from your own run.
 - **Score**: 10 a floor, 5 a battle won, and for a won run 200 and 2 for each health left. Your best try of the day counts; the summary
   copies it as text. There is no online table: the game has no server.
+
+## Change: desktop window (spec 0165 task 2, 2026-12-25)
+
+- **`npm run desktop`** opens the game in its own window (Electron). `electron/` is the only place that may import Electron or the Steam library.
+- The built game is served from `app://game/`, and the page may load only the game's own files.
+- The first start is fullscreen. F11, Alt+Enter and the Fullscreen setting switch to a window, whose size and place are remembered. A second copy
+  brings the first one forward. The title and the game menu have Quit, on the desktop only.
+- Saves still live in the page's own storage: files come with tasks 4 and 5.
