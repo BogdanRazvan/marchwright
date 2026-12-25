@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BattleResult, BossSkill, UnitDef } from '../../core';
-import { gameCtx as ctx } from '../store';
+import { gameCtx, useGame } from '../store';
 
 /** How long a skill's name stays up when it joins (spec 0153): real time, whatever the fight's speed. */
 const BANNER_MS = 1500;
@@ -9,7 +9,7 @@ const BANNER_MS = 1500;
 export function bossOfFight(result: BattleResult | null): UnitDef | null {
   for (const e of result?.events ?? []) {
     if (e.tick > 0) return null;
-    const def = e.type === 'unitSpawned' && e.team === 'enemy' ? ctx.content.db.units[e.def] : undefined;
+    const def = e.type === 'unitSpawned' && e.team === 'enemy' ? gameCtx.content.db.units[e.def] : undefined;
     if (def?.bossSkills) return def;
   }
   return null;
@@ -26,6 +26,7 @@ export function usedSkills(result: BattleResult, uid: number, def: UnitDef, tick
 
 /** The boss's health across the top of the fight, notched where its next skills join. */
 export function BossBar({ ref, def }: { ref: React.Ref<HTMLDivElement>; def: UnitDef }) {
+  const { ctx } = useGame();
   return (
     <div ref={ref} className="boss-bar plate" role="img" aria-label={`${def.name}: health`}>
       <div className="boss-bar-head">

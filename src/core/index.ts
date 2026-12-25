@@ -10,6 +10,7 @@ export type * from './map/types';
 export * from './run/types';
 export { drawRunPool, unlockedFactions, unlockedFoes, type RunPool } from './run/pool';
 export type { GameCtx } from './context';
+export { ascended, ascensionText, maxAscension } from './ascension';
 export { createRng, hashSeed, type Rng, type RngStream } from './rng';
 export {
   buildContentIndex,

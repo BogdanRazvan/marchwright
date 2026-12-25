@@ -32,7 +32,7 @@ const life = (r: { health?: number; lives?: number }): string =>
 
 const won = run.battles.filter((b) => b.won).length;
 console.log(
-  `Run seed ${run.seed}, ${new Date(run.startedAt).toISOString().slice(0, 16)}: ${run.outcome ?? 'in progress'}` +
+  `Run seed ${run.seed}${run.ascension ? `, ascension ${run.ascension}` : ''}, ${new Date(run.startedAt).toISOString().slice(0, 16)}: ${run.outcome ?? 'in progress'}` +
     `, ${run.battles.length} fights (${won} won, ${run.battles.length - won} lost)${run.partial ? ', partial' : ''}\n`,
 );
 

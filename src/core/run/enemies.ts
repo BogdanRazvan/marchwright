@@ -80,7 +80,12 @@ export function generateEnemies(
   const cfg = ctx.config;
   // The act's own tables are indexed by its local floor; team size grows with the run floor.
   const floor = localFloor(ctx, act.id, node.floor);
-  const bonus = scalingBonus(act, floor);
+  // Ascensions toughen enemies on top of everything else (spec 0162).
+  const { all, elite: elitePct } = cfg.run.enemyPct;
+  const tougher = (1 + all / 100) * (node.type === 'elite' ? 1 + elitePct / 100 : 1);
+  const toughen = (pct: number): number => Math.round((100 + pct) * tougher - 100);
+  const bossPct = toughen(scalingBonus(act, floor).pct?.maxHp ?? 0);
+  const bonus: StatMods = bossPct === 0 ? {} : { pct: { maxHp: bossPct, attackDamage: bossPct } };
   const withBonus = (s: Omit<BattleUnitSetup, 'bonus'>): BattleUnitSetup => (bonus.pct ? { ...s, bonus } : s);
 
   if (node.type === 'boss') {
@@ -195,8 +200,8 @@ export function generateEnemies(
   const extra = Math.round(
     (100 * Math.max(0, budget) * (act.scaling.leftoverToStats ?? 0)) / Math.max(1, spent),
   );
-  const base = bonus.pct?.maxHp ?? 0;
-  const total = base + extra;
+  const base = scalingBonus(act, floor).pct?.maxHp ?? 0;
+  const total = toughen(base + extra);
   const final: StatMods = total === 0 ? {} : { pct: { maxHp: total, attackDamage: total } };
   return team.map((u, i) => ({
     def: u.def,

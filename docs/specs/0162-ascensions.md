@@ -1,0 +1,49 @@
+# 0162. Ascensions
+
+**Date**: 2026-12-25
+**Status**: Built 2026-12-25; the choices marked _Assumed_ are open to change
+
+## Summary
+
+A reason to start the next run after a win. You asked for it "the same way Slay the Spire does": the first run is the
+normal game, and winning opens ascensions, each adding one twist on top of all the ones below it.
+
+## Requirements
+
+- **AC-1**: The normal game is unchanged, and is all there is until you win a run.
+- **AC-2**: A win at your highest open ascension opens the next one. A win below it opens nothing.
+- **AC-3**: Ascension n plays with the first n twists.
+- **AC-4**: Once one is open, New run shows a panel to pick any open ascension, with its twist in words. It opens on the
+  last one picked, or on the one a win just opened.
+- **AC-5**: The ascension shows in the run (its twists on hover), on the summary and in the run history. The summary
+  says when a win opened the next.
+- **AC-6**: Old saves load as normal runs. A win already in the run history opens Ascension 1.
+- **AC-7**: A fight replays the same from its input, whatever ascension it was fought at.
+- **AC-8**: Practice runs from the testing area open nothing.
+- **AC-9**: For the bot, no ascension reaches a higher average floor than the one before it.
+
+## The ten (_Assumed_: ten rather than Slay the Spire's twenty, and which twists)
+
+| #   | Name            | Twist                                               | Before          |
+| --- | --------------- | --------------------------------------------------- | --------------- |
+| 1   | Veteran Elites  | elites have 10% more health and attack damage       |                 |
+| 2   | Short Rests     | resting heals 12                                    | 20              |
+| 3   | Light Purse     | start with 8 gold                                   | 10              |
+| 4   | Early Storm     | overtime starts at 22 seconds                       | 30              |
+| 5   | Restless Bosses | next boss skills at 80% and 50% health              | 66%, 33%        |
+| 6   | Weary Start     | start with 80 of 100 health                         | 100             |
+| 7   | Thin Spoils     | elites show 2 items; an item every third battle won | 3; every second |
+| 8   | Bitter Defeats  | 4 health per enemy star standing, at most 32        | 3, 25           |
+| 9   | Hardened Foes   | every enemy has 5% more health and attack damage    |                 |
+| 10  | Full Fury       | a fourth boss skill, joining at 80%, 55% and 30%    | three skills    |
+
+## Decision
+
+Each ascension is a patch on the config (`src/content/ascensions.ts`). `ascended(ctx, n)` (`src/core/ascension.ts`) lays
+the first n over it, and `newRun`, `applyAction`, `loadSave` and `simulate` use the result. The rules, the bot, the
+screens and the twist's own text all read the same numbers, so they can't disagree.
+
+Rejected: raising enemy stats only (every ascension would play the same), and picking your own handicaps (too many
+combinations to balance).
+
+What is open is stored apart from the run, in the `ascension` save slot (`src/ui/ascensionProgress.ts`).

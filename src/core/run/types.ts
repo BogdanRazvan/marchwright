@@ -530,6 +530,8 @@ export interface RunState {
   readonly version: number;
   readonly seed: number;
   readonly act: number; // index into ContentDb.acts
+  /** The run's ascension (spec 0162). Absent: the normal game. */
+  readonly ascension?: number;
   readonly rng: Readonly<Record<RngStream, number>>;
   readonly map: MapGraph;
   readonly path: readonly NodeId[]; // visited nodes, last = current

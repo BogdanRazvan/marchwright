@@ -32,7 +32,7 @@ import { WOLF_FORMS } from '../../art/sprites/units/moonbound';
 import { holdUnit } from '../hold';
 import { attackNote, formatMods, statLines, styleHint, styleLabel, thresholdLabel } from '../format';
 import { skillKind } from '../skillKind';
-import { gameCtx as ctx } from '../store';
+import { gameCtx as ctx, useGame } from '../store';
 import { parentsOf, useHoverLine } from '../hoverLine';
 import { factionColors, rarityColors, tierColors, tierNames } from '../theme';
 import { Gold } from './Icon';
@@ -413,7 +413,9 @@ export function UnitTooltip({
  * (`used`), which then reads like any skill.
  */
 export function HiddenSkills({ def, used = [] }: { def: UnitDef; used?: readonly BossSkill[] }) {
-  const left = ctx.config.battle.bossPhasesPct.length + 1 - used.length;
+  // How many skills a boss brings depends on the run's ascension (spec 0162).
+  const phases = useGame((g) => g.ctx.config.battle.bossPhasesPct.length);
+  const left = phases + 1 - used.length;
   const hidden = used.length
     ? `${left} more skill${left === 1 ? '' : 's'} still hidden.`
     : ctx.content.db.abilities[def.ability]?.description;

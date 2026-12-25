@@ -1,4 +1,5 @@
 import { simulate } from '../battle/simulate';
+import { ascended, fightAscension } from '../ascension';
 import { BOARD_W } from '../board';
 import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { TerrainGrid } from '../terrain';
@@ -142,7 +143,8 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   s.phase = { kind: 'map' };
 }
 
-export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
+export function newRun(game: GameCtx, seed: number, act = 0, ascension = 0): RunState {
+  const ctx = ascended(game, ascension);
   const a = ctx.content.db.acts[act];
   if (!a) throw new Error(`no act ${act}`);
   const rng = Object.fromEntries(RNG_STREAMS.map((n) => [n, hashSeed(seed, 'stream', n)])) as Record<
@@ -157,10 +159,11 @@ export function newRun(ctx: GameCtx, seed: number, act = 0): RunState {
     version: RUN_STATE_VERSION,
     seed: seed >>> 0,
     act,
+    ...(ascension > 0 ? { ascension } : {}),
     rng,
     map: mut(map),
     path: [],
-    health: ctx.config.run.health,
+    health: ctx.config.run.startingHealth,
     gold: ctx.config.run.startingGold,
     nextUid: 1,
     units: [],
@@ -212,7 +215,7 @@ const MANAGE_PHASES: ReadonlySet<Phase['kind']> = new Set([
 export function applyAction(ctx: GameCtx, state: RunState, action: PlayerAction): ActionResult {
   try {
     const s = draftOf(state);
-    reduce(ctx, s, action);
+    reduce(ascended(ctx, state.ascension ?? 0), s, action);
     return { ok: true, state: s };
   } catch (e) {
     if (e instanceof RuleError) return { ok: false, error: e.message };
@@ -312,6 +315,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ph.terrain ? { terrain: ph.terrain } : {}),
         ...(ev && ev.kind !== 'traveler' ? { weather: ev.kind } : {}),
         ...(s.cannon ? { cannon: s.cannon } : {}),
+        ...fightAscension(ctx),
         // A siege's first fight, the wall, fought from its prepare screen (spec 0104).
         ...(ph.context === 'siege' && ph.siege
           ? { siege: siegeRules(ctx, s, ph.node, ph.siege.fights[ph.siege.fight]?.stage ?? 'wall') }
@@ -698,6 +702,7 @@ export function startPlaceBattle(
     seed: hashSeed(s.seed, 'place', node, context),
     player: [...player],
     enemy: [...enemy],
+    ...fightAscension(ctx),
   };
   const result = simulate(input, ctx);
   const won = result.winner === 'player';

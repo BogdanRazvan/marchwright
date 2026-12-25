@@ -130,6 +130,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   text outside the fight names a boss's skills. The boss floor is the last entry of the act's `enemyStatMult`; tune with `npm run bosses`.
 - Every pair of components makes one tier 2 item (spec 0161): a new component needs a recipe with each other one. Item effects are shares
   of a stat, never flat damage, and relics are never rolled, reforged or taken apart.
+- Ascensions (spec 0162) are config patches in `src/content/ascensions.ts`. Read numbers an ascension may change from the
+  store's `ctx` (`useGame()`), never from `gameCtx`, and spread `fightAscension(ctx)` into every new `BattleInput`.
 - Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,
   spec 0078) and the `misses` in `docs/playtest/match-model.json`. After a balance change, run
   `npm run match-model`: the even-match bank only keeps matches measured on the current balance.

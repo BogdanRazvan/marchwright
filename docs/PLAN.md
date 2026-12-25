@@ -5443,3 +5443,26 @@ _Assumed_ in the spec are yours to change.
 | Boss fights won, act 1, 2, 3 | 71, 59, 47 | 69, 62, 46 | 70, 60, 50, each boss within 8 |
 
 Enemies paid for it: act 3's floors 1 to 14 rose by 0.04 and its bosses from 2.99 to 3.15. Act 2's floors fell by 0.02 and its bosses rose from 1.98 to 2.
+
+## Change: ascensions (spec 0162, 2026-12-25)
+
+Your ask: a difficulty ladder the way Slay the Spire does it. The first run is the normal game; a win opens Ascension 1, and each
+win at your highest opens the next, up to 10. Each adds one twist and keeps the ones below it. New run lets you pick any open one.
+The normal game's numbers did not move.
+
+| Ascension | Runs won % | Average floor reached | Cleared act 1 % | Cleared act 2 % |
+|---|---|---|---|---|
+| Normal | 7.6 | 23.2 | 54.6 | 19.6 |
+| 1 | 5.0 | 22.1 | 53.4 | 15.4 |
+| 2 | 5.4 | 21.7 | 52.6 | 15.2 |
+| 3 | 5.4 | 21.4 | 54.6 | 12.0 |
+| 4 | 3.4 | 20.3 | 49.4 | 7.8 |
+| 5 | 3.6 | 19.9 | 46.4 | 7.2 |
+| 6 | 2.6 | 17.5 | 35.4 | 6.0 |
+| 7 | 2.6 | 17.5 | 37.0 | 5.4 |
+| 8 | 2.2 | 15.0 | 29.0 | 4.2 |
+| 9 | 1.0 | 13.6 | 20.8 | 2.6 |
+| 10 | 0.8 | 13.5 | 20.4 | 2.4 |
+
+`npm run sim -- --runs 500 --ascension N`, seeds 1 to 500. The bot wins few runs, so win rates this low move by a point or two
+by chance; the average floor is the steadier measure. It falls or holds at every step: 6 and 7, and 9 and 10, are the closest.

@@ -1,5 +1,5 @@
 /**
- * Balance simulator: npm run sim -- --runs 500 [--seed 1] [--json report.json]
+ * Balance simulator: npm run sim -- --runs 500 [--seed 1] [--ascension 3] [--json report.json]
  * Plays full act-1 runs with the naive bot and prints win rate, floor reached, health lost per
  * floor, and per-unit / per-item pick and win rates.
  */
@@ -15,6 +15,7 @@ const arg = (name: string, fallback: number): number => {
 };
 const runs = arg('runs', 200);
 const seed0 = arg('seed', 1);
+const ascension = arg('ascension', 0);
 const jsonIdx = args.indexOf('--json');
 const jsonPath = jsonIdx >= 0 ? args[jsonIdx + 1] : undefined;
 
@@ -45,7 +46,7 @@ let threeStarWins = 0;
 const t0 = performance.now();
 
 for (let r = 0; r < runs; r++) {
-  const { final, log } = playRun(ctx, newRun(ctx, seed0 + r));
+  const { final, log } = playRun(ctx, newRun(ctx, seed0 + r, 0, ascension));
   const won = final.phase.kind === 'ended' && final.phase.outcome === 'victory';
   if (won) wins++;
   // An act is cleared when the run moved past it, or won with it as the last.
@@ -94,7 +95,7 @@ const rpad = (s: string, n: number): string => s.padStart(n);
 const ms = performance.now() - t0;
 
 console.log(
-  `\nMarchwright balance report: ${runs} runs, seeds ${seed0}..${seed0 + runs - 1} (${(ms / 1000).toFixed(1)}s)\n`,
+  `\nMarchwright balance report: ${runs} runs, seeds ${seed0}..${seed0 + runs - 1}${ascension ? `, ascension ${ascension}` : ''} (${(ms / 1000).toFixed(1)}s)\n`,
 );
 console.log(`Win rate: ${pct(wins, runs)} (${wins}/${runs})`);
 acts.forEach((act, i) => {
@@ -103,6 +104,7 @@ acts.forEach((act, i) => {
     `  ${act.name}: cleared by ${pct(cleared[i] ?? 0, runs)} of runs, ${pct(cleared[i] ?? 0, Math.max(1, before))} of those that reached it`,
   );
 });
+console.log(`  Floor reached on average: ${(reached.reduce((n, k, f) => n + k * f, 0) / runs).toFixed(1)}`);
 console.log(`  Items held at the end, in commons: ${(commons / runs).toFixed(1)} a run`);
 console.log(`  Minigame visits: ${(minigames / runs).toFixed(2)} a run`);
 // Siege fights won over fights fought, and sieges won outright (spec 0104).

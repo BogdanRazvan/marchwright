@@ -830,6 +830,37 @@ h3 {
 .title-confirm p {
   margin: 0 0 12px;
 }
+/* The ascension picker (spec 0162), in the new run panel. */
+.ascension-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  text-align: center;
+}
+.ascension-pick .ascension-text {
+  margin: 10px 0;
+}
+.ascension-kept {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.ascension-kept li {
+  padding: 1px 9px;
+  border: 1px solid var(--pm-edge);
+  border-radius: 999px;
+  font-size: 14px;
+}
+.ascension-opened {
+  margin: 6px 0 0;
+  font-size: 18px;
+}
 .title-confirm-row {
   display: flex;
   gap: 10px;

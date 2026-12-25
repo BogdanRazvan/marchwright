@@ -1,4 +1,4 @@
-import { activeFloor, currentAct } from '../../core';
+import { activeFloor, ascensionText, currentAct } from '../../core';
 import { omenGood, omenText } from '../omens';
 import { formatMods } from '../format';
 import { useGame } from '../store';
@@ -20,6 +20,7 @@ export function TopBar() {
       <RunStats />
       <div className="spacer" />
       <PanelButtons />
+      <AscensionTag />
       <span className="tb-seed">Seed {run.seed}</span>
     </div>
   );
@@ -37,9 +38,25 @@ export function MapMargin() {
       </div>
       <nav className="map-margin-tabs" aria-label="Run">
         <PanelButtons />
+        <AscensionTag />
         <span className="tb-seed">Seed {run.seed}</span>
       </nav>
     </div>
+  );
+}
+
+/** The run's ascension (spec 0162), its twists on hover. Nothing on the normal game. */
+function AscensionTag() {
+  const { ctx, run } = useGame();
+  const n = run?.ascension;
+  if (!n) return null;
+  const twists = ctx.config.ascensions
+    .slice(0, n)
+    .map((a, i) => `${i + 1}. ${a.name}: ${ascensionText(ctx, i + 1)}`);
+  return (
+    <span className="tb-seed tb-ascension" tabIndex={0} title={twists.join('\n')}>
+      Ascension {n}
+    </span>
   );
 }
 

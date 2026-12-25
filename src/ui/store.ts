@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import {
   applyAction,
+  ascended,
   eventChoices,
   loadSave,
+  maxAscension,
   newRun,
   OUTDATED,
   serializeSave,
@@ -14,12 +16,15 @@ import {
   type UnitUid,
 } from '../core';
 import { audio } from '../audio';
-import { recordAbandon, recordStep, startRecord } from './history';
+import { afterWin, NO_ASCENSION, readProgress, type AscensionProgress } from './ascensionProgress';
+import { listRuns, recordAbandon, recordStep, startRecord } from './history';
 import { spoilsText } from './spoils';
 import { createGameCtx } from '../content';
 import { getPlatform } from '../platform';
 
 const SAVE_SLOT = 'run';
+/** The ascensions open to you (spec 0162), apart from the run so a new one never touches it. */
+const ASCENSION_SLOT = 'ascension';
 
 export type Overlay =
   | 'warband'
@@ -46,7 +51,12 @@ export interface PendingFuse {
 }
 
 interface GameStore {
+  /** The game as the run on screen plays it: its ascension's numbers (spec 0162), else the normal game's. */
   readonly ctx: GameCtx;
+  readonly ascension: AscensionProgress;
+  /** The ascension the run that just ended opened, for its summary. */
+  readonly openedAscension: number | null;
+  readonly chooseAscension: (n: number) => void;
   readonly run: RunState | null;
   readonly overlay: Overlay;
   readonly hasSave: boolean;
@@ -69,7 +79,8 @@ interface GameStore {
   /** The testing area's tab when it opens: places after a practice run, else fights. */
   readonly testingTab: 'fights' | 'places' | 'looks';
   readonly init: () => Promise<void>;
-  readonly startNew: (seed?: number) => void;
+  /** At `ascension`, else the one chosen. */
+  readonly startNew: (seed?: number, ascension?: number) => void;
   /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */
   readonly startPractice: (run: RunState, node?: NodeId, fight?: boolean) => void;
   readonly continueRun: () => Promise<void>;
@@ -97,6 +108,16 @@ function withFreshSeed(action: PlayerAction): PlayerAction {
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
+/** A run and the numbers it plays with, always set together. */
+const playing = (run: RunState | null): Pick<GameStore, 'run' | 'ctx'> => ({
+  run,
+  ctx: ascended(ctx, run?.ascension ?? 0),
+});
+
+function saveAscension(p: AscensionProgress): void {
+  void getPlatform().saves.save(ASCENSION_SLOT, JSON.stringify(p));
+}
+
 function persist(run: RunState): void {
   const platform = getPlatform();
   if (run.phase.kind === 'ended') void platform.saves.remove(SAVE_SLOT);
@@ -112,6 +133,8 @@ function dropNotice(reason: string, then: string): string {
 export const useGame = create<GameStore>((set, get) => ({
   ctx,
   run: null,
+  ascension: NO_ASCENSION,
+  openedAscension: null,
   overlay: null,
   hasSave: false,
   notice: null,
@@ -124,6 +147,9 @@ export const useGame = create<GameStore>((set, get) => ({
   testingTab: 'places',
 
   async init() {
+    const wonBefore = listRuns().some((r) => r.outcome === 'victory');
+    const progress = await getPlatform().saves.load(ASCENSION_SLOT);
+    set({ ascension: readProgress(progress, maxAscension(ctx), wonBefore) });
     const raw = await getPlatform().saves.load(SAVE_SLOT);
     if (!raw) return set({ hasSave: false });
     const r = loadSave(ctx, raw);
@@ -134,13 +160,21 @@ export const useGame = create<GameStore>((set, get) => ({
     }
   },
 
-  startNew(seed) {
+  chooseAscension(n) {
+    const { unlocked } = get().ascension;
+    const next = { unlocked, chosen: Math.max(0, Math.min(unlocked, n)) };
+    saveAscension(next);
+    set({ ascension: next });
+  },
+
+  startNew(seed, ascension) {
     const s = seed ?? Math.floor(Math.random() * 2 ** 31);
-    const run = newRun(ctx, s);
+    const run = newRun(ctx, s, 0, ascension ?? get().ascension.chosen);
     persist(run);
     startRecord(run, Date.now());
     set({
-      run,
+      openedAscension: null,
+      ...playing(run),
       overlay: null,
       selection: null,
       pendingFuse: null,
@@ -154,7 +188,7 @@ export const useGame = create<GameStore>((set, get) => ({
 
   startPractice(run, node, fight = false) {
     set({
-      run,
+      ...playing(run),
       overlay: null,
       selection: null,
       pendingFuse: null,
@@ -170,7 +204,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const r = loadSave(ctx, raw);
     if (r.ok)
       set({
-        run: r.run,
+        ...playing(r.run),
         overlay: null,
         selection: null,
         notice: null,
@@ -187,7 +221,7 @@ export const useGame = create<GameStore>((set, get) => ({
 
   toTitle() {
     set({
-      run: null,
+      ...playing(null),
       overlay: null,
       selection: null,
       pendingFuse: null,
@@ -203,7 +237,7 @@ export const useGame = create<GameStore>((set, get) => ({
     // A practice run (spec 0089) leaves the saved run and the history alone.
     if (get().practice) {
       set({
-        run: null,
+        ...playing(null),
         overlay: null,
         selection: null,
         pendingFuse: null,
@@ -215,7 +249,7 @@ export const useGame = create<GameStore>((set, get) => ({
     }
     if (run) recordAbandon(run, Date.now());
     await getPlatform().saves.remove(SAVE_SLOT);
-    set({ run: null, overlay: null, selection: null, pendingFuse: null, hasSave: false });
+    set({ ...playing(null), overlay: null, selection: null, pendingFuse: null, hasSave: false });
   },
 
   dispatch(action) {
@@ -232,7 +266,13 @@ export const useGame = create<GameStore>((set, get) => ({
     // The run history (spec 0043): a finished fight, or the end of the run. Not for a practice run (spec 0089).
     if (!get().practice) {
       persist(r.state);
-      recordStep(ctx, run, r.state, Date.now());
+      recordStep(get().ctx, run, r.state, Date.now());
+      if (r.state.phase.kind === 'ended' && r.state.phase.outcome === 'victory') {
+        const had = get().ascension;
+        const next = afterWin(had, run.ascension ?? 0, maxAscension(ctx));
+        saveAscension(next);
+        set({ ascension: next, openedAscension: next.unlocked > had.unlocked ? next.unlocked : null });
+      }
     }
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
     // An inn's board slot (spec 0099).
@@ -298,7 +338,7 @@ export const useGame = create<GameStore>((set, get) => ({
           !s2.evolution))
     ) {
       set({
-        run: null,
+        ...playing(null),
         overlay: 'testing',
         selection: null,
         pendingFuse: null,
@@ -320,7 +360,8 @@ export const useGame = create<GameStore>((set, get) => ({
     const ph = r.state.phase;
     if (ph.kind === 'event' && ph.chosen !== null && ph.rolled?.kind === 'prisoner') {
       const unit = name(ph.rolled.unit);
-      const joined = run.phase.kind === 'event' && eventChoices(ctx, run, run.phase)[ph.chosen]?.reward?.unit;
+      const joined =
+        run.phase.kind === 'event' && eventChoices(get().ctx, run, run.phase)[ph.chosen]?.reward?.unit;
       // Nothing to say after Leave. A won fight with the warband filled meanwhile pays the unit out in gold.
       if (ph.fought === 'lost') get().showToast(`The guards hold. The ${unit} stays caged`);
       else if (ph.fought === 'won' && ph.spoils?.gold)
@@ -353,4 +394,5 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 }));
 
+/** The normal game's context: for content and for numbers no ascension changes. Else use the store's `ctx`. */
 export const gameCtx = ctx;

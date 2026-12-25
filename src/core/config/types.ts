@@ -2,7 +2,25 @@ import type { AilmentElement, DamageType } from '../effects/types';
 import type { Stats } from '../stats';
 
 /** Every tunable number not owned by a specific content entry. One instance in src/content/config.ts. */
+/** Part of the config: objects may leave keys out, lists come whole. */
+export type DeepPartial<T> = T extends readonly unknown[]
+  ? T
+  : T extends object
+    ? { readonly [K in keyof T]?: DeepPartial<T[K]> }
+    : T;
+export type ConfigPatch = DeepPartial<Omit<GameConfig, 'ascensions'>>;
+
+/** One ascension (spec 0162): its twist as a config patch, and the twist in words. */
+export interface AscensionDef {
+  readonly name: string;
+  /** `{path}` reads the config with the twist, `{was:path}` the one before it (see `ascensionText`). */
+  readonly text: string;
+  readonly patch: ConfigPatch;
+}
+
 export interface GameConfig {
+  /** In order: ascension n plays with the first n (spec 0162). */
+  readonly ascensions: readonly AscensionDef[];
   readonly battle: {
     /** Stun, sleep, root and silence last this many times as long on a boss (spec 0153). */
     readonly bossControlMult: number;
@@ -128,8 +146,12 @@ export interface GameConfig {
     readonly rain: { readonly rangedPct: number };
   };
   readonly run: {
-    /** Health a run starts with, and the most it can hold (spec 0059 step 1). */
+    /** The most health a run can hold (spec 0059 step 1). */
     readonly health: number; // 100
+    /** Health a run opens with (spec 0162); `health` stays the most it can hold. */
+    readonly startingHealth: number;
+    /** Extra percent of health and attack damage on generated enemies (spec 0162): all of them, and elites. */
+    readonly enemyPct: { readonly all: number; readonly elite: number };
     /** Fights a board blessing lasts (a shrine, a drill, the rest site's Drill), spec 0108. */
     readonly blessingFights: number;
     /**

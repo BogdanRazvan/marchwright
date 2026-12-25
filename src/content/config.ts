@@ -1,8 +1,10 @@
 import type { GameConfig } from '../core/config/types';
+import { ascensions } from './ascensions';
 import { minigameConfig } from './minigames';
 
 /** Every tunable number that isn't owned by a content entry. */
 export const config: GameConfig = {
+  ascensions,
   battle: {
     ticksPerSecond: 20,
     overtimeStartSec: 30,
@@ -122,6 +124,8 @@ export const config: GameConfig = {
   },
   run: {
     health: 100,
+    startingHealth: 100,
+    enemyPct: { all: 0, elite: 0 },
     // Board-wide buffs last this many fights, then wear off (spec 0108, 2026-12-09: permanent was too strong).
     blessingFights: 5,
     // A loss costs the floor base plus perStar for each enemy star still standing (spec 0059 step 1).

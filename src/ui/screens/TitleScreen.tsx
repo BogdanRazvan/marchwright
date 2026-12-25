@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { actNodes, newRun } from '../../core';
+import { actNodes, ascensionText, newRun } from '../../core';
 import { roadPath } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { placeAt, sceneryInput, W0, H0 } from '../mapLand';
@@ -123,8 +123,59 @@ function MenuPlace({
   );
 }
 
+/** Which ascension the next run starts at (spec 0162): the twist it adds, and the ones it keeps. */
+function AscensionPicker() {
+  const { ctx, ascension, chooseAscension } = useGame();
+  const { unlocked, chosen } = ascension;
+  const names = ctx.config.ascensions.map((a) => a.name);
+  return (
+    <div className="ascension-pick" role="group" aria-label="Ascension">
+      <div className="ascension-row">
+        <button
+          type="button"
+          className="btn"
+          aria-label="Lower ascension"
+          disabled={chosen === 0}
+          onClick={() => chooseAscension(chosen - 1)}
+        >
+          −
+        </button>
+        <b aria-live="polite">
+          {chosen === 0 ? 'Normal run' : `Ascension ${chosen}: ${names[chosen - 1] ?? ''}`}
+        </b>
+        <button
+          type="button"
+          className="btn"
+          aria-label="Higher ascension"
+          disabled={chosen === unlocked}
+          onClick={() => chooseAscension(chosen + 1)}
+        >
+          +
+        </button>
+      </div>
+      <p className="ascension-text">
+        {chosen === 0 ? 'The game with no twists.' : ascensionText(ctx, chosen)}
+      </p>
+      {chosen > 1 && (
+        <ul className="ascension-kept" aria-label="Also in this run">
+          {names.slice(0, chosen - 1).map((name, i) => (
+            <li key={name} title={ascensionText(ctx, i + 1)}>
+              {name}
+            </li>
+          ))}
+        </ul>
+      )}
+      {unlocked < names.length && (
+        <p className="dim small">
+          Win at ascension {unlocked} to open ascension {unlocked + 1}.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function TitleScreen() {
-  const { hasSave, notice, startNew, continueRun, setOverlay } = useGame();
+  const { hasSave, notice, startNew, continueRun, setOverlay, ascension } = useGame();
   const [seed, setSeed] = useState('');
   const [confirm, setConfirm] = useState(false);
   // The map fills the whole game frame, past the 16:9 stage (spec 0082).
@@ -166,7 +217,7 @@ export function TitleScreen() {
           glyph="dawn"
           big={!hasSave}
           autoFocus={!hasSave}
-          onClick={() => (hasSave ? setConfirm(true) : begin())}
+          onClick={() => (hasSave || ascension.unlocked > 0 ? setConfirm(true) : begin())}
         />
         <MenuPlace
           id="t-library"
@@ -202,14 +253,21 @@ export function TitleScreen() {
         />
       </nav>
       {confirm && (
-        <div className="title-confirm" role="alertdialog" aria-label="Replace your saved run?">
-          <p>Start a new run? Your saved run is replaced.</p>
+        <div className="title-confirm" role="alertdialog" aria-label="Start a new run">
+          {hasSave && <p>Start a new run? Your saved run is replaced.</p>}
+          {ascension.unlocked > 0 && <AscensionPicker />}
           <div className="title-confirm-row">
-            <button type="button" className="btn danger" disabled={!seedOk} onClick={begin} autoFocus>
-              Yes, start fresh
+            <button
+              type="button"
+              className={`btn ${hasSave ? 'danger' : 'primary'}`}
+              disabled={!seedOk}
+              onClick={begin}
+              autoFocus
+            >
+              {hasSave ? 'Yes, start fresh' : 'Begin'}
             </button>
             <button type="button" className="btn" onClick={() => setConfirm(false)}>
-              Keep my run
+              {hasSave ? 'Keep my run' : 'Back'}
             </button>
           </div>
         </div>
