@@ -23,7 +23,7 @@
 - [x] 8. The Barrow Host
 - [x] 9. The Dragon Cult
 - [x] 10. Oathsworn, Raider, Juggler, Shieldmaiden, Wolf Rider
-- [ ] 11. The test for AC-1 and AC-2 over every line, then `npm run match-model`
+- [x] 11. The test for AC-1 and AC-2 over every line, then `npm run match-model`
 
 ## Engine pieces for batch 1
 

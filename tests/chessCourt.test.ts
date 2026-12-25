@@ -51,9 +51,9 @@ describe('the Chess Court trait', () => {
     expect(Math.max(Math.abs(step.to.x - step.from.x), Math.abs(step.to.y - step.from.y))).toBe(1);
   });
 
-  it('a rook slides straight, many cells in one move', () => {
-    const r = fight([setup('rook', 0, 7, noCast), ...idle(['pawn'])], [setup('t_dummy', 0, 0, still)]);
-    const first = moves(r, uidOf(r, 'rook'))[0]!;
+  it.each(['rook', 'tower', 'castle'])('a %s slides straight, many cells in one move', (id) => {
+    const r = fight([setup(id, 0, 7, noCast), ...idle(['pawn'])], [setup('t_dummy', 0, 0, still)]);
+    const first = moves(r, uidOf(r, id))[0]!;
     expect(first.to.x).toBe(0);
     expect(first.from.y - first.to.y).toBeGreaterThan(1);
   });

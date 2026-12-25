@@ -61,10 +61,10 @@ interface StatusInst {
   until: number | null;
   charges: number | null;
   readonly stats: StatMods | undefined;
-  readonly source: BattleUid;
+  source: BattleUid;
   regs: TriggerReg[];
   /** The buff it came from, for its rules (spec 0166). */
-  readonly spec?: BuffSpec;
+  spec?: BuffSpec;
 }
 
 type Origin =
@@ -166,6 +166,8 @@ interface Unit {
   returned: boolean;
   /** Its glass decoy, while it stands (spec 0166, Doppel). */
   decoy: Unit | null;
+  /** Only stands there: never moves, attacks or casts (spec 0166, a glass double). */
+  idle: boolean;
   /** How much of a reflected skill goes back, in % (spec 0123: the trait tier's `mirror.pct`, else 100). */
   mirrorPct: number;
   /** Copies enemy casts (spec 0123, the Mirror Order's top tier). */
@@ -468,6 +470,8 @@ interface ProcCtx {
   readonly share?: number;
   /** The cast this comes from (spec 0115): a hex lands once per enemy per cast. */
   readonly castId?: number;
+  /** The hit was an `extraAttack` (spec 0166). */
+  readonly extra?: boolean;
 }
 
 /** A hex pile at its cap, waiting to burst once the hit that capped it has resolved (spec 0115). */
@@ -1743,6 +1747,7 @@ class Battle {
     const cell = this.freeNear(owner.cell);
     if (!cell) return;
     owner.wroteBack = true;
+    this.firstFallen[owner.team] = null;
     const s = this.makeUnit(owner.team, { ...fallen.enteredAs, cell, hpPct }, false);
     this.takeOver(fallen, s);
     this.emit({ type: 'risen', tick: this.tick, uid: s.uid, from: fallen.uid });
@@ -1894,6 +1899,7 @@ class Battle {
       twin: null,
       standIns: 0,
       decoy: null,
+      idle: false,
       returned: false,
       copyCasts: false,
       copied: null,
@@ -2340,6 +2346,7 @@ class Battle {
       }
       if (u.sleepUntil === t) this.wake(u, false);
       if (u.refuge) this.leaveDream(u);
+      if (u.twin && (t >= u.twin.until || !u.twin.with.alive)) this.untwin(u);
       if (u.fadeAt === t) this.die(u, null);
       if (u.hold && t >= u.hold.until) this.release(u, u.hold);
       if (u.taunt && (t >= u.taunt.until || !u.taunt.by.alive)) {
@@ -2582,6 +2589,7 @@ class Battle {
         eventTarget: h.target,
         eventDamage: r.dealt,
         depth: 0,
+        extra: h.extra,
       });
       this.allyHit(a, h.target, r.dealt);
     }
@@ -2611,7 +2619,7 @@ class Battle {
     if (this.lifted(u) || this.down(u)) return;
     // The egg only waits to hatch (spec 0122).
     if (this.isEgg(u)) return;
-    if (t < u.stunUntil || t < u.busyUntil) return;
+    if (u.idle || t < u.stunUntil || t < u.busyUntil) return;
     // Asleep in the Dream (spec 0126): it can't fight back.
     if (t < u.sleepUntil) return;
     if (u.charge && this.chargeStep(u, u.charge)) return;
@@ -2936,7 +2944,7 @@ class Battle {
   nearestFoe(owner: Unit, from: Cell, ok: (o: Unit) => boolean): Unit | null {
     let best: Unit | null = null;
     for (const o of this.enemiesOf(owner)) {
-      if (!o.alive || this.lifted(o) || !ok(o)) continue;
+      if (!o.alive || this.lifted(o) || this.hiddenFrom(owner, o) || !ok(o)) continue;
       const d = cheb(o.cell, from) - (best ? cheb(best.cell, from) : Infinity);
       if (d < 0 || (d === 0 && best !== null && o.uid < best.uid)) best = o;
     }
@@ -3373,14 +3381,16 @@ class Battle {
     };
     if (!owner.alive) return over();
     const done = Math.min(1, (this.tick - w.since) / (w.until - w.since));
-    w.seen.forEach((seen, beam) => {
-      for (const o of inReach()) {
-        const at = turnOf(o.cell.x - owner.cell.x, o.cell.y - owner.cell.y);
-        if (seen.has(o) || (at - w.from - beam * 2 + 8) % 4 > done * 4) continue;
-        seen.add(o);
-        for (const e of spec.effects) if (o.alive) this.apply(owner, o, e, pc, 0);
-      }
-    });
+    // At rest they only hurt the one they rest on.
+    if (this.tick <= w.until)
+      w.seen.forEach((seen, beam) => {
+        for (const o of inReach()) {
+          const at = turnOf(o.cell.x - owner.cell.x, o.cell.y - owner.cell.y);
+          if (seen.has(o) || (at - w.from - beam * 2 + 8) % 4 > done * 4) continue;
+          seen.add(o);
+          for (const e of spec.effects) if (o.alive) this.apply(owner, o, e, pc, 0);
+        }
+      });
     if (this.tick < w.nextAt) return;
     if (!spec.settle || w.left <= 0) return over();
     if (!w.on?.alive || cheb(w.on.cell, owner.cell) > spec.reach) {
@@ -4291,6 +4301,10 @@ class Battle {
           this.apply(owner, target, e.torch.effect, pc, prevDamage);
         if (iced && e.breakChill?.jumps)
           on += this.hewOn(owner, target, e, e.breakChill.jumps, pc, prevDamage);
+        if (e.ifKills && !target.alive && owner.alive)
+          for (const o of this.enemiesOf(owner))
+            if (!this.lifted(o) && cheb(o.cell, target.cell) <= e.ifKills.radius)
+              for (const f of e.ifKills.effects) if (o.alive) this.apply(owner, o, f, pc, 0);
         if (e.again && !target.alive && owner.alive) {
           const { again: _, ...last } = e;
           const next = this.nearestFoe(owner, target.cell, () => true);
@@ -4744,7 +4758,7 @@ class Battle {
             (!e.summonsOnly || a.summoned) &&
             cheb(a.cell, owner.cell) <= e.radius &&
             this.canBeAttacked(a, target) &&
-            this.canHit(a, target)
+            (e.summonsOnly || this.canHit(a, target))
           )
             a.target = target;
         return 0;
@@ -5570,7 +5584,9 @@ class Battle {
         : null;
     let full = false;
     if (capRule) {
-      const have = target.statuses.filter((s) => s.id === spec.id).length;
+      const have = target.statuses.filter(
+        (s) => s.id === spec.id && (!spec.perCaster || s.source === owner.uid),
+      ).length;
       if (have >= capRule.maxStacks) return;
       if (have + 1 === capRule.maxStacks && capRule.atCap) {
         target.statuses.push({
@@ -5587,6 +5603,12 @@ class Battle {
     if (existing && spec.stacking === 'refresh') {
       existing.until = until;
       existing.charges = spec.charges ?? null;
+      // A rule that belongs to its caster goes to the newest one; a mark keeps the rules it had (spec 0166).
+      if (spec.healsCaster) existing.source = owner.uid;
+      if (spec.shortSight || spec.passes) {
+        existing.spec = { ...existing.spec, ...spec };
+        this.recompute(target);
+      }
     } else {
       const inst: StatusInst = {
         id: spec.id,
@@ -5660,10 +5682,12 @@ class Battle {
    */
   mimic(owner: Unit, target: Unit, sec: number, steals = false): void {
     if (!owner.alive || !target.alive || owner === target) return;
-    const lost = target.statuses.find((s) => s.id === 'copied_out' && s.source === owner.uid);
-    if (lost) {
-      this.removeStatus(target, lost);
-      this.recompute(target);
+    // Whoever he copied before gets back what he took.
+    for (const u of this.units) {
+      const lost = u.statuses.find((s) => s.id === 'copied_out' && s.source === owner.uid);
+      if (!lost) continue;
+      this.removeStatus(u, lost);
+      this.recompute(u);
     }
     const old = owner.statuses.find((s) => s.id === 'mimic');
     if (old) {
@@ -5772,6 +5796,11 @@ class Battle {
     return dealt;
   }
 
+  untwin(u: Unit): void {
+    u.twin = null;
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'twin_light' });
+  }
+
   linkTwin(owner: Unit, target: Unit, sec: number, pct: number): void {
     const others = this.alliesOf(owner).filter((a) => a !== target && !this.down(a) && !this.lifted(a));
     if (!target.alive || others.length === 0) return;
@@ -5782,7 +5811,7 @@ class Battle {
       [other, target],
     ] as const) {
       // An older link of either lets its other end go.
-      if (a.twin && a.twin.with !== b && a.twin.with.twin?.with === a) a.twin.with.twin = null;
+      if (a.twin && a.twin.with !== b && a.twin.with.twin?.with === a) this.untwin(a.twin.with);
       a.twin = { with: b, until, pct };
       this.emit({
         type: 'statusApplied',
@@ -5807,7 +5836,7 @@ class Battle {
     d.maker = owner;
     d.regs = [];
     d.fadeAt = this.tick + this.sec(sec);
-    d.stunUntil = d.fadeAt + 1;
+    d.idle = true;
     owner.decoy = d;
     for (const u of this.enemiesOf(owner))
       if (!this.lifted(u) && cheb(u.cell, d.cell) <= 1)
@@ -6313,7 +6342,8 @@ class Battle {
     if (cause === 'shared')
       target.absorbed = Math.min(this.ctx.config.battle.oathAbsorbedCap, target.absorbed + hpLoss);
     if (!hold) target.dmgTaken += dmg;
-    if (src) src.dmgDealt += dmg;
+    // Held damage was credited to whoever dealt it; letting go of it earns nobody more.
+    if (src && !(this.releasing && cause === 'dot')) src.dmgDealt += dmg;
     this.emit({
       type: 'damage',
       tick: t,
@@ -6336,7 +6366,7 @@ class Battle {
     if (cause !== 'overtime') {
       this.gainMana(
         target,
-        (dmg / this.maxHp(target)) *
+        ((hold ? 0 : dmg) / this.maxHp(target)) *
           cfg.manaPerFullHpTaken *
           target.stats.manaGainMult *
           target.stats.manaFromDamageMult,
@@ -6423,7 +6453,7 @@ class Battle {
         this.die(target, src);
       }
     }
-    if (chain) this.passChain(chain, target, absorbed + Math.min(hpLoss, hpBefore), depth);
+    if (chain && !hold) this.passChain(chain, target, absorbed + Math.min(hpLoss, hpBefore), depth);
     return { dealt: dmg, dodged: false };
   }
 
@@ -6496,7 +6526,7 @@ class Battle {
     u.soulChain = null;
     if (!u.tunnel) this.grid.delete(cellKey(u.cell));
     if (killer && killer.team !== u.team) killer.kills += 1;
-    if (u.enteredAs && !this.bossIds.has(u.def.id)) this.firstFallen[u.team] ??= u;
+    if (u.enteredAs && !this.bossIds.has(u.def.id)) this.firstFallen[u.charm?.home ?? u.team] ??= u;
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.kingFell(u);
     this.passTeamOnce(u);
@@ -6611,6 +6641,11 @@ class Battle {
       hits: u.downHits,
       look: re.look,
     });
+    // To its sleep this is a death: the sleep ends here, and whoever sent it there gets to answer.
+    if (this.asleep(u)) {
+      u.echoes.clear();
+      this.wake(u, true);
+    }
     return true;
   }
 
@@ -6696,7 +6731,8 @@ class Battle {
       untilTick: null,
       source: owner.uid,
     });
-    const again = e.risesSec !== undefined && victim.summoned && !victim.returned;
+    // One that was only here for a few seconds (a glass double, a borrowed Ink Blot) stays gone.
+    const again = e.risesSec !== undefined && victim.summoned && !victim.returned && victim.fadeAt < 0;
     if (again)
       this.returns.push({
         at: this.tick + this.sec(e.risesSec ?? 0),
@@ -7048,6 +7084,7 @@ class Battle {
         !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) >= r.te.minDistance)
       )
         continue;
+      if (r.te.ownBlows && pc.extra) continue;
       if (
         r.te.onMyTarget &&
         !(

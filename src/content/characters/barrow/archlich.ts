@@ -113,7 +113,7 @@ export default defineCharacter({
         sec: 6,
         hpPct: 50,
         look: 'phylactery',
-        chain: { type: 'soulChain', durationSec: 5, sharePct: 50 },
+        chain: { type: 'soulChain', durationSec: 5, sharePct: 50, raises: 'risen_minion' },
       },
     },
   },

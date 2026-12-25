@@ -119,7 +119,12 @@ export default defineCharacter({
           steps: [
             {
               target: { kind: 'eventTarget' },
-              effects: [{ type: 'buff', buff: { id: 'lodged_shard', stacking: 'stack', maxStacks: 6 } }],
+              effects: [
+                {
+                  type: 'buff',
+                  buff: { id: 'lodged_shard', stacking: 'stack', perCaster: true, maxStacks: 6 },
+                },
+              ],
             },
           ],
         },

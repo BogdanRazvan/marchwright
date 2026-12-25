@@ -393,6 +393,32 @@ describe('what each star adds (spec 0166)', () => {
     expect(run('dread_knight')).toBe(2);
   });
 
+  it('Death Knight: his summons turn from their own fight to the enemy he drags in', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [
+          setup(id, 3, 6, { bonus: { flat: { maxHp: 50000, attackDamage: -100000 } } }),
+          setup('gravedigger', 3, 7, {
+            bonus: { flat: { startingMana: 1000, maxHp: 50000, moveSpeed: -100 } },
+          }),
+        ],
+        [
+          setup('t_dummy', 3, 3, { bonus: { flat: { maxHp: 100000 } } }),
+          setup('t_archer', 0, 0, { bonus: { flat: { maxHp: 100000, moveSpeed: -1.4 } } }),
+        ],
+      );
+      const at = castAt(r, id);
+      const bones = eventsOf(r, 'unitSpawned')
+        .filter((s) => s.def === 'risen_minion' && s.tick < at)
+        .map((s) => s.uid);
+      expect(bones.length).toBeGreaterThan(0);
+      expect(eventsOf(r, 'unitMoved').some((m) => m.forced && m.tick === at)).toBe(true);
+      const next = eventsOf(r, 'attack').find((a) => bones.includes(a.uid) && a.tick > at + 1);
+      return next?.target === uidOf(r, 't_archer', 'enemy');
+    };
+    expect(run('death_knight')).toBe(true);
+  });
+
   it('Bone Bishop: the summon he offers bursts; the Charnel Pontiff’s stands up again once', () => {
     const run = (id: string) => {
       const r = battle(
@@ -479,5 +505,62 @@ describe('what each star adds (spec 0166)', () => {
     };
     expect(run('archlich')).toBeGreaterThan(0);
     expect(run('lich')).toBe(0);
+  });
+});
+
+describe('Offering, chains and sleep: what lasts past a fall (spec 0166)', () => {
+  const quietly = { bonus: { flat: { moveSpeed: -100, maxMana: 100000, attackDamage: -100000 } } };
+
+  it('a glass double offered by the Charnel Pontiff stays gone', () => {
+    const r = battle(
+      [
+        setup('charnel_pontiff', 0, 7, quietly),
+        setup('perfect_copy', 4, 7, {
+          bonus: {
+            flat: { moveSpeed: -100, startingMana: 1000, manaRegen: 60, attackDamage: -100000, maxHp: 50000 },
+          },
+        }),
+      ],
+      [setup('t_dummy', 4, 6, still)],
+    );
+    const doubles = eventsOf(r, 'unitSpawned').filter((s) => s.def === 'perfect_copy' && s.tick > 0);
+    const offered = eventsOf(r, 'statusApplied').filter(
+      (s) => s.status === 'offered' && doubles.some((d) => d.uid === s.uid),
+    );
+    expect(offered.length).toBeGreaterThan(0);
+    // Every double stands where a cast put it: none comes back on its own.
+    const casts = new Set(
+      eventsOf(r, 'abilityCast')
+        .filter((c) => c.uid === uidOf(r, 'perfect_copy'))
+        .map((c) => c.tick),
+    );
+    expect(doubles.every((d) => casts.has(d.tick))).toBe(true);
+  });
+
+  it('whoever hits the Archlich’s phylactery is chained to rise as his minion too', () => {
+    const jar = ctx.content.db.units.archlich!.passive!.reassemble!.chain!;
+    expect(jar.raises).toBe('risen_minion');
+  });
+
+  it('a sleeper that falls to a phylactery wakes, and its sleep moves on', () => {
+    const r = battle(
+      // His own attacks fell the sleeper: allies let one lie.
+      [
+        setup('oneiromancer', 3, 4, {
+          bonus: { flat: { startingMana: 1000, manaRegen: -1000, moveSpeed: -100, attackDamage: 100 } },
+        }),
+      ],
+      [setup('necromancer', 3, 3, quietly), setup('t_dummy', 6, 0, still)],
+    );
+    const lich = uidOf(r, 'necromancer', 'enemy');
+    const down = eventsOf(r, 'collapsed').find((e) => e.uid === lich)!;
+    const slept = eventsOf(r, 'statusApplied').find((s) => s.uid === lich && s.status === 'asleep')!;
+    expect(slept.tick).toBeLessThan(down.tick);
+    expect(slept.untilTick!).toBeGreaterThan(down.tick);
+    expect(
+      eventsOf(r, 'statusEnded').some((s) => s.uid === lich && s.status === 'asleep' && s.tick === down.tick),
+    ).toBe(true);
+    const next = eventsOf(r, 'statusApplied').filter((s) => s.status === 'asleep' && s.uid !== lich);
+    expect(next.some((s) => s.tick === down.tick)).toBe(true);
   });
 });

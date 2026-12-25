@@ -77,18 +77,22 @@ export default defineCharacter({
       id: 'hew_reaver',
       name: 'Hew',
       description:
-        'Strikes for [dmg:{0.0}]. A [frost:chilled ({ailment.frost.chilledAt}+ frost)] target takes [dmg:{0.0.breakChill.bonusPct}% more] and loses its frost. A kill puts [frost:{1.0.stacks} frost stacks] on enemies next to it.',
+        'Strikes for [dmg:{0.0}]. A [frost:chilled ({ailment.frost.chilledAt}+ frost)] target takes [dmg:{0.0.breakChill.bonusPct}% more] and loses its frost. A kill puts [frost:{0.0.ifKills.effects.0.stacks} frost stacks] on enemies next to it.',
       steps: [
         {
           target: { kind: 'currentTarget' },
           effects: [
-            { type: 'damage', damageType: 'physical', amount: { flat: 180 }, breakChill: { bonusPct: 100 } },
+            {
+              type: 'damage',
+              damageType: 'physical',
+              amount: { flat: 180 },
+              breakChill: { bonusPct: 100 },
+              ifKills: {
+                radius: 1,
+                effects: [{ type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 3 }],
+              },
+            },
           ],
-        },
-        {
-          target: { kind: 'area', center: 'previous', radius: 1, team: 'enemies' },
-          needs: { kill: true },
-          effects: [{ type: 'ailment', element: 'frost', dps: { flat: 0 }, stacks: 3 }],
         },
       ],
     },

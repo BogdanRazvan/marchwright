@@ -116,6 +116,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         );
       if (t.allyFaction !== undefined && t.trigger !== 'onAllyAttacked')
         p.push(`${where} trigger ${i}: allyFaction filters onAllyAttacked only`);
+      if (t.ownBlows && t.trigger !== 'onAttackHit')
+        p.push(`${where} trigger ${i}: ownBlows filters onAttackHit only`);
       if (t.onMyTarget && t.trigger !== 'onAllyHit')
         p.push(`${where} trigger ${i}: onMyTarget filters onAllyHit only`);
       if (t.sameTarget && !t.everyN) p.push(`${where} trigger ${i}: sameTarget needs everyN`);

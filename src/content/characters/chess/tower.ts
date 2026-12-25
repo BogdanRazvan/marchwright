@@ -117,6 +117,7 @@ export default defineCharacter({
     passive: {
       id: 'battering_ram',
       name: 'Battering Ram',
+      piece: { kind: 'rook' },
       role: 'A wall that walks, and walls push.',
       description:
         'Every {0.everyN}rd hit knocks his target back {0.0.0.cells} cell. An enemy he pushes into another is [stun:stunned for {0.0.0.slam.0.durationSec}s], and so is the other.',

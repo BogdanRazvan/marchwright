@@ -178,6 +178,7 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 - **AC-1**: No two 1 star units share a skill or passive that differs only in numbers.
 - **AC-2**: In all 54 lines, the 2 star and the 3 star each differ from the star before in behaviour. A test
   compares the ability data without its numbers and fails on a repeat.
+  (`tests/distinctAbilities.test.ts`; it lists the 13 upgrades outside the 54 lines that still only raise numbers.)
 - **AC-3**: Each new behaviour has a battle test.
 - **AC-4**: `npm run power` keeps each 1 star within 0.25 of its cost peers, `npm run stars` ends with 0 rarity
   breaks, `npm run factions` stays in band, and `npm run sim -- --runs 500` stays within 3 points of its rate before

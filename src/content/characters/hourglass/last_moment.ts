@@ -143,6 +143,7 @@ export default defineCharacter({
         {
           trigger: 'onAttackHit',
           everyN: 3,
+          ownBlows: true,
           steps: [
             { target: { kind: 'eventTarget' }, effects: [{ type: 'extraAttack' }] },
             {

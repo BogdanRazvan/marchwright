@@ -88,7 +88,7 @@ export default defineCharacter({
             {
               type: 'damage',
               damageType: 'magic',
-              amount: { flat: 600, pct: { of: 'absorbed', value: 80 } },
+              amount: { flat: 550, pct: { of: 'absorbed', value: 75 } },
             },
           ],
         },
@@ -115,7 +115,7 @@ export default defineCharacter({
                 {
                   type: 'damage',
                   damageType: 'magic',
-                  amount: { flat: 450, pct: { of: 'absorbed', value: 60 } },
+                  amount: { flat: 550, pct: { of: 'absorbed', value: 75 } },
                 },
               ],
             },

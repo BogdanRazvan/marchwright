@@ -373,6 +373,73 @@ describe('what each star adds (spec 0166)', () => {
     expect(burnt.every((h) => h.target === held.target)).toBe(true);
   });
 
+  it('the free strikes of the Dusk Moth don’t count toward the next: a ring of slowed enemies is no runaway', () => {
+    const r = fight(
+      [setup('dusk_moth', 3, 3, { bonus: { flat: { moveSpeed: -100, startingMana: 1000, manaRegen: 15 } } })],
+      [
+        [3, 2],
+        [4, 2],
+        [2, 2],
+        [2, 3],
+      ].map(([x, y]) => setup('t_dummy', x!, y!, tough)),
+    );
+    const me = uidOf(r, 'dusk_moth');
+    const all = eventsOf(r, 'damage').filter(
+      (d) => d.source === me && d.cause === 'attack' && d.tick < 600,
+    ).length;
+    const own = eventsOf(r, 'attack').filter((a) => a.uid === me && a.tick < 600).length;
+    expect(own).toBeGreaterThan(5);
+    // At most five free strikes for every third hit of his own.
+    expect(all / own).toBeLessThanOrEqual(1 + 5 / 3);
+  });
+
+  it('beams at rest hurt nobody who walks up to them', () => {
+    const r = fight(
+      [
+        setup('high_noon', 3, 5, {
+          bonus: {
+            flat: { moveSpeed: -100, startingMana: 1000, manaRegen: -1000, attackDamage: -10, maxHp: 90000 },
+          },
+        }),
+      ],
+      [
+        setup('t_dummy', 3, 4, tough),
+        setup('t_striker', 3, 0, { bonus: { flat: { maxHp: 100000, moveSpeed: -1.15 } } }),
+      ],
+    );
+    const me = uidOf(r, 'high_noon');
+    const turn = eventsOf(r, 'beamsTurned').find((e) => e.uid === me)!;
+    const rest = eventsOf(r, 'beamsHeld').find((e) => e.uid === me)!;
+    const walker = uidOf(r, 't_striker', 'enemy');
+    // It steps into their reach while they rest.
+    expect(
+      eventsOf(r, 'unitMoved').some(
+        (m) => m.uid === walker && m.to.y === 2 && m.tick > rest.tick && m.tick < rest.untilTick,
+      ),
+    ).toBe(true);
+    const reached = hits(r, me, walker).filter(
+      (h) => h.cause === 'ability' && h.tick > turn.untilTick && h.tick <= rest.untilTick,
+    );
+    expect(reached).toEqual([]);
+  });
+
+  it('a blow held back passes nothing along a soul chain until it lands', () => {
+    const r = fight(
+      [
+        setup('last_moment', 3, 3, once),
+        setup('lich', 3, 7, {
+          bonus: { flat: { startingMana: 1000, manaRegen: -1000, moveSpeed: -100, attackDamage: -100000 } },
+        }),
+        setup('t_archer', 3, 5, still),
+      ],
+      [setup('t_dummy', 3, 2, tough), setup('t_dummy', 5, 2, tough)],
+    );
+    const [foe, other] = enemies(r);
+    const from = statuses(r, foe!, 'held_time')[0]!;
+    const shared = eventsOf(r, 'damage').filter((d) => d.target === other && d.cause === 'chained');
+    expect(shared.some((d) => d.tick > from.tick && d.tick < from.untilTick!)).toBe(false);
+  });
+
   it('Old Man of Tomorrow: when a past self falls, he heals', () => {
     const r = fight(
       [setup('old_man_of_tomorrow', 3, 5, { ...caster, hpPct: 50 })],

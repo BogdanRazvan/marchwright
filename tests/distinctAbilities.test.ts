@@ -63,6 +63,12 @@ describe('distinct abilities', () => {
     expect([...seen.values()].filter((ids) => ids.length > 1)).toEqual([]);
   });
 
+  it('an upgrade moves on the board like the piece it came from', () => {
+    for (const u of player)
+      for (const id of u.evolvesInto ?? [])
+        expect(units[id]!.passive?.piece?.kind, `${u.id} > ${id}`).toBe(u.passive?.piece?.kind);
+  });
+
   it('each star changes how the unit plays, but for the upgrades listed above', () => {
     const same = player.flatMap((u) =>
       (u.evolvesInto ?? [])

@@ -397,3 +397,31 @@ describe('what each star adds (spec 0166)', () => {
     expect(run(100)).toBe(0);
   });
 });
+
+describe('written back in, once each (spec 0166)', () => {
+  it('two Storytellers don’t bring the same ally back twice', () => {
+    const teller = {
+      bonus: {
+        flat: { moveSpeed: -100, startingMana: 0, manaRegen: 40, attackDamage: -100000, maxHp: 90000 },
+      },
+    };
+    const r = simulate(
+      {
+        seed: 1,
+        player: [
+          setup('storyteller', 0, 7, teller),
+          setup('storyteller', 7, 7, teller),
+          setup('t_frail', 3, 4),
+        ],
+        enemy: [
+          setup('t_striker', 3, 3, {
+            bonus: { flat: { attackDamage: 5000, moveSpeed: -100, maxHp: 900000 } },
+          }),
+        ],
+      },
+      ctx,
+    );
+    const frail = eventsOf(r, 'unitSpawned').find((s) => s.def === 't_frail')!.uid;
+    expect(eventsOf(r, 'risen').filter((e) => e.from === frail)).toHaveLength(1);
+  });
+});

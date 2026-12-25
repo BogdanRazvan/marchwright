@@ -124,3 +124,12 @@ describe('what each star adds to Hew (spec 0166)', () => {
     expect(most(run('reaver'), 'reaver')).toBe(1);
   });
 });
+
+describe('Hew, when the jump is what kills', () => {
+  it('the frost lands next to the enemy that died, not next to the first', () => {
+    const cold = ctx.content.db.units.frostbane!;
+    const step = ctx.content.db.abilities[cold.ability]!.steps[0]!.effects[0]!;
+    expect(step).toMatchObject({ breakChill: { jumps: 3 }, ifKills: { radius: 1 } });
+    expect(ctx.content.db.abilities[cold.ability]!.steps).toHaveLength(1);
+  });
+});

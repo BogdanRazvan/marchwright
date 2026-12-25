@@ -428,3 +428,73 @@ describe('what each star adds (spec 0166)', () => {
     expect(times).toBeLessThanOrEqual(2);
   });
 });
+
+describe('links, shards and copies end when they should (spec 0166)', () => {
+  const rested = { bonus: { flat: { moveSpeed: -100 } } };
+
+  it('Twin Light ends on screen as well', () => {
+    const r = simulate(
+      {
+        seed: 1,
+        player: [
+          setup('silvered_sister', 3, 7, {
+            bonus: { flat: { moveSpeed: -100, startingMana: 1000, manaRegen: -1000 } },
+          }),
+          setup('t_dummy', 3, 5, rested),
+        ],
+        enemy: [setup('t_dummy', 3, 0, rested)],
+      },
+      ctx,
+    );
+    const on = eventsOf(r, 'statusApplied').filter((s) => s.status === 'twin_light');
+    expect(on).toHaveLength(2);
+    for (const s of on)
+      expect(
+        eventsOf(r, 'statusEnded').some(
+          (e) => e.uid === s.uid && e.status === 'twin_light' && e.tick === s.untilTick,
+        ),
+      ).toBe(true);
+  });
+
+  it('two Shard Throwers each lodge up to their own limit', () => {
+    const r = simulate(
+      {
+        seed: 1,
+        player: [2, 4].map((x) =>
+          setup('shard_thrower', x, 4, { bonus: { flat: { moveSpeed: -100, maxMana: 100000 } } }),
+        ),
+        enemy: [setup('t_dummy', 3, 2, rested)],
+      },
+      ctx,
+    );
+    for (const s of eventsOf(r, 'unitSpawned').filter((u) => u.def === 'shard_thrower'))
+      expect(
+        eventsOf(r, 'statusApplied').filter((e) => e.status === 'lodged_shard' && e.source === s.uid),
+      ).toHaveLength(6);
+  });
+
+  it('a Dream Knight can’t rouse a glass double, nor throw its stillness at an enemy', () => {
+    const r = simulate(
+      {
+        seed: 1,
+        player: [
+          setup('doppel', 3, 5, {
+            bonus: { flat: { moveSpeed: -100, startingMana: 1000, manaRegen: 30, maxHp: 50000 } },
+          }),
+          setup('dream_knight', 4, 5, {
+            bonus: { flat: { moveSpeed: -100, startingMana: 1000, manaRegen: 60, maxHp: 50000 } },
+          }),
+        ],
+        enemy: [setup('t_dummy', 3, 3, rested)],
+      },
+      ctx,
+    );
+    const doubles = eventsOf(r, 'unitSpawned')
+      .filter((s) => s.def === 'doppel' && s.tick > 0)
+      .map((s) => s.uid);
+    expect(doubles.length).toBeGreaterThan(0);
+    expect(eventsOf(r, 'attack').filter((a) => doubles.includes(a.uid))).toEqual([]);
+    const foe = uidOf(r, 't_dummy', 'enemy');
+    expect(eventsOf(r, 'statusApplied').filter((s) => s.uid === foe && s.status === 'stun')).toEqual([]);
+  });
+});

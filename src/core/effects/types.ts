@@ -163,6 +163,8 @@ export interface BuffSpec {
   readonly stacks?: number;
   /** With `stacking: 'stack'`: the most copies a unit can carry; more are ignored (spec 0117, Bloodlust). */
   readonly maxStacks?: number;
+  /** With `maxStacks`: the cap counts only the copies this caster put there (spec 0166, the Shard Thrower). */
+  readonly perCaster?: true;
   /** With `maxStacks`: these stats too, while the unit carries all of them (spec 0117). */
   readonly atCap?: StatMods;
   /** Attacks on its bearer don't end the attacker's stealth (spec 0166, the Candle Thief). */
@@ -196,6 +198,8 @@ export type Effect =
       readonly breakChill?: { readonly bonusPct: Scalar; readonly jumps?: number };
       /** Every Nth knife the owner throws, skill and passive counted together, also does this (spec 0166, the Knife Juggler). */
       readonly torch?: { readonly every: number; readonly effect: Effect };
+      /** If this kills, enemies within `radius` of the victim take `effects` (spec 0166, the Reaver). */
+      readonly ifKills?: { readonly radius: number; readonly effects: readonly Effect[] };
       /** If this kills, it lands once more on the enemy nearest the victim (spec 0166, the Master of Blades). */
       readonly again?: true;
       /** Soul Rend (spec 0052): this % more on a target under half health. */
@@ -303,7 +307,7 @@ export type Effect =
   /** A buff on the target ends now, all its stacks (spec 0166). */
   | { readonly type: 'endBuff'; readonly id: StatusId }
   /** The owner's allies within `radius` cells of it that can reach the target attack it now (spec 0166, the King). */
-  /** `summonsOnly` (spec 0166, the Death Knight): the team's summons alone. */
+  /** `summonsOnly` (spec 0166, the Death Knight): the team's summons alone, and those out of reach walk to it. */
   | { readonly type: 'rally'; readonly radius: number; readonly summonsOnly?: true }
   | {
       readonly type: 'heal';
@@ -791,6 +795,8 @@ export interface TriggeredEffect {
    * spends a charge, even the ones that don't fire.
    */
   readonly consumesCharge?: boolean;
+  /** onAttackHit filter: blows from `extraAttack` neither fire it nor count for `everyN` (spec 0166, the Dusk Moth). */
+  readonly ownBlows?: true;
   /** onAllyHit filter: only when an ally, not the owner, hits the enemy the owner is fighting within its own reach (spec 0166). */
   readonly onMyTarget?: true;
   /** onHexBurst filter: only when the owner put the last stacks on the enemy that burst (spec 0115). */

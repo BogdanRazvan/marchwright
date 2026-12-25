@@ -5824,3 +5824,24 @@ lost a little health.
 
 Faction bonuses all in their bands: Oathbound 4.6 and 4.7%, Frostborn 5.0, 4.2 and 4.5%, Carnival 2.8% > 3.1% and 4.9%, Orcs 3.6 and 4.5%. Bot runs won, seeds
 1 to 500: 9.6% > 9.4%. Stars: no step under the floor in the Oathbound and the Frostborn, no rarity breaks.
+
+## Change: distinct abilities, review findings (spec 0166, 2026-12-25)
+
+A fresh review of all ten batches found 17 problems, all fixed, each with a test where one can show it:
+
+- **Chess Court**: the Tower and the Castle slide like the Rook again; the upgrade had lost it.
+- **Hourglass Monks**: the Dusk Moth's and Last Moment's free strikes no longer count toward the next third hit (with four slowed enemies next to him he
+  struck thousands of times a fight). High Noon's resting beams only hurt the enemy they rest on. Held damage gives mana and runs along a soul chain once, when
+  it lands.
+- **Barrow Host**: a glass double or a borrowed Ink Blot that is offered stays gone. Whoever hits the Archlich's phylactery is chained to rise as his minion
+  too. A sleeper that falls to a bone pile or a phylactery wakes. The Death Knight's summons walk to the enemy he drags in.
+- **Living Library**: a fallen ally is written back once, whoever does it, and never an enemy's unit that fought for you for a while.
+- **Mirror Order**: a glass double's stillness is no stun, so a Dream Knight can't end it or pass it on. Each Shard Thrower has its own limit of shards. Twin
+  Light ends on screen. Whoever the Perfect Copy copied before gets its stats back.
+- **Unlit**: the newest Pale Cutthroat's curse takes the healing. A Lanternbane's candle adds its rules to one already there.
+- **Single lines**: the Frostbane's frost lands next to the enemy that died. Bounces and jumps skip enemies in hiding. The Holy Champion's Judgement is the
+  same strength from his skill and after his last stand.
+
+After the fixes: every star step over the +100% floor in the Chess Court, Hourglass, Oathbound and Frostborn, no rarity breaks over all 369 units, faction
+bonuses in their bands (Hourglass 4.7, 4.5 and 4.2%, Chess 5.3, 3.7 and 5.2%). Bot runs won, seeds 1 to 500: 9.4% > 10.2% (7.6% before spec 0166). The Wolf
+Lord got 120 health.
