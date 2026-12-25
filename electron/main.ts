@@ -30,6 +30,7 @@ import { openAccount } from './account';
 import { codeOf, SaveFiles } from './files';
 import { fileFor, PAGE, POLICY, SCHEME } from './page';
 import { smokeTest } from './smoke';
+import { connectSteam, loadSteam, relaunches, type Steam } from './steam';
 import {
   isSwitchKey,
   MIN_HEIGHT,
@@ -54,6 +55,9 @@ const page = devServer ?? PAGE;
 
 /** The build's own check: it starts hidden, in an empty folder, and says with its exit code whether the game opens. */
 const smoke = process.argv.includes('--smoke');
+
+/** Put in by `vite.electron.config.ts`. */
+declare const __STEAM_APP_ID__: number;
 
 // Runs from the repo keep their own folder (and so their own lock), apart from an installed game's saves.
 if (smoke) app.setPath('userData', mkdtempSync(join(tmpdir(), 'marchwright-smoke-')));
@@ -207,12 +211,13 @@ function fromGame(e: IpcMainInvokeEvent): boolean {
   );
 }
 
-function answerPage(files: SaveFiles, leftRun: boolean): void {
+function answerPage(files: SaveFiles, leftRun: boolean, steam: boolean): void {
   ipcMain.handle(CHANNELS.boot, (e): DesktopBoot => {
     if (!fromGame(e) || !win) throw new Error('refused');
     return {
       version: app.getVersion(),
       platform: process.platform,
+      steam,
       windowMode: win.isFullScreen() ? 'fullscreen' : 'windowed',
       files: files.all(),
       leftRun,
@@ -241,17 +246,16 @@ function answerPage(files: SaveFiles, leftRun: boolean): void {
   });
 }
 
-async function start(): Promise<void> {
+async function start(steam: Steam | null): Promise<void> {
   await app.whenReady();
   Menu.setApplicationMenu(null);
   if (devServer === undefined) serveGame();
   lockDown();
   const root = app.getPath('userData');
-  // No Steam yet (spec 0165 task 7), so the last account's saves or the offline ones.
-  const account = await openAccount(root, null);
+  const account = await openAccount(root, steam?.id ?? null);
   const local = join(root, 'local');
   const files = await SaveFiles.open(account.dir, local);
-  answerPage(files, account.leftRun);
+  answerPage(files, account.leftRun, steam !== null);
   // Once more here, for a window that went without asking.
   app.on('window-all-closed', () => void beforeClosing(files.flush()).then(() => app.quit()));
   win = openWindow();
@@ -269,19 +273,30 @@ async function start(): Promise<void> {
   }
 }
 
-if (app.requestSingleInstanceLock()) {
+async function launch(): Promise<void> {
+  const alone = smoke || process.argv.includes('--no-steam');
+  const folder = app.isPackaged
+    ? join(process.resourcesPath, 'steam')
+    : join(app.getAppPath(), 'vendor', 'steam');
+  const sdk = alone ? null : await loadSteam(folder);
+  // Before the lock, or the copy Steam starts would find it taken and go as well.
+  if (sdk && app.isPackaged && relaunches(sdk, __STEAM_APP_ID__)) return app.exit(0);
+  if (!app.requestSingleInstanceLock()) return app.quit();
   app.on('second-instance', () => {
     if (!win) return;
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();
   });
-  start().catch((e: unknown) => {
-    const why = e instanceof Error ? e.message : String(e);
-    if (smoke) console.error(`smoke test failed: ${why}`);
-    else dialog.showErrorBox('Marchwright could not start', why);
-    app.exit(1);
-  });
-} else {
-  app.quit();
+  const steam = sdk && connectSteam(sdk, __STEAM_APP_ID__);
+  // The last thing before the game goes, once the saves are on disk.
+  app.on('quit', () => steam?.close());
+  await start(steam);
 }
+
+launch().catch((e: unknown) => {
+  const why = e instanceof Error ? e.message : String(e);
+  if (smoke) console.error(`smoke test failed: ${why}`);
+  else dialog.showErrorBox('Marchwright could not start', why);
+  app.exit(1);
+});

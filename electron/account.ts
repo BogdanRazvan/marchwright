@@ -10,7 +10,7 @@ import { codeOf, namesIn, putText, readText } from './files';
 const OFFLINE = 'offline';
 
 /** A Steam ID is 17 digits. Anything else could name another folder. */
-const isAccount = (v: unknown): v is string => typeof v === 'string' && /^\d{17}$/.test(v);
+export const isAccount = (v: unknown): v is string => typeof v === 'string' && /^\d{17}$/.test(v);
 
 export interface Account {
   /** The folder of its saves. */

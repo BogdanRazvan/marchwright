@@ -12,6 +12,8 @@ export type WindowCommand = WindowMode | 'quit';
 export interface DesktopBoot {
   readonly version: string;
   readonly platform: string;
+  /** Connected to Steam. Without it the game plays the same, with the saves on this computer. */
+  readonly steam: boolean;
   readonly windowMode: WindowMode;
   /** The saves, by file name. */
   readonly files: Readonly<Record<string, string>>;

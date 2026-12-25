@@ -8,17 +8,34 @@ files:
   - dist-electron/*.cjs
   - electron/icon.png
   - package.json
-  # Vite has already put the packages into dist and dist-electron.
+  # Vite has already put the packages into dist and dist-electron, all but the Steam library.
   - '!node_modules'
+  - node_modules/steamworks-ffi-node/package.json
+  - node_modules/steamworks-ffi-node/dist/**/*.js
+  - node_modules/koffi/{package.json,index.cjs}
+  - node_modules/koffi/src/koffi/**/*.cjs
+  - node_modules/@koromix/koffi-*-x64/**
+# A native library can't load from inside the packed archive.
+asarUnpack:
+  - node_modules/@koromix/**
 extraFiles:
   - from: dist-electron/licences
     to: licences
 electronLanguages: en-US
 npmRebuild: false
 publish: null
+# Valve's file. Without it the game plays without Steam.
 win:
   target: dir
+  extraResources:
+    - from: vendor/steam/redistributable_bin/win64
+      to: steam/redistributable_bin/win64
+      filter: steam_api64.dll
 linux:
   target: dir
+  extraResources:
+    - from: vendor/steam/redistributable_bin/linux64
+      to: steam/redistributable_bin/linux64
+      filter: libsteam_api.so
   executableName: marchwright
   category: Game

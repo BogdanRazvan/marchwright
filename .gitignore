@@ -7,3 +7,5 @@ coverage
 .DS_Store
 sim-report*.json
 .playwright-mcp
+# Valve's files: they may not be public, so not before this repo is private (spec 0165).
+vendor/steam

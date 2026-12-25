@@ -2,7 +2,7 @@
  * The licence texts a desktop build ships (spec 0165), gathered into `dist-electron/licences/`: the art
  * credits, the models' own files, and one file for every package the game is built from.
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 const OUT = 'dist-electron/licences';
@@ -26,8 +26,9 @@ for (const entry of readdirSync('public/models', { recursive: true, withFileType
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8')) as Lock;
 const texts: string[] = [];
 for (const [path, info] of Object.entries(lock.packages)) {
-  // The lock marks what only development needs; the rest is in the game.
-  if (path === '' || info.dev === true || (info.optional === true && !existsSync(path))) continue;
+  // The lock marks what only development needs; the rest is in the game. Of the optional ones only koffi's own
+  // native part is, under koffi's licence.
+  if (path === '' || info.dev === true || info.optional === true) continue;
   const name = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
   const file = readdirSync(path).find((f) => LICENCE.test(f));
   if (file === undefined) throw new Error(`${name} has no licence file: add its licence by hand`);

@@ -84,6 +84,9 @@ tests/
   `npm run save-example` for the tests.
 - **Platform seam.** Saves, achievements and the clock go through `src/platform/Platform.ts`. In the
   browser they are in `localStorage`; the desktop game writes files (`electron/files.ts`), one folder for each Steam account.
+- **Steam.** Only `electron/steam.ts` talks to it, and the game plays the same without it (`--no-steam` skips it). It needs Valve's
+  own file, which is not in the repo: copy `redistributable_bin` from the Steamworks SDK into `vendor/steam/`. Builds use Valve's test
+  app (480) unless `STEAM_APP_ID` is set, and only a build with our own ID relaunches through Steam.
 
 ## Content is data
 

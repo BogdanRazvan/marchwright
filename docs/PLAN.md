@@ -5575,6 +5575,15 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
 - **Shared files keep what a newer version wrote** (`src/platform/keepUnknown.ts`): trials, daily scores, history, settings, keys and sound write
   unknown fields and values back.
 
+## Change: starting with Steam (spec 0165 task 7, 2026-12-25)
+
+- **Started outside Steam, the desktop game relaunches through it** and passes its launch options on. Connected, it opens the account's own save
+  folder. With Steam closed, missing, signed out or broken it logs why and plays from the last account's saves (`electron/steam.ts`).
+- **Steam is asked to relaunch only where it is installed**: Valve's library says yes on a computer without Steam too, and then no window would ever
+  open. On Windows that is read from the registry, not tried yet.
+- Development, `--smoke`, `--no-steam` and builds on Valve's test app (480) never relaunch. `STEAM_APP_ID` sets our own ID at build time, and such a
+  build stops if Valve's file is missing from `vendor/steam/`. That folder stays out of git while the repo is public.
+
 ## Change: distinct abilities, The Unlit (spec 0166 batch 1, 2026-12-25)
 
 - **No copied skills, and every star changes how the unit plays.** Spec 0166 covers 57 lines, one faction a batch; this is the first.

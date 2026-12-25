@@ -3,11 +3,14 @@
  *
  *   npm run desktop              the dev server inside Electron
  *   npm run desktop -- --built   the production build, from app://game/ as players get it
+ *
+ * Other options go to the game, like `--no-steam`.
  */
 import { spawn } from 'node:child_process';
 import { build, createServer } from 'vite';
 
 const built = process.argv.includes('--built');
+const forGame = process.argv.slice(2).filter((a) => a !== '--built');
 await build({ configFile: 'vite.electron.config.ts', logLevel: 'warn' });
 
 const env = { ...process.env };
@@ -20,7 +23,10 @@ if (server) {
   env['MARCHWRIGHT_DEV_URL'] = url;
 } else await build({ logLevel: 'warn' });
 
-const shell = spawn(process.execPath, ['node_modules/electron/cli.js', '.'], { stdio: 'inherit', env });
+const shell = spawn(process.execPath, ['node_modules/electron/cli.js', '.', ...forGame], {
+  stdio: 'inherit',
+  env,
+});
 shell.on('exit', (code) => {
   void Promise.resolve(server?.close()).then(() => process.exit(code ?? 0));
 });
