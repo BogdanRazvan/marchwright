@@ -17,6 +17,7 @@ import { RUN_STATE_VERSION } from '../src/core/run/types';
 import { createDesktopPlatform, fileOf } from '../src/platform/electron';
 import { pageMayWrite } from '../src/platform/files';
 import { STORED } from '../src/platform/Platform';
+import { fakeBridge } from './helpers';
 
 /** Spec 0165 task 5: the save files, on a real disk. */
 let root: string;
@@ -161,7 +162,7 @@ describe('a folder for each account (AC-11)', () => {
     save('offline', 'achievements.json', ['a', 'b']);
     save('offline', 'daily-scores.json', {
       '2026-12-24': { best: 90, tries: 1 },
-      '2026-12-25': { best: null, tries: 1 },
+      '2026-12-25': { best: null, tries: 1, first: 70, version: '1', sent: 'pending' },
     });
     save(A, 'run.v3.json', 'account run');
     save(A, 'trial.json', { unlocked: 2, chosen: 1 });
@@ -204,8 +205,8 @@ describe('the page side', () => {
     const trouble = vi.fn();
     const run = `run.v${RUN_STATE_VERSION}.json`;
     const { store } = createDesktopPlatform(
-      { write, unlock: () => Promise.resolve(), presence: () => Promise.resolve() },
-      { files: { [run]: '1', 'run.v1.json': 'old' }, steam: false },
+      fakeBridge({ write }),
+      { files: { [run]: '1', 'run.v1.json': 'old' }, steam: false, version: '0.1.0' },
       trouble,
     );
     expect(store.get('run')).toBe('1');

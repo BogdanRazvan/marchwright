@@ -3,6 +3,8 @@
  * The desktop window's own calls are in `desktop.ts`.
  */
 
+import type { Board } from './board';
+
 /** What the game keeps, by name (spec 0165). `graphics` and `testing` belong to the machine; the rest follows the player. */
 export const STORED = [
   'run',
@@ -54,6 +56,8 @@ export type Presence =
 
 export interface Platform {
   readonly id: 'browser' | 'electron';
+  /** The game's version; null in the browser, which is never released. */
+  readonly version: string | null;
   readonly store: Store;
   readonly achievements: {
     /** Keeps it for good. True when it is new and Steam won't tell the player, so the game should. */
@@ -61,6 +65,8 @@ export interface Platform {
   };
   /** Tells Steam friends what is played. Does nothing without Steam. */
   presence(now: Presence): void;
+  /** The daily run's table on Steam. Without Steam it answers `offline`. */
+  readonly board: Board;
   /** Wall clock for save timestamps; the core never calls this. */
   now(): number;
 }

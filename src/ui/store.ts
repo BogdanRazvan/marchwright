@@ -18,12 +18,13 @@ import {
 } from '../core';
 import { audio } from '../audio';
 import { afterWin, NO_TRIAL, readProgress, type TrialProgress } from './trialProgress';
-import { endTry, readScores, startTry, type DailyScores } from './dailyScores';
+import { endTry, loseTries, markPosted, readScores, startTry, type DailyScores } from './dailyScores';
 import { listRuns, recordAbandon, recordStep, startRecord } from './history';
 import { spoilsText } from './spoils';
 import { createGameCtx } from '../content';
 import { findRun } from './savedRuns';
 import { getPlatform, setShared } from '../platform';
+import { tableOf } from '../platform/board';
 import { takeLeftRun } from '../platform/desktop';
 
 /** The daily run (spec 0164) is saved apart, so it never replaces your own run. */
@@ -92,7 +93,10 @@ interface GameStore {
   readonly dailyScores: DailyScores;
   /** The daily that just ended beat your best of that day. */
   readonly dailyBest: boolean;
+  /** Ends an unfinished daily first, with the score it has. */
   readonly startDaily: (day: string) => void;
+  /** Sends the first tries' scores that Steam doesn't have yet (spec 0165). They stay for the next start without it. */
+  readonly sendScores: () => Promise<void>;
   readonly continueDaily: () => void;
   /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */
   readonly startPractice: (run: RunState, node?: NodeId, fight?: boolean) => void;
@@ -141,6 +145,19 @@ function persist(run: RunState): void {
   else platform.store.set(slotOf(run), serializeSave(run, platform.now()));
 }
 
+/** Ends a run that isn't over. A daily counts for what it reached (spec 0164). */
+function giveUp(run: RunState, set: (s: Partial<GameStore>) => void, get: () => GameStore): void {
+  const platform = getPlatform();
+  recordAbandon(run, Date.now());
+  platform.store.remove(slotOf(run));
+  if (run.daily === undefined) return set({ hasSave: false });
+  const { total } = dailyScore(ctx, run);
+  const dailyScores = endTry(get().dailyScores, run.daily, total, false, platform.version);
+  saveScores(dailyScores);
+  set({ dailyScores, dailySave: null });
+  void get().sendScores();
+}
+
 /** Keeps the achievements earned (spec 0165), and tells the player of new ones where Steam doesn't. */
 function unlock(ids: readonly string[], toast: (msg: string) => void): void {
   const { achievements } = getPlatform();
@@ -167,6 +184,9 @@ const OPENED = {
   practiceNode: null,
   practiceFight: false,
 } as const;
+
+/** The scores on their way to Steam, one after the other. */
+let sending: Promise<void> = Promise.resolve();
 
 export const useGame = create<GameStore>((set, get) => ({
   ctx,
@@ -195,8 +215,14 @@ export const useGame = create<GameStore>((set, get) => ({
     const own = findRun(ctx, 'run');
     const daily = findRun(ctx, 'daily');
     const notice = [takeLeftRun() ? LEFT_RUN : null, own.notice, daily.notice].filter((n) => n !== null);
+    let dailyScores = readScores(getPlatform().store.get('daily-scores'));
+    if (daily.notice !== null) {
+      const left = loseTries(dailyScores, daily.run?.daily);
+      if (left !== dailyScores) saveScores(left);
+      dailyScores = left;
+    }
     set({
-      dailyScores: readScores(getPlatform().store.get('daily-scores')),
+      dailyScores,
       dailySave: daily.run?.daily ?? null,
       hasSave: own.run !== null,
       // One from before stays until a run opens: a broken save is told of only once.
@@ -231,12 +257,29 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   startDaily(day) {
+    const left = findRun(ctx, 'daily').run;
+    if (left) giveUp(left, set, get);
     const run = newDailyRun(ctx, day);
     persist(run);
     startRecord(run, Date.now());
-    const dailyScores = startTry(get().dailyScores, day);
+    const dailyScores = startTry(get().dailyScores, day, getPlatform().version);
     saveScores(dailyScores);
     set({ ...OPENED, ...playing(run), dailyScores, dailySave: day });
+  },
+
+  sendScores() {
+    sending = sending.then(async () => {
+      for (const day of Object.keys(get().dailyScores)) {
+        const s = get().dailyScores[day];
+        if (s?.sent !== 'pending' || s.first === undefined || s.version === undefined) continue;
+        const answer = await getPlatform().board.submit(tableOf(day, s.version), s.first);
+        if (answer === 'offline') return;
+        const dailyScores = markPosted(get().dailyScores, day);
+        saveScores(dailyScores);
+        set({ dailyScores });
+      }
+    });
+    return sending;
   },
 
   continueDaily() {
@@ -302,16 +345,7 @@ export const useGame = create<GameStore>((set, get) => ({
       });
       return;
     }
-    if (run) {
-      recordAbandon(run, Date.now());
-      getPlatform().store.remove(slotOf(run));
-      // A daily given up counts for what it reached (spec 0164).
-      if (run.daily !== undefined) {
-        const dailyScores = endTry(get().dailyScores, run.daily, dailyScore(ctx, run).total, false);
-        saveScores(dailyScores);
-        set({ dailyScores, dailySave: null });
-      } else set({ hasSave: false });
-    }
+    if (run) giveUp(run, set, get);
     set({ ...playing(null), overlay: null, selection: null, pendingFuse: null });
   },
 
@@ -333,9 +367,10 @@ export const useGame = create<GameStore>((set, get) => ({
       if (r.state.daily !== undefined && r.state.phase.kind === 'ended' && run.phase.kind !== 'ended') {
         const had = get().dailyScores;
         const { total } = dailyScore(ctx, r.state);
-        const dailyScores = endTry(had, r.state.daily, total, true);
+        const dailyScores = endTry(had, r.state.daily, total, true, getPlatform().version);
         saveScores(dailyScores);
         set({ dailyScores, dailySave: null, dailyBest: total > (had[r.state.daily]?.best ?? 0) });
+        void get().sendScores();
       }
       if (r.state.phase.kind === 'ended' && r.state.phase.outcome === 'victory') {
         const had = get().trial;

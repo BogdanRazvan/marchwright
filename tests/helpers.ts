@@ -1,3 +1,4 @@
+import type { createDesktopPlatform } from '../src/platform/electron';
 import { simulate } from '../src/core/battle/simulate';
 import type { BattleEvent, BattleInput, BattleResult, BattleUnitSetup } from '../src/core/battle/types';
 import { buildContentIndex } from '../src/core/content';
@@ -147,3 +148,15 @@ export function fakeStorage(kept = new Map<string, string>(), room = Infinity): 
     clear: () => kept.clear(),
   };
 }
+
+type Bridge = Parameters<typeof createDesktopPlatform>[0];
+
+/** The desktop shell as the page sees it, saying yes to everything and offline. */
+export const fakeBridge = (more: Partial<Bridge> = {}): Bridge => ({
+  write: () => Promise.resolve(),
+  unlock: () => Promise.resolve(),
+  presence: () => Promise.resolve(),
+  boardSubmit: () => Promise.resolve('offline'),
+  boardRead: () => Promise.resolve('offline'),
+  ...more,
+});

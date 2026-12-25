@@ -13,7 +13,7 @@ import { pageMayWrite } from '../src/platform/files';
 import { recordAbandon, startRecord, listRuns } from '../src/ui/history';
 import { findRun } from '../src/ui/savedRuns';
 import { useGame } from '../src/ui/store';
-import { fakeStorage } from './helpers';
+import { fakeBridge, fakeStorage } from './helpers';
 
 /** Spec 0165 task 6 (AC-10): runs and shared files across versions of the game. */
 const ctx = createGameCtx();
@@ -46,11 +46,7 @@ function start(files: Record<string, string>): void {
     return Promise.resolve();
   };
   setPlatform(
-    createDesktopPlatform(
-      { write, unlock: () => Promise.resolve(), presence: () => Promise.resolve() },
-      { files, steam: false },
-      () => undefined,
-    ),
+    createDesktopPlatform(fakeBridge({ write }), { files, steam: false, version: '0.1.0' }, () => undefined),
   );
   useGame.setState({ run: null, hasSave: false, dailySave: null, notice: null });
 }
@@ -273,7 +269,7 @@ describe('shared files of a newer version', () => {
     const day = '2026-12-24';
     start({
       'trial.json': '{"unlocked":99,"chosen":99,"seals":[1]}',
-      'daily-scores.json': JSON.stringify({ [day]: { best: 5, tries: 1, sent: true }, table: 'x' }),
+      'daily-scores.json': JSON.stringify({ [day]: { best: 5, tries: 1, later: true }, table: 'x' }),
       'history.json': '{"active":null,"runs":[{"id":"1-1","seed":1,"startedAt":1,"new":1}],"more":2}',
     });
     const g = useGame.getState;
@@ -282,7 +278,10 @@ describe('shared files of a newer version', () => {
     expect(kept('trial')).toEqual({ unlocked: 99, chosen: 1, seals: [1] });
     g().startDaily(day);
     await settled();
-    expect(kept('daily-scores')).toEqual({ [day]: { best: 5, tries: 2, sent: true }, table: 'x' });
+    expect(kept('daily-scores')).toEqual({
+      [day]: { best: 5, tries: 2, later: true, sent: 'unranked' },
+      table: 'x',
+    });
     expect(kept('history')).toMatchObject({ more: 2, runs: [{ daily: day }, { id: '1-1', new: 1 }] });
   });
 

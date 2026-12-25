@@ -2,6 +2,7 @@
  * The bridge to the desktop shell (spec 0165). `electron/preload.ts` puts it on `window.desktop`; in the
  * browser it is missing, and that is how the game knows where it runs.
  */
+import type { BoardRows, Submitted } from './board';
 import { createDesktopPlatform } from './electron';
 import { setPlatform } from './index';
 import type { Presence } from './Platform';
@@ -32,6 +33,9 @@ export interface DesktopBridge {
   unlock(id: string): Promise<void>;
   /** Shows Steam friends what is played. */
   presence(now: Presence): Promise<void>;
+  /** Sends a daily score, unless Steam already has one of yours in that table. */
+  boardSubmit(table: string, score: number): Promise<Submitted>;
+  boardRead(table: string): Promise<BoardRows | 'offline'>;
   window(command: WindowCommand): Promise<void>;
   /** Called after every change of mode, also from F11. Returns how to stop listening. */
   onWindowChanged(fn: (mode: WindowMode) => void): () => void;
@@ -44,6 +48,8 @@ export interface DesktopChannels {
   readonly flush: 'desktop:flush';
   readonly unlock: 'desktop:unlock';
   readonly presence: 'desktop:presence';
+  readonly boardSubmit: 'desktop:board.submit';
+  readonly boardRead: 'desktop:board.read';
   readonly window: 'desktop:window';
   readonly windowChanged: 'desktop:windowChanged';
 }

@@ -26,6 +26,7 @@ import {
   type WindowMode,
 } from '../src/platform/desktop';
 import { achievements as known } from '../src/content/achievements';
+import { isScore, isTable } from '../src/platform/board';
 import { ACHIEVEMENTS, pageMayWrite } from '../src/platform/files';
 import { openAccount } from './account';
 import { keepAchievements, type Achievements } from './achievements';
@@ -50,6 +51,8 @@ const CHANNELS: DesktopChannels = {
   flush: 'desktop:flush',
   unlock: 'desktop:unlock',
   presence: 'desktop:presence',
+  boardSubmit: 'desktop:board.submit',
+  boardRead: 'desktop:board.read',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
 };
@@ -266,6 +269,24 @@ function answerPage(
       throw new Error('refused');
     }
     steam?.show(status);
+  });
+  const offline = (e: unknown): 'offline' => {
+    console.error(`the daily table failed: ${e instanceof Error ? e.message : String(e)}`);
+    return 'offline';
+  };
+  ipcMain.handle(CHANNELS.boardSubmit, (e, table: unknown, score: unknown) => {
+    if (!fromGame(e) || !isTable(table) || !isScore(score)) {
+      console.error('refused a daily score');
+      throw new Error('refused');
+    }
+    return steam ? steam.board.submit(table, score).catch(offline) : 'offline';
+  });
+  ipcMain.handle(CHANNELS.boardRead, (e, table: unknown) => {
+    if (!fromGame(e) || !isTable(table)) {
+      console.error('refused to read a table');
+      throw new Error('refused');
+    }
+    return steam ? steam.board.read(table).catch(offline) : 'offline';
   });
   ipcMain.handle(CHANNELS.window, (e, command: unknown) => {
     if (!fromGame(e) || !win) throw new Error('refused');

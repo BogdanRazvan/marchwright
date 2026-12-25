@@ -9,6 +9,7 @@ import { createBrowserPlatform } from '../src/platform/browser';
 import { createDesktopPlatform } from '../src/platform/electron';
 import { presenceOf, watchPresence } from '../src/ui/presence';
 import { useGame } from '../src/ui/store';
+import { fakeBridge } from './helpers';
 
 /** Spec 0165 task 9 (AC-13). */
 const ctx = createGameCtx();
@@ -93,8 +94,11 @@ describe('on its way to Steam', () => {
     for (const steam of [false, true]) {
       const presence = vi.fn(() => Promise.reject(new Error('refused')));
       const trouble = vi.fn();
-      const done = (): Promise<void> => Promise.resolve();
-      createDesktopPlatform({ write: done, unlock: done, presence }, { files: {}, steam }, trouble).presence({
+      createDesktopPlatform(
+        fakeBridge({ presence }),
+        { files: {}, steam, version: '0.1.0' },
+        trouble,
+      ).presence({
         state: 'menu',
       });
       await Promise.resolve();

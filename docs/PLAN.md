@@ -5852,3 +5852,12 @@ Lord got 120 health.
   and its practice runs show as the menu, and a run from before warlords shows only its act.
 - The texts are in `steam/presence.vdf`. Steam shows them once the file is uploaded for our own app; Valve's test app shows nothing. A test checks
   that every warlord is in it under its own name.
+
+## Change: daily table on Steam (spec 0165 task 10, 2026-12-26)
+
+- **The daily changes at midnight UTC**, at the same moment for everyone; the panel says when that is on your own clock.
+- **Only the first try of a day goes on the table**, one table for each day and game version. Later tries count for your own best. A try given up, or
+  ended by starting another, counts with the score it has.
+- **It is kept first, then sent.** A score that can't be sent waits for the next start with Steam. Steam is asked for your row before anything is sent, so deleting
+  the local file gives no second chance. An update during the first try, or a run that can't be opened, leaves the day unranked.
+- **The daily panel shows the top 10, you and your friends**, or says that Steam isn't connected. The copied result names the version.

@@ -68,13 +68,14 @@ function fileStore(
 
 /** The desktop implementation: saves are files that the shell writes. */
 export function createDesktopPlatform(
-  bridge: Pick<DesktopBridge, 'write' | 'unlock' | 'presence'>,
-  { files, steam }: Pick<DesktopBoot, 'files' | 'steam'>,
+  bridge: Pick<DesktopBridge, 'write' | 'unlock' | 'presence' | 'boardSubmit' | 'boardRead'>,
+  { files, steam, version }: Pick<DesktopBoot, 'files' | 'steam' | 'version'>,
   onTrouble: () => void,
 ): Platform {
   let achievements = files[ACHIEVEMENTS] ?? null;
   return {
     id: 'electron',
+    version,
     store: fileStore((file, text) => bridge.write(file, text), files, onTrouble),
     achievements: {
       unlock(id) {
@@ -89,6 +90,10 @@ export function createDesktopPlatform(
     presence(now) {
       // Nothing is lost when friends don't hear of it.
       if (steam) bridge.presence(now).catch(() => undefined);
+    },
+    board: {
+      submit: (table, score) => bridge.boardSubmit(table, score).catch(() => 'offline' as const),
+      read: (table) => bridge.boardRead(table).catch(() => 'offline' as const),
     },
     now: () => Date.now(),
   };

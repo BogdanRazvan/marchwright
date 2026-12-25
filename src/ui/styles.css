@@ -6963,7 +6963,10 @@ h3 {
 
 /* ---------- the daily run (spec 0164) ---------- */
 .title-confirm.daily-panel {
-  width: min(560px, calc(100% - 32px));
+  display: grid;
+  grid-template-columns: 11fr 9fr;
+  gap: 20px;
+  width: min(960px, calc(100% - 32px));
 }
 .daily-head {
   display: flex;
@@ -6982,6 +6985,42 @@ h3 {
 }
 .daily-panel .daily-head p {
   margin: 0 0 6px;
+}
+.daily-board {
+  max-height: 400px;
+  padding: 8px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--pm-edge);
+  border-radius: 8px;
+}
+.daily-board h3 {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+}
+.daily-board p {
+  margin: 0;
+}
+.board-rows {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.board-rows li {
+  display: grid;
+  grid-template-columns: 3.5em 1fr auto;
+  gap: 8px;
+  padding: 0 6px;
+}
+.board-rows .me {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pm-ink) 10%, transparent);
+}
+.board-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .daily-result {
   padding: 16px 32px;

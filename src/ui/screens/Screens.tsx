@@ -23,6 +23,7 @@ import { ItemIcon, RecruitCard, UnitPortrait, type RecruitTrait } from '../compo
 import { MapDialog } from '../components/MapDialog';
 import { placeFightLabel, SIEGE_FIGHTS } from '../format';
 import { dayName } from '../dailyScores';
+import { getPlatform } from '../../platform';
 import { useGame } from '../store';
 import { tierNames } from '../theme';
 import { lineOf } from '../hoverLine';
@@ -355,9 +356,10 @@ function DailyResult({ run, day }: { run: RunState; day: string }) {
   const [copied, setCopied] = useState(false);
   const { total, floor, lines } = dailyScore(ctx, run);
   const mine = dailyScores[day];
+  const { version } = getPlatform();
   const share = [
     `Marchwright daily run, ${dayName(day)}: ${total} points`,
-    `${ctx.warlord?.name ?? ''}, floor ${floor}, ${run.stats.battlesWon} battles won, try ${mine?.tries ?? 1}`,
+    `${ctx.warlord?.name ?? ''}, floor ${floor}, ${run.stats.battlesWon} battles won, try ${mine?.tries ?? 1}${version === null ? '' : `, version ${version}`}`,
   ].join('\n');
   return (
     <section className="daily-result plate" aria-label="Daily score">

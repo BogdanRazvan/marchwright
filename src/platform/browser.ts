@@ -65,6 +65,7 @@ export function createBrowserPlatform(): Platform {
   const store = browserStore();
   return {
     id: 'browser',
+    version: null,
     store,
     achievements: {
       unlock: (id) => {
@@ -74,6 +75,7 @@ export function createBrowserPlatform(): Platform {
       },
     },
     presence: () => undefined,
+    board: { submit: () => Promise.resolve('offline'), read: () => Promise.resolve('offline') },
     now: () => Date.now(),
   };
 }

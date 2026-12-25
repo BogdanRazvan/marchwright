@@ -91,8 +91,10 @@ const MERGE: Readonly<Record<string, (account: unknown, offline: unknown) => unk
     const [a, o] = [fields(account), fields(offline)];
     const day = (d: string): Fields => {
       const [mine, other] = [fields(a[d]), fields(o[d])];
+      // The first try is the account's own, unless it hasn't played that day.
+      const { first: _first, version: _version, sent: _sent, ...rest } = other;
       return {
-        ...other,
+        ...(mine['tries'] ? rest : other),
         ...mine,
         best: most(mine['best'], other['best']),
         tries: most(mine['tries'], other['tries']),

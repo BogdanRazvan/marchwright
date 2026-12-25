@@ -1,5 +1,6 @@
 /** The only door between the page and the computer (spec 0165). The page is sandboxed: this file may import types only. */
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { BoardRows, Submitted } from '../src/platform/board';
 import type { DesktopBoot, DesktopBridge, DesktopChannels, WindowMode } from '../src/platform/desktop';
 
 const CHANNELS: DesktopChannels = {
@@ -8,6 +9,8 @@ const CHANNELS: DesktopChannels = {
   flush: 'desktop:flush',
   unlock: 'desktop:unlock',
   presence: 'desktop:presence',
+  boardSubmit: 'desktop:board.submit',
+  boardRead: 'desktop:board.read',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
 };
@@ -18,6 +21,8 @@ const bridge: DesktopBridge = {
   flush: () => ipcRenderer.invoke(CHANNELS.flush) as Promise<void>,
   unlock: (id) => ipcRenderer.invoke(CHANNELS.unlock, id) as Promise<void>,
   presence: (now) => ipcRenderer.invoke(CHANNELS.presence, now) as Promise<void>,
+  boardSubmit: (table, score) => ipcRenderer.invoke(CHANNELS.boardSubmit, table, score) as Promise<Submitted>,
+  boardRead: (table) => ipcRenderer.invoke(CHANNELS.boardRead, table) as Promise<BoardRows | 'offline'>,
   window: (command) => ipcRenderer.invoke(CHANNELS.window, command) as Promise<void>,
   onWindowChanged: (fn) => {
     const on = (_e: IpcRendererEvent, mode: WindowMode): void => fn(mode);

@@ -13,7 +13,7 @@ import { createGameCtx } from '../src/content';
 import { setPlatform } from '../src/platform';
 import { createBrowserPlatform } from '../src/platform/browser';
 import { botStep, playRun } from '../src/tools/bot';
-import { dayName, dayOf, endTry, readScores, startTry } from '../src/ui/dailyScores';
+import { dayName, dayOf, nextDailyAt, endTry, readScores, startTry } from '../src/ui/dailyScores';
 import { useGame } from '../src/ui/store';
 import { fakeStorage } from './helpers';
 
@@ -66,20 +66,35 @@ describe('the daily run (spec 0164)', () => {
 
 describe('daily scores', () => {
   it('keep the best try and count them all, for 30 days', () => {
-    let s = endTry(startTry({}, DAY), DAY, 120, true);
-    s = endTry(startTry(s, DAY), DAY, 90, false);
-    expect(s[DAY]).toEqual({ best: 120, tries: 2, finished: true });
+    let s = endTry(startTry({}, DAY, null), DAY, 120, true, null);
+    s = endTry(startTry(s, DAY, null), DAY, 90, false, null);
+    expect(s[DAY]).toEqual({ best: 120, tries: 2, finished: true, first: 120 });
     expect(readScores(JSON.stringify(s))).toEqual(s);
     expect(readScores('junk')).toEqual({});
     expect(readScores('{"x":{"tries":1},"2026-01-01":null}')).toEqual({});
-    for (let d = 1; d <= 31; d++) s = startTry(s, `2027-01-${String(d).padStart(2, '0')}`);
+    for (let d = 1; d <= 31; d++) s = startTry(s, `2027-01-${String(d).padStart(2, '0')}`, null);
     expect(Object.keys(s)).toHaveLength(30);
     expect(s[DAY]).toBeUndefined();
   });
 
-  it('a day is the date on the player’s own clock', () => {
-    expect(dayOf(new Date(2026, 0, 5, 23, 59).getTime())).toBe('2026-01-05');
-    expect(dayName('2026-01-05')).toBe('5 Jan');
+  it('a day changes at midnight UTC, whatever the time zone', () => {
+    const zone = process.env['TZ'];
+    try {
+      for (const [tz, next] of [
+        ['Pacific/Kiritimati', '14:00'],
+        ['America/Los_Angeles', '16:00'],
+        ['UTC', '00:00'],
+      ]) {
+        process.env['TZ'] = tz;
+        expect(dayOf(Date.UTC(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+        expect(dayOf(Date.UTC(2026, 0, 6, 0, 0))).toBe('2026-01-06');
+        expect(nextDailyAt(Date.UTC(2026, 0, 5, 23, 59))).toBe(next);
+        expect(dayName('2026-01-05')).toBe('5 Jan');
+      }
+    } finally {
+      if (zone === undefined) delete process.env['TZ'];
+      else process.env['TZ'] = zone;
+    }
   });
 });
 
@@ -106,7 +121,11 @@ describe('the daily run in the store', () => {
     g().abandonRun();
     g().init();
     expect(g()).toMatchObject({ hasSave: true, dailySave: null });
-    expect(g().dailyScores[DAY]).toEqual({ best: ctx.config.daily.score.floor, tries: 1 });
+    expect(g().dailyScores[DAY]).toEqual({
+      best: ctx.config.daily.score.floor,
+      tries: 1,
+      first: ctx.config.daily.score.floor,
+    });
   });
 
   it('fights keep the run’s own dice', () => {
@@ -144,7 +163,7 @@ describe('the daily run in the store', () => {
     expect(g().run?.phase.kind).toBe('ended');
     const { total } = dailyScore(ctx, g().run!);
     expect(g()).toMatchObject({ dailyBest: true, dailySave: null });
-    expect(g().dailyScores[DAY]).toEqual({ best: total, tries: 1, finished: true });
+    expect(g().dailyScores[DAY]).toEqual({ best: total, tries: 1, finished: true, first: total });
     g().init();
     expect(g().dailySave).toBeNull();
     expect(g().dailyScores[DAY]?.best).toBe(total);

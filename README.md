@@ -210,7 +210,8 @@ should stay near a run without one.
 ### Daily run
 
 One run a day, the same for everyone (spec 0164): the date makes the seed and the warlord, and fights keep the run's own dice. The
-score's points are `daily.score` in `src/content/config.ts`. It is saved apart from your own run; scores stay on this computer.
+score's points are `daily.score` in `src/content/config.ts`. It is saved apart from your own run. The day changes at midnight UTC, and in the
+desktop game your first try of a day goes on a Steam table for that day and game version (`electron/board.ts`).
 
 ### Trials
 

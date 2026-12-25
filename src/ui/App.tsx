@@ -253,6 +253,7 @@ export function App() {
   useSound();
   useEffect(() => {
     init();
+    void useGame.getState().sendScores();
     onSaveTrouble(() =>
       useGame.getState().showToast('Could not save your game. Check that your disk is not full.'),
     );

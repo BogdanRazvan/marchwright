@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { actNodes, dailyOf, trialText, newRun, warlordDef, warlordText } from '../../core';
 import { WarlordBanner } from '../components/WarlordBanner';
-import { dayName, dayOf } from '../dailyScores';
+import { dayName, dayOf, nextDailyAt } from '../dailyScores';
+import { DailyBoard } from '../components/DailyBoard';
+import { getPlatform } from '../../platform';
 import { roadPath } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { placeAt, sceneryInput, W0, H0 } from '../mapLand';
@@ -180,7 +182,7 @@ function TrialPicker() {
 /** The day's run (spec 0164): who leads it, your scores, and the way in. */
 function DailyPanel({ close }: { close: () => void }) {
   const { ctx, dailySave, dailyScores, startDaily, continueDaily } = useGame();
-  const [day] = useState(() => dayOf(Date.now()));
+  const [day] = useState(() => dayOf(getPlatform().now()));
   const { warlord } = dailyOf(ctx, day);
   const { boon, price } = warlordText(ctx, warlord);
   const mine = dailyScores[day];
@@ -189,58 +191,62 @@ function DailyPanel({ close }: { close: () => void }) {
     .slice(0, 5);
   return (
     <div className="title-confirm daily-panel" role="dialog" aria-label="Daily run">
-      <div className="daily-head">
-        <WarlordBanner id={warlord} size={92} />
-        <div>
-          <h2>Daily run, {dayName(day)}</h2>
-          <p>Led by {warlordDef(ctx.config, warlord)?.name}</p>
-          <p className="warlord-boon">{boon}</p>
-          <p className="warlord-price">{price}</p>
+      <div>
+        <div className="daily-head">
+          <WarlordBanner id={warlord} size={92} />
+          <div>
+            <h2>Daily run, {dayName(day)}</h2>
+            <p>Led by {warlordDef(ctx.config, warlord)?.name}</p>
+            <p className="warlord-boon">{boon}</p>
+            <p className="warlord-price">{price}</p>
+          </div>
+        </div>
+        <p>
+          The same map, recruits and fights for everyone today. Your first try goes on the Steam table; try
+          again as often as you like for your own best. Your own run stays saved. The next daily starts at{' '}
+          {nextDailyAt(getPlatform().now())}.
+        </p>
+        <p className="daily-best">
+          {mine && mine.best !== null ? (
+            <>
+              Best today: <b>{mine.best}</b> · {mine.tries} {mine.tries === 1 ? 'try' : 'tries'}
+            </>
+          ) : (
+            'No score yet today.'
+          )}
+        </p>
+        {past.length > 0 && (
+          <ul className="trial-kept" aria-label="Earlier days">
+            {past.map(([d, s]) => (
+              <li key={d}>
+                {dayName(d)}: {s.best}
+              </li>
+            ))}
+          </ul>
+        )}
+        {dailySave !== null && (
+          <p className="dim small">Starting a new try ends the unfinished one with the score it has now.</p>
+        )}
+        <div className="title-confirm-row">
+          {dailySave !== null && (
+            <button type="button" className="btn primary" autoFocus onClick={() => continueDaily()}>
+              {dailySave === day ? 'Continue' : `Finish ${dayName(dailySave)}`}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`btn ${dailySave === null ? 'primary' : 'danger'}`}
+            autoFocus={dailySave === null}
+            onClick={() => startDaily(day)}
+          >
+            {dailySave === day ? 'Start over' : mine ? 'Try again' : 'Begin'}
+          </button>
+          <button type="button" className="btn" onClick={close}>
+            Back
+          </button>
         </div>
       </div>
-      <p>
-        The same map, recruits and fights for everyone today. Try as often as you like: your best score
-        counts. Your own run stays saved.
-      </p>
-      <p className="daily-best">
-        {mine && mine.best !== null ? (
-          <>
-            Best today: <b>{mine.best}</b> · {mine.tries} {mine.tries === 1 ? 'try' : 'tries'}
-          </>
-        ) : (
-          'No score yet today.'
-        )}
-      </p>
-      {past.length > 0 && (
-        <ul className="trial-kept" aria-label="Earlier days">
-          {past.map(([d, s]) => (
-            <li key={d}>
-              {dayName(d)}: {s.best}
-            </li>
-          ))}
-        </ul>
-      )}
-      {dailySave !== null && (
-        <p className="dim small">Starting a new try drops the unfinished one, without a score.</p>
-      )}
-      <div className="title-confirm-row">
-        {dailySave !== null && (
-          <button type="button" className="btn primary" autoFocus onClick={() => continueDaily()}>
-            {dailySave === day ? 'Continue' : `Finish ${dayName(dailySave)}`}
-          </button>
-        )}
-        <button
-          type="button"
-          className={`btn ${dailySave === null ? 'primary' : 'danger'}`}
-          autoFocus={dailySave === null}
-          onClick={() => startDaily(day)}
-        >
-          {dailySave === day ? 'Start over' : mine ? 'Try again' : 'Begin'}
-        </button>
-        <button type="button" className="btn" onClick={close}>
-          Back
-        </button>
-      </div>
+      <DailyBoard day={day} mine={mine} />
     </div>
   );
 }

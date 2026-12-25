@@ -16,7 +16,7 @@ import { setPlatform } from '../src/platform';
 import { createBrowserPlatform } from '../src/platform/browser';
 import { createDesktopPlatform } from '../src/platform/electron';
 import { useGame } from '../src/ui/store';
-import { ctx as testCtx, fakeStorage, setup } from './helpers';
+import { ctx as testCtx, fakeBridge, fakeStorage, setup } from './helpers';
 
 /** Spec 0165 task 8 (AC-12, AC-3). */
 const ctx = createGameCtx();
@@ -314,8 +314,8 @@ describe('on the desktop', () => {
       const trouble = vi.fn();
       const files = { 'achievements.json': '["RUN_WON"]' };
       const { achievements } = createDesktopPlatform(
-        { write: () => Promise.resolve(), unlock, presence: () => Promise.resolve() },
-        { files, steam },
+        fakeBridge({ unlock }),
+        { files, steam, version: '0.1.0' },
         trouble,
       );
       expect(achievements.unlock('RUN_WON')).toBe(false);

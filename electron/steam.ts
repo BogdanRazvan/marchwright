@@ -7,7 +7,9 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { SteamworksSDK } from 'steamworks-ffi-node';
+import type { Board } from '../src/platform/board';
 import { isAccount } from './account';
+import { openBoard } from './board';
 import type { Status } from './presence';
 
 /** Valve's public test app, for development. Relaunching it would start Valve's own game. */
@@ -74,6 +76,8 @@ export interface Steam {
   unlock(achievement: string): void;
   /** What friends see the player doing. */
   show(status: Status): void;
+  /** The daily run's tables. */
+  readonly board: Board;
   close(): void;
 }
 
@@ -99,6 +103,7 @@ export function connectSteam(sdk: SteamworksSDK, appId: number): Steam | null {
           if (!sdk.richPresence.setRichPresence(key, value))
             return complain('could not set the friend status', key);
       },
+      board: openBoard(sdk, id),
       close: () => {
         clearInterval(timer);
         sdk.shutdown();
