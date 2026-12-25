@@ -102,37 +102,28 @@ export default defineCharacter({
       id: 'royal_decree_the_king',
       name: 'Royal Decree',
       description:
-        'He and all allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s].',
+        'All allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s]. His champion, the ally with the most stars, fills its mana.',
       steps: [
         {
-          target: {
-            kind: 'all',
-            team: 'allies',
-          },
+          target: { kind: 'all', team: 'allies' },
           effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 13,
-                },
-              },
-              durationSec: 5,
-            },
+            { type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 12 } }, durationSec: 5 },
             {
               type: 'buff',
               buff: {
                 id: 'decree',
                 durationSec: 5,
                 stacking: 'refresh',
-                stats: {
-                  pct: {
-                    attackSpeed: 22,
-                  },
-                },
+                stats: { pct: { attackSpeed: 20 } },
               },
             },
+          ],
+        },
+        {
+          target: { kind: 'mostStars', team: 'allies', excludeSelf: true },
+          effects: [
+            { type: 'gainMana', amount: { flat: 1000 } },
+            { type: 'buff', buff: { id: 'champion', durationSec: 5, stacking: 'refresh' } },
           ],
         },
       ],
@@ -142,28 +133,16 @@ export default defineCharacter({
       name: 'Royal Presence',
       role: 'He never strikes a blow. He never has to.',
       description:
-        'He never attacks, but gains {stats.flat.manaRegen} mana a second. Allies within {0.0.target.radius} cells of him have [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage].',
-      piece: {
-        kind: 'king',
-        noAttack: true,
-      },
-      stats: {
-        flat: {
-          manaRegen: 9,
-        },
-      },
+        'Never attacks; gains {stats.flat.manaRegen} mana/s. Allies within {0.0.target.radius} cells: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage]. The first to strike him up close is [stun:stunned {1.0.0.durationSec}s], and they turn on it.',
+      piece: { kind: 'king', noAttack: true },
+      stats: { flat: { manaRegen: 9 } },
       triggers: [
         {
           trigger: 'onInterval',
           intervalSec: 1,
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 2,
-                team: 'allies',
-              },
+              target: { kind: 'area', center: 'self', radius: 2, team: 'allies' },
               effects: [
                 {
                   type: 'buff',
@@ -171,13 +150,24 @@ export default defineCharacter({
                     id: 'royal_presence',
                     durationSec: 1.2,
                     stacking: 'refresh',
-                    stats: {
-                      pct: {
-                        attackDamage: 17,
-                      },
-                    },
+                    stats: { pct: { attackDamage: 17 } },
                   },
                 },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onDamaged',
+          damageFrom: 'attack',
+          fromMelee: true,
+          oncePerBattle: true,
+          steps: [
+            {
+              target: { kind: 'eventSource' },
+              effects: [
+                { type: 'stun', durationSec: 2 },
+                { type: 'rally', radius: 2 },
               ],
             },
           ],

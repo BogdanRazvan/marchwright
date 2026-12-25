@@ -265,6 +265,8 @@ interface Unit {
   taunt: { by: Unit; until: number } | null;
   /** Entangled until this tick: no moving. */
   rootUntil: number;
+  /** Enemies it has killed this fight (spec 0166). */
+  kills: number;
   /** The trap its root leaves under it when it ends (spec 0166), and who set it. */
   rootLeaves: { readonly by: Unit; readonly spec: RuneEffect; readonly depth: number } | null;
   /** Damage its thorns dealt since its last release (spec 0166, the Bramble Imp). */
@@ -1422,6 +1424,7 @@ class Battle {
     u.permMods.push({ pct: { maxHp: pct, attackDamage: pct } });
     this.recompute(u);
     u.hp = Math.min(u.stats.maxHp, u.hp + Math.max(0, u.stats.maxHp - before));
+    this.callPawn(u);
     this.emit({
       type: 'statusApplied',
       tick: this.tick,
@@ -1430,6 +1433,15 @@ class Battle {
       untilTick: -1,
       source: u.uid,
     });
+  }
+
+  /** The Iron Pawn's promotion (spec 0166) calls a new pawn to his own back row. */
+  callPawn(u: Unit): void {
+    const def = u.def.passive?.piece?.promoteCalls;
+    const at = def ? this.freeNear({ x: u.cell.x, y: u.team === 'player' ? BOARD_H - 1 : 0 }) : null;
+    if (!def || !at) return;
+    const s = this.makeUnit(u.team, { def, items: [], cell: at }, true);
+    this.fire(s, 'onBattleStart', { cause: 'item', depth: 1 });
   }
 
   /** Checkmate (spec 0127): the team's last king fell, and its members lose the royal bonus. */
@@ -1711,6 +1723,7 @@ class Battle {
       copied: null,
       silenceUntil: -1,
       choke: null,
+      kills: 0,
       rootLeaves: null,
       stored: 0,
       swallow: null,
@@ -3150,13 +3163,19 @@ class Battle {
       uid: z.owner.uid,
       cell,
       radius: z.spec.radius,
+      ...(z.spec.shape ? { shape: z.spec.shape } : {}),
       untilTick: z.left > 0 ? z.nextAt : this.tick,
     });
     const pc: ProcCtx = { cause: 'ability', depth: z.depth };
-    const hit = this.units.filter(
-      (o) => o.alive && o.team !== z.owner.team && !this.lifted(o) && cheb(o.cell, cell) <= z.spec.radius,
-    );
-    for (const o of hit) for (const e of z.spec.effects) if (o.alive) this.apply(z.owner, o, e, pc, 0);
+    const inside = (c: Cell): boolean =>
+      z.spec.shape === 'diagonals'
+        ? Math.abs(c.x - cell.x) === Math.abs(c.y - cell.y)
+        : cheb(c, cell) <= z.spec.radius;
+    const hit = this.units.filter((o) => o.alive && !this.lifted(o) && inside(o.cell));
+    for (const o of hit) {
+      const effects = o.team === z.owner.team ? (z.spec.allies ?? []) : z.spec.effects;
+      for (const e of effects) if (o.alive) this.apply(z.owner, o, e, pc, 0);
+    }
   }
 
   /** A root that leaves a trap ended (the Thorn Matriarch): the trap stays where `u` stands. */
@@ -3474,8 +3493,12 @@ class Battle {
   ): void {
     let prev: Unit[] = prevSeed;
     let prevDamage = 0;
+    const kills = owner.kills;
     for (let i = 0; i < steps.length; i++) {
       const step = steps[i] as EffectStep;
+      if (step.needs?.previous !== undefined && prev.length < step.needs.previous) return;
+      if (step.needs?.kill && owner.kills <= kills) return;
+      if (step.ifSelfHas !== undefined && !carries(owner, step.ifSelfHas)) continue;
       const charging = owner.charge;
       const targets = i === 0 && firstTargets ? firstTargets : this.select(owner, step.target, pc, prev);
       this.prevKilled = prev.some((u) => !u.alive);
@@ -3691,6 +3714,21 @@ class Battle {
         const c = owner.target?.alive ? owner.target.cell : null;
         if (!c) return [];
         return pick(sel.team).filter((o) => Math.abs(o.cell.x - c.x) === Math.abs(o.cell.y - c.y));
+      }
+      case 'rays': {
+        const lines = [...ORTHOGONALS, ...(sel.all ? DIAGONALS : [])].map(([dx, dy]) => {
+          const on: Unit[] = [];
+          for (let i = 1; inBounds(owner.cell.x + dx * i, owner.cell.y + dy * i); i++) {
+            const u = this.grid.get(cellKey({ x: owner.cell.x + dx * i, y: owner.cell.y + dy * i }));
+            if (u && u.alive && u.team !== owner.team && !this.lifted(u)) on.push(u);
+          }
+          return on;
+        });
+        if (!sel.fullest) return lines.flat();
+        const near = (l: readonly Unit[]): number => (l[0] ? cheb(owner.cell, l[0].cell) : Infinity);
+        return lines.reduce((a, b) =>
+          b.length > a.length || (b.length === a.length && near(b) < near(a)) ? b : a,
+        );
       }
       case 'sleepers':
         return pick(sel.team).filter((u) => this.asleep(u));
@@ -4142,6 +4180,25 @@ class Battle {
       }
       case 'rune':
         if (owner.alive) this.carveRunes(owner, target, e, pc);
+        return 0;
+      case 'cleanse':
+        if (target.alive && this.clearPiles(target)) this.recompute(target);
+        return 0;
+      case 'endBuff': {
+        const gone = target.statuses.filter((s) => s.id === e.id);
+        for (const s of gone) this.removeStatus(target, s);
+        if (gone.length > 0) this.recompute(target);
+        return 0;
+      }
+      case 'rally':
+        for (const a of this.alliesOf(owner))
+          if (
+            a !== owner &&
+            cheb(a.cell, owner.cell) <= e.radius &&
+            this.canBeAttacked(a, target) &&
+            this.canHit(a, target)
+          )
+            a.target = target;
         return 0;
       case 'emptyStore':
         owner.stored = 0;
@@ -5655,6 +5712,7 @@ class Battle {
     u.alive = false;
     u.soulChain = null;
     if (!u.tunnel) this.grid.delete(cellKey(u.cell));
+    if (killer && killer.team !== u.team) killer.kills += 1;
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.kingFell(u);
     this.passTeamOnce(u);

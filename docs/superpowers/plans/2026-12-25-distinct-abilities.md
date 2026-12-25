@@ -15,7 +15,7 @@
 
 - [x] 1. The Unlit
 - [x] 2. The Bramble Pact
-- [ ] 3. The Chess Court
+- [x] 3. The Chess Court
 - [ ] 4. The Dreamwalkers
 - [ ] 5. The Hourglass Monks
 - [ ] 6. The Living Library

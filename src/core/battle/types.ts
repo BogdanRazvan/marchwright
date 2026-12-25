@@ -300,6 +300,8 @@ export type BattleEvent =
       readonly uid: BattleUid;
       readonly cell: Cell;
       readonly radius: number;
+      /** The two diagonals through the cell, instead of a square. */
+      readonly shape?: 'diagonals';
       readonly untilTick: number;
     }
   /** A rune carved on a cell (spec 0040). */

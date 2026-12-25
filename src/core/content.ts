@@ -47,6 +47,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       if (s.effects.length === 0) p.push(`${where}: step ${i} has no effects`);
       if (i === 0 && s.target.kind === 'previous') p.push(`${where}: first step targets 'previous'`);
       if (s.pickOne && s.effects.length < 2) p.push(`${where}: step ${i} pickOne needs at least 2 effects`);
+      if (i === 0 && s.needs) p.push(`${where}: step 0 needs a step before it`);
       const t = s.target;
       if ((t.kind === 'area' || t.kind === 'row') && t.max !== undefined && !(t.max >= 1))
         p.push(`${where}: step ${i} max must be at least 1`);
@@ -175,6 +176,9 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
     if (u.bossSkills) checkBoss(key, u);
     if (u.id !== key) p.push(`unit ${key}: id mismatch`);
     if (!db.abilities[u.ability]) p.push(`unit ${key}: unknown ability ${u.ability}`);
+    const called = u.passive?.piece?.promoteCalls;
+    if (called !== undefined && !db.units[called])
+      p.push(`unit ${key}: promotion calls unknown unit ${called}`);
     const wolfSkill = u.passive?.wolf?.ability;
     if (wolfSkill !== undefined && !db.abilities[wolfSkill])
       p.push(`unit ${key}: unknown wolf ability ${wolfSkill}`);

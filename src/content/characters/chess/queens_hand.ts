@@ -97,50 +97,37 @@ export default defineCharacter({
       id: 'royal_charge_queens_hand',
       name: 'Royal Charge',
       description:
-        'Hits every enemy in a line through her target for [dmg:{0.0}], then charges to her target and strikes it for [dmg:{2.0}].',
+        'Hits the line through her target for [dmg:{0.0.amount.pct.value}%], then charges it for [dmg:{2.0}]. If that kills, she charges the nearest enemy too.',
       steps: [
         {
-          target: {
-            kind: 'line',
-            team: 'enemies',
-          },
+          target: { kind: 'line', team: 'enemies' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 120 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 130,
-                },
-              },
             },
           ],
         },
+        { target: { kind: 'currentTarget' }, effects: [{ type: 'dash' }] },
         {
-          target: {
-            kind: 'currentTarget',
-          },
-          effects: [
-            {
-              type: 'dash',
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 185 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
-                },
-              },
+            },
+          ],
+        },
+        { target: { kind: 'nearest', team: 'enemies' }, needs: { kill: true }, effects: [{ type: 'dash' }] },
+        {
+          target: { kind: 'currentTarget' },
+          effects: [
+            {
+              type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 185 } },
+              damageType: 'physical',
             },
           ],
         },
@@ -152,17 +139,13 @@ export default defineCharacter({
       role: 'She has never minded losing a piece.',
       description:
         'When an ally dies (even a summoned one), she gains [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.attackSpeed}% attack speed] for the fight, up to {0.0.0.buff.maxStacks} times.',
-      piece: {
-        kind: 'queen',
-      },
+      piece: { kind: 'queen' },
       triggers: [
         {
           trigger: 'onAllyDeath',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'self' },
               effects: [
                 {
                   type: 'buff',
@@ -170,12 +153,7 @@ export default defineCharacter({
                     id: 'gambit',
                     stacking: 'stack',
                     maxStacks: 3,
-                    stats: {
-                      pct: {
-                        attackDamage: 18,
-                        attackSpeed: 12,
-                      },
-                    },
+                    stats: { pct: { attackDamage: 18, attackSpeed: 12 } },
                   },
                 },
               ],

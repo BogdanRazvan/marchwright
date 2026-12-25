@@ -98,37 +98,28 @@ export default defineCharacter({
       id: 'royal_decree_regent',
       name: 'Royal Decree',
       description:
-        'He and all allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s].',
+        'All allies gain a [shield:shield of {0.0.amount.pct.value}% of max HP] and [buff:+{0.1.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.1.buff.durationSec}s]. His champion, the ally with the most stars, fills its mana.',
       steps: [
         {
-          target: {
-            kind: 'all',
-            team: 'allies',
-          },
+          target: { kind: 'all', team: 'allies' },
           effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 11,
-                },
-              },
-              durationSec: 5,
-            },
+            { type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 8 } }, durationSec: 5 },
             {
               type: 'buff',
               buff: {
                 id: 'decree',
                 durationSec: 5,
                 stacking: 'refresh',
-                stats: {
-                  pct: {
-                    attackSpeed: 18,
-                  },
-                },
+                stats: { pct: { attackSpeed: 13 } },
               },
             },
+          ],
+        },
+        {
+          target: { kind: 'mostStars', team: 'allies', excludeSelf: true },
+          effects: [
+            { type: 'gainMana', amount: { flat: 1000 } },
+            { type: 'buff', buff: { id: 'champion', durationSec: 5, stacking: 'refresh' } },
           ],
         },
       ],
@@ -139,27 +130,15 @@ export default defineCharacter({
       role: 'He never strikes a blow. He never has to.',
       description:
         'He never attacks, but gains {stats.flat.manaRegen} mana a second. Allies within {0.0.target.radius} cells of him have [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage].',
-      piece: {
-        kind: 'king',
-        noAttack: true,
-      },
-      stats: {
-        flat: {
-          manaRegen: 9,
-        },
-      },
+      piece: { kind: 'king', noAttack: true },
+      stats: { flat: { manaRegen: 9 } },
       triggers: [
         {
           trigger: 'onInterval',
           intervalSec: 1,
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 2,
-                team: 'allies',
-              },
+              target: { kind: 'area', center: 'self', radius: 2, team: 'allies' },
               effects: [
                 {
                   type: 'buff',
@@ -167,11 +146,7 @@ export default defineCharacter({
                     id: 'royal_presence',
                     durationSec: 1.2,
                     stacking: 'refresh',
-                    stats: {
-                      pct: {
-                        attackDamage: 15,
-                      },
-                    },
+                    stats: { pct: { attackDamage: 15 } },
                   },
                 },
               ],

@@ -96,36 +96,32 @@ export default defineCharacter({
     cast: {
       id: 'fork_knight_errant',
       name: 'Fork',
-      description: 'Leaps next to the farthest enemy, then strikes every enemy next to him for [dmg:{1.0}].',
+      description:
+        'Leaps to the farthest enemy and strikes every enemy next to him for [dmg:{1.0}]. If that hits two or more, he does it once more.',
       steps: [
+        { target: { kind: 'farthest', team: 'enemies' }, effects: [{ type: 'leap' }] },
         {
-          target: {
-            kind: 'farthest',
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
-              type: 'leap',
+              type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 115 } },
+              damageType: 'physical',
             },
           ],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
+          target: { kind: 'farthest', team: 'enemies' },
+          needs: { previous: 2 },
+          effects: [{ type: 'leap' }],
+        },
+        {
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 115 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 160,
-                },
-              },
             },
           ],
         },
@@ -136,27 +132,11 @@ export default defineCharacter({
       name: 'Capture and Ride',
       role: 'He takes a piece and is already gone.',
       description: 'Each kill gives him {0.0.0.amount.flat} mana.',
-      piece: {
-        kind: 'knight',
-      },
+      piece: { kind: 'knight' },
       triggers: [
         {
           trigger: 'onKill',
-          steps: [
-            {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'gainMana',
-                  amount: {
-                    flat: 40,
-                  },
-                },
-              ],
-            },
-          ],
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 40 } }] }],
         },
       ],
     },

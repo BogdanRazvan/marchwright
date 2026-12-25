@@ -119,6 +119,11 @@ export type TargetSelector =
   | { readonly kind: 'mostMana'; readonly team: TeamRel }
   /** Every sleeping unit of the team the owner can pick (spec 0126). */
   | { readonly kind: 'sleepers'; readonly team: TeamRel }
+  /**
+   * Every enemy on the straight lines from the owner to the board's edges (spec 0166): the four rows and columns, or
+   * all eight ways with `all`. `fullest`: only the one line with the most enemies on it, the nearest on a tie.
+   */
+  | { readonly kind: 'rays'; readonly all?: true; readonly fullest?: true }
   /** Every unit of the team on the two diagonals through the owner's current target, the target too (spec 0127). */
   | { readonly kind: 'diagonals'; readonly team: TeamRel }
   /** The owner's team's dragon egg while it stands, else the dragon it hatched (spec 0122); none: nobody. */
@@ -225,7 +230,17 @@ export type Effect =
       readonly everySec: number;
       readonly effects: readonly Effect[];
       readonly follows?: true;
+      /** `diagonals` (the Cardinal of Squares): the two diagonals through the cell, the whole board long. */
+      readonly shape?: 'diagonals';
+      /** What the owner's allies standing in it take. */
+      readonly allies?: readonly Effect[];
     }
+  /** The target's ailments (burn, frost, poison, bleed, hex) end now (spec 0166, the Archbishop). */
+  | { readonly type: 'cleanse' }
+  /** A buff on the target ends now, all its stacks (spec 0166). */
+  | { readonly type: 'endBuff'; readonly id: StatusId }
+  /** The owner's allies within `radius` cells of it that can reach the target attack it now (spec 0166, the King). */
+  | { readonly type: 'rally'; readonly radius: number }
   | {
       readonly type: 'heal';
       readonly amount: Amount;
@@ -543,6 +558,13 @@ export interface EffectStep {
   readonly effects: readonly Effect[];
   /** Apply only one of `effects`, rolled once for the whole step (every target gets the same one). */
   readonly pickOne?: boolean;
+  /**
+   * This step and those after it only run if this holds (spec 0166): the step before had at least `previous` targets,
+   * or the owner has killed since the steps began (`kill`; a charge begins them anew where it lands).
+   */
+  readonly needs?: { readonly previous?: number; readonly kill?: true };
+  /** Skipped, alone, unless the owner carries this status (spec 0166); the next step's `previous` stays as it was. */
+  readonly ifSelfHas?: StatusId;
 }
 
 export type Trigger =

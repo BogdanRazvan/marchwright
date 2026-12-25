@@ -102,50 +102,29 @@ export default defineCharacter({
       id: 'castling_castle',
       name: 'Castling',
       description:
-        'Swaps places with the most hurt ally (unless it is him) and gains a [shield:shield of {1.0}] for [time:{1.0.durationSec}s]. Enemies next to him must attack him for [time:{2.0.durationSec}s].',
+        'Swaps with the most hurt ally, gains a [shield:shield of {1.0.amount.pct.value}% of max HP] and taunts for [time:{2.0.durationSec}s]. Rams the fullest row or column: [dmg:{3.0}], {3.1.cells} cells back.',
       steps: [
         {
-          target: {
-            kind: 'lowest',
-            team: 'allies',
-            by: 'hpPct',
-            hurtOnly: true,
-          },
-          effects: [
-            {
-              type: 'swap',
-            },
-          ],
+          target: { kind: 'lowest', team: 'allies', by: 'hpPct', hurtOnly: true },
+          effects: [{ type: 'swap' }],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 20,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 18 } }, durationSec: 4 }],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          effects: [{ type: 'taunt', durationSec: 2 }],
+        },
+        {
+          target: { kind: 'rays', fullest: true },
           effects: [
             {
-              type: 'taunt',
-              durationSec: 2,
+              type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 60 } },
+              damageType: 'physical',
             },
+            { type: 'knockback', cells: 2, slam: [{ type: 'stun', durationSec: 1 }] },
           ],
         },
       ],
@@ -154,25 +133,16 @@ export default defineCharacter({
       id: 'battering_ram',
       name: 'Battering Ram',
       role: 'A wall that walks, and walls push.',
-      description: 'Every {0.everyN}rd hit knocks his target back {0.0.0.cells} cell.',
-      piece: {
-        kind: 'rook',
-      },
+      description:
+        'Every {0.everyN}rd hit knocks his target back {0.0.0.cells} cell. An enemy he pushes into another is [stun:stunned for {0.0.0.slam.0.durationSec}s], and so is the other.',
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'knockback',
-                  cells: 1,
-                },
-              ],
+              target: { kind: 'eventTarget' },
+              effects: [{ type: 'knockback', cells: 1, slam: [{ type: 'stun', durationSec: 1 }] }],
             },
           ],
         },

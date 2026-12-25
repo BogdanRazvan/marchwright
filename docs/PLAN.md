@@ -5641,3 +5641,24 @@ floor, no rarity breaks.
 
 Bot, 400 runs (seeds 1 to 400), normal game with no warlord: ACT_1 57%, ACT_2 21%, RUN_WON 9%, THREE_STARS 12%, ITEM_BUILT 69%, RELIC 23%, FULL_FACTION 20%,
 BOSS_NO_LOSS 23%, NO_DEFEAT 1.5%, HOARD 0.25%, FOUR_VETERANS and LAST_LEGS never. The bot spends its gold and heals early, so real runs should say more.
+
+## Change: distinct abilities, The Chess Court (spec 0166 batch 3, 2026-12-25)
+
+- **New at 2 and 3 stars** in all six lines: en passant and a new pawn on promotion (Pawn), shoves that stun both and a ram down the fullest row or
+  column (Rook), a second leap and a Fork that stuns after a kill (Court Knight), beams that end ailments and stay to pulse (Bishop), a charge that goes
+  on after a kill and strikes all eight ways (Queen's Guard), a champion with full mana and a check on whoever strikes the King (Prince). The 1 star
+  units are as they were.
+- **Engine**: effects `cleanse`, `endBuff` and `rally`, target `rays`, step conditions `needs` and `ifSelfHas`, zones with `shape: 'diagonals'` and
+  `allies`, and `piece.promoteCalls`.
+
+| Power against cost peers | 2★ | 3★ |
+|---|---|---|
+| Pawn | -0.09 > -0.06 | -0.11 > -0.08 |
+| Rook | -0.06 > -0.04 | -0.01 > -0.07 |
+| Court Knight | -0.04 > 0.06 | 0.04 > 0.17 |
+| Bishop | -0.09 > -0.09 | -0.05 > 0.08 |
+| Queen's Guard | 0.17 > 0.14 | -0.14 > 0.04 |
+| Prince | 0.02 > 0.07 | -0.14 > 0.04 |
+
+Faction bonus a slot (band 3 to 5.5%): unchanged at 5.3% at two, 3.7% at four, 5.2% at six. Bot runs won, seeds 1 to 500: 9.0% > 8.2%. Stars: no step
+under the floor, no rarity breaks.

@@ -33,6 +33,7 @@ const SUPPORT_NAME: readonly (readonly [Effect['type'], string])[] = [
   ['extraAttack', 'extra attacks'],
   ['sandWall', 'wall'],
   ['gainMana', 'mana'],
+  ['cleanse', 'cleanse'],
   ['buff', 'buff'],
 ];
 

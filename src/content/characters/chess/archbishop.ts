@@ -98,42 +98,17 @@ export default defineCharacter({
       id: 'diagonal_archbishop',
       name: 'Diagonal',
       description:
-        'Beams cross on both diagonals through his target. Enemies on them take [magic:{0.0}], and allies on them heal [heal:{1.0.amount.pct.value}% of max HP].',
+        'Beams cross on both diagonals through his target: [magic:{0.0}] to enemies. Allies [heal:heal {1.0.amount.pct.value}% of max HP] and lose their ailments.',
       steps: [
         {
-          target: {
-            kind: 'diagonals',
-            team: 'enemies',
-          },
+          target: { kind: 'diagonals', team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 150,
-                },
-              },
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 145 } }, damageType: 'magic' },
           ],
         },
         {
-          target: {
-            kind: 'diagonals',
-            team: 'allies',
-          },
-          effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 12,
-                },
-              },
-            },
-          ],
+          target: { kind: 'diagonals', team: 'allies' },
+          effects: [{ type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 11 } } }, { type: 'cleanse' }],
         },
       ],
     },
@@ -143,31 +118,15 @@ export default defineCharacter({
       role: 'He blesses whoever stands nearest the edge.',
       description:
         'Each time he casts, the most hurt ally (himself included) gains a [shield:shield of {0.0.0.amount.pct.value}% of max HP] for [time:{0.0.0.durationSec}s].',
-      piece: {
-        kind: 'bishop',
-      },
+      piece: { kind: 'bishop' },
       triggers: [
         {
           trigger: 'onCast',
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                includeSelf: true,
-              },
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
               effects: [
-                {
-                  type: 'shield',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 10,
-                    },
-                  },
-                  durationSec: 4,
-                },
+                { type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 10 } }, durationSec: 4 },
               ],
             },
           ],

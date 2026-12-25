@@ -161,7 +161,11 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'drainMana':
     case 'rouse':
     case 'emptyStore':
+    case 'cleanse':
+    case 'endBuff':
       return '';
+    case 'rally':
+      return round1(e.radius);
     case 'sleep':
       return round1(atLevel(e.durationSec, o.level));
   }

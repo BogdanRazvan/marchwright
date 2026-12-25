@@ -85,12 +85,12 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 
 | Line | 2 star adds | 3 star adds |
 | --- | --- | --- |
-| Pawn | En passant: strikes an enemy for free the first time it walks up next to him. | On promotion, a new Pawn enters on your back row. |
-| Rook | An enemy he pushes into another is stunned, and so is the other. | After castling, rams down the row or column and pushes back every enemy on it. |
+| Pawn | En passant: strikes an enemy for free the first time it walks up next to him. | On promotion, a new Veteran Pawn enters on your back row. |
+| Rook | An enemy he pushes into another is stunned, and so is the other. | After castling, rams the row or column with the most enemies from where he stands, and pushes them back. |
 | Court Knight | If Fork hits two or more enemies, he leaps once more. | Each kill makes the next Fork stun. |
 | Bishop | The beams remove burn, poison, frost, bleed and hex from allies. | The beams stay for a few seconds and pulse three times. |
 | Queen's Guard | If the charge kills, she charges again. | The charge strikes in all eight directions where she lands. |
-| Prince | Names the ally with the most stars champion: it fills its mana. | Check: the first enemy to reach him is stunned, and allies near him turn on it. |
+| Prince | Names the ally with the most stars champion: it fills its mana. | Check: the first enemy to strike him in melee is stunned, once a fight, and allies near him turn on it. |
 
 ### The Dreamwalkers
 

@@ -103,40 +103,28 @@ export default defineCharacter({
       id: 'diagonal_cardinal_of_squares',
       name: 'Diagonal',
       description:
-        'Beams cross on both diagonals through his target. Enemies on them take [magic:{0.0}], and allies on them heal [heal:{1.0.amount.pct.value}% of max HP].',
+        "Beams cross on his target's diagonals and pulse {0.0.pulses} times: [magic:{0.0.effects.0}] to enemies. Allies [heal:heal {0.0.allies.0.amount.pct.value}% of max HP] and lose ailments.",
       steps: [
         {
-          target: {
-            kind: 'diagonals',
-            team: 'enemies',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 190,
+              type: 'zone',
+              shape: 'diagonals',
+              radius: 8,
+              pulses: 3,
+              everySec: 1,
+              effects: [
+                {
+                  type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 72 } },
+                  damageType: 'magic',
                 },
-              },
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'diagonals',
-            team: 'allies',
-          },
-          effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 15,
-                },
-              },
+              ],
+              allies: [
+                { type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 5 } } },
+                { type: 'cleanse' },
+              ],
             },
           ],
         },
@@ -148,31 +136,15 @@ export default defineCharacter({
       role: 'He blesses whoever stands nearest the edge.',
       description:
         'Each time he casts, the most hurt ally (himself included) gains a [shield:shield of {0.0.0.amount.pct.value}% of max HP] for [time:{0.0.0.durationSec}s].',
-      piece: {
-        kind: 'bishop',
-      },
+      piece: { kind: 'bishop' },
       triggers: [
         {
           trigger: 'onCast',
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                includeSelf: true,
-              },
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
               effects: [
-                {
-                  type: 'shield',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 10,
-                    },
-                  },
-                  durationSec: 4,
-                },
+                { type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 10 } }, durationSec: 4 },
               ],
             },
           ],

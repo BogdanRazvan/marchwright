@@ -293,6 +293,8 @@ const easeOut = (u: number): number => 1 - (1 - u) ** 3;
 const easeIn = (u: number): number => u ** 2.2;
 const recoverCurve = (v: number): number => 1 - (1 - v) ** 2.2;
 
+/** The Chess Court's beams that stay (spec 0166). */
+const BEAM_COLOR = '#f4ecd4';
 /** The Bramble Pact's briars, thorn traps and thickets (spec 0166). */
 const BRIAR_COLOR = '#7f9a4e';
 
@@ -5079,9 +5081,28 @@ export class BattleView3D {
         return;
       }
       case 'zonePulsed': {
-        // Thorns shoot up over the whole patch (spec 0166, the Bramble Pact's storm and thicket).
         if (!fx) return;
         const at = this.cellToWorld(e.cell.x, e.cell.y, new Vector3());
+        if (e.shape === 'diagonals') {
+          // The Cardinal's beams (spec 0166): every square of both diagonals lights up, outward from the middle.
+          for (let y = 0; y < BOARD_H; y++)
+            for (let x = 0; x < BOARD_W; x++) {
+              const d = Math.abs(x - e.cell.x);
+              if (d !== Math.abs(y - e.cell.y)) continue;
+              const p = this.cellToWorld(x, y, new Vector3());
+              this.fx.ring(p, 0.15, 0.5, BEAM_COLOR, now + d * 0.03, 0.55);
+              this.fx.particlesAt(p, BEAM_COLOR, now, {
+                count: 3,
+                spread: 0.2,
+                speed: 0.1,
+                rise: 1.2,
+                life: 0.6,
+                size: 0.1,
+              });
+            }
+          return;
+        }
+        // Thorns shoot up over the whole patch (spec 0166, the Bramble Pact's storm and thicket).
         const r = e.radius + 0.5;
         this.sfx.spikes(at, 'thorn', now, {
           count: 6 + 5 * e.radius,

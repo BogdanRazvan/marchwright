@@ -102,36 +102,44 @@ export default defineCharacter({
     cast: {
       id: 'fork_black_knight',
       name: 'Fork',
-      description: 'Leaps next to the farthest enemy, then strikes every enemy next to him for [dmg:{1.0}].',
+      description:
+        'Leaps to the farthest enemy and strikes all next to him for [dmg:{3.0}] (after a kill, a [stun:{1.0.durationSec}s stun]). If that hits two or more, he repeats it.',
       steps: [
+        { target: { kind: 'farthest', team: 'enemies' }, effects: [{ type: 'leap' }] },
         {
-          target: {
-            kind: 'farthest',
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          ifSelfHas: 'royal_fork',
+          effects: [{ type: 'stun', durationSec: 1 }],
+        },
+        { target: { kind: 'self' }, effects: [{ type: 'endBuff', id: 'royal_fork' }] },
+        {
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
-              type: 'leap',
+              type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 125 } },
+              damageType: 'physical',
             },
           ],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
+          target: { kind: 'farthest', team: 'enemies' },
+          needs: { previous: 2 },
+          effects: [{ type: 'leap' }],
+        },
+        {
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          ifSelfHas: 'royal_fork',
+          effects: [{ type: 'stun', durationSec: 1 }],
+        },
+        { target: { kind: 'self' }, effects: [{ type: 'endBuff', id: 'royal_fork' }] },
+        {
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 125 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
-                },
-              },
             },
           ],
         },
@@ -141,25 +149,17 @@ export default defineCharacter({
       id: 'capture_and_ride',
       name: 'Capture and Ride',
       role: 'He takes a piece and is already gone.',
-      description: 'Each kill gives him {0.0.0.amount.flat} mana.',
-      piece: {
-        kind: 'knight',
-      },
+      description: 'Each kill gives him {0.0.0.amount.flat} mana, and his next Fork also [stun:stuns].',
+      piece: { kind: 'knight' },
       triggers: [
         {
           trigger: 'onKill',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'self' },
               effects: [
-                {
-                  type: 'gainMana',
-                  amount: {
-                    flat: 50,
-                  },
-                },
+                { type: 'gainMana', amount: { flat: 50 } },
+                { type: 'buff', buff: { id: 'royal_fork', stacking: 'refresh' } },
               ],
             },
           ],

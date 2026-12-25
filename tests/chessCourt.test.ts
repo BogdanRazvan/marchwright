@@ -192,3 +192,229 @@ describe('the Chess Court lines', () => {
     expect(new Set(shields.map((s) => s.target)).size).toBe(2);
   });
 });
+
+describe('what each star adds (spec 0166)', () => {
+  const cell = (r: BattleResult, uid: number, tick: number) => {
+    const last = moves(r, uid)
+      .filter((m) => m.tick <= tick)
+      .at(-1);
+    return last?.to ?? eventsOf(r, 'unitSpawned').find((s) => s.uid === uid)!.cell;
+  };
+  const cast = (r: BattleResult, id: string) =>
+    eventsOf(r, 'abilityCast').find((c) => c.uid === uidOf(r, id))!;
+  const tough = { bonus: { flat: { maxHp: 90000 } } };
+  const mover = (x: number, y: number) => setup('t_mover', x, y, tough);
+
+  it('Veteran Pawn: strikes an enemy for free the first time it walks up to him, once each', () => {
+    const free = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 6, { bonus: { flat: { moveSpeed: -100, maxMana: 100000 } } })],
+        [mover(3, 2)],
+      );
+      const walker = uidOf(r, 't_mover', 'enemy');
+      const near = moves(r, walker).at(-1)!.tick;
+      return hits(r, uidOf(r, id), walker).filter((h) => h.tick === near + 1).length;
+    };
+    expect(free('pawn')).toBe(0);
+    expect(free('veteran_pawn')).toBe(1);
+  });
+
+  it('Iron Pawn: his promotion calls a Veteran Pawn to your back row', () => {
+    const called = (id: string) => {
+      const r = fight([setup(id, 4, 1, noCast), ...idle(['rook'])], [setup('t_dummy', 0, 0, still)]);
+      return eventsOf(r, 'unitSpawned').filter((s) => s.def === 'veteran_pawn' && s.uid !== uidOf(r, id));
+    };
+    expect(called('veteran_pawn')).toHaveLength(0);
+    const [pawn, ...more] = called('iron_pawn');
+    expect(more).toHaveLength(0);
+    expect(pawn).toMatchObject({ def: 'veteran_pawn', cell: { y: 7 } });
+  });
+
+  it('Tower: an enemy pushed into another is stunned, and so is the other', () => {
+    const stunned = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 4, { bonus: { flat: { moveSpeed: -100, maxMana: 100000 } } })],
+        [setup('t_archer', 3, 3, tough), setup('t_dummy', 3, 2, still)],
+      );
+      return new Set(
+        eventsOf(r, 'statusApplied')
+          .filter((s) => s.status === 'stun')
+          .map((s) => s.uid),
+      ).size;
+    };
+    expect(stunned('rook')).toBe(0);
+    expect(stunned('tower')).toBe(2);
+  });
+
+  it('Castle: rams the line with the most enemies on it and pushes them back', () => {
+    const r = fight(
+      [setup('castle', 3, 4, caster)],
+      [setup('t_archer', 3, 2, tough), setup('t_archer', 3, 0, tough), setup('t_archer', 6, 4, tough)],
+    );
+    const c = cast(r, 'castle');
+    const struck = hits(r, c.uid).filter((h) => h.tick === c.tick);
+    expect(struck).toHaveLength(2);
+    expect(eventsOf(r, 'unitMoved').filter((m) => m.tick === c.tick && m.forced === true)).not.toHaveLength(
+      0,
+    );
+  });
+
+  it('Knight Errant: a Fork that hits two enemies leaps once more; one enemy is not enough', () => {
+    const leaps = (id: string, pair: boolean) => {
+      const r = fight(
+        [setup(id, 3, 7, caster)],
+        [
+          setup('t_dummy', 0, 0, still),
+          ...(pair ? [setup('t_dummy', 1, 0, still)] : []),
+          setup('t_dummy', 7, 5, still),
+        ],
+      );
+      const c = cast(r, id);
+      return moves(r, c.uid).filter((m) => m.tick === c.tick).length;
+    };
+    expect(leaps('court_knight', true)).toBe(1);
+    expect(leaps('knight_errant', true)).toBe(2);
+    expect(leaps('knight_errant', false)).toBe(1);
+  });
+
+  it('Black Knight: his Fork stuns only after a kill, and one Fork per kill', () => {
+    const stuns = (first: string) => {
+      const r = fight(
+        [
+          setup('black_knight', 3, 7, {
+            bonus: { flat: { moveSpeed: -100, startingMana: 1000, manaRegen: 20 } },
+          }),
+        ],
+        [setup(first, 0, 0, still), setup('t_dummy', 7, 0, still)],
+      );
+      return eventsOf(r, 'statusApplied').filter((s) => s.status === 'stun').length;
+    };
+    expect(stuns('t_dummy')).toBe(0);
+    expect(stuns('t_frail')).toBe(1);
+  });
+
+  it('Archbishop: the beams end the ailments of allies on them', () => {
+    const cured = (id: string) => {
+      const r = fight(
+        [
+          setup(id, 1, 4, { bonus: { flat: { moveSpeed: -100, startingMana: 60, maxHp: 90000 } } }),
+          setup('t_dummy', 4, 3, still),
+        ],
+        [
+          setup('thornstalker', 3, 2, {
+            bonus: { flat: { moveSpeed: -100, maxMana: 100000, maxHp: 90000 } },
+          }),
+          setup('t_dummy', 0, 0, still),
+        ],
+      );
+      const ally = uidOf(r, 't_dummy');
+      const at = eventsOf(r, 'abilityCast')
+        .filter((c) => c.uid === uidOf(r, id))
+        .map((c) => c.tick);
+      return eventsOf(r, 'statusEnded').some(
+        (s) => s.uid === ally && s.status === 'bleed' && at.includes(s.tick),
+      );
+    };
+    expect(cured('bishop')).toBe(false);
+    expect(cured('archbishop')).toBe(true);
+  });
+
+  it('Cardinal of Squares: the beams stay and pulse three times on the diagonals alone', () => {
+    const r = fight(
+      [setup('cardinal_of_squares', 3, 5, { bonus: { flat: { moveSpeed: -100, startingMana: 1000 } } })],
+      [setup('t_dummy', 3, 2, still), setup('t_dummy', 5, 0, still), setup('t_dummy', 3, 0, still)],
+    );
+    const c = cast(r, 'cardinal_of_squares');
+    const pulses = eventsOf(r, 'zonePulsed').filter((z) => z.tick < c.tick + 60);
+    expect(pulses.map((z) => z.shape)).toEqual(['diagonals', 'diagonals', 'diagonals']);
+    const at = pulses[1]!;
+    for (const h of hits(r, c.uid).filter((d) => d.tick === at.tick && d.cause === 'ability')) {
+      const p = cell(r, h.target, at.tick);
+      expect(Math.abs(p.x - at.cell.x)).toBe(Math.abs(p.y - at.cell.y));
+    }
+    expect(hits(r, c.uid).some((d) => d.tick === at.tick && d.cause === 'ability')).toBe(true);
+  });
+
+  it("Queen's Hand: a charge that kills goes on to the nearest enemy, once", () => {
+    const struck = (id: string, first: string) => {
+      const r = fight(
+        [setup(id, 3, 4, { bonus: { flat: { startingMana: 1000, attackDamage: 100 } } })],
+        [
+          setup(first, 3, 3, {
+            bonus: { flat: { moveSpeed: -100, ...(first === 't_frail' ? { maxHp: 250 } : {}) } },
+          }),
+          setup('t_dummy', 6, 2, still),
+        ],
+      );
+      const other = eventsOf(r, 'unitSpawned')
+        .filter((s) => s.team === 'enemy')
+        .at(-1)!.uid;
+      const c = cast(r, id);
+      const hit = hits(r, c.uid, other).find((h) => h.cause === 'ability');
+      return hit !== undefined && hit.tick < c.tick + 40;
+    };
+    expect(struck('queens_guard', 't_frail')).toBe(false);
+    expect(struck('queens_hand', 't_frail')).toBe(true);
+    expect(struck('queens_hand', 't_dummy')).toBe(false);
+  });
+
+  it('The Queen: where she lands she strikes in all eight directions', () => {
+    const count = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 4, { bonus: { flat: { moveSpeed: -100, startingMana: 1000 } } })],
+        [
+          setup('t_dummy', 3, 3, still),
+          setup('t_dummy', 7, 4, still),
+          setup('t_dummy', 0, 1, still),
+          setup('t_dummy', 5, 3, still),
+        ],
+      );
+      const c = cast(r, id);
+      return new Set(
+        hits(r, c.uid)
+          .filter((h) => h.tick === c.tick)
+          .map((h) => h.target),
+      ).size;
+    };
+    expect(count('queens_hand')).toBe(1);
+    expect(count('the_queen')).toBe(3);
+  });
+
+  it('Regent: the Decree fills the mana of the ally with the most stars', () => {
+    const filled = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 7, caster), setup('iron_pawn', 0, 7, still), setup('pawn', 7, 7, still)],
+        [setup('t_dummy', 3, 0, still)],
+      );
+      const c = cast(r, id);
+      const full = (who: string) =>
+        eventsOf(r, 'mana').some((m) => m.uid === uidOf(r, who) && m.tick === c.tick && m.mana === 70);
+      return [full('iron_pawn'), full('pawn')];
+    };
+    expect(filled('prince')).toEqual([false, false]);
+    expect(filled('regent')).toEqual([true, false]);
+  });
+
+  it('The King: the first enemy to strike him up close is stunned, once, and his allies turn on it', () => {
+    const check = (id: string) => {
+      const r = fight(
+        [
+          setup(id, 3, 4, quiet),
+          setup('t_archer', 3, 5, { bonus: { flat: { moveSpeed: -100, maxHp: 90000 } } }),
+        ],
+        [
+          setup('t_dummy', 3, 3, still),
+          setup('t_striker', 4, 3, { bonus: { flat: { moveSpeed: -100, maxHp: 90000 } } }),
+        ],
+      );
+      const striker = uidOf(r, 't_striker', 'enemy');
+      const stun = statuses(r, striker, 'stun');
+      const after = eventsOf(r, 'attack').filter(
+        (a) => a.uid === uidOf(r, 't_archer') && a.tick > (stun[0]?.tick ?? 0) + 1,
+      );
+      return { stuns: stun.length, turned: after.length > 0 && after.every((a) => a.target === striker) };
+    };
+    expect(check('regent').stuns).toBe(0);
+    expect(check('the_king')).toEqual({ stuns: 1, turned: true });
+  });
+});

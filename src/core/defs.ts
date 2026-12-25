@@ -186,9 +186,14 @@ export interface PassiveDef {
    * The Chess Court (spec 0127): the piece it moves as while its team's `chess` trait is active. A pawn with
    * `promotePct` is promoted when it reaches the enemy's back row (trait or not): it moves as a queen from then on,
    * and its max health and attack damage grow by that % (the health it gains comes with it). `noAttack`: it never
-   * makes a basic attack (the King).
+   * makes a basic attack (the King). `promoteCalls` (spec 0166): his promotion calls this unit to his own back row.
    */
-  readonly piece?: { readonly kind: PieceKind; readonly promotePct?: number; readonly noAttack?: true };
+  readonly piece?: {
+    readonly kind: PieceKind;
+    readonly promotePct?: number;
+    readonly noAttack?: true;
+    readonly promoteCalls?: UnitId;
+  };
   /**
    * The wolf form (spec 0120, the Moonbound): the first time its health drops under `atPct`% of its max it
    * turns, once a fight: it heals `healPct`% of its max health, `stats` join its own, its range becomes 1

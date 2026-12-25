@@ -100,38 +100,22 @@ export default defineCharacter({
       description: 'Thrusts through his target and the enemy right behind it for [dmg:{0.0}] each.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 160 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 170,
-                },
-              },
             },
           ],
         },
         {
-          target: {
-            kind: 'line',
-            team: 'enemies',
-            beyond: 1,
-          },
+          target: { kind: 'line', team: 'enemies', beyond: 1 },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 160 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 170,
-                },
-              },
             },
           ],
         },
@@ -142,11 +126,15 @@ export default defineCharacter({
       name: 'Promotion',
       role: 'Every pawn carries a crown in his pack.',
       description:
-        "On the enemy's back row he gains [buff:+{piece.promotePct}% health and attack damage] for the fight. With the Chess Court bonus, he then moves as a queen.",
-      piece: {
-        kind: 'pawn',
-        promotePct: 45,
-      },
+        'Strikes each enemy the first time it walks up. On their back row he becomes a queen: [buff:+{piece.promotePct}% health and attack damage].',
+      piece: { kind: 'pawn', promotePct: 45 },
+      triggers: [
+        {
+          trigger: 'onEnemyAdjacent',
+          perUnitLimit: 1,
+          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'extraAttack' }] }],
+        },
+      ],
     },
   },
   upgrade: ['iron_pawn'],
