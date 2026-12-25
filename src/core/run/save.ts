@@ -1,6 +1,7 @@
 import { maxTrial } from '../trial';
 import { forRun, warlordDef } from '../warlord';
 import type { GameCtx } from '../context';
+import { isDay } from '../daily';
 import { RNG_STREAMS } from '../rng';
 import { upgradeSiege } from './siege';
 import { isPlaceGame, PLACE_GAME_IDS, rulesOf } from '../minigames/placeGames';
@@ -46,6 +47,8 @@ export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
   const led = isObj(run) ? run.warlord : undefined;
   if (led !== undefined && !(typeof led === 'string' && warlordDef(ctx.config, led)))
     return { ok: false, reason: 'invalid save: warlord' };
+  if (isObj(run) && run.daily !== undefined && !isDay(run.daily))
+    return { ok: false, reason: 'invalid save: daily' };
   const own = forRun(ctx, { trial: n, ...(led !== undefined ? { warlord: led } : {}) });
   upgradeOldSiege(own, run);
   const problem = checkRun(own, run);

@@ -5515,3 +5515,9 @@ No number needed retuning.
 500 bot runs each. The bot picks no warlord and does not play towards one, so these show the raw strength of each rule, not of a plan
 built on it. First drafts were far off: the Widow won 53% (20% attack damage and 10% attack speed a fall, four times over), the
 Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions with two units).
+
+## Change: daily run (spec 0164, 2026-12-25)
+
+- **Daily run** on the title: one run a day, the same map, recruits, warlord and dice for everyone, at Trial 0. It is saved apart from your own run.
+- **Score**: 10 a floor, 5 a battle won, and for a won run 200 and 2 for each health left. Your best try of the day counts; the summary
+  copies it as text. There is no online table: the game has no server.

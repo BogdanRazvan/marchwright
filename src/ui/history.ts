@@ -58,6 +58,8 @@ export interface HistoryRun {
   readonly trial?: number;
   /** Who led it (spec 0163); absent before warlords. */
   readonly warlord?: string;
+  /** The day it was the daily of (spec 0164). */
+  readonly daily?: string;
   readonly startedAt: number;
   endedAt: number | null;
   outcome: 'victory' | 'defeat' | 'abandoned' | null;
@@ -149,6 +151,7 @@ export function startRecord(run: RunState, now: number): void {
     seed: run.seed,
     ...(run.trial ? { trial: run.trial } : {}),
     ...(run.warlord !== undefined ? { warlord: run.warlord } : {}),
+    ...(run.daily !== undefined ? { daily: run.daily } : {}),
     startedAt: now,
     endedAt: null,
     outcome: null,
@@ -164,13 +167,21 @@ export function startRecord(run: RunState, now: number): void {
 /** The record of the run being played: the active one when its seed matches, else a new partial one. */
 function current(runs: HistoryRun[], run: RunState, now: number): HistoryRun {
   const id = activeId();
-  const found = runs.find((r) => r.id === id && r.seed === run.seed && r.outcome === null);
-  if (found) return found;
+  const mine = runs.filter(
+    (r) => r.seed === run.seed && r.daily === run.daily && r.outcome === null && r.version === run.version,
+  );
+  // A daily and a normal run can both be under way (spec 0164): the other's record is then the newest that fits.
+  const found = mine.find((r) => r.id === id) ?? mine[0];
+  if (found) {
+    if (found.id !== id) setActive(found.id);
+    return found;
+  }
   const rec: HistoryRun = {
     id: `${run.seed}-${now}`,
     seed: run.seed,
     ...(run.trial ? { trial: run.trial } : {}),
     ...(run.warlord !== undefined ? { warlord: run.warlord } : {}),
+    ...(run.daily !== undefined ? { daily: run.daily } : {}),
     startedAt: now,
     endedAt: null,
     outcome: null,

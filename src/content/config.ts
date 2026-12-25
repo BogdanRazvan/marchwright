@@ -124,6 +124,7 @@ export const config: GameConfig = {
     wind: { movePct: 40 },
     rain: { rangedPct: 30 },
   },
+  daily: { score: { floor: 10, battle: 5, victory: 200, health: 2 } },
   run: {
     health: 100,
     startingHealth: 100,

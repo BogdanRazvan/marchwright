@@ -195,6 +195,11 @@ A run starts with a pick of three warlords, rolled from its seed (spec 0163). Ea
 over the trial's in `src/content/warlords.ts`. After changing one, run `npm run sim -- --runs 500 --warlord <id>`: its average floor
 should stay near a run without one.
 
+### Daily run
+
+One run a day, the same for everyone (spec 0164): the date makes the seed and the warlord, and fights keep the run's own dice. The
+score's points are `daily.score` in `src/content/config.ts`. It is saved apart from your own run; scores stay in the browser.
+
 ### Trials
 
 Winning a run opens Trial 1, and winning at your highest opens the next (spec 0162). Each is a config patch with its text in

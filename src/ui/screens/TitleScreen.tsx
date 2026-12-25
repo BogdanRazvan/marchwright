@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { actNodes, trialText, newRun } from '../../core';
+import { actNodes, dailyOf, trialText, newRun, warlordDef, warlordText } from '../../core';
+import { WarlordBanner } from '../components/WarlordBanner';
+import { dayName, dayOf } from '../dailyScores';
 import { roadPath } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { placeAt, sceneryInput, W0, H0 } from '../mapLand';
@@ -77,6 +79,7 @@ const GLYPH = {
   book: 'M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z',
   scales: 'M12 3v18M7 21h10M4 7h16M4 7l-3 6h6zM20 7l-3 6h6z',
   glass: 'M6 3h12M6 21h12M7 3c0 6 10 5 10 9s-10 3-10 9M17 3c0 6-10 5-10 9s10 3 10 9',
+  day: 'M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5M9 15.5l2 2 4-4',
   gear: 'M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
 } as const;
 
@@ -172,10 +175,79 @@ function TrialPicker() {
   );
 }
 
+/** The day's run (spec 0164): who leads it, your scores, and the way in. */
+function DailyPanel({ close }: { close: () => void }) {
+  const { ctx, dailySave, dailyScores, startDaily, continueDaily } = useGame();
+  const [day] = useState(() => dayOf(Date.now()));
+  const { warlord } = dailyOf(ctx, day);
+  const { boon, price } = warlordText(ctx, warlord);
+  const mine = dailyScores[day];
+  const past = Object.entries(dailyScores)
+    .filter(([d, s]) => d !== day && s.best !== null)
+    .slice(0, 5);
+  return (
+    <div className="title-confirm daily-panel" role="dialog" aria-label="Daily run">
+      <div className="daily-head">
+        <WarlordBanner id={warlord} size={92} />
+        <div>
+          <h2>Daily run, {dayName(day)}</h2>
+          <p>Led by {warlordDef(ctx.config, warlord)?.name}</p>
+          <p className="warlord-boon">{boon}</p>
+          <p className="warlord-price">{price}</p>
+        </div>
+      </div>
+      <p>
+        The same map, recruits and fights for everyone today. Try as often as you like: your best score
+        counts. Your own run stays saved.
+      </p>
+      <p className="daily-best">
+        {mine && mine.best !== null ? (
+          <>
+            Best today: <b>{mine.best}</b> · {mine.tries} {mine.tries === 1 ? 'try' : 'tries'}
+          </>
+        ) : (
+          'No score yet today.'
+        )}
+      </p>
+      {past.length > 0 && (
+        <ul className="trial-kept" aria-label="Earlier days">
+          {past.map(([d, s]) => (
+            <li key={d}>
+              {dayName(d)}: {s.best}
+            </li>
+          ))}
+        </ul>
+      )}
+      {dailySave !== null && (
+        <p className="dim small">Starting a new try drops the unfinished one, without a score.</p>
+      )}
+      <div className="title-confirm-row">
+        {dailySave !== null && (
+          <button type="button" className="btn primary" autoFocus onClick={() => void continueDaily()}>
+            {dailySave === day ? 'Continue' : `Finish ${dayName(dailySave)}`}
+          </button>
+        )}
+        <button
+          type="button"
+          className={`btn ${dailySave === null ? 'primary' : 'danger'}`}
+          autoFocus={dailySave === null}
+          onClick={() => startDaily(day)}
+        >
+          {dailySave === day ? 'Start over' : mine ? 'Try again' : 'Begin'}
+        </button>
+        <button type="button" className="btn" onClick={close}>
+          Back
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function TitleScreen() {
-  const { hasSave, notice, startNew, continueRun, setOverlay, trial } = useGame();
+  const { hasSave, notice, startNew, continueRun, setOverlay, trial, dailySave } = useGame();
   const [seed, setSeed] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [daily, setDaily] = useState(false);
   // The map fills the whole game frame, past the 16:9 stage (spec 0082).
   const frame = useWindowFrame();
   const parsed = seed.trim() === '' ? undefined : Number.parseInt(seed, 10);
@@ -215,7 +287,22 @@ export function TitleScreen() {
           glyph="dawn"
           big={!hasSave}
           autoFocus={!hasSave}
-          onClick={() => (hasSave || trial.unlocked > 0 ? setConfirm(true) : begin())}
+          onClick={() => {
+            setDaily(false);
+            if (hasSave || trial.unlocked > 0) setConfirm(true);
+            else begin();
+          }}
+        />
+        <MenuPlace
+          id="t-daily"
+          name="Daily run"
+          {...(dailySave !== null ? { sub: 'Under way' } : {})}
+          color="#5fa8a0"
+          glyph="day"
+          onClick={() => {
+            setConfirm(false);
+            setDaily(true);
+          }}
         />
         <MenuPlace
           id="t-library"
@@ -250,6 +337,7 @@ export function TitleScreen() {
           onClick={() => setOverlay('settings')}
         />
       </nav>
+      {daily && <DailyPanel close={() => setDaily(false)} />}
       {confirm && (
         <div className="title-confirm" role="alertdialog" aria-label="Start a new run">
           {hasSave && <p>Start a new run? Your saved run is replaced.</p>}

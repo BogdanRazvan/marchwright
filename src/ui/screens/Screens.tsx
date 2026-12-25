@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   trialText,
+  dailyScore,
   canAcquire,
   hoardAtStake,
   teamTraits,
@@ -9,6 +10,7 @@ import {
   mustYield,
   type EventChoice,
   type PlayerAction,
+  type RunState,
   type Slot,
   type UnitId,
 } from '../../core';
@@ -20,6 +22,7 @@ import { Gold, Icon } from '../components/Icon';
 import { ItemIcon, RecruitCard, UnitPortrait, type RecruitTrait } from '../components/info';
 import { MapDialog } from '../components/MapDialog';
 import { placeFightLabel, SIEGE_FIGHTS } from '../format';
+import { dayName } from '../dailyScores';
 import { useGame } from '../store';
 import { tierNames } from '../theme';
 import { lineOf } from '../hoverLine';
@@ -346,8 +349,38 @@ export function RestScreen() {
   );
 }
 
+/** A daily run's score (spec 0164), how it adds up, and a line to send to a friend. */
+function DailyResult({ run, day }: { run: RunState; day: string }) {
+  const { ctx, dailyScores, dailyBest } = useGame();
+  const [copied, setCopied] = useState(false);
+  const { total, floor, lines } = dailyScore(ctx, run);
+  const mine = dailyScores[day];
+  const share = [
+    `Marchwright daily run, ${dayName(day)}: ${total} points`,
+    `${ctx.warlord?.name ?? ''}, floor ${floor}, ${run.stats.battlesWon} battles won, try ${mine?.tries ?? 1}`,
+  ].join('\n');
+  return (
+    <section className="daily-result plate" aria-label="Daily score">
+      <h2>
+        Daily run, {dayName(day)}: {total} points
+      </h2>
+      <p>{lines.map((l) => `${l.label}${l.count > 1 ? ` (${l.count})` : ''}: +${l.points}`).join(' · ')}</p>
+      <p>{dailyBest ? 'Your best of the day.' : `Your best of the day is ${mine?.best ?? total}.`}</p>
+      <button
+        className="btn"
+        onClick={() => {
+          void navigator.clipboard?.writeText(share).then(() => setCopied(true));
+        }}
+      >
+        {copied ? 'Copied' : 'Copy result'} <Icon name={copied ? 'check' : 'copy'} size={16} />
+      </button>
+    </section>
+  );
+}
+
 export function SummaryScreen() {
-  const { ctx, run, toTitle, startNew, openedTrial: opened } = useGame();
+  const { ctx, run, toTitle, startNew, startDaily, openedTrial: opened } = useGame();
+  const daily = run?.daily;
   const [copied, setCopied] = useState(false);
   if (!run || run.phase.kind !== 'ended') return null;
   const won = run.phase.outcome === 'victory';
@@ -363,6 +396,7 @@ export function SummaryScreen() {
           </p>
         )}
       </header>
+      {daily !== undefined && <DailyResult run={run} day={daily} />}
       <dl className="ledger plate ornate">
         <div>
           <dt>Floor reached</dt>
@@ -432,12 +466,20 @@ export function SummaryScreen() {
         </div>
       </div>
       <div className="row">
-        <button className="btn primary big" onClick={() => startNew()}>
-          New run
-        </button>
-        <button className="btn" onClick={() => startNew(run.seed, run.trial ?? 0)}>
-          Replay this seed
-        </button>
+        {daily !== undefined ? (
+          <button className="btn primary big" onClick={() => startDaily(daily)}>
+            Try again
+          </button>
+        ) : (
+          <>
+            <button className="btn primary big" onClick={() => startNew()}>
+              New run
+            </button>
+            <button className="btn" onClick={() => startNew(run.seed, run.trial ?? 0)}>
+              Replay this seed
+            </button>
+          </>
+        )}
         <button className="btn" onClick={toTitle}>
           Title
         </button>

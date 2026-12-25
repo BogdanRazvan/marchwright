@@ -172,6 +172,15 @@ export interface GameConfig {
     readonly wind: { readonly movePct: number };
     readonly rain: { readonly rangedPct: number };
   };
+  /** The daily run's score (spec 0164): points for each floor, battle won and, once won, the win and each health left. */
+  readonly daily: {
+    readonly score: {
+      readonly floor: number;
+      readonly battle: number;
+      readonly victory: number;
+      readonly health: number;
+    };
+  };
   readonly run: {
     /** The most health a run can hold (spec 0059 step 1). */
     readonly health: number; // 100

@@ -536,6 +536,8 @@ export interface RunState {
   readonly trial?: number;
   /** Who leads the run (spec 0163). Absent on saves from before warlords. */
   readonly warlord?: string;
+  /** The day this run is the daily of (spec 0164). Absent on every other run. */
+  readonly daily?: string;
   readonly rng: Readonly<Record<RngStream, number>>;
   readonly map: MapGraph;
   readonly path: readonly NodeId[]; // visited nodes, last = current

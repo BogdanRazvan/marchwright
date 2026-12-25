@@ -681,7 +681,7 @@ h3 {
   align-items: center;
   gap: 18px 26px;
   width: 100%;
-  max-width: 1200px;
+  max-width: 1260px;
 }
 .title-track {
   position: absolute;
@@ -6949,4 +6949,35 @@ h3 {
     animation: none;
     transition: none;
   }
+}
+
+/* ---------- the daily run (spec 0164) ---------- */
+.title-confirm.daily-panel {
+  width: min(560px, calc(100% - 32px));
+}
+.daily-head {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.daily-head .warlord-banner {
+  flex: none;
+}
+.daily-head h2,
+.daily-result h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 400;
+}
+.daily-panel .daily-head p {
+  margin: 0 0 6px;
+}
+.daily-result {
+  padding: 16px 32px;
+  color: var(--pm-ink);
+  text-align: center;
+}
+.daily-result p {
+  margin: 0 0 8px;
 }

@@ -12,6 +12,7 @@ import {
   type HistoryRun,
 } from '../history';
 import { warlordDef } from '../../core';
+import { dayName } from '../dailyScores';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
 
@@ -104,7 +105,8 @@ export function HistoryScreen() {
                     {last ? `floor ${last.floor}` : 'no fights'} · {won} won, {r.battles.length - won} lost
                   </span>
                   <span className="dim">
-                    {leader(r.warlord)}trial {r.trial ?? 0} · seed {r.seed}
+                    {leader(r.warlord)}
+                    {r.daily ? `daily of ${dayName(r.daily)}` : `trial ${r.trial ?? 0} · seed ${r.seed}`}
                   </span>
                 </button>
                 {open === r.id && (

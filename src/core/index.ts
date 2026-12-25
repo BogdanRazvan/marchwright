@@ -11,6 +11,7 @@ export * from './run/types';
 export { drawRunPool, unlockedFactions, unlockedFoes, type RunPool } from './run/pool';
 export type { GameCtx } from './context';
 export { forRun, warlordDef, warlordOffers, warlordText } from './warlord';
+export { dailyOf, dailyScore, isDay, newDailyRun, type ScoreLine } from './daily';
 export { atTrial, trialText, maxTrial } from './trial';
 export { createRng, hashSeed, type Rng, type RngStream } from './rng';
 export {

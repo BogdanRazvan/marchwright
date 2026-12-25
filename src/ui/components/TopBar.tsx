@@ -1,6 +1,7 @@
 import { activeFloor, trialText, currentAct, warlordText } from '../../core';
 import { omenGood, omenText } from '../omens';
 import { formatMods } from '../format';
+import { dayName } from '../dailyScores';
 import { useGame } from '../store';
 import { WarlordBanner } from './WarlordBanner';
 import { ArmyMenu } from './ArmyMenu';
@@ -23,7 +24,7 @@ export function TopBar() {
       <PanelButtons />
       <WarlordTag />
       <TrialTag />
-      <span className="tb-seed">Seed {run.seed}</span>
+      <span className="tb-seed">{run.daily ? `Daily ${dayName(run.daily)}` : `Seed ${run.seed}`}</span>
     </div>
   );
 }
@@ -42,7 +43,7 @@ export function MapMargin() {
         <PanelButtons />
         <WarlordTag />
         <TrialTag />
-        <span className="tb-seed">Seed {run.seed}</span>
+        <span className="tb-seed">{run.daily ? `Daily ${dayName(run.daily)}` : `Seed ${run.seed}`}</span>
       </nav>
     </div>
   );
@@ -64,7 +65,8 @@ function WarlordTag() {
 /** The run's trial (spec 0162), its twists on hover. Trial 0 is the normal game. */
 function TrialTag() {
   const { ctx, run } = useGame();
-  if (!run) return null;
+  // A daily is always the normal game (spec 0164).
+  if (!run || run.daily !== undefined) return null;
   const n = run.trial ?? 0;
   const twists = ctx.config.trials.slice(0, n).map((a, i) => `${i + 1}. ${a.name}: ${trialText(ctx, i + 1)}`);
   return (
