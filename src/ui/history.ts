@@ -90,6 +90,8 @@ const KEEP = 12;
 interface Kept {
   runs: HistoryRun[];
   active: string | null;
+  /** Fields of a newer version, written back as they were (spec 0165). */
+  rest?: Readonly<Record<string, unknown>>;
 }
 
 function load(): Kept {
@@ -97,15 +99,16 @@ function load(): Kept {
     const v = JSON.parse(getPlatform().store.get('history') ?? 'null') as HistoryRun[] | Partial<Kept> | null;
     // Before spec 0165 the runs were kept alone.
     if (Array.isArray(v)) return { runs: v, active: null };
-    return { runs: Array.isArray(v?.runs) ? v.runs : [], active: v?.active ?? null };
+    const { runs, active, ...rest } = v ?? {};
+    return { runs: Array.isArray(runs) ? runs : [], active: active ?? null, rest };
   } catch {
     return { runs: [], active: null };
   }
 }
 
-function save({ runs, active }: Kept): void {
+function save({ runs, active, rest }: Kept): void {
   const { store } = getPlatform();
-  const first = (n: number): string => JSON.stringify({ active, runs: runs.slice(0, n) } satisfies Kept);
+  const first = (n: number): string => JSON.stringify({ ...rest, active, runs: runs.slice(0, n) });
   // Storage full: drop the oldest half and try once more, else the game plays on without them.
   if (!store.set('history', first(KEEP))) store.set('history', first(Math.floor(KEEP / 2)));
 }
@@ -124,7 +127,7 @@ export function listRuns(): HistoryRun[] {
 }
 
 export function clearHistory(): void {
-  save({ runs: [], active: null });
+  save({ ...load(), runs: [], active: null });
 }
 
 /** A new run begins. */
@@ -143,14 +146,20 @@ export function startRecord(run: RunState, now: number): void {
     finalWarband: null,
     version: run.version,
   };
-  save({ runs: [rec, ...load().runs], active: rec.id });
+  const kept = load();
+  save({ ...kept, runs: [rec, ...kept.runs], active: rec.id });
 }
 
-/** The record of the run being played: the active one when its seed matches, else a new partial one. */
+/** Whether a run of your own (not a daily) began after this moment. */
+export const startedSince = (time: number): boolean =>
+  listRuns().some((r) => r.daily === undefined && r.startedAt > time);
+
+/**
+ * The record of the run being played: the active one when its seed matches, else a new partial one. Its version
+ * may be older: a converted run goes on with the record it had (spec 0165).
+ */
 function current(kept: Kept, run: RunState, now: number): HistoryRun {
-  const mine = kept.runs.filter(
-    (r) => r.seed === run.seed && r.daily === run.daily && r.outcome === null && r.version === run.version,
-  );
+  const mine = kept.runs.filter((r) => r.seed === run.seed && r.daily === run.daily && r.outcome === null);
   // A daily and a normal run can both be under way (spec 0164): the other's record is then the newest that fits.
   const found = mine.find((r) => r.id === kept.active) ?? mine[0];
   if (found) {

@@ -5,7 +5,7 @@
 import { mkdir, open, readdir, readFile, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { isMachineFile, isPlayerFile } from '../src/platform/files';
+import { isBrokenRun, isMachineFile, isPlayerFile, isRunFile } from '../src/platform/files';
 
 export const codeOf = (e: unknown): string =>
   (e instanceof Error && (e as NodeJS.ErrnoException).code) || 'unknown';
@@ -85,12 +85,14 @@ function parses(text: string): boolean {
   }
 }
 
+const readRaw = (path: string): Promise<string | null> => unlessMissing(readFile(path, 'utf8'), null);
+
 /**
  * The text of a save, or of its backup when it is cut short. A missing save stays missing even with a backup
  * there: Steam deletes a finished run on the other computer, but knows nothing of the backup.
  */
 export async function readText(path: string): Promise<string | null> {
-  const text = await unlessMissing(readFile(path, 'utf8'), null);
+  const text = await readRaw(path);
   if (text === null || parses(text)) return text;
   const backup = await unlessMissing(readFile(`${path}.bak`, 'utf8'), null);
   return backup !== null && parses(backup) ? backup : null;
@@ -130,9 +132,14 @@ export class SaveFiles {
     const machine = (await namesIn(machineDir)).filter(isMachineFile);
     for (const name of [...mine, ...machine]) {
       const text = await readText(files.pathOf(name));
-      if (text === null) continue;
-      files.latest.set(name, text);
-      files.onDisk.set(name, text);
+      if (text !== null) {
+        files.latest.set(name, text);
+        files.onDisk.set(name, text);
+      } else if (isRunFile(name) || isBrokenRun(name)) {
+        // The page puts a broken run aside and tells the player.
+        const broken = await readRaw(files.pathOf(name));
+        if (broken !== null) files.latest.set(name, broken);
+      }
     }
     return files;
   }

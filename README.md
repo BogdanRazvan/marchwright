@@ -77,9 +77,11 @@ tests/
   events; the UI re-simulates for playback, so reloading mid-battle replays the same fight.
 - **The run is a reducer.** `applyAction(ctx, state, action)` returns a new `RunState` or an error.
   The UI and the balance bot dispatch the same `PlayerAction`s.
-- **Saves.** `RunState` is plain JSON with a `version`. `loadSave` parses, runs `MIGRATIONS`, and
-  checks structure and content references. Any failure falls back to a new run with a notice. The UI
-  autosaves after every action, which includes every node transition.
+- **Saves.** `RunState` is plain JSON with a `version`. `loadSave` parses, converts an older run step by
+  step (`MIGRATIONS` in `src/core/run/migrations.ts`), and checks structure and content references. A run
+  that can't be opened is kept, with a notice on the title. The UI autosaves after every action, which
+  includes every node transition. Raising `RUN_STATE_VERSION` needs a step or an entry in `BREAKS`, and
+  `npm run save-example` for the tests.
 - **Platform seam.** Saves, achievements and the clock go through `src/platform/Platform.ts`. In the
   browser they are in `localStorage`; the desktop game writes files (`electron/files.ts`), one folder for each Steam account.
 

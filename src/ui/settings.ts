@@ -4,7 +4,7 @@
  * how it plays follows the player, the graphics stay on the machine.
  */
 import { useEffect, useState } from 'react';
-import { getPlatform } from '../platform';
+import { getPlatform, setShared } from '../platform';
 import {
   RESOLUTION_IDS,
   setGraphics,
@@ -91,19 +91,20 @@ export function readSettings(settings: string | null, graphics: string | null): 
   };
 }
 
-/** The two texts to keep. */
-export function splitSettings(s: GameSettings): { settings: string; graphics: string } {
+/** The two parts to keep. */
+export function splitSettings(s: GameSettings): { settings: object; graphics: object } {
   const machine = (key: string): boolean => GRAPHICS.some((g) => g === key);
-  const part = (own: boolean): string =>
-    JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => machine(k) === own)));
+  const part = (own: boolean): object =>
+    Object.fromEntries(Object.entries(s).filter(([k]) => machine(k) === own));
   return { settings: part(false), graphics: part(true) };
 }
 
 function keep(s: GameSettings): void {
   const { store } = getPlatform();
   const parts = splitSettings(s);
-  store.set('settings', parts.settings);
-  store.set('graphics', parts.graphics);
+  // Read whole, so that graphics from before the split count as known and are taken out.
+  setShared<object>(store, 'settings', (raw) => readSettings(raw, null), parts.settings);
+  store.set('graphics', JSON.stringify(parts.graphics));
 }
 
 function read(): GameSettings {

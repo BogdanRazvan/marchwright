@@ -3,7 +3,7 @@
  * settings screen and kept in the platform's store. Esc is not an action: it always goes back.
  */
 import { useEffect, useState } from 'react';
-import { getPlatform } from '../platform';
+import { getPlatform, setShared } from '../platform';
 
 export type KeyAction =
   | 'library'
@@ -82,21 +82,20 @@ export function parseKeys(raw: unknown): KeyBindings {
   return out;
 }
 
-function read(): KeyBindings {
+function read(raw: string | null): KeyBindings {
   try {
-    const raw = getPlatform().store.get('keys');
     return raw ? parseKeys(JSON.parse(raw)) : DEFAULT_KEYS;
   } catch {
     return DEFAULT_KEYS;
   }
 }
 
-let current = read();
+let current = read(getPlatform().store.get('keys'));
 const listeners = new Set<(k: KeyBindings) => void>();
 
 function save(next: KeyBindings): void {
   current = next;
-  getPlatform().store.set('keys', JSON.stringify(current));
+  setShared(getPlatform().store, 'keys', read, current);
   for (const fn of listeners) fn(current);
 }
 

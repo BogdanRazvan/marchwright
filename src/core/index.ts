@@ -113,7 +113,7 @@ export {
   cannonOf,
 } from './run/roster';
 export { autoPlace, generateEnemies } from './run/enemies';
-export { serializeSave, loadSave, OUTDATED, type LoadResult } from './run/save';
+export { serializeSave, loadSave, NEWER, OUTDATED, type LoadResult } from './run/save';
 export { describe, formatAmount, renderTemplate, type TextOpts } from './text';
 export { atLevel, addMods, STAT_KEYS } from './scalar';
 export {

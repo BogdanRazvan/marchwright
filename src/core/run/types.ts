@@ -9,6 +9,7 @@ import type { Omen } from '../defs';
 import type { RunPool } from './pool';
 
 // 23: the watchtower place is gone (2026-12-10); a map from an older save may still hold one.
+/** Raise it when the shape of a run changes, with a step or a break in `migrations.ts` (spec 0165). */
 export const RUN_STATE_VERSION = 24;
 
 /** Where an owned unit sits. Board cells are in the player's half (see ../board.ts). */

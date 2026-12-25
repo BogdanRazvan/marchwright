@@ -47,6 +47,14 @@ function browserStore(): Store {
       }
     },
     list: () => STORED.filter((name) => store.get(name) !== null),
+    runs(slot) {
+      const text = store.get(slot);
+      return text === null ? [] : [{ version: null, text }];
+    },
+    convertRun: (slot, _old, text) => void store.set(slot, text),
+    // One place for all versions: it stays until the next run takes it.
+    putAside: () => undefined,
+    dropRun: (slot) => store.remove(slot),
   };
   return store;
 }

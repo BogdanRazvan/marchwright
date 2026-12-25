@@ -77,16 +77,11 @@ describe('settings in two parts', () => {
 
   it('keeps the graphics apart, and reads both back', () => {
     const { settings, graphics } = splitSettings(mine);
-    expect(Object.keys(JSON.parse(graphics) as object).sort()).toEqual([
-      'frameCap',
-      'quality',
-      'resolution',
-      'resolutionScale',
-    ]);
-    expect(settings).not.toMatch(/quality|resolution|frameCap/);
-    expect(readSettings(settings, graphics)).toEqual(mine);
+    expect(Object.keys(graphics).sort()).toEqual(['frameCap', 'quality', 'resolution', 'resolutionScale']);
+    expect(JSON.stringify(settings)).not.toMatch(/quality|resolution|frameCap/);
+    expect(readSettings(JSON.stringify(settings), JSON.stringify(graphics))).toEqual(mine);
     // Another machine: the player's settings, its own graphics.
-    expect(readSettings(settings, null)).toEqual({ ...mine, quality: 'auto', frameCap: 0 });
+    expect(readSettings(JSON.stringify(settings), null)).toEqual({ ...mine, quality: 'auto', frameCap: 0 });
   });
 
   it('falls back to the defaults for broken text', () => {

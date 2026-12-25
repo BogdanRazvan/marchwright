@@ -3,7 +3,7 @@
  * kept in the platform's store. Effects are made in code (`sfx.ts`); a file listed in `public/audio/sounds.json`
  * replaces the code made sound for its id. UI layer only: `src/core` never imports this.
  */
-import { getPlatform } from '../platform';
+import { getPlatform, setShared } from '../platform';
 import { SYNTH, type SfxId } from './sfx';
 
 export interface AudioSettings {
@@ -22,9 +22,8 @@ const DEFAULTS: AudioSettings = { master: 0.8, music: 0.5, sfx: 0.8, muted: fals
 const MAX_VOICES = 4;
 const MIN_GAP = 0.03;
 
-function readSettings(): AudioSettings {
+function readSettings(raw: string | null): AudioSettings {
   try {
-    const raw = getPlatform().store.get('audio');
     if (!raw) return DEFAULTS;
     const v = JSON.parse(raw) as Partial<AudioSettings>;
     const num = (x: unknown, d: number): number =>
@@ -56,7 +55,7 @@ class AudioEngine {
   private master: GainNode | null = null;
   musicBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
-  settings: AudioSettings = readSettings();
+  settings: AudioSettings = readSettings(getPlatform().store.get('audio'));
   private readonly listeners = new Set<(s: AudioSettings) => void>();
   /** Decoded drop in files by id (effects, and `music_<track>`). */
   readonly samples = new Map<string, AudioBuffer[]>();
@@ -113,7 +112,7 @@ class AudioEngine {
 
   set(patch: Partial<AudioSettings>): void {
     this.settings = { ...this.settings, ...patch };
-    getPlatform().store.set('audio', JSON.stringify(this.settings));
+    setShared(getPlatform().store, 'audio', readSettings, this.settings);
     this.applyVolumes();
     for (const fn of this.listeners) fn(this.settings);
   }

@@ -19,6 +19,16 @@ export const STORED = [
 ] as const;
 export type StoreName = (typeof STORED)[number];
 
+/** The two runs that can be under way. */
+export type RunSlot = 'run' | 'daily';
+
+/** A run on disk, of any version. */
+export interface SavedRun {
+  /** From its file name; null in the browser, which has one place for all. */
+  readonly version: number | null;
+  readonly text: string;
+}
+
 /** Text kept by name. It answers at once, so modules may read it as they load. */
 export interface Store {
   get(name: StoreName): string | null;
@@ -27,6 +37,13 @@ export interface Store {
   remove(name: StoreName): void;
   /** The names that hold something. */
   list(): StoreName[];
+  /** Every version's saved run, newest first; `get` gives only this version's. */
+  runs(slot: RunSlot): SavedRun[];
+  /** Keeps `text` as this version's run in place of an older one. */
+  convertRun(slot: RunSlot, old: SavedRun, text: string): void;
+  /** Moves a run that can't be loaded out of the way, and never deletes it. The browser leaves it where it is. */
+  putAside(slot: RunSlot, broken: SavedRun): void;
+  dropRun(slot: RunSlot, old: SavedRun): void;
 }
 
 export interface Platform {

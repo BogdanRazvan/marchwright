@@ -4,11 +4,9 @@ import {
   dailyScore,
   eventChoices,
   forRun,
-  loadSave,
   maxTrial,
   newDailyRun,
   newRun,
-  OUTDATED,
   serializeSave,
   type GameCtx,
   type ItemId,
@@ -23,7 +21,8 @@ import { endTry, readScores, startTry, type DailyScores } from './dailyScores';
 import { listRuns, recordAbandon, recordStep, startRecord } from './history';
 import { spoilsText } from './spoils';
 import { createGameCtx } from '../content';
-import { getPlatform } from '../platform';
+import { findRun } from './savedRuns';
+import { getPlatform, setShared } from '../platform';
 import { takeLeftRun } from '../platform/desktop';
 
 /** The daily run (spec 0164) is saved apart, so it never replaces your own run. */
@@ -128,23 +127,17 @@ const playing = (run: RunState | null): Pick<GameStore, 'run' | 'ctx'> => ({
 });
 
 function saveTrial(p: TrialProgress): void {
-  getPlatform().store.set('trial', JSON.stringify(p));
+  setShared(getPlatform().store, 'trial', (raw) => readProgress(raw, maxTrial(ctx), false), p);
 }
 
 function saveScores(s: DailyScores): void {
-  getPlatform().store.set('daily-scores', JSON.stringify(s));
+  setShared(getPlatform().store, 'daily-scores', readScores, s);
 }
 
 function persist(run: RunState): void {
   const platform = getPlatform();
   if (run.phase.kind === 'ended') platform.store.remove(slotOf(run));
   else platform.store.set(slotOf(run), serializeSave(run, platform.now()));
-}
-
-/** The title notice for a save that couldn't be loaded; an older version's save gets its own words. */
-function dropNotice(reason: string, then: string): string {
-  if (reason === OUTDATED) return 'Your saved run was from an older version of the game, so it was dropped.';
-  return `Your saved run couldn't be loaded (${reason})${then.startsWith('and') ? ' ' : '. '}${then}`;
 }
 
 /** Shown once, on the first start with Steam when the account already had saves (spec 0165). */
@@ -189,20 +182,16 @@ export const useGame = create<GameStore>((set, get) => ({
     const wonBefore = listRuns().some((r) => r.outcome === 'victory');
     const progress = getPlatform().store.get('trial');
     set({ trial: readProgress(progress, maxTrial(ctx), wonBefore) });
-    const daily = loadSave(ctx, getPlatform().store.get('daily'));
+    const own = findRun(ctx, 'run');
+    const daily = findRun(ctx, 'daily');
+    const notice = [takeLeftRun() ? LEFT_RUN : null, own.notice, daily.notice].filter((n) => n !== null);
     set({
       dailyScores: readScores(getPlatform().store.get('daily-scores')),
-      dailySave: daily.ok ? (daily.run.daily ?? null) : null,
+      dailySave: daily.run?.daily ?? null,
+      hasSave: own.run !== null,
+      // One from before stays until a run opens: a broken save is told of only once.
+      ...(notice.length > 0 ? { notice: notice.join(' ') } : {}),
     });
-    if (takeLeftRun()) set({ notice: LEFT_RUN });
-    const raw = getPlatform().store.get('run');
-    if (!raw) return set({ hasSave: false });
-    const r = loadSave(ctx, raw);
-    if (r.ok) set({ hasSave: true });
-    else {
-      getPlatform().store.remove('run');
-      set({ hasSave: false, notice: dropNotice(r.reason, 'and was discarded.') });
-    }
   },
 
   chooseTrial(n) {
@@ -241,12 +230,9 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   continueDaily() {
-    const r = loadSave(ctx, getPlatform().store.get('daily'));
-    if (r.ok) set({ ...OPENED, ...playing(r.run) });
-    else {
-      getPlatform().store.remove('daily');
-      set({ dailySave: null, notice: dropNotice(r.reason, 'and was discarded.') });
-    }
+    const { run, notice } = findRun(ctx, 'daily');
+    if (run) set({ ...OPENED, ...playing(run) });
+    else set({ dailySave: null, notice });
   },
 
   startPractice(run, node, fight = false) {
@@ -263,11 +249,10 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   continueRun() {
-    const raw = getPlatform().store.get('run');
-    const r = loadSave(ctx, raw);
-    if (r.ok)
+    const { run, notice } = findRun(ctx, 'run');
+    if (run)
       set({
-        ...playing(r.run),
+        ...playing(run),
         overlay: null,
         selection: null,
         notice: null,
@@ -275,11 +260,7 @@ export const useGame = create<GameStore>((set, get) => ({
         practiceNode: null,
         practiceFight: false,
       });
-    else {
-      getPlatform().store.remove('run');
-      set({ hasSave: false, notice: dropNotice(r.reason, 'Starting fresh.') });
-      get().startNew();
-    }
+    else set({ hasSave: false, notice });
   },
 
   toTitle() {

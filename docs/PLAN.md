@@ -5563,3 +5563,14 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
 - **A folder for each Steam account** (`electron/account.ts`). The first account on a computer takes over what was played without Steam: moved
   if it has no saves, else its trials, achievements and daily scores are merged. The Steam ID itself comes with task 7; until then it is `offline`.
 - Runs made in the desktop window before this stay in the page's old storage and are not read.
+
+## Change: old runs are converted (spec 0165 task 6, 2026-12-25)
+
+- **A run from an older version is converted** and goes on, instead of being dropped. `src/core/run/migrations.ts` holds one step per version, or for a
+  version that has none the Steam branch that still plays it (`BREAKS`). Both are empty until the first public build: until then raise
+  `FIRST_RELEASE` together with `RUN_STATE_VERSION`. A test fails for a version with neither, or with no example save (`npm run save-example`).
+- **No run is thrown away**: one that can't be converted stays on disk and the title names the branch; a broken one is renamed to
+  `run.v<N>.broken.json`; a newer one is left alone. Dailies that can't be opened are dropped with a notice. The browser has one place for all versions.
+- The notice about an old run goes once a later run of your own is in the history.
+- **Shared files keep what a newer version wrote** (`src/platform/keepUnknown.ts`): trials, daily scores, history, settings, keys and sound write
+  unknown fields and values back.

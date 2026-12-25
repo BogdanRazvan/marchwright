@@ -3,6 +3,7 @@ import { forRun, warlordDef } from '../warlord';
 import type { GameCtx } from '../context';
 import { isDay } from '../daily';
 import { RNG_STREAMS } from '../rng';
+import { BREAKS, convertRun } from './migrations';
 import { upgradeSiege } from './siege';
 import { isPlaceGame, PLACE_GAME_IDS, rulesOf } from '../minigames/placeGames';
 import { RUN_STATE_VERSION, type PlaceGame, type RunState, type SaveFile } from './types';
@@ -13,18 +14,22 @@ export function serializeSave(run: RunState, savedAt: number): string {
 }
 
 export type LoadResult =
-  | { readonly ok: true; readonly run: RunState; readonly savedAt: number }
-  | { readonly ok: false; readonly reason: string };
+  /** `from` is the version it was saved by. */
+  | { readonly ok: true; readonly run: RunState; readonly savedAt: number; readonly from: number }
+  /** `branch`: for `OUTDATED`, the Steam branch that still opens it, if one does. */
+  | { readonly ok: false; readonly reason: string; readonly branch?: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Why a save from an older version was dropped: the UI shows its own notice for it. */
+/** Why an older save can't be opened: a version on the way has no conversion. The UI has its own notice for it. */
 export const OUTDATED = 'outdated';
+/** The save is from a newer version of the game, which can still open it. */
+export const NEWER = 'newer';
 
 /**
- * Parse and sanity-check a save. Never throws: callers start a new run on failure. A save from an older
- * version is dropped, not migrated (spec 0059: the game is in development), with reason `OUTDATED`.
+ * Parse and sanity-check a save. Never throws. A save from an older version is converted step by step
+ * (`migrations.ts`, spec 0165) and then checked like any other.
  */
 export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
   if (!json) return { ok: false, reason: 'no save' };
@@ -36,10 +41,20 @@ export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
   }
   if (!isObj(raw) || !isObj(raw.run) || typeof raw.savedAt !== 'number')
     return { ok: false, reason: 'corrupt save' };
-  const run: unknown = raw.run;
-  const version = isObj(run) && typeof run.version === 'number' ? run.version : -1;
-  if (version > RUN_STATE_VERSION) return { ok: false, reason: `save is from a newer version (${version})` };
-  if (version < RUN_STATE_VERSION) return { ok: false, reason: OUTDATED };
+  let run: unknown;
+  const from = raw.run.version;
+  if (typeof from !== 'number' || !Number.isInteger(from)) return { ok: false, reason: 'corrupt save' };
+  if (from > RUN_STATE_VERSION) return { ok: false, reason: NEWER };
+  try {
+    const converted = convertRun(raw.run, from, RUN_STATE_VERSION);
+    if ('stuckAt' in converted) {
+      const branch = BREAKS[converted.stuckAt];
+      return { ok: false, reason: OUTDATED, ...(branch !== undefined ? { branch } : {}) };
+    }
+    run = converted.run;
+  } catch {
+    return { ok: false, reason: `invalid save: version ${from} did not convert` };
+  }
   // Spec 0162: the run is checked by the rules of its own trial.
   const n = isObj(run) ? (run.trial ?? 0) : 0;
   if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > maxTrial(ctx))
@@ -53,7 +68,7 @@ export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
   upgradeOldSiege(own, run);
   const problem = checkRun(own, run);
   if (problem) return { ok: false, reason: `invalid save: ${problem}` };
-  return { ok: true, run: run as RunState, savedAt: raw.savedAt };
+  return { ok: true, run: run as RunState, savedAt: raw.savedAt, from };
 }
 
 /**
