@@ -81,12 +81,15 @@ export function rollPlace(ctx: GameCtx, s: Draft, ev: EventDef, node: MapNode): 
 function rollForge(ctx: GameCtx, s: Draft): PlaceRoll {
   const owned = [...s.inventory, ...s.units.flatMap((u) => u.items)];
   const recipes = Object.values(ctx.content.db.recipes);
-  const comps = [...new Set(owned.filter((id) => recipes.some((r) => r.inputs.includes(id))))].sort();
+  // Finishing a piece takes a component to a combined item, never a whole tier 3 or 4 item (spec 0161).
+  const tier = (id: ItemId): number => ctx.content.db.items[id]?.tier ?? 1;
+  const pieces = recipes.filter((r) => tier(r.output) === 2);
+  const comps = [...new Set(owned.filter((id) => pieces.some((r) => r.inputs.includes(id))))].sort();
   const combos = [...new Set(owned.filter((id) => recipes.some((r) => r.output === id)))].sort();
   return stream(s, 'events', (r) => {
     const from = comps.length ? r.pick(comps) : null;
     const makes = from
-      ? recipes
+      ? pieces
           .filter((x) => x.inputs.includes(from))
           .map((x) => x.output)
           .sort()

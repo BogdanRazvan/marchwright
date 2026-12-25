@@ -3318,6 +3318,7 @@ class Battle {
       case 'line': {
         const through = owner.target;
         if (!through || through === owner) return [];
+        if (sel.mainHit && pc.eventTarget !== through) return [];
         const keys = new Set(lineCells(owner.cell, through.cell).map(cellKey));
         const near = cheb(owner.cell, through.cell);
         const on = pool('enemies')

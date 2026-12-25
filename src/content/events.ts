@@ -1048,6 +1048,116 @@ export const events: Record<string, EventDef> = {
     ],
   },
 
+  // ------------------------------------------------------------ spec 0161: events about items
+  pawnbroker: {
+    id: 'pawnbroker',
+    title: 'The Pawnbroker',
+    text: 'Three brass balls hang over a cart hung with other people’s swords. The owner has already looked you over, and priced you.',
+    choices: [
+      {
+        label: 'Trade something in (an item): lose a random item, gain a random combined item',
+        result:
+          'He picks through your packs himself. What he gives back has had a harder life, and a better maker.',
+        requires: { items: 1 },
+        outcomes: [{ kind: 'loseRandomItem' }, combined],
+      },
+      {
+        label: 'Buy an unclaimed pledge (9 gold): gain 2 random components',
+        result: 'The ticket is ten years old. Nobody is coming back for these.',
+        requires: { gold: 9 },
+        outcomes: [gold(-9), component, component],
+      },
+      {
+        label: 'Pawn your word: gain 7 gold now, and pay 3 gold after each of your next 3 fights',
+        result: 'He writes your name in a very thick book.',
+        outcomes: [gold(7), { kind: 'omen', omen: { kind: 'tithe', gold: -3, fights: 3 } }],
+      },
+    ],
+  },
+  ruined_armory: {
+    id: 'ruined_armory',
+    title: 'The Ruined Armoury',
+    text: 'The roof of the old armoury came down years ago. Between the beams, steel still shines.',
+    choices: [
+      {
+        label: 'Hire diggers (8 gold): gain a random combined item',
+        result: 'Four men, two shovels, one afternoon. They find it under the last beam.',
+        requires: { gold: 8 },
+        outcomes: [gold(-8), combined],
+      },
+      {
+        label:
+          'Send in the smiths (2 Deepforge Dwarves on your board): gain a random combined item and a component',
+        result: 'They prop the beams, walk in, argue about the hinges, and come out with a treasure.',
+        requires: onBoard('dwarves', 2),
+        outcomes: [combined, component],
+      },
+      {
+        label: 'Drive out the squatters: a fight now. Win, and take a random combined item and 4 gold',
+        result: 'They leave in a hurry. You go through what they were guarding.',
+        lostResult: 'They were living here for a reason. You leave them to it.',
+        outcomes: [{ kind: 'challenge', budgetMult: 1, win: [combined, gold(4)] }],
+      },
+    ],
+  },
+  fallen_star: {
+    id: 'fallen_star',
+    title: 'The Fallen Star',
+    text: 'A crater smokes beside the road. At the bottom lies a lump of black iron, humming to itself.',
+    choices: [
+      {
+        label: 'Carry it off: your next elite fields a bigger team. Beat it for a random unique item',
+        result: 'It hums louder as you walk. Something ahead of you has heard it.',
+        outcomes: [
+          { kind: 'omen', omen: { kind: 'harder', on: 'elite', budgetMult: 1.25, gold: 0, itemTier: 3 } },
+        ],
+      },
+      {
+        label: 'Break off a piece (6 health): gain a random component',
+        result: 'It burns through one glove, then the other. You keep hold of it.',
+        outcomes: [health(-6), component],
+      },
+      {
+        label: 'Have your mystic listen (a Mystic on your board): your units gain 20% mana gain',
+        result: 'The mystic hums the same note back. It stays with all of you.',
+        requires: onBoard('mystic', 1),
+        outcomes: [{ kind: 'boardStats', stats: { pct: { manaGainMult: 20 } } }],
+      },
+    ],
+  },
+  night_auction: {
+    id: 'night_auction',
+    title: 'The Night Auction',
+    text: 'Hooded lanterns, hushed voices, and a locked case on a velvet cloth. Nobody here asks where anything came from.',
+    choices: [
+      {
+        label: 'Bid on the locked case (24 gold): gain a random unique item',
+        result: 'The hammer falls. The room goes quiet, and looks at you a little too long.',
+        requires: { gold: 24 },
+        outcomes: [gold(-24), { kind: 'randomItem', tier: 3 }],
+      },
+      {
+        label: 'Bid on a sealed lot (5 gold): a 1 in 2 chance of a random combined item',
+        result: 'Under the sacking, and under the straw, lies something worth having.',
+        lostResult: 'Sacking. Then straw. Then more straw.',
+        requires: { gold: 5 },
+        outcomes: [gold(-5), { kind: 'gamble', chance: 0.5, win: [combined], lose: [] }],
+      },
+      {
+        label: 'Put something up for sale (an item): lose a random item, gain 10 gold',
+        result: 'Two hoods bid against each other. You try not to smile.',
+        requires: { items: 1 },
+        outcomes: [{ kind: 'loseRandomItem' }, gold(10)],
+      },
+      {
+        label: 'Cut the purses of the bidders: gain 6 gold',
+        result: 'Hoods are bad for looking down. You are gone before the first shout.',
+        risk: 'A Shade joins the enemy in your next fight',
+        outcomes: [gold(6), { kind: 'omen', omen: { kind: 'foeJoins', unit: 'shade' } }],
+      },
+    ],
+  },
+
   // ------------------------------------------------------------ not in a pool
   /** A battle the ferry or the longship passed by (spec 0109). */
   sailed_past: {

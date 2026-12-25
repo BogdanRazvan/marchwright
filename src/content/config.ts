@@ -163,6 +163,9 @@ export const config: GameConfig = {
     battleGold: 4,
     eliteGold: 8,
     eliteItemTier: 1,
+    // Spec 0161: more ways to get items.
+    eliteItemChoices: 3,
+    trophy: { stars: 3, tier: 2, perAct: 2 },
     // 2026-12-24, the user's ask: more items in a run. Every second won battle leaves a common item.
     battleItemEvery: 2,
     battleItemTier: 1,
@@ -258,6 +261,16 @@ export const config: GameConfig = {
       items: 1,
       itemPrice: 12,
       slotPrice: 7,
+    },
+    // Spec 0161: components, one tier 2 item and, from act 2, one tier 3 item.
+    smithy: {
+      stock: [
+        [3, 1],
+        [3, 1, 1],
+      ],
+      prices: [4, 9, 20],
+      reforgePrices: [2, 4, 7, 10],
+      reforges: 2,
     },
     // Spec 0106: the chest's rarity (common, rare, unique, legendary), then 3 items of it or its gold pile.
     treasure: { rarityWeights: [55, 30, 12, 3], gold: [5, 10, 18, 30], choices: 3 },

@@ -106,7 +106,7 @@ const SAID = new Set([
 ]);
 
 const itemKind = (tier: number): string =>
-  tier === 1 ? 'component' : tier === 2 ? 'combined item' : `tier ${tier} item`;
+  ['component', 'combined item', 'unique item', 'legendary item'][tier - 1] ?? 'item';
 
 /** The same line twice reads once, counted: "A random component" twice is "2 random components". */
 function merge(lines: readonly LedgerLine[]): LedgerLine[] {

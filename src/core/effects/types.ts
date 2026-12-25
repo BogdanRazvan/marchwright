@@ -92,6 +92,8 @@ export type TargetSelector =
       readonly first?: boolean;
       /** Only enemies past the current target, at most this many cells beyond it (spec 0053, a pierce). */
       readonly beyond?: number;
+      /** Nobody, unless the hit that set this off was on the current target: a splash fires once a victim (spec 0161). */
+      readonly mainHit?: true;
     }
   /** The enemy (or ally) nearest the owner; `ranged` keeps only units that aren't melee, when there are any. */
   | { readonly kind: 'nearest'; readonly team: TeamRel; readonly ranged?: boolean }

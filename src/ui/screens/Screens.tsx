@@ -208,6 +208,34 @@ function buyAt(action: PlayerAction, slot: Slot | null): void {
   if (!same) g.dispatch({ type: 'moveUnit', uid: fresh.uid, to: slot });
 }
 
+/** An item as a choice card. No title (2026-12-09): the card's "You get" box names the item in full. */
+const itemChoice = (id: string): EventChoice => ({
+  label: '',
+  result: '',
+  outcomes: [{ kind: 'item' as const, item: id }],
+  reward: { item: id },
+});
+
+/** An elite is beaten (spec 0161): take one of the things it carried. */
+export function SpoilsScreen() {
+  const { run, dispatch } = useGame();
+  if (!run || run.phase.kind !== 'spoils') return null;
+  return (
+    <MapDialog
+      title="Spoils of the elite"
+      lede="Their packs lie open on the field. Take one thing before you march on."
+      className="treasure-dialog"
+    >
+      <ChoiceHand
+        choices={run.phase.items.map(itemChoice)}
+        blocked={() => null}
+        onPlay={(index) => dispatch({ type: 'pickItem', index })}
+        onWalkAway={() => undefined}
+      />
+    </MapDialog>
+  );
+}
+
 export function TreasureScreen() {
   const { run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'treasure') return null;
@@ -216,13 +244,7 @@ export function TreasureScreen() {
   // Design pick L (2026-12-09): the chest's items and gold as event choice cards, under a band whose
   // dots show its rarity.
   const choices: EventChoice[] = [
-    // No title (2026-12-09): the card's "You get" box names the item in full, so a title only repeats it.
-    ...items.map((id) => ({
-      label: '',
-      result: '',
-      outcomes: [{ kind: 'item' as const, item: id }],
-      reward: { item: id },
-    })),
+    ...items.map(itemChoice),
     {
       label: '',
       result: '',

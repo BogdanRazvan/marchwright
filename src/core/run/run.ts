@@ -60,6 +60,7 @@ import { rollFightEvent, travelerSetup } from './fightEvents';
 import { craftItem, equipItem, fuseInventory, unequipItem } from './items';
 import { itemPool, playerUnitPool, rollInn, rollItemOffer, rollUnitOffer } from './offers';
 import { drawRunPool } from './pool';
+import { rollSmithy, smithyReforge, smithySplit } from './smithy';
 import {
   acquire,
   boardUnits,
@@ -136,6 +137,7 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   s.scouted = {};
   s.site = null;
   s.takenGates = [];
+  delete s.trophies;
   while (s.stats.healthLostByFloor.length < offset + a.map.floors + 1) s.stats.healthLostByFloor.push(0);
   s.phase = { kind: 'map' };
 }
@@ -203,6 +205,7 @@ const MANAGE_PHASES: ReadonlySet<Phase['kind']> = new Set([
   'rest',
   'inn',
   'treasure',
+  'smithy',
 ]);
 
 /** The single entry point for player decisions. Pure: returns a new state or an error. */
@@ -465,7 +468,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
     }
 
     case 'pickItem': {
-      if (ph.kind !== 'treasure') fail('No item to pick');
+      if (ph.kind !== 'treasure' && ph.kind !== 'spoils') fail('No item to pick');
       const id = ph.items[a.index];
       if (id === undefined) fail('No such item');
       s.inventory.push(id);
@@ -540,6 +543,24 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       return;
     }
 
+    // The smithy (spec 0161): buy, reforge, take apart, any number of things a visit.
+    case 'smithyBuy': {
+      if (ph.kind !== 'smithy') fail('Not at a smithy');
+      const offer = ph.offers[a.index];
+      if (!offer || offer.sold) fail('Not for sale');
+      if (s.gold < offer.price) fail('Not enough gold');
+      s.inventory.push(offer.id);
+      s.gold -= offer.price;
+      offer.sold = true;
+      return;
+    }
+    case 'smithyReforge':
+      smithyReforge(ctx, s, a.item);
+      return;
+    case 'smithySplit':
+      smithySplit(ctx, s, a.item);
+      return;
+
     case 'restChoose': {
       if (ph.kind !== 'rest') fail('Not resting');
       if (a.choice === 'heal') {
@@ -602,7 +623,13 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         startAct(ctx, s, ph.act + 1);
         return;
       }
-      if (ph.kind === 'pit' || ph.kind === 'inn' || ph.kind === 'treasure' || ph.kind === 'detour') {
+      if (
+        ph.kind === 'pit' ||
+        ph.kind === 'inn' ||
+        ph.kind === 'smithy' ||
+        ph.kind === 'treasure' ||
+        ph.kind === 'detour'
+      ) {
         s.phase = { kind: 'map' };
         return;
       }
@@ -808,6 +835,14 @@ function enterNode(ctx: GameCtx, s: Draft, id: NodeId): void {
         slot: { price: ctx.config.places.inn.slotPrice, sold: false },
       });
       return;
+    case 'smithy':
+      s.phase = mut<Phase>({
+        kind: 'smithy',
+        node: id,
+        offers: stream(s, 'offers', (r) => rollSmithy(ctx, s.act, r)),
+        reforges: ctx.config.places.smithy.reforges,
+      });
+      return;
     case 'detour':
       enterDetour(ctx, s, id);
       return;
@@ -881,11 +916,18 @@ function battleReward(
     return { gold: base + rc.lossGold + streak, item: null, ...(streak > 0 ? { lossStreak: streak } : {}) };
   }
   if (node.type === 'boss') return { gold: econ.bossGold[s.act] ?? 0, item: null };
-  // An elite win also gives one component, picked for you; a site's lord an item a tier better (spec 0071).
+  // An elite on the march leaves its spoils to pick one from (spec 0161), else one component picked for you;
+  // a site's lord gives an item a tier better (spec 0071).
   const lord = isLord(s, nodeId) ? currentAct(ctx, s).map.sites : undefined;
+  const choices = econ.eliteItemChoices;
+  const spoils =
+    elite && !lord && !context && choices > 1
+      ? stream(s, 'rewards', (r) => rollItemOffer(ctx, choices, r, econ.eliteItemTier))
+      : [];
+  const pick = spoils.length ? { spoils } : {};
   const item = lord
     ? lordItem(ctx, s, lord.lordTierBonus)
-    : elite
+    : elite && !spoils.length
       ? (stream(s, 'rewards', (r) => rollItemOffer(ctx, 1, r, econ.eliteItemTier))[0] ?? null)
       : null;
   // A harder fight an event promised (spec 0109) pays its extra on a win.
@@ -895,17 +937,19 @@ function battleReward(
       ? (stream(s, 'rewards', (r) => r.pick(itemPool(ctx, omen.itemTier ?? 1))) ?? null)
       : null;
   const gold = winGold(ctx, node) + (omen?.gold ?? 0);
-  if (omen && !item && extraItem) return { gold, item: extraItem };
+  // The promised item comes on top of whatever else this fight pays (spec 0161).
+  const found = item ?? extraItem;
+  const extras = { ...pick, ...(item && extraItem ? { promised: extraItem } : {}) };
   if (context === 'encounter')
-    return { gold: Math.round(gold * ctx.config.places.encounter.fightMult), item };
+    return { gold: Math.round(gold * ctx.config.places.encounter.fightMult), item: found };
   // The bounty's target beaten (spec 0059 step 4): its pay on top of the elite's own.
   if (s.bounty?.target === nodeId && !context) {
     const b = ctx.config.places.bounty;
     const pool = itemPool(ctx, b.itemTier);
     const extra = pool.length ? stream(s, 'rewards', (r) => r.pick(pool)) : null;
-    return { gold, item, bounty: { gold: b.gold, item: extra } };
+    return { gold, item: found, bounty: { gold: b.gold, item: extra }, ...extras };
   }
-  return { gold, item: item ?? battleFind(ctx, s, node, context) };
+  return { gold, item: found ?? battleFind(ctx, s, node, context), ...extras };
 }
 
 /** What a won plain battle on the march leaves: an item every `battleItemEvery` wins, else nothing. */
@@ -949,6 +993,7 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   if (prev) {
     s.gold += prev.reward.gold;
     if (prev.reward.item) s.inventory.push(prev.reward.item);
+    if (prev.reward.promised) s.inventory.push(prev.reward.promised);
     if (prev.reward.bounty) {
       s.gold += prev.reward.bounty.gold;
       if (prev.reward.bounty.item) s.inventory.push(prev.reward.bounty.item);
@@ -1016,7 +1061,8 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
         : { kind: 'actCleared', act: s.act };
       return;
     }
-    s.phase = { kind: 'map' };
+    const spoils = prev?.reward.spoils ?? [];
+    s.phase = spoils.length ? mut<Phase>({ kind: 'spoils', node: nodeId, items: spoils }) : { kind: 'map' };
     return;
   }
 

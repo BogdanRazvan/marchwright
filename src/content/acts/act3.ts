@@ -16,6 +16,8 @@ export const act3: ActDef = {
       elite: { weight: 9, minFloor: 5, maxFloor: 14 },
       minigame: { weight: 22, minFloor: 3, maxFloor: 14 },
       pit: { weight: 8, minFloor: 2, maxFloor: 14 },
+      // Spec 0161: a smithy, likeliest on the Gilded Road.
+      smithy: { weight: 3, minFloor: 3, maxFloor: 14 },
       rest: { weight: 5, minFloor: 5, maxFloor: 14 },
       encounter: { weight: 4, minFloor: 3, maxFloor: 14 },
       quest: { weight: 0, minFloor: 3, maxFloor: 14 },
@@ -82,7 +84,7 @@ export const act3: ActDef = {
       items: ['titan_heart'],
     },
   ],
-  // Spec 0109: one shared pool of 37 events.
+  // Spec 0109: one shared pool of events (41 with spec 0161).
   eventPool: [
     'wayside_shrine',
     'mercenary_camp',
@@ -121,6 +123,10 @@ export const act3: ActDef = {
     'ghost_regiment',
     'dojo',
     'mirror_pool',
+    'pawnbroker',
+    'ruined_armory',
+    'fallen_star',
+    'night_auction',
   ],
   scaling: {
     // Team value per floor in unit cost: carries on from act 2's last floor (61). Floor 15 is the boss.
@@ -132,6 +138,7 @@ export const act3: ActDef = {
     eliteBudgetMult: 1.35,
     eliteItems: 2,
     // 2026-12-24, spec 0153: the boss's stat multiplier went 0.88 to 2.99, and floors 1 to 14 rose by 0.3 to pay for the boss prize and the extra items (`npm run bosses`).
-    enemyStatMult: [1.69, 1.7, 1.71, 1.72, 1.75, 1.76, 1.77, 1.78, 1.79, 1.81, 1.82, 1.83, 1.84, 1.85, 2.99],
+    // 2026-12-25, spec 0161: the boss's 2.99 to 3.15 and floors 1 to 14 up 0.04, to pay for the extra items (`npm run bosses`).
+    enemyStatMult: [1.73, 1.74, 1.75, 1.76, 1.79, 1.8, 1.81, 1.82, 1.83, 1.85, 1.86, 1.87, 1.88, 1.89, 3.15],
   },
 };

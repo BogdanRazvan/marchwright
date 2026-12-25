@@ -138,9 +138,17 @@ describe('a site walked by the bot (spec 0071 AC-4, AC-5, AC-7, AC-13)', () => {
         if (ph.kind === 'battle' && ph.node === site.last && ph.won) {
           lordsWon++;
           expect(ctx.content.db.items[ph.reward.item!]!.tier).toBe(2);
+          // An item an event promised for this elite comes on top of his own (spec 0161).
+          expect(ctx.content.db.items[ph.reward.promised!]!.tier).toBe(3);
         }
         // The march's clocks don't move inside, nor does the act path.
         expect(s.path).toEqual(before.path);
+        const lordNext = ph.kind === 'prepare' && ph.node === site.last;
+        if (lordNext && !s.omens?.some((o) => o.kind === 'harder' && o.at === site.last))
+          s = {
+            ...s,
+            omens: [{ kind: 'harder', on: 'elite', budgetMult: 1, gold: 0, itemTier: 3, at: site.last }],
+          };
         s = botStep(ctx, s, log);
       }
       if (s.phase.kind === 'ended') continue;

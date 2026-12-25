@@ -15,8 +15,8 @@ export const lanes: LanesDef = {
     {
       id: 'gilded',
       name: 'The Gilded Road',
-      blurb: 'fighting pits line it',
-      kinds: ['pit'],
+      blurb: 'fighting pits and smithies line it',
+      kinds: ['pit', 'smithy'],
       // Tuned so each theme fills at least 35% of its lane's rolled places (spec 0060 AC-7).
       boost: 12,
     },
@@ -25,7 +25,8 @@ export const lanes: LanesDef = {
       name: 'The Warpath',
       blurb: 'hard fights and bounties',
       kinds: ['elite', 'bounty', 'siege'],
-      boost: 9,
+      // 9 before the smithies of spec 0161 took a share.
+      boost: 10,
     },
     {
       id: 'wilds',

@@ -6,6 +6,8 @@ import type { RunState } from './types';
 import { addMods } from '../scalar';
 import { teamTraits, unitValue } from '../units';
 import { type Draft, fail } from './draft';
+import { itemPool } from './offers';
+import { stream } from './stream';
 import type { Slot } from './types';
 
 /** Floor whose team size applies right now: the current node's floor, or the next floor on the map. */
@@ -149,6 +151,16 @@ function evolve(ctx: GameCtx, s: Draft, uids: readonly UnitUid[], into: UnitId):
   keeper.bonus = bonus;
   s.inventory.push(...items.slice(ctx.config.run.itemSlots));
   s.stats.unitsEvolved.push(into);
+  // A unit that reaches 3★ brings a trophy (spec 0161), up to a few an act.
+  const t = ctx.config.economy.trophy;
+  if (ctx.content.db.units[into]?.stars === t.stars && (s.trophies?.length ?? 0) < t.perAct) {
+    const pool = itemPool(ctx, t.tier);
+    if (pool.length) {
+      const id = stream(s, 'rewards', (r) => r.pick(pool));
+      s.inventory.push(id);
+      s.trophies = [...(s.trophies ?? []), id];
+    }
+  }
 }
 
 /** A unit still on the virtual slot goes to a free bench slot. */

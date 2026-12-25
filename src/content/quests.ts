@@ -84,4 +84,38 @@ export const quests: Record<string, QuestDef> = {
     needs: { units: 5 },
     rewards: [{ kind: 'randomUnit', cost: 2 }],
   },
+  // Spec 0161: errands paid in items.
+  fetch_ore: {
+    id: 'fetch_ore',
+    name: 'Fetch the smith’s ore',
+    text: 'A smith is out of iron, and the mine road is not safe. The pay is two pieces from the wall.',
+    acts: ['act1', 'act2', 'act3'],
+    minFloor: 3,
+    rewards: [
+      { kind: 'item', tier: 1 },
+      { kind: 'item', tier: 1 },
+    ],
+  },
+  guard_vault: {
+    id: 'guard_vault',
+    name: 'Guard the vault',
+    text: 'A counting house wants a shield at its door until the auditors have gone.',
+    acts: ['act1', 'act2', 'act3'],
+    minFloor: 4,
+    needs: { classOnBoard: { trait: 'vanguard', count: 2 } },
+    rewards: [
+      { kind: 'item', tier: 2 },
+      { kind: 'gold', amount: 4 },
+    ],
+  },
+  sunken_forge: {
+    id: 'sunken_forge',
+    name: 'Delve the sunken forge',
+    text: 'Under the lake there is a forge that never went out. Only a veteran would come back up with what lies on its anvil.',
+    acts: ['act2', 'act3'],
+    minFloor: 4,
+    needs: { starUnits: { stars: 2, count: 1 } },
+    cost: 8,
+    rewards: [{ kind: 'item', tier: 3 }],
+  },
 };

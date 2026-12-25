@@ -178,9 +178,9 @@ describe('content', () => {
         expect(item?.tier).toBe(2);
         pairs++;
       }
-    expect(pairs).toBe(21);
-    // Plus the 8 higher tier recipes of spec 0102.
-    expect(contentDb.recipes).toHaveLength(29);
+    // Spec 0161: 8 components, so 36 pairs, and 24 higher tier recipes.
+    expect(pairs).toBe(36);
+    expect(contentDb.recipes).toHaveLength(60);
   });
 
   it('has tier 3 and 4 items on Dota-like paths of two or three parts (spec 0102)', () => {
@@ -188,16 +188,38 @@ describe('content', () => {
     const higher = contentDb.recipes.filter((r) => tierOf(r.output) > 2);
     expect(higher.map((r) => r.output).sort()).toEqual([
       'briar_bastion',
+      'comet_orb',
+      'duskfang',
+      'earthshaker_maul',
+      'eclipse_mirror',
       'ember_heart',
+      'everbloom',
+      'first_kings_banner',
+      'gravecallers_horn',
+      'hydra_fang',
+      'kingsfall',
       'phoenix_plume',
+      'piercing_lance',
+      'plague_censer',
+      'reapers_cowl',
       'rimelight_lantern',
       'sanguine_scythe',
+      'shepherds_crook',
+      'skyfall_sceptre',
       'stormcaller_pike',
+      'sun_mirror',
       'tempest_crown',
+      'war_drum',
       'worldroot_aegis',
     ]);
-    expect(higher.filter((r) => tierOf(r.output) === 4)).toHaveLength(3);
-    expect(higher.filter((r) => r.inputs.length === 3)).toHaveLength(3);
+    expect(higher.filter((r) => tierOf(r.output) === 4)).toHaveLength(9);
+    // Every item but the relics is in a recipe or is a component.
+    for (const it of Object.values(ctx.content.db.items))
+      if (!it.relic && it.tier > 1)
+        expect(
+          contentDb.recipes.filter((r) => r.output === it.id),
+          it.id,
+        ).toHaveLength(1);
     // A three-part recipe is found whatever the order of its parts, and never as a pair.
     expect(ctx.content.recipeByKey.get(recipeKey(['heartstone', 'iron_plate', 'thorn_gauntlet']))).toBe(
       'briar_bastion',
@@ -227,7 +249,7 @@ describe('content', () => {
     const tree = buildTree(ctx.content, 'giantslayer');
     expect(tree.from?.map((t) => t.item)).toEqual(['whetstone', 'whetstone']);
     const into = intoTree(ctx.content, 'whetstone');
-    expect(into.map((x) => x.output).sort()).toHaveLength(7);
+    expect(into.map((x) => x.output).sort()).toHaveLength(11);
 
     // A hypothetical tier 3 recipe works through the same machinery.
     const t3db = {
@@ -247,9 +269,11 @@ describe('content', () => {
     };
     const ix = buildContentIndex(t3db, config);
     expect(buildTree(ix, 'godslayer').from?.[0]?.from?.[0]?.item).toBe('whetstone');
-    expect(intoTree(ix, 'whetstone').find((x) => x.output === 'giantslayer')?.then[0]?.output).toBe(
-      'godslayer',
-    );
+    expect(
+      intoTree(ix, 'whetstone')
+        .find((x) => x.output === 'giantslayer')
+        ?.then.map((x) => x.output),
+    ).toContain('godslayer');
   });
 
   it('rejects broken content with every problem listed', () => {

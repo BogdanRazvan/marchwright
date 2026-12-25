@@ -492,6 +492,16 @@ const nodeGlyphArt: Partial<Record<NodeType, (c: string) => string>> = {
     shape('path', 'd="M20 38Q16 26 28 24Q32 14 44 18Q54 10 62 20Q72 20 70 38Z"', palette.parchment, 2) +
     line('M36 46V80', darken(c, 0.35), 3) +
     line('M54 46V80', darken(c, 0.35), 3),
+  // An anvil on its foot with a hammer laid across it (spec 0161).
+  smithy: (c) =>
+    shape(
+      'path',
+      'd="M8 44H28V40H90V48Q74 50 68 62V74H78L84 90H28L34 74H44V64Q40 56 30 56Q14 56 8 44Z"',
+      lighten(c, 0.15),
+      2,
+    ) +
+    inkedLine('M14 24H52', darken(palette.goldDeep, 0.2), 6) +
+    shape('rect', 'x="46" y="10" width="28" height="22" rx="3"', darken(c, 0.35), 2),
   // An open chest spilling coins with a crown on top: the prize at the end of a risky detour (spec 0060).
   hoard: (c) =>
     shape('path', 'd="M10 58C10 40 90 40 90 58Z"', darken(c, 0.25), 2) +

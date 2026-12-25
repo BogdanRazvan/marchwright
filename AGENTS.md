@@ -28,7 +28,7 @@ npm run factions                 # each faction tier as team power, against its 
 npm run stars                    # each evolution's step over its base, and same star spread
 npm run comps                    # teams by number of tanks: stacking tanks must not pay
 npm run power                    # each unit's power in mixed teams against its cost peers
-npm run items                    # each item by holder role, against its tier: within ±0.15, tiers in order
+npm run items -- --seeds 4 --matches 5000  # each item by holder role: within ±0.15 of its tier, tiers in order
 npm run battle -- --seed 3       # one headless battle
 npm run bosses                   # act bosses per skill: the bot wins 70, 60 and 50% (acts 1 to 3), each boss within 8
 npm run pit -- --runs 500        # Fighting Pit: greedy drafter against the opponent, 45 to 55%
@@ -128,6 +128,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   (`burn`, `poison` and `bleed` alike). `tests/skillText.test.ts` fails on any other wording.
 - An act has exactly three bosses (spec 0153): units with five `bossSkills` and `hiddenSkills(id)` as their skill, drawn at `scale: 2`. No
   text outside the fight names a boss's skills. The boss floor is the last entry of the act's `enemyStatMult`; tune with `npm run bosses`.
+- Every pair of components makes one tier 2 item (spec 0161): a new component needs a recipe with each other one. Item effects are shares
+  of a stat, never flat damage, and relics are never rolled, reforged or taken apart.
 - Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,
   spec 0078) and the `misses` in `docs/playtest/match-model.json`. After a balance change, run
   `npm run match-model`: the even-match bank only keeps matches measured on the current balance.

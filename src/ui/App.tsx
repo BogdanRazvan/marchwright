@@ -1,4 +1,5 @@
 import { InnScreen } from './screens/InnScreen';
+import { SmithyScreen } from './screens/SmithyScreen';
 import { PitChooseScreen } from './screens/PitScreen';
 import { useEffect, type ReactNode } from 'react';
 import { audio, music, type TrackId } from '../audio';
@@ -25,6 +26,7 @@ import {
   PrepareScreen,
   RestScreen,
   SummaryScreen,
+  SpoilsScreen,
   TreasureScreen,
 } from './screens/Screens';
 import { Library } from './screens/Library';
@@ -85,6 +87,10 @@ function PhaseScreen() {
       return overMap(<RestScreen />);
     case 'inn':
       return overMap(<InnScreen />);
+    case 'smithy':
+      return overMap(<SmithyScreen />);
+    case 'spoils':
+      return overMap(<SpoilsScreen />);
     case 'treasure':
       return overMap(<TreasureScreen />);
     case 'actCleared':

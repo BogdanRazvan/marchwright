@@ -299,6 +299,10 @@ export interface BattleReward {
   readonly traveler?: number;
   /** Gold for losing again right after a loss (spec 0098), included in `gold`. */
   readonly lossStreak?: number;
+  /** An elite's spoils (spec 0161): take one of these after the fight. */
+  readonly spoils?: readonly ItemId[];
+  /** An item an event promised (spec 0109), when the fight already pays one in `item`. */
+  readonly promised?: ItemId;
 }
 
 /** A lost fight's health cost and how it adds up, for the result screen (spec 0059 step 1). */
@@ -458,6 +462,16 @@ export type Phase =
       readonly offers: readonly Offer[];
       readonly slot: { readonly price: number; readonly sold: boolean };
     }
+  /** A smithy (spec 0161): items for sale, reforges left, and the smith's last piece of work. */
+  | {
+      readonly kind: 'smithy';
+      readonly node: NodeId;
+      readonly offers: readonly Offer[];
+      readonly reforges: number;
+      readonly worked?: { readonly from: ItemId; readonly into: readonly ItemId[] };
+    }
+  /** An elite's spoils (spec 0161): take one of these items. */
+  | { readonly kind: 'spoils'; readonly node: NodeId; readonly items: readonly ItemId[] }
   /** A detour's event (spec 0096): already applied, shown until you go on. */
   | {
       readonly kind: 'detour';
@@ -556,6 +570,8 @@ export interface RunState {
   readonly lastFightEvent?: FightEventKind;
   /** Losses in a row on the march's own fights (spec 0098); a win clears it. Absent means none. */
   readonly lossStreak?: number;
+  /** Items 3★ units brought this act (spec 0161), at most `economy.trophy.perAct`. Absent means none. */
+  readonly trophies?: readonly ItemId[];
   /** Won battles on the march since the last one that left an item (`battleItemEvery`). Absent means none. */
   readonly dryWins?: number;
   /**
@@ -614,6 +630,7 @@ export type PlayerAction =
   | { readonly type: 'recruitBuy'; readonly index: number }
   | { readonly type: 'recruitReroll' }
   | { readonly type: 'recruitLock' }
+  /** Take one of a chest's items, or of an elite's spoils (spec 0161). */
   | { readonly type: 'pickItem'; readonly index: number }
   /** Spec 0106: take the treasure chest's gold pile instead of an item. */
   | { readonly type: 'takeTreasureGold' }
@@ -633,6 +650,10 @@ export type PlayerAction =
   | { readonly type: 'innEat'; readonly meals: number }
   | { readonly type: 'innBuy'; readonly index: number }
   | { readonly type: 'innSlot' }
+  /** Spec 0161: buy one of the smithy's items, reforge an item you own, or take a made one apart. */
+  | { readonly type: 'smithyBuy'; readonly index: number }
+  | { readonly type: 'smithyReforge'; readonly item: ItemRef }
+  | { readonly type: 'smithySplit'; readonly item: ItemRef }
   /**
    * `uid`: the unit a place choice is made with (spec 0059); `uids` when it is made with several (a band's
    * team duel, spec 0087).

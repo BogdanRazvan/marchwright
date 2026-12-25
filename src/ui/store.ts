@@ -251,13 +251,24 @@ export const useGame = create<GameStore>((set, get) => ({
     if (hurt) get().showToast(`${name(hurt.def)} is wounded`);
     // What the beaten enemy left: a traveler's purse, an item (an elite, or every second battle), or both.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle') {
-      const { traveler, item } = run.phase.reward;
+      const { traveler, item, promised } = run.phase.reward;
       const spoils = spoilsText(
-        { ...(traveler ? { traveler } : {}), item: r.state.phase.kind === 'map' ? item : null },
+        {
+          ...(traveler ? { traveler } : {}),
+          ...(promised ? { promised } : {}),
+          item: r.state.phase.kind === 'map' || r.state.phase.kind === 'spoils' ? item : null,
+        },
         (id) => ctx.content.db.items[id]?.name ?? id,
       );
       if (spoils) get().showToast(spoils);
     }
+    // A unit that reached 3★ brought a trophy (spec 0161).
+    const trophies = r.state.trophies ?? [];
+    const trophy = r.state.act === run.act && trophies[run.trophies?.length ?? 0];
+    if (trophy)
+      get().showToast(
+        `A 3★ unit joins the ranks, with a trophy: ${ctx.content.db.items[trophy]?.name ?? trophy}`,
+      );
     // Spec 0098: a second loss in a row pays a little more.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.lossStreak)
       get().showToast(`Loss streak: +${run.phase.reward.lossStreak} gold`);

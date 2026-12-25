@@ -192,6 +192,10 @@ export interface GameConfig {
     readonly eliteGold: number;
     /** The tier of the item an elite win gives; a site's lord gives `lordTierBonus` more (spec 0071). */
     readonly eliteItemTier: number;
+    /** Items to pick one from after an elite on the march (spec 0161); 1 or less: one is picked for you. */
+    readonly eliteItemChoices: number;
+    /** Each time a unit reaches `stars` it brings an item of `tier`, at most `perAct` an act (spec 0161). */
+    readonly trophy: { readonly stars: number; readonly tier: number; readonly perAct: number };
     /** On the march, every this many won plain battles one also gives an item of `battleItemTier`; 0: never. */
     readonly battleItemEvery: number;
     readonly battleItemTier: number;
@@ -272,6 +276,15 @@ export interface GameConfig {
       readonly itemPrice: number;
       /** Gold price of the one board slot each inn sells. */
       readonly slotPrice: number;
+    };
+    /** Spec 0161: the smithy. Index = item tier - 1 in every list. */
+    readonly smithy: {
+      /** How many items of each tier it sells, by act (the last row for later acts). */
+      readonly stock: readonly (readonly number[])[];
+      readonly prices: readonly number[];
+      readonly reforgePrices: readonly number[];
+      /** Reforges a visit. */
+      readonly reforges: number;
     };
     /** Spec 0106: a treasure chest rolls a rarity, then offers items of that rarity or a gold pile. */
     readonly treasure: {

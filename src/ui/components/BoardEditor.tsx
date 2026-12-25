@@ -491,7 +491,7 @@ export function BoardEditor({
             ? 'Glowing units hold an item this fuses with.'
             : 'Click a unit to equip, or another item to combine.'
           : run.inventory.length === 0
-            ? 'No loose items. Components come from battles, the inn and treasure.'
+            ? 'No loose items. Items come from battles, smithies, inns and treasure.'
             : 'Drag an item onto a unit, or click it, then a unit.'}
       </div>
     </div>

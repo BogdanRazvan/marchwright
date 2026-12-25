@@ -184,8 +184,16 @@ every file is listed. Optionally add it to an act's `enemyPool`/`elitePool`, and
 Add a `combined(id, name, [inputA, inputB], description, { stats, triggers })` entry in
 `src/content/items.ts`. The recipe is derived from its inputs, and the stats are both inputs' stats
 plus any extras. A higher-tier item is the same thing with tier-2 inputs. The validator requires
-`tier = max(input tiers) + 1`, and every screen walks the recipe graph without a tier cap. Art goes
-in `src/assets/items/<id>.svg`.
+`tier = max(input tiers) + 1`, and every screen walks the recipe graph without a tier cap. Every pair
+of the 8 components must make an item, so a new component needs one recipe with each of the others.
+Draw it in `src/art/itemArt.ts` and run `npm run item-art`. Then run `npm run items -- --seeds 4
+--matches 5000`: each item should sit within ±0.15 of its tier's mean.
+
+### Where items come from
+
+Treasure, inns, the smithy (it sells items, reforges one into another of its tier, and takes one
+apart), a pick of three after an elite, every second won battle, a 3★ unit's trophy, bosses, sites,
+events, quests and detours. Their numbers are in `src/content/config.ts` (`economy`, `places`).
 
 ### Adding an event
 
@@ -204,7 +212,7 @@ stat curves) and append it to `acts` in `src/content/index.ts`.
 
 `npm run sim -- --runs 500` plays full runs with a deliberately naive bot. It takes duplicates, then
 the highest tier; fields its strongest units with melee in front; fuses items greedily; and prefers
-treasure, then battle, event and pit nodes (rest when hurt), over elites. The report shows win
+treasure, inns, battles and smithies, then event and pit nodes (rest when hurt), over elites. The report shows win
 rate, where runs ended, lives lost per floor, and pick and win rates per unit and item. Act 1 is tuned so
 this bot clears it in roughly 25 to 32% of runs, and about half of those also win act 2 (see
 `docs/PLAN.md` for the latest numbers).

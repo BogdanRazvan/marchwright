@@ -4,6 +4,13 @@ import { battle, ctx, eventsOf, setup, uidOf } from './helpers';
 
 /** Spec 0134: a shield landing on a unit that still has one adds only half. */
 describe('shields on shields', () => {
+  /** The oath's own shares, for the bearer and for the ally next to him. */
+  const [mine, theirs] = contentDb.items.guardians_oath!.triggers![0]!.steps.map((st) => {
+    const e = st.effects[0]!;
+    if (e.type !== 'shield' || !('pct' in e.amount)) throw new Error('not a shield');
+    return Number(e.amount.pct.value) / 100;
+  }) as [number, number];
+
   it('adds half while the first one holds', () => {
     const r = battle(
       [
@@ -15,9 +22,9 @@ describe('shields on shields', () => {
     const on = eventsOf(r, 'shield').filter((s) => s.tick === 0 && s.target === uidOf(r, 't_striker'));
     expect(on).toHaveLength(2);
     const hp = (id: string) => eventsOf(r, 'unitSpawned').find((e) => e.uid === uidOf(r, id))!.maxHp;
-    const own = Math.round(hp('t_striker') * 0.17);
+    const own = Math.round(hp('t_striker') * mine);
     const other = Math.round(
-      eventsOf(r, 'unitSpawned').find((e) => e.def === 't_dummy' && e.team === 'player')!.maxHp * 0.09,
+      eventsOf(r, 'unitSpawned').find((e) => e.def === 't_dummy' && e.team === 'player')!.maxHp * theirs,
     );
     expect(on[0]!.amount).toBe(own);
     expect(on[1]!.amount).toBe(Math.round(other * ctx.config.battle.shieldOnShieldMult));

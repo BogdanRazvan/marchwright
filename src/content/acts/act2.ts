@@ -17,6 +17,8 @@ export const act2: ActDef = {
       elite: { weight: 9, minFloor: 5, maxFloor: 14 },
       minigame: { weight: 22, minFloor: 3, maxFloor: 14 },
       pit: { weight: 8, minFloor: 2, maxFloor: 14 },
+      // Spec 0161: a smithy, likeliest on the Gilded Road.
+      smithy: { weight: 3, minFloor: 3, maxFloor: 14 },
       rest: { weight: 5, minFloor: 5, maxFloor: 14 },
       encounter: { weight: 4, minFloor: 3, maxFloor: 14 },
       // Spec 0060: quests open quest branches only; the window bounds where a branch may start one.
@@ -94,7 +96,7 @@ export const act2: ActDef = {
       relic: 'broken_oath',
     },
   ],
-  // Spec 0109: one shared pool of 37 events.
+  // Spec 0109: one shared pool of events (41 with spec 0161).
   eventPool: [
     'wayside_shrine',
     'mercenary_camp',
@@ -133,6 +135,10 @@ export const act2: ActDef = {
     'ghost_regiment',
     'dojo',
     'mirror_pool',
+    'pawnbroker',
+    'ruined_armory',
+    'fallen_star',
+    'night_auction',
   ],
   scaling: {
     // Team value per floor in unit cost (recruit points); evolved units count at their cost. Floor 15 is the boss.
@@ -150,6 +156,7 @@ export const act2: ActDef = {
     eliteBudgetMult: 1.35,
     eliteItems: 2,
     // 2026-12-24, spec 0153: the boss's stat multiplier went 0.88 to 1.98, and floors 1 to 14 rose by 0.49 to pay for the boss prize and the extra items (`npm run bosses`).
-    enemyStatMult: [1.61, 1.62, 1.64, 1.65, 1.66, 1.69, 1.7, 1.71, 1.73, 1.74, 1.75, 1.78, 1.79, 1.8, 1.98],
+    // 2026-12-25, spec 0161: the boss's 1.98 to 2, and floors 1 to 14 down 0.02 (`npm run bosses`).
+    enemyStatMult: [1.59, 1.6, 1.62, 1.63, 1.64, 1.67, 1.68, 1.69, 1.71, 1.72, 1.73, 1.76, 1.77, 1.78, 2],
   },
 };

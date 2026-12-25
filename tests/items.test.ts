@@ -8,6 +8,17 @@ const firstCastTick = (r: ReturnType<typeof battle>, uid: number): number =>
 const stats = (def: string, items: string[], team: string[] = [def]) =>
   previewStats(ctx.content, ctx.config, def, items, {}, teamTraits(ctx.content, team))!;
 
+/** An item's own number, so a tuning change needs no edit here. */
+function amountOf(item: string, trigger = 0, step = 0, effect = 0): number {
+  const e = ctx.content.db.items[item]?.triggers?.[trigger]?.steps[step]?.effects[effect];
+  const n =
+    e && 'amount' in e && typeof e.amount === 'object' && 'pct' in e.amount
+      ? Number(e.amount.pct?.value)
+      : Number.NaN;
+  if (Number.isNaN(n)) throw new Error(`${item} has no such number`);
+  return n;
+}
+
 describe('item effects', () => {
   it('Giantslayer: bonus damage from target max HP', () => {
     const r = battle([setup('t_striker', 2, 3, { items: ['giantslayer'] })], [setup('t_dummy', 2, 2)]);
@@ -61,8 +72,9 @@ describe('item effects', () => {
   it('Bulwark Plate: flat reduction on every hit', () => {
     const r = battle([setup('t_dummy', 2, 3, { items: ['bulwark_plate'] })], [setup('t_striker', 2, 2)]);
     const hit = eventsOf(r, 'damage').find((d) => d.cause === 'attack' && d.target === uidOf(r, 't_dummy'));
-    // 50 / tempo * 100/140, minus 14 flat
-    expect(hit?.amount).toBe(Math.round(((50 / ctx.config.battle.attackTempo) * 100) / 140 - 14));
+    const plate = ctx.content.db.items.bulwark_plate!.stats.flat!.damageReductionFlat!;
+    // 50 / tempo * 100/140, minus the plate's flat cut
+    expect(hit?.amount).toBe(Math.round(((50 / ctx.config.battle.attackTempo) * 100) / 140 - plate));
   });
 
   it("Guardian's Oath: shield on self and a smaller one on adjacent allies", () => {
@@ -76,8 +88,12 @@ describe('item effects', () => {
     );
     const shields = eventsOf(r, 'shield').filter((s) => s.tick === 0);
     const maxHp = stats('t_striker', ['guardians_oath']).maxHp;
-    expect(shields.find((s) => s.target === uidOf(r, 't_striker'))?.amount).toBe(Math.round(maxHp * 0.17));
-    expect(shields.find((s) => s.target === uidOf(r, 't_dummy'))?.amount).toBe(Math.round(maxHp * 0.09));
+    expect(shields.find((s) => s.target === uidOf(r, 't_striker'))?.amount).toBe(
+      Math.round((maxHp * amountOf('guardians_oath')) / 100),
+    );
+    expect(shields.find((s) => s.target === uidOf(r, 't_dummy'))?.amount).toBe(
+      Math.round((maxHp * amountOf('guardians_oath', 0, 1)) / 100),
+    );
     expect(shields.find((s) => s.target === uidOf(r, 't_archer'))).toBeUndefined();
   });
 
@@ -102,7 +118,10 @@ describe('item effects', () => {
     const { maxHp } = stats('t_caster', ['runed_aegis']);
     expect(
       eventsOf(r, 'shield').some(
-        (s) => s.target === me && s.tick === cast && s.amount === Math.round(maxHp * 0.11),
+        (s) =>
+          s.target === me &&
+          s.tick === cast &&
+          s.amount === Math.round((maxHp * amountOf('runed_aegis')) / 100),
       ),
     ).toBe(true);
   });
@@ -133,7 +152,9 @@ describe('item effects', () => {
     ).toHaveLength(1);
     expect(
       eventsOf(r, 'heal').some(
-        (h) => h.target === me && h.amount >= stats('t_striker', ['second_wind']).maxHp * 0.2,
+        (h) =>
+          h.target === me &&
+          h.amount >= stats('t_striker', ['second_wind']).maxHp * (amountOf('second_wind') / 100 - 0.02),
       ),
     ).toBe(true);
   });
@@ -188,7 +209,9 @@ describe('item effects', () => {
   });
 
   it("Archmage's Orb: much more mana, so the skill comes sooner (spec 0103)", () => {
-    expect(stats('t_caster', ['archmages_orb']).manaGainMult).toBeCloseTo(1.5);
+    expect(stats('t_caster', ['archmages_orb']).manaGainMult).toBeCloseTo(
+      1 + ctx.content.db.items.archmages_orb!.stats.pct!.manaGainMult! / 100,
+    );
     const plain = battle([setup('t_zapper', 2, 3)], [setup('t_dummy', 2, 2)]);
     const orb = battle([setup('t_zapper', 2, 3, { items: ['archmages_orb'] })], [setup('t_dummy', 2, 2)]);
     expect(firstCastTick(orb, uidOf(orb, 't_zapper'))).toBeLessThan(
@@ -212,7 +235,7 @@ describe('item effects', () => {
     const me = uidOf(r, 't_caster');
     const cast = firstCastTick(r, me);
     const after = eventsOf(r, 'mana').filter((m) => m.uid === me && m.tick === cast);
-    expect(after.at(-1)?.mana).toBe(15); // 30% of 50
+    expect(after.at(-1)?.mana).toBe(amountOf('wellspring') / 2); // of 50 max mana
   });
 
   it('components are plain stats', () => {
@@ -223,6 +246,8 @@ describe('item effects', () => {
     expect(stats('t_striker', ['quickfeather']).attackSpeed).toBeCloseTo(base.attackSpeed * 1.12);
     expect(stats('t_striker', ['focus_shard']).manaGainMult).toBeCloseTo(1.15);
     expect(stats('t_striker', ['mana_vial']).startingMana).toBe(15);
+    expect(stats('t_striker', ['hawk_lens']).critChance).toBeCloseTo(base.critChance + 0.15);
+    expect(stats('t_striker', ['ward_charm']).magicResist).toBe(base.magicResist + 20);
   });
 });
 

@@ -197,6 +197,7 @@ export const LEGEND_ORDER = [
   'battle',
   'elite',
   'inn',
+  'smithy',
   'siege',
   'bounty',
   'encounter',
@@ -222,6 +223,7 @@ export const nodeLabel: Record<string, string> = {
   treasure: 'Treasure',
   boss: 'Boss',
   inn: 'Inn',
+  smithy: 'Smithy',
   quest: 'Quest',
   prisoner: 'Prisoner',
   encounter: 'Encounter',
@@ -281,8 +283,7 @@ export function scoutLine(type: string, config: GameConfig): string {
   const tier = config.places.siege.itemTier;
   const lines: Record<string, string> = {
     battle: 'Soldiers on the road. Beat them for their gold; recruits are for hire before the fight.',
-    elite:
-      'Veterans, well armed. A hard fight, rich spoils: gold and a component. Recruits for hire before it.',
+    elite: `Veterans, well armed. A hard fight, rich spoils: gold and our pick of ${config.economy.eliteItemChoices} components. Recruits for hire before it.`,
     boss:
       config.run.loss.boss === 'endRun'
         ? 'Their warlord. Win and the act is ours; lose and the run ends here.'
@@ -292,6 +293,7 @@ export function scoutLine(type: string, config: GameConfig): string {
     rest: 'Shelter. We can heal, or train the line.',
     treasure: `An unguarded chest: common, rare, unique or legendary, the better the rarer. We take one of its ${config.places.treasure.choices} items of that rarity, or its gold.`,
     inn: `An inn. Hot meals for ${config.places.inn.meal.price} gold, as many as we like; two hands for hire, a peddler, and room for one more on the field.`,
+    smithy: `A smithy. Items for sale, and the smith will reforge ${config.places.smithy.reforges} of ours into others of their kind, or take a made one apart.`,
     quest: 'An errand for one of ours. They’ll meet us at the camp ahead, changed.',
     prisoner: 'A caged fighter. Open the cage and gain a new recruit.',
     encounter: 'A band on the road. Duel, bribe, fight, or win one of them over.',
@@ -316,6 +318,7 @@ export const placeGains: Record<string, readonly string[]> = {
   rest: ['Heal or upgrade'],
   treasure: ['Item', 'Gold'],
   inn: ['Health', 'Units', 'Items', 'Board slot'],
+  smithy: ['Items', 'Reforged items'],
   quest: ['Changed unit'],
   prisoner: ['Unit'],
   encounter: ['Unit or gold'],
@@ -336,6 +339,7 @@ export function placeRisks(type: string, config: GameConfig): readonly string[] 
     pit: ['Your bet'],
     event: ['Maybe health or gold'],
     inn: ['Gold'],
+    smithy: ['Gold'],
     quest: ['A unit, for a while'],
     prisoner: ['Gold or a fight'],
     encounter: ['Maybe health'],

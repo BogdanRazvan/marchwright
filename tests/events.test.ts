@@ -45,9 +45,9 @@ function card(s: RunState, head: string): number {
 }
 
 describe('the event pool (spec 0109)', () => {
-  it('offers 37 events, each with 2 to 4 cards', () => {
+  it('offers 41 events, each with 2 to 4 cards', () => {
     for (const act of ctx.content.db.acts) {
-      expect(act.eventPool.length).toBeGreaterThanOrEqual(37);
+      expect(act.eventPool.length).toBeGreaterThanOrEqual(41);
       for (const id of act.eventPool) {
         const ev = ctx.content.db.events[id]!;
         const rolled =

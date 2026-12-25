@@ -63,6 +63,7 @@ export const nodeColors: Record<string, string> = {
   treasure: '#e0c25a',
   boss: '#d0643a',
   inn: '#b5894f', // spec 0099: a tankard by the hearth
+  smithy: '#7f8791', // spec 0161: an anvil
   // Spec 0059 step 3.
   quest: '#c9a36a', // a scroll of errands
   prisoner: '#8a8f99', // a cell door
@@ -85,6 +86,7 @@ export const markColors: Record<string, string> = {
   rest: '#39804a',
   treasure: '#a8760f',
   inn: '#8f5a22',
+  smithy: '#4a525c',
   minigame: '#217568',
   detour: '#5f6f38',
   boss: '#8a1d1d',

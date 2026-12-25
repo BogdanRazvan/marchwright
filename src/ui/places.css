@@ -1698,3 +1698,97 @@
 .army-none {
   margin: 8px 0 18px;
 }
+
+/* ---- The smithy (spec 0161): two places to drop an item, what the smith just made, and your items ---- */
+.smith-work {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 24px 28px;
+}
+.smith-zones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.smith-zone {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 190px;
+  padding: 16px;
+  color: var(--pm-ink);
+  text-align: center;
+  border: 2px dashed var(--pm-edge);
+  border-radius: 10px;
+  background: transparent;
+  cursor: default;
+  transition:
+    transform var(--t-fast) var(--ease-out),
+    background var(--t-fast);
+}
+.smith-zone.ready {
+  border: 2px solid var(--pm-ink);
+  background: var(--pm-paper-hi);
+  cursor: pointer;
+}
+.smith-zone.over {
+  transform: translateY(-2px);
+  background: #fff;
+}
+.smith-tool {
+  width: 110px;
+  fill: var(--pm-ink);
+}
+.smith-zone-name {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+}
+.smith-zone-note {
+  max-width: 28ch;
+  font-size: 17px;
+}
+.smith-zone-note.why {
+  font-weight: 700;
+  color: var(--pm-red);
+}
+.smith-last {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  font-size: 18px;
+}
+.smith-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.smith-items li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: 78px;
+}
+.smith-holder {
+  font-size: 14px;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--dust);
+}
+/* A long item list must not stretch the wall's rows or the leave button. */
+.smith-dialog .inn-side {
+  display: flex;
+  flex-direction: column;
+}
+.smith-dialog .inn-leave {
+  flex: none;
+  align-self: flex-end;
+  margin-top: auto;
+}

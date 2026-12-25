@@ -75,6 +75,8 @@ const PHASES = new Set([
   'rest',
   'inn',
   'treasure',
+  'smithy',
+  'spoils',
   'detour',
   'siege',
   'siegePrize',
@@ -263,6 +265,28 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     if (typeof t.rarity !== 'number' || typeof t.gold !== 'number' || !Array.isArray(t.items))
       return 'treasure';
   }
+  // Spec 0161: a smithy's offers, an elite's spoils, the trophies of this act.
+  const isItem = (i: unknown): boolean => typeof i === 'string' && !!ctx.content.db.items[i];
+  if (isObj(v.phase) && v.phase.kind === 'smithy') {
+    const t = v.phase;
+    if (
+      !Array.isArray(t.offers) ||
+      t.offers.some((o) => !isObj(o) || !isItem(o.id) || typeof o.price !== 'number')
+    )
+      return 'smithy';
+    if (typeof t.reforges !== 'number') return 'smithy reforges';
+    if (t.worked !== undefined) {
+      const w = t.worked;
+      if (!isObj(w) || !isItem(w.from) || !Array.isArray(w.into) || !w.into.every(isItem))
+        return 'smithy work';
+    }
+  }
+  if (isObj(v.phase) && v.phase.kind === 'spoils') {
+    const items = v.phase.items;
+    if (!Array.isArray(items) || !items.length || !items.every(isItem)) return 'spoils';
+  }
+  if (v.trophies !== undefined && (!Array.isArray(v.trophies) || !v.trophies.every(isItem)))
+    return 'trophies';
   if (isObj(v.phase) && (v.phase.kind === 'siegePrize' || v.phase.kind === 'bossPrize')) {
     const cards = v.phase.cards;
     if (typeof v.phase.gold !== 'number' || !Array.isArray(cards) || !cards.length) return 'prize';
@@ -307,7 +331,13 @@ function checkRun(ctx: GameCtx, v: unknown): string | null {
     if (row.offers.some((o) => !isObj(o) || typeof o.id !== 'string' || !ctx.content.db.units[o.id]))
       return 'recruit offers';
   }
-  if (v.phase.kind === 'battle' && !isObj(v.phase.reward)) return 'battle reward';
+  if (v.phase.kind === 'battle') {
+    const r = v.phase.reward;
+    if (!isObj(r)) return 'battle reward';
+    if (r.spoils !== undefined && (!Array.isArray(r.spoils) || !r.spoils.every(isItem)))
+      return 'battle spoils';
+    if (r.promised !== undefined && !isItem(r.promised)) return 'battle promise';
+  }
   if (v.phase.kind === 'battle' && v.phase.loss !== null && !isObj(v.phase.loss)) return 'battle loss';
   return null;
 }

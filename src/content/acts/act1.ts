@@ -16,6 +16,8 @@ export const act1: ActDef = {
       elite: { weight: 9, minFloor: 5, maxFloor: 14 },
       minigame: { weight: 22, minFloor: 3, maxFloor: 14 },
       pit: { weight: 8, minFloor: 2, maxFloor: 14 },
+      // Spec 0161: a smithy, likeliest on the Gilded Road.
+      smithy: { weight: 3, minFloor: 3, maxFloor: 14 },
       rest: { weight: 5, minFloor: 5, maxFloor: 14 },
       encounter: { weight: 4, minFloor: 3, maxFloor: 14 },
       // Spec 0060: quests open quest branches only; the window bounds where a branch may start one.
@@ -91,7 +93,7 @@ export const act1: ActDef = {
       relic: 'masterless_edge',
     },
   ],
-  // Spec 0109: one shared pool of 37 events.
+  // Spec 0109: one shared pool of events (41 with spec 0161).
   eventPool: [
     'wayside_shrine',
     'mercenary_camp',
@@ -130,6 +132,10 @@ export const act1: ActDef = {
     'ghost_regiment',
     'dojo',
     'mirror_pool',
+    'pawnbroker',
+    'ruined_armory',
+    'fallen_star',
+    'night_auction',
   ],
   scaling: {
     // Team value per floor in unit cost (recruit points); evolved units count at their cost. Floor 15 is the boss.

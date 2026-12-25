@@ -13,6 +13,9 @@ describe('the message after a won fight (spec 0153, AC-19)', () => {
   it('shows either one alone, and nothing when there is nothing', () => {
     expect(spoilsText({ traveler: 6, item: null }, name)).toBe('You beat the traveler: +6 gold');
     expect(spoilsText({ item: 'whetstone' }, name)).toBe('The enemy left an item: Whetstone');
+    expect(spoilsText({ item: 'whetstone', promised: 'whetstone' }, name)).toContain(
+      'As promised: Whetstone',
+    );
     expect(spoilsText({ item: null }, name)).toBeNull();
   });
 });

@@ -10,6 +10,7 @@ import {
   choices,
   benchUnits,
   boardUnits,
+  recipeFor,
   bribePrice,
   duelSide,
   canAcquire,
@@ -49,6 +50,7 @@ import {
   type OwnedUnit,
   type PlayerAction,
   type RunState,
+  type ItemId,
   type UnitId,
 } from '../core';
 
@@ -251,11 +253,22 @@ export function equipGreedy(ctx: GameCtx, s: RunState): RunState {
   return st;
 }
 
+/** The item that combines with one the warband holds (a random pick of the player's would too), else the first. */
+function bestItem(ctx: GameCtx, s: RunState, ids: readonly ItemId[]): number {
+  const held = [...s.inventory, ...boardUnits(s).flatMap((u) => u.items)];
+  return Math.max(
+    0,
+    ids.findIndex((id) => held.some((h) => recipeFor(ctx.content, h, id) !== undefined)),
+  );
+}
+
 /** Kinds the bot heads for first; every kind is listed (spec 0059), those not built yet never appear. */
 const NODE_PREF: readonly NodeType[] = [
   'treasure',
   'inn',
   'battle',
+  // After a battle, whose gold is worth more to the bot than what a smith sells (spec 0161).
+  'smithy',
   'hoard',
   'event',
   'quest',
@@ -442,6 +455,26 @@ export function botStep(ctx: GameCtx, s: RunState, log: BotLog): RunState {
         log.picks.push(pick.o.id);
       }
       return act(ctx, st, { type: 'innBuy', index: pick.i });
+    }
+    case 'spoils':
+      return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: bestItem(ctx, s, ph.items) }));
+    case 'smithy': {
+      // Spec 0161: the dearest item it can pay for with some gold left for recruits, then on.
+      const open = ph.offers
+        .map((o, i) => ({ o, i }))
+        .filter(({ o }) => !o.sold && s.gold - o.price >= GOLD_LEFT)
+        .sort((a, b) => b.o.price - a.o.price || a.i - b.i);
+      const top = open.filter(({ o }) => o.price === open[0]?.o.price);
+      const pick =
+        top[
+          bestItem(
+            ctx,
+            s,
+            top.map(({ o }) => o.id),
+          )
+        ];
+      if (!pick) return act(ctx, equipGreedy(ctx, s), { type: 'leaveNode' });
+      return act(ctx, s, { type: 'smithyBuy', index: pick.i });
     }
     case 'treasure':
       return equipGreedy(ctx, act(ctx, s, { type: 'pickItem', index: 0 }));

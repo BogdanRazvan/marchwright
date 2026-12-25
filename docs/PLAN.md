@@ -5416,3 +5416,30 @@ a candle at the shoulder, and the fallen leave a thread of smoke. Looks only, so
 Your ask: the characters take too much space; first 10% smaller, then another 5%. On the battlefield every character, boss and pixel art shot is drawn at 0.855 of its old size
 (`PIXEL.worldPerSpritePixel`), and so is the figure held while dragging. The board, the camera and the zoom levels stay as they were, and so
 do the figures on cards and in the library. Looks only, so no balance change.
+
+## Change: more items, and more ways to get them (spec 0161, 2026-12-25)
+
+Your ask: balance the items, add a lot more of every rarity, and add more ways to get them during a run. Built unattended; the choices marked
+_Assumed_ in the spec are yours to change.
+
+- **33 new items**, 35 to 68 (and the 6 boss relics): two components (Hawk Lens, Ward Charm), 15 Rare, 10 Unique, 6 Legendary. All 36 pairs of
+  components make something. Each has its own effect and drawing.
+- **The smithy**, a new place on the map: buy items, reforge one into a random other of its rarity, or take one apart into its parts.
+- **Elites** show three components and you take one. **A unit that reaches 3★** brings a Rare item, twice an act at most.
+- **Four events** (Pawnbroker, Ruined Armoury, Fallen Star, Night Auction), three detours and three quests that pay or trade items.
+- **The Cold Forge** could finish a component straight into a Unique or Legendary item; it now makes Rare ones, as its card says.
+- **Bots** fight before they visit a smith: a battle's gold is worth more to them than what the smith sells.
+
+| Items, `npm run items`, 16000 matches × 4 seeds | Before | After |
+|---|---|---|
+| Items off their tier's mean by more than 0.15 | 5 of 35 | 0 of 68 |
+| Relics off tier 3's mean by more than 0.15 | 0 of 6 | 0 of 6 |
+| Tier means (Common, Rare, Unique, Legendary) | 0.12, 0.50, 0.89, 1.59 | 0.11, 0.43, 0.87, 1.67 |
+
+| Runs | Before | After | Limit |
+|---|---|---|---|
+| Whole runs won (`npm run sim`, 500 runs) | 8.4 | 7.6 | within 5 points |
+| Runs that clear act 1, 2, 3 (`npm run bosses -- --runs 1700 --fights 1 --seed 40000`) | 57.1, 38.5, 44.0 | 58.4, 36.0, 44.8 | act 2 38.8, act 3 45.8 |
+| Boss fights won, act 1, 2, 3 | 71, 59, 47 | 69, 62, 46 | 70, 60, 50, each boss within 8 |
+
+Enemies paid for it: act 3's floors 1 to 14 rose by 0.04 and its bosses from 2.99 to 3.15. Act 2's floors fell by 0.02 and its bosses rose from 1.98 to 2.

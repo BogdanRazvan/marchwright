@@ -107,4 +107,38 @@ export const detours: Record<string, DetourDef> = {
     good: false,
     outcomes: [{ kind: 'health', amount: -6 }],
   },
+  // Spec 0161.
+  hunters_cache: {
+    id: 'hunters_cache',
+    title: "A hunter's cache",
+    story:
+      'Rope, a snare, and a bundle hung high in a pine, out of reach of bears. Whoever left it has not been back for years.',
+    good: true,
+    outcomes: [
+      { kind: 'randomItem', tier: 1 },
+      { kind: 'randomItem', tier: 1 },
+    ],
+  },
+  drowned_wagon: {
+    id: 'drowned_wagon',
+    title: 'A drowned wagon',
+    story:
+      'A wagon lies under the ford with its load still strapped down. You dive for it until your lips are blue, and bring up the best of it.',
+    good: true,
+    outcomes: [
+      { kind: 'randomItem', tier: 2 },
+      { kind: 'health', amount: -5 },
+    ],
+  },
+  barbed_chest: {
+    id: 'barbed_chest',
+    title: 'A barbed chest',
+    story:
+      'A chest sits in the middle of the track, which should have been a warning. The needles in the lid were poisoned. What was inside hardly pays for it.',
+    good: false,
+    outcomes: [
+      { kind: 'health', amount: -10 },
+      { kind: 'randomItem', tier: 1 },
+    ],
+  },
 };

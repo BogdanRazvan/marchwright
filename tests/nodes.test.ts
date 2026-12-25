@@ -10,7 +10,7 @@ import {
   pickable,
   serializeSave,
 } from '../src/core';
-import type { OwnedUnit, PlayerAction, RunState } from '../src/core';
+import type { ItemRef, OwnedUnit, PlayerAction, RunState } from '../src/core';
 import { arrangeBoard, botStep } from '../src/tools/bot';
 import { useGame } from '../src/ui/store';
 import { ctx } from './helpers';
@@ -174,6 +174,22 @@ describe('random walks', () => {
           { type: 'innSlot' },
           ...ph.offers.map((_, index): PlayerAction => ({ type: 'innBuy', index })),
         ];
+      case 'smithy': {
+        const refs: ItemRef[] = [
+          ...s.inventory.map((_, index) => ({ kind: 'bench' as const, index })),
+          ...s.units.flatMap((u) =>
+            u.items.map((_, index) => ({ kind: 'unit' as const, uid: u.uid, index })),
+          ),
+        ];
+        return [
+          { type: 'leaveNode' },
+          ...ph.offers.map((_, index): PlayerAction => ({ type: 'smithyBuy', index })),
+          ...refs.map((item): PlayerAction => ({ type: 'smithyReforge', item })),
+          ...refs.map((item): PlayerAction => ({ type: 'smithySplit', item })),
+        ];
+      }
+      case 'spoils':
+        return ph.items.map((_, index): PlayerAction => ({ type: 'pickItem', index }));
       case 'treasure':
         return [
           { type: 'takeTreasureGold' },
@@ -225,7 +241,7 @@ describe('random walks', () => {
       expect(s.phase.kind, `seed ${seed} after ${steps} steps`).toBe('ended');
     }
     const kinds = ['battle', 'elite', 'boss', 'inn', 'siege', 'bounty', 'encounter', 'pit', 'treasure'];
-    kinds.push('hoard', 'excursion', 'detour', 'event', 'minigame', 'prisoner', 'quest', 'rest');
+    kinds.push('smithy', 'hoard', 'excursion', 'detour', 'event', 'minigame', 'prisoner', 'quest', 'rest');
     expect(kinds.filter((k) => !met.has(k))).toEqual([]);
   }, 60_000);
 });
