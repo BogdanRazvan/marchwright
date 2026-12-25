@@ -298,6 +298,10 @@ const CONTROL_STATUSES = new Set([
   'stun',
   // Silenced by the Living Library (spec 0124): can't cast.
   'silence',
+  // Lit, smoked or cut off by the Unlit (spec 0166).
+  'unlit_candle',
+  'unlit_smoke',
+  'unlit_cut_off',
   // On a Lich's soul chain (spec 0137).
   'soul_chain',
   // Asleep in the Dream (spec 0126).
@@ -4667,6 +4671,11 @@ export class BattleView3D {
             size: 0.09,
           });
         else if (e.status === 'root') this.fx.ring(u.group.position.clone(), 0.7, 0.35, '#7fae4a', now, 0.5);
+        // The Unlit (spec 0166): a dark maw opens round him; a candle is set on an enemy.
+        else if (e.status === 'swallow')
+          this.fx.ring(u.group.position.clone(), 1.6, 0.3, '#262a36', now, 0.7);
+        else if (e.status === 'unlit_candle')
+          this.fx.ring(u.group.position.clone(), 0.2, 0.6, '#cdbb88', now, 0.6);
         else if (e.status === 'soul_chain') this.drawSoulChain(u, e, now);
         else if (e.status === 'charmed') {
           this.fx.ring(u.group.position.clone(), 0.2, 0.8, '#b070e0', now, 0.6);

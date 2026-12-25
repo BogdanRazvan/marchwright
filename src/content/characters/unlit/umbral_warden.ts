@@ -97,38 +97,38 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'unlit_swallow_light_3',
-      name: 'Swallow Light',
+      name: 'Swallow the Sun',
       description:
-        'Swallows the light and gains a [shield:shield of {0.0}] for [time:{0.0.durationSec}s]. Enemies within {1.target.radius} cells must attack him for [time:{1.0.durationSec}s].',
+        'Heals [heal:{0.0}]. For [time:{0.1.durationSec}s], swallows the next skill within {0.1.radius} cells: +[heal:{0.1.steps.0.effects.0}], hits back for [magic:{0.1.steps.1.effects.0}], all Unlit hide for [time:{0.1.steps.2.effects.0.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'self' },
           effects: [
+            { type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 10 } } },
             {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 35,
+              type: 'swallow',
+              radius: 2,
+              durationSec: 5,
+              steps: [
+                {
+                  target: { kind: 'self' },
+                  effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 22 } } }],
                 },
-              },
-              durationSec: 4,
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'enemies',
-          },
-          effects: [
-            {
-              type: 'taunt',
-              durationSec: 2.4,
+                {
+                  target: { kind: 'eventSource' },
+                  effects: [
+                    {
+                      type: 'damage',
+                      amount: { pct: { of: 'selfAttackDamage', value: 150 } },
+                      damageType: 'magic',
+                    },
+                  ],
+                },
+                {
+                  target: { kind: 'all', team: 'allies', faction: 'unlit' },
+                  effects: [{ type: 'stealth', durationSec: 1.5 }],
+                },
+              ],
             },
           ],
         },
@@ -146,21 +146,8 @@ export default defineCharacter({
           oncePerBattle: true,
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'shield',
-                  amount: {
-                    pct: {
-                      of: 'selfMaxHp',
-                      value: 28,
-                    },
-                  },
-                  durationSec: 5,
-                },
-              ],
+              target: { kind: 'self' },
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 26 } }, durationSec: 5 }],
             },
           ],
         },

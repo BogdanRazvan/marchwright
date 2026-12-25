@@ -101,28 +101,10 @@ export default defineCharacter({
         "Darkness hits her target and enemies next to it for [magic:{0.0}] and silences them for [time:{0.1.durationSec}s]: they can't cast skills.",
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 105,
-                },
-              },
-              damageType: 'magic',
-            },
-            {
-              type: 'silence',
-              durationSec: 1.8,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 105 } }, damageType: 'magic' },
+            { type: 'silence', durationSec: 1.8 },
           ],
         },
       ],
@@ -137,19 +119,7 @@ export default defineCharacter({
         {
           trigger: 'onAttackHit',
           everyN: 3,
-          steps: [
-            {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'silence',
-                  durationSec: 1,
-                },
-              ],
-            },
-          ],
+          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'silence', durationSec: 1 }] }],
         },
       ],
     },

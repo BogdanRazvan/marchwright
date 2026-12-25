@@ -101,33 +101,16 @@ export default defineCharacter({
         "Cuts her target for [dmg:{0.0}], then slips into stealth for [time:{1.0.durationSec}s] or until she attacks: enemies can't target her.",
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 145,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 145 } },
               damageType: 'physical',
             },
           ],
         },
-        {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'stealth',
-              durationSec: 0.8,
-            },
-          ],
-        },
+        { target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 0.8 }] },
       ],
     },
     passive: {
@@ -135,28 +118,12 @@ export default defineCharacter({
       name: 'Smoke Step',
       role: 'A miss lets her vanish.',
       description:
-        "She [shield:dodges {stats.flat.dodgeChance%}] of basic attacks. Each dodge slips her into stealth for [time:{0.0.0.durationSec}s] or until she attacks: enemies can't target her.",
-      stats: {
-        flat: {
-          dodgeChance: 0.07,
-        },
-      },
+        "Dodges [shield:{stats.flat.dodgeChance%}] of basic attacks. Each dodge hides her in stealth for [time:{0.0.0.durationSec}s] or until she attacks: enemies can't target her.",
+      stats: { flat: { dodgeChance: 0.07 } },
       triggers: [
         {
           trigger: 'onDodge',
-          steps: [
-            {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'stealth',
-                  durationSec: 0.8,
-                },
-              ],
-            },
-          ],
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 0.8 }] }],
         },
       ],
     },

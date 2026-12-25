@@ -1,0 +1,185 @@
+# 0166. Distinct abilities: no copied skills, and every star changes how a unit plays
+
+**Date**: 2026-12-25
+**Status**: Accepted (approved by the user on 2026-12-25)
+
+## Why
+
+Too many units feel alike. Several lines share one skill under different names, and 54 of the 123 player lines
+only get bigger numbers from 1 to 3 stars, so upgrading them brings nothing new to play with.
+
+## Goals
+
+- Each copied version of a skill stays on one line; the other lines get a skill of their own.
+- In the 54 lines, the 2 star and the 3 star each change what the unit does, on top of what it already did.
+- The new behaviour uses the faction's own idea (mirrors, sleep, the egg, stealth, thorns) where it can.
+
+## Not included
+
+- New units, sprites or faction bonuses. Units summoned here already exist.
+- The 18 lines where only one of the two upgrades is numbers only. Their other upgrade already changes something.
+- Stronger units overall: a new effect is paid for with lower numbers.
+
+## Approaches
+
+1. **Build on the line (chosen, my call)**: a line keeps its core skill; each star adds or changes one behaviour.
+   Players still recognise the unit, and it stays readable in a fight.
+2. **A new skill at every star**: the most variety, but an upgrade could break the team it was bought for.
+3. **Pick one of two upgrades**: the most choice, but it needs new screens, and bot and save changes.
+
+## Part 1: copied skills
+
+These lines keep the shared version: Pit Brute, Scale Guard and Librarian (shield and taunt, each with its own twist),
+Fire Eater and Sun Priestess (fire in a line), Spear Chucker (hit and bleed), Stalker and Shade (more damage under half
+health), Gravedigger (dig up a minion), Vesper and Warden of Ashes (silence), Acolyte and Moon Priestess (heal the most
+hurt), Velite (bonus beside an ally), Tinkerer (mana when a summon dies), Bishop (shield on cast).
+
+| 1 star unit | Replaces | New version |
+| --- | --- | --- |
+| Shieldmaiden | Shield Bash | Leaps to the most hurt ally and shields it. The 2 star adds the stun it already has. |
+| Wolf Rider (all stars) | Pack Hunt | When an ally hits the rider's target, the wolf bites it too, at most once a second. |
+| Silvered Sister (all stars) | Twin Light | Links the most hurt ally and a random one for a few seconds: healing either heals both. |
+| Lantern Eater | Swallow Light | For a few seconds, swallows the next enemy skill cast within 2 cells: it does nothing and heals him. |
+| Clock Knight | Pendulum | Damage taken is held until the clock strikes. Then half lands on him and half on enemies next to him. |
+| Dream Knight | Sleepwalker's taunt | Each stun, sleep or root that Rouse ends jumps to the nearest enemy. |
+| Ember Monk | Dragon's Breath | Leaves the line of cells burning. Each enemy burnt there feeds the egg. |
+| Lens Grinder | Focus Beam | The beam also bounces off the nearest ally holding a mirror, to the enemy nearest that ally. |
+| Sundial Keeper | Noon Ray | A beam sweeps once around him like a clock hand and hits each enemy it passes. |
+| Bramble Archer | Barbed Shot | Ties the target to the enemy nearest it. Both bleed when they move apart. |
+| Bramble Imp | Thorn Lash | Stores the damage his thorns return, then releases it on enemies next to him. |
+| Bramble Stalker | Rending Cut | Deals all the bleed left on the target at once and heals from it. |
+| Pale Cutthroat | Quiet Cut's bonus | For a few seconds, healing on the target goes to her instead. |
+| Candle Thief | Douse's silence | Sets a candle on the target and hides: allies can attack it without leaving stealth. |
+| Kobold Digger | Dig Up | Kobolds tunnel and come up around the farthest enemy. |
+| Shard Thrower | Shatter, Splinters | Each hit lodges a shard. The skill pulls every shard back, cutting enemies on the way. |
+| Bookworm | Bookmark | When a paper worm dies, the buffs it stole go to the nearest ally. |
+| Briar Crone | Briar Ward | Allies heal when they hit a rooted enemy. |
+
+## Part 2: the 54 lines
+
+Each star keeps what the star before it does. The 1 star is as today unless Part 1 changes it.
+
+### The Unlit
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Sootling | Hiding leaves smoke: enemies next to her miss some attacks for a while. | On hiding, she leaps to the weakest enemy, at most every 2 seconds. |
+| Candle Thief | When the marked enemy dies, the candle passes to the nearest one. | The marked enemy can only attack units next to it. |
+| Lantern Eater | Spits the swallowed skill back as damage to its caster. | Swallowing a skill sends every Unlit ally into stealth. |
+| Pale Cutthroat | Critical hits remove the target's shield. | If the target dies, she leaps to the next weakest enemy and curses it too. |
+| Vesper | A silenced enemy with full mana loses it all and takes damage for it. | Every third Blackout silences the whole enemy team. |
+| Warden of Ashes | Embers also burst from allies he has shielded. | When an ally he shielded dies, the others slip into stealth. |
+
+### The Bramble Pact
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Bramble Imp | The release also roots. | Stores the thorn damage of Bramble allies next to him too. |
+| Bramble Archer | An enemy that walks between the tied pair is tied in. | When one of the pair dies, the other is dragged to it and tied to a new enemy. |
+| Briar Crone | When the roots end, they leave a thorn trap on the cell. | Drags the caught enemies together before rooting them. |
+| Bramble Stalker | Leaps to the enemy that bleeds most before she cuts. | Also bursts the bleed on enemies next to the target. |
+| Thorncaller | An enemy that dies near him bursts into thorns. | The storm follows its target and strikes three times. |
+| Bramble Heart | The Thicket reaches one cell further after the first cast. | When he dies, the Thicket stays and keeps hurting enemies for a few seconds. |
+
+### The Chess Court
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Pawn | En passant: strikes an enemy for free the first time it walks up next to him. | On promotion, a new Pawn enters on your back row. |
+| Rook | An enemy he pushes into another is stunned, and so is the other. | After castling, rams down the row or column and pushes back every enemy on it. |
+| Court Knight | If Fork hits two or more enemies, he leaps once more. | Each kill makes the next Fork stun. |
+| Bishop | The beams remove burn, poison, frost, bleed and hex from allies. | The beams stay for a few seconds and pulse three times. |
+| Queen's Guard | If the charge kills, she charges again. | The charge strikes in all eight directions where she lands. |
+| Prince | Names the ally with the most stars champion: it fills its mana. | Check: the first enemy to reach him is stunned, and allies near him turn on it. |
+
+### The Dreamwalkers
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Sleeper | An enemy at full drowsiness falls asleep. | When a sleeper of hers wakes or dies, the sleep passes to the nearest awake enemy, once a cast. |
+| Dream Knight | Whoever breaks his shield falls asleep. | Allies he rouses can't be stunned, rooted or put to sleep for a few seconds. |
+| Nightmare | When she kills a sleeper, the nearest enemy falls asleep. | If her target is already asleep, she can't be hurt until it wakes. |
+| Counting Sheep | On each cast his sheep jump onto the target and knock it back. | Each fourth sheep counted puts the strongest awake enemy to sleep. |
+| Sandman | Enemies that wake from his sand miss some attacks. | The cloud stays: enemies that walk into it fall asleep. |
+| Insomniac | His shots pass through a sleeper and hit the enemy behind it. | Part of his damage to a sleeper is stored and hits it again when it wakes. |
+
+### The Hourglass Monks
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Clock Knight | The strike stuns enemies that hurt him since the last one. | Holds back damage for allies next to him too. |
+| Chronicler | An enemy that left the marked cell in time is slowed. | Foretold also repeats, on the cell where it first hit. |
+| Sand Novice | The mana he gives is taken from enemies near him. | Sends the most hurt ally back to the health it had a few seconds ago, if that was higher. |
+| Moth of Hours | The free strike hits every slowed enemy next to him. | Stops time for the target: it can't act or be hurt, then takes all the damage dealt to it at once. |
+| Sundial Keeper | A second beam sweeps opposite the first. | The beams stop on the most hurt enemy and stay on it. |
+| Child of Yesterday | When a past self falls, he heals. | New past selves arrive with every age bonus he has gained. |
+
+### The Living Library
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Scribe | The random word also lands on the enemy nearest the target. | Every third cast writes all three words at once. |
+| Librarian | Silenced enemies lose mana every second. | The mana they lose goes to Library allies. |
+| Footnote | The mana he strikes out goes to the ally closest to casting. | Also swaps the health share of that enemy and the most hurt ally, up to a limit; never a boss. |
+| Bookworm | A worm that steals a buff heals and grows tougher. | Worms eat enemy shields too and give them to their maker. |
+| Ink Blot | Each attack an inked enemy misses heals him. | When an inked enemy dies, an Ink Blot rises from it for a few seconds. |
+| Reader | The first ally to die is written back in at the next cast, with part of its health. | Each enemy The End kills gives every ally mana. |
+
+### The Mirror Order
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Glass Novice | A mirror he gave shields its holder when it sends a skill back. | A skill sent back by one of his mirrors also hits enemies next to its caster. |
+| Shard Thrower | When an enemy with shards dies, they fly into enemies near it. | If the pulled shards cut three or more enemies, he gains a mirror. |
+| Lens Grinder | The beam bounces through every ally holding a mirror. | An enemy hit by two or more beams of one cast is stunned. |
+| Echo | Leaves a glass decoy where he stood; enemies next to it must attack it. | The enemy he copies loses what he copied while it lasts. |
+| Kaleidoscope Child | A breaking shard cuts enemies next to it. | When he would die, one of his shards breaks instead and he takes its place. |
+
+### The Barrow Host
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Barrow Wight | Chill Touch also steals the target's buffs. | Your summons get a share of the strength he steals. |
+| Bone Archer | His skeleton archers go for marked enemies first. | On each cast, his skeleton archers shoot along with him. |
+| Shambler | If Devour kills, Reassemble works once more. | As a bone pile, he poisons enemies next to it. |
+| Fallen Knight | Your summons near him turn on the enemy he drags in. | Drags in the enemy with the most mana as well. |
+| Bone Priest | The summon he offers bursts and hurts enemies next to it. | The summon he offers rises again after a few seconds. |
+| Shade | If Soul Rend kills, she becomes untouchable and leaps to the most hurt enemy. | Wail stuns every enemy next to her and silences them. |
+| Necromancer | A chained enemy that dies rises as a skeleton minion. | Enemies that hit his phylactery are chained together. |
+
+### The Dragon Cult
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Ember Monk | The fire spreads one cell toward the nearest enemy each second. | When the egg hatches, every burning cell erupts. |
+| Kobold Digger | Kobolds that come up steal mana for the egg. | A kobold that dies leaves a pit that roots the next enemy to step in. |
+| Hoard Keeper | The mana he takes also shields the egg or dragon. | If the egg breaks, every cultist gains mana from what it held. |
+
+### Single lines
+
+| Line | 2 star adds | 3 star adds |
+| --- | --- | --- |
+| Oathsworn (Oathbound) | Judgement heals the most hurt ally for part of its damage. | When he returns from being untouchable, Judgement strikes every enemy next to him. |
+| Raider (Frostborn) | A Hew that kills spreads frost to enemies next to the victim. | A Hew on a chilled enemy jumps on to the next chilled enemy, once each. |
+| Juggler (Carnival) | Every third knife is a torch and burns. | A knife that kills bounces once more. |
+
+## How it gets built
+
+- One batch per faction, each its own commit: first The Unlit, then Bramble, Chess, Dream, Hourglass, Library,
+  Mirror, Barrow, Cult, and last the single lines with Shieldmaiden, Wolf Rider and Silvered Sister. Mirror takes
+  Silvered Sister with it.
+- Many of these need new effects in `src/core`, pure and seeded. Shared ones are built once: ground that lasts
+  (Ember Monk, Sandman, Bramble Heart, Bishop), damage held and released (Clock Knight, Moth, Insomniac), links
+  between units (Bramble Archer, Silvered Sister), and healing redirected (Pale Cutthroat).
+- Final numbers and skill names are the builder's call. Tooltips use tokens, never typed numbers.
+
+## Acceptance criteria
+
+- **AC-1**: No two 1 star units share a skill or passive that differs only in numbers.
+- **AC-2**: In all 54 lines, the 2 star and the 3 star each differ from the star before in behaviour. A test
+  compares the ability data without its numbers and fails on a repeat.
+- **AC-3**: Each new behaviour has a battle test.
+- **AC-4**: `npm run power` keeps each 1 star within 0.25 of its cost peers, `npm run stars` ends with 0 rarity
+  breaks, `npm run factions` stays in band, and `npm run sim -- --runs 500` stays within 3 points of its rate before
+  the batch (7.6% on 2026-12-25).
+- **AC-5**: `npm run check` passes after every batch, and `docs/PLAN.md` records the numbers before and after.

@@ -102,62 +102,53 @@ export default defineCharacter({
         "Cuts her target for [dmg:{0.0}], then slips into stealth for [time:{1.0.durationSec}s] or until she attacks: enemies can't target her.",
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 210,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 170 } },
               damageType: 'physical',
             },
           ],
         },
-        {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'stealth',
-              durationSec: 1.2,
-            },
-          ],
-        },
+        { target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 1.2 }] },
       ],
     },
     passive: {
-      id: 'smoke_step',
-      name: 'Smoke Step',
-      role: 'A miss lets her vanish.',
+      id: 'smoke_walk',
+      name: 'Smoke Walk',
+      role: 'She walks out of the smoke beside the weakest.',
       description:
-        "She [shield:dodges {stats.flat.dodgeChance%}] of basic attacks. Each dodge slips her into stealth for [time:{0.0.0.durationSec}s] or until she attacks: enemies can't target her.",
-      stats: {
-        flat: {
-          dodgeChance: 0.13,
-        },
-      },
+        'Dodges [shield:{stats.flat.dodgeChance%}] of attacks, then hides for [time:{0.0.0.durationSec}s]. Hiding makes enemies by her miss {1.0.0.buff.stats.flat.missChance%} for [time:{1.0.0.buff.durationSec}s]; she leaps to the weakest, at most every [time:{2.cooldownSec}s].',
+      stats: { flat: { dodgeChance: 0.11 } },
       triggers: [
         {
           trigger: 'onDodge',
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 0.8 }] }],
+        },
+        {
+          trigger: 'onStealth',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
               effects: [
                 {
-                  type: 'stealth',
-                  durationSec: 0.8,
+                  type: 'buff',
+                  buff: {
+                    id: 'unlit_smoke',
+                    durationSec: 2,
+                    stacking: 'refresh',
+                    stats: { flat: { missChance: 0.25 } },
+                  },
                 },
               ],
             },
           ],
+        },
+        {
+          trigger: 'onStealth',
+          cooldownSec: 2,
+          steps: [{ target: { kind: 'lowest', team: 'enemies', by: 'hp' }, effects: [{ type: 'leap' }] }],
         },
       ],
     },

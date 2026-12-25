@@ -98,41 +98,50 @@ export default defineCharacter({
       id: 'unlit_quiet_cut_3',
       name: 'Quiet Cut',
       description:
-        'Cuts the enemy with the least health, however far, for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health.',
+        'Cuts the enemy with the least health, however far, for [dmg:{0.0}]. For [time:{0.1.buff.durationSec}s], all healing on it goes to her instead.',
       steps: [
         {
-          target: {
-            kind: 'lowest',
-            team: 'enemies',
-            by: 'hp',
-          },
+          target: { kind: 'lowest', team: 'enemies', by: 'hp' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 340,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 360 } },
               damageType: 'physical',
-              lowHpBonusPct: 35,
+            },
+            {
+              type: 'buff',
+              buff: { id: 'unlit_cut_off', durationSec: 5, stacking: 'refresh', healsCaster: true },
             },
           ],
         },
       ],
     },
     passive: {
-      id: 'throat_finder',
-      name: 'Throat Finder',
-      role: 'She always finds the gap.',
+      id: 'next_throat',
+      name: 'The Next Throat',
+      role: 'One falls, and she is at the next.',
       description:
-        'She finds the gap: her basic attacks and skill have [dmg:+{stats.flat.critChance%} chance to crit].',
-      stats: {
-        flat: {
-          critChance: 0.21,
+        '[dmg:+{stats.flat.critChance%} chance to crit]; crits strip shields. When an enemy she cut dies, she leaps to the weakest enemy and takes its healing for [time:{0.0.1.buff.durationSec}s].',
+      stats: { flat: { critChance: 0.21 } },
+      critStripsShield: true,
+      triggers: [
+        {
+          trigger: 'onEnemyDeath',
+          targetHas: 'unlit_cut_off',
+          steps: [
+            {
+              target: { kind: 'lowest', team: 'enemies', by: 'hp' },
+              effects: [
+                { type: 'leap' },
+                {
+                  type: 'buff',
+                  buff: { id: 'unlit_cut_off', durationSec: 5, stacking: 'refresh', healsCaster: true },
+                },
+              ],
+            },
+          ],
         },
-      },
+      ],
     },
   },
   upgrade: [],

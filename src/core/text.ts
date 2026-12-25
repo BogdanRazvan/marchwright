@@ -130,6 +130,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'chasm':
     case 'offering':
     case 'sandWall':
+    case 'swallow':
       return round1(atLevel(e.durationSec, o.level));
     case 'dash':
     case 'leap':

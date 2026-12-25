@@ -92,31 +92,28 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'unlit_douse_3',
-      name: 'Douse',
+      name: 'Blinding Candle',
       description:
-        "Hits her target for [magic:{0.0}] and silences it for [time:{0.1.durationSec}s]: it can't cast its skill.",
+        'Hits her target for [magic:{0.0}], hides for [time:{1.0.durationSec}s]. It only reaches adjacent cells, allies hit it from stealth. The candle moves on at its death.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 200 } }, damageType: 'magic' },
             {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 208,
-                },
+              type: 'buff',
+              buff: {
+                id: 'unlit_candle',
+                durationSec: 3,
+                stacking: 'refresh',
+                keepsStealth: true,
+                passes: true,
+                shortSight: true,
               },
-              damageType: 'magic',
-            },
-            {
-              type: 'silence',
-              durationSec: 2.2,
             },
           ],
         },
+        { target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 3 }] },
       ],
     },
     passive: {
@@ -130,20 +127,14 @@ export default defineCharacter({
           trigger: 'onKill',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'self' },
               effects: [
                 {
                   type: 'buff',
                   buff: {
                     id: 'unlit_brisk',
                     durationSec: 4,
-                    stats: {
-                      pct: {
-                        attackSpeed: 30,
-                      },
-                    },
+                    stats: { pct: { attackSpeed: 30 } },
                     stacking: 'refresh',
                   },
                 },

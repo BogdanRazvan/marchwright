@@ -104,58 +104,27 @@ export default defineCharacter({
         "He and allies within {0.target.radius} cells gain a [shield:shield of {0.0.amount.pct.value}% of max HP] for [time:{0.0.durationSec}s]. Enemies there take [magic:{1.0}] and can't cast for [time:{1.1.durationSec}s].",
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'allies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
           effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 17,
-                },
-              },
-              durationSec: 4,
-            },
+            { type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 17 } }, durationSec: 4 },
+            { type: 'buff', buff: { id: 'last_light', durationSec: 4, stacking: 'refresh' } },
           ],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 158,
-                },
-              },
-              damageType: 'magic',
-            },
-            {
-              type: 'silence',
-              durationSec: 2.2,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 155 } }, damageType: 'magic' },
+            { type: 'silence', durationSec: 2.2 },
           ],
         },
       ],
     },
     passive: {
-      id: 'ash_and_embers',
-      name: 'Ash and Embers',
-      role: 'Every third blow bursts in embers.',
+      id: 'dark_closes_in',
+      name: 'The Dark Closes In',
+      role: 'When one light goes out, all go out.',
       description:
-        'Every {0.everyN}rd basic attack that hits him sets off a burst of embers: enemies next to him take [magic:{0.0.0}].',
+        'Every {0.everyN}rd attack on him bursts embers by him and allies under Last Light for [magic:{0.0.0}]. If one of those dies, the others hide for [time:{1.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onDamaged',
@@ -163,25 +132,22 @@ export default defineCharacter({
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 1,
-                team: 'enemies',
-              },
+              target: { kind: 'around', team: 'enemies', status: 'last_light', radius: 1 },
               effects: [
                 {
                   type: 'damage',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 82,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 74 } },
                   damageType: 'magic',
                 },
               ],
             },
+          ],
+        },
+        {
+          trigger: 'onAllyDeath',
+          targetHas: 'last_light',
+          steps: [
+            { target: { kind: 'all', team: 'allies' }, effects: [{ type: 'stealth', durationSec: 1.5 }] },
           ],
         },
       ],

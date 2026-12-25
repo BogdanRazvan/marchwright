@@ -99,58 +99,27 @@ export default defineCharacter({
         "He and allies within {0.target.radius} cells gain a [shield:shield of {0.0.amount.pct.value}% of max HP] for [time:{0.0.durationSec}s]. Enemies there take [magic:{1.0}] and can't cast for [time:{1.1.durationSec}s].",
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'allies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
           effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 17,
-                },
-              },
-              durationSec: 4,
-            },
+            { type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 16 } }, durationSec: 4 },
+            { type: 'buff', buff: { id: 'last_light', durationSec: 4, stacking: 'refresh' } },
           ],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 135,
-                },
-              },
-              damageType: 'magic',
-            },
-            {
-              type: 'silence',
-              durationSec: 1.8,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 125 } }, damageType: 'magic' },
+            { type: 'silence', durationSec: 1.8 },
           ],
         },
       ],
     },
     passive: {
-      id: 'ash_and_embers',
-      name: 'Ash and Embers',
-      role: 'Every third blow bursts in embers.',
+      id: 'shared_embers',
+      name: 'Shared Embers',
+      role: 'Embers leap from all he shelters.',
       description:
-        'Every {0.everyN}rd basic attack that hits him sets off a burst of embers: enemies next to him take [magic:{0.0.0}].',
+        'Every {0.everyN}rd basic attack on him bursts embers: enemies next to him, or to an ally under Last Light, take [magic:{0.0.0}].',
       triggers: [
         {
           trigger: 'onDamaged',
@@ -158,21 +127,11 @@ export default defineCharacter({
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 1,
-                team: 'enemies',
-              },
+              target: { kind: 'around', team: 'enemies', status: 'last_light', radius: 1 },
               effects: [
                 {
                   type: 'damage',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 70,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 58 } },
                   damageType: 'magic',
                 },
               ],

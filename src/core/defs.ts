@@ -174,6 +174,8 @@ export interface PassiveDef {
   readonly hoard?: { readonly pct: Scalar };
   /** Foreseen (spec 0125, the Chronicler): its basic attacks can't be dodged or blocked. */
   readonly sureShot?: true;
+  /** Throat Cutter (spec 0166, the Pale Stalker): a critical hit takes the target's whole shield off first. */
+  readonly critStripsShield?: true;
   /**
    * The Dreamwalkers (spec 0126): `seesBoth`, while awake it picks targets in the waking world and the Dream alike
    * (every Dreamwalker: they walk between the worlds); `wakeful` never sleeps and never steps into the Dream (the

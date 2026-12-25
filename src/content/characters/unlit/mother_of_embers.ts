@@ -100,51 +100,85 @@ export default defineCharacter({
         "Darkness hits her target and enemies next to it for [magic:{0.0}] and silences them for [time:{0.1.durationSec}s]: they can't cast skills.",
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 160,
-                },
-              },
-              damageType: 'magic',
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 122 } }, damageType: 'magic' },
             {
               type: 'silence',
-              durationSec: 2.6,
+              durationSec: 2.2,
+              onFull: [
+                {
+                  target: { kind: 'eventTarget' },
+                  effects: [
+                    {
+                      type: 'damage',
+                      amount: { pct: { of: 'selfAttackDamage', value: 60 } },
+                      damageType: 'magic',
+                    },
+                  ],
+                },
+              ],
             },
           ],
         },
       ],
     },
     passive: {
-      id: 'candle_snuffer',
-      name: 'Candle Snuffer',
-      role: 'Every third hit snuffs a skill.',
+      id: 'longest_night',
+      name: 'Longest Night',
+      role: 'The third dark falls on everyone.',
       description:
-        "Every {0.everyN}rd hit silences her target for [time:{0.0.0.durationSec}s]: it can't cast its skill.",
+        'Every {0.everyN}rd hit silences for [time:{0.0.0.durationSec}s], every {1.everyN}rd Blackout all enemies for [time:{1.0.0.durationSec}s]. Mana filled while silenced is lost and deals [magic:{0.0.0.onFull.0.effects.0}].',
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
+              target: { kind: 'eventTarget' },
               effects: [
                 {
                   type: 'silence',
-                  durationSec: 1.5,
+                  durationSec: 1.1,
+                  onFull: [
+                    {
+                      target: { kind: 'eventTarget' },
+                      effects: [
+                        {
+                          type: 'damage',
+                          amount: { pct: { of: 'selfAttackDamage', value: 60 } },
+                          damageType: 'magic',
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onCast',
+          everyN: 3,
+          steps: [
+            {
+              target: { kind: 'all', team: 'enemies' },
+              effects: [
+                {
+                  type: 'silence',
+                  durationSec: 1,
+                  onFull: [
+                    {
+                      target: { kind: 'eventTarget' },
+                      effects: [
+                        {
+                          type: 'damage',
+                          amount: { pct: { of: 'selfAttackDamage', value: 60 } },
+                          damageType: 'magic',
+                        },
+                      ],
+                    },
+                  ],
                 },
               ],
             },

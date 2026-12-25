@@ -97,31 +97,21 @@ export default defineCharacter({
   abilities: {
     cast: {
       id: 'unlit_douse',
-      name: 'Douse',
+      name: 'Stolen Candle',
       description:
-        "Hits her target for [magic:{0.0}] and silences it for [time:{0.1.durationSec}s]: it can't cast its skill.",
+        'Hits her target for [magic:{0.0}] and hides for [time:{1.0.durationSec}s]. For [time:{0.1.buff.durationSec}s], allies can attack that enemy without leaving stealth.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 150 } }, damageType: 'magic' },
             {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 145,
-                },
-              },
-              damageType: 'magic',
-            },
-            {
-              type: 'silence',
-              durationSec: 1.5,
+              type: 'buff',
+              buff: { id: 'unlit_candle', durationSec: 2.5, stacking: 'refresh', keepsStealth: true },
             },
           ],
         },
+        { target: { kind: 'self' }, effects: [{ type: 'stealth', durationSec: 2.5 }] },
       ],
     },
     passive: {
@@ -135,20 +125,14 @@ export default defineCharacter({
           trigger: 'onKill',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'self' },
               effects: [
                 {
                   type: 'buff',
                   buff: {
                     id: 'unlit_brisk',
                     durationSec: 4,
-                    stats: {
-                      pct: {
-                        attackSpeed: 18,
-                      },
-                    },
+                    stats: { pct: { attackSpeed: 18 } },
                     stacking: 'refresh',
                   },
                 },

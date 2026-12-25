@@ -108,6 +108,8 @@ export type TargetSelector =
       /** Only units a duel may pick (spec 0153): never a boss, a statue, an egg, a cannon or a summon. */
       readonly duellable?: boolean;
     }
+  /** Units within `radius` of the owner, or of an ally of the owner that carries `status` (spec 0166, the Ash Sovereign). */
+  | { readonly kind: 'around'; readonly team: TeamRel; readonly status: StatusId; readonly radius: number }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
   /** The unit with the most mana (spec 0122); ties go to the nearest, then the lowest uid. */
@@ -146,6 +148,14 @@ export interface BuffSpec {
   readonly maxStacks?: number;
   /** With `maxStacks`: these stats too, while the unit carries all of them (spec 0117). */
   readonly atCap?: StatMods;
+  /** Attacks on its bearer don't end the attacker's stealth (spec 0166, the Candle Thief). */
+  readonly keepsStealth?: true;
+  /** When its bearer dies, it moves to that unit's nearest ally, at a fresh timer (spec 0166). */
+  readonly passes?: true;
+  /** Its bearer only reaches the cells next to it (spec 0166, the Lanternbane). */
+  readonly shortSight?: true;
+  /** Healing on its bearer goes to whoever put this on it, while they live (spec 0166, the Pale Cutthroat). */
+  readonly healsCaster?: true;
 }
 
 /** A minion that bursts (spec 0133): physical `damage` to every enemy within `radius` cells of it. */
@@ -405,7 +415,18 @@ export type Effect =
    */
   | { readonly type: 'mimic'; readonly durationSec: Scalar }
   /** The target can't cast its skill for `durationSec` (spec 0124, the Living Library's Shush); its mana still fills. */
-  | { readonly type: 'silence'; readonly durationSec: Scalar }
+  /** `onFull` (spec 0166, Vespera): if its mana is full while silenced, it loses it all and these run; it is the event target. */
+  | { readonly type: 'silence'; readonly durationSec: Scalar; readonly onFull?: readonly EffectStep[] }
+  /**
+   * Swallow Light (spec 0166): for `durationSec`, the next skill an enemy casts within `radius` of the target does
+   * nothing (its mana is spent), and `steps` run as the target's; the caster is the event source.
+   */
+  | {
+      readonly type: 'swallow';
+      readonly radius: number;
+      readonly durationSec: Scalar;
+      readonly steps: readonly EffectStep[];
+    }
   /**
    * The target falls asleep for `durationSec` (spec 0126, the Dreamwalkers): it is in the Dream, where only units in
    * the Dream and Dreamwalkers can pick it (areas still reach it). It doesn't act; its mana still fills.
@@ -489,6 +510,7 @@ export type Trigger =
   | 'onCast'
   | 'onDamaged'
   | 'onDodge'
+  | 'onStealth' // the owner just slipped into stealth (spec 0166)
   | 'onMiss' // the owner's own basic attack missed (missChance)
   | 'onLowHealth'
   | 'onDeath'
@@ -539,7 +561,7 @@ export interface TriggeredEffect {
   /** onAttackHit filter: only when the event target is at least this many cells away. */
   readonly minDistance?: number;
   /**
-   * onAttack / onAttackHit / onAbilityHit / onEnemyDeath filter: only when the event target carries this status or
+   * onAttack / onAttackHit / onAbilityHit / onEnemyDeath / onAllyDeath filter: only when the event target carries this status or
    * damage over time (e.g. 'frost'). Spec 0033; no unit uses it since the raider line left.
    */
   readonly targetHas?: StatusId;

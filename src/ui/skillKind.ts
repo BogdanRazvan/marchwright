@@ -17,6 +17,7 @@ const DAMAGE_NAME: Readonly<Record<DamageType, string>> = {
 /** For a skill that deals no damage: what it does, most telling first. */
 const SUPPORT_NAME: readonly (readonly [Effect['type'], string])[] = [
   ['summon', 'summon'],
+  ['swallow', 'swallows a skill'],
   ['heal', 'heal'],
   ['hot', 'heal'],
   ['taunt', 'taunt'],

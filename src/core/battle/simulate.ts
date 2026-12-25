@@ -63,6 +63,8 @@ interface StatusInst {
   readonly stats: StatMods | undefined;
   readonly source: BattleUid;
   regs: TriggerReg[];
+  /** The buff it came from, for its rules (spec 0166). */
+  readonly spec?: BuffSpec;
 }
 
 type Origin =
@@ -162,6 +164,10 @@ interface Unit {
   copied: AbilityDef | null;
   /** Can't cast its skill before this tick (spec 0124, a silence); its mana still fills. */
   silenceUntil: number;
+  /** What happens when its mana fills while silenced (spec 0166, Vespera), and who silenced it. */
+  choke: { readonly by: Unit; readonly steps: readonly EffectStep[] } | null;
+  /** Eats the next enemy skill cast near it (spec 0166, Swallow Light). */
+  swallow: { readonly until: number; readonly radius: number; readonly steps: readonly EffectStep[] } | null;
   /**
    * Where it stood, its health and its mana every half second (spec 0125), newest last, kept only while a team
    * can rewind and only as far back as the longest rewind.
@@ -1254,6 +1260,36 @@ class Battle {
     }
   }
 
+  /** Lit by a candle (spec 0166): attacking it doesn't end the attacker's stealth. */
+  candlelit(u: Unit): boolean {
+    return u.statuses.some((s) => s.spec?.keepsStealth);
+  }
+
+  /** A silenced unit whose mana is full loses it all, and pays for it (spec 0166, Vespera). */
+  chokeTick(u: Unit, c: NonNullable<Unit['choke']>): void {
+    if (this.tick >= u.silenceUntil) u.choke = null;
+    else if (u.alive && u.stats.maxMana > 0 && u.mana >= u.stats.maxMana) {
+      this.setMana(u, 0);
+      this.runSteps(c.by, c.steps, { cause: 'trait', eventTarget: u, depth: 1 });
+    }
+  }
+
+  /** The nearest enemy of `u` that swallows the skill it is casting (spec 0166), if any: it is used up. */
+  swallowed(u: Unit): boolean {
+    let by: Unit | null = null;
+    for (const o of this.units) {
+      if (!o.alive || o.team === u.team || !o.swallow || this.tick >= o.swallow.until) continue;
+      const d = cheb(o.cell, u.cell);
+      if (d <= o.swallow.radius && (!by || d < cheb(by.cell, u.cell))) by = o;
+    }
+    const eaten = by?.swallow;
+    if (!by || !eaten) return false;
+    by.swallow = null;
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: by.uid, status: 'swallow' });
+    this.runSteps(by, eaten.steps, { cause: 'trait', eventSource: u, depth: 1 });
+    return true;
+  }
+
   /** The bonus a team's veil rule gives an attack from stealth by `u` (spec 0129). */
   veilMult(u: Unit): number {
     const v = this.veil[u.team];
@@ -1635,6 +1671,8 @@ class Battle {
       copyCasts: false,
       copied: null,
       silenceUntil: -1,
+      choke: null,
+      swallow: null,
       past: [],
       sleepUntil: -1,
       wakeStun: 0,
@@ -1773,7 +1811,7 @@ class Battle {
     }
     u.stats = applyMods(u.base, mods, u.meleeLocked);
     // A wolf fights up close, whatever its items say (spec 0120).
-    if (u.wolf) u.stats = { ...u.stats, range: 1, minRange: 0 };
+    if (u.wolf || u.statuses.some((s) => s.spec?.shortSight)) u.stats = { ...u.stats, range: 1, minRange: 0 };
     u.hp = Math.min(u.hp, Math.round(u.stats.maxHp));
     this.logStats(u);
   }
@@ -2047,6 +2085,11 @@ class Battle {
       }
       if (u.stunUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'stun' });
       if (u.silenceUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'silence' });
+      if (u.choke) this.chokeTick(u, u.choke);
+      if (u.swallow && t >= u.swallow.until) {
+        u.swallow = null;
+        this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'swallow' });
+      }
       if (u.sleepUntil === t) this.wake(u, false);
       if (u.taunt && (t >= u.taunt.until || !u.taunt.by.alive)) {
         u.taunt = null;
@@ -2155,7 +2198,7 @@ class Battle {
   landShot(s: Strike, victims: readonly Unit[]): void {
     const a = s.owner;
     const hidden = this.tick < a.stealthUntil;
-    if (hidden) {
+    if (hidden && !this.candlelit(s.aimed)) {
       a.stealthUntil = -1;
       this.emit({ type: 'statusEnded', tick: this.tick, uid: a.uid, status: 'stealth' });
     }
@@ -2249,7 +2292,7 @@ class Battle {
         (1 + (a.stats.damageWhenHurt / 100) * hurt) *
         (h.capture ? 1 + (this.chess[a.team]?.capturePct ?? 0) / 100 : 1) *
         (hidden ? this.veilMult(a) : 1);
-      if (hidden) {
+      if (hidden && !this.candlelit(h.target)) {
         h.attacker.stealthUntil = -1;
         this.emit({ type: 'statusEnded', tick: this.tick, uid: h.attacker.uid, status: 'stealth' });
       }
@@ -3040,6 +3083,11 @@ class Battle {
     // A mirror's copy (spec 0123): the last enemy skill, once, in place of its own.
     const ability = !echo && u.copied ? u.copied : u.ability;
     if (!echo) u.copied = null;
+    if (this.swallowed(u)) {
+      this.emit({ type: 'abilityCast', tick: t, uid: u.uid, ability: ability.id, targets: [], echo });
+      this.reveal(u);
+      return;
+    }
     const first = ability.steps[0];
     const firstTargets = first ? this.select(u, first.target, pc, []) : [];
     this.emit({
@@ -3437,6 +3485,10 @@ class Battle {
         return sel.faction === undefined
           ? pool(sel.team)
           : pool(sel.team).filter((u) => u.def.faction === sel.faction);
+      case 'around': {
+        const centers = this.alliesOf(owner).filter((a) => a === owner || carries(a, sel.status));
+        return pool(sel.team).filter((u) => centers.some((c) => cheb(c.cell, u.cell) <= sel.radius));
+      }
       case 'nearestTo': {
         const origin = sel.origin === 'eventTarget' ? pc.eventTarget : owner.target;
         if (!origin) return [];
@@ -3776,8 +3828,22 @@ class Battle {
         this.mimic(owner, target, atLevel(e.durationSec, owner.level));
         return 0;
       case 'silence':
-        this.silence(owner, target, atLevel(e.durationSec, owner.level));
+        this.silence(owner, target, atLevel(e.durationSec, owner.level), e.onFull);
         return 0;
+      case 'swallow': {
+        if (!target.alive) return 0;
+        const until = t + this.sec(atLevel(e.durationSec, owner.level));
+        target.swallow = { until, radius: e.radius, steps: e.steps };
+        this.emit({
+          type: 'statusApplied',
+          tick: t,
+          uid: target.uid,
+          status: 'swallow',
+          untilTick: until,
+          source: owner.uid,
+        });
+        return 0;
+      }
       case 'sleep':
         this.sleep(owner, target, atLevel(e.durationSec, owner.level));
         return 0;
@@ -3890,6 +3956,7 @@ class Battle {
         if (!target.alive) return 0;
         const ticks = this.sec(atLevel(e.durationSec, owner.level));
         const until = t + (e.type === 'root' ? this.controlTicks(target, ticks) : ticks);
+        const slips = e.type === 'stealth' && t >= target.stealthUntil;
         if (e.type === 'root') {
           if (until <= target.rootUntil) return 0;
           target.rootUntil = until;
@@ -3907,6 +3974,7 @@ class Battle {
           untilTick: until,
           source: owner.uid,
         });
+        if (slips) this.fire(target, 'onStealth', { cause: 'item', depth: pc.depth + 1 });
         return 0;
       }
     }
@@ -4619,6 +4687,7 @@ class Battle {
         stats: spec.stats,
         source: owner.uid,
         regs: [],
+        spec,
       };
       inst.regs = (spec.triggers ?? []).map((te) => this.reg(te, { kind: 'status', status: inst }));
       target.statuses.push(inst);
@@ -4687,8 +4756,9 @@ class Battle {
   }
 
   /** The target can't cast for `sec` seconds (spec 0124); a longer silence already on it stays. */
-  silence(owner: Unit, target: Unit, sec: number): void {
+  silence(owner: Unit, target: Unit, sec: number, onFull?: readonly EffectStep[]): void {
     if (!target.alive || sec <= 0) return;
+    if (onFull) target.choke = { by: owner, steps: onFull };
     const until = this.tick + this.controlTicks(target, this.sec(sec));
     if (until <= target.silenceUntil) return;
     target.silenceUntil = until;
@@ -5002,6 +5072,10 @@ class Battle {
         rolled *= src.stats.critDamage;
         crit = true;
         if (src.team !== target.team) this.clap(src);
+        if (src.def.passive?.critStripsShield && target.shields.length > 0) {
+          target.shields = [];
+          this.emit({ type: 'shield', tick: t, source: src.uid, target: target.uid, amount: 0, total: 0 });
+        }
       }
     }
     // Shatter (spec 0048): attacks and abilities hit a chilled enemy harder.
@@ -5326,6 +5400,7 @@ class Battle {
       if (live.length > 0 && pile.spreads) this.spreadPile(u, el, live);
       if (live.length > 0 && pile.burst > 0) this.burstPile(u, el, live, pile.burst);
     }
+    this.passMarks(u);
     if (killer && killer.alive) this.fire(killer, 'onKill', { cause: 'item', eventTarget: u, depth: 1 });
     if (u.maker?.alive)
       this.fire(u.maker, 'onSummonDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
@@ -5336,6 +5411,19 @@ class Battle {
       if (a !== u)
         this.fire(a, 'onAllyDeath', { cause: 'item', eventTarget: u, eventSource: killer, depth: 1 });
     this.eject(u);
+  }
+
+  /** A mark that outlives its bearer moves to the nearest ally of the dead (spec 0166, the Lamp Thief). */
+  passMarks(u: Unit): void {
+    for (const s of u.statuses.slice()) {
+      if (!s.spec?.passes) continue;
+      const by = this.units.find((o) => o.uid === s.source);
+      const next = this.nearestOf(
+        u,
+        this.units.filter((o) => o.alive && o !== u && o.team === u.team && !this.lifted(o)),
+      );
+      if (by && next) this.applyBuff(by, next, s.spec);
+    }
   }
 
   /** The machine breaks and its pilot leaps out beside the wreck (spec 0112). */
@@ -5739,8 +5827,15 @@ class Battle {
     this.emit({ type: 'shield', tick: this.tick, source: src.uid, target: target.uid, amount, total });
   }
 
-  heal(src: Unit, target: Unit, raw: number): void {
+  heal(src: Unit, target: Unit, raw: number, taken = false): void {
     if (!target.alive) return;
+    // A curse (spec 0166, the Pale Cutthroat): the healing goes to whoever laid it, once at most.
+    const curse = taken ? undefined : target.statuses.find((s) => s.spec?.healsCaster);
+    const thief = curse && this.units.find((o) => o.uid === curse.source);
+    if (thief?.alive && thief.team !== target.team) {
+      this.heal(thief, thief, raw, true);
+      return;
+    }
     // A hex (spec 0115) cuts healing, and the Noon shield made from it.
     raw *= Math.max(0, target.stats.healingTakenMult);
     // Noon (spec 0114): what would heal past full health becomes a shield.

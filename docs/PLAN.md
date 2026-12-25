@@ -5574,3 +5574,24 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
 - The notice about an old run goes once a later run of your own is in the history.
 - **Shared files keep what a newer version wrote** (`src/platform/keepUnknown.ts`): trials, daily scores, history, settings, keys and sound write
   unknown fields and values back.
+
+## Change: distinct abilities, The Unlit (spec 0166 batch 1, 2026-12-25)
+
+- **No copied skills, and every star changes how the unit plays.** Spec 0166 covers 57 lines, one faction a batch; this is the first.
+- **New at 1 star**: the Lantern Eater swallows the next skill cast near him, the Pale Cutthroat takes the healing on whoever she cuts, and
+  the Candle Thief hides and lights an enemy that allies can attack from stealth.
+- **New at 2 and 3 stars** in all six lines: smoke and leaps (Sootling), a candle that moves on and blinds (Candle Thief), skills spat back
+  (Lantern Eater), crits that strip shields (Pale Cutthroat), mana that burns when held in (Vesper), shared embers (Warden of Ashes).
+- **Engine**: trigger `onStealth`, effect `swallow`, target `around`, `silence.onFull`, buff rules `keepsStealth`, `passes`, `shortSight` and
+  `healsCaster`, passive `critStripsShield`, and `targetHas` on `onAllyDeath`.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Sootling | 0.03 > 0.06 | 0.13 > 0.16 | 0.03 > 0.19 |
+| Candle Thief | -0.02 > 0.08 | -0.12 > -0.05 | 0.08 > 0.15 |
+| Lantern Eater | -0.18 > -0.03 | -0.17 > 0.11 | -0.22 > 0.08 |
+| Pale Cutthroat | 0.15 > 0.16 | -0.11 > -0.01 | -0.01 > 0.23 |
+| Vesper | -0.08 > -0.05 | 0.04 > 0.24 | -0.10 > 0.14 |
+| Warden of Ashes | -0.07 > -0.05 | -0.09 > -0.16 | -0.01 > -0.03 |
+
+Pact of three: 4.8% > 5.9% a slot (band 4 to 7%). Bot runs won, seeds 1 to 500: 7.6% > 8.2%. Stars: no step under the floor, no rarity breaks.

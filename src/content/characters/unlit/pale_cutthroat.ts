@@ -95,25 +95,19 @@ export default defineCharacter({
       id: 'unlit_quiet_cut',
       name: 'Quiet Cut',
       description:
-        'Cuts the enemy with the least health, however far, for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health.',
+        'Cuts the enemy with the least health, however far, for [dmg:{0.0}]. For [time:{0.1.buff.durationSec}s], all healing on it goes to her instead.',
       steps: [
         {
-          target: {
-            kind: 'lowest',
-            team: 'enemies',
-            by: 'hp',
-          },
+          target: { kind: 'lowest', team: 'enemies', by: 'hp' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 192,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 208 } },
               damageType: 'physical',
-              lowHpBonusPct: 35,
+            },
+            {
+              type: 'buff',
+              buff: { id: 'unlit_cut_off', durationSec: 4, stacking: 'refresh', healsCaster: true },
             },
           ],
         },
@@ -123,13 +117,8 @@ export default defineCharacter({
       id: 'throat_finder',
       name: 'Throat Finder',
       role: 'She always finds the gap.',
-      description:
-        'She finds the gap: her basic attacks and skill have [dmg:+{stats.flat.critChance%} chance to crit].',
-      stats: {
-        flat: {
-          critChance: 0.12,
-        },
-      },
+      description: 'Her basic attacks and skill have [dmg:+{stats.flat.critChance%} chance to crit].',
+      stats: { flat: { critChance: 0.12 } },
     },
   },
   upgrade: ['pale_stalker'],

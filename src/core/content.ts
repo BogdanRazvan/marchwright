@@ -64,6 +64,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (e.type === 'knockback' && e.stunIfBlocked !== undefined && !(atLevel(e.stunIfBlocked, 1) > 0))
           p.push(`${where}: step ${i} stunIfBlocked must be positive`);
         if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
+        if (e.type === 'swallow') checkSteps(`${where} step ${i} swallow`, e.steps);
+        if (e.type === 'silence' && e.onFull) checkSteps(`${where} step ${i} onFull`, e.onFull);
         if (e.type === 'tunnel') checkSteps(`${where} step ${i} tunnel`, e.steps);
         if (e.type === 'chainLeap') checkSteps(`${where} step ${i} chainLeap`, e.steps);
         if (e.type === 'rune' && e.step.length === 0) p.push(`${where}: step ${i} rune needs step effects`);
@@ -103,10 +105,11 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         t.trigger !== 'onAttack' &&
         t.trigger !== 'onAttackHit' &&
         t.trigger !== 'onAbilityHit' &&
-        t.trigger !== 'onEnemyDeath'
+        t.trigger !== 'onEnemyDeath' &&
+        t.trigger !== 'onAllyDeath'
       )
         p.push(
-          `${where} trigger ${i}: targetHas filters onAttack, onAttackHit, onAbilityHit or onEnemyDeath only`,
+          `${where} trigger ${i}: targetHas filters onAttack, onAttackHit, onAbilityHit, onEnemyDeath or onAllyDeath only`,
         );
     });
   };

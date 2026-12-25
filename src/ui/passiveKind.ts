@@ -29,6 +29,7 @@ const TRIGGER_MOMENT: Readonly<Record<Trigger, Moment>> = {
   onTeamCast: { kind: 'cast', label: 'on team cast' },
   onDamaged: { kind: 'guard', label: 'when hurt' },
   onDodge: { kind: 'guard', label: 'on dodge' },
+  onStealth: { kind: 'guard', label: 'on vanishing' },
   onBlock: { kind: 'guard', label: 'on block' },
   onReflect: { kind: 'guard', label: 'on reflect' },
   onAllyAttacked: { kind: 'guard', label: 'ally attacked' },

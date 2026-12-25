@@ -100,48 +100,14 @@ export default defineCharacter({
         "He and allies within {0.target.radius} cells gain a [shield:shield of {0.0.amount.pct.value}% of max HP] for [time:{0.0.durationSec}s]. Enemies there take [magic:{1.0}] and can't cast for [time:{1.1.durationSec}s].",
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'allies',
-            includeCenter: true,
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 14,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
+          effects: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 14 } }, durationSec: 4 }],
         },
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'enemies',
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 92,
-                },
-              },
-              damageType: 'magic',
-            },
-            {
-              type: 'silence',
-              durationSec: 1.4,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 92 } }, damageType: 'magic' },
+            { type: 'silence', durationSec: 1.4 },
           ],
         },
       ],
@@ -159,21 +125,11 @@ export default defineCharacter({
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 1,
-                team: 'enemies',
-              },
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
               effects: [
                 {
                   type: 'damage',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 42,
-                    },
-                  },
+                  amount: { pct: { of: 'selfAttackDamage', value: 42 } },
                   damageType: 'magic',
                 },
               ],

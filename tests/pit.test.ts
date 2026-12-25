@@ -264,7 +264,8 @@ describe('the payout (AC-10)', () => {
   it('a win pays double the bet, a loss keeps it, a draw hands it back, the fight pays its purse; the run is untouched', () => {
     const { purse } = ctx.config.places.pit;
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 40 && seen.size < 2; seed++) {
+    // A draw may turn up on the way (its payout is checked too): go on until a win and a loss were seen.
+    for (let seed = 1; seed <= 40 && !(seen.has('won') && seen.has('lost')); seed++) {
       const start = ok(join(seed), { type: 'pitBet', bet: 6 });
       const before = { health: start.health, units: start.units, inventory: start.inventory };
       const s = fightOut(start);
@@ -278,7 +279,7 @@ describe('the payout (AC-10)', () => {
       expect({ health: s.health, units: s.units, inventory: s.inventory }).toEqual(before);
       expect(ok(s, { type: 'minigameChoose', choice: 'leave' }).phase.kind).toBe('map');
     }
-    expect(seen).toEqual(new Set(['won', 'lost']));
+    expect([...seen]).toEqual(expect.arrayContaining(['won', 'lost']));
   });
 });
 

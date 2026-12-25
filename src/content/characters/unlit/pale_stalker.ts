@@ -100,41 +100,32 @@ export default defineCharacter({
       id: 'unlit_quiet_cut_2',
       name: 'Quiet Cut',
       description:
-        'Cuts the enemy with the least health, however far, for [dmg:{0.0}], or [dmg:{0.0.lowHpAmount.pct.value}%] if it is under half health.',
+        'Cuts the enemy with the least health, however far, for [dmg:{0.0}]. For [time:{0.1.buff.durationSec}s], all healing on it goes to her instead.',
       steps: [
         {
-          target: {
-            kind: 'lowest',
-            team: 'enemies',
-            by: 'hp',
-          },
+          target: { kind: 'lowest', team: 'enemies', by: 'hp' },
           effects: [
             {
               type: 'damage',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 255,
-                },
-              },
+              amount: { pct: { of: 'selfAttackDamage', value: 280 } },
               damageType: 'physical',
-              lowHpBonusPct: 35,
+            },
+            {
+              type: 'buff',
+              buff: { id: 'unlit_cut_off', durationSec: 4, stacking: 'refresh', healsCaster: true },
             },
           ],
         },
       ],
     },
     passive: {
-      id: 'throat_finder',
-      name: 'Throat Finder',
-      role: 'She always finds the gap.',
+      id: 'open_guard',
+      name: 'Open Guard',
+      role: 'No shield stops a clean cut.',
       description:
-        'She finds the gap: her basic attacks and skill have [dmg:+{stats.flat.critChance%} chance to crit].',
-      stats: {
-        flat: {
-          critChance: 0.16,
-        },
-      },
+        '[dmg:+{stats.flat.critChance%} chance to crit]. A critical hit first strips the target of its whole shield.',
+      stats: { flat: { critChance: 0.16 } },
+      critStripsShield: true,
     },
   },
   upgrade: ['pallid_executioner'],
