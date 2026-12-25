@@ -59,6 +59,7 @@ export function UnitFigure({
   animate = true,
   role,
   wolf = false,
+  wide = 1,
 }: {
   def: UnitId;
   size?: number;
@@ -68,6 +69,8 @@ export function UnitFigure({
   role?: SpriteRole;
   /** Its werewolf (spec 0120), when it has one. */
   wolf?: boolean;
+  /** The canvas's width in box widths: above 1 it runs past the sides, so a held out whip does not halve its unit's size. */
+  wide?: number;
 }) {
   const d = ctx.content.db.units[def];
   const ref = useRef<HTMLCanvasElement>(null);
@@ -90,8 +93,8 @@ export function UnitFigure({
   return (
     <canvas
       ref={ref}
-      className={`figure ${className ?? ''}`}
-      style={{ '--fig': `${size}px` } as CSSVars}
+      className={`figure ${wide > 1 ? 'wide' : ''} ${className ?? ''}`}
+      style={{ '--fig': `${size}px`, '--wide': wide } as CSSVars}
       role="img"
       aria-label={wolf ? `${d?.name ?? def}, as a wolf` : (d?.name ?? def)}
     />
@@ -842,6 +845,9 @@ export interface RecruitTrait {
   readonly adds: boolean;
 }
 
+/** Room for the Beast Tamer's whip and hoop at full size, a little past the card's edges. */
+const CARD_WIDE = 4 / 3;
+
 /**
  * A recruit offer (specs 0056, 0057; recruit cards design pick D): a frame in its rarity colour with the
  * rarity named on a corner ribbon, the figure, name, faction and class as icons with synergy pips,
@@ -933,7 +939,7 @@ export function RecruitCard({
     >
       <span className="rc-rarity">{RARITY_NAME[d.rarity - 1]}</span>
       <span className="rc-stage">
-        <UnitFigure def={def} size={120} />
+        <UnitFigure def={def} size={120} wide={CARD_WIDE} />
         {evolves && !sold && <span className="rc-evolve">★★ Level up</span>}
       </span>
       <span className="rc-name">{d.name}</span>

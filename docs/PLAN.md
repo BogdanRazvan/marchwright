@@ -5529,3 +5529,10 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
 - The first start is fullscreen. F11, Alt+Enter and the Fullscreen setting switch to a window, whose size and place are remembered. A second copy
   brings the first one forward. The title and the game menu have Quit, on the desktop only.
 - Saves still live in the page's own storage: files come with tasks 4 and 5.
+
+## Change: wide units on recruit cards (2026-12-25)
+
+- **The Lion Tamer was half the size of his neighbours** on a recruit card: his whip and stool make him 75 pixels wide, too wide for the
+  120px canvas at the shared pixel size. The canvas of a recruit card's figure is now a third wider than its box (`CARD_WIDE`), and that of
+  a unit carried in a drag half wider (`HOLD.wide`), so a held out prop may cross the card's edge. The card and its layout keep their size.
+- Units too tall or wider still, like the Camel Archer and the Wolf Rider, are drawn a step smaller as before.

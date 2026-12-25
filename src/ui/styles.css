@@ -884,6 +884,12 @@ h3 {
   width: var(--fig, 120px);
   height: var(--fig, 120px);
 }
+/* The canvas runs past both sides of the figure's box, which keeps its size in the layout. */
+.figure.wide {
+  width: calc(var(--fig, 120px) * var(--wide));
+  margin-inline: calc(var(--fig, 120px) * (1 - var(--wide)) / 2);
+  pointer-events: none;
+}
 .portrait {
   position: relative;
   display: inline-flex;

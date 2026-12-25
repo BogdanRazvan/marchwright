@@ -42,6 +42,8 @@ export const releaseUnit = (): void => {
 export const HOLD = {
   /** Figure size (stage pixels). */
   size: 128,
+  /** Its canvas's width in sizes: a held out whip fits at full size in a small window too. */
+  wide: 1.5,
   /** A 3D model figure's head top and feet (shares of the size); sprites measure their own. */
   top: 0.08,
   bottom: 0.92,

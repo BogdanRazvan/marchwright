@@ -203,15 +203,15 @@ function pixelSize(box: Box, cw: number, ch: number, fill: number, crop: number)
 /**
  * Where `unit`'s idle figure starts and ends (head top and feet) on a square canvas of `size` client
  * pixels at the default fill, in those pixels; null for a unit without a sprite. A carried unit is held
- * by its middle (spec 0066).
+ * by its middle (spec 0066). `wide`: on a canvas that many times as wide.
  */
-export function spriteSpan(unit: string, size: number): { top: number; bottom: number } | null {
+export function spriteSpan(unit: string, size: number, wide = 1): { top: number; bottom: number } | null {
   const def = SPRITE_DEFS[unit];
   if (!def) return null;
   const dpr = window.devicePixelRatio || 1;
   const c = Math.max(1, Math.round(size * dpr));
   const box = idleBox(def);
-  const s = pixelSize(box, c, c, DEFAULT_FILL, cropOf(def));
+  const s = pixelSize(box, Math.round(size * wide * dpr), c, DEFAULT_FILL, cropOf(def));
   const oy = Math.round(c * (0.5 + DEFAULT_FILL / 2) - box.y1 * s);
   return { top: Math.max(0, (oy + box.y0 * s) / dpr), bottom: Math.min(c, oy + box.y1 * s) / dpr };
 }

@@ -67,7 +67,7 @@ export function HeldUnit() {
   if (!held) return null;
   const size = Math.round(HOLD.size * scale);
   // The cursor holds the figure by its middle, halfway from its head to its feet (not the canvas's).
-  const span = spriteSpan(held.def, size) ?? { top: size * HOLD.top, bottom: size * HOLD.bottom };
+  const span = spriteSpan(held.def, size, HOLD.wide) ?? { top: size * HOLD.top, bottom: size * HOLD.bottom };
   const middle = (span.top + span.bottom) / 2;
   return createPortal(
     <div
@@ -78,7 +78,7 @@ export function HeldUnit() {
     >
       <div ref={swing} className="held-swing">
         <div className="held-body" style={{ top: -middle, left: -size / 2 }}>
-          <UnitFigure def={held.def} size={size} animate={!still} role="run" />
+          <UnitFigure def={held.def} size={size} animate={!still} role="run" wide={HOLD.wide} />
         </div>
       </div>
     </div>,
