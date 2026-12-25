@@ -67,6 +67,10 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
         if (e.type === 'swallow') checkSteps(`${where} step ${i} swallow`, e.steps);
         if (e.type === 'silence' && e.onFull) checkSteps(`${where} step ${i} onFull`, e.onFull);
+        if (e.type === 'sweep' && (e.effects.length === 0 || !(e.reach >= 1)))
+          p.push(`${where}: step ${i} sweep needs effects and a reach of at least 1`);
+        if (e.type === 'hold' && !(atLevel(e.durationSec, 1) > 0))
+          p.push(`${where}: step ${i} hold needs a duration above 0`);
         if (e.type === 'sleep' && e.wakes) checkSteps(`${where} step ${i} wakes`, e.wakes);
         if (e.type === 'tie' && e.effects.length === 0) p.push(`${where}: step ${i} tie needs effects`);
         if (

@@ -181,6 +181,8 @@ interface Unit {
   echoes: Map<Unit, number>;
   /** The sleeper whose dream it hides in (spec 0166, the Mare Queen): untouchable until that one wakes. */
   refuge: Unit | null;
+  /** Its time is held: what it takes waits here (spec 0166). */
+  hold: Hold | null;
   /** Ticks of stun waiting for it when it wakes (spec 0126: hit in the Dream by a team with `wakeStunSec`). */
   wakeStun: number;
   /** The piece it moves as (spec 0127, the Chess Court), or null; a promoted pawn becomes a queen. */
@@ -369,6 +371,31 @@ interface Zone {
   readonly depth: number;
 }
 
+/** Damage waiting on a unit whose time is held (spec 0166). */
+interface Hold {
+  readonly by: Unit;
+  readonly until: number;
+  readonly spec: Extract<Effect, { type: 'hold' }>;
+  readonly dealers: Set<Unit>;
+  amount: number;
+}
+
+/** Beams turning around their owner (spec 0166), then resting on `on`. */
+interface Sweep {
+  readonly owner: Unit;
+  readonly spec: Extract<Effect, { type: 'sweep' }>;
+  /** Where they start, see `turnOf`. */
+  readonly from: number;
+  readonly since: number;
+  readonly until: number;
+  /** Who each beam has hit. */
+  readonly seen: readonly Set<Unit>[];
+  readonly depth: number;
+  on: Unit | null;
+  left: number;
+  nextAt: number;
+}
+
 type ChasmEffect = Extract<Effect, { type: 'chasm' }>;
 
 /** A wall of sand (spec 0114): enemy shots across it at its maker's allies hit the sand instead. */
@@ -443,6 +470,8 @@ interface Strike {
   /** A basic attack (each enemy hit takes the attack's damage), or an ability's effects. */
   readonly effects: readonly Effect[] | 'attack';
   readonly depth: number;
+  /** What the one it was aimed at takes if it got away (spec 0166). */
+  readonly left?: readonly Effect[];
 }
 
 /** An off-board shooter's timer (spec 0104): its unit's 1 star stats plus its bonus. */
@@ -533,6 +562,18 @@ export const cheb = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), 
 /** Whether a unit carries a status or an ailment pile with this id (`targetHas`). */
 const carries = (u: Unit, id: StatusId): boolean =>
   u.statuses.some((s) => s.id === id) || (u.piles[id as AilmentElement]?.stacks.length ?? 0) > 0;
+/**
+ * Which way (dx, dy) points, as quarter turns clockwise from straight up the board: 0 to 4. Even steps between the
+ * axes, not true angles, so it needs no trigonometry and is the same on every machine.
+ */
+export const turnOf = (dx: number, dy: number): number => {
+  const n = Math.abs(dx) + Math.abs(dy);
+  if (n === 0) return 0;
+  if (dx >= 0 && dy < 0) return dx / n;
+  if (dx > 0) return 1 + dy / n;
+  if (dy > 0) return 2 - dx / n;
+  return 3 - dy / n;
+};
 /** Whether `c` lies on the straight way between `a` and `b`, neither of them (spec 0166, a tie). */
 const between = (c: Cell, a: Cell, b: Cell): boolean => {
   const [x, y] = [b.x - a.x, b.y - a.y];
@@ -703,6 +744,13 @@ class Battle {
   /** Ties between enemies, and ground that hurts (spec 0166). */
   ties: Tie[] = [];
   zones: Zone[] = [];
+  sweeps: Sweep[] = [];
+  /** Someone's time is or was held this fight: only then does a blow look for a holder. */
+  anyHold = false;
+  /** Held damage is landing: none of it is held again. */
+  releasing = false;
+  /** How far back a skill of someone here reaches (spec 0166, `restore`). */
+  restoreSec = 0;
   nextRune = 1;
   /** Chasms open now (spec 0112), and the cells they cover. */
   chasms: Chasm[] = [];
@@ -1186,7 +1234,7 @@ class Battle {
   notePast(): void {
     const half = Math.max(1, Math.round(this.tps / 2));
     if (this.tick % half !== 0) return;
-    const keep = Math.max(this.rewind.player?.sec ?? 0, this.rewind.enemy?.sec ?? 0);
+    const keep = Math.max(this.rewind.player?.sec ?? 0, this.rewind.enemy?.sec ?? 0, this.restoreSec);
     if (keep <= 0) return;
     const oldest = this.tick - this.sec(keep + 0.5);
     for (const u of this.units) {
@@ -1723,6 +1771,8 @@ class Battle {
     const def = ix.db.units[setup.def];
     const ability = def ? ix.db.abilities[def.ability] : undefined;
     if (!def || !ability) throw new Error(`battle: unknown unit ${setup.def}`);
+    for (const s of ability.steps)
+      for (const e of s.effects) if (e.type === 'restore') this.restoreSec = Math.max(this.restoreSec, e.sec);
     const base = baseStats(this.ctx.config, def);
     const permMods: StatMods[] = [];
     const regs: TriggerReg[] = [];
@@ -1782,6 +1832,7 @@ class Battle {
       past: [],
       sleepUntil: -1,
       wakeStun: 0,
+      hold: null,
       sleepWakes: null,
       echoes: new Map(),
       refuge: null,
@@ -2072,6 +2123,7 @@ class Battle {
         this.burstBomb(b);
         this.startPhases();
       }
+      for (const w of this.sweeps.slice()) this.turnBeams(w);
       for (const z of this.zones.slice())
         if (t >= z.nextAt) {
           this.pulseZone(z);
@@ -2207,6 +2259,7 @@ class Battle {
       }
       if (u.sleepUntil === t) this.wake(u, false);
       if (u.refuge) this.leaveDream(u);
+      if (u.hold && t >= u.hold.until) this.release(u, u.hold);
       if (u.taunt && (t >= u.taunt.until || !u.taunt.by.alive)) {
         u.taunt = null;
         this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'taunt' });
@@ -2309,6 +2362,8 @@ class Battle {
         if (s.effects.some((e) => e.type === 'knockback' && e.outward))
           victims.sort((a, b) => cheb(s.center, b.cell) - cheb(s.center, a.cell) || a.uid - b.uid);
         for (const v of victims) for (const e of s.effects) if (v.alive) this.apply(s.owner, v, e, pc, 0);
+        if (s.left && s.aimed.alive && !this.lifted(s.aimed) && !s.cells.has(cellKey(s.aimed.cell)))
+          for (const e of s.left) this.apply(s.owner, s.aimed, e, pc, 0);
       }
     }
   }
@@ -2362,6 +2417,7 @@ class Battle {
     marked: boolean,
     effects: Strike['effects'],
     depth: number,
+    left?: readonly Effect[],
   ): void {
     const id = this.nextStrikeId++;
     this.strikes.push({
@@ -2374,6 +2430,7 @@ class Battle {
       marked,
       effects,
       depth,
+      ...(left ? { left } : {}),
     });
     if (marked)
       this.emit({
@@ -3094,6 +3151,113 @@ class Battle {
     if (this.ties.length > 0) this.strainTies(u);
   }
 
+  // ---------- held time and beams (spec 0166) ----------
+
+  /** Hold `target`'s time; one already held stays as it is. */
+  holdTime(owner: Unit, target: Unit, spec: Hold['spec']): void {
+    if (!target.alive || target.hold || target.stats.hitsToBreak > 0) return;
+    const until = this.tick + this.sec(atLevel(spec.durationSec, owner.level));
+    target.hold = { by: owner, until, spec, dealers: new Set(), amount: 0 };
+    this.anyHold = true;
+    this.emit({
+      type: 'statusApplied',
+      tick: this.tick,
+      uid: target.uid,
+      status: 'held_time',
+      untilTick: until,
+      source: owner.uid,
+    });
+  }
+
+  /** Whose held time a blow on `u` waits in: its own, or that of an ally next to it. */
+  holdOver(u: Unit): Hold | null {
+    if (!this.anyHold || this.releasing) return null;
+    if (u.hold) return u.hold;
+    const by = this.alliesOf(u).find((a) => a.alive && a.hold?.spec.allies && cheb(a.cell, u.cell) <= 1);
+    return by?.hold ?? null;
+  }
+
+  /** The clock strikes: what was held lands. */
+  release(u: Unit, h: Hold): void {
+    u.hold = null;
+    this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'held_time' });
+    if (!u.alive) return;
+    this.releasing = true;
+    const foes = this.enemiesOf(u).filter((o) => !this.lifted(o) && cheb(o.cell, u.cell) <= 1);
+    const each = (h.amount * (h.spec.aroundPct ?? 0)) / 100 / Math.max(1, foes.length);
+    for (const o of foes) if (o.alive) this.damage(u, o, each, 'true', 'ability', MAX_DEPTH);
+    if (h.spec.stunSec !== undefined)
+      for (const o of h.dealers)
+        if (o.alive && o.team !== u.team)
+          this.apply(u, o, { type: 'stun', durationSec: h.spec.stunSec }, { cause: 'ability', depth: 1 }, 0);
+    const by = h.by.team === u.team ? null : h.by;
+    this.damage(by, u, (h.amount * h.spec.selfPct) / 100, 'true', 'dot', MAX_DEPTH);
+    this.releasing = false;
+  }
+
+  /** Beams start to turn around `owner`, from where `target` stands. */
+  startSweep(owner: Unit, target: Unit, spec: Sweep['spec'], depth: number): void {
+    const from = turnOf(target.cell.x - owner.cell.x, target.cell.y - owner.cell.y);
+    const until = this.tick + Math.max(1, this.sec(atLevel(spec.durationSec, owner.level)));
+    const beams = spec.beams ?? 1;
+    const w: Sweep = {
+      owner,
+      spec,
+      from,
+      since: this.tick,
+      until,
+      seen: Array.from({ length: beams }, () => new Set()),
+      depth: depth + 1,
+      on: null,
+      left: spec.settle?.pulses ?? 0,
+      nextAt: until,
+    };
+    this.sweeps.push(w);
+    const { reach } = spec;
+    this.emit({
+      type: 'beamsTurned',
+      tick: this.tick,
+      uid: owner.uid,
+      from,
+      reach,
+      beams,
+      untilTick: until,
+    });
+    this.turnBeams(w);
+  }
+
+  /** One tick of a sweep: hit who the beams passed, then rest them on the most hurt enemy. */
+  turnBeams(w: Sweep): void {
+    const { owner, spec } = w;
+    const pc: ProcCtx = { cause: 'ability', depth: w.depth };
+    const inReach = (): Unit[] =>
+      this.enemiesOf(owner).filter((o) => !this.lifted(o) && cheb(o.cell, owner.cell) <= spec.reach);
+    const over = (): void => {
+      this.sweeps = this.sweeps.filter((x) => x !== w);
+    };
+    if (!owner.alive) return over();
+    const done = Math.min(1, (this.tick - w.since) / (w.until - w.since));
+    w.seen.forEach((seen, beam) => {
+      for (const o of inReach()) {
+        const at = turnOf(o.cell.x - owner.cell.x, o.cell.y - owner.cell.y);
+        if (seen.has(o) || (at - w.from - beam * 2 + 8) % 4 > done * 4) continue;
+        seen.add(o);
+        for (const e of spec.effects) if (o.alive) this.apply(owner, o, e, pc, 0);
+      }
+    });
+    if (this.tick < w.nextAt) return;
+    if (!spec.settle || w.left <= 0) return over();
+    if (!w.on?.alive || cheb(w.on.cell, owner.cell) > spec.reach) {
+      w.on = this.mostHurt(inReach());
+      if (!w.on) return over();
+      const untilTick = this.tick + this.sec(spec.settle.everySec) * (w.left - 1) + 1;
+      this.emit({ type: 'beamsHeld', tick: this.tick, uid: owner.uid, target: w.on.uid, untilTick });
+    }
+    w.left -= 1;
+    w.nextAt = this.tick + this.sec(spec.settle.everySec);
+    for (const e of spec.settle.effects) if (w.on.alive) this.apply(owner, w.on, e, pc, 0);
+  }
+
   // ---------- ties, zones and traps (spec 0166) ----------
 
   /** Bind `target` to the enemy of `owner` nearest it; with nobody there, nothing. */
@@ -3682,7 +3846,8 @@ class Battle {
             dist(u) <= sel.radius &&
             (sel.includeCenter !== false || u !== center) &&
             (!sel.summonsOnly || u.summoned) &&
-            (!sel.ownSummons || u.maker === owner),
+            (!sel.ownSummons || u.maker === owner) &&
+            (sel.others === undefined || (u !== pc.eventTarget && carries(u, sel.others))),
         );
         if (sel.max === undefined || inArea.length <= sel.max) return inArea;
         return inArea.sort((a, b) => dist(a) - dist(b) || a.uid - b.uid).slice(0, sel.max);
@@ -4270,6 +4435,21 @@ class Battle {
       case 'cleanse':
         if (target.alive && this.clearPiles(target)) this.recompute(target);
         return 0;
+      case 'hold':
+        this.holdTime(owner, target, e);
+        return 0;
+      case 'restore': {
+        const then = target.alive ? this.pastOf(target, e.sec) : undefined;
+        if (then && then.hp > target.hp) this.heal(owner, target, then.hp - target.hp);
+        return 0;
+      }
+      case 'shareBuff':
+        for (const s of owner.statuses.slice())
+          if (s.id === e.id && s.spec && target !== owner) this.applyBuff(owner, target, s.spec);
+        return 0;
+      case 'sweep':
+        if (owner.alive) this.startSweep(owner, target, e, pc.depth);
+        return 0;
       case 'endBuff': {
         const gone = target.statuses.filter((s) => s.id === e.id);
         for (const s of gone) this.removeStatus(target, s);
@@ -4309,6 +4489,7 @@ class Battle {
           true,
           e.effects,
           pc.depth + 1,
+          e.left,
         );
         return 0;
       case 'bomb':
@@ -5569,7 +5750,13 @@ class Battle {
     if (target.stats.hitsToBreak > 0) dmg = Math.ceil(this.maxHp(target) / target.stats.hitsToBreak);
     if (dmg <= 0) return { dealt: 0, dodged: false };
 
-    let absorbed = 0;
+    // Held back (spec 0166, the Clock Knight): the blow waits, whole, and reaches neither shield nor health.
+    const hold = this.holdOver(target);
+    if (hold) {
+      hold.amount += dmg;
+      if (src) hold.dealers.add(src);
+    }
+    let absorbed = hold ? dmg : 0;
     const broken: Shield[] = [];
     for (const s of target.shields) {
       if (absorbed >= dmg) break;
@@ -5624,7 +5811,7 @@ class Battle {
     if (target.boss) this.marksReached(target, target.boss);
     if (cause === 'shared')
       target.absorbed = Math.min(this.ctx.config.battle.oathAbsorbedCap, target.absorbed + hpLoss);
-    target.dmgTaken += dmg;
+    if (!hold) target.dmgTaken += dmg;
     if (src) src.dmgDealt += dmg;
     this.emit({
       type: 'damage',

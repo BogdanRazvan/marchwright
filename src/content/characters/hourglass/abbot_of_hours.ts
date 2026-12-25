@@ -87,7 +87,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2242,
+    maxHp: 1950,
     armor: 22,
     magicResist: 34,
     moveSpeed: 1.7,
@@ -103,38 +103,30 @@ export default defineCharacter({
       id: 'quicken_abbot_of_hours',
       name: 'Quicken',
       description:
-        'He and allies within {0.target.radius} cells gain {0.1.amount.flat} mana, [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] and [buff:+{0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.buff.durationSec}s].',
+        'Takes {1.0.amount} mana from near enemies. Near allies gain {0.1.amount.flat} and [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] for [time:{0.0.buff.durationSec}s]. The most hurt ally gets back its health of [time:{2.0.sec}s] ago.',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'allies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
           effects: [
             {
               type: 'buff',
               buff: {
                 id: 'quicken',
-                durationSec: 5,
+                durationSec: 4,
                 stacking: 'refresh',
-                stats: {
-                  pct: {
-                    attackSpeed: 30,
-                    moveSpeed: 30,
-                  },
-                },
+                stats: { pct: { attackSpeed: 20, moveSpeed: 20 } },
               },
             },
-            {
-              type: 'gainMana',
-              amount: {
-                flat: 20,
-              },
-            },
+            { type: 'gainMana', amount: { flat: 7 } },
           ],
+        },
+        {
+          target: { kind: 'area', center: 'self', radius: 3, team: 'enemies' },
+          effects: [{ type: 'drainMana', amount: 4 }],
+        },
+        {
+          target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true, hurtOnly: true },
+          effects: [{ type: 'restore', sec: 2 }],
         },
       ],
     },
@@ -150,23 +142,8 @@ export default defineCharacter({
           intervalSec: 5,
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                includeSelf: true,
-              },
-              effects: [
-                {
-                  type: 'heal',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 8,
-                    },
-                  },
-                },
-              ],
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
+              effects: [{ type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 4 } } }],
             },
           ],
         },

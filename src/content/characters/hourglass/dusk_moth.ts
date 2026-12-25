@@ -88,7 +88,7 @@ export default defineCharacter({
     magicResist: 26,
     moveSpeed: 1.9,
     turnSpeed: 624,
-    attackDamage: 138,
+    attackDamage: 128,
     attackSpeed: 0.88,
     range: 1,
     maxMana: 70,
@@ -102,36 +102,20 @@ export default defineCharacter({
         'His target and enemies next to it take [dmg:{0.0}] and have [weak:{-0.1.buff.stats.pct.attackSpeed}% less attack and move speed] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 100 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 160,
-                },
-              },
             },
             {
               type: 'buff',
               buff: {
                 id: 'slowed_time',
-                durationSec: 3,
+                durationSec: 2.5,
                 stacking: 'refresh',
-                stats: {
-                  pct: {
-                    attackSpeed: -50,
-                    moveSpeed: -50,
-                  },
-                },
+                stats: { pct: { attackSpeed: -50, moveSpeed: -50 } },
               },
             },
           ],
@@ -142,21 +126,17 @@ export default defineCharacter({
       id: 'last_moment',
       name: 'Between Seconds',
       role: 'He lives between two ticks of the clock.',
-      description: 'Every {0.everyN}rd hit, he strikes again at once.',
+      description:
+        'Every {0.everyN}rd hit, he strikes again at once, and also strikes every slowed enemy next to him.',
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
+            { target: { kind: 'eventTarget' }, effects: [{ type: 'extraAttack' }] },
             {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'extraAttack',
-                },
-              ],
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies', others: 'slowed_time' },
+              effects: [{ type: 'extraAttack' }],
             },
           ],
         },

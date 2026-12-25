@@ -304,6 +304,27 @@ export type BattleEvent =
       readonly shape?: 'diagonals';
       readonly untilTick: number;
     }
+  /**
+   * Beams turn once around a unit until `untilTick` (spec 0166, the Sundial Keeper), clockwise from `from`: quarter
+   * turns from straight up the board, see `turnOf`.
+   */
+  | {
+      readonly type: 'beamsTurned';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly from: number;
+      readonly reach: number;
+      readonly beams: number;
+      readonly untilTick: number;
+    }
+  /** The beams stay on one enemy until `untilTick` (spec 0166, High Noon). */
+  | {
+      readonly type: 'beamsHeld';
+      readonly tick: number;
+      readonly uid: BattleUid;
+      readonly target: BattleUid;
+      readonly untilTick: number;
+    }
   /** A rune carved on a cell (spec 0040). */
   | {
       readonly type: 'runePlaced';

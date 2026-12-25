@@ -103,41 +103,32 @@ export default defineCharacter({
       id: 'slow_time_last_moment',
       name: 'Slow Time',
       description:
-        'His target and enemies next to it take [dmg:{0.0}] and have [weak:{-0.1.buff.stats.pct.attackSpeed}% less attack and move speed] for [time:{0.1.buff.durationSec}s].',
+        'Hits his target and enemies by it for [dmg:{0.0}], [weak:slowed {-0.1.buff.stats.pct.attackSpeed}%] for [time:{0.1.buff.durationSec}s]. Its time stops for [time:{1.0.durationSec}s]: damage to it waits, then lands at once.',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 165 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 190,
-                },
-              },
             },
             {
               type: 'buff',
               buff: {
                 id: 'slowed_time',
-                durationSec: 3.5,
+                durationSec: 3,
                 stacking: 'refresh',
-                stats: {
-                  pct: {
-                    attackSpeed: -50,
-                    moveSpeed: -50,
-                  },
-                },
+                stats: { pct: { attackSpeed: -50, moveSpeed: -50 } },
               },
             },
+          ],
+        },
+        {
+          target: { kind: 'currentTarget' },
+          effects: [
+            { type: 'stun', durationSec: 1.5 },
+            { type: 'hold', durationSec: 1.5, selfPct: 100 },
           ],
         },
       ],
@@ -146,21 +137,17 @@ export default defineCharacter({
       id: 'last_moment',
       name: 'Between Seconds',
       role: 'He lives between two ticks of the clock.',
-      description: 'Every {0.everyN}rd hit, he strikes again at once.',
+      description:
+        'Every {0.everyN}rd hit, he strikes again at once, and also strikes every slowed enemy next to him.',
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
+            { target: { kind: 'eventTarget' }, effects: [{ type: 'extraAttack' }] },
             {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'extraAttack',
-                },
-              ],
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies', others: 'slowed_time' },
+              effects: [{ type: 'extraAttack' }],
             },
           ],
         },

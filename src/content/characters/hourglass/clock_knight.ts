@@ -81,7 +81,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 680,
+    maxHp: 550,
     armor: 28,
     magicResist: 24,
     moveSpeed: 1.6,
@@ -97,48 +97,15 @@ export default defineCharacter({
       id: 'pendulum',
       name: 'Pendulum',
       description:
-        'Swings at every enemy next to him for [dmg:{0.0}]; they must attack him for [time:{0.1.durationSec}s]. He gains a [shield:shield of {1.0}] for [time:{1.0.durationSec}s].',
+        'Holds back the damage he takes for [time:{0.0.durationSec}s], and enemies next to him must attack him. Then half of it lands on him and half on enemies next to him.',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
-          effects: [
-            {
-              type: 'damage',
-              damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 130,
-                },
-              },
-            },
-            {
-              type: 'taunt',
-              durationSec: 2,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'hold', durationSec: 2, selfPct: 50, aroundPct: 50 }],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 10,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          effects: [{ type: 'taunt', durationSec: 2 }],
         },
       ],
     },
@@ -154,19 +121,12 @@ export default defineCharacter({
           intervalSec: 12,
           steps: [
             {
-              target: {
-                kind: 'currentTarget',
-              },
+              target: { kind: 'currentTarget' },
               effects: [
                 {
                   type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 300 } },
                   damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 600,
-                    },
-                  },
                 },
               ],
             },

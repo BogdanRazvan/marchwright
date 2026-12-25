@@ -40,7 +40,7 @@ hurt), Velite (bonus beside an ally), Tinkerer (mana when a summon dies), Bishop
 | Wolf Rider (all stars) | Pack Hunt | When an ally hits the rider's target, the wolf bites it too, at most once a second. |
 | Silvered Sister (all stars) | Twin Light | Links the most hurt ally and a random one for a few seconds: healing either heals both. |
 | Lantern Eater | Swallow Light | For a few seconds, swallows the next enemy skill cast within 2 cells: it does nothing and heals him. |
-| Clock Knight | Pendulum | Damage taken is held until the clock strikes. Then half lands on him and half on enemies next to him. |
+| Clock Knight | Pendulum | His skill holds back the damage he takes for 2 seconds (2.5 from 2 stars) while enemies next to him must attack him. Then half lands on him and half on enemies next to him. His strike every 12 seconds stays. |
 | Dream Knight | Sleepwalker's taunt | Each stun, sleep or root that Rouse ends lands on the enemy nearest that ally, for the time it had left (at least 1 second). |
 | Ember Monk | Dragon's Breath | Leaves the line of cells burning. Each enemy burnt there feeds the egg. |
 | Lens Grinder | Focus Beam | The beam also bounces off the nearest ally holding a mirror, to the enemy nearest that ally. |
@@ -107,10 +107,10 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 
 | Line | 2 star adds | 3 star adds |
 | --- | --- | --- |
-| Clock Knight | The strike stuns enemies that hurt him since the last one. | Holds back damage for allies next to him too. |
-| Chronicler | An enemy that left the marked cell in time is slowed. | Foretold also repeats, on the cell where it first hit. |
-| Sand Novice | The mana he gives is taken from enemies near him. | Sends the most hurt ally back to the health it had a few seconds ago, if that was higher. |
-| Moth of Hours | The free strike hits every slowed enemy next to him. | Stops time for the target: it can't act or be hurt, then takes all the damage dealt to it at once. |
+| Clock Knight | When the held damage lands, whoever dealt it is stunned. | Holds back damage for allies next to him too. |
+| Chronicler | An enemy that left the marked cell in time is slowed. | Foretold also lands again on the cell where it first hit. |
+| Sand Novice | The mana he gives is taken from enemies near him. | Sends the most hurt ally back to the health it had 2 seconds ago, if that was higher. |
+| Moth of Hours | The free strike hits every slowed enemy next to him. | Stops time for his target: it can't act, the damage dealt to it waits, then lands at once. |
 | Sundial Keeper | A second beam sweeps opposite the first. | The beams stop on the most hurt enemy and stay on it. |
 | Child of Yesterday | When a past self falls, he heals. | New past selves arrive with every age bonus he has gained. |
 

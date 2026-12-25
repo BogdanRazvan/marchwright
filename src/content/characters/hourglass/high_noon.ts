@@ -102,60 +102,34 @@ export default defineCharacter({
       id: 'noon_ray_high_noon',
       name: 'Noon Ray',
       description:
-        'A beam hits his target and enemies up to {1.target.beyond} cells behind it for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s].',
+        'Two beams turn around him, each hitting enemies for [magic:{0.0.effects.0}] and [burn:{0.0.effects.1.perSec}] for [time:{0.0.effects.1.durationSec}s]. Then they burn the most hurt {0.0.settle.pulses} times for [magic:{0.0.settle.effects.0.amount.pct.value}%].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
+              type: 'sweep',
+              durationSec: 2,
+              reach: 3,
+              effects: [
+                {
+                  type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 45 } },
+                  damageType: 'magic',
                 },
-              },
-            },
-            {
-              type: 'ailment',
-              element: 'fire',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 30,
-                },
-              },
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'line',
-            team: 'enemies',
-            beyond: 2,
-          },
-          effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
-                },
-              },
-            },
-            {
-              type: 'ailment',
-              element: 'fire',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 30,
-                },
+                { type: 'ailment', element: 'fire', dps: { pct: { of: 'selfAttackDamage', value: 8 } } },
+              ],
+              beams: 2,
+              settle: {
+                pulses: 4,
+                everySec: 0.5,
+                effects: [
+                  {
+                    type: 'damage',
+                    amount: { pct: { of: 'selfAttackDamage', value: 35 } },
+                    damageType: 'magic',
+                  },
+                ],
               },
             },
           ],
@@ -174,21 +148,12 @@ export default defineCharacter({
           intervalSec: 12,
           steps: [
             {
-              target: {
-                kind: 'row',
-                team: 'enemies',
-                max: 8,
-              },
+              target: { kind: 'row', team: 'enemies', max: 8 },
               effects: [
                 {
                   type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 280 } },
                   damageType: 'magic',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 320,
-                    },
-                  },
                 },
               ],
             },

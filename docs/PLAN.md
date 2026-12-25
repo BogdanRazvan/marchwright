@@ -5684,3 +5684,27 @@ under the floor, no rarity breaks.
 
 Faction bonus a slot (band 3 to 5.5%): 3.7% > 4.1% at three, 5.2% > 5.4% at six. Bot runs won, seeds 1 to 500: 8.2% > 8.4%. Stars: no step under the
 floor, no rarity breaks.
+
+## Change: distinct abilities, The Hourglass Monks (spec 0166 batch 5, 2026-12-25)
+
+- **New at 1 star**: the Clock Knight's skill holds back the damage he takes, then splits it between him and the enemies next to him. The Sundial
+  Keeper's beam turns once around him and hits each enemy it passes.
+- **New at 2 and 3 stars** in all six lines: held damage that stuns its dealers and covers allies (Clock Knight), a slow for enemies that dodge the
+  second hit and a Foretold that lands twice (Chronicler), mana taken from enemies and health set back 2 seconds (Sand Novice), free strikes on every
+  slowed enemy near him and stopped time (Moth of Hours), a second beam and beams that settle on the most hurt enemy (Sundial Keeper), healing when a past
+  self falls and past selves as old as he is (Child of Yesterday).
+- **Engine**: effects `hold`, `restore`, `shareBuff` and `sweep`, `strike.left`, `area.others`, events `beamsTurned` and `beamsHeld`, status `held_time`.
+- **Numbers lowered** to pay for it: health of the Clock Knight line and the Abbot, health and attack of the Prophet, attack of the Dusk Moth.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Sundial Keeper | -0.10 > 0.07 | -0.05 > 0.07 | -0.08 > 0.16 |
+| Child of Yesterday | 0.05 > 0.04 | -0.06 > 0.05 | -0.15 > 0.08 |
+| Clock Knight | 0.10 > -0.01 | -0.11 > 0.19 | -0.08 > 0.20 |
+| Moth of Hours | 0.00 > -0.02 | 0.10 > -0.04 | -0.09 > 0.02 |
+| Chronicler | 0.15 > 0.15 | 0.26 > 0.11 | 0.24 > 0.19 |
+| Sand Novice | 0.07 > -0.03 | 0.10 > 0.14 | 0.27 > 0.18 |
+
+Faction bonus a slot (band 3 to 5.5%): 4.1% > 4.3% at two, 4.3% at four as before, 4.5% > 4.2% at six. Bot runs won, seeds 1 to 500: 8.4% > 8.8%. Stars: no
+step under the floor and no rarity breaks, but the middle step from 2 to 3 stars is +106%, under the +115% target.
+The Clock Knight holds damage for 2 seconds, not 2.5: at 2.5 he was the one common stronger than every 1 star rare.

@@ -97,16 +97,10 @@ export default defineCharacter({
       id: 'quicken_time_monk',
       name: 'Quicken',
       description:
-        'He and allies within {0.target.radius} cells gain {0.1.amount.flat} mana, [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] and [buff:+{0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.buff.durationSec}s].',
+        'Enemies within {1.target.radius} cells lose {1.0.amount} mana. Allies within {0.target.radius} cells gain {0.1.amount.flat}, and [buff:+{0.0.buff.stats.pct.attackSpeed}% attack speed] and [buff:+{0.0.buff.stats.pct.moveSpeed}% move speed] for [time:{0.0.buff.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'allies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
           effects: [
             {
               type: 'buff',
@@ -114,21 +108,15 @@ export default defineCharacter({
                 id: 'quicken',
                 durationSec: 4,
                 stacking: 'refresh',
-                stats: {
-                  pct: {
-                    attackSpeed: 25,
-                    moveSpeed: 20,
-                  },
-                },
+                stats: { pct: { attackSpeed: 25, moveSpeed: 20 } },
               },
             },
-            {
-              type: 'gainMana',
-              amount: {
-                flat: 15,
-              },
-            },
+            { type: 'gainMana', amount: { flat: 12 } },
           ],
+        },
+        {
+          target: { kind: 'area', center: 'self', radius: 3, team: 'enemies' },
+          effects: [{ type: 'drainMana', amount: 8 }],
         },
       ],
     },
@@ -144,23 +132,8 @@ export default defineCharacter({
           intervalSec: 5,
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                includeSelf: true,
-              },
-              effects: [
-                {
-                  type: 'heal',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 7,
-                    },
-                  },
-                },
-              ],
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
+              effects: [{ type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 6 } } }],
             },
           ],
         },

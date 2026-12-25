@@ -164,7 +164,13 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'cleanse':
     case 'endBuff':
     case 'refuge':
+    case 'shareBuff':
       return '';
+    case 'hold':
+    case 'sweep':
+      return round1(atLevel(e.durationSec, o.level));
+    case 'restore':
+      return round1(e.sec);
     case 'rally':
       return round1(e.radius);
     case 'sleep':

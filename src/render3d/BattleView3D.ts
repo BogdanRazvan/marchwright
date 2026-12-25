@@ -295,6 +295,8 @@ const recoverCurve = (v: number): number => 1 - (1 - v) ** 2.2;
 
 /** The Chess Court's beams that stay (spec 0166). */
 const BEAM_COLOR = '#f4ecd4';
+/** The Sundial Keeper's beams (spec 0166). */
+const SUN_COLOR = '#ffd08a';
 /** The Sandman's cloud (spec 0166). */
 const SAND_COLOR = '#e6c987';
 /** The Bramble Pact's briars, thorn traps and thickets (spec 0166). */
@@ -549,6 +551,8 @@ const STATUS_COLOR: Record<string, string> = {
   rewind: '#b49a52',
   // The Dreamwalkers (spec 0126): asleep in the Dream, and members stepped into it.
   asleep: '#c07a9a',
+  /** Its time is held (spec 0166): what it takes waits. */
+  held_time: '#b49a52',
   dream: '#8a7ad0',
   stun: '#f1c94b',
   root: '#7fae4a',
@@ -5129,6 +5133,43 @@ export class BattleView3D {
           dur: 0.8,
         });
         this.fx.ring(at, 0.3, r, BRIAR_COLOR, now, 0.5);
+        return;
+      }
+      case 'beamsTurned': {
+        // Light turns around him like the hand of a sundial (spec 0166).
+        const u = this.units.get(e.uid);
+        if (!fx || !u) return;
+        const start = this.fxSec;
+        const dur = Math.max(0.1, (e.untilTick - e.tick) / this.tps);
+        const origin = this.cellToWorld(0, 0, new Vector3());
+        for (let b = 0; b < e.beams; b++) {
+          const tip = (): Vector3 | null => {
+            if (!u.alive) return null;
+            const turn = (e.from + b * 2 + 4 * Math.min(1, (this.fxSec - start) / dur)) % 4;
+            const f = turn % 1;
+            const [x, y] = [
+              [f, f - 1],
+              [1 - f, f],
+              [-f, 1 - f],
+              [f - 1, -f],
+            ][Math.floor(turn)] as [number, number];
+            const n = (e.reach + 0.4) / Math.hypot(x, y);
+            const way = this.cellToWorld(x * n, y * n, new Vector3()).sub(origin);
+            return this.atGround(way.add(u.group.position), 0.25);
+          };
+          const from = (): Vector3 | null => (u.alive && u.group.visible ? this.chest(u) : null);
+          this.sfx.strand(from, tip, 'beam', SUN_COLOR, start, { dur: dur * 1.25, reach: 0.12 });
+        }
+        return;
+      }
+      case 'beamsHeld': {
+        const u = this.units.get(e.uid);
+        const o = this.units.get(e.target);
+        if (!fx || !u || !o) return;
+        const dur = Math.max(0.3, (e.untilTick - e.tick) / this.tps);
+        const at = (x: Unit) => () => (u.alive && o.alive && x.group.visible ? this.chest(x) : null);
+        this.sfx.strand(at(u), at(o), 'beam', SUN_COLOR, this.fxSec, { dur, reach: 0.1 });
+        this.fx.ring(o.group.position.clone(), 0.2, 0.7, SUN_COLOR, now, 0.5);
         return;
       }
       case 'runePlaced': {

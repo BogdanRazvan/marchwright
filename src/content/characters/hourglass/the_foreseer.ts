@@ -100,27 +100,40 @@ export default defineCharacter({
     cast: {
       id: 'foretold_the_foreseer',
       name: 'Foretold',
-      description: 'Shoots the enemy with the most mana for [dmg:{0.0}], and it loses {0.1.amount} mana.',
+      description:
+        'Shoots the enemy with the most mana for [dmg:{0.0}]; it loses {0.1.amount} mana. It hits that cell again [time:{0.2.delaySec}s] later for [dmg:{0.2.effects.0.amount.pct.value}%], or slows it if it left.',
       steps: [
         {
-          target: {
-            kind: 'mostMana',
-            team: 'enemies',
-          },
+          target: { kind: 'mostMana', team: 'enemies' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 205 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 270,
-                },
-              },
             },
+            { type: 'drainMana', amount: 45 },
             {
-              type: 'drainMana',
-              amount: 50,
+              type: 'strike',
+              radius: 0,
+              delaySec: 1,
+              effects: [
+                {
+                  type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 75 } },
+                  damageType: 'physical',
+                },
+              ],
+              left: [
+                {
+                  type: 'buff',
+                  buff: {
+                    id: 'out_of_step',
+                    durationSec: 2,
+                    stacking: 'refresh',
+                    stats: { pct: { attackSpeed: -30, moveSpeed: -30 } },
+                  },
+                },
+              ],
             },
           ],
         },
@@ -130,18 +143,16 @@ export default defineCharacter({
       id: 'foreseen',
       name: 'Foreseen',
       role: 'He shoots where you will be.',
-      sureShot: true,
       description:
-        "His basic attacks can't be dodged or blocked. Every {0.everyN}rd hits the same cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}] to an enemy still on it.",
+        "His attacks can't be dodged or blocked. Every {0.everyN}rd lands on that cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}], or [weak:{-0.0.0.left.0.buff.stats.pct.attackSpeed}% attack and move slow] if it left.",
+      sureShot: true,
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
+              target: { kind: 'eventTarget' },
               effects: [
                 {
                   type: 'strike',
@@ -150,12 +161,18 @@ export default defineCharacter({
                   effects: [
                     {
                       type: 'damage',
+                      amount: { pct: { of: 'selfAttackDamage', value: 75 } },
                       damageType: 'physical',
-                      amount: {
-                        pct: {
-                          of: 'selfAttackDamage',
-                          value: 80,
-                        },
+                    },
+                  ],
+                  left: [
+                    {
+                      type: 'buff',
+                      buff: {
+                        id: 'out_of_step',
+                        durationSec: 2,
+                        stacking: 'refresh',
+                        stats: { pct: { attackSpeed: -30, moveSpeed: -30 } },
                       },
                     },
                   ],

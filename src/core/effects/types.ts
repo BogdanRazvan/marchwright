@@ -64,6 +64,8 @@ export type TargetSelector =
       readonly summonsOnly?: boolean;
       /** Only units the owner summoned itself (the Lord of the Hunt's beasts). */
       readonly ownSummons?: boolean;
+      /** Only units carrying this status, and never the event target (spec 0166, the Dusk Moth). */
+      readonly others?: StatusId;
     }
   /**
    * A row of the board: the team's units in the row of its most hurt unit (by HP %) within
@@ -242,6 +244,40 @@ export type Effect =
       readonly once?: true;
       /** What the owner's allies standing in it take. */
       readonly allies?: readonly Effect[];
+    }
+  /**
+   * Time held back (spec 0166, the Clock Knight): for `durationSec` what the target takes waits, and hurts nothing.
+   * Then `selfPct`% of it lands on the target at once, and `aroundPct`% is split among the enemies next to it, as
+   * pure damage. `stunSec`: whoever dealt it is stunned then. `allies`: what the allies next to it take waits too.
+   */
+  | {
+      readonly type: 'hold';
+      readonly durationSec: Scalar;
+      readonly selfPct: number;
+      readonly aroundPct?: number;
+      readonly stunSec?: Scalar;
+      readonly allies?: true;
+    }
+  /** The target gets back the health it had `sec` seconds ago, if that was more (spec 0166, the Abbot of Hours). */
+  | { readonly type: 'restore'; readonly sec: number }
+  /** The target gets every stack of this buff the owner carries (spec 0166, The Eternal). */
+  | { readonly type: 'shareBuff'; readonly id: StatusId }
+  /**
+   * A beam turns once around the owner in `durationSec`, clockwise from the target (spec 0166, the Sundial Keeper):
+   * `effects` hit each enemy within `reach` cells as it passes. `beams`: two, opposite each other. `settle`: then
+   * they stay on the most hurt enemy in reach, and `effects` hit it `pulses` times, `everySec` apart.
+   */
+  | {
+      readonly type: 'sweep';
+      readonly durationSec: Scalar;
+      readonly reach: number;
+      readonly effects: readonly Effect[];
+      readonly beams?: 2;
+      readonly settle?: {
+        readonly pulses: number;
+        readonly everySec: number;
+        readonly effects: readonly Effect[];
+      };
     }
   /** The target's ailments (burn, frost, poison, bleed, hex) end now (spec 0166, the Archbishop). */
   | { readonly type: 'cleanse' }
@@ -534,6 +570,8 @@ export type Effect =
       readonly radius: number;
       readonly delaySec: Scalar;
       readonly effects: readonly Effect[];
+      /** What the unit it was aimed at takes if it left the marked cells in time (spec 0166, the Prophet). */
+      readonly left?: readonly Effect[];
     }
   /**
    * Tunnel (spec 0112): the target goes underground, hidden and untouchable, and digs at `cellsPerSec` to

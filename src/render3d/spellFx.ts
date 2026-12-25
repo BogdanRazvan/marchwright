@@ -40,7 +40,7 @@ type Follow = () => Vector3 | null;
 const INK_ALPHA = 0.72;
 
 /** What a strand between two points is: an iron chain, a rope, or a thin line of ink. */
-export type StrandKind = 'chain' | 'rope' | 'ink';
+export type StrandKind = 'chain' | 'rope' | 'ink' | 'beam';
 
 interface Item {
   obj: Object3D;
@@ -654,7 +654,9 @@ export class SpellFx {
     now: number,
     o: { dur?: number; reach?: number } = {},
   ): void {
-    const n = kind === 'ink' ? 1 : 16;
+    // One straight piece: a stroke of ink on the ground, or a beam of light (spec 0166).
+    const straight = kind === 'ink' || kind === 'beam';
+    const n = straight ? 1 : 16;
     const pool = `strand-${kind}`;
     const root = this.take(pool, () => {
       const g = new Group();
@@ -662,10 +664,7 @@ export class SpellFx {
         const m =
           kind === 'chain'
             ? new Mesh(this.geo.link, new MeshBasicMaterial({ transparent: true }))
-            : new Mesh(
-                this.geo.seg,
-                new MeshBasicMaterial({ transparent: true, depthWrite: kind !== 'ink' }),
-              );
+            : new Mesh(this.geo.seg, new MeshBasicMaterial({ transparent: true, depthWrite: !straight }));
         g.add(m);
       }
       return g;
@@ -698,9 +697,10 @@ export class SpellFx {
         const m = c as Mesh;
         const mat = m.material as MeshBasicMaterial;
         mat.opacity = (kind === 'ink' ? 0.7 : 1) * fade;
-        if (kind === 'ink') {
+        if (straight) {
           m.position.copy(a).add(b).multiplyScalar(0.5);
-          m.scale.set(0.018, Math.max(0.001, len), 0.018);
+          const wide = kind === 'beam' ? 0.07 : 0.018;
+          m.scale.set(wide, Math.max(0.001, len), wide);
           m.quaternion.setFromUnitVectors(this.up, this.dir.subVectors(b, a).normalize());
           return;
         }

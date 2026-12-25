@@ -17,7 +17,7 @@
 - [x] 2. The Bramble Pact
 - [x] 3. The Chess Court
 - [x] 4. The Dreamwalkers
-- [ ] 5. The Hourglass Monks
+- [x] 5. The Hourglass Monks
 - [ ] 6. The Living Library
 - [ ] 7. The Mirror Order, with Silvered Sister
 - [ ] 8. The Barrow Host

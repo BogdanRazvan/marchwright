@@ -101,26 +101,14 @@ export default defineCharacter({
         'Calls {0.0.count} of his past selves to fight beside him, up to {0.0.max} at once. If {0.0.max} already stand, he heals each for [heal:{0.0.full.0.amount.pct.value}% of its max HP] instead.',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'self' },
           effects: [
             {
               type: 'summon',
               unit: 'yesterdays_self',
               count: 1,
               max: 2,
-              full: [
-                {
-                  type: 'heal',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 40,
-                    },
-                  },
-                },
-              ],
+              full: [{ type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 40 } } }],
             },
           ],
         },
@@ -131,15 +119,13 @@ export default defineCharacter({
       name: 'Older Each Hour',
       role: 'Each cast, a year goes by.',
       description:
-        'Each cast ages him: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.maxHp}% max HP] for the rest of the fight, up to {0.0.0.buff.maxStacks} times.',
+        'Each cast ages him: [buff:+{0.0.0.buff.stats.pct.attackDamage}% attack damage] and [buff:+{0.0.0.buff.stats.pct.maxHp}% max HP] for the fight, up to {0.0.0.buff.maxStacks} times. When a past self falls, he heals [heal:{1.0.0.amount.pct.value}% of max HP].',
       triggers: [
         {
           trigger: 'onCast',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'self' },
               effects: [
                 {
                   type: 'buff',
@@ -147,15 +133,19 @@ export default defineCharacter({
                     id: 'aged',
                     stacking: 'stack',
                     maxStacks: 3,
-                    stats: {
-                      pct: {
-                        attackDamage: 10,
-                        maxHp: 8,
-                      },
-                    },
+                    stats: { pct: { attackDamage: 10, maxHp: 8 } },
                   },
                 },
               ],
+            },
+          ],
+        },
+        {
+          trigger: 'onSummonDeath',
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 6 } } }],
             },
           ],
         },

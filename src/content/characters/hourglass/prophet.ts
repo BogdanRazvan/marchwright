@@ -82,12 +82,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1340,
+    maxHp: 1250,
     armor: 18,
     magicResist: 24,
     moveSpeed: 1.9,
     turnSpeed: 624,
-    attackDamage: 122,
+    attackDamage: 114,
     attackSpeed: 0.78,
     range: 3,
     maxMana: 70,
@@ -100,25 +100,14 @@ export default defineCharacter({
       description: 'Shoots the enemy with the most mana for [dmg:{0.0}], and it loses {0.1.amount} mana.',
       steps: [
         {
-          target: {
-            kind: 'mostMana',
-            team: 'enemies',
-          },
+          target: { kind: 'mostMana', team: 'enemies' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 215 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 230,
-                },
-              },
             },
-            {
-              type: 'drainMana',
-              amount: 40,
-            },
+            { type: 'drainMana', amount: 40 },
           ],
         },
       ],
@@ -127,18 +116,16 @@ export default defineCharacter({
       id: 'foreseen',
       name: 'Foreseen',
       role: 'He shoots where you will be.',
-      sureShot: true,
       description:
-        "His basic attacks can't be dodged or blocked. Every {0.everyN}rd hits the same cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}] to an enemy still on it.",
+        "His attacks can't be dodged or blocked. Every {0.everyN}rd lands on that cell again [time:{0.0.0.delaySec}s] later: [dmg:{0.0.0.effects.0}], or [weak:{-0.0.0.left.0.buff.stats.pct.attackSpeed}% attack and move slow] if it left.",
+      sureShot: true,
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
+              target: { kind: 'eventTarget' },
               effects: [
                 {
                   type: 'strike',
@@ -147,12 +134,18 @@ export default defineCharacter({
                   effects: [
                     {
                       type: 'damage',
+                      amount: { pct: { of: 'selfAttackDamage', value: 70 } },
                       damageType: 'physical',
-                      amount: {
-                        pct: {
-                          of: 'selfAttackDamage',
-                          value: 70,
-                        },
+                    },
+                  ],
+                  left: [
+                    {
+                      type: 'buff',
+                      buff: {
+                        id: 'out_of_step',
+                        durationSec: 2,
+                        stacking: 'refresh',
+                        stats: { pct: { attackSpeed: -30, moveSpeed: -30 } },
                       },
                     },
                   ],
