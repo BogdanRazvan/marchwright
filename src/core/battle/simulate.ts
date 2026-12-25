@@ -288,6 +288,8 @@ interface BossState {
   readonly skills: readonly BossSkill[];
   /** How many have joined: one from the start, one more at each health mark. */
   joined: number;
+  /** Marks reached, whether or not their skills have joined yet; healing takes none back. */
+  reached: number;
   /** The tick of each skill's next use; only read once it has joined. */
   readonly nextAt: number[];
   readonly used: boolean[];
@@ -809,25 +811,49 @@ class Battle {
     return {
       skills,
       joined: 1,
+      reached: 0,
       nextAt: skills.map(() => this.tick + this.sec(this.ctx.config.battle.bossFirstUseSec)),
       used: skills.map(() => false),
     };
   }
 
-  /** The health at which the boss's next skill joins; 0 when all have, or for anyone else. */
-  nextMark(u: Unit): number {
-    const b = u.boss;
-    if (!b || b.joined >= b.skills.length) return 0;
-    return Math.ceil(((this.ctx.config.battle.bossPhasesPct[b.joined - 1] ?? 0) * this.maxHp(u)) / 100);
+  /** The marks the boss has reached, those whose skill has yet to join included. */
+  marksReached(u: Unit, b: BossState): number {
+    b.reached = Math.max(b.reached, b.joined - 1);
+    while (b.reached < b.skills.length - 1 && u.hp <= this.markAt(u, b.reached)) b.reached++;
+    return b.reached;
+  }
+
+  /** The health of a boss's mark `i`. */
+  markAt(u: Unit, i: number): number {
+    return Math.ceil(((this.ctx.config.battle.bossPhasesPct[i] ?? 0) * this.maxHp(u)) / 100);
   }
 
   /**
-   * Every boss at or under its next mark gains its next skill and uses it at once, stunned or silenced or
-   * not. Called between blows, never inside one: a blow resolves in full first.
+   * The health a blow can't take `u` under: a boss's next mark not yet reached. Past the last one, 1 while a
+   * skill it reached has yet to join, so no string of blows in one action ends it before its last skill.
+   */
+  holdsAt(u: Unit): number {
+    const b = u.boss;
+    if (!b) return 0;
+    const n = this.marksReached(u, b);
+    if (n < b.skills.length - 1) return this.markAt(u, n);
+    return n > b.joined - 1 ? 1 : 0;
+  }
+
+  /**
+   * Every boss that reached a mark gains its next skill and uses it at once, stunned or silenced or not,
+   * though it healed since. Called between actions, never inside one: every blow of it resolves first.
    */
   startPhases(): void {
     for (const u of this.bosses)
-      while (u.alive && u.hp > 0 && u.boss && !this.lifted(u) && u.hp <= this.nextMark(u))
+      while (
+        u.alive &&
+        u.hp > 0 &&
+        u.boss &&
+        !this.lifted(u) &&
+        this.marksReached(u, u.boss) >= u.boss.joined
+      )
         this.useSkill(u, u.boss, u.boss.joined++);
   }
 
@@ -3735,7 +3761,7 @@ class Battle {
         this.turnWolf(target, pc.depth);
         return 0;
       case 'mirror':
-        this.addMirrors(target, Math.round(atLevel(e.charges, owner.level)));
+        this.addMirrors(target, Math.round(atLevel(e.charges, owner.level)) - (e.refill ? target.mirror : 0));
         return 0;
       case 'mimic':
         this.mimic(owner, target, atLevel(e.durationSec, owner.level));
@@ -5060,7 +5086,7 @@ class Battle {
     target.shields = target.shields.filter((s) => s.amount > 0);
     let hpLoss = dmg - absorbed;
     // A boss holds at its next health mark (spec 0153): the rest of the blow is lost, and counts for nothing.
-    const mark = this.nextMark(target);
+    const mark = this.holdsAt(target);
     if (mark > 0 && target.hp - hpLoss < mark) {
       hpLoss = Math.max(0, target.hp - mark);
       dmg = absorbed + hpLoss;
@@ -5100,6 +5126,7 @@ class Battle {
     // Read now: the blow may kill it, which takes it off the chain (spec 0137).
     const chain = cause === 'chained' || cause === 'overtime' ? null : target.soulChain;
     target.hp -= hpLoss;
+    if (target.boss) this.marksReached(target, target.boss);
     if (cause === 'shared')
       target.absorbed = Math.min(this.ctx.config.battle.oathAbsorbedCap, target.absorbed + hpLoss);
     target.dmgTaken += dmg;

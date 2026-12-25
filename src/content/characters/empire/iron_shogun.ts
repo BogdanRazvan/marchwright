@@ -147,7 +147,7 @@ export default defineCharacter({
       name: 'Mirror Stance',
       description: 'Sends the next [shield:enemy skill] that would hurt him back at its caster.',
       everySec: 9,
-      steps: [{ target: { kind: 'self' }, effects: [{ type: 'mirror', charges: 1 }] }],
+      steps: [{ target: { kind: 'self' }, effects: [{ type: 'mirror', charges: 1, refill: true }] }],
     },
   ],
   upgrade: [],

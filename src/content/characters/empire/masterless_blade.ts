@@ -126,7 +126,7 @@ export default defineCharacter({
       name: 'Still Water',
       description: '[shield:Blocks the next {0.0} basic attacks] on him.',
       everySec: 7,
-      steps: [{ target: { kind: 'self' }, effects: [{ type: 'block', attacks: 3 }] }],
+      steps: [{ target: { kind: 'self' }, effects: [{ type: 'block', attacks: 3, refill: true }] }],
     },
     {
       id: 'caltrops',

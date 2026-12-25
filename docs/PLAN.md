@@ -5478,3 +5478,19 @@ the average floor is the steadier measure, and falls or holds at every step.
 Two twists went the same day, on your word: Early Storm (overtime from 22 seconds) hurt both sides alike, and Restless Bosses (skills at
 80% and 50% health) was weak: the same warbands beat bosses about 2 points less often. Trial 5 now makes board slots dearer and
 Trial 6 makes bosses 10% tougher. `npm run bosses` takes `--trial N` to measure boss fights at a trial's rules.
+
+## Change: boss phases, review findings (spec 0153, 2026-12-25)
+
+- **Hits that follow a mark** land. When a blow brought a boss to 66% or 33%, every later blow of the same action (an item's bonus damage,
+  a skill's second hit) was lost too. Now only the blow that reaches the mark is cut. One action can pass both marks, but it leaves the boss
+  at 1 health until the skills he reached have joined, so none is ever skipped. A heal in the same action no longer takes a reached mark back.
+- **Mirror Stance** holds one mirror and **Still Water** three blocks at most. Both used to pile up while nobody triggered them.
+- **The skill banner** stays still with the game's own Reduce motion setting too, not only the system's.
+
+| | Before | After | Limit |
+|---|---|---|---|
+| Boss fights won, act 1, 2, 3 (`npm run bosses -- --teams 400 --fights 10 --seed 20000`) | 70.0, 62.2, 52.2 | 70.1, 62.3, 52.0 | 70, 60, 50, within 5 |
+| The Iron Shogun, the Masterless Blade | 61.3, 75.3 | 61.3, 75.4 | within 8 of the act's |
+| Runs that clear act 1, 2, 3 (`npm run bosses -- --runs 1700 --fights 1 --seed 40000`) | 58.4, 36.0, 44.8 | 58.4, 36.0, 45.1 | act 2 38.8, act 3 45.8 |
+
+No number needed retuning.

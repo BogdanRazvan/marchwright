@@ -394,8 +394,11 @@ export type Effect =
   | { readonly type: 'transform' }
   /** Feed the owner's team's dragon egg (spec 0122): `amount` toward its hatch, from a Cult cast or hit. */
   | { readonly type: 'feedEgg'; readonly amount: Scalar }
-  /** The target gains `charges` mirrors (spec 0123): each sends the next enemy skill that would hurt it back. */
-  | { readonly type: 'mirror'; readonly charges: Scalar }
+  /**
+   * The target gains `charges` mirrors (spec 0123): each sends the next enemy skill that would hurt it back.
+   * `refill`: tops it up to `charges` instead, so they never pile up.
+   */
+  | { readonly type: 'mirror'; readonly charges: Scalar; readonly refill?: boolean }
   /**
    * The owner becomes a copy of the target for `durationSec` (spec 0123): its attack damage, attack speed, armor
    * and magic resist rise to the target's where the target's are higher, and it looks like the target.

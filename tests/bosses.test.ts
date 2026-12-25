@@ -17,6 +17,7 @@ import {
 import { itemPool, playerUnitPool } from '../src/core/run/offers';
 import { buildContentIndex } from '../src/core/content';
 import type { BossSkill, ContentDb, UnitDef } from '../src/core/defs';
+import type { Effect } from '../src/core/effects/types';
 import { contentDb } from '../src/content';
 import { config } from '../src/content/config';
 import { battle, eventsOf, exactCtx, setup, testDb, uidOf } from './helpers';
@@ -134,6 +135,40 @@ describe('phases (AC-3, AC-4, AC-5)', () => {
     const c = quiet({}, [inert('s0'), heal]);
     const r = battle([foe(200)], [setup('ashen_marshal', 3, 3)], 1, c);
     expect(skillEvents(r).filter((e) => e.skill === 's1' && e.joined)).toHaveLength(1);
+  });
+
+  /** One cast does all of `effects` to the quiet boss, before he has been touched. */
+  const combo = (effects: readonly Effect[]) => {
+    const base = quiet();
+    const db: ContentDb = {
+      ...base.content.db,
+      abilities: {
+        ...base.content.db.abilities,
+        t_zap: { ...testDb.abilities.t_zap!, steps: [{ target: { kind: 'currentTarget' }, effects }] },
+      },
+    };
+    const caster = setup('t_zapper', 3, 4, {
+      bonus: { flat: { startingMana: 50, maxHp: 90000, attackDamage: -49 } },
+    });
+    const r = battle([caster], [setup('ashen_marshal', 3, 3)], 1, exactCtx(db));
+    const boss = uidOf(r, 'ashen_marshal', 'enemy');
+    const cast = eventsOf(r, 'damage').filter((e) => e.target === boss && e.cause === 'ability');
+    const first = cast.filter((e) => e.tick === cast[0]!.tick);
+    const joined = skillEvents(r).filter((e) => e.joined && e.tick === cast[0]!.tick);
+    return { hp: first.map((e) => e.hp), joined: joined.map((e) => e.skill) };
+  };
+  const blow = (flat: number): Effect => ({ type: 'damage', damageType: 'true', amount: { flat } });
+
+  it('only the blow that reaches a mark is cut: the next ones of the same action land', () => {
+    expect(combo([blow(400), blow(50)])).toEqual({ hp: [660, 610], joined: ['s1'] });
+  });
+
+  it('one action can pass both marks, but never kills him before the skills he reached join', () => {
+    expect(combo([blow(900), blow(900), blow(900)])).toEqual({ hp: [660, 330, 1], joined: ['s1', 's2'] });
+  });
+
+  it('a mark reached still counts when the same action heals him over it', () => {
+    expect(combo([blow(400), { type: 'heal', amount: { flat: 200 } }]).joined).toEqual(['s1']);
   });
 
   it('holds at the marks through overtime too', () => {
@@ -407,6 +442,14 @@ describe("the Iron Shogun's skills (AC-8)", () => {
     expect(buffs[0]?.untilTick).toBe(ticks(4));
   });
 
+  it('Mirror Stance never holds more than one mirror', () => {
+    const { r, uid } = opens('iron_shogun', 'mirror_stance', line());
+    const uses = skillEvents(r).filter((e) => e.skill === 'mirror_stance');
+    expect(uses.length).toBeGreaterThan(2);
+    const held = eventsOf(r, 'statusApplied').filter((e) => e.uid === uid && e.status === 'mirror');
+    expect(held.map((e) => e.stacks)).toEqual([1]);
+  });
+
   it('Mirror Stance sends the next skill back at its caster', () => {
     const caster = setup('t_zapper', 3, 4, { bonus: { flat: { maxHp: 90000 } } });
     const { r, uid, use } = opens('iron_shogun', 'mirror_stance', [caster]);
@@ -604,6 +647,23 @@ describe("the Masterless Blade's skills (AC-8)", () => {
     );
     if (cell.some((e) => e.tick > mark.tick))
       expect(walks.hits.some((e) => e.tick === mark.landTick)).toBe(false);
+  });
+
+  it('Still Water never holds more than 3 blocks, however long nobody attacks him', () => {
+    // The striker is too far to reach him for many uses, then arrives: 3 blows are blocked, not more.
+    const late = setup('t_striker', 3, 7, {
+      bonus: { flat: { maxHp: 90000, moveSpeed: -1.3, attackSpeed: 1 } },
+    });
+    const skills = ['still_water', 'first_draw', 'smoke_step'];
+    const boss = setup('masterless_blade', 3, 0, { skills, bonus: { flat: { moveSpeed: -99 } } });
+    const r = battle([late], [boss], 1, exactCtx());
+    const uid = uidOf(r, 'masterless_blade', 'enemy');
+    const swings = eventsOf(r, 'attack').filter((e) => e.target === uid);
+    const uses = skillEvents(r).filter((e) => e.skill === 'still_water');
+    expect(uses.filter((e) => e.tick < swings[0]!.tick).length).toBeGreaterThan(1);
+    const hurt = eventsOf(r, 'damage').find((e) => e.target === uid && e.cause === 'attack' && e.amount > 0)!;
+    const before = swings.filter((e) => e.tick < hurt.tick).length;
+    expect(before).toBeLessThanOrEqual(4);
   });
 
   it('Still Water blocks the next 3 basic attacks', () => {
