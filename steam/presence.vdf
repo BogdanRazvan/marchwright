@@ -1,0 +1,19 @@
+"lang"
+{
+	"Language"	"english"
+	"Tokens"
+	{
+		"#Menu"	"In the menu"
+		"#Daily"	"Playing the daily run"
+		"#Act"	"Act %act%"
+		"#Act_Led"	"Act %act%, led by {#Warlord_%warlord%}"
+		"#Warlord_quartermaster"	"The Quartermaster"
+		"#Warlord_widow"	"The Widow"
+		"#Warlord_drillmaster"	"The Drillmaster"
+		"#Warlord_champion"	"The Champion"
+		"#Warlord_moneylender"	"The Moneylender"
+		"#Warlord_relic_bearer"	"The Relic Bearer"
+		"#Warlord_surgeon"	"The Surgeon"
+		"#Warlord_herald"	"The Herald"
+	}
+}

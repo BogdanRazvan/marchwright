@@ -2,7 +2,7 @@ import { createBrowserPlatform } from './browser';
 import type { Platform } from './Platform';
 
 export { setShared } from './keepUnknown';
-export type { Platform, RunSlot, SavedRun, Store, StoreName } from './Platform';
+export type { Platform, Presence, RunSlot, SavedRun, Store, StoreName } from './Platform';
 
 let current: Platform | null = null;
 

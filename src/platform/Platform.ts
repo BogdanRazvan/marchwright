@@ -46,6 +46,12 @@ export interface Store {
   dropRun(slot: RunSlot, old: SavedRun): void;
 }
 
+/** What Steam friends see the player doing (spec 0165). `act` counts from 1; a run from before warlords has none. */
+export type Presence =
+  | { readonly state: 'menu' }
+  | { readonly state: 'daily' }
+  | { readonly state: 'run'; readonly act: number; readonly warlord: string | null };
+
 export interface Platform {
   readonly id: 'browser' | 'electron';
   readonly store: Store;
@@ -53,6 +59,8 @@ export interface Platform {
     /** Keeps it for good. True when it is new and Steam won't tell the player, so the game should. */
     unlock(id: string): boolean;
   };
+  /** Tells Steam friends what is played. Does nothing without Steam. */
+  presence(now: Presence): void;
   /** Wall clock for save timestamps; the core never calls this. */
   now(): number;
 }

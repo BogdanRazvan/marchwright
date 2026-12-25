@@ -8,6 +8,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { SteamworksSDK } from 'steamworks-ffi-node';
 import { isAccount } from './account';
+import type { Status } from './presence';
 
 /** Valve's public test app, for development. Relaunching it would start Valve's own game. */
 export const TEST_APP = 480;
@@ -71,6 +72,8 @@ export interface Steam {
   readonly id: string;
   /** Steam shows a popup the first time, and ignores it after that. */
   unlock(achievement: string): void;
+  /** What friends see the player doing. */
+  show(status: Status): void;
   close(): void;
 }
 
@@ -90,6 +93,11 @@ export function connectSteam(sdk: SteamworksSDK, appId: number): Steam | null {
         sdk.achievements
           .unlockAchievement(achievement)
           .catch((e: unknown) => complain('could not unlock an achievement', e));
+      },
+      show: (status) => {
+        for (const [key, value] of Object.entries<string>({ ...status }))
+          if (!sdk.richPresence.setRichPresence(key, value))
+            return complain('could not set the friend status', key);
       },
       close: () => {
         clearInterval(timer);

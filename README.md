@@ -90,6 +90,8 @@ tests/
 - **Steam.** Only `electron/steam.ts` talks to it, and the game plays the same without it (`--no-steam` skips it). It needs Valve's
   own file, which is not in the repo: copy `redistributable_bin` from the Steamworks SDK into `vendor/steam/`. Builds use Valve's test
   app (480) unless `STEAM_APP_ID` is set, and only a build with our own ID relaunches through Steam.
+- **Friend status.** `src/ui/presence.ts` says what is played and `electron/presence.ts` turns it into Steam's keys. The texts are in
+  `steam/presence.vdf`, which is uploaded to Steamworks by hand: after adding or renaming a warlord, change it and upload it again.
 
 ## Content is data
 

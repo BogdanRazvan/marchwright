@@ -4,6 +4,7 @@
  */
 import { createDesktopPlatform } from './electron';
 import { setPlatform } from './index';
+import type { Presence } from './Platform';
 
 export const WINDOW_MODES = ['fullscreen', 'windowed'] as const;
 export type WindowMode = (typeof WINDOW_MODES)[number];
@@ -29,6 +30,8 @@ export interface DesktopBridge {
   flush(): Promise<void>;
   /** Keeps an achievement and tells Steam. Fails when it didn't reach the disk. */
   unlock(id: string): Promise<void>;
+  /** Shows Steam friends what is played. */
+  presence(now: Presence): Promise<void>;
   window(command: WindowCommand): Promise<void>;
   /** Called after every change of mode, also from F11. Returns how to stop listening. */
   onWindowChanged(fn: (mode: WindowMode) => void): () => void;
@@ -40,6 +43,7 @@ export interface DesktopChannels {
   readonly write: 'desktop:write';
   readonly flush: 'desktop:flush';
   readonly unlock: 'desktop:unlock';
+  readonly presence: 'desktop:presence';
   readonly window: 'desktop:window';
   readonly windowChanged: 'desktop:windowChanged';
 }

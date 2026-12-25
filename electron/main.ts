@@ -31,6 +31,7 @@ import { openAccount } from './account';
 import { keepAchievements, type Achievements } from './achievements';
 import { codeOf, SaveFiles } from './files';
 import { fileFor, PAGE, POLICY, SCHEME } from './page';
+import { statusOf } from './presence';
 import { smokeTest } from './smoke';
 import { connectSteam, loadSteam, relaunches, type Steam } from './steam';
 import {
@@ -48,6 +49,7 @@ const CHANNELS: DesktopChannels = {
   write: 'desktop:write',
   flush: 'desktop:flush',
   unlock: 'desktop:unlock',
+  presence: 'desktop:presence',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
 };
@@ -214,13 +216,18 @@ function fromGame(e: IpcMainInvokeEvent): boolean {
   );
 }
 
-function answerPage(files: SaveFiles, achievements: Achievements, leftRun: boolean, steam: boolean): void {
+function answerPage(
+  files: SaveFiles,
+  achievements: Achievements,
+  leftRun: boolean,
+  steam: Steam | null,
+): void {
   ipcMain.handle(CHANNELS.boot, (e): DesktopBoot => {
     if (!fromGame(e) || !win) throw new Error('refused');
     return {
       version: app.getVersion(),
       platform: process.platform,
-      steam,
+      steam: steam !== null,
       windowMode: win.isFullScreen() ? 'fullscreen' : 'windowed',
       files: files.all(),
       leftRun,
@@ -252,6 +259,14 @@ function answerPage(files: SaveFiles, achievements: Achievements, leftRun: boole
     console.error(`could not save ${ACHIEVEMENTS} (${failed})`);
     throw new Error('not saved');
   });
+  ipcMain.handle(CHANNELS.presence, (e, now: unknown) => {
+    const status = fromGame(e) ? statusOf(now) : null;
+    if (!status) {
+      console.error('refused a friend status');
+      throw new Error('refused');
+    }
+    steam?.show(status);
+  });
   ipcMain.handle(CHANNELS.window, (e, command: unknown) => {
     if (!fromGame(e) || !win) throw new Error('refused');
     if (command === 'quit') win.close();
@@ -270,7 +285,7 @@ async function start(steam: Steam | null): Promise<void> {
   const local = join(root, 'local');
   const files = await SaveFiles.open(account.dir, local);
   const achievements = keepAchievements(files, steam);
-  answerPage(files, achievements, account.leftRun, steam !== null);
+  answerPage(files, achievements, account.leftRun, steam);
   // Once more here, for a window that went without asking.
   app.on('window-all-closed', () => void beforeClosing(files.flush()).then(() => app.quit()));
   win = openWindow();

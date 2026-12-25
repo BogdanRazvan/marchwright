@@ -47,7 +47,7 @@ function start(files: Record<string, string>): void {
   };
   setPlatform(
     createDesktopPlatform(
-      { write, unlock: () => Promise.resolve() },
+      { write, unlock: () => Promise.resolve(), presence: () => Promise.resolve() },
       { files, steam: false },
       () => undefined,
     ),

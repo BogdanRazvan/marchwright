@@ -314,7 +314,7 @@ describe('on the desktop', () => {
       const trouble = vi.fn();
       const files = { 'achievements.json': '["RUN_WON"]' };
       const { achievements } = createDesktopPlatform(
-        { write: () => Promise.resolve(), unlock },
+        { write: () => Promise.resolve(), unlock, presence: () => Promise.resolve() },
         { files, steam },
         trouble,
       );

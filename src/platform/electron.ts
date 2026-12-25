@@ -68,7 +68,7 @@ function fileStore(
 
 /** The desktop implementation: saves are files that the shell writes. */
 export function createDesktopPlatform(
-  bridge: Pick<DesktopBridge, 'write' | 'unlock'>,
+  bridge: Pick<DesktopBridge, 'write' | 'unlock' | 'presence'>,
   { files, steam }: Pick<DesktopBoot, 'files' | 'steam'>,
   onTrouble: () => void,
 ): Platform {
@@ -85,6 +85,10 @@ export function createDesktopPlatform(
         bridge.unlock(id).catch(onTrouble);
         return !steam;
       },
+    },
+    presence(now) {
+      // Nothing is lost when friends don't hear of it.
+      if (steam) bridge.presence(now).catch(() => undefined);
     },
     now: () => Date.now(),
   };

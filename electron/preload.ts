@@ -7,6 +7,7 @@ const CHANNELS: DesktopChannels = {
   write: 'desktop:write',
   flush: 'desktop:flush',
   unlock: 'desktop:unlock',
+  presence: 'desktop:presence',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
 };
@@ -16,6 +17,7 @@ const bridge: DesktopBridge = {
   write: (file, text) => ipcRenderer.invoke(CHANNELS.write, file, text) as Promise<void>,
   flush: () => ipcRenderer.invoke(CHANNELS.flush) as Promise<void>,
   unlock: (id) => ipcRenderer.invoke(CHANNELS.unlock, id) as Promise<void>,
+  presence: (now) => ipcRenderer.invoke(CHANNELS.presence, now) as Promise<void>,
   window: (command) => ipcRenderer.invoke(CHANNELS.window, command) as Promise<void>,
   onWindowChanged: (fn) => {
     const on = (_e: IpcRendererEvent, mode: WindowMode): void => fn(mode);

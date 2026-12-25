@@ -34,6 +34,7 @@ import { TestingArea } from './screens/TestingArea';
 import { TitleScreen } from './screens/TitleScreen';
 import { WarlordScreen } from './screens/WarlordScreen';
 import { Stage, useWindowFrame } from './Stage';
+import { watchPresence } from './presence';
 import { onSaveTrouble } from '../platform/desktop';
 import { isTyping } from './typing';
 import { pressed } from './keys';
@@ -256,6 +257,7 @@ export function App() {
       useGame.getState().showToast('Could not save your game. Check that your disk is not full.'),
     );
   }, [init]);
+  useEffect(watchPresence, []);
 
   return (
     <Stage>

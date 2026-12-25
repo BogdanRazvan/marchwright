@@ -204,7 +204,7 @@ describe('the page side', () => {
     const trouble = vi.fn();
     const run = `run.v${RUN_STATE_VERSION}.json`;
     const { store } = createDesktopPlatform(
-      { write, unlock: () => Promise.resolve() },
+      { write, unlock: () => Promise.resolve(), presence: () => Promise.resolve() },
       { files: { [run]: '1', 'run.v1.json': 'old' }, steam: false },
       trouble,
     );

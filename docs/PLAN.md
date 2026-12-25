@@ -5845,3 +5845,10 @@ A fresh review of all ten batches found 17 problems, all fixed, each with a test
 After the fixes: every star step over the +100% floor in the Chess Court, Hourglass, Oathbound and Frostborn, no rarity breaks over all 369 units, faction
 bonuses in their bands (Hourglass 4.7, 4.5 and 4.2%, Chess 5.3, 3.7 and 5.2%). Bot runs won, seeds 1 to 500: 9.4% > 10.2% (7.6% before spec 0166). The Wolf
 Lord got 120 health.
+
+## Change: friend status (spec 0165 task 9, 2026-12-26)
+
+- **Steam friends see what you play**: "In the menu", "Act 2, led by The Widow" or "Playing the daily run". It is sent only when it changes. The testing area
+  and its practice runs show as the menu, and a run from before warlords shows only its act.
+- The texts are in `steam/presence.vdf`. Steam shows them once the file is uploaded for our own app; Valve's test app shows nothing. A test checks
+  that every warlord is in it under its own name.

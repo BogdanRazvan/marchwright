@@ -73,6 +73,7 @@ export function createBrowserPlatform(): Platform {
         return text !== null;
       },
     },
+    presence: () => undefined,
     now: () => Date.now(),
   };
 }
