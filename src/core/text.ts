@@ -136,6 +136,7 @@ function effectMain(e: Effect, o: TextOpts): string {
       return round1(atLevel(e.cellsPerSec, o.level));
     case 'strike':
     case 'bomb':
+    case 'later':
       return round1(atLevel(e.delaySec, o.level));
     case 'charm':
       return round1(atLevel(e.durationSec, o.level));
@@ -156,6 +157,8 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'doomBrew':
     case 'passPile':
     case 'winterPulse':
+    case 'takePlace':
+    case 'spoils':
     case 'extraAttack':
     case 'deathWard':
     case 'dropTarget':

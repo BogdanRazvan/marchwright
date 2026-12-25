@@ -134,7 +134,7 @@ export default defineCharacter({
       name: 'Devotion',
       role: 'Mends the faithful and feeds the egg.',
       description:
-        'When an ally dies within {0.within} cells, its last breath feeds the egg {0.0.0.amount} mana.',
+        'When an ally dies within {0.within} cells, the egg gains {0.0.0.amount} mana. When he dies, it gains {1.0.0.amount} and the most hurt ally heals [heal:{1.1.0}].',
       triggers: [
         {
           trigger: 'onAllyDeath',
@@ -150,6 +150,16 @@ export default defineCharacter({
                   amount: 25,
                 },
               ],
+            },
+          ],
+        },
+        {
+          trigger: 'onDeath',
+          steps: [
+            { target: { kind: 'egg' }, effects: [{ type: 'feedEgg', amount: 40 }] },
+            {
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: false },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 300 } } }],
             },
           ],
         },

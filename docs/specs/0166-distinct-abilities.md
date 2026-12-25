@@ -163,6 +163,26 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 | Raider (Frostborn) | A Hew that kills spreads frost to enemies next to the victim. | A Hew on a chilled enemy jumps on to the next chilled enemy within 3 cells, once each. |
 | Juggler (Carnival) | Every third knife is a torch and burns, Stray Knife's counted too. | A knife that kills bounces once more. |
 
+## Part 3: the 13 upgrades that only raised numbers
+
+Approved on 2026-12-26. Each star keeps what the star before it does, so a 2 star's new ability stays on the 3 star.
+
+| Upgrade | What it adds |
+| --- | --- |
+| Knight Brother (3 star) | When he kills, the enemy with the most attack damage must come and attack him. |
+| Winter Lord (2 star) | The Blizzard moves on: 2 seconds later it strikes the group that is most crowded then. |
+| Ossuary Keeper (3 star) | A death next to one of his skeletons raises a skeleton too, wherever he stands. |
+| Pestilent (2 star) | A poisoned enemy that casts passes its stacks to enemies next to it, and keeps them. |
+| Boomgunner (2 star) | Kickback pushes the whole line of enemies behind the target. |
+| Sandstorm Lord (3 star) | When the sand wall falls, enemies in it or next to it are stunned. |
+| Vizier of Night (3 star) | Whoever kills the turned enemy fights for you for a while. |
+| Hollow Witch (2 star) | Bad luck: whoever kills one of her cats misses half its attacks for a while. |
+| Triarius (3 star) | When an ally falls near him, he steps into its place and blocks one more attack. |
+| Consul (2 star) | The ally that kills an enemy takes the mana it had. |
+| Zealot (2 star) | His own death feeds the egg and heals the most hurt ally. |
+| Dragon Knight (3 star) | Whoever breaks one of his shields burns. He guards the hatched dragon as he does the egg. |
+| Mirror Saint (2 star) | A mirror given to one of the linked pair goes to both. |
+
 ## How it gets built
 
 - One batch per faction, each its own commit: first The Unlit, then Bramble, Chess, Dream, Hourglass, Library,
@@ -178,7 +198,7 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 - **AC-1**: No two 1 star units share a skill or passive that differs only in numbers.
 - **AC-2**: In all 54 lines, the 2 star and the 3 star each differ from the star before in behaviour. A test
   compares the ability data without its numbers and fails on a repeat.
-  (`tests/distinctAbilities.test.ts`; it lists the 13 upgrades outside the 54 lines that still only raise numbers.)
+  (`tests/distinctAbilities.test.ts`; since Part 3 it covers every upgrade.)
 - **AC-3**: Each new behaviour has a battle test.
 - **AC-4**: `npm run power` keeps each 1 star within 0.25 of its cost peers, `npm run stars` ends with 0 rarity
   breaks, `npm run factions` stays in band, and `npm run sim -- --runs 500` stays within 3 points of its rate before

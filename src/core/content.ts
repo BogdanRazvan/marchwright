@@ -65,6 +65,7 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
           p.push(`${where}: step ${i} blocks no attacks`);
         if (e.type === 'knockback' && e.stunIfBlocked !== undefined && !(atLevel(e.stunIfBlocked, 1) > 0))
           p.push(`${where}: step ${i} stunIfBlocked must be positive`);
+        if (e.type === 'later') checkSteps(`${where} step ${i} later`, e.steps);
         if (e.type === 'shield' && e.onBreak) checkSteps(`${where} step ${i} onBreak`, e.onBreak);
         if (e.type === 'swallow') checkSteps(`${where} step ${i} swallow`, e.steps);
         if (e.type === 'silence' && e.onFull) checkSteps(`${where} step ${i} onFull`, e.onFull);

@@ -78,11 +78,11 @@ export default defineCharacter({
       id: 'command_vizier_of_night',
       name: 'Whispered Command',
       description:
-        'Steals the [buff:buffs] of the enemy with the most stars, then makes it [stun:fight for you until it dies]. Bosses cannot be turned.',
+        'Steals the [buff:buffs] of the enemy with the most stars, then makes it [stun:fight for you until it dies]. Its killer then does for [time:{0.1.killerSec}s]. Bosses cannot be turned.',
       steps: [
         {
           target: { kind: 'mostStars', team: 'enemies' },
-          effects: [{ type: 'stealBuffs' }, { type: 'charm', durationSec: 0 }],
+          effects: [{ type: 'stealBuffs' }, { type: 'charm', durationSec: 0, killerSec: 4 }],
         },
       ],
     },

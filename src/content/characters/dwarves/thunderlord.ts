@@ -96,12 +96,15 @@ export default defineCharacter({
       id: 'kickback',
       name: 'Kickback',
       role: 'Shoves back whatever comes close.',
-      description: 'Every {0.everyN}rd shot that hits pushes the target back {0.0.0} cell.',
+      description:
+        'Every {0.everyN}rd shot that hits pushes the target back {0.0.0} cell, along with every enemy lined up behind it.',
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
-          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'knockback', cells: 1 }] }],
+          steps: [
+            { target: { kind: 'eventTarget' }, effects: [{ type: 'knockback', cells: 1, domino: true }] },
+          ],
         },
       ],
     },

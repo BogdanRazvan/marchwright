@@ -102,13 +102,13 @@ export default defineCharacter({
       id: 'twin_light_looking_glass_abbess',
       name: 'Twin Light',
       description:
-        'Heals the most hurt ally for [heal:{0.1}], gives it [buff:{0.2.charges} mirror] and links it to a random ally for [time:{0.0.durationSec}s]: each gets [heal:{0.0.pct}%] of the heals on the other.',
+        'Heals the most hurt ally for [heal:{0.1}], gives it [buff:{0.2.charges} mirror] and links it to a random ally for [time:{0.0.durationSec}s]: they share new mirrors and [heal:{0.0.pct}%] of heals.',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
           effects: [
-            { type: 'twin', durationSec: 5, pct: 80 },
-            { type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 330 } } },
+            { type: 'twin', durationSec: 5, pct: 80, mirrors: true },
+            { type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 300 } } },
             { type: 'mirror', charges: 1 },
           ],
         },

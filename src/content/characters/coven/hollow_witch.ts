@@ -61,7 +61,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 895, // health
+    maxHp: 840, // health
     armor: 16, // reduces physical damage (basic attacks, bleed)
     magicResist: 26, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -97,7 +97,7 @@ export default defineCharacter({
       name: 'Nine Lives',
       role: 'Her fallen cat comes back.',
       description:
-        'When one of her cats dies, it comes back next to her after [time:{0.0.0.delaySec}s] if she is still alive.',
+        'When one of her cats dies, its killer [stun:misses {0.1.0.buff.stats.flat.missChance%} of attacks] for [time:{0.1.0.buff.durationSec}s]. The cat comes back next to her after [time:{0.0.0.delaySec}s] if she is still alive.',
       triggers: [
         {
           trigger: 'onSummonDeath',
@@ -105,6 +105,20 @@ export default defineCharacter({
             {
               target: { kind: 'self' },
               effects: [{ type: 'summon', unit: 'black_cat', count: 1, max: 2, delaySec: 6 }],
+            },
+            {
+              target: { kind: 'eventSource' },
+              effects: [
+                {
+                  type: 'buff',
+                  buff: {
+                    id: 'bad_luck',
+                    durationSec: 3,
+                    stats: { flat: { missChance: 0.5 } },
+                    stacking: 'refresh',
+                  },
+                },
+              ],
             },
           ],
         },

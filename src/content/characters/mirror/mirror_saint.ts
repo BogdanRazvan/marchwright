@@ -98,12 +98,12 @@ export default defineCharacter({
       id: 'twin_light_mirror_saint',
       name: 'Twin Light',
       description:
-        'Heals the most hurt ally for [heal:{0.1}] and links it to a random ally for [time:{0.0.durationSec}s]: each gets [heal:{0.0.pct}%] of the heals on the other.',
+        'Heals the most hurt ally for [heal:{0.1}] and links it to a random ally for [time:{0.0.durationSec}s]: each gets [heal:{0.0.pct}%] of heals on the other, and its new [buff:mirrors] too.',
       steps: [
         {
           target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
           effects: [
-            { type: 'twin', durationSec: 5, pct: 70 },
+            { type: 'twin', durationSec: 5, pct: 70, mirrors: true },
             { type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 280 } } },
           ],
         },

@@ -82,8 +82,8 @@ export default defineCharacter({
       name: 'Grave Robber',
       role: 'Every death near him is another body for the Host.',
       description:
-        'When a friend or foe (not a summoned one) dies within {graveRobber.radius} cells, a skeleton minion rises to fight for him. He can have {graveRobber.maxMinions} alive at once, Dig included.',
-      graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 4 },
+        'When a friend or foe (not a summoned one) dies within {graveRobber.radius} cells of him or next to one of his skeleton minions, a new minion rises. At most {graveRobber.maxMinions}.',
+      graveRobber: { unit: 'risen_minion', radius: 2, maxMinions: 4, minionRadius: 1 },
     },
   },
   upgrade: [],

@@ -75,7 +75,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2970, // health
+    maxHp: 2800, // health
     armor: 24, // reduces physical damage (basic attacks, bleed)
     magicResist: 36, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -105,10 +105,10 @@ export default defineCharacter({
               type: 'damage',
               damageType: 'magic',
               amount: {
-                flat: 300,
+                flat: 240,
               },
             },
-            { type: 'ailment', element: 'poison', dps: { flat: 45 }, burst: 1 },
+            { type: 'ailment', element: 'poison', dps: { flat: 32 }, burst: 1, coughs: true },
           ],
         },
       ],
@@ -118,7 +118,7 @@ export default defineCharacter({
       name: 'Corpse Burst',
       role: 'Every corpse he poisons poisons the next.',
       description:
-        'His attacks add [poison:{0.0.0.perSec}] ({0.0.0.stacks} stacks, up to {0.0.0.cap}) for [time:{0.0.0.durationSec}s]. When an enemy he poisoned dies, its stacks pass to enemies next to it.',
+        'His attacks add [poison:{0.0.0.perSec}] ({0.0.0.stacks} stacks, up to {0.0.0.cap}) for [time:{0.0.0.durationSec}s]. An enemy he poisoned passes its stacks to enemies next to it when it casts or dies.',
       triggers: [
         {
           trigger: 'onAttackHit',
@@ -127,7 +127,9 @@ export default defineCharacter({
               target: {
                 kind: 'eventTarget',
               },
-              effects: [{ type: 'ailment', element: 'poison', dps: { flat: 45 }, stacks: 2, burst: 1 }],
+              effects: [
+                { type: 'ailment', element: 'poison', dps: { flat: 32 }, stacks: 2, burst: 1, coughs: true },
+              ],
             },
           ],
         },

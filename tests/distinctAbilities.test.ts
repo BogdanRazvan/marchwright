@@ -27,26 +27,6 @@ const skill = (u: UnitDef) =>
   u.ability && u.stats.maxMana > 0 ? JSON.stringify(shape(abilities[u.ability]?.steps)) : null;
 const passive = (u: UnitDef) => (u.passive ? JSON.stringify(shape(u.passive)) : null);
 
-/**
- * Upgrades that still only raise numbers. In each of these lines the other upgrade changes something, so spec 0166 left
- * them out; take a line off when its upgrade gets something new, and don't add one.
- */
-const NUMBERS_ONLY = [
-  'acolyte > zealot',
-  'bone_collector > ossuary_keeper',
-  'dune_warden > sandstorm_lord',
-  'hearth_witch > hollow_witch',
-  'ice_priest > winter_lord',
-  'knight > knight_brother',
-  'legate > consul',
-  'plague_bearer > pestilent',
-  'princeps > triarius',
-  'shadow_vizier > vizier_of_night',
-  'silvered_sister > mirror_saint',
-  'thunderer > boomgunner',
-  'wyrm_guard > dragon_knight',
-];
-
 const player = Object.values(units).filter((u) => u.pool === 'player');
 const base = player.filter((u) => u.stars === 1);
 
@@ -69,13 +49,13 @@ describe('distinct abilities', () => {
         expect(units[id]!.passive?.piece?.kind, `${u.id} > ${id}`).toBe(u.passive?.piece?.kind);
   });
 
-  it('each star changes how the unit plays, but for the upgrades listed above', () => {
+  it('each star changes how the unit plays', () => {
     const same = player.flatMap((u) =>
       (u.evolvesInto ?? [])
         .map((id) => units[id]!)
         .filter((next) => skill(next) === skill(u) && passive(next) === passive(u))
         .map((next) => `${u.id} > ${next.id}`),
     );
-    expect(same.sort()).toEqual(NUMBERS_ONLY);
+    expect(same).toEqual([]);
   });
 });

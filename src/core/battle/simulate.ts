@@ -114,6 +114,8 @@ interface Pile {
   spreads: boolean;
   /** Largest Corpse Burst radius any stack asked for (0 = none). */
   burst: number;
+  /** Its bearer passes copies on each time it casts, too (spec 0166). */
+  coughs: boolean;
 }
 
 interface Shield {
@@ -159,7 +161,7 @@ interface Unit {
   /** Who gave the mirrors it got from skills, oldest first; the newest go first (spec 0166, the Mirror Monk). */
   mirrorBy: Unit[];
   /** Heals on it reach `with` too, until this tick (spec 0166, the Silvered Sister). */
-  twin: { with: Unit; until: number; pct: number } | null;
+  twin: { with: Unit; until: number; pct: number; mirrors: boolean } | null;
   /** Times a summon broke in its place (spec 0166, the Shattered One). */
   standIns: number;
   /** It already rose again from an offering (spec 0166). */
@@ -311,7 +313,12 @@ interface Unit {
   /** Untargetable by enemies until this tick, or until it lands a basic attack. */
   stealthUntil: number;
   /** Turned to the other side (spec 0114): until this tick (null: until it dies), and the side it left. */
-  charm: { until: number | null; readonly home: Team } | null;
+  /** `killer`: whoever kills it is charmed by `by` for `sec` (spec 0166). */
+  charm: {
+    until: number | null;
+    readonly home: Team;
+    readonly killer?: { readonly by: Unit; readonly sec: number };
+  } | null;
   /** Has attacked, cast or taunted this battle: forest no longer hides it (spec 0036). */
   revealed: boolean;
   /** Hidden by forest right now (the last state sent as a `hidden` event). */
@@ -436,6 +443,7 @@ interface SandWall {
   readonly x1: number;
   readonly until: number;
   readonly onBlock: readonly Effect[];
+  readonly onFall: readonly Effect[];
   readonly depth: number;
 }
 
@@ -661,6 +669,8 @@ class Battle {
   private readonly hexSeen = new Set<string>();
   private hexQueue: HexBurst[] = [];
   /** Summons placed later (spec 0115, Nine Lives): at this tick, if the owner still stands. */
+  /** Steps that wait for their moment (spec 0166, the Winter Lord's second strike). */
+  private laters: { at: number; owner: Unit; steps: readonly EffectStep[]; depth: number }[] = [];
   private laterSummons: { at: number; owner: Unit; e: Extract<Effect, { type: 'summon' }>; pc: ProcCtx }[] =
     [];
 
@@ -1755,8 +1765,11 @@ class Battle {
   }
 
   /** `n` more mirrors on `u` (spec 0123); the view shows the count. */
-  addMirrors(u: Unit, n: number, by?: Unit): void {
+  addMirrors(u: Unit, n: number, by?: Unit, shared = false): void {
     if (!u.alive || n <= 0) return;
+    // Twin Light (spec 0166): its twin is silvered too.
+    const twin = shared || !by ? null : u.twin;
+    if (twin?.mirrors && this.tick < twin.until) this.addMirrors(twin.with, n, by, true);
     u.mirror += n;
     if (by) for (let i = 0; i < n; i++) u.mirrorBy.push(by);
     this.emit({
@@ -2290,6 +2303,10 @@ class Battle {
     for (const l of this.laterSummons.filter((l) => t >= l.at)) {
       this.laterSummons.splice(this.laterSummons.indexOf(l), 1);
       this.build(l.owner, { ...l.e, delaySec: 0 }, l.pc);
+    }
+    for (const l of this.laters.filter((x) => t >= x.at)) {
+      this.laters.splice(this.laters.indexOf(l), 1);
+      if (l.owner.alive) this.runSteps(l.owner, l.steps, { cause: 'ability', depth: l.depth });
     }
     for (const r of this.runes.slice()) if (t >= r.until) this.burstRune(r);
     for (const c of this.chasms.slice()) if (t >= c.until) this.closeChasm(c);
@@ -2856,7 +2873,7 @@ class Battle {
     target: Unit,
     el: AilmentElement,
     adds: readonly { readonly source: Unit; readonly perPulse: number }[],
-    opts: { spreads: boolean; burst: number; copied: boolean },
+    opts: { spreads: boolean; burst: number; copied: boolean; coughs?: boolean },
   ): void {
     const first = adds[0];
     if (!first) return;
@@ -2866,13 +2883,14 @@ class Battle {
     let pile = target.piles[el];
     const before = pile?.stacks.length ?? 0;
     if (!pile) {
-      pile = { stacks: [], until, nextPulse: t + this.sec(0.5), spreads: false, burst: 0 };
+      pile = { stacks: [], until, nextPulse: t + this.sec(0.5), spreads: false, burst: 0, coughs: false };
       target.piles[el] = pile;
     }
     pile.until = until;
     if (!opts.copied) {
       pile.spreads ||= opts.spreads;
       pile.burst = Math.max(pile.burst, opts.burst);
+      pile.coughs ||= opts.coughs ?? false;
     }
     for (const { source, perPulse } of adds) {
       const stack: Stack = { source, perPulse, copied: opts.copied, seq: this.stackSeq++ };
@@ -3794,6 +3812,13 @@ class Battle {
 
   /** A skill was cast: the team hears it (spec 0112, Aftershock). */
   teamCast(u: Unit): void {
+    // A plague that coughs (spec 0166): its bearer's own stacks pass on, and stay.
+    for (const el of AILMENT_ELEMENTS) {
+      const pile = u.piles[el];
+      if (!u.alive || !pile?.coughs || pile.until <= this.tick) continue;
+      const live = pile.stacks.filter((x) => !x.copied);
+      if (live.length > 0) this.burstPile(u, el, live, pile.burst);
+    }
     for (const a of this.alliesOf(u)) this.fire(a, 'onTeamCast', { cause: 'item', eventTarget: u, depth: 0 });
   }
 
@@ -4182,6 +4207,17 @@ class Battle {
         }
         return live(best ?? owner.target ?? this.nearestEnemy(owner));
       }
+      case 'strongest': {
+        let best: Unit | null = null;
+        for (const c of pick('enemies')) {
+          // A healer's attacks heed no taunt.
+          if (c.def.targeting === 'allies') continue;
+          const more = best ? c.stats.attackDamage - best.stats.attackDamage : 1;
+          if (more > 0 || (best && more === 0 && cheb(owner.cell, c.cell) < cheb(owner.cell, best.cell)))
+            best = c;
+        }
+        return best ? [best] : [];
+      }
       case 'mostMana': {
         let best: Unit | null = null;
         for (const c of pick(sel.team)) {
@@ -4436,6 +4472,7 @@ class Battle {
         this.addStacks(target, e.element, adds, {
           spreads: e.spreads ?? false,
           burst: e.burst ?? 0,
+          coughs: e.coughs ?? false,
           copied: false,
         });
         return 0;
@@ -4446,8 +4483,32 @@ class Battle {
           this.amount(owner, target, e.amount, pc, prevDamage) * (e.perKill ? this.stepKills : 1),
         );
         return 0;
+      case 'later':
+        if (owner.alive)
+          this.laters.push({
+            at: t + this.sec(atLevel(e.delaySec, owner.level)),
+            owner,
+            steps: e.steps,
+            depth: pc.depth + 1,
+          });
+        return 0;
+      case 'takePlace':
+        if (pc.eventTarget) this.takePlace(owner, pc.eventTarget.cell);
+        return 0;
+      case 'spoils':
+        if (pc.eventTarget && target.team === owner.team && target.stats.maxMana > 0) {
+          this.gainMana(target, pc.eventTarget.mana);
+          // Taken once, however many Consuls watch.
+          pc.eventTarget.mana = 0;
+        }
+        return 0;
       case 'charm':
-        this.charm(owner, target, atLevel(e.durationSec, owner.level));
+        this.charm(
+          owner,
+          target,
+          atLevel(e.durationSec, owner.level),
+          atLevel(e.killerSec ?? 0, owner.level),
+        );
         return 0;
       case 'stealBuffs':
         this.stealBuffs(owner, target);
@@ -4586,7 +4647,13 @@ class Battle {
       case 'bounce':
         return this.bounce(owner, e, pc);
       case 'twin':
-        this.linkTwin(owner, target, atLevel(e.durationSec, owner.level), atLevel(e.pct, owner.level));
+        this.linkTwin(
+          owner,
+          target,
+          atLevel(e.durationSec, owner.level),
+          atLevel(e.pct, owner.level),
+          e.mirrors ?? false,
+        );
         return 0;
       case 'decoy':
         this.leaveDecoy(owner, atLevel(e.durationSec, owner.level), atLevel(e.hpPct, owner.level));
@@ -4706,6 +4773,7 @@ class Battle {
         const cells = Math.round(atLevel(e.cells, owner.level));
         const from = target.cell;
         const middle = e.outward && pc.blast && cheb(pc.blast, from) > 0 ? pc.blast : owner.cell;
+        if (e.domino) this.pushLine(owner, target, middle, cells);
         const pushed = this.slide(target, { cell: middle }, cells, true);
         if (e.slam && target.alive && cheb(from, target.cell) < cells) {
           // It stopped short: did it hit one of its own (spec 0112)?
@@ -4886,6 +4954,17 @@ class Battle {
    * Leap (spec 0044): `u` moves at once to the free cell next to `target` nearest to it (ties by board
    * order), facing it. Roots don't stop it; no free cell, no move.
    */
+  /** He steps into the cell of a fallen ally (spec 0166); not while he can't move. */
+  takePlace(u: Unit, to: Cell): void {
+    if (!u.alive || this.lifted(u) || this.down(u) || u.stats.moveSpeed <= 0) return;
+    if (this.tick < u.rootUntil || this.tick < u.stunUntil || this.asleep(u)) return;
+    // A skeleton may have risen on it: then the free cell next to it, if that is closer than where he stands.
+    const cell = this.grid.has(cellKey(to)) ? this.freeNear(to) : to;
+    if (!cell || cheb(cell, to) >= cheb(u.cell, to)) return;
+    if (this.blocked(cell.x, cell.y) || !this.sameSide(u.cell, cell.x, cell.y)) return;
+    this.shove(u, { ...cell }, [{ ...cell }], false);
+  }
+
   leap(u: Unit, target: Unit): void {
     if (!u.alive || !target.alive || target === u) return;
     let to: Cell | null = null;
@@ -5227,6 +5306,23 @@ class Battle {
     return true;
   }
 
+  /** Kickback's line (spec 0166): the enemies right behind `u`, seen from `from`, are pushed first, the last one first. */
+  pushLine(owner: Unit, u: Unit, from: Cell, cells: number): void {
+    if (u.stats.moveSpeed <= 0) return;
+    const dx = Math.sign(u.cell.x - from.x);
+    const dy = Math.sign(u.cell.y - from.y);
+    if (dx === 0 && dy === 0) return;
+    const line: Unit[] = [];
+    for (let x = u.cell.x + dx, y = u.cell.y + dy; inBounds(x, y); x += dx, y += dy) {
+      const o = this.grid.get(cellKey({ x, y }));
+      if (!o || !o.alive || o.team === owner.team || o.stats.moveSpeed <= 0) break;
+      if (this.untouchable(o) || this.lifted(o) || this.down(o)) break;
+      line.push(o);
+    }
+    for (const o of line.reverse())
+      this.slide(o, { cell: { x: o.cell.x - dx, y: o.cell.y - dy } }, cells, true);
+  }
+
   /**
    * Death Grip (spec 0135): `mover` lands on the free cell next to `by` that is nearest to it, whoever stands
    * between. False when it is held, already next to him, or no such cell is free; never over the siege wall.
@@ -5440,6 +5536,7 @@ class Battle {
       x1,
       until: this.tick + this.sec(atLevel(e.durationSec, owner.level)),
       onBlock: e.onBlock ?? [],
+      onFall: e.onFall ?? [],
       depth: pc.depth + 1,
     };
     this.walls.push(w);
@@ -5451,6 +5548,13 @@ class Battle {
   dropWall(w: SandWall): void {
     this.walls = this.walls.filter((x) => x !== w);
     this.emit({ type: 'wallFell', tick: this.tick, id: w.id });
+    if (w.onFall.length === 0 || !w.owner.alive) return;
+    const pc: ProcCtx = { cause: 'ability', depth: w.depth };
+    for (const o of this.enemiesOf(w.owner)) {
+      if (this.lifted(o) || this.untouchable(o)) continue;
+      if (Math.abs(o.cell.y - w.row) > 1 || o.cell.x < w.x0 - 1 || o.cell.x > w.x1 + 1) continue;
+      for (const e of w.onFall) if (o.alive) this.apply(w.owner, o, e, pc, 0);
+    }
   }
 
   /** A ranged shot at `target` crosses one of its side's sand walls: the sand takes it (spec 0114). */
@@ -5801,7 +5905,7 @@ class Battle {
     this.emit({ type: 'statusEnded', tick: this.tick, uid: u.uid, status: 'twin_light' });
   }
 
-  linkTwin(owner: Unit, target: Unit, sec: number, pct: number): void {
+  linkTwin(owner: Unit, target: Unit, sec: number, pct: number, mirrors: boolean): void {
     const others = this.alliesOf(owner).filter((a) => a !== target && !this.down(a) && !this.lifted(a));
     if (!target.alive || others.length === 0) return;
     const other = others[this.rng.int(0, others.length - 1)]!;
@@ -5812,7 +5916,7 @@ class Battle {
     ] as const) {
       // An older link of either lets its other end go.
       if (a.twin && a.twin.with !== b && a.twin.with.twin?.with === a) this.untwin(a.twin.with);
-      a.twin = { with: b, until, pct };
+      a.twin = { with: b, until, pct, mirrors };
       this.emit({
         type: 'statusApplied',
         tick: this.tick,
@@ -5899,11 +6003,15 @@ class Battle {
   }
 
   /** The target fights for the owner's side for `sec` seconds, or until it dies when 0 (spec 0114). */
-  charm(owner: Unit, target: Unit, sec: number): void {
+  charm(owner: Unit, target: Unit, sec: number, killerSec = 0): void {
     if (!target.alive || target.team === owner.team) return;
     if (this.bossIds.has(target.def.id) || target.stats.hitsToBreak > 0) return;
     const until = sec > 0 ? this.tick + this.sec(sec) : null;
-    target.charm = { until, home: target.charm?.home ?? target.team };
+    target.charm = {
+      until,
+      home: target.charm?.home ?? target.team,
+      ...(killerSec > 0 ? { killer: { by: owner, sec: killerSec } } : {}),
+    };
     target.team = owner.team;
     this.turned(target);
     this.emit({
@@ -5914,6 +6022,14 @@ class Battle {
       untilTick: until,
       source: owner.uid,
     });
+  }
+
+  /** Never the last one that holds its side in the fight: turning it would end the battle there and then. */
+  canPassWhisper(to: Unit): boolean {
+    if (this.untouchable(to) || this.lifted(to) || this.down(to)) return false;
+    return this.units.some(
+      (o) => o !== to && o.alive && !o.dying && o.team === to.team && !o.summoned && !o.charm,
+    );
   }
 
   /**
@@ -5955,6 +6071,11 @@ class Battle {
 
   /** A unit changed sides: it drops its target and charge, and its new allies stop fighting it. */
   turned(u: Unit): void {
+    // Twin Light (spec 0166) holds between two on one side.
+    if (u.twin) {
+      if (u.twin.with.twin?.with === u) this.untwin(u.twin.with);
+      this.untwin(u);
+    }
     u.target = null;
     u.charge = null;
     u.taunt = null;
@@ -6530,6 +6651,10 @@ class Battle {
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.kingFell(u);
     this.passTeamOnce(u);
+    // Whispered Command (spec 0166): the whisper passes to whoever killed the charmed.
+    const next = u.charm?.killer;
+    if (next && killer?.alive && killer.team !== u.team && this.canPassWhisper(killer))
+      this.charm(next.by, killer, next.sec);
     this.riseFrom(u);
     if (chain?.raises && chain.by.team !== u.team && !u.summoned && !this.bossIds.has(u.def.id))
       this.raise(chain.by.team, chain.raises, u.cell, u, chain.by);
@@ -6686,10 +6811,20 @@ class Battle {
   /** Corpse Burst (spec 0052): the dead bearer's allies around it catch its stacks, at a fresh timer. */
   burstPile(from: Unit, el: AilmentElement, stacks: readonly Stack[], radius: number): void {
     const near = this.alliesOf(from).filter(
-      (a) => cheb(a.cell, from.cell) <= radius && !this.lifted(a) && !this.untouchable(a) && !this.down(a),
+      (a) =>
+        a !== from &&
+        cheb(a.cell, from.cell) <= radius &&
+        !this.lifted(a) &&
+        !this.untouchable(a) &&
+        !this.down(a),
     );
+    if (from.alive && near.length === 0) return;
     this.emit({ type: 'plagueBurst', tick: this.tick, uid: from.uid });
-    for (const a of near) this.copyStacks(a, el, stacks);
+    for (const a of near) {
+      // A turned bearer stands among its poisoner's own side: they catch nothing.
+      const theirs = stacks.filter((s) => s.source.team !== a.team);
+      if (theirs.length > 0) this.copyStacks(a, el, theirs);
+    }
   }
 
   /** Copies of `stacks` onto `to`, each crediting its own applier; copies never spread or burst again. */
@@ -6787,9 +6922,13 @@ class Battle {
     // Grave Robber: every Gravedigger near the death raises a minion beside it.
     for (const g of this.units.slice()) {
       const gr = g.def.passive?.graveRobber;
-      if (!gr || !g.alive || cheb(g.cell, u.cell) > gr.radius) continue;
-      const cap = Math.round(atLevel(gr.maxMinions, g.level));
-      if (this.units.filter((o) => o.alive && o.riser === g).length >= cap) continue;
+      if (!gr || !g.alive) continue;
+      const mine = this.units.filter((o) => o.alive && o.riser === g);
+      const near =
+        cheb(g.cell, u.cell) <= gr.radius ||
+        (gr.minionRadius !== undefined &&
+          mine.some((o) => o !== u && cheb(o.cell, u.cell) <= gr.minionRadius!));
+      if (!near || mine.length >= Math.round(atLevel(gr.maxMinions, g.level))) continue;
       const s = this.raise(g.team, gr.unit, u.cell, g);
       if (s) s.riser = g;
     }
@@ -7012,7 +7151,8 @@ class Battle {
     if (!target.alive) return;
     // Twin Light (spec 0166): its twin is healed too.
     const twin = shared || taken ? null : target.twin;
-    if (twin && this.tick < twin.until && twin.with.alive)
+    // One who is falling this moment gets nothing: a heal would stand him up again.
+    if (twin && this.tick < twin.until && twin.with.alive && !twin.with.dying)
       this.heal(src, twin.with, (raw * twin.pct) / 100, false, true);
     // A curse (spec 0166, the Pale Cutthroat): the healing goes to whoever laid it, once at most.
     const curse = taken ? undefined : target.statuses.find((s) => s.spec?.healsCaster);
@@ -7075,7 +7215,9 @@ class Battle {
         if (r.te.fromMelee && !(pc.eventSource && pc.eventSource.stats.range <= 1)) continue;
         if (r.te.allyRanged && !(pc.eventTarget && pc.eventTarget.stats.range > 1)) continue;
         if (r.te.allyFaction !== undefined && pc.eventTarget?.def.faction !== r.te.allyFaction) continue;
-        if (r.te.allyEgg && !(pc.eventTarget && this.isEgg(pc.eventTarget))) continue;
+        const hit = pc.eventTarget;
+        const dragon = r.te.orDragon && !!hit && this.eggs[u.team]?.dragon === hit;
+        if (r.te.allyEgg && !dragon && !(hit && this.isEgg(hit))) continue;
       }
       if (trigger === 'onAllyDeath' && r.te.allyEgg && !(pc.eventTarget && this.isEgg(pc.eventTarget)))
         continue;

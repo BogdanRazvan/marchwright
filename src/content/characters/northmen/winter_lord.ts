@@ -63,7 +63,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2040, // health
+    maxHp: 1900, // health
     armor: 22, // reduces physical damage (basic attacks, bleed)
     magicResist: 35, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
@@ -79,13 +79,35 @@ export default defineCharacter({
       id: 'blizzard_lord',
       name: 'Blizzard',
       description:
-        'Strikes the most crowded 3×3 group of enemies for [magic:{0.0} magic damage] and [frost:{0.1.perSec}] for [time:{0.1.durationSec}s].',
+        'Strikes the most crowded 3×3 group of enemies for [magic:{0.0} magic damage] and [frost:{0.1.perSec}] for [time:{0.1.durationSec}s]. Then the storm hits the biggest crowd again for [magic:{1.0.steps.0.effects.0.effects.0}].',
       steps: [
         {
           target: { kind: 'area', center: 'densest', radius: 1, team: 'enemies' },
           effects: [
-            { type: 'damage', damageType: 'magic', amount: { flat: 350 } },
+            { type: 'damage', damageType: 'magic', amount: { flat: 320 } },
             { type: 'ailment', element: 'frost', dps: { flat: 35 } },
+          ],
+        },
+        {
+          target: { kind: 'self' },
+          effects: [
+            {
+              type: 'later',
+              delaySec: 1.4,
+              steps: [
+                {
+                  target: { kind: 'area', center: 'densest', radius: 0, team: 'enemies' },
+                  effects: [
+                    {
+                      type: 'strike',
+                      radius: 1,
+                      delaySec: 0.6,
+                      effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 100 } }],
+                    },
+                  ],
+                },
+              ],
+            },
           ],
         },
       ],

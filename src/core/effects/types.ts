@@ -117,6 +117,8 @@ export type TargetSelector =
   | { readonly kind: 'mostAilment'; readonly element: AilmentElement }
   /** The enemy farthest from the owner: the back row. */
   | { readonly kind: 'farthest'; readonly team: TeamRel }
+  /** The enemy that hits hardest (spec 0166): most attack damage; ties go to the nearest, then the lowest uid. */
+  | { readonly kind: 'strongest' }
   /** The unit with the most mana (spec 0122); ties go to the nearest, then the lowest uid. */
   | { readonly kind: 'mostMana'; readonly team: TeamRel }
   /** Every sleeping unit of the team the owner can pick (spec 0126). */
@@ -341,7 +343,8 @@ export type Effect =
    * The target fights for the owner's side for `durationSec`, or until it dies when 0 (spec 0114, the
    * Grand Vizier). It does not keep either side in the fight. Bosses and statues are immune.
    */
-  | { readonly type: 'charm'; readonly durationSec: Scalar }
+  /** `killerSec` (spec 0166): whoever kills the target while it is charmed is charmed too, for that long. */
+  | { readonly type: 'charm'; readonly durationSec: Scalar; readonly killerSec?: Scalar }
   /** The target's buffs (statuses its own side gave it) move to the owner, with the time they have left. */
   | { readonly type: 'stealBuffs' }
   /**
@@ -354,6 +357,8 @@ export type Effect =
       readonly width: number;
       readonly durationSec: Scalar;
       readonly onBlock?: readonly Effect[];
+      /** When the wall falls and its owner still stands: on every enemy in it or next to it (spec 0166). */
+      readonly onFall?: readonly Effect[];
     }
   /** `plusUnderground`: that much longer, plus the time its owner's last tunnel took (spec 0112). */
   | { readonly type: 'stun'; readonly durationSec: Scalar; readonly plusUnderground?: boolean }
@@ -375,6 +380,8 @@ export type Effect =
        * cells gets its stacks, at a fresh timer.
        */
       readonly burst?: number;
+      /** With `burst` (spec 0166): it also passes them on each time it casts its skill, and keeps its own. */
+      readonly coughs?: true;
     }
   | { readonly type: 'taunt'; readonly durationSec: Scalar } // targets must attack the caster
   /** `perKill` (spec 0166, The Last Chapter): times the enemies its owner killed since these steps began. */
@@ -501,6 +508,8 @@ export type Effect =
       readonly stunIfBlocked?: Scalar;
       readonly slam?: readonly Effect[];
       readonly outward?: boolean;
+      /** An enemy right behind the target is pushed first, and so on down the line (spec 0166). */
+      readonly domino?: true;
     }
   /**
    * Drag the target up to `cells` cells straight toward the owner, through free cells, stopping at the
@@ -587,7 +596,14 @@ export type Effect =
       readonly stunSec?: Scalar;
     }
   /** The target and a random other ally are linked: `pct`% of each heal on one heals the other too (spec 0166). */
-  | { readonly type: 'twin'; readonly durationSec: Scalar; readonly pct: Scalar }
+  /** `mirrors`: a mirror given to either while the link holds goes to both. */
+  | { readonly type: 'twin'; readonly durationSec: Scalar; readonly pct: Scalar; readonly mirrors?: true }
+  /** Runs `steps` as the owner's skill `delaySec` later, their targets picked then; not if the owner has died (spec 0166). */
+  | { readonly type: 'later'; readonly delaySec: Scalar; readonly steps: readonly EffectStep[] }
+  /** The owner steps at once into the cell where the event target fell, if it is free (spec 0166, the Triarius). */
+  | { readonly type: 'takePlace' }
+  /** The target, an ally, gains the mana the event target, a dead enemy, still held (spec 0166, the Consul). */
+  | { readonly type: 'spoils' }
   /** A glass copy of the owner stands beside it with `hpPct`% of its health, and enemies next to the copy must attack it. */
   | { readonly type: 'decoy'; readonly durationSec: Scalar; readonly hpPct: Scalar }
   /** The target can't cast its skill for `durationSec` (spec 0124, the Living Library's Shush); its mana still fills. */
@@ -813,6 +829,8 @@ export interface TriggeredEffect {
   readonly selfHas?: StatusId;
   /** onAllyAttacked / onAllyDeath filter: only when the ally hit or dead is the team's dragon egg (spec 0122, 0166). */
   readonly allyEgg?: boolean;
+  /** With `allyEgg` on onAllyAttacked: the dragon it hatched into counts too (spec 0166). */
+  readonly orDragon?: true;
   /** onAllyHit filter: only the blows of units the owner summoned (spec 0166, the Index Dragon). */
   readonly bySummon?: true;
   /** onAllyAttacked filter: only when the ally hit is of this faction (spec 0166). */

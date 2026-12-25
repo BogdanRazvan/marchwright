@@ -145,7 +145,13 @@ export interface PassiveDef {
    * Grave Robber (spec 0050, the Gravedigger): a non summon death within `radius` raises `unit` beside the
    * dead, at most `maxMinions` of its own alive at once; its `summon` of that unit obeys the same cap.
    */
-  readonly graveRobber?: { readonly unit: UnitId; readonly radius: number; readonly maxMinions: Scalar };
+  readonly graveRobber?: {
+    readonly unit: UnitId;
+    readonly radius: number;
+    readonly maxMinions: Scalar;
+    /** Deaths within this many cells of one of his minions count too (spec 0166). */
+    readonly minionRadius?: number;
+  };
   /**
    * Shatter (spec 0049, the Fimbul King): while it lives, a chilled enemy its team leaves under this
    * percent of its health dies at once. Never bosses or statues.

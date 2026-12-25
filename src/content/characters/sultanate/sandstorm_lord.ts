@@ -79,7 +79,7 @@ export default defineCharacter({
       id: 'sand_wall_sandstorm_lord',
       name: 'Sand Wall',
       description:
-        'Raises a sand wall as wide as the field in front of him for [time:{0.0}s]. It [shield:stops enemy ranged attacks], not skills, and the shooter [weak:attacks {-0.0.onBlock.0.buff.stats.pct.attackSpeed}% slower] for [time:{0.0.onBlock.0}s].',
+        'A sand wall as wide as the field [shield:stops enemy ranged attacks] for [time:{0.0}s]; shooters [weak:attack {-0.0.onBlock.0.buff.stats.pct.attackSpeed}% slower] for [time:{0.0.onBlock.0}s]. When it falls, enemies by it are [stun:stunned {0.0.onFall.0}s].',
       steps: [
         {
           target: { kind: 'self' },
@@ -88,6 +88,7 @@ export default defineCharacter({
               type: 'sandWall',
               width: 0,
               durationSec: 4,
+              onFall: [{ type: 'stun', durationSec: 1 }],
               onBlock: [
                 {
                   type: 'buff',

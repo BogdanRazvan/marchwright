@@ -169,7 +169,7 @@ export default defineCharacter({
       name: 'Locked Shields',
       role: 'The front rank: the first blow of every new foe lands on his shield.',
       description:
-        'The first time each enemy walks up next to him, he will [shield:block {0.0.0} more basic attack].',
+        'The first time each enemy walks up next to him, he will [shield:block {0.0.0} more basic attack]. When an ally dies within {1.within} cells, he takes its place, with {1.0.1} more.',
       triggers: [
         {
           trigger: 'onEnemyAdjacent',
@@ -186,6 +186,13 @@ export default defineCharacter({
                 },
               ],
             },
+          ],
+        },
+        {
+          trigger: 'onAllyDeath',
+          within: 2,
+          steps: [
+            { target: { kind: 'self' }, effects: [{ type: 'takePlace' }, { type: 'block', attacks: 1 }] },
           ],
         },
       ],

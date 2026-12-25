@@ -5869,3 +5869,28 @@ Lord got 120 health.
 - **Settings has "Report a problem"** on the desktop: it opens the log's folder and copies the version, system and graphics card. Nothing is sent. Electron gives
   the card by its number, not always its name.
 - **The testing area is hidden in a built game**, in the browser too. The desktop game shows it with `--testing`.
+
+## Change: distinct abilities, the 13 upgrades that only raised numbers (spec 0166 Part 3, 2026-12-26)
+
+Every upgrade in the game now changes how the unit plays; `tests/distinctAbilities.test.ts` has no list of exceptions any more. A 2 star's new ability stays on
+the 3 star. The spec's Part 3 lists all 13.
+
+- **New engine pieces**: `later` (steps that run a while after), `takePlace`, `spoils`, the `strongest` target, a charm's `killerSec`, a sand wall's `onFall`,
+  a poison that `coughs`, a push with `domino`, twins that share `mirrors`, `minionRadius` for Grave Robber, and `orDragon` for guarding the dragon.
+- **Paid for with lower numbers**: Pestilent's poison 25 > 17 a stack and flask 160 > 120, Plague Lord's 45 > 32 and 300 > 240 with 170 less health, Winter Lord's
+  Blizzard 350 > 320 and then 100, with 140 less health, Mother of Cats 205 less health, Hollow Witch 55 less, Looking Glass Abbess's heal 330% > 300%.
+
+| Power against cost peers | Before | After |
+|---|---|---|
+| Pestilent, Plague Lord | -0.07, 0.01 | -0.02, 0.01 |
+| Winter Lord, Fimbul King | 0.03, -0.05 | 0.03, 0.07 |
+| Hollow Witch, Mother of Cats | 0.10, 0.04 | 0.17, 0.09 |
+| Consul, Imperator | 0.07, -0.21 | 0.14, -0.06 |
+| Mirror Saint, Looking Glass Abbess | -0.12, -0.05 | -0.09, 0.18 |
+
+A fresh review found 12 problems, all fixed. The main ones: a coughing enemy poisoned itself; a Zealot's last heal could stand him up again over Twin Light; a
+turned enemy coughed on the side that turned it; the whisper passing to the last enemy ended the fight; two Consuls doubled the mana.
+
+No rarity breaks over all 369 units. Bot runs won, seeds 1 to 500: 10.2% > 9.2%.
+Bosses: the warband wins 69.3, 62.1 and 51.3% (acts 1 to 3; before 69.3, 62.5 and 51.7%). Faction bonuses are in their bands but for the Barrow Host's (2.5 and 2.7%, as
+before). Four steps are just under the +100% floor, the same as before on units not changed here: Wise Woman +99%, Rook Witch +97%, Fen Mother +96%, Shadow Vizier +99%.
