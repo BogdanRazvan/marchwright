@@ -2,6 +2,9 @@
  * The bridge to the desktop shell (spec 0165). `electron/preload.ts` puts it on `window.desktop`; in the
  * browser it is missing, and that is how the game knows where it runs.
  */
+import { createDesktopPlatform } from './electron';
+import { setPlatform } from './index';
+
 export const WINDOW_MODES = ['fullscreen', 'windowed'] as const;
 export type WindowMode = (typeof WINDOW_MODES)[number];
 export type WindowCommand = WindowMode | 'quit';
@@ -10,10 +13,18 @@ export interface DesktopBoot {
   readonly version: string;
   readonly platform: string;
   readonly windowMode: WindowMode;
+  /** The saves, by file name. */
+  readonly files: Readonly<Record<string, string>>;
+  /** A run played before the first start with Steam stayed out of the account, which had its own saves. */
+  readonly leftRun: boolean;
 }
 
 export interface DesktopBridge {
   boot(): Promise<DesktopBoot>;
+  /** Keeps a save file, or deletes it with null. Fails when it didn't reach the disk. */
+  write(file: string, text: string | null): Promise<void>;
+  /** Done once every write is on disk. The shell calls it itself before the window closes. */
+  flush(): Promise<void>;
   window(command: WindowCommand): Promise<void>;
   /** Called after every change of mode, also from F11. Returns how to stop listening. */
   onWindowChanged(fn: (mode: WindowMode) => void): () => void;
@@ -22,6 +33,8 @@ export interface DesktopBridge {
 /** The names main and the preload talk over. The preload may only import types, so it repeats them. */
 export interface DesktopChannels {
   readonly boot: 'desktop:boot';
+  readonly write: 'desktop:write';
+  readonly flush: 'desktop:flush';
   readonly window: 'desktop:window';
   readonly windowChanged: 'desktop:windowChanged';
 }
@@ -33,6 +46,7 @@ declare global {
 }
 
 let mode: WindowMode = 'windowed';
+let leftRun = false;
 const listeners = new Set<() => void>();
 
 /** Whether the game runs in the desktop shell. */
@@ -48,7 +62,24 @@ export async function bootDesktop(): Promise<void> {
     mode = m;
     for (const fn of listeners) fn();
   });
-  mode = (await bridge.boot()).windowMode;
+  const boot = await bridge.boot();
+  mode = boot.windowMode;
+  leftRun = boot.leftRun;
+  setPlatform(createDesktopPlatform(bridge, boot.files, () => trouble()));
+}
+
+let trouble = (): void => undefined;
+
+/** Hear of saves that didn't reach the disk. */
+export function onSaveTrouble(fn: () => void): void {
+  trouble = fn;
+}
+
+/** Whether to tell the player about a run left out of the account; true once a start. */
+export function takeLeftRun(): boolean {
+  const had = leftRun;
+  leftRun = false;
+  return had;
 }
 
 export function desktopWindowMode(): WindowMode {

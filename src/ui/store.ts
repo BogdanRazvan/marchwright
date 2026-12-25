@@ -24,6 +24,7 @@ import { listRuns, recordAbandon, recordStep, startRecord } from './history';
 import { spoilsText } from './spoils';
 import { createGameCtx } from '../content';
 import { getPlatform } from '../platform';
+import { takeLeftRun } from '../platform/desktop';
 
 /** The daily run (spec 0164) is saved apart, so it never replaces your own run. */
 const slotOf = (run: RunState): 'run' | 'daily' => (run.daily === undefined ? 'run' : 'daily');
@@ -146,6 +147,10 @@ function dropNotice(reason: string, then: string): string {
   return `Your saved run couldn't be loaded (${reason})${then.startsWith('and') ? ' ' : '. '}${then}`;
 }
 
+/** Shown once, on the first start with Steam when the account already had saves (spec 0165). */
+const LEFT_RUN =
+  'Your Steam saves were opened. The run you started without Steam was left out, but its trials and daily scores count.';
+
 /** A run opening on screen, with nothing left over from the one before. */
 const OPENED = {
   muster: null,
@@ -189,6 +194,7 @@ export const useGame = create<GameStore>((set, get) => ({
       dailyScores: readScores(getPlatform().store.get('daily-scores')),
       dailySave: daily.ok ? (daily.run.daily ?? null) : null,
     });
+    if (takeLeftRun()) set({ notice: LEFT_RUN });
     const raw = getPlatform().store.get('run');
     if (!raw) return set({ hasSave: false });
     const r = loadSave(ctx, raw);

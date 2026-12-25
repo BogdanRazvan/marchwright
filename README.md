@@ -57,7 +57,7 @@ src/
   content/   typed data: units, abilities, traits, items, recipes, events, acts/act1, config
   render3d/  Three.js battlefield and UI figures: plays back battle events, never decides outcomes
   ui/        React screens and components, Zustand store, theme.ts (the one palette)
-  platform/  Platform interface (the store all saves and settings go through) + browser implementation
+  platform/  Platform interface (the store all saves and settings go through) + its browser and desktop versions
   assets/    SVGs keyed by content ID + manifest.ts (placeholder fallback)
   tools/     sim CLI, balance bot, battle CLI, asset generator
 tests/
@@ -80,8 +80,8 @@ tests/
 - **Saves.** `RunState` is plain JSON with a `version`. `loadSave` parses, runs `MIGRATIONS`, and
   checks structure and content references. Any failure falls back to a new run with a notice. The UI
   autosaves after every action, which includes every node transition.
-- **Platform seam.** Saves, achievements and the clock go through `src/platform/Platform.ts`. Electron
-  and Steamworks will be a second implementation.
+- **Platform seam.** Saves, achievements and the clock go through `src/platform/Platform.ts`. In the
+  browser they are in `localStorage`; the desktop game writes files (`electron/files.ts`), one folder for each Steam account.
 
 ## Content is data
 
@@ -200,7 +200,7 @@ should stay near a run without one.
 ### Daily run
 
 One run a day, the same for everyone (spec 0164): the date makes the seed and the warlord, and fights keep the run's own dice. The
-score's points are `daily.score` in `src/content/config.ts`. It is saved apart from your own run; scores stay in the browser.
+score's points are `daily.score` in `src/content/config.ts`. It is saved apart from your own run; scores stay on this computer.
 
 ### Trials
 

@@ -4,12 +4,16 @@ import type { DesktopBoot, DesktopBridge, DesktopChannels, WindowMode } from '..
 
 const CHANNELS: DesktopChannels = {
   boot: 'desktop:boot',
+  write: 'desktop:write',
+  flush: 'desktop:flush',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
 };
 
 const bridge: DesktopBridge = {
   boot: () => ipcRenderer.invoke(CHANNELS.boot) as Promise<DesktopBoot>,
+  write: (file, text) => ipcRenderer.invoke(CHANNELS.write, file, text) as Promise<void>,
+  flush: () => ipcRenderer.invoke(CHANNELS.flush) as Promise<void>,
   window: (command) => ipcRenderer.invoke(CHANNELS.window, command) as Promise<void>,
   onWindowChanged: (fn) => {
     const on = (_e: IpcRendererEvent, mode: WindowMode): void => fn(mode);

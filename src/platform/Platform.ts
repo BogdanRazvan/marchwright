@@ -1,6 +1,6 @@
 /**
- * Everything platform-specific goes through here. Today: BrowserPlatform (localStorage), also in the
- * desktop window, whose own calls are in `desktop.ts`.
+ * Everything platform-specific goes through here: `browser.ts` (localStorage) and `electron.ts` (save files).
+ * The desktop window's own calls are in `desktop.ts`.
  */
 
 /** What the game keeps, by name (spec 0165). `graphics` and `testing` belong to the machine; the rest follows the player. */

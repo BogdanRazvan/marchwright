@@ -5552,3 +5552,14 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
 - **Graphics settings are kept apart** from the gameplay ones (`graphics` and `settings`), as they belong to the machine. An old single entry is
   split once, on load.
 - **History** is one entry with the runs and which one is being played. The old list still loads.
+
+## Change: save files (spec 0165 task 5, 2026-12-25)
+
+- **The desktop game keeps its saves as files** in Electron's `userData` folder: `saves/<account>/` for what follows the player, `local/` for what
+  stays on the machine. The page holds them in memory and sends each change to `electron/files.ts`; the browser version is as before.
+- **A save is never half written**: the text goes to a temporary file, is forced to disk and takes the old one's name, with the version before
+  it as `.bak`. A save that doesn't parse is read from its `.bak`; a missing one is not, so a run Steam deleted doesn't come back.
+- **Closing waits for the last saves**, two seconds at most. A save that fails shows a notice in the game.
+- **A folder for each Steam account** (`electron/account.ts`). The first account on a computer takes over what was played without Steam: moved
+  if it has no saves, else its trials, achievements and daily scores are merged. The Steam ID itself comes with task 7; until then it is `offline`.
+- Runs made in the desktop window before this stay in the page's old storage and are not read.

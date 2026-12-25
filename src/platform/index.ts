@@ -5,7 +5,7 @@ export type { Platform, Store, StoreName } from './Platform';
 
 let current: Platform | null = null;
 
-/** The active platform. Electron will provide its own implementation here later. */
+/** The active platform: the browser's, unless the desktop shell set its own (`bootDesktop`). */
 export function getPlatform(): Platform {
   current ??= createBrowserPlatform();
   return current;

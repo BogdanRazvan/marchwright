@@ -1,22 +1,25 @@
-/** `--smoke` (spec 0165): start, open the title, write a save and read it back, then exit with 0 or 1. */
+/** `--smoke` (spec 0165): start, open the title, write a save and read it back from disk, then exit with 0 or 1. */
 import type { WebContents } from 'electron';
 
 const TIME_LIMIT_MS = 60_000;
 
-/** Runs in the page: resolves once the title's menu is there and a save survives a round trip. */
+/** A run no version of the game has. */
+const FILE = 'run.v0.json';
+const TEXT = '{"smoke":true}';
+
+/** Runs in the page: resolves once the title's menu is there and a save is on disk. */
 const CHECK = `new Promise((done, fail) => {
   const look = () => {
     if (!document.querySelector('.title-place')) return setTimeout(look, 100);
-    const key = 'marchwright:save:smoke';
-    localStorage.setItem(key, 'ok');
-    const kept = localStorage.getItem(key) === 'ok';
-    localStorage.removeItem(key);
-    kept ? done() : fail(new Error('the save was not kept'));
+    window.desktop.write('${FILE}', '${TEXT}').then(done, fail);
   };
   look();
 })`;
 
-export async function smokeTest(page: WebContents): Promise<void> {
+export async function smokeTest(
+  page: WebContents,
+  readSaves: () => Promise<Readonly<Record<string, string>>>,
+): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_done, fail) => {
     timer = setTimeout(() => fail(new Error('the title did not open in time')), TIME_LIMIT_MS);
@@ -26,4 +29,5 @@ export async function smokeTest(page: WebContents): Promise<void> {
   } finally {
     clearTimeout(timer);
   }
+  if ((await readSaves())[FILE] !== TEXT) throw new Error('the save was not kept');
 }

@@ -34,6 +34,7 @@ import { TestingArea } from './screens/TestingArea';
 import { TitleScreen } from './screens/TitleScreen';
 import { WarlordScreen } from './screens/WarlordScreen';
 import { Stage, useWindowFrame } from './Stage';
+import { onSaveTrouble } from '../platform/desktop';
 import { isTyping } from './typing';
 import { pressed } from './keys';
 import { useGame } from './store';
@@ -251,6 +252,9 @@ export function App() {
   useSound();
   useEffect(() => {
     init();
+    onSaveTrouble(() =>
+      useGame.getState().showToast('Could not save your game. Check that your disk is not full.'),
+    );
   }, [init]);
 
   return (

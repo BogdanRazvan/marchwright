@@ -5,6 +5,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import {
   app,
@@ -24,6 +25,9 @@ import {
   type DesktopChannels,
   type WindowMode,
 } from '../src/platform/desktop';
+import { pageMayWrite } from '../src/platform/files';
+import { openAccount } from './account';
+import { codeOf, SaveFiles } from './files';
 import { fileFor, PAGE, POLICY, SCHEME } from './page';
 import { smokeTest } from './smoke';
 import {
@@ -38,6 +42,8 @@ import {
 
 const CHANNELS: DesktopChannels = {
   boot: 'desktop:boot',
+  write: 'desktop:write',
+  flush: 'desktop:flush',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
 };
@@ -109,6 +115,17 @@ function writeState(state: WindowState): void {
   }
 }
 
+/** How long closing waits for the last saves. */
+const FLUSH_MS = 2000;
+
+/** Once the game closes: when to stop waiting. */
+let closeBy: number | null = null;
+
+const beforeClosing = async (saved: Promise<unknown>): Promise<void> => {
+  closeBy ??= Date.now() + FLUSH_MS;
+  await Promise.race([saved.catch(() => undefined), wait(Math.max(0, closeBy - Date.now()))]);
+};
+
 function openWindow(): BrowserWindow {
   const state = readState();
   const place = placeWindow(
@@ -156,7 +173,15 @@ function openWindow(): BrowserWindow {
   w.on('leave-full-screen', () => changed('windowed'));
   w.on('resize', saveSoon);
   w.on('move', saveSoon);
-  w.on('close', save);
+  let closing = false;
+  w.on('close', (e) => {
+    e.preventDefault();
+    if (closing) return;
+    closing = true;
+    save();
+    // Asked through the page, so that what it still has to send comes first.
+    void beforeClosing(w.webContents.executeJavaScript('window.desktop.flush()')).then(() => w.destroy());
+  });
   w.on('closed', () => {
     win = null;
   });
@@ -182,14 +207,31 @@ function fromGame(e: IpcMainInvokeEvent): boolean {
   );
 }
 
-function answerPage(): void {
+function answerPage(files: SaveFiles, leftRun: boolean): void {
   ipcMain.handle(CHANNELS.boot, (e): DesktopBoot => {
     if (!fromGame(e) || !win) throw new Error('refused');
     return {
       version: app.getVersion(),
       platform: process.platform,
       windowMode: win.isFullScreen() ? 'fullscreen' : 'windowed',
+      files: files.all(),
+      leftRun,
     };
+  });
+  ipcMain.handle(CHANNELS.write, async (e, file: unknown, text: unknown) => {
+    if (!fromGame(e) || !pageMayWrite(file) || (text !== null && typeof text !== 'string')) {
+      console.error('refused to write a file');
+      throw new Error('refused');
+    }
+    const failed = await files.write(file, text).then(() => null, codeOf);
+    if (failed === null) return;
+    // Only the code: the full error names the player's folders and Steam ID.
+    console.error(`could not save ${file} (${failed})`);
+    throw new Error('not saved');
+  });
+  ipcMain.handle(CHANNELS.flush, async (e) => {
+    if (!fromGame(e)) throw new Error('refused');
+    await files.flush();
   });
   ipcMain.handle(CHANNELS.window, (e, command: unknown) => {
     if (!fromGame(e) || !win) throw new Error('refused');
@@ -204,7 +246,14 @@ async function start(): Promise<void> {
   Menu.setApplicationMenu(null);
   if (devServer === undefined) serveGame();
   lockDown();
-  answerPage();
+  const root = app.getPath('userData');
+  // No Steam yet (spec 0165 task 7), so the last account's saves or the offline ones.
+  const account = await openAccount(root, null);
+  const local = join(root, 'local');
+  const files = await SaveFiles.open(account.dir, local);
+  answerPage(files, account.leftRun);
+  // Once more here, for a window that went without asking.
+  app.on('window-all-closed', () => void beforeClosing(files.flush()).then(() => app.quit()));
   win = openWindow();
   let reloaded = false;
   app.on('child-process-gone', (_e, gone) => {
@@ -214,7 +263,7 @@ async function start(): Promise<void> {
   });
   await win.loadURL(page);
   if (smoke) {
-    await smokeTest(win.webContents);
+    await smokeTest(win.webContents, async () => (await SaveFiles.open(account.dir, local)).all());
     console.log(`Marchwright ${app.getVersion()} opens and saves`);
     app.exit(0);
   }
@@ -227,7 +276,6 @@ if (app.requestSingleInstanceLock()) {
     win.show();
     win.focus();
   });
-  app.on('window-all-closed', () => app.quit());
   start().catch((e: unknown) => {
     const why = e instanceof Error ? e.message : String(e);
     if (smoke) console.error(`smoke test failed: ${why}`);
