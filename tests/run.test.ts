@@ -4,6 +4,7 @@ import { craftOptions, previewEquip } from '../src/core/run/items';
 import { boardUnits } from '../src/core/run/roster';
 import { applyAction, battleEndsRun, eventHealthCost, healthLoss, newRun } from '../src/core/run/run';
 import type { OwnedUnit, PlayerAction, RunState } from '../src/core/run/types';
+import { loadSave, serializeSave } from '../src/core/run/save';
 import { playRun } from '../src/tools/bot';
 import { contentDb, createGameCtx } from '../src/content';
 import { hashSeed } from '../src/core/rng';
@@ -363,6 +364,69 @@ describe('recruiting before the battle (spec 0037)', () => {
     expect(got).toHaveLength(1);
     expect(ctx.content.db.items[got[0]!]?.tier).toBe(tier);
     expect(second.after.dryWins).toBeUndefined();
+  });
+
+  // Spec 0153, AC-19: what the count of won battles passes over, and what starts it again.
+  describe('the count toward the next item (AC-19)', () => {
+    const { battleItemEvery: every } = ctx.config.economy;
+    const squire = [unit('squire', { kind: 'board', x: 0, y: 6 })];
+    /** Fights one place of `type`, won or lost, from a run with `patch`. */
+    const fightAt = (type: 'battle' | 'elite', won: boolean, patch: Partial<RunState>) => {
+      const s0 = withRoster(squire, patch);
+      const node = Object.values(s0.map.nodes).find((n) => n.type === type && !n.branch)!;
+      const from = Object.values(s0.map.nodes).find((n) => n.next.includes(node.id));
+      let s = ok({ ...s0, path: from ? [from.id] : [] }, { type: 'chooseNode', node: node.id });
+      if (s.phase.kind !== 'prepare') throw new Error('expected prepare');
+      const enemy = won
+        ? []
+        : s.phase.enemy.map((e) => ({ ...e, bonus: { flat: { maxHp: 1e6, attackDamage: 1e5 } } }));
+      s = ok({ ...s, phase: { ...s.phase, enemy } }, { type: 'startBattle' });
+      if (s.phase.kind !== 'battle') throw new Error('expected battle');
+      expect(s.phase.won).toBe(won);
+      return { reward: s.phase.reward, node, after: ok(s, { type: 'finishBattle' }) };
+    };
+
+    it('a loss leaves nothing, and neither adds to the count nor resets it', () => {
+      const { reward, after } = fightAt('battle', false, { dryWins: every - 1 });
+      expect(reward.item).toBeNull();
+      expect(after.dryWins).toBe(every - 1);
+    });
+
+    it('a won elite does not count', () => {
+      expect(fightAt('elite', true, { dryWins: every - 1 }).after.dryWins).toBe(every - 1);
+      expect(fightAt('elite', true, {}).after.dryWins).toBeUndefined();
+    });
+
+    it('an item an event promised comes alone, and the count starts over', () => {
+      for (const dryWins of [0, every - 1]) {
+        const { reward, after } = fightAt('battle', true, {
+          dryWins,
+          omens: [{ kind: 'harder', on: 'battle', budgetMult: 1, gold: 0, itemTier: 2 }],
+        });
+        expect(ctx.content.db.items[reward.item!]?.tier).toBe(2);
+        expect(after.inventory).toEqual([reward.item]);
+        expect(after.dryWins).toBeUndefined();
+      }
+    });
+
+    it('carries into the next act', () => {
+      const s = withRoster(squire, { dryWins: every - 1, phase: { kind: 'actCleared', act: 0 } });
+      const next = ok(s, { type: 'leaveNode' });
+      expect(next.act).toBe(1);
+      expect(next.dryWins).toBe(every - 1);
+    });
+
+    it('is kept in the save, and a save from before it starts at zero', () => {
+      const load = (patch: Partial<RunState>): RunState => {
+        const back = loadSave(ctx, serializeSave(withRoster(squire, patch), 0));
+        if (!back.ok) throw new Error('did not load');
+        return back.run;
+      };
+      expect(load({ dryWins: every - 1 }).dryWins).toBe(every - 1);
+      const old = load({});
+      expect(old.dryWins).toBeUndefined();
+      expect(fightAt('battle', true, { dryWins: old.dryWins ?? 0 }).reward.item).toBeNull();
+    });
   });
 });
 

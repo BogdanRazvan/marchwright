@@ -14,7 +14,7 @@ import {
   type PlayerAction,
   type RunState,
 } from '../src/core';
-import { itemPool } from '../src/core/run/offers';
+import { itemPool, playerUnitPool } from '../src/core/run/offers';
 import { buildContentIndex } from '../src/core/content';
 import type { BossSkill, ContentDb, UnitDef } from '../src/core/defs';
 import { contentDb } from '../src/content';
@@ -526,6 +526,27 @@ describe("the Hollow King's skills (AC-8)", () => {
     );
   });
 
+  it.each([
+    ['an ally more hurt than him', 60, 100, 'ally'],
+    ['him when he is the most hurt', 100, 80, 'king'],
+  ] as const)('Offering shields %s, for all the consumed unit had', (_, allyPct, kingPct, who) => {
+    // No summons yet: the ally at 30% is under the 40% line, so it is the one consumed.
+    const victim = mate(0, 0, { hpPct: 30 });
+    const ally = mate(7, 0, { hpPct: allyPct });
+    const king = setup('hollow_king', 3, 3, {
+      hpPct: kingPct,
+      skills: ['kings_offering', 'grave_call', 'dread_wail'],
+    });
+    const r = battle(line(), [king, victim, ally], 1, exactCtx());
+    const at = (x: number) =>
+      eventsOf(r, 'unitSpawned').find((e) => e.team === 'enemy' && e.cell.x === x && e.tick === 0)!.uid;
+    const given = eventsOf(r, 'statusApplied').find((e) => e.status === 'offered')!;
+    expect(given.uid).toBe(at(0));
+    const shield = eventsOf(r, 'shield').find((e) => e.tick === given.tick)!;
+    expect(shield.target).toBe(who === 'ally' ? at(7) : at(3));
+    expect(shield.amount).toBe(testDb.units.t_dummy!.stats.maxHp);
+  });
+
   it('Rot Mist poisons those within 2 cells, and jumps to the neighbour of one that dies', () => {
     const o = opens('hollow_king', 'rot_mist', [
       setup('t_dummy', 3, 4, { bonus: { flat: { moveSpeed: -1.59, maxHp: -98200 } } }),
@@ -881,6 +902,58 @@ describe("the Iron Praetor's skills (AC-8)", () => {
   });
 });
 
+/** Where a drag ends (spec 0135's `over` pull), for the three skills that share the rule. */
+describe('drags and the cells beside the boss (AC-8)', () => {
+  const drags = [
+    ['hollow_king', 'death_grip', 'root'],
+    ['red_warchief', 'red_meat_hook', 'bleed'],
+    ['iron_shogun', 'the_duel', 'duel'],
+  ] as const;
+  const ring = [2, 3, 4]
+    .flatMap((x) => [2, 3, 4].map((y) => [x, y] as const))
+    .filter(([x, y]) => x !== 3 || y !== 3);
+  /** Never takes a step: a merely slow one still takes its first, and frees its cell. */
+  const guard = (x: number, y: number) => setup('t_dummy', x, y, { bonus: { flat: { moveSpeed: -99 } } });
+  /** The boss at (3,3), every cell beside him taken but `gap`, and his target far off at (7,7). */
+  const ringed = (boss: string, skill: string, moveSpeed: number, gap?: readonly [number, number]) => {
+    const taken = ring.filter(([x, y]) => x !== gap?.[0] || y !== gap[1]);
+    // A knight outranks the inert units, so The Duel picks it as the best fighter too.
+    const far = setup('knight', 7, 7, { bonus: { flat: { maxHp: 90000, moveSpeed } } });
+    const o = opens(boss, skill, [far, ...taken.filter(([, y]) => y >= 4).map(([x, y]) => guard(x, y))], {
+      allies: taken.filter(([, y]) => y < 4).map(([x, y]) => guard(x, y)),
+    });
+    const uid = uidOf(o.r, 'knight');
+    return { o, uid, pulled: movedAt(o).filter((e) => e.uid === uid && e.forced) };
+  };
+  const slow = 0.01 - units.knight!.stats.moveSpeed!;
+
+  it.each(drags)(
+    '%s, %s: with no free cell, pulls in a line until something is in the way',
+    (boss, skill, status) => {
+      const { o, uid, pulled } = ringed(boss, skill, slow);
+      // Two cells from him: the ring itself is what stops it.
+      const end = pulled.at(-1)!.to;
+      expect(Math.max(Math.abs(end.x - 3), Math.abs(end.y - 3))).toBe(2);
+      expect(landed(o, status).some((e) => e.uid === uid)).toBe(true);
+    },
+  );
+
+  it.each(drags)('%s, %s: takes the one free cell, even on his far side', (boss, skill, status) => {
+    const { o, uid, pulled } = ringed(boss, skill, slow, [2, 2]);
+    expect(pulled.at(-1)?.to).toEqual({ x: 2, y: 2 });
+    expect(landed(o, status).some((e) => e.uid === uid)).toBe(true);
+  });
+
+  it.each(drags)(
+    '%s, %s: one that cannot move stays put, and the rest still happens',
+    (boss, skill, status) => {
+      const { o, uid, pulled } = ringed(boss, skill, -99, [4, 4]);
+      expect(pulled).toEqual([]);
+      expect(landed(o, status).some((e) => e.uid === uid)).toBe(true);
+    },
+  );
+});
+
 describe('hidden skills (AC-9)', () => {
   it('no ability, passive or unit text of a boss names one of its skills', () => {
     for (const u of bosses) {
@@ -960,6 +1033,39 @@ describe('the prize (AC-11 to AC-15)', () => {
     const ids = s.phase.cards.map((c) => c.id);
     expect(s.phase.cards.map((c) => c.kind)).toEqual(['item', 'item', 'item']);
     expect(new Set(ids).size).toBe(3);
+  });
+
+  /** The unit card after act 1's boss, for a board of these units. */
+  const unitCard = (s0: RunState, defs: string[]): UnitDef => {
+    const team = defs.map((def, i) => ({
+      uid: 900 + i,
+      def,
+      items: [],
+      bonus: { flat: { maxHp: 1e6, attackDamage: 1e5 } },
+      slot: { kind: 'board' as const, x: i, y: 4 },
+    }));
+    const s = win({ ...s0, units: team });
+    const card = s.phase.kind === 'bossPrize' ? s.phase.cards.find((c) => c.kind === 'unit') : undefined;
+    if (!card) throw new Error('no unit card');
+    return units[card.id]!;
+  };
+
+  it('the unit card is of the faction you field most, whenever it has one of that rarity', () => {
+    let own = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const s0 = atBoss(0, {}, seed);
+      const pool = playerUnitPool(real, { lines: s0.pool.lines }).map((id) => units[id]!);
+      for (const faction of new Set(pool.map((u) => u.faction))) {
+        const mine = pool.find((u) => u.faction === faction && u.rarity === 1);
+        const other = pool.find((u) => u.faction !== faction && u.rarity === 1);
+        if (!mine || !other) continue;
+        const got = unitCard(s0, [mine.id, mine.id, other.id]);
+        if (!pool.some((u) => u.faction === faction && u.rarity === got.rarity)) continue;
+        own++;
+        expect(got.faction).toBe(faction);
+      }
+    }
+    expect(own).toBeGreaterThan(5);
   });
 
   it('beating the last boss wins the run, with no gold and no prize', () => {
