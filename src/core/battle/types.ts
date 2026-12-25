@@ -72,6 +72,8 @@ export interface BattleInput {
   readonly cannon?: Cell;
   /** The trial it is fought at (spec 0162), so a replay plays the same; absent: the context's own rules. */
   readonly trial?: number;
+  /** Who leads the player's side (spec 0163); absent when nobody does, or when it isn't your warband fighting. */
+  readonly warlord?: string;
 }
 
 /** Every event carries the tick it happened on. The renderer interpolates between ticks. */

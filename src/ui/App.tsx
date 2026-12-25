@@ -32,6 +32,7 @@ import {
 import { Library } from './screens/Library';
 import { TestingArea } from './screens/TestingArea';
 import { TitleScreen } from './screens/TitleScreen';
+import { WarlordScreen } from './screens/WarlordScreen';
 import { Stage, useWindowFrame } from './Stage';
 import { isTyping } from './typing';
 import { pressed } from './keys';
@@ -228,6 +229,7 @@ function GameFrame({ fill, children }: { fill: boolean; children: ReactNode }) {
 
 export function App() {
   const hasRun = useGame((s) => s.run !== null);
+  const mustering = useGame((s) => s.muster !== null);
   // The fight, the board before it, its result fill the window: no top bar on those.
   const inBattle = useGame((s) => {
     const kind = s.run?.phase.kind;
@@ -264,6 +266,8 @@ export function App() {
             <EvolutionModal />
           </div>
         </GameFrame>
+      ) : mustering ? (
+        <WarlordScreen />
       ) : (
         <>
           <TitleScreen />

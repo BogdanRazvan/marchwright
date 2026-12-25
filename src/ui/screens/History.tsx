@@ -11,6 +11,7 @@ import {
   type HistoryEnd,
   type HistoryRun,
 } from '../history';
+import { warlordDef } from '../../core';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
 
@@ -60,7 +61,11 @@ function Battle({ b }: { b: HistoryBattle }) {
 }
 
 export function HistoryScreen() {
-  const { run, setOverlay } = useGame();
+  const { ctx, run, setOverlay } = useGame();
+  const leader = (id: string | undefined): string => {
+    const w = id === undefined ? undefined : warlordDef(ctx.config, id);
+    return w ? `${w.name} · ` : '';
+  };
   const frame = useWindowFrame();
   const [runs, setRuns] = useState(listRuns);
   const [open, setOpen] = useState<string | null>(runs[0]?.id ?? null);
@@ -99,7 +104,7 @@ export function HistoryScreen() {
                     {last ? `floor ${last.floor}` : 'no fights'} · {won} won, {r.battles.length - won} lost
                   </span>
                   <span className="dim">
-                    trial {r.trial ?? 0} · seed {r.seed}
+                    {leader(r.warlord)}trial {r.trial ?? 0} · seed {r.seed}
                   </span>
                 </button>
                 {open === r.id && (

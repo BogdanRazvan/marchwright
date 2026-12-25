@@ -17,7 +17,8 @@ function merge(base: unknown, patch: unknown): unknown {
   return out;
 }
 
-const patched = (config: GameConfig, patch: ConfigPatch): GameConfig => merge(config, patch) as GameConfig;
+export const patched = (config: GameConfig, patch: ConfigPatch): GameConfig =>
+  merge(config, patch) as GameConfig;
 
 export const maxTrial = (ctx: GameCtx): number => ctx.config.trials.length;
 

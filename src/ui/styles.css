@@ -6849,3 +6849,104 @@ h3 {
 .tb-omens.bad {
   color: var(--pm-red);
 }
+
+/* ---------- warlords (spec 0163) ---------- */
+.warlord-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: var(--pm-ink);
+  animation: screen-in 240ms var(--ease-out) both;
+}
+.warlord-screen h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 400;
+}
+.warlord-lede {
+  margin: 0;
+  font-size: 19px;
+}
+.warlord-hand {
+  display: flex;
+  align-items: stretch;
+  gap: 26px;
+  margin: 10px 0;
+}
+.warlord-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 330px;
+  padding: 0 24px 24px;
+  color: var(--pm-ink);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.4;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.warlord-card:hover,
+.warlord-card:focus-visible {
+  transform: translateY(-6px);
+}
+.warlord-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.warlord-name {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.1;
+}
+.warlord-line {
+  min-height: 2.8em;
+  opacity: 0.8;
+}
+.warlord-boon {
+  color: #2f6a2a;
+  font-weight: 700;
+}
+.warlord-price {
+  color: var(--pm-red);
+  font-weight: 700;
+}
+.wb-pole,
+.wb-cloth,
+.wb-emblem {
+  stroke: #2a1f12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wb-pole {
+  stroke-width: 3.4;
+}
+.wb-cloth {
+  stroke-width: 2;
+}
+.wb-hem {
+  fill: none;
+  stroke: rgba(250, 244, 228, 0.75);
+  stroke-width: 1.4;
+}
+.wb-emblem {
+  fill: none;
+  stroke-width: 1.7;
+}
+.tb-warlord {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .warlord-screen,
+  .warlord-card {
+    animation: none;
+    transition: none;
+  }
+}

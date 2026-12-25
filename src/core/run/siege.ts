@@ -6,6 +6,7 @@
  * item or a unit for your team.
  */
 import { fightTrial } from '../trial';
+import { fightWarlord } from '../warlord';
 import type { Battery, BattleInput, BattleUnitSetup, SiegeRules, SiegeStage } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
@@ -175,6 +176,7 @@ export function siegeInput(
     player,
     enemy: fight.enemy,
     ...fightTrial(ctx),
+    ...fightWarlord(ctx),
     siege: siegeRules(ctx, s, siege.node, fight.stage),
     ...(s.cannon ? { cannon: s.cannon } : {}),
   };

@@ -543,6 +543,8 @@ const STATUS_COLOR: Record<string, string> = {
   taunt: '#d65a4a',
   stealth: '#9a8fb0',
   prey: '#62a548',
+  /** The Widow's warband (spec 0163), after a fall. */
+  vengeance: '#7d7396',
   /** Turned to the other side (spec 0114, the Grand Vizier). */
   charmed: '#b070e0',
   /** On a Lich's chain (spec 0137). */

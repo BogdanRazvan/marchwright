@@ -1,4 +1,5 @@
 import { placeable, terrainAt, type TerrainGrid } from '../terrain';
+import type { TraitRule } from '../config/types';
 import type { GameCtx } from '../context';
 import { cannonSpot, COLUMN_ORDER, isPlayerCell, PLAYER_ROWS } from '../board';
 import type { Cell, ItemId, UnitId, UnitUid } from '../ids';
@@ -36,7 +37,8 @@ export function teamSizeAt(ctx: GameCtx, floor: number): number {
 
 /** Units allowed on the board: the natural size for the floor, slots bought with gold, and inn slots. */
 export function teamSize(ctx: GameCtx, state: RunState | Draft): number {
-  return teamSizeAt(ctx, activeFloor(state)) + state.boughtSlots + state.innSlots;
+  const natural = Math.max(1, teamSizeAt(ctx, activeFloor(state)) + ctx.config.run.boardSlots);
+  return natural + state.boughtSlots + state.innSlots;
 }
 
 export const boardUnits = <S extends RunState | Draft>(s: S): S['units'] =>
@@ -49,6 +51,7 @@ export function boardTraits(ctx: GameCtx, state: RunState): ReturnType<typeof te
   return teamTraits(
     ctx.content,
     boardUnits(state).map((u) => u.def),
+    ctx.warlord?.traits,
   );
 }
 
@@ -243,7 +246,7 @@ export function cannonCell(
   s: RunState | Draft,
 ): { readonly unit: UnitId; readonly cell: Cell } | null {
   const board = boardUnits(s).map((u) => u.def);
-  const unit = cannonOf(ctx, board);
+  const unit = cannonOf(ctx, board, ctx.warlord?.traits);
   if (!unit) return null;
   const taken = new Set(s.units.flatMap((u) => (u.slot.kind === 'board' ? [`${u.slot.x},${u.slot.y}`] : [])));
   const terrain = s.phase.kind === 'prepare' ? s.phase.terrain : undefined;
@@ -256,8 +259,8 @@ export function cannonCell(
 }
 
 /** The cannon a team of these units brings (spec 0112), or null. */
-export function cannonOf(ctx: GameCtx, defs: readonly UnitId[]): UnitId | null {
-  for (const t of teamTraits(ctx.content, defs)) {
+export function cannonOf(ctx: GameCtx, defs: readonly UnitId[], rule?: TraitRule): UnitId | null {
+  for (const t of teamTraits(ctx.content, defs, rule)) {
     const c = t.level >= 0 ? ctx.content.db.traits[t.trait]?.thresholds[t.level]?.cannon : undefined;
     if (c) return c.unit;
   }

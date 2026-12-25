@@ -5494,3 +5494,24 @@ Trial 6 makes bosses 10% tougher. `npm run bosses` takes `--trial N` to measure 
 | Runs that clear act 1, 2, 3 (`npm run bosses -- --runs 1700 --fights 1 --seed 40000`) | 58.4, 36.0, 44.8 | 58.4, 36.0, 45.1 | act 2 38.8, act 3 45.8 |
 
 No number needed retuning.
+
+## Change: warlords (spec 0163, 2026-12-25)
+
+- **A run is led by a warlord**, picked from three rolled by its seed. Each bends one rule for you and one against you, on top of the trial.
+- Eight to start with, in `src/content/warlords.ts`; `npm run sim` takes `--warlord id`.
+
+| Led by            | Win %, Trial 0 | Avg floor | Win %, Trial 10 | Avg floor |
+| ----------------- | -------------- | --------- | --------------- | --------- |
+| Nobody            | 9.0            | 23.5      | 0.3             | 13.8      |
+| The Quartermaster | 7.2            | 22.4      | 0.4             | 13.5      |
+| The Widow         | 10.0           | 24.3      | 0.8             | 13.0      |
+| The Drillmaster   | 19.6           | 23.0      | 3.0             | 13.2      |
+| The Champion      | 11.6           | 23.9      | 0.4             | 14.1      |
+| The Moneylender   | 8.0            | 24.6      | 0.2             | 13.8      |
+| The Relic Bearer  | 12.6           | 27.9      | 0.8             | 15.9      |
+| The Surgeon       | 9.6            | 24.0      | 0.6             | 14.0      |
+| The Herald        | 3.4            | 23.5      | 0.0             | 14.7      |
+
+500 bot runs each. The bot picks no warlord and does not play towards one, so these show the raw strength of each rule, not of a plan
+built on it. First drafts were far off: the Widow won 53% (20% attack damage and 10% attack speed a fall, four times over), the
+Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions with two units).

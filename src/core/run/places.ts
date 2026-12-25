@@ -750,7 +750,11 @@ function blessed(
 
 /** The stats a unit fights with: its own bonus, a wound, and on the board the blessings still running. */
 export function battleBonus(ctx: GameCtx, s: RunState, u: OwnedUnit): OwnedUnit['bonus'] {
-  const own = withWound(ctx, u);
+  // The Champion's units are stronger (spec 0163).
+  const pct = ctx.config.run.unitPct;
+  const own = pct
+    ? addMods(withWound(ctx, u), { pct: { maxHp: pct, attackDamage: pct } })
+    : withWound(ctx, u);
   if (u.slot.kind !== 'board' || !s.blessings?.length) return own;
   return s.blessings.reduce((acc, b) => (blessed(ctx, b, u) ? addMods(acc, b.stats) : acc), own);
 }

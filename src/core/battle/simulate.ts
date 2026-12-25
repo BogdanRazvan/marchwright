@@ -1,4 +1,6 @@
+import type { WarlordDef } from '../config/types';
 import { atTrial } from '../trial';
+import { warlordDef } from '../warlord';
 import type { GameCtx } from '../context';
 import type { AbilityDef, BossSkill, PieceKind, TraitThreshold, UnitDef } from '../defs';
 import {
@@ -642,6 +644,8 @@ class Battle {
   traits: Record<Team, ActiveTrait[]> = { player: [], enemy: [] };
   /** teamOnce trait triggers already registered, keyed by team. */
   readonly teamOnceTaken = new Set<string>();
+  /** Who leads the player's side (spec 0163). */
+  readonly warlord: WarlordDef | undefined;
   /** Runes on the ground (spec 0040), oldest first. */
   runes: Rune[] = [];
   nextRune = 1;
@@ -674,6 +678,7 @@ class Battle {
     this.wall = input.siege?.stage === 'wall';
     this.ladders = new Set(this.wall ? (input.siege?.ladders ?? []) : []);
     this.terrain = input.terrain;
+    this.warlord = input.warlord === undefined ? undefined : warlordDef(ctx.config, input.warlord);
     this.rng = createRng(input.seed);
     this.tps = ctx.config.battle.ticksPerSecond;
     for (const b of this.wall ? (input.siege?.batteries ?? []) : []) {
@@ -950,6 +955,7 @@ class Battle {
       player: teamTraits(
         ix,
         teams.player.map((s) => s.def),
+        this.warlord?.traits,
       ),
       enemy: teamTraits(
         ix,
@@ -1608,6 +1614,9 @@ class Battle {
         regs.push(this.reg(te, { kind: 'trait', trait }));
       });
     }
+    // What the warlord gives each of your units (spec 0163); a summon is not one of them.
+    if (team === 'player' && !summoned)
+      for (const te of this.warlord?.triggers ?? []) regs.push(this.reg(te, { kind: 'passive' }));
     const meleeLocked = !this.ctx.config.battle.rangeModsAffectMelee && !isRanged(def);
     const stats = applyMods(base, permMods, meleeLocked);
     const u: Unit = {

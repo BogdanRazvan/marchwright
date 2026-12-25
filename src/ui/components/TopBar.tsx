@@ -1,7 +1,8 @@
-import { activeFloor, trialText, currentAct } from '../../core';
+import { activeFloor, trialText, currentAct, warlordText } from '../../core';
 import { omenGood, omenText } from '../omens';
 import { formatMods } from '../format';
 import { useGame } from '../store';
+import { WarlordBanner } from './WarlordBanner';
 import { ArmyMenu } from './ArmyMenu';
 import { Gold, Icon } from './Icon';
 import { assetUrl } from '../../assets/manifest';
@@ -20,6 +21,7 @@ export function TopBar() {
       <RunStats />
       <div className="spacer" />
       <PanelButtons />
+      <WarlordTag />
       <TrialTag />
       <span className="tb-seed">Seed {run.seed}</span>
     </div>
@@ -38,10 +40,24 @@ export function MapMargin() {
       </div>
       <nav className="map-margin-tabs" aria-label="Run">
         <PanelButtons />
+        <WarlordTag />
         <TrialTag />
         <span className="tb-seed">Seed {run.seed}</span>
       </nav>
     </div>
+  );
+}
+
+/** Who leads the run (spec 0163), the boon and the price on hover. */
+function WarlordTag() {
+  const { ctx, run } = useGame();
+  const w = ctx.warlord;
+  if (!run || !w) return null;
+  const { boon, price } = warlordText(ctx, w.id, run.trial);
+  return (
+    <span className="tb-seed tb-warlord" tabIndex={0} title={`${boon}\n${price}`}>
+      <WarlordBanner id={w.id} size={24} small /> {w.name.replace(/^The /, '')}
+    </span>
   );
 }
 

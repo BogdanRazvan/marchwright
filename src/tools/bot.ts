@@ -6,7 +6,7 @@
  */
 import {
   applyAction,
-  atTrial,
+  forRun,
   autoPlace,
   choices,
   benchUnits,
@@ -119,6 +119,7 @@ function boardValue(ctx: GameCtx, units: readonly OwnedUnit[]): number {
   for (const t of teamTraits(
     ctx.content,
     units.map((u) => u.def),
+    ctx.warlord?.traits,
   )) {
     const def = ctx.content.db.traits[t.trait];
     const th = t.level >= 0 ? def?.thresholds[t.level] : undefined;
@@ -672,7 +673,7 @@ function panelStep(ctx: GameCtx, s: RunState): RunState {
 }
 
 export function playRun(game: GameCtx, start: RunState, maxSteps = 5000): { final: RunState; log: BotLog } {
-  const ctx = atTrial(game, start.trial ?? 0);
+  const ctx = forRun(game, start);
   const log: BotLog = { picks: [] };
   let s = start;
   for (let i = 0; i < maxSteps && s.phase.kind !== 'ended'; i++) s = botStep(ctx, s, log);

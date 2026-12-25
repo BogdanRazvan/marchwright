@@ -56,6 +56,8 @@ export interface HistoryRun {
   readonly seed: number;
   /** The run's trial (spec 0162); absent on the normal game. */
   readonly trial?: number;
+  /** Who led it (spec 0163); absent before warlords. */
+  readonly warlord?: string;
   readonly startedAt: number;
   endedAt: number | null;
   outcome: 'victory' | 'defeat' | 'abandoned' | null;
@@ -146,6 +148,7 @@ export function startRecord(run: RunState, now: number): void {
     id: `${run.seed}-${now}`,
     seed: run.seed,
     ...(run.trial ? { trial: run.trial } : {}),
+    ...(run.warlord !== undefined ? { warlord: run.warlord } : {}),
     startedAt: now,
     endedAt: null,
     outcome: null,
@@ -167,6 +170,7 @@ function current(runs: HistoryRun[], run: RunState, now: number): HistoryRun {
     id: `${run.seed}-${now}`,
     seed: run.seed,
     ...(run.trial ? { trial: run.trial } : {}),
+    ...(run.warlord !== undefined ? { warlord: run.warlord } : {}),
     startedAt: now,
     endedAt: null,
     outcome: null,

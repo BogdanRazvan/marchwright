@@ -214,7 +214,8 @@ export function Library() {
         {tab === 'units' && (
           <span className="head-note">
             Every unit in the Marches. You recruit 1-star units, and rarer ones turn up more often later in a
-            run. Three copies evolve into the unit one star higher.
+            run. {ctx.config.units.mergeCount === 2 ? 'Two' : 'Three'} copies evolve into the unit one star
+            higher.
           </span>
         )}
         <div className="spacer" />

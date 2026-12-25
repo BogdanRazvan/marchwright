@@ -58,7 +58,7 @@ function recruitTraits(def: UnitId): RecruitTrait[] {
   const d = ctx.content.db.units[def];
   if (!run || !d) return [];
   const line = run.units.filter((u) => u.slot.kind === 'board').map((u) => u.def);
-  const counts = teamTraits(ctx.content, line);
+  const counts = teamTraits(ctx.content, line, ctx.warlord?.traits);
   // Bonuses count lines (spec 0032): a recruit adds one only when no unit of its line is on the board.
   const root = (id: UnitId): UnitId => ctx.content.lineRoot.get(id) ?? id;
   const adds = !line.some((id) => root(id) === root(def));
@@ -370,6 +370,12 @@ export function SummaryScreen() {
             {floor}/{ctx.content.db.acts.reduce((n, a) => n + a.map.floors, 0)}
           </dd>
         </div>
+        {ctx.warlord && (
+          <div>
+            <dt>Led by</dt>
+            <dd>{ctx.warlord.name}</dd>
+          </div>
+        )}
         <div>
           <dt>Trial</dt>
           <dd>{run.trial ?? 0}</dd>

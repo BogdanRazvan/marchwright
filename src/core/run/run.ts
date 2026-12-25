@@ -1,10 +1,12 @@
 import { simulate } from '../battle/simulate';
-import { atTrial, fightTrial } from '../trial';
+import { fightTrial } from '../trial';
+import { fightWarlord, forRun } from '../warlord';
 import { BOARD_W } from '../board';
 import type { BattleInput, BattleUnitSetup } from '../battle/types';
 import type { TerrainGrid } from '../terrain';
 import type { GameCtx } from '../context';
 import type { ActDef, EventChoice, EventOutcome, Omen } from '../defs';
+import type { WarlordId } from '../config/types';
 import type { ItemId, NodeId, UnitId, UnitUid } from '../ids';
 import { availableNodes, generateMap, shiftMap, singleEntry } from '../map/generate';
 import { addSites } from '../map/sites';
@@ -143,8 +145,14 @@ function startAct(ctx: GameCtx, s: Draft, act: number): void {
   s.phase = { kind: 'map' };
 }
 
-export function newRun(game: GameCtx, seed: number, act = 0, trial = 0): RunState {
-  const ctx = atTrial(game, trial);
+/** The Relic Bearer's item (spec 0163), on a roll of its own. Nobody else starts with one. */
+function startingItems(ctx: GameCtx, seed: number): ItemId[] {
+  const pool = ctx.config.run.startingItemTier > 0 ? itemPool(ctx, ctx.config.run.startingItemTier) : [];
+  return pool.length ? [createRng(hashSeed(seed >>> 0, 'startingItem')).pick(pool)] : [];
+}
+
+export function newRun(game: GameCtx, seed: number, act = 0, trial = 0, warlord?: WarlordId): RunState {
+  const ctx = forRun(game, { trial, ...(warlord !== undefined ? { warlord } : {}) });
   const a = ctx.content.db.acts[act];
   if (!a) throw new Error(`no act ${act}`);
   const rng = Object.fromEntries(RNG_STREAMS.map((n) => [n, hashSeed(seed, 'stream', n)])) as Record<
@@ -160,6 +168,7 @@ export function newRun(game: GameCtx, seed: number, act = 0, trial = 0): RunStat
     seed: seed >>> 0,
     act,
     ...(trial > 0 ? { trial } : {}),
+    ...(warlord !== undefined ? { warlord } : {}),
     rng,
     map: mut(map),
     path: [],
@@ -167,7 +176,7 @@ export function newRun(game: GameCtx, seed: number, act = 0, trial = 0): RunStat
     gold: ctx.config.run.startingGold,
     nextUid: 1,
     units: [],
-    inventory: [],
+    inventory: startingItems(ctx, seed),
     seenEvents: [],
     seenQuests: [],
     away: null,
@@ -215,7 +224,7 @@ const MANAGE_PHASES: ReadonlySet<Phase['kind']> = new Set([
 export function applyAction(ctx: GameCtx, state: RunState, action: PlayerAction): ActionResult {
   try {
     const s = draftOf(state);
-    reduce(atTrial(ctx, state.trial ?? 0), s, action);
+    reduce(forRun(ctx, state), s, action);
     return { ok: true, state: s };
   } catch (e) {
     if (e instanceof RuleError) return { ok: false, error: e.message };
@@ -316,6 +325,7 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
         ...(ev && ev.kind !== 'traveler' ? { weather: ev.kind } : {}),
         ...(s.cannon ? { cannon: s.cannon } : {}),
         ...fightTrial(ctx),
+        ...fightWarlord(ctx),
         // A siege's first fight, the wall, fought from its prepare screen (spec 0104).
         ...(ph.context === 'siege' && ph.siege
           ? { siege: siegeRules(ctx, s, ph.node, ph.siege.fights[ph.siege.fight]?.stage ?? 'wall') }
@@ -327,7 +337,11 @@ function reduce(ctx: GameCtx, s: Draft, a: PlayerAction): void {
       // Beat the traveler you sent off and his purse is yours too.
       const bounty =
         won && ev?.kind === 'traveler' && ev.side === 'enemy' ? ctx.config.fightEvents.travelerBounty : 0;
-      const reward = bounty > 0 ? { ...paid, gold: paid.gold + bounty, traveler: bounty } : paid;
+      const purse = bounty > 0 ? { ...paid, gold: paid.gold + bounty, traveler: bounty } : paid;
+      // The Moneylender's interest (spec 0163), on the gold you go in with.
+      const { per, max } = ctx.config.run.interest;
+      const interest = ph.context ? 0 : Math.min(max, Math.floor(s.gold / per));
+      const reward = interest > 0 ? { ...purse, gold: purse.gold + interest, interest } : purse;
       const game = ph.minigame;
       s.phase = mut<Phase>({
         kind: 'battle',
@@ -703,6 +717,7 @@ export function startPlaceBattle(
     player: [...player],
     enemy: [...enemy],
     ...fightTrial(ctx),
+    ...(opts.fielded ? fightWarlord(ctx) : {}),
   };
   const result = simulate(input, ctx);
   const won = result.winner === 'player';
@@ -1037,6 +1052,8 @@ function finishBattle(ctx: GameCtx, s: Draft, nodeId: NodeId, won: boolean): voi
   const siege = prev?.siege;
   if (won) {
     s.stats.battlesWon += 1;
+    // The Surgeon (spec 0163).
+    if (!prev?.context) s.health = Math.min(ctx.config.run.health, s.health + ctx.config.run.healOnWin);
     if (siege) {
       if (siegeGoesOn(siege)) {
         s.phase = mut<Phase>({ kind: 'siege', ...siege });

@@ -1,4 +1,4 @@
-import type { GameConfig } from './config/types';
+import type { GameConfig, TraitRule } from './config/types';
 import type { ContentIndex, TraitDef, TraitThreshold, UnitDef } from './defs';
 import type { TraitId, UnitId } from './ids';
 import type { StatMods, Stats } from './stats';
@@ -51,9 +51,9 @@ export function traitsOf(def: UnitDef): TraitId[] {
 
 /**
  * Trait counts for a team. Distinct lines only (spec 0032): a 1 star and a 2 star of one line count once.
- * Sorted: active first, then by count.
+ * Sorted: active first, then by count. `rule` is how the side's warlord counts them (spec 0163).
  */
-export function teamTraits(ix: ContentIndex, defs: readonly UnitId[]): ActiveTrait[] {
+export function teamTraits(ix: ContentIndex, defs: readonly UnitId[], rule?: TraitRule): ActiveTrait[] {
   const members = new Map<TraitId, Set<UnitId>>();
   for (const id of defs) {
     const def = ix.db.units[id];
@@ -69,7 +69,11 @@ export function teamTraits(ix: ContentIndex, defs: readonly UnitId[]): ActiveTra
   for (const [trait, set] of members) {
     const def = ix.db.traits[trait];
     if (!def) continue;
-    out.push({ trait, count: set.size, level: traitLevel(def, set.size) });
+    if (rule?.noClasses && def.kind === 'class') continue;
+    const level = traitLevel(def, set.size);
+    const count = set.size + (rule && def.kind === 'faction' && set.size >= rule.from ? rule.plus : 0);
+    const raised = traitLevel(def, count);
+    out.push(raised >= level ? { trait, count, level: raised } : { trait, count: set.size, level });
   }
   return out.sort((a, b) => b.level - a.level || b.count - a.count || (a.trait < b.trait ? -1 : 1));
 }

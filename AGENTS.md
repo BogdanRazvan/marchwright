@@ -132,6 +132,9 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md` (or a `NNNN-title/` 
   of a stat, never flat damage, and relics are never rolled, reforged or taken apart.
 - Trials (spec 0162) are config patches in `src/content/trials.ts`, each a handicap for the player alone. Read numbers a trial may change from the
   store's `ctx` (`useGame()`), never from `gameCtx`, and spread `fightTrial(ctx)` into every new `BattleInput`.
+- Warlords (spec 0163, `src/content/warlords.ts`) are patches over the trial's, plus fight `triggers` and a `traits` rule. Get a run's
+  context with `forRun(ctx, run)`, spread `fightWarlord(ctx)` into the `BattleInput` of the player's own warband only, and pass
+  `ctx.warlord?.traits` to `teamTraits` for the player's board.
 - Before rebalancing, read `docs/playtest/fight-stats.md` (batches the user saved from the testing area,
   spec 0078) and the `misses` in `docs/playtest/match-model.json`. After a balance change, run
   `npm run match-model`: the even-match bank only keeps matches measured on the current balance.

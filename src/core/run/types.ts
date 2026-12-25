@@ -299,6 +299,8 @@ export interface BattleReward {
   readonly traveler?: number;
   /** Gold for losing again right after a loss (spec 0098), included in `gold`. */
   readonly lossStreak?: number;
+  /** Of `gold`, the Moneylender's interest (spec 0163). */
+  readonly interest?: number;
   /** An elite's spoils (spec 0161): take one of these after the fight. */
   readonly spoils?: readonly ItemId[];
   /** An item an event promised (spec 0109), when the fight already pays one in `item`. */
@@ -532,6 +534,8 @@ export interface RunState {
   readonly act: number; // index into ContentDb.acts
   /** The run's trial (spec 0162). Absent: the normal game. */
   readonly trial?: number;
+  /** Who leads the run (spec 0163). Absent on saves from before warlords. */
+  readonly warlord?: string;
   readonly rng: Readonly<Record<RngStream, number>>;
   readonly map: MapGraph;
   readonly path: readonly NodeId[]; // visited nodes, last = current

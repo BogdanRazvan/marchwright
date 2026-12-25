@@ -1,14 +1,13 @@
-import type { AilmentElement, DamageType } from '../effects/types';
+import type { AilmentElement, DamageType, TriggeredEffect } from '../effects/types';
 import type { Stats } from '../stats';
 
-/** Every tunable number not owned by a specific content entry. One instance in src/content/config.ts. */
 /** Part of the config: objects may leave keys out, lists come whole. */
 export type DeepPartial<T> = T extends readonly unknown[]
   ? T
   : T extends object
     ? { readonly [K in keyof T]?: DeepPartial<T[K]> }
     : T;
-export type ConfigPatch = DeepPartial<Omit<GameConfig, 'trials'>>;
+export type ConfigPatch = DeepPartial<Omit<GameConfig, 'trials' | 'warlords'>>;
 
 /** One trial (spec 0162): its twist as a config patch, and the twist in words. */
 export interface TrialDef {
@@ -18,9 +17,37 @@ export interface TrialDef {
   readonly patch: ConfigPatch;
 }
 
+export type WarlordId = string;
+
+/** How a warlord changes the counting of your factions and classes (spec 0163). */
+export interface TraitRule {
+  /** A faction with at least `from` of your lines counts `plus` more, unless that would lose its bonus. */
+  readonly from: number;
+  readonly plus: number;
+  /** Classes count for nothing. */
+  readonly noClasses: boolean;
+}
+
+/** Who leads a run (spec 0163): one rule bent in your favour, one against you. */
+export interface WarlordDef {
+  readonly id: WarlordId;
+  readonly name: string;
+  /** What is said of the warlord, or by one. */
+  readonly line: string;
+  /** Both with tokens, see `warlordText`. */
+  readonly boon: string;
+  readonly price: string;
+  readonly patch: ConfigPatch;
+  /** On each of your units in a fight. */
+  readonly triggers?: readonly TriggeredEffect[];
+  readonly traits?: TraitRule;
+}
+
+/** Every tunable number not owned by a specific content entry. One instance in src/content/config.ts. */
 export interface GameConfig {
   /** In order: trial n plays with the first n (spec 0162). */
   readonly trials: readonly TrialDef[];
+  readonly warlords: readonly WarlordDef[];
   readonly battle: {
     /** Stun, sleep, root and silence last this many times as long on a boss (spec 0153). */
     readonly bossControlMult: number;
@@ -152,6 +179,18 @@ export interface GameConfig {
     readonly startingHealth: number;
     /** Extra percent of health and attack damage on generated enemies (spec 0162): all of them, elites, and act bosses with their escorts. */
     readonly enemyPct: { readonly all: number; readonly elite: number; readonly boss: number };
+    /** Warlords to pick from at the start (spec 0163); the next six are only ever changed by one. */
+    readonly warlordOffers: number;
+    /** Added to the board's size at every floor. */
+    readonly boardSlots: number;
+    /** Extra percent of health and attack damage on your own units. */
+    readonly unitPct: number;
+    /** Health a won fight on the march gives back. */
+    readonly healOnWin: number;
+    /** Gold a fight on the march adds: 1 for every `per` held going in, at most `max`. */
+    readonly interest: { readonly per: number; readonly max: number };
+    /** The tier of the random item a run starts with; 0 for none. */
+    readonly startingItemTier: number;
     /** Fights a board blessing lasts (a shrine, a drill, the rest site's Drill), spec 0108. */
     readonly blessingFights: number;
     /**

@@ -1,4 +1,5 @@
-import { atTrial, maxTrial } from '../trial';
+import { maxTrial } from '../trial';
+import { forRun, warlordDef } from '../warlord';
 import type { GameCtx } from '../context';
 import { RNG_STREAMS } from '../rng';
 import { upgradeSiege } from './siege';
@@ -42,7 +43,10 @@ export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
   const n = isObj(run) ? (run.trial ?? 0) : 0;
   if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > maxTrial(ctx))
     return { ok: false, reason: 'invalid save: trial' };
-  const own = atTrial(ctx, n);
+  const led = isObj(run) ? run.warlord : undefined;
+  if (led !== undefined && !(typeof led === 'string' && warlordDef(ctx.config, led)))
+    return { ok: false, reason: 'invalid save: warlord' };
+  const own = forRun(ctx, { trial: n, ...(led !== undefined ? { warlord: led } : {}) });
   upgradeOldSiege(own, run);
   const problem = checkRun(own, run);
   if (problem) return { ok: false, reason: `invalid save: ${problem}` };

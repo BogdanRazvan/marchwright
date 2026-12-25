@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FightEventChip } from '../components/FightEventDialog';
 import { useSimulation } from '../simulation';
-import { hoardAtStake, teamTraits, type BattleResult, type SiegeStage } from '../../core';
+import { hoardAtStake, teamTraits, warlordDef, type BattleResult, type SiegeStage } from '../../core';
 import { placeFightLabel, SIEGE_FIGHTS } from '../format';
 import { useFightArena } from '../mapLand';
 import { landKey } from '../../render3d/landSpot';
@@ -210,6 +210,9 @@ export function BattleScreen() {
             player: teamTraits(
               ctx.content,
               phase.input.player.map((u) => u.def),
+              phase.input.warlord === undefined
+                ? undefined
+                : warlordDef(ctx.config, phase.input.warlord)?.traits,
             ),
             enemy: teamTraits(
               ctx.content,

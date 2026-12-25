@@ -27,7 +27,7 @@ npm run dev          # http://localhost:5173
 | `npm run lint`                          | ESLint with type-aware rules, plus the core purity rules                                  |
 | `npm run format`                        | Prettier                                                                                  |
 | `npm run check`                         | typecheck + lint + tests                                                                  |
-| `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--trial N`, `--json out.json`) |
+| `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--trial N`, `--warlord id`, `--json out.json`) |
 | `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                                  |
 | `npm run bosses`                        | Act bosses: win rate per boss and per skill, runs that clear each act                     |
 | `npm run pit -- --runs 500`             | Fighting Pit: a greedy drafter's win rate against the pit's opponent                      |
@@ -188,6 +188,12 @@ plus any extras. A higher-tier item is the same thing with tier-2 inputs. The va
 of the 8 components must make an item, so a new component needs one recipe with each of the others.
 Draw it in `src/art/itemArt.ts` and run `npm run item-art`. Then run `npm run items -- --seeds 4
 --matches 5000`: each item should sit within ±0.15 of its tier's mean.
+
+### Warlords
+
+A run starts with a pick of three warlords, rolled from its seed (spec 0163). Each has one boon and one price, as a config patch laid
+over the trial's in `src/content/warlords.ts`. After changing one, run `npm run sim -- --runs 500 --warlord <id>`: its average floor
+should stay near a run without one.
 
 ### Trials
 

@@ -1,5 +1,5 @@
 /**
- * Balance simulator: npm run sim -- --runs 500 [--seed 1] [--trial 3] [--json report.json]
+ * Balance simulator: npm run sim -- --runs 500 [--seed 1] [--trial 3] [--warlord widow] [--json report.json]
  * Plays full act-1 runs with the naive bot and prints win rate, floor reached, health lost per
  * floor, and per-unit / per-item pick and win rates.
  */
@@ -16,6 +16,8 @@ const arg = (name: string, fallback: number): number => {
 const runs = arg('runs', 200);
 const seed0 = arg('seed', 1);
 const trial = arg('trial', 0);
+const ledIdx = args.indexOf('--warlord');
+const warlord = ledIdx >= 0 ? args[ledIdx + 1] : undefined;
 const jsonIdx = args.indexOf('--json');
 const jsonPath = jsonIdx >= 0 ? args[jsonIdx + 1] : undefined;
 
@@ -46,7 +48,7 @@ let threeStarWins = 0;
 const t0 = performance.now();
 
 for (let r = 0; r < runs; r++) {
-  const { final, log } = playRun(ctx, newRun(ctx, seed0 + r, 0, trial));
+  const { final, log } = playRun(ctx, newRun(ctx, seed0 + r, 0, trial, warlord));
   const won = final.phase.kind === 'ended' && final.phase.outcome === 'victory';
   if (won) wins++;
   // An act is cleared when the run moved past it, or won with it as the last.
@@ -95,7 +97,7 @@ const rpad = (s: string, n: number): string => s.padStart(n);
 const ms = performance.now() - t0;
 
 console.log(
-  `\nMarchwright balance report: ${runs} runs, seeds ${seed0}..${seed0 + runs - 1}${trial ? `, trial ${trial}` : ''} (${(ms / 1000).toFixed(1)}s)\n`,
+  `\nMarchwright balance report: ${runs} runs, seeds ${seed0}..${seed0 + runs - 1}${trial ? `, trial ${trial}` : ''}${warlord ? `, led by ${warlord}` : ''} (${(ms / 1000).toFixed(1)}s)\n`,
 );
 console.log(`Win rate: ${pct(wins, runs)} (${wins}/${runs})`);
 acts.forEach((act, i) => {

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import {
   applyAction,
-  atTrial,
   eventChoices,
+  forRun,
   loadSave,
   maxTrial,
   newRun,
@@ -81,6 +81,9 @@ interface GameStore {
   readonly init: () => Promise<void>;
   /** At `trial`, else the one chosen. */
   readonly startNew: (seed?: number, trial?: number) => void;
+  /** A run about to begin (spec 0163), waiting for its warlord. */
+  readonly muster: { readonly seed: number; readonly trial: number } | null;
+  readonly pickWarlord: (id: string) => void;
   /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */
   readonly startPractice: (run: RunState, node?: NodeId, fight?: boolean) => void;
   readonly continueRun: () => Promise<void>;
@@ -111,7 +114,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 /** A run and the numbers it plays with, always set together. */
 const playing = (run: RunState | null): Pick<GameStore, 'run' | 'ctx'> => ({
   run,
-  ctx: atTrial(ctx, run?.trial ?? 0),
+  ctx: forRun(ctx, run),
 });
 
 function saveTrial(p: TrialProgress): void {
@@ -135,6 +138,7 @@ export const useGame = create<GameStore>((set, get) => ({
   run: null,
   trial: NO_TRIAL,
   openedTrial: null,
+  muster: null,
   overlay: null,
   hasSave: false,
   notice: null,
@@ -168,11 +172,23 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   startNew(seed, trial) {
-    const s = seed ?? Math.floor(Math.random() * 2 ** 31);
-    const run = newRun(ctx, s, 0, trial ?? get().trial.chosen);
+    set({
+      ...playing(null),
+      muster: { seed: seed ?? Math.floor(Math.random() * 2 ** 31), trial: trial ?? get().trial.chosen },
+      overlay: null,
+      selection: null,
+      pendingFuse: null,
+    });
+  },
+
+  pickWarlord(id) {
+    const { muster } = get();
+    if (!muster) return;
+    const run = newRun(ctx, muster.seed, 0, muster.trial, id);
     persist(run);
     startRecord(run, Date.now());
     set({
+      muster: null,
       openedTrial: null,
       ...playing(run),
       overlay: null,
@@ -221,6 +237,7 @@ export const useGame = create<GameStore>((set, get) => ({
 
   toTitle() {
     set({
+      muster: null,
       ...playing(null),
       overlay: null,
       selection: null,
@@ -312,6 +329,19 @@ export const useGame = create<GameStore>((set, get) => ({
     // Spec 0098: a second loss in a row pays a little more.
     if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.lossStreak)
       get().showToast(`Loss streak: +${run.phase.reward.lossStreak} gold`);
+    // Spec 0163: the Moneylender's interest.
+    if (run.phase.kind === 'battle' && r.state.phase.kind !== 'battle' && run.phase.reward.interest)
+      get().showToast(`Interest: +${run.phase.reward.interest} gold`);
+    // The Surgeon's heal, on a won march fight.
+    if (
+      run.phase.kind === 'battle' &&
+      r.state.phase.kind !== 'battle' &&
+      run.phase.won &&
+      !run.phase.context &&
+      get().ctx.config.run.healOnWin > 0 &&
+      r.state.health > run.health
+    )
+      get().showToast(`The Surgeon: +${r.state.health - run.health} health`);
     // Spec 0059 step 4: a bounty lost.
     if (run.bounty && !r.state.bounty) {
       const ph = run.phase;
