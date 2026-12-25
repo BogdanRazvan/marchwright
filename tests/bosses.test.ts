@@ -3,6 +3,7 @@ import {
   applyAction,
   availableNodes,
   bossOf,
+  bossPaidFor,
   createRng,
   generateEnemies,
   loadSave,
@@ -1126,6 +1127,22 @@ describe('the prize (AC-11 to AC-15)', () => {
       }
     }
     expect(own).toBeGreaterThan(5);
+  });
+
+  it('names the boss you fought, though an old save holds another than the seed rolls now', () => {
+    const act = contentDb.acts[0]!;
+    const s0 = atBoss(0);
+    const rolled = bossOf(real, s0.seed, 0).boss.unit;
+    if (s0.phase.kind !== 'prepare') throw new Error(s0.phase.kind);
+    const enemy = s0.phase.enemy;
+    for (const { unit } of act.bosses) {
+      // As such a save has it: that boss, with no skills written down.
+      const team = enemy.map(({ skills, ...u }) => (skills ? { ...u, def: unit } : u));
+      const s = win({ ...s0, phase: { ...s0.phase, enemy: team } });
+      if (s.phase.kind !== 'bossPrize') throw new Error(s.phase.kind);
+      expect(bossPaidFor(act, s.phase.cards)?.unit).toBe(unit);
+    }
+    expect(act.bosses.some((b) => b.unit !== rolled)).toBe(true);
   });
 
   it('beating the last boss wins the run, with no gold and no prize', () => {

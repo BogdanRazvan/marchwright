@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { boardUnits, bossOf, hoardAtStake, siegeGoesOn, type PrizeCard } from '../../core';
+import { boardUnits, bossPaidFor, hoardAtStake, siegeGoesOn, type PrizeCard } from '../../core';
 import { Icon } from '../components/Icon';
 import {
   ItemIcon,
@@ -190,7 +190,9 @@ export function BossPrizeScreen() {
   const { ctx, run, dispatch } = useGame();
   if (!run || run.phase.kind !== 'bossPrize') return null;
   const ph = run.phase;
-  const boss = ctx.content.db.units[bossOf(ctx, run.seed, run.act).boss.unit];
+  const act = ctx.content.db.acts[run.act];
+  const beaten = act && bossPaidFor(act, ph.cards);
+  const boss = beaten && ctx.content.db.units[beaten.unit];
   return (
     <MapDialog
       title={`${boss?.name ?? 'The boss'} has fallen`}

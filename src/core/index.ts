@@ -70,7 +70,7 @@ export {
   ransomOf,
   markedBy,
 } from './run/places';
-export { bossIn, bossOf, rollBossSkills, type BossPick } from './run/boss';
+export { bossIn, bossOf, bossPaidFor, rollBossSkills, type BossPick } from './run/boss';
 export { SIEGE_STAGES, siegeGoesOn, siegeRules, siegeTestInput } from './run/siege';
 export { formation, ringPlace } from './run/siegeLayout';
 export {
