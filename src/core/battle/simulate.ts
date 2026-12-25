@@ -389,6 +389,8 @@ interface Zone {
   readonly spec: ZoneEffect;
   /** With `once`: who already took it. */
   readonly seen: Set<Unit>;
+  /** It lights the next cell at its next pulse (`spreads`). */
+  leads: boolean;
   left: number;
   nextAt: number;
   readonly depth: number;
@@ -3455,11 +3457,72 @@ class Battle {
     }
   }
 
-  openZone(owner: Unit, target: Unit, spec: ZoneEffect, depth: number): void {
+  /** Fire on every cell from the target to `beyond` cells behind it, seen from the owner (the Ember Monk). */
+  setAblaze(owner: Unit, target: Unit, e: Extract<Effect, { type: 'blaze' }>, depth: number): void {
+    const near = cheb(owner.cell, target.cell);
+    const cells = lineCells(owner.cell, target.cell)
+      .filter((c) => {
+        const d = cheb(owner.cell, c);
+        return d >= near && d <= near + e.beyond;
+      })
+      .sort((a, b) => cheb(owner.cell, a) - cheb(owner.cell, b));
+    const { spreads, ...still } = e.zone;
+    cells.forEach((c, i) =>
+      this.openZone(owner, c, spreads && i === cells.length - 1 ? e.zone : still, depth),
+    );
+  }
+
+  /** The fire at the head of the line lights the next cell toward the nearest enemy not yet in it, and leads from there. */
+  spreadZone(z: Zone): void {
+    const from = z.cell;
+    const lit = new Set(this.zones.filter((o) => o.owner === z.owner).map((o) => cellKey(o.cell)));
+    const foes = this.units.filter(
+      (o) => o.alive && o.team !== z.owner.team && !this.lifted(o) && !lit.has(cellKey(o.cell)),
+    );
+    let near: Unit | null = null;
+    for (const o of foes) {
+      const d = cheb(from, o.cell);
+      if (d > 0 && (!near || d < cheb(from, near.cell))) near = o;
+    }
+    if (!near) return;
+    const cell = { x: from.x + Math.sign(near.cell.x - from.x), y: from.y + Math.sign(near.cell.y - from.y) };
+    if (lit.has(cellKey(cell)) || this.blocked(cell.x, cell.y)) return;
+    z.leads = false;
+    this.zones.push({
+      ...z,
+      cell,
+      seen: new Set(),
+      leads: true,
+      nextAt: this.tick + this.sec(z.spec.everySec),
+    });
+  }
+
+  erupt(owner: Unit, e: Extract<Effect, { type: 'erupt' }>, pc: ProcCtx): number {
+    const mine = this.zones.filter((z) => z.owner === owner);
+    if (mine.length === 0) return 0;
+    this.zones = this.zones.filter((z) => z.owner !== owner);
+    for (const z of mine)
+      this.emit({
+        type: 'zonePulsed',
+        tick: this.tick,
+        uid: owner.uid,
+        cell: { ...z.cell },
+        radius: 1,
+        untilTick: this.tick,
+      });
+    let dealt = 0;
+    for (const o of this.enemiesOf(owner))
+      if (!this.lifted(o) && mine.some((z) => cheb(z.cell, o.cell) <= 1))
+        for (const f of e.effects) if (o.alive) dealt += this.apply(owner, o, f, pc, 0);
+    return dealt;
+  }
+
+  openZone(owner: Unit, cell: Cell, spec: ZoneEffect, depth: number, on: Unit | null = null): void {
     const zone: Zone = {
       owner,
-      on: spec.follows ? target : null,
-      cell: { ...target.cell },
+      on,
+      cell: { ...cell },
+      leads: spec.spreads ?? false,
       spec,
       seen: new Set(),
       left: Math.round(atLevel(spec.pulses, owner.level)),
@@ -3474,6 +3537,7 @@ class Battle {
     z.left -= 1;
     z.nextAt = this.tick + this.sec(z.spec.everySec);
     if (z.left <= 0) this.zones = this.zones.filter((x) => x !== z);
+    else if (z.leads) this.spreadZone(z);
     const cell = { ...(z.on ? z.on.cell : z.cell) };
     this.emit({
       type: 'zonePulsed',
@@ -4412,7 +4476,7 @@ class Battle {
         if (target.hp <= 0) target.hp = Math.max(1, Math.round((this.maxHp(target) * e.hpPct) / 100));
         return 0;
       case 'summon':
-        this.build(owner, e, pc);
+        this.build(owner, e, pc, e.round ? target : owner);
         return 0;
       case 'deathWard':
         if (!target.alive || target.ward) return 0;
@@ -4534,6 +4598,15 @@ class Battle {
         const egg = e.feed ? this.eggs[owner.team] : null;
         if (egg?.dragon?.alive) this.gainMana(egg.dragon, took);
         else if (egg) this.feedEgg(owner.team, took);
+        const kept = egg?.dragon ?? egg?.unit;
+        if (e.shieldEach !== undefined && kept?.alive)
+          this.apply(
+            owner,
+            kept,
+            { type: 'shield', amount: { flat: took * atLevel(e.shieldEach, owner.level) }, durationSec: 5 },
+            pc,
+            0,
+          );
         const takers = this.alliesOf(owner).filter((a) => a.stats.maxMana > 0 && !this.isEgg(a));
         if (e.gives === 'faction') {
           const kin = takers.filter((a) => a.def.faction === owner.def.faction);
@@ -4587,7 +4660,11 @@ class Battle {
         return 0;
       }
       case 'rune':
-        if (owner.alive) this.carveRunes(owner, target, e, pc);
+        if (e.whereFell) {
+          const cell = pc.eventTarget?.cell;
+          if (owner.alive && cell && !this.runes.some((r) => cellKey(r.cell) === cellKey(cell)))
+            this.placeRune(owner, { ...cell }, e, pc.depth);
+        } else if (owner.alive) this.carveRunes(owner, target, e, pc);
         return 0;
       case 'cleanse':
         if (target.alive && this.clearPiles(target)) this.recompute(target);
@@ -4641,7 +4718,15 @@ class Battle {
         this.tie(owner, target, e, pc.depth);
         return 0;
       case 'zone':
-        this.openZone(owner, target, e, pc.depth);
+        this.openZone(owner, target.cell, e, pc.depth, e.follows ? target : null);
+        return 0;
+      case 'blaze':
+        this.setAblaze(owner, target, e, pc.depth);
+        return 0;
+      case 'erupt':
+        return this.erupt(owner, e, pc);
+      case 'inheritMana':
+        this.gainMana(target, ((pc.eventTarget?.mana ?? 0) * atLevel(e.pct, owner.level)) / 100);
         return 0;
       case 'chasm':
         this.openChasm(owner, e, pc);
@@ -4943,7 +5028,7 @@ class Battle {
   }
 
   /** Place summons on the free cells nearest the owner (closest first, then reading order). */
-  build(owner: Unit, e: Extract<Effect, { type: 'summon' }>, pc: ProcCtx): void {
+  build(owner: Unit, e: Extract<Effect, { type: 'summon' }>, pc: ProcCtx, near: Unit = owner): void {
     if (e.fromFallenSec !== undefined) {
       const at = pc.eventTarget && owner.alive ? this.freeNear(pc.eventTarget.cell) : null;
       const mine = this.units.filter((o) => o.alive && o.maker === owner && o.def.id === e.unit);
@@ -4969,7 +5054,7 @@ class Battle {
       }
       count = Math.min(count, room);
     }
-    this.summon(owner, e.unit, count, e.burst, pc);
+    this.summon(owner, e.unit, count, e.burst, pc, near.cell);
   }
 
   /** The one with the lowest share of its health left (ties: the first on the field), or null. */
@@ -5005,7 +5090,14 @@ class Battle {
     this.die(u, null);
   }
 
-  summon(owner: Unit, unit: UnitId, count: number, burst?: MinionBurst, pc?: ProcCtx): void {
+  summon(
+    owner: Unit,
+    unit: UnitId,
+    count: number,
+    burst?: MinionBurst,
+    pc?: ProcCtx,
+    near: Cell = owner.cell,
+  ): void {
     if (!owner.alive) return;
     // A Gravedigger's Dig (spec 0050): his own minions, under his Grave Robber cap. At the cap his most hurt
     // one bursts to make room (spec 0133), never one this same Dig raised.
@@ -5031,9 +5123,9 @@ class Battle {
     const free: Cell[] = [];
     for (let y = 0; y < BOARD_H; y++)
       for (let x = 0; x < BOARD_W; x++)
-        if (!this.grid.has(y * BOARD_W + x) && !this.blocked(x, y) && this.sameSide(owner.cell, x, y))
+        if (!this.grid.has(y * BOARD_W + x) && !this.blocked(x, y) && this.sameSide(near, x, y))
           free.push({ x, y });
-    free.sort((a, b) => cheb(owner.cell, a) - cheb(owner.cell, b));
+    free.sort((a, b) => cheb(near, a) - cheb(near, b));
     for (const cell of free.slice(0, count)) {
       const s = this.makeUnit(owner.team, { def: unit, items: [], cell }, true);
       s.maker = owner;
@@ -6902,6 +6994,8 @@ class Battle {
         if (r.te.allyFaction !== undefined && pc.eventTarget?.def.faction !== r.te.allyFaction) continue;
         if (r.te.allyEgg && !(pc.eventTarget && this.isEgg(pc.eventTarget))) continue;
       }
+      if (trigger === 'onAllyDeath' && r.te.allyEgg && !(pc.eventTarget && this.isEgg(pc.eventTarget)))
+        continue;
       if (
         r.te.minDistance !== undefined &&
         !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) >= r.te.minDistance)

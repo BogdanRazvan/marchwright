@@ -86,7 +86,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2330,
+    maxHp: 2270,
     armor: 44,
     magicResist: 40,
     moveSpeed: 1.6,

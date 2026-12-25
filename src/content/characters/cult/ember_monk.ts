@@ -91,64 +91,37 @@ export default defineCharacter({
       id: 'dragons_breath',
       name: "Dragon's Breath",
       description:
-        'Breathes fire on his target and any enemy up to {1.target.beyond} cells behind it for [magic:{0.0}] and [burn:{0.1.perSec}] for [time:{0.1.durationSec}s].',
+        'Breathes fire on his target and {1.target.beyond} cells behind it: [magic:{0.0}]. The cells burn for [time:{0.1}s]: [burn:{0.1.zone.effects.0.perSec}] for [time:{0.1.zone.effects.0.durationSec}s] to enemies there.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 125 } }, damageType: 'magic' },
             {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 160,
-                },
+              type: 'blaze',
+              beyond: 2,
+              zone: {
+                type: 'zone',
+                radius: 0,
+                pulses: 3,
+                everySec: 1,
+                effects: [
+                  {
+                    type: 'ailment',
+                    element: 'fire',
+                    dps: { pct: { of: 'selfAttackDamage', value: 13 } },
+                    stacks: 1,
+                  },
+                  { type: 'feedEgg', amount: 1 },
+                ],
               },
-            },
-            {
-              type: 'ailment',
-              element: 'fire',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 20,
-                },
-              },
-              stacks: 1,
             },
           ],
         },
         {
-          target: {
-            kind: 'line',
-            team: 'enemies',
-            beyond: 2,
-          },
+          target: { kind: 'line', team: 'enemies', beyond: 2 },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 160,
-                },
-              },
-            },
-            {
-              type: 'ailment',
-              element: 'fire',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 20,
-                },
-              },
-              stacks: 1,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 125 } }, damageType: 'magic' },
           ],
         },
       ],
@@ -158,44 +131,31 @@ export default defineCharacter({
       name: 'Kindled',
       role: 'Burns hotter once the dragon is out.',
       description:
-        'When the egg hatches, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] for the rest of the fight and each hit adds [burn:{0.0.0.buff.triggers.0.steps.0.effects.0.perSec}] (of attack damage) for [time:{0.0.0.buff.triggers.0.steps.0.effects.0.durationSec}s].',
+        'When the egg hatches, he attacks [buff:{0.0.0.buff.stats.pct.attackSpeed}% faster] and hits add [burn:{0.0.0.buff.triggers.0.steps.0.effects.0.perSec}] (of attack damage) for [time:{0.0.0.buff.triggers.0.steps.0.effects.0.durationSec}s]. Each enemy his ground burns feeds it.',
       triggers: [
         {
           trigger: 'onEggHatch',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'self' },
               effects: [
                 {
                   type: 'buff',
                   buff: {
                     id: 'kindled',
                     stacking: 'ignore',
-                    stats: {
-                      pct: {
-                        attackSpeed: 25,
-                      },
-                    },
+                    stats: { pct: { attackSpeed: 25 } },
                     triggers: [
                       {
                         trigger: 'onAttackHit',
                         steps: [
                           {
-                            target: {
-                              kind: 'eventTarget',
-                            },
+                            target: { kind: 'eventTarget' },
                             effects: [
                               {
                                 type: 'ailment',
                                 element: 'fire',
-                                dps: {
-                                  pct: {
-                                    of: 'selfAttackDamage',
-                                    value: 15,
-                                  },
-                                },
+                                dps: { pct: { of: 'selfAttackDamage', value: 15 } },
                                 stacks: 1,
                               },
                             ],

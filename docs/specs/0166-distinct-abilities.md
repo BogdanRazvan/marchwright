@@ -151,7 +151,7 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 
 | Line | 2 star adds | 3 star adds |
 | --- | --- | --- |
-| Ember Monk | The fire spreads one cell toward the nearest enemy each second. | When the egg hatches, every burning cell erupts. |
+| Ember Monk | The fire spreads one cell each second, toward the nearest enemy not yet in it. | When the egg hatches, every cell he set burning erupts and goes out. |
 | Kobold Digger | Kobolds that come up steal mana for the egg. | A kobold that dies leaves a pit that roots the next enemy to step in. |
 | Hoard Keeper | The mana he takes also shields the egg or dragon. | If the egg breaks, every cultist gains mana from what it held. |
 

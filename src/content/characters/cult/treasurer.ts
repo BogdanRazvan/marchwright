@@ -103,29 +103,13 @@ export default defineCharacter({
       id: 'tribute_treasurer',
       name: 'Tribute',
       description:
-        'Hits the enemy with the most mana for [magic:{0.0}] and gives up to {0.1.amount} of its mana to the egg or hatched dragon.',
+        'Hits the enemy with the most mana for [magic:{0.0}] and gives up to {0.1.amount} of its mana to the egg or dragon, with a [shield:shield of {0.1.shieldEach}] for each mana.',
       steps: [
         {
-          target: {
-            kind: 'mostMana',
-            team: 'enemies',
-          },
+          target: { kind: 'mostMana', team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 180,
-                },
-              },
-            },
-            {
-              type: 'drainMana',
-              amount: 40,
-              feed: true,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 175 } }, damageType: 'magic' },
+            { type: 'drainMana', amount: 40, feed: true, shieldEach: 12 },
           ],
         },
       ],
@@ -135,10 +119,20 @@ export default defineCharacter({
       name: "Dragon's Hoard",
       role: 'Gilds the dragon.',
       description:
-        'If he is alive when the egg hatches, the dragon gets [buff:{hoard.pct}% more health and attack damage].',
-      hoard: {
-        pct: 40,
-      },
+        'If he is alive when the egg hatches, the dragon gets [buff:{hoard.pct}% more health and attack damage]. If the egg breaks, each cultist gains {0.0.0.pct}% of the mana it held.',
+      hoard: { pct: 40 },
+      triggers: [
+        {
+          trigger: 'onAllyDeath',
+          allyEgg: true,
+          steps: [
+            {
+              target: { kind: 'all', team: 'allies', faction: 'cult' },
+              effects: [{ type: 'inheritMana', pct: 40 }],
+            },
+          ],
+        },
+      ],
     },
   },
   upgrade: [],

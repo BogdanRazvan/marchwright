@@ -297,6 +297,8 @@ const recoverCurve = (v: number): number => 1 - (1 - v) ** 2.2;
 const BEAM_COLOR = '#f4ecd4';
 /** The Sundial Keeper's beams (spec 0166). */
 const SUN_COLOR = '#ffd08a';
+/** Ground a dragon's breath left burning (spec 0166). */
+const FIRE_COLOR = '#ff8a3a';
 /** Light off a mirror and shards of glass (spec 0166). */
 const GLASS_COLOR = '#cfe4f5';
 /** The Sandman's cloud (spec 0166). */
@@ -5127,6 +5129,19 @@ export class BattleView3D {
             size: 0.12,
           });
           this.fx.ring(at, e.radius + 0.3, e.radius + 0.5, SAND_COLOR, now, 0.6);
+          return;
+        }
+        if (this.units.get(e.uid)?.def.faction === 'cult') {
+          // Dragon fire left on the ground (spec 0166): the cell burns until its next pulse.
+          this.fx.particlesAt(at, FIRE_COLOR, now, {
+            count: 10,
+            spread: 0.35,
+            speed: 0.12,
+            rise: 0.9,
+            life: 0.8,
+            size: 0.13,
+          });
+          this.fx.ring(at, 0.3, 0.5, FIRE_COLOR, now, 0.8);
           return;
         }
         // Thorns shoot up over the whole patch (spec 0166, the Bramble Pact's storm and thicket).

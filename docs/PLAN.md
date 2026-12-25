@@ -5779,3 +5779,24 @@ Speculum's step was +86%, so it got 380 health and 7 attack after these runs (+1
 
 Faction bonus a slot: 2.5% at three (band 3 to 5.5%) and 2.7% at seven (band 6 to 10%), both as before this batch and both under their band. Bot runs won,
 seeds 1 to 500: 9.0% > 9.6%. Stars: no step under the floor, no rarity breaks.
+
+## Change: distinct abilities, The Dragon Cult (spec 0166 batch 9, 2026-12-25)
+
+- **New at 1 star**: the Ember Monk's breath leaves the ground burning, and each enemy it burns feeds the egg. The Kobold Digger's kobolds come up around the
+  farthest enemy.
+- **New at 2 and 3 stars**: fire that creeps toward the nearest enemy not yet in it, and erupts when the egg hatches (Ember Monk), kobolds that take mana for the
+  egg and leave a pit that roots (Kobold Digger), a shield on the egg for the mana he brings and the egg's mana for every cultist if it breaks (Hoard Keeper).
+- **Engine**: effects `blaze`, `erupt` and `inheritMana`, `zone.spreads`, `drainMana.shieldEach`, `summon.round`, `rune.whereFell`, `allyEgg` on `onAllyDeath`.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Hoard Keeper | -0.12 > -0.11 | -0.07 > -0.09 | 0.08 > 0.09 |
+| Wyvern Rider | 0.18 > 0.17 | -0.07 > -0.08 | 0.11 > 0.11 |
+| Ember Monk | 0.10 > 0.13 | -0.14 > 0.00 | -0.11 > -0.01 |
+| Kobold Digger | 0.04 > 0.14 | -0.16 > 0.07 | -0.13 > 0.20 |
+| Scale Guard | -0.05 > -0.03 | -0.14 > -0.13 | -0.11 > -0.12 |
+| Acolyte | 0.06 > 0.08 | -0.04 > -0.09 | 0.01 > -0.03 |
+
+Faction bonus a slot (band 3 to 5.5%): 4.6% at two as before, 5.3% > 5.1% at four, 5.5% > 5.3% at six. Bot runs won, seeds 1 to 500: 9.6% both times.
+Stars: no rarity breaks. The Gold Warden's step was +94%, so it got 205 health after these runs (+100%). The Kaleidoscope, the Speculum and the Mirror Monk
+lost a little health.

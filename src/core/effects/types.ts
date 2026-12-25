@@ -247,7 +247,18 @@ export type Effect =
       readonly once?: true;
       /** What the owner's allies standing in it take. */
       readonly allies?: readonly Effect[];
+      /** Each pulse it lights the next cell toward the nearest enemy as well (Flame Tongue's fire). */
+      readonly spreads?: true;
     }
+  /**
+   * `zone` on every cell from the owner's target to `beyond` cells behind it (spec 0166, the Ember Monk); one that
+   * `spreads` does so from the last cell.
+   */
+  | { readonly type: 'blaze'; readonly beyond: number; readonly zone: Extract<Effect, { type: 'zone' }> }
+  /** The owner's zones all go off: enemies on or next to them take `effects`, once each, and the ground cools (Dragon Breath). */
+  | { readonly type: 'erupt'; readonly effects: readonly Effect[] }
+  /** The target gains `pct`% of the mana the event target held when it died (spec 0166, the Treasurer). */
+  | { readonly type: 'inheritMana'; readonly pct: Scalar }
   /**
    * Time held back (spec 0166, the Clock Knight): for `durationSec` what the target takes waits, and hurts nothing.
    * Then `selfPct`% of it lands on the target at once, and `aroundPct`% is split among the enemies next to it, as
@@ -446,6 +457,8 @@ export type Effect =
       readonly full?: readonly Effect[];
       /** Placed next to where the event target fell, and gone after this many seconds (spec 0166, the Ink Colossus). */
       readonly fromFallenSec?: Scalar;
+      /** Placed around the step's target instead of the owner (spec 0166, the Kobold Digger's tunnel). */
+      readonly round?: true;
       /** Placed this many seconds later instead of now, if the owner still stands (spec 0115, Nine Lives). */
       readonly delaySec?: Scalar;
     }
@@ -503,6 +516,8 @@ export type Effect =
       readonly chain?: boolean;
       /** Mana the owner gains each time one of his runes goes off, stepped or burst. */
       readonly manaOnTrigger?: Scalar;
+      /** On the cell where the event target fell (spec 0166, the Kobold King's pits). */
+      readonly whereFell?: true;
     }
   /**
    * The owner steps straight away from the target until it is `to` cells away, as far as free cells
@@ -608,6 +623,8 @@ export type Effect =
       readonly amount: Scalar;
       readonly feed?: boolean;
       readonly gives?: 'faction' | 'next';
+      /** With `feed`: the egg or dragon also gets a shield of this much for each mana (spec 0166, the Gold Warden). */
+      readonly shieldEach?: Scalar;
     }
   /** The target and the owner's most hurt ally trade health shares, `maxPct`% of their max at most; never a boss. */
   | { readonly type: 'tradeHealth'; readonly maxPct: Scalar }
@@ -780,7 +797,7 @@ export interface TriggeredEffect {
   readonly selfLacks?: StatusId;
   /** Fires only while the owner carries this status (spec 0166, the Thicket). */
   readonly selfHas?: StatusId;
-  /** onAllyAttacked filter: only when the ally hit is the team's dragon egg (spec 0122). */
+  /** onAllyAttacked / onAllyDeath filter: only when the ally hit or dead is the team's dragon egg (spec 0122, 0166). */
   readonly allyEgg?: boolean;
   /** onAllyHit filter: only the blows of units the owner summoned (spec 0166, the Index Dragon). */
   readonly bySummon?: true;

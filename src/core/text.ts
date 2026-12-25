@@ -113,6 +113,10 @@ function effectMain(e: Effect, o: TextOpts): string {
       return round1(atLevel(e.durationSec, o.level));
     case 'zone':
       return round1(atLevel(e.pulses, o.level));
+    case 'blaze':
+      return round1(atLevel(e.zone.pulses, o.level) * e.zone.everySec);
+    case 'inheritMana':
+      return round1(atLevel(e.pct, o.level));
     case 'detonate':
       return e.healPct !== undefined ? round1(atLevel(e.healPct, o.level)) : '';
     case 'summon':
@@ -173,6 +177,7 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'shareBuff':
     case 'passStolen':
     case 'mend':
+    case 'erupt':
     case 'volleyAlong':
       return '';
     case 'tradeHealth':

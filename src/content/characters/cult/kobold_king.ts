@@ -82,12 +82,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4766,
+    maxHp: 4350,
     armor: 26,
     magicResist: 36,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 258,
+    attackDamage: 240,
     attackSpeed: 0.75,
     range: 3,
     maxMana: 80,
@@ -98,21 +98,11 @@ export default defineCharacter({
       id: 'dig_up_kobold_king',
       name: 'Dig Up',
       description:
-        'Digs up {0.0.count} kobolds to fight for him. Their hits feed the egg. He can have at most {0.0.max} living kobolds, counting those from Tunnel Crew.',
+        'Digs up {0.0.count} kobolds around the farthest enemy. Their hits feed the egg. He can have at most {0.0.max}, counting those from Tunnel Crew.',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'summon',
-              unit: 'kobold',
-              count: 2,
-              max: 4,
-              full: [],
-            },
-          ],
+          target: { kind: 'farthest', team: 'enemies' },
+          effects: [{ type: 'summon', unit: 'kobold', count: 2, max: 4, full: [], round: true }],
         },
       ],
     },
@@ -121,21 +111,36 @@ export default defineCharacter({
       name: 'Tunnel Crew',
       role: 'Never digs alone.',
       description:
-        'Starts each fight with {0.0.0.count} kobolds, whose hits feed the egg. They count toward the limit of Dig Up.',
+        'Starts with {0.0.0.count} kobolds. One that comes up takes {1.0.0.amount} mana for the egg; one that dies leaves a pit that [stun:roots for {2.0.0.step.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onBattleStart',
           steps: [
+            { target: { kind: 'self' }, effects: [{ type: 'summon', unit: 'kobold', count: 2, max: 2 }] },
+          ],
+        },
+        {
+          trigger: 'onSummoned',
+          steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'nearestTo', origin: 'eventTarget', team: 'enemies', count: 1 },
+              effects: [{ type: 'drainMana', amount: 12, feed: true }],
+            },
+          ],
+        },
+        {
+          trigger: 'onSummonDeath',
+          steps: [
+            {
+              target: { kind: 'self' },
               effects: [
                 {
-                  type: 'summon',
-                  unit: 'kobold',
-                  count: 2,
-                  max: 2,
+                  type: 'rune',
+                  count: 1,
+                  durationSec: 8,
+                  step: [{ type: 'root', durationSec: 1.25 }],
+                  burst: [],
+                  whereFell: true,
                 },
               ],
             },

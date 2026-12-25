@@ -240,3 +240,127 @@ describe('the lines', () => {
     expect(eventsOf(r, 'mana').some((m) => m.uid === full && m.tick === at && m.mana === 0)).toBe(true);
   });
 });
+
+describe('what each star changes (spec 0166)', () => {
+  const pulses = (r: BattleResult) => eventsOf(r, 'zonePulsed');
+  const key = (c: { x: number; y: number }) => `${c.x},${c.y}`;
+  /** One cast, then no more: what a single skill leaves behind. */
+  const once = { bonus: { flat: { moveSpeed: -100, startingMana: 1000, attackDamage: -10 } } };
+
+  it("the Ember Monk's breath leaves the target's cell and the two behind it burning, and the fire feeds the egg", () => {
+    const r = fight([setup('ember_monk', 3, 4, once), setup('acolyte', 0, 7, quiet)], [dummy(3, 3)]);
+    const at = casts(r, 'ember_monk')[0]!.tick;
+    const lit = new Set(
+      pulses(r)
+        .filter((z) => z.tick > at && z.tick <= at + 25)
+        .map((z) => key(z.cell)),
+    );
+    expect(lit).toEqual(new Set(['3,3', '3,2', '3,1']));
+    const second = pulses(r).find((z) => z.tick > at && z.cell.y === 3)!.tick;
+    expect(eggMana(r).some((m) => m.tick === second)).toBe(true);
+  });
+
+  it("only the Flame Tongue's fire creeps on toward an enemy", () => {
+    const cells = (unit: string) => {
+      const r = fight([setup(unit, 3, 4, once), setup('acolyte', 0, 7, quiet)], [dummy(3, 3), dummy(6, 0)]);
+      const at = casts(r, unit)[0]!.tick;
+      return new Set(
+        pulses(r)
+          .filter((z) => z.tick > at && z.tick <= at + 75)
+          .map((z) => key(z.cell)),
+      );
+    };
+    expect(cells('ember_monk').size).toBe(3);
+    // The target's cell and three behind it are in the line; what is beyond them is the spread.
+    const spread = cells('flame_tongue');
+    expect([...spread].some((c) => !c.startsWith('3,'))).toBe(true);
+  });
+
+  it("the Dragon Breath's ground erupts at the hatch, and goes out", () => {
+    const run = (unit: string) =>
+      fight(
+        [setup(unit, 3, 4, caster), setup('acolyte', 1, 7, caster), setup('scale_guard', 0, 7, caster)],
+        [dummy(3, 3)],
+      );
+    const burst = (r: BattleResult, unit: string) => {
+      const at = spawned(r, 'dragon_whelp')[0]?.tick ?? spawned(r, 'drake')[0]!.tick;
+      return eventsOf(r, 'damage').filter(
+        (d) => d.tick === at && d.source === uidOf(r, unit) && d.damageType === 'magic',
+      );
+    };
+    const r = run('dragon_breath');
+    const at = (spawned(r, 'dragon_whelp')[0] ?? spawned(r, 'drake')[0])!.tick;
+    expect(pulses(r).some((z) => z.tick === at && z.radius === 1)).toBe(true);
+    expect(burst(r, 'dragon_breath').length).toBeGreaterThan(
+      burst(run('flame_tongue'), 'flame_tongue').length,
+    );
+  });
+
+  it('kobolds come up around the farthest enemy', () => {
+    const r = fight(
+      [setup('kobold_digger', 3, 7, caster), setup('acolyte', 0, 7, quiet)],
+      [dummy(3, 5), dummy(3, 1)],
+    );
+    // The first came with the fight, beside him; the second he dug up.
+    const dug = spawned(r, 'kobold')[1]!;
+    expect(Math.max(Math.abs(dug.cell.x - 3), Math.abs(dug.cell.y - 1))).toBe(1);
+  });
+
+  it("the Kobold Chief's kobolds take mana from the enemy nearest them", () => {
+    const run = (unit: string) => {
+      const r = fight(
+        [setup(unit, 3, 7, caster), setup('acolyte', 0, 7, quiet)],
+        [
+          setup('t_caster', 3, 1, {
+            bonus: { flat: { moveSpeed: -100, startingMana: 40, manaRegen: -100 } },
+          }),
+        ],
+      );
+      const foe = eventsOf(r, 'unitSpawned').find((e) => e.team === 'enemy')!.uid;
+      const at = casts(r, unit)[0]!.tick;
+      const m = eventsOf(r, 'mana').filter((e) => e.uid === foe && e.tick <= at);
+      return m.findLast((e) => e.tick === at)?.mana ?? 40;
+    };
+    expect(run('kobold_digger')).toBeGreaterThanOrEqual(40);
+    expect(run('kobold_chief')).toBeLessThan(40);
+  });
+
+  it("a Kobold King's kobold that dies leaves a pit that roots the next enemy to step in", () => {
+    const run = (unit: string) =>
+      fight(
+        [setup(unit, 3, 7, quiet), setup('acolyte', 0, 7, quiet)],
+        [setup('t_striker', 3, 4), setup('t_striker', 4, 4), setup('t_striker', 2, 4)],
+      );
+    const rooted = (r: BattleResult) =>
+      eventsOf(r, 'statusApplied').filter((s) => s.status === 'root' || s.status === 'rooted').length;
+    expect(rooted(run('kobold_king'))).toBeGreaterThan(0);
+    expect(rooted(run('kobold_chief'))).toBe(0);
+  });
+
+  it("the Gold Warden's tribute shields the egg", () => {
+    const run = (unit: string) => {
+      const r = fight(
+        [setup(unit, 3, 5, once), setup('scale_guard', 0, 5, quiet)],
+        [setup('t_caster', 3, 2, { bonus: { flat: { moveSpeed: -100, startingMana: 40 } } })],
+      );
+      const at = casts(r, unit)[0]!.tick;
+      return eventsOf(r, 'shield').filter((s) => s.tick === at && s.target === uidOf(r, 'dragon_egg'));
+    };
+    expect(run('hoard_keeper')).toEqual([]);
+    expect(run('gold_warden').length).toBe(1);
+  });
+
+  it('when the egg breaks, each cultist gains part of its mana with a Treasurer alive', () => {
+    const gained = (unit: string) => {
+      const r = fight(
+        [setup(unit, 6, 5, quiet), setup('acolyte', 5, 7, quiet), setup('scale_guard', 4, 7, caster)],
+        [setup('t_striker', 2, BOARD_H - 1, { bonus: { flat: { moveSpeed: -100, attackDamage: 2000 } } })],
+      );
+      const died = eventsOf(r, 'unitDied').find((d) => d.uid === uidOf(r, 'dragon_egg'))!;
+      expect(died).toBeDefined();
+      return eventsOf(r, 'mana').some((m) => m.tick === died.tick && m.uid === uidOf(r, 'acolyte'));
+    };
+    expect(gained('treasurer')).toBe(true);
+    expect(gained('gold_warden')).toBe(false);
+  });
+});

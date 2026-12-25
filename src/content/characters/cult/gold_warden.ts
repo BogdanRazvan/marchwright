@@ -82,7 +82,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2050,
+    maxHp: 2255,
     armor: 22,
     magicResist: 32,
     moveSpeed: 1.8,
@@ -98,29 +98,13 @@ export default defineCharacter({
       id: 'tribute_gold_warden',
       name: 'Tribute',
       description:
-        'Hits the enemy with the most mana for [magic:{0.0}] and gives up to {0.1.amount} of its mana to the egg or hatched dragon.',
+        'Hits the enemy with the most mana for [magic:{0.0}] and gives up to {0.1.amount} of its mana to the egg or dragon, with a [shield:shield of {0.1.shieldEach}] for each mana.',
       steps: [
         {
-          target: {
-            kind: 'mostMana',
-            team: 'enemies',
-          },
+          target: { kind: 'mostMana', team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 180,
-                },
-              },
-            },
-            {
-              type: 'drainMana',
-              amount: 30,
-              feed: true,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 170 } }, damageType: 'magic' },
+            { type: 'drainMana', amount: 30, feed: true, shieldEach: 6 },
           ],
         },
       ],
@@ -131,9 +115,7 @@ export default defineCharacter({
       role: 'Gilds the dragon.',
       description:
         'If he is alive when the egg hatches, the dragon gets [buff:{hoard.pct}% more health and attack damage].',
-      hoard: {
-        pct: 25,
-      },
+      hoard: { pct: 25 },
     },
   },
   upgrade: ['treasurer'],
