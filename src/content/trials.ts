@@ -1,10 +1,20 @@
-import type { AscensionDef } from '../core/config/types';
+import type { TrialDef } from '../core/config/types';
 
 /**
- * The ascensions in order (spec 0162). A run at ascension n plays with the first n of them, so each only
+ * The trials in order (spec 0162). A run at trial n plays with the first n of them, so each only
  * states its own twist. Numbers in a text come from the config: `{path}` with the twist, `{was:path}` before it.
  */
-export const ascensions: readonly AscensionDef[] = [
+export const trials: readonly TrialDef[] = [
+  {
+    name: 'Weary Start',
+    text: 'You start with {run.startingHealth} health, not {was:run.startingHealth}.',
+    patch: { run: { startingHealth: 90 } },
+  },
+  {
+    name: 'Light Purse',
+    text: 'You start with {run.startingGold} gold, not {was:run.startingGold}.',
+    patch: { run: { startingGold: 8 } },
+  },
   {
     name: 'Veteran Elites',
     text: 'Elites have {run.enemyPct.elite}% more health and attack damage.',
@@ -16,11 +26,6 @@ export const ascensions: readonly AscensionDef[] = [
     patch: { rest: { heal: 12 } },
   },
   {
-    name: 'Light Purse',
-    text: 'You start with {run.startingGold} gold, not {was:run.startingGold}.',
-    patch: { run: { startingGold: 8 } },
-  },
-  {
     name: 'Early Storm',
     text: 'Overtime starts {battle.overtimeStartSec} seconds into a fight, not {was:battle.overtimeStartSec}.',
     patch: { battle: { overtimeStartSec: 22 } },
@@ -29,11 +34,6 @@ export const ascensions: readonly AscensionDef[] = [
     name: 'Restless Bosses',
     text: 'Act bosses gain their next skills at {battle.bossPhasesPct} health, not {was:battle.bossPhasesPct}.',
     patch: { battle: { bossPhasesPct: [80, 50] } },
-  },
-  {
-    name: 'Weary Start',
-    text: 'You start with {run.startingHealth} health of {run.health}.',
-    patch: { run: { startingHealth: 80 } },
   },
   {
     name: 'Thin Spoils',

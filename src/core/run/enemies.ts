@@ -80,7 +80,7 @@ export function generateEnemies(
   const cfg = ctx.config;
   // The act's own tables are indexed by its local floor; team size grows with the run floor.
   const floor = localFloor(ctx, act.id, node.floor);
-  // Ascensions toughen enemies on top of everything else (spec 0162).
+  // Trials toughen enemies on top of everything else (spec 0162).
   const { all, elite: elitePct } = cfg.run.enemyPct;
   const tougher = (1 + all / 100) * (node.type === 'elite' ? 1 + elitePct / 100 : 1);
   const toughen = (pct: number): number => Math.round((100 + pct) * tougher - 100);

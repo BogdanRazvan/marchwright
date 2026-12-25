@@ -6,7 +6,7 @@
  */
 import {
   applyAction,
-  ascended,
+  atTrial,
   autoPlace,
   choices,
   benchUnits,
@@ -672,7 +672,7 @@ function panelStep(ctx: GameCtx, s: RunState): RunState {
 }
 
 export function playRun(game: GameCtx, start: RunState, maxSteps = 5000): { final: RunState; log: BotLog } {
-  const ctx = ascended(game, start.ascension ?? 0);
+  const ctx = atTrial(game, start.trial ?? 0);
   const log: BotLog = { picks: [] };
   let s = start;
   for (let i = 0; i < maxSteps && s.phase.kind !== 'ended'; i++) s = botStep(ctx, s, log);

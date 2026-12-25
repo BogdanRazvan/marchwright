@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { actNodes, ascensionText, newRun } from '../../core';
+import { actNodes, trialText, newRun } from '../../core';
 import { roadPath } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { placeAt, sceneryInput, W0, H0 } from '../mapLand';
@@ -123,43 +123,41 @@ function MenuPlace({
   );
 }
 
-/** Which ascension the next run starts at (spec 0162): the twist it adds, and the ones it keeps. */
-function AscensionPicker() {
-  const { ctx, ascension, chooseAscension } = useGame();
-  const { unlocked, chosen } = ascension;
-  const names = ctx.config.ascensions.map((a) => a.name);
+/** Which trial the next run starts at (spec 0162): the twist it adds, and the ones it keeps. */
+function TrialPicker() {
+  const { ctx, trial, chooseTrial } = useGame();
+  const { unlocked, chosen } = trial;
+  const names = ctx.config.trials.map((a) => a.name);
   return (
-    <div className="ascension-pick" role="group" aria-label="Ascension">
-      <div className="ascension-row">
+    <div className="trial-pick" role="group" aria-label="Trial">
+      <div className="trial-row">
         <button
           type="button"
           className="btn"
-          aria-label="Lower ascension"
+          aria-label="Lower trial"
           disabled={chosen === 0}
-          onClick={() => chooseAscension(chosen - 1)}
+          onClick={() => chooseTrial(chosen - 1)}
         >
           −
         </button>
-        <b aria-live="polite">
-          {chosen === 0 ? 'Normal run' : `Ascension ${chosen}: ${names[chosen - 1] ?? ''}`}
-        </b>
+        <b aria-live="polite">{chosen === 0 ? 'Trial 0' : `Trial ${chosen}: ${names[chosen - 1] ?? ''}`}</b>
         <button
           type="button"
           className="btn"
-          aria-label="Higher ascension"
+          aria-label="Higher trial"
           disabled={chosen === unlocked}
-          onClick={() => chooseAscension(chosen + 1)}
+          onClick={() => chooseTrial(chosen + 1)}
         >
           +
         </button>
       </div>
-      <p className="ascension-text">
-        {chosen === 0 ? 'The game with no twists.' : ascensionText(ctx, chosen)}
+      <p className="trial-text">
+        {chosen === 0 ? 'The normal game, with no twists.' : trialText(ctx, chosen)}
       </p>
       {chosen > 1 && (
-        <ul className="ascension-kept" aria-label="Also in this run">
+        <ul className="trial-kept" aria-label="Also in this run">
           {names.slice(0, chosen - 1).map((name, i) => (
-            <li key={name} title={ascensionText(ctx, i + 1)}>
+            <li key={name} title={trialText(ctx, i + 1)}>
               {name}
             </li>
           ))}
@@ -167,7 +165,7 @@ function AscensionPicker() {
       )}
       {unlocked < names.length && (
         <p className="dim small">
-          Win at ascension {unlocked} to open ascension {unlocked + 1}.
+          Win Trial {unlocked} to open Trial {unlocked + 1}.
         </p>
       )}
     </div>
@@ -175,7 +173,7 @@ function AscensionPicker() {
 }
 
 export function TitleScreen() {
-  const { hasSave, notice, startNew, continueRun, setOverlay, ascension } = useGame();
+  const { hasSave, notice, startNew, continueRun, setOverlay, trial } = useGame();
   const [seed, setSeed] = useState('');
   const [confirm, setConfirm] = useState(false);
   // The map fills the whole game frame, past the 16:9 stage (spec 0082).
@@ -217,7 +215,7 @@ export function TitleScreen() {
           glyph="dawn"
           big={!hasSave}
           autoFocus={!hasSave}
-          onClick={() => (hasSave || ascension.unlocked > 0 ? setConfirm(true) : begin())}
+          onClick={() => (hasSave || trial.unlocked > 0 ? setConfirm(true) : begin())}
         />
         <MenuPlace
           id="t-library"
@@ -255,7 +253,7 @@ export function TitleScreen() {
       {confirm && (
         <div className="title-confirm" role="alertdialog" aria-label="Start a new run">
           {hasSave && <p>Start a new run? Your saved run is replaced.</p>}
-          {ascension.unlocked > 0 && <AscensionPicker />}
+          {trial.unlocked > 0 && <TrialPicker />}
           <div className="title-confirm-row">
             <button
               type="button"

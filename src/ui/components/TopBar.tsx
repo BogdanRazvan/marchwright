@@ -1,4 +1,4 @@
-import { activeFloor, ascensionText, currentAct } from '../../core';
+import { activeFloor, trialText, currentAct } from '../../core';
 import { omenGood, omenText } from '../omens';
 import { formatMods } from '../format';
 import { useGame } from '../store';
@@ -20,7 +20,7 @@ export function TopBar() {
       <RunStats />
       <div className="spacer" />
       <PanelButtons />
-      <AscensionTag />
+      <TrialTag />
       <span className="tb-seed">Seed {run.seed}</span>
     </div>
   );
@@ -38,24 +38,26 @@ export function MapMargin() {
       </div>
       <nav className="map-margin-tabs" aria-label="Run">
         <PanelButtons />
-        <AscensionTag />
+        <TrialTag />
         <span className="tb-seed">Seed {run.seed}</span>
       </nav>
     </div>
   );
 }
 
-/** The run's ascension (spec 0162), its twists on hover. Nothing on the normal game. */
-function AscensionTag() {
+/** The run's trial (spec 0162), its twists on hover. Trial 0 is the normal game. */
+function TrialTag() {
   const { ctx, run } = useGame();
-  const n = run?.ascension;
-  if (!n) return null;
-  const twists = ctx.config.ascensions
-    .slice(0, n)
-    .map((a, i) => `${i + 1}. ${a.name}: ${ascensionText(ctx, i + 1)}`);
+  if (!run) return null;
+  const n = run.trial ?? 0;
+  const twists = ctx.config.trials.slice(0, n).map((a, i) => `${i + 1}. ${a.name}: ${trialText(ctx, i + 1)}`);
   return (
-    <span className="tb-seed tb-ascension" tabIndex={0} title={twists.join('\n')}>
-      Ascension {n}
+    <span
+      className="tb-seed tb-trial"
+      tabIndex={0}
+      title={n === 0 ? 'The normal game, with no twists' : twists.join('\n')}
+    >
+      Trial {n}
     </span>
   );
 }

@@ -99,7 +99,7 @@ export function HistoryScreen() {
                     {last ? `floor ${last.floor}` : 'no fights'} · {won} won, {r.battles.length - won} lost
                   </span>
                   <span className="dim">
-                    {r.ascension ? `ascension ${r.ascension} · ` : ''}seed {r.seed}
+                    trial {r.trial ?? 0} · seed {r.seed}
                   </span>
                 </button>
                 {open === r.id && (

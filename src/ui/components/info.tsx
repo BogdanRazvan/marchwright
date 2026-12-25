@@ -413,7 +413,7 @@ export function UnitTooltip({
  * (`used`), which then reads like any skill.
  */
 export function HiddenSkills({ def, used = [] }: { def: UnitDef; used?: readonly BossSkill[] }) {
-  // How many skills a boss brings depends on the run's ascension (spec 0162).
+  // How many skills a boss brings depends on the run's trial (spec 0162).
   const phases = useGame((g) => g.ctx.config.battle.bossPhasesPct.length);
   const left = phases + 1 - used.length;
   const hidden = used.length

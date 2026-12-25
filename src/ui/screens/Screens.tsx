@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  ascensionText,
+  trialText,
   canAcquire,
   hoardAtStake,
   teamTraits,
@@ -347,7 +347,7 @@ export function RestScreen() {
 }
 
 export function SummaryScreen() {
-  const { ctx, run, toTitle, startNew, openedAscension: opened } = useGame();
+  const { ctx, run, toTitle, startNew, openedTrial: opened } = useGame();
   const [copied, setCopied] = useState(false);
   if (!run || run.phase.kind !== 'ended') return null;
   const won = run.phase.outcome === 'victory';
@@ -358,9 +358,8 @@ export function SummaryScreen() {
       <header className="result-banner">
         <h1 className={won ? 'win' : 'loss'}>{won ? `${act.name} conquered` : 'The march ends'}</h1>
         {opened !== null && (
-          <p className="ascension-opened">
-            Ascension {opened} is open: {ctx.config.ascensions[opened - 1]?.name}.{' '}
-            {ascensionText(ctx, opened)}
+          <p className="trial-opened">
+            Trial {opened} is open: {ctx.config.trials[opened - 1]?.name}. {trialText(ctx, opened)}
           </p>
         )}
       </header>
@@ -372,8 +371,8 @@ export function SummaryScreen() {
           </dd>
         </div>
         <div>
-          <dt>Ascension</dt>
-          <dd>{run.ascension ?? 'None'}</dd>
+          <dt>Trial</dt>
+          <dd>{run.trial ?? 0}</dd>
         </div>
         <div>
           <dt>Battles</dt>
@@ -430,7 +429,7 @@ export function SummaryScreen() {
         <button className="btn primary big" onClick={() => startNew()}>
           New run
         </button>
-        <button className="btn" onClick={() => startNew(run.seed, run.ascension ?? 0)}>
+        <button className="btn" onClick={() => startNew(run.seed, run.trial ?? 0)}>
           Replay this seed
         </button>
         <button className="btn" onClick={toTitle}>

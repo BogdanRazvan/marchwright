@@ -1,4 +1,4 @@
-import { ascended } from '../ascension';
+import { atTrial } from '../trial';
 import type { GameCtx } from '../context';
 import type { AbilityDef, BossSkill, PieceKind, TraitThreshold, UnitDef } from '../defs';
 import {
@@ -5820,5 +5820,5 @@ class Battle {
 
 /** Run a whole battle. Pure: same input and content give the same result. */
 export function simulate(input: BattleInput, ctx: GameCtx): BattleResult {
-  return new Battle(input, input.ascension === undefined ? ctx : ascended(ctx, input.ascension)).run();
+  return new Battle(input, input.trial === undefined ? ctx : atTrial(ctx, input.trial)).run();
 }

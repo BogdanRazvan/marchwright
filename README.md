@@ -27,7 +27,7 @@ npm run dev          # http://localhost:5173
 | `npm run lint`                          | ESLint with type-aware rules, plus the core purity rules                                  |
 | `npm run format`                        | Prettier                                                                                  |
 | `npm run check`                         | typecheck + lint + tests                                                                  |
-| `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--ascension N`, `--json out.json`) |
+| `npm run sim -- --runs 500`             | Headless balance report from a naive bot (`--seed N`, `--trial N`, `--json out.json`) |
 | `npm run battle -- --seed 3 [--events]` | One headless battle, optionally dumping the event stream                                  |
 | `npm run bosses`                        | Act bosses: win rate per boss and per skill, runs that clear each act                     |
 | `npm run pit -- --runs 500`             | Fighting Pit: a greedy drafter's win rate against the pit's opponent                      |
@@ -189,11 +189,11 @@ of the 8 components must make an item, so a new component needs one recipe with 
 Draw it in `src/art/itemArt.ts` and run `npm run item-art`. Then run `npm run items -- --seeds 4
 --matches 5000`: each item should sit within ±0.15 of its tier's mean.
 
-### Ascensions
+### Trials
 
-Winning a run opens Ascension 1, and winning at your highest opens the next (spec 0162). Each is a config patch with its text in
-`src/content/ascensions.ts`, and a run plays with all of them up to its own. After changing one, run
-`npm run sim -- --runs 500 --ascension N` for it and its neighbours: each should reach no higher a floor than the one before.
+Winning a run opens Trial 1, and winning at your highest opens the next (spec 0162). Each is a config patch with its text in
+`src/content/trials.ts`, and a run plays with all of them up to its own. After changing one, run
+`npm run sim -- --runs 500 --trial N` for it and its neighbours: each should reach no higher a floor than the one before.
 
 ### Where items come from
 

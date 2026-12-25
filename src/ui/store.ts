@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import {
   applyAction,
-  ascended,
+  atTrial,
   eventChoices,
   loadSave,
-  maxAscension,
+  maxTrial,
   newRun,
   OUTDATED,
   serializeSave,
@@ -16,15 +16,15 @@ import {
   type UnitUid,
 } from '../core';
 import { audio } from '../audio';
-import { afterWin, NO_ASCENSION, readProgress, type AscensionProgress } from './ascensionProgress';
+import { afterWin, NO_TRIAL, readProgress, type TrialProgress } from './trialProgress';
 import { listRuns, recordAbandon, recordStep, startRecord } from './history';
 import { spoilsText } from './spoils';
 import { createGameCtx } from '../content';
 import { getPlatform } from '../platform';
 
 const SAVE_SLOT = 'run';
-/** The ascensions open to you (spec 0162), apart from the run so a new one never touches it. */
-const ASCENSION_SLOT = 'ascension';
+/** The trials open to you (spec 0162), apart from the run so a new one never touches it. */
+const TRIAL_SLOT = 'trial';
 
 export type Overlay =
   | 'warband'
@@ -51,12 +51,12 @@ export interface PendingFuse {
 }
 
 interface GameStore {
-  /** The game as the run on screen plays it: its ascension's numbers (spec 0162), else the normal game's. */
+  /** The game as the run on screen plays it: its trial's numbers (spec 0162), else the normal game's. */
   readonly ctx: GameCtx;
-  readonly ascension: AscensionProgress;
-  /** The ascension the run that just ended opened, for its summary. */
-  readonly openedAscension: number | null;
-  readonly chooseAscension: (n: number) => void;
+  readonly trial: TrialProgress;
+  /** The trial the run that just ended opened, for its summary. */
+  readonly openedTrial: number | null;
+  readonly chooseTrial: (n: number) => void;
   readonly run: RunState | null;
   readonly overlay: Overlay;
   readonly hasSave: boolean;
@@ -79,8 +79,8 @@ interface GameStore {
   /** The testing area's tab when it opens: places after a practice run, else fights. */
   readonly testingTab: 'fights' | 'places' | 'looks';
   readonly init: () => Promise<void>;
-  /** At `ascension`, else the one chosen. */
-  readonly startNew: (seed?: number, ascension?: number) => void;
+  /** At `trial`, else the one chosen. */
+  readonly startNew: (seed?: number, trial?: number) => void;
   /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */
   readonly startPractice: (run: RunState, node?: NodeId, fight?: boolean) => void;
   readonly continueRun: () => Promise<void>;
@@ -111,11 +111,11 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 /** A run and the numbers it plays with, always set together. */
 const playing = (run: RunState | null): Pick<GameStore, 'run' | 'ctx'> => ({
   run,
-  ctx: ascended(ctx, run?.ascension ?? 0),
+  ctx: atTrial(ctx, run?.trial ?? 0),
 });
 
-function saveAscension(p: AscensionProgress): void {
-  void getPlatform().saves.save(ASCENSION_SLOT, JSON.stringify(p));
+function saveTrial(p: TrialProgress): void {
+  void getPlatform().saves.save(TRIAL_SLOT, JSON.stringify(p));
 }
 
 function persist(run: RunState): void {
@@ -133,8 +133,8 @@ function dropNotice(reason: string, then: string): string {
 export const useGame = create<GameStore>((set, get) => ({
   ctx,
   run: null,
-  ascension: NO_ASCENSION,
-  openedAscension: null,
+  trial: NO_TRIAL,
+  openedTrial: null,
   overlay: null,
   hasSave: false,
   notice: null,
@@ -148,8 +148,8 @@ export const useGame = create<GameStore>((set, get) => ({
 
   async init() {
     const wonBefore = listRuns().some((r) => r.outcome === 'victory');
-    const progress = await getPlatform().saves.load(ASCENSION_SLOT);
-    set({ ascension: readProgress(progress, maxAscension(ctx), wonBefore) });
+    const progress = await getPlatform().saves.load(TRIAL_SLOT);
+    set({ trial: readProgress(progress, maxTrial(ctx), wonBefore) });
     const raw = await getPlatform().saves.load(SAVE_SLOT);
     if (!raw) return set({ hasSave: false });
     const r = loadSave(ctx, raw);
@@ -160,20 +160,20 @@ export const useGame = create<GameStore>((set, get) => ({
     }
   },
 
-  chooseAscension(n) {
-    const { unlocked } = get().ascension;
+  chooseTrial(n) {
+    const { unlocked } = get().trial;
     const next = { unlocked, chosen: Math.max(0, Math.min(unlocked, n)) };
-    saveAscension(next);
-    set({ ascension: next });
+    saveTrial(next);
+    set({ trial: next });
   },
 
-  startNew(seed, ascension) {
+  startNew(seed, trial) {
     const s = seed ?? Math.floor(Math.random() * 2 ** 31);
-    const run = newRun(ctx, s, 0, ascension ?? get().ascension.chosen);
+    const run = newRun(ctx, s, 0, trial ?? get().trial.chosen);
     persist(run);
     startRecord(run, Date.now());
     set({
-      openedAscension: null,
+      openedTrial: null,
       ...playing(run),
       overlay: null,
       selection: null,
@@ -268,10 +268,10 @@ export const useGame = create<GameStore>((set, get) => ({
       persist(r.state);
       recordStep(get().ctx, run, r.state, Date.now());
       if (r.state.phase.kind === 'ended' && r.state.phase.outcome === 'victory') {
-        const had = get().ascension;
-        const next = afterWin(had, run.ascension ?? 0, maxAscension(ctx));
-        saveAscension(next);
-        set({ ascension: next, openedAscension: next.unlocked > had.unlocked ? next.unlocked : null });
+        const had = get().trial;
+        const next = afterWin(had, run.trial ?? 0, maxTrial(ctx));
+        saveTrial(next);
+        set({ trial: next, openedTrial: next.unlocked > had.unlocked ? next.unlocked : null });
       }
     }
     const phaseChanged = r.state.phase.kind !== run.phase.kind;
@@ -394,5 +394,5 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 }));
 
-/** The normal game's context: for content and for numbers no ascension changes. Else use the store's `ctx`. */
+/** The normal game's context: for content and for numbers no trial changes. Else use the store's `ctx`. */
 export const gameCtx = ctx;

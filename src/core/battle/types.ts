@@ -70,8 +70,8 @@ export interface BattleInput {
   readonly siege?: SiegeRules;
   /** Where the player wants the dwarves' cannon (spec 0112); the nearest free cell if it is taken. */
   readonly cannon?: Cell;
-  /** The ascension it is fought at (spec 0162), so a replay plays the same; absent: the context's own rules. */
-  readonly ascension?: number;
+  /** The trial it is fought at (spec 0162), so a replay plays the same; absent: the context's own rules. */
+  readonly trial?: number;
 }
 
 /** Every event carries the tick it happened on. The renderer interpolates between ticks. */

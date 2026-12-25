@@ -8,19 +8,19 @@ export type DeepPartial<T> = T extends readonly unknown[]
   : T extends object
     ? { readonly [K in keyof T]?: DeepPartial<T[K]> }
     : T;
-export type ConfigPatch = DeepPartial<Omit<GameConfig, 'ascensions'>>;
+export type ConfigPatch = DeepPartial<Omit<GameConfig, 'trials'>>;
 
-/** One ascension (spec 0162): its twist as a config patch, and the twist in words. */
-export interface AscensionDef {
+/** One trial (spec 0162): its twist as a config patch, and the twist in words. */
+export interface TrialDef {
   readonly name: string;
-  /** `{path}` reads the config with the twist, `{was:path}` the one before it (see `ascensionText`). */
+  /** `{path}` reads the config with the twist, `{was:path}` the one before it (see `trialText`). */
   readonly text: string;
   readonly patch: ConfigPatch;
 }
 
 export interface GameConfig {
-  /** In order: ascension n plays with the first n (spec 0162). */
-  readonly ascensions: readonly AscensionDef[];
+  /** In order: trial n plays with the first n (spec 0162). */
+  readonly trials: readonly TrialDef[];
   readonly battle: {
     /** Stun, sleep, root and silence last this many times as long on a boss (spec 0153). */
     readonly bossControlMult: number;

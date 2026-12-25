@@ -1,10 +1,10 @@
 import type { GameConfig } from '../core/config/types';
-import { ascensions } from './ascensions';
+import { trials } from './trials';
 import { minigameConfig } from './minigames';
 
 /** Every tunable number that isn't owned by a content entry. */
 export const config: GameConfig = {
-  ascensions,
+  trials,
   battle: {
     ticksPerSecond: 20,
     overtimeStartSec: 30,

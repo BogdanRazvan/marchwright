@@ -1,5 +1,5 @@
 /** What the minigame fights share (spec 0059 step 5): a fight on open ground. */
-import { fightAscension } from '../ascension';
+import { fightTrial } from '../trial';
 import { simulate } from '../battle/simulate';
 import type { BattleInput, BattleResult, BattleUnitSetup } from '../battle/types';
 import type { GameCtx } from '../context';
@@ -22,7 +22,7 @@ export function fightOut(
     seed: hashSeed(s.seed, 'minigame', node, key),
     player: [...player],
     enemy: [...enemy],
-    ...fightAscension(ctx),
+    ...fightTrial(ctx),
   };
   return { input, result: simulate(input, ctx) };
 }

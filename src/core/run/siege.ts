@@ -5,7 +5,7 @@
  * the siege with the normal loss and no gold; winning all three pays a gold pile and a pick of a strong
  * item or a unit for your team.
  */
-import { fightAscension } from '../ascension';
+import { fightTrial } from '../trial';
 import type { Battery, BattleInput, BattleUnitSetup, SiegeRules, SiegeStage } from '../battle/types';
 import type { GameCtx } from '../context';
 import type { ActDef } from '../defs';
@@ -174,7 +174,7 @@ export function siegeInput(
     seed: hashSeed(s.seed, 'siege', siege.node, siege.fight),
     player,
     enemy: fight.enemy,
-    ...fightAscension(ctx),
+    ...fightTrial(ctx),
     siege: siegeRules(ctx, s, siege.node, fight.stage),
     ...(s.cannon ? { cannon: s.cannon } : {}),
   };

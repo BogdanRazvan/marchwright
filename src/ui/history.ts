@@ -54,8 +54,8 @@ export type HistoryEnd =
 export interface HistoryRun {
   readonly id: string;
   readonly seed: number;
-  /** The run's ascension (spec 0162); absent on the normal game. */
-  readonly ascension?: number;
+  /** The run's trial (spec 0162); absent on the normal game. */
+  readonly trial?: number;
   readonly startedAt: number;
   endedAt: number | null;
   outcome: 'victory' | 'defeat' | 'abandoned' | null;
@@ -145,7 +145,7 @@ export function startRecord(run: RunState, now: number): void {
   const rec: HistoryRun = {
     id: `${run.seed}-${now}`,
     seed: run.seed,
-    ...(run.ascension ? { ascension: run.ascension } : {}),
+    ...(run.trial ? { trial: run.trial } : {}),
     startedAt: now,
     endedAt: null,
     outcome: null,
@@ -166,7 +166,7 @@ function current(runs: HistoryRun[], run: RunState, now: number): HistoryRun {
   const rec: HistoryRun = {
     id: `${run.seed}-${now}`,
     seed: run.seed,
-    ...(run.ascension ? { ascension: run.ascension } : {}),
+    ...(run.trial ? { trial: run.trial } : {}),
     startedAt: now,
     endedAt: null,
     outcome: null,

@@ -5444,25 +5444,27 @@ _Assumed_ in the spec are yours to change.
 
 Enemies paid for it: act 3's floors 1 to 14 rose by 0.04 and its bosses from 2.99 to 3.15. Act 2's floors fell by 0.02 and its bosses rose from 1.98 to 2.
 
-## Change: ascensions (spec 0162, 2026-12-25)
+## Change: trials (spec 0162, 2026-12-25)
 
-Your ask: a difficulty ladder the way Slay the Spire does it. The first run is the normal game; a win opens Ascension 1, and each
-win at your highest opens the next, up to 10. Each adds one twist and keeps the ones below it. New run lets you pick any open one.
-The normal game's numbers did not move.
+Your ask: a difficulty ladder the way Slay the Spire does it, called Trials (first built as "ascensions"; renamed the same day). Trial 0
+is the normal game; a win opens Trial 1, and each win at your highest opens the next, up to 10. Each adds one twist and keeps the ones
+below it: Trial 1 starts you with less health, Trial 2 with less gold. New run lets you pick any open one. The normal game's numbers did
+not move.
 
-| Ascension | Runs won % | Average floor reached | Cleared act 1 % | Cleared act 2 % |
+| Trial | Runs won % | Average floor reached | Cleared act 1 % | Cleared act 2 % |
 |---|---|---|---|---|
-| Normal | 7.6 | 23.2 | 54.6 | 19.6 |
-| 1 | 5.0 | 22.1 | 53.4 | 15.4 |
-| 2 | 5.4 | 21.7 | 52.6 | 15.2 |
-| 3 | 5.4 | 21.4 | 54.6 | 12.0 |
-| 4 | 3.4 | 20.3 | 49.4 | 7.8 |
-| 5 | 3.6 | 19.9 | 46.4 | 7.2 |
-| 6 | 2.6 | 17.5 | 35.4 | 6.0 |
-| 7 | 2.6 | 17.5 | 37.0 | 5.4 |
-| 8 | 2.2 | 15.0 | 29.0 | 4.2 |
-| 9 | 1.0 | 13.6 | 20.8 | 2.6 |
-| 10 | 0.8 | 13.5 | 20.4 | 2.4 |
+| 0 | 9.0 | 23.2 | 53.6 | 20.7 |
+| 1 | 8.3 | 22.1 | 49.0 | 18.3 |
+| 2 | 6.9 | 20.8 | 46.3 | 13.5 |
+| 3 | 4.6 | 19.8 | 44.2 | 10.9 |
+| 4 | 4.7 | 19.4 | 43.5 | 10.4 |
+| 5 | 2.8 | 18.6 | 40.0 | 7.4 |
+| 6 | 2.8 | 18.4 | 38.7 | 6.9 |
+| 7 | 1.7 | 18.3 | 39.9 | 6.1 |
+| 8 | 1.7 | 16.0 | 31.8 | 5.0 |
+| 9 | 0.8 | 14.4 | 22.6 | 3.3 |
+| 10 | 0.7 | 14.3 | 21.7 | 3.0 |
 
-`npm run sim -- --runs 500 --ascension N`, seeds 1 to 500. The bot wins few runs, so win rates this low move by a point or two
-by chance; the average floor is the steadier measure. It falls or holds at every step: 6 and 7, and 9 and 10, are the closest.
+`npm run sim -- --runs 500 --trial N`, the mean of seeds 1 to 500 and 5001 to 5500. Win rates this low move by a point or two by chance;
+the average floor is the steadier measure, and never rises from one trial to the next in either set. The boss twists (6 and 10) move
+the bot least, as few of its runs reach the later bosses.

@@ -1,4 +1,4 @@
-import { ascended, maxAscension } from '../ascension';
+import { atTrial, maxTrial } from '../trial';
 import type { GameCtx } from '../context';
 import { RNG_STREAMS } from '../rng';
 import { upgradeSiege } from './siege';
@@ -38,11 +38,11 @@ export function loadSave(ctx: GameCtx, json: string | null): LoadResult {
   const version = isObj(run) && typeof run.version === 'number' ? run.version : -1;
   if (version > RUN_STATE_VERSION) return { ok: false, reason: `save is from a newer version (${version})` };
   if (version < RUN_STATE_VERSION) return { ok: false, reason: OUTDATED };
-  // Spec 0162: the run is checked by the rules of its own ascension.
-  const n = isObj(run) ? (run.ascension ?? 0) : 0;
-  if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > maxAscension(ctx))
-    return { ok: false, reason: 'invalid save: ascension' };
-  const own = ascended(ctx, n);
+  // Spec 0162: the run is checked by the rules of its own trial.
+  const n = isObj(run) ? (run.trial ?? 0) : 0;
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > maxTrial(ctx))
+    return { ok: false, reason: 'invalid save: trial' };
+  const own = atTrial(ctx, n);
   upgradeOldSiege(own, run);
   const problem = checkRun(own, run);
   if (problem) return { ok: false, reason: `invalid save: ${problem}` };
