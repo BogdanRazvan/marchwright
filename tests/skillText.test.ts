@@ -88,8 +88,10 @@ describe('skill text', () => {
       ['banshee', 320, 640],
       ['keening_queen', 700, 1400],
     ] as const)
-      expect(plainSkill(skills.find((s) => s.who.startsWith(`${who} soul_rend`))!.line)).toBe(
-        `Strikes her target for ${base} magic damage, or ${low} magic damage if it is under half health.`,
+      expect(plainSkill(skills.find((s) => s.who.startsWith(`${who} soul_rend`))!.line)).toMatch(
+        new RegExp(
+          `^Strikes her target for ${base} magic damage, or ${low} (magic damage if it is )?under half health\\.`,
+        ),
       );
   });
 

@@ -91,39 +91,17 @@ export default defineCharacter({
       id: 'devour_ghast',
       name: 'Devour',
       description:
-        'Bites his target for [dmg:{0.0} damage] and [heal:heals himself for {1.0.amount.pct.value}%] of the damage dealt. If the bite kills, he [heal:heals {1.0.killMult} times as much].',
+        'Bites his target for [dmg:{0.0} damage] and [heal:heals {1.0.amount.pct.value}%] of the damage dealt. If the bite kills, he [heal:heals {1.0.killMult} times as much] and Reassemble is ready again.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
-          effects: [
-            {
-              type: 'damage',
-              damageType: 'physical',
-              amount: {
-                flat: 450,
-              },
-            },
-          ],
+          target: { kind: 'currentTarget' },
+          effects: [{ type: 'damage', damageType: 'physical', amount: { flat: 450 } }],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'previousStepDamage',
-                  value: 50,
-                },
-              },
-              killMult: 3,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'heal', amount: { pct: { of: 'previousStepDamage', value: 50 } }, killMult: 3 }],
         },
+        { target: { kind: 'self' }, needs: { kill: true }, effects: [{ type: 'mend' }] },
       ],
     },
     passive: {
@@ -131,12 +109,13 @@ export default defineCharacter({
       name: 'Reassemble',
       role: 'Falls apart, then pulls itself back together.',
       description:
-        'The first time he dies each fight, he becomes a bone pile. He [heal:gets up with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit the pile {reassemble.hits} times first.',
+        'Once a fight he falls to a bone pile that gives enemies by it [poison:{reassemble.rot.perSec}] for [time:{reassemble.rot.durationSec}s]. [heal:Up at {reassemble.hpPct}% health] in [time:{reassemble.sec}s] unless hit {reassemble.hits} times.',
       reassemble: {
         hits: 7,
         sec: 2,
         hpPct: 40,
         look: 'pile',
+        rot: { type: 'ailment', element: 'poison', dps: { flat: 40 } },
       },
     },
   },

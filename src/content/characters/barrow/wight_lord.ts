@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'chill_touch_lord',
       name: 'Chill Touch',
       description:
-        "Strikes his target for [dmg:{0.0} damage]. For [time:{0.1.buff.durationSec}s], that enemy's attacks deal [weak:{-0.1.buff.stats.pct.attackDamage}% less damage].",
+        "Strikes his target for [dmg:{0.0} damage] and [buff:steals its buffs]. For [time:{0.1.buff.durationSec}s], that enemy's attacks deal [weak:{-0.1.buff.stats.pct.attackDamage}% less damage].",
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -81,6 +81,7 @@ export default defineCharacter({
                 stats: { pct: { attackDamage: -30 } },
               },
             },
+            { type: 'stealBuffs' },
           ],
         },
       ],
@@ -90,8 +91,9 @@ export default defineCharacter({
       name: 'Stolen Strength',
       role: 'The stronger his victim, the harder he strikes.',
       description:
-        'The attack damage his Chill Touch takes from an enemy [buff:becomes his] until combat ends. The stronger the enemy, the more he gains.',
+        'The attack damage his Chill Touch takes from an enemy [buff:becomes his] until combat ends. Your summons on the board each gain [buff:{strengthShare}%] of it too.',
       stolenStrength: true,
+      strengthShare: 30,
     },
   },
   upgrade: [],

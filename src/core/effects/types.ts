@@ -287,7 +287,8 @@ export type Effect =
   /** A buff on the target ends now, all its stacks (spec 0166). */
   | { readonly type: 'endBuff'; readonly id: StatusId }
   /** The owner's allies within `radius` cells of it that can reach the target attack it now (spec 0166, the King). */
-  | { readonly type: 'rally'; readonly radius: number }
+  /** `summonsOnly` (spec 0166, the Death Knight): the team's summons alone. */
+  | { readonly type: 'rally'; readonly radius: number; readonly summonsOnly?: true }
   | {
       readonly type: 'heal';
       readonly amount: Amount;
@@ -410,12 +411,26 @@ export type Effect =
       readonly belowPct: number;
       readonly shieldPct: Scalar;
       readonly durationSec: Scalar;
+      /** A summon it kills bursts (spec 0166, the Bone Bishop). */
+      readonly burst?: MinionBurst;
+      /** A summon it kills rises again after this many seconds, once (spec 0166, the Charnel Pontiff). */
+      readonly risesSec?: number;
     }
   /**
    * Soul Chains (spec 0137, the Lich): the skill's targets are chained together for `durationSec`. When one
    * loses health or shield, each of the others takes `sharePct`% of it as pure damage.
    */
-  | { readonly type: 'soulChain'; readonly durationSec: Scalar; readonly sharePct: Scalar }
+  | {
+      readonly type: 'soulChain';
+      readonly durationSec: Scalar;
+      readonly sharePct: Scalar;
+      /** An enemy that dies on the chain rises as this unit on the owner's side (spec 0166, the Lich). */
+      readonly raises?: UnitId;
+    }
+  /** The owner's bone pile is ready again (spec 0166, the Ghoul). */
+  | { readonly type: 'mend' }
+  /** Every skeleton its Grave Mark raised shoots its own target at once (spec 0166, the Wraith Archer). */
+  | { readonly type: 'volleyAlong' }
   | { readonly type: 'extraAttack' } // immediate additional basic attack on the target
   | { readonly type: 'revive'; readonly hpPct: number }
   /** Place `count` copies of a unit on the free cells nearest the owner, on its team. */

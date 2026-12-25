@@ -94,21 +94,8 @@ export default defineCharacter({
         'Gives himself and allies next to him a [shield:shield of {0.0}] for [time:{0.0.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'allies',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                flat: 440,
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 1, team: 'allies' },
+          effects: [{ type: 'shield', amount: { flat: 440 }, durationSec: 4 }],
         },
       ],
     },
@@ -117,22 +104,22 @@ export default defineCharacter({
       name: 'Offering',
       role: 'Gives the weak to the grave so the strong may stand.',
       description:
-        "Every {0.intervalSec}s, kills your weakest summon (no dragon), else an ally under {0.0.0.belowPct}% health. The most hurt ally gets a [time:{0.0.0.durationSec}s] [shield:shield: {0.0.0.shieldPct}% of the victim's max health].",
+        'Every {0.intervalSec}s, kills a summon ([dmg:{0.0.0.burst.damage} damage] around it, back once after [time:{0.0.0.risesSec}s]) or a dying ally. The most hurt gets a [shield:{0.0.0.shieldPct}% of its health shield].',
       triggers: [
         {
           trigger: 'onInterval',
           intervalSec: 5,
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'self' },
               effects: [
                 {
                   type: 'offering',
                   belowPct: 25,
                   shieldPct: 55,
                   durationSec: 4,
+                  burst: { damage: 220, radius: 1 },
+                  risesSec: 3,
                 },
               ],
             },

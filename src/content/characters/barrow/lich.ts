@@ -71,7 +71,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2400, // health
+    maxHp: 2280, // health
     armor: 22, // reduces physical damage (basic attacks, bleed)
     magicResist: 38, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.5, // cells per second
@@ -87,14 +87,13 @@ export default defineCharacter({
       id: 'soul_chains_lich',
       name: 'Soul Chains',
       description:
-        'Chains the {0.target.max} nearest enemies for [time:{0.1}s] and deals [magic:{0.0} magic damage] to each. When one is hurt, the others take [dmg:{0.1.sharePct}% of that damage].',
+        'Chains the {0.target.max} nearest enemies for [time:{0.1}s]: [magic:{0.0} magic damage] each, and [dmg:{0.1.sharePct}% of what one loses] hits the others. One that dies chained rises as your minion.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },
           effects: [
-            // The hit first, so it never runs along its own new chain.
-            { type: 'damage', damageType: 'magic', amount: { flat: 180 } },
-            { type: 'soulChain', durationSec: 5, sharePct: 45 },
+            { type: 'damage', damageType: 'magic', amount: { flat: 165 } },
+            { type: 'soulChain', durationSec: 5, sharePct: 42, raises: 'risen_minion' },
           ],
         },
       ],
@@ -105,12 +104,7 @@ export default defineCharacter({
       role: 'Kill him and his soul waits in the jar.',
       description:
         'The first time he dies each fight, he becomes a phylactery. He [heal:returns with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit it {reassemble.hits} times first.',
-      reassemble: {
-        hits: 5,
-        sec: 6,
-        hpPct: 50,
-        look: 'phylactery',
-      },
+      reassemble: { hits: 5, sec: 6, hpPct: 50, look: 'phylactery' },
     },
   },
   upgrade: ['archlich'],

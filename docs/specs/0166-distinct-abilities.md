@@ -141,9 +141,9 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 | --- | --- | --- |
 | Barrow Wight | Chill Touch also steals the target's buffs. | Your summons get a share of the strength he steals. |
 | Bone Archer | His skeleton archers go for marked enemies first. | On each cast, his skeleton archers shoot along with him. |
-| Shambler | If Devour kills, Reassemble works once more. | As a bone pile, he poisons enemies next to it. |
-| Fallen Knight | Your summons near him turn on the enemy he drags in. | Drags in the enemy with the most mana as well. |
-| Bone Priest | The summon he offers bursts and hurts enemies next to it. | The summon he offers rises again after a few seconds. |
+| Shambler | If Devour kills, Reassemble is ready again. | As a bone pile, he poisons enemies next to it. |
+| Fallen Knight | Your summons near him turn on the enemy he drags in. | Drags in the enemy with the most mana as well; the summons turn on the farthest. |
+| Bone Priest | The summon he offers bursts and hurts enemies next to it. | The summon he offers rises again after 3 seconds, once. |
 | Shade | If Soul Rend kills, she becomes untouchable and leaps to the most hurt enemy. | Wail stuns every enemy next to her and silences them. |
 | Necromancer | A chained enemy that dies rises as a skeleton minion. | Enemies that hit his phylactery are chained together. |
 

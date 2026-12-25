@@ -50,7 +50,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4160, // health
+    maxHp: 4250, // health
     armor: 20, // reduces physical damage (basic attacks, bleed)
     magicResist: 26, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -66,18 +66,17 @@ export default defineCharacter({
       id: 'volley_wraith',
       name: 'Volley of Bones',
       description:
-        'Shoots the {0.target.max} nearest enemies for [dmg:{0.1} damage] each. Any (not summoned) that die within [time:{0.0}s] rise as his skeleton archers. Only {maxRisen} can live at once.',
-      // The limit is Grave Mark's; this repeats it so the text can name it.
+        'Shoots the {0.target.max} nearest enemies for [dmg:{0.1} damage] each and marks them for [time:{0.0}s]. His skeleton archers, {maxRisen} at most, shoot along with him.',
       maxRisen: 3,
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },
           effects: [
-            // The mark first, so those the shot kills can rise too.
             { type: 'buff', buff: { id: 'grave_mark', durationSec: 4, stacking: 'refresh' } },
-            { type: 'damage', damageType: 'physical', amount: { flat: 260 } },
+            { type: 'damage', damageType: 'physical', amount: { flat: 290 } },
           ],
         },
+        { target: { kind: 'self' }, effects: [{ type: 'volleyAlong' }] },
       ],
     },
     passive: {
@@ -85,8 +84,8 @@ export default defineCharacter({
       name: 'Grave Mark',
       role: 'Every enemy he marks is a skeleton waiting to happen.',
       description:
-        'His attacks mark enemies for [time:{0.0.0}s]. A marked enemy (not a summoned one) that dies rises as his skeleton archer. He can have {graveMark.maxRisen} alive at once.',
-      graveMark: { unit: 'risen_archer', maxRisen: 3 },
+        'His attacks mark enemies for [time:{0.0.0}s]. A marked enemy (not a summoned one) that dies rises as his archer, {graveMark.maxRisen} at most. They shoot marked enemies first.',
+      graveMark: { unit: 'risen_archer', maxRisen: 3, hunt: true },
       triggers: [
         {
           trigger: 'onAttackHit',

@@ -1,5 +1,5 @@
 import type { LayoutDef } from './terrain';
-import type { DamageType, EffectStep, TriggeredEffect } from './effects/types';
+import type { DamageType, Effect, EffectStep, TriggeredEffect } from './effects/types';
 import type { AbilityId, ActId, EventId, ItemId, Scalar, TraitId, UnitId } from './ids';
 import type { BaseStats, StatMods } from './stats';
 
@@ -139,7 +139,8 @@ export interface PassiveDef {
    * Grave Mark (spec 0050, the Bone Archer): an enemy that dies carrying its `grave_mark` rises as `unit`
    * on its side, at most `maxRisen` of them alive at once.
    */
-  readonly graveMark?: { readonly unit: UnitId; readonly maxRisen: Scalar };
+  /** `hunt` (spec 0166, Deadeye): the skeletons it raised go for enemies with its mark first. */
+  readonly graveMark?: { readonly unit: UnitId; readonly maxRisen: Scalar; readonly hunt?: true };
   /**
    * Grave Robber (spec 0050, the Gravedigger): a non summon death within `radius` raises `unit` beside the
    * dead, at most `maxMinions` of its own alive at once; its `summon` of that unit obeys the same cap.
@@ -155,6 +156,8 @@ export interface PassiveDef {
    * is added to its own until the battle ends. Each theft counts apart.
    */
   readonly stolenStrength?: true;
+  /** With `stolenStrength`: the team's summons on the board gain this % of each theft too (spec 0166, the Wight Lord). */
+  readonly strengthShare?: Scalar;
   /** Noon (spec 0114, the Sun Priestess): healing she gives past full health becomes a shield for this long. */
   readonly overflowShieldSec?: number;
   /**
@@ -171,6 +174,10 @@ export interface PassiveDef {
     readonly sec: number;
     readonly hpPct: number;
     readonly look: 'pile' | 'phylactery';
+    /** Each second it is down, enemies next to it get this ailment (spec 0166, the Ghast). */
+    readonly rot?: Extract<Effect, { type: 'ailment' }>;
+    /** Enemies that hit it join its chain (spec 0166, the Archlich). */
+    readonly chain?: Extract<Effect, { type: 'soulChain' }>;
   };
   /**
    * Dragon's Hoard (spec 0122): when the team's egg hatches, the dragon gets `pct`% more health and attack

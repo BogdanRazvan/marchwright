@@ -91,23 +91,18 @@ export default defineCharacter({
       id: 'soul_rend_keening_queen',
       name: 'Soul Rend',
       description:
-        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpAmount} magic damage] if it is under half health.',
+        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpAmount}] under half health. If it dies, she leaps to the most hurt enemy, [time:untouchable for {2.0}s].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
-          effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                flat: 700,
-              },
-              lowHpBonusPct: 100,
-            },
-          ],
+          target: { kind: 'currentTarget' },
+          effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 700 }, lowHpBonusPct: 100 }],
         },
+        {
+          target: { kind: 'lowest', team: 'enemies', by: 'hpPct' },
+          needs: { kill: true },
+          effects: [{ type: 'leap' }],
+        },
+        { target: { kind: 'self' }, effects: [{ type: 'untouchable', durationSec: 1.5 }] },
       ],
     },
     passive: {
@@ -115,33 +110,13 @@ export default defineCharacter({
       name: 'Wail',
       role: 'A ghost that drifts behind the lines and screams for the dead.',
       description:
-        'When combat begins, leaps to the farthest enemy and becomes [time:untouchable for {0.1.0}s]. When an ally dies, [stun:stuns her target for {1.0.0}s], at most once every {1.cooldownSec}s.',
+        "Starts [time:untouchable for {0.1.0}s] by the farthest enemy. When an ally dies, enemies next to her are [stun:stunned {1.0.0}s] and can't cast for [time:{1.0.1.durationSec}s] (every {1.cooldownSec}s).",
       triggers: [
         {
           trigger: 'onBattleStart',
           steps: [
-            {
-              target: {
-                kind: 'farthest',
-                team: 'enemies',
-              },
-              effects: [
-                {
-                  type: 'leap',
-                },
-              ],
-            },
-            {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'untouchable',
-                  durationSec: 3,
-                },
-              ],
-            },
+            { target: { kind: 'farthest', team: 'enemies' }, effects: [{ type: 'leap' }] },
+            { target: { kind: 'self' }, effects: [{ type: 'untouchable', durationSec: 3 }] },
           ],
         },
         {
@@ -149,14 +124,10 @@ export default defineCharacter({
           cooldownSec: 8,
           steps: [
             {
-              target: {
-                kind: 'currentTarget',
-              },
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
               effects: [
-                {
-                  type: 'stun',
-                  durationSec: 1.5,
-                },
+                { type: 'stun', durationSec: 1.25 },
+                { type: 'silence', durationSec: 2 },
               ],
             },
           ],

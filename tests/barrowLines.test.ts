@@ -265,3 +265,219 @@ describe('Soul Chains (spec 0137)', () => {
     expect(ended).toHaveLength(3);
   });
 });
+
+describe('what each star adds (spec 0166)', () => {
+  const tough = { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } };
+  const once = { bonus: { flat: { moveSpeed: -100, startingMana: 1000 } } };
+  /** Stands there: never casts, never hurts. */
+  const quiet = {
+    bonus: { flat: { moveSpeed: -100, maxMana: 100000, attackDamage: -100000, maxHp: 50000 } },
+  };
+  const killer = (x: number, y: number, attackDamage = 5000) =>
+    setup('t_striker', x, y, { bonus: { flat: { attackDamage, maxHp: 500000 } } });
+  const enemies = (r: BattleResult) =>
+    eventsOf(r, 'unitSpawned')
+      .filter((s) => s.team === 'enemy')
+      .map((s) => s.uid);
+  const status = (r: BattleResult, uid: number, id: string) =>
+    eventsOf(r, 'statusApplied').filter((s) => s.uid === uid && s.status === id);
+  /** Blows of `by` on the tick after one of `casts`. */
+  const hitsAfter = (r: BattleResult, by: number[], casts: number[]) =>
+    eventsOf(r, 'damage').filter(
+      (d) => d.source !== null && by.includes(d.source) && casts.includes(d.tick - 1),
+    ).length;
+  const castAt = (r: BattleResult, unit: string) =>
+    eventsOf(r, 'abilityCast').find((e) => e.uid === uidOf(r, unit))!.tick;
+
+  it('Grave Wight: Chill Touch also steals its buffs', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 4, { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } })],
+        [
+          setup('t_dummy', 3, 3, tough),
+          setup('sand_novice', 3, 2, {
+            bonus: { flat: { moveSpeed: -100, startingMana: 1000, manaRegen: 40, maxHp: 100000 } },
+          }),
+        ],
+      );
+      return status(r, uidOf(r, id), 'quicken').length > 0;
+    };
+    expect(run('grave_wight')).toBe(true);
+    expect(run('barrow_wight')).toBe(false);
+  });
+
+  it('Wight Lord: his summons on the board get a share of what he steals', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 4, tough), setup('gravedigger', 0, 7, once)],
+        [setup('t_striker', 3, 3, { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } })],
+      );
+      const minion = eventsOf(r, 'unitSpawned').find((s) => s.def === 'risen_minion')!.uid;
+      return status(r, minion, 'stolen_strength').length > 0;
+    };
+    expect(run('wight_lord')).toBe(true);
+    expect(run('grave_wight')).toBe(false);
+  });
+
+  it('Wraith Archer: his skeleton archers shoot along with each cast', () => {
+    const shots = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 7, { bonus: { flat: { moveSpeed: -100, manaRegen: 30, attackDamage: -100000 } } })],
+        [
+          setup('t_dummy', 3, 3, { ...still, hpPct: 1 }),
+          setup('t_dummy', 4, 3, tough),
+          setup('t_dummy', 2, 3, tough),
+        ],
+      );
+      const bones = eventsOf(r, 'unitSpawned')
+        .filter((s) => s.def === 'risen_archer')
+        .map((s) => s.uid);
+      expect(bones.length).toBeGreaterThan(0);
+      const casts = eventsOf(r, 'abilityCast')
+        .filter((e) => e.uid === uidOf(r, id))
+        .map((e) => e.tick);
+      return hitsAfter(r, bones, casts);
+    };
+    expect(shots('wraith_archer')).toBeGreaterThan(shots('deadeye'));
+  });
+
+  it('Ghoul: a Devour that kills makes his bone pile ready again', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 5, { bonus: { flat: { maxMana: -40, manaRegen: 15 } } })],
+        [
+          killer(3, 4),
+          setup('t_dummy', 2, 4, { ...still, hpPct: 1 }),
+          setup('t_dummy', 4, 4, { ...still, hpPct: 1 }),
+        ],
+      );
+      return eventsOf(r, 'collapsed').filter((e) => e.uid === uidOf(r, id)).length;
+    };
+    expect(run('shambler')).toBeLessThanOrEqual(1);
+    expect(run('ghoul')).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Ghast: his bone pile poisons the enemies next to it', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 4, noMana)],
+        [
+          setup('t_striker', 3, 3, {
+            bonus: { flat: { attackDamage: 9000, attackSpeed: -0.85, maxHp: 100000 } },
+          }),
+        ],
+      );
+      return status(r, enemies(r)[0]!, 'poison').length;
+    };
+    expect(run('ghast')).toBeGreaterThanOrEqual(1);
+    expect(run('ghoul')).toBe(0);
+  });
+
+  it('Death Knight: his summons near him turn on the enemy he drags in; the Dread Knight drags a second', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 6, once)],
+        [
+          setup('t_archer', 0, 0, { bonus: { flat: { maxHp: 100000 } } }),
+          setup('t_archer', 6, 1, { bonus: { flat: { maxHp: 100000, maxMana: 100000, startingMana: 900 } } }),
+        ],
+      );
+      const at = castAt(r, id);
+      return new Set(
+        eventsOf(r, 'unitMoved')
+          .filter((m) => m.forced && m.tick === at)
+          .map((m) => m.uid),
+      ).size;
+    };
+    expect(run('death_knight')).toBe(1);
+    expect(run('dread_knight')).toBe(2);
+  });
+
+  it('Bone Bishop: the summon he offers bursts; the Charnel Pontiff’s stands up again once', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [
+          setup(id, 0, 7, quiet),
+          setup('gravedigger', 6, 7, {
+            bonus: {
+              flat: {
+                moveSpeed: -100,
+                startingMana: 1000,
+                manaRegen: -1000,
+                maxHp: 50000,
+                attackDamage: -100000,
+              },
+            },
+          }),
+        ],
+        [setup('t_dummy', 3, 0, tough)],
+      );
+      const offered = eventsOf(r, 'statusApplied').find((s) => s.status === 'offered')!;
+      return {
+        burst: eventsOf(r, 'boneBurst').some((b) => b.tick === offered.tick),
+        back: eventsOf(r, 'unitSpawned').some((s) => s.def === 'risen_minion' && s.tick > offered.tick),
+        times: eventsOf(r, 'statusApplied').filter((s) => s.status === 'offered').length,
+      };
+    };
+    expect(run('bone_priest')).toMatchObject({ burst: false, back: false });
+    expect(run('bone_bishop')).toMatchObject({ burst: true, back: false });
+    expect(run('charnel_pontiff')).toEqual({ burst: true, back: true, times: 2 });
+  });
+
+  it('Banshee: a Soul Rend that kills takes her to the most hurt enemy, untouchable', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 7, { bonus: { flat: { startingMana: 1000, manaRegen: -1000 } } })],
+        [
+          setup('t_dummy', 3, 0, { bonus: { flat: { moveSpeed: -100, maxHp: -99000 } }, hpPct: 10 }),
+          setup('t_dummy', 6, 3, { bonus: { flat: { moveSpeed: -100 } }, hpPct: 50 }),
+        ],
+      );
+      const at = castAt(r, id);
+      return {
+        ghost: status(r, uidOf(r, id), 'ethereal').some((s) => s.tick === at),
+        leap: eventsOf(r, 'unitMoved').some((m) => m.uid === uidOf(r, id) && m.leap && m.tick === at),
+      };
+    };
+    expect(run('shade').leap).toBe(false);
+    expect(run('banshee')).toEqual({ ghost: true, leap: true });
+  });
+
+  it('Keening Queen: her wail stuns and silences every enemy next to her', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 7, noMana), setup('t_frail', 0, 5, { bonus: { flat: { maxHp: 300 } } })],
+        [setup('t_dummy', 3, 0, tough), setup('t_dummy', 3, 1, tough), killer(0, 4, 100)],
+      );
+      const near = enemies(r).slice(0, 2);
+      return near.filter((u) => status(r, u, 'silence').length > 0).length;
+    };
+    expect(run('keening_queen')).toBe(2);
+    expect(run('banshee')).toBe(0);
+  });
+
+  it('Lich: an enemy that dies on his chain rises as his minion', () => {
+    const run = (id: string) => {
+      const r = battle(
+        [setup(id, 3, 5, once), setup('t_striker', 3, 4, tough)],
+        [
+          setup('t_dummy', 3, 3, { bonus: { flat: { maxHp: -99000, moveSpeed: -100 } }, hpPct: 25 }),
+          setup('t_dummy', 4, 3, tough),
+        ],
+      );
+      return eventsOf(r, 'unitSpawned').some((s) => s.def === 'risen_minion' && s.team === 'player');
+    };
+    expect(run('lich')).toBe(true);
+    expect(run('necromancer')).toBe(false);
+  });
+
+  it('Archlich: whoever hits his phylactery is chained', () => {
+    const run = (id: string) => {
+      const r = battle([setup(id, 3, 4, noMana)], [killer(3, 3), killer(2, 3)]);
+      const down = eventsOf(r, 'collapsed')[0]!.tick;
+      return enemies(r).filter((u) => status(r, u, 'soul_chain').some((s) => s.tick > down)).length;
+    };
+    expect(run('archlich')).toBeGreaterThan(0);
+    expect(run('lich')).toBe(0);
+  });
+});

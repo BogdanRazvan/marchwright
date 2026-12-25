@@ -20,7 +20,7 @@
 - [x] 5. The Hourglass Monks
 - [x] 6. The Living Library
 - [x] 7. The Mirror Order, with Silvered Sister
-- [ ] 8. The Barrow Host
+- [x] 8. The Barrow Host
 - [ ] 9. The Dragon Cult
 - [ ] 10. Oathsworn, Raider, Juggler, Shieldmaiden, Wolf Rider
 - [ ] 11. The test for AC-1 and AC-2 over every line, then `npm run match-model`

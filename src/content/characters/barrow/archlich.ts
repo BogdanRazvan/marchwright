@@ -91,14 +91,13 @@ export default defineCharacter({
       id: 'soul_chains_archlich',
       name: 'Soul Chains',
       description:
-        'Chains the {0.target.max} nearest enemies for [time:{0.1}s] and deals [magic:{0.0} magic damage] to each. When one is hurt, the others take [dmg:{0.1.sharePct}% of that damage].',
+        'Chains the {0.target.max} nearest enemies for [time:{0.1}s]: [magic:{0.0} magic damage] each, and [dmg:{0.1.sharePct}% of what one loses] hits the others. One that dies chained rises as your minion.',
       steps: [
         {
           target: { kind: 'area', center: 'self', radius: 8, team: 'enemies', max: 3 },
           effects: [
-            // The hit first, so it never runs along its own new chain.
             { type: 'damage', damageType: 'magic', amount: { flat: 420 } },
-            { type: 'soulChain', durationSec: 5, sharePct: 50 },
+            { type: 'soulChain', durationSec: 5, sharePct: 50, raises: 'risen_minion' },
           ],
         },
       ],
@@ -108,12 +107,13 @@ export default defineCharacter({
       name: 'Phylactery',
       role: 'Kill him and his soul waits in the jar.',
       description:
-        'The first time he dies each fight, he becomes a phylactery. He [heal:returns with {reassemble.hpPct}% health] after [time:{reassemble.sec}s], unless enemies hit it {reassemble.hits} times first.',
+        'Once a fight, he falls to a phylactery, not dead. He [heal:returns with {reassemble.hpPct}% health] in [time:{reassemble.sec}s] unless it is hit {reassemble.hits} times. Whoever hits it is chained.',
       reassemble: {
         hits: 6,
         sec: 6,
         hpPct: 50,
         look: 'phylactery',
+        chain: { type: 'soulChain', durationSec: 5, sharePct: 50 },
       },
     },
   },

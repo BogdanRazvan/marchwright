@@ -162,6 +162,8 @@ interface Unit {
   twin: { with: Unit; until: number; pct: number } | null;
   /** Times a summon broke in its place (spec 0166, the Shattered One). */
   standIns: number;
+  /** It already rose again from an offering (spec 0166). */
+  returned: boolean;
   /** Its glass decoy, while it stands (spec 0166, Doppel). */
   decoy: Unit | null;
   /** How much of a reflected skill goes back, in % (spec 0123: the trait tier's `mirror.pct`, else 100). */
@@ -273,7 +275,12 @@ interface Unit {
   /** Ethereal (spec 0052): hidden from enemies until this tick. */
   etherealUntil: number;
   /** Soul Chains (spec 0137): the Lich who chained it, until when, and the share it takes of the others' hurt. */
-  soulChain: { readonly by: Unit; readonly until: number; readonly sharePct: number } | null;
+  soulChain: {
+    readonly by: Unit;
+    readonly until: number;
+    readonly sharePct: number;
+    readonly raises?: UnitId | undefined;
+  } | null;
   /** A duel (spec 0153): the one enemy it may attack, until when. */
   duel: { readonly foe: Unit; readonly until: number } | null;
   /** An act boss's skills (spec 0153), or null. */
@@ -761,6 +768,8 @@ class Battle {
   ties: Tie[] = [];
   zones: Zone[] = [];
   sweeps: Sweep[] = [];
+  /** Offered summons that rise again (spec 0166, the Charnel Pontiff). */
+  returns: { readonly at: number; readonly unit: Unit; readonly cell: Cell }[] = [];
   /** The first of each team to die (spec 0166, the Storyteller). */
   readonly firstFallen: Record<Team, Unit | null> = { player: null, enemy: null };
   /** Enemies the owner killed since the steps running now began (`gainMana.perKill`). */
@@ -1881,6 +1890,7 @@ class Battle {
       twin: null,
       standIns: 0,
       decoy: null,
+      returned: false,
       copyCasts: false,
       copied: null,
       silenceUntil: -1,
@@ -2265,6 +2275,7 @@ class Battle {
     const t = this.tick;
     const pulse = this.sec(0.5);
     this.burstHexes();
+    this.raiseOffered();
     for (const l of this.laterSummons.filter((l) => t >= l.at)) {
       this.laterSummons.splice(this.laterSummons.indexOf(l), 1);
       this.build(l.owner, { ...l.e, delaySec: 0 }, l.pc);
@@ -2295,6 +2306,7 @@ class Battle {
       if (u.downUntil === t) this.standUp(u);
       if (u.etherealUntil === t) this.emit({ type: 'statusEnded', tick: t, uid: u.uid, status: 'ethereal' });
       if (this.lifted(u) || this.down(u)) {
+        if (this.down(u)) this.rot(u);
         this.pauseOneTick(u);
         continue;
       }
@@ -3098,6 +3110,19 @@ class Battle {
    */
   pickTarget(u: Unit): Unit | null {
     const how = u.def.targeting ?? 'nearest';
+    const lord = u.riser;
+    if (lord?.def.passive?.graveMark?.hunt) {
+      const marked = this.nearestOf(
+        u,
+        this.units.filter(
+          (o) =>
+            o.team !== u.team &&
+            this.canBeAttacked(u, o) &&
+            o.statuses.some((s) => s.id === 'grave_mark' && s.source === lord.uid),
+        ),
+      );
+      if (marked) return marked;
+    }
     if (how === 'allies') return this.pickAlly(u);
     if (how === 'rangedFirst') {
       // Straight for the nearest enemy that attacks from range, wherever it stands.
@@ -4592,11 +4617,20 @@ class Battle {
         for (const a of this.alliesOf(owner))
           if (
             a !== owner &&
+            (!e.summonsOnly || a.summoned) &&
             cheb(a.cell, owner.cell) <= e.radius &&
             this.canBeAttacked(a, target) &&
             this.canHit(a, target)
           )
             a.target = target;
+        return 0;
+      case 'mend':
+        if (owner.alive) owner.downUsed = false;
+        return 0;
+      case 'volleyAlong':
+        for (const s of this.units)
+          if (s.alive && s.riser === owner && s.target?.alive && this.canHit(s, s.target))
+            this.pending.push({ at: t + 1, attacker: s, target: s.target, extra: true });
         return 0;
       case 'emptyStore':
         owner.stored = 0;
@@ -5469,6 +5503,16 @@ class Battle {
       stacking: 'stack',
       stats: { flat: { attackDamage: taken } },
     });
+    const share = owner.def.passive?.strengthShare;
+    if (share === undefined) return;
+    const flat = (taken * atLevel(share, owner.level)) / 100;
+    for (const a of this.alliesOf(owner))
+      if (a.summoned && !this.isEgg(a))
+        this.applyBuff(owner, a, {
+          id: 'stolen_strength',
+          stacking: 'stack',
+          stats: { flat: { attackDamage: flat } },
+        });
   }
 
   /**
@@ -5708,14 +5752,14 @@ class Battle {
    * Soul Chains (spec 0137): the target joins the owner's chain. The first target of a new cast lets his
    * old chain go; a unit already on another Lich's chain changes to this one.
    */
-  chainSoul(owner: Unit, target: Unit, e: Extract<Effect, { type: 'soulChain' }>): void {
+  chainSoul(owner: Unit, target: Unit, e: Extract<Effect, { type: 'soulChain' }>, joins = false): void {
     if (!target.alive || target.team === owner.team) return;
-    if (owner.chainedAt !== this.tick) {
+    if (!joins && owner.chainedAt !== this.tick) {
       owner.chainedAt = this.tick;
       for (const u of this.units) if (u.soulChain?.by === owner) this.unchain(u);
     }
     const until = this.tick + this.sec(atLevel(e.durationSec, owner.level));
-    target.soulChain = { by: owner, until, sharePct: atLevel(e.sharePct, owner.level) };
+    target.soulChain = { by: owner, until, sharePct: atLevel(e.sharePct, owner.level), raises: e.raises };
     this.emit({
       type: 'statusApplied',
       tick: this.tick,
@@ -5840,6 +5884,8 @@ class Battle {
       else if (!src || src.team === target.team || (cause !== 'attack' && cause !== 'ability'))
         return { dealt: 0, dodged: false };
       target.downHits -= 1;
+      const chain = target.def.passive?.reassemble?.chain;
+      if (chain && src) this.chainSoul(target, src, chain, true);
       this.emit({
         type: 'damage',
         tick: t,
@@ -6307,6 +6353,7 @@ class Battle {
     }
     if (this.collapse(u)) return;
     u.alive = false;
+    const chain = u.soulChain;
     u.soulChain = null;
     if (!u.tunnel) this.grid.delete(cellKey(u.cell));
     if (killer && killer.team !== u.team) killer.kills += 1;
@@ -6315,6 +6362,8 @@ class Battle {
     this.kingFell(u);
     this.passTeamOnce(u);
     this.riseFrom(u);
+    if (chain?.raises && chain.by.team !== u.team && !u.summoned && !this.bossIds.has(u.def.id))
+      this.raise(chain.by.team, chain.raises, u.cell, u, chain.by);
     for (const r of this.runes.filter((x) => x.owner === u)) this.endRune(r, 'faded');
     for (const b of this.bombs.filter((x) => x.on === u)) this.burstBomb(b);
     for (const el of AILMENT_ELEMENTS) {
@@ -6426,6 +6475,29 @@ class Battle {
     return true;
   }
 
+  /** A bone pile that rots (spec 0166, the Ghast): once a second it sickens the enemies next to it. */
+  rot(u: Unit): void {
+    const rot = u.def.passive?.reassemble?.rot;
+    if (!rot || (u.downUntil - this.tick) % this.sec(1) !== 0) return;
+    for (const o of this.enemiesOf(u))
+      if (!this.lifted(o) && cheb(o.cell, u.cell) <= 1)
+        this.apply(u, o, rot, { cause: 'ability', depth: 1 }, 0);
+  }
+
+  /** Offered summons whose time has come stand up where they fell, each once (spec 0166). */
+  raiseOffered(): void {
+    if (this.returns.length === 0) return;
+    const due = this.returns.filter((r) => r.at <= this.tick);
+    this.returns = this.returns.filter((r) => r.at > this.tick);
+    for (const { unit, cell } of due) {
+      const s = this.raiseAt(unit.team, unit.def.id, cell, unit, 0);
+      if (!s) continue;
+      s.returned = true;
+      s.maker = unit.maker;
+      s.riser = unit.riser;
+    }
+  }
+
   /** Unbroken in time (spec 0052): it stands up at its share of health. */
   standUp(u: Unit): void {
     const re = u.def.passive?.reassemble;
@@ -6485,7 +6557,15 @@ class Battle {
       untilTick: null,
       source: owner.uid,
     });
-    this.killOff(victim);
+    const again = e.risesSec !== undefined && victim.summoned && !victim.returned;
+    if (again)
+      this.returns.push({
+        at: this.tick + this.sec(e.risesSec ?? 0),
+        unit: victim,
+        cell: { ...victim.cell },
+      });
+    if (e.burst && victim.summoned) this.burstMinion(owner, victim, e.burst, 1);
+    else this.killOff(victim);
     const rest = this.alliesOf(owner).filter((a) => a !== victim && !this.lifted(a) && !this.down(a));
     let to: Unit = owner;
     for (const a of rest)

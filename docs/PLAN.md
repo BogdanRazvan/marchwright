@@ -5754,3 +5754,28 @@ floor, no rarity breaks. After these runs the Storyteller, at the top edge, lost
 Faction bonus a slot (band 3 to 5.5%): 3.9% > 4.4% at three, 4.4% at five as before. Bot runs won, seeds 1 to 500: 8.2% > 9.0%. Stars: no rarity breaks. The
 Speculum's step was +86%, so it got 380 health and 7 attack after these runs (+102%); the middle step from 2 to 3 stars is about +110%, under the
 +115% target.
+
+## Change: distinct abilities, The Barrow Host (spec 0166 batch 8, 2026-12-25)
+
+- **New at 2 and 3 stars** in seven lines: stolen buffs, and stolen strength shared with the summons (Barrow Wight), archers that pick marked enemies and
+  shoot along on each cast (Bone Archer), a Reassemble won back by a kill and a bone pile that poisons (Shambler), summons that turn on the enemy dragged in
+  and a second enemy dragged (Fallen Knight), an offering that bursts, then rises once more (Bone Priest), a leap to the most hurt enemy after a kill and a
+  Wail that stuns and silences everyone next to her (Shade), a skeleton minion out of each chained enemy that dies and chains on whoever hits the phylactery
+  (Necromancer).
+- **Engine**: `offering.burst` and `risesSec`, `soulChain.raises`, effects `mend` and `volleyAlong`, `rally.summonsOnly`, passive rules `graveMark.hunt`,
+  `strengthShare`, `reassemble.rot` and `chain`.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Bone Archer | 0.00 > 0.00 | 0.14 > 0.10 | -0.02 > 0.06 |
+| Necromancer | 0.10 > 0.10 | 0.13 > 0.08 | -0.13 > -0.04 |
+| Gravedigger | 0.09 > 0.09 | 0.08 > 0.07 | -0.01 > 0.03 |
+| Fallen Knight | -0.03 > -0.03 | 0.01 > 0.02 | -0.14 > 0.01 |
+| Bone Priest | -0.21 > -0.21 | -0.05 > -0.02 | -0.16 > -0.03 |
+| Shade | 0.17 > 0.17 | 0.04 > 0.11 | -0.03 > 0.07 |
+| Barrow Wight | 0.20 > 0.20 | 0.06 > 0.14 | 0.14 > 0.23 |
+| Plague Bearer | 0.12 > 0.12 | -0.04 > -0.05 | 0.08 > 0.05 |
+| Shambler | 0.19 > 0.19 | 0.06 > 0.07 | 0.09 > 0.20 |
+
+Faction bonus a slot: 2.5% at three (band 3 to 5.5%) and 2.7% at seven (band 6 to 10%), both as before this batch and both under their band. Bot runs won,
+seeds 1 to 500: 9.0% > 9.6%. Stars: no step under the floor, no rarity breaks.

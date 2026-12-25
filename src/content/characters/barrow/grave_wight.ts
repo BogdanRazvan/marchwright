@@ -50,7 +50,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1760, // health
+    maxHp: 1700, // health
     armor: 18, // reduces physical damage (basic attacks, bleed)
     magicResist: 22, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.6, // cells per second
@@ -66,7 +66,7 @@ export default defineCharacter({
       id: 'chill_touch_grave',
       name: 'Chill Touch',
       description:
-        "Strikes his target for [dmg:{0.0} damage]. For [time:{0.1.buff.durationSec}s], that enemy's attacks deal [weak:{-0.1.buff.stats.pct.attackDamage}% less damage].",
+        "Strikes his target for [dmg:{0.0} damage] and [buff:steals its buffs]. For [time:{0.1.buff.durationSec}s], that enemy's attacks deal [weak:{-0.1.buff.stats.pct.attackDamage}% less damage].",
       steps: [
         {
           target: { kind: 'currentTarget' },
@@ -81,6 +81,7 @@ export default defineCharacter({
                 stats: { pct: { attackDamage: -30 } },
               },
             },
+            { type: 'stealBuffs' },
           ],
         },
       ],

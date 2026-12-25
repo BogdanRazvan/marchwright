@@ -87,30 +87,15 @@ export default defineCharacter({
       id: 'death_grip_death_knight',
       name: 'Death Grip',
       description:
-        'Drags the farthest enemy to him, past anyone in the way. It takes [dmg:{0.1} damage] and is [stun:stunned for {0.2}s].',
+        'Drags the farthest enemy to him, past anyone in the way. It takes [dmg:{0.1} damage], is [stun:stunned for {0.2}s], and your summons near him turn on it.',
       steps: [
         {
-          target: {
-            kind: 'farthest',
-            team: 'enemies',
-          },
+          target: { kind: 'farthest', team: 'enemies' },
           effects: [
-            {
-              type: 'pull',
-              cells: 8,
-              over: true,
-            },
-            {
-              type: 'damage',
-              damageType: 'physical',
-              amount: {
-                flat: 120,
-              },
-            },
-            {
-              type: 'stun',
-              durationSec: 1,
-            },
+            { type: 'pull', cells: 8, over: true },
+            { type: 'damage', damageType: 'physical', amount: { flat: 120 } },
+            { type: 'stun', durationSec: 1 },
+            { type: 'rally', radius: 3, summonsOnly: true },
           ],
         },
       ],
@@ -127,13 +112,7 @@ export default defineCharacter({
           intervalSec: 0.5,
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 2,
-                team: 'allies',
-                summonsOnly: true,
-              },
+              target: { kind: 'area', center: 'self', radius: 2, team: 'allies', summonsOnly: true },
               effects: [
                 {
                   type: 'buff',
@@ -141,12 +120,7 @@ export default defineCharacter({
                     id: 'unholy_aura',
                     durationSec: 0.6,
                     stacking: 'refresh',
-                    stats: {
-                      pct: {
-                        attackSpeed: 30,
-                        decayPct: -100,
-                      },
-                    },
+                    stats: { pct: { attackSpeed: 30, decayPct: -100 } },
                   },
                 },
               ],

@@ -172,6 +172,8 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'refuge':
     case 'shareBuff':
     case 'passStolen':
+    case 'mend':
+    case 'volleyAlong':
       return '';
     case 'tradeHealth':
       return round1(atLevel(e.maxPct, o.level));

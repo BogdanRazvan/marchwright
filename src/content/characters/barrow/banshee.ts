@@ -71,7 +71,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1917, // health
+    maxHp: 1850, // health
     armor: 28, // reduces physical damage (basic attacks, bleed)
     magicResist: 40, // magic armor: reduces magic damage (spells, burn, poison, frost)
     moveSpeed: 1.8, // cells per second
@@ -87,23 +87,18 @@ export default defineCharacter({
       id: 'soul_rend_banshee',
       name: 'Soul Rend',
       description:
-        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpAmount} magic damage] if it is under half health.',
+        'Strikes her target for [magic:{0.0} magic damage], or [magic:{0.0.lowHpAmount}] under half health. If it dies, she leaps to the most hurt enemy, [time:untouchable for {2.0}s].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
-          effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                flat: 320,
-              },
-              lowHpBonusPct: 100,
-            },
-          ],
+          target: { kind: 'currentTarget' },
+          effects: [{ type: 'damage', damageType: 'magic', amount: { flat: 320 }, lowHpBonusPct: 100 }],
         },
+        {
+          target: { kind: 'lowest', team: 'enemies', by: 'hpPct' },
+          needs: { kill: true },
+          effects: [{ type: 'leap' }],
+        },
+        { target: { kind: 'self' }, effects: [{ type: 'untouchable', durationSec: 1.25 }] },
       ],
     },
     passive: {
@@ -116,46 +111,14 @@ export default defineCharacter({
         {
           trigger: 'onBattleStart',
           steps: [
-            {
-              target: {
-                kind: 'farthest',
-                team: 'enemies',
-              },
-              effects: [
-                {
-                  type: 'leap',
-                },
-              ],
-            },
-            {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'untouchable',
-                  durationSec: 3,
-                },
-              ],
-            },
+            { target: { kind: 'farthest', team: 'enemies' }, effects: [{ type: 'leap' }] },
+            { target: { kind: 'self' }, effects: [{ type: 'untouchable', durationSec: 3 }] },
           ],
         },
         {
           trigger: 'onAllyDeath',
           cooldownSec: 8,
-          steps: [
-            {
-              target: {
-                kind: 'currentTarget',
-              },
-              effects: [
-                {
-                  type: 'stun',
-                  durationSec: 1.25,
-                },
-              ],
-            },
-          ],
+          steps: [{ target: { kind: 'currentTarget' }, effects: [{ type: 'stun', durationSec: 1.25 }] }],
         },
       ],
     },
