@@ -158,6 +158,11 @@ export interface PassiveDef {
   /** Noon (spec 0114, the Sun Priestess): healing she gives past full health becomes a shield for this long. */
   readonly overflowShieldSec?: number;
   /**
+   * When it would die, its nearest living summon breaks instead: it takes that cell with `hpPct`% of its health, at most
+   * `times` a fight (spec 0166, the Shattered One).
+   */
+  readonly standIn?: { readonly hpPct: Scalar; readonly times: number };
+  /**
    * Reassemble and Phylactery (spec 0052): the first time it would die each fight it goes down instead,
    * a bone pile (or phylactery) that `hits` hits break; unbroken after `sec` it stands up at `hpPct`% health.
    */

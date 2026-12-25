@@ -105,22 +105,9 @@ export default defineCharacter({
         'Splits off {0.0.count} glass shards to fight for him. If he already has {0.0.max}, each gets [buff:{0.0.full.0.charges} mirror] instead, which sends back the next enemy skill to hurt it.',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'self' },
           effects: [
-            {
-              type: 'summon',
-              unit: 'glass_shard',
-              count: 3,
-              max: 5,
-              full: [
-                {
-                  type: 'mirror',
-                  charges: 1,
-                },
-              ],
-            },
+            { type: 'summon', unit: 'glass_shard', count: 3, max: 5, full: [{ type: 'mirror', charges: 1 }] },
           ],
         },
       ],
@@ -130,38 +117,26 @@ export default defineCharacter({
       name: 'Prism Heart',
       role: 'Never alone in the glass.',
       description:
-        'Starts each fight with {0.0.0.count} glass shards. When one of his shards breaks, he gets [buff:{1.0.0.charges} mirror], which sends back the next enemy skill to hurt him.',
+        "A broken shard gives [buff:{1.0.0.charges} mirror]; enemies by it [bleed:{1.1.0.perSec}] (of attack damage) for [time:{1.1.0.durationSec}s]. When he would die, up to {standIn.times} times, he takes a shard's place.",
+      standIn: { hpPct: 25, times: 2 },
       triggers: [
         {
           trigger: 'onBattleStart',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'summon',
-                  unit: 'glass_shard',
-                  count: 2,
-                  max: 2,
-                },
-              ],
+              target: { kind: 'self' },
+              effects: [{ type: 'summon', unit: 'glass_shard', count: 2, max: 2 }],
             },
           ],
         },
         {
           trigger: 'onSummonDeath',
           steps: [
+            { target: { kind: 'self' }, effects: [{ type: 'mirror', charges: 1 }] },
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'area', center: 'eventTarget', radius: 1, team: 'enemies' },
               effects: [
-                {
-                  type: 'mirror',
-                  charges: 1,
-                },
+                { type: 'ailment', element: 'bleed', dps: { pct: { of: 'selfAttackDamage', value: 22 } } },
               ],
             },
           ],

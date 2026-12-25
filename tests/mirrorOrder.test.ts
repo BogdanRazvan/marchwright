@@ -112,25 +112,6 @@ describe('the Mirror Order lines', () => {
     expect(hits(melee, uidOf(melee, 'glass_novice')).filter((d) => d.cause !== 'attack')).toHaveLength(0);
   });
 
-  it('Shatter: hits the target and the enemies next to it', () => {
-    const r = fight([setup('shard_thrower', 3, 5, caster)], [dummy(3, 2), dummy(4, 2), dummy(0, 0)]);
-    const cast = casts(r, 'shard_thrower')[0]!;
-    const hit = new Set(
-      hits(r, uidOf(r, 'shard_thrower'))
-        .filter((d) => d.tick === cast.tick)
-        .map((d) => d.target),
-    );
-    expect(hit.size).toBe(2);
-  });
-
-  it('Splinters: each hit also strikes one enemy next to the target', () => {
-    const r = fight([setup('shard_thrower', 3, 5, noCast)], [dummy(3, 2), dummy(4, 2)]);
-    const me = uidOf(r, 'shard_thrower');
-    const first = hits(r, me).find((d) => d.cause === 'attack')!;
-    const same = hits(r, me).filter((d) => d.tick === first.tick && d.target !== first.target);
-    expect(same).toHaveLength(1);
-  });
-
   it('Focus Beam: hits along a line and sharpens the lens, stacking', () => {
     const r = fight([setup('lens_grinder', 3, 5, caster)], [dummy(3, 3), dummy(3, 2)]);
     const me = uidOf(r, 'lens_grinder');
@@ -154,7 +135,7 @@ describe('the Mirror Order lines', () => {
     expect(burns[0]!.tick).toBe(attacks[2]!.tick);
   });
 
-  it('Twin Light: heals the most hurt ally, then a second', () => {
+  it('Twin Light: heals the most hurt ally and links it to another, who gets a share', () => {
     const hurt = { bonus: { flat: { moveSpeed: -100 } }, hpPct: 40 } as Partial<BattleUnitSetup>;
     const r = fight(
       [setup('silvered_sister', 3, 5, caster), setup('t_dummy', 2, 5, hurt), setup('t_dummy', 4, 5, hurt)],
@@ -165,7 +146,7 @@ describe('the Mirror Order lines', () => {
       (h) => h.source === uidOf(r, 'silvered_sister') && h.tick === cast.tick,
     );
     expect(heals.length).toBe(2);
-    expect(heals[0]!.amount).toBeGreaterThan(heals[1]!.amount);
+    expect(Math.max(...heals.map((h) => h.amount))).toBeGreaterThan(Math.min(...heals.map((h) => h.amount)));
   });
 
   it('Silvering: every second cast gives the most hurt ally a mirror', () => {
@@ -242,5 +223,208 @@ describe('the Mirror Order lines', () => {
     const died = eventsOf(r, 'unitDied').find((d) => d.uid === shard.uid);
     expect(died).toBeDefined();
     expect(hits(r, shard.uid).some((d) => d.tick === died!.tick)).toBe(true);
+  });
+});
+
+describe('what each star adds (spec 0166)', () => {
+  const tough = { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } };
+  const once = { bonus: { flat: { moveSpeed: -100, startingMana: 1000 } } };
+  const zap = (x: number, y: number) =>
+    setup('t_zapper', x, y, {
+      bonus: { flat: { moveSpeed: -100, startingMana: 1000, maxHp: 100000, attackDamage: -100000 } },
+    });
+  const enemies = (r: BattleResult) =>
+    eventsOf(r, 'unitSpawned')
+      .filter((s) => s.team === 'enemy')
+      .map((s) => s.uid);
+  const pct = 1 / 100;
+
+  it('Shard Thrower: each hit lodges a shard; the skill pulls them back through the enemies on the way', () => {
+    const r = fight([setup('shard_thrower', 3, 5, still)], [setup('t_dummy', 3, 2, tough)]);
+    const me = uidOf(r, 'shard_thrower');
+    const cast = casts(r, 'shard_thrower')[0]!;
+    const foe = enemies(r)[0]!;
+    const lodged = statuses(r, foe, 'lodged_shard').filter((s) => s.tick <= cast.tick).length;
+    const pulled = hits(r, me, foe).filter((d) => d.tick === cast.tick && d.cause === 'ability');
+    expect(lodged).toBeGreaterThan(2);
+    expect(pulled).toHaveLength(Math.min(6, lodged));
+  });
+
+  it('Glass Archer: shards in an enemy that dies fly into the enemies near it', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 5, noCast)],
+        [setup('t_dummy', 3, 2, { ...still, hpPct: 1 }), setup('t_dummy', 4, 1, tough)],
+      );
+      const [first, second] = enemies(r);
+      const fell = eventsOf(r, 'unitDied').find((d) => d.uid === first);
+      return fell ? statuses(r, second!, 'lodged_shard').some((s) => s.tick === fell.tick) : null;
+    };
+    expect(run('glass_archer')).toBe(true);
+    expect(run('shard_thrower')).toBe(false);
+  });
+
+  it('Prism Archer: shards that hit three enemies give him a mirror', () => {
+    const run = (id: string, n: number) => {
+      const foes = [
+        [3, 3],
+        [2, 2],
+        [4, 2],
+      ]
+        .slice(0, n)
+        .map(([x, y]) => setup('t_dummy', x!, y!, tough));
+      const r = fight([setup(id, 3, 5, still)], foes);
+      return statuses(r, uidOf(r, id), 'mirror').length > 0;
+    };
+    expect(run('prism_archer', 3)).toBe(true);
+    expect(run('prism_archer', 2)).toBe(false);
+    expect(run('glass_archer', 3)).toBe(false);
+  });
+
+  it('Lens Grinder: the beam bounces off an ally with a mirror to the enemy nearest that ally', () => {
+    const run = (id: string, mates: BattleUnitSetup[]) => {
+      const r = fight(
+        [...mates, setup(id, 0, 5, once)],
+        [setup('t_dummy', 0, 3, tough), setup('t_dummy', 6, 3, tough), setup('t_dummy', 3, 2, tough)],
+      );
+      const at = casts(r, id)[0]!.tick;
+      const [, side, mid] = enemies(r);
+      const by = (uid: number) =>
+        hits(r, uidOf(r, id), uid).filter((d) => d.tick === at && d.cause === 'ability').length;
+      return [by(side!), by(mid!)];
+    };
+    // The Novice mirrors himself and the ally next to him first.
+    const pair = (x: number) => [setup('glass_novice', x, 6, once), setup('t_dummy', x, 7, quiet)];
+    expect(run('lens_grinder', [])).toEqual([0, 0]);
+    expect(run('lens_grinder', pair(6))).toEqual([1, 0]);
+    expect(run('lantern_lens', pair(6))).toEqual([2, 0]);
+  });
+
+  it('Sun Lens: an enemy hit by two beams of one cast is stunned', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [
+          setup('glass_novice', 4, 5, once),
+          setup(id, 3, 5, { bonus: { flat: { moveSpeed: -100, manaRegen: 60 } } }),
+        ],
+        [setup('t_dummy', 3, 3, tough)],
+      );
+      return statuses(r, enemies(r)[0]!, 'stun').length > 0;
+    };
+    expect(run('sun_lens')).toBe(true);
+    expect(run('lantern_lens')).toBe(false);
+  });
+
+  it('Mirror Monk: a mirror he gave shields its holder when it sends a skill back', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 5, once), setup('t_dummy', 3, 4, tough)],
+        [zap(3, 3), setup('t_dummy', 4, 3, tough)],
+      );
+      const ally = uidOf(r, 't_dummy');
+      const back = eventsOf(r, 'damage').find((d) => d.cause === 'reflect' && d.source === ally);
+      const at = back?.tick ?? -1;
+      return {
+        shielded: eventsOf(r, 'shield').some((s) => s.target === ally && s.tick === at),
+        around: hits(r, uidOf(r, id), enemies(r)[1]).some((d) => d.tick === at),
+      };
+    };
+    expect(run('glass_novice')).toEqual({ shielded: false, around: false });
+    expect(run('mirror_monk')).toEqual({ shielded: true, around: false });
+    expect(run('speculum')).toEqual({ shielded: true, around: true });
+  });
+
+  it('Silvered Sister: while two allies are linked, a heal on either reaches the other', () => {
+    const hurt = (hpPct: number) => ({ ...still, hpPct }) as Partial<BattleUnitSetup>;
+    const r = fight([setup('silvered_sister', 3, 5, once), setup('t_dummy', 2, 5, hurt(30))], [dummy(3, 1)]);
+    const at = casts(r, 'silvered_sister')[0]!.tick;
+    const linked = eventsOf(r, 'statusApplied').filter((s) => s.status === 'twin_light' && s.tick === at);
+    expect(new Set(linked.map((s) => s.uid)).size).toBe(2);
+    const solo = fight(
+      [
+        setup('silvered_sister', 3, 5, once),
+        setup('t_dummy', 2, 5, hurt(30)),
+        setup('t_dummy', 4, 5, hurt(40)),
+      ],
+      [dummy(3, 1)],
+      2,
+    );
+    const heals = eventsOf(solo, 'heal').filter((h) => h.tick === casts(solo, 'silvered_sister')[0]!.tick);
+    const share = ctx.content.db.abilities.twin_light!.steps[0]!.effects.find((e) => e.type === 'twin')!;
+    if (heals.length === 2)
+      expect(heals[0]!.amount / heals[1]!.amount).toBeCloseTo(
+        Number(share.type === 'twin' ? share.pct : 0) * pct,
+        1,
+      );
+  });
+
+  it('Doppel: each cast leaves a glass double that taunts, stands a few seconds, and does nothing', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 3, once)],
+        [setup('t_dummy', 3, 2, tough), setup('t_dummy', 2, 2, tough)],
+      );
+      const copies = eventsOf(r, 'unitSpawned')
+        .filter((s) => s.def === id && s.team === 'player')
+        .slice(1);
+      return { r, copies };
+    };
+    expect(run('echo').copies).toHaveLength(0);
+    const { r, copies } = run('doppel');
+    const copy = copies[0]!;
+    expect(copy.maxHp).toBeLessThan(0.3 * eventsOf(r, 'unitSpawned')[0]!.maxHp);
+    expect(eventsOf(r, 'statusApplied').some((s) => s.status === 'taunt' && s.source === copy.uid)).toBe(
+      true,
+    );
+    const gone = eventsOf(r, 'unitDied').find((d) => d.uid === copy.uid)!;
+    expect(gone.tick - copy.tick).toBeLessThanOrEqual(3 * ctx.config.battle.ticksPerSecond);
+    expect(hits(r, copy.uid)).toHaveLength(0);
+  });
+
+  it('Perfect Copy: the enemy he copies loses what he took', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 3, once)],
+        [
+          setup('t_striker', 3, 2, {
+            bonus: { flat: { moveSpeed: -100, maxHp: 100000, attackDamage: 2000 } },
+          }),
+        ],
+      );
+      return statuses(r, enemies(r)[0]!, 'copied_out').length > 0;
+    };
+    expect(run('perfect_copy')).toBe(true);
+    expect(run('doppel')).toBe(false);
+  });
+
+  it('Kaleidoscope: a broken shard makes the enemies next to it bleed', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 7, noCast)],
+        [setup('t_striker', 3, 3, { bonus: { flat: { attackDamage: 400, maxHp: 100000 } } })],
+      );
+      return statuses(r, enemies(r)[0]!, 'bleed').length > 0;
+    };
+    expect(run('kaleidoscope')).toBe(true);
+    expect(run('kaleidoscope_child')).toBe(false);
+  });
+
+  it('The Shattered One: when he would die a shard breaks in his place, twice at most', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 5, { ...noCast, hpPct: 1 })],
+        [
+          setup('t_striker', 3, 4, {
+            bonus: { flat: { attackDamage: 9000, attackSpeed: 2, maxHp: 1000000 } },
+          }),
+        ],
+      );
+      const me = uidOf(r, id);
+      return eventsOf(r, 'unitRevived').filter((e) => e.uid === me).length;
+    };
+    expect(run('kaleidoscope')).toBe(0);
+    const times = run('the_shattered_one');
+    expect(times).toBeGreaterThan(0);
+    expect(times).toBeLessThanOrEqual(2);
   });
 });

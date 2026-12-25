@@ -19,7 +19,7 @@
 - [x] 4. The Dreamwalkers
 - [x] 5. The Hourglass Monks
 - [x] 6. The Living Library
-- [ ] 7. The Mirror Order, with Silvered Sister
+- [x] 7. The Mirror Order, with Silvered Sister
 - [ ] 8. The Barrow Host
 - [ ] 9. The Dragon Cult
 - [ ] 10. Oathsworn, Raider, Juggler, Shieldmaiden, Wolf Rider

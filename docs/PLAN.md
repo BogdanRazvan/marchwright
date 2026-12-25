@@ -5731,3 +5731,26 @@ The Clock Knight holds damage for 2 seconds, not 2.5: at 2.5 he was the one comm
 
 Faction bonus a slot (band 3 to 5.5%): 3.7% at three and 4.6% at six, both as before. Bot runs won, seeds 1 to 500: 8.8% > 8.2%. Stars: no step under the
 floor, no rarity breaks. After these runs the Storyteller, at the top edge, lost another 40 health.
+
+## Change: distinct abilities, The Mirror Order (spec 0166 batch 7, 2026-12-25)
+
+- **New at 1 star**: the Shard Thrower lodges a shard with each hit and pulls them all back. The Lens Grinder's beam bounces off an ally holding a mirror. The
+  Silvered Sister (all stars) links two allies, and heals on one reach the other.
+- **New at 2 and 3 stars** in the lines of the spec: shields and shockwaves from the mirrors he gave (Glass Novice), shards that fly on from the dead and a
+  mirror for a good pull (Shard Thrower), beams off every mirror and a stun where two meet (Lens Grinder), a glass double that taunts and stats taken away
+  instead of copied (Echo), shards that make enemies bleed and die in his place, twice a fight at most (Kaleidoscope Child).
+- **Engine**: effects `recall`, `scatter`, `bounce`, `twin` and `decoy`, `mimic.steals`, trigger `onGiftReflect`, passive rule `standIn`.
+- **Numbers**: the Glass Novice, weak before, got more health and attack; the Storyteller (Library) lost 70 health.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Echo | -0.04 > -0.03 | -0.12 > -0.10 | -0.09 > 0.00 |
+| Silvered Sister | -0.07 > 0.11 | -0.38 > -0.14 | -0.11 > -0.09 |
+| Lens Grinder | -0.06 > -0.09 | 0.02 > -0.02 | -0.07 > -0.15 |
+| Kaleidoscope Child | -0.12 > -0.12 | 0.12 > 0.20 | -0.11 > 0.23 |
+| Glass Novice | -0.27 > -0.10 | -0.08 > -0.05 | -0.01 > 0.05 |
+| Shard Thrower | 0.02 > -0.12 | 0.05 > -0.06 | 0.04 > -0.10 |
+
+Faction bonus a slot (band 3 to 5.5%): 3.9% > 4.4% at three, 4.4% at five as before. Bot runs won, seeds 1 to 500: 8.2% > 9.0%. Stars: no rarity breaks. The
+Speculum's step was +86%, so it got 380 health and 7 attack after these runs (+102%); the middle step from 2 to 3 stars is about +110%, under the
++115% target.

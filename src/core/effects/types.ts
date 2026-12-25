@@ -52,7 +52,7 @@ export type TargetSelector =
   | {
       readonly kind: 'area';
       /** `densest` (spec 0049): the enemy with the most enemies within 1 cell of it. */
-      readonly center: 'self' | 'currentTarget' | 'previous' | 'densest' | 'eventTarget';
+      readonly center: 'self' | 'currentTarget' | 'previous' | 'densest' | 'eventTarget' | 'eventSource';
       readonly radius: number; // Chebyshev; 1 = the 8 adjacent cells
       readonly team: TeamRel;
       readonly includeCenter?: boolean;
@@ -517,7 +517,40 @@ export type Effect =
    * The owner becomes a copy of the target for `durationSec` (spec 0123): its attack damage, attack speed, armor
    * and magic resist rise to the target's where the target's are higher, and it looks like the target.
    */
-  | { readonly type: 'mimic'; readonly durationSec: Scalar }
+  | {
+      readonly type: 'mimic';
+      readonly durationSec: Scalar;
+      /** The copied unit loses what was copied for as long (spec 0166, the Perfect Copy). */
+      readonly steals?: true;
+    }
+  /**
+   * Pulls every stack of the owner's `buff` out of all enemies (spec 0166, the Shard Thrower): `amount` physical for
+   * each stack, and `cut` once to each other enemy next to the way back. `mirrorAt`: this many enemies hit give the owner a mirror.
+   */
+  | {
+      readonly type: 'recall';
+      readonly buff: StatusId;
+      readonly amount: Amount;
+      readonly cut: Amount;
+      readonly mirrorAt?: number;
+    }
+  /** The stacks of `buff` the owner had put on the dead event target fly into the enemies within 2 cells of it, `amount` each. */
+  | { readonly type: 'scatter'; readonly buff: BuffSpec; readonly amount: Amount }
+  /**
+   * The owner's beam bounces off its nearest ally holding a mirror (`all`: off each of them) to the enemy nearest that
+   * ally (spec 0166, the Lens Grinder). `stunSec`: enemies hit twice by one cast, its line `beyond` included.
+   */
+  | {
+      readonly type: 'bounce';
+      readonly amount: Amount;
+      readonly all?: true;
+      readonly beyond: number;
+      readonly stunSec?: Scalar;
+    }
+  /** The target and a random other ally are linked: `pct`% of each heal on one heals the other too (spec 0166). */
+  | { readonly type: 'twin'; readonly durationSec: Scalar; readonly pct: Scalar }
+  /** A glass copy of the owner stands beside it with `hpPct`% of its health, and enemies next to the copy must attack it. */
+  | { readonly type: 'decoy'; readonly durationSec: Scalar; readonly hpPct: Scalar }
   /** The target can't cast its skill for `durationSec` (spec 0124, the Living Library's Shush); its mana still fills. */
   /** `onFull` (spec 0166, Vespera): if its mana is full while silenced, it loses it all and these run; it is the event target. */
   | { readonly type: 'silence'; readonly durationSec: Scalar; readonly onFull?: readonly EffectStep[] }
@@ -669,6 +702,7 @@ export type Trigger =
   | 'onAllyAttacked' // an ally (not the owner) was hit by an enemy's basic attack
   | 'onBlock' // one of the owner's blocks stopped a basic attack (spec 0114); the attacker is the event source
   | 'onTransform' // the owner just turned into its wolf form (spec 0120)
+  | 'onGiftReflect' // a mirror the owner gave sent a skill back (spec 0166): eventTarget its holder, eventSource the caster
   | 'onReflect' // one of the owner's mirrors just sent a skill back (spec 0123); eventSource: the caster
   | 'onHexBurst' // an enemy hexed by the owner's team burst (spec 0115); the hexer is the source, the enemy the target
   | 'onEggHatch'; // the team's dragon egg just hatched (spec 0122); the dragon is the event target

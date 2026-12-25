@@ -97,43 +97,14 @@ export default defineCharacter({
     cast: {
       id: 'twin_light_mirror_saint',
       name: 'Twin Light',
-      description: 'Heals the most hurt ally for [heal:{0.0}] and a random ally for [heal:{1.0}].',
+      description:
+        'Heals the most hurt ally for [heal:{0.1}] and links it to a random ally for [time:{0.0.durationSec}s]: each gets [heal:{0.0.pct}%] of the heals on the other.',
       steps: [
         {
-          target: {
-            kind: 'lowest',
-            team: 'allies',
-            by: 'hpPct',
-            includeSelf: true,
-          },
+          target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
           effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 220,
-                },
-              },
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'random',
-            team: 'allies',
-            count: 1,
-          },
-          effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 120,
-                },
-              },
-            },
+            { type: 'twin', durationSec: 5, pct: 70 },
+            { type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 280 } } },
           ],
         },
       ],
@@ -150,18 +121,8 @@ export default defineCharacter({
           everyN: 2,
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                includeSelf: true,
-              },
-              effects: [
-                {
-                  type: 'mirror',
-                  charges: 1,
-                },
-              ],
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
+              effects: [{ type: 'mirror', charges: 1 }],
             },
           ],
         },

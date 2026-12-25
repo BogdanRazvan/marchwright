@@ -77,7 +77,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 620,
+    maxHp: 640,
     armor: 12,
     magicResist: 12,
     moveSpeed: 2.0,
@@ -93,43 +93,16 @@ export default defineCharacter({
       id: 'shatter',
       name: 'Shatter',
       description:
-        'Shoots a glass bolt that hits his target for [dmg:{0.0}] and each enemy next to it for [dmg:{1.0}].',
+        'Pulls back every shard he has lodged: [dmg:{0.0}] for each where it was, and [dmg:{0.0.cut.pct.value}%] once to enemies beside their way.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'self' },
           effects: [
             {
-              type: 'damage',
-              damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 180,
-                },
-              },
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: false,
-          },
-          effects: [
-            {
-              type: 'damage',
-              damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 70,
-                },
-              },
+              type: 'recall',
+              buff: 'lodged_shard',
+              amount: { pct: { of: 'selfAttackDamage', value: 68 } },
+              cut: { pct: { of: 'selfAttackDamage', value: 80 } },
             },
           ],
         },
@@ -138,33 +111,15 @@ export default defineCharacter({
     passive: {
       id: 'splinters',
       name: 'Splinters',
-      role: 'Every shot shatters.',
-      description: 'Each hit also deals [dmg:{0.0.0}] to one other enemy next to the target.',
+      role: 'Every shot leaves glass behind.',
+      description: 'Each basic attack lodges a glass shard in its target, up to {0.0.0.buff.maxStacks}.',
       triggers: [
         {
           trigger: 'onAttackHit',
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'eventTarget',
-                radius: 1,
-                team: 'enemies',
-                includeCenter: false,
-                max: 1,
-              },
-              effects: [
-                {
-                  type: 'damage',
-                  damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 30,
-                    },
-                  },
-                },
-              ],
+              target: { kind: 'eventTarget' },
+              effects: [{ type: 'buff', buff: { id: 'lodged_shard', stacking: 'stack', maxStacks: 6 } }],
             },
           ],
         },

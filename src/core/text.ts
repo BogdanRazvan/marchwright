@@ -93,7 +93,13 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'heal':
     case 'shield':
     case 'gainMana':
+    case 'recall':
+    case 'scatter':
+    case 'bounce':
       return formatAmount(e.amount, o);
+    case 'twin':
+    case 'decoy':
+      return round1(atLevel(e.durationSec, o.level));
     case 'ailment':
       return formatAmount(e.dps, o);
     case 'hot':

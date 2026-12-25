@@ -324,6 +324,8 @@ export type BattleEvent =
       readonly uid: BattleUid;
       readonly target: BattleUid;
       readonly untilTick: number;
+      /** A beam off a mirror, a shard's way back or a link (the Mirror Order), not the sun's. */
+      readonly glass?: true;
     }
   /** A rune carved on a cell (spec 0040). */
   | {

@@ -86,12 +86,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2241,
+    maxHp: 2330,
     armor: 44,
     magicResist: 40,
     moveSpeed: 1.6,
     turnSpeed: 480,
-    attackDamage: 163,
+    attackDamage: 170,
     attackSpeed: 0.75,
     range: 1,
     maxMana: 80,
@@ -105,36 +105,12 @@ export default defineCharacter({
         'He and allies within {0.target.radius} cells each get [buff:{0.0.charges} mirror], which sends back the next enemy skill to hurt them. He gets a [shield:shield worth {1.0}] for [time:{1.0.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 2,
-            team: 'allies',
-            includeCenter: true,
-          },
-          effects: [
-            {
-              type: 'mirror',
-              charges: 1,
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 2, team: 'allies', includeCenter: true },
+          effects: [{ type: 'mirror', charges: 1 }],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 12,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 10 } }, durationSec: 4 }],
         },
       ],
     },
@@ -143,7 +119,7 @@ export default defineCharacter({
       name: 'Polished Plate',
       role: 'Arrows bounce off him.',
       description:
-        'When a ranged basic attack hurts him, the attacker takes [dmg:{0.0.0.amount.pct.value}% of that damage].',
+        'Ranged attacks on him hit back for [dmg:{0.0.0.amount.pct.value}%]. A mirror he gave [shield:shields its holder for {1.0.0.amount.pct.value}% of his max HP] and sends [magic:{1.1.0.amount.pct.value}%] to all around the caster.',
       triggers: [
         {
           trigger: 'onDamaged',
@@ -151,20 +127,24 @@ export default defineCharacter({
           fromRanged: true,
           steps: [
             {
-              target: {
-                kind: 'eventSource',
-              },
+              target: { kind: 'eventSource' },
               effects: [
-                {
-                  type: 'damage',
-                  damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'eventDamage',
-                      value: 70,
-                    },
-                  },
-                },
+                { type: 'damage', damageType: 'physical', amount: { pct: { of: 'eventDamage', value: 70 } } },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onGiftReflect',
+          steps: [
+            {
+              target: { kind: 'eventTarget' },
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 5 } }, durationSec: 4 }],
+            },
+            {
+              target: { kind: 'area', center: 'eventSource', radius: 1, team: 'enemies' },
+              effects: [
+                { type: 'damage', damageType: 'magic', amount: { pct: { of: 'eventDamage', value: 35 } } },
               ],
             },
           ],

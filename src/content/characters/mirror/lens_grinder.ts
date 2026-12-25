@@ -97,63 +97,23 @@ export default defineCharacter({
       id: 'focus_beam',
       name: 'Focus Beam',
       description:
-        'Hits his target and any enemy up to {1.target.beyond} cells behind it for [magic:{0.0}]. Each cast adds [buff:{2.0.buff.stats.pct.attackDamage}% attack damage] for the fight, up to {2.0.buff.maxStacks} times.',
+        'His target and enemies {1.target.beyond} cells behind take [magic:{0.0}]. The beam bounces off the nearest ally with a mirror at the enemy by it: [magic:{2.0.amount.pct.value}%].',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 150,
-                },
-              },
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 130 } }, damageType: 'magic' },
           ],
         },
         {
-          target: {
-            kind: 'line',
-            team: 'enemies',
-            beyond: 2,
-          },
+          target: { kind: 'line', team: 'enemies', beyond: 2 },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 150,
-                },
-              },
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 130 } }, damageType: 'magic' },
           ],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'buff',
-              buff: {
-                id: 'focus',
-                stacking: 'stack',
-                maxStacks: 5,
-                stats: {
-                  pct: {
-                    attackDamage: 10,
-                  },
-                },
-              },
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'bounce', amount: { pct: { of: 'selfAttackDamage', value: 80 } }, beyond: 2 }],
         },
       ],
     },
@@ -162,27 +122,39 @@ export default defineCharacter({
       name: 'Burning Glass',
       role: 'Light that burns.',
       description:
-        'Every {0.everyN}rd hit adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s].',
+        'Every {0.everyN}rd hit adds [burn:{0.0.0.perSec}] (of attack damage) for [time:{0.0.0.durationSec}s]. Each cast adds [buff:{1.0.0.buff.stats.pct.attackDamage}% attack damage], up to {1.0.0.buff.maxStacks} times.',
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
             {
-              target: {
-                kind: 'eventTarget',
-              },
+              target: { kind: 'eventTarget' },
               effects: [
                 {
                   type: 'ailment',
                   element: 'fire',
-                  dps: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 20,
-                    },
-                  },
+                  dps: { pct: { of: 'selfAttackDamage', value: 20 } },
                   stacks: 1,
+                },
+              ],
+            },
+          ],
+        },
+        {
+          trigger: 'onCast',
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [
+                {
+                  type: 'buff',
+                  buff: {
+                    id: 'focus',
+                    stacking: 'stack',
+                    maxStacks: 5,
+                    stats: { pct: { attackDamage: 10 } },
+                  },
                 },
               ],
             },

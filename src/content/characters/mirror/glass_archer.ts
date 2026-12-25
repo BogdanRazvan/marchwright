@@ -98,43 +98,16 @@ export default defineCharacter({
       id: 'shatter_glass_archer',
       name: 'Shatter',
       description:
-        'Shoots a glass bolt that hits his target for [dmg:{0.0}] and each enemy next to it for [dmg:{1.0}].',
+        'Pulls back every shard he has lodged: [dmg:{0.0}] for each where it was, and [dmg:{0.0.cut.pct.value}%] once to enemies beside their way.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'self' },
           effects: [
             {
-              type: 'damage',
-              damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
-                },
-              },
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: false,
-          },
-          effects: [
-            {
-              type: 'damage',
-              damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 80,
-                },
-              },
+              type: 'recall',
+              buff: 'lodged_shard',
+              amount: { pct: { of: 'selfAttackDamage', value: 58 } },
+              cut: { pct: { of: 'selfAttackDamage', value: 75 } },
             },
           ],
         },
@@ -143,31 +116,30 @@ export default defineCharacter({
     passive: {
       id: 'splinters',
       name: 'Splinters',
-      role: 'Every shot shatters.',
-      description: 'Each hit also deals [dmg:{0.0.0}] to one other enemy next to the target.',
+      role: 'Every shot leaves glass behind.',
+      description:
+        'Each hit lodges a glass shard in the target, up to {0.0.0.buff.maxStacks}. When an enemy with shards dies, they fly into enemies near it: [dmg:{1.0.0}] each.',
       triggers: [
         {
           trigger: 'onAttackHit',
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'eventTarget',
-                radius: 1,
-                team: 'enemies',
-                includeCenter: false,
-                max: 1,
-              },
+              target: { kind: 'eventTarget' },
+              effects: [{ type: 'buff', buff: { id: 'lodged_shard', stacking: 'stack', maxStacks: 6 } }],
+            },
+          ],
+        },
+        {
+          trigger: 'onEnemyDeath',
+          targetHas: 'lodged_shard',
+          steps: [
+            {
+              target: { kind: 'self' },
               effects: [
                 {
-                  type: 'damage',
-                  damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 40,
-                    },
-                  },
+                  type: 'scatter',
+                  buff: { id: 'lodged_shard', stacking: 'stack', maxStacks: 6 },
+                  amount: { pct: { of: 'selfAttackDamage', value: 28 } },
                 },
               ],
             },

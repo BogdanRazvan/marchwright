@@ -51,7 +51,7 @@ hurt), Velite (bonus beside an ally), Tinkerer (mana when a summon dies), Bishop
 | Pale Cutthroat | Quiet Cut's bonus | For a few seconds, healing on the target goes to her instead. |
 | Candle Thief | Douse's silence | Sets a candle on the target and hides: allies can attack it without leaving stealth. |
 | Kobold Digger | Dig Up | Kobolds tunnel and come up around the farthest enemy. |
-| Shard Thrower | Shatter, Splinters | Each hit lodges a shard. The skill pulls every shard back, cutting enemies on the way. |
+| Shard Thrower | Shatter, Splinters | Each hit lodges a shard. The skill pulls every shard back, cutting enemies beside its way (within 1 cell). |
 | Bookworm | Bookmark | When a paper worm dies, the buffs it stole go to the ally nearest it. |
 | Briar Crone | Briar Ward | Allies heal when they hit a rooted enemy. |
 
@@ -130,10 +130,10 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 | Line | 2 star adds | 3 star adds |
 | --- | --- | --- |
 | Glass Novice | A mirror he gave shields its holder when it sends a skill back. | A skill sent back by one of his mirrors also hits enemies next to its caster. |
-| Shard Thrower | When an enemy with shards dies, they fly into enemies near it. | If the pulled shards cut three or more enemies, he gains a mirror. |
+| Shard Thrower | When an enemy with shards dies, they fly into enemies near it. | If the pulled shards hit three or more enemies, he gains a mirror. |
 | Lens Grinder | The beam bounces through every ally holding a mirror. | An enemy hit by two or more beams of one cast is stunned. |
-| Echo | Leaves a glass decoy where he stood; enemies next to it must attack it. | The enemy he copies loses what he copied while it lasts. |
-| Kaleidoscope Child | A breaking shard cuts enemies next to it. | When he would die, one of his shards breaks instead and he takes its place. |
+| Echo | Each cast leaves a glass double beside him for 2.5 seconds; enemies next to it must attack it. | The enemy he copies loses what he copied while it lasts. |
+| Kaleidoscope Child | A breaking shard makes enemies next to it bleed. | When he would die, one of his shards breaks instead and he takes its place, at most twice a fight. |
 
 ### The Barrow Host
 

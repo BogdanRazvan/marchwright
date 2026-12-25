@@ -77,12 +77,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 601,
+    maxHp: 650,
     armor: 27,
     magicResist: 24,
     moveSpeed: 1.6,
     turnSpeed: 480,
-    attackDamage: 47,
+    attackDamage: 51,
     attackSpeed: 0.7,
     range: 1,
     maxMana: 80,
@@ -96,36 +96,12 @@ export default defineCharacter({
         'He and allies next to him each get [buff:{0.0.charges} mirror], which sends back the next enemy skill to hurt them. He gets a [shield:shield worth {1.0}] for [time:{1.0.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'allies',
-            includeCenter: true,
-          },
-          effects: [
-            {
-              type: 'mirror',
-              charges: 1,
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: true },
+          effects: [{ type: 'mirror', charges: 1 }],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 8,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 8 } }, durationSec: 4 }],
         },
       ],
     },
@@ -142,20 +118,9 @@ export default defineCharacter({
           fromRanged: true,
           steps: [
             {
-              target: {
-                kind: 'eventSource',
-              },
+              target: { kind: 'eventSource' },
               effects: [
-                {
-                  type: 'damage',
-                  damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'eventDamage',
-                      value: 40,
-                    },
-                  },
-                },
+                { type: 'damage', damageType: 'physical', amount: { pct: { of: 'eventDamage', value: 40 } } },
               ],
             },
           ],

@@ -101,36 +101,12 @@ export default defineCharacter({
         'He and allies next to him each get [buff:{0.0.charges} mirror], which sends back the next enemy skill to hurt them. He gets a [shield:shield worth {1.0}] for [time:{1.0.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'allies',
-            includeCenter: true,
-          },
-          effects: [
-            {
-              type: 'mirror',
-              charges: 1,
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 1, team: 'allies', includeCenter: true },
+          effects: [{ type: 'mirror', charges: 1 }],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 10,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 10 } }, durationSec: 4 }],
         },
       ],
     },
@@ -139,7 +115,7 @@ export default defineCharacter({
       name: 'Polished Plate',
       role: 'Arrows bounce off him.',
       description:
-        'When a ranged basic attack hurts him, the attacker takes [dmg:{0.0.0.amount.pct.value}% of that damage].',
+        'Ranged basic attacks on him hit back for [dmg:{0.0.0.amount.pct.value}%]. When a mirror he gave is used, its holder gets a [shield:shield worth {1.0.0}] for [time:{1.0.0.durationSec}s].',
       triggers: [
         {
           trigger: 'onDamaged',
@@ -147,21 +123,19 @@ export default defineCharacter({
           fromRanged: true,
           steps: [
             {
-              target: {
-                kind: 'eventSource',
-              },
+              target: { kind: 'eventSource' },
               effects: [
-                {
-                  type: 'damage',
-                  damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'eventDamage',
-                      value: 55,
-                    },
-                  },
-                },
+                { type: 'damage', damageType: 'physical', amount: { pct: { of: 'eventDamage', value: 55 } } },
               ],
+            },
+          ],
+        },
+        {
+          trigger: 'onGiftReflect',
+          steps: [
+            {
+              target: { kind: 'eventTarget' },
+              effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 8 } }, durationSec: 4 }],
             },
           ],
         },

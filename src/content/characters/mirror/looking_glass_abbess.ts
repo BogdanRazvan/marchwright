@@ -86,7 +86,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2984,
+    maxHp: 3200,
     armor: 18,
     magicResist: 34,
     moveSpeed: 1.8,
@@ -102,51 +102,14 @@ export default defineCharacter({
       id: 'twin_light_looking_glass_abbess',
       name: 'Twin Light',
       description:
-        'Heals the most hurt ally for [heal:{0.0}] and a random ally for [heal:{1.0}]. Both get [buff:{0.1.charges} mirror] to send back an enemy skill.',
+        'Heals the most hurt ally for [heal:{0.1}], gives it [buff:{0.2.charges} mirror] and links it to a random ally for [time:{0.0.durationSec}s]: each gets [heal:{0.0.pct}%] of the heals on the other.',
       steps: [
         {
-          target: {
-            kind: 'lowest',
-            team: 'allies',
-            by: 'hpPct',
-            includeSelf: true,
-          },
+          target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
           effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 260,
-                },
-              },
-            },
-            {
-              type: 'mirror',
-              charges: 1,
-            },
-          ],
-        },
-        {
-          target: {
-            kind: 'random',
-            team: 'allies',
-            count: 1,
-          },
-          effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 150,
-                },
-              },
-            },
-            {
-              type: 'mirror',
-              charges: 1,
-            },
+            { type: 'twin', durationSec: 5, pct: 80 },
+            { type: 'heal', amount: { pct: { of: 'selfAttackDamage', value: 330 } } },
+            { type: 'mirror', charges: 1 },
           ],
         },
       ],
@@ -163,18 +126,8 @@ export default defineCharacter({
           everyN: 2,
           steps: [
             {
-              target: {
-                kind: 'lowest',
-                team: 'allies',
-                by: 'hpPct',
-                includeSelf: true,
-              },
-              effects: [
-                {
-                  type: 'mirror',
-                  charges: 1,
-                },
-              ],
+              target: { kind: 'lowest', team: 'allies', by: 'hpPct', includeSelf: true },
+              effects: [{ type: 'mirror', charges: 1 }],
             },
           ],
         },

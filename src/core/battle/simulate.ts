@@ -156,6 +156,14 @@ interface Unit {
   wolf: boolean;
   /** Mirrors left (spec 0123): each sends the next enemy skill that would hurt it back at the caster. */
   mirror: number;
+  /** Who gave the mirrors it got from skills, oldest first; the newest go first (spec 0166, the Mirror Monk). */
+  mirrorBy: Unit[];
+  /** Heals on it reach `with` too, until this tick (spec 0166, the Silvered Sister). */
+  twin: { with: Unit; until: number; pct: number } | null;
+  /** Times a summon broke in its place (spec 0166, the Shattered One). */
+  standIns: number;
+  /** Its glass decoy, while it stands (spec 0166, Doppel). */
+  decoy: Unit | null;
   /** How much of a reflected skill goes back, in % (spec 0123: the trait tier's `mirror.pct`, else 100). */
   mirrorPct: number;
   /** Copies enemy casts (spec 0123, the Mirror Order's top tier). */
@@ -1729,9 +1737,10 @@ class Battle {
   }
 
   /** `n` more mirrors on `u` (spec 0123); the view shows the count. */
-  addMirrors(u: Unit, n: number): void {
+  addMirrors(u: Unit, n: number, by?: Unit): void {
     if (!u.alive || n <= 0) return;
     u.mirror += n;
+    if (by) for (let i = 0; i < n; i++) u.mirrorBy.push(by);
     this.emit({
       type: 'statusApplied',
       tick: this.tick,
@@ -1868,6 +1877,10 @@ class Battle {
       wolf: false,
       mirror: 0,
       mirrorPct: 100,
+      mirrorBy: [],
+      twin: null,
+      standIns: 0,
+      decoy: null,
       copyCasts: false,
       copied: null,
       silenceUntil: -1,
@@ -3898,7 +3911,9 @@ class Battle {
                 ? this.densest(owner)
                 : sel.center === 'eventTarget'
                   ? (pc.eventTarget ?? null)
-                  : (prev[0] ?? null);
+                  : sel.center === 'eventSource'
+                    ? (pc.eventSource ?? null)
+                    : (prev[0] ?? null);
         if (!center) return [];
         const dist = (u: Unit): number =>
           sel.shape === 'cross'
@@ -4405,10 +4420,26 @@ class Battle {
         this.turnWolf(target, pc.depth);
         return 0;
       case 'mirror':
-        this.addMirrors(target, Math.round(atLevel(e.charges, owner.level)) - (e.refill ? target.mirror : 0));
+        this.addMirrors(
+          target,
+          Math.round(atLevel(e.charges, owner.level)) - (e.refill ? target.mirror : 0),
+          owner,
+        );
         return 0;
       case 'mimic':
-        this.mimic(owner, target, atLevel(e.durationSec, owner.level));
+        this.mimic(owner, target, atLevel(e.durationSec, owner.level), e.steals);
+        return 0;
+      case 'recall':
+        return this.recall(owner, e, pc);
+      case 'scatter':
+        return this.scatter(owner, e, pc);
+      case 'bounce':
+        return this.bounce(owner, e, pc);
+      case 'twin':
+        this.linkTwin(owner, target, atLevel(e.durationSec, owner.level), atLevel(e.pct, owner.level));
+        return 0;
+      case 'decoy':
+        this.leaveDecoy(owner, atLevel(e.durationSec, owner.level), atLevel(e.hpPct, owner.level));
         return 0;
       case 'silence':
         this.silence(owner, target, atLevel(e.durationSec, owner.level), e.onFull);
@@ -5444,8 +5475,13 @@ class Battle {
    * The owner becomes a copy of `target` for `sec` seconds (spec 0123): a `mimic` status, sourced from the target
    * so the view can draw it, whose stats lift the owner's attack, speed and armor to the target's where higher.
    */
-  mimic(owner: Unit, target: Unit, sec: number): void {
+  mimic(owner: Unit, target: Unit, sec: number, steals = false): void {
     if (!owner.alive || !target.alive || owner === target) return;
+    const lost = target.statuses.find((s) => s.id === 'copied_out' && s.source === owner.uid);
+    if (lost) {
+      this.removeStatus(target, lost);
+      this.recompute(target);
+    }
     const old = owner.statuses.find((s) => s.id === 'mimic');
     if (old) {
       this.removeStatus(owner, old);
@@ -5457,6 +5493,159 @@ class Battle {
       if (gap > 0) flat[k] = gap;
     }
     this.applyBuff(target, owner, { id: 'mimic', durationSec: sec, stacking: 'refresh', stats: { flat } });
+    if (!steals) return;
+    const taken: Partial<Record<StatKey, number>> = {};
+    for (const k of Object.keys(flat) as StatKey[]) taken[k] = -(flat[k] ?? 0);
+    this.applyBuff(owner, target, {
+      id: 'copied_out',
+      durationSec: sec,
+      stacking: 'refresh',
+      stats: { flat: taken },
+    });
+  }
+
+  // ---------- the Mirror Order's glass (spec 0166) ----------
+
+  /** A line of light or glass from one unit to another, for the view. */
+  glint(from: Unit, to: Unit, sec: number): void {
+    const untilTick = this.tick + this.sec(sec);
+    this.emit({ type: 'beamsHeld', tick: this.tick, uid: from.uid, target: to.uid, untilTick, glass: true });
+  }
+
+  /** Take every stack of `id` that `owner` put on `u` off it; how many there were. */
+  takeStacks(owner: Unit, u: Unit, id: StatusId): number {
+    const mine = u.statuses.filter((s) => s.id === id && s.source === owner.uid);
+    for (const s of mine) this.removeStatus(u, s);
+    if (mine.length > 0 && u.alive) this.recompute(u);
+    return mine.length;
+  }
+
+  recall(owner: Unit, e: Extract<Effect, { type: 'recall' }>, pc: ProcCtx): number {
+    let dealt = 0;
+    const hit = new Set<Unit>();
+    const enemies = this.enemiesOf(owner).filter((u) => !this.lifted(u));
+    const holders = enemies.map((u) => ({ u, n: this.takeStacks(owner, u, e.buff) })).filter((h) => h.n > 0);
+    const held = new Set(holders.map((h) => h.u));
+    for (const { u, n } of holders) {
+      this.glint(u, owner, 0.3);
+      const way = [u.cell, ...lineCells(owner.cell, u.cell)];
+      const cut = enemies.filter((o) => !held.has(o) && !hit.has(o) && way.some((c) => cheb(c, o.cell) <= 1));
+      for (let i = 0; i < n; i++)
+        dealt += this.apply(owner, u, { type: 'damage', damageType: 'physical', amount: e.amount }, pc, 0);
+      hit.add(u);
+      for (const o of cut) {
+        hit.add(o);
+        dealt += this.apply(owner, o, { type: 'damage', damageType: 'physical', amount: e.cut }, pc, 0);
+      }
+    }
+    if (e.mirrorAt !== undefined && hit.size >= e.mirrorAt) this.addMirrors(owner, 1, owner);
+    return dealt;
+  }
+
+  scatter(owner: Unit, e: Extract<Effect, { type: 'scatter' }>, pc: ProcCtx): number {
+    const dead = pc.eventTarget;
+    if (!dead) return 0;
+    const n = this.takeStacks(owner, dead, e.buff.id);
+    const near = this.enemiesOf(owner)
+      .filter((u) => u !== dead && !this.lifted(u) && cheb(dead.cell, u.cell) <= 2)
+      .sort((a, b) => cheb(dead.cell, a.cell) - cheb(dead.cell, b.cell) || a.uid - b.uid);
+    let dealt = 0;
+    for (let i = 0; i < n && near.length > 0; i++) {
+      const to = near[i % near.length]!;
+      if (!to.alive) continue;
+      this.applyBuff(owner, to, e.buff);
+      dealt += this.apply(owner, to, { type: 'damage', damageType: 'physical', amount: e.amount }, pc, 0);
+    }
+    return dealt;
+  }
+
+  bounce(owner: Unit, e: Extract<Effect, { type: 'bounce' }>, pc: ProcCtx): number {
+    const beams = new Map<Unit, number>();
+    const main = [
+      ...this.select(owner, { kind: 'currentTarget' }, pc, []),
+      ...this.select(owner, { kind: 'line', team: 'enemies', beyond: e.beyond }, pc, []),
+    ];
+    for (const u of main) beams.set(u, 1);
+    const holders = this.alliesOf(owner)
+      .filter((a) => a !== owner && a.mirror > 0 && !this.lifted(a) && !this.down(a))
+      .sort((a, b) => cheb(owner.cell, a.cell) - cheb(owner.cell, b.cell) || a.uid - b.uid);
+    let dealt = 0;
+    let from = owner;
+    for (const a of e.all ? holders : holders.slice(0, 1)) {
+      const to = this.nearestOf(
+        a,
+        this.enemiesOf(owner).filter((u) => !this.lifted(u) && !this.hidden(u)),
+      );
+      if (!to) break;
+      this.glint(from, a, 0.35);
+      this.glint(a, to, 0.35);
+      from = a;
+      beams.set(to, (beams.get(to) ?? 0) + 1);
+      dealt += this.apply(owner, to, { type: 'damage', damageType: 'magic', amount: e.amount }, pc, 0);
+    }
+    if (e.stunSec !== undefined)
+      for (const [u, n] of beams)
+        if (n >= 2 && u.alive) this.apply(owner, u, { type: 'stun', durationSec: e.stunSec }, pc, 0);
+    return dealt;
+  }
+
+  linkTwin(owner: Unit, target: Unit, sec: number, pct: number): void {
+    const others = this.alliesOf(owner).filter((a) => a !== target && !this.down(a) && !this.lifted(a));
+    if (!target.alive || others.length === 0) return;
+    const other = others[this.rng.int(0, others.length - 1)]!;
+    const until = this.tick + this.sec(sec);
+    for (const [a, b] of [
+      [target, other],
+      [other, target],
+    ] as const) {
+      // An older link of either lets its other end go.
+      if (a.twin && a.twin.with !== b && a.twin.with.twin?.with === a) a.twin.with.twin = null;
+      a.twin = { with: b, until, pct };
+      this.emit({
+        type: 'statusApplied',
+        tick: this.tick,
+        uid: a.uid,
+        status: 'twin_light',
+        untilTick: until,
+        source: owner.uid,
+      });
+    }
+    this.glint(target, other, 0.6);
+  }
+
+  /** It only stands there: it has the owner's look and part of its health, and no attack, skill or passive. */
+  leaveDecoy(owner: Unit, sec: number, hpPct: number): void {
+    if (!owner.alive) return;
+    if (owner.decoy?.alive) this.die(owner.decoy, null);
+    const cell = this.freeNear(owner.cell);
+    if (!cell) return;
+    const bonus = { pct: { maxHp: hpPct - 100, attackDamage: -100 }, flat: { moveSpeed: -100 } };
+    const d = this.makeUnit(owner.team, { def: owner.def.id, items: [], cell, bonus }, true);
+    d.maker = owner;
+    d.regs = [];
+    d.fadeAt = this.tick + this.sec(sec);
+    d.stunUntil = d.fadeAt + 1;
+    owner.decoy = d;
+    for (const u of this.enemiesOf(owner))
+      if (!this.lifted(u) && cheb(u.cell, d.cell) <= 1)
+        this.apply(d, u, { type: 'taunt', durationSec: sec }, { cause: 'ability', depth: 1 }, 0);
+  }
+
+  /** The Shattered One: its nearest summon breaks and it stands there instead. False when it dies after all. */
+  standIn(u: Unit, killer: Unit | null): boolean {
+    const spec = u.def.passive?.standIn;
+    if (!spec || u.standIns >= spec.times) return false;
+    const s = this.nearestOf(
+      u,
+      this.units.filter((o) => o.alive && !o.dying && o.maker === u),
+    );
+    if (!s) return false;
+    u.standIns += 1;
+    u.hp = Math.max(1, Math.round((this.maxHp(u) * atLevel(spec.hpPct, u.level)) / 100));
+    this.swap(u, s);
+    this.emit({ type: 'unitRevived', tick: this.tick, uid: u.uid, hp: u.hp });
+    this.die(s, killer);
+    return true;
   }
 
   /** The target can't cast for `sec` seconds (spec 0124); a longer silence already on it stays. */
@@ -5698,6 +5887,15 @@ class Battle {
       if (depth < MAX_DEPTH && src.alive)
         this.damage(target, src, (raw * target.mirrorPct) / 100, type, 'reflect', depth + 1);
       this.fire(target, 'onReflect', { cause: 'item', eventSource: src, depth: depth + 1 });
+      const giver = target.mirrorBy.pop();
+      if (giver?.alive)
+        this.fire(giver, 'onGiftReflect', {
+          cause: 'item',
+          eventTarget: target,
+          eventSource: src,
+          eventDamage: raw,
+          depth: depth + 1,
+        });
       return { dealt: 0, dodged: true };
     }
     // Forest cover against ranged attacks (spec 0036), within the usual dodge cap.
@@ -6095,6 +6293,7 @@ class Battle {
       this.emit({ type: 'unitRevived', tick: this.tick, uid: u.uid, hp: u.hp });
       return;
     }
+    if (this.standIn(u, killer)) return;
     u.dying = true;
     u.hp = 0;
     this.fire(u, 'onDeath', { cause: 'item', eventSource: killer, depth: 0 });
@@ -6554,8 +6753,12 @@ class Battle {
     this.emit({ type: 'shield', tick: this.tick, source: src.uid, target: target.uid, amount, total });
   }
 
-  heal(src: Unit, target: Unit, raw: number, taken = false): void {
+  heal(src: Unit, target: Unit, raw: number, taken = false, shared = false): void {
     if (!target.alive) return;
+    // Twin Light (spec 0166): its twin is healed too.
+    const twin = shared || taken ? null : target.twin;
+    if (twin && this.tick < twin.until && twin.with.alive)
+      this.heal(src, twin.with, (raw * twin.pct) / 100, false, true);
     // A curse (spec 0166, the Pale Cutthroat): the healing goes to whoever laid it, once at most.
     const curse = taken ? undefined : target.statuses.find((s) => s.spec?.healsCaster);
     const thief = curse && this.units.find((o) => o.uid === curse.source);

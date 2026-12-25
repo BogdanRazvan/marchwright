@@ -87,7 +87,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 5000,
+    maxHp: 4500,
     armor: 48,
     magicResist: 36,
     moveSpeed: 2.2,
@@ -103,34 +103,19 @@ export default defineCharacter({
       id: 'reflection_perfect_copy',
       name: 'Reflection',
       description:
-        "Copies the strongest enemy's attack damage, attack speed, armor and magic resist for [time:{0.0.durationSec}s] where higher, then hits his target for [dmg:{1.0}].",
+        "Takes the strongest enemy's lead in attack damage, attack speed, armor and magic resist for [time:{0.0.durationSec}s], then hits his target for [dmg:{1.0}].",
       steps: [
         {
-          target: {
-            kind: 'mostStars',
-            team: 'enemies',
-          },
-          effects: [
-            {
-              type: 'mimic',
-              durationSec: 6,
-            },
-          ],
+          target: { kind: 'mostStars', team: 'enemies' },
+          effects: [{ type: 'mimic', durationSec: 5, steals: true }],
         },
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 170 } },
               damageType: 'physical',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 200,
-                },
-              },
             },
           ],
         },
@@ -141,32 +126,27 @@ export default defineCharacter({
       name: 'Mirror Step',
       role: 'Steps out of the glass.',
       description:
-        'When one of his mirrors sends a skill back, he leaps at its caster and strikes it for [dmg:{0.0.1}].',
+        'When his mirror sends a skill back, he leaps at the caster for [dmg:{0.0.1}]. Each cast leaves a glass double for [time:{1.0.0.durationSec}s] that taunts foes by it.',
       triggers: [
         {
           trigger: 'onReflect',
           steps: [
             {
-              target: {
-                kind: 'eventSource',
-              },
+              target: { kind: 'eventSource' },
               effects: [
-                {
-                  type: 'leap',
-                },
+                { type: 'leap' },
                 {
                   type: 'damage',
+                  amount: { pct: { of: 'selfAttackDamage', value: 180 } },
                   damageType: 'physical',
-                  amount: {
-                    pct: {
-                      of: 'selfAttackDamage',
-                      value: 190,
-                    },
-                  },
                 },
               ],
             },
           ],
+        },
+        {
+          trigger: 'onCast',
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'decoy', durationSec: 2.5, hpPct: 12 }] }],
         },
       ],
     },

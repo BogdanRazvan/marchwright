@@ -297,6 +297,8 @@ const recoverCurve = (v: number): number => 1 - (1 - v) ** 2.2;
 const BEAM_COLOR = '#f4ecd4';
 /** The Sundial Keeper's beams (spec 0166). */
 const SUN_COLOR = '#ffd08a';
+/** Light off a mirror and shards of glass (spec 0166). */
+const GLASS_COLOR = '#cfe4f5';
 /** The Sandman's cloud (spec 0166). */
 const SAND_COLOR = '#e6c987';
 /** The Bramble Pact's briars, thorn traps and thickets (spec 0166). */
@@ -545,6 +547,10 @@ const CSS = `
 const STATUS_COLOR: Record<string, string> = {
   mirror: '#cfe4f5',
   mimic: '#9fb8d8',
+  /** A shard of glass in it, a heal shared with its twin, what a copy took from it (spec 0166). */
+  lodged_shard: '#bcd9ee',
+  twin_light: '#e6eef7',
+  copied_out: '#7f93ad',
   silence: '#6a5a8a',
   rewritten: '#a02a24',
   // The Hourglass Monks (spec 0125): the order turned back a few seconds.
@@ -5168,8 +5174,9 @@ export class BattleView3D {
         if (!fx || !u || !o) return;
         const dur = Math.max(0.3, (e.untilTick - e.tick) / this.tps);
         const at = (x: Unit) => () => (u.alive && o.alive && x.group.visible ? this.chest(x) : null);
-        this.sfx.strand(at(u), at(o), 'beam', SUN_COLOR, this.fxSec, { dur, reach: 0.1 });
-        this.fx.ring(o.group.position.clone(), 0.2, 0.7, SUN_COLOR, now, 0.5);
+        const color = e.glass ? GLASS_COLOR : SUN_COLOR;
+        this.sfx.strand(at(u), at(o), 'beam', color, this.fxSec, { dur, reach: e.glass ? 0.06 : 0.1 });
+        this.fx.ring(o.group.position.clone(), 0.2, 0.7, color, now, 0.5);
         return;
       }
       case 'runePlaced': {
