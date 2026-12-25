@@ -1,6 +1,6 @@
 # 0153. Nine act bosses, with rolled skills, phases and rewards
 
-**Date**: 2026-12-24, updated 2026-12-25 (AC-18 reworded, AC-19 added, Offering and the drag rule corrected)
+**Date**: 2026-12-24, updated 2026-12-25 (AC-18 reworded, AC-19 added, Offering and the drag rule corrected, later blows of one action settled)
 **Status**: Accepted
 
 ## Summary
@@ -35,7 +35,9 @@ common item. Floors 1 to 14 of acts 2 and 3 are harder, to make up for both.
   join. Each then repeats on its own timer. Bosses have no mana, no other cast and no passive.
 - **AC-5**: A phase starts once per battle, whatever the damage came from (overtime too). One blow can't skip a
   phase: a blow that would take the boss past a mark not yet reached leaves it exactly at that mark, and the rest
-  of the blow is lost. Healing back over a mark undoes nothing.
+  of the blow is lost. Later blows of the same action (an item's bonus damage, a skill's second hit) land as usual,
+  and can bring it to the next mark. No action can kill the boss before every skill whose mark it reached has joined:
+  until then it keeps at least 1 health. Healing back over a mark undoes nothing, even within the same action.
 - **AC-6**: Stun, sleep, root, silence and a Dreamwalker's wake stun last half as long on a boss
   (`config.battle.bossControlMult`, 0.5). Taunt, slows, damage and existing boss immunities stay as they are.
 - **AC-7**: Phases start, and skill timers run and fire, while a boss is stunned, asleep or rooted. A silenced boss
@@ -118,7 +120,7 @@ Escort: 2 Chūnin, Gokenin, Bhikkhu Monk.
 | Blink Cut | 7s | Leaps to 3 enemies in a row, 140 physical damage each |
 | Smoke Step | 8s | Vanishes for 1.5s and leaps to the farthest enemy |
 | First Draw | 6s | Marks the cell of the enemy with the most stars: 420 physical damage. Moving off it dodges the blow |
-| Still Water | 7s | Blocks the next 3 basic attacks |
+| Still Water | 7s | Blocks the next 3 basic attacks. Using it again tops the blocks up to 3, and never lowers a higher count |
 | Caltrops | 6s | Drops 3 traps near his target. Stepping on one bleeds and roots for 1s |
 
 ### Act 2, The Eastern Road
@@ -131,7 +133,7 @@ Escort: 2 Chūnin, Gokenin, Bhikkhu Monk.
 | Iron Storm | 4s | 290 physical damage to every enemy next to him, pushed back 1 cell |
 | Shogun's Sweep | 7s | 450 physical damage to every enemy next to him, taunted for 2s |
 | Banner Guard | 8s | He and all allies attack 30% faster for 4s |
-| Mirror Stance | 9s | Sends the next enemy skill that would hurt him back at its caster |
+| Mirror Stance | 9s | Sends the next enemy skill that would hurt him back at its caster. He never holds more than one mirror |
 
 **The Pale Empress** (Barrow Host, new). A lich queen who ties your team's fate together.
 Escort: Death Knight, Bone Bishop, Grave Wight, Deadeye.
@@ -191,15 +193,15 @@ Escort: 2 First Spears, 2 Pilum Hurlers.
 
 ### The relics
 
-The numbers are the tuned ones (2026-12-24). All are tier 3 in cost terms. Their card and tooltip say "Relic" where other items show a tier.
+The numbers are the tuned ones (2026-12-24, health retuned 2026-12-25 with spec 0161). All are tier 3 in cost terms. Their card and tooltip say "Relic" where other items show a tier.
 
 | Relic | From | Stats | What it does |
 |---|---|---|---|
-| Cinder Standard | Ashen Marshal | +100 health | First fall under 50% health: 2 Cinder Husks rise beside the holder |
-| Gravebinder's Ring | Hollow King | +30 armor, +350 health, +15 attack damage | First fall under 50% health: drags in the farthest enemy and roots it for 2s |
-| Masterless Edge | Masterless Blade | +35 attack damage, +0.15 attack speed | Every 6s, blocks the next 2 basic attacks on the holder |
-| Duelist's Cord | Iron Shogun | +30 armor, +250 health, +15 attack damage | First fall under 50% health: a 3s duel with the enemy with the most stars, and a shield of 20% of max health |
-| Empress's Locket | Pale Empress | +30 magic resist, +300 health, +15 starting mana | First fall under 50% health: chains 3 random enemies for 4s, sharing 40% |
+| Cinder Standard | Ashen Marshal | +20 health | First fall under 50% health: 2 Cinder Husks rise beside the holder |
+| Gravebinder's Ring | Hollow King | +30 armor, +430 health, +15 attack damage | First fall under 50% health: drags in the farthest enemy and roots it for 2s |
+| Masterless Edge | Masterless Blade | +35 attack damage, +0.15 attack speed | Every 6s, blocks the next 2 basic attacks on the holder. Unused blocks don't pile up: it tops them up to 2 |
+| Duelist's Cord | Iron Shogun | +30 armor, +290 health, +15 attack damage | First fall under 50% health: a 3s duel with the enemy with the most stars, and a shield of 20% of max health |
+| Empress's Locket | Pale Empress | +30 magic resist, +340 health, +15 starting mana | First fall under 50% health: chains 3 random enemies for 4s, sharing 40% |
 | Broken Oath | Fallen Grandmaster | +420 health, +18 armor | At the start of battle, allies next to the holder get a shield of 20% of their max health |
 
 ## Decision
@@ -254,9 +256,20 @@ New or changed effects:
   left to pick, nothing happens. A healer keeps healing. A unit that can't aim that close attacks nobody.
 - `winterPulse` gains `also?: readonly Effect[]`, landing on the same row after the chill.
 
-**When a phase starts**: right after the blow that reached the mark has fully resolved, after any `onLowHealth`
-trigger of the same blow and before the next unit acts. Skills run at proc depth 0. The lost part of the blow
-counts for nothing: not the damage meter, mana, drain or Soul Chains.
+**When a phase starts**: right after the action that reached the mark has fully resolved, with all its blows and any
+`onLowHealth` trigger, and before the next unit acts. If one action reached both marks, both skills join then, in
+order. Skills run at proc depth 0. The lost part of a blow counts for nothing: not the damage meter, mana, drain or
+Soul Chains.
+
+- **One action** is a unit's turn with everything it triggers, or one hit, marked strike, ailment tick or overtime hit
+  that lands.
+- **A joining skill that gets the boss hurt** (a reflected hit, say) finishes first. If he reached his next mark, that
+  skill then joins too, before the next unit acts.
+- **Max health changes** move the marks with it. If his health is then at or under a mark, it counts as reached.
+- **Shields** absorb first. Only the part of a blow that reaches his health is held at the mark.
+- **Instant kills** (an execute, a shatter) never work on a boss.
+- **The last player unit falls in the same action**: the skill still joins, since the winner is decided at the end of
+  the tick.
 
 **The bot's pick**: the unit if it would beat the weakest on the board (as for the siege prize), else the relic,
 given to its strongest tank with a free slot, else to its strongest unit with one.
@@ -279,6 +292,8 @@ given to its strongest tank with a free slot, else to its strongest unit with on
 | Fight setup | the three skills and their order | the same function, a shuffle of the five, stored in the enemy's `BattleUnitSetup.skills` |
 | Fight outside a run (testing area) | the three skills | picked in the editor, else the first three |
 | Phase start | the mark in health | `bossPhasesPct` × the boss's current max health, rounded up |
+| Phase start | which marks count as reached | a count kept on the boss for the battle: it goes up when its health is at or under the next mark, and never down |
+| Any damage to a boss | the least health it can leave | the next mark not yet reached. With none left: 1 while a reached skill has yet to join, else 0. It never heals him |
 | Any skill | damage | flat, as listed. The floor's stat multiplier covers only health and attack damage, as today |
 | Summons | cells and stats | the `summon` effect's rules: free cells nearest the owner, the summon's own stats, not the boss's bonus |
 | Cinder Husk | stats | 700 health, 45 attack damage, 0.7 attack speed, 2 move speed, range 1, 15 armor, 15 magic resist, no skill. It counts for no faction and gets no trait bonus, on either side |
@@ -300,7 +315,8 @@ given to its strongest tank with a free slot, else to its strongest unit with on
 
 **Key invariants**:
 - `src/core` stays deterministic. A replay needs only the battle input.
-- A boss's health never drops below a mark that has not started, from any source of damage.
+- One blow never takes a boss past a mark it had not reached, from any source of damage.
+- A boss never dies while a skill whose mark it reached has yet to join.
 - `itemPool` never returns a relic. This is the one gate for shops, chests, events, auctions, the pit and enemies.
 - `bossIds` (used for every boss immunity) holds all nine bosses, in any act.
 - The content check fails unless every act has three bosses, every boss has five skills with different ids, acts 1
@@ -315,6 +331,8 @@ phase like `siegePrize`, and that a boss's saved skills are three of its five.
 **Critical test scenarios**:
 - 3000 seeds give each boss about a third of the time, and each skill in about 3 of 5 fights; **AC-1**, **AC-3**.
 - A blow for 90% of a boss's health leaves it at 66% with two skills live; **AC-5**.
+- One action with a blow to the mark and a small second one: the second lands. With three huge blows, the boss is left
+  at 1 health and both skills join. A heal in the same action doesn't stop the skill from joining; **AC-5**.
 - A stunned boss crosses a mark: the skill joins and is used at once. A silenced one waits only for repeats; **AC-7**.
 - A 2 second stun lasts 1 second on a boss and 2 on others; the same for sleep, root and silence; **AC-6**.
 - One test per skill, including a full board for summons and no free cell for drags; **AC-8**.
@@ -368,7 +386,8 @@ three bosses that already have art. The six new bosses then land one at a time.
 - Some rolls are harder than others. AC-17 limits this but can't remove it.
 - Hidden skills plus a loss that ends the run can feel unfair.
 - A lot of content: six new bosses with their own sprites, 45 skills, six relics with icons and one summon.
-- Damage past a mark is lost, so teams built on one huge blow are a little weaker against bosses.
+- The part of a blow past a mark is lost, so teams built on one huge blow are a little weaker against bosses than
+  teams that hit many times.
 
 **Neutral**:
 - `ActDef.boss` becomes `bosses` and `economy.bossGold` becomes a list, so every use of them changes.

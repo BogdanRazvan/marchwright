@@ -57,6 +57,11 @@ The choices below were left to this spec:
   the skill lists.
 - **Health holds at the mark.** Strong teams land blows big enough to cross both marks at once, which would delete
   the fight.
+- **Later blows of the same action land** (settled 2026-12-25). At first every blow after the one that reached a mark was
+  lost until the action ended, so an item's bonus damage did nothing twice a fight. Letting them all land freely was the
+  other end: a long combo could kill the boss before his last skill joined. So they land, but he keeps 1 health until
+  the skills he reached have joined. Runner up: cut the whole action, which is simpler but punishes teams that hit
+  many times. The bot's win rates barely moved: 70.1, 62.3 and 52.0%, from 70.0, 62.2 and 52.2%.
 - **Any three skills may meet.** No banned pairs for now. AC-17 catches a skill that is far too strong or weak.
   Runner up: sort skills into openers and finishers, if a skill proves unfair in one place.
 - **Boss and skills come from the seed, not from new saved state.** Older saves then keep working.
