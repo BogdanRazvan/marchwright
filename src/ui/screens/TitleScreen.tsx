@@ -8,7 +8,7 @@ import { roadPath } from '../mapRoads';
 import { drawScenery } from '../mapScenery';
 import { placeAt, sceneryInput, W0, H0 } from '../mapLand';
 import { MapRoad, PaperPlace } from './MapScreen';
-import { desktopWindow, onDesktop } from '../../platform/desktop';
+import { desktopWindow, onDesktop, showsTesting } from '../../platform/desktop';
 import '../scenery.css';
 import { useWindowFrame } from '../Stage';
 import { useGame } from '../store';
@@ -319,17 +319,19 @@ export function TitleScreen() {
           glyph="book"
           onClick={() => setOverlay('library')}
         />
-        <MenuPlace
-          id="t-testing"
-          name="Testing area"
-          color="#6fb36a"
-          glyph="scales"
-          onClick={() => {
-            // Opening the testing area starts on Places; coming back from a practice fight keeps Fights.
-            useGame.setState({ testingTab: 'places' });
-            setOverlay('testing');
-          }}
-        />
+        {showsTesting() && (
+          <MenuPlace
+            id="t-testing"
+            name="Testing area"
+            color="#6fb36a"
+            glyph="scales"
+            onClick={() => {
+              // Opening the testing area starts on Places; coming back from a practice fight keeps Fights.
+              useGame.setState({ testingTab: 'places' });
+              setOverlay('testing');
+            }}
+          />
+        )}
         <MenuPlace
           id="t-history"
           name="Run history"

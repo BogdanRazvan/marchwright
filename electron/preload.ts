@@ -11,8 +11,10 @@ const CHANNELS: DesktopChannels = {
   presence: 'desktop:presence',
   boardSubmit: 'desktop:board.submit',
   boardRead: 'desktop:board.read',
+  report: 'desktop:report',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
+  log: 'desktop:log',
 };
 
 const bridge: DesktopBridge = {
@@ -23,7 +25,9 @@ const bridge: DesktopBridge = {
   presence: (now) => ipcRenderer.invoke(CHANNELS.presence, now) as Promise<void>,
   boardSubmit: (table, score) => ipcRenderer.invoke(CHANNELS.boardSubmit, table, score) as Promise<Submitted>,
   boardRead: (table) => ipcRenderer.invoke(CHANNELS.boardRead, table) as Promise<BoardRows | 'offline'>,
+  report: () => ipcRenderer.invoke(CHANNELS.report) as Promise<void>,
   window: (command) => ipcRenderer.invoke(CHANNELS.window, command) as Promise<void>,
+  log: (text) => ipcRenderer.invoke(CHANNELS.log, text) as Promise<void>,
   onWindowChanged: (fn) => {
     const on = (_e: IpcRendererEvent, mode: WindowMode): void => fn(mode);
     ipcRenderer.on(CHANNELS.windowChanged, on);

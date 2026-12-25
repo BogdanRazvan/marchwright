@@ -5861,3 +5861,11 @@ Lord got 120 health.
 - **It is kept first, then sent.** A score that can't be sent waits for the next start with Steam. Steam is asked for your row before anything is sent, so deleting
   the local file gives no second chance. An update during the first try, or a run that can't be opened, leaves the day unranked.
 - **The daily panel shows the top 10, you and your friends**, or says that Steam isn't connected. The copied result names the version.
+
+## Change: log, report button and hidden testing area (spec 0165 task 11, 2026-12-26)
+
+- **Errors go to `logs/main.log`**, from the shell and from the page: 1 MB a file, three files kept. The home folder reads `~` and a Steam ID `<id>`. An
+  error that repeats in the page is written once a visit.
+- **Settings has "Report a problem"** on the desktop: it opens the log's folder and copies the version, system and graphics card. Nothing is sent. Electron gives
+  the card by its number, not always its name.
+- **The testing area is hidden in a built game**, in the browser too. The desktop game shows it with `--testing`.

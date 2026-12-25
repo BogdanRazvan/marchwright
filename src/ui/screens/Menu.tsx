@@ -19,7 +19,7 @@ import {
 import { ASPECTS, frameIn, resolutionSize, type Resolution } from '../../render3d/graphics';
 import { DEFAULT_SETTINGS, setSettings, useSettings } from '../settings';
 import { useWindowFrame } from '../Stage';
-import { desktopWindow, onDesktop } from '../../platform/desktop';
+import { desktopWindow, onDesktop, reportProblem, showsTesting } from '../../platform/desktop';
 import { setFullscreen, useFullscreen } from '../fullscreen';
 import { useGame } from '../store';
 
@@ -135,7 +135,7 @@ function Volume({ value, onChange, label }: { value: number; onChange: (v: numbe
 
 /** The settings screen: sound, battle and display. */
 export function SettingsScreen() {
-  const { run, setOverlay } = useGame();
+  const { run, setOverlay, showToast } = useGame();
   const s = useSettings();
   const a = useAudioSettings();
   const full = useFullscreen();
@@ -318,6 +318,31 @@ export function SettingsScreen() {
 
         <Shortcuts />
 
+        {onDesktop() && (
+          <>
+            <h3 className="set-section">Help</h3>
+            <Row
+              label="Something went wrong?"
+              hint="Opens the folder with the error log and copies your game version, system and graphics card. Nothing is sent"
+            >
+              <button
+                className="btn"
+                onClick={() =>
+                  void reportProblem().then((opened) =>
+                    showToast(
+                      opened
+                        ? 'Copied your game version, system and graphics card.'
+                        : 'Could not open the log folder.',
+                    ),
+                  )
+                }
+              >
+                Report a problem
+              </button>
+            </Row>
+          </>
+        )}
+
         <footer className="set-foot">
           <button className="btn" onClick={() => setSettings(DEFAULT_SETTINGS)}>
             Reset battle, display and graphics
@@ -402,7 +427,7 @@ function Shortcuts() {
       <p className="dim small set-keys-note" role="status">
         {note ?? 'Click a key, then press the new one. Esc always goes back.'}
       </p>
-      {KEY_GROUPS.map((g) => (
+      {KEY_GROUPS.filter((g) => g !== 'Testing area' || showsTesting()).map((g) => (
         <div key={g} className="set-keys">
           <h4 className="set-keys-group">{g}</h4>
           {KEY_ACTIONS.filter((a) => a.group === g).map((a) => (

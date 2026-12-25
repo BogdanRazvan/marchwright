@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -17,6 +18,7 @@ import {
   protocol,
   screen,
   session,
+  shell,
   type IpcMainInvokeEvent,
 } from 'electron';
 import {
@@ -31,6 +33,7 @@ import { ACHIEVEMENTS, pageMayWrite } from '../src/platform/files';
 import { openAccount } from './account';
 import { keepAchievements, type Achievements } from './achievements';
 import { codeOf, SaveFiles } from './files';
+import { logConsole, openLog, reportText, type Log } from './log';
 import { fileFor, PAGE, POLICY, SCHEME } from './page';
 import { statusOf } from './presence';
 import { smokeTest } from './smoke';
@@ -53,8 +56,10 @@ const CHANNELS: DesktopChannels = {
   presence: 'desktop:presence',
   boardSubmit: 'desktop:board.submit',
   boardRead: 'desktop:board.read',
+  report: 'desktop:report',
   window: 'desktop:window',
   windowChanged: 'desktop:windowChanged',
+  log: 'desktop:log',
 };
 
 /** `npm run desktop` shows the dev server instead of the built files. A packaged game never does. */
@@ -70,6 +75,12 @@ declare const __STEAM_APP_ID__: number;
 // Runs from the repo keep their own folder (and so their own lock), apart from an installed game's saves.
 if (smoke) app.setPath('userData', mkdtempSync(join(tmpdir(), 'marchwright-smoke-')));
 else if (!app.isPackaged) app.setPath('userData', `${app.getPath('userData')}-dev`);
+
+const log = openLog(join(app.getPath('userData'), 'logs'));
+logConsole(log);
+// Only listens: Electron still shows its own dialog.
+process.on('uncaughtExceptionMonitor', (e) => log.write(`main error: ${e.stack ?? e.message}`));
+process.on('unhandledRejection', (e) => console.error('main rejection:', e));
 
 protocol.registerSchemesAsPrivileged([
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -219,6 +230,17 @@ function fromGame(e: IpcMainInvokeEvent): boolean {
   );
 }
 
+/** "Report a problem": what we need to know goes on the clipboard, and the log's folder opens. Nothing is sent. */
+async function report({ dir }: Log): Promise<void> {
+  const gpu = await app.getGPUInfo('basic').catch(() => null);
+  await clipboard.writeText(reportText(app.getVersion(), gpu));
+  mkdirSync(dir, { recursive: true });
+  const failed = await shell.openPath(dir);
+  if (failed === '') return;
+  console.error(`could not open the log folder: ${failed}`);
+  throw new Error('not opened');
+}
+
 function answerPage(
   files: SaveFiles,
   achievements: Achievements,
@@ -231,6 +253,7 @@ function answerPage(
       version: app.getVersion(),
       platform: process.platform,
       steam: steam !== null,
+      testing: process.argv.includes('--testing'),
       windowMode: win.isFullScreen() ? 'fullscreen' : 'windowed',
       files: files.all(),
       leftRun,
@@ -288,6 +311,14 @@ function answerPage(
     }
     return steam ? steam.board.read(table).catch(offline) : 'offline';
   });
+  ipcMain.handle(CHANNELS.report, async (e) => {
+    if (!fromGame(e)) throw new Error('refused');
+    await report(log);
+  });
+  ipcMain.handle(CHANNELS.log, (e, text: unknown) => {
+    if (!fromGame(e) || typeof text !== 'string') throw new Error('refused');
+    log.write(text);
+  });
   ipcMain.handle(CHANNELS.window, (e, command: unknown) => {
     if (!fromGame(e) || !win) throw new Error('refused');
     if (command === 'quit') win.close();
@@ -310,8 +341,10 @@ async function start(steam: Steam | null): Promise<void> {
   // Once more here, for a window that went without asking.
   app.on('window-all-closed', () => void beforeClosing(files.flush()).then(() => app.quit()));
   win = openWindow();
+  win.webContents.on('render-process-gone', (_e, gone) => console.error(`the page is gone: ${gone.reason}`));
   let reloaded = false;
   app.on('child-process-gone', (_e, gone) => {
+    if (gone.reason !== 'clean-exit') console.error(`the ${gone.type} process is gone: ${gone.reason}`);
     if (gone.type !== 'GPU' || gone.reason === 'clean-exit' || reloaded) return;
     reloaded = true;
     win?.webContents.reload();
@@ -348,7 +381,7 @@ async function launch(): Promise<void> {
 
 launch().catch((e: unknown) => {
   const why = e instanceof Error ? e.message : String(e);
-  if (smoke) console.error(`smoke test failed: ${why}`);
-  else dialog.showErrorBox('Marchwright could not start', why);
+  console.error(smoke ? 'smoke test failed:' : 'could not start:', e);
+  if (!smoke) dialog.showErrorBox('Marchwright could not start', why);
   app.exit(1);
 });

@@ -5,6 +5,7 @@
 import type { BoardRows, Submitted } from './board';
 import { createDesktopPlatform } from './electron';
 import { setPlatform } from './index';
+import { watchErrors } from './pageErrors';
 import type { Presence } from './Platform';
 
 export const WINDOW_MODES = ['fullscreen', 'windowed'] as const;
@@ -16,6 +17,8 @@ export interface DesktopBoot {
   readonly platform: string;
   /** Connected to Steam. Without it the game plays the same, with the saves on this computer. */
   readonly steam: boolean;
+  /** Started with `--testing`, which brings the testing area back. */
+  readonly testing: boolean;
   readonly windowMode: WindowMode;
   /** The saves, by file name. */
   readonly files: Readonly<Record<string, string>>;
@@ -36,6 +39,10 @@ export interface DesktopBridge {
   /** Sends a daily score, unless Steam already has one of yours in that table. */
   boardSubmit(table: string, score: number): Promise<Submitted>;
   boardRead(table: string): Promise<BoardRows | 'offline'>;
+  /** Puts an error in the log. */
+  log(text: string): Promise<void>;
+  /** Opens the log's folder and copies the version, system and graphics card. Fails when the folder didn't open. */
+  report(): Promise<void>;
   window(command: WindowCommand): Promise<void>;
   /** Called after every change of mode, also from F11. Returns how to stop listening. */
   onWindowChanged(fn: (mode: WindowMode) => void): () => void;
@@ -50,8 +57,10 @@ export interface DesktopChannels {
   readonly presence: 'desktop:presence';
   readonly boardSubmit: 'desktop:board.submit';
   readonly boardRead: 'desktop:board.read';
+  readonly report: 'desktop:report';
   readonly window: 'desktop:window';
   readonly windowChanged: 'desktop:windowChanged';
+  readonly log: 'desktop:log';
 }
 
 declare global {
@@ -62,6 +71,7 @@ declare global {
 
 let mode: WindowMode = 'windowed';
 let leftRun = false;
+let testing = false;
 const listeners = new Set<() => void>();
 
 /** Whether the game runs in the desktop shell. */
@@ -73,6 +83,8 @@ export function onDesktop(): boolean {
 export async function bootDesktop(): Promise<void> {
   const bridge = window.desktop;
   if (!bridge) return;
+  // First, so that nothing that goes wrong from here on is missed.
+  watchErrors(window, (text) => void bridge.log(text).catch(() => undefined));
   bridge.onWindowChanged((m) => {
     mode = m;
     for (const fn of listeners) fn();
@@ -80,6 +92,7 @@ export async function bootDesktop(): Promise<void> {
   const boot = await bridge.boot();
   mode = boot.windowMode;
   leftRun = boot.leftRun;
+  testing = boot.testing;
   setPlatform(createDesktopPlatform(bridge, boot, () => trouble()));
 }
 
@@ -95,6 +108,21 @@ export function takeLeftRun(): boolean {
   const had = leftRun;
   leftRun = false;
   return had;
+}
+
+/** Whether the title offers the testing area: in development, or when the desktop game was started with `--testing`. */
+export function showsTesting(): boolean {
+  return import.meta.env.DEV || testing;
+}
+
+/** False when the log's folder didn't open. */
+export async function reportProblem(): Promise<boolean> {
+  try {
+    await window.desktop?.report();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function desktopWindowMode(): WindowMode {

@@ -90,6 +90,9 @@ tests/
 - **Steam.** Only `electron/steam.ts` talks to it, and the game plays the same without it (`--no-steam` skips it). It needs Valve's
   own file, which is not in the repo: copy `redistributable_bin` from the Steamworks SDK into `vendor/steam/`. Builds use Valve's test
   app (480) unless `STEAM_APP_ID` is set, and only a build with our own ID relaunches through Steam.
+- **Log.** The desktop game writes errors, the page's too, to `logs/main.log` in its data folder (`electron/log.ts`), without the home folder or
+  Steam IDs. Settings has a "Report a problem" button that opens that folder and copies the version, system and graphics card. Nothing is sent.
+- **Testing area.** Only the dev server shows it. The desktop game does when it is started with `--testing`.
 - **Friend status.** `src/ui/presence.ts` says what is played and `electron/presence.ts` turns it into Steam's keys. The texts are in
   `steam/presence.vdf`, which is uploaded to Steamworks by hand: after adding or renaming a warlord, change it and upload it again.
 
