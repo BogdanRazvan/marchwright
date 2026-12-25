@@ -250,7 +250,7 @@ export function App() {
   usePrewarmArenas();
   useSound();
   useEffect(() => {
-    void init();
+    init();
   }, [init]);
 
   return (

@@ -1,56 +1,70 @@
-import type { Platform } from './Platform';
+import { STORED, type Platform, type Store, type StoreName } from './Platform';
 
-const PREFIX = 'marchwright:';
+/** Where each name lives in localStorage. These are the keys from before the store, so nothing kept is lost. */
+const KEYS: Readonly<Record<StoreName, string>> = {
+  run: 'marchwright:save:run',
+  daily: 'marchwright:save:daily',
+  trial: 'marchwright:save:trial',
+  'daily-scores': 'marchwright:save:daily-scores',
+  history: 'marchwright:history',
+  achievements: 'marchwright:achievements',
+  settings: 'marchwright:settings',
+  keys: 'marchwright:keys',
+  audio: 'marchwright:audio',
+  graphics: 'marchwright:graphics',
+  testing: 'marchwright.testing',
+};
 
-/** Browser implementation: localStorage saves, achievements logged and remembered locally. */
-export function createBrowserPlatform(storage: Storage | null = safeStorage()): Platform {
-  const mem = new Map<string, string>();
-  const get = (k: string): string | null => {
-    try {
-      return storage ? storage.getItem(PREFIX + k) : (mem.get(k) ?? null);
-    } catch {
-      return mem.get(k) ?? null;
-    }
+/** localStorage, with memory for what it refuses (blocked or full). */
+function browserStore(): Store {
+  const mem = new Map<StoreName, string>();
+  const store: Store = {
+    get(name) {
+      const held = mem.get(name);
+      if (held !== undefined) return held;
+      try {
+        return localStorage.getItem(KEYS[name]);
+      } catch {
+        return null;
+      }
+    },
+    set(name, text) {
+      try {
+        localStorage.setItem(KEYS[name], text);
+        mem.delete(name);
+        return true;
+      } catch {
+        mem.set(name, text);
+        return false;
+      }
+    },
+    remove(name) {
+      mem.delete(name);
+      try {
+        localStorage.removeItem(KEYS[name]);
+      } catch {
+        // Blocked storage holds nothing to remove.
+      }
+    },
+    list: () => STORED.filter((name) => store.get(name) !== null),
   };
-  const set = (k: string, v: string): void => {
-    try {
-      if (storage) storage.setItem(PREFIX + k, v);
-      else mem.set(k, v);
-    } catch {
-      mem.set(k, v);
-    }
-  };
-  const del = (k: string): void => {
-    try {
-      storage?.removeItem(PREFIX + k);
-    } catch {
-      /* ignore */
-    }
-    mem.delete(k);
-  };
+  return store;
+}
+
+/** Browser implementation: localStorage saves, achievements remembered locally. */
+export function createBrowserPlatform(): Platform {
+  const store = browserStore();
   return {
     id: 'browser',
-    saves: {
-      load: (slot) => Promise.resolve(get(`save:${slot}`)),
-      save: (slot, data) => Promise.resolve(set(`save:${slot}`, data)),
-      remove: (slot) => Promise.resolve(del(`save:${slot}`)),
-    },
+    store,
     achievements: {
       unlock: (id) => {
-        const raw = get('achievements');
+        const raw = store.get('achievements');
         const list = raw ? (JSON.parse(raw) as string[]) : [];
-        if (!list.includes(id)) set('achievements', JSON.stringify([...list, id]));
+        if (!list.includes(id)) store.set('achievements', JSON.stringify([...list, id]));
         return Promise.resolve();
       },
     },
     now: () => Date.now(),
   };
-}
-
-function safeStorage(): Storage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
 }

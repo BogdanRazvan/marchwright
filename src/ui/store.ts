@@ -25,14 +25,8 @@ import { spoilsText } from './spoils';
 import { createGameCtx } from '../content';
 import { getPlatform } from '../platform';
 
-const SAVE_SLOT = 'run';
-/** The trials open to you (spec 0162), apart from the run so a new one never touches it. */
-const TRIAL_SLOT = 'trial';
-/** The daily run (spec 0164) is saved apart, so it never replaces your own run, and so are its scores. */
-const DAILY_SLOT = 'daily';
-const SCORES_SLOT = 'daily-scores';
-
-const slotOf = (run: RunState): string => (run.daily === undefined ? SAVE_SLOT : DAILY_SLOT);
+/** The daily run (spec 0164) is saved apart, so it never replaces your own run. */
+const slotOf = (run: RunState): 'run' | 'daily' => (run.daily === undefined ? 'run' : 'daily');
 
 export type Overlay =
   | 'warband'
@@ -86,7 +80,7 @@ interface GameStore {
   readonly practiceFight: boolean;
   /** The testing area's tab when it opens: places after a practice run, else fights. */
   readonly testingTab: 'fights' | 'places' | 'looks';
-  readonly init: () => Promise<void>;
+  readonly init: () => void;
   /** At `trial`, else the one chosen. */
   readonly startNew: (seed?: number, trial?: number) => void;
   /** A run about to begin (spec 0163), waiting for its warlord. */
@@ -98,13 +92,13 @@ interface GameStore {
   /** The daily that just ended beat your best of that day. */
   readonly dailyBest: boolean;
   readonly startDaily: (day: string) => void;
-  readonly continueDaily: () => Promise<void>;
+  readonly continueDaily: () => void;
   /** Play a run from the testing area (spec 0089) without touching the saved run or the history. */
   readonly startPractice: (run: RunState, node?: NodeId, fight?: boolean) => void;
-  readonly continueRun: () => Promise<void>;
+  readonly continueRun: () => void;
   readonly toTitle: () => void;
   /** Delete the saved run and go back to the title (spec 0042). */
-  readonly abandonRun: () => Promise<void>;
+  readonly abandonRun: () => void;
   readonly dispatch: (action: PlayerAction) => boolean;
   readonly setOverlay: (o: Overlay) => void;
   readonly select: (s: Selection) => void;
@@ -133,17 +127,17 @@ const playing = (run: RunState | null): Pick<GameStore, 'run' | 'ctx'> => ({
 });
 
 function saveTrial(p: TrialProgress): void {
-  void getPlatform().saves.save(TRIAL_SLOT, JSON.stringify(p));
+  getPlatform().store.set('trial', JSON.stringify(p));
 }
 
 function saveScores(s: DailyScores): void {
-  void getPlatform().saves.save(SCORES_SLOT, JSON.stringify(s));
+  getPlatform().store.set('daily-scores', JSON.stringify(s));
 }
 
 function persist(run: RunState): void {
   const platform = getPlatform();
-  if (run.phase.kind === 'ended') void platform.saves.remove(slotOf(run));
-  else void platform.saves.save(slotOf(run), serializeSave(run, platform.now()));
+  if (run.phase.kind === 'ended') platform.store.remove(slotOf(run));
+  else platform.store.set(slotOf(run), serializeSave(run, platform.now()));
 }
 
 /** The title notice for a save that couldn't be loaded; an older version's save gets its own words. */
@@ -186,21 +180,21 @@ export const useGame = create<GameStore>((set, get) => ({
   practiceFight: false,
   testingTab: 'places',
 
-  async init() {
+  init() {
     const wonBefore = listRuns().some((r) => r.outcome === 'victory');
-    const progress = await getPlatform().saves.load(TRIAL_SLOT);
+    const progress = getPlatform().store.get('trial');
     set({ trial: readProgress(progress, maxTrial(ctx), wonBefore) });
-    const daily = loadSave(ctx, await getPlatform().saves.load(DAILY_SLOT));
+    const daily = loadSave(ctx, getPlatform().store.get('daily'));
     set({
-      dailyScores: readScores(await getPlatform().saves.load(SCORES_SLOT)),
+      dailyScores: readScores(getPlatform().store.get('daily-scores')),
       dailySave: daily.ok ? (daily.run.daily ?? null) : null,
     });
-    const raw = await getPlatform().saves.load(SAVE_SLOT);
+    const raw = getPlatform().store.get('run');
     if (!raw) return set({ hasSave: false });
     const r = loadSave(ctx, raw);
     if (r.ok) set({ hasSave: true });
     else {
-      await getPlatform().saves.remove(SAVE_SLOT);
+      getPlatform().store.remove('run');
       set({ hasSave: false, notice: dropNotice(r.reason, 'and was discarded.') });
     }
   },
@@ -240,11 +234,11 @@ export const useGame = create<GameStore>((set, get) => ({
     set({ ...OPENED, ...playing(run), dailyScores, dailySave: day });
   },
 
-  async continueDaily() {
-    const r = loadSave(ctx, await getPlatform().saves.load(DAILY_SLOT));
+  continueDaily() {
+    const r = loadSave(ctx, getPlatform().store.get('daily'));
     if (r.ok) set({ ...OPENED, ...playing(r.run) });
     else {
-      await getPlatform().saves.remove(DAILY_SLOT);
+      getPlatform().store.remove('daily');
       set({ dailySave: null, notice: dropNotice(r.reason, 'and was discarded.') });
     }
   },
@@ -262,8 +256,8 @@ export const useGame = create<GameStore>((set, get) => ({
     });
   },
 
-  async continueRun() {
-    const raw = await getPlatform().saves.load(SAVE_SLOT);
+  continueRun() {
+    const raw = getPlatform().store.get('run');
     const r = loadSave(ctx, raw);
     if (r.ok)
       set({
@@ -276,7 +270,7 @@ export const useGame = create<GameStore>((set, get) => ({
         practiceFight: false,
       });
     else {
-      await getPlatform().saves.remove(SAVE_SLOT);
+      getPlatform().store.remove('run');
       set({ hasSave: false, notice: dropNotice(r.reason, 'Starting fresh.') });
       get().startNew();
     }
@@ -293,10 +287,10 @@ export const useGame = create<GameStore>((set, get) => ({
       practiceNode: null,
       practiceFight: false,
     });
-    void get().init();
+    get().init();
   },
 
-  async abandonRun() {
+  abandonRun() {
     const run = get().run;
     // A practice run (spec 0089) leaves the saved run and the history alone.
     if (get().practice) {
@@ -313,7 +307,7 @@ export const useGame = create<GameStore>((set, get) => ({
     }
     if (run) {
       recordAbandon(run, Date.now());
-      await getPlatform().saves.remove(slotOf(run));
+      getPlatform().store.remove(slotOf(run));
       // A daily given up counts for what it reached (spec 0164).
       if (run.daily !== undefined) {
         const dailyScores = endTry(get().dailyScores, run.daily, dailyScore(ctx, run).total);

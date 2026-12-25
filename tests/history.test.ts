@@ -1,19 +1,14 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newRun } from '../src/core/run/run';
 import type { RunState } from '../src/core/run/types';
 import { botStep, type BotLog } from '../src/tools/bot';
 import { createGameCtx } from '../src/content';
 import { listRuns, recordStep, startRecord } from '../src/ui/history';
+import { fakeStorage } from './helpers';
 
 /** Spec 0043: a played run lands in the history, every fight with its full input. */
-const store = new Map<string, string>();
 beforeEach(() => {
-  store.clear();
-  (globalThis as { localStorage?: unknown }).localStorage = {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, v),
-    removeItem: (k: string) => void store.delete(k),
-  };
+  vi.stubGlobal('localStorage', fakeStorage());
 });
 
 describe('run history', () => {

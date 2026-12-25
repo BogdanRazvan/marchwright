@@ -57,7 +57,7 @@ src/
   content/   typed data: units, abilities, traits, items, recipes, events, acts/act1, config
   render3d/  Three.js battlefield and UI figures: plays back battle events, never decides outcomes
   ui/        React screens and components, Zustand store, theme.ts (the one palette)
-  platform/  Platform interface + browser implementation (localStorage saves)
+  platform/  Platform interface (the store all saves and settings go through) + browser implementation
   assets/    SVGs keyed by content ID + manifest.ts (placeholder fallback)
   tools/     sim CLI, balance bot, battle CLI, asset generator
 tests/

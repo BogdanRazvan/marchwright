@@ -5543,3 +5543,12 @@ Drillmaster 44% (one slot and 2 gold less), the Herald 1% (1 more for factions w
   about 330 MB on Linux and 370 MB on Windows, most of it Electron.
 - Each package has a `licences` folder: the art credits (`electron/credits.txt`), the models' files and every bundled library and font.
 - Started with `--smoke`, the game opens its title in a hidden window, writes a save, and exits with 0 or 1.
+
+## Change: one store for everything kept (spec 0165 task 4, 2026-12-25)
+
+- **Saves, history, settings, keys and sound** all go through `getPlatform().store` (`get`, `set`, `remove`, `list`, by the names
+  in `STORED`). The browser still keeps them in `localStorage` under the same keys, so nobody loses a run. Lint stops new direct use in
+  `src/ui`, `src/audio` and `src/render3d`; the testing area's match files are the one exception.
+- **Graphics settings are kept apart** from the gameplay ones (`graphics` and `settings`), as they belong to the machine. An old single entry is
+  split once, on load.
+- **History** is one entry with the runs and which one is being played. The old list still loads.

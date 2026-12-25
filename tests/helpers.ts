@@ -130,3 +130,20 @@ export function uidOf(r: BattleResult, def: string, team: 'player' | 'enemy' = '
   if (!e) throw new Error(`no ${team} ${def}`);
   return e.uid;
 }
+
+/** A `localStorage` in memory; it refuses texts longer than `room`. */
+export function fakeStorage(kept = new Map<string, string>(), room = Infinity): Storage {
+  return {
+    get length() {
+      return kept.size;
+    },
+    key: (i) => [...kept.keys()][i] ?? null,
+    getItem: (k) => kept.get(k) ?? null,
+    setItem: (k, v) => {
+      if (v.length > room) throw new Error('full');
+      kept.set(k, v);
+    },
+    removeItem: (k) => void kept.delete(k),
+    clear: () => kept.clear(),
+  };
+}

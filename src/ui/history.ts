@@ -1,9 +1,10 @@
 /**
- * Run history (spec 0043): every run's fights, kept in this browser so a lost run can be looked at
+ * Run history (spec 0043): every run's fights, kept in the platform's store so a lost run can be looked at
  * afterwards. Each battle keeps its full input (both lineups, the dice, the ground), so it replays
  * exactly; `npm run history -- <file>` reads an exported run. The last `KEEP` runs stay.
  */
 import { eventChoices } from '../core';
+import { getPlatform } from '../platform';
 import type { BattleInput, BattleReward, GameCtx, ItemId, NodeType, RunState, UnitId } from '../core';
 
 export interface HistoryUnit {
@@ -82,48 +83,31 @@ export interface HistoryFile {
   readonly run: HistoryRun;
 }
 
-const KEY = 'marchwright:history';
-const ACTIVE = 'marchwright:history:active';
 /** Runs kept (each battle is a few KB). */
 const KEEP = 12;
 
-function load(): HistoryRun[] {
+/** What is kept: the runs, newest first, and the one being played. */
+interface Kept {
+  runs: HistoryRun[];
+  active: string | null;
+}
+
+function load(): Kept {
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as HistoryRun[]) : [];
+    const v = JSON.parse(getPlatform().store.get('history') ?? 'null') as HistoryRun[] | Partial<Kept> | null;
+    // Before spec 0165 the runs were kept alone.
+    if (Array.isArray(v)) return { runs: v, active: null };
+    return { runs: Array.isArray(v?.runs) ? v.runs : [], active: v?.active ?? null };
   } catch {
-    return [];
+    return { runs: [], active: null };
   }
 }
 
-function save(runs: HistoryRun[]): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(runs.slice(0, KEEP)));
-  } catch {
-    // Storage full or blocked: drop the oldest half and try once more, else give up quietly.
-    try {
-      localStorage.setItem(KEY, JSON.stringify(runs.slice(0, Math.max(1, Math.floor(KEEP / 2)))));
-    } catch {
-      // The game plays on without a history.
-    }
-  }
-}
-
-function activeId(): string | null {
-  try {
-    return localStorage.getItem(ACTIVE);
-  } catch {
-    return null;
-  }
-}
-
-function setActive(id: string | null): void {
-  try {
-    if (id) localStorage.setItem(ACTIVE, id);
-    else localStorage.removeItem(ACTIVE);
-  } catch {
-    // ignore
-  }
+function save({ runs, active }: Kept): void {
+  const { store } = getPlatform();
+  const first = (n: number): string => JSON.stringify({ active, runs: runs.slice(0, n) } satisfies Kept);
+  // Storage full: drop the oldest half and try once more, else the game plays on without them.
+  if (!store.set('history', first(KEEP))) store.set('history', first(Math.floor(KEEP / 2)));
 }
 
 export function warbandOf(run: RunState): HistoryUnit[] {
@@ -136,12 +120,11 @@ export function warbandOf(run: RunState): HistoryUnit[] {
 
 /** Newest first. */
 export function listRuns(): HistoryRun[] {
-  return load();
+  return load().runs;
 }
 
 export function clearHistory(): void {
-  save([]);
-  setActive(null);
+  save({ runs: [], active: null });
 }
 
 /** A new run begins. */
@@ -160,20 +143,18 @@ export function startRecord(run: RunState, now: number): void {
     finalWarband: null,
     version: run.version,
   };
-  save([rec, ...load()]);
-  setActive(rec.id);
+  save({ runs: [rec, ...load().runs], active: rec.id });
 }
 
 /** The record of the run being played: the active one when its seed matches, else a new partial one. */
-function current(runs: HistoryRun[], run: RunState, now: number): HistoryRun {
-  const id = activeId();
-  const mine = runs.filter(
+function current(kept: Kept, run: RunState, now: number): HistoryRun {
+  const mine = kept.runs.filter(
     (r) => r.seed === run.seed && r.daily === run.daily && r.outcome === null && r.version === run.version,
   );
   // A daily and a normal run can both be under way (spec 0164): the other's record is then the newest that fits.
-  const found = mine.find((r) => r.id === id) ?? mine[0];
+  const found = mine.find((r) => r.id === kept.active) ?? mine[0];
   if (found) {
-    if (found.id !== id) setActive(found.id);
+    kept.active = found.id;
     return found;
   }
   const rec: HistoryRun = {
@@ -190,8 +171,8 @@ function current(runs: HistoryRun[], run: RunState, now: number): HistoryRun {
     finalWarband: null,
     version: run.version,
   };
-  runs.unshift(rec);
-  setActive(rec.id);
+  kept.runs.unshift(rec);
+  kept.active = rec.id;
   return rec;
 }
 
@@ -208,8 +189,8 @@ export function recordStep(ctx: GameCtx, prev: RunState, next: RunState, now: nu
     (next.phase.kind === 'ended' || (next.phase.kind === 'event' && next.phase.chosen !== null));
   const ended = next.phase.kind === 'ended' && prev.phase.kind !== 'ended';
   if (!finished && !ended && !chose) return;
-  const runs = load();
-  const rec = current(runs, prev, now);
+  const kept = load();
+  const rec = current(kept, prev, now);
   if (ph.kind === 'event' && chose) {
     const ev = ctx.content.db.events[ph.event];
     const choices = eventChoices(ctx, prev, ph);
@@ -256,21 +237,21 @@ export function recordStep(ctx: GameCtx, prev: RunState, next: RunState, now: nu
     rec.outcome = next.phase.outcome;
     rec.endedAt = now;
     rec.finalWarband = warbandOf(next);
-    setActive(null);
+    kept.active = null;
   }
-  save(runs);
+  save(kept);
 }
 
 /** The run was given up from the menu. */
 export function recordAbandon(run: RunState, now: number): void {
-  const runs = load();
-  const rec = current(runs, run, now);
+  const kept = load();
+  const rec = current(kept, run, now);
   rec.outcome = 'abandoned';
   rec.endCause = { kind: 'abandoned' };
   rec.endedAt = now;
   rec.finalWarband = warbandOf(run);
-  setActive(null);
-  save(runs);
+  kept.active = null;
+  save(kept);
 }
 
 /** Download one run as a JSON file (to look at it, or to hand it over: `npm run history -- <file>`). */

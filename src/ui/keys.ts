@@ -1,8 +1,9 @@
 /**
  * Keyboard shortcuts (spec 0080): every game key is an action with a default key, rebindable on the
- * settings screen and kept per browser. Esc is not an action: it always goes back.
+ * settings screen and kept in the platform's store. Esc is not an action: it always goes back.
  */
 import { useEffect, useState } from 'react';
+import { getPlatform } from '../platform';
 
 export type KeyAction =
   | 'library'
@@ -64,8 +65,6 @@ const RESERVED = new Set([
   'unidentified',
 ]);
 
-const STORE = 'marchwright:keys';
-
 /** A key as `KeyboardEvent.key` in lower case, or null if it can't be bound. */
 export function keyOf(e: Pick<KeyboardEvent, 'key'>): string | null {
   const k = e.key.toLowerCase();
@@ -85,7 +84,7 @@ export function parseKeys(raw: unknown): KeyBindings {
 
 function read(): KeyBindings {
   try {
-    const raw = localStorage.getItem(STORE);
+    const raw = getPlatform().store.get('keys');
     return raw ? parseKeys(JSON.parse(raw)) : DEFAULT_KEYS;
   } catch {
     return DEFAULT_KEYS;
@@ -97,11 +96,7 @@ const listeners = new Set<(k: KeyBindings) => void>();
 
 function save(next: KeyBindings): void {
   current = next;
-  try {
-    localStorage.setItem(STORE, JSON.stringify(current));
-  } catch {
-    // Blocked storage: the keys hold for this visit only.
-  }
+  getPlatform().store.set('keys', JSON.stringify(current));
   for (const fn of listeners) fn(current);
 }
 

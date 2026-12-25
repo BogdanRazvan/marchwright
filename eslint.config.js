@@ -31,6 +31,14 @@ export default tseslint.config(
     ignores: ['electron/**'],
     rules: { 'no-restricted-imports': ['error', { patterns: [SHELL_ONLY] }] },
   },
+  {
+    // What the game keeps goes through the platform's store (spec 0165). The testing area's match model is a dev file.
+    files: ['src/ui/**/*.ts', 'src/ui/**/*.tsx', 'src/audio/**/*.ts', 'src/render3d/**/*.ts'],
+    ignores: ['src/ui/testingFiles.ts'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'localStorage', message: 'use getPlatform().store' }],
+    },
+  },
   { files: ['**/*.js'], ...tseslint.configs.disableTypeChecked },
   {
     files: ['src/ui/**/*.tsx', 'src/ui/**/*.ts'],

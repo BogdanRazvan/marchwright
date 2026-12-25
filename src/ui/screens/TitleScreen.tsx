@@ -225,7 +225,7 @@ function DailyPanel({ close }: { close: () => void }) {
       )}
       <div className="title-confirm-row">
         {dailySave !== null && (
-          <button type="button" className="btn primary" autoFocus onClick={() => void continueDaily()}>
+          <button type="button" className="btn primary" autoFocus onClick={() => continueDaily()}>
             {dailySave === day ? 'Continue' : `Finish ${dayName(dailySave)}`}
           </button>
         )}
@@ -278,7 +278,7 @@ export function TitleScreen() {
             big
             here
             autoFocus
-            onClick={() => void continueRun()}
+            onClick={() => continueRun()}
           />
         )}
         <MenuPlace

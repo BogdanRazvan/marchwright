@@ -1,8 +1,10 @@
 /**
- * Game settings (the menu, spec 0042): how battles play and look, kept per browser. Sound volumes live
- * with the audio engine (`src/audio`); the settings screen shows both.
+ * Game settings (the menu, spec 0042): how battles play and look. Sound volumes live
+ * with the audio engine (`src/audio`); the settings screen shows both. They are kept in two parts (spec 0165):
+ * how it plays follows the player, the graphics stay on the machine.
  */
 import { useEffect, useState } from 'react';
+import { getPlatform } from '../platform';
 import {
   RESOLUTION_IDS,
   setGraphics,
@@ -48,7 +50,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   directorCamera: true,
 };
 
-const KEY = 'marchwright:settings';
+/** The settings of this machine; the others follow the player. */
+const GRAPHICS = ['quality', 'resolutionScale', 'resolution', 'frameCap'] as const;
 
 /** A stored resolution; spec 0081 stored a 16:9 height (720), read as its 16:9 size. */
 function readResolution(v: unknown): string {
@@ -59,28 +62,57 @@ function readResolution(v: unknown): string {
   return typeof v === 'string' && RESOLUTION_IDS.includes(v) ? v : 'window';
 }
 
-function read(): GameSettings {
+function parse(raw: string | null): Partial<GameSettings> | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const v = JSON.parse(raw) as Partial<GameSettings>;
-    const bool = (x: unknown, d: boolean): boolean => (typeof x === 'boolean' ? x : d);
-    return {
-      // Spec 0076: battles offer 1× and 4×; an old 2× save starts at 1×.
-      battleSpeed: v.battleSpeed === 4 ? 4 : 1,
-      screenShake: bool(v.screenShake, DEFAULT_SETTINGS.screenShake),
-      damageNumbers: bool(v.damageNumbers, DEFAULT_SETTINGS.damageNumbers),
-      showDamageReport: bool(v.showDamageReport, DEFAULT_SETTINGS.showDamageReport),
-      quality: v.quality === 'low' || v.quality === 'medium' || v.quality === 'high' ? v.quality : 'auto',
-      resolutionScale: v.resolutionScale === 0.5 || v.resolutionScale === 0.75 ? v.resolutionScale : 1,
-      resolution: readResolution(v.resolution),
-      frameCap: v.frameCap === 30 || v.frameCap === 60 ? v.frameCap : 0,
-      reduceMotion: bool(v.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
-      directorCamera: bool(v.directorCamera, DEFAULT_SETTINGS.directorCamera),
-    };
+    const v: unknown = raw ? JSON.parse(raw) : null;
+    return typeof v === 'object' && v !== null ? v : null;
   } catch {
-    return DEFAULT_SETTINGS;
+    return null;
   }
+}
+
+/** The settings from their two parts. Before the split (spec 0165) `settings` held the graphics as well. */
+export function readSettings(settings: string | null, graphics: string | null): GameSettings {
+  const v = parse(settings) ?? {};
+  const g = parse(graphics) ?? v;
+  const bool = (x: unknown, d: boolean): boolean => (typeof x === 'boolean' ? x : d);
+  return {
+    // Spec 0076: battles offer 1× and 4×; an old 2× save starts at 1×.
+    battleSpeed: v.battleSpeed === 4 ? 4 : 1,
+    screenShake: bool(v.screenShake, DEFAULT_SETTINGS.screenShake),
+    damageNumbers: bool(v.damageNumbers, DEFAULT_SETTINGS.damageNumbers),
+    showDamageReport: bool(v.showDamageReport, DEFAULT_SETTINGS.showDamageReport),
+    quality: g.quality === 'low' || g.quality === 'medium' || g.quality === 'high' ? g.quality : 'auto',
+    resolutionScale: g.resolutionScale === 0.5 || g.resolutionScale === 0.75 ? g.resolutionScale : 1,
+    resolution: readResolution(g.resolution),
+    frameCap: g.frameCap === 30 || g.frameCap === 60 ? g.frameCap : 0,
+    reduceMotion: bool(v.reduceMotion, DEFAULT_SETTINGS.reduceMotion),
+    directorCamera: bool(v.directorCamera, DEFAULT_SETTINGS.directorCamera),
+  };
+}
+
+/** The two texts to keep. */
+export function splitSettings(s: GameSettings): { settings: string; graphics: string } {
+  const machine = (key: string): boolean => GRAPHICS.some((g) => g === key);
+  const part = (own: boolean): string =>
+    JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k]) => machine(k) === own)));
+  return { settings: part(false), graphics: part(true) };
+}
+
+function keep(s: GameSettings): void {
+  const { store } = getPlatform();
+  const parts = splitSettings(s);
+  store.set('settings', parts.settings);
+  store.set('graphics', parts.graphics);
+}
+
+function read(): GameSettings {
+  const { store } = getPlatform();
+  const [settings, graphics] = [store.get('settings'), store.get('graphics')];
+  const s = readSettings(settings, graphics);
+  // One entry from before the split: part it now, so it is read this way only once.
+  if (settings !== null && graphics === null) keep(s);
+  return s;
 }
 
 let current = read();
@@ -107,11 +139,7 @@ export function getSettings(): GameSettings {
 
 export function setSettings(patch: Partial<GameSettings>): void {
   current = { ...current, ...patch };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(current));
-  } catch {
-    // Blocked storage: the change holds for this visit only.
-  }
+  keep(current);
   pushGraphics(current);
   for (const fn of listeners) fn(current);
 }

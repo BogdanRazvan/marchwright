@@ -1,7 +1,7 @@
 import { createBrowserPlatform } from './browser';
 import type { Platform } from './Platform';
 
-export type { Platform } from './Platform';
+export type { Platform, Store, StoreName } from './Platform';
 
 let current: Platform | null = null;
 

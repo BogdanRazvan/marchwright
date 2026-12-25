@@ -10,10 +10,12 @@ import {
   type RunState,
 } from '../src/core';
 import { createGameCtx } from '../src/content';
-import { setPlatform, type Platform } from '../src/platform';
+import { setPlatform } from '../src/platform';
+import { createBrowserPlatform } from '../src/platform/browser';
 import { botStep, playRun } from '../src/tools/bot';
 import { dayName, dayOf, endTry, readScores, startTry } from '../src/ui/dailyScores';
 import { useGame } from '../src/ui/store';
+import { fakeStorage } from './helpers';
 
 const ctx = createGameCtx();
 const DAY = '2026-12-25';
@@ -82,41 +84,27 @@ describe('daily scores', () => {
 });
 
 describe('the daily run in the store', () => {
-  const slots = new Map<string, string>();
   beforeEach(() => {
-    slots.clear();
-    const kept = new Map<string, string>();
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => kept.get(k) ?? null,
-      setItem: (k: string, v: string) => void kept.set(k, v),
-      removeItem: (k: string) => void kept.delete(k),
-    });
-    setPlatform({
-      now: () => 1,
-      saves: {
-        load: (k: string) => Promise.resolve(slots.get(k) ?? null),
-        save: (k: string, v: string) => Promise.resolve(void slots.set(k, v)),
-        remove: (k: string) => Promise.resolve(void slots.delete(k)),
-      },
-    } as unknown as Platform);
+    vi.stubGlobal('localStorage', fakeStorage());
+    setPlatform(createBrowserPlatform());
     useGame.setState({ run: null, dailyScores: {}, dailySave: null, hasSave: false });
   });
 
-  it('leaves your own run saved, and both can be continued', async () => {
+  it('leaves your own run saved, and both can be continued', () => {
     const g = useGame.getState;
     g().startNew(5, 0);
     g().pickWarlord('widow');
     g().startDaily(DAY);
     expect(g().run?.daily).toBe(DAY);
     g().toTitle();
-    await g().init();
+    g().init();
     expect(g()).toMatchObject({ hasSave: true, dailySave: DAY });
-    await g().continueRun();
+    g().continueRun();
     expect(g().run).toMatchObject({ seed: 5, warlord: 'widow' });
-    await g().continueDaily();
+    g().continueDaily();
     expect(g().run?.daily).toBe(DAY);
-    await g().abandonRun();
-    await g().init();
+    g().abandonRun();
+    g().init();
     expect(g()).toMatchObject({ hasSave: true, dailySave: null });
     expect(g().dailyScores[DAY]).toEqual({ best: ctx.config.daily.score.floor, tries: 1 });
   });
@@ -142,7 +130,7 @@ describe('the daily run in the store', () => {
     expect(g().run?.phase).toMatchObject({ input: { seed } });
   });
 
-  it('a finished daily scores and clears its save', async () => {
+  it('a finished daily scores and clears its save', () => {
     const g = useGame.getState;
     g().startDaily(DAY);
     let s = g().run!;
@@ -157,7 +145,7 @@ describe('the daily run in the store', () => {
     const { total } = dailyScore(ctx, g().run!);
     expect(g()).toMatchObject({ dailyBest: true, dailySave: null });
     expect(g().dailyScores[DAY]).toEqual({ best: total, tries: 1 });
-    await g().init();
+    g().init();
     expect(g().dailySave).toBeNull();
     expect(g().dailyScores[DAY]?.best).toBe(total);
   });

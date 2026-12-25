@@ -70,7 +70,7 @@ export function GameMenu() {
         ) : (
           <>
             <p className="menu-warn">Abandon this run? It can't be continued afterwards.</p>
-            <button className="btn menu-btn danger" autoFocus onClick={() => void abandonRun()}>
+            <button className="btn menu-btn danger" autoFocus onClick={() => abandonRun()}>
               Yes, abandon it
             </button>
             <button className="btn menu-btn" onClick={() => setConfirm(false)}>

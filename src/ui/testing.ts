@@ -2,6 +2,7 @@
  * The testing area (spec 0078): any units, on any cells, with any items, fought out on open ground.
  * The setup, its turn into a battle input, and the totals of many fights of the same setup.
  */
+import { getPlatform } from '../platform';
 import {
   BOARD_W,
   HALF,
@@ -256,11 +257,9 @@ export function finish(t: BatchTally, ticksPerSecond: number): BatchSummary {
   return { fights: t.fights, playerWins: t.playerWins, seconds: t.ticks / n / ticksPerSecond, units };
 }
 
-const KEY = 'marchwright.testing';
-
 export function loadSetup(ctx: GameCtx): TestSetup {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = getPlatform().store.get('testing');
     return raw ? sanitize(ctx, JSON.parse(raw)) : EMPTY_SETUP;
   } catch {
     return EMPTY_SETUP;
@@ -268,11 +267,7 @@ export function loadSetup(ctx: GameCtx): TestSetup {
 }
 
 export function saveSetup(s: TestSetup): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch {
-    // Private windows and full storage: the setup just isn't remembered.
-  }
+  getPlatform().store.set('testing', JSON.stringify(s));
 }
 
 /**

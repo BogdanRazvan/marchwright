@@ -1,8 +1,9 @@
 /**
  * Sound and music (spec 0041): one AudioContext, three volumes (master, music, effects) and a mute,
- * kept per browser. Effects are made in code (`sfx.ts`); a file listed in `public/audio/sounds.json`
+ * kept in the platform's store. Effects are made in code (`sfx.ts`); a file listed in `public/audio/sounds.json`
  * replaces the code made sound for its id. UI layer only: `src/core` never imports this.
  */
+import { getPlatform } from '../platform';
 import { SYNTH, type SfxId } from './sfx';
 
 export interface AudioSettings {
@@ -14,7 +15,6 @@ export interface AudioSettings {
   readonly musicMode: MusicMode;
 }
 
-const KEY = 'marchwright:audio';
 export type MusicMode = 'both' | 'fight' | 'calm';
 
 const DEFAULTS: AudioSettings = { master: 0.8, music: 0.5, sfx: 0.8, muted: false, musicMode: 'both' };
@@ -24,7 +24,7 @@ const MIN_GAP = 0.03;
 
 function readSettings(): AudioSettings {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = getPlatform().store.get('audio');
     if (!raw) return DEFAULTS;
     const v = JSON.parse(raw) as Partial<AudioSettings>;
     const num = (x: unknown, d: number): number =>
@@ -113,11 +113,7 @@ class AudioEngine {
 
   set(patch: Partial<AudioSettings>): void {
     this.settings = { ...this.settings, ...patch };
-    try {
-      localStorage.setItem(KEY, JSON.stringify(this.settings));
-    } catch {
-      // Private mode or blocked storage: the setting holds for this visit only.
-    }
+    getPlatform().store.set('audio', JSON.stringify(this.settings));
     this.applyVolumes();
     for (const fn of this.listeners) fn(this.settings);
   }
