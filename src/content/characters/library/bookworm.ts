@@ -98,27 +98,14 @@ export default defineCharacter({
         'Folds {0.0.count} paper worm to fight for him and steal enemy buffs. If he already has {0.0.max}, it gets a [shield:shield worth {0.0.full.0.amount.pct.value}% of its max HP] for [time:{0.0.full.0.durationSec}s] instead.',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'self' },
           effects: [
             {
               type: 'summon',
               unit: 'paper_worm',
               count: 1,
               max: 1,
-              full: [
-                {
-                  type: 'shield',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 20,
-                    },
-                  },
-                  durationSec: 5,
-                },
-              ],
+              full: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 20 } }, durationSec: 5 }],
             },
           ],
         },
@@ -128,23 +115,14 @@ export default defineCharacter({
       id: 'bookmark',
       name: 'Bookmark',
       role: 'He never loses his place.',
-      description: 'When one of his paper worms dies, he gains {0.0.0} mana.',
+      description: 'When one of his paper worms dies, the buffs it stole go to the ally nearest it.',
       triggers: [
         {
           trigger: 'onSummonDeath',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'gainMana',
-                  amount: {
-                    flat: 25,
-                  },
-                },
-              ],
+              target: { kind: 'nearestTo', origin: 'eventTarget', team: 'allies', count: 1 },
+              effects: [{ type: 'passStolen' }],
             },
           ],
         },

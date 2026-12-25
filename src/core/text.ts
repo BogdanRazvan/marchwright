@@ -165,7 +165,14 @@ function effectMain(e: Effect, o: TextOpts): string {
     case 'endBuff':
     case 'refuge':
     case 'shareBuff':
+    case 'passStolen':
       return '';
+    case 'tradeHealth':
+      return round1(atLevel(e.maxPct, o.level));
+    case 'writeBack':
+      return round1(atLevel(e.hpPct, o.level));
+    case 'takeShield':
+      return round1(atLevel(e.durationSec, o.level));
     case 'hold':
     case 'sweep':
       return round1(atLevel(e.durationSec, o.level));

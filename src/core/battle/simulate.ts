@@ -181,6 +181,14 @@ interface Unit {
   echoes: Map<Unit, number>;
   /** The sleeper whose dream it hides in (spec 0166, the Mare Queen): untouchable until that one wakes. */
   refuge: Unit | null;
+  /** What it entered the fight as, if it did not join later (spec 0166, the Storyteller writes it back). */
+  readonly enteredAs: BattleUnitSetup | null;
+  /** It fades at this tick, without a killer (spec 0166). */
+  fadeAt: number;
+  /** Times it ran a step with `allEvery` (spec 0166). */
+  picks: number;
+  /** Has written its fallen ally back (spec 0166). */
+  wroteBack: boolean;
   /** Its time is held: what it takes waits here (spec 0166). */
   hold: Hold | null;
   /** Ticks of stun waiting for it when it wakes (spec 0126: hit in the Dream by a team with `wakeStunSec`). */
@@ -745,6 +753,10 @@ class Battle {
   ties: Tie[] = [];
   zones: Zone[] = [];
   sweeps: Sweep[] = [];
+  /** The first of each team to die (spec 0166, the Storyteller). */
+  readonly firstFallen: Record<Team, Unit | null> = { player: null, enemy: null };
+  /** Enemies the owner killed since the steps running now began (`gainMana.perKill`). */
+  stepKills = 0;
   /** Someone's time is or was held this fight: only then does a blow look for a holder. */
   anyHold = false;
   /** Held damage is landing: none of it is held again. */
@@ -1588,6 +1600,14 @@ class Battle {
     this.updateDreams();
   }
 
+  /** Whether `u` carries `id` now: a status, an ailment, a root, a sleep or a silence. */
+  marked(u: Unit, id: StatusId): boolean {
+    if (id === 'root') return this.tick < u.rootUntil;
+    if (id === 'asleep') return this.asleep(u);
+    if (id === 'silence') return this.tick < u.silenceUntil;
+    return carries(u, id);
+  }
+
   /** Whether `u` can't be stunned, rooted or put to sleep now (spec 0166, the Waking Lord). */
   steady(u: Unit): boolean {
     return u.statuses.some((s) => s.spec?.steady);
@@ -1679,6 +1699,33 @@ class Battle {
         else this.emit({ type: 'statusEnded', tick: this.tick, uid: m.uid, status: 'dream' });
       }
     }
+  }
+
+  /** The owner's most hurt ally and `foe` trade health shares, up to `maxPct` (spec 0166, Errata). */
+  tradeHealth(owner: Unit, foe: Unit, maxPct: number): void {
+    if (!foe.alive || this.bossIds.has(foe.def.id) || foe.stats.hitsToBreak > 0) return;
+    const ally = this.mostHurt(
+      this.alliesOf(owner).filter((a) => !this.isEgg(a) && a.stats.hitsToBreak <= 0),
+    );
+    if (!ally) return;
+    const gap = foe.hp / this.maxHp(foe) - ally.hp / this.maxHp(ally);
+    const share = Math.min(maxPct / 100, gap);
+    if (share <= 0) return;
+    this.heal(owner, ally, this.maxHp(ally) * share);
+    this.damage(owner, foe, this.maxHp(foe) * share, 'true', 'ability', MAX_DEPTH);
+  }
+
+  /** The first of `owner`'s team to die returns beside it, once a fight (spec 0166, the Storyteller). */
+  writeBack(owner: Unit, hpPct: number): void {
+    const fallen = this.firstFallen[owner.team];
+    if (owner.wroteBack || !owner.alive || !fallen?.enteredAs || fallen.alive) return;
+    const cell = this.freeNear(owner.cell);
+    if (!cell) return;
+    owner.wroteBack = true;
+    const s = this.makeUnit(owner.team, { ...fallen.enteredAs, cell, hpPct }, false);
+    this.takeOver(fallen, s);
+    this.emit({ type: 'risen', tick: this.tick, uid: s.uid, from: fallen.uid });
+    this.fire(s, 'onBattleStart', { cause: 'item', depth: 1 });
   }
 
   /** `n` more mirrors on `u` (spec 0123); the view shows the count. */
@@ -1832,6 +1879,10 @@ class Battle {
       past: [],
       sleepUntil: -1,
       wakeStun: 0,
+      enteredAs: summoned ? null : setup,
+      fadeAt: -1,
+      picks: 0,
+      wroteBack: false,
       hold: null,
       sleepWakes: null,
       echoes: new Map(),
@@ -2259,6 +2310,7 @@ class Battle {
       }
       if (u.sleepUntil === t) this.wake(u, false);
       if (u.refuge) this.leaveDream(u);
+      if (u.fadeAt === t) this.die(u, null);
       if (u.hold && t >= u.hold.until) this.release(u, u.hold);
       if (u.taunt && (t >= u.taunt.until || !u.taunt.by.alive)) {
         u.taunt = null;
@@ -2382,6 +2434,7 @@ class Battle {
     if (a.stats.missChance > 0 && this.rng.chance(a.stats.missChance)) {
       this.emit({ type: 'miss', tick: this.tick, uid: a.uid, target: s.aimed.uid });
       if (a.alive) this.fire(a, 'onMiss', { cause: 'item', eventTarget: s.aimed, depth: 0 });
+      this.missed(a);
       return;
     }
     const hurt = 1 - Math.max(0, a.hp) / this.maxHp(a);
@@ -2478,6 +2531,7 @@ class Battle {
       if (a.stats.missChance > 0 && this.rng.chance(a.stats.missChance)) {
         this.emit({ type: 'miss', tick: this.tick, uid: a.uid, target: h.target.uid });
         this.fire(a, 'onMiss', { cause: 'item', eventTarget: h.target, depth: 0 });
+        this.missed(a);
         continue;
       }
       const r = this.damage(
@@ -2504,6 +2558,11 @@ class Battle {
   }
 
   /** A basic attack landed: the attacker's whole team hears it (spec 0166, Drink the Snare). */
+  missed(a: Unit): void {
+    for (const o of this.enemiesOf(a))
+      this.fire(o, 'onEnemyMiss', { cause: 'item', eventTarget: a, depth: 0 });
+  }
+
   allyHit(attacker: Unit, target: Unit, dealt: number): void {
     for (const o of this.alliesOf(attacker))
       this.fire(o, 'onAllyHit', {
@@ -3723,13 +3782,17 @@ class Battle {
       if (step.needs?.kill && owner.kills <= kills) return;
       if (step.ifSelfHas !== undefined && !carries(owner, step.ifSelfHas)) continue;
       const charging = owner.charge;
+      this.stepKills = owner.kills - kills;
       const targets = i === 0 && firstTargets ? firstTargets : this.select(owner, step.target, pc, prev);
       this.prevKilled = prev.some((u) => !u.alive);
       this.prevCount = prev.length;
       let stepDamage = 0;
       const spc: ProcCtx = { ...pc, share: targets.length };
       const effects =
-        step.pickOne && step.effects.length > 1 && targets.length > 0
+        step.pickOne &&
+        step.effects.length > 1 &&
+        targets.length > 0 &&
+        !(step.allEvery && ++owner.picks % step.allEvery === 0)
           ? [step.effects[this.rng.int(0, step.effects.length - 1)] as Effect]
           : step.effects;
       // A push takes the farthest first, so a column moves together (spec 0112).
@@ -3987,9 +4050,11 @@ class Battle {
         return u && u.alive ? [u] : [];
       }
       case 'all':
-        return sel.faction === undefined
-          ? pool(sel.team)
-          : pool(sel.team).filter((u) => u.def.faction === sel.faction);
+        return pool(sel.team).filter(
+          (u) =>
+            (sel.faction === undefined || u.def.faction === sel.faction) &&
+            (sel.has === undefined || this.marked(u, sel.has)),
+        );
       case 'around': {
         const centers = this.alliesOf(owner).filter((a) => a === owner || carries(a, sel.status));
         return pool(sel.team).filter((u) => centers.some((c) => cheb(c.cell, u.cell) <= sel.radius));
@@ -4003,10 +4068,11 @@ class Battle {
         const origin = sel.origin === 'eventTarget' ? pc.eventTarget : owner.target;
         if (!origin) return [];
         const n = Math.round(atLevel(sel.count, owner.level));
-        return pick(sel.team)
+        const near = pick(sel.team)
           .filter((u) => u !== origin && !(sel.awake && this.asleep(u)))
           .sort((a, b) => cheb(origin.cell, a.cell) - cheb(origin.cell, b.cell) || a.uid - b.uid)
           .slice(0, n);
+        return sel.withOrigin && origin.alive ? [origin, ...near] : near;
       }
     }
   }
@@ -4210,7 +4276,10 @@ class Battle {
         return 0;
       }
       case 'gainMana':
-        this.gainMana(target, this.amount(owner, target, e.amount, pc, prevDamage));
+        this.gainMana(
+          target,
+          this.amount(owner, target, e.amount, pc, prevDamage) * (e.perKill ? this.stepKills : 1),
+        );
         return 0;
       case 'charm':
         this.charm(owner, target, atLevel(e.durationSec, owner.level));
@@ -4409,8 +4478,40 @@ class Battle {
         const egg = e.feed ? this.eggs[owner.team] : null;
         if (egg?.dragon?.alive) this.gainMana(egg.dragon, took);
         else if (egg) this.feedEgg(owner.team, took);
+        const takers = this.alliesOf(owner).filter((a) => a.stats.maxMana > 0 && !this.isEgg(a));
+        if (e.gives === 'faction') {
+          const kin = takers.filter((a) => a.def.faction === owner.def.faction);
+          for (const a of kin) this.gainMana(a, took / kin.length);
+        } else if (e.gives === 'next') {
+          const left = (a: Unit): number => a.stats.maxMana - a.mana;
+          const next = takers
+            .filter((a) => left(a) > 0)
+            .sort((a, b) => left(a) - left(b) || a.uid - b.uid)[0];
+          if (next) this.gainMana(next, took);
+        }
         return 0;
       }
+      case 'tradeHealth':
+        this.tradeHealth(owner, target, atLevel(e.maxPct, owner.level));
+        return 0;
+      case 'passStolen': {
+        const worm = pc.eventTarget;
+        if (!worm || !target.alive || worm === target) return 0;
+        const stolen = worm.statuses.filter((s) => s.stats !== undefined && s.source === worm.uid);
+        if (stolen.length > 0) this.moveBuffs(worm, target, stolen);
+        return 0;
+      }
+      case 'takeShield': {
+        const amount = target.shields.reduce((n, s) => n + s.amount, 0);
+        if (amount <= 0 || !owner.alive) return 0;
+        target.shields = [];
+        this.emit({ type: 'shield', tick: t, source: owner.uid, target: target.uid, amount: 0, total: 0 });
+        this.addShield(owner, owner, amount, t + this.sec(atLevel(e.durationSec, owner.level)), undefined);
+        return 0;
+      }
+      case 'writeBack':
+        this.writeBack(owner, atLevel(e.hpPct, owner.level));
+        return 0;
       case 'knockback': {
         const cells = Math.round(atLevel(e.cells, owner.level));
         const from = target.cell;
@@ -4778,6 +4879,16 @@ class Battle {
 
   /** Place summons on the free cells nearest the owner (closest first, then reading order). */
   build(owner: Unit, e: Extract<Effect, { type: 'summon' }>, pc: ProcCtx): void {
+    if (e.fromFallenSec !== undefined) {
+      const at = pc.eventTarget && owner.alive ? this.freeNear(pc.eventTarget.cell) : null;
+      const mine = this.units.filter((o) => o.alive && o.maker === owner && o.def.id === e.unit);
+      if (!at || (e.max !== undefined && mine.length >= atLevel(e.max, owner.level))) return;
+      const s = this.makeUnit(owner.team, { def: e.unit, items: [], cell: at }, true);
+      s.maker = owner;
+      s.fadeAt = this.tick + this.sec(atLevel(e.fromFallenSec, owner.level));
+      this.fire(s, 'onBattleStart', { cause: 'item', depth: 1 });
+      return;
+    }
     const delay = e.delaySec === undefined ? 0 : atLevel(e.delaySec, owner.level);
     if (delay > 0) {
       if (owner.alive) this.laterSummons.push({ at: this.tick + this.sec(delay), owner, e, pc });
@@ -5462,6 +5573,13 @@ class Battle {
       return s.stats !== undefined && src !== undefined && side(src) === theirs;
     });
     if (taken.length === 0) return;
+    this.moveBuffs(target, owner, taken);
+    if (owner.maker?.alive)
+      this.fire(owner.maker, 'onSummonStole', { cause: 'item', eventTarget: owner, depth: 1 });
+  }
+
+  /** `taken`, buffs on `target`, go to `owner` with the time they have left. */
+  moveBuffs(target: Unit, owner: Unit, taken: readonly StatusInst[]): void {
     for (const s of taken) this.removeStatus(target, s);
     this.recompute(target);
     for (const s of taken) {
@@ -5993,6 +6111,7 @@ class Battle {
     u.soulChain = null;
     if (!u.tunnel) this.grid.delete(cellKey(u.cell));
     if (killer && killer.team !== u.team) killer.kills += 1;
+    if (u.enteredAs && !this.bossIds.has(u.def.id)) this.firstFallen[u.team] ??= u;
     this.emit({ type: 'unitDied', tick: this.tick, uid: u.uid, killer: killer ? killer.uid : null });
     this.kingFell(u);
     this.passTeamOnce(u);
@@ -6507,13 +6626,12 @@ class Battle {
         continue;
       if (r.te.targetHas !== undefined) {
         const on = pc.eventTarget;
-        const rooted = r.te.targetHas === 'root' && !!on && this.tick < on.rootUntil;
-        const asleep = r.te.targetHas === 'asleep' && !!on && this.asleep(on);
-        if (!on || !(rooted || asleep || carries(on, r.te.targetHas))) continue;
+        if (!on || !this.marked(on, r.te.targetHas)) continue;
         const id = r.te.targetHas;
         if ((r.te.targetStacks ?? 0) > on.statuses.filter((s) => s.id === id).length) continue;
       }
       if (r.te.mineOnly && pc.eventSource !== u) continue;
+      if (r.te.bySummon && pc.eventSource?.maker !== u) continue;
       if (r.te.within !== undefined && !(pc.eventTarget && cheb(u.cell, pc.eventTarget.cell) <= r.te.within))
         continue;
       this.fireReg(u, r, { ...pc, cause: this.causeOf(r) });

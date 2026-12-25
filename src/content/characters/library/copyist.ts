@@ -98,59 +98,33 @@ export default defineCharacter({
       id: 'word_of_power_copyist',
       name: 'Word of Power',
       description:
-        'Hits his target for [magic:{0.0}], plus one at random: [burn:{1.0.perSec}] for [time:{1.0.durationSec}s], [weak:{-1.1.buff.stats.pct.attackSpeed}% less speed] for [time:{1.1.buff.durationSec}s], or a [stun:{1.2.durationSec}s stun].',
+        'Target takes [magic:{0.0}]. It and the enemy nearest it get [burn:{1.0.perSec}] for [time:{1.0.durationSec}s], [weak:{-1.1.buff.stats.pct.attackSpeed}% slow] for [time:{1.1.buff.durationSec}s] or a [stun:{1.2.durationSec}s stun], at random.',
       steps: [
         {
-          target: {
-            kind: 'currentTarget',
-          },
+          target: { kind: 'currentTarget' },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 140,
-                },
-              },
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 125 } }, damageType: 'magic' },
           ],
         },
         {
-          target: {
-            kind: 'previous',
-          },
+          target: { kind: 'nearestTo', origin: 'currentTarget', team: 'enemies', count: 1, withOrigin: true },
           effects: [
             {
               type: 'ailment',
               element: 'fire',
-              dps: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 25,
-                },
-              },
+              dps: { pct: { of: 'selfAttackDamage', value: 22 } },
               stacks: 2,
             },
             {
               type: 'buff',
               buff: {
                 id: 'slowed_word',
-                durationSec: 3.5,
+                durationSec: 3,
                 stacking: 'refresh',
-                stats: {
-                  pct: {
-                    attackSpeed: -35,
-                    moveSpeed: -35,
-                  },
-                },
+                stats: { pct: { attackSpeed: -30, moveSpeed: -30 } },
               },
             },
-            {
-              type: 'stun',
-              durationSec: 1.25,
-            },
+            { type: 'stun', durationSec: 1 },
           ],
           pickOne: true,
         },
@@ -164,21 +138,7 @@ export default defineCharacter({
       triggers: [
         {
           trigger: 'onTeamCast',
-          steps: [
-            {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'gainMana',
-                  amount: {
-                    flat: 8,
-                  },
-                },
-              ],
-            },
-          ],
+          steps: [{ target: { kind: 'self' }, effects: [{ type: 'gainMana', amount: { flat: 8 } }] }],
         },
       ],
     },

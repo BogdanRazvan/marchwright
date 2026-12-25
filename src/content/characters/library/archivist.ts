@@ -84,7 +84,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 1610,
+    maxHp: 1570,
     armor: 40,
     magicResist: 34,
     moveSpeed: 1.6,
@@ -103,35 +103,12 @@ export default defineCharacter({
         "Enemies next to him can't cast skills for [time:{0.0.durationSec}s], and he gets a [shield:shield worth {1.0}] for [time:{1.0.durationSec}s].",
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'self',
-            radius: 1,
-            team: 'enemies',
-          },
-          effects: [
-            {
-              type: 'silence',
-              durationSec: 2.5,
-            },
-          ],
+          target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
+          effects: [{ type: 'silence', durationSec: 2.5 }],
         },
         {
-          target: {
-            kind: 'self',
-          },
-          effects: [
-            {
-              type: 'shield',
-              amount: {
-                pct: {
-                  of: 'selfMaxHp',
-                  value: 16,
-                },
-              },
-              durationSec: 4,
-            },
-          ],
+          target: { kind: 'self' },
+          effects: [{ type: 'shield', amount: { pct: { of: 'selfMaxHp', value: 15 } }, durationSec: 4 }],
         },
       ],
     },
@@ -140,7 +117,7 @@ export default defineCharacter({
       name: 'Quiet, Please',
       role: 'No one speaks in his stacks.',
       description:
-        "The first time he falls under {0.hpThreshold%} health each fight, enemies next to him can't cast skills for [time:{0.0.0.durationSec}s] and must attack him for [time:{0.0.1.durationSec}s].",
+        "Enemies that can't cast lose {1.0.0.amount} mana a second. When he first falls under {0.hpThreshold%} health, he silences for [time:{0.0.0.durationSec}s] and taunts for [time:{0.0.1.durationSec}s] all enemies next to him.",
       triggers: [
         {
           trigger: 'onLowHealth',
@@ -148,22 +125,21 @@ export default defineCharacter({
           oncePerBattle: true,
           steps: [
             {
-              target: {
-                kind: 'area',
-                center: 'self',
-                radius: 1,
-                team: 'enemies',
-              },
+              target: { kind: 'area', center: 'self', radius: 1, team: 'enemies' },
               effects: [
-                {
-                  type: 'silence',
-                  durationSec: 2,
-                },
-                {
-                  type: 'taunt',
-                  durationSec: 2.5,
-                },
+                { type: 'silence', durationSec: 2 },
+                { type: 'taunt', durationSec: 2.5 },
               ],
+            },
+          ],
+        },
+        {
+          trigger: 'onInterval',
+          intervalSec: 1,
+          steps: [
+            {
+              target: { kind: 'all', team: 'enemies', has: 'silence' },
+              effects: [{ type: 'drainMana', amount: 6 }],
             },
           ],
         },

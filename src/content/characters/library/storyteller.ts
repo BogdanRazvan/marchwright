@@ -86,7 +86,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 2506,
+    maxHp: 2090,
     armor: 30,
     magicResist: 40,
     moveSpeed: 1.8,
@@ -102,44 +102,24 @@ export default defineCharacter({
       id: 'the_end_storyteller',
       name: 'The End',
       description:
-        'Heals every ally for [heal:{0.0.amount.pct.value}% of its max HP]. Every enemy takes [magic:{1.0}], and any already under {1.0.executeBelowPct}% health (not a boss) dies.',
+        'Heals allies [heal:{0.0.amount.pct.value}% of max HP]. Enemies take [magic:{1.0}]; those under {1.0.executeBelowPct}% health die. Once, the first fallen ally returns with {2.0}% health.',
       steps: [
         {
-          target: {
-            kind: 'all',
-            team: 'allies',
-          },
-          effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 10,
-                },
-              },
-            },
-          ],
+          target: { kind: 'all', team: 'allies' },
+          effects: [{ type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 8 } } }],
         },
         {
-          target: {
-            kind: 'all',
-            team: 'enemies',
-          },
+          target: { kind: 'all', team: 'enemies' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 58 } },
               damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 70,
-                },
-              },
-              executeBelowPct: 12,
+              executeBelowPct: 11,
             },
           ],
         },
+        { target: { kind: 'self' }, effects: [{ type: 'writeBack', hpPct: 30 }] },
       ],
     },
     passive: {
@@ -152,19 +132,8 @@ export default defineCharacter({
           trigger: 'onBattleStart',
           steps: [
             {
-              target: {
-                kind: 'all',
-                team: 'allies',
-                faction: 'library',
-              },
-              effects: [
-                {
-                  type: 'gainMana',
-                  amount: {
-                    flat: 20,
-                  },
-                },
-              ],
+              target: { kind: 'all', team: 'allies', faction: 'library' },
+              effects: [{ type: 'gainMana', amount: { flat: 20 } }],
             },
           ],
         },

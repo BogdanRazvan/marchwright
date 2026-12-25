@@ -5708,3 +5708,26 @@ floor, no rarity breaks.
 Faction bonus a slot (band 3 to 5.5%): 4.1% > 4.3% at two, 4.3% at four as before, 4.5% > 4.2% at six. Bot runs won, seeds 1 to 500: 8.4% > 8.8%. Stars: no
 step under the floor and no rarity breaks, but the middle step from 2 to 3 stars is +106%, under the +115% target.
 The Clock Knight holds damage for 2 seconds, not 2.5: at 2.5 he was the one common stronger than every 1 star rare.
+
+## Change: distinct abilities, The Living Library (spec 0166 batch 6, 2026-12-25)
+
+- **New at 1 star**: when one of the Bookworm's paper worms dies, the buffs it stole go to the ally nearest it.
+- **New at 2 and 3 stars** in all six lines: the random word also on the enemy nearest the target, and every third cast all three words (Scribe), mana lost
+  by every enemy that can't cast and shared by Library allies (Librarian), mana struck out for the ally closest to casting and health moved to the most
+  hurt ally (Footnote), worms that grow tougher with each stolen buff and bring back enemy shields (Bookworm), healing when an inked enemy misses and an Ink
+  Blot out of each inked enemy that dies (Ink Blot), the first fallen ally written back in and mana for every ally on a kill (Reader).
+- **Engine**: effects `tradeHealth`, `passStolen`, `takeShield` and `writeBack`, `summon.fromFallenSec`, `gainMana.perKill`, `drainMana.gives`, step
+  `allEvery`, triggers `onEnemyMiss` and `onSummonStole`.
+- **Numbers lowered** to pay for it: health of the Storyteller, Errata, the Archivist and the Keeper, attack of the Keeper.
+
+| Power against cost peers | 1★ | 2★ | 3★ |
+|---|---|---|---|
+| Librarian | -0.11 > -0.15 | -0.19 > -0.11 | -0.12 > -0.10 |
+| Ink Blot | 0.10 > -0.03 | -0.03 > 0.03 | 0.17 > 0.22 |
+| Scribe | -0.14 > -0.14 | 0.00 > 0.03 | 0.03 > 0.16 |
+| Reader | 0.03 > 0.07 | -0.02 > 0.25 | 0.22 > 0.23 |
+| Footnote | -0.02 > 0.04 | 0.02 > 0.08 | 0.07 > 0.23 |
+| Bookworm | 0.20 > 0.00 | -0.21 > -0.08 | -0.13 > 0.01 |
+
+Faction bonus a slot (band 3 to 5.5%): 3.7% at three and 4.6% at six, both as before. Bot runs won, seeds 1 to 500: 8.8% > 8.2%. Stars: no step under the
+floor, no rarity breaks. After these runs the Storyteller, at the top edge, lost another 40 health.

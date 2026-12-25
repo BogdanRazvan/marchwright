@@ -18,7 +18,7 @@
 - [x] 3. The Chess Court
 - [x] 4. The Dreamwalkers
 - [x] 5. The Hourglass Monks
-- [ ] 6. The Living Library
+- [x] 6. The Living Library
 - [ ] 7. The Mirror Order, with Silvered Sister
 - [ ] 8. The Barrow Host
 - [ ] 9. The Dragon Cult

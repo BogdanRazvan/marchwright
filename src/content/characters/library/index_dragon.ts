@@ -81,12 +81,12 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3800,
+    maxHp: 4600,
     armor: 24,
     magicResist: 36,
     moveSpeed: 1.8,
     turnSpeed: 480,
-    attackDamage: 212,
+    attackDamage: 285,
     attackSpeed: 0.76,
     range: 3,
     maxMana: 80,
@@ -100,27 +100,14 @@ export default defineCharacter({
         'Folds {0.0.count} paper worms to fight for him and steal enemy buffs. If he already has {0.0.max}, each gets a [shield:shield worth {0.0.full.0.amount.pct.value}% of its max HP] for [time:{0.0.full.0.durationSec}s] instead.',
       steps: [
         {
-          target: {
-            kind: 'self',
-          },
+          target: { kind: 'self' },
           effects: [
             {
               type: 'summon',
               unit: 'paper_worm',
               count: 2,
               max: 3,
-              full: [
-                {
-                  type: 'shield',
-                  amount: {
-                    pct: {
-                      of: 'targetMaxHp',
-                      value: 30,
-                    },
-                  },
-                  durationSec: 5,
-                },
-              ],
+              full: [{ type: 'shield', amount: { pct: { of: 'targetMaxHp', value: 35 } }, durationSec: 5 }],
             },
           ],
         },
@@ -130,25 +117,42 @@ export default defineCharacter({
       id: 'bookmark',
       name: 'Bookmark',
       role: 'He never loses his place.',
-      description: 'When one of his paper worms dies, he gains {0.0.0} mana.',
+      description:
+        'Worms bring him enemy shields. Stealing a buff [heal:heals them {1.0.0.amount.pct.value}%] and gives [buff:+{1.0.1.buff.stats.flat.armor} armor and magic resist]. When one dies, its buffs go to the nearest ally.',
       triggers: [
         {
           trigger: 'onSummonDeath',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
+              target: { kind: 'nearestTo', origin: 'eventTarget', team: 'allies', count: 1 },
+              effects: [{ type: 'passStolen' }],
+            },
+          ],
+        },
+        {
+          trigger: 'onSummonStole',
+          steps: [
+            {
+              target: { kind: 'eventTarget' },
               effects: [
+                { type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 25 } } },
                 {
-                  type: 'gainMana',
-                  amount: {
-                    flat: 35,
+                  type: 'buff',
+                  buff: {
+                    id: 'well_read',
+                    stacking: 'stack',
+                    maxStacks: 3,
+                    stats: { flat: { armor: 15, magicResist: 15 } },
                   },
                 },
               ],
             },
           ],
+        },
+        {
+          trigger: 'onAllyHit',
+          bySummon: true,
+          steps: [{ target: { kind: 'eventTarget' }, effects: [{ type: 'takeShield', durationSec: 5 }] }],
         },
       ],
     },

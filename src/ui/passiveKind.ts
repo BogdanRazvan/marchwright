@@ -40,6 +40,8 @@ const TRIGGER_MOMENT: Readonly<Record<Trigger, Moment>> = {
   onDeath: { kind: 'death', label: 'on death' },
   onEnemyDeath: { kind: 'death', label: 'enemy dies' },
   onAllyDeath: { kind: 'death', label: 'ally dies' },
+  onEnemyMiss: { kind: 'guard', label: 'enemy misses' },
+  onSummonStole: { kind: 'strike', label: 'summon steals' },
   onSummoned: { kind: 'start', label: 'on summon' },
   onSummonDeath: { kind: 'death', label: 'summon dies' },
   onEnemyAdjacent: { kind: 'nearby', label: 'enemy near' },

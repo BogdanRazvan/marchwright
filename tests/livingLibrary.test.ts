@@ -177,3 +177,223 @@ describe('the Living Library lines', () => {
     expect(first?.mana).toBeGreaterThan(0);
   });
 });
+
+describe('what each star adds (spec 0166)', () => {
+  const tough = { bonus: { flat: { moveSpeed: -100, maxHp: 100000 } } };
+  const once = { bonus: { flat: { moveSpeed: -100, startingMana: 1000 } } };
+  const full = { bonus: { flat: { moveSpeed: -100, maxMana: 100000, startingMana: 500 } } };
+  const enemies = (r: BattleResult) =>
+    eventsOf(r, 'unitSpawned')
+      .filter((s) => s.team === 'enemy')
+      .map((s) => s.uid);
+  const status = (r: BattleResult, uid: number, id: string) =>
+    eventsOf(r, 'statusApplied').filter((s) => s.uid === uid && s.status === id);
+  const words = (r: BattleResult, uid: number, tick: number) =>
+    ['fire', 'slowed_word', 'stun'].filter((id) => status(r, uid, id).some((s) => s.tick === tick));
+
+  it('Copyist: the same word lands on the enemy nearest the target too', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 5, once)],
+        [setup('t_dummy', 3, 3, tough), setup('t_dummy', 4, 2, tough)],
+      );
+      const at = casts(r, id)[0]!.tick;
+      return enemies(r).map((uid) => words(r, uid, at));
+    };
+    const [a, b] = run('copyist');
+    expect(a).toHaveLength(1);
+    expect(b).toEqual(a);
+    expect(run('scribe')[1]).toEqual([]);
+  });
+
+  it('Illuminator: every third cast writes all three words', () => {
+    const r = fight([setup('illuminator', 3, 5, caster)], [setup('t_dummy', 3, 3, tough)]);
+    const [foe] = enemies(r);
+    const at = casts(r, 'illuminator')
+      .slice(0, 3)
+      .map((c) => c.tick);
+    expect(words(r, foe!, at[2]!)).toHaveLength(3);
+  });
+
+  it('Archivist: enemies he silenced lose mana every second', () => {
+    const r = fight(
+      [setup('archivist', 3, 3, once)],
+      [setup('t_dummy', 3, 2, full), setup('t_dummy', 6, 0, full)],
+    );
+    const [near, far] = enemies(r);
+    const lost = (uid: number) => {
+      const mana = eventsOf(r, 'mana')
+        .filter((m) => m.uid === uid)
+        .map((m) => m.mana);
+      return mana.some((m, i) => m < (mana[i - 1] ?? 500));
+    };
+    expect(lost(near!)).toBe(true);
+    expect(lost(far!)).toBe(false);
+  });
+
+  it('Keeper of the Closed Stacks: the mana they lose goes to Library allies', () => {
+    const run = (id: string) => {
+      const r = fight(
+        [setup(id, 3, 3, once), setup('scribe', 0, 7, quiet), setup('t_dummy', 6, 7, quiet)],
+        [setup('t_dummy', 3, 2, full)],
+      );
+      const end = 3 * ctx.config.battle.ticksPerSecond;
+      const got = (unit: string) =>
+        eventsOf(r, 'mana').some((m) => m.uid === uidOf(r, unit) && m.tick > 5 && m.tick < end);
+      return [got('scribe'), got('t_dummy')];
+    };
+    expect(run('keeper_of_the_closed_stacks')).toEqual([true, false]);
+    expect(run('archivist')).toEqual([false, false]);
+  });
+
+  it('Marginalia: the mana he strikes out goes to the ally closest to casting', () => {
+    const at = (mana: number) => ({
+      bonus: { flat: { moveSpeed: -100, maxMana: 1000, startingMana: mana, attackDamage: -100000 } },
+    });
+    const r = fight(
+      [setup('marginalia', 3, 5, noCast), setup('t_dummy', 0, 7, at(100)), setup('t_dummy', 6, 7, at(600))],
+      [setup('t_dummy', 3, 3, full)],
+    );
+    const [, low, high] = eventsOf(r, 'unitSpawned')
+      .filter((s) => s.team === 'player')
+      .map((s) => s.uid);
+    expect(eventsOf(r, 'mana').some((m) => m.uid === high && m.tick > 0)).toBe(true);
+    expect(eventsOf(r, 'mana').some((m) => m.uid === low && m.tick > 0)).toBe(false);
+  });
+
+  it('Errata: moves health from the strongest enemy to the most hurt ally, never from a boss', () => {
+    const run = (enemy: BattleUnitSetup) => {
+      const r = fight(
+        [setup('errata', 3, 5, once), setup('t_dummy', 0, 7, { ...still, hpPct: 20 })],
+        [enemy],
+      );
+      const ally = uidOf(r, 't_dummy');
+      const at = casts(r, 'errata')[0]!.tick;
+      return {
+        healed: eventsOf(r, 'heal').some((h) => h.target === ally && h.tick === at && h.amount > 0),
+        taken: eventsOf(r, 'damage').some(
+          (d) => d.target === enemies(r)[0] && d.tick === at && d.damageType === 'true',
+        ),
+      };
+    };
+    expect(run(setup('t_dummy', 3, 3, tough))).toEqual({ healed: true, taken: true });
+    const boss = ctx.content.db.acts[0]!.bosses[0]!;
+    expect(run(setup(typeof boss === 'string' ? boss : boss.unit, 3, 3, tough))).toEqual({
+      healed: false,
+      taken: false,
+    });
+  });
+
+  /** An enemy whose buff lasts: a Mirror-less stand-in, shielded and quickened by a Sand Novice behind it. */
+  const buffed = [
+    setup('t_striker', 3, 3, { bonus: { flat: { moveSpeed: -100, maxHp: 100000, attackDamage: 60 } } }),
+    setup('sand_novice', 3, 2, {
+      bonus: { flat: { moveSpeed: -100, startingMana: 1000, manaRegen: 40, maxHp: 100000 } },
+    }),
+  ];
+
+  it('Bookworm: a dead worm’s stolen buffs go to the ally nearest it', () => {
+    const r = fight([setup('bookworm', 3, 5, caster), setup('t_dummy', 4, 4, quiet)], buffed);
+    const worms = eventsOf(r, 'unitSpawned')
+      .filter((s) => s.def === 'paper_worm')
+      .map((s) => s.uid);
+    const passed = eventsOf(r, 'unitDied')
+      .filter((d) => worms.includes(d.uid))
+      .some((d) =>
+        eventsOf(r, 'statusApplied').some(
+          (s) =>
+            s.tick === d.tick &&
+            s.status === 'quicken' &&
+            !enemies(r).includes(s.uid) &&
+            !worms.includes(s.uid),
+        ),
+      );
+    expect(passed).toBe(true);
+  });
+
+  it('Bookwyrm: a worm that steals a buff heals and grows tougher', () => {
+    const run = (id: string) => {
+      const r = fight([setup(id, 3, 5, caster)], buffed);
+      const worms = eventsOf(r, 'unitSpawned')
+        .filter((s) => s.def === 'paper_worm')
+        .map((s) => s.uid);
+      return worms.some((w) => status(r, w, 'well_read').length > 0);
+    };
+    expect(run('bookwyrm')).toBe(true);
+    expect(run('bookworm')).toBe(false);
+  });
+
+  it('Index Dragon: his worms take the shields of enemies they hit and bring them to him', () => {
+    const r = fight(
+      [setup('index_dragon', 3, 5, caster)],
+      [
+        setup('archivist', 3, 3, {
+          bonus: { flat: { moveSpeed: -100, startingMana: 1000, maxHp: 50000, attackDamage: -1000 } },
+        }),
+      ],
+    );
+    const me = uidOf(r, 'index_dragon');
+    expect(eventsOf(r, 'shield').some((s) => s.target === me && s.source === me && s.amount > 0)).toBe(true);
+    expect(eventsOf(r, 'shield').some((s) => s.target === enemies(r)[0] && s.total === 0)).toBe(true);
+  });
+
+  it('Ink Golem: each attack an inked enemy misses heals him', () => {
+    const hitter = setup('t_striker', 3, 2, {
+      bonus: { flat: { moveSpeed: -100, maxHp: 100000, attackDamage: 20 } },
+    });
+    const run = (id: string) => {
+      const r = fight([setup(id, 3, 3, { ...caster, hpPct: 50 })], [hitter]);
+      const misses = eventsOf(r, 'miss').map((m) => m.tick);
+      expect(misses.length).toBeGreaterThan(0);
+      return eventsOf(r, 'heal').some((h) => h.source === uidOf(r, id) && misses.includes(h.tick));
+    };
+    expect(run('ink_golem')).toBe(true);
+    expect(run('ink_blot')).toBe(false);
+  });
+
+  it('Ink Colossus: an Ink Blot rises from an inked enemy that dies, and fades after a few seconds', () => {
+    const r = fight(
+      [setup('ink_colossus', 3, 3, once)],
+      [setup('t_dummy', 3, 2, { ...still, hpPct: 1 }), setup('t_dummy', 6, 0, tough)],
+    );
+    const rose = eventsOf(r, 'unitSpawned').find((s) => s.def === 'ink_blot')!;
+    expect(rose.tick).toBe(eventsOf(r, 'unitDied')[0]!.tick);
+    const fades = eventsOf(r, 'unitDied').find((d) => d.uid === rose.uid)!;
+    expect(fades.tick - rose.tick).toBe(5 * ctx.config.battle.ticksPerSecond);
+    expect(fades.killer).toBeNull();
+  });
+
+  it('Storyteller: the first ally to die returns once, at his next cast, with part of its health', () => {
+    const r = fight(
+      [
+        setup('storyteller', 3, 7, { bonus: { flat: { moveSpeed: -100, manaRegen: 20 } } }),
+        setup('t_archer', 3, 3, { ...still, hpPct: 1 }),
+      ],
+      [setup('t_striker', 3, 2, { bonus: { flat: { moveSpeed: -100, attackDamage: 300, maxHp: 200000 } } })],
+    );
+    const spawned = eventsOf(r, 'unitSpawned').filter((s) => s.def === 't_archer');
+    expect(spawned).toHaveLength(2);
+    const fell = eventsOf(r, 'unitDied').find((d) => d.uid === spawned[0]!.uid)!;
+    const back = spawned[1]!;
+    expect(back.tick).toBeGreaterThan(fell.tick);
+    expect(casts(r, 'storyteller').map((c) => c.tick)).toContain(back.tick);
+    expect((back.hp ?? 0) / back.maxHp).toBeCloseTo(0.3, 1);
+  });
+
+  it('The Last Chapter: each enemy The End kills gives every ally mana', () => {
+    const run = (hpPct: number) => {
+      const r = fight(
+        [setup('the_last_chapter', 3, 7, once), setup('t_dummy', 0, 7, quiet)],
+        [
+          setup('t_dummy', 3, 2, { ...still, hpPct }),
+          setup('t_dummy', 5, 2, { ...still, hpPct }),
+          setup('t_dummy', 6, 0, tough),
+        ],
+      );
+      const at = casts(r, 'the_last_chapter')[0]!.tick;
+      return eventsOf(r, 'mana').find((m) => m.uid === uidOf(r, 't_dummy') && m.tick === at)?.mana ?? 0;
+    };
+    expect(run(5)).toBe(14);
+    expect(run(100)).toBe(0);
+  });
+});

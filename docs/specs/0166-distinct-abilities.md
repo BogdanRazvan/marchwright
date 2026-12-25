@@ -52,7 +52,7 @@ hurt), Velite (bonus beside an ally), Tinkerer (mana when a summon dies), Bishop
 | Candle Thief | Douse's silence | Sets a candle on the target and hides: allies can attack it without leaving stealth. |
 | Kobold Digger | Dig Up | Kobolds tunnel and come up around the farthest enemy. |
 | Shard Thrower | Shatter, Splinters | Each hit lodges a shard. The skill pulls every shard back, cutting enemies on the way. |
-| Bookworm | Bookmark | When a paper worm dies, the buffs it stole go to the nearest ally. |
+| Bookworm | Bookmark | When a paper worm dies, the buffs it stole go to the ally nearest it. |
 | Briar Crone | Briar Ward | Allies heal when they hit a rooted enemy. |
 
 ## Part 2: the 54 lines
@@ -119,10 +119,10 @@ Each star keeps what the star before it does. The 1 star is as today unless Part
 | Line | 2 star adds | 3 star adds |
 | --- | --- | --- |
 | Scribe | The random word also lands on the enemy nearest the target. | Every third cast writes all three words at once. |
-| Librarian | Silenced enemies lose mana every second. | The mana they lose goes to Library allies. |
-| Footnote | The mana he strikes out goes to the ally closest to casting. | Also swaps the health share of that enemy and the most hurt ally, up to a limit; never a boss. |
+| Librarian | Enemies that can't cast lose mana every second. | The mana they lose is shared by Library allies. |
+| Footnote | The mana he strikes out goes to the ally closest to casting. | His skill also moves part of the enemy's health to the most hurt ally, as far as their health shares differ and up to a limit; never from a boss. |
 | Bookworm | A worm that steals a buff heals and grows tougher. | Worms eat enemy shields too and give them to their maker. |
-| Ink Blot | Each attack an inked enemy misses heals him. | When an inked enemy dies, an Ink Blot rises from it for a few seconds. |
+| Ink Blot | Each attack an inked enemy misses heals him. | When an inked enemy dies, an Ink Blot rises from it for a few seconds, up to a limit at once. |
 | Reader | The first ally to die is written back in at the next cast, with part of its health. | Each enemy The End kills gives every ally mana. |
 
 ### The Mirror Order

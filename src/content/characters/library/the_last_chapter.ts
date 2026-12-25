@@ -81,7 +81,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 5820,
+    maxHp: 4800,
     armor: 40,
     magicResist: 48,
     moveSpeed: 1.8,
@@ -97,43 +97,27 @@ export default defineCharacter({
       id: 'the_end_the_last_chapter',
       name: 'The End',
       description:
-        'Heals every ally for [heal:{0.0.amount.pct.value}% of its max HP]. Every enemy takes [magic:{1.0}], and any already under {1.0.executeBelowPct}% health (not a boss) dies.',
+        'Allies [heal:heal {0.0.amount.pct.value}%]. Enemies take [magic:{1.0}] or die under {1.0.executeBelowPct}%; a kill gives allies {3.0.amount.flat} mana. Once, the first fallen ally returns with {2.0}% health.',
       steps: [
         {
-          target: {
-            kind: 'all',
-            team: 'allies',
-          },
-          effects: [
-            {
-              type: 'heal',
-              amount: {
-                pct: {
-                  of: 'targetMaxHp',
-                  value: 12,
-                },
-              },
-            },
-          ],
+          target: { kind: 'all', team: 'allies' },
+          effects: [{ type: 'heal', amount: { pct: { of: 'targetMaxHp', value: 9 } } }],
         },
         {
-          target: {
-            kind: 'all',
-            team: 'enemies',
-          },
+          target: { kind: 'all', team: 'enemies' },
           effects: [
             {
               type: 'damage',
+              amount: { pct: { of: 'selfAttackDamage', value: 60 } },
               damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 80,
-                },
-              },
-              executeBelowPct: 15,
+              executeBelowPct: 11,
             },
           ],
+        },
+        { target: { kind: 'self' }, effects: [{ type: 'writeBack', hpPct: 30 }] },
+        {
+          target: { kind: 'all', team: 'allies' },
+          effects: [{ type: 'gainMana', amount: { flat: 7 }, perKill: true }],
         },
       ],
     },
@@ -147,19 +131,8 @@ export default defineCharacter({
           trigger: 'onBattleStart',
           steps: [
             {
-              target: {
-                kind: 'all',
-                team: 'allies',
-                faction: 'library',
-              },
-              effects: [
-                {
-                  type: 'gainMana',
-                  amount: {
-                    flat: 25,
-                  },
-                },
-              ],
+              target: { kind: 'all', team: 'allies', faction: 'library' },
+              effects: [{ type: 'gainMana', amount: { flat: 20 } }],
             },
           ],
         },

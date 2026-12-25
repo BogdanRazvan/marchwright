@@ -81,7 +81,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 4328,
+    maxHp: 4150,
     armor: 46,
     magicResist: 36,
     moveSpeed: 2.2,
@@ -100,35 +100,16 @@ export default defineCharacter({
         'Splashes ink on his target and enemies next to it for [magic:{0.0}]. They [weak:miss {0.1.buff.stats.flat.missChance%} of their basic attacks] for [time:{0.1.buff.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'area',
-            center: 'currentTarget',
-            radius: 1,
-            team: 'enemies',
-            includeCenter: true,
-          },
+          target: { kind: 'area', center: 'currentTarget', radius: 1, team: 'enemies', includeCenter: true },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 190,
-                },
-              },
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 165 } }, damageType: 'magic' },
             {
               type: 'buff',
               buff: {
                 id: 'inked',
                 durationSec: 4,
                 stacking: 'refresh',
-                stats: {
-                  flat: {
-                    missChance: 0.5,
-                  },
-                },
+                stats: { flat: { missChance: 0.45 } },
               },
             },
           ],
@@ -139,26 +120,35 @@ export default defineCharacter({
       id: 'blotting_paper',
       name: 'Blotting Paper',
       role: 'Ink soaks up what it spills.',
-      description: 'Each kill heals him [heal:{0.0.0}].',
+      description:
+        'Each kill heals him [heal:{0.0.0}], each miss of an inked enemy [heal:{1.0.0.amount.pct.value}%]. When an inked enemy dies, an Ink Blot rises from it for [time:{2.0.0.fromFallenSec}s], up to {2.0.0.max} at once.',
       triggers: [
         {
           trigger: 'onKill',
           steps: [
             {
-              target: {
-                kind: 'self',
-              },
-              effects: [
-                {
-                  type: 'heal',
-                  amount: {
-                    pct: {
-                      of: 'selfMaxHp',
-                      value: 22,
-                    },
-                  },
-                },
-              ],
+              target: { kind: 'self' },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 18 } } }],
+            },
+          ],
+        },
+        {
+          trigger: 'onEnemyMiss',
+          targetHas: 'inked',
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [{ type: 'heal', amount: { pct: { of: 'selfMaxHp', value: 3 } } }],
+            },
+          ],
+        },
+        {
+          trigger: 'onEnemyDeath',
+          targetHas: 'inked',
+          steps: [
+            {
+              target: { kind: 'self' },
+              effects: [{ type: 'summon', unit: 'ink_blot', count: 1, max: 2, fromFallenSec: 5 }],
             },
           ],
         },

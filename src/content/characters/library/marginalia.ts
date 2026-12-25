@@ -100,25 +100,10 @@ export default defineCharacter({
         'Hits the enemy with the most stars for [magic:{0.0}] and swaps the values of its attack damage and armor for [time:{0.1.durationSec}s].',
       steps: [
         {
-          target: {
-            kind: 'mostStars',
-            team: 'enemies',
-          },
+          target: { kind: 'mostStars', team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 150,
-                },
-              },
-            },
-            {
-              type: 'rewrite',
-              durationSec: 5,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 145 } }, damageType: 'magic' },
+            { type: 'rewrite', durationSec: 5 },
           ],
         },
       ],
@@ -127,23 +112,14 @@ export default defineCharacter({
       id: 'strike_out',
       name: 'Strike Out',
       role: 'A line through every word.',
-      description: "Every {0.everyN}rd hit drains {0.0.0.amount} of the target's mana.",
+      description:
+        "Every {0.everyN}rd hit drains {0.0.0.amount} of the target's mana and gives it to the ally closest to casting.",
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
-            {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'drainMana',
-                  amount: 20,
-                },
-              ],
-            },
+            { target: { kind: 'eventTarget' }, effects: [{ type: 'drainMana', amount: 20, gives: 'next' }] },
           ],
         },
       ],

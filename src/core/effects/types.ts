@@ -136,12 +136,15 @@ export type TargetSelector =
    */
   | { readonly kind: 'mostHexed' }
   /** Every unit of a side; `faction` keeps only that faction's units (spec 0117: every orc). */
-  | { readonly kind: 'all'; readonly team: TeamRel; readonly faction?: string }
+  /** `has` (spec 0166): only those carrying this status, `root`, `asleep` and `silence` too. */
+  | { readonly kind: 'all'; readonly team: TeamRel; readonly faction?: string; readonly has?: StatusId }
   | {
       readonly kind: 'nearestTo';
       readonly origin: 'eventTarget' | 'currentTarget';
       readonly team: TeamRel;
       readonly count: Scalar;
+      /** The origin itself first, on top of `count` (spec 0166, the Copyist). */
+      readonly withOrigin?: true;
       /** Only units that aren't asleep (spec 0166). */
       readonly awake?: true;
     }
@@ -353,7 +356,8 @@ export type Effect =
       readonly burst?: number;
     }
   | { readonly type: 'taunt'; readonly durationSec: Scalar } // targets must attack the caster
-  | { readonly type: 'gainMana'; readonly amount: Amount }
+  /** `perKill` (spec 0166, The Last Chapter): times the enemies its owner killed since these steps began. */
+  | { readonly type: 'gainMana'; readonly amount: Amount; readonly perKill?: true }
   | { readonly type: 'dash' } // caster moves to the nearest free cell adjacent to the target
   /** Caster moves at once to the free cell next to the target nearest it (spec 0044); allowed while rooted. */
   | { readonly type: 'leap' }
@@ -425,6 +429,8 @@ export type Effect =
       readonly burst?: MinionBurst;
       /** With `max` standing already: these land on each of them instead. */
       readonly full?: readonly Effect[];
+      /** Placed next to where the event target fell, and gone after this many seconds (spec 0166, the Ink Colossus). */
+      readonly fromFallenSec?: Scalar;
       /** Placed this many seconds later instead of now, if the owner still stands (spec 0115, Nine Lives). */
       readonly delaySec?: Scalar;
     }
@@ -545,7 +551,24 @@ export type Effect =
    * The target loses up to `amount` mana (spec 0122). With `feed`, what it lost goes to the owner's team's egg,
    * or to the dragon once it hatched.
    */
-  | { readonly type: 'drainMana'; readonly amount: Scalar; readonly feed?: boolean }
+  /**
+   * `gives` (spec 0166, the Living Library): what it lost goes, in equal parts, to the owner and its allies of its
+   * faction (`faction`), or all to the ally with the least mana left to fill (`next`).
+   */
+  | {
+      readonly type: 'drainMana';
+      readonly amount: Scalar;
+      readonly feed?: boolean;
+      readonly gives?: 'faction' | 'next';
+    }
+  /** The target and the owner's most hurt ally trade health shares, `maxPct`% of their max at most; never a boss. */
+  | { readonly type: 'tradeHealth'; readonly maxPct: Scalar }
+  /** The target gets the buffs the event target had stolen, with the time they had left (spec 0166, the Bookworm). */
+  | { readonly type: 'passStolen' }
+  /** The target loses its shields; the owner gets a shield as large for `durationSec` (spec 0166). */
+  | { readonly type: 'takeShield'; readonly durationSec: Scalar }
+  /** Once a fight: the first of the owner's team to die comes back beside it with `hpPct`% health (spec 0166). */
+  | { readonly type: 'writeBack'; readonly hpPct: Scalar }
   /** Entangle: the target cannot move (it can still attack and cast). */
   /** `leaves` (spec 0166): when the root ends, this trap is left on the cell the target stands on. */
   | {
@@ -608,6 +631,8 @@ export interface EffectStep {
   readonly effects: readonly Effect[];
   /** Apply only one of `effects`, rolled once for the whole step (every target gets the same one). */
   readonly pickOne?: boolean;
+  /** With `pickOne`: every this many casts, all of `effects` instead (spec 0166, the Illuminator). */
+  readonly allEvery?: number;
   /**
    * This step and those after it only run if this holds (spec 0166): the step before had at least `previous` targets,
    * or the owner has killed since the steps began (`kill`; a charge begins them anew where it lands).
@@ -633,6 +658,8 @@ export type Trigger =
   | 'onKill'
   | 'onEnemyDeath' // an enemy died for real, whoever killed it (the Briarmage)
   | 'onAllyDeath' // an ally (not the owner) died for real (spec 0052)
+  | 'onEnemyMiss' // an enemy's basic attack missed, whoever it was meant for (spec 0166); it is the event target
+  | 'onSummonStole' // a unit the owner summoned stole a buff (spec 0166); it is the event target
   | 'onSummoned' // the owner called a unit to the board (spec 0166); it is the event target
   | 'onSummonDeath' // a unit the owner summoned broke or died (spec 0112, Spare Parts)
   | 'onEnemyAdjacent' // an enemy walked into a cell next to the owner (spec 0053, Spear Wall)
@@ -680,7 +707,7 @@ export interface TriggeredEffect {
   readonly minDistance?: number;
   /**
    * onAttack / onAttackHit / onAbilityHit / onEnemyDeath / onAllyDeath filter: only when the event target carries this status or
-   * damage over time (e.g. 'frost'), or is rooted ('root') or asleep ('asleep'); onKill too. Spec 0033, 0166.
+   * damage over time (e.g. 'frost'), or is rooted ('root') or asleep ('asleep'); onKill and onEnemyMiss too. Spec 0033, 0166.
    */
   readonly targetHas?: StatusId;
   /** With `targetHas`: at least this many stacks of it (spec 0166, the Lucid). */
@@ -706,6 +733,8 @@ export interface TriggeredEffect {
   readonly selfHas?: StatusId;
   /** onAllyAttacked filter: only when the ally hit is the team's dragon egg (spec 0122). */
   readonly allyEgg?: boolean;
+  /** onAllyHit filter: only the blows of units the owner summoned (spec 0166, the Index Dragon). */
+  readonly bySummon?: true;
   /** onAllyAttacked filter: only when the ally hit is of this faction (spec 0166). */
   readonly allyFaction?: string;
 }

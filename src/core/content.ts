@@ -52,7 +52,8 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
       if ((t.kind === 'area' || t.kind === 'row') && t.max !== undefined && !(t.max >= 1))
         p.push(`${where}: step ${i} max must be at least 1`);
       for (const e of s.effects) {
-        if (e.type === 'summon' && db.units[e.unit]?.pool !== 'summon')
+        // One that fades again may be a unit of the roster (spec 0166, the Ink Colossus).
+        if (e.type === 'summon' && e.fromFallenSec === undefined && db.units[e.unit]?.pool !== 'summon')
           p.push(`${where}: summons ${e.unit}, which is not a unit in the 'summon' pool`);
         if (e.type === 'summon' && e.max !== undefined && !(atLevel(e.max, 1) >= 1))
           p.push(`${where}: step ${i} summons at most none`);
@@ -124,10 +125,11 @@ export function buildContentIndex(db: ContentDb, config: GameConfig): ContentInd
         t.trigger !== 'onEnemyDeath' &&
         t.trigger !== 'onAllyHit' &&
         t.trigger !== 'onKill' &&
+        t.trigger !== 'onEnemyMiss' &&
         t.trigger !== 'onAllyDeath'
       )
         p.push(
-          `${where} trigger ${i}: targetHas filters onAttack, onAttackHit, onAbilityHit, onAllyHit, onKill, onEnemyDeath or onAllyDeath only`,
+          `${where} trigger ${i}: targetHas filters onAttack, onAttackHit, onAbilityHit, onAllyHit, onKill, onEnemyMiss, onEnemyDeath or onAllyDeath only`,
         );
     });
   };

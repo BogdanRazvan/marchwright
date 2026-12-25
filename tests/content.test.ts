@@ -129,7 +129,7 @@ describe('content', () => {
       units: { ...contentDb.units, ulfhednar: { ...unit, passive: { ...passive, triggers: [trigger] } } },
     };
     expect(() => buildContentIndex(bad, config)).toThrow(
-      'targetHas filters onAttack, onAttackHit, onAbilityHit, onAllyHit, onKill, onEnemyDeath or onAllyDeath only',
+      'targetHas filters onAttack, onAttackHit, onAbilityHit, onAllyHit, onKill, onEnemyMiss, onEnemyDeath or onAllyDeath only',
     );
   });
 

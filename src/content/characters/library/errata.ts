@@ -83,7 +83,7 @@ export default defineCharacter({
     },
   },
   stats: {
-    maxHp: 3800,
+    maxHp: 3120,
     armor: 24,
     magicResist: 38,
     moveSpeed: 1.8,
@@ -99,28 +99,14 @@ export default defineCharacter({
       id: 'errata_errata',
       name: 'Errata',
       description:
-        'Hits the enemy with the most stars for [magic:{0.0}] and swaps the values of its attack damage and armor for [time:{0.1.durationSec}s].',
+        'The enemy with most stars takes [magic:{0.0}], its attack damage and armor swap for [time:{0.1.durationSec}s], and up to {0.2}% of max HP goes to the most hurt ally.',
       steps: [
         {
-          target: {
-            kind: 'mostStars',
-            team: 'enemies',
-          },
+          target: { kind: 'mostStars', team: 'enemies' },
           effects: [
-            {
-              type: 'damage',
-              damageType: 'magic',
-              amount: {
-                pct: {
-                  of: 'selfAttackDamage',
-                  value: 180,
-                },
-              },
-            },
-            {
-              type: 'rewrite',
-              durationSec: 6,
-            },
+            { type: 'damage', amount: { pct: { of: 'selfAttackDamage', value: 130 } }, damageType: 'magic' },
+            { type: 'rewrite', durationSec: 5 },
+            { type: 'tradeHealth', maxPct: 5 },
           ],
         },
       ],
@@ -129,23 +115,14 @@ export default defineCharacter({
       id: 'strike_out',
       name: 'Strike Out',
       role: 'A line through every word.',
-      description: "Every {0.everyN}rd hit drains {0.0.0.amount} of the target's mana.",
+      description:
+        "Every {0.everyN}rd hit drains {0.0.0.amount} of the target's mana and gives it to the ally closest to casting.",
       triggers: [
         {
           trigger: 'onAttackHit',
           everyN: 3,
           steps: [
-            {
-              target: {
-                kind: 'eventTarget',
-              },
-              effects: [
-                {
-                  type: 'drainMana',
-                  amount: 25,
-                },
-              ],
-            },
+            { target: { kind: 'eventTarget' }, effects: [{ type: 'drainMana', amount: 15, gives: 'next' }] },
           ],
         },
       ],
