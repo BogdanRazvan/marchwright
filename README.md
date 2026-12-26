@@ -93,6 +93,8 @@ tests/
 - **Log.** The desktop game writes errors, the page's too, to `logs/main.log` in its data folder (`electron/log.ts`), without the home folder or
   Steam IDs. Settings has a "Report a problem" button that opens that folder and copies the version, system and graphics card. Nothing is sent.
 - **Testing area.** Only the dev server shows it. The desktop game does when it is started with `--testing`.
+- **Uploading to Steam.** `.github/workflows/steam.yml`, started by hand, checks the game, builds both systems and uploads them to the private `beta` branch
+  (`src/tools/steamUpload.ts`). `docs/steam-setup.md` has what must be set up in Steamworks and GitHub first.
 - **Friend status.** `src/ui/presence.ts` says what is played and `electron/presence.ts` turns it into Steam's keys. The texts are in
   `steam/presence.vdf`, which is uploaded to Steamworks by hand: after adding or renaming a warlord, change it and upload it again.
 

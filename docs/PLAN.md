@@ -5902,3 +5902,10 @@ before). Four steps are just under the +100% floor, the same as before on units 
 - **A dialog that doesn't fit shrinks less on a small screen**, then scrolls: never past 9 pixels for its smallest text.
 - **Every action has a second key that never changes** (F1 to F10, Insert, Delete), for the Deck's buttons. The settings don't show them and nothing else can be bound to them.
 - Checked by measuring every text on the title's screens, all places, all games, the pit, a fight and its result at 1280x800.
+
+## Change: the upload to Steam (spec 0165 task 13, 2026-12-26)
+
+- **A GitHub action started by hand** checks the game, builds it on Windows and Linux, starts each build once and uploads both to the private `beta` branch. It refuses any branch
+  but `main`, any Steam branch not on its list, and a version that is already up (a git tag per upload records that).
+- The Steam login is only in the job that uploads, where nothing from npm is installed, and is taken out of all that steamcmd prints.
+- It hasn't run yet: it needs our own app ID. `docs/steam-setup.md` lists what to set up, with the Steam Cloud values (task 14) and a Deck layout to start from (task 15).

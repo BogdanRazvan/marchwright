@@ -33,7 +33,7 @@ and refuses a `version` it has already uploaded, because the daily tables depend
 **Configuration required** (a GitHub environment named `steam`):
 
 - `STEAM_BUILD_USER` (secret): a separate Steam account that may only upload builds for this app
-- `STEAM_CONFIG_VDF` (secret): that account's saved login. It expires now and then, and must then be made again
+- `STEAM_CONFIG_VDF` (secret): that account's saved login, in base64. It expires now and then, and must then be made again
 - `STEAM_APP_ID`, `STEAM_DEPOT_WINDOWS`, `STEAM_DEPOT_LINUX` (variables)
 
 **Releasing**: raise `version` in `package.json`, run the action, play the `beta` branch, then set that build live in Steamworks. A save break

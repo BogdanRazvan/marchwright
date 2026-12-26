@@ -1,0 +1,144 @@
+# Checks the game, builds it for Windows and Linux and uploads it to a private Steam branch (spec 0165). Started by hand.
+# It never changes what the public plays: you set a build live yourself, in Steamworks. How to set it up: docs/steam-setup.md.
+name: Steam
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Steam branch
+        type: choice
+        options: [beta]
+        default: beta
+
+env:
+  STEAM_BRANCH: ${{ inputs.branch }}
+  # The only branches it may change. Never one that is kept for old runs (BREAKS in src/core/run/migrations.ts).
+  STEAM_BRANCHES: beta
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steam
+
+jobs:
+  ready:
+    name: Branch, version and settings
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: steam
+    outputs:
+      app: ${{ vars.STEAM_APP_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node src/tools/steamUpload.ts check
+        env:
+          STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
+          STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
+          STEAM_DEPOT_LINUX: ${{ vars.STEAM_DEPOT_LINUX }}
+
+  check:
+    needs: ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  build:
+    needs: [ready, check]
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: windows, folder: win-unpacked }
+          - { os: ubuntu-latest, name: linux, folder: linux-unpacked }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        # On Windows too: PowerShell wouldn't wait for the game to end.
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run desktop:build
+        env:
+          STEAM_APP_ID: ${{ needs.ready.outputs.app }}
+      - name: The game opens and saves (Windows)
+        if: matrix.name == 'windows'
+        run: ./release/win-unpacked/Marchwright.exe --smoke
+      - name: The game opens and saves (Linux)
+        if: matrix.name == 'linux'
+        # Ubuntu's runners forbid what Chromium's sandbox needs. Allowing it here tests the game as players run it.
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -q && sudo apt-get install -qy xvfb
+          xvfb-run -a ./release/linux-unpacked/marchwright --smoke --use-angle=swiftshader --enable-unsafe-swiftshader
+      # A tar file, because GitHub's transfer drops the mark that lets a file run.
+      - run: tar -cf ${{ matrix.name }}.tar -C release/${{ matrix.folder }} .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.name }}.tar
+          if-no-files-found: error
+          retention-days: 3
+
+  upload:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: steam
+    permissions:
+      contents: write # for the tag
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/tars
+      - name: Unpack both builds, and get steamcmd from Valve
+        run: |
+          for system in windows linux; do
+            mkdir -p "$RUNNER_TEMP/builds/$system"
+            tar -xf "$RUNNER_TEMP/tars/$system/$system.tar" -C "$RUNNER_TEMP/builds/$system"
+          done
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -q && sudo apt-get install -qy lib32gcc-s1
+          mkdir "$RUNNER_TEMP/steamcmd"
+          curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$RUNNER_TEMP/steamcmd"
+          # The first start updates itself, before the login is there.
+          "$RUNNER_TEMP/steamcmd/steamcmd.sh" +quit
+      # Nothing from npm is installed in this job, so no package runs beside the login.
+      - run: node src/tools/steamUpload.ts upload
+        env:
+          BUILDS: ${{ runner.temp }}/builds
+          STEAMCMD: ${{ runner.temp }}/steamcmd/steamcmd.sh
+          STEAM_APP_ID: ${{ vars.STEAM_APP_ID }}
+          STEAM_DEPOT_WINDOWS: ${{ vars.STEAM_DEPOT_WINDOWS }}
+          STEAM_DEPOT_LINUX: ${{ vars.STEAM_DEPOT_LINUX }}
+          STEAM_BUILD_USER: ${{ secrets.STEAM_BUILD_USER }}
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+      - name: Mark the version as uploaded
+        run: |
+          tag="steam-v$(node -p "require('./package.json').version")"
+          git tag "$tag"
+          git push origin "$tag"
