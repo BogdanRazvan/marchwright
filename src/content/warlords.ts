@@ -21,7 +21,7 @@ export const warlords: readonly WarlordDef[] = [
     boon: 'When one of your units or their summons falls, the rest gain {own:triggers.0.steps.0.effects.0.buff.stats.pct.attackDamage}% attack damage until the fight ends. This adds up, at most {own:triggers.0.steps.0.effects.0.buff.maxStacks} times.',
     price:
       'Few dare follow her: {economy.recruit.offerSize} recruits to choose from, {less:economy.recruit.offerSize} fewer than usual.',
-    patch: { economy: { recruit: { offerSize: 3 } } },
+    patch: { economy: { recruit: { offerSize: 4 } } },
     triggers: [
       {
         trigger: 'onAllyDeath',
@@ -33,7 +33,7 @@ export const warlords: readonly WarlordDef[] = [
                 type: 'buff',
                 buff: {
                   id: 'vengeance',
-                  stats: { pct: { attackDamage: 10 } },
+                  stats: { pct: { attackDamage: 5 } },
                   stacking: 'stack',
                   maxStacks: 3,
                 },

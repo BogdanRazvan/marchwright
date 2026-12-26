@@ -6037,3 +6037,18 @@ warlords 5 to 6 points behind that looked even before. Four changed:
 
 Normal: 3000 runs each, seeds 80001 to 83000, error 0.4. Ease 20: 1200 before (60001 to 61200, error 1.4), 2000 after (90001 to 92000, error 1.1). Trial 7: 1000
 (95001 to 96000, error 1.2). None of the after seeds were tuned on. The Widow falls behind at Trial 7; not changed.
+
+## Change: the Widow holds up at high trials (spec 0163, 2026-12-27)
+
+Asked for by the user. She fell 2 to 5 points behind at the trials, all of it from act 1: with only 3 recruits to choose from, a poorer start hurt her most.
+Now she offers 4 recruits (was 3) and each fall gives 5% attack damage (was 10%), still up to 3 times.
+
+| `npm run warlords -- --ease 20` | Nobody, before | Widow, before | Nobody, after | Widow, after |
+| ------------------------------- | -------------- | ------------- | ------------- | ------------ |
+| Trial 0                         | 44.5           | 43.4          | 43.9          | 44.9         |
+| Trial 3                         | 31.1           | 25.6          | 31.1          | 32.1         |
+| Trial 7                         | 18.6           | 16.7          | 16.8          | 19.0         |
+| Trial 10                        | 8.3            | 6.3           | 7.3           | 7.3          |
+
+Before: 1000 runs each, seeds 100001 to 101000. After: 1500 each on fresh seeds, 110001 to 111500, error 0.7 to 1.3. Without the ease at Trial 0: 6.2 and 7.4 (3000
+runs, error 0.5). `--ease` now also holds at Trials 9 and 10, whose own rule used to replace it.

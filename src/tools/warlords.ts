@@ -3,7 +3,7 @@
  * Plays the same bot runs led by nobody and by each warlord, and prints how many are won and clear each act. The
  * win rates should stay close together: which warlord you pick changes how you play, not how often you win.
  *
- *   --ease 15             enemies this many % weaker: the bot then wins as often as a better player would (Trial 9 and up undo it)
+ *   --ease 15             enemies this many % weaker: the bot then wins as often as a better player would
  *   --only widow,herald   these alone (`nobody` is a run without one)
  *   --try drafts.json     drafts instead: [{ "warlord": "champion", "name": "20%", "patch": {…}, "traits": {…} }],
  *                         each laid over the warlord's own entry, `patch` and `traits` replaced whole
@@ -50,6 +50,13 @@ const base: GameCtx = {
   config: {
     ...plain.config,
     run: { ...plain.config.run, enemyPct: { ...enemyPct, all: enemyPct.all - ease } },
+    // A trial that sets the same number would undo the ease.
+    trials: plain.config.trials.map((t) => {
+      const all = t.patch.run?.enemyPct?.all;
+      if (all === undefined) return t;
+      const run = { ...t.patch.run, enemyPct: { ...t.patch.run?.enemyPct, all: all - ease } };
+      return { ...t, patch: { ...t.patch, run } };
+    }),
   },
 };
 
